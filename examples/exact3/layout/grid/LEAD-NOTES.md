@@ -718,3 +718,14 @@ layout/grid/src/sizing.rs,1015,src,complete,3,sizing/axis.lsrk sizing/flex.lsrk 
 
 The lead has kept the group publication intact. See [the combined
 inventory](oracle/groups.py) for how the root reads every ledger.
+
+### sizing test fixture
+
+The single-test extractor in 549c1a092f drops gd_sz_free_after from
+the indefinite_free seed. The full suite sees it. The one-case build
+fails with LSR0102 before it can exercise the changed condition.
+Move the helper into the fixture prefix, or prepend the helper from
+private.lsrk to that one extracted test. The [lead staging code](oracle/groups.py)
+takes the second approach on the disposable runner. It preserves all
+original K sources and requires a failing test result. The final eight
+seeds, starting with indefinite_free, all failed their named tests.

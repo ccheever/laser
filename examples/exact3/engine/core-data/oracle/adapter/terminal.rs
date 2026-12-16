@@ -30,7 +30,7 @@ impl Default for Sample {
 }
 
 pub fn project(plan: &Plan, ty: TypesId, sample: &Sample) -> Option<Value> {
-    let schema = crate::cd_shape(plan, ty);
+    let (schema, _) = crate::host_facts::host_shape(plan, ty, false)?;
     let max = sample
         .mode
         .len()

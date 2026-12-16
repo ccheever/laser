@@ -92,3 +92,13 @@ if (!process.argv[3] || process.argv[3] === 'layout_job') {
     assert.equal(new Uint32Array(memory.buffer, p, 5)[4], 100000)
   }
 }
+if (!process.argv[3] || process.argv[3] === 'fields') {
+  for (const op of [0, 1, 2]) {
+    for (const n of [24, 23]) {
+      new Uint8Array(memory.buffer, p, 224).fill(0)
+      new Uint32Array(memory.buffer, p, 3).set([p + 16, n, 0])
+      assert.equal(instance.exports.laser_la_fields_guard(p, op, p + 8), n === 24 ? 0 : 4)
+      assert.equal(new Uint32Array(memory.buffer, p, 3)[2], 0)
+    }
+  }
+}

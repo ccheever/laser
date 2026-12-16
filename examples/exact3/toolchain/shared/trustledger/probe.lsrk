@@ -1,0 +1,61 @@
+from "xtc_trustledger.lsrk" import XtcTrustLedger, xtc_trustledger_new, xtc_trustledger_arg, xtc_trustledger_finish
+
+pub fn test_trustledger() -> bool:
+	facets no_gc, fuel
+	for mode in 0..<3:
+		for fault in 0..<10:
+			var row=xtc_trustledger_new(commit: mode!=0,present: mode==2)
+			var first: u32=1
+			var last: u32=2
+			var floor: u32=0
+			var raw: u32=0
+			if mode>0:
+				last=8
+				first=4
+			if mode==2:
+				first=3
+				floor=1
+				raw=2
+			var final: u32=9
+			var failed: u32=0
+			for op in first..<(last+1):
+				if row.pending!=op or row.floor!=floor or row.raw!=raw or row.failed!=0: return false
+				var arg: u32=0
+				if op==1: arg=65536
+				if op==6: arg=384
+				if xtc_trustledger_arg(row:)!=arg: return false
+				if xtc_trustledger_finish(edit row:,op: op+1,reply: 1)!=255: return false
+				if xtc_trustledger_finish(edit row:,op:,reply: 0)!=255: return false
+				if xtc_trustledger_finish(edit row:,op:,reply: 4)!=255: return false
+				if op!=1 and xtc_trustledger_finish(edit row:,op:,reply: 2)!=255: return false
+				var reply: u32=1
+				if fault==op:
+					reply=3
+					failed=op
+					final=11
+					if mode==0: final=10
+				if op==1 and fault==9: reply=2
+				if xtc_trustledger_finish(edit row:,op:,reply:)!=row.pending: return false
+				if reply!=1: break
+				if op==last:
+					floor=3
+					if op==2: floor=1
+					raw=floor+1
+			if row.pending!=final or row.failed!=failed or row.floor!=floor or row.raw!=raw: return false
+			if xtc_trustledger_arg(row:)!=0: return false
+			if xtc_trustledger_finish(edit row:,op: final,reply: 1)!=255: return false
+	return true
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_trustledger(): return 1
+	return 0
+
+@export_abi
+pub fn xtc_trustledger_contract(op,n: u32) -> u32:
+	facets no_gc, fuel
+	var row=xtc_trustledger_new(commit: false,present: false)
+	row.pending=n
+	if op==0: return xtc_trustledger_arg(row:)
+	return xtc_trustledger_finish(edit row:,op: 1,reply: 1)

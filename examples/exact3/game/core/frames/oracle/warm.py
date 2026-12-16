@@ -57,6 +57,8 @@ def body(home,core):
     parts=[(core/p).read_text() for p in ['types.lsrk','vendor/game/data/text.lsrk',
         'looks/decisions.lsrk','looks/rows.lsrk','looks/transaction.lsrk']]
     parts.extend([(home/'warm.lsrk').read_text(),(here/'warm.lsrk').read_text()])
+    parts.insert(0,'from "look_buffer.lsrk" import GcLookPool, GcLookBuffer, gc_buffer_new, gc_buffer_find, gc_buffer_stage, gc_buffer_release')
+    parts.append((here/'warm_full.lsrk').read_text())
     for i,line in enumerate((here/'warm.txt').read_text().splitlines()):
         kind,n,changed,writes,probes=line.split()
         instance='false' if kind=='entity' else 'true'

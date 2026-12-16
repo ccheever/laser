@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/dispatch.lsrk	32	1	>	>=	refused	4	requires life.engine>0 and scoped<=1 and dialogs<=1
+shared/dispatch.lsrk	32	1	<=	<	refused	2	requires life.engine>0 and scoped<=1 and dialogs<=1
+shared/dispatch.lsrk	32	1	and	or	refused	5	requires life.engine>0 and scoped<=1 and dialogs<=1
+shared/dispatch.lsrk	33	1	or	and	refused	3	requires scoped==0 or life.publisher>0
+shared/dispatch.lsrk	33	1	==	!=	refused	3	requires scoped==0 or life.publisher>0
+shared/dispatch.lsrk	47	1	op==4	true	refused	4	if op==4: operation=1
+shared/dispatch.lsrk	47	1	op==4	false	refused	4	if op==4: operation=1
+shared/dispatch.lsrk	53	1	<=	<	refused	3	requires op<=6
+shared/dispatch.lsrk	54	1	==	!=	refused	3	if op>=5 and owner.dialogs==0: return CeLifeCall(target:0,handle:0,operation:op)
+shared/dispatch.lsrk	54	1	>=	>	refused	4	if op>=5 and owner.dialogs==0: return CeLifeCall(target:0,handle:0,operation:op)
+shared/dispatch.lsrk	54	1	and	or	refused	3	if op>=5 and owner.dialogs==0: return CeLifeCall(target:0,handle:0,operation:op)
+shared/dispatch.lsrk	54	1	op>=5 and owner.dialogs==0	true	refused	2	if op>=5 and owner.dialogs==0: return CeLifeCall(target:0,handle:0,operation:op)
+shared/dispatch.lsrk	55	1	==	!=	refused	3	if owner.life.publisher==0: return ce_life_target(owner:,receiver:CeLifeReceiver.Unit,op:)
+shared/dispatch.lsrk	55	1	owner.life.publisher==0	false	refused	3	if owner.life.publisher==0: return ce_life_target(owner:,receiver:CeLifeReceiver.Unit,op:)
+shared/dispatch.lsrk	55	1	owner.life.publisher==0	true	refused	3	if owner.life.publisher==0: return ce_life_target(owner:,receiver:CeLifeReceiver.Unit,op:)
+shared/dispatch.lsrk	60	1	==	!=	refused	4	return call.target!=0 and success and (call.operation==2 or call.operation==5)
+shared/dispatch.lsrk	60	1	!=	==	refused	3	return call.target!=0 and success and (call.operation==2 or call.operation==5)
+shared/dispatch.lsrk	66	1	>	>=	refused	7	requires engine>0
+shared/dispatch.lsrk	68	1	replay	false	refused	3	if replay: operation=8
+shared/dispatch.lsrk	68	1	replay	true	refused	3	if replay: operation=8
+shared/dispatch.lsrk	69	1	suspended	true	refused	3	if suspended: operation=9
+shared/dispatch.lsrk	69	1	suspended	false	refused	3	if suspended: operation=9
+shared/dispatch.lsrk	75	1	and	or	refused	4	requires selected<=1 and (op==0 or (op>=10 and op<=15))
+shared/dispatch.lsrk	75	1	and	or	refused	5	requires selected<=1 and (op==0 or (op>=10 and op<=15))
+shared/dispatch.lsrk	75	1	or	and	refused	3	requires selected<=1 and (op==0 or (op>=10 and op<=15))
+shared/dispatch.lsrk	75	1	>=	>	refused	3	requires selected<=1 and (op==0 or (op>=10 and op<=15))
+shared/dispatch.lsrk	75	1	<=	<	refused	3	requires selected<=1 and (op==0 or (op>=10 and op<=15))
+shared/dispatch.lsrk	77	1	op==0	false	refused	3	if op==0: call=ce_life_request(owner:,op:)
+shared/dispatch.lsrk	84	1	==	!=	refused	4	if work.cursor==1: work.start=before
+shared/dispatch.lsrk	84	1	work.cursor==1	true	refused	3	if work.cursor==1: work.start=before
+shared/dispatch.lsrk	85	1	!=	==	refused	3	work.cursor=ce_clock_next(prior:work.cursor,count:,selected:work.selected!=0)
+shared/dispatch.lsrk	86	1	work.cursor==0	false	refused	3	if work.cursor==0: work.done=1
+shared/dispatch.lsrk	86	1	==	!=	refused	3	if work.cursor==0: work.done=1
+shared/dispatch.lsrk	90	1	<=	<	refused	3	requires input>0 and tag<=3
+shared/dispatch.lsrk	90	1	and	or	refused	5	requires input>0 and tag<=3
+shared/dispatch.lsrk	90	1	>	>=	refused	5	requires input>0 and tag<=3
+shared/dispatch.lsrk	92	1	tag>=2	false	refused	4	if tag>=2: verdict=2
+shared/dispatch.lsrk	92	1	tag>=2	true	refused	3	if tag>=2: verdict=2
+shared/dispatch.lsrk	92	1	>=	>	refused	3	if tag>=2: verdict=2
+shared/dispatch.lsrk	96	1	<	<=	refused	6	requires index<rows.len

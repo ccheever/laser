@@ -52,6 +52,12 @@ def try_test(src,path):
 
 def mutate(body,tests,work):
     faults=[
+        ('instance_depths','for j in 0..<m[0]:','for j in 1..<m[0]:'),
+        ('split_style','pw+%cw','pw+cw'),
+        ('window_enabled','web_history_equal(a: value, b: b"_exact_auto") or ',''),
+        ('window_enabled','web_history_equal(a: value, b: b"_exact_new") or ',''),
+        ('window_enabled','if m[0]==1 and (m[1]==1 or link==1)','if (m[1]==1 or link==1)'),
+        ('history_part','if m[4]==1 and found==0','if m[4]==0 and found==0'),
         ('settings_read','m[k+1]>=15','m[k+1]>15'),
         ('settings_read','or x==95 or x==45','or x==45'),
         ('persist_init','for i in 1..<m.len','for i in 2..<m.len'),

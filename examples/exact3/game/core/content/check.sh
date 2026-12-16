@@ -22,6 +22,7 @@ echo "$TMPDIR"
     for manifest in base/join base/data.join; do
         while IFS= read -r path; do cat "$path"; done < "$manifest"
     done
+    PYTHONPATH=oracle python3 -c 'from shared import joined; print(joined(),end="")'
     for owner in delivery schema world; do
         while read -r path; do
             if [[ $owner == delivery ]] && grep -Fxq "$owner/$path" base/data.join; then continue; fi
@@ -32,6 +33,7 @@ echo "$TMPDIR"
 python3 oracle/history.py >> "$w/content.lsrk"
 while IFS= read -r path; do cat "$path"; done < join >> "$w/content.lsrk"
 cd "$TMPDIR"
+. "$GROUP/oracle/imports.sh"
 pin() {
     if [[ -n ${K_PIN:-${LASER_PIN:-}} ]]; then echo "${K_PIN:-$LASER_PIN}";
     elif [[ -f ${KPORT:-.}/compiler-pin ]]; then cat "$KPORT/compiler-pin";
@@ -85,6 +87,8 @@ python3 "$GROUP/oracle/replay.py"
 python3 "$GROUP/oracle/guards.py"
 python3 "$GROUP/oracle/history.py" replay
 . "$GROUP/oracle/adapter/check.sh"
+cd "$TMPDIR"
+. "$GROUP/oracle/native.sh"
 cd "$TMPDIR"
 cmp compiler-pair <(compiler_pair)
 cmp compiler-pin <(pin)

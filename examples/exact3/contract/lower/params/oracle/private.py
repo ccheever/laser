@@ -23,8 +23,6 @@ def prepare(tree,work):
     emit('classes', 'use contract_syntax::{Expr,TemplatePart,Span}; use contract_lower::LowerError;\n'+items('params/rewrite','sourced','source','symbolic','scoped')+
         '\nfn grouped(classes:Vec<Vec<String>>)->Vec<(String,Vec<usize>)>{\n'+
         owners[owners.index('    let mut out: Vec<(String, Vec<usize>)>'):owners.index('\n}',owners.index('fn owners('))+2].replace('file.components.iter()','classes.into_iter()').replace('let mut named = Vec::new();','let named = c;').replace('classes(&c.view, &mut named);',''))
-    traversal=items('motion','rewrite')
-    emit('timing_k',traversal[:traversal.index('        Expr::Template')]+'        Expr::Template(parts,span)=>template(parts,*span,tokens,sites),\n'+traversal[traversal.index('        Expr::Ternary'):])
     emit('timing','use contract_syntax::{Expr,TemplatePart,Span}; type Named=Vec<(Span,Vec<String>)>;\n'+items('motion','row','text','layout_property_refusal','rewrite','folded','helper_literal')+
          '\nconst INPUTS:&[&str]=&['+','.join(inputs('motion'))+'];')
     emit('role','use exact_kernel_style::style::roles;\n'+items('theme','role_named'))

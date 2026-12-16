@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+runtime.lsrk	6	1	not	(removed)	refused	2	if test and not native: return 2
+runtime.lsrk	17	1	<	<=	refused	3	if turns[mid]<index: lo=mid+1
+runtime.lsrk	25	1	pos==turns.len or turns[pos]!=index	false	refused	3	if pos==turns.len or turns[pos]!=index: return -1
+runtime.lsrk	25	1	or	and	refused	2	if pos==turns.len or turns[pos]!=index: return -1
+runtime.lsrk	38	1	i>pos	false	refused	3	while i>pos:
+runtime.lsrk	62	1	stop-first==key.len and names.eq_at(first,key)	false	refused	2	if stop-first==key.len and names.eq_at(first,key):
+runtime.lsrk	63	1	secure	false	refused	3	if secure: return -2
+runtime.lsrk	63	1	secure	true	refused	5	if secure: return -2
+runtime.lsrk	87	1	or	and	refused	3	if parent>4294967296 or children.len>stack.len/2: return false
+runtime.lsrk	87	1	parent>4294967296 or children.len>stack.len/2	true	refused	4	if parent>4294967296 or children.len>stack.len/2: return false
+runtime.lsrk	95	1	not ancestry	false	refused	3	if not ancestry: return 0
+runtime.lsrk	96	1	!=	==	refused	3	if identity and node!=0: return node
+runtime.lsrk	113	1	>	>=	refused	3	if reply.len<3 or held>4294967296 or number>4294967296 or parent>4294967296: return 2
+runtime.lsrk	119	1	!=	==	refused	3	let identity=site and declaration!=view
+runtime.lsrk	121	1	node==0	false	refused	3	if node==0: node=number
+runtime.lsrk	123	1	not identity	true	refused	2	if not identity: return 0
+runtime.lsrk	131	1	kind>2	true	refused	3	if kind>2: return 7
+runtime.lsrk	135	1	kind==0	false	refused	3	if kind==0:
+runtime.lsrk	135	1	kind==0	true	refused	3	if kind==0:
+runtime.lsrk	136	1	index==0	false	refused	2	if index==0: return 2
+runtime.lsrk	136	1	index==0	true	refused	2	if index==0: return 2
+runtime.lsrk	139	1	==	!=	refused	3	if index==0: return 5
+runtime.lsrk	139	1	index==0	true	refused	3	if index==0: return 5
+runtime.lsrk	148	1	==	!=	refused	2	if op==6: return 4294967296|value
+runtime.lsrk	149	1	<=	<	refused	3	if op==8 or op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60): return 8589934592|value
+runtime.lsrk	149	1	==	!=	refused	3	if op==8 or op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60): return 8589934592|value
+runtime.lsrk	149	1	or	and	refused	2	if op==8 or op==43 or op==45 or op==50 or op==53 or (op>=56 and op<=60): return 8589934592|value
+runtime.lsrk	150	1	==	!=	refused	2	if op==44 or op==51 or op==52: return 12884901888|value
+runtime.lsrk	150	1	==	!=	refused	3	if op==44 or op==51 or op==52: return 12884901888|value
+runtime.lsrk	151	1	op==7 and at<seen.len and seen[at]==0	false	refused	3	if op==7 and at<seen.len and seen[at]==0:
+runtime.lsrk	162	1	argument	true	refused	3	if argument:
+runtime.lsrk	163	1	>	>=	refused	2	if scopes[i]>4294967295: return i
+runtime.lsrk	181	1	and	or	refused	3	return tail.len==5 and tail[2]==2
+runtime.lsrk	190	1	!=	==	refused	3	if completion!=1: return 2
+runtime.lsrk	190	1	completion!=1	false	refused	2	if completion!=1: return 2
+runtime.lsrk	197	1	dev	false	refused	2	if dev: return 2
+runtime.lsrk	197	1	dev	true	refused	3	if dev: return 2
+runtime.lsrk	204	1	!=	==	refused	4	if present[i]!=0:
+runtime.lsrk	205	1	==	!=	refused	2	if n==positions.len: return -1
+runtime.lsrk	217	1	n>as_u64(dst.len)	true	refused	3	if n>as_u64(dst.len): return -1

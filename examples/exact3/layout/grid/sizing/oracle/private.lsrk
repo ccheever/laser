@@ -573,6 +573,10 @@ pub fn test_gd_sz_fit_bounds() -> bool:
 		if (u.collapsed!=0)!=(i==1 or i==2): return false
 	return s.active==3
 
+pub fn test_gd_sz_indefinite_free() -> bool:
+	facets no_gc, fuel
+	return gd_sz_free_after(definite: false)==0 and gd_sz_free_after(definite: true)==10
+
 // Only a definite basis leaves free space for maximizing. Negative gaps
 // make the indefinite total negative; that must not become free space.
 fn gd_sz_free_after(definite: bool) -> i64:
@@ -591,10 +595,6 @@ fn gd_sz_free_after(definite: bool) -> i64:
 		if not gd_sz_summarize(edit s:, edit tracks:): return -1
 	if s.phase!=GD_SZ_MAXIMIZE: return -1
 	return s.free
-
-pub fn test_gd_sz_indefinite_free() -> bool:
-	facets no_gc, fuel
-	return gd_sz_free_after(definite: false)==0 and gd_sz_free_after(definite: true)==10
 
 // Kernel states start in release arithmetic; the owner sets checked mode.
 pub fn test_gd_sz_release_default() -> bool:

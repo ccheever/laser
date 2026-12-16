@@ -86,6 +86,8 @@ for row in groups:
         lex_count = len(files)
 if len(sys.argv)==2 and {"tree","cursor","expr","decl","view"}<=set(landed):
     files.append(src/"cursor/assembly.lsrk")
+    modules.append(src/"shared/document.lsrk")
+    files.extend([modules[-1],src/"cursor/inspection.lsrk"])
 assert len(files)==len(set(files))
 def join(paths):
     parts = []
@@ -169,6 +171,9 @@ def graph(code):
         body=body.replace(inline,"")
         (out/module.name).write_text(source)
         exports=re.findall(r"^pub record (\w+)",source,re.M)
+        if module.name=="document.lsrk":
+            exports=[name for name in exports if name in {
+                "CsAstLease","CsAstEntry","CsAstEdge","CsAstSpan","CsAttrView","CsVisitStep","CsFileVisit"}]
         # Import operations called by the entry. Sibling-only helpers
         # stay public to independent consumers and module tests.
         names=re.findall(r"^pub fn (\w+)",source,re.M)

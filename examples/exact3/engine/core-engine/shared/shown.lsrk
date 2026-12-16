@@ -1,0 +1,64 @@
+from "drain.lsrk" import ce_publish_drain
+
+// Parts are handles into the scene owner's pool. The publisher keeps
+// them in revision order until a read, whole revision or full queue.
+pub record CeShown:
+	snapshot: u32
+	count: u32
+	fold: u32
+
+pub fn ce_shown_new(snapshot: u32, fold: bool) -> CeShown:
+	var mode: u32=0
+	if fold: mode=1
+	return CeShown(snapshot:,count:0,fold:mode)
+
+pub fn ce_shown_action(shown: CeShown, whole, read: bool) -> u32:
+	return ce_publish_drain(count:shown.count,whole:,read:,fold:shown.fold!=0)
+
+pub fn ce_shown_append(edit shown: CeShown, edit parts: Arena[u32], part: u32) -> bool:
+	if part==0 or shown.count>parts.len: return false
+	if ce_shown_action(shown:,whole:false,read:false)!=0: return false
+	if shown.count==parts.len:
+		let added=parts.push(part)
+		shown.count=parts.len
+		return added
+	parts[shown.count]=part
+	shown.count+=1
+	return true
+
+// Behind::each drains even on a failed apply. Behind::folded takes the
+// parts before the first merge. Move the entire batch to the caller
+// before applying it. A short loan leaves every handle in the queue.
+pub fn ce_shown_take(edit shown: CeShown, edit parts: Arena[u32], edit batch: Slice[u32]) -> u32:
+	let n=shown.count
+	if n>batch.len or n>parts.len: return n
+	for i in 0..<n:
+		batch[i]=parts.at(i)
+		parts[i]=0
+	shown.count=0
+	return n
+
+// Keep the cached order interval across revisions. The remaining
+// words are the change signature and sorted keys from ce_routes_hold.
+pub record CeCoverStore:
+	count: u32
+
+pub fn ce_cover_save(edit cache: CeCoverStore, edit held: Arena[u64], words: Slice[u64]) -> bool:
+	facets fuel
+	if words.len==1: return false
+	if words.len>2 and words[2]>as_u64(words.len-3): return false
+	if held.len<words.len:
+		for i in held.len..<words.len:
+			if not held.push(0): return false
+	for i in 0..<words.len: held[i]=words[i]
+	cache.count=words.len
+	return true
+
+pub fn ce_cover_forget(edit cache: CeCoverStore, moved: bool) -> unit:
+	if moved: cache.count=0
+	else if cache.count>2: cache.count=2
+
+pub fn ce_cover_load(cache: CeCoverStore, edit held: Arena[u64], edit words: Slice[u64]) -> u32:
+	if cache.count>words.len or cache.count>held.len: return cache.count
+	for i in 0..<cache.count: words[i]=held.at(i)
+	return cache.count

@@ -638,3 +638,40 @@ records at 8,192 and 65,536 children run in large.rs and large.mjs along
 with the six smaller cases. I checked the two sizes, the eight trace
 count and the 136 generated test count against the archived evidence.
 The reference answers file is unchanged.
+
+## Third audit and compiler 3214567e
+
+The raw length witness in d19e4cdd28 printed `4294967295 ok` and
+panicked on the next value with `TryFromIntError(PosOverflow)`. It
+exercised the adapter conversion with a synthetic length. Native
+values, the K page test and the linked contents traces are described
+in AUDIT-RESPONSE.md. The new scan writes a nine-word checkpoint
+and requests one bounded loan. The reference already used 16384
+bytes per step. Restored texts keep their old revision.
+
+Two independent release archives rebuilt from 75231b7cae with M4 and
+M6 in K failed the linked checks at MAX-1 and the visible wrapper.
+One returned the exhaustion payload instead of MAX. The second lost
+the anonymous key and completed a step early. The unmodified build
+passed 165 main cases, 34 method checks, 63 binding checks and both
+stock suites. Subsequent commits migrated transaction storage and
+extended coverage. Direct runs after the style and leaf changes
+rejected 67 and 69 binding bypasses respectively.
+
+The first sample of fields.lsrk and undo.lsrk exited 1. The flex factor
+comparison at line 315 changed `or` to `and`, losing floating point
+equality on signed zero and NaN. Both factors now have equality,
+inequality and NaN witnesses. The guard at undo.lsrk line 159 had the
+same mutation. The rollback trace now refuses restoration before the
+orphan walk has been undone and verifies the ticket is still usable.
+Both files passed on resampling. The first state.lsrk sweep exited 1
+at line 269 when a mutant accepted the wrong dependency count. The
+limits suite now exercises every length from 0 to 9 for all three tags.
+
+The parent API command stopped with `AssertionError: update the
+recorded compiler pin`. Its recorded pin was 335a4d45. The group run
+uses 3214567e. The boolean import and a callback with an actual named
+K callee now check. Without the named caller the callback probe gave
+LSR0105. The void finalizer and stored slice still fail as described
+in BLOCKERS.md. The reviewer used Darwin. The Linux native linker
+dry run checked the Clang override without an Apple SDK.
