@@ -77,6 +77,9 @@ def finish(evidence,output):
         assert carriers['discard']==dict.fromkeys(api,'FAILED')
         evidence['diagnostic_controls']=dict(entries=sorted(api),skipped=len(api),discarded=len(api))
     suites={'exact-static-web','exact-sdui-server','stock-exact-sdui-server'}
+    calls=result['provenance']['calls']
+    assert calls['web_records_plan']>0 and calls['web_records_table']>0
+    assert result['differential']['matched']['inputs']==1000000
     if not result['provenance']['all_cases_reached_k'] or any(
             item['exit'] for name,item in result.items() if name not in suites):
         raise SystemExit('Integration incomplete. See evidence and failure logs.')

@@ -144,7 +144,7 @@ The adapter has 960 Rust lines including fields.rs and 520 Python
 lines for installation, integration and failure comparison. Rust
 harvesting, differential tests and diagnostic probes have 1360 lines.
 The benchmark adds 49 Rust lines. The remaining Python scripts total
-1079 lines. K test helpers have 576 lines and the two JavaScript helpers
+1082 lines. K test helpers have 576 lines and the two JavaScript helpers
 have 31. Generated ABI declarations, the test-only sources, dependency
 copies and scaffolding are excluded from coverage.
 
