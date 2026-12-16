@@ -98,3 +98,48 @@ pub fn test_ct_clipped_maps() -> bool:
 	if not ct_ascii(d: b"\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x14\x00\x00\x00\x01\x00\x00\x00\x16\xff\xff\x00\x04\x00\x18\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x23\x00\x00\x00\x21\x00\x01\x00\x00",edit mask: mask.as_mut_slice()): return false
 	if mask[0]!=0xe00000000 or mask[1]!=0x0: return false
 	return not ct_ascii(d: b"\x00\x00\x00\x01\x00\x00\xff\xff\x00\x00\x00\x0c\x00\x0c\x00\x00\x00\x00\x00\x1c\x00\x00\x00\x00\x00\x00\x00\x01",edit mask: mask.as_mut_slice())
+
+pub fn test_ct_table_lengths() -> bool:
+	if not ct_table_lengths(cmap: 0xffffffff,kern: 0xffffffff,gpos: 0xffffffff,gsub: 0xffffffff): return false
+	if ct_table_lengths(cmap: 0x100000000,kern: 0,gpos: 0,gsub: 0): return false
+	if ct_table_lengths(cmap: 0,kern: 0x100000000,gpos: 0,gsub: 0): return false
+	if ct_table_lengths(cmap: 0,kern: 0,gpos: 0x100000000,gsub: 0): return false
+	return not ct_table_lengths(cmap: 0,kern: 0,gpos: 0,gsub: 0x100000000)
+
+// Two distinct singleton groups distinguish space from hyphen (A5).
+pub fn test_ct_face_identities() -> bool:
+	facets fuel
+	var job: FixedArray[u32,2]=fixed_new()
+	var state: FixedArray[u64,6147]=fixed_new()
+	job[0]=8
+	job[1]=1
+	let d=b"\x00\x00\x00\x01\x00\x00\x00\x04\x00\x00\x00\x0c\x00\x0c\x00\x00\x00\x00\x00\x28\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x20\x00\x00\x00\x20\x00\x00\x00\x03\x00\x00\x00\x2d\x00\x00\x00\x2d\x00\x00\x00\x2d"
+	if not ct_face_finish(edit job: job.as_mut_slice(),cmap: d,kern: b"",gpos: b"",gsub: b"",edit state: state.as_mut_slice()): return false
+	return state[6145]==3 and state[6146]==45 and ct_proof(a: state.as_slice(),op: 5,prev: 0,cur: 0)==3
+
+// A clean following glyph is insufficient if the preceding one differs
+// from the mapped hyphen. Check the exact audit query as well (A10).
+pub fn test_ct_hyphen_identity() -> bool:
+	facets fuel
+	var state: FixedArray[u64,6147]=fixed_new()
+	if not ct_analyze(sp: 3,hy: 45,present: 1,kern: b"\x00\x00\x00\x00",gpos: b"",gsub: b"",edit a: state.as_mut_slice()): return false
+	if ct_proof(a: state.as_slice(),op: 3,prev: 64,cur: 58177)!=0: return false
+	if ct_proof(a: state.as_slice(),op: 3,prev: 44,cur: 58177)!=0: return false
+	if ct_proof(a: state.as_slice(),op: 3,prev: 46,cur: 58177)!=0: return false
+	return ct_proof(a: state.as_slice(),op: 3,prev: 45,cur: 58177)==1
+
+pub fn test_ct_overhang_threshold() -> bool:
+	return ct_overhang(-0.0010001)==2 and ct_overhang(-0.001)==1 and ct_overhang(-0.0009999)==1
+
+pub fn test_ct_bitmap_domain() -> bool:
+	facets fuel
+	var state: FixedArray[u64,6147]=fixed_new()
+	let a=state.as_mut_slice()
+	// Empty ranges never set a bit, even above the glyph domain.
+	if not ct_mark(edit a:,mask: 1,first: 65537,last: 65536): return false
+	if ct_mark(edit a:,mask: 1,first: 65536,last: 65536): return false
+	if not ct_mark(edit a:,mask: 1,first: 65535,last: 65535): return false
+	// A missing upper guard would read the first bit of the next bank.
+	a[1024]=1
+	if not ct_bit(a:,bank: 0,gid: 65535) or ct_bit(a:,bank: 0,gid: 65536): return false
+	return true

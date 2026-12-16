@@ -21,3 +21,23 @@ pub fn test_la_text_contract_atomic() -> bool:
 	let row=la_line_record_read(data: data.as_slice(), at: 0)
 	let a=la_line_record_atomic(data: data.as_slice(), row:, i: 0)
 	return a.node.index==123
+
+// Keep all live accesses in bounds after weakening either conjunct.
+// A zero-glyph prefix still lacks the final required header word.
+pub fn test_la_text_contract_credit() -> bool:
+	var s: FixedArray[u32, 8]=fixed_new()
+	var data: FixedArray[u32, 18]=fixed_new()
+	let left=la_text_credit(op: 2, edit s: s.as_mut_slice(), data: data.as_slice(), left: 3)
+	return left==3
+
+pub fn test_la_text_contract_order() -> bool:
+	var b: FixedArray[u64, 8]=fixed_new()
+	var v: FixedArray[u32, 23]=fixed_new()
+	b[0]=1
+	return la_text_order_request(op: 9, bounds: b.as_slice(), v: v.as_slice(), left: b"", right: b"", x: 0, y: 0)==1
+
+pub fn test_la_text_contract_validate() -> bool:
+	var b: FixedArray[u64, 4]=fixed_new()
+	var v: FixedArray[u32, 14]=fixed_new()
+	var c: FixedArray[u32, 1]=fixed_new()
+	return la_text_validate(op: 5, bounds: b.as_slice(), v: v.as_slice(), text: b"", edit cursor: c.as_mut_slice())

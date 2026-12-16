@@ -37,7 +37,7 @@ def harvest(work,rust):
         f.write('\n'+Path('oracle/esm.rs').read_text())
         f.write('\n'+Path('oracle/extra.rs').read_text())
     with (root/'app_data_rust_plan.rs').open('a') as f:
-        for p in ('adapter/rows.rs','harvest.rs'):
+        for p in ('rows.rs','harvest.rs'):
             f.write('\n'+Path('oracle',p).read_text())
     return tree
 

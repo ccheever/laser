@@ -6,51 +6,51 @@
   "samples": [
     {
       "adapted": {
-        "ns": 175712096,
+        "ns": 97742556,
         "peak_rss_bytes": 3932160
       },
       "probe": {
-        "ns": 50558496,
+        "ns": 31175135,
         "peak_rss_bytes": 3932160
       }
     },
     {
       "probe": {
-        "ns": 37239815,
+        "ns": 23451609,
         "peak_rss_bytes": 3932160
       },
       "adapted": {
-        "ns": 111320887,
+        "ns": 53159923,
         "peak_rss_bytes": 3932160
       }
     },
     {
       "adapted": {
-        "ns": 49251003,
+        "ns": 57273138,
         "peak_rss_bytes": 3932160
       },
       "probe": {
-        "ns": 15715821,
+        "ns": 15672420,
         "peak_rss_bytes": 3932160
       }
     },
     {
       "probe": {
-        "ns": 21456232,
+        "ns": 14098577,
         "peak_rss_bytes": 3932160
       },
       "adapted": {
-        "ns": 101221089,
+        "ns": 50650565,
         "peak_rss_bytes": 3932160
       }
     },
     {
       "adapted": {
-        "ns": 67600609,
+        "ns": 56972266,
         "peak_rss_bytes": 3932160
       },
       "probe": {
-        "ns": 42027255,
+        "ns": 13698036,
         "peak_rss_bytes": 3932160
       }
     }

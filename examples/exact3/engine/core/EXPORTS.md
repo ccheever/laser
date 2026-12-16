@@ -41,3 +41,8 @@ property numbers. The box numbers are `StylePropId` values.
 | `core_computed_copy(src, edit dst) -> bool` | `ComputedStyle::clone` of the row |
 
 (ABI) marks a function the host may call. The others are reachable from K only.
+
+### Adopted by
+
+- geometry: `geometry/box_style.lsrk` holds `BoxStyle`'s style as a row
+  (`layout_seam/eligibility.rs`). See [LEAD-NOTES.md](LEAD-NOTES.md#geometry).

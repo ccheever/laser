@@ -130,3 +130,84 @@ fn at_ci_probe_discovery(){
     snapshot.set_listing((vec!["one".into()],"files".into()));
     assert_eq!(snapshot.listings[snapshot.row[0].listing as usize].1,"files");
 }
+
+#[test]
+fn at_ci_probe_payload(){
+    let mut metadata:Metadata=serde_json::from_str(r#"{
+        "packages":[{"id":"reg","name":"a","version":"1","source":"registry","manifest_path":"reg","targets":[]},
+            {"id":"local","name":"a","version":"1","source":null,"manifest_path":"here",
+             "targets":[{"kind":["bin"],"src_path":"bin"},{"kind":["lib"],"src_path":"lib"}]}],
+        "resolve":{"nodes":[{"id":"local","features":["z","é","z","a"],"deps":[
+           {"name":"alias","pkg":"reg","dep_kinds":[{"kind":"dev","target":null},{"kind":null,"target":null}]},
+           {"name":"unused","pkg":"reg","dep_kinds":[]}]},
+           {"id":"local","features":[],"deps":[]}]},
+        "workspace_members":["local"]}"#).unwrap();
+    let (slots,last)=project(&mut metadata,&["a","missing"]).unwrap();
+    assert_eq!(slots,[1,u32::MAX]);
+    assert_eq!(last,[1,1]);
+    assert_eq!(metadata.packages[1].class,3);
+    assert_eq!(metadata.packages[1].targets.len(),1);
+    let n=&metadata.resolve.nodes[0];
+    assert_eq!(n.identity,1);
+    assert_eq!(n.deps[0].identity,0);
+    assert_eq!(n.features,["a","z","é"]);
+    assert_eq!(n.deps.len(),1);
+    assert_eq!(n.deps[0].dep_kinds.len(),1);
+    assert!(normalized_path(Path::new("no-input-x"),Path::new("no-input-y")));
+    let mut covered=Covered::default();
+    let p=Path::new("p");
+    covered.add(p,Path::new("a"));
+    covered.add(p,Path::new("b"));
+    covered.add(p,Path::new("a"));
+    assert_eq!(covered.query(p,&["b".into()],true),4294967298);
+    assert_eq!(covered.query(p,&["b".into()],false),2);
+    let old=Libraries::order(1,vec!["z".into(),"a".into()],None).unwrap().unwrap();
+    assert_eq!(old,[PathBuf::from("a"),PathBuf::from("z")]);
+    assert!(Libraries::order(1,vec!["z".into(),"x".into()],Some(&old)).unwrap().is_none());
+    let mut reasons=Reasons::default();
+    reasons.push(Some("initial"));
+    reasons.push(Some("late"));
+    assert_eq!(reasons.first(),Some("initial"));
+    assert!(Discovery::published(reasons.row(true),reasons.first()).bypassed());
+    assert!(ci::at_catalogue_recent(true,false,false,9,10).unwrap());
+    assert_eq!(capture(4,&[1;11],&[2;4]).unwrap().len(),16);
+}
+
+#[test]
+fn at_ci_probe_outcomes(){
+    let mut rows=[ci::AtRecipeOutcome::default();3];
+    for (i,(hit,local,store,verify)) in [(true,false,true,1),(false,true,true,1),(false,false,true,2)].into_iter().enumerate(){
+        assert_eq!(ci::at_catalogue_audit(i as u32,hit,local,store,&mut rows[i..=i]).unwrap(),verify);
+    }
+    let mut totals=[ci::AtCatalogueTotals::default()];
+    assert!(ci::at_catalogue_totals(false,3,&rows,&[1,1,2],&mut totals).unwrap());
+    let t=totals[0];
+    assert_eq!((t.entries,t.hits,t.private),(3,1,1));
+    assert!(!ci::at_catalogue_totals(false,3,&rows,&[2,1,1],&mut totals).unwrap());
+}
+
+#[test]
+fn at_ci_probe_host(){
+    let artifact=|name:&str,exe:&str,files:&[&str]|serde_json::json!({
+        "reason":"compiler-artifact","target":{"name":name},"executable":exe,"filenames":files
+    }).to_string();
+    let rows=[
+        format!("bad\n{}\n{}",artifact("input-check","first",&[]),artifact("input-check","second",&[])),
+        format!("{}\n{}",artifact("exact_apple_session","old",&["old.a"]),artifact("exact_apple_session","exe",&["q","a.a","later.a"])),
+        artifact("exact_apple_development","not-an-archive.a",&["d.a"]),
+    ];
+    let r=host_artifacts(&rows).unwrap();
+    assert_eq!((r.check,r.session,r.development),("first".into(),"a.a".into(),"d.a".into()));
+    assert_eq!(host_artifacts(&rows[..2]).unwrap_err().to_string(),"expected Cargo records of the three host recipes");
+    for target in ["arm-apple-darwin","aarch64-apple-ios"] {
+        for directory in ["x","a/","a b","a'b","a\"b","z\nline"] {
+            let mut args=strings(&["rustc","--target",target,"--target-dir",directory,"--","-v"]);
+            let wrapper=DeviceWrapper{path:"a b/wrapper".into(),digest:"key".into()};
+            let command=archive_command(&mut args,&wrapper,"key").unwrap();
+            assert_eq!(args[6],format!("build.build-dir={}",toml::Value::String(format!("{directory}/inputs-key"))));
+            assert_eq!(args[8],format!("build.rustc-wrapper={}",toml::Value::String("a b/wrapper".into())));
+            assert_eq!(args[9],"--");
+            assert_eq!(command.get_args().count(),if cfg!(target_os="macos") && target.ends_with("-apple-darwin"){2}else{0});
+        }
+    }
+}

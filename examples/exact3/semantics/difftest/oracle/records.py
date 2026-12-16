@@ -1,4 +1,5 @@
 """Exercise both directions of native module calls on the frozen layouts."""
+from test_report import checked
 import hashlib
 import json
 import os
@@ -36,6 +37,7 @@ def probe(dest):
     unit.write_text(header + 'from "provider.lsrk" import '+', '.join(functions)+'\n\n'+'\n'.join(main))
     laser = os.environ['LASER']
     native = json.loads(sp.check_output([laser,'test',unit,'--json']))
+    checked(native,unit)
     assert native['ok'] and native['passed']==len(rows) and len(native['arms'])==3, native
     wasm = dest/'imports.wasm'
     sp.check_output([laser,'build',unit,'--target=wasm32','--release','--lean','-o',wasm,'--json'])

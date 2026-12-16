@@ -43,7 +43,7 @@ fn saved_queue(sim:&Sim, calls:Calls, shape:&Shape, wire:&Wire, pending:&mut Pen
             for bytes in pending.arguments() {
                 let args=(calls.args)(bytes,wire)?;
                 let mut canonical=Writer::new();
-                (calls.encode_args)(&*args,&mut canonical);
+                encode_saved(calls,&*args,&mut canonical);
                 assert_eq!(canonical.as_bytes().len(),width);
                 raw.extend_from_slice(canonical.as_bytes());
                 decoded.push(args);

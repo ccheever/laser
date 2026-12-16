@@ -1,0 +1,23 @@
+// Original two-word replay interface. Actual handles retain their epoch.
+fn ad_capture(edit stamp: Slice[u64], opened, revision: u64) -> bool:
+	if stamp.len!=2: return false
+	let s=ad_stamp(opened:, revision:, epoch: 0)
+	stamp[0]=s.opened
+	stamp[1]=s.revision
+	return true
+
+fn ad_guard(op: u32, stamp: Slice[u64], live, epoch: u64, checked, granted: bool, edit reason: Slice[u64]) -> u32:
+	if stamp.len!=2: return 0
+	let s=ad_stamp(opened: stamp[0], revision: stamp[1], epoch:)
+	return ad_gate(op:, stamp: s, live:, checked:, granted:, edit reason:)
+
+pub fn test_ad_hold_owner() -> bool:
+	let stamp=ad_stamp(opened: 5, revision: 8, epoch: 10)
+	var j=ad_begin_hold(stamp)
+	if j.stamp.revision!=8 or j.stamp.epoch!=10 or j.called!=0 or j.publish!=0: return false
+	if ad_visit_hold(edit job: j, live: 6)!=0 or ad_finish_hold(job: j, held: true): return false
+	if ad_visit_hold(edit job: j, live: 5)!=1 or not ad_finish_hold(job: j, held: true): return false
+	if j.called!=1 or j.publish!=1 or ad_finish_hold(job: j, held: false): return false
+	if ad_visit_hold(edit job: j, live: 4)!=0 or not ad_finish_hold(job: j, held: true): return false
+	if ad_visit_hold(edit job: j, live: 5)!=2 or ad_finish_hold(job: j, held: true): return false
+	return ad_visit_hold(edit job: j, live: 5)==2 and j.called==1 and j.publish==0

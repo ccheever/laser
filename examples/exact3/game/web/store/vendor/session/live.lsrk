@@ -1,0 +1,69 @@
+// Release plans own no loans. 1 runs the deferred callback, 2 replaces
+// devices, 3 captures now, 4 captures at tick, 5 calls restored rules.
+@export_abi
+pub fn gs_live_resume(op: u32, installed, late, disabled: bool) -> u32:
+	if op==0:
+		if installed: return 2
+		if late: return 4
+		return 3
+	if op==1:
+		if installed and not late: return 1
+	if op==2:
+		if installed and not disabled: return 5
+	return 0
+
+// 1 release a named action, 2 zero an axis, 3 cancel a pointer.
+@export_abi
+pub fn gs_live_release(tag: u32, cancel, skip: bool) -> u32:
+	if skip: return 0
+	if tag==1 or tag==2: return 1
+	if tag==3: return 2
+	if cancel: return 3
+	return 0
+
+// Frame and report both validate phase after view lookup. Only a frame
+// consults the arrival gate. Effect 3 samples the debug wall clock.
+@export_abi
+pub fn gs_draw_request(report: bool, phase: f32, arriving, show, wall: bool) -> u32:
+	let zero: f32=0.0
+	let one: f32=1.0
+	if not (phase>=zero and phase<=one):
+		if report: return 5
+		return 4
+	if report: return 2
+	if arriving and not show: return 6
+	if wall: return 3
+	return 1
+
+@export_abi
+pub fn gs_wall_phase(nanos: u32) -> f32:
+	let second: f32=1000000000.0
+	return f64_to_f32(u32_to_f64(nanos))/second
+
+// Caller owns the opaque command buffers. Prefix and suffix reference
+// disjoint owners. Publishing clears the old pending queue.
+record GsFrame:
+	prefix: u32
+	total: u64
+	dirty: u32
+
+@export_abi
+pub fn gs_drawn(pending, drawn: u32, indexed: bool) -> GsFrame:
+	var f=GsFrame(prefix: pending, total: as_u64(pending)+as_u64(drawn), dirty: 0)
+	if indexed: f.dirty=1
+	return f
+
+@export_abi
+pub fn gs_moving(owed, nudged, wants: bool) -> bool:
+	return owed or nudged or wants
+
+record GsTurn:
+	ticks: u64
+	phase: u32
+	draw: u32
+
+@export_abi
+pub fn gs_turn(clock: GsClock, ticks: u64, phase: u32, draw: bool) -> GsTurn:
+	var t=GsTurn(ticks:, phase: gs_clock_present(c: clock, phase: phase), draw: 0)
+	if draw: t.draw=1
+	return t
