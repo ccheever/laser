@@ -166,7 +166,9 @@ impl Projection {
         self.ids[usize::try_from(local).unwrap()]
     }
 }
-pub fn project(a: &FragmentArena, named: &[u32], flat: bool) -> Projection {
+/// The named ids and, unless `flat`, every fragment below a live one, in
+/// ascending order.
+pub fn reach(a: &FragmentArena, named: &[u32], flat: bool) -> Vec<u32> {
     use crate::no_std_collections::HashSet;
     let store = a.store.borrow();
     let mut seen: HashSet<u32> = named.iter().copied().filter(|&id| id != NONE).collect();
@@ -185,6 +187,11 @@ pub fn project(a: &FragmentArena, named: &[u32], flat: bool) -> Projection {
     }
     let mut ids: Vec<u32> = seen.into_iter().collect();
     ids.sort_unstable();
+    ids
+}
+pub fn project(a: &FragmentArena, named: &[u32], flat: bool) -> Projection {
+    let ids = reach(a, named, flat);
+    let store = a.store.borrow();
     let mut rows = vec![0; words(ids.len(), 26)];
     let mut edges = vec![];
     for (at, id) in rows.chunks_exact_mut(26).zip(&ids) {

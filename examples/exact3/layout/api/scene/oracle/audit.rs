@@ -322,6 +322,13 @@ fn ids() {
         };
         println!("ops={} len={}", receipt.ops.len(), receipt.to_bytes().len());
     }
+    // Canonical bytes and both walks of the same tree cost what it costs.
+    let canonical = canonicalize_fragment_tree(&a, r);
+    let fresh = fresh_walk(&a, r);
+    let boxes = absolute_boxes(&a, r, [LayoutPos::from_raw(3), LayoutPos::from_raw(-4)]);
+    let mut keys: Vec<_> = boxes.keys().copied().collect();
+    keys.sort();
+    println!("canonical={} fresh={} boxes={:?}", canonical.to_bytes().len(), fresh.records.len(), keys);
 }
 
 fn dag(mode: &str) {
