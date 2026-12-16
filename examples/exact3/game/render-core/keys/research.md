@@ -505,3 +505,54 @@ across the entire extracted tree found zero changes in 68,769 files.
 The evidence and benchmark samples were copied from the staged outputs
 after their respective commands exited. This run was on macOS arm64.
 Linux x86-64 remains untested on this machine.
+
+## Independent findings at 9103dc16d5
+
+See AUDIT-RESPONSE.md for the finding-by-finding changes. I reproduced
+the two comment spans from the unmodified Rust tokenizer and included
+five controls. The first fast run of the new vectors refused the T3
+mutation at laser_test_rc_token_0. A separate generated run on T3
+failed at seed 9600575374594121554. It returned a nonzero span where
+Rust reported EOF.
+
+The first size-probe draft failed to compile with E0277 because its
+count shared a name with a vector of snippets. After renaming that
+variable the old shader adapter failed with OverflowTrap. A preliminary
+70,000-byte test cap also caught the new 65,536-byte part plus a timed
+4,737-byte prelude. The final artificial limit is 71,000 bytes per
+loan. A direct comparison under this same cap reproduced OverflowTrap
+with the old code and passed all 22 cases with the new code. The
+largest body tested by this probe has 1,048,576 bytes. The assembled
+vector has host-sized indices, with extra scratch of at most 70,273
+bytes when the source needs more than one part. Each part still goes
+through K. This does not extend the u32 limits of separate table,
+snippet and diagnostic entry points.
+
+Two partial rows made progress. The K diagnostic writer now owns
+the text for selections that were never declared and registrations
+that were never recorded. The private Rust helper bodies in keys.rs
+and keyed.rs supply eight vector answers. The public client checks
+the same two failure modes by preparing the table on real renderers.
+Malformed declarations, invalid diagnostic tags and short writes are
+also covered. Two additional directed faults alter the new messages.
+The four previous host boundaries remain the public map, publication
+into renderer and GPU storage, static field references with Rust Data
+reflection, and definition-site Rust macros. The list of named parts
+is still appended in Rust.
+
+Only the token and diagnostic replay cases changed. The two new
+kmutate runs used the unchanged baseline, one job, --max 40 and
+--fast. The sweep returned 1 for the single survivor. The line 21
+EOF change is the same documented equivalent in mutation-survivors.tsv.
+Its unchanged and mutant cases return token zero. The diagnostic run
+refused 40/40. The 380 other receipts retain their prior pins. The
+combined set has 460 entries with 453 refused and seven equivalents.
+The replay exported by the archive matches the fresh unit and test
+hashes from the sweeps.
+
+The assembly benchmark from archive 5d1d06bdd9 ran 21 pairs. Every arm
+had checksum 236869. Median K time was 45.63% below shipping Rust
+(95% bootstrap interval 45.26 to 46.36% below) and 185.08% above flat
+Rust (129.98 to 209.57% above). Peak RSS in bytes was 2,228,224 for
+shipping Rust and 2,113,536 each for K and flat Rust. This small input
+benchmark measures the existing K entry and does not measure chunking.

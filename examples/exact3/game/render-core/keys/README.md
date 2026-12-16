@@ -5,7 +5,10 @@ matching K_PIN or LASER_PIN. Put LASER_CACHE_DIR and CARGO_TARGET_DIR
 outside the checkout. For comparison set RUST_TREE to the pinned
 Exact3 checkout and EXACT3_PIN to its commit. Use the toolchain it
 requests. The runner expects Python 3.9+, Node, Cargo, rustc and the
-workspace's build tools on PATH with Cargo dependencies cached.
+workspace's build tools on PATH with Cargo dependencies cached. The
+integration run puts `$HOME/.bun-1.4.5/bin` first and checks Bun 1.4.5
+before starting. If the directory is absent, supply that Bun on PATH.
+The registration test runs unchanged.
 The check prints its staging directory. All generated evidence and
 samples land under that copy of keys. To publish a run, review its
 output and copy the resulting files into the checkout after it exits.
@@ -29,11 +32,19 @@ each binding in a positive witness, then changes each answer after
 the call succeeds. oracle/facade.rs uses the public Rust renderer and
 compares its output before and after porting, so shader_origin also
 has a positive call and snippet coverage works without a live GPU.
+The client compares both registration refusal messages too.
+
+The full check prints a `Clean replay in` path before its directed faults.
+From the render-core directory, run
+`python3 keys/oracle/mutate.py "$WORK" tokens.lsrk` with WORK set to that
+path. The check repeats this command against the restored replay with
+the original source and with the T3 inner comment opener fault.
 
 The production ledger uses wc -l. The lead's older manifest counts a
 terminal empty row too. The runner checks both counts against each Rust
-file. It supplies the older units only to the temporary manifest reader
-and restores wc counts before publishing staged evidence. See NOTES.md.
+file in each group's ledger. It supplies the inventory units only to
+the temporary manifest reader and restores every staged ledger after
+integration. See NOTES.md.
 The macro definitions in baked.rs have no K counterpart. The baked
 delivery check earns test coverage only.
 
@@ -56,14 +67,23 @@ delivery check earns test coverage only.
   checked offset and count. The host supplies one response per slot. K joins
   errors or publishes a checked table and key image with an RcPreparedKeys
   header. Commit rechecks renderer identity, slot count, offsets and
-  length before releasing keys. Only the host can update live GPU slots.
+  length before releasing keys. K also formats the missing-selection
+  and unrecorded-registration diagnostics. Rust joins named part lists
+  and updates live renderer and GPU slots.
 * The committed 4,720-byte prelude is compared against Rust. Shape
   reflection and the static Rust source and field references are host
   inputs. K checks shape and name order, owns the snippet descriptor,
   packs raw words and interpolates. K allocates token pairs and flags,
   then reports output size or a shadowed source span. The host delivers
   String, Vec and panic values. The 32-bit step mask follows the game
-  workspace's checked arithmetic in both profiles.
+  workspace's checked arithmetic in both profiles. Generated comparisons
+  compare arithmetic NaNs by class. They compare all other lanes, both
+  signed zeros and verbatim step words by bits.
+* The shader adapter lends at most 64 KiB of source per call. K writes
+  its prelude and the chunk on every call. Rust keeps one prefix, joins
+  the K-written bytes and checks UTF-8 once after assembly. Total
+  lengths stay host-sized. This path permits a source and result larger
+  than the u32 limit on any individual K slice.
 * The delivery join drops prelude, assembly and time splice code. Both
   Rust macro definitions and the empty baked registrar method remain.
   There is no K macro implementation. All registration images and
@@ -95,10 +115,10 @@ the target representation even where the host still owns a field.
 
 ## Scaffolding
 
-The Rust oracle has 286 lines of vector harvesting, 279 lines of
-generated comparisons, 37 lines in the public facade probe and 48
-benchmark lines. The adapter fragments have 316 Rust lines. The group
-also has 479 K test lines, 559 Python lines and 15 shell lines including
+The Rust oracle has 296 lines of vector harvesting, 322 lines of
+generated comparisons, 46 lines in the public facade probe and 48
+benchmark lines. The adapter fragments have 339 Rust lines. The group
+also has 483 K test lines, 664 Python lines and 22 shell lines including
 the sweep and check entry points. No scaffolding counts toward coverage.
 See research.md for the mutation protocol, failed trials and remaining
 integration work.
