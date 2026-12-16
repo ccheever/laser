@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+editing/timing.lsrk	7	1	kind>2	false	refused	1	if kind>2: return 18446744073709551615
+editing/timing.lsrk	8	1	not enabled	false	refused	1	if not enabled: return 0
+editing/timing.lsrk	8	1	not enabled	true	refused	1	if not enabled: return 0
+editing/timing.lsrk	8	1	not	(removed)	refused	1	if not enabled: return 0
+editing/timing.lsrk	9	1	start	false	refused	1	if start: return 1
+editing/timing.lsrk	9	1	start	true	refused	1	if start: return 1
+editing/timing.lsrk	12	1	==	!=	refused	1	if kind==0:
+editing/timing.lsrk	12	1	kind==0	true	refused	1	if kind==0:
+editing/timing.lsrk	12	1	kind==0	false	refused	1	if kind==0:
+editing/timing.lsrk	13	1	not accepted	false	refused	1	if not accepted: return 0
+editing/timing.lsrk	13	1	not	(removed)	refused	1	if not accepted: return 0
+editing/timing.lsrk	13	1	not accepted	true	refused	1	if not accepted: return 0
+editing/timing.lsrk	17	1	==	!=	refused	1	if kind==1:
+editing/timing.lsrk	17	1	kind==1	false	refused	1	if kind==1:
+editing/timing.lsrk	21	1	accepted	true	refused	1	if accepted:
+editing/timing.lsrk	21	1	accepted	false	refused	1	if accepted:
+editing/timing.lsrk	28	1	n>work.len or title>stage.len	false	refused	1	if n>work.len or title>stage.len: return 18446744073709551615
+editing/timing.lsrk	28	1	or	and	refused	1	if n>work.len or title>stage.len: return 18446744073709551615
+editing/timing.lsrk	28	1	n>work.len or title>stage.len	true	refused	1	if n>work.len or title>stage.len: return 18446744073709551615
+editing/timing.lsrk	28	1	>	>=	SURVIVED	41	if n>work.len or title>stage.len: return 18446744073709551615

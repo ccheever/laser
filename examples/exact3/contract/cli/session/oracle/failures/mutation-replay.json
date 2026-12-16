@@ -1,0 +1,19 @@
+{
+  "control": "passed 6",
+  "inputs": {
+    "oracle/failures/mutations.tsv": "48a89b3b5049fc9d1ffa37d0bc4151a2c762899d85f27b9e8afb36b82cdfbc80",
+    "oracle/failures/ownership-mutations.tsv": "a4a7b209631c41bdc06a715c833f2a1324badf4e56f37c19d929501d10cf5807",
+    "oracle/generated.rs": "4be7dde2625e2e1815dfa85d4767794c64c998e9ddfcca33a494d54cd21a7e54",
+    "oracle/observe_boundary.rs": "eaab406d9061fd6dd28310acbd2b7127aee44daf8a7c56bb17386cf0b4fa0fc0",
+    "oracle/observe_boundary_vectors.lsrk": "995e4c304140deb04551914e079b5fd747fcf563186f868282e6f9b84bda1efc",
+    "oracle/observe_guards.lsrk": "a402b3aba3c12a5fc9cbc249385e59b7805d06ee7ab7e73b2bb649a8f78bfa47",
+    "oracle/retry.py": "649d106b72c5f01d170a88762468cf1af855c15253d214dffb775eab7d797de1"
+  },
+  "refused_on_replay": {
+    "05ed0ef3f6a827bea0b55ca778d9c738469b9cac44fe3929d4c4eb630f2bb8da": "test_cli_empty_extent",
+    "0f13052bab1accc0ac1aed67cb11dc5812c0322e2ad887ee2a03fe3e1dd5a4d9": "test_cli_boundary_heap_1",
+    "15bd89df99c4585b50a2b9414631b15f78fda05f3f1805869c6cb43e4e2f16e2": "test_cli_boundary_heap_0",
+    "246826f203ce44d0ee3e875b846dd4ffa9660b512c7953d75b57cd12c4590ab5": "join_capacity",
+    "ac7dd9922ad5ca939c39105f2d87a1e1962ee05d5fdc6787d533bc21e4584629": "test_cli_boundary_descending_tie"
+  }
+}

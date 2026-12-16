@@ -1,0 +1,15 @@
+@export_abi
+pub fn test_ah_columns_trace() -> bool:
+	var buf: FixedArray[u64,6]=fixed_new()
+	if ah_jni_columns(action:false,node:99,wire:17,edit dst:buf.as_mut_slice())!=3: return false
+	if buf[0]!=0 or buf[1]!=99 or buf[2]!=0 or buf[3]!=17 or buf[4]!=1 or buf[5]!=0: return false
+	var pair: FixedArray[u64,4]=fixed_new()
+	if ah_jni_columns(action:false,node:9,wire:17,edit dst:pair.as_mut_slice())!=0: return false
+	if ah_jni_columns(action:true,node:11,wire:13,edit dst:pair.as_mut_slice())!=2: return false
+	if pair[0]!=0 or pair[1]!=11 or pair[2]!=1 or pair[3]!=0: return false
+	if ah_jni_hits(present:true,queried:false,n:0)!=0xffffffff: return false
+	if ah_jni_hits(present:false,queried:false,n:0)!=0: return false
+	if ah_jni_hits(present:true,queried:true,n:1)!=1: return false
+	if ah_jni_hits(present:true,queried:true,n:8)!=8 or ah_jni_hits(present:false,queried:true,n:7)!=0: return false
+	if ah_jni_hits(present:true,queried:true,n:-1)!=0: return false
+	return ah_jni_hits(present:true,queried:true,n:0)==0

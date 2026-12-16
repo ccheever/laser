@@ -1,0 +1,171 @@
+{
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rungs": {
+    "1": [],
+    "2": [
+      {
+        "command": "$LASER test guards.lsrk --json --native-timeout-ms 3600000",
+        "exit": 0,
+        "passed": 12,
+        "total": 12,
+        "entry": "complete",
+        "test_report_version": 2
+      },
+      {
+        "command": "$LASER test guards.lsrk --json --native-timeout-ms 3600000",
+        "exit": 1,
+        "passed": 11,
+        "total": 12,
+        "entry": "complete",
+        "test_report_version": 2,
+        "refused": true,
+        "file": "parts",
+        "fault": [
+          "if q[3]>n: q[3]=n",
+          "if true: q[3]=n"
+        ],
+        "case": "second_pair"
+      },
+      {
+        "command": "$LASER test guards.lsrk --json --native-timeout-ms 3600000",
+        "exit": 1,
+        "passed": 11,
+        "total": 12,
+        "entry": "complete",
+        "test_report_version": 2,
+        "refused": true,
+        "file": "export",
+        "fault": [
+          "s.len<12",
+          "s.len<=12"
+        ],
+        "case": "directory_header"
+      },
+      {
+        "command": "$LASER test guards.lsrk --json --native-timeout-ms 3600000",
+        "exit": 1,
+        "passed": 11,
+        "total": 12,
+        "entry": "complete",
+        "test_report_version": 2,
+        "refused": true,
+        "file": "export",
+        "fault": [
+          "n>(s.len-12)/4",
+          "n>=(s.len-12)/4"
+        ],
+        "case": "directory_header"
+      },
+      {
+        "command": "$LASER test guards.lsrk --json --native-timeout-ms 3600000",
+        "exit": 1,
+        "passed": 11,
+        "total": 12,
+        "entry": "complete",
+        "test_report_version": 2,
+        "refused": true,
+        "file": "export",
+        "fault": [
+          "n>(s.len-12)/4",
+          "false"
+        ],
+        "case": "directory_header"
+      },
+      {
+        "command": "$LASER test guards.lsrk --json --native-timeout-ms 3600000",
+        "exit": 1,
+        "passed": 11,
+        "total": 12,
+        "entry": "complete",
+        "test_report_version": 2,
+        "refused": true,
+        "file": "sort",
+        "fault": [
+          "missing>1",
+          "missing>2"
+        ],
+        "case": "missing_flag"
+      },
+      {
+        "command": "$LASER test guards.lsrk --json --native-timeout-ms 3600000",
+        "exit": 1,
+        "passed": 11,
+        "total": 12,
+        "entry": "complete",
+        "test_report_version": 2,
+        "refused": true,
+        "file": "sort",
+        "fault": [
+          "for i in 0..<2:",
+          "for i in 0..<1:"
+        ],
+        "case": "text_order"
+      },
+      {
+        "command": "$LASER test guards.lsrk --json --native-timeout-ms 3600000",
+        "exit": 1,
+        "passed": 11,
+        "total": 12,
+        "entry": "complete",
+        "test_report_version": 2,
+        "refused": true,
+        "file": "export",
+        "fault": [
+          "if bytes>left or left>0x7fffffffffffffff: return -1\n\treturn as_i64(left-bytes)",
+          "if left>0x7fffffffffffffff: return -1\n\treturn as_i64(left-%bytes)"
+        ],
+        "case": "charge_overrun"
+      },
+      {
+        "command": "$LASER test guards.lsrk --json --native-timeout-ms 3600000",
+        "exit": 1,
+        "passed": 10,
+        "total": 12,
+        "entry": "complete",
+        "test_report_version": 2,
+        "refused": true,
+        "file": "sort",
+        "fault": [
+          "if missing==1:",
+          "if false:"
+        ],
+        "case": "missing_name"
+      },
+      {
+        "command": "$LASER test guards.lsrk --json --native-timeout-ms 3600000",
+        "exit": 1,
+        "passed": 11,
+        "total": 12,
+        "entry": "complete",
+        "test_report_version": 2,
+        "refused": true,
+        "file": "projection",
+        "fault": [
+          "(platform or exact) and",
+          "(platform or exact) or"
+        ],
+        "case": "no_fallback"
+      },
+      {
+        "command": "$LASER test guards.lsrk --json --native-timeout-ms 3600000",
+        "exit": 1,
+        "passed": 11,
+        "total": 12,
+        "entry": "complete",
+        "test_report_version": 2,
+        "refused": true,
+        "file": "cascade_rows",
+        "fault": [
+          "\n\treturn false\n",
+          "\n\treturn true\n"
+        ],
+        "case": "full_table"
+      }
+    ],
+    "3": []
+  },
+  "base_snapshot": "007"
+}

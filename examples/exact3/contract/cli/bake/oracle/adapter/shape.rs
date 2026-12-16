@@ -10,7 +10,7 @@ pub(super) fn shape(plan: &Plan) -> Result<(), BakeError> {
             return Ok(());
         }
         if n == -1 {
-            dst.resize(dst.len().checked_mul(2).unwrap(), 0);
+            dst.resize(cli_k::grow(dst.len()), 0);
             continue;
         }
         let bytes = &dst[..usize::try_from(n).expect("invalid plan loan")];

@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-shared/linked/variables.lsrk	3	1	not	(removed)	refused	3	if column>=5 or not num_utf8(expr): return ~as_u64(0)
-shared/linked/variables.lsrk	3	1	or	and	refused	3	if column>=5 or not num_utf8(expr): return ~as_u64(0)
+shared/linked/variables.lsrk	3	1	not	(removed)	refused	4	if column>=5 or not num_utf8(expr): return ~as_u64(0)
+shared/linked/variables.lsrk	3	1	or	and	refused	5	if column>=5 or not num_utf8(expr): return ~as_u64(0)
 shared/linked/variables.lsrk	9	1	<	<=	SURVIVED	6	while at<expr.len:
 shared/linked/variables.lsrk	11	1	ks_len_scan(s: rest,mode: 0,seen: 0,edit dst: range.as_mut_slice())==SC_NONE	false	refused	3	if ks_len_scan(s: rest,mode: 0,seen: 0,edit dst: range.as_mut_slice())==SC_NONE:
 shared/linked/variables.lsrk	16	1	tag==SC_NONE	false	SURVIVED	6	if tag==SC_NONE: return ~as_u64(0)
-shared/linked/variables.lsrk	18	1	>	>=	SURVIVED	5	if n>48: return ~as_u64(0)
-shared/linked/variables.lsrk	38	1	or	and	refused	4	if state.level==0 or state.level!=saved.level+1 or state.first!=saved.used or state.used<state.first: return ~as_u64(0)
-shared/linked/variables.lsrk	38	1	state.level==0 or state.level!=saved.level+1 or state.first!=saved.used or state.used<state.first	true	refused	3	if state.level==0 or state.level!=saved.level+1 or state.first!=saved.used or state.used<state.first: return ~as_u64(0)
-shared/linked/variables.lsrk	38	1	or	and	refused	3	if state.level==0 or state.level!=saved.level+1 or state.first!=saved.used or state.used<state.first: return ~as_u64(0)
-shared/linked/variables.lsrk	50	1	not ks_theme_span(pool:,at: first,n: size)	false	refused	4	if not ks_theme_span(pool:,at: first,n: size): return false
-shared/linked/variables.lsrk	53	1	>	>=	refused	4	if reads.first>reads.used or reads.used>spans.len: return false
-shared/linked/variables.lsrk	53	1	reads.first>reads.used or reads.used>spans.len	false	refused	3	if reads.first>reads.used or reads.used>spans.len: return false
+shared/linked/variables.lsrk	18	1	>	>=	SURVIVED	8	if n>48: return ~as_u64(0)
+shared/linked/variables.lsrk	38	1	or	and	refused	5	if state.level==0 or state.level!=saved.level+1 or state.first!=saved.used or state.used<state.first: return ~as_u64(0)
+shared/linked/variables.lsrk	38	1	state.level==0 or state.level!=saved.level+1 or state.first!=saved.used or state.used<state.first	true	refused	5	if state.level==0 or state.level!=saved.level+1 or state.first!=saved.used or state.used<state.first: return ~as_u64(0)
+shared/linked/variables.lsrk	38	1	or	and	refused	6	if state.level==0 or state.level!=saved.level+1 or state.first!=saved.used or state.used<state.first: return ~as_u64(0)
+shared/linked/variables.lsrk	50	1	not ks_theme_span(pool:,at: first,n: size)	false	refused	5	if not ks_theme_span(pool:,at: first,n: size): return false
+shared/linked/variables.lsrk	53	1	>	>=	refused	5	if reads.first>reads.used or reads.used>spans.len: return false
+shared/linked/variables.lsrk	53	1	reads.first>reads.used or reads.used>spans.len	false	refused	5	if reads.first>reads.used or reads.used>spans.len: return false
 shared/linked/variables.lsrk	55	1	<	<=	refused	0	for i in reads.first..<reads.used:
 shared/linked/variables.lsrk	58	1	not ks_theme_span(pool:,at: a,n:)	true	refused	4	if not ks_theme_span(pool:,at: a,n:): return false
 shared/linked/variables.lsrk	60	1	true	false	refused	4	known=true
-shared/linked/variables.lsrk	63	1	reads.used==spans.len	true	refused	5	if reads.used==spans.len: return false
-shared/linked/variables.lsrk	63	1	reads.used==spans.len	false	refused	4	if reads.used==spans.len: return false
-shared/linked/variables.lsrk	82	1	table.count>rows.len/6 or depth>8 or not ks_theme_span(pool:,at: first,n: size)	false	refused	4	if table.count>rows.len/6 or depth>8 or not ks_theme_span(pool:,at: first,n: size): return step
-shared/linked/variables.lsrk	82	1	not	(removed)	refused	4	if table.count>rows.len/6 or depth>8 or not ks_theme_span(pool:,at: first,n: size): return step
-shared/linked/variables.lsrk	82	1	or	and	refused	5	if table.count>rows.len/6 or depth>8 or not ks_theme_span(pool:,at: first,n: size): return step
+shared/linked/variables.lsrk	63	1	reads.used==spans.len	true	refused	4	if reads.used==spans.len: return false
+shared/linked/variables.lsrk	63	1	reads.used==spans.len	false	refused	5	if reads.used==spans.len: return false
+shared/linked/variables.lsrk	82	1	table.count>rows.len/6 or depth>8 or not ks_theme_span(pool:,at: first,n: size)	false	refused	5	if table.count>rows.len/6 or depth>8 or not ks_theme_span(pool:,at: first,n: size): return step
+shared/linked/variables.lsrk	82	1	not	(removed)	refused	5	if table.count>rows.len/6 or depth>8 or not ks_theme_span(pool:,at: first,n: size): return step
+shared/linked/variables.lsrk	82	1	or	and	refused	4	if table.count>rows.len/6 or depth>8 or not ks_theme_span(pool:,at: first,n: size): return step
+shared/linked/variables.lsrk	82	1	>	>=	refused	5	if table.count>rows.len/6 or depth>8 or not ks_theme_span(pool:,at: first,n: size): return step
 shared/linked/variables.lsrk	82	1	>	>=	refused	4	if table.count>rows.len/6 or depth>8 or not ks_theme_span(pool:,at: first,n: size): return step
-shared/linked/variables.lsrk	82	1	>	>=	refused	4	if table.count>rows.len/6 or depth>8 or not ks_theme_span(pool:,at: first,n: size): return step
-shared/linked/variables.lsrk	89	1	!=	==	refused	4	if depth<8 and (takes&12)!=0 and ks_len_item(s: text,expression: true):
-shared/linked/variables.lsrk	89	1	depth<8 and (takes&12)!=0 and ks_len_item(s: text,expression: true)	false	refused	4	if depth<8 and (takes&12)!=0 and ks_len_item(s: text,expression: true):
+shared/linked/variables.lsrk	89	1	!=	==	refused	5	if depth<8 and (takes&12)!=0 and ks_len_item(s: text,expression: true):
+shared/linked/variables.lsrk	89	1	depth<8 and (takes&12)!=0 and ks_len_item(s: text,expression: true)	false	refused	5	if depth<8 and (takes&12)!=0 and ks_len_item(s: text,expression: true):
 shared/linked/variables.lsrk	89	1	true	false	refused	4	if depth<8 and (takes&12)!=0 and ks_len_item(s: text,expression: true):
-shared/linked/variables.lsrk	93	1	false	true	refused	4	var defined=false
-shared/linked/variables.lsrk	100	1	kind>6 or flags>3 or not ks_theme_span(pool:,at: a,n:)	true	refused	4	if kind>6 or flags>3 or not ks_theme_span(pool:,at: a,n:): return step
-shared/linked/variables.lsrk	100	1	or	and	refused	4	if kind>6 or flags>3 or not ks_theme_span(pool:,at: a,n:): return step
-shared/linked/variables.lsrk	100	1	>	>=	refused	3	if kind>6 or flags>3 or not ks_theme_span(pool:,at: a,n:): return step
+shared/linked/variables.lsrk	93	1	false	true	refused	5	var defined=false
+shared/linked/variables.lsrk	100	1	kind>6 or flags>3 or not ks_theme_span(pool:,at: a,n:)	true	refused	5	if kind>6 or flags>3 or not ks_theme_span(pool:,at: a,n:): return step
+shared/linked/variables.lsrk	100	1	or	and	refused	5	if kind>6 or flags>3 or not ks_theme_span(pool:,at: a,n:): return step
+shared/linked/variables.lsrk	100	1	>	>=	refused	5	if kind>6 or flags>3 or not ks_theme_span(pool:,at: a,n:): return step
 shared/linked/variables.lsrk	102	1	not sc_eq(a: name,b: text)	false	refused	4	if not sc_eq(a: name,b: text): continue
 shared/linked/variables.lsrk	102	1	not sc_eq(a: name,b: text)	true	refused	4	if not sc_eq(a: name,b: text): continue
-shared/linked/variables.lsrk	104	1	==	!=	refused	4	if ((takes>>(2*kind+(flags>>1)))&1)==0: continue
-shared/linked/variables.lsrk	104	1	((takes>>(2*kind+(flags>>1)))&1)==0	false	refused	4	if ((takes>>(2*kind+(flags>>1)))&1)==0: continue
-shared/linked/variables.lsrk	109	1	not ks_theme_note(pool:,first: a,size: n,edit reads:,edit spans:)	true	refused	5	if not ks_theme_note(pool:,first: a,size: n,edit reads:,edit spans:): return step
-shared/linked/variables.lsrk	116	1	==	!=	refused	4	if op==0:
-shared/linked/variables.lsrk	122	1	!=	==	refused	5	if op!=1: step.depth=depth+1
-shared/linked/variables.lsrk	122	1	op!=1	true	refused	4	if op!=1: step.depth=depth+1
-shared/linked/variables.lsrk	124	1	(takes&4)!=0 and ks_len_fallback(defined:,text:)	true	refused	4	if (takes&4)!=0 and ks_len_fallback(defined:,text:):
-shared/linked/variables.lsrk	136	1	step.action!=3	false	refused	4	if step.action!=3: break
-shared/linked/variables.lsrk	136	1	step.action!=3	true	refused	4	if step.action!=3: break
+shared/linked/variables.lsrk	104	1	==	!=	refused	5	if ((takes>>(2*kind+(flags>>1)))&1)==0: continue
+shared/linked/variables.lsrk	104	1	((takes>>(2*kind+(flags>>1)))&1)==0	false	refused	5	if ((takes>>(2*kind+(flags>>1)))&1)==0: continue
+shared/linked/variables.lsrk	109	1	not ks_theme_note(pool:,first: a,size: n,edit reads:,edit spans:)	true	refused	4	if not ks_theme_note(pool:,first: a,size: n,edit reads:,edit spans:): return step
+shared/linked/variables.lsrk	116	1	==	!=	refused	5	if op==0:
+shared/linked/variables.lsrk	122	1	!=	==	refused	4	if op!=1: step.depth=depth+1
+shared/linked/variables.lsrk	122	1	op!=1	true	refused	5	if op!=1: step.depth=depth+1
+shared/linked/variables.lsrk	124	1	(takes&4)!=0 and ks_len_fallback(defined:,text:)	true	refused	5	if (takes&4)!=0 and ks_len_fallback(defined:,text:):
+shared/linked/variables.lsrk	136	1	step.action!=3	false	refused	5	if step.action!=3: break
+shared/linked/variables.lsrk	136	1	step.action!=3	true	refused	5	if step.action!=3: break

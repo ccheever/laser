@@ -1,0 +1,8 @@
+// tree_digest.lsrk returns a u64 size, but the framed message has
+// to fit a single Slice[u8]. Two 8-byte lengths and "workspace"
+// add 25 bytes before the input path.
+fn lo_artifacts_fits(path_len: u32) -> bool:
+	return as_u64(path_len)+25<=0xffffffff
+
+fn test_lo_artifacts_framed_path() -> bool:
+	return lo_artifacts_fits(4294967270) and not lo_artifacts_fits(4294967271)

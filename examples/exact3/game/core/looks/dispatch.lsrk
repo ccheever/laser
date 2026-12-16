@@ -28,3 +28,17 @@ fn gc_looks_timed(full: bool, body: u32, src: Slice[GcLookTrack], capacity: u32)
 		for i in 0..<src.len:
 			if i>=capacity or not tracks.push(src[i]): return denied
 	return gc_look_until(edit rule:, edit rows:, box:, edit tracks:, n: tracks.len)
+
+// The declaration count is independent of the two supplied field loans.
+@export_abi
+pub fn gc_looks_finite(kind, count: u32, fields: Slice[f32], channels: Slice[u8]) -> bool:
+	let spec=GcTrackSpec(kind:, count:, start: 0, bits: 0, ticks: 0, curve: 0)
+	return gc_track_finite(spec:, fields:, channels:)
+
+@export_abi
+pub fn gc_looks_typed_sample(spec: GcTrackSpec, tick: u64, phase: f32, precise: bool, edit value: Slice[f32], goal: Slice[f32], edit bytes: Slice[u8], colours: Slice[u8]) -> bool:
+	return gc_track_sample_into(spec:, tick:, phase:, precise:, edit value:, goal:, edit bytes:, colours:)
+
+@export_abi
+pub fn gc_looks_splice(edit spec: GcTrackSpec, now: u64, bits, ticks: u32, edit value: Slice[f32], edit goal: Slice[f32], target: Slice[f32], edit bytes: Slice[u8], edit colours: Slice[u8], channels: Slice[u8]) -> u32:
+	return gc_track_splice(edit spec:, now:, bits:, ticks:, edit value:, edit goal:, target:, edit bytes:, edit colours:, channels:)

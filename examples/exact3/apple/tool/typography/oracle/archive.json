@@ -1,0 +1,34 @@
+{
+  "commit": "a2c3989b4d05a167c56fb0d061e395fe0226a90d",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "archive": "git archive HEAD | tar -x -C $archive",
+  "checked_files": 76915,
+  "group_files": 57,
+  "group_manifest_sha256": "4960b47128a35ded006bf7590978544efcd55b07307335ba49f6fb40856c8023",
+  "unset_for_build_and_replay": [
+    "RUST_TREE",
+    "LANE_ROOT",
+    "EXACT3_BASE"
+  ],
+  "stages": [
+    "./check.sh build",
+    "./check.sh replay",
+    "./check.sh",
+    "./check.sh full"
+  ],
+  "initially_empty_build_dirs": "default check",
+  "comparison": "identical archive contents and executable bits after checks",
+  "exit": {
+    "./check.sh build": 0,
+    "./check.sh replay": 0,
+    "./check.sh": 0,
+    "./check.sh full": 1
+  },
+  "failure": "host checks failed: ['isolation']",
+  "supplemental_repeats": "oracle/isolation-repeats.json",
+  "default_matches_full_except": [
+    "rung3"
+  ],
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

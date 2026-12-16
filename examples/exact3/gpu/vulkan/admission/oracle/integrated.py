@@ -6,7 +6,7 @@ def pipeline_loans():
     loans=Path("oracle/adapter/pipeline.in").read_text().split("fn draw_words")[0]
     text=loans.replace("formats.features[&cv::vertex(a.format)].buffer_features.as_raw() as u64",
                         "formats.query(cv::vertex(a.format),vk::ImageUsageFlags::empty()).unwrap()[4]")
-    return text
+    return text+Path("oracle/adapter/view.in").read_text()
 
 def install(g):
     tree=g.S/"integrated"
@@ -28,8 +28,8 @@ def install(g):
     pipe.write_text("use super::{Minimums,Preflight}; use crate::{convert as cv,*}; use ash::vk; impl Preflight<'_> {\n"
                     +Path("oracle/adapter/image.in").read_text()+Path("oracle/adapter/select.in").read_text())
     pre=src/"preflight.rs"
-    from maps import tables
-    text=tables(pre.read_text())
+    from maps import tables,views
+    text=views(tables(pre.read_text()))
     text+=pipeline_loans()
     text=text.replace("*size > self.cx.max_buffer_size","limits::buffer(self.cx,true,*size).is_none()")
     a=text.index("                let size = d\n",text.index("CreateBuffer(h, d)"))

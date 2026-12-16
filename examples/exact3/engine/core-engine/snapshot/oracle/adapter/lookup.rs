@@ -19,7 +19,7 @@
                 }
             }
             let mut keys = vec![0; rows.len()];
-            let mut symbols = vec![0; 2*keys.len()+1];
+            let mut symbols = vec![0; super::loan_capacity(keys.len(), 1)];
             assert_eq!(snapshot_abi::code::ce_snapshot_intern(&fields, &names, &mut symbols, &mut keys).unwrap(),0);
             let mut table = vec![0; symbols.len()];
             let status = snapshot_abi::code::ce_snapshot_pk_index(

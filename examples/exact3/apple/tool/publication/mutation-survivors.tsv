@@ -1,0 +1,2 @@
+file	line	was	became	reason
+manifest.lsrk	246	<=	<	The branches differ only at zero. at_publication_scheme returns zero exactly for invalid UTF-8. The same id is always field 1. ast_info calls ast_fields before writing any output and rejects that invalid field with -1, mapped to zero here. Both paths leave dst untouched and the scheme scan writes nothing on invalid text. test_manifest_credit covers this input.

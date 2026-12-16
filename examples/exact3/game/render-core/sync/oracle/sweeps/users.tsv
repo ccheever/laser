@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+mutant.lsrk	14	1	<=	<	refused	1	requires pool.used<=bytes.len
+mutant.lsrk	19	1	prev==0	true	refused	1	if prev==0:
+mutant.lsrk	33	1	or	and	refused	1	if index>=rows.len or kind>3 or scope>4294967296: return 0
+mutant.lsrk	33	1	>	>=	refused	1	if index>=rows.len or kind>3 or scope>4294967296: return 0
+mutant.lsrk	33	1	index>=rows.len or kind>3 or scope>4294967296	false	refused	1	if index>=rows.len or kind>3 or scope>4294967296: return 0
+mutant.lsrk	35	1	instance	true	refused	2	if instance:
+mutant.lsrk	37	1	not gc_owner_instance(edit pool:,edit cells:,edit bytes:,edit dst: who,namespace: hi,index: lo,value: key)	false	refused	1	if not gc_owner_instance(edit pool:,edit cells:,edit bytes:,edit dst: who,namespace: hi,index: lo,value: key): return 0
+mutant.lsrk	37	1	not gc_owner_instance(edit pool:,edit cells:,edit bytes:,edit dst: who,namespace: hi,index: lo,value: key)	true	refused	1	if not gc_owner_instance(edit pool:,edit cells:,edit bytes:,edit dst: who,namespace: hi,index: lo,value: key): return 0
+mutant.lsrk	40	1	!=	==	refused	1	while link!=0:
+mutant.lsrk	42	1	and	or	refused	1	if user.producer==producer and user.scope==scope and user.kind==kind and user.item==item and gc_owner_equal(edit cells:,left: user.owner,right: who):
+mutant.lsrk	42	1	==	!=	refused	1	if user.producer==producer and user.scope==scope and user.kind==kind and user.item==item and gc_owner_equal(edit cells:,left: user.owner,right: who):
+mutant.lsrk	42	1	==	!=	refused	1	if user.producer==producer and user.scope==scope and user.kind==kind and user.item==item and gc_owner_equal(edit cells:,left: user.owner,right: who):
+mutant.lsrk	42	1	==	!=	refused	1	if user.producer==producer and user.scope==scope and user.kind==kind and user.item==item and gc_owner_equal(edit cells:,left: user.owner,right: who):
+mutant.lsrk	42	1	and	or	refused	1	if user.producer==producer and user.scope==scope and user.kind==kind and user.item==item and gc_owner_equal(edit cells:,left: user.owner,right: who):
+mutant.lsrk	42	1	and	or	refused	1	if user.producer==producer and user.scope==scope and user.kind==kind and user.item==item and gc_owner_equal(edit cells:,left: user.owner,right: who):
+mutant.lsrk	42	1	user.producer==producer and user.scope==scope and user.kind==kind and user.item==item and gc_owner_equal(edit cells:,left: user.owner,right: who)	true	refused	1	if user.producer==producer and user.scope==scope and user.kind==kind and user.item==item and gc_owner_equal(edit cells:,left: user.owner,right: who):
+mutant.lsrk	42	1	user.producer==producer and user.scope==scope and user.kind==kind and user.item==item and gc_owner_equal(edit cells:,left: user.owner,right: who)	false	refused	1	if user.producer==producer and user.scope==scope and user.kind==kind and user.item==item and gc_owner_equal(edit cells:,left: user.owner,right: who):
+mutant.lsrk	43	1	not rc_sync_release(edit pool:,edit cells:,edit bytes:,key: who)	true	refused	1	if not rc_sync_release(edit pool:,edit cells:,edit bytes:,key: who): return 0
+mutant.lsrk	44	1	add	true	refused	1	if add:
+mutant.lsrk	45	1	==	!=	refused	1	if user.refs==0xffffffff: return 0
+mutant.lsrk	45	1	user.refs==0xffffffff	true	refused	1	if user.refs==0xffffffff: return 0
+mutant.lsrk	45	1	user.refs==0xffffffff	false	refused	1	if user.refs==0xffffffff: return 0
+mutant.lsrk	49	1	user.refs!=0	true	refused	1	if user.refs!=0:
+mutant.lsrk	49	1	!=	==	refused	1	if user.refs!=0:
+mutant.lsrk	52	1	not	(removed)	refused	1	if not rc_sync_release(edit pool:,edit cells:,edit bytes:,key: user.owner): return 0
+mutant.lsrk	52	1	not rc_sync_release(edit pool:,edit cells:,edit bytes:,key: user.owner)	false	refused	1	if not rc_sync_release(edit pool:,edit cells:,edit bytes:,key: user.owner): return 0
+mutant.lsrk	52	1	not rc_sync_release(edit pool:,edit cells:,edit bytes:,key: user.owner)	true	refused	1	if not rc_sync_release(edit pool:,edit cells:,edit bytes:,key: user.owner): return 0
+mutant.lsrk	62	1	not add	false	refused	2	if not add:
+mutant.lsrk	67	1	link==0	true	refused	1	if link==0:
+mutant.lsrk	80	1	or	and	refused	2	if dst.len!=5 or link==0 or link>users.len: return false
+mutant.lsrk	80	1	or	and	refused	2	if dst.len!=5 or link==0 or link>users.len: return false
+mutant.lsrk	80	1	>	>=	refused	1	if dst.len!=5 or link==0 or link>users.len: return false
+mutant.lsrk	80	1	dst.len!=5 or link==0 or link>users.len	false	refused	1	if dst.len!=5 or link==0 or link>users.len: return false
+mutant.lsrk	80	1	!=	==	refused	1	if dst.len!=5 or link==0 or link>users.len: return false
+mutant.lsrk	80	1	dst.len!=5 or link==0 or link>users.len	true	refused	1	if dst.len!=5 or link==0 or link>users.len: return false
+mutant.lsrk	80	1	==	!=	refused	1	if dst.len!=5 or link==0 or link>users.len: return false
+mutant.lsrk	80	1	false	true	refused	1	if dst.len!=5 or link==0 or link>users.len: return false
+mutant.lsrk	82	1	user.refs==0	true	refused	1	if user.refs==0: return false
+mutant.lsrk	82	1	false	true	refused	1	if user.refs==0: return false
+mutant.lsrk	88	1	true	false	refused	1	return true

@@ -1,0 +1,118 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "archive_faults": {
+    "file_n2": {
+      "before_per_file": 168,
+      "passed": 169,
+      "failed": 1,
+      "failure": "test_ci_archive_second_window"
+    },
+    "file_n3": {
+      "before_per_file": 168,
+      "passed": 169,
+      "failed": 1,
+      "failure": "test_ci_archive_wide_frame"
+    },
+    "group_n2": {
+      "before_per_file": 168,
+      "passed": 521,
+      "failed": 1,
+      "failure": "test_ci_archive_second_window"
+    },
+    "group_n3": {
+      "before_per_file": 168,
+      "passed": 521,
+      "failed": 1,
+      "failure": "test_ci_archive_wide_frame"
+    }
+  },
+  "archive_context": "Whole replay with 522 cases, before final graph wraparound test",
+  "wrapper": "examples/exact3/layout/api/oracle/wasm-cc.sh",
+  "platform": "macOS",
+  "files": {
+    "jobs": {
+      "seeded": 40,
+      "refused": 39,
+      "equivalent": 1,
+      "rows": "ec46a1014e740dd0c9d2a06ef7145886901c99c455a91fda08bd022f162c671a"
+    },
+    "schedule": {
+      "seeded": 40,
+      "refused": 39,
+      "equivalent": 1,
+      "rows": "20eb5f8376738c9e052ae5b4e082aad2040de3b0ca6151e02ed899f16a51c863"
+    },
+    "archive": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0,
+      "rows": "d56f279c12897cae15acdb29163980a37277e03a2e32300d337427a79a4e0f59"
+    },
+    "output": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0,
+      "rows": "749bb18b80b3db9b7a0249322963f893dfbe493cae07af2457391efa64263fcf"
+    },
+    "inputs": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0,
+      "rows": "068492401e72d068323a6d53086c9adbd5300f78ef4907282dcef2cb05f17a92"
+    },
+    "keys": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0,
+      "rows": "7dbbfcf03b0f9ec9790e9f7cd2f73092476563beaf1ac9cbced1a7f47a35b0d2"
+    },
+    "loader": {
+      "seeded": 40,
+      "refused": 38,
+      "equivalent": 2,
+      "rows": "eacae695c4e4830951668137153a0cd42117ecf67b96ed7dfeba484507e585db"
+    },
+    "scope": {
+      "seeded": 40,
+      "refused": 38,
+      "equivalent": 2,
+      "rows": "9e32d2c236a63e6412aba19dd048a2ff559c9e2add2b9f1ac6e107c80a883a9e"
+    },
+    "stream": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0,
+      "rows": "aa172312942554bdf9f48622a0dc04e2c48d0007c666faf4a7331c28768d14de"
+    },
+    "graph": {
+      "seeded": 40,
+      "refused": 39,
+      "equivalent": 1,
+      "rows": "65de84d698dc77fdde1552c75951516f18c0dfd2e50f87b93b0846a73409054a"
+    },
+    "publish": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0,
+      "rows": "5cc88b11b13b9011edfcb6337d6193ef944dfb40e9ed922835dd513a1305c810"
+    },
+    "command": {
+      "seeded": 26,
+      "refused": 24,
+      "equivalent": 2,
+      "rows": "c57374d05e7dafa2f3c863110c7c388fc59e2bcf5f0ef418f20e9dfb41b9599b"
+    }
+  },
+  "aggregate": {
+    "seeded": 466,
+    "refused": 457,
+    "equivalent": 9
+  },
+  "runs": [
+    "bash oracle/sweep.sh jobs command stream keys output inputs loader scope schedule publish graph",
+    "bash oracle/sweep.sh schedule stream loader scope keys output inputs archive",
+    "bash oracle/sweep.sh graph publish keys scope inputs",
+    "bash oracle/sweep.sh graph"
+  ],
+  "method": "Final samples only. Discarded interrupted samples for inputs and loader. Changed replay cases trigger another sweep. Every row is in oracle/mutations.tsv."
+}

@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-header_batch.lsrk	8	1	spans.len!=2 or (ends.len&1)!=0	false	refused	6	if spans.len!=2 or (ends.len&1)!=0: return 0xffffffff
-header_batch.lsrk	8	1	or	and	refused	5	if spans.len!=2 or (ends.len&1)!=0: return 0xffffffff
-header_batch.lsrk	8	1	spans.len!=2 or (ends.len&1)!=0	true	refused	5	if spans.len!=2 or (ends.len&1)!=0: return 0xffffffff
-header_batch.lsrk	8	1	!=	==	refused	5	if spans.len!=2 or (ends.len&1)!=0: return 0xffffffff
-header_batch.lsrk	8	1	!=	==	refused	4	if spans.len!=2 or (ends.len&1)!=0: return 0xffffffff
-header_batch.lsrk	8	2	&	|	refused	5	if spans.len!=2 or (ends.len&1)!=0: return 0xffffffff
-header_batch.lsrk	8	3	1	2	refused	5	if spans.len!=2 or (ends.len&1)!=0: return 0xffffffff
+header_batch.lsrk	8	1	spans.len!=2 or (ends.len&1)!=0	false	refused	1	if spans.len!=2 or (ends.len&1)!=0: return 0xffffffff
+header_batch.lsrk	8	1	or	and	refused	1	if spans.len!=2 or (ends.len&1)!=0: return 0xffffffff
+header_batch.lsrk	8	1	spans.len!=2 or (ends.len&1)!=0	true	refused	1	if spans.len!=2 or (ends.len&1)!=0: return 0xffffffff
+header_batch.lsrk	8	1	!=	==	refused	1	if spans.len!=2 or (ends.len&1)!=0: return 0xffffffff
+header_batch.lsrk	8	1	!=	==	refused	1	if spans.len!=2 or (ends.len&1)!=0: return 0xffffffff
+header_batch.lsrk	8	2	&	|	refused	1	if spans.len!=2 or (ends.len&1)!=0: return 0xffffffff
+header_batch.lsrk	8	3	1	2	refused	1	if spans.len!=2 or (ends.len&1)!=0: return 0xffffffff
 header_batch.lsrk	8	3	0xffffffff	0x100000000	refused	1	if spans.len!=2 or (ends.len&1)!=0: return 0xffffffff
-header_batch.lsrk	8	3	0	1	refused	6	if spans.len!=2 or (ends.len&1)!=0: return 0xffffffff
-header_batch.lsrk	9	3	16	15	refused	6	var rows: FixedArray[CeSpan,16]=fixed_new()
-header_batch.lsrk	10	3	2	3	refused	6	var saved: FixedArray[u64,2]=fixed_new()
-header_batch.lsrk	13	1	<	<=	refused	1	for i in 0..<ends.len:
-header_batch.lsrk	15	1	or	and	refused	5	if end<first or end>raw.len: return 0xffffffff
-header_batch.lsrk	15	1	<	<=	refused	4	if end<first or end>raw.len: return 0xffffffff
-header_batch.lsrk	15	1	end<first or end>raw.len	true	refused	5	if end<first or end>raw.len: return 0xffffffff
-header_batch.lsrk	15	1	end<first or end>raw.len	false	refused	5	if end<first or end>raw.len: return 0xffffffff
-header_batch.lsrk	15	1	>	>=	refused	5	if end<first or end>raw.len: return 0xffffffff
-header_batch.lsrk	16	2	&	|	refused	6	let slot=i&15
-header_batch.lsrk	17	2	-	+	refused	4	rows[slot]=CeSpan(first:,count: end-first)
-header_batch.lsrk	19	1	or	and	refused	3	if slot==15 or i+1==ends.len:
-header_batch.lsrk	19	1	==	!=	refused	5	if slot==15 or i+1==ends.len:
-header_batch.lsrk	19	1	slot==15 or i+1==ends.len	true	SURVIVED	4	if slot==15 or i+1==ends.len:
-header_batch.lsrk	19	1	==	!=	refused	4	if slot==15 or i+1==ends.len:
-header_batch.lsrk	19	1	slot==15 or i+1==ends.len	false	refused	3	if slot==15 or i+1==ends.len:
-header_batch.lsrk	19	2	+	-	refused	5	if slot==15 or i+1==ends.len:
-header_batch.lsrk	19	3	1	0	refused	6	if slot==15 or i+1==ends.len:
-header_batch.lsrk	19	3	1	2	refused	5	if slot==15 or i+1==ends.len:
-header_batch.lsrk	20	2	+	-	refused	6	let part=ce_data_header_spans(raw:,rows: rows.as_slice(),n: slot+1,edit saved: saved.as_mut_slice())
-header_batch.lsrk	20	3	1	0	refused	6	let part=ce_data_header_spans(raw:,rows: rows.as_slice(),n: slot+1,edit saved: saved.as_mut_slice())
-header_batch.lsrk	21	1	part==0xffffffff	false	refused	5	if part==0xffffffff: return part
-header_batch.lsrk	21	1	==	!=	refused	5	if part==0xffffffff: return part
-header_batch.lsrk	21	1	part==0xffffffff	true	refused	3	if part==0xffffffff: return part
-header_batch.lsrk	21	3	0xffffffff	0xfffffffe	refused	5	if part==0xffffffff: return part
-header_batch.lsrk	22	2	|	&	refused	4	flags=flags|part
-header_batch.lsrk	23	1	!=	==	refused	5	if first!=raw.len: return 0xffffffff
-header_batch.lsrk	23	1	first!=raw.len	true	refused	7	if first!=raw.len: return 0xffffffff
-header_batch.lsrk	23	1	first!=raw.len	false	refused	5	if first!=raw.len: return 0xffffffff
+header_batch.lsrk	8	3	0	1	refused	1	if spans.len!=2 or (ends.len&1)!=0: return 0xffffffff
+header_batch.lsrk	9	3	16	15	refused	1	var rows: FixedArray[CeSpan,16]=fixed_new()
+header_batch.lsrk	10	3	2	3	refused	1	var saved: FixedArray[u64,2]=fixed_new()
+header_batch.lsrk	13	1	<	<=	refused	0	for i in 0..<ends.len:
+header_batch.lsrk	15	1	or	and	refused	1	if end<first or end>raw.len: return 0xffffffff
+header_batch.lsrk	15	1	<	<=	refused	1	if end<first or end>raw.len: return 0xffffffff
+header_batch.lsrk	15	1	end<first or end>raw.len	true	refused	1	if end<first or end>raw.len: return 0xffffffff
+header_batch.lsrk	15	1	end<first or end>raw.len	false	refused	1	if end<first or end>raw.len: return 0xffffffff
+header_batch.lsrk	15	1	>	>=	refused	1	if end<first or end>raw.len: return 0xffffffff
+header_batch.lsrk	16	2	&	|	refused	1	let slot=i&15
+header_batch.lsrk	17	2	-	+	refused	1	rows[slot]=CeSpan(first:,count: end-first)
+header_batch.lsrk	19	1	or	and	refused	1	if slot==15 or i+1==ends.len:
+header_batch.lsrk	19	1	==	!=	refused	1	if slot==15 or i+1==ends.len:
+header_batch.lsrk	19	1	slot==15 or i+1==ends.len	true	SURVIVED	3	if slot==15 or i+1==ends.len:
+header_batch.lsrk	19	1	==	!=	refused	1	if slot==15 or i+1==ends.len:
+header_batch.lsrk	19	1	slot==15 or i+1==ends.len	false	refused	1	if slot==15 or i+1==ends.len:
+header_batch.lsrk	19	2	+	-	refused	1	if slot==15 or i+1==ends.len:
+header_batch.lsrk	19	3	1	0	refused	1	if slot==15 or i+1==ends.len:
+header_batch.lsrk	19	3	1	2	refused	1	if slot==15 or i+1==ends.len:
+header_batch.lsrk	20	2	+	-	refused	1	let part=ce_data_header_spans(raw:,rows: rows.as_slice(),n: slot+1,edit saved: saved.as_mut_slice())
+header_batch.lsrk	20	3	1	0	refused	1	let part=ce_data_header_spans(raw:,rows: rows.as_slice(),n: slot+1,edit saved: saved.as_mut_slice())
+header_batch.lsrk	21	1	part==0xffffffff	false	refused	1	if part==0xffffffff: return part
+header_batch.lsrk	21	1	==	!=	refused	1	if part==0xffffffff: return part
+header_batch.lsrk	21	1	part==0xffffffff	true	refused	1	if part==0xffffffff: return part
+header_batch.lsrk	21	3	0xffffffff	0xfffffffe	refused	1	if part==0xffffffff: return part
+header_batch.lsrk	22	2	|	&	refused	1	flags=flags|part
+header_batch.lsrk	23	1	!=	==	refused	1	if first!=raw.len: return 0xffffffff
+header_batch.lsrk	23	1	first!=raw.len	true	refused	1	if first!=raw.len: return 0xffffffff
+header_batch.lsrk	23	1	first!=raw.len	false	refused	1	if first!=raw.len: return 0xffffffff
 header_batch.lsrk	23	3	0xffffffff	0x100000000	refused	1	if first!=raw.len: return 0xffffffff
-header_batch.lsrk	23	3	0xffffffff	0xfffffffe	refused	5	if first!=raw.len: return 0xffffffff
-header_batch.lsrk	25	3	1	0	refused	6	spans[1]=saved[1]
+header_batch.lsrk	23	3	0xffffffff	0xfffffffe	refused	1	if first!=raw.len: return 0xffffffff
+header_batch.lsrk	25	3	1	0	refused	1	spans[1]=saved[1]

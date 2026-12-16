@@ -27,9 +27,8 @@ pub fn ses_edit_mapped_site(file, mapped, revision, current: Slice[u8], bounds: 
 pub fn ses_edit_admit(root, path, names, property: Slice[u8], nodes, head, attrs: Slice[u32], compiled: bool) -> i64:
 	facets fuel
 	let shared=ses_edit_common(root:,path:)
-	if as_u32(shared>>32)<root.len:
-		let next=ses_component(path: root,cursor: as_u32(shared>>32))
-		if as_u32(next)!=as_u32(next>>32): return -9
+	let next=ses_component(path: root,cursor: as_u32(shared>>32))
+	if as_u32(next)!=as_u32(next>>32): return -9
 	if compiled: return 11
 	if nodes.len%8!=0 or head.len!=4 or attrs.len%3!=0: return -10
 	for i in 0..<nodes.len/8:
@@ -101,8 +100,8 @@ pub fn ses_edit_location_text(code: i64, file, id, detail: Slice[u8], argument: 
 		n=ses_edit_copy(s: b"testId ",at: 0,edit dst:)
 		if n>dst.len: return -1
 		let quoted=ks_debug_str(edit dst:,pos: as_u64(n),value: id)
-		if quoted>as_u64(dst.len): return -1
-		n=as_u32(quoted)
+		n=ses_edit_quoted_end(next: quoted,capacity: dst.len)
+		if n==4294967295: return -1
 		if code== -4:
 			n=ses_edit_copy(s: b" could come from ",at: n,edit dst:)
 			if argument:
@@ -140,3 +139,20 @@ pub fn ses_edit_location_text(code: i64, file, id, detail: Slice[u8], argument: 
 		return -2
 	if n==4294967295: return -1
 	return as_i64(n)
+
+// Keep opaque source handles in the order of the authored declarations.
+// Validate every exclusion result and both capacities before publishing.
+@export_abi
+pub fn ses_edit_retain(excluded: Slice[u8], edit kept: Slice[u32]) -> i64:
+	facets fuel
+	var count: u32=0
+	for i in 0..<excluded.len:
+		if excluded[i]>1: return -2
+		if excluded[i]==0: count=count+1
+	if count>kept.len: return -1
+	var at: u32=0
+	for i in 0..<excluded.len:
+		if excluded[i]!=0: continue
+		kept[at]=i
+		at=at+1
+	return as_i64(count)

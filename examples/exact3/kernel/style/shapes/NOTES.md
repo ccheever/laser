@@ -8,8 +8,12 @@ Use the same provider for the SVG group. The provider hook selects
 whole declarations from the five required math files, the color
 helpers and the SVG files. All inputs are unchanged vendor copies.
 
-The root waiting-list check fails before it reaches shapes. Its first
-stale entry pairs StyleValue with the completed style/cells.rs. When
+At 2eb275736a the storage group is open with a header-only
+storage/coverage.csv. Please restore its 12 assigned rows. The
+vendor.py import and oracle/groups.py check stop at
+`AssertionError: storage`. In scratch the shapes check omits
+only that empty ledger via the open-group rule in groups.py.
+The sources and selectors stay unchanged. When
 refreshing SEAMS.tsv, remove the completed shapes paths from the
 exact_svg_parse::Path, BasicShape, effects::Effects, effects::grammar_link,
 effects::picker, CornerShape, corner::KEYWORDS, corner::LINKED, ClipPath
@@ -17,7 +21,24 @@ and ClipPath::commands lists. Recompute sums from the group ledgers,
 mark empty lists adopted and sort by decreasing waiting lines.
 The shape ledger counts physical lines with wc -l at the pin.
 
+The three source rows now consume all nine requested seams. No
+additional record fields are needed. The disposable Rust overlay
+forwards the effects link event to ks_clip_register and preserves
+the existing filter handler. When combining overlays, deliver that
+event once to the session shared between corners and effects.
+
 ## Interface
+
+* Pass the same KsGrammar to ks_corner_register and ks_clip_register
+  and retain each returned state. Registration uses ks_css_link
+  group 4 and ks_effects_grammar_link. ks_corner_dispatch calls
+  ks_corner_linked. ks_clip_dispatch calls ks_effects_picker kind 1.
+  Web dispatch requires the corresponding registration. Native
+  dispatch accepts the initial grammar.
+* ks_corner_view returns KsCornerShape indices into the four words.
+  ks_corner_at returns KsCorner with tag 2 on an invalid read.
+  ks_corner_keyword supplies KsCornerKeyword indices for the packed
+  keyword export.
 
 * ks_corner_shape_check takes raw CSS and four u64 outputs in TL,
   TR, BR, BL order. A low word is an exponent in binary32. Bit 32
@@ -61,12 +82,17 @@ Discard scratch rows on refusal or retry. A path retains only seven
 words per emitted segment.
 ks_clip_command returns the shared KsClipCommand. Letter is the ASCII
 byte. First and count select the operand words within this seven-word row.
-All other bytes in a segment are internal to the provider.
+Use ks_clip_command_at with a command index for an absolute operand
+span within ks_clip_word_span. Invalid commands yield a zero letter
+and empty span. Other words are internal to the provider.
 
 ks_shape_outside_parse retains geometry alone. Only circle and ellipse
 discard the explicit-position bit. ks_shape_outside_shape returns a
 KsBasicShape with indices in the packed row, including the two header
 words. Polygon count is in pairs. Tag 5 rejects malformed geometry.
+ks_shape_length_at returns KsShapeLength with tag 2 on invalid input.
+ks_shape_radius_at validates the radius index and returns KsShapeRadius
+with tag 3 on failure. A length radius refers to the same words.
 ks_shape_equal and ks_clip_equal compare live prefixes only. Signed
 zeros compare equal in the same unit.
 

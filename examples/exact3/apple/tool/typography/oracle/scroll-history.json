@@ -1,0 +1,112 @@
+{
+  "source": "4f6d3baac5",
+  "integration": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "provider_sha256": "399b229229d1522e8cb9f27e71764208116e2ee2ac2cacbda17968b2a7a66f72",
+    "adapter": "selection/oracle/integration.py install",
+    "build": "laser build selection.lsrk --release --lean --static-lib libselection.a --emit-abi abi",
+    "fixture": {
+      "command": "cargo test --offline --locked -p exact-apple-tool --test text_styles -- --test-threads=1 --nocapture",
+      "exit": 0,
+      "suites": 1,
+      "calls": {
+        "style_rows": 23,
+        "typography": 0
+      },
+      "passed": 13,
+      "failed": 0,
+      "ignored": 10
+    },
+    "dependent": {
+      "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1 --nocapture",
+      "exit": 101,
+      "suites": 14,
+      "calls": {
+        "style_rows": 0,
+        "typography": 359
+      },
+      "passed": 127,
+      "failed": 1,
+      "ignored": 77,
+      "failure": [
+        "thread 'appkit_navigation_scroll_keeps_native_range_and_indicator_clearance' (44100748) panicked at host/macos/tests/navigation_insets.rs:60:5:",
+        "main/main.swift:2895: Precondition failed: only the resting offset is due",
+        "error: test failed, to rerun pass `-p exact-macos --test navigation_insets`",
+        "error: 1 target failed:"
+      ]
+    },
+    "repeat": {
+      "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1 --nocapture",
+      "exit": 101,
+      "suites": 14,
+      "calls": {
+        "style_rows": 0,
+        "typography": 359
+      },
+      "passed": 127,
+      "failed": 1,
+      "ignored": 77,
+      "failure": [
+        "thread 'appkit_navigation_scroll_keeps_native_range_and_indicator_clearance' (44161672) panicked at host/macos/tests/navigation_insets.rs:60:5:",
+        "main/main.swift:2895: Precondition failed: only the resting offset is due",
+        "error: test failed, to rerun pass `-p exact-macos --test navigation_insets`",
+        "error: 1 target failed:"
+      ]
+    },
+    "stock": {
+      "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1 --nocapture",
+      "exit": 0,
+      "suites": 14,
+      "calls": {
+        "style_rows": 0,
+        "typography": 0
+      },
+      "passed": 128,
+      "failed": 0,
+      "ignored": 77
+    },
+    "linked_after_control": {
+      "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1 --nocapture",
+      "exit": 101,
+      "suites": 14,
+      "calls": {
+        "style_rows": 0,
+        "typography": 359
+      },
+      "passed": 127,
+      "failed": 1,
+      "ignored": 77,
+      "failure": [
+        "thread 'appkit_navigation_scroll_keeps_native_range_and_indicator_clearance' (44290519) panicked at host/macos/tests/navigation_insets.rs:60:5:",
+        "main/main.swift:2895: Precondition failed: only the resting offset is due",
+        "error: test failed, to rerun pass `-p exact-macos --test navigation_insets`",
+        "error: 1 target failed:"
+      ]
+    }
+  },
+  "isolation": [
+    {
+      "side": "linked-after-control",
+      "binary_sha256": "c3a6f634bdaca2c33a62ca6039757c9e952cf9c69e4e308fb60e6ca50cd9d82f",
+      "case": "appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
+      "exit": 101,
+      "k_calls": 0,
+      "diagnostics": [
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 12.66s",
+        "main/main.swift:2895: Precondition failed: only the resting offset is due"
+      ]
+    },
+    {
+      "side": "stock",
+      "binary_sha256": "6ce7089af6e1b76a8f241e8f1b50b5d63bd0c45986f531bba164c09c8045e9e4",
+      "case": "appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
+      "exit": 101,
+      "k_calls": 0,
+      "diagnostics": [
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 11.06s",
+        "main/main.swift:2895: Precondition failed: only the resting offset is due"
+      ]
+    }
+  ]
+}

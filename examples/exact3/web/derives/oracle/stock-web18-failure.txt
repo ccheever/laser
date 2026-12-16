@@ -1,0 +1,212 @@
+   Compiling exact-static-web v0.1.0 ($TMPDIR/stock/web)
+    Finished `test` profile [unoptimized] target(s) in 32.94s
+     Running tests/draft.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/c9a1a6589bfb7409/out/draft-c9a1a6589bfb7409)
+
+running 3 tests
+test draft_is_emitted_before_publication ... FAILED
+
+failures:
+
+---- draft_is_emitted_before_publication stdout ----
+
+thread 'draft_is_emitted_before_publication' (1073026332) panicked at web/tests/draft.rs:42:13:
+draft.raw = 7138: growth needs a recorded exception
+
+
+failures:
+    draft_is_emitted_before_publication
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+error: test failed, to rerun pass `-p exact-static-web --test draft`
+     Running tests/duo_lab_publication.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/d4d56132ad0c06e9/out/duo_lab_publication-d4d56132ad0c06e9)
+
+running 9 tests
+test duo_lab_census_matches_its_awaited_refusals ... ignored, requires the Duo Lab gate preparation
+test duo_lab_publication_matches_its_awaited_refusals ... ignored, requires the optional exact-web-bake executable
+test prepare_duo_lab_census ... ignored, writes the Duo Lab gate censuses
+test a_literal_popover_fits_its_byte_ceiling ... FAILED
+
+failures:
+
+---- a_literal_popover_fits_its_byte_ceiling stdout ----
+
+thread 'a_literal_popover_fits_its_byte_ceiling' (1073028688) panicked at web/tests/duo_lab_publication.rs:329:9:
+development: 36009 raw and 10228 Brotli bytes exceed the ceiling of 35717 and 10086
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_literal_popover_fits_its_byte_ceiling
+
+test result: FAILED. 5 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.08s
+
+error: test failed, to rerun pass `-p exact-static-web --test duo_lab_publication`
+     Running tests/dynamic_controls.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/b41032677d33c6de/out/dynamic_controls-b41032677d33c6de)
+
+running 2 tests
+test finite_and_keyed_control_targets_publish ... ignored, hourly: finite and keyed control targets publish
+
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.09s
+
+     Running tests/events.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/f157feafd626b77d/out/events-f157feafd626b77d)
+
+running 29 tests
+test control_free_apps_keep_current_main_artifacts ... ignored, compares the control-free publications with a current main control build
+Test loopback addresses: 0 findings across 305 source files.
+test events_unchanged_pages_keep_all_main_artifacts ... FAILED
+test root_all_published_artifacts_keep_main_bytes ... ignored, records pinned main's complete publication matrix, then compares the merged tree
+
+failures:
+
+---- events_unchanged_pages_keep_all_main_artifacts stdout ----
+
+thread 'events_unchanged_pages_keep_all_main_artifacts' (1073043596) panicked at web/tests/events.rs:317:5:
+apps/notes/404.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/notes/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/notes/regions/8MdiLojMMlY77Rp1tz19ri3df77LVlg_CTb0L0O0Jho.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/notes/regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/notes/regions/FV0eb6DePqysuuDLXToPMtbwymjRMx0vkqZYuGr3n8M.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/notes/regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/notes/regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/notes/regions/_aNNkTMxjQZZOuwjE6u_HiHsEB6k88S-OzBHvSA_8eQ.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/notes/regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/notes/regions/uOsw26vqZgxe_BoGC2rhtOUFlIE-rI5Fd2FYCKbzl-4.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/notes/routes/1.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/studio/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/counter/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/form/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/head/10.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/head/11.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/head/12.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/head/13.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/head/14.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/head/15.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/head/16.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/head/8.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/head/9.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/live/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/products/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/2OVle5cQ0Nk8u3Ym-AocHVrJIYL6AIHI7dbRpj9S0Hw.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/3mzVkSyfADL14gjGPhOHRGl8aXW1DWeyUi3ad9mtD7I.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/6fK5BUtDF6xzF7OgX08-0HIQH0DpJkcC7AQ70PNBwtY.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/71z576BYr8ZYp70iWaKjHVoV36dGcsTGsE23W5Y96Hg.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/CwihQh1MFOBX2adDdYh1znIRI9QrRLNq_OV1sEQhVBg.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/F4l1UHiy_bBjFwFNdu8cLFDWq8ehiBGpBNbMIoY1z2M.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/KyP4d3laN3NEOTV2WKDV7Ff_uuk8RV5-eqb9VzQwbfQ.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/Nkm2cXdAH_g0SM80diQtpDpaiNhmT_71BfdBYsV4ubw.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/OBMHAMnUXyYvrMFZTlyPEBkgt95J1Qlj-rI0Bbo2FPE.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/Ot_51rDoAwJ_IG_Hhpb3Fd3piDhNthMVF4sUObl5hDg.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/RVU8Zp9kbiTN2JFTbNY5uFVNgTPempjLGFMonfrLUqs.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/byqE9pLtsP6h76RrR5xhudl5sa8yZHVUgoo4gYqd_QI.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/c3BLHnnH6yOKELvn2M3hNBl0TWZ-G4oHXekFe_fDcEk.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/dGYLWnie3609E-AWpxPteagSvTFUCH6nntNHfzSiaK8.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/ifOaCWc7Kr50l0uMkD4BXbZ5fOxO5qf6vEOJJ15JAy0.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/mPtrNxKJrEyqoY6AFArQwuRnUz6cy4B915jeTt75Zas.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/vf0mIBJqcwDpMCpWJd1w0zURT8LaStfcFa66TJ5_qls.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/wY0pE6rbRHxhvqtsjZPqTv12vYeXsn5nbudwkZ56h7M.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/3.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/4.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/clock/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/dialog-command/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/draft/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/dynamic-controls/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/expr/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/feed/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/finite-values/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/list-default/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/navigation-shell/404.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/navigation-shell/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/navigation-shell/second/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routed-items/404.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routed-items/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routed-items/other/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/about/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/regions/CAWr5-phIab1Ht612hgHyylgBaOuP0PJrWQs9xU0mNw.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/regions/KBhFyV7YTvoTBsRmrWoalNiYoP1Lr-cZ7AkmPDlTxXk.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/regions/WtOaAaA4dHtQyCTPVUxcgkQEmhVAPzBBKYWtvVLDD8Q.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/regions/fs-XI6u5vqvt1u4XOG2aHJ94m6QWsZDtL6M8dI8GXJU.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/regions/g7o8J7JZqGpTYm_WkVVlIa1e9PzYtOgNqeYWdVdSv2Y.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/regions/gv55taIaAeuxZSPwFktReLNj2Ve-OAi2Kgb2dqdtJ7A.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/routes/2.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/routes/3.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/saves/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/sources/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/src3-constructors/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/src3-items/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/state-inputs/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/static-blog/404.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/static-blog/articles/layout-solvers/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/static-blog/articles/state-machines/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/404.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/cart/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/regions/Bu3CkAP2EgVUHZGUvUeBVgVi-k8s6tMBpgMjlW1qGzM.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/regions/K2kP065AnhXqB8wZhNlQo2D-B5Qe6qvLJUCOjO1YonQ.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/regions/bOR1PxQATGK1Mrem_BbMssE-iaKRSOIKOjAx1CrUcRg.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/regions/gZHpCFP6epgGb6unEcLcZ9qW9DxicmwT8e9QkTg-phA.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/regions/oCueegI0vgUdHcD7YSgnZIfL0xXHnAAdvcTCt1AUtCw.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/regions/yZ2HAMu3VcxD9-OxG3UcDHgEq8WU4TdyRZRpsESSfCU.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/routes/1.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/routes/2.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/search/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    events_unchanged_pages_keep_all_main_artifacts
+
+test result: FAILED. 26 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 16.17s
+
+error: test failed, to rerun pass `-p exact-static-web --test events`
+     Running tests/feed.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/83aac24156012f3d/out/feed-83aac24156012f3d)
+
+running 12 tests
+test feed_hourly_hostless_product ... ignored, Exhaustive emitted feed pages run hourly.
+test feed_closure_and_handwritten_bytes ... FAILED
+test seeded_feed_hostless_forced_refresh ... FAILED
+
+failures:
+
+---- feed_closure_and_handwritten_bytes stdout ----
+feed.raw = 17901
+feed.brotli = 5052
+feed.script = 16812
+feed.script_brotli = 4777
+
+thread 'feed_closure_and_handwritten_bytes' (1073057247) panicked at web/tests/feed.rs:69:5:
+feed.raw = 17901: growth needs a recorded exception
+feed.brotli = 5052: growth needs a recorded exception
+feed.script = 16812: growth needs a recorded exception
+feed.script_brotli = 4777: growth needs a recorded exception
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- seeded_feed_hostless_forced_refresh stdout ----
+{"schedules":1,"checkpoints":0,"failures":[{"name":"keys0-gate0-nest0-style0-gated1-word0","error":"ReferenceError: structuredClone is not defined"}]}
+
+
+
+thread 'seeded_feed_hostless_forced_refresh' (1073057593) panicked at web/tests/feed.rs:313:5:
+feed hostless batches: [1]
+
+
+failures:
+    feed_closure_and_handwritten_bytes
+    seeded_feed_hostless_forced_refresh
+
+test result: FAILED. 9 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.27s
+
+error: test failed, to rerun pass `-p exact-static-web --test feed`
+     Running tests/finite_values.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/51b94066f9048818/out/finite_values-51b94066f9048818)
+
+running 1 test
+test finite_style_results_lower_without_a_runtime_helper ... ignored, hourly: finite style results lower without a runtime helper
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 4 targets failed:
+    `-p exact-static-web --test draft`
+    `-p exact-static-web --test duo_lab_publication`
+    `-p exact-static-web --test events`
+    `-p exact-static-web --test feed`

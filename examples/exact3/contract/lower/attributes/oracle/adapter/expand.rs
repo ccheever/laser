@@ -7,8 +7,11 @@
             let word=cl_ffi::cl_routes_expand(&loan.p,loan.name.as_bytes(),loan.args.as_bytes(),
                 loan.kinds.as_bytes(),loan.table.as_bytes(),&mut heap,&mut bytes).unwrap();
             if word==u64::MAX {
-                heap.resize(heap.len()*2,0);
-                bytes.resize(bytes.len()*2,0);
+                let grow=|n:usize|n.saturating_mul(2).min(u32::MAX as usize);
+                let (words,text)=(grow(heap.len()),grow(bytes.len()));
+                assert!(words>heap.len() || text>bytes.len(),"path exceeds both ABI workspaces");
+                heap.resize(words,0);
+                bytes.resize(text,0);
                 continue;
             }
             let status=(word>>32) as u32;

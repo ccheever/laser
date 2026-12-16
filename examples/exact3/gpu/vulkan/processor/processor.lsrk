@@ -4,11 +4,13 @@ fn gv_processor_float(n: u64) -> f64:
 
 // Number of old states, result bits, then old and new (kHz, ticks)
 // pairs. The first old state of a frequency is the matching one.
+// Result slot 1 initially selects release (0) or checked (1) arithmetic.
 @export_abi
 pub fn gv_processor_mean(edit q: Slice[u64]) -> u32:
 	if q.len<2: return 3
 	if q.len%2!=0 or q[0]>as_u64((q.len-2)/2): return 2
 	let end=2+as_u32(q[0])*2
+	let checked=q[1]==1
 	var ticks: u64=0
 	var sum: u64=0
 	for i in 0..<((q.len-end)/2):
@@ -21,6 +23,10 @@ pub fn gv_processor_mean(edit q: Slice[u64]) -> u32:
 				found=true
 		if q[j+1]<since: return 0
 		let spent=q[j+1]-since
+		if checked:
+			if spent>18446744073709551615-ticks: return 4
+			if spent!=0 and q[j]>18446744073709551615/spent: return 5
+			if q[j]*%spent>18446744073709551615-sum: return 4
 		ticks=ticks+%spent
 		sum=sum+%q[j]*%spent
 	if ticks==0: return 0

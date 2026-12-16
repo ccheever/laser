@@ -1,0 +1,2 @@
+record LookChange:
+	owner: Slice[u8]

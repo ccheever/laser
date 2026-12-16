@@ -1,0 +1,53 @@
+// On a successful native acquire, retain the credit even if a later
+// image fence wait or reset fails. A readback is consumed only by a
+// published picture. The caller clears unconsumed reads at frame end.
+// Loan header: view, command, chain, image count, pending, slot, index,
+// returned slot/index, suboptimal, wait/reset failure, status, read tag,
+// full readback id, trace read, readable, format, width, height, rotation.
+// Next three wait semaphores, then image rows (raw, view, signal, pending
+// fence). Final 12 words hold the published picture and optional read.
+@export_abi
+pub fn gv_present_picture(edit q: Slice[u64]) -> u32:
+	if q.len<35 or q[3]>as_u64((q.len-35)/4): return 3
+	let n=as_u32(q[3])
+	if q[4]>1 or q[0]>4294967295 or q[1]>4294967295: return 4
+	if q[11]==2: return 2
+	if q[12]!=0 and q[15]==0: return 5
+	var loan=GvChainAcquisition(chain: q[2], images: n, slots: 3, slot: as_u32(q[5]), image: as_u32(q[6]), last: 0, pending: as_u32(q[4]))
+	if loan.pending==0:
+		if q[7]>=3 or q[8]>=q[3]: return 4
+		let slot=as_u32(q[7])
+		let image=as_u32(q[8])
+		if not gv_swapchain_hold(edit row: loan, slot:, image:): return 4
+		q[4]=1
+		q[5]=as_u64(loan.slot)
+		q[6]=as_u64(loan.image)
+		if q[9]!=0: q[11]=1
+	else if q[5]>=3 or q[6]>=q[3]: return 4
+	let at=23+4*loan.image
+	if q[at+3]!=0 and q[10]!=0: return 6
+	q[at+3]=0
+	var read: u32=4294967295
+	var id: u64=0
+	if q[15]!=0 and (q[12]!=0 or q[14]!=0):
+		read=0
+		id=q[13]
+		if q[12]==0: id=18446744073709551615-q[0]
+	q[12]=0
+	q[13]=0
+	let row=GvPictureEntry(view: as_u32(q[0]), ordinal: 0, image: q[at], image_view: q[at+1], index: loan.image, wait: q[20+loan.slot], signal: q[at+2], command: as_u32(q[1]), format: as_u32(q[16]), width: as_u32(q[17]), height: as_u32(q[18]), rotation: as_u32(q[19]), readback: read, consumed: 0)
+	let p=23+4*n
+	q[p]=row.image
+	q[p+1]=row.image_view
+	q[p+2]=as_u64(row.index)
+	q[p+3]=row.wait
+	q[p+4]=row.signal
+	q[p+5]=as_u64(row.command)
+	q[p+6]=as_u64(row.format)
+	q[p+7]=as_u64(row.width)
+	q[p+8]=as_u64(row.height)
+	q[p+9]=as_u64(row.rotation)
+	q[p+10]=0
+	if row.readback!=4294967295: q[p+10]=1
+	q[p+11]=id
+	return 0

@@ -60,4 +60,20 @@ fn fe_boundary_inputs(){
         ans.extend(remove(&text,&c.name,&q.name).unwrap().bytes());
         writeln!(f,"{}",json!([text,b"Cardsize",[0,c.span.line,4,1,q.span.line,4],c.name,q.name,"","",[],false,ans])).unwrap();
     }
+    // Compare edit behavior after the syntax owner supplies its spans.
+    for (text,names,spans,adding) in [
+        ("component C\n  params:\n    a: length = \"1\"\n  view:\n    x\n","Ca",&[0,1,1,1,3,1][..],false),
+        ("component C\n  x = 1\ncomponent D\n  view\n    x\n","CD",&[0,1,1,0,3,1],true),
+        ("component C\n\u{a0}view\n    x\n","C",&[0,1,1],true),
+        ("component C\n  view:\n    x\n","C",&[0,1,1],true),
+        ("component C\n  params\n    a: length = \"1\"\n  view\n    x\n","Ca",&[0,1,1,1,3,1],false),
+    ] {
+        let loan=projected::loan(names.as_bytes(),spans);
+        let name=if adding{"n"}else{"a"};
+        let p=ParamLine{component:"C".into(),name:name.into(),kind:"length".into(),default:"\"1\"".into(),attrs:vec![]};
+        let answer=if adding{projected::add(&loan,text,&p)}else{projected::remove(&loan,text,"C",name)};
+        let mut ans=vec![u8::from(answer.is_err())];
+        ans.extend(answer.unwrap_or_else(|e|e).bytes());
+        writeln!(f,"{}",json!([text,names.as_bytes(),spans,"C",name,p.kind,p.default,[],adding,ans])).unwrap();
+    }
 }

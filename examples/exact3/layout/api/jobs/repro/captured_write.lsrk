@@ -1,0 +1,7 @@
+// A queued native edit captures its arguments at run time. Its body
+// arrives with the job and has to outlive the enqueue call.
+record PendingWrite:
+	apply: fn(u32) -> u32
+
+fn invoke(write: PendingWrite, tree: u32) -> u32:
+	return write.apply(tree)

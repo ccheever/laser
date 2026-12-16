@@ -96,16 +96,48 @@ fn model_adopt(edit m: Slice[u64], d: u32, r: u32) -> u32:
 		p=next
 	return 0
 
+// Keep the input record immutable while adoption edits work, request
+// order, tickets and accepted completions. Slot values, held items and
+// intents are read-only sources and can stay shared.
+fn model_detach(edit m: Slice[u64], image: u32) -> u32:
+	facets no_gc, fuel
+	let d=model_alloc(edit m:, n: 7)
+	if d==0: return 0
+	for i in 0..<4:
+		m[d+i]=m[image+i]
+	m[d+6]=m[image+6]
+	var p=as_u32(m[image+4])
+	while p!=0:
+		if model_clone_row(edit m:, head: d+4, p:, n: 8)==0: return 0
+		p=as_u32(m[p])
+	p=as_u32(m[image+5])
+	while p!=0:
+		let q=model_clone_row(edit m:, head: d+5, p:, n: 10)
+		if q==0: return 0
+		for k in 6..<8:
+			var a=as_u32(m[q+k])
+			m[q+k]=0
+			var size: u32=1
+			if k==7: size=3
+			while a!=0:
+				if model_clone_row(edit m:, head: q+k, p: a, n: size)==0: return 0
+				a=as_u32(m[a])
+		p=as_u32(m[p])
+	return d
+
 fn model_restore(edit m: Slice[u64], r: u32, image: u32) -> u32:
 	facets no_gc, fuel
 	if image==0 and m[MODEL_DEAD]==0: return MODEL_NOT_ENDED
-	if image!=0:
-		let start=as_u32(m[0])
-		let wrote87=model_checkpoint_text(edit m:, d: image)
-		m[MODEL_IMAGE]=model_since(m:, start:)
-	if m[1]!=0: return 0
 	var d=as_u32(m[MODEL_SAVED])
-	if image!=0: d=model_checkpoint(edit m:, s: m[MODEL_IMAGE])
+	if image!=0:
+		if m[MODEL_TYPED_IMAGE]==as_u64(image):
+			d=model_detach(edit m:, image:)
+		else:
+			let start=as_u32(m[0])
+			let wrote87=model_checkpoint_text(edit m:, d: image)
+			m[MODEL_IMAGE]=model_since(m:, start:)
+			if m[1]!=0: return 0
+			d=model_checkpoint(edit m:, s: m[MODEL_IMAGE])
 	if d==0: return 0
 	if image!=0:
 		let wrote93=model_adopt(edit m:, d:, r:)

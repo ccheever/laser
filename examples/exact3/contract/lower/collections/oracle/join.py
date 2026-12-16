@@ -44,6 +44,16 @@ def stage(work):
     sys.path.insert(0,str(lower/'oracle'))
     try:
         loaders = runpy.run_path(str(lower/'oracle/shared.py'))
+        loaders['stage_collection_args'](lower,work)
+        from cli import reachable
+        # The root already defines BaseCursor and the axis checker.
+        # Only the formatter and edge-event writer are needed here.
+        ops=work/'collection_ops.lsrk'
+        fmt=reachable(ops.read_text(),['cl_put','cl_col_refusal','cl_vocab_collection_edge_refusal'])
+        ops.write_text(re.sub(r'\bBaseCursor\b','ClColReportCursor',fmt))
+        text=(lower/'vendor/base/text.lsrk').read_text().expandtabs(2)
+        text=reachable(text,['base_validate']).replace('@export_abi\n','')
+        (work/'text.lsrk').write_text(re.sub(r'^pub fn (?!base_validate\()', 'fn ', text, flags=re.M))
         loaders['stage_bindings'](lower,work)
         loaders['stage_expressions'](lower,work)
         for key in ('records','builder','rows','tables'):
@@ -65,9 +75,16 @@ def stage(work):
     for key in loaders['CHECKED_MODULES']:
         module=lower/'vendor'/(key+'.lsrk')
         shutil.copyfile(module,work/module.name)
-    for name in ('occurrences','typed','classes','theme','functions','locals','filters',
+    for name in ('messages','collection_args','occurrences','typed','classes','theme','functions','locals','filters',
                  'facts','syntax_index','scope_walk','checked_job','admission'):
         shutil.copyfile(lower/'shared'/(name+'.lsrk'),work/(name+'.lsrk'))
+    # In a separate module pub functions acquire native symbols. Give
+    # these two already-exported roots private names in their siblings.
+    for key,files in [('base_validate',('text','messages')),
+                      ('cl_col_refusal',('collection_ops','collection_args'))]:
+        for name in files:
+            path=work/(name+'.lsrk')
+            path.write_text(re.sub(r'\b'+key+r'\b', 'cl_col_dep_'+key, path.read_text()))
     shutil.copyfile(lower/'vendor/base/table.lsrk',work/'table.lsrk')
     shutil.copyfile(lower/'vendor/forma/types.lsrk',work/'forma_types.lsrk')
 

@@ -13,19 +13,24 @@ fn text(strings: &mut Vec<u8>, name: Option<&str>) -> u32 {
 }
 
 pub fn pack(runner: &BakedSession, vp: (f32, f32), answered: bool) -> Vec<u8> {
-    let ids = runner.preorder_ids();
+    pack_ids(runner, vp, answered, runner.preorder_ids())
+}
+
+pub fn pack_ids(runner: &BakedSession, vp: (f32, f32), answered: bool, ids: impl IntoIterator<Item=u32>) -> Vec<u8> {
+    let mut count = 0u32;
     let mut b = Vec::new();
     let mut strings = Vec::new();
     for x in [
         vp.0.to_bits(),
         vp.1.to_bits(),
         u32::from(answered),
-        ids.len().try_into().unwrap(),
+        count,
     ] {
         put(&mut b, x);
     }
     for id in ids {
-        let n = runner.tree().node(id).unwrap();
+        let Some(n) = runner.tree().node(id) else { continue };
+        count += 1;
         let f = runner.frame(id);
         let s = n.style;
         for x in [
@@ -75,6 +80,7 @@ pub fn pack(runner: &BakedSession, vp: (f32, f32), answered: bool) -> Vec<u8> {
             }
         }
     }
+    b[12..16].copy_from_slice(&count.to_le_bytes());
     b.extend(strings);
     b
 }

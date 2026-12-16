@@ -40,6 +40,8 @@ fn cl_design_item(pool: Slice[u8], r: ClRange, tag, next: u32, edit table: Slice
 // The job lends a byte pool and empty storage. Return a dense key for
 // each occurrence and the first source ordinal for each distinct key.
 // Modes 2 and 3 separate strict and loose literals with equal text.
+// The high bit on a role key requests Rust str::trim for a whole
+// value. Trim ordinary alias targets too, before exact fallback.
 @export_abi
 pub fn cl_theme_keys(pool: Slice[u8], ends: Slice[u32], modes: Slice[u8], edit table, edit keys, edit first: Slice[u32]) -> u32:
   if ends.len!=modes.len or keys.len<ends.len: return CL_NONE
@@ -48,10 +50,17 @@ pub fn cl_theme_keys(pool: Slice[u8], ends: Slice[u32], modes: Slice[u8], edit t
   var start: u32=0
   for i in 0..<ends.len:
     let end=ends[i]
-    if end<start or end>pool.len or modes[i]>3: return CL_NONE
-    let r=ClRange(start:,length: end-start)
-    if not cl_text(pool.tail(start).take(r.length)): return CL_NONE
-    let tag=cl_design_tag(pool:,r:,mode: modes[i])
+    if end<start or end>pool.len: return CL_NONE
+    var mode=modes[i]
+    let raw=pool.tail(start).take(end-start)
+    if not cl_text(raw): return CL_NONE
+    var r=ClRange(start:,length: end-start)
+    if mode==129:
+      let t=sc_trim(raw)
+      r=ClRange(start: start+t.a,length: t.b-t.a)
+      mode=1
+    if mode>3: return CL_NONE
+    let tag=cl_design_tag(pool:,r:,mode:)
     let key=cl_design_item(pool:,r:,tag:,next: count,edit table:)
     if key==CL_NONE: return CL_NONE
     if key==count:

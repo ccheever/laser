@@ -30,6 +30,8 @@ fn area(x:f32,y:f32,z:f32,r:f32)->Aabb{
     Aabb{min:p-V::splat(r),max:p+V::splat(r)}
 }
 pub(super) fn run(){
+    revision_cases();
+    collider_cases();
     incident_cases();
     joint_cases();
     marked_cases();
@@ -224,6 +226,83 @@ fn predictions(){
                     emit("endpoint_motion",words);
                 }
             }
+            if i==0 {
+                for child in [false,true]{
+                    for mode in 0..28{
+                        let mut b=body;
+                        let local=Pose{translation:V::new(1.,-2.,3.),rotation:Quat::from_axis_angle(V::Z,0.625),scale:V::ONE};
+                        b.pose=Pose{translation:V::new(1.5,-0.375,1.),rotation:Quat::from_axis_angle(V::Y,1.25),scale:V::ONE};
+                        b.p=V::new(1.25,0.5,-1.);
+                        b.v=V::ZERO;
+                        b.prescribed_linear=V::ZERO;
+                        b.spin=V::ZERO;
+                        b.endpoint_moves=false;
+                        b.rigid.ccd_mode=if mode==1{0}else if mode==13{129}else{1};
+                        let mut half=V::new(0.5,0.75,0.625);
+                        let mut offset=V::new(1.,-0.25,0.5);
+                        let rate=8388608.;
+                        match mode{
+                            1|2|13=>b.pose.translation.x= -2097152.25,
+                            3=>b.pose.translation.y=2097152.,
+                            4=>b.target=Some(Pose{translation:V::Z*2097152.25,..Pose::IDENTITY}),
+                            5=>b.p.y= -134217744.,
+                            6=>offset=V::X*134217744.,
+                            7=>b.v.z= -rate,
+                            8=>b.v.x=rate+1.,
+                            9=>b.prescribed_linear.y= -rate-1.,
+                            10=>b.spin.y=rate+1.,
+                            11=>half.y=SWEEP_MIN_RADIUS,
+                            12=>half.z=SWEEP_MIN_RADIUS*0.5,
+                            14=>{b.pose.translation.z=2097153.;b.p.y=134217744.;b.spin.z=rate+1.;half.x=SWEEP_MIN_RADIUS*0.5;}
+                            15=>{b.p.x=134217744.;b.v.x=rate+1.;half.x=SWEEP_MIN_RADIUS*0.5;}
+                            16=>{b.v.y=rate+1.;half.x=SWEEP_MIN_RADIUS*0.5;}
+                            17=>b.v.z=rate/2.,
+                            18=>b.prescribed_linear.x=rate/2.+0.5,
+                            19=>b.spin.x=rate/2.+0.5,
+                            20=>offset=V::splat(f32::MAX),
+                            21=>b.p.z= -134217744.,
+                            22=>b.target=Some(Pose{translation:V::Y* -2097153.,..Pose::IDENTITY}),
+                            23=>b.pose.translation.y= -2097153.,
+                            24=>b.v.z= -rate-1.,
+                            26=>{b.pose.translation.x=2097153.;b.target=Some(Pose::IDENTITY);}
+                            27=>{b.pose.translation.z= -2097154.;b.target=Some(Pose{translation:V::Y*2097153.,..Pose::IDENTITY});}
+                            _=>{}
+                        }
+                        b.rot=b.pose.rotation;
+                        let c=PhysicsConfig{dt:if (17..=19).contains(&mode){4.}else{0.25},substeps:2,..Default::default()};
+                        let shape=if mode==25{Shape::Capsule{radius:0.125,half_height:0.75}}else{Shape::Box{half}};
+                        let col=Collider{offset,..Collider::new(shape)};
+                        let mut parts=Geometry::from_shape(col,None,None,0).unwrap();
+                        let mut words=row[..60].to_vec();
+                        words[0]=34;
+                        words[27]=b.target.is_some() as _;
+                        words[29]=b.rigid.ccd_mode as _;
+                        words.extend([child as u32,c.dt.to_bits(),c.substeps as u32,mode as u32]);
+                        pose(&mut words,b.pose);
+                        pose(&mut words,b.target.unwrap_or_default());
+                        pose(&mut words,local);
+                        for val in [b.p,b.v,b.prescribed_linear,b.spin,offset,half]{v(&mut words,val);}
+                        match observe_shape(&mut b,&mut parts,child,local,c){
+                            Ok((core,placed))=>{
+                                words.extend([0,core.to_bits(),b.radius.to_bits()]);
+                                put(&mut words,parts.bounds(0.));
+                                put(&mut words,placed.bounds(0.));
+                            }
+                            Err(StepError::Invalid("nonfinite scalar"))=>words.push(1),
+                            Err(StepError::SweepDomain{body,bound,value_bits})=>{
+                                assert_eq!(body,b.id);
+                                let why=match bound{
+                                    SweepBound::Coordinate=>1,SweepBound::SupportCoordinate=>2,
+                                    SweepBound::Rate=>3,SweepBound::SolidRadius=>4,
+                                };
+                                words.extend([2,why,value_bits as u32,(value_bits>>32) as u32]);
+                            }
+                            Err(other)=>panic!("{other:?}"),
+                        }
+                        emit("proxy_shape",words);
+                    }
+                }
+            }
             let mut update=Derived::default();
             let mut gravity=Gravity3D::default();
             gravity.acceleration=[g.x,g.y,g.z];
@@ -409,6 +488,8 @@ fn family_cases(){
                 state.refresh(w,&key,&mut dirty,false).unwrap();
                 for &root in &roots {
                     let family=state.family(root.index).collect::<Vec<_>>();
+                    let copy=state.clone();
+                    assert_eq!(copy.family(root.index).collect::<Vec<_>>(),family);
                     words.push(family.len() as u32);
                     words.extend(family);
                 }
@@ -526,7 +607,7 @@ fn expansion_cases(){
                     let current=owner.as_ref().ok().and_then(|o|o.as_ref()).map_or(u32::MAX,|p|p.0.index);
                     data.extend([e.index,w.has::<RigidBody3D>(e) as u32,w.has::<Collider>(e) as u32,prior,current,
                         disposition(owner.map(|_|())),saved.len() as u32,live.len() as u32]);
-                    data.extend_from_slice(saved);
+                    data.extend_from_slice(&saved[..]);
                     data.extend(live);
                 }
                 let mut named=initial;
@@ -1326,5 +1407,78 @@ fn saved_cases(){
             data.extend(events);
             emit("saved",data);
         });
+    }
+}
+
+fn revision_cases(){
+    fn stamp(data:&mut Vec<u32>,state:&Derived){
+        data.push(state.rows_current as u32);
+        for r in [state.since,state.classified]{
+            let value=r.unwrap_or_default().0;
+            data.extend([r.is_some() as u32,value as u32,(value>>32) as u32]);
+        }
+        for list in [&state.retry,&state.retry_targets]{
+            data.push(list.len() as u32);
+            data.extend_from_slice(list);
+        }
+    }
+    for bits in 0..64{
+        let mut state=Derived::default();
+        state.since=(bits&1!=0).then_some(Revision(0));
+        state.classified=(bits&2!=0).then_some(Revision(0x123456789));
+        state.rows_current=bits&4!=0;
+        state.retry=vec![u32::MAX,1,8];
+        state.retry_targets=vec![0,42];
+        let old=if bits&8!=0{vec![4,1,1,u32::MAX]}else{vec![]};
+        let targets=if bits&16!=0{vec![9,2,0]}else{vec![]};
+        let revision=Revision(if bits&32==0{u64::MAX}else{0});
+        let mut data=vec![35,revision.0 as u32,(revision.0>>32) as u32];
+        stamp(&mut data,&state);
+        for list in [&old,&targets]{
+            data.push(list.len() as u32);
+            data.extend_from_slice(list);
+        }
+        observe_classification(&mut state,revision,&old,&targets);
+        stamp(&mut data,&state);
+        state.accepted(revision);
+        stamp(&mut data,&state);
+        emit("read_revision",data);
+    }
+}
+
+fn collider_cases(){
+    fn request(w:&mut Vec<u32>,change:u32,key:EntityKey,set:&mut KeyProbe){
+        if change==1{set.insert(key,());}
+        if change==2{set.remove(&key);}
+        w.extend([change,key.index,key.generation,set.get(&key).is_some() as u32]);
+        let next=observe_lower(set,key);
+        let item=next.unwrap_or(EntityKey{index:0,generation:0});
+        w.extend([next.is_some() as u32,item.index,item.generation]);
+    }
+    for seed in 0..12u32{
+        let mut data=vec![36,0];
+        let mut set=KeyProbe::default();
+        let key=|i:u32|EntityKey{index:i/3,generation:[0,u32::MAX,10+seed][(i%3) as usize]};
+        request(&mut data,0,key(0),&mut set);
+        for i in 0..96{request(&mut data,1,key((37*i+seed)%96),&mut set);}
+        for i in [0,1,2,30,32,92,95]{request(&mut data,1,key(i),&mut set);}
+        let max=EntityKey{index:u32::MAX,generation:u32::MAX};
+        request(&mut data,1,max,&mut set);
+        let mut fork=set.clone();
+        request(&mut data,3,max,&mut fork);
+        for i in 0..96{
+            request(&mut data,2,key((i*29+seed)%96),&mut fork);
+            if i%8==0{request(&mut data,2,key((i*29+seed)%96),&mut fork);}
+        }
+        request(&mut data,0,key(0),&mut fork);
+        request(&mut data,2,max,&mut fork);
+        request(&mut data,0,max,&mut fork);
+        drop(fork);
+        request(&mut data,4,max,&mut set);
+        for i in 0..96{request(&mut data,0,key(i),&mut set);}
+        for i in 0..48{request(&mut data,2,key(i*2),&mut set);}
+        for i in 0..48{request(&mut data,0,key(i*2),&mut set);}
+        data[1]=((data.len()-2)/7) as u32;
+        emit("collider_keys",data);
     }
 }

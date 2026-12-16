@@ -1,0 +1,37 @@
+// Scene pairs enter in increasing encoded pipeline id order, with gaps
+// for the other declarations. The book owns its live prefix.
+pub record RcScenePair:
+	encoded: u32
+	linear: u32
+
+pub record RcSceneBook:
+	used: u32
+
+@export_abi
+pub fn rc_scene_append(edit book: RcSceneBook, edit rows: Slice[RcScenePair], encoded, linear: u32) -> bool:
+	requires book.used<=rows.len
+	if book.used==rows.len: return false
+	if book.used!=0 and rows[book.used-1].encoded>=encoded: return false
+	rows[book.used]=RcScenePair(encoded:,linear:)
+	book.used+=1
+	return true
+
+@export_abi
+pub fn rc_scene_linear(book: RcSceneBook, rows: Slice[RcScenePair], id: u32) -> u64:
+	requires book.used<=rows.len
+	var lo: u32=0
+	var hi=book.used
+	for i in 0..<book.used:
+		if lo>=hi: break
+		let mid=lo+(hi-lo)/2
+		let row=rows[mid]
+		if row.encoded==id: return as_u64(row.linear)
+		if row.encoded<id: lo=mid+1
+		else: hi=mid
+	return 0x100000000
+
+@export_abi
+pub fn rc_next_mip(side: u32) -> u32:
+	let half=side/2
+	if half==0: return 1
+	return half

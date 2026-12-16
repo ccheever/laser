@@ -1,0 +1,211 @@
+// Spans refer to one immutable, validated UTF-8 loan. An empty cell is data.
+fn gm_span(s: Slice[u8]) -> GmSpan:
+	return GmSpan(p: 0, n: s.len)
+
+fn gm_drop(r: GmSpan, n: u32) -> GmSpan:
+	return GmSpan(p: r.p+n, n: r.n-n)
+
+fn gm_eq(s: Slice[u8], r: GmSpan, t: Slice[u8]) -> bool:
+	return r.n==t.len and s.eq_at(r.p,t)
+
+fn gm_starts(s: Slice[u8], r: GmSpan, t: Slice[u8]) -> bool:
+	return r.n>=t.len and s.eq_at(r.p,t)
+
+fn gm_space(s: Slice[u8], i: u32) -> u32:
+	let x=s[i]
+	if x==32 or (x>=9 and x<=13): return 1
+	if x<128: return 0
+	let ch=base_scalar(s:, at: i)
+	if base_whitespace(as_u32(ch)): return as_u32(ch>>32)-i
+	return 0
+
+fn gm_trim(s: Slice[u8], r: GmSpan) -> GmSpan:
+	facets fuel
+	var i=r.p
+	while i<r.p+r.n:
+		let step=gm_space(s:, i:)
+		if step==0: break
+		i+=step
+	return gm_drop(r:, n: i-r.p)
+
+// sep=0 implements split_whitespace. Other separators preserve empty cells.
+// Count excess fields even when the consumer needs only the first few.
+fn gm_split(s: Slice[u8], r: GmSpan, sep: u8, edit cells: Slice[GmSpan]) -> u32:
+	facets fuel
+	var start=r.p
+	var i=start
+	var n: u32=0
+	let end=r.p+r.n
+	while i<end:
+		var step: u32=0
+		if sep==0:
+			step=gm_space(s:, i:)
+		else if s[i]==sep:
+			step=1
+		if step==0:
+			i+=1
+			continue
+		if sep!=0 or i>start:
+			if n<cells.len: cells[n]=GmSpan(p: start, n: i-start)
+			n+=1
+		i+=step
+		start=i
+	if sep!=0 or end>start:
+		if n<cells.len: cells[n]=GmSpan(p: start, n: end-start)
+		n+=1
+	return n
+
+fn gm_line(s: Slice[u8], edit next: u32) -> GmSpan:
+	facets fuel
+	let p=next
+	var end=p
+	while end<s.len and s[end]!=10: end+=1
+	next=end
+	if end<s.len:
+		next+=1
+		if end>p and s[end-1]==13: end-=1
+	return GmSpan(p:, n: end-p)
+
+fn gm_uint(s: Slice[u8], r: GmSpan, plus: bool) -> GmCount:
+	var a: FixedArray[u64, 1]=fixed_new()
+	if not plus and r.n>0 and s[r.p]==43: return GmCount(valid: 0, x: 0)
+	let err=base_integer(s: s.tail(r.p).take(r.n), is_signed: false, edit dst: a.as_mut_slice())
+	if err!=0: return GmCount(valid: 0, x: 0)
+	return GmCount(valid: 1, x: a[0])
+
+fn gm_number(s: Slice[u8], r: GmSpan) -> f64:
+	let parsed=base_read_decimal(s: s.tail(r.p).take(r.n), single: false)
+	let x=f64_from_bits(parsed.bits)
+	if parsed.status!=0 or not (x>=0.0 and x<=1.7976931348623157e308): return -1.0
+	return x
+
+fn gm_triple(s: Slice[u8], r: GmSpan, ordered: bool) -> f64:
+	var v: FixedArray[GmSpan, 3]=fixed_new()
+	if gm_split(s:, r:, sep: 44, edit cells: v.as_mut_slice())!=3: return -1.0
+	let a=gm_number(s:, r: v[0])
+	let b=gm_number(s:, r: v[1])
+	let c=gm_number(s:, r: v[2])
+	if b<0.0 or c<0.0 or (ordered and (a<b or a>c)): return -1.0
+	return a
+
+// Saturate the output cursor on exhaustion. No prefix is published on retry.
+const GM_SHORT: u32=4294967295
+fn gm_put(edit d: Slice[u8], p: u32, t: Slice[u8]) -> u32:
+	if p>d.len or t.len>d.len-p: return GM_SHORT
+	for i in 0..<t.len: d[p+i]=t[i]
+	return p+t.len
+
+fn gm_num(edit d: Slice[u8], p: u32, x: u64) -> u32:
+	if p>d.len: return GM_SHORT
+	let n=base_digits(bits: x, is_signed: false, edit dst: d.tail_mut(p))
+	if n<0: return GM_SHORT
+	return p+as_u32(n)
+
+fn gm_copy(s: Slice[u8], r: GmSpan, edit d: Slice[u8], p: u32) -> u32:
+	return gm_put(edit d:, p:, t: s.tail(r.p).take(r.n))
+
+// Exact binary64 to fixed five decimals. Scale the significand in decimal
+// then divide by powers of two, remembering discarded bits for ties-to-even.
+fn gm_fixed(edit d: Slice[u8], start: u32, x: f64) -> u32:
+	facets fuel
+	let bits=f64_to_bits(x)
+	var p=start
+	if (bits>>63)!=0: p=gm_put(edit d:, p:, t: b"-")
+	let exp=as_u32((bits>>52)&2047)
+	if exp==2047: return gm_put(edit d:, p:, t: b"inf")
+	var a: FixedArray[u32, 321]=fixed_new()
+	var sig=bits&0xfffffffffffff
+	if exp!=0: sig=sig|0x10000000000000
+	var n: u32=6
+	while sig>0:
+		a[n-1]=as_u32(sig%10)
+		sig=sig/10
+		if sig!=0: n+=1
+	var sticky: u32=0
+	var last: u32=0
+	if exp<1075:
+		for j in exp..<1075:
+			sticky=sticky|last
+			last=0
+			for k in 0..<n:
+				let i=n-1-k
+				let v=a[i]+10*last
+				a[i]=v/2
+				last=v%2
+			if n>6 and a[n-1]==0: n-=1
+			if n==6 and a[5]==0 and a[4]==0 and a[3]==0 and a[2]==0 and a[1]==0 and a[0]==0 and j<1074:
+				last=0
+				break
+		if last==1 and (sticky!=0 or a[0]%2==1):
+			var i: u32=0
+			while a[i]==9:
+				a[i]=0
+				i+=1
+			if i==n: n+=1
+			a[i]+=1
+	else:
+		for j in 1075..<exp:
+			var carry: u32=0
+			for i in 0..<n:
+				let v=a[i]*2+carry
+				a[i]=v%10
+				carry=v/10
+			if carry!=0:
+				a[n]=carry
+				n+=1
+	if p>d.len or d.len-p<n+1: return GM_SHORT
+	for j in 0..<n:
+		let i=n-1-j
+		if i==4:
+			d[p]=46
+			p+=1
+		d[p]=as_u8(a[i]+48)
+		p+=1
+	return p
+
+fn gm_escaped(x: u32) -> bool:
+	facets fuel
+	var lo: u32=0
+	var hi=GM_ESCAPES.len/4
+	while lo<hi:
+		let i=(lo+hi)/2
+		if GM_ESCAPES.read_u32_le(i*4)<=x:
+			lo=i+1
+		else:
+			hi=i
+	return lo%2==1
+
+fn gm_quote(s: Slice[u8], r: GmSpan, edit d: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var p=gm_put(edit d:, p: start, t: b"\x22")
+	var i=r.p
+	while i<r.p+r.n:
+		let next=base_scalar(s:, at: i)
+		let x=as_u32(next)
+		if x==0xffffffff: return GM_SHORT
+		let end=as_u32(next>>32)
+		if x==13:
+			p=gm_put(edit d:, p:, t: b"\x5cr")
+		else if x==10:
+			p=gm_put(edit d:, p:, t: b"\x5cn")
+		else if x==9:
+			p=gm_put(edit d:, p:, t: b"\x5ct")
+		else if x==0:
+			p=gm_put(edit d:, p:, t: b"\x5c0")
+		else if gm_escaped(x):
+			p=gm_put(edit d:, p:, t: b"\x5cu{")
+			let hex=b"0123456789abcdef"
+			var skip=true
+			for k in 0..<6:
+				let digit=(x>>((5-k)*4))&15
+				if skip and digit==0: continue
+				skip=false
+				if p>=d.len: return GM_SHORT
+				d[p]=hex[digit]
+				p+=1
+			p=gm_put(edit d:, p:, t: b"}")
+		else:
+			if x==92 or x==34: p=gm_put(edit d:, p:, t: b"\x5c")
+			p=gm_put(edit d:, p:, t: s.tail(i).take(end-i))
+		i=end
+	return gm_put(edit d:, p:, t: b"\x22")

@@ -1,0 +1,52 @@
+// The Shapes game has one registered resource. Pin its complete directory,
+// replace the live value, then read the restored and displaced claims while
+// both are owned. Only a successful result publishes the two byte ranges.
+record GcSchemaCapture:
+	ok: bool
+	hashed: bool
+	digest: u64
+	revision: u64
+
+@export_abi
+pub fn gc_schema_capture(schema, id, revision: u64, content, hashed: bool, digest: u64, old, current: Slice[u8], edit restored, edit displaced: Slice[u8]) -> GcSchemaCapture:
+	facets no_gc, fuel
+	let bad=GcSchemaCapture(ok: false, hashed: false, digest: 0, revision: 0)
+	if old.len!=restored.len or current.len!=displaced.len: return bad
+	if current.len>4294967295-old.len: return bad
+	var pool=gc_payload_pool(old.len+current.len)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var live: Arena[GcCaptureRow]=arena_new(0)
+	var saved: Arena[GcCaptureRow]=arena_new(0)
+	var moves: Arena[GcCaptureMove]=arena_new(0)
+	var capture=gc_captured_empty()
+	var held=gc_captured_empty()
+	var row=gc_captured_slot(kind: id, content:)
+	var item=row.item
+	var root=item.root
+	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value: old): return bad
+	item.root=root
+	item.digest=digest
+	row.item=item
+	row.hashed=hashed
+	if not live.push(row): return bad
+	if not gc_captured_hold(edit pool:, edit cells:, edit bytes:, schema:, edit live:, edit capture:, edit saved:): return bad
+	// The checkpoint keeps its pin after the live owner changes.
+	if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root:): return bad
+	if pool.used>pool.limit or pool.used>bytes.len: return bad
+	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value: current): return bad
+	item.root=root
+	item.digest=0
+	row.item=item
+	row.hashed=false
+	live[0]=row
+	if not gc_captured_restore(edit pool:, edit cells:, edit bytes:, schema:, edit live:, capture:, edit saved:, edit moves:, edit held:, revision:): return bad
+	let result=live.at(0)
+	let ok=gc_payload_read(edit cells:, edit bytes:, root: result.item.root, edit dst: restored)
+	let other=gc_payload_read(edit cells:, edit bytes:, root: moves.at(0).old, edit dst: displaced)
+	if not gc_captured_finish(edit pool:, edit cells:, edit bytes:, edit held:, edit moves:): return bad
+	if not gc_captured_drop(edit pool:, edit cells:, edit bytes:, edit capture:, edit saved:): return bad
+	var last=result.item.root
+	if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root: last): return bad
+	if pool.used!=0 or not ok or not other: return bad
+	return GcSchemaCapture(ok: true, hashed: result.hashed, digest: result.item.digest, revision: result.item.revision)

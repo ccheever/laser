@@ -20,6 +20,7 @@ owner TeCssOwner:
 	found: Arena[TeBreakEntry]=arena_new(0)
 	dst: Arena[TeBreakEntry]=arena_new(0)
 	states: Arena[TeBreakState]=arena_new(0)
+	streaming: Arena[TeCssStream]=arena_new(0)
 	stage: u32=0
 	size: u32=0
 	charges: u32=0
@@ -63,7 +64,27 @@ owner TeCssOwner:
 	fn projection(edit bytes: Slice[u8], edit meta: Slice[u32]) -> bool:
 		facets no_gc, fuel
 		if stage!=2: return false
-		return te_css_export(m:, visible:, columns:, edit dst: bytes, edit meta:)
+		if meta.len==2: return te_css_export(m:, visible:, columns:, edit dst: bytes, edit meta:)
+		// A third word requests paged publication. Resume at the next
+		// scalar, even when it would straddle the end of this loan.
+		if meta.len!=3 or meta[1]>visible.len: return false
+		var at: u32=0
+		var index=meta[1]
+		while index<visible.len:
+			let cell=visible.at(index)
+			let col=columns.at(cell.index)
+			let width=col.limit-col.byte
+			if width>bytes.len-at:
+				if at==0: return false
+				break
+			let end=base_encode_scalar(x: cell.cp, at:, edit dst: bytes)
+			if end!=as_i64(at+width): return false
+			at+=width
+			index+=1
+		meta[0]=at
+		meta[1]=index
+		meta[2]=as_u32(index==visible.len)
+		return true
 
 	fn seal() -> bool:
 		if stage!=1: return false
@@ -92,7 +113,7 @@ owner TeCssOwner:
 
 	fn word(generation: u32, offset: u64) -> i64:
 		if generation!=j.pending: return -1
-		if (generation==0 and stage!=3) or (generation!=0 and stage!=2): return -1
+		if (generation==0 and stage!=3 and stage!=7) or (generation!=0 and stage!=2): return -1
 		var byte=offset
 		if generation!=0: byte=offset+%as_u64(map.at(j.start).visible)
 		if not words.push(byte): return -1
@@ -179,3 +200,21 @@ owner TeCssOwner:
 		let result=te_css_restore(edit r:, edit m:, edit work: w, slots:, columns:, edges:, visible:, map:, hanging:, found:, edit dst:)
 		if result==0: stage=5
 		return result
+
+	fn stream(total: u64, input, ahead: Slice[u8], config: Slice[u32], edit offsets: Slice[u64], edit output: Slice[u32]) -> i32:
+		facets no_gc, fuel
+		if config.len!=5 or offsets.len!=2 or output.len!=9: return -1
+		if stage==0:
+			if not streaming.push(te_stream_new(total)): return -1
+			stage=7
+			return 2
+		if stage!=7: return -1
+		var x=streaming.at(0)
+		if total!=x.size or offsets[0]!=x.cursor or offsets[1]!=x.scan: return -1
+		let policy=te_css_policy(white: config[0], line: config[1], word: config[2], overflow: config[3], lang: config[4])
+		let status=te_stream_read(edit x:, input:, ahead:, words:, config: policy, edit result: output)
+		offsets[0]=x.cursor
+		offsets[1]=x.scan
+		streaming[0]=x
+		if status<=0: stage=8
+		return status

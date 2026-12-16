@@ -366,3 +366,31 @@ faults.extend([
 ])
 faults.append(([tracking], 'entries.len<3 or entries.len%3!=0',
                'entries.len<3 and entries.len%3!=0', 590))
+
+restore = 'gc_content_restore_blob'
+faults.extend([
+    (['gc_content_start_budget'], 'source: as_u64(source)', 'source: 0', 591),
+    ([restore], 'second.len!=0', 'false', 592),
+    ([restore], 'item.digest=restored.item.digest', 'item.digest=0', 592),
+    ([restore], 'dst[9]=live.session.work.resolutions', 'dst[9]=0', 592),
+])
+
+faults.extend([
+    (['gc_content_build_intern'], 'item: as_u32(nodes[at+1])', 'item: 0', 596),
+    (['gc_content_build_export'], 'line: as_u32(assets[at+6])', 'line: 0', 596),
+    (['gc_content_description_shape'], 'codec: 1', 'codec: 0', 597),
+    (['gc_content_checked_tools'], 'node:, path:, probe:', 'node: 0, path:, probe:', 597),
+])
+
+decode_style = 'gc_content_decode_style'
+faults.extend([
+    ([decode_style], 'value.row.first+1', 'value.row.first', 598),
+    ([decode_style], 'name: row, key:', 'name: name, key:', 598),
+    ([decode_style], 'wire[17]=3', 'wire[17]=4', 598),
+])
+
+faults.extend([
+    (['gc_content_validate_bake'], 'listed:, description:', 'listed: false, description:', 599),
+    (['gc_content_baked_scope'], 'game: 1', 'game: 0', 599),
+    (['gc_content_baked_scope'], 'keys:, view:', 'keys:, view: false', 599),
+])

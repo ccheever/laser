@@ -1,0 +1,44 @@
+from "types.lsrk" import RcPlan, RcCheckedBatch
+from "registered.lsrk" import RcRegistrationState, rc_registration_find
+from "passes.lsrk" import rc_plan_new, rc_plan_push
+
+// The producer owner lends the registration headers in slot order.
+// No fit callback is reached before resolving the actual slot.
+@export_abi
+pub fn rc_phase_fit(headers: Slice[RcRegistrationState], renderer: u64, slot: u32) -> bool:
+	facets fuel
+	var rows: Arena[RcRegistrationState]=arena_new(0)
+	return rc_phase_resolve(edit rows:,headers:,renderer:,slot:)
+
+fn rc_phase_resolve(edit rows: Arena[RcRegistrationState], headers: Slice[RcRegistrationState], renderer: u64, slot: u32) -> bool:
+	facets fuel
+	if slot>=headers.len: return false
+	for i in 0..<slot+1:
+		if not rows.push(headers[i]): return false
+	return rc_registration_find(edit rows:,renderer:,owner: slot)
+
+// Each checked row borrows its own spans and clips, starting at zero.
+// The batch index is relative to this window, never to a prior plan.
+// Return the number of immediate draws first, followed by deferred ids.
+@export_abi
+pub fn rc_phase_partition(header: RcRegistrationState, renderer: u64, producer: u32, input: Slice[RcCheckedBatch], edit ids: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if header.renderer!=renderer or header.owner!=producer: return 0xffffffff
+	if input.len>32 or ids.len<input.len: return 0xffffffff
+	var rows: FixedArray[RcCheckedBatch,32]=fixed_new()
+	var plan=rc_plan_new(producer:,batches: 0)
+	for i in 0..<input.len:
+		let value=input[i]
+		if value.deferred>1 or value.indexed>1: return 0xffffffff
+		if not rc_plan_push(edit plan:,edit rows: rows.as_mut_slice(),value:,spans: value.span_count,clips: value.clip_count): return 0xffffffff
+	var n: u32=0
+	for i in 0..<plan.count:
+		if rows[i].deferred==0:
+			ids[n]=i
+			n+=1
+	let immediate=n
+	for i in 0..<plan.count:
+		if rows[i].deferred==1:
+			ids[n]=i
+			n+=1
+	return immediate

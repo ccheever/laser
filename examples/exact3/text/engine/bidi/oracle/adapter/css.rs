@@ -18,26 +18,64 @@ async fn visit(job:&mut Session,work:&mut Work) {
     }
 }
 
+fn decode_break(row:&[u32],page:u32)->CssBreak{
+    CssBreak{byte:(u64::from(page)<<32 | u64::from(row[0])) as usize,
+        kind:[BreakKind::Soft,BreakKind::Forced,BreakKind::Emergency,BreakKind::End][row[1] as usize],
+        state:unpack(&row[2..5]),after_lookahead:unpack(&row[5..8])}
+}
+
 fn export(job:&mut Session)->Vec<CssBreak>{
     let n=u32::try_from(job.count(0).unwrap()).unwrap();
     (0..n).map(|i|{
         let mut row=[0;8];
         assert!(job.read(0,i,&mut row).unwrap());
-        CssBreak{byte:row[0] as usize,kind:[BreakKind::Soft,BreakKind::Forced,BreakKind::Emergency,BreakKind::End][row[1] as usize],
-            state:unpack(&row[2..5]),after_lookahead:unpack(&row[5..])}
+        decode_break(&row,0)
     }).collect()
 }
 
 pub fn css_breaks(text:&str,config:CssLineBreakConfig,shaper:&mut dyn Shaper)->Vec<CssBreak>{
-    let words=match engine_k::te_css_breaks(text.as_bytes()).unwrap() {
-        0=>None,1=>shaper.word_boundaries(text,config.lang),_=>panic!("invalid UTF-8")
+    let mut at=0;
+    let words=loop {
+        let bytes=loan(text,at);
+        match engine_k::te_css_breaks(bytes).unwrap() {
+            0=>{at+=bytes.len(); if at==text.len(){break None;}}
+            1=>break shaper.word_boundaries(text,config.lang),
+            _=>panic!("invalid UTF-8")
+        }
     };
     tailored(text,config,words.as_ref().map_or(&[],|w|&w.boundaries))
 }
 
+fn loan(text:&str,at:usize)->&[u8]{
+    &text.as_bytes()[at..text.floor_char_boundary((at+65536).min(text.len()))]
+}
+
+fn stream_text(text:&str,policy:&[u32],words:&[usize])->Vec<CssBreak>{
+    let mut job=Session::new(1).unwrap();
+    job.create(0).unwrap();
+    let mut positions=[0;2];
+    let mut row=[0;9];
+    let size=text.len() as u64;
+    assert_eq!(job.stream(0,size,&[],&[],policy,&mut positions,&mut row).unwrap(),2);
+    for &b in words {assert_eq!(job.word(0,0,b as u64).unwrap(),0);}
+    let mut breaks=Vec::new();
+    loop{
+        let input=loan(text,positions[0] as usize);
+        let ahead=loan(text,positions[1] as usize);
+        match job.stream(0,size,input,ahead,policy,&mut positions,&mut row).unwrap(){
+            0=>return breaks,
+            1=>breaks.push(decode_break(&row,row[8])),
+            2=>continue,
+            _=>panic!("invalid CSS loan"),
+        }
+    }
+}
+
 pub fn tailored(text:&str,c:CssLineBreakConfig,words:&[usize])->Vec<CssBreak>{
+    let policy=[c.white_space as u32,c.line_break as u32,c.word_break as u32,c.overflow_wrap as u32,c.lang.0];
+    if text.len()>16 {return stream_text(text,&policy,words)}
     let mut job=open(Default::default(),0,text.len(),&Default::default());
-    assert!(job.text(0,text.as_bytes(),&[c.white_space as u32,c.line_break as u32,c.word_break as u32,c.overflow_wrap as u32,c.lang.0]).unwrap());
+    assert!(job.text(0,text.as_bytes(),&policy).unwrap());
     for &b in words {assert_eq!(job.word(0,0,b as u64).unwrap(),0);}
     for b in grapheme::boundaries(text){assert!(job.cluster(0,b.try_into().unwrap()).unwrap());}
     assert_eq!(job.poll(0).unwrap(),0);
@@ -67,9 +105,15 @@ async fn project(job:&mut Session,flow:&Flow,styles:&[TextStyle],projected:bool,
 
 fn projected_text(job:&mut Session,capacity:usize)->(String,usize){
     let mut bytes=vec![0;capacity];
-    let mut meta=[0;2];
-    assert!(job.projection(0,&mut bytes,&mut meta).unwrap());
-    bytes.truncate(meta[0] as usize);
+    let mut meta=[0;3];
+    let mut at=0;
+    loop {
+        let end=capacity.min(at+65536);
+        assert!(job.projection(0,&mut bytes[at..end],&mut meta).unwrap());
+        at+=meta[0] as usize;
+        if meta[2]!=0 {break}
+    }
+    bytes.truncate(at);
     (String::from_utf8(bytes).unwrap(),meta[1] as usize)
 }
 

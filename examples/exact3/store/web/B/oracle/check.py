@@ -102,7 +102,8 @@ def generated():
         output = run("rung3", exe, "--nocapture", "--test-threads=1")
         n = int(re.search(r"compared (\d+) generations", output)[1])
         passed = re.findall(r"^test (\w+) \.\.\.", output, re.M)
-        assert n >= 1_000_000 and set(passed) == {"generated", "refusals", "overflow_policy"}
+        assert n >= 1_000_000 and set(passed) == {
+            "generated", "refusals", "overflow_policy", "order_after_apply", "order_twice", "split_boundary", "varied_batches"}
         result[checks] = dict(generations=n, debug_assertions=debug, passed=passed)
         print("Overflow checks", checks, result[checks], flush=True)
     return result
@@ -168,9 +169,11 @@ def check():
     proof["rung3"].update(integrated(tree, d, run, env))
     proof["rung2"]["history"] = comparison(tree, d, run, env)
     proof["rung3"].update(controls(d, run, env))
-    proof["rung2"]["repeat_mutations"] = ["python3 -B oracle/seeds.py", "./check.sh sweep"]
-    proof["rung2"]["seeds_refused"] = seeded(d)
-    proof["rung2"]["kmutate"] = sweep(d, files, False)
+    proof["rung2"]["repeat_mutations"] = ["./check.sh sweep"]
+    directed = seeded(d, files)
+    proof["rung2"]["seeds_refused"] = directed["refused"]
+    proof["rung2"]["directed_sha256"] = directed["sha256"]
+    proof["rung2"]["kmutate"] = sweep(d, files)
     print("Refused", len(proof["rung2"]["seeds_refused"]), "directed seeds", flush=True)
     assert helpers == [Path(f"oracle/{part}.lsrk").read_text() for part in ["replay", "loans"]]
     assert vectors == Path("oracle/vectors.lsrk").read_text()
@@ -184,7 +187,8 @@ if __name__ == "__main__":
     if sys.argv[1:] == ["bench"]:
         bench()
     elif sys.argv[1:] == ["sweep"]:
-        print(sweep(d, files, True))
+        print(sweep(d, files)["results"], flush=True)
+        print("Refused", len(seeded(d, files)["refused"]), "directed seeds")
     elif not sys.argv[1:] or k_only:
         check()
     else:

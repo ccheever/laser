@@ -1,41 +1,5 @@
 file	line	class	was	became	result	seconds	source
-conditional_map.lsrk	7	1	map.count>rows.len or map.store.conditional==0	false	refused	1	if map.count>rows.len or map.store.conditional==0: return false
-conditional_map.lsrk	7	1	false	true	refused	1	if map.count>rows.len or map.store.conditional==0: return false
-conditional_map.lsrk	7	1	==	!=	refused	1	if map.count>rows.len or map.store.conditional==0: return false
-conditional_map.lsrk	7	1	or	and	refused	1	if map.count>rows.len or map.store.conditional==0: return false
-conditional_map.lsrk	7	1	map.count>rows.len or map.store.conditional==0	true	refused	1	if map.count>rows.len or map.store.conditional==0: return false
-conditional_map.lsrk	7	1	>	>=	refused	1	if map.count>rows.len or map.store.conditional==0: return false
-conditional_map.lsrk	8	1	<	<=	refused	0	for i in 0..<map.count:
-conditional_map.lsrk	9	1	not	(removed)	refused	1	if not work.push(rows[i]): return false
-conditional_map.lsrk	9	1	not work.push(rows[i])	true	refused	1	if not work.push(rows[i]): return false
-conditional_map.lsrk	9	1	false	true	refused	1	if not work.push(rows[i]): return false
-conditional_map.lsrk	9	1	not work.push(rows[i])	false	refused	1	if not work.push(rows[i]): return false
-conditional_map.lsrk	10	1	true	false	refused	1	return true
-conditional_map.lsrk	14	3	1	0	refused	1	return ce_conditional_new(image:1,rows:1)
-conditional_map.lsrk	14	3	1	0	refused	1	return ce_conditional_new(image:1,rows:1)
-conditional_map.lsrk	14	3	1	2	refused	1	return ce_conditional_new(image:1,rows:1)
-conditional_map.lsrk	20	3	0	1	refused	1	var work: Arena[CeConditional]=arena_new(0)
-conditional_map.lsrk	21	1	not ce_data_load_map(map:,edit rows:,edit work:)	false	refused	1	if not ce_data_load_map(map:,edit rows:,edit work:): return 0
-conditional_map.lsrk	21	1	not ce_data_load_map(map:,edit rows:,edit work:)	true	refused	1	if not ce_data_load_map(map:,edit rows:,edit work:): return 0
-conditional_map.lsrk	21	1	not	(removed)	refused	1	if not ce_data_load_map(map:,edit rows:,edit work:): return 0
-conditional_map.lsrk	23	1	not	(removed)	refused	1	if not ce_conditional_put(edit map:next,edit rows:work,item:): return 0
-conditional_map.lsrk	23	1	not ce_conditional_put(edit map:next,edit rows:work,item:)	false	refused	1	if not ce_conditional_put(edit map:next,edit rows:work,item:): return 0
-conditional_map.lsrk	23	1	not ce_conditional_put(edit map:next,edit rows:work,item:)	true	refused	1	if not ce_conditional_put(edit map:next,edit rows:work,item:): return 0
-conditional_map.lsrk	24	1	next.count>rows.len	true	refused	1	if next.count>rows.len: return 2
-conditional_map.lsrk	24	1	>	>=	refused	1	if next.count>rows.len: return 2
-conditional_map.lsrk	24	1	next.count>rows.len	false	refused	1	if next.count>rows.len: return 2
-conditional_map.lsrk	24	3	2	1	refused	1	if next.count>rows.len: return 2
-conditional_map.lsrk	25	1	<	<=	refused	0	for i in 0..<next.count:
-conditional_map.lsrk	28	3	1	2	refused	1	return 1
-conditional_map.lsrk	28	3	1	0	refused	1	return 1
-conditional_map.lsrk	35	1	not ce_data_load_map(map:,edit rows:,edit work:)	false	refused	1	if not ce_data_load_map(map:,edit rows:,edit work:): return 2
-conditional_map.lsrk	35	1	not	(removed)	refused	1	if not ce_data_load_map(map:,edit rows:,edit work:): return 2
-conditional_map.lsrk	35	1	not ce_data_load_map(map:,edit rows:,edit work:)	true	refused	1	if not ce_data_load_map(map:,edit rows:,edit work:): return 2
-conditional_map.lsrk	35	3	2	1	refused	1	if not ce_data_load_map(map:,edit rows:,edit work:): return 2
-conditional_map.lsrk	36	1	not	(removed)	refused	1	if not ce_conditional_take(edit map:,edit rows:work,ticket:,edit old:): return 0
-conditional_map.lsrk	36	1	not ce_conditional_take(edit map:,edit rows:work,ticket:,edit old:)	false	refused	1	if not ce_conditional_take(edit map:,edit rows:work,ticket:,edit old:): return 0
-conditional_map.lsrk	36	1	not ce_conditional_take(edit map:,edit rows:work,ticket:,edit old:)	true	refused	1	if not ce_conditional_take(edit map:,edit rows:work,ticket:,edit old:): return 0
-conditional_map.lsrk	36	3	0	1	refused	1	if not ce_conditional_take(edit map:,edit rows:work,ticket:,edit old:): return 0
-conditional_map.lsrk	37	1	<	<=	refused	0	for i in 0..<map.count:
-conditional_map.lsrk	39	3	0	1	refused	1	rows[map.count]=CeConditional(ticket:0,resource:0,a:0,b:0,c:0,d:0)
-conditional_map.lsrk	39	3	0	1	refused	1	rows[map.count]=CeConditional(ticket:0,resource:0,a:0,b:0,c:0,d:0)
+conditional_map.lsrk	9	3	1	0	refused	1	return ce_conditional_new(image:1,rows:1)
+conditional_map.lsrk	9	3	1	2	refused	1	return ce_conditional_new(image:1,rows:1)
+conditional_map.lsrk	9	3	1	2	refused	1	return ce_conditional_new(image:1,rows:1)
+conditional_map.lsrk	9	3	1	0	refused	1	return ce_conditional_new(image:1,rows:1)

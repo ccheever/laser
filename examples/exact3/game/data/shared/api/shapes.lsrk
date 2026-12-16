@@ -1,4 +1,5 @@
 from "records.lsrk" import GdsGraph, GdsStatus, GdsShape, GdsAbout
+from "migrate.lsrk" import gdsm_evolved, gdsm_order, gdsm_plan, gdsm_evolve, gdsm_convert
 
 // A retained shape graph in a caller's u64 words and bytes. Each shape
 // is a 12-word header, the crate's eight-word preorder nodes, then its
@@ -33,19 +34,28 @@ fn gdsh_refuse(why: u32) -> GdsStatus:
 
 // Walk the headers from word 0. A handle is valid only at a header
 // whose parts lie inside the used prefixes.
+// The end of the header at at, or zero when it does not hold together.
+fn gdsh_end(graph: GdsGraph, words: Slice[u64], at: u32) -> u32:
+	if at>graph.words or graph.words-at<GDS_HEAD: return 0
+	let end=words[at+9]
+	if end<=as_u64(at) or end>as_u64(graph.words): return 0
+	if as_u64(at)+as_u64(GDS_HEAD)+words[at]+words[at+8]!=end: return 0
+	return as_u32(end)
+
+// Whether the shape at h has its names, types and defaults in bytes.
+fn gdsh_spans(graph: GdsGraph, words: Slice[u64], h: u32) -> bool:
+	for k in 0..<3:
+		if words[h+2+2*k]+words[h+3+2*k]>as_u64(graph.bytes): return false
+	return true
+
 fn gdsh_valid(graph: GdsGraph, words: Slice[u64], h: u32) -> bool:
 	if graph.words>words.len: return false
 	var at: u32=0
 	for i in 0..<graph.shapes:
-		if at>graph.words or graph.words-at<GDS_HEAD: return false
-		let end=words[at+9]
-		if end<=as_u64(at) or end>as_u64(graph.words): return false
-		if as_u64(at)+as_u64(GDS_HEAD)+words[at]+words[at+8]!=end: return false
-		if at==h:
-			for k in 0..<3:
-				if words[h+2+2*k]+words[h+3+2*k]>as_u64(graph.bytes): return false
-			return true
-		at=as_u32(end)
+		let end=gdsh_end(graph:, words:, at:)
+		if end==0: return false
+		if at==h: return gdsh_spans(graph:, words:, h:)
+		at=end
 	return false
 
 pub fn gds_graph() -> GdsGraph:
@@ -58,13 +68,67 @@ pub fn gds_shape_read(graph: GdsGraph, words: Slice[u64], shape: u32) -> GdsShap
 	let n=as_u32(words[h])
 	return GdsShape(id: words[h+1], nodes: h+GDS_HEAD, node_words: n, names: as_u32(words[h+2]), names_len: as_u32(words[h+3]), types: as_u32(words[h+4]), types_len: as_u32(words[h+5]), defaults: as_u32(words[h+6]), defaults_len: as_u32(words[h+7]), retired: h+GDS_HEAD+n, retired_words: as_u32(words[h+8]), end: as_u32(words[h+9]), declared: as_u32(words[h+10]))
 
-// Decode wire nodes after the used prefix. The word request is a bound:
-// a header, eight words for each wire byte and two for each retired
-// pair. Nothing in either used prefix changes.
+// The nodes gd_shape_decode starts on wire before it stops, without
+// storing them: the same reads, depth rule and count bound, so the
+// count is never short of what the decode places.
+fn gdsh_measure(wire: Slice[u8]) -> u32:
+	var kinds: FixedArray[u32, 130]=fixed_new()
+	var left: FixedArray[u32, 130]=fixed_new()
+	var sp: u32=0
+	var depth: u32=0
+	var pos: u32=0
+	var n: u32=0
+	for i in 0..<wire.len:
+		n=n+1
+		var kind: u32=17
+		var outer: u32=GD_NONE
+		if sp>0: outer=kinds[sp-1]
+		if outer!=GD_NONE and outer>=15:
+			if wire.len-pos<4: return n
+			pos=pos+4
+		if outer!=16:
+			if pos>=wire.len: return n
+			kind=as_u32(wire[pos])
+			pos=pos+1
+			if kind>=12 and depth>=GD_NESTING: return n
+			if kind>16: return n
+		var children: u32=0
+		if kind>=12:
+			children=1
+			if kind==13:
+				if wire.len-pos<4: return n
+				pos=pos+4
+			if kind==15 or kind==16:
+				if wire.len-pos<8: return n
+				pos=pos+8
+			if kind>=15:
+				if wire.len-pos<4: return n
+				children=wire.read_u32_le(pos)
+				pos=pos+4
+				if children>wire.len-pos: return n
+		if children!=0:
+			if sp>=130: return n
+			kinds[sp]=kind
+			left[sp]=children
+			sp=sp+1
+			if kind!=17: depth=depth+1
+			continue
+		for j in 0..<131:
+			if sp==0: return n
+			left[sp-1]=left[sp-1]-1
+			if left[sp-1]>0: break
+			sp=sp-1
+			if kinds[sp]!=17: depth=depth-1
+	return n
+
+// Decode wire nodes after the used prefix. The word request is a
+// header, eight words for each node the decode starts and two for each
+// retired pair. Nothing in either used prefix changes.
 fn gdsh_place(graph: GdsGraph, edit words: Slice[u64], wire: Slice[u8], pairs: u32, need_bytes: u64, have_bytes: u32, whole: bool) -> GdsStatus:
 	var s=gdsh_status()
 	let h=graph.words
-	let need=as_u64(h)+as_u64(GDS_HEAD)+8*as_u64(wire.len)+2*as_u64(pairs)
+	let m=gdsh_measure(wire:)
+	let need=as_u64(h)+as_u64(GDS_HEAD)+8*as_u64(m)+2*as_u64(pairs)
 	if need>as_u64(words.len) or need_bytes>as_u64(have_bytes):
 		s.code=8
 		s.words=GD_NONE
@@ -74,12 +138,13 @@ fn gdsh_place(graph: GdsGraph, edit words: Slice[u64], wire: Slice[u8], pairs: u
 		if need_bytes<=GDS_WORDS: s.bytes=as_u32(need_bytes)
 		if s.bytes!=GD_NONE and s.bytes<have_bytes: s.bytes=have_bytes
 		return s
-	let r=gd_shape_decode(src: wire, edit nodes: words.tail_mut(h+GDS_HEAD).take_mut(8*wire.len))
+	let r=gd_shape_decode(src: wire, edit nodes: words.tail_mut(h+GDS_HEAD).take_mut(8*m))
 	if r.code!=0: return gdsh_from(r)
 	if whole and r.pos!=wire.len:
 		s.code=2
 		s.at=r.pos
 		s.why=5
+		s.read=r.pos
 		return s
 	let n=as_u32(words[h+GDS_HEAD+4])
 	words[h]=as_u64(n)
@@ -236,10 +301,11 @@ pub fn gds_shape_find(graph: GdsGraph, words: Slice[u64], id: u64) -> u32:
 	if graph.words>words.len: return GD_NONE
 	var at: u32=0
 	for i in 0..<graph.shapes:
-		if not gdsh_valid(graph:, words:, h: at): return GD_NONE
+		let end=gdsh_end(graph:, words:, at:)
+		if end==0 or not gdsh_spans(graph:, words:, h: at): return GD_NONE
 		let kind=words[at+GDS_HEAD]
 		if (kind==15 or kind==16) and words[at+1]==id: return at
-		at=as_u32(words[at+9])
+		at=end
 	return GD_NONE
 
 // A copy shares the original's names, types and defaults.
@@ -333,50 +399,33 @@ pub fn gds_shape_least(graph: GdsGraph, words: Slice[u64], shape: u32) -> u64:
 // or GD_NONE for a retired field. mapping holds a word per saved node.
 // read is the saved word where a refusal stopped, for gds_shape_order.
 pub fn gds_shape_evolved(graph: GdsGraph, words: Slice[u64], old, now: u32, ty: u64, edit mapping: Slice[u32]) -> GdsStatus:
-	if not gdsh_valid(graph:, words:, h: old) or not gdsh_valid(graph:, words:, h: now): return gdsh_refuse(why: 1)
-	let x=gds_shape_read(graph:, words:, shape: old)
-	let y=gds_shape_read(graph:, words:, shape: now)
-	let r=gd_evolved(old: words.tail(x.nodes).take(x.node_words), now: words.tail(y.nodes).take(y.node_words), retired: words.tail(y.retired).take(y.retired_words), edit mapping:, ty:)
-	var s=gdsh_from(r)
-	s.read=r.reads
-	return s
+	return gdsm_evolved(graph:, words:, old:, now:, ty:, edit mapping:)
 
 // The record and variant nodes of old whose plans close before limit,
 // in the order Rust records them, or GD_NONE when order is short.
 pub fn gds_shape_order(graph: GdsGraph, words: Slice[u64], old, limit: u32, edit order: Slice[u32]) -> u32:
-	if not gdsh_valid(graph:, words:, h: old): return GD_NONE
-	let x=gds_shape_read(graph:, words:, shape: old)
-	return gd_plan_order(old: words.tail(x.nodes).take(x.node_words), limit:, edit order:)
+	return gdsm_order(graph:, words:, old:, limit:, edit order:)
 
 // The wire plan of one saved record or variant node p: written is 1
 // when one is needed and read its entry count. Entries are (saved tag,
 // GD_NONE) or (saved tag, saved node index) for a field read to skip.
 pub fn gds_shape_plan(graph: GdsGraph, words: Slice[u64], old, now: u32, mapping: Slice[u32], p: u32, edit entries: Slice[u32]) -> GdsStatus:
-	if not gdsh_valid(graph:, words:, h: old) or not gdsh_valid(graph:, words:, h: now): return gdsh_refuse(why: 1)
-	let x=gds_shape_read(graph:, words:, shape: old)
-	let y=gds_shape_read(graph:, words:, shape: now)
-	if mapping.len<x.node_words/8 or p%8!=0 or p>=x.node_words: return gdsh_refuse(why: 7)
-	let r=gd_wire_plan(old: words.tail(x.nodes).take(x.node_words), now: words.tail(y.nodes).take(y.node_words), mapping:, p:, edit entries:)
-	var s=gdsh_from(r)
-	s.read=r.reads
-	return s
+	return gdsm_plan(graph:, words:, old:, now:, mapping:, p:, edit entries:)
 
-// Reader::evolving: read one value saved as old into now's encoding,
-// writing now's defaults for fields the save lacks.
+// Reader::evolving: read one value saved as old as now's type and write
+// now's encoding, as a typed caller decodes and encodes it: fields now
+// retires are stepped over, a Str or fixed Seq over capacity is
+// TooLong, floats are canonical, and a missing field's default is
+// decoded as its type. Code 8 asks for room: words is the offset slots
+// (one per saved node) and bytes the output size, known once the
+// offsets suffice. steps counts the kind-1 reads read_limit bounds.
 pub fn gds_shape_evolve(graph: GdsGraph, words: Slice[u64], bytes: Slice[u8], old, now: u32, src: Slice[u8], edit dst: Slice[u8], edit offsets: Slice[u32], fault, read_limit: u32) -> GdsStatus:
-	if not gdsh_valid(graph:, words:, h: old) or not gdsh_valid(graph:, words:, h: now) or graph.bytes>bytes.len: return gdsh_refuse(why: 1)
-	let x=gds_shape_read(graph:, words:, shape: old)
-	let y=gds_shape_read(graph:, words:, shape: now)
-	return gdsh_from(gd_decode(old: words.tail(x.nodes).take(x.node_words), now: words.tail(y.nodes).take(y.node_words), src:, defaults: bytes.tail(y.defaults).take(y.defaults_len), edit dst:, edit offsets:, fault:, read_limit:))
+	return gdsm_evolve(graph:, words:, bytes:, old:, now:, src:, edit dst:, edit offsets:, fault:, read_limit:)
 
 // Shape::convert (mode 0) and Shape::locate (1, or 2 to require every
 // hole) with now's retired tags and defaults.
 pub fn gds_shape_convert(graph: GdsGraph, words: Slice[u64], bytes: Slice[u8], old, now: u32, src: Slice[u8], holes, steps: Slice[u32], edit dst: Slice[u8], edit placed, edit work: Slice[u32], mode, fault: u32) -> GdsStatus:
-	if not gdsh_valid(graph:, words:, h: old) or not gdsh_valid(graph:, words:, h: now) or graph.bytes>bytes.len: return gdsh_refuse(why: 1)
-	if mode>2: return gdsh_refuse(why: 7)
-	let x=gds_shape_read(graph:, words:, shape: old)
-	let y=gds_shape_read(graph:, words:, shape: now)
-	return gdsh_from(gd_convert(old: words.tail(x.nodes).take(x.node_words), now: words.tail(y.nodes).take(y.node_words), retired: words.tail(y.retired).take(y.retired_words), src:, defaults: bytes.tail(y.defaults).take(y.defaults_len), holes:, steps:, edit dst:, edit placed:, edit work:, mode:, fault:))
+	return gdsm_convert(graph:, words:, bytes:, old:, now:, src:, holes:, steps:, edit dst:, edit placed:, edit work:, mode:, fault:)
 
 // Shape::path_names over the shape's own names.
 pub fn gds_shape_path(graph: GdsGraph, words: Slice[u64], bytes: Slice[u8], shape: u32, path: Slice[u32], edit dst: Slice[u8]) -> u32:

@@ -1,0 +1,173 @@
+from "api.lsrk" import KsTransformOrigin, ks_rows_nested_finite
+from "api.lsrk" import KsViewport, KsAttributeLength, KsEnv, KsDimension, KsComparisonPool, KsComparisonView, ks_comparison_find, ks_env_region_substitution, ks_svg_resolve_property
+from "api.lsrk" import KsPropList, KsPropValue, KsStyleProps, KsStoredProperty, KsPropertySnapshot, KsRowValue, ks_props_new, ks_props_set, ks_style_props_row_projection, ks_svg_dash_scale
+from "api.lsrk" import KsFilterList, KsFilterFn, KsGrammar, KsEffectParse, KsClipPath, ks_grammar_new, ks_effects_grammar_link, ks_effects_picker
+from "api.lsrk" import KsPaint, KsPaintFallback, KsMarkerRef, KsDashArray, KsPaintOrder, KsColorValue
+from "api.lsrk" import KsPackedColor, KsPaintRow, KsThemeTable, KsThemeColor, ks_color_pack
+from "api.lsrk" import ks_color_parse_light_dark, ks_color_reference_css, ks_color_wire_text, ks_color_resolve, ks_color_fallback
+
+// Snapshot tags are zero based. A URL's fallback is a different enum.
+// Its color and the direct paint's color refer to the caller's color table.
+@export_abi
+fn ks_svg_paint_snapshot(p: KsPaint,f: KsPaintFallback) -> u32:
+	if p.tag<3: return p.tag+1
+	if p.tag!=3 or f.tag>3: return 0
+	return 4+f.tag
+
+@export_abi
+fn ks_svg_marker_snapshot(m: KsMarkerRef) -> u32:
+	if m.text==0xffffffff: return 1
+	return 4
+
+@export_abi
+fn ks_svg_order_snapshot(a,b,c: u32) -> KsPaintOrder:
+	return KsPaintOrder(packed: a|(b<<8)|(c<<16))
+
+// A short scratch result never publishes a span.
+@export_abi
+fn ks_svg_dash_snapshot(count,available: u32) -> KsDashArray:
+	if count>available: return KsDashArray(first: 0,count: 0xffffffff)
+	return KsDashArray(first: 0,count: count)
+
+@export_abi
+fn ks_svg_authored(table: KsThemeTable,rows: Slice[u32],pool,query,profiles: Slice[u8],inside: bool,edit scratch: Slice[u8]) -> KsThemeColor:
+	facets fuel
+	return ks_color_parse_light_dark(table:,rows:,pool:,query:,profiles:,inside:,edit scratch:)
+
+@export_abi
+fn ks_svg_pack_color(c: KsColorValue) -> KsPackedColor:
+	return ks_color_pack(tag: c.tag,a: c.a,b: c.b,c: c.c,d: c.d)
+
+@export_abi
+fn ks_svg_color_text(v: KsPackedColor,rows: Slice[KsPaintRow],pool: Slice[u8],neutral,live,wire: bool,edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if wire: return ks_color_wire_text(v:,rows:,pool:,neutral:,edit dst:)
+	return ks_color_reference_css(v:,rows:,pool:,neutral:,live:,edit dst:)
+
+// The host lends the color rows, including raw overrides and reports.
+// No receiver means absence even when the current paint is transparent.
+@export_abi
+fn ks_svg_appearance(receiver: u32,current,stored,accent: KsPackedColor,rows: Slice[KsPaintRow],dark,neutral: bool) -> u64:
+	facets fuel
+	if receiver==0: return 0
+	var v=stored
+	if receiver==1: v=current
+	if v.tag>=4: v=ks_color_fallback(v:,rows:,neutral:)
+	return 0x100000000|as_u64(ks_color_resolve(v:,accent:,rows:,dark:,neutral:))
+
+// Native effects are always present. A web link publishes both
+// grammars. Status three asks the caller to discard and grow its rows.
+@export_abi
+fn ks_svg_effect_list(css: Slice[u8],web,linked: bool,edit rows: Slice[u32]) -> KsFilterList:
+	facets fuel
+	var state=ks_grammar_new()
+	if linked:
+		let changed=ks_effects_grammar_link(web:,edit state:)
+	var shape: FixedArray[u64,1]=fixed_new()
+	var commands: FixedArray[u32,1]=fixed_new()
+	let r=ks_effects_picker(state:,web:,kind: 0,css:,edit shape: shape.as_mut_slice(),edit rows:,edit commands: commands.as_mut_slice())
+	if r.status==3: return KsFilterList(first: 0,count: 0xfffffffe)
+	if r.status!=0: return KsFilterList(first: 0,count: 0xffffffff)
+	return KsFilterList(first: 0,count: r.count)
+
+// The resource handle names a borrowed span in the caller's UTF-8 pool.
+@export_abi
+fn ks_svg_filter_row(v: KsFilterFn,end: u32,edit words: Slice[u32]) -> bool:
+	if words.len<6 or v.tag>10: return false
+	var start=end
+	if v.tag==0: start=v.url
+	if v.tag==4 and v.color!=0xffffffff: start=v.color
+	if start>end: return false
+	words[0]=v.tag+1
+	words[1]=v.aBits
+	words[2]=v.bBits
+	words[3]=v.cBits
+	words[4]=start
+	words[5]=end
+	return true
+
+// Materialize the borrowed dimension handles in StyleId order. The
+// compact input list follows the shape field selectors in geometry.lsrk.
+@export_abi
+fn ks_svg_style_input(style: KsStyleProps,ids: Slice[u32],field: u32) -> u32:
+	facets fuel
+	if field==0 or field>ids.len: return 0
+	var words: FixedArray[u64,520]=fixed_new()
+	var table=ks_props_new(width: 256,edit data: words.as_mut_slice())
+	for i in 0..<ids.len:
+		if i>=0xffffffff-style.ordinary: return 0
+		let entry=KsStoredProperty(tag: 28,handle: style.ordinary+i,bits: 0,flags: 0)
+		if not ks_props_set(edit table:,edit data: words.as_mut_slice(),id: ids[i],value: entry): return 0
+	let row=ks_style_props_row_projection(table:,data: words.as_slice(),id: ids[field-1])
+	if row.tag!=28: return 0
+	return row.payload+1
+
+// A missing position and a value of the wrong kind are both absent.
+fn ks_svg_key(list: KsPropList,position: u64,values: Slice[KsPropValue]) -> KsPropValue:
+	let absent=KsPropValue(tag: 0xffffffff,bits: 0,text: 0)
+	if list.first>values.len or (position>>32)!=1: return absent
+	if list.count>values.len-list.first or as_u32(position)>=list.count: return absent
+	return values[list.first+as_u32(position)]
+
+@export_abi
+fn ks_svg_prop_text(list: KsPropList,position: u64,values: Slice[KsPropValue]) -> u64:
+	let v=ks_svg_key(list:,position:,values:)
+	if v.tag!=0: return 0
+	return 0x100000000|as_u64(v.text)
+
+@export_abi
+fn ks_svg_path_scale(list: KsPropList,position: u64,values: Slice[KsPropValue],rows: Slice[u32]) -> f32:
+	facets fuel
+	let v=ks_svg_key(list:,position:,values:)
+	return ks_svg_dash_scale(rows:,count: rows.len/7,present: v.tag==3,authored: f64_from_bits(v.bits))
+
+// Transport the schema result separately from the borrowed keyword table.
+@export_abi
+fn ks_svg_attribute_snapshot(kind: u32) -> KsAttributeLength:
+	var attr=KsAttributeLength(list: 0,first: 0,count: 0)
+	if kind==0: attr.first=0xffffffff
+	if kind==2: attr.list=1
+	if kind==3 or kind==5:
+		attr.count=3
+		if kind==5: attr.first=3
+	return attr
+
+// Only detached comparison text needs the substitution owner. For
+// live expressions the pool is keyed by the original comparison ID.
+@export_abi
+fn ks_svg_viewport(vp: KsViewport,mode: u32,present: bool,basis,fraction: f32,e: KsEnv,value: KsDimension,key: u64,pool: KsComparisonPool,data,ctx: Slice[u64],fields: Slice[u32],edit projection: Slice[u64],edit stack: Slice[u64]) -> u64:
+	facets fuel
+	var d=ks_env_region_substitution(e:,words: fields,d: value)
+	var first: u32=0
+	var n: u32=0
+	if d.tag==9:
+		if pool.used>data.len: return 0x400000000
+		let view=ks_comparison_find(pool:,data:,key:)
+		if view.key==0: return 0x400000000
+		first=view.first
+		n=view.words
+	let tree=data.tail(first).take(n)
+	return ks_svg_resolve_property(mode:,present:,width: f32_from_bits(vp.widthBits),height: f32_from_bits(vp.heightBits),basis:,fraction:,value: d,tree:,ctx:,fields:,edit projection:,edit stack:)
+
+// Dimension tags use the shared snapshot layout. The finite reader
+// accepts the wire row tags, including 7 for Calc and 24 for Compare.
+fn ks_svg_dimension_finite(d: KsDimension) -> bool:
+	facets fuel
+	let tag=d.tag
+	if tag>9: return false
+	var kind: u32=1
+	if tag<2: kind=0
+	if tag==3: kind=2
+	if tag==4: kind=7
+	if tag==9: kind=24
+	let row=KsRowValue(tag: 28,payload: kind,bits: as_u64(d.aBits)|(as_u64(d.bBits)<<32))
+	var lanes: FixedArray[f32,1]=fixed_new()
+	var data: FixedArray[u32,1]=fixed_new()
+	var words: FixedArray[u64,1]=fixed_new()
+	return ks_rows_nested_finite(row:,lanes: lanes.as_slice(),data: data.as_slice(),words: words.as_slice(),pool: words.as_slice())
+
+@export_abi
+fn ks_svg_origin_snapshot(origin: KsTransformOrigin,axes: Slice[KsDimension]) -> bool:
+	facets fuel
+	if origin.x>=axes.len or origin.y>=axes.len: return false
+	return ks_svg_dimension_finite(axes[origin.x]) and ks_svg_dimension_finite(axes[origin.y])

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+chunks.lsrk	6	1	and	or	refused	0	if first and last: return ks_theme_property(name: part,edit dst:)
+chunks.lsrk	6	1	first and last	false	refused	0	if first and last: return ks_theme_property(name: part,edit dst:)
+chunks.lsrk	8	1	!=	==	refused	0	if first and lead!=part[0]: return 0
+chunks.lsrk	8	1	first and lead!=part[0]	true	refused	0	if first and lead!=part[0]: return 0
+chunks.lsrk	8	1	first and lead!=part[0]	false	refused	0	if first and lead!=part[0]: return 0
+chunks.lsrk	11	1	not ks_role_upper(lead)	true	refused	0	if not ks_role_upper(lead): return ks_append(edit dst:,pos: n,word: part)
+chunks.lsrk	11	1	not ks_role_upper(lead)	false	refused	0	if not ks_role_upper(lead): return ks_append(edit dst:,pos: n,word: part)
+chunks.lsrk	11	1	not	(removed)	refused	0	if not ks_role_upper(lead): return ks_append(edit dst:,pos: n,word: part)
+chunks.lsrk	12	1	<	<=	refused	0	for i in 0..<part.len:
+chunks.lsrk	14	1	and	or	refused	0	if (not first or i!=0) and ks_role_upper(c): n=num_byte(edit dst:,pos: n,c: 45)
+chunks.lsrk	14	1	!=	==	refused	0	if (not first or i!=0) and ks_role_upper(c): n=num_byte(edit dst:,pos: n,c: 45)
+chunks.lsrk	14	1	(not first or i!=0) and ks_role_upper(c)	true	refused	0	if (not first or i!=0) and ks_role_upper(c): n=num_byte(edit dst:,pos: n,c: 45)
+chunks.lsrk	23	1	and	or	refused	0	if first and last: return ks_native_name_ok(part)
+chunks.lsrk	23	1	first and last	true	refused	0	if first and last: return ks_native_name_ok(part)
+chunks.lsrk	23	1	first and last	false	refused	0	if first and last: return ks_native_name_ok(part)
+chunks.lsrk	24	1	!=	==	refused	0	if head.len!=6 or tail.len!=5 or part.len==0: return false
+chunks.lsrk	24	1	!=	==	refused	0	if head.len!=6 or tail.len!=5 or part.len==0: return false
+chunks.lsrk	24	1	or	and	refused	0	if head.len!=6 or tail.len!=5 or part.len==0: return false
+chunks.lsrk	25	1	not	(removed)	refused	0	if first and not part.eq_at(0,head): return false
+chunks.lsrk	25	1	first and not part.eq_at(0,head)	true	refused	0	if first and not part.eq_at(0,head): return false
+chunks.lsrk	25	1	false	true	refused	0	if first and not part.eq_at(0,head): return false
+chunks.lsrk	26	1	head.eq_at(0,b"named:")	true	refused	0	if head.eq_at(0,b"named:"):
+chunks.lsrk	28	1	first	true	refused	0	if first: start=6
+chunks.lsrk	31	1	and	or	refused	0	if not ks_role_alnum(c) and c!=95 and c!=45 and c!=46 and c!=47 and c!=32: return false
+chunks.lsrk	31	1	not ks_role_alnum(c) and c!=95 and c!=45 and c!=46 and c!=47 and c!=32	false	refused	0	if not ks_role_alnum(c) and c!=95 and c!=45 and c!=46 and c!=47 and c!=32: return false
+chunks.lsrk	31	1	!=	==	refused	0	if not ks_role_alnum(c) and c!=95 and c!=45 and c!=46 and c!=47 and c!=32: return false
+chunks.lsrk	31	1	not ks_role_alnum(c) and c!=95 and c!=45 and c!=46 and c!=47 and c!=32	true	refused	0	if not ks_role_alnum(c) and c!=95 and c!=45 and c!=46 and c!=47 and c!=32: return false
+chunks.lsrk	31	1	and	or	refused	0	if not ks_role_alnum(c) and c!=95 and c!=45 and c!=46 and c!=47 and c!=32: return false
+chunks.lsrk	31	1	and	or	refused	0	if not ks_role_alnum(c) and c!=95 and c!=45 and c!=46 and c!=47 and c!=32: return false
+chunks.lsrk	31	1	!=	==	refused	0	if not ks_role_alnum(c) and c!=95 and c!=45 and c!=46 and c!=47 and c!=32: return false
+chunks.lsrk	31	1	not	(removed)	refused	0	if not ks_role_alnum(c) and c!=95 and c!=45 and c!=46 and c!=47 and c!=32: return false
+chunks.lsrk	31	1	and	or	refused	0	if not ks_role_alnum(c) and c!=95 and c!=45 and c!=46 and c!=47 and c!=32: return false
+chunks.lsrk	31	1	!=	==	refused	0	if not ks_role_alnum(c) and c!=95 and c!=45 and c!=46 and c!=47 and c!=32: return false
+chunks.lsrk	32	1	true	false	refused	0	return true
+chunks.lsrk	33	1	head[0]<97 or head[0]>122 or not tail.eq_at(0,b"Color")	false	refused	0	if head[0]<97 or head[0]>122 or not tail.eq_at(0,b"Color"): return false
+chunks.lsrk	33	1	head[0]<97 or head[0]>122 or not tail.eq_at(0,b"Color")	true	refused	0	if head[0]<97 or head[0]>122 or not tail.eq_at(0,b"Color"): return false
+chunks.lsrk	33	1	or	and	refused	0	if head[0]<97 or head[0]>122 or not tail.eq_at(0,b"Color"): return false
+chunks.lsrk	33	1	<	<=	refused	0	if head[0]<97 or head[0]>122 or not tail.eq_at(0,b"Color"): return false
+chunks.lsrk	35	1	false	true	refused	0	if not ks_role_alnum(part[i]): return false
+chunks.lsrk	36	1	true	false	refused	0	return true

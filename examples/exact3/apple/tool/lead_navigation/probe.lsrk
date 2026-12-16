@@ -1,0 +1,58 @@
+// The engine resolves the test ID. The fixture describes either a tab
+// or a control whose first space separates the screen and the action.
+@export_abi
+pub fn at_navigation_control(name: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if not at_devices_arg(name): return at_devices_bad
+	if name.len==5 and name.eq_at(0,b"First"): return at_devices_put(edit d:, p: 0, s: b"tab-first\x00")
+	if name.len==6 and name.eq_at(0,b"Second"): return at_devices_put(edit d:, p: 0, s: b"tab-second\x00")
+	let pos=base_find(s: name, needle: b" ", start: 0)
+	if pos<0: return at_devices_bad
+	let at=as_u32(pos)
+	let head=at_devices_put(edit d:, p: 0, s: name.take(at))
+	let dash=at_devices_put(edit d:, p: head, s: b"-")
+	let end=at_devices_put(edit d:, p: dash, s: name.tail(at+1))
+	return at_devices_put(edit d:, p: end, s: b"\x00")
+
+// Borrow the two hostless Question::Text answers for a single state.
+// A selected tab requires exactly one text with the matching value.
+@export_abi
+pub fn at_navigation_probe(url,top,tab: Slice[u8], labels: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	if not at_devices_arg(url) or not at_devices_arg(top) or not at_devices_arg(tab): return at_devices_bad
+	let a=at_devices_put(edit d:, p: 0, s: url)
+	let b=at_devices_put(edit d:, p: a, s: b"\x00")
+	let c=at_devices_put(edit d:, p: b, s: top)
+	if labels==1 and tab.len==6 and tab.eq_at(0,b"second"):
+		return at_devices_put(edit d:, p: c, s: b"\x00Second\x00")
+	return at_devices_put(edit d:, p: c, s: b"\x00First\x00")
+
+// The test harness supplies the discovered names. Match whole words
+// only. Empty filters and partial final names are invalid.
+@export_abi
+pub fn at_navigation_shards(prefix,excluded,names: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if not at_devices_arg(prefix) or prefix.len==0: return at_devices_bad
+	if base_validate(names)!=as_u64(names.len) or base_validate(excluded)!=as_u64(excluded.len): return at_devices_bad
+	if excluded.len!=0 and excluded[excluded.len-1]!=0: return at_devices_bad
+	var p=at_devices_put(edit d:, p: 0, s: prefix)
+	p=at_devices_put(edit d:, p:, s: b" -- \x00")
+	var start: u32=0
+	var kept=false
+	for i in 0..<names.len:
+		if names[i]!=0: continue
+		if start==i: return at_devices_bad
+		let word=names.take(i+1).tail(start)
+		var at: u32=0
+		var omit=false
+		for j in 0..<excluded.len:
+			if excluded[j]!=0: continue
+			if at==j: return at_devices_bad
+			if j+1-at==word.len and excluded.eq_at(at,word): omit=true
+			at=j+1
+		if not omit:
+			p=at_devices_put(edit d:, p:, s: word)
+			kept=true
+		start=i+1
+	if not kept or start!=names.len: return at_devices_bad
+	return p

@@ -62,10 +62,10 @@ after overflow it delivers every hit. A short loan returns mode 3
 with no batch for the caller to deliver. The replay checks that
 each nonterminal callback batch advances its cursor.
 
-Two size limits remain. The packed node store uses 25 words per
-entity slot and the pair loan two words per pair. Their word counts
-must fit a single K slice. The projection still holds the backing
-vectors between calls. The source row stays partial.
+The initial packed projection needed one slice of 25 words per
+slot and a second slice of two words per pair. The resident K
+owner now retains its own pages across calls. Only callback
+batches, clone transfers and test observations use short loans.
 
 ## Family edits
 
@@ -322,9 +322,9 @@ The portable join contains storage.lsrk and resident.lsrk. The
 native build also compiles owner.lsrk with the declarations it
 uses. oracle/resident.py takes those declarations from the same
 join and records digests for the source, library and bindings.
-The test methods held and held_bytes account for initialized rows
-only. The allocator may reserve more than this lower bound.
-The observer never uses those methods as a reference for costs.
+The test methods held and held_bytes return retained heap space
+from the K owner. The heap.c probe checks the size calculation
+against the generated allocator, including its unused capacity.
 
 ## Updating a bound
 
@@ -353,3 +353,73 @@ the input hashes, both pins and the command in
 `$CARGO_TARGET_DIR/broad`. A survivor makes the command fail on
 both fresh and cached runs. Timeouts and missing results require
 another run.
+
+## Preparing root and attached shapes
+
+K computes reach in the original frame, attaches a child with its
+relative transform and places the result using the body pose. A
+nonfinite radius takes precedence over a swept-domain error. The
+physics-core check receives the largest coordinate, support and
+linear or angular rate and returns the failing bound and exact
+binary64 value. The bridge copies the resulting geometry frame and
+maps the status to a StepError. The 56 new rows exercise both
+placements and the domain refusals.
+
+## Accepted and classified revisions
+
+K uses separate presence bits for accepted and classified revisions.
+Both zero and the largest unsigned revision are legal. A rebuild
+keeps the old retry lists. Classification checks both lengths before
+copying either list, including when expansion has already reported
+a refusal. Acceptance clears both lists and publishes the new
+revision. World still supplies revision values and mark streams.
+
+## Collider directory
+
+K now uses the Game Core numeric paged set. The production join
+uses the provider files unchanged on disk and keeps their entry
+points private. K creates and forks roots, selects capacity, changes
+membership, seeks by index then generation, and releases each root.
+The bridge lends zeroed words shared by the related roots. After a
+miss at a page end the search cursor may already point into the next
+subtree. The range reader takes a step on that path before reporting
+exhaustion. Twelve traces cover growth, cloning, independent edits,
+adjacent generations and removal of absent keys.
+
+## Wide tree storage and native capacity
+
+K packs three physical slots or cache blocks into a page. Page zero
+holds the first entry and the exact number published. All later
+pages hold three entries each. The normal maximum of 4,042,322,164
+cache blocks needs 1,347,440,722 pages and a directory of 4,294,967,295
+slots needs 1,431,655,766 pages. Both fit the signed arena limit.
+The move log already fits at 536,870,912 entries. These are checked
+index calculations. The largest actual allocation depends on the
+host and the target address space.
+
+K reports retained heap capacity from each high-water mark,
+including a cleared pair list. This is specific to the pinned
+native allocator. A separate test compiles the emitted C in scratch
+and compares K to the actual arena counters at 12,295 points during
+growth, retirement, reuse and overflow. The probe never links into
+the production library. Fixed inline owner space is excluded from
+the variable heap total.
+
+## Persistent child lists
+
+P3ResidentFamilies stores head, tail, count, parent and the two
+sibling links per entity. A cell may be a parent in its own right
+while its membership changes. K reserves the whole directory
+extension before linking a node. Removal preserves peer order.
+Cloning transfers only live lists to a fresh owner. The projection
+returns an owned vector for a read to avoid borrowing the session
+across a second request. The internal commit loop reads the list
+once before updating the body and each child. No test changed.
+
+The native fault run caught all 54 bypasses. Skipping proxy
+retirement changed 107 answers and skipping child removal changed
+59. The owner reports a duplicate separately from allocation
+failure. The normal adapter requires every update to succeed.
+The Wasm guard probes cover rollback after partial growth, invalid
+links, short reads, duplicate insertion and removal while a child
+has descendants.

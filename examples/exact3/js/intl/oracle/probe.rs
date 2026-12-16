@@ -114,6 +114,8 @@ fn main() {
     println!("equal {}", NumberOptions::default() == NumberOptions::default());
     let raw = std::fs::read(std::env::var("INTL_ASSET").unwrap()).unwrap();
     provider_calls();
+    dfa_starts(&raw);
+    zones(&raw);
     audit_cases(&raw);
     precedence(&raw);
 
@@ -763,6 +765,91 @@ fn audit_cases(raw: &[u8]) {
                             );
                         }
                     }
+                }
+                // Datetimes on a provider without date data: the first
+                // missing marker in ICU's load order (third audit, B).
+                let styles = [None, Some(StyleLength::Full), Some(StyleLength::Short)];
+                for tag in ["en", "ja-u-ca-japanese", "ar-u-hc-h23", "th", "fr-u-ca-islamic", "zh-u-rg-twzzzz"] {
+                    for zone in [None, Some("UTC"), Some("America/New_York"), Some("Nowhere/Else")] {
+                        for date_style in styles {
+                            for time_style in styles {
+                                let opts = DateTimeOptions {
+                                    date_style,
+                                    time_style,
+                                    time_zone: zone.map(String::from),
+                                };
+                                println!(
+                                    "missing-date {file} {tag} {opts:?} {:?} {:?}",
+                                    small.validate_datetime_options(tag, &opts),
+                                    small.format_datetime(tag, &opts, 1)
+                                );
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Move the anchored text start state of each list DFA to every offset of
+// its transitions and just past them. The catalogue's own build of
+// regex-automata has no alloc feature: it checks only that a start state
+// is not a match state, and a start that does not begin a state can
+// panic or read other bytes when matched.
+fn dfa_starts(raw: &[u8]) {
+    let magic = b"rust-regex-automata-dfa-sparse";
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let mut from = 0;
+    while let Some(k) = raw[from..].windows(magic.len()).position(|x| x == magic) {
+        let at = from + k;
+        from = at + 1;
+        let size = u32::from_le_bytes(raw[at + 312..at + 316].try_into().unwrap());
+        let entry = at + 316 + size as usize + 276 + 8 * 4;
+        for id in 0..size + 3 {
+            let mut blob = raw.to_vec();
+            blob[entry..entry + 4].copy_from_slice(&id.to_le_bytes());
+            let answer = std::panic::catch_unwind(|| {
+                let mut c = IntlCatalogue::from_postcard(&blob).map_err(|e| e.to_string())?;
+                let mut out = Vec::new();
+                for (kind, items) in [
+                    (ListKind::Conjunction, ["a", "isla"]),
+                    (ListKind::Conjunction, ["a", "b"]),
+                    (ListKind::Disjunction, ["a", "oso"]),
+                    (ListKind::Disjunction, ["a", "b"]),
+                ] {
+                    out.push(format!("{:?}", c.format_list("es", kind, ListWidth::Long, &items)));
+                }
+                Ok::<_, String>(out.join(" "))
+            });
+            let text = match answer {
+                Ok(Ok(t)) => t,
+                Ok(Err(e)) => format!("open {e}"),
+                Err(_) => "panic".into(),
+            };
+            println!("dfa-start {at} {id} {text}");
+        }
+    }
+    std::panic::set_hook(hook);
+}
+
+// Zones at offset zero, fixed Etc offsets and ones with seconds, in each
+// time style and a few locales: names, localized offsets and fallbacks.
+fn zones(raw: &[u8]) {
+    let mut c = IntlCatalogue::from_postcard(raw).unwrap();
+    let styles = [None, Some(StyleLength::Full), Some(StyleLength::Long), Some(StyleLength::Medium), Some(StyleLength::Short)];
+    for zone in [
+        "UTC", "Etc/UTC", "Etc/GMT", "Etc/GMT+0", "Etc/GMT-0", "Etc/GMT0", "GMT", "Etc/GMT-1", "Etc/GMT-3", "Etc/GMT-12",
+        "Etc/GMT-13", "Etc/GMT-14", "Etc/GMT+1", "Etc/GMT+5", "Etc/GMT+11", "Etc/GMT+12", "Africa/Abidjan",
+        "Atlantic/Reykjavik", "Europe/London", "Africa/Monrovia", "Asia/Kathmandu", "Pacific/Chatham", "America/St_Johns",
+        "Australia/Eucla", "Africa/Casablanca", "Antarctica/Troll",
+    ] {
+        for tag in ["en", "fr", "de", "ja", "ar", "hi", "ru", "zh"] {
+            for time_style in styles {
+                let opts = DateTimeOptions { date_style: None, time_style, time_zone: Some(zone.into()) };
+                for epoch in [-2_208_988_800_000_i64, -86_400_123, 978_307_200_000, 1_719_792_000_000] {
+                    println!("zone {zone} {tag} {time_style:?} {epoch} {:?}", c.format_datetime(tag, &opts, epoch));
                 }
             }
         }

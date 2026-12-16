@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 5,527 production K lines. The index handoff preserves 1,770
+with 6,475 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 31a620780c. The
@@ -2579,3 +2579,469 @@ prior vectors, giving 50,679 default and 90 AppKit. Focused native
 tests passed 10/10 and caught 9/9 edits. The adapter compiled with
 15 warnings. The native and wasm32 traces passed 915/915 each.
 LEAN approved 10,620/14,780 wasm32 sites. Integration is pending.
+
+## Integrated geometry and layout batches
+
+Through 8440e24294 the adapter matched all 49,509 stock observations
+and 29 live observations and caught 40/40 injected faults. Stock
+and overlay each passed 457 and failed app_and_declared_fixture_plans
+at tests/census.rs:344. Both report "census differs at line 1" and
+SHA-256 7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+Both cost runs passed 25 and ignored six. The overlay retained
+154,672 bytes at one row, 81,682,756 at 10,000 rows and 8,153 per
+added row. The harness exited with "2 integration runs failed or
+diverged."
+
+## Mounted parent and cut
+
+The stock probe added 975 observations, for 51,654 default and
+90 AppKit. Focused native tests passed 76/76 and caught 8/8 faults.
+Rust metadata initially failed E0502 on the window program loan.
+The disjoint field borrow compiled with 15 warnings. The first
+full trace passed 990/991. All arms failed test_cp_mounted_gate
+when registration required a ready flag as well as a mounted
+session. Registration again requires only the original mount gate.
+The position reader checks readiness independently.
+After correction the full trace passed 991/991 on each target.
+LEAN approved 10,726/14,886 wasm32 sites. The upstream merge is
+current through 31a620780c. Compiler notes and all 517 vendored
+K files and four adapters were unchanged.
+
+## Layout iterator sweep
+
+The initial independent sweep rejected 142/151 edits. After checking
+the terminal cursor and the request type for both providers, the
+second sweep rejected 151/151 edits, with zero timeouts.
+
+## MountedRegion size regression
+
+Through e9fe3e4b7d the overlay failed the unmodified layout test
+at state_work_tests.rs:509, "assertion left == right failed",
+left 328 and right 344. The adapter now keeps the typed position
+returned by K at registration for placement and feedback. The
+corrected bridge compiled with 15 warnings. Rerun pending.
+
+## Replay through op 217 and pane provider
+
+The replay command passed 15/15 CLI checks and 991/991 trace
+tests on native and wasm32, with 51,744 observations and 612
+portable vectors. The pre-correction integration above matched
+all 51,744 observations and 29 live keys, and caught 40/40 faults.
+Stock passed 457 plan tests and failed census. The overlay passed
+456 and failed census and layout. Both passed 25 cost tests and
+ignored six. The harness exited with "2 integration runs failed
+or diverged."
+
+Op 218 added 1,728 stock observations, reaching 53,382 default
+and 90 AppKit. Focused tests passed 13/13 and caught 8/8 faults.
+Both full traces passed 1,004/1,004. The native three-arm run
+took 49,795 ms. The wasm32 build took 38,129 ms with LEAN
+10,788/14,961. Rust metadata compiled with 15 warnings.
+
+## Turn checks through op 218
+
+All 25 focused units passed 315/315 tests on each target over
+24,990 observations. All 208 seeded changes failed their tests.
+The unchanged MountedRegion size test passed on the rerun.
+The overlay still failed the pinned census at line 1.
+
+## Snapshot cursor
+
+The initial probe failed with E0505 moving the plan while borrowing
+its name. The fixture now exposes its static literal lifetime.
+The stock harness added 10,240 cases, reaching 63,622 default and
+90 AppKit. Focused native passed 33/33 and rejected 10/10 mutations.
+Full traces passed 1,037/1,037 on both targets. Three-arm native
+took 78,546 ms. The wasm32 build took 56,963 ms, LEAN 10,871/15,077.
+The native bridge compiled with 15 warnings. Coverage stays partial.
+
+## Pane and layout integration through 5e3173bac3
+
+The original size test passed. Both builds passed 457 plan tests
+and failed only app_and_declared_fixture_plans at tests/census.rs:344.
+Both reported "census differs at line 1" and SHA-256
+7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+Both cost runs passed 25 and ignored six. Overlay memory was 154,688
+bytes at one row, 81,682,772 at 10,000 rows and 8,153 per added row.
+All 53,472 observations and 29 live keys matched stock. The suite
+caught 40/40 faults and exited "2 integration runs failed or diverged."
+
+## Failure views
+
+Op 220 added 3,200 cases for 66,822 default and 90 AppKit.
+Focused tests passed 17/17 and caught 9/9 faults. A duplicate
+boot_step_carry mutation anchor now includes the next line so it
+still modifies only the boot function. All anchors are unique.
+Both targets passed 1,054/1,054 full trace tests. Three-arm native
+took 93,745 ms. The wasm32 build took 78,070 ms with LEAN
+10,932/15,163. The adapter compiled with 15 warnings. The local
+merge remains current through 31a620780c with 517 unchanged
+vendored K files, four adapters and the same compiler notes.
+
+## Book reads and account mode
+
+Op 221 added 2,048 stock cases, reaching 68,870 default and
+90 AppKit. Focused native passed 17/17 and rejected 8/8 faults.
+Both full traces passed 1,071/1,071. Native three-arm took
+104,991 ms. The wasm32 build took 76,867 ms with LEAN
+10,972/15,227. The initial Rust bridge failed E0599 because
+MountedState has no is_some. Calling as_ref first fixed it and
+the adapter compiled with 15 warnings.
+
+## Joined graph through 6d93378f93
+
+The joined run passed 128/128 steps across 20 group directories.
+All 86 shared tests passed on native and wasm32. LEAN approved
+12,732 of 21,774 sites. Ten native owners linked successfully.
+
+## Visible failure reads
+
+The first graph fixture panicked at read_step.rs:68 with "index
+out of bounds: the len is 12 but the index is 12". The fixture
+now reserves the final out-of-range mutation's sentinel cell.
+The stock probe added 5,120 observations, reaching 73,990 default
+and 90 AppKit. Focused native passed 21/21 and refused 8/8 faults.
+Both full traces passed 1,092/1,092. Three-arm native took 113,206
+ms. The wasm32 build took 72,965 ms with LEAN 11,038/15,318.
+Rust metadata compiled with 15 warnings.
+
+## Nested failure observation
+
+Op 223 added 6,144 stock cases, reaching 80,134 default and
+90 AppKit. Focused native passed 25/25 and rejected 9/9 faults.
+Both full traces passed 1,117/1,117. Three-arm native took
+103,122 ms. The wasm32 build took 70,119 ms with LEAN
+11,115/15,417. The adapter compiled with 15 warnings.
+
+## Canonical sections and event faults
+
+The initial op 224 replay reported LSR0105, "binary operands have
+different integer types: u64 and u32". Explicitly sizing the shift
+count and putting the typed operand first fixed the probe. It added
+1,728 cases for 81,862 default and 90 AppKit. Focused native passed
+13/13 and rejected 9/9 seeded faults. Both full traces passed
+1,130/1,130. Three-arm native took 102,844 ms. The wasm32 build
+took 65,722 ms with LEAN 11,197/15,533. The adapter compiled with
+15 warnings.
+
+The first independent event run exited 127 before seeding because
+the runner's shell did not understand source. Using the portable dot
+command loaded the same environment. The sample rejected 38/40
+changes. After adding checks for kind 255, invalid continuations and
+terminal state, the full sweep rejected 166/167 with no timeouts.
+One equivalent larger scratch array is in mutation-survivors.tsv.
+
+## Integration through 91d4beeba1
+
+Stock and overlay each passed 457 plan tests and failed only the
+pinned census with identical SHA-256 7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+Both cost runs passed 25 and ignored six. Overlay bytes were
+154,688 at one row, 81,682,568 at 10,000 rows and 8,153 per added
+row. The adapted trace stopped at integrate.py:350, "resource
+lookups or settlement decisions differ". It had 55 of 56 decisions.
+The missing op 51 was the failed nonpending head in resources.
+The later fault checks did not run. No rung increase.
+
+## Action hook registration and visibility
+
+The failed resource query now uses the visibility provider without
+fetching the pending cell, value or stand-in. Its focused replay
+passed 17/17 and caught 8/8 faults. Op 225 added 1,664 observations,
+for 83,526 default and 90 AppKit. Focused native passed 129/129
+and caught 7/7 faults. The full run passed 1,259/1,259 on each
+target before strengthening a private test. Native three-arm took
+100,497 ms. The wasm32 build took 71,319 ms with LEAN 11,350/15,686.
+The Rust adapter compiled with 15 warnings. The independent sweep
+rejected 32/35 initially, then 35/35 after reusing a nonempty reply
+buffer on inspection. There were no timeouts. Integration pending.
+
+### Mounted design scans
+
+Op 226 added 2,048 default observations. The harvest has 85,574 default
+and 90 AppKit rows. Focused replay passed 17/17 and rejected 9/9 seeds.
+Native three-arm passed 1,276/1,276 in 111,065 ms. Wasm32 replay passed
+1,276/1,276 after an 84,690 ms build with LEAN 11,413/15,781.
+The adapter compiled with 15 warnings. Integrated tests pending.
+The hooks row remains partial on rung 2.
+
+### Action hook and book integration
+
+The turn suite through op 225 passed 570/570 on native and wasm32
+across 32 units and 55,134 observations. It rejected 268/268 seeds.
+Integration through the hook change before its final private test
+matched all 83,616 observations including failed resource visibility
+and caught 40/40 faults. Both core-plan runs passed 457 with the
+one existing failure app_and_declared_fixture_plans at census.rs:344.
+Both census hashes still start 7158f7fd. Final output was
+“RuntimeError: 2 integration runs failed or diverged. See rung 3.”
+Both cost runs passed 25 with 6 ignored. Adapted first revision
+memory was 154,596 bytes for one row and 81,682,772 for ten thousand,
+8,153 per row. The stock figures were 149,038 and 81,677,684.
+
+### Large direct slot values
+
+Op 227 added 9 cases for 85,583 default and 90 AppKit rows. Focused
+replay passed 10/10 and caught 6/6 seeds. Native three-arm passed
+1,286/1,286 in 110,416 ms. The first wasm32 build failed with
+“stack frame size (132544) exceeds limit (65536)” in the loan trace.
+The 256 KiB test stack build passed in 56,344 ms with LEAN
+11,444/15,831 and Node passed 1,286/1,286. The adapter compiled with
+15 warnings. Integration pending. No rung change.
+
+### Runtime slot pool
+
+Op 228 added 30 live trees with up to 133 enclosing options for
+85,613 default and 90 AppKit rows. The first focused run passed
+17/32 with “Trap(Overflow ... outside Scalar(U64))” in the test
+digest. Explicit wrapping matches the Rust checksum. The next
+run passed 32/32 but the seeded zero child count looped. I stopped
+that mutant and added rejection of inconsistent stack sizes.
+Focused replay then passed 32/32 and rejected 9/9 seeds. Native
+three-arm passed 1,318/1,318 in 91,990 ms. Wasm32 replay passed
+1,318/1,318 after a 59,882 ms build with LEAN 11,543/15,951.
+Adapter metadata passed with 15 warnings before routing op 228
+through the region dispatcher. Integrated retest pending.
+
+### Integration through direct value depth
+
+The adapter matched 85,673 stock observations, including eight
+larger pooled reads, and rejected 40/40 seeds. Both core-plan
+runs passed 457 with the sole failure app_and_declared_fixture_plans
+at census.rs:344. Census bytes still match. The harness ended with
+“RuntimeError: 2 integration runs failed or diverged. See rung 3.”
+Both cost runs passed 25 with 6 ignored. Adapted first revision
+memory was 154,688 and 81,682,772 bytes for one and ten thousand
+rows, or 8,153 per added row.
+
+### Direct batch positions and resource reply validation
+
+Op 229 added 1,024 cases for 86,637 default and 90 AppKit rows.
+The initial probe used u64::from(SlotsId) and failed E0277.
+Reading its inner u32 fixed it. The scratch seed filter initially
+matched an unrelated batch_step edit. Matching the committed
+batch_step_ prefix fixed that. A replacement literal inferred u32
+and failed LSR0105. The corrected u64 seed is rejected by a test.
+Focused replay passed 17/17 and caught 8/8 seeds. Native three-arm
+passed 1,335/1,335 in 95,340 ms. Wasm32 replay passed 1,335/1,335
+after a 62,345 ms build with LEAN 11,609/16,044. Adapter metadata
+passed with 15 warnings. Integration pending.
+
+The independent book sweep rejected 216/249 with no timeouts. New
+tests exercise reused replies and out-of-phase requests. The focused
+book replay passed 17/17 and caught 8/8 seeds again. Repeat sweep
+pending. No status changes.
+
+### Live command lists
+
+Op 230 added 18 cases for 86,655 default and 90 AppKit rows. The
+first test build rejected the local name out with LSR0002. Renaming
+it decoded fixed the build. Focused replay passed 19/19 and caught
+7/7 seeds. Native three-arm passed 1,354/1,354 in 89,902 ms. Wasm32
+replay passed 1,354/1,354 after a 65,908 ms build with LEAN
+11,657/16,108.
+Adapter metadata passed with 15 warnings. Integration pending.
+
+### Resource query mutation sweep
+
+The rerun refused 248/249 with no timeouts. Its one survivor sets
+next to 4 unconditionally for a found name. Mode 0 already does so.
+Modes 1 and 2 replace it with 5 or 2 before any read. The new
+mutation-survivors.tsv row records that equivalence.
+
+### Value transfer across the session adapter
+
+Op 231 added 771 cases for 87,426 default and 90 AppKit rows.
+Focused replay passed 7/7 and rejected 6/6 seeds. Native three-arm
+passed 1,361/1,361 in 93,651 ms. Wasm32 replay passed 1,361/1,361
+after a 64,982 ms build with LEAN 11,682/16,143. The adapter
+compiled with 15 warnings. Integration pending. No rung change.
+
+### Canonical graph prefix
+
+Op 232 added 960 cases for 88,386 default and 90 AppKit rows.
+A scratch probe initially ran from the parent directory and failed
+with “No module named inputs”. Running from session fixed it.
+Focused replay passed 16/16 and rejected 6/6 seeds. Native three-arm
+passed 1,377/1,377 in 93,534 ms. Wasm32 replay passed 1,377/1,377
+after a 63,910 ms build with LEAN 11,720/16,206. The adapter compiled
+with 15 warnings. Integration pending. No rung change.
+
+### Integrated checks through the live command queue
+
+All 86,745 observations matched stock. The run covered 39 additional
+pooled direct reads, 81 queued commands, zero exceptional command
+loans and a 70,010-byte argument list. It rejected 40/40 faults.
+Both core-plan runs passed 457 with the sole failure
+app_and_declared_fixture_plans at census.rs:344. Both census files
+have the original SHA256 beginning 7158f7fd. Final output was
+“RuntimeError: 2 integration runs failed or diverged. See rung 3.”
+Both cost runs passed 25 with 6 ignored. Adapted first revision
+memory was 154,588 and 81,682,764 bytes, 8,153 per added row.
+The repository check passed across 74,509 files.
+
+### Wide action projections
+
+Op 233 added 8 mounted actions for 88,394 default and 90 AppKit
+rows. Focused replay passed 9/9 and caught 6/6 faults. Native
+three-arm passed 1,386/1,386 in 88,977 ms. Wasm32 replay passed
+1,386/1,386 after a 59,032 ms build with LEAN 11,766/16,262.
+Adapter metadata passed with 15 warnings. Integration pending.
+
+### Initializer installation
+
+Op 234 raised the default set to 96,586 rows with 90 AppKit rows.
+The first scratch probe had an escaped newline in the extraction
+anchor (ValueError: substring not found), then E0597 for the mock
+questions lifetime. Corrected both before harvesting. Focused replay
+passed 33/33 and caught 10/10 faults. Native three-arm passed
+1,419/1,419 in 73,466 ms. Wasm32 passed 1,419/1,419 after a 50,803 ms
+build with LEAN 11,816/16,341. Adapter metadata passed with 15 warnings.
+
+The preceding wide integration failed drawn_turn_work_counts_index_entries_and_allocated_bytes
+at work_tests.rs:356. For 100 rows the output was
+“100 one-cell: [1, 1, 3, 131, 40732] exceeds [4, 1, 8, 512, 32768]”.
+10,000 and one million rows used 40,764 and 40,748 bytes.
+Moved the common adapter scratch buffers back to the stack and retained
+growth for deep or wide inputs. The unchanged test awaits a rerun.
+
+The wide overlay passed 456/458 versus stock 457/458. Both cost runs
+passed 25 with 6 ignored. The adapted check stopped at “RuntimeError:
+unexpected K write-site reads 567”. The checker omitted the eight new
+op 233 last_write_pc calls. Decoding the destination of each wide store
+from the stock vectors reproduced all 567 reads in order. The updated
+check requires those eight calls as well.
+
+### Derive, guard and action programs
+
+Op 235 added 1,192 cases, bringing the harvest to 97,778 default
+and 90 AppKit rows. Focused replay passed 10/10 and caught 8/8
+faults after fixing an invalid assignment target in the test at
+program_step.lsrk:151. Native three-arm passed 1,429/1,429 in
+85,062 ms. Wasm32 replay passed 1,429/1,429 after a 57,109 ms
+build with LEAN 11,918/16,470. Adapter metadata passed with 15 warnings.
+The preceding initializer overlay passed the unchanged allocation test.
+
+### Design scan mutation sweep
+
+The first independent run rejected 199/227, with 28 survivors and zero
+timeouts. Added cursor reuse, invalid phase, site and binding boundaries
+and maximum count tests. The rerun rejected 223/227, with no timeouts.
+One equivalent advance and three masks hidden by literal precedence
+are documented in session/mutation-survivors.tsv.
+
+### Integrated checks through initializer installation
+
+All 96,676 observations matched stock, including 567 write-site
+reads and eight wide actions. All 40 faults were rejected. Both
+core-plan runs passed 457/458. Both cost runs passed 25 with 6
+ignored. First revision memory was 154,680 and 81,682,764 bytes
+for the overlay, 8,153 bytes per added row. The single failure in
+both core-plan runs was app_and_declared_fixture_plans at census.rs:344.
+The census SHA256 remains 7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+The final diagnostic remains “RuntimeError: 2 integration runs failed
+or diverged. See rung 3.”
+
+### Region selection
+
+Op 236 added 8,320 stock traces, bringing the harvest to 106,098
+default and 90 AppKit rows. Focused replay passed 17/17 and caught
+10/10 faults. Native three-arm passed 1,446/1,446 in 95,061 ms.
+Wasm32 replay passed 1,446/1,446 after a 57,094 ms build with LEAN
+11,956/16,535. Adapter metadata passed with 15 warnings. Integration
+is running. The independent program cursor sweep rejected 202/211
+with no timeouts. Additional count and cursor reuse assertions passed
+10/10 focused tests after this full replay. The sweep is rerunning.
+
+### Initial binding setup
+
+The program cursor rerun rejected 211/211 independent faults, no
+timeouts. Op 237 added 8,192 cases, reaching 114,290 default and
+90 AppKit rows. Focused replay passed 33/33 and caught 11/11 faults.
+Native three-arm passed 1,479/1,479 in 101,737 ms. Wasm32 replay
+passed 1,479/1,479 after a 61,930 ms build with LEAN 12,012/16,608.
+Adapter metadata passed with 15 warnings. The region overlay has
+passed 457/458 in core-plan with only the stock census failure.
+
+### Publication during layout
+
+Op 238 added 768 cases, reaching 115,058 default and 90 AppKit rows.
+Focused replay passed 7/7 and caught 8/8 faults. Native three-arm
+passed 1,486/1,486 in 109,844 ms. Wasm32 replay passed 1,486/1,486
+after a 76,601 ms build with LEAN 12,026/16,634. Adapter metadata
+passed with 15 warnings. Integration pending.
+
+### Region attachment
+
+Op 239 added 1,920 cases for 116,978 default and 90 AppKit rows.
+Focused replay passed 9/9 and caught 7/7 faults. Native three-arm
+passed 1,495/1,495 in 106,014 ms. Wasm32 replay passed 1,495/1,495
+after a 67,418 ms build with LEAN 12,056/16,673. Adapter metadata
+passed with 15 warnings. Integration pending.
+
+### Integrated checks through region selection
+
+All 106,188 observations matched stock and all 40 faults were rejected.
+Core-plan passed 457/458 on both runs. The only failure was the same
+census at census.rs:344, still with SHA256 beginning 7158f7fd.
+Both cost runs passed 25 with 6 ignored. Overlay first revision memory
+was 154,680 and 81,682,764 bytes, 8,153 per added row. Final output
+was “RuntimeError: 2 integration runs failed or diverged. See rung 3.”
+
+### Staging and installation
+
+Op 240 added 384 cases, reaching 117,362 default and 90 AppKit rows.
+Focused replay passed 7/7 and caught 8/8 faults. Native three-arm
+passed 1,502/1,502 in 108,298 ms. Wasm32 replay passed 1,502/1,502
+after a 71,170 ms build with LEAN 12,071/16,710. Adapter metadata
+passed with 15 warnings. Integration is running.
+
+### Launch router
+
+Op 241 added 256 cases, reaching 117,618 default and 90 AppKit rows.
+Focused replay passed 9/9 and caught 7/7 faults. Native three-arm
+passed 1,511/1,511 in 104,374 ms. Wasm32 replay passed 1,511/1,511
+after a 73,351 ms build with LEAN 12,087/16,742. Adapter metadata
+passed with 16 warnings. Integration pending.
+
+### Provider selection
+
+Op 242 added 3,840 cases for 121,458 default and 90 AppKit rows.
+Focused replay passed 33/33 and caught 6/6 faults. Native three-arm
+passed 1,544/1,544 in 109,338 ms. Wasm32 replay passed 1,544/1,544
+after a 59,467 ms build with LEAN 12,137/16,801. Adapter metadata
+passed with 16 warnings. Integration pending.
+
+### Integrated checks through the final mount callbacks
+
+All 117,452 observations matched stock. The run rejected 40/40
+faults. Both core-plan runs passed 457/458. The sole failure was
+the same census at census.rs:344. SHA256 starts with 7158f7fd.
+Both cost runs passed 25 with 6 ignored. Overlay first revision memory
+was 154,680 and 81,682,764 bytes, 8,153 per added row. Final output
+was “RuntimeError: 2 integration runs failed or diverged. See rung 3.”
+
+### Candidate setup
+
+Op 243 added 2,048 cases for 123,506 default and 90 AppKit rows.
+The first adapter build failed E0308 at mount.rs:266, expected (),
+found Option<HostFacts>. The bridge now discards the replaced facts
+as the original does. Metadata passed with 16 warnings. Focused
+replay passed 17/17 and caught 10/10 faults. Native three-arm
+passed 1,561/1,561 in 103,597 ms. Wasm32 replay passed 1,561/1,561
+after a 63,187 ms build with LEAN 12,162/16,836. Integration pending.
+
+### Combined build through f1e44fab6c
+
+The combined run passed 128/128 steps across 20 group directories.
+The 86 shared tests passed on native and Wasm. LEAN approved 12,956
+of 22,060 sites and left 9,104 residual. All ten owner archives linked
+in one executable. The updated joined-evidence.json covers the router
+change. Provider selection and carry follow that snapshot.
+
+### Carried dialog selection
+
+Op 244 added 5,488 cases for 128,994 default and 90 AppKit rows.
+Focused replay passed 29/29 and caught 8/8 faults. Native three-arm
+passed 1,590/1,590 in 127,773 ms. Wasm32 replay passed 1,590/1,590
+after a 68,678 ms build with LEAN 12,245/16,939. Adapter metadata
+passed with 17 warnings. Integration is running.

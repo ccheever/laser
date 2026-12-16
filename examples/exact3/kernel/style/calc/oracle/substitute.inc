@@ -81,13 +81,13 @@ pub(super) fn value(mut d: Dimension, env: &Env, basis: Option<f64>) -> Option<f
                 v.tag = 9;
                 if let Entry::Tree(t) = &c.0.value {
                     v.comparison = 1;
-                    words = t.words();
+                    words = &t.data;
                     flags = t.flags;
                 }
             }
         }
         let mut stack = vec![0; 1 + words.len() / 2];
-        let status = laser_style::ks_calc_sub_dimension(
+        let status = laser_style::ks_calc_registered(
             &v,
             words,
             &ctx,

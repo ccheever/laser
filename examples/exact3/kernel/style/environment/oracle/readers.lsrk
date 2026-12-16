@@ -155,3 +155,47 @@ fn test_ks_env_scan() -> bool:
 	rows[8]=KsRowValue(tag: 28,payload: 254,bits: 0)
 	if ks_env_scan(mask: mask.as_slice(),rows: rows.as_slice(),edit dst: dst.as_mut_slice())!=2: return false
 	return ks_env_scan(mask: mask.as_slice().take(3),rows: rows.as_slice(),edit dst: dst.as_mut_slice())==2
+
+@export_abi
+fn test_ks_env_projected_readers() -> bool:
+	var mask: FixedArray[u64,5]=fixed_new()
+	var rows: FixedArray[KsRowValue,256]=fixed_new()
+	var dst: FixedArray[u64,4]=fixed_new()
+	var pool: FixedArray[u64,4]=fixed_new()
+	pool[0]=0
+	pool[1]=2
+	pool[2]=32768
+	mask[0]=1
+	mask[3]=0x8000000000000000
+	rows[0]=KsRowValue(tag: 28,payload: 9,bits: 0)
+	rows[255]=KsRowValue(tag: 28,payload: 9,bits: 1)
+	rows[3]=KsRowValue(tag: 28,payload: 9,bits: 0xffffffff)
+	rows[4]=KsRowValue(tag: 28,payload: 9,bits: 0x100000000)
+	rows[37]=KsRowValue(tag: 33,payload: 0,bits: 2)
+	let m=mask.as_slice().take(4)
+	let r=rows.as_slice()
+	let p=pool.as_slice()
+	if ks_env_properties(mask: m,rows: r,pool: p,edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=0 or dst[3]!=0x8000000000000000: return false
+	for i in 3..<6:
+		if i==4: continue
+		if ks_env_properties(mask: mask.as_slice().take(i),rows: r,pool: p,edit dst: dst.as_mut_slice())!=2: return false
+	if ks_env_properties(mask: m,rows: r,pool: p.take(1),edit dst: dst.as_mut_slice())!=2: return false
+	if ks_env_properties(mask: m,rows: r,pool: p.take(3),edit dst: dst.as_mut_slice())!=2: return false
+	if dst[3]!=0x8000000000000000: return false
+	var other: FixedArray[u64,4]=fixed_new()
+	other[0]=8
+	if ks_env_properties(mask: other.as_slice(),rows: r,pool: p,edit dst: dst.as_mut_slice())!=2: return false
+	other[0]=16
+	if ks_env_properties(mask: other.as_slice(),rows: r,pool: p,edit dst: dst.as_mut_slice())!=2: return false
+	other[0]=137438953472
+	if ks_env_properties(mask: other.as_slice(),rows: r,pool: p.take(0),edit dst: dst.as_mut_slice())!=0: return false
+	return dst[0]==other[0] and dst[3]==0
+
+@export_abi
+fn test_ks_env_short_projection() -> bool:
+	var mask: FixedArray[u64,4]=fixed_new()
+	var rows: FixedArray[KsRowValue,255]=fixed_new()
+	var pool: FixedArray[u64,1]=fixed_new()
+	var dst: FixedArray[u64,4]=fixed_new()
+	return ks_env_properties(mask: mask.as_slice(),rows: rows.as_slice(),pool: pool.as_slice(),edit dst: dst.as_mut_slice())==2

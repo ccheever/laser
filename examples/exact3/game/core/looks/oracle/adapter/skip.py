@@ -7,14 +7,22 @@ reader=('suite','publications::seeded_reader_reports_the_publication_and_both_sh
 work=('exact_game_session','publications::tests::cumulative_work_crosses_u32_max_through_the_reader')
 hints=('suite','hints::')
 handoffs=('exact_game_core','handoffs_use_the_completed_set_in_both_orders')
+# Fault both sides of each transfer against the original game trace.
+loans = {
+    'gc_looks_'+name:'Default::default()' for name in
+    'capture page finish release order compare paged_ordinal finite typed_sample splice mix sample_request retarget_check'.split()
+}
+loans.update(gc_looks_catalog='GcPublicationDirectory {sealed:true,..Default::default()}',
+             gc_looks_register='u32::MAX',gc_looks_freeze='false',gc_looks_registered='u32::MAX',
+             gc_looks_rebind='u32::MAX',gc_looks_reader='9',gc_looks_sidecar='u32::MAX')
+loans.update(gc_looks_retarget_check='1',gc_looks_splice='9')
 queries={
     'gc_looks_encode':reader,
     'gc_looks_decode':reader,
-    'gc_looks_mix':('suite','track_phase::interpolation_keeps_a_fraction_finer_than_phase_units'),
     'gc_looks_until':('suite','track_deadline::a_declared_look_ends_at_its_last_track_and_an_unending_one_stays_awake'),
     'gc_looks_diagnostic':reader,
     'gc_looks_refusal_path':('exact_game_core','publish::limit_tests::a_variant_reports_the_failing_field_after_its_siblings'),
-    'gc_looks_shape_equal':reader,
+    'gc_looks_shape_equal':('suite','publications::equality_checks_shape_without_changing_debug_output'),
     'gc_looks_touch':handoffs,
     'gc_looks_claimed':handoffs,
     'gc_looks_arrive':('exact_game_core','duplicate_ownership_abandons_the_dense_arrival_before_the_swap'),
@@ -38,14 +46,11 @@ queries={
     'gc_looks_before_visible':('suite','render::a_row_is_read_with_its_value_before_for_an_entity_and_for_an_instance'),
     'gc_sampling_exact_track_ease':('suite','track_phase::ease_has_the_pinned_native_table'),
     'gc_looks_deadline':('suite','track_deadline::track_deadline_and_ends_account_for_nonzero_phase_and_overflow'),
-    'gc_looks_sample_request':('suite','track_phase::zero_duration_completes_at_its_start_for_every_curve'),
-    'gc_looks_retarget_check':('suite','track_phase::retarget_refuses_a_non_finite_target_for_every_field_type'),
 }
 
 answers={
     'gc_looks_encode':'dst.fill(0);',
     'gc_looks_decode':'dst.fill(0);',
-    'gc_looks_mix':'a.fill(0.0); x.fill(0);',
     'gc_looks_until':'return Ok(Default::default());',
 }
 
@@ -85,9 +90,9 @@ def check_owner(game,env,work):
     expected=(work/'trace-original.txt').read_bytes()
     assert link.trace(game,work,rlib,deps,'adapter',env)==expected
     result={}
-    for method in methods:
+    for method in methods+list(loans):
         for suffix in ('','_answer'):
-            name='projection_'+method+suffix
+            name=('' if method in loans else 'projection_')+method+suffix
             p=subprocess.run([work/'trace-adapter'],cwd=game,env=dict(env,LOOKS_SKIP=name),
                 stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=60)
             assert f'skipped binding {name}'.encode() in p.stderr,name
@@ -101,16 +106,22 @@ def instrument(work,src):
     calls=set()
     for name in ('looks.rs','publish.rs','restarts.rs'):
         calls.update(re.findall(r'gc::(gc_\w+)',(src/name).read_text()))
-    assert calls==set(queries),calls^set(queries)
+    assert calls==set(queries)|set(loans),calls^(set(queries)|set(loans))
     abi=(work/'abi/looks.rs').read_text()
-    for name in queries:
+    for name in [*queries,*loans]:
         pos=abi.index('{',abi.index('pub fn '+name+'('))+1
         value='1' if name=='gc_looks_cursor' else 'Default::default()'
-        if name in ('gc_looks_mix','gc_looks_encode'): value='true'
+        if name in ('gc_looks_encode','gc_looks_shape_equal'): value='true'
+        if name in loans: value=loans[name]
         if name=='gc_looks_claimed': value='GcLooksStamp { present:1, space:0, ..Default::default() }'
         abi=abi[:pos]+f'''
     if super::looks_skip("{name}") {{ return Ok({value}); }}
 '''+abi[pos:]
+    for name,value in loans.items():
+        pos=abi.index('Ok(out_ret)',abi.index('pub fn '+name+'('))
+        fault=f'return Ok({value});'
+        if name=='gc_looks_mix': fault='a.fill(0.0); x.fill(0);'
+        abi=abi[:pos]+f'if super::looks_skip("{name}_answer") {{ {fault} }}\n    '+abi[pos:]
     for name,fault in answers.items():
         pos=abi.index('Ok(out_ret)',abi.index('pub fn '+name+'('))
         abi=abi[:pos]+f'if super::looks_skip("{name}_answer") {{ {fault} }}\n    '+abi[pos:]

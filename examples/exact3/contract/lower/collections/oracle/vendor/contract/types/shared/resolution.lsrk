@@ -1,0 +1,71 @@
+from "operands.lsrk" import ct_operand_write
+
+// The next probe depends only on the current service and its reply.
+// 1 local, 2 window read after a local hit, 3 static data,
+// 4 collection, 5 window read after a collection hit, 6 write status,
+// 7 spelling suggestion. A hyphen skips the spelling query.
+// Results 8..11 are local, static, collection and window error.
+// Other results are diagnostic numbers.
+@export_abi
+pub fn ct_resolve_name(probe, found: u32, name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if found>1: return 0
+	if probe==1: return 3-found
+	if probe==2:
+		if found==1: return 40
+		return 8
+	if probe==3:
+		if found==1: return 9
+		return 4
+	if probe==4: return 6-found
+	if probe==5: return 11-found
+	if probe==6:
+		if found==1: return 41
+		for i in 0..<name.len:
+			if name[i]==45: return 43
+		return 7
+	if probe==7:
+		if found==1: return 44
+		return 42
+	return 0
+
+// 2 return string, 3 look up the field,
+// 4 ask for option advice, 5 ask for idiomatic method advice.
+@export_abi
+pub fn ct_resolve_member(probe, answer: u32, field: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if probe==1:
+		if answer>1: return 0
+		if answer==1: return 2
+		return 45
+	if probe!=2 or answer>12: return 0
+	if answer==10: return 3
+	if answer==7: return 4
+	let methods=b"length map filter join includes startsWith endsWith concat slice indexOf split count size "
+	var start:u32=0
+	for i in 0..<methods.len:
+		if methods[i]!=32: continue
+		if i-start==field.len and methods.eq_at(start,field): return 5
+		start=i+1
+	return 46
+
+@export_abi
+pub fn ct_resolve_text(code: u32, a,b: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if code==40: return ct_operand_write(before: b"rename the value shadowing `",a:,between: b"` to read that collection in one windowed list",b: b"",after: b"",edit dst:)
+	if code==41:
+		let middle=b")` or `failure("
+		let suffix=b")`"
+		if dst.len<middle.len+suffix.len or a.len>(dst.len-middle.len-suffix.len)/2: return 4294967295
+		let cap=dst.len-middle.len-suffix.len-2*a.len
+		let end=ct_operand_write(before: b"read `",a:,between: b"` with `pending(",b: a,after: b")`, `failed(",edit dst: dst.take_mut(cap))
+		if end==4294967295: return end
+		let n=ct_operand_write(before: b"",a:,between: middle,b: a,after: suffix,edit dst: dst.tail_mut(end))
+		return end+n
+	if code==42: return ct_operand_write(before: b"unknown name `",a:,between: b"`",b: b"",after: b"",edit dst:)
+	if code==43: return ct_operand_write(before: b"unknown name `",a:,between: b"` (a name may contain hyphens, as in CSS, so subtraction between two names needs spaces: `a - b`)",b: b"",after: b"",edit dst:)
+	if code==44: return ct_operand_write(before: b"unknown name `",a:,between: b"`; did you mean `",b:,after: b"`?",edit dst:)
+	if code==45: return ct_operand_write(before: b"read a write result's `id` after a named origin `add` in the same action block",a: b"",between: b"",b: b"",after: b"",edit dst:)
+	if code==46: return ct_operand_write(before: b"`",a:,between: b"` has no fields",b: b"",after: b"",edit dst:)
+	if code==47: return ct_operand_write(before: b"`",a:,between: b"` has no fields: ",b:,after: b"",edit dst:)
+	return 0

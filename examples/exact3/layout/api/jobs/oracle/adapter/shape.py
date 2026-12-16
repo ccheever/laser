@@ -5,7 +5,31 @@ from scheduler import span
 def install(src):
     path=src/"shaper.rs"
     shaper=path.read_text()
-    path.write_text(method(shaper,"shape",start=shaper.index("impl Shaper for DeterministicShaper"),
+    start=shaper.index("impl Shaper for DeterministicShaper")
+    shaper=method(shaper,"metrics",start=start,body="""
+        let mut row=[0;7];
+        jobs_k::ffi::la_jobs_font_metrics(self.em.to_bits(),font.0,font.size().to_bits(),&mut row).unwrap();
+        let [ascent,descent,line_gap,x_height,alphabetic_baseline,ideographic_baseline,hanging_baseline]=
+            row.map(|v| f32::from_bits(v as u32));
+        FontMetrics {ascent,descent,line_gap,x_height,alphabetic_baseline,ideographic_baseline,hanging_baseline}
+    """)
+    shaper=shaper[:start]+shaper[start:].replace("fn metrics(&mut self, _: FontId)", "fn metrics(&mut self, font: FontId)",1)
+    shaper=method(shaper,"fallback",start=start,body="""
+        let mut row=[0;5];
+        jobs_k::ffi::la_jobs_font_fallback(text.len() as u64,style.font.0,style.font.size().to_bits(),
+            style.size.to_bits(),style.weight.into(),style.features.0,lang.0,&mut row).unwrap();
+        match row[0] {
+            0=>Vec::new(),
+            1=>vec![(row[1] as usize..row[2] as usize,FontInstance(row[3] as u32,row[4] as u32))],
+            _=>unreachable!(),
+        }
+    """)
+    shaper=shaper[:start]+shaper[start:].replace("style: &FontStyle, _: Lang", "style: &FontStyle, lang: Lang",1)
+    shaper=method(shaper,"capabilities",start=start,body="""
+        let flags=jobs_k::ffi::la_jobs_font_capabilities().unwrap();
+        ShaperCapabilities {range_in_context:flags&1!=0,unsafe_to_break:flags&2!=0,unsafe_to_concat:flags&4!=0}
+    """)
+    path.write_text(method(shaper,"shape",start=start,
                            body=Path(__file__).with_name("deterministic.rs").read_text()))
     path=src/"job/shaping.rs"
     s=path.read_text()

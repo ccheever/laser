@@ -1,0 +1,355 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "failures": [],
+  "commands": [
+    "$LASER verify $TMPDIR/stage/support.lsrk --lean --target=native64 --json",
+    "$LASER verify $TMPDIR/stage/support.lsrk --lean --target=wasm32 --json",
+    "$LASER test $TMPDIR/stage/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER build $TMPDIR/stage/support_tests.lsrk --release --lean --target=wasm32 -o $TMPDIR/support_tests.wasm",
+    "node $GROUP/../shared/oracle/wasm.mjs $TMPDIR/support_tests.wasm 5",
+    "$LASER build $TMPDIR/stage/support.lsrk --release --lean --static-lib $TMPDIR/abi/libsupport.a --emit-abi $TMPDIR/abi",
+    "cargo run --release --offline --quiet --manifest-path $TMPDIR/differential/Cargo.toml",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/support_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER build $TMPDIR/stage/support.lsrk --release --lean --static-lib $TMPDIR/abi/libsupport.a --emit-abi $TMPDIR/abi",
+    "cargo run --release --offline --quiet --manifest-path $TMPDIR/differential/Cargo.toml",
+    "$LASER verify $TMPDIR/stage/sensitive.lsrk --lean --target=native64 --json",
+    "$LASER verify $TMPDIR/stage/sensitive.lsrk --lean --target=wasm32 --json",
+    "$LASER test $TMPDIR/stage/sensitive_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER build $TMPDIR/stage/sensitive_tests.lsrk --release --lean --target=wasm32 -o $TMPDIR/sensitive_tests.wasm",
+    "node $GROUP/../shared/oracle/wasm.mjs $TMPDIR/sensitive_tests.wasm 6",
+    "$LASER build $TMPDIR/stage/kept.lsrk --release --lean --static-lib $TMPDIR/abi-routes/libkept.a --emit-abi $TMPDIR/abi-routes",
+    "cargo run --release --offline --quiet --manifest-path $TMPDIR/sensitive-differential/Cargo.toml",
+    "$LASER test $TMPDIR/seeded/sensitive_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/sensitive_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/sensitive_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/sensitive_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/sensitive_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/sensitive_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/sensitive_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/sensitive_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/sensitive_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/sensitive_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/sensitive_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/sensitive_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/sensitive_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/sensitive_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/sensitive_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/sensitive_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/sensitive_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/sensitive_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER build $TMPDIR/stage/kept.lsrk --release --lean --static-lib $TMPDIR/abi-routes/libkept.a --emit-abi $TMPDIR/abi-routes",
+    "cargo run --release --offline --quiet --manifest-path $TMPDIR/sensitive-differential/Cargo.toml",
+    "$LASER verify $TMPDIR/stage/kept.lsrk --lean --target=native64 --json",
+    "$LASER verify $TMPDIR/stage/kept.lsrk --lean --target=wasm32 --json",
+    "$LASER test $TMPDIR/stage/kept_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER build $TMPDIR/stage/kept_tests.lsrk --release --lean --target=wasm32 -o $TMPDIR/kept_tests.wasm",
+    "node $GROUP/../shared/oracle/wasm.mjs $TMPDIR/kept_tests.wasm 4",
+    "$LASER build $TMPDIR/stage/kept.lsrk --release --lean --static-lib $TMPDIR/abi-routes/libkept.a --emit-abi $TMPDIR/abi-routes",
+    "cargo run --release --offline --quiet --manifest-path $TMPDIR/sensitive-differential/Cargo.toml",
+    "$LASER test $TMPDIR/seeded/kept_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/kept_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/kept_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/kept_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/kept_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/kept_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/kept_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/kept_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/kept_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/kept_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/kept_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/kept_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/kept_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/kept_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/kept_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/kept_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/kept_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/kept_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/kept_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/kept_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/kept_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/kept_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/kept_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/kept_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/kept_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER build $TMPDIR/stage/kept.lsrk --release --lean --static-lib $TMPDIR/abi-routes/libkept.a --emit-abi $TMPDIR/abi-routes",
+    "cargo run --release --offline --quiet --manifest-path $TMPDIR/sensitive-differential/Cargo.toml",
+    "$LASER verify $TMPDIR/stage/fixture_text.lsrk --lean --target=native64 --json",
+    "$LASER verify $TMPDIR/stage/fixture_text.lsrk --lean --target=wasm32 --json",
+    "$LASER test $TMPDIR/stage/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER build $TMPDIR/stage/fixture_text_tests.lsrk --release --lean --target=wasm32 -o $TMPDIR/fixture_text_tests.wasm",
+    "node $GROUP/../shared/oracle/wasm.mjs $TMPDIR/fixture_text_tests.wasm 5",
+    "$LASER build $TMPDIR/stage/fixture_text.lsrk --release --lean --static-lib $TMPDIR/abi-text/libfixture_text.a --emit-abi $TMPDIR/abi-text",
+    "cargo run --release --offline --quiet --manifest-path $TMPDIR/text-differential/Cargo.toml",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/fixture_text_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER build $TMPDIR/seeded/fixture_text.lsrk --release --lean --static-lib $TMPDIR/abi-text/libfixture_text.a --emit-abi $TMPDIR/abi-text",
+    "cargo run --release --offline --quiet --manifest-path $TMPDIR/text-differential/Cargo.toml",
+    "$LASER build $TMPDIR/stage/fixture_text.lsrk --release --lean --static-lib $TMPDIR/abi-text/libfixture_text.a --emit-abi $TMPDIR/abi-text",
+    "cargo run --release --offline --quiet --manifest-path $TMPDIR/text-differential/Cargo.toml"
+  ],
+  "support.lsrk": {
+    "native64": {
+      "approved": 89,
+      "residual": 41
+    },
+    "wasm32": {
+      "approved": 89,
+      "residual": 41
+    },
+    "tests": 5,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm_tests": 5,
+    "differential": {
+      "scripts": 3022,
+      "script_panics": 1003,
+      "failures": 3000,
+      "unpublished": 3019,
+      "port": 25
+    },
+    "refused": {
+      "script open": "tests",
+      "empty body": "tests",
+      "body start": "tests",
+      "close before next": "tests",
+      "missing gt": "tests",
+      "excess count": "tests",
+      "size compare": "tests",
+      "script ordinal": "tests",
+      "decimal digit": "tests",
+      "length byte": "tests",
+      "dot component": "tests",
+      "leading dot": "tests",
+      "root": "tests",
+      "component length": "tests",
+      "port id": "tests",
+      "second source": "tests"
+    }
+  },
+  "sensitive.lsrk": {
+    "native64": {
+      "approved": 28,
+      "residual": 13
+    },
+    "wasm32": {
+      "approved": 28,
+      "residual": 13
+    },
+    "tests": 6,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm_tests": 6,
+    "differential": {
+      "plans": 1621,
+      "nodes": 44859,
+      "sensitive": 884,
+      "slots": 6688,
+      "visit_frames": 233,
+      "kept_plans": 23,
+      "kept": 41,
+      "sources_refused": 20,
+      "variant_sources": 68,
+      "variants": 2010,
+      "variants_refused": 611
+    },
+    "refused": {
+      "text input type": "tests",
+      "control type": "tests",
+      "type property": "tests",
+      "autocomplete property": "tests",
+      "vertical tab": "tests",
+      "form feed": "tests",
+      "case fold": "tests",
+      "lower bound": "tests",
+      "cc prefix": "tests",
+      "off token": "tests",
+      "last token": "tests",
+      "token start": "tests",
+      "non-literal": "tests",
+      "string table": "tests",
+      "password word": "tests",
+      "type first": "tests",
+      "control autocomplete": "tests",
+      "any first": "tests"
+    }
+  },
+  "kept.lsrk": {
+    "native64": {
+      "approved": 85,
+      "residual": 61
+    },
+    "wasm32": {
+      "approved": 85,
+      "residual": 61
+    },
+    "tests": 4,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm_tests": 4,
+    "differential": {
+      "plans": 1621,
+      "nodes": 44859,
+      "sensitive": 884,
+      "slots": 6688,
+      "visit_frames": 233,
+      "kept_plans": 23,
+      "kept": 41,
+      "sources_refused": 20,
+      "variant_sources": 68,
+      "variants": 2010,
+      "variants_refused": 611
+    },
+    "refused": {
+      "each kind": "tests",
+      "input event": "tests",
+      "value property": "tests",
+      "stack verb": "tests",
+      "visit key": "tests",
+      "router byte": "tests",
+      "field operand": "tests",
+      "no router": "tests",
+      "first each": "tests",
+      "second each": "tests",
+      "frame count": "tests",
+      "only each": "tests",
+      "tab depth": "tests",
+      "second frame": "tests",
+      "tab key": "tests",
+      "tab subject": "tests",
+      "cycle": "tests",
+      "owned guard": "tests",
+      "sensitive guard": "tests",
+      "guard panic": "tests",
+      "text input": "tests",
+      "value slot": "tests",
+      "value return": "tests",
+      "frame panic": "tests",
+      "triple region": "tests"
+    }
+  },
+  "fixture_text.lsrk": {
+    "native64": {
+      "approved": 152,
+      "residual": 49
+    },
+    "wasm32": {
+      "approved": 152,
+      "residual": 49
+    },
+    "tests": 5,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm_tests": 5,
+    "differential": {
+      "distinct_narrow_gates": [
+        20000,
+        0
+      ],
+      "distinct_narrow_gates_true": [
+        89,
+        0
+      ],
+      "gate_references": [
+        20000,
+        0
+      ],
+      "gated_members": [
+        41,
+        0
+      ],
+      "member_selector": [
+        242,
+        0
+      ],
+      "replace_fixture": [
+        20000,
+        11305
+      ],
+      "stack_members": [
+        12078,
+        10255
+      ],
+      "stack_visit_loop": [
+        12078,
+        4144
+      ],
+      "window_members": [
+        12078,
+        10268
+      ]
+    },
+    "refused": {
+      "arm padding": "tests",
+      "child arms": "tests",
+      "root gate": "tests",
+      "root last": "tests",
+      "toggle text": "tests",
+      "empty pattern": "tests",
+      "one match": "tests",
+      "non-overlapping": "tests",
+      "carriage return": "tests",
+      "split past end": "tests",
+      "char boundary": "tests",
+      "two dropped": "tests",
+      "line join": "tests",
+      "loop header": "tests",
+      "gate state": "tests",
+      "gate follower": "tests",
+      "root gate slot": "tests",
+      "child gate slot": "tests",
+      "zero slot": "tests",
+      "slot letter": "tests",
+      "slot overflow": "tests",
+      "word upper": "differential"
+    }
+  }
+}

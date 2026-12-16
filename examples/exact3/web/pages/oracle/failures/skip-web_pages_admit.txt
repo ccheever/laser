@@ -1,7 +1,7 @@
 ---- head::seeded_cold_entry_declarations_refuse_invalid_urls_and_growth stdout ----
 seeded bypass web_pages_admit
 
-thread 'head::seeded_cold_entry_declarations_refuse_invalid_urls_and_growth' (thread) panicked at web/src/head.rs:555:5:
+thread 'head::seeded_cold_entry_declarations_refuse_invalid_urls_and_growth' (thread) panicked at web/src/head.rs:604:5:
 assertion `left == right` failed
   left: 1
  right: 2

@@ -44,14 +44,8 @@ impl Work {
         q[2]!=0
     }
 }
-pub(crate) fn zero_compressed_block(format:Format)->&'static [u8;16] {
-    static TABLE:[std::sync::OnceLock<[u8;16]>;16]=[const {std::sync::OnceLock::new()};16];
-    TABLE[format as usize].get_or_init(||{
-        let mut q=[format as u64,0,0];
-        assert_eq!(ffi::k::gv_commands_zero(&mut q).unwrap(),0);
-        let mut bytes=[0;16];
-        bytes[..8].copy_from_slice(&q[1].to_le_bytes());
-        bytes[8..].copy_from_slice(&q[2].to_le_bytes());
-        bytes
-    })
+pub(crate) fn zero_compressed_block(format:Format)->Vec<u8> {
+    let mut q=[format as u64,0,0];
+    assert_eq!(ffi::k::gv_commands_zero(&mut q).unwrap(),0);
+    [q[1].to_le_bytes(),q[2].to_le_bytes()].concat()
 }

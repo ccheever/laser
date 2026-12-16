@@ -33,10 +33,11 @@ fn cp_session_set_payload(edit roots: Arena[CpSessionNumber], edit slots: Arena[
 		if cp_session_owned(row): old=PlanValue(payload: row.pending, meta: row.value)
 	var value=plan_value_unit()
 	var write=op
-	if op==118:
+	if op==118 or op==228:
 		// Decode privately. Refusal preserves the old slot and its refs.
 		var r=plan_reader_new()
-		value=plan_value_from_bytes(edit slots:, edit cells:, edit r:, data: key)
+		if op==228: value=cp_runtime_decode(edit slots:, edit cells:, data: key, edit r:)
+		else: value=plan_value_from_bytes(edit slots:, edit cells:, edit r:, data: key)
 		let tag=plan_value_tag(value)
 		if r.error.tag==PLAN_CAPACITY: return 6
 		if tag==255: return 12
@@ -47,7 +48,7 @@ fn cp_session_set_payload(edit roots: Arena[CpSessionNumber], edit slots: Arena[
 	if status!=0:
 		let released=plan_value_release(edit slots:, cells:, v: value)
 		return status
-	if op==118:
+	if op==118 or op==228:
 		var row=roots.at(at)
 		row.value=value.meta
 		row.pending=value.payload

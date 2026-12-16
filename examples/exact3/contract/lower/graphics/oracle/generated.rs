@@ -113,6 +113,21 @@ pub(super) fn compare(l: &mut Lowerer) {
             unit,
             ws
         );
+        // One case in four joins pieces of refX and refY keywords, units,
+        // separators and unknown (NUL) text, so completions across an
+        // unknown piece and comma-separated fragments are compared.
+        let value = if next() % 4 == 0 {
+            let mut v = String::new();
+            for _ in 0..1 + next() % 4 {
+                v.push_str(pick!([
+                    "\0", "tom", "bot", "ttom", "botto", "bottom", "ft", "lef", "cen", "ter", "igh",
+                    "righ", "t", "op", "center", "TOP", "x", "1", "px", "em", ",", " ", ";", "e"
+                ]));
+            }
+            v
+        } else {
+            value
+        };
         let token = format!("t{}{}", i, ws);
         let tag = pick!([
             "circle", "rect", "path", "svg", "text", "g", "box", "feImage", "animate", "textPath",

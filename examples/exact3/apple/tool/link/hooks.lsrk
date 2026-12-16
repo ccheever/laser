@@ -1,0 +1,83 @@
+// Static Swift hook bodies belong to the K library.
+@export_abi
+pub fn at_link_hook(index: u32, edit dst: Slice[u8]) -> i64:
+	if index==0: return at_ordering_publish(s: b"@MainActor @inline(__always) func sliderViewType(_ view: SessionView, _ kind: UInt32) -> UIView.Type? { kind == SceneKind.range.rawValue ? SceneSlider.self : nil }\n@MainActor @inline(__always) func sliderFaceHook(_ view: SessionView, _ id: UInt32) { view.syncSliderFace(id) }\n", edit dst:)
+	if index==1: return at_ordering_publish(s: b"@MainActor @inline(__always) func refreshFaceHook(_ view: SessionView, _ id: UInt32) { view.syncRefresh(id) }\n@MainActor @inline(__always) func flushPendingBeginRefreshingHook(_ view: SessionView) { view.flushPendingBeginRefreshing() }\n@MainActor @inline(__always) func beginRefreshPostedTurnHook(_ view: SessionView) -> UInt64 { view.beginRefreshPostedTurn() }\n@MainActor @inline(__always) func reconcileRefreshHost(_ view: SessionView, _ turn: UInt64) { view.reconcileRefresh(completedTurn: turn) }\n@MainActor @inline(__always) func retireRefreshHook(_ view: SessionView, _ id: UInt32, _ child: UIView, _ keepingDisplay: Bool) { view.retireRefresh(id, child, keepingDisplay: keepingDisplay) }\n@MainActor @inline(__always) func resetRecycledRefreshHook(_ view: SessionView, _ id: UInt32, _ child: UIView) { view.resetRecycledRefresh(id, child) }\n@MainActor @inline(__always) func closeRefreshHost(_ view: SessionView) { view.detachRefreshHost() }\n", edit dst:)
+	if index==2: return at_ordering_publish(s: b"@MainActor @inline(__always) func switchViewType(_ view: SessionView) -> UIView.Type? { SceneSwitch.self }\n@MainActor @inline(__always) func makeSwitchViewHook(_ view: SessionView, _ type: UIView.Type) -> UIView? { guard type == SceneSwitch.self else { return nil }; let s = SceneSwitch(); s.host = view; return s }\n@MainActor @inline(__always) func switchFaceHook(_ view: SessionView, _ id: UInt32) { view.syncSwitchFace(id) }\nextension SessionView { func switchAccent(_ snapshot: Snapshot, _ id: UInt32) -> UIColor? { nil } }\n", edit dst:)
+	if index==3: return at_ordering_publish(s: b"@MainActor @inline(__always) func switchViewType(_ view: SessionView) -> UIView.Type? { SceneSwitch.self }\n@MainActor @inline(__always) func makeSwitchViewHook(_ view: SessionView, _ type: UIView.Type) -> UIView? { guard type == SceneSwitch.self else { return nil }; let s = SceneSwitch(); s.host = view; return s }\n@MainActor @inline(__always) func switchFaceHook(_ view: SessionView, _ id: UInt32) { view.syncSwitchFace(id) }\nextension SessionView { func switchAccent(_ snapshot: Snapshot, _ id: UInt32) -> UIColor? { var at = Int64(id); while at >= 0 { if let scope: ExactSceneColourScope = snapshot.row(UInt32(at), .colourscope), let accent = SceneScopeAccent(rawValue: scope.accent), accent != .inherit { return accent == .rgba ? packedControlColour(scope.light, scope.dark) : nil }; at = snapshot.parent(at) }; return nil } }\n", edit dst:)
+	return 0
+
+const at_link_blur_0: Slice[u8]=b"@MainActor @inline(__always) func foregroundGlyphType(_ base: UIView.Type) -> UIView.Type { base }\n"
+const at_link_blur_1: Slice[u8]=b"@MainActor func foregroundTextType(_ host: SessionView, _ id: UInt32, _ base: UIView.Type) -> UIView.Type { host.blurLabelType(id, base) }\n@MainActor func applyForegroundBlur(_ host: SessionView, _ id: UInt32) { host.configureBlurLabel(id) }\n"
+const at_link_blur_2: Slice[u8]=b"@MainActor @inline(__always) func foregroundTextType(_ host: SessionView, _ id: UInt32, _ base: UIView.Type) -> UIView.Type { base }\n@MainActor @inline(__always) func applyForegroundBlur(_ host: SessionView, _ id: UInt32) {}\n"
+
+@export_abi
+pub fn at_link_prefix(image: bool, edit dst: Slice[u8]) -> i64:
+	if image: return at_ordering_publish(s: b"exact_images_clock_shown_", edit dst:)
+	return at_ordering_publish(s: b"exact_clock_shown_", edit dst:)
+
+// Last field holds generated Swift, even when no source is selected.
+@export_abi
+pub fn at_link_blur(universal, used, tier: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var b: Arena[u8]=arena_new(0)
+	if universal or used:
+		if not at_link_add(edit b:, s: b"apple/foreground/ForegroundBlur.swift\x00"): return 0
+		if tier:
+			if not at_link_add(edit b:, s: b"apple/foreground/BlurredGlyphTextView.swift\x00"): return 0
+		else:
+			if not at_link_add(edit b:, s: at_link_blur_0): return 0
+		if not at_link_add(edit b:, s: at_link_blur_1): return 0
+	else:
+		if not b.push(0) or not at_link_add(edit b:, s: at_link_blur_2): return 0
+	return at_ordering_publish(s: b.as_slice(), edit dst:)
+
+fn at_link_source(edit b: Arena[u8], path: Slice[u8]) -> bool:
+	if b.len!=0 and not b.push(0): return false
+	return at_link_add(edit b:, s: path)
+
+// An empty list is a successful zero-length prefix.
+@export_abi
+pub fn at_link_text(styles, typography, reloadable, trim: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var b: Arena[u8]=arena_new(0)
+	if styles:
+		if not at_link_source(edit b:, path: b"apple/swift/TextStyle.swift"): return -1
+		if not at_link_source(edit b:, path: b"apple/swift/TextMeasurement.swift"): return -1
+		if typography:
+			if not at_link_source(edit b:, path: b"apple/swift/TextMeasureTypography.swift"): return -1
+		else:
+			if not at_link_source(edit b:, path: b"apple/swift/TextMeasureLabel.swift"): return -1
+	if typography:
+		if not at_link_source(edit b:, path: b"apple/swift/Typography.swift"): return -1
+		if reloadable or trim:
+			if not at_link_source(edit b:, path: b"apple/swift/TextBox.swift"): return -1
+	return at_ordering_publish(s: b.as_slice(), edit dst:)
+
+fn at_link_target(edit b: Arena[u8], simulator: bool, version: Slice[u8]) -> bool:
+	if not at_link_add(edit b:, s: b"arm64-apple-ios") or not at_link_add(edit b:, s: version): return false
+	if simulator and not at_link_add(edit b:, s: b"-simulator"): return false
+	return b.push(0) and at_link_add(edit b:, s: version)
+
+@export_abi
+pub fn at_link_deployment(simulator: bool, kind: u32, version: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if kind>2 or not at_link_text_ok(version): return 0
+	let floor: Slice[u8]=b"16.0"
+	let result=at_link_stamp_minimum(kind:, requested: version, has_floor: true, floor:)
+	var b: Arena[u8]=arena_new(0)
+	if result==1:
+		if not at_link_target(edit b:, simulator:, version:): return 0
+	else if result==2:
+		if not at_link_target(edit b:, simulator:, version: floor): return 0
+	else if result==4:
+		if not at_link_add(edit b:, s: b"stamp.invalid-version: host.ios.minimumOS must be a string"): return 0
+	else if result==5:
+		if not at_link_add(edit b:, s: b"stamp.invalid-version: invalid MinimumOSVersion "): return 0
+		if not at_ordering_quote(s: version, edit buf: b): return 0
+		if not at_link_add(edit b:, s: b"; expected 1 to 3 dot-separated numeric components"): return 0
+	else:
+		if not at_link_add(edit b:, s: b"stamp.minimum-os-too-low: host.ios.minimumOS "): return 0
+		if not at_ordering_quote(s: version, edit buf: b): return 0
+		if not at_link_add(edit b:, s: b" < host minimum 16.0"): return 0
+	return at_ordering_publish(s: b.as_slice(), edit dst:)

@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-window_cases/oracle/replay.lsrk	14	1	not	(removed)	refused	11	if not cp_index_allocate(edit s:, edit nodes:, n: base): return 1
-window_cases/oracle/replay.lsrk	17	1	<	<=	refused	14	while pos<data.len:
-window_cases/oracle/replay.lsrk	17	1	pos<data.len	false	refused	5	while pos<data.len:
-window_cases/oracle/replay.lsrk	26	1	false	true	SURVIVED	11	var rebuild=false
-window_cases/oracle/replay.lsrk	33	1	!=	==	refused	11	if measured!=2: leaf.measured=as_u64(measured)
-window_cases/oracle/replay.lsrk	33	1	measured!=2	true	refused	12	if measured!=2: leaf.measured=as_u64(measured)
-window_cases/oracle/replay.lsrk	33	1	measured!=2	false	refused	12	if measured!=2: leaf.measured=as_u64(measured)
-window_cases/oracle/replay.lsrk	35	1	>	>=	SURVIVED	13	if stop-first>base/32: rebuild=true
-window_cases/oracle/replay.lsrk	35	1	stop-first>base/32	false	refused	12	if stop-first>base/32: rebuild=true
-window_cases/oracle/replay.lsrk	35	1	stop-first>base/32	true	SURVIVED	13	if stop-first>base/32: rebuild=true
-window_cases/oracle/replay.lsrk	39	1	!=	==	refused	11	if old.bits==0 and old.measured!=CP_UNUSED: s.zeros-=1
-window_cases/oracle/replay.lsrk	39	1	and	or	refused	12	if old.bits==0 and old.measured!=CP_UNUSED: s.zeros-=1
-window_cases/oracle/replay.lsrk	40	1	leaf.bits==0 and measured!=2	false	refused	17	if leaf.bits==0 and measured!=2: s.zeros+=1
-window_cases/oracle/replay.lsrk	40	1	!=	==	refused	13	if leaf.bits==0 and measured!=2: s.zeros+=1
-window_cases/oracle/replay.lsrk	40	1	leaf.bits==0 and measured!=2	true	refused	11	if leaf.bits==0 and measured!=2: s.zeros+=1
-window_cases/oracle/replay.lsrk	40	1	and	or	refused	10	if leaf.bits==0 and measured!=2: s.zeros+=1
-window_cases/oracle/replay.lsrk	42	1	not rebuild	false	refused	12	if not rebuild:
-window_cases/oracle/replay.lsrk	43	1	not	(removed)	refused	10	if not cp_index_update(edit s:, edit nodes:, at:, both: true): return 2
-window_cases/oracle/replay.lsrk	43	1	not cp_index_update(edit s:, edit nodes:, at:, both: true)	true	refused	17	if not cp_index_update(edit s:, edit nodes:, at:, both: true): return 2
-window_cases/oracle/replay.lsrk	44	1	rebuild	true	SURVIVED	16	if rebuild:
-window_cases/oracle/replay.lsrk	44	1	rebuild	false	refused	12	if rebuild:
-window_cases/oracle/replay.lsrk	45	1	not	(removed)	refused	11	if not cp_index_rebuild(edit s:, edit nodes:): return 3
-window_cases/oracle/replay.lsrk	45	1	not cp_index_rebuild(edit s:, edit nodes:)	true	refused	13	if not cp_index_rebuild(edit s:, edit nodes:): return 3
-window_cases/oracle/replay.lsrk	46	1	<	<=	refused	1	for q in 0..<calls:
-window_cases/oracle/replay.lsrk	52	1	!=	==	refused	12	if msg[8]!=data.read_u64_le(pos): return step*10+1
-window_cases/oracle/replay.lsrk	52	1	msg[8]!=data.read_u64_le(pos)	true	refused	8	if msg[8]!=data.read_u64_le(pos): return step*10+1
-window_cases/oracle/replay.lsrk	53	1	msg[9]!=data.read_u64_le(pos+8)	true	refused	8	if msg[9]!=data.read_u64_le(pos+8): return step*10+2
-window_cases/oracle/replay.lsrk	54	1	status!=data.read_u32_le(pos+16)	true	refused	7	if status!=data.read_u32_le(pos+16): return step*10+3
-window_cases/oracle/replay.lsrk	54	1	status!=data.read_u32_le(pos+16)	false	refused	14	if status!=data.read_u32_le(pos+16): return step*10+3
-window_cases/oracle/replay.lsrk	56	1	status!=0	false	refused	13	if status!=0: continue
-window_cases/oracle/replay.lsrk	58	1	msg[i]!=data.read_u64_le(pos)	true	refused	11	if msg[i]!=data.read_u64_le(pos): return step*10+4+i
-window_cases/oracle/replay.lsrk	58	1	!=	==	refused	11	if msg[i]!=data.read_u64_le(pos): return step*10+4+i
-window_cases/oracle/replay.lsrk	60	1	msg[3]>0xffffffff	true	refused	10	if msg[3]>0xffffffff: return step*10+7
-window_cases/oracle/replay.lsrk	60	1	>	>=	SURVIVED	15	if msg[3]>0xffffffff: return step*10+7
-window_cases/oracle/replay.lsrk	62	1	<	<=	refused	1	for i in 0..<count:
-window_cases/oracle/replay.lsrk	64	1	!=	==	refused	11	if cp_index_message(edit s:, edit saved:, edit nodes:, edit bytes:, edit undo:, edit ranges:, op: 34, key: b"", ends: ends.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return step*10+8
-window_cases/oracle/replay.lsrk	64	1	cp_index_message(edit s:, edit saved:, edit nodes:, edit bytes:, edit undo:, edit ranges:, op: 34, key: b"", ends: ends.as_slice().take(0), edit msg: msg.as_mut_slice())!=0	true	refused	10	if cp_index_message(edit s:, edit saved:, edit nodes:, edit bytes:, edit undo:, edit ranges:, op: 34, key: b"", ends: ends.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return step*10+8
-window_cases/oracle/replay.lsrk	64	1	cp_index_message(edit s:, edit saved:, edit nodes:, edit bytes:, edit undo:, edit ranges:, op: 34, key: b"", ends: ends.as_slice().take(0), edit msg: msg.as_mut_slice())!=0	false	refused	11	if cp_index_message(edit s:, edit saved:, edit nodes:, edit bytes:, edit undo:, edit ranges:, op: 34, key: b"", ends: ends.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return step*10+8
-window_cases/oracle/replay.lsrk	65	1	msg[0]!=data.read_u64_le(pos)	true	refused	9	if msg[0]!=data.read_u64_le(pos): return step*10+9
-window_cases/oracle/replay.lsrk	65	1	!=	==	refused	11	if msg[0]!=data.read_u64_le(pos): return step*10+9
+window_cases/oracle/replay.lsrk	9	1	>	>=	refused	16	if n>8: return 4
+window_cases/oracle/replay.lsrk	12	1	<	<=	refused	0	for i in 0..<n:
+window_cases/oracle/replay.lsrk	16	1	!=	==	refused	7	if cp_size_index_new(edit s:, edit nodes:, estimate:)!=0: return 5
+window_cases/oracle/replay.lsrk	16	1	cp_size_index_new(edit s:, edit nodes:, estimate:)!=0	true	refused	6	if cp_size_index_new(edit s:, edit nodes:, estimate:)!=0: return 5
+window_cases/oracle/replay.lsrk	19	1	!=	==	refused	7	if cp_size_index_replace_keys(edit s:, edit nodes:, edit bytes:, key_data: keys, ends: ends.as_slice().take(n), edit msg: msg.as_mut_slice())!=0: return 6
+window_cases/oracle/replay.lsrk	21	1	cp_index_resize(edit s:, edit nodes:, edit bytes:, estimate: f64_from_bits(estimate), gap: f64_from_bits(gap), kept: ends.as_slice().take(0))!=0	true	refused	7	if cp_index_resize(edit s:, edit nodes:, edit bytes:, estimate: f64_from_bits(estimate), gap: f64_from_bits(gap), kept: ends.as_slice().take(0))!=0: return 7
+window_cases/oracle/replay.lsrk	21	1	!=	==	refused	7	if cp_index_resize(edit s:, edit nodes:, edit bytes:, estimate: f64_from_bits(estimate), gap: f64_from_bits(gap), kept: ends.as_slice().take(0))!=0: return 7
+window_cases/oracle/replay.lsrk	39	1	base==0	true	refused	7	if base==0:
+window_cases/oracle/replay.lsrk	39	1	==	!=	refused	7	if base==0:
+window_cases/oracle/replay.lsrk	51	1	msg[9]!=data.read_u64_le(pos+8)	false	refused	7	if msg[9]!=data.read_u64_le(pos+8): return step*10+2
+window_cases/oracle/replay.lsrk	52	1	status!=data.read_u32_le(pos+16)	true	refused	6	if status!=data.read_u32_le(pos+16): return step*10+3
+window_cases/oracle/replay.lsrk	52	1	status!=data.read_u32_le(pos+16)	false	refused	7	if status!=data.read_u32_le(pos+16): return step*10+3
+window_cases/oracle/replay.lsrk	54	1	status!=0	true	refused	7	if status!=0: continue
+window_cases/oracle/replay.lsrk	56	1	!=	==	refused	7	if msg[i]!=data.read_u64_le(pos): return step*10+4+i
+window_cases/oracle/replay.lsrk	56	1	msg[i]!=data.read_u64_le(pos)	false	refused	6	if msg[i]!=data.read_u64_le(pos): return step*10+4+i
+window_cases/oracle/replay.lsrk	58	1	msg[3]>0xffffffff	false	SURVIVED	15	if msg[3]>0xffffffff: return step*10+7
+window_cases/oracle/replay.lsrk	60	1	<	<=	refused	0	for i in 0..<count:
+window_cases/oracle/replay.lsrk	62	1	cp_index_message(edit s:, edit saved:, edit nodes:, edit bytes:, edit undo:, edit ranges:, op: 34, key: b"", ends: ends.as_slice().take(0), edit msg: msg.as_mut_slice())!=0	false	refused	7	if cp_index_message(edit s:, edit saved:, edit nodes:, edit bytes:, edit undo:, edit ranges:, op: 34, key: b"", ends: ends.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return step*10+8
+window_cases/oracle/replay.lsrk	62	1	!=	==	refused	6	if cp_index_message(edit s:, edit saved:, edit nodes:, edit bytes:, edit undo:, edit ranges:, op: 34, key: b"", ends: ends.as_slice().take(0), edit msg: msg.as_mut_slice())!=0: return step*10+8
+window_cases/oracle/replay.lsrk	63	1	!=	==	refused	7	if msg[0]!=data.read_u64_le(pos): return step*10+9
+window_cases/oracle/replay.lsrk	63	1	msg[0]!=data.read_u64_le(pos)	false	refused	7	if msg[0]!=data.read_u64_le(pos): return step*10+9
+window_cases/oracle/replay.lsrk	81	1	pos<24	false	refused	7	if pos<24: return pos
+window_cases/oracle/replay.lsrk	83	1	not cp_index_allocate(edit s:, edit nodes:, n: base)	false	refused	6	if not cp_index_allocate(edit s:, edit nodes:, n: base): return 1
+window_cases/oracle/replay.lsrk	83	1	not cp_index_allocate(edit s:, edit nodes:, n: base)	true	refused	6	if not cp_index_allocate(edit s:, edit nodes:, n: base): return 1
+window_cases/oracle/replay.lsrk	86	1	pos<data.len	false	refused	6	while pos<data.len:
+window_cases/oracle/replay.lsrk	88	1	base!=0	true	refused	7	if base!=0:
+window_cases/oracle/replay.lsrk	98	1	false	true	refused	7	var rebuild=false
+window_cases/oracle/replay.lsrk	108	1	<	<=	refused	0	for i in first..<stop:
+window_cases/oracle/replay.lsrk	111	1	!=	==	refused	7	if old.bits==0 and old.measured!=CP_UNUSED: s.zeros-=1
+window_cases/oracle/replay.lsrk	111	1	old.bits==0 and old.measured!=CP_UNUSED	true	refused	7	if old.bits==0 and old.measured!=CP_UNUSED: s.zeros-=1
+window_cases/oracle/replay.lsrk	111	1	old.bits==0 and old.measured!=CP_UNUSED	false	refused	15	if old.bits==0 and old.measured!=CP_UNUSED: s.zeros-=1
+window_cases/oracle/replay.lsrk	111	1	==	!=	refused	7	if old.bits==0 and old.measured!=CP_UNUSED: s.zeros-=1
+window_cases/oracle/replay.lsrk	112	1	leaf.bits==0 and measured!=2	true	refused	7	if leaf.bits==0 and measured!=2: s.zeros+=1
+window_cases/oracle/replay.lsrk	112	1	and	or	refused	7	if leaf.bits==0 and measured!=2: s.zeros+=1
+window_cases/oracle/replay.lsrk	114	1	not rebuild	true	SURVIVED	17	if not rebuild:
+window_cases/oracle/replay.lsrk	114	1	not rebuild	false	refused	7	if not rebuild:
+window_cases/oracle/replay.lsrk	120	1	and	or	refused	15	else if base!=0 and not cp_index_finite(f64_from_bits(nodes.at(1).bits)): return 2
+window_cases/oracle/replay.lsrk	120	1	base!=0 and not cp_index_finite(f64_from_bits(nodes.at(1).bits))	true	refused	7	else if base!=0 and not cp_index_finite(f64_from_bits(nodes.at(1).bits)): return 2
+window_cases/oracle/replay.lsrk	120	1	!=	==	refused	7	else if base!=0 and not cp_index_finite(f64_from_bits(nodes.at(1).bits)): return 2
+window_cases/oracle/replay.lsrk	122	1	result!=0	false	refused	7	if result!=0: return result

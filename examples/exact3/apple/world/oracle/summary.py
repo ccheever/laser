@@ -23,14 +23,11 @@ def summarize():
             skipped.update(re.findall(r'#\[cfg\([^\n]*target_vendor = "apple"[^\n]*\]\s*#\[test\]\s*fn (\w+)',f.read_text()))
         evidence['stock']['skipped']=sorted(skipped)
     cases=evidence['integration']['exact-apple-world']
-    failures=set(cases['failed'])
-    reference=set(evidence['stock']['failed'])
-    same_total=(cases['passed']+len(failures)==evidence['stock']['passed']+len(reference))
-    evidence['failure_comparison']=dict(common=sorted(failures & reference),
-        integrated_only=sorted(failures-reference),stock_only=sorted(reference-failures),
-        same_total=same_total,matched=same_total and failures==reference)
-    print('failure comparison',evidence['failure_comparison'])
-    evidence['ok']=evidence['ok'] and same_total and not (failures-reference)
+    from parity import comparison,repeat_match
+    evidence['failure_comparison']=comparison(evidence['stock'],cases)
+    assert evidence['failure_comparison']==cases['comparison']
+    evidence['ok']=evidence['ok'] and evidence['failure_comparison']['ok']
+    evidence['strict_pass']=all(row['ok'] for row in evidence['integration'].values()) and evidence['stock']['ok'] and evidence['stock']['dependent']['ok']
     external={'d33_release_tick_p95_stays_within_d9_planar_and_spatial_bars',
         'seeded_uniform_clear_stub_is_refused','swift_controller_snapshots_follow_mount_and_view_lifetimes',
         'host::headless::tests::the_headless_wait_reads_the_clock_the_host_reports',
@@ -52,7 +49,14 @@ def summarize():
         totals=Counter(r['arm'] for r in results)
         evidence[label]=dict(test=report['test'],flags=report['flags'],runs=totals,
                              passed={arm:passes[arm] for arm in totals})
-        evidence['ok']=evidence['ok'] and bool(results) and totals==passes
+        if label=='anchors':
+            ok=totals==Counter(stock=20,integrated=20,traced=20) and totals==passes
+        else:
+            ok=repeat_match(results)
+        evidence[label]['ok']=ok
+        evidence['ok']=evidence['ok'] and ok
+        evidence['strict_pass']=evidence['strict_pass'] and totals==passes
+    evidence['strict_pass']=evidence['strict_pass'] and evidence['ok']
     output.write_text(json.dumps(evidence,indent=2)+'\n')
     print('combined check', 'passed' if evidence['ok'] else 'failed')
     return evidence['ok']

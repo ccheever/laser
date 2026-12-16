@@ -1,18 +1,26 @@
-// Each foreign slice has an independent element count. Only pass lengths
-// that fit, even for operations that could return before looking at the text.
-fn initial_words(lengths: [usize; 4]) -> Option<u32> {
-    let [s, arg, kinds, faces] = lengths;
-    if lengths.into_iter().any(|n| n > u32::MAX as usize) {
-        return None;
-    }
-    let estimate = 96 * s as u64 + 64 * (arg as u64 + kinds as u64 + faces as u64);
-    Some(4096 + estimate.min(8192) as u32)
+mod pg {
+    include!(concat!(env!("D"), "/k/pg.rs"));
 }
-fn grow(words: u32, minimum: u32) -> Option<u32> {
-    let next = minimum.max(words.saturating_mul(2));
-    (next > words).then_some(next)
+#[link(name = "pg", kind = "static")]
+extern "C" {}
+
+const BANK: usize = u32::MAX as usize;
+
+fn initial_words([n, arg, kinds, faces]: [usize; 4]) -> Option<u32> {
+    std::num::NonZeroU32::new(
+        pg::pg_initial(
+            n as u64,
+            arg as u64,
+            kinds as u64,
+            faces as u64,
+            BANK as u32,
+        )
+        .unwrap(),
+    )
+    .map(|v| v.get())
 }
 
-fn apply_carry(carry: u64) {
-    let _ = u32::MAX + u32::try_from(carry).unwrap();
+#[cfg(test)]
+fn grow(words: u32, minimum: u32) -> Option<u32> {
+    std::num::NonZeroU32::new(pg::pg_grow(words, minimum).unwrap()).map(|v| v.get())
 }

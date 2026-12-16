@@ -1,0 +1,19 @@
+from "types.lsrk" import RcPlaced
+
+// The last two rectangle words are right and bottom in the report API.
+// Copy the payloads exactly, including signed zeros and unquiet NaNs.
+@export_abi
+pub fn rc_placed_new(left,top,right,bottom,depth: u32) -> RcPlaced:
+	facets no_gc
+	certify no_alloc, no_trap
+	return RcPlaced(x: left,y: top,width: right,height: bottom,depth:,layer: 0,tint: 0xffffffff)
+
+@export_abi
+pub fn rc_placed_layer(edit placed: RcPlaced, layer: i32) -> bool:
+	placed.layer=layer
+	return true
+
+@export_abi
+pub fn rc_placed_tint(edit placed: RcPlaced, tint: u32) -> bool:
+	placed.tint=tint
+	return true

@@ -1,10 +1,17 @@
 ## For the lead
 
 Remove the eight artifacts placeholders from loop/coverage.csv when
-integrating this directory. No shared record edits requested.
-The merge at 9103dc16d5 also has placeholders for inventory, policy and
-storage. The first reported overlapping group is inventory. The lead
-driver now handles the digest and BaseJsonStep staging.
+integrating this directory. Keep LoPlan and LoGuard unchanged. Please publish a dispatch
+snapshot lease keyed by LoPlan.snapshots, with generation, retain
+on for_command, release after the last in-flight command and drop
+on cancellation. A backing table of LoLease rows and a final
+unlink request would allow removal of the Rust Arc<TempPath> owner.
+At 2eb275736a the first overlapping group is artifacts. The joined
+build separately fails on replay.lsrk line 5, missing json.lsrk.
+In group_source, route imports of json, pull, radix and ignore from
+replay and trace through process.lsrk when the copy matches process's
+vendor/base. The separate probe in oracle/children/join.py tests this
+in scratch. The lead's combined check and source files are untouched.
 
 The production module imports the common lo_digest and lo_output_fold.
 The former replaces the local workspace digest frame. Plan::execute
@@ -30,6 +37,16 @@ process result. Callback 20 drains nested groups. The standalone build
 stages the actual process functions lo_process_put and lo_process_shell
 from unchanged copies of commands and effects, plus the JSON sources.
 
+The dispatch request from the earlier commit is resolved at
+2eb275736a. The recorded settings and callback readings use the
+published processor, setting, sampling, readings and step entries.
+The original fixtures and worker callbacks stay in the Rust test.
+
+Please expose a streaming digest interface or a digest continuation
+record for the two length-framed spans in workspace_directory. A loan
+for the whole framed message drops the last 25 possible input sizes.
+The isolated guard in repro/digest.lsrk demonstrates the bound.
+
 ## Interfaces for units and dispatch
 
 Import lo_artifacts_key, lo_artifacts_relative, lo_artifacts_directory,
@@ -49,3 +66,16 @@ and record exercise in scratch. It does not skip or replace the lead
 ledger check in the actual combined command. Before the new shared
 modules landed, the earlier graph required a local BaseJsonStep import
 fix and routing of JSON exports. Those workarounds are retired.
+
+
+## Interfaces for replay and trace
+
+Replay can use lo_artifacts_policy bit zero for undeclared,
+lo_artifacts_key for Plan::key and lo_artifacts_directory for
+workspace_directory. Suppress the key for a mismatched workspace.
+For trace, lo_artifacts_environment emits a removal for
+EXACT_TEST_BOOTED_SIMULATOR and the simulator reservation flag.
+lo_artifacts_script with mode 2 emits the tested xcrun wrapper.
+Its simctl create and boot cases exit 125 without a reservation.
+The wrapper keeps the trace path and invokes the inherited tool on
+success. There is no separate lo_artifacts_simctl query.

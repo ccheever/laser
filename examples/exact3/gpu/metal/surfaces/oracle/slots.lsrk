@@ -1,3 +1,4 @@
+from "gm_surface.lsrk" import GmSurfaceState, gm_surface_resize, gm_surface_fits
 from "arena_ops.lsrk" import gm_host_layer_append, gm_host_layer_get, gm_host_layer_exchange, gm_device_thread_append, gm_device_thread_get, gm_device_thread_exchange, gm_window_size_append, gm_window_size_exchange, gm_window_size_get, gm_session_append, gm_session_get, gm_session_exchange
 from "gm_surface_slots.lsrk" import gm_surfaces_release_view, gm_surfaces_reserve, gm_surfaces_issue, gm_surfaces_complete, gm_surfaces_failure, gm_surfaces_session, gm_surfaces_texture, gm_surfaces_pick, gm_surfaces_stop_at, gm_surfaces_enable, gm_surfaces_listen, gm_surfaces_deliver, gm_surfaces_log
 from "shared.lsrk" import GmLayer, GmSession, GmObject, GmSnapshotSink, GmPending
@@ -136,3 +137,33 @@ pub fn test_gm_surfaces_view_release() -> bool:
 	view.layer=0
 	let prior=gm_host_layer_exchange(edit rows:,at: 0,value: view)
 	return prior.layer==7 and not gm_surfaces_release_view(layer: view,main: true)
+
+pub fn test_gm_surfaces_resize_misses() -> bool:
+	var row=GmSurfaceState(id: 7,width: 4,height: 3,shown: true,timeout: false,misses: 4)
+	if not gm_surface_resize(edit state: row,width: 4,height: 3) or row.misses!=4: return false
+	if not gm_surface_resize(edit state: row,width: 5,height: 3) or row.misses!=0: return false
+	if row.width!=5 or row.height!=3: return false
+	row.misses=255
+	if not gm_surface_resize(edit state: row,width: 5,height: 4) or row.misses!=0: return false
+	return row.width==5 and row.height==4
+
+pub fn test_gm_surfaces_fits_pending() -> bool:
+	var row=GmSurfaceState(id: 7,width: 4,height: 3,shown: true,timeout: false,misses: 0)
+	if gm_surface_fits(state: row,width: 4,height: 3,pending: true,fits: false): return false
+	if not gm_surface_fits(state: row,width: 5,height: 3,pending: true,fits: true): return false
+	if not gm_surface_fits(state: row,width: 4,height: 3,pending: false,fits: false): return false
+	if gm_surface_fits(state: row,width: 5,height: 3,pending: false,fits: true): return false
+	if gm_surface_fits(state: row,width: 4,height: 5,pending: false,fits: true): return false
+	if gm_surface_fits(state: row,width: 0,height: 3,pending: true,fits: true): return false
+	if gm_surface_fits(state: row,width: 4,height: 0,pending: true,fits: true): return false
+	row.shown=false
+	return not gm_surface_fits(state: row,width: 4,height: 3,pending: true,fits: true)
+
+pub fn test_gm_surfaces_paced_source() -> bool:
+	let slot=GmExecutorSlot(pending: 0,lock: 1)
+	let update=GmPending(update: 0,drawable: 0,run: 0)
+	if gm_surfaces_pick(slot:,update:,source: 2,supplied: false,free: false)!=1: return false
+	if gm_surfaces_pick(slot:,update:,source: 2,supplied: true,free: false)!=2: return false
+	if gm_surfaces_pick(slot:,update:,source: 1,supplied: false,free: false)!=0: return false
+	if gm_surfaces_pick(slot:,update:,source: 0,supplied: true,free: false)!=0: return false
+	return gm_surfaces_pick(slot:,update:,source: 0,supplied: false,free: true)==1

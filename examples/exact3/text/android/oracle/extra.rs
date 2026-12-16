@@ -283,3 +283,58 @@ fn exchanged_fonts() {
     b.shape(&request("hello"));
     assert!(!b.bridge.request.is_empty());
 }
+
+// Reusing a fallback must consume the newest matching window first.
+// Repeated text and a changing host make both ordering and consumption visible.
+struct Distinct(u32);
+impl AndroidShaperBridge for Distinct {
+    fn shape_run(&mut self, q: &HostShapeRequest<'_>) -> HostShapedRun {
+        self.0 += 1;
+        if self.0 == 4 {
+            assert_eq!(q.face_key, "stack:|Display:italic");
+        }
+        let mut run = Extra(1).shape_run(q);
+        for (i, glyph) in run.glyphs.iter_mut().enumerate() {
+            glyph.id = self.0 * 100 + i as u32;
+        }
+        run
+    }
+    fn font_metrics(&mut self, _: &str, _: f32, _: u16) -> FontMetrics {
+        unreachable!()
+    }
+    fn word_boundaries(&mut self, _: &str, _: &str) -> Option<Vec<usize>> {
+        unreachable!()
+    }
+    fn provider_version(&self) -> String {
+        unreachable!()
+    }
+}
+fn audit_cases() {
+    let mut a = Probe::new(Distinct(0));
+    let style = FontStyle {
+        font: FontId(0),
+        size: 12.,
+        weight: 400,
+        features: FeatureSetId(0),
+    };
+    let mut q = request("abc");
+    q.font = FontId(0).at_size(style.size);
+    for _ in 0..2 {
+        a.fallback("abc", &style, Lang(0));
+    }
+    for id in [200, 100, 300] {
+        let run = a.shape(&q);
+        assert_eq!(
+            run.glyphs.iter().map(|g| g.id).collect::<Vec<_>>(),
+            [id, id + 1, id + 2]
+        );
+    }
+    a.inner
+        .fonts
+        .register_custom_stack(9, vec!["family:".into(), "Display".into()]);
+    a.log(vec![3, 9, 7, 7], "family:Display", vec![1]);
+    q.font = FontId::custom_stack(9, true).at_size(style.size);
+    a.shape(&q);
+    assert_eq!(a.bridge.host.0, 4);
+    a.catalogue();
+}

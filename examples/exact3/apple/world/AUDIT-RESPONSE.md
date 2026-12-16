@@ -1,117 +1,107 @@
-# Response to the Apple world audit
+# Second independent audit of Apple world
 
-For the subsequent Update 7 run see [the current report](REPORT.md).
-The counts below describe the earlier audit response.
+The reviewer confirmed the four complete source files at rung 2.
+The three partial source files, five replayed tests and three partial
+tests keep their classifications. No K answer differed from Rust in the
+reviewer's 102 edge cases or ten million generated comparisons. The
+reviewer's ten K faults were all refused. The accepted fault was in a
+handwritten Rust caller.
 
-The review of `49a000de2` confirmed four complete and three partial
-source files at rung 2. It found no wrong K answer in its 103 extra
-inputs and no surviving K mutation in its 14 cases. It did find two
-reproduction problems and an adapter fault that the old checks missed.
-The following results use Laser `9d7587d8` and Exact3 `fa6a2bcc0b30`.
+The Linux review covered revision 31a620780c. Its unmodified and
+integrated Apple suites each passed 62/62 and the conditional build
+passed 59/59. Chronobounce passed 5/6 without a usable GPU. Those are
+the reviewer's observations. The [current results](REPORT.md) and
+[evidence](evidence.json) are from macOS arm64 on compiler 3214567e.
+The earlier response remains in the history at a0655ea917.
 
-## F1 — clean checkout
+## F1. Cargo paths through a symlink
 
-I reproduced the assertion on `vendor/game/core/content/authoring.lsrk`.
-The old check compared every archived dependency with its live sibling,
-including files absent from the join. I refreshed the eleven changed
-files and added three from the integrated dependency tree. The check
-now validates the complete 300-file inventory and its SHA-256 digests
-against [the committed manifest](vendor.sha256). All six base files
-must separately match the newest snapshot, currently 006. A scratch
-copy passed these checks. Appending a newline to the archived authoring
-file made the same check fail with that file's name.
+Both repeat drivers now use [one resolver](oracle/paths.py). It resolves
+the logged executable and the target, checks the file and expected
+binary name and rejects a canonical path outside the target. The
+[regression test](oracle/regressions.py) accepts the target through a
+symlink and refuses a symlink inside that target pointing out of it.
+The full run used a clean checkout with CARGO_TARGET_DIR set to a
+directory symlink. No profile or deps directory is assumed.
 
-I ran `./check.sh` from a clean local clone of `a83d569af`, with just
-Apple world and base selected under Exact3, the lane variables unset,
-a fresh Laser cache and separate output directories. Cargo reused
-its offline cache. Neither the game nor the GPU sibling was present.
-The check reached the final summary. The full suite outcome and the
-remaining Metal failure are recorded below.
+## F2. Mutation evidence on the current pin
 
-## F2 — leave tracked evidence alone
+[Survey reuse](oracle/survey.py) requires the current K_PIN in the
+stamp and in the result. The digest includes the implementation,
+shared types, focused replay, original vectors and answers, survivor
+notes, harness sources and vendor inventory. A changed pin invalidates
+the entry. In a scratch check with the process launcher intercepted,
+all 17 current entries were reused. Changing only the environment pin
+requested kmutate at the first file. No survey in this snapshot relies
+on compiler 9d7587d8.
 
-The runner writes harvested Rust answers, current evidence and all
-repeat and conditional results under `$CARGO_TARGET_DIR/aw/reports`.
-The harvest must match both committed text files. The runner removes
-prior suite summaries and logs before starting. An intentionally
-interrupted earlier build stopped with “Core check incomplete. No
-repeatable suite was produced.” It never tried to repeat a missing
-binary. The core, repeats and conditional build each report their own
-failures. After the complete command, `git status --porcelain --untracked-files=all`
-was empty in the clone. The six outputs were present under the target.
-I compared both text files and copied the reviewed JSON snapshots
-separately into the lane branch.
+- The independent rerun on 3214567e confirmed clocks 36/40, store
+  39/40, host 38/40 and rendered 40/40 refused. Those four entries
+  identify their provenance in the evidence.
+- I reran controls, envelope, ffi, fixture, hosted, lib, scene and
+  session on 3214567e. The fast stage replays the affected tests,
+  followed by the whole joined suite for any survivor. The eight
+  sweeps refused 305/313 with no timeouts or unexplained survivors.
+- History, keys, retry and wake already had results for this compiler.
+  For retained entries I checked that both the full join and focused
+  test selections were unchanged after the declaration fix below.
 
-## F3 — a call can discard its answer
+The later assembly module refused all 40 of its seeded faults.
+The complete list of equivalent faults is in
+[mutation-survivors.tsv](mutation-survivors.tsv). Each sweep uses seed
+17, at most 40 faults and two jobs. The full command checks the stamps.
 
-[The new integration control](oracle/influence.py) links two actual K
-archives into separate builds of the same seven Rust adapter probes.
-Each probe must observe both the ordinary result and a precise change
-produced in K. The probes cover event nanoseconds, byte equality,
-record wake, anchor depth, HID lookup, origin bytes and the view clamp.
-All seven passed with each archive. The runner then restores a clean
-overlay for the unmodified Rust suites.
+## F3. Anchor publication precedes frame accounting
 
-I repeated the reviewer's fault in a disposable store driver. It called
-`aw_compare` and `aw_equal`, then returned Rust's `a == b`. The trace
-recorded both names. Against the changed archive, `store::aw_result_store`
-failed with actual true and expected false. The other six probes passed.
-The integration gate requires all seven in each arm. This checks one
-result path per source file. Binding reachability and named thread
-observations alone cannot establish that every answer is used.
+The reviewer observed one failure in 80 traced trials. The guest can
+publish anchors in frame() before the executor reports Picture. The
+default Rust suites still run the original files byte for byte. For
+[isolated repeats](oracle/anchors.py) only, the driver builds two scratch
+copies of world_host.rs. It inserts a bounded wait using the test's own
+until helper before the original frame_count assertion. A timeout fails
+the trial. Removing this one line must recover the pinned source.
+All three arms still run 20 times and every traced trial must record
+a hit. [The trial log](oracle/anchors.json) records the added line,
+build commands, source digest and every outcome.
 
-## Wasm stack and platform differences
+## F4. A successful call could conceal a discarded result
 
-I removed the ineffective linker option. All 61 Wasm tests passed with
-the default stack. Module size is recorded per build. The review was on
-Linux x86_64 and reported no GPU adapter for one Chronobounce case.
-This rerun was on macOS arm64. It does not establish Linux GPU behavior.
+[Consumer checks](oracle/consumers.py) inventory the K calls in all
+seven prepared modules. Each site gets independent ordinary and
+perturbed answers selected by an unknown byte. For four state setters
+the perturbation applies to the edited record. A second selection feeds
+a deliberately discarded result. In optimized Rust IR, a live change
+must still load its selector and the discarded control must disappear.
+The check excludes the probe functions themselves, checks the inventory
+against [platform assignments](oracle/consumer-sites.tsv) and enables
+two-contact and applicable snapshot code. This tests data dependence.
+It cannot establish the external effect of every field on every branch.
 
-## K changes on the partial rows
+[Runtime probes](oracle/influence.py) additionally run the same callers
+against ordinary and changed native archives. New cases cover FIFO
+refusals, timed waits, cue capacity, refresh and publication. The
+surface fixture uses the actual refresh_surface and record bodies.
+The close adapter now explicitly executes the requested wake release.
 
-- `lib.rs` publishes readiness before loading gamepad demand in the Rust
-  reference. The new order test failed on all three arms before the fix
-  (58/59). K now issues two separate requests in that order, then uses
-  the observed value to choose wake and run actions.
-- `ffi.rs` now takes the name loan before the optional directory loan
-  under K control. The mount tests check null or invalid text, both
-  refusal paths, an absent directory and successful dispatch.
-- `hosted.rs` now passes EXAW metadata in 9-, 4- and 17-byte windows.
-  K checks the u64 total and writes the two low 32-bit wire lengths.
-  The wide test uses metadata for two maximum-length sections and
-  checks short windows and totals one byte either side. It does not
-  allocate an eight-gigabyte game. The guest owns both byte payloads.
+Before adding assembly I seeded the reviewer's exact bypass in a scratch adapter, retaining
+the aw_cues call and using 32usize.saturating_sub(queue.len()) instead.
+The optimized check lost only rendered_aw_cues_1 among the 165 Apple
+sites. The ordinary archive passed 16/16. The changed archive passed
+15/16 and the cue test failed with 32 instead of 1. Both controls
+therefore rejected the bypass. The subsequent assembly work adds
+one live site and two runtime probes for EXAW and panic messages.
+Generated binding controls run separately.
 
-The [coverage table](coverage.csv) retains all 15 rows. The outstanding
-interfaces and unrelated test cases are detailed in [BLOCKERS.md](BLOCKERS.md).
+## Additional observations
 
-## Differential and integration results
-
-The [generated evidence](evidence.json) covers the clean run. The fixed
-comparison matched 584 Rust answers. All 61 K tests passed on the three
-arms and Wasm, including a separate run with the Rust tree variables
-unset. The generated stage compared a million iterations across 20
-entries and all 1,112,064 Unicode scalars. The separate million-input
-libm comparison found zero differences. All 123 binding controls
-detected the successful early return.
-
-The [audit fault replay](oracle/audit-mutations.json) passed 61/61
-on unchanged K and rejected all 14 independent faults. The larger
-survey used `kmutate FILE.lsrk --root . --max 40 --jobs 2 --seed 17`
-with `python3 -B oracle/fault.py FILE.lsrk` as the run command for
-each of the 12 implementations. All 69 distinct test subsets passed
-on unchanged code. Of 473 faults, 458 were refused and 15 are
-[explained equivalents](mutation-survivors.tsv). None timed out.
-At the new three-byte cut boundary, subtracting three from three
-produces the same zero offset as the early return.
-
-Chronobounce passed 7/7. The stock and integrated Apple suites both
-passed 73/74. Each failed the unchanged Metal resume assertion at
-`d33_and_m3_m4.rs:259` with three pictures before and after resume,
-no termination and no refusal. Stock then passed two of three isolated
-tries and the integrated build passed none. This difference remains
-unresolved. All 60 anchor repeats and all 66 tests in the two-contact
-and offscreen snapshot configuration passed. The final summary
-returned exit status 1 for M4, which precludes rung 3. The 69 named
-default Apple test threads that reached K establish execution only.
-See [the report](REPORT.md) for details.
+- The join and fault selection share a declaration reader. Its test
+  requires base_inverse to retain the final return after a blank line.
+- [Resume results](oracle/resume.json) are the source for the current
+  M4 counts in the report. There is no promotion on a matched failure.
+  The summary distinguishes reference parity from strict success.
+  It checks completed suites, test names with multiplicities, missing K
+  calls and new failures, including the dependent. Isolated M4 failures
+  require a corresponding stock diagnostic. Every anchor trial must pass.
+- Snapshot 007 matches all six vendored base files. No refresh was
+  listed for this crate. The standalone Wasm run used the committed K
+  with both Rust tree variables unset.

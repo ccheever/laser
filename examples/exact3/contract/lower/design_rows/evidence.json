@@ -18,6 +18,14 @@
       "table.lsrk": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa"
     }
   },
+  "controls": {
+    "rows": 19,
+    "disabled": 2133,
+    "fields": [
+      13
+    ],
+    "sha256": "7c06b096d9bd4207eb99c8f5ad206becbeef738c8e0fdcc34d995b64ee4298be"
+  },
   "rung3": {
     "observed": {
       "contract-lower": [
@@ -64,6 +72,7 @@
         "cl_rows_expanded",
         "cl_rows_first_failing",
         "cl_rows_folded",
+        "cl_rows_font_class",
         "cl_rows_font_row",
         "cl_rows_fonts_of",
         "cl_rows_identify",
@@ -106,7 +115,7 @@
         "missing completed call"
       ],
       "cl_control_roles_note_accent": [
-        "removing_the_owner_region_is_refused_for_missing_child_state_region",
+        "constant_svg_conditions_keep_state_owners_in_every_arm",
         "test failure"
       ],
       "cl_rows_ask": [
@@ -157,12 +166,16 @@
         "dr_provider_test::retained_query",
         "test failure"
       ],
+      "cl_rows_font_class": [
+        "dr_provider_test::retained_query",
+        "test failure"
+      ],
       "cl_rows_font_row": [
         "dr_provider_test::retained_query",
         "test failure"
       ],
       "cl_rows_font_step": [
-        "theme::rows::tests::a_changed_font_file_leaves_font_rows_to_the_build",
+        "theme::rows::tests::a_retargeted_font_link_leaves_font_rows_to_the_build",
         "test failure"
       ],
       "cl_rows_fonts_of": [
@@ -202,7 +215,7 @@
         "test failure"
       ],
       "cl_rows_plain": [
-        "theme::rows::tests::a_changed_font_file_leaves_font_rows_to_the_build",
+        "theme::rows::tests::a_check_is_isolated_with_no_shared_state",
         "test failure"
       ],
       "cl_rows_preview": [
@@ -276,6 +289,7 @@
       "cl_rows_document": "dr_provider_test::retained_query",
       "cl_rows_first_failing": "dr_provider_test::retained_query",
       "cl_rows_folded": "dr_provider_test::retained_query",
+      "cl_rows_font_class": "dr_provider_test::retained_query",
       "cl_rows_lexical": "dr_provider_test::retained_query",
       "cl_rows_measure": "dr_provider_test::retained_query",
       "cl_rows_messages": "dr_provider_test::retained_query",
@@ -288,7 +302,7 @@
       "cl_control_roles": "a_keyed_reveal_requires_a_possible_virtualized_target",
       "cl_control_roles_all": "dr_provider_test::retained_query",
       "cl_control_roles_needs_styles": "dr_provider_test::retained_query",
-      "cl_control_roles_note_accent": "removing_the_owner_region_is_refused_for_missing_child_state_region",
+      "cl_control_roles_note_accent": "constant_svg_conditions_keep_state_owners_in_every_arm",
       "cl_rows_ask": "dr_provider_test::retained_query",
       "cl_rows_calls": "dr_provider_test::retained_query",
       "cl_rows_capture": "dr_provider_test::retained_query",
@@ -301,8 +315,9 @@
       "cl_rows_expanded": "dr_provider_test::retained_query",
       "cl_rows_first_failing": "dr_provider_test::retained_query",
       "cl_rows_folded": "dr_provider_test::retained_query",
+      "cl_rows_font_class": "dr_provider_test::retained_query",
       "cl_rows_font_row": "dr_provider_test::retained_query",
-      "cl_rows_font_step": "theme::rows::tests::a_changed_font_file_leaves_font_rows_to_the_build",
+      "cl_rows_font_step": "theme::rows::tests::a_retargeted_font_link_leaves_font_rows_to_the_build",
       "cl_rows_fonts_of": "dr_provider_test::retained_query",
       "cl_rows_identify": "dr_provider_test::retained_query",
       "cl_rows_kept": "dr_provider_test::retained_query",
@@ -312,7 +327,7 @@
       "cl_rows_measure": "dr_provider_test::retained_query",
       "cl_rows_messages": "dr_provider_test::retained_query",
       "cl_rows_occurrences": "dr_provider_test::retained_query",
-      "cl_rows_plain": "theme::rows::tests::a_changed_font_file_leaves_font_rows_to_the_build",
+      "cl_rows_plain": "theme::rows::tests::a_check_is_isolated_with_no_shared_state",
       "cl_rows_preview": "dr_provider_test::retained_query",
       "cl_rows_refold": "dr_provider_test::retained_query",
       "cl_rows_request": "dr_provider_test::retained_query",
@@ -333,7 +348,7 @@
       "cl_control_roles": "a_keyed_reveal_requires_a_possible_virtualized_target",
       "cl_control_roles_all": "dr_provider_test::retained_query",
       "cl_control_roles_needs_styles": "dr_provider_test::retained_query",
-      "cl_control_roles_note_accent": "removing_the_owner_region_is_refused_for_missing_child_state_region",
+      "cl_control_roles_note_accent": "constant_svg_conditions_keep_state_owners_in_every_arm",
       "cl_rows_ask": "dr_provider_test::retained_query",
       "cl_rows_calls": "dr_provider_test::retained_query",
       "cl_rows_capture": "dr_provider_test::retained_query",
@@ -346,8 +361,9 @@
       "cl_rows_expanded": "dr_provider_test::retained_query",
       "cl_rows_first_failing": "dr_provider_test::retained_query",
       "cl_rows_folded": "dr_provider_test::retained_query",
+      "cl_rows_font_class": "dr_provider_test::retained_query",
       "cl_rows_font_row": "dr_provider_test::retained_query",
-      "cl_rows_font_step": "theme::rows::tests::a_changed_font_file_leaves_font_rows_to_the_build",
+      "cl_rows_font_step": "theme::rows::tests::a_retargeted_font_link_leaves_font_rows_to_the_build",
       "cl_rows_fonts_of": "dr_provider_test::retained_query",
       "cl_rows_identify": "dr_provider_test::retained_query",
       "cl_rows_kept": "dr_provider_test::retained_query",
@@ -357,7 +373,7 @@
       "cl_rows_measure": "dr_provider_test::retained_query",
       "cl_rows_messages": "dr_provider_test::retained_query",
       "cl_rows_occurrences": "dr_provider_test::retained_query",
-      "cl_rows_plain": "theme::rows::tests::a_changed_font_file_leaves_font_rows_to_the_build",
+      "cl_rows_plain": "theme::rows::tests::a_check_is_isolated_with_no_shared_state",
       "cl_rows_preview": "dr_provider_test::retained_query",
       "cl_rows_refold": "dr_provider_test::retained_query",
       "cl_rows_request": "dr_provider_test::retained_query",
@@ -375,6 +391,24 @@
       "cl_theme_inherit_partition": "syntax_node_kinds_generate_folded_and_kept_svg_arms"
     },
     "generated": {
+      "control_boundaries": [
+        15625,
+        15625,
+        15625,
+        15625,
+        15625,
+        15625,
+        15625,
+        15625,
+        15625,
+        15625,
+        15625,
+        15625,
+        15625,
+        15625,
+        15625,
+        15625
+      ],
       "previews": {
         "admitted": 1940,
         "refused": 108,
@@ -383,21 +417,21 @@
       "packing": [
         {
           "nodes": 5000,
-          "rust_us": 9687,
-          "pack_us": 13889,
-          "k_us": 1485
+          "rust_us": 8777,
+          "pack_us": 12255,
+          "k_us": 1403
         },
         {
           "nodes": 10000,
-          "rust_us": 20832,
-          "pack_us": 28893,
-          "k_us": 2978
+          "rust_us": 15284,
+          "pack_us": 29414,
+          "k_us": 2904
         },
         {
           "nodes": 20000,
-          "rust_us": 38628,
-          "pack_us": 60713,
-          "k_us": 5278
+          "rust_us": 41980,
+          "pack_us": 54092,
+          "k_us": 5637
         }
       ],
       "inputs": 1000000,
@@ -409,9 +443,9 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
-    "approved": 2989,
-    "residual": 1946,
-    "sha256": "6cb8eace6bbe5fb90d6f3b6689e6c00e5719ebcb318cf6c40e4759d39db7e652"
+    "approved": 2994,
+    "residual": 1947,
+    "sha256": "2dccdaa93f337869a0245a456b8b71dc3ebbd297a045fcfe16b01e3683a51226"
   },
   "rung2": {
     "oracle_tests": 111,
@@ -426,33 +460,50 @@
       "theme::rows::tests::a_style_row_is_judged_per_element_and_refused_once",
       "theme::rows::tests::a_written_values_type_is_the_compilers"
     ],
-    "refused": 70,
+    "refused": 80,
     "kmutate": {
       "input_sha256": {
-        "answers": "7efa582a236e7bb98d481fef214456374820c1438593e2b549664dc66d48a810",
-        "checks": "385a9044b16deb97fc74dfd8861ebf55b150aed892d7242f0c0c8dc7526d7625",
-        "control_roles": "b01972e82d2af4865503a0ae0ad86196514895ae1a95692251a3864f182fce06",
-        "diagnostics": "64b096c79d15c19e4649da44df6f245389ca20c41bc44ef97991b7a72c852cca",
-        "preview": "f03fc5fd36df2d07d2d04abc2648cb2f164c0ecd69eeb61087434f672423f8f1",
-        "tokens": "fa01f0ee0b7659290d6dfb7aa2ae1579c3f72b064e6a47220e70578aadf0669c",
-        "typing": "6cc1f73df3ac555c23b98f36267cdd035690fc08c113c4902836ac62ea41727c"
+        "control_roles": "28cdf193daf54c678d550c854dd1f0ecd28e7380b14a24a48a3c075e1597dd1b",
+        "diagnostics": "1038a94fa6238088fef03467e2d2d0938d4b8fc4aeb0af270d7c68b6e8953bb2",
+        "inherit": "666cfc17eb44f4ce2cec8aaf09947925298150e18de5c1ffcb8f240ed4d38ada",
+        "retention": "9461a8ad728423fd3a100c17e9f13ace7424795a23f38ff8c62a38c8a1253706"
+      },
+      "result_sha256": {
+        "answers": "fb8773b41b03c69e6392fad531c95d93571aa40ef562eb36fcb4127b7271813c",
+        "authored": "cfc4a5e8f35a50ae2909356847bcba98f3a8f7642898ca79bb91a97a67cddbd3",
+        "calls": "a9b790c75e9487f2961cb0ddf296028b632c2bc1fed1646e4d25bfa44f971349",
+        "checks": "ccc8cedca20d3c68f00c6b1d877000a0380da026ba6126aaad483ccf62c6bdaf",
+        "control_roles": "1a820eb0098c04f6d1f3e2e0be45658cb43cdb81fad76796b1dd98d1f3a0b3ea",
+        "diagnostics": "562a8db4f773f2323bccaf3cbb09c539660451b4fd66bb05382a1f6f289075fe",
+        "identity": "566a353e79036e26f3ad5f94c6087c3a58acdcd77d9e7371ab802bbe23da373c",
+        "inherit": "9ba4d8abb64c1a3ae0a1b167cc96863668c5b629f979599e4143aef2f637f054",
+        "loan": "5a06a7e4302bf3d415186729441ecbf0b183132a13f72f577f16123e4bdd9b3b",
+        "preview": "d9423b9e30bb74ac6e45f4b210bbc2859332758ff73f4c88dcc3300488347487",
+        "providers": "27cb74c00fd8d85a8ddeebe83cd31405c82565c19a11b5717d482ff58b7a87bc",
+        "query": "356f39b2c39e604aeeceab996292f59ec7273219fda6773ebb851d9daf4bfecc",
+        "retention": "6465290072fa1b703ec1d8596a537ab521df31c466e74d46ebefbab2273a5e18",
+        "rows": "06d7605ffc8701f5a8d7b6bfecdcd58363a179e0b9577d626fd92dae01316c33",
+        "services": "00beb40820cd194cd5152e3eddc5a4bf7c543e7308a051926e8c9ecaed07453d",
+        "storage": "9dbe0e026e15f88c4638bbb85713ed7bcd53ca77a549df11859b1e943ede70eb",
+        "tokens": "35a677e944306f7ff9800ff7b6534d0915ac332eff5c34d1c982ccac50bfb62b",
+        "typing": "4b5a50f51795f1ff9c59602f966b253df0b6c2471af6c2206a7043a73f52e656"
       },
       "matched": [
-        "answers",
-        "checks"
-      ],
-      "historical": [
-        "authored",
-        "calls",
         "control_roles",
         "diagnostics",
-        "identity",
         "inherit",
+        "retention"
+      ],
+      "archived": [
+        "answers",
+        "authored",
+        "calls",
+        "checks",
+        "identity",
         "loan",
         "preview",
         "providers",
         "query",
-        "retention",
         "rows",
         "services",
         "storage",
@@ -467,12 +518,12 @@
         "control_roles": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "diagnostics": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "identity": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "inherit": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "inherit": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "loan": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "preview": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "providers": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "query": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "retention": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "retention": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "rows": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "services": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "storage": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
@@ -480,47 +531,67 @@
         "typing": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       "seed": 71,
-      "per_file": 8,
-      "refused": {
-        "inherit": 7,
-        "rows": 8,
-        "control_roles": 8,
-        "diagnostics": 7,
-        "retention": 8,
-        "query": 8,
-        "storage": 8,
-        "identity": 8,
-        "tokens": 8,
-        "calls": 8,
-        "services": 8,
-        "providers": 7,
-        "typing": 8,
+      "per_file": {
         "answers": 8,
-        "authored": 5,
+        "authored": 8,
+        "calls": 8,
+        "checks": 8,
+        "control_roles": 40,
+        "diagnostics": 40,
+        "identity": 8,
+        "inherit": 40,
         "loan": 8,
         "preview": 8,
-        "checks": 8
+        "providers": 8,
+        "query": 8,
+        "retention": 40,
+        "rows": 8,
+        "services": 8,
+        "storage": 8,
+        "tokens": 8,
+        "typing": 8
       },
+      "refused": {
+        "answers": 8,
+        "authored": 5,
+        "calls": 8,
+        "checks": 8,
+        "control_roles": 40,
+        "diagnostics": 38,
+        "identity": 8,
+        "inherit": 39,
+        "loan": 8,
+        "preview": 8,
+        "providers": 7,
+        "query": 8,
+        "retention": 39,
+        "rows": 8,
+        "services": 8,
+        "storage": 8,
+        "tokens": 8,
+        "typing": 8
+      },
+      "rerun": [],
       "mode": "recorded",
       "reproduce": "./check.sh sweep",
       "exceptions": "mutation-survivors.tsv"
     },
-    "suite_sha256": "96dc276dcceee10cb51efcfee749b218f8882d3eb34e6c74b299494bfc47a848",
-    "vectors": 707,
-    "sha256": "78962e98e6f5650795ec2311f22fc8fd94200b15bf1e392534b2d87e20cc45a3",
-    "three_arm": 752,
-    "wasm": 748,
-    "wasm_suite_sha256": "c14c4ac42cf32758fe25493634e9ced3612804d197980a69db3353420d1169dd"
+    "suite_sha256": "8720d5728c04965053e70fe0e47123b852c3a69d411c68fc75ee0edf6f355d55",
+    "vectors": 745,
+    "sha256": "52cf4aa87c3e09832fecbe777e0b4e8cf18ccd97644735137903d775dc8b0f1c",
+    "three_arm": 796,
+    "wasm": 792,
+    "wasm_suite_sha256": "75efc674e69760d4b6cd67d737c136f84c67cbb2181fc204fcdde6ac0561cfb0"
   },
   "commands": [
     "$LASER --version",
     "cargo test --offline --locked -p contract-lower --lib -- --test-threads=1",
     "$LASER verify rows.lsrk --lean",
     "$LASER build rows.lsrk --release --lean --static-lib librows.a --emit-abi abi",
-    "$LASER test suite.lsrk --pilot-fuel 200000000",
+    "$LASER test suite.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
     "$LASER test faults.lsrk --pilot-fuel 200000000",
     "$LASER build wasm_suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
-    "node wasm.js 748",
+    "node wasm.js 792",
     "cargo test --offline --locked -p contract-lower",
     "cargo test --offline --locked -p exact-core-eval",
     "rustc --edition=2024 --crate-type=rlib --crate-name dr_ffi observed.rs -O -L . -l static=rows",

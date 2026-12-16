@@ -63,8 +63,10 @@ def group(name):
         program.stage(work)
         for filename in ('probe.lsrk','branch.lsrk'):
             shutil.copyfile(filename,work/filename)
-        src='from "probe.lsrk" import AppleProbe\n'+program.source()
-        for filename in ('render.lsrk','pixel.lsrk','response.lsrk'):
+        # Reuse the group's raw catalogue and scene tier assembly too.
+        # Calling its build() would check rustc and generate an owner binding.
+        src=runpy.run_path('oracle/check.py')['observed_source']()
+        for filename in ('pixel.lsrk','response.lsrk'):
             src+='\n'+Path(filename).read_text()
         archive('shot',src,prefix='appleshot_')
         archive('branches',Path('branches.lsrk').read_text())

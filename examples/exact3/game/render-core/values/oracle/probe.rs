@@ -6,10 +6,13 @@ use exact_game_core::{
     Camera, Lens,
 };
 use exact_gpu_device::VertexFormat;
-mod schedule {
-    pub fn screen_matrix(_: [u32; 2], _: f32) -> [f32; 16] {
-        unreachable!()
-    }
+use view::ORTHOGRAPHIC_DEPTH;
+
+fn accessors(view: view::ViewMath) {
+    let t = view.camera_translation();
+    println!("accessors {} {:?} {:?} {:?} {:?} {:?} {}",
+        view.phase().to_bits(), view.size(), view.viewport(), view.virtual_size(),
+        view.matrix().map(f32::to_bits), [t.x, t.y, t.z].map(f32::to_bits), view.snapping());
 }
 
 fn capture(id: u32, call: impl FnOnce() + std::panic::UnwindSafe) {
@@ -136,6 +139,16 @@ fn main() {
             "space {:?}",
             v.project_2d(Vec3::X, Vec3::Y, 0.25, true, virtual_pixels)
         );
+    }
+    accessors(view::ViewMath::of(&camera, [640, 360]));
+    accessors(view::ViewMath::screen([643, 361], 1.5, 0.75));
+    let moved = Camera::new(
+        Pose { translation: Vec3::new(-1.5, 2.5, 0.25), ..Pose::IDENTITY }, camera.lens);
+    for snapping in [false, true] {
+        let pixel = producer::PixelView {
+            virtual_size: [16, 8], integer_scale: true, snapping, bars: [0; 4],
+        };
+        accessors(view::ViewMath::new_pixel::<0>(&moved, None, [101, 61], 0.375, Some(pixel)));
     }
     println!("active {}", mask(1, 0));
     view_refusals();

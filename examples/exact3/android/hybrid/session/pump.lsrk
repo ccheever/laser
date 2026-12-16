@@ -1,0 +1,86 @@
+from "types.lsrk" import AhRequest, AhCompletion, AhProgress
+
+// A session lends this header only while pumping. Keep the ticket
+// between turns. A completion never borrows a capability or a carrier.
+const AH_SE_FENCE: u32=1
+const AH_SE_PUMP: u32=2
+const AH_SE_DRIVE: u32=3
+const AH_SE_LOCAL: u32=4
+const AH_SE_FORGET: u32=5
+const AH_SE_ROUNDS: u32=16
+
+fn ah_se_progress(status,done: u32) -> AhProgress:
+	return AhProgress(status:,done:,remaining:AH_SE_ROUNDS-done,needed_bytes:64)
+
+fn ah_se_issue(edit h: Slice[u64],op: u32,done: u32) -> AhProgress:
+	requires h.len>=8
+	h[2]+=1
+	h[3]=as_u64(op)
+	h[4]=as_u64(done)
+	return ah_se_progress(status:4,done:)
+
+// Flags are local calls, Ibex support and a live carrier. Local owns
+// the mixed queue even when an Ibex carrier is installed.
+fn ah_se_start(edit h: Slice[u64],session,now: u64,generation,flags: u32) -> AhProgress:
+	if h.len<8: return ah_se_progress(status:1,done:0)
+	if h[3]!=0 or flags>7 or h[2]>0xffffffffffffffcc: return ah_se_progress(status:2,done:0)
+	h[0]=session
+	h[1]=as_u64(generation)
+	h[5]=as_u64(flags)
+	h[6]=now
+	h[7]=0
+	if (flags&1)!=0: return ah_se_issue(edit h:,op:AH_SE_LOCAL,done:0)
+	if (flags&2)!=0: return ah_se_issue(edit h:,op:AH_SE_FENCE,done:0)
+	return ah_se_issue(edit h:,op:AH_SE_PUMP,done:0)
+
+fn ah_se_request(h: Slice[u64]) -> AhRequest:
+	requires h.len>=8
+	return AhRequest(session:h[0],generation:as_u32(h[1]),ticket:h[2],op:as_u32(h[3]),handle:h[6],flags:as_u32(h[5]),start:0,count:0)
+
+fn ah_se_resume(edit h: Slice[u64],reply: AhCompletion) -> AhProgress:
+	if h.len<8: return ah_se_progress(status:1,done:0)
+	if h[4]>16 or h[3]==0 or h[3]>5: return ah_se_progress(status:2,done:0)
+	let done=as_u32(h[4])
+	let issued=ah_se_request(h:)
+	if reply.op!=issued.op or reply.ticket!=issued.ticket or reply.session!=issued.session or reply.generation!=issued.generation:
+		return ah_se_progress(status:3,done:)
+	// A caller abandoning a turn still retires its recorded turns once.
+	if issued.op==AH_SE_FORGET:
+		h[3]=0
+		if h[7]!=0: return ah_se_progress(status:as_u32(h[7]),done:)
+		if reply.status!=0: return ah_se_progress(status:2,done:)
+		return ah_se_progress(status:0,done:)
+	if reply.status!=0:
+		h[7]=2
+		if reply.status==5: h[7]=5
+		return ah_se_issue(edit h:,op:AH_SE_FORGET,done:)
+	if issued.op==AH_SE_FENCE: return ah_se_issue(edit h:,op:AH_SE_PUMP,done:)
+	if issued.op==AH_SE_PUMP and (issued.flags&2)!=0 and done<AH_SE_ROUNDS:
+		if (issued.flags&4)!=0: return ah_se_issue(edit h:,op:AH_SE_DRIVE,done:)
+		return ah_se_issue(edit h:,op:AH_SE_FORGET,done:done+1)
+	if issued.op==AH_SE_DRIVE:
+		if done>=AH_SE_ROUNDS: return ah_se_progress(status:2,done:)
+		// Fence-only progress also needs another pump. Round sixteen
+		// schedules a final fenced pump without another script call.
+		if reply.count!=0 or reply.handle!=0: return ah_se_issue(edit h:,op:AH_SE_FENCE,done:done+1)
+		return ah_se_issue(edit h:,op:AH_SE_FORGET,done:done+1)
+	return ah_se_issue(edit h:,op:AH_SE_FORGET,done:)
+
+// Begin with [session,generation,flags,time]. Resume with
+// [session,generation,ticket,operation,status,verdict count,fenced].
+// The low word is AhProgress.status. Read the next operation from h[3]
+// only for pending. High word reports required storage on short input.
+@export_abi
+pub fn ah_lib_pump_loader(edit h: Slice[u64],x: Slice[u64]) -> u64:
+	if x.len!=4 and x.len!=7: return 2
+	if x[1]>0xffffffff: return 2
+	var p=ah_se_progress(status:2,done:0)
+	if x.len==4:
+		if x[2]>7: return 2
+		p=ah_se_start(edit h:,session:x[0],now:x[3],generation:as_u32(x[1]),flags:as_u32(x[2]))
+	else:
+		if x[3]>5 or x[4]>5 or x[6]>1: return 2
+		let reply=AhCompletion(session:x[0],generation:as_u32(x[1]),ticket:x[2],op:as_u32(x[3]),status:as_i32(as_u32(x[4])),handle:x[6],start:0,count:as_u32(x[5]!=0))
+		p=ah_se_resume(edit h:,reply:)
+	if p.status==1: return (p.needed_bytes<<32)|1
+	return as_u64(p.status)

@@ -1,0 +1,36 @@
+from "types.lsrk" import RcRecords, RcPayloadId
+from "payload.lsrk" import RcPayloadLease, rc_payload_vacant, rc_payload_issue, rc_payload_retire
+from "records.lsrk" import rc_payload_named, rc_next_generation
+
+// The run owner has already reserved [index,index+count). Initialize
+// only new rows. Previously released generations survive reuse.
+// Payloads belong to the complete producer, independent of view.
+@export_abi
+pub fn rc_lease_issue(edit rows: Slice[RcPayloadLease], held,index,count: u32, store: RcRecords) -> RcPayloadId:
+	if held>rows.len or index>rows.len or count==0 or count>rows.len-index:
+		return RcPayloadId(index: 0,len: 0,owner: 0,renderer: 0,generation: 0)
+	var i=held
+	while i<rows.len:
+		rows[i]=rc_payload_vacant()
+		i+=1
+	var row=rows[index]
+	let generation=rc_payload_issue(edit row:,count:)
+	rows[index]=row
+	return RcPayloadId(index:,len: count,owner: store.producer,renderer: store.epoch,generation:)
+
+// As in Payloads::named, producer and renderer are checked by the
+// caller that lends this store. Here only the local lease is resolved.
+@export_abi
+pub fn rc_lease_named(rows: Slice[RcPayloadLease], id: RcPayloadId) -> bool:
+	if id.index>=rows.len: return false
+	let row=rows[id.index]
+	return rc_payload_named(generation: id.generation,n: id.len,held: row.generation,len: row.length)
+
+@export_abi
+pub fn rc_lease_give(edit rows: Slice[RcPayloadLease], index: u32) -> bool:
+	if index>=rows.len: return false
+	var row=rows[index]
+	let next=rc_next_generation(generation: row.generation)
+	if not rc_payload_retire(edit row:,next:): return false
+	rows[index]=row
+	return true

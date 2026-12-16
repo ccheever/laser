@@ -552,6 +552,7 @@ fn main() {
         let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
             good[5] += digest(tick, &input, &caps) as u32;
             let h = k::gc_saves_head(&b).unwrap();
+            assert_eq!(k::gc_saves_identify(&b).unwrap(),h);
             let id = match h.code {
                 0 => {
                     good[0] += 1;

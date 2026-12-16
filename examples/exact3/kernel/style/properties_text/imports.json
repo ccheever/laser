@@ -1,0 +1,72 @@
+{
+  "commands": [
+    "git rev-parse --verify '3214567e49a7c269f30b969994aa3e2fde1541a2^{commit}'",
+    "$LASER test $CARGO_TARGET_DIR/properties-imports/imports.lsrk --json",
+    "$LASER verify $CARGO_TARGET_DIR/properties-imports/imports.lsrk --lean --target=native64 --json",
+    "$LASER verify $CARGO_TARGET_DIR/properties-imports/imports.lsrk --lean --target=wasm32 --json",
+    "$LASER build $CARGO_TARGET_DIR/properties-imports/imports.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/properties-imports/imports.wasm --json",
+    "node oracle/wasm.mjs $CARGO_TARGET_DIR/properties-imports/imports.wasm"
+  ],
+  "projections": 72,
+  "dimensions": 216,
+  "selectors": [
+    "projection",
+    "font_rows",
+    "mono",
+    "box_controls"
+  ],
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "inputs": {
+    "api.lsrk": "e132adaee2529dee42e2c94c7a330701e0ab146e51c0e863804ba2e00a2433bf",
+    "imports.lsrk": "ae08f717552836e6313fe0f6acc1d87ecf9ee1eb86851250b28b482502977ca5",
+    "projection.lsrk": "a68ba194b822eaad205c20bc1960ca208c260454a992e4cbd57eff30fb3b8532",
+    "records.lsrk": "c7fd071c0f6209e2b808099e616854469430d45e45bdf7729fe8db5b44a50335",
+    "types.lsrk": "636fede9a475666686dc4b8627e721073b981a3f41a63c4feb01d10e7a94bf27"
+  },
+  "passed": 24,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "native64": {
+    "approved": 83,
+    "residual": 11,
+    "functions": 25,
+    "verified": 24
+  },
+  "wasm32": {
+    "approved": 83,
+    "residual": 11,
+    "functions": 25,
+    "verified": 24
+  },
+  "node": [
+    "laser_test_import_0",
+    "laser_test_import_12",
+    "laser_test_import_24",
+    "laser_test_import_36",
+    "laser_test_import_48",
+    "laser_test_import_60",
+    "laser_test_import_72",
+    "laser_test_import_84",
+    "laser_test_import_96",
+    "laser_test_import_108",
+    "laser_test_import_120",
+    "laser_test_import_132",
+    "laser_test_import_144",
+    "laser_test_import_156",
+    "laser_test_import_168",
+    "laser_test_import_180",
+    "laser_test_import_192",
+    "laser_test_import_204",
+    "laser_test_import_216",
+    "laser_test_import_228",
+    "laser_test_import_240",
+    "laser_test_import_252",
+    "laser_test_import_264",
+    "laser_test_import_276"
+  ]
+}

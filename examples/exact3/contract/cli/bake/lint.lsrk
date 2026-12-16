@@ -42,55 +42,54 @@ fn cli_bake_has_zero_dimension(row: Slice[u8]) -> bool:
 		if row.read_u32_le(40+i*8)==1 and f32_from_bits(row.read_u32_le(44+i*8))==0.0: return true
 	return false
 
-fn cli_lint_ancestor(rows, b: Slice[u8], i, view, query: u32) -> bool:
-	facets fuel
-	var id=view
-	var at=i+1
-	while at>0:
-		at-=1
-		let row=rows.tail(at*88)
-		if row.read_u32_le(0)!=id: continue
-		if query==0 and row.read_u32_le(28)!=0: return true
-		if query==1 and cli_lint_equal(b:, i: row.read_u32_le(80), key: b"placeholder"): return true
-		id=row.read_u32_le(4)
-		if id==PA_FULL: break
-	return false
+// The previous row and its parent chain form the active preorder
+// stack. Each row leaves the stack once, even for wide sibling lists.
+record CliLintSummary:
+	parent: u32
+	hidden: u32
+	placeholder: u32
+	replaced: u32
+	extent: f32
 
-fn cli_bake_hidden(rows, b: Slice[u8], i: u32) -> bool:
+fn cli_lint_summarize(rows, b: Slice[u8], n: u32, edit state: Arena[CliLintSummary]) -> i64:
 	facets fuel
-	return cli_lint_ancestor(rows:, b:, i:, view: rows.read_u32_le(i*88), query: 0)
+	var top=PA_FULL
+	for i in 0..<n:
+		let row=rows.tail(i*88)
+		if not cli_lint_valid(row:, b:): return -2
+		let parent=row.read_u32_le(4)
+		while top!=PA_FULL:
+			if parent!=PA_FULL and rows.read_u32_le(top*88)==parent: break
+			top=state.at(top).parent
+		var hidden=row.read_u32_le(28)
+		var placeholder=pa_flag(cli_lint_equal(b:, i: row.read_u32_le(80), key: b"placeholder"))
+		if top!=PA_FULL:
+			let prior=state.at(top)
+			hidden=hidden|prior.hidden
+			placeholder=placeholder|prior.placeholder
+			let y=f32_from_bits(rows.read_u32_le(top*88+16))
+			let edge=f32_from_bits(row.read_u32_le(16))+f32_from_bits(row.read_u32_le(24))-y
+			var extent=prior.extent
+			if edge>extent: extent=edge
+			state[top]=CliLintSummary(parent: prior.parent, hidden: prior.hidden, placeholder: prior.placeholder, replaced: prior.replaced, extent:)
+		let node=row.read_u32_le(12)
+		let replaced=pa_flag(node==2 or node==10)
+		if not state.push(CliLintSummary(parent: top, hidden:, placeholder:, replaced:, extent: 0.0)): return -1
+		top=i
+	// Only replacement propagates upwards beyond the direct parent.
+	for j in 0..<n:
+		let current=state.at(n-1-j)
+		if current.replaced==0 or current.parent==PA_FULL: continue
+		let p=state.at(current.parent)
+		state[current.parent]=CliLintSummary(parent: p.parent, hidden: p.hidden, placeholder: p.placeholder, replaced: 1, extent: p.extent)
+	return 0
 
-fn cli_bake_in_placeholder(rows, b: Slice[u8], i: u32) -> bool:
+fn cli_lint_scroll(row, b: Slice[u8], maximum: f32) -> bool:
 	facets fuel
-	return cli_lint_ancestor(rows:, b:, i:, view: rows.read_u32_le(i*88), query: 1)
-
-fn cli_lint_replaced(rows: Slice[u8], i, n: u32) -> bool:
-	facets fuel
-	let id=rows.read_u32_le(i*88)
-	for j in i+1..<n:
-		let node=rows.read_u32_le(j*88+12)
-		if node!=2 and node!=10: continue
-		var parent=rows.read_u32_le(j*88+4)
-		var k=j
-		while k>i and parent!=PA_FULL:
-			if parent==id: return true
-			k-=1
-			if rows.read_u32_le(k*88)==parent: parent=rows.read_u32_le(k*88+4)
-	return false
-
-fn cli_lint_scroll(rows, b: Slice[u8], i, n: u32) -> bool:
-	facets fuel
-	let row=rows.tail(i*88)
 	if row.read_u32_le(12)==4 and cli_lint_prop(row:, b:, name: b"virtualized", kind: 2)!=1: return false
 	if row.read_u32_le(32)!=0 or row.read_u32_le(48)!=0 or row.read_u32_le(56)!=0: return false
 	if f32_from_bits(row.read_u32_le(36))!=0.0: return false
-	let y=f32_from_bits(row.read_u32_le(16))
-	var extent: f32=0.0
-	for j in i+1..<n:
-		let child=rows.tail(j*88)
-		if child.read_u32_le(4)!=row.read_u32_le(0): continue
-		let edge=f32_from_bits(child.read_u32_le(16))+f32_from_bits(child.read_u32_le(24))-y
-		if edge>extent: extent=edge
+	var extent=maximum
 	if extent<=0.0: return false
 	if row.read_u32_le(64)==1: extent=extent+f32_from_bits(row.read_u32_le(68))
 	let delta=f32_from_bits(row.read_u32_le(24))-extent
@@ -196,16 +195,19 @@ pub fn cli_lint_at(s: Slice[u8], edit d: Slice[u8]) -> i64:
 	let answered=s.read_u32_le(8)!=0
 	let rows=s.tail(16).take(n*88)
 	let b=s.tail(16+n*88)
+	var state: Arena[CliLintSummary]=arena_new(0)
+	let status=cli_lint_summarize(rows:, b:, n:, edit state:)
+	if status!=0: return status
 	for i in 0..<n:
 		let row=rows.tail(i*88)
-		if not cli_lint_valid(row:, b:): return -2
+		let summary=state.at(i)
 		let node=row.read_u32_le(12)
 		if (node==3 or node==4) and answered:
-			if cli_lint_scroll(rows:, b:, i:, n:): return cli_lint_message(s:, row:, b:, scroll: true, edit d:)
+			if cli_lint_scroll(row:, b:, maximum: summary.extent): return cli_lint_message(s:, row:, b:, scroll: true, edit d:)
 		if node!=6 and (node!=8 or not cli_lint_equal(b:, i: row.read_u32_le(76), key: b"button")): continue
-		if cli_bake_hidden(rows:, b:, i:): continue
+		if summary.hidden!=0: continue
 		if f32_from_bits(row.read_u32_le(20))>0.0 and f32_from_bits(row.read_u32_le(24))>0.0: continue
 		if not answered and not cli_bake_has_zero_dimension(row): continue
-		if cli_bake_in_placeholder(rows:, b:, i:) or cli_lint_replaced(rows:, i:, n:): continue
+		if summary.placeholder!=0 or summary.replaced!=0: continue
 		return cli_lint_message(s:, row:, b:, scroll: false, edit d:)
 	return 0

@@ -1,3 +1,5 @@
+from "types.lsrk" import RcLayerWrite
+
 @export_abi
 pub fn rc_layer_widest(fmt,bound: u32, whole: bool) -> u32:
 	if whole: return 0xffffffff
@@ -27,7 +29,6 @@ pub fn rc_layer_bound(fmt,cols,bound: u32) -> bool:
 
 // The caller provides one queue head and current frame credit. A zero
 // row count preserves progress. Publish the next row only after copying.
-@export_abi
 pub fn rc_layer_plan(w: RcLayerWrite, fmt,room: u32, whole: bool, edit plan: Slice[u32]) -> bool:
 	if plan.len<8 or w.width==0: return false
 	let pitch64=gd_row(fmt:,n: w.width)
@@ -91,3 +92,46 @@ pub fn rc_layers_write(w: RcLayerWrite, fmt,cols: u32, mip_base: u64, n: u32, up
 		else:
 			for j in 0..<width: dst[at+j]=src[offset+j]
 	return true
+
+// The producer can keep a mip chain larger than one ABI byte slice.
+// Return a pair of windows, each no wider than the binding limit.
+// x and y are absorbed into the retained offset. Pitch stays unchanged.
+pub record RcAssetsWindow:
+	base: u64
+	cols: u32
+	span: u32
+	offset: u64
+	bytes: u32
+	rows: u32
+	next: u32
+
+@export_abi
+pub fn rc_assets_window(w: RcLayerWrite, fmt,cols: u32, mip_base: u64, n,prior: u32, first: bool, retained,packed: u64) -> RcAssetsWindow:
+	let bad=RcAssetsWindow(base: 0,cols: 0,span: 0,offset: 0,bytes: 0,rows: 0,next: 0)
+	let block=gd_block(fmt)
+	let total=gd_rows(fmt:,n: w.height)
+	if prior>=n or w.row>total or n>total-w.row: return bad
+	let stride=gd_row(fmt:,n: cols)
+	let pitch=gd_row(fmt:,n: w.width)
+	let x=as_u64(w.x/block)*as_u64(gd_bytes(fmt))
+	if pitch==0 or pitch>0xffffffff or x+pitch>stride: return bad
+	if mip_base>retained or x>retained-mip_base: return bad
+	var y=as_u64(w.y/block)
+	if not first: y+=as_u64(w.row+prior)
+	let start=mip_base+x
+	if y>(retained-start)/stride: return bad
+	let base=start+y*stride
+	var step=stride
+	if first: step=0
+	if pitch>retained-base: return bad
+	if step!=0 and as_u64(n-prior-1)>(retained-base-pitch)/step: return bad
+	if as_u64(n)*pitch>packed: return bad
+	var amount=as_u64(n-prior)
+	let fit=0xffffffff/as_u32(pitch)
+	if amount>as_u64(fit): amount=as_u64(fit)
+	if step!=0:
+		let span=(as_u64(0xffffffff)-pitch)/step+1
+		if amount>span: amount=span
+	var width=cols
+	if amount==1 or first: width=w.width
+	return RcAssetsWindow(base:,cols: width,span: as_u32((amount-1)*step+pitch),offset: as_u64(prior)*pitch,bytes: as_u32(amount*pitch),rows: as_u32(amount),next: prior+as_u32(amount))

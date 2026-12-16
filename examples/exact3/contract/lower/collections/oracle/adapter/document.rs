@@ -10,8 +10,51 @@ struct Document {
     edges: Vec<u32>,
     text: Vec<u8>,
 }
+// A generated recursive match can exhaust the host test stack even when
+// the K visit stack fits. Emit exactly the same postorder rows iteratively.
+enum Task<'a> {
+    Child(&'a dyn Put),
+    Row(u32, u32, usize),
+    List(usize),
+    Scalar(u64),
+    Text(&'a str),
+    Span(Span),
+}
 trait Put {
-    fn put(&self, store: &mut Document) -> u64;
+    fn queue<'a>(&'a self, tasks: &mut Vec<Task<'a>>);
+    fn put(&self, store: &mut Document) -> u64 {
+        let mut tasks = Vec::new();
+        let mut values = Vec::new();
+        self.queue(&mut tasks);
+        while let Some(task) = tasks.pop() {
+            match task {
+                Task::Child(x) => x.queue(&mut tasks),
+                Task::Scalar(n) => values.push(n),
+                Task::Text(s) => values.push(store.text(s)),
+                Task::Span(s) => values.push(store.row(
+                    2,
+                    0,
+                    &[s.line, s.col, s.end_col, s.source_id, 0].map(u64::from),
+                )),
+                Task::Row(kind, tag, count) => {
+                    let start = values.len() - count;
+                    let id = store.row(kind, tag, &values[start..]);
+                    values.truncate(start);
+                    values.push(id);
+                }
+                Task::List(count) => {
+                    let start = values.len() - count;
+                    let ids = values
+                        .drain(start..)
+                        .map(|id| u32::try_from(id).unwrap())
+                        .collect::<Vec<_>>();
+                    values.push(store.list(&ids));
+                }
+            }
+        }
+        assert_eq!(values.len(), 1);
+        values[0]
+    }
 }
 const NONE: u64 = u32::MAX as u64;
 impl Document {
@@ -67,63 +110,50 @@ impl Document {
         r.checked_sub(1).expect("missing syntax projection")
     }
     fn attrs(&mut self, generation: u32, attrs: &[Attr]) -> Vec<u32> {
+        let values = attrs.put(self);
+        self.project(generation, values, attrs.len(), attrs[0].span)
+    }
+    fn project(&mut self, generation: u32, values: u64, count: usize, span: Span) -> Vec<u32> {
         // A slice has no parent at the ABI. Carry the ordered attributes
         // in one style declaration without adding a class to the file.
         let name = self.text("");
         let empty = self.list(&[]);
-        let values = attrs.put(self);
-        let span = attrs[0].span.put(self);
+        let span = span.put(self);
         let style = self.row(29, 0, &[name, NONE, empty, values, empty, span]);
         self.file(7, &[style as u32]);
-        let mut result = vec![0; attrs.len() * 6];
-        assert_eq!(
-            self.read(generation, u32::MAX, &mut result) as usize,
-            attrs.len()
-        );
+        let mut result = vec![0; count * 6];
+        assert_eq!(self.read(generation, u32::MAX, &mut result) as usize, count);
         result
     }
 }
-impl Put for Span {
-    fn put(&self, w: &mut Document) -> u64 {
-        w.row(
-            2,
-            0,
-            &[self.line, self.col, self.end_col, self.source_id, 0].map(u64::from),
-        )
-    }
+macro_rules! leaf {
+    ($ty:ty, $value:ident, $body:expr) => {
+        impl Put for $ty {
+            fn queue<'a>(&'a self, tasks: &mut Vec<Task<'a>>) {
+                let $value = self;
+                tasks.push($body);
+            }
+        }
+    };
 }
-impl Put for String {
-    fn put(&self, w: &mut Document) -> u64 {
-        w.text(self)
-    }
-}
-impl Put for f64 {
-    fn put(&self, _: &mut Document) -> u64 {
-        self.to_bits()
-    }
-}
-impl Put for bool {
-    fn put(&self, _: &mut Document) -> u64 {
-        u64::from(*self)
-    }
-}
-impl Put for std::num::NonZeroU32 {
-    fn put(&self, _: &mut Document) -> u64 {
-        self.get().into()
-    }
-}
+leaf!(Span, s, Task::Span(*s));
+leaf!(String, s, Task::Text(s));
+leaf!(f64, n, Task::Scalar(n.to_bits()));
+leaf!(bool, b, Task::Scalar(u64::from(*b)));
+leaf!(std::num::NonZeroU32, n, Task::Scalar(n.get().into()));
+
 impl<T: Put> Put for Option<T> {
-    fn put(&self, w: &mut Document) -> u64 {
-        self.as_ref().map_or(NONE, |x| x.put(w))
+    fn queue<'a>(&'a self, tasks: &mut Vec<Task<'a>>) {
+        tasks.push(match self {
+            Some(x) => Task::Child(x),
+            None => Task::Scalar(NONE),
+        });
     }
 }
 impl<T: Put> Put for [T] {
-    fn put(&self, w: &mut Document) -> u64 {
-        let ids = self
-            .iter()
-            .map(|x| u32::try_from(x.put(w)).unwrap())
-            .collect::<Vec<_>>();
-        w.list(&ids)
+    fn queue<'a>(&'a self, tasks: &mut Vec<Task<'a>>) {
+        tasks.push(Task::List(self.len()));
+        tasks.extend(self.iter().rev().map(|x| Task::Child(x)));
     }
 }
 pub(super) fn words(attrs: &[Attr]) -> Vec<u32> {
@@ -166,23 +196,25 @@ pub(super) fn function(generation: u32, fns: &[FnDecl], idx: u32) -> &FnDecl {
     &fns[i]
 }
 impl<T: Put> Put for Vec<T> {
-    fn put(&self, store: &mut Document) -> u64 {
-        self.as_slice().put(store)
+    fn queue<'a>(&'a self, tasks: &mut Vec<Task<'a>>) {
+        self.as_slice().queue(tasks)
     }
 }
 impl<T: Put> Put for Box<T> {
-    fn put(&self, store: &mut Document) -> u64 {
-        self.as_ref().put(store)
+    fn queue<'a>(&'a self, tasks: &mut Vec<Task<'a>>) {
+        tasks.push(Task::Child(self.as_ref()))
     }
 }
 
 pub(super) fn literal(generation: u32, expr: &Expr) -> [u32; 3] {
-    let a = Attr {
-        name: String::new(),
-        value: expr.clone(),
-        span: expr.span(),
-        written: false,
-    };
-    let row = Document::default().attrs(generation, &[a]);
+    // Borrow the expression. Cloning and dropping an Attr would recurse
+    // through the whole tree even with an iterative serializer.
+    let mut store = Document::default();
+    let name = store.text("");
+    let value = expr.put(&mut store);
+    let span = expr.span().put(&mut store);
+    let attr = store.row(55, 0, &[name, value, span, 0]);
+    let attrs = store.list(&[attr as u32]);
+    let row = store.project(generation, attrs, 1, expr.span());
     [row[1], row[2], row[3]]
 }

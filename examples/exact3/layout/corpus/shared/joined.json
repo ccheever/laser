@@ -61,7 +61,8 @@
       "captures/batches.lsrk",
       "captures/transfer.lsrk",
       "captures/flow.lsrk",
-      "captures/admission.lsrk"
+      "captures/admission.lsrk",
+      "captures/stream.lsrk"
     ],
     "computed": [
       "computed/names.lsrk",
@@ -69,6 +70,8 @@
       "computed/observe.lsrk",
       "computed/decimal.lsrk",
       "computed/tracks.lsrk",
+      "computed/vendor/layout/unit/types.lsrk",
+      "computed/vendor/layout/unit/lib.lsrk",
       "computed/projection.lsrk",
       "computed/percentage.lsrk",
       "computed/controls.lsrk",
@@ -441,8 +444,8 @@
     "shared/visitors.lsrk",
     "shared/witnesses.lsrk"
   ],
-  "joined_sources": 190,
-  "sha256": "034258e8cb487001f81da07cff8b8c15c2a7be8fe18a6f10673f53b823778be5",
+  "joined_sources": 193,
+  "sha256": "d2ce50efa151438845882161af78ee8bb4d003f75eeb2a0f1b276b5ed1bdd584",
   "shared": {
     "records": [
       "LcSpan",
@@ -530,14 +533,14 @@
     "shared_sha256": "521883a6f41d0345923c7ec92a3c4afc6b7290177a695ca776bee4e518e7f3f6"
   },
   "native": {
-    "approved": 11120,
-    "total": 15154,
-    "residual": 4034
+    "approved": 11467,
+    "total": 15665,
+    "residual": 4198
   },
   "wasm32": {
-    "approved": 11120,
-    "total": 15154,
-    "residual": 4034
+    "approved": 11467,
+    "total": 15665,
+    "residual": 4198
   },
   "commands": [
     "laser build $TMPDIR/schema/schema.lsrk --release --lean --static-lib $TMPDIR/schema/libschema.a --json",

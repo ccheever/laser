@@ -1,0 +1,9 @@
+// The path and two separators also occupy bytes. The exact-fit case
+// must succeed, and an oversized payload must not underflow a u32.
+pub fn test_ce_query_capacity() -> bool:
+  if not loc_query_fits(size: 4294967293, payload: 0): return false
+  if loc_query_fits(size: 4294967294, payload: 0): return false
+  if not loc_query_fits(size: 1, payload: 1431655764): return false
+  if loc_query_fits(size: 2, payload: 1431655764): return false
+  if loc_query_fits(size: 0, payload: 1431655765): return false
+  return not loc_query_fits(size: 4294967295, payload: 4294967295)

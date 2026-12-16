@@ -1,0 +1,18 @@
+pub fn test_web_resources_interaction_limits() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,128]=fixed_new()
+	if web_resource_node_features(tag: b"other", control: 0, pressable: 0, input_event: 0, edits: 0, fragment: 0, appearance: 0, handlers: 0)!=0: return false
+	if web_resource_handler(turns: 0, guarded: 0, handles_key: 0, control: 0, reach_or_hover: 0, captured: 0, body: b"\xff", mode: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	if web_resource_interaction(handlers: 0, mounted: 0, press: b"", action: b"\xff", events: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	if web_resource_interaction(handlers: 1, mounted: 0, press: b"null", action: b"", events: b"", edit dst: dst.as_mut_slice())!=11: return false
+	if web_resource_interaction(handlers: 0, mounted: 0, press: b"go", action: b"", events: b"", edit dst: dst.as_mut_slice())!=9: return false
+	let want=b",press:go,action:act,site:s,instance:k"
+	for i in 0..<want.len:
+		if web_resource_interaction(handlers: 0, mounted: 1, press: b"go", action: b"act", events: b"", edit dst: dst.as_mut_slice().take_mut(i))!=-1: return false
+	if web_resource_interaction(handlers: 0, mounted: 1, press: b"go", action: b"act", events: b"", edit dst: dst.as_mut_slice())!=as_i64(want.len): return false
+	if not dst.as_slice().eq_at(0,want): return false
+	var args: FixedArray[u8,68]=fixed_new()
+	if web_resource_node(svg: 1, control: 1, shaped: 0, split: 1, args: args.as_slice().take(67), edit dst: dst.as_mut_slice())!=-3: return false
+	let node=b"((splitActive)=>({tag:'',ns:,control:1,key:'n'+k,attrs:{},,split:splitActive}))(routeSplitRoot())"
+	if web_resource_node(svg: 1, control: 1, shaped: 0, split: 1, args: args.as_slice(), edit dst: dst.as_mut_slice())!=as_i64(node.len): return false
+	return dst.as_slice().eq_at(0,node)

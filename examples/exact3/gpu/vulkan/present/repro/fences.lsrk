@@ -1,0 +1,14 @@
+// Join after effects.lsrk with GvRequest and GvCompletion imported.
+// A retained image requires vkWaitForFences before vkResetFences.
+pub fn test_fence_timeout_preserves_owner() -> bool:
+	var q: FixedArray[u64,16]=fixed_new()
+	q[0]=3
+	q[1]=4
+	q[14]=77
+	if gv_present_effect(edit q: q.as_mut_slice())!=1: return false
+	if q[3]!=2568 or q[7]!=77: return false
+	q[4]=q[1]
+	q[5]=q[2]
+	q[6]=2
+	if gv_present_effect(edit q: q.as_mut_slice())!=2: return false
+	return q[11]==2 and q[14]==77 and q[3]==0

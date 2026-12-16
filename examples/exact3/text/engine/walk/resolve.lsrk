@@ -1,0 +1,246 @@
+// A walk borrows an immutable core. Only a completed line may move
+// start. Break hints are validated again after a refit.
+fn te_walk_new(h: TeWalkInput, mode, start: u32, shaper: bool) -> TeWalkJob:
+	var phase: u32=1
+	if start>=h.cells: phase=0
+	var hint: u32=0
+	if mode<2: hint=0xffffffff
+	let plain=h.tabs==0 and h.edges==0 and h.hyphens==0 and h.places==0 and h.boxes==0
+	return TeWalkJob(mode:, shaper: as_u32(shaper), phase:, serial: 0, start:, origin: 0.0, width: 0.0, closing: 0.0, plain: as_u32(plain), prefix: 0, estimated: 0, previous: 0, hint:, run_hint: 0, low: 0, high: 0, index: 0, first_byte: 0, last_byte: 0, leading: 0, measure: 0, base: 0.0, cell: 0, byte: 0, kind: 0, soft: 0, used: 0.0, fits_line: 0, fit: 0, run: 0, above: 0.0, below: 0.0, root_above: 0.0, root_below: 0.0, cached_above: 0.0, cached_below: 0.0, via_prefix: 0, continuation: 0)
+
+@export_abi
+pub fn te_prepared_core_next_line_exact(h: TeWalkInput, cursor: TeLineCursor) -> TeWalkJob:
+	return te_walk_new(h:, mode: 0, start: cursor.cell, shaper: true)
+
+@export_abi
+pub fn te_prepared_core_next_line_fast(h: TeWalkInput, cursor: TeLineCursor) -> TeWalkJob:
+	return te_walk_new(h:, mode: 1, start: cursor.cell, shaper: false)
+
+@export_abi
+pub fn te_prepared_core_walk_line_ranges(h: TeWalkInput, shaper: bool) -> TeWalkJob:
+	return te_walk_new(h:, mode: 2, start: 0, shaper:)
+
+@export_abi
+pub fn te_prepared_core_measure_block(h: TeWalkInput, shaper: bool) -> TeWalkJob:
+	return te_walk_new(h:, mode: 3, start: 0, shaper:)
+
+@export_abi
+pub fn te_walk_settings(offer: TeLineOffer, tab_size: u64, direction, joining, vertical: u32) -> TeSettings:
+	return TeSettings(width: offer.width, indent: offer.indent, tab_size_bits: tab_size, direction:, joining:, vertical_calc: vertical, omitted: 0xffffffff)
+
+@export_abi
+pub fn te_walk_outcome_is_exact(result: TeWalkOutcome) -> bool:
+	return result.tag==0
+
+@export_abi
+pub fn te_walk_outcome_into_inner(result: TeWalkOutcome) -> u32:
+	return result.value
+
+@export_abi
+pub fn te_prepared_core_tight_width_exact(edit q: Slice[i64], empty: bool, outcome: TeWalkOutcome, metrics: TeTextBlockMetrics) -> i32:
+	var lines=as_i64(metrics.line_count)
+	if not te_walk_outcome_is_exact(outcome): lines=-1
+	return te_tight(edit q:, empty:, lines:, used: metrics.max_line_width)
+
+fn te_walk_begin(edit j: TeWalkJob, offer: TeLineOffer, edit q: Slice[u64]) -> u32:
+	for i in 0..<12: q[i]=0
+	j.origin=0.0
+	if j.start==0: j.origin=lu_pixels(offer.indent)
+	j.width=lu_pixels(offer.width)-j.origin
+	j.closing=j.width+LU_FIT_ALLOWANCE
+	j.via_prefix=0
+	j.continuation=as_u32(j.start>0)
+	return TE_WALK_BEGIN
+
+fn te_walk_enable(edit j: TeWalkJob, h: TeWalkInput, offer: TeLineOffer, edit q: Slice[u64]) -> u32:
+	if h.header!=0 and offer.filter==0:
+		if j.shaper!=0: return TE_WALK_CAPS
+		j.prefix=1
+	return te_walk_begin(edit j:, offer:, edit q:)
+
+fn te_walk_max(a, b: f64) -> f64:
+	if a<b or a!=a: return b
+	return a
+
+fn te_walk_height(edit j: TeWalkJob, h: TeWalkInput) -> u32:
+	j.via_prefix=1
+	j.above=j.cached_above
+	j.below=j.cached_below
+	if h.metrics==0 or h.runs==1: return TE_WALK_SOURCE
+	j.run=j.run_hint
+	if j.run>=h.runs: return TE_WALK_SOURCE
+	return TE_WALK_EXTENT
+
+fn te_walk_edge(joining, safe, first, last, byte: u32) -> bool:
+	if joining!=0: return byte==first or byte==last
+	return safe!=0
+
+fn te_walk_prefix_check(edit j: TeWalkJob, h: TeWalkInput, r: TeWalkReply, q: Slice[u64]) -> u32:
+	if j.phase==TE_WALK_ENDS:
+		j.measure=r.a
+		if j.measure>j.cell: j.measure=j.cell
+		j.fit=r.b
+		if j.fit<j.measure: j.fit=j.measure
+		if not te_prefix_safe(used: j.used, width: j.width, nonempty: j.measure<j.fit, single: q[4]==1, earlier: q[0]!=0): return TE_WALK_PAINT
+		return TE_WALK_BOUNDARY
+	if j.phase==TE_WALK_BOUNDARY:
+		j.first_byte=r.a
+		j.last_byte=r.b
+		if h.soft_safe!=0 and j.previous==0 and j.kind!=2: return te_walk_height(edit j:, h:)
+		j.run=j.run_hint
+		if j.run>=h.runs: return TE_WALK_PAINT
+		return TE_WALK_LEFT
+	// The start excludes a run ending at the boundary. The end includes it.
+	if j.phase==TE_WALK_LEFT:
+		if r.b<=j.first_byte:
+			j.run+=1
+			j.run_hint=j.run
+			if j.run>=h.runs: return TE_WALK_PAINT
+			return TE_WALK_LEFT
+		if not te_walk_edge(joining: r.c, safe: r.d, first: r.a, last: r.b, byte: j.first_byte): return TE_WALK_PAINT
+		return TE_WALK_RIGHT
+	if j.phase==TE_WALK_RIGHT:
+		if r.b<j.last_byte:
+			j.run+=1
+			if j.run>=h.runs: return TE_WALK_PAINT
+			return TE_WALK_RIGHT
+		if not te_walk_edge(joining: r.c, safe: r.d, first: r.a, last: r.b, byte: j.last_byte): return TE_WALK_PAINT
+		return te_walk_height(edit j:, h:)
+	if r.b<=j.first_byte:
+		j.run_hint=j.run+1
+	else:
+		if r.a>=j.last_byte: return TE_WALK_SOURCE
+		j.above=te_walk_max(a: j.above, b: r.x)
+		j.below=te_walk_max(a: j.below, b: r.y)
+	j.run+=1
+	if j.run>=h.runs: return TE_WALK_SOURCE
+	return TE_WALK_EXTENT
+
+fn te_walk_range(j: TeWalkJob, r: TeWalkReply, edit line: TeLineRange) -> bool:
+	var used=lu_saturating(px: j.used, mode: LU_CEIL)
+	let height=lu_saturating(px: j.above+j.below, mode: LU_CEIL)
+	let baseline=lu_saturating(px: j.above, mode: LU_TRUNC)
+	if used.diagnostic!=0 or height.diagnostic!=0 or baseline.diagnostic!=0: return false
+	if lu_fits(used: j.used, offer: j.width):
+		let limit=lu_saturating(px: te_walk_max(a: j.width, b: 0.0), mode: LU_TRUNC)
+		if used.raw>limit.raw: used=limit
+	line=TeLineRange(cell_start: j.start, cell_end: j.cell, byte_start: r.a, byte_end: j.byte, source_start: r.b, source_end: r.c, used: used.raw, height: height.raw, baseline: baseline.raw, forced: as_u8(j.kind==1), next: j.cell)
+	return true
+
+fn te_walk_publish(edit j: TeWalkJob, h: TeWalkInput, line: TeLineRange, exact: bool, edit metrics: TeTextBlockMetrics) -> u32:
+	if line.next<=j.start or line.next>h.cells or line.cell_end!=line.next: return 3
+	if line.cell_start!=j.start or metrics.line_count==0xffffffff: return 3
+	j.start=line.next
+	j.previous=as_u32(j.via_prefix==0 or j.kind==2)
+	if not exact: j.estimated=1
+	metrics.line_count+=1
+	metrics.height=lu_add(a: metrics.height, b: line.height)
+	if line.used>metrics.max_line_width: metrics.max_line_width=line.used
+	if j.mode<2: return 0
+	return 2
+
+fn te_walk_resolve(edit j: TeWalkJob, h: TeWalkInput, r: TeWalkReply, q: Slice[u64], edit line: TeLineRange, edit metrics: TeTextBlockMetrics) -> u32:
+	let phase=j.phase
+	if phase==TE_WALK_WINNER:
+		if r.b==4: return TE_WALK_FILTERED
+		if r.b>3 or j.cell<=j.start or j.cell>h.cells: return 3
+		j.byte=r.a
+		j.kind=r.b
+		if q[11]!=0:
+			j.cell-=1
+			j.kind=0
+			return TE_WALK_NEWLINE
+		j.hint=j.index+1
+		if j.prefix==1: return TE_WALK_ENDS
+		return TE_WALK_PAINT
+	if phase==TE_WALK_NEWLINE:
+		j.byte=r.a
+		return TE_WALK_PAINT
+	if phase<=TE_WALK_EXTENT: return te_walk_prefix_check(edit j:, h:, r:, q:)
+	if phase==TE_WALK_PAINT:
+		if r.a!=0 and (lu_fits(used: r.x, offer: j.width) or (q[4]==1 and q[0]==0)):
+			return te_walk_publish(edit j:, h:, line:, exact: true, edit metrics:)
+		if j.shaper!=0: return TE_WALK_JOB
+		if j.mode==1: return TE_WALK_ROOT
+		j.above=j.root_above
+		j.below=j.root_below
+		return TE_WALK_SOURCE
+	if phase==TE_WALK_JOB or phase==TE_WALK_POLL:
+		if r.a==1: return TE_WALK_POLL
+		if r.a==2 and j.mode==0: return 0
+		if r.a==2: return TE_WALK_NO_LINE
+		if r.a!=0: return 3
+		return TE_WALK_INDEX
+	if phase==TE_WALK_INDEX:
+		line.cell_start=r.a
+		line.cell_end=r.b
+		line.next=r.b
+		return te_walk_publish(edit j:, h:, line:, exact: true, edit metrics:)
+	if phase!=TE_WALK_SOURCE: return 3
+	if not te_walk_range(j:, r:, edit line:): return TE_WALK_NAN
+	return te_walk_publish(edit j:, h:, line:, exact: j.via_prefix==1, edit metrics:)
+
+// Rust quantizes uniform extents before asking for shaper capabilities.
+fn te_walk_defined(j: TeWalkJob) -> bool:
+	let height=j.cached_above+j.cached_below
+	return height==height
+
+fn te_walk_next(edit j: TeWalkJob, h: TeWalkInput, offer: TeLineOffer, r: TeWalkReply, edit q: Slice[u64], edit line: TeLineRange, edit metrics: TeTextBlockMetrics) -> u32:
+	let phase=j.phase
+	if phase==1:
+		if j.mode>=2: return TE_WALK_ROOT
+		return te_walk_begin(edit j:, offer:, edit q:)
+	if phase==2:
+		if j.start>=h.cells: return 0
+		return te_walk_begin(edit j:, offer:, edit q:)
+	if phase==TE_WALK_ROOT:
+		j.root_above=r.x
+		j.root_below=r.y
+		if j.mode==1:
+			j.above=r.x
+			j.below=r.y
+			return TE_WALK_SOURCE
+		j.cached_above=r.x
+		j.cached_below=r.y
+		if h.metrics!=0 and h.runs==1: return TE_WALK_UNIFORM
+		if h.metrics==0 and not te_walk_defined(j): return TE_WALK_NAN
+		return te_walk_enable(edit j:, h:, offer:, edit q:)
+	if phase==TE_WALK_UNIFORM:
+		j.cached_above=te_walk_max(a: j.root_above, b: r.x)
+		j.cached_below=te_walk_max(a: j.root_below, b: r.y)
+		if not te_walk_defined(j): return TE_WALK_NAN
+		return te_walk_enable(edit j:, h:, offer:, edit q:)
+	if phase==TE_WALK_CAPS:
+		j.prefix=r.a
+		return te_walk_begin(edit j:, offer:, edit q:)
+	if phase<TE_WALK_WINNER: return te_walk_scan(edit j:, h:, r:, edit q:)
+	return te_walk_resolve(edit j:, h:, r:, q:, edit line:, edit metrics:)
+
+// The generation is the invocation itself. A ticket counts requests
+// within that invocation, including consecutive reads of the same kind.
+@export_abi
+pub fn te_walk_step(edit j: TeWalkJob, h: TeWalkInput, offer: TeLineOffer, r: TeWalkReply, edit q: Slice[u64], edit line: TeLineRange, edit metrics: TeTextBlockMetrics) -> TeStatus:
+	var tag: u32=3
+	if j.phase==4: tag=4
+	if j.phase!=0 and j.phase!=3 and j.phase!=4 and j.phase<=TE_WALK_INDEX and j.serial==r.serial and j.serial!=0xffffffffffffffff and j.phase==r.phase and q.len>=12:
+		let next=te_walk_next(edit j:, h:, offer:, r:, edit q:, edit line:, edit metrics:)
+		j.serial+=1
+		j.phase=next
+		if next==TE_WALK_BREAK and j.index>=h.breaks: j.phase=TE_WALK_NO_BREAK
+		if j.phase>TE_WALK_INDEX:
+			let reason=j.phase
+			j.phase=3
+			return TeStatus(tag: 3, detail: reason, written: metrics.line_count, remaining: 0xffffffff)
+		if j.phase==TE_WALK_SOURCE and j.cell<=j.start: j.phase=3
+		if j.phase==2 and j.mode==3:
+			if j.start==h.cells: j.phase=0
+			else: j.phase=te_walk_begin(edit j:, offer:, edit q:)
+		if j.phase==0 or j.phase==2: tag=0
+		if j.phase>=TE_WALK_ROOT: tag=2
+	return TeStatus(tag:, detail: j.phase, written: metrics.line_count, remaining: 0xffffffff)
+
+@export_abi
+pub fn te_walk_cancel(edit j: TeWalkJob) -> bool:
+	if j.phase==0 or j.phase==3 or j.phase==4: return false
+	j.phase=4
+	return true

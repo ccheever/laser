@@ -27,11 +27,15 @@ def storage(included=None):
     owners = [folder / (name + ".lsrk") for name in ("registry", "transport", "messages")]
     if included is not None:
         included.update(p.resolve() for p in formatter + owners)
+    numeric = {}
+    if Path("oracle/surface_units.py").is_file():
+        import surface_units
+        numeric = {p.name.removeprefix("num_"): p for p in surface_units.NUM}
     for path in formatter:
-        # The Plan snapshot includes five files from the same decimal
-        # formatter. The newer records module appends NumAction.
-        if path.name.startswith("num_") and Path("vendor/num").is_dir():
-            provider = Path("vendor/num") / path.name.removeprefix("num_")
+        # Both consumers use Plan's num_text directly. Four other files
+        # overlap with num, whose records module appends NumAction.
+        if path.name.startswith("num_") and numeric:
+            provider = numeric[path.name.removeprefix("num_")]
             if not provider.read_bytes().startswith(path.read_bytes()):
                 raise ValueError(f"{path} differs from {provider}")
         else:

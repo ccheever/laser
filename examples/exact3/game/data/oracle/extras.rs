@@ -238,7 +238,7 @@ pub fn diagnostics() {
     }
 }
 
-fn conversion(
+pub fn conversion(
     a: &Shape,
     b: &Shape,
     src: &[u8],
@@ -450,6 +450,26 @@ pub fn conversions() {
     let s = Seq(Box::new(U8), Cap::NONE);
     conversion(&s, &s, &[1, 0, 0, 0, 9], &[(&[0], 1), (&[1], 2)], 0, u32::MAX, good);
     conversion(&s, &s, &[2, 0, 0, 0, 9, 8], &[(&[0], 1), (&[1], 2)], 0, u32::MAX, good);
+    // E10: the saved variant has a field the current one lacks. Rust has
+    // written the tag when it refuses the field.
+    let one = |fields: Vec<Field>| {
+        Enum(exact_game_data::Enum {
+            id: 23,
+            name: "",
+            variants: vec![Variant { tag: 5, name: "", fields, retired: Retired::default(), planned: Planned(true) }],
+        })
+    };
+    let saved = one(vec![Field { tag: 6, name: "", shape: Bool, default: None }]);
+    for src in [&[5u8, 0, 0, 0, 1][..], &[5, 0, 0, 0], &[5, 0, 0]] {
+        conversion(&saved, &one(vec![]), src, &[], 0, u32::MAX, good);
+    }
+    // M9: Some(record 1 { 7: U16, 3: Bool }) into the reordered record; a
+    // bad bool at 3 keeps the Option's byte and drops the record's part.
+    let pair = rec(&[(7, U16), (3, Bool)]);
+    let turned = rec(&[(3, Bool), (7, U16)]);
+    for src in [&[1u8, 5, 6, 2][..], &[1, 5, 6, 1], &[1, 5, 6]] {
+        conversion(&Option(Box::new(pair.clone())), &Option(Box::new(turned.clone())), src, &[], 0, u32::MAX, good);
+    }
 }
 
 pub fn describe(s: &Shape, w: &mut Writer, name: &str) {
@@ -648,16 +668,38 @@ pub fn views() {
         &[6],
         &[9, 5],
     ] {
-        let mut w = Writer::new();
-        w.bytes(&shape_bytes(&tree));
-        w.section(|w| describe(&tree, w, ""));
-        w.len(path.len());
-        for t in path {
-            w.u32(*t);
-        }
-        w.str(&tree.path_names(path));
-        emit("pathname", w);
+        path_row(&tree, path);
     }
+    // E09: a miss inside a variant's payload uses the payload up, so the
+    // next step names a variant again.
+    let leaf = |tag, name| Field { tag, name, shape: Shape::Bool, default: None };
+    let choice = Shape::Enum(Enum {
+        id: 23,
+        name: "Choice",
+        variants: vec![
+            Variant { tag: 5, name: "V", fields: vec![leaf(6, "a")], retired: Retired::default(), planned: Planned(true) },
+            Variant { tag: 7, name: "", fields: vec![leaf(1, "")], retired: Retired::default(), planned: Planned(true) },
+        ],
+    });
+    let holder = Shape::Option(Box::new(Shape::Seq(Box::new(choice.clone()), Cap::NONE)));
+    for path in [&[5, 999, 5][..], &[5, 6, 5], &[5, 6], &[5, 999], &[5, 5, 6], &[999, 5, 6], &[7, 1, 7, 9], &[7, 7]] {
+        path_row(&choice, path);
+    }
+    for path in [&[0, 5, 999, 5][..], &[3, 5, 6, 1]] {
+        path_row(&holder, path);
+    }
+}
+
+fn path_row(s: &Shape, path: &[u32]) {
+    let mut w = Writer::new();
+    w.bytes(&shape_bytes(s));
+    w.section(|w| describe(s, w, ""));
+    w.len(path.len());
+    for t in path {
+        w.u32(*t);
+    }
+    w.str(&s.path_names(path));
+    emit("pathname", w);
 }
 
 pub fn migrations() {

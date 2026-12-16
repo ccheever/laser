@@ -1,5 +1,5 @@
 from pathlib import Path
-import signing, parts, overlay, audit, bypass as negative
+import signing, parts, overlay, audit, hybrid, bypass as negative
 import csv, json, os, platform, re, subprocess, sys, tempfile
 
 env = os.environ
@@ -42,6 +42,7 @@ def replay():
     for guard in sorted(Path('oracle/guards').glob('*.lsrk')):
         yield guard.read_text()
     yield from parts.replay(literal)
+    yield from hybrid.replay(literal)
     for i,row in enumerate(vectors.read_text().splitlines()):
         data, expected = row.split(' ')
         yield 'pub fn test_world_%d() -> bool:\n\treturn at_world_stem(%s)==%s\n'%(i,literal(bytes.fromhex(data)),expected)
@@ -131,6 +132,19 @@ env['AT_BIND'] = str(work/'abi/android.rs')
 source = joined()
 audit_counts=audit.scan(source)
 print('source audit',audit_counts,flush=True)
+def sweeps():
+    """Recorded mutation sweeps hold while their inputs hash the same (WORKAROUNDS sweep item 3)."""
+    import sweephash
+    with open('oracle/mutations/sweep/MANIFEST.tsv') as f:
+        rows=list(csv.DictReader(f,delimiter='\t'))
+    stale=[r['file'] for r in rows if r['compiler']!=env['K_PIN'] or sweephash.digest(r['file'],r['group'])!=r['inputs_sha256']]
+    return dict(recorded=len(rows),seeded=sum(int(r['seeded']) for r in rows),refused=sum(int(r['refused']) for r in rows),
+        survived=sum(int(r['survived']) for r in rows),stale=stale)
+if mode in ('check','harvest','sweeps'):
+    swept=sweeps()
+    print('sweeps',swept,flush=True)
+    if mode=='sweeps': sys.exit(1 if swept['stale'] else 0)
+    assert not swept['stale'], ('sweep inputs changed; sweep these files again', swept['stale'])
 module = work/'android.lsrk'
 module.write_text(source)
 lib = work/'libandroid.a'
@@ -255,6 +269,12 @@ if mode=='wiring':
     integration(staged,dict(AT_TRACE=str(trace)))
     print(json.dumps(wiring(staged,trace),indent=1))
     sys.exit()
+if mode=='hybrid':
+    # Iteration: the generated hybrid comparison alone, AT_HYBRID_CASES inputs.
+    staged=overlay.stage(tree,work)
+    print(json.dumps(hybrid.check(tree,work,staged,int(env.get('AT_HYBRID_CASES','20000'))),ensure_ascii=False,indent=1))
+    if env.get('AT_HYBRID_HARVEST'): hybrid.VEC.write_text(hybrid.harvest(work))
+    sys.exit()
 if mode=='compare':
     print(negative.controls(work,cmd,run,adapter_only=True))
     print(json.dumps(measured,sort_keys=True))
@@ -324,7 +344,7 @@ def proof(result):
     return {k:result[k] for k in ('ok','lean_approved','lean_total','checks_emitted','checks_elided')} | {'residual':result['lean_total']-result['lean_approved']}
 report=dict(exact3=env['EXACT3_PIN'],compiler=env['K_PIN'],rustc=run('rustc','--version').strip(),host=platform.platform(),
     rung1=dict(audit=audit_counts,command='laser build android.lsrk --release --lean --emit-abi abi --static-lib libandroid.a --json',native=proof(build),wasm32=proof(wasm),wasm_command='laser build android.lsrk --release --lean --target=wasm32 -o android.wasm --json'),
-    rung2=dict(command='laser test suite.lsrk --json',oracle=' '.join(cargo),private_vectors=len(cases.splitlines()),generated_iterations=measured,adapter_bypass=dict(**bypassed,entry='world_stem',exit=bypass.returncode),wasm_command='node oracle/wasm.js suite.wasm',world_vectors=len(actual.splitlines()),world_generated=measured["world_stem"],wasm_tests=wasm_count,tests=replayed,refused=mutations),
+    rung2=dict(sweeps=swept,command='laser test suite.lsrk --json',oracle=' '.join(cargo),private_vectors=len(cases.splitlines()),generated_iterations=measured,adapter_bypass=dict(**bypassed,entry='world_stem',exit=bypass.returncode),wasm_command='node oracle/wasm.js suite.wasm',world_vectors=len(actual.splitlines()),world_generated=measured["world_stem"],wasm_tests=wasm_count,tests=replayed,refused=mutations),
     rung3=dict(dependent=None,passed=False))
 Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 print(report)
@@ -336,6 +356,11 @@ if mode in ('check','harvest'):
     trace.unlink(missing_ok=True)
     r['mixed_adapter']=integration(staged,dict(AT_TRACE=str(trace)))
     r['adapter_wiring']=wiring(staged,trace)
+    # R11 for verify_hybrid_with: a million generated APKs, unmodified Rust against the K walk.
+    r['hybrid_generated']=hybrid.check(tree,work,staged,1_000_000)
+    r['hybrid_walk_vectors']=len(hybrid.VEC.read_text().splitlines())
+    if mode=='harvest': hybrid.VEC.write_text(hybrid.harvest(work))
+    assert hybrid.harvest(work)==hybrid.VEC.read_text(), 'hybrid walk vector drift'
     # The stock suite fails one probe at the pin (probe_schedule), so a
     # nonzero cargo exit cannot be the gate. The mixed suite must fail the
     # same tests by name, run the same test binaries, and pass as many.

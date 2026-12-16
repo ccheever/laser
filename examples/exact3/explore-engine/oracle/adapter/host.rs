@@ -49,8 +49,10 @@ impl Table {
             {
                 1 => return,
                 0 => {
-                    self.rows.resize(self.rows.len() * 2, EeEffect::default());
-                    self.data.resize((self.data.len() * 2).max(64), 0)
+                    self.rows
+                        .resize(crate::capacity::grow(self.rows.len()), EeEffect::default());
+                    self.data
+                        .resize((crate::capacity::grow(self.data.len())).max(64), 0)
                 }
                 _ => unreachable!("invalid effect"),
             }
@@ -131,8 +133,9 @@ impl Controls {
             {
                 1 => return,
                 0 => {
-                    self.rows.resize(self.rows.len() * 2, 0);
-                    self.bytes.resize(self.bytes.len() * 2, 0);
+                    self.rows.resize(crate::capacity::grow(self.rows.len()), 0);
+                    self.bytes
+                        .resize(crate::capacity::grow(self.bytes.len()), 0);
                 }
                 _ => unreachable!("invalid UTF-8 control name"),
             }
@@ -396,8 +399,8 @@ impl<E: Boundary> Host<E> {
                     {
                         1 => break,
                         0 => {
-                            rows.resize(rows.len() * 2, EeEffect::default());
-                            data.resize((data.len() * 2).max(64), 0);
+                            rows.resize(crate::capacity::grow(rows.len()), EeEffect::default());
+                            data.resize((crate::capacity::grow(data.len())).max(64), 0);
                         }
                         _ => unreachable!("invalid effect"),
                     }

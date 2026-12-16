@@ -1,0 +1,15 @@
+{
+  "file": "pieces.lsrk",
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "seed": 29,
+  "limit": 40,
+  "command": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; sed '/^from /d' pieces.lsrk > body && cat prefix body suffix > mutation.lsrk && \"$LASER\" build mutation.lsrk --release --lean --target=wasm32 -o replay.wasm && python3 -c 'import subprocess;subprocess.run([\"node\",\"wasm.mjs\"],timeout=10,check=True)'",
+  "sha256": {
+    "prefix": "8ab69e3396e51474887a8f092f7e522f36094b2975e25ec7fc4c33371dd7d2d5",
+    "suffix": "3fabeeac482cfea28bc13f30e92bbc8dd436ef0ebea0192b559f0a611aa4f62b",
+    "pieces.lsrk": "ab6fd635b7055b8e0280fba3dd8d47efe1ee6e9608d770fd3699930a04319d47",
+    "wasm.mjs": "91ad68ebede44878e64bdcc94d8448b11a0e69f64ddc2a2ceb5a120a7bf7520b"
+  },
+  "script": "af4cbb0afdcad13bc9f9e982947a705bad4150848cc10ac8a42323998d3df28e",
+  "results": "e483efc7288f6be11673b62ee82240316aa71931267ec61142e56e0405a3cba7"
+}

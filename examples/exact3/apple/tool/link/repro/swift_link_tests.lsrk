@@ -1,0 +1,4 @@
+// SwiftHooks::emit is the owner of the retirement and switch bodies.
+// A link-only build has no Swift provider to accept this call.
+pub fn at_link_test_hooks(video: bool, edit dst: Slice[u8]) -> i64:
+	return at_swift_hooks_emit(video:, edit dst:)

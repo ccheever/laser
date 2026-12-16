@@ -14,7 +14,10 @@ in the reference.
   stock. The results live in [guards.json](guards.json) and
   [evidence.json](evidence.json). It also checks whether the
   adapter consumes the dirty output buffer. Set FLOW_FRESH_DIRECTED=1
-  to re-execute all 89 directed mutations even with matching receipts.
+  to re-execute all 92 directed mutations even with matching receipts.
+  Both the main and K-only checks run the lead's unchanged mapped
+  source tests as sibling modules on three native arms and Wasm.
+  See [mapped.json](mapped.json).
 * `./check.sh konly` needs LASER, its Lean environment and a writable
   CARGO_TARGET_DIR for scratch. It builds the portable targets and both
   native owners and runs the committed [audit fixtures](oracle/audit_vectors.lsrk)
@@ -32,11 +35,12 @@ in the reference.
   the stock observation. See [the study](research.md) for the scope
   of these controls. IDs 10001 and 10002 independently alter the
   first output byte and returned length after a successful dirty fill.
+  IDs 10003 through 10005 change the source start, end and style
+  returned by map_read one at a time.
 * `./check.sh join` also builds the lead's current full join and runs
   the combined adapters with supplemental flow, native and break cursor probes. See
-  [joined.json](joined.json). The wrapper verifies the bidi physical
-  line counts against Rust and translates them to the lead inventory's
-  newline field counts inside a temporary engine copy.
+  [joined.json](joined.json). The wrapper lists itemize/buffer.lsrk in the
+  native manifest of a scratch copy if the parent omitted it.
 * `./check.sh bench` prints matched Cow timings and peak requested
   memory, with raw values in [bench.json](bench.json).
 * After the main check stages the units, `./check.sh sweep` runs
@@ -44,7 +48,10 @@ in the reference.
   The check verifies the pin, vendor files, joined source, vectors,
   drivers and TSV against [the recorded hashes](oracle/sweeps/inputs.json).
   The owner fast stage relinks each changed K library with one
-  precompiled driver. Use up to two jobs and 40 faults. A reported
+  precompiled driver. It checks the generated binding and maps only
+  the equal-length module identifier before linking. A failed build
+  or link falls through to the full check. See the [assertion hashes](oracle/sweeps/native.json).
+  Use up to two jobs and 40 faults. A reported
   survivor requires review, including those in
   [mutation-survivors.tsv](mutation-survivors.tsv).
   `./check.sh recheck` replays the original surviving changes
@@ -52,10 +59,10 @@ in the reference.
 
 ## Scaffolding
 
-The ten implementation modules total 1,495 K lines.
-Excluded from ported totals are 571 adapter lines, 1,435 other
-oracle Rust lines, 842 K fixture lines, 1,644 Python lines, 11 C
-selector lines, 44 shell lines and 21 reproducer lines. Counts
+The ten implementation modules total 1,547 K lines.
+Excluded from ported totals are 669 adapter lines, 1,560 other
+oracle Rust lines, 902 K fixture lines, 1,922 Python lines, 11 C
+selector lines, 49 shell lines and 21 reproducer lines. Counts
 exclude generated outputs, reports and the parent's shared harness.
 
 ## Owners and projection
@@ -95,6 +102,16 @@ exclude generated outputs, reports and the parent's shared harness.
   ten-word descriptor for whitespace from the shared item and atomic
   tables. The first eight entries match the ingest metadata, followed
   by the start and limit of the UTF-8 loan.
+* The collector uses te_mapped_item_add to check the payload even
+  when source endpoints run backwards. The seal uses te_mapped_column_push
+  for every row. Byte limits stay ordered. When either optional map
+  is present, a second K session keeps the columns after the builder
+  drops. TeFlowOwner.map_append accepts seven-word projections,
+  two-word implicit prefixes and five-word clones. It applies source
+  and style edits through te_mapped_column_change. A failed partial
+  batch poisons the session. TeFlowOwner.map_read returns five words
+  per cell, including both byte bounds. Rust keeps a count, flags
+  and the session handle, and drives page copies and formatting.
 * The adapter keeps typed Rust projections for borrowed strings,
   Items slices and the public Flow vectors. The only item vector is
   contiguous. Layout owns opaque authored percentages, ShapeParagraph
@@ -156,10 +173,10 @@ The flow owns the collapsed cells and their new byte positions.
 | `Cell::is_outside_line_breaking` | `te_cell_is_outside_line_breaking` | Flow owner and typed projection |
 | `Cell::is_glyphless_interval` | `te_cell_is_glyphless_interval` | Flow owner and typed projection |
 | `Flow` | `TeFlow` | Flow owner and typed projection |
-| `Flow::source_start` | `te_flow_source_pair` | Flow owner and typed projection |
-| `Flow::source_end` | `te_flow_source_pair` | Flow owner and typed projection |
-| `Flow::source` | `te_flow_source_pair` | Flow owner and typed projection |
-| `Flow::style` | `te_flow_style` | Flow owner and typed projection |
+| `Flow::source_start` | `TeFlowOwner.map_read, te_flow_source_pair` | Flow owner and typed projection |
+| `Flow::source_end` | `TeFlowOwner.map_read, te_flow_source_pair` | Flow owner and typed projection |
+| `Flow::source` | `TeFlowOwner.map_read, te_flow_source_pair` | Flow owner and typed projection |
+| `Flow::style` | `TeFlowOwner.map_read, te_flow_style` | Flow owner and typed projection |
 | `Flow::atomic` | `te_flow_atomic_slot` | Flow owner and typed projection |
 | `Flow::cell_kind` | `te_flow_item_kind` | Flow owner and typed projection |
 | `Flow::styles_valid` | `te_flow_styles_valid` | Flow owner and typed projection |

@@ -1,0 +1,443 @@
+{
+  "inputs": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "seed": 1,
+    "limit": 40,
+    "files": {
+      "native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "output_stamp.lsrk": "fd50255459b6b0ec5c66e79f4b55cdc71dec9144840d0681b2dca592b09b0253",
+      "seam_once.py": "e7a7876a509defe1abdb87265bbc4cb5b885049affa4f411f8f9f9487a811c09",
+      "stampjob_tests.lsrk": "17b0c657f2f07d24c39216df0cd923e8b0ecf7bfa14ee424e4625e6f320e870f",
+      "types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0"
+    },
+    "scripts": {
+      "environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+      "compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163"
+    }
+  },
+  "rows": [
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=row.generation or op!=row.op or op<1 or op>4: return false"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=row.generation or op!=row.op or op<1 or op>4: return false"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "generation!=row.generation or op!=row.op or op<1 or op>4",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=row.generation or op!=row.op or op<1 or op>4: return false"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=row.generation or op!=row.op or op<1 or op>4: return false"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=row.generation or op!=row.op or op<1 or op>4: return false"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "generation!=row.generation or op!=row.op or op<1 or op>4",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=row.generation or op!=row.op or op<1 or op>4: return false"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=row.generation or op!=row.op or op<1 or op>4: return false"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if failure!=0xffffffff:"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "failure!=0xffffffff",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if failure!=0xffffffff:"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "24",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "return true"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "25",
+      "class": "1",
+      "was": "op==4",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if op==4: return false"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "25",
+      "class": "1",
+      "was": "op==4",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if op==4: return false"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "25",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if op==4: return false"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "op==2",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if op==2:"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if op==2:"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if file==0xffffffff: return false"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "file==0xffffffff",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if file==0xffffffff: return false"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "file==0xffffffff",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if file==0xffffffff: return false"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "return true"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=row.generation or row.op!=4: return false"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=row.generation or row.op!=4: return false"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=row.generation or row.op!=4: return false"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=row.generation or row.op!=4: return false"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "generation!=row.generation or row.op!=4",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=row.generation or row.op!=4: return false"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "generation!=row.generation or row.op!=4",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=row.generation or row.op!=4: return false"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "product==0xffffffff or build_record==0xffffffff or data_app==0xffffffff or manifest==0xffffffff",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if product==0xffffffff or build_record==0xffffffff or data_app==0xffffffff or manifest==0xffffffff: return false"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if product==0xffffffff or build_record==0xffffffff or data_app==0xffffffff or manifest==0xffffffff: return false"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "product==0xffffffff or build_record==0xffffffff or data_app==0xffffffff or manifest==0xffffffff",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if product==0xffffffff or build_record==0xffffffff or data_app==0xffffffff or manifest==0xffffffff: return false"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if product==0xffffffff or build_record==0xffffffff or data_app==0xffffffff or manifest==0xffffffff: return false"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if product==0xffffffff or build_record==0xffffffff or data_app==0xffffffff or manifest==0xffffffff: return false"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if product==0xffffffff or build_record==0xffffffff or data_app==0xffffffff or manifest==0xffffffff: return false"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if product==0xffffffff or build_record==0xffffffff or data_app==0xffffffff or manifest==0xffffffff: return false"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if product==0xffffffff or build_record==0xffffffff or data_app==0xffffffff or manifest==0xffffffff: return false"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "generation!=row.generation or (row.op!=5 and row.op!=6)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=row.generation or (row.op!=5 and row.op!=6): return 0xffffffff"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=row.generation or (row.op!=5 and row.op!=6): return 0xffffffff"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "generation!=row.generation or (row.op!=5 and row.op!=6)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=row.generation or (row.op!=5 and row.op!=6): return 0xffffffff"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=row.generation or (row.op!=5 and row.op!=6): return 0xffffffff"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=row.generation or (row.op!=5 and row.op!=6): return 0xffffffff"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=row.generation or (row.op!=5 and row.op!=6): return 0xffffffff"
+    },
+    {
+      "file": "shared/output_stamp.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=row.generation or (row.op!=5 and row.op!=6): return 0xffffffff"
+    }
+  ],
+  "kmutate": {
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": 0
+  },
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "files": {
+    "types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+    "shared/output_stamp.lsrk": "fd50255459b6b0ec5c66e79f4b55cdc71dec9144840d0681b2dca592b09b0253",
+    "shared/stampjob_tests.lsrk": "17b0c657f2f07d24c39216df0cd923e8b0ecf7bfa14ee424e4625e6f320e870f"
+  },
+  "native": 2,
+  "wasm": 2,
+  "wasm_lean": {
+    "approved": 6,
+    "residual": 1
+  },
+  "launcher": "783d94fbf01cebc6a3c8b4faf8c85c587e046ad2bbbea78c43d7fe821dcb3f4f"
+}

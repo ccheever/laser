@@ -1,0 +1,8 @@
+kmutate: lib.lsrk: 454 possible faults, trying 40; unchanged copy passed in 58 s
+kmutate: lib.lsrk: 40 seeded, 34 refused, 0 timed out, 6 SURVIVED
+  SURVIVED lib.lsrk:38  `op==11` -> `false`   if op==11:
+  SURVIVED lib.lsrk:44  `op==17` -> `false`   if op==17: return gv_done(edit t:, f:, result: gv_cargo(edit p:, edit t:, edit b:, head: gv_first(t:, n: gv_ar
+  SURVIVED lib.lsrk:45  `op==18` -> `false`   if op==18:
+  SURVIVED lib.lsrk:76  `op==100` -> `true`   if op==100:
+  SURVIVED lib.lsrk:108  `==` -> `!=`   if t[root]==3 and (command==4 or command==12 or command==15): path=gv_bytes(edit p:, t:, edit b:, n: root)
+  SURVIVED lib.lsrk:130  `<` -> `<=`   if command<100 and t[14]==0:

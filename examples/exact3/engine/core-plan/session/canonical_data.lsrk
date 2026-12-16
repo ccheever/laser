@@ -20,6 +20,9 @@ fn cp_session_canonical_data(bytes: Slice[u8], facts: Slice[u64], edit msg: Slic
 		if i<2+resources*5 and (i-2)%5==0:
 			if facts[i]>1: return 8
 		else:
+			// A skipped resource may lend an empty value span. Flags and mutation cells remain mandatory.
+			if i>=3 and i<2+resources*5 and (i-3)%5==0 and facts[i]==end:
+				if omit or facts[i-1]==1: continue
 			if facts[i]<=end or facts[i]>as_u64(bytes.len): return 8
 			end=facts[i]
 	if end!=as_u64(bytes.len): return 8

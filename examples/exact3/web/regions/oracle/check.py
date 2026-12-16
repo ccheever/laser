@@ -1,12 +1,13 @@
 from pathlib import Path
 from laser_report import complete
+import focused
 import json, os, platform, re, shutil, subprocess as sp, sys, tempfile
 
 env=os.environ
 mode=sys.argv[1] if len(sys.argv)>1 else "check"
-if mode not in {"check","strict","harvest","verify","replay","bench","boundaries","paths","session","bypass"}:
+if mode not in {"fast","check","strict","harvest","verify","replay","bench","boundaries","paths","session","bypass"}:
     raise SystemExit("usage: ./check.sh [check|strict|harvest|verify|replay|bench|boundaries|paths|session|bypass]")
-if mode not in ("replay","boundaries") and not env.get("RUST_TREE"):
+if mode not in ("fast","replay","boundaries") and not env.get("RUST_TREE"):
     raise SystemExit("Set RUST_TREE to the pinned Exact3 workspace")
 strict=mode=="strict"
 if strict: mode="check"
@@ -57,17 +58,21 @@ def tests():
 	if web_regions_loader_from(src: b"/*region.data*/ab/*region.kernel*/", kernel: b"", data: b"", hints: b"", row: b"", present: false, redirects: false, edit dst: dst.as_mut_slice(), edit detail: info.as_mut_slice())!=-1: return false
 	return web_regions_loader_from(src: b"\\xff", kernel: b"", data: b"", hints: b"", row: b"", present: false, redirects: false, edit dst: dst.as_mut_slice(), edit detail: info.as_mut_slice())==-2
 """
+    yield from focused.page_cases(json.loads(Path("oracle/regions.json").read_text()))
     for n,line in enumerate(vectors.read_text().splitlines()):
         kind,src,data,hints,row,present,redirects,detail,text=line.split("\t")
         kernel="K" if kind=="overlap" else "/kernel.js"
         size=len(text)//2
         expect=size if detail=="0" else -3
-        yield f'''pub fn test_web_regions_{kind}_{n}() -> bool:
+        case=f'''pub fn test_web_regions_{kind}_{n}() -> bool:
 	var dst: FixedArray[u8,512]=fixed_new()
 	var info: FixedArray[u32,1]=fixed_new()
 	let rc=web_regions_loader_from(src: {literal(src)}, kernel: b"{kernel}", data: {literal(data)}, hints: {literal(hints)}, row: {literal(row)}, present: {present}, redirects: {redirects}, edit dst: dst.as_mut_slice(), edit detail: info.as_mut_slice())
 	return rc=={expect} and info[0]=={detail} and dst.as_slice().eq_at(0,{literal(text)})
 '''
+
+        yield case
+        yield case.replace("web_regions_loader_from(","web_regions_page_replay(").replace("test_web_regions_","test_web_regions_page_")
 
 def stage(d):
     shutil.copyfile(env.get("WEB_TYPES","../types.lsrk"),d/"types.lsrk")
@@ -103,9 +108,13 @@ def stage(d):
         assert not re.search(r"\.eq_at\([^,]+,\s*(?!b\")|Slice\[i64\]|\bf32\b|FixedArray\[",line),line
     return src
 
-def replay(d,src,wasm=False):
+def replay(d,src,wasm=False,subset=None):
     f=d/"replay.lsrk"
     code=src+"\n"+"\n".join(tests())
+    if subset:
+        code=focused.reachable(src,focused.select(subset,list(tests())))
+        f.write_text(code)
+        return {"passed":focused.wasm(f,code)}
     f.write_text(code)
     r=complete(json.loads(run(laser,"test",f,"--json","--native-timeout-ms","3600000")),f)
     assert r["ok"] and r["passed"] and not r["fuel_exhausted"]
@@ -137,6 +146,9 @@ def main(d):
         assert result["ok"] and result["passed"]==len(cases) and not result["fuel_exhausted"]
         print(result)
         return
+    if mode=="fast":
+        print(replay(d,src,subset=env["REGIONS_SWEEP_FILE"])["passed"])
+        return
     if mode=="replay":
         print(replay(d,src))
         return
@@ -159,6 +171,9 @@ def main(d):
         paths.compare(d,web,src,build,run,ev)
         if mode=="paths": return
     ev["rung1"]=build(d,src)
+    if mode in ("check","verify","bypass"):
+        import loader_probe
+        ev["loader_probe"]=loader_probe.compare(d,reference(),run)
     if mode=="bypass":
         import bypass
         ev["skip_probe"]=bypass.run(d)
@@ -210,7 +225,7 @@ def main(d):
         ev["runtime_seed"]=integrate.runtime_seed(d)
         import bypass
         ev["skip_probe"]=bypass.run(d)
-        Path("bypass.json").write_text(json.dumps({key:ev[key] for key in ("compiler","exact3","rustc","host","rung1","skip_probe")},indent=2)+"\n")
+        Path("bypass.json").write_text(json.dumps({key:ev[key] for key in ("compiler","exact3","rustc","host","rung1","loader_probe","skip_probe")},indent=2)+"\n")
     print(json.dumps(ev,indent=2))
     report="evidence.json" if mode=="check" else "verify.json"
     (work/report).write_text(json.dumps(ev,indent=2)+"\n")

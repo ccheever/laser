@@ -1,0 +1,32 @@
+// Each cursor pins one snapshot. Read the child only when next or
+// next_back is called. Missing nodes must not fail iterator creation.
+@export_abi
+fn ks_tree_child(edit cursor: KsChildCursor,ids: Slice[u32],reverse: bool) -> u64:
+	if cursor.tree==0 or cursor.front>cursor.back or cursor.back>ids.len: return as_u64(2)<<32
+	if cursor.front==cursor.back: return 0
+	var i=cursor.front
+	if reverse:
+		cursor.back-=1
+		i=cursor.back
+	else:
+		cursor.front+=1
+	return (as_u64(1)<<32)|as_u64(ids[i])
+
+// Keep the parent, computed
+// and resolved element font distinct, including raw signed zeros.
+@export_abi
+fn ks_tree_font_basis(font,parent,own: bool,root,inherited,computed,resolved: u32) -> u32:
+	if font:
+		if parent: return inherited
+		return root
+	if own: return resolved
+	return computed
+
+// Bits 0 and 1 are presence and darkness. The normal color scheme
+// does not force light. Unknown schema values are refused.
+@export_abi
+fn ks_tree_scheme(scheme: u32) -> u32:
+	if scheme==0: return 0
+	if scheme==1: return 1
+	if scheme==2: return 3
+	return 0xffffffff

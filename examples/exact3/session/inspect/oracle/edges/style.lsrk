@@ -1,0 +1,22 @@
+pub fn test_ses_inspect_edge_style_reader() -> bool:
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var w=HostWriter(at: 0, failed: false)
+	var r=HostReader(pos: 0, bad: false)
+	if ses_inspect_candidates(src: b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00", edit r:, edit w:, edit dst: dst.as_mut_slice()): return false
+	r.pos=0
+	if ses_inspect_origin(src: b"\x06\x02", edit r:, edit w:, edit dst: dst.as_mut_slice())!=-2: return false
+	r.pos=0
+	if ses_inspect_reason(src: b"\x03\x01\x00\x00\x00\x00", edit r:, edit w:, edit dst: dst.as_mut_slice()): return false
+	r.pos=0
+	if ses_inspect_reason(src: b"\x00\x02\x00\x00\x00\x00", edit r:, edit w:, edit dst: dst.as_mut_slice()): return false
+	r.pos=0
+	if ses_inspect_links(src: b"\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00a", edit r:, edit w:, edit dst: dst.as_mut_slice())!=-2: return false
+	r.pos=0
+	if ses_inspect_links(src: b"\x00\x00\x00\x00\x01\x00\x00\x00", edit r:, edit w:, edit dst: dst.as_mut_slice())!=-2: return false
+	r=HostReader(pos: 0, bad: false)
+	return ses_inspect_origin(src: b"", edit r:, edit w:, edit dst: dst.as_mut_slice())==-2
+
+pub fn test_ses_inspect_edge_style_no_colon() -> bool:
+	var refs: FixedArray[u8, 27]=fixed_new()
+	let n=ses_inspect_link_plan(source: b"when dark  ", start: 0, end: 11, first: 1, edit refs: refs.as_mut_slice())
+	return n==(as_i64(27)<<32)+9

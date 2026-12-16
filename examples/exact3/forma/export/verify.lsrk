@@ -1,0 +1,75 @@
+// A checker reply is absent (0), lacks an operand (1), or supplies
+// two (actual, requested) pairs of wide colours (2). Keep the original
+// tuple order for corrections. After three unsuccessful corrections
+// the response is a refusal even when more than one pair disagrees.
+@export_abi
+pub fn forma_export_verify_colours(unchanged,present: bool,rounds: u32,s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if unchanged: return forma_write(edit dst:,pos: 0,v: 4)
+	if not present: return forma_write(edit dst:,pos: 0,v: 5)
+	var i: u32=0
+	var row: u32=0
+	var p=forma_write(edit dst:,pos: 0,v: 5)
+	while i<s.len:
+		let tag=s[i]
+		i+=1
+		var off=tag==1
+		if tag==2:
+			for j in 0..<2:
+				if not forma_export_alike(a: s.tail(i),b: s.tail(i+40),render: false): off=true
+				i+=80
+		if off:
+			if rounds>=3:
+				p=forma_write(edit dst:,pos: 0,v: 0)
+				return forma_add(edit dst:,pos: p,s: b"no lines this design takes give every context its value (a light side that differs between tuples an axis under scheme=dark tells apart)")
+			p=forma_write(edit dst:,pos: p,v: row)
+		row+=1
+	if p>4 and p!=FORMA_SHORT:
+		let linked=forma_write(edit dst:,pos: 0,v: 6)
+	return p
+
+// A correction pins every condition. A narrowed proposal supplies its
+// conditions through the selector search and uses the same spelling.
+@export_abi
+pub fn forma_export_line(light,dark,a,b: Slice[u8],present: bool,edit dst: Slice[u8]) -> u32:
+	if not present:
+		let first=forma_write(edit dst:,pos: 0,v: 0)
+		var p=forma_write(edit dst:,pos: first,v: a.len+b.len+3)
+		p=forma_add(edit dst:,pos: p,s: a)
+		p=forma_add(edit dst:,pos: p,s: b" / ")
+		p=forma_add(edit dst:,pos: p,s: b)
+		return forma_add(edit dst:,pos: p,s: b"a value this importer reads no colour from")
+	let p=forma_write(edit dst:,pos: 0,v: 1)
+	if p==FORMA_SHORT: return p
+	let n=forma_export_colour_line(a: light,b: dark,force: false,edit dst: dst.tail_mut(p))
+	if n==FORMA_SHORT: return n
+	return p+n
+
+// Replace only the dark-only values by the defaults from the original
+// exported axes. A declaration without a default keeps its spelling.
+@export_abi
+pub fn forma_export_base_modes(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let axes: u32=12
+	let modes=forma_ex_end(s:,at: axes)
+	var row=modes+8
+	var p: u32=0
+	while row<forma_ex_end(s:,at: modes):
+		let key=row+8
+		var v=forma_ex_end(s:,at: key)
+		var axis=axes+8
+		var replace=false
+		var first: u32=0
+		while axis<modes:
+			let name=forma_dt_get(s:,at: axis,key: b"name")
+			if name!=0 and s.read_u32_le(name)==6 and forma_ex_matches(a: s,b: s,x: key,y: name):
+				if forma_ex_is(s:,at: forma_dt_get(s:,at: axis,key: b"under"),t: b"dark"): replace=true
+				let list=forma_ex_list(s:,at: forma_dt_get(s:,at: axis,key: b"values"),tag: 1)
+				let item=forma_dt_first(s:,group: list)
+				if first==0 and item!=0 and s.read_u32_le(item)==6: first=item
+			axis=forma_ex_end(s:,at: axis)
+		if replace and first!=0: v=first
+		p=forma_ex_field(s:,at: key,edit dst:,pos: p)
+		p=forma_ex_field(s:,at: v,edit dst:,pos: p)
+		row=forma_ex_end(s:,at: row)
+	return p

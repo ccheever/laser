@@ -1,0 +1,9 @@
+pub fn test_ci_command_whitespace() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,80]=fixed_new()
+	let plain=b" \ttext \n"
+	if at_catalogue_command(outcome: 0,program: b"x",args: b"",detail: b"",stdout: plain,stderr: b"\n",edit dst: dst.as_mut_slice())!=4: return false
+	if not dst.as_slice().eq_at(0,b"text"): return false
+	let want=b"x a refused (exit):\n \ttext \n\n error \n"
+	let n=at_catalogue_command(outcome: 2,program: b"x",args: b"a",detail: b"exit",stdout: plain,stderr: b" error \n",edit dst: dst.as_mut_slice())
+	return n==as_i64(want.len) and dst.as_slice().eq_at(0,want)

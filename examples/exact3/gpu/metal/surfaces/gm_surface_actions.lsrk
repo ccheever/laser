@@ -176,3 +176,12 @@ pub fn gm_surfaces_wrong_device(words: Slice[u32], edit dst: Slice[u8]) -> u32:
 	n=gm_surfaces_put(text: b", executor ",offset: n,edit dst:)
 	n=gm_surfaces_identity(words:,at: 3,offset: n,edit dst:)
 	return gm_surfaces_put(text: b"); fix: create the executor for this host layer",offset: n,edit dst:)
+
+// The claim result comes from gm_surfaces_reservation. Preserve the
+// precedence of an existing owner over main-thread admission.
+@export_abi
+pub fn gm_surfaces_claim_error(code: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if code==1: return gm_surfaces_put(text: b"frame thread already owns a device; fix: detach and drop it first",offset: 0,edit dst:)
+	if code==2: return gm_surfaces_put(text: b"host device needs a frame thread; fix: make it off main",offset: 0,edit dst:)
+	return 0

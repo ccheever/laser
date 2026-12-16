@@ -1,0 +1,42 @@
+pub fn test_rc_motion_progress() -> bool:
+	facets no_gc, fuel
+	var log: RcMotion=RcMotion()
+	var tiny: Arena[u32]=arena_new(4)
+	var n: u32=0
+	if not rc_motion_push(edit rows: tiny,edit used: n,slot: 7): return false
+	if rc_motion_push(edit rows: tiny,edit used: n,slot: 9): return false
+	if n!=1 or tiny.at(0)!=7: return false
+	if not log.record_mover(slot: 9) or log.probe(index: 0)!=4294967296: return false
+	for turn in 0..<2:
+		if not log.begin(probe: true): return false
+		if log.probe(index: 0)!=4294967296: return false
+		if not log.record_mover(slot: turn) or not log.record_mover(slot: 0xffffffff-turn): return false
+		if log.probe(index: 0)!=as_u64(turn) or log.probe(index: 1)!=4294967295-as_u64(turn): return false
+		if log.probe(index: 2)!=4294967296 or log.probe(index: 3)!=4294967296: return false
+	if not log.begin(probe: false) or not log.record_mover(slot: 9): return false
+	return log.probe(index: 0)==4294967296
+
+pub fn test_rc_motion_decisions() -> bool:
+	facets no_gc, fuel
+	var log: RcMotion=RcMotion()
+	var a: FixedArray[u32,11]=fixed_new()
+	var b: FixedArray[u32,11]=fixed_new()
+	for i in 0..<8:
+		let answer=log.place(present: (i&1)!=0,gone: (i&2)!=0,keep: (i&4)!=0)
+		if (i&3)==1:
+			if answer!=2: return false
+		else:
+			if i<4 and answer!=1: return false
+			if i>=4 and answer!=0: return false
+	for i in 0..<12:
+		if i==10: continue
+		if log.compare(before: a.as_slice().take(i),after: b.as_slice().take(10),broken: true)!=3: return false
+		if log.compare(before: a.as_slice().take(10),after: b.as_slice().take(i),broken: false)!=3: return false
+	for i in 0..<10:
+		b[i]=0x80000000
+		if log.compare(before: a.as_slice().take(10),after: b.as_slice().take(10),broken: false)!=0: return false
+		if log.compare(before: a.as_slice().take(10),after: b.as_slice().take(10),broken: true)!=2: return false
+		b[i]=1
+		if log.compare(before: a.as_slice().take(10),after: b.as_slice().take(10),broken: true)!=1: return false
+		b[i]=0
+	return true

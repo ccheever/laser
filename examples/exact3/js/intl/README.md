@@ -1,8 +1,10 @@
 # Exact3 JS Intl
 
 Experimental Laser K port of `exact-js-intl-catalogue`. All public operations
-have K entry points. [Coverage](coverage.csv) records all three source
-files at rung 3. The native Rust interface calls K for the public operations.
+have K entry points. [Coverage](coverage.csv) records `blob.rs` and `lib.rs`
+complete and `catalogue.rs` partial, all at rung 3. The partial row names the
+inputs K still refuses where ICU formats them. The native Rust interface calls
+K for the public operations.
 The [audit response](AUDIT-RESPONSE.md) maps each finding to a regression
 test. See [research](research.md) for measurements and remaining risks.
 
@@ -39,6 +41,15 @@ It also flips each bit and truncates each fallback table at every boundary.
 The check stores both output streams in the work directory and reports
 the first differing line with its arguments.
 
+The provider stage mutates the real assets into one million provider
+blobs (seed `b10b5eed0006c0de`; set `INTL_SEED` and `INTL_CASES` in
+[the generator](oracle/providers.rs) for others). It truncates, overwrites
+bytes, inserts varints and deletes spans. It compares `from_bytes`,
+`from_postcard` (Ok or the exact refusal text) and every public call on
+each opened catalogue between the reference crate and the K-backed crate.
+It then replays the cases in `oracle/provider-cases.txt` against Rust's
+committed answers.
+
 The two grammar consumers use the same seed and compare each response
 via a pipe. Both parse one million tags and one million EXICU02 inputs,
 including refusals. The runner also checks an instrumented adapter against
@@ -58,7 +69,9 @@ in `oracle/vendor-tests.lsrk`. The compact sweep adds a direct ABI
 test for an out-of-range style in `oracle/compact-tests.lsrk`.
 The default sample is 40 changes per file
 where available, with seed 1. See `$CARGO_TARGET_DIR/intl-mutations` for
-the TSV output. The tool returns nonzero if any mutation survives.
+the TSV output. With `INTL_CORPUS=1` after a full check, each fault the
+vectors accept also replays the committed provider cases against a K-backed
+build (`oracle/corpus.sh`). The tool returns nonzero if any mutation survives.
 See the [per-file counts](oracle/mutation-counts.tsv) and the
 [explanation for each survivor](mutation-survivors.tsv).
 
@@ -135,7 +148,7 @@ The adapter keeps Rust declarations, ABI conversion, storage, error text
 and typed provider responses. The packer supplies immutable oracle assets.
 K stores 597 IANA names and their transitions in `vendor/chrono_tz.lsrk`.
 The fixture generator reads this table for small subsets. No host formatter,
-clock or cache runs in the K path. The four [base snapshot 006](vendor/base/)
+clock or cache runs in the K path. The four [base snapshot 007](vendor/base/)
 files are copied unchanged. The runner compares them to the latest
 published snapshot before building. It inlines the fields declaration
 once when combining the files into a single K compilation unit.
@@ -145,10 +158,11 @@ once when combining the files into a single K compilation unit.
 The three Rust sources total 1,590 lines by `wc -l`. The four catalogue
 tests are inline. There are no standalone Rust test files for this crate.
 
-Local K implementation files total 3,622 lines. The base snapshot has
+Local K implementation files total 4,799 lines. The base snapshot has
 885 lines and the static transition data occupies 3 lines. Scaffolding
-includes 3,201 lines of Rust harnesses and Pilot driver, 774 lines of
-Rust adapter and ABI code, 535 lines of Python, 35 lines of C for memory
-accounting, 81 shell lines, 11 JavaScript lines, 1,184 lines of K boundary
-tests and 55 lines of snapshot helper tests. These totals exclude manifests,
-locks, generated bindings, vectors and mutation data.
+includes 5,027 lines of Rust harnesses, vector generator and Pilot driver,
+857 lines of Rust adapter and ABI code, 643 lines of Python, 35 lines of C
+for memory accounting, 115 shell lines, 11 JavaScript lines, 1,333 lines of
+K boundary tests and 64 lines of compact and snapshot helper tests. These
+totals exclude manifests, locks, generated bindings, vectors and
+mutation data.

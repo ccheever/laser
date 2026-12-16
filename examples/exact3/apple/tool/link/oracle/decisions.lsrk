@@ -1,0 +1,34 @@
+pub fn test_link_binding_rows() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,6]=fixed_new()
+	rows[0]=1
+	rows[1]=17
+	rows[2]=1
+	rows[3]=2
+	rows[4]=20
+	if not at_link_bindings(style: true, rows: rows.as_slice(), key: 17): return false
+	if at_link_bindings(style: true, rows: rows.as_slice(), key: 20): return false
+	if not at_link_bindings(style: false, rows: rows.as_slice(), key: 20): return false
+	if at_link_bindings(style: false, rows: rows.as_slice(), key: 17): return false
+	if at_link_bindings(style: true, rows: rows.as_slice().take(5), key: 17): return false
+	rows[5]=1
+	if at_link_bindings(style: false, rows: rows.as_slice(), key: 20): return false
+	rows[2]=0
+	if at_link_bindings(style: false, rows: rows.as_slice(), key: 17): return false
+	return not at_link_bindings(style: false, rows: rows.as_slice().take(0), key: 17)
+
+pub fn test_link_rejection_groups() -> bool:
+	facets fuel
+	var tags: FixedArray[u8,18]=fixed_new()
+	if at_link_groups(s: tags.as_slice().take(17))!=4294967295: return false
+	if at_link_groups(s: tags.as_slice())!=0: return false
+	tags[0]=2
+	if at_link_groups(s: tags.as_slice())!=4294967295: return false
+	tags[0]=1
+	if at_link_groups(s: tags.as_slice())!=1: return false
+	tags[0]=0
+	for i in 0..<17:
+		tags[i+1]=1
+		if at_link_groups(s: tags.as_slice())!=(1<<i): return false
+		tags[i+1]=0
+	return true

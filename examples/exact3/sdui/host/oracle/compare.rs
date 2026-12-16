@@ -142,7 +142,7 @@ fn main(){
         let p=portable::lower_chart(portable::ChartMark::Pie,9,"pie",&points,NumFmt::Plain,300.,150.).unwrap();
         let raw:Vec<_>=points.iter().flat_map(|p|[p.x.to_bits(),p.y.to_bits()]).collect();
         let (mut t,mut m,mut b)=([0;840],[0;18],vec![0;81920]);
-        let result=k::sh_lower_chart(4,9,b"pie",&raw,0,300.,150.,&mut m,&mut t,&mut b,&mut dst).unwrap();
+        let result=k::sh_lower_chart(cfg!(target_arch="aarch64"),4,9,b"pie",&raw,0,300.,150.,&mut m,&mut t,&mut b,&mut dst).unwrap();
         assert_eq!(result,(p.wire.len() as u64)<<32);
         assert_eq!(p.wire,dst[..p.wire.len()]);
         let a=k::sh_hits(&t[..7*m[9] as usize],&b,&mut dst).unwrap();

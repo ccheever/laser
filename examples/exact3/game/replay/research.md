@@ -1078,3 +1078,123 @@ lines. Five test files totaling 1,225 lines have at least one missing
 case or no independent case. See coverage.csv and the reductions in
 repro/. The crate still needs public live-game operations and typed
 storage before it can claim full coverage.
+
+## Audit of 31a620780c on compiler 3214567e
+
+The initial unmodified guard reported that vendor/core/events/contacts.lsrk
+differed from ../core/events/contacts.lsrk. I copied the provider from
+that checkout. The new contact rows replace three operations replay
+never called. The four shared base files already matched snapshot 007.
+The separate build without either Rust tree variable and without lane
+variables verified 28 unchanged providers, native64 and wasm32. Lean
+approved 2,212 sites and left 1,294 residual checks on each target.
+
+### Text failures exposed by the reviewer
+
+The reviewer found no wrong result in the original implementation.
+The two surviving edits exposed lost information in the differential
+tests. Rendering a parsed capsule first normalizes the optional plus on
+each hex byte. Looking only at frame acceptance loses the count when a
+later event parse fails. The stock harness now replaces the arguments
+line before parsing and compares frame counts before decoding events.
+It contributes eight argument spellings and eleven separator bodies.
+The isolated token batch passed cleanly and failed under each change.
+
+I also rebuilt the generated comparison against the actual M3 library.
+Both accepted legacy argument spellings produced E0952 in the mutant.
+Running the existing generator against that same library reached the
+unhex("+f") comparison and rejected the mutation. This holds both before
+and after the part reader change. See [the response](AUDIT-RESPONSE.md).
+
+### Part and header storage
+
+The wire reader used to allocate owned byte vectors for every part
+and use an array of optional vectors for header lookup. K now fills a
+32-row reusable GrSpan slice and a 14-row GrHeaderSpan slice lent across
+pages. Each span addresses the original input. The first malformed part
+is the last row of its page. This preserves the parse failure before
+any checks on the ordering of tags. The existing gr_part state machine
+refuses duplicate headers before any of their spans are consumed.
+A two-row K test forces page changes, a truncated field, tags zero and
+14, empty fields and retained offsets. Four targeted edits changed
+advancement, count, tag range or error handling. All four failed that
+batch. The overlay still builds public Rust objects from the borrowed
+payloads, so codec.rs remains partial. Only that file changed among
+the 16 reviewed sources. Applying adapter edits in memory and writing
+each file once produced byte-identical sources to the sequential edits.
+
+### Independent mutations
+
+The first codec sample refused 37 of 40. An unchecked duplicate hash was
+observable by calling gr_part twice for the same tick. The other two
+changes required direct calls into the native ABI. The application
+already rejects a capsule over 16 MiB before gr_next. Its decoder always
+supplies nonempty rows. A generated-binding test now checks the limit
+and the byte above, an empty row window, a short header loan and both
+ends of the starting offset. The second codec sample refused all 40,
+including 38 at the fast stage and two at the ABI stage. Text refused
+all 40 at the fast stage. Both unchanged copies passed first. No timeouts
+were counted. The seed was 1 and the job limit was two.
+
+The duplicate-hash test changed the shared test file after the text
+sample. The text probe ran successfully before and after that addition
+and the two native entry sources compared byte for byte. Its SHA-256
+is d128d67b7516304270f5e82659eefb398b2aa9d46b1cc9fa2f86e7ac168be82b.
+The four input rows in oracle/sweep-inputs.tsv retain the calculation
+described above. The new manifest checks the current shared join,
+provider files, test code, vectors, scripts and result ledgers. The 640
+other results retain their original bytes and compiler pins. Six of
+those changes have equivalence arguments in mutation-survivors.tsv.
+No timing or hash from an earlier compiler is a fresh measurement.
+
+### Digest measurements at 2d95baad7e
+
+The [paired benchmark](oracle/bench-3214567e.csv) used the same joined
+K as the archived suite. All eleven pairs agreed on the accumulated
+digest. The median for 10,000 calls on 1,891-byte inputs was 4,261,405 ns
+in optimized Rust and 4,581,126 ns in K including the checked ABI, about
+7.5% longer. The combined process peaked at 3,164, 3,280, 3,084, 3,208 and
+3,208 KiB in five additional runs under GNU time. The machine was shared
+and the mutation suite was running. These observations cover the digest
+only and cannot establish the cost of replaying a game.
+
+### Unedited clean check at 2d95baad7e
+
+An archive of the crate and its provider sources ran ./check.sh with
+empty output and cache directories, RUST_TREE set to the disposable
+Exact3 checkout and the lane variables unset. The archive retained all
+145 crate file hashes. The committed evidence is the exact output. Its
+compiler binary, joined K and vector hashes matched independent local
+calculations. The standalone build had identical joined K.
+
+All 1,996 stock rows in 69 families matched. Each of 83 batches passed
+on optimized native, native with sanitizers, Pilot and Wasm. All 184
+targeted mutations failed their named batches. Each audit edit ran all
+83 batches on the native and Pilot arms and failed only test_gr_token_0.
+The generated comparison accepted 530,710 of a million save inspections,
+114,293 of a million binary reads and 35,376 of a million text reads.
+Unhex, unname, pending inputs and frames each ran another million cases.
+The pending comparison ran both delivery modes. The example exercised
+ten cases, legacy content, growth and start limits, and all Unicode scalars.
+
+Release passed 101 replay and 61 scenario tests. Debug passed 147 and 68.
+The two-contact configuration passed 99 library tests. The 232 adapter
+call sites include the new page reader. The harness rejected 188 early
+returns and 188 stock substitutions. In this run the passing debug suite
+and example covered all selected substitutions. The original Rust
+sources passed 147 debug cases and regenerated the stock example inputs.
+The separate controls rejected four bypasses, two changed comparisons
+and three changed text answers. The check also caught the literal
+discarded comparison. The 16 reviewed sources matched their hashes.
+
+The inventory reproduced 34 distinct rows in 775 ledgers, including
+the 14 fully replayed test files. The trace covered 140 of 142 cases.
+The remaining two exercise a bare Sim and a private Rust predicate.
+The eight partial rows and five untouched rows keep their reductions
+in repro/. No status was raised for the new codec storage.
+
+The offline npm wrapper exceeded its time budget twice at 60.07 and
+61.72 seconds. Each command passed separately on both runs. With the
+new sources tracked, all seven budget categories and 22 caps tests
+passed, issue format passed and ref-check reported 2,475 references
+in 337 documents across 74,413 files with no errors or unchecked items.

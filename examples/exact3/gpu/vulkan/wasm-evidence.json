@@ -11,11 +11,11 @@
       ]
     },
     "workers": {
-      "source_sha256": "5078f77b119e6213ecf7e27002864065c4146a6c04aa757e1ea6122e41dd40d1",
-      "tests": 125,
+      "source_sha256": "22739d06747a82ea2dcfb9009adeed579279c9cf94c91e72082917f6481876f0",
+      "tests": 128,
       "lean": [
-        2414,
-        2534
+        2458,
+        2578
       ]
     },
     "workers_meter": {
@@ -43,27 +43,27 @@
       ]
     },
     "access": {
-      "source_sha256": "8f31c77712051b90887dfe85ff7d018b303ced0bdfab64dbf5c5ccbe0bd79359",
-      "tests": 150,
+      "source_sha256": "98e855978d7d3f65fa03f534c1f41c8be4682a9618844cff0ca555d7c6afeb8b",
+      "tests": 154,
       "lean": [
-        1610,
-        2184
+        1653,
+        2236
       ]
     },
     "access_leases": {
-      "source_sha256": "3adbf3e28afdda3dbb4519d2c6527cd6cda5a8812b00051eabab2e4f42f89431",
+      "source_sha256": "08b3d4887076a0073b0156806f072bc13a97e2e6533a0149578761d83737a2e2",
       "tests": 6,
       "lean": [
-        713,
-        1220
+        716,
+        1232
       ]
     },
     "admission": {
-      "source_sha256": "bd622b6cceedc417c10994395abb729d9c2abe7229dda836b10f52d2fc7a4233",
-      "tests": 347,
+      "source_sha256": "1e8371a869689faabb272c9b78bce450116873d3456690fa3cf5c6af6af77673",
+      "tests": 415,
       "lean": [
-        2115,
-        2816
+        2560,
+        3314
       ]
     },
     "adapter": {
@@ -82,12 +82,132 @@
         220
       ]
     },
-    "commands": {
-      "source_sha256": "b658d6332dc61ef49e67fc4151d9b8f7000f77d3b98388afa79125ca64ce8f47",
-      "tests": 40,
+    "objects_hash": {
+      "source_sha256": "23166b2e07045d3b56758f543f770e21427ee51697defeffde9ce56f7b2f43fd",
+      "tests": 33,
       "lean": [
-        145,
-        167
+        422,
+        488
+      ]
+    },
+    "objects_render_pass": {
+      "source_sha256": "b561a1653cff3664f54ef0f8afc72ab5f605f29873ae7ef7b9ab5db5812efa2f",
+      "tests": 6,
+      "lean": [
+        87,
+        105
+      ]
+    },
+    "objects_memory": {
+      "source_sha256": "00b540e6b2064ef26d47ccbd7b22747f66733fafd8156e09b8c0bf0ba983daa4",
+      "tests": 6,
+      "lean": [
+        235,
+        267
+      ]
+    },
+    "objects_cache": {
+      "source_sha256": "727de3dae0af3ebad00715e477c92413033906c60ee121a1189a33182a16c4f2",
+      "tests": 6,
+      "lean": [
+        103,
+        168
+      ]
+    },
+    "objects_table": {
+      "source_sha256": "a9835aa3cc2aa77b26f8bfda6758a0d93e9b5fafe2d08f7f0f7fb0916cb740fb",
+      "tests": 14,
+      "lean": [
+        95,
+        127
+      ]
+    },
+    "objects_texture": {
+      "source_sha256": "e81ac80bb4c0720348237040908a1fb10bc9d9dc4375dfa0093bd9ea10ede699",
+      "tests": 19,
+      "lean": [
+        174,
+        183
+      ]
+    },
+    "objects_batch": {
+      "source_sha256": "3c5912bb8487f79a15f1bb1fb8b6f7098fe02770d4e215e7542a6877c442f49f",
+      "tests": 9,
+      "lean": [
+        152,
+        191
+      ]
+    },
+    "objects_pass": {
+      "source_sha256": "1948f53b9c3c7f1eb03017a567b2fa5e40a75c86bf3c6d39d276066d8fc33ef0",
+      "tests": 7,
+      "lean": [
+        123,
+        247
+      ]
+    },
+    "objects_binding": {
+      "source_sha256": "dcdc62aa0d4fdeb6adfd257db49a3b16d86bc80ece97ded6ac87c686a56524e3",
+      "tests": 6,
+      "lean": [
+        131,
+        175
+      ]
+    },
+    "objects_create": {
+      "source_sha256": "3d46aed3a0729232d2658d9b9475b9bbd46f4a534c9b25857f42d90a354f328e",
+      "tests": 6,
+      "lean": [
+        151,
+        175
+      ]
+    },
+    "objects_pipeline": {
+      "source_sha256": "9910b2fec0268c4167d3a4981d894d8f8ebc2b9c609485af779c5c726af5ede7",
+      "tests": 12,
+      "lean": [
+        217,
+        311
+      ]
+    },
+    "objects_reflection": {
+      "source_sha256": "11ed11896a59468b0984d14752c3e15d419b47e1ab1da610af30ed7886ea16a9",
+      "tests": 5,
+      "lean": [
+        63,
+        97
+      ]
+    },
+    "objects_trim": {
+      "source_sha256": "6ed64de210225c9717020b2413a5ac3e3597e379ff03e6900f9d222c77e0d656",
+      "tests": 10,
+      "lean": [
+        126,
+        151
+      ]
+    },
+    "objects_refusal": {
+      "source_sha256": "980b295295438d0c2ca736ccd155ae0c333824d85f838624a330bc8cf00dffd1",
+      "tests": 3,
+      "lean": [
+        44,
+        51
+      ]
+    },
+    "commands": {
+      "source_sha256": "f91a37c574d5fad552e89505c71c2067490f89ebfc188a1fa8c9c0bf750d510e",
+      "tests": 41,
+      "lean": [
+        146,
+        168
+      ]
+    },
+    "commands_extended": {
+      "source_sha256": "05d2d51b819e993f8bdc8a55a4f6d8ade222e527c2e7987802b0545f2a83270c",
+      "tests": 136,
+      "lean": [
+        2425,
+        3362
       ]
     },
     "windows": {
@@ -96,6 +216,14 @@
       "lean": [
         87,
         93
+      ]
+    },
+    "windows_extended": {
+      "source_sha256": "e77e6c25245ddade7ea70dd709d71178465c3acca0187e79d52ee44aa2bfd5d0",
+      "tests": 200,
+      "lean": [
+        2280,
+        2752
       ]
     },
     "clock": {
@@ -120,6 +248,14 @@
       "lean": [
         188,
         227
+      ]
+    },
+    "walk": {
+      "source_sha256": "bbb9f0cbb544a310406ee8da1e50e707d1ebd2d42752633bc90886f5b18b7610",
+      "tests": 44,
+      "lean": [
+        374,
+        453
       ]
     },
     "processor": {
@@ -229,6 +365,118 @@
       "exit": 0
     },
     {
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_objects/hash/objects_hash_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_objects/hash/objects_hash_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_objects/hash/objects_hash_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_objects/render_pass/objects_render_pass_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_objects/render_pass/objects_render_pass_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_objects/render_pass/objects_render_pass_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_objects/memory/objects_memory_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_objects/memory/objects_memory_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_objects/memory/objects_memory_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_objects/cache/objects_cache_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_objects/cache/objects_cache_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_objects/cache/objects_cache_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_objects/table/objects_table_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_objects/table/objects_table_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_objects/table/objects_table_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_objects/texture/objects_texture_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_objects/texture/objects_texture_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_objects/texture/objects_texture_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_objects/batch/objects_batch_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_objects/batch/objects_batch_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_objects/batch/objects_batch_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_objects/pass/objects_pass_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_objects/pass/objects_pass_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_objects/pass/objects_pass_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_objects/binding/objects_binding_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_objects/binding/objects_binding_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_objects/binding/objects_binding_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_objects/create/objects_create_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_objects/create/objects_create_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_objects/create/objects_create_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_objects/pipeline/objects_pipeline_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_objects/pipeline/objects_pipeline_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_objects/pipeline/objects_pipeline_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_objects/reflection/objects_reflection_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_objects/reflection/objects_reflection_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_objects/reflection/objects_reflection_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_objects/trim/objects_trim_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_objects/trim/objects_trim_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_objects/trim/objects_trim_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_objects/refusal/objects_refusal_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_objects/refusal/objects_refusal_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_objects/refusal/objects_refusal_portable.wasm",
+      "exit": 0
+    },
+    {
       "command": "$LASER build $CARGO_TARGET_DIR/vulkan_commands/commands_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_commands/commands_portable.wasm",
       "exit": 0
     },
@@ -237,11 +485,27 @@
       "exit": 0
     },
     {
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_commands/extended/commands_extended_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_commands/extended/commands_extended_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_commands/extended/commands_extended_portable.wasm",
+      "exit": 0
+    },
+    {
       "command": "$LASER build $CARGO_TARGET_DIR/vulkan_windows/windows_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_windows/windows_portable.wasm",
       "exit": 0
     },
     {
       "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_windows/windows_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_windows/extended/windows_extended_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_windows/extended/windows_extended_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_windows/extended/windows_extended_portable.wasm",
       "exit": 0
     },
     {
@@ -266,6 +530,14 @@
     },
     {
       "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_queue/queue_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $CARGO_TARGET_DIR/vulkan_walk/walk_portable.lsrk --target=wasm32 --release --lean -o $CARGO_TARGET_DIR/vulkan_walk/walk_portable.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node ./oracle/wasm.cjs $CARGO_TARGET_DIR/vulkan_walk/walk_portable.wasm",
       "exit": 0
     },
     {

@@ -1,0 +1,43 @@
+pub fn test_directory_0() -> bool:
+	var bytes: FixedArray[u8, 29]=fixed_new()
+	bytes[0]=42
+	if gnp_directory(pid: 0,invocation: b"",edit dst: bytes.as_mut_slice().take_mut(28))!=0: return false
+	if bytes[0]!=42: return false
+	if gnp_directory(pid: 0,invocation: b"",edit dst: bytes.as_mut_slice())!=29: return false
+	let expected=b"exact-game-native-pictures-0-"
+	for i in 0..<29:
+		if bytes[i]!=expected[i]: return false
+	return true
+
+pub fn test_directory_1() -> bool:
+	var bytes: FixedArray[u8, 41]=fixed_new()
+	bytes[0]=42
+	if gnp_directory(pid: 9,invocation: b"the pictures",edit dst: bytes.as_mut_slice().take_mut(40))!=0: return false
+	if bytes[0]!=42: return false
+	if gnp_directory(pid: 9,invocation: b"the pictures",edit dst: bytes.as_mut_slice())!=41: return false
+	let expected=b"exact-game-native-pictures-9-the pictures"
+	for i in 0..<41:
+		if bytes[i]!=expected[i]: return false
+	return true
+
+pub fn test_directory_2() -> bool:
+	var bytes: FixedArray[u8, 48]=fixed_new()
+	bytes[0]=42
+	if gnp_directory(pid: 10,invocation: b"the seeded picture",edit dst: bytes.as_mut_slice().take_mut(47))!=0: return false
+	if bytes[0]!=42: return false
+	if gnp_directory(pid: 10,invocation: b"the seeded picture",edit dst: bytes.as_mut_slice())!=48: return false
+	let expected=b"exact-game-native-pictures-10-the seeded picture"
+	for i in 0..<48:
+		if bytes[i]!=expected[i]: return false
+	return true
+
+pub fn test_directory_3() -> bool:
+	var bytes: FixedArray[u8, 38]=fixed_new()
+	bytes[0]=42
+	if gnp_directory(pid: 4294967295,invocation: b"",edit dst: bytes.as_mut_slice().take_mut(37))!=0: return false
+	if bytes[0]!=42: return false
+	if gnp_directory(pid: 4294967295,invocation: b"",edit dst: bytes.as_mut_slice())!=38: return false
+	let expected=b"exact-game-native-pictures-4294967295-"
+	for i in 0..<38:
+		if bytes[i]!=expected[i]: return false
+	return true

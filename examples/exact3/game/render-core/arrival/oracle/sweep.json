@@ -1,0 +1,54 @@
+{
+  "files": {
+    "waits.lsrk": {
+      "inputs": "993282bfc6054c58f4f8244ff6e5cd675c04619f56c2ee2a456bda1d056af454",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "seeded": 40,
+      "refused": 37
+    },
+    "arrival.lsrk": {
+      "inputs": "70508c30763f72ddc990fb1d5cc95bbe0dc4b379981cd6096be9582cb035a455",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "seeded": 40,
+      "refused": 40
+    },
+    "scopes.lsrk": {
+      "inputs": "5f2a6a7754d7b8698548f2d4387d1846d92e16eb6cfad386303ac4c69d4a0cb8",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "seeded": 34,
+      "refused": 33,
+      "inherited_from": "74e7bd21262089db10462b1e39d67df5e500fe4cd0d56a46fc0b64f66fc340b2"
+    },
+    "queue.lsrk": {
+      "inputs": "17da929d14c2073c7a53056de3bfefc413dd81b63f1ebfb5f557faff70a1bcca",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "seeded": 40,
+      "refused": 40,
+      "inherited_from": "74e7bd21262089db10462b1e39d67df5e500fe4cd0d56a46fc0b64f66fc340b2"
+    },
+    "snapshot.lsrk": {
+      "inputs": "c2881be9e743b5d46085bacb93f678829085f372be69c97e2e6802d76576297d",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "seeded": 33,
+      "refused": 33,
+      "inherited_from": "74e7bd21262089db10462b1e39d67df5e500fe4cd0d56a46fc0b64f66fc340b2"
+    },
+    "dispatch.lsrk": {
+      "inputs": "e3c4ceb43d2c38b76e02b55d4fb11b9ee304a81dc702fc65f71727eadb975ae3",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "seeded": 40,
+      "refused": 40
+    },
+    "registration.lsrk": {
+      "inputs": "98925e32e341127994c3a47ef2a520f8658e6cef636aea8ae5c06825d80d38a9",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "seeded": 16,
+      "refused": 16
+    }
+  },
+  "table": "35efcc4278c115980e526db30844557863f1dccd203e27fca9eb8a0a71ea48dc",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "command": "./check.sh sweep",
+  "seeded": 243,
+  "refused": 239
+}

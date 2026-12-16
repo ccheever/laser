@@ -96,7 +96,7 @@ disposable emit-tree workspace and logs.
   file. It reports surviving changes even for equivalent programs listed
   in mutation-survivors.tsv.
 - `./check.sh bench` prints paired optimized timings, output capacities
-  and bootstrap intervals for names, CSS cascade, CSS retry and a directory import. `python3 oracle/bench.py` summarizes samples.txt.
+  and bootstrap intervals for names, CSS cascade, CSS retry, directory import and large source bodies. `python3 oracle/bench.py` summarizes samples.txt.
 
 The imports file precedes the fragments listed in order. The base 007
 snapshot, Forma core name and Lower source files are copied unchanged
@@ -106,7 +106,12 @@ The source staging helper uses sources.lsrk for the entry selector.
 The walk takes a six-word header (operation, path ID, directory bit,
 pending depth, file count and byte count), two end offsets per file,
 a directory ID loan and a byte loan. Retry short loans with the same
-event. On completion send the indicated byte prefix to cli_fe_sources.
+event. On completion send the indicated byte prefix to cli_fe_sources
+for inline rows. Fields above 64 KiB use cli_fe_part and a String loan.
+cli_fe_order requests byte windows of the selected keys and directs
+the merge. Baseline directory pages use the same operation with the
+reverse order and cli_fe_prune for global eviction after merging.
+The host keeps path and string backing, page buffers and IDs.
 The session staging helper loads the session and paths groups. Keep
 those siblings in a sparse checkout. The adapter applies only to the
 disposable workspace. Its library bridge passes the selected source
@@ -123,11 +128,15 @@ The last two use the sibling emitter under vendor/emit in a separate
 build. Run `./check.sh types` for those two fixtures and their bypass.
 Use `./check.sh stems` for the one-byte stem fault and
 `./check.sh replay seams` for path selection and CSS retries.
-Run `./check.sh guards` to test the missing-name, projection and table guards
-and reproduce the individual mutations. Set FE_SAMPLE=2 to repeat the
-new two-fault samples with `./oracle/audit.sh projection` and so on.
-The complete check includes the targeted regressions. The rotating
-kmutate sample is separate.
+Run `./check.sh guards` for the private cases and their targeted faults,
+including the missing flag, text tie-break and charge overrun. Run
+`./oracle/audit.sh sort` or replace sort with the changed implementation.
+This samples at most 40 mutations on two workers. The first stage for
+sort, export and parts builds only that file's relevant vectors and K
+tests. The second replays the group on survivors. Run `./check.sh receipts`
+to verify the current audit hashes. The default comparison also verifies
+them after running the tests. Earlier samples in oracle/audit retain
+their original pins and scope in research.md.
 
 After the adapted suite the driver copies the installed CLI into a
 scratch Rust test target. It enumerates every direct binding named by
@@ -142,7 +151,7 @@ workspace. None counts as ported source.
 
 | Scaffolding | Lines |
 |---|---:|
-| Rust capture, comparison and benchmark code in oracle/*.rs | 1,588 |
-| Rust fragments in oracle/adapter/*.rs, including capture-only views | 776 |
-| Group Python, shell, Wasm runner and K test helpers in oracle plus check.sh | 1,494 |
+| Rust capture, comparison and benchmark code in oracle/*.rs | 1,719 |
+| Rust fragments in oracle/adapter/*.rs, including capture-only views | 934 |
+| Group Python, shell, Wasm runner and K test helpers in oracle plus check.sh | 1,846 |
 | Additional vendored Plan view in vendor/emit/oracle/adapter/view.rs | 95 |

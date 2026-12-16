@@ -1,0 +1,5 @@
+file	line	was	became	result	reason
+arrival/scopes.lsrk	9	0xffffffff	0xfffffffe	SURVIVED	Both the scan and the lookup assign the cursor before the first read.
+arrival/waits.lsrk	23	<	<=	SURVIVED	The second comparison picks the right child on an equal key. Either child restores the heap and yields the same sorted prefix. The child bounds edit on this line was refused.
+arrival/waits.lsrk	24	>=	>	SURVIVED	Continuing on equality exchanges identical keys and descends into a subtree already satisfying the heap property.
+arrival/waits.lsrk	41	>	>=	SURVIVED	One final iteration on a singleton swaps index zero with itself and sifts an empty prefix.

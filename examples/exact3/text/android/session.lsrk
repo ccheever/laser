@@ -47,10 +47,10 @@ owner TaSession:
 		else if op==4:
 			ok=reply.push(ta_lang(edit langs:, text:))
 		else if op==5 or op==6:
-			var pos=ta_face(names: faces, id: v[1])
-			if op==6: pos=ta_face(names: langs, id: v[1])
+			var count=faces[1]
+			if op==6: count=langs[1]
 			var id=v[1]
-			if pos==0: id=0
+			if id>=count: id=0
 			ok=reply.push(id)
 		else if op==7:
 			ok=ta_names(names: faces, start: v[1], edit reply:)
@@ -78,35 +78,63 @@ owner TaSession:
 		if not ok: return 0
 		return reply.len
 
-	// AndroidShaper.fonts can be replaced or exchanged between shapers.
-	// Only catalogue data crosses that boundary. Run caches stay with
-	// the shaper and metric entries stay with the public font catalogue.
-	fn catalogue() -> u32:
+	// Split only when public fonts move to another shaper. The first
+	// three lengths delimit the rows. Metrics follow the catalogue.
+	fn catalogue(runs: bool) -> u32:
 		facets fuel
 		reply.clear()
-		if not reply.push(faces.len) or not reply.push(langs.len): return 0
-		for i in 0..<faces.len:
-			if not reply.push(faces[i]): return 0
-		for i in 0..<langs.len:
-			if not reply.push(langs[i]): return 0
-		for i in 0..<stacks.len:
-			if not reply.push(stacks[i]): return 0
+		if runs:
+			if not reply.push(singles.len) or not reply.push(words.len) or not reply.push(windows.len): return 0
+			for i in 0..<singles.len:
+				if not reply.push(singles[i]): return 0
+			for i in 0..<words.len:
+				if not reply.push(words[i]): return 0
+			for i in 0..<windows.len:
+				if not reply.push(windows[i]): return 0
+		else:
+			if not reply.push(faces.len) or not reply.push(langs.len) or not reply.push(stacks.len): return 0
+			for i in 0..<faces.len:
+				if not reply.push(faces[i]): return 0
+			for i in 0..<langs.len:
+				if not reply.push(langs[i]): return 0
+			for i in 0..<stacks.len:
+				if not reply.push(stacks[i]): return 0
+			for i in 0..<metrics.len:
+				if not reply.push(metrics[i]): return 0
 		return reply.len
 
-	fn attach(data: Slice[u32]) -> bool:
+	fn attach(runs: bool, data: Slice[u32]) -> bool:
 		facets fuel
-		if data.len<2 or data[0]>data.len-2 or data[1]>data.len-2-data[0]: return false
-		faces.clear()
-		langs.clear()
-		stacks.clear()
-		let first=data[0]+2
+		if data.len<3 or data[0]>data.len-3: return false
+		let first=data[0]+3
+		if data[1]>data.len-first: return false
 		let second=first+data[1]
-		for i in 2..<first:
-			if not faces.push(data[i]): return false
-		for i in first..<second:
-			if not langs.push(data[i]): return false
-		for i in second..<data.len:
-			if not stacks.push(data[i]): return false
+		if data[2]>data.len-second: return false
+		let third=second+data[2]
+		if runs:
+			if third!=data.len: return false
+			singles.clear()
+			words.clear()
+			windows.clear()
+			for i in 3..<first:
+				if not singles.push(data[i]): return false
+			for i in first..<second:
+				if not words.push(data[i]): return false
+			for i in second..<third:
+				if not windows.push(data[i]): return false
+		else:
+			faces.clear()
+			langs.clear()
+			stacks.clear()
+			metrics.clear()
+			for i in 3..<first:
+				if not faces.push(data[i]): return false
+			for i in first..<second:
+				if not langs.push(data[i]): return false
+			for i in second..<third:
+				if not stacks.push(data[i]): return false
+			for i in third..<data.len:
+				if not metrics.push(data[i]): return false
 		return true
 
 	// A host unwind abandons just this request. Fonts resolved before

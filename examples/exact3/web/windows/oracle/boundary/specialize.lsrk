@@ -1,0 +1,31 @@
+pub fn test_web_windows_boundary_intern() -> bool:
+	facets fuel
+	var dict: FixedArray[u32,1]=fixed_new()
+	var bits: FixedArray[u64,2]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	if web_grouped_intern(name: b"\xff",id: 0,count: 1,next: 0,edit dictionary: dict.as_mut_slice(),edit bits: bits.as_mut_slice(),edit dst: dst.as_mut_slice())!= -2: return false
+	if web_grouped_intern(name: b"-exact-grouped-edge-inset",id: 0,count: 2,next: 0,edit dictionary: dict.as_mut_slice(),edit bits: bits.as_mut_slice(),edit dst: dst.as_mut_slice())!=0 or dict[0]!=0: return false
+	if web_grouped_intern(name: b"-exact-grouped-edge-inset",id: 0,count: 3,next: 0,edit dictionary: dict.as_mut_slice(),edit bits: bits.as_mut_slice(),edit dst: dst.as_mut_slice())!=5 or not dst.as_slice().eq_at(0,b"unset"): return false
+	if web_windows_ramp(b"other")!=0.0 or web_windows_ramp(b"-exact-list-symbol-height")!=18.82: return false
+	if web_windows_ramp(b"-exact-list-symbol-lead")!=39.0 or web_windows_ramp(b"-exact-list-symbol-width")!=22.64: return false
+	return true
+
+pub fn test_web_windows_boundary_compact() -> bool:
+	facets fuel
+	var owners: FixedArray[u32,1]=fixed_new()
+	var patches: FixedArray[WebWindowsPatch,1]=fixed_new()
+	var moves: FixedArray[u32,3]=fixed_new()
+	var prefix: FixedArray[u32,2]=fixed_new()
+	var ranges: FixedArray[u32,2]=fixed_new()
+	for i in 0..<4:
+		var expected: i64= -2
+		if i==1: expected= -1
+		if i==2:
+			patches[0].remove=1
+		if i==3:
+			patches[0].remove=0
+			ranges[0]=1
+			expected=1
+		let result=web_grouped_compact(owners: owners.as_slice(),edits: patches.as_slice(),edit prefix: prefix.as_mut_slice().tail_mut(web_windows_test_bit(i==1)),edit moves: moves.as_mut_slice(),edit ranges: ranges.as_mut_slice().tail_mut(web_windows_test_bit(i==0)))
+		if result!=expected: return false
+	return true

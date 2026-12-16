@@ -31,7 +31,7 @@
     let checkpoint=hosts.checkpoint(host);
     q=complete(&q,0);
     let result=match q.payload{
-        0=>Ok((opened,after.iter().filter(|w|k::ses_cli_released(true,w.capability.ticket,&before).unwrap()).map(released).collect(),cancelled)),
+        0=>Ok((opened,release_rows(true,&after,&before),cancelled)),
         1=>Err(error.unwrap()),
         5=>Err(internal("no requests")),
         6=>Err(internal("no URL or cancellations")),

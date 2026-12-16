@@ -1,0 +1,1449 @@
+{
+  "inputs": {
+    "program": "a89db1876f8654a8f36afba72e247389c8cfee6066f6a7cd6dffb126f26db731",
+    "tests": "1d331c9a51de259e016547b93d6fcba38a7e7c296e037b0c552ba4b1910d1518",
+    "dependencies": "afe8a4169a3a91d8d4a35279a9a25ebda09f5b552f18c43d7d9a272c5dba4ded",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "binary": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+    "sweep": "a9f3899518f4e19a11e8ab095c2bd2ff1464ac8bac42e150a59a5dcb225ace42"
+  },
+  "files": {
+    "origin_value": {
+      "command": "kmutate svg/origin_value.lsrk --root . --max 40 --jobs 2 --fast 'python3 -B svg/oracle/fast.py origin_value' --run 'python3 -B svg/oracle/run.py'",
+      "exit": 1,
+      "results": [
+        [
+          "3",
+          "3",
+          "0",
+          "1",
+          "refused",
+          "1",
+          "const KS_TRANSFORM_ORIGIN_SVG: u32=0"
+        ],
+        [
+          "7",
+          "3",
+          "0x242480000",
+          "0x24247ffff",
+          "refused",
+          "1",
+          "return 0x242480000"
+        ],
+        [
+          "7",
+          "3",
+          "0x242480000",
+          "0x242480001",
+          "refused",
+          "1",
+          "return 0x242480000"
+        ],
+        [
+          "12",
+          "1",
+          "==",
+          "!=",
+          "refused",
+          "1",
+          "return x==center and y==center"
+        ],
+        [
+          "12",
+          "1",
+          "==",
+          "!=",
+          "refused",
+          "1",
+          "return x==center and y==center"
+        ],
+        [
+          "12",
+          "1",
+          "and",
+          "or",
+          "refused",
+          "1",
+          "return x==center and y==center"
+        ],
+        [
+          "15",
+          "1",
+          "d.tag<2 or d.tag==9",
+          "false",
+          "refused",
+          "1",
+          "if d.tag<2 or d.tag==9: return true"
+        ],
+        [
+          "15",
+          "1",
+          "d.tag<2 or d.tag==9",
+          "true",
+          "refused",
+          "1",
+          "if d.tag<2 or d.tag==9: return true"
+        ],
+        [
+          "15",
+          "1",
+          "true",
+          "false",
+          "refused",
+          "1",
+          "if d.tag<2 or d.tag==9: return true"
+        ],
+        [
+          "15",
+          "1",
+          "or",
+          "and",
+          "refused",
+          "1",
+          "if d.tag<2 or d.tag==9: return true"
+        ],
+        [
+          "15",
+          "1",
+          "==",
+          "!=",
+          "refused",
+          "1",
+          "if d.tag<2 or d.tag==9: return true"
+        ],
+        [
+          "15",
+          "1",
+          "<",
+          "<=",
+          "refused",
+          "1",
+          "if d.tag<2 or d.tag==9: return true"
+        ],
+        [
+          "15",
+          "3",
+          "9",
+          "8",
+          "refused",
+          "1",
+          "if d.tag<2 or d.tag==9: return true"
+        ],
+        [
+          "15",
+          "3",
+          "2",
+          "3",
+          "refused",
+          "1",
+          "if d.tag<2 or d.tag==9: return true"
+        ],
+        [
+          "15",
+          "3",
+          "2",
+          "1",
+          "refused",
+          "1",
+          "if d.tag<2 or d.tag==9: return true"
+        ],
+        [
+          "15",
+          "3",
+          "9",
+          "10",
+          "refused",
+          "1",
+          "if d.tag<2 or d.tag==9: return true"
+        ],
+        [
+          "16",
+          "1",
+          "not",
+          "(removed)",
+          "refused",
+          "1",
+          "if d.tag>9 or not svg_valid(f32_from_bits(d.aBits)): return false"
+        ],
+        [
+          "16",
+          "1",
+          ">",
+          ">=",
+          "SURVIVED",
+          "11",
+          "if d.tag>9 or not svg_valid(f32_from_bits(d.aBits)): return false"
+        ],
+        [
+          "16",
+          "1",
+          "d.tag>9 or not svg_valid(f32_from_bits(d.aBits))",
+          "false",
+          "refused",
+          "1",
+          "if d.tag>9 or not svg_valid(f32_from_bits(d.aBits)): return false"
+        ],
+        [
+          "16",
+          "1",
+          "or",
+          "and",
+          "refused",
+          "1",
+          "if d.tag>9 or not svg_valid(f32_from_bits(d.aBits)): return false"
+        ],
+        [
+          "16",
+          "1",
+          "d.tag>9 or not svg_valid(f32_from_bits(d.aBits))",
+          "true",
+          "refused",
+          "1",
+          "if d.tag>9 or not svg_valid(f32_from_bits(d.aBits)): return false"
+        ],
+        [
+          "16",
+          "1",
+          "false",
+          "true",
+          "refused",
+          "1",
+          "if d.tag>9 or not svg_valid(f32_from_bits(d.aBits)): return false"
+        ],
+        [
+          "16",
+          "3",
+          "9",
+          "10",
+          "refused",
+          "1",
+          "if d.tag>9 or not svg_valid(f32_from_bits(d.aBits)): return false"
+        ],
+        [
+          "16",
+          "3",
+          "9",
+          "8",
+          "SURVIVED",
+          "11",
+          "if d.tag>9 or not svg_valid(f32_from_bits(d.aBits)): return false"
+        ],
+        [
+          "17",
+          "1",
+          "or",
+          "and",
+          "refused",
+          "1",
+          "return d.tag!=4 or svg_valid(f32_from_bits(d.bBits))"
+        ],
+        [
+          "17",
+          "1",
+          "!=",
+          "==",
+          "refused",
+          "1",
+          "return d.tag!=4 or svg_valid(f32_from_bits(d.bBits))"
+        ],
+        [
+          "17",
+          "3",
+          "4",
+          "3",
+          "refused",
+          "1",
+          "return d.tag!=4 or svg_valid(f32_from_bits(d.bBits))"
+        ],
+        [
+          "17",
+          "3",
+          "4",
+          "5",
+          "refused",
+          "1",
+          "return d.tag!=4 or svg_valid(f32_from_bits(d.bBits))"
+        ],
+        [
+          "21",
+          "1",
+          "and",
+          "or",
+          "refused",
+          "1",
+          "return ks_svg_finite_axis(x) and ks_svg_finite_axis(y)"
+        ],
+        [
+          "28",
+          "1",
+          "translate",
+          "false",
+          "refused",
+          "1",
+          "if translate:"
+        ],
+        [
+          "28",
+          "1",
+          "translate",
+          "true",
+          "refused",
+          "1",
+          "if translate:"
+        ],
+        [
+          "29",
+          "2",
+          "+",
+          "-",
+          "refused",
+          "1",
+          "a=left+a"
+        ],
+        [
+          "30",
+          "2",
+          "+",
+          "-",
+          "refused",
+          "1",
+          "b=top+b"
+        ],
+        [
+          "31",
+          "2",
+          "<<",
+          ">>",
+          "refused",
+          "1",
+          "return as_u64(f32_to_bits(a))|(as_u64(f32_to_bits(b))<<32)"
+        ],
+        [
+          "31",
+          "2",
+          "|",
+          "&",
+          "refused",
+          "1",
+          "return as_u64(f32_to_bits(a))|(as_u64(f32_to_bits(b))<<32)"
+        ],
+        [
+          "31",
+          "3",
+          "32",
+          "33",
+          "refused",
+          "1",
+          "return as_u64(f32_to_bits(a))|(as_u64(f32_to_bits(b))<<32)"
+        ],
+        [
+          "31",
+          "3",
+          "32",
+          "31",
+          "refused",
+          "1",
+          "return as_u64(f32_to_bits(a))|(as_u64(f32_to_bits(b))<<32)"
+        ]
+      ]
+    },
+    "filter_text": {
+      "command": "kmutate svg/filter_text.lsrk --root . --max 40 --jobs 2 --fast 'python3 -B svg/oracle/fast.py filter_text' --run 'python3 -B svg/oracle/run.py'",
+      "exit": 0,
+      "results": [
+        [
+          "7",
+          "1",
+          "wire",
+          "true",
+          "refused",
+          "3",
+          "if wire: p=num_bytes(edit dst:,pos: p,s: id)"
+        ],
+        [
+          "11",
+          "1",
+          "c<=32 or c==127",
+          "false",
+          "refused",
+          "4",
+          "if c<=32 or c==127:"
+        ],
+        [
+          "11",
+          "1",
+          "<=",
+          "<",
+          "refused",
+          "3",
+          "if c<=32 or c==127:"
+        ],
+        [
+          "13",
+          "1",
+          ">",
+          ">=",
+          "refused",
+          "3",
+          "if c>15: p=num_byte(edit dst:,pos: p,c: as_u32(KS_SVG_HEX[c>>4]))"
+        ],
+        [
+          "13",
+          "1",
+          "c>15",
+          "false",
+          "refused",
+          "3",
+          "if c>15: p=num_byte(edit dst:,pos: p,c: as_u32(KS_SVG_HEX[c>>4]))"
+        ],
+        [
+          "13",
+          "1",
+          "c>15",
+          "true",
+          "refused",
+          "3",
+          "if c>15: p=num_byte(edit dst:,pos: p,c: as_u32(KS_SVG_HEX[c>>4]))"
+        ],
+        [
+          "17",
+          "1",
+          "==",
+          "!=",
+          "refused",
+          "4",
+          "if c==40 or c==41 or c==34 or c==39 or c==92: p=num_byte(edit dst:,pos: p,c: 92)"
+        ],
+        [
+          "17",
+          "1",
+          "or",
+          "and",
+          "refused",
+          "4",
+          "if c==40 or c==41 or c==34 or c==39 or c==92: p=num_byte(edit dst:,pos: p,c: 92)"
+        ],
+        [
+          "17",
+          "1",
+          "c==40 or c==41 or c==34 or c==39 or c==92",
+          "true",
+          "refused",
+          "3",
+          "if c==40 or c==41 or c==34 or c==39 or c==92: p=num_byte(edit dst:,pos: p,c: 92)"
+        ],
+        [
+          "17",
+          "1",
+          "==",
+          "!=",
+          "refused",
+          "3",
+          "if c==40 or c==41 or c==34 or c==39 or c==92: p=num_byte(edit dst:,pos: p,c: 92)"
+        ],
+        [
+          "17",
+          "1",
+          "or",
+          "and",
+          "refused",
+          "4",
+          "if c==40 or c==41 or c==34 or c==39 or c==92: p=num_byte(edit dst:,pos: p,c: 92)"
+        ],
+        [
+          "17",
+          "1",
+          "or",
+          "and",
+          "refused",
+          "3",
+          "if c==40 or c==41 or c==34 or c==39 or c==92: p=num_byte(edit dst:,pos: p,c: 92)"
+        ],
+        [
+          "23",
+          "1",
+          "kind==3",
+          "false",
+          "refused",
+          "3",
+          "if kind==3: return num_bytes(edit dst:,pos:,s: b\"brightness(\")"
+        ],
+        [
+          "24",
+          "1",
+          "kind==4",
+          "true",
+          "refused",
+          "3",
+          "if kind==4: return num_bytes(edit dst:,pos:,s: b\"contrast(\")"
+        ],
+        [
+          "25",
+          "1",
+          "==",
+          "!=",
+          "refused",
+          "3",
+          "if kind==5: return num_bytes(edit dst:,pos:,s: b\"drop-shadow(\")"
+        ],
+        [
+          "26",
+          "1",
+          "==",
+          "!=",
+          "refused",
+          "3",
+          "if kind==6: return num_bytes(edit dst:,pos:,s: b\"grayscale(\")"
+        ],
+        [
+          "27",
+          "1",
+          "kind==7",
+          "true",
+          "refused",
+          "3",
+          "if kind==7: return num_bytes(edit dst:,pos:,s: b\"hue-rotate(\")"
+        ],
+        [
+          "29",
+          "1",
+          "kind==9",
+          "true",
+          "refused",
+          "4",
+          "if kind==9: return num_bytes(edit dst:,pos:,s: b\"opacity(\")"
+        ],
+        [
+          "36",
+          "1",
+          "rows.len%6!=0",
+          "false",
+          "refused",
+          "3",
+          "if rows.len%6!=0: return 0"
+        ],
+        [
+          "37",
+          "1",
+          "rows.len==0",
+          "false",
+          "refused",
+          "3",
+          "if rows.len==0: return num_bytes(edit dst:,pos: 0,s: b\"none\")"
+        ],
+        [
+          "44",
+          "1",
+          "k<1 or k>11 or a>b or b>text.len",
+          "true",
+          "refused",
+          "3",
+          "if k<1 or k>11 or a>b or b>text.len: return 0"
+        ],
+        [
+          "44",
+          "1",
+          "or",
+          "and",
+          "refused",
+          "4",
+          "if k<1 or k>11 or a>b or b>text.len: return 0"
+        ],
+        [
+          "46",
+          "1",
+          "not num_utf8(part)",
+          "false",
+          "refused",
+          "3",
+          "if not num_utf8(part): return 0"
+        ],
+        [
+          "47",
+          "1",
+          "!=",
+          "==",
+          "refused",
+          "4",
+          "if i!=0: p=num_byte(edit dst:,pos: p,c: 32)"
+        ],
+        [
+          "47",
+          "1",
+          "i!=0",
+          "true",
+          "refused",
+          "3",
+          "if i!=0: p=num_byte(edit dst:,pos: p,c: 32)"
+        ],
+        [
+          "48",
+          "1",
+          "==",
+          "!=",
+          "refused",
+          "3",
+          "if k==1:"
+        ],
+        [
+          "53",
+          "1",
+          "or",
+          "and",
+          "refused",
+          "4",
+          "if k==2 or k==5: p=num_bytes(edit dst:,pos: p,s: b\"px\")"
+        ],
+        [
+          "54",
+          "1",
+          "k==7",
+          "true",
+          "refused",
+          "4",
+          "if k==7: p=num_bytes(edit dst:,pos: p,s: b\"deg\")"
+        ],
+        [
+          "54",
+          "1",
+          "k==7",
+          "false",
+          "refused",
+          "3",
+          "if k==7: p=num_bytes(edit dst:,pos: p,s: b\"deg\")"
+        ],
+        [
+          "54",
+          "1",
+          "==",
+          "!=",
+          "refused",
+          "3",
+          "if k==7: p=num_bytes(edit dst:,pos: p,s: b\"deg\")"
+        ],
+        [
+          "55",
+          "1",
+          "k==5",
+          "false",
+          "refused",
+          "3",
+          "if k==5:"
+        ],
+        [
+          "55",
+          "1",
+          "==",
+          "!=",
+          "refused",
+          "3",
+          "if k==5:"
+        ],
+        [
+          "55",
+          "1",
+          "k==5",
+          "true",
+          "refused",
+          "3",
+          "if k==5:"
+        ],
+        [
+          "60",
+          "1",
+          "!=",
+          "==",
+          "refused",
+          "4",
+          "if a!=b:"
+        ],
+        [
+          "60",
+          "1",
+          "a!=b",
+          "false",
+          "refused",
+          "4",
+          "if a!=b:"
+        ],
+        [
+          "60",
+          "1",
+          "a!=b",
+          "true",
+          "refused",
+          "3",
+          "if a!=b:"
+        ],
+        [
+          "68",
+          "1",
+          "false",
+          "true",
+          "refused",
+          "3",
+          "return ks_svg_filter_text(rows:,text:,wire: false,edit dst:)"
+        ],
+        [
+          "72",
+          "1",
+          "true",
+          "false",
+          "refused",
+          "4",
+          "return ks_svg_filter_text(rows:,text:,wire: true,edit dst:)"
+        ],
+        [
+          "76",
+          "1",
+          "==",
+          "!=",
+          "refused",
+          "3",
+          "return count==0"
+        ],
+        [
+          "81",
+          "1",
+          "true",
+          "false",
+          "refused",
+          "3",
+          "return true"
+        ]
+      ]
+    },
+    "paint_value": {
+      "command": "kmutate svg/paint_value.lsrk --root . --max 40 --jobs 2 --fast 'python3 -B svg/oracle/fast.py paint_value' --run 'python3 -B svg/oracle/run.py'",
+      "exit": 1,
+      "results": [
+        [
+          "2",
+          "3",
+          "0xffffffff",
+          "0x100000000",
+          "refused",
+          "0",
+          "const KS_PAINT_WHITE: u32=0xffffffff"
+        ],
+        [
+          "8",
+          "1",
+          "kind<=3",
+          "true",
+          "refused",
+          "4",
+          "if kind<=3: return kind"
+        ],
+        [
+          "8",
+          "1",
+          "<=",
+          "<",
+          "refused",
+          "5",
+          "if kind<=3: return kind"
+        ],
+        [
+          "8",
+          "1",
+          "kind<=3",
+          "false",
+          "refused",
+          "5",
+          "if kind<=3: return kind"
+        ],
+        [
+          "9",
+          "1",
+          "==",
+          "!=",
+          "refused",
+          "5",
+          "if kind==6 or kind==7: return kind-4"
+        ],
+        [
+          "9",
+          "1",
+          "or",
+          "and",
+          "refused",
+          "4",
+          "if kind==6 or kind==7: return kind-4"
+        ],
+        [
+          "9",
+          "1",
+          "kind==6 or kind==7",
+          "true",
+          "refused",
+          "5",
+          "if kind==6 or kind==7: return kind-4"
+        ],
+        [
+          "9",
+          "1",
+          "==",
+          "!=",
+          "refused",
+          "5",
+          "if kind==6 or kind==7: return kind-4"
+        ],
+        [
+          "9",
+          "1",
+          "kind==6 or kind==7",
+          "false",
+          "refused",
+          "5",
+          "if kind==6 or kind==7: return kind-4"
+        ],
+        [
+          "9",
+          "2",
+          "-",
+          "+",
+          "refused",
+          "3",
+          "if kind==6 or kind==7: return kind-4"
+        ],
+        [
+          "9",
+          "3",
+          "4",
+          "5",
+          "refused",
+          "3",
+          "if kind==6 or kind==7: return kind-4"
+        ],
+        [
+          "9",
+          "3",
+          "7",
+          "6",
+          "refused",
+          "3",
+          "if kind==6 or kind==7: return kind-4"
+        ],
+        [
+          "16",
+          "1",
+          "kind==2",
+          "false",
+          "refused",
+          "5",
+          "if kind==2: return 1"
+        ],
+        [
+          "16",
+          "1",
+          "kind==2",
+          "true",
+          "refused",
+          "5",
+          "if kind==2: return 1"
+        ],
+        [
+          "16",
+          "1",
+          "==",
+          "!=",
+          "refused",
+          "4",
+          "if kind==2: return 1"
+        ],
+        [
+          "16",
+          "3",
+          "1",
+          "0",
+          "refused",
+          "3",
+          "if kind==2: return 1"
+        ],
+        [
+          "17",
+          "1",
+          "kind==3",
+          "true",
+          "refused",
+          "4",
+          "if kind==3: return 2"
+        ],
+        [
+          "17",
+          "1",
+          "==",
+          "!=",
+          "refused",
+          "5",
+          "if kind==3: return 2"
+        ],
+        [
+          "17",
+          "1",
+          "kind==3",
+          "false",
+          "refused",
+          "3",
+          "if kind==3: return 2"
+        ],
+        [
+          "17",
+          "3",
+          "3",
+          "4",
+          "refused",
+          "3",
+          "if kind==3: return 2"
+        ],
+        [
+          "22",
+          "1",
+          "not present",
+          "false",
+          "refused",
+          "4",
+          "if not present: return 0"
+        ],
+        [
+          "22",
+          "1",
+          "not present",
+          "true",
+          "refused",
+          "4",
+          "if not present: return 0"
+        ],
+        [
+          "22",
+          "1",
+          "not",
+          "(removed)",
+          "refused",
+          "4",
+          "if not present: return 0"
+        ],
+        [
+          "23",
+          "2",
+          "|",
+          "&",
+          "refused",
+          "4",
+          "return 0x100000000|as_u64(size)"
+        ],
+        [
+          "23",
+          "3",
+          "0x100000000",
+          "0x100000001",
+          "refused",
+          "3",
+          "return 0x100000000|as_u64(size)"
+        ],
+        [
+          "36",
+          "1",
+          "not",
+          "(removed)",
+          "refused",
+          "4",
+          "if not num_utf8(s): return bad"
+        ],
+        [
+          "36",
+          "1",
+          "not num_utf8(s)",
+          "false",
+          "refused",
+          "4",
+          "if not num_utf8(s): return bad"
+        ],
+        [
+          "36",
+          "1",
+          "not num_utf8(s)",
+          "true",
+          "refused",
+          "5",
+          "if not num_utf8(s): return bad"
+        ],
+        [
+          "38",
+          "1",
+          "authored.tag==7",
+          "true",
+          "refused",
+          "4",
+          "if authored.tag==7:"
+        ],
+        [
+          "38",
+          "1",
+          "authored.tag==7",
+          "false",
+          "refused",
+          "4",
+          "if authored.tag==7:"
+        ],
+        [
+          "38",
+          "1",
+          "==",
+          "!=",
+          "refused",
+          "3",
+          "if authored.tag==7:"
+        ],
+        [
+          "40",
+          "1",
+          "(rgba>>32)==0",
+          "false",
+          "refused",
+          "5",
+          "if (rgba>>32)==0: return bad"
+        ],
+        [
+          "40",
+          "1",
+          "==",
+          "!=",
+          "refused",
+          "4",
+          "if (rgba>>32)==0: return bad"
+        ],
+        [
+          "40",
+          "1",
+          "(rgba>>32)==0",
+          "true",
+          "refused",
+          "4",
+          "if (rgba>>32)==0: return bad"
+        ],
+        [
+          "40",
+          "2",
+          ">>",
+          "<<",
+          "refused",
+          "3",
+          "if (rgba>>32)==0: return bad"
+        ],
+        [
+          "41",
+          "3",
+          "0",
+          "1",
+          "SURVIVED",
+          "14",
+          "v=ks_color_pack(tag: 0,a: as_u32(rgba),b: 0,c: 0,d: 0)"
+        ],
+        [
+          "41",
+          "3",
+          "0",
+          "1",
+          "SURVIVED",
+          "13",
+          "v=ks_color_pack(tag: 0,a: as_u32(rgba),b: 0,c: 0,d: 0)"
+        ],
+        [
+          "45",
+          "1",
+          "not",
+          "(removed)",
+          "refused",
+          "5",
+          "if not ks_color_set(edit table:,edit tags: tags.as_mut_slice(),edit payloads: payloads.as_mut_slice(),at: 0,value: v): return bad"
+        ],
+        [
+          "45",
+          "1",
+          "not ks_color_set(edit table:,edit tags: tags.as_mut_slice(),edit payloads: payloads.as_mut_slice(),at: 0,value: v)",
+          "false",
+          "refused",
+          "4",
+          "if not ks_color_set(edit table:,edit tags: tags.as_mut_slice(),edit payloads: payloads.as_mut_slice(),at: 0,value: v): return bad"
+        ],
+        [
+          "45",
+          "1",
+          "not ks_color_set(edit table:,edit tags: tags.as_mut_slice(),edit payloads: payloads.as_mut_slice(),at: 0,value: v)",
+          "true",
+          "refused",
+          "3",
+          "if not ks_color_set(edit table:,edit tags: tags.as_mut_slice(),edit payloads: payloads.as_mut_slice(),at: 0,value: v): return bad"
+        ]
+      ]
+    },
+    "geometry": {
+      "command": "kmutate svg/geometry.lsrk --root . --max 40 --jobs 2 --fast 'python3 -B svg/oracle/fast.py geometry' --run 'python3 -B svg/oracle/run.py'",
+      "exit": 1,
+      "results": [
+        [
+          "7",
+          "1",
+          "and",
+          "or",
+          "refused",
+          "3",
+          "if node==15 and slot==0: return 0x50000007d"
+        ],
+        [
+          "10",
+          "1",
+          "node==18",
+          "true",
+          "refused",
+          "3",
+          "if node==18:"
+        ],
+        [
+          "11",
+          "1",
+          "slot==0",
+          "false",
+          "refused",
+          "3",
+          "if slot==0: return 1"
+        ],
+        [
+          "12",
+          "1",
+          "slot==1",
+          "true",
+          "refused",
+          "4",
+          "if slot==1: return 0x100000002"
+        ],
+        [
+          "12",
+          "1",
+          "==",
+          "!=",
+          "refused",
+          "3",
+          "if slot==1: return 0x100000002"
+        ],
+        [
+          "13",
+          "1",
+          "==",
+          "!=",
+          "refused",
+          "3",
+          "if slot==2: return 0x200000003"
+        ],
+        [
+          "14",
+          "1",
+          "or",
+          "and",
+          "refused",
+          "3",
+          "if node==20 or node==21:"
+        ],
+        [
+          "14",
+          "1",
+          "==",
+          "!=",
+          "refused",
+          "3",
+          "if node==20 or node==21:"
+        ],
+        [
+          "14",
+          "1",
+          "node==20 or node==21",
+          "false",
+          "refused",
+          "3",
+          "if node==20 or node==21:"
+        ],
+        [
+          "16",
+          "1",
+          "slot==1",
+          "true",
+          "refused",
+          "3",
+          "if slot==1: return 0x400000005"
+        ],
+        [
+          "17",
+          "1",
+          "==",
+          "!=",
+          "refused",
+          "4",
+          "if node==21:"
+        ],
+        [
+          "17",
+          "1",
+          "node==21",
+          "false",
+          "refused",
+          "3",
+          "if node==21:"
+        ],
+        [
+          "20",
+          "1",
+          "and",
+          "or",
+          "refused",
+          "4",
+          "else if slot>=2 and slot<6: return (as_u64(slot&1)<<32)|as_u64(4+slot)"
+        ],
+        [
+          "27",
+          "1",
+          "or",
+          "and",
+          "refused",
+          "3",
+          "if tag>9 or stage>2 or not present: return 0"
+        ],
+        [
+          "27",
+          "1",
+          "tag>9 or stage>2 or not present",
+          "true",
+          "refused",
+          "3",
+          "if tag>9 or stage>2 or not present: return 0"
+        ],
+        [
+          "27",
+          "1",
+          ">",
+          ">=",
+          "refused",
+          "3",
+          "if tag>9 or stage>2 or not present: return 0"
+        ],
+        [
+          "28",
+          "1",
+          "==",
+          "!=",
+          "refused",
+          "3",
+          "if stage==0 and tag==9: return 0x200000000"
+        ],
+        [
+          "28",
+          "1",
+          "stage==0 and tag==9",
+          "true",
+          "refused",
+          "3",
+          "if stage==0 and tag==9: return 0x200000000"
+        ],
+        [
+          "28",
+          "1",
+          "==",
+          "!=",
+          "refused",
+          "4",
+          "if stage==0 and tag==9: return 0x200000000"
+        ],
+        [
+          "29",
+          "1",
+          "<",
+          "<=",
+          "refused",
+          "3",
+          "if stage<2: return 0x300000000"
+        ],
+        [
+          "29",
+          "1",
+          "stage<2",
+          "true",
+          "refused",
+          "3",
+          "if stage<2: return 0x300000000"
+        ],
+        [
+          "30",
+          "1",
+          "f32_from_bits(bits)>=0.0",
+          "true",
+          "refused",
+          "3",
+          "if f32_from_bits(bits)>=0.0: return 0x100000000|as_u64(bits)"
+        ],
+        [
+          "31",
+          "1",
+          "==",
+          "!=",
+          "refused",
+          "3",
+          "if tag==4 or tag==5 or tag==7 or tag==9: return 0x100000000"
+        ],
+        [
+          "31",
+          "1",
+          "==",
+          "!=",
+          "refused",
+          "3",
+          "if tag==4 or tag==5 or tag==7 or tag==9: return 0x100000000"
+        ],
+        [
+          "37",
+          "1",
+          "pool.used>data.len",
+          "false",
+          "refused",
+          "3",
+          "if pool.used>data.len: return 0"
+        ],
+        [
+          "39",
+          "1",
+          "v.key==0",
+          "false",
+          "SURVIVED",
+          "13",
+          "if v.key==0: return 0"
+        ],
+        [
+          "41",
+          "1",
+          "not ks_calc_value(tree:,ctx:,edit stack:)",
+          "false",
+          "refused",
+          "3",
+          "if not ks_calc_value(tree:,ctx:,edit stack:): return 0"
+        ],
+        [
+          "41",
+          "1",
+          "not",
+          "(removed)",
+          "refused",
+          "3",
+          "if not ks_calc_value(tree:,ctx:,edit stack:): return 0"
+        ],
+        [
+          "50",
+          "1",
+          "false",
+          "true",
+          "refused",
+          "3",
+          "let path=ks_svg_read(s:,whole: false,edit rows:,edit cmds: scratch)"
+        ],
+        [
+          "52",
+          "1",
+          "==",
+          "!=",
+          "refused",
+          "3",
+          "if node==16 or node==17:"
+        ],
+        [
+          "52",
+          "1",
+          "or",
+          "and",
+          "refused",
+          "4",
+          "if node==16 or node==17:"
+        ],
+        [
+          "52",
+          "1",
+          "node==16 or node==17",
+          "true",
+          "refused",
+          "3",
+          "if node==16 or node==17:"
+        ],
+        [
+          "54",
+          "1",
+          "n==0xffffffff",
+          "true",
+          "refused",
+          "3",
+          "if n==0xffffffff: return n"
+        ],
+        [
+          "58",
+          "1",
+          "node<18 or node>21",
+          "true",
+          "refused",
+          "3",
+          "if node<18 or node>21: return 0"
+        ],
+        [
+          "64",
+          "1",
+          "node==18",
+          "false",
+          "refused",
+          "3",
+          "if node==18: return ks_svg_round(x: a,y: b,rx: x,ry: x,edit rows:)"
+        ],
+        [
+          "65",
+          "1",
+          "node==19",
+          "true",
+          "refused",
+          "3",
+          "if node==19:"
+        ],
+        [
+          "65",
+          "1",
+          "node==19",
+          "false",
+          "refused",
+          "4",
+          "if node==19:"
+        ],
+        [
+          "66",
+          "1",
+          "rows.len<14",
+          "false",
+          "refused",
+          "3",
+          "if rows.len<14: return 0xffffffff"
+        ],
+        [
+          "78",
+          "1",
+          "not (authored>0.0) or (f64_to_bits(authored)>>52)==2047",
+          "true",
+          "refused",
+          "4",
+          "if not (authored>0.0) or (f64_to_bits(authored)>>52)==2047: return 1.0"
+        ],
+        [
+          "78",
+          "1",
+          "not",
+          "(removed)",
+          "refused",
+          "3",
+          "if not (authored>0.0) or (f64_to_bits(authored)>>52)==2047: return 1.0"
+        ]
+      ]
+    }
+  }
+}

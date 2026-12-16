@@ -1,0 +1,44 @@
+// States 1 and 2 canonicalize the application and successive overlay
+// paths. State 3 reads the graph. State 4 publishes it, 5 returns a
+// root error and 6 forwards the graph's diagnostic. A short loan
+// leaves the pending request untouched so no operation is repeated.
+@export_abi
+pub fn ses_edit_open(count: u32, raw, resolved, reason: Slice[u8], ok: bool, edit job: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if job.len<2 or job[1]>count: return -2
+	let op=job[0]
+	let slot=job[1]
+	if op==0:
+		if slot!=0: return -2
+		job[0]=1
+		return 0
+	if op==1:
+		if slot!=0: return -2
+		if not ok:
+			let path=ses_edit_display(path: raw,at: 0,edit dst:)
+			let suffix=ses_edit_copy(s: b": ",at: path,edit dst:)
+			let n=ses_edit_copy(s: reason,at: suffix,edit dst:)
+			if n>dst.len: return -1
+			job[0]=5
+			return as_i64(n)
+		var entry=ses_edit_copy(s: resolved,at: 0,edit dst:)
+		if resolved.len!=0 and resolved[resolved.len-1]!=47:
+			entry=ses_edit_copy(s: b"/",at: entry,edit dst:)
+		let n=ses_edit_copy(s: b"app.contract",at: entry,edit dst:)
+		if n>dst.len: return -1
+		job[0]=3
+		if count>0: job[0]=2
+		return as_i64(n)
+	if op==2:
+		if slot>=count: return -2
+		var n: u32=0
+		if ok: n=ses_edit_copy(s: resolved,at: 0,edit dst:)
+		else: n=ses_edit_copy(s: raw,at: 0,edit dst:)
+		if n>dst.len: return -1
+		job[1]=slot+1
+		if slot+1==count: job[0]=3
+		return as_i64(n)
+	if op!=3 or slot!=count: return -2
+	job[0]=4
+	if not ok: job[0]=6
+	return 0

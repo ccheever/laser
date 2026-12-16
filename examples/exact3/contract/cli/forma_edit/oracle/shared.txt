@@ -11,3 +11,9 @@ shared/at_rows.lsrk
 shared/param_lines.lsrk
 shared/history_read.lsrk
 shared/history_edits.lsrk
+vendor/contract/lower/types.lsrk
+vendor/contract/lower/shared/cli_params.lsrk
+vendor/contract/lower/shared/cli_rows.lsrk
+vendor/contract/lower/consumer/params_ops.lsrk
+vendor/contract/lower/consumer/rows_ops.lsrk
+vendor/base/table.lsrk

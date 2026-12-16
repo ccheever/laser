@@ -119,7 +119,9 @@ pub fn sh_hits(t: Slice[u64], labels: Slice[u8], edit b: Slice[u8]) -> u64:
 
 fn sh_y(d: ShDomain, y: f64) -> f32:
 	let one: f32=1.0
-	return d.pad+(one-f64_to_f32((y-d.ymin)/d.dy))*d.h
+	let ratio: f32=one-f64_to_f32((y-d.ymin)/d.dy)
+	let offset: f32=ratio*d.h
+	return d.pad+offset
 
 fn sh_target(edit t: Slice[u64], count, series, i: u32, x,y: f32, raw: Slice[u64]) -> unit:
 	// Insertion order already breaks ties by point index.
@@ -246,10 +248,13 @@ fn sh_plot(edit r: Slice[u32], start: u32, edit t: Slice[u64], mark, series: u32
 			r[p]=n
 			p+=1
 		for i in 0..<n:
-			var x=d.pad+f64_to_f32((f64_from_bits(raw[i*2])-d.xmin)/d.dx)*d.w
+			let offset: f32=f64_to_f32((f64_from_bits(raw[i*2])-d.xmin)/d.dx)*d.w
+			var x=d.pad+offset
 			let y=sh_y(d:, y: f64_from_bits(raw[i*2+1]))
 			if mark==1:
-				x=d.pad+(f64_to_f32(u32_to_f64(i))+half)*slot
+				let center: f32=f64_to_f32(u32_to_f64(i))+half
+				let bar_offset: f32=center*slot
+				x=d.pad+bar_offset
 				var top=y
 				if top>base_y or not vector_finite(top): top=base_y
 				let height=sw_max_pt(a: f32_from_bits(f32_to_bits(base_y-y)&0x7fffffff),b: 1.0)
@@ -285,7 +290,7 @@ fn sh_plot(edit r: Slice[u32], start: u32, edit t: Slice[u64], mark, series: u32
 			if pass==0: sh_target(edit t:,count: i,series:,i:,x:,y:,raw:)
 	return p
 
-fn sh_domain(mark: u32, raw: Slice[u64], vw,vh: f32) -> ShDomain:
+fn sh_domain(arm: bool, mark: u32, raw: Slice[u64], vw,vh: f32) -> ShDomain:
 	let n=raw.len/2
 	var xmin=f64_from_bits(raw[0])
 	var xmax=xmin
@@ -296,13 +301,21 @@ fn sh_domain(mark: u32, raw: Slice[u64], vw,vh: f32) -> ShDomain:
 		let x=f64_from_bits(raw[i*2])
 		let y=f64_from_bits(raw[i*2+1])
 		// Finite equal values differ in representation only for zero.
-		// Prefer the negative sign for min and the positive sign for max.
-		if x<xmin or (x==xmin and f64_to_bits(x)>f64_to_bits(xmin)): xmin=x
-		if x>xmax or (x==xmax and f64_to_bits(x)<f64_to_bits(xmax)): xmax=x
-		if y<ymin or (y==ymin and f64_to_bits(y)>f64_to_bits(ymin)): ymin=y
-		if y>ymax or (y==ymax and f64_to_bits(y)<f64_to_bits(ymax)): ymax=y
+		// AArch64 min/max prefer negative/positive zero. The pinned
+		// x86-64 fold takes its right operand on every finite tie.
+		if arm:
+			if x<xmin or (x==xmin and f64_to_bits(x)>f64_to_bits(xmin)): xmin=x
+			if x>xmax or (x==xmax and f64_to_bits(x)<f64_to_bits(xmax)): xmax=x
+			if y<ymin or (y==ymin and f64_to_bits(y)>f64_to_bits(ymin)): ymin=y
+			if y>ymax or (y==ymax and f64_to_bits(y)<f64_to_bits(ymax)): ymax=y
+		else:
+			if x<=xmin: xmin=x
+			if x>=xmax: xmax=x
+			if y<=ymin: ymin=y
+			if y>=ymax: ymax=y
 		if y>0.0: total+=y
-	if (mark==1 or mark==2) and ymin>0.0: ymin=0.0
+	if mark==1 or mark==2:
+		if ymin>0.0 or (not arm and ymin==0.0): ymin=0.0
 	var dx=xmax-xmin
 	var dy=ymax-ymin
 	if dx<1.0e-12: dx=1.0
@@ -357,7 +370,7 @@ fn sh_describe(mark,fmt,count: u32, name: Slice[u8], d: ShDomain, edit m: Slice[
 		t[j+6]=sw_span(p:,n: c.p-p)
 	return c.err
 
-pub fn sh_lower_chart(mark,series: u32, name: Slice[u8], raw: Slice[u64], fmt: u32, vw,vh: f32, edit m: Slice[u64], edit t: Slice[u64], edit b: Slice[u8], edit wire: Slice[u8]) -> u64:
+pub fn sh_lower_chart(arm: bool, mark,series: u32, name: Slice[u8], raw: Slice[u64], fmt: u32, vw,vh: f32, edit m: Slice[u64], edit t: Slice[u64], edit b: Slice[u8], edit wire: Slice[u8]) -> u64:
 	if not vector_finite(vw) or not vector_finite(vh) or vw<=0.0 or vh<=0.0 or vw>vector_RUNTIME_MAX_COORD or vh>vector_RUNTIME_MAX_COORD: return 1
 	let n=raw.len/2
 	if n==0: return 2
@@ -366,7 +379,7 @@ pub fn sh_lower_chart(mark,series: u32, name: Slice[u8], raw: Slice[u64], fmt: u
 		if not sw_finite(f64_from_bits(raw[i])): return 4
 	if sh_mark(mark)==255 or fmt>9 or raw.len%2!=0 or not sw_utf8(b: name,s: sh_span(name)): return 6
 	if m.len<18 or t.len<7*n: return 6
-	let d=sh_domain(mark:, raw:, vw:, vh:)
+	let d=sh_domain(arm:, mark:, raw:, vw:, vh:)
 	var label: FixedArray[u8,65536]=fixed_new()
 	var c=sw_io()
 	let _=sw_text(edit b: label.as_mut_slice(),edit c:,t: b" chart (")

@@ -200,17 +200,21 @@ fn gv_attr(b: Slice[u8], a: u64) -> u64:
 		if b[i]==40 or b[i]==61 or b[i]==93: return gv_trim(b:, a: gv_view(lo: as_u32(a), hi: i))
 	return gv_trim(b:, a:)
 
+// `path_attribute`: `a.trim().strip_prefix("path")?.trim_start()
+// .strip_prefix('=')?`, then `.trim().strip_prefix('"')?` and the text up to
+// the next `"`. Zero when any step fails.
 fn gv_path_attribute(b: Slice[u8], a: u64) -> u64:
 	facets no_gc, fuel
-	if not gv_eq(b:, a: gv_attr(b:, a:), x: b"path"): return 0
-	let at=gv_find(b:, a:, x: b"=")
-	if at==gv_end(a:): return 0
-	let x=gv_trim(b:, a: gv_view(lo: at+1, hi: gv_end(a:)))
-	if not gv_starts(b:, a: x, x: b"\x22"): return 0
-	let lo=as_u32(x)+1
-	let stop=gv_find(b:, a: gv_view(lo:, hi: gv_end(a: x)), x: b"\x22")
-	if stop==gv_end(a: x): return 0
-	return gv_view(lo:, hi: stop)
+	let x=gv_trim(b:, a:)
+	if not gv_starts(b:, a: x, x: b"path"): return 0
+	let rest=gv_trim_start(b:, a: gv_view(lo: as_u32(x)+4, hi: gv_end(a: x)))
+	if not gv_starts(b:, a: rest, x: b"="): return 0
+	let quoted=gv_trim(b:, a: gv_view(lo: as_u32(rest)+1, hi: gv_end(a: rest)))
+	if not gv_starts(b:, a: quoted, x: b"\x22"): return 0
+	let inner=gv_view(lo: as_u32(quoted)+1, hi: gv_end(a: quoted))
+	let stop=gv_find(b:, a: inner, x: b"\x22")
+	if stop==gv_end(a: inner): return 0
+	return gv_view(lo: as_u32(inner), hi: stop)
 
 // A module produces an ordered stream of tests and child reads.
 // The driver consumes the stream depth first, bounded at 32 edges.
@@ -222,11 +226,12 @@ fn gv_slice(edit p: DgState, edit b: Slice[u8], s: Slice[u8], a: u64) -> u64:
 fn gv_module(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], job: u32, s: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let file=t[job+2]
-	let dir=gv_parent(b:, path: file)
+	// `file.parent().unwrap_or("")`, and `file_stem` as UTF-8 or "".
+	var dir=gv_path_parent(b:, a: file)
+	if dir==~0: dir=0
 	var here=dir
-	let name=gv_tail_name(b:, a: file)
-	let dot=gv_last(b:, a: name, x: 46)
-	let stem=gv_view(lo: as_u32(name), hi: dot)
+	var stem=gv_path_stem(b:, a: file)
+	if stem==~0 or not dg_utf(s: b.tail(as_u32(stem)).take(dg_len(a: stem))): stem=0
 	if t[job+9]!=0 and t[job+10]==0 and not gv_eq(b:, a: stem, x: b"mod"): here=gv_path_join(edit p:, edit b:, a: dir, z: stem)
 	let list=gv_node(edit p:, edit t:, parent: 0, kind: 3, val: 0)
 	var prefix=t[job+7]
@@ -305,7 +310,7 @@ fn gv_flag(t: Slice[u64], b: Slice[u8], n: u32, key: Slice[u8]) -> bool:
 
 fn gv_target(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], list: u32, kind: u64, name: u64, file: u64, config: u32) -> bool:
 	facets no_gc, fuel
-	if not gv_flag(t:, b:, n: config, key: b"test") or gv_contains(t:, b:, n: list, a: file): return false
+	if not gv_flag(t:, b:, n: config, key: b"test") or gv_has_root(edit p:, t:, edit b:, list:, file:): return false
 	let j=gv_node(edit p:, edit t:, parent: list, kind: 4, val: file)
 	let wrote234=gv_put(edit p:, edit t:, edit b:, n: j, key: b"kind", a: kind)
 	let wrote235=gv_put(edit p:, edit t:, edit b:, n: j, key: b"name", a: name)
@@ -317,16 +322,19 @@ fn gv_target(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], list: u32, 
 
 fn gv_declared(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], list: u32, m: u32, dir: u64, name: u64, key: Slice[u8], folder: u64, bin: bool) -> bool:
 	facets no_gc, fuel
-	var j=gv_first(t:, n: gv_get(t:, b:, n: m, key:))
+	// `as_array`: a table or any other value declares nothing.
+	let arr=gv_get(t:, b:, n: m, key:)
+	if arr==0 or t[arr]!=3: return true
+	var j=gv_first(t:, n: arr)
 	while j!=0:
 		let a=gv_get(t:, b:, n: j, key: b"name")
 		if t[a]==1:
 			let x=t[a+2]
-			var path=gv_text(t:, b:, n: j, key: b"path")
-			if path==0:
-				if bin and gv_same(b:, a: name, z: x): path=gv_str(edit p:, edit b:, v: b"src/main.rs")
-				else: path=gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: folder, z: gv_str(edit p:, edit b:, v: b"/")), z: x), z: gv_str(edit p:, edit b:, v: b".rs"))
-			let file=gv_path_join(edit p:, edit b:, a: dir, z: path)
+			let path=gv_text(t:, b:, n: j, key: b"path")
+			var file: u64=0
+			if path!=0: file=gv_path_join(edit p:, edit b:, a: dir, z: path)
+			else if bin and gv_same(b:, a: name, z: x): file=gv_path_join(edit p:, edit b:, a: dir, z: gv_str(edit p:, edit b:, v: b"src/main.rs"))
+			else: file=gv_path_join(edit p:, edit b:, a: gv_path_join(edit p:, edit b:, a: dir, z: folder), z: gv_join2(edit p:, edit b:, a: x, z: gv_str(edit p:, edit b:, v: b".rs")))
 			let wrote253=gv_target(edit p:, edit t:, edit b:, list:, kind: gv_str(edit p:, edit b:, v: key), name: x, file:, config: j)
 		j=gv_next(t:, n: j)
 	return true
@@ -337,7 +345,7 @@ fn gv_manifest(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: 
 	if rc!=0: return gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`"), z: path), z: gv_str(edit p:, edit b:, v: b"`: ")), z: gv_str(edit p:, edit b:, v: s)))
 	// read_to_string refuses bytes that are not UTF-8 before TOML sees them.
 	if not dg_utf(s): return gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`"), z: path), z: gv_str(edit p:, edit b:, v: b"`: ")), z: gv_str(edit p:, edit b:, v: b"stream did not contain valid UTF-8")))
-	let m=gv_toml(edit p:, edit t:, edit b:, edit ev:, s:, lazy: false)
+	let m=gv_toml(edit p:, edit t:, edit b:, edit ev:, s:, mode: 1)
 	if m==0: return gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: gv_str(edit p:, edit b:, v: b"`"), z: path), z: gv_str(edit p:, edit b:, v: b"`: ")), z: gv_parse_error(edit p:, t:)))
 	if gv_text(t:, b:, n: gv_get(t:, b:, n: m, key: b"package"), key: b"name")==0: return gv_node(edit p:, edit t:, parent: 0, kind: 1, val: gv_str(edit p:, edit b:, v: b"the manifest names no package"))
 	return m
@@ -378,42 +386,28 @@ fn gv_targets(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: S
 		if rc==1: let wrote297=gv_target(edit p:, edit t:, edit b:, list:, kind: gv_str(edit p:, edit b:, v: b"bin"), name:, file: gv_path_join(edit p:, edit b:, a: dir, z: gv_str(edit p:, edit b:, v: b"src/main.rs")), config: 0)
 		t[f+10]=gv_path_join(edit p:, edit b:, a: dir, z: gv_str(edit p:, edit b:, v: b"src/bin"))
 		return gv_ask(edit t:, f:, stage: 4, op: 2, path: t[f+10])
-	if stage==4 or stage==7:
-		t[f+11]=0
-		if rc==0:
-			let entries=gv_directory(edit p:, edit t:, edit b:, s:)
-			let wrote304=gv_sort(edit t:, b:, n: entries)
-			t[f+11]=as_u64(gv_first(t:, n: entries))
-	if stage==4 or stage==5 or stage==7 or stage==8:
+	if stage>=4 and stage<=9:
+		let tests=stage>=7
+		var first: u32=4
 		var kind=gv_str(edit p:, edit b:, v: b"bin")
-		var resume: u32=5
-		if stage>=7:
+		if tests:
+			first=7
 			kind=gv_str(edit p:, edit b:, v: b"test")
-			resume=8
-		if (stage==5 or stage==8) and rc==1: let wrote312=gv_target(edit p:, edit t:, edit b:, list:, kind:, name: t[f+12], file: t[f+13], config: 0)
-		var i=as_u32(t[f+11])
-		while i!=0:
-			let a=t[i+2]
-			let path=gv_path_join(edit p:, edit b:, a: t[f+10], z: a)
-			if t[i+7]==2:
-				t[f+11]=as_u64(gv_next(t:, n: i))
-				t[f+12]=a
-				t[f+13]=gv_join2(edit p:, edit b:, a: path, z: gv_str(edit p:, edit b:, v: b"/main.rs"))
-				return gv_ask(edit t:, f:, stage: resume, op: 3, path: t[f+13])
-			if t[i+7]==1 and gv_ends(b:, a:, x: b".rs"): let wrote322=gv_target(edit p:, edit t:, edit b:, list:, kind:, name: gv_view(lo: as_u32(a), hi: gv_end(a:)-3), file: path, config: 0)
-			i=gv_next(t:, n: i)
-		if stage<7: phase=6
+		let asked=gv_auto(edit p:, edit t:, edit b:, f:, stage:, rc:, s:, list:, first:, kind:)
+		if asked!=0: return asked
+		if tests: phase=10
+		else: phase=6
 	if phase==6 and gv_flag(t:, b:, n: pkg, key: b"autotests"):
 		t[f+10]=gv_path_join(edit p:, edit b:, a: dir, z: gv_str(edit p:, edit b:, v: b"tests"))
 		return gv_ask(edit t:, f:, stage: 7, op: 2, path: t[f+10])
-	if stage<9:
+	if stage<30:
 		t[f+10]=as_u64(gv_first(t:, n: list))
 		t[f+11]=0
 	else:
 		let job=as_u32(t[f+11])
-		if stage==9:
+		if stage==30:
 			if rc!=1: t[job+2]=t[job+8]
-			return gv_ask(edit t:, f:, stage: 10, op: 1, path: t[job+2])
+			return gv_ask(edit t:, f:, stage: 31, op: 1, path: t[job+2])
 		var resume=as_u32(t[job+11])
 		if rc==0 and dg_utf(s:):
 			let events=gv_module(edit p:, edit t:, edit b:, job:, s:)
@@ -434,10 +428,89 @@ fn gv_targets(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], edit ev: S
 			j=gv_node(edit p:, edit t:, parent: 0, kind: 2, val: t[current+2])
 			t[f+11]=as_u64(j)
 		if t[j]==2:
-			if t[j+8]!=0: return gv_ask(edit t:, f:, stage: 9, op: 3, path: t[j+2])
-			return gv_ask(edit t:, f:, stage: 10, op: 1, path: t[j+2])
+			if t[j+8]!=0: return gv_ask(edit t:, f:, stage: 30, op: 3, path: t[j+2])
+			return gv_ask(edit t:, f:, stage: 31, op: 1, path: t[j+2])
 		let test=gv_node(edit p:, edit t:, parent: as_u32(t[f+12]), kind: 4, val: 0)
 		let wrote360=gv_put(edit p:, edit t:, edit b:, n: test, key: b"name", a: t[j+2])
 		let wrote361=gv_field(edit p:, edit t:, edit b:, n: test, key: b"ignored", kind: 6, val: t[j+7])
 		t[f+11]=t[j+11]
+	return 0
+
+// `roots.iter().any(|r| *r == root)`: `PathBuf` equality by components.
+fn gv_has_root(edit p: DgState, t: Slice[u64], edit b: Slice[u8], list: u32, file: u64) -> bool:
+	facets no_gc, fuel
+	var j=gv_first(t:, n: list)
+	while j!=0:
+		if gv_path_eq(edit p:, edit b:, a: t[j+2], z: file): return true
+		j=gv_next(t:, n: j)
+	return false
+
+// Whether pair `j` sorts at or before pair `i`: by name, then by path
+// (`(String, PathBuf)` order).
+fn gv_pair_before(edit p: DgState, t: Slice[u64], edit b: Slice[u8], j: u32, i: u32) -> bool:
+	facets no_gc, fuel
+	let c=dg_cmp(b:, a: t[j+2], z: t[i+2])
+	if c!=1: return c==0
+	let mark=p.used
+	let x=gv_path_key(edit p:, edit b:, a: t[j+7])
+	let y=gv_path_key(edit p:, edit b:, a: t[i+7])
+	let d=dg_cmp(b:, a: x, z: y)
+	p.used=mark
+	return d!=2
+
+fn gv_pair_sort(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], list: u32) -> bool:
+	facets no_gc, fuel
+	var i=gv_first(t:, n: list)
+	t[list+3]=0
+	t[list+4]=0
+	while i!=0:
+		let after=gv_next(t:, n: i)
+		var link=list+3
+		while t[link]!=0:
+			let j=as_u32(t[link])
+			if not gv_pair_before(edit p:, t:, edit b:, j:, i:): break
+			link=j+5
+		t[i+5]=t[link]
+		if t[link]==0: t[list+4]=as_u64(i)
+		t[link]=as_u64(i)
+		i=after
+	return true
+
+// `auto_targets(dir)`, with `dir` in frame word 10. Each entry gives a pair
+// (name, root): a directory holding a `main.rs` file gives that file, any
+// other entry whose lossy name ends in `.rs` gives the name before it.
+// `is_dir` and `is_file` follow links, so every entry is a metadata
+// request (stage `first+1`), and a directory's `main.rs` another (`first+2`).
+// The pairs sort as `(String, PathBuf)` and are added in that order.
+// Returns the request, or zero once the targets are added.
+fn gv_auto(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, stage: u32, rc: u32, s: Slice[u8], list: u32, first: u32, kind: u64) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	if stage==first:
+		t[f+14]=as_u64(gv_node(edit p:, edit t:, parent: 0, kind: 3, val: 0))
+		if rc==0: i=gv_first(t:, n: gv_directory(edit p:, edit t:, edit b:, s:))
+	else:
+		i=as_u32(t[f+11])
+		let pairs=as_u32(t[f+14])
+		if stage==first+1 and rc==2:
+			t[i+11]=gv_path_join(edit p:, edit b:, a: t[i+10], z: gv_str(edit p:, edit b:, v: b"main.rs"))
+			return gv_ask(edit t:, f:, stage: first+2, op: 3, path: t[i+11])
+		let name=t[i+2]
+		if stage==first+2 and rc==1:
+			let pair=gv_node(edit p:, edit t:, parent: pairs, kind: 1, val: name)
+			if pair!=0: t[pair+7]=t[i+11]
+		else if gv_ends(b:, a: name, x: b".rs"):
+			let pair=gv_node(edit p:, edit t:, parent: pairs, kind: 1, val: gv_view(lo: as_u32(name), hi: gv_end(a: name)-3))
+			if pair!=0: t[pair+7]=t[i+10]
+		i=gv_next(t:, n: i)
+	if i!=0 and p.err==0:
+		t[f+11]=as_u64(i)
+		t[i+10]=gv_path_join(edit p:, edit b:, a: t[f+10], z: t[i+9])
+		return gv_ask(edit t:, f:, stage: first+1, op: 3, path: t[i+10])
+	let pairs=as_u32(t[f+14])
+	let sorted=gv_pair_sort(edit p:, edit t:, edit b:, list: pairs)
+	var j=gv_first(t:, n: pairs)
+	while j!=0 and p.err==0:
+		let added=gv_target(edit p:, edit t:, edit b:, list:, kind:, name: t[j+2], file: t[j+7], config: 0)
+		j=gv_next(t:, n: j)
 	return 0

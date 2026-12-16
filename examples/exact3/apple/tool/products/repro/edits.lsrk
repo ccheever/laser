@@ -1,0 +1,4 @@
+// The Rust case opens a new simulator and then launches an XCTest child.
+pub fn at_products_edit_wait(case_body: Slice[u8]) -> bool:
+	facets fuel
+	return base_find(s: case_body, needle: b"Simulator::fresh_named(", start: 0)>=0 and base_find(s: case_body, needle: b"Command::new(\"xcodebuild\")", start: 0)>=0

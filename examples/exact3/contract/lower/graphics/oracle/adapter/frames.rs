@@ -109,7 +109,7 @@
                 if result != u64::MAX {
                     break result;
                 }
-                size = size.checked_mul(2).unwrap();
+                size = { let n = size; assert!(n < u32::MAX as usize, "graphics buffer at the u32 limit"); n.saturating_mul(2).max(1).min(u32::MAX as usize) };
             };
             if result >> 32 != 0 {
                 let mut start = 0;
@@ -142,7 +142,7 @@
                 if code != u64::MAX {
                     break code;
                 }
-                dst.resize(dst.len().checked_mul(2).unwrap(), 0);
+                dst.resize({ let n = dst.len(); assert!(n < u32::MAX as usize, "graphics buffer at the u32 limit"); n.saturating_mul(2).max(1).min(u32::MAX as usize) }, 0);
             };
             dst.truncate((code & 0xffff_ffff) as usize);
             let rendered = String::from_utf8(dst).unwrap();

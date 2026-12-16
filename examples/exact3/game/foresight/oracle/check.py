@@ -29,6 +29,17 @@ def verify_base():
             newest=max(x for x in snapshots.iterdir() if x.is_dir() and x.name.isdecimal())
             assert path.read_bytes()==(newest/path.name).read_bytes(),path
         print(path,'matches snapshot',newest.name if snapshots.is_dir() else path.parent.name,flush=True)
+    game_files=json.loads(Path('oracle/game.json').read_text())
+    vendor=Path('vendor/game')
+    paths=sorted(p for p in vendor.rglob('*') if p.is_file())
+    assert set(map(str,paths))==set(game_files), 'game vendor inventory changed'
+    for path in paths:
+        data=path.read_bytes()
+        assert hashlib.sha256(data).hexdigest()==game_files[str(path)],path
+        provider=here.parent/path.relative_to(vendor)
+        if provider.is_file() or (here.parents[1]/'PORTING.md').is_file():
+            assert provider.read_bytes()==data, f'stale {path} vs {provider}'
+    print('Verified',len(paths),'game files against manifest and available providers',flush=True)
     return manifest
 
 laser=shutil.which(os.environ['LASER'])
@@ -40,6 +51,7 @@ def pin(file,env):
         return path.read_text().strip()
     return os.environ[env]
 e=dict(host=platform.platform(),commands=[],base=verify_base())
+e['vendor_game_sha256']=hashlib.sha256(Path('oracle/game.json').read_bytes()).hexdigest()
 def run(*args,cwd=here,negative=False):
     args=list(map(str,args))
     cmd=shlex.join(args)
@@ -192,13 +204,34 @@ if wasm:
 rust('generated',True)
 e['generated']=json.loads(run(s/'generated'))
 print(e['generated'],flush=True)
+# Stop at the first mismatch. Only a successfully compiled suite with a
+# failing K result counts. Tool, linker and JS errors still abort the check.
+def first_failure(code):
+    tests.write_text(code+'\n'+suite)
+    run(laser,'build',tests,'--dev','--lean','--target=wasm32','-o',s/'fault.wasm',cwd=s)
+    status,index=json.loads(run('node','oracle/fault.mjs'))
+    if status: return {'trap':status}
+    assert 0<=index<=e['three_arm_passed'],index
+    if index: return {'case':index}
+    return None
+
+if wasm: assert first_failure(body) is None
 e['mutations']=[]
+e['mutation_witnesses']=[]
 for line in Path('oracle/mutations.tsv').read_text().splitlines():
     before,after=line.split('\t')
     assert before in body
-    r=test(body.replace(before,after,1),True)
-    assert r.get('failed',0)>0,(line,str(r)[:500])
-    e['mutations'].append([before,after,r['failed']])
+    changed=body.replace(before,after,1)
+    witness=first_failure(changed) if wasm else None
+    if witness:
+        failed=1
+    else:
+        r=test(changed,True)
+        assert r.get('failed',0)>0,(line,str(r)[:500])
+        failed=r['failed']
+        witness={'native_failures':failed}
+    e['mutations'].append([before,after,failed])
+    e['mutation_witnesses'].append(witness)
 tests.write_text(body+'\n'+suite)
 if Path('oracle/adapter/run.py').exists():
     rust('consumer')

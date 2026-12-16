@@ -48,15 +48,19 @@
       "exit": 0
     },
     {
-      "command": "$LASER build $GM_WORK/graph/metal_joined.lsrk --release --lean --emit-abi $GM_WORK/graph/abi --static-lib $GM_WORK/libgm_joined.a",
+      "command": "$LASER build $GM_WORK/graph/metal_joined.lsrk --release --lean --emit-abi $GM_WORK/graph/abi --static-lib $GM_WORK/graph/libgm_joined.a",
       "exit": 0
     },
     {
-      "command": "nm -g $GM_WORK/libgm_joined.a",
+      "command": "nm -g $GM_WORK/graph/libgm_joined.a",
       "exit": 0
     },
     {
-      "command": "$LASER build $GM_WORK/graph/metal_joined.lsrk --target=wasm32 --release --lean -o $GM_WORK/metal_joined.wasm",
+      "command": "$LASER build $GM_WORK/graph/metal_joined.lsrk --target=wasm32 --release --lean -o $GM_WORK/graph/metal_joined.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/wasm_exports.mjs $GM_WORK/graph/metal_joined.wasm",
       "exit": 0
     },
     {
@@ -607,6 +611,7 @@
       "values[3]=mip+1 -> values[3]=mip": 3,
       "view.transient=(usage>>4) -> view.transient=(usage>>3)": 2
     },
+    "seeded": "verified",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -618,6 +623,9 @@
       "inputs": "oracle/sweeps.json",
       "sha256": "4143475d4d95f6966482d1575abe3b9b9b6b90d25c2fa3ee3e89090ae427ffa9",
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "replay_lock": "oracle/replay-lock.json",
+      "replay_sha256": "63e5f74b60558c5b04c7e2f48dcd682221c8dfacaba3f694e73ab111a8ab9096",
+      "cases_sha256": "003d7e57b9a203461f72caaa24d988fdc2bf28a98fdde4cbf1fba638fc0ba982",
       "seeded_refusals": 62,
       "per_provider": {
         "effects": {
@@ -649,7 +657,7 @@
     "wasm32": {
       "passed": 150,
       "invalidLoans": 33,
-      "bytes": 236970
+      "bytes": 205346
     },
     "observed_cases": {
       "passed": 15,
@@ -682,8 +690,10 @@
     "modules": [
       "gm_accounting",
       "gm_callbacks",
+      "gm_copy",
       "gm_counts",
       "gm_directory",
+      "gm_history",
       "gm_keys",
       "gm_layers",
       "gm_objects",
@@ -700,15 +710,26 @@
       "probe",
       "requests",
       "gm_archive",
+      "gm_revision",
       "gm_validation",
+      "gm_preflight",
       "native_limits",
       "native_encoding",
       "native_errors",
       "native_present",
       "native_host",
       "native_draw",
+      "native_sdk",
+      "native_stamp",
       "gm_pacing",
+      "gm_pacing_owner",
+      "gm_pacing_jobs",
+      "gm_pacing_device",
+      "gm_pacing_store",
       "gm_surfaces",
+      "gm_view",
+      "gm_surface_slots",
+      "gm_surface_actions",
       "gm_resources",
       "gm_resource_plan",
       "gm_resource_tables",
@@ -720,22 +741,25 @@
       "gm_queue",
       "gm_executor"
     ],
-    "exports": 229,
-    "approved": 863,
-    "residual": 587,
+    "exports": 393,
+    "approved": 1561,
+    "residual": 775,
     "schema": {
       "records": 50,
       "fields": 261,
       "sha256": "5070707f3ed5734825a2fd2d97bd985b833090ef31d2173e4e6a314fdebd7b47"
     },
     "wasm32": {
-      "approved": 863,
-      "residual": 587,
-      "size": 102434
+      "approved": 1561,
+      "residual": 775,
+      "size": 161749,
+      "exports": 393
     },
     "portable": {
       "joined": true,
-      "thread_products": 17
+      "thread_products": 17,
+      "archive_opens": 16,
+      "archive_saves": 16
     }
   },
   "rung3": {

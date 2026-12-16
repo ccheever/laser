@@ -1,0 +1,4 @@
+// A provider mutates Vec<String> and returns a loan to arbitrary rows.
+pub record AtLinkProviderArguments:
+	lengths: Slice[u32]
+	bytes: Slice[u8]

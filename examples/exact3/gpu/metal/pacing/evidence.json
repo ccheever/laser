@@ -328,206 +328,6 @@
       "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/sweep-cell/cases.lsrk --json",
-      "exit": 0
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-cell/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-cell/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-cell/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-jobs/cases.lsrk --json",
-      "exit": 0
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-jobs/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-jobs/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-jobs/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-jobs/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-jobs/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-jobs/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-jobs/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-jobs/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-jobs/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-jobs/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-jobs/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-device/cases.lsrk --json",
-      "exit": 0
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-device/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-device/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-device/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-slot/fast.lsrk --json",
-      "exit": 0
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-slot/cases.lsrk --json",
-      "exit": 0
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-slot/fast.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-slot/fast.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-slot/fast.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-slot/fast.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-slot/fast.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-slot/fast.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-slot/fast.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-slot/fast.lsrk --json",
-      "exit": 0
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-slot/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-slot/fast.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-slot/fast.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-owner/fast.lsrk --json",
-      "exit": 0
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-owner/cases.lsrk --json",
-      "exit": 0
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-owner/fast.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-owner/fast.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-owner/fast.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-owner/fast.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-owner/fast.lsrk --json",
-      "exit": 0
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-owner/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-owner/fast.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-owner/fast.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-owner/fast.lsrk --json",
-      "exit": 0
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-owner/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-owner/fast.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-owner/fast.lsrk --json",
-      "exit": 0
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-owner/cases.lsrk --json",
-      "exit": 1
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-owner/fast.lsrk --json",
-      "exit": 0
-    },
-    {
-      "command": "$LASER test $TMPDIR/sweep-owner/cases.lsrk --json",
-      "exit": 1
-    },
-    {
       "command": "$LASER build $TMPDIR/cases.lsrk --target=wasm32 --release --lean -o $TMPDIR/cases.wasm",
       "exit": 0
     },
@@ -548,15 +348,19 @@
       "exit": 0
     },
     {
-      "command": "$LASER build $TMPDIR/graph/metal_joined.lsrk --release --lean --emit-abi $TMPDIR/graph/abi --static-lib $TMPDIR/libgm_joined.a",
+      "command": "$LASER build $TMPDIR/graph/metal_joined.lsrk --release --lean --emit-abi $TMPDIR/graph/abi --static-lib $TMPDIR/graph/libgm_joined.a",
       "exit": 0
     },
     {
-      "command": "nm -g $TMPDIR/libgm_joined.a",
+      "command": "nm -g $TMPDIR/graph/libgm_joined.a",
       "exit": 0
     },
     {
-      "command": "$LASER build $TMPDIR/graph/metal_joined.lsrk --target=wasm32 --release --lean -o $TMPDIR/metal_joined.wasm",
+      "command": "$LASER build $TMPDIR/graph/metal_joined.lsrk --target=wasm32 --release --lean -o $TMPDIR/graph/metal_joined.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/wasm_exports.mjs $TMPDIR/graph/metal_joined.wasm",
       "exit": 0
     },
     {
@@ -573,18 +377,10 @@
     },
     {
       "command": "cargo test --offline --locked --manifest-path $TMPDIR/gpu/Cargo.toml -p exact-gpu-metal --test pacing -- --ignored",
-      "exit": 0
+      "exit": 77
     },
     {
       "command": "nm -g $CARGO_TARGET_DIR/debug/build/exact-gpu-metal/2565d2649c1de9e7/out/pacing-2565d2649c1de9e7",
-      "exit": 0
-    },
-    {
-      "command": "cargo test --offline --locked --manifest-path $TMPDIR/stock/gpu/Cargo.toml -p exact-gpu-metal --target-dir $TMPDIR/stock-target --test pacing -- --ignored",
-      "exit": 1
-    },
-    {
-      "command": "nm -g $TMPDIR/stock-target/debug/build/exact-gpu-metal/2565d2649c1de9e7/out/pacing-2565d2649c1de9e7",
       "exit": 0
     }
   ],
@@ -655,7 +451,7 @@
       "passed": 71,
       "approved": 637,
       "residual": 23,
-      "bytes": 79406
+      "bytes": 64807
     },
     "bypass_rejected": [
       "gm_link_done",
@@ -1102,6 +898,7 @@
         "inputs_sha256": "b3a7d69c6f46596dfac0607ac069c86376726d2ca632a98a8aaa9b62953a2164"
       }
     },
+    "seeded": "verified",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -1128,8 +925,10 @@
       "modules": [
         "gm_accounting",
         "gm_callbacks",
+        "gm_copy",
         "gm_counts",
         "gm_directory",
+        "gm_history",
         "gm_keys",
         "gm_layers",
         "gm_objects",
@@ -1146,13 +945,17 @@
         "probe",
         "requests",
         "gm_archive",
+        "gm_revision",
         "gm_validation",
+        "gm_preflight",
         "native_limits",
         "native_encoding",
         "native_errors",
         "native_present",
         "native_host",
         "native_draw",
+        "native_sdk",
+        "native_stamp",
         "gm_pacing",
         "gm_pacing_owner",
         "gm_pacing_jobs",
@@ -1173,21 +976,24 @@
         "gm_queue",
         "gm_executor"
       ],
-      "exports": 299,
-      "approved": 969,
-      "residual": 602,
+      "exports": 393,
+      "approved": 1561,
+      "residual": 775,
       "schema": {
         "records": 50,
         "fields": 261,
         "sha256": "5070707f3ed5734825a2fd2d97bd985b833090ef31d2173e4e6a314fdebd7b47"
       },
       "wasm32": {
-        "approved": 969,
-        "residual": 602,
-        "size": 122076,
+        "approved": 1561,
+        "residual": 775,
+        "size": 161749,
+        "exports": 393,
         "execution": {
           "joined": true,
-          "thread_products": 17
+          "thread_products": 17,
+          "archive_opens": 16,
+          "archive_saves": 16
         }
       }
     },
@@ -1236,81 +1042,16 @@
       "ignored": 7
     },
     "window": {
-      "status": "passed",
+      "status": "unavailable",
       "output": [
         "host layer lifecycle: passed",
-        "window on a screen of Some(120) frames a second",
-        "live resize: 1/61 pictures skipped",
-        "pacing fallback at the Full cadence of a 120 Hz display: 600 frames over 5.055 s, period 8.33 ms: missed 0, doubled 2, late 287",
-        "pacing display link at the Full cadence of a 120 Hz display: 600 frames over 5.008 s, period 8.33 ms: missed 3, doubled 5, late 1",
-        "pacing seed swap of two valid updates at the Full cadence of a 120 Hz display: refused: [\"frame 10 presented drawable 1272; its update handed 1271\", \"frame 11 presented drawable 1271; its update handed 1272\"]",
-        "pacing seed dropped presented handler at the Full cadence of a 120 Hz display: refused: [\"frame 20: no presented handler ran\"]",
-        "pacing fallback at the Half cadence of a 120 Hz display: 600 frames over 9.989 s, period 16.67 ms: missed 0, doubled 6, late 0",
-        "pacing display link at the Half cadence of a 120 Hz display: 600 frames over 9.983 s, period 16.67 ms: missed 0, doubled 0, late 0",
-        "pacing seed swap of two valid updates at the Half cadence of a 120 Hz display: refused: [\"frame 10 presented drawable 2477; its update handed 2476\", \"frame 11 presented drawable 2476; its update handed 2477\"]",
-        "pacing seed dropped presented handler at the Half cadence of a 120 Hz display: refused: [\"frame 20: no presented handler ran\"]",
-        "power: paused true after 200 ms idle; updates in the next second 0; process CPU 0:03.62 -> 0:03.62",
-        "cycles resize away and back: 200; threads 9 after the first, 8 at the end; device bytes 2768896, 2768896",
-        "cycles rate change: 200; threads 9 after the first, 8 at the end; device bytes 2768896, 2768896",
-        "cycles occlusion: 200; threads 9 after the first, 9 at the end; device bytes 2768896, 3031040",
-        "cycles suspension and return: 200; threads 10 after the first, 8 at the end; device bytes 3031040, 2768896",
-        "cycles lost device: 200; threads 8 after the first, 9 at the end; device bytes 2768896, 2768896",
-        "cycles seeded rate setter that sets nothing: 4; threads 10 after the first, 9 at the end; device bytes 3031040, 2768896",
-        "cycles seeded resize that skips every present: 4; threads 9 after the first, 7 at the end; device bytes 2211840, 1982464",
-        "cycles seed rate setter: refused: seeded rate setter that sets nothing cycle 0: updates at 120.0 Hz after setting 30",
-        "cycles seed resize: refused: seeded resize that skips every present cycle 0: drawableSize changed outside the executor; fix: disable automatic drawable resizing and reattach the layer",
-        "teardown first update after the stop: 200 cycles; threads back to the first cycle's 7 after 5.770875ms",
-        "teardown a layer that stays suspended: 200 cycles; threads back to the first cycle's 7 after 5.24296625s",
-        "teardown a device lost at once: 200 cycles; threads back to the first cycle's 6 after 5.458349792s",
-        "pacing: 0 failures"
+        "NOT RUN here: the display is asleep; a window shows nothing there; fix: run in the console session with its display awake"
       ],
       "binary": {
-        "sha256": "72e721f0fca55065be94846f473f66647a38d17debe7ba150cf20e1d7675c2fa",
+        "sha256": "473ae7bbcce9e7c0df964e8f1ac437f890b16430494261739e6ec2294387e3a7",
         "gm_link_slot_profile": true
       },
-      "stock": {
-        "status": "failed",
-        "output": [
-          "host layer lifecycle: passed",
-          "window on a screen of Some(120) frames a second",
-          "live resize: 1/61 pictures skipped",
-          "pacing fallback at the Full cadence of a 120 Hz display: 600 frames over 5.056 s, period 8.33 ms: missed 0, doubled 2, late 478",
-          "pacing display link at the Full cadence of a 120 Hz display: 600 frames over 5.008 s, period 8.33 ms: missed 2, doubled 4, late 0",
-          "pacing seed swap of two valid updates at the Full cadence of a 120 Hz display: refused: [\"frame 10 presented drawable 1273; its update handed 1272\", \"frame 11 presented drawable 1272; its update handed 1273\"]",
-          "pacing seed dropped presented handler at the Full cadence of a 120 Hz display: refused: [\"frame 20: no presented handler ran\"]",
-          "pacing fallback at the Half cadence of a 120 Hz display: 600 frames over 9.988 s, period 16.67 ms: missed 0, doubled 5, late 0",
-          "pacing display link at the Half cadence of a 120 Hz display: 600 frames over 9.996 s, period 16.67 ms: missed 0, doubled 0, late 0",
-          "pacing seed swap of two valid updates at the Half cadence of a 120 Hz display: refused: [\"frame 10 presented drawable 2478; its update handed 2477\", \"frame 11 presented drawable 2477; its update handed 2478\"]",
-          "pacing seed dropped presented handler at the Half cadence of a 120 Hz display: refused: [\"frame 20: no presented handler ran\"]",
-          "power: paused true after 200 ms idle; updates in the next second 0; process CPU 0:03.50 -> 0:03.50",
-          "cycles resize away and back: 200; threads 9 after the first, 8 at the end; device bytes 3031040, 3031040",
-          "cycles rate change: 200; threads 9 after the first, 7 at the end; device bytes 2768896, 2506752",
-          "cycles occlusion: 200; threads 8 after the first, 12 at the end; device bytes 2768896, 3031040",
-          "cycles suspension and return: 200; threads 13 after the first, 11 at the end; device bytes 3031040, 3031040",
-          "cycles lost device: 200; threads 11 after the first, 11 at the end; device bytes 3031040, 3031040",
-          "cycles seeded rate setter that sets nothing: 4; threads 12 after the first, 11 at the end; device bytes 3031040, 2768896",
-          "cycles seeded resize that skips every present: 4; threads 11 after the first, 10 at the end; device bytes 2211840, 1982464",
-          "cycles seed rate setter: refused: seeded rate setter that sets nothing cycle 0: updates at 120.0 Hz after setting 30",
-          "cycles seed resize: refused: seeded resize that skips every present cycle 0: drawableSize changed outside the executor; fix: disable automatic drawable resizing and reattach the layer",
-          "FAIL events: occlusion: 4 threads outlived their cycles",
-          "teardown first update after the stop: 200 cycles; threads back to the first cycle's 9 after 4.237ms",
-          "teardown a layer that stays suspended: 200 cycles; threads back to the first cycle's 9 after 4.361792ms",
-          "teardown a device lost at once: 200 cycles; threads back to the first cycle's 9 after 4.53175ms",
-          "pacing: 1 failures"
-        ],
-        "binary": {
-          "sha256": "4095b9cee56ee1565b2badd1d48003d8c70e81e1a02b251ef448dbe97a5faa21",
-          "gm_link_slot_profile": false
-        }
-      },
-      "matches_stock": false,
-      "comparison": {
-        "stock": [
-          "events: occlusion"
-        ],
-        "joined": [],
-        "new": []
-      }
+      "comparison": "stock control only runs on failure"
     }
   }
 }

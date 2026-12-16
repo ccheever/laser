@@ -33,6 +33,8 @@ def integrate(ev, run, root, work, target, cli, clean):
         excerpts = re.findall(r'^---- (?:midi|baked_release|refreshes|bake::tests)::.*? stdout ----\n.*?(?=\n\n(?:---- |failures:))',
                               out, re.M | re.S)
         result['scoped_output'] = [re.sub(r"\(\d+\) panicked", "(thread) panicked", clean(x)) for x in excerpts]
+        assert result['exit'] == (101 if result['failures'] else 0), (name, result['exit'])
+        assert result['contract']['passed'] > 0
         print(name, result['contract'], result['exact-agent-mcp'])
         return Counter(result['failures'])
 
@@ -46,3 +48,11 @@ def integrate(ev, run, root, work, target, cli, clean):
     adapted = suite('adapter')
     ev['integration_delta'] = dict(new=sorted((adapted-reference).elements()),
                                    removed=sorted((reference-adapted).elements()))
+
+    # Preserve both exit codes and all failures. The comparison fails on
+    # either a new failure or a missing test, even when stock is red.
+    control, installed = [x for x in ev['rungs']['3'] if x['name'] in ('reference', 'adapter')]
+    ev['stock_green'] = control['exit'] == 0
+    if reference != adapted or any(control[k] != installed[k] for k in ('contract', 'exact-agent-mcp')):
+        ev['failed_steps'].append('integration_delta')
+        print(ev['integration_delta'])

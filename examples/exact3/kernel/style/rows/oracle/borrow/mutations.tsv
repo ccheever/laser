@@ -1,0 +1,4 @@
+borrow_edge	d.edge=tag-3	d.edge=tag-2
+borrow_percent	ks_comparison_inputs(pairs)&1	ks_comparison_inputs(pairs)&0
+borrow_id	id<256	id<255
+borrow_slot	store(edit data: slots,at: id	store(edit data: slots,at: 0

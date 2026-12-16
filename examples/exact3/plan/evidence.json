@@ -14,9 +14,9 @@
         "command": "$LASER verify imported.lsrk --target=native64 --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 7130,
-        "sites": 10333,
-        "residual": 3203
+        "approved": 7233,
+        "sites": 10462,
+        "residual": 3229
       },
       {
         "command": "$LASER build imported.lsrk --target=native64 --release --lean --static-lib libimported.a --emit-abi importedabi",
@@ -27,9 +27,9 @@
         "command": "$LASER verify all.lsrk --target=native64 --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 7134,
-        "sites": 10337,
-        "residual": 3203
+        "approved": 7237,
+        "sites": 10466,
+        "residual": 3229
       },
       {
         "command": "$LASER build all.lsrk --target=native64 --release --lean --emit-abi allabi --static-lib liball.a",
@@ -40,9 +40,9 @@
         "command": "$LASER verify all.lsrk --target=wasm32 --lean --json",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 7134,
-        "sites": 10337,
-        "residual": 3203
+        "approved": 7237,
+        "sites": 10466,
+        "residual": 3229
       },
       {
         "command": "$LASER build all.lsrk --target=wasm32 --release --lean -o all.wasm",
@@ -489,7 +489,7 @@
     "plan/src/bytes.rs": 3,
     "plan/src/pool.rs": 3,
     "plan/src/lib.rs": 3,
-    "plan/build.rs": 2,
+    "plan/build.rs": 3,
     "plan/build/digest.rs": 3,
     "plan/build/rows.rs": 2,
     "plan/tests/digest.rs": 3,
@@ -696,6 +696,8 @@
     "schema/generate.lsrk",
     "schema/wire.lsrk",
     "schema/rows.lsrk",
+    "schema/driver.lsrk",
+    "schema/handoff.lsrk",
     "schema/value.lsrk",
     "generated/constants.lsrk",
     "generated/typed.lsrk",
@@ -759,6 +761,7 @@
     "semantics/design.lsrk",
     "semantics/diagnostics.lsrk",
     "semantics/redecode.lsrk",
+    "semantics/publication.lsrk",
     "codec/generate.lsrk",
     "codec/layout.lsrk",
     "codec/tables.lsrk",
@@ -1199,14 +1202,14 @@
       "residual": 190
     },
     "lean_stdlib_native64": {
-      "approved": 41,
-      "sites": 61,
-      "residual": 20
+      "approved": 45,
+      "sites": 66,
+      "residual": 21
     },
     "lean_stdlib_wasm32": {
-      "approved": 41,
-      "sites": 61,
-      "residual": 20
+      "approved": 45,
+      "sites": 66,
+      "residual": 21
     },
     "tests": {
       "native_three_arm": 5,
@@ -1291,9 +1294,9 @@
             "command": "$LASER verify schema.lsrk --target=native64 --lean --json",
             "cwd": "$WORK",
             "exit": 0,
-            "approved": 1350,
-            "sites": 2188,
-            "residual": 838
+            "approved": 1445,
+            "sites": 2307,
+            "residual": 862
           },
           {
             "rung": 1,
@@ -1306,9 +1309,9 @@
             "command": "$LASER verify schema.lsrk --target=wasm32 --lean --json",
             "cwd": "$WORK",
             "exit": 0,
-            "approved": 1350,
-            "sites": 2188,
-            "residual": 838
+            "approved": 1445,
+            "sites": 2307,
+            "residual": 862
           },
           {
             "rung": 1,
@@ -1375,9 +1378,9 @@
             "command": "$LASER verify rows.lsrk --target=native64 --lean --json",
             "cwd": "$WORK",
             "exit": 0,
-            "approved": 2373,
-            "sites": 3294,
-            "residual": 921
+            "approved": 3002,
+            "sites": 4005,
+            "residual": 1003
           },
           {
             "rung": 1,
@@ -1390,9 +1393,9 @@
             "command": "$LASER verify rows.lsrk --target=wasm32 --lean --json",
             "cwd": "$WORK",
             "exit": 0,
-            "approved": 2373,
-            "sites": 3294,
-            "residual": 921
+            "approved": 3002,
+            "sites": 4005,
+            "residual": 1003
           },
           {
             "rung": 1,
@@ -1492,9 +1495,85 @@
           },
           {
             "rung": 2,
+            "command": "$LASER test handoff.lsrk --json",
+            "cwd": "$WORK",
+            "exit": 0,
+            "test_report_version": 2,
+            "entry_errors": 0,
+            "arms": [
+              "native-o3",
+              "native-asan-ubsan",
+              "pilot"
+            ],
+            "passed": 2,
+            "failed": 0
+          },
+          {
+            "rung": 2,
+            "command": "$LASER test handoff0.lsrk --json",
+            "cwd": "$WORK",
+            "exit": 1,
+            "test_report_version": 2,
+            "entry_errors": 0,
+            "arms": [
+              "native-o3",
+              "native-asan-ubsan",
+              "pilot"
+            ],
+            "passed": 1,
+            "failed": 1,
+            "mutation": [
+              "value: digest.bits",
+              "value: digest.bits^1"
+            ]
+          },
+          {
+            "rung": 2,
+            "command": "$LASER test handoff1.lsrk --json",
+            "cwd": "$WORK",
+            "exit": 1,
+            "test_report_version": 2,
+            "entry_errors": 0,
+            "arms": [
+              "native-o3",
+              "native-asan-ubsan",
+              "pilot"
+            ],
+            "passed": 1,
+            "failed": 1,
+            "mutation": [
+              "if after==0 or after==5:",
+              "if after==0:"
+            ]
+          },
+          {
+            "rung": 2,
+            "command": "python3 -B $SRC/../shared/publish.py --check",
+            "cwd": "$WORK",
+            "exit": 0
+          },
+          {
+            "rung": 2,
+            "command": "$LASER test imported.lsrk --json",
+            "cwd": "$WORK/consumer",
+            "exit": 0,
+            "test_report_version": 2,
+            "entry_errors": 0,
+            "arms": [
+              "native-o3",
+              "native-asan-ubsan",
+              "pilot"
+            ],
+            "passed": 1,
+            "failed": 0
+          },
+          {
+            "rung": 2,
             "command": "$LASER test generation.lsrk --json",
             "cwd": "$WORK",
             "exit": 0,
+            "test_report_version": 2,
+            "entry_errors": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
@@ -1508,6 +1587,8 @@
             "command": "$LASER test generation0.lsrk --json",
             "cwd": "$WORK",
             "exit": 1,
+            "test_report_version": 2,
+            "entry_errors": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
@@ -1525,6 +1606,8 @@
             "command": "$LASER test generation1.lsrk --json",
             "cwd": "$WORK",
             "exit": 1,
+            "test_report_version": 2,
+            "entry_errors": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
@@ -1542,6 +1625,8 @@
             "command": "$LASER test generation2.lsrk --json",
             "cwd": "$WORK",
             "exit": 1,
+            "test_report_version": 2,
+            "entry_errors": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
@@ -1559,6 +1644,8 @@
             "command": "$LASER test generation3.lsrk --json",
             "cwd": "$WORK",
             "exit": 1,
+            "test_report_version": 2,
+            "entry_errors": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
@@ -1576,6 +1663,8 @@
             "command": "$LASER test generation4.lsrk --json",
             "cwd": "$WORK",
             "exit": 1,
+            "test_report_version": 2,
+            "entry_errors": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
@@ -1593,6 +1682,8 @@
             "command": "$LASER test generation5.lsrk --json",
             "cwd": "$WORK",
             "exit": 1,
+            "test_report_version": 2,
+            "entry_errors": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
@@ -1610,6 +1701,8 @@
             "command": "$LASER test generation6.lsrk --json",
             "cwd": "$WORK",
             "exit": 1,
+            "test_report_version": 2,
+            "entry_errors": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
@@ -1627,6 +1720,8 @@
             "command": "$LASER test generation7.lsrk --json",
             "cwd": "$WORK",
             "exit": 1,
+            "test_report_version": 2,
+            "entry_errors": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
@@ -1728,6 +1823,8 @@
             "command": "$LASER test metadata.lsrk --json",
             "cwd": "$WORK",
             "exit": 0,
+            "test_report_version": 2,
+            "entry_errors": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
@@ -1741,6 +1838,8 @@
             "command": "$LASER test projections.lsrk --json",
             "cwd": "$WORK",
             "exit": 0,
+            "test_report_version": 2,
+            "entry_errors": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
@@ -1754,6 +1853,8 @@
             "command": "$LASER test tables.lsrk --json",
             "cwd": "$WORK",
             "exit": 0,
+            "test_report_version": 2,
+            "entry_errors": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
@@ -1767,6 +1868,8 @@
             "command": "$LASER test tables0.lsrk --json",
             "cwd": "$WORK",
             "exit": 1,
+            "test_report_version": 2,
+            "entry_errors": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
@@ -1784,6 +1887,8 @@
             "command": "$LASER test tables1.lsrk --json",
             "cwd": "$WORK",
             "exit": 1,
+            "test_report_version": 2,
+            "entry_errors": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
@@ -1801,6 +1906,8 @@
             "command": "$LASER test tables2.lsrk --json",
             "cwd": "$WORK",
             "exit": 1,
+            "test_report_version": 2,
+            "entry_errors": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
@@ -1818,6 +1925,8 @@
             "command": "$LASER test tables3.lsrk --json",
             "cwd": "$WORK",
             "exit": 1,
+            "test_report_version": 2,
+            "entry_errors": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
@@ -1835,6 +1944,8 @@
             "command": "$LASER test hashes.lsrk --json",
             "cwd": "$WORK",
             "exit": 0,
+            "test_report_version": 2,
+            "entry_errors": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
@@ -1848,6 +1959,8 @@
             "command": "$LASER test short.lsrk --json",
             "cwd": "$WORK",
             "exit": 0,
+            "test_report_version": 2,
+            "entry_errors": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
@@ -1861,6 +1974,8 @@
             "command": "$LASER test short0.lsrk --json",
             "cwd": "$WORK",
             "exit": 1,
+            "test_report_version": 2,
+            "entry_errors": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
@@ -1878,6 +1993,8 @@
             "command": "$LASER test short1.lsrk --json",
             "cwd": "$WORK",
             "exit": 1,
+            "test_report_version": 2,
+            "entry_errors": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
@@ -1895,6 +2012,8 @@
             "command": "$LASER test short2.lsrk --json",
             "cwd": "$WORK",
             "exit": 1,
+            "test_report_version": 2,
+            "entry_errors": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
@@ -1912,6 +2031,8 @@
             "command": "$LASER test short3.lsrk --json",
             "cwd": "$WORK",
             "exit": 1,
+            "test_report_version": 2,
+            "entry_errors": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
@@ -1929,6 +2050,8 @@
             "command": "$LASER test short4.lsrk --json",
             "cwd": "$WORK",
             "exit": 1,
+            "test_report_version": 2,
+            "entry_errors": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
@@ -1946,6 +2069,8 @@
             "command": "$LASER test short5.lsrk --json",
             "cwd": "$WORK",
             "exit": 1,
+            "test_report_version": 2,
+            "entry_errors": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
@@ -1964,6 +2089,8 @@
             "command": "$LASER test short6.lsrk --json",
             "cwd": "$WORK",
             "exit": 1,
+            "test_report_version": 2,
+            "entry_errors": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
@@ -1982,6 +2109,8 @@
             "command": "$LASER test short7.lsrk --json",
             "cwd": "$WORK",
             "exit": 1,
+            "test_report_version": 2,
+            "entry_errors": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
@@ -2000,6 +2129,8 @@
             "command": "$LASER test short8.lsrk --json",
             "cwd": "$WORK",
             "exit": 1,
+            "test_report_version": 2,
+            "entry_errors": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
@@ -2018,6 +2149,8 @@
             "command": "$LASER test short9.lsrk --json",
             "cwd": "$WORK",
             "exit": 1,
+            "test_report_version": 2,
+            "entry_errors": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
@@ -2036,6 +2169,8 @@
             "command": "$LASER test short10.lsrk --json",
             "cwd": "$WORK",
             "exit": 1,
+            "test_report_version": 2,
+            "entry_errors": 0,
             "arms": [
               "native-o3",
               "native-asan-ubsan",
@@ -2153,6 +2288,18 @@
           },
           {
             "rung": 3,
+            "command": "$RUSTC --edition=2021 $RUST_TREE/plan/build.rs -Ldependency=$CARGO_TARGET_DIR/debug/build/arcstr/b772cafdef5167dc/out -Ldependency=$CARGO_TARGET_DIR/debug/build/block-buffer/640fdbabe422321e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cfg-if/70274fcd96cb0c5b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/cpufeatures/9a898e01290ce38a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/crypto-common/cf4cb004d964d6f3/out -Ldependency=$CARGO_TARGET_DIR/debug/build/digest/24249f335916235f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-num/9653395620231365/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-plan/a5a25837ec76e965/out -Ldependency=$CARGO_TARGET_DIR/debug/build/form_urlencoded/c665580e445af8ad/out -Ldependency=$CARGO_TARGET_DIR/debug/build/generic-array/bc37ea88e5b11958/out -Ldependency=$CARGO_TARGET_DIR/debug/build/itoa/01e49b45152cd445/out -Ldependency=$CARGO_TARGET_DIR/debug/build/memchr/0843f82f88e8873b/out -Ldependency=$CARGO_TARGET_DIR/debug/build/percent-encoding/fd10755b13c2ed04/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/0ffe36015210546f/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/6e57bcc4403cfac1/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde/80495ab4590ff6c9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/92e2489d60e2aa04/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_core/9bfa184fb73b5cef/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_derive/927077a8adaff9b9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/abaa67be5bb36046/out -Ldependency=$CARGO_TARGET_DIR/debug/build/serde_json/d2c2e862786d7219/out -Ldependency=$CARGO_TARGET_DIR/debug/build/sha2/ae579c294e1987e5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/5abb61c81cf8161e/out -Ldependency=$CARGO_TARGET_DIR/debug/build/triomphe/9c9aa1297ea6a174/out -Ldependency=$CARGO_TARGET_DIR/debug/build/typenum/9e72933678432133/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/c6f272d20119f811/out -Ldependency=$CARGO_TARGET_DIR/debug/build/version_check/5fec7fa4f41692cf/out -Ldependency=$CARGO_TARGET_DIR/debug/build/zmij/acde977f31123071/out --extern serde=$CARGO_TARGET_DIR/debug/build/serde/80495ab4590ff6c9/out/libserde-80495ab4590ff6c9.rlib --extern serde_json=$CARGO_TARGET_DIR/debug/build/serde_json/abaa67be5bb36046/out/libserde_json-abaa67be5bb36046.rlib --extern sha2=$CARGO_TARGET_DIR/debug/build/sha2/ae579c294e1987e5/out/libsha2-ae579c294e1987e5.rlib -o stock_build",
+            "cwd": "$WORK",
+            "exit": 0
+          },
+          {
+            "rung": 3,
+            "command": "$RUSTC --edition=2021 $WORK/workspace/plan/traced.rs -L. --extern=schema_rows=$WORK/libtraced.rlib -o traced_build",
+            "cwd": "$WORK",
+            "exit": 0
+          },
+          {
+            "rung": 3,
             "command": "cargo test --offline --locked -p exact-plan",
             "cwd": "$WORK/workspace",
             "exit": 0,
@@ -2183,7 +2330,7 @@
           }
         ],
         "files": {
-          "plan/build.rs": 2,
+          "plan/build.rs": 3,
           "plan/build/digest.rs": 3,
           "plan/build/rows.rs": 2,
           "plan/tests/digest.rs": 3
@@ -2192,7 +2339,7 @@
         "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
         "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-        "base_snapshot": "006",
+        "base_snapshot": "007",
         "base_sha256": {
           "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
           "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
@@ -2204,9 +2351,9 @@
           "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581"
         },
         "source_sha256": {
-          "schema": "3821f0e969a173718d6afe29449abbb51e3c881d8571751c8b5e7321ad3ea49f",
+          "schema": "7010a943c8c015b69f4fd53a569de777d5d4aaba07a86dcc658563a9cd1e00f0",
           "wire": "c7a5b03f95df8f5a4991ff4af02b46983824d7a3949124ba8b0e3efab72219c9",
-          "rows": "08e20b872bbf8d94981f98f959d5362f9dac6eb61151f77ba2e71fc6ac0e660b"
+          "rows": "2563c981e6bc4ef018864eafd74dfcaad0130dfaf971309641213229f6372074"
         },
         "wasm_matched_bytes": {
           "typed.lsrk": "87165",
@@ -2240,26 +2387,26 @@
           {
             "keys": 200,
             "bytes": 3091,
-            "rust": 88553,
-            "k": 134833
+            "rust": 97767,
+            "k": 137316
           },
           {
             "keys": 1000,
             "bytes": 15891,
-            "rust": 421523,
-            "k": 604948
+            "rust": 438598,
+            "k": 619771
           },
           {
             "keys": 4000,
             "bytes": 66891,
-            "rust": 1972691,
-            "k": 5221609
+            "rust": 2020283,
+            "k": 9267201
           },
           {
             "keys": 10000,
             "bytes": 168891,
-            "rust": 5268839,
-            "k": 6679247
+            "rust": 5165384,
+            "k": 7999489
           }
         ],
         "digest_comparisons": 10800,
@@ -2363,8 +2510,104 @@
             "ignored": 0
           }
         },
+        "import_sha256": {
+          "records.lsrk": "edccd41388fe3712e96ccc75bbe9d61dfc047dc91a3acd0e4b904272122097fe",
+          "rows.lsrk": "e1b362d4f3d9ccf0bb619331238d44f22942c789b449e503936a180f33c62ab5",
+          "imported.lsrk": "8a3d0fa4470e8a388dd25bb50116399b7f45e4a31999db83c8c66c3b2a4fcb3f"
+        },
         "native_limit_tests": 110,
         "adapter_probes": {
+          "driver": {
+            "cargo": [
+              "cargo:rerun-if-changed=tables/format.json",
+              "cargo:rerun-if-changed=build.rs",
+              "cargo:rerun-if-changed=build/codec.rs",
+              "cargo:rerun-if-changed=build/digest.rs",
+              "cargo:rerun-if-changed=build/rows.rs",
+              "cargo:rerun-if-changed=tables/collection.json",
+              "cargo:rerun-if-changed=../kernel/tables/schema.json",
+              "cargo:rerun-if-changed=build/collection.rs"
+            ],
+            "outputs": {
+              "account_collection.rs": "4f6799a7cb2b5b97943f3aef7758eb40ac6ae53c0424922adccb9229647ebb1b",
+              "collection.rs": "8323e1f0c0556f48a0dba51e47be4c80c3c5489c79dbf5d6c7fe84bd5f7d8b6a",
+              "paged_collection.rs": "71004f26d994b3ac257ddbe93d67fdb58da11fca3363cee8fa6ab6daf125468a",
+              "format.rs": "0539b4e7c7808cbe75e68b5c6401f5f3e34a2032079b01ea823651d67cee961c"
+            },
+            "stock": {
+              "account_collection.rs": "4f6799a7cb2b5b97943f3aef7758eb40ac6ae53c0424922adccb9229647ebb1b",
+              "collection.rs": "8323e1f0c0556f48a0dba51e47be4c80c3c5489c79dbf5d6c7fe84bd5f7d8b6a",
+              "paged_collection.rs": "71004f26d994b3ac257ddbe93d67fdb58da11fca3363cee8fa6ab6daf125468a",
+              "format.rs": "9c6307fd575a1449b6ca28b9f28c3d7d468396a697df78a6995004da507b531d"
+            },
+            "omitted_and_changed": [
+              "effect",
+              "build",
+              "assemble",
+              "section",
+              "env_build",
+              "codec_arg",
+              "pascal",
+              "icon_path",
+              "codec",
+              "row_width"
+            ],
+            "cancellations": {
+              "missing": {
+                "directives": 5,
+                "files": []
+              },
+              "invalid_utf8": {
+                "directives": 5,
+                "files": []
+              },
+              "bad_json": {
+                "directives": 5,
+                "files": []
+              },
+              "bad_version": {
+                "directives": 5,
+                "files": []
+              },
+              "missing_collection": {
+                "directives": 8,
+                "files": []
+              },
+              "missing_kernel": {
+                "directives": 8,
+                "files": []
+              },
+              "no_out_dir": {
+                "directives": 8,
+                "files": []
+              },
+              "account_collection.rs": {
+                "directives": 8,
+                "files": [
+                  "collection.rs"
+                ]
+              },
+              "collection.rs": {
+                "directives": 8,
+                "files": []
+              },
+              "paged_collection.rs": {
+                "directives": 8,
+                "files": [
+                  "account_collection.rs",
+                  "collection.rs"
+                ]
+              },
+              "format.rs": {
+                "directives": 8,
+                "files": [
+                  "account_collection.rs",
+                  "collection.rs",
+                  "paged_collection.rs"
+                ]
+              }
+            }
+          },
           "edges": [
             "scalars 1112064 differences 0",
             "depths 33"
@@ -2422,6 +2665,14 @@
               "accepted": 500007,
               "refused": 499993
             },
+            "codec_arg": {
+              "accepted": 941268,
+              "refused": 58732
+            },
+            "build": {
+              "accepted": 589599,
+              "refused": 410401
+            },
             "wire_row": {
               "accepted": 307901,
               "refused": 692099
@@ -2437,8 +2688,11 @@
             "bridge::core_abi_digest(v.clone())",
             "bridge::table_digest(&v[\"tables\"][0], &v[\"opcodes\"])",
             "generate_source(include_bytes!(\"format.json\")).0",
-            "table_digest(input, 0)",
+            "generate_source(input).1.digests[0]",
             "generate_source(input).1.tables[0].name.clone()",
+            "request(5)",
+            "k::plan_schema_section(14, &[1, 3, 9]).unwrap()",
+            "assemble(\"a\", b\"b\", \"c\")",
             "pascal(\"\u0277_x\")",
             "icon_path(\"icons\", \"path\")",
             "matches!(parse_codec(\"idx:nodes\"),Codec::Idx(n) if n==\"nodes\")",
@@ -2466,8 +2720,11 @@
             "bridge::core_abi_digest(v.clone())",
             "bridge::table_digest(&v[\"tables\"][0], &v[\"opcodes\"])",
             "generate_source(include_bytes!(\"format.json\")).0",
-            "table_digest(input, 0)",
+            "generate_source(input).1.digests[0]",
             "generate_source(input).1.tables[0].name.clone()",
+            "request(5)",
+            "k::plan_schema_section(14, &[1, 3, 9]).unwrap()",
+            "assemble(\"a\", b\"b\", \"c\")",
             "pascal(\"\u0277_x\")",
             "icon_path(\"icons\", \"path\")",
             "matches!(parse_codec(\"idx:nodes\"),Codec::Idx(n) if n==\"nodes\")",
@@ -2493,15 +2750,15 @@
           "discarded_result": "pascal in pascal(\"\u0277_x\")",
           "stock_replacement": "cells_digest in bridge::digest(v.clone())"
         },
-        "integration_scope": "Rust owns Vec<R> and its mutable loans, lends Value nodes and bridges declarations to companion generators. See coverage.csv.",
+        "integration_scope": "K drives the build. Rust performs std::fs, std::env and stdout calls, marshals companion arguments, lends Value nodes and owns Vec<R> and its mutable loans. See coverage.csv.",
         "adapter_vectors_sha256": "391a2cdc83a30c0ead216a350a9dfa0a404e73ae1d7eca6cdeba70fdf2074490",
-        "mutations_rejected": 27,
-        "three_arm_tests": 192,
+        "mutations_rejected": 29,
+        "three_arm_tests": 195,
         "schema_inputs": {
           "accepted": 10,
           "rejected": 76
         },
-        "adapter": "oracle/integrate.py replaces build.rs and build/digest.rs, removes build/rows.rs and verifies byte-identical tests",
+        "adapter": "oracle/integrate.py replaces build.rs and build/digest.rs, bypasses collection/account via plan_env_build, removes build/rows.rs and verifies byte-identical tests",
         "pins_sha256": {
           "plan/build.rs": "62e9bf0bd0f920d666d0c82111fb9b3f72ffe085c15ae39ee956044c425b9fe5",
           "plan/build/digest.rs": "96925ecbdae3e2c687978b166968777150a636cce88a94eeaf14946fdd0a69b3",
@@ -2516,7 +2773,7 @@
         },
         "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
         "separate_kmutate_runs": {
-          "run": "inline",
+          "run": "recorded",
           "files": {
             "codec.lsrk": {
               "exit": 0,
@@ -2602,6 +2859,16 @@
               "exit": 1,
               "seeded": 40,
               "survived": 1
+            },
+            "driver.lsrk": {
+              "exit": 0,
+              "seeded": 40,
+              "survived": 0
+            },
+            "handoff.lsrk": {
+              "exit": 0,
+              "seeded": 40,
+              "survived": 0
             }
           },
           "run_index": {
@@ -2621,17 +2888,35 @@
             "validate.lsrk": 0,
             "value.lsrk": 0,
             "vocab.lsrk": 0,
-            "wire.lsrk": 0
+            "wire.lsrk": 0,
+            "driver.lsrk": 1,
+            "handoff.lsrk": 2
           },
-          "command": "kmutate FILE --root . --run \"python3 -B oracle/mutate.py FILE\" --out $WORK/mutations/STEM.tsv",
+          "compilers": [
+            {
+              "pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+              "sha256": "9e21113d8a883303b0af5120ce55ecf7e53561ade28538378c91621f38dc7ff4"
+            },
+            {
+              "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+              "sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901"
+            },
+            {
+              "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+              "sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901"
+            }
+          ],
+          "command": "./check.sh mutations STEM (oracle/history.json selects the compiler per file)",
           "inputs": {
             "schema/json.lsrk": "d7995ac6f507bbe52b120e997ff38146cd4ee742a18a74ff75f5508085ecaf9f",
             "schema/wire.lsrk": "d340a6d9d0631a1a8fb8e8d9988ac050ed9e32138c58bd2b720acf5143965e78",
             "schema/cursor.lsrk": "43a93909f73dabc87ddf6bd1d5398144a45189742a1a17b57e40c2669ccc6f3f",
+            "schema/handoff.lsrk": "5a70eed0583a8778843924e3ea0b7b6d86d47acce7fbd6fa6c0adfec5064af8c",
             "schema/typed.lsrk": "0524cd8fb4fb8656ce29f3b8b24578f870adf7eba7189aa3213ce69d377d9d57",
             "schema/generate.lsrk": "e0fc028fdd091df706e34c2861632e86f3b1f833e078b022787929dfd99922d6",
             "schema/hash.lsrk": "b0b62cfd5cac07df8435472edce2d7aa8746851eb159ce4caea84479d66ae8c6",
             "schema/constants.lsrk": "60582b1b90b391a91d98689094b77f7210cf66800ee3d8c6da8ecba959f06188",
+            "schema/driver.lsrk": "09ebd78de48a7bf1fe4753ed7a740eeba6a0c022f7b715291005dc2b2ac97ec8",
             "schema/validate.lsrk": "09314b74a0807afbdecc77fcf72c5756fbffe92a1a96f7484239e638dbcbafd5",
             "schema/vocab.lsrk": "98f636a97ee79497a341efe59039f81efa39d7adfe5607d6e7a9a11f5bea97f7",
             "schema/codec.lsrk": "23ca92dc8bc98bc9cb35f42df68cc4d5961b733daf7ea3dbcb2e6b51a2734c39",
@@ -2664,16 +2949,21 @@
             "schema/oracle/descriptor_limits.lsrk": "ae1d559a26c1d702a32c00a272642ae175d7f26f78e00b4ded091a3e6b972218",
             "schema/oracle/arena_probe.lsrk": "471fe93a54b7393f81c1a1276b70ace8aa81d83239b10bb81080f6f0db036f87",
             "schema/oracle/rows_test.lsrk": "8037bc281011e9b87d2ae3d0ba5b5a728d403ff968e7ae15f3ce18f6562e0e35",
-            "schema/oracle/small.lsrk": "0be6ccb6d41be0ed8fdf8c224771bbc162490e80002cd064b62230aee88bd887"
+            "schema/oracle/small.lsrk": "0be6ccb6d41be0ed8fdf8c224771bbc162490e80002cd064b62230aee88bd887",
+            "schema/oracle/build_mutate.py": "8abe8304e64520cddf7b125b4647a00d4af13746ff7a63ffb95248056432cba5",
+            "schema/oracle/handoff_test.lsrk": "676a10e69a96956c73a6738f38cab0dfa4edc8ec1def17a3b934eb8b5153c79b",
+            "schema/oracle/driver_test.lsrk": "a7654980a2ae7d9d25fc06688c010e6171d87ba8a0e8a331c432406df8e22c8d"
           },
           "seeded": {
             "json.lsrk": 40,
             "wire.lsrk": 40,
             "cursor.lsrk": 0,
+            "handoff.lsrk": 40,
             "typed.lsrk": 40,
             "generate.lsrk": 40,
             "hash.lsrk": 9,
             "constants.lsrk": 40,
+            "driver.lsrk": 40,
             "validate.lsrk": 40,
             "vocab.lsrk": 40,
             "codec.lsrk": 40,
@@ -2685,9 +2975,9 @@
             "rust.lsrk": 40,
             "rows.lsrk": 40
           },
-          "refused": 594,
+          "refused": 674,
           "equivalent": 15,
-          "sha256": "38082f8bd4ca984d487e5df3182e292fb0bbfc003f96d5a85bd6493be752255c"
+          "sha256": "04be10a26cd489f0f09f8b863c8d219364d6ebe99f35b93b5eb68114a6c01196"
         }
       },
       "generated": {
@@ -5960,7 +6250,7 @@
               "exit": 0,
               "passed": 9,
               "ignored": 0,
-              "fill_44x20000_us": 1575410
+              "fill_44x20000_us": 393127
             }
           ]
         },
@@ -6085,14 +6375,24 @@
               "exit": 0
             },
             {
+              "command": "$LASER build $SRC/repro/arena.lsrk --release --lean --target=wasm32 -o arena.wasm",
+              "cwd": "$WORK",
+              "exit": 0
+            },
+            {
               "command": "$LASER verify sem.lsrk --lean --json",
               "cwd": "$WORK",
               "exit": 0,
-              "approved": 2888,
-              "residual": 899
+              "approved": 2919,
+              "residual": 925
             },
             {
               "command": "$LASER build sem.lsrk --release --lean --emit-abi semabi --static-lib libsem.a",
+              "cwd": "$WORK",
+              "exit": 0
+            },
+            {
+              "command": "$LASER build direct.lsrk --release --lean --emit-abi directabi --static-lib libdirect.a",
               "cwd": "$WORK",
               "exit": 0
             },
@@ -6108,11 +6408,6 @@
             }
           ],
           "2": [
-            {
-              "command": "python3 $SRC/oracle/mutate.py $WORK/mutations",
-              "cwd": "$WORK",
-              "exit": 0
-            },
             {
               "command": "rustc --version",
               "cwd": "$WORK",
@@ -6147,6 +6442,8 @@
               "command": "$LASER test pathstest.lsrk --json",
               "cwd": "$WORK",
               "exit": 0,
+              "report_version": 2,
+              "entry": "complete",
               "arms": [
                 "native-o3",
                 "native-asan-ubsan",
@@ -6198,6 +6495,8 @@
               "command": "$LASER test wordstest.lsrk --json",
               "cwd": "$WORK",
               "exit": 0,
+              "report_version": 2,
+              "entry": "complete",
               "arms": [
                 "native-o3",
                 "native-asan-ubsan",
@@ -6271,6 +6570,45 @@
               "exit": 0
             },
             {
+              "command": "$LASER test plan_opstest.lsrk --json",
+              "cwd": "$WORK",
+              "exit": 0,
+              "report_version": 2,
+              "entry": "complete",
+              "arms": [
+                "native-o3",
+                "native-asan-ubsan",
+                "pilot"
+              ],
+              "passed": 7
+            },
+            {
+              "command": "$LASER test projectiontest.lsrk --json",
+              "cwd": "$WORK",
+              "exit": 0,
+              "report_version": 2,
+              "entry": "complete",
+              "arms": [
+                "native-o3",
+                "native-asan-ubsan",
+                "pilot"
+              ],
+              "passed": 1
+            },
+            {
+              "command": "$LASER test publicationtest.lsrk --json",
+              "cwd": "$WORK",
+              "exit": 0,
+              "report_version": 2,
+              "entry": "complete",
+              "arms": [
+                "native-o3",
+                "native-asan-ubsan",
+                "pilot"
+              ],
+              "passed": 4
+            },
+            {
               "command": "rustc --edition=2021 -Copt-level=3 -Ccodegen-units=1 -Cpanic=abort $WORK/diagnostics.rs --extern exact_plan=$CARGO_TARGET_DIR/release/libexact_plan.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/82028859d7d42e07/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/5f31f383e62714b7/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/0ec0214b33ad56ae/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/c7c8e347c62fbbc6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/3e808061153672bc/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/149639c8384022b1/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/ce37a458ea4fdb8e/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/8f98e4920846665c/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/d9aa64a177a340e6/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/7f898d42a9e6e4da/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/ab56b39818ac68b6/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/fb9eadb2e68770e0/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/633ed8aa4201256f/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6111edd72d7a5f32/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/c776992adf349118/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/5e1dc1dd18aaa30b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/790b96c0bdb3ef7c/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/131ce983bdf77fa8/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/784c7b9fbdd2da20/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/87c6757f9f410f9a/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/ba47803d355b4883/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/b1990406b7255420/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/2842dc2337f832e9/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/16d9e580b58434bb/out -o $WORK/diagnostics",
               "cwd": "$RUST_TREE",
               "exit": 0
@@ -6284,6 +6622,8 @@
               "command": "$LASER test diagnosticstest.lsrk --json",
               "cwd": "$WORK",
               "exit": 0,
+              "report_version": 2,
+              "entry": "complete",
               "arms": [
                 "native-o3",
                 "native-asan-ubsan",
@@ -6335,6 +6675,8 @@
               "command": "$LASER test redecodetest.lsrk --json",
               "cwd": "$WORK",
               "exit": 0,
+              "report_version": 2,
+              "entry": "complete",
               "arms": [
                 "native-o3",
                 "native-asan-ubsan",
@@ -6376,12 +6718,14 @@
               "command": "$LASER test editstest.lsrk --json",
               "cwd": "$WORK",
               "exit": 0,
+              "report_version": 2,
+              "entry": "complete",
               "arms": [
                 "native-o3",
                 "native-asan-ubsan",
                 "pilot"
               ],
-              "passed": 19
+              "passed": 20
             },
             {
               "command": "$LASER test editsmut0.lsrk",
@@ -6457,6 +6801,8 @@
               "command": "$LASER test validationtest.lsrk --json",
               "cwd": "$WORK",
               "exit": 0,
+              "report_version": 2,
+              "entry": "complete",
               "arms": [
                 "native-o3",
                 "native-asan-ubsan",
@@ -6548,6 +6894,8 @@
               "command": "$LASER test componentstest.lsrk --json",
               "cwd": "$WORK",
               "exit": 0,
+              "report_version": 2,
+              "entry": "complete",
               "arms": [
                 "native-o3",
                 "native-asan-ubsan",
@@ -6908,6 +7256,7 @@
           ]
         },
         "ok": true,
+        "base_text_sha256": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
         "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
         "rlibs": 25,
         "unicode_scalars": 1112064,
@@ -6916,6 +7265,38 @@
         "words": 74,
         "words_sha256": "2f18a60d265fa55a51e58d9f83341aed8e8650e319f906869fbfab9b9e04a0d6",
         "wasm": 534,
+        "wasm_arena": 2,
+        "shared_modules": {
+          "approved": 4957,
+          "residual": 1809
+        },
+        "shared_plan_mutation": {
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "inputs": {
+            "plan_ops.lsrk": "b9ebbb3647bda71aa83f55cb712369dfecbdba981672579729fd6c0913710945",
+            "guard_plan_ops.lsrk": "f6e0accd81c4791b9a5f52a2a3f87a52b36f1677bd51f5a1c67f10fe79a6c4b7"
+          },
+          "sha256": "d88514834610e0aafeaab2772aa2039b16c9efd88ff795468d9c7adbd50d93c2",
+          "sampled": 40,
+          "refused": 38,
+          "equivalent": 2
+        },
+        "shared_plan_skips": {
+          "plan_pool = PlanStrings(id: 0, epoch: 0, pooled: 0, count: 0)": 1,
+          "plan_str = PlanText(offset: 0, len: 0, lent: true)": 1,
+          "plan_edit_add_hatch = true": 1,
+          "plan_edit_add_hatch = false": 1,
+          "plan_edit_add_view = true": 2,
+          "plan_edit_add_view = false": 2,
+          "plan_edit_module_substitute = true": 3,
+          "plan_edit_module_substitute = false": 3,
+          "plan_edit_tool_face = true": 4,
+          "plan_edit_tool_face = false": 4,
+          "plan_view_by_tag = 0": 6,
+          "plan_view_by_tag = 4294967295": 6,
+          "plan_packages_by_extension = true": 6,
+          "plan_packages_by_extension = false": 6
+        },
         "diagnostics": 45,
         "diagnostics_sha256": "12953f14c2eaea58b004534972775d18537a7df8ce6e048eebba95e4af95acdf",
         "redecode": 6,
@@ -6968,6 +7349,36 @@
           "paths": "dd1eda4eb124391b104de91ce9e5eaf929e4e1f48a1e56e0e1a239a9b19bbf7d"
         },
         "bypass_rejected": {
+          "stock_add_hatch": {
+            "driver": "probes",
+            "called_k": true,
+            "stock_answer_rejected": true
+          },
+          "stock_add_view": {
+            "driver": "probes",
+            "called_k": true,
+            "stock_answer_rejected": true
+          },
+          "stock_set_module_substitute": {
+            "driver": "probes",
+            "called_k": true,
+            "stock_answer_rejected": true
+          },
+          "stock_set_tool_face": {
+            "driver": "probes",
+            "called_k": true,
+            "stock_answer_rejected": true
+          },
+          "stock_view_named": {
+            "driver": "probes",
+            "called_k": true,
+            "stock_answer_rejected": true
+          },
+          "stock_package_extensions": {
+            "driver": "probes",
+            "called_k": true,
+            "stock_answer_rejected": true
+          },
           "plan_account_field": {
             "driver": "replay_sources",
             "exit": 0,
@@ -7018,12 +7429,22 @@
             "exit": 0,
             "output_changed": true
           },
+          "plan_semantics_apply": {
+            "driver": "probes",
+            "exit": 101,
+            "output_changed": true
+          },
           "plan_semantics_at": {
             "driver": "probes",
             "exit": 101,
             "output_changed": true
           },
           "plan_semantics_call": {
+            "driver": "probes",
+            "exit": 0,
+            "output_changed": true
+          },
+          "plan_semantics_catalog": {
             "driver": "probes",
             "exit": 0,
             "output_changed": true
@@ -7038,12 +7459,12 @@
             "exit": 0,
             "output_changed": true
           },
-          "plan_semantics_display": {
+          "plan_semantics_design": {
             "driver": "probes",
-            "exit": 0,
+            "exit": 101,
             "output_changed": true
           },
-          "plan_semantics_edit": {
+          "plan_semantics_display": {
             "driver": "probes",
             "exit": 0,
             "output_changed": true
@@ -7056,11 +7477,6 @@
           "plan_semantics_icon_debug": {
             "driver": "probes",
             "exit": 0,
-            "output_changed": true
-          },
-          "plan_semantics_image": {
-            "driver": "probes",
-            "exit": 101,
             "output_changed": true
           },
           "plan_semantics_lookup": {
@@ -7078,16 +7494,6 @@
             "exit": 0,
             "output_changed": true
           },
-          "plan_semantics_static": {
-            "driver": "probes",
-            "exit": 0,
-            "output_changed": true
-          },
-          "plan_with_design": {
-            "driver": "probes",
-            "exit": 101,
-            "output_changed": true
-          },
           "validate_components": {
             "command": "cargo test --offline --locked -p exact-plan component_slot_cycles_and_deep_def_chains_fail_closed_without_hang_or_overflow",
             "exit": 101,
@@ -7099,68 +7505,140 @@
             "failed": "font_sources_are_portable_local_relative_paths"
           }
         },
-        "extra_output_lines": 101,
-        "extra_sha256": "8f45b1c98a23e91b54c57757e1a886dd8679f1e47e01cc447e959d7c7053663b",
+        "extra_output_lines": 231,
+        "extra_sha256": "1b94f8a472e9be54dda1586dbf518518187f22867178c4d31812d0585afb2aa3",
+        "wasm_shared": {
+          "components": 178,
+          "tests": [
+            "test_plan_edits_0",
+            "test_plan_edits_1",
+            "test_plan_edits_2",
+            "test_plan_edits_3",
+            "test_plan_edits_4",
+            "test_plan_edits_5",
+            "test_plan_edits_6",
+            "test_plan_edits_7",
+            "test_plan_semantics_retry",
+            "test_plan_semantics_design_shared",
+            "test_plan_redecode_0",
+            "test_plan_redecode_1",
+            "test_plan_redecode_2",
+            "test_plan_redecode_3",
+            "test_plan_redecode_4",
+            "test_plan_redecode_5",
+            "test_plan_repack_limits",
+            "test_plan_edit_buffers",
+            "test_plan_edit_indices",
+            "test_plan_dirty_repack",
+            "test_plan_design_limits",
+            "test_plan_lookup_limits",
+            "test_plan_package_refusals",
+            "test_plan_extra_event_instruction",
+            "test_plan_full_width_hold",
+            "test_plan_static_range",
+            "test_plan_publication_mix",
+            "test_plan_publication_capacity",
+            "test_plan_publication_bounds",
+            "test_plan_publication_bad_replacement",
+            "test_plan_shared_hatch",
+            "test_plan_shared_view",
+            "test_plan_shared_replace_3",
+            "test_plan_shared_replace_4",
+            "test_plan_shared_refusal",
+            "test_plan_shared_catalog",
+            "test_plan_shared_lent_prefix",
+            "test_plan_short_projection"
+          ]
+        },
         "kmutate_receipt": {
           "files": {
             "paths.lsrk": {
-              "sha256": "7c142fa3267372c21832d6512273282736fb570dc11c7f1dad7924a94d219995",
+              "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+              "retained": true,
+              "sha256": "ec5b6f61e0078e248ba77ac827c80312901d0780227d042ad6966d941a82a5ae",
               "sampled": 40,
               "refused": 40
             },
             "sources.lsrk": {
-              "sha256": "a069f0080372cd6af530e9ec6523201862108c0b8c60e7938158d85a1f1e0423",
+              "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+              "retained": true,
+              "sha256": "b3320780616e9f380d168f05257a031e073cfe8d7fe735c9947d4293c15c7779",
               "sampled": 40,
               "refused": 40
             },
             "components.lsrk": {
-              "sha256": "01bcfa1d45637d94dde751f7188651cb396b0efcd3de0f53eb2068a4b1e4ace6",
+              "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+              "retained": true,
+              "sha256": "29a94da6022fba68faf89571cb71061ef012e23cbf47cdd38dc1c38c572fdf7c",
               "sampled": 40,
               "refused": 38
             },
             "topology.lsrk": {
-              "sha256": "8566d3045178b3f67bea6b0a68cfc4eb48c0166b370864eda0bd8586424647d2",
+              "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+              "retained": true,
+              "sha256": "a921c990efcc6e997fff6717b30a309deb0717fd4787695d6694c622272e6ddd",
               "sampled": 40,
               "refused": 39
             },
             "base.lsrk": {
-              "sha256": "c9b2d61996cea12b78ad969aae2c18ab4fff7b6d531a2c9d423d5b38f057af4f",
+              "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+              "retained": true,
+              "sha256": "8ec42b5b8eb1f496204e0479c5183247ba8e27f7e4f9ff0c5a7344fa648507b3",
               "sampled": 40,
               "refused": 38
             },
             "validate.lsrk": {
-              "sha256": "6cf6b8d141afdb0348cfc20e0d320097b47a9151f443e1c6f5a9ec5880161a74",
+              "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+              "retained": true,
+              "sha256": "30decca2ad14b96098b649c61aa1c134c6236673913947326faf60fbef64cc83",
               "sampled": 40,
               "refused": 40
             },
             "lookups.lsrk": {
-              "sha256": "96a396be8ede4170f3879c4afea980d92cd00d838a8067553ae6be365c1cb4a6",
+              "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+              "retained": true,
+              "sha256": "ccef48ffe4d957cb771f1895f08eed633673fb63eb896e5da5f9338fa694ec31",
               "sampled": 40,
               "refused": 40
             },
             "edits.lsrk": {
-              "sha256": "9bb79f0fc71e48863191aad40ee561ef1f39233f9897cd157bb949f27821fe4b",
+              "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+              "retained": true,
+              "sha256": "44ce9bd6ce00d666fa0425691ecb5ffda46d4eabe49bcf887b75f238cc20add0",
               "sampled": 40,
               "refused": 39
             },
             "design.lsrk": {
-              "sha256": "05044d8acdd66e9e998c8ffddd065d8103adeddd5144bf740b4376bda3e6345c",
+              "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+              "retained": true,
+              "sha256": "99923353744597a3a300abdc5392c0347b365122bd8fc49b876d14beb44075b6",
               "sampled": 40,
               "refused": 40
             },
             "diagnostics.lsrk": {
-              "sha256": "f1f3d5cb30f901989bb395a85c0efcb6eb42735275d6b412d5ac568d7ab46f39",
+              "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+              "retained": true,
+              "sha256": "4f9f394306955cbe111762a8816b46f7349a4199cc59ee7e0aa4420580e91842",
               "sampled": 40,
               "refused": 40
             },
             "redecode.lsrk": {
-              "sha256": "a1f31ede5f524a1bcd14824254973602fcd0d3cfb23cb2b4070d2b6c9d76594a",
+              "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+              "retained": true,
+              "sha256": "4095f40cf63293b05e8a11e131762da64d22cd91d778292dd103d867f6b3f780",
               "sampled": 2,
               "refused": 2
+            },
+            "publication.lsrk": {
+              "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+              "retained": true,
+              "sha256": "e3d7c3b3b9cace186ebb2eaf362174c8a341c49419f540f6791d247869f58beb",
+              "sampled": 40,
+              "refused": 40
             }
           },
-          "sampled": 402,
-          "refused": 396,
+          "sampled": 442,
+          "refused": 436,
           "equivalent": 6
         },
         "files": {
@@ -7183,8 +7661,8 @@
             "kind": "src",
             "status": "partial",
             "rung": "3",
-            "k_paths": "paths.lsrk sources.lsrk topology.lsrk base.lsrk validate.lsrk lookups.lsrk edits.lsrk design.lsrk diagnostics.lsrk redecode.lsrk",
-            "notes": "Native K semantics and edits. Shared K codec handles encode and both design images. K selects and owns decode. Rust still stages ABI calls and publishes Plan and Cow carriers and trait glue."
+            "k_paths": "paths.lsrk sources.lsrk topology.lsrk base.lsrk validate.lsrk lookups.lsrk edits.lsrk design.lsrk diagnostics.lsrk redecode.lsrk publication.lsrk",
+            "notes": "K imports Plan records and operations for four edits and view and package lookup. K owns design selection and pool assembly and redecode. Rust publishes Plan and Cow and the public growable vectors that callers can retain."
           }
         ],
         "mutations_rejected": 49
@@ -9285,7 +9763,7 @@
           },
           "collection": {
             "bytes": 1583406,
-            "sha256": "487d51734b028de18f0a1b7610d0aaab9de8664fe731b0b38170c58168711ca0"
+            "sha256": "e12a48066077d9a8e0981c276469e8526acc4d3215a94240e00e7bc40a5e6e97"
           }
         },
         "generated": {
@@ -12833,7 +13311,7 @@
             "ignored": {
               "test": "damaged_tail_allocates_no_full_body_copy",
               "exit": -6,
-              "output": "\nthread 'main' (1012696) panicked at collection_allocation_test.rs:195:5:\nassertion `left == right` failed: 8906-byte body-sized allocations\n  left: 1\n right: 0\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
+              "output": "\nthread 'main' (629743) panicked at collection_allocation_test.rs:195:5:\nassertion `left == right` failed: 8906-byte body-sized allocations\n  left: 1\n right: 0\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n"
             }
           }
         },

@@ -587,3 +587,128 @@ issue format twice. Both combined runs timed out at 60.01 seconds
 during reference checking. Standalone ref-check passed with 337 LLP
 documents, 2,371 references in 66,344 files and no errors or unchecked
 references. The combined gate remains unresolved.
+
+## Second audit and segmented inputs at 6a88df40d0
+
+[observed] The audit of 31a620780c confirmed all eight original
+classifications. The missing flag, secondary key and wider charge
+cases now live in the replay as well as the targeted faults. The
+reviewer could not observe the adapted suite finish, so the comparison
+continues through target inventory recovery and the per-binding control
+and bypass tests. See AUDIT-RESPONSE.md for finding IDs.
+
+### Data ownership
+
+[observed] The ABI accepts u32 slice lengths. Passing a complete String
+of length 2^32 would have failed before K ran. A directory-wide packet
+also made offsets depend on all prior file contents. The new adapter
+lends UTF-8 windows at scalar boundaries. K returns the next absolute
+position, checks range arithmetic before advancing and orders by byte
+windows. The test sent 4,294,967,297 bytes through the actual generated
+binding using a reused 64 KiB window, without allocating a 4 GiB file.
+The generated comparison exercised one million orders, retention
+decisions and valid or malformed text windows, including offsets near
+2^32 and i64::MAX. An OS fixture compares the Rust original with the
+adapted walk on large bodies with equal normalized names. It compares
+a common prefix that spans multiple windows and includes a split
+multibyte scalar in a separate single-file case.
+
+[observed] The baseline path sends at most 4,096 OS entries per packet.
+The result IDs stay local to that packet. The split path uses K to
+order the selected rows globally by timestamp and basename, skip the
+pin and retain the correct number of other files. Scratch controls use
+page sizes 1, 3, 16, 56 and 57 with a pinned, missing or absent name.
+The host owns the backing buffers and moves rows in K's requested
+order. cli_fe_order owns both merge cursors, the run width, the field,
+the comparison offset and the instruction to exchange output buffers.
+
+[inferred] The wide path can still run out of memory under host
+allocation pressure, as can Rust. It keeps the original Strings,
+two usize index buffers of N elements and a temporary Option per row.
+The normal walk still reconstructs the shared arena for file decisions.
+The segmented path does not remove limits in other writer, JSON and
+diagnostic packets. A K interface that could consume a list of
+disjoint immutable windows directly could avoid the repeated ABI
+round trips. The group contract forbids retaining arena pointers
+across effects. There is no need to change shared record layouts.
+
+### Timing and retained capacity
+
+[observed] samples.txt uses 15 paired rounds, alternating order, with a
+second optimized Rust control in every round. The new workload reads
+four JSON files larger than two 64 KiB windows with a name tie after
+normalization. The walk workload still reads a directory of 16 small
+files 20 times per sample. The ratios are medians of the paired ratios
+and the intervals bootstrap those pairs. The last two columns measure
+capacity of published results only. They exclude the additional
+buffers described above, OS caches and allocator metadata.
+
+| Workload | Rust ms | K ms | K/Rust (95%) | Control/Rust (95%) | Capacity sum Rust/K | Largest Rust/K |
+|---|---:|---:|---|---|---|---|
+| camel | 2.734 | 3.918 | 1.376 (1.345 to 1.436) | 1.000 (0.993 to 1.003) | 1600/4731 | 64/153 |
+| screaming | 4.229 | 6.489 | 1.470 (1.164 to 1.551) | 0.983 (0.912 to 1.404) | 1720/4731 | 64/153 |
+| parts | 1.902 | 3.996 | 2.513 (1.139 to 6.027) | 0.891 (0.450 to 1.526) | 524560/524560 | 524560/524560 |
+| walk | 5.976 | 7.124 | 1.143 (1.053 to 1.528) | 1.079 (0.992 to 1.196) | 1638/1638 | 1638/1638 |
+| cascade | 0.381 | 1.209 | 3.314 (3.088 to 3.347) | 0.995 (0.977 to 1.050) | 784/1536 | 556/512 |
+| retry | 0.368 | 1.026 | 2.779 (2.734 to 2.806) | 1.013 (0.992 to 1.029) | 4725/4662 | 3526/3362 |
+
+[inferred] The shared machine contributes substantial uncertainty,
+especially for large file reads. All six intervals favor Rust. Retain
+Rust. No integrated speed or memory parity is established.
+
+[observed] The new mutation sample covers the sort and export guard
+cases and the new parts implementation. Seed 1 sampled 40 faults
+per file, two workers at a time, testing the fixed K cases first.
+There were 111 initial refusals, including compiler refusals, and no
+timeout. A separate clean run at 6d75a74846 rejected four surviving
+changes by name with additional tests. Five changes preserve the
+public answer, as recorded in mutation-survivors.tsv. All ten targeted
+guard faults failed their intended test. See AUDIT-RESPONSE.md for
+the breakdown. No old mutation count was transferred to a new pin.
+
+[observed] A clean checkout at c0e30fe3fb accepted the recorded inputs
+and rejected changes to parts.lsrk, the vendored text helpers, a test
+file, the fast runner and the export vector file. An extra empty vector
+line failed at the parser, so the vector check was repeated using a
+valid whitespace change to isolate the hash check. Restoring the files
+restored a passing check. The final version also requires each remaining
+change to match a recorded targeted refusal or an equivalence row.
+
+[observed] A second clean check of the final receipt verifier at
+87ab6c6f7d confirmed 108 inputs, 19 staged modules and the recorded
+compiler pin. Each of the same five independent changes invalidated
+the stored results. Both restorations passed. The full comparison
+used 6a88df40d0, before the additional header and merge tests. The
+separate 6d75a74846 replay and guard runs include those tests and
+use identical implementation code.
+
+[observed] On the stock executable in the clean checkout, three
+repetitions of the unmodified compile_cost test measured per-run
+minima of 34,512,729, 33,446,384 and 33,723,135 for the notes
+fixture. One failed and two passed under a ceiling of 33,762,858.
+The initial suite failed at 33,894,696. The independent audit's
+one-test difference from the earlier lane result is consistent
+with this within-host variation. The exact cause of variation in
+ri_instructions is undetermined. No diagnostic result replaces a
+reported suite failure.
+
+[observed] The clean comparison at 6a88df40d0 exited 0 with identical
+inventories, named failures, ignored sets and the same small-stack
+abort. Each Cargo suite exited 101 with 2,294 passes, 116 failures,
+two ignored and 19/19 dependent passes. The adapted suite measured
+34,235,598 for notes. The three additional adapted minima were
+35,008,209, 34,327,159 and 34,043,510. The strict result is false.
+The control and bypass routing runs each matched 28 test names, with
+exit 0 and 101 respectively. Six Rust captures matched. The 1,017
+main tests passed and 861 failed on the blanket bypass. Both Plan
+cases passed and both failed on bypass. Wasm passed 1,102 comparisons.
+For both native and Wasm the conversion build recorded 1,767 approved
+and 1,047 residual checks. The sibling emitter recorded 1,745 and 934.
+The run used the same implementation as the later private guard replay.
+
+[observed] The repository check exceeded its 60-second budget twice.
+The first ran out of time during cap tests (60.10 seconds). The retry
+passed budgets, 22 cap tests and issue format, then timed out in the
+reference scan (60.01 seconds). Each component passed separately.
+Two standalone reference scans reported 337 LLP documents and 2,475
+references in 74,420 files with zero errors and zero unchecked.

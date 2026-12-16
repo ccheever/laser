@@ -1,0 +1,228 @@
+// An immutable selection and two save loans enter together. All output
+// offsets are relative to one of these loans or to a scratch prefix.
+// Status 16 requests one built-in schema, 17 an input extension loan.
+pub record GcToolsAnswer:
+	status: u32
+	section: u32
+	id: u64
+	index: u32
+	generation: u32
+	entity: u32
+	depth: u32
+	x: u32
+	y: u32
+	lo: u32
+	hi: u32
+	other: u32
+	end: u32
+	why: u32
+	detail: u64
+
+fn gc_tools_literal(q: GcToolsAnswer, a, b: Slice[u8], edit x, edit y: Slice[u8]) -> GcToolsAnswer:
+	var d=q
+	d.x=gd_copy(edit dst: x, at: 0, src: a)
+	d.y=gd_copy(edit dst: y, at: 0, src: b)
+	if d.x==GD_NONE or d.y==GD_NONE: d.status=18
+	return d
+
+fn gc_tools_pair(q: GcToolsAnswer, aa, ab, ba, bb: u64, edit x, edit y: Slice[u8]) -> GcToolsAnswer:
+	var d=q
+	d.x=gc_tools_pair_text(section: q.section, a: aa, b: ab, edit dst: x)
+	d.y=gc_tools_pair_text(section: q.section, a: ba, b: bb, edit dst: y)
+	if d.x==GD_NONE or d.y==GD_NONE: d.status=18
+	return d
+
+fn gc_tools_finish(q: GcToolsAnswer, v: GcToolsValue, edit x, edit y: Slice[u8]) -> GcToolsAnswer:
+	var d=q
+	if v.code==8:
+		d.status=18
+		return d
+	if v.code!=0:
+		d.status=20+v.code
+		d.lo=v.at
+		d.why=v.why
+		d.detail=v.ty
+		d.index=v.tag
+		return d
+	if v.depth==GD_NONE:
+		if q.section==9:
+			d.status=17
+			return d
+		if q.section==6 or q.section==7:
+			return gc_tools_literal(q:, a: b"differs", b: b"differs", edit x:, edit y:)
+		return gc_tools_literal(q:, a: b"these bytes", b: b"other bytes", edit x:, edit y:)
+	d.x=v.x
+	d.y=v.y
+	d.depth=v.depth
+	d.index=v.index
+	d.generation=v.generation
+	d.entity=as_u32(v.entity)
+	return d
+
+fn gc_tools_unpack(src: Slice[u8], header, blob: u32, edit dst: Slice[u8]) -> u32:
+	let data=src.tail(blob+4)
+	let n=src.read_u32_le(blob)
+	let row=GcParsedEntry(id: src.read_u64_le(header), storage: as_u32(src[header+8]), digest: 0, header: header+9, width: 0, body: blob+4, size: n)
+	let decoded=gc_parsed_section(row:, raw: data.take(n), edit dst:)
+	if row.storage!=2: return gd_copy(edit dst:, at: 0, src: data.take(n))
+	if decoded.status!=GC_BLOCK_OK: return GD_NONE
+	return decoded.length
+
+fn gc_tools_cap_result(q: GcToolsAnswer, a, b: Slice[u8], first, second: u32, edit x, edit y: Slice[u8]) -> GcToolsAnswer:
+	var d=q
+	if q.id==2:
+		d.lo=second+4
+		d.hi=d.lo+b.read_u32_le(second)
+	else:
+		d.lo=first+4
+		d.hi=d.lo+a.read_u32_le(first)
+	let i=d.hi
+	var size=GD_MAX
+	if q.id==0:
+		let j=second+4+b.read_u32_le(second)
+		let ax=a.tail(i+4)
+		let by=b.tail(j+4)
+		size=gc_tools_cap_text(order: 0, a: ax.take(a.read_u32_le(i)), b: by.take(b.read_u32_le(j)), edit left: x, edit right: y)
+	else:
+		size=gc_tools_cap_text(order: as_u32(q.id), a: b"", b: b"", edit left: x, edit right: y)
+	if size==GD_MAX:
+		d.status=18
+		return d
+	d.x=as_u32(size)
+	d.y=as_u32(size>>32)
+	return d
+
+fn gc_tools_detail_value(q: GcToolsAnswer, shape, names, a, b, allocator: Slice[u8], edit nodes: Slice[u64], edit x, edit y: Slice[u8], edit path: Slice[u32]) -> GcToolsAnswer:
+	var d=q
+	if q.section==6:
+		let alloc=gc_tools_allocator(x: a, y: b, deep: q.why!=0, edit left: x, edit right: y, edit path:)
+		return gc_tools_finish(q:, v: alloc, edit x:, edit y:)
+	let schema=gd_shape_decode(src: shape, edit nodes:)
+	if schema.code==8:
+		d.status=13
+		return d
+	if q.section==7:
+		let column=gc_tools_column(shape:, x: a, y: b, allocator:, edit nodes:, edit left: x, edit right: y, edit path:)
+		return gc_tools_finish(q:, v: column, edit x:, edit y:)
+	let v=gc_tools_value(shape:, names:, x: a, y: b, edit nodes:, edit left: x, edit right: y, edit path:)
+	return gc_tools_finish(q:, v:, edit x:, edit y:)
+
+// The public entry performs selection too. This prevents a caller from
+// splicing a row or section from an unrelated pair of saves.
+@export_abi
+pub fn gc_tools_explain(a, b: Slice[u8], deep, retained: bool, resumed: u32, skipped: Slice[u64], wire, names: Slice[u8], edit left, edit right: Slice[u32], edit nodes: Slice[u64], edit lbuf, edit rbuf, edit option, edit x, edit y: Slice[u8], edit path: Slice[u32]) -> GcToolsAnswer:
+	let pick=gc_tools_compare(a:, b:, deep:, retained:, resumed:, skipped:, edit left:, edit right:, edit nodes:, edit lbuf:, edit rbuf:)
+	let tag=pick.section
+	var d=GcToolsAnswer(status: pick.status, section: tag, id: pick.id, index: pick.index, generation: 0, entity: 0, depth: 0, x: 0, y: 0, lo: pick.at, hi: pick.side, other: 0, end: 0, why: pick.why, detail: pick.detail)
+	if pick.status==2:
+		if pick.side==1: d.detail=as_u64(a.read_u32_le(8))
+		else: d.detail=as_u64(b.read_u32_le(8))
+	if pick.status!=0 or tag==0: return d
+	if tag==2: return gc_tools_literal(q: d, a: b"\x22one schema\x22", b: b"\x22another schema\x22", edit x:, edit y:)
+	let pa=gc_saves_parse(src: a, scan: false, edit rows: left, edit nodes:)
+	let pb=gc_saves_parse(src: b, scan: false, edit rows: right, edit nodes:)
+	if tag==1: return gc_tools_pair(q: d, aa: pa.logic, ab: pa.content, ba: pb.logic, bb: pb.content, edit x:, edit y:)
+	if tag==3: return gc_tools_pair(q: d, aa: pa.tick, ab: pa.seed, ba: pb.tick, bb: pb.seed, edit x:, edit y:)
+	if tag==12: return gc_tools_pair(q: d, aa: pa.digest, ab: 0, ba: pb.digest, bb: 0, edit x:, edit y:)
+	if tag==13:
+		let i=pick.index
+		let k=3*(pa.columns+pa.resources+i)
+		var first: u32=0
+		var second: u32=0
+		if i<pa.caps: first=left[k]
+		if i<pb.caps: second=right[k]
+		return gc_tools_cap_result(q: d, a:, b:, first:, second:, edit x:, edit y:)
+	if tag==7 or tag==8:
+		var k=3*pick.index
+		if tag==8: k+=3*pa.columns
+		let p=left[k]
+		let r=right[k]
+		if a[p+8]==1: return gc_tools_pair(q: d, aa: a.read_u64_le(p+9), ab: 0, ba: b.read_u64_le(r+9), bb: 0, edit x:, edit y:)
+		if not deep: return gc_tools_literal(q: d, a: b"differs", b: b"differs", edit x:, edit y:)
+		let n=gc_tools_unpack(src: a, header: p, blob: left[k+2], edit dst: lbuf)
+		let m=gc_tools_unpack(src: b, header: r, blob: right[k+2], edit dst: rbuf)
+		if n==GD_NONE or m==GD_NONE:
+			d.status=14
+			return d
+		let schema=a.tail(p+9)
+		let width=left[k+1]-p-9
+		let data=a.tail(pa.allocator+4)
+		if tag==7:
+			return gc_tools_detail_value(q: d, shape: schema.take(width), names: b"", a: lbuf.take(n), b: rbuf.take(m), allocator: data.take(a.read_u32_le(pa.allocator)), edit nodes:, edit x:, edit y:, edit path:)
+		if option.len<=width:
+			d.status=19
+			return d
+		option[0]=14
+		let used=gd_copy(edit dst: option, at: 1, src: schema.take(width))
+		return gc_tools_detail_value(q: d, shape: option.take(used), names: b"", a: lbuf.take(n), b: rbuf.take(m), allocator: b"", edit nodes:, edit x:, edit y:, edit path:)
+	if not deep and tag!=6: return gc_tools_literal(q: d, a: b"differs", b: b"differs", edit x:, edit y:)
+	var l=pa.args
+	var r=pb.args
+	if tag==5:
+		l=pa.content_args
+		r=pb.content_args
+	if tag==6:
+		l=pa.allocator
+		r=pb.allocator
+		d.why=as_u32(deep)
+	if tag>=9:
+		if wire.len==0:
+			d.status=16
+			return d
+		l=pa.input
+		r=pb.input
+		if tag==10:
+			l=pa.messages
+			r=pb.messages
+		if tag==11:
+			l=pa.cues
+			r=pb.cues
+	let ax=a.tail(l+4)
+	let by=b.tail(r+4)
+	let n=a.read_u32_le(l)
+	let m=b.read_u32_le(r)
+	if tag>=9:
+		d.index=pa.version
+		d.generation=pb.version
+		d.lo=l+4
+		d.hi=d.lo+n
+		d.other=r+4
+		d.end=d.other+m
+		return gc_tools_detail_value(q: d, shape: wire, names:, a: ax.take(n), b: by.take(m), allocator: b"", edit nodes:, edit x:, edit y:, edit path:)
+	let shape=a.tail(40)
+	return gc_tools_detail_value(q: d, shape: shape.take(pa.shape_end-40), names: b"", a: ax.take(n), b: by.take(m), allocator: b"", edit nodes:, edit x:, edit y:, edit path:)
+
+// Binding positions are relative to the registration loan, never addresses.
+@export_abi
+pub fn gc_tools_binding(ids: Slice[u64], id: u64) -> u32:
+	for i in 0..<ids.len:
+		if ids[i]==id: return i
+	return GD_NONE
+
+fn gc_tools_debug(section: u32, id: u64, cap: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if section==1: return gd_copy(edit dst:, at: 0, src: b"Identity")
+	if section==2: return gd_copy(edit dst:, at: 0, src: b"Schema")
+	if section==3: return gd_copy(edit dst:, at: 0, src: b"Clock")
+	if section==4: return gd_copy(edit dst:, at: 0, src: b"Arguments")
+	if section==5: return gd_copy(edit dst:, at: 0, src: b"ContentArguments")
+	if section==6: return gd_copy(edit dst:, at: 0, src: b"Allocator")
+	if section==9: return gd_copy(edit dst:, at: 0, src: b"Input")
+	if section==10: return gd_copy(edit dst:, at: 0, src: b"Messages")
+	if section==11: return gd_copy(edit dst:, at: 0, src: b"Cues")
+	if section==12: return gd_copy(edit dst:, at: 0, src: b"Emitted")
+	if section==13:
+		var r=gd_reader()
+		if not gc_tools_gd_emit(edit r:, edit dst:, data: b"Capability("): return GD_NONE
+		if not gc_tools_gd_quoted(edit r:, src: cap, edit dst:): return GD_NONE
+		return gd_copy(edit dst:, at: r.written, src: b")")
+	var n=GD_NONE
+	if section==7: n=gd_copy(edit dst:, at: 0, src: b"Component(")
+	if section==8: n=gd_copy(edit dst:, at: 0, src: b"Resource(")
+	let at=gc_tools_decimal(edit dst:, at: n, x: id)
+	return gd_copy(edit dst:, at:, src: b")")
+
+@export_abi
+pub fn gc_tools_description(section: u32, id: u64, cap, name, shape, names: Slice[u8], has_entity: bool, entity: u64, path: Slice[u32], a, b: Slice[u8], edit nodes: Slice[u64], edit temp, edit dst: Slice[u8]) -> u32:
+	let n=gc_tools_debug(section:, id:, cap:, edit dst: temp)
+	if n==GD_NONE: return n
+	return gc_difference_describe(section:, debug: temp.take(n), name:, shape:, names:, has_entity:, entity:, path:, a:, b:, edit nodes:, edit dst:)

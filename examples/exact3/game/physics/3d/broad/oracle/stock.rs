@@ -54,3 +54,19 @@ fn observe_endpoint(mut proxy:Proxy)->bool{
     // ORIGINAL ENDPOINT
     proxy.body.endpoint_moves
 }
+
+fn observe_shape(body:&mut Body,parts:&mut Geometry,child:bool,relative:Pose,c:PhysicsConfig)
+    ->Result<(f32,Geometry),StepError>{
+    // ORIGINAL PROXY SHAPE
+    Ok((core_reach,placed))
+}
+
+fn observe_classification(state:&mut Derived,revision:Revision,old:&Vec<u32>,targets:&Vec<u32>){
+    let rebuild=state.since.is_none();
+    // ORIGINAL CLASSIFICATION
+}
+
+type KeyProbe=exact_game_core::PagedMap<EntityKey,()>;
+fn observe_lower(set:&KeyProbe,key:EntityKey)->Option<EntityKey>{
+    set.range(&key).next().map(|(&id,_)|id)
+}

@@ -1,0 +1,519 @@
+{
+  "activation_cache": {
+    "audit": {},
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "28ccb31de7654d546092e0e21afed3486001a9e959c60b809c9e1634e80d777b",
+    "refused": 4,
+    "retained_from": "31a620780c",
+    "seeded": 4,
+    "sites": [
+      5,
+      5,
+      20,
+      24
+    ],
+    "verified_inputs": "d4a39b03ef153e1fb2939e8874049ab8b97ceb888f8071db7cccc53b8acd7d36"
+  },
+  "batch": {
+    "audit": {},
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "1c6e4a829cd49de46680f56d111807665ded22e061ce92d1fbf2e594d433d3c6",
+    "refused": 4,
+    "retained_from": "31a620780c",
+    "seeded": 4,
+    "sites": [
+      49,
+      66,
+      103,
+      112
+    ],
+    "verified_inputs": "514c2793dc2c4989b4bf79e9fdebb9aa89c7f2a1dc8bde10b92f9ee5758c1113"
+  },
+  "cache_rows": {
+    "audit": {},
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "680f51b24ca96cc5abbd57cbe28ffbccf217cd93f0d21899e90bd3af3df32495",
+    "refused": 4,
+    "retained_from": "31a620780c",
+    "seeded": 4,
+    "sites": [
+      22,
+      60,
+      71,
+      72
+    ],
+    "verified_inputs": "74595e9abe038badb8c4c2fa4569cc699c29d16378522dee25dbdfe1d96b5b4c"
+  },
+  "documents": {
+    "audit": {},
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "5a0a6d1fcbdef5d866673a96fb7b02dd45da6d3cdb894e19e6b0a10448b2144c",
+    "refused": 4,
+    "retained_from": "31a620780c",
+    "seeded": 4,
+    "sites": [
+      9,
+      16,
+      22,
+      25
+    ],
+    "verified_inputs": "01131e0296e3b1cc636299fd675a287c0ebe57bf545f35cfe9a230bb181f8ded"
+  },
+  "eligibility": {
+    "audit": {},
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "6aeedab6fdc3a7a3216a0e7097b9b063b9a8e73cc578ededce395e681e8495a6",
+    "refused": 4,
+    "retained_from": "31a620780c",
+    "seeded": 4,
+    "sites": [
+      5,
+      5,
+      18,
+      60
+    ],
+    "verified_inputs": "d3fc2dbb56d90596d4ef4be810b4f0b3d3b2392b77c1978732595bd1fbf76eac"
+  },
+  "folding": {
+    "audit": {},
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "8fc4e57f7b9f76dca1e4e662749af0728499b3c21482e42f0109672c26bcd3ce",
+    "refused": 4,
+    "retained_from": "31a620780c",
+    "seeded": 4,
+    "sites": [
+      7,
+      20,
+      43,
+      46
+    ],
+    "verified_inputs": "e39a8695e128540c0aa5fea9d12eea7eda39176d41a2a9dc2c3634dadde15c9c"
+  },
+  "lazy_files": {
+    "audit": {},
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "57b29e5512e3163dce33554142c6260261384a90dd468b190ca6f9ee2d41f068",
+    "refused": 4,
+    "retained_from": "31a620780c",
+    "seeded": 4,
+    "sites": [
+      16,
+      42,
+      54,
+      62
+    ],
+    "verified_inputs": "e32def0a4fb249a3670b599badae10777a13f46edb09d62d21921130244577b6"
+  },
+  "literal": {
+    "audit": {},
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "8c1b06f93141e18aadaeb2f96e9a8f482ac9b1e697dbfacb30f09ca044bfca13",
+    "refused": 4,
+    "retained_from": "31a620780c",
+    "seeded": 4,
+    "sites": [
+      11,
+      26,
+      50,
+      56
+    ],
+    "verified_inputs": "c1bcf00a4930bf91bdfc4ab234b954c1790c51600dea0947cc26289214c4d500"
+  },
+  "nav_rows": {
+    "audit": {},
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "230524f82cc5a90ee86bd7c9b631857df238ba8edbfe8976768af29ce92263c8",
+    "refused": 4,
+    "retained_from": "31a620780c",
+    "seeded": 4,
+    "sites": [
+      8,
+      23,
+      24,
+      38
+    ],
+    "verified_inputs": "4743246cce61e9e10654e924b05b815dd7f20b6627e239db8c7dae0755e22c67"
+  },
+  "navigation": {
+    "audit": {},
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "e10a5d56ac2400ca03ee85157e49d9ef845e7126ad54b80194196e55af841d6c",
+    "refused": 4,
+    "retained_from": "31a620780c",
+    "seeded": 4,
+    "sites": [
+      13,
+      30,
+      52,
+      60
+    ],
+    "verified_inputs": "294e80f74eb9304cc599a38a9eb89edaba3ce40dc1d5c12dc2a9193d6ea14000"
+  },
+  "navigation_errors": {
+    "audit": {},
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "64424774ed343e2135ed7927404f3bdec451beaef45c32f826f3a1cd1512a057",
+    "refused": 4,
+    "retained_from": "31a620780c",
+    "seeded": 4,
+    "sites": [
+      4,
+      24,
+      27,
+      36
+    ],
+    "verified_inputs": "49a42b111dd26d70205ceab1cbe71a7730229545735074684500a1f36601581f"
+  },
+  "plan_ops": {
+    "audit": {},
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "d0e35b13c92195624811692ba98c61108501d0978dc22de903b5f95a03984c8d",
+    "refused": 4,
+    "retained_from": "31a620780c",
+    "seeded": 4,
+    "sites": [
+      14,
+      25,
+      45,
+      49
+    ],
+    "verified_inputs": "73818400cda18459cdbc8a69bc8b22ec9311429db1756e394152e24eac861cf1"
+  },
+  "pruning": {
+    "audit": {},
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "3da5890b57fd53db7c1e71c8632d16615574bd682e07084b22f7ccec9c3ad816",
+    "refused": 4,
+    "retained_from": "31a620780c",
+    "seeded": 4,
+    "sites": [
+      27,
+      31,
+      81,
+      94
+    ],
+    "verified_inputs": "d4130bbcfba12831b96ac7f240a0f2c160ec5953ed28db358602429ac7de1574"
+  },
+  "region_errors": {
+    "audit": {},
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "fd8ffd24cab093b77a54983ac0bb01fdeebf0baf62b8c93ea9720e0fbfde4262",
+    "refused": 4,
+    "retained_from": "31a620780c",
+    "seeded": 4,
+    "sites": [
+      5,
+      5,
+      9,
+      16
+    ],
+    "verified_inputs": "34fec91b3572c677d04e10ec4d7baa556017c9f77c2e6a50545fdf73d4c2a5ed"
+  },
+  "region_files": {
+    "audit": {},
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "7e7b2a971ef6cccc0c2c8772922afa2bf600c37d6eabbe6a4402ec038920f5a3",
+    "refused": 4,
+    "retained_from": "31a620780c",
+    "seeded": 4,
+    "sites": [
+      14,
+      18,
+      27,
+      104
+    ],
+    "verified_inputs": "9923c28f49c94e27688f0664573853e020a2d25e14eb05e16a171442fa6711e8"
+  },
+  "region_graph": {
+    "audit": {},
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "9a4b01641a937bf919facc15a3938f3ece4db6ec282048cacd8f710881437297",
+    "refused": 4,
+    "retained_from": "31a620780c",
+    "seeded": 4,
+    "sites": [
+      45,
+      67,
+      93,
+      117
+    ],
+    "verified_inputs": "65ef417d5a6439fca7f88cfa3a31537ba81468fce0caa4df0118a977b042974d"
+  },
+  "region_tx": {
+    "audit": {},
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "f8475c396cda8a825cb8444b94b6cf3c1a75fdd072762cf10ec915e12bc5f7bc",
+    "refused": 4,
+    "retained_from": "31a620780c",
+    "seeded": 4,
+    "sites": [
+      63,
+      66,
+      97,
+      121
+    ],
+    "verified_inputs": "0288bf358784a28b1519b587fe20fc48ca0ebc94f9bc91f29f52a31b2552666a"
+  },
+  "send": {
+    "audit": {},
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "340525ba38a5373bb1db680aaec4308cd91680c5b2d4e0109c0b63fc0ac3b4d5",
+    "refused": 4,
+    "retained_from": "31a620780c",
+    "seeded": 4,
+    "sites": [
+      10,
+      39,
+      57,
+      65
+    ],
+    "verified_inputs": "e4f690d678d06ad76b131847a8eb2210798ff9adf37e8cc455c56342116d97fd"
+  },
+  "session": {
+    "audit": {},
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "90a110fdbaad0d999c6f6d2cfc7f7989d01d3c2a58d1176fbdf2fc037d9f8dae",
+    "refused": 4,
+    "retained_from": "31a620780c",
+    "seeded": 4,
+    "sites": [
+      58,
+      58,
+      82,
+      105
+    ],
+    "verified_inputs": "fd1c47cec7d9a344723665201be96562e79e2209afb2b3640a1092b26914a4e3"
+  },
+  "single": {
+    "audit": {},
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "6c4b4ed4d30332a40a288f77e1a88ca27a28b6f189c9867b6ec2293594fde659",
+    "refused": 4,
+    "retained_from": "31a620780c",
+    "seeded": 4,
+    "sites": [
+      6,
+      17,
+      24,
+      27
+    ],
+    "verified_inputs": "095654d7f7744c35e8ce3df4805e33c8805b3d6b96a5dc700c35da00f3435b1f"
+  },
+  "spans": {
+    "audit": {},
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "65dd69556904ab2198b6035577fec14586eab070fe0834e6094658683222840d",
+    "refused": 4,
+    "retained_from": "31a620780c",
+    "seeded": 4,
+    "sites": [
+      19,
+      36,
+      51,
+      68
+    ],
+    "verified_inputs": "9c4bddfc3a4a4fc868fb7d82c4b19baa92ab8b5c625024fffc13038834495c14"
+  },
+  "timers": {
+    "audit": {},
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "30d347500eea1671d314ce5f872156fb1b4020e0a52faa0f64adec2189458312",
+    "refused": 4,
+    "retained_from": "31a620780c",
+    "seeded": 4,
+    "sites": [
+      5,
+      6,
+      17,
+      26
+    ],
+    "verified_inputs": "69f13dea4764cc3d183f6829a50d176e965efd6ee0c946516fa3d9b2c088367a"
+  },
+  "tx_lazy": {
+    "audit": {},
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "b43e0f214b3b8f06cdc0325afdecbf838d2c18d0b4e032598ab368a916d8fc43",
+    "refused": 4,
+    "retained_from": "31a620780c",
+    "seeded": 4,
+    "sites": [
+      120,
+      138,
+      141,
+      162
+    ],
+    "verified_inputs": "7bfbf897a003d7d7878d965ac5b3b1c04473682b34927ff12dff79bfd8671456"
+  },
+  "tx_opt": {
+    "audit": {},
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "e68809ff834228f041f5e5009aaf5ba18ac1cc9cee1f825c674e06e0401ecfaf",
+    "refused": 4,
+    "retained_from": "31a620780c",
+    "seeded": 4,
+    "sites": [
+      31,
+      82,
+      83,
+      155
+    ],
+    "verified_inputs": "a19a9cb587d6b48010762aab955e698a3302ba7d2a08cb3ca726f5e9a3b748f4"
+  },
+  "tx_patch": {
+    "audit": {
+      "M10": 8,
+      "M6": 5,
+      "M8": 6
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "3c5c3df90053f15eb6e0b953cb500f1439c602cb01213130227fe91555f1aa0a",
+    "refused": 12,
+    "retained_from": "31a620780c",
+    "seeded": 12,
+    "sites": [
+      48,
+      64,
+      66,
+      114,
+      128,
+      152,
+      155,
+      165,
+      179,
+      181,
+      191,
+      209
+    ],
+    "verified_inputs": "ab1aaf397ae817de6900b675424d6989760e0bd2ef7bc01971ca07e2999f54c8"
+  },
+  "tx_wake": {
+    "audit": {
+      "M11": 81,
+      "M13": 48,
+      "N3": 23
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "equivalent": [
+      [
+        55,
+        "<=",
+        "<"
+      ],
+      [
+        81,
+        "<",
+        "<="
+      ]
+    ],
+    "fast": 38,
+    "inputs": "d9ea5fb2af972fa310752292c354c78e97e837fe3deccbb2989056cb96fb79d6",
+    "possible": 380,
+    "refused": 38,
+    "seeded": 40,
+    "sites": [
+      6,
+      11,
+      23,
+      23,
+      25,
+      26,
+      34,
+      40,
+      49,
+      51,
+      53,
+      55,
+      55,
+      58,
+      59,
+      74,
+      78,
+      79,
+      81,
+      85,
+      85,
+      85,
+      87,
+      88,
+      96,
+      98,
+      98,
+      100,
+      101,
+      104,
+      104,
+      105,
+      109,
+      109,
+      109,
+      111,
+      112,
+      120,
+      122,
+      124
+    ]
+  },
+  "urls": {
+    "audit": {},
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "f61d03d4e97b1d070b11e544d208c7bd8df1540bcd8bacb59ca79122d7d9f3ad",
+    "refused": 4,
+    "retained_from": "31a620780c",
+    "seeded": 4,
+    "sites": [
+      21,
+      44,
+      56,
+      56
+    ],
+    "verified_inputs": "ef9199e32b5a8c695a83aafb9cdda6e41f72338513b55ee870488120224a6d53"
+  },
+  "virtualized": {
+    "audit": {},
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "equivalent": [],
+    "fast": 21,
+    "inputs": "f56dcfdab8e8e869a6322118782267a01321ac6ec4ece7648e97df8c73d45df8",
+    "possible": 21,
+    "refused": 21,
+    "seeded": 21,
+    "sites": [
+      6,
+      6,
+      6,
+      6,
+      6,
+      6,
+      7,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      8,
+      9
+    ]
+  },
+  "walk": {
+    "audit": {},
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "40436f8291ed45ca1c119f40caf43ad0f4c56b272c32ef7dd12dec0f54297157",
+    "refused": 4,
+    "retained_from": "31a620780c",
+    "seeded": 4,
+    "sites": [
+      13,
+      13,
+      13,
+      47
+    ],
+    "verified_inputs": "d248a7dd61b73c13e3017b850ee415dc0b29b3ff065826f19f41003925061757"
+  }
+}

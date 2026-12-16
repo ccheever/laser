@@ -269,6 +269,131 @@ mod typed {
         pub after: u8,
     }
 
+    // Saved and current declarations for typed evolution (gdsevolve).
+    #[derive(Clone, Copy, Debug, PartialEq, exact_game_core::Data)]
+    #[data(name = "gds.pair")]
+    pub struct Pair {
+        #[data(tag = 1)]
+        pub a: u8,
+        #[data(tag = 2)]
+        pub b: u8,
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq, exact_game_core::Data)]
+    #[data(name = "gds.pair", retired = [1])]
+    pub struct Kept {
+        #[data(tag = 2)]
+        pub b: u8,
+    }
+
+    #[derive(Clone, Debug, PartialEq, exact_game_core::Data)]
+    #[data(name = "gds.pairs")]
+    pub struct Pairs {
+        #[data(tag = 1, owned)]
+        pub items: Vec<Pair>,
+        #[data(tag = 2)]
+        pub after: u8,
+    }
+
+    #[derive(Clone, Debug, PartialEq, exact_game_core::Data)]
+    #[data(name = "gds.pairs")]
+    pub struct KeptList {
+        #[data(tag = 1, owned)]
+        pub items: Vec<Kept>,
+        #[data(tag = 2)]
+        pub after: u8,
+    }
+
+    // The slot replays count kind-1 (U8) reads as nested.rs's counted
+    // Byte, so these slot cases use U16 leaves.
+    #[derive(Clone, Copy, Debug, PartialEq, exact_game_core::Data)]
+    #[data(name = "gds.duo")]
+    pub struct Duo {
+        #[data(tag = 1)]
+        pub a: u16,
+        #[data(tag = 2)]
+        pub b: u16,
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq, exact_game_core::Data)]
+    #[data(name = "gds.duo", retired = [1])]
+    pub struct DuoKept {
+        #[data(tag = 2)]
+        pub b: u16,
+    }
+
+    #[derive(Clone, Debug, PartialEq, exact_game_core::Data)]
+    #[data(name = "gds.duos")]
+    pub struct Duos {
+        #[data(tag = 1, owned)]
+        pub items: Vec<Duo>,
+        #[data(tag = 2)]
+        pub after: u16,
+    }
+
+    #[derive(Clone, Debug, PartialEq, exact_game_core::Data)]
+    #[data(name = "gds.duos")]
+    pub struct DuosKept {
+        #[data(tag = 1, owned)]
+        pub items: Vec<DuoKept>,
+        #[data(tag = 2)]
+        pub after: u16,
+    }
+
+    #[derive(Clone, Debug, PartialEq, exact_game_core::Data)]
+    #[data(name = "gds.text")]
+    pub struct Wide {
+        #[data(tag = 1, owned)]
+        pub s: String,
+        #[data(tag = 2)]
+        pub on: bool,
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq, exact_game_core::Data)]
+    #[data(name = "gds.text")]
+    pub struct Narrow {
+        #[data(tag = 1)]
+        pub s: Str<1>,
+        #[data(tag = 2)]
+        pub on: bool,
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq, exact_game_core::Data)]
+    #[data(name = "gds.real")]
+    pub struct Real {
+        #[data(tag = 1)]
+        pub x: f32,
+        #[data(tag = 2)]
+        pub y: f64,
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq, exact_game_core::Data)]
+    #[data(name = "gds.real")]
+    pub struct RealSwapped {
+        #[data(tag = 2)]
+        pub y: f64,
+        #[data(tag = 1)]
+        pub x: f32,
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq, exact_game_core::Data)]
+    #[data(name = "gds.grown")]
+    pub struct Bare {
+        #[data(tag = 1)]
+        pub a: u8,
+    }
+
+    #[derive(Clone, Copy, Debug, PartialEq, exact_game_core::Data)]
+    #[data(name = "gds.grown")]
+    pub struct Grown {
+        #[data(tag = 1)]
+        pub a: u8,
+        #[data(tag = 10, default)]
+        pub s: Str<4>,
+        #[data(tag = 11, default)]
+        pub x: f32,
+    }
+
     // A shader parameter record as render-core packs one.
     #[derive(Clone, Copy, Debug, PartialEq, exact_game_core::Data)]
     #[data(name = "gds.tint")]
@@ -590,11 +715,14 @@ fn match_row(s: &Shape, declared: &[&str]) {
     let names: Vec<&str> = record_fields(s).iter().map(|f| f.2).collect();
     let mut expect = (0u32, declared.len() as u32, 0u32);
     for (i, d) in declared.iter().enumerate() {
-        match names.iter().position(|n| n == d) {
-            None => { expect = (3, i as u32, 0); break }
-            Some(j) if j != i => { expect = (4, i as u32, j as u32); break }
-            _ => {}
+        if names.get(i) == Some(d) {
+            continue;
         }
+        expect = match names.iter().position(|n| n == d) {
+            None => (3, i as u32, 0),
+            Some(j) => (4, i as u32, j as u32),
+        };
+        break;
     }
     if expect.0 == 0 && declared.len() < names.len() {
         expect = (5, declared.len() as u32, declared.len() as u32);
@@ -666,4 +794,200 @@ pub fn fields() {
     lists(&typed::Tint::shape());
     lists(&typed::Unit::shape());
     lists(&typed::Inner::shape());
+    // E07: two fields with one name; the lists compare by position.
+    let twin = record(3, "Twin", vec![field(1, "a", Shape::U8), field(2, "a", Shape::Bool)]);
+    for list in [&["a", "a"][..], &["a"], &["a", "a", "a"], &["a", "b"]] {
+        match_row(&twin, list);
+    }
+    // E08: a zero-length array of Str encodes nothing.
+    // The derive takes no String field, so the record is declared by hand.
+    let names: [String; 0] = [];
+    let notext = record(99, "NoText", vec![field(1, "names", <[String; 0]>::shape()), field(2, "after", u8::shape())]);
+    layout_row(&notext, &[vec![size(&names), size(&7u8)]]);
+}
+
+// One typed evolution: the saved and current declarations, the input,
+// and what Rust's evolving reader gives for the current type.
+fn evolve_row(old: &Shape, now: &Shape, input: &[u8], result: Result<Vec<u8>, DecodeError>, pos: usize) {
+    let mut w = Writer::new();
+    w.section(|w| declaration(old, w));
+    w.section(|w| declaration(now, w));
+    w.bytes(input);
+    outcome(&mut w, result.as_ref().err().cloned(), pos);
+    w.bytes(&result.unwrap_or_default());
+    emit("gdsevolve", w)
+}
+
+fn evolve_case<O: Data, N: Data>(input: &[u8]) {
+    let (a, b) = (O::shape(), N::shape());
+    let mut wire = Wire::default();
+    a.evolved(&b, 0, &mut wire).unwrap();
+    let mut r = Reader::evolving(input, &wire);
+    let decoded = N::decode(&mut r);
+    evolve_row(&a, &b, input, decoded.map(|v| encode(&v)), r.position());
+}
+
+/// Each input whole, cut at every length, and with each byte flipped by
+/// 0x01 and 0xff.
+fn evolve_inputs<O: Data, N: Data>(bytes: &[u8]) {
+    evolve_case::<O, N>(bytes);
+    for cut in 0..bytes.len() {
+        evolve_case::<O, N>(&bytes[..cut]);
+    }
+    for at in 0..bytes.len() {
+        for mask in [0x01u8, 0xff] {
+            let mut b = bytes.to_vec();
+            b[at] ^= mask;
+            evolve_case::<O, N>(&b);
+        }
+    }
+}
+
+fn d_xy(w: &mut Writer) {
+    w.str("xy");
+}
+fn d_x(w: &mut Writer) {
+    w.str("x");
+}
+fn d_nan(w: &mut Writer) {
+    w.raw(&[0x45, 0x23, 0x81, 0xff]);
+}
+fn d_long(w: &mut Writer) {
+    w.str("x");
+    w.u8(0);
+}
+
+/// E01 through the crate and shared slot replays: a retired saved field
+/// is stepped over at the top and inside a list.
+pub fn slot_cases() {
+    use typed::*;
+    for fault in [CodecFault::None, CodecFault::DecodeToSkip] {
+        super::slot::<Duo, DuoKept>(&Duo { a: 33, b: 99 }, fault, false);
+        let items = vec![Duo { a: 1, b: 2 }, Duo { a: 3, b: 4 }];
+        super::slot::<Duos, DuosKept>(&Duos { items, after: 5 }, fault, false);
+    }
+}
+
+pub fn evolves() {
+    use typed::*;
+    let bytes = |v: &dyn Fn(&mut Writer)| {
+        let mut w = Writer::new();
+        v(&mut w);
+        w.into_bytes()
+    };
+    // E01: a retired saved field is stepped over, also inside a list.
+    evolve_inputs::<Pair, Kept>(&[33, 99]);
+    let pairs = Pairs { items: vec![Pair { a: 1, b: 2 }, Pair { a: 3, b: 4 }], after: 5 };
+    evolve_inputs::<Pairs, KeptList>(&encode(&pairs));
+    // E02: a Str over its capacity is TooLong.
+    for s in ["", "x", "xy", "\u{e9}"] {
+        evolve_inputs::<Wide, Narrow>(&encode(&Wide { s: s.into(), on: true }));
+    }
+    // E03: floats are written as Writer writes them.
+    for (x, y) in [(0x7fc0_0000u32, 0x7ff8_0000_0000_0000u64), (0xff81_2345, 0xfff0_0000_0000_0001), (0x3f80_0000, 0x8000_0000_0000_0000)] {
+        let input = bytes(&|w| {
+            w.raw(&x.to_le_bytes());
+            w.raw(&y.to_le_bytes());
+        });
+        evolve_case::<Real, Real>(&input);
+        evolve_case::<Real, RealSwapped>(&input);
+    }
+    // Missing fields take their defaults, decoded as their types.
+    evolve_inputs::<Bare, Grown>(&[7]);
+    // E11: a default the field's type refuses, and other hand-made
+    // defaults, decoded as Cursor::or_default does (crate::decode).
+    let old = record(31, "Kept", vec![]);
+    let with = |d: fn(&mut Writer), s: Shape| {
+        let mut f = field(10, "s", s);
+        f.default = Some(d);
+        record(31, "Kept", vec![f])
+    };
+    let mut wire = Wire::default();
+    let str1 = with(d_xy, Shape::Str(Cap(1)));
+    old.evolved(&str1, 0, &mut wire).unwrap();
+    let s1 = |b: &[u8]| exact_game_data::decode::<Str<1>>(b).map(|v| encode(&v));
+    evolve_row(&old, &str1, &[], s1(&bytes(&|w| d_xy(w))), 0);
+    evolve_row(&old, &with(d_x, Shape::Str(Cap(1))), &[], s1(&bytes(&|w| d_x(w))), 0);
+    // A default with a byte after its value: Rust refuses it when read
+    // (Invalid 5). K's declaration refuses it earlier (shapes_test, why 4),
+    // so it has no evolve row.
+    assert!(s1(&bytes(&|w| d_long(w))).is_err());
+    let real = |b: &[u8]| exact_game_data::decode::<f32>(b).map(|v| encode(&v));
+    evolve_row(&old, &with(d_nan, Shape::F32), &[], real(&bytes(&|w| d_nan(w))), 0);
+}
+
+/// A wire alone as a build declares it: Shape::decode, then nothing may
+/// follow (Invalid 5 at the shape's end). gds_shape_declare's reading.
+pub fn declare_case(bytes: &[u8]) {
+    let mut r = Reader::new(bytes);
+    let v = match Shape::decode(&mut r) {
+        Ok(_) if r.position() != bytes.len() => Err(DecodeError::Invalid { at: r.position(), what: "the end of the value" }),
+        v => v,
+    };
+    let mut w = Writer::new();
+    w.bytes(bytes);
+    outcome(&mut w, v.as_ref().err().cloned(), r.position());
+    if let Ok(shape) = v {
+        w.bytes(&shape_bytes(&shape));
+    }
+    emit("gdsdeclare", w)
+}
+
+pub fn declares() {
+    let unit = shape_bytes(&typed::Unit::shape());
+    declare_case(&unit);
+    for cut in [0, 1, unit.len() / 2, unit.len() - 1] {
+        declare_case(&unit[..cut]);
+    }
+    let mut more = unit.clone();
+    more.push(0);
+    declare_case(&more);
+    declare_case(&[1]);
+    declare_case(&[1, 1]);
+    declare_case(&[17]);
+}
+
+/// R11: generated inputs for the value reader and typed evolution.
+#[cfg(gds_fuzz)]
+pub fn fuzz_values(n: usize, rng: &mut crate::fuzz::Rng) {
+    use typed::*;
+    let mut seeds: Vec<(fn(&[u8]), Vec<u8>)> = Vec::new();
+    for u in units() {
+        seeds.push((value_case::<Unit>, encode(&u)));
+    }
+    for t in tints() {
+        seeds.push((value_case::<Tint>, encode(&t)));
+    }
+    seeds.push((value_case::<Hollow>, encode(&Hollow { items: [], after: 9 })));
+    seeds.push((value_case::<Pairs>, encode(&Pairs { items: vec![Pair { a: 1, b: 2 }], after: 3 })));
+    seeds.push((value_case::<Wide>, encode(&Wide { s: "é!".into(), on: true })));
+    seeds.push((value_case::<Narrow>, encode(&Wide { s: "x".into(), on: false })));
+    seeds.push((value_case::<Real>, encode(&Real { x: 1.5, y: -0.0 })));
+    seeds.push((value_case::<Grown>, encode(&Bare { a: 4 })));
+    for _ in 0..n {
+        let (case, seed) = &seeds[rng.below(seeds.len())];
+        case(&rng.mutate(seed));
+    }
+}
+
+#[cfg(gds_fuzz)]
+pub fn fuzz_evolve(n: usize, rng: &mut crate::fuzz::Rng) {
+    use typed::*;
+    let pairs = vec![Pair { a: 1, b: 2 }, Pair { a: 3, b: 4 }];
+    let duos = vec![Duo { a: 1, b: 2 }];
+    let seeds: Vec<(fn(&[u8]), Vec<u8>)> = vec![
+        (evolve_case::<Pair, Kept>, encode(&Pair { a: 33, b: 99 })),
+        (evolve_case::<Pairs, KeptList>, encode(&Pairs { items: pairs, after: 5 })),
+        (evolve_case::<Wide, Narrow>, encode(&Wide { s: "x".into(), on: true })),
+        (evolve_case::<Wide, Narrow>, encode(&Wide { s: "xy".into(), on: false })),
+        (evolve_case::<Real, Real>, encode(&Real { x: f32::NAN, y: 2.0 })),
+        (evolve_case::<Real, RealSwapped>, encode(&Real { x: 1.0, y: f64::NAN })),
+        (evolve_case::<Bare, Grown>, encode(&Bare { a: 7 })),
+        (evolve_case::<Duo, DuoKept>, encode(&Duo { a: 1, b: 2 })),
+        (evolve_case::<Duos, DuosKept>, encode(&Duos { items: duos, after: 9 })),
+    ];
+    for _ in 0..n {
+        let (case, seed) = &seeds[rng.below(seeds.len())];
+        case(&rng.mutate(seed));
+    }
 }

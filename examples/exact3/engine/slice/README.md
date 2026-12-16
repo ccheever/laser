@@ -41,11 +41,30 @@ values and invalid extensions. The typed Step conversion and the generic
 Engine capability bank remain Rust code. The dependent worker suite runs
 one test at a time because a wall-clock assertion can fail under load.
 
-The K interface uses u32 lengths for each loan. Growth and expanded
-output estimates saturate at u32::MAX so a doubling step cannot request
-2^32 elements. The bridge still requires each packed loan to fit.
-Oversized fields would need streaming across calls. A conversion or
-allocation can fail for such data.
+## Field transport
+
+The overlay uses field handles for Outcome names, expectations, failure
+sites and explanations. Equal single sites share an identity after K
+compares bounded byte windows. K selects the status, formats the report
+and copies or quotes each piece via slice_part. The TOML input, typed
+event graph, packed list of handles and report index still have u32
+limits. The engine and typed conversion boundaries remain partial.
+
+The loan length is a u32. Empty text stays empty. The template contains
+only grammar bytes and nine-byte handles beginning with @. The grammar
+has no literal @. The adapter scans the template once and never rescans
+expanded data. It lends up to four bytes first and up to 65,536 bytes
+thereafter, ending at a UTF-8 boundary. For quoted pieces it removes the
+two temporary framing quotes. K already wrote the outer pair.
+
+The normal check exercises multi-window text, including a four-byte
+scalar, escapes and handle-shaped data. For the separate 64-bit probe,
+set out to the absolute directory containing the generated ABI after
+the full check. Run one probe at a time with room for both input and
+output. The commands and result are recorded in oracle/large.json.
+
+    LANE_ABI="$out/slice.rs" rustc --edition=2021 -O oracle/large.rs -Lnative="$out" -lstatic=slice -o "$out/large"
+    "$out/large"
 
 ## Independent audit
 
@@ -82,13 +101,24 @@ To check runtime entry coverage, set CARGO_TARGET_DIR and run
 copy, runs all committed tests, and fails if a local implementation
 function was never entered. The release build has no instrumentation.
 
-Use kmutate for each implementation file in this directory.
+The full check runs fixed cases, generated comparisons, integration
+and mutation checks before linking the Wasm suite. A failed link still
+fails the command and leaves the earlier evidence available. K-only
+builds require both native and Wasm output.
 
-    kmutate FILE.lsrk --root . --jobs 2 --seed 1 --max 40 --run 'python3 -B oracle/replay.py'
+For each changed implementation, run the probe from this directory.
 
-The probe joins the copied sources, runs the committed vectors and private
-tests in Wasm and checks the number called. See oracle/kmutate for the
-raw runs and oracle/mutations.tsv for the separate three-arm fault suite.
+    kmutate FILE.lsrk --root . --jobs 2 --seed 1 --max 40 --fast 'python3 -B oracle/fast.py' --run 'python3 -B oracle/replay.py'
+
+The first failing fixed case stops the fast replay. Unresolved samples
+go to the full Wasm replay. The named list in oracle/mutations.tsv uses
+the same fast probe with a three-arm fallback. The driver checks its
+compiler, joined suite and input hashes before reusing oracle/faults.json.
+Remove that file in a disposable copy to force a fresh named run.
+oracle/sweep-inputs.json records the original compiler and replay inputs
+for the independent samples. The check verifies the recorded digest,
+each sampled source and its raw TSV. Older samples retain their original
+join and compiler provenance.
 
 The raw runs predate some guard tests. In oracle/rechecks.tsv each
 surviving change is paired with the test that subsequently caught it or
@@ -99,13 +129,13 @@ several positions on one line. Each matching position was checked.
 
 | Source | Lines |
 |---|---:|
-| Rust oracle and generator, excluding bench | 394 |
+| Rust oracle and generator, excluding bench | 444 |
 | Benchmark | 44 |
-| Rust adapter | 426 |
+| Rust adapter | 498 |
 | Python adapter including embedded Rust | 226 |
-| Python harness, replay and entry probe | 376 |
+| Python harness, replay and entry probe | 477 |
 | Wasm runners | 27 |
-| K replay and private checks | 325 |
+| K replay and private checks | 339 |
 
 ## Recorded run
 
@@ -113,17 +143,17 @@ Compiler 3214567e49a7c269f30b969994aa3e2fde1541a2
 and rustc 1.100.1 (20ddd0171 2026-11-25) ran on macOS-27.0.1-arm64-arm-64bit.
 The Rust reference was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 The check replayed 290 Rust vectors and
-20 private cases through all three test arms
+21 private cases through all three test arms
 and Wasm. All 42 hand-selected faults were refused.
-The separate kmutate runs refused 149 of 200 changes initially.
-Follow-up tests caught 48 more. The remaining 3 are equivalent.
+The separate kmutate runs refused 173 of 227 changes initially.
+Follow-up tests caught 51 more. The remaining 3 are equivalent.
 The negative controls detected 4 early returns and the same number of stock-body substitutions.
 
 | Generated comparison | Inputs |
 |---|---:|
 | slice_document | 1,000,013 |
 
-The mutation samples for outcome.lsrk used the compiler above.
+The mutation samples for outcome.lsrk and slice_parts.lsrk used the compiler above.
 The unchanged implementations retain their samples from
 91ed8193ec878057442a32463ff2c33e4a7b57be. The full hand-selected
 mutation suite ran with the current compiler.

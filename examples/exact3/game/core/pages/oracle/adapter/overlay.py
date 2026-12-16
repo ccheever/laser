@@ -24,6 +24,9 @@ mod pages_abi {
 shutil.copyfile(here/'map.rs',src/'paged.rs')
 shutil.copyfile(here/'stream.rs',src/'paged/stream.rs')
 shutil.copyfile(here/'blocks.rs',src/'paged/blocks.rs')
+shutil.copyfile(here/'hash.rs',src/'paged/hash.rs')
+import resource_slot
+resource_slot.install(stock,src)
 from store import install
 install(original,dest)
 for file in (dest/'game').rglob('*.rs'):
