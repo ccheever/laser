@@ -71,6 +71,27 @@ An unrelated cache trace cannot satisfy the launch requirement.
   for the one-pane refusal. The public serde visitor and Debug spellings
   remain in Rust. No source file gained rung 3 credit.
 
+## Clean run on compiler 3214567e
+
+[Evidence](evidence.json) records 1,258 passing cases on native optimized,
+sanitizer, Pilot and wasm32. The [host probes](host-evidence.json) recorded
+11 checked returns for each launch direction. The [integration](integration.json)
+observed 69 distinct ABI entries. Skipping each entry and discarding each
+result were detected individually. Original tests caught 49 skips and
+supplemental assertions caught 20. Neither source nor cache was missing.
+
+| Suite | Stock passed / failed / ignored | Overlay passed / failed / ignored |
+| --- | --- | --- |
+| exact-macos | 128 / 0 / 77 | 127 / 1 / 77 |
+| exact-cli | 166 / 1 / 0 | 166 / 1 / 0 |
+
+The clean check exited 1 for the navigation mismatch. The CLI failed only
+every_cli_id_is_produced_by_its_fixture on both sides. Its diagnostic for
+push.evolution-refused omits “persisted-state” before “compatibility check”.
+The [three follow-up pairs](oracle/audit-navigation.json) each had the
+same navigation result on the stock and overlay binaries. Both failed
+once and passed twice. These retries do not replace the full-run result.
+
 # Historical response to the earlier audit
 
 The second review covered the nine complete implementation rows on
