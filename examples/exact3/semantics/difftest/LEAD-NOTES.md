@@ -29,6 +29,14 @@ the integration tree.
 * Preserve the Caltrain assertion and all opt-in checks. Do not refresh
   the recording to address an integration failure.
 
+## Update 7
+
+The navigation implementation now uses the read tracker and RNG.
+The generator still requests expressions and literals from adjacent
+modules. The default and opt-in suites must agree with stock Rust on
+every named outcome. The raw failures remain blockers for rung 3.
+Use [the report](REPORT.md) to distinguish the two results.
+
 ## Update 6 handoff
 
 [SEAMS.tsv](SEAMS.tsv) records the initial partial rows. Lines are
@@ -46,6 +54,11 @@ Map keys described as ranks must follow Rust byte order. Inserting a
 new map key can shift ranks, so look up the key again after an insertion.
 
 ### generate
+
+Navigation uses `generate/nav.lsrk` for the table, declarations,
+verb, argument jobs and statement rendering. The `gen/nav.rs` entries
+below record the initial dependency inventory. Its K job uses opaque
+external argument slots and requires no Rust navigation state.
 
 For `gen/reads.rs`, `gen/mod.rs`, `gen/action.rs`, `gen/root.rs`,
 `gen/expr.rs` and `gen/view.rs`, replace `Gen.reads` with nested

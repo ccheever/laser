@@ -1,45 +1,45 @@
-file	line	class	was	became	result	seconds	source
-answer.lsrk	5	1	==	!=	refused	26	if ending==1: return -1
-answer.lsrk	5	1	ending==1	true	refused	21	if ending==1: return -1
-answer.lsrk	6	1	ending!=0 or callback.len==0 or not gr_utf8(callback)	true	refused	23	if ending!=0 or callback.len==0 or not gr_utf8(callback): return -2
-answer.lsrk	6	1	or	and	refused	26	if ending!=0 or callback.len==0 or not gr_utf8(callback): return -2
-answer.lsrk	6	1	or	and	refused	23	if ending!=0 or callback.len==0 or not gr_utf8(callback): return -2
-answer.lsrk	7	1	callback.len>dst.len	false	refused	21	if callback.len>dst.len: return -4
-answer.lsrk	7	1	callback.len>dst.len	true	refused	25	if callback.len>dst.len: return -4
-answer.lsrk	8	1	<	<=	refused	5	for i in 0..<callback.len:
-sheet.lsrk	14	1	false	true	refused	215	if found or sep==n: return false
-sheet.lsrk	26	1	url>n	false	refused	211	if url>n: n=url
-sheet.lsrk	29	1	>	>=	refused	225	if n>178956967: return 4294967295
-sheet.lsrk	45	1	==	!=	refused	224	if size==gr_NONE: return -4
-sheet.lsrk	52	1	status!=0 and status!=5	false	refused	236	if status!=0 and status!=5: return -2
-sheet.lsrk	52	1	!=	==	refused	208	if status!=0 and status!=5: return -2
-sheet.lsrk	54	1	q==page.len or not aa_fields(query: page.tail(q+1),callback:,edit tmp: temp)	true	refused	252	if q==page.len or not aa_fields(query: page.tail(q+1),callback:,edit tmp: temp): return -3
-sheet.lsrk	55	1	or	and	refused	200	if null_dst or n>dst.len: return -4
-hold.lsrk	9	1	state.len<8	true	refused	32	if state.len<8: return 105
-hold.lsrk	23	1	==	!=	refused	34	if phase<=4 or phase==8 or phase==9:
-hold.lsrk	23	1	or	and	refused	34	if phase<=4 or phase==8 or phase==9:
-hold.lsrk	25	1	<=	<	refused	37	if result_code!=0 and not (phase<=2 and result_code==3): return 103
-hold.lsrk	25	1	and	or	refused	32	if result_code!=0 and not (phase<=2 and result_code==3): return 103
-hold.lsrk	43	1	phase==6	true	refused	30	if phase==6:
-hold.lsrk	78	1	status==AA_DUP	true	refused	36	if status==AA_DUP: return 6
-hold.lsrk	79	1	status==AA_LOCKED	false	refused	32	if status==AA_LOCKED: return 7
-keychain.lsrk	25	1	!=	==	refused	101	if sec_name(name: service,app: false)!=0: return 26
-keychain.lsrk	25	1	false	true	refused	87	if sec_name(name: service,app: false)!=0: return 26
-keychain.lsrk	38	1	false	true	refused	73	if sec_name(name:,app: false)!=0: return 26
-keychain.lsrk	47	1	==	!=	refused	50	if mode==5: return 8
-keychain.lsrk	50	1	not ok	false	refused	60	if not ok: return 21
-keychain.lsrk	87	1	kind==2	false	refused	69	if kind==2:
-keychain.lsrk	90	1	kind==3	true	refused	59	if kind==3: return gr_format(edit dst:,p: 0,fmt: b"$/%",a:,b:)
-keychain.lsrk	104	1	kind==11	false	refused	56	if kind==11: return gr_put(edit dst:,p: 0,s: b"the credential lease directory was replaced while held; take the lease again")
-security.lsrk	9	1	==	!=	refused	30	if kind==3 or kind==5: return gr_put(edit dst: tags,p: 0,s: b"\x01\x02\x03\x04")
-security.lsrk	22	1	or	and	refused	34	if kind==2 or kind==3: return 1
-security.lsrk	23	1	==	!=	refused	36	if kind==1 or kind==5 or kind==6: return 2
-security.lsrk	23	1	==	!=	refused	31	if kind==1 or kind==5 or kind==6: return 2
-security.lsrk	32	1	phase==6	false	refused	30	if phase==6:
-security.lsrk	33	1	==	!=	refused	31	if kind==1: return 8
-security.lsrk	36	1	==	!=	refused	42	if kind==5: return 11
-security.lsrk	40	1	ok	false	refused	31	if ok: return 12
-security.lsrk	44	1	phase==12	true	refused	27	if phase==12:
-security.lsrk	48	1	==	!=	refused	29	if phase==14 or phase==15: return 16
-security.lsrk	50	1	kind==2 or kind==3	false	refused	28	if kind==2 or kind==3: return 17
-security.lsrk	50	1	==	!=	refused	32	if kind==2 or kind==3: return 17
+file	line	class	was	became	result	seconds	source	compiler_pin
+answer.lsrk	5	1	==	!=	refused	30	if ending==1: return -1	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+answer.lsrk	5	1	ending==1	true	refused	30	if ending==1: return -1	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+answer.lsrk	6	1	ending!=0 or callback.len==0 or not gr_utf8(callback)	true	refused	29	if ending!=0 or callback.len==0 or not gr_utf8(callback): return -2	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+answer.lsrk	6	1	or	and	refused	29	if ending!=0 or callback.len==0 or not gr_utf8(callback): return -2	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+answer.lsrk	6	1	or	and	refused	31	if ending!=0 or callback.len==0 or not gr_utf8(callback): return -2	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+answer.lsrk	7	1	callback.len>dst.len	false	refused	33	if callback.len>dst.len: return -4	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+answer.lsrk	7	1	callback.len>dst.len	true	refused	31	if callback.len>dst.len: return -4	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+answer.lsrk	8	1	<	<=	refused	7	for i in 0..<callback.len:	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+sheet.lsrk	14	1	false	true	refused	235	if found or sep==n: return false	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+sheet.lsrk	26	1	url>n	false	refused	201	if url>n: n=url	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+sheet.lsrk	29	1	>	>=	refused	268	if n>178956967: return 4294967295	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+sheet.lsrk	45	1	==	!=	refused	239	if size==gr_NONE: return -4	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+sheet.lsrk	52	1	status!=0 and status!=5	false	refused	250	if status!=0 and status!=5: return -2	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+sheet.lsrk	52	1	!=	==	refused	250	if status!=0 and status!=5: return -2	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+sheet.lsrk	54	1	q==page.len or not aa_fields(query: page.tail(q+1),callback:,edit tmp: temp)	true	refused	264	if q==page.len or not aa_fields(query: page.tail(q+1),callback:,edit tmp: temp): return -3	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+sheet.lsrk	55	1	or	and	refused	249	if null_dst or n>dst.len: return -4	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+keychain.lsrk	26	1	or	and	refused	113	if app.len==0 or (first and app[0]==46) or not gr_utf8(app): return 30	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+keychain.lsrk	27	1	<	<=	refused	7	for i in 0..<app.len:	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+keychain.lsrk	47	1	mode==5	true	refused	124	if mode==5: return 8	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+keychain.lsrk	73	1	field==2	true	refused	93	if field==2: return 4	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+keychain.lsrk	87	1	==	!=	refused	119	if kind==2:	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+keychain.lsrk	91	1	==	!=	refused	123	"if kind==4: return gr_format(edit dst:,p: 0,fmt: b""$/%/credentials"",a:,b:)"	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+keychain.lsrk	91	1	kind==4	false	refused	131	"if kind==4: return gr_format(edit dst:,p: 0,fmt: b""$/%/credentials"",a:,b:)"	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+keychain.lsrk	92	1	kind==5	true	refused	143	"if kind==5: return gr_format(edit dst:,p: 0,fmt: b""Library/Application Support/$"",a:,b:)"	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+hold.lsrk	9	1	state.len<8	true	refused	37	if state.len<8: return 105	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+hold.lsrk	23	1	==	!=	refused	40	if phase<=4 or phase==8 or phase==9:	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+hold.lsrk	23	1	or	and	refused	45	if phase<=4 or phase==8 or phase==9:	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+hold.lsrk	25	1	<=	<	refused	41	if result_code!=0 and not (phase<=2 and result_code==3): return 103	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+hold.lsrk	25	1	and	or	refused	43	if result_code!=0 and not (phase<=2 and result_code==3): return 103	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+hold.lsrk	43	1	phase==6	true	refused	37	if phase==6:	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+hold.lsrk	78	1	status==AA_DUP	true	refused	40	if status==AA_DUP: return 6	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+hold.lsrk	79	1	status==AA_LOCKED	false	refused	40	if status==AA_LOCKED: return 7	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+security.lsrk	9	1	==	!=	refused	30	"if kind==3 or kind==5: return gr_put(edit dst: tags,p: 0,s: b""\x01\x02\x03\x04"")"	91ed8193ec878057442a32463ff2c33e4a7b57be
+security.lsrk	22	1	or	and	refused	34	if kind==2 or kind==3: return 1	91ed8193ec878057442a32463ff2c33e4a7b57be
+security.lsrk	23	1	==	!=	refused	36	if kind==1 or kind==5 or kind==6: return 2	91ed8193ec878057442a32463ff2c33e4a7b57be
+security.lsrk	23	1	==	!=	refused	31	if kind==1 or kind==5 or kind==6: return 2	91ed8193ec878057442a32463ff2c33e4a7b57be
+security.lsrk	32	1	phase==6	false	refused	30	if phase==6:	91ed8193ec878057442a32463ff2c33e4a7b57be
+security.lsrk	33	1	==	!=	refused	31	if kind==1: return 8	91ed8193ec878057442a32463ff2c33e4a7b57be
+security.lsrk	36	1	==	!=	refused	42	if kind==5: return 11	91ed8193ec878057442a32463ff2c33e4a7b57be
+security.lsrk	40	1	ok	false	refused	31	if ok: return 12	91ed8193ec878057442a32463ff2c33e4a7b57be
+security.lsrk	44	1	phase==12	true	refused	27	if phase==12:	91ed8193ec878057442a32463ff2c33e4a7b57be
+security.lsrk	48	1	==	!=	refused	29	if phase==14 or phase==15: return 16	91ed8193ec878057442a32463ff2c33e4a7b57be
+security.lsrk	50	1	kind==2 or kind==3	false	refused	28	if kind==2 or kind==3: return 17	91ed8193ec878057442a32463ff2c33e4a7b57be
+security.lsrk	50	1	==	!=	refused	32	if kind==2 or kind==3: return 17	91ed8193ec878057442a32463ff2c33e4a7b57be

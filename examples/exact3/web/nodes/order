@@ -1,3 +1,4 @@
+plan.lsrk
 bytes.lsrk
 vendor/kernel/schema/types.lsrk
 vendor/kernel/schema/common.lsrk
@@ -15,3 +16,4 @@ props.lsrk
 registry.lsrk
 runtime.lsrk
 scoped.lsrk
+events.lsrk

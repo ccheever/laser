@@ -1,0 +1,110 @@
+from "pages.lsrk" import LaPageSlot
+from "bookmarks.lsrk" import LaSavedBookmark, la_saved_new, la_saved_reserve, la_saved_exchange, la_saved_find, la_saved_dirty, LaOverlayCursor, la_overlay_begin, la_overlay_next
+
+// Stable one-based directory handles. The job lends the K page image
+// between host calls. Two header words hold issued count and free head.
+// Each slot has key (or free link), live flag and the five payload words.
+// Only the selected eight-slot page crosses into the borrowed arenas.
+fn la_obs_page_open(image: Slice[u64], slot: u32, edit slots: Arena[LaPageSlot], edit words: Arena[u64]) -> bool:
+	facets fuel
+	let base=slot-slot%8
+	let used=la_obs_min(a: as_u32(image[0])-base, b: 8)
+	for i in 0..<used:
+		let at=2+7*(base+i)
+		if image[at+1]>1: return false
+		if not slots.push(LaPageSlot(lo: image[at], hi: 0, start: i*5, width: 5, live: as_u32(image[at+1]))): return false
+		for j in 0..<5:
+			if not words.push(image[at+2+j]): return false
+	return true
+
+fn la_obs_page_save(edit image: Slice[u64], slot: u32, slots: Arena[LaPageSlot], words: Arena[u64]) -> void:
+	facets fuel
+	let at=2+7*slot
+	let row=slots.at(slot%8)
+	image[at]=row.lo
+	image[at+1]=as_u64(row.live)
+	for j in 0..<5: image[at+2+j]=words.at(row.start+j)
+
+fn la_obs_snapshot(mark: LaSavedBookmark, edit reply: Slice[u64]) -> void:
+	reply[0]=as_u64(mark.fragment)
+	reply[1]=mark.serial
+	reply[2]=mark.first
+	reply[3]=mark.end
+	reply[4]=as_u64(mark.overlay)
+
+// Return a borrowed snapshot, with no transfer of overlay ownership.
+@export_abi
+pub fn la_obs_saved_read(index, image: Slice[u64], node: u64, edit reply: Slice[u64]) -> bool:
+	facets fuel
+	let handle=la_obs_find(t: index, key: node)
+	if handle==0 or image.len<2 or reply.len<5: return false
+	if handle>image[0] or image[0]>as_u64((image.len-2)/7): return false
+	let slot=as_u32(handle)-1
+	var slots: Arena[LaPageSlot]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	if not la_obs_page_open(image:, slot:, edit slots:, edit words:): return false
+	var mark: LaSavedBookmark=la_saved_new(fragment: 0, serial: 0)
+	if not la_saved_find(slots:, words:, slot: slot%8, node:, edit mark:): return false
+	la_obs_snapshot(mark:, edit reply:)
+	return true
+
+// Requests are keep, dirty, take, attach overlay and pop for retirement.
+// Results are absent (0), done (1), displaced (2), grow and retry (3)
+// or malformed (4). A displaced token belongs to the retirement queue.
+@export_abi
+pub fn la_obs_saved_change(edit index: Slice[u64], edit image: Slice[u64], op: u32, node,a,b: u64, edit reply: Slice[u64]) -> u32:
+	facets fuel
+	if reply.len<5 or op<1 or op>5: return 4
+	var key=node
+	if op==5:
+		let leaf=la_obs_lower_leaf(t: index, key: 0)
+		if leaf==0: return 0
+		key=index[leaf+1]
+	var handle=la_obs_find(t: index, key:)
+	let insert=handle==0
+	if insert and op!=1: return 0
+	if image.len<2: return 3
+	let limit=as_u64((image.len-2)/7)
+	if image[0]>limit or image[1]>image[0] or handle>image[0]: return 4
+	if insert:
+		handle=image[1]
+		if handle==0: handle=image[0]+1
+		if handle>limit: return 3
+	let slot=as_u32(handle)-1
+	let local=slot%8
+	var slots: Arena[LaPageSlot]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	if not la_obs_page_open(image:, slot:, edit slots:, edit words:): return 4
+	if handle>image[0]:
+		if not la_saved_reserve(edit slots:, edit words:): return 3
+	var mark: LaSavedBookmark=la_saved_new(fragment: 0, serial: 0)
+	var code: u32=1
+	if op==1:
+		if a>4294967295: return 4
+		mark=la_saved_new(fragment: as_u32(a), serial: b)
+		if insert:
+			let free=slots.at(local)
+			if free.live!=0 or free.lo>image[0] or free.lo==handle: return 4
+			if la_obs_put(edit t: index, key:, value: handle)==0: return 3
+			image[1]=free.lo
+			if handle>image[0]: image[0]=handle
+		code=la_saved_exchange(edit slots:, edit words:, slot: local, node: key, take: false, edit mark:)
+		if code==0: return 4
+	else if op==2:
+		if not la_saved_dirty(edit slots:, edit words:, slot: local, node: key, first: a, end: b): return 4
+	else if op==4:
+		if not la_saved_find(slots:, words:, slot: local, node: key, edit mark:): return 4
+		mark.overlay=as_u32(handle)
+		if la_saved_exchange(edit slots:, edit words:, slot: local, node: key, take: false, edit mark:)!=2: return 4
+		mark.overlay=as_u32(handle)
+	else:
+		code=la_saved_exchange(edit slots:, edit words:, slot: local, node: key, take: true, edit mark:)
+		if code!=2: return 4
+		if la_obs_erase(edit t: index, key:)!=handle: return 4
+		var vacant=slots.at(local)
+		vacant.lo=image[1]
+		slots[local]=vacant
+		image[1]=handle
+	la_obs_page_save(edit image:, slot:, slots:, words:)
+	la_obs_snapshot(mark:, edit reply:)
+	return code

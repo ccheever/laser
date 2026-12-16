@@ -334,3 +334,36 @@ mismatched span lengths, exact-sized publication buffers and distinct
 witness spans with equal bytes. A second hand seed keeps the predicate
 call reachable so it can be compiled. A separate negative test covers
 the scalar-only operation return limit.
+
+## Shared publication files on 3214567e
+
+The incoming BTreeMap is borrowed only at the API boundary. The shared
+flat conversion supplies bytes. The K root imports the published WebFile
+and web_files_load, borrows its two arenas, and transfers the ordered
+spans to the canonical writer or the streaming hash. Repeated paths
+reuse the old key bytes and replace the value. In the first local test
+I had counted both copies of the key. See [the initial diagnostics](oracle/shared-checks.txt).
+The same twelve stock file inputs now exercise both paths via the shared
+map, including zero files, an empty path, non-ASCII and binary content.
+Separate cases exercise every truncation of a one-byte name and one-byte
+value, a malformed UTF-8 key, an unsorted duplicate and short capacities.
+
+The first review entry passed execution but failed Lean at a cutpoint.
+Moving two loops into span validation and rebasing helpers certified.
+The adapter now hands the original witness, raw artifact and converted
+plan to a single K call. K computes the digest, checks the header,
+prioritizes fail-closed unknowns, rebuilds admitted rows and reports
+the first mismatch. The six stock validation answers are byte strings.
+No witness operation in the Rust pin produces an exact-diag record.
+The public serde traits still belong to Rust, so the row stays partial.
+The shared plan converter now supplies derive, page, argument and
+resource tables for the active walk as well.
+
+Both new files rejected all eight sampled mutations after adding direct
+checks for an incomplete triple and empty prior witness. The final
+standalone replay in oracle/k.json includes those checks. The adapter
+probe includes four additional faults after the K call. Each flips one
+output byte in the generated binding for web_lower_artifact, web_lower_sha256,
+web_lower_publish or web_lower_review. This catches an adapter that calls K
+but ignores the bytes. I ran this extended probe against the library and
+bindings from the full check. See oracle/probe.json.

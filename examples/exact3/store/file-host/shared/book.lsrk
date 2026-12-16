@@ -1,0 +1,50 @@
+from "types.lsrk" import FhLedger, FhAction, FhEdit
+
+// The external recorder can cut with the last action unconfirmed.
+// Kinds are 1 open, 2 commit, 3 destroy. Commit mode zero is strict.
+pub record Recording:
+	book: FhLedger
+	pending: u32
+	highest: u64
+	number: u64
+
+pub fn recording_empty() -> Recording:
+	let book=FhLedger(actions: 0,promised: 0,strict: 0,destroyed: 0,epoch: 0)
+	return Recording(book:,pending: 0,highest: 0,number: 0)
+
+pub fn record_action(edit s: Recording, edit actions: Arena[FhAction], edits: Arena[FhEdit], a: FhAction) -> bool:
+	requires a.kind>0 and a.kind<=3
+	if s.pending!=0: return false
+	if a.kind==1:
+		if a.epoch<=s.highest: return false
+	else:
+		if s.book.epoch==0: return false
+	if a.kind==2:
+		if a.mode>1 or a.first>edits.len or a.count>edits.len-a.first: return false
+	if not actions.push(a): return false
+	if a.kind==1: s.highest=a.epoch
+	if a.kind==2: s.number+=1
+	s.book.actions=actions.len
+	s.pending=a.kind
+	return true
+
+pub fn record_ack(edit s: Recording, actions: Arena[FhAction], kind: u32, value: u64) -> bool:
+	if s.pending==0 or s.pending!=kind or actions.len==0 or actions.len!=s.book.actions: return false
+	if kind==1:
+		if value!=s.highest: return false
+		s.book.epoch=value
+		s.book.promised=actions.len
+	if kind==2:
+		if value!=s.number: return false
+		let a=actions.at(actions.len-1)
+		if a.mode==0:
+			s.book.promised=actions.len
+			s.book.strict=actions.len
+	if kind==3:
+		if value!=0: return false
+		s.book.epoch=0
+		s.book.strict=0
+		s.book.promised=actions.len
+		s.book.destroyed=actions.len
+	s.pending=0
+	return true

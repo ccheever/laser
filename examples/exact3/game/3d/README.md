@@ -11,7 +11,7 @@ fixes the build order and assigns each Rust path to one group.
 all thirteen groups. Of 142 Rust paths, 140 have integrated evidence,
 including all 41 source files and eight examples. The implementation
 has 9,723 K lines across 77 group files, 3 shared modules and the frozen
-schema. The 383 vendor files, generated bindings and scaffolding have
+schema. The 413 vendor files, generated bindings and scaffolding have
 separate counts.
 
 Of 93 Rust test paths, 90 are replayed and one has partial coverage.
@@ -49,6 +49,11 @@ The [shared interface](EXPORTS.md) covers model submissions, animation
 and socket work, and active playback. The [seam ledger](SEAMS.tsv)
 counts 4,266 distinct Rust lines. The last two entries overlap.
 [NEEDS.md](NEEDS.md) identifies external owners.
+
+The combined run used 383 provider files. A later merge brought that
+number to 413. The [provider comparison](oracle/provider-refresh.json)
+records both manifests and the identical K inputs to every production
+build and replay. The schema and vendor audit ran again on the 413 files.
 
 ## What K owns
 

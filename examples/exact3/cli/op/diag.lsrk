@@ -68,19 +68,25 @@ fn op_level(b: Slice[u8], t: Slice[u32], a: u32) -> u32:
 	if op_is(b:, t:, a:, key: b"\"none\""): return 2
 	return OP_BAD
 
-fn op_commands(b: Slice[u8], t: Slice[u32], roots,next: u32, edit seen: Slice[u32], edit dst: Slice[u8], at: u32) -> u32:
+fn op_commands(b: Slice[u8], t: Slice[u32], roots,next: u32, references: bool, edit seen: Slice[u32], edit dst: Slice[u8], at: u32) -> u32:
 	facets fuel
 	if next==0 or b[t[next]]!=91: return OP_BAD
 	var p=op_copy(edit dst:, p: at, s: b, lo: t[next], hi: t[next+1]-1)
 	var n: u32=0
+	// When returning handles, reserve one slot at each end per row.
+	// The head indexes argv for deduplication, the tail preserves ownership.
+	var capacity=seen.len
+	if references: capacity=seen.len/2
 	var item=next+4
 	while item<t[next+2]:
 		let cmd=op_member(b:, t:, a: item, key: b"argv")
-		if cmd==0 or n>=seen.len: return OP_BAD
+		if cmd==0 or n>=capacity: return OP_BAD
 		seen[n]=cmd
+		if references: seen[seen.len-1-n]=OP_BAD
 		n+=1
 		item=t[item+2]
 	for level in 0..<3:
+		var ordinal: u32=0
 		var a=op_every(b:, t:, roots:, a: 0)
 		while a!=0:
 			let fixes=op_member(b:, t:, a:, key: b"fixes")
@@ -95,8 +101,9 @@ fn op_commands(b: Slice[u8], t: Slice[u32], roots,next: u32, edit seen: Slice[u3
 					let why=op_member(b:, t:, a: f, key: b"title")
 					if argv==0 or why==0: return OP_BAD
 					if not op_seen(b:, t:, seen:, n:, a: argv):
-						if n>=seen.len: return OP_BAD
+						if n>=capacity: return OP_BAD
 						seen[n]=argv
+						if references: seen[seen.len-1-n]=ordinal
 						if n!=0: p=op_write(edit dst:, p:, s: b",")
 						n+=1
 						p=op_write(edit dst:, p:, s: b"{\"argv\":")
@@ -106,6 +113,10 @@ fn op_commands(b: Slice[u8], t: Slice[u32], roots,next: u32, edit seen: Slice[u3
 						p=op_write(edit dst:, p:, s: b",\"applicability\":")
 						p=op_emit(edit dst:, p:, b:, t:, a: app)
 						p=op_write(edit dst:, p:, s: b"}")
+				ordinal+=1
 				f=t[f+2]
 			a=op_every(b:, t:, roots:, a:)
+	if references:
+		if seen.len-n<3: return OP_BAD
+		seen[0]=n
 	return op_write(edit dst:, p:, s: b"]")

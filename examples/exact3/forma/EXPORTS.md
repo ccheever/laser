@@ -6,6 +6,26 @@ outlive its backing slice. Byte lengths and offsets are little-endian
 u32 on both targets. See [the sibling tests](shared/test_origins.lsrk)
 for construction, exact capacity, lookup and retry.
 
+## Consumer index
+
+Run `python3 oracle/vendor.py "$destination"` from Forma to stage the
+shared modules, parser and dependencies together. The file in the last
+column defines the entry points. Follow each interface link for the
+supporting files, loan lifetime and failure statuses.
+
+| Consumer | Interface | Entry module |
+|---|---|---|
+| contract/lower | [Design](#design) | [design.lsrk](shared/design.lsrk) |
+| contract/lower | [Folding](#folding) | [folding.lsrk](shared/folding.lsrk) |
+| contract/cli | [Design and Folding](#design-and-folding) | [generation.lsrk](shared/generation.lsrk) |
+| contract/lower | [Design package and override materialization](#design-package-and-override-materialization) | [materialize.lsrk](shared/materialize.lsrk) |
+| contract/cli | [DTCG and Pen](#dtcg-and-pen) | [transfer.lsrk](shared/transfer.lsrk) |
+
+`./shared/check.sh lower` and `./shared/check.sh cli` exercise the
+consumer imports. The transfer journal handles requests, baseline
+selection and replies. Its provider test still uses Rust for document
+conversion and edit planning.
+
 ## Source groups
 
 [shared/origins.lsrk](shared/origins.lsrk) defines `FormaOrigins`.
@@ -228,3 +248,160 @@ these same arenas. [The independent driver](oracle/lower.py) copies
 the module under the filename `cl_design.lsrk` for this test and uses
 lower's own flags operation unchanged. The test records the exact
 consumer hashes in [lower.json](shared/oracle/lower.json).
+
+## Design and Folding
+
+For `contract/cli` vendor [shared/generation.lsrk](shared/generation.lsrk)
+with [shared/folding.lsrk](shared/folding.lsrk), `forma_types.lsrk` and
+[digest.lsrk](vendor/base/digest.lsrk). The vendor command above also
+stages Design and materialization. The cache payload is a u32 index in
+one session's `Arena[FormaGeneration]`. Keep that arena and the design,
+table, folding and result loans alive together. The generation is the
+caller's u64 source version. Give each package its own source ID.
+
+The frozen fields in order are `generation` (u64), `source`, `design`,
+`fold`, `header`, `probe`, `themes` and `params` (u32), then `first`,
+`second`, `third` and `fourth` (u64, the SHA-256 in four little-endian
+loads). The source digest covers the exact input bytes, including line
+endings. A DTCG export's header digest is a separate value.
+
+* `forma_generation_create(edit rows, generation, source, text,
+  designs, design)` publishes a parsed revision using the materialized
+  design index. Use the same source text that supplied the parser.
+  `forma_generation_find(rows, generation, source)` looks it up. Both
+  use 0xffffffff on failure. Duplicate identities cannot replace a
+  cached revision. `forma_generation_current(rows, index, generation)`
+  checks the handle before borrowing fields.
+* `forma_generation_bind(edit rows, index, generation, folds, fold,
+  probe, results)` attaches a finished admitted fold once. It checks
+  the design, probe, tuple count, bounds and refusal count before
+  publication. An absent or stale answer leaves the parse usable.
+* `forma_generation_entry(rows, index, generation, tables, param,
+  ordinal)` returns the materialized frame for the zero-based theme
+  declaration or, when `param` is true, override. Zero is a miss.
+  Its counted name is at +36. Read +4 for the origin source and +8
+  and +12 for declaration and value handles in the original Design.
+* `forma_generation_value(rows, index, generation, results, name,
+  tuple)` returns the Folding value row or zero. For parameters pass
+  the resolved token name, with its home prefix. The returned row
+  includes numeric bits as well as the CSS spelling.
+* `forma_generation_digest(rows, index, generation, hex, edit dst)`
+  writes 32 SHA-256 bytes for the parse cache or, with `hex` true,
+  64 lowercase hexadecimal bytes for the server. A short buffer or
+  stale handle returns zero without writing.
+
+Run `./shared/check.sh cli` beside contract/cli to exercise its cache
+with a real selected parameter, a package token and the two original
+locations. The [consumer](oracle/cli.py) compares the source digest
+with an independent SHA-256 calculation and rejects stale reads.
+
+## DTCG and Pen
+
+Vendor [shared/transfer.lsrk](shared/transfer.lsrk) with the Design and
+Folding dependencies above. This is the K request and completion API
+for `contract/cli`. It selects the baseline, preserves the caller's
+revision and publishes the exact provider result. The exporter, DTCG
+and Pen readers and edit planner are separate providers. Until the
+corresponding groups land, the differential caller uses their stock
+Rust implementations. Publishing a transfer does not by itself give
+an importer or exporter coverage.
+
+`FormaBaseline` contains five u32 handles in order, `file`, `digest`,
+`keys`, `axes` and `mapping`. Intern equal values to the same handle
+across the request. Use the export header's digest, the context name
+set, the axes and the complete context map respectively. 0xffffffff
+means absent. Keep file handles, input slices and the seven output
+tables alive as long as the journal. A table may be empty.
+
+`FormaTransfer` holds `generation` (u64), then u32 fields `revision`,
+`serial`, `design`, `fold`, `op`, `phase`, `files`, `prefix`, `baseline`,
+`output` and `diagnostics`, then the frozen `FormaImport` record.
+`answer` holds the operations, offers, unmapped entries, count,
+dial changes, pins and notes in that order. Use a distinct serial
+for every request in a generation.
+
+1. `forma_transfer_create(rows, revision, generation, serial)` borrows
+   the generation's parse and fold. Phase 0 accepts a request. Phase 9
+   means stale or absent.
+2. Select one of the four operations below. False leaves the request
+   unchanged. A true result moves it to phase 1 for a provider, or
+   records a specific baseline refusal.
+3. Complete phase 1 with `forma_transfer_exported(edit job, generation,
+   output)` for the DTCG text handle, `forma_transfer_imported(edit job,
+   generation, answer)` for an import, or `forma_transfer_refuse(edit
+   job, generation, diagnostics)` for errors. Phase 2 requests the
+   Pen marks against the current design and returned operations.
+   `forma_transfer_marks(edit job, generation, present, dials, pins)`
+   replaces the two columns only when the mark provider succeeds.
+4. `forma_transfer_publish(edit rows, job)` appends a complete answer
+   (phase 3), provider refusal (4) or baseline refusal (6 through 8).
+   `forma_transfer_find(rows, generation, serial)` retrieves it. Both
+   return the journal index or 0xffffffff on failure. No pending
+   result is visible. Reusing a serial cannot replace an older answer.
+
+| Operation | Inputs and result |
+|---|---|
+| `forma_export_dtcg(edit job)` | Op 1 requires an admitted fold. The output handle names the complete DTCG document. |
+| `forma_export_reimport_against(edit job, incoming, explicit, kept, fresh)` | Op 2 takes baseline projections. `explicit` is an index in `kept` or all ones. An explicit file must match the current axes and context map. Otherwise try newest kept first, then fresh. A missing digest permits one distinct candidate with matching keys. Phases 6, 7 and 8 mean missing, ambiguous and incompatible respectively. |
+| `forma_import_dtcg_import_with(edit job, files, prefix, baseline)` | Op 3 borrows the ordered name and text pairs and resolved prefix. The caller's baseline stays attached to the result. |
+| `forma_import_dtcg_pen_import_with(edit job, file, prefix, baseline)` | Op 4 uses one named Pen source. Marking happens before the import can be published. |
+
+The [provider probe](shared/oracle/transfer.rs) exports a checked
+design and exercises explicit, kept and fresh baselines, a DTCG
+dimension and a Pen colour. The [K caller](oracle/transfers.py)
+checks the text and all seven table handles against those replies.
+
+## CSS sheet and first theme block
+
+Vendor [shared/sheet.lsrk](shared/sheet.lsrk). `FormaSheet` holds
+`source`, `first`, `used` and `tail` in that order. All four fields are
+u32. `forma_sheet_create(deep, tail)` initializes the source count
+with the number of deep declarations. Pass true for Tailwind.
+`forma_sheet_append(edit book, s, at, edit rows)` consumes a declaration
+count and two counted byte strings for the context and any selector
+reply. Only a nested-selector context has a reply. Pass the next input
+offset it returns to the following call. A zero return leaves the
+published rows intact. `forma_sheet_find(book, seq)` takes a zero-based
+block number and returns its word offset plus one, or zero for a miss.
+Each row stores the action, block offset, payload offset, flags and
+exclusive end. Actions in order are skip, report, Tailwind entry and
+shadcn declaration. `first` is the first theme block's ordinal plus
+one or zero if absent. Both [CSS adapters](themes/oracle/adapter/css.rs)
+consume the commands produced by [sheet.lsrk](themes/sheet.lsrk).
+
+## shadcn literal fallback
+
+Vendor [shared/literal.lsrk](shared/literal.lsrk). Call
+`forma_shadcn_literal(phase, raw, reply, present, edit dst)` starting
+at phase zero with no reply. The first byte of a nonempty result is
+the next request. Tags 1 and 3 read the remaining bytes as a colour.
+Tag 2 requests the legacy HSL spelling. Return the tag as the phase,
+the provider's bytes as the reply and the success flag as present.
+Tag 4 completes with the remaining bytes. A zero return refuses the
+literal. The all-ones u32 requests more storage. The [K adapter](themes/literal.lsrk)
+performs the spelling request locally.
+
+## shadcn draft replies
+
+Vendor [shared/drafts.lsrk](shared/drafts.lsrk). `FormaDraftRequests`
+holds two u32 fields, `field` and `left`. Start with `forma_draft_create()`.
+`forma_draft_next(edit book, s, failed)` returns the next counted value
+field or zero at completion. Start with false and then pass whether
+the last bare-value callback failed. One failure skips the rest of
+that group. Use a trusted selection stream of owner ordinals, a
+diagnostic and, when the diagnostic is empty, a list of theme and
+value pairs. `forma_draft_member(data, group, index)` reads an owner
+ordinal from the review packet or returns the all-ones u32 on a miss.
+The [reply builder](themes/replies.lsrk) owns the checked values and
+the first failure of each group.
+
+## shadcn theme axis
+
+Vendor [shared/axis.lsrk](shared/axis.lsrk). `FormaThemeAxis` has
+two u32 fields, `values` and `end`. Start with a loan of at least
+13 bytes for `forma_theme_axis_create(edit dst)`. The import owns
+the name `theme` even with an empty list. For each validated unique
+target use `forma_theme_axis_append(edit axis, name, edit dst)`.
+The first also inserts `default`. A short loan returns false and
+keeps the old prefix. `forma_theme_axis_find(axis, data, i)` returns
+the counted name offset by zero-based index or zero if absent.

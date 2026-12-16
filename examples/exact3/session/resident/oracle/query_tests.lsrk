@@ -1,0 +1,25 @@
+pub fn test_ses_resident_settled_capacity() -> bool:
+	var scratch: FixedArray[u8,64]=fixed_new()
+	scratch[0]=91
+	let short=ses_resident_settled(ticket: 0, outstanding: false, held: true, edit dst: scratch.as_mut_slice().take_mut(16))
+	if short!=4294967313 or scratch[0]!=91: return false
+	let exact=ses_resident_settled(ticket: 0, outstanding: false, held: true, edit dst: scratch.as_mut_slice().take_mut(17))
+	if exact!=17 or not scratch.as_slice().eq_at(0,b"request 0 settled"): return false
+	let missing=ses_resident_settled(ticket: 18446744073709551615, outstanding: false, held: false, edit dst: scratch.as_mut_slice())
+	if missing!=21474836524 or not scratch.as_slice().eq_at(0,b"no request 18446744073709551615 was released"): return false
+	let pending=ses_resident_settled(ticket: 41, outstanding: true, held: false, edit dst: scratch.as_mut_slice())
+	return pending==21474836502 and scratch.as_slice().eq_at(0,b"request 41 outstanding")
+
+pub fn test_ses_resident_style_queries() -> bool:
+	if ses_resident_selector(b"node 41")!=41 or ses_resident_selector(b"-0")!=4294967296: return false
+	if ses_resident_selector(b"4294967298")!=4294967296: return false
+	if ses_resident_selector(b"node +0041")!=41 or ses_resident_selector(b"0")!=0: return false
+	if ses_resident_selector(b"4294967295")!=4294967295: return false
+	if ses_resident_selector(b"node 4294967296")!=4294967296: return false
+	if ses_resident_selector(b"node ")!=4294967296 or ses_resident_selector(b"-1")!=4294967296: return false
+	if ses_resident_selector(b"node  2")!=4294967296 or ses_resident_selector(b"save")!=4294967296: return false
+	var invalid: FixedArray[u8,1]=fixed_new()
+	invalid[0]=255
+	if ses_resident_selector(invalid.as_slice())!=4294967297: return false
+	if ses_resident_needs_layout(b"row_gap_") or ses_resident_needs_layout(b"padding"): return false
+	return ses_resident_needs_layout(b"row_gap")

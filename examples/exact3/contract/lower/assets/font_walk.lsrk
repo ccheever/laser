@@ -1,0 +1,78 @@
+// A pending visit refers to an authored use, the enclosing visit and
+// the lexical environment in which to resolve identifiers. Scope zero
+// is empty. Other scopes are one plus the visit of a let expression.
+record ClAssetBranch:
+  id: u32
+  parent: u32
+  scope: u32
+
+fn cl_assets_same_binding(ranges: Slice[u32], text: Slice[u8], a,b: u32) -> bool:
+  if a>=ranges.len/2 or b>=ranges.len/2: return false
+  return cl_same(a: text.take(ranges[a*2+1]).tail(ranges[a*2]),b: text.take(ranges[b*2+1]).tail(ranges[b*2]))
+
+// Emit (node, opcode) in choice order. With leaves set, a let-bound
+// identifier follows its initializer in the environment before the let.
+// Otherwise return the prefix tree for literal-family admission.
+@export_abi
+pub fn cl_assets_font_walk(rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], text: Slice[u8], leaves: bool, edit selected: Slice[u32]) -> u32:
+  facets fuel
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  var uses: Arena[ClSyntaxUse]=arena_new(0)
+  let lease=cl_assets_open(rows:,cells:,ranges:,kinds:,edges:,text:,edit entries:,edit links:,edit uses:)
+  if lease.generation==0 or uses.len==0: return CL_NONE
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var indices: Arena[u32]=arena_new(0)
+  var pending: Arena[ClAssetBranch]=arena_new(0)
+  if not pending.push(ClAssetBranch(id: 0,parent: CL_NONE,scope: 0)): return CL_NONE
+  var n: u32=0
+  while pending.len!=0:
+    let step=pending.at(pending.len-1)
+    pending.pop()
+    if step.scope==CL_NONE: return CL_NONE
+    let id=cl_syntax_find(lease:,uses:,id: step.id)
+    if id==CL_NONE: return CL_NONE
+    let visit=cl_syntax_visit(lease:,uses:,edit visits:,id:,parent: step.parent,scope: step.scope)
+    if visit==CL_NONE or not indices.push(id): return CL_NONE
+    let node=visits.at(visit).node
+    let expr=cs_expr_read(lease:,edit entries:,cells:,node:)
+    var op: u32=5
+    if expr.tag==14 or expr.tag==15:
+      if id+1>=uses.len: return CL_NONE
+      let left=uses.at(id+1).end
+      if left>=uses.len: return CL_NONE
+      let right=uses.at(left).end
+      if not pending.push(ClAssetBranch(id: right,parent: visit,scope: step.scope)): return CL_NONE
+      if not pending.push(ClAssetBranch(id: left,parent: visit,scope: step.scope)): return CL_NONE
+      if leaves: continue
+      op=expr.tag-13
+    else if expr.tag==22:
+      if id+1>=uses.len: return CL_NONE
+      let body=uses.at(id+1).end
+      if not pending.push(ClAssetBranch(id: body,parent: visit,scope: visit+1)): return CL_NONE
+      if leaves: continue
+      op=3
+    else if expr.tag==7 and leaves:
+      var scope=step.scope
+      var bound=false
+      while scope!=0:
+        let binder=indices.at(scope-1)
+        scope=visits.at(scope-1).scope
+        if cl_assets_same_binding(ranges:,text:,a: uses.at(binder).name,b: expr.name):
+          if not pending.push(ClAssetBranch(id: binder+1,parent: visit,scope:)): return CL_NONE
+          bound=true
+          break
+      if bound: continue
+    else if expr.tag==1:
+      op=0
+    else if expr.tag==2:
+      op=4
+      let limit=uses.at(id).end
+      for j in id+1..<limit:
+        let child=cs_expr_read(lease:,edit entries:,cells:,node: uses.at(j).node)
+        if child.tag!=1: op=5
+    if n>=selected.len/2: return CL_NONE-2
+    selected[n*2]=node
+    selected[n*2+1]=op
+    n+=1
+  return n

@@ -1,0 +1,24 @@
+// One row per declaration, in input order. The caller keeps the actual
+// name, file, path and the interned facts whose range the row names.
+@export_abi
+pub fn gdr_asset(path: Slice[u8], kind, generated, line, first, count, facts: u32) -> GdrAsset:
+	var a=GdrAsset(code: 0, handle: 0, key: 0, kind:, generated:, line:, first:, count:)
+	if not gd_utf8(path) or first>facts or count>facts-first:
+		a.code=1
+		return a
+	if kind!=3:
+		a.handle=gd_fnv1a(path)
+		return a
+	var split: u32=0
+	for i in 0..<path.len:
+		if path[i]==35: split=i+1
+	if split==0:
+		a.code=2
+		return a
+	a.handle=gd_fnv1a(path.take(split-1))
+	a.key=as_u32(gd_fnv1a(path.tail(split)))&0x7fffffff
+	return a
+
+@export_abi
+pub fn gdr_facts(clause: Slice[u8]) -> bool:
+	return clause.len==5 and clause.eq_at(0,b"facts")

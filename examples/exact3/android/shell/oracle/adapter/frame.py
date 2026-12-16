@@ -28,18 +28,10 @@ def patch(data,replace,adapter):
         }
     }
     fn can_drain(&self)->bool {
-        ash::ash_can_drain(self.inbox.pending(),!self.lifecycle.is_empty(),self.lifecycle_overflow!=0,
+        ash::ash_can_drain(self.inbox.pending(),!self.lifecycle.is_empty(),self.delivery.overflow!=0,
                            self.inputs.pending(),self.windows.can_drain()).unwrap()
     }
 
-''')
-    data=replace(data,'            let deferred =','                Arc::make_mut(&mut self.deferred_focus).push_back', '''            let backlog=!self.deferred_focus.is_empty();
-            let admitted=!backlog && Arc::make_mut(&mut self.inputs).focus(focused,input_ns,stamp.at_ns);
-            let effect=ash::ash_defer(backlog,admitted,focused,u32::try_from(self.inputs.len()).unwrap()).unwrap();
-            if effect&1!=0 {
-''')
-    data=replace(data,'            if !focused {','        if accepted {', '''            if effect&2!=0 {self.loss_waits=effect&4!=0}
-        }
 ''')
     data=replace(data,'                let held = !state.inbox.revokes_hold()', '            }\n        }\n        self.admit_input', '''                let revoked=state.inbox.revokes_hold();
                 match ash::ash_repeat(revoked,!revoked && state.inputs.holds_key(key),key.repeat_count).unwrap() {
@@ -63,7 +55,7 @@ def patch(data,replace,adapter):
             let mut lifecycle_overflow=0;
             let mut inputs_pending=false;
             for step in 0.. {
-                match ash::ash_frame(step,state.inputs.pending(),state.loss_waits).unwrap() {
+                match ash::ash_frame(step,state.inputs.pending(),state.delivery.loss_waits).unwrap() {
                     0=>break,
                     1=>self.0.apply_lifecycle(state),
                     2=>handoff=Some(state.windows.drain()),
@@ -74,16 +66,18 @@ def patch(data,replace,adapter):
                         }
                         inputs_pending=state.inputs.pending();
                     }
-                    5=>lifecycle=state.lifecycle.take_prefix(state.save_suffix.take()),
-                    6=>state.loss_waits=false,
-                    7=>lifecycle_overflow=std::mem::take(&mut state.lifecycle_overflow),
+                    5=>{
+                        let n=ash::ash_prefix(&mut state.delivery,state.lifecycle.len() as u32).unwrap();
+                        lifecycle=state.lifecycle.take_prefix(Some(n as usize))
+                    },
+                    6|7=>lifecycle_overflow=ash::ash_overflow(&mut state.delivery,true,0).unwrap() as usize,
                     8=>state.inbox.delivered(lifecycle.len()),
                     _=>unreachable!()
                 }
             }
             let handoff=handoff.unwrap();
 ''')
-    data=data.replace('state.lifecycle_overflow.saturating_add(overflow)', 'ash::ash_saturate(state.lifecycle_overflow as u64,overflow as u64).unwrap() as usize')
+    data=data.replace('state.lifecycle_overflow = state.lifecycle_overflow.saturating_add(overflow);', 'ash::ash_overflow(&mut state.delivery,false,overflow as u64).unwrap();')
     data=data.replace('if state.inbox.closed || state.product_claimed {', 'if !ash::ash_writable(true,state.inbox.closed,state.product_claimed).unwrap() {')
     data=data.replace('if state.inbox.closed || state.windows.density == Some(density) {',
                       'if !ash::ash_writable(true,state.inbox.closed,state.windows.density==Some(density)).unwrap() {')

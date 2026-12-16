@@ -1,0 +1,267 @@
+// The account origin envelope (collection/account.rs): an origin
+// collection plan beside its sole-copy policy. The generated constants
+// (ACCOUNT_ORIGIN_DIGEST, ACCOUNT_POLICY_KEEP_SEALED and the block
+// order [0, 1]: settings, then origin) are those envelopes/account.lsrk
+// writes for build/account_origin.rs.
+const PLAN_ACCOUNT_ORIGIN_DIGEST: u64=16859081972234753611
+const PLAN_ACCOUNT_POLICY_KEEP_SEALED: u8=0
+const PLAN_ACCOUNT_TYPE_STRING: u8=2
+const PLAN_ACCOUNT_TYPE_RECORD: u8=6
+
+// AccountPartition::keep_sealed. A partition is its policy byte.
+fn plan_account_keep_sealed() -> PlanAccountPartition:
+	facets no_gc
+	return PlanAccountPartition(policy: PLAN_ACCOUNT_POLICY_KEEP_SEALED)
+
+// The string id of the first fetch whose source is a host account
+// source, or PLAN_NONE.
+fn plan_account_fetched(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText]) -> u32:
+	facets no_gc, fuel
+	let fetches=tables.at(PLAN_TABLE_FETCHES)
+	let sources=tables.at(PLAN_TABLE_SOURCES)
+	let n=fetches.rows
+	for i in 0..<n:
+		let source=plan_fetches_read(t: fetches, cells:, data:, id: i).source
+		if source<sources.rows:
+			let name=plan_sources_read(t: sources, cells:, data:, id: source).name.index
+			let at=plan_account_span(spans:, id: name)
+			if plan_is_account_source(data.tail(at.offset).take(at.len)): return name
+	return PLAN_NONE
+
+// Whether a type is a nonempty record of the account's public fields.
+fn plan_account_projected(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], ty: u32) -> bool:
+	facets no_gc, fuel
+	let types=tables.at(PLAN_TABLE_TYPES)
+	let fields=tables.at(PLAN_TABLE_FIELDS)
+	if ty>=types.rows: return false
+	let row=plan_types_read(t: types, cells:, data:, id: ty)
+	if row.kind.wire!=PLAN_ACCOUNT_TYPE_RECORD or row.fields.len==0: return false
+	if row.fields.start>fields.rows or row.fields.len>fields.rows-row.fields.start: return false
+	let n=row.fields.len
+	let start=row.fields.start
+	for i in 0..<n:
+		let field=plan_fields_read(t: fields, cells:, data:, id: start+i)
+		let at=plan_account_span(spans:, id: field.name.index)
+		if plan_account_field(data.tail(at.offset).take(at.len))!=as_u32(PLAN_ACCOUNT_TYPE_STRING): return false
+		if field.ty>=types.rows or plan_types_read(t: types, cells:, data:, id: field.ty).kind.wire!=PLAN_ACCOUNT_TYPE_STRING: return false
+	return true
+
+// 0 for no exactAccount resource, 1 when every one projects the
+// account's public fields, 2 when one does not.
+fn plan_account_projection(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText]) -> u32:
+	facets no_gc, fuel
+	let resources=tables.at(PLAN_TABLE_RESOURCES)
+	let n=resources.rows
+	var found: u32=0
+	for i in 0..<n:
+		let row=plan_resources_read(t: resources, cells:, data:, id: i)
+		let at=plan_account_span(spans:, id: row.source.index)
+		if plan_account_same(a: data.tail(at.offset).take(at.len), b: b"exactAccount"):
+			if not plan_account_projected(tables:, cells:, data:, spans:, ty: row.ty): return 2
+			found=1
+	return found
+
+// AccountPartition::validate. Refusals name the declaration, whose text
+// indexes the collection envelope. An AccountFetch refusal's source
+// indexes the plan's data.
+fn plan_account_partition_validate(partition: PlanAccountPartition, d: PlanDeclaration, tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText]) -> PlanCollectionError:
+	facets no_gc, fuel
+	if d.authority!=PLAN_COLLECTION_ORIGIN or d.served!=PLAN_NONE: return plan_collection_status(name: d.name, reason: PLAN_REFUSE_AUTHORITY)
+	if partition.policy!=PLAN_ACCOUNT_POLICY_KEEP_SEALED: return plan_collection_status(name: d.name, reason: PLAN_REFUSE_ACCOUNT_POLICY)
+	let fetched=plan_account_fetched(tables:, cells:, data:, spans:)
+	if fetched!=PLAN_NONE:
+		var e=plan_collection_status(name: d.name, reason: PLAN_REFUSE_ACCOUNT_FETCH)
+		e.refusal.source=plan_account_span(spans:, id: fetched)
+		return e
+	let projection=plan_account_projection(tables:, cells:, data:, spans:)
+	if projection==2: return plan_collection_status(name: d.name, reason: PLAN_REFUSE_ACCOUNT_PROJECTION)
+	if projection==0: return plan_collection_status(name: d.name, reason: PLAN_REFUSE_ACCOUNT_SOURCE)
+	return plan_collection_status(name: d.name, reason: 0)
+
+// One length-prefixed block of a two-block frame.
+fn plan_account_block(edit dst: Arena[u8], part: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not plan_writer_u32(edit dst:, v: part.len): return false
+	return plan_writer_bytes(edit dst:, b: part)
+
+fn plan_account_copy_bytes(src: Arena[u8], edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	let n=src.len
+	for i in 0..<n:
+		if not dst.push(src.at(i)): return false
+	return true
+
+// The frame Rust writes: magic, digest, then each block in the
+// generated order [0, 1] with its u32 length.
+fn plan_account_frame_write(digest: u64, settings: Slice[u8], inner: Arena[u8], edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	let mark=dst.len
+	if not plan_writer_bytes(edit dst:, b: b"EXCL"): return plan_writer_rollback(edit dst:, mark:)
+	if not plan_writer_u64(edit dst:, v: digest): return plan_writer_rollback(edit dst:, mark:)
+	if not plan_account_block(edit dst:, part: settings): return plan_writer_rollback(edit dst:, mark:)
+	if not plan_writer_u32(edit dst:, v: inner.len): return plan_writer_rollback(edit dst:, mark:)
+	if not plan_account_copy_bytes(src: inner, edit dst:): return plan_writer_rollback(edit dst:, mark:)
+	return true
+
+// AccountFrameWork, Rust's development-only account-work counters, as
+// words in this order: encodes, blocks, site visits, frame site visits,
+// payload bytes and frame bytes. from_plan_account adds blocks, payload
+// and frame bytes and the frame's visits; frame_work_read takes encodes
+// and visits from the declaration's work counters. Rust keeps them in
+// the plan; here the caller holds them beside it.
+const PLAN_ACCOUNT_FRAME_WORK: u32=6
+
+fn plan_account_frame_work_clear(edit frame_work: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if frame_work.len<PLAN_ACCOUNT_FRAME_WORK: return false
+	let n=frame_work.len
+	for i in 0..<n:
+		frame_work[i]=0
+	return true
+
+fn plan_account_frame_work_read(sites: PlanWriteSites, work: Arena[u64], edit frame_work: Slice[u64]) -> bool:
+	facets no_gc
+	if frame_work.len<PLAN_ACCOUNT_FRAME_WORK: return false
+	frame_work[0]=plan_write_sites_encodes(sites:, work:)
+	frame_work[2]=plan_write_sites_visits(sites:, work:)
+	return true
+
+// CollectionPlan::from_plan_account. On success dst holds the account
+// frame and opened carries the partition. The origin envelope is
+// written to the caller's origin arena first; the frame copies it. Any
+// refusal leaves dst as it was and opened unaccounted. A frame_work of
+// PLAN_ACCOUNT_FRAME_WORK words receives the frame's counters on
+// success; an empty one records nothing.
+fn plan_collection_plan_from_plan_account(header: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, bytes, code, source: Slice[u8], d: PlanDeclaration, sites: Arena[PlanWriteSite], edit work: Arena[u64], parts: Arena[PlanServedPart], texts: Arena[PlanText], partition: PlanAccountPartition, edit body: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit origin: Arena[u8], edit dst: Arena[u8], edit opened: PlanCollectionPlan, edit frame_work: Slice[u64]) -> PlanCollectionError:
+	facets no_gc, fuel
+	origin.clear()
+	var candidate=opened
+	let e=plan_collection_plan_from_plan(header:, tables:, cells:, data:, spans:, text:, bytes:, code:, source:, d:, sites:, edit work:, parts:, texts:, edit body:, edit scratch:, edit map:, edit dst: origin, edit opened: candidate)
+	if e.tag!=0: return e
+	let inner=plan_write_sites_visits(sites: d.sites, work:)
+	let refused=plan_account_partition_validate(partition:, d:, tables:, cells:, data:, spans:)
+	if refused.tag!=0: return refused
+	var settings: Arena[u8]=arena_new(0)
+	if not plan_env_write_account(edit dst: settings, item: partition): return plan_collection_format(plan_error(tag: PLAN_CAPACITY, x: 0, y: 0))
+	let mark=dst.len
+	if not plan_account_frame_write(digest: PLAN_ACCOUNT_ORIGIN_DIGEST, settings: settings.as_slice(), inner: origin, edit dst:):
+		return plan_collection_format(plan_error(tag: PLAN_CAPACITY, x: 0, y: 0))
+	if frame_work.len>=PLAN_ACCOUNT_FRAME_WORK:
+		frame_work[1]=frame_work[1]+%2
+		frame_work[4]=frame_work[4]+%as_u64(settings.len)+%as_u64(origin.len)
+		frame_work[3]=plan_write_sites_visits(sites: d.sites, work:)-%inner
+		frame_work[5]=as_u64(dst.len-mark)
+	candidate.account=as_u32(partition.policy)
+	opened=candidate
+	return e
+
+// account_parts: the partition and the origin block of an account
+// frame, or the frame's format error. The origin is a range of data.
+fn plan_account_parts(data: Slice[u8], edit partition: PlanAccountPartition, edit origin: PlanBytes) -> PlanCollectionError:
+	facets no_gc, fuel
+	var r=plan_sticky_new(plan_reader_new())
+	let magic=plan_reader_bytes(edit r:, data:, n: 4)
+	if plan_sticky_failed(r): return plan_collection_format(r.error)
+	if base_compare(a: data.tail(magic.offset).take(magic.len), b: b"EXCL")!=0: return plan_collection_format(plan_error(tag: PLAN_BAD_MAGIC, x: 0, y: 0))
+	let digest=plan_reader_u64(edit r:, data:)
+	if plan_sticky_failed(r): return plan_collection_format(r.error)
+	if digest!=PLAN_ACCOUNT_ORIGIN_DIGEST: return plan_collection_format(plan_error(tag: PLAN_FORMAT_DIGEST_MISMATCH, x: PLAN_ACCOUNT_ORIGIN_DIGEST, y: digest))
+	let n=plan_reader_u32(edit r:, data:)
+	let settings=plan_reader_bytes(edit r:, data:, n: as_u64(n))
+	if plan_sticky_failed(r): return plan_collection_format(r.error)
+	let block=data.tail(settings.offset).take(settings.len)
+	var inner=plan_sticky_new(plan_reader_new())
+	let read=plan_env_read_account(edit r: inner, data: block)
+	if plan_sticky_failed(inner): return plan_collection_format(inner.error)
+	let left=plan_reader_remaining(r: inner, data: block)
+	if left!=0: return plan_collection_format(plan_error(tag: PLAN_TRAILING_BYTES, x: as_u64(left), y: 0))
+	let size=plan_reader_u32(edit r:, data:)
+	let whole=plan_reader_bytes(edit r:, data:, n: as_u64(size))
+	if plan_sticky_failed(r): return plan_collection_format(r.error)
+	let rest=plan_reader_remaining(r:, data:)
+	if rest!=0: return plan_collection_format(plan_error(tag: PLAN_TRAILING_BYTES, x: as_u64(rest), y: 0))
+	partition=read
+	origin=whole
+	return plan_collection_status(name: plan_collection_empty_text(), reason: 0)
+
+// The product reader decode_account is given: 0 decode_flat, 1 decode,
+// 2 decode_served_extended, 3 decode_extended (Rust passes a fn).
+fn plan_collection_plan_read(reader: u32, source: Slice[u8], admission: u32, charged: bool, edit normalized: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit opened: PlanCollectionPlan, edit view: PlanCodecView, edit spans: Arena[PlanText], edit tables: Arena[PlanTable], edit cells: Arena[u64], edit sites: Arena[PlanWriteSite], edit work: Arena[u64], edit parts: Arena[PlanServedPart], edit texts: Arena[PlanText], edit visits, edit instructions: u32) -> PlanCollectionError:
+	facets no_gc, fuel
+	let extended=reader>=2
+	let projected=reader==1 or reader==3
+	return plan_collection_plan_decode_with(source:, admission:, extended:, projected:, charged:, edit normalized:, edit scratch:, edit map:, edit opened:, edit view:, edit spans:, edit tables:, edit cells:, edit sites:, edit work:, edit parts:, edit texts:, edit visits:, edit instructions:)
+
+// CollectionPlan::decode_account. Once the frame is read, origin
+// receives the origin block's range in source; the declaration's texts
+// and a refusal's name index that block. The decoded tables index normalized. A refusal after the
+// read releases what the read stored, as a failed read does.
+fn plan_collection_plan_decode_account(source: Slice[u8], admission, reader: u32, charged: bool, edit normalized: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit opened: PlanCollectionPlan, edit view: PlanCodecView, edit spans: Arena[PlanText], edit tables: Arena[PlanTable], edit cells: Arena[u64], edit sites: Arena[PlanWriteSite], edit work: Arena[u64], edit parts: Arena[PlanServedPart], edit texts: Arena[PlanText], edit visits, edit instructions: u32, edit partition: PlanAccountPartition, edit origin: PlanBytes) -> PlanCollectionError:
+	facets no_gc, fuel
+	var read=plan_account_keep_sealed()
+	var block=PlanBytes(offset: 0, len: 0)
+	let framed=plan_account_parts(data: source, edit partition: read, edit origin: block)
+	if framed.tag!=0: return framed
+	origin=block
+	let inner=source.tail(block.offset).take(block.len)
+	let mark=work.len
+	var candidate=opened
+	var staged=view
+	let e=plan_collection_plan_read(reader:, source: inner, admission:, charged:, edit normalized:, edit scratch:, edit map:, edit opened: candidate, edit view: staged, edit spans:, edit tables:, edit cells:, edit sites:, edit work:, edit parts:, edit texts:, edit visits:, edit instructions:)
+	if e.tag!=0: return e
+	let refused=plan_account_partition_validate(partition: read, d: candidate.declaration, tables:, cells:, data: normalized.take(normalized.len), spans:)
+	if refused.tag!=0:
+		let _=plan_account_release(mark:, edit work:, edit spans:, edit tables:, edit cells:, edit sites:, edit parts:, edit texts:)
+		return refused
+	candidate.account=as_u32(read.policy)
+	opened=candidate
+	view=staged
+	partition=read
+	return e
+
+fn plan_account_release(mark: u32, edit work: Arena[u64], edit spans: Arena[PlanText], edit tables: Arena[PlanTable], edit cells: Arena[u64], edit sites: Arena[PlanWriteSite], edit parts: Arena[PlanServedPart], edit texts: Arena[PlanText]) -> bool:
+	facets no_gc, fuel
+	while work.len>mark:
+		work.pop()
+	spans.clear()
+	tables.clear()
+	cells.clear()
+	sites.clear()
+	parts.clear()
+	texts.clear()
+	return true
+
+// The frame digest at bytes 4..12, or false when shorter.
+fn plan_account_digest_is(source: Slice[u8], digest: u64) -> bool:
+	facets no_gc
+	if source.len<12: return false
+	return source.read_u64_le(4)==digest
+
+// CollectionPlan::decode_with_account: an account frame by
+// decode_account, any other envelope by the reader. origin is the whole
+// source for the latter.
+fn plan_collection_plan_decode_with_account(source: Slice[u8], admission, reader: u32, charged: bool, edit normalized: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit opened: PlanCollectionPlan, edit view: PlanCodecView, edit spans: Arena[PlanText], edit tables: Arena[PlanTable], edit cells: Arena[u64], edit sites: Arena[PlanWriteSite], edit work: Arena[u64], edit parts: Arena[PlanServedPart], edit texts: Arena[PlanText], edit visits, edit instructions: u32, edit origin: PlanBytes) -> PlanCollectionError:
+	facets no_gc, fuel
+	if plan_account_digest_is(source:, digest: PLAN_ACCOUNT_ORIGIN_DIGEST):
+		var partition=plan_account_keep_sealed()
+		return plan_collection_plan_decode_account(source:, admission:, reader:, charged:, edit normalized:, edit scratch:, edit map:, edit opened:, edit view:, edit spans:, edit tables:, edit cells:, edit sites:, edit work:, edit parts:, edit texts:, edit visits:, edit instructions:, edit partition:, edit origin:)
+	origin=PlanBytes(offset: 0, len: source.len)
+	return plan_collection_plan_read(reader:, source:, admission:, charged:, edit normalized:, edit scratch:, edit map:, edit opened:, edit view:, edit spans:, edit tables:, edit cells:, edit sites:, edit work:, edit parts:, edit texts:, edit visits:, edit instructions:)
+
+// CollectionPlan::needs_account_classification: computed at the first
+// ask and kept in the low two bits of classification (1 no, 2 yes).
+// The bits above count the computations, as Rust's development-only
+// classifications() does.
+fn plan_collection_plan_needs_account_classification(edit opened: PlanCollectionPlan, tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], code: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let answer=opened.classification&3
+	if answer!=0: return answer==2
+	let needs=plan_needs_account_classification(tables:, cells:, data:, spans:, code:)
+	var next: u32=1
+	if needs: next=2
+	opened.classification=((opened.classification>>2)+1)<<2|next
+	return needs
+
+fn plan_collection_plan_classifications(opened: PlanCollectionPlan) -> u32:
+	facets no_gc
+	return opened.classification>>2

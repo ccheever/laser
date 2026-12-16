@@ -1,0 +1,165 @@
+from "design.lsrk" import ClDesignState, cl_design_note, cl_design_prepare, cl_design_publish, cl_design_cached
+from "forma_types.lsrk" import FormaDesign
+from "types.lsrk" import ClTokens
+
+// Flat wire order is touched names, (reference, owner) pairs and
+// literal texts by row. All spellings use exclusive UTF-8 byte ends.
+// Intern only the vocabulary. A scan that misses never adds a symbol.
+fn cl_dr_symbol(text: Slice[u8],r: ClRange,keys: Arena[ClRange],slots: Arena[u32]) -> u32:
+  var hash: u32=2166136261
+  let word=text.tail(r.start).take(r.length)
+  for i in 0..<word.len:
+    hash=(hash^as_u32(word[i]))*%16777619
+  var j=hash%slots.len
+  while slots.at(j)!=CL_NONE:
+    let k=keys.at(slots.at(j))
+    if cl_same(a: word,b: text.tail(k.start).take(k.length)): return j
+    j=(j+1)%slots.len
+  return j
+
+fn cl_dr_match(text: Slice[u8],r: ClRange,keys: Arena[ClRange],slots: Arena[u32],hit: Slice[u8]) -> bool:
+  let id=slots.at(cl_dr_symbol(text:,r:,keys:,slots:))
+  return id<hit.len and hit[id]!=0
+
+fn cl_dr_literal_hit(text: Slice[u8],r: ClRange,keys: Arena[ClRange],slots: Arena[u32],hit: Slice[u8],edit words: Slice[u32]) -> u32:
+  let n=cl_theme_scan_words(text: text.tail(r.start).take(r.length),edit ranges: words)
+  if n==CL_NONE: return CL_NONE
+  for i in 0..<n:
+    let piece=ClRange(start: r.start+words[2*i],length: words[2*i+1])
+    if cl_dr_match(text:,r: piece,keys:,slots:,hit:): return 1
+  return 0
+
+fn cl_dr_any_word(text: Slice[u8],keys: Arena[ClRange],slots: Arena[u32],hit: Slice[u8],left: bool,pos,to: u32,edit words: Slice[u32]) -> u32:
+  for j in pos..<to:
+    if left:
+      if cl_dr_match(text:,r: keys.at(j),keys:,slots:,hit:): return 1
+    else:
+      let found=cl_dr_literal_hit(text:,r: keys.at(j),keys:,slots:,hit:,edit words:)
+      if found!=0: return found
+  return 0
+
+fn cl_dr_candidates(text: Slice[u8],prefix: u32,stale: bool,styles: Slice[u8],meta: Slice[u32],keys: Arena[ClRange],slots: Arena[u32],hit: Slice[u8],edit words: Slice[u32],edit dst: Slice[u32]) -> u32:
+  var n: u32=0
+  var style: u32=0
+  var pos=prefix
+  for i in 0..<meta.len/3:
+    let flags=meta[i*3]
+    let end=meta[i*3+1]
+    let to=meta[i*3+2]
+    if flags>15 or end<style or end>styles.len or to<pos or to>keys.len: return CL_NONE
+    let left=(flags&8)!=0
+    let fonts=(flags&1)!=0
+    let computed=(flags&2)!=0
+    var keep=left and computed
+    if not left:
+      keep=cl_rows_reached(stale:,fonts:,computed:,unbound: (flags&4)!=0,styles: styles.take(end).tail(style),hit:,words: meta.take(0))
+    if not keep and (left or not stale or not fonts):
+      let result=cl_dr_any_word(text:,keys:,slots:,hit:,left:,pos:,to:,edit words:)
+      if result==CL_NONE: return CL_NONE
+      keep=result==1
+    if keep:
+      if n>=dst.len: return CL_NONE
+      dst[n]=i
+      n+=1
+    pos=to
+    style=end
+  if pos!=keys.len or style!=styles.len: return CL_NONE
+  return n
+
+// Each descriptor has flags (fonts, computed, unbound, leftover),
+// an exclusive style end and an exclusive text ordinal. Scratch sizes
+// are vocabulary occurrence count twice and longest literal bytes + 1.
+@export_abi
+pub fn cl_rows_select(text: Slice[u8],ends: Slice[u32],roots,pairs: u32,stale: bool,styles: Slice[u8],meta: Slice[u32],edit ids: Slice[u32],edit hit: Slice[u8],edit words: Slice[u32],edit dst: Slice[u32]) -> u32:
+  if roots>ends.len or pairs>(ends.len-roots)/2 or meta.len%3!=0: return CL_NONE
+  let prefix=roots+pairs*2
+  if prefix>2147483647 or prefix>ids.len or prefix>hit.len: return CL_NONE
+  var keys: Arena[ClRange]=arena_new(0)
+  var slots: Arena[u32]=arena_new(0)
+  if not cl_dr_names(text:,ends:,prefix:,edit ids:,edit keys:,edit slots:): return CL_NONE
+  if cl_rows_reach(touched: ids.take(roots),edges: ids.take(prefix).tail(roots),edit hit:)==CL_NONE: return CL_NONE
+  return cl_dr_candidates(text:,prefix:,stale:,styles:,meta:,keys:,slots:,hit:,edit words:,edit dst:)
+// The design visitor takes postorder rows. K interns binding names,
+// resolves references at their definition scopes and classifies leaves.
+// The high word is 1 iff every result is a number. CL_NONE requests
+// more work storage, and all ones denotes an invalid projection.
+@export_abi
+pub fn cl_rows_leaf_order(cells: Slice[u64],ends,input: Slice[u32],edit names: Slice[u32],edit nodes: Slice[u32],edit work: Slice[u32],edit leaves: Slice[u32]) -> u64:
+  if input.len==0 or input.len%4!=0 or nodes.len!=input.len: return 18446744073709551615
+  if cl_rows_identify(cells:,ends:,edit dst: names)==CL_NONE: return 18446744073709551615
+  for i in 0..<input.len/4:
+    let p=i*4
+    let tag=input[p]
+    let id=input[p+1]
+    if tag>3: return 18446744073709551615
+    if (tag==1 or tag==2) and (input[p+2]>=i or input[p+3]>=i): return 18446744073709551615
+    nodes[p]=tag
+    if tag>=2:
+      if id>=ends.len: return 18446744073709551615
+      nodes[p+1]=names[id]
+    else: nodes[p+1]=id
+    nodes[p+2]=input[p+2]
+    nodes[p+3]=input[p+3]
+  let n=cl_theme_leaves(nodes:,root: input.len/4-1,edit work:,edit dst: leaves)
+  if n==CL_NONE: return 4294967295
+  for i in 0..<n:
+    let p=leaves[i]*4
+    if input[p]!=0 or input[p+1]!=2: return as_u64(n)
+  return 4294967296+as_u64(n)
+
+
+fn cl_dr_names(text: Slice[u8],ends: Slice[u32],prefix: u32,edit ids: Slice[u32],edit keys: Arena[ClRange],edit slots: Arena[u32]) -> bool:
+  for i in 0..<prefix*2+1:
+    if not slots.push(CL_NONE): return false
+  var start: u32=0
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<start or end>text.len: return false
+    let r=ClRange(start:,length: end-start)
+    if not cl_text(text.tail(start).take(r.length)): return false
+    if not keys.push(r): return false
+    if i<prefix:
+      let j=cl_dr_symbol(text:,r:,keys:,slots:)
+      if slots.at(j)==CL_NONE: slots[j]=i
+      ids[i]=slots.at(j)
+    start=end
+  if start!=text.len: return false
+  return true
+
+// The caller lends an already checked folding, with no raw app text
+// or packages to parse again. Each token is one owner then its names
+// and bases. Store one interned table, even when it is empty.
+fn cl_dr_token_edges(state: ClDesignState,cache: Arena[ClTokens],generation: u64,groups,ids: Slice[u32],edit edges: Slice[u32]) -> u32:
+  let id=cl_design_cached(state:,generation:,cache:)
+  if id==CL_NONE: return CL_NONE
+  var start=cache.at(id).names
+  var used: u32=0
+  for i in 0..<groups.len:
+    let end=groups[i]
+    if end<=start or end>ids.len: return CL_NONE
+    for j in start+1..<end:
+      if used>=edges.len/2: return CL_NONE
+      edges[used*2]=ids[j]
+      edges[used*2+1]=ids[start]
+      used+=1
+    start=end
+  return used*2
+
+@export_abi
+pub fn cl_rows_folded(generation: u64,text: Slice[u8],ends: Slice[u32],roots: u32,groups: Slice[u32],stale: bool,styles: Slice[u8],meta: Slice[u32],edit ids: Slice[u32],edit edges: Slice[u32],edit hit: Slice[u8],edit words: Slice[u32],edit dst: Slice[u32]) -> u32:
+  var prefix=roots
+  if groups.len!=0: prefix=groups[groups.len-1]
+  if roots>prefix or prefix>ends.len or meta.len%3!=0: return CL_NONE
+  if prefix>2147483647 or prefix>ids.len or prefix>hit.len: return CL_NONE
+  var keys: Arena[ClRange]=arena_new(0)
+  var slots: Arena[u32]=arena_new(0)
+  if not cl_dr_names(text:,ends:,prefix:,edit ids:,edit keys:,edit slots:): return CL_NONE
+  var state=cl_design_note(generation:,design: CL_NONE,packages: CL_NONE,theme: CL_NONE)
+  var designs: Arena[FormaDesign]=arena_new(0)
+  var cache: Arena[ClTokens]=arena_new(0)
+  if not cl_design_prepare(edit state:,generation:,designs:,parsed: CL_NONE,merged: CL_NONE,has_params: false): return CL_NONE
+  if not cl_design_publish(edit state:,generation:,edit cache:,names: roots): return CL_NONE
+  let used=cl_dr_token_edges(state:,cache:,generation:,groups:,ids: ids.take(prefix),edit edges:)
+  if used==CL_NONE: return CL_NONE
+  if cl_rows_reach(touched: ids.take(roots),edges: edges.take(used),edit hit:)==CL_NONE: return CL_NONE
+  return cl_dr_candidates(text:,prefix:,stale:,styles:,meta:,keys:,slots:,hit:,edit words:,edit dst:)

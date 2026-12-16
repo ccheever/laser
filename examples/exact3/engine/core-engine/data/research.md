@@ -24,9 +24,17 @@ now exercises that edge directly.
 
 The adapter uses the existing API construction check and the original
 session for liveness, landing, codecs, schema and plan lookups. The
-conditional index has moved from a tree to a packed array. Lookup and
-removal are linear. Removal copies the final row over the removed row,
-then scrubs the old tail. The row carries every key bit. K now owns the
+lead's CeConditionalMap now owns the count and sorted ticket prefix.
+Each active image lends initialized CeConditional rows. K loads the
+prefix into a local arena, uses the shared binary search and updates
+the loan on success. A miss leaves the output untouched. A full table
+still permits replacement. A short insert returns a grant request.
+If growth fails the adapter withdraws the unpublished validators.
+The row carries a ticket, resource and four little-endian key words.
+Materializing the arena costs linear time per operation, even on a
+miss. A large sequence of growing inserts can cost quadratic time.
+
+K now owns the
 message bytes as well as the head and count. The window lends a word
 array and a byte array. A CeSurfaceMessage holds the two end offsets.
 K copies a committed append, compacts when necessary and returns spans
@@ -59,14 +67,39 @@ before firing and collects routing, reset and the first failure in K.
 The 4,096 limit comes from the vendored core-plan clocks module. The
 session supplies the due head and applies the requested operations.
 
+A drive starts a CeTurnStore at the absolute index after the retained
+prefix. The API still lends the contiguous Turn values. The data driver
+uses the state group's ce_record conversion to assemble the fields and
+then publishes the new API handle with ce_turn_append. A one-row
+suffix per call avoids recopying all earlier records. A K-managed loan
+keeps the handle order for the batch. The live completion uses
+ce_turn_suffix to look up that handle by absolute index, including a
+nonzero forgetting watermark. Forgetting the whole engine log remains
+with the state and engine owners.
+
+The shared ce_request_data selects between invocation, a verdict,
+absence and an empty collection. Every operation in both DataPath
+implementations uses that result. Operations 4 through 7 still work
+when DATA is disabled and the plan selects timers or carried time.
+
+The lead's CeFactsUpdate resolves the callback protocol. The request
+moves a candidate through one call, optional session settlement and
+publication. A failed operation cannot publish a clone. The captured
+closure still executes in Rust. On the first bypass run, skipping
+ce_data_host_commit produced zero, the ordinal for Accepted. The
+session had already changed and the HUD test passed. The adapter now
+requires a publication operation before it can return success. A second
+test passes a moved string and the bits of negative zero between
+callbacks before opening any session.
+
 Core-plan/GROUPS.tsv lists its data group as open. Its data, delivered
 and scheduled modules supply no joined K session here. JS execution and
 clock reads are external effects. Rust checks the API construction
 stamp, applies an open FnOnce to HostFacts and retains typed values.
 Rust still performs the transaction in run_due_at and deliver_answer_at,
 page demands, decoding, key derivation, image edits, write and refusal
-formatting, developer details, routing and journal projection. See
-BLOCKERS.md for the 27-line callback and the slice size restriction.
+formatting, developer details, routing and API payload projection. See
+BLOCKERS.md for the remaining owner and slice limits.
 Other limits include OOM, very large resource IDs and cross-process
 cancellation. No pointer or JS reference is stored in K.
 
@@ -99,7 +132,17 @@ check records the actual successful ABI returns for each test. Replacing
 one selected ABI return with a default causes an original test to fail
 for each of publication, carrier driving, conditional binding, surface
 validation and reply classification. Four more controls skip the clock
-step, header fold, message append and drain.
+step, header fold, message append and drain. The shared interfaces add
+controls for dispatch, turn append, conditional removal and all three
+phases of the host exchange.
+
+A second native generator starts at 0x65a97f342. One million put and
+take operations compare every row, order and returned value with the
+Rust BTreeMap used by KeptStore. For 64,000 turn records it compiles
+the original next_index and since methods against a controlled handle
+column. The 8,192 host updates use the original update_host_facts body
+with controlled session results. This checks callback count, candidate
+source, changed notification, settlement value and retained sample.
 
 The deterministic native generator starts at 0x5ca1ab1e. It checks a
 million header lists against the original conditional test, forbids_keep
@@ -147,34 +190,34 @@ BLOCKERS.md for the examples.
 
 ## Results
 
-Before editing, the full run at compiler 335a4d45 passed 63 tests per
-arm, with 122 approved and 83 residual sites per target. The unchanged
-result is recorded at 1b3cdd5fc0. The expanded run passes 74 on each
-of optimized native, ASan/UBSan, Pilot and Wasm32. Both Lean builds
-report 220 approved and 153 residual sites. The independent header
-client has 46 approved and 49 residual. The joined graph produced
-zero diagnostics, eliminating 3,908 of 11,800 checks.
+The run on compiler 3214567e passes 80 tests on optimized native,
+ASan/UBSan, Pilot and Wasm32. Both main Lean builds report 275 approved
+and 201 residual sites. The previous run at 335a4d45 had 220 approved
+and 153 residual on a smaller graph. The three separately imported
+modules pass seven tests. The header batch also passes its three tests
+with a local array of imported rows. The isolated client now has 36
+approved and 30 residual sites after moving the map out of kept.lsrk.
+The controlled rebuild in BLOCKERS.md accounts for the decrease.
 
-All twelve targeted faults were refused. The ledgers retain seven
-unchanged modules with the compiler pin and both hashes. Sweeps for
-clock, visits, surface, header_batch and header_rows were rerun.
-Overall, 472 of 476 sampled faults were refused. The four equivalent
-edits in mutation-survivors.tsv affect a coincident failure code,
-a precondition already checked by the caller, a guaranteed successful
-copy and an idempotent header fold. An earlier loop mutation stalled
-the header sweep. The counted loop completed with no timeouts. A
-specific pair at positions eight and nine now tests the batch boundary.
+The 15 directed mutations failed their tests. Only kept, paths, turns
+and conditional_map were swept again, retaining the 11 other ledgers
+under their earlier pin. Of 586 seeded edits, 578 were refused.
+mutation-survivors.tsv explains the eight equivalents. Two edits alter
+unused service constructor fields on the same line. A one-byte arena
+test catches a lost allocation refusal. An invalid operation check
+covers the first number beyond the trait and the maximum u32.
 
 Across nine paired 100,000-commit samples, median elapsed time was
-1,343,868 ns in Rust and 1,587,994 ns in K. The K median was about 18.2%
-higher. Both had outliers above 4 ms. See oracle/baseline.txt. The K
-loan was 128 bytes, with no Rust allocator requests in the measured
-loop. The Rust tree held 24 bytes inline and requested 280 bytes of
-heap storage. The allocator counter measures requested bytes, not RSS.
-Only this isolated eight-resource workload was timed.
+2,389,507 ns in Rust and 5,659,967 ns in K. The run had wide variation
+on the shared machine. See oracle/baseline.txt. The K loan was 128
+bytes with no Rust allocator requests in the measured loop. The Rust
+tree held 24 bytes inline and requested 280 bytes of heap storage.
+The allocator counter measures requested bytes. This workload does
+not measure the conditional map or journal.
 
-The native worker thread exact.engine reached 27 distinct K functions
-including admission and delivery. A thread can serve several cases.
+The native worker thread exact.engine reached 34 distinct K functions
+including admission, delivery, dispatch, turn append, lookup and
+conditional removal. A thread can serve several cases.
 There is no one-to-one claim between those calls and the 41 worker
 tests. The native development comparison produced two construction
 failures before command draining, with identical messages on both sides.
@@ -182,12 +225,14 @@ See BLOCKERS.md for all stock failures. No no_std result is claimed.
 
 ## Joining the group
 
-The engine join uses the shared CeSurfaceMessage and CeSpan layout
-from the lead. The imported fixed array requires the scratch join.
-Update 6 arena loans last for one invocation. The host therefore lends
-backing stores to carry K data across calls. No shared layout change
-is needed. The checked source and the joined graph have separate hashes
-in evidence.json.
+The lead assembly for data and state includes each shared provider
+once. It checked with zero diagnostics and eliminated 1,068 of 2,157
+checks. The full assembly at 03cc742837 reports CeProjection in both
+types.lsrk and snapshot/mount.lsrk. The full check records the
+independent results before returning that error. The lead installer
+also ran in a separate scratch package with the state journal and
+its own facts_update.rs replacement. That check confirms source
+installation only.
 
 Both clipboard tests passed without exact_native on stock and K. The
 witness records confirm that both called ce_take_clipboard_writes.
