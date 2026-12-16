@@ -207,3 +207,14 @@ Standalone validation then passed all 22 caps tests, issue format
 and 2,475 references across 74,475 files with zero errors and zero
 unchecked references. The queue hash audit verified each captured vector
 file and the line counts of all seven pinned Rust sources.
+
+The next repository check passed caps, its 22 tests and issue format,
+then timed out during the reference check.
+
+    LLP references and metadata: spawnSync python3 ETIMEDOUT
+    Gate exceeded its 60-second budget.
+    2 check(s) failed in 60.01s.
+
+A final retry reproduced the same two timeout lines and elapsed time.
+The combined 60-second gate remains open. Every component passed
+individually. The queue check has its own complete passing result.
