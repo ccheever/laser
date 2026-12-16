@@ -233,3 +233,17 @@ if (name === 'lerp') {
   assert.deepEqual([...new Uint32Array(k.memory.buffer, ret + 16, 360)], values)
   console.log('Wasm matched', values.length, 'Rust track observations')
 }
+
+if (name === 'until') {
+  const values = readFileSync(new URL('../oracle/base/until.txt', import.meta.url), 'utf8')
+    .trim().split(/\s+/).map(BigInt)
+  assert.equal(values.length, 148)
+  const view = new DataView(k.memory.buffer)
+  view.setUint32(ret + 8, ret + 16, true)
+  view.setUint32(ret + 12, 148, true)
+  new Uint8Array(k.memory.buffer, ret + 16, 148 * 8).fill(0xff)
+  assert.equal(k.laser_gc_until_trace(ret + 8, ret), 0)
+  assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+  assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16, 148)], values)
+  console.log('Wasm matched', values.length, 'Rust until observations')
+}

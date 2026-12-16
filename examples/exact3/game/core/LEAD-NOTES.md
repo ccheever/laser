@@ -2482,3 +2482,23 @@ from shared/slot.lsrk for detached initialized row bytes. Use gs_slot_read
 to validate a present row before installation. Use gs_slot_erase on
 rollback. Do not copy padding, destructors or native references into
 these pages. The typed Kind binding remains with Store.
+
+## Look deadline callbacks
+
+### Looks
+
+For src/looks.rs use gc_until_new and gc_look_until from
+shared/until.lsrk. Associate a GcLookTrack prefix with the retained
+box for Timed. Still needs no tracks. Pass a typed empty box directly
+and propagate absence independently of a successful zero tick.
+
+### Frames
+
+For src/present.rs and src/present/publish.rs run gc_look_until
+from shared/until.lsrk on the prepared box before publishing its
+deadline. Keep the previous deadline through a failed prepare. A
+status of 2 must take the callback failure path. For
+src/tests/present_prepare.rs retain
+the Fragile countdown across callback invocations, including a failed
+attempt. Test that an empty box does not decrement it and the
+retry observes the same retained declaration.

@@ -2341,3 +2341,24 @@ K slice corrected the consumer. No provider changed.
 The joined build in core.F4fxNk9Z passed on both targets with
 7,379/13,254 checks approved and 5,875 residual checks per target.
 The production Wasm module occupies 572,062 bytes.
+
+## Retained look deadlines on 3214567e
+
+[observed] The callback covers four partial paths with 3,315 lines.
+It owns the maximum over a retained prefix of tracks, checked end
+arithmetic and the Fragile countdown. The boxed look must still be
+live. Empty boxes bypass dispatch and a successful tick zero differs
+from no deadline. The caller retains the clock fields with the claim
+and the callback state with its registration.
+
+[observed] The first sweep rejected 85 of 87 edits. A descending
+pair exposed the unconditional assignment to latest. With this test
+the second full sweep rejected 86 of 87, with no timeouts. The sole
+remaining equality case writes the same tick and is documented in
+shared/mutation-survivors.tsv. The original Still, Timed and Fragile
+bodies supplied 148 words, including 64 ordered pairs and nine calls
+that cover failure and retry. The Rust fixture uses the Core reexport
+of the original Store trait.
+The joined build in core.OOmC7B5a passed on both targets with
+7,384/13,262 checks approved and 5,878 residual checks per target.
+The production Wasm module occupies 572,062 bytes.

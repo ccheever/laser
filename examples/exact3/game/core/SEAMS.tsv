@@ -20,7 +20,7 @@ looks::Owner::Instance key	payload	game/core/src/looks.rs,game/core/src/present.
 game/store::Capture / Column	storage	game/core/src/checkpoints.rs,game/core/src/hier.rs,game/core/src/save.rs,game/core/tests/cow_paging_020.rs,game/core/tests/declarations.rs,game/core/tests/dense.rs,game/core/tests/miri.rs	3489	open
 game/store::Staged / Kind	storage	game/core/src/registry.rs,game/core/src/save.rs,game/core/src/staged.rs,game/core/src/world.rs,game/core/tests/data.rs,game/core/tests/dense.rs	3359	open
 registry::Capability / Make	object	game/core/src/checkpoints.rs,game/core/src/registry.rs,game/core/src/save.rs,game/core/src/world.rs,game/core/tests/poison.rs	3315	published
-registry::Look::until	callback	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/tests/present_prepare.rs	3315	open
+registry::Look::until	callback	game/core/src/looks.rs,game/core/src/present.rs,game/core/src/present/publish.rs,game/core/src/tests/present_prepare.rs	3315	published
 registry::Boundary	callback	game/core/src/registry.rs,game/core/src/save.rs,game/core/src/sim.rs,game/core/src/world.rs	3262	open
 present::Scopes proof snapshot	object	game/core/src/present.rs,game/core/src/present/driver.rs,game/core/src/sim/presentation.rs,game/core/src/tests/present_prepare.rs,game/core/tests/poison.rs,game/core/tests/present_fixes.rs	3212	open
 registry::Capability::save / load	callback	game/core/src/registry.rs,game/core/src/save.rs,game/core/tests/edges.rs	3023	open

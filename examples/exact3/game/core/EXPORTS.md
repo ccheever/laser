@@ -363,3 +363,18 @@ need once per module graph.
   gs_slot_find, gs_slot_write, gs_slot_read, gs_slot_erase and
   gs_slot_address. One byte arena owns initialized rows. Keep offsets
   through growth and discard all descriptors before arena release.
+
+## Look deadlines
+
+Import shared/until.lsrk with boxes.lsrk and look_buffer.lsrk. Keep
+each immutable track prefix alive with its box and keep mutable rule
+state with the callback registration.
+
+| Name | Contract |
+|---|---|
+| GcUntilRule, gc_until_new | Body 0 is still, 1 takes the latest track end, 2 implements the countdown in the Fragile callback. Zero remaining disables the failure. |
+| GcLookTrack | Start tick, duration in ticks and 16-bit phase. A nonzero phase rounds the deadline up one tick. |
+| GcUntil, gc_look_until | Read the live box and the first n tracks. Status 0 means no deadline, 1 carries a tick, 2 indicates callback failure, 3 signals an invalid registration or claim. |
+
+An empty box does not dispatch. An overflowing end suppresses the
+whole deadline. Zero is a valid returned tick when status is 1.
