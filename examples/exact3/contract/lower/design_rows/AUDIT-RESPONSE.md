@@ -67,6 +67,19 @@ The other 14 files retain their eight-fault results under their own
 pins in a separate archive. A failed match cannot move a current
 entry into the archive.
 
+The final sweeps refused 40 of 40 control mutations, 38 of 40
+diagnostics mutations, 39 of 40 inheritance mutations and 39 of 40
+retention mutations. The four equivalent changes are listed by
+source line in the [survivor ledger](mutation-survivors.tsv).
+The final run recorded no kmutate timeouts. Its VM timer rejected
+the infinite scan at inherit.lsrk line 76.
+
+I also tested recorded mode against five separate changes in scratch.
+It rejected a zeroed control input digest, a changed inheritance
+pin, an altered diagnostics result digest, a replaced Wasm runner
+and a vector with U+0085 changed to ASCII space. The unmodified
+manifest passed before and after the full check.
+
 ## Partial work and limits
 
 The adapter now sends all attribute names and syntax kinds to
