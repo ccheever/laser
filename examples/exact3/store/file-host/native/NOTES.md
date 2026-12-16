@@ -10,8 +10,17 @@ still have a first loan. Each generated hash case also runs both full
 public functions against their originals, including text split within
 a UTF-8 scalar, empty names and control characters.
 
-K recognizes selector and incarnation leaves, rejects the reserved
-stage suffix, chooses republication and marker cleanup and determines
+Rust lends the last 256 bytes of the final Unix path component and a
+presence bit. K refuses an absent name before any parent lock and
+distinguishes that failure from the reserved .stage suffix. The suffix
+takes six bytes. No earlier byte affects the decision. The adapter
+returns the original borrowed name on success and keeps the error
+text. A million generated cases compare the complete replacement
+with the original Rust method, including invalid UTF-8, a trailing
+separator, dot components and names spanning more than one window.
+
+K recognizes selector and incarnation leaves, chooses republication
+and marker cleanup and determines
 the pass in which directories must be judged before removal. Rust
 retains directory handles, leases, path resolution, the callback and
 batch contents, web initialization and I/O.
