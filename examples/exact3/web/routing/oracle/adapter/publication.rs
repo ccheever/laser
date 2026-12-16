@@ -38,13 +38,22 @@ fn publication_row(plan:&Plan,index:usize,route:&exact_plan::RoutesRow,literal:b
 pub(crate) fn literal_documents(plan:&Plan)->Result<Vec<(String,String)>,RouteError>{
     if plan.routes.is_empty(){return Ok(vec![("/".into(),"index.html".into())])}
     let mut docs=Vec::new();
+    let (mut files,mut ends,mut added)=(String::new(),vec![0],0);
     for (i,r) in plan.routes.iter().enumerate(){
         if !r.notfound&&crate::static_pages::is_static_pages_route(plan,r){
             crate::static_pages::push_static_documents(plan,r,&mut docs,None)?;
             continue;
         }
         let (sample,file,kind)=publication_row(plan,i,r,true,false)?;
-        if docs.iter().any(|(_,f)|f==&file) {
+        // Append newly expanded page files once. K performs the lookup.
+        for (_,prior) in &docs[added..] {
+            files.push_str(prior);
+            ends.push(files.len().try_into().unwrap());
+        }
+        added=docs.len();
+        let duplicate=k::web_routing_duplicate(file.as_bytes(),files.as_bytes(),&ends).unwrap();
+        assert!(duplicate>=0);
+        if duplicate!=0 {
             if kind==3 {return Err(refusal(crate::diagnostic::INPUT,"The notfound route repeats an output","Declare one notfound route").into())}
             return Err(refusal(crate::diagnostic::INPUT,format!("Route {sample} repeats an output"),"Give each route a unique path").into())
         }

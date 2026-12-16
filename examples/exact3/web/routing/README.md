@@ -9,13 +9,13 @@ The two production modules export nothing outside exact-static-web.
 | input, enabled, stateful, expanded, joined, varies, activated, repeat_page_gates, wrap_direct_handlers, commit_blurs | routing_facts, routing_varies | Routing reduces immutable plan facts. Facts caches joined. |
 | admit, lowered_inputs, entry_frame | routing_admit, routing_inputs, routing_frame | Routing returns the first refusal and ordered handler selection to census. |
 | address, hint_routes | routing_address, routing_fields, routing_hints | Routing chooses lookup mode. Location owns resolution and routespec supplies declarations. |
-| is_path_href, href, href_helper | routing_path, routing_href, routing_href_helper | Routing splits fragments and chooses normalization. Sanitize and fragments supply runtime bytes. |
-| literal_documents, documents | routing_publication, routing_manifest, routing_list | K builds samples, paths and the JSON array. Rust collects shell paths and expands static rows through pages. |
+| is_path_href, href, href_helper | routing_path, routing_href, routing_link_piece, routing_href_helper | Routing splits fragments and chooses normalization. Sanitize and fragments supply runtime bytes. |
+| literal_documents, documents | routing_publication, routing_manifest, routing_list, routing_fragment, routing_duplicate | K builds samples, paths and the JSON array. Rust collects shell paths and expands static rows through pages. |
 | pane_attr, prelude, prelude_encodes, encoder | routing_pane, routing_prelude, routing_encodes, routing_encoder | Routing owns attribute and encoder decisions, output supplies covering script. |
 | path_parameter_names, url_row, emit_url_rows, url_prelude | routing_names, routing_fields, routing_url | K owns first occurrence order, canonical spelling and URL row JSON. Rust filters CodecSpec and owns the cache. |
 | record_key | routing_record | K writes the ordered retention key. History appends eligible slots and hashes it. |
-| script, call | routes_emit, routing_call | Routing builds the script and returns stack and page deltas. Mutation, regions and expressions supply sibling results. |
-| select_template, session_template, session, development | routing_select, routing_template, routing_table, routing_ops, routing_live, routing_session, routing_dev | Routing owns alternatives, seam checks, pane and arrival code. History supplies scroll and retention. |
+| script, call | routes_emit, routing_call, routing_next_slot | K builds script pieces. Rust updates the stack and page. Mutation, regions and expressions supply sibling results. |
+| select_template, session_template, session, development | routing_select, routing_cut, routing_template, routing_table, routing_ops, routing_live, routing_session, routing_dev | Routing owns alternatives, seam checks, pane and arrival code. History supplies scroll and retention. |
 | visit_state, commit_call, visit_runtime | routing_visit, routing_commit, routing_runtime | Routing returns scalar history defaults. |
 | codec, emit_guards, locations exports location_params, location_rows, CheckedLocations, LocationLookup, fragment_link | routespec and sibling exports per GROUPS.tsv | Reexports remain with their defining groups. |
 | instances, kept_values_note, InstanceSlots, scope_key, split, requests | history and sibling exports, route_requests_emit | Module paths introduce no additional owner. |
@@ -37,7 +37,7 @@ No external handles survive a call. Shipping Rust stays in place.
 * K selects session and navigation alternatives, detects seam errors, builds
   the runtime, handles path terms and href decisions, reduces admission and
   handler facts, and writes document paths and manifest rows. It owns the
-  parameter hash table. The routes_emit entry finishes the session script.
+  parameter hash table, checks prior document names and assembles manifests. The routes_emit entry finishes the session script.
   It does not yet own the whole page script.
 * K folds gates, holds assumptions while evaluating branches, prints JS,
   filters request rows, orders preconnects and source indices, and writes
@@ -48,8 +48,7 @@ No external handles survive a call. Shipping Rust stays in place.
 * Rust still projects the plan, decodes bytecode and lends owner tables, folds sibling facts
   into masks, constructs diagnostics, serializes terms and supplies history,
   control, codec, expression, fetch and location operations. K constructs URL row and record-key JSON. Rust converts the bytes to Value for the existing consumers and retains the cache, route hints, frame enumeration, page and
-  census updates, ordered outer document lists, duplicate detection, static
-  pages and manifest assembly. The adapter and generated scratch replacements
+  census updates, ordered outer document lists and static page expansion. The adapter and generated scratch replacements
   are too substantial for an integrated replacement claim.
 
 The shared plan adapter supplies one pool of UTF-8 and offset/length
@@ -82,23 +81,27 @@ EXACT3_BASE. Use absolute paths for tools and trees. Keep CARGO_TARGET_DIR and L
 the vectors, seed faults, link the scratch tree, run the two package suites
 and compare publication with the stock crate. The same command runs
 the joined provider probe. It records
-`evidence.json` and `providers.json` and exits nonzero on integration failure. The debug Cargo
+`evidence.json` and `providers.json` and compares failures by test name and multiplicity.
+A shared failure still leaves complete false. A missing test summary,
+different failures, count drift, missing K reach or changed publication
+fails the command. The stock request and shell commands select the
+same ignored tests as their linked counterparts. The debug Cargo
 profile, explicit ignored publication walk and fresh workspace copy are
 expensive. Do not share the same scratch target across concurrent runs.
 
 | Command | Scope |
 |---|---|
 | `./check.sh build` | Build native and Wasm K with Lean using the committed K sources alone |
-| `./check.sh sweep` | Run kmutate on all 17 implementation files with the default 40 seeds per file and write per-file reports in scratch |
+| `./check.sh sweep chunks.lsrk` | Run 40 seed-1 edits for each named changed file with a fast Wasm check first and at most two jobs |
 | `./check.sh generated` | Build the native paired generator and audit early returns for every binding |
 | `./check.sh replay` | Compare committed vectors and private tests on the three Laser arms |
-| `./check.sh mutations` | Require at least two refused edits per file with kmutate and Wasm comparisons |
+| `./check.sh mutations` | Verify cached edits, equivalences, per-file compiler pins and replay input hashes |
 | `./check.sh vectors` | Rebuild both targets and check the oracles and mutations, writing vectors.json in scratch |
 | `./check.sh siblings` | Join the history, routespec, mutation and expression writers and run the eight publication cases |
 | `./check.sh publication-cost` | Immediately after siblings, compare the saved fixture executable with stock under the same test profile |
 | `./check.sh bench` | Record 15 optimized pairs and Rust repeats for each of tabs, URL rows, record keys and parameter resolution plus 40 name-table pairs |
 
-The longer sweep uses seed 1. It tests the copied implementation
+Sweep only changed files. The default check verifies the saved seed 1 results. It tests the copied implementation
 against committed Rust vectors and private K checks on Wasm. After
 adding a regression case, replay each surviving edit with
 `python3 -B oracle/recheck.py "$work/sweep" names href` (substitute
@@ -106,10 +109,10 @@ the relevant stems). Here `work` is WEB_ROUTING_WORK or the default
 CARGO_TARGET_DIR/web_routing_suite. Rechecks cover every matching
 column when the tool gives only a line number. The original result
 stays in [the sweep](mutation-sweep.tsv). Run
-`python3 -B oracle/ledger.py "$work/sweep"` after rechecking all
-affected files. It verifies the source hashes and requires an
+`python3 -B oracle/ledger.py "$work/sweep" chunks.lsrk` with the
+same filenames you swept. It verifies the source hashes and requires an
 [explanation](mutation-survivors.tsv) for every remaining edit.
-The separate short sweep in the full check uses seed 1212. See the
+The seed 1212 sample is historical. The check no longer seeds a second sweep. See the
 [audit response](AUDIT-RESPONSE.md) for the extra resolver edits.
 
 Only the disposable copy links K. The test sources stay unchanged. The
@@ -119,10 +122,10 @@ network access, including loopback. See [failure output](oracle/failures).
 The tabs benchmark includes call, allocation and UTF-8 costs. The name benchmark includes the output spans, HashSet or arena allocation and gathering the borrowed strings. Keep Rust
 until paired primary and integrated results establish parity.
 
-The implementation has 2,299 top-level K lines. The verification
-scaffolding includes 784 Rust adapter lines and 3,179 lines of oracle,
+The implementation has 2,439 top-level K lines. The verification
+scaffolding includes 954 Rust adapter lines and 3,358 lines of oracle,
 private tests and drivers directly under oracle. Those totals exclude
-input vectors and diagnostics.
+input vectors, diagnostics and 133 lines under oracle/cases.
 
 ## Verification boundaries
 
@@ -140,6 +143,9 @@ trap. A successful return with no foreign call fails this probe even for
 an operation whose real answer is zero. This measures reachability only.
 For the generated semantic comparisons, each entry also returns a
 deliberate empty answer in a separate run and must differ from Rust.
+The same driver must also detect a discarded return after each successful
+foreign call it compares. Four additional controls change written bytes
+or indices while preserving the returned lengths.
 In integration, trace keys starting with web_ count first completions
 per thread and entry. The shorter writer keys count finished writes.
 The checks overlap. They cannot be added as distinct test cases.
@@ -154,3 +160,20 @@ ignored tests. The encoder matrix builds contracts in unnamed Rust
 workers. Its entries come from a separate invocation of the same test
 binary under --exact. Only those worker returns are attributed to the
 encoder test.
+
+## Large inputs
+
+The original binding length is u32. For href, template selection,
+single replacements and pre-encoded manifest rows, the adapter lends
+bounded byte windows. K maintains the cursor and decides which bytes
+to keep. K scans repeated one-MiB input through the 32-bit boundary in
+the [large-input probe](oracle/large.rs). Static script templates and
+launch draft fields can refer to opaque JS fragments by index. The
+name is escaped and the preconnect buffer remains separate. Expansion
+reads only the small draft, so embedded NULs in the actual data cannot
+be misinterpreted as references. The large-input check compares flat and segmented HTML,
+preconnect bytes and source indices for all eight launch flag values.
+
+Plan tables, structured expression packets, launch keys and origins,
+the route-owner JSON query and the prior filename index still use
+single u32 spans. The port remains partial at those boundaries.

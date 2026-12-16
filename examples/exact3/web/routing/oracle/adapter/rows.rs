@@ -25,6 +25,9 @@ fn key_json(text:&str,ends:&[u32],rows:&[u32],expanded:bool,private:bool)->Strin
 }
 
 fn manifest_json(rows:&[String])->Vec<u8>{
+    if rows.iter().map(String::len).sum::<usize>()+rows.len()+2>k::WINDOW {
+        return k::list_chunks(rows,k::WINDOW).unwrap()
+    }
     let (text,ends)=route_json_fields(rows.iter().map(String::as_str));
     k::write("manifest_list",text.len()+rows.len()+2,|dst|
         k::web_routing_list(text.as_bytes(),&ends,dst)).unwrap().into_bytes()
