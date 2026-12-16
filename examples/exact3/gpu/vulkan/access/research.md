@@ -199,3 +199,31 @@ first publication sweep missed the stale generation on a discarded
 snapshot. A rejected overlay now preserves its original base even across
 a generation mismatch. A growth test exercises allocation beyond eight
 rows, exact room, event relocation and the final u32 size clamp.
+
+## Transfer owner
+
+The scratch adapter converts each pushed Read into the K-owned ordered
+descriptor loan. It keeps full u64 readback IDs in their slots. The
+published GvRead.readback is a u32 slot index. The adapter binds a native
+buffer to each returned handle and materializes the exact byte window as
+the Rust reply Vec. K selects the window, order, format tag, quota and
+release list. The original staging code supplies the transfer barrier
+masks, independent of an image layout. Native memory is still managed by
+the Vulkan allocator.
+
+The retained Context result loan now drives loss observation and the
+pending-idle release decision. A complete_front callback supplies evidence
+for its head only. K validates ordered flights, finds the completed prefix
+and releases the corresponding encoder leases. A mock completion provider
+feeds all eight readiness masks for lengths zero through three to the
+pinned reap loop. Its observation control executes the pinned observe
+method and native error classifier. The scratch queue keeps physical
+objects through the returned release and maps them to its generic pool
+destructor. Device teardown and indirect or uncertain driver outcomes
+still need live execution.
+
+The first adapter build returned E0599 because the Android surface tests
+inspect reads.len(). The projection now reads K's count. The rerun passed
+118 library tests. The first fault trials masked a duplicate serial behind
+a duplicate command handle and an invalid size behind a duplicate buffer.
+Independent cases now refuse both mutations.

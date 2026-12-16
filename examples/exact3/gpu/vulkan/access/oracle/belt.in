@@ -97,6 +97,11 @@ fn policy(){
                         after[end..end+5].copy_from_slice(row);end+=5;after[9]+=1;
                     }
                 }
+                if mode!=0{
+                    let mut request=q;request[0]=mode;
+                    let mut response=after;response[0]=mode;
+                    compare!(gv_transfer_collect,request,response,0);
+                }
                 match mode{
                     0=>{compare!(gv_transfer_accepted,q,after,0);}
                     1=>{compare!(gv_transfer_finish,q,after,0);}
@@ -115,6 +120,7 @@ fn readbacks(){
         let mut q=[0;12];q[0]=order.len() as u64;
         let mut r=[0;41];r[0]=q[0];
         let mut bytes=vec![];
+        let mut pending=[0u64;49];
         for (i,&chunk) in order.iter().enumerate(){
             q[2+i]=chunk as u64;
             let slice=Span{chunk,offset:i,len:4};
@@ -124,7 +130,19 @@ fn readbacks(){
             let kind=(i%2) as u64;
             r[1+8*i..9+8*i].copy_from_slice(&[kind,id,1,1,2,chunk as u64,i as u64,4]);
             bytes.push(t.write(slice).to_vec());
+            pending[..8].copy_from_slice(&r[1+8*i..9+8*i]);
             t.reads.push(if kind==0{Read::Texture{slice,id,size,format}}else{Read::Buffer{slice,id}});
+            let mut stored=pending;
+            stored[8]=t.reads.len() as u64;
+            let last=t.reads.last().unwrap();
+            let span=last.slice();
+            let fields=match last{
+                Read::Texture{id,size,format,..}=>[0,*id,size.width as u64,size.height as u64,*format as u64],
+                Read::Buffer{id,..}=>[1,*id,0,0,0],
+            };
+            stored[9+8*i..14+8*i].copy_from_slice(&fields);
+            stored[14+8*i..17+8*i].copy_from_slice(&[span.chunk as u64,span.offset as u64,span.len as u64]);
+            pending=compare!(gv_transfer_push,pending,stored,0).1;
         }
         let mut after=q;
         for (i,c) in t.read_chunks().enumerate(){after[1]+=1;after[2+order.len()+i]=c.id;}

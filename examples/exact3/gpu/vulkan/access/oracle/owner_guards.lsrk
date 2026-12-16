@@ -87,3 +87,54 @@ pub fn test_gv_access_dispatch_grow() -> bool:
 	q[17]=2
 	if gv_access_dispatch(edit q:q.as_mut_slice())!=3: return false
 	return q[0]==765 and q[1]==189 and q[2]==357 and q[3]==24 and q[15]==16
+pub fn test_gv_access_retire_short() -> bool:
+	facets fuel
+	var a:FixedArray[u64,2]=fixed_new()
+	if gv_access_retire(edit q:a.as_mut_slice())!=3: return false
+	var q:FixedArray[u64,17]=fixed_new()
+	q[0]=3
+	if gv_access_retire(edit q:q.as_mut_slice())!=3: return false
+	q[0]=2
+	q[3]=3
+	q[10]=3
+	q[12]=1
+	if gv_access_retire(edit q:q.as_mut_slice())!=4: return false
+	q[10]=4
+	q[12]=0
+	if gv_access_retire(edit q:q.as_mut_slice())!=4: return false
+	q[12]=2
+	q[15]=2
+	if gv_access_retire(edit q:q.as_mut_slice())!=4: return false
+	var b:FixedArray[u64,13]=fixed_new()
+	if gv_access_observe(edit q:a.as_mut_slice())!=3: return false
+	for i in 1..<5:
+		b[i]=2
+		if i==3: b[i]=40
+		if i==4: b[i]=4
+		if gv_access_observe(edit q:b.as_mut_slice())!=4: return false
+		b[i]=0
+	return true
+
+pub fn test_gv_transfer_collect_short() -> bool:
+	facets fuel
+	var q:FixedArray[u64,64]=fixed_new()
+	var a:FixedArray[u64,8]=fixed_new()
+	if gv_transfer_push(edit q:a.as_mut_slice())!=3: return false
+	if gv_transfer_collect(edit q:a.as_mut_slice())!=3: return false
+	if gv_transfer_collect(edit q:q.as_mut_slice())!=4: return false
+	q[0]=2
+	if gv_transfer_push(edit q:q.as_mut_slice())!=2: return false
+	q[5]=2
+	q[59]=1
+	if gv_transfer_collect(edit q:q.as_mut_slice())!=4: return false
+	q[59]=0
+	q[55]=1048576
+	q[60]=1048576
+	if gv_transfer_collect(edit q:q.as_mut_slice())!=4: return false
+	var b:FixedArray[u64,17]=fixed_new()
+	b[0]=1
+	b[1]=18446744073709551615
+	b[7]=4294967296
+	if gv_transfer_push(edit q:b.as_mut_slice())!=0: return false
+	if b[16]!=4294967296 or b[10]!=b[1]: return false
+	return gv_transfer_push(edit q:b.as_mut_slice())==3

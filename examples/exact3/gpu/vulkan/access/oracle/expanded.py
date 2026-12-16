@@ -1,5 +1,10 @@
 def stage(crate):
     src = crate/"src"
+    lib=(src/"lib.rs").read_text()
+    context=(src/"ffi.rs").read_text()
+    observe=context[context.index("    pub fn observe(&self"):context.index("    fn inject(&self, _point")]
+    reap=lib[lib.index("    fn reap(&mut self)"):lib.index("        while self\n            .retired",lib.index("    fn reap(&mut self)"))]
+    (src/"gv_retire.rs").write_text("impl Context{"+observe+"} impl Queue{"+reap+"status} }")
     h = (src/"hazards.rs").read_text()
     resources=(src/"resources.rs").read_text()
     method=resources[resources.index("    pub fn range("):]
@@ -18,4 +23,4 @@ def stage(crate):
         (src/(dest+".rs")).write_text(body+extra)
     host=Path("oracle/pool_host.in").read_text().replace("pub struct Context {","pub struct Context {pub events:RefCell<Vec<[u64;12]>>,pub trace:RefCell<trace::Trace>,").replace("    pub mod timestamps {",Path("oracle/encoder.in").read_text()+"    pub mod timestamps {")
     (src/"gv_belt.rs").write_text(transfer+Path("oracle/belt.in").read_text())
-    return '#[path="../src/gv_ticks.rs"] mod ticks;\n#[path="../src/gv_transfer.rs"] mod transfer;\n#[path="../src/gv_hazards.rs"] mod hazards;\nuse ash::vk;\n'+lower[lower.index("use crate::hazards"):lower.index("#[derive(Default)]")]+Path("oracle/lower.in").read_text()+host+Path("oracle/observer.in").read_text()+Path("oracle/batches.in").read_text()+Path("oracle/windows.in").read_text()+'#[path="../src/gv_belt.rs"] mod belt;\n'
+    return '#[path="../src/gv_ticks.rs"] mod ticks;\n#[path="../src/gv_transfer.rs"] mod transfer;\n#[path="../src/gv_hazards.rs"] mod hazards;\nuse ash::vk;\n'+lower[lower.index("use crate::hazards"):lower.index("#[derive(Default)]")]+Path("oracle/lower.in").read_text()+host+Path("oracle/observer.in").read_text()+Path("oracle/retire.in").read_text()+Path("oracle/batches.in").read_text()+Path("oracle/windows.in").read_text()+'#[path="../src/gv_belt.rs"] mod belt;\n'

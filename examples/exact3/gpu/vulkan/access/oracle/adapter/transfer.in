@@ -22,7 +22,7 @@ impl Quota {
 pub(super) struct Transfers {
     chunks: Vec<u64>,
     native: BTreeMap<u64, ffi::Buffer>,
-    pub reads: Vec<Read>,
+    pub reads: Reads,
 }
 impl Belt {
     fn loan(&self, t: &Transfers) -> Vec<u64> {
@@ -49,34 +49,17 @@ impl Belt {
     }
     pub fn abort(&mut self, mut t: Transfers) {
         let mut q = self.loan(&t);
-        assert_eq!(laser::gv_transfer_abort(&mut q).unwrap(), 0);
+        q[0] = 2;
+        assert_eq!(laser::gv_transfer_collect(&mut q).unwrap(), 0);
         self.native.append(&mut t.native);
         self.receive(&q);
     }
     pub fn finish(&mut self, mut t: Transfers) -> Vec<ReplyBody> {
-        let mut reads = vec![t.reads.len() as u64];
-        for r in &t.reads {
-            let s = r.slice();
-            let header = match r {
-                Read::Texture {
-                    id, size, format, ..
-                } => [
-                    0,
-                    *id,
-                    size.width as u64,
-                    size.height as u64,
-                    *format as u64,
-                ],
-                Read::Buffer { id, .. } => [1, *id, 0, 0, 0],
-            };
-            reads.extend(header);
-            reads.extend([s.chunk as u64, s.offset as u64, s.len as u64]);
-        }
+        let mut reads = t.reads.0[8..].to_vec();
         assert_eq!(laser::gv_transfer_replies(&mut reads).unwrap(), 0);
         let replies = reads[1..]
             .chunks_exact(8)
-            .zip(&t.reads)
-            .map(|(r, original)| {
+            .map(|r| {
                 let bytes = t
                     .at(r[5] as usize)
                     .read(r[6] as usize, r[7] as usize)
@@ -84,15 +67,30 @@ impl Belt {
                 match r[0] {
                     9 => ReplyBody::BufferReadback { id: r[1], bytes },
                     2 => {
-                        let Read::Texture { format, .. } = original else {
-                            unreachable!()
-                        };
-                        assert_eq!(*format as u64, r[4]);
+                        use Format::*;
+                        let format = [
+                            Rgba8Unorm,
+                            Rgba8UnormSrgb,
+                            Bgra8Unorm,
+                            Bgra8UnormSrgb,
+                            Depth32Float,
+                            R8Unorm,
+                            Rgba16Float,
+                            Rg16Float,
+                            R32Uint,
+                            R32Float,
+                            Astc4x4Unorm,
+                            Astc4x4UnormSrgb,
+                            Astc8x8Unorm,
+                            Astc8x8UnormSrgb,
+                            Bc7RgbaUnorm,
+                            Bc7RgbaUnormSrgb,
+                        ][r[4] as usize];
                         ReplyBody::Readback {
                             id: r[1],
                             width: r[2] as u32,
                             height: r[3] as u32,
-                            format: *format,
+                            format,
                             bytes,
                         }
                     }
@@ -101,7 +99,8 @@ impl Belt {
             })
             .collect();
         let mut q = self.loan(&t);
-        assert_eq!(laser::gv_transfer_finish(&mut q).unwrap(), 0);
+        q[0] = 1;
+        assert_eq!(laser::gv_transfer_collect(&mut q).unwrap(), 0);
         self.native.append(&mut t.native);
         self.receive(&q);
         replies
@@ -136,11 +135,11 @@ impl Transfers {
             2 => {
                 let mut msg = [0u64; 64];
                 let n = laser::gv_transfer_error(&mut msg).unwrap();
-                return Err(
-                    String::from_utf8(msg[..n as usize].iter().map(|&x| x as u8).collect())
-                        .unwrap()
-                        .into(),
-                );
+                return Err(String::from_utf8(
+                    msg[..n as usize].iter().map(|&x| x as u8).collect(),
+                )
+                .unwrap()
+                .into());
             }
             _ => unreachable!(),
         }
@@ -174,9 +173,9 @@ impl Transfers {
         }
     }
     pub fn read_chunks(&self) -> impl Iterator<Item = &ffi::Buffer> {
-        let n = self.reads.len();
+        let n = self.reads.0[8] as usize;
         let mut q = vec![n as u64, 0];
-        q.extend(self.reads.iter().map(|r| r.slice().chunk as u64));
+        q.extend(self.reads.0[9..].chunks_exact(8).map(|r| r[5]));
         q.resize(2 + n * 2, 0);
         assert_eq!(laser::gv_transfer_reads(&mut q).unwrap(), 0);
         let count = q[1] as usize;
@@ -196,5 +195,42 @@ impl Transfers {
             .get_mut(&self.chunks[5 * s.chunk])
             .unwrap()
             .write(s.offset, s.len)
+    }
+}
+
+pub(super) struct Reads(Vec<u64>);
+impl Default for Reads {
+    fn default() -> Self {
+        Self(vec![0; 9])
+    }
+}
+impl Reads {
+    pub fn len(&self) -> usize {
+        self.0[8] as usize
+    }
+    pub fn push(&mut self, r: Read) {
+        let s = r.slice();
+        let tag = match &r {
+            Read::Texture {
+                id, size, format, ..
+            } => [
+                0,
+                *id,
+                size.width as u64,
+                size.height as u64,
+                *format as u64,
+            ],
+            Read::Buffer { id, .. } => [1, *id, 0, 0, 0],
+        };
+        let q = &mut self.0;
+        q[..5].copy_from_slice(&tag);
+        q[5..8].copy_from_slice(&[s.chunk as u64, s.offset as u64, s.len as u64]);
+        q.extend([0; 8]);
+        assert_eq!(laser::gv_transfer_push(q).unwrap(), 0);
+    }
+}
+impl Transfers {
+    pub(super) fn access_chunks(&self) -> u64 {
+        (self.chunks.len() / 5) as u64
     }
 }

@@ -38,3 +38,33 @@ impl AccessCall {
         }
     }
 }
+impl Context {
+    fn access_can_release(&mut self) -> bool {
+        let mut q = self.access_observed.get();
+        q[0] = 1;
+        q[2] = self.idle_wait.get_mut().is_some() as u64;
+        q[3..8].fill(0);
+        assert_eq!(laser::gv_access_observe(&mut q).unwrap(), 0);
+        q[9] != 0
+    }
+    pub(crate) fn access_lost(&self) -> bool {
+        self.access_observed.get()[1] != 0
+    }
+    fn access_observation(&self, result: vk::Result) -> bool {
+        let mut q = self.access_observed.get();
+        q[0] = 1;
+        q[2] = self.idle_wait.try_borrow().map_or(true, |w| w.is_some()) as u64;
+        q[3] = 0;
+        q[4] = 2;
+        q[5] = result.as_raw() as u32 as u64;
+        assert_eq!(laser::gv_access_observe(&mut q).unwrap(), 0);
+        self.access_observed.set(q);
+        q[8] != 0
+    }
+}
+impl Encoder {
+    pub(crate) fn access_command(&self) -> u64 {
+        use ash::vk::Handle;
+        self.cmd.as_raw()
+    }
+}

@@ -10,3 +10,4 @@ dispatch.lsrk	22	<	<=	if grow<8: grow=8	At equality the assignment preserves 8.
 dispatch.lsrk	23	<	<=	if grow<rows: grow=rows	At equality the requested count already equals grow.
 dispatch.lsrk	24	>	>=	if grow>max_rows: grow=max_rows	At equality the row count is unchanged.
 dispatch.lsrk	27	>	>=	if length>4294967295: length=4294967295	At the largest slice length the clamp writes exactly the previous value.
+staging.lsrk	59	<	<=	if q.len<9 or q[8]>=as_u64((q.len-9)/8): return 3	A header of exactly nine words has zero slots and fails the following unsigned count check before a write.
