@@ -10,6 +10,12 @@ def adapt_session(s,here):
     s=s.replace('contract_overlays: BTreeMap<PathBuf, Arc<str>>','contract_overlays: Overlays')
     s=s.replace('design_overlay: Option<(PathBuf, Arc<str>)>,','design_overlay: Overlays,')
     s=s.replace('#[derive(Default)]\npub struct CompileSession {','pub struct CompileSession {\n    state: k::CliCompileSession,')
+    s=s.replace('retained: Option<Kept>,','retained: [Option<Kept>;1],')
+    s=body(s,'retained(','''        let row=self.retained[0].as_ref().map(|kept| kept.row);
+        let slot=k::cli_session_kept_slot(&self.state,row.as_slice(),false).unwrap();
+        (slot!=u32::MAX).then(|| self.retained[slot as usize].as_ref().unwrap())''')
+    s=body(s,'retained_mut(','''        let slot=k::cli_session_kept_slot(&self.state,&[],true).unwrap();
+        &mut self.retained[slot as usize]''')
     s=body(s,'with_workspace_policy(','''        let mut session=Self::default();
         session.set_workspace_policy(Some(policy));
         session''')

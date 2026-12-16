@@ -78,6 +78,7 @@ def adapt(name,s):
         (k::cli_cx_policy_root(&view,0).unwrap()!=u32::MAX).then(||self.policy.as_ref().unwrap().root.as_path())""")
         return s
     if name=="retained.rs":
+        s=replace(s,'    mapped: bool,\n    types: Types,','    pub(crate) row: k::CliKept,\n    types: Types,')
         s=(s[:s.index("/// Per-build retention state")]+(here/"retention.rs").read_text()+
            s[s.index("/// `file` as types"):])
         s=replace(s,'let surfaces = stop == Stop::Refusal;', 'let surfaces=k::cli_retention_surfaces(stop as u32).unwrap();')

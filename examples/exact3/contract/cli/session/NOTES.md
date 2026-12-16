@@ -18,8 +18,12 @@ argument for collection and build. The map producer returns already
 ranked warnings. I need the unsorted warnings, ranks and syntax-failure
 bit at that boundary. CliOverlay stores path IDs and has no byte arena
 or iterator for resolve.rs. The extra view still needs a map loan.
-retained_mut exposes &mut Option<Kept> beyond any K call. It needs a
-host borrow and writeback contract before replacing the field.
+The session binds its retained cell in K and revalidates the current
+CliKept on every read. retained_mut returns &mut Option<Kept> and
+permits replacement or take beyond any K call. To move the cell itself
+we need a host loan that aliases that exact Rust Option for the
+returned lifetime, with writeback on release. CliKept contains only
+handles. It cannot provide a Rust Option layout or a drop hook.
 
 For retained.rs the shared arena now controls consumption, save,
 stale witnesses, paths and publication. Supply durable Kept leases for

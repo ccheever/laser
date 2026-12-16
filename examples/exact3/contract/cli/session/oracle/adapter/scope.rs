@@ -1,12 +1,17 @@
 impl Default for CompileSession {
     fn default() -> Self {
+        let mut state = k::cli_compile_session_new(0, 0).unwrap();
+        assert_eq!(
+            k::cli_compile_session_retained_mut(&mut state, 0).unwrap(),
+            u32::MAX
+        );
         Self {
-            state: k::cli_compile_session_new(0, 0).unwrap(),
+            state,
             observed_paths: Default::default(),
             contract_overlays: Default::default(),
             design_overlay: Default::default(),
             workspace_policy: None,
-            retained: None,
+            retained: [None],
             cache: Default::default(),
         }
     }

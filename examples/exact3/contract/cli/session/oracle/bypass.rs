@@ -137,6 +137,11 @@ fn main() {
 
 mod retention {
     include!(concat!(env!("TMPDIR"), "/probe_retention.rs"));
+    struct Cell {
+        state: k::CliCompileSession,
+        retained: [Option<Kept>; 1],
+    }
+    include!(concat!(env!("TMPDIR"), "/probe_kept.rs"));
     pub fn check() {
         let file = contract_syntax::parse_source_partial_raw(super::OVERLAY_A, 0)
             .ok()
@@ -145,7 +150,19 @@ mod retention {
         let mut run = RetentionState::new(None, StopMode::RetentionOnly);
         assert_eq!(run.state.stop, 2);
         run.keep(&file, &None, false, checked);
-        let mut verify = RetentionState::new(run.kept, StopMode::FirstRefusal);
+        let mut cell = Cell {
+            state: k::cli_compile_session_new(0, 0).unwrap(),
+            retained: [None],
+        };
+        assert_eq!(
+            k::cli_compile_session_retained_mut(&mut cell.state, 0).unwrap(),
+            u32::MAX
+        );
+        assert!(cell.retained().is_none());
+        *cell.retained_mut() = run.kept;
+        assert_eq!(cell.retained().unwrap().file, cleared(&file));
+        let mut verify = RetentionState::new(cell.retained_mut().take(), StopMode::FirstRefusal);
+        assert!(cell.retained().is_none());
         assert_eq!(verify.state.stop, 1);
         let (types, expanded) = verify.reuse(&file, &None, false).unwrap();
         assert!(verify.verify((&types, &expanded), (&types, &expanded)));

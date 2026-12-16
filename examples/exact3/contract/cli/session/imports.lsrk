@@ -15,3 +15,4 @@ from "retention.lsrk" import cli_retention_begin, cli_retention_try, cli_retenti
 from "shared.lsrk" import CliSessionCache, CliCachedFileUnit
 from "cache_tables.lsrk" import CliCacheValue, cli_cache_owner, cli_cache_file, cli_cache_handle, cli_cache_find, cli_cache_reserve, cli_cache_apply, cli_cache_release
 from "active_policy.lsrk" import CliReadAllowance, cli_policy_request, cli_policy_charge
+from "kept_rows.lsrk" import CliKeptCapture, cli_kept_capture

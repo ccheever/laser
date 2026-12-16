@@ -47,6 +47,7 @@ session.rs cli_compile_session_edit_design_token 1
 session.rs cli_compile_session_editor_symbols_json 1
 session.rs cli_compile_session_new 1
 session.rs cli_compile_session_params_of 1
+session.rs cli_compile_session_retained_mut 1
 session.rs cli_compile_session_retention_build 1
 session.rs cli_compile_session_set_workspace_policy 1
 session.rs cli_compile_session_source_graph 1
@@ -67,6 +68,7 @@ session.rs cli_scope_clear 1
 session.rs cli_scope_design 2
 session.rs cli_scope_finish 1
 session.rs cli_scope_open 1
+session.rs cli_session_kept_slot 2
 session.rs cli_watch_append 1
 session.rs cli_watch_begin 1
 session.rs cli_watch_end 1

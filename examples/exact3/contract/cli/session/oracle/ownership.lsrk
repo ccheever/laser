@@ -416,3 +416,21 @@ pub fn test_cli_lease_limits() -> bool:
 	transfer.remaining=0
 	r=cli_lease_apply(edit owner:, movement: transfer, files: true, fresh: false, tick: 5)
 	return r.status==0 and r.value==0 and r.progress==0 and r.remaining==CLI_SESSION_NONE and owner.tick==5
+
+fn cli_test_kept_cell(s: CliCompileSession, file, types, expanded: u32) -> u32:
+	var rows: FixedArray[CliKept,2]=fixed_new()
+	rows[1]=CliKept(file:, strings: CLI_SESSION_NONE, mapped: 1, types:, expanded:, scan: CLI_SESSION_NONE)
+	return cli_session_kept_slot(s:, rows: rows.as_slice(), writable: false)
+
+pub fn test_cli_session_kept_cell() -> bool:
+	let none=CLI_SESSION_NONE
+	var s=cli_compile_session_new(cache: 0, overlays: 0)
+	var short: FixedArray[CliKept,1]=fixed_new()
+	if cli_session_kept_slot(s:, rows: short.as_slice(), writable: false)!=none: return false
+	if cli_compile_session_retained_mut(edit s:, kept: 1)!=none: return false
+	if cli_session_kept_slot(s:, rows: short.as_slice(), writable: true)!=1: return false
+	if cli_session_kept_slot(s:, rows: short.as_slice(), writable: false)!=none: return false
+	if cli_test_kept_cell(s:, file: 7, types: 5, expanded: 8)!=1: return false
+	if cli_test_kept_cell(s:, file: none, types: 5, expanded: 8)!=none: return false
+	if cli_test_kept_cell(s:, file: 7, types: none, expanded: 8)!=none: return false
+	return cli_test_kept_cell(s:, file: 7, types: 5, expanded: none)==none

@@ -56,7 +56,7 @@ impl RetentionState {
         let offer = k::CliKept {
             file: 0,
             strings: 0,
-            mapped: old.mapped.into(),
+            mapped: old.row.mapped,
             types: 0,
             expanded: 0,
             scan: if old.scan.is_some() { 0 } else { u32::MAX },
@@ -102,7 +102,7 @@ impl RetentionState {
             self.kept = Some(Kept {
                 file: cleared(file),
                 strings: strings.clone(),
-                mapped,
+                row,
                 types: checked.types,
                 expanded: checked.expanded,
                 scan: self.capture.design_scan.take(),
