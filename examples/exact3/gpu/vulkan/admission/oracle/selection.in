@@ -22,6 +22,46 @@ fn selected(mut q:Vec<u64>,result:Result<Minimums,String>) {
         }
         Err(e)=>refusal(&mut after,&e),
     };
+    if code==0 {
+        let start=q[22] as usize;
+        let mut lazy=q[..start].to_vec();
+        lazy.push(u64::MAX);
+        compare!(gv_admission_select,lazy.clone(),lazy.clone(),258);
+        lazy[6]=1;
+        compare!(gv_admission_select,lazy.clone(),lazy.clone(),258);
+        lazy[6]=0;
+        if q.contains(&0x3fffffff) {
+            for location in [0x3fffffff,u32::MAX] {
+                let mut probe:Vec<_>=q.iter().map(|&x|if x==0x3fffffff{location as u64}else{x}).collect();
+                probe[6]=1;
+                let warning=if location.checked_add(1).is_none(){256}else{257};
+                compare!(gv_admission_select,probe.clone(),probe,warning);
+            }
+        }
+        lazy.pop();
+        let declared=&q[start+1..start+1+4*q[start] as usize];
+        let groups=declared.chunks_exact(4).map(|d|d[0]+1).max().unwrap_or(0);
+        lazy.extend([(1<<32)+groups,0]);
+        if q[0]==0 && q[q[21] as usize]==1 {
+            let at=q[q[21] as usize+4] as usize;
+            if q[at]!=0{
+                let mut request=lazy.clone();
+                request[6]=q[at+1];
+                compare!(gv_admission_select,lazy.clone(),request,259);
+            }
+        }
+        let mut seen=std::collections::BTreeSet::new();
+        for row in declared.chunks_exact(4){
+            if !seen.insert(row[0]){continue}
+            let items:Vec<_>=declared.chunks_exact(4).filter(|b|b[0]==row[0]).collect();
+            lazy[start+1]+=1;
+            lazy.extend([row[0],items.len() as u64]);
+            for item in items{lazy.extend_from_slice(item);}
+        }
+        let mut expected=after.clone();
+        expected.resize(lazy.len(),0);
+        compare!(gv_admission_select,lazy,expected,0);
+    }
     compare!(gv_admission_select,q,after,code);
 }
 
@@ -33,6 +73,10 @@ fn dispatched(p:&mut Preflight<'_>,v:&ValidationView<'_,'_>){
     after[0]=p.compute_checked as u64;
     p.compute_checked=checked;
     let code=result.map_or_else(|e|refusal(&mut after,&e),|_|0);
+    if code==29 {
+        let mut q=vec![0;40];q[1]=1;q[2]=1<<34;
+        compare!(gv_admission_dispatch,q,after[..40].to_vec(),code);
+    }
     compare!(gv_admission_dispatch,before,after,code);
 }
 

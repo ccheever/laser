@@ -1,10 +1,10 @@
     pub(super) fn pipeline(&self,d:&PipelineDesc,v:&ValidationView<'_,'_>)->Result<Minimums,String>{
-        let words=super::pipeline_words(self.cx,self.formats,self.frame,self.shader(d.shader.index),Some(d),None,v)?;
-        selected(words)
+        let words=super::pipeline_input(self.cx,self.formats,self.frame,self.shader(d.shader.index),Some(d),None);
+        selected(words,v,&d.layout)
     }
     pub(super) fn compute_pipeline(&self,d:&ComputePipelineDesc,v:&ValidationView<'_,'_>)->Result<Minimums,String>{
-        let words=super::pipeline_words(self.cx,self.formats,self.frame,self.shader(d.shader.index),None,Some(d),v)?;
-        selected(words)
+        let words=super::pipeline_input(self.cx,self.formats,self.frame,self.shader(d.shader.index),None,Some(d));
+        selected(words,v,&d.layout)
     }
     pub(super) fn check_compute_dispatch(&mut self,v:&ValidationView<'_,'_>)->Result<(),String>{
         let mut words=vec![0;40];
@@ -15,24 +15,8 @@
             0=>return Ok(()),30=>(),_=>return Err(message(&words)),
         }
         let mins=self.compute_pipeline.and_then(|id|self.compute_pipeline_minimums(id));
-        for (&(g,b),&n) in mins.into_iter().flatten(){
-            let mut rows=v.compute_group(g)?.iter().peekable();
-            loop {
-                words.clear();
-                words.extend([0,1,1,g as u64,b as u64,n,0]);
-                for e in rows.by_ref().take(4096){
-                    let size=match e.resource {BindingResource::Buffer(_,_,s)=>Some(s),_=>None};
-                    words.extend([e.binding as u64,size.is_some() as u64,size.unwrap_or_default()]);
-                }
-                words[6]=((words.len()-7)/3) as u64;
-                if rows.peek().is_some(){words[2]|=1<<33;}
-                words.resize(words.len().max(40),0);
-                match crate::bridge::gv_admission_dispatch(&mut words).unwrap(){
-                    0=>break,30=>continue,_=>return Err(message(&words)),
-                }
-            }
-        }
-        words[..3].copy_from_slice(&[0,1,0]);
+        let satisfied=super::required(mins,|g|v.compute_group(g),4096)?;
+        words[..3].copy_from_slice(&[0,1,if satisfied{0}else{1<<34}]);
         if crate::bridge::gv_admission_dispatch(&mut words).unwrap()!=0{return Err(message(&words));}
         self.compute_checked=words[0]!=0;
         Ok(())
@@ -42,14 +26,35 @@
 fn message(q:&[u64])->String {
     String::from_utf8(q[8..40].iter().flat_map(|x|x.to_le_bytes()).take(q[0] as usize).collect()).unwrap()
 }
-fn selected(mut q:Vec<u64>)->Result<Minimums,String>{
+fn selected((mut q,mut errors):(Vec<u64>,[Option<String>;2]),v:&ValidationView<'_,'_>,
+            layout:&Handle<PipelineLayout>)->Result<Minimums,String>{
     q.resize(q.len().max(40),0);
-    q[6]=1;
-    let mut code=crate::bridge::gv_admission_select(&mut q).unwrap();
-    if super::limits::overflow(code){
-        q[6]=0;
-        code=crate::bridge::gv_admission_select(&mut q).unwrap();
+    let at=q[22] as usize;
+    let mut groups=&[][..];
+    let mut notify=1;
+    loop {
+        q[6]=notify;
+        let code=crate::bridge::gv_admission_select(&mut q).unwrap();
+        match code {
+            0=>return Ok(Minimums::from_words(&q[1..],q[0] as usize)),
+            258=>{
+                groups=v.layout(layout)?;
+                q.truncate(at);
+                q.extend([(1<<32)+groups.len() as u64,0]);
+            }
+            259=>{
+                let group=q[6];
+                let bindings=v.bindings(&groups[group as usize])?;
+                q[at+1]+=1;
+                q.extend([group,bindings.len() as u64]);
+                for b in bindings {
+                    q.extend([group,b.binding as u64,b.kind as u64,b.visibility as u64]);
+                }
+            }
+            260=>panic!("invalid reflection span"),
+            261|262=>return Err(errors[(code-261) as usize].take().unwrap()),
+            _ if super::limits::overflow(code)=>notify=0,
+            _=>return Err(message(&q))
+        }
     }
-    if code!=0{return Err(message(&q));}
-    Ok(Minimums::from_words(&q[1..],q[0] as usize))
 }

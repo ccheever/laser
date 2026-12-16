@@ -8,6 +8,7 @@ the Rust crate. This table includes scoped visibility and test support.
 |---|---|---|
 | Preflight, Preflight::new | gv_preflight_begin | K creates the frame arenas. The caller lends validated device inputs and resolves live objects, shader metadata and destinations. |
 | Preflight::command | gv_preflight_command, gv_admission_table, gv_admission_registry, gv_admission_destination, gv_admission_buffer | K checks presented IDs, destinations, buffer caps, sampler state, shader keys and pass slots. Rust still walks the validation view and owns live objects. |
+| Preflight::other, sampling, draw minimums | gv_admission_pass, gv_admission_viewport_check, gv_admission_declaration, gv_admission_sampling, gv_admission_required | K reads ordered binding pages and a resolved mip. The caller supplies group and texture borrows. |
 | Rebound, Pass, Bound, Checked | gv_admission_rebind, GvAdmissionPass, GvAdmissionEntry, gv_admission_draw | Pass owns group generations, slices, index and held counts until reset. |
 | Formats, Formats::images, Formats::features, Formats::optimal, formats | gv_admission_probe, gv_admission_formats, gv_admission_property, gv_admission_snapshot | K orders host queries and owns usage selection, insertion and retrieval. The host lends storage and performs synchronous Vulkan calls. |
 | check_shader_capabilities | gv_admission_scan, gv_admission_shader | K advances a 64-bit instruction cursor over borrowed SPIR-V words and checks grants. |
@@ -29,7 +30,7 @@ the Rust crate. This table includes scoped visibility and test support.
 Read join.txt followed by owner.txt after the Vulkan root's vendor
 providers and core. Stage the published sibling modules and place their
 imports at the start as in oracle/program.py.
-The 27 ABI entries take one mutable u64 slice and return a u32. Use the
+The 34 ABI entries take one mutable u64 slice and return a u32. Use the
 typed fields specified at each function. These loans require valid enum
 tags, descriptor lengths, inner offsets and indices from shared validation.
 They are unsuitable for untrusted wire data. No pointer outlives the call.
@@ -46,7 +47,7 @@ and up to 22 + 16 × 34 rows of 12 words. Use operation 1 to publish a query
 and 0 to look up its format and usage. Word 1 starts at zero.
 
 The runtime owner reads the published context, adapter, object, pass
-binding, format, shader, surface and offscreen modules. The shared
+binding, format, shader, validation view, surface and offscreen modules. The shared
 minimum record holds the selected binding requirements. K holds its
 arenas for the duration of a call. Storage lent by Rust holds the
 initialized state between calls. Shared handles are opaque. The
@@ -64,8 +65,16 @@ running counters occupy words 13 through 32 and word 33 carries final
 and overflow notification flags. The minimum reducer orders runs of up
 to 1,024 triples. Its merge operation writes the smaller head or the
 larger size at an equal key and returns which heads to consume. Names
-can be compared in 4,096-byte windows. Dispatch requests another binding
-window with status 30. The adapter can ask K to notify it of addition
+can be compared in 4,096-byte windows. Dispatch opens the shared minimum cursor
+with status 30. The cursor requests a group with 1 and a binding page
+with 2, retaining the group across consecutive minima. Its first failed
+read returns 255 with the owner's token.
+
+Pipeline selection requests the layout with 258 and a group with 259
+and the index in word 6. The caller supplies the requested declarations
+or returns the original lookup error. The name spans can also carry a
+deferred arena error, requested with 261 or 262. Status 260 indicates
+invalid component spans in the loan. The adapter can ask K to notify it of addition
 or multiplication overflow before writing output. Codes 256 and 257
 respectively trigger the caller's Rust overflow behavior. A wrapping
 caller retries without notifications.
@@ -92,19 +101,19 @@ EXACT3_SNAPSHOTS to that directory when staging only the Vulkan subtree.
   reviewer edits separately. Each edit must compile, then fail fixed
   vector replay. No Rust answers are recomputed by this step.
 * `./check.sh bench` prints paired transfer times and table growth samples.
-* `./check.sh joined` invokes the shared inventory check. Its current
-  treatment of standalone owners is described in NOTES.md.
-  `./check.sh joined manifests` stages the declared production manifests
-  in scratch and adds the admission owner to that build. Both joined
-  libraries replay the expanded vectors, including Wasm32 under Node.
+* `./check.sh joined` runs the lead's aggregate and checks each owner
+  unit was included. `./check.sh joined owner-paths` applies the
+  manifest and import path repairs in NOTES.md in a scratch copy.
+  Each path replays the expanded vectors on the generated native and
+  Wasm32 libraries if the aggregate builds.
 
 See coverage.csv for ownership and research.md for the evidence limits.
 
 ## Size
 
-The 12 production K files contain 1,320 lines. Scaffolding includes
-1,777 Rust oracle and benchmark lines, 570 lines in the adapter fragments,
-819 Python lines including the scratch patch scripts, 652 lines of K
+The 14 production K files contain 1,616 lines. Scaffolding includes
+2,077 Rust oracle and benchmark lines, 744 lines in the adapter fragments,
+854 Python lines including the scratch patch scripts, 808 lines of K
 guards, 20 C driver lines, 20 JavaScript lines and 24 shell lines.
 These figures exclude data, generated bindings, extracted Rust and shared
 lead tools.

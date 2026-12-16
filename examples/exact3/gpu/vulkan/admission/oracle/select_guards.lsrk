@@ -43,3 +43,63 @@ pub fn test_gv_admission_name_parts() -> bool:
 	if gv_admission_name(edit q: q.as_mut_slice())!=1: return false
 	q[6]=3
 	return gv_admission_name(edit q: q.as_mut_slice())==2
+
+pub fn test_gv_admission_reflection_ranges() -> bool:
+	facets fuel
+	var q: FixedArray[u64,48]=fixed_new()
+	q[0]=0
+	q[20]=1
+	q[24]=18446744073709551615
+	if gv_admission_select(edit q: q.as_mut_slice())!=261: return false
+	q[24]=26
+	q[21]=27
+	q[23]=47
+	q[27]=1
+	q[28]=3
+	q[29]=26
+	q[30]=42
+	q[31]=46
+	q[32]=46
+	q[33]=46
+	q[34]=46
+	q[22]=45
+	q[45]=18446744073709551615
+	for i in 13..<17: q[i]=1
+	for i in 42..<45: q[i]=1
+	if gv_admission_select(edit q: q.as_mut_slice())!=258: return false
+	for i in 29..<35:
+		let old=q[i]
+		q[i]=48
+		if gv_admission_select(edit q: q.as_mut_slice())!=260: return false
+		q[i]=old
+	q[46]=1
+	if gv_admission_select(edit q: q.as_mut_slice())!=260: return false
+	q[46]=0
+	q[27]=3
+	if gv_admission_select(edit q: q.as_mut_slice())!=260: return false
+	q[1]=1
+	q[2]=17179869184
+	return gv_admission_dispatch(edit q: q.as_mut_slice())==29
+
+pub fn test_gv_admission_requested_group() -> bool:
+	facets fuel
+	var q: FixedArray[u64,40]=fixed_new()
+	let row=GvReflectedBinding(group: 0, binding: 7, visibility: 3, kind: 2, min_bytes: 0, error: 0)
+	q[22]=39
+	q[39]=4294967296
+	if gv_admission_match(a: q.as_slice(), row:, stage: 3)!=1: return false
+	q[39]=4294967297
+	if gv_admission_match(a: q.as_slice(), row:, stage: 3)!=260: return false
+	q[22]=36
+	q[36]=4294967297
+	q[37]=1
+	q[38]=1
+	if gv_admission_match(a: q.as_slice(), row:, stage: 3)!=260: return false
+	q[39]=0
+	if gv_admission_match(a: q.as_slice(), row:, stage: 3)!=259: return false
+	var info: FixedArray[u64,7]=fixed_new()
+	q[6]=1
+	q[13]=24
+	q[24]=1
+	q[25]=1073741823
+	return gv_admission_pair(a: q.as_slice(), vertex: 7, fragment: 0, edit info: info.as_mut_slice())==257

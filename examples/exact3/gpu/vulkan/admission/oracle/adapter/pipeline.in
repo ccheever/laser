@@ -19,9 +19,10 @@ pub(crate) fn name_part(wanted:&[u8],other:&[u8])->u8{
     }
 }
 
-fn pipeline_words(cx:&ffi::Context,formats:&Formats,frame:&Frame,shader:Option<&Shader>,
-    render:Option<&PipelineDesc>,compute:Option<&ComputePipelineDesc>,
-    view:&ValidationView<'_,'_>)->Result<Vec<u64>,String> {
+fn pipeline_input(cx:&ffi::Context,formats:&Formats,frame:&Frame,shader:Option<&Shader>,
+    render:Option<&PipelineDesc>,compute:Option<&ComputePipelineDesc>)->(Vec<u64>,[Option<String>;2]) {
+    let mut errors=[None,None];
+    let mut bytes=|range,slot:usize|arena(frame,range).unwrap_or_else(|e|{errors[slot]=Some(e); &[]});
     let l=&cx.properties.limits;
     let [x,y,z]=l.max_compute_work_group_size;
     let mut q=vec![0,l.framebuffer_color_sample_counts.as_raw() as u64,
@@ -32,11 +33,9 @@ fn pipeline_words(cx:&ffi::Context,formats:&Formats,frame:&Frame,shader:Option<&
         l.max_fragment_input_components as u64,l.max_fragment_output_attachments as u64,
         x as u64,y as u64,z as u64,l.max_compute_work_group_invocations as u64,
         0,0,0,shader.is_some() as u64,0,0,0,0,0];
-    let layout;
     let first;
     let mut fragment=None;
     if let Some(d)=render {
-        layout=&d.layout;
         q[0]=cv::samples(d.samples).as_raw() as u64;
         q[17]=d.targets.len() as u64;
         q[18]=d.depth.is_some() as u64;
@@ -58,12 +57,11 @@ fn pipeline_words(cx:&ffi::Context,formats:&Formats,frame:&Frame,shader:Option<&
                     formats.features[&cv::vertex(a.format)].buffer_features.as_raw() as u64]);
             }
         }
-        first=arena(frame,d.vertex_entry)?;
-        if let Some(r)=d.fragment_entry {fragment=Some(arena(frame,r)?);}
+        first=bytes(d.vertex_entry,0);
+        if let Some(r)=d.fragment_entry {fragment=Some(bytes(r,1));}
     } else {
         let d=compute.unwrap();
-        layout=&d.layout;
-        first=arena(frame,d.entry)?;
+        first=bytes(d.entry,0);
     }
     let names=shader.into_iter().flat_map(|s|&s.artifact.reflection.entries)
         .fold(first.len().saturating_add(fragment.map_or(0,|b|b.len())),|n,e|n.saturating_add(e.name.len()));
@@ -73,7 +71,8 @@ fn pipeline_words(cx:&ffi::Context,formats:&Formats,frame:&Frame,shader:Option<&
     let b=fragment.map(&mut put);
     q[24]=a;
     if let Some(at)=b {q[25]=at;}
-    let Some(s)=shader else {return Ok(q)};
+    for (i,e) in errors.iter().enumerate(){if e.is_some(){q[24+i]=u64::MAX;}}
+    let Some(s)=shader else {return (q,errors)};
     let a=&s.artifact;
     q[23]=q.len() as u64;
     q.push(a.vertex_layouts.len() as u64);
@@ -107,9 +106,22 @@ fn pipeline_words(cx:&ffi::Context,formats:&Formats,frame:&Frame,shader:Option<&
             for v in list {q.extend([v.location as u64,v.kind as u64,v.components as u64]);}
         }
     }
-    let start=q.len();
-    q[22]=start as u64;
-    q.push(0);
+    q[22]=q.len() as u64;
+    q.push(u64::MAX);
+    (q,errors)
+}
+
+// Recorded frames carry the entire checked layout. Live callbacks
+// instead answer K requests in selection order.
+fn pipeline_words(cx:&ffi::Context,formats:&Formats,frame:&Frame,shader:Option<&Shader>,
+    render:Option<&PipelineDesc>,compute:Option<&ComputePipelineDesc>,
+    view:&ValidationView<'_,'_>)->Result<Vec<u64>,String> {
+    let (mut q,errors)=pipeline_input(cx,formats,frame,shader,render,compute);
+    if let Some(e)=errors.into_iter().flatten().next(){return Err(e);}
+    if shader.is_none(){return Ok(q);}
+    let layout=render.map(|d|&d.layout).unwrap_or_else(||&compute.unwrap().layout);
+    let start=q[22] as usize;
+    q[start]=0;
     for (group,g) in view.layout(layout)?.iter().enumerate() {
         for b in view.bindings(g)? {
             q[start]+=1;

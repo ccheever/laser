@@ -50,3 +50,24 @@ cursor, selects the pairs or triples, schedules merges, computes the
 limits and checks the caller's address width. The only device operations
 are format_features and image_limits in response to K probe requests.
 The original 2D GvFormatSnapshot remains unchanged.
+
+For pipelines.rs, please provide a frame registry that exposes
+GvShaderEntry.reflection and lends the selected entry's component
+spans independently. GvEntryView has a single interface offset and
+count. Rust StageInterface distinguishes inputs from outputs. Please
+add the second span or specify the partition. Please also distinguish
+a missing LocalSize from a present triple containing a zero. The
+adapter keeps an output offset and a local-size presence marker.
+K reads the directory, validates the component spans, compares names
+and requests the layout and individual groups in original order.
+The error from the requested borrow returns immediately. The current
+ABI still combines reflection, vertex, interface, target and requested
+declaration spans into one u32-sized word loan. Independent span
+requests are needed to remove that aggregate bound.
+
+In the 6af607bf61 aggregate, workers/owner/*.lsrk are enumerated as
+workers/*.lsrk. access/join.txt already lists all six owner units,
+but combined.py also opens the absent access/owner/order.txt. The
+windows owner imports surface_entry.lsrk as an alias of surface.lsrk
+in windows/oracle/run.py. The combined import resolver also needs
+that mapping. The owner-paths check supplies these paths in scratch.

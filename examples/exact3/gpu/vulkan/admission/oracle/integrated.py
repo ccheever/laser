@@ -3,7 +3,7 @@ import json, os, platform, re, shutil
 from pathlib import Path
 
 def pipeline_loans():
-    loans=Path("oracle/adapter/pipeline.in").read_text().split("fn draw_words")[0]
+    loans=Path("oracle/adapter/pipeline.in").read_text().split("// Recorded frames")[0]
     text=loans.replace("formats.features[&cv::vertex(a.format)].buffer_features.as_raw() as u64",
                         "formats.query(cv::vertex(a.format),vk::ImageUsageFlags::empty()).unwrap()[4]")
     return text+Path("oracle/adapter/view.in").read_text()
