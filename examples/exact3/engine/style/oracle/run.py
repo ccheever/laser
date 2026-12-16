@@ -153,9 +153,12 @@ def replay():
     assert expected.read_text()==vectors, 'Rust vectors changed'
     src = join()+'\n'+(oracle/'replay.lsrk').read_text()+'\n'+vectors
     (work/'replay.lsrk').write_text(src)
-    test = ['--target=native64','--json']
+    # Update 7: a loaded host can pass the default five-minute native limit.
+    # A report must name every file asked for, each complete (version 2).
+    test = ['--target=native64','--json','--native-timeout-ms','3600000']
     v = json.loads(run(laser,'test','replay.lsrk',*test))
     expected_tests=src.count('fn test_')
+    assert [x['status'] for x in v.get('entries',[])]==['complete'] and not v.get('entry_errors'), v.get('entries')
     assert v['ok'] and v['passed']==expected_tests and set(v['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     run(laser,'build','replay.lsrk','--target=wasm32','--release','--lean','--wasm-ld-arg', '-zstack-size=1048576','-o','replay.wasm')
     wasm = run('node',oracle/'wasm.js','replay.wasm')

@@ -89,6 +89,10 @@ def example(kind):
             part=source[source.index('pub struct Adapter'):source.index('pub fn args_json')]
         else:
             part=source[source.index('pub fn args_json'):source.index('pub fn serve<')]
+            # The adapter's own manifest code, so generated manifests reach
+            # the same loans, retries and refusal texts as the crate.
+            manifest=(oracle/'adapter/manifest.inc').read_text()
+            part+='use std::path::Path;\n'+manifest[manifest.index('fn manifest_part('):manifest.index('fn package(')].replace('crate::extent','extent').replace('fn manifest_part(','pub fn manifest_part(')
             # Private Rust reference for the differential only. Read before
             # installing the adapter. No K input is generated here.
             stock=(crate/'src/build.rs').read_text()
@@ -118,6 +122,14 @@ def build():
             published = [d for d in snapshots if (d/sub/copy.name).is_file()]
             equal = [d.name for d in published if (d/sub/copy.name).read_bytes()==copy.read_bytes()]
             label = group+'/'+copy.name
+            live = root.parents[1]/"base"/sub/copy.name
+            if not published and group == "toml":
+                # The TOML diagnostic formatter is published only in base/toml,
+                # with its own evidence. Require the live file byte for byte.
+                assert live.is_file() and live.read_bytes()==copy.read_bytes(), label+" differs from base/toml"
+                print(label, "equals base/toml (published in no snapshot)", flush=True)
+                vendored[label] = "base/toml"
+                continue
             print(label, "equals snapshot", ', '.join(equal) or 'NONE', flush=True)
             assert equal, label+" equals no published snapshot"
             assert published[-1].name in equal, label+" is older than snapshot "+published[-1].name
@@ -156,9 +168,12 @@ def replay():
     assert expected.read_text()==vectors, 'Rust vectors changed'
     src = join()+'\n'+(oracle/'replay.lsrk').read_text()+'\n'+vectors
     (work/'replay.lsrk').write_text(src)
-    test = ['--target=native64','--json']
+    # Update 7: a loaded host can pass the default five-minute native limit.
+    # A report must name every file asked for, each complete (version 2).
+    test = ['--target=native64','--json','--native-timeout-ms','3600000']
     v = json.loads(run(laser,'test','replay.lsrk',*test))
     expected_tests=src.count('fn test_')
+    assert [x['status'] for x in v.get('entries',[])]==['complete'] and not v.get('entry_errors'), v.get('entries')
     assert v['ok'] and v['passed']==expected_tests and set(v['arms'])=={'native-o3','native-asan-ubsan','pilot'}
     run(laser,'build','replay.lsrk','--target=wasm32','--release','--lean','--wasm-ld-arg', '-zstack-size=1048576','-o','replay.wasm')
     wasm = run('node',oracle/'wasm.js','replay.wasm')
@@ -195,7 +210,9 @@ def replay():
 
 def generated():
     result=json.loads(example('generated'))
-    assert result and all(n>=1_000_000 for n in result.values()), result
+    # Every stream compares at least a million inputs. Only the count of
+    # edited documents that happen to stay valid is smaller by design.
+    assert result and all(n>=1_000_000 for k,n in result.items() if k!='edited_documents_written'), result
     e['generated']=dict(command='cargo rustc --offline --locked --release -p '+pkg+
                        ' --example k_'+name+'_generated, then run the linked example', compared=result)
     save()
