@@ -41,6 +41,8 @@ clear:Option<()>,depth_ops:Option<(DepthLoad,Keep)>)->bool {
     s+='}\n'
     s+=colours(cut)
     s+=walk(cut)
+    s+=admission(cut)
+    s+=globals_encoder(cut)
     (work/'original.rs').write_text(s)
 
 def colours(cut):
@@ -147,5 +149,66 @@ fn walks() {
         data.extend(events);
         row("walk",data);
     }
+}
+'''
+
+def admission(cut):
+    phase=cut('frame','        if !(0.0..=1.0).contains(&phase)', '        view.check_scene(')
+    scope=cut('frame','        let same = self.lifetime','        let facts = Facts')
+    return '''
+mod admission {
+    mod refusal {
+        pub fn sim_unsynced()->! { std::panic::panic_any(255u32) }
+        pub fn view_unsynced(_:u32)->! { std::panic::panic_any(256u32) }
+        pub fn view_no_camera()->! { std::panic::panic_any(257u32) }
+        pub fn view_empty(_:u32,_:u32)->! { std::panic::panic_any(258u32) }
+        pub fn frame_phase(_:f32)->! { std::panic::panic_any(266u32) }
+    }
+    struct ViewKey(u32);
+    struct View;
+    impl View {
+        fn id(&self)->ViewKey { ViewKey(5) }
+        fn looks(&self)->&Self { self }
+        fn serial(&self)->u64 { 8 }
+        fn tick(&self)->u64 { 7 }
+        fn lifetime(&self)->&u64 { &3 }
+    }
+    struct Seat {tick:Option<u64>,serial:Option<u64>,pixels:[u32;2],camera:Option<()>}
+    struct Renderer {lifetime:Option<u64>,serial:u64,seats:Vec<Seat>}
+    impl Renderer {
+        fn id(&self,_:&View)->usize { 0 }
+        fn admit(&self,sim:&View,view:&View,phase:f32) {
+''' + (phase+scope).replace('crate::refusal::','refusal::').replace('get(ViewKey(id))','get(id)') + '''
+        }
+    }
+    pub fn exercise() {
+        for mask in 0..256u32 {
+            let yes = |n:u32| mask & (1<<n) != 0;
+            let seat=Seat{tick:Some(6+u64::from(yes(3))),serial:Some(8+u64::from(!yes(4))),
+                camera:yes(5).then_some(()),pixels:[yes(6) as u32,yes(7) as u32]};
+            let r=Renderer{lifetime:yes(0).then_some(3),serial:7+u64::from(yes(1)),
+                seats:if yes(2) {vec![seat]} else {vec![]}};
+            let phase=[0,0x80000000,0x3f800000,0x3f800001,0x80000001,0x7f800000,0xff800000,0x7fc00001][(mask%8) as usize];
+            let verdict=|bits|std::panic::catch_unwind(|| r.admit(&View,&View,f32::from_bits(bits)))
+                .err().map_or(0, |e| *e.downcast::<u32>().unwrap());
+            super::row("admit",vec![mask,phase,verdict(phase),verdict(0)]);
+        }
+    }
+}
+'''
+
+def globals_encoder(cut):
+    header = cut('frame','            let mut globals = [0u8;', '            let globals_size =')
+    dims = cut('frame','            put_u32((globals_size[0]', '            let mut reads =')
+    through = cut('frame','                    if reads.len() < 2', '                    reads.push(texture);')
+    return '''
+mod gpu { pub const GLOBALS_BYTES:u64=80+64*exact_game_render_core::MAX_READS as u64; }
+fn pack(matrix:[f32;16], globals_size:[u32;2], phase:f32, base:u32, two:bool,
+        matrices:&[[f32;16]])->[u8;336] {
+''' + header + dims.replace('self.gpu.instance_base()', 'base') + '''
+    for (n, through) in matrices.iter().enumerate() {
+''' + through.replace('reads.len()', 'n').replace('self.fault(RenderFault::ReadsTwoMatrices)', 'two') + '''
+    }
+    globals
 }
 '''

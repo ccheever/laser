@@ -40,3 +40,15 @@ scope	pos[1]+=1	pos[1]+=2
 rollover	pos[0]+=1	pos[0]+=2
 empty_report	if visit!=0:	if visit==0:
 retire_key	surface==old_surface	surface!=old_surface
+world	world!=serial	world==serial
+camera	if not camera: return 257	if camera: return 257
+phase	value<=1.0	value<1.0
+schedule_geometry	views>1 and not tracked	views>=1 and not tracked
+post	(actions&4)!=0	(actions&4)==0
+dimensions	if post: return 1	if post: return 0
+blend	not clips and not screen	not clips or not screen
+geometry	geometry!=0xffffffff	geometry==0xffffffff
+upload	base+start	base-start
+matrix	matrix.len!=16	matrix.len!=15
+instance	at: 76,value: instance	at: 76,value: phase
+all_reads	not two or i<32	not two or i<31

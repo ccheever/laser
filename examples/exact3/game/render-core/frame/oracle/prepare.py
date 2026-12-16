@@ -49,6 +49,7 @@ def plan(s):
             source.extent(pixels)==pass.target.extent(pixels)).unwrap(){
 ''')
     s=s.replace('self.range.1 >= 3 && !self.spans.is_empty()', 'k::rc_plan_emits(self.range.1,!self.spans.is_empty()).unwrap()')
+    s=splice(s,'    plans\n        .iter()', 'pub(super) fn check_colour_reads', adapter('has_draws'))
     s=splice(s,'    let mut colour_targets', 'impl Renderer {', adapter('colours'))
     s=splice(s,'        struct Target<', '        let all = self.fault', adapter('checks'))
     return splice(s,'                    let wrong_color', '                }\n                if !batches.is_empty()', adapter('pipeline'))
@@ -58,11 +59,36 @@ def adapter(name):
     return (Path(__file__).parent/'adapter'/(name+'.rs')).read_text().replace('k::Rc','crate::rc_native::Rc')
 
 def present(s):
-    s=s.replace('        self.bytes.extend_from_slice(data);','''        let start=self.bytes.len();
-        self.bytes.resize(start+data.len(),0);
-        for (src,dst) in data.chunks(u32::MAX as usize).zip(self.bytes[start..].chunks_mut(u32::MAX as usize)){
-            assert!(k::rc_frame_copy(src,dst).unwrap());
-        }''')
+    s=splice(s,'    #[inline(never)]\n    pub fn push', '    /// Writes the runs', adapter('writer'))
+    s=s.replace('let offset = (base + start) as u64 * stride;', 'let offset = k::rc_frame_upload(base,start,stride).unwrap();')
+    s=splice(s,'        let same = self.lifetime','        let facts = Facts',adapter('seat'))
+    s=s.replace('    pub fn frame(&mut self,',adapter('post')+'    pub fn frame(&mut self,')
+    s=s.replace('if let Some((_, hooks)) = self.post {\n            (hooks.frame)',
+        'if k::rc_renderer_frame(self.frame_actions()).unwrap() {\n            let hooks=self.post.unwrap().1;\n            (hooks.frame)')
+    s=splice(s,'        if self.seats.len() > 1', '        self.draw_schedule::<true, false>', """        let action = k::rc_renderer_frame_scheduled(self.frame_actions(), self.seats.len() as u64,
+            self.tracks_view_geometry(), self.fault(RenderFault::TrackingLeftToHost)).unwrap();
+        if action & 1 != 0 { self.track_view_geometry(); }
+        if action & 2 != 0 {
+            return (self.post.unwrap().1.scheduled.unwrap())(self, sim, view, phase, target, passes);
+        }
+""")
+    s=s.replace('!(0.0..=1.0).contains(&phase)', '!k::rc_frame_phase(phase.to_bits()).unwrap()')
+    s=splice(s,'            let mut at = 0usize;', '            let mut reads = Vec::new();',
+        adapter('dimensions')+'            let mut through_words = [0; gpu::MAX_READS * 16];\n')
+    s=splice(s,'                    if reads.len() < 2', '                    reads.push(texture);',
+        """                    let start = reads.len() * 16;
+                    through_words[start..start+16].copy_from_slice(&through.map(f32::to_bits));
+""")
+    s=s.replace('            (self.write_globals)', """            assert!(k::rc_frame_globals(&matrix.map(f32::to_bits), &through_words[..reads.len()*16],
+                globals_size[0], globals_size[1], phase.to_bits(), self.gpu.instance_base(),
+                self.fault(RenderFault::ReadsTwoMatrices), &mut globals).unwrap());
+            (self.write_globals)""")
+    s=s.replace('b.emits() && b.geometry != u32::MAX && b.scope.is_some()', 'k::rc_frame_geometry(b.emits(),b.geometry,b.scope.is_some()).unwrap()')
+    s=s.replace('            if let Some(draw) = self\n                .blended', """            let allow_blend = k::rc_frame_blend(LIT,lit,has_clips,
+                matches!(pass.camera,PassCamera::Screen)).unwrap();
+            if let Some(draw) = self
+                .blended""")
+    s=s.replace('LIT && lit && !has_clips && !matches!(pass.camera, PassCamera::Screen)', 'allow_blend')
     s=splice(s,'            let pass_msaa = configured_samples', '            let samples = if pass_msaa', '''            let pass_msaa=k::rc_frame_msaa(configured_samples!=SampleCount::One,depth_only,
                 pass.post.is_some(),pass.encoded_only,clear.is_some(),self.gpu.has_lit_post,
                 matches!(pass.target,PassTarget::Linear(..)),depth_ops.is_some(),
@@ -137,6 +163,9 @@ def look(s):
     return s
 
 def install(src):
+    import runpy
+    from pathlib import Path
+    runpy.run_path(str(Path(__file__).parent/'adapter/contracts.py'))['build'](src)
     for name,adapt in [('producer/sync',draw),('frame/plan',plan),('frame',present),('report',report),('frame/report',look)]:
         p=src/(name+'.rs')
         text=p.read_text()

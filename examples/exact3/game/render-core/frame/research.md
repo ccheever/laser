@@ -73,3 +73,29 @@ through three passes and a clear-only pass. The 42 replays agree on
 all three configurations and wasm. Private tests check malformed
 requests, stale positions and overflow. Cost outside the depth benchmark
 includes an ABI crossing per requested pass and 16 bytes of cursor.
+
+## Admission and device bytes
+
+The renderer now supplies the lifetime comparison and selected seat
+fields. K decides refusal order, including multiple simultaneous errors.
+256 combinations cover stale worlds, unread views, absent cameras and
+empty surfaces. The frame uses the shared writer in one-command windows
+and the actual checked batch range for each plan. An independent native
+library in scratch uses the lead's writer and pass contracts. Shared
+dependencies come from the production join and its vendored sources.
+There is no new external crate or local math substitute.
+
+K writes all 336 base bytes, preserving matrix payloads and zeroing
+unused slots. The 20 comparisons vary matrix count, the two-matrix
+fault, sizes and raw words. There are up to 64 additional u32 words
+of through-matrix scratch. The release [rerun](paired-final.csv)
+of the depth loop had matching digests in all 21 triples. K took
+4.75% longer than the source expression (95% interval 3.13 to 5.17%)
+and 27.57% longer than flat Rust (27.03 to 28.37%). Shared CPU load
+and staging costs limit this comparison.
+
+The private expression tests compile extracts of pinned Rust with
+small stand-ins for loans. The generated inputs supplement the direct
+crate calls. They cannot establish equality of entire frames or callback
+effects. The unchanged native tests supply the real scenes and observe
+the exported calls. See [the report](REPORT.md) for missing readbacks.
