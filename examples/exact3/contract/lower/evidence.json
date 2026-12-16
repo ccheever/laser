@@ -52532,6 +52532,20 @@
       "capacity_cases": 1,
       "timeout_seconds": 15,
       "command": "kmutate source_map.lsrk with all direct Wasm tests in source_map_test.lsrk, then oracle/service_faults.py source_map on surviving variants"
+    },
+    "publication": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "f60652871cbfa02e81059a3bb8315626d0f2b5a799b9a479236e34f3109e16f2",
+      "tests_sha256": "34383a785403e73c883f9539f5d9523d121689b49ab44f94d4de349e4a585076",
+      "seeded": 40,
+      "refused": 31,
+      "extra_refused": 4,
+      "equivalent": 5,
+      "timed_out": 0,
+      "guard_cases": 3,
+      "capacity_cases": 1,
+      "timeout_seconds": 15,
+      "command": "kmutate publication.lsrk with all direct Wasm tests in publication_test.lsrk, then oracle/service_faults.py publication on surviving variants"
     }
   },
   "foundation_3214567e": {

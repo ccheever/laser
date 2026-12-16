@@ -18,7 +18,8 @@ def check_faults(root, name):
                       'messages': ('messages', 1), 'font_store': ('font_store', 7), 'filters': ('filters', 2),
                       'checked_job': ('checked', 7), 'scans': ('scan', 3), 'style_check': ('style_check', 3),
                       'scope_walk': ('walk', 3), 'facts': ('facts', 10), 'syntax_index': ('syntax', 3),
-                      'anatomy_store': ('parts', 3), 'role_store': ('roles', 2), 'source_map': ('source_map', 2)}[name]
+                      'anatomy_store': ('parts', 3), 'role_store': ('roles', 2), 'source_map': ('source_map', 2),
+                      'publication': ('publication', 3)}[name]
     with tempfile.TemporaryDirectory(dir=root) as folder:
         work=Path(folder)
         for part in ('occurrences', 'typed', 'expressions', 'types', 'functions', 'table', 'bindings', 'theme', 'forma_types',
@@ -26,7 +27,7 @@ def check_faults(root, name):
                      'params_ops', 'cli_params', 'cli_app', 'fields', 'views', 'locals', 'messages', 'text', 'font_store',
                      'filters', 'inherit_ops', 'checked_job', 'scans', 'scan_ops', 'style_check', 'style_ops',
                      'lexical', 'scope_walk', 'checked', 'checked_shapes', 'inferred', 'ternaries', 'facts',
-                     'document', 'syntax_index', 'syntax_index_test', 'anatomy_ops', 'anatomy_store', 'role_store', 'role_ops', 'source_map', 'origin_ops'):
+                     'document', 'syntax_index', 'syntax_index_test', 'anatomy_ops', 'anatomy_store', 'role_store', 'role_ops', 'source_map', 'origin_ops', 'publication', 'publish_ops'):
             path=root/(part+'.lsrk')
             if path.exists():
                 shutil.copyfile(path,work/path.name)
@@ -34,7 +35,9 @@ def check_faults(root, name):
         body=source.read_text()
         # Substitute only the reported length or allocation result. The
         # response, cursor changes and rollback are the production logic.
-        if service=='roles':
+        if service=='publication':
+            changes=[('if not rows.push(item):', 'if item.derive==42 or not rows.push(item):')]
+        elif service=='roles':
             changes=[('if not data.push(dst[i]):', 'if (span==41 and i==start+1) or not data.push(dst[i]):'),
                      ('if not roles.push(row):', 'if span==42 or not roles.push(row):'),
                      ('let first=data.len', 'var first=data.len\n  if span==43: first=4294967291\n  if span==44: first=4294967290')]

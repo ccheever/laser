@@ -1859,3 +1859,33 @@ scheme before emitting a diagnostic. Parameter and inline results
 preserve the authored span ID, including its parser occurrence.
 Use cl_package_unband for diagnostic text. The [wire format](EXPORTS.md#package-and-inline-source-locations)
 uses your existing package, origin and bind decisions directly.
+
+## Region, SVG and thunk publication
+
+Import ClRegionReceipt, ClThunkReceipt and cl_publication_region,
+cl_publication_reply, cl_publication_svg and cl_publication_thunk
+from [publication.lsrk](shared/publication.lsrk) with the actual
+[component and graphics decisions](EXPORTS.md#region-svg-and-thunk-publication).
+
+### components
+
+Use cl_publication_svg in sharing.rs and components.rs. Graphics now
+supplies both constant children and hoisting. Supply all expansion
+and thunk owners in one registry. The high water mark is excluded
+from the SVG tag set. For common expressions use cl_publication_thunk
+instead of retaining the native tuple of derive and checked type.
+Keep the active body private through builder and site acceptance.
+
+### attributes
+
+In match_view.rs enter the match schedule with kind 2. Use the
+subject's checked typing for the key and pass the reserved region,
+site, some and none handles back in the action order. Do not retain
+a half-published arm when the next operation refuses.
+
+### entry and graphics
+
+Keep each fold reply with the projected SVG occurrence until the
+current visitor completes. A later builder needs its own memo and
+thunk result arena. The request protocol now borrows the graphics
+visitor directly.

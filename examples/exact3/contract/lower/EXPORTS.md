@@ -716,3 +716,33 @@ default and 3 for an inline span. The low word retains the original
 span ID for 2 and 3. For 0 and 1 allocate the new point in the job's
 span store. All ones refuses the request without writing to dst.
 For line references in a message call cl_package_unband from origin_ops.
+
+## Region, SVG and thunk publication
+
+Stage publish_ops.lsrk using oracle/shared.py stage_publish. It selects
+the components and graphics decisions. Keep each private builder and
+all of its loans on one generation.
+
+* cl_publication_region starts a when, each or match schedule, kinds
+  0 through 2. Read action and issue the corresponding provider
+  request in [components](components/README.md). Reply with its handle
+  via cl_publication_reply. Use a valid unit handle for a completed
+  effect. All ones aborts the transaction. Only action zero publishes
+  the handles. A rejected stale reply makes no change.
+* cl_publication_svg consumes expansion and thunk owner triples and
+  bucket lengths in registry format. Order needs one word per owner,
+  registry one more. The first registry word is the maximum bucket
+  size. The remaining initialized words are the sorted distinct arm
+  tags used by the [graphics visitor](graphics/README.md). Keep
+  replies on this same tree. On status 3 evaluate dst[0] once and
+  retry with its reply. Status 1 publishes the count and payload,
+  0 declines hoisting, 2 needs scratch and 5 rejects the projection.
+* cl_publication_thunk uses the components cache and depth stack.
+  Provide one type slot per thunk, four state words and a new arena
+  of ClThunkReceipt per builder. Enter with op 0. Status 3 requests
+  compilation with the installed owner and instance. Use op 1 only
+  after the private builder admits the code, derive, unsettled arm
+  and optional site. On error cancel with op 2. Status 1 makes
+  state[3] the zero-based receipt ID. Status 0 declines sharing or
+  acknowledges cancellation. Retry or cancel an active body on 2.
+  Discard an invalid transaction on 5.

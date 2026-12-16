@@ -43,6 +43,15 @@ def stage_scan(src, work):
     (work/'scan_ops.lsrk').write_text(reachable(import_records(text),['cl_theme_retained_scan']))
 
 
+def stage_publish(src, work):
+    names=('components/regions','components/sharing','components/registry',
+           'components/catalog','graphics/tags','graphics/hoist')
+    text=library()+'\n'+'\n'.join(joined(src/(name+'.lsrk')) for name in names)
+    ops=['cl_sharing_region','cl_sharing_receipt','cl_sharing_registry',
+         'cl_svg_constant_children','cl_svg_hoist']
+    (work/'publish_ops.lsrk').write_text(reachable(import_records(text),ops))
+
+
 def stage_source_map(src, work):
     text=library()+'\n'+'\n'.join(joined(src/'design'/filename)
                                    for filename in ('packages.lsrk','bind.lsrk','origins.lsrk'))
@@ -92,6 +101,7 @@ def shared_checks(run, src, work, laser):
     stage_anatomy(src,work)
     stage_roles(src,work)
     stage_source_map(src,work)
+    stage_publish(src,work)
     shutil.copyfile(src/'vendor/base/table.lsrk',work/'table.lsrk')
     shutil.copyfile(src/'vendor/base/text.lsrk',work/'text.lsrk')
     shutil.copyfile(src/'vendor/forma/types.lsrk',work/'forma_types.lsrk')
