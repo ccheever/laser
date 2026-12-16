@@ -329,3 +329,33 @@ wrapping scissor cases and passed 36 tests per configuration. After
 interruption during Cargo, the combined stage ran again from its
 beginning. All 47 bypass and 47 reply controls failed their positive
 witnesses. The production join approved 2,370 of 3,204 sites.
+
+## Shared leases
+
+Payloads now lends a contiguous Slice[RcPayloadLease] with parallel
+scope-user backing. The K allocator still chooses runs. The shared
+extent operation requests space before issue. rc_lease_issue initializes
+only the new suffix, publishes the generation and constructs an
+RcPayloadId using the producer and renderer from RcRecords. For
+producer-wide operations scope is unused and supplied as zero. This
+does not grant access to any particular view. Lease lookup uses the
+same local checks as Rust after its caller resolves the owner. K
+retires the generation before the runs allocator sees the free.
+
+The generated comparison feeds the same offset to the original
+allocate, named and give methods and to the K loan. It compares all
+retained rows after each cycle. The initial sweep exposed unchecked
+preconditions. Explicit refusal and full empty-id tests now cover
+invalid extents. The surviving guard edit at index equal to capacity
+is redundant. The unit runner now resolves shared providers outside
+kmutate's disposable group copy. The four old unit receipts were
+verified before updating only the runner-dependent digest. Their
+original pins, samples and result hashes are unchanged.
+
+The full lease run passed 38 tests per configuration and six million
+generated comparisons plus one million wrapping comparisons. Local
+Lean approved 274/457 sites, joined 2,383/3,217. The first combined
+attempt found a duplicated string in the overlay patch. After fixing
+the generator the repeated combined stage refused all 45 bypasses
+and 45 replacements. The release facade measured 944 bytes versus
+1,032 and 1,152. Stock still failed both layout assertions.

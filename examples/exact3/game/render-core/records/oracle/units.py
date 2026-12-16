@@ -23,6 +23,7 @@ def source(name):
     for dep in re.findall(r'^// include (.+)$',test.read_text(),re.M):
         if dep == 'schema': parts.append((root/'types.lsrk').read_text())
         elif dep == 'providers': parts.extend([index_data(),pose_math(True,True)])
+        elif dep.startswith("../shared/"): parts.append((root/dep[3:]).read_text())
         else: parts.append((group/dep).read_text())
     parts.extend([(group/f'{name}.lsrk').read_text(), test.read_text()])
     return re.sub('^from .*','','\n'.join(parts),flags=re.M)

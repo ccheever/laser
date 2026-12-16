@@ -117,3 +117,21 @@ pub fn run()->Vec<u32>{
     from pathlib import Path
     shutil.copyfile(Path(__file__).parent/'adapter/directory.rs',work/'directory.rs')
     shutil.copyfile(Path(__file__).parent/'adapter/arithmetic.rs',work/'arithmetic.rs')
+    # Supply the allocator's chosen offset and discard the mirror write.
+    # Keep the original allocate, named and give methods byte for byte.
+    with (work/'original.rs').open('a') as f:
+        f.write('''
+mod leases {
+use super::{Users,PayloadId};
+pub struct Run(pub u32);
+impl Run {
+    fn run(&self,_:u32)->u32 { self.0 }
+    fn high(&self)->u32 { self.0 }
+    fn give(&mut self,_:u32,_:u32) {}
+}
+pub struct Mirror;
+impl Mirror { fn truncate(&mut self,_:u32){} }
+pub struct Payloads {pub held:Vec<(u32,u32,Users)>,pub runs:Run,pub mirror:Mirror}
+impl Payloads {
+''' + records[records.index('    pub fn named(&mut self, id: PayloadId'):records.index('    pub fn take(&mut self, bytes:')]
+    + records[records.index('    pub fn give(&mut self, id: PayloadId'):records.index('pub(crate) struct Row {')] + '}\n')

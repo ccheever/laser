@@ -28,3 +28,22 @@ The combined adapter passes the field-sum check, but the 64-bit check
 at line 233 reports 1,008 bytes against 1,152. Please decide the release
 layout contract with the storage and upstream test owners. This group
 keeps the original assertions and withholds rung 3.
+
+### Records consumer of the published contracts
+
+leases.lsrk imports RcPayloadLease and the shared issue, retire and
+vacant operations. The host uses rc_payload_extent for the backing
+loan. It passes the caller's real producer and renderer through
+RcRecords for producer-wide payloads. Its scope field is unused here.
+Please add shared/payload.lsrk to the records branch of group.source.
+oracle/linked.py supplies it for this group's isolated check. The
+combined production source list already supplies it.
+
+A per-scope Store::set still has no issued registration, scope table,
+or epoch. Please provide the renderer-owned mapping from Option<ViewId>
+to RcRecords.scope, including ViewId(0), and the stable GcPayloadPool,
+cells and bytes owner for shared/contracts/instance_rows.lsrk. The
+published operations need Arena loans. The production join has no
+issuer for a retained GcInstanceKey and the ABI cannot carry the arenas
+across calls. The local ordered directory consumes the actual canonical
+owner bytes in chunks while this boundary remains open.

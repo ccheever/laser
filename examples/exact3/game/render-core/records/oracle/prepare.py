@@ -44,9 +44,6 @@ def records(s):
     s=splice(s,'        let payload = self.payload.map_or', '        out\n', '''        let mut out=[0;RECORD_BYTES];
         assert!(k::rc_record_encode(self.pose,self.payload.is_some(),self.payload.map_or(0,|p|p.index),self.words[0],self.words[1],self.clip,&mut out).unwrap());
 ''')
-    s=s.replace('(held.0 == id.generation && held.1 == id.len && held.1 != 0)','k::rc_payload_named(id.generation,id.len,held.0,held.1).unwrap()')
-    s=splice(s,'        held.0 = match held.0.checked_add', '        held.1 = 0;', '''        held.0=u32::try_from(k::rc_next_generation(held.0).unwrap()).unwrap_or_else(|_|crate::refusal::payload_generations());
-''')
     s=splice(s,'        let renames = was','        if let Some((_, record)) = was.filter','''        let edges=k::rc_record_set(was.is_some(),was.is_some_and(|(_,r)|(r.payload,r.poses)==(draw.payload,draw.poses)),self.seeded(RenderFault::RenameUnchanged),self.track_poses,was.map_or(0,|(_,r)|r.sort),draw.sort).unwrap();
         let renames=edges&1!=0;
 ''')

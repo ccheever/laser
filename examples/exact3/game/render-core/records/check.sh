@@ -9,13 +9,13 @@ case "${1:-check}" in
     sweep) exec python3 oracle/units.py sweep "${2:?name of changed module}" ;;
     check)
         unset RECORDS_TRIALS RECORDS_ONLY
-        python3 ../oracle/group.py check
+        python3 oracle/linked.py check
         python3 oracle/attach.py
         python3 oracle/units.py check
         python3 oracle/trial.py scissor --wrapping
         if [[ "${RC_JOIN_CHECK:-}" != 1 ]]; then
             exec python3 oracle/adapter/check.py
         fi ;;
-    build|bench|smoke|record) exec python3 ../oracle/group.py "$1" ;;
+    build|bench|smoke|record) exec python3 oracle/linked.py "$1" ;;
     *) echo 'usage: ./check.sh [check|build|smoke|bench|sweep|record]' >&2; exit 2 ;;
 esac

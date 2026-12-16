@@ -327,6 +327,7 @@ fn main() {
         ("record_cuts", records),
         ("policy", policy),
         ("batches", batches),
+        ("leases", lease_cycles),
     ] {
         if only.is_empty() || name == only {
             report.push(format!("\"{name}\":{}", run(n)))
@@ -425,4 +426,69 @@ fn batches(n: usize) -> usize {
         seen += 1;
     }
     seen
+}
+
+fn lease_cycles(n: usize) -> usize {
+    let mut seed = 30261;
+    let mut p = leases::Payloads {
+        held: Vec::new(),
+        runs: leases::Run(0),
+        mirror: leases::Mirror,
+    };
+    let mut rows = Vec::new();
+    for _ in 0..n {
+        let index = next(&mut seed) % 31;
+        let count = 1 + next(&mut seed) % 17;
+        let producer = next(&mut seed);
+        let epoch = u64::from(next(&mut seed)) << 32 | u64::from(next(&mut seed));
+        let store = k::RcRecords {
+            producer,
+            scope: 0,
+            epoch,
+        };
+        p.runs.0 = index;
+        let mut original = p.allocate(count, producer, epoch);
+        let held = rows.len() as u32;
+        let extent = k::rc_payload_extent(held, index, count).unwrap();
+        rows.resize(
+            extent as usize,
+            k::RcPayloadLease {
+                generation: 999,
+                length: 999,
+            },
+        );
+        let mut id = k::rc_lease_issue(&mut rows, held, index, count, store).unwrap();
+        assert_eq!(
+            (id.index, id.generation, id.len, id.owner, id.renderer),
+            (
+                original.index,
+                original.generation,
+                original.len,
+                original.owner,
+                original.renderer
+            )
+        );
+        assert_eq!(p.held.len(), rows.len());
+        assert_eq!(
+            p.named(original).is_some(),
+            k::rc_lease_named(&rows, &id).unwrap()
+        );
+        p.give(original);
+        assert!(k::rc_lease_give(&mut rows, index).unwrap());
+        assert_eq!(
+            p.named(original).is_some(),
+            k::rc_lease_named(&rows, &id).unwrap()
+        );
+        original.index = next(&mut seed) % 64;
+        id.index = original.index;
+        assert_eq!(
+            p.named(original).is_some(),
+            k::rc_lease_named(&rows, &id).unwrap()
+        );
+        assert!(rows
+            .iter()
+            .zip(&p.held)
+            .all(|(a, b)| (a.generation, a.length) == (b.0, b.1)));
+    }
+    n
 }

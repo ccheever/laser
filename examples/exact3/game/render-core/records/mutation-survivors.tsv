@@ -7,3 +7,4 @@ clip_plan.lsrk	29	<	<=	When at already equals start, assigning start again prese
 count_page.lsrk	39	(step.actions&8)!=0	false	The only position supplied comes from rc_count_next, which admits exactly start <= position < end on a hit. A miss never sets the invalid-position bit.
 count_page.lsrk	43	false	true	The mutated deferred argument belongs to the counted branch of rc_count_push. An ordinary request always copies deferred from its normal batch.
 count_page.lsrk	43	0	1	The pipeline and vertex arguments are ignored for ordinary requests. The normal batch supplies both fields.
+leases.lsrk	10	>	>=	At index equal to capacity, zero count or count greater than the remaining zero slots always rejects the request. Both guards return an empty id without editing rows.

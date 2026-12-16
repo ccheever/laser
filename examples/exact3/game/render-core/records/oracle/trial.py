@@ -3,7 +3,7 @@ import json,os,runpy,subprocess,sys,tempfile
 from pathlib import Path
 group=Path.cwd()
 sys.path.insert(0,str(group.parent/'oracle'))
-from group import source
+from linked import source
 game=Path(os.environ['RUST_TREE'])/'game'
 work=Path(tempfile.mkdtemp(prefix='records-trial.',dir=os.environ['CARGO_TARGET_DIR']))
 wrapping='--wrapping' in sys.argv
