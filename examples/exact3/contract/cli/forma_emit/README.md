@@ -123,7 +123,7 @@ The last two use the sibling emitter under vendor/emit in a separate
 build. Run `./check.sh types` for those two fixtures and their bypass.
 Use `./check.sh stems` for the one-byte stem fault and
 `./check.sh replay seams` for path selection and CSS retries.
-Run `./check.sh guards` to test the private projection and table guards
+Run `./check.sh guards` to test the missing-name, projection and table guards
 and reproduce the individual mutations. Set FE_SAMPLE=2 to repeat the
 new two-fault samples with `./oracle/audit.sh projection` and so on.
 The complete check includes the targeted regressions. The rotating
@@ -144,5 +144,5 @@ workspace. None counts as ported source.
 |---|---:|
 | Rust capture, comparison and benchmark code in oracle/*.rs | 1,588 |
 | Rust fragments in oracle/adapter/*.rs, including capture-only views | 776 |
-| Group Python, shell, Wasm runner and K test helpers in oracle plus check.sh | 1,477 |
+| Group Python, shell, Wasm runner and K test helpers in oracle plus check.sh | 1,494 |
 | Additional vendored Plan view in vendor/emit/oracle/adapter/view.rs | 95 |
