@@ -1,3 +1,18 @@
 pub record CoOwner:
 	live: u32
 	generation: u32
+
+pub record CoHitRow:
+	entity: u64
+	part: u64
+	distance: u32
+	has_part: u32
+	px: u32
+	py: u32
+	pz: u32
+	nx: u32
+	ny: u32
+	nz: u32
+	depth: u32
+	exact: u32
+	ordinal: u32

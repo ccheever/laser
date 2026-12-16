@@ -80,7 +80,7 @@
       "co_audit_result",
       "co_part_bits"
     ],
-    "sha256": "3a8c5df6cf75fb825ef29a32b6ecb6862e95c12ac152f2c963a0b56b64066441"
+    "sha256": "f5a0e78948158700b4360dcd433d7130eb54ec9a891bc35a73ec3f142def05be"
   },
   "src/wide.rs": {
     "calls": [
@@ -98,10 +98,10 @@
       "co_order",
       "co_allows",
       "co_prepare",
-      "co_hit_order",
+      "co_sort_hits",
       "co_box_query",
       "co_batch"
     ],
-    "sha256": "bdfc4bbf964b9f35407338021fed9ee4f9a5ab5fec9d78bc170be7fe5cf7063f"
+    "sha256": "4722a44f1cf244fd874461bd28f37152d1bdf27bdff7f84082bbc46c6247d115"
   }
 }

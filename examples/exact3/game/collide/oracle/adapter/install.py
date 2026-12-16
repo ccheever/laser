@@ -8,7 +8,7 @@ for method,code in [
     ('as_index','port_ffi::co_part_as_index(self.0).unwrap()'),
     ('bits','port_ffi::co_part_bits(self.0).unwrap()')]:
     t=body(t,'pub fn '+method+'(',code)
-p.write_text(t)
+p.write_text(t+"\nimpl Part {pub(crate) fn from_bits(bits:u64)->Self{Self(bits)}}\n")
 p=src/'pair.rs'
 t=body(p.read_text(),'pub fn overlaps(','pair_k(a,b,W::ZERO,0,0,&mut [0;8])==1')
 t=body(t,'fn search(','''let mut dst=[0;8];
@@ -305,8 +305,7 @@ t=t[:a]+'''            match port_ffi::co_source_hit(ray.is_some(),t.distance.to
 '''+t[b:]
 p.write_text(t)
 p=src/'world.rs'
-t=p.read_text().replace('    dirs: Vec<W>,','''    pub(crate) dirty: Vec<u64>,
-    pub(crate) indices: Vec<u32>,
+t=p.read_text().replace('    dirs: Vec<W>,','''    pub(crate) indices: Vec<u32>,
     dirs: Vec<W>,''')
 p.write_text(t)
 p=src/'lib.rs'
@@ -335,25 +334,12 @@ t=t.replace('b | 1 << *s as u32','port_ffi::co_seed(b,*s as u32,true).unwrap()')
 t=t.replace('w.capability_mut::<Collide>().seeds |= 1 << seed as u32;','let c=w.capability_mut::<Collide>(); c.seeds=port_ffi::co_seed(c.seeds,seed as u32,true).unwrap();')
 p.write_text(t)
 p=src/'world.rs'
-t=p.read_text().replace('pub(crate) sort: SortScratch,','ordered: Vec<Hit>,')
+t=p.read_text().replace('pub(crate) sort: SortScratch,','ordered: Vec<port_ffi::CoHitRow>,')
 t=body(t,'fn spatial(','''let spec=port_ffi::co_spatial(self.layers,self.unlayered,seeds).unwrap();
 let f=match spec{0x100000000=>spatial::Filter::ALL,_=>spatial::Filter::layers(spec as u32)};
 self.except.map_or(f,|e|f.except(e))''')
 t=t.replace('if has(self.seeds(), Seed::FreshLists) {','let flags=port_ffi::co_prepare(n as u64,found.len() as u64,self.seeds()).unwrap();\n        if flags&1!=0 {').replace('if found.len() < n {','if flags&2!=0 {').replace('if has(self.seeds(), Seed::QueryScansAll) {','if flags&4!=0 {')
-t=body(t,'fn sort_hits(','''let mut lease=self.scratch.borrow_mut();
-let s=&mut *lease;
-for list in out{
-    s.dirty.clear();
-    for h in list.iter(){
-        let e=((h.entity.index as u64)<<32)|h.entity.generation as u64;
-        s.dirty.extend([h.distance.to_bits() as u64,e,h.part.is_some() as u64,h.part.map_or(0,crate::Part::bits)]);
-    }
-    s.indices.resize(list.len(),0);
-    assert!(port_ffi::co_hit_order(&s.dirty,&mut s.indices).unwrap());
-    s.ordered.clear();
-    s.ordered.extend(s.indices.iter().map(|&i|list[i as usize]));
-    list.copy_from_slice(&s.ordered);
-}''')
+t=body(t,'fn sort_hits(',Path('oracle/adapter/hits.rs').read_text())
 t=body(t,'fn boxed(','''let mut dst=[0;6];
 assert!(port_ffi::co_box_query(&[lo.x,lo.y,lo.z,hi.x,hi.y,hi.z].map(f64::to_bits),&mut dst).unwrap());
 let [a,b,c,d,e,f]=dst.map(f32::from_bits);
