@@ -2380,3 +2380,17 @@ approved 9,964/13,817 wasm32 sites. The first metadata build
 reported E0599, no method named is_some on MountedState. The
 adapter now reuses the mounted flag read before the turn. The
 metadata build then succeeded with 15 warnings.
+
+## Replay through 86861a2a49 and turns through fe1d11c41c
+
+The provider refresh passed 8/8 build and verification steps and
+20/20 replay commands. Both native and wasm32 passed 15/15 CLI
+checks and 788/788 session checks over 39,521 observations. The
+generated comparisons included 800,000 numeric inputs, 200,000
+range attempts, 600,000 formatting attempts and 1,000,000 command
+steps. The portable check passed 512 vectors. The repository
+check passed in 24.88 seconds before the design files landed.
+
+With design replacement included, the focused turn suite passed
+114/114 on each target across 13 units and 11,767 observations.
+It refused 103/103 seeded changes.
