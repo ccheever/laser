@@ -10,6 +10,10 @@ pub fn tool() -> bool {
         return false;
     }
     let args = env::args().skip(1).collect::<Vec<_>>();
+    if PathBuf::from(env::var_os("SDKROOT").unwrap()).ends_with("compiler-reject") {
+        std::io::stderr().write_all(b"bad \xff\xe2\x82").unwrap();
+        std::process::exit(7);
+    }
     let mut log = fs::OpenOptions::new()
         .create(true)
         .append(true)
@@ -31,6 +35,7 @@ pub fn vectors() {
         let _ = fs::remove_file(&path);
         std::os::unix::fs::symlink(env::current_exe().unwrap(), path).unwrap();
     }
+    outputs(&dir);
     let log = dir.join("calls");
     for target in [
         MacOs,
@@ -95,5 +100,56 @@ pub fn vectors() {
             }
             assert!(calls.next().is_none());
         }
+    }
+}
+
+fn outputs(dir: &std::path::Path) {
+    for text in [
+        b"".as_slice(),
+        b"version\r\n",
+        b"\xff\xff",
+        b"a\xe2\x82",
+        b"\xe2\x82x",
+        b"\xf0\x90\x80w",
+        b"\xe0\x80\x80",
+        b"\xc2\xa2\xf0\x9f\x98\x80",
+    ] {
+        println!(
+            "output 0 - - - {} {}",
+            crate::hex(text),
+            crate::hex(String::from_utf8_lossy(text).as_bytes())
+        );
+    }
+    for missing in [false, true] {
+        let tools = if missing {
+            dir.join("absent")
+        } else {
+            dir.into()
+        };
+        let env = |key: &str| {
+            Some(
+                if key == "EXACT_METAL_TOOLCHAIN" {
+                    tools.clone()
+                } else {
+                    dir.join("compiler-reject")
+                }
+                .into_os_string(),
+            )
+        };
+        let err = crate::compiler::compile_in(&["test".into()], MacOs, MetalMathMode::Safe, &env)
+            .unwrap_err();
+        let (mode, status, bytes) = if missing {
+            (1, fs::metadata(&tools).unwrap_err().to_string(), &[][..])
+        } else {
+            (2, "exit status: 7".into(), b"bad \xff\xe2\x82".as_slice())
+        };
+        println!(
+            "output {mode} {} {} {} {} {}",
+            crate::hex(b"macosx"),
+            crate::hex(b"metal\0--version"),
+            crate::hex(status.as_bytes()),
+            crate::hex(bytes),
+            crate::hex(err.as_bytes())
+        );
     }
 }

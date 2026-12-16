@@ -2,6 +2,7 @@ use exact_gpu_device::{VertexLayout, VertexStep};
 pub fn vectors() {
     let unit = include_str!(concat!(env!("RUST_TREE"), "/gpu/bake/src/tests.rs"));
     let integration = include_str!(concat!(env!("RUST_TREE"), "/gpu/bake/tests/bake.rs"));
+    entries(integration);
     let sizes = unit
         .split_once("let shader = Shader::parse(\n        \"")
         .unwrap()
@@ -100,4 +101,59 @@ pub fn vectors() {
             );
         }
     }
+}
+
+use exact_gpu_device::ShaderEntryReflection;
+include!(concat!(env!("S"), "/entries.rs"));
+fn entries(text: &str) {
+    use exact_gpu_device::{VertexAttribute, VertexFormat};
+    let wgsl = text
+        .split_once("const ENTRIES: &str = \"")
+        .unwrap()
+        .1
+        .split_once('"')
+        .unwrap()
+        .0;
+    for n in 0..3 {
+        let layouts = (0..n)
+            .map(|location| VertexLayout {
+                stride: if location == 0 { 8 } else { 12 },
+                step: VertexStep::Vertex,
+                attributes: vec![VertexAttribute {
+                    format: if location == 0 {
+                        VertexFormat::Float32x2
+                    } else {
+                        VertexFormat::Float32x3
+                    },
+                    offset: 0,
+                    location,
+                }],
+            })
+            .collect::<Vec<_>>();
+        let result = exact_gpu_bake::translate_metal(wgsl, &layouts).unwrap();
+        let list = &result.reflection.entries;
+        let selected = result
+            .stages
+            .iter()
+            .map(|s| list.iter().position(|e| e.name == s.entry_wgsl).unwrap() as u32)
+            .collect::<Vec<_>>();
+        println!(
+            "hold {} {}",
+            crate::hex(&entry_packet(list, &layouts)),
+            crate::list(&selected)
+        );
+    }
+    let source = text
+        .split_once("let e=shader_key(\"")
+        .unwrap()
+        .1
+        .split_once('"')
+        .unwrap()
+        .0;
+    let err = exact_gpu_bake::shader_key(source).unwrap_err();
+    println!(
+        "override {} {}",
+        crate::hex(b"radius"),
+        crate::hex(err.as_bytes())
+    );
 }

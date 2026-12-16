@@ -7,3 +7,4 @@ record GBGroup:
 	start: u32
 	length: u32
 	group: u32
+const GB_INVALID_PLAN: u64=18446744073709551615

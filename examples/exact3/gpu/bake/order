@@ -17,3 +17,6 @@ dxil
 vulkan
 route
 sampling
+variants
+output
+entries

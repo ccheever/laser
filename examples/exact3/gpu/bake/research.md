@@ -144,3 +144,28 @@ sweep exposed an unbounded load walk after a guard mutation. I stopped
 that child process, added a forward-reference case and bounded native
 mutation runs. Scratch-budget and missing-argument controls also exercise
 private state. The production ABI accepts only validated graphs.
+
+## Cross-frame variants and process results
+
+[observed] gb_handles scans back to the latest creation or destruction of
+the same index and generation. A missing handle publishes the offending
+event index, so the driver can report an earlier invalid name range first.
+gb_variants groups by the ordered source keys, replaces repeated layouts
+with their last request and emits an empty-layout fallback where needed.
+It reports external references separately so a bake failure takes priority.
+The worst case is quadratic in events. The adapter still projects commands
+and looks up the final named stage on baked Rust variants. The reference
+observer extracts the original planning loop, replacing its bake call with
+a capture of the key and layout digest. Missing-handle results also run
+through the public Rust function. The mixed macOS tests exercise the actual
+bakes across frames. The directed duplicate-source test is for misuse of
+the private protocol, since the Rust source map is unique.
+
+[observed] gb_output now renders Metal spawn and subprocess failures
+from the host status string, K-generated arguments and raw stderr. K
+replaces malformed UTF-8 using snapshot 006 scalar error lengths. Two
+actual failure paths run through the original compiler driver with a
+missing tool or a rejecting process. Other malformed byte strings use
+Rust's standard conversion directly. The host retains the process results,
+library storage and ABI carrier. An abort during an outstanding effect
+cannot roll it back.

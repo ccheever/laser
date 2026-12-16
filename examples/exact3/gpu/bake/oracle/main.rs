@@ -6,6 +6,7 @@ mod recording;
 mod samplers;
 mod tools;
 mod validator;
+mod variants;
 fn hex(bytes: &[u8]) -> String {
     if bytes.is_empty() {
         return "-".into();
@@ -150,6 +151,7 @@ fn main() {
             metal::vectors();
             reflection::vectors();
             recording::vectors();
+            variants::vectors();
             ledger::vectors();
             for input in cases {
                 let mut rust = input.clone();

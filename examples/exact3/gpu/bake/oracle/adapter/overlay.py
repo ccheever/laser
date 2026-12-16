@@ -68,7 +68,7 @@ patch('dxil.rs','fn direct_samplers(', '/// Translates one entry', '''fn direct_
     let text=String::from_utf8(dst).unwrap();
     if result>>32==0 { Ok(text) } else { Err(text) }
 }''')
-patch('compiler.rs','/// What the bake reads','    let output = command',(here/'route.rs').read_text())
+patch('compiler.rs','/// What the bake reads','/// Compiles each entry',(here/'route.rs').read_text())
 p=src/'compiler.rs'
 p.write_text(p.read_text().replace('return Ok((\n                    MetalAbi {','''let mut abi=[0;64];
                 let n=gb_metal_abi(&mut abi).unwrap();
@@ -85,3 +85,52 @@ fn filtered_texture_globals(module: &Module,entry: &naga::Function)->Vec<u8>{
 ''')
 p=src/'reflect.rs'
 p.write_text(p.read_text().replace('filtered.contains(&h)','filtered[h.index()]!=0'))
+patch('rewrite.rs','    let mut handles =','        return Err("pipeline references', (here/'variants.rs').read_text())
+with (src/'rewrite.rs').open('a') as f:
+    print((here/'events.rs').read_text(),file=f)
+    print('''
+fn layout_key(layouts: &[VertexLayout]) -> [u8;32] {
+    let mut bytes=Vec::new();
+    crate::game::append_layouts(&mut bytes,layouts);
+    let mut result=[0;32];
+    assert!(crate::ffi::gb_layout(&bytes,&mut result).unwrap());
+    result
+}''',file=f)
+# Keep imports for the unchanged test modules, drop those used only by
+# the bodies removed above.
+for file, replacements in {
+    'compiler.rs': [('use crate::reflect::TRANSLATOR;\n',''),('MANIFEST_VERSION, MetalAbi','MetalAbi')],
+    'metal.rs': [('BindingKind, ShaderEntryReflection','ShaderEntryReflection')],
+    'game.rs': [('encode_metal_manifest, sha256, vertex_layouts_digest,','encode_metal_manifest,'),
+                ('use std::collections::BTreeMap;', '#[cfg(test)]\nuse exact_gpu_manifest::sha256;\nuse std::collections::BTreeMap;')],
+    'reflect.rs': [('Stages, VertexFormat, VertexLayout','Stages, VertexLayout'),
+                   ('ImageClass, ImageDimension, Module, ScalarKind, ShaderStage','Module, ShaderStage'),
+                   ('StorageAccess, StorageFormat, TypeInner','TypeInner'),
+                   ('use std::collections::{BTreeMap, BTreeSet};','use std::collections::BTreeMap;'),
+                   ('pub(crate) const TRANSLATOR: &str = exact_gpu_manifest::SHADER_TRANSLATOR;','')],
+}.items():
+    p=src/file
+    t=p.read_text()
+    for old, new in replacements:
+        assert t.count(old)==1,old
+        t=t.replace(old,new)
+    p.write_text(t)
+patch('reflect.rs','        if let Some((_, constant))', '        let info = Validator', '''        let name = module.overrides.iter().next().and_then(|(_,c)|c.name.as_deref());
+        let mut reason=vec![0;128+name.unwrap_or_default().len()];
+        let n=crate::ffi::gb_override(module.overrides.len() as u32,name.is_some(),name.unwrap_or_default().as_bytes(),&mut reason).unwrap();
+        if n!=0 {
+            reason.truncate(n as usize);
+            return Err(String::from_utf8(reason).unwrap());
+        }''')
+patch('metal.rs','    if shader.reflection.entries.is_empty()', '    crate::reflect::vertex_types', '''    match crate::ffi::gb_admit(shader.reflection.entries.len() as u32,shader.module.entry_points.len() as u32,layouts.len() as u32).unwrap() {
+        0=>(),
+        1=>return Err("Metal bake requires vertex, fragment, or compute entry points".into()),
+        _=>return Err("vertex buffer slot overflow: reserve buffer 30 for sizes".into()),
+    }''')
+patch('metal.rs','    for (i, entry) in entries','        let (stage, resources)', '''    let mut held=vec![0;entries.len()];
+    let count=crate::ffi::gb_hold(&entry_packet(entries,layouts),&mut held).unwrap();
+    for &id in &held[..count as usize] {
+        let i=id as usize;
+        let entry=&entries[i];''')
+with (src/'metal.rs').open('a') as f:
+    print((here/'entries.rs').read_text(),file=f)

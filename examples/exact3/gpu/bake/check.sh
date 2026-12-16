@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
+ulimit -c 0
 unset GB_TAGS
 cd "$(dirname "$0")"
 export S="${CARGO_TARGET_DIR:?}/gpu-bake" PYTHONDONTWRITEBYTECODE=1
-mkdir -p "$S"
+mkdir -p "$S/bin"
 export TMPDIR="$S"
 for file in vendor/base/006/*.lsrk; do
     cmp "$file" "../../base/snapshot/006/${file##*/}"
@@ -26,6 +27,14 @@ subprocess.check_output(sys.argv[1:])
 print(sys.argv[2], "ru_maxrss", resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)' "$S/oracle" "$arm"
     done
     exit
+fi
+if [[ $(uname -s) == Linux ]]; then
+    version=$(clang -dumpversion | cut -d. -f1)
+    if ! command -v "wasm-ld-$version" >/dev/null; then
+        host=$(rustc -vV | sed -n 's/host: //p')
+        ln -sfn "$(rustc --print sysroot)/lib/rustlib/$host/bin/gcc-ld/wasm-ld" "$S/bin/wasm-ld-$version"
+        export PATH="$S/bin:$PATH"
+    fi
 fi
 "$S/oracle" >"$S/vectors"
 cmp oracle/vectors "$S/vectors"

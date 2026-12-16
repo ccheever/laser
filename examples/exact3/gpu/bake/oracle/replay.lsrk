@@ -410,3 +410,122 @@ pub fn test_graph_missing_argument() -> bool:
 	if not marks.push(1) or not marks.push(0): return false
 	if not gb_sample(graph: words.as_slice(), base: 0, expr: 0, edit marks:, edit globals: flags.as_mut_slice()): return false
 	return marks[1]==0
+
+fn gb_layout_test(bytes, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 32]=fixed_new()
+	return gb_layout(bytes:, edit dst: dst.as_mut_slice()) and dst.as_slice().eq_at(0,expected)
+
+fn gb_variant_test(ops, keys, hashes: Slice[u8], code: u32, expected, requested: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u32, 64]=fixed_new()
+	var links: FixedArray[u32, 32]=fixed_new()
+	var jobs: FixedArray[u32, 64]=fixed_new()
+	let n=gb_unpack(bytes: ops, edit dst: data.as_mut_slice())
+	let missing=gb_handles(events: data.as_slice().take(n), edit links: links.as_mut_slice().take_mut(n/3))
+	if missing!=0: return missing<=n/3 and code==data[3*(missing-1)]
+	if code>1: return false
+	var pos: u32=0
+	for i in 0..<n/3:
+		if data[3*i]<2:
+			if links[i]!=GM_NONE: return false
+			continue
+		if links[i]>=i or not requested.eq_at(pos,hashes.tail(32*links[i]).take(32)): return false
+		pos+=32
+	if pos!=requested.len: return false
+	let result=gb_variants(sources: keys, hashes:, links: links.as_slice().take(n/3), edit jobs: jobs.as_mut_slice())
+	if ((result>>32)!=0)!=(code==1) or as_u32(result)!=expected.len/64: return false
+	var empty: FixedArray[u8, 8]=fixed_new()
+	var digest: FixedArray[u8, 32]=fixed_new()
+	if not gb_layout(bytes: empty.as_slice(), edit dst: digest.as_mut_slice()): return false
+	for i in 0..<as_u32(result):
+		if not expected.eq_at(i*64,keys.tail(jobs[2*i]*32).take(32)): return false
+		let j=jobs[2*i+1]
+		if j==GM_NONE:
+			if not expected.eq_at(64*i+32,digest.as_slice()): return false
+		else if not expected.eq_at(64*i+32,hashes.tail(j*32).take(32)): return false
+	return true
+
+pub fn test_variant_refusal() -> bool:
+	facets no_gc, fuel
+	var data: FixedArray[u32, 3]=fixed_new()
+	var links: FixedArray[u32, 1]=fixed_new()
+	var jobs: FixedArray[u32, 4]=fixed_new()
+	var digest: FixedArray[u8, 32]=fixed_new()
+	let d=digest.as_slice()
+	if gb_handles(events: data.as_slice().take(2), edit links: links.as_mut_slice())!=GM_NONE: return false
+	if gb_handles(events: data.as_slice().take(0), edit links: links.as_mut_slice())!=GM_NONE: return false
+	data[0]=4
+	if gb_handles(events: data.as_slice(), edit links: links.as_mut_slice())!=GM_NONE: return false
+	links[0]=0
+	if gb_variants(sources: d, hashes: d, links: links.as_slice(), edit jobs: jobs.as_mut_slice())!=GB_INVALID_PLAN: return false
+	links[0]=GM_NONE
+	if gb_variants(sources: d, hashes: d, links: links.as_slice(), edit jobs: jobs.as_mut_slice().take_mut(3))!=GB_INVALID_PLAN: return false
+	if gb_variants(sources: d.take(31), hashes: d, links: links.as_slice(), edit jobs: jobs.as_mut_slice())!=GB_INVALID_PLAN: return false
+	if gb_variants(sources: d, hashes: d.take(31), links: links.as_slice(), edit jobs: jobs.as_mut_slice())!=GB_INVALID_PLAN: return false
+	if gb_variants(sources: d, hashes: b"", links: links.as_slice(), edit jobs: jobs.as_mut_slice())!=GB_INVALID_PLAN: return false
+	if gb_variants(sources: d, hashes: d, links: links.as_slice(), edit jobs: jobs.as_mut_slice())!=1: return false
+	var buf: FixedArray[u8, 32]=fixed_new()
+	if gb_layout(bytes: d.take(8), edit dst: buf.as_mut_slice().take_mut(31)): return false
+	if gb_layout(bytes: d.take(7), edit dst: buf.as_mut_slice()): return false
+	return not gb_layout(bytes: d.take(9), edit dst: buf.as_mut_slice())
+
+fn gb_output_test(mode: u32, sdk, args, status, data, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 512]=fixed_new()
+	let n=gb_output(mode:, sdk:, args:, status:, data:, edit dst: dst.as_mut_slice().take_mut(expected.len))
+	if n!=expected.len or not dst.as_slice().eq_at(0,expected): return false
+	if n==0: return true
+	return gb_output(mode:, sdk:, args:, status:, data:, edit dst: dst.as_mut_slice().take_mut(n-1))==GM_NONE
+
+pub fn test_output_invalid() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 256]=fixed_new()
+	if gb_output(mode: 3, sdk: b"x", args: b"x", status: b"", data: b"", edit dst: dst.as_mut_slice())!=GM_NONE: return false
+	if gb_output(mode: 1, sdk: b"x", args: b"", status: b"", data: b"", edit dst: dst.as_mut_slice())!=GM_NONE: return false
+	for i in 0..<20:
+		if gb_output(mode: 1, sdk: b"x", args: b"a\x00b", status: b"x", data: b"", edit dst: dst.as_mut_slice().take_mut(i))!=GM_NONE: return false
+	return true
+
+fn gb_hold_test(s, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u32, 16]=fixed_new()
+	let n=gb_hold(s:, edit held: dst.as_mut_slice().take_mut(expected.len/4))
+	if n!=expected.len/4 or not gb_same(words: dst.as_slice().take(n), expected:): return false
+	return gb_hold(s:, edit held: dst.as_mut_slice().take_mut(n-1))==GM_NONE
+
+fn gb_override_test(name, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let n=gb_override(count: 1, named: true, name:, edit dst: dst.as_mut_slice())
+	return n==expected.len and dst.as_slice().eq_at(0,expected)
+
+pub fn test_entries_bounds() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 128]=fixed_new()
+	var held: FixedArray[u32, 1]=fixed_new()
+	if gb_hold(s: b"", edit held: held.as_mut_slice())!=GM_NONE: return false
+	if gb_hold(s: dst.as_slice().take(8), edit held: held.as_mut_slice())!=0: return false
+	if gb_hold(s: dst.as_slice().take(9), edit held: held.as_mut_slice())!=GM_NONE: return false
+	dst[8]=4
+	if gb_hold(s: dst.as_slice().take(17), edit held: held.as_mut_slice())!=GM_NONE: return false
+	dst[8]=3
+	if gb_hold(s: dst.as_slice().take(17), edit held: held.as_mut_slice())!=1: return false
+	if gb_admit(reflected: 0, entries: 0, layouts: 31)!=1: return false
+	if gb_admit(reflected: 0, entries: 1, layouts: 0)!=1: return false
+	if gb_admit(reflected: 1, entries: 2, layouts: 0)!=1: return false
+	if gb_admit(reflected: 1, entries: 1, layouts: 30)!=0: return false
+	if gb_admit(reflected: 1, entries: 1, layouts: 31)!=2: return false
+	if gb_override(count: 1, named: true, name: b"\xff", edit dst: dst.as_mut_slice())!=GM_NONE: return false
+	if gb_override(count: 0, named: false, name: b"", edit dst: dst.as_mut_slice())!=0: return false
+	if gb_override(count: 2, named: false, name: b"", edit dst: dst.as_mut_slice().take_mut(8))!=GM_NONE: return false
+	let msg=b"WGSL override <unnamed> is unsupported until pipeline constants are recorded"
+	return gb_override(count: 1, named: false, name: b"", edit dst: dst.as_mut_slice())==msg.len and dst.as_slice().eq_at(0,msg)
+
+pub fn test_duplicate_source_table() -> bool:
+	facets no_gc, fuel
+	var hashes: FixedArray[u8, 64]=fixed_new()
+	var links: FixedArray[u32, 2]=fixed_new()
+	var jobs: FixedArray[u32, 8]=fixed_new()
+	links[0]=GM_NONE
+	return gb_variants(sources: hashes.as_slice(), hashes: hashes.as_slice(), links: links.as_slice(), edit jobs: jobs.as_mut_slice())==GB_INVALID_PLAN

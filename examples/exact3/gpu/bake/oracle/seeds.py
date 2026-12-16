@@ -3,6 +3,15 @@ import json,os,subprocess
 s=Path(os.environ['S'])
 source=(s/'replay.lsrk').read_text()
 seeds=[
+    ('if left==0: return GB_INVALID_PLAN','if false: return GB_INVALID_PLAN'),
+    ('if layouts>30: return 2','if layouts>=30: return 2'),
+    ('if gm_serves(s:, e:, layouts:):','if true:'),
+    ('text: b"WGSL override "', 'text: b"WGSL overrides "'),
+    ('if events[q]==0: links[i]=j','if events[q]==1: links[i]=j'),
+    ('if cmp==0: break\n\t\t\t\tpos-=1','if cmp==2: break\n\t\t\t\tpos-=1'),
+    ('n: bytes.len, mode: 2','n: bytes.len, mode: 1'),
+    ('text: b"xcrun "', 'text: b"xcruN "'),
+    ('if next==0: break\n\t\t\ti+=next','if true: break\n\t\t\ti+=next'),
     ('if value<graph[base]:', 'if value<=graph[base]:'),
     ('if c<97 or c>122: return GM_NONE','if c<96 or c>122: return GM_NONE'),
     ('else if previous==2:', 'else if true:'),

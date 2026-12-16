@@ -49,6 +49,18 @@ with (s/'replay.lsrk').open('w') as f:
         elif tag=='filter':
             offsets,graph,expected=args
             expr=f'gb_samples(offsets: {packed(offsets)}, graph: {packed(graph)}, expected: {raw(expected)})'
+        elif tag=='variants':
+            ops,keys,hashes,code,expected,requested=args
+            expr=f'gb_variant_test(ops: {packed(ops)}, keys: {raw(keys)}, hashes: {raw(hashes)}, code: {code}, expected: {raw(expected)}, requested: {raw(requested)})'
+        elif tag=='layout':
+            expr=f'gb_layout_test(bytes: {raw(args[0])}, expected: {raw(args[1])})'
+        elif tag=='output':
+            mode,sdk,arguments,status,data,expected=args
+            expr=f'gb_output_test(mode: {mode}, sdk: {raw(sdk)}, args: {raw(arguments)}, status: {raw(status)}, data: {raw(data)}, expected: {raw(expected)})'
+        elif tag=='hold':
+            expr=f'gb_hold_test(s: {raw(args[0])}, expected: {packed(args[1])})'
+        elif tag=='override':
+            expr=f'gb_override_test(name: {raw(args[0])}, expected: {raw(args[1])})'
         elif tag=='compact':
             src,pairs,code,expected,data=args
             expr=f'gb_ranges(src: {raw(src)}, pairs: {packed(pairs)}, code: {code}, expected: {packed(expected)}, bytes: {raw(data)})'

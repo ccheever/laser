@@ -2,6 +2,7 @@ import os, subprocess, json
 from pathlib import Path
 s=Path(os.environ['S'])
 src=Path(os.environ['RUST_TREE'])/'gpu/bake/src'
+(s/'entries.rs').write_text(Path('oracle/adapter/entries.rs').read_text().replace('crate::game::','crate::ledger::'))
 deps={}
 for line in (s/'artifacts').read_text().splitlines():
     obj=json.loads(line)
@@ -18,6 +19,14 @@ fixtures+=f'#[path="{s}/ledger.rs"] mod ledger;\n'
 dx=(src/'dxil.rs').read_text()
 fixtures+='use std::collections::BTreeMap;\n'+dx[dx.index('const SAMPLER_INDEX_SPACE'):dx.index('pub struct DxilCompiler')]+dx[dx.index('fn direct_samplers'):dx.index('/// Translates one entry')]
 (s/'fixtures.rs').write_text(fixtures)
+rewrite=(src/'rewrite.rs').read_text()
+body=rewrite[rewrite.index('    let mut handles ='):rewrite.index('    if !layouts_by_shader.is_empty()')]
+body=body.replace('metal_variants.push(bake_metal(&source.wgsl, vertices, target, math_mode)?);',
+                  'metal_variants.extend(source.key.0); metal_variants.extend(vertex_layouts_digest(vertices));')
+(s/'observe.rs').write_text('''fn observe(frames:&Vec<Frame>,sources:&Vec<SourceShaderEntry>) -> Result<(Vec<u8>,bool,Vec<u8>),String>{
+'''+body.replace('in &frames {','in frames {').replace('in &sources {','in sources {')+'''
+    Ok((metal_variants,!layouts_by_shader.is_empty(),requested.into_iter().flat_map(|r|r.0.0).collect()))
+}''')
 cmd=['rustc','-O','--edition=2024','oracle/main.rs','-o',str(s/'oracle'),'-L',str(s),'-lstatic=bake']
 for path in sorted(set(p.parent for p in deps.values())):
     cmd+=['-L','dependency='+str(path)]
