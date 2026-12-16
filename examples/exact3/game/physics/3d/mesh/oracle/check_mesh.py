@@ -142,16 +142,24 @@ def seeds(body):
     return refused
 
 def main():
+    if sys.argv[1:]==["bench"]:
+        from mesh_bench import bench
+        return bench()
+    if sys.argv[1:]==["sweep"]:
+        from sweep import sweep,paths
+        for path in paths: sweep(path)
+        return
     body=library(groups=("mesh",))
     probes_body=library(extra=(oracle/"features.lsrk").read_text(),groups=("mesh",))
     if sys.argv[1:]==["cases"]:
         cases(probes_body)
         return
     wasm_linker()
+    assert sys.argv[1:] in ([],["audit"],["integrated"],["verify"],["seeds"])
     if sys.argv[1:]==["seeds"]:
-        seeds(probes_body)
+        evidence["sha256"]=hashlib.sha256(body.encode()).hexdigest()
+        mutations(probes_body,True)
         return
-    assert sys.argv[1:] in ([],["audit"],["integrated"],["verify"])
     (build/"mesh.lsrk").write_text(body)
     result=json.loads(wasm(probes_body))
     print(result,flush=True)
@@ -179,14 +187,33 @@ def main():
         evidence["mode"]="verify"
         Path("mesh/verification.json").write_text(json.dumps(evidence,indent=2)+"\n")
         return
-    from seed_cache import check_seeds
-    evidence["rejected"]=check_seeds(Path("mesh"),probes_body,evidence,lambda:seeds(probes_body))
-    if sys.argv[1:]==["integrated"]:
-        from integrate import execute
-        report=execute(crate.parents[1],build)
-        shutil.copyfile(build/"integration.json","mesh/integration.json")
+    mutations(probes_body,False)
+    from contacts import parity
+    from full import execute,sha
+    from controls import compile_observers,check
+    parity()
+    report=execute()
+    compile_observers()
+    check()
+    evidence["integration_sha256"]=sha(Path("mesh/integration.json"))
+    evidence["integrated"]={name:row["totals"] for name,row in report["adapted"].items() if name!="recorded"}
+    evidence["failures"]=[name for name,_ in report["adapted"]["3d"]["failures"]]
+    evidence["integration_commands"]=dict(stock=[],adapted=[])
+    for side,cmds in evidence["integration_commands"].items():
+        for name,row in report[side].items():
+            if name!="recorded":cmds.extend(row["commands"])
     Path("mesh/evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
-    if sys.argv[1:]==["integrated"] and any(item["exit"] for item in report.values()):
+    if evidence["failures"]:
+        print("Integration matches stock, but the full crate suite failed.", flush=True)
         raise SystemExit(1)
+
+
+def mutations(probes_body,force):
+    from seed_cache import check_seeds
+    cache=Path("mesh/seeds.json")
+    if cache.exists() and (force or json.loads(cache.read_bytes())["compiler"]!=evidence["compiler"]):
+        cache.unlink()
+    evidence["rejected"]=check_seeds(Path("mesh"),probes_body,evidence,lambda:seeds(probes_body))
+
 
 if __name__=="__main__":main()
