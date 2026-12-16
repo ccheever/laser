@@ -123,7 +123,7 @@ in evidence.json describe which suites ran, independently of coverage.csv.
 
 ## Scaffolding
 
-The oracle and check script contain 2315 lines of source. The adapter
+The oracle and check script contain 2336 lines of source. The adapter
 directory contains 361 lines, including the Rust forwarding code,
 compiler wrapper, private module comparison and installation script.
 The three K probes in repro add 53 lines.

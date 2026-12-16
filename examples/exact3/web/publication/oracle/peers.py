@@ -1,6 +1,7 @@
 """Exercise the actual peer contracts on admitted rows and synchronous replies."""
 from collections import defaultdict
 from pathlib import Path
+from test_report import complete
 import json, os, subprocess, sys, tempfile
 from stage import prepare
 
@@ -35,5 +36,5 @@ with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as dest:
     result=subprocess.run([os.environ['LASER'],'test',src,'--json'],text=True,stdout=subprocess.PIPE)
     info=json.loads(result.stdout)
     assert result.returncode==0 and info['ok'] and info['passed']==3,info
-    assert info['arms']==['native-o3','native-asan-ubsan','pilot']
+    complete(info,src)
     print(info['passed'],info['arms'])

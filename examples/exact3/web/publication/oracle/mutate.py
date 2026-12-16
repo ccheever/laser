@@ -1,6 +1,7 @@
 """Run in kmutate's scratch copy. Keep the affected leaf and its dependencies."""
 import json,os,subprocess,sys
 from pathlib import Path
+from test_report import complete
 from stage import prepare
 import vectors,policy,identity
 work=Path(os.environ['TMPDIR'])
@@ -60,8 +61,9 @@ if len(sys.argv)>2:
 src.write_text(s)
 p=subprocess.run([os.environ['LASER'],'test',src,'--json'],stdout=subprocess.PIPE,text=True)
 r=json.loads(p.stdout)
+complete(r,src)
 if len(sys.argv)>2:
     assert p.returncode and not r['ok'] and r['failed']>0, r
 else:
-    assert r['ok'] and r['passed']>0, r
+    assert p.returncode==0 and r['ok'] and r['passed']>0, r
 print(r['passed'],r['failed'])

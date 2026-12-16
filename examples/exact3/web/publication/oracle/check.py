@@ -1,5 +1,6 @@
 import json, os, platform, shlex, shutil, subprocess, sys
 from pathlib import Path
+from test_report import complete
 from stage import prepare
 import vectors, link, policy, identity, results, refusal
 
@@ -79,11 +80,11 @@ def replay(code, reject=False):
     src=work/'replay.lsrk'
     src.write_text(code)
     r=json.loads(run(laser,'test',src,'--json',reject=reject))
+    complete(r,src)
     if reject:
         assert not r['ok'] and r['failed']>0
     else:
         assert r['ok'] and r['passed']==code.count('pub fn test_web_')
-        assert r['arms']==['native-o3','native-asan-ubsan','pilot']
         stage.update(passed=r['passed'],arms=r['arms'])
         print(r['passed'],'passed',flush=True)
 
