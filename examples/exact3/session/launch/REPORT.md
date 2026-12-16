@@ -17,34 +17,39 @@ The Rust workspace remains unchanged.
 
 ## Changes and checks
 
-* The actor uses a compressed binary trie with stable slots. Duplicate
-  side insertions now use the last colour. Digest, unknown property and
-  store error bytes cross the ABI in bounded pieces. K controls startup
+* K now walks the wait queue and decides when to probe, retain, time
+  out or retire each entry. The actor uses a compressed binary trie
+  with stable slots. Duplicate side insertions now use the last colour.
+  Digest, unknown property and store error bytes cross the ABI in bounded pieces. K controls startup
   continuation, suite publication and reuse. See AUDIT-RESPONSE.md for
   the regression inputs and the two failures before the colour fix.
-* Pilot, native O3, ASan with UBSan and wasm32 each passed 136 cases.
-  All 97 frozen observations matched. Lean approved 139 sites with
-  103 residual on each target. A concurrent run without a Rust tree
+* Pilot, native O3, ASan with UBSan and wasm32 each passed 138 cases.
+  All 97 frozen observations matched. Lean approved 146 sites with
+  106 residual on each target. A concurrent run without a Rust tree
   passed all four arms. A separate closed_ok mutant exited 1.
 * A million scene inputs, a million close reports, a million stream
-  operations, a million suite launches, 100,000 queue changes and a
-  million cases per byte entry matched. NaNs compare by class, all
-  other gaps by bits. Both overflow settings matched.
-* All 42 ABI skips and 44 targeted faults were rejected. Each reviewer
+  operations, a million suite launches, 100,000 queue changes,
+  1,090,353 wait visits and a million cases per byte entry matched.
+  NaNs compare by class, all other gaps by bits. Both overflow settings matched.
+* All 43 ABI skips and 46 targeted faults were rejected. Each reviewer
   mutation failed at least two cases. All eight changed public entries
   rejected skipping and discarding K. The private cache control and
-  four parity controls also passed. Of 353 sampled changes, 350 were
+  four parity controls also passed. The installed private digest passed
+  25 cases and rejected four bypasses. Of 353 sampled changes, 350 were
   refused and three were equivalent. See mutation-survivors.tsv.
 * Both unmodified session runs passed 248, failed 195 and ignored 76.
   The failure names and multiplicities matched. Six close cases passed.
   The dependent exact-session-host-engine passed all 14 cases twice.
   The lane fixture runs passed 43, failed one and ignored one each.
   Both tail diagnostics observed an answered call after the same timeout.
+  Removing app.ts or adding data/Cargo.toml separately led to the
+  expected process refusal on both binaries in origin-control.json.
+  These modified inputs count only as diagnostics.
 * The timing workload in bench.json measured 12 paired rounds. Median
-  Rust, K and repeated Rust times were 61.25, 41.61 and 60.32 ms, with
-  combined peak 1,654,784 bytes. Shared load varied considerably.
+  Rust, K and repeated Rust times were 26.26, 41.99 and 37.41 ms, with
+  combined peak 1,638,400 bytes. Shared load varied considerably.
 * The earlier lead snapshot at 3225fb7484 plus launch built all 17
-  groups with 6,588 approved sites and 4,363 residual per target.
+  groups with 6,595 approved sites and 4,366 residual per target.
   The current combined build fails in another group. See research.md
   for the failing stages and combined.json for the snapshot provenance.
 
@@ -65,6 +70,7 @@ The Rust workspace remains unchanged.
 BLOCKERS.md lists minimal examples and NOTES.md records the interfaces
 needed from the lead. evidence.json preserves failed Cargo output.
 
-The full check completed in 883.117 seconds. npm run check passed all
-22 regressions, budgets, issues and references in 59.18 seconds after
-an initial timeout in the reference check.
+The full follow-up differential completed in 750.575 seconds. The
+repository check passed all 22 regressions, budgets, issues and
+references in 25.79 seconds. The first audit run and its repository
+check timeout are recorded in research.md.

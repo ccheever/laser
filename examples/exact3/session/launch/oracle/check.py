@@ -51,16 +51,18 @@ def stage():
     return assemble(dest,report.setdefault('base',{}))
 
 
-def test(source, tests, mutant=False):
+def test(source, tests):
     path = dest/'suite.lsrk'
     path.write_text(source+'\n'+tests)
-    p = run(laser,'test',path,'--json',allow=mutant)
+    p = run(laser,'test',path,'--json',allow=True)
+    if not p.stdout.strip():
+        raise RuntimeError(p.stderr[-3000:])
     stats = complete(json.loads(p.stdout),path)
     assert set(stats['arms']) == {'pilot','native-o3','native-asan-ubsan'}
-    if mutant:
-        assert p.returncode==1 and stats['failed']>0
-    else:
-        assert stats['ok'] and stats['passed']==tests.count('pub fn test_')
+    failed = [t['name'] for t in stats['entries'][0]['tests'] if t['status']=='failed']
+    if p.returncode or failed or not stats['ok']:
+        raise SystemExit(f"Laser test exit {p.returncode}, failed cases {failed}")
+    assert stats['passed']==tests.count('pub fn test_')
     return stats
 
 
@@ -92,6 +94,20 @@ def main():
         test(source,replay())
         return
     build(source)
+    if mode=='origin-control':
+        from adapter.install import install
+        from integrate import guard, configure, browser
+        from route import carrier_controls
+        prepare()
+        phase='origin_control'
+        report[phase]=dict(guarded=guard(dest),tools=configure(dest),browser=browser(tree))
+        report[phase]['stock']=carrier_controls(run)
+        install(tree,dest)
+        report[phase]['linked']=carrier_controls(run)
+        assert report[phase]['stock']==report[phase]['linked']
+        save('origin-control.json')
+        print('Carrier controls',report[phase]['linked']['observations'],flush=True)
+        return
     if mode=='bench':
         from timing import bench
         phase='bench'
@@ -120,7 +136,7 @@ def main():
     phase='stock'
     report[phase]={}
     report[phase]['ok']=integration(run,clean,dest,report[phase])
-    from gates import control,gates,suite_gate
+    from gates import control,gates,suite_gate,digest_gate
     from tail import diagnostic
     answers=control(run)
     report[phase]['origin_tail']=diagnostic(run)
@@ -143,6 +159,7 @@ def main():
     report['parity_controls']=refusals(compare,report['stock'],report['rung3'])
     phase='controls'
     report[phase]={}
+    report[phase]['private_digest']=digest_gate(run,dest)
     report[phase]['private_suite']=suite_gate(run)
     report[phase].update(gates(run,answers))
     assert report['controls']['private_suite']['refused']
@@ -195,6 +212,6 @@ def seeds(source):
 
 
 if __name__=='__main__':
-    if mode not in ('all','k-only','replay','bench','joined','rung2'):
-        raise SystemExit('use ./check.sh [all|k-only|replay|bench|joined|rung2]')
+    if mode not in ('all','k-only','replay','bench','joined','rung2','origin-control'):
+        raise SystemExit('use ./check.sh [all|k-only|replay|bench|joined|rung2|origin-control]')
     main()

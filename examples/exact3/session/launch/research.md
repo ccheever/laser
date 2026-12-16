@@ -291,3 +291,66 @@ The fresh differential completed in 883.117 seconds. The first npm
 check stopped at 60.01 s with `LLP references and metadata: spawnSync python3 ETIMEDOUT`.
 The same command then passed in 59.18 s with all 22 regressions and
 zero unchecked LLP references.
+
+## Wait iteration in lib.rs after the audit
+
+The old Rust scan closure chose the successor and removed the current
+wait using a boolean result. The actor now lends both its queue and
+rows to ses_launch_poll. A blocked host receives no initial probe.
+At deadline equality it produces a busy response. For a live host,
+the first visit, movement and expiry each cause a fresh probe. Met
+and refused probes are delivered directly. Pending becomes missed
+at or after the deadline. A failed send still consumes its row.
+On retirement the next slot must be read before the removed row's
+link becomes the head of the free list.
+
+The generated model keeps Rust retain_mut and compares each request,
+sequence, first-probe flag and survivor in order. It visited 1,090,353
+rows in 120,000 passes. There were also 50,002 admissions and 49,998
+removals in the separate storage test. The only changed K file was
+queue.lsrk. All 40 sampled faults failed in its fast stage. The other
+eight sweep keys still match. A false closed_ok branch produced
+`Laser test exit 1, failed cases ['test_ses_launch_end_5', 'test_ses_launch_end_96']`
+while the full check and an independent K-only check ran in scratch.
+
+The digest test compiles the private body from the installed library.
+It uses exact-sized chunks, an empty input, short final chunks, one
+MiB and three starting states. A seed of seven followed by byte seven
+and 65,535 zero bytes leaves an intermediate zero. The next byte must
+extend zero without reapplying the offset basis. The two challenge
+points flip one bit after the actual K call. A stock substitution
+must lose each challenge whether the caller skipped K or discarded
+the answer. The invocation counts distinguish the two bypasses.
+
+After this change the 17-group archived build approved 6,595 sites
+with 4,366 residual per target. The new timing sample measured median
+times of 26.26, 41.99 and 37.41 ms for Rust, K and the Rust repeat.
+The combined peak was 1,638,400 bytes. The ordering reverses under
+different load, so neither run establishes a speed advantage.
+
+## Concrete process launcher controls
+
+The origin test passes an Arc whose process startup always returns a
+refusal. The fixture also writes app.ts. For this Arc the startup
+selector is start_process_app. When the app has calls, app.ts is a
+file and data/Cargo.toml is absent, startup.rs selects the inline
+carrier before it asks for a process. The original tail observation
+was one answered heading and a timed-out wait.
+
+oracle/route.py copies the fixture and the assertion body from the
+pinned source into a diagnostic example, replacing Scratch with a
+temporary directory. It changes one filesystem predicate per run.
+Removing app.ts, or creating an empty data/Cargo.toml alongside it,
+made both stock and linked binaries pass the original five-second
+Wait, Calls, settlement and shutdown sequence. Both produced
+`failed: heading: the fixture's launcher refused`. Source hashes and
+observations are in origin-control.json. No pinned test changed.
+This command ran concurrently with all using a separate Cargo lease.
+The variants explain the conflict and carry no coverage credit.
+
+The follow-up all run took 750.575 seconds, including 176.85 seconds
+through rung 2. The original and linked failures matched by name and
+count, including the single remaining failure under the supplemental
+fixture root. The separate route command ran in a second Cargo slot.
+It was added while all ran. Both commands used the same K, tests,
+vectors and adapter. The repository check passed in 25.79 seconds.

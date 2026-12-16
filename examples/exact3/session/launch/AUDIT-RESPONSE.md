@@ -46,7 +46,7 @@ that error.
 
 oracle/audit-seeds.tsv contains the twelve review changes. The Wasm
 runner executes the entire suite for every seed including the group's
-32 other seeds. It records individual failed names and requires at least
+original 32 other seeds and the two later wait cursor changes. It records individual failed names and requires at least
 two distinct failures for each reviewer mutation. A compilation failure
 does not count. The first 136-case run produced these counts.
 
@@ -114,3 +114,25 @@ Both Cargo packages ran twice. The session failures matched exactly.
 The dependent passed all 14 tests on each binary. All 42 early binding
 returns, eight public skip and discard pairs, the private suite controls
 and the four parity challenges were rejected.
+
+
+## Follow-up on partial lib.rs
+
+The retained wait cursor now lives in queue.lsrk. Two additional
+tests exercise a complete scan with tied and earlier deadlines, slot
+retirement and invalid inputs. The queue sweep alone was refreshed.
+All 40 changed-file samples failed the fast stage. The other eight
+samples retain their original keys. The current four-arm suite has
+138 cases. All 46 targeted changes, including all twelve reviewer
+changes, were rejected. A separate clean run with RUST_TREE absent
+passed, and the M04 copy returned exit 1 with end_5 and end_96.
+The independent retain_mut model compared 1,090,353 visits. See
+research.md for the actor contract and comparison details.
+
+The follow-up clean run completed in 750.575 seconds with parity true
+and integration_passed false. It rejected 43 early ABI returns and the
+private digest and suite bypasses. Both public skip and discard were
+rejected for all eight changed entries. The optional origin-control
+command ran concurrently in a separate Cargo target. Each process
+fixture variation passed the pinned assertions on both binaries.
+The unchanged fixture still timed out. Its row remains untouched.

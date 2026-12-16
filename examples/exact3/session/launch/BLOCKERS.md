@@ -159,3 +159,11 @@ Calls inputs from the pin, records the timeout as data, then executes
 Calls and closes. Both binaries reported one answered call. The test
 expects `failed: heading: the fixture's launcher refused`. See
 oracle/tail.json. The unmodified assertion remains in the Cargo run.
+
+The supplemental `./check.sh origin-control` confirms both predicates.
+Removing app.ts alone, or keeping it and adding an empty data/Cargo.toml,
+selects the supplied process launcher. Both variants pass the original
+Wait, Calls and settlement assertions on stock and K. The unchanged
+input takes neither route. A passing run needs the owner to resolve
+whether the fixture should request a process carrier or expect the
+inline answer. The variants remain diagnostic only.

@@ -82,6 +82,8 @@ fn main() {
     assert_eq!(ses_launch_park(&mut q, &mut rows, 2, 8).unwrap(), 1);
     assert_eq!(ses_launch_soonest(q, &rows).unwrap(), 1);
     assert_eq!(ses_launch_scan(&mut rows[0], false, false, 3).unwrap(), 1);
+    let pick = ses_launch_poll(&mut q, &mut rows, 0, 0, false, 3).unwrap();
+    assert_eq!((pick.slot, pick.action, pick.seq), (1, 1, 2));
     assert!(ses_launch_take(&mut q, &mut rows, 1).unwrap());
     let mut index = SesLaunchIndex::default();
     let mut leaves = [SesLaunchNode::default(); 1];

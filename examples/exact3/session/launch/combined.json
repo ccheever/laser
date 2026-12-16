@@ -13,19 +13,19 @@
     "runs": [
       {
         "exit": 0,
-        "seconds": 28.74
+        "seconds": 39.848
       },
       {
         "exit": 0,
-        "seconds": 39.102
+        "seconds": 36.06
       },
       {
         "exit": 0,
-        "seconds": 18.716
+        "seconds": 12.614
       },
       {
         "exit": 0,
-        "seconds": 16.216
+        "seconds": 10.938
       }
     ],
     "groups": [
@@ -47,21 +47,21 @@
       "inspect",
       "launch"
     ],
-    "sha256": "874effefc12fdf741cb5e1a60c3d694076aff905483bd11be61b2c8db2be13d4",
+    "sha256": "a59695286566ebecd00c0c5e625cca428aa871fccd5e94a99d8195994ee85313",
     "native64": {
-      "approved": 6588,
-      "residual": 4363
+      "approved": 6595,
+      "residual": 4366
     },
     "wasm32": {
-      "approved": 6588,
-      "residual": 4363
+      "approved": 6595,
+      "residual": 4366
     },
     "bytes": {
-      "libsession.a": 1140480,
-      "session.wasm": 1021214
+      "libsession.a": 1141240,
+      "session.wasm": 1022060
     }
   },
-  "elapsed_seconds": 103.213,
+  "elapsed_seconds": 100.261,
   "session_revision": "3225fb748408c615236d1c8510b5e6c0e633e996",
   "launch_source": "this group overlaid in the archived session workspace"
 }

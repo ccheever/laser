@@ -68,8 +68,10 @@ archive by content hash. Neither original workspace is patched in place.
   lends active ReadDir and PathBuf resources keyed by depth.
 * queue.lsrk owns both FIFO lists, free lists, sequence numbers,
   absolute deadlines, earliest wake lookup and first-probe state.
-  Each actor lends one arena per list. Reuse begins only after send
-  or cancellation, with no intervening admission while scanning.
+  ses_launch_poll walks the wait queue and issues a host check, probe,
+  busy reply or timeout. It advances only after deciding to retain
+  a row or after the actor acknowledges a send attempt. Each actor
+  lends one arena per list. No admission can interleave with a scan.
 
 The interface table also includes targets still held in Rust. They
 include engine traits and maker closures, worker joins, host journal
@@ -83,7 +85,9 @@ Skipping K or invoking it and returning the recorded stock answer must
 each break that second comparison. The session ID observation is its
 low bit because the clock varies. Private actor paths have narrower
 coverage than the public controls. The suite hit has a separate
-private check. Recompiling a mid-suite edit must break the real
+private check. A second private check compiles the installed digest
+body and challenges the initial and continuation calls independently.
+Recompiling a mid-suite edit must break the real
 test_driver case. Skipping the call or supplying a Rust cache hit
 after the call must both defeat that forced failure.
 
@@ -103,6 +107,7 @@ following commands.
 | `./check.sh replay` | Run all frozen tests on Pilot, optimized native and the sanitizer build. |
 | `./check.sh k-only` | Use frozen vectors, no Rust checkout, and execute the native, sanitizer, Pilot and wasm32 cases. |
 | `./check.sh joined` | Assemble the other groups in the lead's published order, append launch if needed and build the combined archive and Wasm file in scratch. Requires the full session directory. |
+| `./check.sh origin-control` | Exercise the concrete launcher with app.ts removed or data/Cargo.toml present. Both use the pinned Wait and Calls assertions. The separate report is origin-control.json. These are changed inputs and earn no replay credit. |
 | `./check.sh bench` | Print paired timings and write bench.json. |
 | `./oracle/sweep.sh queue` | Sample a changed file with at most 40 mutations and two jobs. Review oracle/retested/queue.tsv and update the ledger before recording a new sample. |
 
@@ -114,17 +119,17 @@ stock and linked results, including all failures.
 
 ## Scope and size
 
-The implementation contains 917 lines, excluding the unchanged providers.
+The implementation contains 954 lines, excluding the unchanged providers.
 Line counts below are physical lines including whitespace. None of the
 scaffolding contributes to ported coverage.
 
 | Scaffolding | Lines |
 |---|---:|
-| Rust adapter under oracle/adapter | 829 |
-| Adapter installation, projection and tool support in Python | 262 |
-| Rust oracles, probes and timing driver | 1135 |
-| K test helpers and private state cases | 738 |
-| Python harness outside the adapter | 1150 |
+| Rust adapter under oracle/adapter | 868 |
+| Adapter installation, projection and tool support in Python | 248 |
+| Rust oracles, probes and timing driver | 1271 |
+| K test helpers and private state cases | 786 |
+| Python harness outside the adapter | 1230 |
 | Wasm runner, mutation shell and check.sh | 70 |
 
 Vector and sample files are data. Generated bindings, compiled output

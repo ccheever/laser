@@ -58,3 +58,51 @@ pub fn test_ses_launch_queue_last_tick() -> bool:
 	if ses_launch_take(edit queue:q,edit rows:a.as_mut_slice(),slot:1): return false
 	if ses_launch_park(edit queue:q,edit rows:a.as_mut_slice(),seq:9,due:0)!=1: return false
 	return a[0].seq==9 and q.head==1 and q.tail==1 and q.free==0
+
+pub fn test_ses_launch_queue_pass() -> bool:
+	facets fuel
+	var q=SesLaunchQueue(head:0,tail:0,used:0,free:0)
+	var a:FixedArray[SesLaunchSlot,3]=fixed_new()
+	var end=ses_launch_poll(edit queue:q,edit rows:a.as_mut_slice(),slot:0,event:0,moved:false,now:7)
+	if end.action!=0 or end.slot!=0 or end.seq!=0: return false
+	if ses_launch_park(edit queue:q,edit rows:a.as_mut_slice(),seq:11,due:9)!=1: return false
+	if ses_launch_park(edit queue:q,edit rows:a.as_mut_slice(),seq:22,due:8)!=2: return false
+	if ses_launch_park(edit queue:q,edit rows:a.as_mut_slice(),seq:33,due:7)!=3: return false
+	var p=ses_launch_poll(edit queue:q,edit rows:a.as_mut_slice(),slot:0,event:0,moved:false,now:7)
+	if p.action!=1 or p.slot!=1 or p.seq!=11: return false
+	p=ses_launch_poll(edit queue:q,edit rows:a.as_mut_slice(),slot:1,event:1,moved:false,now:7)
+	if p.action!=2 or p.slot!=1 or p.seq!=11 or a[0].asked!=1: return false
+	p=ses_launch_poll(edit queue:q,edit rows:a.as_mut_slice(),slot:1,event:3,moved:false,now:7)
+	if p.action!=1 or p.slot!=2 or p.seq!=22: return false
+	p=ses_launch_poll(edit queue:q,edit rows:a.as_mut_slice(),slot:2,event:2,moved:true,now:7)
+	if p.action!=1 or p.slot!=3 or p.seq!=33 or a[1].asked!=0: return false
+	p=ses_launch_poll(edit queue:q,edit rows:a.as_mut_slice(),slot:3,event:2,moved:false,now:7)
+	if p.action!=3 or p.slot!=3 or p.seq!=33: return false
+	p=ses_launch_poll(edit queue:q,edit rows:a.as_mut_slice(),slot:3,event:4,moved:false,now:7)
+	if p.action!=0 or q.tail!=2 or q.free!=3: return false
+	p=ses_launch_poll(edit queue:q,edit rows:a.as_mut_slice(),slot:1,event:1,moved:false,now:8)
+	if p.action!=1 or p.slot!=2: return false
+	p=ses_launch_poll(edit queue:q,edit rows:a.as_mut_slice(),slot:2,event:1,moved:false,now:8)
+	if p.action!=2: return false
+	p=ses_launch_poll(edit queue:q,edit rows:a.as_mut_slice(),slot:2,event:3,moved:false,now:8)
+	if p.action!=4 or p.seq!=22 or p.slot!=2: return false
+	p=ses_launch_poll(edit queue:q,edit rows:a.as_mut_slice(),slot:1,event:1,moved:true,now:8)
+	if p.action!=2: return false
+	p=ses_launch_poll(edit queue:q,edit rows:a.as_mut_slice(),slot:1,event:4,moved:true,now:8)
+	return p.action==1 and p.slot==2 and p.seq==22 and q.head==2 and q.free==1 and a[1].prior==0
+
+pub fn test_ses_launch_queue_invalid_pass() -> bool:
+	facets fuel
+	var q=SesLaunchQueue(head:0,tail:0,used:0,free:0)
+	var a:FixedArray[SesLaunchSlot,2]=fixed_new()
+	var short:FixedArray[SesLaunchSlot,1]=fixed_new()
+	if ses_launch_park(edit queue:q,edit rows:a.as_mut_slice(),seq:42,due:9)!=1: return false
+	if ses_launch_poll(edit queue:q,edit rows:a.as_mut_slice(),slot:2,event:1,moved:true,now:0).action!=5: return false
+	if ses_launch_park(edit queue:q,edit rows:a.as_mut_slice(),seq:43,due:9)!=2: return false
+	if ses_launch_poll(edit queue:q,edit rows:short.as_mut_slice(),slot:0,event:0,moved:false,now:1).action!=5: return false
+	if ses_launch_poll(edit queue:q,edit rows:a.as_mut_slice(),slot:0,event:1,moved:true,now:0).action!=5: return false
+	if ses_launch_poll(edit queue:q,edit rows:a.as_mut_slice(),slot:1,event:0,moved:false,now:0).action!=5: return false
+	if ses_launch_poll(edit queue:q,edit rows:a.as_mut_slice(),slot:1,event:5,moved:false,now:0).action!=5: return false
+	if not ses_launch_take(edit queue:q,edit rows:a.as_mut_slice(),slot:1): return false
+	let bad=ses_launch_poll(edit queue:q,edit rows:a.as_mut_slice(),slot:1,event:1,moved:true,now:7)
+	return bad.action==5 and bad.slot==0 and bad.seq==0 and q.head==2 and q.tail==2 and a[1].asked==0

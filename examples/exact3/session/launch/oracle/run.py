@@ -46,9 +46,9 @@ def sockets(base,stack):
 with ExitStack() as stack:
     mode=sys.argv[1] if len(sys.argv)>1 else 'all'
     base=Path(os.environ['CARGO_TARGET_DIR']).resolve()
-    target=lease(base,stack) if mode in ('all','rung2') else base
+    target=lease(base,stack) if mode in ('all','rung2','origin-control') else base
     work=stack.enter_context(tempfile.TemporaryDirectory(prefix='launch-',dir=target))
-    temp=sockets(base,stack) if mode in ('all','rung2') else work
+    temp=sockets(base,stack) if mode in ('all','rung2','origin-control') else work
     os.environ.update(CARGO_TARGET_DIR=str(target),LAUNCH_WORK=work,TMPDIR=str(temp))
     tempfile.tempdir=None
     print('Session launch',mode,Path(work).name,flush=True)

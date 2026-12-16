@@ -60,3 +60,17 @@ once and report readiness through the owning session.
 After privately renaming the conflicting hosting type, the assembler
 also reported a CliRange conflict in cli_shared.lsrk. Both editing
 and inspect currently carry declarations of this provider record.
+
+The wait scan has moved from the Rust retain callback to ses_launch_poll.
+The exchange is local and synchronous. Pass event 0 at slot zero to
+start, then 1 for an available host or 2 for a busy host. A pending
+probe uses event 3. Event 4 retires the delivered slot even after a
+failed send. Only the returned successor may be resumed. The caller
+must not admit new rows or save a cursor across scans. The existing
+record layouts are unchanged.
+
+For the crate owner, both single changes to the failing launcher
+fixture reach the expected refusal. Removing app.ts alone or adding
+data/Cargo.toml alone works on both binaries. The original test and
+the pinned startup condition disagree on the inline route. See
+origin-control.json for the two supplementary cases.

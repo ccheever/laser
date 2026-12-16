@@ -49,9 +49,10 @@ def queue(run,dest):
     shutil.copyfile('oracle/queue.rs',dest/'queue.rs')
     run('rustc','--edition=2021','-Copt-level=3','queue.rs','-Lnative=.',
         '-lstatic=session','-o','queue',cwd=dest)
-    added,removed,capacity=map(int,run(dest/'queue').stdout.split())
+    added,removed,capacity,visits=map(int,run(dest/'queue').stdout.split())
     assert added+removed==100_000 and 0<=added-removed<=capacity<=64
-    return dict(added=added,removed=removed,capacity=capacity)
+    assert visits>=1_000_000
+    return dict(added=added,removed=removed,capacity=capacity,visits=visits)
 
 
 def native_cases(run,dest,limit=1_000_000):

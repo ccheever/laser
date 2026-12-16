@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-queue.lsrk	22	1	>	>=	refused	0	if queue.used>rows.len: return 0
-queue.lsrk	22	1	queue.used>rows.len	false	refused	0	if queue.used>rows.len: return 0
-queue.lsrk	22	1	queue.used>rows.len	true	refused	0	if queue.used>rows.len: return 0
-queue.lsrk	24	1	slot==0	true	refused	0	if slot==0:
-queue.lsrk	24	1	==	!=	refused	0	if slot==0:
-queue.lsrk	24	1	slot==0	false	refused	0	if slot==0:
-queue.lsrk	25	1	queue.used==rows.len	false	refused	0	if queue.used==rows.len: return 0
-queue.lsrk	25	1	==	!=	refused	0	if queue.used==rows.len: return 0
-queue.lsrk	31	1	==	!=	refused	0	if queue.tail==0:
-queue.lsrk	44	1	or	and	refused	0	if slot==0 or slot>queue.used or queue.used>rows.len: return false
-queue.lsrk	44	1	slot==0 or slot>queue.used or queue.used>rows.len	false	refused	0	if slot==0 or slot>queue.used or queue.used>rows.len: return false
-queue.lsrk	44	1	>	>=	refused	0	if slot==0 or slot>queue.used or queue.used>rows.len: return false
-queue.lsrk	44	1	false	true	refused	0	if slot==0 or slot>queue.used or queue.used>rows.len: return false
-queue.lsrk	44	1	slot==0 or slot>queue.used or queue.used>rows.len	true	refused	0	if slot==0 or slot>queue.used or queue.used>rows.len: return false
-queue.lsrk	44	1	==	!=	refused	0	if slot==0 or slot>queue.used or queue.used>rows.len: return false
-queue.lsrk	44	1	or	and	refused	0	if slot==0 or slot>queue.used or queue.used>rows.len: return false
-queue.lsrk	46	1	row.live==0	false	refused	0	if row.live==0: return false
-queue.lsrk	46	1	row.live==0	true	refused	0	if row.live==0: return false
-queue.lsrk	46	1	false	true	refused	0	if row.live==0: return false
-queue.lsrk	47	1	==	!=	refused	0	if row.prior==0:
-queue.lsrk	47	1	row.prior==0	false	refused	0	if row.prior==0:
-queue.lsrk	53	1	row.next==0	true	refused	0	if row.next==0:
-queue.lsrk	53	1	row.next==0	false	refused	0	if row.next==0:
-queue.lsrk	53	1	==	!=	refused	0	if row.next==0:
-queue.lsrk	61	1	true	false	refused	0	return true
+queue.lsrk	22	1	queue.used>rows.len	false	refused	1	if queue.used>rows.len: return 0
+queue.lsrk	24	1	slot==0	false	refused	1	if slot==0:
+queue.lsrk	25	1	queue.used==rows.len	true	refused	1	if queue.used==rows.len: return 0
+queue.lsrk	31	1	queue.tail==0	true	refused	1	if queue.tail==0:
+queue.lsrk	44	1	slot==0 or slot>queue.used or queue.used>rows.len	false	refused	1	if slot==0 or slot>queue.used or queue.used>rows.len: return false
+queue.lsrk	44	1	false	true	refused	1	if slot==0 or slot>queue.used or queue.used>rows.len: return false
+queue.lsrk	46	1	==	!=	refused	1	if row.live==0: return false
+queue.lsrk	47	1	row.prior==0	true	refused	1	if row.prior==0:
+queue.lsrk	47	1	==	!=	refused	1	if row.prior==0:
+queue.lsrk	47	1	row.prior==0	false	refused	1	if row.prior==0:
+queue.lsrk	61	1	true	false	refused	1	return true
 queue.lsrk	68	1	<	<=	refused	0	for i in 0..<queue.used:
-queue.lsrk	69	1	slot==0	true	refused	0	if slot==0: break
-queue.lsrk	69	1	slot==0	false	refused	0	if slot==0: break
-queue.lsrk	70	1	<	<=	refused	0	if best==0 or rows[slot-1].due<rows[best-1].due: best=slot
-queue.lsrk	70	1	or	and	refused	0	if best==0 or rows[slot-1].due<rows[best-1].due: best=slot
-queue.lsrk	70	1	best==0 or rows[slot-1].due<rows[best-1].due	false	refused	0	if best==0 or rows[slot-1].due<rows[best-1].due: best=slot
-queue.lsrk	70	1	best==0 or rows[slot-1].due<rows[best-1].due	true	refused	0	if best==0 or rows[slot-1].due<rows[best-1].due: best=slot
-queue.lsrk	77	1	row.live==0	true	refused	0	if row.live==0: return 0
-queue.lsrk	77	1	row.live==0	false	refused	0	if row.live==0: return 0
-queue.lsrk	77	1	==	!=	refused	0	if row.live==0: return 0
-queue.lsrk	78	1	!=	==	refused	0	let action=ses_launch_probe(blocked:,asked:row.asked!=0,moved:,expired:row.due<=now)
-queue.lsrk	78	1	<=	<	refused	0	let action=ses_launch_probe(blocked:,asked:row.asked!=0,moved:,expired:row.due<=now)
-queue.lsrk	79	1	action==1	true	refused	0	if action==1: row.asked=1
-queue.lsrk	79	1	==	!=	refused	0	if action==1: row.asked=1
-queue.lsrk	79	1	action==1	false	refused	0	if action==1: row.asked=1
+queue.lsrk	69	1	==	!=	refused	1	if slot==0: break
+queue.lsrk	70	1	best==0 or rows[slot-1].due<rows[best-1].due	true	refused	1	if best==0 or rows[slot-1].due<rows[best-1].due: best=slot
+queue.lsrk	77	1	row.live==0	true	refused	1	if row.live==0: return 0
+queue.lsrk	77	1	==	!=	refused	1	if row.live==0: return 0
+queue.lsrk	78	1	<=	<	refused	1	let action=ses_launch_probe(blocked:,asked:row.asked!=0,moved:,expired:row.due<=now)
+queue.lsrk	78	1	!=	==	refused	1	let action=ses_launch_probe(blocked:,asked:row.asked!=0,moved:,expired:row.due<=now)
+queue.lsrk	79	1	==	!=	refused	1	if action==1: row.asked=1
+queue.lsrk	93	1	slot==0	true	refused	1	if slot==0: return SesLaunchPoll(slot:0,action:0,seq:0)
+queue.lsrk	93	1	slot==0	false	refused	1	if slot==0: return SesLaunchPoll(slot:0,action:0,seq:0)
+queue.lsrk	93	1	==	!=	refused	1	if slot==0: return SesLaunchPoll(slot:0,action:0,seq:0)
+queue.lsrk	99	1	>	>=	refused	1	if queue.used>rows.len or slot>queue.used: return bad
+queue.lsrk	99	1	queue.used>rows.len or slot>queue.used	false	refused	1	if queue.used>rows.len or slot>queue.used: return bad
+queue.lsrk	101	1	event!=0	true	refused	1	if event!=0: return bad
+queue.lsrk	104	1	row.live==0	false	refused	1	if row.live==0: return bad
+queue.lsrk	104	1	row.live==0	true	refused	1	if row.live==0: return bad
+queue.lsrk	106	1	or	and	refused	1	if event==1 or event==2:
+queue.lsrk	107	1	==	!=	refused	1	let decision=ses_launch_scan(edit row:,blocked:event==2,moved:,now:)
+queue.lsrk	109	1	decision==1	false	refused	1	if decision==1: return SesLaunchPoll(slot:,action:2,seq:)
+queue.lsrk	111	1	==	!=	refused	1	else if event==3:
+queue.lsrk	111	1	event==3	true	refused	1	else if event==3:
+queue.lsrk	112	1	<=	<	refused	1	if row.due<=now: return SesLaunchPoll(slot:,action:4,seq:)
+queue.lsrk	112	1	row.due<=now	false	refused	1	if row.due<=now: return SesLaunchPoll(slot:,action:4,seq:)
+queue.lsrk	113	1	==	!=	refused	1	else if event==4:
+queue.lsrk	113	1	event==4	false	refused	1	else if event==4:
+queue.lsrk	113	1	event==4	true	refused	1	else if event==4:
+queue.lsrk	114	1	not ses_launch_take(edit queue:,edit rows:,slot:)	false	refused	1	if not ses_launch_take(edit queue:,edit rows:,slot:): return bad
+queue.lsrk	114	1	not	(removed)	refused	1	if not ses_launch_take(edit queue:,edit rows:,slot:): return bad
+queue.lsrk	114	1	not ses_launch_take(edit queue:,edit rows:,slot:)	true	refused	1	if not ses_launch_take(edit queue:,edit rows:,slot:): return bad
