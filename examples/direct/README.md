@@ -45,7 +45,8 @@ checks both forms in both native modes and compares every linked
 sequence before running the Rust checks. One intentionally incorrect
 case tests whether differential mode reports a mismatch before
 writing the output. The same driver checks all 18,048 supported `ldp`
-operand combinations against word pins assembled by LLVM. This last
+operand combinations and all 4,864 scalar and vector bit-clear and
+64-bit lane move encodings against word pins assembled by LLVM. This last
 check covers encoding only. All of this is separate from an ordinary
 K build.
 
@@ -72,10 +73,12 @@ first form has a private leaf ending in `ret`. The second places the
 sequence in its C bridge. Optional word pins cover the full sequence.
 Use at most 64 instructions. `query machine` shows the expected words.
 
-- Scalar parameters are one to six u64s. The default map starts in x0
+- Use one to six arguments, mixing u64s with immutable byte or word
+  views. Each occupies one register. The default map starts in x0
   and returns a u64 in x0.
   Use x0 through x15. The permitted operations are `rev`, `rbit`, `clz`,
-  `add`, `sub`, `mul`, `and`, `orr` and `eor`.
+  `add`, `sub`, `mul`, `and`, `orr`, `eor` and `bic`. Bit clear computes
+  `a&(b^0xffffffffffffffff)`. Neither clear form changes the flags.
 - Use `lsl`, `lsr` or `ror` with an immediate from `#0` to `#63`.
   `ubfx x0, x1, #4, #4` extracts bits four through seven of x1.
   Field widths start at one and cannot extend past bit 63.
@@ -86,22 +89,29 @@ Use at most 64 instructions. `query machine` shows the expected words.
   `hs` and `lo` on the carry. Only `subs` also permits `hi` and `ls`.
   Use two initialized source registers. Flags must come from the
   current body. `query machine` reports flag reads and writes.
-- Borrow one immutable `Slice[u8]` or `Slice[u64]`. Read a prefix of
+- For each `Slice[u8]` or `Slice[u64]` read a prefix of
   16, 32, 48 or 64 bytes. Begin the portable body with ordered reads
   starting at zero. For bytes use `data.read_u64_le(0)`, then
   `data.read_u64_le(8)`. For words use `data[0]`, then `data[1]`.
-  The guard counts elements. A short input returns the bounds status
+  Interleave these streams freely, preserving order within each one.
+  The views may overlap. Every view must be valid for its own length.
+  The caller's writable result is separate from them all. The guards
+  count elements independently. Any short input returns the bounds status
   with the output untouched. The word ABI requires a live initialized
   array aligned to eight bytes. All machine forms require little-endian
   Arm64 on a supported target.
-- Load each 16-byte piece once in any order. `ldr q0, [x0]` and
+- Load each 16-byte piece of each view once in any order. `ldr q0, [x0]` and
   `ldp x2, x3, [x0]` each read one piece. `ldp q7, q1, [x0, #16]`
   reads the two adjacent pieces at byte offsets 16 and 32.
   Offsets are multiples of 16 even on word input. Pairs require
   two distinct registers of the same class. There is no writeback.
   Either integer destination may replace the base on the last load.
   See [words.lsrk](../ibex3/bytecode/words.lsrk).
-- Use v0 through v7 for `cnt`, `orr` and wrapping `add` on sixteen bytes.
+- Use v0 through v7 for `cnt`, `orr`, `bic` and wrapping `add` on sixteen bytes.
+  `umov x3, v5.d[1]` selects the high 64 bits of a full vector. Use
+  `d[0]` for the low word. The proof path supports these projections
+  on loaded values, OR and bit clear. See the four input views in
+  [transfer.lsrk](../ibex3/bytecode/transfer.lsrk).
   `addv` and `umaxv` leave one byte. `uaddlv h0, v0.16b` adds unsigned
   bytes into a halfword. `umov w10, v0.h[0]` extracts that halfword
   or the first halfword of a full register. `umov w10, v0.b[1]`
@@ -161,8 +171,13 @@ python3 -B examples/direct/proof_cases.py
 `--proof-input` adds a typed expression and signature to source JSON.
 Use it for u64 bindings, constant shifts and a final unsigned
 selection. A `read` node carries the index in the declared units.
-`read_bytes` measures the physical prefix. `element_bytes` and
-`prefix_elements` give its unit and length.
+`read_bytes` sums the requested byte lengths before accounting for
+any overlap. For one view, `element_bytes` and `prefix_elements`
+give its unit and length. With several parameters including a view,
+`views` lists each view's zero-based parameter number, register,
+unit and extent. Each `read` carries a parameter number before the
+index. Supply counterexample words in parameter order, counting one
+word per scalar and a word per eight bytes read in each view.
 One loop over `0..<N` can carry up to six outer words for 1 to
 64 iterations. Keep the index unused and the body to total u64
 bindings. A `loop` node stores the initial tuple, a single step and
@@ -201,7 +216,7 @@ for the evidence boundary.
 
 ## Multiple results
 
-A block can return a record with two through six u64 fields. Pair
+A block can return a record with two through eight u64 fields. Pair
 each field name with a distinct final register. Specify the input
 registers first. The name order in `outputs` is independent of the
 record declaration and constructor.
@@ -282,7 +297,7 @@ the build. The only supported certificate request in this mode is
 `certify no_alloc`. Leave it in place. `--inline-record` can name
 an ordinary surrounding function. `--force-all-checks` keeps its
 runtime checks. The selected instruction sequence always keeps its
-prefix guard for byte reads. `checks_emitted` and `checks_elided`
+prefix guards for byte and word reads. `checks_emitted` and `checks_elided`
 describe ordinary code. `guarded_sites` lists the source read checks
 covered by each prefix guard, even when all checks are forced.
 

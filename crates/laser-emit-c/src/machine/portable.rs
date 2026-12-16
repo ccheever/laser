@@ -2,7 +2,7 @@
 //! as data. Indices name earlier nodes. Assignments rebind a local only
 //! after the complete right side has been translated.
 use laser_ir::{IrFunction, IrStmt, LocalId, PureExpr, ScalarTy, Ty};
-use laser_syntax::BinOp;
+use laser_syntax::{BinOp, compact::MachineLeaf};
 
 const WORD: Ty = Ty::Scalar(ScalarTy::U64);
 const LIMIT: usize = 256;
@@ -304,42 +304,39 @@ impl Body {
 // The syntax checker accepts a wider set than this proof translation.
 pub(super) fn extract(
     f: &IrFunction,
-    bytes: u8,
+    leaf: &MachineLeaf,
     row: Option<&laser_ir::RecordDef>,
 ) -> Result<Computation> {
-    let param = if bytes == 0 {
-        WORD
-    } else {
-        let [id] = f.params.as_slice() else {
-            return Err("expected a single immutable view");
-        };
-        let ty = f.locals[id.0 as usize].ty;
-        if !matches!(
-            ty,
-            Ty::Slice {
-                elem: ScalarTy::U8 | ScalarTy::U64,
-                writable: false
-            }
-        ) {
-            return Err("expected an immutable byte or word view");
-        }
-        ty
-    };
-    if f.ret_ty != row.map_or(WORD, |r| Ty::Record(r.id))
-        || f.params
-            .iter()
-            .any(|id| f.locals[id.0 as usize].ty != param)
-    {
+    if f.ret_ty != row.map_or(WORD, |r| Ty::Record(r.id)) || f.params.len() != leaf.layout().len() {
         return Err("unexpected machine proof signature");
     }
     let mut body = Body::new(f);
-    if bytes == 0 {
-        for (n, &id) in f.params.iter().enumerate() {
+    let mut offsets = vec![0; f.params.len()];
+    for (n, (&id, &input)) in f.params.iter().zip(leaf.layout()).enumerate() {
+        if Some(f.locals[id.0 as usize].ty) != super::input_type(input) {
+            return Err("unexpected proof input type");
+        }
+        if input.unit == 0 {
             let arg = body.push(Node::new("arg", &[n as u64]))?;
             body.bind(id, arg)?;
         }
     }
-    let mut offset = 0;
+    // @ref LLP 0046.031#revision — serialize the parameter and
+    // original source index. Keep the stream position local to each one.
+    let mut read = |slice: LocalId, index: i128, unit: u8| {
+        let n = f
+            .params
+            .iter()
+            .position(|&p| p == slice)
+            .ok_or("unexpected view name")?;
+        let input = leaf.layout()[n];
+        if input.unit != unit || offsets[n] >= input.bytes || index != i128::from(offsets[n] / unit)
+        {
+            return Err("unexpected view subscript");
+        }
+        offsets[n] += 8;
+        Ok(Node::new("read", &[n as u64, index as u64]))
+    };
     let (exit, stmts) = f.body.split_last().ok_or("missing machine proof result")?;
     for stmt in stmts {
         let (dst, id) = match stmt {
@@ -364,39 +361,14 @@ pub(super) fn extract(
                 width: 8,
                 signed: false,
                 ..
-            } if matches!(
-                param,
-                Ty::Slice {
-                    elem: ScalarTy::U8,
-                    ..
-                }
-            ) && f.params.as_slice() == [*slice]
-                && *i == offset
-                && offset + 8 <= i128::from(bytes) =>
-            {
-                offset += 8;
-                (*dst, body.push(Node::new("read", &[*i as u64]))?)
-            }
-            // @ref LLP 0046.028#revision — serialize the original subscript.
+            } => (*dst, body.push(read(*slice, *i, 1)?)?),
             IrStmt::SliceLoad {
                 dst,
                 slice,
                 index: PureExpr::Int(i, ..),
                 unchecked: false,
                 ..
-            } if matches!(
-                param,
-                Ty::Slice {
-                    elem: ScalarTy::U64,
-                    ..
-                }
-            ) && f.params.as_slice() == [*slice]
-                && *i == offset / 8
-                && offset + 8 <= i128::from(bytes) =>
-            {
-                offset += 8;
-                (*dst, body.push(Node::new("read", &[*i as u64]))?)
-            }
+            } => (*dst, body.push(read(*slice, *i, 8)?)?),
             _ => {
                 return Err("machine proof requires total u64 bindings and a final result");
             }
@@ -406,7 +378,11 @@ pub(super) fn extract(
         }
         body.bind(dst, id)?;
     }
-    if offset != i128::from(bytes) {
+    if offsets
+        .iter()
+        .zip(leaf.layout())
+        .any(|(&n, p)| n != p.bytes)
+    {
         return Err("incomplete machine proof view");
     }
     if let Some(row) = row {
@@ -440,23 +416,32 @@ pub(super) fn extract(
     }
 }
 
-pub fn packet(f: &IrFunction, bytes: u8, row: Option<&laser_ir::RecordDef>) -> Result<String> {
-    let Computation { nodes, results } = extract(f, bytes, row)?;
-    let kind = if bytes == 0 {
-        "u64"
-    } else if matches!(
-        f.locals[f.params[0].0 as usize].ty,
-        Ty::Slice {
-            elem: ScalarTy::U64,
-            ..
-        }
-    ) {
-        "Slice[u64]"
-    } else {
-        "Slice[u8]"
-    };
-    let params = vec![kind; f.params.len()];
-    let encoded = nodes.iter().map(Node::json).collect::<Vec<_>>().join(",");
+pub fn packet(
+    f: &IrFunction,
+    leaf: &MachineLeaf,
+    row: Option<&laser_ir::RecordDef>,
+) -> Result<String> {
+    let Computation { nodes, results } = extract(f, leaf, row)?;
+    let params = leaf
+        .layout()
+        .iter()
+        .map(|p| match p.unit {
+            1 => "Slice[u8]",
+            8 => "Slice[u64]",
+            _ => "u64",
+        })
+        .collect::<Vec<_>>();
+    let encoded = nodes
+        .into_iter()
+        .map(|mut node| {
+            // Preserve the one-view JSON shorthand. Lean always gets the ordinal.
+            if node.tag == "read" && params.len() == 1 {
+                node.args.remove(0);
+            }
+            node.json()
+        })
+        .collect::<Vec<_>>()
+        .join(",");
     if let Some(row) = row {
         let names = row
             .fields

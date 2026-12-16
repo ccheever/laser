@@ -29,20 +29,27 @@ const LOOP_PROOF: &str = r#"  all_goals try simp (disch := simp [advance, Bindin
   all_goals try simp only [forall_const, show ∀ x : Word, 0 + x = x from BitVec.zero_add]
 "#;
 
+// Avoid distributing AND over large disjunctions in a wide record.
+// Finishing by field gives useful failed equalities for swapped operands.
+const WIDE: &str = "  all_goals try simp only [complement, BitVec.or_comm, difference_zero, eq_self, and_true, forall_const]";
+const STANDARD: &str = r#"  all_goals try solve
+    | simp only [complement, BitVec.or_comm, difference_zero, eq_self, and_true, forall_const]
+  all_goals simp [difference_zero, complement, highMask, lane_mask, BitVec.and_or_distrib_right, BitVec.and_or_distrib_left,
+    BitVec.and_comm, BitVec.or_eq_zero_iff, and_assoc, and_comm, and_left_comm,
+    BitVec.add_comm, BitVec.mul_comm]"#;
+
 const PROOF: &str = r#"
 set_option maxRecDepth 4096 in
 set_option linter.unusedSimpArgs false in
 theorem result@INDEX@_@TAG@ : claim packet@INDEX@ := by
   apply (asClaim _).mp
   decode_closed
-  simp only [agree, List.map_cons, List.map_nil, List.cons.injEq, and_true, eval, evalState, Op.apply, top, larger_lt, peak_lt]
+  simp only [agree, List.map_cons, List.map_nil, List.cons.injEq, and_true, eval, evalState, Op.apply, top, larger_lt@MAXIMUM@]
 @LOOP@  all_goals try (intros; rfl)
   all_goals try (intros; repeat' apply And.intro; all_goals rfl)
   all_goals try simp only [Rel.test]
   all_goals try simp only [lastLane, clearHigh, BitVec.rotateRight_def]
-  all_goals simp [highMask, lane_mask, BitVec.and_or_distrib_right, BitVec.and_or_distrib_left,
-    BitVec.and_comm, BitVec.or_eq_zero_iff, and_assoc, and_comm, and_left_comm,
-    BitVec.add_comm, BitVec.mul_comm]
+@FINISH@
   all_goals intros; repeat' apply And.intro
   all_goals rfl
 #print axioms result@INDEX@_@TAG@
@@ -52,8 +59,10 @@ pub struct Selection {
     pub function: String,
     pub words: Vec<u32>,
     pub guarded_sites: Vec<u32>,
-    pub bytes: u8,
-    pub element_bytes: u8,
+    pub bytes: u16,
+    pub layout: Vec<laser_syntax::compact::MachineInput>,
+    pub registers: Vec<usize>,
+    pub site_inputs: Vec<usize>,
     pub outputs: Vec<usize>,
 }
 
@@ -193,37 +202,51 @@ impl<'a> Proved<'a> {
             .trim()
             .strip_prefix("leanprover/lean4:v")
             .ok_or("unknown Lean pin")?;
-        // @ref LLP 0046.026#second-review — avoid loading the induction
-        // proofs for a build without loops or CNT. The interpreter and
-        // the claim are the same in both cases.
-        let loops = all.iter().any(|block| {
-            (only.is_none() || requested.contains(block.function.name.as_str()))
-                && (block
-                    .function
-                    .body
-                    .iter()
-                    .any(|s| matches!(s, IrStmt::ForCounted { .. }))
-                    || block
-                        .leaf
-                        .code()
-                        .iter()
-                        .any(|(_, word)| word & 0xfffffc00 == 0x4e205800))
-        });
-        let (model, loop_proof) = if loops {
-            (MODEL, LOOP_PROOF)
-        } else {
-            (
-                MODEL
-                    .split_once("-- Recurrence lemmas.")
-                    .ok_or("missing model boundary")?
-                    .0,
-                "",
-            )
-        };
-        let proof = PROOF.replace("@LOOP@", loop_proof);
-        let mut script = format!(
-            "{model}\n-- Source BLAKE3 {source_digest}\n#guard Lean.versionString == \"{version}\"\n{CLAIM}"
-        );
+        // @ref LLP 0046.031#compiler-cost — never specialize the
+        // interpreters or claim. Include optional derivations only for
+        // selected instructions and loops, even in mixed modules.
+        let mut loops = false;
+        let mut maximum = false;
+        let mut projection = false;
+        for block in &all {
+            if only.is_some() && !requested.contains(block.function.name.as_str()) {
+                continue;
+            }
+            loops |= block
+                .function
+                .body
+                .iter()
+                .any(|s| matches!(s, IrStmt::ForCounted { .. }));
+            for &(_, word) in block.leaf.code() {
+                loops |= word & 0xfffffc00 == 0x4e205800;
+                maximum |= word & 0xfffffc00 == 0x6e30a800;
+                projection |= matches!(word & 0xfffffc00, 0x4e083c00 | 0x4e183c00)
+                    || matches!(word & 0xffe0fc00, 0x4ea01c00 | 0x4e601c00);
+            }
+        }
+        let (core, extra) = MODEL
+            .split_once("-- Recurrence lemmas.")
+            .ok_or("missing model boundary")?;
+        let (counts, extra) = extra
+            .split_once("-- Maximum lemmas.")
+            .ok_or("missing maximum proofs")?;
+        let (peaks, lanes) = extra
+            .split_once("-- Projection lemmas.")
+            .ok_or("missing projection proofs")?;
+        let proof = PROOF
+            .replace("@LOOP@", if loops { LOOP_PROOF } else { "" })
+            .replace("@MAXIMUM@", if maximum { ", peak_lt" } else { "" });
+        let mut script = String::from(core);
+        if loops {
+            script.push_str(counts)
+        }
+        if maximum {
+            script.push_str(peaks)
+        }
+        if projection {
+            script.push_str(lanes)
+        }
+        script.push_str(&format!("\n-- Source BLAKE3 {source_digest}\n#guard Lean.versionString == \"{version}\"\n{CLAIM}"));
         let mut selections = Vec::new();
         let mut variants = Vec::new();
         let mut portable = Vec::new();
@@ -249,8 +272,12 @@ impl<'a> Proved<'a> {
             variants.push(variant.clone());
             let i = selections.len();
             let bytes = leaf.read_bytes();
-            let element_bytes = leaf.element_bytes();
-            let k = portable::extract(f, bytes, row).map_err(|e| format!("{name}: {e}"))?;
+            let layout = leaf
+                .layout()
+                .iter()
+                .map(|p| (p.unit, p.bytes))
+                .collect::<Vec<_>>();
+            let k = portable::extract(f, leaf, row).map_err(|e| format!("{name}: {e}"))?;
             let inputs = leaf.input_registers();
             let outputs = match row {
                 Some(row) => row
@@ -263,15 +290,25 @@ impl<'a> Proved<'a> {
                     .collect::<Result<Vec<_>, _>>()?,
                 None => leaf.output_registers().to_vec(),
             };
-            let guarded_sites = f
-                .body
-                .iter()
-                .filter_map(|s| match s {
-                    IrStmt::SliceReadLe { site_id, .. } if element_bytes == 1 => Some(*site_id),
-                    IrStmt::SliceLoad { site_id, .. } if element_bytes == 8 => Some(*site_id),
-                    _ => None,
-                })
-                .collect::<Vec<_>>();
+            let mut guarded_sites = Vec::new();
+            let mut site_inputs = Vec::new();
+            for stmt in &f.body {
+                let (slice, site, unit) = match stmt {
+                    IrStmt::SliceReadLe { slice, site_id, .. } => (slice, site_id, 1),
+                    IrStmt::SliceLoad { slice, site_id, .. } => (slice, site_id, 8),
+                    _ => continue,
+                };
+                let arg = f
+                    .params
+                    .iter()
+                    .position(|id| id == slice)
+                    .ok_or("unexpected view")?;
+                if layout[arg].0 != unit {
+                    return Err("unexpected site type".into());
+                }
+                guarded_sites.push(*site);
+                site_inputs.push(arg);
+            }
             if guarded_sites.len() * 8 != usize::from(bytes)
                 || guarded_sites != laser_ir::site_ids::function_site_ids(f)
             {
@@ -295,15 +332,22 @@ impl<'a> Proved<'a> {
             // Only typed values and closed tags enter Lean. Neither source
             // identifiers nor user-provided assembly text become proof code.
             script.push_str(&format!(
-                "\ndef packet{i} : Program := ⟨{inputs:?}, {}, {outputs:?}, {bytes}, {element_bytes}, {x}, {v}, {}, {}, {}, {words:?}, {}, {:?}⟩\n",
+                "\ndef packet{i} : Program := ⟨{inputs:?}, {}, {outputs:?}, {layout:?}, {x}, {v}, {}, {}, {}, {words:?}, {}, {:?}⟩\n",
                 k.results.len(),leaf.reads_flags(),leaf.writes_flags(),!leaf.block(),k.lean(),k.results));
-            script.push_str(&proof.replace("@INDEX@", &i.to_string()));
+            let finish = if outputs.len() > 6 { WIDE } else { STANDARD };
+            script.push_str(
+                &proof
+                    .replace("@INDEX@", &i.to_string())
+                    .replace("@FINISH@", finish),
+            );
             selections.push(Selection {
                 function: name.into(),
                 words,
                 guarded_sites,
                 bytes,
-                element_bytes,
+                layout: leaf.layout().to_vec(),
+                registers: inputs.to_vec(),
+                site_inputs,
                 outputs,
             });
         }

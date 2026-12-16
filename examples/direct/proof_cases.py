@@ -226,13 +226,13 @@ def answers (side : Program → Option (List Value)) (p : Program) (ws : List Wo
                  0x29400520, 0x69400520, 0x2d400520, 0xa9000520, 0xa8400520,
                  0xa9c00520, 0xa8c00520, 0xa97f8520, 0xa9408520, 0xa9440520,
                  0xa9400120, 0xa9404120, 0xa9400530, 0xa9400500):
-        add(f"(step {{base := some 9}} {bits}).isNone = true")
+        add(f"(step {{base := fun i => if i == 9 then some (0,0,4) else none}} {bits}).isNone = true")
     for bits, mask in [(0xad400520,3), (0xad410520,12), (0xa9430520,8)]:
-        add(f"((step {{base := some 9}} {bits}).map File.loads) = some {mask}")
+        add(f"((step {{base := fun i => if i == 9 then some (0,0,4) else none}} {bits}).map File.loads) = some {mask}")
     for bits in (0xa9400529, 0xa9402521):  # first or second destination is x9
-        add(f"((step {{base := some 9}} {bits}).bind (fun s => step s 0xa9410520)).isNone = true")
-        add(f"((step {{base := some 9}} {bits}).map File.base) = some none")
-    add("(step {base := some 9, loads := 2} 0xad400520).isNone = true")
+        add(f"((step {{base := fun i => if i == 9 then some (0,0,4) else none}} {bits}).bind (fun s => step s 0xa9410520)).isNone = true")
+        add(f"((step {{base := fun i => if i == 9 then some (0,0,4) else none}} {bits}).map (fun s => s.base 9)) = some none")
+    add("(step {base := fun i => if i == 9 then some (0,0,4) else none, loads := 2} 0xad400520).isNone = true")
     src.write_text((HERE.parent/"ibex3/bytecode/words.lsrk").read_text())
     pair = query(src, "count")
     joined = query(src, "joined")
@@ -240,10 +240,52 @@ def answers (side : Program → Option (List Value)) (p : Program) (ws : List Wo
     rejects("view unit", literal, dict(pair, element_bytes=1))
     rejects("K signature", literal, dict(pair, element_bytes=1, prefix_elements=32))
     for p, u in [(pair,1),(full,8),(pair,0),(joined,4)]:
-        add(f"(portable {{ ({literal(p)} : Program) with elementBytes := {u} }}).isNone = true")
+        add(f"(portable {{ ({literal(p)} : Program) with layout := [({u},{p['read_bytes']})] }}).isNone = true")
     for p, answer in [(pair,6),(joined,15)]:
         for side in ("machine", "portable"):
             add(f"answers {side} {literal(p)} [3,5,8,2] = some [{answer}]")
+    # @ref LLP 0046.031#revision — neither byte totals nor load counts
+    # distinguish a pointer whose sibling's extent was accidentally used.
+    transfer = query(HERE.parent/"ibex3/bytecode/transfer.lsrk", "transfer")
+    proof([transfer])
+    q = copy.deepcopy(transfer)
+    q["views"][1]["register"] = "x8"
+    rejects("view register", literal, q)
+    q = copy.deepcopy(transfer)
+    q["proof_input"]["nodes"][4][1] = 0
+    add(f"(portable {literal(q)}).isNone = true")
+    q = changed(transfer, 1, "0xad400d02")  # x8 twice
+    add(f"(machine {literal(q)}).isNone = true")
+    q = changed(transfer, 0, "0xad408500")  # valid offset for a larger view
+    add(f"(machine {literal(q)}).isNone = true")
+    bad_lane = changed(transfer, 17, "0x4e083ce7")
+    witness = [0]*15 + [1 << 63]
+    diff(bad_lane, witness)
+    # Preserve offsets and the total footprint. Exchange the normal and
+    # definition pointers or reverse the two BIC operands in the first half.
+    swapped = changed(changed(transfer, 0, "0xad400520"), 1, "0xad400d02")
+    diff(swapped, [1]+[0]*15)
+    diff(changed(transfer, 4, "0x4e601c40"), [1]+[0]*15)
+    add(f"disagrees {literal(bad_lane)} {witness[:-1]} = false")
+    add(f"disagrees {literal(bad_lane)} {witness+[0]} = false")
+    for index, bits in [(4,"0x4e221c00"), (10,"0x4e003c00"), (11,"0x4e1c3c01"),
+                        (4,"0x4e228400")]:  # modular sum cannot use a word projection
+        add(f"(machine {literal(changed(transfer,index,bits))}).isNone = true")
+    # The final chunk may not claim a bit from the next argument.
+    add("(step {base := fun _ => some (0,0,4)} 0xad418520).isNone = true")
+    add("(step {base := fun _ => some (0,4,1)} 0xad400520).isNone = true")
+    add("((step {base := fun _ => some (3,8,2)} 0xad400520).map File.loads) = some 768")
+    # A pair reading the second input destroys the first base, not the second.
+    state = "{base := fun n => if n == 9 then some (0,0,1) else if n == 8 then some (2,4,2) else none}"
+    add(f"((step {state} 0xa9400509).bind (fun s => step s 0xa9400520)).isNone = true")
+    add(f"((step {state} 0xa9400509).bind (fun s => step s 0xa9410500)).isSome = true")
+    # Outer step checks integer destinations, before vector dispatch.
+    v = "{v := fun _ => some (.full (.word 0) (.word 1))}"
+    for bits in (0x4e083c10, 0x4e183c1f, 0x0e013c10):
+        add(f"(step {v} {bits}).isNone = true")
+    # BICS, shifted BIC, 32-bit BIC and BIC with a nonzero shift amount.
+    for bits in (0xea220020, 0x8a620020, 0x0a220020, 0x8a220420):
+        add(f"(step {{x := fun i => some (.input i)}} {bits}).isNone = true")
     # A separate arithmetic claim for both remaining-length loops on u32
     # lengths. No assumption about the way the surrounding C was generated.
     i = len(checks)

@@ -10,7 +10,7 @@ const DECODE: &str = include_str!("../../../../examples/ibex3/bytecode/decode.ls
 
 #[test]
 fn formatting_preserves_requested_layout_words_and_operands() {
-    for src in [BITS, DECODE, PLACEMENT, WINDOWS, LIVE, WORDS] {
+    for src in [BITS, DECODE, PLACEMENT, WINDOWS, LIVE, WORDS, TRANSFER] {
         let before = compact::lower_with_asm(src).unwrap();
         for layout in [Layout::Compact, Layout::Readable, Layout::Spaces] {
             let pretty = compact::format(src, layout).unwrap();
@@ -410,12 +410,16 @@ fn named_register_outputs_are_total_and_compared_before_publication() {
             "outputs extra x15 opcode",
             "initialize x15",
         ),
-        ("outputs p x15", "outputs extra x0 p x15", "2–6"),
+        (
+            "outputs p x15",
+            "outputs extra x0 other x1 one x2 p x15",
+            "2–8",
+        ),
         ("fn parts(", "pub fn parts(", "private K function"),
         ("opcode x9 width", "opcode x15 width", "initialize x15"),
         ("opcode x9 width", "opcode x16 width", "number in 0..16"),
         ("opcode x9 width", "width", "Parts.opcode"),
-        ("outputs opcode x9 width x10", "outputs", "2–6"),
+        ("outputs opcode x9 width x10", "outputs", "2–8"),
         (
             "outputs opcode x9 width x10 shape x11",
             "output x9",
@@ -1020,5 +1024,82 @@ fn machine_queries_inspect_requested_certificates_without_granting_them() {
             "{log}"
         );
         assert!(!t.0.join("out/lib.a").exists());
+    }
+}
+
+const TRANSFER: &str = include_str!("../../../../examples/ibex3/bytecode/transfer.lsrk");
+
+// @ref LLP 0046.031#revision — match the complete straight-line prefix
+// in the selected bridge, even before a differential comparison.
+#[test]
+fn guard_each_view_before_entering_either_body() {
+    let src = TRANSFER.replace("  certify no_alloc\n", "");
+    let (beam, variants) = compact::lower_with_asm(&src).unwrap();
+    let (m, _) = laser_ir::elaborate_k("transfer", &beam, &[], None);
+    for check in [false, true] {
+        let c = laser_emit_c::emit_assembly(&m, &variants, "arm64", check, Default::default())
+            .unwrap()
+            .c_source;
+        let body = c
+            .rsplit_once("uint32_t laser_transfer(")
+            .unwrap()
+            .1
+            .split_once("{\n")
+            .unwrap()
+            .1;
+        let mut prefix = String::new();
+        for n in 0..4 {
+            prefix.push_str(&format!("    _Static_assert(sizeof(*l_{n}.ptr) == 8, \"machine input width\");\n    if (l_{n}.len < 4u) return LASER_TRAP_BOUNDS;\n"));
+            assert!(body.contains(&format!(
+                "kr{} __asm__(\"x{}\") = (uint64_t)(uintptr_t)l_{n}.ptr;",
+                8 + n,
+                8 + n
+            )));
+        }
+        assert!(body.starts_with(&prefix), "{body}");
+        for n in 0..4 {
+            let guard = format!("if (l_{n}.len < 4u) return LASER_TRAP_BOUNDS;");
+            assert!(!body.replace(&guard, "").starts_with(&prefix));
+            assert!(
+                !body
+                    .replace(
+                        &guard,
+                        &guard.replace(&format!("l_{n}"), &format!("l_{}", (n + 1) % 4))
+                    )
+                    .starts_with(&prefix)
+            );
+        }
+    }
+    let t = Trial::new("view-bases");
+    let query = [
+        "query",
+        "machine",
+        "entry.lsrk",
+        "transfer",
+        "--proof-input",
+    ];
+    t.write("entry.lsrk", TRANSFER);
+    let text = t.run(LASER, &query, true);
+    assert!(text.contains(r#"["read",2,3]"#));
+    for (old, new, why) in [
+        ("ldp q2", r#"umov w9, v0.b[0]" "ldp q2"#, "live view"),
+        ("ldp q2", r#"umov x9, v0.d[0]" "ldp q2"#, "live view"),
+        ("ldp q2", r#"ldp x9, x3, [x10]" "ldp q2"#, "live view"),
+        (
+            "umov x0, v0.d[0]",
+            r#"addv b0, v0.16b" "umov x0, v0.d[0]"#,
+            "undefined doubleword",
+        ),
+        ("v7.d[1]", "v7.d[2]", "0..2"),
+        ("umov x7", "umov w7", "x register"),
+        ("bic v1.16b", "bic v1.8b", "shape"),
+        ("let d3=defs[3]", "let d3=normal[3]", "unconditional"),
+        ("let n2=normal[2]", "let n2=defs[2]", "unconditional"),
+    ] {
+        let bad = TRANSFER.replacen(old, new, 1);
+        assert_ne!(bad, TRANSFER);
+        t.write("entry.lsrk", &bad);
+        let msg = t.run(LASER, &query, false);
+        assert!(msg.contains(why), "{bad} {msg}");
     }
 }

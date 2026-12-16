@@ -1234,3 +1234,129 @@ requires the exact reference target followed by the requested leaf
 in that configuration. The release check still requires the single
 direct leaf call. The extra runs reproduced both measured trusted
 executable digests. No experimental code was installed in Ibex.
+
+## Several live inputs
+
+[observed] In Ibex3 3b2d0647, `ibex-aot/src/analyze.rs` lines
+906–972, `compute_liveness` repeatedly solves two equations.
+Each input and output is a distinct 256-bit register set.
+
+```text
+after = exceptions | (normal & ~definitions)
+live_in = uses | after
+```
+
+[observed] The exception path can retain a register clobbered
+on the normal path. The actual implementation reads the first
+operand of the union from exception successors, subtracts the
+definitions only from normal successors and tests both outputs
+for a change. The backward pass updates one instruction at a
+time. Batching independent rows would change what its predecessors
+see. The [last trial](0046.028-word-views.rfc.md#results)
+found converting storage just for one call cost more than the
+specialization saved.
+
+[observed] At a71e31fb4 K accepts ordinary functions with
+several read-only parameters. An exact body takes up to six
+u64s or one borrowed prefix. There is one base, one unit, one
+mask of covered chunks and at most six named u64 results.
+Neither the base nor the result model can express the two
+equations as one checked operation. Concatenating four sets
+would require a scratch copy of 128 bytes, beyond the current
+single 64-byte prefix. The opcode set also lacks bit clear.
+
+[inferred] Give every input its own identity through typed
+extraction, register placement, modeled memory and the emitted
+bounds checks. Allow arbitrary overlap of immutable inputs.
+A proof quantifying over independent words includes assignments
+with equal or overlapping contents. Keep write-back out of this
+claim. Consider BIC on u64s and an eight-field result so an
+author can compute both sets before leaving the instruction
+block. Compare with ordinary K, hand-chosen Rust instructions
+where helpful, the original optimizer and an unchanged rebuild.
+Measure the cost of crossing the call boundary. A faster
+inner instruction sequence alone cannot justify adoption.
+
+[inferred] Use disposable copies of the engine. Borrow actual
+arrays inside their declaring module. Retain the original
+update order, successor and exception logic, and termination
+test. Compare all live sets and generated C, plus synthetic
+exceptional edges and high registers. We need to know how many
+real edges exercise each operand. Reject a design that requires
+a private layout assumption, weakens the short-input contract,
+permits a missing guard, or turns a modeled result into a
+claim about the complete binary.
+
+## Input review and evaluation plan
+
+[observed] [Astra](reviews/0046-viewsstudy58.astra.md)
+emphasized the effect of materializing values forced out of
+registers. [Neon](reviews/0046-viewsstudy58.neon.md)
+suggested a vector implementation and moving the loop into K.
+[Fable](reviews/0046-viewsstudy58.fable.md) suggested borrowing
+successors directly and checking real exception and register
+frequencies before attempting specialization. All challenged
+an indirect Rust call as a proxy for the shipping implementation.
+The unmodified K compiler already builds the ordinary four-view
+version and exports a checked 64-byte record.
+
+[inferred] Try [several inputs](0046.031-several-inputs.rfc.md),
+[bit clear](0046.032-bit-clear.rfc.md) and
+[eight outputs](0046.033-eight-outputs.rfc.md) together. Test
+an explicit vector sequence alongside scalar BIC. Borrow
+`&set.0` inside the engine's own module, never reinterpret a
+record or successor collection. The whole loop would require
+an agreement about graph representation. First price a direct
+transfer, then test the proposed borrowing of normal successors
+to remove the temporary union where possible. Do not skip
+upper words on the basis of register count alone.
+
+[inferred] The primary applications are mini-react-runtime and
+sloppy-react-dashboard regenerated with Ibex3 3b2d0647. Require
+equality of every live set, generated C and measured memory
+behavior. Measure repeated updates from actual traces, all
+function analyses and complete emission, including construction
+and destruction. Compare safe Rust inside the analyzer, a
+matched checked boundary, portable K, selected scalar and
+selected vector K. Include the unmodified Cargo build and
+a same-source rebuild. Check linked instruction sequences.
+Use nine processes per link order and twelve balanced pairs
+each, equal work on both sides, a repeated Rust control and
+95% bootstrap intervals for the median of process medians.
+Require the upper ratio no greater than one on each primary
+comparison before adoption. A regression keeps production Rust.
+Compare ordinary checking, proof builds, retained and temporary
+disk use, before and after. Avoid new persistent files per
+selection. No cross-product specialization.
+
+## Four-input assessment
+
+[observed] The [measured transfer](0046.033-eight-outputs.rfc.md#results)
+distinguishes exact instruction selection inside the block
+from the cost of handing back its result. Reusing the incoming
+pointer registers saved four moves. Extracting each lane
+still took eight instructions. Integer K beat the checked
+Rust row and lost in the real loop. [Proof selection](0046.031-several-inputs.rfc.md#compiler-cost)
+cut emitted proof source on old examples. Proof time has
+enough uncertainty to warrant continued measurement.
+
+[inferred] Keep independent checked views, [bit clear and D
+moves](0046.032-bit-clear.rfc.md#assessment) and the wider result
+record. Keep the sequential Rust engine. Next test whether
+a typed vector result can remain in its assigned register up
+to a compiler-managed store. Preserve the ordinary K record,
+disjoint destination, full guard coverage and comparison mode.
+Measure that separately from moving a larger loop into K.
+
+[observed] The final workspace run passed 610 tests. A previous
+run failed the native timeout case in `arms`. It passed alone
+and in the full rerun with three workers. All seven tests
+ignored by default passed separately. ThinLTO ran with the
+workspace tools. Six bridge and migration tests used the
+previously audited 59ad00ab Ibex SDK, tsc 7.0.2 and rustc
+1.97.0 for script linking in a disposable build. The transfer
+experiment itself used 3b2d0647. The direct driver passed 91
+Lean cases and the encoding sweep checked 18,048 load pairs
+and 4,864 bit clears and lane moves against LLVM. These are
+independent checks on parts of the translation. The result
+proof still begins after successful input checks.

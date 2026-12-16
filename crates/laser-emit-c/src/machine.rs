@@ -6,7 +6,7 @@ use crate::{assembly::NativeBody, names::c_field};
 use laser_ir::*;
 use laser_syntax::{
     BinOp, ParamMode,
-    compact::{AsmVariant, MachineLeaf},
+    compact::{AsmVariant, MachineInput, MachineLeaf},
 };
 use std::fmt::Write;
 
@@ -99,33 +99,48 @@ fn has_total_exit(body: &[IrStmt], row: Option<&RecordDef>) -> bool {
     }
 }
 
-// @ref LLP 0046.017#proposal — both bodies must read exactly the
-// same prefix. K can insert total scalar bindings after each load.
-fn reads<'a>(mut body: &'a [IrStmt], arg: LocalId, leaf: &MachineLeaf) -> Option<&'a [IrStmt]> {
-    for word in 0..i128::from(leaf.read_bytes() / 8) {
+fn input_type(input: MachineInput) -> Option<Ty> {
+    let elem = match input.unit {
+        0 if input.bytes == 0 => return Some(Ty::Scalar(ScalarTy::U64)),
+        1 => ScalarTy::U8,
+        8 => ScalarTy::U64,
+        _ => return None,
+    };
+    matches!(input.bytes, 16 | 32 | 48 | 64).then_some(Ty::Slice {
+        elem,
+        writable: false,
+    })
+}
+
+// @ref LLP 0046.031#revision — the streams can interleave. Their
+// original subscripts must form an ordered prefix within each view.
+fn reads<'a>(f: &'a IrFunction, leaf: &MachineLeaf) -> Option<&'a [IrStmt]> {
+    let mut body = f.body.as_slice();
+    let mut next = vec![0; f.params.len()];
+    for _ in 0..leaf.read_bytes() / 8 {
         let (stmt, rest) = body.split_first()?;
-        match (leaf.element_bytes(), stmt) {
-            (
-                1,
-                IrStmt::SliceReadLe {
-                    slice,
-                    index: PureExpr::Int(i, ..),
-                    width: 8,
-                    signed: false,
-                    ..
-                },
-            ) if *slice == arg && *i == word * 8 => {}
-            (
-                8,
-                IrStmt::SliceLoad {
-                    slice,
-                    index: PureExpr::Int(i, ..),
-                    unchecked: false,
-                    ..
-                },
-            ) if *slice == arg && *i == word => {}
+        let (slice, index, unit) = match stmt {
+            IrStmt::SliceReadLe {
+                slice,
+                index: PureExpr::Int(i, ..),
+                width: 8,
+                signed: false,
+                ..
+            } => (slice, *i, 1),
+            IrStmt::SliceLoad {
+                slice,
+                index: PureExpr::Int(i, ..),
+                unchecked: false,
+                ..
+            } => (slice, *i, 8),
             _ => return None,
+        };
+        let i = f.params.iter().position(|id| id == slice)?;
+        let input = leaf.layout()[i];
+        if input.unit != unit || next[i] >= input.bytes || i128::from(next[i] / unit) != index {
+            return None;
         }
+        next[i] += 8;
         body = rest;
         while let [s @ IrStmt::Let { .. }, rest @ ..] = body {
             if !scalar(s) {
@@ -172,7 +187,7 @@ pub(super) fn validate<'a>(
                     ));
                 }
             }
-            if !(2..=6).contains(&row.fields.len())
+            if !(2..=8).contains(&row.fields.len())
                 || row.fields.len() != leaf.output_registers().len()
             {
                 return Err(format!("K line {}: extra output for {name}", v.line()));
@@ -181,52 +196,41 @@ pub(super) fn validate<'a>(
         }
         _ => return Err(format!("K line {}: fixed signature mismatch", v.line())),
     };
-    let ty = if view {
-        Ty::Slice {
-            elem: match leaf.element_bytes() {
-                1 => ScalarTy::U8,
-                8 => ScalarTy::U64,
-                _ => return Err("unknown machine view unit".into()),
-            },
-            writable: false,
-        }
-    } else {
-        u64_ty
-    };
     if leaf.input_registers().len() != f.params.len()
-        || !matches!(
-            (leaf.read_bytes(), f.params.len()),
-            (16 | 32 | 48 | 64, 1) | (0, 1..=6)
-        )
+        || leaf.layout().len() != f.params.len()
         || f.params.len() != v.inputs().len()
-        || !f.params.iter().zip(v.inputs()).all(|(id, name)| {
-            let p = &f.locals[id.0 as usize];
-            p.mode == ParamMode::In && !p.is_mut && !p.is_project && p.ty == ty && &p.name == name
-        })
+        || !f
+            .params
+            .iter()
+            .zip(v.inputs())
+            .zip(leaf.layout())
+            .all(|((id, name), &input)| {
+                let p = &f.locals[id.0 as usize];
+                p.mode == ParamMode::In
+                    && !p.is_mut
+                    && !p.is_project
+                    && Some(p.ty) == input_type(input)
+                    && &p.name == name
+            })
     {
         return Err(format!("K line {}: fixed signature mismatch", v.line()));
     }
-    let body = if view {
-        reads(&f.body, f.params[0], leaf).ok_or_else(|| {
-            let access = if leaf.element_bytes() == 8 {
-                "u64 subscripts"
-            } else {
-                "read_u64_le calls"
-            };
-            format!(
-                "K line {}: expected unconditional {access} at every word in the first {} bytes",
-                v.line(),
-                leaf.read_bytes()
-            )
-        })?
-    } else {
-        &f.body
-    };
+    let body = reads(f, leaf).ok_or_else(|| {
+        let access = if leaf.layout().iter().any(|p| p.unit == 8) {
+            "u64 subscripts"
+        } else {
+            "read_u64_le calls"
+        };
+        format!(
+            "K line {}: expected unconditional {access} in prefix order for each view",
+            v.line()
+        )
+    })?;
     if !f.requires.is_empty()
         || !f.ensures.is_empty()
         || f.locals
             .iter()
-            .any(|l| !(unsigned(l.ty) || view && l.id == f.params[0]))
+            .any(|l| !(unsigned(l.ty) || view && f.params.contains(&l.id)))
         || !has_total_exit(body, row)
     {
         return Err(format!(
@@ -319,17 +323,17 @@ pub(super) fn render(
     literal_words: bool,
 ) -> NativeBody {
     let symbol = format!("{pfx}__k_fixed_{}", f.name);
-    let view = leaf.read_bytes() != 0;
-    let formals = if leaf.element_bytes() == 8 {
-        "const uint64_t *base".into()
-    } else if view {
-        "const uint8_t *base".into()
-    } else {
-        (0..f.params.len())
-            .map(|i| format!("uint64_t arg{i}"))
-            .collect::<Vec<_>>()
-            .join(", ")
-    };
+    let formals = leaf
+        .layout()
+        .iter()
+        .enumerate()
+        .map(|(i, p)| match p.unit {
+            8 => format!("const uint64_t *base{i}"),
+            1 => format!("const uint8_t *base{i}"),
+            _ => format!("uint64_t arg{i}"),
+        })
+        .collect::<Vec<_>>()
+        .join(", ");
     let text = leaf
         .code()
         .iter()
@@ -362,6 +366,26 @@ pub(super) fn render(
         .collect::<Vec<_>>();
     let args = actual.join(", ");
     let mut body = String::new();
+    // @ref LLP 0046.031#revision — pair each length with its own
+    // pointer. No register is bound until all guards have succeeded.
+    for (arg, input) in actual.iter_mut().zip(leaf.layout()) {
+        if input.unit == 0 {
+            continue;
+        }
+        writeln!(
+            body,
+            "    _Static_assert(sizeof(*{arg}.ptr) == {}, \"machine input width\");",
+            input.unit
+        )
+        .unwrap();
+        writeln!(
+            body,
+            "    if ({arg}.len < {}u) return LASER_TRAP_BOUNDS;",
+            input.elements()
+        )
+        .unwrap();
+        arg.push_str(".ptr");
+    }
     if let Some(name) = &reference {
         let init = if row.is_some() {
             "__typeof__(*out_ret) expected = {0}"
@@ -369,21 +393,6 @@ pub(super) fn render(
             "uint64_t expected = 0"
         };
         writeln!(body,"    {init};\n    uint32_t status = {pfx}{name}({args}, &expected);\n    if (status != LASER_OK) return status;").unwrap();
-    }
-    if view {
-        writeln!(
-            body,
-            "    _Static_assert(sizeof(*{args}.ptr) == {}, \"machine input width\");",
-            leaf.element_bytes()
-        )
-        .unwrap();
-        writeln!(
-            body,
-            "    if ({args}.len < {}u) return LASER_TRAP_BOUNDS;",
-            leaf.prefix_elements()
-        )
-        .unwrap();
-        actual[0].push_str(".ptr");
     }
     if leaf.block() {
         if row.is_some() {

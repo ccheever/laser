@@ -458,3 +458,73 @@ complete module. Each process supplies 12 balanced pairs.
 
 See [the results and limitations](../../../llp/0046.028-word-views.rfc.md#results)
 before applying these figures to another engine, machine or input.
+
+## Borrowing four sets for liveness
+
+Use the same local Ibex3 3b2d0647 tree as for the word tests. On
+little-endian Darwin Arm64, build the release compiler and run
+
+```sh
+python3 -B examples/ibex3/bytecode/transfer.py "$IBEX" --csv /tmp/transfer.csv
+```
+
+Use a fresh file. Omit `--csv` to omit timings. The script reuses the
+offline Cargo build, copies the AOT sources to a temporary directory
+and recompiles the two TSX applications. It needs the pinned Lean
+toolchain, Rust 1.99.1, Clang and LLVM tools on PATH. Allow time for
+three fat LTO links. None of the substitutions goes into Ibex3.
+
+[transfer.lsrk](transfer.lsrk) returns the two sets computed for a
+single instruction. A normal edge loses definitions that the
+instruction overwrites. Exception edges retain their own inputs.
+The engine still removes the handler's exception register before
+calling K. The K code never borrows a private Rust record. The
+experiment takes references to actual arrays inside the declaring
+Rust module. The four inputs can overlap each other. Output storage
+must remain separate. The checker proves the modeled result on
+successful inputs. It leaves guards, caller storage, scheduling,
+termination of the surrounding loop and the binary outside this proof.
+
+[transfer.py](transfer.py) selects implementations and verifies the
+requested sequences in every linked image. [transfer.rs](transfer.rs)
+tests every per-bit truth table, shifted overlaps, short slices with
+sentinels, actual update traces, final sets, a synthetic self-loop,
+the engine exception regression and byte equality of generated C.
+Memory uses a separate allocator-instrumented executable. This observes
+Rust allocation calls and peak incremental live bytes. It excludes
+stack, allocator overhead, C-library allocations and process RSS.
+
+| Suffix | Candidate |
+| --- | --- |
+| `control` | Rebuilt Rust with the original transfer |
+| `kvec` | Exact K with vector loads, BIC, OR and eight D moves |
+| `kint` | Exact K with integer load pairs |
+| `kplain` | Same K with portable selection |
+| `khalf` | K returning only four after words, caller computes live-in |
+| `borrowed` | Vector K borrowing the single normal successor directly |
+| `kaligned` | Same borrow with bases in x0, x2, x4, x6 |
+| `kcombo` | Integer K with that successor borrow |
+| `rustborrow` | Rust with the same successor borrowing policy |
+| `rustsimd` | Explicit Rust NEON on the original inputs |
+
+For `rows_`, replay every transfer captured from the original loop.
+The matched Rust function has a checked slice and status ABI.
+`rows_inline` compares vector K to an inline Rust expression.
+`rows_aligned` uses the register map above with the same traces.
+`live_` recomputes liveness on prepared functions against the rebuilt
+original. `analysis_` runs `analyze_function` on every function against
+the shipping Cargo implementation. `emit_` compares complete module
+emission to that same build. `direct_` after one of these prefixes
+pairs `kvec` and `kint` with `rustsimd`, and the three successor
+borrow variants with `rustborrow`. `noise` and `rows_control` pair
+Rust with itself. The analyzer work includes allocation and
+destruction. The harness never executes the generated C.
+
+Every line of the timing files carries twelve balanced pairs of
+integer nanoseconds per traversal, computed over twelve traversals
+for rows and two per side otherwise. Each candidate has nine
+processes per link order. Divide candidate by reference in each pair,
+take the process median, then the median of those nine. `live.summary`
+resamples process medians 10,000 times with seed 46 for the central
+95% interval. Report link orders separately. See
+[LLP 0046.033](../../../llp/0046.033-eight-outputs.rfc.md).

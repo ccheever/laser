@@ -3,12 +3,23 @@
 use super::Result;
 use std::collections::BTreeSet;
 
+// @ref LLP 0046.031#revision — (0, 0) denotes a scalar input.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct MachineInput {
+    pub unit: u8,
+    pub bytes: u8,
+}
+impl MachineInput {
+    pub fn elements(self) -> u8 {
+        self.bytes.checked_div(self.unit).unwrap_or(0)
+    }
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct MachineLeaf {
     code: Vec<(String, u32)>,
     writes: BTreeSet<String>,
-    read_bytes: u8,
-    element_bytes: u8,
+    layout: Vec<MachineInput>,
     reads_flags: bool,
     flags: Option<Producer>,
     pinned: bool,
@@ -36,8 +47,7 @@ enum Producer {
 struct State {
     integer: [bool; 16],
     vector: [Vector; 8],
-    base: Option<usize>,
-    chunks: u8,
+    chunks: [u8; 6],
     leaf: MachineLeaf,
 }
 
@@ -77,9 +87,6 @@ impl State {
     }
     fn write(&mut self, r: usize) {
         self.integer[r] = true;
-        if self.base == Some(r) {
-            self.base = None;
-        }
         self.leaf.writes.insert(format!("x{r}"));
     }
     fn bytes(&self, src: &str) -> Result<usize> {
@@ -98,28 +105,40 @@ impl State {
     // @ref LLP 0046.017#revision — the set determines the footprint,
     // independently of instruction order or destination registers.
     fn address(&mut self, address: &[&str], chunks: u8) -> Result<(usize, u32, String)> {
-        let base = self.base.ok_or("load needs a live view base")?;
-        let (chunk, suffix) = match address {
-            [at] if *at == format!("[x{base}]") => (0, String::new()),
-            [at, offset] if *at == format!("[x{base}") => {
+        // Any X or W write initializes an integer, permanently killing
+        // that register's pointer even if the load used a different one.
+        let invalid = "load must use the declared view at a live base";
+        let (at, chunk, suffix) = match address {
+            [at] => (at.strip_suffix(']').ok_or(invalid)?, 0, String::new()),
+            [at, offset] if !at.ends_with(']') => {
                 let k = match *offset {
                     "#16]" => 1,
                     "#32]" => 2,
                     "#48]" => 3,
                     _ => return Err("expected a byte offset of #16, #32 or #48".into()),
                 };
-                (k, format!(", #{}", k * 16))
+                (*at, k, format!(", #{}", k * 16))
             }
-            _ => return Err(format!("load must use the declared view at [x{base}]")),
+            _ => return Err(invalid.into()),
         };
+        let base = reg(at.strip_prefix('[').ok_or(invalid)?, 'x', "")?;
+        let index = self
+            .leaf
+            .inputs
+            .iter()
+            .position(|&r| r == base)
+            .ok_or(invalid)?;
+        if self.leaf.layout[index].unit == 0 || self.integer[base] {
+            return Err("load needs a live view base for the declared view".into());
+        }
         if chunk + u32::from(chunks) > 4 {
             return Err("load exceeds the 64-byte prefix".into());
         }
         let mask = ((1u8 << chunks) - 1) << chunk;
-        if self.chunks & mask != 0 {
+        if self.chunks[index] & mask != 0 {
             return Err("duplicate 16-byte read".into());
         }
-        self.chunks |= mask;
+        self.chunks[index] |= mask;
         Ok((base, chunk, suffix))
     }
 
@@ -215,18 +234,25 @@ impl State {
             }
             // @ref LLP 0046.018#proposal — OR reads both full vectors
             // before updating the destination, including tied operands.
-            ("orr" | "add", [d, n, m]) if d.starts_with('v') => {
+            ("orr" | "bic" | "add", [d, n, m]) if d.starts_with('v') => {
                 let d = reg(d, 'v', ".16b")?;
                 let n = self.bytes(n)?;
                 let m = self.bytes(m)?;
                 self.vector(d, Vector::Bytes);
-                let base = if op == "orr" { 0x4ea01c00 } else { 0x4e208400 };
+                let base = match op {
+                    "orr" => 0x4ea01c00,
+                    "bic" => 0x4e601c00,
+                    _ => 0x4e208400,
+                };
                 Ok((
                     format!("{op} v{d}.16b, v{n}.16b, v{m}.16b"),
                     word(base, d, n, m),
                 ))
             }
-            ("add" | "sub" | "adds" | "subs" | "mul" | "and" | "orr" | "eor", [d, n, m]) => {
+            (
+                "add" | "sub" | "adds" | "subs" | "mul" | "and" | "bic" | "orr" | "eor",
+                [d, n, m],
+            ) => {
                 let d = reg(d, 'x', "")?;
                 let n = self.source(n)?;
                 let m = self.source(m)?;
@@ -245,6 +271,7 @@ impl State {
                     "sub" => ("sub", 0xcb000000),
                     "mul" => ("mul", 0x9b007c00),
                     "and" => ("and", 0x8a000000),
+                    "bic" => ("bic", 0x8a200000),
                     "orr" => ("orr", 0xaa000000),
                     _ => ("eor", 0xca000000),
                 };
@@ -302,6 +329,24 @@ impl State {
                 let d = reg(dst, 'h', "")?;
                 self.vector(d, Vector::Half);
                 Ok((format!("uaddlv h{d}, v{n}.16b"), word(0x6e303800, d, n, 0)))
+            }
+            // @ref LLP 0046.032#revision — only full vectors define D lanes.
+            ("umov", [dst, src]) if src.contains(".d[") => {
+                let d = reg(dst, 'x', "")?;
+                let (name, lane) = src
+                    .strip_suffix(']')
+                    .and_then(|s| s.split_once(".d["))
+                    .ok_or("expected vN.d[lane]")?;
+                let n = reg(name, 'v', "")?;
+                let lane = number(lane, 2)?;
+                if self.vector[n] != Vector::Bytes {
+                    return Err("undefined doubleword lane".into());
+                }
+                self.write(d);
+                Ok((
+                    format!("umov x{d}, v{n}.d[{lane}]"),
+                    word(0x4e083c00, d, n, lane * 16),
+                ))
             }
             ("umov", [dst, src]) if src.ends_with(".h[0]") => {
                 let d = reg(dst, 'w', "")?;
@@ -368,31 +413,20 @@ impl MachineLeaf {
     pub fn writes_flags(&self) -> bool {
         self.flags.is_some()
     }
-    pub fn read_bytes(&self) -> u8 {
-        self.read_bytes
+    pub fn read_bytes(&self) -> u16 {
+        self.layout.iter().map(|input| u16::from(input.bytes)).sum()
     }
-    // @ref LLP 0046.028#revision — footprint in bytes, guard in elements.
-    pub fn element_bytes(&self) -> u8 {
-        self.element_bytes
-    }
-    pub fn prefix_elements(&self) -> u8 {
-        self.read_bytes.checked_div(self.element_bytes).unwrap_or(0)
+    pub fn layout(&self) -> &[MachineInput] {
+        &self.layout
     }
     pub fn pinned(&self) -> bool {
         self.pinned
     }
 
-    pub(super) fn parse(
-        body: &[&str],
-        inputs: usize,
-        element_bytes: u8,
-        block: bool,
-    ) -> Result<Self> {
-        let view = element_bytes != 0;
-        // @ref LLP 0046.015#revision — this map is the sole source for
-        // initialization, view provenance, constraints and inspection.
-        if !(1..=6).contains(&inputs) || (view && inputs != 1) {
-            return Err("expected 1–6 scalar inputs or one byte or word view".into());
+    pub(super) fn parse(body: &[&str], units: &[u8], block: bool) -> Result<Self> {
+        let inputs = units.len();
+        if !(1..=6).contains(&inputs) {
+            return Err("expected 1–6 inputs".into());
         }
         let inline = block && body.first() == Some(&"inline");
         let body = &body[usize::from(inline)..];
@@ -424,8 +458,9 @@ impl MachineLeaf {
                         if field.starts_with('"') {
                             break;
                         }
-                        if results.len() == 6 {
-                            return Err("expected 2–6 named register outputs".into());
+                        // @ref LLP 0046.033#revision — the bridge snapshots eight results.
+                        if results.len() == 8 {
+                            return Err("expected 2–8 named register outputs".into());
                         }
                         if register.starts_with('"') {
                             return Err(format!("missing output register for {field}"));
@@ -441,8 +476,8 @@ impl MachineLeaf {
                         results.push(r);
                         rest = ops;
                     }
-                    if !(2..=6).contains(&results.len()) {
-                        return Err("expected 2–6 named register outputs".into());
+                    if !(2..=8).contains(&results.len()) {
+                        return Err("expected 2–8 named register outputs".into());
                     }
                     (mapped, results, rest)
                 }
@@ -465,13 +500,14 @@ impl MachineLeaf {
         let mut state = State {
             integer: [false; 16],
             vector: [Vector::Empty; 8],
-            base: view.then(|| inputs[0]),
-            chunks: 0,
+            chunks: [0; 6],
             leaf: Self {
                 code: vec![],
                 writes: BTreeSet::new(),
-                read_bytes: 0,
-                element_bytes,
+                layout: units
+                    .iter()
+                    .map(|&unit| MachineInput { unit, bytes: 0 })
+                    .collect(),
                 reads_flags: false,
                 flags: None,
                 pinned: pins.is_some(),
@@ -482,10 +518,8 @@ impl MachineLeaf {
                 fields,
             },
         };
-        if !view {
-            for &r in &state.leaf.inputs {
-                state.integer[r] = true;
-            }
+        for (&r, &unit) in state.leaf.inputs.iter().zip(units) {
+            state.integer[r] = unit == 0;
         }
         for token in &ops[..ops.len() - usize::from(!block)] {
             let raw = token
@@ -495,8 +529,9 @@ impl MachineLeaf {
             let instruction = state.step(raw)?;
             state.leaf.code.push(instruction);
         }
-        if view {
-            state.leaf.read_bytes = match state.chunks {
+        for (input, mask) in state.leaf.layout.iter_mut().zip(state.chunks) {
+            input.bytes = match mask {
+                0 if input.unit == 0 => 0,
                 1 => 16,
                 3 => 32,
                 7 => 48,

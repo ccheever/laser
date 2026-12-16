@@ -95,27 +95,37 @@ impl AsmVariant {
             }
         };
         let fixed = body.strip_prefix(&[if block { "block" } else { "fixed" }]);
-        let element_bytes = match (fixed, params) {
-            (Some(_), [_, ":", "Slice", "[", "u8", "]"]) => 1,
-            (Some(_), [_, ":", "Slice", "[", "u64", "]"]) => 8,
-            _ => 0,
-        };
+        let mut units = vec![];
         let operand_type = if record { "u64" } else { *ty };
         let mut inputs = vec![];
         for part in params.split(|t| *t == ",") {
+            let mut unit = 0;
             let arg = match part {
-                [key, ..] if element_bytes != 0 => key,
+                [key, ":", "Slice", "[", t @ ("u8" | "u64"), "]"] if fixed.is_some() => {
+                    unit = if *t == "u64" { 8 } else { 1 };
+                    key
+                }
                 [key] => key,
                 [key, ":", t] if *t == operand_type => key,
                 _ if record => {
-                    return Err("use u64 inputs or a single immutable byte or word view".into());
+                    return Err("use u64 inputs or immutable byte or word views".into());
                 }
                 _ => return Err("use by-value inputs of the result type".into()),
             };
             if !name(arg) || matches!(*arg, "out" | "tmp") || inputs.iter().any(|s| s == arg) {
                 return Err(format!("invalid, reserved or repeated operand {arg}"));
             }
+            units.push(unit);
             inputs.push(arg.to_string());
+        }
+        // A shared type on the right also governs preceding bare names.
+        let mut unit = 0;
+        for (part, width) in params.rsplit(|t| *t == ",").zip(units.iter_mut().rev()) {
+            if part.len() == 1 {
+                *width = unit;
+            } else {
+                unit = *width;
+            }
         }
         if !(1..=6).contains(&inputs.len()) || fixed.is_none() && !(1..=12).contains(&body.len()) {
             return Err("expected 1–6 inputs and 1–12 quoted instructions".into());
@@ -137,7 +147,7 @@ impl AsmVariant {
             if arch != "arm64" || width != 64 {
                 return Err("fixed leaves require arm64 and a u64 result".into());
             }
-            let leaf = super::MachineLeaf::parse(ops, variant.inputs.len(), element_bytes, block)?;
+            let leaf = super::MachineLeaf::parse(ops, &units, block)?;
             if record != (leaf.output_registers().len() > 1) {
                 return Err("named outputs require a record result and vice versa".into());
             }

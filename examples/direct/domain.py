@@ -118,9 +118,36 @@ def pair_cases():
                         yield base, result, ops, reads, expr
 
 
+def bit_cases():
+    # @ref LLP 0046.032#revision — include all source/destination ties.
+    for d in range(16):
+        for n in range(16):
+            for m in range(16):
+                registers = f"x{n}" if m == n else f"x{n} x{m}"
+                params = "x" if m == n else "x,y"
+                rhs = "x" if m == n else "y"
+                yield params+":u64", registers, d, [f"bic x{d}, x{n}, x{m}"], "", f"x&({rhs}^0xffffffffffffffff)"
+    for n in range(8):
+        for m in range(8):
+            for d in range(8):
+                if n == m:
+                    ops, count = [f"ldr q{n}, [x9]"], 2
+                else:
+                    ops, count = [f"ldp q{n}, q{m}, [x9]"], 4
+                ops += [f"bic v{d}.16b, v{n}.16b, v{m}.16b", f"umov x9, v{d}.d[0]"]
+                reads = "".join(f"  let w{i}=a[{i}]\n" for i in range(count))
+                yield "a:Slice[u64]", "x9", 9, ops, reads, f"w0&(w{count-2}^0xffffffffffffffff)"
+        for d in range(16):
+            for lane in range(2):
+                ops = [f"ldr q{n}, [x9]", f"umov x{d}, v{n}.d[{lane}]"]
+                yield "a:Slice[u64]", "x9", d, ops, "  let x=a[0]\n  let y=a[1]\n", "xy"[lane]
+
+
 def load_pairs(work):
-    cases = list(pair_cases())
-    lines = list(dict.fromkeys(op for _, _, ops, _, _ in cases for op in ops))
+    pairs = [("data:Slice[u64]", f"x{b}", d, ops, reads, expr) for b,d,ops,reads,expr in pair_cases()]
+    bits = list(bit_cases())
+    cases = pairs + bits
+    lines = list(dict.fromkeys(op for _, _, _, ops, _, _ in cases for op in ops))
     enc = dict(zip(lines, assemble(lines)))
     laser = HERE.parents[1] / "target/release/laser"
 
@@ -131,11 +158,11 @@ def load_pairs(work):
 
     for start in range(0, len(cases), 256):
         batch = []
-        for index, (base, result, ops, reads, expr) in enumerate(cases[start:start+256]):
+        for index, (params, regs, result, ops, reads, expr) in enumerate(cases[start:start+256]):
             spelling = " ".join(f'"{op}"' for op in ops)
             pins = " ".join(enc[op] for op in ops)
-            batch.append(f"pub fn pair{index}(data: Slice[u64]) -> u64:\n"
-                         f"  unsafe asm arm64 block inputs x{base} output x{result} "
+            batch.append(f"pub fn pair{index}({params}) -> u64:\n"
+                         f"  unsafe asm arm64 block inputs {regs} output x{result} "
                          f"{spelling} words {pins}\n  facets no_gc\n{reads}  return {expr}\n\n")
         outcome = check("".join(batch))
         if outcome.returncode:
@@ -146,9 +173,9 @@ def load_pairs(work):
             expected = f"instruction 1 requires word {pin}"
             if not wrong.returncode or expected not in wrong.stdout + wrong.stderr:
                 raise ValueError("changing the second destination must fail the pin check")
-    if len(cases) != 18048:
-        raise ValueError("incomplete pair domain")
-    print("checked", len(cases), "paired-load encodings against llvm-mc", flush=True)
+    if len(pairs) != 18048 or len(bits) != 4864:
+        raise ValueError("incomplete instruction domain")
+    print("checked", len(pairs), "paired loads and", len(bits), "bit clear and D moves against llvm-mc", flush=True)
 
 
 if __name__ == "__main__":

@@ -58,7 +58,9 @@ def node(data, inner=False):
         return f".loop {nat(n, 65)} {slots(initial)} ⟨[{ops}],{slots(update)}⟩"
     if tag == "slot" and len(args) == 2:
         return f".slot {nat(args[0], 256)} {nat(args[1], 6)}"
-    if tag in ("arg", "read", "lit") and len(args) == 1:
+    if tag == "read" and len(args) == 2:
+        return f".read {nat(args[0], 6)} {nat(args[1], 64)}"
+    if tag in ("arg", "lit") and len(args) == 1:
         return f".{tag} {nat(args[0])}"
     if tag in ("left", "right") and len(args) == 2:
         return f".{tag} {nat(args[0], 256)} {nat(args[1], 64)}"
@@ -89,7 +91,7 @@ def results(p, ref):
             and layout["revision"] == p["source_blake3"] and layout["ownership"] == "Copy"
             and all(field["size"] == 8 for field in layout["fields"]), "record declaration mismatch")
     require(ref["version"] == 2 and p["scope"] == "block" and "output" not in p
-            and fields == ref["u64_fields"] and p["record"] == ref["returns"] and 2 <= len(fields) <= 6
+            and fields == ref["u64_fields"] and p["record"] == ref["returns"] and 2 <= len(fields) <= 8
             and len(fields) == len(set(fields)) == len(ref["results"])
             and [out["field"] for out in p["outputs"]] == fields
             and all(out["type"] == "u64" for out in p["outputs"]), "record outputs mismatch")
@@ -104,16 +106,39 @@ def literal(p):
     loops = [row for row in ref["nodes"] if row[0] == "loop"]
     require(len(loops) <= 1 and len(ref["nodes"]) +
             sum(len(arg) for row in loops for arg in row[2:]) <= 256, "unsupported proof size")
-    size = nat(p["read_bytes"], 65)
-    registers = [reg(s, "x") for s in (arg.split(":")[0] for arg in p["inputs"])]
-    suffix = "base" if p["read_bytes"] else "u64"
-    require(p["inputs"] == [f"x{r}:{suffix}" for r in registers], "input type mismatch")
-    unit = p["element_bytes"]
-    require(type(unit) is int and type(p["prefix_elements"]) is int and
-            ((p["read_bytes"] and unit in (1, 8) and p["prefix_elements"] * unit == p["read_bytes"])
-             or (not p["read_bytes"] and unit == p["prefix_elements"] == 0)), "view unit mismatch")
-    kind = {0: "u64", 1: "Slice[u8]", 8: "Slice[u64]"}[unit]
-    require(ref["params"] == [kind] * len(registers), "K signature mismatch")
+    registers = [reg(arg.split(":")[0], "x") for arg in p["inputs"]]
+    count = len(registers)
+    require(1 <= count <= 6, "input count")
+    size = int(nat(p["read_bytes"], 385))
+    layout = [(0, 0)] * count
+    if size and count > 1:
+        require("element_bytes" not in p and "prefix_elements" not in p, "aggregate view unit")
+        seen = []
+        for view in p["views"]:
+            i = int(nat(view["parameter"], count))
+            require(view["register"] == f"x{registers[i]}", "view register")
+            unit = int(nat(view["element_bytes"], 9))
+            extent = int(nat(view["prefix_bytes"], 65))
+            require(unit in (1, 8) and extent in (16, 32, 48, 64)
+                    and int(nat(view["prefix_elements"], 65))*unit == extent, "view unit mismatch")
+            layout[i] = unit, extent
+            seen.append(i)
+        require(seen == sorted(set(seen)) and sum(n for _, n in layout) == size, "view mismatch")
+    else:
+        unit = p["element_bytes"]
+        require("views" not in p and type(unit) is int and type(p["prefix_elements"]) is int and
+                ((size and unit in (1, 8) and p["prefix_elements"] * unit == size)
+                 or (not size and unit == p["prefix_elements"] == 0)), "view unit mismatch")
+        layout[0] = unit, size
+    kinds = {0: "u64", 1: "Slice[u8]", 8: "Slice[u64]"}
+    require(ref["params"] == [kinds[u] for u, _ in layout], "K signature mismatch")
+    require(p["inputs"] == [f"x{r}:" + ("base" if u else "u64")
+                            for r, (u, _) in zip(registers, layout)], "input type mismatch")
+    def encode(row):
+        if row[0] == "read" and count == 1:
+            require(len(row) == 2, "invalid single-view index")
+            row = ["read", 0, row[1]]
+        return node(row)
     outputs, ids = results(p, ref)
     masks = {"x": 0, "v": 0}
     for name in p["register_writes"]:
@@ -121,14 +146,20 @@ def literal(p):
         masks[name[0]] |= 1 << reg(name, name[0])
     require(all(type(p[k]) is bool for k in ["reads_nzcv", "writes_nzcv"]), "missing flag effects")
     arity = 1 if ref["version"] == 1 else len(p["declaration"]["fields"])
-    fields = [str(registers), str(arity), str(outputs), size, str(unit), str(masks["x"]), str(masks["v"]),
+    fields = [str(registers), str(arity), str(outputs), str(layout), str(masks["x"]), str(masks["v"]),
               str(p["reads_nzcv"]).lower(), str(p["writes_nzcv"]).lower(), str(p["scope"] == "leaf").lower(),
               "[" + ",".join(words(p)) + "]",
-              "[" + ",".join(map(node, ref["nodes"])) + "]", "[" + ",".join(nat(i, 256) for i in ids) + "]"]
+              "[" + ",".join(map(encode, ref["nodes"])) + "]", "[" + ",".join(nat(i, 256) for i in ids) + "]"]
     return "⟨" + ", ".join(fields) + "⟩"
 
 
 def theorem(p, index):
+    finish = """  all_goals try solve
+    | simp only [complement, BitVec.or_comm, difference_zero, eq_self, and_true, forall_const]
+  all_goals simp [difference_zero, complement, highMask, lane_mask, BitVec.and_or_distrib_right, BitVec.and_or_distrib_left,
+    BitVec.and_comm, BitVec.or_eq_zero_iff, and_assoc, and_comm, and_left_comm, BitVec.add_comm, BitVec.mul_comm]"""
+    if len(p.get("outputs", [])) > 6:
+        finish = "  all_goals try simp only [complement, BitVec.or_comm, difference_zero, eq_self, and_true, forall_const]"
     return f"""
 def packet{index} : Program := {literal(p)}
 set_option maxRecDepth 4096 in
@@ -146,8 +177,7 @@ theorem result{index} : claim packet{index} := by
   all_goals try (intros; repeat' apply And.intro; all_goals rfl)
   all_goals try simp only [Rel.test]
   all_goals try simp only [lastLane, clearHigh, BitVec.rotateRight_def]
-  all_goals simp [highMask, lane_mask, BitVec.and_or_distrib_right, BitVec.and_or_distrib_left,
-    BitVec.and_comm, BitVec.or_eq_zero_iff, and_assoc, and_comm, and_left_comm, BitVec.add_comm, BitVec.mul_comm]
+{finish}
   all_goals intros; repeat' apply And.intro
   all_goals rfl
 #print axioms result{index}
@@ -169,7 +199,7 @@ def script(model, packets, witness=None):
     if witness is None:
         body = CLAIM + "".join(theorem(p, i) for i, p in enumerate(packets))
     else:
-        require(len(packets) == 1 and 1 <= len(witness) <= 8, "provide 1 to 8 words for one function")
+        require(len(packets) == 1 and 1 <= len(witness) <= 48, "provide 1 to 48 words for one function")
         values = ",".join(nat(x) for x in witness)
         body = f"""
 def packet0 : Program := {literal(packets[0])}

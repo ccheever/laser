@@ -256,3 +256,19 @@ typed K view when storage is already a word slice. Revisit
 how much work belongs in one call before specializing single
 set tests further. Preserve the portable algorithm and compare
 it with the same guarantees in every integrated run.
+
+## Borrowing four register sets
+
+[observed] The [liveness experiment](0046.033-eight-outputs.rfc.md#results)
+replayed 17,306 real transfers, matched all live sets and
+generated identical C for both applications. Allocation
+counts and peak live Rust allocation bytes were unchanged.
+The fastest integrated K version borrowed the single normal
+successor and used integer instructions. Liveness cost
+4.6–5.1% more than the unmodified rebuild. Full analysis cost
+1.9–3.2% more than the shipping Cargo build. Neither link
+order established emission parity.
+
+[inferred] Keep Rust in production. Price a larger unit
+of work so K can hold intermediate results in registers
+and reuse storage without a call for every instruction.

@@ -58,9 +58,12 @@ pub(crate) fn pair(
     #[cfg(not(feature = "memory"))]
     {
         let process = action.parse::<u32>().unwrap();
-        let rounds = if case.starts_with("emit_") {
+        let rounds = if case.starts_with("emit_")
+            || case.starts_with("analysis_")
+            || case.starts_with("live_")
+        {
             2
-        } else if case == "disasm" {
+        } else if case == "disasm" || case.starts_with("rows_") {
             12
         } else {
             120

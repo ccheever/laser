@@ -22,39 +22,7 @@ def peak (x : Word) : Nat → Byte
   | 0 => 0
   | n+1 => larger (peak x n) (lane x n)
 
-theorem below (x : Word) (i : Nat) :
-    lane x i < 128 ↔ x.getLsbD (8*i+7) = false := by
-  have h : (lane x i).getLsbD 7 = x.getLsbD (8*i+7) := by
-    simp only [lane, BitVec.getLsbD_extractLsb', show decide (7 < 8) = true from rfl, Bool.true_and]
-  rw [← h, BitVec.getLsbD_succ_last, decide_eq_false_iff_not, Nat.not_le]
-  rfl
-
 def highMask : Word := 0x8080808080808080
-
-theorem peak_lt (x : Word) : peak x 8 < 128 ↔ x &&& highMask = 0 := by
-  have table : ∀ i : Fin 64, highMask.getLsbD i = true ↔
-      i.val = 7 ∨ i.val = 15 ∨ i.val = 23 ∨ i.val = 31 ∨
-      i.val = 39 ∨ i.val = 47 ∨ i.val = 55 ∨ i.val = 63 := by decide +kernel
-  simp only [peak, larger_lt, below, Nat.reduceMul, Nat.reduceAdd]
-  constructor
-  · intro h
-    apply BitVec.eq_of_getLsbD_eq
-    intro i hi
-    rw [BitVec.getLsbD_and]
-    rw [show (0 : Word) = 0#64 from rfl, BitVec.getLsbD_zero]
-    cases hbit : highMask.getLsbD i
-    · simp
-    · have t := (table ⟨i, hi⟩).mp hbit
-      dsimp at t
-      rcases t with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp only [Bool.and_true] <;> grind
-  · intro h
-    have hn (i : Nat) (hs : highMask.getLsbD i = true) : x.getLsbD i = false := by
-      have ha := congrArg (fun y : Word => y.getLsbD i) h
-      rw [BitVec.getLsbD_and, hs, Bool.and_true] at ha
-      rw [show (0 : Word) = 0#64 from rfl, BitVec.getLsbD_zero] at ha
-      exact ha
-    repeat' apply And.intro
-    all_goals first | decide | (apply hn; decide)
 
 theorem top (b : Byte) :
     (b.setWidth 64) >>> 7 = (if b < 128 then (0 : Word) else 1) := by
@@ -167,12 +135,14 @@ def laneCount (x : Word) : Byte := BitVec.ofNat 8 (ones 8 x)
 inductive Lanes where
   | word (i : Nat)
   | bor (x y : Lanes)
+  | bic (x y : Lanes)
   | count (x : Lanes)
   | add (x y : Lanes)
 
 def Lanes.read (w : Nat → Word) (i : Nat) : Lanes → Byte
   | .word j => lane (w j) i
   | .bor x y => x.read w i ||| y.read w i
+  | .bic x y => x.read w i &&& ~~~(y.read w i)
   | .count x => laneCount ((x.read w i).setWidth 64)
   | .add x y => x.read w i + y.read w i
 
@@ -197,6 +167,7 @@ inductive Value where
   | num (n : Nat)
   | binary (op : Op) (a b : Value)
   | alu (op : Op) (a b : Value)
+  | clear (a b : Value)
   | maxBytes (x y : Lanes)
   | left (a : Value) (n : Nat)
   | right (a : Value) (n : Nat)
@@ -212,6 +183,7 @@ inductive Value where
 
 def Lanes.scalar? : Lanes → Option Value
   | .word j => some (.input j)
+  | .bic a b => do return .clear (← a.scalar?) (← b.scalar?)
   | .bor a b => do return .alu .bor (← a.scalar?) (← b.scalar?)
   | _ => none
 
@@ -226,6 +198,7 @@ mutual
     | .alu .mul a b => eval w a * eval w b
     | .alu .bor a b => eval w a ||| eval w b
     | .alu .band a b => eval w a &&& eval w b
+    | .clear a b => eval w a &&& ~~~(eval w b)
     | .alu .xor a b => eval w a ^^^ eval w b
     | .maxBytes x y => (larger (maxLanes w x 8) (maxLanes w y 8)).setWidth 64
     | .left a n => eval w a <<< n
@@ -245,10 +218,16 @@ mutual
     | v::vs => eval w v :: evalState w vs
 end
 
+theorem difference_zero (a b : Word) : a - b = BitVec.ofNat 64 0 ↔ a = b := by
+  rw [BitVec.sub_eq_iff_eq_add, BitVec.zero_add]
+
+theorem complement (x : Word) : x ^^^ BitVec.ofNat 64 18446744073709551615 = ~~~x :=
+  BitVec.xor_allOnes
+
 -- Serialized u64 definitions. Each index refers to an earlier computation.
 inductive Node where
   | arg (i : Nat)
-  | read (offset : Nat)
+  | read (arg offset : Nat)
   | lit (n : Nat)
   | binary (op : Op) (a b : Nat)
   | left (a n : Nat)
@@ -261,8 +240,7 @@ structure Program where
   registers : List Nat
   arity : Nat
   outputs : List Nat
-  bytes : Nat
-  elementBytes : Nat
+  layout : List (Nat × Nat)
   xWrites : Nat
   vWrites : Nat
   readsFlags : Bool
@@ -272,46 +250,64 @@ structure Program where
   body : List Node
   results : List Nat
 
+-- @ref LLP 0046.031#revision — input words occupy disjoint symbolic
+-- ranges even when two immutable views overlap at the call site.
+def validLayout (p : Program) : Bool :=
+  1 ≤ p.registers.length && p.registers.length ≤ 6 &&
+  p.layout.length == p.registers.length &&
+  p.layout.all fun (unit, size) =>
+    if unit == 0 then size == 0
+    else [1,8].contains unit && [16,32,48,64].contains size
+
+def startWord (p : Program) (i : Nat) : Nat :=
+  (p.layout.take i).foldl (fun n d => n + (if d.1 == 0 then 1 else d.2 / 8)) 0
+
 def portable (p : Program) : Option (List Value) := do
-  guard (1 ≤ p.arity && p.arity ≤ 6 && p.results.length == p.arity)
-  -- @ref LLP 0046.028#revision — retain units in every portable read.
-  guard (if p.bytes == 0 then p.elementBytes == 0 else [1,8].contains p.elementBytes)
+  guard (validLayout p && 1 ≤ p.arity && p.arity ≤ 8 && p.results.length == p.arity)
   guard (p.body.length ≤ 256)
-  let mut env : Array Value := #[]
+  let mut env : List Value := []
+  let mut nenv := 0
+  -- Four bits hold 0..8 consumed words per input. Bound the
+  -- increment before adding it, so it cannot carry to a neighbour.
   let mut used := 0
   let mut seenLoop := false
   for node in p.body do
     if let .loop .. := node then
       guard (!seenLoop)
       seenLoop := true
+    let atNode := fun i => if i < nenv then env[nenv - 1 - i]? else none
     let v ← match node with
       | .arg i => do
-        guard (p.bytes == 0 && i < p.registers.length)
-        pure (.input i)
-      | .read i => do
-        guard (i * p.elementBytes == used && used + 8 ≤ p.bytes)
-        pure (.input (used / 8))
+        guard (p.layout[i]? == some (0,0))
+        pure (.input (startWord p i))
+      | .read a i => do
+        let (unit, size) ← p.layout[a]?
+        let offset := ((used >>> (a * 4)) % 16) * 8
+        guard (unit != 0 && i * unit == offset && offset + 8 ≤ size)
+        pure (.input (startWord p a + offset / 8))
       | .lit n => do
         guard (n < 2^64)
         pure (.num n)
-      | .binary op a b => do pure (.binary op (← env[a]?) (← env[b]?))
-      | .left a i => do guard (i < 64); pure (.left (← env[a]?) i)
-      | .right a i => do guard (i < 64); pure (.right (← env[a]?) i)
+      | .binary op a b => do pure (.binary op (← atNode a) (← atNode b))
+      | .left a i => do guard (i < 64); pure (.left (← atNode a) i)
+      | .right a i => do guard (i < 64); pure (.right (← atNode a) i)
       | .select op a b yes no => do
-        pure (.select op (← env[a]?) (← env[b]?) (← env[yes]?) (← env[no]?))
+        pure (.select op (← atNode a) (← atNode b) (← atNode yes) (← atNode no))
       | .loop n initial u => do
         guard (p.body.length + initial.length + u.body.length + u.next.length ≤ 256)
         guard (1 ≤ n && n ≤ 64 && u.valid initial.length)
-        let state ← initial.mapM fun i => env[i]?
+        let state ← initial.mapM fun i => atNode i
         pure (.iter u n state 0)
       | .slot base i => do
-        let .iter u n state 0 ← env[base]? | none
+        let .iter u n state 0 ← atNode base | none
         guard (0 < i && i < state.length)
         pure (.iter u n state i)
-    if let .read _ := node then used := used + 8
-    env := env.push v
-  guard (used == p.bytes)
-  p.results.mapM fun i => env[i]?
+    if let .read a _ := node then used := used + (1 <<< (4*a))
+    env := v :: env
+    nenv := nenv + 1
+  for ((_, size), i) in p.layout.zipIdx do
+    guard ((used >>> (i*4)) % 16 == size / 8)
+  p.results.mapM fun i => if i < nenv then env[nenv - 1 - i]? else none
 
 inductive VectorValue where
   | full (lo hi : Lanes)
@@ -321,7 +317,8 @@ inductive VectorValue where
 structure File where
   x : Nat → Option Value := fun _ => none
   v : Nat → Option VectorValue := fun _ => none
-  base : Option Nat := none
+  -- symbolic word start, mask shift, number of chunks
+  base : Nat → Option (Nat × Nat × Nat) := fun _ => none
   loads : Nat := 0
   xWrites : Nat := 0
   vWrites : Nat := 0
@@ -331,7 +328,7 @@ structure File where
 
 def File.put (s : File) (d : Nat) (a : Value) : File :=
   {s with x := fun i => if i == d then some a else s.x i
-          base := if s.base == some d then none else s.base
+          base := fun i => if i == d then none else s.base i
           xWrites := s.xWrites ||| (1 <<< d)}
 
 def File.putV (s : File) (d : Nat) (a : VectorValue) : File :=
@@ -340,15 +337,25 @@ def File.putV (s : File) (d : Nat) (a : VectorValue) : File :=
 
 -- Decode from bits, ignoring the requested mnemonic. Only model the
 -- shapes admitted here. Registers are read before any aliased write.
+-- Check local bounds before shifting. Overflow into another view
+-- cannot satisfy that view's coverage requirement.
+def File.load (s : File) (n chunk count : Nat) : Option (Nat × File) := do
+  let (first, shift, size) ← s.base n
+  guard (chunk + count ≤ size)
+  let mask := ((1 <<< count) - 1) <<< (shift + chunk)
+  guard (s.loads &&& mask == 0)
+  return (first + chunk * 2, {s with loads := s.loads ||| mask})
+
 def vectorStep (s : File) (w d n m : Nat) : Option File := do
   if w &&& 0xffc00000 == 0x3dc00000 then
-    guard (d < 8 && s.base == some n)
-    let chunk := (w >>> 10) % 4096
-    guard (chunk < 4 && s.loads &&& (1 <<< chunk) == 0)
-    let lo := chunk * 2
-    return {(s.putV d (.full (.word lo) (.word (lo+1)))) with
-      loads := s.loads ||| (1 <<< chunk)}
+    guard (d < 8)
+    let (lo, t) ← s.load n ((w >>> 10) % 4096) 1
+    return t.putV d (.full (.word lo) (.word (lo+1)))
   let v ← s.v n
+  let mov := w &&& 0xfffffc00
+  if mov == 0x4e083c00 || mov == 0x4e183c00 then
+    let .full a b := v | none
+    return s.put d (← (if mov == 0x4e083c00 then a else b).scalar?)
   if w &&& 0xfffffc00 == 0x0e023c00 then
     match v with
     | .half h => return s.put d h
@@ -370,9 +377,9 @@ def vectorStep (s : File) (w d n m : Nat) : Option File := do
   guard (d < 8)
   let .full a b := v | none
   let op := w &&& 0xffe0fc00
-  if op == 0x4ea01c00 || op == 0x4e208400 then
+  if op == 0x4ea01c00 || op == 0x4e601c00 || op == 0x4e208400 then
     let .full c e ← s.v m | none
-    let f := if op == 0x4ea01c00 then Lanes.bor else Lanes.add
+    let f := if op == 0x4ea01c00 then Lanes.bor else if op == 0x4e601c00 then Lanes.bic else Lanes.add
     return s.putV d (.full (f a c) (f b e))
   match w &&& 0xfffffc00 with
   | 0x4e205800 => return s.putV d (.full (.count a) (.count b))
@@ -400,20 +407,17 @@ def select (s : File) (cc : Nat) (yes no : Value) : Option Value := do
 -- nonnegative range excludes the sign bit and any writeback form.
 def pairStep (s : File) (w d n : Nat) (vector : Bool) : Option File := do
   let e := (w >>> 10) % 32
-  guard (s.base == some n && d != e)
+  guard (d != e)
   let imm := (w >>> 15) % 128
   if vector then
     guard (d < 8 && e < 8 && imm ≤ 2)
-    let mask := 3 <<< imm
-    guard (s.loads &&& mask == 0)
-    let i := 2 * imm
+    let (i, t) ← s.load n imm 2
     let a := VectorValue.full (.word i) (.word (i+1))
     let b := VectorValue.full (.word (i+2)) (.word (i+3))
-    return {((s.putV d a).putV e b) with loads := s.loads ||| mask}
+    return (t.putV d a).putV e b
   guard (d < 16 && e < 16 && imm ≤ 6 && imm % 2 == 0)
-  let mask := 1 <<< (imm / 2)
-  guard (s.loads &&& mask == 0)
-  return {((s.put d (.input imm)).put e (.input (imm+1))) with loads := s.loads ||| mask}
+  let (i, t) ← s.load n (imm / 2) 1
+  return (t.put d (.input i)).put e (.input (i+1))
 
 def step (s : File) (w : Nat) : Option File := do
   let d := w % 32
@@ -445,6 +449,7 @@ def step (s : File) (w : Nat) : Option File := do
     let add := op == 0xab000000
     let r := Value.alu (if add then .add else .sub) a b
     return {(s.put d r) with flags := some (add, a, b, r)}
+  if op == 0x8a200000 then return s.put d (.clear a b)
   let kind ← match op with
     | 0x8b000000 => some Op.add
     | 0xcb000000 => some Op.sub
@@ -459,17 +464,22 @@ def step (s : File) (w : Nat) : Option File := do
 -- register state. Preserve the full declaration order, including aliases.
 def machine (p : Program) : Option (List Value) := do
   guard (p.outputs.length == p.arity && p.outputs.all (· < 16) && decide p.outputs.Nodup)
-  guard (p.registers.all (· < 16) && p.registers != [])
+  guard (validLayout p && p.registers.all (· < 16) && decide p.registers.Nodup)
   let mut s : File := {}
-  if p.bytes == 0 then
-    guard (p.registers.length ≤ 6)
-    for (r, i) in p.registers.zipIdx do
-      guard (s.x r).isNone
+  let mut expected := 0
+  let mut first := 0
+  for ((r, (unit, size)), i) in (p.registers.zip p.layout).zipIdx do
+    if unit == 0 then
       let read := s.x
-      s := {s with x := fun j => if j == r then some (.input i) else read j}
-  else
-    guard ([16,32,48,64].contains p.bytes && p.registers.length == 1)
-    s := {s with base := p.registers.head?}
+      let v := Value.input first
+      s := {s with x := fun j => if j == r then some v else read j}
+      first := first + 1
+    else
+      let bases := s.base
+      let desc := (first, 4*i, size/16)
+      s := {s with base := fun j => if j == r then some desc else bases j}
+      expected := expected ||| (((1 <<< (size / 16)) - 1) <<< (4*i))
+      first := first + size / 8
   let mut code := p.code
   if p.leaf then
     -- @ref LLP 0046.023#revision — leaves enter via the scalar ABI.
@@ -479,7 +489,7 @@ def machine (p : Program) : Option (List Value) := do
     code := code.dropLast
   guard (!p.code.isEmpty && p.code.length ≤ 64)
   let out ← code.foldlM step s
-  guard (out.loads == (1 <<< (p.bytes / 16)) - 1)
+  guard (out.loads == expected)
   guard (out.xWrites == p.xWrites && out.vWrites == p.vWrites &&
          out.readsFlags == p.readsFlags && out.flags.isSome == p.writesFlags)
   p.outputs.mapM out.x
@@ -493,7 +503,7 @@ def Equivalent (p : Program) : Prop := agree (portable p) (machine p)
 -- A counterexample requires two successful evaluations with distinct
 -- results. A partial assignment is never a counterexample.
 def disagrees (p : Program) (ws : List Word) : Bool :=
-  ws.length == (if p.bytes == 0 then p.registers.length else p.bytes / 8) &&
+  ws.length == startWord p p.registers.length &&
     match portable p, machine p with
     | some k, some a =>
       let w := fun i => ws[i]?.getD 0
@@ -518,7 +528,8 @@ elab "decode_closed" : tactic => liftMetaTactic1 fun g => do
 
 end Laser.Machine
 
--- Recurrence lemmas. For selected loops and population counts.
+-- Recurrence lemmas.
+-- For selected loops and population counts.
 namespace Laser.Machine
 
 theorem ones_le (n : Nat) (x : Word) : ones n x ≤ n := by
@@ -662,5 +673,72 @@ theorem four_loop (u : Update) (n : Nat) (a b c d t : Word)
     rw [show ∀ a b c d e f g h : Nat, a + b + (c + d) + (e + f + (g + h)) =
       (a + c + (e + g)) + (b + d + (f + h)) by intros; omega]
     simp only [BitVec.ofNat_add, BitVec.ofNat_toNat, BitVec.setWidth_eq, BitVec.add_assoc]
+
+end Laser.Machine
+
+-- Maximum lemmas.
+namespace Laser.Machine
+theorem below (x : Word) (i : Nat) :
+    lane x i < 128 ↔ x.getLsbD (8*i+7) = false := by
+  have h : (lane x i).getLsbD 7 = x.getLsbD (8*i+7) := by
+    simp only [lane, BitVec.getLsbD_extractLsb', show decide (7 < 8) = true from rfl, Bool.true_and]
+  rw [← h, BitVec.getLsbD_succ_last, decide_eq_false_iff_not, Nat.not_le]
+  rfl
+
+theorem peak_lt (x : Word) : peak x 8 < 128 ↔ x &&& highMask = 0 := by
+  have table : ∀ i : Fin 64, highMask.getLsbD i = true ↔
+      i.val = 7 ∨ i.val = 15 ∨ i.val = 23 ∨ i.val = 31 ∨
+      i.val = 39 ∨ i.val = 47 ∨ i.val = 55 ∨ i.val = 63 := by decide +kernel
+  simp only [peak, larger_lt, below, Nat.reduceMul, Nat.reduceAdd]
+  constructor
+  · intro h
+    apply BitVec.eq_of_getLsbD_eq
+    intro i hi
+    rw [BitVec.getLsbD_and]
+    rw [show (0 : Word) = 0#64 from rfl, BitVec.getLsbD_zero]
+    cases hbit : highMask.getLsbD i
+    · simp
+    · have t := (table ⟨i, hi⟩).mp hbit
+      dsimp at t
+      rcases t with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> simp only [Bool.and_true] <;> grind
+  · intro h
+    have hn (i : Nat) (hs : highMask.getLsbD i = true) : x.getLsbD i = false := by
+      have ha := congrArg (fun y : Word => y.getLsbD i) h
+      rw [BitVec.getLsbD_and, hs, Bool.and_true] at ha
+      rw [show (0 : Word) = 0#64 from rfl, BitVec.getLsbD_zero] at ha
+      exact ha
+    repeat' apply And.intro
+    all_goals first | decide | (apply hn; decide)
+
+end Laser.Machine
+
+-- Projection lemmas.
+namespace Laser.Machine
+-- @ref LLP 0046.032#revision — a D projection must preserve each
+-- of the eight little-endian byte observations, including the last.
+theorem lane_not (x : Word) (i : Nat) (hi : i < 8) :
+    lane (~~~x) i = ~~~(lane x i) := by
+  ext j hj
+  simp only [lane, BitVec.getElem_not, BitVec.getElem_extractLsb']
+  rw [BitVec.getLsbD_eq_getElem (by omega : 8*i+j < 64),
+      BitVec.getLsbD_eq_getElem (by omega : 8*i+j < 64), BitVec.getElem_not]
+
+theorem projection (xs : Lanes) (w : Nat → Word) (i : Nat) (hi : i < 8)
+    (v : Value) (h : xs.scalar? = some v) : xs.read w i = lane (eval w v) i := by
+  induction xs generalizing v with
+  | word j => simp [Lanes.scalar?] at h; subst v; rfl
+  | count | add => simp [Lanes.scalar?] at h
+  | bor x y hx hy =>
+    cases a : x.scalar? <;> cases b : y.scalar? <;> simp [Lanes.scalar?, a, b] at h
+    subst v
+    rw [Lanes.read, hx _ a, hy _ b, eval]
+    simp only [lane, BitVec.extractLsb'_or]
+  | bic x y hx hy =>
+    cases a : x.scalar? <;> cases b : y.scalar? <;> simp [Lanes.scalar?, a, b] at h
+    subst v
+    rw [Lanes.read, hx _ a, hy _ b, eval]
+    simp only [lane, BitVec.extractLsb'_and]
+    congr 1
+    exact (lane_not _ i hi).symm
 
 end Laser.Machine

@@ -55,17 +55,18 @@ fn report(file: &str, name: &str, json: bool, proof: bool) -> Result<String, Str
         _ => None,
     };
     let packet = if proof {
-        laser_emit_c::machine_packet(f, read, row)?
+        laser_emit_c::machine_packet(f, leaf, row)?
     } else {
         String::new()
     };
-    let unit = leaf.element_bytes();
-    let elements = leaf.prefix_elements();
-    let kind = if read > 0 { "base" } else { "u64" };
     let inputs = leaf
         .input_registers()
         .iter()
-        .map(|r| format!("x{r}:{kind}"))
+        .zip(leaf.layout())
+        .map(|(r, p)| {
+            let kind = if p.unit == 0 { "u64" } else { "base" };
+            format!("x{r}:{kind}")
+        })
         .collect::<Vec<_>>();
     let output = if let Some(row) = row {
         let fields = row
@@ -124,14 +125,22 @@ fn report(file: &str, name: &str, json: bool, proof: bool) -> Result<String, Str
     } else {
         format!("\nUnchecked no_alloc requests {requested:?}")
     };
-    let unit_text = if read == 0 {
-        String::new()
+    let unit_text = if read > 0 && inputs.len() > 1 {
+        crate::prove_asm::describe_views(leaf.layout(), leaf.input_registers(), None, json)
     } else {
-        format!(" ({elements} elements of {unit} bytes)")
+        let unit = leaf.layout()[0].unit;
+        let elements = leaf.layout()[0].elements();
+        if json {
+            format!(r#","element_bytes":{unit},"prefix_elements":{elements}"#)
+        } else if read == 0 {
+            String::new()
+        } else {
+            format!(" ({elements} elements of {unit} bytes)")
+        }
     };
     if json {
         Ok(format!(
-            r#"{{"function":"{name}","source_blake3":"{digest}","target":"arm64","evidence":"source","selection":"explicit_only","equivalence":"unverified","linked":false,"bridge_bytes":null,"scope":"{scope}","expected_code_bytes":{bytes},"inputs":{inputs:?},{output},"inline_requested":{inline},"register_writes":{writes:?},"reads_nzcv":{reads_flags},"writes_nzcv":{writes_flags},"read_bytes":{read},"element_bytes":{unit},"prefix_elements":{elements},"write_bytes":0,"stack_bytes":0,"pinned":{pinned}{certs},"code":[{}]{packet}}}"#,
+            r#"{{"function":"{name}","source_blake3":"{digest}","target":"arm64","evidence":"source","selection":"explicit_only","equivalence":"unverified","linked":false,"bridge_bytes":null,"scope":"{scope}","expected_code_bytes":{bytes},"inputs":{inputs:?},{output},"inline_requested":{inline},"register_writes":{writes:?},"reads_nzcv":{reads_flags},"writes_nzcv":{writes_flags},"read_bytes":{read}{unit_text},"write_bytes":0,"stack_bytes":0,"pinned":{pinned}{certs},"code":[{}]{packet}}}"#,
             code.join(",")
         ))
     } else {

@@ -294,6 +294,9 @@ fn wrong_trip_counts_and_byte_overflow_cannot_publish() {
     assert!(report.contains(r#""checks_emitted":0"#));
     assert!(report.contains("0x6e303800"));
     assert!(report.contains("0x0e023c0a"));
+    let text = fs::read_to_string(t.0.join("ok/selection.lean")).unwrap();
+    assert!(text.contains("theorem count_loop"));
+    assert!(!text.contains("theorem projection") && !text.contains("theorem peak_lt"));
 }
 
 #[test]
@@ -390,6 +393,183 @@ int main(void) {
     t.run(
         "clang",
         &["-Iout", "word.c", "out/lib.a", "-o", "host"],
+        true,
+    );
+    t.run("./host", &[], true);
+}
+
+// @ref LLP 0046.031#revision — equal pointers are not equal lengths.
+const MIXED: &str = r#"@export_abi
+pub fn mixed(bytes:Slice[u8], salt:u64, data:Slice[u64])->u64:
+  unsafe asm arm64 fixed "ldp x7, x8, [x2, #16]" "ldp x9, x10, [x2]" "ldp x0, x2, [x0]" "bic x0, x7, x0" "eor x0, x0, x1" "orr x0, x0, x2" "ret"
+  facets no_gc
+  let a=bytes.read_u64_le(0)
+  let b=data[0]
+  let c=data[1]
+  let d=bytes.read_u64_le(8)
+  let e=data[2]
+  let f=data[3]
+  return ((e&(a^0xffffffffffffffff))^salt)|d
+
+fn inner(left,right:Slice[u64], salt:u64)->u64:
+  unsafe asm arm64 block inline inputs x15 x14 x9 output x14 "ldp x1, x15, [x15]" "ldp x3, x4, [x14]" "subs x2, x1, x3" "bic x9, x9, x4" "csel x14, x15, x9, eq"
+  facets no_gc
+  let a=left[0]
+  let b=left[1]
+  let c=right[0]
+  let d=right[1]
+  if a==c:
+    return b
+  else:
+    return salt&(d^0xffffffffffffffff)
+
+@export_abi
+pub fn inline_use(a:Slice[u64], b:Slice[u64], x:u64)->u64:
+  facets no_gc
+  return inner(left:a,right:b,salt:x)^x
+"#;
+
+#[test]
+fn several_views_preserve_input_identity_and_status() {
+    let t = Trial::new("several-views");
+    t.write("entry.lsrk", MIXED);
+    let report = t.run(LASER, &args("out", "out/lib.a"), true);
+    for text in [
+        r#""prefix_guards":4"#,
+        r#""displaced_prefix_sites":10"#,
+        r#""prefix_bytes":16,"guarded_sites":[0, 3]"#,
+        r#""prefix_bytes":32,"guarded_sites":[1, 2, 4, 5]"#,
+    ] {
+        assert!(report.contains(text), "{report}");
+    }
+    let text = fs::read_to_string(t.0.join("out/selection.lean")).unwrap();
+    assert!(
+        text.contains("def machine (p : Program)") && text.contains("def portable (p : Program)")
+    );
+    assert!(!text.contains("theorem count_loop") && !text.contains("theorem peak_lt"));
+    let c = fs::read_to_string(t.0.join("out/entry.c")).unwrap();
+    let before = c
+        .split_once("result = laser___k_fixed_mixed(l_0.ptr, l_1, l_2.ptr)")
+        .unwrap()
+        .0;
+    assert!(before.contains("if (l_0.len < 16u) return LASER_TRAP_BOUNDS;"));
+    assert!(before.contains("if (l_2.len < 4u) return LASER_TRAP_BOUNDS;"));
+    for r in [9, 14, 15] {
+        assert!(c.contains(&format!(r#""+&r"(kr{r})"#)))
+    }
+    t.write(
+        "host.c",
+        r#"#include "entry.h"
+int main(void) {
+    const uint64_t w[]={0x9100123412005001,0x7310,0xa728f91640008008,0x1234005500117021,0xfeff0203};
+    uint64_t salt=0x1357986424681357;
+    for (unsigned i=0;i<=18;i++) for(unsigned j=0;j<=5;j++) {
+        uint64_t out=42;
+        unsigned st=laser_mixed((LaserSliceU8){(const uint8_t*)w,i},salt,(LaserSliceU64){w,j},&out);
+        if(i<16 || j<4 ? (st!=1||out!=42) : (st||out!=(((w[2]&~w[0])^salt)|w[1]))) return 1;
+    }
+    for(unsigned k=0;k<3;k++) for(unsigned i=0;i<=3;i++) for(unsigned j=0;j<=3;j++) {
+        uint64_t out=42;
+        unsigned st=laser_inline_use((LaserSliceU64){w,i},(LaserSliceU64){w+k,j},salt,&out);
+        if(i<2 || j<2 ? (st!=1||out!=42) : (st||out!=((k?(salt&~w[k+1]):w[1])^salt))) return 2;
+    }
+    return 0;
+}
+"#,
+    );
+    t.run(
+        "clang",
+        &["-Iout", "host.c", "out/lib.a", "-o", "host"],
+        true,
+    );
+    t.run("./host", &[], true);
+}
+
+#[test]
+fn swapped_bases_and_wrong_last_lane_do_not_prove() {
+    let t = Trial::new("several-invalid");
+    let src = include_str!("../../../../examples/ibex3/bytecode/transfer.lsrk");
+    for bad in [
+        src.replace("[x8]", "[TEMP]")
+            .replace("[x9]", "[x8]")
+            .replace("[TEMP]", "[x9]"),
+        src.replace("umov x7, v7.d[1]", "umov x7, v7.d[0]"),
+        src.replace("bic v0.16b, v0.16b, v2.16b", "bic v0.16b, v2.16b, v0.16b"),
+    ] {
+        let msg = reject(&t, &bad, &[]);
+        assert!(
+            msg.contains("Lean did not prove")
+                && msg.contains("error:")
+                && !msg.contains("timeout"),
+            "{msg}"
+        );
+    }
+}
+
+#[test]
+fn all_six_views_cover_384_bytes_without_aggregate_truncation() {
+    let t = Trial::new("full-extent");
+    let mut src = String::from("pub record Wide size 64 align 8:\n");
+    let mut map = String::new();
+    let mut values = vec![];
+    for i in 0..8 {
+        src.push_str(&format!("  p{i}:u64 at {}\n", 8 * i));
+        map.push_str(&format!(" p{i} x{i}"));
+        if i < 5 {
+            values.push(format!("p{i}:f{i}^{}0", (b'a' + i as u8) as char));
+        } else {
+            values.push(format!("p{i}:f{i}"));
+        }
+    }
+    src.push_str("\n@export_abi\npub fn wide(a,b,c,d,e,f:Slice[u64])->Wide:\n  unsafe asm arm64 block inputs x8 x9 x10 x11 x12 x13 outputs");
+    src.push_str(&map);
+    for r in 8..13 {
+        src.push_str(&format!(
+            r#" "ldp q0, q1, [x{r}, #32]" "ldr q2, [x{r}, #16]" "ldp x{r}, x15, [x{r}]""#
+        ));
+    }
+    src.push_str(" \"ldp x0, x1, [x13]\" \"ldp x2, x3, [x13, #16]\" \"ldp x4, x5, [x13, #32]\" \"ldp x6, x7, [x13, #48]\"");
+    for i in 0..5 {
+        src.push_str(&format!(" \"eor x{i}, x{i}, x{}\"", i + 8));
+    }
+    src.push_str("\n  facets no_gc\n");
+    for arg in 'a'..='f' {
+        for i in 0..8 {
+            src.push_str(&format!("  let {arg}{i}={arg}[{i}]\n"));
+        }
+    }
+    src.push_str(&format!("  return Wide({})\n", values.join(",")));
+    t.write("entry.lsrk", &src);
+    let report = t.run(LASER, &args("out", "out/lib.a"), true);
+    assert!(
+        report.contains(r#""prefix_bytes":384"#)
+            && report.contains(r#""prefix_guards":6"#)
+            && report.contains(r#""displaced_prefix_sites":48"#),
+        "{report}"
+    );
+    t.write(
+        "host.c",
+        r#"#include "entry.h"
+#include <string.h>
+int main(void){
+    const uint64_t w[8]={1,2,3,4,5,6,7,0xaaaabbbbccccdddd}, other[5][8]={{13},{14},{15},{16},{17}};
+    for(unsigned alias=0;alias<2;alias++) for (unsigned i=0;i<=6;i++) {
+        Wide out={9,8,7,6,5,4,3,2}, initial=out;
+        LaserSliceU64 s[6];
+        for(unsigned j=0;j<6;j++)s[j]=(LaserSliceU64){(alias||j==5)?w:other[j],i==j?7:8};
+        unsigned st=laser_wide(s[0],s[1],s[2],s[3],s[4],s[5],&out);
+        uint64_t expected[8];
+        memcpy(expected,w,64);
+        for(unsigned j=0;j<5;j++)expected[j]^=s[j].ptr[0];
+        if(i<6 ? st!=1||memcmp(&out,&initial,64) : st||memcmp(&out,expected,64))return 1;
+    }
+    return 0;
+}
+"#,
+    );
+    t.run(
+        "clang",
+        &["-Iout", "host.c", "out/lib.a", "-o", "host"],
         true,
     );
     t.run("./host", &[], true);

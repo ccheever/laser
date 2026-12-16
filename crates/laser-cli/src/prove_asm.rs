@@ -12,6 +12,32 @@ use laser_sunfish::{SunfishCache, blake3_hex};
 use laser_verify::BoundModule;
 use std::{fs, path::Path, process::Command, time::Instant};
 
+// @ref LLP 0046.031#revision — report the exact sites replaced by
+// each guard. Mixed units never appear as one aggregate element count.
+pub(crate) fn describe_views(
+    layout: &[laser_syntax::compact::MachineInput],
+    registers: &[usize],
+    sites: Option<(&[u32], &[usize])>,
+    json: bool,
+) -> String {
+    let views=layout.iter().zip(registers).enumerate().filter(|(_, (p,_))|p.unit!=0)
+        .map(|(i,(p,r))|{
+            let n=p.elements();
+            let unit=p.unit;
+            if !json {return format!("arg {i} x{r} {n} elements of {unit} bytes")}
+            let ids=sites.map(|(all,params)|{
+                let selected=all.iter().zip(params).filter_map(|(&id,&a)|(a==i).then_some(id)).collect::<Vec<_>>();
+                format!(r#","guarded_sites":{selected:?}"#)
+            }).unwrap_or_default();
+            format!(r#"{{"parameter":{i},"register":"x{r}","element_bytes":{unit},"prefix_elements":{n},"prefix_bytes":{}{ids}}}"#,p.bytes)
+        }).collect::<Vec<_>>().join(", ");
+    if json {
+        format!(r#","views":[{views}]"#)
+    } else {
+        format!(" ({views})")
+    }
+}
+
 pub(crate) fn build(
     args: &[String],
     path: &Path,
@@ -143,8 +169,10 @@ pub(crate) fn build(
             .collect::<Vec<_>>().join(",");
         let unit = if f.bytes == 0 {
             String::new()
+        } else if f.layout.len()>1 {
+            describe_views(&f.layout,&f.registers,Some((&f.guarded_sites,&f.site_inputs)),true)
         } else {
-            format!(r#","element_bytes":{},"prefix_elements":{}"#, f.element_bytes, f.bytes / f.element_bytes)
+            format!(r#","element_bytes":{},"prefix_elements":{}"#, f.layout[0].unit, f.layout[0].elements())
         };
         format!(r#"{{"function":{},"words":[{words}],"output_registers":{:?},"prefix_bytes":{},"guarded_sites":{:?}{unit}}}"#,
             jstr(&f.function), f.outputs, f.bytes, f.guarded_sites)
@@ -178,7 +206,11 @@ pub(crate) fn build(
         force,
         bundle.checks_emitted,
         bundle.checks_elided,
-        selections.iter().filter(|s| s.bytes > 0).count(),
+        selections
+            .iter()
+            .flat_map(|s| &s.layout)
+            .filter(|p| p.bytes > 0)
+            .count(),
         source,
         ir,
         witness,
