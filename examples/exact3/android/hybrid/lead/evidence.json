@@ -12,12 +12,12 @@
     "node $ROOT/oracle/wasm.js $ROOT/oracle/vectors.txt",
     "$LASER test window_cases.lsrk --json",
     "$LASER build window_cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
-    "node $ROOT/../oracle/group.js windows all",
+    "node $CARGO_TARGET_DIR/android_hybrid/checks/lead/examples/exact3/android/hybrid/oracle/group.js windows all",
     "cargo run --jobs 1 --profile test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --example harvest",
     "cargo run --jobs 1 --profile test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --example capture",
     "$LASER test contracts.lsrk --pilot-fuel 200000000 --json",
     "$LASER build contracts.lsrk --release --lean --target=wasm32 -o cases.wasm",
-    "node $ROOT/../oracle/group.js fields all",
+    "node $CARGO_TARGET_DIR/android_hybrid/checks/lead/examples/exact3/android/hybrid/oracle/group.js fields all",
     "cargo tree --offline --locked --workspace -i exact-android --depth 1",
     "cargo rustc --jobs 1 --profile dev --offline --locked --message-format=json --config profile.dev.package.exact-android.opt-level=3 -p exact-android --features ibex-carrier,inline-text,app-modules --example compare -- -L $WORK -l static=fields",
     "$CARGO_TARGET_DIR/debug/examples/compare compare",
@@ -357,7 +357,7 @@
         "equivalent": 0
       }
     },
-    "sha256": "b747119dabd458ac3d0bf434407d9bed3a75433f7b0ac4566f616d05cc413faa",
+    "sha256": "2a058341d4a96b653b46a4b5ae482261da072956cd5ded0f1b3893732edd314f",
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "windows": {
       "tried": 190,
