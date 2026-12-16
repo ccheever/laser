@@ -12,8 +12,8 @@ modules={'occurrences':'shared/occurrences','expansion':'shared/expansion',
 
 modules.update({n:'shared/'+n for n in ('views','classes','filters','font_store','scans')})
 modules.update(document='vendor/contract/syntax/shared/document',syntax_index='shared/syntax_index')
-modules.update(role_store='shared/role_store')
-staged=['inherit_ops','scan_ops','role_ops']
+modules.update(source_map='shared/source_map',role_store='shared/role_store')
+staged=['inherit_ops','scan_ops','role_ops','origin_ops']
 
 def siblings():
     return [n+'.lsrk' for n in [*modules,*staged,'params','types']]
@@ -26,6 +26,13 @@ def build(work):
         shutil.copyfile(root.parent/(path+'.lsrk'),work/(name+'.lsrk'))
     shared.stage_inherit(root.parent,work)
     shared.stage_scan(root.parent,work)
+    shared.stage_source_map(root.parent,work)
+    for child in ('source_map','origin_ops'):
+        path=work/(child+'.lsrk')
+        text=path.read_text()
+        for name in ('cl_theme_token_span','cl_package_band_line','cl_theme_packages_band','cl_package_unband','cl_theme_packages_span'):
+            text=text.replace(name,'origin_'+name)
+        path.write_text(text.replace('BaseCursor','ClOriginCursor'))
     shared.stage_roles(root.parent,work)
     for child in ('role_ops','role_store'):
         path=work/(child+'.lsrk')

@@ -8,6 +8,21 @@ unrelated groups. No ABI pointer may escape the call.
 
 ## For the lead
 
+### theme.rs on aa4e82d684
+
+cl_theme_location opens ClSourceMap over package IDs and six-word loans.
+The returned handle indexes the original Span with its private parser
+occurrence. File and package coordinates come from the map. Restored
+the two-argument cl_package_band_line for source_map. cl_theme_banded
+retains the checked and wrapping ABI and both overflow outcomes.
+
+The remaining producers are the current checked generation's kernel
+scope, the complete Forma Vocabulary and profile hooks, checked folds,
+font resolution and the LowerCx refusal and lint sinks. cl_roles_words
+answers one checked StyleId, not the name, function and value queries
+of vocab_ref. No owner currently supplies those inputs across a theme
+declaration and the later overridden_roles call.
+
 ### scan.rs on aa4e82d684
 
 cl_theme_role_rows uses the schema resolver without adding declarations

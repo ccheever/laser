@@ -8,7 +8,7 @@ def test(row):
     tag,data=row.split(' ',1)
     if tag=='B':
         b,n,v=data.split()
-        return [f'return cl_package_band_line(band: {b}, line: {n}, checked: false)=={v}']
+        return [f'if cl_package_band_line(band: {b}, line: {n})!={v}: return false',f'return cl_theme_banded(band: {b}, line: {n}, checked: false)=={v}']
     if tag=='L':
         n,v=data.split()
         return [f'return cl_theme_packages_band({n})==0x{int(v):016x}']
@@ -260,8 +260,19 @@ def private(case):
         source=fields[0]
         code=0 if source==0 else 2 if source==31 else 3 if source in (11,12) else 1
         want=fields if code==1 else [source-11] if code==3 else [0] if code==2 else []
-        return array('sources',[15,16])+['var span: FixedArray[u32,5]=fixed_new()',
-            f'if cl_theme_token_span(sources: sources.as_slice(), params: 1, tag: {tag}, payload: {payload}, line: {line}, col: 21, edit span: span.as_mut_slice())!={code}: return false']+[f'if span[{i}]!={v}: return false' for i,v in enumerate(want)]+['return true']
+        body=array('sources',[15,16])+['var span: FixedArray[u32,5]=fixed_new()',
+            f'if cl_theme_token_span(sources: sources.as_slice(), params: 1, tag: {tag}, payload: {payload}, line: {line}, col: 21, edit span: span.as_mut_slice())!={code}: return false']+[f'if span[{i}]!={v}: return false' for i,v in enumerate(want)]
+        body+=array('defaults',[0,31,7,2,8,0])+array('lines',[0,11,1,2,4,0,1,12,2,5,9,1])
+        n=payload*6 if tag else 0
+        args=f'sources: sources.as_slice(), defaults: defaults.as_slice(), lines: lines.as_slice().take({n}), tag: {tag}, payload: {payload}, line: {line}, col: 21, edit dst: span.as_mut_slice()'
+        ordinal=want[0] if code in (2,3) else 4294967295
+        body+=[f'if cl_theme_location({args}.take_mut(4))!=0xffffffffffffffff: return false',
+               f'if cl_theme_location({args})!=0x{code:08x}{ordinal:08x}: return false']
+        if tag==0 and source==9:
+            raw=args.replace('payload: 9','payload: CL_NONE')
+            body+=[f'if cl_theme_location({raw})!=0x1ffffffff or span[0]!=CL_NONE: return false',
+                   f'if cl_theme_location({args})!=0x1ffffffff: return false']
+        return body+[f'if span[{i}]!={v}: return false' for i,v in enumerate(fields+[ordinal])]+['return true']
     if tag in ('keys','read'):
         if tag=='keys':
             entries,ids,first=data

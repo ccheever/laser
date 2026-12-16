@@ -26,6 +26,7 @@ def focus(source):
         for name,signature in re.findall(r'^pub fn (\w+)([^\n]+)',Path(module).read_text(),re.M):
             if name in used: used.update(re.findall(r'\b[A-Z]\w+',signature))
     if "ClDesignState" in used: used.add("ClNoted")
+    if "ClSourceMap" in used: used.add("ClThemeOrigin")
     imports=[]
     for line in source[:matches[0].start()].splitlines():
         if not line.startswith('from '): continue

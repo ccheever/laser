@@ -7,7 +7,7 @@ sources.txt order. External syntax and Forma inputs borrow one generation.
 
 | Rust path or item | K counterpart | State and lifetime |
 |---|---|---|
-| packages::banded (package_band_line), band, span | cl_package_band_line, cl_theme_packages_band, cl_theme_packages_span | Pure projections over borrowed package source IDs |
+| packages::banded (package_band_line), band, span | cl_package_band_line, cl_theme_banded, cl_theme_packages_band, cl_theme_packages_span | Pure projections over borrowed package source IDs |
 | packages::unband (package_unband), namespace | cl_package_unband, cl_theme_packages_namespace | Caller lends text and output storage. K publishes the byte count or refuses |
 | packages::LINE, BASE, merge, references, Lowerer::{package_references, design} | CL_DESIGN_LINE, cl_theme_packages_base, cl_theme_packages_merge, cl_theme_package_rows, cl_theme_document, cl_theme_packages_references, cl_theme_package_references, cl_theme_design | Job owns ordered token, icon, package and refusal rows through folding |
 | vocab (forma_vocab), vocab_ref | cl_forma_vocab, cl_theme_vocab | Read-only vocabulary. Job owns materialized output |
@@ -17,7 +17,7 @@ sources.txt order. External syntax and Forma inputs borrow one generation.
 | lint_folding, lint_scope, lint_scope_folded, theme_decl, inline_design, stand_in_profiles | cl_theme_ followed by Rust name | Lint job owns temporary design, folding and scope |
 | measure_values, measure_written, measure_named, number_tokens, motion_tokens, leaves, names_measures, measure_row, token_error | cl_theme_ followed by Rust name | Borrow scope through return. Diagnostic owner retains selected error |
 | bind::{fold, profiles, bind, Lowering} | cl_theme_fold, cl_theme_profiles, cl_theme_entry_index, cl_theme_bind, ClLowering | Job owns retry list, profile queue, folded entries and sink |
-| Refusals::{push, span}, Sink::{said, plan, stacks, cx} | cl_theme_push, cl_theme_token_span, cl_theme_said, cl_theme_plan, cl_theme_stacks, edit ClLowerCx | Explicit job storage replaces trait dispatch |
+| Refusals::{push, span}, Sink::{said, plan, stacks, cx} | cl_theme_push, cl_theme_location, cl_theme_token_span, cl_theme_said, cl_theme_plan, cl_theme_stacks, edit ClLowerCx | Explicit job storage replaces trait dispatch |
 | retained::{DesignScan, scan} | ClDesignScan, cl_theme_retained_scan, cl_theme_retained_inputs, cl_theme_commit_scan | Consume offered scan once. Capture owns declared fonts, views, carried rows, read and grouped rows until release |
 | scan::{Synthetic, Said, Read} | ClSynthetic, ClScanSaid, ClRead | Job owns literal occurrences, roots, folded names, computed flags and leftovers |
 | Read::{of_lite, of, bind} | cl_theme_view_walk, cl_theme_class_rows, cl_theme_literal_owners, cl_theme_scan_read | Read owns unbound literals, bound result owns new candidates and words |
@@ -71,7 +71,7 @@ for audit cases m1, m2 and m9. This negative suite must produce exactly
 the requested test failures with a complete version 2 JSON report.
 A new sample can be forced by naming a file after mutate.
 
-cl_package_band_line takes the Rust overflow setting and returns a
+cl_theme_banded takes the Rust overflow setting and returns a
 u64. The low 32 bits are a valid line for a result below 2^32. Codes
 2^32 and 2^32 + 1 request Rust's multiplication and addition panics.
 The caller sets the flag from rustc's overflow-checks option, falling

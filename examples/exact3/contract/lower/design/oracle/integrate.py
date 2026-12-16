@@ -51,7 +51,7 @@ def bypass(results):
     trace=work/'reached_adapted'
     def exe(name): return (trace/name).read_text().splitlines()[0]
     targets={'lower':[regression,'--test-threads=1'],
-             'public':[exe('cl_package_band_line')],
+             'public':[exe('cl_theme_banded')],
              'private':[exe('cl_theme_number_tokens'),'design_','--nocapture','--test-threads=1']}
     def attempt(suite,name='',control=''):
         marker.unlink(missing_ok=True)

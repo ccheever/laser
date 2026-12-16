@@ -1,7 +1,7 @@
 // This helper is compiled with the exact codegen flags of the Rust caller.
 // The wrapper supplies the resolved overflow-checks option.
 pub fn banded(band: usize, line: u32) -> u32 {
-    let result = crate::ffi::cl_package_band_line(band as u32, line, cfg!(design_checked)).unwrap();
+    let result = crate::ffi::cl_theme_banded(band as u32, line, cfg!(design_checked)).unwrap();
     match result {
         0x100000000 => panic!("attempt to multiply with overflow"),
         0x100000001 => panic!("attempt to add with overflow"),
