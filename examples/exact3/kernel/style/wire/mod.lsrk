@@ -18,10 +18,10 @@ pub fn ks_reader_string(edit r: KsReader,s: Slice[u8],edit d: Slice[u64]) -> u32
 	return ks_wire_field(edit r:,s:,op: 9,id: 0,auto: false,linked: false,edit d:)
 
 pub fn ks_reader_tracks(edit r: KsReader,s: Slice[u8],edit d: Slice[u64]) -> u32:
-	return ks_reader_string(edit r:,s:,edit d:)
+	return ks_wire_grid_read(edit r:,s:,id: 37,edit d:)
 
 pub fn ks_reader_placement(edit r: KsReader,s: Slice[u8],edit d: Slice[u64]) -> u32:
-	return ks_reader_string(edit r:,s:,edit d:)
+	return ks_wire_grid_read(edit r:,s:,id: 39,edit d:)
 
 pub fn ks_writer_string(edit w: KsWriter,edit dst: Slice[u8],text: Slice[u8]) -> bool:
 	w.needed=as_u64(w.pos)+4+as_u64(text.len)

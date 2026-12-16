@@ -1,3 +1,5 @@
+from "api.lsrk" import ks_wire_patch_reserved_bits, ks_env_hooks, ks_env_hook_decode
+from "types.lsrk" import KsLineHeight
 from "color.lsrk" import KsColorTable, ks_color_pack, ks_color_valid, ks_color_set
 // The absolute caller cursor may be wider than a K slice. Check the
 // request by subtraction. Only the next bounded field enters the ABI.
@@ -66,7 +68,11 @@ fn ks_wire_dim(s: Slice[u8],id: u32,auto,linked: bool,edit dst: Slice[u64]) -> u
 		dst[5]=as_u64(y)
 		if tag==25:
 			if x>=5 or y>=4: return 6
-		else if ks_env_decode(kind: tag,x:,y:,linked:)==KS_ENV_MISSING: return 6
+		else:
+			var state: u32=0
+			if linked: state=ks_env_hooks(0)
+			let segment=ks_env_hook_decode(state:,kind: tag,plus: as_u32(a),x:,y:)
+			if segment.tag!=7: return 6
 	else if tag==24:
 		if a!=0: return 8
 		return 11
@@ -146,7 +152,9 @@ fn ks_wire_decode(op,id: u32,auto,linked: bool,s: Slice[u8],edit dst: Slice[u64]
 	if s.len<5: return ks_wire_need(edit dst:,at: 1,n: 4)
 	dst[0]=5
 	dst[3]=as_u64(s.read_u32_le(1))
-	if op==4 and (not ks_wire_num(dst[3]) or f32_from_bits(as_u32(dst[3]))<0.0): return 4
+	if op==4:
+		let h=KsLineHeight(tag:,valueBits: as_u32(dst[3]))
+		if not ks_wire_num(as_u64(h.valueBits)) or f32_from_bits(h.valueBits)<0.0: return 4
 	return 0
 
 // The variable suffix for a string or comparison is sent separately.
@@ -207,10 +215,7 @@ fn ks_wire_encode(op,tag: u32,values: Slice[u64],edit dst: Slice[u8]) -> u32:
 // the rejection for a producer with a shorter schema.
 @export_abi
 fn ks_reader_style_mask(words,reserved: Slice[u64]) -> bool:
-	if words.len!=4 or reserved.len!=4: return false
-	for i in 0..<4:
-		if (words[i]&reserved[i])!=0: return false
-	return true
+	return ks_wire_patch_reserved_bits(words:,reserved:)==0
 
 @export_abi
 fn ks_writer_dimension(sub,kind: u32,values: Slice[u64],edit dst: Slice[u8]) -> u32:
@@ -222,7 +227,7 @@ fn ks_writer_dimension(sub,kind: u32,values: Slice[u64],edit dst: Slice[u8]) -> 
 fn ks_writer_color_value(op,tag: u32,found: bool,values: Slice[u64],edit dst: Slice[u8]) -> u32:
 	if values.len<4 or (op!=10 and op!=11): return 0
 	if tag==256 and op==11: return ks_wire_encode(op:,tag:,values:,edit dst:)
-	let color=ks_color_pack(tag:,a: as_u32(values[0]),b: as_u32(values[1]),c: as_u32(values[2]),d: as_u32(values[3]))
+	let color=ks_wire_slot(ks_color_pack(tag:,a: as_u32(values[0]),b: as_u32(values[1]),c: as_u32(values[2]),d: as_u32(values[3])))
 	if not ks_color_valid(color): return 0
 	if (tag==3 or tag==4 or tag==6) and not found:
 		var zero: FixedArray[u64,4]=fixed_new()

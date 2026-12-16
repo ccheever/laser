@@ -45,8 +45,32 @@ impl<'a> Reader<'a> {
     fn k_text(&self, n: u64) -> &'a str {
         std::str::from_utf8(&self.bytes[self.pos - n as usize..self.pos]).unwrap()
     }
+    fn k_placement(&mut self, strict: bool) -> Result<GridPlacement, DecodeError> {
+        let d = self.k_fields(19)?;
+        let p = GridPlacement::parse(self.k_text(d[4]));
+        let left = p.as_ref().is_some_and(|p| p.start.is_valid());
+        let right = p.as_ref().is_some_and(|p| p.end.is_valid());
+        if !k::ks_wire_grid_accept(true, strict, p.is_some(), left, right).unwrap() {
+            return Err(DecodeError::InvalidGridSpan);
+        }
+        Ok(p.unwrap())
+    }
     fn k_color(&mut self, op: u32) -> Result<Option<ColorValue>, DecodeError> {
         let [_, _, tag, a, b, c, d] = self.k_fields(op)?;
+        if matches!(tag, 3 | 4 | 6) {
+            let text = self.k_text(b);
+            let profiles = crate::style::profiled::wire_profiles();
+            let admitted = k::ks_wire_admit_color(
+                tag as u32,
+                text.as_bytes(),
+                &profiles,
+                &mut vec![0; text.len()],
+            )
+            .unwrap();
+            if admitted != tag as u32 {
+                return Err(DecodeError::BadColorValue(tag as u8));
+            }
+        }
         Ok(Some(match tag {
             256 => return Ok(None),
             0 => ColorValue::Fixed(Color(a as u32)),
@@ -104,6 +128,12 @@ impl<'a> Reader<'a> {
     }
 }
 impl Writer {
+    fn k_grid(&mut self, placement: bool, text: &str) {
+        let mut bytes = vec![0; text.len() + 4];
+        let n = k::ks_wire_grid_write(placement, text.as_bytes(), &mut bytes).unwrap();
+        assert_eq!(n, bytes.len() as u64);
+        self.bytes(&bytes)
+    }
     fn k_append(&mut self, op: u32, tag: u32, v: [u64; 4]) {
         let mut bytes = [0; 32];
         let n = match op {
@@ -142,14 +172,17 @@ impl Writer {
                 5
             }
             Some(ColorValue::Platform(id)) => {
+                v[0] = id as u64;
                 payload = crate::style::roles::platform(id).map(|v| v.text.to_string());
                 3
             }
             Some(ColorValue::Wide(id)) => {
+                v[0] = id as u64;
                 payload = crate::style::wide::wide(id).map(|v| v.text.to_string());
                 4
             }
             Some(ColorValue::Profiled(id)) => {
+                v[0] = id as u64;
                 payload = crate::style::profiled::profiled(id).map(|v| v.text.to_string());
                 6
             }
@@ -159,7 +192,10 @@ impl Writer {
         assert_ne!(n, 0);
         self.bytes(&bytes[..n as usize]);
         if let Some(text) = payload {
-            self.string(&text)
+            let mut buf = vec![0; text.len()];
+            let n = k::ks_wire_resource(tag, v[0] as u32, text.as_bytes(), &mut buf).unwrap();
+            assert_eq!(n, buf.len() as u64);
+            self.string(std::str::from_utf8(&buf).unwrap())
         }
     }
 }

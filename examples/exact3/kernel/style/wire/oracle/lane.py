@@ -36,12 +36,13 @@ def install(folder):
             runpy.run_path(str(here/"overlay.py"))["apply"](dest)
         else:
             for group in writers.entries():
-                if group.parent.name in ("calc","shapes","colors","roles","grid","timelines","svg","gradients","effects","properties_text","wire"):
+                if group.parent.name in ("environment","calc","shapes","colors","roles","grid","timelines","svg","gradients","effects","properties_text","wire"):
                     runpy.run_path(str(group/"overlay.py"))["apply"](dest)
                     c.stage.setdefault("adapters",[]).append(group.parent.name)
                     if (group/"observe.py").exists(): runpy.run_path(str(group/"observe.py"))["install"](root,True)
                     if (group/"access.rs").exists() and group.parent.name!="wire":
                         with (root/"src/style.rs").open("a") as f: f.write("\n"+(group/"access.rs").read_text())
+            writers.join_cell_tree(dest)
         if mode!=["slice"]:
             path=root/"src/position_try.rs"
             tests=path.read_text().split("#[cfg(test)]",1)[1]
@@ -61,9 +62,11 @@ def bindings():
     abi.mkdir(parents=True)
     src = work/"style.lsrk"
     # Build the actual joined production library for the integration run.
-    from groups import prepare,declared
-    body=wire["code"]() if mode==["slice"] else c.production(prepare(work,report.setdefault("groups",{}),False))
+    from groups import declared
+    from join import joined, publish
+    body=wire["code"]() if mode==["slice"] else joined(c,report.setdefault("groups",{}))
     declared(body)
+    if mode!=["slice"]: publish(body, work/"api.lsrk")
     src.write_text(body)
     c.stage = report["rung1"]
     c.stage["sha256"] = hashlib.sha256(src.read_bytes()).hexdigest()
@@ -148,7 +151,7 @@ def skips():
     trace.write_text("")
     positive = run(exe,env=dict(KS_TRACE_PATH=str(trace)))
     seen = {x for x in trace.read_text().splitlines() if x.startswith(("ks_wire","ks_row_json","ks_reader","ks_writer"))}
-    required = set(re.findall(r"(?:k|laser_style)::(ks_\w+)\(", "".join(
+    required = {"ks_wire_comparison"} | set(re.findall(r"(?:k|laser_style)::(ks_\w+)\(", "".join(
         (here/name).read_text() for name in ("adapter/motion.inc","codec.inc","overlay.py","json.inc","dim.inc"))))
     assert positive == (here/"vectors.txt").read_text()
     for switch,label in (("KS_SKIP_K","skipped"),("KS_REPLACE_K","replaced")):
@@ -229,7 +232,8 @@ def main():
     skips()
     c.stage=report["rung2"]
     runpy.run_path(str(here/"generated.py"))["generated"](c.cargo,stock,c.stage,env)
-    c.stage["mutations"]=writers.mutation_pass(here,wire["code"](),wire["tests"](),run,las,c.arms,work)
+    from audit import fault_tests
+    c.stage["mutations"]=fault_tests(wire,c,writers)
     print(len(c.stage["mutations"]["refused"]), "seeded changes refused")
 
 

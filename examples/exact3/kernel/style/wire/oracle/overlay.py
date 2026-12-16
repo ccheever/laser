@@ -15,6 +15,12 @@ def apply(dest):
     module.write_text(module.read_text().replace('pub mod codec;','#[path="k_codec.rs"] pub mod codec;'))
     s=(home/'codec.rs').read_text()
     for name,body in [
+        ("tracks_for_style","""let d=self.k_fields(18)?;
+        let t=GridTracks::parse_wire(self.k_text(d[4]));
+        if !k::ks_wire_grid_accept(false,false,t.is_some(),false,false).unwrap(){return Err(DecodeError::InvalidGridTrack)}
+        Ok(t.unwrap())"""),
+        ("placement_for_style","self.k_placement(false)"),
+        ("placement","self.k_placement(true)"),
         ('bytes','''let end=k::ks_wire_take(self.pos as u64,self.bytes.len() as u64,n as u64).unwrap();
         if end==u64::MAX{return Err(DecodeError::Truncated{needed:n,available:self.remaining()})}
         let chunk=&self.bytes[self.pos..end as usize];self.pos=end as usize;Ok(chunk)'''),
@@ -48,6 +54,8 @@ def apply(dest):
         s=replace(s,name,"Ok("+cast+")","impl<'a> Reader")
         s=replace(s,name,f"self.k_append({op},0,[{bits},0,0,0])","impl Writer")
     for name,body in [
+        ('tracks','self.k_grid(false,t.css())'),
+        ('placement','self.k_grid(true,&p.css())'),
         ('bytes','''for part in b.chunks(u32::MAX as usize){
             let start=self.buf.len();
             self.buf.resize(start+part.len(),0);
@@ -86,3 +94,18 @@ def apply(dest):
     p=src/'row_json.rs'
     s=p.read_text()
     p.write_text(s[:s.index('fn num(')]+(here/'json.inc').read_text()+s[s.index('#[cfg(test)]'):])
+    profiles=src/"style/profiled.rs"
+    with profiles.open('a') as f:
+        f.write("""
+pub(crate) fn wire_profiles()->Vec<u8>{
+    DECLARED.with(|d|d.borrow().iter().flat_map(|(s,_,_)|
+        (s.len() as u32).to_le_bytes().into_iter().chain(s.bytes())).collect())
+}
+""")
+    # Borrow the tree only after calc's canonical validation. The same
+    # registration supplies encode, CSS, and subsequent value reads.
+    bridge=src/"style/calc/bridge.rs"
+    if bridge.exists():
+        body=bridge.read_text()
+        if "ks_calc_hold(&pairs, &mut data)" in body:
+            bridge.write_text(body.replace("ks_calc_hold(&pairs, &mut data)","ks_wire_comparison(&pairs, &mut data)"))

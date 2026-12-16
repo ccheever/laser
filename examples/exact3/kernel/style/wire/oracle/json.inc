@@ -222,24 +222,33 @@ pub fn row_json(row: StyleId, v: RowValue<'_>, out: &mut String) {
         }
     };
     let mut buf = vec![0; 80];
+    // A chunk can expand sixfold. Keep every borrowed window and
+    // output within the u32 slice ABI, even for a very long String.
+    let mut start = 0;
     loop {
+        let end = text.floor_char_boundary((start + (1 << 20)).min(text.len()));
+        let window = tag | (u32::from(start != 0) << 8) | (u32::from(end != text.len()) << 9);
         let n = laser_style::ks_row_json_row_json(
             row.bit(),
-            tag,
+            window,
             sub,
             kind,
             lanes[0],
             lanes[1],
             lanes[2],
             found,
-            text.as_bytes(),
+            &text.as_bytes()[start..end],
             &mut buf,
         )
         .unwrap() as usize;
         assert!(n > 0);
         if n <= buf.len() {
             out.push_str(std::str::from_utf8(&buf[..n]).unwrap());
-            return;
+            if end == text.len() {
+                return;
+            }
+            start = end;
+            continue;
         }
         buf.resize(n, 0)
     }

@@ -28,6 +28,7 @@ for name in inputs:
     assert body.count(original)==1,name
     (work/"original").write_text(original)
     (work/"replay").write_text(body+fixture)
+    (work/(name+".tsv")).unlink(missing_ok=True)
     cmd=["kmutate",name,"--root",".","--jobs","2","--max","40","--run","python3 -B oracle/sweep.py","--out",str(work/(name+".tsv"))]
     env=dict(os.environ,KS_SWEEP_INPUT=str(work),KS_SWEEP_FILE=name)
     ret=subprocess.run(cmd,cwd=here.parent,env=env)

@@ -315,3 +315,77 @@ fn test_ks_wire_at_capacity() -> bool:
 	bytes[0]=78
 	if ks_wire_json_dimension(id: 0,tag: 8,kind: 10,a: 0,b: 0,c: 0,text: b"",edit dst: bytes.as_mut_slice())!=0 or bytes[0]!=78: return false
 	return ks_wire_dimension_tag(tag: 10,kind: 0)==255
+
+@export_abi
+fn test_ks_wire_windowed_text() -> bool:
+	var b: FixedArray[u8,12]=fixed_new()
+	for i in 0..<37:
+		let n=ks_row_json_row_json(id: 0,row: 512+i,sub: 3,kind: 0,a: 0,b: 0,c: 0,found: true,text: b"a",edit dst: b.as_mut_slice())
+		if i==0 or i==28 or i==29 or i==31 or i==33 or i==34 or i==35:
+			if n!=0: return false
+		else if n!=2 or not b.as_slice().eq_at(0,b"\"a"): return false
+	if ks_row_json_row_json(id: 0,row: 800,sub: 0,kind: 0,a: 0,b: 0,c: 0,found: true,text: b"\n",edit dst: b.as_mut_slice())!=2: return false
+	if not b.as_slice().eq_at(0,b"\\n"): return false
+	if ks_row_json_row_json(id: 0,row: 284,sub: 9,kind: 0,a: 0,b: 0,c: 0,found: true,text: b"\x01",edit dst: b.as_mut_slice())!=7: return false
+	return b.as_slice().eq_at(0,b"\\u0001\"")
+
+@export_abi
+fn test_ks_wire_raw_model() -> bool:
+	var rows: FixedArray[f64,20]=fixed_new()
+	var dst: FixedArray[u8,22]=fixed_new()
+	rows[0]=1.0
+	rows[3]=u32_to_f64(0xffc00042)
+	rows[4]=u32_to_f64(0x80000000)
+	rows[5]=u32_to_f64(0x7fc00003)
+	rows[11]=8.0
+	if ks_wire_write_motion(mode: 257,rows: rows.as_slice(),names: b"",edit dst: dst.as_mut_slice())!=22: return false
+	if not dst.as_slice().eq_at(5,b"\x42\x00\xc0\xff\x00\x00\x00\x80\x00\x03\x00\xc0\x7f"): return false
+	if ks_wire_write_motion(mode: 256,rows: rows.as_slice(),names: b"",edit dst: dst.as_mut_slice())!=11: return false
+	return dst.as_slice().eq_at(2,b"\x42\x00\xc0\xff\x00\x00\x00\x80\x00")
+
+@export_abi
+fn test_ks_wire_component_fields() -> bool:
+	var buf: FixedArray[u8,80]=fixed_new()
+	var data: FixedArray[u64,6]=fixed_new()
+	if ks_wire_dimension_model(code: 29,a: 0,b: 0,c: 0)!=0xffffffff: return false
+	if ks_wire_dimension_model(code: 7,a: 1,b: 2,c: 0)!=4: return false
+	if ks_wire_dimension_model(code: 13,a: 1,b: 15,c: 16)!=0xffffffff: return false
+	if ks_wire_dimension_model(code: 23,a: 1,b: 0,c: 0)!=2312: return false
+	if ks_wire_dimension_model(code: 25,a: 1,b: 4,c: 3)!=197638: return false
+	if ks_wire_dimension_model(code: 24,a: 0,b: 0,c: 0)!=9: return false
+	if ks_wire_dimension_model(code: 28,a: 0,b: 0,c: 0)!=513: return false
+	if ks_wire_dimension_model(code: 6,a: 0,b: 0,c: 0)!=196613: return false
+	if ks_wire_dimension_model(code: 2,a: 0,b: 0,c: 0)!=3: return false
+	if ks_wire_dimension_model(code: 0,a: 0,b: 0,c: 0)!=0: return false
+	if ks_wire_grid_write(placement: false,text: b"auto",edit dst: buf.as_mut_slice().take_mut(7))!=8: return false
+	if ks_wire_grid_write(placement: true,text: b"auto",edit dst: buf.as_mut_slice().take_mut(8))!=8: return false
+	if not buf.as_slice().eq_at(0,b"\x04\x00\x00\x00auto"): return false
+	if ks_wire_grid_write(placement: false,text: b"\xff",edit dst: buf.as_mut_slice())!=0: return false
+	for i in 0..<32:
+		let p=(i&1)!=0
+		let strict=(i&2)!=0
+		let parsed=(i&4)!=0
+		let left=(i&8)!=0
+		let right=(i&16)!=0
+		if ks_wire_grid_accept(placement: p,strict:,parsed:,left:,right:)!=(parsed and (not p or not strict or (left and right))): return false
+	let s=b"color(display-p3 1 0 0)"
+	if ks_wire_admit_color(tag: 4,text: s,profiles: b"",edit scratch: buf.as_mut_slice())!=4: return false
+	if ks_wire_admit_color(tag: 3,text: s,profiles: b"",edit scratch: buf.as_mut_slice())!=0: return false
+	if ks_wire_admit_color(tag: 6,text: b"color(--x 1 0 0)",profiles: b"",edit scratch: buf.as_mut_slice().take_mut(0))!=8: return false
+	for j in 0..<8:
+		let n=ks_wire_resource(tag: j,id: 0,text: s,edit dst: buf.as_mut_slice())
+		if j==3 or j==4 or j==6:
+			if n!=as_u64(s.len) or not buf.as_slice().eq_at(0,s): return false
+		else if n!=0: return false
+	var tree: FixedArray[u64,2]=fixed_new()
+	tree[0]=256
+	if ks_wire_comparison(tree: tree.as_slice(),edit data: data.as_mut_slice().take_mut(3))!=0: return false
+	if ks_wire_comparison(tree: tree.as_slice().take(1),edit data: data.as_mut_slice())!=0: return false
+	return (ks_wire_comparison(tree: tree.as_slice(),edit data: data.as_mut_slice())>>32)==2 and data[2]==256
+// Exercise invalid projections that cannot come from Rust's typed enums.
+@export_abi
+fn test_ks_wire_invalid_window() -> bool:
+	var buf: FixedArray[u8,16]=fixed_new()
+	if ks_wire_dimension_tag(tag: 5,kind: 4)!=255: return false
+	if ks_row_json_row_json(id: 0,row: 1056,sub: 0,kind: 0,a: 0,b: 0,c: 0,found: true,text: b"z",edit dst: buf.as_mut_slice())!=0: return false
+	return ks_row_json_row_json(id: 0,row: 544,sub: 0,kind: 0,a: 0,b: 0,c: 0,found: true,text: b"",edit dst: buf.as_mut_slice())==0

@@ -1,3 +1,4 @@
+model.lsrk
 codec.lsrk
 animation.lsrk
 row_json.lsrk

@@ -10,8 +10,9 @@ fn ks_wire_pair(edit dst: Slice[u8],pos: u64,b: u32) -> u64:
 	let p=num_byte(edit dst:,pos:,c: ks_wire_hex((b>>4)&15))
 	return num_byte(edit dst:,pos: p,c: ks_wire_hex(b&15))
 
-fn ks_wire_quote(text: Slice[u8],edit dst: Slice[u8]) -> u64:
-	var p=num_byte(edit dst:,pos: 0,c: 34)
+fn ks_wire_quote_chunk(first,last: bool,text: Slice[u8],edit dst: Slice[u8]) -> u64:
+	var p: u64=0
+	if first: p=num_byte(edit dst:,pos: 0,c: 34)
 	for i in 0..<text.len:
 		let c=as_u32(text[i])
 		if c==34 or c==92:
@@ -24,7 +25,11 @@ fn ks_wire_quote(text: Slice[u8],edit dst: Slice[u8]) -> u64:
 			p=num_bytes(edit dst:,pos: p,s: b"\\u00")
 			p=ks_wire_pair(edit dst:,pos: p,b: c)
 		else: p=num_byte(edit dst:,pos: p,c:)
-	return num_byte(edit dst:,pos: p,c: 34)
+	if last: p=num_byte(edit dst:,pos: p,c: 34)
+	return p
+
+fn ks_wire_quote(text: Slice[u8],edit dst: Slice[u8]) -> u64:
+	return ks_wire_quote_chunk(first: true,last: true,text:,edit dst:)
 
 fn ks_wire_rgba(edit dst: Slice[u8],pos: u64,v: u32) -> u64:
 	var p=num_byte(edit dst:,pos:,c: 35)
@@ -177,7 +182,16 @@ fn ks_wire_json_color(color: KsPackedColor,found: bool,text: Slice[u8],edit dst:
 @export_abi
 fn ks_row_json_row_json(id,row,sub,kind: u32,a,b,c: u64,found: bool,text: Slice[u8],edit dst: Slice[u8]) -> u64:
 	facets fuel
-	if row>36 or not num_utf8(text): return 0
+	if not num_utf8(text): return 0
+	// Long CSS and enum strings arrive in UTF-8 windows. Bits 8
+	// and 9 mark a preceding and a following window respectively.
+	if row>36:
+		let base=row&255
+		if row>1023 or base>36 or text.len==0: return 0
+		let css=(base>0 and base<28) or base==32 or base==36
+		let named=base==30 and sub>=3 and sub<=6 and found
+		if not css and not named and not (base==28 and sub==9): return 0
+		return ks_wire_quote_chunk(first: (row&256)==0,last: (row&512)==0,text:,edit dst:)
 	if row==28: return ks_wire_json_dimension(id:,tag: sub,kind:,a:,b:,c:,text:,edit dst:)
 	if row==30:
 		let color=ks_color_pack(tag: sub,a: as_u32(a),b: as_u32(b),c: as_u32(c),d: kind)

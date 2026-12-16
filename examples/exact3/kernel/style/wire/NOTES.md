@@ -11,6 +11,7 @@ unchanged. The motion provider selects intact declarations
 from the vendored animation, transition, property and easing
 files.
 
+Historical integration issues at 31a620780c are resolved by the new join.
 At 31a620780c the root shared.waiting check still expects cells.rs to
 be partial. Refresh SEAMS.tsv against the current ledgers. The local
 runner uses the same production join and exercises the group directly.
@@ -20,6 +21,24 @@ Some(env)) to calc::bridge::flattened. The calc bridge accepts only
 a Node reference. Please reconcile the two adapters. The wire runner
 uses the original Rust environment carrier and the joined K environment
 primitives. The original cfg(test) modules stay unchanged.
+
+At 2eb275736a storage/coverage.csv contains only the header. The lead
+generator exits at oracle/groups.py:25 with AssertionError: storage.
+Populate that ledger or point the storage ledger check at the root
+ledger. Wire uses the same group manifests and production assembly
+with the lead's shared/vendor.py module export in scratch. The new
+join uses the environment overlay with writers.join_cell_tree.
+
+ks_wire_parse_color validates a spelling and returns a KsThemeColor.
+It does not intern the spelling or return a live registry lease.
+For full K ownership please expose acquisition by validated spelling
+and the corresponding release against the platform, profile and wide
+snapshots. KsPlatformColor.text and the other resource IDs also need
+a shared lookup to lend their backing bytes by ID. The codec bridge
+still calls the component owners for those live operations.
+KsReader.pos and KsWriter.pos are u32. Keep the absolute u64 when
+advancing between windows. An escaped Rust slice and a const fn
+cannot be forwarded through the generated non-const FFI binding.
 
 ## Cursor and output
 

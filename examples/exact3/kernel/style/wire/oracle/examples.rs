@@ -47,6 +47,8 @@ fn json(id: u32, v: RowValue<'_>) {
     );
 }
 fn main() {
+    large_and_unvalidated();
+    shared_fields();
     motion();
     for i in 0..=255 {
         let mut out = String::new();
@@ -435,5 +437,67 @@ fn motion() {
                 check(1, &b[..n])
             }
         }
+    }
+}
+
+// Two carriers outside the bounded reader corpus. Exercise the public
+// writer directly and split an enum spelling inside a UTF-8 character.
+fn large_and_unvalidated() {
+    use exact_motion::{Animation, Animations, Easing};
+    let a = Animation {
+        duration: f32::from_bits(std::hint::black_box(0xffc00042)) as f64,
+        delay: -0.,
+        iterations: f32::from_bits(std::hint::black_box(0x7fc00003)) as f64,
+        easing: Easing::Linear,
+        ..Animation::default()
+    };
+    let mut w = Writer::new();
+    w.animations(&Animations(vec![a]));
+    assert_eq!(
+        &w.as_slice()[5..18],
+        b"\x42\x00\xc0\xff\x00\x00\x00\x80\x00\x03\x00\xc0\x7f"
+    );
+    static NAME: std::sync::LazyLock<String> = std::sync::LazyLock::new(|| {
+        let mut name = "a".repeat((1 << 20) - 1);
+        name.push_str("😀\n");
+        name
+    });
+    let mut out = String::from("start");
+    row_json::row_json(StyleId::Width, RowValue::Enum(NAME.as_str()), &mut out);
+    let body = out
+        .strip_prefix("start\"")
+        .unwrap()
+        .strip_suffix("😀\\n\"")
+        .unwrap();
+    assert_eq!(body.len(), (1 << 20) - 1);
+    assert!(body.bytes().all(|b| b == b'a'));
+}
+
+fn shared_fields() {
+    let tracks = GridTracks::parse("minmax(80px, 1fr)").unwrap();
+    let placement = GridPlacement::parse("2 / span 10000").unwrap();
+    let mut w = Writer::new();
+    w.tracks(&tracks);
+    w.placement(&placement);
+    let mut r = Reader::new(w.as_slice());
+    assert_eq!(r.tracks().unwrap(), tracks);
+    assert_eq!(r.placement().unwrap(), placement);
+    assert!(r.is_empty());
+    let dim = Dimension::parse_calc("max(3px, 5%)").unwrap();
+    let mut w = Writer::new();
+    w.dimension(dim.clone());
+    assert_eq!(w.as_slice()[0], 24);
+    let mut r = Reader::new(w.as_slice());
+    assert_eq!(r.dimension(StyleId::Width, true).unwrap(), dim);
+    let mut text = String::new();
+    row_json::row_json(StyleId::Width, RowValue::Dimension(dim), &mut text);
+    assert!(text.contains("max("));
+    for c in [
+        style::roles::parse_platform("-exact-platform-color(red)").unwrap(),
+        style::wide::parse_wide("color(display-p3 1 0 0)").unwrap(),
+    ] {
+        let mut w = Writer::new();
+        w.color_value(c);
+        assert_eq!(Reader::new(w.as_slice()).color_value().unwrap(), c);
     }
 }

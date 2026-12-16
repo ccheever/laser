@@ -1,10 +1,9 @@
 use super::codec::{Reader, Writer};
 use crate::DecodeError;
 use exact_motion::{
-    animation::Keyframe, Animation, AnimationError as A, Animations, Direction, Easing,
-    EasingError as E, FillMode, Keyframes, LinearStop, Property, SpringConfig, SpringError as S,
-    StepPosition, TimingFunction, Transition, TransitionError as T, TransitionProperty,
-    Transitions, Value,
+    Animation, AnimationError as A, Animations, Direction, Easing, EasingError as E, FillMode,
+    Keyframes, LinearStop, Property, SpringConfig, SpringError as S, StepPosition, TimingFunction,
+    Transition, TransitionError as T, TransitionProperty, Transitions, Value, animation::Keyframe,
 };
 
 fn easing_error(code: u64) -> E {
@@ -113,6 +112,10 @@ fn timing(c: &[f64]) -> TimingFunction {
     }
 }
 
+// Project each numeric lane once, including the payload of a NaN.
+fn raw(x: f64) -> f64 {
+    (x as f32).to_bits() as f64
+}
 fn pack_curve(curves: &mut Vec<f64>, e: &Easing) {
     let mut fields = [0.; 8];
     match e {
@@ -121,7 +124,9 @@ fn pack_curve(curves: &mut Vec<f64>, e: &Easing) {
         Easing::EaseIn => fields[0] = 2.,
         Easing::EaseOut => fields[0] = 3.,
         Easing::EaseInOut => fields[0] = 4.,
-        Easing::CubicBezier { x1, y1, x2, y2 } => fields = [5., 0., 0., *x1, *y1, *x2, *y2, 0.],
+        Easing::CubicBezier { x1, y1, x2, y2 } => {
+            fields = [5., 0., 0., raw(*x1), raw(*y1), raw(*x2), raw(*y2), 0.]
+        }
         Easing::Steps { count, position } => {
             fields = [
                 6.,
@@ -139,7 +144,7 @@ fn pack_curve(curves: &mut Vec<f64>, e: &Easing) {
             fields[7] = stops.len() as f64;
             curves.extend(fields);
             for s in stops {
-                curves.extend([s.input, s.output])
+                curves.extend([raw(s.input), raw(s.output)])
             }
             return;
         }
@@ -149,9 +154,16 @@ fn pack_curve(curves: &mut Vec<f64>, e: &Easing) {
 fn pack_timing(curves: &mut Vec<f64>, t: &TimingFunction) {
     match t {
         TimingFunction::Easing(e) => pack_curve(curves, e),
-        TimingFunction::Spring(s) => {
-            curves.extend([8., 0., 0., s.stiffness, s.damping, s.mass, 0., 0.])
-        }
+        TimingFunction::Spring(s) => curves.extend([
+            8.,
+            0.,
+            0.,
+            raw(s.stiffness),
+            raw(s.damping),
+            raw(s.mass),
+            0.,
+            0.,
+        ]),
     }
 }
 
@@ -256,10 +268,6 @@ impl Writer {
         rows.resize(12, 0.);
         pack_timing(&mut rows, t);
         rows[11] = (rows.len() - 12) as f64;
-        let c = &mut rows[12..];
-        for i in (3..7).chain(8..c.len()) {
-            c[i] = (c[i] as f32).to_bits() as f64;
-        }
         self.append_motion(2, &rows, &[])
     }
     /// Borrow transition payloads for one K write.
@@ -272,13 +280,23 @@ impl Writer {
                 TransitionProperty::Property(p) => p as u8,
             };
             rows.extend([
-                p as f64, 0., e.duration, e.delay, 0., 0., 0., 0., 0., 0., 0.,
+                p as f64,
+                0.,
+                raw(e.duration),
+                raw(e.delay),
+                0.,
+                0.,
+                0.,
+                0.,
+                0.,
+                0.,
+                0.,
             ]);
             let at = rows.len();
             pack_timing(&mut rows, &e.timing);
             rows[at - 1] = (rows.len() - at) as f64;
         }
-        self.append_motion(0, &rows, &[])
+        self.append_motion(256, &rows, &[])
     }
     /// Borrow the motion model, keeping light and dark lists separate.
     pub fn animations(&mut self, a: &Animations) {
@@ -291,9 +309,9 @@ impl Writer {
             rows.extend([
                 names.len() as f64,
                 e.name.len() as f64,
-                e.duration,
-                e.delay,
-                e.iterations,
+                raw(e.duration),
+                raw(e.delay),
+                raw(e.iterations),
                 e.direction as u8 as f64,
                 e.fill as u8 as f64,
                 e.paused as u8 as f64,
@@ -310,14 +328,14 @@ impl Writer {
                     i
                 });
                 rows.extend([
-                    f.offset,
+                    raw(f.offset),
                     curve as f64,
                     values.len() as f64,
                     f.values.len() as f64,
                     f.dark.len() as f64,
                 ]);
                 for (p, v) in f.values.iter().chain(&f.dark) {
-                    values.extend([*p as u8 as f64, v.x, v.y, v.z, v.w, 0.]);
+                    values.extend([*p as u8 as f64, raw(v.x), raw(v.y), raw(v.z), raw(v.w), 0.]);
                 }
             }
             rows[at - 2] = values.len() as f64;
@@ -325,6 +343,6 @@ impl Writer {
             rows.extend(values);
             rows.extend(curves);
         }
-        self.append_motion(1, &rows, &names)
+        self.append_motion(257, &rows, &names)
     }
 }
