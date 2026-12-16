@@ -1,11 +1,20 @@
-# Queue evidence limits
+# Vulkan queue ownership and replay
 
-K decides the confirmed completion prefix, inspection stop, retirement count and legacy view releases, fault publication prefix and offscreen target admission. Rust supplies typed driver statuses, table state and serials. The oracle compares the original reap, publish_faults and offscreen_target implementations on these snapshots.
+**Type** Research
+**Status** Draft
+**Systems** Laser K and Exact3 GPU
+**Author** Codex
+**Date** 2026-12-15
 
-The live GraphicsQueue needs a native Context and integrated command, allocation and presentation owners. Qualification, cancellation and re-creation require a real supported driver. The host manifest path also needs the full manifest decoder and shader registration, which these typed snapshots do not exercise.
+## Scope and findings
 
-The host check is reproducible from the Rust workspace with the command in
-README.md. Only the rows with measured K comparisons receive rung 2.
+[observed] Three source files have partial differential evidence. The
+four physical test files remain untouched. See [coverage](coverage.csv).
+The crate is disabled on this host. The harness copies selected Rust
+bodies from the pin into isolated test crates, supplies deterministic
+effects and compares outcomes with K. The comparisons cover individual
+decisions. The full GraphicsQueue and its dependent still need a live
+test through the lead's adapter.
 
 Failure at the second or third inspection publishes older completions
 and still retires eligible objects. A trace-held completion does not advance
@@ -19,8 +28,8 @@ cover the snapshot oracle. The named workload in README uses the same
 208-byte, three-flight row on both sides with six retirements. The
 [21 pairs](baseline.json) give a K/Rust median of 1.032 with a seeded
 95% paired bootstrap interval of 0.994–1.166. Repeat Rust/Rust gives
-1.064 (0.961–1.126). Neither loop allocates per call. Process peak RSS
-includes startup and prechecks. Both arms first compare all 26 words.
+1.064 (0.961–1.126). Neither loop allocates per call. Median peak RSS was 2,555,904 bytes in each arm,
+including startup and prechecks. Both arms first compare all 26 words.
 The initial harness accidentally included the bypass variable lookup
 and an unoptimized test binding. Its 5.87 ratio measured instrumentation.
 The recorded run compiles the untouched generated binding with rustc -O.
@@ -51,7 +60,7 @@ the release argument. Both normal and interrupted runs compare operation
 order, targets, replies completed, ownership counts and progress. Guards
 check ticket exhaustion and stale completions. The close and recovery
 rows occupy 168 and 120 bytes. A late failed finish consumes earlier
-completed work. The compare does not time native waits or allocator costs.
+completed work. This comparison excludes native waits or allocator costs.
 
 [inferred] Keep the explicit request protocol. Using a bounded scalar loop
 for the name decoder also bounds a deliberately damaged progress step.
@@ -81,3 +90,72 @@ points testable. A shared typed owner is still preferable to reusing
 integer slots for unrelated lifetimes. Test that as a library composition
 before any syntax changes. The completion benchmark remains the sole
 timed workload and does not license replacing native submission.
+
+## Session, projection and registration
+
+[observed] The [session harness](oracle/session.in) stages from_context
+with context and table doubles. It runs the counter macro in debug mode
+with overflow checks disabled to compare wrapping updates. It checks
+identity, capability flags, loss, launch failures and warm-cache reasons.
+Cache bytes and validation messages remain with the native providers.
+The session projection takes 224 bytes including the query and answer.
+
+[observed] A million seeded pairs compare one property name and one
+manifest each. The two host entries share a generator. A separate
+[projection](bundle/projection.lsrk) walks verified records in borrowed
+storage. It requires nine words plus five per module. The registration
+controller takes 22 words, nine per input or retained artifact and one
+per staged module. It validates limits before creation, stages leases
+privately and unwinds on failure. Input order and exact key and artifact
+interning are caller obligations. The harness uses synthetic artifacts
+and driver responses. It cannot certify a real baked shader.
+
+[inferred] Repeated manifest walks could be avoided by retaining offsets
+and lengths with an immutable loan. Measure that tradeoff with real
+assets and check lifetime through device recovery. The K loops need
+explicit capacity checks. The protocol currently expresses the checks
+without changing K syntax.
+
+## Composing shared owners
+
+[observed] A separate [trial](oracle/owner.py) joins published handle
+rows, objects, flights, command classification, presentation and submit
+logic. It exercises the handle table's actual commit and cancellation
+paths. The candidate roots are tokens. A submission lost at the driver
+boundary keeps its staged objects on the retirement list. A normal
+refusal cancels the handles without appending a flight. A successful
+no-work frame leaves hazards untouched. Eight u32 words track the
+transaction alongside caller storage. The full descriptor table and
+the removal of destroyed objects from native hazard tracking still
+require the finished frame reader and object owners.
+
+[observed] The first commit sweep allowed seven changes. The new guards
+distinguish capacity from the policy limit and verify empty batches,
+hazard preservation and the absence of retirement on acceptance. A
+second sweep exposed two gaps when capacity exactly matches the limit
+and a count exceeds its loan on a successful frame. Both have tests.
+Local record arrays accepted a direct loan but rejected a mutable prefix.
+An explicit checked count now allows zero staged objects in spare storage.
+
+[inferred] The shared K records make the commit rules easier to inspect
+than the scalar requests. They also require staging imports separately
+from the aggregate build. Test a single long-lived typed queue with real
+providers before changing the language. There is no proposed language
+change or sub-RFC. The lane forbids reviewers and outside calls. The
+Astra 6.3, Fable and Neon design seats remain open.
+
+## Reproduction limits
+
+[observed] Early Rust staging failures included E0433 for a crate-root
+super path and E0425, E0432 and E0433 after a test clock shadowed std.
+Nesting the fixture and qualifying the imports fixed them. The generated
+K trace mixed spaces and tabs and was rejected. It now emits tabs.
+The first host mutation run left five survivors and two timeouts. A
+bounded decoder loop, short loans and private census cases made progress
+and rejection observable. The remaining equivalent edits are listed in
+[the mutation ledger](mutation-survivors.tsv).
+
+[inferred] Keep the shipping Rust path. A full timing run needs a
+supported driver and the lead's adapter. Include actual waits, allocation
+and peak retained memory for acceptance, refusal, loss and recovery.
+Profile the integrated queue separately before repeating the comparisons.

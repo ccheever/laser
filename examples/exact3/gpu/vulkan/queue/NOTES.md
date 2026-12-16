@@ -38,6 +38,28 @@ word 1 publishes error text, 2 discards a short loan. Lower word is byte
 count. Set pinned independently of the pin's length. The baked census is
 constant K data. The checker compares it with the Rust fixture.
 
+Keep owner/commit.lsrk on the separate record graph in oracle/owner.py.
+The consumer imports the device handles and shared object records.
+Before submission lend a matching queue generation, handle table, staged
+objects, flights and retirement storage. The eight state words carry
+flight and retired counts, first staged row, candidate object, pass and
+hazard roots, consumed flag and staged count. Call gv_queue_reserve first.
+If three flights are pending, update the count after settlement. Pass
+the terminal submit result and the same loans to gv_queue_commit once.
+Discard private storage on ordinary rollback. Retain the uncertainty
+list until closure. The trial assumes validated table rows, separate
+candidate roots and a stable generation. It does not parse commands.
+
+The root build stopped twice with the following diagnostic.
+
+    workers/join.txt omits ['workers/compiler.lsrk', 'workers/compiler_owner.lsrk', 'workers/handoff.lsrk', 'workers/warm_queue.lsrk']
+
+Please coordinate the workers manifest with its owner. Also check the
+admission manifest for image, maps, property, select and stream before
+rebuilding. A scratch copy containing only the 50 declared sources and
+the fixed providers built on both targets. This leaves the live build
+open. No extra schema edits are needed for these tests.
+
 ## Ordered delivery
 
 The poll row stores generation, completed serial, loss token, flight,
