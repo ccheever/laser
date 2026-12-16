@@ -411,6 +411,8 @@ pub fn test_lx_compile() -> bool:
   if not output.as_slice().eq_at(0,expected): return false
   if lx_bdf_bits(s: b"+a",x: 0)!=2560 or lx_bdf_bits(s: b"+",x: 0)!=65536: return false
   if lx_build_step(done: 0,success: true,result: 0)!=1: return false
+  if lx_build_step(done: 1,success: true,result: 0)!=2: return false
+  if lx_build_step(done: 4,success: true,result: 0)!=3 or lx_build_step(done: 5,success: true,result: 0)!=3: return false
   if lx_build_step(done: 2,success: false,result: 0)!=102: return false
   if lx_build_step(done: 3,success: true,result: 0)!=6: return false
   if lx_build_step(done: 3,success: true,result: 4294967296)!=4: return false

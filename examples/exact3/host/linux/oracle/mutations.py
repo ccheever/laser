@@ -37,6 +37,16 @@ seeds = [
     ("shape raster test_review","lx_positive(s[i+5])+%lx_positive(s[i+11])","lx_positive(s[i+5])+lx_positive(s[i+11])","review 48 "),
     ("shape inner test_review","lx_positive(s[i+4])+%lx_positive(s[i+6])","lx_positive(s[i+4])+lx_positive(s[i+6])","review 50 "),
     ("fit shape raster test_review","if sum<0 or f.y<0","if f.y<0","review 42 "),
+    # kmutate on 3214567e: frame and bdf survivors given vectors or tests.
+    ("inner test_review","not lx_less_fits(c: shape.tl,x: l,y: t) or not lx_less_fits(c: shape.tr","not lx_less_fits(c: shape.tl,x: l,y: t) and not lx_less_fits(c: shape.tr","review 57 "),
+    ("inner test_review","not lx_less_fits(c: shape.br,x: r,y: b) or not lx_less_fits(c: shape.bl","not lx_less_fits(c: shape.br,x: r,y: b) and not lx_less_fits(c: shape.bl","review 58 "),
+    ("inner test_review","if not lx_less_fits(c: shape.br,x: r,y: b) or","if false or","review 59 "),
+    ("span columns row raster test_review","not lx_fits_edge(above) or not lx_fits_edge(below)","false","review 60 "),
+    ("span columns row raster test_review","not lx_fits_edge(above) or","false or","review 60 "),
+    ("span columns row raster test_review","or not lx_fits_edge(below): return lx_bad_span()","or false: return lx_bad_span()","review 62 "),
+    ("draw_text test_review","if y<end and scale<0: return false","if y<=end and scale<0: return false","review 56 "),
+    ("scaled_size test_guard","if product>0xffffffff: return 4294967296","if false: return 4294967296","guard 4 "),
+    ("build_step","if done==1: return 2","if false: return 2","test_lx_compile"),
     # Audit round 2, H2: the 4 GiB output limit.
     ("bdf_scan_within compile_font_within compile_font test_font_cap test_font","if big: return lx_bdf_error(tag: 10","if false: return lx_bdf_error(tag: 10","test_lx_font_over_4gib"),
     ("bdf_scan_within compile_font_within compile_font test_font_cap test_font","if huge: big=true","if false: big=true","test_lx_font_over_4gib"),

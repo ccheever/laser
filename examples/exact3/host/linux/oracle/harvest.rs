@@ -829,7 +829,7 @@ fn review_cases() {
     use std::panic::{catch_unwind, set_hook, take_hook};
     let hook = take_hook();
     set_hook(Box::new(|_| {}));
-    for id in 0..=55 {
+    for id in 0..=68 {
         let result = catch_unwind(|| {
             let mut f = Frame::new(16, 12, 0x10203040);
             let mut r = Rect {
@@ -995,6 +995,48 @@ fn review_cases() {
                         inner(Rect { x: 0, y: 0, w: 10, h: 10 }, radii, [0; 4]);
                         return 0;
                     }
+                }
+                // Text at scale u32::MAX: each dot is -1 wide and draws nothing.
+                56 => {
+                    f.text("A", r.x, r.y, u32::MAX, clip, 255);
+                    return u32::try_from(f.pixels.iter().filter(|&&p| p != 0xff102030).count()).unwrap();
+                }
+                // One corner's radius less its border passes i32 while the
+                // inset still fits: top left by its left width, bottom left
+                // by its left width, bottom right by its bottom width.
+                // 63..=65: radius 4, which still fits.
+                57..=59 | 63..=65 => {
+                    let k = if id < 60 { 5 } else { 4 };
+                    let (radii, widths) = match id {
+                        57 | 63 => ([(k, k), (0, 0), (0, 0), (0, 0)], [0, i32::MAX, 0, -2_147_483_643]),
+                        58 | 64 => ([(0, 0), (0, 0), (0, 0), (k, k)], [0, i32::MAX, 0, -2_147_483_643]),
+                        _ => ([(0, 0), (0, 0), (k, k), (0, 0)], [i32::MAX, 0, -2_147_483_643, 0]),
+                    };
+                    inner(Rect { x: 0, y: 0, w: 10, h: 10 }, radii, widths);
+                    return 0;
+                }
+                // A round clip whose row offsets pass i32: above on row 0,
+                // the shape's last row on row 0, below on row 1.
+                // 66..=68: one step back, on only the rows that still fit.
+                60..=62 | 66..=68 => {
+                    let mut round = SQUARE;
+                    let shape = match id {
+                        60 => Rect { x: 0, y: i32::MIN, w: 10, h: 100 },
+                        61 => Rect { x: 0, y: -2_147_483_643, w: 10, h: -5 },
+                        62 => Rect { x: 0, y: 0, w: 10, h: -2_147_483_647 },
+                        66 => Rect { x: 0, y: -2_147_483_647, w: 10, h: 1 },
+                        67 => Rect { x: 0, y: -2_147_483_642, w: 10, h: -5 },
+                        _ => Rect { x: 0, y: 0, w: 10, h: -2_147_483_646 },
+                    };
+                    if id >= 66 {
+                        clip.rect.h = if id == 68 { 2 } else { 1 };
+                    }
+                    if id != 60 && id != 66 {
+                        round[0] = (0, 1);
+                        round[1] = (0, 1);
+                    }
+                    clip.round = Some((shape, round));
+                    r = f.bounds();
                 }
                 _ => unreachable!(),
             }
