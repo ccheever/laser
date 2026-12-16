@@ -544,3 +544,16 @@ Pass comparison keys with index in the high word.
 | `p3_impact_words(rows, start, edit dst)` | Export all remaining entries in the twelve-word input layout of pc_impacts. Start can equal length. Return count or 0xffffffff if the output would be short. |
 | `p3_face_test(persistent, front, prior_dot, initial_height)` | Test persistence, starting face and initial placement against the signed prior dot. |
 | `p3_face_keep(edit rows, row, high_face, height, covers)` | For a covered final face with negative height, append the logical key and orient the normal. Return 0 skipped, 1 appended or 2 refused. |
+
+## Known joint rows
+
+Use a second arena of `P3JointLink` from `shared/links.lsrk` with
+the operations in `shared/known.lsrk`. The provider retains the
+matching Joint3D value column.
+
+| Operation | Contract |
+|---|---|
+| `p3_known_find(rows, index)` | Search by physical index, returning length on a miss. |
+| `p3_known_store(edit rows, link)` | Require a valid value slot. Replace any previous generation at that index or insert in order. Refusal preserves the table. |
+| `p3_known_drop(edit rows, index)` | Remove the row at that physical index if present. |
+| `p3_known_same(rows, index, current, present, entity, equal_value)` | Require current rows, matching live identity and provider value equality for a true result. |

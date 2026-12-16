@@ -1149,3 +1149,12 @@ In `src/commit.rs` (353), consume retained faces in order and
 skip existing map keys. Submit the full impact batch to core's
 `pc_impacts` before the publication limit. Keep the scratch
 private until that call succeeds.
+
+## Known joint revisions
+
+### broad
+
+For `src/broadphase.rs` (1,092), use `shared/known.lsrk` with a
+separate sorted arena of `P3JointLink`. Read old endpoints before
+installing a replacement. Keep the known directory and its value
+column across failure even when the installed directory resets.
