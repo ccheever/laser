@@ -98,7 +98,8 @@ def check_faults(root, name):
             changes=[('if not data.push(dst[i]):','if (generation==41 and i==2) or not data.push(dst[i]):'),
                      ('if not cl_design_publish(', 'if generation==42 or not cl_design_publish(')]
         elif service=='timing_sites':
-            changes=[('if not names.push(pending.at(i)):', 'if span==41 or not names.push(pending.at(i)):'),
+            changes=[('not pending.push(token)', '(offsets.len==4 or not pending.push(token))'),
+                     ('if not names.push(pending.at(i)):', 'if span==41 or not names.push(pending.at(i)):'),
                      ('return sites.push(site)', 'return span!=42 and sites.push(site)')]
         elif service=='scale_batch':
             changes=[('if not values.push(', 'if item.span==42 or not values.push(')]
