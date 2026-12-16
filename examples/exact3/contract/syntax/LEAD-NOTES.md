@@ -870,3 +870,12 @@ pending in the source reader.
 Use shared/source-vendor.py for constant style files. The first
 diagnostic includes the original spelling, source and position.
 A later invalid value precedes duplicate checking in the same block.
+
+## Signature failures
+
+### parse_cases
+
+cs_source_read now reports malformed function and action signatures,
+repeated parameters, retired return syntax, writes clauses and missing
+function bodies. Repeated names use the second site and cite the first.
+Keep status 4 for refinements the source reader cannot publish yet.

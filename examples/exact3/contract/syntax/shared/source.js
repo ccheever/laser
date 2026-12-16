@@ -2,6 +2,22 @@ const assert = require("node:assert/strict")
 const fs = require("node:fs")
 const {execFileSync} = require("node:child_process")
 const cases = [
+  'fn bad(x: number): number = x\n',
+  'fn bad -> number = 1\n',
+  'fn bad(x) -> number = 1\n',
+  'fn bad(x: number -> number = 1\n',
+  'fn bad(x: number, x: number) -> number = 1\n',
+  'fn bad() number = 1\n',
+  'fn bad() -> number { 1 }\n',
+  'fn bad() -> number:\n',
+  'fn bad() -> number 1\n',
+  'fn bad() -> number =\n',
+  'fn 1() -> number = 1\n',
+  'fn bad(1: number) -> number = 1\n',
+  'component A:\n  action 1:\n    let x = 1\n',
+  'component A:\n  action go(x, x):\n    let x = 1\n',
+  'component A:\n  action go() writes count:\n    let x = 1\n',
+  'component A:\n  action go(x y):\n    let x = 1\n',
   'style Photo:\n  -exact-layout-transition="300ms ease"\n',
   'style Card:\n  border-radius=16 padding=16 gap=10\n  background-color="blue"\n',
   'style Card:\n  opacity=0.25 visible=true\n  top=-0.5 left=-0\n',

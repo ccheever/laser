@@ -2367,3 +2367,22 @@ files. 84 matched. Of the original six style stops, five now match
 and one reached a component. The remaining 20 status 4 responses
 start at 16 components, three collections and one function. No traps,
 capacity failures or comparison differences occurred.
+
+## Function and action signature failures
+
+The updated style replay passed 436 native versus Wasm comparisons
+including untouched output bytes. The sample rejected three changes
+in shared/source_styles.lsrk and three more in shared/source_duplicates.lsrk.
+
+A missing arrow, a colon introducing the return type and a bracketed
+body reach the signature cursor, which already owns the diagnostic
+messages. The source reader now passes those responses through to
+the lease. A repeated parameter carries the earlier token for the
+message. The diagnostic points to the just-consumed parameter.
+An unfinished where clause stays pending. The 16 new cases cover
+functions and actions, punctuation, typed and bare parameters,
+duplicates, writes clauses and body errors. All 397 source projections
+matched pinned Rust. Ten three-arm tests passed in 100.30 seconds.
+With extra cursor tracing in scratch, the larger run reached 85 matches
+and 19 unfinished. The retired function in camera.contract now reports
+syntax-legacy-fn-return at line 22, columns 41 through 42.

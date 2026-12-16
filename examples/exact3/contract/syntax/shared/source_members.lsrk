@@ -27,7 +27,8 @@ fn cs_source_action(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
   while true:
     let request=cs_p_signature_next(edit p:, tokens:, text:, head: start, action: true, params: stack, count:)
     if request.status==CS_SIG_ACTION: break
-    if request.status!=CS_SIG_TYPED and request.status!=CS_SIG_BARE: return CS_NONE
+    if request.status!=CS_SIG_TYPED and request.status!=CS_SIG_BARE:
+      return cs_source_signature_error(p:, tokens:, text:, edit x:, head: start, action: true, r: request, edit msg:)
     var ty=CS_NONE
     if request.status==CS_SIG_TYPED:
       x.top=count*2
