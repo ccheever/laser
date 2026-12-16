@@ -1,5 +1,64 @@
 # Independent audit response
 
+## Follow-up to the audit of 03cc742837
+
+The findings describe the reviewed revision. The following are lane
+results at the pinned Rust revision fa6a2bcc. The previous independent
+verdict remains attached to its original revision.
+
+### F1 and F2. Contract and TOML readers
+
+Before changing K I reproduced all 283,941 differences and committed
+65 additional Rust examples in d70a946bca. The old K failed 32 Contract
+answers and nine answers from each TOML reader in that fixed replay.
+K now scans Contract tokens before selecting a grammar error, handles
+import lists and aliases at token boundaries, and preserves the line
+and order of errors. TOML errors use the shared formatter and the
+typed visitor's input order, including conversions in ignored fields.
+See research.md for the intermediate failure counts.
+
+The native replay of 9f99471796 returned the same values and exact
+refusals as Rust on all three million review inputs. The hashes of the
+marked inputs and Rust responses matched the original failing subsets.
+Successful TOML outputs went through the K materializer before comparison.
+
+| Entry | Rust accepts | Rust refuses | Former differences | Remaining differences |
+| --- | ---: | ---: | ---: | ---: |
+| parse_read | 26,284 | 973,716 | 67,342 | 0 |
+| module_schema_from_toml | 318,806 | 681,194 | 112,390 | 0 |
+| protocol_schema_from_toml | 309,429 | 690,571 | 104,209 | 0 |
+
+### F3. Observable adapter answers
+
+The scratch binding can change the result after the native call.
+The gate requires a change visible through the adapter for each
+entry. Status-only calls use a changed status. Both TOML readers
+must return a changed, valid package ID through the public method.
+An aliased Rust fallback still passed the 34 original schema tests
+and all 44 markers. It failed the package ID check. A separate
+control for each of 75 native bindings substitutes the matching
+fresh Rust bytes after calling K and must fail the sensitivity test.
+The controls test the chosen executions. They cannot exclude a
+conditional bypass on untested inputs.
+
+### F4. Bounds and ties
+
+The five surviving edits now have explicit witnesses. The tests cover
+the lower i64 default and its overflowing neighbour, stable ordering of
+equal names at distinct row offsets, and the last u32 and first larger
+value at ordinal narrowing and materialization. Private checks exercise
+the parser and buffered scalar guards even when the public scanner or
+visitor would diagnose the input earlier.
+
+### F5. Mutation evidence
+
+Each changed core file gets three seeded kmutate trials. Historical
+samples have separate pins in the evidence. A source, replay or boundary
+change invalidates the corresponding file's sample. A compiler failure,
+incomplete report or timeout earns no refusal. Documented equivalent
+edits appear separately. The named trials isolate each changed definition
+and its callers and require a failed three-arm test for every witness.
+
 ## Follow-up to the audit of 49a000de2
 
 The auditor confirmed android.rs, codegen.rs, digest.rs, export.rs
