@@ -76,8 +76,8 @@ The independent kmutate sample uses seed 1 and three edits per changed
 core file with valid K syntax. Two additional seed edits turn the
 exclusive range operator into invalid syntax. They are listed under
 rejected_syntax and earn no test refusal. Results are matched by file
-and line because the TSV and execution orders differ. Previously measured samples keep their original compiler
-pins when their source, per-entry replay and boundary tests match.
+and line because the TSV and execution orders differ. Previously
+measured samples keep their original compiler pins when their source, per-entry replay and boundary tests match.
 See rung2.kmutate in evidence.json. The constant Unicode escape table
 has no candidates. To repeat an individual sample use
 ./oracle/faults.sh apple.lsrk from this directory. The runner first
@@ -337,7 +337,7 @@ sample. See research.md for scope and earlier failures.
 
 The root predicate re-exports and the local Apple and release re-exports use the same entries. SchemaError and ClosureError Display map to ms_schema_error_display and ms_closure_error_display. Derived traits use the row representation above.
 
-The harness has 3,600 lines across check.sh and the top-level Rust,
+The harness has 4,429 lines across check.sh and the top-level Rust,
 include, Python, JavaScript and shell sources in oracle/. The adapter
 has 1,062 lines including its overlay installer. Neither figure includes
 data, K sources, generated bindings or the unmodified Rust test files.

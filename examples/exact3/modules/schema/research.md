@@ -1213,3 +1213,21 @@ current integrated files. Two current Contract cursor files add public
 entry points and the Plan lookup file has changed since that pin.
 The Plan extension operation still takes arenas. The TOML formatter
 matches base/toml/diagnostic.lsrk, outside the numbered 007 snapshot.
+
+The next run at 0ad2675f3b passed 2,102 vectors and 21 boundaries,
+then refused 160 named faults before a development build failed with
+“Lean cutpoint check failed” in the capacity loop in the cloned TOML
+test. The runner gave that batch no credit. The fixed test compares
+the entire expected diagnostic, iterates over its 80-byte length and
+uses a fresh count in each iteration. The same fault library then
+built and the standalone test passed on all three arms.
+
+A separate clean run of ./check.sh providers at 0ad2675f3b matched
+the pinned Rust fixtures and passed six consumers, 100 joined tests
+and two Apple writers on the three native arms and Wasm. Both
+provider samples and all 14 named changes were refused. The archive's
+149 tracked inputs were unchanged. The repository gate first timed
+out after 60.01 seconds at ref-check. A separate ref-check and then
+the unchanged npm run check passed. The latter took 28.85 seconds
+with seven budget categories, 22 cap checks, issue format and 2,371
+references across 337 documents, zero errors and zero unchecked.
