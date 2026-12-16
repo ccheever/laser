@@ -12,6 +12,8 @@ from group_runner import audit, evidence, finish, laser, oracle, repo, run, rust
 def main():
     from stage_session import stage_session
     stage_session(repo.parent,work)
+    from stage_builder import stage_builder
+    stage_builder(repo.parent,work)
     for name in ("records.lsrk", "plan.lsrk"):
         shutil.copyfile(repo.parent/"vendor/plan/shared"/name,work/name)
     from stage_sources import stage_sources

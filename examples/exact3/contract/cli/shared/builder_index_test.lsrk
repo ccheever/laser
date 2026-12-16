@@ -1,0 +1,45 @@
+from "shared.lsrk" import CliTreeBuilder
+from "builder_index.lsrk" import CliIndexedBuilder, cli_indexed_builder, cli_index_build, cli_index_query
+
+fn cli_example_index() -> CliIndexedBuilder:
+	let row=CliTreeBuilder(plan: 12,eval: 13,ops: 14,next_id: 15,roots: 16,sites: 17,journal: 18,children_by_parent: 19,slots_by_owner: 20,each_by_parent: 21)
+	return cli_indexed_builder(row)
+
+pub fn test_cli_index_build() -> bool:
+	facets fuel
+	var builder=cli_example_index()
+	var data: FixedArray[u8,64]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	// A root node, an Each child and a slot on arm 257.
+	let input=b"\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x01\x00\x00\x02\x00\x00\x00\x02\x00\x00\x00\x01\x01\x00\x00"
+	if builder.index!=4294967295 or builder.next_id!=15: return false
+	if cli_index_query(builder:,id: 4294967295,op: 0,parent: 35,arm: 27,edit data: data.as_mut_slice(),edit dst: dst.as_mut_slice())!= -2: return false
+	if data[0]!=0 or data[4]!=0 or data[8]!=0: return false
+	if cli_index_build(edit builder:,id: 24,input:,edit data: data.as_mut_slice())!=64: return false
+	if builder.index!=24 or data[12]!=1 or data[16]!=2: return false
+	if cli_index_query(builder:,id: 24,op: 0,parent: 0,arm: 257,edit data: data.as_mut_slice(),edit dst: dst.as_mut_slice())!=8: return false
+	if dst[0]!=1 or dst[4]!=0: return false
+	if cli_index_query(builder:,id: 24,op: 0,parent: 0,arm: 257,edit data: data.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(7))!= -1: return false
+	if cli_index_query(builder:,id: 24,op: 1,parent: 8,arm: 257,edit data: data.as_mut_slice(),edit dst: dst.as_mut_slice())!=4 or dst[0]!=0: return false
+	if cli_index_query(builder:,id: 24,op: 2,parent: 0,arm: 2,edit data: data.as_mut_slice(),edit dst: dst.as_mut_slice())!=4 or dst[0]!=0: return false
+	return data[0]==2 and data[4]==0 and data[8]==2 and data[12]==1 and data[16]==2
+
+pub fn test_cli_index_refuse() -> bool:
+	facets fuel
+	var builder=cli_example_index()
+	var data: FixedArray[u8,20]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	let input=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	if cli_index_build(edit builder:,id: 0,input:,edit data: data.as_mut_slice().take_mut(19))!= -1: return false
+	if cli_index_build(edit builder:,id: 0,input:,edit data: data.as_mut_slice())!=20: return false
+	if cli_index_build(edit builder:,id: 0,input:,edit data: data.as_mut_slice())!= -2: return false
+	if cli_index_build(edit builder:,id: 4294967295,input:,edit data: data.as_mut_slice())!= -2: return false
+	if cli_index_build(edit builder:,id: 1,input: input.take(19),edit data: data.as_mut_slice())!= -2: return false
+	if builder.index!=0: return false
+	if cli_index_query(builder:,id: 1,op: 0,parent: 35,arm: 27,edit data: data.as_mut_slice(),edit dst: dst.as_mut_slice())!= -2: return false
+	if data[0]!=0 or data[4]!=0 or data[8]!=0: return false
+	if cli_index_query(builder:,id: 0,op: 3,parent: 35,arm: 27,edit data: data.as_mut_slice(),edit dst: dst.as_mut_slice())!= -2: return false
+	if data[0]!=0 or data[4]!=0 or data[8]!=0: return false
+	if cli_index_query(builder:,id: 0,op: 0,parent: 35,arm: 27,edit data: data.as_mut_slice().take_mut(19),edit dst: dst.as_mut_slice())!= -2: return false
+	if data[0]!=0 or data[4]!=0 or data[8]!=0: return false
+	return cli_index_query(builder:,id: 0,op: 0,parent: 0,arm: 0,edit data: data.as_mut_slice(),edit dst: dst.as_mut_slice())==0

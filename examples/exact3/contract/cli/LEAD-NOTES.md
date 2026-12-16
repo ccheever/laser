@@ -551,6 +551,14 @@ relocation walk. Preserve every column until the last consumer returns.
 
 ## bake
 
+For src/bake/tree.rs stage builder_wire.lsrk and bake_wire.lsrk as in
+shared/oracle/stage_builder.py and stage_bake.py. Use
+`shared/builder_index.lsrk` for the revised kind 12. Create with
+`cli_indexed_builder` and call `cli_index_build` on a fresh binary loan
+using tree_loan.rs input. Retain the successful prefix as the sole
+index. Use `cli_index_query` with 0 for children, 1 for owned slots and
+2 for Each before requesting a frame. The old three handles drop out.
+
 The 03cc742837 import adds the exact-plan compound store. Use
 `vendor/plan/shared/records.lsrk` with `values.lsrk` for the
 `plan_value_retain` and `plan_value_release` calls behind memo, cache
@@ -1086,4 +1094,7 @@ The `source_symbols.lsrk` join on 3214567e passed 113 cases on each target.
 The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.
 
 The `terminal_compile.lsrk` join on 3214567e passed 115 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `builder_index.lsrk` join on 3214567e passed 117 cases on each target.
 The audit rejected 40 of 40 changes with no timeouts.

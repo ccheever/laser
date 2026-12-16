@@ -1,0 +1,47 @@
+from "shared.lsrk" import CliTreeBuilder
+from "bake_wire.lsrk" import cli_tree_members
+from "builder_wire.lsrk" import cli_tree_builder_new
+
+// Revised kind 12. The binary index retains all three lookups from
+// cli_tree_builder_new behind the same lease and five-word header.
+pub record CliIndexedBuilder:
+	plan: u32
+	eval: u32
+	ops: u32
+	next_id: u32
+	roots: u32
+	sites: u32
+	journal: u32
+	index: u32
+
+pub fn cli_indexed_builder(builder: CliTreeBuilder) -> CliIndexedBuilder:
+	return CliIndexedBuilder(plan: builder.plan,eval: builder.eval,ops: builder.ops,next_id: builder.next_id,roots: builder.roots,sites: builder.sites,journal: builder.journal,index: 4294967295)
+
+fn cli_index_word(edit data: Slice[u8], v: u32) -> unit:
+	requires data.len>=4
+	for i in 0..<4: data[i]=as_u8(v>>(8*i))
+
+// Write to a fresh binary loan. On failure the previous ID stays live.
+pub fn cli_index_build(edit builder: CliIndexedBuilder, id: u32, input: Slice[u8], edit data: Slice[u8]) -> i64:
+	facets fuel
+	requires builder.plan!=4294967295
+	if id==4294967295 or id==builder.index: return -2
+	if data.len<20: return -1
+	let n=cli_tree_builder_new(s: input,edit d: data.tail_mut(20))
+	if n<0: return n
+	var items: u32=0
+	for k in 0..<4: items+=input.read_u32_le(k*4)
+	data.fill(0,12,as_u8(0))
+	cli_index_word(edit data: data.tail_mut(12),v: input.read_u32_le(0))
+	cli_index_word(edit data: data.tail_mut(16),v: items)
+	builder.index=id
+	return n+20
+
+pub fn cli_index_query(builder: CliIndexedBuilder, id, op, parent, arm: u32, edit data: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	requires builder.plan!=4294967295
+	if builder.index==4294967295 or id!=builder.index or data.len<20 or op>2: return -2
+	cli_index_word(edit data:,v: op)
+	cli_index_word(edit data: data.tail_mut(4),v: parent)
+	cli_index_word(edit data: data.tail_mut(8),v: arm)
+	return cli_tree_members(s: data,edit d: dst)

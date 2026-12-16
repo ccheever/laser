@@ -56,7 +56,7 @@ publication::Slot	storage	contract/cli/src/publication.rs	574	published
 publication::Transaction	object	contract/cli/src/publication.rs	574	published
 forma_import::read_source	storage	contract/cli/src/forma_import.rs	543	published
 TreeBuilder::children_by_parent	map	contract/cli/src/bake/tree.rs	420	adopted
-TreeBuilder::index	map	contract/cli/src/bake/tree.rs	420	open
+TreeBuilder::index	map	contract/cli/src/bake/tree.rs	420	published
 TreeBuilder::slots_by_owner	map	contract/cli/src/bake/tree.rs	420	adopted
 grants::commands	callback	contract/cli/src/grants.rs	402	adopted
 grants::sources	storage	contract/cli/src/grants.rs	402	adopted

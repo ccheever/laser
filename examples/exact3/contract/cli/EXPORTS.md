@@ -813,3 +813,14 @@ an earlier payload. The CLI oracle recomputes that input and the two
 terminal-length positions from tests/it/plan_surface.rs. The producers
 for read, load, terminal admission and checked compilation are separate
 from this result interface.
+
+## builder_index.lsrk
+
+`CliIndexedBuilder` carries a binary index ID in place of three lists.
+`cli_indexed_builder` copies the existing projection state with no index.
+`cli_index_build` wraps cli_tree_builder_new and replaces the ID only
+on success. The result counts the entire row including the five header
+words (operation, parent, arm, node count, item count). Lend that exact
+prefix to `cli_index_query` with the live ID. It edits only the first
+three words and returns the byte count from cli_tree_members or the
+same capacity or invalid-request error. One mutable query at a time.
