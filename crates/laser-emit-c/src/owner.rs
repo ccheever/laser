@@ -4,13 +4,13 @@
 use crate::{
     EmitOptions, EmittedBundle, ParamPassing, c_param_passing,
     emit::CEmitter,
-    emit_module,
-    ffi::{c_ty, rust_abi_ty},
+    ffi::{assert_row_layout, c_ty, rust_abi_ty, scalar_tag},
     is_valid_symbol_prefix,
+    names::{c_field, rust_field},
 };
 use laser_ir::*;
 use laser_syntax::{ParamMode, compact::HostOwner};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 
 type Result<T> = std::result::Result<T, String>;
@@ -47,6 +47,53 @@ pub(crate) fn slice_parameter(
             (mode, writable),
             (ParamMode::In, false) | (ParamMode::InOut, true)
         )
+}
+
+// @ref LLP 0043.032.000#revision-for-implementation — never widen
+// the input boundary or erase an owner message's issuing route.
+fn check_result(r: &RecordDef, owner: &HostOwner, m: &IrModule) -> Result<()> {
+    let name = &r.name;
+    if !name.starts_with(|c: char| c.is_ascii_uppercase())
+        || !is_valid_symbol_prefix(name)
+        || owner.records.contains(name)
+        || (r.defining_mod.is_none() && !owner.local_records.contains(name))
+        || m.records.iter().any(|other| other.id != r.id && other.name == *name)
+        || m.sums.iter().any(|s| s.name == *name)
+        || matches!(
+            name.as_str(),
+            "Self" | "Result" | "Ok" | "Err" | "Some" | "None" | "Option" | "Default"
+                | "LaserError" | "LaserRawTag" | "LaserSlice" | "LaserMutSlice"
+                | "Session" | "Error" | "Route" | "Arc" | "NonNull" | "Layout" | "Drop"
+                | "PageStats" | "Retirement" | "Iterator"
+        )
+    {
+        return Err(format!("reserved or ambiguous owner result name {name}"));
+    }
+    if r.ownership != OwnershipKind::Copy
+        || !matches!(r.layout_kind, LayoutKind::Default | LayoutKind::ReprC)
+        || r.fields.is_empty()
+        || !r.fields.iter().all(|f| {
+            matches!(
+                f.ty,
+                Ty::Scalar(
+                    ScalarTy::Bool | ScalarTy::U8 | ScalarTy::U32 | ScalarTy::I32
+                        | ScalarTy::U64 | ScalarTy::I64 | ScalarTy::F32 | ScalarTy::F64
+                )
+            )
+        })
+    {
+        return Err(format!(
+            "owner result {name} requires a nonempty plain Copy record of fixed-width scalar fields"
+        ));
+    }
+    let mut c = BTreeSet::new();
+    let mut rust = BTreeSet::new();
+    for i in 0..r.fields.len() {
+        if !c.insert(c_field(r, i)) || !rust.insert(rust_field(r, i)) {
+            return Err(format!("ambiguous field names in owner result {name}"));
+        }
+    }
+    check_row_layout(r, &m.records).map_err(|_| format!("invalid owner result layout for {name}"))
 }
 
 fn stored(ty: Ty, m: &IrModule) -> bool {
@@ -533,14 +580,7 @@ fn emit_storage(
         release,
         direct,
     } = constructor(paged, m, init, &fields, opts.clone())?;
-    let mut bundle = if paged {
-        let mut emitter = CEmitter::new(m, opts.clone());
-        emitter.paged = true;
-        emitter.page_constructor = Some(init.id);
-        emitter.finish()
-    } else {
-        emit_module(m, opts.clone())
-    };
+    let mut results = Vec::new();
     let mut rust = String::new();
     let mut c = String::new();
     let mut ffi = String::new();
@@ -599,18 +639,21 @@ const _: () = assert!(core::mem::size_of::<{raw}>() == {} && core::mem::align_of
             .unwrap();
         }
     }
+    let message = |rid| {
+        let name = m.record(rid).name.strip_prefix(&format!("{tag}type_"))?;
+        owner.records.iter().any(|r| r == name).then_some(name)
+    };
     let boundary = |ty| -> Result<(String, String)> {
         if scalar(ty) {
             let t = rust_abi_ty(ty, m);
             return Ok((t.clone(), t));
         }
         if let Ty::Record(rid) = ty
-            && let Some(name) = m.record(rid).name.strip_prefix(&format!("{tag}type_"))
-            && owner.records.iter().any(|r| r == name)
+            && let Some(name) = message(rid)
         {
             return Ok((name.to_string(), format!("__Raw{}", rid.0)));
         }
-        Err("only scalars and private messages may cross a persistent owner boundary".into())
+        Err("expected a scalar or one of this owner's private messages (plain records are result-only)".into())
     };
     // @ref LLP 0017.000#11-decision-1--sound-inoutout-lowering-ownership-rules-trap-semantics--byte-range-export-disjointness — one exclusive receiver and disjoint outputs.
     for (j, name) in owner.methods.iter().enumerate() {
@@ -701,18 +744,34 @@ const _: () = assert!(core::mem::size_of::<{raw}>() == {} && core::mem::align_of
                 });
             }
         }
-        let (public, raw) = boundary(f.ret_ty)?;
+        // @ref LLP 0043.032.000#result-delivery — the paired C
+        // implementation writes a typed, initialized result after checks.
+        let (public, raw, result) = match f.ret_ty {
+            Ty::Record(id) if message(id).is_none() => {
+                let r = m.record(id);
+                if !results.contains(&id) {
+                    check_result(r, owner, m)?;
+                    results.push(id);
+                }
+                let ty = format!("values::{}", r.name);
+                (ty.clone(), ty, "value".to_string())
+            }
+            ty => {
+                let (public, raw) = boundary(ty)?;
+                let result = if scalar(ty) {
+                    "value".to_string()
+                } else {
+                    format!("{public} {{ route: self.route.clone(), raw: value }}")
+                };
+                (public, raw, result)
+            }
+        };
         // The generated state is private and !Sync. A trap can still poison
         // this session. No Rust reference into its storage is ever exposed.
         let receiver = if paged && crate::paged::read_only(m, f, &f.body) {
             "&self"
         } else {
             "&mut self"
-        };
-        let result = if scalar(f.ret_ty) {
-            "value".into()
-        } else {
-            format!("{public} {{ route: self.route.clone(), raw: value }}")
         };
         let ct = c_ty(f.ret_ty, m);
         let target = format!("{}{}", opts.symbol_prefix, f.name);
@@ -774,6 +833,9 @@ const _: () = assert!(core::mem::size_of::<{raw}>() == {} && core::mem::align_of
         )
         .unwrap();
         writeln!(ffi,"    #[link_name = \"@method{j}\"] fn method{j}(p: *mut c_void, i: u32{rs}, out: *mut {raw}) -> u32;").unwrap();
+        if matches!(f.ret_ty, Ty::Record(id) if results.contains(&id)) {
+            methods.push_str("    #[inline]\n");
+        }
         writeln!(
             methods,
             "    pub fn r#{name}({receiver}, index: u32{api}) -> Result<{public}, Error> {{
@@ -783,6 +845,29 @@ const _: () = assert!(core::mem::size_of::<{raw}>() == {} && core::mem::align_of
     }}"
         )
         .unwrap();
+    }
+    let mut emitter = CEmitter::new(m, opts.clone());
+    if paged {
+        emitter.paged = true;
+        emitter.page_constructor = Some(init.id);
+    }
+    let mut bundle = emitter.try_finish(&results)?;
+    let mut schema = Vec::new();
+    if !results.is_empty() {
+        schema.extend(["owner-out-v1", m.name.as_str()]);
+        rust.push_str("pub mod values {\n");
+        for id in &results {
+            let r = m.record(*id);
+            writeln!(rust, "    pub use super::super::ffi::{};", r.name).unwrap();
+            assert_row_layout(&mut c, r, m);
+            schema.extend([r.defining_mod.as_deref().unwrap_or(""), r.name.as_str()]);
+            for field in &r.fields {
+                let Ty::Scalar(s) = field.ty else { unreachable!() };
+                schema.extend([field.name.as_str(), scalar_tag(s)]);
+            }
+            schema.push("");
+        }
+        rust.push_str("}\n");
     }
     let route = if owner.records.is_empty() {
         "()"
@@ -841,10 +926,10 @@ const _: () = assert!(core::mem::size_of::<{raw}>() == {} && core::mem::align_of
     let imported = m.records.iter().filter_map(|r| {
         r.defining_mod.as_deref().map(|origin| [origin, r.name.as_str()])
     });
-    let graph = imported.clone().next().is_some();
+    let graph = !schema.is_empty() || imported.clone().next().is_some();
     let mut hash = 0xcbf29ce484222325u64;
     let parts = [native.as_str(), wrapper.as_str(), &bundle.c_source, &bundle.rust_ffi];
-    for part in parts.into_iter().chain(imported.flatten()) {
+    for part in parts.into_iter().chain(schema).chain(imported.flatten()) {
         let len = (part.len() as u64).to_le_bytes();
         let frame = if graph { &len[..] } else { &[] };
         for b in frame.iter().chain(part.as_bytes()) {

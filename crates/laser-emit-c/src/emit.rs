@@ -21,7 +21,7 @@ use laser_ir::*;
 use crate::emit_expr::c_zero_init;
 use crate::ffi::{
     c_param_ty, c_ty, collect_fixed_arrays, emit_c_header_with_prefix,
-    emit_rust_ffi_with_prefix, scalar_tag,
+    rust_bindings, scalar_tag,
 };
 use crate::param_passing::ParamPassing;
 use crate::rt_h::LASER_RT_H;
@@ -109,10 +109,7 @@ pub fn emit_c_source_only(module: &IrModule, opts: EmitOptions) -> Result<(Strin
 
 /// Fail before publishing C, headers, or bindings for an incomplete lowering.
 pub fn try_emit_module(module: &IrModule, opts: EmitOptions) -> Result<EmittedBundle, String> {
-    let mut e = CEmitter::new(module, opts);
-    e.emit_c_unit();
-    e.check_bindings()?;
-    Ok(e.bundle())
+    CEmitter::new(module, opts).try_finish(&[])
 }
 
 pub fn emit_module(module: &IrModule, opts: EmitOptions) -> EmittedBundle {
@@ -139,7 +136,7 @@ pub fn emit_linked_kernel(
     };
     let mut e = CEmitter::new(module, opts);
     e.emit_graph(prefixes, None)?;
-    Ok(e.bundle())
+    Ok(e.bundle(&[]))
 }
 
 /// Experimental synchronous script caller. This context-bearing ABI is private
@@ -364,13 +361,19 @@ impl<'a> CEmitter<'a> {
 
     pub(crate) fn finish(mut self) -> EmittedBundle {
         self.emit_c_unit();
-        self.bundle()
+        self.bundle(&[])
     }
 
-    fn bundle(self) -> EmittedBundle {
+    pub(crate) fn try_finish(mut self, results: &[RecordId]) -> Result<EmittedBundle, String> {
+        self.emit_c_unit();
+        self.check_bindings()?;
+        Ok(self.bundle(results))
+    }
+
+    fn bundle(self, results: &[RecordId]) -> EmittedBundle {
         let pfx = self.opts.symbol_prefix.clone();
         let c_header = emit_c_header_with_prefix(self.module, &pfx);
-        let rust_ffi = emit_rust_ffi_with_prefix(self.module, &pfx);
+        let rust_ffi = rust_bindings(self.module, &pfx, results);
         EmittedBundle {
             c_source: self.c,
             c_header,

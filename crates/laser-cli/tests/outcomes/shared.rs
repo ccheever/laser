@@ -421,3 +421,211 @@ fn public_children_keep_one_c_identity_even_when_used_as_local_rows() {
     assert!(compile("leaf", "app", false).contains("Leaf.x type"));
     assert!(compile("app", "leaf", false).contains("Leaf.x type"));
 }
+
+// @ref LLP 0043.032.000#result-delivery — an imported schema must
+// invalidate the host even if its field widths and total size agree.
+const OWNER_BUILD: &[&str] = &[
+    "build",
+    "app.lsrk",
+    "--owner",
+    "Store",
+    "--release",
+    "--lean",
+    "--emit-abi",
+    ".",
+    "--static-lib",
+    "./libapp.a",
+];
+const LINK_OWNER: &[&str] = &["--edition=2024", "client.rs", "-Lnative=.", "-lstatic=app"];
+
+#[test]
+fn owner_result_rejects_stale_same_width_provider_in_both_directions() {
+    let t = Trial::new("result-pair");
+    let src = r#"from "leaf.lsrk" import Leaf
+owner Store:
+  n:u32=7
+  fn read() -> Leaf:
+    return Leaf(x:n, y:19)
+"#;
+    t.write("app.lsrk", src);
+    t.write(
+        "client.rs",
+        r#"mod app;
+fn main() {
+    let mut s=app::host::Session::new(1).unwrap();
+    s.create(0).unwrap();
+    let p:app::host::values::Leaf=s.read(0).unwrap();
+    assert_eq!((p.x,p.y),(7,19));
+}"#,
+    );
+    for (i, fields) in ["x:u32\n  y:u32", "y:u32\n  x:u32"].iter().enumerate() {
+        t.write("leaf.lsrk", &format!("pub record Leaf:\n  {fields}\n"));
+        t.run(LASER, OWNER_BUILD, true);
+        t.run("rustc", LINK_OWNER, true);
+        t.run("./client", &[], true);
+        for file in ["app.rs", "libapp.a"] {
+            fs::copy(t.0.join(file), t.0.join(format!("{file}{i}"))).unwrap();
+        }
+    }
+    for (provider, ty) in [("other", "u32"), ("leaf", "i32")] {
+        t.write(
+            "app.lsrk",
+            &src.replace("leaf.lsrk", &format!("{provider}.lsrk")),
+        );
+        t.write(
+            &format!("{provider}.lsrk"),
+            &format!("pub record Leaf:\n  x:u32\n  y:{ty}\n"),
+        );
+        t.run(LASER, OWNER_BUILD, true);
+        fs::copy(t.0.join("libapp.a"), t.0.join("changed.a")).unwrap();
+        fs::copy(t.0.join("libapp.a0"), t.0.join("libapp.a")).unwrap();
+        assert!(
+            t.run("rustc", LINK_OWNER, false)
+                .contains("host__ko5_Store_")
+        );
+        fs::copy(t.0.join("changed.a"), t.0.join("libapp.a")).unwrap();
+        fs::copy(t.0.join("app.rs0"), t.0.join("app.rs")).unwrap();
+        assert!(
+            t.run("rustc", LINK_OWNER, false)
+                .contains("host__ko5_Store_")
+        );
+    }
+    for i in 0..2 {
+        fs::copy(t.0.join(format!("app.rs{i}")), t.0.join("app.rs")).unwrap();
+        fs::copy(t.0.join(format!("libapp.a{}", 1 - i)), t.0.join("libapp.a")).unwrap();
+        assert!(
+            t.run("rustc", LINK_OWNER, false)
+                .contains("host__ko5_Store_")
+        );
+    }
+}
+
+const OWNER_VALUES: &str = r#"record Reading:
+  present:bool
+  n:u32
+  total:u64
+owner Store:
+  rows:Arena[Reading]=arena_new(0)
+  n:u32=6
+  record Ticket:
+    code:u32
+  fn issue() -> Ticket:
+    return Ticket(code:n)
+  fn redeem(t:Ticket) -> u32:
+    return t.code
+  fn read() -> Reading:
+    return Reading(present:true, n:n, total:91)
+  fn update(divisor:u32) -> Reading:
+    n+=1
+    return Reading(present:false, n:n/divisor, total:0)
+"#;
+
+#[test]
+fn owner_result_is_one_checked_copy_independent_of_the_issuing_session() {
+    let t = Trial::new("result-copy");
+    t.write("app.lsrk", OWNER_VALUES);
+    t.write(
+        "client.rs",
+        r#"mod app;
+use app::host::{Session, Error, values::Reading};
+fn main() {
+    let mut s=Session::new(2).unwrap();
+    let mut other=Session::new(1).unwrap();
+    other.create(0).unwrap();
+    assert_eq!(s.read(2), Err(Error::Bounds));
+    assert_eq!(s.read(0), Err(Error::Closed));
+    s.create(0).unwrap();
+    let ticket=s.issue(0).unwrap();
+    assert_eq!(other.redeem(0,&ticket), Err(Error::WrongSession));
+    assert_eq!(s.redeem(0,&ticket), Ok(6));
+    let p:app::ffi::Reading=s.read(0).unwrap();
+    assert_eq!(s.update(0,1), Ok(Reading{present:false,n:7,total:0}));
+    assert_eq!(s.update(0,0), Err(Error::Trap));
+    assert_eq!(s.read(0), Err(Error::Trap));
+    s.restart();
+    s.create(0).unwrap();
+    assert_eq!(s.redeem(0,&ticket), Err(Error::WrongSession));
+    assert_eq!(s.read(0), Ok(p));
+    s.destroy(0).unwrap();
+    assert_eq!(s.read(0), Err(Error::Closed));
+    drop(s);
+    assert_eq!(p, Reading{present:true,n:6,total:91});
+}"#,
+    );
+    for paged in [false, true] {
+        let mut args = OWNER_BUILD.to_vec();
+        if paged {
+            args.push("--paged");
+        }
+        t.run(LASER, &args, true);
+        let rs = fs::read_to_string(t.0.join("app.rs")).unwrap();
+        assert_eq!(rs.matches("pub struct Reading ").count(), 1);
+        assert!(rs.contains("align_of::<Reading>() == 8"));
+        assert!(rs.contains("offset_of!(Reading, total) == 8"));
+        assert!(!rs.contains("pub use super::super::ffi::Ticket"));
+        let c = fs::read_to_string(t.0.join("app.c")).unwrap();
+        assert!(c.contains("Reading.present type"));
+        assert!(c.contains("offsetof(Reading, total) == 8u"));
+        t.run("rustc", LINK_OWNER, true);
+        t.run("./client", &[], true);
+    }
+}
+
+#[test]
+fn owner_result_rejects_input_and_unsupported_record_shapes() {
+    let t = Trial::new("result-shape");
+    for (src, message) in [
+        (
+            format!("{OWNER_VALUES}  fn put(r:Reading) -> u32:\n    return r.n\n"),
+            "private messages",
+        ),
+        (OWNER_VALUES.replace("Reading", "LaserError"), "reserved"),
+        (
+            format!(
+                "record Boxed:\n  data:Reading\n{OWNER_VALUES}  fn view() -> Boxed:\n    return Boxed(data:Reading(present:true,n:n,total:1))\n"
+            ),
+            "fixed-width",
+        ),
+    ] {
+        t.write("app.lsrk", &src);
+        let log = t.run(LASER, OWNER_BUILD, false);
+        assert!(log.contains(message), "{log}");
+    }
+}
+
+#[test]
+fn owner_result_reuses_an_export_even_with_mapped_label_collisions() {
+    let t = Trial::new("result-export");
+    t.write(
+        "app.lsrk",
+        r#"record Reading:
+  loop:u32
+  laser_field_loop:u32
+  default:bool
+  laser_field_default:bool
+pub fn export_reading() -> Reading:
+  return Reading(loop:5, laser_field_loop:7, default:true, laser_field_default:false)
+owner Store:
+  n:u32=8
+  fn read() -> Reading:
+    return export_reading()
+"#,
+    );
+    t.run(LASER, OWNER_BUILD, true);
+    let rs = fs::read_to_string(t.0.join("app.rs")).unwrap();
+    assert_eq!(rs.matches("pub struct Reading ").count(), 1);
+    t.write(
+        "client.rs",
+        r#"mod app;
+fn main() {
+    let mut s=app::host::Session::new(1).unwrap();
+    s.create(0).unwrap();
+    let p:app::host::values::Reading=s.read(0).unwrap();
+    assert_eq!((p.laser_field_0,p.laser_field_loop),(5,7));
+    assert!(p.default && !p.laser_field_default);
+    assert_eq!(p,app::ffi::export_reading().unwrap());
+}"#,
+    );
+    t.run("rustc", LINK_OWNER, true);
+    t.run("./client", &[], true);
+}

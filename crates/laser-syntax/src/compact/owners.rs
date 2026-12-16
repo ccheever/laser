@@ -495,6 +495,9 @@ pub struct HostOwner {
     pub fields: Vec<(String, Option<u64>)>,
     pub methods: Vec<String>,
     pub records: Vec<String>,
+    /// @ref LLP 0043.032.000#result-boundary — only source declarations,
+    /// before synthesizing private types for any owner in the file.
+    pub local_records: BTreeSet<String>,
 }
 
 pub fn host_owner(src: &str, id: &str) -> Result<(String, HostOwner)> {
@@ -665,6 +668,12 @@ fn expand(
                         .collect(),
                     methods: def.methods.keys().map(|id| id.to_string()).collect(),
                     records: def.records.iter().map(|id| id.to_string()).collect(),
+                    local_records: rows.iter().filter(|r| r.depth == 0)
+                        .filter_map(|r| match r.tokens.as_slice() {
+                            ["record", id, ":"] | ["pub", "record", id, ":"] => Some(id.to_string()),
+                            _ => None,
+                        })
+                        .collect(),
                 });
             }
             defs.insert(*id, def);

@@ -192,8 +192,12 @@ fn raw_type(ty: Ty, m: &IrModule) -> String {
 /// Both foreign interfaces need the full layout of every by-value field.
 /// Walk the IR order backwards to discover dependencies, then emit leaves
 /// first so C sees complete types. Keep owned records out of Copy mirrors.
-fn binding_records(module: &IrModule) -> impl Iterator<Item = &RecordDef> {
+fn binding_records<'a>(
+    module: &'a IrModule,
+    results: &[RecordId],
+) -> impl Iterator<Item = &'a RecordDef> {
     let mut needed = std::collections::HashSet::new();
+    needed.extend(results.iter().copied().map(Ty::Record));
     for f in module.functions.iter().filter(|f| f.export_abi) {
         needed.insert(f.ret_ty);
         needed.extend(f.params.iter().map(|p| f.locals[p.0 as usize].ty));
@@ -302,7 +306,7 @@ fn assert_bool_layout(out: &mut String, r: &RecordDef) {
     }
 }
 
-fn assert_row_layout(out: &mut String, r: &RecordDef, m: &IrModule) {
+pub(crate) fn assert_row_layout(out: &mut String, r: &RecordDef, m: &IrModule) {
     let row = &r.name;
     // Check even on a repeated include from another module with this prefix.
     let _ = writeln!(out, "_Static_assert(sizeof({row}) == {}u, \"{row} stride\");", r.size);
@@ -371,7 +375,7 @@ pub fn emit_c_header_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
     }
     let views = record_views(module, true, false);
     let nested = nested_rows(module, &views);
-    for r in binding_records(module) {
+    for r in binding_records(module, &[]) {
         // Prefix-scoped typedef guard (`LLP 0025.000 Step 10.1`): deduplicates identical records
         // across sibling headers of the SAME consumer prefix without silently shadowing
         // incompatible record layouts across DIFFERENT consumer prefixes!
@@ -452,6 +456,16 @@ pub fn emit_rust_ffi(module: &IrModule) -> String {
 
 /// Emit matching Rust `#[repr(C)]` + Class-1 safe FFI wrappers targeting `{symbol_prefix}<fn>` (`LLP 0025.000 Step 10.1`).
 pub fn emit_rust_ffi_with_prefix(module: &IrModule, symbol_prefix: &str) -> String {
+    rust_bindings(module, symbol_prefix, &[])
+}
+
+// @ref LLP 0043.032.000#result-boundary — a local result can also be
+// reachable from an ordinary export. Emit one mirror by resolved ID.
+pub(crate) fn rust_bindings(
+    module: &IrModule,
+    symbol_prefix: &str,
+    results: &[RecordId],
+) -> String {
     let mut rs = String::new();
     let _ = writeln!(
         rs,
@@ -515,7 +529,7 @@ pub fn emit_rust_ffi_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
     }
     let views = record_views(module, true, false);
     let nested = nested_rows(module, &views);
-    for r in binding_records(module) {
+    for r in binding_records(module, results) {
         let _ = writeln!(
             rs,
             "#[repr(C)]\n#[derive(Copy, Clone, Debug, Default, PartialEq)]\npub struct {} {{",
@@ -538,7 +552,7 @@ pub fn emit_rust_ffi_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
                 r.size
             );
         }
-        if views.contains(&r.id) || nested.contains(&r.id) {
+        if views.contains(&r.id) || nested.contains(&r.id) || results.contains(&r.id) {
             let row = &r.name;
             let _ = writeln!(rs, "const _: () = assert!(core::mem::align_of::<{row}>() == {});", r.align);
             for (i, f) in r.fields.iter().enumerate() {
