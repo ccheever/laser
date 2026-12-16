@@ -5,9 +5,9 @@ pub fn test_publication_lease() -> bool:
 	var p=at_publication_commit(edit output: slot, product: 1, build: 2, app: 3, manifest: 4)
 	if slot.lock!=0xffffffff or slot.path!=6 or p.data_app!=3: return false
 	if at_publication_product(p)!=1 or at_publication_build(p)!=2 or at_publication_manifest(p)!=4: return false
-	if at_publication_release(edit p:)!=0: return false
+	if at_publication_drop_product(edit p:)!=0: return false
 	if at_publication_product(p)!=0xffffffff or at_publication_build(p)!=0xffffffff or at_publication_manifest(p)!=0xffffffff: return false
-	return at_publication_release(edit p:)==0xffffffff
+	return at_publication_drop_product(edit p:)==0xffffffff
 
 pub fn test_publication_invalid_slots() -> bool:
 	var slot=AtOutput(path: 0xffffffff, lock: 3)

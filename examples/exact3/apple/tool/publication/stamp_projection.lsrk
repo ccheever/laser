@@ -1,5 +1,5 @@
 // Reachable helpers from the vendored stamp modules. See oracle/check.py.
-fn ast_eq(a, b: Slice[u8]) -> bool:
+fn at_publication_stamp_eq(a, b: Slice[u8]) -> bool:
 	return a.len==b.len and base_compare(a:,b:)==0
 
 fn ast_put(edit w: AstWriter, edit dst: Slice[u8], s: Slice[u8]) -> bool:
@@ -26,11 +26,11 @@ fn ast_escape(edit w: AstWriter, edit dst: Slice[u8], s: Slice[u8]) -> bool:
 	return ast_put(edit w:, edit dst:, s: s.tail(start))
 
 pub fn ast_preferences(word: Slice[u8]) -> u32:
-	if ast_eq(a: word,b: b"any"): return 15
-	if ast_eq(a: word,b: b"natural") or ast_eq(a: word,b: b"portrait-primary"): return 1
-	if ast_eq(a: word,b: b"portrait-secondary"): return 2
-	if ast_eq(a: word,b: b"portrait"): return 3
-	if ast_eq(a: word,b: b"landscape"): return 12
-	if ast_eq(a: word,b: b"landscape-primary"): return 4
-	if ast_eq(a: word,b: b"landscape-secondary"): return 8
+	if at_publication_stamp_eq(a: word,b: b"any"): return 15
+	if at_publication_stamp_eq(a: word,b: b"natural") or at_publication_stamp_eq(a: word,b: b"portrait-primary"): return 1
+	if at_publication_stamp_eq(a: word,b: b"portrait-secondary"): return 2
+	if at_publication_stamp_eq(a: word,b: b"portrait"): return 3
+	if at_publication_stamp_eq(a: word,b: b"landscape"): return 12
+	if at_publication_stamp_eq(a: word,b: b"landscape-primary"): return 4
+	if at_publication_stamp_eq(a: word,b: b"landscape-secondary"): return 8
 	return 0

@@ -31,7 +31,7 @@ fn at_publication_document(s: Slice[u8], edit scratch: Slice[u8], edit rows: Are
 	var state: FixedArray[u32,135]=fixed_new()
 	var open: FixedArray[u32,128]=fixed_new()
 	var next: FixedArray[u32,1]=fixed_new()
-	while true:
+	while rows.len<=s.len:
 		let tag=base_pull(s:, edit state: state.as_mut_slice())
 		if tag==0: return rows.len>0
 		if tag>=16: return false

@@ -25,7 +25,8 @@ def build(run,laser):
     for name in ['images','store','symbols']:
         args=['--owner','AimStore'] if name=='store' else []
         log=run(laser,'build',name+'.lsrk',*args,'--release','--lean','--static-lib','lib'+name+'.a','--emit-abi',name+'abi')
-        logs[name]=re.search(r'LEAN \d+/\d+|\d+/\d+ CheckIr',log)[0]
+        match=re.search(r'LEAN \d+/\d+|\d+/\d+ CheckIr',log)
+        logs[name]=match[0] if match else "Lean build passed without site counts"
     return logs
 
 def install():

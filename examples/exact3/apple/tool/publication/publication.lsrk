@@ -10,7 +10,7 @@ pub fn at_publication_commit(edit output: AtOutput, product, build, app, manifes
 	output.lock=0xffffffff
 	return AtPublication(product:, build:, data_app: app, _output: lock, manifest:)
 
-pub fn at_publication_release(edit p: AtPublication) -> u32:
+pub fn at_publication_drop_product(edit p: AtPublication) -> u32:
 	let lock=p._output
 	p._output=0xffffffff
 	return lock
