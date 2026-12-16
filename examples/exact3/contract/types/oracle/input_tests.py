@@ -6,6 +6,7 @@ import providers
 
 VECTORS=Path("oracle/provider-vectors.txt")
 TESTS=Path("oracle/provider_tests.lsrk")
+BRANCH=Path("oracle/branch_tests.lsrk")
 
 def program(lit):
     support=pieces.select([(Path("vendor/base/text.lsrk"),["base_scalar","base_validate"]),
@@ -43,7 +44,7 @@ pub fn test_ct_loan_{i}() -> bool:
 """
         for j,v in enumerate(words):src+=f"\tp[{j}]={v}\n"
         src+=f"\treturn ct_test_fields(p: p.as_slice(),pool: {lit(pool.encode())},expected: {lit(expected)},first: {lit(fields[0].encode())},count: {len(fields)})\n"
-    return src
+    return src+"\n"+BRANCH.read_text()
 
 def check(ctx):
     ctx.report["entry"]="./check.sh inputs"
@@ -52,11 +53,11 @@ def check(ctx):
     assert ctx.run("./provider_vectors")==VECTORS.read_text()
     path=ctx.work/"input_tests.lsrk"
     path.write_text(program(ctx.lit))
-    ctx.report["inputs"]={str(p):ctx.sha(p) for p in [*providers.FILES,VECTORS,TESTS,
+    ctx.report["inputs"]={str(p):ctx.sha(p) for p in [*providers.FILES,VECTORS,TESTS,BRANCH,
         Path("oracle/provider_vectors.rs"),Path("oracle/provider_exercise.rs"),Path("routes/oracle/table_input.rs")]}
     ctx.report["source"]=ctx.sha(path)
     native=json.loads(ctx.run(ctx.laser,"test",path.name,"--json"))
-    assert native["passed"]==67 and set(native["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+    assert native["passed"]==68 and set(native["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     ctx.report.update(arms=native["arms"],passed=native["passed"])
     print("Native provider tests",native["passed"],flush=True)
     ctx.report["native"]=ctx.verify(path.name)

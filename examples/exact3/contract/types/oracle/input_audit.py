@@ -32,6 +32,6 @@ def seed(name):
     if p.returncode not in (0,1) or not out.is_file():raise ValueError(name)
 
 if __name__=="__main__":
-    for name in (sys.argv[1:] or ("roster","route_loan","expansion")):
-        assert name in ("roster","route_loan","expansion")
+    for name in (sys.argv[1:] or ("roster","route_loan","branches","expansion")):
+        assert name in ("roster","route_loan","branches","expansion")
         seed(name)

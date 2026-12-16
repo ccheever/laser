@@ -18,7 +18,7 @@ try:
     assert result["test_report_version"]==2 and result["entry_errors"]==0
     entry,=result["entries"]
     assert entry["status"]=="complete"
-    assert result["passed"]+result["failed"]==(15 if name=="expansion" else 67)
+    assert result["passed"]+result["failed"]==(15 if name=="expansion" else 68)
     assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     assert result["ok"]==(result["failed"]==0)==(p.returncode==0)
 except Exception:

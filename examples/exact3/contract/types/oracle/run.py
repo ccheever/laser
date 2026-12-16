@@ -416,6 +416,11 @@ def integrated_bench(joined=False,only=None):
         return
     if only=="producer":
         import publication
+        if getattr(ctx,"providers",False):
+            compile_rust("branch_bench",*args)
+            summarize("joined-recording-128",run("./branch_bench"),64)
+            compile_rust("branch_bench",*args,"--cfg","trace")
+            print(run("./branch_bench"),end="")
         return publication.bench(ctx,lib,link)
     if only:
         shutil.copy(root/"oracle/meter.rs",work)
