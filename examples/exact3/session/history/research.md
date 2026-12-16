@@ -191,8 +191,8 @@ The descriptor footprint is unchanged. Neither run includes payload
 storage, actor dispatch, the complete state read or the CLI.
 
 [observed] The latest nine pairs on 3214567e are in bench.json.
-The one-million-call median was 569,625 ns in Rust and
-1,151,084 ns through K. Peak RSS medians in the same order were
+The one-million-call median was 822,417 ns in Rust and
+1,302,125 ns through K. Peak RSS medians in the same order were
 2,080,768 and 2,080,768 bytes. Every sample
 returned 750,000. The prebuilt inputs exclude row construction,
 as in the first trial.
@@ -238,16 +238,18 @@ both suites without these extra reads.
 
 ## Final checks
 
-[observed] The strict command exited 1. Both unfiltered exact-session
+[observed] The full command exited zero with parity true and
+rung3.ok false. The saved audit passed in an exported tree and exited
+one after I changed one failure name in a scratch copy. Both exact-session
 targets gave 432 passes, 11 failures and 76 ignored cases. The nested
 filtered children (one pass and one failure) are counted separately.
 The dependent exact-session-host-engine passed all 14 tests in both
-runs. The linked dependent reached 14 distinct bindings. The unmodified
-session binary and CLI together hit all 24 bindings. Eighteen bypass
-checks use passing libtest cases and six use the private probe. All 24
+runs. The linked dependent reached 16 distinct bindings. The unmodified
+session binary and CLI together hit 26 bindings. Twenty bypass
+checks use passing libtest cases and nine use the private probe. All 29
 failed when their selected call was suppressed. All 18 stock body
-substitutions lost the required call while their Rust tests passed. This demonstrates that a call
-matters to a test. It does not establish full ownership of the body.
+substitutions lost the required call while their Rust tests passed. These controls establish which calls
+the bodies make. Separate changed-answer controls exercise their results.
 
 The stock and linked abort and reader cases passed. All six clock
 and six geometry cases passed. Two clock and all six geometry
@@ -269,11 +271,10 @@ builds. An extra compatibility constructor in the scratch parent
 leaves the two test bodies intact and exposes missing journal and
 field publications at lines 24 and 124. Both test files stay at zero.
 
-All 48 directed faults failed the suite. The 11 sampled files had
-426 refusals, two timeouts and two surviving shortcuts in 430 samples.
-The retained six files account for 233 refusals and the write timeout.
-The five new files account for the other 193 refusals, the restore
-timeout and both shortcuts. Generated Unicode data is compared to
+All 51 directed faults failed the suite. The 12 sampled files had
+465 refusals, three timeouts and two equivalent restore shortcuts
+in 470 samples. The additional 40 page faults account for 39
+refusals and one timeout. Generated Unicode data is compared to
 the pinned Rust escape policy, including all 1,831 transitions.
 No coverage row was raised. The four Rust projections remain partial
 and the strict reference failures persist. See NOTES.md for the

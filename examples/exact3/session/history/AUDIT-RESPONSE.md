@@ -94,3 +94,34 @@ and finished with 39 refusals and one timeout. Changing `lo < hi` to
 `lo <= hi` can repeat the same midpoint forever. Across all 12 files
 the 470 samples include 465 refusals, three timeouts and two
 [equivalent shortcut removals](oracle/mutation-survivors.tsv).
+
+## Rerun results
+
+The full [check](check.sh) exited zero with the lane variable unset.
+The [evidence](evidence.json) records parity true and rung3.ok false.
+In a source export without a Rust tree, the frozen Wasm replay and
+saved audit passed. Changing only the first linked failure name made
+the saved audit exit one on cases_failed.
+
+| Check | Result |
+|---|---|
+| Lean native64 and wasm32 | 241 approved sites, 77 residual checks on each |
+| Regeneration and portable replay | 265 Rust observations plus 18 K tests, 283 per arm on native O3, ASan/UBSan, Pilot and Wasm |
+| Generated comparison | 14 groups of one million, including 70,300 invalid UTF-8 inputs and 2,086 NaNs checked by class |
+| Directed controls | 51 mutations, 29 skipped bindings, 18 stock substitutions and two changed K answers rejected |
+| Stock and linked exact-session | Each passed 432, failed 11 and ignored 76 with identical failed names |
+| exact-session-host-engine | 14 of 14 on each build, 16 distinct K bindings on the linked run |
+| Isolated assigned tests | 19 passed, four failed. All 12 paired scroll walks agreed on 115 reads and 842 cumulative turn entries |
+| [Direct provider join](providers.json) | 285 per arm including archive and sources |
+| [Full session join](joined.failure.json) | The checks group rejects its vendored test_steps.lsrk during assembly at 31a620780c |
+
+Four record_cli tests fail on both builds. The first actual record
+matches across builds for all 3,723 characters. The fixture expects
+sites 2 and 3 at line 16 and both builds produce 4 and 5. Seven other
+stock failures are outside this group. The additional exact_native
+dialog target fails at line 137 on missing Interim. A separate
+constructor control exposes missing journal and field publications
+at lines 24 and 124. The original fixtures and tests remain unchanged.
+
+Rung 2 covers 819 partial source lines and 769 replayed test lines.
+The two blocked test files total 613 lines at rung 0.
