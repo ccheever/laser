@@ -2038,3 +2038,15 @@ The new sweep rejected 38/40. Arena length cannot reach the reserved
 u32 maximum id. Discard overwrites the local before any use. Both
 survivors are documented. Across 22 published implementations the
 sweeps rejected 837 of 851, with 14 equivalent survivors.
+
+## Cold contexts and staged observations
+
+The binding uses the existing jobs context, serial and mark operations
+directly. The stack stores the observation and bookmark lengths and
+previous fragment at entry. Declining a child with both kinds of
+records left only its parent's fragment-zero bookmark. A short loan
+failed before transfer. Resuming gave the session the original parent
+serial, kept the allocated child serial spent and transferred the
+parent once. Suppressing the decline failed this test. The 83 shared
+tests and 22 negative controls passed. Lean approved 3,542/5,268 sites
+on each target before the additional truncated cursor tests.

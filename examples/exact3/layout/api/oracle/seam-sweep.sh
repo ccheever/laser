@@ -9,6 +9,12 @@ if [[ $1 = postings ]]; then
     cp shared/postings.lsrk "$testfile" "$folder"
     PYTHONPATH=oracle python3 -B -c 'from imports import modules,ROOT; print(modules((ROOT/"shared.lsrk").read_text())[1],end="")' > "$folder/exchange.lsrk"
     testfile=$folder/postings_tests.lsrk
+elif [[ $1 = cold_context ]]; then
+    file=$(mktemp "$TMPDIR/cold_XXXXXXXX.lsrk")
+    trap 'rm -f "$file"' EXIT
+    cat "$testfile" > "$file"
+    PYTHONPATH=oracle python3 -B -c 'from seams import cold_context; from run import join; print(join(),cold_context(),sep="\n")' >> "$file"
+    testfile=$file
 elif [[ $1 = calc_values ]]; then
     file=$(mktemp shared/calc_XXXXXXXX.lsrk)
     trap 'rm -f "$file"' EXIT

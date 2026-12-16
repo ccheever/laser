@@ -80,6 +80,14 @@ def entry_tests():
     return "\n".join(body)+"\n",sum(map(len,cases))//32
 
 
+def cold_context():
+    # Keep the original cursor, eight-word codec and truncation rules.
+    producer=Path("jobs/cold.lsrk").read_text()
+    start=producer.index("record LaColdContext:")
+    end=producer.index("fn la_cold_can_memo(",start)
+    return producer[start:end]+Path("shared/cold_context.lsrk").read_text()
+
+
 def calculation_files():
     files=Path("lengths/SOURCES").read_text().split()
     return ["lengths/"+f for f in files[:files.index("calculation.lsrk")+1]]+["shared/calc_values.lsrk"]
@@ -129,6 +137,8 @@ def check():
     tests+="\n"+Path("oracle/storage/receipt_tests.lsrk").read_text()
     tests+="\n"+Path("oracle/storage/leaf_save_tests.lsrk").read_text()
     tests+="\n"+Path("oracle/storage/fields_tests.lsrk").read_text()
+    tests+="\n"+cold_context()
+    tests+="\n"+Path("oracle/storage/cold_context_tests.lsrk").read_text()
     tests+="\n"+Path("shared/writes.lsrk").read_text()
     tests+="\n"+Path("oracle/storage/writes_tests.lsrk").read_text()
     tests+="\n"+Path("shared/constructors.lsrk").read_text()
@@ -144,6 +154,8 @@ def check():
     reads.extend(Path(path).read_text() for path in ["tree/heap.lsrk","tree/storage.lsrk","leaf/table.lsrk"])
     for path,names in [
             ("tree/style",("la_calc_expression_at","la_tree_expression","la_tree_import_calc","la_calc_table_get","la_calc_table_resolve")),
+            ("cold",("LaSessionCold","la_session_cold_begin","la_session_cold_poll","la_session_cold_mark","la_session_cold_end")),
+            ("work",("LaSessionBookmark","la_session_new_mark","la_session_bookmark","la_session_keys","la_session_keep")),
             ("tree/job_tree",("la_tree_mutations_begin_turn","la_simple_tree_set_epoch")),
             ("tree/tree",("la_tree_calc_span","la_layout_tree_calc_table","la_layout_tree_contains","la_layout_tree_epoch")),
             ("tree/order",("la_tree_child",)),
@@ -151,7 +163,7 @@ def check():
                           "la_tree_orphan_end","la_tree_rewind_start")),
             ("tree/fields",("la_tree_copy_text",)),
             ("tree/admission",("la_tree_classify","la_tree_classify_stored")),
-            ("jobs/cold",("la_cold_key","LaSolverRegistry","la_solver_registry_new","la_solver_registry_factory",
+            ("jobs/cold",("LaSolverRegistry","la_solver_registry_new","la_solver_registry_factory",
                           "la_solver_registry_with_guarded_configured_factory")),
             ("jobs/scheduler",("la_job_start_status","la_layout_job_start","LaLayoutJob","la_job_none","la_layout_job_new","LaJobFrame",
                                "la_job_frame_push","la_job_frame_top","la_job_frame_pop","la_job_frame_charge")),
@@ -225,6 +237,7 @@ def check():
              "value[0]=0xffffffff","test_la_stock_slots"),
             ("replace_equality", r"op: action, edit pair:, context: ctx.as_slice\(\), query:, equal: la_trace_key_eq",
              "op: action, edit pair:, context: ctx.as_slice(), query:, equal: la_trace_wrong_eq", "test_la_entry_mask_0"),
+            ("keep_declined",r"id: child, accepted: false\): return false\n\tla_cold_context_set_last_serial", "id: child, accepted: true): return false\n\tla_cold_context_set_last_serial", "test_la_shared_cold_sink"),
             ("replace_write", r"apply: la_write_epoch\)", "apply: la_write_skip)", "test_la_write_consumer"),
             ("replace_shape_input",r"index: item.index, input: id\)", "index: item.index, input: id+1)", "test_la_post_consumer"),
             ("replace_basis", r"basis: trace\[at\+1\], round: LU_NEAREST",

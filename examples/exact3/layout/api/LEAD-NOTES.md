@@ -1620,3 +1620,25 @@ and a private capture state loan. Begin the turn only on the scheduler's
 begin_turn flag. The example uses la_simple_tree_set_epoch and reads
 the result through la_layout_tree_epoch. Preflight any growable loans
 before dispatch. Once invoked the operation owns the capture.
+
+## ColdContext and ColdObsSink
+
+### jobs
+
+Include shared/cold_context.lsrk beside jobs/cold.lsrk. LaColdStores
+binds the session's actual tables, including the optional observation
+sink. la_cold_borrow, la_cold_open_context and la_cold_enter replace
+a Rust context borrowing those tables during recursive synchronous
+dispatch. Check la_cold_bound on resumption. Use la_cold_stage for a
+paired observation and bookmark, la_cold_leave for decline or success.
+la_cold_clear and la_cold_take_counts implement the remaining sink
+operations. Continue using the same LaColdContext, observation rows
+and mark rows in la_session_cold_begin through la_session_cold_end.
+
+### txn
+
+Keep the original page and bookmark handles live through cold drain.
+The stack retains just lengths and the previous fragment. The checked
+transfer through la_session_cold_mark and la_session_keep is in
+oracle/storage/cold_context_tests.lsrk. A declined child rewinds
+records and marks. The allocated serial stays spent.

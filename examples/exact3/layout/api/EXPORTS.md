@@ -415,3 +415,29 @@ No mutable loan escapes the named call. An operation with additional
 state must reserve its space before invocation. la_write_live rejects
 consumed captures and different owner identities. Dispose the arena
 after all references to its ids have been retired.
+
+## shared/cold_context.lsrk
+
+Include with jobs/cold.lsrk and the ordinary core, job and observation
+dependencies. Keep one LaColdBorrow, Arena[LaColdCheckpoint] and
+LaColdContext per active work item. Bind the real memo pages, decline
+marks, frame pool, builtin flags and registry by handle in LaColdStores.
+For caches, patched pages, bookmarks and the observation sink, use
+zero for absence or bit 32 set above a u32 handle for presence.
+
+* la_cold_borrow starts an empty stack. Check la_cold_bound against
+  the job session, generation, serial, tree and arena before resuming.
+  la_cold_open_context initializes the actual job cursor. Sink presence
+  enables observation recording.
+* la_cold_enter pushes the current pair of lengths and previous fragment.
+  Zero means refusal. la_cold_current checks a live top token. Child
+  calls reuse the same cursor. la_cold_stage preflights an eight-u64
+  observation and an optional three-u64 bookmark before writing either.
+  A zero serial suppresses the bookmark. For a single record or bookmark
+  use the job's respective la_cold_context_record_* operation.
+* la_cold_leave restores the previous fragment. On decline it truncates
+  both ranges without reissuing serials. Keep the two loans unchanged
+  while la_session_cold_begin, poll, cache, observe, mark and end drain
+  them. la_cold_clear clears a closed stack's sink. Set reset to replace
+  the pass serial too. la_cold_take_counts returns the accumulated
+  question counts and clears them. The second count is debug-only.
