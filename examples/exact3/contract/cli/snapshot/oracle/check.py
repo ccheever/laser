@@ -95,6 +95,8 @@ def main():
     order(build,replay,vectors)
     from paragraph import paragraph
     paragraph(build,replay,vectors)
+    from preview import preview
+    preview(build,replay,vectors)
     from gradient import gradient
     gradient(build,replay,vectors)
     from named import named
@@ -119,6 +121,7 @@ def main():
     sweep('styles')
     sweep('order')
     sweep('paragraph')
+    sweep('preview')
     sweep('gradient')
     sweep('named')
     sweep('source_rules')
@@ -134,7 +137,7 @@ def main():
     sweep('inline')
     sweep('images')
     from suites import suites
-    suites(['admission','named','tree','inline','refresh','payload','images','activity_schema','placements','source_rules','declarations','order','paragraph','gradient','styles'])
+    suites(['admission','named','tree','refresh','payload','images','activity_schema','placements','source_rules','declarations','order','paragraph','preview','gradient','styles'])
 
 if sys.argv[1:]==['bench']:
     main()

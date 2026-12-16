@@ -64,19 +64,9 @@ pub(crate) fn local_image(e: &Expr) -> bool {
     if 'source_rules' in modules:
         from source_rules import install as rules
         rules(here,dest,replace)
-    if 'inline' in modules:
+    if 'preview' in modules:
         replace('snapshot/inline.rs','use exact_kernel_style::{Display, NodeType, PropId};','use exact_plan::', 'use exact_kernel_style::{Display, PropId};')
-        replace('snapshot/inline.rs','    for (width, height) in ', '        let fail =',"""
-    let mut index=0;
-    loop {
-        let size=cli_k::cli_snapshot_proposal(index).unwrap();
-        if size==0 {break;}
-        index+=1;
-        let width=f64::from(size>>16)/2.;
-        let height=f64::from(size&65535)/2.;
-""")
-        replace('snapshot/inline.rs','        let (mut text,', '            return Err(fail(format!(',
-                (here/'inline.rs').read_text())
+        replace('snapshot/inline.rs','    if !families.iter()',None,(here/'inline.rs').read_text())
     if 'refresh' in modules:
         replace('snapshot/refresh.rs','        match data.answer(', '    }\n    Ok(())',
                 (here/'refresh.rs').read_text())
