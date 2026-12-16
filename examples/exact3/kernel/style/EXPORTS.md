@@ -22,6 +22,8 @@ a raw float pool. screen indexes a KsVec2. titlebarArea indexes a KsRect.
 regions points to five groups of four inset words. rootLocal and local
 point to four words each. Font references index the host font snapshots.
 
+ks_environment_required takes the columns, rows and available source
+rectangles. It returns the exact reservation count or zero on refusal.
 ks_environment_grid copies a complete multi-segment grid to a reserved,
 disjoint range of a KsRect arena before publishing it. False leaves
 both arguments untouched. ks_environment_single drops the grid reference.
@@ -590,4 +592,4 @@ for types that belong to other providers.
 | `svg::AttributeLength` | [KsAttributeLength](shared/types.lsrk) | Use the list flag and range of SVG lengths. | 176 |
 | `profiled::DeclarationScope` | [KsDeclarationScope](shared/types.lsrk) | Restore the previous declarations on the owner thread. | 129 |
 | `profiled::PROFILED` | [KsSpan](shared/types.lsrk), [KsProfiledValue](shared/types.lsrk) | Store up to 1,024 interned rows in ID order. | 129 |
-| `profiled::Source` | [KsSource](shared/types.lsrk) |  | 129 |
+| `profiled::Source` | [KsSource](shared/types.lsrk) | Select a named color space or an ICC source with its rendering intent. | 129 |

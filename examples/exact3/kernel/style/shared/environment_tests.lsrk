@@ -1,5 +1,5 @@
 from "types.lsrk" import KsEnv, KsRect
-from "environment.lsrk" import ks_environment_new, ks_environment_grid, ks_environment_index, ks_environment_single
+from "environment.lsrk" import ks_environment_required, ks_environment_new, ks_environment_grid, ks_environment_index, ks_environment_single
 
 @export_abi
 pub fn test_ks_environment_defaults() -> bool:
@@ -57,3 +57,26 @@ pub fn test_ks_environment_invalid() -> bool:
 	e.cols=2
 	if ks_environment_index(env: e,arena: store.as_slice(),x: 0,y: 0)!=none: return false
 	return ks_environment_grid(edit env: e,edit arena: store.as_mut_slice(),first: 0,cols: 2,rows: 1,source: input.as_slice())
+
+@export_abi
+pub fn test_ks_environment_axis_max() -> bool:
+	var input: FixedArray[KsRect,255]=fixed_new()
+	return ks_environment_axis_max(input.as_slice())
+
+fn ks_environment_axis_max(input: Slice[KsRect]) -> bool:
+	var e=ks_environment_new(top: 0,right: 0,bottom: 0,left: 0)
+	var store: FixedArray[KsRect,255]=fixed_new()
+	if not ks_environment_grid(edit env: e,edit arena: store.as_mut_slice(),first: 0,cols: 255,rows: 1,source: input): return false
+	if ks_environment_index(env: e,arena: store.as_slice(),x: 254,y: 0)!=254: return false
+	if not ks_environment_grid(edit env: e,edit arena: store.as_mut_slice(),first: 0,cols: 1,rows: 255,source: input): return false
+	return ks_environment_index(env: e,arena: store.as_slice(),x: 0,y: 254)==254
+
+@export_abi
+pub fn test_ks_environment_preflight() -> bool:
+	if ks_environment_required(cols: 0,rows: 1,available: 0)!=0: return false
+	if ks_environment_required(cols: 1,rows: 0,available: 0)!=0: return false
+	if ks_environment_required(cols: 256,rows: 1,available: 256)!=0: return false
+	if ks_environment_required(cols: 1,rows: 256,available: 256)!=0: return false
+	if ks_environment_required(cols: 255,rows: 255,available: 65025)!=65025: return false
+	if ks_environment_required(cols: 2,rows: 2,available: 5)!=0: return false
+	return ks_environment_required(cols: 2,rows: 2,available: 3)==0

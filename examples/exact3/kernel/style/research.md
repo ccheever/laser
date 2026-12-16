@@ -1624,3 +1624,14 @@ column and letter were each detected by all native arms. The ledger
 counts 114 published entries including three earlier callbacks.
 The waiting files remain partial until their owners replace their
 stand-ins and pass the applicable checks.
+
+The first environment sweep refused 33 of 40 edits. One-axis limits
+of 255 were missing from the fixture. A second sweep refused 37
+after adding both axis limits. A single function with two 255-record
+arrays failed with LSR1003, “local record arrays exceed 4096 bytes in
+this function (4080 requested, 16 left)”. Pass the source slice into
+a helper with a local destination. The new explicit reservation query
+also lets a writer check lengths before allocation. Five tests passed
+on all native arms and Wasm, with 19 of 28 Lean sites approved.
+The final sweep refused 37 of 40. The other three changes are
+equivalent for the reasons in shared/mutation-survivors.tsv.
