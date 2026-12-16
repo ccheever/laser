@@ -13,3 +13,26 @@ terminal empty row in inventory.csv for all 128 files and adjust the
 expected total in oracle/join.py to 41,288 when all groups switch. Our
 local runner uses the same group order and join, checks the nine physical
 line counts against the Rust pin, and writes only passes evidence.
+
+The new imports from types.lsrk are RcBatch, RcCheckedBatch, RcPlan,
+RcPixelView and RcPassTarget. The adapter submits a checked row with
+its two live ranges through rc_pass_draw and rc_plan_push before phase
+processing. rc_post_schedule consumes rc_post_actions. Keep a single
+copy of base_merge in the join. When expanding oracle/adapter/routes.py
+include the calls from passes/oracle/direct.rs for entries without a
+positive test witness, especially rc_batch_equal and rc_post_present.
+
+## Remaining owner boundaries
+
+| Module | Required handoff |
+|---|---|
+| batch.rs | Registered and Store must lend validated geometry, reach, clip and span runs along with a live producer. The target filter and counted draw still dispatch through the host. |
+| phases.rs | The frame needs fit and draw requests with producer completions. Spatial ties need the full canonical owner comparison. Rust retains the order cache, instance vectors, typed cameras and live target views. |
+| pixel.rs | The seat owner must expose the live RcSeatSlot for rc_seat_visible. The frame needs to lend RcWriter for rc_writer_buffer and rc_writer_append. The uniform callback, GPU pipeline, bind groups and command handles are host objects. |
+| post.rs | The renderer must lend the active seat under its unwind guard. Hook requests need a live registered producer, schedule result and retirement of device-owned named targets. |
+
+The shared helpers alone cannot establish those lifetimes. The overlay
+keeps them with the issuing owners. No synthetic seat or writer is
+published. The compiler rejects a public runtime function parameter
+with LSR0105. The minimal example and attempted alternatives are in
+the lane's BLOCKERS.md.

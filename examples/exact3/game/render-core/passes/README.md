@@ -34,7 +34,41 @@ the current seat. A slot id alone never authorizes a draw.
 | Renderer::pixel_view_comparisons, pixel_view_probes | rc_pixel_lookup and host debug counters | Development counters belong to the pixel runtime. A view without a grid skips lookup. |
 | post.rs (crate-private) | rc_post_variant, rc_post_inspect, rc_post_retire, rc_post_sweep, rc_post_schedule | Seat owns the installed schedule, renderer owns pending retirements. The host restores a borrowed schedule on unwind. |
 
-The inherited oracle contains 156 Rust vector lines, 45 extraction lines,
-102 K replay lines, 76 benchmark lines and 154 adapter lines. These are
-scaffolding. The ledger uses the brief's 4,719 physical lines.
-The shared inventory adds one empty terminal row per file.
+## Reproduction
+
+Source the lane environment, then run `./check.sh` here. The default
+run checks the provider copies, verifies both targets, regenerates
+the Rust answers in scratch and compares them to the committed vectors.
+It runs the native and Wasm tests, seeds 35 faults and validates the
+recorded sweep against the K source, compiler, tests and result files.
+It then runs the unmodified package tests against stock Rust and the
+joined K adapter. A matching missing-Bun failure is recorded under
+`integration_attempt`. Only a clean integration can produce `rungs.3`.
+
+| Command | Scope |
+|---|---|
+| `./check.sh build` | Build a native archive with ABI and a Wasm module without reading Rust. |
+| `./check.sh smoke` | Regenerate and compare vectors, verify Lean and run all four test configurations. |
+| `./check.sh sweep` | Repeat the deterministic 40 faults per file and refresh the sample and receipt. Review every survivor. |
+| `./check.sh bench` | Print paired depth-key timings and bootstrap intervals. |
+| `./check.sh record` | Replace vectors deliberately after reviewing a change to the Rust oracle. |
+
+`RC_JOIN_CHECK=1` is for the lead's combined runner. It leaves integration
+to the parent. The local default validates the nine physical counts and
+uses the lead's production join in GROUPS.tsv order.
+
+## Accounting
+
+The ledger uses the brief's 4,719 physical lines. The shared inventory
+adds one empty terminal row per file. The five K implementation files
+contain 427 lines. Provider copies and the following test scaffolding
+are excluded from the coverage totals.
+
+| Scaffolding | Lines |
+|---|---:|
+| Rust reference and extraction script | 424 + 92 |
+| K replay and recorded vector rows | 400 + 1,835 |
+| Rust adapter fragments and installation script | 251 + 147 |
+| Integration runner and direct ABI probes | 159 + 18 |
+| Mutation runner and hand-seeded faults | 79 + 35 |
+| Timing harness | 76 |

@@ -8,9 +8,9 @@ during final validation. Check the internal outcome separately.
 These two changes now fail independently. The grid comparison
 at equality is equivalent as recorded in mutation-survivors.tsv.
 
-## Optimized comparison
+## Inherited optimized comparison
 
-The paired.csv rows cover 262,144 key evaluations each. There are
+The run at 31a620780c used 262,144 key evaluations per sample with
 three warmup triples and 21 measured rotating triples. Each result
 includes the moving flag. The K call is 23.67% slower than the
 shipping expression (paired bootstrap 95% interval 18.50 to
@@ -28,7 +28,7 @@ exported call without rebuilding the array or checking the length
 again. Keep checked entry points for dynamic callers. Compare a
 batch operation with a single pair and the inlined Rust expression,
 including the cost of packing, the first moving bit and signed-zero
-ties. The local-only lane leaves Astra 6.3, Fable and Neon open.
+ties. Independent review remains with the coordinator.
 
 ## Stable depth order
 
@@ -41,6 +41,8 @@ adapter allocates those arrays on a cache miss. Its spatial path still
 needs canonical owner comparison. See oracle/vectors.txt for the complete
 permutations. The scratch provider copy in vendor/passes.lsrk is identical
 to the lead's contract. No schema was generated.
+
+## Current paired.csv
 
 The new baseline uses the same depth-key workload as the original run
 above. The paired median change is +16.44% versus shipping (+16.37 to
@@ -92,3 +94,43 @@ then consumes K's retirement decision before replacing the schedule.
 K also folds successive changes for an unlisted effect. The registered
 slot lookup remains the shared K provider. Rust retains the active
 presentation, owner identity, external schedule callback and unwind guard.
+
+## Dependencies and evidence limits
+
+The standalone join borrows the lead's pinned game math and data code
+through pose_math and receipts. The operations used directly here are
+gm_lerp and gd_copy. The shared text helpers and local merge are from
+base 007. The pass contract is copied byte for byte from shared/contracts.
+No Rust source feeds the K build. The local open-addressed table replaces
+the pixel HashMap. It uses the public view number and retains no host
+object. The old table and replacement temporarily coexist during growth.
+
+The oracle links the release crate and extracts private expressions
+from the pin in scratch with small surrounding types. Its 1,835 rows
+exercise decisions and transitions. Full frame inputs, GPU readbacks
+and callbacks run separately through the unchanged Rust tests. A
+successful trace alone does not prove that all Rust logic was removed.
+Each negative control suppresses one exported call in a positive test
+or a direct ABI probe. Direct probes establish the call boundary only.
+The production overlay still uses host logic as described in NOTES.md.
+
+The first sampled sweep left eight survivors. Additional cases cover
+the boundaries those changes exposed. Repeating the same sample left
+one equivalent assignment at the minimum table size. The fixed sample
+covers 40 changes per implementation file. The 35 hand-seeded refusals
+and the sweep execute against the Wasm replay. The unchanged replay
+also runs on the three native configurations. The standalone Lean run
+reports 204 approved sites and 89 residual sites on each target.
+
+The first screen HUD check required the general renderer's ADAPTER
+banner. This test reports unavailable hardware with NOT RUN and does
+not print the banner on success. Require the named end-to-end case,
+reject every NOT RUN and retain the renderer's independent adapter
+check. Stock and integrated tests still require the workspace Bun
+for the registration check. See REPORT.md for the full result.
+
+
+One intermediate seeded run printed `./check.sh: line 30: ort: command
+not found` after all 35 controls because the script changed during
+execution. The saved script passed bash syntax validation and the
+complete subsequent run. No result depends on the interrupted run.
