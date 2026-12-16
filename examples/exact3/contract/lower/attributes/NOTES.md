@@ -1,9 +1,11 @@
 ## For the lead
 
 Use sources.txt after tags, values, styles, controls, sources, expressions
-and shared/bindings.lsrk with the Plan row providers.
-Keep the tags attribute stream and its source-offset map live through
-each synchronous query. No change to types.lsrk requested.
+and the components region provider. Include shared/bindings.lsrk,
+shared/admission.lsrk and shared/publication.lsrk. The standalone driver
+uses the parent builder_sources selection from oracle/shared.py. Keep the
+tags attribute stream and its source-offset map live through each
+synchronous query. No change to types.lsrk requested.
 
 The types event providers use vendor/contract/types/ paths, in
 sources.txt order. Deduplicate identical copies. The group exports
@@ -24,11 +26,10 @@ for the whole body. Allocate fresh labels per request, and keep source
 and string IDs live through resolution. K provides the pattern and
 binding instruction sequence. See pattern_adapter.rs for opcode replay.
 
-With 03cc742837 merged, the parent assembles 553 files.
-The reviewed color aliases now cover the controls snapshot. Lean
-verified the combined source at baa3b792b2 with 31,833 of 50,111
-sites certified. The route copies named
-in SILENT-FINDINGS remain outside this group.
+With aa4e82d684 merged, the parent assembles 589 files.
+Lean certified 32,987 of 52,376 sites in the combined source. The reviewed color
+aliases cover the controls snapshot. The route copies named in
+SILENT-FINDINGS remain outside this group.
 
 For routes the job must expose expand_path(args, span, scope, shapes)
 as ordered text, segment and query parts or the original error. For
