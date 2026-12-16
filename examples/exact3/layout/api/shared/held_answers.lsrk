@@ -1,0 +1,88 @@
+// One set per validation. The owner lends a two-plane image to
+// boundary.lsrk only while running. The K rows carry all six possible
+// answers across a suspension, including fragment zero and u64 epochs.
+pub record LaHeldAnswer:
+	kind: u32
+	fragment: u32
+	space_or_epoch: u64
+
+record LaHeldAnswers:
+	key: LaValidationKey
+	boundary: LaTxnBoundary
+	parked: bool
+
+fn la_held_answers(key: LaValidationKey) -> LaHeldAnswers:
+	var q=la_layout_job_txn_revalidate_roots(key: LaNodeKey(index: 0, generation: 0), root: false, questions: 0, inside: false)
+	q.action=0
+	return LaHeldAnswers(key:, boundary: q, parked: false)
+
+fn la_held_park(edit owner: LaHeldAnswers, key: LaValidationKey, edit rows: Arena[LaHeldAnswer], edit q: LaTxnBoundary, edit answers: Slice[u64]) -> bool:
+	facets fuel
+	if owner.parked or not la_validation_same(a: owner.key, b: key): return false
+	let n=q.questions
+	if q.action==0 or n>6 or q.answered>n or answers.len/2<n: return false
+	let count=q.answered
+	for i in 0..<count:
+		if (answers[i]>>32)>2: return false
+		if i>=rows.len:
+			if not rows.push(LaHeldAnswer(kind: 0, fragment: 0, space_or_epoch: 0)): return false
+	for i in 0..<count:
+		rows[i]=LaHeldAnswer(kind: as_u32(answers[i]>>32), fragment: as_u32(answers[i]), space_or_epoch: answers[n+i])
+	owner.boundary=q
+	owner.parked=true
+	let _=la_session_consume(edit q:, edit answers:)
+	return true
+
+fn la_held_resume(edit owner: LaHeldAnswers, key: LaValidationKey, edit rows: Arena[LaHeldAnswer], edit q: LaTxnBoundary, edit answers: Slice[u64]) -> bool:
+	facets fuel
+	if not owner.parked or q.action!=0 or q.answered!=0 or not la_validation_same(a: owner.key, b: key): return false
+	let saved=owner.boundary
+	let count=saved.answered
+	let n=saved.questions
+	if rows.len<count or answers.len/2<n: return false
+	for i in 0..<count:
+		let row=rows.at(i)
+		answers[i]=(as_u64(row.kind)<<32)|as_u64(row.fragment)
+		answers[n+i]=row.space_or_epoch
+		rows[i]=LaHeldAnswer(kind: 0, fragment: 0, space_or_epoch: 0)
+	q=saved
+	owner=la_held_answers(key)
+	return true
+
+// One call returns at most one answer. A full queue keeps both halves
+// with this boundary. For a partially released escalation the ordering
+// was already established by the original comparison.
+fn la_held_abandon(owner: LaHeldAnswers, key: LaValidationKey, arena: LaFragmentArena, queue: LaReleaseQueue, edit q: LaTxnBoundary, edit answers: Slice[u64], edit slots: Slice[u32], edit spaces: Slice[u64], edit fifo: Slice[u64]) -> bool:
+	facets fuel
+	if owner.parked or not la_validation_same(a: owner.key, b: key): return false
+	if arena.session!=key.session or not la_grid_slots(arena:, slots:) or not la_grid_fifo(arena:, queue:, fifo:): return false
+	if q.root or q.questions>6: return false
+	if q.action!=LA_TXN_RELEASE:
+		if not la_session_cancel(edit q:, edit answers:, refusal: 1): return false
+		if q.answered==0: return true
+	return la_session_release(edit q:, edit answers:, edit slots:, edit spaces:, edit fifo:)
+
+pub record LaHeldFragment:
+	key: LaValidationKey
+	id: u32
+	live: bool
+
+fn la_held_fragment_empty(key: LaValidationKey) -> LaHeldFragment:
+	return LaHeldFragment(key:, id: 0, live: false)
+
+// Move the isolated root's already owned reference. Do not retain it
+// a second time. A successful transfer empties the provider's source.
+fn la_held_root_take(edit hold: LaHeldFragment, key: LaValidationKey, edit source: LaOptionalId) -> bool:
+	if hold.live or not source.present or not la_validation_same(a: hold.key, b: key): return false
+	hold.id=source.id
+	hold.live=true
+	source=LaOptionalId(present: false, id: 0)
+	return true
+
+fn la_held_root_drop(edit hold: LaHeldFragment, key: LaValidationKey, arena: LaFragmentArena, queue: LaReleaseQueue, edit slots: Slice[u32], edit fifo: Slice[u64]) -> bool:
+	facets fuel
+	if not hold.live or not la_validation_same(a: hold.key, b: key) or arena.session!=key.session: return false
+	if not la_grid_slots(arena:, slots:) or not la_grid_fifo(arena:, queue:, fifo:): return false
+	if not la_fragment_arena_release(edit slots:, edit fifo:, id: hold.id): return false
+	hold=la_held_fragment_empty(key)
+	return true

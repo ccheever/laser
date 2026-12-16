@@ -15,15 +15,12 @@ def install(src, folder):
                             "self.write_style_view(k,alloc::rc::Rc::new(style));")
     s=moves(s)
     u=moves(u)
-    a=u.index("        let n = self.node(k);",u.index("    pub(crate) fn snapshot_fields("))
-    b=u.index("            refusal:",a)
+    a=u.index("        let has_leaf =",u.index("    pub(crate) fn snapshot_fields("))
+    b=u.index("    /// Restore a node",a)
     u=u[:a]+"""        let held=self.capture_fields(k);
-        let n=self.node(k);
-        NodeFieldsSnapshot {
-            held,
+        if let Some(table)=&mut self.leaves {assert_eq!(table.save(k),held.wire[13]!=0);}
+        NodeFieldsSnapshot {held}
+    }
 """+u[b:]
-    a=u.index("    style:",u.index("pub(crate) struct NodeFieldsSnapshot"))
-    b=u.index("    refusal:",a)
-    u=u[:a]+"    held: HeldFields,\n"+u[b:]
     style.write_text(s+(folder/"holds.rs").read_text())
     undo.write_text(u)

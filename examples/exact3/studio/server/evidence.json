@@ -1,0 +1,37 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "commands": [
+    "$LASER --version",
+    "rustc --version",
+    "rustc --edition=2021 -O $WORK/segments.rs -o $WORK/segments",
+    "$WORK/segments",
+    "rustc --edition=2021 -O $WORK/reader.rs -o $WORK/reader",
+    "$LASER verify $WORK/server.lsrk --lean --json",
+    "$LASER build $WORK/server.lsrk --release --lean --emit-abi $WORK --static-lib $WORK/libserver.a",
+    "rustc --edition=2021 -Awarnings -O --cfg compare $WORK/reader.rs -L $WORK -lstatic=server -o $WORK/compare",
+    "$WORK/compare compare",
+    "$LASER test $WORK/suite.lsrk --json"
+  ],
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rung1": {
+    "approved": 522,
+    "residual": 279
+  },
+  "generated": [
+    1000000,
+    1000000,
+    1000000
+  ],
+  "differential": {
+    "segments": 50,
+    "requests": 142,
+    "tests": 143,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  }
+}

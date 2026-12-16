@@ -73,16 +73,22 @@
   "rung3": {
     "owners": {
       "layer": {
-        "native_sanitized_pilot": 4,
-        "wasm32": 4,
-        "archive_sha256": "31bcea94a64761adfd813f53655d4a85c5967e4694996bf0eedebadfbc3d98d2",
-        "source_sha256": "4a64c2257fe87e2dc08f31e7bb856d4b437c39448ffefbe74943f87f5d4d465a"
+        "native_sanitized_pilot": 7,
+        "wasm32": 7,
+        "archive_sha256": "24136c0ae46268b358c0728c9c61ba3ae38c0f2d182808ef3e521955dd98a220",
+        "source_sha256": "97ce20d8ad4a541ae3b5c07535199ad32cb7458cbe4f92ba066cf5c0591d2d9e"
       },
       "snapshot": {
         "native_sanitized_pilot": 8,
         "wasm32": 8,
         "archive_sha256": "71b6d0421119e3d87850afa403551898bb3378e3d53cd98e9205bf1cb95507db",
         "source_sha256": "2c5a717a724677f41bbc55c929b3f943ff33d8caa705fd51c87970fe77c3843b"
+      },
+      "scene": {
+        "native_sanitized_pilot": 3,
+        "wasm32": 3,
+        "archive_sha256": "45eacfef3e60345469d7db61e22c1adb9f47c75ce465282b568cceb7bc1f8681",
+        "source_sha256": "0c15e71d33e13bf23642b014c2463e42b4c00bdfc961d0f6e3447ade1d7908d8"
       }
     },
     "generated_frames": 1024,
@@ -114,10 +120,10 @@
       "view_resize": 2
     },
     "command": "laser build combined.lsrk --lean --release --target=native64 --emit-abi combined --static-lib libcombined.a",
-    "archive_sha256": "58356813b45d0733c594f22900819401d6bfea7173dd1697cc7f8cbffecda770",
-    "joined_sha256": "48f75e421570f244f47eabd3eacaaeee8dd56034397a2c10ed221ef296b7f5a7",
-    "approved": 2500,
-    "residual": 1948,
+    "archive_sha256": "917abbe61b4f4f2b84d3ff2543044d992a2e18692dd931c668f7dbc5c6c70a6a",
+    "joined_sha256": "99f0851c2112f3099372d0f6c4296e92af58a7b1ed171b44d35789d72f340b48",
+    "approved": 2598,
+    "residual": 2005,
     "bypasses_refused": [
       "gc_sim_advance_around",
       "gc_views_present_next",
@@ -149,56 +155,71 @@
       "layer_put",
       "layer_finish",
       "snapshot_acquire",
-      "snapshot_retire"
+      "snapshot_retire",
+      "layer_instance",
+      "layer_read",
+      "gc_owner_ordered_ordinal",
+      "scene_resize",
+      "scene_present"
     ],
     "observed_sites": [
       "around.rs:29 gc_sim_advance_around",
       "sim/presentation.rs:55 gc_views_present_next",
-      "sim/presentation.rs:163 gc_sim_presented",
-      "view.rs:806 gc_views_page_find",
-      "view.rs:499 gc_views_page_store",
-      "view.rs:604 gc_views_attachment",
-      "view.rs:895 gc_views_live_finish",
-      "view.rs:627 gc_views_extent",
-      "view.rs:628 gc_views_extent",
+      "sim/presentation.rs:171 gc_sim_presented",
+      "view.rs:808 gc_views_page_find",
+      "view.rs:501 gc_views_page_store",
+      "view.rs:606 gc_views_attachment",
+      "view.rs:897 gc_views_live_finish",
+      "view.rs:629 gc_views_extent",
+      "view.rs:630 gc_views_extent",
       "sim/presentation.rs:19 gc_views_advice",
-      "view.rs:450 gc_views_identity_slot",
-      "view.rs:849 gc_views_live_install",
+      "view.rs:452 gc_views_identity_slot",
+      "view.rs:851 gc_views_live_install",
       "view.rs:105 gc_views_lens",
       "sim/presentation.rs:89 gc_views_look_name",
-      "view.rs:836 gc_views_ordinal",
-      "view.rs:463 gc_views_pixels",
-      "view.rs:703 gc_views_live_show",
-      "view.rs:651 gc_views_live_project",
+      "view.rs:838 gc_views_ordinal",
+      "view.rs:465 gc_views_pixels",
+      "view.rs:705 gc_views_live_show",
+      "view.rs:653 gc_views_live_project",
       "around.rs:55 gc_views_readers",
-      "view.rs:735 gc_views_recover",
+      "view.rs:737 gc_views_recover",
       "view.rs:332 gc_views_live_forget",
-      "view.rs:551 gc_views_live_restore",
+      "view.rs:553 gc_views_live_restore",
       "view.rs:363 gc_views_same_save",
-      "view.rs:430 gc_views_scene",
+      "view.rs:432 gc_views_scene",
       "view.rs:348 gc_views_live_transfer",
-      "sim/presentation.rs:113 gc_views_visit_next",
-      "sim/presentation.rs:127 gc_views_visit_next",
+      "sim/presentation.rs:121 gc_views_visit_next",
       "sim/presentation.rs:135 gc_views_visit_next",
+      "sim/presentation.rs:143 gc_views_visit_next",
       "hier.rs:639 gc_tree_tick",
       "hier.rs:703 gc_tree_report",
-      "looks.rs:1243 layer_put",
-      "looks.rs:1277 layer_finish",
-      "looks.rs:1308 snapshot_acquire",
-      "looks.rs:1328 snapshot_retire"
+      "looks.rs:1268 layer_put",
+      "looks.rs:1312 layer_finish",
+      "looks.rs:1343 snapshot_acquire",
+      "looks.rs:1363 snapshot_retire",
+      "looks.rs:1248 layer_instance",
+      "looks.rs:1277 layer_read",
+      "looks.rs:92 gc_owner_ordered_ordinal",
+      "view.rs:1261 scene_resize",
+      "sim/presentation.rs:113 scene_present"
     ],
     "individual_site_bypasses_refused": [
-      "view.rs:627 gc_views_extent",
-      "view.rs:628 gc_views_extent",
-      "sim/presentation.rs:113 gc_views_visit_next",
-      "sim/presentation.rs:127 gc_views_visit_next",
-      "sim/presentation.rs:135 gc_views_visit_next"
+      "view.rs:629 gc_views_extent",
+      "view.rs:630 gc_views_extent",
+      "sim/presentation.rs:121 gc_views_visit_next",
+      "sim/presentation.rs:135 gc_views_visit_next",
+      "sim/presentation.rs:143 gc_views_visit_next"
     ],
     "replacements_refused": [
       "layer_put",
       "layer_finish",
       "snapshot_acquire",
-      "snapshot_retire"
+      "snapshot_retire",
+      "layer_instance",
+      "layer_read",
+      "gc_owner_ordered_ordinal",
+      "scene_resize",
+      "scene_present"
     ],
     "render_calls": {
       "a_reader_called_after_each_present_sees_a_break_once_at_the_tick_it_happened": [
@@ -245,7 +266,8 @@
         "gc_tree_tick",
         "gc_tree_report",
         "layer_put",
-        "layer_finish"
+        "layer_finish",
+        "layer_instance"
       ],
       "seeded_a_camera_that_keeps_no_value_before_is_refused": [
         "gc_views_attachment",

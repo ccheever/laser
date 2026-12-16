@@ -1,3 +1,73 @@
+# Directory walk for ordered completions
+
+| Needed by | Vendor this file | Public records | Public operations |
+|---|---|---|---|
+| contract/cli, forma_export.rs, forma_gen.rs, forma_import.rs, forma_import_css.rs and surface.rs (2,282 lines) | [shared/fs_pins.lsrk](shared/fs_pins.lsrk) | FsPins, FsPinned, FsPinResult | fs_pins, fs_pin_begin, fs_pin_finish, fs_pin_surface |
+
+Copy this standalone file unchanged. Its public names and record layouts
+are fixed. The [import test](oracle/pins.sh) stages a K caller using
+[these calls](pin_tests.lsrk). The [live comparison](oracle/pins.rs)
+uses the generated ABI. The bounded Directory API below stays independent.
+
+~~~text
+from "fs_pins.lsrk" import FsPins, FsPinned, FsPinResult, fs_pins, fs_pin_begin, fs_pin_finish, fs_pin_surface
+~~~
+
+## Owning a stream
+
+1. Initialize `s=fs_pins(session:, generation:, sequence:)` with the last
+   sequence number used, normally zero. Keep initialized, disjoint
+   `rows: Slice[FsPinned]` and `dst: Slice[u8]` with this state. Give
+   each live stream a distinct session and generation. Only K edits the
+   state, rows and retained byte prefix. Offsets and row counts are u32.
+2. Call `fs_pin_begin(edit s:, edit rows:, edit dst:, op:, source:, path:, payload:)`.
+   Supply raw Unix path bytes with source zero, or a completed one-based
+   row id with an empty path to reuse that path. For next and close use
+   zero and an empty path. Only write takes a payload. On success
+   `rows[s.count]` holds the reserved request, including the copied
+   input and its ticket in `result`. Issue the operation once.
+3. Return a copy of that result with the same session, generation,
+   sequence and operation. Set status, OS error, kind, size and timestamp
+   as applicable. Call `fs_pin_finish(edit s:, edit rows:, edit dst:, reply:, data:)`.
+   Only successful next and reads may return bytes. An accepted result
+   publishes row id `s.count`. Path and data are slices of `dst` starting
+   at `row.path` and `row.data` with lengths `row.length` and `row.bytes`.
+   They remain valid through later operations and closes in the stream.
+
+Both calls return 0 for acceptance, including acceptance of a failed
+OS result. Code 1 refuses invalid input, a stale ticket or exhausted
+sequence space. Code 2 needs more rows and 3 needs more bytes. Preserve
+all completed rows, the pending row if present, and the first `s.used`
+bytes when growing. Retry the refused call with the same inputs.
+Never repeat an OS operation to retry finish.
+
+| Op | Completion and retained state |
+|---|---|
+| 44, 48 | Declaration or entry metadata. Size is u64. Encode whole Unix seconds as u64 with the sign bit flipped, plus 0 to 999,999,999 nanoseconds. |
+| 45 | A successful open pushes the new row id onto the parent chain. The host retains its iterator under that id. |
+| 46 | Next takes a single nonempty name excluding slash, NUL, dot and dot-dot. K appends it to the open path and exposes the leaf within that copy. Status 1 ends the batch and 2 skips a bad entry. |
+| 47 | Directory probe. Kind 1 means directory, 2 regular file. |
+| 49 | Retain candidate. On success `s.best` identifies the selected path. |
+| 50 | Close the iterator at `s.open`. Completion pops it even on OS error. |
+| 51 | Read. Size equals the returned byte count. A failed read can retain a partial prefix. |
+| 52 | Write. The row retains the whole requested body. Size records actual progress up to that length. |
+
+Status 0 succeeds, 1 or 2 records a failure or the indicated iteration
+outcome, and 5 cancels an unperformed operation. A cancelled close
+keeps the iterator live. K reserves a row and ticket for each eventual
+close. If cancellation would exhaust the final tickets, finish returns
+1 with the close still pending. Perform that close on the original
+ticket. Drain open iterators before discarding the stream.
+
+For `cli_surface_scan`, start both counters at zero. Use the declaration
+and logic paths chosen by the caller, then the entry id from next for
+probes, nested opens, metadata and selection. Pass the current entry
+and best path slices to the scan. Use
+`fs_pin_surface(s:, edit rows:, id:, edit reply:)` on a completed id
+for operations 44 through 50. It writes the nine reply words and
+returns true. Invalid ids, short buffers and read or write rows return
+false. The consumer owns traversal policy, time comparisons and ranking.
+
 # Directory for bounded walks
 
 | Needed by | Vendor this file | Public records | Public operations |

@@ -1,0 +1,97 @@
+// Consumer test for the published redirect module. It imports only from
+// redirect.lsrk, as a crate that vendors this directory would.
+from "redirect.lsrk" import ce_resolve
+
+// A short metadata loan and a short result arena are refused without output.
+@export_abi
+pub fn test_ce_resolve_refusals() -> bool:
+	var p: FixedArray[u32, 49]=fixed_new()
+	var a: FixedArray[u32, 48]=fixed_new()
+	a[1]=17
+	let plan=p.as_slice()
+	if ce_resolve(p: plan.take(47), raw: b"/", edit a: a.as_mut_slice())!=0 or a[1]!=17: return false
+	return ce_resolve(p: plan, raw: b"/", edit a: a.as_mut_slice())==0 and a[1]==1
+
+// Result string i in the arena: length a[i], then one byte per u32 word.
+fn ce_resolved_is(a: Slice[u32], i: u32, want: Slice[u8]) -> bool:
+	if a[1]!=0 or as_u64(i)+1+as_u64(want.len)>as_u64(a.len) or a[i]!=want.len: return false
+	for k in 0..<want.len:
+		if a[i+1+k]!=as_u32(want[k]): return false
+	return true
+
+// One route /item/:id, a typed redirect /old/:id -> /item/:id with id=id.
+fn ce_resolve_case(status: u32) -> bool:
+	var p: FixedArray[u32, 118]=fixed_new()
+	var a: FixedArray[u32, 4096]=fixed_new()
+	p[34]=48
+	p[35]=49
+	p[36]=67
+	p[37]=74
+	p[38]=74
+	p[39]=78
+	p[40]=78
+	p[48]=78
+	p[49]=86
+	p[50]=91
+	p[51]=4294967295
+	p[58]=81
+	p[59]=93
+	p[67]=1
+	p[68]=78
+	p[69]=1
+	p[71]=1
+	p[74]=81
+	p[75]=103
+	p[77]=status
+	p[78]=2
+	p[79]=105
+	p[80]=100
+	p[81]=4
+	p[82]=105
+	p[83]=116
+	p[84]=101
+	p[85]=109
+	p[86]=4
+	p[87]=104
+	p[88]=111
+	p[89]=109
+	p[90]=101
+	p[91]=1
+	p[92]=47
+	p[93]=9
+	p[94]=47
+	p[95]=105
+	p[96]=116
+	p[97]=101
+	p[98]=109
+	p[99]=47
+	p[100]=58
+	p[101]=105
+	p[102]=100
+	p[103]=8
+	p[104]=47
+	p[105]=111
+	p[106]=108
+	p[107]=100
+	p[108]=47
+	p[109]=58
+	p[110]=105
+	p[111]=100
+	p[76]=112
+	p[112]=5
+	p[113]=105
+	p[114]=100
+	p[115]=61
+	p[116]=105
+	p[117]=100
+	let ok=ce_resolve(p: p.as_slice(), raw: b"/old/42", edit a: a.as_mut_slice())
+	if not ce_resolved_is(a: a.as_slice(), i: ok, want: b"/item/42"): return false
+	let invalid=ce_resolve(p: p.as_slice(), raw: b"/old/no", edit a: a.as_mut_slice())
+	return ce_resolved_is(a: a.as_slice(), i: invalid, want: b"/old/no")
+
+// Statuses 301, 302, 307 and 308 redirect; any other status is refused.
+@export_abi
+pub fn test_ce_resolve_redirects() -> bool:
+	if not ce_resolve_case(301) or not ce_resolve_case(302): return false
+	if not ce_resolve_case(307) or not ce_resolve_case(308): return false
+	return not ce_resolve_case(300) and not ce_resolve_case(303) and not ce_resolve_case(309)

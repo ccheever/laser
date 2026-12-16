@@ -35,7 +35,9 @@ loan returns false without editing the cursor.
 
 Join the layout API's [schema](vendor/layout/api/shared.lsrk),
 [child cursor](vendor/layout/api/tree/children.lsrk) and
-[scan](vendor/layout/api/tree/scan.lsrk) once, before the selector.
+[scan](vendor/layout/api/tree/scan.lsrk) through `la_text_scan_step`
+once, before the selector. The subsequent `la_tree_class_page` belongs
+to layout admission and needs its separate text classifier.
 Use `la_box_children_request`, `la_text_scan_step` and
 `la_box_children_step` with the active tree. The API owns the format,
 restart semantics and next request. The borrower keeps the same text

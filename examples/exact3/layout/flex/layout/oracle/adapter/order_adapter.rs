@@ -45,43 +45,148 @@ impl OrderedNodes {
     }
 }
 
-// The K source queues carry slab indices. Entries have no references
-// into other slots and are copied out before the index is recycled.
-#[derive(Default)]
+// ABI conversion for the 17 u64 words of la_session_store_flow. An
+// inactive optional payload has no meaning. Neither payload is kept here.
+fn pending_words(e: OutOfFlow) -> [u64; 17] {
+    use flex_k as k;
+    let writing = |w: Writing| k::LaWriting {
+        mode: w.mode as u32,
+        direction: w.direction as u32,
+    };
+    let mut value = k::LaOutOfFlow {
+        node: k::LaNodeKey {
+            index: e.node.index,
+            generation: e.node.generation,
+        },
+        static_position: k::LaLayoutPoint {
+            x: e.static_position.x.raw(),
+            y: e.static_position.y.raw(),
+        },
+        static_writing: writing(e.static_writing),
+        has_static_rect: e.static_rect.is_some(),
+        has_containing_block: e.containing_block.is_some(),
+        ..Default::default()
+    };
+    if let Some(r) = e.static_rect {
+        value.static_rect = k::LaStaticPositionRect {
+            size: k::LaLayoutSize {
+                width: r.size.width.raw(),
+                height: r.size.height.raw(),
+            },
+            align: k::LaIndexPair {
+                first: r.align[0] as u32,
+                second: r.align[1] as u32,
+            },
+        };
+    }
+    if let Some(c) = e.containing_block {
+        let b = c.padding_box;
+        value.containing_block = k::LaPositioningContainer {
+            padding_box: k::LaLayoutRect {
+                x: b.x.raw(),
+                y: b.y.raw(),
+                width: b.width.raw(),
+                height: b.height.raw(),
+            },
+            writing: writing(c.writing),
+        };
+    }
+    let mut row = [0; 17];
+    assert!(k::la_session_store_flow(&value, &mut row, 0).unwrap());
+    row
+}
+
+fn pending_entry(row: &[u64; 17]) -> OutOfFlow {
+    use StaticAlignment::*;
+    let align = [
+        Near,
+        Far,
+        Center,
+        SafeCenterNear,
+        SafeCenterFar,
+        SafeFar,
+        SafeNear,
+        SpaceCenter,
+        SpaceEnd,
+        SafeSpaceCenter,
+        SafeSpaceEnd,
+        SafeSpaceStart,
+    ];
+    let writing = |i: usize| Writing {
+        mode: [
+            WritingMode::HorizontalTb,
+            WritingMode::VerticalRl,
+            WritingMode::VerticalLr,
+            WritingMode::SidewaysRl,
+            WritingMode::SidewaysLr,
+        ][row[i] as usize],
+        direction: [Direction::Ltr, Direction::Rtl][row[i + 1] as usize],
+    };
+    let unit = |i: usize| U::from_raw(row[i] as i32);
+    OutOfFlow {
+        node: NodeKey {
+            index: row[0] as u32,
+            generation: (row[0] >> 32) as u32,
+        },
+        static_position: LayoutPoint {
+            x: unit(1),
+            y: unit(2),
+        },
+        static_writing: writing(3),
+        static_rect: (row[5] != 0).then(|| StaticPositionRect {
+            size: LayoutSize {
+                width: unit(6),
+                height: unit(7),
+            },
+            align: [align[row[8] as usize], align[row[9] as usize]],
+        }),
+        containing_block: (row[10] != 0).then(|| PositioningContainer {
+            padding_box: LayoutRect {
+                x: unit(11),
+                y: unit(12),
+                width: unit(13),
+                height: unit(14),
+            },
+            writing: writing(15),
+        }),
+    }
+}
+
 struct PendingEntries {
-    ready: SourceOrder,
-    spare: SourceOrder,
-    slots: Vec<OutOfFlow>,
+    queue: flex_k::FxPending,
+    slots: Vec<u64>,
+}
+
+impl Default for PendingEntries {
+    fn default() -> Self {
+        Self {
+            queue: flex_k::fx_pending_new().unwrap(),
+            slots: Vec::new(),
+        }
+    }
 }
 
 impl PendingEntries {
     fn len(&self) -> usize {
-        self.ready.len()
+        self.queue.count as usize
     }
     fn is_empty(&self) -> bool {
-        self.ready.is_empty()
+        self.len() == 0
     }
     fn push_back(&mut self, entry: OutOfFlow) {
-        let key = match self.spare.pop_front() {
-            Some(key) => {
-                self.slots[key.index as usize] = entry;
-                key
+        let row = pending_words(entry);
+        loop {
+            match flex_k::fx_pending_push(&mut self.queue, &mut self.slots, &row).unwrap() {
+                0 => return,
+                1 => panic!("pending flex entries exceed the u32 ABI"),
+                words => self.slots.resize(words as usize, 0),
             }
-            None => {
-                let key = NodeKey {
-                    index: self.slots.len().try_into().unwrap(),
-                    generation: 0,
-                };
-                self.slots.push(entry);
-                key
-            }
-        };
-        self.ready.push_back(key, 0);
+        }
     }
     fn pop_front(&mut self) -> Option<OutOfFlow> {
-        let key = self.ready.pop_front()?;
-        let entry = self.slots[key.index as usize];
-        self.spare.push_back(key, 0);
-        Some(entry)
+        let mut row = [0; 17];
+        flex_k::fx_pending_pop(&mut self.queue, &self.slots, &mut row)
+            .unwrap()
+            .then(|| pending_entry(&row))
     }
 }

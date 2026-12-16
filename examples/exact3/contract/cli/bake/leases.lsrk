@@ -1,0 +1,61 @@
+// The evaluator's cached_derives handle identifies a pair of rows in
+// one binary loan. The dense value IDs are byte offsets in a private
+// pool. Only the VM sees the internals of the borrowed Value payloads.
+@export_abi
+pub fn cli_bake_leases(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if s.len<16: return -2
+	let op=s.read_u32_le(0)
+	let key=s.read_u32_le(4)
+	let n=s.read_u32_le(8)
+	let size=s.read_u32_le(12)
+	if op>2 or size>s.len-16: return -2
+	if n>536870910: return -3
+	let pair: CliBakeMemo=cli_memo_pair(table: 0, values: 8+4*n)
+	let start=pair.values+4*n
+	var values: Arena[u32]=arena_new(0)
+	if op==0:
+		if s.len!=16 or size!=0: return -2
+		if d.len<start: return -1
+		if not cli_memo_reset(edit table: d.take_mut(pair.values), edit values:): return -2
+		d.fill(pair.values,start,as_u8(0))
+		return as_i64(start)
+	if size<start or key>=n: return -2
+	let old=s.tail(16).take(size)
+	let count=old.read_u32_le(4)
+	if count>n: return -2
+	let body=old.tail(start)
+	for i in 0..<count:
+		let offset=old.read_u32_le(pair.values+4*i)
+		if offset>body.len or body.len-offset<4: return -2
+		if body.read_u32_le(offset)>body.len-offset-4: return -2
+		if not values.push(offset): return -1
+	let slot=old.read_u32_le(8+4*key)
+	if slot!=PA_FULL and slot>=count: return -2
+	if op==1:
+		if size!=s.len-16: return -2
+		let id=cli_memo_find(table: old.take(pair.values),values:,key:)
+		if id==PA_FULL: return 0
+		let len=body.read_u32_le(id)
+		if len>d.len: return -1
+		return as_i64(pa_add(edit d:,p: 0,s: body.tail(id+4).take(len)))
+	let payload=s.tail(16+size)
+	if payload.len==0: return -2
+	if size+4+payload.len>d.len: return -1
+	let end=pa_add(edit d:,p: 0,s: old)
+	if not cli_memo_save(edit table: d.take_mut(pair.values),edit values:,key:,value: body.len): return -2
+	let used=values.len
+	for i in 0..<used:
+		let written=pa_word(edit d:,p: pair.values+4*i,v: values.at(i))
+	let p=pa_word(edit d:,p: end,v: payload.len)
+	return as_i64(pa_add(edit d:,p:,s: payload))
+
+@export_abi
+pub fn cli_bake_memo_entry(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	return cli_bake_memo(s:,edit d:)
+
+@export_abi
+pub fn cli_tree_members_entry(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	return cli_tree_members(s:,edit d:)

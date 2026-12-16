@@ -273,6 +273,39 @@ fn main() {
                 n + usize::from(layout.placeholder.is_some())
             );
             let held = &rows[..state[0] as usize];
+            let mut text = String::new();
+            let urls: Vec<_> = r
+                .tabs
+                .iter()
+                .flat_map(|t| &t.stack)
+                .map(|v| {
+                    let first = text.len() as u32;
+                    text.push_str(&v.url);
+                    k::CeSpan {
+                        first,
+                        count: v.url.len() as u32,
+                    }
+                })
+                .collect();
+            let mut spans = vec![k::CeSpan::default(); held.len()];
+            assert!(
+                k::ce_routes_publication(held, &state, &urls, text.len() as u32, &mut spans)
+                    .unwrap()
+            );
+            for (i, e) in held.iter().enumerate() {
+                assert_eq!(k::ce_routes_visit_at(held, e.id).unwrap() as usize, i + 1);
+                let span = spans[i];
+                let url = r
+                    .tabs
+                    .iter()
+                    .flat_map(|t| &t.stack)
+                    .find(|v| v.id == e.id)
+                    .map_or("", |v| v.url.as_str());
+                assert_eq!(
+                    &text[span.first as usize..(span.first + span.count) as usize],
+                    url
+                );
+            }
             assert!(held.windows(2).all(|p| p[0].id < p[1].id));
             for (j, v) in projected_rows.iter().enumerate() {
                 let e = held.iter().find(|e| e.id == v.visit_id).unwrap();
@@ -294,10 +327,17 @@ fn main() {
                         .iter()
                         .any(|old| old.modal_group == Some(g)),
                 };
+                assert_eq!(
+                    held.iter().find(|row| row.origin == 0).map(|row| row.stack),
+                    layout
+                        .placeholder
+                        .map(|_| if native { packet[0] as u32 } else { 0 })
+                );
                 assert_eq!(e.pushed, (native && pushed) as u32);
             }
             projected += 1;
         }
     }
-    println!("{geometry_count} {count} {refused} {projected} {locations}");
+    let fences = fence_cases::fences();
+    println!("{geometry_count} {count} {refused} {projected} {locations} {fences}");
 }

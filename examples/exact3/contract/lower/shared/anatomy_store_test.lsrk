@@ -1,0 +1,106 @@
+from "types.lsrk" import ClControlPart, ClSlotChain
+from "anatomy_store.lsrk" import ClButtonDecision, cl_parts_register, cl_parts_decide, cl_chains_project
+
+pub fn test_cl_parts_marks() -> bool:
+  facets fuel
+  var parts: Arena[ClControlPart]=arena_new(0)
+  var declared: FixedArray[u32,2]=fixed_new()
+  var marks: FixedArray[u32,9]=fixed_new()
+  var groups: FixedArray[u32,2]=fixed_new()
+  declared[0]=6
+  declared[1]=7
+  groups[0]=16
+  groups[1]=2
+  for i in 0..<3:
+    marks[3*i]=i+6
+    marks[3*i+1]=i+10
+    marks[3*i+2]=1
+  for i in 0..<7:
+    let at=i%3
+    let ok=cl_parts_register(edit parts:, declared: declared.as_slice(), marks: marks.as_slice(), groups: groups.as_slice().take(1+at%2), component: 2, ordinal: at, mark: 15+i, button: i!=0, flagged: i==1)
+    if not ok: return false
+  if parts.len!=3 or parts.at(0).node!=10 or parts.at(0).part!=6 or parts.at(0).mark!=18 or parts.at(0).component!=2: return false
+  if parts.at(1).node!=11 or parts.at(1).part!=7 or parts.at(1).control!=0 or parts.at(0).control!=1: return false
+  for i in 0..<6:
+    var node: u32=11
+    var own: u32=1
+    var part: u32=7
+    if i==0: node=10
+    if i==1: part=6
+    if i==2: own=0
+    if i==3: node=4294967295
+    if i==4: part=4294967295
+    if i==5: own=2
+    marks[3]=part
+    marks[4]=node
+    marks[5]=own
+    if cl_parts_register(edit parts:, declared: declared.as_slice(), marks: marks.as_slice(), groups: groups.as_slice(), component: 2, ordinal: 1, mark: 15, button: true, flagged: false)!=(i<3): return false
+  return parts.len==3
+
+pub fn test_cl_parts_button() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var parts: Arena[ClControlPart]=arena_new(0)
+  var pending: FixedArray[u32,4]=fixed_new()
+  var last: FixedArray[u32,2]=fixed_new()
+  pending[0]=10
+  pending[1]=24
+  pending[2]=11
+  pending[3]=25
+  if not parts.push(ClControlPart(node: 10, mark: 15, part: 7, component: 0, control: 1)): return false
+  if not parts.push(ClControlPart(node: 10, mark: 16, part: 9, component: 0, control: 0)): return false
+  if not parts.push(ClControlPart(node: 11, mark: 17, part: 8, component: 0, control: 0)): return false
+  for i in 0..<2:
+    let d=cl_parts_decide(parts:, edit pending: pending.as_mut_slice(), node: 10+i, native: true)
+    if d.part!=i*2 or d.conflict!=i*2 or d.pending!=none or d.remaining!=2: return false
+  let first=cl_parts_decide(parts:, edit pending: pending.as_mut_slice(), node: 10, native: false)
+  if first.part!=0 or first.pending!=24 or first.conflict!=1 or first.remaining!=1: return false
+  if pending[0]!=11 or pending[1]!=25: return false
+  last[0]=pending[0]
+  last[1]=pending[1]
+  let again=cl_parts_decide(parts:, edit pending: last.as_mut_slice(), node: 10, native: false)
+  if again.pending!=none or again.conflict!=1 or again.remaining!=1: return false
+  let second=cl_parts_decide(parts:, edit pending: last.as_mut_slice(), node: 11, native: false)
+  if second.pending!=25 or second.conflict!=0 or second.remaining!=0: return false
+  last[0]=none
+  let bad=cl_parts_decide(parts:, edit pending: last.as_mut_slice(), node: 10, native: false)
+  last[0]=10
+  last[1]=none
+  let missing=cl_parts_decide(parts:, edit pending: last.as_mut_slice(), node: 10, native: false)
+  return missing.remaining==none and bad.remaining==none
+
+pub fn test_cl_parts_chains() -> bool:
+  facets fuel
+  var chains: Arena[ClSlotChain]=arena_new(0)
+  var entries: FixedArray[u32,9]=fixed_new()
+  var keys: FixedArray[u32,4]=fixed_new()
+  var candidates: FixedArray[u32,6]=fixed_new()
+  var ordinals: FixedArray[u32,2]=fixed_new()
+  var index: FixedArray[u32,6]=fixed_new()
+  let bad: u64=0xffffffffffffffff
+  entries[0]=1
+  entries[2]=3
+  entries[6]=1
+  entries[7]=3
+  entries[8]=1
+  keys[0]=12
+  keys[1]=12
+  keys[2]=13
+  keys[3]=12
+  for i in 0..<6: candidates[i]=7+i
+  for i in 0..<5:
+    if i==1: candidates[4]=4294967295
+    if i==2:
+      candidates[4]=11
+      candidates[5]=4294967295
+    if i==3: candidates[5]=12
+    var n: u32=6
+    if i==0: n=5
+    let result=cl_chains_project(edit chains:, entries: entries.as_slice(), keys: keys.as_slice(), candidates: candidates.as_slice().take(n), edit ordinals: ordinals.as_mut_slice(), edit index: index.as_mut_slice())
+    if i==3:
+      if result!=0x200000003: return false
+    else if result!=bad: return false
+    if i<3 and chains.len!=0: return false
+  if chains.len!=2 or chains.at(0).component!=7 or chains.at(1).nodes!=12: return false
+  if index[0]!=12 or index[1]!=0 or index[2]!=13 or index[3]!=0 or index[4]!=12 or index[5]!=1: return false
+  return ordinals[0]==0 and ordinals[1]==2

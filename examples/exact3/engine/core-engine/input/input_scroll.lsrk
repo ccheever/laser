@@ -1,3 +1,5 @@
+from "../routes/cache.lsrk" import ce_routes_contains
+
 @export_abi
 pub fn ce_prepare_list_viewports(windows,mounted,ready:bool) -> bool:
 	return windows and mounted and ready
@@ -172,3 +174,16 @@ pub fn ce_input_scroll_finish(status:u32,actions,completed:bool) -> u32:
 	if status!=32: return 4
 	if actions and completed: return 32
 	return 0
+
+// A header may have the same slot number as a retired incarnation.
+// Use the covered cache's sorted generation-qualified keys. Both the
+// live and retained path preserve leaf-to-root delivery order.
+@export_abi
+pub fn ce_input_covered_path(nodes,path:Slice[u64],edit matches:Slice[u32]) -> u32:
+	if matches.len<path.len: return 4294967295
+	var count:u32=0
+	for i in 0..<path.len:
+		if ce_routes_contains(nodes:,key:path[i]):
+			matches[count]=i
+			count+=1
+	return count

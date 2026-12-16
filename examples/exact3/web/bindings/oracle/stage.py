@@ -92,9 +92,9 @@ def prepare():
     update(src/'bindings_versions.rs',oracle+'\n'+Path('oracle/versions.rs').read_text())
     update(src/'bindings_queries.rs','include!("bindings_versions.rs");\n'+'mod adapter_constants {\n'+adapter+'\n}\n'+Path('oracle/queries.rs').read_text()+'\n'+Path('oracle/adapter/plan.rs').read_text()+'\n'+Path('oracle/constants.rs').read_text()+'\n'+Path('oracle/generated.rs').read_text()+'\n'+Path('oracle/adapter/rows.rs').read_text()+'\n'+Path('oracle/rows.rs').read_text()+'\n'+Path('oracle/style.rs').read_text()+'\n'+Path('oracle/adapter/selection.rs').read_text()+'\n'+Path('oracle/selection.rs').read_text())
     update(src/'bindings_window.txt',(rust/'web/src/binding_length_tests.rs').read_text().split('r#"')[1].split('"#')[0])
-    update(src/'binding-stops.rs',(rust/'web/src/binding-stops.rs').read_text()+'\n'+Path('oracle/proof.rs').read_text()+writer_reference())
+    update(src/'binding-stops.rs',(rust/'web/src/binding-stops.rs').read_text()+'\n'+Path('oracle/proof.rs').read_text()+Path('oracle/symbols.rs').read_text()+writer_reference())
     for file,extra in [('binding-constants.rs','pub(super) fn probe_pure(f: Stdlib)->bool { pure(f) }'),('binding-members.rs','pub(super) fn probe_guard(p: &Plan,c: Code)->bool { simple_guard(p,c) }')]:
-        if file=="binding-members.rs": extra+="\n"+Path("oracle/visits.rs").read_text()
+        if file=="binding-members.rs": extra+="\n"+Path("oracle/visits.rs").read_text()+Path("oracle/adapter/observe.rs").read_text()+Path("oracle/observe.rs").read_text()
         update(src/file,(rust/'web/src'/file).read_text()+'\n'+extra+'\n')
 def update(path,text):
     if not path.exists() or path.read_text()!=text: path.write_text(text)

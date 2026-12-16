@@ -19,7 +19,12 @@ def capture(tree,work,run):
     # The extra integration target calls only the public surface. Keep every
     # original assertion and add observations at the same four boundaries.
     src=(tree/pkg/'src/development/tests.rs').read_text()
-    text=src.replace('use super::*;',P('oracle/harvest.rs').read_text())
+    assert src.count('\n}')==src.count('#[test]')
+    text=src.replace('\n}', '\n    inspect_after(&mut engine);\n}')
+    text=text.replace('use super::*;',P('oracle/harvest.rs').read_text())
+    extra=work/'ownership.tsv'
+    extra.unlink(missing_ok=True)
+    os.environ['INSPECT_EXTRA']=str(extra)
     for marker,phase in [('    engine.open("/").unwrap();','new'),('    let Answered::Node','opened'),
                          ('    assert_eq!(engine.run(), Verdict::Accepted);','queued')]:
         assert text.count(marker)==src.count('#[test]')

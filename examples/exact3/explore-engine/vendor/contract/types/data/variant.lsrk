@@ -1,0 +1,51 @@
+// A tagged record starts with the name of the selected variant. The
+// field walk visits even inactive variants to materialize their zeros.
+fn ct_dt_variant(p: Slice[u32],a,b,c: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let f=h[2]
+	let t=h[f]
+	let i=h[f+1]
+	let name=b.tail(p[t+3]).take(p[t+4])
+	let e=ct_dt_find(p:,b:,key: name,start: 9+4*p[2],count: p[3],stride: 4)
+	if e==0:
+		if i==0xffffffff:
+			h[0]=ct_dt_header(k: 7,n: 0,pos: h[0],edit dst:)
+			return 0
+		let pos=ct_dt_prefix(p:,h:,b:,c:,extra: b"",child: false,site: i,edit dst:)
+		return ct_dt_finish(pos:,code: 4,fmt: b"unknown enum `$a`",x: name,y: b"",z: b"",w: b"",edit dst:)
+	let start=p[e+3]
+	let count=p[e+2]
+	var active: u32=0
+	if i!=0xffffffff:
+		var v=i
+		if a[i]==6:
+			v=ct_dt_lookup(a:,key: b"$",at: i)
+			if v==0 or a[v]!=4:
+				let pos=ct_dt_prefix(p:,h:,b:,c:,extra: b"",child: false,site: i,edit dst:)
+				return ct_dt_finish(pos:,code: 8,fmt: b"tagged enum `$a` object must contain string field `\"$b\"` naming the variant",x: name,y: b"$",z: b"",w: b"",edit dst:)
+		else if a[i]!=4:
+			let pos=ct_dt_prefix(p:,h:,b:,c:,extra: b"",child: false,site: i,edit dst:)
+			let n=ct_dt_finish(pos:,code: 0,fmt: b"expected tagged enum `$a` object or unit variant string, got ",x: name,y: b"",z: b"",w: b"",edit dst:)
+			return ct_dt_kind(tag: as_u32(a[i]),pos: as_u32(n),code: 8,edit dst:)
+		let key=a.tail(v+5).take(ct_data_read(src: a,pos: v+1))
+		active=ct_dt_find(p:,b:,key:,start:,count:,stride: 4)
+		if active==0:
+			let pos=ct_dt_prefix(p:,h:,b:,c:,extra: b"",child: false,site: i,edit dst:)
+			let n=ct_dt_finish(pos:,code: 0,fmt: b"`$a` has no variant `$b`; declared variants: ",x: name,y: key,z: b"",w: b"",edit dst:)
+			return ct_dt_choices(p:,b:,start:,count:,stride: 4,pos: as_u32(n),code: 8,edit dst:)
+		if a[i]==4 and p[active+2]!=0:
+			let pos=ct_dt_prefix(p:,h:,b:,c:,extra: b"",child: false,site: i,edit dst:)
+			let n=ct_dt_finish(pos:,code: 0,fmt: b"variant `$a.$b` carries ",x: name,y: key,z: b"",w: b"",edit dst:)
+			let end=ct_ag_decimal(n: p[active+2],pos: as_u32(n),edit dst:)
+			return ct_dt_finish(pos: end,code: 8,fmt: b" field(s) and must be a JSON object `{ \"$a\": \"$b\", ... }`",x: b"$",y: key,z: b"",w: b"",edit dst:)
+	var size: u32=1
+	for j in 0..<count: size+=p[start+4*j+2]
+	let pos=ct_dt_header(k: 7,n: size,pos: h[0],edit dst:)
+	var slot=active
+	if slot==0 and count!=0: slot=start
+	if slot==0: h[0]=ct_dt_str(s: b"",pos:,edit dst:)
+	else: h[0]=ct_dt_str(s: b.tail(p[slot]).take(p[slot+1]),pos:,edit dst:)
+	h[f+4]=3
+	h[f+9]=active
+	h[f+10]=start
+	h[f+11]=start+4*count
+	return 0

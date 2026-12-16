@@ -67,11 +67,20 @@ pub fn dev_scenario(step: u32) -> u64:
 // An internal completion is published into a numbered reply slot.
 // The caller materializes DoorError and JSON only at the indicated slot.
 @export_abi
-pub fn dev_publish(edit slots: Slice[u64], id, next: u64, take: bool) -> u64:
+pub fn dev_publish(edit slots: Slice[u64], id: u64, take: bool) -> u64:
 	facets no_gc, fuel
-	if take: return dev_queue(edit q: slots, op: 2, id:, action: 0)
+	// Keep handles dense. Taking a handle moves the last opaque reply
+	// into its place, so redirect that handle before returning to the host.
+	if take:
+		let taken=dev_queue(edit q: slots, op: 2, id:, action: 0)
+		if taken==0 or taken==18446744073709551615: return taken
+		let last=slots[0]+1
+		for i in 0..<as_u32(slots[0]):
+			if slots[2+i*2]==last: slots[2+i*2]=taken
+		return taken
 	let old=dev_queue(edit q: slots, op: 5, id:, action: 0)
 	if old!=0: return old
+	let next=slots[0]+1
 	let added=dev_queue(edit q: slots, op: 1, id:, action: next)
 	if added==18446744073709551615: return added
 	return next
