@@ -149,7 +149,7 @@ Rust in its adapter subdirectory, including probes.
 | release | 5,125 | 1,426 |
 | process | 1,710 | 710 |
 | launch | 1,329 | 543 |
-| feedback | 1,258 | 445 |
+| feedback | 1,513 | 579 |
 | Shared tests and driver | 1,190 | 0 |
 
 The module

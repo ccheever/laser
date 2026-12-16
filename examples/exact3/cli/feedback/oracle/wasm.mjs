@@ -201,4 +201,39 @@ for(const [s,mode] of [['n-73',3],['r-2',4],['+',0],['n-+',2],['1x',0],[Buffer.f
     assert.equal(m.readBigUInt64LE(base),0n)
     calls++
 }
+for(const [i,s] of ['unrecovered_failure','retry_streak','diff_check','error_code','exact3','cli','diff-check'].entries()){
+    for(const cap of [s.length,s.length-1]){
+        assert.equal(k.laser_xcli_audit_word(i,view(2,cap),base),0)
+        assert.equal(Number(m.readBigInt64LE(base)),cap===s.length?cap:-1)
+        if(cap===s.length)assert.equal(m.toString('utf8',start(2),start(2)+cap),s)
+        calls++
+    }
+}
+for(const line of fs.readFileSync(new URL('./audit.jsonl',import.meta.url),'utf8').trim().split('\n')){
+    const [hex,[summary,receipts,events,count]]=JSON.parse(line)
+    const buf=Buffer.from(hex,'hex')
+    const cap=receipts.reduce((a,r)=>a+Buffer.byteLength(r.description),0)
+    const slots=23+count*11
+    const probe=(g,tmp,room,bytes,expected)=>{
+        m.fill(0xac,start(2),start(2)+1024)
+        m[start(3)+bytes]=99
+        assert.equal(k.laser_xcli_audit(put(0,g),view(1,tmp),view(2,room),view(3,bytes),base),0)
+        assert.equal(Number(m.readBigInt64LE(base)),expected)
+        assert.equal(m[start(3)+bytes],99)
+        assert.equal(m[start(2)+room*4],0xac)
+        calls++
+    }
+    probe(buf,256,slots,cap,cap)
+    assert.equal(m.readUInt32LE(start(2)),summary.totalReceipts)
+    assert.equal(m.readUInt32LE(start(2)+44),events.length)
+    probe(buf,256,slots-1,cap,-1)
+    if(cap)probe(buf,256,slots,cap-1,-1)
+    if(count)probe(buf,count-1,slots,cap,-1)
+    probe(buf.subarray(0,15),256,slots,cap,-2)
+    for(const at of [0,4,8]){
+        const bad=Buffer.from(buf)
+        bad.writeUInt32LE(0xffffffff,at)
+        probe(bad,256,slots,cap,-2)
+    }
+}
 console.log(calls)

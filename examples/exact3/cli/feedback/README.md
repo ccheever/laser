@@ -25,3 +25,9 @@ name. The ledger borrows one removal byte per command including
 the candidate. The lock remains held for both writes. K returns
 both decimal outputs. The low byte is the ID length and the high
 bytes are the persisted counter length.
+
+The private audit tape has four counts, command rows, note references
+and acknowledgments followed by strings and error code lists. K borrows
+one slot per command plus space for the code set. It owns all ordering,
+saturating spans, receipt text and counts. The adapter copies the
+eleven-word projections while both the tape and text loan are live.

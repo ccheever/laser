@@ -2,7 +2,7 @@
 from pathlib import Path
 import json,os,re,shutil,sys
 sys.path[:0]=['feedback/oracle','oracle','fix/oracle']
-import inputs,run,batch,surface,identity,ledger
+import inputs,run,batch,surface,identity,ledger,audit
 from replay import lit
 
 group=Path('feedback').resolve()
@@ -71,7 +71,8 @@ def main():
     summary=surface.replay(oracle)
     identifiers=identity.replay(oracle)
     log=ledger.replay(oracle)
-    tests=redaction+summary+identifiers+log
+    receipts=audit.replay(oracle)
+    tests=redaction+summary+identifiers+log+receipts
     print(w,flush=True)
     if mode!='sample':
         run.build(body)
@@ -91,6 +92,7 @@ def main():
         report['identities']=identity.compare(run,w,oracle)
         report['ledger']=ledger.compare(run,w,oracle)
         report['timestamps']=100000
+        report['audits']=audit.compare(run,w,oracle)
         report['summaries']=surface.compare(run,w,oracle)
         print(report['comparisons'],report['summaries'],flush=True)
     if mode=='bench':
@@ -100,8 +102,9 @@ def main():
         cost.measure(w,oracle,report,"identity_cases")
         cost.measure(w,oracle,report,"ledger_cases")
         cost.measure(w,oracle,report,"append_cases")
+        cost.measure(w,oracle,report,"audit_cases")
     if mode=='all':
-        report['mutations']=mutations(body,redaction)+surface.mutations(run,batch,body,summary)+identity.mutations(run,batch,body,identifiers)+ledger.mutations(run,batch,body,log)
+        report['mutations']=mutations(body,redaction)+surface.mutations(run,batch,body,summary)+identity.mutations(run,batch,body,identifiers)+ledger.mutations(run,batch,body,log)+audit.mutations(run,batch,body,receipts)
         (group/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     shutil.rmtree(w)
 

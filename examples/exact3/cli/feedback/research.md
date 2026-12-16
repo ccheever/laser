@@ -121,3 +121,25 @@ were 44.38 ms Rust and 46.79 ms K. Paired change was -7.9%
 [-26.9%, +18.1%] and the Rust control -9.4% [-25.5%, +44.4%].
 Peak RSS was 4,538,368 Rust, 4,587,520 K and 4,538,368 control.
 The integrated comparison is unresolved. No language change is needed.
+
+## Audit
+
+K tracks open failures in verb and optional-target order. A success
+consumes its streak, including a single failure with no blocking
+receipt. Remaining entries use the last failure as the end time.
+K sorts and deduplicates the codes, clamps elapsed milliseconds,
+computes explanations and acknowledgments, formats descriptions and
+publishes counts. The host loans a private tape of typed rows, then
+copies the projections into the provider's types. Rust still counts
+the changed files. No filenames enter the tape.
+
+Twenty small fixtures replay all output fields including the text
+ranges. A larger 160-command fixture runs through the file adapter.
+The [timings](oracle/audit-cost.json) use that directory, including
+the local Git queries. Fifteen triples with six audits per process
+gave 67.84 ms Rust and 97.38 ms K. The paired median was +19.1%
+[-7.7%, +54.0%] and the Rust control +10.0% [-16.9%, +40.8%]
+over 10,000 bootstrap draws. Peak RSS was 8,241,152 bytes for both
+Rust runs and 8,273,920 bytes for K. The interval cannot rule out
+a regression. Measure the grouped scan separately from git status
+before tuning. All 40 automatic faults were refused.

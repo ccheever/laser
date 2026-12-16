@@ -1,4 +1,4 @@
-text.lsrk base_scalar base_validate base_whitespace base_find
+text.lsrk base_scalar base_validate base_whitespace base_find base_compare
 pull.lsrk base_pull
 json.lsrk base_unquote
 digest.lsrk base_sha256

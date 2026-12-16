@@ -6,7 +6,7 @@ explanation, part of the table generator, fix and formatter controllers and part
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
-## December 15, 19:47 Pacific
+## December 15, 19:53 Pacific
 
 Manual, parse, fix and process have completed their source work at rung 2. The remaining groups
 have published shared types and can start independently. Catalog,
@@ -105,6 +105,11 @@ The ledger matched 66 cases and 100,000 generated UTC timestamps.
 The 297 cases per backend, 2,899 Wasm calls and 37 directed changes
 passed. The extended probe passed 3,586 calls and refused the
 remaining automatic change. Full appends remain inconclusive.
+
+Session audit matched all 21 directories. All 317 three-arm cases,
+3,606 Wasm calls, 51 directed changes and 40 automatic audit
+changes passed. The expanded Wasm test passed 3,773 calls.
+Audit time is unresolved. See feedback/research.md.
 
 ## File accounting
 
