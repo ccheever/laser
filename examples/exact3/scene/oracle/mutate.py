@@ -136,6 +136,9 @@ audit_seeds = [
     ("record_layout","width>18446744073709551615-offset","false"),
     ("reorder_payload","as_u64(raw.len)>SCENE_REORDER_DROP_MAX_PAYLOAD_BYTES","as_u64(raw.len)>=SCENE_REORDER_DROP_MAX_PAYLOAD_BYTES"),
     ("exgl","version==3 and raw.len-i==12","false"),
+    ("reorder_payload","low>57343","low>=57343"),
+    ("reorder_payload"," and c!=13",""),
+    ("reorder_payload","state.before and offsets","offsets"),
 ]
 start_audit=len(seeds)
 seeds.extend((old,new) for _,old,new in audit_seeds)
