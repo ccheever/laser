@@ -1,0 +1,377 @@
+from "text.lsrk" import base_validate
+
+// exact-diag findings v1. The producer owns all slices. Offsets refer to
+// the same byte pool, list indices to the corresponding typed row slice.
+pub record DiagText:
+	offset: u32
+	size: u32
+
+pub record DiagList:
+	first: u32
+	count: u32
+
+pub record Range:
+	file: DiagText
+	start: u64
+	end: u64
+	line: u64
+	column: u64
+
+pub record Related:
+	range: Range
+	note: DiagText
+
+pub record Replacement:
+	start: u64
+	end: u64
+	text: DiagText
+
+pub record FileEdit:
+	file: DiagText
+	revision: DiagText
+	replacements: DiagList
+
+// kind 1 selects a list of FileEdit, kind 2 a list of DiagText arguments.
+pub record Fix:
+	title: DiagText
+	applicability: u32
+	kind: u32
+	items: DiagList
+
+pub record Diagnostic:
+	id: DiagText
+	class: u32
+	severity: u32
+	message: DiagText
+	range: Range
+	lost: DiagText
+	expected: DiagText
+	actual: DiagText
+	related: DiagList
+	host: DiagText
+	fact: DiagText
+	fixes: DiagList
+	doc: DiagText
+	consequences: DiagList
+
+pub fn finding_none() -> DiagText:
+	return DiagText(offset: 0xffffffff,size: 0)
+
+pub fn finding_no_range() -> Range:
+	return Range(file: finding_none(),start: 0,end: 0,line: 0,column: 0)
+
+fn df_clamp(text: Slice[u8], pos: u64) -> u32:
+	facets fuel
+	if pos>=as_u64(text.len): return text.len
+	var at=as_u32(pos)
+	while at>0 and (text[at]&192)==128: at-=1
+	return at
+
+// Invalid source bytes produce an absent range.
+pub fn range_in_text(file: DiagText, text: Slice[u8], start,end: u64) -> Range:
+	facets no_gc, fuel
+	if base_validate(text)!=as_u64(text.len): return finding_no_range()
+	let lo=df_clamp(text:,pos: start)
+	var hi=df_clamp(text:,pos: end)
+	if hi<lo: hi=lo
+	var line: u64=1
+	var column: u64=1
+	for i in 0..<lo:
+		if text[i]==10:
+			line+=1
+			column=1
+		else if (text[i]&192)!=128: column+=1
+	return Range(file:,start: as_u64(lo),end: as_u64(hi),line:,column:)
+
+pub fn fix_edit(title: DiagText, applicability: u32, files: DiagList) -> Fix:
+	return Fix(title:,applicability:,kind: 1,items: files)
+
+pub fn fix_command(title: DiagText, applicability: u32, argv: DiagList) -> Fix:
+	return Fix(title:,applicability:,kind: 2,items: argv)
+
+pub fn finding_new(id: DiagText, class,severity: u32, message: DiagText) -> Diagnostic:
+	let none=finding_none()
+	let empty=DiagList(first: 0,count: 0)
+	return Diagnostic(id:,class:,severity:,message:,range: finding_no_range(),lost: none,expected: none,actual: none,related: empty,host: none,fact: none,fixes: empty,doc: none,consequences: empty)
+
+fn df_fits(list: DiagList, capacity: u32) -> bool:
+	return list.first<=capacity and list.count<=capacity-list.first
+
+fn df_span(pool: Slice[u8], v: DiagText) -> bool:
+	return v.offset!=0xffffffff and v.offset<=pool.len and v.size<=pool.len-v.offset
+
+pub fn finding_put(edit rows: Slice[Diagnostic], index: u32, value: Diagnostic) -> bool:
+	if index>=rows.len: return false
+	rows[index]=value
+	return true
+
+pub fn finding_find(rows: Slice[Diagnostic], pool,id: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<rows.len:
+		let v=rows[i].id
+		if df_span(pool:,v:) and v.size==id.len and pool.eq_at(v.offset,id): return i
+	return rows.len
+
+// Lend only the reserved prefix of the destination table to an append.
+pub fn finding_fix(edit d: Diagnostic, edit fixes: Slice[Fix], value: Fix) -> bool:
+	let list=d.fixes
+	if list.first>=fixes.len or list.count>=fixes.len-list.first: return false
+	fixes[list.first+list.count]=value
+	d.fixes=DiagList(first: list.first,count: list.count+1)
+	return true
+
+pub fn finding_related(edit d: Diagnostic, edit related: Slice[Related], range: Range, note: DiagText) -> bool:
+	let list=d.related
+	if list.first>=related.len or list.count>=related.len-list.first: return false
+	related[list.first+list.count]=Related(range:,note:)
+	d.related=DiagList(first: list.first,count: list.count+1)
+	return true
+
+// Compare displayed file bytes, including when distinct spans hold the same path.
+pub fn finding_same_range(pool: Slice[u8], a,b: Range) -> bool:
+	facets no_gc, fuel
+	if a.start!=b.start or a.end!=b.end or a.line!=b.line or a.column!=b.column: return false
+	if a.file.size!=b.file.size or not df_span(pool:,v: a.file) or not df_span(pool:,v: b.file): return false
+	return pool.eq_at(a.file.offset,pool.tail(b.file.offset).take(b.file.size))
+
+pub fn finding_has_range(d: Diagnostic, related: Slice[Related], pool: Slice[u8], range: Range) -> bool:
+	facets no_gc, fuel
+	if not df_fits(list: d.related,capacity: related.len): return false
+	if finding_same_range(pool:,a: d.range,b: range): return true
+	for i in 0..<d.related.count:
+		if finding_same_range(pool:,a: related[d.related.first+i].range,b: range): return true
+	return false
+
+// Compact serde_json projection in declaration order. A failed write
+// never advances the cursor beyond dst and the caller discards the prefix.
+record DfWriter:
+	pos: u32
+	bad: bool
+
+fn df_put(edit w: DfWriter, edit dst: Slice[u8], s: Slice[u8]) -> unit:
+	facets fuel
+	if s.len>dst.len-w.pos: w.bad=true
+	else:
+		for i in 0..<s.len: dst[w.pos+i]=s[i]
+		w.pos+=s.len
+
+fn df_byte(edit w: DfWriter, edit dst: Slice[u8], x: u8) -> unit:
+	if w.pos==dst.len: w.bad=true
+	else:
+		dst[w.pos]=x
+		w.pos+=1
+
+fn df_number(edit w: DfWriter, edit dst: Slice[u8], v: u64) -> unit:
+	facets fuel
+	var n=v
+	var digits: FixedArray[u8,20]=fixed_new()
+	var i: u32=20
+	while i>0:
+		i-=1
+		digits[i]=48+as_u8(n%10)
+		n=n/10
+		if n==0: break
+	df_put(edit w:,edit dst:,s: digits.as_slice().tail(i))
+
+fn df_absent(v: DiagText) -> bool:
+	return v.offset==0xffffffff and v.size==0
+
+// Also handles the default doc, whose prefix is inside the quotes.
+fn df_string(edit w: DfWriter, edit dst: Slice[u8], pool: Slice[u8], v: DiagText, anchor: bool) -> unit:
+	facets fuel
+	if not df_span(pool:,v:): w.bad=true
+	else:
+		let s=pool.tail(v.offset).take(v.size)
+		if base_validate(s)!=as_u64(s.len): w.bad=true
+		df_byte(edit w:,edit dst:,x: 34)
+		if anchor: df_put(edit w:,edit dst:,s: b"diag/REFERENCE.md#")
+		let hex=b"0123456789abcdef"
+		for i in 0..<s.len:
+			if w.bad: break
+			let x=s[i]
+			if x==34 or x==92:
+				df_byte(edit w:,edit dst:,x: 92)
+				df_byte(edit w:,edit dst:,x:)
+			else if x==8: df_put(edit w:,edit dst:,s: b"\\b")
+			else if x==9: df_put(edit w:,edit dst:,s: b"\\t")
+			else if x==10: df_put(edit w:,edit dst:,s: b"\\n")
+			else if x==12: df_put(edit w:,edit dst:,s: b"\\f")
+			else if x==13: df_put(edit w:,edit dst:,s: b"\\r")
+			else if x<32:
+				df_put(edit w:,edit dst:,s: b"\\u00")
+				df_byte(edit w:,edit dst:,x: hex[as_u32(x)>>4])
+				df_byte(edit w:,edit dst:,x: hex[as_u32(x)&15])
+			else: df_byte(edit w:,edit dst:,x:)
+		df_byte(edit w:,edit dst:,x: 34)
+
+fn df_text(edit w: DfWriter, edit dst: Slice[u8], pool: Slice[u8], v: DiagText) -> unit:
+	facets fuel
+	df_string(edit w:,edit dst:,pool:,v:,anchor: false)
+
+fn df_optional(edit w: DfWriter, edit dst: Slice[u8], pool: Slice[u8], v: DiagText) -> unit:
+	facets fuel
+	if df_absent(v): df_put(edit w:,edit dst:,s: b"null")
+	else: df_text(edit w:,edit dst:,pool:,v:)
+
+fn df_bounds(edit w: DfWriter, edit dst: Slice[u8], start,end: u64) -> unit:
+	facets fuel
+	df_put(edit w:,edit dst:,s: b"\"start\":")
+	df_number(edit w:,edit dst:,v: start)
+	df_put(edit w:,edit dst:,s: b",\"end\":")
+	df_number(edit w:,edit dst:,v: end)
+
+fn df_range(edit w: DfWriter, edit dst: Slice[u8], pool: Slice[u8], r: Range) -> unit:
+	facets fuel
+	df_put(edit w:,edit dst:,s: b"{\"file\":")
+	df_text(edit w:,edit dst:,pool:,v: r.file)
+	df_byte(edit w:,edit dst:,x: 44)
+	df_bounds(edit w:,edit dst:,start: r.start,end: r.end)
+	df_put(edit w:,edit dst:,s: b",\"line\":")
+	df_number(edit w:,edit dst:,v: r.line)
+	df_put(edit w:,edit dst:,s: b",\"column\":")
+	df_number(edit w:,edit dst:,v: r.column)
+	df_byte(edit w:,edit dst:,x: 125)
+
+fn df_file(edit w: DfWriter, edit dst: Slice[u8], pool: Slice[u8], f: FileEdit, replacements: Slice[Replacement]) -> bool:
+	facets fuel
+	let list=f.replacements
+	if not df_fits(list:,capacity: replacements.len): return false
+	df_put(edit w:,edit dst:,s: b"{\"file\":")
+	df_text(edit w:,edit dst:,pool:,v: f.file)
+	df_put(edit w:,edit dst:,s: b",\"revision\":")
+	df_text(edit w:,edit dst:,pool:,v: f.revision)
+	df_put(edit w:,edit dst:,s: b",\"replacements\":[")
+	for i in 0..<list.count:
+		if w.bad: return false
+		let r=replacements[list.first+i]
+		if i!=0: df_byte(edit w:,edit dst:,x: 44)
+		df_byte(edit w:,edit dst:,x: 123)
+		df_bounds(edit w:,edit dst:,start: r.start,end: r.end)
+		df_put(edit w:,edit dst:,s: b",\"text\":")
+		df_text(edit w:,edit dst:,pool:,v: r.text)
+		df_byte(edit w:,edit dst:,x: 125)
+	df_put(edit w:,edit dst:,s: b"]}")
+	return not w.bad
+
+fn df_fix(edit w: DfWriter, edit dst: Slice[u8], pool: Slice[u8], f: Fix, argv: Slice[DiagText], files: Slice[FileEdit], replacements: Slice[Replacement]) -> bool:
+	facets fuel
+	df_put(edit w:,edit dst:,s: b"{\"title\":")
+	df_text(edit w:,edit dst:,pool:,v: f.title)
+	df_put(edit w:,edit dst:,s: b",\"applicability\":\"")
+	if f.applicability==1: df_put(edit w:,edit dst:,s: b"machine-applicable")
+	else if f.applicability==2: df_put(edit w:,edit dst:,s: b"possibly-wrong")
+	else if f.applicability==3: df_put(edit w:,edit dst:,s: b"none")
+	else: return false
+	df_put(edit w:,edit dst:,s: b"\",\"action\":{\"kind\":\"")
+	let list=f.items
+	if f.kind==1:
+		if not df_fits(list:,capacity: files.len): return false
+		df_put(edit w:,edit dst:,s: b"edit\",\"files\":[")
+		for i in 0..<list.count:
+			if i!=0: df_byte(edit w:,edit dst:,x: 44)
+			if not df_file(edit w:,edit dst:,pool:,f: files[list.first+i],replacements:): return false
+	else if f.kind==2:
+		if not df_fits(list:,capacity: argv.len): return false
+		df_put(edit w:,edit dst:,s: b"command\",\"argv\":[")
+		for i in 0..<list.count:
+			if w.bad: return false
+			if i!=0: df_byte(edit w:,edit dst:,x: 44)
+			df_text(edit w:,edit dst:,pool:,v: argv[list.first+i])
+	else: return false
+	df_put(edit w:,edit dst:,s: b"]}}")
+	return not w.bad
+
+fn df_open(edit w: DfWriter, edit dst: Slice[u8], pool: Slice[u8], d: Diagnostic, related: Slice[Related], fixes: Slice[Fix], argv: Slice[DiagText], files: Slice[FileEdit], replacements: Slice[Replacement]) -> bool:
+	facets fuel
+	if not df_fits(list: d.related,capacity: related.len) or not df_fits(list: d.fixes,capacity: fixes.len): return false
+	df_put(edit w:,edit dst:,s: b"{\"id\":")
+	df_text(edit w:,edit dst:,pool:,v: d.id)
+	df_put(edit w:,edit dst:,s: b",\"class\":\"")
+	if d.class==1: df_put(edit w:,edit dst:,s: b"finding")
+	else if d.class==2: df_put(edit w:,edit dst:,s: b"usage")
+	else if d.class==3: df_put(edit w:,edit dst:,s: b"environment")
+	else if d.class==4: df_put(edit w:,edit dst:,s: b"internal")
+	else: return false
+	df_put(edit w:,edit dst:,s: b"\",\"severity\":\"")
+	if d.severity==1: df_put(edit w:,edit dst:,s: b"error")
+	else if d.severity==2: df_put(edit w:,edit dst:,s: b"warning")
+	else: return false
+	df_put(edit w:,edit dst:,s: b"\",\"message\":")
+	df_text(edit w:,edit dst:,pool:,v: d.message)
+	df_put(edit w:,edit dst:,s: b",\"range\":")
+	if df_absent(d.range.file): df_put(edit w:,edit dst:,s: b"null")
+	else: df_range(edit w:,edit dst:,pool:,r: d.range)
+	df_put(edit w:,edit dst:,s: b",\"lost\":")
+	df_optional(edit w:,edit dst:,pool:,v: d.lost)
+	df_put(edit w:,edit dst:,s: b",\"expected\":")
+	df_optional(edit w:,edit dst:,pool:,v: d.expected)
+	df_put(edit w:,edit dst:,s: b",\"actual\":")
+	df_optional(edit w:,edit dst:,pool:,v: d.actual)
+	df_put(edit w:,edit dst:,s: b",\"related\":[")
+	for i in 0..<d.related.count:
+		if w.bad: return false
+		let site=related[d.related.first+i]
+		if i!=0: df_byte(edit w:,edit dst:,x: 44)
+		df_put(edit w:,edit dst:,s: b"{\"range\":")
+		df_range(edit w:,edit dst:,pool:,r: site.range)
+		df_put(edit w:,edit dst:,s: b",\"note\":")
+		df_text(edit w:,edit dst:,pool:,v: site.note)
+		df_byte(edit w:,edit dst:,x: 125)
+	df_put(edit w:,edit dst:,s: b"],\"host_fact\":")
+	if df_absent(d.host):
+		if not df_absent(d.fact): return false
+		df_put(edit w:,edit dst:,s: b"null")
+	else:
+		df_put(edit w:,edit dst:,s: b"{\"host\":")
+		df_text(edit w:,edit dst:,pool:,v: d.host)
+		df_put(edit w:,edit dst:,s: b",\"fact\":")
+		df_text(edit w:,edit dst:,pool:,v: d.fact)
+		df_byte(edit w:,edit dst:,x: 125)
+	df_put(edit w:,edit dst:,s: b",\"fixes\":[")
+	for i in 0..<d.fixes.count:
+		if i!=0: df_byte(edit w:,edit dst:,x: 44)
+		if not df_fix(edit w:,edit dst:,pool:,f: fixes[d.fixes.first+i],argv:,files:,replacements:): return false
+	df_put(edit w:,edit dst:,s: b"],\"doc\":")
+	if df_absent(d.doc): df_string(edit w:,edit dst:,pool:,v: d.id,anchor: true)
+	else: df_text(edit w:,edit dst:,pool:,v: d.doc)
+	df_put(edit w:,edit dst:,s: b",\"consequences\":[")
+	return not w.bad
+
+// A single row when array is false. Each open ancestor occupies one stack
+// word. A path as deep as the entire table cannot descend again in a tree.
+pub fn findings_json(roots: DiagList, array: bool, pool: Slice[u8], rows: Slice[Diagnostic], related: Slice[Related], fixes: Slice[Fix], argv: Slice[DiagText], files: Slice[FileEdit], replacements: Slice[Replacement], edit stack: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not df_fits(list: roots,capacity: rows.len): return -1
+	var w=DfWriter(pos: 0,bad: false)
+	if array: df_byte(edit w:,edit dst:,x: 91)
+	else if roots.count!=1: return -1
+	var depth: u32=0
+	var list=roots
+	var i=list.first
+	while true:
+		if w.bad: return -1
+		if i==list.first+list.count:
+			if depth==0: break
+			depth-=1
+			i=stack[depth]+1
+			list=roots
+			if depth>0: list=rows[stack[depth-1]].consequences
+			df_put(edit w:,edit dst:,s: b"]}")
+			continue
+		if i!=list.first: df_byte(edit w:,edit dst:,x: 44)
+		let d=rows[i]
+		if not df_open(edit w:,edit dst:,pool:,d:,related:,fixes:,argv:,files:,replacements:): return -1
+		let kids=d.consequences
+		if not df_fits(list: kids,capacity: rows.len): return -1
+		if kids.count==0:
+			df_put(edit w:,edit dst:,s: b"]}")
+			i+=1
+		else:
+			if depth>=stack.len or depth>=rows.len-1: return -1
+			stack[depth]=i
+			depth+=1
+			list=kids
+			i=list.first
+	if array: df_byte(edit w:,edit dst:,x: 93)
+	if w.bad: return -1
+	return as_i64(w.pos)

@@ -1,4 +1,75 @@
-# Diagnostic records for web
+# Stable diagnostic exports
+
+| Caller | K records and operations | Files to vendor from diag |
+|---|---|---|
+| session (edit, handles) | Diagnostic, Fix, Range, command and edit builders, checked finding or verdict list | `shared/findings.lsrk` and `vendor/base/text.lsrk` |
+| cli (check, check_admit) | The same Diagnostic, Fix and Range, Related, FileEdit, Replacement, ordered lists and location lookup | `shared/findings.lsrk` and `vendor/base/text.lsrk` |
+| web | Diagnostic, DiagnosticRange, DiagnosticText, stable ordering and terminal formatting | `shared/diagnostic.lsrk` |
+
+## Session and CLI findings v1
+
+Place `findings.lsrk` beside `text.lsrk` from base snapshot 007. Reuse an
+identical copy already in the build. Import the record types, including
+the nested types, and the functions the client uses. Web's projection
+has its own layout. Import only one module's `Diagnostic` into a scope.
+The public names, field order, widths and meanings in each module are fixed.
+
+The producer owns one byte pool and the row tables. A `DiagText` borrows
+UTF-8 bytes at u32 `offset` for u32 `size` bytes. `finding_none()` is
+(0xffffffff, 0). Zero bytes at a valid offset represent a present empty
+string. A `DiagList` borrows `count` consecutive rows starting at `first`
+(both u32). Preserve all live indices and bytes across growth. There
+are no retained pointers or fixed limits on the number of list items.
+
+* `finding_new(id, class, severity, message)` takes two spans and the
+  catalogue tags. Classes 1 through 4 mean finding, usage, environment
+  and internal. Severities 1 and 2 mean error and warning. Lists start
+  empty. Set lost, expected, actual and doc on the returned value.
+  Set host and fact together. Absent doc projects as `diag/REFERENCE.md#`
+  plus the current id. To preserve a previous link on id replacement,
+  supply that link explicitly.
+* `range_in_text(file, text, start, end)` takes a file span, a source
+  byte slice and u64 endpoints. It clamps to scalar boundaries and raises
+  the end to the start if needed. Invalid UTF-8 yields `finding_no_range()`.
+  Set `d.range` directly. To transfer a computed range use
+  `Range(file:,start:,end:,line:,column:)`. All four positions are u64.
+  Offsets count bytes. Lines and scalar columns start at one. Only LF
+  advances the line. An absent file clears the primary range.
+* For admission, pass the first sorted site as the primary range and
+  append the rest with `finding_related(edit d, edit related, range, note)`.
+  `finding_has_range(d, related, pool, range)` checks the primary and
+  related sites. `finding_same_range(pool, a, b)` compares all positions
+  and displayed path bytes. Absent locations never match.
+* `fix_command(title, applicability, argv)` selects kind 2 with items in
+  the DiagText argument table. `fix_edit(title, applicability, files)`
+  selects kind 1 with items in the FileEdit table. Applicability 1 through
+  3 means machine-applicable, possibly-wrong and none. Each FileEdit has
+  a file and revision span and a list of Replacement rows with u64 start
+  and end and a text span. `finding_fix(edit d, edit fixes, value)`
+  appends either kind in order.
+* For each append, set the list's first index to the start of the reserved
+  region before the first call. Lend a table prefix ending at the region's
+  exclusive limit. A full or invalid region returns false without editing
+  the row or table. Already populated lists can be assigned directly.
+  `finding_put(edit rows, index, value)` inserts or replaces within the
+  loan, returning false on a miss. `finding_find(rows, pool, id)` takes
+  a live row slice and id bytes and returns the first index or rows.len.
+* `findings_json(roots, array, pool, rows, related, fixes, argv, files,
+  replacements, edit stack, edit dst)` writes compact exact-diag JSON.
+  Set array to false for one object (exactly one root) or true for an
+  ordered list. Each consequences list indexes the same Diagnostic table.
+  Lend one u32 stack word per open ancestor. Success returns the byte
+  length. Discard output on −1 for invalid spans, UTF-8, tags, host/fact
+  pairs, lists, cycles, insufficient stack or short output. Validation
+  covers the reachable payload. Revision and edit applicability checks
+  belong to the edit planner.
+
+[The importing client](oracle/findings/client.lsrk) shows a complete
+construction with nonzero list bases. Run `bash oracle/findings/check.sh`
+for the K replay. The full crate check also compares a million payloads
+with the pinned Rust builders.
+
+## Diagnostic records for web
 
 Vendor **`shared/diagnostic.lsrk`** unchanged. It has no sibling
 dependencies. Version 1 fixes the names, field order, widths and meanings

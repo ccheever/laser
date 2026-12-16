@@ -5,6 +5,13 @@ The table maps public items to their implementation. See coverage.csv for implem
 [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) records the audit findings and regression checks.
 [Update 7](research.md#update-7) describes the current implementation and tests.
 
+[EXPORTS.md](EXPORTS.md) lists the stable K modules for session, CLI
+and web. In `shared/findings.lsrk` the K caller owns all pooled text,
+typed rows, traversal scratch and output. K builds ranges, attaches
+ordered fixes and related locations, and checks and serializes the
+reachable findings. The separate web projection keeps its published
+layout. The exports add no Rust source rows.
+
 | Rust item | K counterpart | Ownership and result |
 |---|---|---|
 | revision | dg_revision | K hashes arbitrary borrowed bytes and publishes 71 ASCII bytes |
