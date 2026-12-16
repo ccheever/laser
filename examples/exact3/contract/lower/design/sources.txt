@@ -16,3 +16,4 @@ visits.lsrk
 forest.lsrk
 file_input.lsrk
 role_rows.lsrk
+scan_fonts.lsrk

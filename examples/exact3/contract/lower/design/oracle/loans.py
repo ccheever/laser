@@ -1,7 +1,7 @@
 """Isolated K checks for the handoff that still needs the entry producer."""
 from pathlib import Path
 import hashlib,json,os,re,shutil,subprocess,sys
-from join_design import root,shared,build
+from join_design import root,shared,build,join
 from test_report import checked_tests
 from tool_identity import identity,require_unchanged
 
@@ -29,7 +29,23 @@ def main():
     suite=(root/'oracle/providers.lsrk').read_text()
     checked['providers']=exercise(provider,suite,pin)
     checked['providers']['imports']={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in sorted(provider.glob('*.lsrk')) if p.name!='suite.lsrk'}
+    checked['preview']=preview(work/'preview',pin)
     (work/'evidence.json').write_text(json.dumps(checked,indent=2)+'\n')
+
+def preview(work,pin):
+    work.mkdir(exist_ok=True)
+    src=root.parent
+    build(work)
+    shared.stage_row_check(src,work)
+    shutil.copyfile(src/'shared/row_check.lsrk',work/'row_check.lsrk')
+    text=join.import_records(join.library()+'\n'+join.joined(root/'scan_fonts.lsrk'))
+    body=shared.reachable(text,['cl_theme_scan_fonts','cl_theme_scan_font_row'])
+    imports=next(line for line in (root/'imports.txt').read_text().splitlines() if line.startswith('from "font_ops'))
+    (work/'snapshot.lsrk').write_text(imports+'\n'+body.replace('@export_abi\n','').replace('pub fn base_', 'fn base_'))
+    report=exercise(work,(root/'oracle/row_preview.lsrk').read_text(),pin)
+    report['imports']={n:hashlib.sha256((work/n).read_bytes()).hexdigest() for n in
+        ('row_ops.lsrk','row_check.lsrk','font_ops.lsrk','snapshot.lsrk','types.lsrk')}
+    return report
 
 def exercise(work,suite,pin):
     (work/'suite.lsrk').write_text(suite)

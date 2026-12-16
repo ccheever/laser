@@ -8,6 +8,28 @@ unrelated groups. No ABI pointer may escape the call.
 
 ## For the lead
 
+### scan.rs at 9103dc16d5
+
+cl_theme_scan_fonts uses ClFonts and the design_rows predicates
+cl_rows_fonts_of and cl_rows_font_row. The K result includes ordered
+class then own attribute positions, the children bit, the declaration
+loan and the decision to extend the ancestor list. Both own and applied
+rows use cl_theme_scan_font_row to choose no snapshot, attach or defer.
+The Rust shim constructs the private Fonts value in the scratch overlay.
+
+The quiet preview starts after scan.rs. Read::of emits Said occurrences
+before grouping or checking a design. At this point there is no selected
+before or after context, physical StyleId list, font_use result, named
+type response, checked value verdict or diagnostic span to return to
+ClRowCheck. These belong to the design_rows preview caller. The isolated
+row_preview test uses the scan output, stage_row_check and all four
+published calls with explicit replies. It checks deferral on unreadable
+ancestor and element fonts, preservation of the element use list and
+publication of a numeric row failure. Keep the snapshot owner with the
+actual typing, checked scope, original occurrence and class expansion
+through grouping and that later callback. Conditional classes, SVG
+rewrites, typed arms and statement effects also remain outside this loan.
+
 ### retained.rs on aa4e82d684
 
 The view loan now includes typed defaults. cl_theme_retained_inputs

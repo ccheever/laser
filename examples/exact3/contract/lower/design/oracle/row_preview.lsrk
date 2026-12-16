@@ -1,0 +1,47 @@
+from "types.lsrk" import ClRow, ClTyping, ClBroken, ClFonts
+from "row_check.lsrk" import ClRowCheck, cl_row_check_begin, cl_row_check_next, cl_row_check_reply, cl_row_check_publish
+from "snapshot.lsrk" import cl_theme_scan_fonts, cl_theme_scan_font_row
+
+// A scan creates the snapshots. Only a subsequent preview can lend the
+// checked design and return actual lookup results. Exercise both replies.
+@export_abi
+pub fn test_cl_design_preview_fonts() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var frames: Arena[ClFonts]=arena_new(0)
+  var info: FixedArray[u32,3]=fixed_new()
+  var ids: FixedArray[u32,1]=fixed_new()
+  var ends: FixedArray[u32,1]=fixed_new()
+  ends[0]=11
+  if cl_theme_scan_fonts(known: true,children: true,declared: 7,names: b"font-family",ends: ends.as_slice(),edit selected: ids.as_mut_slice(),edit info: info.as_mut_slice())!=0x200000001: return false
+  if not frames.push(ClFonts(attrs: info[0],children: as_u8(info[1]),declared: info[2])): return false
+  ends[0]=10
+  if cl_theme_scan_fonts(known: true,children: false,declared: 7,names: b"font-style",ends: ends.as_slice(),edit selected: ids.as_mut_slice(),edit info: info.as_mut_slice())!=0x100000001: return false
+  if not frames.push(ClFonts(attrs: info[0]+1,children: as_u8(info[1]),declared: info[2])): return false
+  if cl_theme_scan_font_row(name: b"font-weight",available: true)!=1: return false
+  let row=ClRow(attr: 9,places: 0,fonts: 1,computed: none,within: 0)
+  let typing=ClTyping(scope: 5,shapes: 12)
+  var within: FixedArray[u32,1]=fixed_new()
+  var verdicts: FixedArray[u32,3]=fixed_new()
+  var broken: Arena[ClBroken]=arena_new(0)
+  for i in 0..<3:
+    verdicts[i]=none
+    var state=cl_row_check_begin(generation: 11,context: 4,ordinal: i,row:,typing:,target: 0,inherited: false,ancestors: 1,physical: 1)
+    for j in 0..<2:
+      let op=cl_row_check_next(edit state:,generation: 11,name: b"font-weight",within: within.as_slice(),styles: b"a")
+      if op!=8+j or state.input!=j: return false
+      let frame=frames.at(state.input)
+      if frame.declared!=7 or as_u32(frame.children)!=1-j: return false
+      var err=none
+      if i==j: err=20
+      if not cl_row_check_reply(edit state:,generation: 11,serial: as_u64(j),op:,value: 30+j,error: err,span: none): return false
+      if err!=none: break
+    if i==2:
+      if state.uses!=31: return false
+      if cl_row_check_next(edit state:,generation: 11,name: b"font-weight",within: within.as_slice(),styles: b"a")!=10: return false
+      if not cl_row_check_reply(edit state:,generation: 11,serial: 2,op: 10,value: 1,error: none,span: none): return false
+      if cl_row_check_next(edit state:,generation: 11,name: b"font-weight",within: within.as_slice(),styles: b"a")!=6: return false
+      if not cl_row_check_reply(edit state:,generation: 11,serial: 3,op: 6,value: 0,error: 33,span: 17): return false
+    if not cl_row_check_publish(edit state:,generation: 11,edit verdicts: verdicts.as_mut_slice(),edit broken:): return false
+  if verdicts[0]!=none-2 or verdicts[1]!=none-2 or verdicts[2]!=17: return false
+  return broken.len==1 and broken.at(0).row==2 and broken.at(0).error==33

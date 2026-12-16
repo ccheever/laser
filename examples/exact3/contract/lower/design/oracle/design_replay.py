@@ -79,6 +79,25 @@ def array(name,values):
 
 def private(case):
     tag,*data=case
+    if tag=='font_frame':
+        children,attrs,frame,within,positions,names,actions=data
+        ends=[len(''.join(attrs[:i+1]).encode()) for i in range(len(attrs))]
+        pool=literal(''.join(attrs))
+        body=array('ends',ends)+['var selected: FixedArray[u32,8]=fixed_new()', 'var info: FixedArray[u32,3]=fixed_new()']
+        call=f'cl_theme_scan_fonts(known: {boolean(frame is not None)},children: {boolean(children)},declared: 17,names: {pool},ends: ends.as_slice().take({len(attrs)}),edit selected: selected.as_mut_slice(),edit info: info.as_mut_slice())'
+        bad=[call.replace('declared: 17','declared: CL_NONE'),call.replace('info.as_mut_slice()', 'info.as_mut_slice().take_mut(2)')]
+        if frame is not None and attrs:
+            bad.append(call.replace(f'take({len(attrs)})','take(0)'))
+            body+=['ends[0]=CL_NONE',f'if {call}!=0xffffffffffffffff: return false',f'ends[0]={ends[0]}']
+        if positions:
+            bad.append(call.replace('selected.as_mut_slice()', 'selected.as_mut_slice().take_mut(0)'))
+        body+=[f'if {b}!=0xffffffffffffffff: return false' for b in bad]
+        result=((int(frame is not None)+int(within))<<32)+len(positions)
+        body.append(f'if {call}!={result}: return false')
+        if frame is not None: body.append(f'if info[0]!=0 or info[1]!={int(frame)} or info[2]!=17: return false')
+        body+=[f'if selected[{i}]!={j}: return false' for i,j in enumerate(positions)]
+        body+=[f'if cl_theme_scan_font_row(name: {literal(n)},available: {boolean(frame is not None)})!={v}: return false' for n,v in zip(names,actions)]
+        return body+['return cl_theme_scan_font_row(name: b"\\xff",available: false)==CL_NONE']
     if tag=='role_rows':
         mode,words,expected=data
         pool=''.join(words)

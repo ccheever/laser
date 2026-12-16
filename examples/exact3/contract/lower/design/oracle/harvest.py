@@ -9,9 +9,18 @@ def attach(adapted):
         with (lower/'src/theme.rs').open('a') as f: f.write('\nmod design_doc;\n')
         with (lower/'src/theme/scan.rs').open('a') as f: f.write('\n'+(oracle/'forest.rs').read_text())
         with (lower/'src/theme.rs').open('a') as f: f.write('\nmod design_packet;\n')
-    for source,extra in [('theme.rs','lint.rs'),('theme.rs','conditions.rs'),('theme.rs','mentions.rs'),('theme.rs','span_cases.rs'),('theme/scan.rs','read_cases.rs'),('theme.rs','key_cases.rs'),('theme/bind.rs','admit_cases.rs'),('theme.rs','binder_cases.rs'),('theme.rs','package_cases.rs'),('theme/scan.rs','scan_cases.rs'),('theme.rs','fold_cases.rs'),('theme.rs','design_cases.rs'),('theme/retained.rs','retention.rs'),('theme/scan.rs','forest_cases.rs'),('theme.rs','document_cases.rs')]:
+    for source,extra in [('theme/rows.rs','font_cases.rs'),('theme.rs','lint.rs'),('theme.rs','conditions.rs'),('theme.rs','mentions.rs'),('theme.rs','span_cases.rs'),('theme/scan.rs','read_cases.rs'),('theme.rs','key_cases.rs'),('theme/bind.rs','admit_cases.rs'),('theme.rs','binder_cases.rs'),('theme.rs','package_cases.rs'),('theme/scan.rs','scan_cases.rs'),('theme.rs','fold_cases.rs'),('theme.rs','design_cases.rs'),('theme/retained.rs','retention.rs'),('theme/scan.rs','forest_cases.rs'),('theme.rs','document_cases.rs')]:
         with (lower/'src'/source).open('a') as f:
             text=(oracle/extra).read_text()
+            if extra=='font_cases.rs' and adapted:
+                a=text.index('            let snapshot=Fonts::of')
+                b=text.index('            let positions:',a)
+                text=text[:a]+'''            let (snapshot,within)=super::scan::design_fonts(&file,&attrs,children,&declared);
+            let actions:Vec<u32>=names.iter().map(|n|
+                match super::scan::design_row_font(n,&snapshot) {
+                    Some(None)=>0,Some(Some(f))=>{assert_eq!(Some(&f),snapshot.as_ref());1},None=>2
+                }).collect();
+'''+text[b:]
             if extra=='span_cases.rs' and adapted:
                 # The lead imports the raw helpers from K. Exercise their
                 # standalone ABI on the very same inputs as the mapped API.
