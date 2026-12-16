@@ -398,6 +398,22 @@ for(const callback of ['run','run(item)','run(x,y)']) {
 }
 tableCases.push('component App:\n  view:\n    Panel(run=save(id))\ncomponent Panel(run: action):\n  view:\n    Editor(go=run(row))\ncomponent Editor(go: action):\n  view:\n    div handler=go(value)\n',
   'component App:\n  view:\n    Editor(title=name, go=save(id))\ncomponent Editor(go: action, title: string):\n  action store:\n    value = title\n  view:\n    div handler=store(title)\n')
+tableCases.push('component App:\n  view:\n    Panel()\ncomponent Panel:\n  resource viewport = exactViewport() as shape Viewport when visible\n  view:\n    text viewport\n')
+const requestGraphs=[]
+for(const arg of ['query', 'query + 1', 'n', '42']) {
+  for(const body of ['Editor(query=value)', 'Editor(query=1)\n    Editor(query=other)']) {
+    const child='component Editor(query: number):\n  state n = 2\n  resource feed = fetch('+arg+') as shape Item\n'
+    const main='component App:\n  view:\n    '+body+'\n'
+    for (const command of ['refresh feed', 'more feed', 'retry feed', 'send saved = save(query)', 'let feed = query\n    refresh feed']) {
+      const fixture=main+child+'  mutation saved as shape bool refreshes feed\n  action go:\n    '+command+'\n  view:\n    text feed\n'
+      requestGraphs.push(fixture)
+      tableCases.push(fixture)
+    }
+    const view='  view:\n    text feed\n'
+    tableCases.push(main+child+view,main+child+'  resource screen = exactPage() as shape Page\n'+view,
+      main+child.replace(' as shape Item',' when query as shape Item')+view)
+  }
+}
 let tables=0
 let retries=0
 for(const [mode,kind] of [[38,"tables"],[39,"typed_tables"],[40,"selective_tables"]]) {
@@ -615,6 +631,7 @@ for(const [arm,end] of [['some(x)','none'],['Ready(x)','_']]) {
     branch+'\n  action notify(x: string):\n    saved = title + x'))
 }
 localGraphs.push(...invoked,...matchGraphs)
+localGraphs.push(...requestGraphs)
 const localRoots=execFileSync("./oracle",["roots"],{input:localGraphs.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
 assert.equal(localRoots.length,localGraphs.length)
 for(const [i,input] of localGraphs.entries()){

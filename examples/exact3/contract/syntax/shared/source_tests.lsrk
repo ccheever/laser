@@ -1863,13 +1863,13 @@ fn cs_probe_thunks(view: CsExpandedView, lease: CsAstLease, edit entries: Arena[
     h=cs_probe_optional_expr(hash: h, id:, edit right: entries, payload: cells)
     let expr=entries.at(id)
     if expr.tag==7: h=cs_probe_word(hash: h, id: as_u32(cells[expr.start]), spans: ranges, bytes: text)
-  let cleared=cs_probe_root_lists(hash: h, root:, edit entries:, cells:, ranges:, edges:, text:, edit summary:)
+  let cleared=cs_probe_root_lists(view:, lease:, edit owners:, hash: h, root:, edit entries:, cells:, ranges:, edges:, text:, edit summary:)
   if not cleared: return 59
   summary[0]=view.instances
   summary[1]=view.thunks
   return 52
 
-fn cs_probe_root_lists(hash: u32, root: CsAstEntry, edit entries: Arena[CsAstEntry], cells: Slice[u64], ranges, edges: Slice[u32], text: Slice[u8], edit summary: Slice[u32]) -> bool:
+fn cs_probe_root_lists(view: CsExpandedView, lease: CsAstLease, edit owners: Arena[CsOwnedView], hash: u32, root: CsAstEntry, edit entries: Arena[CsAstEntry], cells: Slice[u64], ranges, edges: Slice[u32], text: Slice[u8], edit summary: Slice[u32]) -> bool:
   var h=hash
   let members=entries.at(as_u32(cells[root.start+19]))
   for i in 0..<3:
@@ -1881,13 +1881,7 @@ fn cs_probe_root_lists(hash: u32, root: CsAstEntry, edit entries: Arena[CsAstEnt
     h=cs_probe_word(hash: h*%257+%40, id: as_u32(cells[marker.start]), spans: ranges, bytes: text)
     let site=entries.at(marker.site)
     h=h*%257+%as_u32(cells[site.start])
-  let resources=as_u32(cells[root.start+8])
-  for i in ranges[2*resources]..<ranges[2*resources+1]:
-    let resource=entries.at(edges[i])
-    h=cs_probe_word(hash: h*%257+%42, id: as_u32(cells[resource.start]), spans: ranges, bytes: text)
-    h=cs_probe_word(hash: h, id: as_u32(cells[resource.start+1]), spans: ranges, bytes: text)
-    let site=entries.at(resource.site)
-    h=(h*%257+%as_u32(cells[site.start]))*%257+%as_u32(cells[site.start+1])
+  h=cs_probe_requests(hash: h, view:, lease:, edit owners:, root:, edit entries:, cells:, ranges:, edges:, text:)
   let tasks=as_u32(cells[root.start+11])
   for i in ranges[2*tasks]..<ranges[2*tasks+1]:
     let task=entries.at(edges[i])
@@ -2097,7 +2091,10 @@ fn test_cs_no_shared_gated_device() -> bool:
   var s: FixedArray[u32,36]=fixed_new()
   var sink: FixedArray[u8,1024]=fixed_new()
   let src=b"component App:\n  view:\n    Panel()\ncomponent Panel:\n  resource viewport = exactViewport() as shape Viewport when visible\n  view:\n    text viewport\n"
-  return cs_probe_small(src:, mode: 38, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())==4
+  // The gated declaration now has its own row, viewport#1. The
+  // Rust digest distinguishes the device spelling viewport@Panel.
+  let status=cs_probe_small(src:, mode: 38, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==52 and s[0]==2 and s[1]==0 and s[2]==3107306700
 
 fn test_cs_pattern_arms() -> bool:
   var scratch: FixedArray[u64,4096]=fixed_new()
@@ -2439,3 +2436,48 @@ fn test_cs_read_for_empty() -> bool:
 
 fn test_cs_read_template_members() -> bool:
   return cs_probe_view_fields(src: b"members App\n  state label = \x60\x24{\x22txt\x22.trim()}\x60\n  action trim(s: string)\n    count = 1\n", digest: 1375955812)
+
+fn cs_probe_requests(hash: u32, view: CsExpandedView, lease: CsAstLease, edit owners: Arena[CsOwnedView], root: CsAstEntry, edit entries: Arena[CsAstEntry], cells: Slice[u64], ranges, edges: Slice[u32], text: Slice[u8]) -> u32:
+  var h=hash
+  let resources=as_u32(cells[root.start+8])
+  for i in ranges[2*resources]..<ranges[2*resources+1]:
+    let owner=cs_expanded_owner(view:, lease:, edit owners:, field: 8, index: i-ranges[2*resources])
+    if owner.node!=edges[i]: return 59
+    let resource=entries.at(edges[i])
+    h=cs_probe_word(hash: h*%257+%42, id: as_u32(cells[resource.start]), spans: ranges, bytes: text)
+    h=cs_probe_word(hash: h, id: as_u32(cells[resource.start+1]), spans: ranges, bytes: text)
+    let site=entries.at(resource.site)
+    h=(h*%257+%as_u32(cells[site.start]))*%257+%as_u32(cells[site.start+1])
+    let args=as_u32(cells[resource.start+2])
+    let gate=as_u32(cells[resource.start+10])
+    let last=ranges[2*args+1]
+    for j in ranges[2*args]..<last+1:
+      var id=gate
+      if j!=last: id=edges[j]
+      if id==4294967295: continue
+      h=cs_probe_optional_expr(hash: h, id:, edit right: entries, payload: cells)
+      let arg=entries.at(id)
+      if arg.tag==7: h=cs_probe_word(hash: h, id: as_u32(cells[arg.start]), spans: ranges, bytes: text)
+  let mutations=as_u32(cells[root.start+9])
+  for i in ranges[2*mutations]..<ranges[2*mutations+1]:
+    let owner=cs_expanded_owner(view:, lease:, edit owners:, field: 9, index: i-ranges[2*mutations])
+    if owner.node!=edges[i]: return 59
+    let mutation=entries.at(edges[i])
+    h=cs_probe_word(hash: h*%257+%46, id: as_u32(cells[mutation.start]), spans: ranges, bytes: text)
+    let site=entries.at(mutation.site)
+    h=h*%257+%as_u32(cells[site.start])
+    let refreshes=as_u32(cells[mutation.start+3])
+    for j in ranges[2*refreshes]..<ranges[2*refreshes+1]:
+      let pair=entries.at(edges[j])
+      h=cs_probe_word(hash: h, id: as_u32(cells[pair.start]), spans: ranges, bytes: text)
+      let at=entries.at(as_u32(cells[pair.start+1]))
+      h=h*%257+%as_u32(cells[at.start+1])
+  return h
+
+fn test_cs_lift_owned_requests() -> bool:
+  var scratch: FixedArray[u64,4096]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component App:\n  view:\n    Panel()\ncomponent Panel:\n  resource feed = fetch() as shape Item\n  mutation saved as shape bool refreshes feed\n  view:\n    text feed\n"
+  let status=cs_probe_small(src:, mode: 38, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==52 and s[0]==2 and s[1]==0 and s[2]==1566320617

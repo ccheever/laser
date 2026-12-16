@@ -459,6 +459,27 @@ fn main() {
                         word(&mut add, &resource.source);
                         add(resource.span.line);
                         add(resource.span.col);
+                        for arg in &resource.args {
+                            optional_expr(&mut add, Some(arg));
+                            if let contract_syntax::Expr::Ident(name, _) = arg {
+                                word(&mut add, name);
+                            }
+                        }
+                        if let Some(gate) = &resource.gate {
+                            optional_expr(&mut add, Some(gate));
+                            if let contract_syntax::Expr::Ident(name, _) = gate {
+                                word(&mut add, name);
+                            }
+                        }
+                    }
+                    for mutation in &exp.root.mutations {
+                        add(46);
+                        word(&mut add, &mutation.name);
+                        add(mutation.span.line);
+                        for (name, site) in &mutation.refreshes {
+                            word(&mut add, name);
+                            add(site.col);
+                        }
                     }
                     for task in &exp.root.tasks {
                         add(52);

@@ -12,7 +12,7 @@ marked partial can still refuse work with status 4.
 | Consumer | Lines waiting | Stable K entry and vendor files | State |
 |---|---:|---|---|
 | contract/cli File | 13012 | cs_source_read and cs_source_normalize via source-vendor.py, cs_file_cleared_equal in equality.lsrk and document.lsrk | Partial grammar, cleared comparison available |
-| contract/lower Expanded, Instance and Thunk | 9563 | cs_expand_checked_regions and cs_expand_checked_tables in expand_views.lsrk via action-vendor.py, CsExpandedView, CsInstanceView and CsThunkView in expanded.lsrk | State and derive lifting available, population partial |
+| contract/lower Expanded, Instance and Thunk | 9563 | cs_expand_checked_regions and cs_expand_checked_tables in expand_views.lsrk via action-vendor.py, CsExpandedView, CsInstanceView and CsThunkView in expanded.lsrk | States, derives, actions and ordinary requests lifted, population partial |
 | cli check_admit, check and release | 1999 | cs_ast_span and cs_ast_spelling in document.lsrk, ordered keys in locations.lsrk | Published |
 | contract/types checked expansion and hygiene | 1497 | cs_expand_file_actions and cs_expand_local_tables in expand_views.lsrk, cs_expand_action_roots in action_roots.lsrk via action-vendor.py | Partial |
 | contract/lower route guard | 1327 | cs_guard_root_resources in guard.lsrk via guard-vendor.py | Published |
@@ -655,8 +655,19 @@ preserves the original document IDs.
   root field 8, including declarations in unused components.
   The name is resource@component. Each instance reads that same
   resource. Arguments, placeholders, each, pages or a gate exclude
-  a resource from sharing. Other child resources still require
-  per-instance or route expansion.
+  a resource from sharing.
+* Fields 8 and 9 include per-instance resources and mutations
+  outside regions. Their names use the same #N suffix as states.
+  Each entry has a cs_expanded_owner with its instance. The root
+  owns its declarations and the shared devices. A gated device
+  belongs to its instance. Arguments and gates see the same scope
+  as state initializers. Refresh lists point to the lifted resource
+  names and retain the authored spans. Action targets for send,
+  refresh, more and retry use the same table. A local let can hide
+  a resource target. A parameter hides value reads only.
+  Region placement, each, pages, mutation continuations, route
+  requests and early-state settlement remain incomplete. The
+  adapter cannot yet provide the early state index or its errors.
 * Field 10 lists actions in declaration and use order. Checked
   tables lift child assignments, lets and conditional bodies.
   A lifted action has the same #N suffix as its states. Its

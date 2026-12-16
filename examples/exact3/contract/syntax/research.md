@@ -3132,3 +3132,15 @@ sibling as its own node. The wrapper and condition retain the source
 span of the loop. A template's nested tokens live after the EOF
 token. Track the members block by its contiguous interval of side
 effects so a deferred method inside interpolation retains its block.
+
+Checked expansion reserves the names of all ordinary child requests
+before it resolves derives and before it rewrites arguments, gates
+and state initializers. Append the request after its new operands so
+the lease retains backward edges. Send targets use the mutation
+table. Resource targets distinguish parameters from local bindings.
+Every request published through this path is checked against its
+owner. The device fixture with a gate now checks the Rust digest
+for the instance-specific viewport#1 in place of its earlier
+unsupported status. Requests under region gates, route visits,
+pagination, continuation wrappers and early-state closure remain
+outside the adapter's coverage.
