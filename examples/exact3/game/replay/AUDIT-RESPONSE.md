@@ -85,6 +85,23 @@ pins on one row identify a sweep that spanned a compiler update. Search
 and payload have fresh samples on 3214567e. The records-only types file
 has no implementation to mutate.
 
+### Clean run at 68255b5bc5
+
+The Linux run used compiler 3214567e and empty output and cache
+directories. All 117 archived replay files retained their SHA-256
+checksums. Both targets had 1,749 Lean approvals and 1,056 residual
+checks. All 1,682 Rust vectors matched and all 72 batches passed on
+the three native test arms and Wasm. Each of 144 targeted mutations
+failed its selected batch. The current independent sample rejected
+636 of 640 changes with four documented equivalents.
+
+Replay and scenario passed 101 and 61 tests in release and 147 and 68
+in debug. The two-contact library passed 99 tests. Of 142 replay cases,
+140 reached a substantive K export. The guard measured 208 call sites
+and rejected 170 early returns, four private text substitutions, the
+discarded comparison and both forced answers. See [the evidence](evidence.json)
+for commands, hashes, controls, reader counts and the per-test traces.
+
 ## Earlier reviews
 
 
