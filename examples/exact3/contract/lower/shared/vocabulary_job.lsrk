@@ -1,0 +1,172 @@
+from "types.lsrk" import ClProfile
+from "vocabulary_ops.lsrk" import cl_vocab_build_scan, cl_vocab_build_field, cl_vocab_build_default, cl_vocab_build_image_hint, cl_vocab_style_hosts, cl_editor_grammar_check_source, cl_vocab_char, cl_put
+
+// The schema at this pin has printable strings. Reject unsupported control
+// bytes rather than embedding them in the generated Rust source.
+fn cl_rule_string(value: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+  facets fuel
+  var p=cl_vocab_char(edit dst:, p: pos, c: 34)
+  for i in 0..<value.len:
+    let c=value[i]
+    if c<32 or c==127: return 4294967295
+    if c==34 or c==92: p=cl_vocab_char(edit dst:, p:, c: 92)
+    p=cl_vocab_char(edit dst:, p:, c:)
+  return cl_vocab_char(edit dst:, p:, c: 34)
+
+fn cl_rule_head(section, pos: u32, edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if section==4: return cl_put(edit dst:, pos:, part: b"pub(crate) const IMAGE_HINTS: &[(&str, u16)] = &[")
+  if section==5: return cl_put(edit dst:, pos:, part: b"/// Each style row's default, by its kernel field name.\npub const STYLE_DEFAULTS: &[(&str, &str)] = &[")
+  return cl_put(edit dst:, pos:, part: b"/// A style row a native host does not draw as written: the row's field, the host, `box` or `svg` where the entry is limited to one (else empty), whether it is not drawn at all, and why.\npub const STYLE_HOSTS: &[(&str, &str, &str, bool, &str)] = &[")
+
+fn cl_rule_zero(value: Slice[u8]) -> u32:
+  facets fuel
+  for i in 0..<value.len:
+    if value[i]==0: return i
+  return value.len
+
+fn cl_rule_tuple(section, pos: u32, key, value: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  let bad: u32=4294967295
+  var p=cl_vocab_char(edit dst:, p: pos, c: 40)
+  if section!=4:
+    p=cl_rule_string(value: key, pos: p, edit dst:)
+    p=cl_put(edit dst:, pos: p, part: b", ")
+  if section==5:
+    p=cl_rule_string(value:, pos: p, edit dst:)
+  else:
+    let first=cl_rule_zero(value:)
+    if first==value.len: return bad
+    p=cl_rule_string(value: value.take(first), pos: p, edit dst:)
+    p=cl_put(edit dst:, pos: p, part: b", ")
+    let tail=value.tail(first+1)
+    if section==4:
+      p=cl_put(edit dst:, pos: p, part: tail)
+    else:
+      let on=cl_rule_zero(value: tail)
+      if tail.len-on<2: return bad
+      p=cl_rule_string(value: tail.take(on), pos: p, edit dst:)
+      if tail[on+1]==0: p=cl_put(edit dst:, pos: p, part: b", false, ")
+      else: p=cl_put(edit dst:, pos: p, part: b", true, ")
+      p=cl_rule_string(value: tail.tail(on+2), pos: p, edit dst:)
+  return cl_vocab_char(edit dst:, p:, c: 41)
+
+// Style defaults and host rows are queried separately, in schema order.
+// These internal loans cover every field and host in the pinned K image.
+fn cl_rule_table(section, pos: u32, edit dst: Slice[u8]) -> u32:
+  facets fuel
+  let bad: u32=4294967295
+  var key: FixedArray[u8,256]=fixed_new()
+  var value: FixedArray[u8,4096]=fixed_new()
+  let start=cl_rule_head(section:, pos:, edit dst:)
+  var p=start
+  var row: u32=0
+  while row<bad:
+    var n: u32=0
+    if section!=4:
+      n=cl_vocab_build_field(row:, edit dst: key.as_mut_slice())
+      if n==bad: break
+      if n>key.len: return bad
+    var index: u32=0
+    while index<bad:
+      var size: u32=0
+      if section==4: size=cl_vocab_build_image_hint(index: row, edit dst: value.as_mut_slice())
+      else if section==5: size=cl_vocab_build_default(row:, edit dst: value.as_mut_slice())
+      else: size=cl_vocab_style_hosts(row:, index:, edit dst: value.as_mut_slice())
+      if size==bad:
+        if section==4: return cl_put(edit dst:, pos: p, part: b"];\n")
+        break
+      if size>value.len: return bad
+      if p!=start: p=cl_put(edit dst:, pos: p, part: b", ")
+      p=cl_rule_tuple(section:, pos: p, key: key.as_slice().take(n), value: value.as_slice().take(size), edit dst:)
+      if p==bad: return bad
+      if section!=6: break
+      index+=1
+    row+=1
+  return cl_put(edit dst:, pos: p, part: b"];\n")
+
+fn cl_rule_candidates(src, name, key: Slice[u8], pos: u32, edit scan: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets fuel
+  let result=cl_vocab_build_scan(src:, name:, edit dst: scan)
+  if (result>>32)!=0: return result
+  let n=as_u32(result)
+  var p=cl_put(edit dst:, pos:, part: b"/// `")
+  p=cl_put(edit dst:, pos: p, part: name)
+  p=cl_put(edit dst:, pos: p, part: b"`'s matched spellings.\npub const ")
+  p=cl_put(edit dst:, pos: p, part: key)
+  p=cl_put(edit dst:, pos: p, part: b"_CANDIDATES: &[&str] = &[")
+  var i: u32=0
+  while i<n:
+    let word=scan.take(n).tail(i)
+    let size=cl_rule_zero(value: word)
+    if size==word.len: return 0x100000005
+    if i!=0: p=cl_put(edit dst:, pos: p, part: b", ")
+    p=cl_rule_string(value: word.take(size), pos: p, edit dst:)
+    i+=size+1
+  return as_u64(cl_put(edit dst:, pos: p, part: b"];\n"))
+
+// Only write the caller's file after a successful return. A nonzero high
+// word and the low reason come from the tags scanner. Low all ones means
+// the result did not fit. Both caller loans can then be enlarged and retried.
+pub fn cl_render_vocabulary(src: Slice[u8], edit scan: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets fuel
+  let bad: u64=4294967295
+  let header=cl_put(edit dst:, pos: 0, part: b"// Generated by contract/lower/build.rs from src/tags.rs and kernel/tables/schema.json.\n")
+  if header==4294967295: return bad
+  let tags=cl_rule_candidates(src:, name: b"tag", key: b"TAG", pos: header, edit scan:, edit dst:)
+  if tags>=bad: return tags
+  let attrs=cl_rule_candidates(src:, name: b"attr", key: b"ATTR", pos: as_u32(tags), edit scan:, edit dst:)
+  if attrs>=bad: return attrs
+  let renamed=cl_rule_candidates(src:, name: b"renamed", key: b"RENAMED", pos: as_u32(attrs), edit scan:, edit dst:)
+  if renamed>=bad: return renamed
+  let html=cl_rule_candidates(src:, name: b"html_tag", key: b"HTML", pos: as_u32(renamed), edit scan:, edit dst:)
+  if html>=bad: return html
+  var p=as_u32(html)
+  for section in 4..<7:
+    p=cl_rule_table(section:, pos: p, edit dst:)
+    if p==4294967295: return bad
+  return as_u64(p)
+
+// Stages 0..3 request parse, types with tags::style, analysis and
+// lower_all. A file, checked program and analysis remain live through
+// the last reply. Lowering uses the Web profile without site capture or a warning sink.
+pub record ClEditorJob:
+  generation: u64
+  source: u32
+  root: u32
+  stage: u32
+  file: u32
+  checked: u32
+  analysis: u32
+  profile: ClProfile
+  first: u32
+  count: u32
+
+pub fn cl_editor_begin(generation: u64, source, root: u32) -> ClEditorJob:
+  requires source<4294967295
+  let none: u32=4294967295
+  let profile=ClProfile(tag: 0, payload: 0)
+  return ClEditorJob(generation:, source:, root:, stage: 0, file: none, checked: none, analysis: none, profile:, first: none, count: 0)
+
+// The first three stages return a single display error. Preserve the
+// complete ordered batch from lower_all. A failed copy can be retried.
+pub fn cl_editor_reply(edit job: ClEditorJob, generation: u64, source, stage, handle: u32, messages: Slice[u32], edit diagnostics: Arena[u32]) -> bool:
+  facets fuel
+  let none: u32=4294967295
+  if job.generation!=generation or job.source!=source or job.stage!=stage or stage>=4: return false
+  if messages.len==0:
+    if handle==none: return false
+    if stage==0: job.file=handle
+    if stage==1: job.checked=handle
+    if stage==2: job.analysis=handle
+  else:
+    if handle!=none or (stage<3 and messages.len!=1): return false
+    let start=diagnostics.len
+    for i in 0..<messages.len:
+      if messages[i]==none or not diagnostics.push(messages[i]):
+        while diagnostics.len>start: diagnostics.pop()
+        return false
+    job.first=start
+    job.count=messages.len
+  job.stage=cl_editor_grammar_check_source(stage:, errors: messages.len)
+  return true

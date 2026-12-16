@@ -1,0 +1,28 @@
+from "types.lsrk" import ClProfile
+from "vocabulary_job.lsrk" import ClEditorJob, cl_editor_begin, cl_editor_reply, cl_render_vocabulary
+
+@export_abi
+pub fn cl_vocabulary_job_guard(op, value: u32) -> bool:
+  let job=cl_editor_begin(generation: 3, source: value, root: 2)
+  return op==0 and job.source==value and job.generation==3 and job.root==2
+
+@export_abi
+pub fn cl_vocabulary_job_capacity() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var diagnostics: Arena[u32]=arena_new(0)
+  if not diagnostics.push(25): return false
+  var job=cl_editor_begin(generation: 3, source: 1, root: none)
+  var messages: FixedArray[u32,2]=fixed_new()
+  for i in 0..<3:
+    if not cl_editor_reply(edit job:, generation: 3, source: 1, stage: i, handle: i, messages: messages.as_slice().take(0), edit diagnostics:): return false
+  messages[0]=13
+  messages[1]=42
+  if cl_editor_reply(edit job:, generation: 3, source: 1, stage: 3, handle: none, messages: messages.as_slice(), edit diagnostics:): return false
+  if diagnostics.len!=1 or job.first!=none or job.count!=0 or job.stage!=3 or diagnostics.at(0)!=25: return false
+  messages[1]=14
+  if not cl_editor_reply(edit job:, generation: 3, source: 1, stage: 3, handle: none, messages: messages.as_slice(), edit diagnostics:): return false
+  if diagnostics.len!=3 or job.first!=1 or job.count!=2 or job.stage!=5 or diagnostics.at(2)!=14: return false
+  var scan: FixedArray[u8,10]=fixed_new()
+  var dst: FixedArray[u8,180]=fixed_new()
+  return cl_render_vocabulary(src: b"fn tag(x){match x{_=>2}}", edit scan: scan.as_mut_slice(), edit dst: dst.as_mut_slice())==0x100000005

@@ -2671,3 +2671,21 @@ retains the attribute, span and output length while the caller asks
 the active style checker. Refusal keeps only the effects defined by
 cl_styles_atom_store. The width diagnostic carries the authored
 span directly. See EXPORTS.md for the state and byte loans.
+
+## Vocabulary build and editor checks at 31a620780c
+
+### vocabulary and entry
+
+Use cl_render_vocabulary from shared/vocabulary_job.lsrk for the
+formatting and table iteration in vocabulary/oracle/adapter/generate.rs.
+The K renderer uses the group scanner, the pinned kernel schema and
+the host expansion. The build host reads tags.rs, arranges Cargo
+rerun tracking and writes only the successful prefix to vocab.rs.
+The parent shared check compares the entire result with build.rs.
+
+Use cl_editor_begin and cl_editor_reply with ClEditorJob from the
+same module for the stage loop and error-vector ownership in
+check_source. The stage is selected by cl_editor_grammar_check_source.
+Entry supplies the live file, checked program, analysis and lowering
+replies. See EXPORTS.md for the request order and handle lifetimes.
+Neither publication claims that the group adapter already uses it.

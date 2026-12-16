@@ -1730,3 +1730,30 @@ committed prefix when growing either loan. Use cl_atom_begin once.
   pass the bytes to cl_styles_atom_insert. A width error retains
   the original width span. Phase 2 is a failed declaration, phase 3
   a packed one. Throw away the loans after registry publication.
+
+## Vocabulary generation and editor checks
+
+Import ClProfile from types.lsrk and the following operations from
+shared/vocabulary_job.lsrk. The consumer in oracle/shared.py stages
+vocabulary_ops.lsrk from the existing scanner and schema operations.
+
+* cl_render_vocabulary takes tags.rs and two mutable byte slices.
+  The first holds a candidate list and the second holds vocab.rs.
+  With the pinned schema, lend 32768 and 17461 bytes respectively.
+  A nonzero high word is the source line of the scanner error.
+  The low word gives its reason (1 pattern, 2 capacity, 5 malformed
+  or missing lookup). With high word zero, the low word gives the
+  length or all ones on refusal. Only persist a successful result.
+  The pinned schema supplies all defaults, hosts and image IDs.
+* cl_editor_begin takes a generation, source and optional asset root
+  (all ones for absent). Stage 0 parses, 1 checks types with tags::style,
+  2 checks analysis and 3 lowers the checked program with the analysis
+  and root. Use Web without site capture or a warning sink. Keep all
+  three handles alive through the lowering reply.
+* cl_editor_reply takes the same generation, source and pending stage.
+  A successful reply supplies a live handle and no messages. An error
+  supplies an absent handle and one message ID for stages 0 through 2
+  or the ordered lower_all diagnostics for stage 3. Stage 4 is success.
+  At stage 5 consume the first and count range from the diagnostics
+  arena. Keep the text backing those IDs alive until display. On false
+  the owner can correct the reply or enlarge the arena and retry.

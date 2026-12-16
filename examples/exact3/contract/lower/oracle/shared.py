@@ -1,5 +1,7 @@
 """Compile each shared service as a sibling of its consumer on both targets."""
 import hashlib
+from pathlib import Path
+import os
 import re
 import runpy
 import shutil
@@ -73,6 +75,16 @@ def stage_frame_names(work,source):
     for key in roots:
         body=re.sub('^fn '+key+r'\(', 'pub fn '+key+'(', body, flags=re.M)
     (work/'motion_name_ops.lsrk').write_text(body)
+
+
+def stage_vocabulary_job(work,source):
+    roots=['cl_vocab_build_scan','cl_vocab_build_field','cl_vocab_build_default',
+           'cl_vocab_build_image_hint','cl_vocab_style_hosts','cl_editor_grammar_check_source',
+           'cl_vocab_char','cl_put']
+    body=reachable(source,roots).replace('@export_abi\n','')
+    for key in roots:
+        body=re.sub('^fn '+key+r'\(', 'pub fn '+key+'(', body, flags=re.M)
+    (work/'vocabulary_ops.lsrk').write_text(body)
 
 
 def stage_atom_rows(work,source):
@@ -356,7 +368,7 @@ def verify_sweep_inputs(src, work):
         raise ValueError('duplicate mutation input')
     pending=['oracle/shared_wasm.js','oracle/service_faults.js','oracle/service_faults.py',
              'staged/fields.lsrk']
-    for name in ('param_folded','file_tokens','element_attrs','pool','param_visit','collection_args','element_scope','host_rows','origin_job','dataset_writer','hints','scale_batch','frame_names','timing_sites','atom_rows'):
+    for name in ('param_folded','file_tokens','element_attrs','pool','param_visit','collection_args','element_scope','host_rows','origin_job','dataset_writer','hints','scale_batch','frame_names','timing_sites','atom_rows','vocabulary_job'):
         pending.extend((f'staged/{name}.lsrk',f'staged/{name}_test.lsrk',
                         f'oracle/{name}_faults.lsrk'))
     while pending:
@@ -373,6 +385,26 @@ def verify_sweep_inputs(src, work):
     if changed:
         raise SystemExit('Shared mutation inputs changed: '+', '.join(sorted(changed)))
     print('Shared mutation inputs matched',len(values),'identities',flush=True)
+
+
+def check_vocabulary_render(run, src, work, laser):
+    """Compare every byte to the pin's unmodified build.rs output."""
+    oracle=src/'oracle'
+    tags=Path(os.environ['RUST_TREE'])/'contract/lower/src/tags.rs'
+    for suffix in ('lsrk','rs'):
+        name='vocabulary_render.'+suffix
+        shutil.copyfile(oracle/name,work/name)
+    run(laser,'build','vocabulary_render.lsrk','--release','--lean','--static-lib',
+        'libvocabulary_render.a','--emit-abi','vocabulary_render_abi',log='vocabulary_render_build')
+    run('rustc','--edition=2024','vocabulary_render.rs','-L','.','-l','static=vocabulary_render',
+        log='vocabulary_render_rustc')
+    run(work/'vocabulary_render',tags,log='vocabulary_render_probe')
+    output=(work/'rendered_vocabulary.rs').read_bytes()
+    digest=hashlib.sha256(output).hexdigest()
+    if len(output)!=17461 or digest!='350d81db485eddad090c3a0cf4f3affb24f954cf6982193a9ab5f151dafe85a9':
+        raise ValueError(f'K vocabulary differs from build.rs at the pin ({len(output)} bytes, {digest})')
+    print('All seven declarations and capacity retry passed',flush=True)
+    return dict(bytes=len(output),sha256=digest,tags_sha256=hashlib.sha256(tags.read_bytes()).hexdigest())
 
 
 def shared_checks(run, src, work, laser):
@@ -403,6 +435,7 @@ def shared_checks(run, src, work, laser):
     stage_scale_batch(work,source)
     stage_timing_sites(work,source)
     stage_atom_rows(work,source)
+    stage_vocabulary_job(work,source)
     stage_frame_names(work,source)
     stage_dataset_writer(src,work,source)
     stage_style_check(src,work)
@@ -455,6 +488,7 @@ def shared_checks(run, src, work, laser):
             results[name]['siblings']={dep:hashlib.sha256((work/(dep+'.lsrk')).read_bytes()).hexdigest()
                                        for dep in [*deps,'fields']}
     # A shared native export collision is invisible to individual consumers.
+    results['vocabulary_job']['render']=check_vocabulary_render(run,src,work,laser)
     results['cli_plan']['combined_consumer']=check_cli(src,work)
     results['style_check']['linked_consumer']=check_linked_style(work/'atom_consumer')
     return results
