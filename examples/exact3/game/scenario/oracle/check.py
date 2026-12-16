@@ -139,6 +139,7 @@ def main():
     tests['rows']=''
     tests['space']=''
     tests['runtime']=''
+    tests['sources']=''
     tests['pins']=''
     tests['drive_items']=''
     tests['directory']=''

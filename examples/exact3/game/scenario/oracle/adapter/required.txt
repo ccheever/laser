@@ -103,3 +103,4 @@ sc_workers
 sc_store_line
 sc_stage_pin
 sc_drive_item
+sc_stage_source

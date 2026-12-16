@@ -2,36 +2,46 @@
 fn frozen(tag:u32,stamp:u64,id:Identity,mut primary:Vec<u8>,encode:impl Fn()->Vec<u8>,
           source:Option<&exact_game_core::Content>)->Start{
     let mut meta=[0;6];
-    let mut parts=Vec::new();
-    let mut ends=Vec::new();
+    let mut rows=Vec::<scenario_k::ScSource>::new();
     let mut store=Vec::new();
+    let mut append=|request,cursor,src:&[u8]|{
+        let at=rows.len().try_into().unwrap();
+        rows.push(Default::default());
+        assert!(scenario_k::sc_stage_source(&mut rows,at,request,cursor,src.len() as u64).unwrap());
+        let row=rows.last().unwrap();
+        store.resize(usize::try_from(row.end).unwrap(),0);
+        let out=&mut store[row.begin as usize..];
+        for (part,dst) in src.chunks(65536).zip(out.chunks_mut(65536)){
+            assert_eq!(scenario_k::sc_blob(0,part,&mut [0],dst).unwrap() as usize,part.len());
+        }
+    };
+    let next=|st:&mut [u64],n|scenario_k::sc_freeze(st,tag,stamp,id.logic,id.content,n,true).unwrap();
+    let mut sources=0;
     loop{
-        let op=scenario_k::sc_freeze(&mut meta,tag,stamp,id.logic,id.content,parts.len().try_into().unwrap(),true).unwrap();
-        match op{
+        let request=next(&mut meta,sources);
+        match request{
             0=>break,
             1|2=>primary=encode(),
-            3=>source.unwrap().each(|_,bytes|parts.push(bytes.to_vec())),
-            4|5=>{
-                let src=if op==4{&primary}else{&parts[meta[4] as usize]};
-                let n=ends.len().try_into().unwrap();
-                ends.push(0);
-                let size=scenario_k::sc_blob(n,src,&mut ends,&mut store).unwrap();
-                assert_ne!(size,u32::MAX);
-                if size as usize>store.len(){
-                    store.resize(size as usize,0);
-                    assert_eq!(scenario_k::sc_blob(n,src,&mut ends,&mut store).unwrap(),size);
-                }
+            3=>{
+                let copy=next(&mut meta,0);
+                append(copy,meta[4],&primary);
+                source.unwrap().each(|_,bytes|{
+                    sources+=1;
+                    let copy=next(&mut meta,sources);
+                    append(copy,meta[4],bytes);
+                });
             }
+            4=>append(request,meta[4],&primary),
             _=>unreachable!()
         }
     }
     let identity=Identity{logic:meta[2],content:meta[3]};
-    let bytes=store[..ends[0] as usize].to_vec();
+    let bytes=store[..rows[0].end as usize].to_vec();
     let origin=match meta[0]{
         0=>Origin::New{arguments:bytes,seed:meta[1],identity},
         1=>Origin::Save(bytes),
         2=>Origin::Capsule{bytes,tick:meta[1],identity},
-        3=>Origin::SaveWith{bytes,content:ends.windows(2).map(|w|store[w[0] as usize..w[1] as usize].to_vec()).collect()},
+        3=>Origin::SaveWith{bytes,content:rows[1..].iter().map(|w|store[w.begin as usize..w.end as usize].to_vec()).collect()},
         _=>unreachable!()
     };
     Start::from_origin(origin)

@@ -971,3 +971,12 @@ materializes one input-bearing step at a time for public InputKind values.
 The focused projection covers 19 tags plus malformed rows. The public
 drive sample and 99 runner cases still agree. A new pin test tries an
 equal position in an empty destination slot, before any prior write.
+
+### Start storage
+
+sc_stage_source retains absolute u64 spans for the primary save and each
+Content visitor entry. The adapter hands visitor bytes to sc_blob directly
+in 64 KiB loans. There is no intermediate Vec<Vec<u8>> clone, no second
+visitor pass and no aggregate u32 byte ceiling for this pool. The focused
+source test, API comparison and 99 geometry cases passed. Standalone
+mutable Start values and the caller's Data implementation remain in Rust.

@@ -80,3 +80,7 @@ pub record ScDriveItem:
 	op: u32
 	ticks: u64
 	inputs: u64
+
+pub record ScSource:
+	begin: u64
+	end: u64
