@@ -16,7 +16,37 @@ fn words(s: &StrictState) -> [u64; 4] {
     };
     [tag, id.0, attempt, prepared]
 }
+// UTF-8 validity of every lead byte under nineteen continuation patterns,
+// taken from Rust's std::str::from_utf8. It puts a vector on each side of
+// every lead and continuation bound of wire_valid (base_validate).
+fn utf8_vectors() {
+    let tails: [&[u8]; 19] = [
+        &[], &[0x80], &[0x80, 0x80], &[0x80, 0x80, 0x80], &[0xbf, 0xbf, 0xbf],
+        &[0x41], &[0x80, 0x41], &[0x80, 0x7f], &[0x80, 0xc0],
+        &[0x90, 0x80, 0x80], &[0xa0, 0x80, 0x80], &[0x9f, 0xbf, 0xbf], &[0x8f, 0xbf, 0xbf],
+        &[0x80, 0x80, 0x41], &[0x80, 0x41, 0x80], &[0x41, 0x80, 0x80], &[0x80, 0x80, 0x7f],
+        &[0x80, 0x80, 0xc0], &[0x80, 0xc0, 0x80],
+    ];
+    for group in 0..16u32 {
+        println!("pub fn test_actor_utf8_lead_{group}() -> bool:\n\tfacets no_gc");
+        for lead in group * 16..group * 16 + 16 {
+            for tail in tails {
+                let mut bytes = vec![lead as u8];
+                bytes.extend_from_slice(tail);
+                let text: String = bytes.iter().map(|b| format!("\\x{b:02x}")).collect();
+                let ok = std::str::from_utf8(&bytes).is_ok();
+                let n = bytes.len();
+                println!("\tif wire_valid(s: b\"{text}\", start: 0, n: {n})!={ok}: return false");
+                // The same bytes after one ASCII byte, read from offset 1.
+                println!("\tif wire_valid(s: b\"a{text}\", start: 1, n: {n})!={ok}: return false");
+            }
+        }
+        println!("\treturn true\n");
+    }
+}
+
 fn main() {
+    utf8_vectors();
     harvest::cases();
     harvest::diagnostics();
     harvest::predicates();

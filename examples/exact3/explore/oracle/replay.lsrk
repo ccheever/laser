@@ -151,12 +151,34 @@ pub fn test_cli_request_bounds() -> bool:
 	q[8]=0
 	if explore_cli(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), input: b"replay\x00abc\x00")!=3 or q[10]!=3: return false
 	// An input that does not fit is refused before any request word changes,
-	// also in the middle of a run (op 1 adds q[12] to q[5]).
+	// also in the middle of a run (op 1 adds q[12] to q[5]). All 14 words
+	// are compared with their values before the call.
 	var w: FixedArray[u64, 14]=fixed_new()
+	for i in 0..<14:
+		w[i]=as_u64(i*3+2)
 	w[0]=1
-	w[12]=5
+	w[8]=0
 	if explore_cli(edit m: tiny.as_mut_slice(), edit q: w.as_mut_slice(), input: b"xy")!=99: return false
-	return w[5]==0 and w[9]==0 and w[12]==5
+	if w[0]!=1 or w[8]!=0: return false
+	for i in 1..<14:
+		if i!=8 and w[i]!=as_u64(i*3+2): return false
+	return true
+
+// The region guard of explore_cli on each side of 64 words: 63 is refused
+// with 99 before any word is read or written; 64 runs a continuation step
+// (op 1) that needs no storage and returns 2.
+pub fn test_cli_region_bound() -> bool:
+	facets no_gc, fuel
+	var short: FixedArray[u64, 63]=fixed_new()
+	var exact: FixedArray[u64, 64]=fixed_new()
+	var q: FixedArray[u64, 14]=fixed_new()
+	short[0]=7
+	q[0]=1
+	q[12]=5
+	if explore_cli(edit m: short.as_mut_slice(), edit q: q.as_mut_slice(), input: b"")!=99: return false
+	if short[0]!=7 or q[5]!=0: return false
+	if explore_cli(edit m: exact.as_mut_slice(), edit q: q.as_mut_slice(), input: b"")!=2: return false
+	return q[5]==5 and exact[0]==64
 
 // Sparse transfer fixtures use the same relative observation offsets
 // before (0) and after (128). A single row starts at 260, command at 290.

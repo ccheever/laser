@@ -1,0 +1,2 @@
+file	line	was	became	reason
+vendor/wire/budget.lsrk	5	remaining*64	remaining*%64	Auditor M9, in the vendored wire copy. The line runs only under remaining<=0x3ffffffffffffff (2^58-1), so remaining*64 is at most 2^64-64 and never wraps: the checked and wrapping products are equal. The actor also never calls wire_check.
