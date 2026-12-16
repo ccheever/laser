@@ -2424,3 +2424,36 @@ existing audit entries. The verified [four-file audit](inputs/audit.tsv)
 now accounts for 143 changes, with 127 test failures, ten compiler
 rejections and six equivalent changes. These are independent of
 the directed mutation counts above.
+
+### Repository checks after the driver changes
+
+At 6b40a7bfbb the offline `npm run check` passed the budgets
+and stopped on the same shared time limit.
+
+```
+caps tests: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
+issues: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+4 check(s) failed in 60.04s.
+```
+
+All four commands passed independently. The seven budget categories
+took 57.21 seconds and all 22 budget tests took 37.70 seconds.
+Issue format passed in 0.38 seconds. The reference checker took
+168.31 seconds for 337 LLP documents and 2,475 references in
+74,416 files with zero errors or unchecked references. The aggregate
+time limit remains unmet.
+
+### Provider rerun on the corrected probe
+
+The first three stages of the full rerun passed. The
+[input evidence](inputs/input-evidence.json) covers 68 cases
+per arm. The [expansion evidence](inputs/expansion-evidence.json)
+matched the earlier 17 cases byte for byte. The joined
+[provider check](inputs/providers-evidence.json) approved 8,827
+sites and kept 7,597 checks per target. It caught all 81 skipped
+bindings, five substituted results and 13 publication omissions.
+The three unmodified suites passed 78, two and 205 active tests
+respectively. Three lower tests were ignored. The nine base
+copies matched snapshot 007.
