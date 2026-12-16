@@ -10,12 +10,12 @@
   "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "lean_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
   "sha256": {
-    "saves.lsrk": "14399cc3dfdf0e73e307cb3b7c1ec47391d863bf026de4aa3768103712dc9afb",
-    "libsaves.a": "c0c0e51f4a491eb3e5263c9a9955e86113986e94be18c6f57f53f37b96d758ab",
-    "abi/saves.rs": "97ba71771d9a502c928f956eb5be5c44955ace7d2297f07a12aec450bad968d0",
+    "saves.lsrk": "b8d25cb974463ffd46e9f93d1b971ed7ac7a1d7bee914c8b01e8918749ec0a2e",
+    "libsaves.a": "b9f1f76d8db490a2166c3189d3653c1ae3aabe873e3a9852b81ba9e60d2b82cf",
+    "abi/saves.rs": "56c517fb93db60817774b4a72b9a7c60d3caf9021436fbfcc20d2281ee2fc3b2",
     "routes.tsv": "8681a5442c9c8dbb17be7cb7bcc7bf556f8d50d279f546475c42e77b2b0aeb72",
-    "saves.wasm": "b20e9f907aff4459f5289db20158c09bf0a257c313754ddac2e12b0640c666a3",
-    "vectors.lsrk": "2ca1ed247c2d6d5bc47a2b9aa2e6b459826a2b7ac688b7368692ff61e5d29868"
+    "saves.wasm": "50faf7298d432cc5fd1a251afa07e5a3c6cafc45b9b2d064b3b6b427523cac68",
+    "vectors.lsrk": "216f8f749bff3e3ece61abb456788e2ef3de52259cd8c5fdcbd139639d43d153"
   },
   "rung1": {
     "commands": [
@@ -24,12 +24,12 @@
       "laser build saves.lsrk --release --lean --target=wasm32 -o saves.wasm"
     ],
     "native64": {
-      "approved": 1546,
-      "residual": 1133
+      "approved": 1632,
+      "residual": 1207
     },
     "wasm32": {
-      "approved": 1546,
-      "residual": 1133
+      "approved": 1632,
+      "residual": 1207
     }
   },
   "rung2": {
@@ -39,6 +39,7 @@
       "rustc record.rs, routes.rs, work.rs and --test suite.rs as in check.sh",
       "./fixtures --test-threads=1 and cmp all seven tables",
       "rustc generated.rs as in check.sh and ./generated",
+      "bash oracle/imports.sh OUT",
       "laser test standalone_test.lsrk and node ../shared/wasm.mjs standalone",
       "laser test replay.lsrk",
       "node oracle/wasm.mjs",
@@ -50,6 +51,31 @@
       "ignored": 0
     },
     "generated": {
+      "scalar_bytes": {
+        "inputs": 1000000,
+        "accepted": 584436,
+        "refused": 415564
+      },
+      "scalar": {
+        "inputs": 1000000,
+        "accepted": 600585,
+        "refused": 399415
+      },
+      "registered": {
+        "inputs": 1000000,
+        "accepted": 546927,
+        "refused": 453073
+      },
+      "members": {
+        "inputs": 1000000,
+        "accepted": 772530,
+        "refused": 227470
+      },
+      "events": {
+        "inputs": 1000000,
+        "accepted": 751258,
+        "refused": 248742
+      },
       "words": {
         "inputs": 1000000,
         "accepted": 800085,
@@ -127,7 +153,7 @@
       }
     },
     "generator_sha256": "817f4ebec94f9c70f725a4fb1e679571574903618376f4021262beb921e09051",
-    "loans_sha256": "d56701f0b3a303e2da95468a79099a8760574c26727fee593cce98c2812c5212",
+    "loans_sha256": "5c8198a1dc105e414116b92e1963e1af632b432547677aa97730996fca33bec2",
     "declaration_sha256": "16ce7d22330bc5e60532098ee6f0da7687557a367c1f5cae333343e5811aa6f1",
     "display_sha256": "9f838d384d250c7f975daaeab6f8dab27d9afaeb5214f9ee8b5f933988d80aec",
     "tables": {
@@ -140,17 +166,36 @@
       "work": 10
     },
     "distinct_inspections": 56,
+    "shared_imports": {
+      "active": {
+        "passed": 2,
+        "sha256": "14c512a0cf2af3961ca1ea2b0e438c81571e71e8d74c5f5a197bf384f580b544"
+      },
+      "scalar": {
+        "passed": 1,
+        "sha256": "825612ba29f93854750915e218fb5a10d68a9632a7367804f43764a6d45087bb"
+      },
+      "directories": {
+        "passed": 3,
+        "sha256": "b00da0779697f5a4bc1ff39aaa5b444a01f8c9b0abfd0e5540bd5dc64283d341"
+      }
+    },
     "imported_native_and_wasm": 5,
     "imported_sha256": "c26cd50bc4162fe02831534f68c3397f7fd279557ce4c981f1328b69e4e63c15",
-    "passed": 231,
+    "passed": 237,
     "wasm": {
       "heads": 70,
       "cases": 92,
       "cuts": 1918,
       "work": 10
     },
-    "mutations_refused": 39,
+    "mutations_refused": 44,
     "mutation_names": [
+      "gamehz",
+      "membership",
+      "scalarbits",
+      "tickword",
+      "heldview",
       "currentword",
       "queuedpause",
       "liveempty",
@@ -194,7 +239,13 @@
     "message_tests": 26
   },
   "rung3": {
+    "migration_shape_controls": 2,
     "result_faults": [
+      "gc_saves_registered",
+      "gc_saves_scalar",
+      "gc_saves_scalar_bytes",
+      "gc_saves_members",
+      "gc_saves_events",
       "gc_saves_words",
       "gc_saves_queue",
       "gc_saves_value",
@@ -214,6 +265,8 @@
         "status": 8
       }
     },
+    "provider_rows": 6,
+    "provider_sha256": "f8df0425540dbb31f5788905e955b67d4d7bccc5f639e89f32fa4ac9501aff5b",
     "closed_rows": 3,
     "closed_sha256": "0f6d3e5b8a0799eaef1b23df9d1e56183d2a35dbca873419fd0a222927419192",
     "wide_rows": 21,
@@ -238,7 +291,7 @@
     },
     "message_rows": 25,
     "extra_save_check_files": 11,
-    "bypasses_refused": 46,
+    "bypasses_refused": 51,
     "bypass_cases": {
       "gc_events_hash_moves": [
         "probe_integrated",
@@ -257,7 +310,7 @@
         "main"
       ],
       "gc_saves_arrange": [
-        "probe_integrated",
+        "providers_integrated",
         "main"
       ],
       "gc_saves_bind": [
@@ -265,11 +318,11 @@
         "save_loading::an_earlier_capability_registration_order_still_loads"
       ],
       "gc_saves_change": [
-        "probe_integrated",
+        "providers_integrated",
         "main"
       ],
       "gc_saves_classes": [
-        "closed_integrated",
+        "providers_integrated",
         "main"
       ],
       "gc_saves_content_digest": [
@@ -296,12 +349,16 @@
         "messages_integrated",
         "main"
       ],
+      "gc_saves_events": [
+        "providers_integrated",
+        "main"
+      ],
       "gc_saves_field": [
         "saves_adoption",
         "main"
       ],
       "gc_saves_fits": [
-        "closed_integrated",
+        "providers_integrated",
         "main"
       ],
       "gc_saves_flatten": [
@@ -309,7 +366,7 @@
         "main"
       ],
       "gc_saves_head": [
-        "probe_integrated",
+        "providers_integrated",
         "main"
       ],
       "gc_saves_hops": [
@@ -317,7 +374,7 @@
         "main"
       ],
       "gc_saves_input": [
-        "closed_integrated",
+        "providers_integrated",
         "main"
       ],
       "gc_saves_inspect": [
@@ -326,6 +383,10 @@
       ],
       "gc_saves_label": [
         "probe_integrated",
+        "main"
+      ],
+      "gc_saves_members": [
+        "providers_integrated",
         "main"
       ],
       "gc_saves_message": [
@@ -337,7 +398,7 @@
         "save_evolution_017::nested_record_load_report"
       ],
       "gc_saves_parse": [
-        "closed_integrated",
+        "providers_integrated",
         "main"
       ],
       "gc_saves_payload": [
@@ -345,23 +406,27 @@
         "main"
       ],
       "gc_saves_plan": [
-        "probe_integrated",
+        "providers_integrated",
         "main"
       ],
       "gc_saves_prepare": [
-        "probe_integrated",
+        "providers_integrated",
         "main"
       ],
       "gc_saves_queue": [
-        "closed_integrated",
+        "providers_integrated",
         "main"
       ],
       "gc_saves_rate": [
-        "closed_integrated",
+        "providers_integrated",
         "main"
       ],
       "gc_saves_refusal": [
         "probe_integrated",
+        "main"
+      ],
+      "gc_saves_registered": [
+        "providers_integrated",
         "main"
       ],
       "gc_saves_removed": [
@@ -369,7 +434,7 @@
         "save::resource_work::dropped_fields_are_counted_through_both_loaders"
       ],
       "gc_saves_restore": [
-        "closed_integrated",
+        "providers_integrated",
         "main"
       ],
       "gc_saves_rewrite": [
@@ -380,8 +445,16 @@
         "messages_integrated",
         "main"
       ],
+      "gc_saves_scalar": [
+        "providers_integrated",
+        "main"
+      ],
+      "gc_saves_scalar_bytes": [
+        "providers_integrated",
+        "main"
+      ],
       "gc_saves_slot": [
-        "closed_integrated",
+        "providers_integrated",
         "main"
       ],
       "gc_saves_step": [
@@ -393,19 +466,19 @@
         "main"
       ],
       "gc_saves_unpack": [
-        "closed_integrated",
+        "providers_integrated",
         "main"
       ],
       "gc_saves_value": [
-        "closed_integrated",
+        "providers_integrated",
         "main"
       ],
       "gc_saves_words": [
-        "closed_integrated",
+        "providers_integrated",
         "main"
       ],
       "gc_saves_write": [
-        "closed_integrated",
+        "providers_integrated",
         "main"
       ],
       "gc_section_capacity": [
@@ -417,7 +490,7 @@
         "main"
       ],
       "gd_change": [
-        "probe_integrated",
+        "providers_integrated",
         "main"
       ],
       "gd_field_change": [
