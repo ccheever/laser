@@ -73,3 +73,41 @@ and in Wasm. One million generated target decisions matched Rust.
 All ten bypasses and 18 directed edits were refused. There were
 85 refusals in 86 mechanical edits. The remaining edit returns an
 equal timestamp in the tie case. See [evidence.json](evidence.json).
+
+## Session group interface and ownership
+
+The group covers the five paths in [coverage.csv](coverage.csv).
+The table maps the interface before widening the port. Planned entries
+carry no coverage until exercised. The other group directories own the
+listed re-exports. Their checks establish their individual coverage.
+
+| Rust item | K counterpart or planned boundary | Owner and lifetime |
+|---|---|---|
+| core_engine::CoreEngine, ActiveEngine, LINKS | opaque engine loan, product link input | exact-core-engine owns typed engine and capabilities, exact-core-plan owns build selection |
+| check_colour_boot_admission, refuse_unlinked_images, refuse_unlinked_video, refuse_unlinked_dialogs, refuse_unlinked_native_views | ah_core_engine_check_colour_boot_admission, ah_session_admit, planned ah_core_engine_boot | K selects first refusal. The plan provider lends projected tables for one boot |
+| core_engine::boot, boot_with_plan, from_plan, boot_in_app | planned ah_core_engine_boot, ah_session_route 10 | K orders checks and installs. Provider owns plan decode, engine allocation, app reference and wake callback |
+| open_ibc_carrier, refuse_unlinked_ibc | ah_session_admit 2 | K admits bytes. The engine opens the carrier and the session retains it |
+| pump_loader_with_ibex, Session::pump_loader | planned ah_lib_pump_loader | K owns round count, pending effect, progress and trailing pump. Loader, transport and carrier are separate providers |
+| Session, from_engine, engine_mut | AhSession, shared stores and engine loan | Window retains the session. Session owns shown identity, loader, transport, snapshot and feature leases. Flight settles frozen bytes before release |
+| boot, boot_with_kept, boot_with_kept_and_ibc, finish_boot | ah_session_admit, ah_session_route 8, planned ah_lib_boot_with_kept_and_ibc | Session consumes optional carrier, borrows kept bytes until open and publishes only after boot |
+| last_error, snapshot, roots | ah_message_view, scene reader, ah_index_get | Borrow published diagnostic, provider snapshot and ordered roots until next mutation |
+| set_dark | ah_lib_set_dark | Session owns the dark bit, flight consumes pending refresh |
+| take_http_requests, take_aborted_http | effects packet and ah_cancel_take loans | Transport transfers each prefix once |
+| take_kept, field_edit_queued, back_top_visit, viewport_cover, take_surface_message | direct engine loans | Engine transfers kept bytes and messages once and owns the three queries |
+| complete_http, fail_http, fail_http_with | effects retirement, ah_session_route 6 kind 9 | Transport retires each ID once. Loader consumes its response or failure |
+| press, text, text_with_capture, submit | ah_session_target, ah_session_route 5–7 | Snapshot lends the captured target and hints. Engine consumes posted input, activation belongs to effects |
+| native_event, scroll, drain_engine | ah_session_route 2, 5, 6 | Scene decodes event kind. Session retains last non-idle verdict, scroll runs once |
+| back, back_if_visit, no_open_dialogs | ah_session_route 3–6 | Dialog host lends stack and pending state. Engine owns top visit and dispatch verdict |
+| resize, set_surface_record | ah_session_route 6 kinds 7 and 8 | Engine owns geometry and surface bytes |
+| quiet_interval | planned ah_lib_quiet_interval | Engine lends endpoints, session projects f32 |
+| BODY_CEILING, MAX_SCENE_DEPTH, NODE_WIRE_FLAGS_MASK, AX_VALUE_TAIL_MAGIC, AX_VALUE_MAX | planned AH_LIB_ constants of the same names | Immutable K limits |
+| FLAG_AX_SELECTED, FLAG_AX_CHECKED, FLAG_AX_PRESSED, FLAG_AX_EXPANDED, FLAG_AX_HIDDEN, FLAG_COVERED, FLAG_DIALOG_ROOT, FLAG_AX_LIVE_POLITE, FLAG_AX_LIVE_ASSERTIVE, FLAG_AX_LIVE_OFF, FLAG_AX_INVALID, FLAG_AX_VALUED, FLAG_AX_COLLAPSED | planned AH_LIB_ constants of the same names | Immutable wire bits consumed by delta |
+| wire_role, FlightState, AndroidMeasure, FixedMeasure, CachedMeasure, ScheduledDeadline, WakeOutcome, QueueTransport, PendingHttp | ah_delta_wire_role, AhFlightState, text measurement loans, AhScheduledDeadline, AhWakeOutcome, effects transport and packet stores | delta, flight, text and effects groups |
+| decode_http_headers, encode_http_headers, encode_http_requests, failure_kind_from_wire, launch_requests, launch_urls, preload_stands_in | corresponding ah_http_ exports | effects owns codecs and launch projections |
+| modules deadlines, http, dialogs, dynamic_colours, entries_delta, fields, flight, gestures, native_views, symbols, tier2_text, transforms, vectors, video, window | respective group releases in ../GROUPS.tsv | Each module owns its private state and cancellation |
+
+No replacement of the deployed Rust code is proposed. The benchmark
+compares a live button target across Rust, prepacked K and the full
+loan path. Compare paired elapsed times after warm-up, retain the
+raw ratios and require an upper uncertainty bound below one on the
+integrated path for a win. A tie or an incomplete workload retains Rust.
