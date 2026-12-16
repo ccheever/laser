@@ -10,14 +10,14 @@ before retry and publish only a successful prefix.
 | Rust interface (relative to build::native_views) | K interface | Owner |
 | --- | --- | --- |
 | NATIVE_VIEW_HOOKS | at_packages_fragment | immutable Swift bytes |
-| discover_swift_sources, walk_swift | at_discover_swift_sources, at_packages_native | traversal owns seen paths and sorted source indices, host supplies filesystem observations |
+| discover_swift_sources, walk_swift | at_discover_swift_sources, at_packages_native, at_packages_visit, at_packages_order | K owns traversal, duplicate detection and merge order. The host lends path storage and executes filesystem requests |
 | select | at_packages_native, at_packages_select | iOS build owns admission refusal |
 | calls::{WORKER, HEADER, HOST, VIEW_ONLY_ACK, pump} | at_packages_fragment, at_packages_pump | immutable fragments, links writer owns composition |
 | calls::Operation {key,module,name,grants}, registry | framed operation rows, at_packages_registry | registration job owns ordered operations and commands |
 | calls::{input,encode,adapter}, views::emit | at_packages_conversion, at_packages_adapter, at_packages_views | provider owns schema, byte layouts and generated bindings |
 | local::Packages including legacy, legacy_root, purposes, routes, callbacks, views, calls | AtPackages (shared handles), AtPackagesProvider, at_packages_providers | K owns the ordered provider rows. The build still supplies live plan and receipt data |
 | local::{has_calls,has_views} | at_packages_has_local | plan owns package strings |
-| local::{macos,resolve} | at_macos, at_packages_resolve | resolution owns selected package rows and first error |
+| local::{macos,resolve} | at_macos, at_packages_resolve, at_packages_requested | resolution owns selected package rows and first error |
 | local::Build {out,cache,resources,sdk,sdk_name,triple,clipboard} | AtPackageBuild (lead layout, Rust storage) | build lends inputs through compile completion |
 | Packages::{selected,local_views,can_reuse_host} | at_packages_selected, at_packages_local_views, at_packages_can_reuse | package owns lists and flags |
 | Packages::{attach,attach_development} | at_packages_attach, at_packages_providers | K owns ordered sources and compile jobs. The host invokes Swift |
@@ -45,15 +45,21 @@ it are UTF-8. See oracle/paths.rs for non-UTF-8 and trailing separators.
 The host supplies ordered, admitted scheme names and URL templates.
 K merges them with the callback set, suppresses duplicates, quotes the
 templates and writes the registration and host sources. The route
-writer rejects control bytes outside that domain. K emits all five
+writer matches the pinned JSON escaping for control characters. K emits all five
 constant fragments. Only those constants are frozen by the adapter.
 
 The ABI uses borrowed bytes and scalar fields. Repeated text and paths
 use a little-endian u32 byte count followed by the payload. The
 directory job keeps OS paths as bytes. The host sends the request
-identity back with each filesystem result. K checks it, replays prior
-observations without performing effects, then stops at the next request
-or the first error. Abandoning the private log releases the job.
+identity back with each filesystem result. A nine-word directory request
+carries the generation and sequence. Only the current completion and
+its paths cross the boundary. K chooses the next operation or reports
+the first error. The host owns the directory iterators, path bytes and
+backing arrays. K probes the index with collision checks and selects
+each output path in a bottom-up merge using 64-bit cursors. The
+sixteen-word interface job transfers one 16 KiB chunk at a time. The
+host keeps one source file in memory through comparison and writing.
+Only the eight-word fixture reader still accepts a recorded transcript.
 
 For registration, bit 0 chooses a separate library and bit 1 enables
 the legacy view fallback. Modes 4 and 5 emit host imports without and
@@ -75,8 +81,10 @@ See NOTES.md before connecting the shared records.
 
 Set LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
 RUST_TREE, EXACT3_PIN, K_PIN and the pinned Rust toolchain as in
-the lane environment. Run from this group on macOS with Xcode and
-an offline Cargo cache. Leave SDKROOT unset for Cargo and Swift.
+the lane environment. RUST_TREE defaults to EXACT3_BASE. Use an offline Cargo cache.
+On macOS leave SDKROOT unset for Cargo and Swift. The Apple tool
+and fixture tests require Xcode. Other hosts record that omission and
+run the portable differential, scale, route and replay checks.
 
 * `./check.sh` builds the production archive in order, regenerates the
   vectors in a private copy of Exact3, compares them byte for byte,
@@ -86,9 +94,11 @@ an offline Cargo cache. Leave SDKROOT unset for Cargo and Swift.
   build if other compiles are sharing the machine.
 * `./check.sh replay` runs only native replay. `./check.sh verify`
   includes Wasm and hand-seeded faults without Cargo.
-* `./oracle/sweep.sh reuse sdk` samples four mutations per named
+* `./oracle/sweep.sh reuse sdk` samples five mutations per named
   implementation file with seed 1024. Use the basenames in order,
-  excluding vendor. Set LIMIT to change the sample size.
+  excluding vendor. Set LIMIT up to 40 and SWEEP_JOBS up to two.
+  The first stage runs the file's named Wasm tests. Only a survivor
+  runs the full native replay. See oracle/audit-samples/README.md.
 * `./check.sh bench` measures the eight pump flag combinations and
   replaces baseline.json. See research.md for interpretation.
 * `./check.sh extended ratchet` runs the Swift budget assertion against
@@ -107,7 +117,7 @@ an offline Cargo cache. Leave SDKROOT unset for Cargo and Swift.
   these fixtures. The product checks can take substantially longer than
   the scoped replay.
 
-The 820 adapter lines and 3,013 other lines of check scripts, Rust
+The 893 adapter lines and 3,933 other lines of check scripts, Rust
 probes and private tests are scaffolding. These counts exclude the
 vector data, generated bindings and measured results.
 
@@ -146,16 +156,25 @@ the resulting K row.
 
 The generator in oracle/ownership.py uses the pinned Rust fragments
 in oracle/ownership.rs. The normal check runs the recorded examples
-and eleven million seeded native comparisons. Five million exercise
+and twelve million seeded native comparisons. Five million exercise
 the compiler job, one million for each entry operation. The rest
 cover discovery, iOS admission, provider jobs, image staging, SDK
-insertions and reads, and SwiftPM requests.
+insertions and reads, SwiftPM requests and requested view validation.
+The linked route probe separately tests one million generated maps
+against the original mapper, both platforms with and without separate
+registration, and the URL scheme set. See route-probe.json.
 The linked audit compares the installed source bodies to
 oracle/bodies.json and verifies actual successful ABI returns in a
 fresh run directory. Each body digest covers the scratch source
 after insertion, before expansion of includes. The generated bindings
 stay unchanged. A scratch copy logs successful returns for this
-check only. Every base dependency here, including 006/text.lsrk,
+check only. Six host writers are challenged by changing one returned
+byte and requiring the actual host answer to change. The binding
+controls in oracle/returns.py separately test each required scalar
+return against a reference and a compiled fallback specialization.
+See AUDIT-RESPONSE.md for the scope of these controls.
+
+Every base dependency here, including 006/text.lsrk,
 is byte-identical to snapshot 007. The check compares all four.
 
 
@@ -175,3 +194,8 @@ same target directory and RUST_TREE. It checks the selected paths
 against the three original maps, then writes sdk-baseline.json. The
 timed executable and the allocation counter run separately. This
 benchmark excludes filesystem operations.
+
+After the linked run use `python3 -B oracle/costs.py` to measure
+host allocation requests for both walks and the interface copy, plus
+the cost of checking plan view tags including framing. The script
+uses the same generated Rust bodies as the check. See costs.json.
