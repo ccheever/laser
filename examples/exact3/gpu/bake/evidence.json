@@ -6,8 +6,8 @@
   "rung1": {
     "verify": "laser verify bake.lsrk --target=native64 --lean",
     "command": "laser build bake.lsrk --target=native64 --release --lean --emit-abi abi --static-lib libbake.a",
-    "approved": 668,
-    "residual": 361,
+    "approved": 686,
+    "residual": 371,
     "wasm": "laser build bake.lsrk --target=wasm32 --release --lean --wasm-export laser_gb_coordinate"
   },
   "rung2": {
@@ -41,9 +41,11 @@
       "fields_locations": 1000000,
       "fields_interfaces": 1000000,
       "vertex_conflicts": 1000000,
-      "shader_stages": 1000000
+      "shader_stages": 1000000,
+      "recorded_stages": 1000000,
+      "recorded_errors": 1000000
     },
-    "vectors": 560,
+    "vectors": 596,
     "cases_by_kind": {
       "sampler": 45,
       "probe": 12,
@@ -71,10 +73,11 @@
       "pipeline": 50,
       "rows": 36,
       "conflict": 12,
-      "stage": 12
+      "stage": 12,
+      "required": 36
     },
-    "tests": 592,
-    "private_tests": 32,
+    "tests": 629,
+    "private_tests": 33,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -82,9 +85,9 @@
     ],
     "hlsl_generated": 1000000,
     "coordinate_generated": 1000000,
-    "wasm_suite": 592,
+    "wasm_suite": 629,
     "wasm_coordinate": 35,
-    "seeded_refusals": 33,
+    "seeded_refusals": 34,
     "refused": [
       "'if left==0: return GB_INVALID_PLAN' -> 'if false: return GB_INVALID_PLAN'",
       "'if layouts>30: return 2' -> 'if layouts>=30: return 2'",
@@ -117,6 +120,7 @@
       "'if job[2]!=0: next=6' -> 'if job[2]!=0: next=5'",
       "'b\"spirv-val rejected the shader: \"' -> 'b\"spirv-val rejected shader: \"'",
       "'if mappings!=0: selected+=256' -> 'if mappings==0: selected+=256'",
+      "'if library and reflected: return 0' -> 'if library or reflected: return 0'",
       "'if group>=254: return 256' -> 'if group>254: return 256'",
       "'if stage==4:\\n\\t\\tif dims[0]' -> 'if stage==3:\\n\\t\\tif dims[0]'"
     ]
@@ -201,6 +205,13 @@
         "refused": 40,
         "explained": 0
       },
+      "owned/required.lsrk": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "828fa92f72b4d87933ec7c45e66a8541bcda08186a13416195e6cd77319272bc",
+        "seeded": 40,
+        "refused": 39,
+        "explained": 1
+      },
       "reflect.lsrk": {
         "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "sha256": "5167e4d7817db9767786b928b877de1ffe355086451a4285a583d0bba291595f",
@@ -278,8 +289,8 @@
     },
     "vulkan_transport_double_bytes": 1323,
     "adapter_controls": {
-      "entries": 29,
-      "refused": 29,
+      "entries": 30,
+      "refused": 30,
       "names": [
         "compiler.ROUTE",
         "compiler.compile_in",
@@ -304,6 +315,7 @@
         "rewrite.compact_arena",
         "rewrite.layout_key",
         "rewrite.rewrite_frames",
+        "rewrite.rewrite_frames_source_only",
         "rewrite.write_manifest",
         "vulkan.bake_vulkan",
         "vulkan.open",
@@ -336,6 +348,8 @@
         "gb_override",
         "gb_pipeline",
         "gb_publish",
+        "gb_required",
+        "gb_required_error",
         "gb_route",
         "gb_samplers",
         "gb_select",

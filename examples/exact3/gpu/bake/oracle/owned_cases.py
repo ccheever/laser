@@ -14,7 +14,9 @@ def suite(name):
     yield base.with_suffix('.lsrk').read_text()
     for i,line in enumerate(base.with_suffix('.vectors').read_text().splitlines()):
         kind,*a=line.split()
-        if kind=='slottext':
+        if kind=='required':
+            expr=f'gb_required_test(data: {pack(a[0])}, names: {raw(a[1])}, stage: {a[2]}, name: {raw(a[3])}, want: {a[4]}, expected: {raw(a[5])})'
+        elif kind=='slottext':
             expr=f'gb_slot_test(code: {a[0]}, limit: {a[1]}, expected: {raw(a[2])})'
         elif kind=='pipeline':
             expr=f'gb_pipeline(stage: {a[0]}, mappings: {a[1]})=={a[2]}'
@@ -43,7 +45,7 @@ def isolated(name):
         print(Path('owned',name+'.lsrk').read_text(),file=out)
         if name=='pipeline':
             print(Path('vendor/manifest/bytes.lsrk').read_text().split('fn gm_err')[0],file=out)
-        if name=='diagnostic':
+        if name in ('diagnostic','required'):
             print(Path('vendor/manifest/bytes.lsrk').read_text().split('fn gm_put')[0],file=out)
             print(Path('output.lsrk').read_text().split('@export_abi')[0],file=out)
         for file,names in [('vendor/base/006/text','base_compare|base_find|base_scalar'),('reflect','gb_vertex_kind'),('oracle/replay','gb_unpack|gb_same')]:

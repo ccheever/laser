@@ -92,6 +92,8 @@ def replace(file,name,live,stock):
         prefix='use exact_gpu_device::VertexFormat;use naga::ScalarKind;use std::collections::BTreeMap;\n'
     if name=='binding_kind':
         prefix='use naga::{ImageClass,ImageDimension,ScalarKind,StorageAccess,StorageFormat};\n'
+    if name in ('rewrite_frames_source_only','rewrite_frames'):
+        prefix='use std::collections::BTreeMap;\n'
     if name=='bake_vulkan':
         prefix='use exact_gpu_manifest::vertex_layouts_digest;use std::collections::BTreeSet;\n'
     if name=='translate':

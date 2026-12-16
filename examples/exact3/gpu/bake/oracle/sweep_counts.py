@@ -14,7 +14,7 @@ def rows(path):
 def fingerprint(path, compiler):
     files = [path, *sorted(p for p in Path('vendor').rglob('*') if p.is_file())]
     if path.parent == Path('owned'):
-        if path.stem=='diagnostic': files.append(Path('output.lsrk'))
+        if path.stem in ('diagnostic','required'): files.append(Path('output.lsrk'))
         files.extend([Path('owned/fields.lsrk'), Path('oracle/owned')/path.name,
                       Path('oracle/owned')/(path.stem+'.vectors'), Path('reflect.lsrk'),
                       Path('oracle/replay.lsrk')])

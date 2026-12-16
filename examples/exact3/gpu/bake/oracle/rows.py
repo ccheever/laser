@@ -89,3 +89,6 @@ fn original(s:Stages,count:u32)->Result<u32,String>{
     assert_eq!(pipeline.vertex_pulling_transform,!pipeline.vertex_buffer_mappings.is_empty());
     Ok(selected as u32+256*pipeline.vertex_pulling_transform as u32)
 }''')
+    text=(src/'rewrite.rs').read_text()
+    fmt=stmt('format!(\n                "a recorded pipeline','));')
+    (directory/'requested_original.rs').write_text('fn missing(stage:Stages,name:&[u8])->String{'+fmt+')}')

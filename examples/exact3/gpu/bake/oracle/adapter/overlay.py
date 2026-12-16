@@ -207,3 +207,15 @@ p=src/'vulkan.rs'
 p.write_text(p.read_text().replace('    collections::BTreeSet,\n','').replace(
     'use exact_gpu_manifest::{vertex_layouts_digest, vulkan::BakedVulkanShader};',
     '#[cfg(test)]\nuse exact_gpu_manifest::vertex_layouts_digest;\nuse exact_gpu_manifest::vulkan::BakedVulkanShader;'))
+patch('rewrite.rs','    let mut sources = BTreeMap::new();','    let mut rewritten', '    let mut sources=Vec::new();')
+patch('rewrite.rs','                sources.entry(key)', '                *cmd =', '''                sources.push(Some(SourceShaderEntry{key,wgsl:wgsl.into(),reflection}));''')
+patch('rewrite.rs','    Ok((rewritten, sources.into_values()', '/// Copy the union', '''    let keys=sources.iter().flat_map(|s|s.as_ref().unwrap().key.0).collect::<Vec<_>>();
+    let mut indices=vec![0;sources.len()];
+    let n=crate::ffi::gb_key_order(&keys,32,true,&mut indices).unwrap();
+    let sources=indices[..n as usize].iter().map(|&i|sources[i as usize].take().unwrap()).collect();
+    Ok((rewritten,sources))
+}
+''')
+patch('rewrite.rs','    for (key, digest, stage, name) in requested', '    Ok(RewrittenRecording', (here/'required.rs').read_text())
+p=src/'rewrite.rs'
+p.write_text(p.read_text().replace('    collections::BTreeMap,\n',''))

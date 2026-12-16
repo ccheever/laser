@@ -325,3 +325,16 @@ pipeline statements, take_slot, serves and vertex_layouts_digest. Each
 ran on a million inputs. The 592 K tests include 100 additional vectors
 and one private test. All 40 mutations of the new file were refused.
 Lean approved 668 of 1,029 production sites.
+
+## Recorded stages
+
+The recording adapter drops its Rust source BTreeMap. K sorts source
+keys, keeps the first matching source and checks each requested name
+against both the compiled slots and reflection for that variant. Rust
+continues to traverse typed frame commands and assemble requests.
+The observer compares BakedMetalVariant::stage on a real translation and
+varies its two name tables independently. It compares invalid UTF-8
+diagnostics using the original formatting expression. The 629 cases
+include 36 additional vectors and one misuse test. Lean approved 686
+of 1,057 production sites. One of the forty mutations exchanged the two
+private flags whose conjunction is the sole result. The other 39 failed.

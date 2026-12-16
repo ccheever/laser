@@ -145,9 +145,17 @@
   "rewrite.rewrite_frames": {
     "calls": {
       "gb_handles": 1,
+      "gb_required": 1,
+      "gb_required_error": 1,
       "gb_variants": 1
     },
-    "sha256": "f54583795963dc9b4582e9b0fd633a00695585e180dcf264ed18e865a7836b21"
+    "sha256": "6e506e03f09452aaad33b51a8c5a88b27edc079b9874a072780b4f6836fd9808"
+  },
+  "rewrite.rewrite_frames_source_only": {
+    "calls": {
+      "gb_key_order": 1
+    },
+    "sha256": "c10a83d3bed825c373cf4241b2eb30eda5da50b89b748227e6a83e344189e22a"
   },
   "rewrite.write_manifest": {
     "calls": {
