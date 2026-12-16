@@ -3,36 +3,7 @@ from replay import program
 from collections import Counter
 import json, os, platform, re, shutil, subprocess, sys
 
-env = os.environ
-root = Path.cwd()
-rust = Path(env['RUST_TREE']).resolve()
-work = Path(env['CARGO_TARGET_DIR']).resolve() / 'web_host_check'
-work.mkdir(exist_ok=True, parents=True)
-laser = env['LASER']
-commands = []
-def run(*args, cwd=None, refuse=False):
-    args = list(map(str,args))
-    print(Path(args[0]).name, args[1:3],flush=True)
-    p = subprocess.run(args,cwd=cwd or work,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-    commands.append({'cmd':' '.join(args).replace(str(work),'$WORK').replace(str(root),'$ROOT').replace(str(rust),'$RUST_TREE').replace(laser,'$LASER').replace(env['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR'),'exit':p.returncode})
-    if bool(p.returncode) != refuse:
-        print(p.stdout[-5000:])
-        raise SystemExit(f"unexpected exit {p.returncode} from {args}")
-    return p.stdout
-
-def libraries(target=None):
-    cmd=['cargo','build','--offline','--locked','--release','--message-format=json']
-    for name in ('api','web','files','faults','memory'):cmd+=['-p','exact-store-'+name]
-    if target:cmd+=['--target',target]
-    args=['--edition=2021','-O','-Awarnings']
-    if target:args+=['--target',target]
-    for line in run(*cmd,cwd=rust).splitlines():
-        if not line.startswith('{'):continue
-        obj=json.loads(line)
-        for lib in obj.get('filenames',[]):
-            if lib.endswith('.rlib'):
-                args+=['--extern',obj['target']['name']+'='+lib,'-L','dependency='+str(Path(lib).parent)]
-    return args
+from common import env, root, rust, work, laser, commands, run, libraries
 
 def replay(name):
     result=json.loads(run(laser,'test',name,'--json'))
@@ -45,7 +16,6 @@ def vectors(name):
     run('rustc',*libs,name+'.rs','-o',name)
     data=run('./'+name)
     path=root/'oracle'/(name+'.txt')
-    if '--record' in sys.argv:path.write_text(data)
     assert data==path.read_text(),name
     return data.splitlines()
 
@@ -98,11 +68,11 @@ for old,new,_ in faults:
 failure=json.loads(run(laser,'test','fault.lsrk','--json',refuse=True))
 misses=[t['name'] for t in failure['entries'][0]['tests'] if t['status']=='failed']
 for _,_,witness in faults:assert any(t.startswith('test_'+witness) for t in misses),misses
-exec((root/'oracle/wasm.py').read_text())
+from wasm import wasm
 wasm()
 worker=json.loads(run('node',root/'oracle/worker.mjs'))
-exec((root/'oracle/integrate.py').read_text())
-build_tests()
+from integrate import build_tests, suite
+build_tests(libs)
 link=['--extern','kbridge=libkbridge.rlib','-L.','-lstatic=wh']
 assert trace(link)==traces
 shutil.copy(rust/'store/web-host/src/packet.rs',work/'original.rs')

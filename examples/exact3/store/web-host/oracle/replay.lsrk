@@ -100,6 +100,8 @@ pub fn test_wh_worker_codes() -> bool:
 	if wh_status(-4)!=4 or wh_status(-3)!=3 or wh_status(-2)!=2 or wh_status(-1)!=1: return false
 	if wh_status(0)!=0 or wh_status(1)!=0: return false
 	if wh_file(op: 6, reply: -1)!=18446744073709551615: return false
+	if wh_file(op: 6, reply: -2)!=18446744073709551615: return false
+	if wh_file(op: 2, reply: 0)!=2: return false
 	if wh_file(op: 6, reply: 0)!=0 or wh_file(op: 6, reply: 27)!=27: return false
 	if wh_file(op: 7, reply: 1)!=0 or wh_file(op: 8, reply: 1)!=0: return false
 	if wh_file(op: 9, reply: 0)!=0 or wh_file(op: 9, reply: 2)!=1: return false
@@ -208,3 +210,16 @@ pub fn test_wh_directory() -> bool:
 		let cmd=wh_directory(c: c.as_slice(), slots: slots.as_slice(), lengths: lengths.as_slice(), edit j: j.as_mut_slice(), destroy: true, epoch: 1, recorded: 1, known: true, fresh: false, first: 0, busy: false)
 		if cmd!=as_u32(drop_order[i]): return false
 	return true
+
+pub fn test_wh_failed_commit() -> bool:
+	var s: FixedArray[u64,5]=fixed_new()
+	var j: FixedArray[u64,6]=fixed_new()
+	s[0]=1
+	s[1]=5
+	j[0]=2
+	j[1]=6
+	if wh_session(edit s: s.as_mut_slice(), edit j: j.as_mut_slice(), op: 6, arg: 1)!=0: return false
+	if s[1]!=0: return false
+	j[0]=2
+	j[1]=5
+	return wh_session(edit s: s.as_mut_slice(), edit j: j.as_mut_slice(), op: 6, arg: 1)==25

@@ -1,3 +1,6 @@
+import shutil, re
+from common import env, root, work, run, libraries
+
 def wasm():
     target='wasm32-unknown-unknown'
     env['CARGO_PROFILE_RELEASE_PANIC']='abort'

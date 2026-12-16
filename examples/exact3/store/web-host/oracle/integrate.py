@@ -1,4 +1,7 @@
-def build_tests():
+import shutil, re
+from common import env, root, work, run, libraries
+
+def build_tests(libs):
     run('rustc','--edition=2021','--crate-type=rlib','--crate-name=kbridge','-O','abi/host.rs')
     for path in sorted((root/'oracle/adapter').glob('*.rs')):
         shutil.copy(path,work/'store/web-host/src')

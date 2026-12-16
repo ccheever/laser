@@ -15,3 +15,15 @@ The API's key validation, charge and word writer, the web store's shared types a
 ## Worker
 
 The same Wasm imports ran against both modules on Node. The harness compares the order and byte ranges of effects, visited rows, details after pointer normalization, debt queries and SHA-256 of every raw file after every request. Four failed length completions precede the successful open. This does not exercise browser locking, OPFS or an actual exhausted allocator. The host retains Vec storage, pointer lifetimes, mapped errors and Rust WebStore objects. Compiler-generated C is compiled freestanding for the Wasm link with contraction disabled.
+
+## Evidence and limits
+
+The complete native run passed 106 regular and 41 hourly web-host tests, plus 42 regular and two hourly reader tests. The reader directly includes the pool despite the lack of a Cargo reverse dependency. Test-only seeds use their original ordinals. They execute the wrong behavior on purpose so the original negative tests can detect it.
+
+The worker comparison now refuses a skipped preparation by failing the hand-out flush on raw file 3 following a successful commit. Before that addition the control returned zero without updating the pending result and still passed. The final comparison covers 46 worker calls and 87 file effects. The 22 skipped-entry controls return default values without calling K. The oracle rejects each. The named example's 36 cases match the Rust JSON including the newline. It uses the K memory registry and reduces overwritten large values to their validated byte charge.
+
+The other sampled survivors were unknown allowance below minus one, file dispatch outside visit, a non-Busy commit refusal and exact directive capacity. All have witnesses now. The recorded sample refused 47 of 47 faults. Sampling does not establish completeness for other possible mutations. Generator counts and acceptance splits are in evidence.json. The million unit cases test classification including later layouts, lengths below a unit and bit flips. The generator compares normalized typed results, not just successes.
+
+The worker build retained 355 checked sites. In addition to the 112-byte ledger backing, the inventory uses two u64 columns with 32 bytes of metadata. Twelve slots need 224 bytes before the host's allocation headers. Both implementations reuse one 4096-byte unit buffer per scan. The native paired rate benchmark excludes these larger paths. No integrated throughput or shipping parity claim follows.
+
+The host still supplies synchronous import operations and owns actual Rust object lifetimes. K cannot directly import a Wasm file function or store a borrowed input slice in a record across calls. The host code keeps the Rust directory and answer objects alive and projects result offsets. The release worker remains an experiment with partial host rows. No independent review was performed.

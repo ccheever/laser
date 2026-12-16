@@ -6,13 +6,14 @@ const word = n => [n&255,n>>>8&255,n>>>16&255,n>>>24];
 const digest = bytes => createHash('sha256').update(bytes).digest('hex');
 const put = (key,value) => [...word(key.length),...word(value?.length ?? -1),...key,...(value??[])];
 const keys = rows => [...word(rows.length),...rows.flatMap(k=>[...word(k.length),...k])];
-function worker(path) {
+function worker(path, skip=0) {
+  const control={bypass:i=>Number(i===skip)};
   const events=[], visits=[], files=Array.from({length:14},()=>new Uint8Array());
   let failure, stop, wasm;
   const view=(p,n)=>new Uint8Array(wasm.memory.buffer,p>>>0,n>>>0);
   function effect(name,f,a,n) {
     events.push([name,f,a,n]);
-    if(failure?.[0]===name){const result=failure[1];failure=null;return result}
+    if(failure?.[0]===name && (failure[2]===undefined || failure[2]===f)){const result=failure[1];failure=null;return result}
     return 0;
   }
   function resize(f,n){
@@ -38,7 +39,7 @@ function worker(path) {
     flush:f=>effect('flush',f),
     visit(k,n,p,m){visits.push([[...view(k,n)],p?[...view(p,m)]:null]);return visits.length<stop?1:0}
   };
-  wasm=new WebAssembly.Instance(new WebAssembly.Module(readFileSync(path)),{host}).exports;
+  wasm=new WebAssembly.Instance(new WebAssembly.Module(readFileSync(path)),{host,control}).exports;
   const s=wasm.session_new();
   const capture=[];
   function call(name,args=[],data,limit=Infinity) {
@@ -68,6 +69,7 @@ function worker(path) {
   for(const code of [-1,-2,-3,-4]){failure=['len',code];call('open',[1n])}
   call('open',[1n]);call('served');call('open',[2n]);call('destroy');
   call('options',[32768,1n,0n,0n]);
+  failure=['flush',-3,3];
   call('commit',[1],[...word(4),...put([1],[7]),...put([2],[]),...put([1],[8]),...put([4],[42])]);
   call('served');call('served');
   call('get',[],[1]);call('get',[],[3]);call('get',[],[]);
@@ -86,4 +88,18 @@ function worker(path) {
 const reference=worker('original.wasm'),candidate=worker('adapted.wasm');
 for (const [i,step] of reference.entries()) assert.deepEqual(candidate[i],step);
 assert.equal(candidate.length,reference.length);
-console.log(JSON.stringify({calls:candidate.length,effects:candidate.reduce((n,x)=>n+x[4].length,0)}));
+let refused=0;
+if (process.argv[2]) {
+  assert.deepEqual(worker('control.wasm'),reference);
+  const survivors=[];
+  for(const [name,i] of Object.entries(JSON.parse(process.argv[2]))){
+    try {assert.deepEqual(worker('control.wasm',i),reference);}
+    catch (e){
+      if(!(e instanceof WebAssembly.RuntimeError || e instanceof assert.AssertionError || e instanceof RangeError)) throw e;
+      refused++;continue;
+    }
+    survivors.push(name);
+  }
+  assert.deepEqual(survivors,[]);
+}
+console.log(JSON.stringify({refused,calls:candidate.length,effects:candidate.reduce((n,x)=>n+x[4].length,0)}));
