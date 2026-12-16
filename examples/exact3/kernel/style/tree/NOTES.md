@@ -72,3 +72,14 @@ schema weight and optional leading. Other templates use the pinned
 neutral metrics and platform role IDs. Header and segmented controls
 can supply overlapping rows. The cascade takes the first start with
 the requested bit.
+
+The KsChildCursor record is in shared/records.lsrk. Start at front
+zero and back equal to the child ID count. Keep the same snapshot
+for both directions. ks_tree_child returns zero at exhaustion or
+a high word of one over the ID. A high word of two rejects an invalid
+range or missing snapshot without advancing. The tree lookup happens
+after the cursor advances, preserving the lazy missing-child failure.
+ks_tree_font_basis returns raw font bits. For FontSize it selects the
+parent or root. For other rows it reads the element's resolved font
+when present and the computed font otherwise. ks_tree_scheme returns
+zero for normal, one for light, three for dark and all ones on refusal.

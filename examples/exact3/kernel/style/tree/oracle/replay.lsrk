@@ -125,6 +125,9 @@ fn ks_tt_case(tag: u32,s: Slice[u8]) -> bool:
 	if tag==11: return ks_tt_platform(s)
 	if tag==12: return ks_tt_insets(s)
 	if tag==13: return ks_tt_initial(s)
+	if tag==14: return ks_tt_children(s)
+	if tag==15: return ks_tree_scheme(s.read_u32_le(0))==s.read_u32_le(4)
+	if tag==16: return ks_tree_font_basis(font: s.read_u32_le(0)!=0,parent: s.read_u32_le(4)!=0,own: s.read_u32_le(8)!=0,root: s.read_u32_le(12),inherited: s.read_u32_le(16),computed: s.read_u32_le(20),resolved: s.read_u32_le(24))==s.read_u32_le(28)
 	if tag==10: return ks_tt_error(code: 13,id: 9,text: s)
 	let x=s.read_u32_le(0)
 	let y=s.read_u32_le(4)
@@ -454,3 +457,36 @@ fn test_ks_initial_bounds() -> bool:
 		if ks_tree_initial(slot:,pos: 0xffffffff,weight: 400,hasLeading: true,leading: 0).tag!=0: return false
 	let explicitZero=ks_tree_initial(slot: 4,pos: 1,weight: 999,hasLeading: true,leading: 0)
 	return explicitZero.tag==8 and explicitZero.bits==0
+
+fn ks_tt_children(s: Slice[u8]) -> bool:
+	var ids: FixedArray[u32,8]=fixed_new()
+	let count=s.read_u32_le(0)
+	for i in 0..<count: ids[i]=s.read_u32_le(4+i*4)
+	let seq=s.tail(4+count*4)
+	let turns=seq.read_u32_le(0)
+	var cursor=KsChildCursor(tree: 1,front: 0,back: count)
+	for i in 0..<count:
+		let result=ks_tree_child(edit cursor:,ids: ids.as_slice().take(count),reverse: (turns&(as_u32(1)<<i))!=0)
+		if (result>>32)!=1 or as_u32(result)!=seq.read_u32_le(4+8*i): return false
+		if cursor.back-cursor.front!=seq.read_u32_le(8+8*i): return false
+	if ks_tree_child(edit cursor:,ids: ids.as_slice().take(count),reverse: false)!=0: return false
+	return ks_tree_child(edit cursor:,ids: ids.as_slice().take(count),reverse: true)==0
+
+@export_abi
+fn test_ks_tree_query_bounds() -> bool:
+	var ids: FixedArray[u32,1]=fixed_new()
+	var c=KsChildCursor(tree: 0,front: 0,back: 1)
+	let invalid=as_u64(2)<<32
+	if ks_tree_child(edit cursor: c,ids: ids.as_slice(),reverse: false)!=invalid: return false
+	c.tree=1
+	c.front=2
+	if ks_tree_child(edit cursor: c,ids: ids.as_slice(),reverse: false)!=invalid: return false
+	c.front=0
+	c.back=2
+	if ks_tree_child(edit cursor: c,ids: ids.as_slice(),reverse: true)!=invalid: return false
+	if c.front!=0 or c.back!=2: return false
+	if ks_tree_scheme(3)!=0xffffffff: return false
+	if ks_tree_font_basis(font: true,parent: true,own: false,root: 11,inherited: 12,computed: 13,resolved: 14)!=12: return false
+	if ks_tree_font_basis(font: true,parent: false,own: false,root: 11,inherited: 12,computed: 13,resolved: 14)!=11: return false
+	if ks_tree_font_basis(font: false,parent: true,own: false,root: 11,inherited: 12,computed: 13,resolved: 14)!=13: return false
+	return ks_tree_font_basis(font: false,parent: false,own: true,root: 11,inherited: 12,computed: 13,resolved: 14)==14

@@ -100,3 +100,15 @@ reported 440 of 675 Lean sites approved. All 677 records matched the
 instrumented overlay. Its 22 required bindings each changed the result
 or caused a failure when skipped.
 All sixteen targeted mutations of the initial templates were detected.
+
+On the later sweep the new start-role test caught the lone surviving
+change. Across topology, walk, cascade, starts and initial, 199 of 200
+changes were detected. The other change is the same capacity assignment
+already recorded in mutation-survivors.tsv.
+
+A cursor using an imported record now owns front and back state
+on the K side. It preserves lazy errors and repeated child IDs.
+The query example added 60 records for interleaved cursor directions,
+inherited color schemes and font references. Native O3, ASan and
+UBSan and Pilot passed 48 tests. The instrumented adapter matched
+all 737 stock records.

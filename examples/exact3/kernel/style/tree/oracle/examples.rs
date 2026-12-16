@@ -548,6 +548,7 @@ fn main() {
     relative();
     starts();
     initial_examples();
+    query_examples();
 }
 
 fn starts() {
@@ -831,4 +832,122 @@ fn initial_examples() {
         }
     }
     set_column(Column::Web);
+}
+
+fn query_examples() {
+    for children in [
+        &[][..],
+        &[0][..],
+        &[u32::MAX, 0, 0, 3, 1],
+        &[1, 0, 3, u32::MAX],
+    ] {
+        let mut t = StyleTree::new();
+        t.apply(&[
+            operation(0, 2, 0, &[]),
+            operation(0, 0, 0, &[]),
+            operation(0, u32::MAX, 0, &[]),
+            operation(0, 1, 0, &[]),
+            operation(0, 3, 0, &[]),
+            operation(3, 2, 0, children),
+        ])
+        .unwrap();
+        let node = t.node(2).unwrap();
+        for turns in 0..(1 << children.len()) {
+            let mut it = node.child_nodes();
+            let mut raw = vec![];
+            list(&mut raw, children);
+            words(&mut raw, &[turns]);
+            for i in 0..children.len() {
+                let n = if turns & (1 << i) != 0 {
+                    it.next_back()
+                } else {
+                    it.next()
+                }
+                .unwrap();
+                words(&mut raw, &[n.id, it.len() as u32]);
+            }
+            assert!(it.next().is_none() && it.next_back().is_none());
+            emit(14, raw);
+        }
+    }
+    for scheme in ColorScheme::ALL {
+        let mut s = StyleProps::default();
+        s.color_scheme = scheme;
+        s.mask.set(StyleId::ColorScheme);
+        let mut t = StyleTree::new();
+        t.apply(&[
+            operation(0, 1, 0, &[]),
+            operation(0, 2, 1, &[]),
+            patch(1, s),
+            operation(3, 1, 0, &[2]),
+        ])
+        .unwrap();
+        let n = t.node(2).unwrap();
+        let mut v = vec![];
+        words(
+            &mut v,
+            &[
+                scheme as u32,
+                n.color_scheme_dark().map_or(0, |b| 1 + 2 * u32::from(b)),
+            ],
+        );
+        emit(15, v);
+    }
+    for parent in [false, true] {
+        for font in [false, true] {
+            for own in [false, true] {
+                if font && !own {
+                    continue;
+                }
+                let mut t = StyleTree::new();
+                t.set_root_font_size(23.).unwrap();
+                let mut p = StyleProps::default();
+                p.set_dynamic(StyleId::FontSize, &StyleValue::Number(37.))
+                    .unwrap();
+                let mut s = StyleProps::default();
+                if own && !font {
+                    s.set_dynamic(StyleId::FontSize, &StyleValue::Number(41.))
+                        .unwrap();
+                }
+                let id = if font {
+                    StyleId::FontSize
+                } else {
+                    StyleId::PaddingTop
+                };
+                s.set_dynamic(id, &StyleValue::Text("1em".into())).unwrap();
+                t.apply(&[
+                    operation(0, 1, 0, &[]),
+                    operation(0, 2, 0, &[]),
+                    patch(1, p),
+                    patch(2, s),
+                    operation(3, 1, 0, if parent { &[2] } else { &[] }),
+                    operation(4, if parent { 1 } else { 2 }, 0, &[]),
+                ])
+                .unwrap();
+                let n = t.node(2).unwrap();
+                let answer = if font {
+                    n.style.font_size
+                } else if let Dimension::Points(px) = n.style.padding_top {
+                    px
+                } else {
+                    unreachable!()
+                };
+                let mut v = vec![];
+                words(
+                    &mut v,
+                    &[
+                        font as u32,
+                        parent as u32,
+                        own as u32,
+                        23f32.to_bits(),
+                        37f32.to_bits(),
+                        n.computed_row(StyleId::FontSize, |s| s.font_size.to_bits()),
+                        n.style.font_size.to_bits(),
+                        answer.to_bits(),
+                    ],
+                );
+                emit(16, v)
+            }
+        }
+    }
 }

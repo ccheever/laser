@@ -24,9 +24,12 @@ def apply(dest):
     s=s.replace('self.tree.nodes[s].id','self.tree.graph.record(s).id')
     method('children','self.tree.graph.children(self.idx).to_vec()')
     method('child_nodes', '''let tree=self.tree;
-        tree.graph.children(self.idx).iter().map(move |&id|{
-            tree.node(id).unwrap_or_else(||panic!("{}",graph_error(13,id)))
-        })''')
+        let ids=tree.graph.children(self.idx);
+        NodeCursor {tree,ids,range:k::KsChildCursor{tree:1,front:0,back:ids.len().try_into().unwrap()}}''')
+    method('color_scheme_dark', '''let raw=self.computed_row(StyleId::ColorScheme,|s|s.color_scheme as u32);
+        match k::ks_tree_scheme(raw).unwrap(){
+            0=>None,1=>Some(false),3=>Some(true),_=>unreachable!()
+        }''')
     method('starts','self.tree.read_source(self.idx,id,3).2')
     method('is_inline_run','''let parent=self.tree.parent_idx(self.idx).map_or(u32::MAX,|p|self.tree.graph.record(p).nodeType);
         k::ks_tree_inline(self.node_type as u32,parent).unwrap()''')
@@ -39,4 +42,4 @@ def apply(dest):
             if src.mask.has(id){out.copy_rows(src,StyleMask::of(id))}
         }
         out''')
-    p.write_text(s+'\n'+'\n'.join((here/(part+'.inc')).read_text() for part in ('graph','tree','cascade','starts','initial')))
+    p.write_text(s+'\n'+'\n'.join((here/(part+'.inc')).read_text() for part in ('graph','tree','cascade','starts','initial','queries')))
