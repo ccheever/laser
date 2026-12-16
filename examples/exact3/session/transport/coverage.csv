@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/src/client.rs,180,src,partial,1,client.lsrk,K line state and answer/refusal selection. Pending linked replay
-session/src/directories.rs,72,src,partial,1,directories.lsrk,K path bytes and host protocol. Pending linked tests
-session/tests/descriptors.rs,33,test,untouched,0,,Interface only
-session/tests/engine_client.rs,1194,test,untouched,0,,Interface only
-session/tests/isolation.rs,147,test,untouched,0,,Interface only
-session/tests/leases.rs,191,test,untouched,0,,Interface only
-session/tests/lifecycle.rs,136,test,untouched,0,,Interface only
+session/src/client.rs,180,src,partial,2,client.lsrk,K line state and admission and diagnostic storage. Rust loans buffered I/O typed Engine API projections and foreign Debug
+session/src/directories.rs,72,src,partial,2,directories.lsrk,K path bytes and host protocol. Rust lends space and performs filesystem actions and short-circuits the root fallback
+session/tests/descriptors.rs,33,test,replayed,2,client.lsrk oracle/harvest.rs oracle/calls.jsonl,One live descriptor cleanup case passed with the linked client
+session/tests/engine_client.rs,1194,test,replayed,2,client.lsrk oracle/harvest.rs oracle/calls.jsonl,21 live cases passed with the linked client
+session/tests/isolation.rs,147,test,replayed,2,client.lsrk directories.lsrk oracle/harvest.rs oracle/calls.jsonl,Five live isolation cases passed
+session/tests/leases.rs,191,test,replayed,2,client.lsrk vendor/host/lease.lsrk oracle/registry.py,Three registry cases and the explicit browser lease passed with the host K registry
+session/tests/lifecycle.rs,136,test,replayed,2,client.lsrk directories.lsrk oracle/harvest.rs oracle/calls.jsonl,Five live lifecycle cases passed

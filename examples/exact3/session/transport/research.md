@@ -6,7 +6,7 @@ missing-path socket bytes including invalid UTF-8. Both exact space and
 one byte short are tested. The socket directory in the portable replay
 varies independently of the OS temporary directory. A short loan has no
 published prefix. Snapshot 007 supplies FNV-1a and radix padding.
-Full linked Cargo evidence is still needed. No speed conclusion.
+The Cargo examples match on both stock and linked builds.
 
 The shared SesClient descriptor and request types cross the generated
 interface without duplicating declarations. K records byte ranges over
@@ -87,3 +87,49 @@ replay checks sequence and publication. The 51 linked scripted exchanges
 also compare refusal history, diagnostic text and Engine return values.
 Full payloads and cross-call state are exercised by the unmodified
 integration tests.
+
+## Baseline and mutations
+
+In bench.json, nine runs of 8,192 checked absent-path lookups gave
+medians of 78.63 ms in Rust, 74.54 ms with K and 54.76 ms in the extra
+Rust control. The median of the paired differences was +10.58% for K
+with quartiles of -34.89% and +34.99%. Both process peaks were
+1,572,864 bytes. The noisy results and control preclude a speed claim.
+
+All 30 targeted mutations failed. The default kmutate samples rejected
+39 of 40 changes to client.lsrk and 38 of 40 changes to directories.lsrk.
+The three survivors change strict checks on a length that cannot be
+zero. See mutation-survivors.tsv and the two sweep tables under oracle.
+Each sample is a subset of possible edits. The initial directory sweep
+also tested an extra iteration at the terminal prefix. That iteration
+always found a zero-length component and broke without reading a byte.
+
+## Package comparison
+
+The two Rust bodies were replaced in a disposable copy. The five
+unmodified targets passed the same 35 enabled tests and the explicit
+browser lease on both builds. Descriptors contributed one, engine
+client 21, isolation five, leases four and lifecycle five. The dependent
+exact-session-host-engine passed 14 on each build. Both unfiltered
+exact-session runs passed 432, failed 11 and ignored 73. Both exited
+101. No failing name appeared on just one side. The nested host walk
+has its own child process. The child summary is kept separate so the
+same failure contributes once. See evidence.json for failure output
+and BLOCKERS.md for the affected targets. Rung 3 remains blocked.
+
+The three enabled lease tests exercise Registry directly. To reach K
+for them, the harness also links the unchanged leases.rs against the
+K host registry and its host adapter, copied unchanged from session/host
+at 4871f2178e. Its base dependencies match snapshot 007. The scratch
+module makes helpers private to share the executable with transport.
+All four cases passed there, including reading a lease written by the
+resident. This extra executable substitutes the test's registry only.
+The CLI retains the original host provider.
+
+I ran the stages separately to overlap Cargo builds and portable checks
+on the shared machine. The recorded commands, results and failure text
+come from those runs. The selected browser summary has three filtered
+cases and is counted as a parent when invoked explicitly. I recomputed
+the counts from both Cargo logs after correcting this distinction.
+The default runner performs the stages serially and returns a failing
+exit status on the recorded package failures.

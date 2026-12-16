@@ -86,7 +86,9 @@ def main():
         rows=[json.loads(line) for line in Path("oracle/calls.jsonl").read_text().splitlines()]
         (dest/"harvest.json").write_text(json.dumps(rows))
         (dest/"suite.lsrk").write_text(source+replay())
-        report["rung2"]={"capture_replay":replay_capture(run,dest,laser)}
+        phase="rung2"
+        report[phase]={}
+        report[phase]["capture_replay"]=replay_capture(run,dest,laser)
         store(dest/"replay.json")
         return
     if mode!="replay":
@@ -155,6 +157,8 @@ def integrate():
         configure(os.environ,Path(tmp))
         from harvest import capture, replay_capture
         phase="rung2"
+        run("cargo","build","--offline","--locked","-p","exact-cli","--bins",cwd=work)
+        os.environ["EXACT_SESSION_TEST_PREBUILT"]="1"
         report[phase]["harvest"]=capture(run,work,dest)
         report[phase]["capture_replay"]=replay_capture(run,dest,laser)
         for phase in ("stock","rung3"):

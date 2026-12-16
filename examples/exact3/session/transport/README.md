@@ -106,7 +106,7 @@ The two implementation files total 337 lines of K. The Rust adapter
 has 573 lines across two files. The oracle's other Rust sources,
 including the binding probe and benchmark, total 520 lines. These
 counts exclude generated bindings, the unchanged base snapshot and
-Rust fixtures. Test helpers use 252 K lines, 703 Python lines, 15
+Rust fixtures. Test helpers use 252 K lines, 707 Python lines, 15
 JavaScript lines and 43 shell lines including the entry points.
 The supplementary registry test vendors the host group's unchanged
 354-line installer and 195-line Rust lease adapter. It uses only the
