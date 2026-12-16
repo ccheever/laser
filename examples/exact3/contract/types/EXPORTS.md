@@ -5,6 +5,22 @@ its defining file. Public record layouts stay fixed. The original
 [handle schema](shared.lsrk) remains available to existing consumers.
 No handle or byte range crosses its check's lifetime.
 
+## Files to vendor for lower and CLI
+
+| Consumer | Rust request | K entry points | Files to vendor together | Lines waiting |
+|---|---|---|---|---:|
+| `contract/lower` | `Ty` | `ct_ty_find` and `ct_ty_coercion` return stable IDs, inference status and entity carrier conversions. | [shared/inferred.lsrk](shared/inferred.lsrk) | 5,790 |
+| `contract/lower` | `Scope` | `ct_scope_child` and `ct_scope_resolve` support local and call frames, returning reference kind, ID and type. | [shared/lexical.lsrk](shared/lexical.lsrk) | 5,790 |
+| `contract/cli` | `Checked` | `ct_checked_expression` exposes purity, external calls and typed expansions. `ct_checked_refusal` returns the source location. | [shared/checked.lsrk](shared/checked.lsrk) | 4,342 |
+| `contract/lower` | `Checked` | `ct_checked_find`, `ct_checked_expression`, `ct_shape_find` and `ct_shape_field` share one lease for the authored file, references and ordered fields. | [shared/checked.lsrk](shared/checked.lsrk) and [shared/checked_shapes.lsrk](shared/checked_shapes.lsrk) | 3,146 |
+| `contract/lower` | `infer_recording_ternaries` | `ct_infer_recording_ternaries` closes the outer walk. `ct_ternary_at` enumerates nested occurrences, scopes and success or failure. | [shared/ternaries.lsrk](shared/ternaries.lsrk) | 1,352 |
+
+The counts reflect the five requests in the steering snapshot. They
+overlap and can grow as consumers add files. [SEAMS.tsv](SEAMS.tsv)
+lists the original waiting files. [test_handoff.lsrk](shared/test_handoff.lsrk) shows how to use
+the five modules together. Each reader uses the spelling, occurrence,
+scope and type IDs assigned on the same file generation.
+
 ## Type payloads
 
 [shared/type_rows.lsrk](shared/type_rows.lsrk) supplies `CtTypeRow`.

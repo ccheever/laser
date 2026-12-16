@@ -1844,3 +1844,28 @@ The hole checker was 193.68% slower (+189.54% to +199.77%).
 The counts of requested allocation bytes for actions were 166,300
 in Rust and 675,061 through K. For four hole checks they were
 189,864 and 842,860. These comparisons do not support adoption.
+
+## Consumer handoff verification
+
+The [vendor table](EXPORTS.md) lists the five requests in the
+order received, with both files for lower's checked shape reader.
+The [seam inventory](SEAMS.tsv) matches the requested counts using
+the consumers' own file ledgers. The 13 distinct original paths
+account for 11,145 lines by that convention. Counting newline
+characters plus one as in the types inventory gives 11,149.
+Neither count measures adoption. Both consumers have since added
+paths to their own inventories.
+
+A fresh directory with just the five published modules and their
+six test files passed all 17 tests on O3, sanitizers, Pilot and
+Wasm. Each module hash matched the joined signature evidence.
+The three type, four lexical, three checked expression, two ordered
+shape and four ternary tests exercise the individual readers. The
+last test uses all five modules on one generation.
+
+The full run from `128b5efba4` also passed 1,715 lead vectors
+in 238 tests on each arm and Wasm, all 137 directed changes and
+the Unicode whitespace comparison over 1,112,064 scalar values.
+The lead alone and all groups joined each passed the same 285
+active Cargo cases, with three lower tests ignored. The independent
+group builds are a separate part of the full check.
