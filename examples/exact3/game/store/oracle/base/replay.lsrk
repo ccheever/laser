@@ -117,6 +117,15 @@ fn gs_replay_list(data: Slice[u8]) -> bool:
 	if gs_listed_slot(bases: edge.as_slice().take(1), list: 23, index: 4)!=4294967297: return false
 	if gs_listed_slot(bases: edge.as_slice(), list: 23, index: 4)!=4294967295: return false
 	if gs_listed_slot(bases: edge.as_slice(), list: 23, index: 5)!=4294967297: return false
+	if gs_listed_slot_mode(bases: edge.as_slice(), list: 23, index: 5, wrapping: false)!=4294967297: return false
+	if gs_listed_slot_mode(bases: edge.as_slice(), list: 23, index: 5, wrapping: true)!=0: return false
+	if gs_listed_slot_mode(bases: edge.as_slice(), list: 23, index: 4294967295, wrapping: true)!=4294967290: return false
+	if gs_listed_slot_mode(bases: edge.as_slice(), list: 24, index: 5, wrapping: true)!=4294967296: return false
+	if gs_listed_slot_mode(bases: edge.as_slice().take(1), list: 23, index: 5, wrapping: true)!=4294967297: return false
+	edge[1]=4294967295
+	if gs_listed_slot_mode(bases: edge.as_slice(), list: 23, index: 0, wrapping: true)!=4294967295: return false
+	edge[1]=4294967296
+	if gs_listed_slot_mode(bases: edge.as_slice(), list: 23, index: 7, wrapping: true)!=4294967297: return false
 	var bases: FixedArray[u64, 4]=fixed_new()
 	let count=data.len/40
 	for i in 0..<count:
