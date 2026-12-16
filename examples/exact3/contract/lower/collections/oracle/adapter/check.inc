@@ -46,40 +46,7 @@
         let result=k::cl_check_collection(tag=="list",&data,reach,keep,keyed,complete).unwrap();
         if virtualized {super::origin::trace("flow")}
         if result!=0{
-            let code=result as u32;
-            let a=attrs.get((result>>32) as usize);
-            let name=a.map_or("",|a|&a.name);
-            let at=a.map_or(span,|a|a.span);
-            if code==17{return err("lower-collection-edge",super::vocab::collection_edge_refusal(name),at)}
-            let ids=["",
-                     "lower-collection-flow",
-                     "lower-collection-flow",
-                     "lower-collection-flow",
-                     "lower-collection-estimate",
-                     "lower-attr-value",
-                     "lower-attr-value",
-                     "lower-collection-reorder",
-                     "lower-collection-flow",
-                     "lower-collection-flow",
-                     "lower-collection-cross",
-                     "lower-collection-flow",
-                     "lower-collection-flow",
-                     "lower-collection-flow",
-                     "lower-collection-unbounded",
-                     "lower-collection-flow",
-                     "lower-collection-flow",
-                     "",
-                     "lower-list-virtualized",
-                     "lower-reach-margin",
-                     "lower-list-virtualized",
-                     "lower-attr-type",
-                     "lower-reorder-collection",
-                     "lower-reorder-group",
-                     "lower-reorder-group",
-                     "lower-reorder-key",
-                     "lower-collection-opt-in"];
-            let at=match code{10|14=>span,24|25=>key_span,_=>at};
-            let ty=key_ty.filter(|_|matches!(code,24|25)).map(|t|t.to_string()).unwrap_or_default();
-            return err(ids[code as usize],message(code,row,name,tag,&ty,keyed,keep),at)
+            let ty=key_ty.map(|t|t.to_string()).unwrap_or_default();
+            return self.collection_report(0,result,row,keyed,keep,attrs,span,key_span,tag,&ty)
         }
         if !virtualized{return Ok(())}

@@ -6,6 +6,7 @@ impl StyleTree {
         let env = Page::install(Env::default());
         Self {
             graph: Graph::default(),
+            cascade: Cascade::default(),
             nodes: Vec::new(),
             document_style,
             ios_starts: OnceLock::new(),

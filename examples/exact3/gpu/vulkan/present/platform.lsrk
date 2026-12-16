@@ -1,0 +1,69 @@
+// Platform, requested string (common, own, listed), available-name bits,
+// probes, byte length and one UTF-8 byte per word. Names exclude the NUL.
+fn gv_present_append(edit q: Slice[u64], bytes: Slice[u8]) -> u32:
+	facets fuel
+	let start=5+as_u32(q[4])
+	for i in 0..<bytes.len:
+		q[start+i]=as_u64(bytes[i])
+	q[4]+=as_u64(bytes.len)
+	return 0
+
+fn gv_present_name(edit q: Slice[u64], platform: u64) -> u32:
+	if platform==0: return gv_present_append(edit q:, bytes: b"VK_KHR_surface")
+	if platform==1: return gv_present_append(edit q:, bytes: b"VK_EXT_headless_surface")
+	if platform==2: return gv_present_append(edit q:, bytes: b"VK_KHR_xlib_surface")
+	if platform==3: return gv_present_append(edit q:, bytes: b"VK_KHR_wayland_surface")
+	return gv_present_append(edit q:, bytes: b"VK_KHR_android_surface")
+
+@export_abi
+pub fn gv_present_platform(edit q: Slice[u64]) -> u32:
+	if q.len<197: return 3
+	let p=q[0]
+	if p==0 or p>4 or q[1]>2: return 4
+	q[3]=0
+	q[4]=0
+	if q[1]==0: return gv_present_name(edit q:, platform: 0)
+	if q[1]==1: return gv_present_name(edit q:, platform: p)
+	q[3]=1
+	var missing: u64=0
+	if (q[2]&1)!=0:
+		q[3]=2
+		if (q[2]&2)!=0: return 0
+		missing=p
+	let a=gv_present_append(edit q:, bytes: b"Vulkan loader lists no ")
+	let b=gv_present_name(edit q:, platform: missing)
+	let c=gv_present_append(edit q:, bytes: b", which SurfacePlatform::")
+	if p==1:
+		let d=gv_present_append(edit q:, bytes: b"Headless")
+	else if p==2:
+		let d=gv_present_append(edit q:, bytes: b"Xlib")
+	else if p==3:
+		let d=gv_present_append(edit q:, bytes: b"Wayland")
+	else:
+		let d=gv_present_append(edit q:, bytes: b"Android")
+	let end=gv_present_append(edit q:, bytes: b" requires; fix: open the device for a platform whose extensions the loader lists")
+	return 2
+
+// One callback request at a time. Platform, phase, last bool, requested
+// CStr index, diagnostic length and bytes. Phase 3 has consumed the answer.
+// Index zero names KHR_surface and indices 1..4 name the platform extension.
+@export_abi
+pub fn gv_present_probe(edit q: Slice[u64]) -> u32:
+	if q.len<197: return 3
+	let phase=q[1]
+	if q[0]==0 or q[0]>4 or phase>2 or q[2]>1: return 4
+	if phase==0:
+		q[1]=1
+		q[3]=0
+		q[4]=0
+		return 1
+	if q[2]!=0:
+		q[1]=phase+1
+		if phase==2: return 0
+		q[3]=q[0]
+		return 1
+	q[1]=2
+	q[2]=phase-1
+	let failure=gv_present_platform(edit q:)
+	q[1]=3
+	return failure

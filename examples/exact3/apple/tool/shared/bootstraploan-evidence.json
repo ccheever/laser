@@ -1,0 +1,443 @@
+{
+  "inputs": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "seed": 1,
+    "limit": 40,
+    "files": {
+      "bootstraploan_tests.lsrk": "989e0a67fd60bee2c967e10ddda3726305508e707cf07ff3967df30a6ac7f8a9",
+      "native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "seam_once.py": "e7a7876a509defe1abdb87265bbc4cb5b885049affa4f411f8f9f9487a811c09",
+      "signed_bootstrap.lsrk": "2e479543a4e09c01b19b8fcdc6d75b59f6313adf358a8e227d6e9ba354792eba",
+      "types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0"
+    },
+    "scripts": {
+      "environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+      "compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163"
+    }
+  },
+  "rows": [
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=job.generation or job.phase!=0: return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "generation!=job.generation or job.phase!=0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=job.generation or job.phase!=0: return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=job.generation or job.phase!=0: return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=job.generation or job.phase!=0: return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "generation!=job.generation or job.phase!=0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=job.generation or job.phase!=0: return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "not success",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not success:"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "not success",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not success:"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if diagnostic.start>bytes.len or diagnostic.length>bytes.len-diagnostic.start: return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "diagnostic.start>bytes.len or diagnostic.length>bytes.len-diagnostic.start",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if diagnostic.start>bytes.len or diagnostic.length>bytes.len-diagnostic.start: return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if diagnostic.start>bytes.len or diagnostic.length>bytes.len-diagnostic.start: return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if diagnostic.start>bytes.len or diagnostic.length>bytes.len-diagnostic.start: return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "37",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if nums.len!=9 or cuts.len<6: return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "37",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if nums.len!=9 or cuts.len<6: return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "37",
+      "class": "1",
+      "was": "nums.len!=9 or cuts.len<6",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if nums.len!=9 or cuts.len<6: return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "38",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if nums[8]>as_u64(cuts.len-6) or nums[7]>1 or nums[6]>4294967296: return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "38",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if nums[8]>as_u64(cuts.len-6) or nums[7]>1 or nums[6]>4294967296: return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "38",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if nums[8]>as_u64(cuts.len-6) or nums[7]>1 or nums[6]>4294967296: return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "38",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if nums[8]>as_u64(cuts.len-6) or nums[7]>1 or nums[6]>4294967296: return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "38",
+      "class": "1",
+      "was": "nums[8]>as_u64(cuts.len-6) or nums[7]>1 or nums[6]>4294967296",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if nums[8]>as_u64(cuts.len-6) or nums[7]>1 or nums[6]>4294967296: return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "38",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if nums[8]>as_u64(cuts.len-6) or nums[7]>1 or nums[6]>4294967296: return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "39",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 3..<6:"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if nums[i]>4294967295: return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": "nums[i]>4294967295",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if nums[i]>4294967295: return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": "nums[i]>4294967295",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if nums[i]>4294967295: return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if nums[i]>4294967295: return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "42",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 0..<cuts.len:"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if cuts[i]<previous or cuts[i]>bytes.len: return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if cuts[i]<previous or cuts[i]>bytes.len: return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if cuts[i]<previous or cuts[i]>bytes.len: return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "45",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if previous!=bytes.len or (nums[7]==0 and cuts[5]!=cuts[4]): return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "45",
+      "class": "1",
+      "was": "previous!=bytes.len or (nums[7]==0 and cuts[5]!=cuts[4])",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if previous!=bytes.len or (nums[7]==0 and cuts[5]!=cuts[4]): return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "45",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if previous!=bytes.len or (nums[7]==0 and cuts[5]!=cuts[4]): return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "45",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if previous!=bytes.len or (nums[7]==0 and cuts[5]!=cuts[4]): return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "45",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if previous!=bytes.len or (nums[7]==0 and cuts[5]!=cuts[4]): return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "58",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "return true"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "61",
+      "class": "1",
+      "was": "generation!=job.generation or (job.phase!=1 and job.phase!=2)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=job.generation or (job.phase!=1 and job.phase!=2): return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "61",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=job.generation or (job.phase!=1 and job.phase!=2): return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "61",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=job.generation or (job.phase!=1 and job.phase!=2): return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "61",
+      "class": "1",
+      "was": "generation!=job.generation or (job.phase!=1 and job.phase!=2)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=job.generation or (job.phase!=1 and job.phase!=2): return false"
+    },
+    {
+      "file": "shared/signed_bootstrap.lsrk",
+      "line": "63",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "return true"
+    }
+  ],
+  "kmutate": {
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": 0
+  },
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "files": {
+    "types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+    "shared/signed_bootstrap.lsrk": "2e479543a4e09c01b19b8fcdc6d75b59f6313adf358a8e227d6e9ba354792eba",
+    "shared/bootstraploan_tests.lsrk": "989e0a67fd60bee2c967e10ddda3726305508e707cf07ff3967df30a6ac7f8a9"
+  },
+  "native": 3,
+  "wasm": 3,
+  "wasm_lean": {
+    "approved": 48,
+    "residual": 3
+  },
+  "launcher": "783d94fbf01cebc6a3c8b4faf8c85c587e046ad2bbbea78c43d7fe821dcb3f4f"
+}

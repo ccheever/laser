@@ -95,5 +95,8 @@ def audit():
     evidence.write_text(json.dumps(report,indent=2)+'\n')
     print(report['negative_controls'],report['link'])
 if __name__=='__main__':
-    if 'mutate' in sys.argv:print(sweep_counts())
+    if 'preflight' in sys.argv:
+        stage()
+        print('Verified mutation inputs for',len(sweep_counts()),'files',flush=True)
+    elif 'mutate' in sys.argv:print(sweep_counts())
     else:audit()

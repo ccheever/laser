@@ -1,0 +1,81 @@
+from "types.lsrk" import AtLaunch, AtMark
+
+// The wire borrows the public Launch fields. String handles are offsets
+// of length-prefixed UTF-8. No source index narrows before the round check.
+fn at_measure_fill(edit rows: Slice[AtLaunch], edit marks: Slice[AtMark], index: u32, wire: Slice[u8], edit cur: AtSymbolsCursor) -> u32:
+	facets fuel
+	requires index<rows.len and index<marks.len
+	let round=at_symbols_get(s: wire,edit cur:,width: 8)
+	let arm=as_u32(at_symbols_get(s: wire,edit cur:,width: 4))
+	let asked=at_symbols_take(s: wire,edit cur:)
+	let answer=at_symbols_take(s: wire,edit cur:)
+	let product=at_symbols_take(s: wire,edit cur:)
+	let start=at_symbols_get(s: wire,edit cur:,width: 8)
+	let target=at_symbols_get(s: wire,edit cur:,width: 8)
+	let ms=at_symbols_get(s: wire,edit cur:,width: 8)
+	if not cur.ok: return 6
+	var before: u64=0xfff0000000000000
+	if index!=0: before=marks[index-1].present_target
+	let code=at_measure_admit(index:,round:,arm:,asked: wire.tail(asked.start).take(asked.length),answer: wire.tail(answer.start).take(answer.length),product: wire.tail(product.start).take(product.length),start:,before:)
+	if code!=0: return code
+	rows[index]=AtLaunch(round: as_u32(round),arm:,asked: asked.start,mark: index)
+	marks[index]=AtMark(product: product.start,launch: answer.start,process_start: start,present_target: target,ms:)
+	return 0
+
+// The first error is a one-based position and admission reason. Tag 5
+// means an incomplete reading, 6 invalid wire, 7 short output.
+@export_abi
+pub fn at_measure_series(wire: Slice[u8], report: bool, edit dst: Slice[u64]) -> u64:
+	facets fuel
+	var cur=AtSymbolsCursor(pos: 0,ok: true)
+	var rows: FixedArray[AtLaunch,22]=fixed_new()
+	var marks: FixedArray[AtMark,22]=fixed_new()
+	var n: u32=0
+	while cur.pos<wire.len:
+		if n==22: return (as_u64(23)<<32)|1
+		let code=at_measure_fill(edit rows: rows.as_mut_slice(),edit marks: marks.as_mut_slice(),index: n,wire:,edit cur:)
+		if code!=0: return (as_u64(n+1)<<32)|as_u64(code)
+		n+=1
+	if not report: return 0
+	if n!=22: return 5
+	var times: FixedArray[u64,22]=fixed_new()
+	for i in 0..<22:
+		let row=rows[i]
+		times[i]=marks[row.mark].ms
+	if not at_statistics(times: times.as_slice(),edit dst:): return 7
+	return 0
+
+// One slot for the first mark. A subsequent parse error takes precedence
+// over duplicates. Keep draining both pipes until the caller reports EOF.
+@export_abi
+pub fn at_measure_receive(line, asked: Slice[u8], edit state: Slice[u64], edit product: Slice[u8], edit scratch: Slice[u8]) -> u32:
+	facets fuel
+	if state.len<6: return 8
+	if state[1]!=0: return 0
+	var fields: FixedArray[u64,4]=fixed_new()
+	let code=at_measure_console(line:,asked:,edit scratch:,edit dst: fields.as_mut_slice())
+	if code==8: return 8
+	if code==0: return 0
+	if code!=7:
+		state[1]=as_u64(code)
+		return 0
+	if state[0]!=0:
+		state[0]=2
+		return 0
+	if fields[3]>as_u64(product.len): return 8
+	for i in 0..<as_u32(fields[3]): product[i]=scratch[i]
+	for i in 0..<4: state[2+i]=fields[i]
+	state[0]=1
+	return 0
+
+@export_abi
+pub fn at_measure_command_of(wire: Slice[u8]) -> u32:
+	facets fuel
+	var cur=AtSymbolsCursor(pos: 0,ok: true)
+	while cur.pos<wire.len:
+		let word=at_symbols_take(s: wire,edit cur:)
+		if not cur.ok: return 4294967295
+		let cmd=at_measure_command(wire.tail(word.start).take(word.length))
+		if cmd!=4294967295: return cmd
+	return 4294967295
+

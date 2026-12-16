@@ -3,7 +3,7 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.0.1-arm64-arm-64bit",
-  "source_sha256": "4bdd7689fb3b773f40d22b16325acb762633444fdaa3b6fd702efa1795d243a2",
+  "source_sha256": "02bb060677bcb51e8b0e0310d70d841568a2b093904c4314a785f9b38650cde2",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -278,6 +278,38 @@
       "exit": 1
     },
     {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -306,15 +338,16 @@
         "names": 4,
         "formats": 6,
         "equal": 40,
-        "diagnostic": 89,
+        "diagnostic": 120,
+        "seeded": 6,
         "flip": 344,
         "camera": 172,
         "point": 516,
         "bad_lens": 90
       },
       "native_arms": 3,
-      "tests": 26,
-      "wasm": 26,
+      "tests": 29,
+      "wasm": 29,
       "refused": [
         "lens_pi",
         "prior_lens",
@@ -345,25 +378,71 @@
         "surface_only",
         "schema_offset",
         "list_separator",
-        "zero_divisor"
-      ]
+        "zero_divisor",
+        "fault_1_depth",
+        "fault_2_zero",
+        "fault_3_sign",
+        "mask_word"
+      ],
+      "sweeps": {
+        "counts": {
+          "faults.lsrk": {
+            "sample": 34,
+            "refused": 34
+          },
+          "catalog.lsrk": {
+            "sample": 40,
+            "refused": 40
+          },
+          "looks.lsrk": {
+            "sample": 40,
+            "refused": 40
+          },
+          "refusal.lsrk": {
+            "sample": 40,
+            "refused": 39
+          },
+          "view.lsrk": {
+            "sample": 40,
+            "refused": 40
+          },
+          "project.lsrk": {
+            "sample": 40,
+            "refused": 40
+          },
+          "mirrored.lsrk": {
+            "sample": 17,
+            "refused": 17
+          }
+        },
+        "receipt_sha256": "4e6b277f86fd7b842ef5532638c1133d4150f1adb736cdc40cdca6cd720107fe"
+      },
+      "seeded_reference": "rustc --edition=2021 --cfg test -C debug-assertions=yes -C overflow-checks=yes -O -Adead_code -Aunused_imports $cargo_flags oracle/seeded.rs -o $work/seeded",
+      "receipt_limits": {
+        "declarations": 74,
+        "longest_template": 255,
+        "code": "E0278",
+        "rendered": 311,
+        "max_rendered": 311,
+        "capacity": 512
+      }
     },
     "3": {
-      "archive_sha256": "f983db3e8aebe1688d08f49d59e23facfe1de8686950ce72b414db16c4e68238",
+      "archive_sha256": "f428053db09b1232290b66120fe9b8e9aef326ca8a85bcb0b595d01d171c553b",
       "command": "cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2",
-      "joined": "b07abfdbab34d7e16c8dcfc7c1df347bdc5e65df8bab85e3194a31e60e8d42a2",
+      "joined": "46341509ec85bf400f8c76e65bffb1996edf5d9ba0cff8595e1c8db631f01d07",
       "lean": {
         "native64": {
-          "verified_fns": 374,
-          "lean_approved_sites": 2119,
-          "lean_total_sites": 2782,
-          "residual_sites": 663
+          "verified_fns": 382,
+          "lean_approved_sites": 2236,
+          "lean_total_sites": 2998,
+          "residual_sites": 762
         },
         "wasm32": {
-          "verified_fns": 374,
-          "lean_approved_sites": 2119,
-          "lean_total_sites": 2782,
-          "residual_sites": 663
+          "verified_fns": 382,
+          "lean_approved_sites": 2236,
+          "lean_total_sites": 2998,
+          "residual_sites": 762
         }
       },
       "programs": 38,
@@ -2235,10 +2314,12 @@
       },
       "probes": {
         "development_view_refusals": 90,
-        "development": 89,
+        "development_accessors": 4,
+        "development": 120,
         "sink_stops": 25,
         "delivery_view_refusals": 90,
-        "delivery": 89,
+        "delivery_accessors": 4,
+        "delivery": 120,
         "entries": [
           "rc_camera_at",
           "rc_fault_active",
@@ -2249,6 +2330,7 @@
           "rc_receipt_part",
           "rc_refusal",
           "rc_refusal_name",
+          "rc_screen_matrix",
           "rc_view_build",
           "rc_view_project"
         ],
@@ -2262,6 +2344,7 @@
           "rc_receipt_part": "development",
           "rc_refusal": "development",
           "rc_refusal_name": "development",
+          "rc_screen_matrix": "development",
           "rc_view_build": "development",
           "rc_view_project": "development"
         },
@@ -2275,10 +2358,15 @@
           "rc_receipt_part",
           "rc_refusal",
           "rc_refusal_name",
+          "rc_screen_matrix",
           "rc_view_build",
           "rc_view_project"
         ]
       }
     }
+  },
+  "ledger_conversions": {
+    "keys": 10,
+    "values": 8
   }
 }

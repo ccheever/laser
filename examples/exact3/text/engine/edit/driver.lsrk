@@ -1,0 +1,276 @@
+from "index.lsrk" import TeEditIndex
+from "shared.lsrk" import TeEditReceipt, TeParagraphState, TeReflowMetrics
+from "cache_rows.lsrk" import TeSavedLine, TeRestartKey, te_cache_line, te_cache_match
+from "prepared_refs.lsrk" import TeCoreLease, te_core_publish, te_core_acquire, te_core_drop
+
+record TeEditAnchor:
+	start: u32
+	end: u32
+	flat: u32
+	block: i32
+
+record TeEditPlan:
+	begin: u32
+	window: u32
+	stop: u32
+	start: u32
+	finish: u32
+	dirty: u32
+	size: u32
+	source: u32
+	flat: u32
+	block: i32
+	limit: u32
+	delta: u64
+	flat_delta: u64
+	block_delta: i32
+	rebuild: u32
+	staged: u32
+	balanced: u32
+	plaintext: u32
+	bands: u32
+	epoch: u64
+
+fn te_edit_build(epoch: u64, rich,excluded: bool) -> TeParagraphState:
+	var styled: u32=0xffffffff
+	if rich: styled=0
+	return TeParagraphState(text: 0, styles: 0, styled:, settings: 0, epoch:, lines: 0, cache: 0, had_exclusions: as_u8(as_u32(excluded)), environment: 0xffffffff, balance: 0xffffffff)
+
+fn te_edit_balance(wrap, excluded: bool) -> bool:
+	return wrap and not excluded
+
+fn te_edit_locate(rows: Arena[TeEditAnchor], byte: u32, suffix: bool) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let r=rows.at(mid)
+		var edge=r.end
+		if suffix: edge=r.start
+		if edge<=byte: lo=mid+1
+		else: hi=mid
+	if not suffix and lo>0 and lo==rows.len: return lo-1
+	return lo
+
+fn te_edit_limit(rows: Arena[TeEditAnchor], saved: Arena[TeSavedLine], edit job: TeEditPlan) -> bool:
+	facets no_gc, fuel
+	let n=rows.len
+	if n!=saved.len: return false
+	while job.window<n and (job.plaintext!=0 or saved.at(job.window).valid==0):
+		job.window+=1
+	job.limit=job.size
+	if job.window<n:
+		let shifted=as_u64(rows.at(job.window).start)+%job.delta
+		if shifted>as_u64(job.size): return false
+		job.limit=as_u32(shifted)
+	return job.source<=job.start and job.finish<=job.limit
+
+// Phase one runs only after te_edit_admit. Revisions are IDs in the
+// environment owner's domain. Absence never certifies equal exclusions.
+fn te_paragraph_state_apply_in_environment(state: TeParagraphState, receipt: TeEditReceipt, rows: Arena[TeEditAnchor], saved: Arena[TeSavedLine], size, length, left, right: u32, revision: u32, excluded, local: bool, cap: u64, wrap, plaintext: bool, edit job: TeEditPlan) -> bool:
+	facets no_gc, fuel
+	if receipt.epoch<=state.epoch or receipt.start>receipt.end or receipt.end>size: return false
+	let kept=size-(receipt.end-receipt.start)
+	if length>0xffffffff-kept or saved.len!=rows.len: return false
+	let geometry=(state.had_exclusions!=0)!=excluded or (excluded and (state.environment==0xffffffff or state.environment!=revision))
+	let balanced=state.balance!=0xffffffff and te_edit_balance(wrap:, excluded:)
+	let staged=not local or cap<4
+	let rebuild=geometry or balanced or staged
+	let n=rows.len
+	var touched=left
+	if receipt.start<touched: touched=receipt.start
+	if right>size: return false
+	var dirty=right
+	if receipt.end>dirty: dirty=receipt.end
+	var begin=te_edit_locate(rows:, byte: touched, suffix: false)
+	if begin>0: begin-=1
+	if rebuild or plaintext: begin=0
+	while begin>0 and saved.at(begin).valid==0:
+		begin-=1
+	let suffix=te_edit_locate(rows:, byte: dirty, suffix: true)
+	let window=te_edit_span(begin: as_u64(begin), at: as_u64(suffix), n: as_u64(n), rebuild:, grow: false)
+	job.begin=begin
+	job.window=as_u32(window)
+	job.stop=n
+	job.start=receipt.start
+	job.finish=receipt.start+length
+	job.dirty=dirty-receipt.end+job.finish
+	job.size=kept+length
+	job.delta=as_u64(job.finish)-%as_u64(receipt.end)
+	job.flat_delta=0
+	job.block_delta=0
+	job.source=0
+	job.flat=0
+	job.block=0
+	if begin>0:
+		let p=rows.at(begin)
+		job.source=p.start
+		job.flat=p.flat
+		job.block=p.block
+	job.rebuild=as_u32(rebuild)
+	job.staged=as_u32(staged)
+	job.balanced=as_u32(balanced)
+	job.plaintext=as_u32(plaintext)
+	job.bands=as_u32(excluded)
+	job.epoch=receipt.epoch
+	return te_edit_limit(rows:, saved:, edit job:)
+
+fn te_edit_scalars(text: Slice[u8], start,end: u32) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	for i in start..<end:
+		if (text[i]&192)!=128: n+=1
+	return n
+
+fn te_edit_measure(job: TeEditPlan, text: Slice[u8], edit m: TeReflowMetrics) -> bool:
+	facets no_gc, fuel
+	if text.len!=job.size or job.limit>text.len: return false
+	m.existing_cp_in_windows+=te_edit_scalars(text:, start: job.source, end: job.start)
+	m.existing_cp_in_windows+=te_edit_scalars(text:, start: job.finish, end: job.limit)
+	m.new_cp_in_windows+=te_edit_scalars(text:, start: job.start, end: job.finish)
+	return true
+
+// The Rust binary search chooses the last equal start. At a candidate
+// boundary ask for the new restart only after cheaper conditions pass.
+fn te_edit_candidate(rows: Arena[TeEditAnchor], saved: Arena[TeSavedLine], job: TeEditPlan, start,end: u32, edit m: TeReflowMetrics) -> u32:
+	facets no_gc, fuel
+	if start<job.start or start>=job.finish: m.existing_lines_revisited+=1
+	else: m.new_lines_emitted+=1
+	if end<job.dirty or end==job.limit or job.rebuild!=0: return rows.len
+	let old=as_u64(end)-%job.delta
+	if old>0xffffffff: return rows.len
+	let after=te_edit_locate(rows:, byte: as_u32(old), suffix: true)
+	if after==0: return rows.len
+	let j=after-1
+	if as_u64(rows.at(j).start)!=old: return rows.len
+	if not te_edit_inside(begin: as_u64(job.begin), window: as_u64(job.window), j: as_u64(j)): return rows.len
+	if saved.at(j).valid==0: return rows.len
+	return j
+
+fn te_edit_accept(rows: Arena[TeEditAnchor], saved: Arena[TeSavedLine], edit job: TeEditPlan, at,flat: u32, block: i32, key: TeRestartKey) -> bool:
+	if at>=rows.len or at>=saved.len or at<=job.begin or at>=job.window: return false
+	let old=rows.at(at)
+	if job.bands!=0 and old.block!=block: return false
+	if not te_cache_match(rows: saved, index: as_u64(at), epoch: saved.at(at).epoch, key:): return false
+	job.stop=at
+	job.flat_delta=as_u64(flat)-%as_u64(old.flat)
+	job.block_delta=lu_sub(a: block, b: old.block)
+	return true
+
+fn te_edit_retry(rows: Arena[TeEditAnchor], saved: Arena[TeSavedLine], edit job: TeEditPlan) -> bool:
+	facets no_gc, fuel
+	if job.window>=rows.len or job.stop!=rows.len: return false
+	job.window=as_u32(te_edit_span(begin: as_u64(job.begin), at: as_u64(job.window), n: as_u64(rows.len), rebuild: false, grow: true))
+	return te_edit_limit(rows:, saved:, edit job:)
+
+record TeEditSnapshot:
+	last: u32
+	before: u32
+	flags: u32
+
+// BreakState has exactly three packed words. Compare all of them before
+// reusing a row ID. No hash collision may permit a suffix join.
+fn te_edit_intern(edit states: Arena[TeEditSnapshot], key: Slice[u32], at: u32) -> u32:
+	facets no_gc, fuel
+	let n=states.len
+	for i in 0..<n:
+		let row=states.at(i)
+		if row.last==key[at] and row.before==key[at+1] and row.flags==key[at+2]: return i
+	if not states.push(TeEditSnapshot(last: key[at], before: key[at+1], flags: key[at+2])): return 0xffffffff
+	return n
+
+fn te_edit_key(edit states: Arena[TeEditSnapshot], key: Slice[u32]) -> TeRestartKey:
+	facets no_gc, fuel
+	if key.len!=11: return TeRestartKey(bidi: 0, breaker: 0, lookahead: 0, script: 0, next: 0, previous: 0, boxes: 0)
+	let breaker=te_edit_intern(edit states:, key:, at: 5)
+	let lookahead=te_edit_intern(edit states:, key:, at: 8)
+	return TeRestartKey(bidi: key[0], breaker:, lookahead:, script: key[1], next: key[2], previous: key[3], boxes: key[4])
+
+fn te_edit_hold(edit leases: Arena[TeCoreLease], edit saved: Arena[TeSavedLine], edit rows: Arena[TeEditAnchor], core: u32, epoch: u64, start,end: u32, point: TeEditAnchor, valid: bool, key: TeRestartKey) -> bool:
+	if key.breaker==0xffffffff or key.lookahead==0xffffffff or point.start>point.end: return false
+	if te_core_acquire(edit rows: leases, slot: core)==0xffffffff: return false
+	if te_cache_line(edit rows: saved, epoch:, core:, start:, end:, valid:, key:):
+		if rows.push(point): return true
+		saved.pop()
+	let dropped=te_core_drop(edit rows: leases, slot: core, owner: false)
+	return false
+
+fn te_edit_retire(edit leases: Arena[TeCoreLease], edit released: Arena[TeEditIndex], slot: u32, owner_hold: bool) -> bool:
+	// Reserve the possible release before dropping the final ref.
+	if not released.push(TeEditIndex(value: slot)): return false
+	let code=te_core_drop(edit rows: leases, slot:, owner: owner_hold)
+	if code!=2: released.pop()
+	return code!=0
+
+fn te_edit_discard(edit leases: Arena[TeCoreLease], edit released: Arena[TeEditIndex], edit saved: Arena[TeSavedLine], edit rows: Arena[TeEditAnchor], core: u32) -> bool:
+	facets no_gc, fuel
+	while saved.len>0:
+		if not te_edit_retire(edit leases:, edit released:, slot: saved.at(saved.len-1).core, owner_hold: false): return false
+		saved.pop()
+		rows.pop()
+	return te_edit_retire(edit leases:, edit released:, slot: core, owner_hold: true)
+
+// Stage the displaced suffix before overwriting any of its rows.
+// Existing suffix holds transfer intact. New cells have already acquired
+// the prepared generation. Reserve growth before unlinking the old span.
+fn te_edit_reserve(edit rows: Arena[TeEditAnchor], edit saved: Arena[TeSavedLine], edit next_rows: Arena[TeEditAnchor], edit next_saved: Arena[TeSavedLine], edit released: Arena[TeEditIndex], job: TeEditPlan) -> bool:
+	facets no_gc, fuel
+	let n=rows.len
+	if job.begin>job.stop or job.stop>n or n!=saved.len or next_saved.len!=next_rows.len: return false
+	for i in job.stop..<n:
+		let old=rows.at(i)
+		let start=as_u64(old.start)+%job.delta
+		let end=as_u64(old.end)+%job.delta
+		let flat=as_u64(old.flat)+%job.flat_delta
+		if start>0xffffffff or end>0xffffffff or flat>0xffffffff: return false
+		if not next_rows.push(TeEditAnchor(start: as_u32(start), end: as_u32(end), flat: as_u32(flat), block: lu_add(a: old.block, b: job.block_delta))): return false
+		if not next_saved.push(saved.at(i)): return false
+	if next_rows.len>0xffffffff-job.begin: return false
+	let total=job.begin+next_rows.len
+	// Guarantee enough space for every possible final release.
+	for i in job.begin..<job.stop:
+		if not released.push(TeEditIndex(value: 0)): return false
+	if not released.push(TeEditIndex(value: 0)): return false
+
+	while rows.len<total:
+		let i=rows.len-job.begin
+		if not rows.push(next_rows.at(i)) or not saved.push(next_saved.at(i)): return false
+	return true
+
+// Stage the displaced suffix before overwriting any of its rows.
+// Existing suffix holds transfer intact. New cells have already acquired
+// the prepared generation. Reserve growth before unlinking the old span.
+fn te_edit_publish(edit rows: Arena[TeEditAnchor], edit saved: Arena[TeSavedLine], edit next_rows: Arena[TeEditAnchor], edit next_saved: Arena[TeSavedLine], edit leases: Arena[TeCoreLease], edit released: Arena[TeEditIndex], job: TeEditPlan, core: u32) -> bool:
+	facets no_gc, fuel
+	let n=rows.len
+	if job.begin>job.stop or job.stop>n or n!=saved.len or next_saved.len!=next_rows.len: return false
+	let staged=next_rows.len
+	let boundary=released.len
+	let ok=te_edit_reserve(edit rows:, edit saved:, edit next_rows:, edit next_saved:, edit released:, job:)
+	while released.len>boundary:
+		released.pop()
+	if not ok:
+		while rows.len>n:
+			rows.pop()
+		while saved.len>n:
+			saved.pop()
+		while next_rows.len>staged:
+			next_rows.pop()
+		while next_saved.len>staged:
+			next_saved.pop()
+		return false
+	let total=job.begin+next_rows.len
+	for i in job.begin..<job.stop:
+		if not te_edit_retire(edit leases:, edit released:, slot: saved.at(i).core, owner_hold: false): return false
+	if not te_edit_retire(edit leases:, edit released:, slot: core, owner_hold: true): return false
+	while rows.len>total:
+		rows.pop()
+		saved.pop()
+	while next_rows.len>0:
+		let i=next_rows.len-1
+		rows[job.begin+i]=next_rows.at(i)
+		saved[job.begin+i]=next_saved.at(i)
+		next_rows.pop()
+		next_saved.pop()
+	return true

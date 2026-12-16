@@ -1,14 +1,13 @@
 # Native game host port
 
-The port remains partial. The full crate check passed on Update 7.
-K now owns more state, collection operations and failure handling
-in all 19 partial files. No row was promoted. The current build still
-requires the Rust host. [Coverage](coverage.csv) lists each Rust file
-once and [blockers](BLOCKERS.md) give the affected line ranges and
-reproducer for each open implementation interface.
+The clean macOS arm64 check passed. The port is partial. Eleven
+implementation files are complete and 19 still share work with Rust.
+No row was promoted. [Coverage](coverage.csv) lists each Rust file
+once. [Blockers](BLOCKERS.md) lists the affected line ranges,
+reproducers and failure logs. Linux x86-64 execution remains unverified.
 
 The branch is lane/game-native under examples/exact3/game/native.
-The 44 tested implementation modules and types.lsrk contain 2,288
+The 44 tested implementation modules and types.lsrk contain 2,290
 lines of local K. See the [interface and scaffolding counts](README.md).
 The inventory covers 69 files and 21,873 physical Rust lines. The
 line totals include the unported portions of partial files.
@@ -38,36 +37,44 @@ files. The ten replayed files account for 99 Rust tests.
 | wharf-metal, wharf-vulkan | Shader-key prefix and pin verification, exact Metal refusals and the validated Vulkan digest |
 | window/pointer | Bit-preserving wheel conversion for NaN scales, including signaling payloads |
 
-## Verification
+## Pre-audit verification
 
-Laser 3214567e49a7c269f30b969994aa3e2fde1541a2 and Exact3
-fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f ran with rustc 1.100.1
-(20ddd0171 2026-11-25) on arm64 macOS with Xcode 27.1. Run
-`./check.sh` from the crate with the lane environment. See the
-[evidence](evidence.json), [required calls](oracle/scope.tsv),
-[observed calls](oracle/cases.tsv) and [research notes](research.md).
-
-- Native and wasm32 release builds passed with Lean. The native
-  report contains 318 functions, 1,456 approvals and 850 residual
-  checks. No wasm executor ran. All six base files match snapshot 007.
-- All 2,490 tests passed under native optimization, ASan/UBSan
-  and Pilot. These include 2,421 regenerated Rust vectors. The
-  linked stock library matched 417 cases. Generated runs covered
-  23.1 million inputs and ten PNGs across the extracted Rust
-  routines and collection models. The audit verified inventory,
-  vendor identity, test counts and runtime requirements.
-- All 69 main seeded faults were rejected. The cursor retry passed
-  121/121 on the original and 120/121 with the fault. The separate
-  [sample ledger](oracle/mutation-pins.tsv) covers all 44 modules.
-  The 21 changed modules rejected 130 of 131 sampled faults. The
-  remaining shift over an empty range is equivalent. The ledger
-  identifies older samples that span compiler rollouts.
-- Disabling all 119 wrappers removed all 84 required traces.
-  The native tests reached 84 distinct K entries. The audit also
-  requires both held-action conversions in the same reload test and
-  gn_capture in the guide's end-to-end test. Eleven launcher probes
-  covered missing bundles, directories, an untrusted pin and platform
-  refusals. The native adapter library emitted ten compiler warnings.
+1. The installed compiler was Laser 3214567e49a7c269f30b969994aa3e2fde1541a2
+   (Update 7). Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f ran with
+   rustc 1.100.1 (20ddd0171 2026-11-25). All 2,492 tests passed in native,
+   ASan/UBSan and Pilot runs, including 2,421 regenerated Rust vectors.
+   The linked Rust library matched 417 cases. Seeded comparisons
+   covered 23.1 million inputs and ten PNGs. See [evidence](evidence.json).
+2. I ran `./check.sh` in a git archive of c9ab88584dad246c8d6bb068242f92eac568e9ca
+   with the runner and K sources used here. All 378 files under this
+   directory retained their hashes and modification times. The runner
+   writes fresh evidence and traces to `$CARGO_TARGET_DIR/game-native/`.
+   [Instructions](README.md) list the environment. Linux Vulkan,
+   interactive windows and ignored tests remain outside this result.
+3. With RUST_TREE, EXACT3_BASE and lane variables unset, `./check.sh build`
+   verified and built native and wasm32 release artifacts without rustc.
+   Lean recorded 1,456 approvals and 852 residual checks across 318
+   functions. No wasm executor ran. All six base imports match snapshot 007.
+4. The [entry table](oracle/entry-rungs.tsv) credits only the 86
+   [required entries](oracle/scope.tsv) observed at runtime. The other 33
+   exports are conservatively listed at rung 1. The [case log](oracle/cases.tsv)
+   has 225 rows. Eleven launcher probes include missing bundles,
+   directories, an untrusted pin and platform refusals. Early returns
+   removed all required calls. Result substitution was detected at
+   each of the 119 generated bindings in isolated trials.
+5. The inventory above counts newline bytes. Test files receive only
+   replay or untouched status. The check verifies compiler identity
+   against the ABI and records the Rust version from the executed tool.
+6. The Atlas counter matched Rust under all four combinations of overflow
+   checking and debug assertions. Tests cover refusal priority and
+   boundaries. See [research](research.md) for length limits, remaining
+   Rust ownership and the scope of these comparisons.
+7. All 69 built-in faults were rejected. The five changed modules rejected
+   31 of 31 new kmutate faults. The [ledger](oracle/mutation-pins.tsv)
+   retains older samples for unchanged modules, including uncertain pin
+   windows. Across the 44 current samples there were 367 rejections, two
+   survivors and one timeout. A regression covers PNG, the key shift is
+   [equivalent](mutation-survivors.tsv) and pacing has separate coverage.
 
 | Unmodified Cargo suite | Passed | Failed | Ignored |
 | --- | ---: | ---: | ---: |
@@ -76,18 +83,18 @@ fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f ran with rustc 1.100.1
 | exact-game-guide | 22 | 0 | 0 |
 | Total | 300 | 0 | 23 |
 
-The pre-edit run on 335a4d45 failed the final vendor audit after
-GDReader changed. The file was refreshed verbatim. The first strict
-Update 7 wheel comparison found 528 NaN scale mismatches. The K fix
-preserves payloads in integer form. All two million wheel cases now
-match by bits. Failure logs and regression probes remain available.
+Four sound tests hit the watchdog in the pre-edit and first archive
+runs. The stock suite passed all 37 active tests. Side by side, the
+two quiet binaries each passed all four tests in about 157 seconds.
+In the refreshed archive those four tests passed in 81.98 seconds
+with the original watchdog and test bodies. See [logs](BLOCKERS.md).
 
 ## Timing and memory
 
-All 11 [final measurements](oracle/bench_update7.csv) agreed on
+All 11 [final measurements](oracle/bench_refresh.csv) agreed on
 the frame metrics. Median time per 100 images of 256 by 128 pixels
-was 109.0 ms in Rust, 790.6 ms in K and 143.2 ms in the Rust control.
-The median of the paired K/Rust ratios was 8.71. Shared-machine
+was 87.5 ms in Rust, 505.4 ms in K and 71.9 ms in the Rust control.
+The median of the paired K/Rust ratios was 5.00. Shared-machine
 load varied considerably. The histogram alone occupies 2,048 bytes
 in Rust and 1,024 in K. This does not measure process memory.
 
@@ -108,6 +115,6 @@ release-only cases still need runtime qualification.
 The aggregate `npm run check` timed out. All four checks passed
 individually. The repository budgets passed in seven categories,
 the caps tests passed 22/22 and issue format passed. The final
-standalone reference check covered 337 LLP documents and 2,305
-references in 60,882 files with no errors or unchecked references.
+standalone reference check covered 337 LLP documents and 2,371
+references in 66,338 files with no errors or unchecked references.
 The command output is in [BLOCKERS.md](BLOCKERS.md).

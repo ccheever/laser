@@ -20,8 +20,8 @@
     "charge",
     "clear_path",
     "clearance",
-    "closest",
     "compound",
+    "cover",
     "cross",
     "displacement",
     "drift",
@@ -56,8 +56,8 @@
     "rotate",
     "search_step",
     "seed",
+    "separating_axis",
     "sleep",
-    "support",
     "sweep_motion",
     "sweep_patch",
     "sync",
@@ -78,6 +78,30 @@
         "capture",
         "window",
         "lane"
+      ]
+    ],
+    [
+      "unit",
+      "support_tests::loads::accelerating_press_preserves_the_dynamic_order",
+      [
+        "separating_axis"
+      ]
+    ],
+    [
+      "unit",
+      "sweep_families::generated::saving_each_tick_preserves_the_front_and_the_held_trajectory",
+      [
+        "cover"
+      ]
+    ]
+  ],
+  "nested": [
+    [
+      "unit",
+      "support_tests::loads::accelerating_press_preserves_the_dynamic_order",
+      [
+        "closest",
+        "support"
       ]
     ]
   ]

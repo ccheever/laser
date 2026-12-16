@@ -39,7 +39,7 @@ fn main(){
     }
     for present in [true,false] {
         for len in [0u64,1,u64::MAX] {
-            for (product,selected,canvas) in [(true,false,false),(false,false,false),(false,true,false),(false,true,true),(false,false,true)] {
+            for (product,selected,canvas) in [(true,false,false),(true,true,false),(true,false,true),(true,true,true),(false,false,false),(false,true,false),(false,true,true),(false,false,true)] {
                 let path=if !present || len==0 {0} else if product {1} else if canvas {3} else if selected {2} else {1};
                 case!(apple_text_create_styled,path,present,len,product,selected,canvas);
             }

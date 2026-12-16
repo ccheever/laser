@@ -21,8 +21,6 @@
 
     pub(crate) fn finish_indices(&mut self) {
         self.cells.shrink_to_fit();
-        self.sources.shrink_to_fit();
-        self.cell_styles.shrink_to_fit();
         let n = u32::try_from(self.cells.len()).unwrap();
         let len = u32::try_from(self.text.len()).unwrap();
         if engine_k::te_flow_needs_indices(len, n).unwrap() {
@@ -33,14 +31,22 @@
     }
 
     pub fn styles_valid(&self, styles: &[TextStyle]) -> bool {
-        engine_k::te_flow_styles_valid(
-            &self.cell_styles, self.cells.len().try_into().unwrap(), styles.len().try_into().unwrap()
-        ).unwrap()
+        let available=styles.len().try_into().unwrap();
+        if self.columns.flags&2==0 {
+            return engine_k::te_flow_styles_valid(&[],self.cells.len().try_into().unwrap(),available).unwrap();
+        }
+        self.columns.pages(|page| {
+            let mut styles=[0;128];
+            for (slot,row) in styles.iter_mut().zip(page.chunks_exact(5)) { *slot=row[4]; }
+            let n=page.len()/5;
+            engine_k::te_flow_styles_valid(&styles[..n],n as u32,available).unwrap()
+        })
     }
     pub fn index(&self, byte: usize) -> usize {
         engine_k::te_flow_index(self.text.as_bytes(), self.cells.len().try_into().unwrap(),
             byte.try_into().unwrap_or(u32::MAX), &self.indices).unwrap() as usize
     }
     pub fn style(&self, i: usize) -> usize {
-        engine_k::te_flow_style(&self.cell_styles, i.try_into().unwrap_or(u32::MAX)).unwrap() as usize
+        if self.columns.flags&2!=0 { return self.columns.row(i)[4] as usize; }
+        engine_k::te_flow_style(&[], i.try_into().unwrap_or(u32::MAX)).unwrap() as usize
     }

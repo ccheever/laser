@@ -1,0 +1,42 @@
+462e266a1f3271b55d1888bebd959b99013b4041469703bf8e92a42d1578f6f2
+file	line	class	was	became	result	seconds	source
+output.lsrk	8	1	op==256	false	refused	3	if op==256:
+output.lsrk	8	1	==	!=	refused	3	if op==256:
+output.lsrk	9	1	<	<=	refused	3	if tag<8 or tag>13: return 0xffffffffffffffff
+output.lsrk	9	1	>	>=	refused	3	if tag<8 or tag>13: return 0xffffffffffffffff
+output.lsrk	9	1	or	and	refused	3	if tag<8 or tag>13: return 0xffffffffffffffff
+output.lsrk	11	1	n< -1	false	refused	3	if n< -1: return as_u64(-2-n)
+output.lsrk	11	1	n< -1	true	refused	3	if n< -1: return as_u64(-2-n)
+output.lsrk	13	1	op==257 and tag==24	false	refused	3	if op==257 and tag==24:
+output.lsrk	13	1	==	!=	refused	3	if op==257 and tag==24:
+output.lsrk	13	1	and	or	refused	3	if op==257 and tag==24:
+output.lsrk	13	1	op==257 and tag==24	true	refused	3	if op==257 and tag==24:
+output.lsrk	13	1	==	!=	refused	3	if op==257 and tag==24:
+output.lsrk	15	1	op==258 and tag==5	false	refused	3	if op==258 and tag==5: return ks_len_capped(basis: f32_from_bits(b),n: f32_from_bits(a),edit dst:)
+output.lsrk	15	1	and	or	refused	3	if op==258 and tag==5: return ks_len_capped(basis: f32_from_bits(b),n: f32_from_bits(a),edit dst:)
+output.lsrk	15	1	==	!=	refused	3	if op==258 and tag==5: return ks_len_capped(basis: f32_from_bits(b),n: f32_from_bits(a),edit dst:)
+output.lsrk	16	1	==	!=	refused	3	if op==259 and (tag==6 or tag==7) and num_utf8(text): return num_bytes(edit dst:,pos: 0,s: text)
+output.lsrk	16	1	op==259 and (tag==6 or tag==7) and num_utf8(text)	true	refused	5	if op==259 and (tag==6 or tag==7) and num_utf8(text): return num_bytes(edit dst:,pos: 0,s: text)
+output.lsrk	16	1	and	or	refused	3	if op==259 and (tag==6 or tag==7) and num_utf8(text): return num_bytes(edit dst:,pos: 0,s: text)
+output.lsrk	16	1	and	or	refused	3	if op==259 and (tag==6 or tag==7) and num_utf8(text): return num_bytes(edit dst:,pos: 0,s: text)
+output.lsrk	16	1	or	and	refused	3	if op==259 and (tag==6 or tag==7) and num_utf8(text): return num_bytes(edit dst:,pos: 0,s: text)
+output.lsrk	16	1	op==259 and (tag==6 or tag==7) and num_utf8(text)	false	refused	3	if op==259 and (tag==6 or tag==7) and num_utf8(text): return num_bytes(edit dst:,pos: 0,s: text)
+output.lsrk	16	1	==	!=	refused	3	if op==259 and (tag==6 or tag==7) and num_utf8(text): return num_bytes(edit dst:,pos: 0,s: text)
+output.lsrk	27	1	<	<=	refused	0	for j in 0..<KS_ROWS_EDGES.len:
+output.lsrk	28	1	KS_ROWS_EDGES[j]!=124	true	refused	3	if KS_ROWS_EDGES[j]!=124: continue
+output.lsrk	28	1	!=	==	refused	3	if KS_ROWS_EDGES[j]!=124: continue
+output.lsrk	28	1	KS_ROWS_EDGES[j]!=124	false	refused	4	if KS_ROWS_EDGES[j]!=124: continue
+output.lsrk	29	1	current==selected	false	refused	3	if current==selected: return num_bytes(edit dst:,pos: 0,s: KS_ROWS_EDGES.take(j).tail(first))
+output.lsrk	29	1	current==selected	true	refused	3	if current==selected: return num_bytes(edit dst:,pos: 0,s: KS_ROWS_EDGES.take(j).tail(first))
+output.lsrk	38	1	action==4	true	refused	3	if action==4: return tag<=2 and ((ks_rows_height(tag:,bits: a,font: 0.0)>>32)&1)!=0
+output.lsrk	38	1	action==4	false	refused	4	if action==4: return tag<=2 and ((ks_rows_height(tag:,bits: a,font: 0.0)>>32)&1)!=0
+output.lsrk	38	1	==	!=	refused	3	if action==4: return tag<=2 and ((ks_rows_height(tag:,bits: a,font: 0.0)>>32)&1)!=0
+output.lsrk	38	1	<=	<	refused	3	if action==4: return tag<=2 and ((ks_rows_height(tag:,bits: a,font: 0.0)>>32)&1)!=0
+output.lsrk	38	1	!=	==	refused	3	if action==4: return tag<=2 and ((ks_rows_height(tag:,bits: a,font: 0.0)>>32)&1)!=0
+output.lsrk	38	1	and	or	refused	3	if action==4: return tag<=2 and ((ks_rows_height(tag:,bits: a,font: 0.0)>>32)&1)!=0
+output.lsrk	39	1	action==6	true	refused	3	if action==6: return (ks_rows_dim(tag:,a:,b:,treePercent: false)&1)!=0
+output.lsrk	39	1	false	true	SURVIVED	4	if action==6: return (ks_rows_dim(tag:,a:,b:,treePercent: false)&1)!=0
+output.lsrk	39	1	==	!=	refused	3	if action==6: return (ks_rows_dim(tag:,a:,b:,treePercent: false)&1)!=0
+output.lsrk	39	1	action==6	false	refused	4	if action==6: return (ks_rows_dim(tag:,a:,b:,treePercent: false)&1)!=0
+output.lsrk	39	1	!=	==	refused	3	if action==6: return (ks_rows_dim(tag:,a:,b:,treePercent: false)&1)!=0
+output.lsrk	40	1	false	true	refused	3	return false

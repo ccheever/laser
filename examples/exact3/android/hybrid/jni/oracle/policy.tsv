@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+jni/policy.lsrk	5	1	and	or	refused	1	if required and ibc==0: return 8
+jni/policy.lsrk	7	1	kept!=0	true	refused	1	if kept!=0: fields=1
+jni/policy.lsrk	7	1	!=	==	refused	1	if kept!=0: fields=1
+jni/policy.lsrk	8	1	ibc!=0	false	refused	1	if ibc!=0: fields=fields|2
+jni/policy.lsrk	8	1	!=	==	refused	0	if ibc!=0: fields=fields|2
+jni/policy.lsrk	9	1	nav!=0	true	refused	1	if nav!=0: fields=fields|4
+jni/policy.lsrk	9	1	nav!=0	false	refused	1	if nav!=0: fields=fields|4
+jni/policy.lsrk	16	1	op==1	true	refused	1	if op==1:
+jni/policy.lsrk	17	1	>=	>	refused	1	if bits>=0x8000000000000000: return 1
+jni/policy.lsrk	17	1	bits>=0x8000000000000000	true	refused	1	if bits>=0x8000000000000000: return 1
+jni/policy.lsrk	19	1	==	!=	refused	1	if op==2:
+jni/policy.lsrk	19	1	op==2	true	refused	1	if op==2:
+jni/policy.lsrk	19	1	op==2	false	refused	1	if op==2:
+jni/policy.lsrk	20	1	<=	<	refused	1	if bits>=2 and bits<=0x7fffffff: return 1
+jni/policy.lsrk	20	1	bits>=2 and bits<=0x7fffffff	false	refused	1	if bits>=2 and bits<=0x7fffffff: return 1
+jni/policy.lsrk	20	1	and	or	refused	1	if bits>=2 and bits<=0x7fffffff: return 1
+jni/policy.lsrk	20	1	>=	>	refused	1	if bits>=2 and bits<=0x7fffffff: return 1
+jni/policy.lsrk	22	1	op==3	false	refused	1	if op==3: return as_u32(bits&65535)
+jni/policy.lsrk	22	1	==	!=	refused	1	if op==3: return as_u32(bits&65535)
+jni/policy.lsrk	22	1	op==3	true	refused	1	if op==3: return as_u32(bits&65535)
+jni/policy.lsrk	23	1	op==4	false	refused	1	if op==4:
+jni/policy.lsrk	23	1	op==4	true	refused	0	if op==4:
+jni/policy.lsrk	24	1	<	<=	refused	1	if bits<0x80000000: return as_u32(bits)
+jni/policy.lsrk	24	1	bits<0x80000000	true	refused	1	if bits<0x80000000: return as_u32(bits)
+jni/policy.lsrk	26	1	==	!=	refused	1	if op==5 and bits!=0: return 1
+jni/policy.lsrk	26	1	op==5 and bits!=0	false	refused	1	if op==5 and bits!=0: return 1
+jni/policy.lsrk	26	1	!=	==	refused	1	if op==5 and bits!=0: return 1
+jni/policy.lsrk	34	1	kind==1	true	refused	1	if kind==1: return 6
+jni/policy.lsrk	35	1	kind==2	true	refused	1	if kind==2: return 2
+jni/policy.lsrk	35	1	kind==2	false	refused	1	if kind==2: return 2
+jni/policy.lsrk	36	1	==	!=	refused	1	if kind==3: return 3
+jni/policy.lsrk	36	1	kind==3	true	refused	1	if kind==3: return 3
+jni/policy.lsrk	37	1	or	and	refused	1	if kind==4 or kind==5: return 4
+jni/policy.lsrk	37	1	==	!=	refused	1	if kind==4 or kind==5: return 4
+jni/policy.lsrk	37	1	==	!=	refused	1	if kind==4 or kind==5: return 4
+jni/policy.lsrk	37	1	kind==4 or kind==5	true	refused	1	if kind==4 or kind==5: return 4
+jni/policy.lsrk	38	1	and	or	refused	1	if kind==4 and index==1: return 9
+jni/policy.lsrk	38	1	kind==4 and index==1	false	refused	1	if kind==4 and index==1: return 9
+jni/policy.lsrk	38	1	kind==4 and index==1	true	refused	1	if kind==4 and index==1: return 9
+jni/policy.lsrk	38	1	==	!=	refused	1	if kind==4 and index==1: return 9

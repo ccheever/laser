@@ -178,25 +178,22 @@ def group_copy(group):
             shutil.copy2(path, parent / path.name)
         elif path.name in (*groups(), "vendor", "oracle", "shared"):
             shutil.copytree(path, parent / path.name)
+    import standalone
+    standalone.stage(parent, group)
     return parent / group
 
 
 def execute_groups(landed, mode, cache):
-    # Every reader sees the same source revision, before any evidence
-    # is collected. Two groups can overlap K replay with a Rust build.
-    # The package lease still serializes all access to the Cargo tree.
-    jobs = []
+    # The joined package and the standalone fields release both run.
+    # Do not let either one overwrite the other's evidence or archive.
+    jobs = [("joined", [sys.executable, "oracle/check.py", mode], ROOT, None)]
     for group in landed:
-        if group == "lead":
-            cmd = [sys.executable, "oracle/check.py", mode]
-            cwd = ROOT
-        else:
-            cwd = group_copy(group)
-            cmd = ["bash", "./check.sh"]
-            if mode == "audit" and (group == "navigation" or "oracle/group.py" in (cwd/"check.sh").read_text()):
-                cmd.append("audit")
-        if group != "lead":
-            (cwd / "evidence.json").unlink(missing_ok=True)
+        cwd = group_copy(group)
+        cmd = ["bash", "./check.sh"]
+        if mode == "audit" and (group in ("navigation", "lead") or
+                                "oracle/group.py" in (cwd/"check.sh").read_text()):
+            cmd.append("audit")
+        (cwd / "evidence.json").unlink(missing_ok=True)
         key = cache.key(group, joined) if cache and group != "lead" else None
         jobs.append((group,cmd,cwd,key))
 
@@ -222,8 +219,11 @@ def main():
     landed = groups()
     print("Combined hybrid release", *landed, flush=True)
     with (ROOT / "GROUPS.tsv").open() as manifest:
+        # Only the lead's own groups may publish receipts here. The
+        # coordinator can mark a separately staffed group done.
         owned = {r["group"] for r in csv.DictReader(manifest,delimiter="\t")
-                 if r["state"] in ("done","lead")}
+                 if r["state"] in ("done","lead") and
+                 r["group"] in {"motion","navigation","text","colours","dialogs","views","delta"}}
     info = {"order": landed, "checks": {}}
     failures = []
     try:
@@ -232,10 +232,17 @@ def main():
         failures.append(f"shared declarations {error}")
     for group,cmd,cwd,status,key,reused in execute_groups(landed,mode,cache):
         report = dict(command=" ".join(cmd[1:]), exit=status)
-        info["checks"][group] = report
+        if group == "joined":
+            info["joined"] = report
+        else:
+            import standalone
+            info["checks"][group] = report
+            if group in standalone.PINNED:
+                report.update(standalone=f"python3 oracle/standalone.py {group}",
+                              parent_inputs="oracle/standalone", identical_release=True)
         if status:
             failures.append(f"{group} exited {status}")
-        elif group != "lead":
+        elif group != "joined":
             path = cwd / "evidence.json"
             if not path.is_file():
                 failures.append(f"{group} did not regenerate evidence.json")
@@ -253,22 +260,40 @@ def main():
             # in the parent receipt without writing into a staffed group.
             if group in owned:
                 shutil.copyfile(path, ROOT / group / "evidence.json")
-            report.update(rung1=evidence["rung1"],
-                          bypasses=len(evidence.get("adapter",{}).get("bypass_refused",[])))
-            if "oracle/group.py" in (cwd/"check.sh").read_text():
-                report.update(vectors=evidence["replay"]["vectors"],wasm=evidence["wasm"],
-                              native=evidence["native"],faults=len(evidence["faults"]))
-            if group == "navigation":
-                if not info["checks"]["lead"]["exit"]:
-                    program = ROOT / group / "oracle/wasm.js"
-                    vectors = program.with_name("vectors.txt")
-                    cmd = ["node", program, WORK / "fields.wasm", vectors]
-                    count = int(subprocess.check_output(cmd, text=True))
-                    assert count == evidence["vectors"]
-                    report.update(joined_wasm=count, joined_command=(
-                        "node navigation/oracle/wasm.js $WORK/fields.wasm navigation/oracle/vectors.txt"))
+            report["rung1"] = evidence["rung1"]
+            if group == "lead":
+                fields = evidence["rung2"]
+                cases = evidence["cases"]
+                paired = evidence["integration"]
+                assert sum(fields["vectors"].values()) == fields["wasm"]
+                assert paired["stock"] == paired["adapter"]
+                assert paired["boundary_stock"] == paired["boundary_adapter"]
+                report.update(vectors=fields["wasm"], wasm=fields["wasm"],
+                              native=evidence["native"], faults=len(evidence["directed"]),
+                              bypasses=len(paired["bypass_refused"]),
+                              helpers=len(paired["helper_faults_refused"]),
+                              field_cases=len(cases["observations"]), tests=fields["tests"],
+                              window_tests=fields["window_tests"], contracts=cases["tests"])
+            elif group == "navigation":
                 report.update(vectors=evidence["vectors"], wasm=evidence["wasm"],
-                              native=evidence["native"], faults=len(evidence["faults"]))
+                              native=evidence["native"], faults=len(evidence["faults"]),
+                              tests=evidence["tests"], bypasses=0)
+            else:
+                report.update(vectors=evidence["replay"]["vectors"], wasm=evidence["wasm"],
+                              native=evidence["native"], faults=len(evidence["faults"]),
+                              tests=evidence["replay"]["tests"],
+                              bypasses=len(evidence["adapter"]["bypass_refused"]))
+            if group in ("lead", "navigation") and not info["joined"]["exit"]:
+                wasm = WORK / "fields.wasm"
+                program = cwd / "oracle/wasm.js"
+                vectors = program.with_name("vectors.txt")
+                args = [wasm] if group == "navigation" else []
+                cmd = ["node", program, *args, vectors]
+                count = int(subprocess.check_output(cmd, cwd=WORK, text=True))
+                assert count == report["vectors"] == report["wasm"]
+                report.update(joined_wasm=count, joined_command=(
+                    f"node {group}/oracle/wasm.js " +
+                    ("$WORK/fields.wasm " if args else "") + f"{group}/oracle/vectors.txt"))
     if failures:
         raise SystemExit("\n".join(failures))
     cmd = ["bash", "./shared/check.sh"]

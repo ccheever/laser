@@ -1,0 +1,127 @@
+from "support.lsrk" import web_turns_scripts, web_turns_failures, web_turns_unpublished, web_turns_port
+
+fn turns_span(d: Slice[u32], k, start, len: u32) -> bool:
+	facets no_gc
+	if k>=d.len/2: return false
+	return d[k*2]==start and d[k*2+1]==len
+
+// Two scripts with bodies, an empty one between them, a tag with
+// attributes and text around them.
+pub fn test_web_turns_scripts() -> bool:
+	facets fuel
+	var d: FixedArray[u32,8]=fixed_new()
+	let html=b"<p>x</p><script>ab</script><script></script><script type=\"m\">c<d</script>z"
+	if web_turns_scripts(html:, edit dst: d.as_mut_slice())!=2: return false
+	if not turns_span(d: d.as_slice(), k: 0, start: 16, len: 2): return false
+	if not turns_span(d: d.as_slice(), k: 1, start: 61, len: 3): return false
+	// No scripts, and a document that ends right after a body.
+	if web_turns_scripts(html: b"<p>no</p>", edit dst: d.as_mut_slice())!=0: return false
+	if web_turns_scripts(html: b"", edit dst: d.as_mut_slice())!=0: return false
+	if web_turns_scripts(html: b"<script>q</script>", edit dst: d.as_mut_slice())!=1: return false
+	if not turns_span(d: d.as_slice(), k: 0, start: 8, len: 1): return false
+	// dst holds one pair: the second body does not fit.
+	// Exactly two pairs of room for two bodies.
+	var d4: FixedArray[u32,4]=fixed_new()
+	if web_turns_scripts(html:, edit dst: d4.as_mut_slice())!=2: return false
+	if d4[2]!=61 or d4[3]!=3: return false
+	var d3: FixedArray[u32,3]=fixed_new()
+	var d1: FixedArray[u32,1]=fixed_new()
+	if web_turns_scripts(html:, edit dst: d3.as_mut_slice())!=-1: return false
+	if web_turns_scripts(html:, edit dst: d1.as_mut_slice())!=-1: return false
+	// The Rust unwraps: no '>' in a piece, or no "</script>" in its body.
+	if web_turns_scripts(html: b"<script", edit dst: d.as_mut_slice())!=-2: return false
+	if web_turns_scripts(html: b"<script>abc", edit dst: d.as_mut_slice())!=-2: return false
+	// The close must come before the next "<script".
+	return web_turns_scripts(html: b"<script>a<script>b</script>", edit dst: d.as_mut_slice())==-2
+
+// The first '>' of a piece opens the body, even inside an attribute
+// ("'>x" here), and a piece's body must close before the next "<script".
+pub fn test_web_turns_script_bounds() -> bool:
+	facets fuel
+	var d: FixedArray[u32,4]=fixed_new()
+	if web_turns_scripts(html: b"<script a='>'>x</script>", edit dst: d.as_mut_slice())!=1: return false
+	if not turns_span(d: d.as_slice(), k: 0, start: 12, len: 3): return false
+	if web_turns_scripts(html: b"<scriptx>y</script><script>", edit dst: d.as_mut_slice())!=-2: return false
+	if web_turns_scripts(html: b"<scriptx>y</script>", edit dst: d.as_mut_slice())!=1: return false
+	return turns_span(d: d.as_slice(), k: 0, start: 9, len: 1)
+
+fn turns_message(d: Slice[u8], at: u32, want: Slice[u8]) -> u32:
+	facets no_gc
+	if at>d.len or 4>d.len-at: return 4294967295
+	let len=as_u32(d[at])|(as_u32(d[at+1])<<8)|(as_u32(d[at+2])<<16)|(as_u32(d[at+3])<<24)
+	if len!=want.len or len>d.len-at-4: return 4294967295
+	if not d.tail(at+4).take(len).eq_at(0, want): return 4294967295
+	return at+4+len
+
+pub fn test_web_turns_failures() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,256]=fixed_new()
+	var sizes: FixedArray[u64,3]=fixed_new()
+	var ceilings: FixedArray[u64,2]=fixed_new()
+	sizes[0]=10
+	sizes[1]=21
+	sizes[2]=5
+	ceilings[0]=10
+	ceilings[1]=20
+	let n=web_turns_failures(name: b"todo", sizes: sizes.as_slice(), ceilings: ceilings.as_slice(), edit dst: buf.as_mut_slice())
+	if n<0: return false
+	var at=turns_message(d: buf.as_slice(), at: 0, want: b"todo: 3 scripts exceed the 2 recorded")
+	at=turns_message(d: buf.as_slice(), at:, want: b"todo: script 2 uses 21 B Brotli, limit 20 B")
+	if at!=as_u32(n): return false
+	// Equal sizes pass; no ceilings and no sizes give nothing.
+	if web_turns_failures(name: b"x", sizes: sizes.as_slice().take(1), ceilings: ceilings.as_slice(), edit dst: buf.as_mut_slice())!=0: return false
+	if web_turns_failures(name: b"x", sizes: sizes.as_slice().take(0), ceilings: ceilings.as_slice().take(0), edit dst: buf.as_mut_slice())!=0: return false
+	// Wide sizes print every digit.
+	sizes[0]=18446744073709551615
+	ceilings[0]=0
+	let w=web_turns_failures(name: b"", sizes: sizes.as_slice().take(1), ceilings: ceilings.as_slice().take(1), edit dst: buf.as_mut_slice())
+	if w<0 or turns_message(d: buf.as_slice(), at: 0, want: b": script 1 uses 18446744073709551615 B Brotli, limit 0 B")!=as_u32(w): return false
+	// The first message (41 bytes with its length) fills the buffer
+	// exactly; the second has no room.
+	var exact: FixedArray[u8,41]=fixed_new()
+	sizes[0]=10
+	ceilings[0]=10
+	if web_turns_failures(name: b"todo", sizes: sizes.as_slice(), ceilings: ceilings.as_slice(), edit dst: exact.as_mut_slice())!=-1: return false
+	if turns_message(d: exact.as_slice(), at: 0, want: b"todo: 3 scripts exceed the 2 recorded")!=41: return false
+	// A short buffer.
+	var small: FixedArray[u8,40]=fixed_new()
+	return web_turns_failures(name: b"todo", sizes: sizes.as_slice(), ceilings: ceilings.as_slice(), edit dst: small.as_mut_slice())==-1
+
+pub fn test_web_turns_unpublished() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,80]=fixed_new()
+	let reason=b"an origin collection: the web build carries no collection port"
+	let n=web_turns_unpublished(source: b"apps/notebook/app.contract", edit dst: buf.as_mut_slice())
+	if n!=as_i64(reason.len) or not buf.as_slice().take(reason.len).eq_at(0, reason): return false
+	if web_turns_unpublished(source: b"apps/notebook-auth/app.contract", edit dst: buf.as_mut_slice())!=n: return false
+	if web_turns_unpublished(source: b"contract/corpus/origin-collection-set.contract", edit dst: buf.as_mut_slice())!=n: return false
+	if web_turns_unpublished(source: b"contract/corpus/origin-collection.contract", edit dst: buf.as_mut_slice())!=n: return false
+	// Path equality: repeated separators, "." components and a trailing
+	// separator do not matter; a leading "./", a root or ".." do.
+	if web_turns_unpublished(source: b"apps//notebook/./app.contract/", edit dst: buf.as_mut_slice())!=n: return false
+	if web_turns_unpublished(source: b"./apps/notebook/app.contract", edit dst: buf.as_mut_slice())!=0: return false
+	if web_turns_unpublished(source: b"/apps/notebook/app.contract", edit dst: buf.as_mut_slice())!=0: return false
+	if web_turns_unpublished(source: b"apps/notebook/../notebook/app.contract", edit dst: buf.as_mut_slice())!=0: return false
+	if web_turns_unpublished(source: b"apps/notebook/app.contrac", edit dst: buf.as_mut_slice())!=0: return false
+	if web_turns_unpublished(source: b"apps/notebook/app.contract/x", edit dst: buf.as_mut_slice())!=0: return false
+	if web_turns_unpublished(source: b"apps/notebooks/app.contract", edit dst: buf.as_mut_slice())!=0: return false
+	if web_turns_unpublished(source: b"", edit dst: buf.as_mut_slice())!=0: return false
+	// A lone ".", "./", a one-letter first component and a hidden name.
+	if web_turns_unpublished(source: b".", edit dst: buf.as_mut_slice())!=0: return false
+	if web_turns_unpublished(source: b"./", edit dst: buf.as_mut_slice())!=0: return false
+	if web_turns_unpublished(source: b"a/apps/notebook/app.contract", edit dst: buf.as_mut_slice())!=0: return false
+	if web_turns_unpublished(source: b".x/apps/notebook/app.contract", edit dst: buf.as_mut_slice())!=0: return false
+	if web_turns_unpublished(source: b"./apps//notebook/app.contract", edit dst: buf.as_mut_slice())!=0: return false
+	if web_turns_unpublished(source: b"apps/notebook/./app.contract/.", edit dst: buf.as_mut_slice())!=n: return false
+	var tiny: FixedArray[u8,10]=fixed_new()
+	return web_turns_unpublished(source: b"apps/notebook/app.contract", edit dst: tiny.as_mut_slice())==-1
+
+pub fn test_web_turns_port() -> bool:
+	facets fuel
+	let prefix=b"this target cannot open the origin collection"
+	if not web_turns_port(id: b"web.input-invalid", message: prefix): return false
+	if not web_turns_port(id: b"web.input-invalid", message: b"this target cannot open the origin collection: notebook"): return false
+	if web_turns_port(id: b"web.input-invalid", message: b"this target cannot open the origin collectio"): return false
+	if web_turns_port(id: b"web.input-invalid.x", message: prefix): return false
+	if web_turns_port(id: b"web.input-invali", message: prefix): return false
+	return not web_turns_port(id: b"web.input-invalie", message: prefix)

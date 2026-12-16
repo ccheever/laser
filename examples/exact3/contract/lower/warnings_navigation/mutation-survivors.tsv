@@ -1,0 +1,3 @@
+file	line	was	became	reason
+launch.lsrk	214	function!=0	true	Only an unresolved call changes path. Its body is row zero. Entering the next plane at start=end=0 reads the zero slot immediately, masks to zero and returns to the same caller. Row zero never receives a value. The level guard still bounds the arrays. The original unresolved call also stores zero.
+screens.lsrk	96	w[a]==50	true	The mark read at a+4 is set only on a state row by cl_wn_reads. Nonstate slots begin and remain zero. Clearing mark 2 on an extra row also writes zero, and only state rows are queried for marks 1 and 2.

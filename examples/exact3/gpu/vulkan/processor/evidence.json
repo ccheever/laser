@@ -1,13 +1,13 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Darwin arm64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "lean": {
-    "approved": 29,
-    "total": 54,
-    "residual": 25,
-    "sha256": "6b359c6ff4283c9ec7a6d7195c1a4a735c274928b29c8b2f750c9bc67d7d11e9"
+    "approved": 32,
+    "total": 60,
+    "residual": 28,
+    "sha256": "539e419ec5de2b33b202486a9831dbb3c16ee878e4269fb39cbac2fc26bf1f52"
   },
   "native": {
     "cases": [
@@ -47,34 +47,62 @@
   },
   "replay": {
     "vectors": 63,
-    "tests": 15,
+    "tests": 16,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
-    ]
+    ],
+    "wasm_lean": [
+      208,
+      260
+    ],
+    "wasm": 16
   },
   "mutations": {
-    "total": 40,
-    "refused": 38,
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "files": {
+      "prefix": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "processor.lsrk": "539e419ec5de2b33b202486a9831dbb3c16ee878e4269fb39cbac2fc26bf1f52",
+      "tests": "7e0a85344131800a9fa50e217e817306071ba67f0cc8b890db4ae0c73bf54931",
+      "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+    },
+    "command": [
+      "kmutate",
+      "processor.lsrk",
+      "--root",
+      ".",
+      "--jobs",
+      "2",
+      "--max",
+      "40",
+      "--seed",
+      "1",
+      "--timeout",
+      "60",
+      "--fast",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat prefix processor.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+      "--run",
+      "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat prefix processor.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+      "--out",
+      "../mutants.tsv"
+    ],
+    "inputs_sha256": "1d9686077178663bc7f8bd09eac84440074386be36803fde5e6a46fffd9a8f77",
+    "seeded": 40,
+    "refused": 39,
+    "fast_refused": 39,
+    "full_runs": 1,
     "equivalent": [
       [
-        "45",
-        "<=",
-        "<",
-        "SURVIVED",
-        "if gv_processor_key(bits: q[j-1])<=gv_processor_key(bits: x): break"
-      ],
-      [
-        "54",
+        "60",
         "median!=median",
         "false",
         "SURVIVED",
         "if median!=median: q[0]=9221120237041090560"
       ]
     ],
-    "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-    "inputs_sha256": "92571b7af943643fd7af254f2932de843320bff1f701ba4e5ef79e57cf3d018a"
+    "timed_out": 0,
+    "total": 40
   },
   "commands": [
     {
@@ -94,20 +122,640 @@
       "exit": 0
     },
     {
-      "command": "GV_CAPTURE=$S/vectors GV_CALLED=$S/called $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/ca0e9bc557b79fd8/out/gv_processor-ca0e9bc557b79fd8 --test-threads=1",
+      "command": "GV_CAPTURE=$S/vectors GV_CALLED=$S/called $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/24ce97fe256a8cf9/out/gv_processor-24ce97fe256a8cf9 --test-threads=1",
       "exit": 0
     },
     {
-      "command": "GV_BYPASS=gv_processor_mean $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/ca0e9bc557b79fd8/out/gv_processor-ca0e9bc557b79fd8 --test-threads=1",
+      "command": "GV_BYPASS=gv_processor_mean $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/24ce97fe256a8cf9/out/gv_processor-24ce97fe256a8cf9 --test-threads=1",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_processor_spread $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/ca0e9bc557b79fd8/out/gv_processor-ca0e9bc557b79fd8 --test-threads=1",
+      "command": "GV_BYPASS=gv_processor_spread $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/24ce97fe256a8cf9/out/gv_processor-24ce97fe256a8cf9 --test-threads=1",
       "exit": 101
     },
     {
       "command": "$LASER test $S/replay.lsrk --json",
       "exit": 0
     }
-  ]
+  ],
+  "observations": {
+    "version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+    "lean": {
+      "approved": 252,
+      "total": 505,
+      "residual": 253,
+      "sha256": "440a148bc94a2f42c65d5e4e839cb81f1f472bbafc23e33f8d90ba47c5fd0110"
+    },
+    "native": {
+      "tests": [
+        "processor_tests::a_core_s_identity_is_read_from_its_part_of_cpuinfo",
+        "processor_tests::seeded_changes_to_the_processor_s_rows_are_each_refused",
+        "processor_tests::seeded_cores_rows_carry_the_evidence_the_judge_reads",
+        "processor_tests::seeded_count_is_judged_by_its_whole_numbers_from_the_writer_to_the_judge",
+        "processor_tests::seeded_cycles_counter_opens_and_counts_where_the_instructions_are_refused",
+        "processor_tests::seeded_discarded_attempt_s_rows_are_not_the_record_s_and_the_retake_is_judged",
+        "processor_tests::seeded_instructions_refused_or_counted_in_part_leave_the_cycles_judged",
+        "processor_tests::the_processor_s_rows_are_read_back_beside_the_rows_the_judge_reads",
+        "processor_tests::the_sampling_row_is_the_difference_of_its_blocks_medians"
+      ],
+      "calls": {
+        "processor::competing_refusals": {
+          "gv_processor_block": 234,
+          "gv_processor_record": 78
+        },
+        "processor::counter_endpoints": {
+          "gv_processor_delta": 20
+        },
+        "processor::identity_fields": {
+          "gv_processor_identity": 4
+        },
+        "processor::ordered_blocks": {
+          "gv_processor_order": 7
+        },
+        "processor::record_boundaries": {
+          "gv_processor_block": 36,
+          "gv_processor_record": 34
+        },
+        "processor::retained_columns": {
+          "gv_processor_summary": 27
+        },
+        "processor::topology": {
+          "gv_processor_rank": 33
+        },
+        "processor::whole_columns": {
+          "gv_processor_sampling": 74,
+          "gv_processor_exact": 7
+        },
+        "processor_tests::a_core_s_identity_is_read_from_its_part_of_cpuinfo": {
+          "gv_processor_identity": 6
+        },
+        "processor_tests::seeded_changes_to_the_processor_s_rows_are_each_refused": {
+          "gv_processor_exact": 24,
+          "gv_processor_block": 3651,
+          "gv_processor_summary": 16,
+          "gv_processor_order": 14,
+          "gv_processor_record": 14
+        },
+        "processor_tests::seeded_cores_rows_carry_the_evidence_the_judge_reads": {
+          "gv_processor_exact": 4,
+          "gv_processor_block": 192,
+          "gv_processor_summary": 4,
+          "gv_processor_rank": 23
+        },
+        "processor_tests::seeded_count_is_judged_by_its_whole_numbers_from_the_writer_to_the_judge": {
+          "gv_processor_exact": 32,
+          "gv_processor_block": 2016,
+          "gv_processor_summary": 32,
+          "gv_processor_order": 3,
+          "gv_processor_record": 3
+        },
+        "processor_tests::seeded_cycles_counter_opens_and_counts_where_the_instructions_are_refused": {
+          "gv_processor_rank": 2,
+          "gv_processor_delta": 4,
+          "gv_processor_block": 2
+        },
+        "processor_tests::seeded_discarded_attempt_s_rows_are_not_the_record_s_and_the_retake_is_judged": {
+          "gv_processor_exact": 8,
+          "gv_processor_block": 480,
+          "gv_processor_summary": 8,
+          "gv_processor_order": 1,
+          "gv_processor_record": 1
+        },
+        "processor_tests::seeded_instructions_refused_or_counted_in_part_leave_the_cycles_judged": {
+          "gv_processor_exact": 22,
+          "gv_processor_block": 1344,
+          "gv_processor_summary": 21,
+          "gv_processor_order": 2,
+          "gv_processor_record": 2,
+          "gv_processor_rank": 1
+        },
+        "processor_tests::the_processor_s_rows_are_read_back_beside_the_rows_the_judge_reads": {
+          "gv_processor_exact": 12,
+          "gv_processor_block": 769,
+          "gv_processor_summary": 12,
+          "gv_processor_order": 2,
+          "gv_processor_record": 2
+        },
+        "processor_tests::the_sampling_row_is_the_difference_of_its_blocks_medians": {
+          "gv_processor_sampling": 4
+        }
+      },
+      "generated": {
+        "seed": 1148883,
+        "identity_inputs": 1000000,
+        "order_inputs": 1000000,
+        "summary_inputs": 1000000,
+        "record_inputs": 1000000,
+        "results": [
+          71429,
+          71429,
+          71429,
+          71429,
+          71429,
+          71429,
+          71429,
+          71429,
+          71428,
+          71428,
+          71428,
+          71428,
+          71428,
+          71428
+        ]
+      },
+      "bypasses_refused": [
+        "gv_processor_block",
+        "gv_processor_record",
+        "gv_processor_order",
+        "gv_processor_summary",
+        "gv_processor_delta",
+        "gv_processor_identity",
+        "gv_processor_rank",
+        "gv_processor_exact",
+        "gv_processor_sampling"
+      ],
+      "sha256": "a0e39f5c5f96d778dd455a594b07465ec1814767a8ac938276b4171db7542b86"
+    },
+    "replay": {
+      "vectors": 458,
+      "tests": 80,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm_lean": [
+        1057,
+        1406
+      ],
+      "wasm": 80
+    },
+    "samples": {
+      "rows": 96,
+      "tests": 4,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "sha256": "d586f8d921bb849cdc2c56aeb8accf541d04b6850aee2ad8064c7f431dc12f1f",
+      "wasm_lean": [
+        271,
+        539
+      ],
+      "wasm": 4
+    },
+    "suite": {
+      "arithmetic": {
+        "yes": {
+          "debug_assertions": "no",
+          "tests": [
+            "empty_column",
+            "frame_sum_and_error_order",
+            "frequency_arithmetic",
+            "number_before_cells_after_prior_block",
+            "optional_columns_and_sums",
+            "signed_zero"
+          ]
+        },
+        "no": {
+          "debug_assertions": "yes",
+          "tests": [
+            "empty_column",
+            "frame_sum_and_error_order",
+            "frequency_arithmetic",
+            "number_before_cells_after_prior_block",
+            "optional_columns_and_sums",
+            "signed_zero"
+          ]
+        }
+      },
+      "damaged_results_refused": {
+        "gv_processor_block": [
+          "processor_tests::seeded_changes_to_the_processor_s_rows_are_each_refused"
+        ],
+        "gv_processor_record": [
+          "processor_tests::seeded_changes_to_the_processor_s_rows_are_each_refused",
+          "processor_tests::seeded_count_is_judged_by_its_whole_numbers_from_the_writer_to_the_judge",
+          "processor_tests::seeded_discarded_attempt_s_rows_are_not_the_record_s_and_the_retake_is_judged",
+          "processor_tests::seeded_instructions_refused_or_counted_in_part_leave_the_cycles_judged",
+          "processor_tests::the_processor_s_rows_are_read_back_beside_the_rows_the_judge_reads"
+        ],
+        "gv_processor_order": [
+          "processor_tests::seeded_changes_to_the_processor_s_rows_are_each_refused",
+          "processor_tests::seeded_count_is_judged_by_its_whole_numbers_from_the_writer_to_the_judge",
+          "processor_tests::seeded_discarded_attempt_s_rows_are_not_the_record_s_and_the_retake_is_judged",
+          "processor_tests::seeded_instructions_refused_or_counted_in_part_leave_the_cycles_judged",
+          "processor_tests::the_processor_s_rows_are_read_back_beside_the_rows_the_judge_reads"
+        ],
+        "gv_processor_summary": [
+          "processor_tests::seeded_changes_to_the_processor_s_rows_are_each_refused",
+          "processor_tests::seeded_instructions_refused_or_counted_in_part_leave_the_cycles_judged"
+        ],
+        "gv_processor_mean": [
+          "processor_tests::seeded_changes_to_the_processor_s_rows_are_each_refused"
+        ],
+        "gv_processor_spread": [
+          "processor_tests::seeded_changes_to_the_processor_s_rows_are_each_refused",
+          "processor_tests::seeded_cores_rows_carry_the_evidence_the_judge_reads",
+          "processor_tests::seeded_count_is_judged_by_its_whole_numbers_from_the_writer_to_the_judge",
+          "processor_tests::seeded_discarded_attempt_s_rows_are_not_the_record_s_and_the_retake_is_judged",
+          "processor_tests::seeded_instructions_refused_or_counted_in_part_leave_the_cycles_judged",
+          "processor_tests::the_processor_s_rows_are_read_back_beside_the_rows_the_judge_reads"
+        ],
+        "gv_processor_delta": [
+          "processor_tests::seeded_cycles_counter_opens_and_counts_where_the_instructions_are_refused"
+        ],
+        "gv_processor_identity": [
+          "processor_tests::a_core_s_identity_is_read_from_its_part_of_cpuinfo"
+        ],
+        "gv_processor_rank": [
+          "processor_tests::seeded_cores_rows_carry_the_evidence_the_judge_reads"
+        ],
+        "gv_processor_exact": [
+          "processor_tests::seeded_changes_to_the_processor_s_rows_are_each_refused",
+          "processor_tests::seeded_cores_rows_carry_the_evidence_the_judge_reads",
+          "processor_tests::seeded_count_is_judged_by_its_whole_numbers_from_the_writer_to_the_judge",
+          "processor_tests::seeded_instructions_refused_or_counted_in_part_leave_the_cycles_judged",
+          "processor_tests::the_processor_s_rows_are_read_back_beside_the_rows_the_judge_reads"
+        ],
+        "gv_processor_sampling": [
+          "processor_tests::the_sampling_row_is_the_difference_of_its_blocks_medians"
+        ]
+      },
+      "stock": 59,
+      "adapter": 59,
+      "processor": 9,
+      "tests": [
+        "a_closed_diagnostic_pipe_preserves_the_unfinished_generation",
+        "a_fresh_bake_removes_no_saved_cache_and_its_warm_launch_follows_its_cold_launch",
+        "a_phone_is_given_no_test_that_injects_a_fault",
+        "a_phone_that_discards_every_launch_ends_the_reading_by_name",
+        "a_phone_that_stays_hot_ends_the_reading_by_name",
+        "a_turned_surface_is_refused_by_name_until_the_identity",
+        "a_variant_baked_afresh_leaves_the_record_one_row_for_each_launch",
+        "a_window_resized_before_loss_can_be_repaired_after_recovery",
+        "an_unread_warm_launch_keeps_its_variant_s_other_rows",
+        "another_images_memory_error_keeps_the_previous_fence",
+        "blocking_presentation_sample",
+        "every_three_image_order_closes_each_given_fence",
+        "ffi::idle_alone_cannot_release_a_chain_with_a_given_fence",
+        "frame_bar_tests::neither_sitting_of_the_phone_carries_the_evidence_the_frame_bar_is_read_from",
+        "judge::frame_bar::tests::seeded_core_the_cores_row_does_not_establish_as_the_most_capable_is_unread",
+        "judge::frame_bar::tests::seeded_frame_bar_reads_the_held_set_s_cycles_and_no_other_reading",
+        "judge::frame_bar::tests::seeded_frame_whose_evidence_the_record_does_not_carry_is_unread",
+        "judge::frame_bar::tests::seeded_one_cycle_over_in_a_block_is_missed_by_whole_numbers",
+        "judge::frame_bar::tests::seeded_process_that_did_not_finish_is_unread",
+        "judge::frame_bar::tests::seeded_record_with_one_process_unread_is_not_met_by_the_other_two",
+        "judge::frame_bar::tests::seeded_rows_that_contradict_each_other_are_unread",
+        "judge::seeded_changes_to_a_complete_record_are_each_one_finding",
+        "judge::seeded_launch_whose_parts_exceed_its_whole_is_refused - should panic",
+        "judge::seeded_malformed_row_of_the_frame_bar_s_kinds_is_unread_and_never_a_panic",
+        "judge::seeded_readings_over_each_admission_threshold_are_refused",
+        "judge::seeded_record_with_no_count_is_unread_through_every_entry_that_judges_a_vulkan_frame",
+        "judge::seeded_vulkan_cold_launch_is_judged_on_the_whole_and_its_submission_is_a_reading",
+        "judge::seeded_vulkan_readings_over_each_of_its_thresholds_are_refused",
+        "judge::seeded_vulkan_record_without_the_whole_is_unread_on_its_cold_bar",
+        "launch_table_tests::seeded_changed_later_sitting_is_refused_as_the_sittings_table - should panic",
+        "launch_table_tests::seeded_changed_reading_is_refused_as_the_rows_table - should panic",
+        "launch_table_tests::seeded_changed_spans_of_a_phone_are_refused_as_its_spans_table",
+        "launch_table_tests::seeded_changed_whole_row_is_refused_as_the_spans_table - should panic",
+        "launch_table_tests::the_launch_tables_are_the_phones_rows",
+        "processor_tests::a_core_s_identity_is_read_from_its_part_of_cpuinfo",
+        "processor_tests::seeded_changes_to_the_processor_s_rows_are_each_refused",
+        "processor_tests::seeded_cores_rows_carry_the_evidence_the_judge_reads",
+        "processor_tests::seeded_count_is_judged_by_its_whole_numbers_from_the_writer_to_the_judge",
+        "processor_tests::seeded_cycles_counter_opens_and_counts_where_the_instructions_are_refused",
+        "processor_tests::seeded_discarded_attempt_s_rows_are_not_the_record_s_and_the_retake_is_judged",
+        "processor_tests::seeded_instructions_refused_or_counted_in_part_leave_the_cycles_judged",
+        "processor_tests::the_processor_s_rows_are_read_back_beside_the_rows_the_judge_reads",
+        "processor_tests::the_sampling_row_is_the_difference_of_its_blocks_medians",
+        "seeded_changed_cold_submission_is_refused_as_the_bar_table",
+        "seeded_parts_of_the_adreno_620_record_are_unread_and_not_met",
+        "seeded_parts_of_the_adreno_722_record_are_unread_and_not_met",
+        "seeded_turn_the_executor_cannot_see_is_not_refused - should panic",
+        "seeded_warm_launches_not_held_to_the_cache_are_refused",
+        "seeded_wholes_are_judged_in_the_bar_table_with_the_submissions_beside_them",
+        "the_adreno_620_record_meets_every_bar_in_every_process",
+        "the_adreno_722_record_meets_every_bar_in_every_process",
+        "the_bar_table_is_the_judge_s_findings",
+        "the_frame_reading_s_processes_are_walked_dry_and_run_a_test_that_is_dealt_nothing",
+        "the_two_clocks_table_is_the_software_drivers_reading",
+        "timing::tests::a_zero_actual_present_time_is_not_reported",
+        "timing::tests::seeded_unbounded_timing_queue_is_refused - should panic",
+        "timing::tests::seeded_zero_actual_present_time_is_a_shown_time - should panic",
+        "timing::tests::the_eleventh_picture_evicts_the_oldest",
+        "unsafe_code_stays_in_the_ffi_module"
+      ],
+      "dependent": "No library edge to private test support. Linux gpu-census belongs to the root overlay."
+    },
+    "mutations": {
+      "record.lsrk": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "files": {
+          "observations.lsrk": "2cc8ee48dbeb58a77ce7dc73954f3f3fa50f92aada63159febc64fb0346d45e7",
+          "processor.lsrk": "539e419ec5de2b33b202486a9831dbb3c16ee878e4269fb39cbac2fc26bf1f52",
+          "processor_record.lsrk": "160df5f1843fe58475fa8fbb8e119379b813075afc2c0b81a628af3666f86f4e",
+          "processor_sample.lsrk": "d327864ccfbdb8a3d9e480a061b8b1365a5e73893c7849ca246ea4899ffe756d",
+          "record.lsrk": "3a73134fc3de56654277d9d51227e9ab36b5bd0878449a199e42e77fbadc07ef",
+          "tests": "86ccaa6ee70b71a32aa71a87cdb3b307771dfd2ffc4ea81d0137eb1e72b497ec",
+          "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+        },
+        "command": [
+          "kmutate",
+          "record.lsrk",
+          "--root",
+          ".",
+          "--jobs",
+          "2",
+          "--max",
+          "40",
+          "--seed",
+          "1",
+          "--timeout",
+          "60",
+          "--fast",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat record.lsrk processor.lsrk observations.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+          "--run",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat record.lsrk processor.lsrk observations.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+          "--out",
+          "../mutants.tsv"
+        ],
+        "inputs_sha256": "c94e3b4b9aecdfe7721e3de423979d2d0725c4bb69614ca0b7531f6120cc94a4",
+        "seeded": 40,
+        "refused": 39,
+        "fast_refused": 39,
+        "full_runs": 1,
+        "equivalent": [
+          {
+            "file": "record.lsrk",
+            "line": "77",
+            "was": "not agree",
+            "became": "true",
+            "source": "if not agree:"
+          }
+        ]
+      },
+      "observations.lsrk": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "files": {
+          "observations.lsrk": "2cc8ee48dbeb58a77ce7dc73954f3f3fa50f92aada63159febc64fb0346d45e7",
+          "processor.lsrk": "539e419ec5de2b33b202486a9831dbb3c16ee878e4269fb39cbac2fc26bf1f52",
+          "tests": "a23ab81033451fbfc8f85adb10fe297a1510bdb41a41db3c986727d4a1f493ce",
+          "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+        },
+        "command": [
+          "kmutate",
+          "observations.lsrk",
+          "--root",
+          ".",
+          "--jobs",
+          "2",
+          "--max",
+          "40",
+          "--seed",
+          "1",
+          "--timeout",
+          "60",
+          "--fast",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat processor.lsrk observations.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+          "--run",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat processor.lsrk observations.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+          "--out",
+          "../mutants.tsv"
+        ],
+        "inputs_sha256": "7243c00730dfdddddf467f81187db35fae35447f127657bd3209abbc8ecd881b",
+        "seeded": 40,
+        "refused": 40,
+        "fast_refused": 40,
+        "full_runs": 0,
+        "equivalent": []
+      }
+    },
+    "commands": [
+      {
+        "command": "$LASER --version",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build $S/observations.lsrk --release --lean --emit-abi $S/abi --static-lib $S/libobservations.a",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2024 --crate-type=rlib --crate-name bridge $S/bridge.rs -L native=$S -lstatic=observations -o $S/libbridge.rlib",
+        "exit": 0
+      },
+      {
+        "command": "cargo rustc --release --offline --locked --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test admission --message-format=json -- --cfg harvest --extern bridge=$S/libbridge.rlib",
+        "exit": 0
+      },
+      {
+        "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/19f41c030e716c36/out/admission-19f41c030e716c36 --exact processor::generated_observations --nocapture",
+        "exit": 0
+      },
+      {
+        "command": "GV_TRACE=$S/trace $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/19f41c030e716c36/out/admission-19f41c030e716c36 processor --test-threads=1 --skip processor::generated_observations",
+        "exit": 0
+      },
+      {
+        "command": "GV_BYPASS=gv_processor_block $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/19f41c030e716c36/out/admission-19f41c030e716c36 --exact processor::competing_refusals",
+        "exit": 101
+      },
+      {
+        "command": "GV_BYPASS=gv_processor_record $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/19f41c030e716c36/out/admission-19f41c030e716c36 --exact processor::competing_refusals",
+        "exit": 101
+      },
+      {
+        "command": "GV_BYPASS=gv_processor_order $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/19f41c030e716c36/out/admission-19f41c030e716c36 --exact processor::ordered_blocks",
+        "exit": 101
+      },
+      {
+        "command": "GV_BYPASS=gv_processor_summary $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/19f41c030e716c36/out/admission-19f41c030e716c36 --exact processor::retained_columns",
+        "exit": 101
+      },
+      {
+        "command": "GV_BYPASS=gv_processor_delta $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/19f41c030e716c36/out/admission-19f41c030e716c36 --exact processor::counter_endpoints",
+        "exit": 101
+      },
+      {
+        "command": "GV_BYPASS=gv_processor_identity $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/19f41c030e716c36/out/admission-19f41c030e716c36 --exact processor::identity_fields",
+        "exit": 101
+      },
+      {
+        "command": "GV_BYPASS=gv_processor_rank $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/19f41c030e716c36/out/admission-19f41c030e716c36 --exact processor::topology",
+        "exit": 101
+      },
+      {
+        "command": "GV_BYPASS=gv_processor_exact $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/19f41c030e716c36/out/admission-19f41c030e716c36 --exact processor::whole_columns",
+        "exit": 101
+      },
+      {
+        "command": "GV_BYPASS=gv_processor_sampling $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/19f41c030e716c36/out/admission-19f41c030e716c36 --exact processor::whole_columns",
+        "exit": 101
+      },
+      {
+        "command": "$LASER test $S/replay.lsrk --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test $S/samples.lsrk --json",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build $S/columns.lsrk --target=wasm32 --release --lean -o $S/columns.wasm",
+        "exit": 0
+      },
+      {
+        "command": "node ../oracle/wasm.cjs $S/columns.wasm",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build $S/portable.lsrk --target=wasm32 --release --lean -o $S/portable.wasm",
+        "exit": 0
+      },
+      {
+        "command": "node ../oracle/wasm.cjs $S/portable.wasm",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build $S/sample_test.lsrk --target=wasm32 --release --lean -o $S/sample_test.wasm",
+        "exit": 0
+      },
+      {
+        "command": "node ../oracle/wasm.cjs $S/sample_test.wasm",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked --release --manifest-path $RUST_TREE/gpu/Cargo.toml -p exact-gpu-vulkan -- --test-threads=1",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2024 -O --crate-type=rlib --crate-name bridge $S/abi/observations.rs -L native=$S -lstatic=observations -o $S/libadapter.rlib",
+        "exit": 0
+      },
+      {
+        "command": "CARGO_ENCODED_RUSTFLAGS=--extern\u001fbridge=$S/libadapter.rlib\u001f--check-cfg=cfg(harvest) cargo test --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan -- --test-threads=1",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2024 -O --crate-type=rlib --crate-name bridge $S/consumption.rs -L native=$S -lstatic=observations -o $S/libconsumption.rlib",
+        "exit": 0
+      },
+      {
+        "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test admission --message-format=json -- --extern bridge=$S/libconsumption.rlib",
+        "exit": 0
+      },
+      {
+        "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/ec1d294e38b1275f/out/admission-ec1d294e38b1275f processor_tests:: --test-threads=1",
+        "exit": 0
+      },
+      {
+        "command": "GV_DAMAGE=gv_processor_block $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/ec1d294e38b1275f/out/admission-ec1d294e38b1275f processor_tests:: --test-threads=1",
+        "exit": 101
+      },
+      {
+        "command": "GV_DAMAGE=gv_processor_record $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/ec1d294e38b1275f/out/admission-ec1d294e38b1275f processor_tests:: --test-threads=1",
+        "exit": 101
+      },
+      {
+        "command": "GV_DAMAGE=gv_processor_order $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/ec1d294e38b1275f/out/admission-ec1d294e38b1275f processor_tests:: --test-threads=1",
+        "exit": 101
+      },
+      {
+        "command": "GV_DAMAGE=gv_processor_summary $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/ec1d294e38b1275f/out/admission-ec1d294e38b1275f processor_tests:: --test-threads=1",
+        "exit": 101
+      },
+      {
+        "command": "GV_DAMAGE=gv_processor_mean $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/ec1d294e38b1275f/out/admission-ec1d294e38b1275f processor_tests:: --test-threads=1",
+        "exit": 101
+      },
+      {
+        "command": "GV_DAMAGE=gv_processor_spread $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/ec1d294e38b1275f/out/admission-ec1d294e38b1275f processor_tests:: --test-threads=1",
+        "exit": 101
+      },
+      {
+        "command": "GV_DAMAGE=gv_processor_delta $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/ec1d294e38b1275f/out/admission-ec1d294e38b1275f processor_tests:: --test-threads=1",
+        "exit": 101
+      },
+      {
+        "command": "GV_DAMAGE=gv_processor_identity $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/ec1d294e38b1275f/out/admission-ec1d294e38b1275f processor_tests:: --test-threads=1",
+        "exit": 101
+      },
+      {
+        "command": "GV_DAMAGE=gv_processor_rank $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/ec1d294e38b1275f/out/admission-ec1d294e38b1275f processor_tests:: --test-threads=1",
+        "exit": 101
+      },
+      {
+        "command": "GV_DAMAGE=gv_processor_exact $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/ec1d294e38b1275f/out/admission-ec1d294e38b1275f processor_tests:: --test-threads=1",
+        "exit": 101
+      },
+      {
+        "command": "GV_DAMAGE=gv_processor_sampling $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/ec1d294e38b1275f/out/admission-ec1d294e38b1275f processor_tests:: --test-threads=1",
+        "exit": 101
+      },
+      {
+        "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test modes --message-format=json -- --extern bridge=$S/libadapter.rlib -C overflow-checks=yes -C debug-assertions=no --cfg processor_checked",
+        "exit": 0
+      },
+      {
+        "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/4439ee851eb080b0/out/modes-4439ee851eb080b0 --test-threads=1",
+        "exit": 0
+      },
+      {
+        "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test modes --message-format=json -- --extern bridge=$S/libadapter.rlib -C overflow-checks=no -C debug-assertions=yes",
+        "exit": 0
+      },
+      {
+        "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/f2ca05b163cd7baf/out/modes-f2ca05b163cd7baf --test-threads=1",
+        "exit": 0
+      }
+    ]
+  },
+  "standalone": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sources": {
+      "observations.lsrk": "440a148bc94a2f42c65d5e4e839cb81f1f472bbafc23e33f8d90ba47c5fd0110",
+      "processor_record.lsrk": "160df5f1843fe58475fa8fbb8e119379b813075afc2c0b81a628af3666f86f4e",
+      "processor_sample.lsrk": "d327864ccfbdb8a3d9e480a061b8b1365a5e73893c7849ca246ea4899ffe756d"
+    },
+    "native64": {
+      "command": [
+        "$LASER",
+        "build",
+        "observations.lsrk",
+        "--release",
+        "--lean",
+        "--target=native64",
+        "--static-lib",
+        "libprocessor.a"
+      ],
+      "approved": 252,
+      "total": 505,
+      "residual": 253
+    },
+    "wasm32": {
+      "command": [
+        "$LASER",
+        "build",
+        "observations.lsrk",
+        "--release",
+        "--lean",
+        "--target=wasm32",
+        "-o",
+        "processor.wasm"
+      ],
+      "approved": 252,
+      "total": 505,
+      "residual": 253
+    }
+  },
+  "rust_lines": {
+    "gpu/vulkan/tests/support/processor.rs": 1342,
+    "gpu/vulkan/tests/support/processor_tests.rs": 720
+  },
+  "controls": {
+    "entries": 11,
+    "skips_refused": 11,
+    "corruptions_refused": 11
+  }
 }

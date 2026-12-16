@@ -409,7 +409,7 @@ the appropriate stack for each module. A draft RTL window test expected
 the code point for e from a fixture ending in z. Correcting the fixture
 to abcde fixed the test. The complete native suite still runs together.
 
-### Current mutation sample
+### Mutation sample at ac62f70e11
 
 Only owner.lsrk, line_abi.lsrk and delivery.lsrk in oracle changed
 implementation in this pass. Each control passed and each sweep ran
@@ -467,3 +467,120 @@ release build passed 14 window cases and produced 430,000,002 Debug
 bytes. The dispatch check compared 49 wide cases and detected 73
 Rust substitutions and 73 altered K answers. See evidence.json for
 the commands and digests.
+
+## December 16 independent review of 31a620780c
+
+The initial scratch adapter returned the stock glyph predicate for
+every Some(previous). All 73 old route checks accepted that bypass.
+The first expanded check rejected it at glyph@1, glyph@2 and glyph@3.
+With both short and paged calls in the final check, the missing list
+also contained paged_glyph@1, paged_glyph@2 and paged_glyph@3.
+
+On a target starting at byte 2 of aé the old overlay reported
+`invalid shaping bounds`. Stock described the invalid boundary and
+its scalar. The current context check runs before the target check,
+so a bad context still wins when both fail. The test compares panic
+payloads independently of file and line numbers. The 64-bit test
+also covers a 4,294,967,303-byte borrowed string. Its first draft
+assumed the wrong Debug spelling of TryFromIntError. After getting
+the diagnostic from the pinned conversion, stock passed and the old
+validation call failed with `OverflowTrap`. The bridge now samples
+the endpoint bytes instead of borrowing the entire string in one
+argument. The first installer draft lost a pair of quotation marks on
+the poll_shape call and failed to compile. The corrected method loans
+no bytes for the readiness action and passes the request to shape.
+
+### Retained bytes and long native requests
+
+The overlay previously had one growing Arena per paragraph and
+narrowed its length to u32. It now retains a sequence of K sessions.
+The active owner loads at most 1 MiB plus one lookahead byte and
+returns a complete scalar prefix. The next owner resumes its digest.
+Append can cross a page by up to three bytes before the next page
+begins. A returned str must remain valid beyond the generated method
+call, so an address-stable String view still duplicates retained
+bytes. A 430 MB paragraph exercises hundreds of sessions. The wide
+borrowed test uses demand-zero bytes where the OS provides them.
+It does not measure a retained four-gigabyte paragraph.
+
+The native request borrows the original source through all pages.
+K takes the next whole-scalar page from the appropriate end and
+checks absolute offsets before returning the glyphs. A page may
+contain many 16 KiB shaping windows. Glyph validation on the long
+path uses one K call per glyph. The page tests check both directions,
+a split scalar, the two end conditions, order, finite values and
+signed zero. Wide fallback returns relative extents and copies the
+font bits. The shared job record still uses u32 spans.
+
+### New mutation searches
+
+All three controls passed on 3214567e49a7c269f30b969994aa3e2fde1541a2.
+Each kmutate invocation used the default seed 1, two jobs and a
+40-change cap. The fast stage compiled just the selected K fixtures
+to Wasm. The full command ran the same fixtures through laser test
+on changes that passed the fast stage. No search timed out.
+
+| Implementation | Tried | Fast rejections | Follow-up detections |
+|---|---:|---:|---:|
+| [owner](oracle/sweeps/owner.tsv) | 40 | 38 | 2 |
+| [span](oracle/sweeps/span.tsv) | 38 | 37 | 1 |
+| [paged](oracle/sweeps/paged.tsv) | 40 | 40 | 0 |
+| Total | 118 | 115 | 3 |
+
+The retained owner now tests a live share, a stale share and a missing
+leaf. The span witness checks the minimum destination size on empty
+text, where no writes would otherwise check the buffer. The original
+must refuse with contract status 4. The weaker precondition succeeds.
+The gate rebuilds all three witnesses. None needed an equivalence.
+
+The report hashes, original inputs and follow-up hashes are in
+[the manifest](oracle/sweeps.json). After the searches, fast.py
+gained the paged fixture and the owner tests and witness list grew.
+These changes are listed separately to preserve provenance. The
+older samples above keep their own compiler pins. No change to those
+implementation files or public vectors warranted another search.
+The main gate still executes the earlier witnesses on the current
+code. It records any drift in the new searches independently of the
+behavioral tests.
+
+## Verified archive e1db00ae55
+
+I used a git archive of the API and base trees on Linux x86-64 with
+LANE_ROOT and KPORT unset and an initially empty Cargo target. The
+pins were K 3214567e49a7c269f30b969994aa3e2fde1541a2 and Exact3
+fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f, with rustc 1.100.1
+(20ddd0171 2026-11-25). Both native64 and wasm32 passed the release
+build and Lean verification, with 1,514 approved sites of 2,719 and
+1,205 residual on each. The native owner is built separately.
+The gate checked snapshot 007 against the vendored file.
+
+Optimized native, ASan/UBSan and Pilot each passed 606 text tests,
+ten owner tests, one dispatch test and one graph test. The negative
+checks caught 50 seeded changes, 121 Wasm path changes and 16 owner
+changes. Both the new Wasm build and the adapted release executable
+matched all 498 stock vectors. The generator checked 1,112,064
+scalars, 2,048 surrogates, 1,200,000 mixed valid inputs, 1,200,000
+malformed strings, 1,200,000 ordering comparisons and 30 focused
+float cases.
+
+The traced metrics comparison matched all seven fields bit for bit
+on 1,000,000 random em inputs, including 3,870 NaNs, plus 0x7fc12345.
+The route check compared 49 wide cases and detected 320 Rust
+substitutions and 320 altered K answers in four scenarios.
+Stock and overlay each passed 115 exact-layout tests, 12
+exact-text-typeset tests and eight refusal and workload tests.
+Both release builds passed 14 windows, two multi-page cases and
+the 430,000,002-byte Debug output check. The checked-in evidence
+lists the commands and hashes. The Linux result leaves Darwin
+linking and runtime behavior unverified here.
+
+The standalone build with RUST_TREE unset and the paired benchmark
+both passed. File names and content digests under the archived API
+were unchanged after all three runs. Median elapsed time across
+seven samples of 10,000 constructions of a 352-byte UTF-8 paragraph
+was 12.445 ms Rust, 12.074 ms K and 12.026 ms Rust control.
+The checksums agree. The K slice benchmark uses 352 bytes and three
+u32 directory words. Rust reserves 352 bytes plus Rc and String
+metadata. These samples exclude the persistent owner, its stable
+Rust view and the full overlay. The control spread and the shared
+host preclude a speed claim.

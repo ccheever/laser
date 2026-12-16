@@ -131,8 +131,9 @@ def main(src):
     result'''+src[j:]
     else:
         src=src[:i]+'''    let mut names=String::new();
-    let ends:Vec<u32>=params.into_iter().map(|p|{names.push_str(p);names.len().try_into().unwrap()}).collect();
-    let mut scratch=vec![0; 6*names.len().max(plan.str(f.url).len()).max(plan.str(f.method).len())+2];
+    let ends:Vec<u32>=params.iter().map(|p|{names.push_str(p);names.len().try_into().unwrap()}).collect();
+    let longest=params.iter().map(|s|s.len()).max().unwrap_or(0).max(plan.str(f.url).len()).max(plan.str(f.method).len());
+    let mut scratch=vec![0; (6*longest+2).min(u32::MAX as usize)];
     k::write(256+names.len()+ends.len()*64,|dst|k::web_mutation_request(plan.str(f.method).as_bytes(),
         plan.str(f.url).as_bytes(),names.as_bytes(),&ends,(!plan.str(f.body).is_empty()) as u8,&mut scratch,dst))'''+src[j:]
     if capture: return src+'\n'+Path('oracle/observe.rs').read_text()

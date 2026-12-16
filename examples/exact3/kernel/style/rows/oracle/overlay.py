@@ -14,18 +14,26 @@ def apply(dest):
         s=p.read_text()
         prefix=s[:s.index("/// The shorthands")]+'pub use crate::generated::FAMILIES;\n' if name=='sides' else ''
         tail=s[s.index('#[cfg(test)]'):] if '#[cfg(test)]' in s else ''
-        p.write_text(prefix+(here/(name+'.inc')).read_text()+'\n'+tail)
+        code=(here/(name+'.inc')).read_text()
+        if name=='css':
+            import json,re
+            names=re.search(r'KS_ROWS_EDGES: Slice\[u8\]=b"([^"]+)"',(here.parent/'output.lsrk').read_text())[1]
+            code=code.replace("K_EDGE_NAMES",",".join(map(json.dumps,names.split("|"))))
+        p.write_text(prefix+code+'\n'+tail)
+    bridge=src/'style/calc/bridge.rs'
+    bridge.write_text(bridge.read_text().replace("pub(super) fn fields(", "pub(crate) fn fields(").replace("pub(super) fn context(", "pub(crate) fn context("))
     p=src/'style.rs'
     s=p.read_text()
     s=body(s,'admitted','laser_style::ks_rows_intrinsic(style.bit()).unwrap()')
     s=body(s,'is_finite','''let (tag,[a,b,_,_],_)=crate::row_json::dim(self);
         laser_style::ks_rows_dim(tag,a as u32,b as u32,false).unwrap()&1!=0''')
     s=body(s,'has_percent','''let (tag,[a,b,_,_],_)=crate::row_json::dim(self);
-        let tree=matches!(self,Dimension::Compare(c) if c.has_percent());
+        let tree=matches!(self,Dimension::Compare(c) if k_tree(c,0,None,None).0==3);
         laser_style::ks_rows_dim(tag,a as u32,b as u32,tree).unwrap()&2!=0''')
     s=body(s,'at_basis','''let resolved=self.resolve(env);
         let (tag,[a,b,_,_],_)=crate::row_json::dim(&resolved);
-        let tree=if let Dimension::Compare(c)=&resolved{c.wide(env,Some(basis as f64)).unwrap_or(0.)}else{0.};
+        let tree=if let Dimension::Compare(c)=&resolved{let (status,bits)=k_tree(c,2,Some(env),Some(basis as f64));
+            if status==1{f64::from_bits(bits)}else{0.}}else{0.};
         f32::from_bits(laser_style::ks_rows_basis(tag,a as u32,b as u32,basis,tree.to_bits()).unwrap())''')
     s=body(s,'lp_is_zero','''let (tag,[a,b,_,_],_)=crate::row_json::dim(&self.resolve(env));
         laser_style::ks_rows_dim(tag,a as u32,b as u32,false).unwrap()&4!=0''')
@@ -47,20 +55,15 @@ def apply(dest):
             0=>Ok(result[0] as i64),1=>Err(StyleValueError::WrongKind{style,expected:"integer"}),
             2=>Err(StyleValueError::OutOfRange{style}),_=>unreachable!()
         }''')
-    s=body(s,'auto_i32','''match self{
-            Self::Auto=>Ok(None),
-            Self::Text(s)=>match laser_style::ks_rows_auto(s.as_bytes()).unwrap(){
-                u64::MAX=>Err(StyleValueError::WrongKind{style,expected:"integer or auto"}),
-                4294967296=>Ok(None),n=>Ok(Some(n as i32))
-            },
-            _=>self.int(style,i32::MIN as f64,i32::MAX as f64).map(|n|Some(n as i32))
-        }''')
     s=body(s,'absolute_length','''let result=laser_style::ks_rows_absolute(token.as_bytes()).unwrap();
     let n=f32::from_bits(result as u32);
     match result>>32{1=>Some(Dimension::Points(n)),2=>Some(Dimension::Percent(n)),_=>None}''',indent='')
     s=body(s,'takes_text','''use crate::generated::StyleCodec;
     let codec=match style.codec(){StyleCodec::F32=>1,StyleCodec::U16=>2,StyleCodec::U32=>3,StyleCodec::I32=>4,_=>0};
     laser_style::ks_rows_takes(style.bit(),codec).unwrap()''',indent='')
+    import runpy
+    s=runpy.run_path(str(here/"color.py"))["apply"](s,body)
+    s=runpy.run_path(str(here/"values.py"))["apply"](s,body)
     p.write_text(s)
     # The build still writes the exact production schema for byte comparison.
     # Only the separately compiled copy requests K's ordered traversal.

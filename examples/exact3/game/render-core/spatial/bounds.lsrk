@@ -1,0 +1,27 @@
+from "types.lsrk" import RcBoundId
+
+@export_abi
+pub fn rc_spatial_bound(renderer: u64, owner,index: u32) -> RcBoundId:
+	return RcBoundId(index:,owner:,renderer:)
+
+@export_abi
+pub fn rc_spatial_named(id: RcBoundId, renderer: u64, owner: u32, count: u64) -> bool:
+	return id.renderer==renderer and id.owner==owner and as_u64(id.index)<count
+
+@export_abi
+pub fn rc_spatial_install(valid,installed: bool) -> u32:
+	if not valid: return 1
+	if installed: return 2
+	return 0
+
+// Return the wrapping revision and epoch together, including no-op calls.
+@export_abi
+pub fn rc_spatial_keep(old,enabled: bool, edit counters: Slice[u64]) -> bool:
+	if counters.len!=2 or old==enabled: return false
+	counters[0]=counters[0]+%1
+	counters[1]=counters[1]+%1
+	return true
+
+@export_abi
+pub fn rc_spatial_view(matrix,force_view: bool) -> bool:
+	return matrix and not force_view

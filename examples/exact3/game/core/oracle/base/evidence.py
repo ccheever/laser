@@ -214,6 +214,19 @@ def shared_checks():
     assert digest(g/'oracle/base/wake-input.txt') == digest('wake-input.txt')
     verify_trace('rigslot', 2, 'words', 198, 'rigslot observations')
     assert digest(g/'oracle/base/rigslot-input.txt') == digest('rigslot-input.txt')
+    verify_trace('resourceedit', 3, 'words', 735, 'resourceedit observations')
+    assert digest(g/'oracle/base/resourceedit-input.txt') == digest('resourceedit-input.txt')
+    from resourceedit_provider import source as resourceedit_source
+    assert Path('shared/resourceedit_ops.lsrk').read_text() == resourceedit_source(g)
+    verify_trace('worldbatch', 3, 'words', 479, 'worldbatch observations')
+    assert digest(g/'oracle/base/worldbatch-input.txt') == digest('worldbatch-input.txt')
+    from worldbatch_provider import source as worldbatch_source, fixture as worldbatch_fixture
+    assert Path('shared/worldbatch_inputs.lsrk').read_text() == worldbatch_fixture(g)
+    assert Path('shared/worldbatch_ops.lsrk').read_text() == worldbatch_source(g)
+    verify_trace('stagebatch', 2, 'words', 411, 'stagebatch observations')
+    assert digest(g/'oracle/base/stagebatch-input.txt') == digest('stagebatch-input.txt')
+    from stagebatch_provider import source as stagebatch_source
+    assert Path('shared/stagebatch_ops.lsrk').read_text() == stagebatch_source(g)
     verify_trace('adopted', 2, 'words', 270, 'adopted observations')
     assert digest(g/'oracle/base/adopted-input.txt') == digest('adopted-input.txt')
     from adopted_provider import source as adopted_source

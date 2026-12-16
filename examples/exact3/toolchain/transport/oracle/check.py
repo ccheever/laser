@@ -13,7 +13,7 @@ from sdk import sdk
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
 work=target/'xtc/transport'
 mode=sys.argv[1] if len(sys.argv)>1 else 'full'
-assert mode in ('fast','quick','build','harvest','full','differential','mutate','replay','bench','native','controls','integration')
+assert mode in ('fixed','fast','quick','build','harvest','full','differential','mutate','replay','bench','native','controls','integration')
 if mode in ('fast','quick','mutate','bench','native','controls','integration'):
     temp=tempfile.TemporaryDirectory(dir=work/'tmp')
     work=Path(temp.name)
@@ -29,7 +29,16 @@ report={'modules':{f:sha((work/f).read_bytes()) for f in re.findall(r'from "([^"
         'source_sha256':sha(source.encode()),'rungs':{str(i):{'commands':[]} for i in range(1,4)}}
 def run(rung,args,refuse=False,directory=work,record=report['rungs']):
     args=list(map(str,args))
-    result=subprocess.run(args,cwd=directory,capture_output=True,text=True)
+    # A sticky parser error can leave a faulty decoder spinning forever.
+    # Wasm replay is short even on a shared host. Allow the compiler's
+    # two independent native tests their full one-hour budgets.
+    timeout=10 if args[0]=='node' else (7500 if args[1:2]==['test'] else 1800)
+    if len(args)==1 and args[0].endswith('/xtc-transport-oracle'):timeout=60
+    try:
+        result=subprocess.run(args,cwd=directory,capture_output=True,text=True,timeout=timeout)
+    except subprocess.TimeoutExpired as exc:
+        record[str(rung)]['commands'].append(dict(command=shlex.join(args),timeout=timeout))
+        raise RuntimeError(f'{shlex.join(args)} timed out after {timeout}s') from exc
     entry={'command':shlex.join(args),'exit':result.returncode}
     record[str(rung)]['commands'].append(entry)
     log=result.stdout+result.stderr
@@ -62,14 +71,15 @@ def harvest():
         names=instrument(work/'xtc.rs',src)
     report['rustc']=run(2,['rustc','--version']).strip()
     if mode=='controls':
-        run(2,['cargo','rustc','--lib','--offline','--locked','--release'])
+        log=run(2,['cargo','rustc','--lib','--offline','--locked','--release','--message-format=json'])
+        artifacts=[json.loads(line) for line in log.splitlines() if line.startswith('{')]
     else:
         run(2,['cargo','rustc','--offline','--locked','--release','--','-L',work,'-l','static=transport'])
     exe=target/'release/xtc-transport-oracle'
     if mode=='controls':
         from transport_impact import controls
         raw=(oracle/'vectors.jsonl').read_bytes()
-        outcomes=controls(work,target,names,raw)
+        outcomes=controls(work,artifacts,names,raw)
         report['rungs']['2']['adapter_entries']=names
         return outcomes
     if mode=='bench':
@@ -77,12 +87,19 @@ def harvest():
         print('SemVer labels, 1000000 calls, elapsed ns and peak process bytes',flush=True)
         pairs(exe)
         return
+    fixed=run(2,[exe]).encode()
+    if mode not in ('quick','harvest'):
+        (work/'fixed.jsonl').write_bytes(fixed)
+        assert fixed==(oracle/'vectors.jsonl').read_bytes(),'transport transcript changed'
+    if mode=='fixed':
+        print('transport fixed',len(fixed.splitlines()),flush=True)
+        return
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
     assert [r['kind'] for r in results]==['label','origin','timeout','decode32','decode64','commit','headers','head','record','pem','remaining','root_path']
     if mode=='quick':
         assert all(r['ok']+r['refused']==10_000 for r in results)
         selected={'pem':['pem','bundle'], 'archives':['archives','record'], 'route':['route','ca','deadline']}[group]
-        got=run(2,[exe]).encode()
+        got=fixed
         stock=b''.join(row for row in (oracle/'vectors.jsonl').read_bytes().splitlines(True) if json.loads(row)[0] in selected)
         assert got==stock, (len(got),len(stock))
         print(group,len(stock.splitlines()),'fixed, 10000 draws per generated family',flush=True)
@@ -90,14 +107,19 @@ def harvest():
     assert all(r['ok']+r['refused']>=1_000_000 for r in results)
     report['rungs']['2']['generated']=results
     print(sum(r['ok']+r['refused'] for r in results),'generated transport comparisons',flush=True)
-    return run(2,[exe]).encode()
+    return fixed
 
 def trial(rows,only=None,selected=None):
     tests=[(1,'test_xtc_transport_private')] if selected is None and only in (None,1) else []
+    audit={'attempt':'xtc_request_guards','error':'xtc_error_guards','response':'xtc_protocol_guards',
+           'stage':'xtc_staging_guards','head':'xtc_head_guards','record':'xtc_record_guards'}
     if selected:
-        guards={'route':'xtc_route_guards','archives':'xtc_archive_pinned_request','pem':'xtc_pem_guards'}
+        guards={**audit, 'pin':'xtc_settings_private', **{'route':'xtc_route_guards','archives':'xtc_archive_pinned_request','pem':'xtc_pem_guards'}}
         tests.extend((1,guard) for kind,guard in guards.items() if kind in selected)
-    body='\n'+(oracle/'replay.lsrk').read_text()
+    body='\n'+(oracle/'replay.lsrk').read_text()+'\n'+(oracle/'guards.lsrk').read_text()
+    checks=''.join(f'\tif not {guard}(): return false\n' for guard in audit.values())
+    start=body.index('\n',body.index('facets',body.index('pub fn test_xtc_transport_private')))+1
+    body=body[:start]+checks+body[start:]
     for i,row in enumerate(rows):
         if only is not None and only!=i+2:continue
         if selected and row[0] not in selected:continue
@@ -138,7 +160,7 @@ def check():
         report['rungs']['1'].update(approved=a,residual=n-a)
         print('transport Lean',a,n-a,'residual',flush=True)
         if mode=='build':return
-        if mode in ('bench','quick'):return harvest()
+        if mode in ('fixed','bench','quick'):return harvest()
         if mode=='controls':
             report['rungs']['2']['impact']=harvest()
             return
@@ -208,43 +230,10 @@ def check():
     from mutations import compare_seeds
     from integration import joined
     def mutations():
-        # The targeted rejection command runs only its witness. Reuse
-        # successful runs solely with a matching program and tooling.
-        inputs=receipts.dependencies()
-        inputs['inputs'].update(receipts.hashes([root/'oracle/mutations.py',oracle/'seeds.json',oracle/'witnesses.json']))
-        inputs.update(source=report['source_sha256'],replay=sha(body.encode()),host=report['host'])
-        cache=oracle/'seed-receipt.json'
-        old=json.loads(cache.read_text()) if cache.exists() else {}
-        if old.get('inputs')==inputs:
-            seeds=json.loads((oracle/'seeds.json').read_bytes())
-            witnesses=json.loads((oracle/'witnesses.json').read_bytes())
-            ids={sha(row):i for i,row in enumerate(raw.splitlines(),2)}
-            ids['private']=1
-            expected=[]
-            for i,seed in enumerate(seeds):
-                key=sha(json.dumps(seed,separators=(',',':')).encode())
-                witness=witnesses[key]
-                expected.append(dict(seed=i,witness=witness,expected=f'transport assertion {ids[witness]}'))
-            assert old['results']==expected and old['counts']['refused']==len(expected)
-            commands=old['commands']
-            assert len(commands)==len(expected)
-            for result,cmd in zip(expected,commands):
-                assert cmd['exit'] and all(cmd[k]==v for k,v in result.items())
-                counts['commands'].append(dict(cmd,cached=True))
-            counts.update(old['counts'])
-            counts['cached_seed_sha256']=sha(cache.read_bytes())
-        else:
-            def witness(code,*args):
-                wasm(reachable(code,work),*args)
-            compare_seeds(oracle, work, source, raw, body,
-                          lambda n: trial(rows, only=n), witness, report['rungs'])
-            fields=('refused','seeds_sha256','witnesses_sha256','targeted_assertions')
-            record=dict(inputs=inputs,counts={k:counts[k] for k in fields})
-            record['results']=[dict(seed=e['seed'],witness=e['witness'],expected=e['expected'])
-                               for e in counts['commands'] if 'seed' in e and 'witness' in e]
-            assert len(record['results'])==counts['refused']
-            record['commands']=[e for e in counts['commands'] if 'seed' in e]
-            cache.write_text(json.dumps(record,indent=2,sort_keys=True)+'\n')
+        def witness(code,*args):
+            wasm(reachable(code,work),*args)
+        compare_seeds(oracle, work, source, raw, body,
+                      lambda n: trial(rows, only=n), witness, report['rungs'])
         counts['sweeps']=receipts.verify()
         counts['passed']=True
         print('transport refused',counts['refused'],'mutations',flush=True)

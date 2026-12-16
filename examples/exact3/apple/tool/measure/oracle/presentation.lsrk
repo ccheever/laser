@@ -1,0 +1,35 @@
+// Test double for the UIKit stand-in in tests/launch.rs. Each view has
+// label, nonempty, attached, x, y, width, height in window coordinates.
+// Rule 0 is the original. Rules 1..9 remove one check as in the test.
+fn at_measure_shows(row: Slice[u8], rule: u32) -> bool:
+	if row[0]==0: return false
+	if rule!=3 and row[1]==0: return false
+	if rule!=5 and row[2]==0: return false
+	let x=row.read_u32_le(3)
+	let y=row.read_u32_le(7)
+	let w=row.read_u32_le(11)
+	let h=row.read_u32_le(15)
+	if rule!=6 and (w==0 or h==0): return false
+	return rule==7 or (as_u64(x)+as_u64(w)<=402 and as_u64(y)+as_u64(h)<=874)
+
+fn at_measure_presented(revision: u64, refused: bool, views: Slice[u8], rule: u32) -> bool:
+	facets fuel
+	if rule!=1 and revision==0: return false
+	if rule!=2 and refused: return false
+	if rule==4: return true
+	for i in 0..<views.len/19:
+		if at_measure_shows(row: views.tail(i*19),rule:): return true
+	return false
+
+// A negative result is EXIT_FAILURE. Otherwise it is the stdout width.
+fn at_measure_presentation(revision: u64, refused: bool, views: Slice[u8], rule: u32, edit dst: Slice[u8]) -> i32:
+	facets fuel
+	if not at_measure_presented(revision:,refused:,views:,rule:):
+		if rule==8: return 0
+		return -1
+	let line=b"exact-launch-mark {\"launch\":\"core-cold-3/a\"}\n"
+	var n=line.len
+	if rule==9: n=n-1
+	if dst.len<n: return -2
+	for i in 0..<n: dst[i]=line[i]
+	return as_i32(n)

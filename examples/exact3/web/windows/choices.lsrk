@@ -22,7 +22,7 @@ fn web_windows_lex(text: Slice[u8], a,b: WebWindowsWord) -> i32:
 pub fn web_height_words(text: Slice[u8], words: Slice[WebWindowsWord], edit order: Slice[u32], edit ranks: Slice[u32]) -> i64:
 	facets fuel
 	let n=words.len
-	if n==0xffffffff: return -3
+	if not web_windows_rank_fits(n): return -3
 	if order.len<n or ranks.len<n: return -1
 	for i in 0..<n:
 		let word=words[i]
@@ -146,3 +146,7 @@ pub fn web_height_find_choice(targets: Slice[WebWindowsTarget], rows: Slice[f64]
 		if found!=0: return dynamic+found
 		dynamic+=as_i64(t.count)
 	return 0
+
+// Keep the nonliteral sentinel distinct from every one-based rank.
+fn web_windows_rank_fits(n: u32) -> bool:
+	return n!=0xffffffff

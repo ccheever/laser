@@ -158,16 +158,31 @@ three-arm, Wasm, integration and benchmark driver ran on macOS.
 SHA-256 checks before and after found no changed file in the crate.
 An additional check
 instrumented the entry of each function in a disposable unoptimized
-Wasm build with a fresh hit flag. The replay executed all 40
+Wasm build with a fresh hit flag. The replay executed all 42
 functions defined in the local implementation files. This establishes
 entry coverage only. The ordinary replay used the uninstrumented build.
 
+## Third audit
+
+[observed] The optional 64-bit probe used a string of 2^32 ASCII bytes,
+then a four-byte scalar and a literal handle-shaped suffix. The output
+matched the entire payload and its surrounding bytes. The run recorded
+8,593,833,984 bytes of peak RSS in oracle/large.json.
+
+The overlay packs handles in place of nonempty labels, names and text.
+K selects fields, inserts separators and emits the structure. The
+adapter expands each chosen handle using painted_part in raw or Debug
+mode. None and Some("") remain distinct. Snapshot rows, the number of
+fields, the order arena and the compact structural result still have
+u32 limits. The stock oracle uses the original direct encoding for its
+small fixtures so their expected bytes stay independent of handles.
+
 ## Recorded measurements
 
-[observed] Lean approved 483 sites on native64 with
-572 residual and 483 on wasm32 with
-572 residual. The generated comparisons in the README use
+[observed] Lean approved 489 sites on native64 with
+574 residual and 489 on wasm32 with
+574 residual. The generated comparisons in the README use
 the same static library as the overlay. Baseline median paired time was
-4,894,625 ns in Rust and 4,055,916 ns in K. The separate single-sided
-processes peaked at 2,048,000 and 2,048,000 bytes of RSS
+958,625 ns in Rust and 1,765,916 ns in K. The separate single-sided
+processes peaked at 2,015,232 and 2,048,000 bytes of RSS
 respectively. These microbenchmarks use prepacked inputs on a shared host.

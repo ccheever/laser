@@ -23,8 +23,8 @@
     "different": []
   },
   "exact-static-web": {
-    "stock": 43,
-    "linked": 43,
+    "stock": 47,
+    "linked": 47,
     "count_differences": {},
     "stock_only": [],
     "linked_only": [],
@@ -38,7 +38,7 @@
     "linked_only": [],
     "different": []
   },
-  "mutation_inputs": "29d316eb9585c90428412b4aa4106592dc7061d89d44b142ad518846255b9dc6",
+  "mutation_inputs": "989db82a89315d3b9a754d42e95bb1d976c7ad2b0732e946e0c4f6a44bccd139",
   "default": {
     "seed": 1,
     "initial": {

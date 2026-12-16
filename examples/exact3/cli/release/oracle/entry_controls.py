@@ -10,6 +10,8 @@ import re
 import subprocess
 import tempfile
 import stock_controls
+import presentations
+import shutil
 
 DRIVERS = {
     'kverify': 'verify', 'kupdate': 'update', 'kwhy': 'why',
@@ -17,12 +19,13 @@ DRIVERS = {
     'ios_cases': 'ios', 'mac_cases': 'macos', 'android_cases': 'android',
     'host_cases': 'host_pack', 'sign_cases': 'sign', 'step_cases': 'step',
     'push_cases': 'push', 'symbol_cases': 'symbols', 'migration_cases': 'migrate',
-    'stderr_cases': 'stderr',
+    'stderr_cases': 'stderr', 'presentation_cases': 'presentation',
 }
 
 # For calls that mutate state, perturb the observed record as well as
 # the return value. No alternate call may request more space forever.
 FAULT = {
+    'xcli_migration_open': 'walk[0]=0; return Ok(false);',
     'xcli_files_begin': 'return Ok(XcliMigrationFiles{count:0,used:1});',
     'xcli_files_select': 'return Ok(Default::default());',
     'xcli_files_push': 'files.count=0; return Ok(true);',
@@ -44,6 +47,9 @@ def entries(oracle):
         for fn in re.findall(r'\bk::(xcli_\w+)\(',path.read_text()):
             owner='stderr' if fn=='xcli_android_stderr' else path.stem
             assert result.setdefault(fn,owner)==owner
+    for fn in re.findall(r'\bk::(xcli_\w+)\(',presentations.projection(oracle)):
+        assert fn not in result
+        result[fn]='presentation'
     assert set(result.values()) == set(DRIVERS.values())
     return result
 
@@ -111,6 +117,8 @@ def enable(run,oracle,w):
             if skip:
                 env['XCLI_SKIP']='1'
             with tempfile.TemporaryDirectory(dir=w) as tmp:
+                if binary=='presentation_cases':
+                    shutil.copytree(w/'fixtures',Path(tmp)/'fixtures')
                 result=subprocess.run([w/name],cwd=tmp,env=env,capture_output=True,timeout=60)
             if fn:
                 assert b'XCLI_PROBE hit' in result.stderr, (fn,result.stderr[-200:])

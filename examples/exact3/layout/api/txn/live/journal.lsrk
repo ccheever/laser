@@ -24,9 +24,7 @@ pub fn la_txn_journal_push(m: Slice[u64], edit h: Slice[u64], index,generation: 
 	if state>=2: refs[depth]=refs[depth]-1
 	if not ok: return false
 	let saved=rows.at(0).saved
-	var fields=saved.fields
-	fields.styles=saved.style
-	journal[0]=fields
+	journal[0]=saved.fields
 	leaf[0]=saved.leaf
 	tickets[0]=ticket
 	if state!=0:
@@ -46,23 +44,19 @@ pub fn la_txn_journal_take(identity,transaction,ordinal: u64, index,generation,d
 	if journal.len!=1 or leaf.len!=1 or tickets.len!=1: return false
 	let ticket=tickets[0]
 	if ticket.ordinal!=ordinal or ticket.serial!=1 or journal[0].live!=1: return false
-	var fields=journal[0]
-	let style=fields.styles
-	fields.styles=la_style_empty()
-	let key=la_slot_key(identity:, turn: style.key.turn, index:, generation:)
+	let fields=journal[0]
+	let key=la_slot_key(identity:, turn: fields.styles.key.turn, index:, generation:)
 	var owner=la_node_journal_new(job: identity, transaction:)
 	owner.count=1
 	owner.serial=ticket.serial
 	var rows: Arena[LaNodeJournalRow]=arena_new(0)
-	let entry=LaTxnNodeSave(fields:, style:, leaf: leaf[0])
+	let entry=LaTxnNodeSave(fields:, leaf: leaf[0])
 	if not rows.push(LaNodeJournalRow(ticket:, saved: entry)): return false
 	var saved=la_txn_blank_node()
 	var level=depth
 	if commit: level=entry.leaf.depth+as_u32(entry.leaf.value.state!=0)
 	if not la_node_journal_take(edit owner:, edit rows:, ticket:, key:, depth: level, retire: commit, edit saved:): return false
-	var moved=saved.fields
-	moved.styles=saved.style
-	journal[0]=moved
+	journal[0]=saved.fields
 	leaf[0]=la_source_blank()
 	tickets[0]=la_node_ticket_empty()
 	return true

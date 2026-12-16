@@ -7,6 +7,7 @@ rustc -C debug-assertions=no --edition=2021 "@$W/args" "$W/renderer.rs" -o "$W/r
 cmp oracle/renderer.hex "$W/renderer.hex"
 cp vendor/game/render-core/types.lsrk "$W/types.lsrk"
 cat oracle/vendor/declarations.lsrk >"$W/observer.lsrk"
+grep '^const RC_KEYS_FULL:' vendor/game/render-core/keys/builder.lsrk >>"$W/observer.lsrk"
 sed -e '/^from "fields.lsrk" import /d' -e '/^@export_abi$/d' \
     vendor/base/{fields,number,text}.lsrk vendor/game/data/{types,text}.lsrk \
     vendor/game/render-core/keys/{tokens,scope}.lsrk oracle/vendor/{prelude,shader}.lsrk >>"$W/observer.lsrk"

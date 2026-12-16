@@ -173,3 +173,34 @@ pub fn web_records_compiler_refusal(pass, id, msg, app, file, bytes: Slice[u8], 
 	if web_records_eq(a: id, b: b"contract-module-target-unsupported"):
 		return web_records_emit(id:, cls: 0, warning: false, msg:, fix: remedy, actual: b"", file: filename, located: found, r:, edit dst:)
 	return web_records_emit(id: b"web.input-invalid", cls: 0, warning: false, msg:, fix: remedy, actual: b"", file: filename, located: found, r:, edit dst:)
+
+// Long string fields cross the ABI as unescaped pieces. State belongs to
+// one field. Keep the two offsets in bytes even when ": " straddles calls.
+// mode 0 is an ordinary field, 1 an app message, 2 scanning its pointer,
+// 3 a pending colon. The first separator freezes both output spans.
+@export_abi
+pub fn web_records_diag_part(pass, data: Slice[u8], edit state: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if state.len<4: return -1
+	let start=state[0]
+	if as_u64(data.len)>18446744073709551615-start: return -3
+	let n=web_records_raw(s: data,edit dst:)
+	if n<0: return n
+	var mode=state[1]
+	if start==0:
+		mode=0
+		if web_records_eq(a: pass,b: b"app"):
+			mode=1
+			if data.len!=0 and data[0]==47: mode=2
+	if mode>=2:
+		for i in 0..<data.len:
+			if mode==3 and data[i]==32:
+				state[2]=start+as_u64(i)-1
+				state[3]=start+as_u64(i)+1
+				mode=1
+				break
+			mode=2
+			if data[i]==58: mode=3
+	state[0]=start+as_u64(data.len)
+	state[1]=mode
+	return n

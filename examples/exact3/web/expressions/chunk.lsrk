@@ -1,0 +1,56 @@
+// One bounded window of a host string. The caller retains any unconsumed
+// suffix. A hook can straddle two windows, including its final byte.
+fn web_expressions_wire_piece(src, anchor, replacement: Slice[u8], first, last: bool, hits: u32, edit meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if hits>1: return -3
+	var p: i64=0
+	if first: p=web_expressions_put(edit dst:, pos: p, text: WEB_EXPRESSIONS_RETAIN)
+	var at: u32=0
+	var start: u32=0
+	var count=hits
+	while anchor.len<=src.len-at:
+		if src.eq_at(at,anchor):
+			if count!=0: return -4
+			count=1
+			p=web_expressions_put(edit dst:, pos: p, text: src.take(at))
+			p=web_expressions_put(edit dst:, pos: p, text: replacement)
+			at+=anchor.len
+			start=at
+		else:
+			at+=1
+	if last:
+		if count!=1: return -4
+		at=src.len
+	else:
+		while at>start and at<src.len and (src[at]&192)==128:
+			at=at-1
+		if at==0: return -3
+	meta[0]=at
+	meta[1]=count
+	return web_expressions_put(edit dst:, pos: p, text: src.tail(start).take(at-start))
+
+// For script mode the next field is 0 prefix, 1 head, 2 helpers,
+// 3 encoder, 4 script suffix, 5 finished. For wire mode it is hit count.
+@export_abi
+pub fn web_expressions_piece(script: bool, flags, state: u32, first, last: bool, src: Slice[u8], edit meta: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if meta.len<2: return -1
+	if base_validate(src)!=as_u64(src.len): return -2
+	meta[0]=src.len
+	meta[1]=state
+	if script:
+		if state>4: return -3
+		if state==0:
+			let n=WEB_SCRIPT_START.len
+			if src.len<n: return -3
+			if base_validate(src.take(n))!=as_u64(n): return -2
+			meta[0]=n
+			meta[1]=1
+			return web_expressions_put(edit dst:, pos: 0, text: src.take(n))
+		if last: meta[1]=state+1
+		return web_expressions_put(edit dst:, pos: 0, text: src)
+	if flags>7: return -3
+	if (flags&3)!=3: return web_expressions_put(edit dst:, pos: 0, text: src)
+	if (flags&4)!=0:
+		return web_expressions_wire_piece(src:, anchor: b"row.decode(parsed)", replacement: b"$retain(row.value,row.decode(parsed))", first:, last:, hits: state, edit meta:, edit dst:)
+	return web_expressions_wire_piece(src:, anchor: b"value=resource.decode(parsed)", replacement: b"value=$retain(resource.value,resource.decode(parsed))", first:, last:, hits: state, edit meta:, edit dst:)

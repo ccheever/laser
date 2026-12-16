@@ -2,7 +2,7 @@
 
 The port targets Exact3 fa6a2bcc. See [coverage](coverage.csv) and the
 [latest results](research.md#latest-checks). The [audit response](AUDIT-RESPONSE.md)
-records the earlier review.
+covers the three reviews.
 The Rust edge lends compact UTF-8 buffers and projects typed values. K decides
 what to store, discard, publish or return to the caller. Every edit builds an
 unpublished successor. On capacity refusal the caller can retry from the same
@@ -18,7 +18,7 @@ the backing storage after the last borrow.
 | TaskConstraints (unmetered, charging, discretionary) | bg_codec, registration boolean fields | caller then schedule |
 | SyncRegistration (task_id, min_interval_ms, constraints) | bg_codec, UTF-8 key, u64 interval, flags | caller then schedule |
 | BackgroundError (Destroyed, RedirectGrantDenied, InvalidRedirectUrl, InvalidConstraint, UnknownTask) | tagged refusal with hop and URL, message or task | producing call |
-| validate_redirect_chain | bg_redirect | K checks borrowed origins in hop order |
+| validate_redirect_chain | bg_redirect, bg_segment | K checks borrowed origins in hop order |
 | schema | bg_schema, bg_target, bg_android_only | K constructs target support, bindings and Android predicates |
 | BackgroundReducer, L1Reducer::initial_state, step | bg_initial, bg_step | K creates session and durable revisions plus ordered effects. L1 owns crash and replay |
 | validate_sync_registration | bg_validate | caller lends task and interval |
@@ -55,9 +55,12 @@ Use the pinned Rust tree as RUST_TREE. Run from this directory. The reference
 and adapter builds use separate phases of a scratch workspace. Run
 `./check.sh build` with RUST_TREE unset to verify and compile only K.
 [The join](oracle/module.py) reads `order` and the committed providers.
-It needs no Rust source. The production K files total 1,180 lines excluding
+It needs no Rust source. The production K files total 1,248 lines excluding
 vendor, including the generated debug table. The linked providers come
-from base snapshot 007 and grants/text. The original implementation totals
+from four base files and grants/text. Only the files listed in
+[order](order) enter this build. The other 108 vendored K files are
+unchanged dependency snapshots required by the porting brief. They do
+not contribute to this package's test, function or verification counts. The original implementation totals
 910 physical lines.
 
 Before joining K, [the provider check](oracle/providers.py) invokes the
@@ -65,8 +68,8 @@ published base refresh tool in a checkout. For a separate package copy
 set EXACT3_K_BASE to the checkout's examples/exact3/base directory to run
 the same comparison. With no sibling checkout the package checks the
 [committed snapshot hashes](oracle/base.json). Both paths check the full
-file list and every byte. Updating base requires regenerating these hashes
-from the newest published snapshot. The wire decoder uses base_hex4_strict
+file list and every byte. A new snapshot number alone leaves the
+checkout check valid. Update the archive hashes when the files change. The wire decoder uses base_hex4_strict
 for four mandatory hex digits.
 
 The check keeps all outputs under CARGO_TARGET_DIR. The scratch workspace copies the package and
@@ -99,6 +102,15 @@ pass snapshots and continuations produced by this instance. Arbitrary
 untrusted JSON needs a separate decoder. The redirect input uses u32
 little-endian lengths, and each origin carries a capability, scheme, host
 and u32 port. The result selects the original URL by its hop index.
+A single hop or a chain that cannot be packed into a u32 loan uses
+[bg_segment](segments.lsrk). The caller supplies windows into valid Rust
+strings. K keeps the phase, port and match flag in a continuation and
+reports the number of host bytes consumed. The first URL window includes
+the scheme prefix. Later windows may split a scalar because matching is
+bytewise. A grant window includes one lookahead byte when available.
+The segmented entry assumes typed UTF-8 input. The packed entry validates
+the raw bytes, including the path. Registration validation splits long
+IDs at scalar boundaries and asks K whether each piece is blank.
 
 `bg_native` and `bg_door` return a pair of u32 lengths in a u64, state
 above reply. State length zero retains the prior revision. All ones requests
@@ -107,10 +119,11 @@ transition on short output, keeping any external completion for the retry.
 `bg_settled_reply` converts the retained outcome into the door's reply.
 The caller's ModuleDoor and coordinator own leases. K handles cancellations,
 foreign grants, scheduling, resumed outcomes and teardown. Rust supplies
-backing buffers. Each new revision publishes a boxed output slice at the
-byte range K selects. It exists to lend stable Rust String and WakeOutcome
+backing buffers. On the first borrow of a revision the adapter projects the
+byte range K selects into a boxed output slice. It exists to lend stable Rust String and WakeOutcome
 addresses. Each borrow uses the live row range from K. Transitions never
-read this slice. Reprojecting history costs extra time and linear space.
+read this slice. Repeated reads reuse the typed projection until the
+next changed revision. A revision with no history reads needs no projection.
 
 The adapter sizes the initial loans using the lengths of the snapshot,
 command and completion plus 256 bytes. It saturates at the largest supported
@@ -125,9 +138,20 @@ only for the stateless validator.
 When an index into a reducer state would panic, K returns a refusal with
 the entire Rust Debug message, including escaped keys and the JSON type.
 The adapter raises the supplied panic payload. K
-checks the session first on durable completion. Buffer growth stops before
-a result length would collide with the reserved codes. The generated
-bindings and the redirect packer check sizes before conversion.
+checks the session first on durable completion. Loan growth stops at u32::MAX. Some output
+codes are reserved for retry and malformed data. Nested JSON state,
+commands, completions and replies still need to fit their contiguous
+wire formats. The tests cover checked arithmetic and real split fields.
+They do not allocate a 4 GiB host snapshot.
+
+[Entry probes](oracle/entries.py) derive a list of public methods and
+trait operations from the adapter. Each probe constructs matching fixtures
+in the original Rust and adapter modules. Only the named call is measured.
+The check demands both equal results and a direct binding call. It tries
+the original Rust implementation in that slot and also suppresses the
+binding results just for that call. Both controls must be rejected.
+On macOS the package run additionally invokes the two ignored Swift tests
+with Xcode. The evidence lists skipped probes elsewhere.
 
 After the release integration run, the check recompiles a separate copy
 of the emitted C with entry logging. The adapter must reproduce every
@@ -142,16 +166,13 @@ call. The ordinary integration tests use the original release library.
 The full check regenerates [the Unicode runs](debug_table.lsrk) from Rust
 string Debug and compares the committed bytes. [The generator](oracle/generated.rs)
 also checks the release K library against the original Rust package for
-every Unicode scalar. It exercises all nine byte-input entries with seed
+every Unicode scalar. It exercises all ten input entries with seed
 0xc0ffee, including control characters, nested values and redirect refusals.
 It checks single-byte URL tails and malformed UTF-8 separately. The three
 remaining exports take only an output buffer.
 
-The adapter in `oracle/adapter` is 653 lines including its build script.
-The oracle and benchmark use 1,505 Rust lines. The drivers use 809 Python
-and 62 JavaScript lines. The 256 private K test lines, generated bindings,
-vectors, dependency snapshots and scaffolding are excluded from port totals.
-The [evidence](evidence.json) lists commands and counts. The [study](research.md)
+The test drivers, generated bindings, vectors, dependency snapshots
+and adapter are excluded from port totals. The [evidence](evidence.json) lists commands and counts. The [study](research.md)
 describes the limits of the comparison.
 
 ## Mutation audit
@@ -162,10 +183,11 @@ separate automatic sample, use the same environment as above with TMPDIR
 in scratch. Run this in the package directory with kmutate on PATH.
 
 ```sh
-for file in lib.lsrk redirect.lsrk schema.lsrk wire.lsrk reducer.lsrk native.lsrk door.lsrk codec.lsrk history.lsrk
+for name in native door segments
 do
-  kmutate "$file" --root . --seed 1 --jobs 2 --timeout 160 \
-    --run 'python3 -B oracle/faults.py' --out "$TMPDIR/$file.tsv"
+  kmutate "$name.lsrk" --root . --seed 1 --max 40 --jobs 2 --timeout 300 \
+    --fast "python3 -B oracle/faults.py $name" \
+    --run 'python3 -B oracle/faults.py' --out "$TMPDIR/$name.tsv"
 done
 ```
 
@@ -186,3 +208,10 @@ it, then tests its behavior on every Unicode scalar.
 pin and disposition for each retained or refreshed sample. It covers
 the original six unchanged files plus reducer, codec and history.
 The two reducer capacity regressions are part of the main check.
+
+The [round 3 sample](oracle/audit3-automatic.tsv) supersedes the native
+and door rows and adds the segmented parser. Only these files changed
+their implementation or relevant fixtures. The [manifest](oracle/sweep.json)
+binds the fresh sample to its pin, drivers, vectors, private tests, order,
+all joined K, every vendored K file and both ledgers. The other 256 results
+retain their original compiler pins. They are historical samples.

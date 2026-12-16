@@ -1,0 +1,48 @@
+// The caller resolves the external lifetime and borrows only the selected
+// seat. Match Rust refusal precedence before any device or producer calls.
+@export_abi
+pub fn rc_frame_admit(same: bool, world,serial: u64, read: bool, tick,now,overlay,current: u64, camera: bool, width,height: u32) -> u32:
+	if not same or world!=serial: return 255
+	if not read or tick!=now or overlay!=current: return 256
+	if not camera: return 257
+	if width==0 or height==0: return 258
+	return 0
+
+@export_abi
+pub fn rc_frame_phase(bits: u32) -> bool:
+	let value=f32_from_bits(bits)
+	return value>=0.0 and value<=1.0
+
+// Use the shared post action bits. A scheduled call may request geometry
+// tracking before dispatch, including for a plain producer.
+@export_abi
+pub fn rc_renderer_frame(actions: u32) -> bool:
+	return (actions&4)!=0
+
+@export_abi
+pub fn rc_renderer_frame_scheduled(actions: u32, views: u64, tracked,skip: bool) -> u32:
+	var result=actions&2
+	if views>1 and not tracked and not skip: result+=1
+	return result
+
+@export_abi
+pub fn rc_frame_dimensions(post,screen,pixel,raster,view,scene: bool) -> u32:
+	if post: return 1
+	if screen: return 0
+	if pixel:
+		if raster: return 2
+		return 0
+	if view or scene: return 2
+	return 0
+
+@export_abi
+pub fn rc_frame_blend(lit,enabled,clips,screen: bool) -> bool:
+	return lit and enabled and not clips and not screen
+
+@export_abi
+pub fn rc_frame_geometry(emits: bool, geometry: u32, overlay: bool) -> bool:
+	return emits and geometry!=0xffffffff and overlay
+
+@export_abi
+pub fn rc_frame_upload(base,start: u32, stride: u64) -> u64:
+	return as_u64(base+start)*stride

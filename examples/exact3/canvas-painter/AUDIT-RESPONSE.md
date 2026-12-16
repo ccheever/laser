@@ -1,5 +1,45 @@
 # Canvas painter audit response
 
+## Independent verification of a1328beb9e on compiler 3214567e
+
+The reviewer marked the port **VERIFIED** with no open findings. The
+clean macOS arm64 check passed in 32 min 47 s. The reviewer matched
+46 edge cases and one million generated contexts with 2,500,846
+translation calls, including float signs and path sharing. These results
+apply to the reviewed revision. The changes below affect verification
+only. All nine source rows remain complete and all seven test rows
+remain replayed at native rung 3.
+
+- **M10, stop interpolation.** I reproduced the miss with the old
+  464-case native driver. The existing float and parameter comparisons
+  caught this mutation in the review. [Two Rust recordings](oracle/scenes.rs)
+  now exercise decimal and exactly representable stops. On the mutant,
+  extra60 fails and extra61 passes. The normal driver passes both.
+  [stop_precision](oracle/mutations.tsv) also requires a failed test in
+  the three-arm check. The [gradient sweep](oracle/gradient-sweep.tsv)
+  rejected all 40 edits in the fast stage and had no timeouts.
+- **M9, addition order.** The two rounded products are unchanged when
+  interchanged. The sum including the sign of zero is identical, and
+  NaNs compare by class. [The ledger](mutation-survivors.tsv) records
+  the equivalence. The other eight mutations and the three old seeds
+  were rejected by the reviewer.
+- **Skipped or discarded results.** [The observer](oracle/audit.py)
+  enumerates adapter functions, trait methods, publication and collection.
+  A second call changes a K result after the binding reports success.
+  The probe must detect the change. All 13 normal controls passed,
+  all 13 skips failed and all 13 substitutions of correct answers failed
+  specifically because the changed K result was ignored. Both shader
+  implementations now have controls. The live cursor still returns to
+  300 after each of 128 calls.
+- **Evidence and dependencies.** The math probe reports its measured
+  libm difference counts. Base verification now follows the latest
+  published contents even if the directory label changes. All seven
+  copies match 007. An identical scratch snapshot labeled 008 passed,
+  and a one-byte change failed. A separate scratch test rejected changes
+  to the sweep pin, K, tests, vector, script, vendor and result ledger.
+
+The earlier responses below refer to their own revisions.
+
 ## Ownership follow-up on compiler 3214567e
 
 The latest instruction calls for completing each remaining source row

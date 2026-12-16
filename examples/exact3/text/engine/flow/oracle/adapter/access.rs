@@ -39,17 +39,7 @@ impl Flow {
         if let ItemKind::AtomicInline {node,width,height,baseline,vertical_align,out_of_flow} = kind {
             self.atomics.push((index, AtomicCell {node,width,height,baseline,vertical_align,out_of_flow}));
         }
-        if self.sources.is_empty() && flags & 1 != 0 {
-            self.sources.extend(self.cells.iter().map(|c| {
-                let pair = engine_k::te_flow_source_pair(c.byte, c.ch_and_tag, 0, 0, false).unwrap();
-                (pair as u32, (pair >> 32) as u32)
-            }));
-        }
-        if flags & 1 != 0 || !self.sources.is_empty() { self.sources.push((start,end)); }
-        if flags & 2 != 0 || !self.cell_styles.is_empty() {
-            self.cell_styles.resize(self.cells.len(), 0);
-            self.cell_styles.push(style);
-        }
+        self.columns.push(&self.cells,flags as u32,&[byte,plan as u32,start,end,style,0,0]);
         self.has_paint_positions |= flags & 4 != 0;
         self.has_place |= flags & 8 != 0;
         if flags & 16 != 0 { self.space_or_hyphen_shapes.push(index); }
@@ -62,10 +52,13 @@ impl Flow {
     }
 
     pub fn source(&self, i: usize) -> Range<usize> {
-        let c = self.cells[i];
-        let (start,end) = self.sources.get(i).copied().unwrap_or_default();
-        let pair = engine_k::te_flow_source_pair(c.byte, c.ch_and_tag, start, end,
-                                                 !self.sources.is_empty()).unwrap();
+        let pair=if self.columns.flags&1!=0 {
+            let row=self.columns.row(i);
+            engine_k::te_flow_source_pair(row[0],0,row[2],row[3],true).unwrap()
+        } else {
+            let c=self.cells[i];
+            engine_k::te_flow_source_pair(c.byte,c.ch_and_tag,0,0,false).unwrap()
+        };
         pair as u32 as usize..(pair >> 32) as usize
     }
 

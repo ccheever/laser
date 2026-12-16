@@ -140,9 +140,14 @@ s=body(s,'pub fn evolved(','''let old=Nodes::new(self);
 s=body(s,'pub fn path_names(&self','''let nodes=Nodes::new(self);
         let mut names=Vec::new();
         shape_names(self,&mut names,"");
-        // One label is at most the longest name or ten digits, plus a dot.
-        let mut dst=vec![0;path.len()*(names.len().max(10)+1)];
-        let n=gd_ffi::gd_path_names(&nodes.words,&names,path,&mut dst).unwrap();
+        // K gives the text's length; a short buffer is grown once to it.
+        let mut dst=vec![0;64];
+        let mut n=gd_ffi::gd_path_names(&nodes.words,&names,path,&mut dst).unwrap();
+        if n!=u32::MAX && n as usize>dst.len() {
+            dst=vec![0;n as usize];
+            n=gd_ffi::gd_path_names(&nodes.words,&names,path,&mut dst).unwrap();
+        }
+        assert!(n!=u32::MAX,"a path's text is limited to u32::MAX bytes");
         String::from_utf8(dst[..n as usize].to_vec()).unwrap()''')
 s=s[:s.index('fn encode_fields(')]+s[s.index('fn label('):]
 s=s[:s.index('    fn within(')]+s[s.index('    /// Checks that a value saved'):]

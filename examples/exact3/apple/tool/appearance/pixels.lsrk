@@ -1,0 +1,31 @@
+// 0 blank, 1 Plain, 2 invalid frame. No multiplication before bounding the raster.
+@export_abi
+pub fn at_appearance_plain(rgb: Slice[u8], width, height, channels, x, y, w, h: u32) -> u32:
+	if channels!=3 and channels!=4: return 2
+	if width==0 or height>rgb.len/channels/width: return 2
+	if x>=width or y>=height or w/2>=width-x or h/2>=height-y: return 2
+	let index=((y+h/2)*width+x+w/2)*channels
+	if rgb.eq_at(index,b"\x15\x3f\x6a"): return 1
+	return 0
+
+// One completion per call. 0 retry, 1 release delayed frame and retry,
+// 2 publish, 3 early paint, 4 exhausted, 5 release and exhaust, 6 invalid.
+@export_abi
+pub fn at_appearance_capture(attempt: u32, elapsed_ns: u64, delayed, released, painted: bool) -> u32:
+	if attempt==0 or attempt>16: return 6
+	if painted:
+		if delayed and not released: return 3
+		return 2
+	var action: u32=0
+	if delayed and not released and elapsed_ns>=5000000000: action=1
+	if attempt==16: action+=4
+	return action
+
+// Column in [blur dark, blur gray, reference dark, reference gray], or 4 to skip.
+@export_abi
+pub fn at_appearance_tone(x, width: u32, shade: u8) -> u32:
+	if shade>=224: return 4
+	var cell: u32=0
+	if x>=width/2: cell=2
+	if shade>=32: cell+=1
+	return cell

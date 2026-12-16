@@ -8,7 +8,7 @@ web/src/route_split.rs,567,src,complete,2,route_split.lsrk route_split_policy.ls
 web/src/route_window.rs,119,src,complete,2,route_window.lsrk bytes.lsrk,literal targets and command selection supplied by siblings. Policies identity queries guards origins and escaped names compared on 117 Rust answers
 web/src/web_keep.rs,305,src,complete,2,web_keep.lsrk bytes.lsrk,resource flags and fetch parts from sibling facts. keep_wire streamed past 8 MiB
 web/src/web_persist.rs,136,src,complete,2,web_persist.lsrk bytes.lsrk web_settings.lsrk,selection decoders commit and runtime. Commit and init streamed past 8 MiB and compared with Rust at 2^32+n bytes
-web/src/web_settings.rs,127,src,complete,2,web_settings.lsrk settings_shape.lsrk bytes.lsrk,Value tree shape decode diagnostics domain validation and runtime. Owned persisted slots rejected in Rust and K
+web/src/web_settings.rs,127,src,complete,2,web_settings.lsrk settings_shape.lsrk bytes.lsrk,Value tree shape decode diagnostics domain validation and runtime. Owned persisted slots rejected in Rust and K. Every condition edit of settings_shape (326) is refused or recorded equivalent
 web/src/tab_keys.rs,156,src,complete,2,tab_keys.lsrk bytes.lsrk,K requests constant facts and selects arms roles key ancestry and scripts. tab_emit streamed past 8 MiB
 web/tests/back_hint.rs,200,test,replayed,0,,three adapter cases passed. integrated suites red
 web/tests/support/window_keys.rs,200,test,replayed,0,,matrix and omitted checked K outputs. Full matrix lost one publication to BadColor. Isolated replay reached 6486 documents

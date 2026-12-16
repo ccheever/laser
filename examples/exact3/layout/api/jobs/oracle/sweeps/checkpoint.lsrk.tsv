@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+checkpoint.lsrk	11	3	0	1	refused	2	var withheld: u32=0
+checkpoint.lsrk	12	1	visible.remaining>1	false	refused	2	if visible.remaining>1:
+checkpoint.lsrk	12	1	>	>=	SURVIVED	4	if visible.remaining>1:
+checkpoint.lsrk	12	1	visible.remaining>1	true	refused	2	if visible.remaining>1:
+checkpoint.lsrk	12	3	1	0	SURVIVED	4	if visible.remaining>1:
+checkpoint.lsrk	13	2	-	+	refused	2	withheld=visible.remaining-1
+checkpoint.lsrk	13	3	1	0	refused	2	withheld=visible.remaining-1
+checkpoint.lsrk	14	3	1	0	refused	2	visible.remaining=1
+checkpoint.lsrk	19	3	1	0	refused	2	let ok=la_budget_charge(edit budget: b, units: 1)
+checkpoint.lsrk	25	2	+	-	refused	2	b.remaining=b.remaining+c.withheld
+checkpoint.lsrk	35	1	solver==LA_SOLVER_BLOCK	false	refused	1	if solver==LA_SOLVER_BLOCK: return LaSpan(start: 0, count: 5)
+checkpoint.lsrk	35	1	solver==LA_SOLVER_BLOCK	true	refused	2	if solver==LA_SOLVER_BLOCK: return LaSpan(start: 0, count: 5)
+checkpoint.lsrk	35	1	==	!=	refused	2	if solver==LA_SOLVER_BLOCK: return LaSpan(start: 0, count: 5)
+checkpoint.lsrk	35	3	0	1	refused	2	if solver==LA_SOLVER_BLOCK: return LaSpan(start: 0, count: 5)
+checkpoint.lsrk	36	1	solver==LA_SOLVER_FLEX	false	refused	2	if solver==LA_SOLVER_FLEX: return LaSpan(start: 5, count: 4)
+checkpoint.lsrk	36	1	==	!=	refused	2	if solver==LA_SOLVER_FLEX: return LaSpan(start: 5, count: 4)
+checkpoint.lsrk	36	1	solver==LA_SOLVER_FLEX	true	refused	2	if solver==LA_SOLVER_FLEX: return LaSpan(start: 5, count: 4)
+checkpoint.lsrk	36	3	4	3	refused	2	if solver==LA_SOLVER_FLEX: return LaSpan(start: 5, count: 4)
+checkpoint.lsrk	36	3	5	4	refused	2	if solver==LA_SOLVER_FLEX: return LaSpan(start: 5, count: 4)
+checkpoint.lsrk	37	1	solver==LA_SOLVER_GRID	true	refused	2	if solver==LA_SOLVER_GRID: return LaSpan(start: 9, count: 4)
+checkpoint.lsrk	37	1	solver==LA_SOLVER_GRID	false	refused	2	if solver==LA_SOLVER_GRID: return LaSpan(start: 9, count: 4)
+checkpoint.lsrk	37	1	==	!=	refused	2	if solver==LA_SOLVER_GRID: return LaSpan(start: 9, count: 4)
+checkpoint.lsrk	37	3	9	8	refused	2	if solver==LA_SOLVER_GRID: return LaSpan(start: 9, count: 4)
+checkpoint.lsrk	37	3	4	3	refused	2	if solver==LA_SOLVER_GRID: return LaSpan(start: 9, count: 4)
+checkpoint.lsrk	37	3	9	10	refused	2	if solver==LA_SOLVER_GRID: return LaSpan(start: 9, count: 4)
+checkpoint.lsrk	38	1	solver==LA_SOLVER_TABLE	false	refused	2	if solver==LA_SOLVER_TABLE: return LaSpan(start: 13, count: 5)
+checkpoint.lsrk	38	1	solver==LA_SOLVER_TABLE	true	refused	2	if solver==LA_SOLVER_TABLE: return LaSpan(start: 13, count: 5)
+checkpoint.lsrk	38	1	==	!=	refused	2	if solver==LA_SOLVER_TABLE: return LaSpan(start: 13, count: 5)
+checkpoint.lsrk	38	3	13	14	refused	2	if solver==LA_SOLVER_TABLE: return LaSpan(start: 13, count: 5)
+checkpoint.lsrk	38	3	5	4	refused	2	if solver==LA_SOLVER_TABLE: return LaSpan(start: 13, count: 5)
+checkpoint.lsrk	39	1	solver==LA_SOLVER_STICKY	false	refused	2	if solver==LA_SOLVER_STICKY: return LaSpan(start: 18, count: 6)
+checkpoint.lsrk	39	1	solver==LA_SOLVER_STICKY	true	refused	2	if solver==LA_SOLVER_STICKY: return LaSpan(start: 18, count: 6)
+checkpoint.lsrk	39	1	==	!=	refused	2	if solver==LA_SOLVER_STICKY: return LaSpan(start: 18, count: 6)
+checkpoint.lsrk	39	3	6	7	refused	2	if solver==LA_SOLVER_STICKY: return LaSpan(start: 18, count: 6)
+checkpoint.lsrk	40	1	solver==LA_SOLVER_COLUMNS	true	refused	1	if solver==LA_SOLVER_COLUMNS: return LaSpan(start: 24, count: 7)
+checkpoint.lsrk	40	1	solver==LA_SOLVER_COLUMNS	false	refused	2	if solver==LA_SOLVER_COLUMNS: return LaSpan(start: 24, count: 7)
+checkpoint.lsrk	40	1	==	!=	refused	1	if solver==LA_SOLVER_COLUMNS: return LaSpan(start: 24, count: 7)
+checkpoint.lsrk	41	1	solver==LA_SOLVER_SHAPES	false	refused	2	if solver==LA_SOLVER_SHAPES: return LaSpan(start: 31, count: 6)
+checkpoint.lsrk	41	1	==	!=	refused	2	if solver==LA_SOLVER_SHAPES: return LaSpan(start: 31, count: 6)
+checkpoint.lsrk	41	1	solver==LA_SOLVER_SHAPES	true	refused	2	if solver==LA_SOLVER_SHAPES: return LaSpan(start: 31, count: 6)

@@ -37,9 +37,13 @@ pub fn fh_partition_name(leaf: Slice[u8]) -> bool:
 	if count==8 and leaf.eq_at(0,b"selector"): return true
 	return fh_core_incarnation(leaf.take(count))
 
+// Rust lends the last window of the native file name without decoding
+// it. A missing name must stop the writer before any parent lock.
 @export_abi
-pub fn fh_partition_forbidden(leaf: Slice[u8]) -> bool:
-	return leaf.len>=6 and leaf.eq_at(leaf.len-6,b".stage")
+pub fn fh_partition_forbidden(present: bool, leaf: Slice[u8]) -> u32:
+	if not present: return 1
+	if leaf.len>=6 and leaf.eq_at(leaf.len-6,b".stage"): return 2
+	return 0
 
 // A fresh directory was published on the way in. An existing one
 // must repeat the rename pair unless the failure seed skips it.

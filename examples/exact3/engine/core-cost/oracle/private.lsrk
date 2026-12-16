@@ -328,13 +328,15 @@ pub fn test_cc_dynamic_suffix() -> bool:
 pub fn test_cc_source_boundary() -> bool:
 	facets fuel
 	var d: FixedArray[u8, 64]=fixed_new()
+	var st: FixedArray[u32, 2]=fixed_new()
 	let word=b"for item in list key=max(item.id, 2):\n"
 	if cc_source(mode: 6, step: 0, s: CC_KEY, edit dst: d.as_mut_slice().take_mut(word.len-1))!=EC_SHORT: return false
 	if cc_source(mode: 6, step: 0, s: CC_KEY, edit dst: d.as_mut_slice().take_mut(word.len))!=word.len: return false
 	if not d.as_slice().eq_at(0, word): return false
 	if cc_source(mode: 6, step: 1, s: CC_KEY, edit dst: d.as_mut_slice())!=EC_SHORT: return false
-	if cc_replace(s: b"xax", anchor: b"a", value: b"b", once: false, edit dst: d.as_mut_slice().take_mut(2))!=EC_SHORT: return false
-	if cc_replace(s: b"xax", anchor: b"a", value: b"b", once: false, edit dst: d.as_mut_slice().take_mut(3))!=3: return false
+	if cc_replace(s: b"xax", anchor: b"a", value: b"b", once: false, last: true, edit state: st.as_mut_slice(), edit dst: d.as_mut_slice().take_mut(2))!=EC_SHORT: return false
+	st[1]=0
+	if cc_replace(s: b"xax", anchor: b"a", value: b"b", once: false, last: true, edit state: st.as_mut_slice(), edit dst: d.as_mut_slice().take_mut(3))!=3: return false
 	return d.as_slice().eq_at(0,b"xbx")
 
 pub fn test_cc_f32_rounding() -> bool:
@@ -739,3 +741,158 @@ pub fn test_cc_publish_profile() -> bool:
 	if s[0]!=9 or s[1]!=max or s[2]!=max: return false
 	if not cc_publish_mode(checked: false, bytes: max, changes: 2, edit sample: s.as_mut_slice()): return false
 	return s[0]==8 and s[1]==1 and s[2]==0
+
+pub fn test_cc_panic_order() -> bool:
+	facets fuel
+	var ks: FixedArray[u32, 2]=fixed_new()
+	var v: FixedArray[u64, 2]=fixed_new()
+	var d: FixedArray[u64, 12]=fixed_new()
+	v[0]=0xffffffffffffffff
+	v[1]=1
+	ks[0]=1
+	ks[1]=1
+	if cc_reading_of(checked: true, changes: 1, kinds: ks.as_slice(), costs: v.as_slice(), edit dst: d.as_mut_slice())!=EC_SHORT-1: return false
+	ks[1]=2
+	if cc_reading_of(checked: true, changes: 0, kinds: ks.as_slice(), costs: v.as_slice(), edit dst: d.as_mut_slice())!=EC_SHORT-2: return false
+	ks[0]=0
+	if cc_reading_of(checked: true, changes: 0, kinds: ks.as_slice(), costs: v.as_slice(), edit dst: d.as_mut_slice())!=EC_SHORT-3: return false
+	if cc_reading_of(checked: true, changes: 1, kinds: ks.as_slice(), costs: v.as_slice(), edit dst: d.as_mut_slice())!=EC_SHORT-1: return false
+	return cc_reading_of(checked: false, changes: 1, kinds: ks.as_slice(), costs: v.as_slice(), edit dst: d.as_mut_slice())==12 and d[7]==0
+
+pub fn test_cc_option_parts() -> bool:
+	facets fuel
+	var d: FixedArray[u64, 2]=fixed_new()
+	if cc_digits(value: b"0", last: true, edit state: d.as_mut_slice().take_mut(1)): return false
+	if cc_digits(value: b"", last: true, edit state: d.as_mut_slice()): return false
+	if not cc_digits(value: b"+", last: false, edit state: d.as_mut_slice()): return false
+	if cc_digits(value: b"+", last: true, edit state: d.as_mut_slice()): return false
+	if cc_digits(value: b"/", last: true, edit state: d.as_mut_slice()): return false
+	if cc_digits(value: b":", last: true, edit state: d.as_mut_slice()): return false
+	if not cc_digits(value: b"00001844674407370955161", last: false, edit state: d.as_mut_slice()): return false
+	if cc_digits(value: b"6", last: true, edit state: d.as_mut_slice()): return false
+	if not cc_digits(value: b"5", last: true, edit state: d.as_mut_slice()): return false
+	return d[0]==0xffffffffffffffff and d[1]==2
+
+pub fn test_cc_source_parts() -> bool:
+	facets fuel
+	var st: FixedArray[u32, 2]=fixed_new()
+	var d: FixedArray[u8, 128]=fixed_new()
+	if cc_replace(s: b"z", anchor: b"ab", value: b"x", once: false, last: false, edit state: st.as_mut_slice(), edit dst: d.as_mut_slice())!=EC_SHORT: return false
+	if cc_replace(s: b"za", anchor: b"ab", value: b"x", once: false, last: false, edit state: st.as_mut_slice(), edit dst: d.as_mut_slice())!=1 or st[0]!=1 or d[0]!=122: return false
+	if cc_replace(s: b"ab", anchor: b"ab", value: b"x", once: false, last: false, edit state: st.as_mut_slice(), edit dst: d.as_mut_slice())!=1 or st[0]!=2 or st[1]!=1 or d[0]!=120: return false
+	if cc_replace(s: b"ab", anchor: b"ab", value: b"x", once: false, last: true, edit state: st.as_mut_slice(), edit dst: d.as_mut_slice())!=EC_SHORT: return false
+	if cc_replace(s: b"ab", anchor: b"ab", value: b"x", once: true, last: true, edit state: st.as_mut_slice(), edit dst: d.as_mut_slice())!=2 or not d.as_slice().eq_at(0,b"ab"): return false
+	return cc_replace(s: b"x", anchor: b"ab", value: b"x", once: false, last: true, edit state: st.as_mut_slice(), edit dst: d.as_mut_slice())==1 and st[0]==1
+
+pub fn test_cc_settle_callbacks() -> bool:
+	facets fuel
+	var state: FixedArray[CCSettlement, 1]=fixed_new()
+	for i in 0..<64:
+		for j in 1..<5:
+			if cc_settle(success: j!=4, edit state: state.as_mut_slice())!=j: return false
+			if state[0].takes!=i+1 or state[0].step!=j: return false
+	for j in 5..<9:
+		if cc_settle(success: true, edit state: state.as_mut_slice())!=j: return false
+	return state[0].takes==64
+
+pub fn test_cc_target_width() -> bool:
+	facets fuel
+	var d: FixedArray[u64, 1]=fixed_new()
+	if cc_target(n: 0, at: 0, checked: true, edit dst: d.as_mut_slice()): return false
+	if not cc_target(n: 0, at: 3, checked: false, edit dst: d.as_mut_slice()) or d[0]!=0xffffffffffffffff: return false
+	if not cc_target(n: 1, at: 0, checked: true, edit dst: d.as_mut_slice()) or d[0]!=0: return false
+	if not cc_target(n: 0x100000001, at: 2, checked: true, edit dst: d.as_mut_slice()) or d[0]!=0x80000000: return false
+	if not cc_target(n: 0x100000001, at: 3, checked: true, edit dst: d.as_mut_slice()) or d[0]!=0x100000000: return false
+	return cc_target(n: 0x100000001, at: 4, checked: true, edit dst: d.as_mut_slice()) and d[0]==0x100000001
+
+pub fn test_cc_metric_width() -> bool:
+	if cc_metric(size: 2.0, bytes: 0x100000000, field: 0)!=4294967296.0: return false
+	if f32_to_bits(cc_metric(size: 2.0, bytes: 0x20000020000000, field: 0))!=0x5a000000: return false
+	if f32_to_bits(cc_metric(size: 2.0, bytes: 0x20000020000001, field: 0))!=0x5a000001: return false
+	return f32_to_bits(cc_metric(size: 2.0, bytes: 0xffffffffffffffff, field: 0))==0x5f800000
+
+pub fn test_cc_list_parts() -> bool:
+	facets fuel
+	var d: FixedArray[u8, 160]=fixed_new()
+	var whole: FixedArray[u8, 160]=fixed_new()
+	if cc_list_part(start: 1, total: 0, count: 0, changed: false, edit dst: d.as_mut_slice())!=EC_SHORT: return false
+	if cc_list_part(start: 0, total: 1, count: 2, changed: false, edit dst: d.as_mut_slice())!=EC_SHORT: return false
+	if cc_list_part(start: 0, total: 0, count: 0, changed: false, edit dst: d.as_mut_slice())!=2: return false
+	if cc_list_part(start: 0, total: 1, count: 1, changed: false, edit dst: d.as_mut_slice().take_mut(5))!=EC_SHORT: return false
+	for i in 0..<2:
+		let n=ec_bodies(n: 3, mode: i, edit dst: whole.as_mut_slice())
+		let a=cc_list_part(start: 0, total: 3, count: 1, changed: i==1, edit dst: d.as_mut_slice())
+		if a>=160: return false
+		let b=cc_list_part(start: 1, total: 3, count: 2, changed: i==1, edit dst: d.as_mut_slice().tail_mut(a))
+		if a+b!=n or not d.as_slice().eq_at(0,whole.as_slice().take(n)): return false
+	let want=b",{\x22id\x22:18446744073709551615,\x22title\x22:\x22Note 18446744073709551615\x22}]"
+	let n=cc_list_part(start: 0xfffffffffffffffe, total: 0xffffffffffffffff, count: 1, changed: true, edit dst: d.as_mut_slice())
+	return n==want.len and d.as_slice().eq_at(0,want)
+
+pub fn test_cc_row_name_width() -> bool:
+	facets fuel
+	var d: FixedArray[u8, 24]=fixed_new()
+	if cc_row_name(subject: 0, op: 1, at: 0xffffffffffffffff, n: 9, checked: true, edit dst: d.as_mut_slice())!=EC_SHORT-1: return false
+	if cc_row_name(subject: 0, op: 1, at: 0xffffffffffffffff, n: 9, checked: false, edit dst: d.as_mut_slice())!=12 or not d.as_slice().eq_at(0,b"press-middle"): return false
+	if cc_row_name(subject: 0, op: 1, at: 0, n: 1, checked: true, edit dst: d.as_mut_slice())!=10 or not d.as_slice().eq_at(0,b"press-head"): return false
+	if cc_row_name(subject: 0, op: 1, at: 0x100000000, n: 0x100000002, checked: true, edit dst: d.as_mut_slice())!=12 or not d.as_slice().eq_at(0,b"press-middle"): return false
+	return cc_row_name(subject: 0, op: 1, at: 0x100000000, n: 0x100000001, checked: true, edit dst: d.as_mut_slice())==10 and d.as_slice().eq_at(0,b"press-tail")
+
+fn cc_note_is(tag: u32, a,b,c,d,expected: Slice[u8]) -> bool:
+	facets fuel
+	var text: FixedArray[u8, 64]=fixed_new()
+	let n=cc_note(tag:, a:, b:, c:, d:, number: 7, edit dst: text.as_mut_slice())
+	return n==expected.len and text.as_slice().eq_at(0,expected)
+
+pub fn test_cc_note_messages() -> bool:
+	facets fuel
+	if not cc_note_is(tag: 0,a: b"E",b: b"",c: b"",d: b"",expected: b"take refused: E"): return false
+	if not cc_note_is(tag: 1,a: b"E",b: b"",c: b"",d: b"",expected: b"scene refused: E"): return false
+	if not cc_note_is(tag: 2,a: b"E",b: b"",c: b"",d: b"",expected: b"acknowledge: E"): return false
+	if not cc_note_is(tag: 3,a: b"GET /",b: b"{}",c: b"",d: b"",expected: b"work GET / {}"): return false
+	if not cc_note_is(tag: 4,a: b"",b: b"",c: b"",d: b"",expected: b"cancelled 7"): return false
+	if not cc_note_is(tag: 5,a: b"/",b: b"",c: b"",d: b"",expected: b"url /"): return false
+	if not cc_note_is(tag: 6,a: b"/",b: b"ok",c: b"",d: b"",expected: b"open /: ok"): return false
+	if not cc_note_is(tag: 7,a: b"id",b: b"E",c: b"",d: b"",expected: b"find id: E"): return false
+	if not cc_note_is(tag: 8,a: b"id",b: b"p",c: b"r",d: b"i",expected: b"press id: p r i"): return false
+	if not cc_note_is(tag: 9,a: b"",b: b"p",c: b"r",d: b"i",expected: b"back: p r i"): return false
+	if not cc_note_is(tag: 10,a: b"id",b: b"p",c: b"r",d: b"i",expected: b"type id: p r i"): return false
+	if not cc_note_is(tag: 11,a: b"id",b: b"",c: b"",d: b"",expected: b"press id: no node"): return false
+	if not cc_note_is(tag: 12,a: b"id",b: b"",c: b"",d: b"",expected: b"type id: no node"): return false
+	if not cc_note_is(tag: 13,a: b"/",b: b"",c: b"",d: b"",expected: b"reply /: nothing held"): return false
+	if not cc_note_is(tag: 14,a: b"/",b: b"",c: b"ok",d: b"",expected: b"reply / 7 bytes: ok"): return false
+	if not cc_note_is(tag: 15,a: b"/",b: b"E",c: b"ok",d: b"",expected: b"reply / E: ok"): return false
+	if not cc_note_is(tag: 16,a: b"[]",b: b"",c: b"",d: b"",expected: b"texts []"): return false
+	return cc_note_is(tag: 17,a: b"",b: b"",c: b"",d: b"",expected: b"schedule failure")
+
+pub fn test_cc_edit_window_guards() -> bool:
+	facets fuel
+	var st: FixedArray[u32, 2]=fixed_new()
+	var d: FixedArray[u8, 320]=fixed_new()
+	if cc_replace(s: b"ax", anchor: b"a", value: b"x", once: true, last: true, edit state: st.as_mut_slice().take_mut(1), edit dst: d.as_mut_slice())!=EC_SHORT: return false
+	if cc_replace(s: b"ax", anchor: b"", value: b"x", once: true, last: true, edit state: st.as_mut_slice(), edit dst: d.as_mut_slice())!=EC_SHORT: return false
+	if cc_replace(s: b"abzz", anchor: b"ab", value: b"x", once: true, last: false, edit state: st.as_mut_slice(), edit dst: d.as_mut_slice())!=3: return false
+	if st[0]!=4 or st[1]!=1 or not d.as_slice().eq_at(0,b"xzz"): return false
+	let repeated=b"      for item in list key=item.id:\n        Counter(item=item)\n      for item in list key=item.id:\n        Counter(item=item)\n"
+	if cc_source(mode: 5, step: 0, s: repeated, edit dst: d.as_mut_slice())!=EC_SHORT: return false
+	for mode in 4..<6:
+		if cc_source(mode:, step: 0, s: CC_BUTTON, edit dst: d.as_mut_slice())!=EC_SHORT: return false
+		if cc_source(mode:, step: 1, s: CC_BUTTON, edit dst: d.as_mut_slice())==EC_SHORT: return false
+		if cc_source(mode:, step: 0, s: CC_LOOP, edit dst: d.as_mut_slice())==EC_SHORT: return false
+		if cc_source(mode:, step: 1, s: CC_LOOP, edit dst: d.as_mut_slice())!=EC_SHORT: return false
+	return true
+
+pub fn test_cc_unsigned_parts() -> bool:
+	facets fuel
+	var d: FixedArray[u64, 2]=fixed_new()
+	if not cc_digits(value: b"9", last: false, edit state: d.as_mut_slice()) or d[0]!=9: return false
+	if cc_digits(value: b"+", last: true, edit state: d.as_mut_slice()): return false
+	return cc_digits(value: b"0", last: true, edit state: d.as_mut_slice()) and d[0]==90
+
+pub fn test_cc_short_part() -> bool:
+	facets fuel
+	var d: FixedArray[u8, 64]=fixed_new()
+	let n=cc_list_part(start: 0, total: 3, count: 1, changed: false, edit dst: d.as_mut_slice())
+	if n==0 or n>64: return false
+	if cc_list_part(start: 0, total: 3, count: 2, changed: false, edit dst: d.as_mut_slice().take_mut(n))!=EC_SHORT: return false
+	return cc_list_part(start: 0, total: 3, count: 1, changed: false, edit dst: d.as_mut_slice().take_mut(n))==n

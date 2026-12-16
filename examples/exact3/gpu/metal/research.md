@@ -180,17 +180,22 @@ archive passed all 126 K tests on all three builds using saved vectors.
 
 ## Reproducing the fault sweeps
 
-The default check runs targeted substitutions and requires failing K
-tests plus separate negative controls in the original Rust suite. For
-the broader audit, run this from the crate directory for each source
-stem in reports/join.txt. Set GM_FOCUS to the stem without its suffix.
-The unchanged copy must pass before mutations begin. Use scratch space
-for TMPDIR and a separate Cargo output path per concurrent sweep.
+The default check verifies the per-file records and runs live adapter
+controls. A broad audit after a K or vector change starts with the
+affected fixed replay. On the Apple host the fallback repeats that
+stage and runs the integrated Metal and painter tests. This avoids
+mistaking a deliberately stale source hash for a behavioral refusal.
+Use a scratch TMPDIR. Each mutation gets its own output directory.
+The example assumes the lane environment and Rust tree are available.
 
 ```sh
 export GM_FOCUS=memory
-kmutate "reports/$GM_FOCUS.lsrk" --root . --max 1000 --timeout 25 \
-  --run './check.sh replay' --out "$CARGO_TARGET_DIR/km-$GM_FOCUS.tsv"
+export TMPDIR="$LANE_ROOT/scratch"
+export GM_STAGE='. "$LANE_ROOT/lane-env.sh" && export CARGO_TARGET_DIR="$KMUTATE_ROOT/.build"'
+kmutate "reports/$GM_FOCUS.lsrk" --root . --max 40 --jobs 2 \
+  --fast "$GM_STAGE && ./check.sh replay" \
+  --run "$GM_STAGE && ./check.sh replay && ./check.sh integrate" \
+  --out "$CARGO_TARGET_DIR/km-$GM_FOCUS.tsv"
 ```
 
 The original sampling audit timed out after 25 seconds when the fault
@@ -414,14 +419,16 @@ K ownership of their fixtures.
 
 ### Fault sweeps and build failures
 
-Use the group name as GROUP for each single-module group in manifest
-order. The reports and native procedures above and in native/research.md
-cover their multi-module implementations.
+For a changed single-module group use its replay with GM_STAGE and
+TMPDIR set as in the reports example above. Record the result and the
+input hashes together. The older counts below predate the 40-fault cap.
 
 ```sh
 export GROUP=passes
-kmutate "$GROUP/gm_$GROUP.lsrk" --root . --max 2000 --timeout 60 \
-  --run '"$GROUP/check.sh" replay' --out "$CARGO_TARGET_DIR/$GROUP-sweep.tsv"
+kmutate "$GROUP/gm_$GROUP.lsrk" --root . --max 40 --jobs 2 \
+  --fast "$GM_STAGE && ./$GROUP/check.sh replay" \
+  --run "$GM_STAGE && ./$GROUP/check.sh replay && ./check.sh integrate" \
+  --out "$CARGO_TARGET_DIR/$GROUP-sweep.tsv"
 ```
 
 Earlier sweeps exposed missing distinctions in the layout bound, a host
@@ -484,8 +491,8 @@ were subsequently rejected separately by the strengthened validation,
 surface and transfer checks. The other 32 have equivalence explanations
 in their group tables. Together with the earlier 765 reports and 559
 native trials this covers all 22 production files. These were incremental
-sweeps over the course of the port, spanning compiler updates. The current
-pin reruns the 123 targeted faults during every full check.
+sweeps over the course of the port, spanning compiler updates. At that
+point the driver reran 123 targeted faults during every full check.
 
 The combined native test run passed 247 Metal and 60 painter tests, with
 five and seven ignored respectively. The opt-in pacing window was skipped.
@@ -775,3 +782,1506 @@ work. The last-open-group rule therefore selects no new group. The
 aggregate evidence captures each group's Update 7 counts and hashes from
 the isolated checks. The group directories themselves stay with their
 respective writers.
+
+## Lead pass after the lane allocation changed
+
+The new instruction gave the lead the dependency-free groups even
+when their earlier partial work was already present. I took archive,
+validation and native separately, in that order. I retained each
+published path and prerequisite. After each group I merged the local
+integration branch and checked a clean export of the combined tree.
+The three runs used compiler 3214567e. They passed 247 Metal tests
+and 60 painter tests each. Their isolated group case counts rose
+from 26 to 40 to 43 and their integrated skip counts from 78 to 80
+to 81. The later streaming repeat is recorded separately below.
+
+* Archive now compares Saved metadata and orders the request in K.
+  The host supplies Path equality and observed metadata. K matches
+  the identity, timestamp and key, including the unavailable-time case.
+* Validation now chooses shader entry refusals and checks binding
+  minimums. The original live view still supplies the visited entries.
+* Native now chooses SDK build flags and compute timestamp attachment
+  requests. Cargo executes the commands and the host sends K's selectors.
+  The SDK comparison exercises 1,250 combinations. On wasm32 the
+  compute descriptor check also uses 64 traces and ten short loans.
+
+The isolated case driver enumerates Rust's own tests and runs each
+in a separate process. It observes successful bindings after the ABI
+returns, including on worker threads. This proves that a named call
+ran for each case. For example a registration test reaches the K queue
+scan while its shader registration still runs in Rust. The seven
+additional replayed files confer no further source ownership.
+
+The changed-reply tests build a scratch K implementation, first check
+the production adapter's response, then compile a version that executes
+K and returns the stock Rust result. All ten archive and ten validation
+entries and the ten listed native entries refused the stock result.
+The separate integrated skips check the upstream tests or a named SDK
+assertion. These counts do not establish changed-reply coverage for
+older reports, the rest of native or the seven dependent groups.
+No serialized Rust derive substitutes for the new K operations.
+
+### Wide archive inputs
+
+The old contiguous loan could not represent the full range of a host
+Vec. The adapter now lends 64 KiB windows. The complete base digest
+is prepended unchanged in scratch to reach its private compressor.
+K maintains the partial block and chaining words, counts bytes in u64,
+writes the header and chooses the admitted payload span. The Rust
+differential compares a million generated keys, a million envelopes and
+a million payloads through both paths. It includes 874,500 misses.
+Seven boundary sizes check the cutoff. A repeated-block test consumed
+4,294,967,425 bytes against Rust without allocating a file of that size.
+It tests the hash length carry. End-to-end Metal file I/O at that size
+remains unmeasured.
+
+The [seven pairs](archive/oracle/stream-baseline.csv) all agreed on
+the digest. Each sample hashes eight 4 MiB inputs. Median elapsed time
+was 99,924,042 ns for K and 102,207,125 ns for Rust. Both reached
+6,193,152 bytes peak process RSS. The shared host and spread of the
+samples preclude a speed conclusion.
+
+### Faults found while extending the probes
+
+The first SDK sweep let `packet.len>=data.len` change to a strict
+comparison. The first compute sweep let a required length of 10 drop
+to 9 and two zero writes move to adjacent words. The fixes exercise an
+exact fit, prefill the packet and test every shorter loan. The first
+streaming sweep let `size!=0` change to true or `size!=1`. Finishing
+an empty stream with untouched state now distinguishes both. The last
+survivor shortens a clear by one byte that base_pad256 always replaces
+with the length before compression. See [the rationale](archive/mutation-survivors.tsv).
+
+| Repeat on 3214567e | Refused | Seeded | Timeouts |
+|---|---:|---:|---:|
+| [Saved metadata](archive/oracle/revision-mutations.tsv) | 31 | 31 | 0 |
+| [Preflight](validation/oracle/preflight-mutations.tsv) | 18 | 18 | 0 |
+| [SDK](native/oracle/sdk-mutations.tsv) | 72 | 72 | 0 |
+| [Compute timestamps](native/oracle/stamp-mutations.tsv) | 38 | 38 | 0 |
+| [Streaming](archive/oracle/stream-mutations.tsv) | 112 | 113 | 0 |
+
+Early harness builds failed with Rust E0369 on a comparison and E0308
+and E0521 on the mock protocol objects. The fixtures now match the
+borrowed SDK signatures and boxed errors. The SDK build script also
+failed with `ld: library '…/libcandidate.a' not found` when passed a
+whole path as a library name. The Apple build uses LIBRARY_PATH with
+the joined library name. K rejected a parameter named out with
+`[LSR0002] expected parameter name; found 'out'` and the digest join
+with `mixed indentation. Use one tab or two spaces per level throughout the file`.
+The parameter is now packet and the new digest extension follows the
+provider's two-space indentation.
+
+## Combined result after the streaming change
+
+The clean export of 8cee989abf passed the full check in 611 seconds on
+Darwin arm64 with compiler 3214567e. All ten isolated evidence hashes
+match the aggregate and each group names the same compiler and Rust pin.
+The combined graph contains 38 listed ABI modules and 185 unique exports.
+Lean approved 649 sites and left 516 residual checks on both targets.
+An independent build with no Rust tree and an empty compiler cache
+produced the same 51,895 wasm32 bytes.
+
+Each of Pilot, optimized native and ASan/UBSan passed 729 group tests,
+50 record tests, 141 shared tests and one joined test, or 921 per arm.
+The 141 shared cases also passed on wasm32, with 98 invalid arena access
+probes. The joined wasm32 entry passed, together with 17 workgroup
+products, 85 render timestamp traces and three short loans. Nine Rust
+reports harness tests passed. All 148 targeted K mutations and all
+84 integrated bypasses were rejected.
+
+Metal passed 247 with five ignored. Painter passed 60 with seven ignored.
+The 36 Metal test and support files and 27 painter Rust files matched the
+pin byte for byte. The 17 reports cases and 43 additional cases all
+passed the per-case checks. The [aggregate evidence](evidence.json)
+includes the successful binding names.
+
+The [blocker audit](BLOCKERS.md) leaves no eligible open group. Reports
+is done. Archive, validation and native remain partial on typed provider
+loans and Apple ownership. Their seven dependents keep their published
+state. Of the 62 unique files, four are complete, nine are replayed,
+19 are partial and 30 remain untouched. The 32 rung 3 rows span 14,406
+physical lines, including the Rust remainder of each partial file.
+The 30 rung 0 rows span 10,713 lines. No row is at rung 1, 2 or 4.
+
+## Staffed group handoff and device imports
+
+The coordinator resumed staffing. No gpu-metal group checkout or
+group request had appeared at aa4e82d684. Every directory under
+Metal in that merge was earlier lead work. I reopened the three
+partial lead rows for staffing and took pacing in its own commit.
+Surfaces and executor both list it as a direct dependency.
+
+The device provider now exports handle, shader key and command
+modules. The updated reader and binding sources and all three new
+providers are vendored unchanged. The new consumer sends a shader
+key through a device command and looks up the resulting Metal key.
+The first test failed on all three arms with a false result because
+I expected u32 MAX for a missing layout. The published lookup returns
+the row count on a well-formed miss. The corrected expectation is one.
+The consumer passed on all arms and wasm32. The combined run at
+6811eb6b63 passed 142 shared tests on each target, the 247 Metal and
+60 painter tests and all 84 integrated skip controls. The device
+command writer does not yet supply a reader for a live transaction.
+
+## Pacing slot and thread handoff
+
+The pacing overlay now imports the existing GmPacingSlot operations
+for begin, deliver and detached release. The binding uses one-based
+tokens for the pending and orphan references held by the locked slot.
+Rust still locks, stores native retains and performs the requested
+releases. The first link probe failed with `[LSR0202] unused import
+gm_link_begin`. It now calls the imported operation and checks both
+the captured generation and updated count.
+
+The K source choice preserves Metal precedence over CA and the
+no-link fallback. The visible pacing status and layer availability
+come from one decision. A fault precedes a ready pending update,
+including when the deadline has just expired. The joining caller
+asks K before reading the report, inspecting the thread or joining.
+A cached outcome causes no second join. A successful detach returns
+the orphan for release under the lock before the report is visible.
+
+The paired mock holds time fixed during delivery. It performs 250,000
+complete begin, deliver and take cycles, checking 31,250,125,000 as
+the sum of returned serials. The [seven pairs](pacing/oracle/baseline.csv)
+measured a median 9,687,916 ns with K against 6,675,792 ns with Rust,
+about 45 percent more elapsed time. Peak process RSS was 2,015,232 and
+1,966,080 bytes respectively. Both paths include lock acquisition
+and the Rust pending container. Neither pays for a real drawable.
+The only new K implementation, gm_detach.lsrk, uses scalar decisions
+and allocates no persistent buffer.
+
+The isolated check replays 241 original observations in 25 tests on
+three builds. The actual Rust overlay also regenerates all 241 results.
+All eleven stock-result substitutions failed their own assertions.
+All 65 broad mutations in the earlier pacing prototype were
+refused with no timeouts. The controls cover the adapter calls in
+the extracted methods. They do not test the operating system's
+treatment of an absent display class or an unresponsive window.
+
+### Which tests reached K
+
+The first integration at 1bcc0c6fbe passed Metal and painter, then
+the new per-case gate rejected my expected detach trace. Its output
+was as follows.
+
+```text
+AssertionError: ('pacing_fault_tests::a_failed_join_is_reported_and_the_layer_acquires_nothing', ['gm_pacing_join', 'gm_pacing_status', 'gm_link_detached'], ['gm_counts_add', 'gm_counts_since', 'gm_directory_capacity', 'gm_directory_edit', 'gm_directory_empty', 'gm_directory_next', 'gm_feedback_cancel', 'gm_feedback_collect', 'gm_feedback_commit', 'gm_feedback_ticket', 'gm_layer_drop', 'gm_layer_open', 'gm_layer_raw', 'gm_layers_capacity', 'gm_layers_edit', 'gm_layers_empty', 'gm_layers_find', 'gm_link_begin', 'gm_link_deliver', 'gm_native_claim', 'gm_native_handler', 'gm_native_texture', 'gm_object_resolve', 'gm_pacing_join', 'gm_pacing_rate', 'gm_pacing_source', 'gm_pacing_status', 'gm_pacing_take', 'gm_probe_step', 'gm_queue_scan', 'gm_queue_serial', 'gm_report_ns', 'gm_scope_event', 'gm_scope_open', 'gm_surface_drawable', 'gm_surface_missing', 'gm_surface_observe', 'gm_surface_open', 'gm_surface_visible', 'gm_surfaces_claim', 'gm_surfaces_extent', 'gm_surfaces_present', 'gm_texture_open', 'gm_validation_texture'])
+```
+
+The `JoinFails` seed panics before the pacing thread calls
+`Shared::detached`. The current gate requires gm_pacing_take, the
+status query and the join and forbids gm_link_detached in that case.
+An invalidation failure does reach the callback and must still show
+it. The throwing handler runs in a child whose stderr Rust captures.
+The observer now uses a fresh append-only file for this named case.
+The parent and child inherit the same trace destination. The observer
+writes after a successful ABI return. The unmodified child reached
+gm_native_message. No observer is present in the normal crate suites.
+
+An extra inspection ran all 15 tests in src/pacing_tests.rs in
+separate processes. Fourteen reached K, including the deliberate
+foreign-exception child. The remaining weak-import availability test
+compares a native SDK symbol with the macOS version without calling
+K. The entire file stays at rung 0 under the whole-file rule.
+The real-window executable is still opt-in. The [current blockers](BLOCKERS.md)
+give two minimal private-symbol import failures and the corresponding
+source joins. All 50 frozen records still use direct imports.
+
+## Combined result with the pacing group
+
+The full root check at 128eec5767 passed in 546 seconds on compiler
+3214567e. The ten isolated group hashes and both pins match the
+aggregate. All 48 vendor blobs agree with their providers by content.
+The native and wasm32 builds have 39 listed ABI modules and
+190 distinct linked exports. Both recorded 649 Lean approvals and
+516 residual checks. An independent build with the Rust tree unset
+produced the same 52,366 wasm32 bytes.
+
+* Pilot, optimized native and ASan/UBSan each passed 928 tests.
+  This includes 735 group tests, 50 frozen record tests, 142 shared
+  tests and the joined test. The Rust reports harness passed
+  9 tests. All 142 shared tests also passed on wasm32.
+* The wasm32 checks covered 98 invalid arena accesses, 17 workgroup
+  products, 85 render traces and three short loans. The native group
+  also checked 64 compute traces and ten short loans on wasm32.
+* Metal passed 247 with 5 ignored. Painter passed 60 with 7 ignored.
+  The 17 reports cases and 54 other cases in 9 files passed the
+  individual replay checks. The run rejected 155 targeted K faults,
+  87 integrated bypasses and 41 stock-result substitutions.
+
+The 62 original files still have exactly one owner and coverage row
+each. Eleven replayed tests and four complete sources accompany 19
+partial rows at rung 3. Their 14,806 lines include unported Rust
+inside the partial files. The other 28 files and 10,313 lines stay
+at rung 0. The two newly adopted callbacks raise adoption to nine
+of 78 published interfaces. All 210 consumer mappings were present.
+No separate Metal group checkout or pending request was visible on
+the last merge. Nine groups remain open for staffing.
+
+## Fixed-vector refusals under the December 15 CPU limit
+
+I preserved the 155 successful fixed-vector refusals from the full
+128eec5767 run. Its 29 file records identify the source commit. The
+migration checked both pins, every group's published and scratch
+evidence against the aggregate digest, one nonzero Laser test command
+per refusal and the exact failed-case counts. I reproduced the old
+edits and compared the resulting bytes and generated test source with
+the new per-file lists without running another sweep. The staged K
+dependencies matched the original work directories byte for byte.
+The new driver hashes include the verification code introduced here.
+
+I first tried a scratch migration after changing the mode selector
+and it entered the normal group check. It stopped with
+`archive/gm_archive.lsrk: stale or missing seeded evidence`.
+The script then stopped at the intended staging boundary. Verification
+with a deliberately unusable compiler path passed for all eleven
+groups. Seven separate scratch changes were rejected, covering native
+source, vector whitespace, a vendored compressor, a shared row,
+a generator, a saved failure count and the compiler pin. The first
+whitespace probe made an invalid record and failed during parsing.
+The valid whitespace probe also failed through the hash check.
+
+The historical broad sweeps above retain their original
+pins and limits. They give no fresh evidence for later edits. Changed
+implementations use a fixed-vector fast stage, up to 40 faults per
+file and at most two jobs. The unmodified suites, generated comparisons
+and integrated adapter controls still run in a full check.
+
+## Native callback integration on 479d25e07f
+
+At the merge of aa4e82d684 the native group was still unclaimed.
+The independent build with no Rust tree and a fresh compiler cache
+produced a byte-identical wasm32 graph. The same 29 K targets and
+their focused inputs still match the seeded records. The native
+[callback comparison](native/research.md#delivery-tickets-on-3214567e)
+checks all seven changed presentation entries and the error classifier.
+Both the stock and integrated tests retain the actual SDK block
+registrations. The optional snapshot path was exercised separately
+on the recording SDK.
+
+The first full run stopped in the unmodified boundaries test. Its
+first poll again included an early skipped presentation.
+
+```text
+thread 'nil_required_drawable_objects_refuse_then_real_drawable_commits_on_same_handles' (39125790) panicked at metal/tests/boundaries.rs:380:9:
+[Reply { submission: SubmissionId(2), generation: 1, body: Committed }, Reply { submission: SubmissionId(2), generation: 1, body: Presentation(PresentSkipped) }]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    nil_required_drawable_objects_refuse_then_real_drawable_commits_on_same_handles
+
+test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+
+error: test failed, to rerun pass `-p exact-gpu-metal --test boundaries`
+```
+
+I saved the exact failing binary and built the unmodified boundaries
+target from the Rust pin with Cargo offline and locked. I ran the two
+seven-case binaries in alternating order for [20 pairs](native/oracle/boundary-pairs.csv).
+All 280 case invocations passed. Both versions collect a ready answer
+at commit and on poll. In both versions a reported time that converts
+to zero maps to a skipped presentation. The failure alone cannot
+establish what time the SDK supplied or when that callback ran.
+I made no change to the tests, callback timing, poll order or thresholds.
+
+### Combined rerun at the same revision
+
+The full check passed at 479d25e07f in 504 seconds. The [aggregate
+evidence](evidence.json) includes all ten scratch group hashes and
+the hashes of the ten published records. The scratch results agree
+with the published group results, with a new field distinguishing
+verified refusals from faults executed during a run. Both pins match.
+No production K, replay vector or Rust assertion changed between runs.
+
+* All three K builds passed 928 tests each, including 735 group tests,
+  50 original record tests, 142 shared tests and one joined test.
+  All 142 shared tests passed on wasm32. The joined native and wasm32
+  builds each retained 649 Lean approvals, 516 residual checks and
+  190 exports across 39 modules.
+* Nine Rust oracle tests passed. Metal passed 247 with five ignored.
+  Painter passed 60 with seven ignored. All 36 Metal test and support
+  files and 27 painter Rust files matched the Rust pin byte for byte.
+  Case replay matched 17 reports cases and 54 further cases in nine files.
+* The trace for the failed presenting buffer includes both gm_signal_open
+  and gm_signal_finish. The throwing drawable child also reached
+  gm_native_message. Bypassing its delivery made the child observe zero
+  callback results instead of one. Skipping classification failed
+  the background-refusal case. All 89 integrated bypasses and 49
+  stock-result controls were refused. The default check verified
+  155 fixed-vector fault results from the earlier sweep.
+
+Four more shared callbacks now have native consumers. Of the 78
+interfaces, 13 are adopted and 65 remain published for adoption. All
+210 group handoffs match the waiting paths. Native keeps its two
+affected production files partial. The 34 rung-3 files cover 14,806
+lines including partial rows. The remaining 28 files cover 10,313
+lines at rung 0. No separate Metal lane or unanswered request was
+present. The [blockers](BLOCKERS.md) and [provider requests](NEEDS.md)
+identify what still prevents complete replacement.
+
+## Clean combined builds on 3214567e
+
+I fetched and merged the local integration branch at aa4e82d684f.
+The published group paths and prerequisites were unchanged. I built
+that branch and the lead branch in separate clean local clones.
+Each build used an empty Laser cache and an empty output directory
+outside the clone. I removed the lane and Rust tree variables, ran
+`./check.sh build` with a 1,200-second timeout and checked for a clean
+checkout before and after. A Python audit hook logged each driver
+subprocess invocation to scratch. The build used nine release builds
+with Lean, one Laser check and one native symbol listing. It invoked
+no Rust compiler, Cargo, Laser tests or Node process.
+
+[The measurements](oracle/clean-builds.csv) cover the complete command
+after cloning. The integration branch took 4.924 s for 34 ABI modules.
+The lane took 5.217 s on ea09b62173 and 4.789 s on 27a75b4049 for
+39 ABI modules. All three included the eleven groups in manifest order.
+After each build, I inspected the wasm32 module's export table without
+instantiating it. Each generated ABI entry appeared once on each target,
+175 on integration and 190 on the lane. The two lane builds produced
+identical wasm32 bytes. These single observations establish successful
+cold builds on this machine. They do not measure worst-case fleet load.
+
+The build now stages both outputs under a newly created graph directory
+and publishes them only after checking the native definitions and the
+wasm32 header and presence of a body. I left a valid pair in the output
+directory and used a scratch compiler wrapper to remove the fresh
+archive, remove the fresh module or truncate it to the eight-byte
+header after an otherwise successful compilation. The build exited
+nonzero in each case and preserved the hashes of both previous files.
+
+```text
+RuntimeError: Joined native build produced no archive
+RuntimeError: Joined wasm32 build produced no module
+RuntimeError: Joined wasm32 build produced an invalid or empty module
+```
+
+The [layer claim comparison](native/research.md#layer-claim-protocol)
+uses the existing shared K owner with the association read inside the
+SDK monitor. No production K or fixed vectors changed. The group keeps
+ffi.rs partial because dispatch, object retention and other callback
+work remain with the host.
+
+### Combined check at 27a75b4049
+
+The same committed code passed the full check in 477 seconds.
+[The aggregate evidence](evidence.json) includes the fresh and
+published hashes for all ten isolated groups. The two pacing cases
+for a competing device and release on detach, loss or drop both
+reached gm_layer_claim. Skipping acquisition failed the unchanged
+fresh-layer attachment case. Skipping release independently failed the
+reattachment case. Each reported the expected busy layer. The earlier
+intermittent first-poll assertion passed in this run.
+
+All 928 K tests passed on each of the three arms, including the 50
+frozen record tests. All 142 shared tests passed on wasm32. Nine Rust
+oracle tests passed. Metal passed 247 tests with five ignored and
+painter passed 60 with seven ignored. The check rejected 91 integrated
+bypasses and 52 stock-result substitutions. It verified 155 prior
+fault refusals by hash. All 36 Metal test and support files and 27
+painter Rust files were byte-identical to the pin.
+
+Of 78 shared interfaces, 14 now have native consumers and 64 are
+published for adoption. All 210 handoffs still match. There were no
+other Metal lanes or requests for type changes. The 34 rung-3 rows
+cover 14,806 lines including 19 partial files. The other 28 rows cover
+10,313 lines at rung 0. Native association storage, SDK object lifetime
+and the outstanding [provider interfaces](NEEDS.md) remain blockers.
+
+## Pipeline callback and clean builds at f618f7870a
+
+The integration branch remained at aa4e82d684f. No other Metal group
+lanes or group requests appeared. The native group now uses the
+[shared tag 4 operation](shared/gm_callbacks.lsrk) for one-shot
+delivery from a pipeline block. The live block consumes its ticket
+before calling the supplied destination. The channel remains responsible
+for detecting a disconnected receiver and releasing the undelivered
+retain. The resource batch still drains the outstanding receives and
+selects its earliest refusal. The shared interface count is now
+15 adopted and 63 published. All 210 group handoffs still agree with
+the affected Rust paths. No K or fixed replay input changed.
+
+The [native measurements](native/research.md#pipeline-callback-delivery)
+cover both channel outcomes and the ownership checks. The SDK double
+returned to one retain after success, reported failure, absent objects
+and duplicate notifications. The 256 additional two-thread trials
+each delivered once through the K ticket. In the single-completion
+benchmark, 250,000 registrations took 31.826 ms in Rust and 40.381 ms
+through K in the median. Peak process RSS was 2,146,304 bytes for both.
+These measured the channel and the mock callback. They exclude GPU
+compilation and scheduling.
+
+I reran the clean-clone build on both branches with empty caches,
+without the Rust source environment. Integration took 5.790 s and the
+[lane build](oracle/clean-builds.csv) took 4.085 s. All eleven groups
+were linked in order. Neither build invoked tests or Rust. Separately
+reading the two export tables confirmed the 175 declared functions
+on integration and 190 on the lane, once each for both targets. The
+wasm32 digest on each branch matched its previous clean build.
+
+### Real pipeline callback
+
+The stock inline test in src/ffi.rs drops its receiver before compiling
+a real pipeline. The normal Metal suite passed that test. I also used
+the instrumented library test executable named in case-artifacts.log.
+I copied it during the per-case trace stage, before the bypass rebuild,
+then ran it with `--exact ffi::pipeline_callback_releases_unclaimed_result --nocapture`.
+The only recorded calls were gm_signal_open followed by gm_signal_finish.
+I checked the inline test body against the pinned source. The mixed
+production file still counts as partial.
+
+The independent bypass keeps the receiver disconnected and reports a
+compilation failure in place of asking K to deliver. The unchanged
+assertion failed as required.
+
+```text
+test ffi::pipeline_callback_releases_unclaimed_result ... FAILED
+assertion `left == right` failed
+  left: (false, false)
+ right: (true, false)
+```
+
+The isolated stock-result control checks the opposite error. It runs
+the adapter against K that suppresses a successful handoff, then
+substitutes the original Rust delivery. Its assertion failed with
+`stock result: compile_pipeline`. This connects one named K decision
+to the callback result even when the adapter has made both ABI calls.
+
+### Combined verification
+
+The full check passed in 549 seconds. All 14 Laser reports were
+complete on optimized native, sanitizer and Pilot, with 928 tests
+per arm. This includes 735 group tests, 50 shared record tests, 142
+shared operation tests and the joined test. The 142 shared operations
+also passed on wasm32. Both joined targets recorded 649 approved
+and 516 residual Lean sites. The cold and full builds produced
+identical 52,366-byte wasm32 modules.
+
+The [aggregate evidence](evidence.json) records nine Rust oracle
+tests, 247 passing Metal tests with five ignored, and 60 passing
+painter tests with seven ignored. The 36 Metal test and support
+files and 27 painter Rust files matched the pin byte for byte.
+The check verified 155 prior fixed-vector refusals by hash and
+rejected all 92 integrated bypasses and 53 stock-result substitutions.
+The ten scratch reports matched their respective published results.
+The earlier intermittent waits and first-poll failures did not recur.
+
+Coverage remains at 34 rung-3 rows and 28 rung-0 rows. The former
+include 19 partial files. The channel and SDK lifetime work above,
+the [external interfaces](NEEDS.md) and the remaining
+[group dependencies](BLOCKERS.md) still prevent a complete port.
+
+## Texture transfer requests at 9e63bf1cec
+
+I merged origin/port/exact3 at aa4e82d684f. All 48 vendor files
+still matched the checkout. There were no Metal group requests or
+other Metal lanes. The shared [copy operation](shared/gm_copy.lsrk)
+now consumes the frozen GmTextureCopy layout and the device provider's
+GdRect slice. It chooses the selector and emits all 13 arguments in
+SDK order. A missing token, invalid rectangle index or short output
+returns zero and preserves the caller's output. The shim holds the
+buffer and texture, lends one rectangle and dispatches the request.
+The device visitor and transfer staging owners still validate the
+subresource and allocate its backing storage. The encode row stays
+partial. Of the 78 interfaces, 16 now have native consumers and 62
+have published operations. The same 210 group handoffs apply.
+
+### Reference and negative controls
+
+The [recording encoder](shared/copy.rs) runs the pinned method extracted
+from ffi/encode.rs. [The 64 saved rows](shared/copy.tsv) include uploads
+and readbacks with zero and nonzero origins, different layer and mip
+indices, padded staging and high offset bits. Deliberately extreme
+values test transport with a recording SDK. They are never submitted
+to Metal. The [native overlay check](native/oracle/texture_copy.py)
+compares the emitted messages and repeats them with K using the mip
+level as the layer. Both directions reject a separate control that
+calls the alternate K and then restores the stock message. The
+[native measurements](native/research.md#texture-uploads-and-readback)
+include packet construction, the checked call and reading back the
+recorded message. Median time rose from 3.260 to 7.119 ms over
+262,144 calls. Both reached 1,982,464 bytes median peak RSS.
+Shipping Rust remains in place.
+
+The only new production K source was gm_copy.lsrk. The focused replay
+passed nine tests on each of three builds and on wasm32. The host
+replay refused all 40 sampled faults out of 80 possible locations and
+edits. No timeout or survivor required the wasm32 fallback. The parent
+driver verifies the [saved input hashes](shared/copy-proof.json)
+and [individual results](shared/copy-sweep.tsv). I changed each of
+the 14 hashed files, the compiler pin and the Exact3 pin separately
+in scratch. All 16 changes invalidated the record. Restoring each
+input allowed verification again.
+
+To repeat after an input change, use an exported LANE_ROOT and a
+scratch TMPDIR. The fast stage runs only that file's fixed replay.
+The fallback also compiles and runs the portable version. Inspect any
+survivors before replacing the committed sweep output and regenerating
+the proof with shared/blits.py.
+
+```sh
+stage='source "$LANE_ROOT/lane-env.sh" && export CARGO_TARGET_DIR="$KMUTATE_ROOT/.out" FOCUS=copy && ./shared/check.sh'
+kmutate shared/gm_copy.lsrk --root . --max 40 --jobs 2 \
+  --fast "$stage fast" --run "$stage replay" --out "$TMPDIR/copy-sweep.tsv"
+```
+
+### Cost of a direct device import
+
+A fresh clone of aa4e82d684f built in 9.119 seconds. The
+[lead clone](oracle/clean-builds.csv) took 11.273 seconds. Each
+command began with an empty cache and the Rust source variables
+unset. Both ran nine Laser release builds with Lean, a Laser check
+and one archive symbol listing, without executing a test or invoking
+Cargo or rustc. The native and wasm32 export tables had one definition
+for every declared entry, 175 on integration and 268 on the lane.
+
+Importing the typed rectangle brought three unchanged device modules
+into the joined graph. The graph now contains 61 modules including 40
+listed Metal implementations. The 78 new ABI entries consist of one
+Metal operation and 77 device entries. The wasm32 module grew from
+52,366 to 101,264 bytes. Lean approved 1,190 of 1,836 sites on each
+target. The new operation accounts for 27 of 27 sites and its link
+probe adds five more approvals. The handle, shader key and command
+providers add 509 approved sites and 130 residual checks. No existing
+module lost approvals. Importing a type alone can therefore bring a
+substantial part of its provider into the artifact.
+
+I ran the separate [artifact diagnostic](oracle/texture_requests.mjs)
+on both the fresh clone and the full run's joined module. It places
+the borrowed rectangle at five different positions among unrelated
+records. It verified all 64 messages, including 64-bit offsets, and
+1,024 invalid loans per build. Each refused loan left the packet
+and the input bytes intact.
+
+### Independent upload and readback checks
+
+The unchanged parity test texture_upload_spans_two_staging_runs_with_padding
+passed through the joined adapter on the real device. It stages a
+1,023 by 520 write at (1, 1), then reads the full 1,024 by 521 image.
+The test compares the output with wgpu and checks the last row. I ran
+the same test with the upload skipped and then with only the readback
+skipped. Each failed at the byte comparison with the following output.
+
+```text
+test texture_upload_spans_two_staging_runs_with_padding ... FAILED
+assertion `left == right` failed: differing bytes for (SubmissionId(1), 1, 0, 1024, 521, Rgba8Unorm)
+  left: 1860803
+ right: 0
+```
+
+Each run kept the opposite direction active. The recorder also checked
+the selector fields in isolation, so a missing copy and a wrong argument
+are covered by different controls. The normal per-case traces show 23
+unmodified tests reaching gm_texture_request.
+
+### Combined verification of texture requests
+
+The [combined run](evidence.json) at 9e63bf1cec passed in 680 seconds.
+All 14 Laser reports completed across optimized native, ASan/UBSan
+and Pilot. Each arm passed 937 tests, including 735 group tests,
+50 frozen records, 151 shared tests and the joined test. The shared
+wasm32 run also passed 151 tests. All nine Rust oracle tests passed.
+Metal passed 247 with five ignored and painter passed 60 with seven
+ignored. The 36 Metal test files and 27 painter Rust files matched
+the pin. Both previously intermittent assertions passed.
+
+The driver rejected 94 integrated bypasses and 55 stock-result
+substitutions. It verified the 40 new copy sweep results and the 155
+previous fixed-vector refusals by hash. The full and cold builds
+produced identical wasm32 bytes. Coverage stays at 34 rung-3 files
+including 19 partial files and 28 rung-0 files. The [external type
+requests](NEEDS.md) and [group blockers](BLOCKERS.md) still apply.
+
+## Integration at 9103dc16d5
+
+The coordinator landed pacing, resources and surfaces. Merge
+2d51a768ff takes those three directories from integration, including
+the group evidence. The slot, delivery and detach code in the pacing
+group supersedes the earlier lead prototype. All 77 pacing, 86 resource
+and 73 surface files matched the integration checkout. A fresh fetch
+returned the same tip. A reverse merge simulation produced the exact
+lane tree with no conflicts.
+
+The [cold build records](oracle/clean-builds.csv) cover both the
+integration tip and the merged lane at a0e8fb775b. The latter took
+5.135 seconds with fresh target and compiler caches, no Rust tree and
+no test execution. All 51 listed modules were reachable. The driver
+found each of 386 generated ABI functions once in each target. Native
+and wasm32 each approved 1,519 of 2,314 Lean sites. The remaining 795
+retain runtime checks. The merged wasm32 module was 159,794 bytes,
+identical to the one in the independent joined check.
+
+Two scratch wrappers substituted a nine-byte truncation and a valid
+wasm32 file from 9103dc16d5 after compilation. The inspector refused
+the former at byte nine. It rejected the latter for missing function
+definitions. Both previously published artifacts kept their SHA-256
+values in each run. The inspector compiles the module for reflection
+without instantiating it.
+
+The ordinary joined Rust adapter passed 247 Metal tests with five
+ignored and 60 painter tests with seven ignored. The 36 Metal test
+and support files and 27 painter files matched the pin. The separate
+joined graph check passed 50 record tests, 151 shared tests and one
+link test on each of the three arms. All 151 shared tests passed on
+wasm32. The joined texture probe checked 64 traces and refused 1,024
+invalid loans. The merged graph also passed 17 thread products and
+85 counter traces with three short loans.
+
+The first native host control suppressed the diagnostic it expected
+by installing a silent panic hook for the entire test. The control
+now restores the hook immediately after the two intentional throws.
+Native passed 210 tests per arm and rejected 28 independent stock substitutions,
+including the exception, description, sysctl result and archive refusal.
+The archive fixture matched all 276 Foundation query sequences.
+
+The first root run on the merge reached surfaces before interruption.
+The previous lead lock for gm_surfaces no longer matched the landed
+K and vectors. After refreshing the 34 fixed-input faults in scratch,
+the surface check verified the new lead lock and passed 105 tests per
+arm including its own view and slot tests. No group file was edited.
+
+### Combined rerun at a0e8fb775b
+
+The root check passed archive (144), validation (29), native (210),
+pacing (62) and surfaces (105) on each of the three arms. The pacing
+integration repeated the 247 Metal and 60 painter passes. The host layer
+lifecycle passed. The optional window instrument returned 77 because
+the display was asleep. No window pass is claimed.
+
+The resources check matched 79 observations from 15 stock Rust tests
+and the descriptor fixture. It then stopped the combined run.
+
+```text
+resources/oracle/sweeps.py, line 80, in verify
+    assert cache[key]==live[key],f"stale mutation {key}"
+AssertionError: stale mutation vendor_sha256
+cd $GM_WORK/groups/resources && bash ./check.sh returned 1
+```
+
+The check includes all 49 vendor files. The recorded inventory covers
+46. All 48 current provider blobs matched their upstream contents and
+Git object IDs. The other file is a libm license. The six sets
+of imported K, vectors and raw mutation tables agree with their original
+records. The resources generator source also changed. The old and new
+generators both produced the same 142,604 bytes. [The resource handoff](LEAD-NOTES.md#resources)
+records their digest and the check needed from that group. The group
+directory and its stored hashes remain unchanged.
+
+Separate checks passed the six resources replays (147 tests), passes
+(7), transfers (25), queue (45), executor (45) and reports (138) on
+each arm. These and the independent joined checks do not establish a
+successful full run. The aggregate evidence.json remains from the last
+successful graph before the merge. The newer group ledger has 42 rows
+at rung 3 and 20 at rung 0. One of those 20 is the pacing instrument.
+
+The first attempt at a separate history API used a 19,200-byte local
+record array and exceeded the 4,096-byte local limit. The alternative
+compiles with a per-slot record loan and a u32 order buffer. That draft
+is outside the merge and has no coverage claim.
+
+## One presentation history for pacing and surfaces at afb487de6a
+
+The earlier draft now runs in the joined overlay. The pacing allocator,
+the surface callback and the pacing snapshot reader all use the same
+[history](shared/gm_history.lsrk). The lead installs the three changes
+after both group overlays. K selects the slot, copies exact error bytes,
+publishes a GmPresented and calls the surface group's gm_surfaces_log on
+the live GmPresentationLog. Reading returns oldest-first indices. Rust
+holds the mutex, allocates the requested storage and clones each result
+before the lock is released. Each error lives until its slot is reused.
+An empty error still has a nonzero slot handle. The ABI never stores a
+pointer to a borrowed string. There is no change to either group tree
+or to the 50 frozen layouts. This moves one interface from published
+to adopted, bringing the total to 17 of 78. Both Rust files remain partial.
+
+### Replay and controls
+
+The pinned 600-element deque produced [nine snapshots](shared/history.tsv)
+for 1,205 arrivals, including empty, full, eviction and a second wrap.
+The replay checks submission and drawable IDs, time bits, UTF-8 with an
+embedded zero, empty errors, invalid cursors and short buffers. Both
+tests passed on optimized native, ASan/UBSan, Pilot and wasm32. The
+adapter probe compared every row against the deque at eight nonempty
+checkpoints. Replacing K with an implementation that stores submission
+7 and reads backwards changed both results. Restoring either stock
+result in isolation failed the corresponding assertion.
+
+The first scratch build rejected a 19,200-byte local row array against
+the 4,096-byte limit. An Arena has no as_mut_slice. The two examples
+are in the lane's BLOCKERS.md. A 600-byte arena budget also failed
+while pushing 600 rows in the test. The replay now uses arena_new(0).
+The initial wasm32 reader retained a detached byte view after arena
+growth (`undefined !== 1`). The runner now reads the new buffer.
+The adapter probe's usize subtraction initially took a u64 index.
+An explicit cast on the bounded index fixed the build.
+
+The first mutation command lost a temporary rustfmt file while copying
+the tree (`No such file or directory: .../shared/adapter/.!24202!history.rs`).
+The completed sample used a stable scratch copy. All hashes were checked
+against the working sources. With two jobs, the focused wasm32 replay
+refused all 40 sampled faults from 56 candidates. No fault survived or
+timed out. The three-arm fallback was never needed. The input lock and
+[raw edits](shared/history-sweep.tsv) cover this new K file.
+
+### Cost on the shared Mac
+
+After one warmup, [nine alternating pairs](oracle/history-baseline.csv)
+each repeated Rust once to measure noise. Each process ran 128 histories
+with 1,205 arrivals and eight nonempty snapshots apiece. All 27 checksums
+were 990077726764069116. The timed loop includes allocation, copying and
+consumption of the replies. It excludes locks and the display driver.
+Median process peak RSS was 2,146,304 bytes for Rust and 2,211,840 for
+the adapter. The elapsed medians were 7.395 and 6.408 ms respectively.
+The median paired K minus Rust difference was +1.985 ms, smaller than
+the median absolute Rust repeat difference of 4.842 ms. Individual
+differences ranged from −32.055 to +37.417 ms. This sample gives no
+reliable speed ranking.
+
+### Clean builds and unmodified suites
+
+At the 22:04 Pacific sync, integration still named 31a620780c. A fresh
+local clone and empty caches took 35.743 s for `./check.sh build`.
+All 298 ABI functions across 46 modules were present once per target.
+Both Lean reports approved 942 of 1,568 sites. The clean lead build
+at afb487de6a took 33.229 s for 52 modules, 389 functions and 1,525
+of 2,324 sites on each target. Native and wasm32 had the same 799
+residual sites by count. Both clones stayed clean. The command traces
+had no Rust or test invocation. [Build records](oracle/clean-builds.csv)
+include the pins, module sizes and digests.
+
+The first joined Metal run failed four targets. The boundaries test
+failed as below. Four registration cases, four spike cases and one
+surface case failed during shader compilation. The disk filled.
+
+```text
+LLVM ERROR: Failed to write: entry0.metallib
+error: unable to open output file 'entry0.air': 'No space left on device'
+error: unable to open output file 'entry1.air': 'No space left on device'
+```
+
+After reclaiming scratch outputs, two unmodified Metal runs each
+passed 246 tests, failed one and ignored five. Painter passed 60 and
+ignored seven. The failed Metal case in both retries was
+`m3_seeded_poll_deadline_that_moves_with_the_clock_never_polls`.
+
+```text
+metal/tests/m3_m4.rs:491:5:
+14 waits
+```
+
+The stock comparator must use a distinct Cargo target. In the first
+deadline experiment Cargo returned a fresh executable with the joined
+hash and 246 exported gm symbols for both requested paths. Those data
+were discarded. In an isolated target, cleaning the Metal package and
+rebuilding from the pin gave a distinct binary with zero K symbols.
+The joined executable had 246, including gm_history_push. The
+[20 alternating pairs](oracle/history-deadline.csv) ran the unmodified
+case in isolation. Each binary passed seven times. The joined binary
+missed the minimum of 20 waits in 200 ms 13 times. Rust missed it 12
+times and once failed the preceding assertion. The collector stopped
+on that unexpected assertion and resumed with the original nine trials
+retained and the same two binaries.
+
+```text
+metal/tests/m3_m4.rs:490:5:
+[Reply { submission: SubmissionId(1), generation: 1, body: Committed }]
+```
+
+For `nil_required_drawable_objects_refuse_then_real_drawable_commits_on_same_handles`,
+the first isolated repeat also failed. In [20 alternating pairs of the
+seven-test binary](oracle/history-boundaries.csv), the pinned Rust
+binary passed 18 runs and the joined binary passed 17. The former had
+zero K symbols, the latter 242. Each of the five failures had the same
+test name and reply pair. Both timing issues remain unresolved. No
+assertion, timeout or test input changed.
+
+```text
+metal/tests/boundaries.rs:380:9:
+[Reply { submission: SubmissionId(2), generation: 1, body: Committed }, Reply { submission: SubmissionId(2), generation: 1, body: Presentation(PresentSkipped) }]
+```
+
+### Combined check at afb487de6a
+
+In the root check, pacing installed the same joined graph in its own
+scratch GPU workspace. The unmodified Metal suite passed 247 tests
+with five ignored. Painter passed 60 with seven ignored. Both intermittent
+cases passed. Their executables contained gm_history_push. The 36 Metal
+test and support files and 27 painter Rust files matched the pin. The
+host layer lifecycle passed. The optional window instrument returned
+77 with `NOT RUN here: the display is asleep`.
+
+Nine child groups passed 672 tests per arm. The counts were archive
+144, validation 29, native 210, pacing 62, surfaces 105, passes 7,
+transfers 25, queue 45 and executor 45. The resource group matched
+all 79 observations from 15 Rust cases and its SDK fixture. It then
+failed the same check as at a0e8fb775b.
+
+```text
+resources/oracle/sweeps.py, line 80, in verify
+    assert cache[key]==live[key],f"stale mutation {key}"
+AssertionError: stale mutation vendor_sha256
+Metal group checks failed: resources
+```
+
+The driver now continues through the remaining groups and the joined
+graph, preserves the nonzero exit and records diagnostics in scratch
+under metal_reports/failed-groups.json. The only failed group was
+resources. The joined graph passed 50 schema tests, 151 shared tests,
+two history tests and one link test per arm. The shared and history
+replays passed on wasm32. The joined wasm32 file matched the clean
+clone's digest. It passed 17 workgroup products, 85 counter traces
+with three short loans and 64 texture traces with 1,024 refusals.
+
+Separate replays passed 138 reports tests and 147 resources tests per
+arm. Reports also verified its 29 fixed-vector refusals. The resource
+generator produced the same 142,604 bytes documented above. Those
+positive replays do not clear the failed cache check. The resource
+handoff is updated. No group tree or aggregate evidence was refreshed.
+The 22:18 Pacific sync found no newer integration commit.
+
+The first two offline repository checks passed the cap tests and issue
+format check, then reported `LLP references and metadata: spawnSync
+python3 ETIMEDOUT` and `Gate exceeded its 60-second budget.` The
+independent reference check passed. A repeat with Node's compile cache
+in scratch passed the unchanged gate in 20.55 seconds, including all
+22 cap tests and 2,475 references with zero errors or unchecked links.
+
+## Restoring the combined check after the group handoff
+
+After fetching integration and checking for active group lanes, the
+lead took resources in f1b2fa18e0 and pacing in 0846c3ee3f. Only the
+two state fields changed in GROUPS.tsv. Seven groups remain open,
+three belong to the lead and reports is done. All 62 paths and every
+dependency stayed fixed. The 210 entries in LEAD-NOTES.md cover the
+waiting group and interface pairs in SEAMS.tsv. The 78 interfaces
+include 17 adopted and 61 published. The 49 arena bindings remain
+available. No coverage rung changed.
+
+### What changed in the checks
+
+The previous resource failure came from a change to the vendor file
+list and a change to the shared generator. Comparing the archived
+8e08fdaf01 and current programs gave identical 142,604-byte output
+and 111 passing tests per arm for each. All six K import graphs,
+the vector files and the original sweep results matched. The new
+[resource replay lock](resources/oracle/replay-lock.json) checks the
+old record, the full current vendor inventory, the generator and the
+emitted replay. The [resource comparison](resources/research.md)
+describes the 14 rejected changes and the seven equivalent faults in
+the original broad sample. All 48 provider files matched both their
+published bytes and the Git blob identifiers in vendor-revisions.tsv.
+
+The [pacing replay](pacing/research.md) now verifies 37 refusals from
+the afb487de6a run. The saved failures matched the published counts
+and the imported modules, vectors and 90,111-byte replay matched the
+earlier run. Nine stale inputs were rejected. The three fast stages
+passed 4, 12 and 62 positive tests on wasm32. A future sweep takes
+one changed provider at a time. No K or vector changed in this pass
+and no mutation sweep was repeated.
+
+### Clean builds
+
+With separate clean local clones and empty compiler caches,
+`./check.sh build` completed in 5.451 seconds at integration
+31a620780c and 7.736 seconds at lead revision 287b216805. After
+publishing both group records at f4be3fadda, a third clean clone took
+15.344 seconds. All three runs included eleven groups and invoked
+only the K build, checks and export inspection. The
+integration graph had 46 modules, 298 required exports and 942 of
+1,568 sites approved on each target. The lead graph had 52 modules,
+389 required exports and 1,525 of 2,324 sites approved on each
+target. The other 799 checks remain at runtime. Each required
+function occurred once on each target. The lead wasm32 file matched
+the 160,704 bytes recorded at afb487de6a. See the
+[clean build measurements](oracle/clean-builds.csv) for the hashes.
+
+### Combined check and pacing controls
+
+The full check at 287b216805 passed in 14 minutes 32 seconds. The
+ten child groups passed 819 tests against 6,695 observations on each
+of native O3, native ASan and UBSan, and Pilot. Reports added 138
+tests per arm. The joined checks added 50 schema tests, 151 shared
+tests, two presentation history tests and one link test per arm.
+That gives 1,161 tests per arm. All 266 recorded targeted refusals
+verified. The shared and history replays also passed on wasm32,
+including nine history snapshots. Both the copy and history records
+verified 40 refusals in 40 faults. The joined wasm32 checks exercised
+17 workgroup products, 85 counter traces including three short loans,
+and 64 texture traces with 1,024 invalid requests rejected.
+
+The joined adapter passed 247 Metal tests with five ignored and 60
+painter tests with seven ignored. The 36 Metal test and support files
+and 27 painter Rust files matched the pin in the root, pacing and
+resource workspaces. The 17 stock and mixed report cases agreed on
+706 frames, 275 commands, 230,717,184 wire bytes, 29 capability checks
+and six clock inputs. The driver checked 43 other cases individually,
+26 in archive, 14 in validation and three in native. Pacing rejected
+20 binding substitutions. Resources rejected 47 early returns and
+47 stock answers. The host layer lifecycle passed. The window
+instrument returned 77 because the display was asleep.
+
+The root driver rejected 91 bypasses. The 94 in the previous aggregate
+included three controls in the lead's original pacing adapter. The
+merged adapter replaced those functions with gm_pacing_start,
+gm_pacing_state and gm_link_take. Its binding checks exercise all three.
+For a direct comparison I ran the corresponding original tests separately
+against the joined workspace. With GM_WORK set to the directory of
+libgm_joined.a, include that directory in LIBRARY_PATH as in
+[native SDK setup](native/oracle/sdk.py). An initial manual invocation
+omitted it and failed before any test ran.
+
+```text
+ld: library 'gm_joined' not found
+error: could not compile `exact-gpu-metal` (build script) due to 1 previous error
+```
+
+Use `cargo test --offline --locked -p exact-gpu-metal --lib` in the
+scratch GPU workspace with each filter below. In its metal/src/pacing.rs,
+replace only the indicated result for the one trial, then restore it.
+The three tests passed together before and after the trials. Each
+individual substitution caused exit 101 at the listed assertion in
+the unchanged src/pacing_tests.rs.
+
+| Test filter | Result substituted in the Rust adapter | Assertion |
+|---|---|---|
+| a_link_that_fails_to_start_leaves_the_layer_on_next_drawable | Use 2 for the second gm_pacing_start call with both availability flags | Line 390 received a successful NextDrawable instead of an error |
+| without_the_link_class_the_layer_presents_through_next_drawable | Match on 0 in place of the gm_pacing_state result | Line 318 got DisplayLink instead of NextDrawable |
+| taking_an_update_resumes_a_paused_link | Use 0 for the gm_link_take action | Line 265 reported `a resumed link delivers` |
+
+These three separate trials do not count toward the 91 in evidence.json.
+
+### Verification at f4be3fadda
+
+The second full run used an archive of f4be3fadda with the newly
+published pacing and resource records. It passed in 13 minutes
+43 seconds. Each run had its own scratch GPU copies and Cargo
+targets, with Metal and painter rebuilt after cleaning those two
+packages from the dependency cache. Both checks used the same
+pinned compiler and Exact3 source. The stock and joined results,
+test counts, bypasses and all ten generated group digests agreed.
+Both joined wasm32 files matched the two lead clean builds.
+
+A recursive comparison of the aggregate JSON found exactly two
+differences. The published_evidence_sha256 fields for pacing and
+resources now refer to the updated records. Each matches both the
+respective checked-in file and its isolated regeneration. All ten
+published digests matched the checkout. The [aggregate evidence](evidence.json)
+is the unedited output of the second run. The 22:41 Pacific sync
+found no newer integration changes. The outstanding ownership work
+is listed by group in [BLOCKERS.md](BLOCKERS.md) and by external
+interface in [NEEDS.md](NEEDS.md).
+
+## Pending display updates at b055591f52
+
+Pacing and surfaces both asked for a shared update that can outlive a
+callback. The callback already used GmPacingCell. The executor's binding
+slot still stored a Rust Option of Pending, and the direct surface source
+stored a Pending between calls. The [joined adapter](oracle/integration.py)
+now uses the generated K cell for both. This is a new use of
+[gm_pacing_exchange](pacing/gm_pacing_store.lsrk). No K source, test
+vector or recorded sweep changed.
+
+The callback, direct handoff and bound frame have independent storage.
+The surface and its frame binding refer to the same executor cell.
+They take the held value at most once, whichever consumes it first.
+The original per-surface Arc lets a binding outlive unbinding. The
+return path releases the executor lock before acquiring the link lock.
+The link compares the saved serial before accepting the return. The
+direct path reads the public clock values from the row it published.
+A Rust Pending now transports one transfer. Rust owns the actual
+drawable, locks, wake primitive and binding guard. The
+[contract](EXPORTS.md#pending-display-updates) explains the tags.
+
+The [binding probe](oracle/binding_probe.rs) uses the real 32 by 32
+layer fixture and the same application methods as the overlay. Its
+initial test passed. Five separate early returns failed at the intended
+assertions. Direct storage failed to retain a row, publication left
+the slot empty, a dropped binding or a submitted frame left a live
+update, and skipping a locked read lost an occupied tick with no
+drawable. Removing the probe and all five edits restored the source
+bytes. The combined pacing controls now include the three original
+tests for startup, public state and resumption that were previously
+run separately. The focused check rejected all six pacing substitutions,
+including the scheduled range. The four selected unmodified tests
+passed again after restoration.
+
+### Independent result checks
+
+For an additional experiment in scratch I changed one return at a
+time after the actual generated binding call. The candidate was the
+joined archive. The test executable also ran the original abandoned
+handoff and resize callback cases successfully before the trials.
+The controls saved the input update and previous cell before exchange.
+For each changed result a second run selected the answer those Rust
+values would have supplied. This checks that the live probe can
+distinguish a changed K result from an adapter that restores the
+original Rust answer. No switch from this experiment is installed in
+the normal Cargo workspace.
+
+| Call selected in the binding probe | Change to the result | Correct Rust answer |
+|---|---|---|
+| First restore into the direct source | Toggle the low bit of arrived_bits in the stored row | Input update |
+| Second restore into the binding | Toggle the low bit of arrived_bits in the stored row | Input update |
+| Second take without a drawable | Toggle the low bit of target_bits on the returned loan | Previous row |
+| Second take with a drawable | Toggle the serial before resize return | Previous row |
+| Absent drawable extent check | Invert the match | True |
+
+All five changed responses produced exit 101 at the probe assertion.
+All five corresponding Rust answers produced exit 0 under the same
+intervention. These pairs are separate from the ordinary skip controls.
+The normal pacing audit still checks all 20 adapter entries against
+stock substitutions. A focused pass covered 1,024 generated cases.
+The full pacing check ran one million, passed all 62 tests on each
+arm and wasm32 and verified 37 previous fault refusals. Its regenerated
+evidence matched the published file byte for byte.
+
+The two adopted interfaces are pacing::Pending and surface::ExecutorSlot.
+That leaves 19 adopted, 59 published and none open. The wider binding
+and paced-source objects still have Rust owners. No file moved groups
+or gained a rung. All 210 handoffs map to a published operation, and
+all 48 provider files matched their upstream bytes and Git blob IDs.
+See [pacing measurements](pacing/research.md) for nine pairs of 250,000
+handoffs. The K slot payload grew from 56 to 72 bytes. The isolated K
+loop was slower in seven pairs.
+
+### Joined build
+
+With fresh local clones and empty compiler caches, the integration
+revision 31a620780c built in 3.925 seconds and the lead revision
+b055591f52 built in 10.202 seconds. No Rust checkout or test run
+was needed. The former supplied 46 modules and 298 required exports,
+the latter 52 and 389. Both targets defined each required function
+exactly once. The lead's 160,704-byte wasm32 artifact again matched
+the previous hash. Native and wasm32 each had 1,525 of 2,324 sites
+approved by Lean, with 799 checks left at runtime. The integration
+revision still had 942 of 1,568 sites approved on each target.
+
+### Full result
+
+The full check of b055591f52 finished in 22 minutes 35 seconds. The
+timed build above excludes test and Rust work. The ten child groups
+passed 819 tests against 6,695 observations on each arm. Reports passed
+138. Schema, shared operations, history and link added 50, 151, two
+and one respectively. The total was 1,161 per arm on native O3, native
+ASan and UBSan, and Pilot. The driver verified 266 targeted refusals.
+The 151 shared and two history tests passed on wasm32 too. The joined
+module passed 17 thread products and 85 counter traces, including three
+short loans. A separate run of the joined texture probe passed all 64
+traces and refused 1,024 invalid requests.
+
+The root, pacing and resource workspaces each passed 247 Metal tests
+with five ignored and 60 painter tests with seven ignored. The 36
+Metal test and support files and 27 painter Rust files in every copy
+matched the pin. The extra binding test was absent after the controls
+finished. The production pacing, surface and executor sources matched
+in all three copies. The host layer lifecycle passed. The window
+instrument returned 77 because the display was asleep. The window
+row stays at rung 0. The previous intermittent timing cases passed in
+this run. Their earlier failures remain unresolved.
+
+Compared with ca1b22357b, all ten generated and published group
+digests, the entire joined result, the 17 report replays and the
+43 individually checked group cases agreed. The root now rejects
+99 integrated bypasses. The previous 91 remain, five exercise held
+updates and three restore the original pacing coverage. The
+[aggregate evidence](evidence.json) is the unedited output of this
+run. The follow-up benchmark and documentation in 05fbefa2aa do
+not change any code used by the combined tests.
+
+## Archive callback decisions at e0d9d73266
+
+The lead took archive in 8f16184cce after checking the integration
+directory and the group lanes. Archive and validation both feed resources,
+then passes, transfers, queue and executor. The archive callback decisions
+already had a public K implementation and did not require a new typed
+device loan. All 62 file assignments and the file rungs stayed fixed.
+
+The [archive adapter](archive/oracle/adapter/callbacks.rs) lends a
+single possible archive during the open call. It passes distinct
+statuses for a returned error and a caught Objective-C exception.
+Only gm_open_cached can authorize a hit. On a serialization error,
+the host preserves the diagnostic, probes the directory and inspects
+the SDK error chain only after a successful probe. gm_serialized
+returns success, refusal or save failure. A refusal still requires a
+missing backing payload before the host asks gm_archive_io to discard
+under lock. The write probe, payload observation, native object,
+descriptor collection, staging and registration remain host work.
+The two live callback decisions bring adoption to 21 of 78 interfaces.
+The other 57 have published K forms.
+
+### What the checks distinguish
+
+Each archive test passed in the joined workspace. Of the 21 isolated
+cases, 15 called gm_open_cached and 16 called gm_serialized. One of
+the five registration cases reached both. The [case manifest](archive/oracle/cases.json)
+now requires all those calls. Three independent early returns at
+the production callers failed as follows.
+
+```text
+archive_tests.rs:226  assertion failed: d.install_binary_archive(Some(&path)).unwrap()
+archive_tests.rs:445  save refused: serialize Metal archive: The file doesn’t exist.
+archive_tests.rs:697  POSIX ENOSPC with the payload gone was answered Ok(())
+```
+
+The first refuses all opens, including the good file created after
+a caught exception. The second makes a genuine payload refusal fail
+the save. The third treats a possible write error as a refusal.
+The [standalone challenge](archive/oracle/ownership.py) also changes
+the K answers in scratch. All twelve adapters followed the altered
+answers. Calling the changed binding and then returning the original
+answer failed a separate named assertion for each adapter. The existing
+shared tests cover the status and flag combinations. The joined wasm32
+probe adds 16 cache opens and 16 serializer completions using high-bit
+status and token values. The archive check verified its 16 saved
+refusals. No production K, vector, vendor or pinned test changed.
+
+Two scratch compilations of the challenge stopped before the trials.
+The first added imports without a caller. The second inserted spaces
+into a tab-indented module. The corrected challenge calls both imports
+using the module's indentation.
+
+```text
+link.lsrk: K line 1: [LSR0202] unused import `gm_open_cached` from module `gm_callbacks` (Go/Roc hygiene rule)
+link.lsrk: K line 1: [LSR0202] unused import `gm_serialized` from module `gm_callbacks` (Go/Roc hygiene rule)
+link.lsrk: K line 12: mixed indentation. Use one tab or two spaces per level throughout the file
+```
+
+### Timing and memory
+
+The [callback workload](archive/oracle/measure.py) extracts both
+completion paths from the pin and the live overlay. The same Rust
+executable supplies synthetic SDK and stage results to both paths.
+It compares all 24 combinations of three open statuses and eight save
+inputs before timing 240,000 opens and 240,000 saves. Both paths format
+the same strings. The joined path calls the generated ABI. No file or
+GPU work is timed. Both operations use constant-sized loans and the
+host still allocates error strings.
+
+After one warm-up pair, seven [alternating pairs](archive/oracle/callback-baseline.csv)
+had medians of 14.871 ms for Rust and 14.896 ms for K. K was slower in
+six pairs. The median paired difference was +4.441 ms, with differences
+from −19.466 to +8.214 ms. Median peak RSS was 2,146,304 bytes for Rust
+and 2,162,688 bytes for K. The [same-path control](archive/oracle/callback-noise.csv)
+ran Rust twice per pair and had a 9.527 ms median absolute difference.
+The noise exceeds the observed paired difference. This does not establish
+parity. Both runs produced checksum 2021560994379120056 in every process.
+See the [archive instructions](archive/README.md#timing-and-memory) to repeat them.
+
+### Clean builds
+
+Fresh local clones of integration 31a620780c and lead e0d9d73266
+passed `./check.sh build` in 13.935 and 12.341 seconds respectively.
+Each had an empty build directory and compiler cache with no Rust tree
+in the environment. The integration graph had 46 modules and 298
+required exports. The lead graph had 52 modules and 389. Every required
+export was present once on each target. Lean approved 942 of 1,568
+sites on integration and 1,525 of 2,324 on the lead per target.
+The remaining sites keep their runtime checks. The lead wasm32 module
+matched the prior release byte for byte. The build commands ran no
+tests and no Rust compilation.
+
+### Combined run at e0d9d73266
+
+The driver ran from a fresh archive of this commit between 23:49:43
+and 00:06:55 Pacific on December 15–16, 2026. It used isolated targets
+with dependency artifacts only. The full check took 17 minutes 12 seconds.
+The 20-minute fleet limit applies to the separate clean build.
+
+All ten group checks passed. Their 819 tests and the 138 reports tests
+total 957. The joined graph added 50 schema, 151 shared, two history
+and one link test. All 1,161 passed on optimized native, ASan and UBSan,
+and Pilot. The run verified 266 saved targeted refusals. The 153 shared
+and history tests also passed on wasm32, along with 17 workgroup products,
+16 archive opens, 16 save decisions and 85 counter traces including three
+short loans. A separate check of this wasm32 module passed all 64 texture
+traces and rejected 1,024 invalid loans.
+
+Each of the pacing, resources and root workspaces passed 247 Metal and
+60 painter tests, with five and seven ignored respectively. In all three,
+36 Metal test and support files and all 27 painter Rust files matched
+the pin. The same unmodified archive tests ran at the same Rust paths.
+All 17 report replays matched across 706 frames, 275 commands, 230,717,184
+wire bytes, 29 capability observations and six clock inputs. The 43
+isolated group cases retained every previously observed call. The run
+rejected all 99 previous bypasses plus the three new archive bypasses.
+
+The [aggregate evidence](evidence.json) is the output of that run.
+Its archive group digest matches [the published file](archive/evidence.json).
+The fresh pacing and resources reports add only the two counts for
+the new parent wasm32 probes to their respective published results.
+The driver records the two digests separately. Their own tests and
+published group files are unchanged. The later benchmark and notes
+commit fa0f9cb417 leaves the default build and test behavior unchanged.
+
+The host layer lifecycle passed. The separate ignored window instrument
+reported the following and exited 77.
+
+```text
+NOT RUN here: the display is asleep; a window shows nothing there; fix: run in the console session with its display awake
+```
+
+The stock and adapter timing failures recorded earlier remain unresolved.
+The deadline and drawable assertions passed in this run. The offline
+repository gate passed all 22 cap tests and issue formatting. It verified
+2,475 references in 337 LLP documents with zero errors or unchecked links.
+
+## Registered shader lookup at ed0ceefad8
+
+Validation feeds resources, passes, transfers, queue and executor.
+The lead took the open group in 62a953493d after checking the merged
+directory, outstanding requests and active lanes. The 62 path assignments
+are unchanged. The [interface inventory](SEAMS.tsv) now has 22 adopted
+and 56 published entries. All 210 group handoffs still name a provider.
+
+The pinned device uses a BTreeMap range for registration reflection
+and either a range or an exact lookup when creating Checks. Both paths
+now use [the same adapter](validation/oracle/adapter/variant.rs).
+gm_library_key writes the shader and layout digest into a 64-byte key.
+gm_variant_find returns the first accepted row or the occupied count.
+The caller advances to the next 64 rows only on a miss. With sorted
+input this yields the first global match. An exact lookup cannot silently
+choose another layout. The host loans references from the same iteration
+as the keys and indexes only the populated prefix. Replacing a registration
+cannot leave an ordinal or a second copy of its payload behind.
+
+This replaces the lookup decision. Rust still owns catalogue order,
+registration, verification, native loading and retention, the validation
+transaction, binding reflection and caches. The public Libraries map
+remains a separate published interface. A persistent index would have
+to commit and retire alongside the actual variants. See the [remaining
+device and manifest loans](NEEDS.md). No file advances a rung.
+
+### Comparison and failure behavior
+
+The [group check](validation/check.sh) extracted the original closure
+and ShaderKey declaration from the pin. A scratch K build with Lean and
+the actual Rust adapter agreed on all 3,158 queries. The [comparison
+driver](validation/oracle/variants.rs) checks pointer identity for hits.
+It inserts in reverse order, varies the catalogue size from zero to
+193, spans windows with 67 layouts per shader and checks replacement,
+removal, unknown shaders and an exact miss within a known shader range.
+All 29 validation tests passed against 284 observations on optimized
+native, sanitizer and Pilot. All 15 saved validation refusals verified.
+
+In a second scratch build the [ownership check](validation/oracle/ownership.py)
+changed K replies and restored one Rust answer per control. All 13
+substitutions failed their specific assertions, including key assembly,
+first match and exact match. The unchanged K and fixed vector inputs
+required no new sweep. An initial scratch command selected the archive
+harness from the wrong directory. It failed before invoking validation.
+
+```text
+FileNotFoundError: [Errno 2] No such file or directory: '.../standalone/trial/gm_archive.lsrk'
+```
+
+Running the harness from validation fixed the invocation. The first
+no-layout bypass also intercepted registration. Moving that bypass
+into the Checks closure gave two distinct failures in the same unchanged
+test. The three bypasses now fail at these registration.rs assertions.
+
+| Line | Bypassed lookup | Observed failure |
+|---|---|---|
+| 245 | First registered reflection | unwrap_err received Ok, accepting a conflicting batch |
+| 264 | Preflight without a layout | The previously registered shader failed to commit |
+| 308 | Exact render layout | Missing Metal variant displaced the expected baked shader binding refusal |
+
+A separate control used the unchanged compute_parity test
+`metal_vs_wgpu_integer_compute_indirect_dispatch_and_read_buffer_parity`.
+The original overlay passed. Returning None immediately after the K
+call for every exact query caused two forced misses. The test still
+passed through the explicit fallback in validate.rs. Removing just
+`.or_else(|| (self.variants)(key, None))` in that disposable copy
+failed at compute_parity.rs line 76 with command 9 and the reason
+`missing Metal compute variant`. The source was restored after the
+trial. These checks are separate from the aggregate bypass count.
+
+### Lookup and registration costs at be8fc99077
+
+[Reproduction commands](validation/README.md#reproduce-the-lookup-baseline)
+use the native joined release library. Each benchmark discards its first
+pair, then alternates the starting arm of seven pairs. Each process
+produces one sample. Times below are medians, with paired differences
+computed before taking their median. The observed minimum and maximum
+show the spread on this shared machine.
+
+The [lookup run](validation/oracle/variant-baseline.csv) executes 4,000
+rounds of six queries against 129 records. Both arms return checksum
+17390292123342680800. Rust took 0.610 ms and K with the adapter took
+30.644 ms. All seven pairs regressed. The median paired cost was
+30.039 ms, ranging from 29.389 to 31.065 ms. The [Rust noise run](validation/oracle/variant-noise.csv)
+ranged from −0.520 to +0.285 ms. Median peak RSS was 2,064,384 bytes
+for Rust and 2,048,000 for K. The process figures include startup.
+The loan uses 4,096 bytes of keys and 64 optional references, 512 bytes
+on this machine, without growing a heap buffer. The adapter rebuilds
+and scans sorted windows for each query. Rust searches an existing
+tree. This comparison includes key assembly and ABI calls. It cannot
+attribute the loss to the compiler alone.
+
+The [registration run](validation/oracle/registration-baseline.csv)
+uses the same five unchanged tests in stock and joined release builds.
+All 32 suite processes passed, including warm-ups and controls.
+Timing includes process launch, shader baking, archive work, Metal
+calls and cleanup. Stock took 1,111.313 ms and the joined adapter took
+1,090.167 ms. The median paired difference was −7.864 ms, with a range
+of −129.523 to +29.489 ms. Three pairs were slower with K. Repeating
+the same stock executable gave differences from −152.270 to +137.552 ms.
+Median peak RSS was 45,187,072 bytes for stock and 45,072,384 for the
+joined path. These samples cannot establish end-to-end parity or a win.
+The pinned and shipping Rust implementations are unchanged.
+
+### Clean builds and wasm32
+
+Clean local clones at integration 31a620780c and lead ed0ceefad8 ran
+`./check.sh build` in 5.296 and 6.531 seconds respectively. The two
+targets each defined the required ABI exactly once per function.
+Integration exposed 298 functions from 46 modules with Lean approving
+942 of 1,568 sites. The [lead build](oracle/clean-builds.csv) exposed
+389 from 52 modules with 1,525 of 2,324 sites approved per target.
+The other 799 sites retained checks. Neither build ran Cargo or tests.
+
+The lead wasm32 artifact matched the prior archive release byte for byte.
+The separate [lookup probe](validation/oracle/variants.mjs) constructed
+64 keys, checked 8,450 queries over every occupied window size and
+rejected 4,221 short or malformed loans. Short key destinations kept
+their sentinel bytes. It also confirmed that lookups preserved all keys.
+
+### Combined verification on December 16
+
+The default check ran from an archive of ed0ceefad8 between 00:20:34
+and 00:33:00 Pacific, taking 12 minutes 26 seconds. It used separate
+Cargo targets seeded with dependencies only. All 957 group tests and
+204 joined tests passed on each of optimized native, ASan and UBSan,
+and Pilot. The 153 shared and history tests passed on wasm32. The
+joined probes covered 17 workgroup products, 16 cache opens, 16 save
+decisions and 85 counter traces including three short loans. The
+separate texture probe checked 64 traces and rejected 1,024 invalid
+loans. Both the clean build and the full build passed the additional
+variant probe.
+
+Pacing, resources and the root each passed 247 Metal and 60 painter
+tests, with five and seven ignored. The same 36 Metal test and support
+files and 27 painter Rust files matched the pin in each workspace.
+The generated lib.rs and validate.rs adapters also matched the
+independently tested versions in all three copies. All 17 report
+replays agreed on 706 frames, 275 commands, 230,717,184 wire bytes,
+29 capability checks and six tick inputs. All 43 isolated cases
+retained their prior calls. Twenty-four now require gm_variant_find
+and 23 also require gm_library_key. The 105 rejected bypasses include
+all 102 previous controls and the three registration assertions above.
+
+The [aggregate evidence](evidence.json) is the unedited driver output.
+All published group hashes match the checkout. The freshly generated
+group records match the previous archive run except for validation,
+which adds the three controls and 3,158 comparisons. The updated
+[validation report](validation/evidence.json) also reproduced byte for
+byte after adding the optional benchmarks. Pacing and resources each
+differ from their published records only by the two parent archive
+probe counts. The remaining open groups keep their own published
+records. The root runs the joint integration once, so the nested
+surface check omits the separate standalone window run.
+
+The 266 verified targeted refusals exclude historical mutation samples.
+In particular, the surface_slots and surface_actions samples reported
+`different inputs or compiler, run a new sweep`. Recomputing their
+fingerprints at c62e1d8d8c reproduced both saved digests. Of their
+inputs only resources/gm_resources.lsrk changed, from SHA-256 prefix
+229889ae914b to 4453ed320d3e. Both skips were present before this
+lookup change. The surface group separately passed 105 tests per arm
+and verified 44 targeted refusals. See [the surface handoff](LEAD-NOTES.md#surfaces).
+
+The host layer lifecycle passed. The optional window instrument exited
+77 with `the display is asleep`. The earlier intermittent assertions
+at m3_m4.rs line 491 and boundaries.rs line 380 did not recur. Their
+causes remain unresolved.
+
+The 00:30:56 sync found integration unchanged at 31a620780c, compiler
+Update 7 and the same three answered requests. No other Metal group
+lane was present. Fresh clones of integration and cd990777b5 passed
+the build in 4.188 and 5.185 seconds. The latter produced the same
+wasm32 bytes as the combined check. The offline repository gate passed
+all 22 cap tests and issue formatting, and checked 2,475 references in
+337 LLP documents with zero errors or unchecked links.
+
+## Integration repair and pass lengths on December 16
+
+The lead had taken pacing and resources before the conflict, in
+0846c3ee3f and f1b2fa18e0 respectively. Merge 1274e566b9 has parents
+e2088ad7e5 and 2eb275736a. Eight files conflicted. The six pacing and
+four resource coverage rows retain both parents' K paths and at least
+the stronger rung. The two research histories were preserved. The
+pacing control now checks the exact saved edits against the staged
+sources including the new slot profile and pause behavior. The parent
+clears stale resource results and reads the independent audit from
+the target directory. It validates the compiler and Exact3 pins before
+recording either report. Both JSON files in the merge were taken from
+2eb275736a and then regenerated in scratch. Commit 06b93eb2a6 contains
+the unchanged outputs of both group checks.
+
+The lead took passes in f624712953. See [the pass study](passes/research.md)
+for the two real readback controls, a missed compute omission, the
+independent binding probe and the timings. The isolated K path costs
+16.7% more elapsed time at the median, with equal median process peak
+RSS. The difference across the four full compute tests was smaller
+than the difference between two runs of stock Rust.
+
+Fresh clones of integration and the merged lead built native and wasm32
+artifacts with Lean in 4.288 and 4.829 seconds respectively. Neither
+build ran Rust or tests. The lead exports 393 ABI functions across 52
+modules. Lean approved 1,561 of 2,336 sites on each target. The wasm32
+artifact matched all 64 stage visits and refused 37 invalid calls.
+The earlier thread, archive, timestamp, texture and variant probes
+also passed. The 48 imported blobs and 210 handoff entries matched
+the provider sources and the shared inventory.
+
+### First merged run at 1274e566b9
+
+The two checks started before the last steering request ended without
+final reports. They supplied no pass counts. A fresh default check
+ran between 00:51:32 and 01:03:15 Pacific from an archive of the merge.
+It used isolated Cargo targets seeded with dependencies only. All
+971 group tests and 204 joined tests passed on each of optimized native,
+ASan with UBSan and Pilot. The 151 shared and two history tests passed
+on wasm32. The group results include 273 verified targeted refusals.
+The two historical surface samples for slots and actions again reported
+changed inputs. They are excluded. Pacing's one equivalent survivor is
+the comparison at precisely 5,000,000 ns.
+
+The pacing, resource and combined suites each passed 247 Metal and
+60 painter tests, with five and seven ignored. All 36 Metal test and
+support files and all 27 painter Rust files matched the pin in each
+workspace. The separate window run completed host layer lifecycle and
+returned 77 because the display was asleep. The pacing test's rung 3
+comes from the earlier live run at 2eb275736a. See the [pacing study](pacing/research.md)
+for the earlier thread count variability and the isolated stock run.
+
+All 17 unit replays matched the previous result on 706 frames, 275
+commands, 230,717,184 wire bytes, 29 capability checks and six tick
+inputs. The 43 previous cases and 31 newly traced parity cases all
+ran individually. A comparison assuming unchanged direct call names
+first flagged gm_resources_stage in an archive test. In 22 cases
+gm_resources_admit now calls that K function internally. The registry
+also exposes gm_resources_width in 26 of the previous cases. Two
+previous cases gained gm_passes_sizes. The independent checks kept
+all 105 earlier bypass controls and caught both new four-byte
+substitutions. No production assertion or test threshold changed.
+
+### Repeat check against the published group records
+
+The [aggregate report](evidence.json) is the untouched output of the
+second default check, starting from 78f9211e7b at 00:58:07 Pacific
+and finishing at 01:09:33. All ten published group digests match the
+checkout. All ten fresh digests match the separate scratch outputs.
+Nine group reports reproduced byte for byte across runs. The only
+difference in the pacing record was the rebuilt window executable's
+digest. Its linked profile symbol and unavailable display status agreed.
+The published reports for surfaces, transfers, queue and executor stay
+with their writers. The parent records their current results separately.
+
+The two runs agree on coverage, joined graph, all three rungs of test
+results, calls and bypasses. Both wasm32 binaries match the clean build.
+The 36 Metal test and support files and the 27 painter files matched
+the pin in both sets of three workspaces. The repository gate passed
+22 budget tests and issue formatting, with 2,549 references checked in
+337 LLP documents, zero errors and zero unchecked links.

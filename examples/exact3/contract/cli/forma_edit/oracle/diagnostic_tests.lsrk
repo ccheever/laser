@@ -37,3 +37,14 @@ pub fn test_cli_fe_bound_unknown() -> bool:
 	if not cli_fe_hint(data:,ours: pair.as_slice(),key: 0,msg: 23): return false
 	pair[1]=0
 	return not cli_fe_hint(data:,ours: pair.as_slice(),key: 0,msg: 23)
+
+pub fn test_cli_fe_diagnostic_delimiters() -> bool:
+	if not cli_fe_named(message: b"\x60\x60",name: b"",component: false): return false
+	if cli_fe_named(message: b"\x60x!",name: b"x",component: false): return false
+	if cli_fe_named(message: b"!x\x60",name: b"x",component: true): return false
+	if cli_fe_named(message: b"#x!",name: b"x",component: true): return false
+	if cli_fe_named(message: b"!x.",name: b"x",component: true): return false
+	if cli_fe_named(message: b".x!",name: b"x",component: false): return false
+	var bad: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u32,1]=fixed_new()
+	return cli_fe_diagnostics(data: b"",input: bad.as_slice().take(0),ours: bad.as_slice(),edit dst: dst.as_mut_slice())==-2

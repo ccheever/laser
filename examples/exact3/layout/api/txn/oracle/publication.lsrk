@@ -208,10 +208,14 @@ pub fn test_la_txn_named_roots() -> bool:
 	keys[1]=0x200000001
 	keys[2]=keys[0]
 	keys[3]=0xffffffffffffffff
-	if la_txn_find_root(keys: keys.as_slice().take(0), index: 1, generation: 2)!=0: return false
-	if la_txn_find_root(keys: keys.as_slice(), index: 1, generation: 2)!=0 or la_txn_find_root(keys: keys.as_slice(), index: 2, generation: 1)!=1: return false
-	if la_txn_find_root(keys: keys.as_slice(), index: 1, generation: 1)!=4 or la_txn_find_root(keys: keys.as_slice(), index: 2, generation: 2)!=4: return false
-	return la_txn_find_root(keys: keys.as_slice(), index: 0xffffffff, generation: 0xffffffff)==3
+	if la_txn_find_root(keys: keys.as_slice().take(0), index: 1, generation: 2, base: 0)!=0: return false
+	if la_txn_find_root(keys: keys.as_slice(), index: 1, generation: 2, base: 0)!=0 or la_txn_find_root(keys: keys.as_slice(), index: 2, generation: 1, base: 0)!=1: return false
+	if la_txn_find_root(keys: keys.as_slice(), index: 1, generation: 1, base: 0)!=4 or la_txn_find_root(keys: keys.as_slice(), index: 2, generation: 2, base: 0)!=4: return false
+	if la_txn_find_root(keys: keys.as_slice(), index: 2, generation: 1, base: 0xffffffff)!=0x100000000: return false
+	if la_txn_find_root(keys: keys.as_slice(), index: 3, generation: 1, base: 0xffffffff)!=0x100000003: return false
+	if la_txn_find_root(keys: keys.as_slice(), index: 1, generation: 2, base: 0xfffffffffffffffb)!=0xfffffffffffffffb: return false
+	if la_txn_find_root(keys: keys.as_slice(), index: 1, generation: 2, base: 0xfffffffffffffffc)!=0xffffffffffffffff: return false
+	return la_txn_find_root(keys: keys.as_slice(), index: 0xffffffff, generation: 0xffffffff, base: 0)==3
 
 pub fn test_la_txn_release_phase() -> bool:
 	var q=la_layout_job_txn_revalidate_roots(key: LaNodeKey(index: 0, generation: 0), root: false, questions: 2, inside: false)

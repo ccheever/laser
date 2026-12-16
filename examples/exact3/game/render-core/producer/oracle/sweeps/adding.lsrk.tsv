@@ -1,0 +1,14 @@
+file	line	class	was	became	result	seconds	source
+adding.lsrk	11	1	lease.epoch!=renderer	true	refused	0	if lease.epoch!=renderer: return 0x100000000
+adding.lsrk	11	1	lease.epoch!=renderer	false	refused	0	if lease.epoch!=renderer: return 0x100000000
+adding.lsrk	11	1	!=	==	refused	0	if lease.epoch!=renderer: return 0x100000000
+adding.lsrk	11	3	0x100000000	0x100000001	refused	0	if lease.epoch!=renderer: return 0x100000000
+adding.lsrk	11	3	0x100000000	0xffffffff	refused	0	if lease.epoch!=renderer: return 0x100000000
+adding.lsrk	16	1	lease.epoch!=renderer or synced or as_u64(lease.session)!=next	true	refused	0	if lease.epoch!=renderer or synced or as_u64(lease.session)!=next: return 0x100000000
+adding.lsrk	16	1	or	and	refused	0	if lease.epoch!=renderer or synced or as_u64(lease.session)!=next: return 0x100000000
+adding.lsrk	16	1	or	and	refused	0	if lease.epoch!=renderer or synced or as_u64(lease.session)!=next: return 0x100000000
+adding.lsrk	16	1	lease.epoch!=renderer or synced or as_u64(lease.session)!=next	false	refused	0	if lease.epoch!=renderer or synced or as_u64(lease.session)!=next: return 0x100000000
+adding.lsrk	16	1	!=	==	refused	0	if lease.epoch!=renderer or synced or as_u64(lease.session)!=next: return 0x100000000
+adding.lsrk	16	1	!=	==	refused	0	if lease.epoch!=renderer or synced or as_u64(lease.session)!=next: return 0x100000000
+adding.lsrk	16	3	0x100000000	0x100000001	refused	0	if lease.epoch!=renderer or synced or as_u64(lease.session)!=next: return 0x100000000
+adding.lsrk	16	3	0x100000000	0xffffffff	refused	0	if lease.epoch!=renderer or synced or as_u64(lease.session)!=next: return 0x100000000

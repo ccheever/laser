@@ -69,6 +69,7 @@ fn ks_fx_check_style(m: u32,s,t,w: Slice[u8]) -> bool:
 		let size=ks_fx_backdrop_css(data: v.as_slice().take(2*n),edit dst: dst.as_mut_slice())
 		return size==as_u64(t.len) and dst.as_slice().eq_at(0,t)
 	if m==8:
+		if not ks_fx_scalar_replay(w:,s:): return false
 		let result=ks_fx_value(row: w.read_u32_le(0),tag: w.read_u32_le(4),x: f64_from_bits(w.read_u64_le(8)),s:,rotateReady: true)
 		let what=w.read_u32_le(16)
 		if w.read_u32_le(0)==5 and w.read_u32_le(4)==3:

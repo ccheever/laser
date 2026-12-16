@@ -21,7 +21,7 @@ def differential(rust,work,run):
     print(result,flush=True)
     counts={k:int(n) for k,n in re.findall(r'^(\w+) (\d+)$',result,re.M)}
     scaling=re.findall(r'^scale (\w+) n=(\d+) rust_ns=(\d+) k_ns=(\d+)$',result,re.M)
-    assert len(scaling)==8,scaling
+    assert len(scaling)==24,scaling
     assert counts and all(n>=1_000_000 for n in counts.values())
     counts['scaling']=[dict(entry=e,n=int(n),rust_ns=int(r),k_ns=int(k)) for e,n,r,k in scaling]
     return counts

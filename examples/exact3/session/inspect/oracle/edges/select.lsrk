@@ -1,0 +1,8 @@
+pub fn test_ses_inspect_edge_select_invalid() -> bool:
+	let bad=ses_select(host: b"web", target: b"\xff", point: b"", named: true, pointed: false)
+	if bad.tag!=7: return false
+	if ses_inspect_trim(b"\xff")!=0 or ses_inspect_trim(b"x")!=1: return false
+	var dst: FixedArray[u8, 128]=fixed_new()
+	if ses_inspect_present_error(code: -2, edit dst: dst.as_mut_slice())<=0: return false
+	if ses_inspect_present_error(code: -3, edit dst: dst.as_mut_slice())<=0: return false
+	return ses_inspect_present_error(code: -4, edit dst: dst.as_mut_slice())==-2

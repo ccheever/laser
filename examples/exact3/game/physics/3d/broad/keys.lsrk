@@ -1,0 +1,55 @@
+// The Game Core set owns the index pages in a caller loan. The
+// descriptor survives growth. No page address escapes a request.
+record P3KeyReply:
+	root: u64
+	words: u32
+	refused: bool
+
+record P3KeyHit:
+	found: bool
+	key: u64
+
+fn p3_keys_grow(root: u64, length, pages: u32) -> P3KeyReply:
+	let words=gc_pages_capacity(words: length, pages:)
+	return P3KeyReply(root:, words:, refused: words==0)
+
+@export_abi
+fn p3_keys_begin(edit pool: Slice[u64], prior: u64) -> P3KeyReply:
+	var map=gc_pages_none()
+	if prior==0:
+		if gc_pages_room(pool)<2: return p3_keys_grow(root: 0, length: pool.len, pages: 2)
+		map=gc_pages_create(edit p: pool, set_only: true)
+	else:
+		if gc_pages_room(pool)==0: return p3_keys_grow(root: 0, length: pool.len, pages: 1)
+		map=gc_pages_fork(edit p: pool, m: GcPagedMap(index: prior, rows: 0))
+	return P3KeyReply(root: map.index, words: 0, refused: map.index==0)
+
+@export_abi
+fn p3_keys_change(edit pool: Slice[u64], root, key: u64, live: bool) -> P3KeyReply:
+	facets fuel
+	let map=GcPagedMap(index: root, rows: 0)
+	let id=p3_neighbor_key(key)
+	var op: u32=1
+	if live: op=0
+	let result=gc_pages_write(edit p: pool, m: map, key: id, value: 0, op:)
+	if result.status==2: return p3_keys_grow(root:, length: pool.len, pages: result.need)
+	return P3KeyReply(root:, words: 0, refused: result.status>2)
+
+@export_abi
+fn p3_keys_read(pool: Slice[u64], root, key: u64, seek: bool) -> P3KeyHit:
+	facets fuel
+	var path: FixedArray[u32, 40]=fixed_new()
+	var mode: u32=0
+	if seek: mode=3
+	var hit=gc_pages_find(p: pool, h: root, key: p3_neighbor_key(key), edit path: path.as_mut_slice(), mode:)
+	// A range at the end of a leaf leaves the path on the next
+	// subtree. The first key can belong to that subtree.
+	if seek and hit.kind==0:
+		hit=gc_pages_step(p: pool, edit path: path.as_mut_slice(), action: 0, reseek: false)
+	if hit.kind!=1: return P3KeyHit(found: false, key: 0)
+	return P3KeyHit(found: true, key: p3_neighbor_key(hit.key))
+
+@export_abi
+fn p3_keys_drop(edit pool: Slice[u64], root: u64) -> bool:
+	facets fuel
+	return gc_pages_drop(edit p: pool, m: GcPagedMap(index: root, rows: 0))

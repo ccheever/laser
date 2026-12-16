@@ -1,0 +1,11 @@
+pub fn test_ea_box_exponent_13() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u32,4]=fixed_new()
+	w[0]=0x558f2d7e
+	w[1]=0x5368d4a5
+	w[2]=0x551184e7
+	w[3]=0xd58f2d7e
+	var b: FixedArray[u8,128]=fixed_new()
+	let expected=b"{\x22x\x22:1.9678194e+13,\x22y\x22:1000000000000.0,\x22width\x22:1e+13,\x22height\x22:-1.9678194e+13}"
+	let n=ea_box_wire(words: w.as_slice(), edit dst: b.as_mut_slice())
+	return n==as_i64(expected.len) and base_compare(a: b.as_slice().take(expected.len), b: expected)==0

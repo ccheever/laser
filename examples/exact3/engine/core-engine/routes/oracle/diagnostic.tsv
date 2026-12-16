@@ -1,5 +1,5 @@
 file	line	class	was	became	result	seconds	source
-diagnostic.lsrk	4	1	<	<=	refused	0	for i in 0..<text.len: dst[pos+i]=text[i]
+diagnostic.lsrk	4	1	<	<=	refused	1	for i in 0..<text.len: dst[pos+i]=text[i]
 diagnostic.lsrk	4	2	+	-	refused	1	for i in 0..<text.len: dst[pos+i]=text[i]
 diagnostic.lsrk	5	2	+	-	refused	1	return pos+text.len
 diagnostic.lsrk	12	2	+	-	refused	1	let bytes=as_u64(a.len)+as_u64(b.len)+as_u64(c.len)+as_u64(url.len)+as_u64(name.len)+as_u64(reason.len)
@@ -20,9 +20,9 @@ diagnostic.lsrk	25	3	2	3	refused	1	if slot.len==0 or op>2: return 2
 diagnostic.lsrk	25	3	2	3	refused	1	if slot.len==0 or op>2: return 2
 diagnostic.lsrk	25	3	2	1	refused	1	if slot.len==0 or op>2: return 2
 diagnostic.lsrk	25	3	2	1	refused	1	if slot.len==0 or op>2: return 2
-diagnostic.lsrk	25	3	0	1	refused	1	if slot.len==0 or op>2: return 2
-diagnostic.lsrk	26	3	0	1	refused	1	let held=slot[0]
-diagnostic.lsrk	27	3	0	1	refused	1	slot[0]=0
+diagnostic.lsrk	25	3	0	1	refused	2	if slot.len==0 or op>2: return 2
+diagnostic.lsrk	26	3	0	1	refused	2	let held=slot[0]
+diagnostic.lsrk	27	3	0	1	refused	2	slot[0]=0
 diagnostic.lsrk	27	3	0	1	refused	1	slot[0]=0
 diagnostic.lsrk	28	1	and	or	refused	1	if op==1 and present: slot[0]=1
 diagnostic.lsrk	28	1	==	!=	refused	1	if op==1 and present: slot[0]=1
@@ -31,8 +31,8 @@ diagnostic.lsrk	28	1	op==1 and present	false	refused	1	if op==1 and present: slo
 diagnostic.lsrk	28	3	1	0	refused	1	if op==1 and present: slot[0]=1
 diagnostic.lsrk	28	3	1	2	refused	1	if op==1 and present: slot[0]=1
 diagnostic.lsrk	28	3	1	0	refused	1	if op==1 and present: slot[0]=1
-diagnostic.lsrk	28	3	0	1	refused	1	if op==1 and present: slot[0]=1
-diagnostic.lsrk	28	3	1	2	refused	1	if op==1 and present: slot[0]=1
+diagnostic.lsrk	28	3	0	1	refused	2	if op==1 and present: slot[0]=1
+diagnostic.lsrk	28	3	1	2	refused	2	if op==1 and present: slot[0]=1
 diagnostic.lsrk	29	1	==	!=	refused	1	if op==2: return held
 diagnostic.lsrk	29	1	op==2	true	refused	1	if op==2: return held
 diagnostic.lsrk	29	1	op==2	false	refused	1	if op==2: return held

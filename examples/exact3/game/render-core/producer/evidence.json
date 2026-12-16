@@ -2,8 +2,8 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "c0d809129ba02026b5214484439748ba26461ac6cea5050584d604bb905a5b76",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "source_sha256": "7fea2dddc2771c760921130d6bc09b6c90d233c9026ac88485d56081f5d6bc04",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -238,6 +238,206 @@
       "exit": 1
     },
     {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -245,20 +445,26 @@
   "rungs": {
     "1": {
       "native64": {
-        "verified_fns": 55,
-        "lean_total_sites": 136,
-        "lean_approved_sites": 82,
-        "residual_sites": 54
+        "verified_fns": 87,
+        "lean_total_sites": 218,
+        "lean_approved_sites": 119,
+        "residual_sites": 99
       },
       "wasm32": {
-        "verified_fns": 55,
-        "lean_total_sites": 136,
-        "lean_approved_sites": 82,
-        "residual_sites": 54
+        "verified_fns": 87,
+        "lean_total_sites": 218,
+        "lean_approved_sites": 119,
+        "residual_sites": 99
       }
     },
     "2": {
       "cases": {
+        "leases": 4,
+        "buckets": 33,
+        "descriptor": 128,
+        "steps": 64,
+        "hooks": 64,
+        "changes": 64,
         "variant": 64,
         "draws": 64,
         "part": 64,
@@ -269,11 +475,17 @@
         "array": 720,
         "texture": 10,
         "rows": 64,
-        "check": 192
+        "check": 192,
+        "subscriptions": 64,
+        "variants": 64,
+        "uploads": 64,
+        "loans": 33,
+        "access": 64,
+        "issue": 32
       },
       "native_arms": 3,
-      "tests": 23,
-      "wasm": 23,
+      "tests": 40,
+      "wasm": 40,
       "refused": [
         "owner",
         "wrong_epoch",
@@ -299,158 +511,753 @@
         "order",
         "splice",
         "phase",
-        "tick"
+        "tick",
+        "cursor",
+        "bucket",
+        "placement",
+        "option",
+        "step",
+        "hole",
+        "role",
+        "faces",
+        "append",
+        "post",
+        "restart",
+        "users",
+        "look",
+        "length",
+        "subscription",
+        "subscribe",
+        "pair",
+        "mip-side",
+        "pixel",
+        "upload",
+        "route-log",
+        "shrink",
+        "loan-users",
+        "geo-owner",
+        "issue-owner"
       ],
       "generated": {
+        "phase_and_bias": 4096,
         "splice": 1000000,
         "inserted": 814124
-      }
-    },
-    "3": {
-      "archive_sha256": "3efd71025bdc22265013dd7485c3c2048f9d4cfc5621f426ebb7f4d3be639165",
-      "programs": 38,
-      "packages": {
-        "exact_game_render_core": {
-          "passed": 500,
-          "ignored": 8
+      },
+      "kmutate": {
+        "pipeline.lsrk": {
+          "tried": 40,
+          "survived": 0,
+          "hash": "d8300b4e1f00957d29e81b4cf15014cf0484dcfaea021b53325daa34d351c033"
         },
-        "exact_game_2d": {
-          "passed": 236,
-          "ignored": 2
+        "registrar.lsrk": {
+          "tried": 40,
+          "survived": 2,
+          "hash": "ae9162a8576a60fd25a82b65950c160d131b4eac6c2f375ca329a4338f73e743"
+        },
+        "sync.lsrk": {
+          "tried": 40,
+          "survived": 0,
+          "hash": "2572ced37f9d626bd7dfcfba897a80007eb75f25bcdec622084d0098ce1ff76f"
+        },
+        "rows.lsrk": {
+          "tried": 40,
+          "survived": 0,
+          "hash": "cd9a4edb6b7a7798ea181211d0a26c2ebd23cbe508fe8ad54954ffc0ee248f9d"
+        },
+        "time.lsrk": {
+          "tried": 40,
+          "survived": 1,
+          "hash": "b811e75f7a64699ef3eec26ee32387768179551aad0b26e0f99212fdc73dcaef"
+        },
+        "splice.lsrk": {
+          "tried": 24,
+          "survived": 0,
+          "hash": "8e53471779fbae95a1207cbca1d437b26cb78b702b8af687e5f4c666db5ecf28"
+        },
+        "adding.lsrk": {
+          "tried": 13,
+          "survived": 0,
+          "hash": "cbf3652b31dd72f3b3f2478363c47d523d2cf4dd225e467bd7840ead9d18c73c"
+        },
+        "builder.lsrk": {
+          "tried": 40,
+          "survived": 0,
+          "hash": "2f9297d4977b8a111ee51d7be48fe7eb23a0a1a02be6c88e9e3afcfc546e6af2"
+        },
+        "changes.lsrk": {
+          "tried": 40,
+          "survived": 0,
+          "hash": "a394666ef43f7983faf4f5ed73bd7a184fd4923dacc699431d418eb058f40035"
+        },
+        "issue.lsrk": {
+          "tried": 7,
+          "survived": 0,
+          "hash": "95ed78bda175672f6a95dceac39d0f188ceeb8892b7522d5dd21deb52e6330e5"
+        },
+        "access.lsrk": {
+          "tried": 14,
+          "survived": 0,
+          "hash": "98e89fed9eaaab921b5b5596bab74bebea53ad6d972d492db3637f62f0580fe7"
+        },
+        "loans.lsrk": {
+          "tried": 30,
+          "survived": 0,
+          "hash": "3e531e9ddeb81dda90b923a0244cbfe0f4518daa9f085afea924480285b9568a"
+        },
+        "uploads.lsrk": {
+          "tried": 35,
+          "survived": 0,
+          "hash": "e1bd38a462e7dd12abec235277144773a941d133afd3d6e8747570ddf819ee0b"
+        },
+        "variants.lsrk": {
+          "tried": 40,
+          "survived": 2,
+          "hash": "064a09c38ae28a5bfbc23df19498fc0ab05698f0a8a4fa2002cc8e6b5619c00a"
+        },
+        "subscriptions.lsrk": {
+          "tried": 9,
+          "survived": 0,
+          "hash": "129862aa661795fc2b3e9474db32dc6333c3a8cfe1b88d8df5e67c9d8f67d88a"
         }
-      },
-      "exact_game_post_selected": 1,
-      "cases": {
-        "changed_looks": [
-          "seeded_a_changed_look_searched_by_key_is_refused",
-          "seeded_an_entity_record_searched_by_key_is_refused",
-          "a_changed_look_in_its_place_is_one_record_write",
-          "seeded_an_unchanged_payload_counted_again_is_refused"
-        ],
-        "displayed_tick": [
-          "displayed_tick_reaches_the_uniform_once_and_survives_rebuild",
-          "seeded_absent_uniform_is_refused",
-          "seeded_initial_time_advance_is_refused",
-          "the_initial_frame_never_reads_a_future_tick"
-        ],
-        "model_limit": [
-          "the_last_model_draws_and_the_next_is_refused_before_mutation",
-          "seeded_missing_model_limit_is_refused"
-        ],
-        "pose_reads": [
-          "cached_generation_does_not_read_replacement_pose",
-          "cached_owner_reads_current_without_a_record",
-          "removed_owner_reads_current_when_its_record_returns",
-          "restored_page_counts_each_absence",
-          "seeded_generation_bypass_is_refused",
-          "seeded_missing_work_is_refused",
-          "seeded_unconditional_cache_read_is_refused",
-          "uncached_owner_reads_count_pending_membership",
-          "unsubscribed_owner_reads_pending_settlement"
-        ],
-        "producer_time": [
-          "ordinary_empty_layout_keeps_one_vertex_buffer_descriptor",
-          "seeded_early_producer_deadline_is_refused",
-          "seeded_presented_tick_used_for_display_is_refused",
-          "seeded_presented_tick_used_for_the_previous_read_is_refused",
-          "seeded_procedural_marker_on_an_ordinary_pipeline_is_refused",
-          "seeded_querying_unused_deadlines_is_refused",
-          "ticks_and_deadlines_reach_the_producer_and_report",
-          "unused_deadlines_do_no_work_at_one_and_sixty_four_producers"
-        ],
-        "refusals": [
-          "a_batch_of_geometry_its_pipeline_does_not_read_is_refused",
-          "a_batch_past_the_end_of_its_geometry_is_refused",
-          "a_batch_that_samples_a_texture_its_pass_does_not_read_is_refused",
-          "a_batch_through_a_pipeline_of_another_role_is_refused",
-          "a_batch_whose_base_vertex_leaves_its_geometry_is_refused",
-          "a_colour_pass_into_a_depth_texture_is_refused",
-          "a_colour_pass_into_a_named_texture_and_a_pass_that_reads_it_are_accepted",
-          "a_double_that_registers_what_it_writes_is_accepted",
-          "a_frame_at_a_phase_past_the_later_tick_is_refused",
-          "a_frame_of_a_simulation_that_presented_unread_is_refused",
-          "a_look_two_producers_declare_is_refused",
-          "a_pass_that_reads_a_texture_no_pass_drew_is_refused",
-          "a_pass_that_reads_five_textures_is_refused",
-          "a_pass_that_reads_the_texture_it_draws_into_is_refused",
-          "a_payload_record_of_another_size_than_registered_is_refused",
-          "a_payload_record_of_six_bytes_is_refused",
-          "a_producer_added_after_the_first_sync_is_refused",
-          "a_producer_that_takes_part_in_no_pass_is_refused",
-          "a_producer_with_no_name_is_refused",
-          "a_record_with_a_clip_is_refused",
-          "a_report_of_a_simulation_that_presented_unread_is_refused",
-          "a_rewrite_past_the_end_of_its_geometry_is_refused",
-          "a_rewritten_range_of_vertices_is_what_the_next_frame_writes_of_its_geometry",
-          "a_view_of_no_size_is_refused",
-          "a_view_that_ran_since_the_renderer_read_it_is_refused",
-          "a_view_the_renderer_never_read_is_refused",
-          "a_view_with_no_camera_is_refused"
-        ]
-      },
-      "command": "./check.sh at render-core root",
-      "diagnostics": {
-        "rc_registration_set": "displayed tick and phase: None",
-        "rc_uniform_publish": "displayed tick and phase: None",
-        "rc_registration_has": "one time field per requester",
-        "rc_splice_time": "one time field per requester",
-        "rc_displayed_tick": "displayed tick and phase: Some([0, 0, 0, 0])",
-        "rc_deadline_first": "the producer deadline includes tick five only",
-        "rc_deadline_resume": "the producer deadline includes tick five only",
-        "rc_deadline_admit": "the producer deadline includes tick five only",
-        "rc_hook_install": "the producer deadline includes tick five only"
-      },
-      "refused_bypasses": {
-        "rc_registration_set": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
-        "rc_uniform_publish": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
-        "rc_registration_has": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
-        "rc_splice_time": "displayed_tick::displayed_tick_reaches_the_uniform_once_and_survives_rebuild",
-        "rc_displayed_tick": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
-        "rc_deadline_first": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
-        "rc_deadline_resume": "producer_time::seeded_early_producer_deadline_is_refused",
-        "rc_deadline_admit": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
-        "rc_hook_install": "producer_time::seeded_early_producer_deadline_is_refused"
-      },
-      "shared": {
-        "sources": {
-          "binding.lsrk": "a9d52599d49a692ba1bcc341b966580ec4764ea73fb73e56690c6e6002e6a0d2",
-          "callback_test.lsrk": "253e3886b48a4dc70b7bf48e0a83686098da7c4d12b8fcdec3d123f7fe5da696",
-          "callbacks.lsrk": "c3d12ca1c8b65647d4354cf8f9d0e624ba9be8ae013db80d3adb74cef94493bb",
-          "epoch.lsrk": "ecf9193de6d4f8d4d14472cc79d33e322f0bbd6459d12ea3441667a8ec3381d3",
-          "epoch_test.lsrk": "f7e90febe09ec0ab33dca1e53a7d972cc3c4e46f95e3b72264d544d239f73386",
-          "payload.lsrk": "bc5ceb3bf5a1899513313926b5d1d0d12c72b8238614e02b2e543535a0e3858a",
-          "payload_test.lsrk": "3538dd5ae08d1f2f44bddb6af5c8b5733bb27b334f6940f2ff49ffd8ec2be506",
-          "registered.lsrk": "0a59ce7d1d4051334214e1a3c10cda2a5d6eb63775f62ba93cdc15aff62de381",
-          "slot_test.lsrk": "b05e02e4f8b0f9fb217440be38b2bd9ed8105835465bc7d6b8071c479192e722",
-          "slots.lsrk": "7d30106fc91d7417652643272ec006da4506cab715c01048870dcf3f678caba1",
-          "test.lsrk": "3a05a8ce63fc0dda104ea0fb2273fc3f1b156f4f021af4efe270a2b18cc30a34"
-        },
-        "commands": [
-          "$LASER test callback_test.lsrk --json --native-timeout-ms 3600000",
-          "$LASER build callback_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
-          "node $crate/oracle/schedule/wasm.js",
-          "node $crate/shared/callback_edges.js",
-          "$LASER test epoch_test.lsrk --json --native-timeout-ms 3600000",
-          "$LASER build epoch_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
-          "node $crate/oracle/schedule/wasm.js",
-          "node $crate/shared/epoch_edges.js",
-          "$LASER test payload_test.lsrk --json --native-timeout-ms 3600000",
-          "$LASER build payload_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
-          "node $crate/oracle/schedule/wasm.js",
-          "node $crate/shared/payload_edges.js",
-          "$LASER test slot_test.lsrk --json --native-timeout-ms 3600000",
-          "$LASER build slot_test.lsrk --release --lean --target=wasm32 -o tests.wasm",
-          "node $crate/oracle/schedule/wasm.js",
-          "node $crate/shared/slot_edges.js",
-          "$LASER test test.lsrk --json --native-timeout-ms 3600000",
-          "$LASER build test.lsrk --release --lean --target=wasm32 -o tests.wasm",
-          "node $crate/oracle/schedule/wasm.js",
-          "node $crate/shared/edges.js"
-        ],
-        "native": 11,
-        "wasm": 11,
-        "native_arms": 3
       }
     }
+  },
+  "base_snapshot": "007",
+  "integration_attempt": {
+    "caller_review": {
+      "entries": [
+        "rc_adding_add",
+        "rc_adding_capabilities",
+        "rc_adding_new",
+        "rc_array_measure",
+        "rc_changes_of",
+        "rc_changes_restart",
+        "rc_cull_mode",
+        "rc_draw_check",
+        "rc_draw_new",
+        "rc_draw_part",
+        "rc_draw_subscribe",
+        "rc_draw_words",
+        "rc_geometry_issue",
+        "rc_hook_install",
+        "rc_layer_install",
+        "rc_loan_push",
+        "rc_look_row",
+        "rc_mip_offset",
+        "rc_mip_texture",
+        "rc_next_mip",
+        "rc_ordered_change_pair",
+        "rc_part_words",
+        "rc_pipeline_bias",
+        "rc_pipeline_faces",
+        "rc_pipeline_new",
+        "rc_pipeline_register",
+        "rc_pipeline_sample",
+        "rc_pipeline_stage",
+        "rc_pipeline_target",
+        "rc_pose_source",
+        "rc_post_actions",
+        "rc_post_install",
+        "rc_post_multi",
+        "rc_producer_draws",
+        "rc_producer_option",
+        "rc_producer_pixel",
+        "rc_producer_role",
+        "rc_producer_upload",
+        "rc_records_payloads",
+        "rc_records_poses",
+        "rc_records_release",
+        "rc_register_array",
+        "rc_registration_set",
+        "rc_row_extent",
+        "rc_rows_push",
+        "rc_run_offset",
+        "rc_scene_append",
+        "rc_sized",
+        "rc_splice_time",
+        "rc_step_pipelines_get",
+        "rc_step_pipelines_insert",
+        "rc_sync_geometry",
+        "rc_sync_payload",
+        "rc_sync_users",
+        "rc_token_owner",
+        "rc_variant_index",
+        "rc_vertices_range",
+        "rc_writes_depth"
+      ],
+      "caller_entries": 76
+    },
+    "stock_and_adapter_failures": [
+      "every_test_file_is_registered"
+    ],
+    "diagnostic": "run the registration check with the workspace's Bun: Os { code: 2, kind: NotFound, message: \"No such file or directory\" }",
+    "archive_sha256": "d8f4e30c44cd6b6e5b1e6a61c64efb4637286417ff8d3a2a9f001ea29399335c",
+    "commands": [
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2",
+        "exit": 101
+      },
+      {
+        "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_3a0d1a2f2d385789 $work/witness.rs -Lnative=$work -lstatic=joined -o $target/rc-ffi/librc_ffi_3a0d1a2f2d385789.rlib",
+        "exit": 0
+      },
+      {
+        "command": "rustc --edition=2021 --extern k=$target/rc-ffi/librc_ffi_3a0d1a2f2d385789.rlib $work/constant.rs -o $work/constant",
+        "exit": 0
+      },
+      {
+        "command": "./constant",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked -p exact-game-post --test suite cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga -- --exact",
+        "exit": 0
+      }
+    ],
+    "programs": 38,
+    "packages": {
+      "exact_game_2d": {
+        "passed": 236,
+        "ignored": 2,
+        "failed": 0
+      },
+      "exact_game_render_core": {
+        "passed": 499,
+        "ignored": 8,
+        "failed": 1
+      }
+    },
+    "cases": {
+      "changed_looks": [
+        "a_changed_look_in_its_place_is_one_record_write",
+        "seeded_a_changed_look_searched_by_key_is_refused",
+        "seeded_an_entity_record_searched_by_key_is_refused",
+        "seeded_an_unchanged_payload_counted_again_is_refused"
+      ],
+      "displayed_tick": [
+        "displayed_tick_reaches_the_uniform_once_and_survives_rebuild",
+        "seeded_absent_uniform_is_refused",
+        "seeded_initial_time_advance_is_refused",
+        "the_initial_frame_never_reads_a_future_tick"
+      ],
+      "model_limit": [
+        "seeded_missing_model_limit_is_refused",
+        "the_last_model_draws_and_the_next_is_refused_before_mutation"
+      ],
+      "pose_reads": [
+        "cached_generation_does_not_read_replacement_pose",
+        "cached_owner_reads_current_without_a_record",
+        "removed_owner_reads_current_when_its_record_returns",
+        "restored_page_counts_each_absence",
+        "seeded_generation_bypass_is_refused",
+        "seeded_missing_work_is_refused",
+        "seeded_unconditional_cache_read_is_refused",
+        "uncached_owner_reads_count_pending_membership",
+        "unsubscribed_owner_reads_pending_settlement"
+      ],
+      "producer_time": [
+        "ordinary_empty_layout_keeps_one_vertex_buffer_descriptor",
+        "seeded_early_producer_deadline_is_refused",
+        "seeded_presented_tick_used_for_display_is_refused",
+        "seeded_presented_tick_used_for_the_previous_read_is_refused",
+        "seeded_procedural_marker_on_an_ordinary_pipeline_is_refused",
+        "seeded_querying_unused_deadlines_is_refused",
+        "ticks_and_deadlines_reach_the_producer_and_report",
+        "unused_deadlines_do_no_work_at_one_and_sixty_four_producers"
+      ],
+      "refusals": [
+        "a_batch_of_geometry_its_pipeline_does_not_read_is_refused",
+        "a_batch_past_the_end_of_its_geometry_is_refused",
+        "a_batch_that_samples_a_texture_its_pass_does_not_read_is_refused",
+        "a_batch_through_a_pipeline_of_another_role_is_refused",
+        "a_batch_whose_base_vertex_leaves_its_geometry_is_refused",
+        "a_colour_pass_into_a_depth_texture_is_refused",
+        "a_colour_pass_into_a_named_texture_and_a_pass_that_reads_it_are_accepted",
+        "a_double_that_registers_what_it_writes_is_accepted",
+        "a_frame_at_a_phase_past_the_later_tick_is_refused",
+        "a_frame_of_a_simulation_that_presented_unread_is_refused",
+        "a_look_two_producers_declare_is_refused",
+        "a_pass_that_reads_a_texture_no_pass_drew_is_refused",
+        "a_pass_that_reads_five_textures_is_refused",
+        "a_pass_that_reads_the_texture_it_draws_into_is_refused",
+        "a_payload_record_of_another_size_than_registered_is_refused",
+        "a_payload_record_of_six_bytes_is_refused",
+        "a_producer_added_after_the_first_sync_is_refused",
+        "a_producer_that_takes_part_in_no_pass_is_refused",
+        "a_producer_with_no_name_is_refused",
+        "a_record_with_a_clip_is_refused",
+        "a_report_of_a_simulation_that_presented_unread_is_refused",
+        "a_rewrite_past_the_end_of_its_geometry_is_refused",
+        "a_rewritten_range_of_vertices_is_what_the_next_frame_writes_of_its_geometry",
+        "a_view_of_no_size_is_refused",
+        "a_view_that_ran_since_the_renderer_read_it_is_refused",
+        "a_view_the_renderer_never_read_is_refused",
+        "a_view_with_no_camera_is_refused"
+      ]
+    },
+    "joined": "80674f2337ee0b4bb723ca1b6f7a671995f336030fe695588db61406b7432873",
+    "trace": {
+      "unit": {
+        "passed": 51,
+        "called": 50,
+        "host_only": [
+          "frame::single_sample_pipelines_keep_only_the_binding_handles"
+        ]
+      },
+      "suite": {
+        "passed": 414,
+        "called": 411,
+        "host_only": [
+          "track_text::a_constant_expression_has_one_value_in_both_halves",
+          "track_text::every_literal_in_the_track_text_is_typed",
+          "track_text::seeded_an_untyped_constant_expression_is_refused"
+        ]
+      },
+      "mesh_positive_witness": "model_limit::the_last_model_draws_and_the_next_is_refused_before_mutation"
+    },
+    "direct": {
+      "command": "rustc --edition=2021 -O oracle/adapter/direct.rs -Lnative=$work -lstatic=joined",
+      "refused": [
+        "rc_adding_add",
+        "rc_adding_capabilities",
+        "rc_adding_new",
+        "rc_array_measure",
+        "rc_arrived",
+        "rc_changes_of",
+        "rc_changes_restart",
+        "rc_deadline_admit",
+        "rc_deadline_link",
+        "rc_draw_subscribe",
+        "rc_fitted_push_tile",
+        "rc_geometry_issue",
+        "rc_geometry_shape",
+        "rc_hook_install",
+        "rc_layer_bound",
+        "rc_layer_install",
+        "rc_layout",
+        "rc_lit_message",
+        "rc_loan_group",
+        "rc_loan_push",
+        "rc_loan_shrink",
+        "rc_next_mip",
+        "rc_ordered_change_pair",
+        "rc_pass_hooks",
+        "rc_pipeline_bias",
+        "rc_pipeline_new",
+        "rc_post_actions",
+        "rc_post_install",
+        "rc_post_multi",
+        "rc_producer_pixel",
+        "rc_producer_upload",
+        "rc_records_payloads",
+        "rc_records_poses",
+        "rc_records_release",
+        "rc_refusal_name",
+        "rc_registration_new",
+        "rc_row_extent",
+        "rc_rows_push",
+        "rc_scene_append",
+        "rc_scene_linear",
+        "rc_schedule",
+        "rc_scheduled_pass_tile",
+        "rc_shader_origin",
+        "rc_slot_bind",
+        "rc_slot_commit",
+        "rc_slot_find",
+        "rc_slots_new",
+        "rc_sync_geometry",
+        "rc_sync_payload",
+        "rc_sync_users",
+        "rc_validate_tile_rect",
+        "rc_writer_buffer",
+        "rc_writer_new"
+      ],
+      "referenced": 350,
+      "refused_replacements": [
+        "rc_writer_new",
+        "rc_writer_buffer",
+        "rc_adding_new",
+        "rc_adding_add",
+        "rc_adding_capabilities",
+        "rc_row_extent",
+        "rc_rows_push",
+        "rc_geometry_issue",
+        "rc_geometry_shape",
+        "rc_post_actions",
+        "rc_layer_install",
+        "rc_sync_payload",
+        "rc_sync_users",
+        "rc_sync_geometry",
+        "rc_draw_subscribe",
+        "rc_scene_append",
+        "rc_scene_linear",
+        "rc_next_mip",
+        "rc_producer_pixel",
+        "rc_producer_upload",
+        "rc_array_measure",
+        "rc_loan_push",
+        "rc_loan_group",
+        "rc_loan_shrink"
+      ]
+    },
+    "refused_bypasses": {
+      "gmsh_limit": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_adding_add": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_adding_new": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_admit_producer": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_advance_reset": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_array_measure": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+      "rc_assemble": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_asset_capacity": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+      "rc_asset_publish": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+      "rc_attribute": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_band_key": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+      "rc_batch_draws": "frame_buffers::scheduled_ranges_follow_resize_and_retry",
+      "rc_batch_extent": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_batch_reach": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_batch_shape": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_batch_source": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_blend_holds": "frame_buffers::scheduled_ranges_follow_resize_and_retry",
+      "rc_blended_depth": "frame_buffers::scheduled_ranges_follow_resize_and_retry",
+      "rc_box_union": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+      "rc_box_valid": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+      "rc_break_row": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_break_search": "hostless::seeded_a_sync_that_uploads_the_pose_buffer_whole_is_refused",
+      "rc_bundle_append": "key_refusals::a_late_install_changes_nothing",
+      "rc_bundle_begin": "key_refusals::a_late_install_changes_nothing",
+      "rc_bundle_end": "key_refusals::a_late_install_changes_nothing",
+      "rc_bundle_row": "key_refusals::a_late_install_changes_nothing",
+      "rc_camera_at": "frame_buffers::first_capture_uses_current_view",
+      "rc_cell_contains": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+      "rc_changes_of": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_changes_restart": "restarts::a_view_read_after_the_world_keeps_its_restore_tick",
+      "rc_chunks_give": "defects::a_view_that_is_forgotten_frees_its_records_its_payloads_and_its_pose_slots",
+      "rc_chunks_take": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_clip_alloc": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+      "rc_clip_change": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+      "rc_clip_refs": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+      "rc_clip_valid": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+      "rc_count_index": "counted::counted_draws_preserve_neighbors_and_upload_nothing",
+      "rc_count_layout": "counted::counted_draws_preserve_neighbors_and_upload_nothing",
+      "rc_count_next": "counted::counted_draws_preserve_neighbors_and_upload_nothing",
+      "rc_count_vertices": "counted::counted_draws_preserve_neighbors_and_upload_nothing",
+      "rc_cull_mode": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_deadline_admit": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_deadline_first": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_deadline_resume": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_dense_page": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_depth_live": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_depth_ops": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_depth_targets_new": "lit_scheduled::frame_lit_scheduled_edge_cases_and_target_view_lifecycle",
+      "rc_device_epoch": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_device_restore": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_device_retarget": "passes::attachments::a_rebuild_to_an_earlier_generation_cannot_retarget_a_held_one",
+      "rc_dirty_mark": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+      "rc_displayed_tick": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_draw_check": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_draw_new": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_draw_part": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_draw_subscribe": "counted::counted_draws_preserve_neighbors_and_upload_nothing",
+      "rc_draw_words": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_emit_bind": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_emit_clip": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+      "rc_emit_draw": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_fault_active": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_fitted_camera": "lit_scheduled::frame_lit_scheduled_edge_cases_and_target_view_lifecycle",
+      "rc_fitted_pass": "lit_scheduled::frame_lit_scheduled_edge_cases_and_target_view_lifecycle",
+      "rc_frame_copy": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_frame_data_write": "frame_buffers::first_capture_uses_current_view",
+      "rc_frame_declare": "frame_buffers::first_capture_uses_current_view",
+      "rc_frame_msaa": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_frame_no_depth": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_frame_stamp": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_frame_wants": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_geometry_issue": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_geometry_reach": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_geometry_shape": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_geometry_write": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_gpu_fits": "gpu::seeded_mip_chain_overflow_is_refused_without_allocating_the_pixels",
+      "rc_gpu_handle": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_gpu_target": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_gpu_users": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_grid_key": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+      "rc_hook_install": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_hook_pending": "shelf_ready::model::every_shelf_word_through_two_events_has_the_same_arrived_frame",
+      "rc_index_dirty": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+      "rc_index_edit": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_index_need": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_index_new": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_index_plan": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_index_read": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_index_size": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_instance_slot": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_kept": "spatial_transition::late_entity_bound_reaches_the_origin",
+      "rc_key_check": "key_refusals::a_late_install_changes_nothing",
+      "rc_key_commit": "key_refusals::a_late_install_changes_nothing",
+      "rc_key_registration": "key_refusals::a_late_install_changes_nothing",
+      "rc_keys_diagnostic": "key_refusals::a_row_keyed_for_another_text_is_refused_in_every_build",
+      "rc_keys_snapshot": "key_refusals::a_late_install_changes_nothing",
+      "rc_layer_accept": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+      "rc_layer_install": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+      "rc_layer_plan": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+      "rc_layer_widest": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+      "rc_layers_write": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+      "rc_list": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_list_answer": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_list_insert": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_list_query": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_list_rekey": "lifetime_and_unwind::view_overlay_pose_subscribers_reset_across_sim_lifetime_change",
+      "rc_list_remove": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+      "rc_lit": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+      "rc_loan_group": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_loan_push": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_loan_shrink": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_look_row": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_merge_depth": "lit_scheduled::frame_lit_scheduled_edge_cases_and_target_view_lifecycle",
+      "rc_mip_offset": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+      "rc_mip_texture": "mips::narrow_partial_chains_upload_each_row_once_and_leave_the_layer_queue_empty",
+      "rc_mirror_capacity": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_mirror_commit": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_mirror_count": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_mirror_drain": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_mirror_get": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_mirror_mark_all": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_mirror_new": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_mirror_of": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_mirror_prepare": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_mirror_range": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_mirror_replay": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_mirror_required": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_mirror_set": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_mirror_set_slice": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_mirror_truncate": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_mirror_upload": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_mirror_uploaded": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_mirrored": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_morton": "spatial::geometry::tests::spatial_codes_interleave_cells_and_isolate_overflow",
+      "rc_msaa_keep": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+      "rc_msaa_release": "round3::repeated_msaa_on_a_clear_only_renderer_keeps_textures_owned_until_retirement",
+      "rc_msaa_views": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+      "rc_named_plan": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_named_retire": "lit_scheduled::frame_lit_scheduled_edge_cases_and_target_view_lifecycle",
+      "rc_named_sample": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_next_generation": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+      "rc_next_mip": "mips::narrow_partial_chains_upload_each_row_once_and_leave_the_layer_queue_empty",
+      "rc_next_token": "passes::attachments::pixel_clear_prepasses_split_by_a_rewritten_read_keep_the_scene_depth",
+      "rc_notify_extra": "fallback_contract::a_restore_over_a_reparent_puts_a_root_slot_back",
+      "rc_notify_order": "lifetime_and_unwind::view_overlay_pose_subscribers_reset_across_sim_lifetime_change",
+      "rc_order_bytes": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_order_cmp": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_order_directory": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_order_payload": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_order_position": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_order_probe": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_order_rows": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_order_seek": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_order_sides": "lifetime_and_unwind::view_overlay_pose_subscribers_reset_across_sim_lifetime_change",
+      "rc_order_walk": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+      "rc_ordered_change_pair": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_outside": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+      "rc_owner_bind": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_owner_bucket": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_owner_drain": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_owner_forget": "defects::a_view_that_is_forgotten_frees_its_records_its_payloads_and_its_pose_slots",
+      "rc_owner_links": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_owner_probe": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_owner_retire": "defects::a_view_that_is_forgotten_frees_its_records_its_payloads_and_its_pose_slots",
+      "rc_page_runs": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_part_words": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_pass_camera_resolve": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_pass_hooks": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_pass_step": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_pass_target_color_format": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_pass_target_extent": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_payload_extent": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_payload_issue": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_payload_named": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_payload_retire": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+      "rc_payload_vacant": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_pending": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+      "rc_pipeline_blend": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_pipeline_book": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_pipeline_faces": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+      "rc_pipeline_lazy": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_pipeline_new": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_pipeline_register": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_pipeline_sample": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_pipeline_stage": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_pipeline_target": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_pixel_grid": "keys::the_pixel_clear_is_keyed_and_refused_by_name",
+      "rc_pixel_option": "keys::the_pixel_clear_is_keyed_and_refused_by_name",
+      "rc_pixel_raster": "keys::the_pixel_clear_is_keyed_and_refused_by_name",
+      "rc_pixel_scene": "keys::the_pixel_clear_is_keyed_and_refused_by_name",
+      "rc_place_cell": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+      "rc_place_equal": "defects::a_view_that_is_forgotten_frees_its_records_its_payloads_and_its_pose_slots",
+      "rc_plan_emits": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_plan_read": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_plan_target": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_planes": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+      "rc_pose_admit": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+      "rc_pose_copy": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_pose_cover": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_pose_decode": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_pose_encode": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_pose_extent": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_pose_holds": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+      "rc_pose_issue": "consumer_laws::free_run_predecessor_descends_once_at_both_sizes",
+      "rc_pose_mix": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+      "rc_pose_named": "consumer_laws::free_run_predecessor_descends_once_at_both_sizes",
+      "rc_pose_next": "consumer_laws::free_run_predecessor_descends_once_at_both_sizes",
+      "rc_pose_read": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_pose_route": "asset_geometry::a_long_list_with_an_odd_start_and_base_vertex_stays_compact",
+      "rc_pose_source": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_pose_use": "defects::a_view_that_is_forgotten_frees_its_records_its_payloads_and_its_pose_slots",
+      "rc_poses_finish": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_poses_set": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_poses_turn": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_post_actions": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_post_inspect": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_post_install": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_post_retire": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_post_sweep": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_post_variant": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_prepare_keys": "key_refusals::a_late_install_changes_nothing",
+      "rc_producer_draws": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_producer_option": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_producer_pixel": "keys::the_pixel_clear_is_keyed_and_refused_by_name",
+      "rc_producer_role": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_producer_upload": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_read_overlay": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_rebind": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+      "rc_receipt_part": "refusal_wire::typed_receipt_is_a_code_followed_by_exact_tagged_arguments",
+      "rc_record_encode": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_record_in_scope": "counted::counted_draws_preserve_neighbors_and_upload_nothing",
+      "rc_record_order": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_record_selections": "key_refusals::a_late_install_changes_nothing",
+      "rc_record_set": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_records_payloads": "records::payload_run_tests::payload_runs_use_the_lowest_contiguous_space_and_free_whole",
+      "rc_records_poses": "consumer_laws::free_run_predecessor_descends_once_at_both_sizes",
+      "rc_records_release": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_refusal": "defects::a_sync_that_missed_a_present_is_refused_before_it_changes_anything",
+      "rc_register_array": "mips::a_mip_write_and_rebuild_keep_the_level_layer_colour_space_and_sampler",
+      "rc_registration_has": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_registration_new": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_registration_set": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_renderer_commit_shader_keys": "key_refusals::a_late_install_changes_nothing",
+      "rc_renderer_prepare_shader_keys": "key_refusals::a_late_install_changes_nothing",
+      "rc_report_bone": "passes::a_strip_that_is_removed_frees_its_bones_for_the_next",
+      "rc_report_tick": "producer_time::seeded_early_producer_deadline_is_refused",
+      "rc_report_visit": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+      "rc_retire_action": "defects::nothing_accumulates_across_a_thousand_targets_made_and_retired",
+      "rc_row_extent": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_rows_push": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_run_offset": "lifetimes::allocations_belong_to_their_producer",
+      "rc_runs_activate": "consumer_laws::free_run_predecessor_descends_once_at_both_sizes",
+      "rc_runs_take": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_sample_change": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+      "rc_sampler": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_scene_append": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_scene_linear": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_scheduled_pass_camera": "lit_scheduled::frame_lit_scheduled_edge_cases_and_target_view_lifecycle",
+      "rc_scheduled_pass_clear": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_scheduled_pass_clear_only": "frame_buffers::scheduled_ranges_follow_resize_and_retry",
+      "rc_scheduled_pass_color": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_scheduled_pass_color_only": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_scheduled_pass_depth_from": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_scheduled_pass_depth_only": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_scheduled_pass_effect": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_scheduled_pass_effect_ordinal": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_scheduled_pass_encoded_only": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_scheduled_pass_named": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_scheduled_pass_reads": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_scheduled_pass_screen": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+      "rc_scheduled_pass_step": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_scheduled_pass_target": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_scissor": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+      "rc_scope": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_scope_pack": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_scope_unpack": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_screen_matrix": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+      "rc_seam_edges": "counted::counted_draws_preserve_neighbors_and_upload_nothing",
+      "rc_seam_member": "counted::counted_draws_preserve_neighbors_and_upload_nothing",
+      "rc_seat_changed": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_seat_finish": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_selected_words": "key_refusals::a_late_install_changes_nothing",
+      "rc_shader_keys_key": "key_refusals::a_late_install_changes_nothing",
+      "rc_shader_line": "hostless::seeded_a_shader_with_an_error_is_refused_by_name_and_line",
+      "rc_shader_snippet_module": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_single_sample": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_sized": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_slot_bind": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_slot_commit": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_slot_find": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_slots_new": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_slots_release": "consumer_laws::free_run_predecessor_descends_once_at_both_sizes",
+      "rc_slots_route": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_snippet_blend": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+      "rc_snippet_pack": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_span_step": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+      "rc_sparse_apply": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_sparse_first": "consumer_laws::free_run_predecessor_descends_once_at_both_sizes",
+      "rc_sparse_forget": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_sparse_has": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_sparse_need": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_spatial_sort": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+      "rc_splice_time": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_step_pipelines_get": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_step_pipelines_insert": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_subscription": "frame_buffers::first_capture_uses_current_view",
+      "rc_subscription_used": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_sync_geometry": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+      "rc_sync_payload": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_sync_read": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_sync_slot": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_sync_users": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_table_builder_merge": "key_refusals::a_late_install_changes_nothing",
+      "rc_target_change": "passes::the_first_pipeline_fixes_the_default_format",
+      "rc_text_digest": "key_refusals::a_late_install_changes_nothing",
+      "rc_text_key": "key_refusals::a_late_install_changes_nothing",
+      "rc_token_owner": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_uniform_new": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_uniform_publish": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_variant_index": "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+      "rc_vertex_count": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_vertices_range": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+      "rc_view_build": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_view_key": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_view_project": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+      "rc_virtual_rect": "passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid",
+      "rc_wait_action": "shelf_ready::model::a_new_view_resolves_a_shelf_completed_after_retirement",
+      "rc_wait_drain": "shelf_ready::model::a_new_view_resolves_a_shelf_completed_after_retirement",
+      "rc_wait_matches": "arrival::tests::cancellation_keeps_the_other_shelf",
+      "rc_width": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
+      "rc_world_box": "spatial::geometry::tests::swept_box_contains_the_mesh_at_each_phase",
+      "rc_writer_buffer": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_writer_new": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_writes_depth": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_zero_capacity": "zero_base::zero_base_rewrites_nonzero_instance_spans_with_256_byte_alignment",
+      "rc_zero_offset": "zero_base::zero_base_rewrites_nonzero_instance_spans_with_256_byte_alignment",
+      "rc_zero_spans": "zero_base::zero_base_rewrites_nonzero_instance_spans_with_256_byte_alignment"
+    },
+    "refused_replacements": [
+      "rc_deadline_admit",
+      "rc_deadline_first",
+      "rc_deadline_resume",
+      "rc_device_retarget",
+      "rc_displayed_tick",
+      "rc_hook_install",
+      "rc_payload_issue",
+      "rc_payload_retire",
+      "rc_payload_vacant",
+      "rc_registration_has",
+      "rc_registration_set",
+      "rc_slot_find",
+      "rc_splice_time",
+      "rc_uniform_publish"
+    ]
   }
 }

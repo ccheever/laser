@@ -21,7 +21,7 @@ struct Slot{last:u64,acquired:bool,fence:Fence,semaphore:()}
 struct Swapchain{pending:Option<(usize,u32)>,slots:Vec<Slot>,chain:Rc<ffi::Context>}
 #[test]
 fn acquire_sequences(){
-    for last in [[4,4,4],[3,4,4],[2,3,4],[4,3,2],[4,4,3]]{
+    for last in [[4,4,4],[3,4,4],[2,3,4],[4,3,2],[4,4,3],[u64::MAX,1<<40,3],[0,0,u64::MAX]]{
         for pending in [None,Some((2,1))]{for used in [false,true]{for fail in 0..=3{
             let cx=Rc::new(ffi::Context{fail,trace:Default::default()});
             let slots=last.iter().enumerate().map(|(i,&n)|Slot{last:n,acquired:used,fence:Fence{raw:i as u64},semaphore:()}).collect();

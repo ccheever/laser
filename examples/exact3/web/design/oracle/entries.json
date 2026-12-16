@@ -1,31 +1,35 @@
 {
   "broad": {
     "bridge.rs": {
-      "sha256": "a55f9934fd683a86fd9ceb1dc48a6dc4133480f637d9f0e9723c0a373b5dd09f",
+      "sha256": "f83672fc1fbb70093f96d80d6f9141d3f6f92fb8510a7fe8590d4b04fe94d81b",
       "sites": [
         "bridge.rs:6:web_design_retained",
         "bridge.rs:40:web_design_range_mode",
         "bridge.rs:88:web_design_scripts",
         "bridge.rs:154:web_design_agrees",
-        "bridge.rs:179:web_design_transition",
-        "bridge.rs:199:web_design_sheet_change"
+        "bridge.rs:196:web_design_transition",
+        "bridge.rs:216:web_design_sheet_change"
       ]
     },
     "messages.rs": {
       "sha256": "d1e743a50667bbb7572d9dca2f4496809c9ff668b051b96677372dca2a9eeed8",
       "sites": []
     },
+    "pages.rs": {
+      "sha256": "01f6d02d19bc956dab752243e91a5937a2477c19d68236f97896e00995d046ca",
+      "sites": []
+    },
     "payload.rs": {
-      "sha256": "caa270d06c6e843c015bb916df68935553c9b3887af54cde6a70638f7de5802a",
+      "sha256": "d9a80ae8c7243498299c3766f83e2537d3a675ac9ddffa650fde5cd56a36742d",
       "sites": [
         "payload.rs:12:web_design_payload",
         "payload.rs:41:web_design_event"
       ]
     },
     "table.rs": {
-      "sha256": "1f8eb08d96f94a08241c71bb98faab8eca016bb71704002709469e0dfb5cccfb",
+      "sha256": "6e68b1ab243501889288776652ba562246d2262bef320bc08e1d6c58dfa6d46c",
       "sites": [
-        "table.rs:61:web_design_table"
+        "table.rs:140:web_design_table"
       ]
     },
     "tokens.rs": {
@@ -49,7 +53,7 @@
       ]
     },
     "design_styles.rs": {
-      "sha256": "9f85703a8aab299ad3f75d96bdae2763329a831b1b0a5ab685407ef14196145d",
+      "sha256": "c5cb1135d881883001eab587c21e227b2ddf215ff6db48a3a0f891402a4f281d",
       "sites": [
         "design_styles.rs:15:styles.add",
         "design_styles.rs:20:styles.size",
@@ -61,29 +65,33 @@
       ]
     },
     "errors.rs": {
-      "sha256": "6f65be3f6d804a69085bbe86eb41cb6a90ebcfb9212530fd9beca0c5c7e79406",
+      "sha256": "549e298a0ec4c16c674926fbf14c3aff7508c3d052c84ab6e6e73c87aa9bcb7b",
       "sites": [
         "errors.rs:3:web_design_error"
       ]
     },
     "imports.rs": {
-      "sha256": "5cffd20cae2f31949fa611716273135f8bd964b0980ec15df7ece105d8e04926",
+      "sha256": "ec790bc895462257da5272f08898d1a041ca41a8208e729f3e56646baa3a4e5b",
       "sites": [
-        "imports.rs:30:imports.put",
-        "imports.rs:45:imports.row",
-        "imports.rs:57:imports.find",
-        "imports.rs:72:imports.count"
+        "imports.rs:80:imports.put",
+        "imports.rs:95:imports.row",
+        "imports.rs:119:imports.find",
+        "imports.rs:134:imports.count"
       ]
     },
+    "pages.rs": {
+      "sha256": "01f6d02d19bc956dab752243e91a5937a2477c19d68236f97896e00995d046ca",
+      "sites": []
+    },
     "payload.rs": {
-      "sha256": "caa270d06c6e843c015bb916df68935553c9b3887af54cde6a70638f7de5802a",
+      "sha256": "d9a80ae8c7243498299c3766f83e2537d3a675ac9ddffa650fde5cd56a36742d",
       "sites": [
         "payload.rs:12:web_design_payload",
         "payload.rs:41:web_design_event"
       ]
     },
     "storage.rs": {
-      "sha256": "3b4971f25771ed1518efbea14aff076345e05313ca51855d42c63dc18f852981",
+      "sha256": "945c8d0f4c4d01a223e2abc2505073d354e14dbe3f0c3323fcc8eef27812e0fc",
       "sites": [
         "storage.rs:18:storage.count",
         "storage.rs:24:storage.copy_row",
@@ -94,42 +102,41 @@
         "storage.rs:51:storage.store",
         "storage.rs:98:storage.store",
         "storage.rs:101:storage.mark",
-        "storage.rs:122:storage.agrees",
-        "storage.rs:134:storage.work"
+        "storage.rs:130:storage.agrees",
+        "storage.rs:142:storage.work"
       ]
     },
     "table.rs": {
-      "sha256": "1f8eb08d96f94a08241c71bb98faab8eca016bb71704002709469e0dfb5cccfb",
+      "sha256": "6e68b1ab243501889288776652ba562246d2262bef320bc08e1d6c58dfa6d46c",
       "sites": [
-        "table.rs:61:web_design_table"
+        "table.rs:140:web_design_table"
       ]
     },
     "tokens.rs": {
-      "sha256": "f0d60216c512ff5115aa27a533f24b2eaf01f5bcad1f251b345970e862bb223c",
+      "sha256": "707ec215ea817ec5a5800601bca6fb4e509a43d331a6b0dca12da310bdbc701f",
       "sites": [
         "tokens.rs:104:web_design_graph_import",
-        "tokens.rs:330:web_design_check_imports",
-        "tokens.rs:376:web_design_check_imports",
         "tokens.rs:412:web_design_prepare_source",
         "tokens.rs:534:web_design_shift",
         "tokens.rs:611:web_design_selection",
         "tokens.rs:613:web_design_selection",
         "tokens.rs:621:web_design_selection",
-        "tokens.rs:733:web_design_prepare_token_edit"
+        "tokens.rs:733:web_design_prepare_token_edit",
+        "tokens.rs:823:web_design_check_imports"
       ]
     }
   },
   "scoped": {
     "bridge.rs": {
-      "sha256": "89f29bbdd715638f3708da72e9cb24ed1bcaf268605878f395540b1cc274e126",
+      "sha256": "5411bb6387515972b6906ada09eedf93b38d9b6878c9add239ccaa2bbb2a35b8",
       "sites": [
         "bridge.rs:6:web_design_retained",
         "bridge.rs:40:web_design_range_mode",
         "bridge.rs:88:web_design_scripts",
         "bridge.rs:127:web_design_lookup",
         "bridge.rs:152:web_design_agrees",
-        "bridge.rs:177:web_design_transition",
-        "bridge.rs:197:web_design_sheet_change"
+        "bridge.rs:194:web_design_transition",
+        "bridge.rs:214:web_design_sheet_change"
       ]
     },
     "messages.rs": {
@@ -142,38 +149,41 @@
         "overlay.rs:29:web_design_overlays"
       ]
     },
+    "pages.rs": {
+      "sha256": "01f6d02d19bc956dab752243e91a5937a2477c19d68236f97896e00995d046ca",
+      "sites": []
+    },
     "payload.rs": {
-      "sha256": "caa270d06c6e843c015bb916df68935553c9b3887af54cde6a70638f7de5802a",
+      "sha256": "d9a80ae8c7243498299c3766f83e2537d3a675ac9ddffa650fde5cd56a36742d",
       "sites": [
         "payload.rs:12:web_design_payload",
         "payload.rs:41:web_design_event"
       ]
     },
     "table.rs": {
-      "sha256": "1f8eb08d96f94a08241c71bb98faab8eca016bb71704002709469e0dfb5cccfb",
+      "sha256": "6e68b1ab243501889288776652ba562246d2262bef320bc08e1d6c58dfa6d46c",
       "sites": [
-        "table.rs:61:web_design_table"
+        "table.rs:140:web_design_table"
       ]
     },
     "tokens.rs": {
-      "sha256": "0f48c878c5fdf90ffc6ae3f1adef772fe8dc11bc09f18c3d23e6a132a835d0eb",
+      "sha256": "80835ed1017c0d2d860be679698bdaab8cf5480d3fd22e799813b61691a588a6",
       "sites": [
         "tokens.rs:29:web_design_pair_color",
         "tokens.rs:31:web_design_prepare_token_edit",
         "tokens.rs:115:web_design_graph_import",
         "tokens.rs:334:web_design_source_at",
-        "tokens.rs:345:web_design_check_imports",
-        "tokens.rs:398:web_design_check_imports",
         "tokens.rs:436:web_design_prepare_source",
         "tokens.rs:558:web_design_shift",
         "tokens.rs:623:web_design_selection",
         "tokens.rs:627:web_design_selection",
         "tokens.rs:635:web_design_selection",
-        "tokens.rs:747:web_design_prepare_token_edit"
+        "tokens.rs:747:web_design_prepare_token_edit",
+        "tokens.rs:837:web_design_check_imports"
       ]
     },
     "verdict.rs": {
-      "sha256": "f2ca9ddc467a33c14dc0eb460f62646d3afa0733717b36410c0729e108da2ec7",
+      "sha256": "a75962911dbbcc7a5858c9345b0b82978b7678cc0e37cb4a29d5b51c1d00e566",
       "sites": [
         "verdict.rs:14:web_design_verdict"
       ]

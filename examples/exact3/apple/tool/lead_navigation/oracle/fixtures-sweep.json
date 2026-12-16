@@ -1,0 +1,433 @@
+{
+  "inputs": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "vectors": 66,
+    "seed": 1,
+    "limit": 40,
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "fixtures.lsrk": "fa8dc04a08f961e52199744dca9e3a87197bc0d1eb023f474504be63fa9f8f17",
+      "native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "once.py": "131da28d5f05e83f620087bf8109328aea40725de7dc7929beaaf562e9f47f21",
+      "order": "f708bee8b8f76988acfe9efaee20fd760787e81b543f6d760939e4e29ac8ba85",
+      "providers": "dcf84d2fdb684064b6481dfa6ab2c0ebeda61b297978f53c0fece9e63d5ddbbb",
+      "tests": "771f6c106467b8eb38151fb87582b7506e118785421717c1cf848b1213e83888",
+      "wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0"
+    },
+    "drivers": {
+      "navigation/oracle/fixtures_check.py": "42a66e03bd84980f6d36617c0b963c25e187d15b1e9ced3a381d98b89b902eb7",
+      "navigation/oracle/fixtures.jsonl": "eaf0fe4ac3be5cf6b3a8003706d38d20285bb8a678ec057e590e9e0be060c5ce",
+      "navigation/oracle/stock.py": "e627ac8920b2f1f887c9e7e7e43b5afcf0277500f2e15020f70f591f9c2051a2",
+      "navigation/oracle/sweep.py": "e14cbf55f8763759e6fc660abb51e19c90f85e77f0e667e18ffc9faa4dc5b665",
+      "forms/oracle/replay.py": "56cbf9fcababcc9d1a7ec3f6faa1b1520c6bc9352296edecdd7018060a758529",
+      "oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+      "oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+      "oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14"
+    }
+  },
+  "rows": [
+    {
+      "file": "fixtures.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "not at_devices_arg(contract)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_devices_arg(contract): return at_devices_bad"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "not at_devices_arg(contract)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_devices_arg(contract): return at_devices_bad"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_devices_arg(contract): return at_devices_bad"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if replies[i]>1: return at_devices_bad"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "ok",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if ok: step=2"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if ok and build: step=3"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "28",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "else if step==3:"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "else if step==4: step=5"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "else if step==5: step=6"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "else if step==6: step=7"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "step==6",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "else if step==6: step=7"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "37",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if step==0 or step==3: p=at_devices_put(edit d:, p:, s: b\"create\\x00\")"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "37",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if step==0 or step==3: p=at_devices_put(edit d:, p:, s: b\"create\\x00\")"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "37",
+      "class": "1",
+      "was": "step==0 or step==3",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if step==0 or step==3: p=at_devices_put(edit d:, p:, s: b\"create\\x00\")"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "37",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if step==0 or step==3: p=at_devices_put(edit d:, p:, s: b\"create\\x00\")"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "38",
+      "class": "1",
+      "was": "step==1",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "else if step==1: p=at_devices_put(edit d:, p:, s: b\"copy\\x00apps/apple-navigation/app.json\\x00\")"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": "step==4",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "else if step==4:"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "development",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if development: p=at_devices_put(edit d:, p:, s: b\"\\x00development\\x00\")"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "development",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if development: p=at_devices_put(edit d:, p:, s: b\"\\x00development\\x00\")"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "46",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "let product=step==3 or step==5"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "51",
+      "class": "1",
+      "was": "development",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if development: p=at_devices_put(edit d:, p:, s: b\"-development\")"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "53",
+      "class": "1",
+      "was": "step==1",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if step==1: p=at_devices_put(edit d:, p:, s: b\"/app.json\")"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "53",
+      "class": "1",
+      "was": "step==1",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if step==1: p=at_devices_put(edit d:, p:, s: b\"/app.json\")"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "53",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if step==1: p=at_devices_put(edit d:, p:, s: b\"/app.json\")"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "54",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if step==2 or step==4: p=at_devices_put(edit d:, p:, s: b\"/app.contract\")"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "55",
+      "class": "1",
+      "was": "step==2",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if step==2:"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "65",
+      "class": "1",
+      "was": "slot>=6 or not at_devices_arg(source)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot>=6 or not at_devices_arg(source): return at_devices_bad"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "73",
+      "class": "1",
+      "was": "second<0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if second<0: return at_devices_bad"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "77",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot==0 or slot==2: p=at_devices_put(edit d:, p:, s: attr)"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "77",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot==0 or slot==2: p=at_devices_put(edit d:, p:, s: attr)"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "77",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot==0 or slot==2: p=at_devices_put(edit d:, p:, s: attr)"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "78",
+      "class": "1",
+      "was": "slot==4",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "else if slot==4: p=at_devices_put(edit d:, p:, s: b\"navigationScroll=\\x22results\\x22\")"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "78",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "else if slot==4: p=at_devices_put(edit d:, p:, s: b\"navigationScroll=\\x22results\\x22\")"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "81",
+      "class": "1",
+      "was": "slot<2",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot<2: p=at_devices_put(edit d:, p:, s: label)"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "81",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot<2: p=at_devices_put(edit d:, p:, s: label)"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "103",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if reference==0 or slot>2 or not at_devices_arg(source): return at_devices_bad"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "103",
+      "class": "1",
+      "was": "reference==0 or slot>2 or not at_devices_arg(source)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if reference==0 or slot>2 or not at_devices_arg(source): return at_devices_bad"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "103",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if reference==0 or slot>2 or not at_devices_arg(source): return at_devices_bad"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "106",
+      "class": "1",
+      "was": "pos<0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if pos<0: return at_devices_bad"
+    },
+    {
+      "file": "fixtures.lsrk",
+      "line": "109",
+      "class": "1",
+      "was": "slot<2",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if slot<2: units=slot*64"
+    }
+  ],
+  "refused": 40
+}

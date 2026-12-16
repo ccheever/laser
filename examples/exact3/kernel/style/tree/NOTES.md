@@ -134,3 +134,122 @@ segment backing even on equality. Signed zero compares equal while
 the new bit pattern survives. This tree follows the original public
 setter, which accepts a partial grid. The separately exported
 ks_environment_grid helper requires a full rectangular grid.
+
+The tree needs a private numeric row for retained cascade state. It is
+local to this group. If sharing it, move the declaration of KsTreeRow
+from tree/projection.lsrk to shared/records.lsrk unchanged and import
+it in the consumers. No existing shared fields need changing.
+
+At 2eb275736a the lead's join_cell_tree now supplies both environment
+bridges, including the sampled comparison leaves. The local workaround
+has been removed. The root group validator still reads a header-only
+storage/coverage.csv. Please select the twelve assigned storage paths
+from the aggregate coverage.csv in oracle/groups.py as requested in
+storage/NOTES.md. The tree check supplies that subset to the unchanged
+validator in scratch. The tree's pinned file has 1,051 newlines.
+
+### Shared providers still needed for style_tree.rs
+
+The following requests concern the remaining ownership in this single
+row. The current imports come from the production join. Focused replays
+select complete declarations from the same sources.
+
+* StyleProps, OrdinaryRows, ColdRows, RareRows, InheritedStyle, RowValue
+  and StyleProps::row_projection need retained handles for composite
+  values across patches and clones. ks_storage_capture and
+  ks_storage_project use the source StyleId for a composite. Two nodes
+  with different font lists at the same bit still need two owners.
+  Please provide acquire, read and last-release operations keyed by the
+  source snapshot and row, with rollback on failed conversion. The
+  tree now uses ks_style_props_row_projection for each selected source.
+  Its transfer table is sparse. ks_storage_inherit requires all 256
+  actual values, including defaults, with a different tag convention.
+* StyleValue, ColorValue and StyleProps::set_resolved need a typed
+  conversion result with ownership of child strings, comparison keys,
+  color registries and motion holds. ks_style_value_store references a
+  text pool. ks_color_set stores opaque IDs. The tree needs the owners
+  to survive a clone, a replacement and a caller holding a public view.
+  The initial templates have constant rows, with no StyleValue array.
+  The installed storage provider calls ks_style_props_pixels and
+  ks_style_props_set_resolved for dynamic values.
+* Env and Env::Rect use KsEnv and KsRect. Please provide immutable
+  payload tables and acquire/release for the optional fonts, controls,
+  title bar, screen and region fields. Preserve partial segment grids
+  accepted by set_segments. ks_environment_grid requires a full grid.
+  For Relative and relative::Unit provide the immutable FontMath
+  expression loan and evaluation in an environment with the document
+  root override. ks_relative_unit_px takes a precomputed sample.
+* StyleNodeRef and StyleNodeRef::computed_row need a scope-bound
+  borrow of any supplying StyleProps, including default, named and
+  platform carriers. ks_style_node_ref_computed_row only answers bits
+  42 and 64 as u32. The original captured FnOnce may read several
+  unrelated fields and return any T. A borrowed PropList is also
+  public. PropList, PropValue and control::Choice need an immutable
+  string owner with a public Rust projection. K now owns key order,
+  payload slots, numeric values and choice handles.
+* StyleTree, StyleOp and StyleNodeRef::child_nodes need a portable,
+  growable graph owner with snapshot-scoped borrows and a paging
+  protocol for combined buffers beyond u32. Keep ks_tree_apply per
+  operation, since the CLI's ks_style_tree_apply rolls back a whole
+  batch. The graph prefix and cursor already use the shared records.
+* LineHeight, metrics::Column, StyleTree::control_start and
+  StyleTree::initial_styles now select and fill rows in K. The
+  published control helper calls this group's ks_tree_start and
+  ks_tree_initial. Please provide an immutable, synchronized typed
+  cache with per-tree iOS invalidation and a live column source.
+  ks_tree_cache chooses the table and key but cannot hold a Rust loan.
+
+## Retained cascade
+
+Keep one KsTreeRow, one tag and one u64 color payload per occupied
+node slot in graph order, plus a KsColorTable with count initially
+zero. Call ks_tree_project after every accepted create, reset,
+property, style or relative write. It updates the same slot or appends
+at count after checking capacity, masks, UTF-8 and the packed color.
+Pass all ones for a missing named text ID. The navigation and controls
+bits mean property presence on this node. Links are read at query time.
+The published prefix must stay together with the payload registry and
+graph. Clone or retire them together.
+
+ks_tree_resolve takes a zero-based origin and the current metric column.
+Pass modes 0 through 3 for source, computed, says and starts. Its high
+word selects the result. Zero is absent or false. One selects the node
+at the zero-based low word. Two selects a platform template. Three
+selects a zero-based named text ID. Four selects document style. Five
+means true. Six rejects a bad origin, mode, row or ancestor chain.
+For TextColor use the computed result as the source for ks_tree_ink
+with the same color table. Tag seven refuses a missing or invalid read.
+
+## Composing inherited rows
+
+Call ks_tree_compose with the origin, the current column, four words
+each for requested, inherited, local and document masks and 520 u64
+words of output. Supply the same graph and projection used by resolve.
+A zero width refuses the request without changing the destination.
+Success publishes a width of 256. The count excludes masked local
+values and empty fallbacks. Start with a clone of the local carrier.
+For each returned slot, ask ks_tree_plan_next with first zero, then
+the previous payload plus one. Its payload is a StyleId bit. The
+tag and bits identify the store and key in the resolve convention.
+Zero tag ends the scan. Use ks_tree_transfer on the source mask,
+then copy from its typed carrier using the returned single bit.
+Keep registry entries and the source snapshot live through that copy.
+
+## Property slots and font measurements
+
+For each node start with a zero KsPropList, sorted KsPropEntry keys,
+and insertion-ordered KsPropValue slots. Provide one spare slot for
+a new ID. ks_tree_store returns zero on invalid input or insufficient
+space. Otherwise retain a string, if any, at the returned slot minus
+one, dropping its old hold. Tags 0 through 3 are string, bool, i64
+and binary64. Bits carry byte length, boolean or the full scalar
+pattern. ks_tree_prop returns tag 4 on absence. Freeze both arrays
+and all strings for a public loan. Clone and retire them together.
+ks_tree_choice returns an all-ones label for a non-choice. Indices
+zero and one name the normalized label and explicit string.
+
+Supply KsRelativeEntry with Unit declaration ordinals and raw factor.
+ks_tree_measure takes root, reference, scale and viewport or FontMath
+sample as raw binary32. ks_tree_font consumes the validated request
+from ks_tree_cache. Tag zero is normal leading, one is a ratio. Keep
+the table pinned until the receiving StyleProps borrow expires.

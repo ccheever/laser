@@ -23,3 +23,51 @@ pub fn test_gv_commands_retire_completion() -> bool:
 	q[5]=0
 	if gv_commands_retire(edit q:q.as_mut_slice())!=0: return false
 	return gv_commands_retire(edit q:q.as_mut_slice())==4 and q[5]==1
+
+pub fn test_gv_commands_session_shape() -> bool:
+	var a: FixedArray[u64,6]=fixed_new()
+	if gv_commands_session(edit q:a.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,14]=fixed_new()
+	if gv_commands_session(edit q:q.as_mut_slice())!=2: return false
+	q[4]=21
+	if gv_commands_session(edit q:q.as_mut_slice())!=2: return false
+	q[4]=13
+	if gv_commands_session(edit q:q.as_mut_slice())!=2: return false
+	q[4]=7
+	q[0]=2
+	if gv_commands_session(edit q:q.as_mut_slice())!=2: return false
+	q[0]=1
+	q[3]=4294967296
+	if gv_commands_session(edit q:q.as_mut_slice())!=2: return false
+	q[3]=4294967295
+	if gv_commands_session(edit q:q.as_mut_slice())!=0: return false
+	q[4]=14
+	q[7]=4
+	if gv_commands_session(edit q:q.as_mut_slice())!=2: return false
+	q[7]=3
+	if gv_commands_session(edit q:q.as_mut_slice())!=3: return false
+	q[7]=1
+	if gv_commands_session(edit q:q.as_mut_slice())!=4: return false
+	q[7]=0
+	return gv_commands_session(edit q:q.as_mut_slice())==3
+
+pub fn test_gv_commands_session_outstanding() -> bool:
+	var q: FixedArray[u64,48]=fixed_new()
+	q[0]=1
+	q[4]=14
+	q[9]=91
+	q[11]=33
+	q[12]=49
+	if gv_commands_session(edit q:q.as_mut_slice())!=4 or q[6]!=1: return false
+	q[4]=28
+	q[14]=1
+	q[15]=0
+	q[16]=90
+	if gv_commands_session(edit q:q.as_mut_slice())!=4 or q[6]!=1: return false
+	q[16]=91
+	q[21]=1
+	q[22]=0
+	q[23]=91
+	if gv_commands_session(edit q:q.as_mut_slice())!=4 or q[6]!=0: return false
+	q[21]=2
+	return gv_commands_session(edit q:q.as_mut_slice())==3

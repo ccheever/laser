@@ -1,0 +1,38 @@
+fn cs_mg_text_parent(name: Slice[u8]) -> bool:
+  if cs_p_exact_id(id: name, word: b"text") or cs_p_exact_id(id: name, word: b"p"): return true
+  if cs_p_exact_id(id: name, word: b"strong") or cs_p_exact_id(id: name, word: b"em"): return true
+  return cs_p_exact_id(id: name, word: b"time") or cs_p_exact_id(id: name, word: b"option")
+
+// The file, token and expression-end loans must describe the same source.
+// Status 0 publishes bytes, 1 requests attribute_value_end, 2 publishes
+// a diagnostic and its attribute handle, 3 requests more destination space.
+@export_abi
+pub fn cs_mg_press(src: Slice[u8], o, a, pos, t: Slice[u32], text: Slice[u8], edit info: Slice[u32], edit dst: Slice[u8]) -> u32:
+  if o.len%11!=0 or a.len%16!=0 or pos.len%2!=0 or t.len%7!=0 or info.len<2: return CS_NONE
+  if cs_invalid_utf8(src)!=CS_NONE or cs_invalid_utf8(text)!=CS_NONE: return CS_NONE
+  var lines: Arena[u32]=arena_new(0)
+  if not lines.push(0): return CS_NONE
+  var crlf=false
+  for i in 0..<src.len:
+    if src[i]==10:
+      if i>0 and src[i-1]==13: crlf=true
+      if not lines.push(i+1): return CS_NONE
+  var rows: Arena[CsRepairRange]=arena_new(0)
+  var buf: Arena[u8]=arena_new(0)
+  var contexts: Arena[u32]=arena_new(0)
+  var h: u32=0
+  while h<o.len:
+    var parent: u32=0
+    if o[h+1]!=CS_NONE: parent=contexts.at(o[h+1]/11)
+    var child=parent
+    if o[h]!=2:
+      let rc=cs_mg_owner(src:, o:, a:, pos:, t:, text:, h:, in_text: parent!=0, crlf:, lines:, edit rows:, edit buf:, edit info:, edit dst:)
+      if rc!=0: return rc
+      child=0
+      if o[h]==1 and cs_mg_text_parent(text.tail(o[h+2]).take(o[h+3]-o[h+2])): child=1
+    if not contexts.push(child): return CS_NONE
+    h+=11
+  let n=cs_mg_copy(src:, text: buf.as_slice(), rows:, visit: false, edit marks: info, edit dst:)
+  if n==CS_NONE: return 3
+  info[0]=n
+  return 0

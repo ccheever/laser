@@ -101,12 +101,27 @@ def audit():
 def finish():
     import mutate, suites
     evidence=json.loads((work/'local.json').read_text())
-    evidence['mutations']=dict(command="kmutate FILE --root . --max N --run './check.sh replay' --out FILE.tsv",
-                                files=mutate.results(),equivalence='mutation-survivors.tsv',
+    samples=mutate.results()
+    for name,row in samples.items():
+        stem=name.removesuffix('.lsrk')
+        assert row['pin']==evidence['compiler'] and row['tried']==40,name
+        if stem in mutate.earlier:
+            row['fast']=True
+            row['first']='python3 -B oracle/focused.py '+stem
+        elif row['fast']:
+            guard='python3 -B oracle/index_limit.py && ' if stem=='scripts' else ''
+            row['first']=guard+'python3 -B oracle/fast.py '+stem
+        row['run']=('python3 -B oracle/capacity.py && ' if stem=='storage' else '')+'./check.sh replay'
+    evidence['mutations']=dict(command='./check.sh audit',max_faults=40,worker_limit=2,
+                                manifest='oracle/mutations/inputs.json',
+                                files=samples,equivalence='mutation-survivors.tsv',
                                 storage_guard='python3 -B oracle/capacity.py',driver='oracle/mutate.py')
     evidence['integration']=suites.collect()
     evidence['group_build']=json.loads((work/'joined.json').read_text())
     evidence['integration']['build']='python3 -B oracle/join_edits.py'
+    from forma import assembly
+    import hashlib
+    evidence['integration']['forma_assembly_sha256']=hashlib.sha256(assembly().encode()).hexdigest()
     for variant,log in [('web','broad.log'),('web_forma','next/editdep.log')]:
         approved,total=map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean',(work/log).read_text()).groups())
         evidence['integration'][variant]=dict(approved=approved,residual=total-approved)

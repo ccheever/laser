@@ -85,3 +85,22 @@ fn audit_shape_pair_and_refusal() {
     assert_eq!(empty.pair_color("dark").err().unwrap(),
         "The paired colour changes the scheme across documents; author it in Forma and reopen the page");
 }
+
+#[test]
+fn audit_literal_and_graph() {
+    assert!(retained(true).starts_with("function retainedRegion(id,key,"));
+    assert!(retained(false).starts_with("function(id,key,"));
+    let design = "forma starter\n\ntheme\n  ui.tint = #123456\n";
+    let parsed = exact_forma::parse(design).ok().unwrap();
+    let name = &parsed.tokens.first().unwrap().name;
+    assert_eq!(literal_token(design, name, "#654321"), Some(()));
+    let dir = tempfile::tempdir().unwrap();
+    let app = dir.path().canonicalize().unwrap();
+    let entry = app.join("app.contract");
+    let source = "component App\n  view\n    text \"Ready\"\n";
+    std::fs::write(&entry, source).unwrap();
+    std::fs::write(app.join("app.json"), include_str!("../tests/routes/history-app.json")).unwrap();
+    let host = Design::read(&app).unwrap();
+    assert_eq!(host.launch_copy().source(), source);
+    assert_eq!(host.source_overlays(), [(entry, source.to_owned())]);
+}

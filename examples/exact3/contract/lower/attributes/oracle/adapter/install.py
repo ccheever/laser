@@ -2,6 +2,7 @@ from pathlib import Path
 import shutil, runpy
 here=Path(__file__).resolve().parent
 def project(lower):
+    runpy.run_path(str(here/'document.py'))['install_document'](lower.parents[1]/'syntax/src')
     shutil.copyfile(here/'attribute_path.rs',lower/'attribute_path.rs')
     with (lower/'lib.rs').open('a') as f: f.write('\nmod attribute_path;\n')
     stream=(here.parents[2]/'tags/oracle/adapter/attrs.rs').read_text().split('    pub fn fixed(')[0]+'}\n'
@@ -14,10 +15,28 @@ def project(lower):
 
 def install(lower):
     project(lower)
+    types=lower.parents[1]/'types/src/lib.rs'
+    with types.open('a') as f:
+        f.write("""
+impl Scope {
+    /// Borrow declarations in insertion order without using the name map.
+    pub fn attribute_frames(&self)->impl Iterator<Item=(bool,&[(String,Ref,Ty)])> {
+        self.frames.iter().map(|f|(f.region,f.names.as_slice()))
+    }
+}
+impl Shapes {
+    /// Whether this occurrence needs the collection placement checker.
+    pub fn attribute_collection_read(&self,site:&Span)->bool {
+        self.collections.as_ref().is_some_and(|c|c.reads.contains(site))
+    }
+}
+""")
+    shutil.copyfile(here/'scope.rs',lower/'attribute_scope.rs')
+    with (lower/'lib.rs').open('a') as f: f.write('\nmod attribute_scope;\n')
     shutil.copy(here/'scroll_bounds.rs',lower/'scroll_bounds.rs')
     shutil.copy(here/'tables.rs',lower/'tables.rs')
     proj=lower/'attribute_projection.rs'
-    code=proj.read_text().replace('u8::from(tag == "tr")','u8::from(cl_ffi::cl_tables_tag(tag.as_bytes()).unwrap()==5)')
+    code=proj.read_text().replace('u8::from(tag == "tr")','u8::from(cl_ffi::cl_tables_tag(crate::tables::tag_loan(tag).as_bytes()).unwrap()==5)')
     code=code[:code.index('    let text = std::str::from_utf8(data)')]+(here/'report.rs').read_text()+code[code.index('    let id = match id {'):]
     proj.write_text(code)
     attrs=lower/'attrs.rs'
@@ -112,28 +131,35 @@ impl PlanBuilder {
     code=code[:start]+(here/"transfer.rs").read_text()+code[code.index("    #[allow(clippy::too_many_arguments)]",start):]
     start=code.index('        match a.name.as_str()')
     stop=code.index('        let Some(mut target)',start)
-    special=code[start:stop].replace('match a.name.as_str()', 'match cl_ffi::cl_attrs(tag.as_bytes(),a.name.as_bytes()).unwrap()')
+    special=code[start:stop].replace('match a.name.as_str()', '''let (text,nodes,_)=crate::attribute_projection::project(&a.value);
+        let selected=cl_ffi::cl_attrs_select(tag.as_bytes(),control.unwrap_or("").as_bytes(),
+            control.is_some(),surface_instance.unwrap_or(u32::MAX),if font.is_empty(){u32::MAX}else{0},
+            bindings.len().try_into().unwrap(),a.name.as_bytes(),&text,&nodes,&mut vec![0;usize::from(u16::MAX)]).unwrap();
+        assert_ne!(selected,u64::MAX);
+        match (selected>>32) as u32''')
     for index,name in enumerate(['"decorations"','"atoms"','"atomFaces"','"keep-mounted"','"navigationTabAccessory"','"window" if tag == "link"'],1):
         assert name+' =>' in special
         special=special.replace(name+' =>',str(index)+' =>')
     special=special[:special.index('            5 =>')]+(here/'role.rs').read_text()
-    code=code[:start]+special+code[stop:]
+    special=special.replace('            _ => {}','''            0 => return Err(lint::unknown_attr(tag,a)),
+            7 => {},
+            8 => return Ok(()),
+            _ => unreachable!()''')
+    code=code[:start]+special+'''        let mut target=attribute_target(selected as u32).unwrap();
+'''+code[code.index('        if self.inherited_attr(a)',stop):]
     start=code.index('        let module = native::is_module_tag')
     code=code[:start]+(here/'guard.rs').read_text()+code[code.index('        match target {',start):]
-    code=code.replace('tags::attr_valued(&a.name, &a.value)', 'attribute_target(a)')
     # Borrow the tags provider's static slices by K-selected ordinal.
     tags=here.parents[2]/'tags/oracle/adapter'
     source=(tags/'tags.rs').read_text()
     constants=runpy.run_path(str(tags/'install.py'))['literals']()
     target=source[source.index('fn target(index:'):source.index('/// Borrow an attribute target')]
     target=target.replace('let data = descriptor(index)?;', 'let data = DESCRIPTORS[index as usize];')
-    code+='''\nfn attribute_target(a:&Attr)->Option<tags::AttrTarget>{
+    code+='''\nfn attribute_target(index:u32)->Option<tags::AttrTarget>{
     use tags::AttrTarget;
     use exact_kernel_style::PropId;
-    let (text,nodes,_)=crate::attribute_projection::project(&a.value);
-    let index=cl_ffi::cl_attrs_target(a.name.as_bytes(),&text,&nodes).unwrap();
 '''+''.join(line+'\n' for line in constants.splitlines() if line.startswith(('const STYLE_OFFSET','const DESCRIPTORS','const STYLE_LISTS')))+target+'''
-    target(index.checked_sub(1)?)
+    target(index)
 }
 '''
     code=code.replace('native, prop_row, shorthands, style_row, svg', 'native, shorthands, svg')
@@ -174,10 +200,38 @@ impl PlanBuilder {
         code=code.replace('asm.attribute_append(', 'asm.expressions_append(')
     path.write_text(code)
 def probes(lower):
+    if 'cl_routes_guard_names(' not in (lower/'routes.rs').read_text():
+        with (lower/'routes.rs').open('a') as f:
+            f.write("""
+#[cfg(test)]
+pub(crate) fn attribute_guard_names(file:&File, cond:&Expr)->Vec<u8>{
+    let mut result=crate::attribute_projection::Stream::new();
+    for name in contract_syntax::inline::routes::guard_root_resources(file,cond){
+        result.push(&name,&Expr::Ident(String::new(),contract_syntax::Span::default()));
+    }
+    result.data
+}
+""")
     with (lower/'attrs.rs').open('a') as f:
         f.write("\n#[cfg(test)] pub(crate) fn attribute_drag(l:&mut Lowerer<'_>,s:contract_syntax::Span,ty:&Ty,asm:&mut Asm,d:&mut u16)->Result<(),LowerError>{l.encode_drag_list(\"files\",s,ty,asm,d)}\n")
         f.write('\n#[cfg(test)] pub(crate) fn attribute_geometry(a:&Attr)->Option<(Expr,Expr)>{lift_geometry(a)}\n')
+    scoped='cl_attributes_subject(' in (lower/'match_view.rs').read_text()
     with (lower/'match_view.rs').open('a') as f:
+        f.write("""
+#[cfg(test)]
+pub(crate) fn attribute_lookup<'a>(scope:&'a Scope,name:&str)->Option<(u32,u32,&'a Ty)>{
+""" + ("""
+    crate::attribute_scope::resolve(scope,Some(name),None).map(|r|(r.kind,r.index,r.ty))
+""" if scoped else """
+    let (r,t)=scope.lookup(name)?;
+    let (kind,i)=match r{
+        Ref::Slot(i)=>(0,i),Ref::Derive(i)=>(1,i),Ref::Resource(i)=>(2,i),
+        Ref::Mutation(i)=>(3,i),Ref::Action(i)=>(4,i),Ref::Prop(i)=>(5,i),
+        Ref::Param(i)=>(6,i),Ref::Item(i)=>(7,i),Ref::Index(i)=>(8,i),
+        Ref::Bound(i)=>(9,i),Ref::Local(i)=>(10,i),
+    };
+    Some((kind,i,t))
+""")+"}\n")
         f.write('\n#[cfg(test)] pub(crate) fn attribute_reads(nodes:&[Node],name:&str)->usize{count_ident_reads_in_nodes(nodes,name)}\n')
     routes=lower/'routes.rs'
     code=routes.read_text()
@@ -207,6 +261,7 @@ pub(crate) fn attribute_policy(row:&contract_syntax::RouteDecl)->Result<(exact_p
     if 'fn argument_name(' not in handlers.read_text():
         with handlers.open('a') as f:
             f.write('\n#[cfg(test)] pub(crate) fn argument_name(i:usize)->String {format!("arg{i}")}\n')
+            f.write('\n#[cfg(test)] pub(crate) fn event_wire(name:&str)->Option<u8>{ EventKind::from_name(name).map(|k|k as u8) }\n')
     # Keep the real action, payload and view from the lower regression.
     fixture=(lower.parent/'tests/llp1245_regressions.rs').read_text()
     fixture=fixture.split('fn virtualized_reorderdrop_refuses_non_string_row_keys()',1)[1]

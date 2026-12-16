@@ -17,6 +17,7 @@ pub fn exercise(i: u32, word: &str, reply: &str) {
     };
     #[cfg(not(unix))]
     let path = Path::new(std::str::from_utf8(&key).unwrap());
+    let attempts = |rows: &[u32]| u64::from(rows[2]) | (u64::from(rows[5]) << 32);
     let mut count = 0;
     for call in 0..2 {
         let ok = call == 1 || i % 3 != 0;
@@ -37,17 +38,18 @@ pub fn exercise(i: u32, word: &str, reply: &str) {
         };
         if status == 4 {
             status =
-                cli_capture_complete(rows[2], ok, text.as_bytes(), &mut rows, &mut data).unwrap();
+                cli_capture_complete(attempts(&rows), ok, text.as_bytes(), &mut rows, &mut data)
+                    .unwrap();
         }
-        assert_eq!(rows[2], count, "attempts {i} {path:?}");
+        assert_eq!(attempts(&rows), count, "attempts {i} {path:?}");
         match expected {
             Err(_) => assert_eq!(status, 1, "failure {i} {path:?}"),
             Ok(v) => {
                 assert_eq!(status, 0, "capture {i} {path:?}");
                 assert_eq!(rows[4], 0);
-                let from = rows[7] as usize;
+                let from = rows[8] as usize;
                 assert_eq!(
-                    &data[from..from + rows[8] as usize],
+                    &data[from..from + rows[9] as usize],
                     v.as_bytes(),
                     "value {i} {path:?}"
                 );
@@ -77,10 +79,11 @@ pub fn exercise(i: u32, word: &str, reply: &str) {
         let mut status = cli_capture_read(name.as_bytes(), &mut rows, &mut data).unwrap();
         if status == 4 {
             status =
-                cli_capture_complete(rows[2], true, name.as_bytes(), &mut rows, &mut data).unwrap();
+                cli_capture_complete(attempts(&rows), true, name.as_bytes(), &mut rows, &mut data)
+                    .unwrap();
         }
-        assert_eq!((status, rows[2]), (0, count), "index {i} {name:?}");
-        let at = 5 + 4 * rows[4] as usize;
+        assert_eq!((status, attempts(&rows)), (0, count), "index {i} {name:?}");
+        let at = 6 + 4 * rows[4] as usize;
         let begin = rows[at + 2] as usize;
         assert_eq!(
             &data[begin..begin + rows[at + 3] as usize],

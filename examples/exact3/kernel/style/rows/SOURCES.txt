@@ -3,3 +3,10 @@ finite.lsrk
 style.lsrk
 css.lsrk
 projection.lsrk
+output.lsrk
+color.lsrk
+values.lsrk
+dispatch.lsrk
+borrow.lsrk
+palette.lsrk
+render.lsrk

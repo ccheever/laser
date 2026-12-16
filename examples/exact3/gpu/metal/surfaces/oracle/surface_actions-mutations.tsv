@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-surfaces/gm_surface_actions.lsrk	19	1	and	or	refused	8	if restore and framebuffer: row.framebuffer=1
-surfaces/gm_surface_actions.lsrk	21	1	timeout	true	refused	12	if timeout: row.timeout=1
-surfaces/gm_surface_actions.lsrk	21	1	timeout	false	refused	8	if timeout: row.timeout=1
-surfaces/gm_surface_actions.lsrk	29	1	values.len<6	true	refused	9	if values.len<6: return 0
+surfaces/gm_surface_actions.lsrk	19	1	and	or	refused	3	if restore and framebuffer: row.framebuffer=1
+surfaces/gm_surface_actions.lsrk	19	1	restore and framebuffer	false	refused	4	if restore and framebuffer: row.framebuffer=1
+surfaces/gm_surface_actions.lsrk	29	1	<	<=	refused	3	if values.len<6: return 0
 surfaces/gm_surface_actions.lsrk	31	1	<	<=	refused	0	for i in 0..<count:
-surfaces/gm_surface_actions.lsrk	34	1	op==1639	true	refused	7	if op==1639: value=settings.format
-surfaces/gm_surface_actions.lsrk	35	1	op==1641	false	refused	10	if op==1641: value=as_u64(settings.framebuffer)
-surfaces/gm_surface_actions.lsrk	35	1	op==1641	true	refused	9	if op==1641: value=as_u64(settings.framebuffer)
-surfaces/gm_surface_actions.lsrk	36	1	==	!=	refused	10	if op==1642: value=as_u64(settings.timeout)
-surfaces/gm_surface_actions.lsrk	37	1	op==1643	true	refused	10	if op==1643: value=pool
-surfaces/gm_surface_actions.lsrk	37	1	op==1643	false	refused	9	if op==1643: value=pool
-surfaces/gm_surface_actions.lsrk	46	1	(mask&2)!=0	false	refused	9	if (mask&2)!=0:
-surfaces/gm_surface_actions.lsrk	47	1	not gm_surfaces_listen(edit signal:,submission:,ticket:,logging:)	true	refused	0	if not gm_surfaces_listen(edit signal:,submission:,ticket:,logging:): return 0
-surfaces/gm_surface_actions.lsrk	53	1	==	!=	refused	10	if actions==0: return 0
-surfaces/gm_surface_actions.lsrk	53	1	actions==0	true	refused	10	if actions==0: return 0
-surfaces/gm_surface_actions.lsrk	58	1	!=	==	refused	7	if (actions&4)!=0:
-surfaces/gm_surface_actions.lsrk	68	1	<	<=	refused	0	for i in 0..<text.len:
-surfaces/gm_surface_actions.lsrk	69	1	offset+i<dst.len	false	refused	8	if offset+i<dst.len: dst[offset+i]=text[i]
-surfaces/gm_surface_actions.lsrk	81	1	rest==0	true	refused	8	if rest==0: break
-surfaces/gm_surface_actions.lsrk	81	1	==	!=	refused	7	if rest==0: break
-surfaces/gm_surface_actions.lsrk	81	1	rest==0	false	refused	9	if rest==0: break
-surfaces/gm_surface_actions.lsrk	82	1	<	<=	refused	0	for i in 0..<n:
-surfaces/gm_surface_actions.lsrk	83	1	offset+i<dst.len	true	refused	8	if offset+i<dst.len: dst[offset+i]=digits[n-1-i]
-surfaces/gm_surface_actions.lsrk	83	1	<	<=	refused	10	if offset+i<dst.len: dst[offset+i]=digits[n-1-i]
-surfaces/gm_surface_actions.lsrk	104	1	part==0	true	refused	8	if part==0: return 1
-surfaces/gm_surface_actions.lsrk	105	1	==	!=	refused	9	if part==1: return 2+gm_surfaces_put(text: b"; ",offset: 0,edit dst:)
-surfaces/gm_surface_actions.lsrk	105	1	part==1	true	refused	9	if part==1: return 2+gm_surfaces_put(text: b"; ",offset: 0,edit dst:)
-surfaces/gm_surface_actions.lsrk	107	1	==	!=	refused	10	if part==3: return 2+gm_surfaces_put(text: b"; fix: replace the layer",offset: 0,edit dst:)
-surfaces/gm_surface_actions.lsrk	116	1	gm_surfaces_remove(preexisting:)	false	refused	0	if gm_surfaces_remove(preexisting:): owner.installed=1
-surfaces/gm_surface_actions.lsrk	121	1	owner.installed==0	false	refused	9	if owner.installed==0: return 0
-surfaces/gm_surface_actions.lsrk	121	1	==	!=	refused	8	if owner.installed==0: return 0
-surfaces/gm_surface_actions.lsrk	121	1	owner.installed==0	true	refused	10	if owner.installed==0: return 0
-surfaces/gm_surface_actions.lsrk	130	1	==	!=	refused	10	if part==1: return 1
-surfaces/gm_surface_actions.lsrk	130	1	part==1	true	refused	8	if part==1: return 1
-surfaces/gm_surface_actions.lsrk	131	1	part==0	false	refused	9	if part==0:
-surfaces/gm_surface_actions.lsrk	132	1	missing	false	refused	9	if missing: return 2+gm_surfaces_put(text: b"the window gives no handle (",offset: 0,edit dst:)
-surfaces/gm_surface_actions.lsrk	134	1	part==2	false	refused	10	if part==2:
-surfaces/gm_surface_actions.lsrk	134	1	part==2	true	refused	10	if part==2:
-surfaces/gm_surface_actions.lsrk	135	1	missing	true	refused	10	if missing: return 2+gm_surfaces_put(text: b"); fix: make its layer while it is open",offset: 0,edit dst:)
-surfaces/gm_surface_actions.lsrk	143	1	not	(removed)	refused	10	return not present
+surfaces/gm_surface_actions.lsrk	34	1	op==1639	false	refused	3	if op==1639: value=settings.format
+surfaces/gm_surface_actions.lsrk	35	1	op==1641	true	refused	3	if op==1641: value=as_u64(settings.framebuffer)
+surfaces/gm_surface_actions.lsrk	35	1	op==1641	false	refused	3	if op==1641: value=as_u64(settings.framebuffer)
+surfaces/gm_surface_actions.lsrk	36	1	==	!=	refused	3	if op==1642: value=as_u64(settings.timeout)
+surfaces/gm_surface_actions.lsrk	36	1	op==1642	true	refused	3	if op==1642: value=as_u64(settings.timeout)
+surfaces/gm_surface_actions.lsrk	47	1	not gm_surfaces_listen(edit signal:,submission:,ticket:,logging:)	true	refused	1	if not gm_surfaces_listen(edit signal:,submission:,ticket:,logging:): return 0
+surfaces/gm_surface_actions.lsrk	53	1	==	!=	refused	3	if actions==0: return 0
+surfaces/gm_surface_actions.lsrk	53	1	actions==0	true	refused	2	if actions==0: return 0
+surfaces/gm_surface_actions.lsrk	58	1	(actions&4)!=0	false	refused	3	if (actions&4)!=0:
+surfaces/gm_surface_actions.lsrk	58	1	!=	==	refused	2	if (actions&4)!=0:
+surfaces/gm_surface_actions.lsrk	68	1	<	<=	refused	1	for i in 0..<text.len:
+surfaces/gm_surface_actions.lsrk	69	1	offset+i<dst.len	true	refused	3	if offset+i<dst.len: dst[offset+i]=text[i]
+surfaces/gm_surface_actions.lsrk	69	1	offset+i<dst.len	false	refused	3	if offset+i<dst.len: dst[offset+i]=text[i]
+surfaces/gm_surface_actions.lsrk	77	1	true	false	refused	3	while true:
+surfaces/gm_surface_actions.lsrk	81	1	==	!=	refused	3	if rest==0: break
+surfaces/gm_surface_actions.lsrk	81	1	rest==0	true	refused	3	if rest==0: break
+surfaces/gm_surface_actions.lsrk	82	1	<	<=	refused	1	for i in 0..<n:
+surfaces/gm_surface_actions.lsrk	104	1	part==0	false	refused	3	if part==0: return 1
+surfaces/gm_surface_actions.lsrk	104	1	part==0	true	refused	3	if part==0: return 1
+surfaces/gm_surface_actions.lsrk	104	1	==	!=	refused	3	if part==0: return 1
+surfaces/gm_surface_actions.lsrk	105	1	==	!=	refused	3	if part==1: return 2+gm_surfaces_put(text: b"; ",offset: 0,edit dst:)
+surfaces/gm_surface_actions.lsrk	107	1	==	!=	refused	4	if part==3: return 2+gm_surfaces_put(text: b"; fix: replace the layer",offset: 0,edit dst:)
+surfaces/gm_surface_actions.lsrk	116	1	gm_surfaces_remove(preexisting:)	false	refused	1	if gm_surfaces_remove(preexisting:): owner.installed=1
+surfaces/gm_surface_actions.lsrk	121	1	owner.installed==0	false	refused	2	if owner.installed==0: return 0
+surfaces/gm_surface_actions.lsrk	121	1	==	!=	refused	3	if owner.installed==0: return 0
+surfaces/gm_surface_actions.lsrk	130	1	part==1	false	refused	3	if part==1: return 1
+surfaces/gm_surface_actions.lsrk	130	1	part==1	true	refused	3	if part==1: return 1
+surfaces/gm_surface_actions.lsrk	130	1	==	!=	refused	3	if part==1: return 1
+surfaces/gm_surface_actions.lsrk	131	1	part==0	false	refused	3	if part==0:
+surfaces/gm_surface_actions.lsrk	132	1	missing	true	refused	2	if missing: return 2+gm_surfaces_put(text: b"the window gives no handle (",offset: 0,edit dst:)
+surfaces/gm_surface_actions.lsrk	135	1	missing	true	refused	3	if missing: return 2+gm_surfaces_put(text: b"); fix: make its layer while it is open",offset: 0,edit dst:)
+surfaces/gm_surface_actions.lsrk	135	1	missing	false	refused	3	if missing: return 2+gm_surfaces_put(text: b"); fix: make its layer while it is open",offset: 0,edit dst:)
+surfaces/gm_surface_actions.lsrk	185	1	code==1	true	refused	3	if code==1: return gm_surfaces_put(text: b"frame thread already owns a device; fix: detach and drop it first",offset: 0,edit dst:)
+surfaces/gm_surface_actions.lsrk	185	1	code==1	false	refused	3	if code==1: return gm_surfaces_put(text: b"frame thread already owns a device; fix: detach and drop it first",offset: 0,edit dst:)
+surfaces/gm_surface_actions.lsrk	186	1	code==2	false	refused	3	if code==2: return gm_surfaces_put(text: b"host device needs a frame thread; fix: make it off main",offset: 0,edit dst:)
+surfaces/gm_surface_actions.lsrk	186	1	==	!=	refused	3	if code==2: return gm_surfaces_put(text: b"host device needs a frame thread; fix: make it off main",offset: 0,edit dst:)

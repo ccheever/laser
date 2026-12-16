@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
 expr_calls.lsrk	5	1	f>62	false	refused	1	if f>62: return 4
-expr_calls.lsrk	5	1	f>62	true	refused	2	if f>62: return 4
-expr_calls.lsrk	5	1	>	>=	refused	1	if f>62: return 4
-expr_calls.lsrk	6	1	plan_bytecode_stdlib_checks_string_extent(f)	true	refused	1	if plan_bytecode_stdlib_checks_string_extent(f): return 3
-expr_calls.lsrk	6	1	plan_bytecode_stdlib_checks_string_extent(f)	false	refused	3	if plan_bytecode_stdlib_checks_string_extent(f): return 3
+expr_calls.lsrk	5	1	f>62	true	refused	3	if f>62: return 4
+expr_calls.lsrk	5	1	>	>=	refused	3	if f>62: return 4
+expr_calls.lsrk	6	1	plan_bytecode_stdlib_checks_string_extent(f)	true	refused	2	if plan_bytecode_stdlib_checks_string_extent(f): return 3
+expr_calls.lsrk	6	1	plan_bytecode_stdlib_checks_string_extent(f)	false	refused	4	if plan_bytecode_stdlib_checks_string_extent(f): return 3
 expr_calls.lsrk	7	1	plan_bytecode_stdlib_list_stepped(f)	false	refused	4	if plan_bytecode_stdlib_list_stepped(f):
-expr_calls.lsrk	7	1	plan_bytecode_stdlib_list_stepped(f)	true	refused	1	if plan_bytecode_stdlib_list_stepped(f):
-expr_calls.lsrk	8	1	==	!=	refused	1	if f==36 or f==22 or f==40: return 2
-expr_calls.lsrk	8	1	==	!=	refused	1	if f==36 or f==22 or f==40: return 2
+expr_calls.lsrk	7	1	plan_bytecode_stdlib_list_stepped(f)	true	refused	2	if plan_bytecode_stdlib_list_stepped(f):
+expr_calls.lsrk	8	1	==	!=	refused	4	if f==36 or f==22 or f==40: return 2
+expr_calls.lsrk	8	1	==	!=	refused	7	if f==36 or f==22 or f==40: return 2
 expr_calls.lsrk	8	1	or	and	refused	1	if f==36 or f==22 or f==40: return 2
 expr_calls.lsrk	8	1	f==36 or f==22 or f==40	true	refused	1	if f==36 or f==22 or f==40: return 2
 expr_calls.lsrk	8	1	or	and	refused	1	if f==36 or f==22 or f==40: return 2
 expr_calls.lsrk	8	1	f==36 or f==22 or f==40	false	refused	1	if f==36 or f==22 or f==40: return 2
-expr_calls.lsrk	8	1	==	!=	refused	1	if f==36 or f==22 or f==40: return 2
+expr_calls.lsrk	8	1	==	!=	refused	3	if f==36 or f==22 or f==40: return 2
 expr_calls.lsrk	10	1	==	!=	refused	1	if f==55 or f==49 or f==30 or f==50: return 1
-expr_calls.lsrk	10	1	or	and	refused	2	if f==55 or f==49 or f==30 or f==50: return 1
 expr_calls.lsrk	10	1	or	and	refused	1	if f==55 or f==49 or f==30 or f==50: return 1
-expr_calls.lsrk	10	1	==	!=	refused	1	if f==55 or f==49 or f==30 or f==50: return 1
-expr_calls.lsrk	10	1	f==55 or f==49 or f==30 or f==50	false	refused	1	if f==55 or f==49 or f==30 or f==50: return 1
-expr_calls.lsrk	10	1	or	and	refused	1	if f==55 or f==49 or f==30 or f==50: return 1
+expr_calls.lsrk	10	1	or	and	refused	4	if f==55 or f==49 or f==30 or f==50: return 1
+expr_calls.lsrk	10	1	==	!=	refused	6	if f==55 or f==49 or f==30 or f==50: return 1
+expr_calls.lsrk	10	1	f==55 or f==49 or f==30 or f==50	false	refused	2	if f==55 or f==49 or f==30 or f==50: return 1
+expr_calls.lsrk	10	1	or	and	refused	4	if f==55 or f==49 or f==30 or f==50: return 1
 expr_calls.lsrk	10	1	==	!=	refused	1	if f==55 or f==49 or f==30 or f==50: return 1
 expr_calls.lsrk	10	1	==	!=	refused	1	if f==55 or f==49 or f==30 or f==50: return 1
 expr_calls.lsrk	11	1	==	!=	refused	1	if f==26 or f==27 or f==31 or f==59 or f==32: return 1
 expr_calls.lsrk	11	1	f==26 or f==27 or f==31 or f==59 or f==32	false	refused	1	if f==26 or f==27 or f==31 or f==59 or f==32: return 1
-expr_calls.lsrk	11	1	==	!=	refused	1	if f==26 or f==27 or f==31 or f==59 or f==32: return 1
-expr_calls.lsrk	11	1	or	and	refused	2	if f==26 or f==27 or f==31 or f==59 or f==32: return 1
-expr_calls.lsrk	11	1	f==26 or f==27 or f==31 or f==59 or f==32	true	refused	2	if f==26 or f==27 or f==31 or f==59 or f==32: return 1
-expr_calls.lsrk	11	1	or	and	refused	1	if f==26 or f==27 or f==31 or f==59 or f==32: return 1
-expr_calls.lsrk	11	1	==	!=	refused	1	if f==26 or f==27 or f==31 or f==59 or f==32: return 1
-expr_calls.lsrk	11	1	or	and	refused	1	if f==26 or f==27 or f==31 or f==59 or f==32: return 1
-expr_calls.lsrk	11	1	or	and	refused	1	if f==26 or f==27 or f==31 or f==59 or f==32: return 1
 expr_calls.lsrk	11	1	==	!=	refused	3	if f==26 or f==27 or f==31 or f==59 or f==32: return 1
-expr_calls.lsrk	12	1	or	and	refused	1	if f==42 or f==43 or f==44: return 1
-expr_calls.lsrk	12	1	f==42 or f==43 or f==44	true	refused	2	if f==42 or f==43 or f==44: return 1
-expr_calls.lsrk	12	1	f==42 or f==43 or f==44	false	refused	2	if f==42 or f==43 or f==44: return 1
+expr_calls.lsrk	11	1	or	and	refused	1	if f==26 or f==27 or f==31 or f==59 or f==32: return 1
+expr_calls.lsrk	11	1	f==26 or f==27 or f==31 or f==59 or f==32	true	refused	1	if f==26 or f==27 or f==31 or f==59 or f==32: return 1
+expr_calls.lsrk	11	1	or	and	refused	6	if f==26 or f==27 or f==31 or f==59 or f==32: return 1
+expr_calls.lsrk	11	1	==	!=	refused	1	if f==26 or f==27 or f==31 or f==59 or f==32: return 1
+expr_calls.lsrk	11	1	or	and	refused	3	if f==26 or f==27 or f==31 or f==59 or f==32: return 1
+expr_calls.lsrk	11	1	or	and	refused	3	if f==26 or f==27 or f==31 or f==59 or f==32: return 1
+expr_calls.lsrk	11	1	==	!=	refused	3	if f==26 or f==27 or f==31 or f==59 or f==32: return 1
+expr_calls.lsrk	12	1	or	and	refused	3	if f==42 or f==43 or f==44: return 1
+expr_calls.lsrk	12	1	f==42 or f==43 or f==44	true	refused	9	if f==42 or f==43 or f==44: return 1
+expr_calls.lsrk	12	1	f==42 or f==43 or f==44	false	refused	0	if f==42 or f==43 or f==44: return 1
+expr_calls.lsrk	12	1	==	!=	refused	3	if f==42 or f==43 or f==44: return 1
 expr_calls.lsrk	12	1	==	!=	refused	1	if f==42 or f==43 or f==44: return 1
-expr_calls.lsrk	12	1	==	!=	refused	1	if f==42 or f==43 or f==44: return 1
-expr_calls.lsrk	12	1	or	and	refused	1	if f==42 or f==43 or f==44: return 1
-expr_calls.lsrk	12	1	==	!=	refused	1	if f==42 or f==43 or f==44: return 1
+expr_calls.lsrk	12	1	or	and	refused	2	if f==42 or f==43 or f==44: return 1
+expr_calls.lsrk	12	1	==	!=	refused	2	if f==42 or f==43 or f==44: return 1
 expr_calls.lsrk	17	1	!=	==	refused	1	return web_call_check(f)!=0

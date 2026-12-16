@@ -94,18 +94,8 @@ def run_group(name):
             import sample_driver
             state['sample_driver']=sample_driver.stage(cwd)
         if name=='gestures' and not group_build:
-            # Extend the isolated replay before fingerprinting. Keep the
-            # group's own tests, Rust vectors and K implementation intact.
-            guards=(root/'oracle/gesture_boundaries.lsrk').read_text()
-            # The group splits off per-file cases at section markers.
-            # The common Wasm driver calls the lead export on every run.
-            boundary=cwd/'oracle/boundary.lsrk'
-            boundary.write_bytes(guards.encode()+b'\n'+boundary.read_bytes())
-            with (cwd/'oracle/wasm.mjs').open('a') as f:
-                f.write((root/'oracle/gesture_memory.mjs').read_text())
-            state['lead_boundaries']=guards.count('pub fn test_gesture_')
-            state['lead_wasm_controls']=['normal append','allocation failure and retry',
-                                        'cue allocation failure','commit row allocation failure']
+            # Never change a group's mutation inputs to add lead probes.
+            # The independent client runs only after the group publishes.
             state['mutation_source']=seams.gesture_sample(cwd)
             env.setdefault('GESTURE_MUTATION_JOBS','2')
             # The wrapper supplies laser_motion via --extern outside Cargo's
@@ -157,10 +147,11 @@ def run_group(name):
             for stem, count in state['mutations'].items():
                 meta=state['mutation_provenance'][stem]
                 assert meta['pin']==report['compiler']
-                assert count==meta['limit']==expected['limit'] and meta['seed']==expected['seed']
+                assert count==meta['limit']==expected['limits'][stem] and meta['seed']==expected['seed']
                 state['nonrefused'].extend(row for row in replay['mutations'][stem][1:] if row.split('\t')[5]!='refused')
             if state['nonrefused']: failed.append(name)
             state['integration']=data.get('rung3')
+            state['lead_client']=seams.gesture_client(cwd,work/'gesture-client',env)
         elif name!='lead':
             # Staffing changes must neither drop an adapter nor edit its owner's checkout.
             shutil.copyfile(cwd/'evidence.json',work/name/'evidence.json')
@@ -169,9 +160,9 @@ def run_group(name):
                 'controller','differential','rung3') if key in data}
             fields={
                 'snapshot':('branches','adapter_calls','replace','fallback','controls','faults','mutations',
-                            'stock_full','adapted_full','grid_bits','extent_bits','observations','offset_documents'),
+                            'stock_full','adapted_full','grid_bits','extent_bits','observations','offset_documents','catalogue'),
                 'canvas':('full_lean','extended','worker_traces','pump_traces','entry_controls',
-                          'owner_controls','mutations','integration'),
+                          'owner_controls','mutations','integration','preflight_batches','record_lists','multi_list_batches'),
                 'text':('wire','portable','ascii','bucket_guards','owners','negative_controls','integrated',
                         'tier','link','ascii_observations','cache_observations','styled_vectors','generated_owners',
                         'generated_cache','generated_styled','generated_records','cargo_binding_trace',

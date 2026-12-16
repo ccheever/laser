@@ -1,0 +1,116 @@
+from "api.lsrk" import ks_symbols_linked, ks_stroke_parse
+from "types.lsrk" import KsGrammar, KsRowValue, KsSymbolPalette, KsBoxShadows, KsTextShadow
+
+const KS_FX_MAX_SHADOWS: u32=8
+const KS_FX_ABSENT: u32=0xffffffff
+
+// A transaction holds the tokenizer, row count, pending request,
+// current color slot and size of the interned color prefix. Only the
+// returned KsRowValue publishes the rows. A request borrows text at
+// state[11..12], first from the scheme reader and then from legacy.
+fn ks_fx_pending(code: u32) -> KsRowValue:
+	return KsRowValue(tag: KS_FX_ABSENT,payload: code,bits: 0)
+
+fn ks_fx_publish(kind,n: u32) -> KsRowValue:
+	if kind==1:
+		let boxes=KsBoxShadows(first: 0,count: n)
+		return KsRowValue(tag: 19,payload: boxes.first,bits: as_u64(boxes.count))
+	if kind==2:
+		var glyph=KS_FX_ABSENT
+		if n!=0: glyph=0
+		let text=KsTextShadow(glyph:)
+		return KsRowValue(tag: 21,payload: text.glyph,bits: as_u64(n))
+	if kind==4:
+		let palette=KsSymbolPalette(first: 0,count: n)
+		return KsRowValue(tag: 27,payload: palette.first,bits: as_u64(palette.count))
+	return KsRowValue(tag: 29,payload: 0,bits: as_u64(n))
+
+fn ks_fx_append(state: Slice[u32],edit rows: Slice[u32],tags: Slice[u32],bits: Slice[u64]) -> bool:
+	let n=state[14]
+	if n>=rows.len/10: return false
+	let at=10*n
+	for j in 0..<5: rows[at+j]=state[6+j]
+	rows[at+5]=state[11]
+	rows[at+6]=state[12]-state[11]
+	var color=KsPackedColor(tag: 8,bits: 0)
+	if state[16]!=KS_FX_ABSENT:
+		let table=KsColorTable(count: state[17])
+		color=ks_color_get(table:,tags:,payloads: bits,at: state[16])
+		if color.tag==7: return false
+	rows[at+7]=color.tag
+	rows[at+8]=as_u32(color.bits)
+	rows[at+9]=as_u32(color.bits>>32)
+	return true
+
+@export_abi
+fn ks_fx_layers(kind: u32,s: Slice[u8],start: bool,reply: KsPackedColor,edit state: Slice[u32],edit rows: Slice[u32],edit tags: Slice[u32],edit bits: Slice[u64]) -> KsRowValue:
+	facets fuel
+	return ks_fx_session(flags: 0,web: false,kind:,s:,start:,reply:,edit state:,edit rows:,edit tags:,edit bits:)
+
+@export_abi
+fn ks_fx_session(flags: u32,web: bool,kind: u32,s: Slice[u8],start: bool,reply: KsPackedColor,edit state: Slice[u32],edit rows: Slice[u32],edit tags: Slice[u32],edit bits: Slice[u64]) -> KsRowValue:
+	facets fuel
+	if state.len<18 or tags.len!=bits.len: return ks_fx_pending(21)
+	if kind<1 or kind>4: return ks_fx_pending(19)
+	var event: u32=0
+	if start:
+		state[14]=0
+		state[15]=0
+		state[16]=KS_FX_ABSENT
+		state[17]=0
+	else:
+		if state[15]==0 or state[17]>tags.len: return ks_fx_pending(22)
+		if reply.tag==7:
+			if state[15]==1:
+				state[15]=2
+				return ks_fx_pending(2)
+			event=2
+		else:
+			// A fourth palette word must still be resolved. Continue
+			// requesting colors, without storing an unpublishable suffix.
+			if kind!=4 or state[3]<=3:
+				var table=KsColorTable(count: state[17])
+				let index=ks_color_find(table:,tags:,payloads: bits,value: reply)
+				if not ks_color_valid(reply): return ks_fx_pending(22)
+				if not ks_color_set(edit table:,edit tags:,edit payloads: bits,at: index,value: reply): return ks_fx_pending(21)
+				state[16]=index
+				state[17]=table.count
+				if kind==4:
+					if not ks_fx_append(state:,edit rows:,tags:,bits:): return ks_fx_pending(21)
+					state[14]+=1
+			event=1
+		state[15]=0
+	while true:
+		var code: u32=0
+		if kind==4:
+			code=ks_symbols_linked(state: KsGrammar(flags: as_u64(flags)),web:,css: s,event:,edit words: state)
+		else if kind==3:
+			code=ks_stroke_parse(state: KsGrammar(flags: as_u64(flags)),web:,css: s,event:,edit words: state)
+		else: code=ks_fx_paint(kind:,s:,event:,edit v: state)
+		if code==0xffffffff: return ks_fx_pending(22)
+		if code==0: return ks_fx_publish(kind:,n: state[14])
+		if code==1:
+			state[15]=1
+			return ks_fx_pending(1)
+		if code!=2: return ks_fx_pending(code)
+		if state[14]>=KS_FX_MAX_SHADOWS: return ks_fx_pending(21)
+		if not ks_fx_append(state:,edit rows:,tags:,bits:): return ks_fx_pending(21)
+		state[14]+=1
+		state[16]=KS_FX_ABSENT
+		event=3
+	return ks_fx_pending(22)
+
+// Borrow a published range. Tag 8 denotes currentcolor, tag 7 an
+// invalid read. The ten words match the shared shadow projection.
+@export_abi
+fn ks_fx_layer(value: KsRowValue,rows: Slice[u32],index: u32,edit dst: Slice[u32]) -> KsPackedColor:
+	let bad=KsPackedColor(tag: 7,bits: 0)
+	if dst.len<5 or value.bits>8: return bad
+	if value.tag!=19 and value.tag!=21 and value.tag!=27 and value.tag!=29: return bad
+	var kind: u32=1
+	if value.tag==21: kind=2
+	let list=KsShadowList(kind:,status: 0,count: as_u32(value.bits),at: 0)
+	let p=ks_shadow_find(list:,rows:,index:)
+	if p==KS_FX_ABSENT: return bad
+	for j in 0..<5: dst[j]=rows[p+j]
+	return KsPackedColor(tag: rows[p+7],bits: as_u64(rows[p+8])|(as_u64(rows[p+9])<<32))

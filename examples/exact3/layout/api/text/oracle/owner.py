@@ -87,6 +87,8 @@ def witnesses():
         (37, "<", "<=", "reuse"),
         (40, "status==1", "true", "current"),
         (47, "not la_line_hold_current(hold:, arena: identity, tree:, store:)", "false", "current"),
+        (52, "op==2", "false", "current"),
+        (54, "leaf==0", "false", "missing"),
         (78, "start>", "start>=", "limits"),
         (78, "dst.len>", "dst.len>=", "paragraph"),
     ]

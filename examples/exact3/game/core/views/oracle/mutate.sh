@@ -8,7 +8,7 @@ for file in "$@"; do
     n=${VIEWS_MAX:-40}
     cat ../types.lsrk > "$PRELUDE"
     case "$file" in
-        layer.lsrk|snapshot.lsrk|scene.lsrk|directory.lsrk|pending.lsrk) ;;
+        layer.lsrk|snapshot.lsrk|scene.lsrk|directory.lsrk|pending.lsrk|reading.lsrk) ;;
         difference.lsrk)
             while IFS= read -r part; do cat "../$part"; done < deps > "$PRELUDE"
             ;;

@@ -1,0 +1,81 @@
+from "api.lsrk" import KsEnv, KsRect, KsDimension, ks_env_hooks, ks_env_hook_decode, ks_env_hook_css, ks_env_region_css, ks_env_region_substitution, ks_calc_substitution, ks_calc_environment_lookup, ks_comparison_new
+
+// Retain the initialization, strict and warned bits when linking.
+@export_abi
+fn ks_env_install(state: u32) -> u32:
+	return ks_env_hooks(state)
+
+@export_abi
+fn ks_env_wire_segment(state,kind,plus,x,y: u32) -> KsDimension:
+	return ks_env_hook_decode(state:,kind:,plus:,x:,y:)
+
+@export_abi
+fn ks_env_emit_segment(state: u32,d: KsDimension,edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return ks_env_hook_css(state:,d:,edit dst:)
+
+@export_abi
+fn ks_env_emit_regions(text: Slice[u8],edit stack: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	return ks_env_region_css(text:,edit stack:,edit dst:)
+
+// Region substitution borrows the offset table. A plain safe-area
+// term has no tree or registration. Pass only the four inset fields
+// to the calculation owner. Preserve every unrelated author value.
+@export_abi
+fn ks_env_substitute(e: KsEnv,words: Slice[u32],d: KsDimension) -> KsDimension:
+	if d.tag!=5: return ks_env_region_substitution(e:,words:,d:)
+	var fields: FixedArray[u32,36]=fixed_new()
+	for i in 0..<4: fields[i]=ks_env_inset(e:,edge: i)
+	var ctx: FixedArray[u64,5]=fixed_new()
+	var projection: FixedArray[u64,2]=fixed_new()
+	var stack: FixedArray[u64,1]=fixed_new()
+	var answer=ks_dimension_new()
+	let status=ks_calc_substitution(value: d,key: 0,pool: ks_comparison_new(),data: ctx.as_slice().take(0),ctx: ctx.as_slice(),fields: fields.as_slice(),edit projection: projection.as_mut_slice(),edit stack: stack.as_mut_slice())
+	if status!=1:
+		answer.tag=10
+		return answer
+	answer.tag=2
+	answer.aBits=f32_to_bits(f64_to_f32(f64_from_bits(stack[0])))
+	return answer
+
+// Build the calc field view in K. Only read requested local insets.
+// The high bits are diagnostic requests in edge order. Status 2
+// retains a missing leaf so the two-basis reader can keep the author.
+@export_abi
+fn ks_env_cell_tree(e: KsEnv,words: Slice[u32],grid: Slice[KsRect],tree: Slice[u64],edit fields: Slice[u32],edit projection: Slice[u64]) -> u32:
+	facets fuel
+	if tree.len==0 or tree.len%2!=0 or tree.len>projection.len: return 0
+	if fields.len<36 or fields.len%4!=0 or grid.len!=(fields.len-36)/4: return 0
+	if e.regions!=KS_ENV_MISSING:
+		if e.regions>words.len or words.len-e.regions<20: return 0
+	if e.titlebarArea!=KS_ENV_MISSING:
+		if e.titlebarArea>words.len or words.len-e.titlebarArea<4: return 0
+	let needs=ks_calc_dependencies(tree)
+	var notices: u32=0
+	for i in 0..<4:
+		fields[i]=ks_env_inset(e:,edge: i)
+		if (needs&(256<<i))!=0:
+			let value=ks_env_local_inset(e:,words:,edge: i)
+			if value>0x1ffffffff: return 0
+			if (value>>32)!=0: notices=notices|(256<<i)
+			fields[8+i]=as_u32(value)
+	fields[4]=e.cols
+	fields[5]=e.rows
+	fields[6]=0
+	fields[7]=0
+	if e.regions!=KS_ENV_MISSING:
+		fields[6]=1
+		for i in 0..<20: fields[12+i]=words[e.regions+i]
+	if e.titlebarArea!=KS_ENV_MISSING:
+		fields[7]=1
+		for i in 0..<4: fields[32+i]=words[e.titlebarArea+i]
+	for i in 0..<grid.len:
+		let at=36+4*i
+		let r=grid[i]
+		fields[at]=r.xBits
+		fields[at+1]=r.yBits
+		fields[at+2]=r.widthBits
+		fields[at+3]=r.heightBits
+	let status=ks_calc_environment_lookup(tree:,fields:,edit projection:)
+	return notices|status

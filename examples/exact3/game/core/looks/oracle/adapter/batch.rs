@@ -3,7 +3,7 @@ use crate::projection::host::Session;
 pub(crate) struct Rows {
     session: RefCell<Session>,
     // Registration assigns equal static strings a stable dense ID.
-    registration: Names,
+    registration: Catalog,
     strings: Vec<&'static str>,
     names: Names,
     table: Vec<PublicationChange>,
@@ -44,12 +44,13 @@ impl Rows {
         assert!(session.attach(0, look).unwrap());
         let mut rows = Self {
             session: RefCell::new(session),
-            registration: Names::default(),
+            registration: Catalog::new(),
             strings: Vec::new(),
             names: Names::default(),
             table: Vec::new(),
             additions: Vec::new(),
         };
+        rows.registration.freeze();
         rows.prepare();
         rows
     }

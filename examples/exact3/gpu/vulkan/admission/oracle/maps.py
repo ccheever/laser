@@ -36,3 +36,38 @@ def tables(text):
                 if self.pass.vertices.set(*slot,bound) {
 """+text[end:]
     return text+"\n"+Path("oracle/adapter/maps.in").read_text()
+
+def views(text):
+    def replace(start,end,body):
+        nonlocal text
+        a=text.index(start)
+        b=text.index(end,a)
+        text=text[:a]+body+text[b:]
+    for name,tag in [("minimums",8),("compute_minimums",31)]:
+        text=text.replace(f"    {name}: BTreeMap<u32, Minimums>",f"    {name}: MinimumTable<{tag}>")
+        text=text.replace(f"    {name}: BTreeMap::new()",f"    {name}: MinimumTable::default()")
+    replace("                    let kind = layout","                    match entry.resource",
+            "                    let kind=declaration(layout,entry.binding,4096)?;\n")
+    replace("                let size = view.attachment_size","                self.pass = Pass {",
+            "                let size=pass_size(desc.colors.len(),desc.depth.is_some(),view.attachment_size(&first),limits)?;\n")
+    replace("                let (x, y, w, h)","                    return Err(\"Vulkan viewport",
+            "                if !viewport(v,limits){\n")
+    replace("        for (&(group, slot), &minimum)","        self.sampling(pipeline, view)?;",
+            '''        if !required(self.pipeline_minimums(index),|g|view.group(g),4096)? {
+            return Err("Vulkan shader buffer binding too small; fix: bind the reflected minimum bytes".into());
+        }
+''')
+    replace("        let groups = view.layout(&pipeline.layout)?", "\n    }\n}\n\n#[cfg(test)]",
+            '''        let mut q=[0;40];
+        for (slot,_) in view.layout(&pipeline.layout)?.iter().enumerate(){
+            sample_page(&mut q,view.group(slot as u32)?,|b|Ok(match b.resource {
+                BindingResource::Sampler(s)=>(0,self.sampler(s.index).1 as u64),
+                BindingResource::Texture(v)=>{
+                    let f=view.attachment(&v)?.format;
+                    (f as u64,self.formats.optimal(cv::format(f)).as_raw() as u64)
+                }
+                BindingResource::Buffer(..)=>(0,0)
+            }))?;
+        }
+        sampled(q)''')
+    return text

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+view_owner.lsrk	23	1	following>3	true	refused	1	if following>3: return false
+view_owner.lsrk	23	1	following>3	false	refused	2	if following>3: return false
+view_owner.lsrk	23	1	>	>=	refused	2	if following>3: return false
+view_owner.lsrk	29	1	>	>=	refused	2	if start>end or end>count: return hyphens.len
+view_owner.lsrk	29	1	start>end or end>count	false	refused	4	if start>end or end>count: return hyphens.len
+view_owner.lsrk	29	1	start>end or end>count	true	refused	2	if start>end or end>count: return hyphens.len
+view_owner.lsrk	29	1	or	and	refused	2	if start>end or end>count: return hyphens.len
+view_owner.lsrk	38	1	false	true	refused	4	if base>1: return false
+view_owner.lsrk	38	1	>	>=	refused	2	if base>1: return false
+view_owner.lsrk	38	1	base>1	false	refused	1	if base>1: return false
+view_owner.lsrk	38	1	base>1	true	refused	2	if base>1: return false
+view_owner.lsrk	39	1	!=	==	refused	2	return te_level_get(rows: levels, base:, index: 0)!=te_level_get(rows: levels, base:, index: 1)
+view_owner.lsrk	43	1	not te_column_push(edit rows: columns, byte:, limit:, source_start: source, source_end: stop, style:)	false	refused	1	if not te_column_push(edit rows: columns, byte:, limit:, source_start: source, source_end: stop, style:): return 0xffffffffffffffff
+view_owner.lsrk	43	1	not te_column_push(edit rows: columns, byte:, limit:, source_start: source, source_end: stop, style:)	true	refused	2	if not te_column_push(edit rows: columns, byte:, limit:, source_start: source, source_end: stop, style:): return 0xffffffffffffffff
+view_owner.lsrk	43	1	not	(removed)	refused	2	if not te_column_push(edit rows: columns, byte:, limit:, source_start: source, source_end: stop, style:): return 0xffffffffffffffff
+view_owner.lsrk	44	1	not te_slots_append(edit rows: cells, byte:, packed:)	false	refused	2	if not te_slots_append(edit rows: cells, byte:, packed:): return 0xffffffffffffffff
+view_owner.lsrk	44	1	not	(removed)	refused	2	if not te_slots_append(edit rows: cells, byte:, packed:): return 0xffffffffffffffff
+view_owner.lsrk	44	1	not te_slots_append(edit rows: cells, byte:, packed:)	true	refused	2	if not te_slots_append(edit rows: cells, byte:, packed:): return 0xffffffffffffffff
+view_owner.lsrk	48	1	==	!=	refused	2	let flags=as_u32(te_slot_place(row: c))|(as_u32(tag==1)<<1)
+view_owner.lsrk	53	1	>	>=	refused	3	if kind>3: return false
+view_owner.lsrk	53	1	false	true	refused	3	if kind>3: return false
+view_owner.lsrk	53	1	kind>3	true	refused	2	if kind>3: return false
+view_owner.lsrk	53	1	kind>3	false	refused	2	if kind>3: return false
+view_owner.lsrk	54	1	not te_run_add(edit rows: runs, start:, end:, run: 0)	true	refused	3	if not te_run_add(edit rows: runs, start:, end:, run: 0): return false
+view_owner.lsrk	54	1	not te_run_add(edit rows: runs, start:, end:, run: 0)	false	refused	4	if not te_run_add(edit rows: runs, start:, end:, run: 0): return false
+view_owner.lsrk	54	1	not	(removed)	refused	3	if not te_run_add(edit rows: runs, start:, end:, run: 0): return false
+view_owner.lsrk	54	1	false	true	refused	3	if not te_run_add(edit rows: runs, start:, end:, run: 0): return false
+view_owner.lsrk	62	1	breaks.len==0	false	refused	4	if breaks.len==0: return 0xffffffffffffffff
+view_owner.lsrk	62	1	breaks.len==0	true	refused	2	if breaks.len==0: return 0xffffffffffffffff
+view_owner.lsrk	62	1	==	!=	refused	2	if breaks.len==0: return 0xffffffffffffffff
+view_owner.lsrk	65	1	>=	>	refused	2	if r>=runs.len: return 0xffffffffffffffff
+view_owner.lsrk	65	1	r>=runs.len	false	refused	2	if r>=runs.len: return 0xffffffffffffffff
+view_owner.lsrk	66	1	!=	==	refused	3	if mid!=0xffffffff:
+view_owner.lsrk	66	1	mid!=0xffffffff	false	refused	3	if mid!=0xffffffff:
+view_owner.lsrk	66	1	mid!=0xffffffff	true	refused	3	if mid!=0xffffffff:
+view_owner.lsrk	67	1	key<=b.byte	false	refused	2	if key<=b.byte:
+view_owner.lsrk	67	1	key<=b.byte	true	refused	2	if key<=b.byte:
+view_owner.lsrk	71	1	lo>=hi	true	refused	2	if lo>=hi:
+view_owner.lsrk	71	1	lo>=hi	false	refused	2	if lo>=hi:
+view_owner.lsrk	71	1	>=	>	refused	2	if lo>=hi:

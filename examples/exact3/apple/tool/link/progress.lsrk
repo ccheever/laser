@@ -1,0 +1,47 @@
+// Private job words are stage, next byte, outstanding end and terminal
+// status. The owner retains exactly one immutable tape until a boundary.
+// Only the returned range may be performed. Echo its end to settle it.
+@export_abi
+pub fn at_link_request(edit job: Slice[u32], tape: Slice[u8]) -> bool:
+	facets fuel
+	if job.len!=4 or job[0]>3 or job[2]!=0 or job[3]!=0: return false
+	let start=job[1]
+	if start>=tape.len or tape[start]==0: return false
+	for i in start..<tape.len:
+		if tape[i]==0:
+			job[2]=i+1
+			return true
+	return false
+
+// 0 rejects misuse without changing state. 1 continues, 2 releases the
+// tape, 3 discards unpublished work and 4 publishes the final response.
+@export_abi
+pub fn at_link_complete(edit job: Slice[u32], tape: Slice[u8], stage, end: u32, success: bool) -> u32:
+	facets fuel
+	if job.len!=4 or stage>3 or job[0]!=stage or job[3]!=0: return 0
+	if end==0 or end>tape.len or job[2]!=end or job[1]>=end-1 or tape[end-1]!=0: return 0
+	let op=tape.tail(job[1]).take(end-1-job[1])
+	let compile=stage==1 and at_link_equal(s: op, t: b"@compile")
+	let publish=stage==3 and at_link_equal(s: op, t: b"@finalize")
+	if success and (publish or compile) and end!=tape.len: return 0
+	if success and stage==3 and end==tape.len and not publish: return 0
+	job[2]=0
+	if not success:
+		job[3]=3
+		return 3
+	job[1]=end
+	if publish or compile:
+		job[3]=4
+		return 4
+	if end==tape.len:
+		job[1]=0
+		job[0]=stage+1
+		return 2
+	return 1
+
+// Rust supplies Path::extension bytes. The output is omit, library or Swift.
+@export_abi
+pub fn at_link_source_kind(ext: Slice[u8], compile_only: bool) -> u32:
+	if compile_only and at_link_equal(s: ext, t: b"a"): return 0
+	if at_link_equal(s: ext, t: b"swift"): return 2
+	return 1

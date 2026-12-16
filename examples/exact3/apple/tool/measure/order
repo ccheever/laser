@@ -18,3 +18,7 @@ vendor/toml/render.lsrk
 publish.lsrk
 text_values.lsrk
 job.lsrk
+launch_rows.lsrk
+lines.lsrk
+assess.lsrk
+revision.lsrk

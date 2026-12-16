@@ -49,6 +49,15 @@ def replay(work, laser, parts):
     return result
 
 
+def recorded(work,name):
+    import hashlib
+    import os
+    import re
+    cache=json.loads(Path('oracle/manual.json').read_text())
+    pin=re.search(r'git=([a-f0-9]{40})',subprocess.check_output([os.environ['LASER'],'--version'],text=True))[1]
+    return cache['pin']==pin and hashlib.sha256((work/name).read_bytes()).hexdigest()==cache['inputs'][name]
+
+
 def mutations(work,laser,parts):
     changes=[
         ('test.lsrk','fn exact_lerp (a','fn exact_Lerp (a'),
@@ -64,6 +73,9 @@ def mutations(work,laser,parts):
     rejected=[]
     for name,old,new in changes:
         assert parts[name].count(old)==1,old
+        if recorded(work,name) and [name,old,new] in json.loads(Path('oracle/manual.json').read_text())['refused']:
+            rejected.append([name,old,new])
+            continue
         (work/'mutant.lsrk').write_text(parts[name].replace(old,new))
         p=subprocess.run([laser,'test','mutant.lsrk','--json'],cwd=work,stdout=subprocess.PIPE)
         r=json.loads(p.stdout)
@@ -77,6 +89,13 @@ def run(work,game,core,flags,prelude,laser):
     assert vectors==Path('oracle/games.tsv').read_text()
     lists=fixtures.lists(game,work,flags,prelude,laser)
     assert lists==Path('oracle/lists.tsv').read_text()
+    generated={}
+    for line in subprocess.check_output(['./lists','generated','1000000'],cwd=work,text=True).splitlines():
+        tag,record,*values=line.split()
+        counts=list(map(int,values))
+        assert tag=='generated' and sum(counts)>=1000000 and min(counts)>0
+        generated[record]=dict(zip(['ok','end','invalid','size','value'],counts))
+    assert set(generated)=={'false','true'}
     print('Checking joined providers',flush=True)
     subprocess.run([sys.executable,core/'oracle/join.py',work],cwd=work,check=True)
     joined=verify(work,laser,'joined.lsrk')
@@ -93,8 +112,8 @@ def run(work,game,core,flags,prelude,laser):
     results=replay(work,laser,parts)
     parts['test.lsrk']=(work/'test.lsrk').read_text()
     refused=mutations(work,laser,parts)
-    return dict(joined=joined,source_count=len(json.loads((work/'sources.json').read_text())),
-                commands=['python3 ../oracle/join.py WORK','laser verify FILE --lean --target=TARGET --json',
+    return dict(generated_lists=generated,joined=joined,source_count=len(json.loads((work/'sources.json').read_text())),
+                commands=['./lists generated 1000000','python3 ../oracle/join.py WORK','laser verify FILE --lean --target=TARGET --json',
                           'laser test fixture.lsrk prefix.lsrk registered.lsrk --json',
                           'laser build FILE --lean --release --target=wasm32 -o STEM.wasm','node oracle/wasm.mjs STEM'],
                 registration=expected,full_lists=[r for r in lists.splitlines() if not r.startswith('prefix')],

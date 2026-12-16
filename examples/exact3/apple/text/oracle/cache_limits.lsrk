@@ -1,0 +1,24 @@
+
+// Two variation pairs and one feature move the paragraph's last word to
+// index 31. Exercise every integer and numeric slot independently.
+@export_abi
+pub fn test_apple_cache_key_slots() -> bool:
+	facets fuel
+	var keys: Arena[u32]=arena_new(0)
+	var key: FixedArray[u32, 32]=fixed_new()
+	if not keys.push(32): return false
+	key[12]=2
+	key[13]=1
+	for i in 0..<32:
+		if not keys.push(key[i]): return false
+	for i in 0..<32:
+		if i==12 or i==13: continue
+		let numeric=i==0 or i==3 or i==7 or i==8 or i==15 or i==17 or i==28
+		key[i]=0x80000000
+		if apple_text_same(key: key.as_slice(), keys:, slot: 0)!=numeric: return false
+		key[i]=0x7fc01234
+		keys[i+1]=0x7fc01234
+		if apple_text_same(key: key.as_slice(), keys:, slot: 0)==numeric: return false
+		key[i]=0
+		keys[i+1]=0
+	return apple_text_same(key: key.as_slice(), keys:, slot: 0)

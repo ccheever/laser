@@ -102,9 +102,9 @@ pub(super) fn check_transient_texture(d:&TextureDesc,levels:u32,lazy:bool)->Resu
 }
 
 // Preserve the iterator shape used by the unmodified whole-check tests.
-// Only K inserts, orders or combines keys. This representation has no map.
+// K inserts, orders and combines keys. The vector backs its sorted prefix.
 #[derive(Default)]
-pub(crate) struct Minimums(Vec<((u32,u32),u64)>);
+pub(crate) struct Minimums(pub(crate) Vec<((u32,u32),u64)>);
 impl<'a> IntoIterator for &'a Minimums {
     type Item=(&'a (u32,u32),&'a u64);
     type IntoIter=std::iter::Map<std::slice::Iter<'a,((u32,u32),u64)>,
@@ -113,9 +113,9 @@ impl<'a> IntoIterator for &'a Minimums {
 }
 
 pub(super) fn footprint(size:Size,format:Format,max:u64)->Result<usize,String>{
-    let mut q=[format as u64,size.width as u64,size.height as u64,max,0];
+    let mut q=[format as u64,size.width as u64,size.height as u64,max,0,usize::MAX as u64];
     if k::gv_admission_footprint(&mut q).unwrap()!=0 {return Err(explain(3,&[]));}
-    usize::try_from(q[4]).map_err(|_|explain(3,&[]))
+    Ok(q[4] as usize)
 }
 pub(super) fn binding(kind:BindingKind,offset:u64,size:u64,l:&vk::PhysicalDeviceLimits)->Result<(),String>{
     let mut q=[(kind==BindingKind::Uniform) as u64,offset,size,l.min_uniform_buffer_offset_alignment,
@@ -123,6 +123,37 @@ pub(super) fn binding(kind:BindingKind,offset:u64,size:u64,l:&vk::PhysicalDevice
     if k::gv_admission_binding(&mut q).unwrap()!=0 {return Err(explain(4,&q));}
     Ok(())
 }
+// Each borrow is one immutable set or entry. K advances the cursor,
+// validates the generation and supplies either count pairs or minimum triples.
+fn pages<T>(sets:&[&[T]],mode:u64,width:usize,encode:impl Fn(&T)->[u64;6],
+            mut emit:impl FnMut(&[u64],bool)->Result<(),String>)->Result<(),String>{
+    let stride=2+mode as usize;
+    for (i,&source) in sets.iter().enumerate(){
+        let mut tail=source;
+        loop {
+            // A Rust slice can exceed one registry. Lend consecutive
+            // windows, retaining the K totals and merge stack between them.
+            let (rows,rest)=tail.split_at(tail.len().min(u32::MAX as usize));
+            let later=!rest.is_empty() || i+1<sets.len();
+            let mut page=vec![mode,1,1,rows.len() as u64,0,0,1,0,0,later as u64];
+            loop {
+                page.truncate(10);
+                page[5]=page[4];
+                for b in rows[page[5] as usize..].iter().take(width){page.extend(encode(b));}
+                let status=k::gv_admission_reflected(&mut page).unwrap();
+                assert!(matches!(status,1|2));
+                let end=10+stride*(page[4]-page[5]) as usize;
+                emit(&page[10..end],status==2)?;
+                if page[4]==page[3]{break;}
+            }
+            if rest.is_empty(){break;}
+            tail=rest;
+        }
+    }
+    if sets.is_empty(){emit(&[],true)?;}
+    Ok(())
+}
+
 pub(super) fn layout_totals(sets:&[&[BindingLayout]],l:&vk::PhysicalDeviceLimits)->Result<(),String>{
     layout_pages(sets,l,4096)
 }
@@ -133,13 +164,9 @@ pub(crate) fn layout_pages(sets:&[&[BindingLayout]],l:&vk::PhysicalDeviceLimits,
         l.max_per_stage_descriptor_samplers,l.max_descriptor_set_uniform_buffers,
         l.max_descriptor_set_storage_buffers,l.max_descriptor_set_sampled_images,
         l.max_descriptor_set_storage_images,l.max_descriptor_set_samplers].map(u64::from));
-    let mut rows=sets.iter().flat_map(|s|s.iter()).peekable();
     let mut paged=false;
-    loop {
+    pages(sets,0,width,|b|[0,b.binding as u64,b.visibility as u64,b.kind as u64,0,0],|page,done|{
         q.truncate(34);
-        let mut page=Vec::new();
-        for e in rows.by_ref().take(width){page.extend([e.kind as u64,e.visibility as u64]);}
-        let done=rows.peek().is_none();
         let code=if done && !paged {
             q.extend(page);
             k::gv_admission_layout(&mut q).unwrap()
@@ -152,8 +179,8 @@ pub(crate) fn layout_pages(sets:&[&[BindingLayout]],l:&vk::PhysicalDeviceLimits,
             if overflow(code){q[33]-=2;k::gv_admission_counts(&mut q).unwrap()}else{code}
         };
         if code!=0{return Err(explain(4+code,&[]));}
-        if done{return Ok(());}
-    }
+        Ok(())
+    })
 }
 pub(crate) fn minimums(entries:&[&ShaderEntryReflection])->Minimums {
     minimum_pages(entries,1024)
@@ -175,24 +202,27 @@ fn merge_runs(left:Minimums,right:Minimums)->Minimums{
     dst
 }
 pub(crate) fn minimum_pages(entries:&[&ShaderEntryReflection],width:usize)->Minimums{
-    let mut rows=entries.iter().flat_map(|e|&e.bindings).peekable();
-    let mut runs=Vec::new();
-    loop {
-        let mut q=vec![];
-        for b in rows.by_ref().take(width) {
-            q.extend([b.group as u64,b.binding as u64,b.min_binding_size]);
-        }
+    let sets:Vec<_>=entries.iter().map(|e|e.bindings.as_slice()).collect();
+    let mut runs:Vec<(u64,Minimums)>=Vec::new();
+    pages(&sets,1,width,|b|[b.group as u64,b.binding as u64,b.visibility as u64,
+                           b.kind as u64,b.min_binding_size,0],|page,done|{
+        let mut q=page.to_vec();
         let count=k::gv_admission_minimums(&mut q).unwrap();
         let mut run=Minimums::from_words(&q,count as usize);
-        let mut pages=1usize;
-        while matches!(runs.last(),Some((n,_)) if *n==pages){
-            run=merge_runs(runs.pop().unwrap().1,run);
-            pages*=2;
+        let mut action=[0,1,done as u64];
+        loop {
+            action[0]=runs.last().map_or(0,|r|r.0);
+            match k::gv_admission_runs(&mut action).unwrap(){
+                1=>run=merge_runs(runs.pop().unwrap().1,run),
+                2=>break,
+                _=>panic!("invalid minimum run")
+            }
         }
-        runs.push((pages,run));
-        if rows.peek().is_none(){break;}
-    }
-    runs.into_iter().map(|(_,r)|r).reduce(merge_runs).unwrap()
+        runs.push((action[1],run));
+        Ok(())
+    }).unwrap();
+    assert_eq!(runs.len(),1);
+    runs.pop().unwrap().1
 }
 impl Minimums {
     pub(super) fn from_words(q:&[u64],count:usize)->Self {

@@ -163,6 +163,7 @@ impl Plan {
                 &[8, 64, 64 + self.payload],
                 n,
                 &mut vec![0; 12 + 8 * self.header.len()],
+                &mut vec![0; src.len()],
                 &mut bytes,
             )
             .unwrap();
@@ -1088,8 +1089,9 @@ fn windows(r: &mut Stream) -> u32 {
                 };
             }
         }
+        let mut order = [0u8; 64];
         let got = gc::gc_engine_window(
-            &sides[0], &sides[1], &stamps[0], &stamps[1], since, first, excess, every,
+            &sides[0], &sides[1], &stamps[0], &stamps[1], since, first, excess, every, &mut order,
         )
         .unwrap();
         assert_eq!(
@@ -1102,6 +1104,8 @@ fn windows(r: &mut Stream) -> u32 {
             ),
             "case {i}"
         );
+        assert!(order[..got.count as usize].iter().copied().eq(
+            (0..64u8).filter(|&j| changed & (1u64 << j) != 0)), "case {i} {sides:?} {stamps:?}");
         positive += u32::from(changed != 0);
     }
     positive

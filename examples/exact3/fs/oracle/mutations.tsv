@@ -118,3 +118,5 @@ private_stat_charge	G constant stat charge	return n+efs_digits(size)+efs_digits(
 private_copy_root	D1 and D3 destination before source	if efs_reach_next(to.tail(efs_offset(to)))==0: return 9	if false: return 9
 private_doc_notdir	D2 lost directory kind	kind>=7 and kind<=9	kind>=8 and kind<=9
 private_directory_charge	D4 directory equality	n>left: return efs_MAX	n>=left: return efs_MAX
+private_exhausted_prefix	X3 path exhausted	if right==0: return false	if right==0: return true
+private_descending_guard	X5 left balance	left<=right+1	left<=right+2

@@ -173,17 +173,23 @@ unsafe fn dispatch(
     let mut digest = [0; 32];
     let bad = data.bad() | (blob.bad() << 1) | (path.bad() << 2);
     let live = h.session.is_some();
-    let request = ad_step(
-        op,
-        live,
-        bad,
-        data.bytes(),
-        blob.bytes(),
-        path.bytes(),
-        &mut manifest,
-        &mut digest,
-    )
-    .unwrap();
+    let mut diagnostic = [0; 96];
+    let mut document = AdDocument::default();
+    let request = match op {
+        4 | 7 => {
+            let bytes = data.bytes();
+            document.size = bytes.len() as u64;
+            loop {
+                let start = document.offset as usize;
+                let n = ad_window(document.size - document.offset).unwrap() as usize;
+                let action = ad_document(op, live, bad, time, &mut document,
+                    &bytes[start..start+n], &mut diagnostic).unwrap();
+                if action != 15 { break action; }
+            }
+        }
+        _ => ad_step(op, live, bad, data.bytes(), blob.bytes(), path.bytes(),
+                     &mut manifest, &mut digest).unwrap(),
+    };
     let id = ReleaseId {
         sequence: time,
         manifest_sha256: manifest,
@@ -193,6 +199,7 @@ unsafe fn dispatch(
             clear(output);
             return false;
         }
+        16 => Err(String::from_utf8(diagnostic[..document.error as usize].to_vec()).unwrap()),
         50 => {
             let file = File::open(path.text());
             match ad_file(live, file.is_ok()).unwrap() {

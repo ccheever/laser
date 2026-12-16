@@ -1,0 +1,35 @@
+from "rows.lsrk" import SliceMover, SlicePoint
+from "engine.lsrk" import slice_run, slice_step
+
+fn slice_same(a, b: u32) -> bool:
+	return a==b or ((a&2147483647)>2139095040 and (b&2147483647)>2139095040)
+
+fn slice_check(rows: Slice[SliceMover], expected: Slice[u8]) -> bool:
+	if expected.len!=25*rows.len: return false
+	for i in 0..<rows.len:
+		let p=25*i
+		let row=rows[i]
+		if not slice_same(a: f32_to_bits(row.position.x), b: expected.read_u32_le(p)): return false
+		if not slice_same(a: f32_to_bits(row.position.y), b: expected.read_u32_le(p+4)): return false
+		if not slice_same(a: f32_to_bits(row.velocity.x), b: expected.read_u32_le(p+8)): return false
+		if not slice_same(a: f32_to_bits(row.velocity.y), b: expected.read_u32_le(p+12)): return false
+		if not slice_same(a: f32_to_bits(row.reach), b: expected.read_u32_le(p+16)): return false
+		if not slice_same(a: f32_to_bits(row.phase), b: expected.read_u32_le(p+20)): return false
+		if row.drifts!=as_u32(expected[p+24]): return false
+	return true
+
+fn slice_edge(bits, at: u32, seed: u64, crossed: u32, expected: Slice[u8]) -> bool:
+	var v: FixedArray[f32, 8]=fixed_new()
+	v[0]=1.0
+	v[1]=-1.0
+	v[2]=1.0
+	v[3]=-1.0
+	if at==8:
+		v[0]=0.0
+		v[1]=0.0
+		v[4]=f32_from_bits(bits)
+	else: v[at]=f32_from_bits(bits)
+	var rows: FixedArray[SliceMover, 1]=fixed_new()
+	rows[0]=SliceMover(position: SlicePoint(x: v[0], y: v[1]), velocity: SlicePoint(x: v[2], y: v[3]), reach: v[4], phase: v[5], drifts: 1)
+	let n=slice_step(edit rows: rows.as_mut_slice(), seed:, tick: 0, extra: 0, stream_fault: false, wind: SlicePoint(x: v[6], y: v[7]))
+	return n==crossed and slice_check(rows: rows.as_slice(), expected:)

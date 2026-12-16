@@ -2,6 +2,8 @@
 from pathlib import Path
 import csv,os,sys,hashlib,json
 from collections import Counter
+from sweep_inputs import fingerprint
+current=fingerprint()
 
 folder=Path(os.environ['TMPDIR'])
 with Path('mutation-survivors.tsv').open() as f:
@@ -33,7 +35,7 @@ for source in sorted(Path('.').glob('*.lsrk')):
             key=(name,r['line'],r['was']+' to '+r['became'])
             seen.add(key)
             if key not in reasons: unexplained.append(key)
-    report[name]=dict(compiler=os.environ['LASER_PIN'],source_sha256=digest,
+    report[name]=dict(inputs_sha256=current,compiler=os.environ['LASER_PIN'],source_sha256=digest,
         seeded=len(rows),refused=counts['refused'],survived=counts['SURVIVED'],
         timeout=len(rows)-counts['refused']-counts['SURVIVED'])
 totals={k:sum(r[k] for r in report.values()) for k in ('seeded','refused','survived','timeout')}

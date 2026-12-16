@@ -2,11 +2,9 @@
 import json
 import os
 import re
-import subprocess
 import shutil
+import subprocess
 import sys
-import tempfile
-from pathlib import Path
 
 from assembly import assemble
 
@@ -17,7 +15,19 @@ def joined(root, target, report, run, sha):
     tmp.mkdir(exist_ok=True)
     third = report['rungs']['3']
     third.update(status='failed', passed=False)
-    third['source_sha256'] = sha(assemble(root, work).encode())
+    source = assemble(root, work)
+    # Mirror storage/oracle/graph.py until the lead stages its imports.
+    imports = (root/'storage/imports.lsrk').read_text()
+    for name in ('parent', 'complete', 'index'):
+        module = 'xtc_' + name + '.lsrk'
+        if f'"{module}"' not in source:
+            shutil.copyfile(root/'shared'/name/module, work/module)
+            line, = [line for line in imports.splitlines() if f'"{module}"' in line]
+            source = line + '\n' + source
+    (work/'xtc.lsrk').write_text(source)
+    third['source_sha256'] = sha(source.encode())
+    third['modules'] = {name: sha((work/name).read_bytes())
+                        for name in re.findall(r'from "([^"]+)" import', source)}
     laser = os.environ['LASER']
     run(3, [laser, 'verify', 'xtc.lsrk', '--lean'], directory=work)
     build = run(3, [laser, 'build', 'xtc.lsrk', '--release', '--lean',
@@ -29,37 +39,14 @@ def joined(root, target, report, run, sha):
     env.setdefault('XTC_SESSION_TMP', str(target.parent))
     env.setdefault('CARGO_PROFILE_DEV_DEBUG', '0')
     env.setdefault('CARGO_PROFILE_TEST_DEBUG', '0')
-    adapter = root / 'oracle/adapter/run.py'
-    # The archive suite enumerates tracked inputs using git ls-files.
-    # An exported pin has no index. Supply the same scratch index as
-    # the overlay while keeping unmodified stock sources and bindings.
-    original = Path(env['RUST_TREE']).resolve()
-    with tempfile.TemporaryDirectory(dir=tmp) as folder:
-        third['scratch_index'] = not (original/'.git').exists()
-        if third['scratch_index']:
-            tree = Path(folder)/'stock'
-            shutil.copytree(original, tree, symlinks=True, copy_function=shutil.copy,
-                            ignore=shutil.ignore_patterns('.git', 'target', '__pycache__'))
-            run(3, ['git', 'init', '-q'], directory=tree)
-            run(3, ['git', 'add', '-f', '.'], directory=tree)
-            env['RUST_TREE'] = str(tree)
-            # archive.rs embeds CARGO_MANIFEST_DIR. A build shared with
-            # another export can otherwise launch that export's pack_test.py.
-            cmd = ['cargo', 'test', '--offline', '--locked', '--no-run',
-                   '-p', 'exact-toolchain', '--test', 'archive', '--message-format=json']
-            build = subprocess.run(cmd, cwd=tree, env=env, capture_output=True, text=True)
-            third['commands'].append(dict(command=' '.join(cmd), exit=build.returncode))
-            if build.returncode:
-                raise RuntimeError(build.stderr[-1200:])
-            artifacts = [json.loads(line) for line in build.stdout.splitlines()]
-            exe, = [Path(r['executable']) for r in artifacts if r.get('executable')
-                    and r['target']['name']=='archive' and 'test' in r['target']['kind']]
-            if os.fsencode(tree/'toolchain') not in exe.read_bytes():
-                raise RuntimeError('stock archive executable did not embed this scratch manifest')
-            third['stock_manifest_checked'] = True
-        result = subprocess.run([sys.executable, '-B', adapter, 'exact-cli'], cwd=work,
-                                capture_output=True, text=True, env=env)
-    third['commands'].append(dict(command='python3 -B $CRATE/oracle/adapter/run.py exact-cli',
+    adapter = root / 'transport/oracle/joined_adapter.py'
+    third['shared_driver_sha256'] = sha((root/'oracle/adapter/run.py').read_bytes())
+    third['shared_audit_sha256'] = sha((root/'oracle/adapter/audit.py').read_bytes())
+    # The shared driver indexes both trees and gives stock a fresh target.
+    third['scratch_index'] = True
+    result = subprocess.run([sys.executable, '-B', adapter, 'exact-cli'], cwd=work,
+                            capture_output=True, text=True, env=env, timeout=7200)
+    third['commands'].append(dict(command='python3 -B $CRATE/transport/oracle/joined_adapter.py exact-cli',
                                   exit=result.returncode, adapter_sha256=sha(adapter.read_bytes())))
     exports = set(re.findall(r'@export_abi\s+pub fn (xtc_\w+)\(',
                   '\n'.join(p.read_text() for p in (root / 'transport').glob('*.lsrk'))))

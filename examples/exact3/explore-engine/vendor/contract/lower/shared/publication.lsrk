@@ -1,0 +1,107 @@
+from "publish_ops.lsrk" import cl_sharing_region, cl_sharing_registry, cl_sharing_receipt, cl_svg_constant_children, cl_svg_hoist
+
+// One private builder transaction per when, each or match. Every
+// provider returns a non-reserved handle, including unit results.
+// Action 0 completes. All ones aborts and invalidates every handle.
+pub record ClRegionReceipt:
+  generation: u64
+  builder: u32
+  kind: u32
+  origin: bool
+  sites: bool
+  route: bool
+  index: u32
+  action: u32
+  subject: u32
+  inner: u32
+  key: u32
+  region: u32
+  association: u32
+  site: u32
+  first: u32
+  second: u32
+  restore: u32
+
+pub fn cl_publication_region(generation: u64, builder, kind: u32, origin, sites, route: bool) -> ClRegionReceipt:
+  facets fuel
+  requires builder<4294967295 and kind<=2
+  let none: u32=4294967295
+  var jobs: FixedArray[u32,9]=fixed_new()
+  let n=cl_sharing_region(kind:, origin:, sites:, route:, edit jobs: jobs.as_mut_slice())
+  var action=none
+  if n>0 and n<=9: action=jobs[0]
+  return ClRegionReceipt(generation:, builder:, kind:, origin:, sites:, route:, index: 0, action:, subject: none, inner: none, key: none, region: none, association: none, site: none, first: none, second: none, restore: none)
+
+pub fn cl_publication_reply(edit job: ClRegionReceipt, generation: u64, builder, action, handle: u32) -> bool:
+  facets fuel
+  if job.generation!=generation or job.builder!=builder or job.action!=action: return false
+  if action==0 or action>18: return false
+  var jobs: FixedArray[u32,9]=fixed_new()
+  let n=cl_sharing_region(kind: job.kind, origin: job.origin, sites: job.sites, route: job.route, edit jobs: jobs.as_mut_slice())
+  if n>9 or job.index>=n or jobs[job.index]!=action: return false
+  if handle==4294967295:
+    job.action=4294967295
+    return true
+  if action<=3: job.subject=handle
+  else if action==4: job.inner=handle
+  else if action<=7: job.key=handle
+  else if action<=10: job.region=handle
+  else if action==11: job.association=handle
+  else if action==12: job.site=handle
+  else if action<=15: job.first=handle
+  else if action==16: job.second=handle
+  else: job.restore=handle
+  job.index+=1
+  job.action=0
+  if job.index<n: job.action=jobs[job.index]
+  return true
+
+// The registry includes every expansion and thunk owner. The first
+// result word is the high water mark for lookup probes, never an arm.
+// Both graphics operations can suspend at a missing condition.
+pub fn cl_publication_svg(text: Slice[u8], nodes, owners, table, replies: Slice[u32], hoist: bool, edit order, edit registry, edit stack, edit folded, edit dst: Slice[u32]) -> u32:
+  facets fuel
+  let n=cl_sharing_registry(owners:, table:, edit order:, edit result: registry)
+  if n==4294967295: return 5
+  let arms=registry.take(n).tail(1)
+  if hoist:
+    return cl_svg_hoist(text:, nodes:, owners: arms, replies:, edit stack:, edit folded:, edit dst:)
+  return cl_svg_constant_children(text:, nodes:, owners: arms, replies:, edit stack:, edit dst:)
+
+// Publish after code, derive, unsettled owner and optional site have
+// all been admitted in the same private builder. State and result rows
+// live with that builder, as do the component cache and stack loans.
+pub record ClThunkReceipt:
+  generation: u64
+  builder: u32
+  thunk: u32
+  derive: u32
+  ty: u32
+  body: u32
+  site: u32
+
+// 0 enter, 1 commit, 2 cancel. On a hit state[3] names an existing
+// typed result. On allocation failure (2) retry the active transaction
+// or cancel it. A malformed completion (5) never publishes a new row.
+pub fn cl_publication_thunk(edit rows: Arena[ClThunkReceipt], edit cache, edit stack, edit state, edit types: Slice[u32], generation: u64, builder, op, arm, instance: u32, item: ClThunkReceipt) -> u32:
+  facets fuel
+  requires builder<4294967295
+  if item.generation!=generation or item.builder!=builder or op>2: return 5
+  if rows.len>0:
+    let first=rows.at(0)
+    if first.generation!=generation or first.builder!=builder: return 5
+  if state.len<4: return 2
+  let previous=state[2]
+  if op==1:
+    if item.derive==4294967295 or item.ty==4294967295 or item.body==4294967295: return 5
+    if not rows.push(item): return 2
+    state[2]=item.derive
+  let status=cl_sharing_receipt(edit cache:, edit stack:, edit state:, edit types:, op:, id: item.thunk, arm:, instance:, count: rows.len)
+  if status!=1:
+    if op==1:
+      state[2]=previous
+      rows.pop()
+    return status
+  let receipt=rows.at(state[3])
+  if receipt.thunk!=item.thunk or receipt.derive!=state[2]: return 5
+  return 1

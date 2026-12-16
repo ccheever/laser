@@ -1,0 +1,81 @@
+// The open game lends the complete source directory before any maker runs.
+@export_abi
+pub fn gc_content_start_budget(source: bool, rows, plan, starts, pending: Slice[u64], edit seen: Slice[u8]) -> u32:
+	facets fuel
+	return gc_initialised_check(source: as_u64(source), rows:, plan:, starts:, pending:, edit seen:)
+
+// Project a borrowed live slot. The capture operation acquires its own
+// claim. On admission the live projection must be refreshed before use.
+fn gc_content_capture_row(item: GcSealedSlot) -> GcCaptureRow:
+	return GcCaptureRow(item: GcHistoryResource(root: item.value, revision: item.revision, digest: item.digest), content: true, hashed: true)
+
+fn gc_content_observe_blob(edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], item: GcSealedSlot, edit sample: Slice[u64]) -> bool:
+	let r=gc_seal_read(edit cells:, item:, schema: 1, slot: 0, id: item.value.kind)
+	if not r.ready or sample.len<3: return false
+	var sum: u64=0
+	for i in 0..<r.size: sum=sum*%257+%as_u64(bytes.at(r.start+i))
+	sample[0]=item.digest
+	sample[1]=as_u64(r.size)
+	sample[2]=sum
+	return true
+
+// The lifecycle game's supplied Blob. Load one active and one pending
+// resource, retain a checkpoint, advance through the edit, then restore.
+// The caller lends the original save and the pending input triple.
+@export_abi
+pub fn gc_content_restore_blob(id: u64, save, first, second: Slice[u8], pending: Slice[u64], edit storage, edit scratch: Slice[u8], edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if pending.len!=3 or dst.len!=10: return 8
+	var entries: Arena[GcParsedEntry]=arena_new(0)
+	var nodes: FixedArray[u64, 512]=fixed_new()
+	var triples: FixedArray[u32, 96]=fixed_new()
+	let parsed=gc_parsed_read(src: save, scan: false, edit triples: triples.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit entries:)
+	if parsed.code!=0 or parsed.sealed!=1: return 8
+	var dir: FixedArray[u64, 12]=fixed_new()
+	let rows=dir.as_mut_slice()
+	let a=gc_content_add(edit rows:, edit storage:, count: 0, used: 0, bytes: first)
+	if a.code!=0: return a.code
+	var count=a.count
+	if second.len!=0:
+		let b=gc_content_add(edit rows:, edit storage:, count:, used: a.first, bytes: second)
+		if b.code!=0: return b.code
+		count=b.count
+	var spec: FixedArray[u64, 6]=fixed_new()
+	if not gc_registration_supplied(edit plan: spec.as_mut_slice(), id:, slot: 0, codec: 11, resolver: 0): return 8
+	var starts: FixedArray[u64, 2]=fixed_new()
+	var directory: FixedArray[u64, 10]=fixed_new()
+	var computed: FixedArray[u8, 1]=fixed_new()
+	var seen: FixedArray[u8, 2]=fixed_new()
+	var candidate=gc_loadcontent_prepare(parsed:, edit entries:, edit starts: starts.as_mut_slice(), plan: spec.as_slice(), rows: rows.take(6*count), storage:, argument: 0, setup: 0, source: 1, pending:, edit table: directory.as_mut_slice(), edit computed: computed.as_mut_slice(), edit temporary: scratch, edit seen: seen.as_mut_slice())
+	if candidate.code!=0: return candidate.code
+	var pool=gc_payload_pool(storage.len)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var slots: Arena[GcSealedSlot]=arena_new(0)
+	var live=gc_initialised_install(edit candidate:, schema: 1, source: 1, table: directory.as_slice(), plan: spec.as_slice(), storage:, computed: computed.as_slice(), edit pool:, edit cells:, edit bytes:, edit slots:)
+	if not live.ready or live.session.pending!=1: return 8
+	var current: Arena[GcCaptureRow]=arena_new(0)
+	var saved: Arena[GcCaptureRow]=arena_new(0)
+	var moves: Arena[GcCaptureMove]=arena_new(0)
+	var capture=gc_captured_empty()
+	var held=gc_captured_empty()
+	if not current.push(gc_content_capture_row(item: slots.at(0))): return 8
+	if not gc_captured_hold(edit pool:, edit cells:, edit bytes:, schema: 1, edit live: current, edit capture:, edit saved:): return 8
+	if not gc_content_observe_blob(edit cells:, edit bytes:, item: slots.at(0), edit sample: dst): return 8
+	if gc_initialised_step(edit live:, tick: pending[0], revision: 1, table: directory.as_slice(), edit pool:, edit cells:, edit bytes:, edit slots:)!=2: return 8
+	var item=slots.at(0)
+	if not gc_content_observe_blob(edit cells:, edit bytes:, item:, edit sample: dst.tail_mut(3)): return 8
+	current[0]=gc_content_capture_row(item:)
+	if not gc_captured_restore(edit pool:, edit cells:, edit bytes:, schema: 1, edit live: current, capture:, edit saved:, edit moves:, edit held:, revision: 2): return 8
+	let restored=current.at(0)
+	item.value=restored.item.root
+	item.digest=restored.item.digest
+	item.revision=restored.item.revision
+	slots[0]=item
+	if not gc_captured_finish(edit pool:, edit cells:, edit bytes:, edit held:, edit moves:): return 8
+	if not gc_captured_drop(edit pool:, edit cells:, edit bytes:, edit capture:, edit saved:): return 8
+	if not gc_content_observe_blob(edit cells:, edit bytes:, item:, edit sample: dst.tail_mut(6)): return 8
+	dst[9]=live.session.work.resolutions
+	if not gc_seal_release(edit pool:, edit cells:, edit bytes:, edit item:): return 8
+	if pool.used!=0: return 8
+	return 0

@@ -1,5 +1,6 @@
 """Compare actual adapter returns against the separately linked stock crate."""
 import json
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -21,6 +22,7 @@ def exercise(rust, work, tree, abi, parts):
     # return even if the mutated path itself completes successfully.
     changes = {
         'let action = handle(k.borrow_mut().evaluate': 'if crate::fault("skip-eval") { return Ok(Value::Unit); }',
+        'let at = handle.checked_sub(1)? as usize;': 'if crate::fault("replace-visit") { return None; }',
         'let pk = pk.unwrap();': 'if crate::fault("replace-lookup") { return Ok(Value::NONE); }',
     }
     for marker, before in changes.items():
@@ -34,6 +36,9 @@ def exercise(rust, work, tree, abi, parts):
     text = builder.read_text()
     marker = 'let result=self.eval.eval_in(self.plan, b.expr, Some((&self.sites,frames)));'
     assert text.count(marker) == 1
+    cap = 'snapshot_abi::builder::ce_snapshot_list_cap(items.len() as u32).unwrap() as usize'
+    assert text.count(cap)==1
+    text = text.replace(cap, 'if crate::fault("skip-cap") { items.len() } else { '+cap+' }')
     builder.write_text(text.replace(marker, """
         let result = if crate::fault("skip-binding") {
             Err("binding did not run".into())
@@ -41,9 +46,25 @@ def exercise(rust, work, tree, abi, parts):
             let value = self.eval.eval_in(self.plan,b.expr,Some((&self.sites,frames)));
             if crate::fault("replace-binding") { Ok(Value::Unit) } else { value }
         };"""))
-    (src/'bindings.rs').write_text(''.join(
-        f'pub mod {part} {{ include!({json.dumps(str(abi / ("snapshot_"+part+".rs")))}); }}\n'
-        for part in parts))
+    # Copy the actual generated bindings and observe successful K returns.
+    # Read the required boundary per method from the comparison calls.
+    probes = dict(re.findall(r'compare_k!\(\s*(\w+),\s*(\w+),', (src/'compare_eval.rs').read_text()))
+    assert probes
+    remaining = set(probes.values())
+    modules = []
+    for part in parts:
+        text = (abi/('snapshot_'+part+'.rs')).read_text()
+        for entry in sorted(remaining):
+            pattern = (r'(?m)^( *)pub fn (?:r#)?'+entry+r'\(.*\{\n'
+                       r'(?:\1    .*\n)*?\1    (?:LaserError::from_status|status)\(.*\)\?;\n')
+            text, n = re.subn(pattern, lambda m: m[0]+f'    crate::observed("{entry}");\n', text)
+            if n:
+                assert n == 1
+                remaining.remove(entry)
+        (src/('abi_'+part+'.rs')).write_text(text)
+        modules.append(f'pub mod {part} {{ include!("abi_{part}.rs"); }}\n')
+    assert not remaining, remaining
+    (src/'bindings.rs').write_text(''.join(modules))
     cmd = ['cargo','test','--offline','--locked','-p','exact-core-engine','--features','development',
            '--lib','--no-run','--message-format=json']
     data = subprocess.check_output(cmd, cwd=rust, text=True)
@@ -62,11 +83,16 @@ def exercise(rust, work, tree, abi, parts):
     count = int(subprocess.check_output([binary], cwd=cwd, text=True))
     assert count > 0
     refused = []
-    for fault in ('skip-eval','replace-lookup','skip-run','skip-binding','replace-binding'):
+    for fault in ('skip-eval','replace-lookup','skip-run','skip-binding','replace-binding','replace-visit','skip-cap'):
         result = subprocess.run([binary,fault], cwd=cwd, capture_output=True, text=True)
         assert result.returncode and 'stock mismatch at' in result.stderr, (fault,result.stderr)
         refused.append(fault)
-    report = dict(comparisons=count, refused=refused,
+    bypassed = []
+    for method in sorted(probes):
+        result = subprocess.run([binary,'stock-'+method], cwd=cwd, capture_output=True, text=True)
+        assert result.returncode and 'K bypass at '+method in result.stderr, (method,result.stderr)
+        bypassed.append(method)
+    report = dict(comparisons=count, refused=refused, stock_bypasses_refused=bypassed,
                   command='rustc --edition=2021 compare_eval.rs with stock artifacts and generated bindings')
     print('Evaluation ABI', report, flush=True)
     return report

@@ -1,0 +1,9 @@
+
+
+pub fn test_cli_fe_retained_bad_paths() -> bool:
+	var req: FixedArray[u64,9]=fixed_new()
+	var log: FixedArray[u64,9]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	if cli_owned_kept(paths: b"\x01\x00\x00\x00\xff",split: 5,whole: true,session: 0,generation: 0,log: log.as_slice().take(0),edit request: req.as_mut_slice(),edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_owned_kept(paths: b"",split: 0,whole: false,session: 0,generation: 0,log: log.as_slice(),edit request: req.as_mut_slice(),edit dst: dst.as_mut_slice())!=-6: return false
+	return cli_owned_kept(paths: b"",split: 0,whole: false,session: 0,generation: 0,log: log.as_slice().take(0),edit request: req.as_mut_slice(),edit dst: dst.as_mut_slice())==1

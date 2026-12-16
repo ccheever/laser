@@ -29,6 +29,17 @@ def verify_base():
             newest=max(x for x in snapshots.iterdir() if x.is_dir() and x.name.isdecimal())
             assert path.read_bytes()==(newest/path.name).read_bytes(),path
         print(path,'matches snapshot',newest.name if snapshots.is_dir() else path.parent.name,flush=True)
+    game_files=json.loads(Path('oracle/game.json').read_text())
+    vendor=Path('vendor/game')
+    paths=sorted(p for p in vendor.rglob('*') if p.is_file())
+    assert set(map(str,paths))==set(game_files), 'game vendor inventory changed'
+    for path in paths:
+        data=path.read_bytes()
+        assert hashlib.sha256(data).hexdigest()==game_files[str(path)],path
+        provider=here.parent/path.relative_to(vendor)
+        if provider.is_file() or (here.parents[1]/'PORTING.md').is_file():
+            assert provider.read_bytes()==data, f'stale {path} vs {provider}'
+    print('Verified',len(paths),'game files against manifest and available providers',flush=True)
     return manifest
 
 laser=shutil.which(os.environ['LASER'])
@@ -40,6 +51,7 @@ def pin(file,env):
         return path.read_text().strip()
     return os.environ[env]
 e=dict(host=platform.platform(),commands=[],base=verify_base())
+e['vendor_game_sha256']=hashlib.sha256(Path('oracle/game.json').read_bytes()).hexdigest()
 def run(*args,cwd=here,negative=False):
     args=list(map(str,args))
     cmd=shlex.join(args)
@@ -94,14 +106,21 @@ wasm=shutil.which('wasm-ld') is not None
 if not wasm:
     e['wasm_skip']='Laser wasm32 link skipped: wasm-ld not on PATH'
     print(e['wasm_skip'],flush=True)
+# Mirror game/math/build.sh --tie in the expander and the library.
+arch=run('clang','-dumpmachine').strip().split('-')[0]
+assert arch in ('arm64','aarch64','x86_64','amd64'),arch
+right=arch in ('x86_64','amd64')
+e['gm_right_tie']=right
+tie='const GM_RIGHT_TIE: bool='+str(right).lower()+'\n'
 if wasm and sys.argv[1:] not in (['replay'],['wasm-replay']):
     expand=s/'expand.lsrk'
-    expand.write_text('\n'.join(joined(Path('vendor/game',n)) for n in ['../base/007/text.lsrk','../base/007/fields.lsrk','../base/007/number.lsrk','data/text.lsrk','math/types.lsrk','math/shader_fns.lsrk','math/shaders/expand.lsrk']))
+    expand.write_text(tie+'\n'.join(joined(Path('vendor/game',n)) for n in ['../base/007/text.lsrk','../base/007/fields.lsrk','../base/007/number.lsrk','data/text.lsrk','math/types.lsrk','math/shader_fns.lsrk','math/shaders/expand.lsrk']))
     audit(expand.read_text())
     run(laser,'build',expand,'--lean','--release','--target=wasm32','-o',s/'expand.wasm',cwd=s)
     run('node','oracle/expand.mjs')
     assert (s/'definitions.lsrk').read_bytes()==Path('definitions.lsrk').read_bytes()
 body='\n'.join(joined(Path(p)) for p in Path('modules').read_text().split())
+body=body.replace('\n','\n'+tie,1)  # keep the rows import first
 rows=Path('rows.lsrk').read_bytes()
 (s/'rows.lsrk').write_bytes(rows)
 e['rows_sha256']=hashlib.sha256(rows).hexdigest()
@@ -193,13 +212,34 @@ if wasm:
     run('node','oracle/wasm.mjs')
     e['wasm_passed']=len(vectors)
     e['wasm_total_passed']=r['passed']
+# Stop at the first mismatch. Only a successfully compiled suite with a
+# failing K result counts. Tool, linker and JS errors still abort the check.
+def first_failure(code):
+    tests.write_text(code+'\n'+suite)
+    run(laser,'build',tests,'--dev','--lean','--target=wasm32','-o',s/'fault.wasm',cwd=s)
+    status,index=json.loads(run('node','oracle/fault.mjs'))
+    if status: return {'trap':status}
+    assert 0<=index<=e['three_arm_passed'],index
+    if index: return {'case':index}
+    return None
+
+if wasm: assert first_failure(body) is None
 e['mutations']=[]
+e['mutation_witnesses']=[]
 for line in Path('oracle/mutations.tsv').read_text().splitlines():
     before,after=line.split('\t')
     assert before in body
-    r=test(body.replace(before,after,1),True)
-    assert r.get('failed',0)>0,(line,str(r)[:500])
-    e['mutations'].append([before,after,r['failed']])
+    changed=body.replace(before,after,1)
+    witness=first_failure(changed) if wasm else None
+    if witness:
+        failed=1
+    else:
+        r=test(changed,True)
+        assert r.get('failed',0)>0,(line,str(r)[:500])
+        failed=r['failed']
+        witness={'native_failures':failed}
+    e['mutations'].append([before,after,failed])
+    e['mutation_witnesses'].append(witness)
 tests.write_text(body+'\n'+suite)
 if Path('oracle/adapter/run.py').exists():
     result=run('python3','oracle/adapter/run.py')

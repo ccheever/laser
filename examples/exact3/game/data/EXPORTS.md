@@ -8,10 +8,15 @@ by name, and import each record from
 published name keeps its layout. A changed layout gets a new name.
 
 [shared/vendor.py](shared/vendor.py) generates `shapes.lsrk`,
-`values.lsrk`, `sort.lsrk`, `diagnostics.lsrk` and `fields.lsrk` from the hand-written API in
+`migrate.lsrk`, `values.lsrk`, `sort.lsrk`, `diagnostics.lsrk` and `fields.lsrk` from the hand-written API in
 [shared/api](shared/api), followed by private copies of the crate
 declarations that API reaches. Only `gds_*` functions and `Gds*`
-records are public. A consumer can therefore also join the crate's
+records are public, with the `gdsm_*` functions of `migrate.lsrk`,
+which `shapes.lsrk` imports. Since the audit of 2026-12-15 the
+evolution and conversion code lives in `migrate.lsrk`, so every module
+stays under PORTING.md's 1,500 lines. Copy `migrate.lsrk` beside
+`shapes.lsrk`. Call the `gds_shape_*` names as before; the `gdsm_*`
+names are not an interface. A consumer can therefore also join the crate's
 `gd_*` files, as game/core does, and keep one public name for each
 declaration. [shared/check.sh](shared/check.sh) regenerates every
 module and byte-compares it with the committed copy. It then runs
@@ -62,7 +67,7 @@ entry per node: a `u32` length followed by the bytes. A default may be
 | Operation | Contract |
 |---|---|
 | gds_graph | An empty graph. |
-| gds_shape_decode | `Shape::decode` from the front of src, as a save header holds it. The result has no names, capacities, retired tags or defaults. read is the number of bytes consumed. Refusals match Rust, including nesting over 64 and repeated tags. |
+| gds_shape_decode | `Shape::decode` from the front of src, as a save header holds it. The result has no names, capacities, retired tags or defaults. read is the number of bytes consumed. Refusals match Rust, including nesting over 64 and repeated tags. Code 8 asks for a header (12 words) and eight words for each node the decode reaches; bytes after the shape do not count. |
 | gds_shape_declare | A shape a build declares, given its whole wire encoding plus per-node names, type names, defaults, retired (node index, tag) pairs and marks. Marks hold the capacity for Str and Seq, the planned flag (0 or 1) for a variant, and `u32::MAX` for anything else. An empty stream or list means none. The call refuses with code 9 in these cases (why): bad names or a label not on a field or variant (2); a type name not on a record or enum (3); a default that is not one whole value of its field, or that sits on a non-field (4); a retired pair not naming a record or variant (5); a bad mark (6). Trailing wire bytes are refused as Invalid "the end of the value". |
 | gds_shape_read | The header of a valid handle. |
 | gds_shape_find | The first record or enum shape with this id, or `u32::MAX`. |
@@ -76,7 +81,7 @@ entry per node: a `u32` length followed by the bytes. A default may be
 | gds_shape_plan | The wire plan for one saved record or variant node: written is 1 when a plan is needed, and read holds its entry count. Each entry is (saved tag, `u32::MAX` or the saved node index to skip). |
 | gds_shape_evolve | Reads one value through `Reader::evolving` and writes now's encoding, with now's defaults filling missing fields. offsets holds one word per saved node. |
 | gds_shape_convert | `Shape::convert` (mode 0) or `Shape::locate` (1, or 2 when every hole is required). Holes are sorted (id, path length, step offset) triples. placed holds a count followed by rows of (id, ordinal, output offset, input end, current node). |
-| gds_shape_path | `Shape::path_names` using the shape's own names. |
+| gds_shape_path | `Shape::path_names` using the shape's own names. Returns the text's length; dst holds the text when it fits, otherwise call again with that much room. u32::MAX for an invalid shape or a text past u32. |
 | gds_about | About as a value: 0 Plain, 1 Hint, 2 Capped, 3 Items, 4 Record, 5 Enum. The fields index the caller's tables. |
 
 Evidence: 576 Rust equality pairs over declared shapes. Each pair
@@ -126,7 +131,7 @@ writes any bytes.
 | Operation | Contract |
 |---|---|
 | gds_read_begin | A cursor at byte start of src. |
-| gds_read_next | The next event. Refusals repeat. When the stack is too short the call returns code 8 and keeps its place. |
+| gds_read_next | The next event. Refusals repeat. When the stack is too short the call returns code 8 and keeps its place; the next call, with a stack that holds the words already used, retries the step. |
 | gds_read_fail | The caller's refusal, with code 1–7, its own at and its own why. Returns false when the cursor was already refused or done. |
 | gds_write_begin | A writer at byte start of dst. |
 | gds_write_number | A number or bool, with floats written as `Writer::f32` and `Writer::f64` canonicalize NaN. |
@@ -232,14 +237,14 @@ compares a declared name list with the record's names.
 
 | Record | Layout |
 |---|---|
-| GdsField | index, tag, node, kind, name, name_len, width, offset: u32. kind uses wire numbering (0 Bool .. 10 F64, 11 Str, 12 Seq, 13 Array, 14 Option, 15 Record, 16 Enum). width is the encoded size when every value has it (no Str, Seq, Option or Enum inside), otherwise u32::MAX. offset is the byte offset from the record's start when every earlier field has a width, otherwise u32::MAX. name is u32::MAX for a decoded shape. |
+| GdsField | index, tag, node, kind, name, name_len, width, offset: u32. kind uses wire numbering (0 Bool .. 10 F64, 11 Str, 12 Seq, 13 Array, 14 Option, 15 Record, 16 Enum). width is the encoded size when every value has it (no Str, Seq, Option or Enum inside, except under a zero-length array, which encodes nothing), otherwise u32::MAX. offset is the byte offset from the record's start when every earlier field has a width, otherwise u32::MAX. name is u32::MAX for a decoded shape. |
 | GdsFields | code, index, field: u32. code 0 matches; 1 means not a named record; 2 a malformed list; 3 an unknown name at index; 4 the name at index belongs to field; 5 the list ends at index. |
 
 | Operation | Contract |
 |---|---|
 | gds_field_count | The record's field count, or u32::MAX for any other shape. |
-| gds_field | Field i. Every part is u32::MAX past the fields. |
-| gds_fields_match | The snippet check over names, each a u32 length and UTF-8 text. Rust's `validate_fields` accepts exactly when the code is 0. |
+| gds_field | Field i. Every part, name_len included, is u32::MAX past the fields or for a shape that is not a record. |
+| gds_fields_match | The snippet check over names, each a u32 length and UTF-8 text, compared with the fields by position in one pass. Rust's `validate_fields` accepts exactly when the code is 0, in every build where it checks. A release wasm32 Rust build checks nothing (snippet.rs:258–259) and accepts every list; K checks in every build. |
 
 Evidence: 27 Rust rows from real `Data` derives. These are a shader
 parameter record (`[f32; 4]`, f32, u32, `[i16; 2]`, bool, a nested

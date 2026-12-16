@@ -18,7 +18,7 @@ def fixtures(tests):
         +'''let seed_id=std::iter::once(&("","")).chain(seeds.iter()).position(|x|x.0==*seed).unwrap();
             for stage in 0..3 {
                 for i in 0..n {
-                    order.extend([(scheme=="dark") as u8,(category!="large") as u8,seed_id as u8,stage,i as u8]);
+                    order.extend([(scheme=="dark") as u8,(category!="large") as u8,u8::try_from(seed_id).unwrap(),stage,u8::try_from(i).unwrap()]);
                 }
             }
         }}

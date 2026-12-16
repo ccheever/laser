@@ -2,7 +2,7 @@
 seeded bypass web_pages_frontier
 seeded bypass web_pages_frontier
 
-thread 'head::seeded_closure_limit_default_512_and_override' (thread) panicked at web/src/head.rs:620:5:
+thread 'head::seeded_closure_limit_default_512_and_override' (thread) panicked at web/src/head.rs:669:5:
 assertion `left != right` failed
   left: 0
  right: 0

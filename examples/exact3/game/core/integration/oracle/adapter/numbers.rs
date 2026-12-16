@@ -7,8 +7,37 @@ mod gc_root {
 
 macro_rules! number {
     ($name:ident, $of:ty, $row:ident, $write:ident, $read:ident, $shape:ident, $cmp:ident, $zero:ident, $inline:expr) => {
-        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+        #[derive(Clone, Copy, PartialEq, Eq, Hash)]
         pub struct $name(pub $of);
+
+        impl std::fmt::Debug for $name {
+            #[allow(deprecated)] // Formatter exposes the debug hex flags only here.
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                use std::fmt::Alignment;
+                let align = match f.align() {
+                    Some(Alignment::Left) => 1,
+                    Some(Alignment::Center) => 2,
+                    _ => 0,
+                };
+                let mut fill = [0; 4];
+                let text = f.fill().encode_utf8(&mut fill);
+                let width = f.width().unwrap_or(0);
+                let mut small = [0u8; 128];
+                let mut large;
+                let dst: &mut [u8] = if width <= 20 {
+                    &mut small
+                } else {
+                    large = vec![0; 64 + 4 * width];
+                    &mut large
+                };
+                let n = gc_root::gc_integration_debug(
+                    self.0 as u64, std::mem::size_of::<$of>() == 1, f.flags(),
+                    width as u32, align, text.as_bytes(), dst
+                ).unwrap();
+                assert_ne!(n, 0);
+                f.write_str(std::str::from_utf8(&dst[..n as usize]).unwrap())
+            }
+        }
 
         impl Default for $name {
             fn default() -> Self {

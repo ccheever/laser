@@ -6,6 +6,44 @@ A caller owns each arena for one invocation. An append refuses a failed allocati
 See the return codes below. Discard unpublished work if a call traps. Tags and
 field order below are frozen. Add a new type to change a layout.
 
+## layout/corpus
+
+Vendor [shared.lsrk](shared.lsrk) and
+[shared/paragraph_runs.lsrk](shared/paragraph_runs.lsrk) as siblings.
+The [importing examples](shared/paragraph_runs_test.lsrk) cover the
+six source files listed in [SEAMS.tsv](SEAMS.tsv).
+
+| Rust interface | K import and operation |
+|---|---|
+| BalancePolicy | Pass TeBalancePolicy and the greedy ends as a TeSpan to te_balance_request. On success, dispatch TeBalanceRequest to its select provider. Pass points, the retained ends slice, width and max_lines in order. |
+| PlaceRule | Use TePlaceRule and te_place_applies with the omitted tag and development flag. Use 0xffffffff for no omission. In release all valid rules apply. |
+| Paragraph runs | Append TeRun and TePlacedGlyph with the line block offset to te_paragraph_glyph_add in visual order. Read TeParagraphGlyph with rows.at(index) after checking index against rows.len. Use te_paragraph_position to update the three coordinates before publication. |
+
+The balance call refuses a missing selector, a point count or span
+that would overflow, fewer than two greedy lines, or more lines than
+the cap or candidate count. A refusal leaves the request unchanged.
+The caller retains and bounds-checks the end slice. The selector
+owns the search. For suspension and chosen ends, also vendor
+[shared/balance_poll.lsrk](shared/balance_poll.lsrk).
+
+The 21 PlaceRule tags in ordinal order from zero are CollapsedBox,
+NewlineRange, WrapBeforeNewline, TabRange, DirectionalMark,
+DiscretionaryPiece, HyphenBeforeSpace, BreakSpacesLevel,
+LeadingSpaceRun, SpaceAfterPlace, PlaceBetweenSpaces, SeparatedPlaces,
+OverflowingWord, Collapsing, LeadingTrim, TrailingTrim, Reset, Wrap,
+SoftHyphen, EndStays and RemovedBesideNext.
+
+Each resolved row keeps the half-open logical byte range, bidi level
+0 through 126, both independent source offsets and the actual placed
+font and size bits. The glyph ID in this table addresses the producer's
+glyph payload, including its cluster, advance and offsets. Retain that
+payload through the last read. Use signed 1/64-pixel inline and block
+positions and a line-relative baseline. The caller supplies the line
+origin when translating to document coordinates. A failed append
+leaves the arena unchanged. For logical lookup and per-cell levels,
+vendor [shared/runs.lsrk](shared/runs.lsrk) and
+[shared/levels.lsrk](shared/levels.lsrk).
+
 ## Flow.cells
 
 Import [flow.lsrk](shared/flow.lsrk). TeFlowSlot carries an index, byte

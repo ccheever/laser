@@ -4,14 +4,20 @@ For the substitution control, disturb the checked ABI result after a
 successful call. A projection that supplies the undisturbed Rust answer
 will now fail. The unmodified path must observe the disturbance.
 """
-import re, subprocess
+import re, json
 from pathlib import Path
-from adapter.install import project
+from adapter.install import installed,verify
 
 def control(work,tree,run):
     args=lambda tag,val=0:f"SesCliArg{{tag:{tag},value:{val}}}"
     req=lambda op,serial=1:f"SesRequest{{session:7,epoch:2,serial:{serial},op:{op},resource:1,..Default::default()}}"
     cases={
+        "delivery":("false,true,6","2"),
+        "fold":("4., &[k::SesCliTurn{kind:1,ms:1.,..Default::default()}]","5."),
+        "refusal":("&[k::SesCliTurn{verdict:1,..Default::default()}],false,0","1"),
+        "filter":("true,true,&[2],&[2,1],&mut [0u32;2]","1"),
+        "capability":("&[1,2],true,2","2"),
+        "losses":('false,1,1,0,0,0,b"",&mut [k::SesCliFinding::default();5],&mut dst',"1"),
         "clock":('b"+5"',args(1,5)),
         "scroll":('false,true,b"1"',args(2,"1f64.to_bits()")),
         "wait":('b"1",true,false,false,false,true,false',args(1,1)),
@@ -39,6 +45,10 @@ def control(work,tree,run):
         "next":("&"+req(1)+",&SesCompletion{session:7,epoch:2,serial:1,resource:1,..Default::default()}",req(3,2)),
     }
     text={
+        "summary":("2,1","2 tests, 1 failed"),
+        "detail":('0,b"case",b"failed"',"case: failed"),
+        "answering":("7,4","answering 7"),
+        "rule":('b"foo"',"Read the rule for foo"),
         "error":('10,b""',"give `+<ms>` or `settle`"),
         "not_saved":('0,false,false,1,1,0,0,0,b""',"1 edit the app took was refused by the collection's writer"),
         "settled":('b"/",b"1",2,&[3]',"/ at 1: 2 released, cancelled [3]\n"),
@@ -50,10 +60,15 @@ def control(work,tree,run):
     }
     for name,(a,answer) in text.items():
         cases[name]=(a+",&mut dst",str(len(answer.encode())))
-    cli=project((tree/"session/src/cli.rs").read_text())+Path("oracle/adapter/time.rs").read_text()
+    cli=installed((tree/"session/src/cli.rs").read_text())
+    verify(cli)
     calls=set(re.findall(r"k::ses_cli_(\w+)\(",cli))
     code=(work/"commands.rs").read_text()
-    assert set(cases)==calls==set(re.findall(r"^pub fn ses_cli_(\w+)\(",code,re.M)),calls^set(cases)
+    # Four scalar exports are now called inside the batch operations.
+    rows=Path("rows.lsrk").read_text()
+    inner=set(re.findall(r"(?<!fn )ses_cli_(\w+)\(",rows)) & set(cases)
+    assert inner-calls=={"settle","released","clock_time","not_saved"}
+    assert set(cases)==calls|inner==set(re.findall(r"^pub fn ses_cli_(\w+)\(",code,re.M)),calls^set(cases)
     checks=[]
     for i,(name,(arguments,expected)) in enumerate(cases.items(),1):
         func="ses_cli_"+name
@@ -61,20 +76,29 @@ def control(work,tree,run):
         end=code.index("\n}",pos)
         body=code[pos:end]
         code=code[:pos]+f"""
-    if crate::SKIP.load(crate::SEQ)=={i} {{return Ok(Default::default())}}
+
     let observed=(||{{{body}
     }})();
     let value=observed?;
     if crate::CHALLENGE.load(crate::SEQ)=={i}{{
         crate::SEEN.store({i},crate::SEQ);
-        if crate::REPLACE.load(crate::SEQ)=={i} {{return Ok({expected})}}
+
         return Ok(Default::default())
     }}
     Ok(value)"""+code[end:]
-        checks.append(f"""let value=k::{func}({arguments}).unwrap();
+        content=""
+        if name in text:
+            content=' || dst.get(..value as usize)!=Some(&b'+json.dumps(text[name][1])+'[..])'
+        checks.append(f"""dst.fill(0);
+    let value=if SKIP.load(SEQ)=={i} {{
+        {expected}
+    }} else {{
+        let answer=k::{func}({arguments}).unwrap();
+        if REPLACE.load(SEQ)=={i} {{ {expected} }} else {{answer}}
+    }};
     if CHALLENGE.load(SEQ)=={i} {{
         if SEEN.load(SEQ)!={i} || value!=Default::default() {{return false}}
-    }} else if value!=({expected}) {{return false}}""")
+    }} else if value!=({expected}){content} {{return false}}""")
     (work/"challenge.rs").write_text(code)
     (work/"probe.rs").write_text("""
 #[path="challenge.rs"] mod k;
@@ -92,8 +116,11 @@ fn check()->bool{
 fn main(){
     assert!(check());
     for i in 1..=COUNT {
+        CHALLENGE.store(i,SEQ);
+        SEEN.store(0,SEQ);
         SKIP.store(i,SEQ);
         assert!(!check());
+        assert_eq!(SEEN.load(SEQ),0);
         SKIP.store(0,SEQ);
         CHALLENGE.store(i,SEQ);
         assert!(check());
@@ -110,4 +137,4 @@ fn main(){
     run("rustc","-O","--edition=2021","probe.rs","-Lnative=.","-lstatic=commands")
     n=len(run("./probe").splitlines())
     assert n==len(cases)
-    return dict(entries=sorted(calls),early_returns_refused=n,substitutions_refused=n)
+    return dict(entries=sorted(cases),direct=sorted(calls),early_returns_refused=n,substitutions_refused=n)

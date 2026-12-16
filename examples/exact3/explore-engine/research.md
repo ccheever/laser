@@ -401,7 +401,7 @@ in a standalone export with empty build caches and the local offline
 registry. Both produced identical evidence.json bytes. The two runs
 were on Linux x86-64. No macOS result is claimed.
 
-## Shared rows on compiler 3214567e
+## Shared rows on compiler 3214567e before the retest
 
 The initial cold run began on 335a4d45 and ended after the installed
 compiler changed. The identity guard stopped the run at 62m19s. I repeated
@@ -466,7 +466,7 @@ process was 2,500 KiB. Individual Rust samples ranged from 5.34 to
 limit any inference about the language or the new storage. The benchmark
 does not exercise the report table. See oracle/benchmark-3214567e.txt.
 
-### Current check and limitations
+### Check before the independent retest
 
 The 307 cases consist of 93 public Rust vectors, 158 private Rust vectors,
 19 misuse tests and 37 edge cases. Native O3, ASan/UBSan, Pilot and Wasm
@@ -504,3 +504,60 @@ name and outcome hashes and identical diagnostics. Each passed 95, failed
 six census cases and ignored one reader. The compiler transition failure
 and both integration results are documented in the lane report. There is
 no dependent. No file rose to a higher rung.
+
+
+## Independent retest on 3214567e
+
+The provider refresh at 31a620780c includes new model recovery and
+session code. The six shared base files match snapshot 007 byte for byte.
+A scan of all 1,668 vendored K files and the five name probes found no
+implementation of the operations listed under Missing operations. The
+comparison still needs an independent engine, including its capability
+and revision lifetimes. Simulating it with the model under test would
+remove the independence of the comparison.
+
+The state-key implementation stores the end offset of each rendered
+command while traversing the record cursor. It replaces only those
+delimiters. Each generated state-key comparison includes a NUL inside
+one command. The short output check still precedes publication. The
+source span implementation takes a scratch loan from the caller. Lookup,
+comparison and substring selection stay in K. HostPolicy::as_str now
+lends K's text from a OnceLock per variant. The Rust side retains the
+static storage required by the return type.
+
+The public adapter checks the release overflow behavior used by host-dev.
+The private harvest also compiles check.rs with overflow checks enabled
+and debug assertions disabled. A caught multiplication panic leaves p0
+and the write log unchanged. With overflow checks disabled and debug
+assertions enabled, the same Rust method produces the wrapped K value.
+No equivalence is claimed for a checked-profile K adapter. The growing
+buffers use saturating arithmetic to reach the last representable loan.
+The native capacity probe covers the powers of two around that limit
+without allocating multiple gigabytes. Rendering an individual value
+or model that needs more than a u32 loan remains unsupported.
+
+See AUDIT-RESPONSE.md for the mutation evidence and the distinction
+between the differential check and rung 3.
+
+
+### Retest timing and sweep inputs
+
+The benchmark now requests the same host-dev Cargo artifacts as the
+comparison. A separate library-only Cargo selection started rebuilding
+the dependencies under a different feature set and blocked the suite's
+build lock. I interrupted that build and used the stock test graph for
+both. The benchmark still compiles its own paired driver and checks the
+four inputs before timing them.
+
+The result in oracle/benchmark-3214567e-retest.txt is ten alternating
+pairs of 400,000 policy parses. The medians were 5.85 ms Rust, 7.03 ms K
+and 5.37 ms Rust control. The combined high-water mark was 2,500 KiB.
+These figures measure policy parsing and the ABI, with substantial
+variation from host load. The benchmark subset has 68 Lean approvals
+and 43 residual checks.
+
+Both sampled and targeted mutations now have content signatures.
+The latter require a completed comparison with failed tests. The
+sampled set includes compiler refusals and one loop whose changed
+termination condition can stall on an empty key. oracle/rank.py
+confirms that change by a terminating comparison on an empty table.

@@ -17,7 +17,7 @@
     },
     "workers": {
       "exit": 0,
-      "evidence_sha256": "9c1ef002efa8fd6c2437f6cbec12fc0effb3915825fff4db9e20a1de4745c803",
+      "evidence_sha256": "7406c974b05fd682a1fcf4e904e74478fdfc11e791078a2b8a6e04f41f6c4b80",
       "lean": {
         "base": {
           "sha256": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
@@ -26,32 +26,38 @@
             "007"
           ]
         },
-        "approved": 646,
-        "total": 728,
+        "approved": 647,
+        "total": 729,
         "residual": 82,
-        "sha256": "200614e32fd41a524017408a66593f90bd97b4545c995c241d413aa17282b748",
+        "sha256": "385566577a912753755c3240441e4d4971818c9f6f098447bd0efdb8cead63a7",
         "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
-        "owner_sha256": "2ce7d164ba60a7c0807fbc4331b70ba06f966a5d2e63f75977f1a6ba933fcfd1"
+        "owner_sha256": "8a173c5a7959f8c35fc885616584f9eb2ae3051203598e419fa9546882e3c155"
       },
-      "tests": 125,
+      "tests": 128,
       "threads": 12,
       "session_tests": {
         "meter": 46,
         "handoff": 1,
         "warm_queue": 1
       },
-      "worker_owner_sha256": "2ce7d164ba60a7c0807fbc4331b70ba06f966a5d2e63f75977f1a6ba933fcfd1"
+      "worker_owner_sha256": "8a173c5a7959f8c35fc885616584f9eb2ae3051203598e419fa9546882e3c155"
     },
     "access": {
-      "error": "1",
-      "exit": 1,
-      "tests": 150,
+      "exit": 0,
+      "evidence_sha256": "946361fb14a52195417057a1119f826cac85efab6fafec9632eb32d81daa2788",
+      "lean": {
+        "approved": 655,
+        "total": 1163,
+        "residual": 508,
+        "sha256": "e27035cf8dcaa32024c23f26aa75ca707ceb4429b85dc1b9e618fe720edcb612"
+      },
+      "tests": 154,
       "leases": 6
     },
     "admission": {
       "error": "101",
       "exit": 101,
-      "tests": 347
+      "tests": 415
     },
     "adapter": {
       "exit": 0,
@@ -197,37 +203,47 @@
       }
     },
     "objects": {
-      "exit": 0,
-      "evidence_sha256": "8031b0d2b4fbc5a4b3c222602849449be8dd9e683c9df56bacbb0f933c2b148a",
-      "lean": {
-        "approved": 19,
-        "total": 20,
-        "residual": 1,
-        "sha256": "fb058ccbe7c6aff1a068c024162dc3ee4af2bfa11a5b03cb04b65063068c3250"
-      },
-      "tests": 29
+      "error": "1",
+      "exit": 1,
+      "tests": 29,
+      "additional_tests": {
+        "hash": 33,
+        "render_pass": 6,
+        "memory": 6,
+        "cache": 6,
+        "table": 14,
+        "texture": 19,
+        "batch": 9,
+        "pass": 7,
+        "binding": 6,
+        "create": 6,
+        "pipeline": 12,
+        "reflection": 5,
+        "trim": 10,
+        "refusal": 3
+      }
     },
     "commands": {
-      "exit": 0,
-      "evidence_sha256": "a6a036047213a4d2a16b78c543d7cd4a2fea44afacdde37eba2095f2965f3f23",
-      "lean": {
-        "approved": 20,
-        "total": 26,
-        "residual": 6,
-        "sha256": "c0d2d622b57dae3144e7475ef28d1e5f3cd2803e6383dae78be0e54cc9c10b0b"
-      },
-      "tests": 40
+      "error": "1",
+      "exit": 1,
+      "tests": 41,
+      "additional_tests": {
+        "extended": 136
+      }
     },
     "windows": {
       "exit": 0,
-      "evidence_sha256": "dafe47a597df8e51fc6f2217545ee1f418e198e1736c045d1cc3061e5fd8958c",
+      "evidence_sha256": "36f03ee08ea38f08304f9de5ec3cea36b39c0f8ba125bb4a2abf3f98c89c6d54",
       "lean": {
         "approved": 44,
         "total": 44,
         "residual": 0,
         "sha256": "99fe3505a16b12c63209865ac27844023e07a9dbb131ca4a12077788d7adbb3c"
       },
-      "tests": 18
+      "tests": 18,
+      "additional_tests": {
+        "extended": 200
+      }
     },
     "clock": {
       "exit": 0,
@@ -264,14 +280,14 @@
     },
     "walk": {
       "exit": 0,
-      "evidence_sha256": "c3a73d405c9687e4ee3104d3a6003f51a4983053aac5879b5def080aa0ea0744",
+      "evidence_sha256": "eee00b8bedf0dba546890b04cecabf74d7ddd5578fe8c0ade4358da7a45e8ef4",
       "lean": {
         "approved": 38,
         "total": 44,
         "residual": 6,
         "sha256": "45b7260c386846bb2bcd725d3a013e421c848950d37cde7f6bde0f42f3e64334"
       },
-      "tests": 12
+      "tests": 44
     },
     "corpus": {
       "exit": 0,
@@ -309,45 +325,46 @@
   "coverage": {
     "by_rung": {
       "2": {
-        "files": 52,
-        "lines": 19855
+        "files": 71,
+        "lines": 26244
       },
       "0": {
-        "files": 68,
-        "lines": 28166
+        "files": 49,
+        "lines": 21777
       }
     },
     "by_status": {
       "complete": {
-        "files": 20,
-        "lines": 4174
+        "files": 24,
+        "lines": 4590
       },
       "replayed": {
-        "files": 8,
-        "lines": 2492
+        "files": 12,
+        "lines": 4819
       },
       "untouched": {
-        "files": 68,
-        "lines": 28166
+        "files": 49,
+        "lines": 21777
       },
       "partial": {
-        "files": 24,
-        "lines": 13189
+        "files": 35,
+        "lines": 16835
       }
     }
   },
   "joined": {
     "wasm_lean": [
-      3121,
-      4758
+      5019,
+      7703
     ],
     "shared": {
       "native_result": "c84eb625c2918fbeb478943f08d0f340a02ec6e0f593b61195a945449fbfc08a",
       "context": "9a46bc21140c3d48f8b1a5043fc64e00044efb0d6019ca81c7e7c352e99c0a35",
-      "objects": "36a831a146040bedf5eb1c89e998366ced300cb0d4209a5a4425a4fa165d1a78",
       "surface": "b3d1a6e2d56bfdbb60474c5d0fe0ccb3d89f0e8aa4a913313e620dfff8f547e6",
+      "objects": "36a831a146040bedf5eb1c89e998366ced300cb0d4209a5a4425a4fa165d1a78",
       "validation_view": "5c473a278ff6fe4d65c2b92e35e39008d5198028828dc044550036e0323178aa",
       "encoder": "499c992c7b890bf97a373a063ae6cbc7e3800804b570bf8e1899b9bd584456f5",
+      "generation": "4da7a187cd89197e1a41c29f7bd859a3b70c2781926607d3b6f6e2f3ddcc38b2",
       "flight": "d2e7cde9492882689c3f9e25aacf6932ab0225486949e4adce37c5e6fe0cf4e5",
       "pass_bindings": "f3956377ad8eb827324d07e6f3aea008f4b8f4e136f95a6d498332a658396b80",
       "pass_cache": "45dbc465962e342c2837552baeeedaeb8c5244841029112584b416fad9bf32b0",
@@ -366,7 +383,6 @@
       "flight_loans": "a73f902e143ebce2bdf6757a3665b75c17c2845a729566905f4df68ef8dba0c1",
       "display_update": "0ddab6e549a89ab02cd833e232f9aadfba49eb621791f63717b035181bdf3e73",
       "transient_image": "f6bbb3462dd6f5b6f9498ce2ef78ff5048ad962c49ac4b2ff32f88ff6c5eefba",
-      "generation": "4da7a187cd89197e1a41c29f7bd859a3b70c2781926607d3b6f6e2f3ddcc38b2",
       "processor_record": "160df5f1843fe58475fa8fbb8e119379b813075afc2c0b81a628af3666f86f4e",
       "processor_sample": "d327864ccfbdb8a3d9e480a061b8b1365a5e73893c7849ca246ea4899ffe756d",
       "query_pool": "efecdf0ab010f834d70e0e5b4a449548c29fcd7fd5b1676e7143a9e80cdf4ebd",
@@ -403,10 +419,10 @@
       "workers/messages.lsrk",
       "workers/warm.lsrk",
       "workers/pipelines.lsrk",
-      "workers/compiler.lsrk",
-      "workers/handoff.lsrk",
-      "workers/warm_queue.lsrk",
-      "workers/compiler_owner.lsrk",
+      "workers/owner/compiler.lsrk",
+      "workers/owner/handoff.lsrk",
+      "workers/owner/warm_queue.lsrk",
+      "workers/owner/compiler_owner.lsrk",
       "access/hazards.lsrk",
       "access/access.lsrk",
       "access/timestamps.lsrk",
@@ -446,8 +462,52 @@
       "adapter/bootstrap.lsrk",
       "adapter/dispatch.lsrk",
       "objects/objects.lsrk",
+      "objects/hash.lsrk",
+      "objects/render_pass.lsrk",
+      "objects/memory.lsrk",
+      "objects/cache.lsrk",
+      "objects/table.lsrk",
+      "objects/texture.lsrk",
+      "objects/batch.lsrk",
+      "objects/pass.lsrk",
+      "objects/binding.lsrk",
+      "objects/create.lsrk",
+      "objects/pipeline.lsrk",
+      "objects/reflection.lsrk",
+      "objects/trim.lsrk",
+      "objects/refusal.lsrk",
       "commands/commands.lsrk",
+      "commands/pool.lsrk",
+      "commands/render.lsrk",
+      "commands/compute.lsrk",
+      "commands/classify.lsrk",
+      "commands/upload.lsrk",
+      "commands/native.lsrk",
+      "commands/borrowed.lsrk",
+      "commands/encoder.lsrk",
+      "commands/record.lsrk",
+      "commands/image.lsrk",
+      "commands/scopes.lsrk",
+      "commands/frame.lsrk",
+      "commands/lease.lsrk",
       "windows/windows.lsrk",
+      "windows/rotation.lsrk",
+      "windows/surface.lsrk",
+      "windows/effects.lsrk",
+      "windows/window.lsrk",
+      "windows/shader.lsrk",
+      "windows/sets.lsrk",
+      "windows/draw.lsrk",
+      "windows/xlib.lsrk",
+      "windows/live.lsrk",
+      "windows/parts.lsrk",
+      "windows/boundary.lsrk",
+      "windows/flight.lsrk",
+      "windows/wsi.lsrk",
+      "windows/pixels.lsrk",
+      "windows/past.lsrk",
+      "windows/front.lsrk",
+      "windows/host.lsrk",
       "clock/clock.lsrk",
       "present/present.lsrk",
       "queue/queue.lsrk",
@@ -461,11 +521,11 @@
       "manifest/hash",
       "device/types"
     ],
-    "approved": 3121,
-    "sites": 4758,
-    "sha256": "4bf8af38ec7e43570c2a94bd1d334c88a938856da88527aebdfafa78add6dbc2",
+    "approved": 5019,
+    "sites": 7703,
+    "sha256": "203bc1cad06676345e85766bf97a3f341bb1ebc8d35b7639b60dbafccbe2c8fc",
     "providers_sha256": {
-      "native_result.lsrk": "a0449da1bf8c5ffc06e001025a81849997eb6d1790155853c1cdadbbd4482e0d",
+      "native_result.lsrk": "7266a4bd429ac183eed75212e57d65bf89045a2b45d72e2a358c642cce689db2",
       "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
       "compile_turn.lsrk": "767081377a4d78138a2434431f0c2c9e7a8218a74baa940a120607e4f35ad8c9",
       "context.lsrk": "9a46bc21140c3d48f8b1a5043fc64e00044efb0d6019ca81c7e7c352e99c0a35",
@@ -482,13 +542,17 @@
       "offscreen.lsrk": "93e5b9846b0ddb6217ae66de4119e8099bcd58c3488cd41381360c2f3041fbee",
       "format_properties.lsrk": "a87da0203695d501a840639252c02c995c2b4fe8b009d957e8442da5e031b29e",
       "adapter.lsrk": "ff4e7b0e48e246f4d9f6efc135d4c3a3a4e27b1023b1670a585c7733a64f12d1",
-      "provider.lsrk": "5908005bdf73d39e6a442e4d5a4c72a13e273a4118c5c3af3b9194ffe0c4a6de"
+      "provider.lsrk": "5908005bdf73d39e6a442e4d5a4c72a13e273a4118c5c3af3b9194ffe0c4a6de",
+      "transient_image.lsrk": "f6bbb3462dd6f5b6f9498ce2ef78ff5048ad962c49ac4b2ff32f88ff6c5eefba",
+      "pass_cache.lsrk": "45dbc465962e342c2837552baeeedaeb8c5244841029112584b416fad9bf32b0",
+      "view_lease.lsrk": "580a76cd101010f426d4f04826aaf2bb79e06fb22009faf108cbb496f63474ab",
+      "swapchain.lsrk": "b54477c8c1baa0276f154ce499256c0e2eb0b495c748f76534bedc3592b7f45f"
     },
     "schema_sha256": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
-    "worker_owner_sha256": "2ce7d164ba60a7c0807fbc4331b70ba06f966a5d2e63f75977f1a6ba933fcfd1",
+    "worker_owner_sha256": "8a173c5a7959f8c35fc885616584f9eb2ae3051203598e419fa9546882e3c155",
     "expanded_wasm": {
-      "access": 1254,
-      "admission": 3482
+      "access": 1292,
+      "admission": 4077
     },
     "wasm_results": 785,
     "wasm_runtime": 1224,
@@ -549,7 +613,7 @@
     {
       "directory": "access",
       "command": "./check.sh",
-      "exit": 1
+      "exit": 0
     },
     {
       "directory": "admission",
@@ -564,12 +628,12 @@
     {
       "directory": "objects",
       "command": "./check.sh",
-      "exit": 0
+      "exit": 1
     },
     {
       "directory": "commands",
       "command": "./check.sh",
-      "exit": 0
+      "exit": 1
     },
     {
       "directory": "windows",
@@ -753,7 +817,8 @@
     }
   ],
   "failures": [
-    "access: 1",
-    "admission: 101"
+    "admission: 101",
+    "objects: 1",
+    "commands: 1"
   ]
 }

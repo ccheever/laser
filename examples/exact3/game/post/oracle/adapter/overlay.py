@@ -1,5 +1,5 @@
 """Stage a disposable workspace. Patch production bodies only."""
-import os, json, shutil
+import os, json, shutil, hashlib
 from pathlib import Path
 rust=Path(os.environ['RUST_TREE'])
 work=Path(os.environ['W'])
@@ -12,7 +12,18 @@ for base,dest,omit in [(rust,game.parent,'game'),(rust/'game',game,'post')]:
             (dest/path.name).symlink_to(path)
 shutil.copytree(rust/'game/post',post,dirs_exist_ok=True)
 src=post/'src'
-(post/'build.rs').write_text('fn main(){ println!("cargo:rustc-link-search=native='+str(work)+'"); println!("cargo:rustc-link-lib=static=gp"); }')
+# Cargo can propagate older -L directories from dependencies. Only link
+# archives with the contents the generated bindings were compiled for.
+links=[]
+for lib in ['gp','store','stage']:
+    archive=work/('lib'+lib+'.a')
+    key='gp_'+lib+'_'+hashlib.sha256(archive.read_bytes()).hexdigest()[:24]
+    shutil.copyfile(archive,work/('lib'+key+'.a'))
+    links.append('println!("cargo:rustc-link-lib=static='+key+'");')
+script='post_'+hashlib.sha256((str(work)+''.join(links)).encode()).hexdigest()[:24]+'.rs'
+manifest=post/'Cargo.toml'
+manifest.write_text(manifest.read_text().replace('[package]', '[package]\nbuild = "'+script+'"'))
+(post/script).write_text('fn main(){println!("cargo:rustc-link-search=native={}","'+str(work)+'");' + ''.join(links)+'}')
 shutil.copy(work/'abi/post.rs',src/'bindings.rs')
 def replace(path,start,end,body):
     p=src/(path+'.rs')
@@ -151,23 +162,23 @@ replace('steps','        let prior = (0..n)', '            variants[n] = variant
 replace('schedule','    const READS:', '\n}', '''    const READS: [&[&str]; 3] = [
         &["post.scene","post.depth"],&["post.a","post.depth"],&["post.b","post.depth"]];
     let mut passes=Vec::new();
-    let mut row=[0;6];
+    let mut command=[crate::bindings::GpPass::default()];
     let mut i=0;
-    while crate::bindings::gp_schedule(count,i,LIT,linear,depth,coverage,reversed,skipped,narrow,has_hud,&mut row).unwrap()!=0 {
-        let into=SOURCES[1+i.wrapping_sub(1+u32::from(!LIT||depth)) as usize%2];
+    while crate::bindings::gp_pass(count,i,LIT,linear,depth,coverage,reversed,skipped,narrow,has_hud,&mut command).unwrap() {
+        let row=command[0];
         let scene=PassTarget::Linear("post.scene",pixels);
-        let target=|name| match row[1] {
+        let target=|name| match row.target {
             1=>PassTarget::Color(name,pixels),2=>PassTarget::Linear(name,pixels),_=>PassTarget::View};
-        let p=match row[0] {
+        let p=match row.kind {
             0=>ScheduledPass::color(),
             1=>ScheduledPass::depth_only().named("post.depth").target(PassTarget::Depth("post.depth",pixels)),
             2=>{
                 let mut p=ScheduledPass::color().named("post.scene").target(target("post.scene"));
-                if row[5]!=0 {p.clear_color=Some([0.;4]);}
+                if row.clear!=0 {p.clear_color=Some([0.;4]);}
                 p
             },
-            3=>ScheduledPass::color().named("post").target(target(into)).clear(None,true)
-                .reads(&READS[row[2] as usize][..1+row[3] as usize]).effect(row[4]),
+            3=>ScheduledPass::color().named("post").target(target(SOURCES[row.destination as usize])).clear(None,true)
+                .reads(&READS[row.source as usize][..row.read_count as usize]).effect(row.ordinal),
             4=>ScheduledPass::color().named("post.encoded").encoded_only().clear(None,false).depth_from(scene),
             5=>hud_pass(),
             _=>unreachable!(),
@@ -176,12 +187,6 @@ replace('schedule','    const READS:', '\n}', '''    const READS: [&[&str]; 3] =
         i+=1;
     }
     passes''')
-patch('schedule','!(state.linear || producer_depth)\n                || state.active.iter().any(|a| entries[a.entry].depth)','crate::bindings::gp_depth(state.linear,producer_depth,state.active.iter().any(|a|entries[a.entry].depth)).unwrap()')
-patch('schedule','if let Some(at) = automatic.filter(|_| !state.linear || state.active.len() > 1) {','let op=crate::bindings::gp_automatic(state.linear,automatic.is_some(),state.active.len() as u32).unwrap(); if op==2 { let at=automatic.unwrap();')
-patch('schedule','if state.linear && state.active.is_empty() {','if op==1 {')
-replace('schedule','        if post.seeded_with(PostSeed::TimeDeadlineDropped)', '            .then_some(Tick(u64::MAX))','''        let state=post.views.get(view.0)?;
-        crate::bindings::gp_until(state.active.iter().any(|a|post.entries[a.entry].time),post.seeded_with(PostSeed::TimeDeadlineDropped)).unwrap()
-''')
 body('lib','fn selection_kind(', 'bindings::gp_selection(multi,lit,self.steps.is_some(),self.depth).unwrap()')
 for i,(name,args) in enumerate([('f32','value.to_bits(),0,0,0'),('vec3','value[0].to_bits(),value[1].to_bits(),value[2].to_bits(),0'),('colour','u32::from_le_bytes(value),0,0,0'),('step','value,0,0,0'),('vec4','value[0].to_bits(),value[1].to_bits(),value[2].to_bits(),value[3].to_bits()')]):
     body('lib','pub fn '+name+'(',f'let mut w=[0;4]; assert!(bindings::gp_parameter({i},{args},&mut w).unwrap()); self.push(w.map(f32::from_bits));')
@@ -190,18 +195,9 @@ replace('lib','    let mut bytes = snippet.pack','\n}', '''    let words=|p:&Par
     let mut bytes=vec![0;PAYLOAD_BYTES];
     assert_eq!(bindings::gp_pack(&words(&a),&words(&b),&fields,&mut bytes).unwrap(),0);
     bytes''')
-patch('lib','active.bytes.copy_within(SLOTS * 16..SLOTS * 32, 0);','bindings::gp_settle(&mut active.bytes).unwrap();')
-replace('lib','                        let transitioning = bytes','                        state.active[at].bytes = bytes;', '''                        let mut bytes=bytes;
-                        let transitioning=bindings::gp_change(transfers_kept,&state.active[at].bytes,&mut bytes).unwrap();
-''')
-replace('lib','                let flags = [','                out.update_payload(active.payload', '''                bindings::gp_transfers(order as u32,active_len as u32,state.linear,&mut active.bytes).unwrap();
-''')
-
 # Owner storage lives in the generated session. The producer keeps renderer
 # objects, which cannot be reconstructed from their numeric handles.
 shutil.copy(work/'store/store.rs',src/'store.rs')
-build=post/'build.rs'
-build.write_text(build.read_text().replace('static=gp");','static=gp"); println!("cargo:rustc-link-lib=static=store");'))
 patch('lib','mod bindings;', '''mod bindings;
 #[allow(unsafe_code)] mod store;
 struct Native(store::host::Session);
@@ -220,43 +216,59 @@ replace('scale','        let percent=self.scales','        let mut passes', ''' 
             0=>return None,1=>None,2=>Some(scaled),_=>panic!("scale storage"),
         };
 ''')
-patch('lib','pub struct Post {','pub struct Post {\n    native: Native,')
-patch('lib','            box_steps: None,','            native: Native::default(),\n            box_steps: None,')
-patch('lib','if !self.entries.iter().any(|entry| entry.id == ToneMap::ID) {','if self.native.0.declare(0,ToneMap::ID).unwrap()==0 {')
-patch('lib','!self.entries.iter().any(|entry| entry.id == E::ID),','self.native.0.declare(0,E::ID).unwrap()==0,')
-patch('lib','if self.views.get(view.0).is_some_and(|state| state.retiring) {','let event=self.native.0.begin(0,view.0,changes.tick().0).unwrap(); assert_ne!(event,3); if event==2 {')
-patch('lib','for active in state.active {','''for active in state.active {
-                self.release(view.0,&active);''')
-patch('lib','            return;\n        }\n        let invalidate', '            assert!(self.native.0.finish(0,view.0).unwrap());\n            return;\n        }\n        let invalidate')
-patch('lib','if state.tick != changes.tick() {','if event==1 {')
-patch('lib','let active = state.active.remove(at);','''let active = state.active.remove(at);
-                let ordinal=active.owner.ordered_ordinal("exact.post").expect("ordered post");
-                self.native.0.erase(0,view.0,ordinal,active.entry as u32,invalidate).unwrap();''')
-patch('lib','                state.scheduled = None;', '                self.native.0.invalidate(0,view.0).unwrap();\n                state.scheduled = None;')
-patch('lib','(hooks.sync)(state, &self.entries, out);','''let previous=state.active.iter().find(|a|a.owner.ordered_ordinal("exact.post")==Some(u32::MAX)).map(|a|a.entry);
-                (hooks.sync)(state, &self.entries, out);
-                if let Some(entry)=previous {
-                    self.native.0.erase(0,view.0,u32::MAX,entry as u32,invalidate).unwrap();
-                }''')
-replace('lib','            exact_game_core::data::shared_sort_by_key','            let active_len', '''            for a in &state.active {
-                let ord=a.owner.ordered_ordinal("exact.post").expect("post declarations use the ordered channel");
-                assert!(self.native.0.put(0,view.0,ord,a.entry as u32,a.payload.index(),a.transitioning,invalidate).unwrap());
-            }
-            for i in 0..state.active.len() {
-                let id=self.native.0.ordered(0,view.0,i as u32).unwrap();
-                let slot=state.active.iter().position(|a|u64::from(a.payload.index())+1==id).unwrap();
-                state.active.swap(i,slot);
-            }
+patch('lib','LitHooks, RegisteredPost, TimeHooks, LIT, TIME','RegisteredPost')
+patch('lib','    views: KeyMap<u32, ViewState>,','    views: Views,\n    resources: Vec<Option<Resource>>,')
+patch('lib','views: KeyMap::new(),','views: Views::default(),\n            resources: Vec::new(),')
+replace('lib','    box_steps: Option<BoxPost>,','    multi:','')
+replace('lib','            box_steps: None,','            multi:','')
+replace('lib','    lit: Option<','    entries:','    lit: bool,\n')
+patch('lib','lit: None,\n            time: None,','lit: false,')
+replace('lib','        self.box_lit =','        self.enable_lit();','')
+replace('lib','        self.lit = Some(&LIT);','    #[doc(hidden)]','''        self.lit=true;
+        if self.views.0.get_mut().0.lookup(0,ToneMap::ID).unwrap()==0 {self.declare::<ToneMap>();}
+    }
+
 ''')
-patch('lib','if state.scheduled == Some(next) {','if !self.native.0.schedule(0,view.0,next.0 as u32,pixels[0],pixels[1],reversed,skipped,has_hud).unwrap() {')
-patch('schedule','let state = post.state(view);','assert!(post.native.0.scene(0,view.0,linear).unwrap()); let state = post.state(view);')
-patch('schedule','state.retiring = true;','assert!(self.native.0.forget(0,view.0).unwrap()); state.retiring = true;')
-with (src/'lib.rs').open('a') as out:
-    print('''impl Post {
-        fn release(&mut self,view:u32,a:&Active) {
-            self.native.0.erase(0,view,a.owner.ordered_ordinal("exact.post").unwrap(),a.entry as u32,true).unwrap();
-        }
-    }''',file=out)
+replace('lib','    fn state(&mut self','    #[inline]','')
+replace('lib','        if E::STEPS.is_some() {','        self.declare::<E>();','')
+patch('lib','!self.entries.iter().any(|entry| entry.id == E::ID),','self.views.0.get_mut().0.lookup(0,E::ID).unwrap()==0,')
+replace('lib','        if E::TIME {','\n    }','''        let entry=Entry::new::<E>();
+        assert_eq!(self.views.0.get_mut().0.declare(0,E::ID,E::TIME,E::DEPTH,E::SCENE_COVERAGE,E::STEPS.is_some()).unwrap(),0);
+        self.entries.push(entry);''')
+replace('lib','    coverage: bool,','    name:','')
+replace('lib','            coverage: E::SCENE_COVERAGE,','            name:','')
+replace('lib','    fn sync_with<','    fn register_with<','')
+replace('lib','        let state = self.views.get_mut(view.0)?;','        Some(passes)','''        let s=&mut self.views.0.get_mut().0;
+        let count=s.count(0,view.0).unwrap();
+        if !s.schedule(0,view.0,count,pixels[0],pixels[1],reversed,skipped,has_hud).unwrap(){return None}
+        let flags=s.requirements(0,view.0,producer_depth).unwrap();
+        let mut passes=post_schedule::<LIT>(count,pixels,reversed,skipped,narrow,flags&4!=0,flags&1!=0,has_hud,flags&2!=0);
+        if MULTI {steps::expand(&self.views,view.0,pixels,&self.entries,&mut passes);}
+''')
+replace('lib','        let Some(state) = self.views.get(view.0)','        let pipeline = match','''        if !self.views.contains_key(view.0){return}
+''')
+patch('lib','let Some(active) = state.active.get(order as usize)','let Some(entry) = self.views.entry(view.0,order)')
+patch('lib','let entry = &self.entries[active.entry];','let entry = &self.entries[entry];')
+replace('schedule','        match self.box_steps.or','\n    }','''        match self.views.mode(self.lit)&3{
+            3=>Box::new(RegisteredPost::<true,true>(self)),
+            2=>Box::new(RegisteredPost::<true,false>(self)),
+            1=>Box::new(RegisteredPost::<false,true>(self)),
+            _=>Box::new(RegisteredPost::<false,false>(self)),
+        }''')
+patch('schedule','self.0.time.and_then(|hooks| (hooks.until)(&self.0, view))','self.0.until(view)')
+replace('schedule','        if let Some(hooks) = self.lit {','\n    }','''        if self.lit {assert!(self.views.0.get_mut().0.scene(0,view.0,linear).unwrap());}''')
+replace('schedule','        self.views\n            .get(view.0)','\n    }','        self.views.0.borrow_mut().0.moving(0,view.0).unwrap()')
+patch('schedule','self.time.and_then(|hooks| (hooks.until)(self, view))','self.views.0.borrow_mut().0.until(0,view.0,self.seeded_with(PostSeed::TimeDeadlineDropped)).unwrap().then_some(Tick(u64::MAX))')
+replace('schedule','        if let Some(state) = self.views.get_mut','\n    }','        self.views.0.get_mut().0.forget(0,view.0).unwrap();')
+f=src/'schedule.rs'
+s=f.read_text().split('pub(super) struct LitHooks')[0]
+s=s.replace('match (self.multi.is_some(), self.lit.is_some())','match self.views.mode(self.lit)&3')
+for tag,i in [('true, true','3'),('true, false','2'),('false, true','1'),('false, false','_')]:
+    s=s.replace('('+tag+') =>',i+' =>')
+f.write_text(s)
+replace('steps','pub(super) fn expand(state:', '    let old =', '''pub(super) fn expand(views:&Views,view:u32,size:[u32;2],entries:&[Entry],passes:&mut Vec<ScheduledPass>){
+''')
+patch('steps','entries[state.active[order as usize].entry]','entries[views.entry(view,order).unwrap()]')
 
 # Build-time projection is confined to the Rust associated constants.
 import collections
@@ -321,12 +333,12 @@ replace('lib','        r.name("post");','        #[cfg(not(exact_baked_shaders))
             1=>{r.passes(&["post"]);r.lit();},
             _=>{r.passes(&["post"]);r.post_steps::<LIT>();},
         }
-        if reg[1]!=0 {(self.time.unwrap().register)(r);}
+        if reg[1]!=0 {r.displayed_tick();r.deadline();}
         r.payload(reg[2] as usize);
         self.geometry=Some(r.geometry(&[VertexFormat::Float32],vec![0;reg[3] as usize],None));
 ''')
 patch('lib','let seeds = u32::from(seed) | u32::from(copied) << 1;', 'let seeds=reg[4];')
-replace('lib','                let pipelines =\n                    if LIT', '\n            }\n        };', '''                let choice=bindings::gp_draw(source as u32,linear,LIT && state.linear,
+replace('lib','                let pipelines =\n                    if LIT', '\n            }\n        };', '''                let choice=bindings::gp_draw(source as u32,linear,LIT && self.views.0.borrow_mut().0.linear(0,view.0).unwrap(),
                     self.seeded_with(PostSeed::ProducerChoosesDepth),entry.scene_pipelines.is_some()).unwrap();
                 if choice>=6 {entry.scene_pipelines.unwrap()[choice as usize-6]}
                 else {entry.pipelines.unwrap()[choice as usize]}''')
@@ -347,7 +359,6 @@ patch('steps','    const COLOR_BINDINGS: [u32; 4] = [0, 2, 3, 4];','')
 
 # The stage module has its own archive so a baked renderer never needs WGSL.
 shutil.copy(work/'stage/stage.rs',src/'stage.rs')
-build.write_text(build.read_text().replace('static=store");','static=store"); println!("cargo:rustc-link-lib=static=stage");'))
 replace('lib',"/// An entry's parameters at the frame", 'struct Active {', '''#[cfg(not(exact_baked_shaders))]
 #[allow(unsafe_code)] mod stage;
 #[cfg(not(exact_baked_shaders))]
@@ -372,12 +383,15 @@ fn numbered(before:&str,number:usize,after:&str)->String{
 }
 
 ''')
-# Pipeline names are also used by the baked configuration. Its separate
-# fallback still uses the renderer data helpers.
+# Link the same number writer without any WGSL literals.
 patch('lib','    name_output(kind,number as u32)','''    #[cfg(not(exact_baked_shaders))]
     { output(|dst|stage::gp_numbered(kind,number as u32,dst)) }
     #[cfg(exact_baked_shaders)]
-    { let _=kind; data::text(&[before,&data::decimal(number as u64),after]) }''')
+    {
+        let mut dst=[0; 24];
+        let len=bindings::gp_baked_numbered(kind,number as u32,&mut dst).unwrap();
+        String::from_utf8(dst[..len as usize].to_vec()).unwrap()
+    }''')
 replace('lib','        let mut source = String::from(', '        let seed = self.seeded_with', '''        let mut source=output(|dst|stage::gp_prefix(MULTI,dst));
 ''')
 
@@ -389,20 +403,13 @@ patch('scale','view.instance("exact.scene_scale")','view.instance('+literals['GP
 # Renderer keys come from the same vendored implementation as the renderer.
 replace('lib','            source.push_str(&match seed {','            source.push_str(&shader_stage', '''            let ns=numbered("post_",number,"");
             let text=self.snippet.source();
-            let mut tokens=Vec::new();
-            let mut position=0;
-            loop {
-                let token=bindings::rc_next_token(text.as_bytes(),position).unwrap();
-                if token==0 {break}
-                tokens.push(token);
-                position=token as u32;
-            }
-            let mut flags=vec![0;tokens.len()];
-            let mut scope=|dst:&mut [u8]|bindings::rc_scope(text.as_bytes(),ns.as_bytes(),&tokens,seed,&mut flags,dst).unwrap();
+            let mut shadow=[0u64];
+            let mut scope=|dst:&mut [u8]|bindings::rc_scope(text.as_bytes(),ns.as_bytes(),seed,&mut shadow,dst).unwrap();
             let n=scope(&mut []);
+            assert_ne!(n,u64::MAX,"shader scope storage");
             if n==u64::MAX-1 {panic!("effect `{}` has no `fn effect`",self.name)}
             if n>>63!=0 {
-                let pair=tokens[n as u32 as usize];
+                let pair=shadow[0];
                 let name=&text[(pair>>32) as usize..pair as u32 as usize];
                 panic!("E0276: effect `{}` declares `{name}` in a function, and its module declares `{name}`: rename one, since a module declaration's references are namespaced by name",self.name);
             }
@@ -414,7 +421,7 @@ patch('lib','self.snippet.blend::<SLOTS>(bytes, phase)','''{
                 let fields=self.snippet.fields();
                 let steps=fields.iter().map(|f|u8::from(f.blend==ParameterKind::Step)).collect::<Vec<_>>();
                 let mut values=[0;4*SLOTS];
-                assert!(bindings::rc_snippet_blend(SLOTS as u32,phase.to_bits(),&steps,bytes,&mut values).unwrap());
+                assert!(bindings::gp_blend(phase.to_bits(),&steps,bytes,&mut values).unwrap());
                 fields.iter().zip(values.chunks_exact(4)).map(|(f,v)|exact_game_render_core::SnippetValue{
                     name:f.name, stepped:f.blend==ParameterKind::Step,value:std::array::from_fn(|i|f32::from_bits(v[i]))
                 }).collect()
@@ -427,12 +434,9 @@ replace('lib','    assert_eq!(\n        a.values.len(),','    let fields=snippet
     assert_eq!(a.used,b.used,"an effect's fields are fixed");
 ''')
 patch('lib','&words(&a),&words(&b)','&a.lanes[..4*a.used as usize],&b.lanes[..4*b.used as usize]')
-patch('lib','self.entries.iter().position(|entry| entry.id == look)','self.native.0.lookup(0,look).unwrap().checked_sub(1).map(|id|id as usize)')
-# Commit membership after validation. A refused declaration may be retried.
-patch('lib','self.native.0.declare(0,E::ID).unwrap()==0','self.native.0.lookup(0,E::ID).unwrap()==0')
-patch('lib','self.entries.push(Entry::new::<E>());','''let entry=Entry::new::<E>();
-        assert_eq!(self.native.0.declare(0,E::ID).unwrap(),0);
-        self.entries.push(entry);''')
+replace('lib','struct Active {','pub struct Post {',Path('oracle/adapter/producer.rs').read_text()+'\n')
+f=src/'lib.rs'
+f.write_text(f.read_text().replace('self.lit.is_some()','self.lit').replace('self.time.is_some()','self.views.mode(self.lit)&4!=0'))
 patch('steps','if depth && !drop_single_depth {','if crate::bindings::gp_single(depth,drop_single_depth).unwrap() {')
 patch('steps','if scratch || n % 2 == 1 {','let flags=crate::bindings::gp_pipeline(n as u32,scratch,step.filtered).unwrap(); if flags&1!=0 {')
 patch('steps','if step.filtered || scratch {','if flags&!1!=0 {')

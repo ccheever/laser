@@ -18,8 +18,8 @@ impl DeviceThread {
         let mut owner=gm_surface_actions::GmDeviceThread::default();
         match Self::reservation(&mut owner,host,false) {
             0 => Ok(Rc::new(Self {host:owner.host!=0,owner})),
-            1 => Err("frame thread already owns a device; fix: detach and drop it first".into()),
-            2 => Err("host device needs a frame thread; fix: make it off main".into()),
+            code @ (1 | 2) => Err(surface::diagnostic(|out|
+                gm_surface_actions::gm_surfaces_claim_error(code,out).unwrap())),
             _ => unreachable!(),
         }
     }

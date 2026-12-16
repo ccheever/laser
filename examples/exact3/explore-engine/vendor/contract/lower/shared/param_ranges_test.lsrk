@@ -1,0 +1,122 @@
+from "types.lsrk" import ClParamToken
+from "cli_params.lsrk" import ClCliFold, cl_cli_params_fold
+from "param_ranges.lsrk" import ClParamLine, ClParamValue, ClRangeProbe, ClRangeError, cl_range_reads, cl_range_line, cl_range_begin, cl_range_next, cl_range_reply, cl_range_error
+
+fn cl_spec(token: u32) -> ClCliFold:
+  facets fuel
+  var why: FixedArray[u8,64]=fixed_new()
+  let declaration=ClParamToken(token:, full: 8, identity: 7, param: 6, package: 4294967295, root: 3)
+  return cl_cli_params_fold(declaration:, identity: b"app.forma#X", file: b"app.forma", present: true, bounded: true, text: b"0..5", edit why: why.as_mut_slice())
+
+pub fn test_cl_range_dependency() -> bool:
+  facets fuel
+  var marks: FixedArray[u8,6]=fixed_new()
+  var edges: FixedArray[u32,10]=fixed_new()
+  marks[3]=1
+  edges[0]=0
+  edges[1]=1
+  edges[2]=1
+  edges[3]=0
+  edges[4]=1
+  edges[5]=2
+  edges[6]=2
+  edges[7]=3
+  edges[8]=4
+  edges[9]=5
+  if not cl_range_reads(edges: edges.as_slice(), edit marks: marks.as_mut_slice()): return false
+  if not marks.as_slice().eq_at(0,b"\x01\x01\x01\x01\x00\x00"): return false
+  if cl_range_reads(edges: edges.as_slice().take(9), edit marks: marks.as_mut_slice()): return false
+  edges[9]=6
+  return not cl_range_reads(edges: edges.as_slice(), edit marks: marks.as_mut_slice())
+
+pub fn test_cl_range_batches() -> bool:
+  facets fuel
+  var lines: Arena[ClParamLine]=arena_new(0)
+  var values: Arena[ClParamValue]=arena_new(0)
+  var rows: FixedArray[u32,6]=fixed_new()
+  var words: FixedArray[u32,1]=fixed_new()
+  var chosen: FixedArray[u32,2]=fixed_new()
+  var owners: FixedArray[u32,2]=fixed_new()
+  for i in 0..<4:
+    rows[0]=10*i+1
+    rows[1]=10+i
+    rows[2]=2
+    rows[3]=10*i+2
+    rows[4]=15+i
+    rows[5]=3
+    words[0]=i%2
+    var n: u32=6
+    if i>=2: n=3
+    if not cl_range_line(edit lines:, edit values:, generation: 1, index: i, spec: cl_spec(token: i), words: words.as_slice(), rows: rows.as_slice().take(n), marks: b"\x00\x01"): return false
+  if lines.len!=4 or values.len!=6 or not lines.at(1).alone or lines.at(2).alone or lines.at(3).first!=5: return false
+  let spec=lines.at(1).spec
+  if spec.declaration.token!=1 or spec.high!=0x4014000000000000 or not spec.from_design: return false
+  var s=cl_range_begin(generation: 1)
+  let want=b"\x0b\x0c\x1f\x01\x01\x15\x02"
+  for i in 0..<7:
+    var n: u32=1
+    if i==3: n=2
+    let size=cl_range_next(edit state: s, lines:, values:, edit chosen: chosen.as_mut_slice(), edit owners: owners.as_mut_slice())
+    if size!=n or s.pending!=n or chosen[0]!=as_u32(want[i]) or s.serial!=as_u64(i)+1: return false
+    if owners[0]!=chosen[0]/10: return false
+    if i==3 and (chosen[1]!=21 or owners[1]!=2 or s.phase!=1): return false
+    if (i==4 or i==5) and s.phase!=2: return false
+    if cl_range_next(edit state: s, lines:, values:, edit chosen: chosen.as_mut_slice(), edit owners: owners.as_mut_slice())!=4294967295: return false
+    if cl_range_reply(edit state: s, generation: 2, serial: as_u64(i)+1, folded: true): return false
+    if cl_range_reply(edit state: s, generation: 1, serial: as_u64(i), folded: true): return false
+    if not cl_range_reply(edit state: s, generation: 1, serial: as_u64(i)+1, folded: i!=3 and i!=4): return false
+    if cl_range_reply(edit state: s, generation: 1, serial: as_u64(i)+1, folded: true): return false
+  if cl_range_next(edit state: s, lines:, values:, edit chosen: chosen.as_mut_slice(), edit owners: owners.as_mut_slice())!=0 or s.phase!=3: return false
+  return cl_range_next(edit state: s, lines:, values:, edit chosen: chosen.as_mut_slice(), edit owners: owners.as_mut_slice())==4294967295
+
+pub fn test_cl_range_storage() -> bool:
+  facets fuel
+  var lines: Arena[ClParamLine]=arena_new(0)
+  var values: Arena[ClParamValue]=arena_new(0)
+  var rows: FixedArray[u32,3]=fixed_new()
+  var chosen: FixedArray[u32,1]=fixed_new()
+  var source_idx: FixedArray[u32,1]=fixed_new()
+  var spec=cl_spec(token: 2)
+  let marks=b"\x00"
+  for i in 0..<8:
+    spec.status=0
+    var n: u32=3
+    var g: u64=1
+    var nw: u32=0
+    var want=false
+    rows[0]=1
+    if i==0: spec.status=5
+    if i==1: n=0
+    if i==2: n=2
+    if i==3: rows[0]=0
+    if i==4: nw=1
+    if i==5:
+      spec.status=3
+      want=true
+    if i==6:
+      spec.status=1
+      want=true
+    if i==7: g=2
+    if cl_range_line(edit lines:, edit values:, generation: g, index: i, spec:, words: rows.as_slice().take(nw), rows: rows.as_slice().take(n), marks:)!=want: return false
+  if lines.len!=1 or values.len!=1 or lines.at(0).index!=6 or values.at(0).handle!=1: return false
+  if cl_range_line(edit lines:, edit values:, generation: 1, index: 6, spec:, words: rows.as_slice().take(0), rows: rows.as_slice(), marks:): return false
+  var s=cl_range_begin(generation: 2)
+  if cl_range_next(edit state: s, lines:, values:, edit chosen: chosen.as_mut_slice(), edit owners: source_idx.as_mut_slice())!=4294967295: return false
+  s=cl_range_begin(generation: 1)
+  if cl_range_next(edit state: s, lines:, values:, edit chosen: chosen.as_mut_slice().take_mut(0), edit owners: source_idx.as_mut_slice())!=4294967295: return false
+  if cl_range_next(edit state: s, lines:, values:, edit chosen: chosen.as_mut_slice(), edit owners: source_idx.as_mut_slice().take_mut(0))!=4294967295: return false
+  return s.serial==0 and s.pending==0 and cl_range_next(edit state: s, lines:, values:, edit chosen: chosen.as_mut_slice(), edit owners: source_idx.as_mut_slice())==1
+
+pub fn test_cl_range_order() -> bool:
+  facets fuel
+  var errors: Arena[ClRangeError]=arena_new(0)
+  let a=ClParamValue(handle: 1, line: 3, col: 7)
+  let b=ClParamValue(handle: 2, line: 2, col: 9)
+  let c=ClParamValue(handle: 3, line: 3, col: 6)
+  if not cl_range_error(edit errors:, value: a, kind: 1, message: 1): return false
+  if not cl_range_error(edit errors:, value: b, kind: 2, message: 2): return false
+  if not cl_range_error(edit errors:, value: a, kind: 2, message: 3): return false
+  if not cl_range_error(edit errors:, value: c, kind: 1, message: 4): return false
+  if not cl_range_error(edit errors:, value: a, kind: 3, message: 5): return false
+  if cl_range_error(edit errors:, value: b, kind: 1, message: 4294967295): return false
+  return errors.len==4 and errors.at(0).message==2 and errors.at(1).message==4 and errors.at(2).message==1 and errors.at(3).message==3

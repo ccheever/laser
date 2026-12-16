@@ -1,0 +1,18 @@
+fn gm_replay_reports(s, a,b,c: Slice[u8]) -> bool:
+	var v: FixedArray[u64, 102]=fixed_new()
+	let status=gm_readings(s:, edit v: v.as_mut_slice())
+	if a.len==6 and a.eq_at(0,b"!panic"): return status!=0 and status!=GM_SHORT
+	if status!=0: return false
+	var words: FixedArray[u64, 36]=fixed_new()
+	var reasons: FixedArray[u8, 8192]=fixed_new()
+	let n=gm_evidence(s:, edit words: words.as_mut_slice(), edit d: reasons.as_mut_slice())
+	if n==GM_SHORT: return false
+	var d: FixedArray[u8, 8192]=fixed_new()
+	for mode in 0..<3:
+		let size=gm_report(v: v.as_slice(), mode:, words: words.as_slice(), reasons: reasons.as_slice().take(n), edit d: d.as_mut_slice())
+		if size>d.len: return false
+		let written=d.as_slice().take(size)
+		if mode==0 and (size!=a.len or not written.eq_at(0,a)): return false
+		if mode==1 and (size!=b.len or not written.eq_at(0,b)): return false
+		if mode==2 and (size!=c.len or not written.eq_at(0,c)): return false
+	return true

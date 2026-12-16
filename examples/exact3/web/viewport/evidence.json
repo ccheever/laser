@@ -1,5 +1,5 @@
 {
-  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "failures": [],
   "rung1": {
@@ -11,7 +11,7 @@
       "$LASER build $TMPDIR/viewport.lsrk --release --lean --target=wasm32 -o $TMPDIR/viewport.wasm"
     ],
     "private_dependencies": {
-      "integration": "aa4e82d684f3c2e1ef9e4f829c033dfd7fc66653",
+      "integration": "31a620780c4b0c06eb3d764921f419b799b909e1",
       "sha256": {
         "vendor/analysis/code.lsrk": "2dcecd1a57f31328959a5ff5e8a8cf398f8887dd12db697f1085c9804b1062ca",
         "vendor/analysis/common.lsrk": "4afbd43ed0272308b799e96def39f5a11e16678015124ea01f652992ee632c03",
@@ -48,7 +48,7 @@
         "vendor/eval/record.lsrk": "b9ebb0325c82e276dfd21528e59c347fbd76c4785e159e45e73cdc9ea25ee608",
         "vendor/eval/routes.lsrk": "e019e81fc5e247f771f9f3288d9c406c7aabd5ce7bcf04572f161f8c909be891",
         "vendor/eval/strings.lsrk": "c6e4266bfad4d47b4e9cc7bb4aadd8a12f278d1ccd42c6b7d497567042576924",
-        "vendor/eval/traps.lsrk": "07ed7ce45737a337b58b91e1e6dd61e25c0fb2f724154d411a5c0ac2bd446ce2",
+        "vendor/eval/traps.lsrk": "f66a269fde0c4bf77a9ad22b4546210519de485989f6b2723304ab2190900fd4",
         "vendor/eval/types.lsrk": "dc37b9f351fc231e010f503867f67a8111428daefeafeb1211455a030a20ce0c",
         "vendor/eval/value.lsrk": "e1750d54377a700bcbab0e861d43e77837b220c06c417944ff5704a1ea19801e",
         "vendor/eval/vendor/route/codec.lsrk": "2bcc240f89ddb0504c24aec0d8caeff27745be032bf1db3b7a0194d6ada41cb7",
@@ -96,6 +96,13 @@
   },
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "sdk": "MacOSX26.5.sdk",
+  "cached_faults": {
+    "source": "7be0fbf2b6",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "record": "30fb6156e7ac664bcdde963fd8dc50335fde287dd17ba6e42ae4d925e6372e6a",
+    "checked_inputs": 56,
+    "original_inputs": "d4a3d2e1a4b79619f4180fab677928dee609a13d3375f3b53a50533709c673be"
+  },
   "rung2": {
     "commands": [
       "rustc --version",
@@ -105,6 +112,7 @@
       "$TMPDIR/extra",
       "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "node oracle/wasm.mjs $TMPDIR/viewport.wasm",
+      "node oracle/wasm.mjs $TMPDIR/viewport.wasm 0 pointer",
       "rustc --edition=2021 -O $TMPDIR/generated.rs -L $TMPDIR -lstatic=viewport -o $TMPDIR/generated",
       "$TMPDIR/generated",
       "rustc --edition=2021 $TMPDIR/bypass.rs -L $TMPDIR -lstatic=viewport -o $TMPDIR/bypass",
@@ -232,9 +240,9 @@
         "provenance": "// provenance: 858/1525 CheckIr sites approved by Lean, lsri_hash=b45eb23dc9e4cf593aca5e9924d664f132c5f179d00e51ff275aa06d0f4d662d"
       },
       "eval": {
-        "sha256": "2ab5a965fc98746e1a297aa67ce8b6bb269b17789a9d8cb734302a2f897097a7",
+        "sha256": "bad817039889fbe6b6d05585b38efbceca0728328946af9eb8597d3bf8a9aeb5",
         "command": "$LASER build $TMPDIR/eval.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libeval.a",
-        "provenance": "// provenance: 2490/4043 CheckIr sites approved by Lean, lsri_hash=25c06c8299616ca0d127afe300d15c0b907a761f977cd9f0f5390b62d5caf7c0"
+        "provenance": "// provenance: 2524/4084 CheckIr sites approved by Lean, lsri_hash=efa4750d2d252a972c65963d137fd75035a0982f5ac5283a3d751615c1171ce7"
       },
       "window": {
         "sha256": "9b2da0fbb5367f192e30d4ea21c2c08117523e7327d434f2b22f3f6829e4fb33",
@@ -375,7 +383,9 @@
         21,
         "field"
       ],
-      "segmented": 244
+      "segmented": 244,
+      "capacity_trials": 732,
+      "capacity_fallbacks": 335
     },
     "release": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -475,10 +485,14 @@
         "exit": 101
       },
       "web": {
-        "passed": 1041,
-        "failed": 43,
+        "passed": 1037,
+        "failed": 47,
         "ignored": 250,
         "failed_tests": [
+          "app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases",
+          "modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies",
+          "modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session",
+          "regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact",
           "snapshot_constant_data_preserves_delivery",
           "counter_closure_ratchet",
           "seeded_active_browser_steps",
@@ -513,8 +527,8 @@
           "refused_reply_and_failure_settle_their_work",
           "refused_turns_hostless_product",
           "release_refuses_navigation_with_a_windowed_row_without_a_site",
-          "seeded_short_resource_recovery_leaves_the_reply_pending",
           "seeded_carrier_without_the_startup_script_refuses_the_routed_case",
+          "seeded_short_resource_recovery_leaves_the_reply_pending",
           "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes",
           "publish_route_requests",
           "cold_and_prunes_only_route_invariant_guards",
@@ -525,7 +539,7 @@
         ],
         "output": "oracle/failures/stock-web.txt",
         "errors": [],
-        "targets_failed": 23,
+        "targets_failed": 24,
         "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web",
         "exit": 101
       }
@@ -717,7 +731,7 @@
     ],
     "tag_changes_refused": 14,
     "audit": {
-      "inputs": "d4a3d2e1a4b79619f4180fab677928dee609a13d3375f3b53a50533709c673be",
+      "inputs": "6a8c597509923cc172ad97ab47bf3fbbba4921c9c4990726945924f0f1232871",
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "sha256": "0e8f36631bd5d262cb960a473088f1a1673626d165ead1633c91e2c011329dbd",
       "tests_sha256": "7b39049cca62f95d8318761253006867d1760eaffc88b8d9f141d879c30eb6da",
@@ -863,10 +877,14 @@
       "exit": 101
     },
     "exact-static-web": {
-      "passed": 1041,
-      "failed": 43,
+      "passed": 1037,
+      "failed": 47,
       "ignored": 250,
       "failed_tests": [
+        "app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases",
+        "modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies",
+        "modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session",
+        "regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact",
         "snapshot_constant_data_preserves_delivery",
         "counter_closure_ratchet",
         "seeded_active_browser_steps",
@@ -913,17 +931,17 @@
       ],
       "output": "oracle/failures/exact-static-web.txt",
       "errors": [],
-      "targets_failed": 23,
+      "targets_failed": 24,
       "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web",
       "exit": 101
     },
     "observed": {
-      "0": 138,
-      "19": 7256,
-      "17": 7256,
-      "3": 10973,
-      "4": 10964,
-      "5": 11668,
+      "0": 137,
+      "19": 7238,
+      "17": 7238,
+      "3": 10955,
+      "4": 10946,
+      "5": 11650,
       "16": 1866,
       "15": 1799,
       "14": 1276,

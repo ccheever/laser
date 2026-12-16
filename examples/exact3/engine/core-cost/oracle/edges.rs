@@ -6,7 +6,7 @@ fn overflow<T: std::fmt::Debug + PartialEq>(
     value: T,
 ) {
     let v = std::panic::catch_unwind(f);
-    if cfg!(debug_assertions) {
+    if cfg!(any(cc_checked, all(debug_assertions, not(cc_wrapping)))) {
         assert!(v.is_err(), "{name} must panic in debug");
         println!("{name} debug overflow");
     } else {
@@ -14,7 +14,67 @@ fn overflow<T: std::fmt::Debug + PartialEq>(
         println!("{name} release wrap");
     }
 }
+fn audit_phases() -> Vec<(String, u64)> {
+    [
+        ("layout", 0),
+        ("take ", 697401),
+        ("take", 0),
+        ("blocked-publication", u64::MAX - 1),
+        ("acknowledge", u64::MAX),
+        ("take", 866481),
+    ]
+    .map(|(s, n)| (s.into(), n))
+    .to_vec()
+}
 fn main() {
+    #[cfg(any(cc_checked, all(debug_assertions, not(cc_wrapping))))]
+    {
+        let panic =
+            std::panic::catch_unwind(|| Reading::of(&audit_phases(), &[1, 2, 1], 0)).unwrap_err();
+        assert_eq!(
+            panic.downcast_ref::<&str>(),
+            Some(&"no subject has a layout entry")
+        );
+        println!("layout assertion precedes total overflow");
+    }
+    for n in [1, 2, 3, (1usize << 32) + 7, usize::MAX] {
+        let row = rows_laws(n);
+        println!("row targets {n} {row:?}");
+        for (subject, op, _) in row {
+            if n == usize::MAX && matches!(op, drive::Op::Insert(usize::MAX)) {
+                continue;
+            }
+            println!("row name {}", rows_name(subject, op, n));
+        }
+    }
+    overflow("matrix zero", || drive::Op::matrix(0).len(), 16);
+    overflow(
+        "position max",
+        || drive::Op::Press(usize::MAX).name(10),
+        "press-middle".to_owned(),
+    );
+    for changed in [false, true] {
+        let b = exact_core_cost::notes::list(32769, changed);
+        println!(
+            "notes bytes {} hash {}",
+            b.len(),
+            b.iter()
+                .fold(0u64, |acc, &c| acc.wrapping_mul(31).wrapping_add(c as u64))
+        );
+    }
+    let anchor = "      for item in list key=item.id:\n        Counter(item=item)\n";
+    for size in [0, (1 << 20) - 13] {
+        let input = format!("{}{anchor}猫", ".".repeat(size));
+        let changed = exact_core_cost::scroll_source(&input);
+        assert!(changed.ends_with("Counter(item=item)\n猫"));
+        println!("edited bytes {}", changed.len());
+    }
+    let long = "猫".repeat(360000);
+    let diagnostics = judge(&long, Law::Flat, &[1., 1., 1., 10000.]);
+    assert!(!diagnostics.is_empty());
+    assert!(diagnostics.iter().all(|line| line.starts_with(&long)));
+    assert!(judge(&long, Law::Flat, &[1.; 4]).is_empty());
+    println!("long verdicts {}", diagnostics.len());
     let mut reads = vec![Reading::default(); 4];
     for (i, r) in reads.iter_mut().enumerate() {
         r.input = f64::NAN;
@@ -99,7 +159,10 @@ fn publication() {
                 &drive::Options::default(),
             );
         }));
-        assert_eq!(result.is_err(), cfg!(debug_assertions));
+        assert_eq!(
+            result.is_err(),
+            cfg!(any(cc_checked, all(debug_assertions, not(cc_wrapping))))
+        );
         println!(
             "publication {field} {} {} {} {:?}",
             s.bytes, s.changed, s.revisions, s.publications

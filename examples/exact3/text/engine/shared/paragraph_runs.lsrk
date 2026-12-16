@@ -1,0 +1,51 @@
+from "shared.lsrk" import TeBalancePolicy, TePlaceRule, TeRun, TePlacedGlyph, TeSpan
+
+// The selector receives candidate count plus one and the greedy end indices.
+// The caller retains those indices until the search finishes or is cancelled.
+pub record TeBalanceRequest:
+	select: u32
+	points: u32
+	first: u32
+	count: u32
+	width: i32
+	max_lines: u32
+
+pub fn te_balance_request(policy: TeBalancePolicy, candidates: u32, ends: TeSpan, width: i32, edit request: TeBalanceRequest) -> bool:
+	if policy.select==0xffffffff or candidates==0xffffffff: return false
+	if ends.count<2 or ends.count>policy.max_lines or ends.count>candidates: return false
+	if ends.start>0xffffffff-ends.count: return false
+	request=TeBalanceRequest(select: policy.select, points: candidates+1, first: ends.start, count: ends.count, width:, max_lines: policy.max_lines)
+	return true
+
+// Settings::applies ignores every development omission in release builds.
+pub fn te_place_applies(rule: TePlaceRule, omitted: u32, development: bool) -> bool:
+	if rule.tag>20: return false
+	return not development or omitted!=rule.tag
+
+// Visual order is independent of logical byte order. A source pair can
+// cross two different fragments and must never be sorted by this operation.
+pub record TeParagraphGlyph:
+	glyph: u32
+	font: u32
+	font_size_bits: u32
+	start: u32
+	end: u32
+	level: u8
+	source_start: u32
+	source_end: u32
+	inline_pos: i32
+	block: i32
+	baseline: i32
+
+pub fn te_paragraph_glyph_add(edit rows: Arena[TeParagraphGlyph], run: TeRun, placed: TePlacedGlyph, block: i32) -> bool:
+	if run.start>=run.end or run.level>126 or placed.glyph==0xffffffff: return false
+	return rows.push(TeParagraphGlyph(glyph: placed.glyph, font: placed.font_index, font_size_bits: placed.font_size_bits, start: run.start, end: run.end, level: run.level, source_start: placed.source_start, source_end: placed.source_end, inline_pos: placed.inline_pos, block:, baseline: placed.baseline))
+
+pub fn te_paragraph_position(edit rows: Arena[TeParagraphGlyph], index: u32, inline_pos, block, baseline: i32) -> bool:
+	if index>=rows.len: return false
+	var row=rows.at(index)
+	row.inline_pos=inline_pos
+	row.block=block
+	row.baseline=baseline
+	rows[index]=row
+	return true

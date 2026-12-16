@@ -1,7 +1,7 @@
 
 // Advance the same two anchors as Brittle::tick and let the K Sim
 // own the clock throughout the interrupted present and view sequence.
-fn gc_history_retry_trace(ticks, rerun, delta, shown: u64, held, changed, armed, reset, empty: bool, now: u64) -> bool:
+fn gc_history_retry_trace(ticks, rerun, delta, shown: u64, held, changed, armed, reset, empty: bool, now: u64, held_x, final_x: u32) -> bool:
 	facets fuel
 	var serial: u64=0
 	var clock: u64=0
@@ -24,6 +24,38 @@ fn gc_history_retry_trace(ticks, rerun, delta, shown: u64, held, changed, armed,
 	if gc_history_view(edit pool:, edit rows:, edit trace:, edit view:, edit rule:, tick: ticks, callback: true, steady: false, touchy: true)!=0: return false
 	let camera=view.camera
 	let token=view.touchy.token
+	var lens=gc_rigslot_empty()
+	let key=GcRigKey(width: 0x3f800000, height: 0x3f800000, x: 0, y: 0, safe_width: 0x3f800000, safe_height: 0x3f800000, scale: 0x3f800000, revision: 1, settings: 0, anchor: 0)
+	if not gc_history_project_view(edit live: lens, key:, tick: ticks, complete: true): return false
+	var source=gc_simread_new(1)
+	var frame=gc_simread_empty()
+	frame.lifetime=1
+	frame.view=1
+	frame.generation=1
+	frame.presented=true
+	frame.tick=ticks
+	var root=gc_history_start_overlay(edit source:, clock: frame, view:)
+	if not gc_overlay_live(source:, root:) or not root.batch.whole: return false
+	let busy=gc_history_start_overlay(edit source:, clock: frame, view:)
+	if gc_overlay_live(source:, root: busy): return false
+	var published: Arena[GcRenderLookRow]=arena_new(0)
+	var entries: Arena[GcChangeEntry]=arena_new(0)
+	var names=gc_payload_pool(16)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	for i in 0..<4:
+		var box=view.touchy
+		var born: u64=1
+		if i==0: names.limit=0
+		if i==1:
+			names.limit=16
+			box.token=0
+		if i==2: born=0
+		let ok=gc_history_lend_look(source:, edit root:, edit rows: published, edit pool: names, edit cells:, edit bytes:, edit buffers: pool, edit values: rows, name: b"touchy", box:, born:)
+		if ok!=(i==3) or names.used!=6*as_u32(ok): return false
+		if gc_buffer_find(edit rows:, token:).claims!=1+as_u64(ok): return false
+	if not gc_overlay_seal(source:, edit root:, edit rows: published, edit entries:, edit cells:): return false
+	if root.batch.count!=1: return false
 	if gc_sim_step(edit s: sim, n: 1).completed!=1: return false
 	for i in 0..<2: anchors[i]+=1
 	if gc_history_prove_present(edit pool:, edit cells: rows, edit batch:, edit live: prior, edit trace:, edit serial:, anchors: anchors.as_slice(), stop: 1)!=2: return false
@@ -32,6 +64,8 @@ fn gc_history_retry_trace(ticks, rerun, delta, shown: u64, held, changed, armed,
 	if first.claims!=1 or first.value!=ticks: return false
 	let tick=sim.state.clock.tick
 	if gc_history_view(edit pool:, edit rows:, edit trace:, edit view:, edit rule:, tick:, callback: false, steady: false, touchy: true)!=1: return false
+	if gc_history_project_view(edit live: lens, key:, tick:, complete: false): return false
+	if lens.shot.camera.x!=held_x or lens.tick!=ticks: return false
 	if (view.camera==camera)!=held or view.reset: return false
 	var proof=gc_proof_empty()
 	var copy: Arena[u64]=arena_new(0)
@@ -47,6 +81,11 @@ fn gc_history_retry_trace(ticks, rerun, delta, shown: u64, held, changed, armed,
 	if not gc_proof_retire(edit root: proof, edit pool:, edit cells: rows, edit rows: copy): return false
 	if proof.active or gc_buffer_find(edit rows:, token: prior.at(0).token).claims!=1: return false
 	if rule.armed!=armed or token!=view.touchy.token or view.steady.token!=0 or not view.reset: return false
+	let sample=gc_overlay_read(source:, root:, edit rows: published, edit cells:, edit bytes:, edit values: rows, owner: published.at(0).owner, look: 2)
+	if sample.status!=1 or sample.value!=1 or sample.has_before: return false
+	if not gc_simread_finish(edit source:, loan: root.batch.loan, success: true): return false
+	if not gc_overlay_retire(source:, edit root:, edit rows: published, edit entries:, edit pool: names, edit cells:, edit bytes:, edit buffers: pool, edit values: rows): return false
+	if names.used!=0 or gc_buffer_find(edit rows:, token:).claims!=1: return false
 	let read=view.serial
 	if gc_sim_step(edit s: sim, n: 1).completed!=1: return false
 	for i in 0..<2: anchors[i]+=1
@@ -59,6 +98,14 @@ fn gc_history_retry_trace(ticks, rerun, delta, shown: u64, held, changed, armed,
 		hash=hash*31+row.value
 	if hash!=shown or sim.state.clock.tick!=now or not gc_history_valid(sim): return false
 	if gc_history_view(edit pool:, edit rows:, edit trace:, edit view:, edit rule:, tick: sim.state.clock.tick, callback: true, steady: false, touchy: false)!=0: return false
+	frame.tick=now
+	if not gc_history_project_view(edit live: lens, key:, tick: now, complete: true): return false
+	if lens.shot.camera.x!=final_x or lens.shot.camera.size!=0x41200000: return false
+	root=gc_history_start_overlay(edit source:, clock: frame, view:)
+	if not gc_overlay_seal(source:, edit root:, edit rows: published, edit entries:, edit cells:): return false
+	if root.batch.whole!=reset or root.batch.count!=0 or (root.count==0)!=empty: return false
+	if not gc_simread_finish(edit source:, loan: root.batch.loan, success: true): return false
+	if not gc_overlay_retire(source:, edit root:, edit rows: published, edit entries:, edit pool: names, edit cells:, edit bytes:, edit buffers: pool, edit values: rows): return false
 	if (view.camera!=camera)!=changed or (view.emptied>read)!=reset or view.reset: return false
 	if (view.touchy.token==0 and view.steady.token==0)!=empty: return false
 	if not gc_history_clear_batch(edit pool:, edit rows:, edit batch:, edit trace:): return false
@@ -197,3 +244,13 @@ pub fn test_gc_history_proof_limits() -> bool:
 	var anchors: FixedArray[u32, 1]=fixed_new()
 	let status=gc_history_prove_present(edit pool:, edit cells:, edit batch:, edit live:, edit trace:, edit serial:, anchors: anchors.as_slice(), stop: 0)
 	return status==3 and serial==0 and cells.at(0).claims==1
+
+pub fn test_gc_history_view_guards() -> bool:
+	facets fuel
+	var live=gc_rigslot_empty()
+	let key=GcRigKey(width: 0, height: 0, x: 0, y: 0, safe_width: 0, safe_height: 0, scale: 0, revision: 1, settings: 0, anchor: 0)
+	if gc_history_project_view(edit live:, key:, tick: 4294967296, complete: true): return false
+	if not gc_history_project_view(edit live:, key:, tick: 4294967295, complete: true): return false
+	if live.kind!=2 or live.shot.camera.x!=0x4f800000: return false
+	live.kind=4
+	return not gc_history_project_view(edit live:, key:, tick: 1, complete: true)

@@ -908,3 +908,264 @@ explicit token with the same spelling exercise different outcomes.
 Contract source positions use byte columns. The returned diagnostic
 reports a character column. A two-byte initial letter on the second
 line reveals an accidental conversion in either direction.
+
+### Preflight and held overlays
+
+An invalid source can produce a Compile refusal during the initial
+lookup. Using the refusal variant alone would incorrectly attribute
+two syntax errors to the final preflight. The harness independently
+queries location and entry admission on the same captured bytes.
+The mapped comparison includes a duplicate overlay at the edited
+path, a broken staged design, an unrelated publication path and a
+borrowed session. Only the fixture root is normalized in diagnostics.
+
+### Structural proof
+
+Contract's cs_file_cleared_equal serves retained compiler inputs. It
+keeps source coordinates and excludes loader designs. Session's proof
+needs different fields. The adapter exposes the normalized file with
+the frozen field names, including both design fields. The projection
+excludes private expression occurrences, just as Span equality does.
+The K comparison checks string boundaries as well as payload bytes,
+so a shifted split of the same concatenation changes the result. The
+number comparison follows PartialEq even for signed zero and NaN.
+
+The early notice mutation run failed before seeding because the
+focused source lost two inferred record imports. The reducer now
+preserves the two declared types required by ses_refusal_empty. The
+same focused source then passed. The full command stays in the runner.
+
+### Compiler and timer observations
+
+The timing sink is process-global. The oracle gives a child its own
+temporary sink and reads the event after each call. Success and
+failure use different rules for lookup and compilation. An absent
+event is observable even when the candidate text would be empty.
+The graph compiler is borrowed separately for each preimage. Its
+K request includes the next source index so skipping a file cannot
+be mistaken for omitting the design overlay.
+
+### Stable target selection
+
+Two declarations can start at the same location in the compiler map.
+A comparison of surviving spans alone would miss exchanges between
+them. The retention probes give every input a separate ordinal in
+its otherwise unused diagnostic position and compare those ordinals
+after the original retain expression. The adapted path uses the same
+inputs and calls the live K compactor.
+
+### Cross-group providers at 9103dc16d5
+
+The inspection property reader and the editor have different immutable
+schemas. Their ROM sizes differ by 360 source bytes. The assembler scopes
+the inspection schema and its users in scratch, preserving literals.
+The host writer, identity reader and three engine modules occur under
+multiple owners. Their bytes must match before the assembler keeps one
+copy. The test image includes the source-file arena definitions alongside
+the other arena providers to permit the larger wasm32 stack.
+
+Origin and hosting each published an isolated test against aa4e82d684.
+Origin's owned copies of directories and startup matched that commit
+byte for byte. The independent group runner verifies their hashes.
+Hosting's table sample binds the earlier checkpoint-based lookup. The
+lead retains those exact bytes in vendor/session/host_edits for that
+isolated check. In the combined graph, oracle/origin_scan.lsrk keeps
+the retry bit with origin and loans the other three fields to the
+current transport scanner. oracle/checkpoint_splice.lsrk resolves the
+first matching checkpoint, including a zero splice. The separate
+point-based visit operation still belongs to host_edits. The older
+group evidence cannot attest to these two joined operations.
+
+### Retained launch resources
+
+The prepared collection row keeps the compiled collection, app ID
+and native data path under one epoch. The first test compared just
+the returned handle on a stale take. Two changes to the cleared flags
+survived. The test now compares all six fields. The suite test exposed
+two untested upper bounds. Publish the ticket number only after the arena
+accepts the row. A synthetic saturated owner rejects another clone.
+The repeat run caught all 40 sampled changes in both modules.
+
+A cross-module consumer inferred SesAppPlan for the local variable
+and missed the type import, producing LSR0203 followed by invalid
+assignment targets. An explicit type on the variable makes the consumer
+import the frozen layout. Keep the two modules aware of the original
+plan pair so no consumer needs a second representation.
+
+### Parsed source bindings and diagnostic columns
+
+Bulk construction from an iterator changed which path spelling was
+observable for repeated equivalent keys. The new reference extracts
+the actual insertion statement. The K table keeps the first path and
+last tree at each rank. Twenty original editing tests requested this
+table in the linked session. The Rust side retains indexed loans to the
+parsed documents and transfers the selected tree by ordinal.
+
+A seed intended to perturb diagnostic columns matched spelling before
+compiler ranges. The dedicated spelling test had line and column both
+one. The random binding comparison checked the whole diagnostic, but
+that comparison had run with the intact library. Reusing the three
+mounted Rust spans makes both coordinate substitutions observable in
+the K replay. The compiler assignment now has a distinct seed.
+
+### Driver event loans in the session test build
+
+A combined module with the driver hit arena compiled on both targets
+and passed the native replay. The archive test needs a larger wasm32
+stack, and that option rejects the driver import of a mutable hit
+arena. Moving just the hit helpers into the test module, as for the
+other arena providers, passed the small wasm32 append and read test.
+There is no change to the production library, the hit representation
+or the archive test workload.
+
+### Selection identity at the edit boundary
+
+The original projection compared file names, row keys and use numbers
+in Rust to make the fixed selection table. The adapter now projects
+each option as a length plus one and its original bytes. A zero length
+word means no value. Key lengths preserve element boundaries even for
+keys containing NUL. The K reader checks the enclosing lengths and
+the end of the packet before publishing any handle. It can compare
+the projected lists directly, since the Rust loan is typed and every
+key has one canonical little-endian length. Eight fields bound the
+scan. Three independent namespaces allow the same numeric handle for
+a file and a use. A second projection after graph resolution preserves
+the first two path ranks. The oracle compares all eight ordinals with
+the old projection independently of the final diagnostic or caller.
+
+### Command close findings
+
+The reference example links exact-session and includes the two private
+definitions verbatim from cli.rs. It scans every said call in the
+original closed.rs test. The additional rows cover all five outcomes
+at once, maximum integer widths, an empty store refusal, a NUL and
+Unicode. Each vector stores a complete serialized Diagnostic list.
+The Rust comparison reconstructs the list solely from the generated
+bindings and compares the typed fields. The K replay independently
+checks the cumulative text and word ends, exact capacity and one short.
+
+The summary shares the same cause ordering and sentence writer. It
+provides the newline-separated edit messages that origin's temporary
+test function emits. The shared Diagnostic record from exact-diag
+and snapshot 007 decimal writer and validator are vendored unchanged.
+The private adapter borrows the loan for one call. No result rows or
+temporary text are retained across commands.
+
+### Clock histories
+
+The capture reads the clock arguments from scroll_clock.rs and
+wait_conditions.rs in source order. The original handler runs in a
+directory without app.contract so an admitted interval reaches the
+missing-app result and an invalid interval stops earlier. A second
+view returns the parsed option from the original match expression.
+The separate time reference calls exact_session::cli::clock_time
+on real Turn values. It includes a refused firing, an unaccepted
+seek, negative zero, gradual underflow and rounding above 2^53.
+The K comparison checks all 64 bits. The first 97-vector run was
+interrupted during mutation checks to add the unsigned negative
+zero case. Only the subsequent 98-vector run supplies evidence.
+
+### Command outcomes and diagnostic fields
+
+The work reference covers 27 structured Work values. It includes
+arbitrary bytes, incomplete multibyte sequences and invalid continuations.
+Base 007 exposes the exact rejected length from base_scalar. K emits
+one replacement for each malformed subsequence. In a first mutation
+sample, removing the break for a truncated scalar left the offset fixed.
+I stopped the spinning native child. The tool records a refusal on line
+15 of the first sample. Disregard that entry. A loop bounded by the
+number of input bytes makes a changed truncation rule observable as
+extra replacements on an incomplete multibyte suffix. A second fault
+admitted an empty release value. The original invalid case also had an
+unused suffix, so a later check caught it. A single zero end with an
+empty pool now tests that condition independently.
+
+The remaining settlement rows carry compact result objects and the
+printed form of each outcome, including the spacing of cancellations.
+The model verdict order and fix strings come from the original K
+tags module. The adapter loans the enum ordinal. It does not derive
+the diagnostic reason from the verdict. The refusal reference uses
+a scripted client returning a typed API refusal to the original asked
+function. A missing target uses the original find with a negative node
+reply. All command closures and session tests still use their Rust
+callers unless listed by the scratch adapter installer.
+
+### Settlement and journal ordering
+
+The original settle runs on a scripted Client in a disposable example.
+The harness checks Turns(start), Record(Since(None)) and Outstanding
+in order. The comparison clones that same client and checks every call
+and the entire outcome against the stock path. For a refused turn the
+K handler chooses the last commit with the same index, even if a later
+entry names a different turn. For a delivered reply only the matching
+ticket may contribute a nonaccepted delivered verdict. The ordered
+work scan preserves duplicates.
+
+The vendor copies match session/api and model. The API commit writer
+uses private JSON helpers. Staging copies those functions verbatim
+into a module with the API cursor code and exposes one entry to the
+command group. The adapter serializes a typed Commit into its loan.
+
+The first skipped settlement call returned zero and hit the adapter's
+invalid-action panic. The fault harness required an assertion at the
+binding check and stopped. The new omission returns -1, outside the
+range of job words. The check still requires the precise assertion
+and the correct source location. Three sampled changes to the short
+label checks produce the same result on every slice. See the cursor
+bounds in cli/mutation-survivors.tsv.
+
+### Host input and reply traces
+
+The reference calls the original step, on, host_op and hosted
+functions. A scripted client accepts serialized records and lends
+serialized host answers to the original decoder. Every request is
+checked against the expected host and record. The linked comparison
+starts with the same untouched script and checks the ordered requests,
+full JSON, text and findings. An unexpected cancellation answer and
+a subsequent URL error exercise the precedence rule separately.
+
+The first verification of step_fields reported LSR0107 for as_slice
+on an editable slice. Passing scratch.take(end) directly fixed it.
+
+
+### Commands merge at 2eb275736a
+
+The commands writer and lead supplied different signatures for the
+same clock, settlement and diagnostic entry points. The writer's
+directory retains its original imports, bindings and evidence. The
+lead assembler qualifies the other entries when it builds the
+combined library and the replay. The combined Rust installer creates
+the command policy and connection handlers from the writer's project
+function and takes the earlier settlement, refusal and clock bodies
+from the lead projection. Both transformations start from the original
+cli.rs. Only scratch receives the final file.
+
+The first check could not find ../types.lsrk and the body helpers in
+the snapshot for checks. That copy now includes the frozen declarations
+and shared modules. Jobs reads the part of Forma wide.lsrk before
+forma_edit_agree. The upstream changes are later in that file. Staging
+compares this prefix and copies the new upstream file into scratch.
+Editing uses current Forma, style and evaluator sources, including the
+new routed field on CeFrame. The inspector still has two older private
+records. It keeps both records and shares the rest of the model with
+hosting only after a byte comparison.
+
+The K join reported LSR0203 for duplicate exports and imports after
+the writers adopted more shared providers. The assembled root contains
+one copy of the hit operations, the imported Forma reader and the
+publication revision operations. Each shared entry requires one
+identical definition in both providers. Native imports of the base
+providers remain public in their own module. The inlined copy is
+private to the session root. The test which lends a work arena stays
+in the same module as its callee so that the archive replay can keep
+the larger wasm32 stack.
+
+For the test executable, the native linker also loads the independent
+base objects. Its symbol table included 38 names defined in both the
+replay root and transitive imports. The assembler now qualifies just
+those definitions and their local uses in the scratch program, skipping
+comments and byte literals. Undoing that change reproduced the input
+of all 5,668 group cases byte for byte. The [comparison
+record](oracle/history/commands-merge.json) contains the input digest,
+the native link diagnostics and the stock and linked library failures.
+The separate 55-case consumer uses the original public names.

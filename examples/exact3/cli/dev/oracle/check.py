@@ -1,6 +1,6 @@
 """Exercise development controllers with simulated host operations."""
 from pathlib import Path
-import json,os,re,shutil,sys
+import hashlib,json,os,re,shutil,sys
 sys.path[:0]=['dev/oracle','oracle','fix/oracle']
 import run, batch, devices, runner, sim, command, terminal, watch, route, response, http_cases, asset_cases, live
 from module_schema import select
@@ -20,6 +20,13 @@ def source():
     return header+select(group/'vendor/contract_surface')[1]+'\n'+select(group/'vendor/location')[1]+'\n'+select(group/'vendor/apple/devices')[1]+'\n'+'\n'.join((folder/name).read_text() for name in (group/'join.list').read_text().splitlines())
 
 def main():
+    if not os.environ.get('KMUTATE_ROOT'):
+        sweep=json.loads((oracle/'runner-sweep.json').read_text())
+        if sweep['compiler']!=report['compiler'] or sweep['exact3']!=report['exact3']:
+            raise RuntimeError('runner sweep needs the current compiler and Exact3 pins')
+        for path,digest in sweep['sha256'].items():
+            if hashlib.sha256(Path(path).read_bytes()).hexdigest()!=digest:
+                raise RuntimeError('stale runner sweep for '+path)
     body=source()
     guard=terminal.replay(oracle)
     watch_tests=watch.replay(oracle)

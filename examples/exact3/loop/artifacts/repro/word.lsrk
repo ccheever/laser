@@ -1,0 +1,8 @@
+// Stage the snapshot text.lsrk beside this file. The audit's regex
+// accepts U+0301 in a tool name. This smaller predicate rejects it.
+from "text.lsrk" import base_alphanumeric
+
+pub fn lo_artifacts_word() -> u32:
+	let cp: u32=0x301
+	if cp==95 or base_alphanumeric(cp): return 1
+	return 0

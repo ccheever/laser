@@ -1,0 +1,8 @@
+Fault in scratch copy of oracle/adapter/helpers.rs, replacing the concat_fits body
+    format!("$fits({left},{right},{})",67108864)
+Before, probe exit 0, refused_skips 29 missing from original 30 {'web_concat_fits'}
+Before, probe exit 0, refused_replacements 29 missing from original 30 {'web_concat_fits'}
+After, ./check.sh probe exit 1
+AssertionError: (PosixPath('oracle/adapter/helpers.rs'), 'missing', {'web_concat_fits'}, 'extra', set())
+After, ./check.sh check exit 1
+AssertionError: (PosixPath('oracle/adapter/helpers.rs'), 'missing', {'web_concat_fits'}, 'extra', set())

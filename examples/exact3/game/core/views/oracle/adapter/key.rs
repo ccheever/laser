@@ -1,4 +1,7 @@
         use crate::kv::{GcTick, GcSize, GcRect, GcSettings, GcRigTick};
+        if self.kept.slot.0.kind != 0 {
+            return self.kept.closed_shot(&at,self.scale,read.revision().0,self.anchor_revision.token);
+        }
         let s=at.settings;
         #[cfg(debug_assertions)]
         let (prove_present,prove_scratch)=(s.prove_present,s.prove_scratch);
@@ -14,7 +17,7 @@
         let mut clock=self.kept.clock;
         let mut key=self.kept.key;
         let action=crate::kv::gc_views_live_project(&mut clock,&mut key,&input,self.scale,
-            read.revision().0,self.kept.key_anchor==self.anchor_revision,self.kept.shot.is_some()).unwrap();
+            read.revision().0,crate::kv::gc_anchorkey_same(self.kept.key_anchor,self.anchor_revision).unwrap(),self.kept.shot.is_some()).unwrap();
         let held=|shot:Shot| Shot {moving:shot.moving && !clock.collapsed,..shot};
         let rig=self.kept.rig.as_mut()?;
         let mut shot=match action {

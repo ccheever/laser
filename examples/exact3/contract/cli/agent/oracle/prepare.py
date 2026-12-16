@@ -50,6 +50,12 @@ Path('manifest_inputs.rs').write_text(inputs+'\nuse crate::inspect as agent_mani
 build = (here/'adapter/build.rs').read_text()
 pos = build.index('{',build.index('fn agent_manifest('))+1
 fault = 'let probe=std::env::args().nth(1);if probe.as_deref()==Some("agent_manifest"){return Err(String::new());}'
+fault += """
+    if crate::witness::fault("bypass") &&
+        !matches!(probe.as_deref(), Some("agent_manifest"|"skip_commit"|"replace_commit"|"replace_tool")) {
+        return contract::agent_manifest::agent_manifest(p);
+    }
+"""
 # Faults at the actual transaction boundary, never installed in Cargo.
 assert build.count('let size = cli_k::cli_append_tool(')==1
 build=build.replace('let size = cli_k::cli_append_tool(', """

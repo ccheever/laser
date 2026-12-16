@@ -5,10 +5,8 @@ session_cases/oracle/turns.lsrk	25	1	2	The auxiliary field slice is borrowed wit
 session_cases/oracle/turns.lsrk	26	192	191	The candidate has a primitive destination. It uses only the first three stack words.
 session_cases/oracle/turns.lsrk	26	192	193	The candidate has a primitive destination. It uses only the first three stack words.
 session_cases/oracle/turns.lsrk	28	0xffffffff	0xfffffffe	Only option and collection nodes read an element id. These primitive rows have neither elements nor named fields.
-session_cases/oracle/turns.lsrk	28	1	2	Only option and collection nodes read an element id. These primitive rows have neither elements nor named fields.
 session_cases/oracle/turns.lsrk	29	0	1	One extra field word cannot form a two-word field descriptor. The projected primitive types have no fields.
 session_cases/oracle/route.lsrk	19	8192	8191	The plan and all three encodings fit in 8191 words. The unused tail is never read.
-session_cases/oracle/route.lsrk	19	8192	8193	The plan and all three encodings fit in 8191 words. The unused tail is never read.
 session_cases/oracle/route.lsrk	24	not seen.plan_ok	false	cr_new succeeds on this fixed valid table. The error return cannot execute.
 session_cases/oracle/route.lsrk	24	1	2	cr_new succeeds on this fixed valid table. The error return cannot execute.
 session_cases/oracle/route.lsrk	24	1	0	cr_new succeeds on this fixed valid table. The error return cannot execute.

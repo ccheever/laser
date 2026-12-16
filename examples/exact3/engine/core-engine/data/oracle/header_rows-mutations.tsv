@@ -1,37 +1,37 @@
 file	line	class	was	became	result	seconds	source
-header_rows.lsrk	4	1	<=	<	refused	6	requires n<=rows.len
-header_rows.lsrk	5	3	0	1	refused	6	var flags: u32=0
-header_rows.lsrk	6	1	<	<=	refused	1	for i in 0..<n/2:
-header_rows.lsrk	6	3	2	1	refused	4	for i in 0..<n/2:
-header_rows.lsrk	6	3	2	3	refused	4	for i in 0..<n/2:
-header_rows.lsrk	7	3	2	1	refused	5	let a=rows[i*2]
-header_rows.lsrk	7	3	2	3	refused	4	let a=rows[i*2]
-header_rows.lsrk	8	2	+	-	refused	4	let b=rows[i*2+1]
-header_rows.lsrk	8	3	2	1	refused	6	let b=rows[i*2+1]
-header_rows.lsrk	8	3	1	2	refused	6	let b=rows[i*2+1]
-header_rows.lsrk	8	3	2	3	refused	4	let b=rows[i*2+1]
-header_rows.lsrk	8	3	1	0	refused	6	let b=rows[i*2+1]
-header_rows.lsrk	12	1	==	!=	refused	3	if forbid==0xffffffff: return 0xffffffff
-header_rows.lsrk	12	1	forbid==0xffffffff	true	refused	5	if forbid==0xffffffff: return 0xffffffff
-header_rows.lsrk	12	1	forbid==0xffffffff	false	refused	4	if forbid==0xffffffff: return 0xffffffff
-header_rows.lsrk	12	3	0xffffffff	0xfffffffe	refused	6	if forbid==0xffffffff: return 0xffffffff
+header_rows.lsrk	4	1	<=	<	refused	1	requires n<=rows.len
+header_rows.lsrk	5	3	0	1	refused	1	var flags: u32=0
+header_rows.lsrk	6	1	<	<=	refused	0	for i in 0..<n/2:
+header_rows.lsrk	6	3	2	1	refused	1	for i in 0..<n/2:
+header_rows.lsrk	6	3	2	3	refused	1	for i in 0..<n/2:
+header_rows.lsrk	7	3	2	1	refused	1	let a=rows[i*2]
+header_rows.lsrk	7	3	2	3	refused	1	let a=rows[i*2]
+header_rows.lsrk	8	2	+	-	refused	1	let b=rows[i*2+1]
+header_rows.lsrk	8	3	2	1	refused	1	let b=rows[i*2+1]
+header_rows.lsrk	8	3	1	2	refused	1	let b=rows[i*2+1]
+header_rows.lsrk	8	3	2	3	refused	1	let b=rows[i*2+1]
+header_rows.lsrk	8	3	1	0	refused	1	let b=rows[i*2+1]
+header_rows.lsrk	12	1	==	!=	refused	1	if forbid==0xffffffff: return 0xffffffff
+header_rows.lsrk	12	1	forbid==0xffffffff	true	refused	1	if forbid==0xffffffff: return 0xffffffff
+header_rows.lsrk	12	1	forbid==0xffffffff	false	refused	1	if forbid==0xffffffff: return 0xffffffff
+header_rows.lsrk	12	3	0xffffffff	0xfffffffe	refused	1	if forbid==0xffffffff: return 0xffffffff
 header_rows.lsrk	12	3	0xffffffff	0x100000000	refused	1	if forbid==0xffffffff: return 0xffffffff
 header_rows.lsrk	12	3	0xffffffff	0x100000000	refused	1	if forbid==0xffffffff: return 0xffffffff
-header_rows.lsrk	12	3	0xffffffff	0xfffffffe	refused	3	if forbid==0xffffffff: return 0xffffffff
-header_rows.lsrk	13	1	forbid!=0	false	refused	5	if forbid!=0: flags=flags|1
-header_rows.lsrk	13	1	forbid!=0	true	refused	3	if forbid!=0: flags=flags|1
-header_rows.lsrk	13	1	!=	==	refused	3	if forbid!=0: flags=flags|1
-header_rows.lsrk	13	2	|	&	refused	6	if forbid!=0: flags=flags|1
-header_rows.lsrk	13	3	1	0	refused	5	if forbid!=0: flags=flags|1
-header_rows.lsrk	13	3	1	2	refused	6	if forbid!=0: flags=flags|1
-header_rows.lsrk	13	3	0	1	refused	4	if forbid!=0: flags=flags|1
-header_rows.lsrk	14	1	ce_data_conditional(name)	false	refused	4	if ce_data_conditional(name): flags=flags|2
-header_rows.lsrk	14	1	ce_data_conditional(name)	true	refused	4	if ce_data_conditional(name): flags=flags|2
-header_rows.lsrk	14	2	|	&	refused	7	if ce_data_conditional(name): flags=flags|2
-header_rows.lsrk	14	3	2	3	refused	6	if ce_data_conditional(name): flags=flags|2
-header_rows.lsrk	14	3	2	1	refused	5	if ce_data_conditional(name): flags=flags|2
-header_rows.lsrk	15	1	not cd_extract_validators(name:,value:,edit offsets: saved,base: b.first)	false	refused	7	if not cd_extract_validators(name:,value:,edit offsets: saved,base: b.first): return 0xffffffff
-header_rows.lsrk	15	1	not cd_extract_validators(name:,value:,edit offsets: saved,base: b.first)	true	refused	3	if not cd_extract_validators(name:,value:,edit offsets: saved,base: b.first): return 0xffffffff
-header_rows.lsrk	15	1	not	(removed)	refused	3	if not cd_extract_validators(name:,value:,edit offsets: saved,base: b.first): return 0xffffffff
+header_rows.lsrk	12	3	0xffffffff	0xfffffffe	refused	1	if forbid==0xffffffff: return 0xffffffff
+header_rows.lsrk	13	1	forbid!=0	false	refused	1	if forbid!=0: flags=flags|1
+header_rows.lsrk	13	1	forbid!=0	true	refused	1	if forbid!=0: flags=flags|1
+header_rows.lsrk	13	1	!=	==	refused	1	if forbid!=0: flags=flags|1
+header_rows.lsrk	13	2	|	&	refused	1	if forbid!=0: flags=flags|1
+header_rows.lsrk	13	3	1	0	refused	1	if forbid!=0: flags=flags|1
+header_rows.lsrk	13	3	1	2	refused	1	if forbid!=0: flags=flags|1
+header_rows.lsrk	13	3	0	1	refused	1	if forbid!=0: flags=flags|1
+header_rows.lsrk	14	1	ce_data_conditional(name)	false	refused	1	if ce_data_conditional(name): flags=flags|2
+header_rows.lsrk	14	1	ce_data_conditional(name)	true	refused	1	if ce_data_conditional(name): flags=flags|2
+header_rows.lsrk	14	2	|	&	refused	1	if ce_data_conditional(name): flags=flags|2
+header_rows.lsrk	14	3	2	3	refused	1	if ce_data_conditional(name): flags=flags|2
+header_rows.lsrk	14	3	2	1	refused	1	if ce_data_conditional(name): flags=flags|2
+header_rows.lsrk	15	1	not cd_extract_validators(name:,value:,edit offsets: saved,base: b.first)	false	refused	1	if not cd_extract_validators(name:,value:,edit offsets: saved,base: b.first): return 0xffffffff
+header_rows.lsrk	15	1	not cd_extract_validators(name:,value:,edit offsets: saved,base: b.first)	true	refused	1	if not cd_extract_validators(name:,value:,edit offsets: saved,base: b.first): return 0xffffffff
+header_rows.lsrk	15	1	not	(removed)	refused	1	if not cd_extract_validators(name:,value:,edit offsets: saved,base: b.first): return 0xffffffff
 header_rows.lsrk	15	3	0xffffffff	0x100000000	refused	1	if not cd_extract_validators(name:,value:,edit offsets: saved,base: b.first): return 0xffffffff
-header_rows.lsrk	15	3	0xffffffff	0xfffffffe	refused	5	if not cd_extract_validators(name:,value:,edit offsets: saved,base: b.first): return 0xffffffff
+header_rows.lsrk	15	3	0xffffffff	0xfffffffe	refused	1	if not cd_extract_validators(name:,value:,edit offsets: saved,base: b.first): return 0xffffffff

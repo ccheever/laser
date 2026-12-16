@@ -36,3 +36,12 @@ pub fn update(rows: &mut Vec<(StyleId, Unit, f32)>, id: StyleId, v: Option<(Unit
         drop(payloads[result as u32 as usize].take().unwrap())
     }
 }
+
+pub fn register(expr: &crate::style::Comparison) -> u32 {
+    let words = crate::style::calc::bridge::flattened(expr.node().unwrap());
+    let mut pool = vec![0; words.len() + 2];
+    let mut state = [0; 2];
+    let tag = k::ks_len_register(expr.identity() as u64, &words, &mut state, &mut pool).unwrap();
+    assert_eq!(tag >> 32, 1);
+    tag as u32
+}

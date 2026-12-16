@@ -1,35 +1,50 @@
 pub(super) fn describe(s: &Selection) -> String {
-    inspect_string(|dst| match s {
-        Selection::Mounted(m) => k::ses_inspect_describe(
-            0,
-            0,
-            m.node.node.unwrap_or_default(),
-            m.node.test_id.is_some(),
-            m.node.test_id.as_deref().unwrap_or_default().as_bytes(),
-            m.place.file.as_bytes(),
-            m.place.start,
-            m.place.end,
-            m.source_revision.as_bytes(),
-            b"",
-            m.presented_revision,
-            dst,
+    match s {
+        Selection::Mounted(m) => parts::text(
+            [
+                m.node.test_id.as_deref().unwrap_or_default(),
+                &m.place.file,
+                &m.source_revision,
+            ],
+            |slot, dst| {
+                k::ses_inspect_describe(
+                    0,
+                    0,
+                    m.node.node.unwrap_or_default(),
+                    m.node.test_id.is_some(),
+                    &slot[0],
+                    &slot[1],
+                    m.place.start,
+                    m.place.end,
+                    &slot[2],
+                    b"",
+                    m.presented_revision,
+                    dst,
+                )
+            },
         ),
-        Selection::Absent { reason } => k::ses_inspect_absent(*reason as u32, 1, b"", dst),
-        Selection::Stale(v) => k::ses_inspect_describe(
-            2,
-            v.reason as u32,
-            0,
-            false,
-            b"",
-            v.file.as_bytes(),
-            0,
-            0,
-            v.from_revision.as_bytes(),
-            v.to_revision.as_bytes(),
-            0,
-            dst,
-        ),
-    })
+        Selection::Absent { reason } => {
+            inspect_string(|dst| k::ses_inspect_absent(*reason as u32, 1, b"", dst))
+        }
+        Selection::Stale(v) => {
+            parts::text([&v.file, &v.from_revision, &v.to_revision], |slot, dst| {
+                k::ses_inspect_describe(
+                    2,
+                    v.reason as u32,
+                    0,
+                    false,
+                    b"",
+                    &slot[0],
+                    0,
+                    0,
+                    &slot[1],
+                    &slot[2],
+                    0,
+                    dst,
+                )
+            })
+        }
+    }
 }
 
 fn target_query(r: &Request) -> Result<(String, Target), Diagnostic> {

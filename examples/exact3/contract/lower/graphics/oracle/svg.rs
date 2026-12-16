@@ -78,48 +78,56 @@ fn tags() {
 #[test]
 fn attrs() {
     let at = Span::default();
-    let words="x y x1 y1 x2 y2 textX textY textDx textDy cx cy r rx ry width height feScale type markerWidth markerHeight markerUnits refX refY orient clip-path mix-blend-mode isolation rotate press change click animation overflow href stroke offset gradientUnits stop-color patternUnits maskUnits clipPathUnits pathLength d points viewBox filterUnits primitiveUnits vector-effect result id -invalid";
+    let words="x y x1 y1 x2 y2 textX textY textDx textDy cx cy r rx ry width height feScale type markerWidth markerHeight markerUnits refX refY orient clip-path mix-blend-mode isolation rotate press change click animation overflow href stroke offset gradientUnits stop-color patternUnits maskUnits clipPathUnits pathLength d points viewBox filterUnits primitiveUnits vector-effect result id -invalid resize outline list-style listStyle";
     for name in words.split_whitespace() {
         println!("VECTOR {}", json!(["only", name, svg_only_prop(name)]));
-        let value = Expr::Str(
-            if name == "clip-path" {
-                "  url(#test)"
-            } else {
-                "1"
+        let text = if name == "clip-path" { "  url(#test)" } else { "1" };
+        let mut values = vec![Expr::Str(text.into(), at)];
+        // The handler refusal depends on the value's kind: an identifier
+        // or call makes `resize` a handler. Other kinds stay opaque.
+        if "press change click resize outline list-style listStyle x clip-path stroke width"
+            .split(' ')
+            .any(|n| n == name)
+        {
+            values.extend([
+                Expr::Ident("go".into(), at),
+                Expr::Call("go".into(), vec![], at),
+                Expr::Number(1.0, at),
+                Expr::None(at),
+                Expr::Str("none".into(), at),
+            ]);
+        }
+        for value in values {
+            let literal = if let Expr::Str(t, _) = &value { t.clone() } else { String::new() };
+            let kind = value_kind(&value);
+            let a = Attr {
+                name: name.into(),
+                span: at,
+                value,
+                written: true,
+            };
+            for tag in [
+                "svg", "text", "feFlood", "rect", "marker", "line", "defs", "box", "Widget",
+            ] {
+                let inside = !matches!(tag, "box" | "Widget");
+                let mut calls = 0;
+                let seen = std::cell::Cell::new(false);
+                let (id, msg) = outcome(crate::svg::graphics_attribute(tag, inside, &a, &|_| {
+                    seen.set(true);
+                    Ok(())
+                }));
+                if seen.get() {
+                    calls += 1
+                }
+                println!(
+                    "VECTOR {}",
+                    json!(["attr", tag, inside, name, kind, literal, id, msg, calls])
+                );
             }
-            .into(),
-            at,
-        );
-        let a = Attr {
-            name: name.into(),
-            span: at,
-            value,
-            written: true,
-        };
-        for tag in [
-            "svg", "text", "feFlood", "rect", "marker", "line", "defs", "box", "Widget",
-        ] {
-            let inside = !matches!(tag, "box" | "Widget");
-            let handler = matches!(
-                crate::tags::attr_valued(name, &a.value),
-                Some(crate::tags::AttrTarget::Handler(_))
-            );
-            let mut calls = 0;
-            let seen = std::cell::Cell::new(false);
-            let (id, msg) = outcome(crate::svg::graphics_attribute(tag, inside, &a, &|_| {
-                seen.set(true);
-                Ok(())
-            }));
-            if seen.get() {
-                calls += 1
-            }
-            println!(
-                "VECTOR {}",
-                json!(["attr", tag, inside, name, handler, id, msg, calls])
-            );
         }
     }
 }
+
 #[test]
 fn lengths() {
     for name in ["x1", "refX", "refY", "dx"] {
@@ -158,6 +166,26 @@ fn lengths() {
             "20px,3ex",
             "2\t7vw",
             "\u{2003}left\u{2003}",
+            // A keyword piece beside unknown text keeps an open completion.
+            "\0tom",
+            "bot\0",
+            "\0ttom",
+            "botto\0",
+            "\0ft",
+            "\0igh",
+            "\0op",
+            "lef\0",
+            "\0enter\0",
+            "\0tom,1px",
+            "\0x",
+            // Commas separate fragments: each side is checked alone.
+            "1em,2px",
+            "2px,1em",
+            "1Q,2px",
+            "lef,1",
+            "LEFT",
+            "1px;2em",
+            "1em;2px",
         ] {
             let (_, msg) = outcome(crate::svg::graphics_length(name, t));
             println!("VECTOR {}", json!(["length", name, t, msg]));

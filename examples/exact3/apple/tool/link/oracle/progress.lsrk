@@ -1,0 +1,50 @@
+pub fn test_link_progress() -> bool:
+	facets fuel
+	var j: FixedArray[u32,4]=fixed_new()
+	let tape: Slice[u8]=b"a\x00b\x00"
+	if at_link_request(edit job: j.as_mut_slice(), tape: b"unterminated"): return false
+	if not at_link_request(edit job: j.as_mut_slice(), tape:): return false
+	if j[2]!=2 or at_link_request(edit job: j.as_mut_slice(), tape:): return false
+	if at_link_complete(edit job: j.as_mut_slice(), tape:, stage: 0, end: 3, success: true)!=0: return false
+	if at_link_complete(edit job: j.as_mut_slice(), tape:, stage: 1, end: 2, success: true)!=0: return false
+	if at_link_complete(edit job: j.as_mut_slice(), tape:, stage: 0, end: 2, success: true)!=1: return false
+	if j[1]!=2 or not at_link_request(edit job: j.as_mut_slice(), tape:): return false
+	if at_link_complete(edit job: j.as_mut_slice(), tape:, stage: 0, end: 4, success: true)!=2: return false
+	if j[0]!=1 or j[1]!=0: return false
+	let last: Slice[u8]=b"@compile\x00"
+	if not at_link_request(edit job: j.as_mut_slice(), tape: last): return false
+	if at_link_complete(edit job: j.as_mut_slice(), tape: last, stage: 1, end: last.len, success: true)!=4: return false
+	return j[3]==4 and not at_link_request(edit job: j.as_mut_slice(), tape: last)
+
+pub fn test_link_refusal() -> bool:
+	facets fuel
+	var j: FixedArray[u32,4]=fixed_new()
+	let tape: Slice[u8]=b"@verify\x00@finalize\x00"
+	j[0]=3
+	if not at_link_request(edit job: j.as_mut_slice(), tape:): return false
+	if at_link_complete(edit job: j.as_mut_slice(), tape:, stage: 3, end: 8, success: false)!=3: return false
+	return j[3]==3 and j[1]==0 and not at_link_request(edit job: j.as_mut_slice(), tape:)
+
+pub fn test_link_publish() -> bool:
+	facets fuel
+	var j: FixedArray[u32,4]=fixed_new()
+	let tape: Slice[u8]=b"@finalize\x00"
+	j[0]=3
+	if not at_link_request(edit job: j.as_mut_slice(), tape:): return false
+	if at_link_complete(edit job: j.as_mut_slice(), tape:, stage: 3, end: tape.len, success: true)!=4: return false
+	if at_link_source_kind(ext: b"swift", compile_only: false)!=2: return false
+	if at_link_source_kind(ext: b"a", compile_only: true)!=0: return false
+	if at_link_source_kind(ext: b"a", compile_only: false)!=1: return false
+	return at_link_source_kind(ext: b"Swift", compile_only: true)==1
+
+pub fn test_link_out_of_protocol() -> bool:
+	facets fuel
+	var j: FixedArray[u32,5]=fixed_new()
+	j[2]=2
+	let tape: Slice[u8]=b"a\x00"
+	if at_link_complete(edit job: j.as_mut_slice(), tape:, stage: 0, end: 2, success: true)!=0: return false
+	j[0]=4
+	if at_link_complete(edit job: j.as_mut_slice().take_mut(4), tape:, stage: 4, end: 2, success: true)!=0: return false
+	j[0]=0
+	j[3]=3
+	return at_link_complete(edit job: j.as_mut_slice().take_mut(4), tape:, stage: 0, end: 2, success: true)==0

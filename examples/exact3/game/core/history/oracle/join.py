@@ -24,14 +24,16 @@ def production(core, group, extra='', graph=False):
     # graph replay uses real imports from these same defining modules.
     shared = runpy.run_path(str(core / 'oracle/shared.py'))
     if not graph:
-        providers += shared['joined'](delivery=True, saves=True, content=True, loadhooks=True)
+        providers += shared['joined'](history=True, views=True, delivery=True, saves=True, content=True, loadhooks=True)
     else:
         body = (group / 'oracle/imports.lsrk').read_text() + body
     providers += read([core / 'saves' / name for name in
                        ('head.lsrk', 'parse.lsrk', 'inspect.lsrk', 'plan.lsrk', 'routes.lsrk')])
     if not graph:
         providers += read([core / 'content' / name for name in
-                           ('content.lsrk', 'look_rows.lsrk', 'command_value.lsrk')])
+                           ('content.lsrk', 'look_rows.lsrk', 'command_value.lsrk', 'look_read.lsrk', 'authoring.lsrk')])
+    if not graph:
+        providers += read([core / 'views/policy.lsrk'])
     if extra:
         providers += read([core / 'schema/diagnostics.lsrk'])
     blocks = {}
@@ -48,7 +50,7 @@ def production(core, group, extra='', graph=False):
                                               'gc_calls_new', 'gc_game_register_new', 'gc_events_store',
                                               'gc_events_release', 'gc_capability_checkpoint', 'gc_probe_new', 'gc_boundary_retire', 'gc_capability_find', 'gs_column_allocate', 'gs_column_write', 'gs_kind_empty', 'gs_kind_install', 'gs_stage_scalar', 'gds_fragment_scope', 'gds_fragment_write',
                                               'gc_content_empty_work', 'gc_seal_read', 'gc_seal_capture', 'gc_seal_blob',
-                                              'gc_load_check', 'gc_load_accepts'}
+                                              'gc_load_check', 'gc_load_accepts', 'gc_loadcontent_prepare', 'gc_registration_supplied', 'gc_content_add', 'gc_pending_argument_slice', 'gc_pending_edit_slice', 'gc_pending_remove_slice', 'gc_pending_copy_slice', 'gc_bake_read', 'gc_overlay_live', 'gc_overlay_read', 'gc_overlay_retire', 'gc_overlay_seal', 'gc_simread_new', 'gc_simread_empty', 'gc_simread_finish', 'gc_roots_new', 'gc_roots_open', 'gc_roots_drop', 'gc_roots_next', 'gc_roots_ack', 'gc_roots_finish', 'gc_captured_slot', 'gc_captured_hold', 'gc_captured_drop', 'gc_captured_finish', 'gc_factory_bind'}
     while True:
         count = len(needed)
         for key in list(needed):
@@ -59,7 +61,7 @@ def production(core, group, extra='', graph=False):
     prelude = ''.join(block for name, block in blocks.items() if name in needed)
     if graph:
         # GDReader comes from the same codec sibling used by argwire.
-        for symbol in ['GDReader', 'GcSavesParsed', 'GcBlockResult', 'gc_lz_decompress', 'gc_saves_parse',
+        for symbol in ['gd_fnv', 'gd_fnv1a', 'GDReader', 'GcSavesParsed', 'GcBlockResult', 'gc_lz_decompress', 'gc_saves_parse',
                        'GcTick', 'GcEntity', 'GcSpan', 'GcMessage', 'GcCueKey', 'GcCue',
                        'gc_delivery_message', 'gc_delivery_cue', 'gd_utf8', 'gc_saves_head', 'GcSavesHead']:
             prelude = prelude.replace(blocks[symbol], '')

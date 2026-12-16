@@ -34,6 +34,7 @@
       "fs_resume",
       "fs_charge",
       "fs_plan",
+      "fs_next_job",
       "fs_quota",
       "fs_schedule",
       "fs_resume",
@@ -48,7 +49,7 @@
       "fs_remember",
       "fs_remaining"
     ],
-    "sha256": "bbc2b07f095f2a51a273af36907b31e4ac56670f788b1ad07a162a974d746364"
+    "sha256": "dc5fa021a53dd0e3f733e6c2788653f0e1bde6bdb33132614ea1a62417e11efe"
   },
   "src/moment.rs": {
     "calls": [

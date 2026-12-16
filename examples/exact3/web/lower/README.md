@@ -31,11 +31,12 @@ per pass and allocation requirements. Timing has no bearing on the rungs.
 The default check builds and verifies native and Wasm libraries, compares
 the Rust vectors, runs the three-arm replay and seeded faults, and runs
 the Cargo suites with the generated ABI. It then runs stock controls
-and the finite fixture comparison and sampled mutation audit. Integration failures give a nonzero
-exit. Use `./check.sh parity` after a full run to check every reported
-failure name against the lead and local stock controls. It includes nested
-test output and reports additions and omissions separately. All Rust trees used for private tests or adapter edits are scratch
-copies. The Rust pin, compiler pin and pinned toolchain come from
+and the finite fixture comparison and checks the sampled mutation reports.
+The exit status requires parity with the stock controls. Each failing
+batch still retains its exit status and output. Differences in either
+direction, missing results or inconsistent exit codes fail the check.
+The comparison includes nested failure names. All Rust trees used for
+private tests or adapter edits are scratch copies. The Rust pin, compiler pin and pinned toolchain come from
 EXACT3_PIN, K_PIN and RUSTUP_TOOLCHAIN in the environment. Set LASER,
 LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR as for the parent
 group. No local Rust checkout is needed for the K-only paths.
@@ -45,7 +46,9 @@ group. No local Rust checkout is needed for the K-only paths.
 | `./check.sh k` | Lean builds and test replay with committed vectors |
 | `./check.sh joined` | Lead join, native and Wasm Lean builds and Wasm runtime checks |
 | `./check.sh seeds` | K replay and hand-selected faults |
-| `./check.sh probe` | Compare adapters with Rust and disable each probed binding in turn |
+| `./check.sh probe` | Check the claimed dispatch list, Rust answers, forced skips and altered K results |
+| `./check.sh parity` | Recheck recorded failure names against the lead and local stock controls |
+| `python3 -B oracle/gates.py` | Seed pin, dependency and failure-list changes against a completed run |
 | `./check.sh mutations` | Check all sampled reports, resampling any changed inputs with kmutate |
 | `./check.sh stock` | Unmodified routes control |
 | `./check.sh finite` | Compare complete Rust and K-adapted finite-values HTML and verify the mapped input vectors |
@@ -60,7 +63,18 @@ expansion, field matching, scope flags and hint deltas to K. It projects
 Rust handles and converts results into the types required by each caller.
 The shared Rust helper API borrows immutable K source literals for its
 static lifetime. It checks every borrow against a fresh runtime K call.
-The adapter has no helper cache.
+The adapter has no helper cache. The concat writers use bounded output
+buffers. Beyond one u32 slice, the adapter sends character-aligned pieces
+to `web_lower_concat_chunk` and concatenates the bytes K writes. The full
+check compares both writers with Rust byte for byte on a 2 GiB operand.
+Allow space for that operand and two copies of the result in memory.
+
+[The dispatch manifest](oracle/entries.tsv) maps each binding to its
+adapter, Rust row and K implementation. The check validates those claims
+before building. Each operation must be observed during its own call
+even when a control substitutes the correct Rust result. See
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the seeded cases and the
+distinction between fresh and historical mutation reports.
 
 General lowering outside the witness path still uses the Rust Body and
 variadic Rc<Expr> graph. Expression lowering under a shifted scope,
@@ -199,9 +213,9 @@ indentation while leaving the upstream sources unchanged.
 
 ## Scaffolding
 
-Outside the adapter directory, oracle has 647 lines of Rust, 1,108
-of Python, 16 of Node and 1,003 of K tests and fixtures. The adapter
-directory adds 461 lines of Rust and 12 of Python. The integration
+Outside the adapter directory, oracle has 748 lines of Rust, 1,213
+of Python, 16 of Node and 1,035 of K tests and fixtures. The adapter
+directory adds 497 lines of Rust and 12 of Python. The integration
 driver includes the substitution snippets for the scratch tree.
 Counts exclude generated bindings, data, recorded logs and dependencies.
 None of this code counts toward Rust source coverage.

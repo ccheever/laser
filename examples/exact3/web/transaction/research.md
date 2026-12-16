@@ -1,6 +1,6 @@
 # Transaction port findings
 
-The [audit pass](#audit-pass-on-3214567e) supersedes the earlier implementation inventory. Prior observations retain their original measurements.
+The [recorder audit](#recorder-audit-and-plan-binding-query) supersedes the earlier implementation inventory. Prior observations retain their original measurements.
 
 The first slice compares offsets and exact refusal categories on the original private Rust bodies. Snapshot 006 supplies base_find and base_validate. All strings cross as validated bytes. A word packs two u32 offsets with zero high word reserved for absence and failures. The wrapped navigation shape follows from the first selected byte. None of the five scans needs a heap allocation. Time eight alternating pairs of 2,000 calls on one hundred adjacent scripts, measuring the whole call including validation and FFI. Keep raw samples and make no shipping performance claim.
 
@@ -58,7 +58,7 @@ replacing all of web or of enabling distribution ThinLTO.
 [observed] The paragraphs above record successive checkpoints. The
 current [check](check.sh) verifies both targets at 91ed8193 with 2,452
 of 3,858 sites approved and 1,406 retained run-time checks per target.
-The bytecode contract is fixed at the Rust pin in [evidence](evidence.json).
+The bytecode contract is fixed at the Rust pin in [evidence](audit-previous.json).
 The harness links the release web crate, includes private functions
 verbatim from that pin and supplies smaller plan views where those
 functions need private fields. Some region snippets are extracted from
@@ -535,9 +535,9 @@ needed for the one-call batch.
 
 ### Timings for the shared map and audit vectors
 
-[observed] The [section](baseline.txt) and [publication](publication.txt)
+[observed] The [section](baseline-before-prefix.txt) and [publication](publication-before-prefix.txt)
 samples, no-Rust build and correctness check used identical transaction
-source bytes. See [evidence](evidence.json) for the compiler and production
+source bytes. See [evidence](audit-previous.json) for the compiler and production
 digest. The old patch result had ten successful inputs per iteration.
 The new corpus has 22, so the elapsed totals measure different work.
 Each series uses eight alternating pairs and a second Rust control.
@@ -579,7 +579,7 @@ publication and a repeat of every affected comparison.
 [observed] The [first run](audit-first.json) failed the equality gate
 because unmodified Rust had one extra failure, at mechanism_matrix.rs
 line 208. Running its stock binary again failed there on a different
-mechanism pair. The [unchanged repeat](evidence.json) passed the gate.
+mechanism pair. The [unchanged repeat](audit-previous.json) passed the gate.
 Both builds passed that matrix case on the repeat. Their 43 whole-suite
 failures and five routes failures matched by name, panic location and,
 after normalizing random temporary paths, first message. The original
@@ -592,3 +592,129 @@ Both test rows remain replayed at rung 1. A comparison with the same
 observed Rust failures does not qualify as an integrated pass under
 the porting ladder. The stock-only failure on the first run also shows
 why a single observation cannot establish that the suite is stable.
+
+## Recorder audit and Plan binding query
+
+[observed] The old probe passed when the end-marker search ignored
+the head offset. Rust returns the original prefix for a lone tail
+followed by a head. With the tokens adjacent the mutant also leaves the
+bytes alone. The splice has zero width. A later valid tail distinguishes
+the two outputs without relying on a trap. A byte between the first
+tail and the head exercises the reversed interval. See the [audit
+response](AUDIT-RESPONSE.md) for the controls and generated comparisons.
+
+[observed] The updated compiler supports the early return in the inner
+loop and a single checked length guard before borrowing all three
+columns. The [predicate](virtualized.lsrk) visits bindings in Plan
+order. A non-list binding cannot match even if both its kind and id
+match. The test harness harvests the Rust body and uses the Plan
+and kernel enums to check the three numeric tags. The full adapter
+passes the actual binding columns into the same K call. No new syntax
+is needed to express the test itself. The Rust adapter still has to
+flatten Plan rows. In particular it visits later bindings even when
+Rust would have stopped at the first match. The comparison assumes
+the owner supplies a well-formed Plan.
+
+[inferred] Flattening all bindings on each query can cost more than
+the branch it replaces. Three column vectors hold six bytes per binding
+before unused capacity and allocator costs. An earlier exit in the K
+loop cannot recover the cost of building them. The integrated trial
+below includes these conversions. Its result cannot isolate the new
+predicate. A separate profile should count binding rows visited, reuse
+by Plan generation and bytes copied, then compare the same publication
+after reusing columns supplied by the Plan owner. The Rust control
+must keep its lazy iterator and the original Plan representation.
+
+### Sub-RFC C. Borrow a checked row range across bindings
+
+[proposal] Allow an exported function to borrow an immutable range of
+rows with a fixed layout and an offsets table tied to the same owner.
+It should validate alignment, extent, generation and monotone row ends
+once when constructing the loan. A child range cannot outlive the owner
+or its generation. A caller changing the binding table during a loan
+must be rejected. Compare a single loan with the present column copies
+on zero bindings, a hit in the first and last row, and no hit. Include
+stale generations and truncated rows as negative tests. A caller able
+to maintain the existing three columns across queries could get the
+same effect today. Measure that version before expanding the ABI.
+
+### Sub-RFC D. Borrow byte ranges beyond a single u32 slice
+
+[proposal] Make the owner expose bounded windows with u64 logical
+offsets. Validate total length and each window independently. A reader
+should carry match state across windows and pin at most two windows
+during a copy. A writer needs nonoverlap checks for live loans and
+explicit backward copies for expanding splices. A separate builder can
+instead emit an ordered edit list and stream the result. Compare both
+against the current single-slice path on ordinary data and against the
+Rust output at every cut of a marker, a UTF-8 scalar and a quoted
+attribute. Verify global uniqueness, last-match and digest semantics
+before accepting a segmented implementation. A sequence of independent
+calls loses those semantics. The current group interface and shared
+WebFile store have only u32 extents and offsets.
+
+The earlier proposals on borrowed providers and retained owners still
+apply. This is the lane author's assessment. The brief excludes convening
+a panel. The supplied audit predates these changes.
+
+### Paired comparisons after the recorder audit
+
+[observed] The [two section runs](baseline.txt), [publication](publication.txt)
+and clean check used production digest
+`db447feffdba60e0188a23a37d2329a109b1520115d6c9b9da356e6375ae640a`.
+The earlier measurement rules apply. Ratios below are medians of eight
+pairs with percentile bootstrap intervals for that median, 20,000
+resamples in table order with seed 261215. Each control repeats Rust
+in the same pair. The load makes even those controls noisy.
+
+| Elapsed workload | K / optimized Rust | 95% interval | Range | Repeated Rust median |
+|---|---:|---:|---:|---:|
+| 2,000 scans with matched validation | 0.855 | 0.623–2.756 | 0.337–2.896 | 0.978 |
+| 2,200 owned patch rewrites | 1.468 | 0.804–2.186 | 0.791–2.230 | 1.000 |
+| Storefront and browser publication | 1.411 | 0.967–1.745 | 0.627–2.053 | 1.155 |
+
+[observed] Against the shipping scan with an existing valid str, K took
+1.369 times as long (1.025–2.308). Neither scan allocated heap workspace.
+The patch benchmark uses the shipping Rust body. Reusing K scratch
+and omitting conversion to an owned result gave 1.023 (0.402–2.116).
+K reserved up to 15,246 bytes in three drafts. The largest returned
+Rust string capacity was 4,674 bytes, excluding temporary allocations.
+
+[observed] Both warmups and all 24 timed publications matched the same
+39 file hashes. Median process peak RSS was 57,516,032 bytes for the
+mixed build and 57,016,320 for stock Rust. The paired ratio was 1.012
+(0.965–1.085), with respective maximum peaks of 63,864,832 and
+60,014,592 bytes. The mixed runner uses the uninstrumented binding.
+
+### Binding conversion cost
+
+[observed] A [separate trial](plan-baseline.txt) timed 50,000 queries
+per sample on a model with 64 list nodes and four properties apiece.
+It uses the pinned Rust predicate, the actual adapter body, and the
+K predicate with prebuilt input. The model has contiguous Vec fields
+and a direct binding lookup. It does not simulate the shipping Plan
+storage. The publication test above uses real Plans. The Rust control
+and adapter use the same model. The prebuilt arm excludes conversion.
+It runs last, after each alternating pair and Rust control. The table
+uses the same bootstrap with a fresh seed of 261215, resampling the
+adapter, control and prebuilt arms in order for each position.
+
+| First matching binding | Adapter / Rust | 95% interval | Repeated Rust | Prebuilt / Rust | Prebuilt 95% interval |
+|---|---:|---:|---:|---:|---:|
+| First | 784.075 | 440.261–1,343.195 | 0.909 | 1.305 | 0.975–8.872 |
+| Last | 13.529 | 7.972–15.584 | 1.018 | 0.859 | 0.686–1.303 |
+| No match | 8.949 | 6.967–15.755 | 1.108 | 0.895 | 0.730–2.476 |
+
+The column payload capacity was 1,536 bytes. The Rust query borrows
+the Plan directly and allocates no scratch. Its first-hit median was
+65 microseconds for the entire 50,000 calls, so the first ratio is
+particularly sensitive to scheduling. The adapter spent a median
+65 milliseconds on the same set. Early exit and allocation matter.
+Even the two long searches lack clear parity with prebuilt columns.
+
+[decision] Keep shipping Rust. For a separate optimization pass, profile
+the integrated build for actual call counts, Plan generations, match
+positions and the map conversions identified above. Try lending columns
+once per Plan or filling fixed-size batches on demand and rerun the
+affected section and integrated workloads. The time saved on a synthetic
+query does not predict its share of a real publication.

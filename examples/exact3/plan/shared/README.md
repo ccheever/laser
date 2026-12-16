@@ -6,7 +6,7 @@ consumer imports from these files instead of joining the lead's sources.
 
 | File | Holds | Source |
 |---|---|---|
-| records.lsrk | 108 `pub record`s: PlanBytes, PlanTable, PlanRowsIter and every row record with the records it nests | types.lsrk, same names and layouts |
+| records.lsrk | 135 `pub record`s: all 131 of types.lsrk (PlanBytes, PlanTable, PlanRowsIter and every row record first), then four group records the public functions name (PlanCodecView, PlanCodePatch, PlanValuesSlot, PlanValuesBudget) | types.lsrk and the groups' sources, same names and layouts |
 | rows.lsrk | 13 public functions over one table's rows | schema/wire.lsrk and schema/rows.lsrk |
 | tables.lsrk | for each of the 60 tables: plan_<t>_new, _lent, _read, _append, _replace | generated/typed.lsrk, plus new and lent |
 | rows_test.lsrk | five tests in a separate, importing module | written here |

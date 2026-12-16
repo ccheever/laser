@@ -50,6 +50,7 @@ def overlay(rust, work):
             '    let worker_engine = crate::adapter::k::mac_worker(config.worker_engine, release, scroll, '
             'no_std, virtual_lists, config.workspace.is_some()).unwrap();\n')
     metadata(src,replace)
+    shutil.copyfile('oracle/adapter/launch_windows.rs',src/'launch_windows.rs')
     shutil.copyfile('oracle/adapter/order.rs',src/'order.rs')
     instrument(src)
     # Keep all test files and inline test modules byte-for-byte.
@@ -65,14 +66,20 @@ def overlay(rust, work):
     return root
 
 
+def baseline(rust, scratch):
+    return integration(rust, None, scratch)
+
+
 def integration(rust, work, scratch):
-    tree = overlay(rust, work)
+    stock = work is None
+    tree = rust if stock else overlay(rust, work)
     env = dict(os.environ, MAC_K_DIR=str(work), TMPDIR=str(Path(os.environ['CARGO_TARGET_DIR']).parent), CARGO_NET_OFFLINE='true', RUST_TEST_THREADS='2')
+    if stock: env.pop('MAC_K_DIR')
     results = {}
     for package in ['exact-macos', 'exact-cli']:
         args = ['cargo', 'test', '--offline', '--locked', '--no-fail-fast', '-p', package]
-        log = scratch / (package + '.log')
-        print(' '.join(args), flush=True)
+        log = scratch / (('stock-' if stock else '')+package+'.log')
+        print('stock' if stock else 'overlay',' '.join(args), flush=True)
         with log.open('w') as f:
             result = subprocess.run(args, cwd=tree, env=env, stdout=f, stderr=subprocess.STDOUT)
         text = log.read_text(errors='replace')
@@ -80,40 +87,37 @@ def integration(rust, work, scratch):
         record = dict(command=' '.join(args), status=result.returncode, suites=len(counts))
         for i, field in enumerate(['passed', 'failed', 'ignored']):
             record[field] = sum(int(c[i]) for c in counts)
+        record['failures']=[]
         if result.returncode:
             record['failures'] = re.findall(r'^test (.+) \.\.\. FAILED$', text, re.M)
-            record['diagnostics'] = [line.replace(str(tree), '$OVERLAY').replace(str(scratch), '$SCRATCH')
+            record['diagnostics'] = [line.replace(str(tree), '$STOCK' if stock else '$OVERLAY').replace(str(scratch), '$SCRATCH')
                                      for line in text.splitlines() if 'Precondition failed:' in line
                                      or line.startswith(('error:', 'error[', 'assertion failed:', 'push.evolution-refused:'))
                                      or 'The candidate failed the ' in line][:40]
             record['diagnostics']=[line[:400] for line in record['diagnostics']]
-        if package=="exact-macos":
+        if not stock and package=="exact-macos":
             record["trace"]=audit(rust, work, log)
             record["bypass"]=exercised(work,tree,env,log)
             if record["bypass"]["missing"]:record["status"]=1
-        print(record, flush=True)
+        print({k:v for k,v in record.items() if k!='bypass'}, flush=True)
         results[package] = record
     return results
 
 
-def baseline(rust, scratch):
-    """Run the two observed failures against an unmodified checkout."""
-    records = {}
-    for package, target, name in [
-        ('exact-macos','navigation_insets','appkit_navigation_scroll_keeps_native_range_and_indicator_clearance'),
-        ('exact-cli','fixtures','every_cli_id_is_produced_by_its_fixture')
-    ]:
-        args=['cargo','test','--offline','--locked','-p',package,'--test',target,'--', '--exact',name]
-        print('stock', ' '.join(args),flush=True)
-        log=scratch/('stock-'+target+'.log')
-        env=dict(os.environ,TMPDIR=str(Path(os.environ['CARGO_TARGET_DIR']).parent),CARGO_NET_OFFLINE='true')
-        with log.open('w') as f:
-            proc=subprocess.run(args,cwd=rust,env=env,stdout=f,stderr=subprocess.STDOUT)
-        output=log.read_text(errors='replace')
-        lines=[line[:350] for line in output.splitlines() if
-               'The candidate failed the ' in line or 'Precondition failed:' in line or
-               line.startswith(('test result:', 'push.evolution-refused:', 'error['))]
-        records[package]=dict(command=' '.join(args),status=proc.returncode,
-            failed=('test '+name+' ... FAILED') in output,diagnostics=lines)
-        print(records[package],flush=True)
-    return records
+def parity(stock, overlay):
+    """Require identical named failures and totals. Never excuse a build error."""
+    assert set(stock)==set(overlay)=={'exact-macos','exact-cli'}
+    comparison={}
+    for package,b in stock.items():
+        a=overlay[package]
+        def complete(r):
+            return (r['suites']>0 and r['passed']>0 and r['failed']==len(r['failures'])
+                    and bool(r['status'])==bool(r['failed'])
+                    and not any(x.startswith(('error[','error: could not compile','error: process didn'))
+                                for x in r.get('diagnostics',[])))
+        same=(complete(a) and complete(b) and sorted(a['failures'])==sorted(b['failures'])
+              and all(a[k]==b[k] for k in ('suites','passed','ignored','status'))
+              and not a.get('bypass',{}).get('missing'))
+        comparison[package]=dict(matches=same,stock=b['failures'],overlay=a['failures'])
+    print('Stock and overlay comparison',comparison,flush=True)
+    return comparison

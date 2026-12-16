@@ -1,5 +1,114 @@
 # Planar physics audit response
 
+## Fourth review
+
+The independent reviewer confirmed the unedited Update 7 differential
+on macOS arm64 at 31a620780c, with the Rust minimum probe selecting
+the arm64 tie rule. All 2,586 native vectors, 15 alternate zero cases,
+30 ABI boundary cases and 64,718 generated inputs agreed. The three
+K builds and wasm passed 2,601 replays. The reviewer also confirmed
+the bounce bypass refusal. This raises src/solver/row.rs to partial
+at rung 2. The enclosing SolverScratch still belongs to Rust.
+That arm64 run predates the additions below.
+
+### R4-1. Segment coverage at zero
+
+I reproduced m3 before changing hull.lsrk. Replacing the inclusive
+second comparison with a strict one passed all 2,631 old audit cases.
+The new [Rust probes](oracle/geometry.rs) place a vertical core behind
+the horizontal segment, with a previous normal pointing up. They use
+the four ghost directions in the review, both signs of zero and the
+immediately adjacent floats around 0 and 1. Rust supplies the patch,
+swept patch and direct covers answers. The ten distinct covers probes
+also include unordered inputs.
+
+The old strict mutant missed eight patch and eight sweep_patch answers,
+including the two-point contact at x=0. Three direct covers answers
+also differed, one on the independent unordered case below. The
+[seeded suite](oracle/mutations.tsv) mutates both endpoint comparisons
+and checks m3 through both patch operations. The ordinary audit also
+checks the endpoints directly.
+
+I found a concrete difference in the previously private covers helper.
+With segment (0,0) to (1,0), a point at (+infinity,0) and infinite
+radius, the first projected distance is infinity minus infinity. The
+second is negative infinity. On the copied old helper K returned true
+and the original Rust Hull::covers returned false. This is a direct
+helper probe, with no claim that a valid scene reaches those inputs.
+[The K code](hull.lsrk) now requires the first distance to be at most
+zero, including Rust's rejection of NaN.
+
+I also moved Hull::separating_axis into K. It enumerates both hulls'
+edge normals and vertex-to-edge directions, computes both rounded
+support distances and preserves the earlier direction on ties. All
+192 new search vectors agreed with the private Rust method. The two
+search passes have separate omission seeds. K now calls support and
+closest inside this search. The trace checks these nested calls and
+the direct search call in the same accelerating-press case. It also
+requires a direct covers call in the held-trajectory sweep. Geometry
+remains partial for shape storage, saved codecs, construction and the
+binary64 support plane.
+
+### R4-2. Tying the recorded sweep to its inputs
+
+The old records could not establish their input identity. I invalidated
+them and sampled all implementation files on 3214567e. The new
+[driver](oracle/sampling.py) records SHA-256 hashes of the compiler
+context, implementation files, joined source, vendored files, vectors,
+comparison scripts and result rows. Each file points to the digest of
+the common manifest and records its own source hash and sample limit.
+A missing or changed input prevents reuse. The report recomputes the
+keys even when reading results from a new checkout.
+
+Each job has a private copy and build directory. kmutate runs at most
+two jobs and 40 faults per file. The fast stage compares all recorded
+calls that reach the mutated file, using only their K dependencies.
+An accepted change must also survive the full native ABI comparison.
+Both commands must first succeed on an unchanged copy. A timeout
+cannot supply a valid record. The [equivalence notes](mutation-survivors.tsv)
+describe each accepted change.
+
+The 24 current samples rejected 179 of 182 changes, with three
+equivalents and no timeouts. In a separate checkout I changed the
+file, a shared record file, a vector file, the fast comparison
+script, vendored physics-core math and the compiler pin one at a
+time. Each edit invalidated reuse. Restoring the inputs validated all
+24. The quick stage passed 2,889 cases. Seeding m3 alone on the
+corrected implementation produced 18 mismatches.
+
+### Controls and remaining scope
+
+The [binding tests](oracle/controls.py) build independent Rust
+monomorphizations for the real return and a substituted answer
+for each of 82 generated bindings. The latter calls K, then discards
+the result and returns a value from the fresh Rust harvest. The same
+test checks both versions with and without a changed first result
+field. All 82 ordinary checks passed and all 82 substitutions failed
+on the changed answer. These controls share one Rust test executable.
+They do not build 82 copies of the entire engine.
+
+The integration build also verifies the actual [installed modules](oracle/installed.json)
+against their reviewed call lists and content hashes. In a scratch
+copy I removed the bounce_point_2d replacement. This failed the
+installation check on solver/row.rs before Cargo. The trace remains
+an independent runtime check. All 82 exports ran, 69 through direct
+bindings and 13 through nested calls only. All 279 traced results
+agreed with stock and 249 cases reached K.
+
+The [optimized Rust probe](oracle/zeros.rs) compared all four ordered
+pairs of signed zeros through both minimum and maximum. The lifetime
+test first found that the fixed inputs fit the inline storage. Larger
+inputs now force heap use. Across 64 calls each to pass, batch, sleep
+and arrange, the native runtime allocated 320 blocks with two live
+at peak and none outstanding. The storage test covers per-call K
+arenas. Rust still holds World, the long-lived solver and pack buffers
+and all saved-data codecs. There is no K parser claim or serde adapter.
+
+The combined gate compares names, outcomes and assertion text with
+the stock control. The full wide-scene report and timing differences
+remain in evidence. The separate rung 3 field stays false on shared
+failures. Individual test stages still return their own failure status.
+
 ## Third review
 
 ### R3-1. Signed zero in capture

@@ -5,7 +5,7 @@ fn capture(event: u32, charge: u64) -> u64 {
     CAPTURE.with(|cell| {
         let mut state = [cell.get()];
         let result =
-            crate::k::cc_capture_event(event, cfg!(debug_assertions), charge, &mut state).unwrap();
+            crate::k::cc_capture_event(event, cfg!(any(cc_checked, all(debug_assertions, not(cc_wrapping)))), charge, &mut state).unwrap();
         cell.set(state[0]);
         result
     })

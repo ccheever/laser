@@ -12,9 +12,6 @@ case "$mode" in
     *) echo 'usage: ./check.sh [check|smoke|build|bench|record]' >&2; exit 2 ;;
 esac
 if [[ "$mode" != build ]]; then
-    if [[ -z "${RUST_TREE:-}" && -n "${LANE_ROOT:-}" ]]; then
-        export RUST_TREE="$LANE_ROOT/rust"
-    fi
     export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:?set RUST_TREE to the pinned reference}}"
 fi
 if [[ "${RC_JOIN_CHECK:-}" != 1 ]]; then

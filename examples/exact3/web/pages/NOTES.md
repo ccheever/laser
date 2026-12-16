@@ -6,6 +6,9 @@ Use the pages order file and one copy of
 WebSpan from types.lsrk. Stage base snapshot 007 text, radix, number,
 json, checksum, fields and pull unchanged. Stage shared/file_map.lsrk alongside types.lsrk. The extra exact-route, routespec and records
 graphs are separate scratch libraries for the Rust experiment.
+The records join must use its stage function to supply plan_view.lsrk
+as well as file_map.lsrk. The route join uses the current location URL
+and store modules. Location order includes serde before interface.
 
 * web_static_pages_read consumes a canonical URL and writes the relative
   file name. web_pages_row emits a complete JSON row, with tag 0 for
@@ -67,12 +70,12 @@ decoded ends and a deferred non-string sentinel. web_pages_admit now
 also takes an exclusive u32 index, initially zero, retained between calls.
 
 The shared map's flat and unflat carriers, WebFile offsets and K slice
-lengths are u32. For a map larger than 4 GiB, please publish a segmented
-load/store or request interface with u64 logical offsets and a way to
-stream unchanged file bodies without copying them into one arena. The
-shared Value reader also lacks the typed serde Vec visitor's wrong-root
-error wording. The host currently formats only that shape error. The
-engine boot and effective node walk are still needed separately.
+lengths are u32. The host moves only routes.json across this boundary
+and preserves other file bodies in place. Long keys are sent as fragments
+and compacted with enumerate and status_map. Wide route JSON still
+needs a streaming Value reader and writer to replace the host conversion.
+The shared reader lacks the typed serde Vec visitor's wrong-root error
+wording. Engine boot and effective node traversal are still needed.
 
 ### Route table and diagnostic
 

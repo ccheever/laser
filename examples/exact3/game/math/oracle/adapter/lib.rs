@@ -384,37 +384,15 @@ fn default_bytes(tag: u32, w: &mut Writer) {
     let r = k::gm_default_bytes(tag, &mut buf).unwrap();
     w.raw(&buf[..r.at as usize])
 }
+fn child_about(tag: u32) -> About {
+    about(k::gm_about(10, tag).unwrap().child)
+}
 fn about(kind: u32) -> About {
-    // Mirror the original static lifetime. K chooses every child and
-    // whether a callback is present, including for the first field.
-    static FIELDS: std::sync::OnceLock<[Told; 3]> = std::sync::OnceLock::new();
+    // Only the original static Rust ABI slots have to outlive the call.
+    // K chooses each child at callback time and computes its default bytes.
+    static FIELDS: &[Told] = &include!(concat!(env!("O"), "/pose-fields.rs"));
     let a = k::gm_about(kind, 0).unwrap();
-    let fields: &'static [Told] = if a.told == 0 {
-        &[]
-    } else {
-        let table = FIELDS.get_or_init(|| {
-            std::array::from_fn(|i| {
-                let info = k::gm_about(kind, i as u32).unwrap();
-                let callbacks: [fn(&mut Writer); 3] = [
-                    |w| default_bytes(0, w),
-                    |w| default_bytes(1, w),
-                    |w| default_bytes(2, w),
-                ];
-                Told {
-                    unit: "",
-                    default: info.has_default.then_some(callbacks[i]),
-                    about: match info.child {
-                        2 => Vec2::about,
-                        3 => Vec3::about,
-                        4 => Quat::about,
-                        10 => Pose::about,
-                        _ => unreachable!(),
-                    },
-                }
-            })
-        });
-        &table[..a.told as usize]
-    };
+    let fields = &FIELDS[..a.told as usize];
     let s = k::gm_shape(kind).unwrap();
     About::Record(
         name(s.name, 4),

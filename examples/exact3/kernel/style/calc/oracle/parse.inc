@@ -37,10 +37,54 @@ pub(super) fn why_code(code: u32) -> Refused {
     }
 }
 pub fn parse(text: &str) -> Result<Option<Dimension>, Refused> {
-    match super::bridge::parsed(text, 5) {
-        Ok(n) => Ok(Some(super::dimension(n))),
-        Err(64) => Ok(None),
-        Err(e) => Err(why_code(e)),
+    let source = super::bridge::input(text).ok_or_else(|| why_code(18))?;
+    let mut size = 64;
+    loop {
+        let mut d = laser_style::KsDimension::default();
+        let mut tree = vec![0; size];
+        let result = laser_style::ks_calc_author(
+            source,
+            env::linked(),
+            &mut vec![0; size],
+            &mut vec![0; size * 4 + 4],
+            &mut tree,
+            &mut d,
+        )
+        .unwrap();
+        if result == u32::MAX as u64 {
+            size = super::bridge::grow(size);
+            continue;
+        }
+        if result == 64 {
+            return Ok(None);
+        }
+        if result >> 32 == 0 {
+            return Err(why_code(result as u32));
+        }
+        let x = f32::from_bits(d.aBits);
+        let edge = || env::Edge::ALL[d.edge as usize];
+        let kind = d.kind as usize;
+        return Ok(Some(match d.tag {
+            2 => Dimension::Points(x),
+            3 => Dimension::Percent(x),
+            4 => Dimension::Calc(x, f32::from_bits(d.bBits)),
+            5 => Dimension::Env(edge(), x),
+            6 => Dimension::Region(env::Region::ALL[kind], edge(), x),
+            7 => Dimension::Segment(
+                env::SegmentVar::ALL[kind],
+                d.x.try_into().unwrap(),
+                d.y.try_into().unwrap(),
+                x,
+            ),
+            8 => Dimension::Viewport(ViewportUnit::ALL[kind], x),
+            9 => {
+                let pairs = &tree[..2 * (result >> 32) as usize];
+                Dimension::Compare(super::Comparison::intern(super::bridge::unpack(
+                    &mut pairs.chunks_exact(2),
+                )))
+            }
+            _ => unreachable!(),
+        }));
     }
 }
 pub(crate) fn font_length(text: &str, id: crate::StyleId) -> Option<super::Comparison> {

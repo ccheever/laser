@@ -1,0 +1,41 @@
+// The caller owns a fresh world and its registered callbacks. These
+// short-lived gates cover only the declared word or empty state loan.
+@export_abi
+pub fn gc_saves_claim(world: u64, key: GcFactoryKey, name: Slice[u8], word: u64) -> GcSavesHook:
+	let bad=GcSavesHook(status: 3, at: 0, word: 0)
+	if not gc_factory_name(key:, name:): return bad
+	var rows: Arena[GcCapability]=arena_new(0)
+	if gc_capability_make(edit rows:, body: key.body)!=0: return bad
+	var gate=gc_factory_bind(key:, world:, slot: 0, edit rows:)
+	var loan=gc_factory_open(edit gate:, key:, edit rows:)
+	loan.word=word
+	if gc_factory_close(edit gate:, loan:, edit rows:, commit: true)!=1: return bad
+	return GcSavesHook(status: 0, at: loan.width, word: rows.at(0).value)
+
+// Closed supplied Blob registration. The caller retains the original
+// parsed directory, source and pending stream until the content owner
+// has committed. No handles leave the private table on refusal.
+@export_abi
+pub fn gc_saves_content(p: GcSavesParsed, directory: Slice[GcParsedEntry], id: u64, slot: u32, wire: Slice[u8], sizes: Slice[u32], pending: Slice[u64], edit rows: Slice[u64], edit seen: Slice[u8], edit storage: Slice[u8], edit temporary: Slice[u8], edit table: Slice[u64]) -> GcSavesHook:
+	let bad=GcSavesHook(status: 8, at: 0, word: 0)
+	if p.sealed!=1 or pending.len%3!=0: return bad
+	var entries: Arena[GcParsedEntry]=arena_new(0)
+	for i in 0..<directory.len:
+		if not entries.push(directory[i]): return bad
+	if sizes.len!=rows.len/6 or seen.len!=sizes.len: return bad
+	var plan: FixedArray[u64,6]=fixed_new()
+	var starts: FixedArray[u64,2]=fixed_new()
+	var computed: FixedArray[u8,1]=fixed_new()
+	var at: u32=0
+	var used: u32=0
+	for i in 0..<sizes.len:
+		if sizes[i]>wire.len-at: return bad
+		let added=gc_content_add(edit rows:, edit storage:, count: i, used:, bytes: wire.tail(at).take(sizes[i]))
+		if added.code!=0 or added.count!=i+1: return bad
+		used=added.first
+		at+=sizes[i]
+	if at!=wire.len: return bad
+	if not gc_registration_supplied(edit plan: plan.as_mut_slice(), id:, slot:, codec: 11, resolver: 0): return bad
+	let ready=gc_loadcontent_prepare(parsed: p, edit entries:, edit starts: starts.as_mut_slice(), plan: plan.as_slice(), rows: rows, storage:, argument: 0, setup: 0, source: 1, pending:, edit table:, edit computed: computed.as_mut_slice(), edit temporary:, edit seen:)
+	if ready.code!=0: return GcSavesHook(status: ready.code, at: 0, word: ready.digest)
+	return GcSavesHook(status: 0, at: ready.session.pending, word: table[2])

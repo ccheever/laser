@@ -20,13 +20,13 @@ def changed(row,occurrence):
     else:
         pieces=old.split(was)
         lines[line]=was.join(pieces[:occurrence+1])+now+was.join(pieces[occurrence+1:])
-    src=source.owner()
+    src=source.native_owner()
     assert src.count(before)==1
     return src.replace(before,''.join(lines))
 
 def control(out,laser,src):
     # Compiler errors do not count as a detected semantic change.
-    wasm.compile_wasm(out,laser,src,False)
+    wasm.compile_wasm(out,laser,src,False,witnesses=True)
     r=subprocess.run(wasm.command(out),capture_output=True,text=True,timeout=45)
     if r.returncode==0: return False
     assert 'AssertionError' in r.stderr or 'RuntimeError' in r.stderr,r.stderr
@@ -41,6 +41,7 @@ def sweep(out,laser,names):
         repeated=set()
         for row in cases:
             assert row['file']==name+'.lsrk'
+            assert Path(row['file']).read_text().splitlines()[int(row['line'])-1].strip()==row['source']
             if row['result']=='refused':
                 refused+=1
                 continue
@@ -69,10 +70,12 @@ if __name__=='__main__':
 def semantic(out,laser):
     # Target rules that ordinary arithmetic mutations rarely select.
     controls=[
+        ('newest matching window','if same: hit=pos','if same and hit==0: hit=pos'),
+        ('empty family stem','n>=7 and part.eq_at','n>7 and part.eq_at'),
         ('single-cache eviction','limit: u32=2048','limit: u32=2049'),
         ('word-cache eviction','limit=4096','limit=4097'),
         ('window consumption','if window: cache[hit+8]=0','if window: cache[hit+8]=1'),
-        ('reset words','words.clear()','singles.clear()'),
+        ('reset words','words.clear()\n\twindows.clear()', 'singles.clear()\n\twindows.clear()'),
         ('custom weight','if weight!=400 and','if weight!=401 and'),
         ('grapheme links','if linker and indic==','if not linker and indic=='),
         ('word boundaries','(text[index]&192)!=128','(text[index]&192)==128'),
@@ -101,7 +104,19 @@ def inputs(file,pin):
     group='jni' if file.startswith('jni/') else 'session' if file=='session.lsrk' else (
         'codec' if file in ('clusters.lsrk','codec.lsrk') else 'wasm')
     paths=[Path(file),*map(Path,tests[group]),*Path('vendor').glob('*/*.lsrk')]
+    if group in ('wasm','session'):
+        paged=file in ('parts.lsrk','fonts.lsrk')
+        # Bind both the actual joined source and the replay drivers.
+        # The core sweep uses the same session corpus as the extended one.
+        paths+=list(map(Path,tests['wasm']+tests['session']+[
+            'check.sh','oracle/source.py','oracle/fixtures.py','oracle/wasm.py','oracle/gate.py']))
+        if paged: paths.append(Path('oracle/pages.lsrk'))
+        paths=sorted(set(paths))
+
     digest=hashlib.sha256(pin.encode())
+    if group in ('wasm','session'):
+        joined=source.page_checks(source.native_owner()) if paged else source.checks(source.owner())
+        digest.update(hashlib.sha256(joined.encode()).digest())
     for p in sorted(paths):
         digest.update(str(p).encode()+b'\0'+hashlib.sha256(p.read_bytes()).digest())
     return digest.hexdigest()

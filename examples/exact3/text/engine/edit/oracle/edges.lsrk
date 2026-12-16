@@ -1,0 +1,66 @@
+@export_abi
+fn test_te_edit_fault_boundaries() -> bool:
+	facets no_gc, fuel
+	var line: FixedArray[u32,8]=fixed_new()
+	if te_edit_place(edit data: line.as_mut_slice(), source: 0xffffffffffffffff, flat: 0, block: 0): return false
+	var bytes: Arena[u8]=arena_new(2)
+	if not te_edit_store(edit bytes:, text: b"ab") or bytes.len!=2: return false
+	var pieces: Arena[TeSourcePiece]=arena_new(0)
+	var boxes: Arena[TeEditBox]=arena_new(0)
+	var cells: Arena[TeAtomicCell]=arena_new(0)
+	var fields: FixedArray[u32,8]=fixed_new()
+	for i in 1..<5:
+		if i!=1 and i!=4: continue
+		if te_edit_item(edit rows: pieces, edit boxes:, edit cells:, text: b"", flat: b"", a: 0, b: 0, style: 0, kind: i, fields: fields.as_slice())!=0: return false
+	if te_edit_item(edit rows: pieces, edit boxes:, edit cells:, text: b"", flat: b"x", a: 0, b: 0, style: 0, kind: 0, fields: fields.as_slice())!=2: return false
+	if boxes.len!=1 or cells.len!=1: return false
+	var columns: Arena[TeCellColumn]=arena_new(0)
+	var slots: Arena[TeFlowSlot]=arena_new(0)
+	var levels: Arena[TeLevelRow]=arena_new(0)
+	var runs: Arena[TeRunRange]=arena_new(0)
+	var cps: Arena[TeEditIndex]=arena_new(0)
+	var contexts: Arena[TeEditIndex]=arena_new(0)
+	var parents: Arena[TeEditIndex]=arena_new(0)
+	var breaks: Arena[TeBreakEntry]=arena_new(0)
+	var dst: FixedArray[u32,6]=fixed_new()
+	if not parents.push(TeEditIndex(value: 0xffffffff)): return false
+	if te_edit_parent(parents:, a: 0, b: 1)!=0xffffffff: return false
+	if te_edit_parent(parents:, a: 1, b: 0)!=0xffffffff: return false
+	if not te_run_add(edit rows: runs, start: 0, end: 2, run: TT_SC_Latin): return false
+	if not te_break_store(edit rows: breaks, byte: 1, kind: 0, lookahead: 1, restart: 0): return false
+	if not cps.push(TeEditIndex(value: 1)): return false
+	for i in 0..<2:
+		if not te_column_push(edit rows: columns, byte: i, limit: i+1, source_start: i, source_end: i+1, style: 0): return false
+		if not te_slots_append(edit rows: slots, byte: i, packed: 97+i): return false
+	if not contexts.push(TeEditIndex(value: 0)): return false
+	if te_edit_restart(columns:, slots:, levels:, runs:, cps:, breaks:, contexts:, parents:, text: b"ab", byte: 1, committed: 2, normal: true, edit dst: dst.as_mut_slice())!=-1: return false
+	if not contexts.push(TeEditIndex(value: 0)): return false
+	slots.pop()
+	if te_edit_restart(columns:, slots:, levels:, runs:, cps:, breaks:, contexts:, parents:, text: b"ab", byte: 1, committed: 2, normal: true, edit dst: dst.as_mut_slice())!=-1: return false
+	var rows: Arena[TeEditAnchor]=arena_new(0)
+	var saved: Arena[TeSavedLine]=arena_new(0)
+	var next_rows: Arena[TeEditAnchor]=arena_new(0)
+	var next_saved: Arena[TeSavedLine]=arena_new(0)
+	var leases: Arena[TeCoreLease]=arena_new(0)
+	var released: Arena[TeEditIndex]=arena_new(0)
+	var key=TeRestartKey(bidi: 0, breaker: 0xffffffff, lookahead: 0, script: 0, next: 0, previous: 0, boxes: 0)
+	let point=TeEditAnchor(start: 0, end: 1, flat: 0, block: 0)
+	var job=TeEditPlan(begin: 0, window: 0, stop: 0, start: 0, finish: 0, dirty: 0, size: 0, source: 0, flat: 0, block: 0, limit: 0, delta: 0, flat_delta: 0, block_delta: 0, rebuild: 1, staged: 1, balanced: 0, plaintext: 0, bands: 0, epoch: 0)
+	if not te_core_publish(edit rows: leases, core: 0): return false
+	if te_edit_hold(edit leases:, edit saved:, edit rows:, core: 0, epoch: 1, start: 0, end: 1, point:, valid: true, key:): return false
+	key.breaker=0
+	key.lookahead=0xffffffff
+	if te_edit_hold(edit leases:, edit saved:, edit rows:, core: 0, epoch: 1, start: 0, end: 1, point:, valid: true, key:): return false
+	key.lookahead=0
+	job.begin=1
+	if te_edit_reserve(edit rows:, edit saved:, edit next_rows:, edit next_saved:, edit released:, job:): return false
+	job.begin=0
+	if not te_cache_line(edit rows: saved, epoch: 1, core: 0, start: 0, end: 1, valid: true, key:): return false
+	if te_edit_reserve(edit rows:, edit saved:, edit next_rows:, edit next_saved:, edit released:, job:): return false
+	if te_edit_publish(edit rows:, edit saved:, edit next_rows:, edit next_saved:, edit leases:, edit released:, job:, core: 0): return false
+	if saved.len!=1: return false
+	saved.pop()
+	if not te_cache_line(edit rows: next_saved, epoch: 1, core: 0, start: 0, end: 1, valid: true, key:): return false
+	if te_edit_reserve(edit rows:, edit saved:, edit next_rows:, edit next_saved:, edit released:, job:): return false
+	if te_edit_publish(edit rows:, edit saved:, edit next_rows:, edit next_saved:, edit leases:, edit released:, job:, core: 0): return false
+	return next_saved.len==1 and released.len==0

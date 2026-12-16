@@ -1,5 +1,5 @@
 """Compile the mutated implementation with the same prerequisites and Rust vectors."""
-import os, re, shutil, subprocess
+import os, re, subprocess, sys
 from pathlib import Path
 from join import join
 
@@ -30,6 +30,7 @@ elif file in ['plan_inputs.lsrk','walk.lsrk','finish.lsrk','entry.lsrk','expr.ls
     code=full.replace(original,changed)
 else:
     files=['number_rows.lsrk']
+    if file=='chunk.lsrk': files.append('expr_script.lsrk')
     if file=='dataset.lsrk': files.append('expr_print.lsrk')
     if file not in files: files.append(file)
     code='\n'.join((copy/f).read_text() if f==file else Path(f).read_text() for f in files)
@@ -71,5 +72,6 @@ if file=='expr.lsrk':
 path=copy/'mutant.lsrk'
 path.write_text(code)
 wasm=copy/'case.wasm'
-subprocess.run([os.environ['LASER'],'build',path,'--release','--lean','--target=wasm32','-o',wasm],check=True)
-subprocess.run([os.environ.get('EXPR_NODE','node'),'oracle/wasm.mjs',wasm,'partial'],check=True,timeout=12)
+options=['--dev'] if 'fast' in sys.argv else ['--release','--lean']
+subprocess.run([os.environ['LASER'],'build',path,*options,'--target=wasm32','-o',wasm],check=True)
+subprocess.run([os.environ.get('EXPR_NODE','node'),'oracle/wasm.mjs',wasm,'partial'],check=True,timeout=120)

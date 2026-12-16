@@ -2,19 +2,23 @@
 import csv
 import hashlib
 import json
+import os
+import shlex
 from pathlib import Path
 import re
 import shutil
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'oracle'))
-from group_runner import evidence, failures, oracle, repo, run, work
+from group_runner import clean, evidence, failures, oracle, repo, run, work
 from samples import digest
 
 records = oracle/'recorded'
 
 
 def stage(module, directory):
+    if directory.exists():
+        shutil.rmtree(directory)
     directory.mkdir(exist_ok=True, parents=True)
     # The staged closure includes the actual vendored modules, including
     # the joined plan scan. Unrelated CLI groups do not affect this key.
@@ -30,7 +34,7 @@ def stage(module, directory):
         shutil.copyfile(path, directory/name)
     assert module+'.lsrk' in files
     runner = 'arena_wasm.py' if 'manifest_tools.lsrk' in files else 'wasm.py'
-    for src in {oracle/'wasm.py', oracle/runner, repo.parent/'shared/oracle/wasm.js'}:
+    for src in {oracle/'audit_full.py', oracle/'wasm.py', oracle/runner, repo.parent/'shared/oracle/wasm.js'}:
         shutil.copyfile(src, directory/src.name)
         files[src.name] = digest(src)
     vectors = {
@@ -43,8 +47,13 @@ def stage(module, directory):
     vector, = [k+'.tsv' for k,modules in vectors.items() if module in modules]
     files[vector] = digest(oracle/vector)
     files.update(compiler=evidence['compiler_pin'], exact3=evidence['exact3_pin'])
-    key = hashlib.sha256(json.dumps(files,sort_keys=True).encode()).hexdigest()
-    return key, runner
+    files['kmutate'] = digest(Path(shutil.which('kmutate')))
+    files['command'] = clean(shlex.join(commands(module,runner,str(work/(module+"-audit.tsv")))))
+    return dict(sorted(files.items())), runner
+
+
+def fingerprint(inputs):
+    return hashlib.sha256(json.dumps(inputs,sort_keys=True).encode()).hexdigest()
 
 
 def commands(module, runner, table):
@@ -56,17 +65,21 @@ def commands(module, runner, table):
             '--seed', '1', '--timeout', '180', '--out', table, '--fast', fast, '--run', full]
 
 
-def recorded(module, key):
-    # The archived entries keep their original compiler, dependencies,
-    # command and fault table. Never count them as a new --fast run.
+def recorded(module, inputs):
+    force = os.environ.get('CLI_FRESH_MUTATIONS','').split(',')
+    if '1' in force or module in force:
+        return None
     for table in (work/(module+'-audit.tsv'), records/(module+'.tsv')):
         index = table.with_suffix('.json')
         if not index.is_file() or not table.is_file():
             continue
         prior = json.loads(index.read_text())
-        if prior.get('replay_sha256')!=key or prior['audit_pin']!=evidence['compiler_pin']:
-            continue
-        if 'native_runner_sha256' in prior and prior['native_runner_sha256']!=digest(oracle/'audit_full.py'):
+        if ('retained_at' in prior or 'changed_imports' in prior or
+                prior.get('inputs') != inputs or prior.get('replay_sha256') != fingerprint(inputs) or
+                prior.get('kmutate_sha256') != inputs['kmutate'] or
+                prior.get('audit_pin') != inputs['compiler'] or
+                prior.get('native_runner_sha256') != inputs['audit_full.py'] or
+                prior.get('command') != inputs['command']):
             continue
         if prior['name']=='audit_'+module and prior['table_sha256']==digest(table):
             return table, dict(prior, reused=True)
@@ -77,14 +90,13 @@ def audit(module):
     from audit_gate import before_audit
     before_audit()
     directory = work/'faults'/module
-    key,runner = stage(module,directory)
-    saved = recorded(module,key)
+    inputs,runner = stage(module,directory)
+    saved = recorded(module,inputs)
     if saved:
         table,step = saved
         print('verified recorded mutations',module,flush=True)
         evidence['rungs']['2'].append(step)
     else:
-        shutil.copyfile(oracle/'audit_full.py', directory/'audit_full.py')
         table = work/(module+'-audit.tsv')
         args = commands(module,runner,table)
         output = run(2,'audit_'+module,args,cwd=directory,exits=(0,1))
@@ -92,10 +104,11 @@ def audit(module):
         fast = re.search(r'fast command refused (\d+); the whole command ran on the other (\d+)',output)
         assert sample and fast and sum(map(int,fast.groups()))==int(sample[2]),output[-700:]
         step = evidence['rungs']['2'][-1]
-        step.update(replay_sha256=key,table_sha256=digest(table),possible=int(sample[1]),
+        assert step['command']==inputs['command']
+        step.update(inputs=inputs,replay_sha256=fingerprint(inputs),table_sha256=digest(table),possible=int(sample[1]),
                     seeded=int(sample[2]),audit_pin=evidence['compiler_pin'],
-                    native_runner_sha256=digest(oracle/'audit_full.py'),
-                    kmutate_sha256=digest(Path(shutil.which('kmutate'))),
+                    native_runner_sha256=inputs['audit_full.py'],
+                    kmutate_sha256=inputs['kmutate'],
                     fast_refused=int(fast[1]),full_attempts=int(fast[2]))
     found = list(csv.DictReader(table.open(), delimiter='\t'))
     assert 0<len(found)==min(40,step['possible'])==step['seeded']

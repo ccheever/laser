@@ -1,0 +1,6 @@
+// Placement rule from contract/lower/src/nodes.rs. The caller projects
+// each event name and the tag's position in the view.
+@export_abi
+pub fn ce_geometry_keyboard(tag, event: Slice[u8], first: bool) -> bool:
+	if event.len!=22 or not event.eq_at(0,b"keyboardgeometrychange"): return true
+	return first and tag.len==4 and tag.eq_at(0,b"main")

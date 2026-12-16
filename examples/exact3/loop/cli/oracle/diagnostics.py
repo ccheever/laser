@@ -21,9 +21,8 @@ def source(main):
              + '}\n')
     port = ('mod serving {\nuse super::*;\n'
             + Path('oracle/adapter/loans.rs').read_text()
-            + Path('oracle/adapter/rank.rs').read_text()
             + 'pub fn queue(v: &QueueVerdict) {\n'
-            + between(adapter, '            for m in &v.budget_misses', '            Ok(serde_json::to_value(&v)')
+            + between(adapter, '            let mut text = String::new();', '            Ok(serde_json::to_value(&v)')
             + '}\npub fn finish(value: &Value) {\n'
             + finish(adapter, '    let direct = value["record"]')
             + '}\n')

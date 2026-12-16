@@ -1,0 +1,52 @@
+from "types.lsrk" import KsPlatformColor
+from "color.lsrk" import KsColorTable, KsPackedColor, ks_color_set
+
+// One foreign text handle per slot. Each optional field records the
+// byte count in that handle. Zero means absent. Fallback is a color index.
+// Tag 8 requests a loan of the canonical spelling of the indicated slot.
+// No row or column is edited on a probe, duplicate, refusal or overflow.
+@export_abi
+fn ks_roles_intern(edit rows: Slice[KsPlatformColor],edit lengths: Slice[u32],edit tags: Slice[u32],edit bits: Slice[u64],count: u32,fields: Slice[u32],candidate: Slice[u8],cursor: u32,previous: Slice[u8]) -> KsPackedColor:
+	requires rows.len==lengths.len and rows.len==tags.len and tags.len==bits.len
+	if count>rows.len or count>1024 or cursor>count: return ks_role_absent()
+	if fields.len!=9 or fields[6]>1 or not num_utf8(candidate): return ks_role_absent()
+	let slot=ks_platform_probe(lengths: lengths.take(count),candidate:,cursor:,previous:)
+	let c=KsPackedColor(tag: fields[6],bits: as_u64(fields[7])|(as_u64(fields[8])<<32))
+	if slot==0xffffffff: return c
+	if slot>=0x80000000: return KsPackedColor(tag: 8,bits: as_u64(slot&0x7fffffff))
+	if slot==count:
+		var table=KsColorTable(count:)
+		if not ks_color_set(edit table:,edit tags:,edit payloads: bits,at: count,value: c): return ks_role_absent()
+		rows[count]=KsPlatformColor(ios: fields[1],macos: fields[3],web: fields[5],fallback: count,text: count)
+		lengths[count]=candidate.len
+	return KsPackedColor(tag: 3,bits: as_u64(slot))
+
+// Cursor zero begins a walk. Resume at one past the returned reference.
+// The registry lock may be unavailable. Schema names still resolve.
+@export_abi
+fn ks_roles_reference_next(rows: Slice[KsPlatformColor],cursor: u32,macos: bool) -> u32:
+	if rows.len>1024 or cursor>=1280: return 0xffffffff
+	let roles=sc_group(b"colors")
+	var column: u32=2
+	if macos: column=3
+	for i in cursor..<sc_len(roles):
+		if sc_len(sc_child(p: sc_child(p: roles,i:),i: column))!=0: return i
+	var at: u32=0
+	if cursor>=256: at=cursor-256
+	for i in at..<rows.len:
+		let row=rows[i]
+		var size=row.ios
+		if macos: size=row.macos
+		if size!=0: return 256+i
+	return 0xffffffff
+
+// Compact the iterator as it is consumed. Its length is unrestricted.
+// A later report of the same appearance always replaces the earlier one.
+@export_abi
+fn ks_roles_collect_report(edit changes: Slice[u64],c: KsPackedColor,platforms: u32,dark: bool,rgba: u32) -> bool:
+	let word=ks_role_report_word(c:,platforms:,dark:,rgba:)
+	if word==0xffffffffffffffff: return true
+	let at=as_u32(word>>32)
+	if at>=changes.len: return false
+	changes[at]=word
+	return true

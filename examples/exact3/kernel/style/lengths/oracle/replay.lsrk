@@ -20,8 +20,9 @@ fn ks_len_test_route(id: u32,s: Slice[u8]) -> u32:
 	let v=ks_len_parse(mode: 0,text: s)
 	if as_u32(v)!=SC_NONE:
 		let code=ks_len_accept(id:,tag: as_u32(v)&255,n: f32_from_bits(as_u32(v>>32)))
-		if code==1: return 1
+		if code==1: return ks_len_finish(route:,found: true)
 		if code!=0: return 4
+	route=ks_len_finish(route:,found: false)
 	if route==2:
 		var scratch: FixedArray[u8,128]=fixed_new()
 		let c=as_u32(ks_style_cells_of(id:,isText: true,text: s,edit dst: scratch.as_mut_slice())>>32)
@@ -72,12 +73,15 @@ fn ks_len_test_base(m: u32,w,s,t: Slice[u8]) -> bool:
 		if f32_to_bits(basis)!=w.read_u32_le(20): return false
 		if f32_to_bits(ks_len_px(tag: a,basis:,n: 18.0))!=w.read_u32_le(24): return false
 		let base=ks_len_basis(tag: a,id: b,root: 16.0,reference: 16.0,device: 1.0,sample: 0.0)
+		if f32_to_bits(ks_len_initial(tag: a,index: b,n: 18.0,sample: 0.0))!=f32_to_bits(ks_len_px(tag: a,basis: base,n: 18.0)): return false
 		var buf: FixedArray[u8,128]=fixed_new()
 		let n=ks_len_capped(basis: base,n: 18.0,edit dst: buf.as_mut_slice())
 		return n==as_u64(t.len) and buf.as_slice().eq_at(0,t)
 	if m==7:
 		let present=ks_len_leading(id: a,column: b,root: f32_from_bits(w.read_u32_le(8)),edit dst: dst.as_mut_slice())
 		let bits=w.read_u32_le(12)
+		let h=ks_len_height(id: a,column: b,root: f32_from_bits(w.read_u32_le(8)))
+		if (h.tag==1)!=present or (present and h.valueBits!=bits): return false
 		return present==(bits!=SC_NONE) and (not present or bits==f32_to_bits(dst[0]))
 	return ks_len_override(column: 2,name: s)==a
 
@@ -134,8 +138,11 @@ fn ks_len_test_members(w,s,t: Slice[u8]) -> bool:
 		let code=ks_len_member(s: suffix,edit dst: slot.as_mut_slice())
 		let n=w.read_u32_le(i*8+4)
 		let name=t.tail(off).take(n)
+		var member: FixedArray[u8,256]=fixed_new()
 		if (code==0)!=(w.read_u32_le(i*8)!=0): return false
 		let word=suffix.take(slot[2]).tail(slot[1])
+		if ks_len_member_text(kind: code,s: word,edit dst: member.as_mut_slice())!=as_u64(n): return false
+		if not member.as_slice().eq_at(0,name): return false
 		if code==0:
 			if not sc_eq(a: word,b: name): return false
 		else if code==1:
@@ -146,13 +153,21 @@ fn ks_len_test_members(w,s,t: Slice[u8]) -> bool:
 		size+=as_u32(ks_len_key(s: name,family: code==0,comma: i!=0,edit dst: buf.as_mut_slice().tail_mut(size)))
 		off+=n
 		pos+=slot[0]+1
-	return pos==s.len+1 and off+size==t.len and buf.as_slice().eq_at(0,t.tail(off))
+	if pos!=s.len+1 or off+size!=t.len or not buf.as_slice().eq_at(0,t.tail(off)): return false
+	var key: FixedArray[u8,256]=fixed_new()
+	return ks_len_family_key(s:,edit dst: key.as_mut_slice())==as_u64(size) and key.as_slice().eq_at(0,t.tail(off))
 
 fn ks_len_test_scale(m: u32,w,s,t: Slice[u8]) -> bool:
 	let a=w.read_u32_le(0)
 	if m==13: return ks_len_target(s)==a
 	if m==12:
+		if ks_len_names()!=9: return false
+		var text: FixedArray[u8,96]=fixed_new()
+		if ks_len_substitute(s:,column: a,edit dst: text.as_mut_slice())!=as_u64(t.len) or not text.as_slice().eq_at(0,t): return false
 		let column=ks_len_cell(a)
+		var val: FixedArray[f64,1]=fixed_new()
+		if ks_len_scale(name: s,column: a,edit number: val.as_mut_slice())!=w.read_u32_le(4): return false
+		if f64_to_bits(val[0])!=w.read_u64_le(8): return false
 		if column==0 or column>5 or w.read_u32_le(12+4*column)==0: return false
 		var buf: FixedArray[u8,96]=fixed_new()
 		let n=ks_len_css(tag: w.read_u32_le(4),value: f64_from_bits(w.read_u64_le(8)),edit dst: buf.as_mut_slice())
@@ -162,7 +177,10 @@ fn ks_len_test_scale(m: u32,w,s,t: Slice[u8]) -> bool:
 	var p: u32=0
 	var d: FixedArray[u32,2]=fixed_new()
 	let n=w.len/4
+	var ids: FixedArray[u32,32]=fixed_new()
+	if ks_len_references(s:,edit dst: ids.as_mut_slice())!=n-2: return false
 	for i in 2..<n:
+		if ids[i-2]!=w.read_u32_le(i*4): return false
 		let id=ks_len_scan(s: s.tail(p),mode: 0,seen:,edit dst: d.as_mut_slice())
 		if id!=w.read_u32_le(i*4): return false
 		p+=d[1]
@@ -229,6 +247,7 @@ fn ks_len_test_expr(s,w,t: Slice[u8]) -> bool:
 	var cur: FixedArray[u32,2]=fixed_new()
 	var buf: FixedArray[u8,512]=fixed_new()
 	let mode=w.read_u32_le(0)
+	if mode<2 and not ks_len_test_compose(s:,w:,t:,mode:): return false
 	var n: u32=0
 	if mode==2: n=ks_len_test_shadow(s:,w:,t:,edit cur: cur.as_mut_slice(),edit dst: buf.as_mut_slice())
 	else: n=ks_len_test_sub(s:,w:,t:,math: mode==1,edit cur: cur.as_mut_slice(),edit dst: buf.as_mut_slice())
@@ -288,6 +307,15 @@ fn ks_replay_lengths(data: Slice[u8]) -> bool:
 		else if m==11: good=ks_len_test_members(w:,s:,t:)
 		else if m<15: good=ks_len_test_scale(m:,w:,s:,t:)
 		else if m==15: good=ks_len_test_expr(s:,w:,t:)
+		else if m==28: good=ks_len_test_reads(s:,t:,w:)
+		else if m==26: good=ks_len_test_stream(w:,s:,t:)
+		else if m==27: good=ks_len_test_font(w:,s:)
+		else if m==24: good=ks_len_test_origin(s:,t:,w:)
+		else if m==25: good=ks_len_test_fold(s:,bits: w.read_u32_le(0))
+		else if m==22: good=ks_len_test_selected(w:,s:)
+		else if m==23: good=ks_len_takes(kind: w.read_u32_le(0),id: w.read_u32_le(4),varies: w.read_u32_le(8)!=0,inherited: w.read_u32_le(12)!=0)==(w.read_u32_le(16)!=0)
+		else if m==20: good=ks_len_test_project(s:,t:,w:)
+		else if m==21: good=ks_len_test_entry(s:,t:,w:)
 		else if m==19: good=ks_len_test_moves(w)
 		else: good=ks_len_test_theme(m:,w:,s:,t:)
 		if not good: return false
@@ -391,3 +419,410 @@ fn test_ks_len_shadow_requests() -> bool:
 	if ks_len_action(kind: 4,depth: 7,name: b"shadow",alias: raw)!=0: return false
 	if ks_len_action(kind: 3,depth: 7,name: b"shadow",alias: named)!=4: return false
 	return ks_len_action(kind: 4,depth: 8,name: b"shadow",alias: named)==0
+
+fn ks_len_test_project(s,t,w: Slice[u8]) -> bool:
+	var data: FixedArray[u64,2]=fixed_new()
+	let code=ks_len_project(kind: w.read_u32_le(0),id: w.read_u32_le(4),s:,edit data: data.as_mut_slice())
+	if code!=w.read_u32_le(8): return false
+	var slot: FixedArray[u64,3]=fixed_new()
+	let end=ks_len_longhand(kind: w.read_u32_le(0),id: w.read_u32_le(4),s:,edit values: slot.as_mut_slice())
+	if (code==0)!=(end==SC_NONE): return false
+	if code==1 and (slot[0]!=0 or slot[1]!=data[0]): return false
+	if code==2 and (slot[0]!=(1|(data[0]<<32)) or as_u64(end)!=data[1]): return false
+	if code==1: return data[0]==w.read_u64_le(12)
+	if code==2: return sc_eq(a: s.take(as_u32(data[1])).tail(as_u32(data[0])),b: t)
+	return code==0
+
+fn ks_len_test_entry(s,t,w: Slice[u8]) -> bool:
+	var request: FixedArray[u32,2]=fixed_new()
+	var buf: FixedArray[u8,128]=fixed_new()
+	let kind=w.read_u32_le(0)
+	var n=ks_len_entry(kind:,s:,reply: SC_NONE,edit request: request.as_mut_slice(),edit dst: buf.as_mut_slice())
+	let first=w.read_u32_le(8)
+	if (first!=SC_NONE)!=(n==0xfffffffffffffffe): return false
+	if first!=SC_NONE:
+		if request[0]!=first or request[1]!=w.read_u32_le(12): return false
+		n=ks_len_entry(kind:,s:,reply: w.read_u32_le(4),edit request: request.as_mut_slice(),edit dst: buf.as_mut_slice())
+	if w.read_u32_le(16)==0: return n== ~as_u64(0)
+	return n==as_u64(t.len) and buf.as_slice().eq_at(0,t)
+
+@export_abi
+fn test_ks_len_short_type() -> bool:
+	var req: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	var value: FixedArray[u64,1]=fixed_new()
+	if ks_len_entry(kind: 5,s: b"12px A",reply: 65535,edit request: req.as_mut_slice(),edit dst: dst.as_mut_slice())!=11: return false
+	if ks_len_entry(kind: 6,s: b"A",reply: 0,edit request: req.as_mut_slice().take_mut(1),edit dst: dst.as_mut_slice())!= ~as_u64(0): return false
+	return ks_len_project(kind: 5,id: 64,s: b"12px",edit data: value.as_mut_slice())==0
+
+@export_abi
+fn test_ks_len_projection_admission() -> bool:
+	var data: FixedArray[u64,2]=fixed_new()
+	if ks_len_project(kind: 7,id: 64,s: b"a",edit data: data.as_mut_slice())!=0: return false
+	return ks_len_project(kind: 1,id: 64,s: b"\xff",edit data: data.as_mut_slice())==0
+
+fn ks_len_test_selected(w,s: Slice[u8]) -> bool:
+	let metric=w.read_u32_le(0)
+	let column=w.read_u32_le(4)
+	let id=ks_len_named(s)
+	if id!=SC_NONE and metric!=id: return false
+	var n: FixedArray[f64,1]=fixed_new()
+	let raw=ks_len_select(metric:,column:,id: SC_NONE,overridden: false,edit number: n.as_mut_slice())
+	if (raw==2)!=(w.read_u32_le(8)!=0): return false
+	let code=ks_len_select(metric:,column:,id: 0,overridden: false,edit number: n.as_mut_slice())
+	return code==w.read_u32_le(12) and f64_to_bits(n[0])==w.read_u64_le(16)
+
+@export_abi
+fn test_ks_len_selection() -> bool:
+	var n: FixedArray[f64,1]=fixed_new()
+	let id=ks_len_named(b"-exact-grouped-separator")
+	if ks_len_select(metric: id,column: 2,id: 0,overridden: true,edit number: n.as_mut_slice())!=6: return false
+	if ks_len_select(metric: id,column: 1,id: 0,overridden: true,edit number: n.as_mut_slice())!=2: return false
+	if ks_len_select(metric: id,column: 6,id: 0,overridden: true,edit number: n.as_mut_slice())!=SC_NONE: return false
+	if ks_len_select(metric: id,column: 2,id: 0,overridden: true,edit number: n.as_mut_slice().take_mut(0))!=SC_NONE: return false
+	return ks_len_select(metric: SC_NONE,column: 0,id: 0,overridden: false,edit number: n.as_mut_slice())==SC_NONE
+
+fn ks_len_test_origin(s,t,w: Slice[u8]) -> bool:
+	var buf: FixedArray[u8,1024]=fixed_new()
+	let split=w.read_u32_le(4)
+	let n=ks_len_source(tag: w.read_u32_le(0),split:,pool: s,edit dst: buf.as_mut_slice())
+	return n==as_u64(t.len) and buf.as_slice().eq_at(0,t)
+
+fn ks_len_test_fold(s: Slice[u8],bits: u32) -> bool:
+	var raw: FixedArray[u64,64]=fixed_new()
+	var work: FixedArray[u64,260]=fixed_new()
+	var tree: FixedArray[u64,64]=fixed_new()
+	var levels: FixedArray[u32,32]=fixed_new()
+	let code=ks_len_fold(text: s,linked: false,edit raw: raw.as_mut_slice(),edit work: work.as_mut_slice(),edit tree: tree.as_mut_slice())
+	if bits==SC_NONE: return code==0
+	return code==(0x100000000|as_u64(bits))
+
+@export_abi
+fn test_ks_len_scale_absent() -> bool:
+	var n: FixedArray[f64,1]=fixed_new()
+	if ks_len_scale(name: b"space.md",column: 6,edit number: n.as_mut_slice())!=SC_NONE: return false
+	if ks_len_scale(name: b"space.md",column: 0,edit number: n.as_mut_slice().take_mut(0))!=SC_NONE: return false
+	return ks_len_scale(name: b"space.header",column: 1,edit number: n.as_mut_slice())==SC_NONE
+
+fn ks_len_test_stream(w,s,t: Slice[u8]) -> bool:
+	facets fuel
+	var mask: FixedArray[u64,4]=fixed_new()
+	mask[0]=1
+	mask[1]=97
+	var state: FixedArray[u32,3]=fixed_new()
+	for i in 0..<3: state[i]=SC_NONE
+	var row: FixedArray[u32,6]=fixed_new()
+	var encoded: FixedArray[u8,512]=fixed_new()
+	var at: u32=0
+	var used: u32=2
+	var count: u32=0
+	var status: u32=0
+	var ready=false
+	for i in 0..<12:
+		let code=ks_len_advance(s: s.tail(at),mask: mask.as_slice(),fontReady: ready,edit state: state.as_mut_slice(),edit dst: row.as_mut_slice())
+		at+=row[0]
+		if code==6:
+			status=1
+			break
+		if code==0: break
+		if code==4:
+			status=4|(row[5]<<8)|((s.len-at)<<16)
+			break
+		if code==1: continue
+		if code==3:
+			var tree: FixedArray[u64,128]=fixed_new()
+			var levels: FixedArray[u32,64]=fixed_new()
+			var work: FixedArray[u64,516]=fixed_new()
+			var css: FixedArray[u8,256]=fixed_new()
+			var raw: FixedArray[u64,128]=fixed_new()
+			var dst: FixedArray[u64,128]=fixed_new()
+			let read=ks_calc_wire_tree(s: s.tail(at),mode: 1,linked: false,edit nodes: tree.as_mut_slice(),edit levels: levels.as_mut_slice(),edit work: work.as_mut_slice(),edit css: css.as_mut_slice(),edit raw: raw.as_mut_slice(),edit dst: dst.as_mut_slice())
+			at+=as_u32(read)
+			let n=as_u32(read>>32)
+			if n==0:
+				status=3
+				break
+			if n==0xfffffffe: break
+			if n==SC_NONE: return false
+			used+=ks_len_encode(row: row[1],tag: 7,id: 0,bits: 0,edit dst: encoded.as_mut_slice().tail_mut(used))
+			used+=as_u32(ks_calc_write(tree: tree.as_slice().take(n*2),edit frames: work.as_mut_slice(),edit dst: encoded.as_mut_slice().tail_mut(used)))
+			ready=true
+			continue
+		if code!=2: return false
+		if ready:
+			if row[2]!=7 or row[4]!=0x3f800000: return false
+			ready=false
+		else:
+			used+=ks_len_encode(row: row[1],tag: row[2],id: row[3],bits: row[4],edit dst: encoded.as_mut_slice().tail_mut(used))
+		count+=1
+	if ks_len_encode(row: SC_NONE,tag: count,id: 0,bits: 0,edit dst: encoded.as_mut_slice())!=2: return false
+	return status==w.read_u32_le(0) and at==w.read_u32_le(4) and used==t.len and encoded.as_slice().eq_at(0,t)
+
+fn ks_len_test_font(w,s: Slice[u8]) -> bool:
+	facets fuel
+	var raw: FixedArray[u64,64]=fixed_new()
+	var work: FixedArray[u64,260]=fixed_new()
+	var tree: FixedArray[u64,64]=fixed_new()
+	var levels: FixedArray[u32,32]=fixed_new()
+	let n=as_u32(ks_calc_build(s:,mode: 2,linked: false,edit raw: raw.as_mut_slice(),edit work: work.as_mut_slice(),edit dst: tree.as_mut_slice(),edit levels: levels.as_mut_slice())>>32)
+	if n==0: return false
+	let bits=ks_len_font(literal: tree[0]==512,number: f64_from_bits(tree[1]))
+	if bits!=SC_NONE: return w.read_u32_le(0)==0 and w.read_u32_le(4)==bits
+	var ctx: FixedArray[u64,5]=fixed_new()
+	ctx[0]=1
+	ctx[1]=f64_to_bits(16.0)
+	ctx[4]=0x41800000
+	if not ks_calc_value(tree: tree.as_slice().take(n*2),ctx: ctx.as_slice(),edit stack: work.as_mut_slice()): return false
+	let sample=f32_from_bits(ks_style_calc_narrow(work[0]))
+	let v=ks_len_initial(tag: 7,index: 0,n: 1.0,sample:)
+	return w.read_u32_le(0)==1 and w.read_u32_le(4)==f32_to_bits(v)
+
+@export_abi
+fn test_ks_len_font_zero() -> bool:
+	let x=ks_len_basis(tag: 7,id: 0,root: 16.0,reference: 10.0,device: 1.0,sample: f32_from_bits(0x80000000))
+	return f32_to_bits(x)==0
+
+fn ks_len_test_reads(s,t,w: Slice[u8]) -> bool:
+	var state: FixedArray[u64,3]=fixed_new()
+	state[0]=w.read_u64_le(8)
+	var ends: FixedArray[u32,4]=fixed_new()
+	var pool: FixedArray[u8,32]=fixed_new()
+	var rows: FixedArray[u32,18]=fixed_new()
+	let keys=b"AB\xe7\x8a\xac"
+	for i in 0..<3:
+		var len: u32=1
+		if i==2: len=3
+		if not ks_len_declare(edit rows: rows.as_mut_slice(),pool: keys,at: i,name: i,size: len,length: 0,kind: 0,role: i==0,varies: false): return false
+	if ks_len_seek(rows: rows.as_slice(),pool: keys,query: b"",mode: 4,start: 0,inside: false)!=3: return false
+	var at: u32=0
+	while at<s.len:
+		var n: u32=1
+		if s[at]>=128: n=3
+		let ix=as_u32(ks_len_seek(rows: rows.as_slice(),pool: keys,query: s.tail(at).take(n),mode: 2,start: 0,inside: false))
+		if ix>=3: return false
+		let name=keys.tail(rows[6*ix]).take(rows[6*ix+1])
+		if ks_len_note(s: name,recording: true,edit state: state.as_mut_slice(),edit ends: ends.as_mut_slice(),edit pool: pool.as_mut_slice())!=0: return false
+		at+=n
+	if state[1]!=as_u64((w.len-16)/4) or state[2]!=as_u64(t.len): return false
+	for i in 0..<as_u32(state[1]):
+		if ends[i]!=w.read_u32_le(16+i*4): return false
+	if not pool.as_slice().eq_at(0,t): return false
+	if ks_len_take(edit state: state.as_mut_slice())!=w.read_u64_le(0): return false
+	return state[0]==0
+
+@export_abi
+fn test_ks_len_note_retry() -> bool:
+	var state: FixedArray[u64,3]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	var pool: FixedArray[u8,2]=fixed_new()
+	if ks_len_note(s: b"xyz",recording: true,edit state: state.as_mut_slice(),edit ends: ends.as_mut_slice(),edit pool: pool.as_mut_slice())!=1: return false
+	if state[0]!=0 or state[1]!=0 or state[2]!=0: return false
+	if ks_len_note(s: b"xy",recording: true,edit state: state.as_mut_slice(),edit ends: ends.as_mut_slice(),edit pool: pool.as_mut_slice())!=0: return false
+	if ks_len_note(s: b"xy",recording: true,edit state: state.as_mut_slice(),edit ends: ends.as_mut_slice(),edit pool: pool.as_mut_slice())!=0: return false
+	if ks_len_note(s: b"z",recording: false,edit state: state.as_mut_slice(),edit ends: ends.as_mut_slice(),edit pool: pool.as_mut_slice())!=0: return false
+	return state[0]==(ks_len_bit(b"xy")|ks_len_bit(b"z")) and state[1]==1 and state[2]==2
+
+@export_abi
+fn test_ks_len_bind_restore() -> bool:
+	var words: FixedArray[u64,3]=fixed_new()
+	var outer: FixedArray[u64,4]=fixed_new()
+	var inner: FixedArray[u64,4]=fixed_new()
+	words[0]=0xffffffff
+	if not ks_len_scope(thread: 7,table: 11,edit words: words.as_mut_slice(),edit guard: outer.as_mut_slice()): return false
+	if not ks_len_scope(thread: 7,table: 12,edit words: words.as_mut_slice(),edit guard: inner.as_mut_slice()): return false
+	if ks_len_scope(thread: 7,table: SC_NONE,edit words: words.as_mut_slice(),edit guard: outer.as_mut_slice()): return false
+	if ks_len_scope(thread: 5,table: SC_NONE,edit words: words.as_mut_slice(),edit guard: inner.as_mut_slice()): return false
+	if words[0]!=12 or words[1]!=2 or words[2]!=2: return false
+	if not ks_len_scope(thread: 7,table: SC_NONE,edit words: words.as_mut_slice(),edit guard: inner.as_mut_slice()): return false
+	if words[0]!=11 or words[2]!=1 or inner[3]!=0: return false
+	if not ks_len_scope(thread: 7,table: SC_NONE,edit words: words.as_mut_slice(),edit guard: outer.as_mut_slice()): return false
+	return words[0]==0xffffffff and words[2]==0 and outer[3]==0
+
+fn ks_len_test_compose(s,w,t: Slice[u8],mode: u32) -> bool:
+	facets fuel
+	var state: FixedArray[u64,6]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	var at: u32=0
+	let count=w.read_u32_le(8)
+	var code=ks_len_step(s:,mode:,reply: 0,value: b"",edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())
+	for i in 0..<count:
+		if code!=2: return false
+		let a=w.read_u32_le(12+i*8)
+		let b=w.read_u32_le(16+i*8)
+		let name=s.take(as_u32(state[3])).tail(as_u32(state[2]))
+		if name.len!=a or not t.eq_at(at,name): return false
+		at+=a
+		if b==SC_NONE:
+			code=ks_len_step(s:,mode:,reply: 1,value: b"",edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())
+		else:
+			code=ks_len_step(s:,mode:,reply: 2,value: t.tail(at).take(b),edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())
+			at+=b
+	if code==0: return w.read_u32_le(4)==SC_NONE
+	return code==1 and state[1]==as_u64(t.len-at) and dst.as_slice().eq_at(0,t.tail(at))
+
+@export_abi
+fn test_ks_len_step_retry() -> bool:
+	var state: FixedArray[u64,6]=fixed_new()
+	var dst: FixedArray[u8,12]=fixed_new()
+	let s=b"0 space.md"
+	if ks_len_step(s:,mode: 2,reply: 0,value: b"",edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	if state[2]!=2 or state[3]!=10: return false
+	if ks_len_step(s:,mode: 2,reply: 2,value: b"14px",edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(5))!=3: return false
+	if state[5]!=6 or state[0]!=0 or state[1]!=0: return false
+	if ks_len_step(s:,mode: 2,reply: 2,value: b"14px",edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(6))!=1: return false
+	return dst.as_slice().eq_at(0,b"0 14px")
+
+@export_abi
+fn test_ks_len_wire_limits() -> bool:
+	var state: FixedArray[u32,3]=fixed_new()
+	var row: FixedArray[u32,6]=fixed_new()
+	var mask: FixedArray[u64,4]=fixed_new()
+	if ks_len_advance(s: b"",mask: mask.as_slice().take(3),fontReady: false,edit state: state.as_mut_slice(),edit dst: row.as_mut_slice())!=5: return false
+	if ks_len_advance(s: b"",mask: mask.as_slice(),fontReady: false,edit state: state.as_mut_slice(),edit dst: row.as_mut_slice().tail_mut(1))!=5: return false
+	state[0]=256
+	state[1]=SC_NONE
+	state[2]=SC_NONE
+	if ks_len_advance(s: b"",mask: mask.as_slice().take(3),fontReady: false,edit state: state.as_mut_slice(),edit dst: row.as_mut_slice())!=5: return false
+	if ks_len_advance(s: b"",mask: mask.as_slice(),fontReady: true,edit state: state.as_mut_slice(),edit dst: row.as_mut_slice())!=5: return false
+	if ks_len_advance(s: b"",mask: mask.as_slice(),fontReady: false,edit state: state.as_mut_slice(),edit dst: row.as_mut_slice())!=4: return false
+	state[0]=257
+	return ks_len_advance(s: b"",mask: mask.as_slice(),fontReady: false,edit state: state.as_mut_slice(),edit dst: row.as_mut_slice())==5
+
+@export_abi
+fn test_ks_len_query_order() -> bool:
+	var dst: FixedArray[u32,2]=fixed_new()
+	let word=b" # "
+	if ks_len_query(s: word,depth: 8,phase: 0,accepted: false,edit dst: dst.as_mut_slice())!=1: return false
+	if ks_len_query(s: word,depth: 8,phase: 1,accepted: false,edit dst: dst.as_mut_slice())!=2: return false
+	if ks_len_query(s: word,depth: 8,phase: 2,accepted: true,edit dst: dst.as_mut_slice())!=0: return false
+	if ks_len_query(s: word,depth: 7,phase: 1,accepted: true,edit dst: dst.as_mut_slice())!=3: return false
+	if ks_len_query(s: word,depth: 7,phase: 3,accepted: true,edit dst: dst.as_mut_slice())!=0: return false
+	if ks_len_query(s: word,depth: 7,phase: 4,accepted: false,edit dst: dst.as_mut_slice())!=4: return false
+	if dst[0]!=1 or dst[1]!=2: return false
+	if ks_len_query(s: b"(",depth: 7,phase: 2,accepted: false,edit dst: dst.as_mut_slice())!=0: return false
+	if ks_len_query(s: b" ",depth: 7,phase: 2,accepted: false,edit dst: dst.as_mut_slice())!=0: return false
+	if ks_len_query(s: b"x y",depth: 7,phase: 2,accepted: false,edit dst: dst.as_mut_slice())!=0: return false
+	return ks_len_query(s: b"name",depth: 7,phase: 2,accepted: false,edit dst: dst.as_mut_slice())==4
+
+@export_abi
+fn test_ks_len_comparison_key() -> bool:
+	facets fuel
+	var state: FixedArray[u32,2]=fixed_new()
+	var tree: FixedArray[u64,2]=fixed_new()
+	var data: FixedArray[u64,4]=fixed_new()
+	tree[0]=512
+	tree[1]=f64_to_bits(2.0)
+	if ks_len_register(key: 19,tree: tree.as_slice(),edit state: state.as_mut_slice(),edit data: data.as_mut_slice().take_mut(3))!=0: return false
+	if state[0]!=0 or state[1]!=0: return false
+	if ks_len_register(key: 19,tree: tree.as_slice(),edit state: state.as_mut_slice(),edit data: data.as_mut_slice())!=0x140000000: return false
+	if state[0]!=4 or state[1]!=1 or data[0]!=19: return false
+	tree[1]=f64_to_bits(3.0)
+	return ks_len_register(key: 19,tree: tree.as_slice(),edit state: state.as_mut_slice(),edit data: data.as_mut_slice())==0
+
+@export_abi
+fn test_ks_len_prepared_slot() -> bool:
+	var words: FixedArray[u64,3]=fixed_new()
+	var text: FixedArray[u8,4]=fixed_new()
+	if ks_len_prepared(row: 69,tag: 0,index: 0,n: 1.0,sample: 0.0,edit values: words.as_mut_slice(),edit text: text.as_mut_slice())!=4: return false
+	if ks_style_value_read(data: words.as_slice(),at: 0).tag!=1 or not text.as_slice().eq_at(0,b"16px"): return false
+	if ks_len_prepared(row: 64,tag: 0,index: 0,n: 2.0,sample: 0.0,edit values: words.as_mut_slice(),edit text: text.as_mut_slice())!=0: return false
+	let v=ks_style_value_read(data: words.as_slice(),at: 0)
+	return v.tag==0 and v.bits==f64_to_bits(32.0)
+
+@export_abi
+fn test_ks_len_scale_capacity() -> bool:
+	var ids: FixedArray[u32,2]=fixed_new()
+	let s=b"space.md space.md space.lg"
+	ids[0]=SC_NONE
+	if ks_len_references(s:,edit dst: ids.as_mut_slice().take_mut(1))!=2 or ids[0]!=SC_NONE: return false
+	if ks_len_references(s:,edit dst: ids.as_mut_slice())!=2 or ids[0]==ids[1]: return false
+	var buf: FixedArray[u8,9]=fixed_new()
+	if ks_len_shadow(s: b"1px",edit dst: buf.as_mut_slice())!=9: return false
+	return buf.as_slice().eq_at(0,b"calc(1px)")
+
+@export_abi
+fn test_ks_len_step_admission() -> bool:
+	var state: FixedArray[u64,6]=fixed_new()
+	var dst: FixedArray[u8,12]=fixed_new()
+	let s=b"space.md"
+	state[0]=1
+	if ks_len_step(s:,mode: 0,reply: 0,value: b"",edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	state[0]=0
+	state[1]=1
+	if ks_len_step(s:,mode: 0,reply: 0,value: b"",edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	state[1]=0
+	if ks_len_step(s: b"\xff",mode: 0,reply: 0,value: b"",edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	if ks_len_step(s:,mode: 0,reply: 0,value: b"",edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	return ks_len_step(s:,mode: 0,reply: 2,value: b"\xff",edit state: state.as_mut_slice(),edit dst: dst.as_mut_slice())==0
+
+@export_abi
+fn test_ks_len_theme_limits() -> bool:
+	var rows: FixedArray[u32,6]=fixed_new()
+	if not ks_len_declare(edit rows: rows.as_mut_slice(),pool: b"x",at: 0,name: 0,size: 1,length: 0,kind: 6,role: true,varies: true): return false
+	if ks_len_seek(rows: rows.as_slice(),pool: b"x",query: b"x",mode: 3,start: 0,inside: false)!=0x100000000: return false
+	rows[4]=7
+	if ks_len_seek(rows: rows.as_slice(),pool: b"x",query: b"x",mode: 3,start: 0,inside: false)!=~as_u64(0): return false
+	rows[4]=6
+	rows[5]=4
+	if ks_len_seek(rows: rows.as_slice(),pool: b"x",query: b"x",mode: 3,start: 0,inside: false)!=~as_u64(0): return false
+	var state: FixedArray[u64,3]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	var pool: FixedArray[u8,1]=fixed_new()
+	state[1]=2
+	if ks_len_note(s: b"",recording: true,edit state: state.as_mut_slice(),edit ends: ends.as_mut_slice(),edit pool: pool.as_mut_slice())!=2: return false
+	state[1]=0
+	state[2]=2
+	if ks_len_note(s: b"",recording: true,edit state: state.as_mut_slice(),edit ends: ends.as_mut_slice(),edit pool: pool.as_mut_slice())!=2: return false
+	if ks_len_query(s: b"x",depth: 0,phase: 5,accepted: false,edit dst: rows.as_mut_slice())!=0: return false
+	if ks_len_query(s: b"\xff",depth: 0,phase: 0,accepted: false,edit dst: rows.as_mut_slice())!=0: return false
+	return ks_len_query(s: b"x",depth: 0,phase: 0,accepted: false,edit dst: rows.as_mut_slice().take_mut(1))==0
+
+@export_abi
+fn test_ks_len_store_capacity() -> bool:
+	var state: FixedArray[u64,3]=fixed_new()
+	var rows: FixedArray[u32,6]=fixed_new()
+	var pool: FixedArray[u8,5]=fixed_new()
+	if ks_len_store(name: b"x",value: b"10px",kind: 1,role: true,varies: false,edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice().take_mut(4))!=1: return false
+	if state[0]!=0 or state[1]!=0 or state[2]!=5 or pool[0]!=0: return false
+	if ks_len_store(name: b"x",value: b"10px",kind: 1,role: true,varies: false,edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())!=0: return false
+	if state[0]!=1 or state[1]!=5 or rows[3]!=4 or rows[4]!=1 or rows[5]!=1 or not pool.as_slice().eq_at(0,b"x10px"): return false
+	return ks_len_store(name: b"",value: b"",kind: 1,role: true,varies: false,edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice(),edit pool: pool.as_mut_slice())==1
+
+@export_abi
+fn test_ks_len_measure_bound() -> bool:
+	facets fuel
+	var state: FixedArray[u64,3]=fixed_new()
+	var child: FixedArray[u64,3]=fixed_new()
+	var rows: FixedArray[u32,6]=fixed_new()
+	var bounds: FixedArray[u32,2]=fixed_new()
+	let s=b"x space.md "
+	if not ks_len_declare(edit rows: rows.as_mut_slice(),pool: s,at: 0,name: 0,size: 1,length: 10,kind: 1,role: false,varies: true): return false
+	if ks_len_measure(rows: rows.as_slice(),pool: s,index: 0,depth: 7,edit bounds: bounds.as_mut_slice())!=2: return false
+	if bounds[0]!=1 or bounds[1]!=9: return false
+	if ks_len_measure(rows: rows.as_slice(),pool: s,index: 0,depth: 8,edit bounds: bounds.as_mut_slice())!=0: return false
+	state[0]=17
+	state[1]=2
+	return ks_len_record(saved: state.as_slice(),edit state: child.as_mut_slice()) and child[0]==17 and child[1]==0
+
+@export_abi
+fn test_ks_len_overrides() -> bool:
+	facets fuel
+	let name=b"grouped-separator"
+	let role=ks_len_probe(column: 2,name:)
+	if role>255 or ks_len_probe(column: 0,name:)!=SC_NONE: return false
+	var buf: FixedArray[u8,48]=fixed_new()
+	if ks_len_role_answer(column: 2,name:,role:,tag: 0,a: 12,b: 0,c: 0,d: 0,edit dst: buf.as_mut_slice())!=16: return false
+	if not buf.as_slice().eq_at(0,b"-exact-separator"): return false
+	return ks_len_role_answer(column: 2,name:,role:,tag: 7,a: 0,b: 0,c: 0,d: 0,edit dst: buf.as_mut_slice())==0
+
+@export_abi
+fn test_ks_len_stack_registry() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,2]=fixed_new()
+	var keys: FixedArray[u8,24]=fixed_new()
+	var scratch: FixedArray[u8,24]=fixed_new()
+	var dst: FixedArray[u8,24]=fixed_new()
+	if not ks_typeface_stack_add(count: 0,id: 23,text: b"Book",edit rows: rows.as_mut_slice(),edit keys: keys.as_mut_slice()): return false
+	if ks_typeface_stack_lookup(rows: rows.as_slice(),keys: keys.as_slice(),key: b"serif")!=SC_NONE: return false
+	let n=ks_typeface_entry(kind: 5,value: b"12px BOOK",rows: rows.as_slice(),keys: keys.as_slice(),edit scratch: scratch.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return n==8 and dst.as_slice().eq_at(0,b"12px #23")

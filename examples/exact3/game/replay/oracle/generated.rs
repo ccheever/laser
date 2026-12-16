@@ -220,7 +220,7 @@ macro_rules! compare {
 
 fn main() {
     if let Some(which) = std::env::args().nth(1) {
-        if which == "text-result" {
+        if matches!(which.as_str(), "text-result" | "+b000000" | "0b0000+0") {
             let hex: String = include_str!("legacy-input.capsule.hex")
                 .split_whitespace()
                 .collect();
@@ -229,6 +229,12 @@ fn main() {
                 .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
                 .collect();
             let lines = Capsule::decode(&good).unwrap().to_text().unwrap();
+            if which != "text-result" {
+                let original = lines.lines().find(|l| l.starts_with("arguments ")).unwrap();
+                let input = lines.replacen(original, &format!("arguments {which}"), 1);
+                assert_eq!(compare!(which, input, from_text), 1);
+                return;
+            }
             let actual = Port::decode(&good).unwrap().to_text().unwrap();
             assert_eq!(lines, actual, "text output comparison");
             compare!(0, lines, from_text);

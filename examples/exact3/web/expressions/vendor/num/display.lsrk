@@ -1,0 +1,106 @@
+fn num_ascii(edit buf: FixedArray[u8, 20], v: u64) -> u32:
+	var rest=v
+	for i in 0..<20:
+		buf[19-i]=as_u8(48+rest%10)
+		rest=rest/10
+		if rest==0: return 19-i
+	return 0
+
+fn num_unsigned(edit dst: Slice[u8], pos, v: u64) -> u64:
+	var buf: FixedArray[u8, 20]=fixed_new()
+	let start=num_ascii(edit buf:, v:)
+	let all=buf.as_slice()
+	let s=all.tail(start)
+	return num_bytes(edit dst:, pos:, s:)
+
+fn num_zero(edit dst: Slice[u8], pos: u64, frac: u32) -> u64:
+	var p=num_byte(edit dst:, pos:, c: 48)
+	if frac==0: return p
+	p=num_byte(edit dst:, pos: p, c: 46)
+	return num_repeat(edit dst:, pos: p, c: 48, count: frac)
+
+fn num_decimal_text(edit dst: Slice[u8], pos: u64, s: Slice[u8], point: i32, force_dot: bool) -> u64:
+	var p=pos
+	if point<=0:
+		p=num_bytes(edit dst:, pos: p, s: b"0.")
+		p=num_repeat(edit dst:, pos: p, c: 48, count: as_u32(0-point))
+		return num_bytes(edit dst:, pos: p, s:)
+	let split=as_u32(point)
+	if split<s.len:
+		let left=s.take(split)
+		let right=s.tail(split)
+		p=num_bytes(edit dst:, pos: p, s: left)
+		p=num_byte(edit dst:, pos: p, c: 46)
+		return num_bytes(edit dst:, pos: p, s: right)
+	p=num_bytes(edit dst:, pos: p, s:)
+	p=num_repeat(edit dst:, pos: p, c: 48, count: split-s.len)
+	if force_dot: p=num_bytes(edit dst:, pos: p, s: b".0")
+	return p
+
+fn num_exponential(edit dst: Slice[u8], pos: u64, s: Slice[u8], point: i32, js: bool) -> u64:
+	var p=num_byte(edit dst:, pos:, c: as_u32(s[0]))
+	if s.len>1:
+		let rest=s.tail(1)
+		p=num_byte(edit dst:, pos: p, c: 46)
+		p=num_bytes(edit dst:, pos: p, s: rest)
+	p=num_byte(edit dst:, pos: p, c: 101)
+	var e=point-1
+	if e<0:
+		p=num_byte(edit dst:, pos: p, c: 45)
+		e=0-e
+	else if js:
+		p=num_byte(edit dst:, pos: p, c: 43)
+	return num_unsigned(edit dst:, pos: p, v: as_u64(e))
+
+fn num_fixed(edit dst: Slice[u8], pos: u64, d: NumDecoded, frac: u32) -> u64:
+	var places: u32=0
+	if d.exp<0: places=as_u32(0-d.exp)
+	if places>frac: places=frac
+	var a: FixedArray[u32, 120]=fixed_new()
+	let n=num_rounded(edit a:, d:, places:)
+	if n==1 and a[0]==0: return num_zero(edit dst:, pos:, frac:)
+	var buf: FixedArray[u8, 800]=fixed_new()
+	let start=num_to_decimal(edit a:, used: n, edit buf:)
+	let all=buf.as_slice()
+	let s=all.tail(start)
+	let point=as_i32(s.len)-as_i32(places)
+	var p=num_decimal_text(edit dst:, pos:, s:, point:, force_dot: false)
+	if places==0 and frac>0: p=num_byte(edit dst:, pos: p, c: 46)
+	return num_repeat(edit dst:, pos: p, c: 48, count: frac-places)
+
+fn num_float(edit dst: Slice[u8], pos, bits: u64, mode, frac: u32) -> u64:
+	let f=num_format_width(single: mode==1 or mode==6)
+	let mag=bits&(f.sign-1)
+	let js=mode==5
+	if mag>f.inf: return num_bytes(edit dst:, pos:, s: b"NaN")
+	if js and mag==0: return num_byte(edit dst:, pos:, c: 48)
+	var p=pos
+	if (bits&f.sign)!=0: p=num_byte(edit dst:, pos: p, c: 45)
+	if mag==f.inf:
+		if js: return num_bytes(edit dst:, pos: p, s: b"Infinity")
+		return num_bytes(edit dst:, pos: p, s: b"inf")
+	if mag==0:
+		if mode==2: return num_bytes(edit dst:, pos: p, s: b"0e0")
+		if mode==3: return num_zero(edit dst:, pos: p, frac:)
+		if mode==4 or mode==6: return num_bytes(edit dst:, pos: p, s: b"0.0")
+		return num_byte(edit dst:, pos: p, c: 48)
+	let d=num_decode(mag:, f:)
+	if mode==3: return num_fixed(edit dst:, pos: p, d:, frac:)
+	let digits=num_shortest(d:, f:, js:)
+	var buf: FixedArray[u8, 20]=fixed_new()
+	let start=num_ascii(edit buf:, v: digits.value)
+	let all=buf.as_slice()
+	let s=all.tail(start)
+	let point=digits.point
+	var scientific=mode==2
+	if mode==4:
+		let value=f64_from_bits(mag)
+		scientific=value<0.0001 or value>=10000000000000000.0
+	if mode==6:
+		let single=f32_from_bits(as_u32(mag))
+		let small: f32=0.0001
+		let large: f32=10000000000000000.0
+		scientific=single<small or single>=large
+	if js: scientific=point<=-6 or point>21
+	if scientific: return num_exponential(edit dst:, pos: p, s:, point:, js:)
+	return num_decimal_text(edit dst:, pos: p, s:, point:, force_dot: mode==4 or mode==6)

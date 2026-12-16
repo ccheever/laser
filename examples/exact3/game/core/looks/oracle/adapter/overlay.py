@@ -32,19 +32,42 @@ i=s.index('.get_or_insert_with(|| crate::looks::Projected')
 j=s.index('\n}',i)
 s=s[:i]+'.get_or_insert_with(|| Box::new(Rows::new(Published::ID)));'+s[j:]
 assert s.count('let bytes = data::encode(value);')==1
-s=s.replace('let bytes = data::encode(value);','let bytes = encode_registered(value);')
-s=s.replace('published != requested','!same_shape(&published,&requested)')
+s=s.replace('(self.name, T::shape())','Catalog::sidecar::<T>(self.name)')
+s=s.replace('    shape: fn() -> data::Shape,','''    shape: fn() -> data::Shape,
+    input: Rc<Input>,
+    decoder: u32,
+    declaration: u32,''')
+s=s.replace('let bytes = data::encode(value);','''let bytes = encode_registered(value);
+        let shape=T::shape();''')
+s=s.replace('refusal: publication_limit(&T::shape(), &bytes),','''refusal: publication_limit(&shape, &bytes),
+            input: Rc::new(Input::new(&shape)),
+            decoder: decoder::<T>(),
+            declaration: u32::MAX,''')
 s=s.replace('(self.shape)() == (other.shape)()', 'same_shape(&(self.shape)(),&(other.shape)())')
-assert s.count('same_shape(')==3
-a=s.index('            return Err(format!(',s.index('pub fn read_publication'))
+a=s.index('        let Some(value) = self.publication(key.name)')
 b=s.index('\n    }',a)
-s=s[:a]+'''            return Err(Rows::diagnostic(name,&published,format!("{requested:?}"),false));
+s=s[:a]+'''        let Some(rows)=self.publication_rows() else { return Ok(None); };
+        let Some(value)=rows.find(key.name) else {
+            assert_eq!(rows.registration.select(u32::MAX,u32::MAX),0);
+            return Ok(None);
+        };
+        let (name,requested)=key.shape();
+        let published=(value.shape)();
+        let mut table=rows.registration.candidate(&rows.strings);
+        let request=table.bind(name,&Input::new(&requested),decoder::<T>());
+        table.freeze();
+        let answer=table.select(value.declaration,request);
+        match answer as u32 {
+            0=>return Ok(None),
+            1=>assert_eq!(answer>>32,decoder::<T>() as u64),
+            2=>return Err(Rows::diagnostic(name,&published,format!("{requested:?}"),false)),
+            _=>unreachable!(),
         }
-        decode_registered(value.bytes()).map(Some).map_err(|why|
+        decode_registered(value.bytes(),(answer>>32) as u32).map(Some).map_err(|why|
             Rows::diagnostic(name,&published,why.to_string(),true))'''+s[b:]
 a=s.index('#[derive(Clone)]\nenum Pending')
 s=s[:a]+(here/'names.rs').read_text()+'\n'+(here/'batch.rs').read_text()+'\n'+(here/'project.rs').read_text()+'\n'+s[s.index('#[cfg(all(test, debug_assertions))]',a):]
-p.write_text(s+'\n'+(here/'codec.rs').read_text())
+p.write_text(s+'\n'+(here/'codec.rs').read_text()+'\n'+(here/'catalog.rs').read_text())
 from looks import route
 p=src/'looks.rs'
 p.write_text(route(p.read_text()))

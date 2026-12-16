@@ -12,6 +12,12 @@ pub fn test_ash_requests() -> bool:
 	if ash_nanos(seconds: 18446744073, nanos: 709551616, edit stamp: value.as_mut_slice())!=2: return false
 	if ash_nanos(seconds: 18446744074, nanos: 0, edit stamp: value.as_mut_slice())!=1: return false
 	if ash_nanos(seconds: 0xffffffffffffffff, nanos: 0xffffffffffffffff, edit stamp: value.as_mut_slice())!=1: return false
+	var both: FixedArray[u64,2]=fixed_new()
+	if ash_nanos(seconds: 2, nanos: 7, edit stamp: both.as_mut_slice())!=0 or both[1]!=2000000007: return false
+	if ash_nanos(seconds: 18446744073, nanos: 709551616, edit stamp: both.as_mut_slice())!=2 or both[1]!=0: return false
+	if ash_nanos(seconds: 18446744074, nanos: 0, edit stamp: both.as_mut_slice())!=1 or both[1]!=290448384: return false
+	if ash_nanos(seconds: 0xffffffffffffffff, nanos: 0xffffffffffffffff, edit stamp: both.as_mut_slice())!=1 or both[1]!=18446744072709551615: return false
+	if both[0]!=2000000007: return false
 	return value[0]==0xffffffffffffffff
 
 pub fn test_ash_view_loans() -> bool:
@@ -76,6 +82,32 @@ pub fn test_ash_input_private() -> bool:
 	return ash_projectable(x: 1, y: 0, d: 1)
 
 pub fn test_ash_pad_exact_loan() -> bool:
+	var live: FixedArray[u64,4]=fixed_new()
+	if ash_pad_next(live: live.as_slice(), start: 0)!=256: return false
+	if ash_pad_link(edit live: live.as_mut_slice().take_mut(3), width: 0, index: 0, present: true)!=0xffffffff: return false
+	if ash_pad_link(edit live: live.as_mut_slice(), width: 257, index: 0, present: true)!=0xffffffff: return false
+	if ash_pad_link(edit live: live.as_mut_slice(), width: 256, index: 256, present: true)!=0xffffffff: return false
+	if ash_pad_link(edit live: live.as_mut_slice(), width: 0, index: 0, present: true)!=1: return false
+	if ash_pad_link(edit live: live.as_mut_slice(), width: 1, index: 255, present: true)!=256: return false
+	if ash_pad_link(edit live: live.as_mut_slice(), width: 256, index: 63, present: true)!=256: return false
+	if ash_pad_link(edit live: live.as_mut_slice(), width: 256, index: 64, present: true)!=256: return false
+	if ash_pad_link(edit live: live.as_mut_slice(), width: 256, index: 129, present: true)!=256: return false
+	if live[0]!=0x8000000000000001 or live[1]!=1 or live[2]!=2 or live[3]!=0x8000000000000000: return false
+	if ash_pad_next(live: live.as_slice().take(3), start: 0)!=256: return false
+	if ash_pad_next(live: live.as_slice(), start: 0)!=0 or ash_pad_next(live: live.as_slice(), start: 1)!=63: return false
+	if ash_pad_next(live: live.as_slice(), start: 64)!=64 or ash_pad_next(live: live.as_slice(), start: 65)!=129: return false
+	if ash_pad_next(live: live.as_slice(), start: 130)!=255 or ash_pad_next(live: live.as_slice(), start: 256)!=256: return false
+	if ash_pad_link(edit live: live.as_mut_slice(), width: 256, index: 63, present: false)!=256: return false
+	if ash_pad_next(live: live.as_slice(), start: 1)!=64 or live[0]!=1: return false
+	if ash_pad_link(edit live: live.as_mut_slice(), width: 256, index: 0, present: false)!=256: return false
+	if ash_pad_link(edit live: live.as_mut_slice(), width: 256, index: 64, present: false)!=256: return false
+	if ash_pad_link(edit live: live.as_mut_slice(), width: 256, index: 129, present: false)!=256: return false
+	if ash_pad_link(edit live: live.as_mut_slice(), width: 256, index: 255, present: false)!=0: return false
+	for j in 0..<4:
+		if ash_pad_link(edit live: live.as_mut_slice(), width: 0, index: j*64, present: true)!=1+j*64: return false
+		if ash_pad_link(edit live: live.as_mut_slice(), width: 256, index: 1, present: false)!=256: return false
+		if ash_pad_link(edit live: live.as_mut_slice(), width: 256, index: j*64, present: false)!=0: return false
+	if ash_pad_words(0)!=4 or ash_pad_words(1)!=6 or ash_pad_words(255)!=514 or ash_pad_words(256)!=0: return false
 	var path: FixedArray[u32,4]=fixed_new()
 	if not ash_pad_path(device: 0, edit path: path.as_mut_slice().take_mut(3)): return false
 	if ash_pad_path(device: -1, edit path: path.as_mut_slice().take_mut(3)): return false
