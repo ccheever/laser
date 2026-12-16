@@ -514,9 +514,15 @@ if __name__=="__main__":
     elif sys.argv[1:]==["bench"]: bench()
     elif sys.argv[1:]==["bench-joined"]: integrated_bench(True)
     elif sys.argv[1:] in (["bench-joined","facts"],["bench-joined","holes"],["bench-joined","producer"]): integrated_bench(True,sys.argv[2])
+    elif sys.argv[1:]==["expansion"]:
+        import expand_check
+        expand_check.check(sys.modules[__name__])
+    elif sys.argv[1:]==["bench-providers"]:
+        providers=True
+        integrated_bench(True,"producer")
     elif sys.argv[1:]==["providers"]:
         import providers
         providers.prepare(sys.modules[__name__])
     elif sys.argv[1:]==["joined"]: check(joined_only=True)
     elif len(sys.argv)==1: check()
-    else: raise SystemExit("usage: ./check.sh [joined|bench|bench-joined [facts|holes]|build]")
+    else: raise SystemExit("usage: ./check.sh [joined|providers|expansion|bench|bench-providers|bench-joined [facts|holes]|build]")
