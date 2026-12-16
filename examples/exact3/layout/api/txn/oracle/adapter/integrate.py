@@ -70,6 +70,8 @@ def overlay(with_styles=False):
     pages.install(src)
     import nodes
     nodes.install(src)
+    import calcs
+    calcs.install(src)
     examples=src.parent/"examples"
     (examples/"common/mod.rs").write_text((folder/"common.rs").read_text())
     # Link only the typed producer handlers each binary can request.

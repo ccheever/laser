@@ -47,3 +47,7 @@ TXN named 1 1 1 Some(Block)
 TXN named 255 1 1 Some(Block)
 TXN named 256 1 1 Some(Block)
 TXN named 257 1 1 Some(Block)
+TXN program calc-type 1 4625478292286210048 71 true
+TXN suffix None 39 true
+TXN suffix None 7 true
+TXN suffix Some(0) 1 true

@@ -864,3 +864,16 @@ truncating each of the three poll counts to 32 bits all failed. The
 same replay entered 175 of 175 functions in 294 cases. Matching direct
 entries is weaker than a typed end-to-end replacement. In particular
 the heap, holds and solver continuations still need shared storage.
+
+## Published journal and calculations
+
+The first styled overlay passed 115 layout and 65 grid cases. Adding
+a stock mixed comparison and 65 linear appends exposed a gap in the
+previous reach test. The reference removes 32, 32 and 6 rows on three
+one-unit polls and keeps the comparison evaluator installed. Both
+overlays are checked against that reference in the final gate.
+The first integrated probe rejected 91 skips and 140 substitutions
+with 93 bypass pairs. The old lengths witness had pointed at the
+removed Rust installer. It now checks the consumer of K's evaluator
+schedule. The limited bookmark arena and malformed provider and block
+loans kill the initially surviving reserve and guard mutations.

@@ -3,7 +3,8 @@ from pathlib import Path
 import hashlib, re, shutil
 
 def paths():
-    return [Path("owners")/name for name in Path("owners/SOURCES").read_text().split()]
+    return [Path(folder)/name for folder in ("owners","live")
+            for name in Path(folder,"SOURCES").read_text().split()]
 
 def imports(text):
     return re.findall(r'^from "(\w+\.lsrk)" import (.+)$',text,re.M)

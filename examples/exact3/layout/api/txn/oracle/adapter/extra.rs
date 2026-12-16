@@ -365,4 +365,24 @@ fn txn_runtime_observations() {
             job.state.accepted_roots.get(&child).map(|(_,solver,_)|solver.to_owned()));
         while job.rollback_txn(&mut Budget::new(8)).is_none() {}
     }
+    {
+        let mut job=LayoutReleases::default().into_job(1,1,SimpleTree::default(),SolverRegistry::new(|_,_|unreachable!()));
+        job.tree.calc.insert(CalcExpression{px:11.,..Default::default()});
+        job.begin_txn();
+        let px=CalcExpression{px:9.,..Default::default()};
+        let half=CalcExpression{fraction:0.5,..Default::default()};
+        let scale=CalcValue::binary(CalcOperator::Multiply,half.into(),CalcValue::Number(2.)).unwrap();
+        let cmp=CalcValue::compare(CalcFunction::Min,vec![px.into(),scale]).unwrap();
+        let id=job.intern_calc_value(cmp);
+        let bad=job.tree.calc.insert_length(CalcValue::Number(3.)).unwrap_err();
+        for i in 0..65 {job.tree.calc.insert(CalcExpression{px:f64::from(i),..Default::default()});}
+        println!("TXN program {} {} {} {} {}",bad,id.0,job.tree.calc.get(id).px.to_bits(),
+            job.tree.calc.expressions.len(),job.tree.calc.compare.is_some());
+        for _ in 0..10 {
+            let result=job.rollback_txn(&mut Budget::new(1));
+            println!("TXN suffix {:?} {} {}",result,job.tree.calc.expressions.len(),job.tree.calc.compare.is_some());
+            if result.is_some(){break;}
+        }
+        assert_eq!(job.tree.calc.expressions.len(),1);
+    }
 }

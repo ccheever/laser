@@ -21,14 +21,27 @@ K allocates the row and child journal, transfers the slot, records the
 parent epoch and ordinal and moves each child's link and epoch. The
 original held views stay in the producer's heap until displaced or retired.
 
-A full incremental.rs row still needs a published TxnUndo and Chunked<T>
-owner that can keep the generated tickets, graph holds, cache observations,
-typed patch chains and saved root triples across suspension. The current
-stack holds those variants in Rust. CalcTable still needs general CalcValue
-interning. The job needs persistent access to the same cache clock,
-memo slots, bookmark and patch handles as the other groups. The producer
-uses Rust typed views and solver callbacks. Individual record loans cannot
-replace the missing persistent job and undo storage.
+For the current transaction entry join tree/journal.lsrk and the
+unchanged shared files named in live/SHARED before live/SOURCES.
+The tree journal and tree/undo.lsrk both define orphan_children and
+restore_children. Our generated join qualifies the older private pair.
+The group now exposes the split style hold and finish_style expected
+by shared/node_journal.lsrk. Field saves borrow the actual measured
+provider stack. The single boxed row is addressed by a transaction
+token and an outer undo ordinal. K takes its ticket before field exchange
+or discard. Commit keeps the separate budgeted source drain.
+
+Shared calculations now install both linear and general expressions in
+the live table. The Rust projection serves get() by reference. A single
+seven-word Vec and the provider's borrowed slice still need paged growth.
+Each shared chunk owns up to 64 numeric records. Scalar undo variants
+and dirty keys are reconstructed from K. For full ownership the lead
+needs a persistent directory of K blocks across ABI calls and handles
+for the actual observation, measured source, typed node, solver and
+chain payloads in the same job. The supplied arena cannot be retained
+across these calls. Each borrow reconstructs one bounded block and
+Rust still holds any active last_mut loan and typed payloads. The
+single-row journal cannot independently verify cross-box serial order.
 
 ### src/incremental/rollback.rs
 

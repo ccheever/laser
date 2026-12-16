@@ -85,7 +85,13 @@ answer_replay=loans.join("",[answers,answer_tests])
 # unrelated private child-list constructor in the disposable flat join.
 code=code.replace("la_child_empty(", "la_txn_placed_empty(")
 consumers=[API/"jobs"/f for f in (API/"jobs/CONSUMERS").read_text().split()]
-code=loans.join(code,[API/"tree/session.lsrk",API/"tree/provider.lsrk",*consumers])
+# The tree journal supersedes both private child walkers in undo.
+for verb in ("restore","orphan"):
+    code=code.replace("la_simple_tree_"+verb+"_children(", "la_txn_old_"+verb+"_children(")
+services=Path("live/SHARED").read_text().split()
+shared=[API/"shared"/(name+".lsrk") for name in services]
+fixtures=[API/"shared"/(name+"_tests.lsrk") for name in [*services,"calculations"]]
+code=loans.join(code,[API/"tree/session.lsrk",API/"tree/provider.lsrk",API/"tree/journal.lsrk",*consumers,*shared])
 test_code=loans.join(code,[p for p in owners if p!=answers])
 code=loans.join(code,owners)
 from root_cases import root_cases
@@ -94,7 +100,12 @@ test_sources=["repro/live_session.lsrk","oracle/control.lsrk","oracle/publicatio
 vectors_k="\n".join([joined(test_sources),turns(),root_cases(),products.replay()])
 test_replay=loans.join(test_code+"\n"+vectors_k,[p for p in owner_tests if p!=answer_tests])
 replay=code+"\n"+vectors_k
-replay=loans.join(replay,owner_tests)
+replay=loans.join(replay,owner_tests+fixtures)
+test_replay=loans.join(test_replay,fixtures)
+# The lead's journal test imports capture directly. Here the
+# transaction captures the enclosing field set instead.
+test_replay=test_replay.replace(", la_style_capture,",",")
+replay=replay.replace(", la_style_capture,",",")
 modules=loans.stage(work,API/"shared",replay)
 from audit_source import inspect_sources
 inspection=inspect_sources([*Path("SOURCES").read_text().split(),*test_sources],replay,work,API,owners+owner_tests)

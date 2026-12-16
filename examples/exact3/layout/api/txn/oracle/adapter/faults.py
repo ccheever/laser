@@ -7,7 +7,9 @@ import subprocess
 
 # These have a dedicated differential against an independent stock job.
 private={
-    "la_txn_capture_fields":"false","la_txn_finish_fields":"false",
+    "la_txn_journal_take":"false",
+    "la_txn_stack":"u32::MAX","la_txn_install_calc":"3","la_txn_pop_calc":"u32::MAX",
+    "la_txn_journal_push":"false","la_txn_finish_fields":"false",
     "la_txn_bind_removed":"false","la_txn_discard_removed":"false",
     "la_txn_move_children":"false","la_txn_child_span":"u64::MAX",
     "la_txn_review_view":"0","la_txn_deliver":"0",
@@ -137,7 +139,7 @@ alternatives={
 # The success bit alone does not carry the result of a slice write.
 writes={
     "la_txn_reinstate":"place[1] ^= 1",
-    "la_txn_capture_fields":"journal[0].epoch ^= 1",
+    "la_txn_journal_push":"journal[0].epoch ^= 1",
     "la_txn_bind_removed":"journal[0].parent_epoch ^= 1",
     "la_txn_move_children":"if !children.is_empty() { m[27+56*children[0] as u32 as usize] ^= 1; }",
     "la_txn_finish_fields":"if !commit { m[27+56*index as usize] ^= 1; }",
