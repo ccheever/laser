@@ -38,20 +38,21 @@ impl RemoteRegion {
          c.map_or(0,|v|v.last_seq),self.rejected_stream_gen.is_some() as _,self.rejected_stream_gen.unwrap_or_default(),
          self.local_envelope_digest,0]
     }
-    fn live(&self)->StagedColdSync{
-        StagedColdSync{stream_id:self.active_stream_id,skeleton_id:self.skeleton_id,skeleton_version:self.skeleton_version,
+    fn live(&self)->Result<StagedColdSync,WireError>{
+        Ok(StagedColdSync{stream_id:self.active_stream_id,skeleton_id:self.skeleton_id,skeleton_version:self.skeleton_version,
             skeleton_bytes:self.skeleton_bytes.clone(),nodes:self.nodes.clone(),style_presets:self.style_presets.clone(),
-            slot_values:self.slot_values.clone(),last_seq:self.last_seq}
+            slot_values:bridge::Slots::from_map(&self.slot_values)?,last_seq:self.last_seq})
     }
     fn publish(&mut self,session:&mut CoreSession,arenas:&mut SubArenaTable,rev:u32,c:StagedColdSync,w:&[u64])->Result<(),WireError>{
-        let (islands,degraded)=reconcile_islands_pure(&self.islands,&self.registered_components,&c.nodes,&c.slot_values);
-        let (slots,projected)=self.stage_commit_projection(session,arenas,c.skeleton_id,rev,&c.nodes,&c.slot_values,&c.style_presets)?;
+        let slots_by_key=c.slot_values.into_map();
+        let (islands,degraded)=reconcile_islands_pure(&self.islands,&self.registered_components,&c.nodes,&slots_by_key);
+        let (slots,projected)=self.stage_commit_projection(session,arenas,c.skeleton_id,rev,&c.nodes,&slots_by_key,&c.style_presets)?;
         self.has_skeleton=w[0]!=0;
         self.skeleton_id=w[1];self.skeleton_version=w[2] as _;
         self.last_seq=w[3]; self.push_epoch=w[5]; self.pending_push_epoch=w[6];
         if w[7]==0 {self.pending_cold_sync=None;}
         self.skeleton_bytes=c.skeleton_bytes;self.nodes=c.nodes;self.style_presets=c.style_presets;
-        self.slot_values=c.slot_values;self.islands=islands;self.degraded_islands=degraded;
+        self.slot_values=slots_by_key;self.islands=islands;self.degraded_islands=degraded;
         self.revision=rev; self.mounted_slots=slots; self.projected=projected;
         Ok(())
     }
@@ -79,7 +80,7 @@ impl RemoteRegion {
                 21|22=>{
                     let (Frame::Skeleton{nodes,style_ir,..},raw)=item.unwrap() else{unreachable!()};
                     let c=StagedColdSync{stream_id:id,skeleton_id:sk,skeleton_version:arg as _,nodes,
-                        skeleton_bytes:raw,style_presets:decode_optional_spt1(&style_ir)?,slot_values:BTreeMap::new(),last_seq:0};
+                        skeleton_bytes:raw,style_presets:decode_optional_spt1(&style_ir)?,slot_values:bridge::Slots::default(),last_seq:0};
                     if req==22 {self.pending_cold_sync=Some(c);continue}
                     pending=Some(c);
                     k::sh_advance(mode,true,&mut w).unwrap()
@@ -92,7 +93,8 @@ impl RemoteRegion {
                         c.last_seq=w[10];
                         continue
                     }
-                    let changed=patch(pending.get_or_insert_with(||self.live()),patches)?;
+                    if pending.is_none(){pending=Some(self.live()?);}
+                    let changed=patch(pending.as_mut().unwrap(),patches)?;
                     k::sh_advance(mode,changed,&mut w).unwrap()
                 }
                 26=>{pending=self.pending_cold_sync.take();k::sh_advance(mode,true,&mut w).unwrap()}
@@ -112,21 +114,17 @@ impl RemoteRegion {
 fn patch(c:&mut StagedColdSync,patches:Vec<(u16,ScalarValue)>)->Result<bool,WireError>{
     let kinds:Vec<_>=c.nodes.iter().map(|n|n.kind as u8).collect();
     let mut idx=vec![0;c.nodes.len()];
-    let mut bytes=vec![];
-    let mut table=vec![];
-    for (key,v) in c.slot_values.iter().chain(patches.iter().map(|(key,v)|(key,v))){
-        let (tag,value)=match v{
-            ScalarValue::Number(x)=>(0,x.to_bits()),
-            ScalarValue::Bool(b)=>(1,*b as u64),
-            ScalarValue::Str(s)=>(2,bridge::try_put(&mut bytes,s.as_bytes())?)
-        };
-        table.extend([*key as u64,tag,value]);
-    }
-    let result=k::sh_patches(&table,bridge::count(c.slot_values.len())?,&kinds,&bytes,&mut idx).unwrap();
+    let mut input=c.slot_values.clone();
+    let old=bridge::count(input.rows.len()/3)?;
+    for (key,v) in &patches {input.push((*key).into(),v)?;}
+    let result=k::sh_patches(&input.rows,old,&kinds,&input.data,&mut idx).unwrap();
     bridge::error(result&255)?;
-    for (key,&i) in idx.iter().enumerate(){
-        if i!=0{c.slot_values.insert(u16::try_from(key).map_err(|_|WireError::BudgetExceeded)?,patches[i as usize-1].1.clone());}
-    }
+    let mut staged=bridge::Slots{rows:vec![0;input.rows.len()],data:vec![0;input.data.len()]};
+    let size=k::sh_stage_slots(&input.rows,old,&idx,&input.data,&mut staged.rows,&mut staged.data).unwrap();
+    if size==u64::MAX{return Err(WireError::BudgetExceeded)}
+    staged.rows.truncate(size as u32 as usize);
+    staged.data.truncate((size>>32) as usize);
+    c.slot_values=staged;
     Ok(result!=0)
 }
 fn child(idx:usize,node:&WireNode,values:&BTreeMap<u16,ScalarValue>)->Option<String>{

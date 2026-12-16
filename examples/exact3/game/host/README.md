@@ -3,12 +3,12 @@
 Experimental port of Exact3 fa6a2bcc0. The reference stays in rust/game/host.
 Use the joined K module for record signatures. Names below omit the common
 `gh_` function or `Gh` type prefix. The test runner requires `test_gh_`.
-Five portable source files are complete. Two are partial, two stay with
-the platform and all nine Rust test files are replayed. See
+Five portable source files are complete. Three are partial. The OS text
+interface stays with the platform. All nine Rust test files are replayed. See
 [coverage.csv](coverage.csv), [evidence.json](evidence.json) and
 [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md).
 
-The final audit run used Laser K `378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe`
+The latest run used Laser K `3214567e49a7c269f30b969994aa3e2fde1541a2`
 and `rustc 1.100.1 (20ddd0171 2026-11-25)`. For floating-point outputs
 the comparison accepts any NaN when Rust also gives NaN. It compares all
 other values bit for bit, including the sign of zero.
@@ -31,14 +31,14 @@ other values bit for bit, including the sign of zero.
 | InputQueue<E>, default, occupancy, is_empty, admit, admit_released, release_devices | zeroed queue, occupancy, is_empty, admit, admit_released and release_device. Validate before taking credit. Physical classification belongs to the event provider. |
 | snapshot, restore | queue orders live suffix, encodes posts and focus, validates complete snapshot before publishing carried prefix. |
 | run, run_until | begin, batch, peek, finish_tick and finish_run. Commit counts after each successful callback, release prefix on stop or completion. Poison on failure. |
-| MAX_RECORD_BYTES, BoundedText, default, Write::write_str, Record<S>, default, whole, write | GH_MAX_RECORD_BYTES, stage, write_str, record, whole, changed and write. Commit output and sequence together. K owns field_key, changed and whole. Rust retains generic S, calls PartialEq and the writer, and drops S. |
+| MAX_RECORD_BYTES, BoundedText, default, Write::write_str, Record<S>, default, whole, write | GH_MAX_RECORD_BYTES, stage, write_str, record, whole, changed and write. Commit output and sequence together. K combines field_key and changed in write_plan and owns invalidation in whole. Rust retains generic S, calls PartialEq and the writer, and drops S. |
 | ViewFacts (points, scale, safe), pixels | View and pixels. Preserve all logical points and insets. |
 | RenderScale (Min, Low, Medium, High, Full), factor, from_factor, from_thermal, scale_view_facts | codes 0..4 and same-named pure functions. Full defaults to native size. |
 | MAX_PENDING_HAPTICS, HAPTIC_IMPACT_LIGHT/MEDIUM/HEAVY, HAPTIC_SELECTION, HAPTIC_NOTIFY_SUCCESS/WARNING/ERROR, WorldHaptic (kind, intensity, sharpness), new | GH_ constants and haptic constructor. Caller drains cues. |
 | pressure_max_hz, negotiate_capabilities | pressure_max_hz, negotiate_capabilities and open_result. Adapter owns the device or final error. |
 | WorldAnchor (id, screen_x, screen_y, depth, visible), project_world_anchor | WorldAnchor value, column-major projection in K. |
 | AnchorTable (frame_index, anchors), default, project_all, get | empty AnchorTable, project_all and first-match get in ordered rows. |
-| PAUSE_WORLD/HIDDEN/INTERRUPTED/OS_AUDIO, MIN_AUDIO_SAMPLE_RATE, MAX_AUDIO_SAMPLE_RATE | Rust platform constants. |
+| PAUSE_WORLD/HIDDEN/INTERRUPTED/OS_AUDIO, MIN_AUDIO_SAMPLE_RATE, MAX_AUDIO_SAMPLE_RATE | GH_ constants in audio.lsrk and the audio_limits record accessor. |
 | AudioPull (configure, active_sample_rate, set_pause_bit, pause_bits, render_interleaved_realtime, render_planar_realtime) | Rust platform trait. External provider owns mixer and atomic synchronization. |
 | MobileAudioStream (sample_rate_hz, request_start, request_pause, request_stop, is_disconnected) | Rust platform trait. Platform owns actual OS stream. |
 | OsTextBridge (shape_line, rasterize_glyph) | Rust platform trait. Platform returns optional packed EXSL or EXOG bytes. |
@@ -65,8 +65,29 @@ The full run instruments a private input observer. The answering process
 links the original crate. Regenerated case names, compressed vector contents
 and embedded K must match the committed files. The check compares stock
 and integrated tests by name and outcome in debug and release. It also
-checks the ten supplemental public API probes and relinks nine single-fault
+checks the eleven supplemental public API probes and relinks nine single-fault
 K archives with the same Rust client. The normal Cargo ignore lists apply.
+
+The integration check compares the public constants of the stock and
+integrated crates. Only constants use compile-time substitution. The
+adapter generator reads their numeric values from K. A separate copy of
+the generated bindings interrupts each ordinary runtime entry in turn.
+The probe suite must pass before interruption and fail with the injected
+error for every skipped call. The normal Cargo builds and the nine
+archive mutations use the unmodified generated bindings.
+
+The native generator uses seed `0x871fed54`. Each iteration compares
+origin, pixel readback, admission, snapshot, restore, bounded text and
+record publication against the original crate. On a difference it
+prints the first input and seed. The floating-point comparison also
+injects signed zeros, infinities, NaN and subnormals one parameter at a
+time. These generated checks run separately from the portable replay.
+
+The [repro directory](repro/) holds small programs that the pinned
+compiler rejects. Run `laser check repro/world.lsrk` for the registry
+constructor, `audio.lsrk` for a foreign pull operation, `fields.lsrk`
+for a generic retained value and `text.lsrk` for a session callback.
+These are capability requests, outside the build and test joins.
 
 ## Storage and failure
 
@@ -101,9 +122,11 @@ K archives with the same Rust client. The normal Cargo ignore lists apply.
   calls for factor, from_thermal and WorldHaptic::new. Their Rust const
   evaluation remains unavailable.
 
-The oracle has 2,092 lines outside adapter/, including 144 generated K
-lines in embedded.lsrk. The adapter and its probes have 834 lines.
-check.sh adds 81 lines. These counts exclude compiler-generated bindings,
+The oracle has 2,491 lines outside adapter/, including 144 generated K
+lines in embedded.lsrk. The adapter and its probes have 961 lines.
+check.sh adds 97 lines. These counts exclude compiler-generated bindings,
 case names and binary vectors. None counts as ported Rust.
-vendor/base/text.lsrk is unchanged from the upstream commit in
-vendor/base/snapshot.
+The vendored text module matches base snapshot 007. The check compares
+it against published snapshots in the full tree and verifies the 007
+digest even in a crate-only export. The two base regression tests are
+in tests/base_text.lsrk.

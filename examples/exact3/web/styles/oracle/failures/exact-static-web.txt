@@ -1,11 +1,11 @@
-    Finished `test` profile [unoptimized] target(s) in 0.36s
+    Finished `test` profile [unoptimized] target(s) in 0.55s
      Running unittests src/lib.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9)
 
 running 572 tests
 test app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases ... FAILED
-concat size=32 visits=64 elapsed_ms=4.739554999999999
-concat size=256 visits=512 elapsed_ms=0.21294000000000324
-concat size=256 visits=1024 elapsed_ms=4.219766
+concat size=32 visits=64 elapsed_ms=0.7085839999999983
+concat size=256 visits=512 elapsed_ms=0.8114480000000022
+concat size=256 visits=1024 elapsed_ms=0.6367359999999991
 seed refused: concat work 1024 exceeds 512
 test modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies ... FAILED
 test modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session ... FAILED
@@ -15,27 +15,27 @@ failures:
 
 ---- app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases stdout ----
 
-thread 'app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases' (573520) panicked at web/src/app_data_esm.rs:1271:6:
+thread 'app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases' (3331449) panicked at web/src/app_data_esm.rs:1271:6:
 called `Result::unwrap()` on an `Err` value: "missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory"
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies stdout ----
 
-thread 'modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies' (580399) panicked at web/src/modules/local_tests.rs:101:5:
+thread 'modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies' (3342150) panicked at web/src/modules/local_tests.rs:101:5:
 assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "local/one: missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory", range: None, lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Declare the package in app.json \"packages\" (or custom tag in \"modules\") and provide its web module under modules/web/index.js or modules/packages/", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
   left: Findings
  right: Pass
 
 ---- modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session stdout ----
 
-thread 'modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session' (580433) panicked at web/src/modules/local_tests.rs:191:5:
+thread 'modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session' (3342198) panicked at web/src/modules/local_tests.rs:191:5:
 assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "local/meter: missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory", range: None, lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Declare the package in app.json \"packages\" (or custom tag in \"modules\") and provide its web module under modules/web/index.js or modules/packages/", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
   left: Findings
  right: Pass
 
 ---- regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact stdout ----
 
-thread 'regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact' (591131) panicked at web/src/regions/data_split_tests.rs:891:5:
+thread 'regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact' (3366751) panicked at web/src/regions/data_split_tests.rs:891:5:
 assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "local/item-code: missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory", range: None, lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Declare the package in app.json \"packages\" (or custom tag in \"modules\") and provide its web module under modules/web/index.js or modules/packages/", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
   left: 1
  right: 0
@@ -47,14 +47,11 @@ failures:
     modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session
     regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact
 
-test result: FAILED. 451 passed; 4 failed; 117 ignored; 0 measured; 0 filtered out; finished in 44.09s
+test result: FAILED. 451 passed; 4 failed; 117 ignored; 0 measured; 0 filtered out; finished in 90.12s
 
 error: test failed, to rerun pass `-p exact-static-web --lib`
 error: 1 target failed:
     `-p exact-static-web --lib`
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
 warning: function `fmt_css_num` is never used
  --> web/src/css_sheet.rs:9:15
   |
@@ -65,12 +62,12 @@ warning: function `fmt_css_num` is never used
 
 warning: `exact-static-web` (lib) generated 1 warning
    Compiling exact-static-web v0.1.0 ($WORK/reference/web)
-    Finished `test` profile [unoptimized] target(s) in 5.94s
+    Finished `test` profile [unoptimized] target(s) in 5.82s
      Running tests/account_admission.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/eee7996ce6565860/out/account_admission-eee7996ce6565860)
 
 running 12 tests
 
-test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.09s
+test result: ok. 12 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.34s
 
      Running tests/authored_data.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/105e25489db4bbf2/out/authored_data-105e25489db4bbf2)
 
@@ -81,7 +78,7 @@ failures:
 
 ---- snapshot_constant_data_preserves_delivery stdout ----
 
-thread 'snapshot_constant_data_preserves_delivery' (635240) panicked at web/tests/authored_data.rs:1145:5:
+thread 'snapshot_constant_data_preserves_delivery' (3437885) panicked at web/tests/authored_data.rs:1145:5:
 assertion `left == right` failed
   left: [["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"], ["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "provenance.json e9c94f4f4ad0730956cbcc2b422453f4ad328785659dfa41a6a7f7bcb1babcea", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"]]
  right: [["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"], ["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "provenance.json 2cdb808ee9d8604e31b9e1bfadb4a0dc54a00671467503fda8584e135dec592c", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"]]
@@ -91,17 +88,18 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     snapshot_constant_data_preserves_delivery
 
-test result: FAILED. 13 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 7.49s
+test result: FAILED. 13 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 10.82s
 
 error: test failed, to rerun pass `-p exact-static-web --test authored_data`
      Running tests/back_hint.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/7fc5d456a10b027e/out/back_hint-7fc5d456a10b027e)
 
 running 3 tests
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.39s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s
 
 error: 1 target failed:
     `-p exact-static-web --test authored_data`
+    Blocking waiting for file lock on package cache
 warning: function `fmt_css_num` is never used
  --> web/src/css_sheet.rs:9:15
   |
@@ -112,7 +110,7 @@ warning: function `fmt_css_num` is never used
 
 warning: `exact-static-web` (lib) generated 1 warning
    Compiling exact-static-web v0.1.0 ($WORK/reference/web)
-    Finished `test` profile [unoptimized] target(s) in 8.56s
+    Finished `test` profile [unoptimized] target(s) in 11.01s
      Running tests/baked_arrangement.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/a14fc034d9b32dba/out/baked_arrangement-a14fc034d9b32dba)
 
 running 2 tests
@@ -123,7 +121,7 @@ test result: ok. 0 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; fini
 
 running 3 tests
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.88s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.04s
 
      Running tests/browser_fixture.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/eab954bb291df41b/out/browser_fixture-eab954bb291df41b)
 
@@ -132,6 +130,7 @@ test counter_closure_ratchet ... FAILED
 test seeded_client_hangup_keeps_the_next_request_alive ... FAILED
 test seeded_idle_client_does_not_block_server_shutdown ... FAILED
 test seeded_active_browser_steps ... FAILED
+test seeded_text_geometry has been running for over 60 seconds
 test seeded_text_geometry ... FAILED
 
 failures:
@@ -139,23 +138,23 @@ failures:
 ---- counter_closure_ratchet stdout ----
 counter document: 1262 raw, 495 Brotli
 
-thread 'counter_closure_ratchet' (647878) panicked at web/tests/browser_fixture.rs:827:9:
+thread 'counter_closure_ratchet' (3455722) panicked at web/tests/browser_fixture.rs:827:9:
 counter.brotli = 495
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- seeded_client_hangup_keeps_the_next_request_alive stdout ----
 
-thread 'seeded_client_hangup_keeps_the_next_request_alive' (647986) panicked at web/tests/browser_fixture.rs:593:56:
+thread 'seeded_client_hangup_keeps_the_next_request_alive' (3455946) panicked at web/tests/browser_fixture.rs:593:56:
 called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
 
 ---- seeded_idle_client_does_not_block_server_shutdown stdout ----
 
-thread 'seeded_idle_client_does_not_block_server_shutdown' (648103) panicked at web/tests/browser_fixture.rs:545:56:
+thread 'seeded_idle_client_does_not_block_server_shutdown' (3456101) panicked at web/tests/browser_fixture.rs:545:56:
 called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
 
 ---- seeded_active_browser_steps stdout ----
 
-thread 'seeded_active_browser_steps' (647951) panicked at web/tests/browser_fixture.rs:873:5:
+thread 'seeded_active_browser_steps' (3455893) panicked at web/tests/browser_fixture.rs:873:5:
 bun test v1.3.14 (0d9b296a)
 
 running 1 test
@@ -166,12 +165,12 @@ failures:
 failures:
     std_site
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 1.38s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 2.81s
 
 
 web/tests/browser.test.mjs:
 
-thread 'std_site' (648162) panicked at web/tests/browser_fixture.rs:288:56:
+thread 'std_site' (3455999) panicked at web/tests/browser_fixture.rs:288:56:
 called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 36 |   let timer,active=true;
@@ -185,7 +184,7 @@ error: browser_fixture exited before readiness: 101
       at <anonymous> ($WORK/reference/web/tests/browser.test.mjs:41:38)
       at async fixtureAddress ($WORK/reference/web/tests/browser.test.mjs:45:28)
       at async <anonymous> ($WORK/reference/web/tests/browser.test.mjs:89:16)
-(fail) (unnamed) [1404.90ms]
+(fail) (unnamed) [2870.43ms]
 103 |       let timer;
 104 |       try {
 105 |         const code=await Promise.race([serverExit,new Promise((_,reject)=>{
@@ -199,71 +198,31 @@ Expected: 0
 Received: 101
 
       at <anonymous> ($WORK/reference/web/tests/browser.test.mjs:108:22)
-(fail) (unnamed) [2.88ms]
+(fail) (unnamed) [34.87ms]
 
  0 pass
  2 fail
  1 expect() calls
-Ran 2 tests across 1 file. [1.71s]
+Ran 2 tests across 1 file. [3.07s]
 
 
 ---- seeded_text_geometry stdout ----
 
-thread 'seeded_text_geometry' (648118) panicked at web/tests/browser_fixture.rs:790:9:
+thread 'seeded_text_geometry' (3456192) panicked at web/tests/browser_fixture.rs:790:9:
 assertion `left == right` failed: bun test v1.3.14 (0d9b296a)
-
-running 1 test
-test std_site ... FAILED
-
-failures:
-
-failures:
-    std_site
-
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 1.37s
-
 
 web/tests/browser.test.mjs:
    Compiling ring v0.17.14
    Compiling exact-trust v0.1.0 ($WORK/reference/trust)
    Compiling exact-delivery v0.1.0 ($WORK/reference/delivery)
    Compiling exact-static-web v0.1.0 ($WORK/reference/web)
-    Finished `test` profile [unoptimized] target(s) in 44.39s
-
-thread 'std_site' (681028) panicked at web/tests/browser_fixture.rs:288:56:
-called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-36 |   let timer,active=true;
-37 |   const reading=(async()=>{
-38 |     while(active){
-39 |       try{return (await Bun.file(file).text()).trim();}
-40 |       catch(error){if(error.code!=='ENOENT')throw error;}
-41 |       if(child.exitCode!==null)throw Error(`browser_fixture exited before readiness: ${child.exitCode}`);
-                                          ^
-error: browser_fixture exited before readiness: 101
-      at <anonymous> ($WORK/reference/web/tests/browser.test.mjs:41:38)
-      at async fixtureAddress ($WORK/reference/web/tests/browser.test.mjs:45:28)
-      at async <anonymous> ($WORK/reference/web/tests/browser.test.mjs:89:16)
-(fail) (unnamed) [45894.06ms]
-103 |       let timer;
-104 |       try {
-105 |         const code=await Promise.race([serverExit,new Promise((_,reject)=>{
-106 |           timer=setTimeout(()=>{server.kill('SIGKILL');reject(Error('browser_fixture did not exit after its stop request'));},5000);
-107 |         })]);
-108 |         expect(code).toBe(0);
-                           ^
-error: expect(received).toBe(expected)
-
-Expected: 0
-Received: 101
-
-      at <anonymous> ($WORK/reference/web/tests/browser.test.mjs:108:22)
-(fail) (unnamed) [0.91ms]
+killed 1 dangling process
+(fail) (unnamed) [60000.19ms]
+  ^ a beforeEach/afterEach hook timed out for this test.
 
  0 pass
- 2 fail
- 2 expect() calls
-Ran 2 tests across 1 file. [46.06s]
+ 1 fail
+Ran 1 test across 1 file. [60.12s]
 
   left: false
  right: true
@@ -276,7 +235,7 @@ failures:
     seeded_idle_client_does_not_block_server_shutdown
     seeded_text_geometry
 
-test result: FAILED. 5 passed; 5 failed; 1 ignored; 0 measured; 0 filtered out; finished in 46.38s
+test result: FAILED. 5 passed; 5 failed; 1 ignored; 0 measured; 0 filtered out; finished in 60.68s
 
 error: test failed, to rerun pass `-p exact-static-web --test browser_fixture`
 error: 1 target failed:
@@ -294,26 +253,26 @@ warning: function `fmt_css_num` is never used
   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
 warning: `exact-static-web` (lib) generated 1 warning
-    Finished `test` profile [unoptimized] target(s) in 45.63s
+    Finished `test` profile [unoptimized] target(s) in 1m 24s
      Running tests/caltrain-home.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d)
 
 running 52 tests
-   Compiling caltrain-map v0.0.0 ($WORK/.tmp8vUSLH/drawing-route-app/drawer)
-    Finished `release` profile [optimized] target(s) in 0.42s
-   Compiling caltrain-map v0.0.0 ($WORK/.tmpfJWhfI/stale-layout-app/drawer)
-    Finished `release` profile [optimized] target(s) in 0.38s
-   Compiling caltrain-map v0.0.0 ($WORK/.tmpfJWhfI/stale-layout-app/drawer)
-    Finished `release` profile [optimized] target(s) in 0.25s
-   Compiling caltrain-map v0.0.0 ($WORK/.tmp5yuGzd/fixed-memory-app/drawer)
+   Compiling caltrain-map v0.0.0 ($WORK/.tmp3BsM3K/drawing-route-app/drawer)
+    Finished `release` profile [optimized] target(s) in 0.35s
+   Compiling caltrain-map v0.0.0 ($WORK/.tmpaMAUmt/stale-layout-app/drawer)
     Finished `release` profile [optimized] target(s) in 0.36s
+   Compiling caltrain-map v0.0.0 ($WORK/.tmpaMAUmt/stale-layout-app/drawer)
+    Finished `release` profile [optimized] target(s) in 0.37s
+   Compiling caltrain-map v0.0.0 ($WORK/.tmpIBbrxQ/fixed-memory-app/drawer)
+    Finished `release` profile [optimized] target(s) in 0.48s
 
-test result: ok. 35 passed; 0 failed; 17 ignored; 0 measured; 0 filtered out; finished in 8.47s
+test result: ok. 35 passed; 0 failed; 17 ignored; 0 measured; 0 filtered out; finished in 9.85s
 
      Running tests/clock.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/b31633cbbefc63e1/out/clock-b31633cbbefc63e1)
 
 running 10 tests
 
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.67s
 
      Running tests/cold-entries.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/b50f94cab6525aea/out/cold_entries-b50f94cab6525aea)
 
@@ -357,13 +316,13 @@ failures:
 
 ---- cold_entries_match_full_publications_in_chromium stdout ----
 
-thread 'cold_entries_match_full_publications_in_chromium' (726627) panicked at web/tests/cold-entries.rs:89:10:
+thread 'cold_entries_match_full_publications_in_chromium' (3589805) panicked at web/tests/cold-entries.rs:89:10:
 The comparison must start its resource server before building
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- cold_entry_browser_subset stdout ----
 
-thread 'cold_entry_browser_subset' (726628) panicked at web/tests/cold-entries.rs:89:10:
+thread 'cold_entry_browser_subset' (3589810) panicked at web/tests/cold-entries.rs:89:10:
 The comparison must start its resource server before building
 
 
@@ -371,7 +330,7 @@ failures:
     cold_entries_match_full_publications_in_chromium
     cold_entry_browser_subset
 
-test result: FAILED. 0 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.18s
+test result: FAILED. 0 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.17s
 
 error: test failed, to rerun pass `-p exact-static-web --test cold-entries`
 error: 1 target failed:
@@ -386,18 +345,18 @@ warning: function `fmt_css_num` is never used
 
 warning: `exact-static-web` (lib) generated 1 warning
    Compiling exact-static-web v0.1.0 ($WORK/reference/web)
-    Finished `test` profile [unoptimized] target(s) in 5.51s
+    Finished `test` profile [unoptimized] target(s) in 7.71s
      Running tests/collection.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/48762ba3c4260396/out/collection-48762ba3c4260396)
 
 running 1 test
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
 
      Running tests/commit-window-drawing.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/1c31f0708c39e047/out/commit_window_drawing-1c31f0708c39e047)
 
 running 2 tests
 
-test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.21s
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.32s
 
      Running tests/control_differential.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/fd02720910db5bd1/out/control_differential-fd02720910db5bd1)
 
@@ -415,147 +374,18 @@ warning: function `fmt_css_num` is never used
 
 warning: `exact-static-web` (lib) generated 1 warning
    Compiling exact-static-web v0.1.0 ($WORK/reference/web)
-    Finished `test` profile [unoptimized] target(s) in 5.34s
+    Finished `test` profile [unoptimized] target(s) in 8.86s
      Running tests/control_slice.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/b08ea768879bef34/out/control_slice-b08ea768879bef34)
 
 running 24 tests
-test missing_choice_sequences_publish ... FAILED
-test normalization_is_not_an_edit ... FAILED
-test observation_lifetime_publications ... FAILED
-test observation_and_repair_publications ... FAILED
-test press_is_a_click_on_native_controls ... FAILED
-test range_step_base_agrees_with_the_runner ... FAILED
-test refused_input_publication ... FAILED
-test removal_drops_the_kept_observation ... FAILED
-test property_only_helper_bytes_are_reported ... FAILED
-test resource_options_follow_region_ownership ... FAILED
-test scalar_typing_publications ... FAILED
-test text_writer_typing_publications ... FAILED
-test textarea_bakes_its_value_as_native_text ... FAILED
-test timer_after_cancel_and_change_only_reading_publish ... FAILED
-test unvalued_select_uses_the_runner_default ... FAILED
-test restoration_repairs_the_model_without_readers ... FAILED
 
-failures:
+test result: ok. 24 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 14.56s
 
----- missing_choice_sequences_publish stdout ----
-
-thread 'missing_choice_sequences_publish' (744805) panicked at web/tests/control_slice.rs:20:9:
-assertion `left == right` failed: choice-missing: [Diagnostic { id: "web.environment", class: Environment, severity: Error, message: "Cannot write artifact 404.html: No space left on device (os error 28)", range: None, lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Restore output write access and free disk space, then retry", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
-  left: 3
- right: 0
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-
----- normalization_is_not_an_edit stdout ----
-
-thread 'normalization_is_not_an_edit' (744920) panicked at web/tests/control_slice.rs:20:9:
-assertion `left == right` failed: load-normalization: [Diagnostic { id: "web.environment", class: Environment, severity: Error, message: "Cannot write artifact 404.html: No space left on device (os error 28)", range: None, lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Restore output write access and free disk space, then retry", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
-  left: 3
- right: 0
-
----- observation_lifetime_publications stdout ----
-
-thread 'observation_lifetime_publications' (745169) panicked at web/tests/control_slice.rs:6:40:
-called `Result::unwrap()` on an `Err` value: Custom { kind: StorageFull, error: PathError { path: "$WORK/.tmpwT3fTG", err: Os { code: 28, kind: StorageFull, message: "No space left on device" } } }
-
----- observation_and_repair_publications stdout ----
-
-thread 'observation_and_repair_publications' (745168) panicked at web/tests/control_slice.rs:6:40:
-called `Result::unwrap()` on an `Err` value: Custom { kind: StorageFull, error: PathError { path: "$WORK/.tmpEH3jjg", err: Os { code: 28, kind: StorageFull, message: "No space left on device" } } }
-
----- press_is_a_click_on_native_controls stdout ----
-
-thread 'press_is_a_click_on_native_controls' (745172) panicked at web/tests/control_slice.rs:6:40:
-called `Result::unwrap()` on an `Err` value: Custom { kind: StorageFull, error: PathError { path: "$WORK/.tmpvmdCpB", err: Os { code: 28, kind: StorageFull, message: "No space left on device" } } }
-
----- range_step_base_agrees_with_the_runner stdout ----
-
-thread 'range_step_base_agrees_with_the_runner' (745174) panicked at web/tests/control_slice.rs:6:40:
-called `Result::unwrap()` on an `Err` value: Custom { kind: StorageFull, error: PathError { path: "$WORK/.tmpoRtHRS", err: Os { code: 28, kind: StorageFull, message: "No space left on device" } } }
-
----- refused_input_publication stdout ----
-
-thread 'refused_input_publication' (745175) panicked at web/tests/control_slice.rs:6:40:
-called `Result::unwrap()` on an `Err` value: Custom { kind: StorageFull, error: PathError { path: "$WORK/.tmpj9MBqT", err: Os { code: 28, kind: StorageFull, message: "No space left on device" } } }
-
----- removal_drops_the_kept_observation stdout ----
-
-thread 'removal_drops_the_kept_observation' (745176) panicked at web/tests/control_slice.rs:6:40:
-called `Result::unwrap()` on an `Err` value: Custom { kind: StorageFull, error: PathError { path: "$WORK/.tmpVmA00P", err: Os { code: 28, kind: StorageFull, message: "No space left on device" } } }
-
----- property_only_helper_bytes_are_reported stdout ----
-
-thread 'property_only_helper_bytes_are_reported' (745173) panicked at web/tests/control_slice.rs:20:9:
-assertion `left == right` failed: property-bytes: [Diagnostic { id: "web.environment", class: Environment, severity: Error, message: "Cannot create staging directory: No space left on device (os error 28) at path \"$WORK/.tmphpRhBz/.exact-site-aHzyFe\"", range: None, lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Choose a writable output parent", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
-  left: 3
- right: 0
-
----- resource_options_follow_region_ownership stdout ----
-
-thread 'resource_options_follow_region_ownership' (745180) panicked at web/tests/control_slice.rs:20:9:
-assertion `left == right` failed: options-resource: [Diagnostic { id: "web.environment", class: Environment, severity: Error, message: "Cannot create staging directory: No space left on device (os error 28) at path \"$WORK/.tmpH3fkTG/.exact-site-V3ntrn\"", range: None, lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Choose a writable output parent", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
-  left: 3
- right: 0
-
----- scalar_typing_publications stdout ----
-
-thread 'scalar_typing_publications' (745202) panicked at web/tests/control_slice.rs:12:61:
-called `Result::unwrap()` on an `Err` value: Os { code: 28, kind: StorageFull, message: "No space left on device" }
-
----- text_writer_typing_publications stdout ----
-
-thread 'text_writer_typing_publications' (745276) panicked at web/tests/control_slice.rs:6:40:
-called `Result::unwrap()` on an `Err` value: Custom { kind: StorageFull, error: PathError { path: "$WORK/.tmpkxW178", err: Os { code: 28, kind: StorageFull, message: "No space left on device" } } }
-
----- textarea_bakes_its_value_as_native_text stdout ----
-
-thread 'textarea_bakes_its_value_as_native_text' (745277) panicked at web/tests/control_slice.rs:6:40:
-called `Result::unwrap()` on an `Err` value: Custom { kind: StorageFull, error: PathError { path: "$WORK/.tmppQ9OJ8", err: Os { code: 28, kind: StorageFull, message: "No space left on device" } } }
-
----- timer_after_cancel_and_change_only_reading_publish stdout ----
-
-thread 'timer_after_cancel_and_change_only_reading_publish' (745304) panicked at web/tests/control_slice.rs:6:40:
-called `Result::unwrap()` on an `Err` value: Custom { kind: StorageFull, error: PathError { path: "$WORK/.tmptRU8KA", err: Os { code: 28, kind: StorageFull, message: "No space left on device" } } }
-
----- unvalued_select_uses_the_runner_default stdout ----
-
-thread 'unvalued_select_uses_the_runner_default' (745306) panicked at web/tests/control_slice.rs:6:40:
-called `Result::unwrap()` on an `Err` value: Custom { kind: StorageFull, error: PathError { path: "$WORK/.tmppGsbqv", err: Os { code: 28, kind: StorageFull, message: "No space left on device" } } }
-
----- restoration_repairs_the_model_without_readers stdout ----
-
-thread 'restoration_repairs_the_model_without_readers' (745191) panicked at web/tests/control_slice.rs:20:9:
-assertion `left == right` failed: restore-model: [Diagnostic { id: "web.environment", class: Environment, severity: Error, message: "Cannot create staging directory: No space left on device (os error 28) at path \"$WORK/.tmpJUJDHU/.exact-site-K1MR2V\"", range: None, lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Choose a writable output parent", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
-  left: 3
- right: 0
-
-
-failures:
-    missing_choice_sequences_publish
-    normalization_is_not_an_edit
-    observation_and_repair_publications
-    observation_lifetime_publications
-    press_is_a_click_on_native_controls
-    property_only_helper_bytes_are_reported
-    range_step_base_agrees_with_the_runner
-    refused_input_publication
-    removal_drops_the_kept_observation
-    resource_options_follow_region_ownership
-    restoration_repairs_the_model_without_readers
-    scalar_typing_publications
-    text_writer_typing_publications
-    textarea_bakes_its_value_as_native_text
-    timer_after_cancel_and_change_only_reading_publish
-    unvalued_select_uses_the_runner_default
-
-test result: FAILED. 8 passed; 16 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.68s
-
-error: test failed, to rerun pass `-p exact-static-web --test control_slice`
      Running tests/declarative_routing_1209.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/7277b9612762c519/out/declarative_routing_1209-7277b9612762c519)
 
 running 3 tests
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.32s
 
      Running tests/delivery.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/cca9a584ca2db461/out/delivery-cca9a584ca2db461)
 
@@ -566,21 +396,18 @@ failures:
 
 ---- opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite stdout ----
 
-thread 'opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite' (745575) panicked at web/tests/delivery.rs:360:53:
+thread 'opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite' (3618125) panicked at web/tests/delivery.rs:360:53:
 called `Result::unwrap()` on an `Err` value: Os { code: 1, kind: PermissionDenied, message: "Operation not permitted" }
 
 
 failures:
     opt_in_web_delivery_integrates_into_prepare_and_passes_webcrypto_rollback_suite
 
-test result: FAILED. 3 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 15.63s
+test result: FAILED. 3 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 22.68s
 
 error: test failed, to rerun pass `-p exact-static-web --test delivery`
-error: 2 targets failed:
-    `-p exact-static-web --test control_slice`
+error: 1 target failed:
     `-p exact-static-web --test delivery`
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
 warning: function `fmt_css_num` is never used
  --> web/src/css_sheet.rs:9:15
   |
@@ -591,7 +418,7 @@ warning: function `fmt_css_num` is never used
 
 warning: `exact-static-web` (lib) generated 1 warning
    Compiling exact-static-web v0.1.0 ($WORK/reference/web)
-    Finished `test` profile [unoptimized] target(s) in 4.70s
+    Finished `test` profile [unoptimized] target(s) in 7.25s
      Running tests/delivery-cold-scroll.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/ff62a9b264c8c8f3/out/delivery_cold_scroll-ff62a9b264c8c8f3)
 
 running 1 test
@@ -601,7 +428,7 @@ failures:
 
 ---- cold_scroll_publications stdout ----
 
-thread 'cold_scroll_publications' (760686) panicked at web/tests/delivery-cold-scroll.rs:28:5:
+thread 'cold_scroll_publications' (3643504) panicked at web/tests/delivery-cold-scroll.rs:28:5:
 assertion `left == right` failed
   left: 0
  right: 1
@@ -638,7 +465,7 @@ DIMENSION_OMITTED local_inset_left: custom properties use the separate inherited
 DIMENSION_OMITTED contain_intrinsic_height: authored grammar requires `none` or `auto <n>px`, not bare lengths
 DIMENSION_MATRIX development rows=53 accepted=1098 refused=278 omitted=320
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 9.16s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 9.51s
 
 test plain_lengths_match_the_complete_prior_publications ... FAILED
 test regressions::unwritten_child_lengths_keep_their_publications ... FAILED
@@ -647,7 +474,7 @@ failures:
 
 ---- plain_lengths_match_the_complete_prior_publications stdout ----
 
-thread 'plain_lengths_match_the_complete_prior_publications' (771546) panicked at web/tests/dimensions.rs:907:5:
+thread 'plain_lengths_match_the_complete_prior_publications' (3654067) panicked at web/tests/dimensions.rs:907:5:
 assertion `left == right` failed: plain-length publication paths and SHA-256 digests
   left: {"development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "development/index.html": "76d8ee3415fcbf8f99db4e7bbd4946310afe52e2e34ec887e90fa89a4796ca2d", "development/provenance.json": "5159704c8ca2825c405863a6f068535d529f1952198fcf173ad3f0daa9b23a37", "release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "release/index.html": "bcbbf6f6c8de2913e4b05b847443c7c3e38d0d32828969056472467dbd644362"}
  right: {"development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "development/index.html": "7cd84a35458e5ea5bc01175ffac22e9da6a370dfa7e73202b543e7a04c277565", "development/provenance.json": "5159704c8ca2825c405863a6f068535d529f1952198fcf173ad3f0daa9b23a37", "release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "release/index.html": "bcbbf6f6c8de2913e4b05b847443c7c3e38d0d32828969056472467dbd644362"}
@@ -655,7 +482,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- regressions::unwritten_child_lengths_keep_their_publications stdout ----
 
-thread 'regressions::unwritten_child_lengths_keep_their_publications' (772068) panicked at web/tests/dimensions/regressions.rs:27:5:
+thread 'regressions::unwritten_child_lengths_keep_their_publications' (3655091) panicked at web/tests/dimensions/regressions.rs:27:5:
 assertion `left == right` failed: complete child-length publications
   left: {"child-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/development/index.html": "4a28ff06db3ee23c958b4eaa9441535ed86300762787e90f9e761daa063a0ac8", "child-choice/development/provenance.json": "74a6b46abf741678f9d0124a4dda306caf8874f65c23f0e755bdc0fa9b790adf", "child-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/release/index.html": "94275ea75848d4aa1d9a3f3676ee67a64998e3db9e8e35ac54eb67d72348bfd8", "child-number/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/development/index.html": "da8d66cbbcbb1281c9b2665c431b6433d42f4cc36e33b184bc43cb1c6e7b467a", "child-number/development/provenance.json": "b21e74f3034d32a51aa1f5d47378319d69cfc90e76f1b163506242c5026b682c", "child-number/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/release/index.html": "3a53198e5257f667693bc7c05e974db3a3e3e1235b767b59213f90a32f7ee0fa", "loop-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/development/index.html": "d30822cda8d778ad919f174250d38bdad949904734e1b15c63fb11d0cc26797f", "loop-choice/development/provenance.json": "9724518f1dec46f18df3dd56f7ef56b9ee74cf840ba0dfda20737a34646fe266", "loop-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/release/index.html": "aecf24ba3cdd48eee54d08c4d851128052b8cce60269d72b8a7bbd4d1125a77a"}
  right: {"child-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/development/index.html": "5bec3404f67783314287c5c316bb805e6f28f5016b2cfb8e45b36c9076850db6", "child-choice/development/provenance.json": "74a6b46abf741678f9d0124a4dda306caf8874f65c23f0e755bdc0fa9b790adf", "child-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/release/index.html": "94275ea75848d4aa1d9a3f3676ee67a64998e3db9e8e35ac54eb67d72348bfd8", "child-number/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/development/index.html": "2fce1e832eb748d3eee6f4da301fcc5316ae39ec58fe8cd5bbd9a055277dd329", "child-number/development/provenance.json": "b21e74f3034d32a51aa1f5d47378319d69cfc90e76f1b163506242c5026b682c", "child-number/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/release/index.html": "3a53198e5257f667693bc7c05e974db3a3e3e1235b767b59213f90a32f7ee0fa", "loop-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/development/index.html": "9a4f31413aef9ec60bee46b179cf136eb3e19159a20b289380ad079f2578c208", "loop-choice/development/provenance.json": "9724518f1dec46f18df3dd56f7ef56b9ee74cf840ba0dfda20737a34646fe266", "loop-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/release/index.html": "aecf24ba3cdd48eee54d08c4d851128052b8cce60269d72b8a7bbd4d1125a77a"}
@@ -665,14 +492,12 @@ failures:
     plain_lengths_match_the_complete_prior_publications
     regressions::unwritten_child_lengths_keep_their_publications
 
-test result: FAILED. 18 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 47.99s
+test result: FAILED. 18 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 59.10s
 
 error: test failed, to rerun pass `-p exact-static-web --test dimensions`
 error: 2 targets failed:
     `-p exact-static-web --test delivery-cold-scroll`
     `-p exact-static-web --test dimensions`
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
 warning: function `fmt_css_num` is never used
  --> web/src/css_sheet.rs:9:15
   |
@@ -683,7 +508,7 @@ warning: function `fmt_css_num` is never used
 
 warning: `exact-static-web` (lib) generated 1 warning
    Compiling exact-static-web v0.1.0 ($WORK/reference/web)
-    Finished `test` profile [unoptimized] target(s) in 6.17s
+    Finished `test` profile [unoptimized] target(s) in 7.17s
      Running tests/draft.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/546426032ff1e554/out/draft-546426032ff1e554)
 
 running 3 tests
@@ -693,14 +518,14 @@ failures:
 
 ---- draft_is_emitted_before_publication stdout ----
 
-thread 'draft_is_emitted_before_publication' (808915) panicked at web/tests/draft.rs:42:13:
+thread 'draft_is_emitted_before_publication' (3701219) panicked at web/tests/draft.rs:42:13:
 draft.raw = 7138: growth needs a recorded exception
 
 
 failures:
     draft_is_emitted_before_publication
 
-test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.18s
 
 error: test failed, to rerun pass `-p exact-static-web --test draft`
      Running tests/duo_lab_publication.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/2444afe9ddff1be1/out/duo_lab_publication-2444afe9ddff1be1)
@@ -712,7 +537,7 @@ failures:
 
 ---- a_literal_popover_fits_its_byte_ceiling stdout ----
 
-thread 'a_literal_popover_fits_its_byte_ceiling' (809083) panicked at web/tests/duo_lab_publication.rs:329:9:
+thread 'a_literal_popover_fits_its_byte_ceiling' (3701470) panicked at web/tests/duo_lab_publication.rs:329:9:
 development: 36009 raw and 10228 Brotli bytes exceed the ceiling of 35717 and 10086
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -720,7 +545,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     a_literal_popover_fits_its_byte_ceiling
 
-test result: FAILED. 5 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.11s
+test result: FAILED. 5 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.15s
 
 error: test failed, to rerun pass `-p exact-static-web --test duo_lab_publication`
      Running tests/dynamic_controls.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/774e89135cddeab0/out/dynamic_controls-774e89135cddeab0)
@@ -732,8 +557,6 @@ test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; fini
 error: 2 targets failed:
     `-p exact-static-web --test draft`
     `-p exact-static-web --test duo_lab_publication`
-    Blocking waiting for file lock on package cache
-    Blocking waiting for file lock on package cache
 warning: function `fmt_css_num` is never used
  --> web/src/css_sheet.rs:9:15
   |
@@ -744,7 +567,7 @@ warning: function `fmt_css_num` is never used
 
 warning: `exact-static-web` (lib) generated 1 warning
    Compiling exact-static-web v0.1.0 ($WORK/reference/web)
-    Finished `test` profile [unoptimized] target(s) in 8.00s
+    Finished `test` profile [unoptimized] target(s) in 8.82s
      Running tests/events.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/fba410bc17e66716/out/events-fba410bc17e66716)
 
 running 29 tests
@@ -755,7 +578,7 @@ failures:
 
 ---- events_unchanged_pages_keep_all_main_artifacts stdout ----
 
-thread 'events_unchanged_pages_keep_all_main_artifacts' (823253) panicked at web/tests/events.rs:317:5:
+thread 'events_unchanged_pages_keep_all_main_artifacts' (3727101) panicked at web/tests/events.rs:317:5:
 apps/notes/404.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
 apps/notes/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
 apps/notes/regions/8MdiLojMMlY77Rp1tz19ri3df77LVlg_CTb0L0O0Jho.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
@@ -851,7 +674,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     events_unchanged_pages_keep_all_main_artifacts
 
-test result: FAILED. 26 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 19.83s
+test result: FAILED. 26 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 22.89s
 
 error: test failed, to rerun pass `-p exact-static-web --test events`
      Running tests/feed.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/60287eefd88ef0ff/out/feed-60287eefd88ef0ff)
@@ -868,7 +691,7 @@ feed.brotli = 5052
 feed.script = 16812
 feed.script_brotli = 4777
 
-thread 'feed_closure_and_handwritten_bytes' (831923) panicked at web/tests/feed.rs:69:5:
+thread 'feed_closure_and_handwritten_bytes' (3737409) panicked at web/tests/feed.rs:69:5:
 feed.raw = 17901: growth needs a recorded exception
 feed.brotli = 5052: growth needs a recorded exception
 feed.script = 16812: growth needs a recorded exception
@@ -880,7 +703,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 
-thread 'seeded_feed_hostless_forced_refresh' (832529) panicked at web/tests/feed.rs:313:5:
+thread 'seeded_feed_hostless_forced_refresh' (3738314) panicked at web/tests/feed.rs:313:5:
 feed hostless batches: [1]
 
 
@@ -888,7 +711,7 @@ failures:
     feed_closure_and_handwritten_bytes
     seeded_feed_hostless_forced_refresh
 
-test result: FAILED. 9 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.24s
+test result: FAILED. 9 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.57s
 
 error: test failed, to rerun pass `-p exact-static-web --test feed`
      Running tests/finite_values.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/7fc22077ae52378f/out/finite_values-7fc22077ae52378f)
@@ -910,7 +733,7 @@ warning: function `fmt_css_num` is never used
 
 warning: `exact-static-web` (lib) generated 1 warning
    Compiling exact-static-web v0.1.0 ($WORK/reference/web)
-    Finished `test` profile [unoptimized] target(s) in 7.00s
+    Finished `test` profile [unoptimized] target(s) in 6.54s
      Running tests/form.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/1b26823ea9463a77/out/form-1b26823ea9463a77)
 
 running 8 tests
@@ -920,7 +743,7 @@ failures:
 
 ---- standalone_form_and_static_items_keep_their_script_bounds stdout ----
 
-thread 'standalone_form_and_static_items_keep_their_script_bounds' (842154) panicked at web/tests/form.rs:364:5:
+thread 'standalone_form_and_static_items_keep_their_script_bounds' (3744192) panicked at web/tests/form.rs:364:5:
 standalone form ships 9664 bytes, above 8,909
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -928,23 +751,25 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     standalone_form_and_static_items_keep_their_script_bounds
 
-test result: FAILED. 3 passed; 1 failed; 4 ignored; 0 measured; 0 filtered out; finished in 1.12s
+test result: FAILED. 3 passed; 1 failed; 4 ignored; 0 measured; 0 filtered out; finished in 1.40s
 
 error: test failed, to rerun pass `-p exact-static-web --test form`
      Running tests/grouped_list.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/fe9eb8c921c9149a/out/grouped_list-fe9eb8c921c9149a)
 
 running 6 tests
 
-test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 8.99s
+test result: ok. 5 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 10.14s
 
      Running tests/headings.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/873cd6034c0e139c/out/headings-873cd6034c0e139c)
 
 running 3 tests
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.41s
 
 error: 1 target failed:
     `-p exact-static-web --test form`
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
 warning: function `fmt_css_num` is never used
  --> web/src/css_sheet.rs:9:15
   |
@@ -955,18 +780,18 @@ warning: function `fmt_css_num` is never used
 
 warning: `exact-static-web` (lib) generated 1 warning
    Compiling exact-static-web v0.1.0 ($WORK/reference/web)
-    Finished `test` profile [unoptimized] target(s) in 4.08s
+    Finished `test` profile [unoptimized] target(s) in 4.73s
      Running tests/height_drag.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/3fe860bbfc7efbac/out/height_drag-3fe860bbfc7efbac)
 
 running 2 tests
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
 
      Running tests/inherited_dials.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/6269f2fe84b270c3/out/inherited_dials-6269f2fe84b270c3)
 
 running 2 tests
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
 
      Running tests/keyed-stack.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/522c9192b442e6ce/out/keyed_stack-522c9192b442e6ce)
 
@@ -984,7 +809,7 @@ warning: function `fmt_css_num` is never used
 
 warning: `exact-static-web` (lib) generated 1 warning
    Compiling exact-static-web v0.1.0 ($WORK/reference/web)
-    Finished `test` profile [unoptimized] target(s) in 4.99s
+    Finished `test` profile [unoptimized] target(s) in 5.15s
      Running tests/list_decl.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/5d8503672513527e/out/list_decl-5d8503672513527e)
 
 running 11 tests
@@ -996,7 +821,7 @@ failures:
 
 ---- control_publication_matches_main_bytes stdout ----
 
-thread 'control_publication_matches_main_bytes' (859116) panicked at web/tests/list_decl.rs:521:5:
+thread 'control_publication_matches_main_bytes' (3764269) panicked at web/tests/list_decl.rs:521:5:
 assertion `left == right` failed: control variant release publication differs from main's recorded SHA-256 digests
   left: "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265  286  404.html\n16c230f61c42b6422fa01e58d6b7c398bdaeb58eba15c4c18b0e486e57ecaa0b  27184  index.html\n"
  right: "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265  286  404.html\n0cac56ac1788c8846e6a4fef8dd573558a9c5d518ba46776a4c4b5dd740e8933  29720  index.html\n"
@@ -1004,12 +829,12 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- long_list_fixture_writes_both_declarations_and_zero_extra_script_logic stdout ----
 
-thread 'long_list_fixture_writes_both_declarations_and_zero_extra_script_logic' (859180) panicked at web/tests/list_decl.rs:112:73:
+thread 'long_list_fixture_writes_both_declarations_and_zero_extra_script_logic' (3764414) panicked at web/tests/list_decl.rs:112:73:
 called `Result::unwrap()` on an `Err` value: "expected 1 occurrence of style:\"color:unset;\"+\"height:36px;\", got 0"
 
 ---- static_long_list_emits_declarations_and_zero_script stdout ----
 
-thread 'static_long_list_emits_declarations_and_zero_script' (859537) panicked at web/tests/list_decl.rs:159:5:
+thread 'static_long_list_emits_declarations_and_zero_script' (3764946) panicked at web/tests/list_decl.rs:159:5:
 assertion `left == right` failed
   left: 1
  right: 250
@@ -1020,7 +845,7 @@ failures:
     long_list_fixture_writes_both_declarations_and_zero_extra_script_logic
     static_long_list_emits_declarations_and_zero_script
 
-test result: FAILED. 7 passed; 3 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.87s
+test result: FAILED. 7 passed; 3 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.94s
 
 error: test failed, to rerun pass `-p exact-static-web --test list_decl`
      Running tests/llp1184_regressions.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/b5e3b925c866210a/out/llp1184_regressions-b5e3b925c866210a)
@@ -1032,7 +857,7 @@ failures:
 
 ---- r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors stdout ----
 
-thread 'r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors' (860674) panicked at web/tests/llp1184_regressions.rs:25:5:
+thread 'r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors' (3766293) panicked at web/tests/llp1184_regressions.rs:25:5:
 110 |     return /*mounted-caller{*/hostMountedSite(entry,this.mounted([+node.dataset.site],[node])[0].use_id)/*}else{*/{file:entry.file,site:entry.site}/*}mounted-caller*/;
                                                                                                                         ^
 error: Expected ";" but found "{"
@@ -1061,14 +886,14 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors
 
-test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.56s
+test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.91s
 
 error: test failed, to rerun pass `-p exact-static-web --test llp1184_regressions`
      Running tests/llp1184_web_p1.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/248264169f2082a7/out/llp1184_web_p1-248264169f2082a7)
 
 running 7 tests
 
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.43s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.55s
 
 error: 2 targets failed:
     `-p exact-static-web --test list_decl`
@@ -1083,25 +908,25 @@ warning: function `fmt_css_num` is never used
 
 warning: `exact-static-web` (lib) generated 1 warning
    Compiling exact-static-web v0.1.0 ($WORK/reference/web)
-    Finished `test` profile [unoptimized] target(s) in 6.52s
+    Finished `test` profile [unoptimized] target(s) in 6.72s
      Running tests/llp1184_web_p2.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/92fb9ed6f2c22489/out/llp1184_web_p2-92fb9ed6f2c22489)
 
 running 9 tests
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.17s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.73s
 
      Running tests/mechanism_matrix.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/add4c499ed786c92/out/mechanism_matrix-add4c499ed786c92)
 
 running 10 tests
 test every_mechanism_and_pair_publishes has been running for over 60 seconds
 
-test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 171.43s
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 226.98s
 
      Running tests/modal_derive.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/d68051fe6a174f63/out/modal_derive-d68051fe6a174f63)
 
 running 2 tests
 
-test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
 warning: function `fmt_css_num` is never used
  --> web/src/css_sheet.rs:9:15
@@ -1113,29 +938,29 @@ warning: function `fmt_css_num` is never used
 
 warning: `exact-static-web` (lib) generated 1 warning
    Compiling exact-static-web v0.1.0 ($WORK/reference/web)
-    Finished `test` profile [unoptimized] target(s) in 7.04s
+    Finished `test` profile [unoptimized] target(s) in 6.46s
      Running tests/mode_pins.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/4c156e52153c6de0/out/mode_pins-4c156e52153c6de0)
 
 running 41 tests
 test inherited_rows_awaiting_live_pin_projection_are_named ... FAILED
 test changing_modes_refuse_incompatible_binding_shapes_by_name ... FAILED
 test mode_delivery_is_selected_by_computed_pins_across_region_arms ... FAILED
-test repairs::total_pin_publications ... FAILED
 test seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check ... FAILED
 test static_mode_pins_fold_to_the_engines_css_without_release_script ... FAILED
+test repairs::total_pin_publications ... FAILED
 test window::window_mode_script_bytes ... FAILED
 
 failures:
 
 ---- inherited_rows_awaiting_live_pin_projection_are_named stdout ----
 
-thread 'inherited_rows_awaiting_live_pin_projection_are_named' (1026288) panicked at web/tests/mode_pins.rs:1190:69:
+thread 'inherited_rows_awaiting_live_pin_projection_are_named' (3955742) panicked at web/tests/mode_pins.rs:1190:69:
 called `Result::unwrap()` on an `Err` value: "implement missing format-7 constructs: {\"style.caret_color\": 1}"
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- changing_modes_refuse_incompatible_binding_shapes_by_name stdout ----
 
-thread 'changing_modes_refuse_incompatible_binding_shapes_by_name' (1026285) panicked at web/tests/mode_pins.rs:749:5:
+thread 'changing_modes_refuse_incompatible_binding_shapes_by_name' (3955741) panicked at web/tests/mode_pins.rs:749:5:
 0/false: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`", "`color=\"ink\"` is not a valid `color`: a color is a CSS colour: hex, `rgb()`, `hsl()`, `hwb()`, a named colour, `transparent`, or one in its own space: `color(display-p3 1 0 0)`, `oklch()`, `oklab()`, `lab()`, `lch()` (LLP 1100) — `light-dark(a, b)` of two, a role (`\"-exact-secondary-label\"`, `\"CanvasText\"`: LLP 1095, LLP 1081), or `-exact-platform-color(ios <name>Color, …, <fallback>)` written whole as a string literal"]
 0/true: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`", "`color=\"ink\"` is not a valid `color`: a color is a CSS colour: hex, `rgb()`, `hsl()`, `hwb()`, a named colour, `transparent`, or one in its own space: `color(display-p3 1 0 0)`, `oklch()`, `oklab()`, `lab()`, `lch()` (LLP 1100) — `light-dark(a, b)` of two, a role (`\"-exact-secondary-label\"`, `\"CanvasText\"`: LLP 1095, LLP 1081), or `-exact-platform-color(ios <name>Color, …, <fallback>)` written whole as a string literal"]
 1/false: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`"]
@@ -1149,30 +974,30 @@ thread 'changing_modes_refuse_incompatible_binding_shapes_by_name' (1026285) pan
 
 ---- mode_delivery_is_selected_by_computed_pins_across_region_arms stdout ----
 
-thread 'mode_delivery_is_selected_by_computed_pins_across_region_arms' (1026298) panicked at web/tests/mode_pins.rs:1000:5:
+thread 'mode_delivery_is_selected_by_computed_pins_across_region_arms' (3955776) panicked at web/tests/mode_pins.rs:1000:5:
 selection-axes-false: 1182 bytes, digest c0a822c3c07feb0e397d335e85c90c2c17836401eba2e83760cad131bb47fcbf, expected ffbf6947eac93cee7969eee5f33a232f5068f36abcd691559b57f79a63ead46b
 selection-axes-true: 38032 bytes, digest 2f50e3ada40bad3a868c7e9a8ee82630e86ac1dc4290b733d0e629d42c0c5354, expected f2ebd2767858cbaa9d2351dbefce870a41891c6309e302b16717656abed101f4
 selection-literal-false: 1199 bytes, digest 6ae763d61cf36f681fc759009e0c0d854fccca03db0d3bf6b40bc2efa7b5ecea, expected 5fb76fa4426f50f76f39f7a5da3f1180bf193225ea07cf9ba8eaca7e3a330fa7
 selection-literal-true: 38174 bytes, digest 6578e3b54757b9b41b138a723c7fab1f6840e9277754d08f414e6f88701e69e7, expected 1b7ce88f6141336bdbe16112c6569fdbc991239f1aa6fcbb7ec4d43fbdcd71be
 selection-mixed-false: 6497 bytes, digest 45843d4c82cbfdc61dcaf842cb2a0d82e55a29b678ad359672a000729f8cc1e4, expected dcc77031865093a6a5667667ec1accc04593deee2fa918bc8d736d76e9c6e8b3
 
----- repairs::total_pin_publications stdout ----
-
-thread 'repairs::total_pin_publications' (1026462) panicked at web/tests/mode-pins/repairs.rs:108:5:
-total-equal-false: 6269 bytes, digest a83a65d39486cb3e97192b98fe5cf58929fe2a8b6b2b253001a604b6f9131695, expected bd5829b3dac129f8d3f6e1c12ca2f989542e94bffe47d0e64a888287513ca510
-total-equal-true: 46788 bytes, digest 847a43836663c19225ef9b409b2ad478fb80c6ccc9d802c3aa8de045f08e8f73, expected d119158814942ad2d021a5e0b06329c0ea932f79b6a17ba3b47303063b2f3b0f
-total-greater-false: 6267 bytes, digest c2b3d99054d6905f067f7971839f0b079dd7d1042ac16ce208f485794423e011, expected fbb8ced1574a6257e5eb069b3459e756a18c034358890919ca5e7a00b0cb602e
-total-greater-true: 46785 bytes, digest 8b16211084c62a2673c21d2a574f915b364971d17d1b8d0f2b27ad454b413fb1, expected 12c8361ecf2f9129f1034f60330535831b6a9d585d3a087608583f70039d3677
-
 ---- seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check stdout ----
 
-thread 'seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check' (1026749) panicked at web/tests/mode_pins.rs:111:40:
+thread 'seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check' (3956413) panicked at web/tests/mode_pins.rs:111:40:
 called `Result::unwrap()` on an `Err` value: "reader needs row-gap:4px; in  class=\"e0\""
 
 ---- static_mode_pins_fold_to_the_engines_css_without_release_script stdout ----
 
-thread 'static_mode_pins_fold_to_the_engines_css_without_release_script' (1026755) panicked at web/tests/mode_pins.rs:90:40:
+thread 'static_mode_pins_fold_to_the_engines_css_without_release_script' (3956450) panicked at web/tests/mode_pins.rs:90:40:
 called `Result::unwrap()` on an `Err` value: "reader needs row-gap:8px; in  style=\"flex-direction:column;gap:8px;display:flex;\""
+
+---- repairs::total_pin_publications stdout ----
+
+thread 'repairs::total_pin_publications' (3956279) panicked at web/tests/mode-pins/repairs.rs:108:5:
+total-equal-false: 6269 bytes, digest a83a65d39486cb3e97192b98fe5cf58929fe2a8b6b2b253001a604b6f9131695, expected bd5829b3dac129f8d3f6e1c12ca2f989542e94bffe47d0e64a888287513ca510
+total-equal-true: 46788 bytes, digest 847a43836663c19225ef9b409b2ad478fb80c6ccc9d802c3aa8de045f08e8f73, expected d119158814942ad2d021a5e0b06329c0ea932f79b6a17ba3b47303063b2f3b0f
+total-greater-false: 6267 bytes, digest c2b3d99054d6905f067f7971839f0b079dd7d1042ac16ce208f485794423e011, expected fbb8ced1574a6257e5eb069b3459e756a18c034358890919ca5e7a00b0cb602e
+total-greater-true: 46785 bytes, digest 8b16211084c62a2673c21d2a574f915b364971d17d1b8d0f2b27ad454b413fb1, expected 12c8361ecf2f9129f1034f60330535831b6a9d585d3a087608583f70039d3677
 
 ---- window::window_mode_script_bytes stdout ----
 seeded literal script refused 570 more Brotli bytes
@@ -1189,7 +1014,7 @@ window document fixture=changing-pin development=false brotli=[2426, 2939] delta
 window script fixture=changing-pin development=true literal=(43901, 11884) dynamic=(38861, 10493) brotli_delta=-1391
 window document fixture=changing-pin development=true brotli=[12102, 10714] delta=-1388
 
-thread 'window::window_mode_script_bytes' (1026828) panicked at web/tests/mode-pins/window.rs:120:5:
+thread 'window::window_mode_script_bytes' (3956583) panicked at web/tests/mode-pins/window.rs:120:5:
 window-mode script exceeds its Brotli allowance: [("static", false, "document", 279, 271), ("controls", false, "script", 526, 524), ("changing-pin", false, "document", 513, 505)]
 
 
@@ -1202,20 +1027,20 @@ failures:
     static_mode_pins_fold_to_the_engines_css_without_release_script
     window::window_mode_script_bytes
 
-test result: FAILED. 2 passed; 7 failed; 32 ignored; 0 measured; 0 filtered out; finished in 3.85s
+test result: FAILED. 2 passed; 7 failed; 32 ignored; 0 measured; 0 filtered out; finished in 4.64s
 
 error: test failed, to rerun pass `-p exact-static-web --test mode_pins`
      Running tests/multi_window_1212.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/50765beabc006e49/out/multi_window_1212-50765beabc006e49)
 
 running 7 tests
 
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.62s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.52s
 
      Running tests/native_control_repairs.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/d79f6b841e6a3160/out/native_control_repairs-d79f6b841e6a3160)
 
 running 17 tests
 
-test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.40s
+test result: ok. 17 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.11s
 
 error: 1 target failed:
     `-p exact-static-web --test mode_pins`
@@ -1229,25 +1054,29 @@ warning: function `fmt_css_num` is never used
 
 warning: `exact-static-web` (lib) generated 1 warning
    Compiling exact-static-web v0.1.0 ($WORK/reference/web)
-    Finished `test` profile [unoptimized] target(s) in 5.51s
+    Finished `test` profile [unoptimized] target(s) in 6.21s
      Running tests/native_controls.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/024e42e7d51ee8e6/out/native_controls-024e42e7d51ee8e6)
 
 running 49 tests
 
-test result: ok. 49 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.34s
+test result: ok. 49 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.39s
 
      Running tests/no_evaluation.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/272d6323c4fc2a8b/out/no_evaluation-272d6323c4fc2a8b)
 
 running 3 tests
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.90s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.39s
 
      Running tests/nodes.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/d138c52db5a68ffd/out/nodes-d138c52db5a68ffd)
 
 running 2 tests
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
 warning: function `fmt_css_num` is never used
  --> web/src/css_sheet.rs:9:15
   |
@@ -1258,7 +1087,7 @@ warning: function `fmt_css_num` is never used
 
 warning: `exact-static-web` (lib) generated 1 warning
    Compiling exact-static-web v0.1.0 ($WORK/reference/web)
-    Finished `test` profile [unoptimized] target(s) in 7.37s
+    Finished `test` profile [unoptimized] target(s) in 9.40s
      Running tests/omitted.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/3eb044ba5511cc2c/out/omitted-3eb044ba5511cc2c)
 
 running 21 tests
@@ -1269,13 +1098,13 @@ failures:
 
 ---- release_publications_keep_every_byte stdout ----
 
-thread 'release_publications_keep_every_byte' (1067193) panicked at web/tests/omitted.rs:228:5:
+thread 'release_publications_keep_every_byte' (3992589) panicked at web/tests/omitted.rs:228:5:
 list tracked inputs for apps/apple-gestures
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- release_recorder_changes_only_selected_rows stdout ----
 
-thread 'release_recorder_changes_only_selected_rows' (1068993) panicked at web/tests/omitted.rs:228:5:
+thread 'release_recorder_changes_only_selected_rows' (3994178) panicked at web/tests/omitted.rs:228:5:
 list tracked inputs for apps/web-fixture
 
 
@@ -1283,23 +1112,24 @@ failures:
     release_publications_keep_every_byte
     release_recorder_changes_only_selected_rows
 
-test result: FAILED. 19 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.16s
+test result: FAILED. 19 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.29s
 
 error: test failed, to rerun pass `-p exact-static-web --test omitted`
      Running tests/package_admission.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/827930162ffa2dbb/out/package_admission-827930162ffa2dbb)
 
 running 2 tests
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.13s
 
      Running tests/pages.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/d231cc994d97d8e6/out/pages-d231cc994d97d8e6)
 
 running 5 tests
 
-test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.33s
+test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.05s
 
 error: 1 target failed:
     `-p exact-static-web --test omitted`
+    Blocking waiting for file lock on package cache
 warning: function `fmt_css_num` is never used
  --> web/src/css_sheet.rs:9:15
   |
@@ -1310,7 +1140,7 @@ warning: function `fmt_css_num` is never used
 
 warning: `exact-static-web` (lib) generated 1 warning
    Compiling exact-static-web v0.1.0 ($WORK/reference/web)
-    Finished `test` profile [unoptimized] target(s) in 6.67s
+    Finished `test` profile [unoptimized] target(s) in 7.79s
      Running tests/paint_edits.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/ec37527df855a356/out/paint_edits-ec37527df855a356)
 
 running 14 tests
@@ -1320,7 +1150,7 @@ failures:
 
 ---- accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation stdout ----
 
-thread 'accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation' (1081385) panicked at web/tests/paint_edits/accepted.rs:207:5:
+thread 'accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation' (4007260) panicked at web/tests/paint_edits/accepted.rs:207:5:
 assertion `left == right` failed
   left: String("opacity:0;")
  right: "opacity:-0;"
@@ -1330,14 +1160,14 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation
 
-test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.23s
+test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.71s
 
 error: test failed, to rerun pass `-p exact-static-web --test paint_edits`
      Running tests/pinned_modules.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/ae5918ee1cae4a27/out/pinned_modules-ae5918ee1cae4a27)
 
 running 2 tests
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s
 
      Running tests/products.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/101b7a6ecbb52303/out/products-101b7a6ecbb52303)
 
@@ -1349,13 +1179,13 @@ failures:
 
 ---- products_documents_are_snapshots_without_script stdout ----
 
-thread 'products_documents_are_snapshots_without_script' (1088573) panicked at web/tests/products.rs:152:9:
+thread 'products_documents_are_snapshots_without_script' (4013164) panicked at web/tests/products.rs:152:9:
 products.brotli = 300
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- seeded_products_zero_ceiling stdout ----
 
-thread 'seeded_products_zero_ceiling' (1088895) panicked at web/tests/products.rs:152:9:
+thread 'seeded_products_zero_ceiling' (4013612) panicked at web/tests/products.rs:152:9:
 products.brotli = 300
 
 
@@ -1363,7 +1193,7 @@ failures:
     products_documents_are_snapshots_without_script
     seeded_products_zero_ceiling
 
-test result: FAILED. 8 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.95s
+test result: FAILED. 8 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.86s
 
 error: test failed, to rerun pass `-p exact-static-web --test products`
 error: 2 targets failed:
@@ -1379,7 +1209,7 @@ warning: function `fmt_css_num` is never used
 
 warning: `exact-static-web` (lib) generated 1 warning
    Compiling exact-static-web v0.1.0 ($WORK/reference/web)
-    Finished `test` profile [unoptimized] target(s) in 6.92s
+    Finished `test` profile [unoptimized] target(s) in 6.38s
      Running tests/refusals.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/1be81faf36442839/out/refusals-1be81faf36442839)
 
 running 14 tests
@@ -1408,29 +1238,29 @@ failures:
 
 ---- refused_reply_and_failure_settle_their_work stdout ----
 
-thread 'refused_reply_and_failure_settle_their_work' (1096670) panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$WORK/.tmp90iJUo/resource-both-refused/app.contract"), related: [] }
+thread 'refused_reply_and_failure_settle_their_work' (4020307) panicked at web/tests/support/refusals.rs:799:85:
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$WORK/.tmpzzUQME/resource-both-refused/app.contract"), related: [] }
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- refused_turns_hostless_product stdout ----
 
-thread 'refused_turns_hostless_product' (1097791) panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$WORK/.tmpnqoepU/resource-both-refused/app.contract"), related: [] }
+thread 'refused_turns_hostless_product' (4021782) panicked at web/tests/support/refusals.rs:799:85:
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$WORK/.tmpXzzLrP/resource-both-refused/app.contract"), related: [] }
 
 ---- release_refuses_navigation_with_a_windowed_row_without_a_site stdout ----
 
-thread 'release_refuses_navigation_with_a_windowed_row_without_a_site' (1099742) panicked at web/tests/refusals.rs:189:28:
+thread 'release_refuses_navigation_with_a_windowed_row_without_a_site' (4024452) panicked at web/tests/refusals.rs:189:28:
 missing windowed list refusal: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "property navigationKey needs its structural projection", range: Some(Range { file: "app/app.contract", start: 118, end: 131, line: 8, column: 10 }), lost: Some("No site is published."), expected: None, actual: Some("prop `navigationKey` (binding:1)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
 
 ---- seeded_carrier_without_the_startup_script_refuses_the_routed_case stdout ----
 
-thread 'seeded_carrier_without_the_startup_script_refuses_the_routed_case' (1099766) panicked at web/tests/refusals.rs:71:5:
+thread 'seeded_carrier_without_the_startup_script_refuses_the_routed_case' (4024508) panicked at web/tests/refusals.rs:71:5:
 assertion failed: differences(&refusals::hostless(&payloads)).is_empty()
 
 ---- seeded_short_resource_recovery_leaves_the_reply_pending stdout ----
 
-thread 'seeded_short_resource_recovery_leaves_the_reply_pending' (1100283) panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$WORK/.tmpgE74Nk/resource-both-refused/app.contract"), related: [] }
+thread 'seeded_short_resource_recovery_leaves_the_reply_pending' (4025664) panicked at web/tests/support/refusals.rs:799:85:
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$WORK/.tmpYHdBM0/resource-both-refused/app.contract"), related: [] }
 
 
 failures:
@@ -1440,20 +1270,20 @@ failures:
     seeded_carrier_without_the_startup_script_refuses_the_routed_case
     seeded_short_resource_recovery_leaves_the_reply_pending
 
-test result: FAILED. 7 passed; 5 failed; 2 ignored; 0 measured; 0 filtered out; finished in 5.88s
+test result: FAILED. 7 passed; 5 failed; 2 ignored; 0 measured; 0 filtered out; finished in 7.01s
 
 error: test failed, to rerun pass `-p exact-static-web --test refusals`
      Running tests/reply_mount.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/1fbdc5e36e3bda4b/out/reply_mount-1fbdc5e36e3bda4b)
 
 running 2 tests
 
-test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.56s
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.46s
 
      Running tests/request_retirement_1247.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/2eb33ec69e459223/out/request_retirement_1247-2eb33ec69e459223)
 
 running 1 test
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.46s
 
 error: 1 target failed:
     `-p exact-static-web --test refusals`
@@ -1467,12 +1297,12 @@ warning: function `fmt_css_num` is never used
 
 warning: `exact-static-web` (lib) generated 1 warning
    Compiling exact-static-web v0.1.0 ($WORK/reference/web)
-    Finished `test` profile [unoptimized] target(s) in 6.29s
+    Finished `test` profile [unoptimized] target(s) in 7.48s
      Running tests/resource_reuse.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/a14c0b1b0a2b5bd1/out/resource_reuse-a14c0b1b0a2b5bd1)
 
 running 5 tests
 
-test result: ok. 3 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.09s
+test result: ok. 3 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.10s
 
      Running tests/root.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/8a5d54d53dc9f73f/out/root-8a5d54d53dc9f73f)
 
@@ -1484,7 +1314,7 @@ test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 running 5 tests
 
-test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.23s
+test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.73s
 
 warning: function `fmt_css_num` is never used
  --> web/src/css_sheet.rs:9:15
@@ -1496,12 +1326,12 @@ warning: function `fmt_css_num` is never used
 
 warning: `exact-static-web` (lib) generated 1 warning
    Compiling exact-static-web v0.1.0 ($WORK/reference/web)
-    Finished `test` profile [unoptimized] target(s) in 6.40s
+    Finished `test` profile [unoptimized] target(s) in 8.01s
      Running tests/root-full.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/14fad83b6236547b/out/root_full-14fad83b6236547b)
 
 running 2 tests
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.46s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.96s
 
      Running tests/root-markup.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/76deef42dca22ada/out/root_markup-76deef42dca22ada)
 
@@ -1513,7 +1343,7 @@ test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 running 1 test
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.23s
 
 warning: function `fmt_css_num` is never used
  --> web/src/css_sheet.rs:9:15
@@ -1525,18 +1355,18 @@ warning: function `fmt_css_num` is never used
 
 warning: `exact-static-web` (lib) generated 1 warning
    Compiling exact-static-web v0.1.0 ($WORK/reference/web)
-    Finished `test` profile [unoptimized] target(s) in 7.14s
+    Finished `test` profile [unoptimized] target(s) in 7.42s
      Running tests/root-repeat.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/aecbc95dbcaf5f96/out/root_repeat-aecbc95dbcaf5f96)
 
 running 1 test
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.11s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
 
      Running tests/root-route.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/b5707903d5e7997c/out/root_route-b5707903d5e7997c)
 
 running 1 test
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.49s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.48s
 
      Running tests/root-static.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/8dce357129b8a231/out/root_static-8dce357129b8a231)
 
@@ -1547,7 +1377,7 @@ failures:
 
 ---- words_beside_live_fixture_reports_resource_reason_and_keeps_bytes stdout ----
 
-thread 'words_beside_live_fixture_reports_resource_reason_and_keeps_bytes' (1124580) panicked at web/tests/root-static.rs:251:13:
+thread 'words_beside_live_fixture_reports_resource_reason_and_keeps_bytes' (4066298) panicked at web/tests/root-static.rs:251:13:
 index.html.brotli=3055/3054
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -1555,7 +1385,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     words_beside_live_fixture_reports_resource_reason_and_keeps_bytes
 
-test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.85s
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.91s
 
 error: test failed, to rerun pass `-p exact-static-web --test root-static`
 error: 1 target failed:
@@ -1570,24 +1400,24 @@ warning: function `fmt_css_num` is never used
 
 warning: `exact-static-web` (lib) generated 1 warning
    Compiling exact-static-web v0.1.0 ($WORK/reference/web)
-    Finished `test` profile [unoptimized] target(s) in 7.69s
+    Finished `test` profile [unoptimized] target(s) in 7.17s
      Running tests/root-submit.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/2249bbe7aa1ee3fa/out/root_submit-2249bbe7aa1ee3fa)
 
 running 1 test
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.12s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s
 
      Running tests/root_height.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/b386f5da25c5eede/out/root_height-b386f5da25c5eede)
 
 running 5 tests
 
-test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.78s
+test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.48s
 
      Running tests/route_conformance.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/daf0b194bb0c4c42/out/route_conformance-daf0b194bb0c4c42)
 
 running 1 test
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.79s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.85s
 
 warning: function `fmt_css_num` is never used
  --> web/src/css_sheet.rs:9:15
@@ -1599,7 +1429,7 @@ warning: function `fmt_css_num` is never used
 
 warning: `exact-static-web` (lib) generated 1 warning
    Compiling exact-static-web v0.1.0 ($WORK/reference/web)
-    Finished `test` profile [unoptimized] target(s) in 6.93s
+    Finished `test` profile [unoptimized] target(s) in 6.95s
      Running tests/route_requests.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/6bafa87e9f1ce9cb/out/route_requests-6bafa87e9f1ce9cb)
 
 running 5 tests
@@ -1609,24 +1439,24 @@ failures:
 
 ---- publish_route_requests stdout ----
 
-thread 'publish_route_requests' (1148867) panicked at web/tests/route_requests.rs:292:5:
-$WORK/.tmpqNcpCX/site/control/development index.html raw: 52523 exceeds 51231
-$WORK/.tmpqNcpCX/site/control/development index.html brotli: 15065 exceeds 14659
-$WORK/.tmpqNcpCX/site/control/development protected/index.html raw: 52238 exceeds 50946
-$WORK/.tmpqNcpCX/site/control/development protected/index.html brotli: 15003 exceeds 14627
-$WORK/.tmpqNcpCX/site/control/development routes/1.html raw: 52456 exceeds 51164
-$WORK/.tmpqNcpCX/site/control/development routes/1.html brotli: 15073 exceeds 14661
-$WORK/.tmpqNcpCX/site/shared16/development index.html raw: 64060 exceeds 63509
-$WORK/.tmpqNcpCX/site/shared16/development routes/1.html raw: 64641 exceeds 64090
-$WORK/.tmpqNcpCX/site/controls/development routes/1.html raw: 70980 exceeds 70920
-$WORK/.tmpqNcpCX/site/controls/development routes/1.html brotli: 19011 exceeds 18969
+thread 'publish_route_requests' (4089121) panicked at web/tests/route_requests.rs:292:5:
+$WORK/.tmp5Sg2b2/site/control/development index.html raw: 52523 exceeds 51231
+$WORK/.tmp5Sg2b2/site/control/development index.html brotli: 15065 exceeds 14659
+$WORK/.tmp5Sg2b2/site/control/development protected/index.html raw: 52238 exceeds 50946
+$WORK/.tmp5Sg2b2/site/control/development protected/index.html brotli: 15003 exceeds 14627
+$WORK/.tmp5Sg2b2/site/control/development routes/1.html raw: 52456 exceeds 51164
+$WORK/.tmp5Sg2b2/site/control/development routes/1.html brotli: 15073 exceeds 14661
+$WORK/.tmp5Sg2b2/site/shared16/development index.html raw: 64060 exceeds 63509
+$WORK/.tmp5Sg2b2/site/shared16/development routes/1.html raw: 64641 exceeds 64090
+$WORK/.tmp5Sg2b2/site/controls/development routes/1.html raw: 70980 exceeds 70920
+$WORK/.tmp5Sg2b2/site/controls/development routes/1.html brotli: 19011 exceeds 18969
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 failures:
     publish_route_requests
 
-test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 27.76s
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 31.49s
 
 error: test failed, to rerun pass `-p exact-static-web --test route_requests`
      Running tests/support/routed_items-test.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/54a21163da666111/out/routed_items-54a21163da666111)
@@ -1653,7 +1483,7 @@ warning: function `fmt_css_num` is never used
 
 warning: `exact-static-web` (lib) generated 1 warning
    Compiling exact-static-web v0.1.0 ($WORK/reference/web)
-    Finished `test` profile [unoptimized] target(s) in 6.12s
+    Finished `test` profile [unoptimized] target(s) in 8.77s
      Running tests/row-markup.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/a80c5fef2ee8db53/out/row_markup-a80c5fef2ee8db53)
 
 running 4 tests
@@ -1664,7 +1494,7 @@ test result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; fini
 
 running 17 tests
 
-test result: ok. 15 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 18.74s
+test result: ok. 15 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 21.92s
 
      Running tests/scope_publications.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/db933ce5392e4e47/out/scope_publications-db933ce5392e4e47)
 
@@ -1676,7 +1506,7 @@ failures:
 
 ---- cold_and_prunes_only_route_invariant_guards stdout ----
 
-thread 'cold_and_prunes_only_route_invariant_guards' (1186610) panicked at web/tests/scope_publications.rs:103:5:
+thread 'cold_and_prunes_only_route_invariant_guards' (4138314) panicked at web/tests/scope_publications.rs:103:5:
 assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "`and` was retired in Contract Slate v1 (LLP 1248): write `&&`", range: Some(Range { file: "app.contract", start: 577, end: 580, line: 21, column: 36 }), lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Repair the Contract source at the compiler's range", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
   left: 1
  right: 0
@@ -1684,7 +1514,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- scalar_cold_counter_selects_its_fixed_helper stdout ----
 
-thread 'scalar_cold_counter_selects_its_fixed_helper' (1187845) panicked at web/tests/scope_publications.rs:103:5:
+thread 'scalar_cold_counter_selects_its_fixed_helper' (4139893) panicked at web/tests/scope_publications.rs:103:5:
 assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "`and` was retired in Contract Slate v1 (LLP 1248): write `&&`", range: Some(Range { file: "app.contract", start: 577, end: 580, line: 21, column: 36 }), lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Repair the Contract source at the compiler's range", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
   left: 1
  right: 0
@@ -1694,7 +1524,7 @@ failures:
     cold_and_prunes_only_route_invariant_guards
     scalar_cold_counter_selects_its_fixed_helper
 
-test result: FAILED. 12 passed; 2 failed; 6 ignored; 0 measured; 0 filtered out; finished in 2.31s
+test result: FAILED. 12 passed; 2 failed; 6 ignored; 0 measured; 0 filtered out; finished in 2.46s
 
 error: test failed, to rerun pass `-p exact-static-web --test scope_publications`
 error: 1 target failed:
@@ -1709,24 +1539,24 @@ warning: function `fmt_css_num` is never used
 
 warning: `exact-static-web` (lib) generated 1 warning
    Compiling exact-static-web v0.1.0 ($WORK/reference/web)
-    Finished `test` profile [unoptimized] target(s) in 7.45s
+    Finished `test` profile [unoptimized] target(s) in 9.15s
      Running tests/shadow.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/616fedbc5922f695/out/shadow-616fedbc5922f695)
 
 running 19 tests
 
-test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.12s
+test result: ok. 19 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.31s
 
      Running tests/support/source_state-test.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/1fe3bfeaaa38fea2/out/source_state-1fe3bfeaaa38fea2)
 
 running 17 tests
 
-test result: ok. 9 passed; 0 failed; 8 ignored; 0 measured; 0 filtered out; finished in 4.75s
+test result: ok. 9 passed; 0 failed; 8 ignored; 0 measured; 0 filtered out; finished in 4.70s
 
      Running tests/sources.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/a6d5a8e3c2d2c4ed/out/sources-a6d5a8e3c2d2c4ed)
 
 running 13 tests
 
-test result: ok. 5 passed; 0 failed; 8 ignored; 0 measured; 0 filtered out; finished in 1.28s
+test result: ok. 5 passed; 0 failed; 8 ignored; 0 measured; 0 filtered out; finished in 1.13s
 
 warning: function `fmt_css_num` is never used
  --> web/src/css_sheet.rs:9:15
@@ -1738,12 +1568,12 @@ warning: function `fmt_css_num` is never used
 
 warning: `exact-static-web` (lib) generated 1 warning
    Compiling exact-static-web v0.1.0 ($WORK/reference/web)
-    Finished `test` profile [unoptimized] target(s) in 6.61s
+    Finished `test` profile [unoptimized] target(s) in 7.96s
      Running tests/support/sources-requests-test.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/7893aee4a3d89aad/out/sources_requests-7893aee4a3d89aad)
 
 running 30 tests
 
-test result: ok. 17 passed; 0 failed; 13 ignored; 0 measured; 0 filtered out; finished in 4.20s
+test result: ok. 17 passed; 0 failed; 13 ignored; 0 measured; 0 filtered out; finished in 5.70s
 
      Running tests/sources-status.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/bf2e9aae798fb9b6/out/sources_status-bf2e9aae798fb9b6)
 
@@ -1755,8 +1585,10 @@ test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; fini
 
 running 2 tests
 
-test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.12s
+test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.20s
 
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
 warning: function `fmt_css_num` is never used
  --> web/src/css_sheet.rs:9:15
   |
@@ -1767,12 +1599,12 @@ warning: function `fmt_css_num` is never used
 
 warning: `exact-static-web` (lib) generated 1 warning
    Compiling exact-static-web v0.1.0 ($WORK/reference/web)
-    Finished `test` profile [unoptimized] target(s) in 5.33s
+    Finished `test` profile [unoptimized] target(s) in 5.74s
      Running tests/static_data_pages.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/01ebc1120fa0942e/out/static_data_pages-01ebc1120fa0942e)
 
 running 13 tests
 
-test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.34s
+test result: ok. 13 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.44s
 
      Running tests/token_edits.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/7f7db7896448566f/out/token_edits-7f7db7896448566f)
 
@@ -1783,7 +1615,7 @@ failures:
 
 ---- resident_publications_select_optional_paint_helpers stdout ----
 
-thread 'resident_publications_select_optional_paint_helpers' (1220054) panicked at web/tests/token_edits.rs:463:9:
+thread 'resident_publications_select_optional_paint_helpers' (4177168) panicked at web/tests/token_edits.rs:463:9:
 assertion `left == right` failed: text: resident edit helper
   left: 0
  right: 1
@@ -1793,14 +1625,14 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     resident_publications_select_optional_paint_helpers
 
-test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 38.98s
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 40.07s
 
 error: test failed, to rerun pass `-p exact-static-web --test token_edits`
      Running tests/token_shape.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/28ca31d44d7b5c58/out/token_shape-28ca31d44d7b5c58)
 
 running 3 tests
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.20s
 
 error: 1 target failed:
     `-p exact-static-web --test token_edits`
@@ -1814,12 +1646,12 @@ warning: function `fmt_css_num` is never used
 
 warning: `exact-static-web` (lib) generated 1 warning
    Compiling exact-static-web v0.1.0 ($WORK/reference/web)
-    Finished `test` profile [unoptimized] target(s) in 5.18s
+    Finished `test` profile [unoptimized] target(s) in 4.91s
      Running tests/turn.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/2172bb45e700a4a2/out/turn-2172bb45e700a4a2)
 
 running 4 tests
 
-test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.01s
+test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.00s
 
      Running tests/turn-correctness.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/ad02bcdc47e43948/out/turn_correctness-ad02bcdc47e43948)
 
@@ -1830,7 +1662,7 @@ failures:
 
 ---- covered_members_fixture_publishes stdout ----
 
-thread 'covered_members_fixture_publishes' (1254998) panicked at web/tests/turn-correctness.rs:674:5:
+thread 'covered_members_fixture_publishes' (21027) panicked at web/tests/turn-correctness.rs:674:5:
 member-deep-tab-release: script 1 uses 13022 B Brotli, limit 12998 B
 member-deep-tab-release: digest fbe4ad95354df3d04483193a84fb0064108695bd724dca0971a41ead1609dd57 differs from the recorded membership publication ac9da621b75a57d4a89df8f84f8ae256808482576fb672729de7b73f0122c745
 member-deep-stack-release: digest 77166f82fa0abf91be37cdb920c5ba40726bb880e04cd3190fbd226f73b1fea5 differs from the recorded membership publication 685074a6b781f875081915a89c5fc3da23345723cad8ebbd106350ee4f2e366a
@@ -1913,7 +1745,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     covered_members_fixture_publishes
 
-test result: FAILED. 18 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 33.60s
+test result: FAILED. 18 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 34.84s
 
 error: test failed, to rerun pass `-p exact-static-web --test turn-correctness`
      Running tests/turn-journey.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/9cdf848dcbc6d58d/out/turn_journey-9cdf848dcbc6d58d)
@@ -1921,7 +1753,7 @@ error: test failed, to rerun pass `-p exact-static-web --test turn-correctness`
 running 9 tests
 test delivery_startup_publications has been running for over 60 seconds
 
-test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 103.22s
+test result: ok. 9 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 99.42s
 
 error: 1 target failed:
     `-p exact-static-web --test turn-correctness`
@@ -1935,18 +1767,18 @@ warning: function `fmt_css_num` is never used
 
 warning: `exact-static-web` (lib) generated 1 warning
    Compiling exact-static-web v0.1.0 ($WORK/reference/web)
-    Finished `test` profile [unoptimized] target(s) in 4.43s
+    Finished `test` profile [unoptimized] target(s) in 5.19s
      Running tests/tx_split_adoption.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/efe4f4a2a32707e1/out/tx_split_adoption-efe4f4a2a32707e1)
 
 running 2 tests
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.61s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.51s
 
      Running tests/value_projections.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/428d690d87d0f28e/out/value_projections-428d690d87d0f28e)
 
 running 3 tests
 
-test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s
+test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
 
      Running tests/viewport.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/b0fbedac06b899c6/out/viewport-b0fbedac06b899c6)
 
@@ -1970,7 +1802,7 @@ VIEWPORT_BYTES pointer_style: raw=1132 brotli=287
 VIEWPORT_BYTES pointer_eight: raw=16978 brotli=4577
 VIEWPORT_BYTE_SEEDS pointer_eight: raw-only=20577 Brotli-only=17076; deleting either comparison refuses
 
-thread 'viewport_bytes_and_seeded_growth' (1364767) panicked at web/tests/viewport.rs:223:5:
+thread 'viewport_bytes_and_seeded_growth' (121580) panicked at web/tests/viewport.rs:223:5:
 pointer_style: measured bytes exceed their row
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -1978,7 +1810,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     viewport_bytes_and_seeded_growth
 
-test result: FAILED. 11 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 54.90s
+test result: FAILED. 11 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 46.59s
 
 error: test failed, to rerun pass `-p exact-static-web --test viewport`
 error: 1 target failed:
@@ -1993,18 +1825,18 @@ warning: function `fmt_css_num` is never used
 
 warning: `exact-static-web` (lib) generated 1 warning
    Compiling exact-static-web v0.1.0 ($WORK/reference/web)
-    Finished `test` profile [unoptimized] target(s) in 3.40s
+    Finished `test` profile [unoptimized] target(s) in 3.21s
      Running tests/viewport_copies.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/2b947ca9e4258b25/out/viewport_copies-2b947ca9e4258b25)
 
 running 1 test
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 24.43s
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.01s
 
      Running tests/support/wprops-test.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/2051535e5f62851b/out/wprops-2051535e5f62851b)
 
 running 21 tests
 
-test result: ok. 16 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 0.61s
+test result: ok. 16 passed; 0 failed; 5 ignored; 0 measured; 0 filtered out; finished in 0.62s
 
 warning: function `fmt_css_num` is never used
  --> web/src/css_sheet.rs:9:15
@@ -2015,7 +1847,7 @@ warning: function `fmt_css_num` is never used
   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
 
 warning: `exact-static-web` (lib) generated 1 warning
-    Finished `test` profile [unoptimized] target(s) in 0.36s
+    Finished `test` profile [unoptimized] target(s) in 0.38s
    Doc-tests exact_static_web
 
 running 1 test

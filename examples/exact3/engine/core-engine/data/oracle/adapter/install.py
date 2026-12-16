@@ -50,14 +50,17 @@ def install(package):
     a=code.index('    /// Deliver each committed clipboard')
     b=code.index('    fn session_deadline',a)
     end=code.index('    /// Window activation')
-    code=code[:a]+(here/'messages.rs').read_text()+code[b:end]+(here/'facts.rs').read_text()+(here/'pool.rs').read_text()
-    # Data-free delivery always has the same verdict, including replay.
-    for disabled in ('ce_deliver_reply(false,false,0,0,0,false)',
-                     'ce_deliver_reply_unlanded(false)',
-                     'ce_deliver_reply(false,false,0,0,0,false)'):
-        old='        Verdict::UnknownCapability\n    }'
-        assert old in code
-        code=code.replace(old,'        Verdict::ALL[ce_bindings::'+disabled+'.unwrap() as usize]\n    }',1)
+    facts=(here/'facts.rs').read_text()
+    # The current lead replaces the whole callback tail after installing
+    # state and data. Preserve its insertion point until that splice retires.
+    landed=here.parents[2]/'oracle/adapter/landed.py'
+    anchor='        update(&mut next);'
+    if 'ce_record(' in (src/'journal.rs').read_text() and landed.exists() and anchor in landed.read_text():
+        i=facts.index('        let mut job=')
+        j=facts.index('\n    }',i)
+        old=code.index(anchor)
+        facts=facts[:i]+code[old:code.index('\n    }',old)]+facts[j:]
+    code=code[:a]+(here/'messages.rs').read_text()+code[b:end]+facts+(here/'pool.rs').read_text()
     code=code.replace('        Verdict::Dropped\n    }','        Verdict::ALL[ce_bindings::ce_set_surface_record(false,false,0,0,0).unwrap() as usize]\n    }',1)
     data.write_text(code)
     state=src/'state.rs'
@@ -194,8 +197,6 @@ fn ce_due_tag(d:exact_core_plan::Due)->u32{
     splice('        Capability {\n            record,','\n    }', """        let mut words=[0;4];
         assert_eq!(ce_bindings::ce_capability_info(record.ticket(),info.session,info.generation,&mut words).unwrap(),0);
         Capability{record,words,stamp}""")
-    splice('        Err(if cap.info.session', '\n    }', """        let v=ce_bindings::ce_data_path_check_reply_admitted(false,self.view.scene.session(),cap.info().session,false,false,false,0).unwrap();
-        Err(Verdict::ALL[v as usize])""")
     splice('        let cancelled = self', '        if let Some(store)', """        if !ce_bindings::ce_data_path_cancelled_work(true,self.session.is_some()).unwrap(){return Vec::new()}
         let cancelled=self.session.as_mut().unwrap().take_cancelled();
 """)
@@ -204,7 +205,8 @@ fn ce_due_tag(d:exact_core_plan::Due)->u32{
     code=code.replace('let forbids_keep = http && exact_core_plan::kept::forbids_keep(&resp_headers);',
                       'let (forbids_keep,_,new_etag,new_modified)=header_fields(&resp_headers);')
     code=code.replace('exact_core_plan::kept::extract_validators(&resp_headers)', '(new_etag,new_modified)')
-    data.write_text(code)
+    from . import seams
+    data.write_text(seams.turns(seams.dispatch(code)))
 
 def witness(package):
     # ABI output stays byte-for-byte unchanged in a separate module.
@@ -213,7 +215,8 @@ def witness(package):
     generated=abi/'lib.rs'
     code=generated.read_text()
     (abi/'archive.rs').write_text(code)
-    body='mod archive;\nuse archive::{LaserError,CeSpan};\n'+(here/'witness.rs').read_text()
+    types=','.join(re.findall(r'^pub struct (Ce\w+) ',code,re.M))
+    body='mod archive;\npub use archive::{LaserError,'+types+'};\n'+(here/'witness.rs').read_text()
     for signature,name,args in re.findall(r'^(pub fn (c[ed]_\w+)\(([^)]*)\) -> Result<[^>]+>) \{',code,re.M):
         actual=','.join(x.split(':')[0].strip() for x in args.split(','))
         body+=f'''

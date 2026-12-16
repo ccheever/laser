@@ -1,0 +1,144 @@
+from "candidate.lsrk" import CeProjectionRank
+
+// Parent numbering supplies mounted IDs and two bits per proposed child.
+// Bit zero denotes a changed subtree, bit one a new mount. In the old
+// list, a separate byte authorizes retirement. Trim first so neither
+// unchanged end participates in the weighted subsequence.
+fn ce_projection_old_place(index: Arena[CeProjectionRank], node: u32) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=index.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if index.at(mid).major<as_u64(node): lo=mid+1
+		else: hi=mid
+	if lo==index.len or index.at(lo).major!=as_u64(node): return 0
+	return index.at(lo).ordinal+1
+
+// Emit half-open ranges (old start,old end,new start,new end) into
+// the original lists. The caller supplies scratch, all contents are
+// private until the returned count is valid.
+@export_abi
+pub fn ce_projection_gaps(old,new: Slice[u32], retired,facts: Slice[u8], force: bool, edit places: Slice[u32], edit weights: Slice[u64], edit stay: Slice[u8], edit gaps: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if retired.len!=old.len or facts.len!=new.len: return 4294967295
+	let common=ce_projection_structure(old:, new:)
+	let start=as_u32(common)
+	let tail=as_u32(common>>32)
+	let gone=old.len-start-tail
+	let came=new.len-start-tail
+	if places.len<came or weights.len<came or stay.len<came: return 4294967295
+	var index: Arena[CeProjectionRank]=arena_new(0)
+	var moved: Arena[u8]=arena_new(0)
+	for i in 0..<gone:
+		if not index.push(CeProjectionRank(major: as_u64(old[start+i]), minor: 0, ordinal: i)): return 4294967295
+		if not moved.push(0): return 4294967295
+	ce_projection_rank(edit rows: index)
+	for i in 0..<came:
+		let tag=facts[start+i]
+		let pos=ce_projection_old_place(index:,node: new[start+i])
+		if pos==0:
+			if (tag&2)==0: return 4294967295
+		else:
+			if moved.at(pos-1)!=0: return 4294967295
+			moved[pos-1]=1
+		places[i]=pos
+		weights[i]=1
+		if (tag&1)!=0: weights[i]=1+as_u64(came)
+	for i in 0..<gone:
+		if moved.at(i)==0 and retired[start+i]==0: return 4294967295
+	if ce_projection_stays(n: gone, places: places.take(came), weights: weights.take(came), edit keep: stay)!=0: return 4294967295
+	var a=start
+	var b=start
+	var n: u32=0
+	var i: u32=0
+	while true:
+		var before=start+gone
+		if i<came:
+			if force or stay[i]==0:
+				i+=1
+				continue
+			before=start+places[i]-1
+		let after=start+i
+		if a!=before or b!=after:
+			if n>=gaps.len/4: return 4294967295
+			gaps[n*4]=a
+			gaps[n*4+1]=before
+			gaps[n*4+2]=b
+			gaps[n*4+3]=after
+			n+=1
+		if i==came: break
+		a=before+1
+		b=after+1
+		i+=1
+	return n
+
+// One parent event at its held index and one event per created subtree
+// at its insertion point. At an equal boundary, deeper insertions come
+// first. A parent's own visit follows insertions at that boundary.
+record CeProjectionEvent:
+	run: u32
+	splice: u32
+	child: u32
+
+@export_abi
+pub fn ce_projection_schedule(parents,depths,runs,splices: Slice[u32], created: Slice[u8], edit spans: Slice[u32], edit order: Slice[u32], edit events: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if parents.len!=depths.len or parents.len!=runs.len or splices.len%3!=0: return 4294967295
+	let count=splices.len/3
+	if order.len<count or spans.len!=splices.len: return 4294967295
+	var boundaries: Arena[CeProjectionRank]=arena_new(0)
+	var ranks: Arena[CeProjectionRank]=arena_new(0)
+	var work: Arena[CeProjectionEvent]=arena_new(0)
+	var slot: u32=0
+	var part: u32=0
+	for r in 0..<parents.len:
+		let height=4294967295-depths[r]
+		if not ranks.push(CeProjectionRank(major: as_u64(parents[r])*2+1, minor: 0, ordinal: work.len)): return 4294967295
+		if not work.push(CeProjectionEvent(run: r, splice: 0, child: 0)): return 4294967295
+		if runs[r]>count-slot: return 4294967295
+		for s in 0..<runs[r]:
+			let at=splices[3*slot]
+			let width=splices[3*slot+2]
+			if not boundaries.push(CeProjectionRank(major: as_u64(at), minor: as_u64(height), ordinal: slot)): return 4294967295
+			if width>created.len-part: return 4294967295
+			for j in 0..<width:
+				if created[part+j]==0: continue
+				let key=(as_u64(height)<<32)|as_u64(j+1)
+				if not ranks.push(CeProjectionRank(major: as_u64(at)*2, minor: key, ordinal: work.len)): return 4294967295
+				if not work.push(CeProjectionEvent(run: r, splice: s, child: j+1)): return 4294967295
+			part+=width
+			slot+=1
+	if slot!=count or part!=created.len or events.len/3<work.len: return 4294967295
+	ce_projection_rank(edit rows: boundaries)
+	for i in 0..<count:
+		let boundary=boundaries.at(i)
+		order[i]=boundary.ordinal
+		spans[i*3]=as_u32(boundary.major)
+		spans[i*3+1]=4294967295-as_u32(boundary.minor)
+		spans[i*3+2]=splices[boundary.ordinal*3+1]
+	if not ce_projection_spans(spans:,parents:): return 4294967295
+	ce_projection_rank(edit rows: ranks)
+	for i in 0..<ranks.len:
+		let entry=work.at(ranks.at(i).ordinal)
+		events[i*3]=entry.run
+		events[i*3+1]=entry.splice
+		events[i*3+2]=entry.child
+	return work.len
+
+// Retirement keys and numbers stay paired while the held index sets
+// the order. No assumptions about monotone slot allocation.
+@export_abi
+pub fn ce_projection_retire_order(positions: Slice[u32], edit order: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	return ce_projection_retire_page(positions:, budget: 0, edit order:)
+
+fn ce_projection_retire_page(positions: Slice[u32], budget: u32, edit order: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if order.len<positions.len: return false
+	var ranks: Arena[CeProjectionRank]=arena_new(budget)
+	for i in 0..<positions.len:
+		if not ranks.push(CeProjectionRank(major: as_u64(positions[i]), minor: 0, ordinal: i)): return false
+	ce_projection_rank(edit rows: ranks)
+	for i in 0..<ranks.len: order[i]=ranks.at(i).ordinal
+	return true

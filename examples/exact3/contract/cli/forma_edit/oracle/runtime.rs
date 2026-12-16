@@ -19,6 +19,9 @@ out!(params(&app,"x.forma").list[0].from_design);
 let p=line_of(&serde_json::json!({"component":"C","name":"one","kind":"length","default":"0"})).unwrap();
 let t="component C\n  view\n    column\n";
 out!(p,add(t,&p),remove(t,"C","one"));
+let q=line_of(&serde_json::json!({"component":"C","name":"two","kind":"length","default":"0","attrs":{"priority":2,"range":"0..10","label":"Two","control":"slider"}})).unwrap();
+out!(q,add(t,&q),remove(&add(t,&p).unwrap(),"C","one"));
+out!(line_of(&serde_json::json!({"component":"C","name":"2","kind":"length","default":"0"})));
 // MODULE contract
 let a="style S\n  color=\"red\"\n";
 let b="style S\n  color=\"blue\"\n";
@@ -26,6 +29,7 @@ let op=split(&json!([{"op":"set-state","style":"S","state":"hover","row":"opacit
 out!(string_literal("a\"b"),depth("a ( b ("),restore(b,&inverse(a,b)),file_diff("a",a,b));
 out!(split(&json!([{"op":"remove-param","component":"C","name":"x"}])),state_edit(a,&op));
 out!(file_of(None,&op,&[("f.contract".into(),a.into())]),files(vec![(None,op)],&[("f.contract".into(),a.into(),"hash".into())]));
+out!(split(&json!([{"op":"add-param","component":"C","name":"two","kind":"length","default":"0","attrs":{"priority":2,"range":"0..10"}}])));
 let last=std::cell::RefCell::new(vec!["dropped".into()]);
 let root=std::path::Path::new(env!("CARGO_MANIFEST_DIR"));
 out!(owned_kept(root,(vec!["src".into(),"Cargo.toml".into(),"absent".into()],true),&last));
@@ -65,6 +69,15 @@ let req=json!({"pairs":[{"file":"f.contract","before":a,"after":b}]});
 let k=("S".into(),"hover".into(),"opacity".into());
 out!(compare(&req),revert_plan(&req,&[("f.contract".into(),b.into(),"digest".into())]));
 out!(overlap("border","border-left"),scan("x=( //"),commented("style S\n  :hover\n    opacity=0.3 // keep\n",&k,&[k.clone()]));
+for (previous,next) in [
+    ("style S\n  :hover\n    opacity=0\n","style S\n  :hover\n    opacity=-0\n"),
+    (a,"style S\n  :hover\n    opacity=-\n      1\n"),
+    (a,"// changed\nstyle S\n  :hover\n    opacity=0.3\n"),
+    ("style S\n  :hover\n    border=\"a\"\n    border-left=\"b\"\n","style S\n  :hover\n    border-left=\"b\"\n    border=\"a\"\n"),
+] {
+    let pair=json!({"pairs":[{"file":"f.contract","before":previous,"after":next}]});
+    out!(compare(&pair),revert_plan(&pair,&[("f.contract".into(),next.into(),"d".into())]));
+}
 let old="forma x\n\ntheme\n  a = 1px\n";
 let new="forma x\n\ntheme\n  a = 2px\n";
 let change=json!({"pairs":[{"file":"x.forma","before":old,"after":new}]});

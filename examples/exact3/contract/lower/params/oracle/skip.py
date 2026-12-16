@@ -26,6 +26,11 @@ def required(adapter):
 
 
 altered={
+    "cl_motion_rows":"out_ret = 0;",
+    "cl_params_parts":"out_ret = 0;",
+    "cl_params_publish":"if !bodies.is_empty() { bodies[0]=u32::MAX; }",
+    "cl_var_tokens_scan":"out_ret = 0;",
+    "cl_params_file":"if !present.is_empty() { present[0] ^= 1; }",
     "cl_motion_design":"out_ret ^= 1;",
     "cl_motion_order":"if out_ret > 0 { out_ret -= 1; }",
     "cl_params_styles":"owners[0] ^= 1;",

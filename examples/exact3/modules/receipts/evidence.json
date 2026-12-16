@@ -110,231 +110,231 @@
     },
     "scan_expansion": {
       "source_sha256": "3e3fda38e121d5a80b44b336fa73e8eb1670efd681022df0ee4a0956637fd9c2",
-      "adapter_ms": 9954,
+      "adapter_ms": 8569,
       "answer_bytes": 4561666650,
       "full": true,
       "item_bytes": 1048576,
       "leaks": 4350,
-      "rust_ms": 1425,
+      "rust_ms": 1389,
       "symbols": 1450
     },
     "scaling": {
       "source_sha256": "bbed6da21f145474a8e7b86f196c288e0e2903b33fa45cdb4372cecf74d7e506",
       "samples": [
         {
-          "adapter_ns": 94000,
+          "adapter_ns": 75250,
           "items": 2000,
           "pairs_ns": [
             [
-              42167,
-              97291
+              38083,
+              78125
             ],
             [
-              42167,
-              94458
+              38667,
+              75250
             ],
             [
-              42875,
-              93958
+              38834,
+              74417
             ],
             [
-              42875,
-              95375
+              37875,
+              76750
             ],
             [
-              42750,
-              93792
+              38041,
+              75792
             ],
             [
-              43041,
-              94000
+              38750,
+              74584
             ],
             [
-              42792,
-              93792
+              37542,
+              74833
             ]
           ],
-          "rust_ns": 42792,
+          "rust_ns": 38083,
           "workload": "clean"
         },
         {
-          "adapter_ns": 888500,
+          "adapter_ns": 781333,
           "items": 20000,
           "pairs_ns": [
             [
-              426792,
-              829750
+              335333,
+              824292
             ],
             [
-              429500,
-              827833
+              336500,
+              769666
             ],
             [
-              4272916,
-              902167
+              335292,
+              802250
             ],
             [
-              425250,
-              889333
+              335666,
+              932625
             ],
             [
-              375042,
-              888125
+              491583,
+              781333
             ],
             [
-              525583,
-              888500
+              337375,
+              765583
             ],
             [
-              348958,
-              897875
+              335916,
+              773792
             ]
           ],
-          "rust_ns": 426792,
+          "rust_ns": 335916,
           "workload": "clean"
         },
         {
-          "adapter_ns": 2579792,
+          "adapter_ns": 2607167,
           "items": 60000,
           "pairs_ns": [
             [
-              1575416,
-              2498542
+              986000,
+              4364833
             ],
             [
-              1285167,
-              2647125
+              1343208,
+              2596875
             ],
             [
-              1099917,
-              2643666
+              1354667,
+              2360000
             ],
             [
-              1071708,
-              2583875
+              1007583,
+              2607167
             ],
             [
-              1070208,
-              2579792
+              1006375,
+              2411541
             ],
             [
-              1375959,
-              2522334
+              1036792,
+              3049417
             ],
             [
-              1723250,
-              2491208
+              1014250,
+              2920958
             ]
           ],
-          "rust_ns": 1285167,
+          "rust_ns": 1014250,
           "workload": "clean"
         },
         {
-          "adapter_ns": 2039750,
+          "adapter_ns": 1238417,
           "items": 4000,
           "pairs_ns": [
             [
-              1110208,
-              4828833
+              881750,
+              1401333
             ],
             [
-              1800250,
-              2058000
+              1384000,
+              1238417
             ],
             [
-              935958,
-              1259916
+              790958,
+              1159666
             ],
             [
-              816958,
-              1187209
+              769292,
+              1143625
             ],
             [
-              816042,
-              4855041
+              765084,
+              1587417
             ],
             [
-              5951083,
-              1466709
+              768084,
+              1342000
             ],
             [
-              845583,
-              2039750
+              762750,
+              1181000
             ]
           ],
-          "rust_ns": 935958,
+          "rust_ns": 769292,
           "workload": "leaks"
         },
         {
-          "adapter_ns": 1033292,
+          "adapter_ns": 786417,
           "items": 2000,
           "pairs_ns": [
             [
-              79375,
-              2845042
+              56917,
+              786417
             ],
             [
-              97334,
-              1033292
+              58291,
+              774375
             ],
             [
-              86625,
-              3779250
+              52750,
+              764041
             ],
             [
-              80500,
-              919833
+              61250,
+              767875
             ],
             [
-              361792,
-              1725791
+              55625,
+              1424584
             ],
             [
-              1300208,
-              903833
+              118834,
+              1329667
             ],
             [
-              65333,
-              863250
+              59250,
+              905250
             ]
           ],
-          "rust_ns": 86625,
+          "rust_ns": 58291,
           "workload": "extras"
         },
         {
-          "adapter_ns": 13778792,
+          "adapter_ns": 7720958,
           "items": 10000,
           "pairs_ns": [
             [
-              356209,
-              11318167
+              255791,
+              8283333
             ],
             [
-              332667,
-              11700166
+              297709,
+              9248459
             ],
             [
-              2886958,
-              14330583
+              298541,
+              9028333
             ],
             [
-              327292,
-              13503084
+              260792,
+              7650000
             ],
             [
-              316750,
-              13778792
+              244167,
+              7551208
             ],
             [
-              282333,
-              17425708
+              253125,
+              7351958
             ],
             [
-              267292,
-              26390417
+              248625,
+              7720958
             ]
           ],
-          "rust_ns": 327292,
+          "rust_ns": 255791,
           "workload": "extras"
         }
       ]
@@ -361,15 +361,15 @@
     "crate_ignored": [],
     "dependent": [
       "tests::android_destroy_cancels_every_posted_tag_and_fences_in_flight_alarms",
+      "tests::seeded_refuses_invalid_triggers_bad_vapid_and_post_destroy_calls",
       "tests::android_manifest_declares_the_kotlin_delivery_receiver_unexported",
       "tests::seeded_tap_url_bypass_and_malformed_urls_are_refused",
       "tests::ios_router_join_leave_and_delegate_install_run_on_the_main_actor",
-      "tests::seeded_refuses_invalid_triggers_bad_vapid_and_post_destroy_calls",
       "tests::local_only_links_zero_push_entitlements_and_remote_tap_without_navigate_is_preserved",
       "tests::local_slice_ships_its_receiver_manifest_into_the_assembled_app_manifest",
       "tests::regression_tap_url_encoded_traversal_ipv6_ports_and_fifo_wake_order",
-      "tests::a_waiter_cancelled_or_destroyed_after_its_lease_is_granted_frees_the_lease",
       "tests::queued_calls_resume_once_cancel_cleanly_and_push_is_refused_in_real_host",
+      "tests::a_waiter_cancelled_or_destroyed_after_its_lease_is_granted_frees_the_lease",
       "tests::native_local_reminders_trace_parity_two_session_isolation_and_tap_to_url",
       "tests::e7_hostless_digests_codegen_conformance_and_declared_only_honesty_for_local_slice"
     ],

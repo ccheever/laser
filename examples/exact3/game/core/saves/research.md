@@ -1,5 +1,69 @@
 # Saves port study
 
+## Registration, argument wire values, directories and hierarchy
+
+On 3214567e the [standalone builds](oracle/imports.sh) import
+registration, rebuild, pending and argwire from the lead's shared
+directory. The lead generates the two Game Data siblings entirely
+from K. The Core join takes each provider once through its existing
+manifest. The group join uses the same internal projection. Each
+native test command names one entry and requires a successful exit
+and a positive parity count. All three drivers also execute in Wasm.
+
+[Registration](active.lsrk) accepts a compiled candidate layout only
+after comparing the retained rate, page size, list count, IDs and
+member counts. A zero result selects the game's open registration.
+A failed write has a separate sentinel. The adapter obtains the
+candidate from the active game. It uses K's encoded bytes directly
+on save and converts the expected wire shape into a typed Shape
+on load, restoring the names omitted from the wire. Migration keeps
+the saved shape as the starting point and the registered shape as the
+destination. The typed transforms remain attached to their own steps.
+The probe compares an empty-argument scene with a hierarchy and a
+boolean game with a resource and a queued argument against stock Rust.
+The scratch binding uses caller locations to isolate registration
+calls originating in migration.rs. Skipping one returns Fail(57902).
+Replacing the boolean shape with a byte shape changes only the
+reported load from accepted to refused in that probe.
+
+[Scalar codecs](scalar.lsrk) run on the registered Rust type. A shape
+alone cannot identify a custom normalizing decoder. The adapter
+converts the decoded bits into a typed value and the reason into
+the static DecodeError label. Encoding handles the primitive type
+of the value itself. The generic game supplies all other encodings.
+An already erased Calls passed by another group retains its original
+decoder. No game identifier comes from untrusted input.
+
+[Events](directories.lsrk) validates structure and separates queue
+and held move batches. Each nonzero token holds the start and length
+of one event inside its immutable loan. Both the original and the
+detached copy die before the loan ends. The emitted prefix comes
+from gc_pending_at with tick, player, kind, contact and view restored
+from the row. Payload spans, generations and directory positions
+never appear as tokens in the output. Old layouts retain their exact
+load span. Events canonicalizes the save layout and drops idle move
+and anchor extensions. The typed Pending reader still supplies the
+private fields and the original diagnostic for malformed input.
+
+For rebuilding, the detached world supplies checked Links entities
+and their parent presence in store order. K selects the membership
+column and returns committed entity keys. Replacing the result with
+a refusal aborts loading. The Tree walk and typed pose and matrix
+frames are private. Their existing callbacks still run, including
+the query-only Transform fallback. The adapter cannot synthesize
+indices into an arena it cannot borrow.
+
+The [generated comparisons](oracle/loans.rs) add one million trials
+each for closed registration, membership, scalar encoding, scalar
+decoding with exact diagnostics, and event batches. The first
+mutation sample missed refusal fields and changes to contact fields.
+The final tests inspect all refusal fields, reject trailing data,
+exercise a short directory reservation and check held and slotted
+pointer bytes plus press and anchor extensions. The final 96 edits
+produced 91 refusals. The five remaining edits affect three fields
+unused by membership or two unreachable bounds failures. The
+[equivalence table](mutation-survivors.tsv) records those invariants.
+
 ## Shared arguments and resource claims
 
 The save path uses the lead's [arguments](../shared/arguments.lsrk) and

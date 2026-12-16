@@ -1,0 +1,15 @@
+fn cl_anatomy_test_viewport(data, scope, held, returns: Slice[u8], want: u32) -> bool:
+  facets fuel
+  var nodes: FixedArray[u32,96]=fixed_new()
+  var bindings: FixedArray[u32,16]=fixed_new()
+  var names: FixedArray[u32,8]=fixed_new()
+  var args: FixedArray[u32,12]=fixed_new()
+  var slots: FixedArray[u64,48]=fixed_new()
+  var values: FixedArray[u8,24]=fixed_new()
+  let n=cl_anatomy_unpack(src: data,edit dst: nodes.as_mut_slice())
+  let b=cl_anatomy_unpack(src: scope,edit dst: bindings.as_mut_slice())
+  let h=cl_anatomy_unpack(src: held,edit dst: names.as_mut_slice())
+  let r=cl_anatomy_unpack(src: returns,edit dst: args.as_mut_slice())
+  let got=cl_anatomy_viewport(data: nodes.as_slice().take(n),bindings: bindings.as_slice().take(b),held: names.as_slice().take(h),returns: args.as_slice().take(r),edit slots: slots.as_mut_slice(),edit values: values.as_mut_slice())
+  if got!=want: return false
+  return cl_anatomy_viewport(data: nodes.as_slice().take(n),bindings: bindings.as_slice().take(b),held: names.as_slice().take(h),returns: args.as_slice().take(r),edit slots: slots.as_mut_slice(),edit values: values.as_mut_slice().take_mut(n/5-1))==5

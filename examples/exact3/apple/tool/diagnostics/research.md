@@ -553,7 +553,7 @@ API faults and eight codec faults failed named assertions. The 893
 diagnostic tests passed on the three native arms and Wasm. All 12
 million generated comparisons matched. No source row is partial.
 
-## Audit response at compiler 335a4d45
+## Audit response at compilers 335a4d45 and 3214567e
 
 The audit at 91ed8193 confirmed the six rows and found two size limits
 that trapped where Rust answers (F1, F2), an artifact size no vector
@@ -601,10 +601,21 @@ malformed tuples, scans past an array's end. Four were real gaps in the
 Rust vectors: `\r` in compiler Debug, empty compile spans, `unqualified`
 as an object, a warning-only envelope. One was dead code left behind by
 F2. Each now has a vector or test; the second sweep left none. A second
-sample with seed 2 is recorded in evidence.json.
+sample with seed 2 found seven more gaps of the same kind and one
+redundant guard; `mutation-seed2.tsv` records its rerun (591 of 596
+refused, 2 timed out, 3 explained equivalents).
 
 **Host.** [observed] On macOS 27 the Homebrew clang 21 configuration
 names an SDK that its lld cannot read, and its ASan runtime deadlocks
 at start. `laser test` hung in the sanitizer arm until the check
 probed for this and compiled that arm with the system clang. BLOCKERS.md
 has the reproducer.
+
+**Compiler update 7.** [observed] The final run used 3214567e, as
+`$K_PIN` named when it ran. The release build approved 1,835 of 2,780
+sites, 945 residual, against 1,833 of 2,780 at 335a4d45. Wasm approved
+4,405 of 5,847. No K source needed a change for update 7. [inferred]
+The two extra approvals come from update 7's capacity-guard and
+counted-filter rules; they were not traced to sites. Update
+6's shared records and edit loans were not needed: child output now
+stays in Rust storage on purpose, and K decides every byte of it.

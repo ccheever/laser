@@ -48,3 +48,53 @@ sides because the public Rust constructor cannot restore them.
 The tree codec and walk schema reader provide test-only wire types.
 The production build uses the lead's shared schema and tree builder.
 See [research.md](research.md) for what the checks cover.
+
+## Reproduction and sizes
+
+Run the following in this directory with the environment from PORTING.md
+and the pinned checkout in RUST_TREE. The script prints a scratch path
+and writes evidence.json there. The committed copy records the archive
+run and is never overwritten by the check. It requires the pinned
+Laser and Lean binaries, Python 3.9 or later, Node, a C compiler, kmutate and the
+Rust toolchain and offline dependencies for the reference.
+
+```sh
+./check.sh build
+./check.sh
+./check.sh bench
+```
+
+The full check rebuilds and compares the committed vectors before
+running the three Laser modes, Wasm, native mutations, both Cargo
+suites and the adapter probe. A separate instrumented copy records
+function and diagnostic reach on the same committed vectors. Its
+output must still match. The generated test files stay in the
+printed scratch directory. The oracle binding uses the production
+sources from sources.txt plus just the required tree and walk routines
+in a single module. The native and Wasm graph builds use the lead's
+module join order.
+
+The 14 production K files total 1,693 lines. The separate adapter
+directory contains 339 lines including its test and installer. The
+remaining oracle programs and check.sh total 2,006 lines, excluding
+data and reports. The scratch adapter module expands to 1,112 lines
+including schema-derived codecs and shared wire support. These figures
+exclude compiler-generated bindings. Only the three Rust source rows
+are counted as coverage.
+
+## Audit inputs
+
+The Rust entry accepts a typed File. The driver also generates a million
+owned files using a fixed seed, including combinations of failures and
+nested nodes. It prints the first differing File, seed and index and
+saves its packed form in scratch. Arbitrary invalid UTF-8 cannot be
+expressed by the Rust String fields. Tests include empty strings,
+non-ASCII text, line breaks, NUL and other control characters.
+
+There is no floating-point arithmetic producing NaN in normalization.
+A NaN in the input is data. Tests specify its bits and require them
+to survive copying, as they do for both signed zeros. The grid predicate
+rejects NaNs and the style equality predicate treats them as unequal.
+The Rust size conversions reject out-of-range lengths before the ABI.
+The driver checks the scratch sizing boundary without allocating a
+multi-gigabyte buffer.

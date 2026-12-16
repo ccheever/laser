@@ -1,0 +1,61 @@
+// The search owner grants each proposed direction a time. The mesh
+// owner compares those times, breaking ties by the separation. Keep
+// the first winner on a complete tie, even for repeated directions.
+pub record P3RegionRank:
+	index: u32
+	gap: f32
+	time: f32
+
+pub fn p3_region_begin() -> P3RegionRank:
+	let low=f32_from_bits(0xff800000)
+	return P3RegionRank(index: 0xffffffff, gap: low, time: low)
+
+fn p3_region_better(t, gap, prior, old_gap: f32) -> bool:
+	return t>prior or (t==prior and gap>old_gap)
+
+fn p3_region_compare(t, gap, prior, old_gap: f32, rank: fn(t: f32, gap: f32, prior: f32, old_gap: f32) -> bool) -> bool:
+	return rank(t:, gap:, prior:, old_gap:)
+
+pub fn p3_region_offer(edit best: P3RegionRank, index: u32, gap: f32, present: bool, time: f32) -> bool:
+	requires index<0xffffffff
+	var t=time
+	if not present: t=f32_from_bits(0xff800000)
+	if not p3_region_compare(t:, gap:, prior: best.time, old_gap: best.gap, rank: p3_region_better): return false
+	best=P3RegionRank(index:, gap:, time: t)
+	return true
+
+// state 0 has no finite constraint, 1 is blocked and 2 has a positive
+// time bound. A blocked direction wins over any positive time.
+pub record P3RegionBound:
+	state: u32
+	time: f32
+	x: f32
+	y: f32
+	z: f32
+
+pub fn p3_region_clear() -> P3RegionBound:
+	return P3RegionBound(state: 0, time: 0.0, x: 0.0, y: 0.0, z: 0.0)
+
+fn p3_region_tighter(state: u32, old: f32, positive: bool, t: f32) -> bool:
+	return state==0 or (state==2 and (not positive or t<old))
+
+fn p3_region_apply(state: u32, old: f32, positive: bool, t: f32, visit: fn(state: u32, old: f32, positive: bool, t: f32) -> bool) -> bool:
+	return visit(state:, old:, positive:, t:)
+
+pub fn p3_region_visit(edit bound: P3RegionBound, present: bool, time, x, y, z: f32) -> bool:
+	requires bound.state<=2
+	if present and time==f32_from_bits(0x7f800000): return false
+	let positive=present and time>0.0
+	let tighter=p3_region_apply(state: bound.state, old: bound.time, positive:, t: time, visit: p3_region_tighter)
+	let update=tighter or (bound.x==0.0 and bound.y==0.0 and bound.z==0.0)
+	if update:
+		bound.x=x
+		bound.y=y
+		bound.z=z
+	if tighter:
+		bound.state=1
+		bound.time=0.0
+		if positive:
+			bound.state=2
+			bound.time=time
+	return update

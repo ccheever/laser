@@ -10,15 +10,8 @@ use std::{
 };
 
 fn error(code: u32, path: &Path, op: &str, why: &str) -> StampError {
-    let kind = match code {
-        91 | 93 | 95 => "stamp.symlink-refused",
-        92 => "stamp.not-file",
-        94 => "stamp.io",
-        96 => "stamp.signed-template-refused",
-        97 | 98 => "stamp.path-escape",
-        99 => "stamp.invalid-path",
-        _ => unreachable!(),
-    };
+    let index = ast::ast_io_kind(code).unwrap();
+    let kind = crate::manifest_impact::AST_IO_CODES[index as usize];
     let path = path.to_string_lossy();
     let mut dst = vec![0; path.len() + op.len() + why.len() + 128];
     let n = ast::ast_io_message(
@@ -132,6 +125,14 @@ pub fn write_file_mode(path: &Path, bytes: &[u8], exec: bool) -> Result<(), Stam
 }
 
 pub(crate) fn ordered<T>(values: Vec<T>, key: impl Fn(&T) -> Vec<u8>) -> Vec<T> {
+    ordered_with(values, key, ast::ast_sort)
+}
+
+fn ordered_with<T>(
+    values: Vec<T>,
+    key: impl Fn(&T) -> Vec<u8>,
+    sort: fn(&[u8], &[u32], &mut [u32], &mut [u32]) -> Result<bool, ast::LaserError>,
+) -> Vec<T> {
     let mut ends = vec![0];
     let mut data = vec![];
     for x in &values {
@@ -139,7 +140,7 @@ pub(crate) fn ordered<T>(values: Vec<T>, key: impl Fn(&T) -> Vec<u8>) -> Vec<T> 
         ends.push(data.len().try_into().unwrap());
     }
     let mut ids = vec![0; values.len()];
-    assert!(ast::ast_sort(&data, &ends, &mut ids, &mut vec![0; values.len()]).unwrap());
+    assert!(sort(&data, &ends, &mut ids, &mut vec![0; values.len()]).unwrap());
     let mut rows: Vec<_> = values.into_iter().map(Some).collect();
     ids.into_iter()
         .map(|i| rows[i as usize].take().unwrap())
@@ -198,7 +199,7 @@ fn walk(root: &Path, to: Option<&Path>, forbid: bool) -> Result<Sizes, StampErro
                         dst = dir.join(&name);
                     }
                 }
-                5 if copy => {
+                5 => {
                     kind = Some(
                         entry
                             .as_ref()
@@ -207,7 +208,7 @@ fn walk(root: &Path, to: Option<&Path>, forbid: bool) -> Result<Sizes, StampErro
                             .map_err(|e| io("type", &src, e))?,
                     )
                 }
-                5 => {
+                12 => {
                     let m = fs::symlink_metadata(&src).map_err(|e| io("stat", &src, e))?;
                     kind = Some(m.file_type());
                     size = m.len();
@@ -265,7 +266,11 @@ pub fn copy_dir_confined(
     walk(from, Some(to), forbid_code_signature).map(drop)
 }
 pub fn dir_bytes(dir: &Path) -> Result<(u64, Sizes), StampError> {
-    let rows = ordered(walk(dir, None, false)?, |r| r.0.as_bytes().to_vec());
+    let rows = ordered_with(
+        walk(dir, None, false)?,
+        |r| r.0.as_bytes().to_vec(),
+        ast::ast_sort_paths,
+    );
     Ok((
         ast::ast_sizes(&rows.iter().map(|r| r.1).collect::<Vec<_>>()).unwrap(),
         rows,
