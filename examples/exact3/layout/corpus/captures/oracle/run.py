@@ -3,12 +3,18 @@ from source import *
 
 from vendor import check_base
 if sys.argv[1:]!=['replay']: check_base()
-imports=join(['shared.lsrk','frames/geometry.lsrk','frames/ranges.lsrk'])+'\n'
+imports=join(['shared.lsrk','frames/geometry.lsrk','frames/ranges.lsrk','frames/box_page.lsrk'])+'\n'+production('styles')+'\n'+production('generator')+'\n'
 
 def suite(data):
     src=[(folder/'replay.lsrk').read_text()]
     for i,(tag,*row) in enumerate(data):
-        if tag=='path':
+        if tag=='rows':
+            dev,held,error=row
+            call=f'lcc_check_rows(dev: {raw(dev)}, held: {raw(held)}, script: LCC_SCRIPT, error: {raw(error)})'
+        elif tag=='script':
+            src.insert(0,f'const LCC_SCRIPT: Slice[u8]={raw(row[0])}\n')
+            continue
+        elif tag=='path':
             c,t,value=row
             call=f'lcc_path(corpus: {c}, set_id: {t}, expected: {raw(value)})'
         elif tag=='rotation':
@@ -43,7 +49,7 @@ def suite(data):
 def extra():
     adapter=read('adapter').replace('let n = k::lc_captures_parse_frames','if std::env::args().len()>1 {return Ok(Vec::new())} let n = k::lc_captures_parse_frames')
     assert 'args().len()' in adapter
-    exe=compile_oracle('captures_native','mod adapter {'+support()+adapter+read('store')+'}\n'+read('native'),{'captures.rs':read('pairs')},libraries=['captures'])
+    exe=compile_oracle('captures_native','mod adapter {'+support()+adapter+read('store')+read('adapter/rows')+'}\n'+read('native'),{'captures.rs':read('pairs')},libraries=['captures'])
     ans=json.loads(run(exe))
     assert b'parser bypass' in run(exe,'skip',failure=True)
     ans['parser_bypass_refused']=True

@@ -52,3 +52,17 @@ The control ratio's second and eighth ranks were 0.75 and 1.24. All measured
 peak RSS values were identical at 20,447,232 bytes. This process measure
 includes launcher overhead and does not resolve codec allocation costs.
 The comparison cannot establish integrated performance.
+
+## Regenerating rows
+
+The generator and styles groups expose compatible property payloads but
+different preorder records. documents.lsrk keeps the original payload spans
+while it builds the styles columns. The bounded arrays were exercised over
+the entire pinned seed space. A changed generator could exceed them, so
+the reader is specific to those ranges. The native harness compared both
+sets including every unpacked frame and digest. The small pair replay uses
+the original legacy script bytes, stamps a real first row, and checks
+refusals for the next missing seed, changed key, bad number and count.
+The pair's four u64 columns follow LcCapture field order. Digest bytes stay
+in the borrowed held-out file. A successful return commits both indices.
+The parser requires one contiguous file and scratch for the joint hash.

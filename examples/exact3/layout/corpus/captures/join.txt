@@ -11,3 +11,8 @@ captures.lsrk
 parse.lsrk
 browser.lsrk
 store.lsrk
+documents.lsrk
+rows.lsrk
+vendor/shared/session.lsrk
+vendor/shared/files.lsrk
+operations.lsrk

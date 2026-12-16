@@ -108,3 +108,12 @@ fn lcc_rotation(value: Slice[u8], ok: bool, expected: u64) -> bool:
 	var dst: FixedArray[u64, 1]=fixed_new()
 	let success=lc_captures_rotation(value:, seconds: 7199, edit dst: dst.as_mut_slice())
 	return success==ok and dst[0]==expected
+
+fn lcc_check_rows(dev, held, script, error: Slice[u8]) -> bool:
+	facets fuel
+	var work: FixedArray[u8, 32768]=fixed_new()
+	var index: FixedArray[u64, 24000]=fixed_new()
+	var frames: FixedArray[i32, 8192]=fixed_new()
+	var msg: FixedArray[u8, 256]=fixed_new()
+	let n=lc_captures_parse_both(corpus: 0, dev:, held:, v2: script, v4: b"", v5: b"", observation: b"", edit work: work.as_mut_slice(), edit index: index.as_mut_slice(), edit frames: frames.as_mut_slice(), edit msg: msg.as_mut_slice())
+	return n==as_i64(error.len) and msg.as_slice().eq_at(0, error)

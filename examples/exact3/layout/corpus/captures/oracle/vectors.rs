@@ -21,6 +21,8 @@ fn row(s: &str, browser_value: bool) {
 }
 fn main() {
     captures::lc_headers();
+    println!("{}",json!(["script",include_str!("browser-v2.mjs")]));
+    captures::lc_rows();
     for (i,&c) in CORPORA.iter().enumerate() {
         for set in Set::BOTH {
             let path=path(c,set);

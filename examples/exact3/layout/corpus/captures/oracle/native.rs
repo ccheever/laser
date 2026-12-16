@@ -19,6 +19,9 @@ fn main() {
             assert_eq!(adapter::path(env!("CARGO_MANIFEST_DIR"), corpus, set), reference::path(corpus, set));
         }
         let stored = reference::load_both(corpus).unwrap();
+        let [dev_file,held_file]=Set::BOTH.map(|set|std::fs::read_to_string(reference::path(corpus,set)).unwrap());
+        let actual=adapter::parse_both(corpus,&dev_file,&held_file).unwrap();
+        assert_eq!(stored,actual,"pair {corpus}");
         for (set, list) in Set::BOTH.into_iter().zip(stored) {
             for r in (0..=reference::ROTATIONS).chain([u64::MAX]) {
                 assert_eq!(
@@ -47,6 +50,7 @@ fn main() {
                     reference::document_digest(corpus, &doc),
                     "seed {seed}"
                 );
+                assert_eq!(adapter::document_digest(corpus,&html),digest);
                 rows += 1;
                 if let Expected::Frames(frames) = expected {
                     let data = reference::render_frames(&frames);
@@ -68,6 +72,7 @@ fn main() {
                         reference::frames_digest(corpus, &digest, &frames),
                         "seed {seed}"
                     );
+                    assert_eq!(adapter::frames_digest(corpus,&digest,&frames),key);
                     dev += 1;
                 }
             }
