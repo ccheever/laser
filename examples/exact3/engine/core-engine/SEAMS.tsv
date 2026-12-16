@@ -31,6 +31,7 @@ exact_core_plan::Site	payload	engine/core-engine/src/publication.rs,engine/core-
 exact_core_plan::paint::Reader	object	engine/core-engine/src/border.rs,engine/core-engine/src/stacking.rs,engine/core-engine/src/publication.rs,engine/core-engine/src/image_sizes.rs	2852	open
 Covered	storage	engine/core-engine/src/input.rs,engine/core-engine/src/input_scroll.rs,engine/core-engine/src/publish.rs	2679	published
 DevStyleSnapshot	object	engine/core-engine/src/style_snapshot/mod.rs,engine/core-engine/src/development/mod.rs	2619	published
+PublicationState.covered_headers	storage	engine/core-engine/src/lib.rs,engine/core-engine/src/input_scroll.rs,engine/core-engine/src/publish.rs	2557	published
 exact_scene::Revision	payload	engine/core-engine/src/publish.rs,engine/core-engine/src/publisher.rs,engine/core-engine/src/drawing.rs	2471	open
 WindowState.pending_host_commands	storage	engine/core-engine/src/host_commands.rs,engine/core-engine/src/input.rs,engine/core-engine/src/publish.rs	2442	published
 WindowState.resolved_host_commands	storage	engine/core-engine/src/host_commands.rs,engine/core-engine/src/input.rs,engine/core-engine/src/publish.rs	2442	published

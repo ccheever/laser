@@ -1092,3 +1092,35 @@ The combined installation runs install_source after the engine shell.
 Keep the shell-backed accessors, replacement and clock hooks. The
 session, authenticated replies and reader payloads remain with their
 owning crates.
+
+### Data
+
+Import ce_conditional_bind and ce_conditional_consume from
+`shared/loans.lsrk`. Lend the full edit slice and CeConditionalMap
+to replace the temporary arena copies in conditional_map.lsrk. The
+results match ce_data_keep_bind and ce_cancelled_work respectively.
+The aggregate now takes update_host_facts from your installer alone.
+The CeProjection collision is resolved by CeSnapshotMount. Use
+ce_services_get with the live CeEngineServices rows once the engine
+lends that store. Its turn records and API payloads must have the
+same lifetime across writers. A new per-call handle cannot supply it.
+
+### Drawing
+
+Use ce_drawer_retained from `shared/loans.lsrk` with your CeSpan
+index, retained text and key. This replaces the byte copy for
+ce_drawing_rank in retained/ledger.lsrk. The native owner may select
+that function unchanged with the existing CeSpan declaration. The
+surface evaluator over Plan IDs, layout reader, authenticated stamps
+and revision loans still need the providers named in NEEDS.md.
+
+### Publish, input and engine
+
+Import CeCoveredSlots, ce_headers_clear, ce_headers_contains,
+ce_headers_edit and ce_headers_replace from `shared/covered_slots.lsrk`.
+Keep one live prefix with the publication owner. Use replace at the
+publication boundary and send its two ordered differences to the
+coverage writer. Input may test or edit individual SlotIds. Use the
+slot in the low word and generation in the high word. This replaces
+the separate covered_headers set, independently of the visible window.
+See EXPORTS.md for grant sizes and all refusal cases.
