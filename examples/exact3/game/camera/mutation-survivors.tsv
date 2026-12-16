@@ -54,24 +54,24 @@ frame.lsrk	164	0xffffffff	0x100000000	end exceeds 2^32-1 only with a lent slice 
 frame.lsrk	168	>	>=	capacity reaches 2^32 only when end exceeds 2^31, which needs a lent slice of at least 2^31-2 words (8 GiB); unreachable.
 frame.lsrk	168	capacity>0xffffffff	false	As above, capacity exceeds 2^32-1 only for a lent slice of at least 2^31-2 words (8 GiB); unreachable.
 frame.lsrk	168	0xffffffff	0xfffffffe	The clamp applies only when end exceeds 2^31 (a lent slice of at least 8 GiB); unreachable.
-math.lsrk	29	<	<=	At x equal to lo the two return equal values; they differ only in the sign of a zero (x=-0 against lo=+0), and no caller keeps that sign: a pitch enters a quaternion product that adds +0 terms, frame heights have positive limits, and a clamped bound or clearance fraction is added to an admitted position, which has no -0 component.
-math.lsrk	30	>	>=	As above, x equal to hi differs only in the sign of a zero, which no caller keeps.
-math.lsrk	133	>	>=	Infinite arguments never reach cam_next: callers pass finite angles, and cam_onward is reached only from finite positions (an infinite position makes the smoothing step NaN, which returns before it).
-math.lsrk	133	or	and	cam_next never receives NaN or an infinity (see above); for those it returns a NaN either way, compared by class.
-math.lsrk	133	==	!=	cam_next never receives an infinity (see above), so the clause is never consulted.
-math.lsrk	133	x!=x or (not gm_finite(x) and (x>0.0)==up)	false	cam_next never receives NaN or an infinity, so the whole guard is never true.
-math.lsrk	134	>	>=	Zero returned two lines earlier, so x is nonzero here and x>0 equals x>=0.
-math.lsrk	148	<=	<	At a step of exactly the snap distance the step lands between a and b (weight in (0,1] and rounding is monotone), so the second test, |b-next| <= e, returns b anyway.
-math.lsrk	163	+	-	The result differs only for r=-0, which needs b-a=-0 in cam_angle, and a==b has already returned; cam_wrap's other results feed abs or a sign test that treats both zeros alike.
-math.lsrk	166	a==b or hl<=0.0	false	Angles lie within one turn, so with a weight of 1 (half-life 0) or a zero difference the step lands within float error of b, far inside the 1e-5 snap, and returns b.
-math.lsrk	166	or	and	As above, an equal angle or a zero half-life still returns b through the snap test.
-math.lsrk	166	<=	<	A zero half-life gives weight 1; the step lands on b within float error and the snap returns b.
-math.lsrk	170	<=	<	At |d| equal to the snap the step lands between a and b, so |wrap(b-next)| is at most the snap and the second test on the same line returns b.
-math.lsrk	171	>	>=	d is nonzero here: a difference within the snap has returned b, so d>0 equals d>=0.
-math.lsrk	173	<=	<	The same |left| <= snap test on the same value has already returned b at line 170.
-math.lsrk	173	>	>=	left is never 0 here (line 170 returns b for it) and d is nonzero, so > and >= agree on both.
-math.lsrk	173	>	>=	left is never 0 here (line 170 returns b for it) and d is nonzero, so > and >= agree on both.
-math.lsrk	199	<=	<	Equality of abs(sin(acos(dot))) with 1e-6 is unreachable for binary32 dot. Above 0.9995 the preceding condition already selects lerp. At -1 game math returns twice pio2_hi and the absolute sine is below 2e-7. The next f32 toward zero is -1+2^-24 and its sine exceeds 0.00034. All remaining interior dots through 0.9995 stay farther from either zero of sine. NaNs fail both comparisons.
+math.lsrk	31	<	<=	At x equal to lo the two return equal values; they differ only in the sign of a zero (x=-0 against lo=+0), and no caller keeps that sign: a pitch enters a quaternion product that adds +0 terms, frame heights have positive limits, and a clamped bound or clearance fraction is added to an admitted position, which has no -0 component.
+math.lsrk	32	>	>=	As above, x equal to hi differs only in the sign of a zero, which no caller keeps.
+math.lsrk	135	>	>=	Infinite arguments never reach cam_next: callers pass finite angles, and cam_onward is reached only from finite positions (an infinite position makes the smoothing step NaN, which returns before it).
+math.lsrk	135	or	and	cam_next never receives NaN or an infinity (see above); for those it returns a NaN either way, compared by class.
+math.lsrk	135	==	!=	cam_next never receives an infinity (see above), so the clause is never consulted.
+math.lsrk	135	x!=x or (not gm_finite(x) and (x>0.0)==up)	false	cam_next never receives NaN or an infinity, so the whole guard is never true.
+math.lsrk	136	>	>=	Zero returned two lines earlier, so x is nonzero here and x>0 equals x>=0.
+math.lsrk	150	<=	<	At a step of exactly the snap distance the step lands between a and b (weight in (0,1] and rounding is monotone), so the second test, |b-next| <= e, returns b anyway.
+math.lsrk	165	+	-	The result differs only for r=-0, which needs b-a=-0 in cam_angle, and a==b has already returned; cam_wrap's other results feed abs or a sign test that treats both zeros alike.
+math.lsrk	168	a==b or hl<=0.0	false	Angles lie within one turn, so with a weight of 1 (half-life 0) or a zero difference the step lands within float error of b, far inside the 1e-5 snap, and returns b.
+math.lsrk	168	or	and	As above, an equal angle or a zero half-life still returns b through the snap test.
+math.lsrk	168	<=	<	A zero half-life gives weight 1; the step lands on b within float error and the snap returns b.
+math.lsrk	172	<=	<	At |d| equal to the snap the step lands between a and b, so |wrap(b-next)| is at most the snap and the second test on the same line returns b.
+math.lsrk	173	>	>=	d is nonzero here: a difference within the snap has returned b, so d>0 equals d>=0.
+math.lsrk	175	<=	<	The same |left| <= snap test on the same value has already returned b at line 170.
+math.lsrk	175	>	>=	left is never 0 here (line 170 returns b for it) and d is nonzero, so > and >= agree on both.
+math.lsrk	175	>	>=	left is never 0 here (line 170 returns b for it) and d is nonzero, so > and >= agree on both.
+math.lsrk	201	<=	<	Equality of abs(sin(acos(dot))) with 1e-6 is unreachable for binary32 dot. Above 0.9995 the preceding condition already selects lerp. At -1 game math returns twice pio2_hi and the absolute sine is below 2e-7. The next f32 toward zero is -1+2^-24 and its sine exceeds 0.00034. All remaining interior dots through 0.9995 stay farther from either zero of sine. NaNs fail both comparisons.
 message.lsrk	23	<	<=	base_display writes at least one byte, so n is never 0.
 message.lsrk	23	n<0	false	base_display fails only when its result does not fit; the longest f32 Display (sign, "0.", 44 zeros and a digit: 48 bytes) fits the 64-byte buffer.
 message.lsrk	34	<	<=	base_display writes at least one byte, so n is never 0.

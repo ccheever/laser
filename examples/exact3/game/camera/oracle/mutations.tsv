@@ -1184,278 +1184,278 @@ math.lsrk	7	1	and	or	refused
 math.lsrk	7	1	and	or	refused
 math.lsrk	7	1	not (cam_nonnegative(i.top) and cam_nonnegative(i.right) and cam_nonnegative(i.bottom) and cam_nonnegative(i.left))	true	refused
 math.lsrk	7	3	2	3	refused
-math.lsrk	8	2	-	+	refused
-math.lsrk	8	2	-	+	refused
-math.lsrk	9	2	-	+	refused
-math.lsrk	9	2	-	+	refused
-math.lsrk	14	1	words.len<6	false	refused
-math.lsrk	14	1	<	<=	refused
-math.lsrk	14	1	words.len<6	true	refused
-math.lsrk	15	3	1	0	refused
-math.lsrk	16	3	4	5	refused
-math.lsrk	16	3	5	4	refused
-math.lsrk	16	3	3	4	refused
-math.lsrk	18	1	!=	==	refused
-math.lsrk	18	1	r.status!=0	true	refused
-math.lsrk	18	1	r.status!=0	false	refused
-math.lsrk	20	3	1	2	refused
-math.lsrk	20	3	1	0	refused
-math.lsrk	23	3	0	1	refused
-math.lsrk	26	1	and	or	refused
-math.lsrk	26	1	>	>=	refused
-math.lsrk	29	1	<	<=	SURVIVED
-math.lsrk	29	1	x<lo	true	refused
-math.lsrk	29	1	x<lo	false	refused
-math.lsrk	30	1	x>hi	false	refused
-math.lsrk	30	1	x>hi	true	refused
-math.lsrk	30	1	>	>=	SURVIVED
-math.lsrk	35	2	+	-	refused
-math.lsrk	36	1	gm_finite(total)	false	refused
-math.lsrk	36	1	gm_finite(total)	true	refused
+math.lsrk	10	2	-	+	refused
+math.lsrk	10	2	-	+	refused
+math.lsrk	11	2	-	+	refused
+math.lsrk	11	2	-	+	refused
+math.lsrk	16	1	words.len<6	false	refused
+math.lsrk	16	1	<	<=	refused
+math.lsrk	16	1	words.len<6	true	refused
+math.lsrk	17	3	1	0	refused
+math.lsrk	18	3	4	5	refused
+math.lsrk	18	3	5	4	refused
+math.lsrk	18	3	3	4	refused
+math.lsrk	20	1	!=	==	refused
+math.lsrk	20	1	r.status!=0	true	refused
+math.lsrk	20	1	r.status!=0	false	refused
+math.lsrk	22	3	1	2	refused
+math.lsrk	22	3	1	0	refused
+math.lsrk	25	3	0	1	refused
+math.lsrk	28	1	and	or	refused
+math.lsrk	28	1	>	>=	refused
+math.lsrk	31	1	<	<=	SURVIVED
+math.lsrk	31	1	x<lo	true	refused
+math.lsrk	31	1	x<lo	false	refused
+math.lsrk	32	1	x>hi	false	refused
+math.lsrk	32	1	x>hi	true	refused
+math.lsrk	32	1	>	>=	SURVIVED
 math.lsrk	37	2	+	-	refused
-math.lsrk	40	1	not (cam_nonnegative(t.size.width) and cam_nonnegative(t.size.height))	false	refused
-math.lsrk	40	1	not	(removed)	refused
-math.lsrk	40	1	and	or	refused
-math.lsrk	40	1	not (cam_nonnegative(t.size.width) and cam_nonnegative(t.size.height))	true	refused
-math.lsrk	40	3	101	102	refused
-math.lsrk	41	1	and	or	refused
-math.lsrk	41	1	not (gm_finite(t.safe.x) and gm_finite(t.safe.y))	false	refused
-math.lsrk	41	1	not	(removed)	refused
-math.lsrk	41	1	not (gm_finite(t.safe.x) and gm_finite(t.safe.y))	true	refused
+math.lsrk	38	1	gm_finite(total)	false	refused
+math.lsrk	38	1	gm_finite(total)	true	refused
+math.lsrk	39	2	+	-	refused
+math.lsrk	42	1	not (cam_nonnegative(t.size.width) and cam_nonnegative(t.size.height))	false	refused
 math.lsrk	42	1	not	(removed)	refused
 math.lsrk	42	1	and	or	refused
-math.lsrk	42	1	not (cam_nonnegative(t.safe.width) and cam_nonnegative(t.safe.height))	false	refused
-math.lsrk	42	1	not (cam_nonnegative(t.safe.width) and cam_nonnegative(t.safe.height))	true	refused
-math.lsrk	42	3	104	105	refused
-math.lsrk	43	1	or	and	refused
-math.lsrk	43	1	==	!=	refused
-math.lsrk	43	1	==	!=	refused
-math.lsrk	43	1	t.size.width==0.0 or t.size.height==0.0 or t.safe.width==0.0 or t.safe.height==0.0	false	refused
-math.lsrk	43	1	t.size.width==0.0 or t.size.height==0.0 or t.safe.width==0.0 or t.safe.height==0.0	true	refused
-math.lsrk	43	1	or	and	refused
-math.lsrk	43	1	or	and	refused
-math.lsrk	43	1	==	!=	refused
-math.lsrk	43	1	==	!=	refused
-math.lsrk	49	1	>=	>	refused
-math.lsrk	49	1	or	and	refused
-math.lsrk	49	1	==	!=	refused
-math.lsrk	49	1	m==0.0 or (gm_finite(square) and square>=f32_from_bits(0x00800000))	true	refused
-math.lsrk	49	1	m==0.0 or (gm_finite(square) and square>=f32_from_bits(0x00800000))	false	refused
-math.lsrk	49	1	and	or	refused
-math.lsrk	49	3	0x00800000	0x7fffff	refused
-math.lsrk	53	1	not (gm_finite3(d) and gm_finite3(up))	false	refused
-math.lsrk	53	1	not (gm_finite3(d) and gm_finite3(up))	true	refused
-math.lsrk	53	1	and	or	refused
-math.lsrk	53	1	not	(removed)	refused
-math.lsrk	53	3	105	106	refused
-math.lsrk	55	1	gm_v3_length_squared(back)<=0.0	true	refused
-math.lsrk	55	1	<=	<	refused
-math.lsrk	55	1	gm_v3_length_squared(back)<=0.0	false	refused
+math.lsrk	42	1	not (cam_nonnegative(t.size.width) and cam_nonnegative(t.size.height))	true	refused
+math.lsrk	42	3	101	102	refused
+math.lsrk	43	1	and	or	refused
+math.lsrk	43	1	not (gm_finite(t.safe.x) and gm_finite(t.safe.y))	false	refused
+math.lsrk	43	1	not	(removed)	refused
+math.lsrk	43	1	not (gm_finite(t.safe.x) and gm_finite(t.safe.y))	true	refused
+math.lsrk	44	1	not	(removed)	refused
+math.lsrk	44	1	and	or	refused
+math.lsrk	44	1	not (cam_nonnegative(t.safe.width) and cam_nonnegative(t.safe.height))	false	refused
+math.lsrk	44	1	not (cam_nonnegative(t.safe.width) and cam_nonnegative(t.safe.height))	true	refused
+math.lsrk	44	3	104	105	refused
+math.lsrk	45	1	or	and	refused
+math.lsrk	45	1	==	!=	refused
+math.lsrk	45	1	==	!=	refused
+math.lsrk	45	1	t.size.width==0.0 or t.size.height==0.0 or t.safe.width==0.0 or t.safe.height==0.0	false	refused
+math.lsrk	45	1	t.size.width==0.0 or t.size.height==0.0 or t.safe.width==0.0 or t.safe.height==0.0	true	refused
+math.lsrk	45	1	or	and	refused
+math.lsrk	45	1	or	and	refused
+math.lsrk	45	1	==	!=	refused
+math.lsrk	45	1	==	!=	refused
+math.lsrk	51	1	>=	>	refused
+math.lsrk	51	1	or	and	refused
+math.lsrk	51	1	==	!=	refused
+math.lsrk	51	1	m==0.0 or (gm_finite(square) and square>=f32_from_bits(0x00800000))	true	refused
+math.lsrk	51	1	m==0.0 or (gm_finite(square) and square>=f32_from_bits(0x00800000))	false	refused
+math.lsrk	51	1	and	or	refused
+math.lsrk	51	3	0x00800000	0x7fffff	refused
+math.lsrk	55	1	not (gm_finite3(d) and gm_finite3(up))	false	refused
+math.lsrk	55	1	not (gm_finite3(d) and gm_finite3(up))	true	refused
+math.lsrk	55	1	and	or	refused
+math.lsrk	55	1	not	(removed)	refused
+math.lsrk	55	3	105	106	refused
+math.lsrk	57	1	gm_v3_length_squared(back)<=0.0	true	refused
 math.lsrk	57	1	<=	<	refused
-math.lsrk	57	1	gm_v3_length_squared(right)<=0.0	false	refused
-math.lsrk	57	1	gm_v3_length_squared(right)<=0.0	true	refused
-math.lsrk	59	3	0	1	refused
-math.lsrk	62	1	and	or	refused
-math.lsrk	62	1	not (gm_finite(q.x) and gm_finite(q.y) and gm_finite(q.z) and gm_finite(q.w))	false	refused
-math.lsrk	62	1	not	(removed)	refused
-math.lsrk	62	1	and	or	refused
-math.lsrk	62	1	not (gm_finite(q.x) and gm_finite(q.y) and gm_finite(q.z) and gm_finite(q.w))	true	refused
-math.lsrk	62	1	and	or	refused
-math.lsrk	65	1	m==0.0	true	refused
-math.lsrk	65	1	m==0.0	false	refused
-math.lsrk	65	1	==	!=	refused
-math.lsrk	65	3	363	362	refused
-math.lsrk	67	1	not gm_finite(square) or square<f32_from_bits(0x00800000)	false	refused
-math.lsrk	67	1	<	<=	refused
-math.lsrk	67	1	not	(removed)	refused
-math.lsrk	67	1	or	and	refused
-math.lsrk	67	1	not gm_finite(square) or square<f32_from_bits(0x00800000)	true	refused
-math.lsrk	67	3	0x00800000	0x7fffff	refused
-math.lsrk	81	2	-	+	refused
-math.lsrk	81	2	+	-	refused
-math.lsrk	82	2	+	-	refused
-math.lsrk	82	2	-	+	refused
-math.lsrk	82	2	-	+	refused
-math.lsrk	83	2	-	+	refused
+math.lsrk	57	1	gm_v3_length_squared(back)<=0.0	false	refused
+math.lsrk	59	1	<=	<	refused
+math.lsrk	59	1	gm_v3_length_squared(right)<=0.0	false	refused
+math.lsrk	59	1	gm_v3_length_squared(right)<=0.0	true	refused
+math.lsrk	61	3	0	1	refused
+math.lsrk	64	1	and	or	refused
+math.lsrk	64	1	not (gm_finite(q.x) and gm_finite(q.y) and gm_finite(q.z) and gm_finite(q.w))	false	refused
+math.lsrk	64	1	not	(removed)	refused
+math.lsrk	64	1	and	or	refused
+math.lsrk	64	1	not (gm_finite(q.x) and gm_finite(q.y) and gm_finite(q.z) and gm_finite(q.w))	true	refused
+math.lsrk	64	1	and	or	refused
+math.lsrk	67	1	m==0.0	true	refused
+math.lsrk	67	1	m==0.0	false	refused
+math.lsrk	67	1	==	!=	refused
+math.lsrk	67	3	363	362	refused
+math.lsrk	69	1	not gm_finite(square) or square<f32_from_bits(0x00800000)	false	refused
+math.lsrk	69	1	<	<=	refused
+math.lsrk	69	1	not	(removed)	refused
+math.lsrk	69	1	or	and	refused
+math.lsrk	69	1	not gm_finite(square) or square<f32_from_bits(0x00800000)	true	refused
+math.lsrk	69	3	0x00800000	0x7fffff	refused
 math.lsrk	83	2	-	+	refused
 math.lsrk	83	2	+	-	refused
 math.lsrk	84	2	+	-	refused
 math.lsrk	84	2	-	+	refused
-math.lsrk	89	2	+	-	refused
-math.lsrk	89	2	+	-	refused
-math.lsrk	100	1	false	true	refused
-math.lsrk	100	1	false	true	refused
-math.lsrk	111	1	c.lens.mode==0	true	refused
-math.lsrk	111	1	==	!=	refused
-math.lsrk	111	1	c.lens.mode==0	false	refused
-math.lsrk	112	1	true	false	refused
-math.lsrk	112	2	+	-	refused
-math.lsrk	112	2	+	-	refused
-math.lsrk	114	1	depth<=c.lens.near	false	refused
-math.lsrk	114	1	false	true	refused
-math.lsrk	114	1	depth<=c.lens.near	true	refused
-math.lsrk	114	1	<=	<	refused
-math.lsrk	117	1	true	false	refused
-math.lsrk	117	2	+	-	refused
-math.lsrk	117	2	+	-	refused
-math.lsrk	124	1	hl<=64.0	false	refused
-math.lsrk	124	1	hl<=64.0	true	refused
-math.lsrk	124	1	<=	<	refused
-math.lsrk	124	2	-	+	refused
+math.lsrk	84	2	-	+	refused
+math.lsrk	85	2	-	+	refused
+math.lsrk	85	2	-	+	refused
+math.lsrk	85	2	+	-	refused
+math.lsrk	86	2	+	-	refused
+math.lsrk	86	2	-	+	refused
+math.lsrk	91	2	+	-	refused
+math.lsrk	91	2	+	-	refused
+math.lsrk	102	1	false	true	refused
+math.lsrk	102	1	false	true	refused
+math.lsrk	113	1	c.lens.mode==0	true	refused
+math.lsrk	113	1	==	!=	refused
+math.lsrk	113	1	c.lens.mode==0	false	refused
+math.lsrk	114	1	true	false	refused
+math.lsrk	114	2	+	-	refused
+math.lsrk	114	2	+	-	refused
+math.lsrk	116	1	depth<=c.lens.near	false	refused
+math.lsrk	116	1	false	true	refused
+math.lsrk	116	1	depth<=c.lens.near	true	refused
+math.lsrk	116	1	<=	<	refused
+math.lsrk	119	1	true	false	refused
+math.lsrk	119	2	+	-	refused
+math.lsrk	119	2	+	-	refused
+math.lsrk	126	1	hl<=64.0	false	refused
+math.lsrk	126	1	hl<=64.0	true	refused
+math.lsrk	126	1	<=	<	refused
 math.lsrk	126	2	-	+	refused
-math.lsrk	126	2	-	+	refused
-math.lsrk	126	2	-	+	refused
-math.lsrk	130	1	x==0.0	true	refused
-math.lsrk	130	1	x==0.0	false	refused
-math.lsrk	130	1	==	!=	refused
-math.lsrk	131	1	up	false	refused
-math.lsrk	131	1	up	true	refused
-math.lsrk	131	3	1	2	refused
-math.lsrk	131	3	1	0	refused
-math.lsrk	132	3	0x80000001	0x80000002	refused
-math.lsrk	132	3	0x80000001	0x80000000	refused
-math.lsrk	133	1	!=	==	refused
-math.lsrk	133	1	not	(removed)	refused
-math.lsrk	133	1	>	>=	SURVIVED
-math.lsrk	133	1	and	or	refused
-math.lsrk	133	1	or	and	SURVIVED
-math.lsrk	133	1	x!=x or (not gm_finite(x) and (x>0.0)==up)	true	refused
-math.lsrk	133	1	==	!=	SURVIVED
-math.lsrk	133	1	x!=x or (not gm_finite(x) and (x>0.0)==up)	false	SURVIVED
-math.lsrk	134	1	==	!=	refused
-math.lsrk	134	1	(x>0.0)==up	false	refused
-math.lsrk	134	1	(x>0.0)==up	true	refused
-math.lsrk	134	1	>	>=	SURVIVED
-math.lsrk	134	2	+%	-%	refused
-math.lsrk	135	2	-%	+%	refused
-math.lsrk	138	1	y>x	false	refused
-math.lsrk	138	1	y>x	true	refused
-math.lsrk	138	1	true	false	refused
-math.lsrk	138	1	>	>=	refused
-math.lsrk	139	1	y<x	true	refused
-math.lsrk	139	1	<	<=	refused
-math.lsrk	139	1	false	true	refused
-math.lsrk	139	1	y<x	false	refused
-math.lsrk	143	1	gm_v3_eq(a:, b:) or hl<=0.0	true	refused
-math.lsrk	143	1	or	and	refused
-math.lsrk	143	1	gm_v3_eq(a:, b:) or hl<=0.0	false	refused
-math.lsrk	143	1	<=	<	refused
-math.lsrk	148	1	or	and	refused
-math.lsrk	148	1	<=	<	SURVIVED
-math.lsrk	148	1	<=	<	refused
-math.lsrk	148	1	gm_v3_length_squared(delta)<=e*e or gm_v3_length_squared(gm_v3_sub(a: b, b: next))<=e*e	true	refused
-math.lsrk	148	1	gm_v3_length_squared(delta)<=e*e or gm_v3_length_squared(gm_v3_sub(a: b, b: next))<=e*e	false	refused
-math.lsrk	149	1	not gm_v3_eq(a:, b: next)	false	refused
-math.lsrk	149	1	not	(removed)	refused
-math.lsrk	149	1	not gm_v3_eq(a:, b: next)	true	refused
-math.lsrk	150	1	broken	false	refused
-math.lsrk	150	1	broken	true	refused
-math.lsrk	154	1	false	true	refused
-math.lsrk	158	3	0x40490fdb	0x40490fda	refused
-math.lsrk	158	3	0x40490fdb	0x40490fdc	refused
-math.lsrk	159	3	0x40c90fdb	0x40c90fdc	refused
-math.lsrk	160	2	-	+	refused
-math.lsrk	160	2	+	-	refused
-math.lsrk	161	1	r<=-pi	false	refused
-math.lsrk	161	1	r<=-pi	true	refused
-math.lsrk	161	1	<=	<	refused
-math.lsrk	161	2	+	-	refused
-math.lsrk	163	2	+	-	SURVIVED
-math.lsrk	166	1	a==b or hl<=0.0	true	refused
-math.lsrk	166	1	==	!=	refused
-math.lsrk	166	1	a==b or hl<=0.0	false	SURVIVED
-math.lsrk	166	1	or	and	SURVIVED
-math.lsrk	166	1	<=	<	SURVIVED
-math.lsrk	168	2	-	+	refused
-math.lsrk	169	2	+	-	refused
-math.lsrk	170	1	<=	<	SURVIVED
-math.lsrk	170	1	gm_abs(d)<=snap or gm_abs(cam_wrap(b-next))<=snap	true	refused
-math.lsrk	170	1	<=	<	refused
-math.lsrk	170	1	or	and	refused
-math.lsrk	170	1	gm_abs(d)<=snap or gm_abs(cam_wrap(b-next))<=snap	false	refused
+math.lsrk	128	2	-	+	refused
+math.lsrk	128	2	-	+	refused
+math.lsrk	128	2	-	+	refused
+math.lsrk	132	1	x==0.0	true	refused
+math.lsrk	132	1	x==0.0	false	refused
+math.lsrk	132	1	==	!=	refused
+math.lsrk	133	1	up	false	refused
+math.lsrk	133	1	up	true	refused
+math.lsrk	133	3	1	2	refused
+math.lsrk	133	3	1	0	refused
+math.lsrk	134	3	0x80000001	0x80000002	refused
+math.lsrk	134	3	0x80000001	0x80000000	refused
+math.lsrk	135	1	!=	==	refused
+math.lsrk	135	1	not	(removed)	refused
+math.lsrk	135	1	>	>=	SURVIVED
+math.lsrk	135	1	and	or	refused
+math.lsrk	135	1	or	and	SURVIVED
+math.lsrk	135	1	x!=x or (not gm_finite(x) and (x>0.0)==up)	true	refused
+math.lsrk	135	1	==	!=	SURVIVED
+math.lsrk	135	1	x!=x or (not gm_finite(x) and (x>0.0)==up)	false	SURVIVED
+math.lsrk	136	1	==	!=	refused
+math.lsrk	136	1	(x>0.0)==up	false	refused
+math.lsrk	136	1	(x>0.0)==up	true	refused
+math.lsrk	136	1	>	>=	SURVIVED
+math.lsrk	136	2	+%	-%	refused
+math.lsrk	137	2	-%	+%	refused
+math.lsrk	140	1	y>x	false	refused
+math.lsrk	140	1	y>x	true	refused
+math.lsrk	140	1	true	false	refused
+math.lsrk	140	1	>	>=	refused
+math.lsrk	141	1	y<x	true	refused
+math.lsrk	141	1	<	<=	refused
+math.lsrk	141	1	false	true	refused
+math.lsrk	141	1	y<x	false	refused
+math.lsrk	145	1	gm_v3_eq(a:, b:) or hl<=0.0	true	refused
+math.lsrk	145	1	or	and	refused
+math.lsrk	145	1	gm_v3_eq(a:, b:) or hl<=0.0	false	refused
+math.lsrk	145	1	<=	<	refused
+math.lsrk	150	1	or	and	refused
+math.lsrk	150	1	<=	<	refused
+math.lsrk	150	1	<=	<	SURVIVED
+math.lsrk	150	1	gm_v3_length_squared(delta)<=e*e or gm_v3_length_squared(gm_v3_sub(a: b, b: next))<=e*e	true	refused
+math.lsrk	150	1	gm_v3_length_squared(delta)<=e*e or gm_v3_length_squared(gm_v3_sub(a: b, b: next))<=e*e	false	refused
+math.lsrk	151	1	not gm_v3_eq(a:, b: next)	false	refused
+math.lsrk	151	1	not	(removed)	refused
+math.lsrk	151	1	not gm_v3_eq(a:, b: next)	true	refused
+math.lsrk	152	1	broken	false	refused
+math.lsrk	152	1	broken	true	refused
+math.lsrk	156	1	false	true	refused
+math.lsrk	160	3	0x40490fdb	0x40490fda	refused
+math.lsrk	160	3	0x40490fdb	0x40490fdc	refused
+math.lsrk	161	3	0x40c90fdb	0x40c90fdc	refused
+math.lsrk	162	2	-	+	refused
+math.lsrk	162	2	+	-	refused
+math.lsrk	163	1	r<=-pi	false	refused
+math.lsrk	163	1	r<=-pi	true	refused
+math.lsrk	163	1	<=	<	refused
+math.lsrk	163	2	+	-	refused
+math.lsrk	165	2	+	-	SURVIVED
+math.lsrk	168	1	a==b or hl<=0.0	true	refused
+math.lsrk	168	1	==	!=	refused
+math.lsrk	168	1	a==b or hl<=0.0	false	SURVIVED
+math.lsrk	168	1	or	and	SURVIVED
+math.lsrk	168	1	<=	<	SURVIVED
 math.lsrk	170	2	-	+	refused
-math.lsrk	171	1	next==a	false	refused
-math.lsrk	171	1	==	!=	refused
-math.lsrk	171	1	>	>=	SURVIVED
-math.lsrk	171	1	next==a	true	refused
+math.lsrk	171	2	+	-	refused
+math.lsrk	172	1	<=	<	SURVIVED
+math.lsrk	172	1	gm_abs(d)<=snap or gm_abs(cam_wrap(b-next))<=snap	true	refused
+math.lsrk	172	1	<=	<	refused
+math.lsrk	172	1	or	and	refused
+math.lsrk	172	1	gm_abs(d)<=snap or gm_abs(cam_wrap(b-next))<=snap	false	refused
 math.lsrk	172	2	-	+	refused
-math.lsrk	173	1	!=	==	refused
-math.lsrk	173	1	<=	<	SURVIVED
-math.lsrk	173	1	or	and	refused
+math.lsrk	173	1	next==a	false	refused
+math.lsrk	173	1	==	!=	refused
 math.lsrk	173	1	>	>=	SURVIVED
-math.lsrk	173	1	and	or	refused
-math.lsrk	173	1	not	(removed)	refused
-math.lsrk	173	1	not past and (gm_abs(left)<=snap or (left>0.0)!=(d>0.0))	false	refused
-math.lsrk	173	1	not past and (gm_abs(left)<=snap or (left>0.0)!=(d>0.0))	true	refused
-math.lsrk	173	1	>	>=	SURVIVED
-math.lsrk	180	1	==	!=	refused
-math.lsrk	180	1	curve==1	false	refused
-math.lsrk	180	1	curve==1	true	refused
-math.lsrk	180	3	1	2	refused
-math.lsrk	181	1	==	!=	refused
-math.lsrk	181	1	curve==2	true	refused
-math.lsrk	181	1	curve==2	false	refused
-math.lsrk	181	2	-	+	refused
+math.lsrk	173	1	next==a	true	refused
+math.lsrk	174	2	-	+	refused
+math.lsrk	175	1	!=	==	refused
+math.lsrk	175	1	<=	<	SURVIVED
+math.lsrk	175	1	or	and	refused
+math.lsrk	175	1	>	>=	SURVIVED
+math.lsrk	175	1	and	or	refused
+math.lsrk	175	1	not	(removed)	refused
+math.lsrk	175	1	not past and (gm_abs(left)<=snap or (left>0.0)!=(d>0.0))	false	refused
+math.lsrk	175	1	not past and (gm_abs(left)<=snap or (left>0.0)!=(d>0.0))	true	refused
+math.lsrk	175	1	>	>=	SURVIVED
 math.lsrk	182	1	==	!=	refused
-math.lsrk	182	1	curve==3	true	refused
-math.lsrk	182	1	curve==3	false	refused
-math.lsrk	182	2	-	+	refused
-math.lsrk	182	3	3	2	refused
+math.lsrk	182	1	curve==1	false	refused
+math.lsrk	182	1	curve==1	true	refused
+math.lsrk	182	3	1	2	refused
 math.lsrk	183	1	==	!=	refused
-math.lsrk	183	1	curve==4	true	refused
-math.lsrk	183	1	curve==4	false	refused
-math.lsrk	184	1	>=	>	refused
-math.lsrk	184	1	elapsed>=duration	false	refused
-math.lsrk	184	1	elapsed>=duration	true	refused
-math.lsrk	192	1	nearer and dot<0.0	true	refused
-math.lsrk	192	1	<	<=	refused
-math.lsrk	192	1	nearer and dot<0.0	false	refused
-math.lsrk	192	1	and	or	refused
-math.lsrk	199	1	or	and	refused
-math.lsrk	199	1	>	>=	refused
-math.lsrk	199	1	dot>almost or gm_abs(st)<=eps	true	refused
-math.lsrk	199	1	dot>almost or gm_abs(st)<=eps	false	refused
-math.lsrk	199	1	<=	<	SURVIVED
-math.lsrk	201	2	-	+	refused
-math.lsrk	203	2	+	-	refused
-math.lsrk	203	2	+	-	refused
-math.lsrk	203	2	+	-	refused
-math.lsrk	203	2	+	-	refused
-math.lsrk	208	1	!=	==	refused
-math.lsrk	208	1	cam_validate(a.lens)!=0	true	refused
-math.lsrk	208	1	cam_validate(a.lens)!=0	false	refused
-math.lsrk	208	3	0	1	refused
-math.lsrk	209	1	cam_validate(b.lens)!=0	true	refused
-math.lsrk	209	1	!=	==	refused
-math.lsrk	209	1	cam_validate(b.lens)!=0	false	refused
-math.lsrk	214	1	a.lens.mode==b.lens.mode	false	refused
-math.lsrk	214	1	a.lens.mode==b.lens.mode	true	refused
-math.lsrk	214	1	==	!=	refused
-math.lsrk	218	1	w>=0.5	false	refused
-math.lsrk	218	1	>=	>	refused
-math.lsrk	218	1	w>=0.5	true	refused
-math.lsrk	219	1	true	false	refused
-math.lsrk	219	1	or	and	refused
-math.lsrk	224	1	or	and	refused
-math.lsrk	224	1	or	and	refused
-math.lsrk	224	1	<	<=	refused
-math.lsrk	224	1	pose_words.len<10 or p.len<3 or q.len<4	false	refused
-math.lsrk	224	1	<	<=	refused
-math.lsrk	224	1	<	<=	refused
-math.lsrk	224	1	pose_words.len<10 or p.len<3 or q.len<4	true	refused
-math.lsrk	224	3	4	3	refused
-math.lsrk	224	3	4	5	refused
-math.lsrk	224	3	3	2	refused
-math.lsrk	224	3	3	4	refused
-math.lsrk	225	3	3	4	refused
-math.lsrk	225	3	2	1	refused
-math.lsrk	225	3	0	1	refused
+math.lsrk	183	1	curve==2	true	refused
+math.lsrk	183	1	curve==2	false	refused
+math.lsrk	183	2	-	+	refused
+math.lsrk	184	1	==	!=	refused
+math.lsrk	184	1	curve==3	true	refused
+math.lsrk	184	1	curve==3	false	refused
+math.lsrk	184	2	-	+	refused
+math.lsrk	184	3	3	2	refused
+math.lsrk	185	1	==	!=	refused
+math.lsrk	185	1	curve==4	true	refused
+math.lsrk	185	1	curve==4	false	refused
+math.lsrk	186	1	>=	>	refused
+math.lsrk	186	1	elapsed>=duration	false	refused
+math.lsrk	186	1	elapsed>=duration	true	refused
+math.lsrk	194	1	nearer and dot<0.0	true	refused
+math.lsrk	194	1	<	<=	refused
+math.lsrk	194	1	nearer and dot<0.0	false	refused
+math.lsrk	194	1	and	or	refused
+math.lsrk	201	1	or	and	refused
+math.lsrk	201	1	>	>=	refused
+math.lsrk	201	1	dot>almost or gm_abs(st)<=eps	true	refused
+math.lsrk	201	1	dot>almost or gm_abs(st)<=eps	false	refused
+math.lsrk	201	1	<=	<	SURVIVED
+math.lsrk	203	2	-	+	refused
+math.lsrk	205	2	+	-	refused
+math.lsrk	205	2	+	-	refused
+math.lsrk	205	2	+	-	refused
+math.lsrk	205	2	+	-	refused
+math.lsrk	210	1	!=	==	refused
+math.lsrk	210	1	cam_validate(a.lens)!=0	true	refused
+math.lsrk	210	1	cam_validate(a.lens)!=0	false	refused
+math.lsrk	210	3	0	1	refused
+math.lsrk	211	1	cam_validate(b.lens)!=0	true	refused
+math.lsrk	211	1	!=	==	refused
+math.lsrk	211	1	cam_validate(b.lens)!=0	false	refused
+math.lsrk	216	1	a.lens.mode==b.lens.mode	false	refused
+math.lsrk	216	1	a.lens.mode==b.lens.mode	true	refused
+math.lsrk	216	1	==	!=	refused
+math.lsrk	220	1	w>=0.5	false	refused
+math.lsrk	220	1	>=	>	refused
+math.lsrk	220	1	w>=0.5	true	refused
+math.lsrk	221	1	true	false	refused
+math.lsrk	221	1	or	and	refused
+math.lsrk	226	1	or	and	refused
+math.lsrk	226	1	or	and	refused
+math.lsrk	226	1	<	<=	refused
+math.lsrk	226	1	pose_words.len<10 or p.len<3 or q.len<4	false	refused
+math.lsrk	226	1	<	<=	refused
+math.lsrk	226	1	<	<=	refused
+math.lsrk	226	1	pose_words.len<10 or p.len<3 or q.len<4	true	refused
+math.lsrk	226	3	4	3	refused
+math.lsrk	226	3	4	5	refused
+math.lsrk	226	3	3	2	refused
+math.lsrk	226	3	3	4	refused
+math.lsrk	227	3	3	4	refused
+math.lsrk	227	3	2	1	refused
 math.lsrk	227	3	0	1	refused
-math.lsrk	228	3	1	2	refused
-math.lsrk	230	3	3	4	refused
-math.lsrk	232	3	5	4	refused
-math.lsrk	234	3	7	8	refused
-math.lsrk	235	3	8	7	refused
+math.lsrk	229	3	0	1	refused
+math.lsrk	230	3	1	2	refused
+math.lsrk	232	3	3	4	refused
+math.lsrk	234	3	5	4	refused
+math.lsrk	236	3	7	8	refused
+math.lsrk	237	3	8	7	refused
 message.lsrk	10	1	at>=dst.len	false	refused
 message.lsrk	10	1	>=	>	refused
 message.lsrk	10	1	at>=dst.len	true	refused
