@@ -20,7 +20,10 @@ borrowed intervals and excludes string parsing, logging and allocation.
 K has a generated binding at the boundary. No shipping speed claim.
 
 [observed] The six pairs in oracle/baseline.json have the same checksum.
-K took longer in four. Both processes peaked at about 1.9 MB. The
+K took longer in five pairs on the assembled archive. Median elapsed
+time for 350,000 calls was 134.03 ms for K and 67.64 ms for Rust. Median
+peak RSS for both was 1,916,928 bytes. On the earlier thin archive K
+took longer in four of six pairs. The
 variation does not support a performance conclusion.
 
 ## Nested paging
