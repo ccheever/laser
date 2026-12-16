@@ -5,6 +5,11 @@ behavior in src/debt.rs, src/pool.rs and src/native/retire.rs. The 17 partial
 ports still rely on Rust for the operations named below. This is an
 experimental port. The Rust store remains the production implementation.
 
+The numbered store now runs the web-host debt ledger in K. The
+adapter keeps its backing storage, callbacks and web handle. This
+extends the existing partial src/lib.rs row. The [blocker table](BLOCKERS.md)
+has a reproducer for each group.
+
 ## Coverage
 
 The 45 rung 3 rows comprise 3 complete files (505 lines), 17 partial files
@@ -59,14 +64,14 @@ per seam. The first four checks used 335a4d45. Later checks used
 3214567e. Every join exercised the cumulative set of interfaces.
 The final version 2 report confirms that 83 shared probes passed on
 each of native O3, ASan/UBSan and Pilot. The separate [entry audit](entries.json)
-ran 1,910 test functions across all twelve replay files in one invocation.
-The optimized wasm32 join passed 1,724 tests and 41 expected contract
-refusals. It includes all 47,059 committed vectors and 525 retirement
+ran 1,936 test functions across all twelve replay files in one invocation.
+The optimized wasm32 join passed 1,757 tests and 41 expected contract
+refusals. It includes all 47,587 committed vectors and 525 retirement
 snapshots. No Rust source is required to reproduce the K build.
 
 The retirement comparison checks all effects, observations and errors
 after each recorded call. It also compares 1,000,000 generated Unix
-leaf paths, in addition to the 17,000,000 generated group inputs below.
+leaf paths, in addition to the 18,000,016 generated group inputs below.
 Omitting each of five generated bindings and separately replacing
 each answer produced ten divergences. The combined integration also
 observed all three direct record bindings. They have separate controls
@@ -82,9 +87,12 @@ independent group sweeps below cover the earlier implementation files.
 
 ## Combined check
 
-The combined adapter in checks/overlay.py linked 39 sources in
-one library. All 97 additional entries executed alongside core.
-The joined Lean run approved 342 sites and kept 242 runtime checks.
+The combined adapter in checks/overlay.py linked 41 sources in
+one library. All 94 scalar and three retirement bindings executed
+alongside core. The additional ledger trace recorded open, charge,
+read, payment and both queries. Refusal and batch pricing were
+exercised by the separate differential.
+The joined Lean run approved 410 sites and kept 309 runtime checks.
 All 36 shared records and 273 fields passed 72 import calls.
 
 * File-host passed 1,013 cases with 118 ignored. This includes six
@@ -106,31 +114,42 @@ add to the number of unique tests.
 
 Laser 3214567e, Exact3 fa6a2bcc, rustc 1.100.1, macOS arm64.
 The steering note named update 4. The lane already pinned update 7.
-The fresh run used `FH_JOBS=4 FH_RESUME=0 ./check.sh`. It ran
-all twelve groups, verified all 46 shared production modules and
-executed every targeted edit. It also checked each group trace
-beyond core, including the six layout calls in native/r4.json.
-Lean approvals and remaining runtime checks were unchanged in
-every group. A build without Rust reproduced the optimized wasm32
-digest. The repository check passed all 22 cap tests and checked
-2,371 references in 66,354 files with no errors or unchecked references.
+I ran all twelve standalone checks from the refreshed provider
+snapshot, with up to four jobs and up to two mutation workers. Every
+targeted edit ran again. `FH_RESUME=1 ./check.sh` matched all twelve
+local fingerprints and evidence digests, rebuilt the join and checked
+each group trace beyond core, including six layout calls in native/r4.json.
+The Rust-free build checked all 46 shared production modules. The
+root check reused those proofs and reproduced the wasm32 digest. Store rose from 5 to 73 approved
+sites with 74 residual checks after the ledger adoption.
+The repository check passed all 22 cap tests and checked
+2,475 references in 74,427 files with no errors or unchecked references.
 
-The groups replayed 47,059 committed vectors on native, sanitizer
-and Pilot builds. Rust and K also compared 17,000,000 generated inputs.
-The checks rejected 556 targeted changes and detected 122 omitted
+The groups replayed 47,587 committed vectors on native, sanitizer
+and Pilot builds. Rust and K also compared 18,000,016 generated inputs.
+The checks rejected 574 targeted changes and detected 126 omitted
 entries. In the eleven scalar groups, changing the return after
 dispatch caused all 94 comparisons to fail as expected. These trials
 exercise the generated binding and Rust comparison. The integrated
-Rust suites use the normal returned values. The direct retirement
-bindings have their own controls. Core has 28 omission trials.
+Rust suites use the normal returned values. Each of four ledger
+bindings also rejected a skipped call and a wrong answer or edit.
+The retirement bindings have separate controls. Core has 28 omission
+trials.
 
 A second pass regenerated each fixed-vector test program and
-verified all 556 targeted mutation results against their recorded
+verified all 574 targeted mutation results against their recorded
 input and result hashes. Run `python3 -B checks/mutation_inputs.py`.
 The earlier independent kmutate sweeps over the groups beyond core
 rejected 694 of 711 changes. Their 17 equivalent survivors have
 entries in the group mutation-survivors.tsv files. The earlier
 core sweeps and their follow-up tests are in research.md.
+
+After adding the ledger I repeated the store sweep across four
+files, including the imported rate and debt provider. The
+[recorded run](checks/ledger-sweeps.json) rejected 106 of 112 edits.
+The six survivors are two arithmetic equivalences and four disabled
+test-only seeds, all documented in [the store table](store/mutation-survivors.tsv).
+These counts overlap the earlier group sweeps.
 
 | Group | K vectors | Generated | Mutations refused | Omitted calls caught | File-host passed | SQLite passed |
 |---|---:|---:|---:|---:|---:|---:|
@@ -144,7 +163,7 @@ core sweeps and their follow-up tests are in research.md.
 | fill | 759 | 0 | 27 | 8 | 1,007 | 56 |
 | volume | 977 | 1,000,000 | 36 | 13 | 1,007 | 56 |
 | native | 525 | 3,000,000 | 29 | 6 | 1,007 | 56 |
-| store | 911 | 1,000,000 | 38 | 10 | 1,007 | 56 |
+| store | 1,439 | 2,000,016 | 56 | 14 | 1,007 | 56 |
 | probes | 848 | 1,000,000 | 27 | 3 | 1,013 | 56 |
 
 The core omission checks changed 26 outcomes. The independent
@@ -181,8 +200,8 @@ BLOCKERS.md for a reproducer and the remaining limitations.
 
 Platform effects, the native descriptor and volume tables, error and
 callback payloads, web stream state and the external recorder still
-need integration. The web-host K provider supplies the rate. The other
-debt operations still run in Rust. The Unix suites ran on macOS. Linux and Android allocation
+need integration. The web-host K provider supplies both pricing and
+ledger operations. The Unix suites ran on macOS. Linux and Android allocation
 traces and real device power cuts were not run. The group sections
 below detail the live Rust owners and host boundaries. See the
 [reproduction commands](BLOCKERS.md) for each group.
@@ -482,10 +501,17 @@ observe API it combines that rate with the peak size and pressure
 limit to bound the number of held slices. K rounds up the final
 partial slice and saturates the result at the u64 limit.
 
-The log, service cells and web handle remain in Rust. The adapter
-performs each callback, stores the updated cells and propagates error
-payloads. The remaining browser debt state and transitions stay in
-web-host Rust included by path.
+The web-host K provider also owns the 14 ledger words. K processes
+open, charge, refusal, read and payment, answers both queries and
+prices the final entries of a batch. The adapter borrows lengths,
+supplies Pace and lends the backing array. The log, service cells,
+web handle, callbacks and error payloads remain in Rust.
+
+The comparison runs the pinned web-host debt.rs and the adapter on
+separate state. After each operation it checks every ledger word,
+the owed flag and state at 0, 4096 and 4097 bytes. It also checks
+batch pricing after replacement and deletion. File-host always
+uses seed zero. Provider-only test modes are outside this contract.
 
 ## Probes
 
@@ -593,3 +619,16 @@ input changes and limitations.
   `FileNotFoundError` when creating its fh child. The driver now
   creates missing parents. All ten changed-answer trials passed on
   the next probe and in the full store check.
+
+* The first independent ledger sweep reported `40 seeded, 35 refused,
+  0 timed out, 5 SURVIVED`. Disabling credit earned before a charge
+  exposed a gap in the fixed tests. The extra history now checks that
+  4,097 bytes earn 2,048 units, then spends that credit. The rerun
+  rejected that edit. The four remaining changes affect only provider
+  test seeds. The first sweep setup also failed with
+  `AttributeError: module 'mutate' has no attribute 'consumer_files'`.
+  A helper with the same name briefly started an extra test run
+  alongside four jobs. I corrected the import before running the sweep.
+* The local merge of 31a620780c printed `packfile ... index unavailable`.
+  The merge succeeded. Git confirmed ancestry
+  and reported zero missing objects in the new range.

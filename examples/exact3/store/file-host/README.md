@@ -129,12 +129,12 @@ The counts exclude fixtures, manifests, generated bindings and vendors.
 | Source | Lines |
 |---|---:|
 | K implementation | 3,413 |
-| K oracle | 877 |
+| K oracle | 906 |
 | K tests | 1,325 |
 | Python adapter | 846 |
-| Python oracle and checks | 2,679 |
-| Rust adapter | 1,518 |
-| Rust oracle and checks | 2,297 |
+| Python oracle and checks | 2,972 |
+| Rust adapter | 1,584 |
+| Rust oracle and checks | 2,438 |
 | Shared declarations | 349 |
 | Shell and Node | 112 |
 
