@@ -1,0 +1,43 @@
+from "shared.lsrk" import GvError, GvSubmitError
+from "native_result.lsrk" import GvNativeOutcome, gv_native_error, gv_native_lost, gv_submit_error, gv_native_outcome, gv_native_find, gv_native_store
+from "context.lsrk" import GvContextLease, gv_context_find, gv_context_store, gv_context_observe, gv_context_can_release
+
+// Inputs 0..11 follow GvContextLease. The error input is point, variant,
+// code, a, b, text length, submission phase. Output retains all variants.
+// Timeout is a loss for recovery but cannot confirm native terminal loss.
+@export_abi
+pub fn gv_windows_outcome(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<31: return 3
+	if q[0]>4294967295 or q[11]>1 or q[12]>=40 or q[13]>=4 or q[18]>=2: return 4
+	if q[10]>4294967295 or q[15]>4294967295 or q[16]>4294967295 or q[17]>4294967295: return 4
+	var devices: Arena[GvContextLease]=arena_new(0)
+	var faults: Arena[GvNativeOutcome]=arena_new(0)
+	let generation=as_u32(q[0])
+	let site=as_u32(q[12])
+	let ctx=GvContextLease(generation:, instance: q[1], physical: q[2], device: q[3], queue: q[4], family: as_u32(q[5]), profile: as_u32(q[6]), properties: as_u32(q[7]), compiler: as_u32(q[8]), memory: as_u32(q[9]), idle: as_u32(q[10]), lost: as_u32(q[11]))
+	if not gv_context_store(edit rows: devices, item: ctx): return 3
+	let err=gv_native_error(kind: as_u32(q[13]), native: as_i32(as_u32(q[14])), a: as_u32(q[15]), b: as_u32(q[16]))
+	let result=gv_native_outcome(point: site, e: err, n: as_u32(q[17]))
+	if not gv_native_store(edit rows: faults, row: result): return 3
+	let saved=faults.at(gv_native_find(rows: faults, point: site))
+	var owner=devices.at(gv_context_find(rows: devices, generation:))
+	let submit=gv_submit_error(phase: as_u32(q[18]), native: saved.error.native)
+	let first=gv_context_observe(edit row: owner, result: submit.native)
+	q[11]=as_u64(owner.lost)
+	q[19]=as_u64(saved.point)
+	q[20]=as_u64(saved.error.kind)
+	q[21]=as_u64(as_u32(saved.error.native))
+	q[22]=as_u64(saved.error.width)
+	q[23]=as_u64(saved.error.height)
+	q[24]=as_u64(saved.error.transform)
+	q[25]=as_u64(saved.error.text)
+	q[26]=as_u64(saved.text_len)
+	q[27]=as_u64(submit.phase)
+	q[28]=0
+	q[29]=0
+	q[30]=0
+	if first: q[28]=1
+	if gv_native_lost(e: saved.error): q[29]=1
+	if gv_context_can_release(row: owner): q[30]=1
+	return 0

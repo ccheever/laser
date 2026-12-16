@@ -19,6 +19,5 @@ pub(crate) fn script(plan:&Plan, script:String, has_equality:bool, encodes:bool,
     }
     let helpers=k::write(|dst|k::web_lower_definitions(mask,plan.facts.development,has_equality,dst).unwrap()).unwrap();
     let encoder=crate::routes::encoder(plan,encodes);
-    Ok(k::write(|buf| k::web_expr_script(script.as_bytes(),head.as_bytes(),helpers.as_bytes(),
-        encoder.as_bytes(),buf).unwrap()).unwrap())
+    Ok(k::insert(&script,&head,&helpers,encoder))
 }

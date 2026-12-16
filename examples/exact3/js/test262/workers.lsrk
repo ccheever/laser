@@ -1,0 +1,53 @@
+// State zero means pending, eight means waiting for the exit status. Each cell owns a prefix of its corresponding
+// byte loan. Only Refused has two fields, separated at split.
+pub record T262Answer:
+	state: u32
+	split: u32
+	used: u32
+
+// Events 0 reply, 1 timeout, 2 disconnect, 3 wait completion.
+// Results 0 reuse, 1 or 2 kill and wait, 3 wait and supply the exit
+// status, 4 retry with more space, 5 reject a duplicate or bad event.
+// A retry never publishes a cell. The caller may replace the byte loan.
+@export_abi
+pub fn t262_accept(edit rows: Slice[T262Answer],index,event: u32,path,line: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if index>=rows.len or event>3: return 5
+	if event==3:
+		if rows[index].state!=8: return 5
+	else if rows[index].state!=0: return 5
+	if event==2:
+		rows[index].state=8
+		return t262_worker(event:,matched:false)
+	var tag: u32=5
+	var n: u32=0
+	var split: u32=0
+	var action: u32=0
+	if event==3:
+		tag=4
+		n=t262_put(edit dst:,pos:0,s:b"crash: ")
+		n=t262_put(edit dst:,pos:n,s:line)
+		split=n
+	else if event==1:
+		action=t262_worker(event:,matched:false)
+	else:
+		var spans: FixedArray[u32,3]=fixed_new()
+		tag=t262_read_reply(path:,line:,edit spans:spans.as_mut_slice(),edit dst:)
+		action=t262_worker(event:,matched:tag!=7)
+		if tag>=7:
+			n=spans[0]
+			split=n
+			tag=4
+		else if tag>=2 and tag!=5:
+			n=t262_put(edit dst:,pos:0,s:line.take(spans[1]).tail(spans[0]))
+			split=n
+			if tag==3: n=t262_put(edit dst:,pos:n,s:line.tail(spans[2]))
+	if n==0xffffffff: return 4
+	rows[index]=T262Answer(state:tag+1,split:,used:n)
+	return action
+
+@export_abi
+pub fn t262_finished(rows: Slice[T262Answer]) -> bool:
+	for i in 0..<rows.len:
+		if rows[i].state==0 or rows[i].state>7: return false
+		if rows[i].split>rows[i].used: return false
+	return true

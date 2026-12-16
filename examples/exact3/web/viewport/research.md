@@ -625,3 +625,22 @@ The nine-byte Brotli excess and missing browser package remain.
 60.01 seconds. The four commands passed separately, including 22 budget
 tests and 2,371 references across 337 documents. The earlier combined
 attempt also exceeded its deadline. See oracle/failures/round2-*.
+
+### Rerun at 11d2937f7e
+
+[observed] On the lane checkout at merge 31a620780c and compiler
+3214567e, the full check exited 0 after about 55 minutes with a host
+load near 67. The Lean counts, 1,110 K tests, pointer guard controls,
+23 bypass skip and substitution controls, release iterator and viewport
+and routes selections all equal the 1cdc9bec90 values. The Wasm fault
+trial fingerprints matched the recorded sweep, so the sweep was reused,
+not rerun. Stock and linked web passed 1,037, failed 47 and ignored 250,
+with identical names. The four added failures are app_data, modules and
+data_split tests. They report a missing esbuild under
+$HOME/.cache/exact/ts-tools. That host directory was removed after the
+previous run. None of the four exercises viewport code.
+
+[observed] Neither the expr-eval, census-maps nor style-parts seam
+changed at 31a620780c. expressions/expr.rs and expr_print.rs are still
+partial. The three partial viewport sources stay at rung 2 for the
+reasons given above.

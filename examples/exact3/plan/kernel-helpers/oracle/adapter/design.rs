@@ -47,10 +47,10 @@ pub fn structure(p: &Plan) -> String {
     let mut dst = vec![0; 64];
     let data = p.encode();
     let mut tmp = vec![0; data.len()];
-    let mut q = vec![0; data.len() * 2];
+    let mut q = vec![0; crate::room(data.len() * 2)];
     let mut n = k::kh_structure(&data, &mut q, &mut tmp, &mut dst).unwrap();
     while n == u32::MAX {
-        tmp.resize(tmp.len() * 2, 0);
+        crate::grow(&mut tmp);
         n = k::kh_structure(&data, &mut q, &mut tmp, &mut dst).unwrap();
     }
     crate::text(dst, n)
@@ -64,7 +64,7 @@ pub fn shape(p: &Plan) -> String {
         if n != u32::MAX {
             return crate::text(dst, n);
         }
-        tmp.resize(tmp.len() * 2, 0);
+        crate::grow(&mut tmp);
     }
 }
 pub fn tokens(p: &Plan) -> Vec<Token> {
@@ -75,7 +75,7 @@ pub fn tokens(p: &Plan) -> Vec<Token> {
         if n != u32::MAX {
             return Read(&buf[..n as usize]).tokens();
         }
-        buf.resize(buf.len() * 2, 0);
+        crate::grow(&mut buf);
     }
 }
 pub fn digest(t: &[Token]) -> String {

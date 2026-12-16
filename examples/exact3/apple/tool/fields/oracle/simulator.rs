@@ -19,6 +19,21 @@ fn capture_fields() {
         records.push(json!([op.field,op.action,applied]));
     }
     println!("VECTOR {}",json!(["operations",records]));
+    for n in [0,1,2,ops.len()] {
+        // PAIR_ITERATOR
+        let mut hash=0u64;
+        let mut visits=0u64;
+        let mut counts=vec![0u64;n];
+        for sequence in sequences {
+            for index in sequence {
+                counts[index]+=1;
+                hash=hash.wrapping_mul(65537).wrapping_add(u64::try_from(index).unwrap()+1);
+            }
+            hash=hash.wrapping_mul(65537);
+            visits+=1;
+        }
+        println!("VECTOR {}",json!(["sample","pairs",n,visits,hash,counts]));
+    }
     let cases=schema::simulator_cases();
     let sample:Vec<_>=cases.iter().map(|c|json!([c["name"],c["personScroll"]])).collect();
     println!("VECTOR {}",json!(["sample",sample]));

@@ -1,0 +1,4 @@
+// After CoreEngine::product, open, Find and post, the host fixture
+// needs a queued event and a published revision header from run.
+pub fn at_measure_host_reply(queued: bool, header: Slice[u8]) -> bool:
+	return queued and header.len>0

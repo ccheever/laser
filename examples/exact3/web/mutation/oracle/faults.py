@@ -29,3 +29,46 @@ def reject(source,cases,work,run,laser):
     assert result['failed']==len(names) and result['passed']==cases.count('pub fn test_')
     assert {f['test'] for f in result['failures']}=={'test_fault_altered_'+name for name in names}
     return dict(refused=names,change='increment length or status, invert boolean',controls=result['passed'])
+
+def boundaries(source,cases,work,run,laser):
+    # Only change the dependency chain of the named case. The original
+    # case runs alongside it as the control in the same compilation.
+    out=[source]
+    for label,chain,old,new in [
+        ('m9',['splice','patch','guard_gates','splice_capacity'],'value.len>dst.len-keep','value.len>=dst.len-keep'),
+        ('m13',['actions','action_width'],'actions.len%5!=0','actions.len%5>1')]:
+        blocks=[]
+        for name in chain:
+            target=('test_' if name==chain[-1] else '')+'web_mutation_'+name
+            body=re.search(r'(?m)^(?:pub )?fn '+target+r'\(.*\n(?:\t.*\n)+',source+'\n'+cases+'\n')[0]
+            if name==chain[-1]:out.append(body)
+            blocks.append(body)
+        text='\n'.join(blocks)
+        assert text.count(old)==1
+        text=text.replace(old,new)
+        for name in chain:
+            text=text.replace('web_mutation_'+name+'(',label+'_'+name+'(')
+        out.append(text)
+    # A failed arena insertion must not ask the caller for a bigger dst.
+    for name in ['write_index','slots','actions']:
+        body=re.search(r'(?m)^(?:pub )?fn web_mutation_'+name+r'\(.*\n(?:\t.*\n)+',source)[0]
+        out.append(body.replace('web_mutation_write_index(', 'fail_index(')
+            .replace('count>writes.len','count>0 or count>writes.len').replace('pub fn web_mutation_', 'fn fail_'))
+    out.append('''pub fn test_index_refusal() -> bool:
+	facets fuel
+	var words: FixedArray[u32, 5]=fixed_new()
+	var writes: FixedArray[WebMutationWrite, 1]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	let nil=words.as_slice().take(0)
+	if fail_actions(code: b"", actions: words.as_slice(), writes: writes.as_slice(), strs: nil, text: b"", names: b"", ends: nil, edit error: dst.as_mut_slice())!= -46: return false
+	return fail_slots(reached: nil, slots: writes.as_slice(), count: 1, edit dst: dst.as_mut_slice())== -46
+''')
+    path=work/'audit_boundaries.lsrk'
+    path.write_text('\n'.join(out))
+    data=json.loads(run(laser,'test',path,'--json','--pilot-fuel','200000000','--native-timeout-ms','3600000',reject=True))
+    import test_report
+    test_report.complete(data,path,2)
+    tests={t['name']:t['status'] for t in data['entries'][0]['tests']}
+    assert len(tests)==5 and {k for k,v in tests.items() if v=='failed'}=={'test_m9_splice_capacity','test_m13_action_width'},tests
+    print(tests,flush=True)
+    return tests

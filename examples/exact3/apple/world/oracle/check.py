@@ -127,12 +127,14 @@ def main():
         (work/'mutations.json').write_text(json.dumps(data,indent=2))
         sys.exit(int(any(row['unresolved'] for row in data.values())))
     if mode in ('k','capture','refresh'): return
-    from integrate import exercise,baseline
+    from integrate import compare_runs
     if mode=='integrate':
-        data=exercise(tree,work,run)
+        _,data=compare_runs(work,run,tree)
         (work/'integration.json').write_text(json.dumps(data,indent=2))
-        sys.exit(int(not all(x['ok'] for x in data.values())))
+        sys.exit(int(not all(x['comparison']['ok'] for x in data.values())))
     if mode!='check': raise SystemExit('unknown check mode')
+    from regressions import run_checks
+    run_checks(work)
     from harvest import generated
     from survey import survey
     vendor=vendored()
@@ -144,8 +146,7 @@ def main():
     with ThreadPoolExecutor(max_workers=1) as pool:
         mutations=pool.submit(survey,work)
         random=generated(tree('integrated'),work,run)
-        stock=baseline(work,run)
-        integration=exercise(tree,work,run)
+        stock,integration=compare_runs(work,run,tree)
         data=mutations.result()
     # Record both outcomes even if the stock host fails and the overlay passes.
     write_evidence(linked,source,sites,rows,int(m[1]),vendor,wa,math,random,stock,integration,data,negatives)
@@ -157,7 +158,7 @@ def write_evidence(linked,source,sites,rows,test_count,vendor,wa,math,random,sto
     compiler=run('printenv','K_PIN').strip()
     pin=run('printenv','EXACT3_PIN').strip()
     assert len(pin)==40 and len(compiler)==40
-    passed=all(x['ok'] for x in integration.values()) and stock['ok'] and not failures
+    passed=all(x['comparison']['ok'] for x in integration.values()) and not failures
     evidence=dict(rust_pin=pin,compiler_pin=compiler,rustc=rustc,
         compiler_sha256=compiler_hash,
         source_sha256=hashlib.sha256(source.encode()).hexdigest(),

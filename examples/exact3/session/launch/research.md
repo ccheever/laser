@@ -10,8 +10,8 @@ after_close oracle records errors and both warning boundaries. The
 private oracle uses the original digest and identity source. The
 capture timestamp is a fixed sample in the oracle.
 
-K renders the text from cli::not_saved locally because commands has
-no provider yet. It uses snapshot 007 base_digits. A trusted Rust
+The initial port rendered cli::not_saved locally because commands had
+no provider at the time. It uses snapshot 007 base_digits. A trusted Rust
 String loan is already valid UTF-8. Unix paths are binary. A short
 loan returns the total and cannot publish its partial writes.
 No K engine, writer, resident or hosting implementation was substituted
@@ -49,8 +49,8 @@ dispatch of terminal completions. The new invalid-plan case checks each
 bad field alone and then sends a well-formed completion after handoff.
 The initial close sample left a strict comparison at the write boundary
 undetected with excess capacity. The large replay buffer is now lent at
-the exact expected length. Each historical sample retains its original
-outcomes in oracle. The seeded replay is the check for those repairs.
+the exact expected length. The audit samples supersede the original
+outputs retained in Git history. The seeded replay is the check for those repairs.
 
 The first scene sample missed a legal end offset with zero children.
 The exact boundary now has its own case, including the count limit.
@@ -164,7 +164,7 @@ The helper from a previous supplemental run was newer than the source
 staged with preserved mtimes. Touching the byte-checked stock helper
 before each unmodified run restored the original counts. The harness
 compares every failure name with multiplicity and saves both logs.
-Any unfiltered Cargo failure still fails the command.
+At that stage any unfiltered Cargo failure failed the command.
 
 The actor lends storage for sorted numeric stream rows. K finds keys,
 moves the occupied prefix and recycles slots. The stream itself stays
@@ -245,3 +245,112 @@ The fresh timing run measured 12 pairs, with medians of 19.88 ms Rust,
 20.07 ms K and 19.69 ms on the Rust repeat. It uses the same input and
 20,000 rounds per sample. The combined peak remained 1,654,784 bytes.
 The repository gate passed in 26.12 seconds.
+
+## Independent review on compiler 3214567e
+
+The new repeated-key examples use TextColour::of_mut twice, first with
+one insertion order and then its reverse. A BTreeMap entry is unique.
+The old projection passed 130 of 132 tests. Both new cases failed
+because it selected the earliest insertion. A backward scan fixed the
+flat input. The live map still supplies one row per key.
+
+The stream index now splits at the highest differing bit. At most 64
+branch positions exist on a path. Replacement leaves the slot stable,
+detach releases a leaf and its parent, and subtree sizes give sorted
+rank without a shift. A million interleaved operations agreed across
+the original sorted API, the trie and BTreeMap. The ordered stress case
+also tries each new key before growing its loan. The K indices have
+u32 capacity. A UnixStream remains a native resource.
+
+The 64 KiB field loans split a multibyte character at a boundary.
+Offsets and totals stay u64. No 4 GiB string was allocated. The
+generated comparison now uses NaN class and compares every other gap
+by bits. For timing, the 12 paired digest rounds had medians of 61.25 ms
+for Rust, 41.61 ms for K and 60.32 ms for the Rust repeat. Combined
+peak was 1,654,784 bytes. The samples vary substantially under load.
+
+At 31a620780c joined failed with
+`AssertionError: vendor/contract/syntax/members/test_steps.lsrk`.
+A private refresh of stale providers exposed
+`session.lsrk: K line 22340: shared type SesHostOffer conflicts with a declaration in session.lsrk`.
+Renaming that hosting type in the scratch copy exposed
+`cli_shared.lsrk: K line 3: shared type CliRange conflicts with a declaration in session.lsrk`.
+No assembled scratch edits enter the reported build. To reproduce
+combined.json, archive examples/exact3 from 3225fb7484 in scratch,
+replace only session/launch with this group and run its joined check.
+That earlier lead snapshot plus launch builds on both targets.
+
+The comparison now records absolute integration status separately.
+The old unconditional failure on matching Cargo errors is historical.
+A forced false closed_ok check exited 1 at the Laser test stage while
+a concurrent clean run kept its own generated bindings and suite.
+The seven thin guards, the sweep fingerprints and the generator counts
+are described in AUDIT-RESPONSE.md.
+
+The fresh differential completed in 883.117 seconds. The first npm
+check stopped at 60.01 s with `LLP references and metadata: spawnSync python3 ETIMEDOUT`.
+The same command then passed in 59.18 s with all 22 regressions and
+zero unchecked LLP references.
+
+## Wait iteration in lib.rs after the audit
+
+The old Rust scan closure chose the successor and removed the current
+wait using a boolean result. The actor now lends both its queue and
+rows to ses_launch_poll. A blocked host receives no initial probe.
+At deadline equality it produces a busy response. For a live host,
+the first visit, movement and expiry each cause a fresh probe. Met
+and refused probes are delivered directly. Pending becomes missed
+at or after the deadline. A failed send still consumes its row.
+On retirement the next slot must be read before the removed row's
+link becomes the head of the free list.
+
+The generated model keeps Rust retain_mut and compares each request,
+sequence, first-probe flag and survivor in order. It visited 1,090,353
+rows in 120,000 passes. There were also 50,002 admissions and 49,998
+removals in the separate storage test. The only changed K file was
+queue.lsrk. All 40 sampled faults failed in its fast stage. The other
+eight sweep keys still match. A false closed_ok branch produced
+`Laser test exit 1, failed cases ['test_ses_launch_end_5', 'test_ses_launch_end_96']`
+while the full check and an independent K-only check ran in scratch.
+
+The digest test compiles the private body from the installed library.
+It uses exact-sized chunks, an empty input, short final chunks, one
+MiB and three starting states. A seed of seven followed by byte seven
+and 65,535 zero bytes leaves an intermediate zero. The next byte must
+extend zero without reapplying the offset basis. The two challenge
+points flip one bit after the actual K call. A stock substitution
+must lose each challenge whether the caller skipped K or discarded
+the answer. The invocation counts distinguish the two bypasses.
+
+After this change the 17-group archived build approved 6,595 sites
+with 4,366 residual per target. The new timing sample measured median
+times of 26.26, 41.99 and 37.41 ms for Rust, K and the Rust repeat.
+The combined peak was 1,638,400 bytes. The ordering reverses under
+different load, so neither run establishes a speed advantage.
+
+## Concrete process launcher controls
+
+The origin test passes an Arc whose process startup always returns a
+refusal. The fixture also writes app.ts. For this Arc the startup
+selector is start_process_app. When the app has calls, app.ts is a
+file and data/Cargo.toml is absent, startup.rs selects the inline
+carrier before it asks for a process. The original tail observation
+was one answered heading and a timed-out wait.
+
+oracle/route.py copies the fixture and the assertion body from the
+pinned source into a diagnostic example, replacing Scratch with a
+temporary directory. It changes one filesystem predicate per run.
+Removing app.ts, or creating an empty data/Cargo.toml alongside it,
+made both stock and linked binaries pass the original five-second
+Wait, Calls, settlement and shutdown sequence. Both produced
+`failed: heading: the fixture's launcher refused`. Source hashes and
+observations are in origin-control.json. No pinned test changed.
+This command ran concurrently with all using a separate Cargo lease.
+The variants explain the conflict and carry no coverage credit.
+
+The follow-up all run took 750.575 seconds, including 176.85 seconds
+through rung 2. The original and linked failures matched by name and
+count, including the single remaining failure under the supplemental
+fixture root. The separate route command ran in a second Cargo slot.
+It was added while all ran. Both commands used the same K, tests,
+vectors and adapter. The repository check passed in 25.79 seconds.

@@ -1,0 +1,55 @@
+fn ses_driver_fresh_decimal() -> SesDriverDecimal:
+	return SesDriverDecimal(phase: 0,dot: 0,any: 0,negative: 0,minus: 0,count: 0,sticky: 0,point: 0,exponent: 0)
+
+pub fn test_ses_driver_clock_loans() -> bool:
+	var d=ses_driver_fresh_decimal()
+	var dst: FixedArray[u8,824]=fixed_new()
+	if ses_driver_decimal(edit d:,part: b"+0",last: true,edit dst: dst.as_mut_slice().take_mut(823))!=0: return false
+	if ses_driver_decimal(edit d:,part: b"+00.",last: false,edit dst: dst.as_mut_slice())!=1: return false
+	if d.dot!=1 or d.count!=0 or d.any!=1 or d.phase!=2 or d.point!=0: return false
+	if ses_driver_decimal(edit d:,part: b"05E",last: false,edit dst: dst.as_mut_slice())!=1: return false
+	if d.count!=1 or d.point!= -1 or d.phase!=3: return false
+	if ses_driver_decimal(edit d:,part: b"-10",last: true,edit dst: dst.as_mut_slice())!=7: return false
+	if not dst.as_slice().eq_at(0,b"++5e-12"): return false
+	d=ses_driver_fresh_decimal()
+	if ses_driver_decimal(edit d:,part: b"+-0",last: true,edit dst: dst.as_mut_slice())!=3 or not dst.as_slice().eq_at(0,b"+-0"): return false
+	d=ses_driver_fresh_decimal()
+	if ses_driver_decimal(edit d:,part: b"++19e+3",last: true,edit dst: dst.as_mut_slice())!=6 or not dst.as_slice().eq_at(0,b"++19e3"): return false
+	d=ses_driver_fresh_decimal()
+	if ses_driver_decimal(edit d:,part: b"+.9e0",last: true,edit dst: dst.as_mut_slice())!=6 or not dst.as_slice().eq_at(0,b"++9e-1"): return false
+	d.count=801
+	return ses_driver_decimal(edit d:,part: b"1",last: true,edit dst: dst.as_mut_slice())==0
+
+pub fn test_ses_driver_clock_rejects() -> bool:
+	var d=ses_driver_fresh_decimal()
+	var dst: FixedArray[u8,824]=fixed_new()
+	if ses_driver_decimal(edit d:,part: b"-1",last: true,edit dst: dst.as_mut_slice())!=0: return false
+	d=ses_driver_fresh_decimal()
+	if ses_driver_decimal(edit d:,part: b"+.",last: true,edit dst: dst.as_mut_slice())!=0: return false
+	d=ses_driver_fresh_decimal()
+	if ses_driver_decimal(edit d:,part: b"+1.2.",last: true,edit dst: dst.as_mut_slice())!=0: return false
+	d=ses_driver_fresh_decimal()
+	if ses_driver_decimal(edit d:,part: b"+e1",last: true,edit dst: dst.as_mut_slice())!=0: return false
+	d=ses_driver_fresh_decimal()
+	if ses_driver_decimal(edit d:,part: b"+1e-",last: true,edit dst: dst.as_mut_slice())!=0: return false
+	d=ses_driver_fresh_decimal()
+	if ses_driver_decimal(edit d:,part: b"+1e9x",last: true,edit dst: dst.as_mut_slice())!=0: return false
+	d=ses_driver_fresh_decimal()
+	if ses_driver_decimal(edit d:,part: b"+1e/",last: true,edit dst: dst.as_mut_slice())!=0: return false
+	d=ses_driver_fresh_decimal()
+	return ses_driver_decimal(edit d:,part: b"+1:",last: true,edit dst: dst.as_mut_slice())==0
+
+pub fn test_ses_driver_clock_tail() -> bool:
+	var d=ses_driver_fresh_decimal()
+	var dst: FixedArray[u8,824]=fixed_new()
+	if ses_driver_decimal(edit d:,part: b"+1",last: false,edit dst: dst.as_mut_slice())!=1: return false
+	d.count=799
+	d.point=4294967296
+	if ses_driver_decimal(edit d:,part: b"700",last: false,edit dst: dst.as_mut_slice())!=1: return false
+	if d.count!=800 or d.sticky!=0 or dst[801]!=55: return false
+	if ses_driver_decimal(edit d:,part: b"9e-4294967299",last: true,edit dst: dst.as_mut_slice())!=808: return false
+	if d.sticky!=1 or not dst.as_slice().eq_at(802,b"1e-800"): return false
+	d=ses_driver_fresh_decimal()
+	if ses_driver_decimal(edit d:,part: b"+1e999999999999999999999999",last: true,edit dst: dst.as_mut_slice())!=8 or not dst.as_slice().eq_at(0,b"++1e9999"): return false
+	d=ses_driver_fresh_decimal()
+	return ses_driver_decimal(edit d:,part: b"+1e-999999999999999999999999",last: true,edit dst: dst.as_mut_slice())==10 and dst.as_slice().eq_at(0,b"++1e-10001")

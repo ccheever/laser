@@ -67,7 +67,9 @@ def check():
     report["rustc"] = c.run("rustc","--version").strip()
     assert report["rustc"].split()[1] == os.environ["RUSTUP_TOOLCHAIN"] and report["rust_pin"]
     if not c.bench:
+        import answers
         c.bypass.instrument(abi/"shapes.rs")
+        answers.instrument(abi/"shapes.rs",here)
     c.run("rustc","-O","--edition=2021","--crate-name","laser_style","--crate-type","rlib",
           abi/"shapes.rs","-Lnative="+str(abi),"-lstatic=shapes","--out-dir",abi)
     env = integration.flags(abi)
@@ -97,7 +99,7 @@ def check():
         maths.generated(c.cargo,stock/"kernel/style/examples",c.stage,env)
     c.stage = report["rung2"]
     replay = work/"replay.lsrk"
-    replay.write_text(body+"\n"+clip_replay.tests())
+    replay.write_text(body+"\n"+clip_replay.tests()+"\n"+(here/"guards.lsrk").read_text())
     result = json.loads(c.run(c.laser,"test",replay,"--json"))
     assert result["ok"] and result["arms"]==c.arms and result["passed"]>0
     tests = [t["name"] for entry in result["entries"] for t in entry["tests"]]
@@ -109,14 +111,8 @@ def check():
     c.stage["tests"] = json.loads(c.run("node","oracle/wasm.mjs",wasm))
     assert sorted(c.stage["tests"])==sorted("laser_"+name for name in tests)
     c.stage = report["rung1"]
-    # Check symbol resolution and type compatibility with all landed modules.
-    joined = c.production(c.prepare(work,{},False))
-    c.declared(joined)
-    candidate = work/"style_join.lsrk"
-    candidate.write_text(joined)
-    result = json.loads(c.run(c.laser,"check",candidate,"--json"))
-    assert result["ok"]
-    c.stage["style_join"] = dict(sha256=hashlib.sha256(joined.encode()).hexdigest(),ok=result["ok"])
+    import published
+    published.verify(c,work)
     integration.compare(sys.modules[__name__])
     import sweep
     c.stage = report["rung2"]

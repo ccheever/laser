@@ -28,7 +28,20 @@ fn cap(ticket:u64)->CapabilityInfo {
     reference=stock[stock.index("/// Development observation"):stock.index("    /// Open a hostless")]+"}\n"
     reference+=stock[stock.index("pub fn built()"):stock.index("/// The app-source carriers")]
     reference+="fn registered(f:Carrying)->Carrying {f}\n"
-    (d/"baseline.rs").write_text(pre+reference+module(stock)+scenario+"fn main(){factory_trace();module_trace();startup_trace()}\n")
+    # Compare failed() in isolation. A second, deliberately bypassed path
+    # uses the unmodified body under the same perturbation.
+    failure=stock[stock.index("pub(crate) fn failed("):stock.index("\n}",stock.index("pub(crate) fn failed("))+2]
+    rust_answer=failure.replace("fn failed(", "fn rust_answer(")
+    inspect_failure="""
+    if let Some(mode)=std::env::args().nth(1) {
+        let f=if mode=="bypass" {rust_answer} else {failed};
+        let Reply::Called(Err(error))=f("canary","probe") else {panic!()};
+        println!("{}",error.message);
+        return;
+    }
+"""
+    (d/"baseline.rs").write_text(pre+reference+module(stock)+scenario+rust_answer+
+        "fn main(){"+inspect_failure+"factory_trace();module_trace();startup_trace()}\n")
     run("rustc","--edition=2021","-Awarnings","baseline.rs",cwd=d)
     expected=run("./baseline",cwd=d)
     assert expected and expected=="".join(Path("oracle", name+".txt").read_text() for name in scenarios)
@@ -43,13 +56,24 @@ fn cap(ticket:u64)->CapabilityInfo {
             return Ok(Default::default());
         }}
 '''
-        return match[0].replace("    let mut out_ret",fault("OMIT")+"    let mut out_ret").replace("    Ok(out_ret)",fault("REPLACE")+"    Ok(out_ret)")
+        after = fault("REPLACE")
+        if name=="ses_carrier_message":
+            # Change one byte of the successful K write, after the FFI call.
+            # If the adapter formats in Rust or drops the loan, this cannot
+            # reach the public failure text.
+            after += """
+        if tag==0 && source==b"canary" && why==b"probe" && dst==b"canary: probe"
+           && std::env::args().nth(1).as_deref()==Some("perturb") {
+            dst[0]=b'C';
+        }
+"""
+        return match[0].replace("    let mut out_ret",fault("OMIT")+"    let mut out_ret").replace("    Ok(out_ret)",after+"    Ok(out_ret)")
     source=(d/"channel.rs").read_text()
     skipped=re.sub(r"(?ms)^pub fn (ses_carrier_\w+)\(.*?^}",inject,source)
     assert names and set(names)==set(re.findall(r"pub fn (ses_carrier_\w+)\(",source))
     (d/"faults.rs").write_text(skipped)
-    (d/"smoke.rs").write_text(pre+'mod ses_bindings {include!("faults.rs");}\n'+body+scenario+'''
-fn main(){
+    (d/"smoke.rs").write_text(pre+'mod ses_bindings {include!("faults.rs");}\n'+body+scenario+rust_answer+'''
+fn main(){'''+inspect_failure+'''
     factory_trace();
     module_trace();
     startup_trace();
@@ -97,6 +121,15 @@ fn main(){
     c.retire();
     assert!(!c.is_pending());
     assert!(c.session_owned());
+    {
+        let w=c.carried.inbox.lock();
+        assert_eq!(w.h.len(),16);
+        assert_eq!(w.payloads.capacity(),0);
+    }
+    assert!(c.carried.ask(9,cap(9),"reopened".into(),vec![]).is_empty());
+    assert!(c.is_pending());
+    c.cancel(9);
+    assert!(!c.is_pending());
     let mut state=[0;4];
     assert_eq!(ses_carrier_begin(&mut state,1,2,1).unwrap(),10);
     assert_eq!(ses_carrier_finish(&mut state,1,2,1,true,false).unwrap(),11);
@@ -110,6 +143,12 @@ fn main(){
 ''')
     run("rustc","--edition=2021","-Awarnings","smoke.rs","-L.","-lstatic=carrier",cwd=d)
     assert run("./smoke",cwd=d)==expected
+    control=run("./baseline","normal",cwd=d)
+    assert run("./smoke","normal",cwd=d)==control
+    perturbed=run("./smoke","perturb",cwd=d)
+    bypass=run("./smoke","bypass",cwd=d)
+    assert control.startswith("c") and perturbed=="C"+control[1:], "failed() discarded K's text"
+    assert bypass==control and bypass!=perturbed, "Rust bypass was not detected"
     refused={"OMIT":[],"REPLACE":[]}
     for mode in refused:
         for name in names:
@@ -117,4 +156,5 @@ fn main(){
                                   env={**os.environ,mode:name},timeout=30)
             assert (result.returncode or result.stdout!=expected) and mode+" "+name in result.stderr, (name,result)
             refused[mode].append(name)
-    return refused["OMIT"],refused["REPLACE"],len(expected.splitlines())
+    return refused["OMIT"],refused["REPLACE"],len(expected.splitlines()),dict(
+        rust=control.strip(),perturbed=perturbed.strip(),rust_bypass=bypass.strip())

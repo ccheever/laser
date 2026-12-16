@@ -570,6 +570,67 @@ fn commands(r: &mut Rng) -> (usize, usize, [usize; 41]) {
     (single, frames, seen)
 }
 
+// The audit's sessions (B1): rows start at 2 and grow to 2n+1 on 112;
+// 1 to 6 committed creates, 1 to 8 staged creates, cancel, then a use of
+// every index 0 to 63. Each use is answered as Rust's validator answers.
+fn grow_cancel(r: &mut Rng) -> (usize, usize) {
+    let mut uses = 0;
+    let mut grows = 0;
+    // The reproduction itself first, then generated sessions.
+    for session in 0..20_001 {
+        let mut table = ResourceTable::new(1, Capabilities(u32::MAX));
+        let mut kt = Table { t: k::gdp_handles_new(1, 0).unwrap(), rows: vec![k::GdHandleSlot::default(); if session == 0 { 4 } else { 2 }], grown: 0 };
+        let bytes = b"abcd".to_vec();
+        let (committed, staged): (Vec<u32>, Vec<u32>) = if session == 0 {
+            (vec![3], vec![11])
+        } else {
+            ((0..1 + r.below(6)).map(|_| r.below(64) as u32).collect(), (0..1 + r.below(8)).map(|_| r.below(64) as u32).collect())
+        };
+        let mut frame = Frame { commands: vec![], bytes: bytes.clone() };
+        for &i in &committed {
+            let h: Handle<()> = Handle::new(i, 1);
+            let mut trial = frame.clone();
+            trial.commands.push(create(Kind::Buffer, h));
+            let rust = validate(&trial, &table).is_ok();
+            let code = kt.create(kh(Kind::Buffer, &h), i);
+            assert_eq!(rust, code == 0, "session {session} commit create {i}");
+            if rust {
+                frame = trial;
+            }
+        }
+        table.commit(validate(&frame, &table).unwrap());
+        assert!(k::gdp_handles_commit(&mut kt.t, &mut kt.rows).unwrap());
+        for &i in &staged {
+            let code = kt.create(kh(Kind::Buffer, &Handle::<()>::new(i, 1)), 1000 + i);
+            if session == 0 {
+                // Grow while the frame is open, as the reproduction does.
+                let mut into = vec![k::GdHandleSlot::default(); 8];
+                assert!(k::gdp_handles_grow(&mut kt.t, &kt.rows, &mut into).unwrap());
+                kt.rows = into;
+                kt.grown += 1;
+            }
+            let _ = code;
+        }
+        assert!(k::gdp_handles_cancel(&mut kt.t, &mut kt.rows).unwrap());
+        for i in 0..64u32 {
+            let h: Handle<exact_gpu_device::Buffer> = Handle::new(i, 1);
+            let f = Frame { commands: vec![Command::WriteBuffer { buffer: h, offset: 0, bytes: ByteRange { offset: 0, length: 4 } }], bytes: bytes.clone() };
+            let rust = validate(&f, &table);
+            let code = k::gdp_handle_check(kt.t, &kt.rows, kh(Kind::Buffer, &h)).unwrap();
+            match rust {
+                Ok(_) => assert_eq!(code, 0, "session {session}: committed {committed:?}, staged {staged:?}, cancelled; Buffer {i} is live in Rust"),
+                Err(e) => assert_eq!(text(code, kh(Kind::Buffer, &h), 1, false), e.reason, "session {session}, Buffer {i}"),
+            }
+            if code == 0 {
+                assert_eq!(k::gdp_handle_value(kt.t, &kt.rows, kh(Kind::Buffer, &h)).unwrap(), i);
+            }
+            uses += 1;
+        }
+        grows += kt.grown;
+    }
+    (uses, grows)
+}
+
 // The validator's answers through frames built from these operations.
 const OP_KINDS: [Kind; 6] = [Kind::Buffer, Kind::Texture, Kind::Sampler, Kind::ShaderModule, Kind::BindGroupLayout, Kind::PipelineLayout];
 
@@ -599,6 +660,7 @@ impl Table {
             if code != 112 {
                 return code;
             }
+            assert!(self.rows.len() < 1 << 16, "the rows grew past 65536 and {x:?} still has no room");
             let mut into = vec![k::GdHandleSlot::default(); self.rows.len() * 2 + 1];
             assert!(k::gdp_handles_grow(&mut self.t, &self.rows, &mut into).unwrap());
             self.rows = into;
@@ -622,7 +684,10 @@ fn handles(r: &mut Rng) -> (usize, usize, BTreeMap<String, usize>) {
     let mut outcomes = BTreeMap::new();
     for _ in 0..300_000 {
         let kind = OP_KINDS[r.below(6) as usize];
-        let index = r.below(12) as u32;
+        // Mostly a few indices, so handles collide; sometimes 64, so the
+        // rows grow while a frame is open (the audit's B1).
+        let span = if r.below(4) == 0 { 64 } else { 12 };
+        let index = r.below(span) as u32;
         let gen = if r.below(16) == 0 { generation.wrapping_add(1) } else { generation };
         let x: Handle<()> = Handle::new(index, gen);
         let kx = kh(kind, &x);
@@ -644,6 +709,7 @@ fn handles(r: &mut Rng) -> (usize, usize, BTreeMap<String, usize>) {
                 let ko = kh(kind, &old);
                 // Grow first so the replacement never stops for room.
                 while k::gdp_handle_creatable(kt.t, &kt.rows, kn).unwrap() == 112 {
+                    assert!(kt.rows.len() < 1 << 16, "the rows grew past 65536 and {kn:?} still has no room");
                     let mut into = vec![k::GdHandleSlot::default(); kt.rows.len() * 2 + 1];
                     assert!(k::gdp_handles_grow(&mut kt.t, &kt.rows, &mut into).unwrap());
                     kt.rows = into;
@@ -672,6 +738,10 @@ fn handles(r: &mut Rng) -> (usize, usize, BTreeMap<String, usize>) {
                 }
                 generation = generation.wrapping_add(1 + r.below(2) as u32);
                 table = ResourceTable::new(generation, Capabilities(u32::MAX));
+                // A new device may start from small rows again.
+                if r.below(2) == 0 {
+                    kt.rows = vec![k::GdHandleSlot::default(); 2];
+                }
                 assert!(k::gdp_handles_reset(&mut kt.t, &mut kt.rows, generation, 0).unwrap());
                 frame.commands.clear();
                 *outcomes.entry("reset".into()).or_default() += 1;
@@ -752,6 +822,17 @@ fn handle_values(r: &mut Rng) -> usize {
         assert_eq!(text(39, kh(kind, &x), g, false), format!("unknown {kind:?} handle {}; fix: create it before use", x.index));
         assert_eq!(text(38, kh(kind, &x), g, false), format!("stale generation {} for {kind:?}; fix: rebuild in generation {g}", x.generation));
         n += 2;
+        // Every shorter buffer gets the bytes that fit, nothing past its
+        // end, and the whole length (sweep seed 8).
+        for (code, later) in [(38, false), (39, false), (39, true), (40, false), (41, false)] {
+            let full = text(code, kh(kind, &x), g, later);
+            for cut in 0..full.len() {
+                let mut dst = vec![0u8; cut];
+                assert_eq!(k::gdp_handle_text(&mut dst, code, kh(kind, &x), g, later).unwrap() as usize, full.len(), "{full} cut at {cut}");
+                assert_eq!(&dst[..], &full.as_bytes()[..cut], "{full} cut at {cut}");
+                n += 1;
+            }
+        }
     }
     let bad = k::GdHandle { kind: 10, index: 0, generation: 0 };
     let ok = k::GdHandle { kind: 6, index: 0, generation: 0 };
@@ -765,7 +846,13 @@ fn handle_values(r: &mut Rng) -> usize {
     assert_eq!(k::gdp_handle_replace(&mut t, &mut rows, bad, bad, 0), Err(k::LaserError::ContractViolation));
     assert_eq!(k::gdp_handle_order(ok, other), Err(k::LaserError::ContractViolation));
     assert_eq!(t, k::gdp_handles_new(0, 0).unwrap());
-    n + 6
+    // A fresh index exists for the ten kinds only (sweep seed 8).
+    let mut h = ok;
+    assert_eq!(k::gdp_handle_take(&mut t, 10, &mut h), Err(k::LaserError::ContractViolation));
+    assert_eq!((t, h), (k::gdp_handles_new(0, 0).unwrap(), ok));
+    assert_eq!(k::gdp_handle_take(&mut t, 9, &mut h), Ok(true));
+    assert_eq!(h, k::GdHandle { kind: 9, index: 0, generation: 0 });
+    n + 8
 }
 
 type R = Result<u32, k::LaserError>;
@@ -1127,6 +1214,8 @@ fn main() {
     let (single, frames, seen) = commands(&mut r);
     assert!(seen.iter().all(|&n| n > 0), "a command was never pushed: {seen:?}");
     println!("commands: {single} single commands of all {} variants at exact and short loans, {frames} frames equal to encode and encode_live", seen.len());
+    let (uses, grows) = grow_cancel(&mut r);
+    println!("grow and cancel: {uses} uses after 20001 cancelled frames and {grows} grows answered as Rust's validator answers");
     let (ops, grown, outcomes) = handles(&mut r);
     println!("handles: {ops} operations answered as Rust's validator answers ({outcomes:?}); rows grew {grown} times");
     let edges = boundaries();

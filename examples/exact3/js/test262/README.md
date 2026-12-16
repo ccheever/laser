@@ -32,7 +32,7 @@ owns the published result and drops scratch on failure.
 | totals Counts, Totals (dirs, passing, reasons, selected), add, counted, areas | seven counters per key, add, counted, areas | report owns counts, paths and reason rows |
 | directory, names_digest, reason, ledger, compare, table, ranked | directory, names_digest, reason, ledger, compare, table, ranked | report publishes sorted bytes and differences |
 | cli TIMEOUT, STACK, ledger_path, main_for, one, execute_one | limits, ledger_path, command, execute | driver owns argument and test cursors |
-| reply, read_reply, run_workers | reply, read_reply, worker | one outstanding path per child, parent reaps and publishes in selection order |
+| reply, read_reply, run_workers | reply, read_reply, claim, worker, accept, finished | K fills the selected job slot, host reaps and lends storage |
 | test262-ibex3 and test262-ibex3-es2024 main | engine selector | process owns argument loans |
 | ibex3 Ibex3, Ibex3Es2024, Unit (module, lockdown), Compiler, compile_with, Realm | profile, compile, realm | compiler owns graph, realm owns evaluation root, print log and last refusal |
 | vm_api Shape, Value, HostBuffer, HostValue, HostArg, Completion, Host.post and call_sync | typed boundary values and host requests | host retains foreign values during call |
@@ -67,7 +67,7 @@ the pin, so no row claims rung 3.
 | suite | manifest fields, path order, selection, fixture discovery and LIFO stack, resolution, digest, Git parsing, verify and sample debt | std::fs, OsString, Git lookup sequence and retaining the read bodies |
 | run and lib | profile exclusions and global lookup, schedule, prelude, attribution, program, judgment, continuation, image comparison and diagnostics | Oxc walk, trait calls, panic handling, actual snapshots and the caller's judge |
 | totals | arithmetic profiles, names digest, ledger normalization, last-wins indexing, comparison, ranking and rendered rows | mutable public BTreeMaps and lists, iteration and output joins |
-| cli and main | engine and command, error exit bytes, options, job claims, feature grouping and ranking, worker protocol | argv, locks, threads, children, clock, response lifetimes, I/O and report assembly |
+| cli and main | engine and command, error exit bytes, options, job claims, feature grouping and ranking, worker protocol and completion rows | argv, locks, threads, children, clock, response lifetimes, I/O and report assembly |
 | ibex3 | profile bytes, host script, graph membership and failure spans, rejection policy, emitted text and unit sequence | Oxc and ibex3 calls, bytecode, roots, promises, exceptions and static references into projected literals |
 | vm_api | limits, session buffers, result shape, export matching, refusal bytes, handle equality | foreign values, trait implementations, Arc lifetime, snapshot storage and time zone representation |
 
@@ -86,6 +86,16 @@ at most 1 MiB and 16 lookahead bytes at a time. Long diagnostics and
 flag names use multiple loans. Forced page cuts and fields over 1 MiB
 exercise this code. No allocation of 4 GiB was required. Other partial
 modules still have single-loan limits for large paths and messages.
+
+Each job has a T262Answer row and a separate byte loan. The K code in
+workers.lsrk checks the event, decides whether to retire the child,
+writes the payload and publishes the row. A disconnect needs a second
+event after wait. A short write requests more space without completing
+the job. The adapter provides the lock and backing vectors, executes
+the requested child operations and converts completed rows to State.
+The worker_probe example runs both drivers on a process that returns
+malformed and mismatched replies, exits early or withholds a reply.
+It also checks empty input and compares output order across job counts.
 
 The sample comparison uses separate scratch libraries and a real worker
 process per job. Both original binaries and both adapted binaries run.
@@ -106,8 +116,9 @@ This guard detects even a discarded K call followed by a Rust body.
 The substitutions are rejected before type checking. Runtime controls
 separately bypass selected calls or discard the result of each binding
 observed in the 41 integration cases. The check requires a failing
-unmodified test for every such binding. The build guard and the runtime
-probes have different scopes. Neither proves that a Rust host driver
+unmodified test for every such binding. The separate worker example
+must fail if either accept or finished is skipped. The build guard
+and the runtime probes have different scopes. Neither proves that a Rust host driver
 has become a pure projection.
 
 ## Reproduction and scaffolding
@@ -125,14 +136,17 @@ a time in that target directory. All Cargo builds are offline and locked.
 - `./check.sh replay` needs no Rust sources. It joins committed sources
   and cases in scratch and runs all three K builds. Leave T262_FOCUS
   unset for the full set. The focus filter is for mutation runs.
+- `./check.sh vectors` refreshes the Rust-derived vectors in
+  oracle/vectors.txt and verifies that the engine vectors are unchanged.
+  See [the audit response](AUDIT-RESPONSE.md) for mutation replay.
 - `./check.sh generate` deliberately replaces the committed vectors.
   Inspect changes before accepting a new reference.
 - `./check.sh bench` runs the optimized paired selector workload.
   [Raw baseline](oracle/baseline.txt) includes shared peak RSS.
 
-The differential and build harness has 1,062 Rust lines, 591 Python lines,
-18 JavaScript lines and 6 shell lines. The adapter has 1,140 Rust lines
-and 248 Python lines. These counts exclude generated bindings, fixtures,
+The differential and build harness has 1,186 Rust lines, 797 Python lines,
+18 JavaScript lines and 6 shell lines. The adapter has 1,188 Rust lines
+and 260 Python lines. These counts exclude generated bindings, fixtures,
 vectors and copied reference bodies. None count as K. The nine vendor
 files are unchanged. The build joins the imported base fields directly
 and expands indentation in scratch. The runner uses only the scalar

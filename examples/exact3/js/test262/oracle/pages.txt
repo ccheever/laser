@@ -1,0 +1,53 @@
+// Each caller checks the short parser against a harvested Rust answer.
+// Run the same bytes through the cursor with a one-byte cut and a virtual
+// starting offset two bytes below 2^32. Only the token lookahead overlaps.
+fn t262_check_pages(s: Slice[u8]) -> bool:
+	facets fuel
+	var rows: FixedArray[u32,96]=fixed_new()
+	let n=t262_parse(s:,edit rows:rows.as_mut_slice())
+	var zero: FixedArray[T262Reader,1]=fixed_new()
+	let base: u64=4294967294
+	for mode in 0..<2:
+		var r=zero[0]
+		r.pos=base
+		r.stop=base+as_u64(s.len)
+		if mode==1: r.mode=20
+		var item: u32=3
+		var done=false
+		for step in 0..<2048:
+			let src=s.take(as_u32(r.stop-base)).tail(as_u32(r.pos-base))
+			var limit: u32=1
+			if src.len==0: limit=0
+			var size=src.len
+			if size>17: size=17
+			let action=t262_page(edit r:,s:src.take(size),cut:limit)
+			if action==1: continue
+			if mode==1:
+				if action!=0 and action!=3: return false
+				return (action==3)==t262_opens_strict(s)
+			if action==2:
+				if n>=0:
+					if as_i64(item)>=n or rows[item]!=r.part: return false
+					let got=s.take(as_u32(r.hi-base)).tail(as_u32(r.lo-base))
+					let want=s.take(rows[item+2]).tail(rows[item+1])
+					if not t262_eq(a:got,b:want): return false
+				item+=3
+				continue
+			if n<0:
+				if as_i64(action)!=n: return false
+				if n==-4:
+					let phase=s.take(as_u32(r.phase_hi-base)).tail(as_u32(r.phase_lo-base))
+					var a: FixedArray[u8,256]=fixed_new()
+					var b: FixedArray[u8,256]=fixed_new()
+					let m=t262_phase_page(s:phase,first:true,last:true,edit dst:a.as_mut_slice())
+					let k=t262_meta_error(status:n,phase:s.take(rows[2]).tail(rows[1]),edit dst:b.as_mut_slice())
+					if m!=k or not t262_eq(a:a.as_slice().take(m),b:b.as_slice().take(k)): return false
+			else:
+				if action!=0 or as_i64(item)!=n or rows[0]!=r.phase: return false
+				if r.phase!=0:
+					let actual=s.take(as_u32(r.name_hi-base)).tail(as_u32(r.name_lo-base))
+					if not t262_eq(a:actual,b:s.take(rows[2]).tail(rows[1])): return false
+			done=true
+			break
+		if not done: return false
+	return false

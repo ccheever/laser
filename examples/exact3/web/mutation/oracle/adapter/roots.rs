@@ -19,16 +19,16 @@ fn mutation_walk(plan:&Plan,root:Option<exact_plan::Code>,query:u32,router:u32)-
     for t in plan.timers.iter() {
         extra.extend([1,t.gate.offset,t.gate.len,t.key.offset,t.key.len,t.action.0]);
     }
-    for (i,u) in plan.component_uses.iter().enumerate() {
+    for u in plan.component_uses.iter() {
         let parent=u.parent.map_or(none,|p|p.0);
         let arm=u.arm.map_or(none,|a|a.0);
         extra.extend([2,parent,arm,u.args.start,u.args.len,none]);
-        if let Some(frame)=plan.use_frame(exact_plan::ComponentUsesId(i as u32)) {
-            for id in frame.action_args.iter() {
-                let a=plan.component_use_action(id);
-                extra.extend([3,parent,arm,a.curried.start,a.curried.len,a.target.0]);
-            }
-        }
+    }
+    for frame in plan.component_use_frames.iter() {
+        extra.extend([5,frame.use_id.0,frame.action_args.start,frame.action_args.len,0,0]);
+    }
+    for a in plan.component_use_actions.iter() {
+        extra.extend([6,0,0,a.curried.start,a.curried.len,a.target.0]);
     }
     let owners:Vec<_>=plan.derives.iter().map(|d|d.owner.is_some() as u8).collect();
     let mut scratch=vec![0;code.args.len()*3+2];

@@ -29,23 +29,22 @@ fn accepted(status: u32, capacity: usize) {
 }
 
 fn windows(s: &str, write: bool, dst: &mut [u8]) -> usize {
-    let mut state = k::GMWindow::default();
-    let mut used = 0;
+    let mut state = k::GMStream::default();
     for pos in (0..s.len()).step_by(WINDOW) {
         let end = (pos + WINDOW).min(s.len());
         let last = end == s.len();
         let bytes = &s.as_bytes()[pos..end + usize::from(!last)];
+        let used = state.total as usize;
         let limit = (used + WINDOW).min(dst.len());
         let target = if write {
             &mut dst[used..limit]
         } else {
             &mut [][..]
         };
-        state = k::gm_window(&state, bytes, last, write, target).unwrap();
-        accepted(state.status, dst.len());
-        used += state.used as usize;
+        state = k::gm_stream(&state, bytes, last, write, target).unwrap();
+        accepted(state.cursor.status, dst.len());
     }
-    used
+    state.total as usize
 }
 
 pub fn typed_length(s: &str) -> usize {
@@ -67,43 +66,38 @@ pub fn typed<const N: usize>(s: &str) -> [u8; N] {
     dst
 }
 
-// gm_length and gm_joined validate each span as UTF-8. Never split a code
-// point, and never require a single pool or span table for the whole list.
-fn parts(p: &[&str], mut visit: impl FnMut(&[u8], &[u32])) {
-    for &piece in p {
-        let mut part = piece;
+// Lend a prefix plus one byte of lookahead. K chooses the next input
+// boundary and owns the output cursor, including across part boundaries.
+fn parts(p: &[&str], write: bool, dst: &mut [u8]) -> usize {
+    let mut total = 0;
+    for piece in p {
+        let mut bytes = piece.as_bytes();
         loop {
-            let mut n = part.len().min(WINDOW);
-            while !part.is_char_boundary(n) {
-                n -= 1;
-            }
-            let (chunk, rest) = part.split_at(n);
-            visit(chunk.as_bytes(), &[0, n as u32]);
-            if rest.is_empty() {
+            let prefix = &bytes[..bytes.len().min(WINDOW + 1)];
+            let start = total as usize;
+            let limit = (start + WINDOW).min(dst.len());
+            let target = if write {
+                &mut dst[start..limit]
+            } else {
+                &mut [][..]
+            };
+            let result = k::gm_part(total, prefix, write, target).unwrap();
+            accepted(result.status, dst.len());
+            total = result.size;
+            bytes = &bytes[result.at as usize..];
+            if bytes.is_empty() {
                 break;
             }
-            part = rest;
         }
     }
+    total as usize
 }
 pub fn length(p: &[&str]) -> usize {
-    let mut total = 0;
-    parts(p, |bytes, spans| {
-        let r = k::gm_length(bytes, spans).unwrap();
-        accepted(r.status, 0);
-        total += r.size as usize;
-    });
-    total
+    parts(p, false, &mut [])
 }
 pub fn joined<const N: usize>(p: &[&str]) -> [u8; N] {
     let mut dst = [0; N];
-    let mut used = 0;
-    parts(p, |bytes, spans| {
-        let limit = (used + WINDOW).min(N);
-        let r = k::gm_joined(bytes, spans, &mut dst[used..limit]).unwrap();
-        accepted(r.status, N);
-        used += r.size as usize;
-    });
+    parts(p, true, &mut dst);
     dst
 }
 pub const RAMP: &str = include_str!(concat!(env!("O"), "/ramp.wgsl"));

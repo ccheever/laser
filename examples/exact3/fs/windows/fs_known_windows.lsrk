@@ -54,3 +54,48 @@ pub fn efs_win_exclusive(edit s: EfsWinStep, result: u32) -> bool:
 		return true
 	s.request=op+1
 	return true
+
+// Create routing. Request 0 initializes. Validate all names (1) before
+// opening the known folder (2). Mkdir (3) and atomic (6) delegate to
+// the transaction functions above. Retain each opened ancestor (4).
+// Entry (5) completes realpath. A source must pass metadata (7) before
+// exclusive creation (8), followed by copy (9) or write (10).
+pub fn efs_win_create(edit s: EfsWinStep, op, count: u32, source: bool, result: u32) -> bool:
+	let action=s.request
+	if action>10: return false
+	s.request=0
+	if result!=0:
+		s.error=result
+		return false
+	if action==0 or action==1:
+		if action==1: s.index+=1
+		if s.index<count:
+			s.request=1
+		else:
+			s.index=0
+			s.request=2
+		return true
+	if action==2 or action==4:
+		if op==5:
+			s.request=3
+			return true
+		if action==4: s.index+=1
+		if count==0:
+			if op!=10: s.error=101
+			return false
+		if s.index<count-1:
+			s.request=4
+			return true
+		if op==10: s.request=5
+		else if op==3: s.request=6
+		else if source: s.request=7
+		else: s.request=8
+		return true
+	if action==7:
+		s.request=8
+		return true
+	if action==8:
+		s.request=10
+		if source: s.request=9
+		return true
+	return false

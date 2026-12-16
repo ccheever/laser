@@ -344,7 +344,65 @@ fn saves(seed: &mut u64) -> [usize; 3] {
 
 fn main() {
     let mut seed = 0x5ca1_ab1e_1d5e_1234;
+    let fault = std::env::args().nth(1).unwrap_or_default();
+    if !fault.is_empty() {
+        identities(&mut seed, &fault);
+        return;
+    }
     println!("{:?}", resources(&mut seed));
     println!("{:?}", acquisitions(&mut seed));
     println!("{:?}", saves(&mut seed));
+    println!("{:?}", identities(&mut seed, ""));
+}
+
+// Compare both the core derive descriptor and the registered store path
+// with Identity's real Data implementation, including every short prefix.
+fn identities(seed: &mut u64, fault: &str) -> [usize; 3] {
+    use exact_game_core::{Identity, data::Data};
+    let mut wire = Writer::new();
+    let shape = Identity::shape();
+    shape.encode(&mut wire);
+    let data::Shape::Record(record) = shape else { panic!() };
+    let mut counts = [0; 3];
+    for i in 0..1_000_000 {
+        let mut bytes = [0; 24];
+        for chunk in bytes.chunks_exact_mut(8) {
+            chunk.copy_from_slice(&draw(seed).to_le_bytes());
+        }
+        let len = if i % 2 == 0 { 16 } else { (draw(seed) % 25) as usize };
+        let src = &bytes[..len];
+        let _case = Input((i, src));
+        let mut dst = [0; 24];
+        let mut row = [0; 24];
+        let mut got = k::GcSchemaDecoded::default();
+        if fault != "skip-row" {
+            got = k::gc_schema_declared(wire.as_bytes(), &[u32::MAX; 3], src,
+                record.id, 16, &[8, 64, 1088], 1, &mut [0; 256], &mut [], &mut row).unwrap();
+        }
+        let mut derived = k::GdrResult::default();
+        if fault != "skip-identity" {
+            derived = k::gc_schema_identity(src, &mut dst).unwrap();
+        }
+        if fault == "alter-row" { row[0] ^= 1; }
+        if fault == "alter-identity" { dst[0] ^= 1; }
+        let (code, at, why) = match data::decode::<Identity>(src) {
+            Ok(value) => {
+                let expected = data::encode(&value);
+                assert_eq!(&dst[..derived.pos as usize], expected);
+                assert_eq!(&row[..got.written as usize], expected);
+                (0, 0, 0)
+            }
+            Err(DecodeError::End { at }) => (1, at as u32, 0),
+            Err(DecodeError::Invalid { at, what: "the end of the value" }) => (2, at as u32, 5),
+            other => panic!("{other:?}"),
+        };
+        assert_eq!((got.code, derived.code), (code, code));
+        if code != 0 {
+            assert_eq!(got.written, 0);
+            assert_eq!((got.at, got.why), (at, why));
+            assert_eq!((derived.at, derived.why), (at, why));
+        }
+        counts[code as usize] += 1;
+    }
+    counts
 }

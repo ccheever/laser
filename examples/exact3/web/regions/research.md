@@ -4,7 +4,7 @@
 **Status:** Draft
 **Systems:** Exact3, Language, Interop, Verification
 **Author:** Codex, web regions lane
-**Date:** 2026-12-15
+**Date:** 2026-12-16
 
 ## Decision
 
@@ -200,17 +200,44 @@ release static library with a caller-owned zeroed vector and checked
 UTF-8 conversion. The latter adds initialization, ABI and validation
 work. The comparison measures that boundary together with the algorithm.
 
-Across eleven pairs the median batch was 10.168 ms in Rust, 40.919 ms
-in K and 10.185 ms for the Rust control. Median paired K/Rust was
-1.727. The second and tenth ordered ratios were 1.445 and 5.410.
-That interval has 98.8% nominal coverage for an independent continuous
-median. Shared-machine contention and serial dependence weaken that
-interpretation. K took longer in ten of eleven pairs. The median of the paired
-ratios differs markedly from the ratio of the two medians. The
-second Rust batch took 70.44 ms while its Rust control took 14.07 ms. Output length was 293
-bytes with retained capacity 377 for K and 512 for Rust. These capacities
-exclude peak allocation, stack, code and allocator overhead. No
-integrated timing or memory parity claim is available.
+The second audit rerun used 11 pairs. The median batch on the direct
+ABI was 11.365 ms for optimized shipping Rust, 23.728 ms for K and
+10.279 ms on the repeated Rust control. Median paired K/Rust was 1.659
+and the second and tenth ordered ratios were 0.672 and 4.935. Rust won
+eight pairs. For 293 bytes of payload, retained capacity was 512 in Rust
+and 377 for the ABI caller.
+
+[The adapter comparison](paged-baseline.csv) includes paging, UTF-8
+assembly and dispatch. [The driver](oracle/bench_pages.py) compiles the
+submitted Rust adapter body together with the shipping body and links
+the release K library. Equivalent and shipping Rust coincide here.
+
+| Input | Calls per batch | Rust / adapter / control median ms | Median paired ratio | Second to tenth | Retained bytes Rust / adapter |
+|---|---:|---|---:|---|---|
+| Five slots, 293 output bytes | 10,000 | 10.054 / 20.611 / 10.056 | 2.057 | 1.459 to 5.439 | 512 / 293 |
+| Large field, 131,109 bytes | 500 | 1.417 / 1.174 / 1.422 | 0.813 | 0.804 to 0.833 | 262,144 / 262,144 |
+| Split marker, 65,824 bytes | 64 | 0.709 / 12.648 / 0.714 | 15.971 | 6.290 to 26.166 | 131,062 / 131,062 |
+
+The order interval has 98.8% nominal coverage for an independent
+continuous median. Shared-host load and serial dependence weaken that
+interpretation. Capacities exclude temporaries, allocator overhead,
+stack and peak resident memory. Passing a large borrowed field is
+cheap when K scans only a short source. A split marker on a long source
+requires a scan for each slot. Profile a single traversal recording all
+five match positions and overlap counts in a separate optimization
+pass. Keep the overlapping-slash corpus and compare end-to-end memory
+and publication time. The current measurements cannot support adoption.
+
+### Interop proposal for paged writers
+
+The input side can lend slices across calls, but assembling output
+currently requires scratch, a length, cursor state and another copy.
+Evaluate a bounded writer callback with an explicit error return and
+no escaping page loan. Check that failure leaves the published output
+untouched, including when allocation fails mid-scalar. A prototype
+must compare copy volume, peak bytes and throughput with the current
+caller-owned buffer. This is a research question for the compiler team.
+No language change was needed for this experiment.
 
 Before refreshing the sibling sanitizer the paired ratio was 1.493
 with second and tenth ratios of 0.414 and 4.128. Eight of eleven
@@ -283,9 +310,10 @@ The overlap defect showed that counting from the beginning and splitting
 a suffix are different operations even with a single non-overlapping
 match. A proposed single scan would need to preserve both cursors. See
 [the audit response](AUDIT-RESPONSE.md) for the failing examples.
-The u32 slice size, recursive host value walk and allocation failures
-remain limitations. The arithmetic growth tests cannot establish that a
-multi-GiB allocation will succeed. No cross-host speed or memory claim
+At this stage, u32 slice size and recursive host value traversal limited
+the loader. The second audit led to bounded transfers and an iterative
+cursor. Arithmetic tests cannot establish that a multi-GiB allocation
+will succeed. No cross-host speed or memory claim
 follows from this run.
 
 
@@ -374,9 +402,29 @@ suite separately. The publication-only loading case passed while the
 browser-dependent cases stopped before launch. A passing comparison is
 insufficient for rung 3 or adoption.
 
-The [combined dependency build](combined.json) at aa4e82d684 succeeded
+The earlier dependency build at aa4e82d684 succeeded
 on both targets. An additional join of all 42 groups failed before
 compilation on ten name conflicts. Repeating assembly without regions
-reported all ten again. The group cannot repair the other owners'
-declarations. The conflicts and the still missing runtime interfaces
-are listed [for the lead](NOTES.md).
+reported all ten again. The lead has since resolved the collisions. The [combined dependency
+build](combined.json) on 31a620780c included 85 region functions and
+passed 189 embed calls. The isolated module has 4,640 approved and
+1,818 residual sites. The [route probe](paths.json) has 4,641 and 1,818.
+The [lead requests](NOTES.md) identify the remaining providers.
+
+### Second audit implementation
+
+Paging exposed a difference between representing the data and emitting
+the syntax. The host can lend a tree as row and child events without
+choosing JSON text. K can format each event, preserving the last two
+dashes between pages. For the fixed boot templates, K builds the frame
+before inserting user strings, so even a field containing all the frame
+codes cannot introduce a second insertion. A 64 KiB page keeps expansion
+and byte offsets inside the existing ABI. This size is a tuning choice.
+The 2^32 offset tests, page splits and mutation checks are listed in
+[the response](AUDIT-RESPONSE.md).
+
+The scalar adapter now issues three walks and five access queries to K.
+The host still unions sets and supplies the live VM and the expression
+printer. A borrowed slice across a call does not give the group ownership
+of the snapshot or helper registry. Timing those transitions in a full
+application remains a separate experiment.

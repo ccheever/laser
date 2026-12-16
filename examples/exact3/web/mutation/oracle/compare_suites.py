@@ -37,13 +37,9 @@ def contrast(work):
         linked=work/('linked-'+group+'.log')
         stock=work/('stock-'+group+'.log')
         if group=='web' and not (work/'linked-full.json').exists():
-            raise RuntimeError('finish the linked suites before comparing failed web targets')
+            raise RuntimeError('finish the linked suites before comparing web targets')
         observed=collect(linked)
         cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',crate]
-        if group=='web':
-            for target in observed['failed_targets']: cmd+=['--test',target]
-            if re.search(r'error: test failed, to rerun pass .*? --lib',linked.read_text()):cmd+=['--lib']
-            if not observed['failed']:continue
         print(' '.join(cmd),flush=True)
         with stock.open('w') as output:
             rc=subprocess.run(offline(cmd),cwd=tree,env=env,stdout=output,stderr=subprocess.STDOUT).returncode

@@ -8,6 +8,6 @@
     "native::explore_tests::readers_tests::head_sync_tests::r4_tests::r4_three_slot_file_is_refused_without_a_write": "24576 false 65540",
     "native::explore_tests::readers_tests::head_sync_tests::r4_tests::r4_unequal_class_is_refused_without_a_write": "28672 false 0"
   },
-  "native_sha256": "8f45a00b04827fa588ab01379370344075d8a295b367dbea4d3fbaa6148a2766",
-  "volume_sha256": "282a95a6128b1535b3b16f5aed7afd5ded1941b6a988ab25dfd8be54c062b100"
+  "native_sha256": "3b37226c507456b80a8ffac40c88a953cff332ccf76e8c158fdabcfea1a52932",
+  "volume_sha256": "a2b3803abbacb634cd60f1cef8a570fb6f81b51cae34b78238469c69892920b6"
 }

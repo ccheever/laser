@@ -10,7 +10,8 @@ pub fn pack_dev_device(out: &Path, commit: &str) -> Result<PathBuf> {
 
 fn pack(sim: bool, out: &Path, commit: &str) -> Result<PathBuf> {
     let word = |index| {
-        let mut buf = [0; 64];
+        let size=k::at_prebuilt_pack_word(sim,index,&mut []).unwrap();
+        let mut buf=vec![0;(-size) as usize];
         let n = k::at_prebuilt_pack_word(sim, index, &mut buf).unwrap();
         String::from_utf8(buf[..n.try_into().unwrap()].to_vec()).unwrap()
     };
@@ -41,7 +42,10 @@ fn pack(sim: bool, out: &Path, commit: &str) -> Result<PathBuf> {
                 3 => map = src.parent().ok_or_else(||word(18))?.join(word(4)),
                 4 => {
                     if k::at_prebuilt_commit(commit.as_bytes(), &mut [0;40]).unwrap() == 0 {
-                        return Err(format!("invalid 40-hex commit {commit:?}").into())
+                        let size=k::at_prebuilt_commit_error(commit.as_bytes(),&mut []).unwrap();
+                        let mut buf=vec![0;(-size) as usize];
+                        assert_eq!(k::at_prebuilt_commit_error(commit.as_bytes(),&mut buf).unwrap(),-size);
+                        return Err(String::from_utf8(buf).unwrap().into())
                     }
                 }
                 5 => return Ok(dst.exists() as u32),

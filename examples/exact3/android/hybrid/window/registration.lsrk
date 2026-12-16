@@ -1,0 +1,7 @@
+// The plan provider owns the decoder. A failed decode must not allocate
+// an app, and only a constructed app can start a window registration.
+@export_abi
+pub fn ah_window_from_bytes(op: u32,ok: bool) -> u32:
+	if op==0: return ah_app_begin()
+	if op==1 or op==2: return ah_app_reply(op:,ok:)
+	return 0

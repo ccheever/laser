@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+environment.lsrk	19	1	start>dst.len or dst.len-start<4	false	refused	3	if start>dst.len or dst.len-start<4: return LO_ARTIFACTS_NONE
+environment.lsrk	21	1	and	or	refused	5	if dir.len>0 and dir[dir.len-1]!=47: n=lo_artifacts_put(edit dst:,at: n,s: b"/")
+environment.lsrk	21	1	>	>=	SURVIVED	7	if dir.len>0 and dir[dir.len-1]!=47: n=lo_artifacts_put(edit dst:,at: n,s: b"/")
+environment.lsrk	21	1	!=	==	refused	2	if dir.len>0 and dir[dir.len-1]!=47: n=lo_artifacts_put(edit dst:,at: n,s: b"/")
+environment.lsrk	21	1	dir.len>0 and dir[dir.len-1]!=47	false	refused	2	if dir.len>0 and dir[dir.len-1]!=47: n=lo_artifacts_put(edit dst:,at: n,s: b"/")
+environment.lsrk	33	1	i>0	false	refused	2	if i>0: n=lo_artifacts_put(edit dst:,at: n,s: b" ")
+environment.lsrk	36	1	>	>=	refused	3	if size>list.len-i: return LO_ARTIFACTS_NONE-1
+environment.lsrk	36	1	size>list.len-i	false	refused	3	if size>list.len-i: return LO_ARTIFACTS_NONE-1
+environment.lsrk	46	1	w.len!=19	true	refused	3	if w.len!=19: return LO_ARTIFACTS_NONE-1
+environment.lsrk	47	1	<	<=	refused	1	for i in 0..<19:
+environment.lsrk	49	1	>=	>	SURVIVED	8	if i==2 or (i>=8 and i<=11) or i==15 or i==17:
+environment.lsrk	49	1	==	!=	refused	2	if i==2 or (i>=8 and i<=11) or i==15 or i==17:
+environment.lsrk	49	1	or	and	SURVIVED	6	if i==2 or (i>=8 and i<=11) or i==15 or i==17:
+environment.lsrk	49	1	<=	<	SURVIVED	6	if i==2 or (i>=8 and i<=11) or i==15 or i==17:
+environment.lsrk	49	1	==	!=	refused	3	if i==2 or (i>=8 and i<=11) or i==15 or i==17:
+environment.lsrk	50	1	>	>=	refused	3	if w[i]>1: return LO_ARTIFACTS_NONE-1
+environment.lsrk	53	1	==	!=	refused	2	if t==LO_ARTIFACTS_ABSENT and (i==5 or i==6 or i==7 or i==13 or i==16 or i==18): continue
+environment.lsrk	53	1	==	!=	refused	2	if t==LO_ARTIFACTS_ABSENT and (i==5 or i==6 or i==7 or i==13 or i==16 or i==18): continue
+environment.lsrk	53	1	or	and	refused	2	if t==LO_ARTIFACTS_ABSENT and (i==5 or i==6 or i==7 or i==13 or i==16 or i==18): continue
+environment.lsrk	53	1	or	and	refused	2	if t==LO_ARTIFACTS_ABSENT and (i==5 or i==6 or i==7 or i==13 or i==16 or i==18): continue
+environment.lsrk	53	1	or	and	refused	2	if t==LO_ARTIFACTS_ABSENT and (i==5 or i==6 or i==7 or i==13 or i==16 or i==18): continue
+environment.lsrk	53	1	t==LO_ARTIFACTS_ABSENT and (i==5 or i==6 or i==7 or i==13 or i==16 or i==18)	false	refused	6	if t==LO_ARTIFACTS_ABSENT and (i==5 or i==6 or i==7 or i==13 or i==16 or i==18): continue
+environment.lsrk	54	1	>	>=	refused	3	if (t>>32)+as_u64(as_u32(t))>as_u64(text.len): return LO_ARTIFACTS_NONE-1
+environment.lsrk	54	1	(t>>32)+as_u64(as_u32(t))>as_u64(text.len)	true	refused	2	if (t>>32)+as_u64(as_u32(t))>as_u64(text.len): return LO_ARTIFACTS_NONE-1
+environment.lsrk	56	1	w[3]<0xffffffff	false	SURVIVED	6	if w[3]<0xffffffff: threads=as_u32(w[3])
+environment.lsrk	56	1	<	<=	SURVIVED	11	if w[3]<0xffffffff: threads=as_u32(w[3])
+environment.lsrk	61	1	w[g.simctl_trace]!=LO_ARTIFACTS_ABSENT	true	refused	2	if w[g.simctl_trace]!=LO_ARTIFACTS_ABSENT: n=lo_artifacts_copy_env(edit dst:,at: n,key: b"EXACT_HOURLY_TRACE_SIMCTL",text:,span: w[g.simctl_trace])
+environment.lsrk	61	1	w[g.simctl_trace]!=LO_ARTIFACTS_ABSENT	false	refused	2	if w[g.simctl_trace]!=LO_ARTIFACTS_ABSENT: n=lo_artifacts_copy_env(edit dst:,at: n,key: b"EXACT_HOURLY_TRACE_SIMCTL",text:,span: w[g.simctl_trace])
+environment.lsrk	65	1	not groups	true	refused	2	if not groups: n=lo_artifacts_path_env(edit dst:,at: n,key: b"EXACT_HOURLY_CHILD_GROUPS",dir:,leaf: b"groups")
+environment.lsrk	65	1	not groups	false	refused	2	if not groups: n=lo_artifacts_path_env(edit dst:,at: n,key: b"EXACT_HOURLY_CHILD_GROUPS",dir:,leaf: b"groups")
+environment.lsrk	66	1	w[g.target]==LO_ARTIFACTS_ABSENT	false	refused	3	if w[g.target]==LO_ARTIFACTS_ABSENT:
+environment.lsrk	70	1	g.shared_build_directory==1 and w[g.inherited_target]!=LO_ARTIFACTS_ABSENT	false	refused	2	else if g.shared_build_directory==1 and w[g.inherited_target]!=LO_ARTIFACTS_ABSENT:
+environment.lsrk	70	1	and	or	refused	5	else if g.shared_build_directory==1 and w[g.inherited_target]!=LO_ARTIFACTS_ABSENT:
+environment.lsrk	78	1	>=	>	refused	2	if n>=LO_ARTIFACTS_NONE-1: return n
+environment.lsrk	78	1	n>=LO_ARTIFACTS_NONE-1	true	refused	3	if n>=LO_ARTIFACTS_NONE-1: return n
+environment.lsrk	85	1	n>=LO_ARTIFACTS_NONE-1	false	refused	2	if n>=LO_ARTIFACTS_NONE-1: return n
+environment.lsrk	85	1	>=	>	refused	3	if n>=LO_ARTIFACTS_NONE-1: return n
+environment.lsrk	87	1	w[g.tools]!=LO_ARTIFACTS_ABSENT	false	refused	2	if w[g.tools]!=LO_ARTIFACTS_ABSENT: n=lo_artifacts_copy_env(edit dst:,at: n,key: b"EXACT_TEST_TOOLS",text:,span: w[g.tools])
+environment.lsrk	87	1	!=	==	refused	2	if w[g.tools]!=LO_ARTIFACTS_ABSENT: n=lo_artifacts_copy_env(edit dst:,at: n,key: b"EXACT_TEST_TOOLS",text:,span: w[g.tools])
+environment.lsrk	93	1	g.test_threads==LO_ARTIFACTS_NONE	false	refused	3	if g.test_threads==LO_ARTIFACTS_NONE: count=w[3]

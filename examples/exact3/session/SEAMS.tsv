@@ -1,13 +1,15 @@
 seam	kind	rows waiting	lines waiting	state
 SourcePath	storage	session/src/authored.rs,session/src/edit.rs,session/src/edit_component.rs,session/src/edit_stage.rs,session/src/paint_requests.rs	3134	adopted
 Sources	object	session/src/authored.rs,session/src/edit.rs	2129	adopted
-SourceFiles	map	session/src/edit.rs,session/src/edit_component.rs	1959	published
+SourceFiles	map	session/src/edit.rs,session/src/edit_component.rs	1959	adopted
 Compiled	object	session/src/edit.rs,session/src/edit_component.rs	1959	adopted
 Targets	storage	session/src/edit.rs,session/src/edit_component.rs	1959	adopted
 IdSlots	map	session/src/edit.rs,session/src/edit_component.rs	1959	adopted
 Calls	map	session/src/edit.rs,session/src/edit_component.rs	1959	adopted
 Calls.visit	callback	session/src/edit.rs,session/src/edit_component.rs	1959	adopted
 Refusal	payload	session/src/edit.rs,session/src/edit_component.rs	1959	adopted
+PreparedCollection	object	session/src/origin.rs,session/src/origin/observed.rs,session/src/carried.rs,session/src/startup.rs	1957	published
+Started	object	session/src/lib.rs,session/src/test_driver.rs	1948	published
 Edit	payload	session/src/edit.rs,session/src/edit_stage.rs	1575	adopted
 EngineRegistry	callback	session/src/state.rs	1492	published
 SelectedSite	payload	session/src/edit.rs	1442	adopted
@@ -17,6 +19,7 @@ compile.compiler	callback	session/src/edit.rs	1442	adopted
 Abandoned	payload	session/src/abandoned.rs	980	adopted
 AbandonedStore.borrows	storage	session/src/abandoned.rs	980	adopted
 SpillHandle	object	session/src/abandoned.rs	980	adopted
+SuitePlan	storage	session/src/startup.rs,session/src/test_driver.rs	816	published
 Shift	payload	session/src/authored.rs	687	published
 Carried.sent	map	session/src/carried.rs	634	adopted
 Carrying	callback	session/src/carried.rs	634	published

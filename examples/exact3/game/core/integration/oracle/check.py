@@ -81,7 +81,9 @@ assert vectors == (here/'oracle/numbers.tsv').read_text()
 
 from replay import cases
 tests = '\n'.join(cases(here/'oracle'))+'\n'
-(work/'test.lsrk').write_text(source+tests)
+# Formatter vectors have their own module and sweep. Keep the number
+# replay independent so that its original faults remain reproducible.
+(work/'test.lsrk').write_text(source.replace((here/'debug.lsrk').read_text()+'\n','')+tests)
 report = json.loads(run(laser, 'test', 'test.lsrk', '--json'))
 assert report['ok'] and report['test_report_version'] == 2
 assert [(e['path'],e['status']) for e in report['entries']] == [('test.lsrk','complete')]
@@ -101,6 +103,12 @@ evidence['compiler_sha256']=digest(Path(laser))
 evidence['lean_checker_sha256']=digest(Path(os.environ['LASER_LEAN_CHECK']))
 detail, suites = accept(work,game,core,flags,prelude,laser)
 evidence['rungs']['2']['fixtures']=detail
+import formatter
+evidence['rungs']['2']['formatter']=formatter.run(work,core,flags,laser,pin)
+import callbacks
+evidence['rungs']['2']['callbacks']=callbacks.run(work,game,core,flags,laser,pin)
+import flight
+evidence['rungs']['2']['drift']=flight.run(work,core,flags,prelude,laser,pin)
 from contracts import finish
 finish(work,core,flags,prelude,laser,evidence['rungs']['2'])
 evidence['rungs']['3']=dict(suites=suites,complete=not suites['development']['failures'])

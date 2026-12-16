@@ -64,3 +64,93 @@ pub fn rc_break_search(values: Slice[u32], index: u32, linear: bool) -> u64:
 		if linear or values[mid]<index: lo=mid+1
 		else: hi=mid
 	return cost
+
+// A producer lends its dense pipeline prefix for the duration of draw.
+// The filter runs only after the geometry constraint has succeeded.
+@export_abi
+pub fn rc_count_range(ranged: bool, base: i32) -> u32:
+	if ranged or base!=0: return 601
+	return 0
+
+@export_abi
+pub fn rc_count_select(used,original,chosen: u32, accepted: bool) -> u64:
+	var index=original
+	if accepted: index=chosen
+	if index>=used: return 0x100000000
+	return as_u64(index)
+
+// The host lends UTF-8 names from &str as length-prefixed byte strings.
+// Return the first unread sample's ordinal above the refusal code.
+@export_abi
+pub fn rc_count_policy(accepted,force,validate: bool, role,expected: u32, samples,reads: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if not accepted and not force: return 0
+	if role!=expected: return 244
+	if not validate: return 0
+	var i: u32=0
+	var ordinal: u32=0
+	while i<samples.len:
+		if samples.len-i<4: return 247
+		let n=samples.read_u32_le(i)
+		i+=4
+		if n>samples.len-i: return 247
+		let name=samples.tail(i).take(n)
+		var j: u32=0
+		var found=false
+		while j<reads.len:
+			if reads.len-j<4: return 247
+			let width=reads.read_u32_le(j)
+			j+=4
+			if width>reads.len-j: return 247
+			if width==n and reads.eq_at(j,name):
+				found=true
+				break
+			j+=width
+		if not found: return (as_u64(ordinal)<<32)|247
+		i+=n
+		ordinal+=1
+	return 0
+
+pub record RcCountStep:
+	plain_end: u32
+	next: u32
+	actions: u32
+
+// Action order is ordinary prefix, product refusal, then counted draw.
+// A declined pipeline still checks the product and consumes the position.
+@export_abi
+pub fn rc_count_step(start,end: u32, found: bool, position: u32, product: u64, accepted: bool) -> RcCountStep:
+	var step=RcCountStep(plain_end: end,next: end,actions: 0)
+	if start>=end: return step
+	if found:
+		if position<start or position>=end:
+			step.actions=8
+			return step
+		step.plain_end=position
+		step.next=position+1
+		if product>0xffffffff:
+			step.actions=2
+		else:
+			if accepted: step.actions=4
+	if start<step.plain_end: step.actions=step.actions|1
+	return step
+
+// Each request describes a single span. The pass supplies scope and the
+// two admitted descriptors. A procedural request never inherits geometry.
+@export_abi
+pub fn rc_count_push(normal: RcCheckedBatch, counted: bool, pipeline,vertices: u32, deferred: bool) -> RcCheckedBatch:
+	var batch=normal
+	batch.spans=0
+	batch.span_count=1
+	batch.clips=0
+	batch.clip_count=0
+	if counted:
+		batch.pipeline=pipeline
+		batch.geometry=0xffffffff
+		batch.first=0
+		batch.count=vertices
+		batch.base_vertex=0
+		batch.deferred=0
+		if deferred: batch.deferred=1
+	if batch.geometry==0xffffffff: batch.indexed=0
+	return batch

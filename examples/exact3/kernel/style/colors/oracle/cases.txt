@@ -180,3 +180,93 @@ light-dark(,)
 light-dark(,
 color(--b 0.1234567891234567 4.44e-9 3.40282347e38 / .12345678901234)
 color(--b 1e-100 1.0e-6 1.0e21 1e100)
+#000
+#000000
+#00000000
+#00000033
+#00000040
+#00000080
+#000000ff
+#0000ff
+#0000ffff
+#0088ffff
+#0091ffff
+#00abff
+#00c7be
+#00f
+#00ff00ff
+#010203
+#040506
+#070809
+#0f0
+#111
+#112233
+#1c1c1e
+#222
+#272727
+#30b0c7
+#333
+#3c3c4399
+#40c8e0
+#63e6e2
+#808080
+#ABC
+#FFCFA8
+#FFCFA800
+#ababab
+#c8102e
+#e6e6e6
+#ebebf599
+#f00
+#f9f9f9
+#ff0000
+#ff0000ff
+#ffcfa800
+#ffcfa8ff
+#ffffff
+#ffffffff
+RGB(space.sm 0 0)
+black
+blue
+color(display-p3 0 0 1)
+color(display-p3 1 0 0)
+color(display-p3 none 0 1)
+color(rec2100-linear 4 4 4)
+color(srgb 0 0 1 / 0.5)
+color(srgb 0 0 1)
+color(srgb 0.5001 0.5 0.5)
+color(srgb 1 0 0 / none)
+color(srgb 1 0 0)
+color(srgb none 0 0)
+color(srgb none 1 0)
+currentcolor
+green
+hsl(120 50% 50%)
+hsl(30 0% 50%)
+light-dark(#000, #fff)
+light-dark(#0000ff, oklch(0.5 0.1 300))
+light-dark(#0088ffff, #0091ffff)
+light-dark(#00c7be, #63e6e2)
+light-dark(#00c7be,#63e6e2)
+light-dark(#010203, #040506)
+light-dark(#30b0c7, #40c8e0)
+light-dark(#3c3c4399, #ebebf599)
+light-dark(#f9f9f9, #272727)
+light-dark(#fff, #000)
+light-dark(#ffffff, #1c1c1e)
+light-dark(#ffffffff, #000000ff)
+light-dark(color(display-p3 1 0 0), color(rec2100-linear 4 4 4))
+light-dark(red, color(display-p3 1 0 0))
+light-dark(rgb(none 0 0), rgb(none 0 0))
+light-dark(space.md, #000)
+oklch(0.5 0.1 300)
+oklch(0.7 0.1 30)
+orange
+rgb(0 0 0 / 40%)
+rgb(0 0 0)
+rgb(255 0 0)
+rgb(none 0 0)
+rgba(0, 0, 0, 0.2)
+rgba(0,0,0,0.2)
+rgba(0,0,0,0.5)
+white

@@ -149,7 +149,8 @@ fn main() {
             span,
             written: true,
         };
-        let want = reference::refusal(&malformed, active).as_bytes();
+        let (id, message) = reference::refusal(&malformed, active);
+        let want = message.as_bytes();
         let mut dst = [0; 512];
         let n = k::cl_col_refusal(
             if active { 19 } else { 18 },
@@ -163,6 +164,19 @@ fn main() {
         )
         .unwrap();
         assert_eq!(&dst[..n as usize], want, "refusal {SEED:x} {i}");
+        let mut sites = [0; 24];
+        let ordinal = i & 1;
+        let start = 6 * (2 + ordinal as usize);
+        sites[start..start+6].copy_from_slice(&[i, i, 1, 2, 3, 4]);
+        let mut detail = [0; 9];
+        let mut bytes = [0; 544];
+        let packed = (u64::from(ordinal) << 32) | if active { 19 } else { 18 };
+        let site = k::cl_col_report(u64::from(i)+1, 0, packed, false, 0, 0, &[], &sites,
+            b"reach-marginreach-margin", &[12,24], b"list", b"", &mut dst, &mut detail, &mut bytes).unwrap();
+        assert_eq!(site, i+1, "report {SEED:x} {i}");
+        assert_eq!(detail[4..], sites[start+1..start+6], "span {SEED:x} {i}");
+        assert_eq!(&bytes[detail[0] as usize..detail[1] as usize], id.as_bytes(), "report id {SEED:x} {i}");
+        assert_eq!(&bytes[detail[2] as usize..detail[3] as usize], want, "report text {SEED:x} {i}");
         lower.resize(m.len(), 0);
         let got = k::cl_col_reach(&m, literal, active, &mut lower);
         assert_eq!(got, Ok(expected), "reach {SEED:x} {i} {m:?}");
@@ -288,7 +302,7 @@ fn main() {
     let modes = collection_tables(&mut random);
     let attributes = attribute_positions(&mut random);
     println!(
-        "seed={SEED:x} attributes={attributes} fields={bodies} coercions={bodies} keys={bodies} lookups={bodies} instructions={bodies} bodies={bodies} modes={modes} symbols={symbols} draft={draft} subject={subject} refusals={CASES} reach={} graphql={} fetch={} paths={} port={}",
+        "seed={SEED:x} attributes={attributes} fields={bodies} coercions={bodies} keys={bodies} lookups={bodies} instructions={bodies} bodies={bodies} modes={modes} symbols={symbols} draft={draft} subject={subject} refusals={CASES} reports={CASES} reach={} graphql={} fetch={} paths={} port={}",
         counters[0], counters[1], counters[2], counters[3], counters[4]
     );
 }

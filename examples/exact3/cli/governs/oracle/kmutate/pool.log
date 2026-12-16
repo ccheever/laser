@@ -1,0 +1,8 @@
+kmutate: pool.lsrk: 1129 possible faults, trying 40; unchanged copy passed in 79 s
+kmutate: pool.lsrk: 40 seeded, 34 refused, 0 timed out, 6 SURVIVED
+  SURVIVED pool.lsrk:284  `fits` -> `true`   if fits: n=n*10+d
+  SURVIVED pool.lsrk:328  `dg_at(s:, i: p.i, v: b"true")` -> `false`   else if dg_at(s:, i: p.i, v: b"true"):
+  SURVIVED pool.lsrk:338  `or` -> `and`   if node==0 or p.err!=0: return 0
+  SURVIVED pool.lsrk:421  `==` -> `!=`   if not (x0==224 and x<160 or x0==237 and x>=160 or x0==240 and x<144 or x0==244 and x>=144):
+  SURVIVED pool.lsrk:423  `>=` -> `>`   if x0>=240 and i<hi and (b[i]&192)==128: i+=1
+  SURVIVED pool.lsrk:448  `z==0` -> `false`   if z==0: return 0

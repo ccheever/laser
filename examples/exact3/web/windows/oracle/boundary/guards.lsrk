@@ -1,0 +1,40 @@
+pub fn test_web_windows_boundary_guards() -> bool:
+	facets fuel
+	var pre: FixedArray[u32,2]=fixed_new()
+	var post: FixedArray[u32,2]=fixed_new()
+	var arms: FixedArray[WebWindowsGuard,1]=fixed_new()
+	var subjects: FixedArray[u64,1]=fixed_new()
+	var rows: FixedArray[u32,1]=fixed_new()
+	pre[0]=1
+	arms[0]=WebWindowsGuard(region: 1,outer: 0,subject: 1)
+	for i in 0..<11:
+		var status: i32=0
+		if i<2: status= -2
+		if i==3: post[0]=1
+		if i==4: post[1]=1
+		if i==5:
+			post[1]=2
+			arms[0].region=2
+			status= -2
+		if i==6:
+			arms[0].region=0
+			arms[0].outer=1
+			status= -2
+		if i==7:
+			arms[0].outer=0
+			arms[0].region=1
+		if i==8:
+			pre[0]=2
+			status= -2
+		if i==9:
+			post[0]=2
+			status= -1
+		if i==10:
+			pre[0]=0
+			post[0]=1
+		var n: u32=2
+		if i==0: n=1
+		if i==4: n=0
+		let found=web_grouped_media(before: pre.as_slice().take(n),guards: arms.as_slice(),after: post.as_slice().take(2-web_windows_test_bit(i==1)),subjects: subjects.as_slice(),edit first: rows.as_mut_slice())
+		if found!=status or rows[0]!=web_windows_test_bit(i==4 or i==7): return false
+	return true

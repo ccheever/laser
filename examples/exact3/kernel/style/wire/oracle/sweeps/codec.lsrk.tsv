@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+codec.lsrk	8	1	pos>limit or n>limit-pos	false	refused	10	if pos>limit or n>limit-pos: return ~as_u64(0)
+codec.lsrk	21	1	<	<=	refused	0	for i in 0..<n: dst[at+i]=as_u8(word>>(8*i))
+codec.lsrk	37	1	n>16777216	false	refused	8	if n>16777216:
+codec.lsrk	40	1	n>s.len-p	false	refused	8	if n>s.len-p: return ks_wire_need(edit dst:,at: p,n:)
+codec.lsrk	40	1	n>s.len-p	true	refused	7	if n>s.len-p: return ks_wire_need(edit dst:,at: p,n:)
+codec.lsrk	42	1	not num_utf8(s.tail(p).take(n))	false	refused	7	if not num_utf8(s.tail(p).take(n)): return 3
+codec.lsrk	52	1	tag==0	true	refused	10	if tag==0:
+codec.lsrk	53	1	not	(removed)	refused	6	if not auto: return 5
+codec.lsrk	56	1	tag==7	false	refused	7	if tag==7:
+codec.lsrk	61	1	>=	>	refused	7	else if (tag>=8 and tag<=13) or tag==25:
+codec.lsrk	62	1	s.len<6	false	refused	7	if s.len<6: return ks_wire_need(edit dst:,at: 5,n: 1)
+codec.lsrk	70	1	x>=5 or y>=4	true	refused	7	if x>=5 or y>=4: return 6
+codec.lsrk	76	1	tag==24	false	refused	7	else if tag==24:
+codec.lsrk	79	1	tag>=26	false	refused	8	else if tag>=26:
+codec.lsrk	90	1	s[0]!=1	true	refused	7	if s[0]!=1: return 10
+codec.lsrk	102	1	>=	>	refused	8	if as_u32(s[p])>=sc_len(sc_group(b"colors")): return 10
+codec.lsrk	114	1	<	<=	refused	6	if s.len-p<4: return ks_wire_need(edit dst:,at: p,n: 4)
+codec.lsrk	126	1	<	<=	refused	0	for i in 0..<7: dst[i]=0
+codec.lsrk	131	1	op<=3	false	refused	8	if op<=3: n=1<<op
+codec.lsrk	132	1	op==7	true	refused	7	else if op==7:
+codec.lsrk	148	1	==	!=	refused	10	if op>=10: return ks_wire_color(s:,optional: op==11,edit dst:)
+codec.lsrk	150	1	op==6 and tag!=1	false	refused	8	if op==6 and tag!=1: return 9
+codec.lsrk	152	1	s.len<5	true	refused	7	if s.len<5: return ks_wire_need(edit dst:,at: 1,n: 4)
+codec.lsrk	164	1	values.len<4 or op>11	false	refused	7	if values.len<4 or op>11: return 0
+codec.lsrk	164	1	>	>=	refused	8	if values.len<4 or op>11: return 0
+codec.lsrk	166	1	op<=3	false	refused	7	if op<=3: n=1<<op
+codec.lsrk	176	1	tag==1	true	refused	9	if tag==1: n=9
+codec.lsrk	176	1	==	!=	refused	8	if tag==1: n=9
+codec.lsrk	177	1	==	!=	refused	8	if tag==2: n=2
+codec.lsrk	179	1	op==11 and tag!=256	false	refused	8	if op==11 and tag!=256: n+=1
+codec.lsrk	181	1	dst.len<n	false	refused	7	if dst.len<n: return 0
+codec.lsrk	182	1	op<=3 or op==9	false	refused	6	if op<=3 or op==9: ks_wire_write(edit dst:,at: 0,n:,word: values[0])
+codec.lsrk	183	1	==	!=	refused	8	else if op==7 or op==8:
+codec.lsrk	185	1	op==8	false	refused	10	if op==8: width=8
+codec.lsrk	204	1	n>=5	true	SURVIVED	7	if n>=5:
+codec.lsrk	206	1	op==5 and (tag==0 or tag==24 or tag>=26)	true	refused	7	if op==5 and (tag==0 or tag==24 or tag>=26): bits=0
+codec.lsrk	228	1	or	and	SURVIVED	8	if values.len<4 or (op!=10 and op!=11): return 0
+codec.lsrk	229	1	==	!=	refused	8	if tag==256 and op==11: return ks_wire_encode(op:,tag:,values:,edit dst:)
+codec.lsrk	229	1	and	or	refused	8	if tag==256 and op==11: return ks_wire_encode(op:,tag:,values:,edit dst:)
+codec.lsrk	232	1	(tag==3 or tag==4 or tag==6) and not found	false	refused	8	if (tag==3 or tag==4 or tag==6) and not found:

@@ -48,10 +48,40 @@ pub(super) fn check_reveal(view:&[Node],args:&[Option<&Expr>])->Result<(),LowerE
     err("type-scroll-into-view", format!("a keyed reveal needs a `list virtualized=true` with `id={target:?}`{location}. To reveal an element, use `scrollIntoView({target:?})` without a key"), *span)
 }
 
-fn message(code:u32,row:bool,name:&str,tag:&str,ty:&str,key:u32,keep:u32)->String{
-    let mut dst=vec![0;512+name.len()+tag.len()+ty.len()];
-    let n=k::cl_col_refusal(code,row,name.as_bytes(),tag.as_bytes(),ty.as_bytes(),key,keep,&mut dst).unwrap();
-    assert_ne!(n,u32::MAX);
-    dst.truncate(n as usize);
-    String::from_utf8(dst).unwrap()
+// The returned syntax handle indexes this exact loan. Recover the
+// original Span, including any information not in the wire coordinates.
+impl Lowerer<'_> {
+    fn collection_report(
+        &self, kind: u32, result: u64, row: bool, key: u32, keep: u32,
+        attrs: &[Attr], span: Span, key_span: Span, tag: &str, ty: &str,
+    ) -> Result<(), LowerError> {
+        let sites: Vec<_> = [span, key_span].into_iter()
+            .chain(attrs.iter().map(|a| a.span)).collect();
+        let spans: Vec<_> = sites.iter().enumerate().flat_map(|(i, s)|
+            [word(i), s.source_id, s.line, s.col, s.end_col, 0]).collect();
+        let mut names = String::new();
+        let ends: Vec<_> = attrs.iter().map(|a| {
+            names.push_str(&a.name);
+            word(names.len())
+        }).collect();
+        let mut scratch = vec![0; 1024 + names.len() + tag.len() + ty.len()];
+        let mut bytes = vec![0; scratch.len() + 32];
+        let mut detail = [0; 9];
+        let site = k::cl_col_report(
+            self.collection_generation.into(), kind, result, row, key, keep,
+            &words(attrs), &spans, names.as_bytes(), &ends, tag.as_bytes(), ty.as_bytes(),
+            &mut scratch, &mut detail, &mut bytes,
+        ).unwrap();
+        assert_ne!(site, 0, "collection report refused a valid syntax loan");
+        let index = site as usize - 1;
+        assert_eq!(detail[4..], spans[6*index+1..6*index+6]);
+        // LowerError requires a static ID. The installer interns the
+        // shared writer's literal vocabulary without assigning codes.
+        let id = match std::str::from_utf8(&bytes[detail[0] as usize..detail[1] as usize]).unwrap() {
+            /* collection IDs */
+            other => panic!("unexpected diagnostic ID {other}"),
+        };
+        let message = String::from_utf8(bytes[detail[2] as usize..detail[3] as usize].to_vec()).unwrap();
+        err(id, message, sites[index])
+    }
 }

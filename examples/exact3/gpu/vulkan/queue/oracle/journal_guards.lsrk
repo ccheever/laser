@@ -1,0 +1,24 @@
+pub fn test_gv_queue_journal_bounds() -> bool:
+	var q: FixedArray[u64, 7]=fixed_new()
+	var d: FixedArray[u8, 100]=fixed_new()
+	for i in 0..<7:
+		if gv_queue_journal(q: q.as_slice().take(i), text: b"", edit dst: d.as_mut_slice())!=GM_BAD: return false
+	q[0]=4294967296
+	if gv_queue_journal(q: q.as_slice(), text: b"", edit dst: d.as_mut_slice())!=GM_BAD: return false
+	q[0]=1
+	q[1]=2
+	if gv_queue_journal(q: q.as_slice(), text: b"", edit dst: d.as_mut_slice())!=GM_BAD: return false
+	q[1]=0
+	q[3]=1
+	if gv_queue_journal(q: q.as_slice(), text: b"", edit dst: d.as_mut_slice())!=GM_BAD: return false
+	q[3]=0
+	q[5]=4294967297
+	if gv_queue_journal(q: q.as_slice(), text: b"", edit dst: d.as_mut_slice())!=GM_BAD: return false
+	q[5]=0
+	q[6]=2
+	if gv_queue_journal(q: q.as_slice(), text: b"x", edit dst: d.as_mut_slice())!=GM_BAD: return false
+	q[6]=0
+	if gv_queue_journal(q: q.as_slice(), text: b"x", edit dst: d.as_mut_slice())!=GM_BAD: return false
+	for i in 0..<52:
+		if gv_queue_journal(q: q.as_slice(), text: b"", edit dst: d.as_mut_slice().take_mut(i))!=GM_SPACE: return false
+	return gv_queue_journal(q: q.as_slice(), text: b"", edit dst: d.as_mut_slice().take_mut(52))==52

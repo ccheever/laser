@@ -45,5 +45,5 @@ shared/chunks.lsrk	79	>	>=	The beginning of a 64-row chunk is a multiple of 64. 
 shared/grid_tree.lsrk	45	scan>2	false	la_tree_scan_open on nine words returns exactly min(remaining, 16384) plus one. The bounds-checked copy supplies that many bytes to la_tree_scan_apply, whose three error guards thus cannot fire.
 shared/grid_checkpoint.lsrk	35	>	>=	The active lane slot is at least 5. When size equals lanes[0], the end at slot-2+size exceeds the high water mark and the next check refuses the record.
 shared/glyph_hash.lsrk	8	false	true	The local destination passed to la_line_glyph_stream is a FixedArray of 13 words. Its only failure checks for fewer than 13.
-shared/line_holds.lsrk	22	>=	>	At block==store.len the remaining length is zero, so the adjacent check for seven metadata words still refuses the loan.
+shared/line_holds.lsrk	56	step!=LA_LINE_NONE	true	la_line_hold_current already found the same live leaf. With no intervening edit, la_interned_lines_release cannot take its missing-leaf exit. A real block starts at least seven words below the slice end, so no successful step equals LA_LINE_NONE.
 shared/paged_text.lsrk	26	<	<=	When offset==length and aligned, the short-page branch assigns length-offset (zero) to count, exactly as if the page had been skipped.

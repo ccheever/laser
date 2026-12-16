@@ -5,6 +5,11 @@ use ffi as k;
 use std::sync::atomic::{AtomicUsize, Ordering};
 static SKIP:AtomicUsize=AtomicUsize::new(0);
 
+static PATH:AtomicUsize=AtomicUsize::new(0);
+fn forward<T>(value:T,entry:usize)->T {
+    assert_eq!(PATH.swap(entry+1000,Ordering::SeqCst),entry);
+    value
+}
 fn main(){
     let mut number=0;
     macro_rules! probe {
@@ -12,10 +17,19 @@ fn main(){
             number+=1;
             SKIP.store(0,Ordering::SeqCst);
             assert_eq!(k::$name($($arg),*).unwrap(),$want,"control {}",stringify!($name));
+            assert_eq!(PATH.load(Ordering::SeqCst),number+1000);
             SKIP.store(number,Ordering::SeqCst);
             assert_ne!(k::$name($($arg),*).unwrap(),$want,"bypass {}",stringify!($name));
             SKIP.store(number+1000,Ordering::SeqCst);
             assert_ne!(k::$name($($arg),*).unwrap(),$want,"replacement {}",stringify!($name));
+            for (edit,receipt) in [(2000,0),(3000,number)] {
+                PATH.store(0,Ordering::SeqCst);
+                SKIP.store(number+edit,Ordering::SeqCst);
+                let actual=k::$name($($arg),*).unwrap();
+                assert_eq!(actual,$want);
+                assert_eq!(PATH.load(Ordering::SeqCst),receipt);
+                assert_ne!(receipt,number+1000,"unnoticed equal answer {}",stringify!($name));
+            }
             println!("{}",stringify!($name));
         }}
     }

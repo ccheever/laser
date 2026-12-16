@@ -1,4 +1,4 @@
-record GpScaleRow:
+pub record GpScaleRow:
 	view: u32
 	percent: u32
 	published: bool
@@ -6,12 +6,13 @@ record GpScaleRow:
 	height: u32
 	hud: bool
 
-record GpView:
+pub record GpView:
 	view: u32
 	tick: u64
 	retiring: bool
 	linear: bool
 	scheduled: bool
+	changed: bool
 	count: u32
 	width: u32
 	height: u32
@@ -19,9 +20,54 @@ record GpView:
 	skipped: bool
 	hud: bool
 
-record GpLease:
+pub record GpEffect:
+	id: u64
+	multi: bool
+	time: bool
+	depth: bool
+	coverage: bool
+
+// One 272-byte renderer packet. Keep bits intact, including NaN payloads.
+pub record GpPacket:
+	w0: u64
+	w1: u64
+	w2: u64
+	w3: u64
+	w4: u64
+	w5: u64
+	w6: u64
+	w7: u64
+	w8: u64
+	w9: u64
+	w10: u64
+	w11: u64
+	w12: u64
+	w13: u64
+	w14: u64
+	w15: u64
+	w16: u64
+	w17: u64
+	w18: u64
+	w19: u64
+	w20: u64
+	w21: u64
+	w22: u64
+	w23: u64
+	w24: u64
+	w25: u64
+	w26: u64
+	w27: u64
+	w28: u64
+	w29: u64
+	w30: u64
+	w31: u64
+	w32: u64
+	w33: u64
+
+pub record GpLease:
 	view: u32
 	ordinal: u32
 	entry: u32
 	handle: u32
 	moving: bool
+	packet: GpPacket

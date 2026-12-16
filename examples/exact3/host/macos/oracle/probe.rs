@@ -54,6 +54,13 @@ mod candidate {
 
 #[test]
 fn answers() {
+    let mut config=MacosAppConfig::defaults_for("sample");
+    config.workspace=Some(exact_macos::WorkspaceConfig {
+        panes:vec!["single".to_owned()],dividers:vec![],rows:"rows".into(),
+        document_field:"body".into(),document_title:"title".into(),unsaved_indicator:None,
+    });
+    assert_eq!(config.validate().unwrap_err(),
+               render(|dst|k::mac_workspace_error(7,&[],&[],&[],dst)));
     let dir = Path::new(env!("PROBE_MACOS"));
     let temp=tempfile::tempdir().unwrap();
     for i in 0..32 {

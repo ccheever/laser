@@ -46,10 +46,12 @@ def check_scale(tmp, tree, run, cargo, reference):
     ids = json.loads(actual)
     log = (tmp/'scale-adapter.log').read_text()
     calls = direct(log).count('bg_native')
+    projections = direct(log).count('bg_history')
+    assert projections == 0, 'registration reprojected the wake history'
     # One constructor, one call per registration, one active ID query.
     retries = calls - len(ids) - 2
     assert retries == 0, f'{retries} retries on growing host'
-    return dict(registrations=len(ids), native_calls=calls, retries=retries)
+    return dict(registrations=len(ids), native_calls=calls, retries=retries, history_calls=projections)
 
 
 def validate_body(code):

@@ -906,3 +906,155 @@ pub fn test_web_script_part_9500() -> bool:
 	w[4]=257
 	var d: FixedArray[u8,8]=fixed_new()
 	return web_script_part(m: w.as_slice(), data: b"x", edit dst: d.as_mut_slice())== -3
+
+// Settings words the adapter never sends: rows are tag, span, end and
+// count; the top row's end is the word count. Each is refused with -3.
+fn web_test_shape(w: Slice[u32], data: Slice[u8]) -> i64:
+	var d: FixedArray[u8,128]=fixed_new()
+	return web_settings_shape(m: w, data:, edit dst: d.as_mut_slice())
+
+pub fn test_web_settings_shape_9500() -> bool:
+	var w: FixedArray[u32,17]=fixed_new()
+	// Only the application id.
+	if web_test_shape(w: w.as_slice().take(2), data: b"")!= -3: return false
+	// A tag past 7 with a scalar's end.
+	w[2]=8
+	w[5]=7
+	if web_test_shape(w: w.as_slice().take(7), data: b"")!= -3: return false
+	// A scalar with a child count.
+	w[2]=2
+	w[4]=1
+	w[6]=1
+	if web_test_shape(w: w.as_slice().take(7), data: b"7")!= -3: return false
+	// An object counting a member it lacks.
+	w[2]=7
+	w[4]=0
+	if web_test_shape(w: w.as_slice().take(7), data: b"")!= -3: return false
+	// A key at the end with no value.
+	w[5]=12
+	w[7]=5
+	w[9]=7
+	w[10]=12
+	if web_test_shape(w: w.as_slice().take(12), data: b"version")!= -3: return false
+	// An empty object whose end covers a stray row.
+	w[6]=0
+	w[7]=0
+	w[9]=0
+	return web_test_shape(w: w.as_slice().take(12), data: b"version")== -3
+
+// A u64 row whose span is not decimal, or too long for u64, is a version
+// out of range, reported like Rust reports 4294967296.
+pub fn test_web_settings_shape_9501() -> bool:
+	var w: FixedArray[u32,17]=fixed_new()
+	w[2]=7
+	w[5]=17
+	w[6]=1
+	w[7]=5
+	w[9]=7
+	w[10]=12
+	w[12]=2
+	w[13]=7
+	w[14]=2
+	w[15]=17
+	var d: FixedArray[u8,128]=fixed_new()
+	let want=b"web_settings: invalid value: integer `1a`, expected a nonzero u32"
+	let n=web_settings_shape(m: w.as_slice(), data: b"version1a", edit dst: d.as_mut_slice())
+	if n!=as_i64(want.len)+1 or d[0]!=1: return false
+	if not web_history_equal(a: d.as_slice().tail(1).take(want.len), b: want): return false
+	w[14]=25
+	let long=b"version9999999999999999999999999"
+	let k=web_settings_shape(m: w.as_slice(), data: long, edit dst: d.as_mut_slice())
+	if k!=as_i64(want.len)+24 or d[0]!=1: return false
+	return web_history_equal(a: d.as_slice().tail(as_u32(k)-25).take(25), b: b"`, expected a nonzero u32")
+
+// More words the adapter never sends. A top row that does not span the
+// words, a member key that is not a string, an unchecked container end
+// and a span outside the data are refused before any message.
+pub fn test_web_settings_shape_9502() -> bool:
+	var w: FixedArray[u32,17]=fixed_new()
+	w[2]=2
+	w[5]=7
+	w[10]=12
+	if web_test_shape(w: w.as_slice().take(12), data: b"")!= -3: return false
+	w[2]=7
+	w[5]=17
+	w[6]=1
+	w[7]=2
+	w[9]=7
+	w[10]=12
+	w[12]=2
+	w[13]=7
+	w[14]=1
+	w[15]=17
+	if web_test_shape(w: w.as_slice(), data: b"version1")!= -3: return false
+	w[7]=5
+	w[12]=7
+	w[14]=0
+	w[15]=99
+	if web_test_shape(w: w.as_slice(), data: b"version1")!= -3: return false
+	w[12]=0
+	w[13]=9
+	w[14]=1
+	w[15]=17
+	return web_test_shape(w: w.as_slice(), data: b"version")== -2
+
+// A container's span is ignored: a slot without `from` and a source
+// without `path` read nothing from it.
+fn web_test_slots(top, legacy: u32, edit d: Slice[u8]) -> i64:
+	var w: FixedArray[u32,62]=fixed_new()
+	var e: u32=62
+	if legacy==0: e=37
+	w[2]=7
+	w[4]=top
+	w[5]=e
+	w[6]=2
+	w[7]=5
+	w[9]=7
+	w[10]=12
+	w[12]=2
+	w[13]=7
+	w[14]=1
+	w[15]=17
+	w[17]=5
+	w[18]=8
+	w[19]=5
+	w[20]=22
+	w[22]=7
+	w[25]=e
+	w[26]=1
+	w[27]=5
+	w[28]=13
+	w[29]=1
+	w[30]=32
+	w[32]=7
+	w[35]=e
+	w[36]=legacy
+	w[37]=5
+	w[38]=14
+	w[39]=4
+	w[40]=42
+	w[42]=6
+	w[45]=e
+	w[46]=1
+	w[47]=7
+	w[50]=e
+	w[51]=1
+	w[52]=5
+	w[53]=18
+	w[54]=3
+	w[55]=57
+	w[57]=5
+	w[58]=21
+	w[59]=1
+	w[60]=62
+	return web_settings_shape(m: w.as_slice().take(e), data: b"version1slotsxfromkeyk", edit dst: d)
+
+pub fn test_web_settings_shape_9503() -> bool:
+	var a: FixedArray[u8,64]=fixed_new()
+	var b: FixedArray[u8,64]=fixed_new()
+	for legacy in 0..<2:
+		let n=web_test_slots(top: 0, legacy: as_u32(legacy), edit d: a.as_mut_slice())
+		if n<=0 or a[0]!=0: return false
+		if web_test_slots(top: 1, legacy: as_u32(legacy), edit d: b.as_mut_slice())!=n: return false
+		if not web_history_equal(a: a.as_slice().take(as_u32(n)), b: b.as_slice().take(as_u32(n))): return false
+	return true

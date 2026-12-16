@@ -13,7 +13,8 @@ use std::fmt;
 struct Cursor<const ID: u32>(u32);
 impl<const ID: u32> Cursor<ID> {
     fn request(self, event: u32, ordinal: u64, key: &[u8]) -> u32 {
-        k::bg_codec(ID, event, self.0, ordinal, key).unwrap()
+        // Longer identifiers cannot equal any field in the K descriptors.
+        k::bg_codec(ID, event, self.0, ordinal, super::window(key, 0, 64)).unwrap()
     }
     fn count(self) -> usize {
         self.request(0, 0, &[]).checked_sub(64).unwrap() as usize

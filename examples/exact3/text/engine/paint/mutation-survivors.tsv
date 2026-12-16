@@ -1,2 +1,2 @@
 file	line	change	reason
-paint/ends.lsrk	14	< to <=	The extra branch assigns q[3] to fit only when fit already equals q[3]. It changes no state or read count.
+paint/paint.lsrk	419	< to <=	Only visual 256 could change the comparison. Its low bit is zero so both expressions return false.

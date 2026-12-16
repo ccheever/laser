@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+rows.lsrk	6	1	known	true	refused	1	if known: return 1
+rows.lsrk	6	1	known	false	refused	1	if known: return 1
+rows.lsrk	7	1	search	true	refused	1	if search: return 4
+rows.lsrk	7	1	search	false	refused	1	if search: return 4
+rows.lsrk	12	1	not	(removed)	refused	1	if not mapped: return 0
+rows.lsrk	12	1	not mapped	false	refused	1	if not mapped: return 0
+rows.lsrk	12	1	not mapped	true	refused	1	if not mapped: return 0
+rows.lsrk	14	1	held>need	true	refused	1	if held>need: return held
+rows.lsrk	14	1	held>need	false	refused	1	if held>need: return held
+rows.lsrk	19	1	entity	true	refused	1	if entity:
+rows.lsrk	19	1	entity	false	refused	1	if entity:
+rows.lsrk	20	1	and	or	refused	1	if not stale and not alive: return 0
+rows.lsrk	20	1	not stale and not alive	true	refused	1	if not stale and not alive: return 0
+rows.lsrk	20	1	not	(removed)	refused	1	if not stale and not alive: return 0
+rows.lsrk	20	1	not stale and not alive	false	refused	1	if not stale and not alive: return 0
+rows.lsrk	20	1	not	(removed)	refused	1	if not stale and not alive: return 0
+rows.lsrk	21	1	cached or used	true	refused	1	if cached or used: return 1
+rows.lsrk	21	1	or	and	refused	1	if cached or used: return 1
+rows.lsrk	21	1	cached or used	false	refused	1	if cached or used: return 1
+rows.lsrk	23	1	gone	true	refused	1	if gone: return 0
+rows.lsrk	23	1	gone	false	refused	1	if gone: return 0
+rows.lsrk	32	1	order.len<routes.len	false	refused	1	if order.len<routes.len: return 0x100000000
+rows.lsrk	32	1	<	<=	refused	1	if order.len<routes.len: return 0x100000000
+rows.lsrk	32	1	order.len<routes.len	true	refused	0	if order.len<routes.len: return 0x100000000
+rows.lsrk	34	1	<	<=	refused	0	for i in 0..<spans.len:
+rows.lsrk	35	1	not cursors.push(0)	true	refused	1	if not cursors.push(0): return 0x100000000
+rows.lsrk	35	1	not	(removed)	refused	1	if not cursors.push(0): return 0x100000000
+rows.lsrk	35	1	not cursors.push(0)	false	refused	1	if not cursors.push(0): return 0x100000000
+rows.lsrk	37	1	<	<=	refused	0	for i in 0..<routes.len:
+rows.lsrk	39	1	route==0x100000000	true	refused	1	if route==0x100000000: continue
+rows.lsrk	39	1	==	!=	refused	1	if route==0x100000000: continue
+rows.lsrk	39	1	route==0x100000000	false	refused	1	if route==0x100000000: continue
+rows.lsrk	40	1	>=	>	refused	1	if route>=as_u64(spans.len): return 0x100000000
+rows.lsrk	40	1	route>=as_u64(spans.len)	false	refused	1	if route>=as_u64(spans.len): return 0x100000000
+rows.lsrk	40	1	route>=as_u64(spans.len)	true	refused	1	if route>=as_u64(spans.len): return 0x100000000
+rows.lsrk	45	1	<	<=	refused	0	for p in 0..<spans.len:
+rows.lsrk	51	1	<	<=	refused	0	for i in 0..<routes.len:
+rows.lsrk	53	1	==	!=	refused	1	if route==0x100000000:
+rows.lsrk	53	1	route==0x100000000	true	refused	1	if route==0x100000000:
+rows.lsrk	53	1	route==0x100000000	false	refused	1	if route==0x100000000:

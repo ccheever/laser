@@ -31,7 +31,9 @@ fn pins(p: &Plan, base: u32, data: &[u8], pairs: bool) -> Option<u32> {
         &mut vec![0; p.axes.len() * 2],
     )
     .unwrap();
-    debug_assert_ne!(v >> 32, 2, "tuple overflow");
+    if v >> 32 == 2 {
+        crate::overflowed();
+    }
     (v >> 32 != 0).then_some(v as u32)
 }
 pub fn window_with(p: &Plan, base: u32, pairs: &[(&str, &str)]) -> Option<u32> {
@@ -47,7 +49,9 @@ pub fn pinned(p: &Plan, text: &str, base: u32) -> Option<u32> {
 }
 pub fn tuples(p: &Plan) -> u32 {
     let result = k::kh_tuples(&pack::plan(p, &[])).unwrap();
-    debug_assert_eq!(result >> 32, 0, "tuple count overflow");
+    if result >> 32 != 0 {
+        crate::overflowed();
+    }
     result as u32
 }
 pub fn tuple() -> u32 {
@@ -305,7 +309,9 @@ fn plan_write(
         &mut vec![0; p.axes.len() * 2],
     )
     .unwrap();
-    debug_assert_eq!(flags & 16, 0, "mode overflow");
+    if flags & 16 != 0 {
+        crate::overflowed();
+    }
     if flags == 8 {
         return Err(BridgeError::UnknownStyle(id));
     }

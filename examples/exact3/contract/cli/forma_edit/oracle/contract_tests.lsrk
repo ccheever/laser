@@ -1,0 +1,5 @@
+
+pub fn test_cli_fe_quote_short_tail() -> bool:
+	var dst: FixedArray[u8,3]=fixed_new()
+	if cli_string_literal(s: b"ab",edit dst: dst.as_mut_slice())!=-1: return false
+	return dst.as_slice().eq_at(0,b"\"ab")

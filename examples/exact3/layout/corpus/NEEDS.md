@@ -68,14 +68,16 @@ and the tree adapter still materializes typed styles and grid views.
 The four modules used by the corpus job probe remain byte-identical
 to their published versions.
 
-## Provider requests at 9103dc16d5
+## Provider requests at 2eb275736a
 
 * **layout/api and styles** must compute a borrowed node against its
   actual parent writing mode, display and text. Supply 57 box and 15 text
-  field payloads, default and inherited line height, exact ratio bits,
-  the three named AuthoredPercentage words and inverse conversion. The
-  reader cannot recover a field value from its ID. Styles also owns the
-  stream of declaration spellings and simpler Property values.
+  field payloads, fixed height, inherited number, font size, the raw bits
+  of both ratio components, the three named AuthoredPercentage words and
+  inverse conversion. Computed now derives used line height with the two
+  unchanged layout/unit files. A field ID alone cannot supply the value.
+  Styles also owns the stream of declaration spellings and simpler
+  Property values.
 * **Captures and the host** must expose spawn, write, read, close and wait
   separately with job, sequence, failure status and response span. A
   borrowed live browser remains usable across reductions. A failed

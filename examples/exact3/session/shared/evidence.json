@@ -24,6 +24,7 @@
     "module_notice.lsrk": "328de57f6aa054874afa61cb49d0c8d98e60935232a0d49522e9e9d37dfbbab8",
     "open_worker.lsrk": "a495b588e48d8ecda8f653e156ea930ef6cf4d9b599a3bc97dafdfe3b0af8a9b",
     "permit.lsrk": "72f7912184a80a7bf83023c3ee36aef48cf5e824dee5a9e6ec4f9625ee5e2323",
+    "prepared.lsrk": "1775fdc058a93e4e118978efbcdc32fd00a11db8a055b6d17553a7586335e6a1",
     "provenance.lsrk": "9f7c352917bdab4f787f7b19d896ac72a720bef117c6e06332f8eb876d3f71a4",
     "refusal.lsrk": "e4ae027fb19c30f570abbe14cae3e5b0f0217b307f31b8584da6345e9abf9658",
     "root_choice.lsrk": "08007bbd1961a98467b41c500a5ea4a274477f31cfd8ba263de458eaa5323eba",
@@ -36,8 +37,10 @@
     "spill_handle.lsrk": "6a816dd75399d77eaf0c14f2b69625e8e52b2daaede5f1aaab5e2835fda25c77",
     "staged.lsrk": "6ad226ef94b83018602c919137815ebc020cfd1315ab3431559356cb589aa023",
     "start_counter.lsrk": "5d87b50f75c49b78299828c87b152355fd89d04d202cac01f7bc116210a1dfde",
+    "started.lsrk": "66e3b9c36a497fe0699673c70f92e7fd444ed34b9b9d4caee1246436b1cbd696",
     "starts.lsrk": "4f3f141e8439e485d582e0a6620a23363b3a0ea37508cf648d4561099e8856ce",
     "style_target.lsrk": "2a423f4a130f6c03ef39df4b0f2933b17de61d6942cb3ed38b86b029f7bc1aca",
+    "suite_loans.lsrk": "ca0df46944379998fb5a60fd0b8a6075d967a1e873dbe9b89408c56243175da9",
     "target_name.lsrk": "d4288f48661608579efbe5bfc6663476bb5a1e9a26bd7b2f60fb982507e9fe87",
     "targets.lsrk": "7253b34f762dc1a3e592e1d2a189ed195606de0c145288d68abf4a83a47a6e80",
     "verifier.lsrk": "2a32a31473cf3eed11104659429b31ccc14dc7158374ce11bfaed658b24c7557",
@@ -113,20 +116,20 @@
     "ses_probe_rank",
     "ses_probe_index_contract"
   ],
-  "passed": 48,
+  "passed": 55,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
     "pilot"
   ],
-  "consumer": "3748909185f9bb986434106ba15201cf2cf492ecaede362681875517a30d6d6a",
+  "consumer": "69af9845fc515b828c6a3d1f79d87855e3db60ecedac06e0f482b40ca2b5eaad",
   "native64": {
-    "approved": 255,
-    "residual": 48
+    "approved": 259,
+    "residual": 53
   },
   "wasm32": {
-    "approved": 255,
-    "residual": 48
+    "approved": 259,
+    "residual": 53
   },
-  "wasm": 48
+  "wasm": 55
 }

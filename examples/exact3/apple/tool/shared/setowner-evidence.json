@@ -1,0 +1,443 @@
+{
+  "inputs": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "seed": 1,
+    "limit": 40,
+    "files": {
+      "device_set.lsrk": "4a5863efb4c83494af6ff8c4298ddf6152209119652b218dab669353c4d24b17",
+      "native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "seam_once.py": "e7a7876a509defe1abdb87265bbc4cb5b885049affa4f411f8f9f9487a811c09",
+      "setowner_tests.lsrk": "279d53f17bc5ccd71cda4b2b20019cb0a3189fdc7291e47a5f27edc2f5c01c14",
+      "types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0"
+    },
+    "scripts": {
+      "environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+      "compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163"
+    }
+  },
+  "rows": [
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if directory==0xffffffff or session.id!=0 or session.owns_device!=0: phase=0"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if directory==0xffffffff or session.id!=0 or session.owns_device!=0: phase=0"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "directory==0xffffffff or session.id!=0 or session.owns_device!=0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if directory==0xffffffff or session.id!=0 or session.owns_device!=0: phase=0"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if directory==0xffffffff or session.id!=0 or session.owns_device!=0: phase=0"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=owner.generation or owner.directory!=directory or owner.phase!=1 or id==0: return false"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=owner.generation or owner.directory!=directory or owner.phase!=1 or id==0: return false"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "generation!=owner.generation or owner.directory!=directory or owner.phase!=1 or id==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=owner.generation or owner.directory!=directory or owner.phase!=1 or id==0: return false"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=owner.generation or owner.directory!=directory or owner.phase!=1 or id==0: return false"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=owner.generation or owner.directory!=directory or owner.phase!=1 or id==0: return false"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "generation!=owner.generation or owner.directory!=directory or owner.phase!=1 or id==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=owner.generation or owner.directory!=directory or owner.phase!=1 or id==0: return false"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=owner.generation or owner.directory!=directory or owner.phase!=1 or id==0: return false"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=owner.generation or directory!=owner.directory or (owner.phase!=1 and owner.phase!=2): return 0"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=owner.generation or directory!=owner.directory or (owner.phase!=1 and owner.phase!=2): return 0"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=owner.generation or directory!=owner.directory or (owner.phase!=1 and owner.phase!=2): return 0"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=owner.generation or directory!=owner.directory or (owner.phase!=1 and owner.phase!=2): return 0"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=owner.generation or directory!=owner.directory or (owner.phase!=1 and owner.phase!=2): return 0"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "generation!=owner.generation or directory!=owner.directory or (owner.phase!=1 and owner.phase!=2)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=owner.generation or directory!=owner.directory or (owner.phase!=1 and owner.phase!=2): return 0"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=owner.generation or directory!=owner.directory or (owner.phase!=1 and owner.phase!=2): return 0"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "generation!=owner.generation or directory!=owner.directory or (owner.phase!=1 and owner.phase!=2)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=owner.generation or directory!=owner.directory or (owner.phase!=1 and owner.phase!=2): return 0"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "28",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if path.len==0 or path[0]!=47: return 0"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "28",
+      "class": "1",
+      "was": "path.len==0 or path[0]!=47",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if path.len==0 or path[0]!=47: return 0"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "28",
+      "class": "1",
+      "was": "path.len==0 or path[0]!=47",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if path.len==0 or path[0]!=47: return 0"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "29",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 0..<path.len:"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "path[i]==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if path[i]==0: return 0"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if path[i]==0: return 0"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "required>as_i64(dst.len)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if required>as_i64(dst.len): return -required"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if required>as_i64(dst.len): return -required"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 0..<lead.len: dst[i]=lead[i]"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 0..<path.len: dst[lead.len+i]=path[i]"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "42",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=owner.generation or directory!=owner.directory or owner.phase!=2 or owner.session.id!=id or not ok: return false"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "42",
+      "class": "1",
+      "was": "generation!=owner.generation or directory!=owner.directory or owner.phase!=2 or owner.session.id!=id or not ok",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=owner.generation or directory!=owner.directory or owner.phase!=2 or owner.session.id!=id or not ok: return false"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "42",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=owner.generation or directory!=owner.directory or owner.phase!=2 or owner.session.id!=id or not ok: return false"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "42",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=owner.generation or directory!=owner.directory or owner.phase!=2 or owner.session.id!=id or not ok: return false"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "42",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=owner.generation or directory!=owner.directory or owner.phase!=2 or owner.session.id!=id or not ok: return false"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "42",
+      "class": "1",
+      "was": "generation!=owner.generation or directory!=owner.directory or owner.phase!=2 or owner.session.id!=id or not ok",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=owner.generation or directory!=owner.directory or owner.phase!=2 or owner.session.id!=id or not ok: return false"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "42",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=owner.generation or directory!=owner.directory or owner.phase!=2 or owner.session.id!=id or not ok: return false"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "42",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=owner.generation or directory!=owner.directory or owner.phase!=2 or owner.session.id!=id or not ok: return false"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "42",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=owner.generation or directory!=owner.directory or owner.phase!=2 or owner.session.id!=id or not ok: return false"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "42",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=owner.generation or directory!=owner.directory or owner.phase!=2 or owner.session.id!=id or not ok: return false"
+    },
+    {
+      "file": "shared/device_set.lsrk",
+      "line": "46",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "return true"
+    }
+  ],
+  "kmutate": {
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": 0
+  },
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "files": {
+    "types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+    "shared/device_set.lsrk": "4a5863efb4c83494af6ff8c4298ddf6152209119652b218dab669353c4d24b17",
+    "shared/setowner_tests.lsrk": "279d53f17bc5ccd71cda4b2b20019cb0a3189fdc7291e47a5f27edc2f5c01c14"
+  },
+  "native": 2,
+  "wasm": 2,
+  "wasm_lean": {
+    "approved": 13,
+    "residual": 8
+  },
+  "launcher": "783d94fbf01cebc6a3c8b4faf8c85c587e046ad2bbbea78c43d7fe821dcb3f4f"
+}

@@ -6,7 +6,10 @@ pub type Table = (Vec<u32>, Vec<u8>);
 // A capacity estimate can exceed the binding even when the actual
 // encoded prefix fits. Only the estimate saturates, never an input offset.
 pub fn digest_capacity(bytes: usize, extra: usize, padding: usize) -> usize {
-    bytes.saturating_add(extra).saturating_add(padding).min(u32::MAX as usize)
+    bytes
+        .saturating_add(extra)
+        .saturating_add(padding)
+        .min(u32::MAX as usize)
 }
 pub fn grow(n: usize) -> usize {
     let next = n.saturating_mul(2).min(u32::MAX as usize);
@@ -72,6 +75,10 @@ pub fn plan(p: &Plan) -> Table {
 }
 
 pub fn pack(v: &Value) -> Table {
+    pack_with(v, |data, s| data.extend_from_slice(s.as_bytes()))
+}
+
+fn pack_with(v: &Value, mut text: impl FnMut(&mut Vec<u8>, &str)) -> Table {
     let mut rows = Vec::<u32>::new();
     let mut data = Vec::new();
     let mut pending = vec![(Some(v), "", 0usize)];
@@ -82,7 +89,7 @@ pub fn pack(v: &Value) -> Table {
         };
         let at = rows.len();
         let k0 = offset(data.len());
-        data.extend(key.as_bytes());
+        text(&mut data, key);
         let k1 = offset(data.len());
         let (tag, bits) = match value {
             Value::Null => (0, 0),
@@ -97,7 +104,7 @@ pub fn pack(v: &Value) -> Table {
                 }
             }
             Value::String(s) => {
-                data.extend(s.as_bytes());
+                text(&mut data, s);
                 (6, k1 as u64 | (offset(data.len()) as u64) << 32)
             }
             Value::Array(children) => {
@@ -126,11 +133,18 @@ pub fn pack(v: &Value) -> Table {
 // K has already chosen the shape, exact field names and scalar variants.
 // This only moves the published tree into the original return layout.
 pub fn unpack(rows: &[u32], data: &[u8]) -> Value {
-    let string = |a: u32, b: u32| {
-        std::str::from_utf8(&data[a as usize..b as usize])
+    unpack_with(rows, |slot| {
+        std::str::from_utf8(span(rows, data, slot))
             .unwrap()
             .to_owned()
-    };
+    })
+}
+
+fn span<'a>(rows: &[u32], data: &'a [u8], slot: usize) -> &'a [u8] {
+    &data[rows[slot] as usize..rows[slot + 1] as usize]
+}
+
+fn unpack_with(rows: &[u32], mut string: impl FnMut(usize) -> String) -> Value {
     let mut built = vec![Value::Null; rows.len() / 6];
     for at in (0..rows.len()).step_by(6).rev() {
         let tag = rows[at];
@@ -143,7 +157,7 @@ pub fn unpack(rows: &[u32], data: &[u8]) -> Value {
             3 => Value::from(bits),
             4 => Value::from(bits as i64),
             5 => Value::from(f64::from_bits(bits)),
-            6 => Value::String(string(low, high)),
+            6 => Value::String(string(at + 3)),
             7 | 8 => {
                 let mut children = Vec::new();
                 let mut map = serde_json::Map::new();
@@ -153,7 +167,7 @@ pub fn unpack(rows: &[u32], data: &[u8]) -> Value {
                     if tag == 7 {
                         children.push(child)
                     } else {
-                        map.insert(string(rows[i + 1], rows[i + 2]), child);
+                        map.insert(string(i + 1), child);
                     }
                     i = rows[i + 5] as usize;
                 }
@@ -199,4 +213,75 @@ pub fn scan_columns(p: &Plan) -> Vec<u8> {
     let size = offset(b.len());
     b[88..92].copy_from_slice(&size.to_le_bytes());
     b
+}
+
+// Preserve all tuple ordinals, numeric bits and container extents on every
+// call. The logical input cursor can cross u32::MAX. Only a single page's
+// byte offsets enter K. Stop on a character boundary, even inside a key.
+fn page(input: &Value, start: u64, limit: usize) -> (Table, u64) {
+    let mut pos = 0u64;
+    let mut room = limit;
+    let table = pack_with(input, |data, s| {
+        let end = pos + s.len() as u64;
+        if end > start && room != 0 {
+            let from = start.saturating_sub(pos) as usize;
+            let part = &s[from..];
+            let n = part.floor_char_boundary(room.min(part.len()));
+            data.extend_from_slice(&part.as_bytes()[..n]);
+            room = if n == part.len() { room - n } else { 0 };
+        }
+        pos = end;
+    });
+    (table, pos)
+}
+
+// A record conversion preserves input strings and emits some constant
+// keys. Obtain those constants from K with all caller text empty. The
+// Rust side never needs the schema, key names or source-to-result map.
+pub fn record_pages(input: &Value, limit: usize, convert: impl Fn(Table) -> Table) -> Value {
+    assert!(limit >= 4 && limit <= u32::MAX as usize);
+    let (first, total) = page(input, 0, limit);
+    if first.1.len() as u64 == total {
+        let (rows, data) = convert(first);
+        return unpack(&rows, &data);
+    }
+    let (layout, constants) = convert(page(input, 0, 0).0);
+    let mut parts = vec![Vec::new(); layout.len() / 3];
+    let mut pos = 0u64;
+    let mut current = first;
+    loop {
+        assert!(!current.1.is_empty());
+        pos += current.1.len() as u64;
+        let (rows, data) = convert(current);
+        assert_eq!(rows.len(), layout.len());
+        for at in (0..rows.len()).step_by(6) {
+            assert_eq!(rows[at], layout[at]);
+            assert_eq!(rows[at + 5], layout[at + 5]);
+            let mut append = |slot: usize| {
+                let fixed = span(&layout, &constants, slot);
+                let bytes = span(&rows, &data, slot);
+                if fixed.is_empty() {
+                    parts[slot / 3].extend_from_slice(bytes);
+                } else {
+                    assert_eq!(fixed, bytes);
+                }
+            };
+            append(at + 1);
+            if rows[at] == 6 {
+                append(at + 3);
+            }
+        }
+        if pos == total {
+            break;
+        }
+        current = page(input, pos, limit).0;
+    }
+    unpack_with(&layout, |slot| {
+        let fixed = span(&layout, &constants, slot);
+        if fixed.is_empty() {
+            String::from_utf8(std::mem::take(&mut parts[slot / 3])).unwrap()
+        } else {
+            std::str::from_utf8(fixed).unwrap().to_owned()
+        }
+    })
 }

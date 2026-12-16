@@ -29,3 +29,23 @@ pub(crate) fn finish(kind: u64, v: Verdict, pump: u64, value: bool) -> bool {
     );
     value
 }
+
+pub(crate) fn plan_result(plan: &exact_plan::Plan, result: &Result<(), String>) {
+    let (x, ends, packages) = plan_features(plan);
+    let mut input = narrow(&[x.len() as u32, ends.len() as u32]);
+    input.extend(narrow(&x));
+    input.extend(narrow(&ends));
+    input.extend(packages);
+    emit(
+        31,
+        &input,
+        result.as_ref().err().map_or(&[], |s| s.as_bytes()),
+    );
+}
+pub(crate) fn quiet(pair: (f64, f64), projected: (f32, f32)) {
+    emit(
+        32,
+        &words(&[pair.0.to_bits(), pair.1.to_bits()]),
+        &narrow(&[projected.0.to_bits(), projected.1.to_bits()]),
+    );
+}

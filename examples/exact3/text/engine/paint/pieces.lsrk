@@ -25,3 +25,369 @@ pub fn te_fragment(edit row: Slice[f64], first, last, before, after: bool, visua
 	row[5]=row[1]
 	if last: row[5]=row[3]
 	return code
+
+// A fragment handle names a row in one candidate. Zero means no row.
+// The piece index and the descendant set consume one key bit per edge.
+pub record TePaintBox:
+	id: u32
+	node: u32
+	generation: u32
+	style: u32
+	start: u32
+	end: u32
+	flags: u32
+	left: TeInlineEdge
+	right: TeInlineEdge
+
+pub record TePaintPiece:
+	info: TePaintBox
+	zero: u32
+	one: u32
+	first: u32
+	last: u32
+	content: u32
+	removed: u32
+	present: u32
+	left: f64
+	right: f64
+	baseline: i32
+	begin: u32
+	part: u32
+	next_visual: u32
+	first_run: u32
+	last_run: u32
+	seen: u32
+	visual: u32
+
+pub record TePaintFragment:
+	left: f64
+	right: f64
+	next: u32
+
+pub record TePaintRun:
+	item: u32
+	leaf: TeLeaf
+	level: u32
+	left: f64
+	right: f64
+	baseline: i32
+	style: u32
+	next: u32
+	zero: u32
+	one: u32
+
+pub record TePaintPieces:
+	count: u32
+	fragments: u32
+	runs: u32
+	piece: u32
+	cursor: u32
+
+@export_abi
+pub fn te_piece_find(members: Slice[TePaintPiece], id: u32) -> u32:
+	facets no_gc, fuel
+	var key=id
+	var i: u32=0
+	while i<members.len:
+		let row=members[i]
+		if row.info.id==id: return i
+		i=row.zero
+		if (key&1)!=0: i=row.one
+		key=key>>1
+	return TE_PAINT_NONE
+
+fn te_paint_edge(edge: TeInlineEdge, show: bool) -> TeInlineEdge:
+	if show: return edge
+	return TeInlineEdge(decoration: 0, margin: 0)
+
+// Flags carry start, end, RTL and culled. Reserve before linking a new
+// member. A refused append may be retried with the same observation.
+@export_abi
+pub fn te_piece_observe(edit state: TePaintPieces, edit members: Slice[TePaintPiece], info: TePaintBox, cell, start, end, cp: u32, content, collapsed: bool) -> bool:
+	facets no_gc, fuel
+	if state.count>members.len or info.end<info.start or cell<start or cell>=end: return false
+	var removed: u32=0
+	if not content and cp==32 and not (collapsed and info.end-info.start==1): removed=1
+	var key=info.id
+	var i: u32=0
+	var parent: u32=0
+	var odd=false
+	while i<state.count:
+		var row=members[i]
+		if row.info.id==info.id:
+			row.removed=row.removed&removed
+			if content:
+				if row.content==0: row.first=cell
+				row.content=1
+				row.last=cell
+			members[i]=row
+			return true
+		parent=i
+		odd=(key&1)!=0
+		i=row.zero
+		if odd: i=row.one
+		key=key>>1
+	let index=state.count
+	if index>=members.len: return false
+	var tail=info.end
+	if tail!=0: tail-=1
+	var left=(info.flags&1)!=0 and info.start>=start and info.start<end
+	var right=(info.flags&2)!=0 and tail>=start and tail<end
+	var bx=info
+	if (info.flags&4)!=0:
+		let tmp=left
+		left=right
+		right=tmp
+		bx.left=info.right
+		bx.right=info.left
+	bx.left=te_paint_edge(edge: bx.left, show: left)
+	bx.right=te_paint_edge(edge: bx.right, show: right)
+	var mask: u32=0
+	if left: mask=1
+	if right: mask+=2
+	var has: u32=0
+	if content: has=1
+	members[index]=TePaintPiece(info: bx, zero: TE_PAINT_NONE, one: TE_PAINT_NONE, first: cell, last: cell, content: has, removed:, present: mask, left: 0.0, right: 0.0, baseline: 0, begin: 0, part: 0, next_visual: 0, first_run: 0, last_run: 0, seen: 0, visual: TE_PAINT_NONE)
+	if index>0:
+		var link=members[parent]
+		if odd: link.one=index
+		else: link.zero=index
+		members[parent]=link
+	state.count+=1
+	return true
+
+fn te_paint_advance(edge: TeInlineEdge) -> f64:
+	return lu_pixels(edge.decoration)+lu_pixels(edge.margin)
+
+@export_abi
+pub fn te_piece_attachment(members: Slice[TePaintPiece], i: u32, edit edges: Slice[f64]) -> bool:
+	if i>=members.len or edges.len<2: return false
+	let p=members[i]
+	edges[0]=te_paint_advance(p.info.left)
+	edges[1]=te_paint_advance(p.info.right)
+	return true
+
+@export_abi
+pub fn te_piece_sets(p: TePaintPiece, cell: u32) -> bool:
+	return cell==p.first
+
+@export_abi
+pub fn te_piece_interval(edit p: TePaintPiece, cell: u32, baseline: i32, edit interval: Slice[f64]) -> bool:
+	if interval.len!=2: return false
+	var a: FixedArray[f64,8]=fixed_new()
+	a[0]=interval[0]
+	a[1]=interval[1]
+	a[2]=p.left
+	a[3]=p.right
+	a[4]=lu_pixels(p.info.left.decoration)
+	a[5]=lu_pixels(p.info.left.margin)
+	a[6]=lu_pixels(p.info.right.decoration)
+	a[7]=lu_pixels(p.info.right.margin)
+	if not te_piece_place(edit row: a.as_mut_slice(), first: p.first==cell, last: p.last==cell): return false
+	if p.first==cell: p.baseline=baseline
+	p.left=a[2]
+	p.right=a[3]
+	interval[0]=a[0]
+	interval[1]=a[1]
+	return true
+
+@export_abi
+pub fn te_piece_split(edit state: TePaintPieces, edit p: TePaintPiece, edit parts: Slice[TePaintFragment], cell, visual: u32, before, after: bool, l, r: f64) -> bool:
+	if p.part>state.fragments or state.fragments>parts.len or visual==0: return false
+	var a: FixedArray[f64,6]=fixed_new()
+	a[0]=l
+	a[1]=r
+	a[2]=p.left
+	a[3]=p.right
+	if p.part>0: a[4]=parts[p.part-1].left
+	let code=te_fragment(edit row: a.as_mut_slice(), first: p.first==cell, last: p.last==cell, before:, after:, visual:, next: p.next_visual)
+	if (code&1)==0:
+		if state.fragments>=parts.len: return false
+		state.fragments+=1
+		if p.part!=0:
+			var prior=parts[p.part-1]
+			prior.next=state.fragments
+			parts[p.part-1]=prior
+		else: p.begin=state.fragments
+		p.part=state.fragments
+	parts[p.part-1]=TePaintFragment(left: a[4], right: a[5], next: 0)
+	p.next_visual=as_u32(code>>1)
+	return true
+
+@export_abi
+pub fn te_piece_descendant(p: TePaintPiece) -> TeLeaf:
+	return TeLeaf(tag: 3, index: p.info.id, detail: p.part)
+
+fn te_paint_same(a, b: TeLeaf) -> bool:
+	return a.tag==b.tag and a.index==b.index and a.detail==b.detail
+
+// 256 is absent. Both 254 and 255 are real synthetic placement levels.
+@export_abi
+pub fn te_piece_leaf(edit state: TePaintPieces, edit p: TePaintPiece, edit runs: Slice[TePaintRun], leaf: TeLeaf, item, level: u32, l, r: f64, visual: u32, baseline: i32, style: u32) -> bool:
+	facets no_gc, fuel
+	if state.runs>runs.len or p.last_run>state.runs: return false
+	if leaf.tag==TE_PAINT_NONE:
+		p.visual=visual
+		return true
+	var link: u32=0
+	var odd=false
+	if leaf.tag==3:
+		var key=(as_u64(leaf.index)<<32)|as_u64(leaf.detail)
+		var next=p.seen
+		while next!=0:
+			let child=runs[next-1]
+			if te_paint_same(a: child.leaf, b: leaf):
+				p.visual=visual
+				return true
+			link=next
+			odd=(key&1)!=0
+			next=child.zero
+			if odd: next=child.one
+			key=key>>1
+	if p.last_run!=0 and p.visual+%1==visual:
+		var last=runs[p.last_run-1]
+		if last.item==item and last.level==level and te_paint_same(a: last.leaf, b: leaf):
+			if l<last.left: last.left=l
+			if r>last.right: last.right=r
+			runs[p.last_run-1]=last
+			p.visual=visual
+			return true
+	if state.runs>=runs.len: return false
+	let index=state.runs+1
+	runs[index-1]=TePaintRun(item:, leaf:, level:, left: l, right: r, baseline:, style:, next: 0, zero: 0, one: 0)
+	if leaf.tag==3:
+		if link==0: p.seen=index
+		else:
+			var node=runs[link-1]
+			if odd: node.one=index
+			else: node.zero=index
+			runs[link-1]=node
+	if p.last_run==0: p.first_run=index
+	else:
+		var tail=runs[p.last_run-1]
+		tail.next=index
+		runs[p.last_run-1]=tail
+	p.last_run=index
+	p.visual=visual
+	state.runs=index
+	return true
+
+fn te_paint_rect(p: TePaintPiece, parts: Slice[TePaintFragment], id: u32) -> TePaintFragment:
+	if p.begin==p.part: return TePaintFragment(left: p.left, right: p.right, next: 0)
+	return parts[id-1]
+
+fn te_paint_total(x: f64) -> u64:
+	let bits=f64_to_bits(x)
+	if (bits>>63)!=0: return bits^0xffffffffffffffff
+	return bits^0x8000000000000000
+
+fn te_paint_before(a, b: TePaintRun) -> bool:
+	if a.item!=b.item: return a.item<b.item
+	return te_paint_total(a.left)<=te_paint_total(b.left)
+
+fn te_paint_merge(edit runs: Slice[TePaintRun], left, right: u32) -> u32:
+	facets no_gc, fuel
+	var a=left
+	var b=right
+	var head: u32=0
+	var tail: u32=0
+	while a!=0 or b!=0:
+		var next=b
+		if b==0 or (a!=0 and te_paint_before(a: runs[a-1], b: runs[b-1])):
+			next=a
+			a=runs[a-1].next
+		else: b=runs[b-1].next
+		if tail==0: head=next
+		else:
+			var prev=runs[tail-1]
+			prev.next=next
+			runs[tail-1]=prev
+		tail=next
+	return head
+
+// Stable binary merges. Each bin holds an older list of 2^k runs.
+// Sort keys for descendants are known only after the last visual cell.
+fn te_paint_sorted(members: Slice[TePaintPiece], parts: Slice[TePaintFragment], edit runs: Slice[TePaintRun], first: u32) -> u32:
+	facets no_gc, fuel
+	var bins: FixedArray[u32,32]=fixed_new()
+	var cursor=first
+	while cursor!=0:
+		var run=runs[cursor-1]
+		var head=cursor
+		cursor=run.next
+		run.next=0
+		if run.leaf.tag==3:
+			let child=members[te_piece_find(members:, id: run.leaf.index)]
+			run.item=child.info.start
+			run.left=te_paint_rect(p: child, parts:, id: run.leaf.detail).left
+		runs[head-1]=run
+		var k: u32=0
+		while bins[k]!=0:
+			head=te_paint_merge(edit runs:, left: bins[k], right: head)
+			bins[k]=0
+			k+=1
+		bins[k]=head
+	var sorted: u32=0
+	for i in 0..<32:
+		if bins[i]!=0: sorted=te_paint_merge(edit runs:, left: bins[i], right: sorted)
+	return sorted
+
+fn te_paint_inline(bx: TePaintBox, interval: TePaintFragment, style: u32, baseline: i32, mask: u32) -> TePlacedInline:
+	let x=te_paint_unit(px: interval.left, mode: LU_TRUNC)
+	var width=lu_sub(a: te_paint_unit(px: interval.right, mode: LU_TRUNC), b: x)
+	if width<0: width=0
+	return TePlacedInline(node_index: bx.node, node_generation: bx.generation, style:, inline_pos: x, width:, baseline:, edges: as_u8(mask), extent_of: TE_PAINT_NONE, atomic: TE_PAINT_NONE)
+
+fn te_paint_own(p: TePaintPiece, id: u32, parts: Slice[TePaintFragment]) -> TePlacedInline:
+	var mask: u32=0
+	if id==p.begin: mask=p.present&1
+	if id==p.part: mask=mask|(p.present&2)
+	return te_paint_inline(bx: p.info, interval: te_paint_rect(p:, parts:, id:), style: p.info.style, baseline: p.baseline, mask:)
+
+fn te_paint_run_rect(members: Slice[TePaintPiece], parts: Slice[TePaintFragment], atoms: Slice[TePlacedAtomic], p: TePaintPiece, run: TePaintRun) -> TePlacedInline:
+	facets no_gc, fuel
+	let leaf=run.leaf
+	if leaf.tag==3:
+		let i=te_piece_find(members:, id: leaf.index)
+		var rect=te_paint_own(p: members[i], id: leaf.detail, parts:)
+		rect.node_index=p.info.node
+		rect.node_generation=p.info.generation
+		rect.extent_of=i
+		return rect
+	let interval=TePaintFragment(left: run.left, right: run.right, next: 0)
+	if leaf.tag!=4: return te_paint_inline(bx: p.info, interval:, style: p.info.style, baseline: p.baseline, mask: 0)
+	var rect=te_paint_inline(bx: p.info, interval:, style: run.style, baseline: run.baseline, mask: 0)
+	for i in 0..<atoms.len:
+		let a=atoms[i]
+		if a.node_index==leaf.index and a.node_generation==leaf.detail:
+			rect.inline_pos=a.inline_pos
+			rect.width=a.width
+			rect.atomic=i
+			break
+	return rect
+
+// Advance past removed boxes without recursion. The caller provides a
+// single publication slot. A short loan leaves the cursor untouched.
+@export_abi
+pub fn te_pieces_step(edit state: TePaintPieces, members: Slice[TePaintPiece], parts: Slice[TePaintFragment], edit runs: Slice[TePaintRun], atoms: Slice[TePlacedAtomic], edit dst: Slice[TePlacedInline]) -> u32:
+	facets no_gc, fuel
+	if state.count>members.len or state.fragments>parts.len or state.runs>runs.len or dst.len==0: return 2
+	while state.piece<state.count:
+		let p=members[state.piece]
+		let culled=(p.info.flags&8)!=0
+		if culled and p.first_run==0 and p.removed!=0:
+			state.piece+=1
+			continue
+		var cursor=state.cursor
+		if culled and p.first_run!=0:
+			if cursor==0: cursor=te_paint_sorted(members:, parts:, edit runs:, first: p.first_run)
+			let run=runs[cursor-1]
+			dst[0]=te_paint_run_rect(members:, parts:, atoms:, p:, run:)
+			state.cursor=run.next
+		else:
+			if cursor==0: cursor=p.begin
+			dst[0]=te_paint_own(p:, id: cursor, parts:)
+			if cursor!=0: state.cursor=parts[cursor-1].next
+		if state.cursor==0: state.piece+=1
+		return 1
+	return 0

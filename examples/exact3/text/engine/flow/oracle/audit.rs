@@ -8,6 +8,9 @@ fn audit_case(id:usize, left:&original::Items, right:&items::Items) {
     for i in 0..=left.text().len()+1 {
         assert_eq!(left.utf16_offset(i),right.utf16_offset(i),"audit {id} byte {i}");
     }
+    let twin=actual.clone();
+    assert_eq!(actual,twin);
+    assert_eq!(format!("{reference:?}"),format!("{twin:?}"),"mapped columns {id}");
     assert_eq!(reference.text,actual.text,"audit {id}");
     assert_eq!(reference.cells.len(),actual.cells.len());
     for (i,(x,y)) in reference.cells.iter().zip(&actual.cells).enumerate() {

@@ -1,5 +1,5 @@
 source	git_blob	provider
-gpu/device/bindings.lsrk	48b9fff415fb32d0392db4de9d3f6c131a6122ac	gpu/device/bindings.lsrk
+gpu/device/bindings.lsrk	0658f6d9245fd62e46d7a341b43a624be6bf7c20	gpu/device/bindings.lsrk
 gpu/device/commands.lsrk	f39439c426c20bdb249617d0ece1c238547d27d7	gpu/device/commands.lsrk
 gpu/device/compute.lsrk	f2fd7bdd18a713d2f4e4859f66509a06459cd511	gpu/device/compute.lsrk
 gpu/device/errors.lsrk	e5165d2f74edeb77040ce653f58c3c47b5e6e69d	gpu/device/errors.lsrk
@@ -11,12 +11,15 @@ gpu/device/recorder.lsrk	6b90f7d57f91e25d12c7885d1dc7f54a6b59875b	gpu/device/rec
 gpu/device/render.lsrk	3ae8e5ea59ec0ed3e49d8dbd87a21f2a85fbfe03	gpu/device/render.lsrk
 gpu/device/schema.lsrk	d92614cb48f5171acb29f6e459462727145d01bd	gpu/device/schema.lsrk
 gpu/device/shader.lsrk	9c357011e0267a11f1f607b012fc47046310c2db	gpu/device/shader.lsrk
+gpu/device/shared/command.lsrk	6abbacbbd9e6dfa65a378cecaee5a75f558139d7	gpu/device/shared/command.lsrk
+gpu/device/shared/handle.lsrk	6f67cf24b1b3dc42eb5d9db9bdabfec80c66b1f8	gpu/device/shared/handle.lsrk
+gpu/device/shared/shader_key.lsrk	fd3785dda444c9c32bdd00cfbeaba5bdad5af925	gpu/device/shared/shader_key.lsrk
 gpu/device/table.lsrk	4d80022dee7b8b56875e91e0d19074d4f275e791	gpu/device/table.lsrk
 gpu/device/types.lsrk	14ab9745def860bbf96388b144ab901cc5399a6f	gpu/device/types.lsrk
 gpu/device/validate.lsrk	5e67e20640dfd78e99171246622c8181ff9dc30f	gpu/device/validate.lsrk
-gpu/device/vendor/base/003/checksum.lsrk	9575439afaa3036a835217d3bc79a9a53420da79	base/snapshot/007/checksum.lsrk
-gpu/device/vendor/base/003/radix.lsrk	e46abfb317a212519822807e7bb5c3fa1b38549b	base/snapshot/007/radix.lsrk
-gpu/device/view.lsrk	17733c5afb59e61743c1c3e91317565e4182e960	gpu/device/view.lsrk
+gpu/device/vendor/base/007/checksum.lsrk	9575439afaa3036a835217d3bc79a9a53420da79	base/snapshot/007/checksum.lsrk
+gpu/device/vendor/base/007/radix.lsrk	e46abfb317a212519822807e7bb5c3fa1b38549b	base/snapshot/007/radix.lsrk
+gpu/device/view.lsrk	6f7d28e8c988402e9f1b53e6a815547f1fb9ec58	gpu/device/view.lsrk
 gpu/device/wire.lsrk	c08b3a8de1c49bf397bb746333e490bcf3f584bd	gpu/device/wire.lsrk
 gpu/manifest/api.lsrk	4741f2d393e89babe6653428653186f666a39e09	gpu/manifest/api.lsrk
 gpu/manifest/boundaries.lsrk	d1dcdb050a49cc4c28ce1a7df0fda90a20ca3e76	gpu/manifest/boundaries.lsrk

@@ -9,7 +9,7 @@ from pathlib import Path as P
 # The first variant must change the observed answer. The second must match Rust
 # and thus fail the same sensitivity check, even though both entered K.
 controls={
- "gws_resume":("0u32","match completed {0=>3,1=>4,_=>if session.panicked(){2}else{failed as u32}}"),
+ "gws_resume":("0u32","match completed {0=>3,1=>4,_=>if !failed{0}else if poisoned{2}else{1}}"),
  "gwn_take":("0u32","match step {0=>3,1=>4,_=>status}"),
  "gwn_admit":("true","s.world().is_some()"),
  "gwn_count":("v^1","x.counts.get(i as usize).copied().unwrap_or(u64::MAX)"),
@@ -45,6 +45,15 @@ def generate(source):
     if "gaw_volume" in source:
         source=source.replace('k::gaw_volume(p.set_master_volume(level).is_err()).unwrap();',
                               '{let failed=p.set_master_volume(level).is_err();k::gaw_volume(failed).unwrap()};')
+    if "match gws_resume(" in source:
+        # Observe the final answer separately. A fault on request zero
+        # cannot distinguish a Rust return after both effects ran.
+        source=source.replace("session.done(done)", """{
+            let answer=session.done(done);
+            if std::env::var("TINY_SITE").as_deref()==Ok("gws_status")
+                && std::env::var_os("TINY_RESTORE").is_some() { return answer; }
+            answer
+        }""")
     def inject(m):
         name=m[1] or m[2]
         fault,rust=controls[name]
@@ -59,6 +68,13 @@ def generate(source):
     expr=re.compile('(?:'+pattern.pattern+')'+r'.*?\)\.unwrap\(\)')
     out=expr.sub(inject,source)
     assert ids and len(ids)==len(pattern.findall(source)),ids
+    if "gws_resume_0" in ids:
+        ids.append("gws_status")
+        # The final status has no effects. Rotate only legal status codes.
+        out=re.sub(r"(let mut v=gws_resume\(.*?\)\.unwrap\(\);)",r"""\1
+            if completed==2 && std::env::var("TINY_SITE").as_deref()==Ok("gws_status"){
+                v=(v+1)%3;
+            }""",out)
     return out,ids
 
 def audit(g):
@@ -148,3 +164,6 @@ fn render_page<G>(seed:u64,_:exact_game_core::data::Shape,compact:bool)->Result<
     g["counts"]["correct_answer_bypasses_refused"]=len(verified)
     g["evidence"]["controlled_sites"]=verified
     print("R9",verified,flush=True)
+    if g["mode"] == "check":
+        import results
+        results.verify(g)

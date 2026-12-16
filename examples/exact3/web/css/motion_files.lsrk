@@ -26,11 +26,11 @@ pub fn web_css_motion_publish(flags: u32, wasm, assets, inputs: Slice[u8], edit 
 		var hash: FixedArray[u8, 32]=fixed_new()
 		let n=web_css_motion_init(flags:, wasm:, edit digest: hash.as_mut_slice())
 		if n!=32: return -3
-		if web_files_insert(edit index:, edit bytes:, path: b"\x00motion.wasm", content: hash.as_slice())==web_files_none(): return -1
+		if web_files_insert(edit index:, edit bytes:, path: b"\x00motion.wasm", content: hash.as_slice())==web_files_none(): return -4
 		let length=web_motion_emit(flags:, part: 4, edit dst: files)
 		if length<0: return length
-		if web_files_insert(edit index: output, edit bytes: content, path: b"exact-motion.mjs", content: files.take(as_u32(length)))==web_files_none(): return -1
-		if web_files_insert(edit index: output, edit bytes: content, path: b"motion.wasm", content: wasm)==web_files_none(): return -1
+		if web_files_insert(edit index: output, edit bytes: content, path: b"exact-motion.mjs", content: files.take(as_u32(length)))==web_files_none(): return -4
+		if web_files_insert(edit index: output, edit bytes: content, path: b"motion.wasm", content: wasm)==web_files_none(): return -4
 	if web_files_stored_len(index: output)>as_u64(files.len) or web_files_stored_len(index:)>as_u64(hashes.len): return -1
 	let a=web_files_store(index: output, bytes: content, edit dst: files)
 	if a<0: return a

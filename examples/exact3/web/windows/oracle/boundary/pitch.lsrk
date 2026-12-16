@@ -1,0 +1,112 @@
+pub fn test_web_windows_boundary_descendants() -> bool:
+	facets fuel
+	var nodes: FixedArray[u32,14]=fixed_new()
+	if web_window_descendants(nodes.as_slice().take(6))!= -3: return false
+	for kind in 0..<14:
+		nodes[0]=kind
+		for mask in 0..<64:
+			for j in 0..<6: nodes[1+j]=(mask>>j)&1
+			var flags: i64=0
+			if (mask&2)!=0: flags+=16384
+			let press=kind==5 or kind==8 or kind==12
+			if press or (mask&13)!=0: flags+=32768
+			if press or kind==6 or (mask&16)!=0 or (kind==1 and mask<32): flags+=64
+			if web_window_descendants(nodes.as_slice().take(7))!=flags: return false
+			nodes[9]=1
+			if web_window_descendants(nodes.as_slice())!=(flags|147456): return false
+	return true
+
+pub fn test_web_windows_boundary_ancestor() -> bool:
+	facets fuel
+	var styles: FixedArray[u64,3]=fixed_new()
+	for i in 0..<35:
+		styles[0]=as_u64(65536+i)
+		for tag in 8..<12:
+			styles[1]=as_u64(tag)
+			let blocked=i==33 or i==34 or (i>=23 and i<=27) or ((i==1 or i==5 or i==22) and (tag==8 or tag==11))
+			if web_window_ancestor(kind: 0,rows: styles.as_slice())==blocked: return false
+	return true
+
+pub fn test_web_windows_boundary_pitch() -> bool:
+	facets fuel
+	var t: FixedArray[u32,11]=fixed_new()
+	var list: FixedArray[u64,15]=fixed_new()
+	var row: FixedArray[u64,3]=fixed_new()
+	var result: FixedArray[u64,3]=fixed_new()
+	t[0]=4
+	t[3]=1
+	t[4]=2
+	t[5]=1
+	t[6]=1
+	t[7]=1
+	list[0]=37
+	list[1]=3
+	list[3]=65537
+	list[4]=1
+	list[5]=f64_to_bits(12.0)
+	for i in 0..<27:
+		var expected: i32=0
+		if i==0: expected= -3
+		if i==1: expected= -1
+		if i==2: expected=1
+		if i==3: t[1]=1
+		if i==4:
+			t[1]=0
+			list[1]=0
+		if i==5:
+			list[1]=3
+			list[6]=65564
+		if i==6: list[6]=65617
+		if i==7:
+			list[6]=0
+			row[0]=65546
+		if i==8: row[0]=65548
+		if i==9: row[0]=65539
+		if i==10: row[0]=65541
+		if i==11:
+			row[0]=0
+			list[6]=79
+			list[7]=1
+			list[8]=f64_to_bits(20.0)
+			expected=1
+		if i==12: list[7]=2
+		if i==13:
+			list[7]=1
+			list[8]=0
+		if i==14:
+			list[3]=65556
+			list[6]=65539
+			expected=1
+		if i==15: list[7]=2
+		if i==16:
+			list[7]=1
+			list[8]=f64_to_bits(1.0)
+		if i==17:
+			list[8]=0
+			list[9]=65537
+		if i==18:
+			list[9]=65541
+			list[10]=9
+		if i==19:
+			list[3]=65567
+			list[4]=6
+			list[6]=0
+			expected=1
+		if i==20: t[10]=1
+		if i==21:
+			t[10]=0
+			list[12]=65570
+			list[13]=10
+		if i==22: list[12]=65537
+		if i==23:
+			list[12]=0
+			list[10]=8
+		if i==24:
+			list[10]=9
+			list[3]=0
+		if i==25 or i==26: expected= -3
+		let answer=web_window_pitch(topology: t.as_slice().take(11-web_windows_test_bit(i==0)),list: list.as_slice().take(15-web_windows_test_bit(i==25)),row: row.as_slice().take(3-web_windows_test_bit(i==26)),edit result: result.as_mut_slice().tail_mut(web_windows_test_bit(i==1)))
+		if answer!=expected: return false
+		if i==11 and result[0]!=f64_to_bits(20.0): return false
+		if i==19 and result[2]!=9: return false
+	return true

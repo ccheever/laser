@@ -17,3 +17,4 @@ session.lsrk	95	>=	>	At next equal to the count, key must still match next. cli_
 session.lsrk	95	or	and	Only the middle or (column 28) survives. An invalid index or mismatched key is independently rejected by cli_refresh_fact before any write. The two other positions were refused.
 fragments.lsrk	23	<	<=	A four-byte binding count with no rows is rejected by either the count bound or the missing-root check.
 publication.lsrk	20	>	>=	The size is either n bounded by s.len-8 or 4n. Neither can equal 4294967295. The sparse Wasm loan checks both sides of 2^32.
+clock.lsrk	13	and cli_dep_step(code:, pc:)!=0	(removed)	The undecodable join is never visited by map_while(Result::ok). Every visited PC before that stop lies before both candidate ends, so the active range is unchanged.

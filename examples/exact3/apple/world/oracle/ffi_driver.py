@@ -14,8 +14,8 @@ def install(s,change,region):
         if msg:s=change(s,'"'+msg+'"',f'aw_message({i})')
     s=region(s,'    let name_owned = unsafe { with_utf8', '    // SAFETY: The caller',
              Path('oracle/adapter/mount_text.inc').read_text())
-    s=change(s,r'format!("the world table names no surface \"{surface_name}\"")','aw_message(4)+surface_name+&aw_message(9)')
-    s=change(s,'format!("Metal host layer setup failed: {why}")','aw_message(7)+&why')
+    s=change(s,r'format!("the world table names no surface \"{surface_name}\"")','crate::aw_message_with(&aw_message(4),surface_name,&aw_message(9))')
+    s=change(s,'format!("Metal host layer setup failed: {why}")','crate::aw_message_with(&aw_message(7),&why,"")')
     s=region(s,'    if session.ended() {','    Box::into_raw(Box::new(ExactWorldAudioHandle',"""    if crate::k::aw_audio(0,session.ended()).unwrap()!=1 {return std::ptr::null_mut();}
     let audio=session.audio_output();
     if crate::k::aw_audio(1,audio.is_some()).unwrap()!=2 {return std::ptr::null_mut();}
@@ -30,7 +30,10 @@ def install(s,change,region):
             host_layer,
             _wake,
         }) => {''')
-    s=change(s,'                drop(_wake);\n                #[cfg(target_vendor = "apple")]\n                if let Some(layer) = host_layer {','''                if crate::k::aw_close_request(1,true,false).unwrap()==2 {drop(_wake);}
+    s=change(s,'                drop(_wake);\n                #[cfg(target_vendor = "apple")]\n                if let Some(layer) = host_layer {','''                match crate::k::aw_close_request(1,true,false).unwrap() {
+                    2=>drop(_wake),
+                    _=>unreachable!(),
+                }
                 #[cfg(target_vendor = "apple")]
                 if crate::k::aw_close_request(2,true,host_layer.is_some()).unwrap()==3 {
                     let layer=host_layer.unwrap();''')

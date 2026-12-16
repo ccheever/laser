@@ -1,0 +1,11 @@
+// No hostless substitute for the two adb exec-out screencap streams.
+// Request 1 is the original APK. Request 2 is the seeded Kotlin build.
+@export_abi
+pub fn ah_flight_paint_pending(original,seeded: Slice[u8]) -> u32:
+	if original.len==0: return 1
+	if seeded.len==0: return 2
+	return 0
+
+@export_abi
+pub fn test_ah_paint_pending() -> bool:
+	return ah_flight_paint_pending(original:b"",seeded:b"")==1 and ah_flight_paint_pending(original:b"x",seeded:b"")==2

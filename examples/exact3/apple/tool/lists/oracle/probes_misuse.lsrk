@@ -1,0 +1,9 @@
+
+pub fn test_at_lists_invalid_reports() -> bool:
+	facets fuel
+	var b: FixedArray[u32,3]=fixed_new()
+	if at_lists_wake(seed: 0, armed: false, stalled: false, text: b"", bounds: b.as_slice().take(0)): return false
+	if at_lists_wake(seed: 5, armed: false, stalled: false, text: b"", bounds: b.as_slice()): return false
+	b[1]=1
+	if at_lists_wake(seed: 2, armed: false, stalled: false, text: b"", bounds: b.as_slice()): return false
+	return not at_lists_probe(kind: 8, ok: false, stdout: b"", stderr: b"tabletop")

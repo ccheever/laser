@@ -1,3 +1,66 @@
+# Response to the audit of 31a620780c
+
+The review confirmed nine replayed files and thirteen partial files.
+The native guard applies to the two partial source rows for viewport and
+collections. The other eleven partial rows remain at rung 2.
+
+## G1 and earlier F7
+
+The reviewer reached the stock dependency build and could not run the
+adapter. The previous entry bits also allowed a body to call K, throw
+away the answer and return the original Rust value.
+
+The scratch overlay now exercises this precise fault. The stock executable
+in oracle/guard.rs records eleven named public observations. The bridge
+in oracle/adapter/install.py can change a successful native value or a
+written word. For each export, oracle/adapter/runtime.rs requires the
+corresponding public observation to change. The negative control in
+oracle/adapter/challenge.py runs the original Rust method after the same
+K call. For formatting, it defers writing the K bytes so the original
+formatter can write its answer. The gate requires full native entry,
+both fault markers, exact stock output and an ignored-answer rejection.
+Viewport errors borrow static storage by the actual returned bytes.
+
+The broader check in oracle/adapter/probes.py also replaces successful
+results for each binding in each probe. Matching entry logs alone
+cannot satisfy it. The two early-return Cargo controls remain separate.
+
+## G2 and earlier F5
+
+Before the fix to the tests, K2 switched exponent 13 to fixed notation.
+With tests/exponents.lsrk the original passed and K2 failed
+test_ea_box_exponent_13. The DrawBox covers 1e12, 1e13 and both signs
+of the reviewer's 0x558f2d7e magnitude. The positive result is
+`1.9678194e+13`. oracle/generated.rs also compares this box directly
+against stock serde_json. No production formatting change was needed.
+
+## G3
+
+tests/remedies.lsrk checks successful store remedy lengths with n−1,
+n and n+1 bytes. The first case requires -1. The untouched source
+passed. K4 trapped writing byte 25 with a 25-byte loan. Both K2 and
+K4 are also explicit mutations in oracle/mutate.py.
+
+## Additional observations
+
+* The payload test failed before the viewport change. Segment, region
+  and projection copies now transport the u32 words directly. The ABI
+  preserves the sign and payload of quiet and signaling NaNs. Validation
+  still interprets the floats. oracle/viewport.rs checks 13 bit patterns
+  in each of 48 fields. These are copies, so exact bits are observable.
+* A loan one word short failed the two-slot batch before the change.
+  The K index now allocates just the missing suffix. tests/work.lsrk
+  varies dirty loans from zero through eight words, including the exact
+  seven-word boundary. It checks publication and an idle retry.
+  oracle/generated.rs uses no loan for the 100,000-report test.
+* All seven local base files equal snapshot 007. The older URL helper
+  retains the reviewed behavior. K3 is recorded at arrival.lsrk line 31
+  in mutation-survivors.tsv. The four current sweeps also exposed gaps
+  in the fold-only status, undefined segment, region flag, dirty loan and
+  mixed changed/unchanged batch tests. The reruns left four equivalent
+  edits with one explanation per edit. The other files keep their
+  original compiler pins and are excluded from the fresh count.
+
 # Response to the third independent audit
 
 This round uses compiler 91ed8193 and integration base 513a16a27.

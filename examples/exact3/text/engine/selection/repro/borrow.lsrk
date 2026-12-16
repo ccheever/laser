@@ -1,0 +1,5 @@
+record TeRunLoan:
+	glyphs: Slice[u32]
+
+fn te_loan_size(row: TeRunLoan) -> u32:
+	return row.glyphs.len

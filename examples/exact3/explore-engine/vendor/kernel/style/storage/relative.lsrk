@@ -1,0 +1,44 @@
+from "inherit.lsrk" import ks_storage_has
+from "types.lsrk" import KsRelative, KsRelativeEntry
+
+// Unit 7 refers to a borrowed comparison. Its argument indexes the
+// caller's stable comparison loans until the recipient retains it.
+fn ks_storage_ordered(entries: Slice[KsRelativeEntry]) -> bool:
+	if entries.len>256: return false
+	for i in 0..<entries.len:
+		let e=entries[i]
+		if e.row>=256 or e.unit>7: return false
+		if i>0 and entries[i-1].row>=e.row: return false
+		if e.unit==6 and e.argument>=10: return false
+		if (e.unit==2 or e.unit==4 or e.unit==5) and e.argument>255: return false
+	return true
+
+// Merge selected source rows and unselected old rows. A selected
+// absence removes the destination row. Preflight before publication.
+@export_abi
+pub fn ks_storage_relative(old,source: Slice[KsRelativeEntry],mask: Slice[u64],edit dst: Slice[KsRelativeEntry]) -> KsRelative:
+	facets fuel
+	let bad=KsRelative(first: 0xffffffff,count: 0)
+	if mask.len!=4 or not ks_storage_ordered(entries: old) or not ks_storage_ordered(entries: source): return bad
+	var count: u32=0
+	for i in 0..<old.len:
+		if not ks_storage_has(words: mask,id: old[i].row): count+=1
+	for i in 0..<source.len:
+		if ks_storage_has(words: mask,id: source[i].row): count+=1
+	if count>dst.len: return bad
+	var a: u32=0
+	var b: u32=0
+	var n: u32=0
+	while a<old.len or b<source.len:
+		if b==source.len or (a<old.len and old[a].row<source[b].row):
+			let e=old[a]
+			a+=1
+			if ks_storage_has(words: mask,id: e.row): continue
+			dst[n]=e
+		else:
+			let e=source[b]
+			b+=1
+			if not ks_storage_has(words: mask,id: e.row): continue
+			dst[n]=e
+		n+=1
+	return KsRelative(first: 0,count: n)

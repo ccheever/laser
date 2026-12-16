@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+debug.lsrk	31	1	!=	==	refused	4	if (bits>>63)!=0:
+debug.lsrk	34	1	mag==0x7ff0000000000000	true	refused	6	if mag==0x7ff0000000000000:
+debug.lsrk	52	1	>	>=	SURVIVED	22	var k=base_shortest(m:, e:, narrow: exp>1 and m==hidden, json: false, edit buf:)
+debug.lsrk	52	1	false	true	refused	8	var k=base_shortest(m:, e:, narrow: exp>1 and m==hidden, json: false, edit buf:)
+debug.lsrk	102	1	or	and	refused	8	if at>tape.len or tape.len-at<4: return ~as_u64(0)
+debug.lsrk	112	1	tag==2 or tag==4	true	refused	4	if tag==2 or tag==4: n=2
+debug.lsrk	114	1	at>tape.len or tape.len-at<4*n	false	refused	4	if at>tape.len or tape.len-at<4*n: return bad
+debug.lsrk	127	1	!=	==	refused	2	if p!=CS_NONE:
+debug.lsrk	127	1	p!=CS_NONE	false	refused	4	if p!=CS_NONE:
+debug.lsrk	127	1	p!=CS_NONE	true	SURVIVED	26	if p!=CS_NONE:
+debug.lsrk	131	1	tag==2	true	refused	6	else if tag==2:
+debug.lsrk	137	1	==	!=	refused	4	else if tag==3 or tag==4:
+debug.lsrk	137	1	==	!=	refused	7	else if tag==3 or tag==4:
+debug.lsrk	140	1	==	!=	refused	4	if tag==4: bits=bits|(as_u64(tape.read_u32_le(at+4))<<32)
+debug.lsrk	140	1	tag==4	false	refused	13	if tag==4: bits=bits|(as_u64(tape.read_u32_le(at+4))<<32)
+debug.lsrk	144	1	a>1	true	refused	5	if a>1: return bad
+debug.lsrk	162	1	stack.len<4	true	refused	3	if stack.len<4: return CS_NONE
+debug.lsrk	162	1	<	<=	SURVIVED	18	if stack.len<4: return CS_NONE
+debug.lsrk	162	1	stack.len<4	false	refused	3	if stack.len<4: return CS_NONE
+debug.lsrk	169	1	==	!=	refused	4	if p==CS_NONE: return CS_NONE
+debug.lsrk	169	1	p==CS_NONE	true	refused	3	if p==CS_NONE: return CS_NONE
+debug.lsrk	175	1	==	!=	refused	3	if i==stack[f+3]:
+debug.lsrk	176	1	mode==1	false	refused	3	"if mode==1: p=cs_bytes(edit dst:, pos: p, src: b"" }"")"
+debug.lsrk	176	1	mode==1	true	refused	7	"if mode==1: p=cs_bytes(edit dst:, pos: p, src: b"" }"")"
+debug.lsrk	177	1	mode==2	false	refused	4	"else if mode==2: p=cs_bytes(edit dst:, pos: p, src: b"")"")"
+debug.lsrk	177	1	mode==2	true	refused	3	"else if mode==2: p=cs_bytes(edit dst:, pos: p, src: b"")"")"
+debug.lsrk	184	1	mode==1	true	refused	3	if mode==1:
+debug.lsrk	201	1	as_u32(got>>32)==cc_BAD_TAPE	false	SURVIVED	18	if as_u32(got>>32)==cc_BAD_TAPE: return cc_BAD_TAPE
+debug.lsrk	209	1	tag==10	true	refused	7	else if tag==10:
+debug.lsrk	212	1	!=	==	refused	6	if count!=0:
+debug.lsrk	221	1	==	!=	refused	4	if tag==7:
+debug.lsrk	229	1	v>1	false	SURVIVED	25	if v>1: return cc_BAD_TAPE
+debug.lsrk	243	1	shape==1	false	refused	3	if shape==1:
+debug.lsrk	243	1	==	!=	refused	3	if shape==1:
+debug.lsrk	243	1	shape==1	true	refused	3	if shape==1:
+debug.lsrk	246	1	and	or	SURVIVED	17	else if shape==2 and count!=0:
+debug.lsrk	246	1	==	!=	refused	3	else if shape==2 and count!=0:
+debug.lsrk	250	1	and	or	refused	3	if open!=0 and count!=0:
+debug.lsrk	256	1	==	!=	refused	3	if p==CS_NONE: return CS_NONE
+debug.lsrk	257	1	at!=tape.len	true	refused	3	if at!=tape.len: return cc_BAD_TAPE

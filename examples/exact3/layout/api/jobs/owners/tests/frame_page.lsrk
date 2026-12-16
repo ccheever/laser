@@ -1,0 +1,65 @@
+pub fn test_la_jobs_page_rejections() -> bool:
+	var p: LaJobFramePage=LaJobFramePage()
+	var row: FixedArray[u64, 15]=fixed_new()
+	var state: FixedArray[u64, 11]=fixed_new()
+	var short: FixedArray[u64, 10]=fixed_new()
+	if p.la_jobs_save_step(token: 1, state: state.as_slice())!=0: return false
+	if p.la_jobs_read_frame(token: 1, pop: true, edit row: row.as_mut_slice(), edit state: state.as_mut_slice())!=0: return false
+	if p.la_jobs_save_frame(row: row.as_slice())!=0: return false
+	row[2]=2
+	if p.la_jobs_save_frame(row: row.as_slice())!=0: return false
+	row[2]=1
+	if p.la_jobs_save_frame(row: row.as_slice().take(14))!=0: return false
+	if p.la_jobs_save_frame(row: row.as_slice())!=1: return false
+	row[2]=4098
+	if p.la_jobs_save_frame(row: row.as_slice())!=0: return false
+	if p.la_jobs_save_step(token: 1, state: short.as_slice())!=0: return false
+	if p.la_jobs_save_step(token: 2, state: state.as_slice())!=0: return false
+	if p.la_jobs_read_frame(token: 1, pop: true, edit row: short.as_mut_slice(), edit state: state.as_mut_slice())!=0: return false
+	if p.la_jobs_read_frame(token: 1, pop: true, edit row: row.as_mut_slice(), edit state: short.as_mut_slice())!=0: return false
+	if p.la_jobs_read_frame(token: 2, pop: true, edit row: row.as_mut_slice(), edit state: state.as_mut_slice())!=0: return false
+	if row[2]!=4098: return false
+	return p.la_jobs_read_frame(token: 1, pop: true, edit row: row.as_mut_slice(), edit state: state.as_mut_slice())==1 and row[2]==1
+
+pub fn test_la_jobs_page_nested() -> bool:
+	facets fuel
+	var p: LaJobFramePage=LaJobFramePage()
+	var q: LaJobFramePage=LaJobFramePage()
+	var row: FixedArray[u64, 15]=fixed_new()
+	var state: FixedArray[u64, 11]=fixed_new()
+	var read: FixedArray[u64, 15]=fixed_new()
+	var got: FixedArray[u64, 11]=fixed_new()
+	for i in 0..<15: row[i]=as_u64(i)+50
+	row[2]=4294967297
+	row[0]=0xffffffffffffffff
+	row[4]=0xffffffff
+	row[5]=0x100000000
+	row[6]=0x200000000
+	row[7]=1
+	row[8]=0x300000001
+	row[9]=0x400000002
+	row[10]=1
+	row[11]=0x500000003
+	row[13]=0x600000004
+	row[14]=0x700000005
+	for i in 0..<11: state[i]=0x100000001+as_u64(i)
+	if p.la_jobs_save_frame(row: row.as_slice())!=1: return false
+	if p.la_jobs_save_step(token: row[2], state: state.as_slice())!=1: return false
+	if q.la_jobs_save_frame(row: row.as_slice())!=1: return false
+	if q.la_jobs_read_frame(token: row[2], pop: true, edit row: read.as_mut_slice(), edit state: got.as_mut_slice())!=1: return false
+	for i in 0..<11:
+		if got[i]!=0: return false
+	for i in 0..<2:
+		row[2]=4294967298
+		if p.la_jobs_save_frame(row: row.as_slice())!=1: return false
+		if p.la_jobs_save_step(token: row[2]-1, state: state.as_slice())!=0: return false
+		if p.la_jobs_read_frame(token: row[2], pop: true, edit row: read.as_mut_slice(), edit state: got.as_mut_slice())!=1: return false
+		for j in 0..<11:
+			if got[j]!=0: return false
+		row[2]=4294967297
+		if p.la_jobs_read_frame(token: row[2], pop: i==1, edit row: read.as_mut_slice(), edit state: got.as_mut_slice())!=1: return false
+		for j in 0..<15:
+			if read[j]!=row[j]: return false
+		for j in 0..<11:
+			if got[j]!=state[j]: return false
+	return p.la_jobs_save_step(token: row[2], state: state.as_slice())==0

@@ -1,7 +1,7 @@
 use std::hint::black_box;
 use std::mem::size_of;
 use std::time::Instant;
-use ses_bindings::{SesHostVisit, ses_host_link, ses_host_argument};
+use ses_bindings::{SesHostVisit, ses_host_saved_link, ses_host_visit};
 
 pub fn bench() {
     let mut rows = Vec::new();
@@ -18,7 +18,7 @@ pub fn bench() {
             head: Some(i), previous: i.checked_sub(1),
         });
         rows.push(SesHostVisit { point:i as u64+1,present:1,
-            link:ses_host_link(0,argument).unwrap() });
+            link:ses_host_saved_link(0,argument).unwrap() });
     }
     println!("rows {} {}", size_of::<AcceptedEdit>()*64, size_of::<SesHostVisit>()*64);
     for round in 0..13 {
@@ -29,7 +29,7 @@ pub fn bench() {
             for i in 0..100000 {
                 let index = black_box(i%80);
                 let key = if variant == 1 {
-                    ses_host_argument(black_box(&rows), 64, index as u64+1).unwrap().max(0) as u32
+                    ses_host_visit(black_box(&rows), 64, index as u64+1).unwrap().max(0) as u32
                 } else {
                     argument_splice(black_box(&journal), index).map_or(0, |s| s.start as u32+1)
                 };

@@ -1,4 +1,4 @@
-import re
+import re,hashlib
 from pathlib import Path
 import shutil
 
@@ -11,15 +11,28 @@ def join(work,stage=None):
     expected={Path(f) for f in Path('order').read_text().splitlines() if f.startswith('vendor/base/')}
     assert expected and set(base.rglob('*.lsrk'))==expected
     if stage is not None:
-        import hashlib
         stage['base']=dict(snapshot=latest.name,files={src.name:hashlib.sha256(src.read_bytes()).hexdigest() for src in sorted(expected)})
     for src in sorted(expected):
         assert src.read_bytes()==(latest/src.name).read_bytes(),f'Refresh {src} from {latest}'
         print(src,'matches snapshot',latest.name,flush=True)
         shutil.copyfile(src,work/src.name)
+    peers={}
+    for vendor in ('num','engine/stdlib','plan'):
+        for src in sorted((Path('vendor')/vendor).rglob('*.lsrk')):
+            if src in [Path('vendor/engine/stdlib/parse.lsrk'),Path('vendor/num/display.lsrk')]: continue
+            peer=Path('../..')/src.relative_to('vendor')
+            assert src.read_bytes()==peer.read_bytes(),f'Refresh {src} from {peer}'
+            peers[str(src)]=hashlib.sha256(src.read_bytes()).hexdigest()
+    # Only the display helpers are needed. Other web groups may provide
+    # different generations of the unrelated num_debug entry point.
+    display=Path('vendor/num/display.lsrk')
+    prefix=display.with_name('text.lsrk').read_bytes().split(b'@export_abi',1)[0].rstrip()+b'\n'
+    assert prefix==display.read_bytes()
+    peers[str(display)]=hashlib.sha256(prefix).hexdigest()
+    if stage is not None: stage['peers']=peers
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
     parts=[]
-    for name in ['records','decimal','writer','digits','text']:
+    for name in ['records','decimal','writer','digits','display']:
         parts.append(Path('vendor/num',name+'.lsrk').read_text())
     std=Path("vendor/engine/stdlib")
     parts.extend([(std/"records.lsrk").read_text(), (std/"decimal.lsrk").read_text()])
@@ -28,7 +41,8 @@ def join(work,stage=None):
     parts.append((std/"text.lsrk").read_text().split("@export_abi")[3].strip())
     numbers=(std/"number.lsrk").read_text()
     selected=numbers.split("const STDLIB_NAN")[0]+'\n'+numbers[numbers.index("fn stdlib_parse_number"):]
-    assert selected==(std/"parse.lsrk").read_text()
+    assert selected.encode()==(std/"parse.lsrk").read_bytes()
+    peers[str(std/"parse.lsrk")]=hashlib.sha256(selected.encode()).hexdigest()
     parts.append(selected)
     for name in ['types','reader','code/layout','code/decode','code/bytecode','code/number']:
         parts.append(Path('vendor/plan',name+'.lsrk').read_text())

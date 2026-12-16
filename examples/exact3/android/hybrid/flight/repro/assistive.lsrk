@@ -1,0 +1,12 @@
+// First missing external input to defect_assistive_tree.rs.
+// Requested after launching the ARM64 test APK. Supply dumps from
+// adb shell uiautomator dump and the uiautomator events stream.
+@export_abi
+pub fn ah_flight_ax_pending(tree,events: Slice[u8]) -> u32:
+	if tree.len==0: return 1
+	if events.len==0: return 2
+	return 0
+
+@export_abi
+pub fn test_ah_ax_pending() -> bool:
+	return ah_flight_ax_pending(tree:b"",events:b"")==1 and ah_flight_ax_pending(tree:b"x",events:b"")==2

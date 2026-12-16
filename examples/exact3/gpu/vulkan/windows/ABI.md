@@ -138,3 +138,92 @@ refusal category and clears its temporary history fields before returning.
   words. A submit expands to one row per wait. Release rule codes 0–3
   are absent, evidence, closure and loss. The exact event mapping and
   refusal categories are in oracle/history.in.
+
+## Typed outcomes and shared ownership
+
+These calls accept full borrowed snapshots. The caller retains storage
+between calls. The K functions index, change and return the records.
+Do not interleave them with the suspended request header above. Use a
+single generation for a loan and preserve the native resources behind
+each ID through the corresponding release.
+
+### gv_windows_outcome
+
+Words 0–11 are generation, instance, physical device, device, queue,
+family, profile, properties, compiler, memory, idle and lost. Words
+12–18 supply point, error variant, raw result, first and second payload
+words, text length and submit phase. The variants in order are extent,
+transform, Vulkan and refused. For refused, the first payload word is
+the offset into the owner's byte arena. Phase 0 precedes submission
+and 1 means a queue attempt. When embedded in another call, word 14
+is zero on success. Supply a nonzero failure marker for an error with
+no raw code. Only the Vulkan variant copies that word into the error.
+
+Word 11 returns the updated native loss latch. Words 19–30 return
+point, variant, native code, width, height, transform, text offset,
+text length, submit phase, first native loss, recovery required and
+idle lease releasable. Timeout requests recovery without confirming
+device loss. The following four calls use this prefix on failure.
+
+### gv_windows_pictures
+
+Supply submission and completed serials at 31–32. Words 33–34 return
+unique acquisitions and consumed pictures. Each 36-word row from 35
+has these relative offsets.
+
+| Offset | Contents |
+|---|---|
+| 0–3 | View, first command, attempted command, dedicated encoder flag |
+| 4–8 | Chain, image count, slot, index, previous serial |
+| 9–17 | Image and view handles, wait and signal semaphores, format, width, height, rotation, readback |
+| 18–24 | Buffer, encoder pool, descriptor, set pool, source, destination and framebuffer |
+| 25–30 | Returned ordinal, slot, image index, pending, last serial and consumed flag |
+| 31–35 | Released buffer, descriptor, source, destination and framebuffer |
+
+The first view occurrence supplies the picture. Only the matching
+consumer gets the saved payload and any available release handles.
+Use independent loans per consumer and initialize release words to
+zero. A pre-submit failure returns leases immediately. A queue failure
+keeps leases through the serial and leaves the acquisition pending.
+
+### gv_windows_owners
+
+Word 31 selects a view. Actions at 32 are acquire (0), submit (1),
+replace (2), acknowledge retirement (3) and check close (4). Words
+33–36 give the replacement or acknowledgement ID, slot, image index
+or new image count, and serial. From word 37 each 14-word row holds
+view, native identity, width, height, format, active and retired chain
+IDs, readback, status, image count, slot, image index, last serial and
+pending. Chain IDs here are table indices. Check the returned row even
+on refused replacement. The old chain is no longer active. Only a
+touched chain waits for acknowledgement.
+
+### gv_windows_probe
+
+Give one owners row through word 50 for an acquire or replace request.
+Words 51–53 specify usage, required optimal features and sample mask.
+Rows from word 64 each have twelve fields in GvFormatSnapshot order.
+The last feature query for a format supplies linear, optimal and buffer
+features independently of usage. Image limits require an exact usage
+match. Words 54–63 return those three flags, sample mask, width,
+height, layers, levels, byte limit and support. Failed image queries
+grant zero limits. Only a successful match starts the owner transition.
+
+### gv_windows_chain_event
+
+Words 31–36 give the native chain ID, image count, slot, image index,
+last serial and pending. Word 37 selects acquire, abort or submitted
+present in order from zero. Words 38–40 give the candidate slot, image
+and serial. A retry reuses a pending acquisition. A failed present
+after submission still publishes the serial and clears pending.
+
+### gv_windows_delivery
+
+This call has its own 23-word layout. Words 0–7 are source, run,
+last target taken, taken flag, callback time, target, period and pending.
+Words 8–14 carry untaken count, latest display time, rate in Hz (zero
+when absent), phase, enable time, active flag and terminal flag.
+Word 15 selects publish (0), observe without update (1) or take (2).
+Supply request run, callback time or current time, target and period
+at 16–19. Read wake, resume and usable at 20–22. Only a pending slot
+or a usable take makes the payload meaningful. Times are nanoseconds.

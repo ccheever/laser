@@ -1,0 +1,49 @@
+// Each loan contains a tight crop with a one-pixel halo on all four sides.
+// No counts are published until both rasters and the destination fit.
+fn at_appearance_crop(n, w, h, channels: u32) -> bool:
+	if channels!=3 and channels!=4: return false
+	if w>0xfffffffd or h>0xfffffffd: return false
+	return n/channels/(w+2)>=h+2
+
+@export_abi
+pub fn at_appearance_raster(masked, actual: Slice[u8], w, h, mc, ac: u32, radius, border: f64, corners: u32, short: bool, edit stats: Slice[u32]) -> bool:
+	facets fuel
+	if stats.len<3: return false
+	if not at_appearance_crop(n: masked.len, w:, h:, channels: mc): return false
+	if not at_appearance_crop(n: actual.len, w:, h:, channels: ac): return false
+	var limit: u32=64
+	if border>0.0: limit=80
+	if short: limit=88
+	var maximum: u32=0
+	var different: u32=0
+	var defect: u32=0
+	for y in 0..<(h+2):
+		for x in 0..<(w+2):
+			let i=y*(w+2)+x
+			var delta: u32=0
+			for j in 0..<3:
+				let m=as_u32(masked[i*mc+j])
+				let a=as_u32(actual[i*ac+j])
+				var d: u32=0
+				if m>a: d=m-a
+				else: d=a-m
+				if d>delta: delta=d
+			if delta==0: continue
+			if delta>maximum: maximum=delta
+			different+=1
+			if delta>limit or not at_appearance_corner(x: u32_to_f64(x)-0.5, y: u32_to_f64(y)-0.5, w: u32_to_f64(w), h: u32_to_f64(h), radius:, border:, corners:):
+				defect+=1
+	stats[0]=maximum
+	stats[1]=different
+	stats[2]=defect
+	return true
+
+// Decisions for the last completed glyph capture. Retry, missing sharp
+// glyphs, insufficient blur, accepted, or invalid attempt number.
+@export_abi
+pub fn at_appearance_blur(attempt, sharp, gray, blurred: u32) -> u32:
+	if attempt==0 or attempt>16: return 4
+	if attempt<16 and (sharp<=100 or blurred<=100): return 0
+	if sharp<=100: return 1
+	if as_u64(blurred)<=as_u64(gray)*2: return 2
+	return 3

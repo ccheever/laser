@@ -4,3 +4,4 @@ paragraph.lsrk
 project.lsrk
 tailor.lsrk
 visual.lsrk
+stream.lsrk

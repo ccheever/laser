@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/metal/src/validate.rs,532,src,partial,3,gm_validation.lsrk,K decides transient and scissor uses plus workgroup and draw bounds. Rust retains the command visitor and the borrowed variant and invalidation tables.
-gpu/metal/src/validation_tests.rs,626,test,untouched,0,,Original Rust fixture or implementation.
-gpu/metal/src/invalidation_tests.rs,407,test,untouched,0,,Original Rust fixture or implementation.
-gpu/metal/src/serves_tests.rs,216,test,untouched,0,,Original Rust fixture or implementation.
-gpu/metal/tests/hostile.rs,361,test,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/src/validate.rs,532,src,partial,3,gm_validation.lsrk gm_preflight.lsrk ../shared/gm_keys.lsrk ../shared/gm_visitors.lsrk,"K checks texture use, scissor, workgroup and draw bounds, shader-entry refusals and buffer minima. K selects the first or exact variant from sorted loans. Rust owns the command visitor, catalogue and caches."
+gpu/metal/src/validation_tests.rs,626,test,replayed,3,gm_validation.lsrk gm_preflight.lsrk,"All seven cases run K draw, texture or reflected entry checks."
+gpu/metal/src/invalidation_tests.rs,407,test,replayed,3,gm_validation.lsrk gm_preflight.lsrk ../shared/gm_keys.lsrk ../shared/gm_visitors.lsrk,All four cases run K draw bounds. Two also query K for a live variant.
+gpu/metal/src/serves_tests.rs,216,test,replayed,3,gm_preflight.lsrk,The unmodified bake and preflight case feeds served and unserved entries to K.
+gpu/metal/tests/hostile.rs,361,test,replayed,3,gm_preflight.lsrk ../queue/gm_queue.lsrk ../shared/gm_keys.lsrk ../shared/gm_visitors.lsrk,Both cases reach K variant lookup. The hostile records case scans the queue with an empty shader catalogue. Unserved pipelines also reach K stage refusal.

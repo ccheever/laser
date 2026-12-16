@@ -1,0 +1,210 @@
+fn gv_queue_trial(error, arrived: u64, stale: bool) -> bool:
+	facets fuel
+	var slots: FixedArray[GdHandleSlot, 4]=fixed_new()
+	var pending: FixedArray[GvObjectEntry, 1]=fixed_new()
+	var flights: FixedArray[GvFlight, 3]=fixed_new()
+	var retired: FixedArray[GvRetired, 1]=fixed_new()
+	var state: FixedArray[u32, 8]=fixed_new()
+	var q: FixedArray[u64, 41]=fixed_new()
+	var commands: FixedArray[u64, 7]=fixed_new()
+	var queue=GvQueue(generation: 7, context: 1, mode: 0, serial: 6, completed: 6, view_ids: 0, capabilities: 0, table: 0, pools: 0, surfaces: 0, offscreen: 0, shaders: 0, flight: 0, drawer: 0, passes: 2, objects: 3, hazards: 4, formats: 0, replies: 0, retired: 0, faults: 0, belt: 0, timestamps: 0, loss: 0, counters: 0, cache: 0, launch: 0)
+	var t=gd_handles_new(generation: 7, first: 0)
+	let h=gd_handle_new(kind: 0, index: 9, generation: 7)
+	if gd_handle_create(edit t:, edit rows: slots.as_mut_slice(), h:, value: 24)!=0: return false
+	pending[0]=GvObjectEntry(namespace: 0, id: 9, generation: 7, native: 4294967297, payload: 5, retained: 0, staged: 1)
+	state[7]=1
+	state[2]=23
+	state[3]=15
+	state[4]=16
+	state[5]=17
+	if gv_queue_reserve(queue:, t:, pending: pending.as_slice(), flights: flights.as_slice(), retired: retired.as_slice(), state: state.as_slice())!=0: return false
+	if gv_commands_classify(edit q: commands.as_mut_slice())!=0 or commands[0]!=3: return false
+	q[0]=7
+	q[8]=6
+	q[9]=0xffffffffffffffff
+	q[11]=commands[0]
+	q[12]=commands[2]
+	q[13]=1
+	q[35]=11
+	q[36]=12
+	q[37]=13
+	q[38]=14
+	q[39]=15
+	var status: u32=1
+	for i in 0..<10:
+		status=gv_queue_submit(edit q: q.as_mut_slice())
+		if status!=1: break
+		q[3]=q[0]
+		q[4]=q[1]
+		if q[2]==2837:
+			q[5]=error
+			q[6]=arrived
+	if stale: q[0]=8
+	let code=gv_queue_commit(edit queue:, edit t:, edit slots: slots.as_mut_slice(), edit pending: pending.as_mut_slice(), edit flights: flights.as_mut_slice(), edit retired: retired.as_mut_slice(), edit state: state.as_mut_slice(), result: q.as_slice(), status:)
+	if stale: return code==4 and state[6]==0 and t.staged==1 and queue.serial==6
+	if code!=0 or state[6]!=1 or t.staged!=0: return false
+	if gv_queue_commit(edit queue:, edit t:, edit slots: slots.as_mut_slice(), edit pending: pending.as_mut_slice(), edit flights: flights.as_mut_slice(), edit retired: retired.as_mut_slice(), edit state: state.as_mut_slice(), result: q.as_slice(), status:)!=4: return false
+	let live=gd_handle_value(t:, rows: slots.as_slice(), h:)
+	let f=flights[0]
+	if error==0:
+		if state[1]!=0 or retired[0].serial!=0: return false
+		if status!=0 or live!=24 or pending[0].staged!=0: return false
+		if queue.objects!=15 or queue.passes!=16 or queue.hazards!=17: return false
+	else:
+		if status!=2 or live!=0 or pending[0].staged!=1: return false
+		if queue.objects!=3 or queue.passes!=2 or queue.hazards!=4: return false
+		if arrived==0 or error!=4294967292: return queue.serial==6 and state[0]==0 and state[1]==0
+		if f.passes!=11 or state[1]!=1 or retired[0].object!=23 or retired[0].serial!=7: return false
+	if f.encoder!=15 or f.transfers!=12 or f.held!=14 or f.timestamps!=0: return false
+	return f.serial==7 and queue.serial==7 and f.submission==0xffffffffffffffff and state[0]==1
+
+@export_abi
+pub fn test_gv_queue_integrated_accept() -> bool:
+	return gv_queue_trial(error: 0, arrived: 1, stale: false)
+@export_abi
+pub fn test_gv_queue_integrated_uncertain() -> bool:
+	return gv_queue_trial(error: 4294967292, arrived: 1, stale: false)
+@export_abi
+pub fn test_gv_queue_integrated_abort() -> bool:
+	return gv_queue_trial(error: 4294967292, arrived: 0, stale: false) and gv_queue_trial(error: 4294967295, arrived: 1, stale: false)
+@export_abi
+pub fn test_gv_queue_integrated_stale() -> bool:
+	return gv_queue_trial(error: 0, arrived: 1, stale: true)
+
+fn gv_queue_boundary(fault: u32) -> bool:
+	facets fuel
+	var slots: FixedArray[GdHandleSlot, 4]=fixed_new()
+	var pending: FixedArray[GvObjectEntry, 1]=fixed_new()
+	var flights: FixedArray[GvFlight, 4]=fixed_new()
+	var retired: FixedArray[GvRetired, 1]=fixed_new()
+	var state: FixedArray[u32, 8]=fixed_new()
+	var q: FixedArray[u64, 41]=fixed_new()
+	var queues: FixedArray[GvQueue, 1]=fixed_new()
+	var queue=queues[0]
+	queue.generation=1
+	queue.serial=8
+	var t=gd_handles_new(generation: 1, first: 0)
+	var row=GvObjectEntry(namespace: 0, id: 2, generation: 1, native: 8, payload: 3, retained: 0, staged: 1)
+	q[0]=1
+	q[2]=4294967295
+	q[25]=1
+	q[34]=9
+	for i in 29..<34:
+		q[i]=4294967295
+	state[2]=4294967294
+	var status: u32=2
+	var expected: u32=4
+	var size: u32=8
+	state[7]=1
+	var n: u32=41
+	var capacity: u32=0
+	state[5]=7
+	if fault==0:
+		t.generation=2
+		capacity=4
+	if fault==1:
+		queue.generation=0
+		t.generation=0
+		q[0]=0
+		row.generation=0
+		capacity=4
+	if fault==2:
+		state[6]=1
+		capacity=4
+	if fault==3:
+		row.staged=0
+		capacity=4
+	if fault==4:
+		row.generation=2
+		capacity=4
+	if fault==5:
+		state[0]=3
+		expected=3
+	if fault==6:
+		state[0]=4
+		capacity=3
+		expected=3
+	if fault==7 or fault==8:
+		state[1]=fault-6
+		capacity=3
+		expected=3
+	if fault==9:
+		state[2]=4294967295
+		capacity=3
+		expected=3
+	if fault==10:
+		size=7
+		capacity=3
+		expected=3
+	if fault==11:
+		n=40
+		expected=3
+	if fault==12: q[2]=2837
+	if fault==13: q[0]=2
+	if fault==14: status=0
+	if fault==15: status=1
+	if fault==16: q[19]=1
+	if fault==17: q[34]=8
+	if fault==18: queue.serial=0xffffffffffffffff
+	if fault>=19 and fault<=23: q[fault+10]=4294967296
+	if fault==24: expected=0
+	if fault==25:
+		q[25]=0
+		status=0
+		expected=0
+	if fault==26:
+		state[0]=3
+		expected=3
+	if fault==27:
+		state[0]=1
+		capacity=3
+		expected=3
+	if fault==29:
+		q[25]=0
+		status=0
+		state[7]=2
+		capacity=3
+		expected=3
+	if fault==28:
+		state[7]=0
+		state[1]=1
+		expected=0
+	pending[0]=row
+	var code: u32=0
+	if fault==5:
+		var full: FixedArray[GvFlight, 3]=fixed_new()
+		if gv_queue_reserve(queue:, t:, pending: pending.as_slice(), flights: full.as_slice(), retired: retired.as_slice(), state: state.as_slice())!=0: return false
+	if fault==27:
+		var small: FixedArray[GvFlight, 1]=fixed_new()
+		if gv_queue_reserve(queue:, t:, pending: pending.as_slice(), flights: small.as_slice(), retired: retired.as_slice(), state: state.as_slice().take(size))!=capacity: return false
+		code=gv_queue_commit(edit queue:, edit t:, edit slots: slots.as_mut_slice(), edit pending: pending.as_mut_slice(), edit flights: small.as_mut_slice(), edit retired: retired.as_mut_slice(), edit state: state.as_mut_slice().take_mut(size), result: q.as_slice().take(n), status:)
+	else:
+		if gv_queue_reserve(queue:, t:, pending: pending.as_slice(), flights: flights.as_slice(), retired: retired.as_slice(), state: state.as_slice().take(size))!=capacity: return false
+		code=gv_queue_commit(edit queue:, edit t:, edit slots: slots.as_mut_slice(), edit pending: pending.as_mut_slice(), edit flights: flights.as_mut_slice(), edit retired: retired.as_mut_slice(), edit state: state.as_mut_slice().take_mut(size), result: q.as_slice().take(n), status:)
+	if code!=expected: return false
+	if fault==24: return flights[0].encoder==4294967295 and retired[0].object==4294967294
+	if fault==28: return state[1]==1 and flights[0].serial==9 and retired[0].serial==0
+	if fault==25: return queue.hazards==0 and pending[0].staged==0 and state[0]==0 and queue.serial==8
+	return pending[0].staged==row.staged and flights[0].serial==0
+
+@export_abi
+pub fn test_gv_queue_commit_guards() -> bool:
+	facets fuel
+	for i in 0..<30:
+		if not gv_queue_boundary(i): return false
+	return true
+
+@export_abi
+pub fn test_gv_queue_acquisition_retry() -> bool:
+	var acquire: FixedArray[u64, 16]=fixed_new()
+	if gv_present_acquire(edit q: acquire.as_mut_slice())!=3: return false
+	acquire[11]=3
+	acquire[13]=41
+	if gv_present_acquire(edit q: acquire.as_mut_slice())!=0: return false
+	var queued: FixedArray[u64, 5]=fixed_new()
+	queued[0]=1
+	queued[1]=4294967295
+	queued[2]=1
+	if gv_present_queued(edit q: queued.as_mut_slice())!=1 or queued[4]!=1: return false
+	acquire[11]=0
+	return gv_present_acquire(edit q: acquire.as_mut_slice())==0 and acquire[3]==41

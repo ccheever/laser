@@ -8,6 +8,47 @@ unrelated groups. No ABI pointer may escape the call.
 
 ## For the lead
 
+### theme.rs and role reads on 2eb275736a
+
+The only parses call in the original source is for profile candidates
+before binding. cl_theme_color_read calls ks_theme_color with that
+unbound table plus the current profile names and limited-host flag.
+Scan alias and canonical rows now call ks_theme_role_named. The parent
+qualifies this as cl_params_ks_ks_theme_role_named. The staged selector
+checks all 216 transitive declarations against the collections API.
+The scratch adapter exposes a read-only projection of the actual
+thread-local profile list. It never supplies a parse result.
+
+For bound reads, oracle/colors.lsrk puts a local token in an active
+table, uses ks_theme_bind, resolves with and without its profile, checks
+the original range and first reason and restores the previous thread
+binding. That consumer still needs the kernel's live installed table,
+style ID and value rows for each actual generation. Profile lookup
+returns a source ordinal. It does not publish the host's process-wide
+interned ID, enforce its capacity or retain an ICC asset and intent.
+Expose the current scope, profile identities and remaining intern
+capacity when moving the other consumers. Keep the host publication
+and the lifetime of any TypeFace alive through the last style read.
+
+### scan.rs on 2eb275736a
+
+The five typing sites now use cl_theme_scan_ident for direct identifiers.
+The scratch adapter exposes an iterator over private Scope frames in
+a disposable contract-types source copy. Existing elaborated frames
+go through ct_component_child in push order. K selects visible bindings,
+rejects props, actions and action parameters and calls ct_infer_occurrence
+on the exact frame. A separate root packet supports ct_component_scope
+and ct_component_find for a producer with the original six declaration
+counts and synthetic pairs. The adapter has already elaborated frames.
+
+A single-name request has one local occurrence with no precomputed
+expression entries. It cannot identify the original expression of a
+template, member, ternary or nested let. The live caller must lend the
+expanded syntax occurrence, scoped checked expression table, shape
+members and type unification result for each computed operand before
+sealing. Scope also needs a production frame iterator or the original
+directory. Conditional classes, SVG and statement effects remain open.
+
 ### Parent join at 9103dc16d5
 
 The unmodified 638-source groups.assemble output has eight LSR0102

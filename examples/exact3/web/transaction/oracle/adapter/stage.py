@@ -4,7 +4,7 @@ from pathlib import Path
 
 root = Path(os.environ['RUST_TREE']).resolve()
 tree = Path(os.environ['CARGO_TARGET_DIR']).resolve()/('transaction-timing' if os.getenv('TX_TIMING') else 'transaction-workspace')
-import re, subprocess, sys
+import json, re, subprocess, sys
 if __package__:
     from . import control, dispatch, flags, gate, publication
 else:
@@ -12,15 +12,11 @@ else:
 control.workspace(root,tree)
 adapter=Path(__file__).resolve().parent
 work=Path(os.environ['TMPDIR']).resolve()
-def install():
-    (tree/"target").mkdir(exist_ok=True)
-    binding=work/'transaction.rs' if os.getenv('TX_TIMING') and not os.getenv('TX_LOCAL_AUDIT') else dispatch.instrument(work)
-    subprocess.run(['rustc','--edition=2021','--crate-name=transaction_k','--crate-type=rlib',binding,
-                    '-O','-L',work,'-lstatic=transaction','-o',work/'libtransaction_k.rlib'],check=True)
+def overlay(binding,entries,restore=None):
     files={}
-    parts=re.split(r'^// (\w+) (\w+)\n',(adapter/'entries.rs').read_text(),flags=re.M)
-    for module,name,body in zip(parts[1::3],parts[2::3],parts[3::3]):
+    for module,name,body in entries:
         if module not in files:files[module]=(root/'web/src'/(module+'.rs')).read_text()
+        if (module,name)==restore:continue
         s=files[module]
         m=re.search(r'(?m)^( *)(?:pub\(crate\) )?fn '+name+r'\(',s)
         assert m,name
@@ -65,7 +61,29 @@ fn tx_modes(plan:&Plan)->Vec<u8>{
     b=cache.index("    }\n}",a)
     files["activation_cache"]=cache[:a]+(adapter/"route.rs").read_text()+cache[b:]+"\n"+(adapter/"cache.rs").read_text()
     publication.install(files,tree)
+    return files
+
+def install():
+    (tree/"target").mkdir(exist_ok=True)
+    binding=work/'transaction.rs' if os.getenv('TX_TIMING') and not os.getenv('TX_LOCAL_AUDIT') else dispatch.instrument(work)
+    subprocess.run(['rustc','--edition=2021','--crate-name=transaction_k','--crate-type=rlib',binding,
+                    '-O','-L',work,'-lstatic=transaction','-o',work/'libtransaction_k.rlib'],check=True)
+    parts=re.split(r'^// (\w+) (\w+)\n',(adapter/'entries.rs').read_text(),flags=re.M)
+    entries=list(zip(parts[1::3],parts[2::3],parts[3::3]))
+    files=overlay(binding,entries)
     (work/'forwarding-sites').write_text(str(dispatch.check(files,root)))
+    if not os.getenv('TX_TIMING'):
+        # The normal pre-compilation check must reject every single-entry
+        # overlay that retains the shipping Rust body.
+        expected=json.loads(dispatch.manifest.read_text())
+        refused=[]
+        for module,name,_ in entries:
+            restored=overlay(binding,entries,(module,name))
+            try:dispatch.checked(module,restored[module],expected)
+            except ValueError:refused.append(module+'::'+name)
+            else:raise AssertionError('accepted restored Rust body '+name)
+        assert len(set(refused))==len(entries)>0
+        (work/'entry-controls.json').write_text(json.dumps(dict(entries=len(entries),refused=refused)))
     for module,source in files.items():
         p=tree/'web/src'/(module+'.rs')
         if p.read_text()!=source:p.write_text(source)
@@ -90,6 +108,7 @@ def suite(label,opts,env):
         tail='\n'.join(examples[:2]+[msg[-800:]])
         result['output']=tail.replace(str(tree),'$WORKSPACE').replace(str(work),'$TMPDIR').replace(str(tree.parent),'$CARGO_TARGET_DIR').replace(str(Path.home()),'$HOME')
     if label=='assigned' and not proc.returncode:
+        result['restored_entries']=json.loads((work/'entry-controls.json').read_text())
         dispatch.audit(work,env,msg,result)
     return result
 

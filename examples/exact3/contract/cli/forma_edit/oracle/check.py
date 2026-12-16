@@ -1,5 +1,6 @@
 import json, platform, re, shlex, sys
 from stage import *
+import lookup
 
 laser=os.environ['LASER']
 work.mkdir(parents=True,exist_ok=True)
@@ -24,7 +25,7 @@ def run(rung,cmd,expect=False,cwd=work,env=None):
     if m: entry.update(approved=int(m[1]),residual=int(m[2])-int(m[1]))
     m=re.search(r'(\d+)/(\d+) passed \(Native',t)
     if m: entry.update(passed=int(m[1]),tests=int(m[2]))
-    if expect: entry['refused']=bool(r.returncode and 'FAIL test_cli_' in t and m)
+    if expect: entry['refused']=bool(r.returncode and re.search(r'Error: wasm status 0, first failed vector [1-9]',t))
     if (not entry['refused'] if expect else r.returncode!=0):
         ev['failed_steps'].append(name)
         entry['output']=t[-2000:].replace(str(work),'$WORK')
@@ -35,6 +36,7 @@ from replay import lit, quotes, seam_tests
 def main():
     import vendor
     ev['base']=vendor.verify_base()
+    print('Verified base snapshot',ev['base'])
     for file in Path('vendor/base').glob('*.lsrk'):shutil.copy(file,work)
     vendor.stage_syntax(work)
     original=(rust/'contract/cli/src/forma_contract.rs').read_text()
@@ -57,10 +59,6 @@ def main():
         previous,_=audit.cached()
         files=[n for n in Path('sources.txt').read_text().splitlines() if previous.get(n)!=audit.fingerprint(n)]
         ev['mutation_files']=files
-        os.environ['FE_MUTATION_FILES']=' '.join(files)
-        if '--record' not in sys.argv:
-            with (work/'audit-all.log').open('w') as log:
-                checker=subprocess.Popen([sys.executable,'-Bu',str(here/'audit.py')],stdout=log,stderr=subprocess.STDOUT)
     if '--reuse' not in sys.argv and 'bench' not in sys.argv:
         stage()
         stock_answers=runtime.probe(False)
@@ -79,7 +77,7 @@ def main():
         ev['failed_steps'].append('captured operation vectors differ')
         rows=vectors.read_text().splitlines()
     tests+=collect.op_tests(rows,lit)
-    source='\n'.join(Path(x).read_text() for x in Path('sources.txt').read_text().splitlines())
+    source=lookup.source()
     (work/'forma_edit.lsrk').write_text(source)
     (work/'replay.lsrk').write_text(source+'\n'+tests)
     print(run(1,[laser,'build','forma_edit.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libforma_edit.a'])[-400:])
@@ -91,6 +89,12 @@ def main():
         probe='import resource,subprocess;subprocess.run(["./bench"],stdout=subprocess.DEVNULL,check=True);print(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)'
         print('Paired process max RSS (bytes on macOS, KiB on Linux)',run(2,[sys.executable,'-c',probe]).strip())
         return
+    ev["key_sweep"]=lookup.differential(run)
+    import projection
+    run(2,projection.sweep(work))
+    add,remove=map(int,run(2,['./edit_sweep']).split())
+    assert 0<add<1_000_000 and 0<remove<1_000_000
+    ev['projected_edits']=dict(per_operation=1_000_000,add_accepted=add,remove_accepted=remove,seed='473a923e')
     import small
     small.make()
     run(2,['rustc','--edition=2024','-Awarnings','-O','small.rs','-L','native=.','-l','static=forma_edit'])
@@ -172,7 +176,9 @@ def main():
     print(run(2,[laser,'test','replay.lsrk'])[-250:])
     import verify
     ev['wasm_cases']=verify.wasm(source,tests,run)
-    ev['mutants']=verify.mutations(source,tests,run)
+    import directed
+    ev['directed']=directed.check(source,tests,run)
+    ev['mutants']=len(ev['directed']['run'])
     if '--reuse' not in sys.argv:
         import install
         install.install()
@@ -200,10 +206,16 @@ def main():
                 suites.check_suite(ev,key,results[key],suites.compare_logs(before,log),baseline)
                 ev['rungs']['3'].append(dict(label=key,**results[key]))
             ev['comparison']={k:v for k,v in results.items() if k not in ['stock','forma','adapted']}
+            import diff_progress
+            diff_progress.check()
             if '--record' in sys.argv: audit.audit()
             else:
-                status=checker.wait()
+                # Avoid mixing seeded workloads with the stock comparison.
+                # This also keeps the mutation runner within two workers.
+                with (work/'audit-all.log').open('w') as log:
+                    status=subprocess.call([sys.executable,'-Bu',str(here/'audit.py')],stdout=log,stderr=subprocess.STDOUT)
                 if status:ev['failed_steps'].append('audit exit '+str(status))
+            ev['key_mutations']=lookup.audit_keys()
             ev['sampled_mutations']=audit.report()
             m=ev['sampled_mutations']
             if m['unexplained']:ev['failed_steps'].append('sampled mutations')

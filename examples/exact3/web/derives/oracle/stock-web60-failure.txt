@@ -1,0 +1,70 @@
+    Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
+   Compiling exact-static-web v0.1.0 ($TMPDIR/stock/web)
+    Finished `test` profile [unoptimized] target(s) in 26.76s
+     Running tests/root-submit.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/514c509d1c6a6024/out/root_submit-514c509d1c6a6024)
+
+running 1 test
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.53s
+
+     Running tests/root_height.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/c12a26dddd88eed4/out/root_height-c12a26dddd88eed4)
+
+running 5 tests
+test root_height_main_artifacts_differ_only_in_selected_css ... ignored, compares the recorded main publications with the final root-sizing tree
+
+test result: ok. 4 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 4.91s
+
+     Running tests/route_conformance.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/fadf63b7a075c30d/out/route_conformance-fadf63b7a075c30d)
+
+running 1 test
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s
+
+     Running tests/route_requests.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/3bc9681412acf6c3/out/route_requests-3bc9681412acf6c3)
+
+running 5 tests
+test publish_route_requests ... FAILED
+
+failures:
+
+---- publish_route_requests stdout ----
+
+thread 'publish_route_requests' (1073614262) panicked at web/tests/route_requests.rs:292:5:
+$TMPDIR/.tmpjIPuzl/site/control/development index.html raw: 52523 exceeds 51231
+$TMPDIR/.tmpjIPuzl/site/control/development index.html brotli: 15065 exceeds 14659
+$TMPDIR/.tmpjIPuzl/site/control/development protected/index.html raw: 52238 exceeds 50946
+$TMPDIR/.tmpjIPuzl/site/control/development protected/index.html brotli: 15003 exceeds 14627
+$TMPDIR/.tmpjIPuzl/site/control/development routes/1.html raw: 52456 exceeds 51164
+$TMPDIR/.tmpjIPuzl/site/control/development routes/1.html brotli: 15073 exceeds 14661
+$TMPDIR/.tmpjIPuzl/site/shared16/development index.html raw: 64060 exceeds 63509
+$TMPDIR/.tmpjIPuzl/site/shared16/development routes/1.html raw: 64641 exceeds 64090
+$TMPDIR/.tmpjIPuzl/site/controls/development routes/1.html raw: 70980 exceeds 70920
+$TMPDIR/.tmpjIPuzl/site/controls/development routes/1.html brotli: 19011 exceeds 18969
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    publish_route_requests
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 15.46s
+
+error: test failed, to rerun pass `-p exact-static-web --test route_requests`
+     Running tests/support/routed_items-test.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/7715dd11c768938c/out/routed_items-7715dd11c768938c)
+
+running 3 tests
+test list_default_fixture_publishes ... ignored, hourly: list default fixture publishes
+test navigation_only_shell_fixture_publishes ... ignored, hourly: navigation only shell fixture publishes
+test routed_item_resource_fixture_publishes ... ignored, hourly: routed item resource fixture publishes
+
+test result: ok. 0 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+     Running tests/routed_turn_differential.rs ($CARGO_TARGET_DIR/control/debug/build/exact-static-web/77aeaa7336ebc3dc/out/routed_turn_differential-77aeaa7336ebc3dc)
+
+running 1 test
+test routed_turn_batch ... ignored, driven by the routed-turn browser differential
+
+test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s
+
+error: 1 target failed:
+    `-p exact-static-web --test route_requests`

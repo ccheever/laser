@@ -1,0 +1,16 @@
+#[test]
+fn generated_views(){
+    let mut seed=0x4562_aa09;
+    let mut observed=0u64;
+    for _ in 0..crate::trials(){
+        let x=crate::next(&mut seed);
+        let n=(x%7) as usize;
+        let fault=[0,1801,1803][((x>>4)%3) as usize];
+        let format=if x&1==0{vk::Format::R8G8B8A8_SRGB}else{vk::Format::B8G8R8A8_SRGB};
+        original::exercise(fault,(x>>8)+1,x,format,(x as u32)|1,((x>>32) as u32)|1);
+        retirement::drain(x,n,((x>>12) as usize)%(n+1));
+        observed+=1;
+    }
+    println!("generated recording {observed}");
+    println!("generated views {observed}");
+}

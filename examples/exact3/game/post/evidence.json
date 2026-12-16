@@ -11,14 +11,14 @@
       "bash oracle/store.sh",
       "bash oracle/stage.sh"
     ],
-    "functions": 289,
-    "approved": 882,
-    "residual": 444,
+    "functions": 296,
+    "approved": 912,
+    "residual": 461,
     "native_owner": {
-      "approved": 41,
-      "total": 76
+      "approved": 169,
+      "total": 242
     },
-    "owner_residual": 35,
+    "owner_residual": 69,
     "scale_checks": 800,
     "stage": {
       "approved": 168,
@@ -36,7 +36,9 @@
       "bash oracle/direct.sh",
       "bash oracle/refusals.sh",
       "bash oracle/plans.sh",
-      "node oracle/wasm-frame.mjs \"$W\""
+      "node oracle/wasm-frame.mjs \"$W\"",
+      "bash oracle/pass_test.sh abi",
+      "bash oracle/generated.sh 1000000"
     ],
     "cases": {
       "declarations": 7,
@@ -99,12 +101,75 @@
         "lit::registration_names_the_producer_with_a_wrong_declared_target"
       ]
     },
+    "source_controls": {
+      "entries": 96,
+      "refused": 192
+    },
+    "typed_parameter_rows": 5548,
+    "destinations": 1280,
+    "command_tests": 1,
+    "pass_sweep": {
+      "seeded": 40,
+      "refused": 40
+    },
+    "generated": {
+      "seed": 901,
+      "pack": 1000000,
+      "blend": 1000000,
+      "publish": 1000000,
+      "settle": 1000000,
+      "scope": 1000000,
+      "stage": 1000000,
+      "framing": 1000000,
+      "numbered": 1000000,
+      "scope_refusals": 281355,
+      "invalid_utf8": 499968,
+      "agx": 54,
+      "agx_platform_deltas": 6,
+      "agx_worst": 1
+    },
+    "owner_tests": 2,
+    "blend_tests": 2,
     "sample": {
-      "command": "bash oracle/mutations.sh",
-      "files": 14,
-      "max_per_file": 1,
-      "refused": 11,
-      "seed": 7
+      "current": {
+        "blend.lsrk": {
+          "seeded": 40,
+          "first_refused": 38,
+          "supplemental_refused": 2,
+          "equivalent": 0
+        },
+        "owner.lsrk": {
+          "seeded": 40,
+          "first_refused": 37,
+          "supplemental_refused": 2,
+          "equivalent": 1
+        },
+        "types.lsrk": {
+          "seeded": 0,
+          "first_refused": 0,
+          "supplemental_refused": 0,
+          "equivalent": 0
+        }
+      },
+      "historical_only": {
+        "record": "oracle/mutation-sample.json",
+        "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+        "files": [
+          "builtins.lsrk",
+          "agx.lsrk",
+          "values.lsrk",
+          "presets.lsrk",
+          "steps.lsrk",
+          "scale.lsrk",
+          "schedule.lsrk",
+          "payload.lsrk",
+          "shaders.lsrk",
+          "effects.lsrk",
+          "catalog.lsrk",
+          "stage.lsrk"
+        ],
+        "refused": 10
+      }
     }
   },
   "rung3": {

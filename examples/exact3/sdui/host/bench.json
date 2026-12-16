@@ -6,6 +6,22 @@
   "rungs": {
     "2": [
       {
+        "command": "rustc -O $CRATE/oracle/zprobe.rs -o zprobe",
+        "cwd": "$WORK",
+        "exit": 0
+      },
+      {
+        "command": "./zprobe",
+        "cwd": "$WORK",
+        "exit": 0,
+        "zero_bits": [
+          "0 0 0 0",
+          "0 9223372036854775808 9223372036854775808 0",
+          "9223372036854775808 0 9223372036854775808 0",
+          "9223372036854775808 9223372036854775808 9223372036854775808 9223372036854775808"
+        ]
+      },
+      {
         "command": "python3 oracle/harvest.py",
         "cwd": "$CRATE",
         "exit": 0
@@ -31,7 +47,19 @@
           "seeded_stream_cancel_allows_consecutive_reconnect_and_preserves_newer_cold_sync": 9,
           "seeded_prj1_truncates_utf8_on_char_boundary_and_sdv1_rejects_huge_vec_len": 0
         },
-        "observations": 425
+        "observations": 433,
+        "prj1_writer_cases": [
+          "kind: 0,rc: 0,hash: 9730796351184650651",
+          "kind: 1,rc: 5,hash: 0",
+          "kind: 2,rc: 0,hash: 1357320190952023279"
+        ]
+      },
+      {
+        "command": "cargo run --offline --locked --release -q -p exact-sdui-host --example sh_record -- domains",
+        "cwd": "$WORK/stock",
+        "exit": 0,
+        "target": "aarch64",
+        "domains": 8
       }
     ],
     "1": [
@@ -55,13 +83,13 @@
         "exit": 0,
         "columns": "calls rust_ns k_ns checksum",
         "samples": [
-          "pair 1000000 602583 1485042 4200000",
-          "pair 1000000 602667 1464083 4200000",
-          "pair 1000000 604166 1473000 4200000",
-          "pair 1000000 636000 1498792 4200000",
-          "pair 1000000 612292 1466416 4200000",
-          "pair 1000000 614208 1552542 4200000",
-          "pair 1000000 789750 1505833 4200000"
+          "pair 1000000 675959 1702542 4200000",
+          "pair 1000000 621834 1772375 4200000",
+          "pair 1000000 786084 1640542 4200000",
+          "pair 1000000 654916 1608333 4200000",
+          "pair 1000000 652250 1844125 4200000",
+          "pair 1000000 627000 1506750 4200000",
+          "pair 1000000 747250 1730291 4200000"
         ],
         "workload": "role lookup",
         "heap_bytes_per_lookup": 0
@@ -70,8 +98,8 @@
   },
   "passed": true,
   "sha256": {
-    "host.lsrk": "a01c19d7df3d6ad88900a43a7b867ff2d95b1d45011028a3f9383b8b52bd5850",
-    "suite.lsrk": "bb3fbb77c6e1ad1c7f29e03095fc757c47dd669bf1be71e8b824cf5b0ac1bbd9",
-    "edges.lsrk": "3d3cc4a3a154b686f224b94fb0f95b73fa8b528d3c8da795803967ef4c33352c"
+    "host.lsrk": "6a22d71b9b439ea1933f31cd025d23f0b359d071d65330e7c617c739e334c361",
+    "suite.lsrk": "b41e19cae39eccd777313dfeb04264271a6a587e043f4dfb56d1d7aa239301c9",
+    "edges.lsrk": "87e9aa1f93fc3ff5f62920371178eeaa192518391eb7407c2eb547de4156c5a0"
   }
 }

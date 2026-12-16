@@ -1,0 +1,5 @@
+// External fixture precondition. The gate supplies both optimized
+// host archives for check_main or the target map for the device case.
+pub fn at_measure_inputs(device: bool, session, development, link_map: Slice[u8]) -> bool:
+	if device: return link_map.len>0
+	return session.len>0 and development.len>0

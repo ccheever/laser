@@ -1,0 +1,620 @@
+from "text.lsrk" import base_scalar, base_whitespace
+from "number.lsrk" import base_digits
+
+// The native pager lends at least four bytes unless the field ends.
+// No offset is narrowed until it is relative to the current window.
+fn cli_wide_put(edit dst: Slice[u8], pos: u32, part: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<part.len:
+		dst[pos+i]=part[i]
+	return pos+part.len
+
+fn cli_wide_decimal(edit dst: Slice[u8], pos: u32, value: u64) -> u32:
+	var digits: FixedArray[u8, 20]=fixed_new()
+	let n=base_digits(bits: value, is_signed: false, edit dst: digits.as_mut_slice())
+	return cli_wide_put(edit dst:, pos:, part: digits.as_slice().take(as_u32(n)))
+
+// First pass validates the entire file and measures the selected line.
+// q[1] is the next byte offset, q[2] the line number, q[3] its start,
+// q[4..8] the scalar count, trimmed end, and the two translated columns.
+fn cli_wide_column(column: u32, lo, hi, chars, previous: u64) -> u64:
+	if column<=1: return 0
+	let point=as_u64(column)-1
+	if point<=lo: return previous
+	if point<hi: return point
+	return chars+1
+
+@export_abi
+pub fn cli_wide_quote(edit q: Slice[u64], text: Slice[u8], total: u64, direct: bool, line, col, end_col: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let dots=b"\xe2\x80\xa6"
+	if q[0]==0:
+		q[2]=1
+		q[0]=1
+	if q[0]==1:
+		var at: u32=0
+		while at<text.len:
+			let scalar=base_scalar(s: text, at:)
+			let cp=as_u32(scalar)
+			if cp==4294967295:
+				if at==0 or q[1]+as_u64(text.len)==total: return 0
+				break
+			let next=as_u32(scalar>>32)
+			if not direct and cp==10:
+				q[2]+=1
+				if q[2]==as_u64(line): q[3]=q[1]+as_u64(next)
+			else:
+				if direct or q[2]==as_u64(line):
+					let lo=q[1]+as_u64(at)-q[3]
+					let hi=q[1]+as_u64(next)-q[3]
+					q[6]=cli_wide_column(column: col, lo:, hi:, chars: q[4], previous: q[6])
+					q[7]=cli_wide_column(column: end_col, lo:, hi:, chars: q[4], previous: q[7])
+					q[4]+=1
+					if not base_whitespace(cp): q[5]=q[4]
+			at=next
+		q[1]+=as_u64(at)
+		if q[1]<total: return -1
+		if not direct and (line==0 or q[2]<as_u64(line) or q[3]==total): return 0
+		if q[6]>q[5]: q[6]=q[5]
+		if q[7]<=q[6]: q[7]=q[6]+1
+		if q[5]>140 and q[6]>46: q[8]=q[6]-46
+		q[9]=q[5]
+		if q[5]-q[8]>140: q[9]=q[8]+140
+		let head=cli_wide_put(edit dst:, pos: 0, part: b"\n ")
+		let end=cli_wide_decimal(edit dst:, pos: head, value: as_u64(line))
+		q[10]=as_u64(end-head)
+		var pos=cli_wide_put(edit dst:, pos: end, part: b" | ")
+		if q[8]>0:
+			pos=cli_wide_put(edit dst:, pos: pos, part: dots)
+			dst[768]=32
+			q[12]=1
+		q[11]=as_u64(pos)
+		q[1]=q[3]
+		q[0]=2
+		return -1
+	// Second pass stops after the visible window. Keep the underline
+	// at the high end of the same 1024-byte loan until publication.
+	var at: u32=0
+	var pos=as_u32(q[11])
+	while q[14]<q[9] and at<text.len:
+		let scalar=base_scalar(s: text, at:)
+		let cp=as_u32(scalar)
+		if cp==4294967295: break
+		let next=as_u32(scalar>>32)
+		if q[14]>=q[8]:
+			pos=cli_wide_put(edit dst:, pos: pos, part: text.tail(at).take(next-at))
+			if cp!=65279:
+				if q[14]<q[6]:
+					var pad: u8=32
+					if cp==9: pad=9
+					dst[768+as_u32(q[12])]=pad
+					q[12]+=1
+				else:
+					if q[14]<q[7]: q[13]+=1
+		q[14]+=1
+		at=next
+	q[1]+=as_u64(at)
+	q[11]=as_u64(pos)
+	if q[14]<q[9]: return -1
+	if q[9]<q[5]: pos=cli_wide_put(edit dst:, pos: pos, part: dots)
+	pos=cli_wide_put(edit dst:, pos: pos, part: b"\n ")
+	let digits=as_u32(q[10])
+	for i in 0..<digits:
+		dst[pos]=32
+		pos+=1
+	pos=cli_wide_put(edit dst:, pos: pos, part: b" | ")
+	let spaces=as_u32(q[12])
+	for i in 0..<spaces:
+		dst[pos]=dst[768+i]
+		pos+=1
+	if q[13]==0: q[13]=1
+	let marks=as_u32(q[13])
+	for i in 0..<marks:
+		dst[pos]=94
+		pos+=1
+	return as_i64(pos)
+
+// Skip separators and non-leading dot components. Stop before a dot
+// whose following byte is in the next window.
+fn cli_wide_skip(path: Slice[u8], offset, total: u64) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<path.len:
+		if path[i]==47:
+			i+=1
+			continue
+		if path[i]==46 and offset+as_u64(i)>0:
+			if i+1==path.len and offset+as_u64(path.len)<total: break
+			if i+1==path.len or path[i+1]==47:
+				i+=1
+				continue
+		break
+	return i
+
+// 0 different, 1 equal, 2 resume. Both cursors are always at the
+// same component boundary, even when the raw spellings differ.
+fn cli_wide_equal(edit q: Slice[u64], a, b: Slice[u8], na, nb: u64) -> u32:
+	facets no_gc, fuel
+	let path=q[4]==2
+	if path:
+		if q[2]==0 and q[3]==0 and (a.len!=0 and a[0]==47)!=(b.len!=0 and b[0]==47): return 0
+		if q[9]==0:
+			let x=cli_wide_skip(path: a, offset: q[2], total: na)
+			let y=cli_wide_skip(path: b, offset: q[3], total: nb)
+			if x!=0 or y!=0:
+				q[2]+=as_u64(x)
+				q[3]+=as_u64(y)
+				return 2
+	if q[2]==na or q[3]==nb:
+		if q[2]==na and q[3]==nb: return 1
+		if not path or q[9]==0: return 0
+		if (a.len>0 and a[0]!=47) or (b.len>0 and b[0]!=47): return 0
+		q[9]=0
+		return 2
+	var i: u32=0
+	while i<a.len and i<b.len:
+		if a[i]!=b[i]: return 0
+		if path and a[i]==47:
+			q[9]=0
+			break
+		q[9]=1
+		i+=1
+	q[2]+=as_u64(i)
+	q[3]+=as_u64(i)
+	return 2
+
+// q[0..2] are candidate and comparison row, q[2..4] byte cursors,
+// q[4] selects ID, message or path, q[5] addresses one hash slot.
+// K returns 1 to store the candidate there, 2 to drop it, 0 to resume.
+// The first ID window includes up to 25 bytes for the exempt spellings.
+fn cli_wide_probe(edit q: Slice[u64], count, slot: u64, tags: Slice[u64], a, b: Slice[u8], na, nb: u64) -> u32:
+	facets no_gc, fuel
+	if q[6]==0:
+		if q[7]>=20:
+			let hole=na==9 and a.eq_at(0,b"type-hole")
+			let read=na==25 and a.eq_at(0,b"analyze-read-after-assign")
+			if not hole and not read: return 2
+		q[8]=(((tags[0]*%16777619)^tags[1])*%16777619)^tags[2]
+		q[6]=1
+	if q[6]==1:
+		var h=q[8]
+		for i in 0..<a.len:
+			h=(h^as_u64(a[i]))*%16777619
+		q[8]=h
+		q[2]+=as_u64(a.len)
+		if q[2]==na:
+			q[2]=0
+			if q[4]==0:
+				q[4]=1
+			else:
+				q[4]=0
+				q[5]=h%count
+				q[6]=2
+		return 0
+	if q[6]==2:
+		if slot==0:
+			q[7]+=1
+			return 1
+		q[1]=slot-1
+		q[6]=3
+		return 0
+	var equal: u32=0
+	if tags[0]==tags[4] and tags[1]==tags[5] and tags[2]==tags[6] and tags[3]==tags[7]:
+		equal=cli_wide_equal(edit q:, a:, b:, na:, nb:)
+	if equal==2: return 0
+	q[2]=0
+	q[3]=0
+	q[9]=0
+	if equal==1:
+		if q[4]==2: return 2
+		q[4]+=1
+	else:
+		q[4]=0
+		q[5]=(q[5]+1)%count
+		q[6]=2
+	return 0
+
+@export_abi
+pub fn cli_wide_cap(edit q: Slice[u64], count, slot: u64, tags: Slice[u64], a, b: Slice[u8], na, nb: u64) -> u32:
+	facets no_gc, fuel
+	let result=cli_wide_probe(edit q:, count:, slot:, tags:, a:, b:, na:, nb:)
+	if result!=0:
+		q[10]=q[0]
+		q[0]+=1
+		q[1]=0
+		q[4]=0
+		q[6]=0
+	return result
+
+// Diff scratch is an array of u64 cells. The host serves four reads
+// (addresses 4..7) and a contiguous write (8,9 = address,count, 10..13
+// = payload). Unwritten cells read as zero. Cursors 1,2,3 request the
+// next windows of before, after and path. No borrowed pointers survive.
+// Layout: two line directories, bucket heads, links, then change tuples.
+fn cli_wide_read(edit s: Slice[u64], address, next: u64) -> i64:
+	for i in 0..<4:
+		s[4+i]=address+as_u64(i)
+	s[0]=next
+	return 0
+
+fn cli_wide_index(edit s: Slice[u64], text: Slice[u8], size: u64, which: u32, base: u64) -> bool:
+	facets no_gc, fuel
+	let cursor=s[which]
+	var length: u32=0
+	while length<text.len:
+		length+=1
+		if text[length-1]==10: break
+	s[which]=cursor+as_u64(length)
+	let done=s[which]==size
+	if length!=0 and (done or text[length-1]==10):
+		s[13+which]+=1
+		s[8]=base+s[13+which]
+		s[9]=1
+		s[10]=s[which]
+	return done
+
+fn cli_wide_compare(edit s: Slice[u64], x, y, lines, next: u64) -> i64:
+	s[4]=x
+	s[5]=x+lines
+	s[6]=s[14]+1+y
+	s[7]=s[6]+lines
+	s[31]=next
+	s[0]=4
+	return 0
+
+fn cli_wide_hash(edit s: Slice[u64], bytes: Slice[u8], which: u32) -> bool:
+	facets no_gc, fuel
+	var h=s[22]
+	var i: u32=0
+	while i<bytes.len and s[which]+as_u64(i)<s[23]:
+		h=(h^as_u64(bytes[i]))*%16777619
+		i+=1
+	s[which]+=as_u64(i)
+	s[22]=h
+	return s[which]==s[23]
+
+fn cli_wide_anchor(edit s: Slice[u64], base, next: u64) -> i64:
+	s[4]=base
+	s[5]=base+3
+	s[22]=2166136261
+	s[0]=next
+	return 0
+
+fn cli_wide_range(edit dst: Slice[u8], pos: u32, start, count: u64) -> u32:
+	var line=start
+	if count!=0: line+=1
+	let end=cli_wide_decimal(edit dst:, pos:, value: line)
+	dst[end]=44
+	return cli_wide_decimal(edit dst:, pos: end+1, value: count)
+
+fn cli_wide_header(edit dst: Slice[u8], x, ax, y, by: u64) -> i64:
+	let a=cli_wide_put(edit dst:, pos: 0, part: b"@@ -")
+	let b=cli_wide_range(edit dst:, pos: a, start: x, count: ax-x)
+	let c=cli_wide_put(edit dst:, pos: b, part: b" +")
+	let d=cli_wide_range(edit dst:, pos: c, start: y, count: by-y)
+	return as_i64(cli_wide_put(edit dst:, pos: d, part: b" @@\n"))
+
+// Copy a range of lines, carrying the need for a leading sign across
+// window boundaries. A partial final line gets exactly one EOF marker.
+fn cli_wide_lines(edit s: Slice[u64], text: Slice[u8], which: u32, sign: u8, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var i: u32=0
+	var pos: u32=0
+	while i<text.len and s[which]+as_u64(i)<s[43] and pos+32<dst.len:
+		if s[44]==0:
+			dst[pos]=sign
+			pos+=1
+		dst[pos]=text[i]
+		pos+=1
+		s[44]=1
+		if text[i]==10: s[44]=0
+		i+=1
+	s[which]+=as_u64(i)
+	if s[which]==s[43]:
+		if s[44]!=0: pos=cli_wide_put(edit dst:, pos:, part: b"\n\\ No newline at end of file\n")
+		s[44]=0
+		s[0]=s[42]
+	return as_i64(pos)
+
+fn cli_wide_emit(edit s: Slice[u64], base, lo, hi, sign, next: u64) -> i64:
+	s[0]=next
+	if lo==hi: return 0
+	s[4]=base+lo
+	s[5]=base+hi
+	s[41]=sign
+	s[42]=next
+	s[0]=41
+	return 0
+
+// A pure insertion/deletion needs no directory, even for billions of
+// one-byte lines. Count by window, then stream the signed lines.
+fn cli_wide_count(edit s: Slice[u64], bytes: Slice[u8], which: u32, total: u64) -> bool:
+	facets no_gc, fuel
+	var n: u64=0
+	for i in 0..<bytes.len:
+		if bytes[i]==10: n+=1
+	s[which]+=as_u64(bytes.len)
+	let done=s[which]==total
+	if done and bytes.len!=0 and bytes[bytes.len-1]!=10: n+=1
+	s[13+which]+=n
+	return done
+
+@export_abi
+pub fn cli_wide_diff(edit s: Slice[u64], r: Slice[u64], a, b, path: Slice[u8], na, nb, np: u64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let pc=s[0]
+	let after=s[14]+1
+	let heads=after+s[15]+1
+	let links=heads+s[15]
+	let changes=links+s[15]
+	s[9]=0
+	if pc==0:
+		if na==0 and nb==0: return -1
+		if na==0 or nb==0:
+			var done=false
+			if na==0:
+				done=cli_wide_count(edit s:, bytes: b, which: 2, total: nb)
+			else:
+				done=cli_wide_count(edit s:, bytes: a, which: 1, total: na)
+			if done:
+				s[1]=0
+				s[2]=0
+				s[0]=24
+			return 0
+		if cli_wide_index(edit s:, text: a, size: na, which: 1, base: 0): s[0]=1
+		return 0
+	if pc==1:
+		if cli_wide_index(edit s:, text: b, size: nb, which: 2, base: after):
+			s[17]=s[14]
+			s[18]=s[15]
+			s[0]=2
+		return 0
+	// Prefix and suffix only compare complete LF-inclusive lines.
+	if pc==2:
+		if s[16]==s[14] and s[16]==s[15]: return -1
+		if s[16]==s[14] or s[16]==s[15]:
+			s[0]=6
+			return 0
+		let first=s[16]
+		return cli_wide_compare(edit s:, x: first, y: first, lines: 1, next: 3)
+	if pc==3:
+		s[0]=6
+		if s[30]!=0:
+			s[16]+=1
+			s[0]=2
+		return 0
+	if pc==4:
+		s[0]=s[31]
+		s[30]=0
+		if r[1]-r[0]!=r[3]-r[2]: return 0
+		s[1]=r[0]
+		s[2]=r[2]
+		s[29]=r[1]-r[0]
+		s[0]=5
+		return 0
+	if pc==5:
+		var n: u32=0
+		while n<a.len and n<b.len and as_u64(n)<s[29]:
+			if a[n]!=b[n]:
+				s[0]=s[31]
+				return 0
+			n+=1
+		s[1]+=as_u64(n)
+		s[2]+=as_u64(n)
+		s[29]-=as_u64(n)
+		if s[29]==0:
+			s[30]=1
+			s[0]=s[31]
+		return 0
+	if pc==6:
+		if s[17]>s[16] and s[18]>s[16]:
+			let x=s[17]-1
+			let y=s[18]-1
+			return cli_wide_compare(edit s:, x:, y:, lines: 1, next: 7)
+		s[0]=8
+		return 0
+	if pc==7:
+		s[0]=8
+		if s[30]!=0:
+			s[17]-=1
+			s[18]-=1
+			s[0]=6
+		return 0
+	// Insert three-line anchors backward. One-based links reserve zero
+	// for an empty bucket. Equality always checks the full byte range.
+	if pc==8:
+		s[19]=s[16]
+		s[20]=s[16]
+		s[21]=s[18]
+		s[0]=9
+		return 0
+	if pc==9:
+		if s[21]-s[16]<3 or s[17]-s[16]<3:
+			s[0]=14
+			return 0
+		s[21]-=1
+		let pos=after+s[21]-2
+		return cli_wide_anchor(edit s:, base: pos, next: 10)
+	if pc==10 or pc==17:
+		s[23]=r[1]
+		if pc==10:
+			s[2]=r[0]
+		else:
+			s[1]=r[0]
+		s[0]=pc+1
+		return 0
+	if pc==11 or pc==18:
+		var ready=false
+		if pc==11:
+			ready=cli_wide_hash(edit s:, bytes: b, which: 2)
+		else:
+			ready=cli_wide_hash(edit s:, bytes: a, which: 1)
+		if ready:
+			s[24]=heads+(s[22]%s[15])
+			s[4]=s[24]
+			s[0]=pc+1
+		return 0
+	if pc==12:
+		s[8]=links+s[21]-2
+		s[9]=1
+		s[10]=r[0]
+		s[0]=13
+		return 0
+	if pc==13:
+		s[8]=s[24]
+		s[9]=1
+		s[10]=s[21]-1
+		s[0]=9
+		return 0
+	let x=s[19]
+	let y=s[20]
+	if pc==14:
+		if x==s[17] and y==s[18]:
+			s[0]=24
+			return 0
+		s[30]=0
+		if x<s[17] and y<s[18]: return cli_wide_compare(edit s:, x:, y:, lines: 1, next: 15)
+		s[0]=15
+		return 0
+	if pc==15:
+		if s[30]!=0:
+			s[19]+=1
+			s[20]+=1
+			s[0]=14
+			return 0
+		s[26]=x
+		s[27]=y
+		s[0]=16
+		return 0
+	if pc==16:
+		if s[17]-x<3 or s[18]-y<3:
+			s[19]=s[17]
+			s[20]=s[18]
+			s[0]=23
+			return 0
+		return cli_wide_anchor(edit s:, base: x, next: 17)
+	if pc==19 or pc==20:
+		if r[0]==0:
+			s[19]+=1
+			s[0]=16
+			return 0
+		let candidate=r[0]-1
+		if candidate<y:
+			s[4]=links+candidate
+			return 0
+		if pc==19:
+			s[8]=s[24]
+			s[9]=1
+			s[10]=r[0]
+		s[25]=candidate
+		return cli_wide_compare(edit s:, x:, y: candidate, lines: 3, next: 21)
+	if pc==21:
+		s[0]=20
+		s[4]=links+s[25]
+		if s[30]!=0:
+			s[20]=s[25]
+			s[0]=23
+		return 0
+	if pc==23:
+		s[8]=changes+(s[28]*4)
+		s[9]=4
+		s[10]=s[26]
+		s[11]=x
+		s[12]=s[27]
+		s[13]=y
+		s[28]+=1
+		s[0]=14
+		return 0
+	// Stream the two path copies, then group adjacent changes into hunks.
+	if pc==24:
+		s[0]=25
+		return as_i64(cli_wide_put(edit dst:, pos: 0, part: b"--- a/"))
+	if pc==25 or pc==27:
+		let end=cli_wide_put(edit dst:, pos: 0, part: path)
+		s[3]+=as_u64(end)
+		if s[3]==np:
+			s[3]=0
+			s[0]=pc+1
+		return as_i64(end)
+	if pc==26:
+		s[0]=27
+		return as_i64(cli_wide_put(edit dst:, pos: 0, part: b"\n+++ b/"))
+	if pc==28:
+		dst[0]=10
+		s[0]=29
+		return 1
+	if pc==29:
+		if na==0 or nb==0:
+			s[43]=na+nb
+			s[41]=45
+			if na==0: s[41]=43
+			s[42]=50
+			s[0]=42
+			return cli_wide_header(edit dst:, x: 0, ax: s[14], y: 0, by: s[15])
+		if s[32]==s[28]: return -1
+		s[33]=s[32]
+		let address=changes+(s[32]*4)
+		return cli_wide_read(edit s:, address:, next: 30)
+	if pc==30:
+		if s[33]==s[32]:
+			var lead=r[0]
+			if lead>3: lead=3
+			s[34]=r[0]-lead
+			s[35]=r[2]-lead
+		else:
+			if r[0]-s[36]>6:
+				s[0]=31
+				return 0
+		s[36]=r[1]
+		s[37]=r[3]
+		s[33]+=1
+		if s[33]==s[28]:
+			s[0]=31
+			return 0
+		let address=changes+(s[33]*4)
+		return cli_wide_read(edit s:, address:, next: 30)
+	if pc==31:
+		var tail=s[14]-s[36]
+		if tail>3: tail=3
+		s[36]+=tail
+		s[37]+=tail
+		s[38]=s[34]
+		s[0]=32
+		return cli_wide_header(edit dst:, x: s[34], ax: s[36], y: s[35], by: s[37])
+	if pc==32:
+		if s[32]==s[33]:
+			let lo=s[38]
+			let hi=s[36]
+			return cli_wide_emit(edit s:, base: 0, lo:, hi:, sign: 32, next: 29)
+		let address=changes+(s[32]*4)
+		return cli_wide_read(edit s:, address:, next: 33)
+	if pc==33:
+		let cursor=s[38]
+		s[38]=r[0]
+		s[39]=r[1]
+		s[40]=r[2]
+		s[45]=r[3]
+		return cli_wide_emit(edit s:, base: 0, lo: cursor, hi: r[0], sign: 32, next: 34)
+	if pc==34:
+		let lo=s[38]
+		let hi=s[39]
+		s[38]=hi
+		return cli_wide_emit(edit s:, base: 0, lo:, hi:, sign: 45, next: 35)
+	if pc==35:
+		let lo=s[40]
+		let hi=s[45]
+		s[32]+=1
+		return cli_wide_emit(edit s:, base: after, lo:, hi:, sign: 43, next: 32)
+	if pc==41:
+		s[43]=r[1]
+		if s[41]==43:
+			s[2]=r[0]
+		else:
+			s[1]=r[0]
+		s[0]=42
+		return 0
+	if pc==42:
+		let sign=as_u8(s[41])
+		if sign==43: return cli_wide_lines(edit s:, text: b, which: 2, sign:, edit dst:)
+		return cli_wide_lines(edit s:, text: a, which: 1, sign:, edit dst:)
+	return -1

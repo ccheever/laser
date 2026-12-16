@@ -223,8 +223,11 @@ needs a consumer.
 | Record | Producer and lifetime |
 |---|---|
 | XcliFaultAndArchive | Release retains the fault path spelling and resolved archive path. Phase 0 requests a fault, 1 reports its error, 2 holds a Delivery fault handle and requests an archive, 3 reports its error, 4 lends both handles to the resolver. Only errors carry a message. |
-| XcliAdmissionPlan | Keep the provider plan and source map together. Platform uses xcli_check_platform 1 through 5. An admitted collection sets is_origin. |
-| XcliRefusal | Host callback supplies message and optional key, hint and site list. Use admission_sites triples and preserve their order until ranges are resolved. |
+| XcliAdmissionPlan | Keep the provider plan and source map together. Platform uses xcli_check_platform 2 through 5 for iOS, macOS, Android or preview. Strict checks without a platform and web checks do not produce this tuple. An admitted collection sets is_origin. |
+| XcliCompilation | The session lends compiled file rows and ordered diagnostics. An optional XcliAdmissionPlan and a list of compile errors are mutually exclusive. Keep the original Contract session, overlay store and source or target argument tuple live across xcli_session_call and xcli_session_done. Dereference a result handle only after the provider accepts its session, generation and sequence. |
+| XcliAdmissionLink | Borrow the same XcliAdmissionPlan. Column 1 is iOS and 2 is web. Mode 0 skips the link for a non-preview origin plan, 1 selects the development link and 2 selects dynamic images. The development link consumes account_classification. Dynamic images consume clipboard_writer. Engine acceptance is the zero-error predicate after link findings and before host callbacks. |
+| XcliMissingCount | On successful linking, missing names an ordered list of key offsets and u64 counts in Rust map order. On failure, supply the error message and no list. The site collector stays live through the last lookup. |
+| XcliRefusal | Host callback supplies message and optional key, hint and site list. Use admission_sites triples and preserve their order until ranges are resolved. Compare each event with the same frozen prefix ending at XcliReportAccumulator.previous. |
 | XcliDiagnosticEdit, XcliDiagnosticFile, XcliDiagnosticReplacement | Check retains the title and applicability in diagnostic declaration order, files in source order, displayed paths and revisions and the ordered replacement lists. Byte intervals are half open. |
 | XcliReportAccumulator | Check owns findings, text lines and holes. Freeze previous at the finding count before host callbacks. Preserve error count and ok separately. |
 | XcliParseFailure | Catalog retains the table path or schema label and original parser message. First and end delimit the input byte span, both all ones if unavailable. |
@@ -235,6 +238,26 @@ needs a consumer.
 | XcliSessionReplays | Verify keeps committed and pending Next lists separate. A valid claim appends all pending commands at once. Invalid input discards that claim. Fact is a text offset. |
 | XcliReceiptLookup | Build why retains directory, optional app root and revision. Completion carries exactly one build handle or error text. |
 | XcliBufferSet, XcliBuffer | For the editor input, first is a zero-based row index into a loan of Buffer rows. Check count against remaining rows. Path and source are UTF-8 offsets. Release after overlay insertion or refusal. |
+| XcliTransferPage | A producer lends one page of an immutable byte stream. The start and total are u64 logical byte positions. Offset and length locate the payload in this u32-sized loan. Final_page is 0 or 1. |
+| XcliBufferError | The overlay reader reports a failed BufferSet or Buffer before publishing any pair. Failure is a nonzero offset to XcliParseFailure with the exact message and half-open byte span. |
+
+For a page, require start to equal the next unacknowledged byte and
+keep total fixed. Check start <= total and length <= total - start
+before advancing. Check offset <= loan size and length <= size - offset.
+Final_page must equal one exactly when length equals total - start.
+A zero-length page represents only the empty stream at start zero.
+Retain the same producer handle, bytes and page until acknowledgement.
+Retries present the same page. Acknowledge the final page once, then
+release the handle. Only a complete stream can publish the result.
+
+For an overlay error use shape 1 or 2 for BufferSet object or sequence,
+3 or 4 for Buffer object or sequence, and 0 before the shape is known.
+Kind 1 is malformed input, 2 duplicate, 3 missing, 4 wrong type,
+5 unknown key and 6 wrong sequence length. Field, expected and actual
+are optional v1 text offsets. Preserve the raw offending key or index
+and both type descriptions when present. Use the parse failure's
+original byte span, with both bounds all ones if unavailable.
+
 
 The joined check tests all fields in separate producer and consumer
 modules, including edits of local arrays through row slices.

@@ -1,0 +1,2 @@
+file	line	was	became	reason
+passes/pixel.lsrk	94	<	<=	At size eight, assigning eight again leaves the requested capacity and the untouched table identical.

@@ -1,322 +1,9 @@
 {
-  "laser": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "source": {
-    "products.lsrk": "47204656f1f6cbe30cc402ad48575e62a82fc5af0d50fc120a033c20d4139f8a",
-    "snapshot.lsrk": "89effd78c0632dffd23e733ce30d38e667c9df17a123d84a8fffe7d244d9cd52",
-    "rollback.lsrk": "24509329a22d0de924dc8ec1a47e3e856e314dd8ada017c513a9fafff23d8758",
-    "incremental.lsrk": "f2b4c909d1ef0a20f5178a1b5ccb866a59e8c7e29c09eb00aba5c38dd75adba1",
-    "fields.lsrk": "5d74e9512a0a7ebe02412334e002955159a47932e384c5e99c2c931bd2046fca",
-    "restore.lsrk": "168ef26aa7d19a0d09c497ee87dacfefdb37a8e0d27ec6201892169118cc9eb7",
-    "revalidate.lsrk": "c54d371e0fabe452c7a917963aaa2f13dbb8ee805f9ff50a41ff6cda2c47203a",
-    "common.lsrk": "2279c37a05e5f84aec776e4164046b0bf03f1f7b5eb27884c4dfcb8b866255b1",
-    "retirement.lsrk": "00859fff3159d84deaf14f213c7212bc74446a968626bf568e2b01a212c336ee",
-    "validate.lsrk": "68840b9454e6bdd0e5ed9fa59b375bf78e7782eef6b4ad6f17381489f4a33d78",
-    "holds.lsrk": "dc9aa335f561c016cd5b70df573bee7c43eaeccab36c511c63b52c42e96f2cef",
-    "isolated.lsrk": "711578118b2ebdefe195e1bd2edf77a9b38625b9c452d60b5f141f902072452b",
-    "undo.lsrk": "f847fb861fa4209ba547c4a34f36ec89ddc18c97c1621ff6e0d7a355684b8eeb"
-  },
-  "tests": {
-    "oracle/common.lsrk": "4803444bbeca16e69b0acc85c5e26a142aaacb44528ba07b4e0e65e51e99c332",
-    "oracle/control.lsrk": "cd5da2a5dd73567804a43e142f41353011c9cdb997b953d29d6bcbf652f10ffd",
-    "oracle/holds.lsrk": "723e1e962c16477efc8a59e18d682723ff94be0a05d3e3f7bd544d1907e98c52",
-    "oracle/isolated.lsrk": "190266bbf9454201c956eaf373e5e68243af95dc9bd4293b1776461416cc589f",
-    "oracle/policy.lsrk": "b79204efa943c295eefcab5a6024fb5f23acf76f306eb72d8b3515286a8f553a",
-    "oracle/product_guards.lsrk": "2fe29e585ed97f05521af808fc5c93601360a468f0fe02a03f57c2048c0f5531",
-    "oracle/publication.lsrk": "0ed0a306664946c6ef89cac6bb379596483bc39615eea55a8088b52c3e5015d9",
-    "oracle/replay.lsrk": "888098afcbca5acd84144108b9895cd3a4243b935a99d101b642232a8d759f2c",
-    "oracle/retirement.lsrk": "007047bd59dfa8d7fe40711ba8ddd10f970984a065ed13e778b58374d939d75d",
-    "oracle/snapshot.lsrk": "72f2ffb52fab55cd08303fdfa2b694f140490440c1c600f83d0c6e6d73982498",
-    "oracle/tree.lsrk": "fc6a3ceb6c3f0095ae3ff41b5b73343f760ebb5fc433b75e1528202db9535743",
-    "oracle/undo.lsrk": "aa51241d353d1c5b4885e50fbef18e970a4e1cf8cd73ddc038b00254a9636465",
-    "repro/live_session.lsrk": "4fb43ffc4bbab06756e7989e641edf6581f75aa1a155d38d4fe913eb38ffec8a",
-    "oracle/roots.txt": "cf155933dde3052654b8d8dcfe4f400a3bd18d61ebda411c8c3886712695de47",
-    "oracle/turns.txt": "ae4a194498ac1d45dbbe5d16d8156b97a319afbb06f1107004dcfaef29a1a023",
-    "oracle/products.txt": "473fb6c286710492ea6fc38c6ebb1f7ee4af2465c9d1414b66dcecb3cf45f63a",
-    "oracle/products.py": "ea4d9145c10a016f9ee9f27792b47c270291dab01beab86047fcdff31dad8c47",
-    "oracle/root_cases.py": "8abb8402ba998a260a783320d120891ce16708cf2867d113a44a023652f8d56c"
-  },
-  "cases": {
-    "products.lsrk": [
-      {
-        "line": 6,
-        "was": "product==0",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "line": 8,
-        "was": "product==2",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "line": 18,
-        "was": "<",
-        "became": "<=",
-        "result": "refused"
-      },
-      {
-        "line": 20,
-        "was": ">",
-        "became": ">=",
-        "result": "refused"
-      },
-      {
-        "line": 21,
-        "was": ">",
-        "became": ">=",
-        "result": "refused"
-      },
-      {
-        "line": 21,
-        "was": "!=",
-        "became": "==",
-        "result": "refused"
-      },
-      {
-        "line": 34,
-        "was": "not factory.present or factory.id!=1",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "line": 35,
-        "was": "not la_layout_tree_contains(m:, node: root)",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "line": 36,
-        "was": "false",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "line": 37,
-        "was": "!=",
-        "became": "==",
-        "result": "refused"
-      },
-      {
-        "line": 39,
-        "was": "!=",
-        "became": "==",
-        "result": "refused"
-      },
-      {
-        "line": 45,
-        "was": "not",
-        "became": "(removed)",
-        "result": "refused"
-      },
-      {
-        "line": 48,
-        "was": "!=",
-        "became": "==",
-        "result": "refused"
-      },
-      {
-        "line": 48,
-        "was": "la_layout_job_step(edit job:, edit budget:, checking: false, releases: false)!=LA_JOB_FRAME",
-        "became": "false",
-        "result": "SURVIVED"
-      },
-      {
-        "line": 66,
-        "was": "true",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "line": 72,
-        "was": "la_layout_job_step(edit job:, edit budget:, checking: false, releases: false)!=LA_JOB_DIFF",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "line": 73,
-        "was": "not la_txn_first_receipt(rows: rows.as_slice(), root: id, edit budget:)",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "line": 87,
-        "was": "prior.present or not job.accepted.present or observation[13]!=la_graph_optional(job.accepted)",
-        "became": "false",
-        "result": "SURVIVED"
-      },
-      {
-        "line": 87,
-        "was": "prior.present or not job.accepted.present or observation[13]!=la_graph_optional(job.accepted)",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "line": 89,
-        "was": "not la_live_job_handoff(edit links: links.as_mut_slice(), slot: session.slot)",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "line": 89,
-        "was": "not la_live_job_handoff(edit links: links.as_mut_slice(), slot: session.slot)",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "line": 91,
-        "was": "!=",
-        "became": "==",
-        "result": "refused"
-      },
-      {
-        "line": 91,
-        "was": "la_layout_releases_step(edit links: links.as_mut_slice(), edit budget:)!=session.slot",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "line": 94,
-        "was": "!=",
-        "became": "==",
-        "result": "refused"
-      },
-      {
-        "line": 98,
-        "was": "drain.refused or drain.request!=la_graph_pair(hi: LA_GRAPH_SPACE, lo: space)",
-        "became": "false",
-        "result": "SURVIVED"
-      },
-      {
-        "line": 98,
-        "was": "drain.refused or drain.request!=la_graph_pair(hi: LA_GRAPH_SPACE, lo: space)",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "line": 101,
-        "was": "not la_release_queue_is_empty(fifo.as_slice()) or la_fragment_arena_fragment_count(slots.as_slice())!=0",
-        "became": "false",
-        "result": "SURVIVED"
-      },
-      {
-        "line": 102,
-        "was": "not",
-        "became": "(removed)",
-        "result": "refused"
-      },
-      {
-        "line": 118,
-        "was": "not root.present",
-        "became": "false",
-        "result": "SURVIVED"
-      },
-      {
-        "line": 139,
-        "was": "status!=0 or result[0]!=stored",
-        "became": "false",
-        "result": "SURVIVED"
-      },
-      {
-        "line": 152,
-        "was": "true",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "line": 155,
-        "was": "true",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "line": 156,
-        "was": "not reply.ok",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "line": 184,
-        "was": "==",
-        "became": "!=",
-        "result": "refused"
-      },
-      {
-        "line": 184,
-        "was": "and",
-        "became": "or",
-        "result": "SURVIVED"
-      },
-      {
-        "line": 198,
-        "was": "!=",
-        "became": "==",
-        "result": "refused"
-      },
-      {
-        "line": 198,
-        "was": "true",
-        "became": "false",
-        "result": "SURVIVED"
-      },
-      {
-        "line": 198,
-        "was": "!=",
-        "became": "==",
-        "result": "refused"
-      },
-      {
-        "line": 200,
-        "was": "true",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "line": 203,
-        "was": "!=",
-        "became": "==",
-        "result": "refused"
-      }
-    ],
-    "snapshot.lsrk": [
-      {
-        "line": 9,
-        "was": "t.undo>=log.len/16",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "line": 9,
-        "was": ">=",
-        "became": ">",
-        "result": "refused"
-      },
-      {
-        "line": 18,
-        "was": "<",
-        "became": "<=",
-        "result": "refused"
-      },
-      {
-        "line": 37,
-        "was": "true",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "line": 42,
-        "was": "==",
-        "became": "!=",
-        "result": "refused"
-      },
-      {
-        "line": 56,
-        "was": "token.present",
-        "became": "false",
-        "result": "refused"
-      }
-    ],
-    "rollback.lsrk": [
+  "rollback.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "df176535dcbec9b5a3787e17315afacaa36a6a73c5178ca8392401d2b5124acc",
+    "digest": "d56ed061b3d1b7280145c8cb8b78dc79369b5d0ca48e4f91b4cb134796b4692c",
+    "cases": [
       {
         "line": 23,
         "was": "false",
@@ -557,8 +244,13 @@
         "became": "false",
         "result": "refused"
       }
-    ],
-    "incremental.lsrk": [
+    ]
+  },
+  "incremental.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "f7261a3e6a623bae02245118802b01ce39a1fe2cfd96d6c6d45882f6fc3a731b",
+    "digest": "3265bff4bc6157fd3f916afb8f0dbe73ee5aa3d6a47768e14e316d0df30bd793",
+    "cases": [
       {
         "line": 102,
         "was": "<",
@@ -595,8 +287,13 @@
         "became": "true",
         "result": "refused"
       }
-    ],
-    "fields.lsrk": [
+    ]
+  },
+  "fields.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "8b04fcc88a1346c37c74fa50f73ac4b82ab0ef917d7dfa3aaef54b22393ee191",
+    "digest": "ec8a6a2999f612df15873e614a23f10880e258f588485d68119bbe611623dcc0",
+    "cases": [
       {
         "line": 28,
         "was": "!=",
@@ -633,8 +330,13 @@
         "became": "and",
         "result": "refused"
       }
-    ],
-    "restore.lsrk": [
+    ]
+  },
+  "restore.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "2639bd49966d1c0f39093a213cf855710d622ab95295bd2e7a568bdf6f97150c",
+    "digest": "f27f74fc33748b26d122f02484b61dae7523653c2ddc181a6bbba991a4e99e80",
+    "cases": [
       {
         "line": 17,
         "was": "tag!=LA_TXN_REMOVE",
@@ -671,12 +373,29 @@
         "became": "false",
         "result": "refused"
       }
-    ],
-    "revalidate.lsrk": [
+    ]
+  },
+  "revalidate.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "95a2e6b06e13b22c70815d7ce9e3e539e11d28d4e87b127a044f48ef39b3ed06",
+    "digest": "2d7ae07a6098a5a896863adf73004c155ad9f239cc713804463ad53604826c64",
+    "cases": [
       {
         "line": 4,
         "was": "!=",
         "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 43,
+        "was": "true",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 47,
+        "was": "and",
+        "became": "or",
         "result": "refused"
       },
       {
@@ -686,31 +405,24 @@
         "result": "refused"
       },
       {
-        "line": 78,
-        "was": "span.count>=receipts.len/2",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "line": 123,
+        "line": 113,
         "was": "or",
         "became": "and",
         "result": "refused"
       },
       {
-        "line": 126,
-        "was": "true",
+        "line": 150,
+        "was": "q.answered==1",
         "became": "false",
         "result": "refused"
-      },
-      {
-        "line": 137,
-        "was": "kind==0",
-        "became": "true",
-        "result": "refused"
       }
-    ],
-    "common.lsrk": [
+    ]
+  },
+  "common.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "b4013f42e60310afa0790ce45734c14bf801083ad3fe445a3b55fdfea44fea1e",
+    "digest": "dd491f0401b30e2f4a994361aa4de542fed99102bed55ed1b2738dc82110bd62",
+    "cases": [
       {
         "line": 28,
         "was": "previous==0 and reply==0",
@@ -951,8 +663,260 @@
         "became": "false",
         "result": "refused"
       }
-    ],
-    "retirement.lsrk": [
+    ]
+  },
+  "products.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "9af435d1326e51da6ccdc38e9afa830bce6027ee8977973273fa5ba9bd12cc9b",
+    "digest": "88e11fe2dcf3445052a00695bfe176409c0d36509d7703e79390ff68fd86a936",
+    "cases": [
+      {
+        "line": 6,
+        "was": "product==0",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 8,
+        "was": "product==2",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 18,
+        "was": "<",
+        "became": "<=",
+        "result": "refused"
+      },
+      {
+        "line": 20,
+        "was": ">",
+        "became": ">=",
+        "result": "refused"
+      },
+      {
+        "line": 21,
+        "was": ">",
+        "became": ">=",
+        "result": "refused"
+      },
+      {
+        "line": 21,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 34,
+        "was": "not factory.present or factory.id!=1",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 35,
+        "was": "not la_layout_tree_contains(m:, node: root)",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 36,
+        "was": "false",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 37,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 39,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 45,
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused"
+      },
+      {
+        "line": 48,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 48,
+        "was": "la_layout_job_step(edit job:, edit budget:, checking: false, releases: false)!=LA_JOB_FRAME",
+        "became": "false",
+        "result": "SURVIVED"
+      },
+      {
+        "line": 66,
+        "was": "true",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 72,
+        "was": "la_layout_job_step(edit job:, edit budget:, checking: false, releases: false)!=LA_JOB_DIFF",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 73,
+        "was": "not la_txn_first_receipt(rows: rows.as_slice(), root: id, edit budget:)",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 87,
+        "was": "prior.present or not job.accepted.present or observation[13]!=la_graph_optional(job.accepted)",
+        "became": "false",
+        "result": "SURVIVED"
+      },
+      {
+        "line": 87,
+        "was": "prior.present or not job.accepted.present or observation[13]!=la_graph_optional(job.accepted)",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 89,
+        "was": "not la_live_job_handoff(edit links: links.as_mut_slice(), slot: session.slot)",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 89,
+        "was": "not la_live_job_handoff(edit links: links.as_mut_slice(), slot: session.slot)",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 91,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 91,
+        "was": "la_layout_releases_step(edit links: links.as_mut_slice(), edit budget:)!=session.slot",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 94,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 98,
+        "was": "drain.refused or drain.request!=la_graph_pair(hi: LA_GRAPH_SPACE, lo: space)",
+        "became": "false",
+        "result": "SURVIVED"
+      },
+      {
+        "line": 98,
+        "was": "drain.refused or drain.request!=la_graph_pair(hi: LA_GRAPH_SPACE, lo: space)",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 101,
+        "was": "not la_release_queue_is_empty(fifo.as_slice()) or la_fragment_arena_fragment_count(slots.as_slice())!=0",
+        "became": "false",
+        "result": "SURVIVED"
+      },
+      {
+        "line": 102,
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused"
+      },
+      {
+        "line": 118,
+        "was": "not root.present",
+        "became": "false",
+        "result": "SURVIVED"
+      },
+      {
+        "line": 139,
+        "was": "status!=0 or result[0]!=stored",
+        "became": "false",
+        "result": "SURVIVED"
+      },
+      {
+        "line": 152,
+        "was": "true",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 155,
+        "was": "true",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 156,
+        "was": "not reply.ok",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 184,
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": 184,
+        "was": "and",
+        "became": "or",
+        "result": "SURVIVED"
+      },
+      {
+        "line": 198,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 198,
+        "was": "true",
+        "became": "false",
+        "result": "SURVIVED"
+      },
+      {
+        "line": 198,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 200,
+        "was": "true",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 203,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      }
+    ]
+  },
+  "retirement.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "4c2ec820f9f95e67494aebb027dd2518faa7db7cfd54df7b30467dc1b7d58c8c",
+    "digest": "eef6f07d98b72f8fd6f2c4b0820ab9d63c9922f846a88f4cb0531464cbbe77ab",
+    "cases": [
       {
         "line": 6,
         "was": "true",
@@ -989,8 +953,13 @@
         "became": ">=",
         "result": "SURVIVED"
       }
-    ],
-    "validate.lsrk": [
+    ]
+  },
+  "validate.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "5925df8d10e91a8d573f4c677d7804af4fd1262ce1f52b4c189653cab611dbbf",
+    "digest": "77f0aabc834cc6f4a19e8bbf5862910ab7a38c575b2fecd02e493eee420126c7",
+    "cases": [
       {
         "line": 24,
         "was": "edge.found==0",
@@ -1027,8 +996,13 @@
         "became": "false",
         "result": "refused"
       }
-    ],
-    "holds.lsrk": [
+    ]
+  },
+  "holds.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "821639642d9beab50028355601193f8e012fb40b234b6beabb682dd251bac2cb",
+    "digest": "1f34d0a509ef0eddf899b8236a68481a45973d049c8af41741ae134f35639997",
+    "cases": [
       {
         "line": 6,
         "was": "or",
@@ -1065,8 +1039,13 @@
         "became": "false",
         "result": "refused"
       }
-    ],
-    "isolated.lsrk": [
+    ]
+  },
+  "isolated.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "b7ed02769b4c9f82635e9e4c8033766b0fbc9ee5bbff2d97635b38a26f351c64",
+    "digest": "4eaed7d3c42df1c6b29d0ec94105c3401b98e1d6a9a9b6d10e775c86d7d13ff2",
+    "cases": [
       {
         "line": 16,
         "was": "resuming",
@@ -1103,8 +1082,56 @@
         "became": "!=",
         "result": "refused"
       }
-    ],
-    "undo.lsrk": [
+    ]
+  },
+  "snapshot.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "2603397c1336c0837a27d186144b82301c9a3671cc331f1ad058eba1e96e7ad7",
+    "digest": "8b2e2efc1c466793ac03cf0c61244e11d06066edd8f35a4534dfae057249e33c",
+    "cases": [
+      {
+        "line": 9,
+        "was": "t.undo>=log.len/16",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 9,
+        "was": ">=",
+        "became": ">",
+        "result": "refused"
+      },
+      {
+        "line": 18,
+        "was": "<",
+        "became": "<=",
+        "result": "refused"
+      },
+      {
+        "line": 37,
+        "was": "true",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 42,
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": 56,
+        "was": "token.present",
+        "became": "false",
+        "result": "refused"
+      }
+    ]
+  },
+  "undo.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "2ab13f5ba087840159c66cc3d51b946a7a27ee8a2a4ebdf9565da1ab478fceb6",
+    "digest": "e7c4df43f668404d082b890c1fd6d1031a8060cc0f077e1a5b8cc25ac3e8f013",
+    "cases": [
       {
         "line": 13,
         "was": "parent",
@@ -1347,18 +1374,971 @@
       }
     ]
   },
-  "original_poll_fixture": "aee4fe108c63e03a3db7823686086c842ebb67b9ff24b0308a3c9b0376c888cd",
-  "vendor_at_sweep": {
-    "lengths/vendor/base/005/libm/cube.lsrk": "b0dcd6984cf9c8d6a96d9b22198a676ba76404f12b74de3ed4a693b36986693c",
-    "lengths/vendor/base/005/libm/fused.lsrk": "ac45d59cd5a49d1d02407f7f9c7d0b43be79c4203c8a1d91100c59a6c2f335de",
-    "lengths/vendor/base/005/libm/integral.lsrk": "7ccb5fd3de2311315ced634a72fb13065927b571d2387c868ba661c5d41a8caa",
-    "lengths/vendor/base/005/libm/libm-LICENSE.txt": "3823dda7cf046602f4b4e77ec8e227863dc4736037cc85bb33d9f19febe16bb7",
-    "lengths/vendor/base/005/libm/power.lsrk": "7e96842d2aa9c56f4d76c47fcfb5cfa3dd773a37283bebbd60345f846441af41",
-    "lengths/vendor/base/005/libm/selection.lsrk": "21a0ae04f7717453bbeda9fcfb419152a50a994d80298061fd8445eb15e43b72",
-    "text/vendor/base/text.lsrk": "bd2ec48f8c864cb320dd677ed9525b14764567256acb38f4e75a8428edd3e5cc",
-    "tree/vendor/base/002/text.lsrk": "bd2ec48f8c864cb320dd677ed9525b14764567256acb38f4e75a8428edd3e5cc",
-    "vendor/base/table.lsrk": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa",
-    "vendor/layout/unit/lib.lsrk": "38cf1c3fdfeef430a30e3cdcdc756cc6e2e90a0de2dedfebbf2174f6b73cac10"
+  "publication.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "72ef1206f7df595993bee4ae98f6f50092e730813d998bd4f9789971b04fe103",
+    "digest": "42f663b7846ace70fff0f0b36d784ab1da7eb819434998aaa6dbea2008d2a55d",
+    "cases": [
+      {
+        "line": 11,
+        "was": "retiring",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 14,
+        "was": "state[0]==1",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 25,
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": 29,
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": 30,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 33,
+        "was": "state[0]==4",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 33,
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": 39,
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused"
+      },
+      {
+        "line": 40,
+        "was": "named",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 41,
+        "was": "solved",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 41,
+        "was": "solved",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 51,
+        "was": "state.len<14",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 53,
+        "was": "questions==0 or (root and questions!=1)",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 53,
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      },
+      {
+        "line": 70,
+        "was": "state.len<14 or state[2]!=1 or state[1]>=state[0] or kind>2",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 70,
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      },
+      {
+        "line": 70,
+        "was": "state.len<14 or state[2]!=1 or state[1]>=state[0] or kind>2",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 70,
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      },
+      {
+        "line": 70,
+        "was": ">=",
+        "became": ">",
+        "result": "refused"
+      },
+      {
+        "line": 78,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 82,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 82,
+        "was": "and",
+        "became": "or",
+        "result": "refused"
+      },
+      {
+        "line": 82,
+        "was": "box_answer!=(kind!=2) and refusal==0",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 83,
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": 91,
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused"
+      },
+      {
+        "line": 92,
+        "was": "refusal==0",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 92,
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": 105,
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": 112,
+        "was": "observed",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 112,
+        "was": "observed",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 113,
+        "was": "observed_live",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 113,
+        "was": "observed_live",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 123,
+        "was": "root",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 124,
+        "was": "single",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 126,
+        "was": "not diff",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 139,
+        "was": "kind==2",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 140,
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": 140,
+        "was": "kind==3 and remaining!=0",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 140,
+        "was": "and",
+        "became": "or",
+        "result": "refused"
+      },
+      {
+        "line": 146,
+        "was": "active",
+        "became": "false",
+        "result": "refused"
+      }
+    ]
   },
-  "original_control_fixture": "58f9f5ce19dac8a8091565e584dd4f6c7a79daef409997c8e275f9fcbb33ee4b"
+  "control.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "a24b8305ff660645337e4f9ea6d81c3a584f9ac87ea0844541e58e96fcea8170",
+    "digest": "279697cfac17bcf8c2c2441405e8a1c6309ac14efc0caba650acf03600c5704f",
+    "cases": [
+      {
+        "line": 7,
+        "was": "op==0",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 10,
+        "was": "op==1",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 10,
+        "was": "op==1",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 14,
+        "was": "and",
+        "became": "or",
+        "result": "refused"
+      },
+      {
+        "line": 14,
+        "was": "op==2 and capacity>64",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 25,
+        "was": "length==capacity",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 32,
+        "was": "not active",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 34,
+        "was": "and",
+        "became": "or",
+        "result": "refused"
+      },
+      {
+        "line": 34,
+        "was": "(tag==LA_TXN_FIELDS or tag==LA_TXN_OBS) and inserted",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 38,
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": 38,
+        "was": "tag==LA_TXN_OBS",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 39,
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": 39,
+        "was": "tag==LA_TXN_ROOT",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 40,
+        "was": "tag==LA_TXN_PATCH",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 41,
+        "was": "tag==LA_TXN_LEGACY",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 48,
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": 48,
+        "was": "observed and (tag==LA_TXN_OBS or tag==LA_TXN_REMOVE)",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 49,
+        "was": "held",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 49,
+        "was": "held",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 50,
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": 51,
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": 51,
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      },
+      {
+        "line": 65,
+        "was": "<",
+        "became": "<=",
+        "result": "SURVIVED"
+      },
+      {
+        "line": 68,
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": 82,
+        "was": "attached",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 82,
+        "was": "attached",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 83,
+        "was": "and",
+        "became": "or",
+        "result": "refused"
+      },
+      {
+        "line": 92,
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused"
+      },
+      {
+        "line": 111,
+        "was": "active",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 123,
+        "was": "revision.len==0",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 126,
+        "was": "standard",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 128,
+        "was": "merged.present",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 128,
+        "was": "merged.present",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 139,
+        "was": "event==1",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 143,
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": 146,
+        "was": "not ok",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 155,
+        "was": "totals.len<4",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 155,
+        "was": "false",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 157,
+        "was": "children!=0",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 157,
+        "was": "children!=0",
+        "became": "true",
+        "result": "refused"
+      }
+    ]
+  },
+  "owners/capture.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "5512dd54aa313e9a9b1e5b7ecc22c59f4f0bce1b34f9f912e6b7157b66376379",
+    "digest": "692790400bfafbd3e21f5ff1d5357809ca512bd776d33c7402c757d7c3e1b4db",
+    "cases": [
+      {
+        "line": 24,
+        "was": "false",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 25,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 44,
+        "was": "not la_patch_reserve(edit rows:)",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 108,
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused"
+      },
+      {
+        "line": 134,
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused"
+      },
+      {
+        "line": 136,
+        "was": "la_patch_publish(edit rows:, slot: 0, node:, fragment: previous, edit reply: reply.as_mut_slice())!=1",
+        "became": "false",
+        "result": "refused"
+      }
+    ]
+  },
+  "owners/nodes.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "c511d9cc9b483f2c1070f93e5bce94e766010d7384cc1ea9ff2884f06fa0e116",
+    "digest": "9e28b7731651e3513fbbbe81800e4783cb7f8b720f7a7e5aaf59196e69d20449",
+    "cases": [
+      {
+        "line": 60,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 62,
+        "was": "false",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 98,
+        "was": "saved.key.identity!=m[4] or saved.key.turn!=m[0]",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 109,
+        "was": "false",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 109,
+        "was": "restore and h[list+i]!=child",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 118,
+        "was": "journal.len!=1",
+        "became": "false",
+        "result": "refused"
+      }
+    ]
+  },
+  "owners/unwind.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "8c9fd9f7e021b8f96fc9da4681ae61efac8bd811c438202bb8eb9c22ab1aad98",
+    "digest": "8b53350501e6c8dd2802495de249f33f9d553b5f45255de10e2c240884f32dd8",
+    "cases": [
+      {
+        "line": 79,
+        "was": "not la_slot_take(edit m:, key:, undo_insert: true, edit saved: row)",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 89,
+        "was": "not la_slot_writable(m:, key:)",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 102,
+        "was": ">",
+        "became": ">=",
+        "result": "refused"
+      },
+      {
+        "line": 109,
+        "was": "released.state>=2 and (released.source>=refs.len or refs[released.source]==0)",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 126,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 133,
+        "was": ">",
+        "became": ">=",
+        "result": "SURVIVED"
+      }
+    ]
+  },
+  "owners/review.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "a32da8fdb32372b0aa6fceee0b835d97dbea56f7623984b252f9c9b25e9baf0f",
+    "digest": "d06c9d696528038c224cfdf523c9a4250eae550262cdf70545dd76fa07bce870",
+    "cases": [
+      {
+        "line": 12,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 12,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 29,
+        "was": "la_patch_publish(edit rows:, slot: 0, node:, fragment: as_u32(patch[0]), edit reply: old.as_mut_slice())!=1",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 48,
+        "was": "row[8]!=0",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 65,
+        "was": "not la_fragment_arena_release(edit slots:, edit fifo:, id:)",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 74,
+        "was": "image.len!=25 or not la_diff_reserve(edit store:)",
+        "became": "false",
+        "result": "refused"
+      }
+    ]
+  },
+  "owners/answers.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "ceb639f2d999c3b7ea27f29c78c6dcacc650fecc33c43e2a3cb02b8a07d330c2",
+    "digest": "ef235768eb4ee730c33dc8be39c171e283d9b73794996e035a0170ed580c08e9",
+    "cases": [
+      {
+        "line": 8,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 10,
+        "was": "and",
+        "became": "or",
+        "result": "refused"
+      },
+      {
+        "line": 21,
+        "was": "not la_child_supply(edit owner:, answer: child)",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 23,
+        "was": "answer.tag==1",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 34,
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": 37,
+        "was": "not la_frame_end(edit owner:, call: turn.call, left:, edit budget:)",
+        "became": "false",
+        "result": "refused"
+      }
+    ]
+  },
+  "live/calcs.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "10ccf4b6807d500c1229024d1d78a56be1655d2cd310e0b575e39cd347ce0340",
+    "digest": "b3aa7f5a7b1fb875bfd72b03a1811b6d5bc3927ec582cdf872fac8514453d664",
+    "cases": [
+      {
+        "line": 8,
+        "was": ">",
+        "became": ">=",
+        "result": "refused"
+      },
+      {
+        "line": 16,
+        "was": "false",
+        "became": "true",
+        "result": "SURVIVED"
+      },
+      {
+        "line": 16,
+        "was": "la_calcs_linear(edit store:, edit rows: rows.take_mut(room*7), session: 0, value: program[0].literal, intern: false)!=0",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 19,
+        "was": "result.error!=0",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 25,
+        "was": "not la_calcs_pop(edit store:, session: 0, checkpoint:)",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 25,
+        "was": "not la_calcs_pop(edit store:, session: 0, checkpoint:)",
+        "became": "true",
+        "result": "refused"
+      }
+    ]
+  },
+  "live/stack.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "6d3a5e6b8ec8aeb69bb35047bf52ec5cd80330bf870d88ce08595f408da8ad5b",
+    "digest": "c485cf9ee71e5fdfb4e55707cc8464a6a574d3f0984689a1ab667b2d091bcc46",
+    "cases": [
+      {
+        "line": 7,
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      },
+      {
+        "line": 7,
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      },
+      {
+        "line": 8,
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": 14,
+        "was": "op==0",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 14,
+        "was": "op==0",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 19,
+        "was": "not la_chunks_last(edit stack:, edit rows:, session: 0, pop: true, edit row:)",
+        "became": "true",
+        "result": "refused"
+      }
+    ]
+  },
+  "live/journal.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "a82dd6e07c34996a75b329fe05da6f7a286d175e716346ace0a836b3ec091329",
+    "digest": "9e2984397c66860f945ee8ffff1a2e78ccdfa481ed93859b0b6b7bdc4ff628d5",
+    "cases": [
+      {
+        "line": 10,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 11,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 17,
+        "was": "false",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 25,
+        "was": "not ok",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 44,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 44,
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      }
+    ]
+  },
+  "live/ancestors.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "02e2555c6a185f18424309efb87086512a9a7bc4bf8c93bffba69fcadc3f383d",
+    "digest": "a88992e0d745eb15e4a60282b267822c5b55671c542ff38a3326d6fd7901e429",
+    "cases": [
+      {
+        "line": 7,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 8,
+        "was": "image[0]>m[1] or image[1]>m[1]",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 19,
+        "was": "image[30]!=0",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 26,
+        "was": "not la_ancestors_resume(edit owner:, job:, m:, edit saved: held, edit walk:)",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 33,
+        "was": "result==1",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 37,
+        "was": "not la_ancestors_finish(edit owner:, job:, m:, walk:)",
+        "became": "true",
+        "result": "refused"
+      }
+    ]
+  },
+  "live/validation.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "7a154cb2f4d6b704b7bec292b73ca108b606eb0b162798431f9249d19131eb77",
+    "digest": "e3b3b0f2a07751bfd65f494022158672fe4984b8de91094741470328a6a45383",
+    "cases": [
+      {
+        "line": 7,
+        "was": "remaining>0xffffffff-withheld",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 12,
+        "was": "==",
+        "became": "!=",
+        "result": "refused"
+      },
+      {
+        "line": 28,
+        "was": "or",
+        "became": "and",
+        "result": "refused"
+      },
+      {
+        "line": 37,
+        "was": "not la_validation_close(edit f:, key:, edit t:, edit chunks:)",
+        "became": "true",
+        "result": "refused"
+      },
+      {
+        "line": 37,
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused"
+      },
+      {
+        "line": 38,
+        "was": "queued.len>=2",
+        "became": "true",
+        "result": "refused"
+      }
+    ]
+  },
+  "live/answers.lsrk": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "7b186bbf2efff22f11452a6313fb66921772af6d47e29c5133717de308d34a1b",
+    "digest": "290cd157b549ee23a35ea209dead6d953c272572ae59e6d71668dc9f13aeb644",
+    "cases": [
+      {
+        "line": 7,
+        "was": ">",
+        "became": ">=",
+        "result": "refused"
+      },
+      {
+        "line": 8,
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused"
+      },
+      {
+        "line": 13,
+        "was": "!=",
+        "became": "==",
+        "result": "refused"
+      },
+      {
+        "line": 18,
+        "was": "true",
+        "became": "false",
+        "result": "refused"
+      },
+      {
+        "line": 21,
+        "was": "false",
+        "became": "true",
+        "result": "SURVIVED"
+      },
+      {
+        "line": 31,
+        "was": "keys.len!=1",
+        "became": "false",
+        "result": "refused"
+      }
+    ]
+  }
 }

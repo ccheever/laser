@@ -1,0 +1,42 @@
+2b5acf5a9b54fa89b4c69a6ec6f3fc8b79eebcdf0e68576f99544ca8fb4df1c4
+file	line	class	was	became	result	seconds	source
+finite.lsrk	5	1	tag==0	false	refused	2	if tag==0: return true
+finite.lsrk	5	1	tag==0	true	refused	2	if tag==0: return true
+finite.lsrk	5	1	==	!=	refused	2	if tag==0: return true
+finite.lsrk	5	1	true	false	refused	2	if tag==0: return true
+finite.lsrk	6	1	==	!=	refused	2	if tag==1: return (a&0x7fffffffffffffff)<0x7ff0000000000000
+finite.lsrk	6	1	tag==1	false	refused	2	if tag==1: return (a&0x7fffffffffffffff)<0x7ff0000000000000
+finite.lsrk	6	1	tag==1	true	refused	2	if tag==1: return (a&0x7fffffffffffffff)<0x7ff0000000000000
+finite.lsrk	6	1	<	<=	refused	2	if tag==1: return (a&0x7fffffffffffffff)<0x7ff0000000000000
+finite.lsrk	6	2	&	|	refused	3	if tag==1: return (a&0x7fffffffffffffff)<0x7ff0000000000000
+finite.lsrk	7	1	tag==2	true	refused	2	if tag==2: return ks_rows_single(as_u32(a)) and ks_rows_single(as_u32(b))
+finite.lsrk	7	1	==	!=	refused	2	if tag==2: return ks_rows_single(as_u32(a)) and ks_rows_single(as_u32(b))
+finite.lsrk	7	1	tag==2	false	refused	2	if tag==2: return ks_rows_single(as_u32(a)) and ks_rows_single(as_u32(b))
+finite.lsrk	7	1	and	or	refused	2	if tag==2: return ks_rows_single(as_u32(a)) and ks_rows_single(as_u32(b))
+finite.lsrk	8	1	==	!=	refused	2	if tag==3:
+finite.lsrk	8	1	tag==3	false	refused	2	if tag==3:
+finite.lsrk	8	1	tag==3	true	refused	2	if tag==3:
+finite.lsrk	9	1	<	<=	refused	0	for i in 0..<lanes.len:
+finite.lsrk	10	1	not ks_rows_single(f32_to_bits(lanes[i]))	false	refused	2	if not ks_rows_single(f32_to_bits(lanes[i])): return false
+finite.lsrk	10	1	not	(removed)	refused	2	if not ks_rows_single(f32_to_bits(lanes[i])): return false
+finite.lsrk	10	1	not ks_rows_single(f32_to_bits(lanes[i]))	true	refused	2	if not ks_rows_single(f32_to_bits(lanes[i])): return false
+finite.lsrk	10	1	false	true	refused	2	if not ks_rows_single(f32_to_bits(lanes[i])): return false
+finite.lsrk	11	1	true	false	refused	2	return true
+finite.lsrk	12	1	<=	<	refused	2	if tag<=13: return child
+finite.lsrk	12	1	tag<=13	false	refused	2	if tag<=13: return child
+finite.lsrk	12	1	tag<=13	true	refused	2	if tag<=13: return child
+finite.lsrk	13	1	false	true	refused	2	return false
+finite.lsrk	16	1	<	<=	refused	2	return (bits&0x7fffffff)<0x7f800000
+finite.lsrk	16	2	&	|	refused	3	return (bits&0x7fffffff)<0x7f800000
+finite.lsrk	21	1	words.len!=4	true	refused	2	if words.len!=4: return 257
+finite.lsrk	21	1	words.len!=4	false	refused	2	if words.len!=4: return 257
+finite.lsrk	21	1	!=	==	refused	2	if words.len!=4: return 257
+finite.lsrk	21	3	257	258	refused	2	if words.len!=4: return 257
+finite.lsrk	24	1	<	<=	refused	0	for slot in 0..<256:
+finite.lsrk	25	1	id>=256	false	refused	2	if id>=256: break
+finite.lsrk	25	1	id>=256	true	refused	2	if id>=256: break
+finite.lsrk	25	1	>=	>	SURVIVED	2	if id>=256: break
+finite.lsrk	26	1	slot<ids.len	true	refused	3	if slot<ids.len: ids[slot]=as_u8(id)
+finite.lsrk	26	1	<	<=	refused	2	if slot<ids.len: ids[slot]=as_u8(id)
+finite.lsrk	26	1	slot<ids.len	false	refused	2	if slot<ids.len: ids[slot]=as_u8(id)
+finite.lsrk	28	2	+	-	refused	3	id=sc_next(words:,start: id+1)

@@ -1,4 +1,22 @@
 fn forma_export_probe(op: u32,s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if op==36: return forma_ex_literal_probe(s:,edit dst:)
+	if op==35: return forma_ex_proposal_probe(s:,edit dst:)
+	if op==34: return forma_export_byte_colour(s:,edit dst:)
+	if op==33: return forma_ex_narrow_probe(s:,x:,edit dst:)
+	if op==31 or op==32: return forma_ex_op_probe(s:,op:,edit dst:)
+	if op==30: return forma_ex_value_probe(s:,edit dst:)
+	if op>=27 and op<=29: return forma_ex_proposals(op:,s:,x:,edit dst:)
+	if op==26: return forma_export_rendered(s:,edit dst:)
+	if op==25: return forma_ex_read_probe(s:,edit dst:)
+	if op==24: return forma_export_token(s:,edit dst:)
+	if op==23: return forma_export_dtcg(s:,edit dst:)
+	if op==21: return forma_export_colour(s:,edit dst:)
+	if op==22:
+		if dst.len<1: return FORMA_SHORT
+		dst[0]=0
+		if forma_export_reads(s:,css: x): dst[0]=1
+		return 1
+	if op==19 or op==20: return forma_ex_document_probe(s:,op:,edit dst:)
 	if op>=16 and op<=18: return forma_ex_mark_probe(op:,s:,edit dst:)
 	if op==14 or op==15: return forma_ex_batch_probe(op:,s:,x:,edit dst:)
 	if op==9: return forma_export_read_css(s:,edit dst:)
@@ -13,7 +31,7 @@ fn forma_export_probe(op: u32,s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
 		dst[0]=0
 		if yes: dst[0]=1
 		return 1
-	if op==7: return forma_export_baseline(s:,rows: x,edit dst:)
+	if op==7: return forma_ex_retained(s:,rows: x,edit dst:)
 	if op==4: return forma_export_sides(s:,dial: x[0]!=0,edit dst:)
 	if op==5: return forma_export_contexts(s:,tuple: as_u32(x[0]),side: as_u32(x[1]),edit dst:)
 	if op==6: return forma_write(edit dst:,pos: 0,v: forma_export_branch(s:,dark: x[0]!=0))
@@ -40,7 +58,7 @@ fn forma_export_probe(op: u32,s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
 
 fn forma_export_replay(data: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	var dst: FixedArray[u8,4096]=fixed_new()
+	var dst: FixedArray[u8,32768]=fixed_new()
 	var i: u32=0
 	while i<data.len:
 		let op=data.read_u32_le(i)

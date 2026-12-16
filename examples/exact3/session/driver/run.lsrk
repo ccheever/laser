@@ -1,7 +1,7 @@
-from "../types.lsrk" import SesRequest, SesCompletion, SesTestResult, SesHit
+from "../types.lsrk" import SesRequest, SesCompletion, SesHit
 from "../shared/hits.lsrk" import ses_hit_append, ses_hit_next
 from "vendor/base/text.lsrk" import base_validate, base_find, base_scalar, base_compare, base_whitespace
-from "vendor/base/number.lsrk" import base_float, base_display
+from "vendor/base/number.lsrk" import base_float, base_display, base_digits
 
 // Operation 0 finishes. 1 creates a directory, 2 starts, 3 connects,
 // 4 drives and reads, 5 closes, 6 joins, 7 releases the directory.
@@ -104,12 +104,19 @@ pub fn ses_driver_declared(name, names: Slice[u8], ends: Slice[u32]) -> bool:
 		start=end
 	return false
 
-pub fn ses_driver_publish(assertions, unmet, errors, hits: u32, refused: bool, asks: u64) -> SesTestResult:
+// Counts in the Rust result are usize and may span several loans.
+pub record SesDriverTotals:
+	assertions: u64
+	failures: u64
+	hits: u64
+	carrier_asks: u64
+
+pub fn ses_driver_publish(assertions, unmet, errors, hits: u64, refused: bool, asks: u64) -> SesDriverTotals:
 	var failures=unmet+errors
 	if refused: failures+=1
-	return SesTestResult(assertions:, failures:, hits:, carrier_asks: asks)
+	return SesDriverTotals(assertions:, failures:, hits:, carrier_asks: asks)
 
-pub fn ses_driver_failure(index, unmet, errors: u32) -> u32:
+pub fn ses_driver_failure(index, unmet, errors: u64) -> u32:
 	if index<unmet: return 0
 	if index-unmet<errors: return 1
 	return 2

@@ -19,9 +19,10 @@ pub fn cl_theme_role_rows(mode: u32, pool: Slice[u8], ends: Slice[u32], edit sel
     if mode==2:
       if cl_roles_add(edit roles:, edit data:, generation: 1, span: i, name:, edit dst: buf.as_mut_slice())==0xffffffffffffffff: return CL_NONE
       continue
-    let answer=cl_theme_role_named(name:, edit dst: buf.as_mut_slice())
-    if answer==0xffffffffffffffff: return CL_NONE
-    if as_u32(answer>>32)==CL_NONE: continue
+    if not cl_text(name): return CL_NONE
+    let answer=cl_params_ks_ks_theme_role_named(name:, edit dst: buf.as_mut_slice())
+    if answer==0xffffffffffffffff: continue
+    if as_u32(answer)>buf.as_slice().len: return CL_NONE
     let row=buf.as_slice().take(as_u32(answer))
     if mode==0:
       if cl_same(a: name,b: row): continue

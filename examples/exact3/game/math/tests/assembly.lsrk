@@ -1,0 +1,66 @@
+// Offsets in the original Rust texts, in the contiguous K pool.
+pub fn test_gm_pack() -> bool:
+	var outbuf: FixedArray[u8, 4096]=fixed_new()
+	outbuf[3971]=99
+	let t=gm_shader_set(edit dst: outbuf.as_mut_slice())
+	if t.mix.start!=0 or t.mix.end!=966 or t.sampling.start!=966 or t.sampling.end!=3536: return false
+	if t.pose.start!=3536 or t.pose.end!=3865 or t.ramp.start!=3865 or t.ramp.end!=3971: return false
+	if t.track.start!=0 or t.track.end!=3536 or outbuf[3971]!=99: return false
+	let view=outbuf.as_slice()
+	return view.eq_at(0,GM_TEXTURE_BYTES)
+
+pub fn test_gm_part_limit() -> bool:
+	var src: FixedArray[u8, 4097]=fixed_new()
+	var outbuf: FixedArray[u8, 4096]=fixed_new()
+	let full=gm_part(total: 1, src: src.as_slice(), write: false, edit dst: outbuf.as_mut_slice())
+	if full.status!=0 or full.at!=4096 or full.size!=4097: return false
+	src[4094]=0xe2
+	src[4095]=0x82
+	src[4096]=0xac
+	outbuf[4094]=7
+	let split=gm_part(total: 4294967295, src: src.as_slice(), write: true, edit dst: outbuf.as_mut_slice())
+	if split.status!=0 or split.at!=4094 or split.size!=4294971389 or outbuf[4094]!=7: return false
+	let rest=gm_part(total: split.size, src: src.as_slice().tail(4094), write: true, edit dst: outbuf.as_mut_slice())
+	if rest.status!=0 or rest.at!=3 or rest.size!=4294971392 or outbuf[2]!=0xac: return false
+	src[4094]=0
+	src[4095]=0xc2
+	src[4096]=0xa2
+	let odd=gm_part(total: 8, src: src.as_slice(), write: false, edit dst: outbuf.as_mut_slice())
+	if odd.status!=0 or odd.at!=4095 or odd.size!=4103: return false
+	for i in 1..<4097:
+		src[i]=128
+	let bad=gm_part(total: 8, src: src.as_slice(), write: false, edit dst: outbuf.as_mut_slice())
+	if bad.status!=1 or bad.size!=8 or bad.at!=0: return false
+	src[0]=128
+	let none=gm_part(total: 8, src: src.as_slice(), write: false, edit dst: outbuf.as_mut_slice())
+	return none.status==1 and none.size==8 and none.at==0
+
+pub fn test_gm_part_exact() -> bool:
+	var src: FixedArray[u8, 4096]=fixed_new()
+	var outbuf: FixedArray[u8, 4096]=fixed_new()
+	src[4095]=101
+	let full=gm_part(total: 0, src: src.as_slice(), write: true, edit dst: outbuf.as_mut_slice())
+	if full.status!=0 or full.at!=4096 or full.size!=4096 or outbuf[4095]!=101: return false
+	let empty=gm_part(total: 0, src: b"", write: false, edit dst: outbuf.as_mut_slice())
+	return empty.status==0 and empty.at==0 and empty.size==0
+
+pub fn test_gm_part_short() -> bool:
+	var dst: FixedArray[u8, 2]=fixed_new()
+	dst[0]=9
+	let len=gm_part(total: 4, src: b"abc", write: false, edit dst: dst.as_mut_slice())
+	if len.status!=0 or len.size!=7 or len.at!=3 or dst[0]!=9: return false
+	let short=gm_part(total: 4, src: b"abc", write: true, edit dst: dst.as_mut_slice())
+	if short.status!=4 or short.size!=4 or short.at!=0 or dst[0]!=9: return false
+	let bad=gm_part(total: 4, src: b"\x80", write: false, edit dst: dst.as_mut_slice())
+	if bad.status!=1 or bad.size!=4 or bad.at!=0 or dst[0]!=9: return false
+	let ok=gm_part(total: 4, src: b"ok", write: true, edit dst: dst.as_mut_slice())
+	return ok.status==0 and ok.at==2 and ok.size==6 and dst[0]==111 and dst[1]==107
+
+pub fn test_gm_stream_total() -> bool:
+	var buf: FixedArray[u8, 8]=fixed_new()
+	let zero=GMWindow(history: 0, digits: 0, hex: 0, started: 0, used: 0, status: 0)
+	let start=GMStream(cursor: zero, total: 4294967295)
+	let a=gm_stream(state: start, text: b" 1u3", last: false, write: false, edit dst: buf.as_mut_slice())
+	if a.cursor.status!=0 or a.total!=4294967296: return false
+	let b=gm_stream(state: a, text: b"32", last: true, write: true, edit dst: buf.as_mut_slice())
+	return b.cursor.status==0 and b.total==4294967298 and buf[0]==49 and buf[1]==117

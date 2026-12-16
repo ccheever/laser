@@ -44,7 +44,7 @@ def delivery(source, folder):
     return consumer(body,fields,module="exchange.lsrk")
 
 def portable():
-    return join()+shared(LINE_SERVICES)+"".join(Path("oracle",p+".lsrk").read_text() for p in ("shape_abi","line_abi","adapter_ops"))
+    return join()+shared(LINE_SERVICES)+"".join(Path("oracle",p+".lsrk").read_text() for p in ("shape_abi","line_abi","adapter_ops","span","paged"))
 
 def bridge():
     return delivery(portable(), OUT)
@@ -92,6 +92,8 @@ def words(row):
 def replay(data):
     from replay import records
     src=Path("oracle/replay.lsrk").read_text()+Path("oracle/records.lsrk").read_text()
+    src+=Path("oracle/paged_tests.lsrk").read_text()
+    src+=Path("oracle/span_tests.lsrk").read_text()
     src+=Path("oracle/audit.lsrk").read_text()+shared(LINE_SERVICES,"_tests")
     di=bi=0
     for i,line in enumerate(data.splitlines()):
@@ -244,6 +246,9 @@ def main():
     e["rung2"]["wasm_vectors"]=count
     e["rung2"]["vectors_sha256"]=sha256(data.encode()).hexdigest()
     e["rung2"]["line_vectors"]=data.count('{"data"')
+    from sweeps import verify
+    e["rung2"]["sweep_records"]=verify()
+    e["rung2"]["commands"].append("oracle/sweeps.py checks kmutate reports and input hashes")
     joined=join()
     for group in ("lengths","lists","tree","graph"):
         directory=API/group
@@ -261,6 +266,7 @@ def main():
                     "rustc --test oracle/refusals.rs against stock and overlay debug libraries",
                     "oracle/wide.rs compares both libraries to the stock full-width fixtures",
                     "oracle/dispatch.rs compares stock and overlay with successful ABI returns traced and perturbed per entry",
+                    "oracle/runtime_metrics.rs compares traced stock and overlay metric bits on runtime inputs",
                     "oracle/large.rs compares stock and overlay on UTF-8 windows and 430 MB Debug",
                     "relink oracle/check.rs against the release overlay and compare all public vectors"],
         "suites":integrated(),

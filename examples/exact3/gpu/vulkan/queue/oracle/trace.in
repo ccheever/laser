@@ -1,0 +1,43 @@
+// Each tuple was observed at the Rust boundary, including the request
+// target and the raw answer. A missing or repeated request fails replay.
+extern crate bridge as engine;
+use std::{cell::{Cell,RefCell},collections::BTreeMap,rc::Rc,time::Duration};
+use ash::vk;
+use exact_gpu_device::SurfaceId;
+type Events=Rc<RefCell<Vec<u64>>>;
+
+fn effect(events:&Events, op:u64, target:u64, raw:u64, value:u64)->Result<(),vk::Result>{
+    events.borrow_mut().extend([op,target,raw,value]);
+    if raw==0 {Ok(())} else {Err(vk::Result::from_raw(raw as i32))}
+}
+
+macro_rules! trace {
+    ($name:ident,$size:expr,$call:ident) => {
+        pub fn $name(q:&mut [u64])->Result<u32,engine::LaserError> {
+            let (state,events)=q.split_at_mut($size);
+            for event in events.chunks_exact(4) {
+                if engine::$call(state)?!=1 || state[2]!=event[0] || state[7]!=event[1] {
+                    return Ok(999);
+                }
+                state[3]=state[0];
+                state[4]=state[1];
+                state[5]=event[2];
+                state[6]=event[3];
+            }
+            engine::$call(state)
+        }
+    }
+}
+
+macro_rules! compare_trace {
+    ($call:ident,$input:expr,$after:expr,$events:expr,$status:expr) => {{
+        let mut initial=$input.to_vec();
+        let mut terminal=$after.to_vec();
+        let events=$events.borrow();
+        terminal[1]+=(events.len()/4) as u64;
+        terminal[2]=u32::MAX as u64;
+        initial.extend_from_slice(&events);
+        terminal.extend_from_slice(&events);
+        compare!($call,initial,terminal,$status);
+    }}
+}

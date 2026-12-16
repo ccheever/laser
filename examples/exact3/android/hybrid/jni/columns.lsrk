@@ -1,0 +1,35 @@
+// One row per Java string field. A zero kind is unsigned decimal,
+// one borrows the formatted payload or target name for this call.
+pub record AhJniColumn:
+	kind: u64
+	value: u64
+
+fn ah_plan_columns(edit rows: Slice[AhJniColumn],action: bool,node,wire: u64) -> u32:
+	requires rows.len>=3
+	rows[0]=AhJniColumn(kind:0,value:node)
+	let text=AhJniColumn(kind:1,value:0)
+	if action:
+		rows[1]=text
+		return 2
+	rows[1]=AhJniColumn(kind:0,value:wire)
+	rows[2]=text
+	return 3
+
+@export_abi
+pub fn ah_jni_columns(action: bool,node,wire: u64,edit dst: Slice[u64]) -> u32:
+	var rows: FixedArray[AhJniColumn,3]=fixed_new()
+	let n=ah_plan_columns(edit rows:rows.as_mut_slice(),action:,node:,wire:)
+	if dst.len<n*2: return 0
+	for i in 0..<n:
+		dst[i*2]=rows[i].kind
+		dst[i*2+1]=rows[i].value
+	return n
+
+// JNI long[] and the provider's u64 slice have identical bit patterns.
+// Request the length first, then lend exactly the region the VM can fill.
+@export_abi
+pub fn ah_jni_hits(present,queried: bool,n: i32) -> u32:
+	if not present: return 0
+	if not queried: return 0xffffffff
+	if n<0: return 0
+	return as_u32(n)

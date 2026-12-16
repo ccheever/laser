@@ -6,7 +6,7 @@ def check(g):
     s=g.S
     adapter=Path("oracle/adapter/limits.in").read_text()+Path("oracle/adapter/scan.in").read_text()
     methods=Path("oracle/adapter/image.in").read_text()+Path("oracle/adapter/select.in").read_text()
-    entries=sorted(set(re.findall(r"(?:k|bridge)::(gv_\w+)\(",adapter+methods+Path("oracle/adapter/pipeline.in").read_text())))
+    entries=sorted(set(re.findall(r"(?:k|bridge)::(gv_\w+)\(",adapter+methods+Path("oracle/adapter/view.in").read_text()+Path("oracle/adapter/pipeline.in").read_text())))
     code=Path("oracle/extended.in").read_text().split("use limits::*;")[0].replace("../src/","gpu/vulkan/src/")
     host=Path("oracle/host.in").read_text()
     code+=host[host.index("mod trace"):host.index("mod present")]
@@ -19,6 +19,10 @@ def check(g):
         code+=f'''
         pub fn {name}(q:&mut [u64])->Result<u32,()> {{
             if "{name}"=="gv_admission_select" {{println!("descriptor {{:?}}",q);}}
+            if std::env::var("GV_SKIP").as_deref()==Ok("{name}"){{
+                eprintln!("skipped {name}");
+                return Ok(0)
+            }}
             let answer=laser_bridge::{name}(q).unwrap();
             if std::env::var("GV_ALTER").as_deref()==Ok("{name}"){{
                 eprintln!("changed {name}");
@@ -58,6 +62,8 @@ def check(g):
         extra.append(["gv_admission_select",before,after,code])
     assert extra==[json.loads(line) for line in Path("oracle/refusals").read_text().splitlines()]
     for entry in entries:
+        g.run([s/"live"],"omit-"+entry,(101,),{"GV_SKIP":entry})
+        assert "skipped "+entry in (s/("omit-"+entry+".log")).read_text()
         g.run([s/"live"],"alter-"+entry,(101,),{"GV_ALTER":entry})
         assert "changed "+entry in (s/("alter-"+entry+".log")).read_text()
     assert entries

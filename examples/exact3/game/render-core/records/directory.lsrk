@@ -1,0 +1,128 @@
+// Only the live store owns these rows. Instance bytes are borrowed by
+// slot from the producer's canonical owner. Never order by slot or offset.
+pub record RcRecordKey:
+	scope: u64
+	kind: u32
+	first: u32
+	second: u32
+	part: u32
+	slot: u32
+
+pub record RcKeySearch:
+	lo: u32
+	hi: u32
+	slot: u32
+	code: u32
+	visits: u32
+
+fn rc_key_order(a,b: RcRecordKey) -> u32:
+	if a.scope<b.scope: return 1
+	if a.scope>b.scope: return 3
+	if a.kind<b.kind: return 1
+	if a.kind>b.kind: return 3
+	if a.first<b.first: return 1
+	if a.first>b.first: return 3
+	if a.second<b.second: return 1
+	if a.second>b.second: return 3
+	return 2
+
+// Borrow equally sized windows except at the end of one or both keys.
+// A common, non-final window requests the next pair of byte loans.
+fn rc_key_bytes(a,b: Slice[u8], left_more,right_more: bool) -> u32:
+	facets no_gc, fuel
+	for i in 0..<a.len:
+		if i>=b.len: return 3
+		if a[i]<b[i]: return 1
+		if a[i]>b[i]: return 3
+	if a.len<b.len: return 1
+	if left_more:
+		if right_more: return 0
+		return 3
+	if right_more: return 1
+	return 2
+
+// A search starts with the zero cursor. Code 1 asks for a byte comparison,
+// 2 is a hit, 3 the insertion point and 4 a stale or malformed cursor.
+@export_abi
+pub fn rc_key_search(rows: Slice[RcRecordKey], key: RcRecordKey, cursor: RcKeySearch, left,right: Slice[u8], left_more,right_more: bool) -> RcKeySearch:
+	facets no_gc, fuel
+	var s=cursor
+	var resume=s.code==1
+	if not resume: s=RcKeySearch(lo: 0,hi: rows.len,slot: 0,code: 0,visits: 0)
+	s.code=4
+	if s.hi>rows.len: return s
+	while s.lo<s.hi:
+		let mid=s.lo+(s.hi-s.lo)/2
+		let row=rows[mid]
+		var order=rc_key_order(a: row,b: key)
+		if resume:
+			if row.slot!=s.slot: return s
+			order=rc_key_bytes(a: left,b: right,left_more:,right_more:)
+			if order==0:
+				s.code=1
+				return s
+			resume=false
+		else:
+			s.visits+=1
+			if order==2 and row.kind==1:
+				s.slot=row.slot
+				s.code=1
+				return s
+		if order==2:
+			if row.part==key.part:
+				s.lo=mid
+				s.slot=row.slot
+				s.code=2
+				return s
+			order=3
+			if row.part<key.part: order=1
+		if order==1: s.lo=mid+1
+		else: s.hi=mid
+	s.code=3
+	return s
+
+// An insert borrows the existing prefix plus one initialized spare row.
+// A removal borrows just the live prefix. No mutation on a stale slot.
+@export_abi
+pub fn rc_key_splice(edit rows: Slice[RcRecordKey], pos: RcKeySearch, key: RcRecordKey) -> bool:
+	facets no_gc, fuel
+	if pos.lo>=rows.len: return false
+	if pos.code==3:
+		var at=rows.len-1
+		while at>pos.lo:
+			rows[at]=rows[at-1]
+			at-=1
+		rows[at]=key
+		return true
+	if pos.code!=2 or rows[pos.lo].slot!=pos.slot: return false
+	for i in pos.lo+1..<rows.len:
+		rows[i-1]=rows[i]
+	return true
+
+pub record RcKeySpan:
+	start: u32
+	end: u32
+	visits: u32
+
+// Visit a single contiguous scope and charge the first nonmatching key.
+// The seeded development path pays for walking the entire directory.
+@export_abi
+pub fn rc_key_span(rows: Slice[RcRecordKey], scope: u64, walk: bool) -> RcKeySpan:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=rows.len
+	if not walk:
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			if rows[mid].scope<scope: lo=mid+1
+			else: hi=mid
+	var span=RcKeySpan(start: lo,end: lo,visits: 0)
+	for i in lo..<rows.len:
+		span.visits+=1
+		if rows[i].scope==scope:
+			span.end=i+1
+		else:
+			if not walk: break
+			if rows[i].scope<scope: span.start=i+1
+	if span.end<span.start: span.end=span.start
+	return span

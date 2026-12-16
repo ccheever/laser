@@ -1,0 +1,40 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "files": {
+    "build.py": "0c012f055ff4c645baeacc5be84bf4ac4a272c8191152a343d65fb3d4fd0c457",
+    "fault_run.py": "a3f60bb8b763dbacc0238b4a1edff15ec42081490419e0daaa5cab813d3101a0",
+    "frames.xz": "2a71922d64eb9daab74c2089b67038fade8651317dc2c6860db005ed511585ae",
+    "inputs.xz": "62b3c3bcfe6454967556a24f94c24d0c30120a80feb6fcc92544dd67b801179f",
+    "owners": "3578559d1d7b2c2875ec426dedbc3c306ae8779867fc0b52f7f7a3b5fec01c23",
+    "probes.py": "015826ca0b2a4d040ded36e8c7f7bec174f80081333c80667fc6ebc496f1d23b",
+    "replay.lsrk": "7b6ce3d01717b177dbcc6b865229d41148b0c4a0100b6a1c80bd48fea2b76475",
+    "replay.py": "8241ffe3875efb7e1e7d002049920131f102f2dfe8bf170d1e0cfb4796c3d591",
+    "tests": "9f9d980fa357f9cfb37d178ae4c5539a787467e56931c43997d10bfd6f7f5924",
+    "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+  },
+  "command": [
+    "kmutate",
+    "replay.lsrk",
+    "--root",
+    ".",
+    "--jobs",
+    "2",
+    "--max",
+    "40",
+    "--seed",
+    "1",
+    "--timeout",
+    "60",
+    "--fast",
+    "if [ -n \"$CORPUS_ENV\" ]; then . \"$CORPUS_ENV\" || exit 1; fi; cat owners replay.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+    "--run",
+    "if [ -n \"$CORPUS_ENV\" ]; then . \"$CORPUS_ENV\" || exit 1; fi; cat owners replay.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+    "--out",
+    "../mutants.tsv"
+  ],
+  "inputs_sha256": "b5269ef6efc3731f810d16d589c24c345b42143dd2b1fab880e54cb2038d292a",
+  "seeded": 40,
+  "refused": 40,
+  "fast_refused": 40,
+  "full_runs": 0
+}

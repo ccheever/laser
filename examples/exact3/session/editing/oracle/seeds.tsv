@@ -163,3 +163,72 @@ if index>=as_u64(size): return 0	if index>=as_u64(size): return 1
 if code==0 or code==18446744073709551615: return code	if code==0 or code==18446744073709551615: return 0
 if ses_index_same(left: file,right: path):	if false:
 position[3]=range.column	position[3]=range.line
+if fresh: return 1	if fresh: return 0
+if design: return 2	if design: return 0
+return 4294967299	return 3
+if previous==3:	if previous==0:
+if previous==1 or previous==2:	if previous==1:
+if failed: return 4	if failed: return 6
+if previous==4 and failed: return 5	if previous==4 and failed: return 6
+if not resolved or not mapped or not called: return 1	if not resolved or not mapped: return 1
+if not named or not bound: return 1	if not named: return 1
+if not mapped: return 0	if not mapped: return 1
+line: last,col: end_col	line: line,col: end_col
+stack[i]=roots-1-(i-members)	stack[i]=i
+stack[top+i]=first+(size-1-i)	stack[top+i]=first+i
+if node>=end or edges[node*2]!=end	if node>end or edges[node*2]!=end
+if f<g: return -1	if f<g: return 1
+if order==0: return as_i64(mid)+1	if order==0: return as_i64(mid)
+if count>0: job[0]=2	if count>0: job[0]=3
+if slot+1==count: job[0]=3	if slot+1==count: job[0]=2
+if not ok: job[0]=6	if not ok: job[0]=4
+entry=ses_edit_copy(s: b"/",at: entry,edit dst:)	entry=ses_edit_copy(s: b"_",at: entry,edit dst:)
+let tail=before.len-stop	let tail=before.len-start
+col=extent[2]	col=extent[1]
+if not after.eq_at(0,before.take(start)) or	if not after.eq_at(0,before.take(start)) and
+if f64_from_bits(x)!=f64_from_bits(y): return false	if x!=y: return false
+if x!=y: return false	if x==y: return false
+if tag!=right[2*i] or tag>2: return false	if tag>2: return false
+if used<a.len and (a[used]&192)==128: return false	if false: return false
+if ks_role_css(name): roles[n]=1	if false: roles[n]=1
+if (result>>32)!=0: return 0	if false: return 0
+if not enabled: return 0	if not enabled: return 1
+compile edit preflight	compile preflight
+if not accepted: return 0	if not accepted: return 1
+if op==4 and row[9]==0 and row[14]!=0: return 5	if op==4 and row[9]!=0 and row[14]!=0: return 5
+if sent<count: return (as_u64(sent)<<32)|1	if sent<count: return 1
+if sent!=count or not design: return 0	if sent!=count and not design: return 0
+if excluded[i]>1: return -2	if excluded[i]>2: return -2
+if count>kept.len: return -1	if count>=kept.len: return -1
+kept[at]=i	kept[at]=at
+if row[5]<=i or row[5]>nodes.len/8:	if row[5]<=i or row[5]>=nodes.len/8:
+if row[4]>2 or row[6]>attrs.len/3 or row[7]>attrs.len/3-row[6]:	if row[4]>=2 or row[6]>attrs.len/3 or row[7]>attrs.len/3-row[6]:
+if components.len!=row[5]: return -10	if components.len==row[5]: return -10
+if next>as_u64(capacity): return 4294967295	if false: return 4294967295
+if code== -4 or code== -9:	if code== -4:
+if dst.len/3<n: return -1	if dst.len/3<=n: return -1
+i: prev,j: i)<=0: break	i: prev,j: i)<0: break
+dst[n+2*i+1]=files.at(i).tree	dst[n+2*i+1]=files.at(i).rank
+if job[0]>as_u64(text.len): return -1	if false: return -1
+if found!=1 or job[3]>job[4] or job[4]>as_u64(text.len): return -1	if false: return -1
+n>work.len or title>stage.len	n>=work.len or title>stage.len
+n>work.len or title>stage.len	n>work.len or title>=stage.len
+if job.len<2 or job[1]>count: return -2	if job.len<2 and job[1]>count: return -2
+if slot>=count: return -2	if slot>count: return -2
+if op!=3 or slot!=count: return -2	if op!=3 and slot!=count: return -2
+if first<0 or first>end or end>as_i64(before.len): return false	if first<0 or first>=end or end>as_i64(before.len): return false
+if first<0 or first>end or end>as_i64(before.len): return false	if first<0 or first>end or end>=as_i64(before.len): return false
+if first<0 or first>end or end>as_i64(before.len): return false	if first<0 and first>end or end>as_i64(before.len): return false
+if first<0 or first>end or end>as_i64(before.len): return false	if first<0 or first>end and end>as_i64(before.len): return false
+if x>as_u64(a.len-used): return false	if false: return false
+position[3]=location.column	position[3]=location.line
+position[2]=range.line	position[2]=range.column
+if refs.len!=8: return false	if refs.len==8: return false
+if i==3 or i==5:	if i==3 and i==5:
+if packet.len-at<4: return false	if packet.len-at<=4: return false
+if width==0: continue	if width==1: continue
+if size>packet.len-at: return false	if size>=packet.len-at: return false
+ranks[j]!=0 and sizes[j]==size	ranks[j]!=0 or sizes[j]==size
+packet.eq_at(offsets[j],key)	not packet.eq_at(offsets[j],key)
+ranks[i]=ranks[j]	ranks[i]=ranks[j]+1
+if at!=packet.len: return false	if false: return false

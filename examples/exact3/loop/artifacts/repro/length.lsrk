@@ -1,0 +1,4 @@
+// A Rust str or byte vector can have more than u32::MAX bytes.
+pub fn lo_artifacts_wide(bytes: Slice[u8],index: u64) -> u8:
+	if index>=as_u64(bytes.len): return 0
+	return bytes[index]

@@ -1,0 +1,44 @@
+from "types.lsrk" import RcImage
+
+// A per-image loan supplies one byte buffer at offset zero. Selecting
+// the mip uploader matters even for a chain with exactly one level.
+pub record RcProducerUpload:
+	image: RcImage
+	mips: u32
+
+pub record RcPixelDeclaration:
+	integer_scale: u32
+	snapping: u32
+	binding: u32
+	bytes: u64
+
+@export_abi
+pub fn rc_producer_upload(binding, width, height, levels: u32, mip: bool) -> RcProducerUpload:
+	var n=levels
+	var mode: u32=1
+	if not mip:
+		n=1
+		mode=0
+	return RcProducerUpload(image: RcImage(binding:,width:,height:,rgba: 0,levels: n),mips: mode)
+
+@export_abi
+pub fn rc_producer_pixel(edit row: RcPixelDeclaration, width, height: u32, integer, snap: bool, binding: u32, bytes: u64) -> bool:
+	if width==0 or height==0: return false
+	var integer_scale: u32=0
+	var snapping: u32=0
+	if integer: integer_scale=1
+	if snap: snapping=1
+	row=RcPixelDeclaration(integer_scale:,snapping:,binding:,bytes:)
+	return true
+
+// A plain array always counts RGBA pixels, even for a compressed
+// format. A mip array measures the complete pyramid in format bytes.
+pub record RcArrayMeasure:
+	end_level: u32
+	pixels: u64
+	stride: u32
+
+@export_abi
+pub fn rc_array_measure(width, height, levels: u32, mip: bool) -> RcArrayMeasure:
+	if mip: return RcArrayMeasure(end_level: levels,pixels: 0,stride: 0)
+	return RcArrayMeasure(end_level: 0,pixels: as_u64(width)*as_u64(height),stride: 4)

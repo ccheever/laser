@@ -15,6 +15,9 @@ def prefix(root,body,join,vendor):
     from shared import route_sources
     _,typed=route_sources(root)
     raw=typed+'\n'+join.library(syntax=True)+'\n'+'\n'.join(join.joined(p).expandtabs(2) for p in files)
+    from groups import syntax_guards
+    _,guard=syntax_guards(body)
+    raw+='\n'+guard
     declarations=join.joined(root/'types.lsrk')
     blocks={}
     for part in re.split(r'\n(?=[^ \t\n])',raw.replace(declarations,'')):

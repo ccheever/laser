@@ -3,6 +3,7 @@ export function refusal(call,assert){
     const b=(...x)=>Buffer.from(x)
     assert.equal(call('private_boundaries',[],0,'i32').n,1)
     for(const [name,sites,args,size,kind] of [
+        ['inputs',[172,1172],[b(97),u(...Array(33).fill([0,1]).flat())],4,'words'],
         ['writes',[77,91],[u(41,0),u(0,1,0),1],1],
         ['leaf_reads',[133],[b(1),u(0),u(0)],4,'words'],
         ['seeds',[94],[u(0),u(0,1,0,0),u()],1],

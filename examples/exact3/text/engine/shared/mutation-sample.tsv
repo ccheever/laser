@@ -137,3 +137,43 @@ shared/mapped_sources.lsrk	27	1	not te_item_add(edit rows:, cells:, item: point)
 shared/mapped_sources.lsrk	27	1	false	true	refused	2
 shared/mapped_sources.lsrk	27	1	not	(removed)	refused	2
 shared/mapped_sources.lsrk	29	1	true	false	refused	2
+shared/paragraph_runs.lsrk	14	1	==	!=	refused	1
+shared/paragraph_runs.lsrk	14	1	policy.select==0xffffffff or candidates==0xffffffff	true	refused	1
+shared/paragraph_runs.lsrk	14	1	false	true	refused	1
+shared/paragraph_runs.lsrk	14	1	==	!=	refused	1
+shared/paragraph_runs.lsrk	14	1	or	and	refused	1
+shared/paragraph_runs.lsrk	14	1	policy.select==0xffffffff or candidates==0xffffffff	false	refused	1
+shared/paragraph_runs.lsrk	15	1	false	true	refused	1
+shared/paragraph_runs.lsrk	15	1	or	and	refused	1
+shared/paragraph_runs.lsrk	15	1	or	and	refused	1
+shared/paragraph_runs.lsrk	15	1	ends.count<2 or ends.count>policy.max_lines or ends.count>candidates	true	refused	1
+shared/paragraph_runs.lsrk	15	1	<	<=	refused	1
+shared/paragraph_runs.lsrk	15	1	ends.count<2 or ends.count>policy.max_lines or ends.count>candidates	false	refused	1
+shared/paragraph_runs.lsrk	15	1	>	>=	refused	1
+shared/paragraph_runs.lsrk	15	1	>	>=	refused	1
+shared/paragraph_runs.lsrk	16	1	>	>=	refused	1
+shared/paragraph_runs.lsrk	16	1	false	true	refused	1
+shared/paragraph_runs.lsrk	16	1	ends.start>0xffffffff-ends.count	false	refused	1
+shared/paragraph_runs.lsrk	16	1	ends.start>0xffffffff-ends.count	true	refused	1
+shared/paragraph_runs.lsrk	16	2	-	+	refused	1
+shared/paragraph_runs.lsrk	18	1	true	false	refused	1
+shared/paragraph_runs.lsrk	22	1	rule.tag>20	true	refused	1
+shared/paragraph_runs.lsrk	22	1	>	>=	refused	1
+shared/paragraph_runs.lsrk	22	1	rule.tag>20	false	refused	1
+shared/paragraph_runs.lsrk	22	1	false	true	refused	1
+shared/paragraph_runs.lsrk	23	1	not	(removed)	refused	1
+shared/paragraph_runs.lsrk	23	1	or	and	refused	1
+shared/paragraph_runs.lsrk	23	1	!=	==	refused	1
+shared/paragraph_runs.lsrk	41	1	==	!=	refused	1
+shared/paragraph_runs.lsrk	41	1	>	>=	refused	1
+shared/paragraph_runs.lsrk	41	1	or	and	refused	1
+shared/paragraph_runs.lsrk	41	1	run.start>=run.end or run.level>126 or placed.glyph==0xffffffff	true	refused	1
+shared/paragraph_runs.lsrk	41	1	false	true	refused	1
+shared/paragraph_runs.lsrk	41	1	or	and	refused	1
+shared/paragraph_runs.lsrk	41	1	>=	>	refused	1
+shared/paragraph_runs.lsrk	41	1	run.start>=run.end or run.level>126 or placed.glyph==0xffffffff	false	refused	1
+shared/paragraph_runs.lsrk	45	1	index>=rows.len	true	refused	1
+shared/paragraph_runs.lsrk	45	1	>=	>	refused	1
+shared/paragraph_runs.lsrk	45	1	false	true	refused	1
+shared/paragraph_runs.lsrk	45	1	index>=rows.len	false	refused	1
+shared/paragraph_runs.lsrk	51	1	true	false	refused	1

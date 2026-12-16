@@ -30,7 +30,35 @@ enum Command {
     SetVertex(u32, Handle, u64, u64),
     Flush,
 }
+fn size_traces() {
+    for (stage, vertex) in [(stock_compute as fn(&mut [u64; 31], &mut bool, bool, u8, u64, u32, bool) -> bool, false),
+                            (stock_render, true)] {
+        let mut lengths = [0; 31];
+        let mut valid = false;
+        // Each trace starts in a fresh 32-observation replay batch.
+        for block in 0..4 {
+            let available = block != 1;
+            let update = if vertex && block % 2 == 0 { 2 } else { 1 };
+            for (pipeline, kind, slot, bytes) in [
+                (true, 0, 0, 0),
+                (false, 1, 0, 0),
+                (false, update, 30, u64::MAX),
+                (false, update, 30, u64::MAX),
+                (false, 1, 15, 1 << 32),
+                (false, 0, 15, 1),
+                (false, update, 30, 0),
+                (false, 1, 0, 17),
+            ] {
+                let issued = stage(&mut lengths, &mut valid, pipeline, slot, bytes, kind, available);
+                println!("gm_test_sizes(edit stage: stage.as_mut_slice(), pipeline: {pipeline}, buffer: {}, slot: {slot}, bytes: {bytes}, available: {available}, issued: {issued}, valid: {valid}, a: {}, b: {}, c: {})",
+                         kind != 0, lengths[0], lengths[15], lengths[30]);
+            }
+        }
+    }
+}
+
 fn main() {
+    size_traces();
     let r = Resources(
         std::array::from_fn(|_| vec![(1, ())].into()),
         std::array::from_fn(|i| Box::new(i as u32)),

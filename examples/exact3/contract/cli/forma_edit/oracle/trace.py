@@ -1,12 +1,13 @@
 """Run each assigned test in isolation and identify successful K calls."""
 from stage import *
+import lookup
 import collections, hashlib, json, re, shlex, sys
 import artifacts, design, install, runtime, suites, vendor
 
 work.mkdir(exist_ok=True,parents=True)
 for path in Path('vendor/base').glob('*.lsrk'):shutil.copy(path,work)
 vendor.stage_syntax(work)
-source='\n'.join(Path(x).read_text() for x in Path('sources.txt').read_text().splitlines())
+source=lookup.source()
 (work/'forma_edit.lsrk').write_text(source)
 build=[os.environ['LASER'],'build','forma_edit.lsrk','--lean','--release','--emit-abi','abi','--static-lib','libforma_edit.a']
 subprocess.run(build,check=True,cwd=work)

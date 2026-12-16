@@ -1,0 +1,64 @@
+pub record GcToolsMark:
+	slot: u32
+	live: u32
+	entity: u64
+
+pub record GcToolsGroup:
+	slot: u32
+	rows: u32
+	first: u32
+	count: u32
+
+// The key is an ordinal into this call's immutable Rc loans. GD_NONE
+// denotes an entity. Never keep this index beyond result conversion.
+pub record GcToolsDeadline:
+	scope: u64
+	key: u32
+	look: u64
+	ends: u64
+
+pub record GcToolsRunning:
+	scope: u64
+	key: u32
+	name: u32
+	ends: u64
+
+fn gc_tools_groups(marks: Slice[GcToolsMark], skip: bool, edit groups: Slice[GcToolsGroup], edit entities: Slice[u64]) -> u32:
+	if skip: return 0
+	var used: u32=0
+	var next: u32=0
+	for i in 0..<marks.len:
+		let row=marks[i]
+		if used==0 or groups[used-1].slot!=row.slot:
+			if used>=groups.len: return GD_NONE
+			groups[used]=GcToolsGroup(slot: row.slot, rows: 0, first: next, count: 0)
+			used+=1
+		var group=groups[used-1]
+		group.rows+=1
+		if row.live!=0 and group.count<8:
+			if next>=entities.len: return GD_NONE
+			entities[next]=row.entity
+			next+=1
+			group.count+=1
+		groups[used-1]=group
+	return used
+
+// Preserve the ordered deadline walk and the first matching declaration.
+// Slot zero in the result name table is the unknown-look literal.
+fn gc_tools_running(deadlines: Slice[GcToolsDeadline], ids: Slice[u64], edit tracks: Slice[GcToolsRunning]) -> bool:
+	if tracks.len<deadlines.len: return false
+	for i in 0..<deadlines.len:
+		let row=deadlines[i]
+		let at=gc_tools_binding(ids:, id: row.look)
+		var name: u32=0
+		if at!=GD_NONE: name=at+1
+		tracks[i]=GcToolsRunning(scope: row.scope, key: row.key, name:, ends: row.ends)
+	return true
+
+@export_abi
+pub fn gc_tools_activity(marks: Slice[GcToolsMark], skip: bool, deadlines: Slice[GcToolsDeadline], ids: Slice[u64], args: u32, ticks: Slice[u64], arguments: Slice[u8], messages, cues: Slice[u64], confirmed: u64, edit groups: Slice[GcToolsGroup], edit entities: Slice[u64], edit tracks: Slice[GcToolsRunning], edit at: Slice[u64], edit counts: Slice[u32]) -> GcAwake:
+	requires ticks.len==arguments.len
+	let marked=gc_tools_groups(marks:, skip:, edit groups:, edit entities:)
+	var result=gc_sim_why_awake(marked:, running: deadlines.len, args:, ticks:, arguments:, messages:, cues:, confirmed:, edit at:, edit counts:)
+	if marked==GD_NONE or not gc_tools_running(deadlines:, ids:, edit tracks:): result.status=1
+	return result

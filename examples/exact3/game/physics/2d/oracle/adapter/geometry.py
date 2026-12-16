@@ -53,6 +53,10 @@ def contacts(src):
     from overlay import add
     from pathlib import Path
     add(src/'geometry.rs',Path('oracle/adapter/hull.rs').read_text())
+    replace(src,'geometry','covers',
+        'k::p2_cover(&k::words(self.v),&k::words(other.v),other.radius).unwrap()')
+    replace(src,'geometry','separating_axis',
+        'k::unpack(k::p2_separating_axis(&k::words(self.v),&k::words(other.v),self.radius,other.radius,k::v(first)).unwrap())')
     replace(src,'geometry','support',
         'k::p2_support(&k::words(self.v),k::v(n)).unwrap() as usize')
     for name in ['patch','sweep_patch']:

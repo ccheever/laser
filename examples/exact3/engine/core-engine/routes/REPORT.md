@@ -15,7 +15,7 @@ The contract failure still blocks rung 3. The full check records
 
 ## Ownership
 
-- **routing.rs, 883 lines, partial to complete.** The shared CeRoutesVisit
+- **routing.rs, 883 lines, confirmed complete.** The shared CeRoutesVisit
   prefix now supplies publication, state and native pushed status.
   ce_visit_bind joins the row and inspector loans. ce_visit_read resolves
   URL spans in tab order. There is no retained Rust route map or pushed
@@ -37,12 +37,12 @@ The contract failure still blocks rung 3. The full check records
 The full run used compiler 3214567e49 and Rust 1.100.1 with the offline,
 locked reference fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. The check
 preserves the full pins, host and command results in evidence.json.
-The full check from a clean local clone of d9e378a229 with a fresh
-scratch Rust copy and existing Cargo cache took 28 min 21 s. It
+The full check from a clean local clone of 191086d1b5 with a fresh
+scratch Rust copy and existing Cargo cache took 18 min 4 s. It
 finished above the reviewer's 15-minute target. See AUDIT-RESPONSE.md
-for the six findings and their checks.
+for the four new findings and their checks.
 
-- 130 group tests and six provider tests passed under optimized
+- 131 group tests and six provider tests passed under optimized
   native, ASan/UBSan, Pilot and wasm32. The standalone run with
   RUST_TREE unset passed. Lean approved 431 sites with 236 residual
   checks on each architecture.
@@ -57,12 +57,15 @@ for the six findings and their checks.
   Rust. The latter included 71,443 refusals, 125,278 stale responses
   and 17,140 consumptions. Geometry, spelling, display, selector,
   key, command and movement comparisons also passed. See research.md.
-- All 18 targeted faults including m6, eight shared-call bypasses and
-  twelve runtime adapter controls failed as expected. The build
-  guard rejected 119 source substitutions including F1. K matched
+- All 19 targeted faults including m1 and m6, eight shared-call bypasses
+  and 22 runtime adapter controls failed as expected. The build
+  guard rejected 119 source substitutions including F1. All eight
+  new decision probes passed on both stock and adapted Rust before
+  the ten routing bypasses were required to fail. The separate
+  query-capacity test passed on all three native arms. K matched
   the pinned Rust methods for six root lists and 111 guard inputs.
-  Four audit sweeps rejected 159 of 160 mutations. Nine files have
-  sweeps on 3214567e49 and eight retain the 335a4d4504 results.
+  All 17 sweeps are on 3214567e49. The eight refreshed sweeps
+  rejected 311 of 313 faults. The other nine retain their results.
   Together the sweeps rejected 661 of 673 faults with 12 equivalent
   changes explained in mutation-survivors.tsv and no timeouts.
 - All 34 assigned Rust cases passed across the two configurations,
@@ -72,8 +75,9 @@ for the six findings and their checks.
 - The separate engine run excluding contract passed 248 tests with
   six ignored. The 89 library passes and four library ignores are
   included. The filtered runs overlap with those results.
-- The lead assembler joined routes, state and windows with 72 inputs,
-  9,664 lines and zero diagnostics. The merged inventory passes,
+- The lead assembler joined routes, state and windows with 75 inputs,
+  10,010 lines and zero diagnostics. The full 258-input graph also
+  passed with 41,519 lines and zero diagnostics. The merged inventory passes,
   including local_drag.rs. Its fixed counts include one more line
   per file than the brief's newline totals.
 - The selector baseline measured 60% more requested storage,
@@ -96,15 +100,8 @@ error[E0063]: missing field `clipboard` in initializer of `Links`
  --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1
 ```
 
-The all-group join at 03cc742837 stops before compilation.
-
-```
-ValueError: CeProjection declared in types.lsrk and snapshot/mount.lsrk
-```
-
-NOTES.md requests that the lead wire route_consumers into the combined
-Rust bridge after installing the other transforms. The isolated check
-runs it on a disposable Rust copy. TurnLog.turns belongs to the engine
+The lead resolved the CeProjection collision and installed
+route_consumers in the combined bridge. TurnLog.turns belongs to the engine
 recording service, and Projection.native belongs to the publication
 epoch. Routing receives no API turn handle and dialogs receive no
 generation-matched projection loan. The exact interface requests are in

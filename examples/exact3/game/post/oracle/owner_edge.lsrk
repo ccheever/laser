@@ -1,0 +1,8 @@
+pub fn test_gp_scene_before_sync() -> bool:
+	var s: GpStore=GpStore()
+	var src: FixedArray[u8,272]=fixed_new()
+	if not s.scene(view: 1,linear: true) or not s.dirty(view: 1): return false
+	if s.declare(id: 3,time: false,depth: false,coverage: false,multi: false)!=0: return false
+	if s.declare(id: 4,time: false,depth: false,coverage: false,multi: false)!=0: return false
+	if not s.put(view: 1,ordinal: 0,entry: 1,handle: 5,invalidate: true,src: src.as_slice()): return false
+	return s.entry_at(view: 1,index: 0)==2 and s.entry_at(view: 1,index: 1)==0

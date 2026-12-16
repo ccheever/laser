@@ -1,5 +1,25 @@
 # Audit response for game/collide
 
+## Update 7 independent audit
+
+The audit found no incorrect answers. The [full check](evidence.json) ran with Laser `3214567e` and rustc 1.100.1 (20ddd0171 2026-11-25). It passed 408 cases per execution path and rejected 76 fixed changes. The fixed mutation results include CA case 72, CC case 217, CD case 217. Case numbers start at one.
+
+### F-1 · Contact axes and sweep advance
+
+The public Rust sweep and K agree for a sphere centered on the axis of a vertical capsule. Both the normal and contact point are checked in the [replay](oracle/replay.lsrk). The [overlay marker probe](oracle/marker.rs) separately compares the exact normal and depth words through the public API. The [Rust collector](oracle/vectors.rs) also calls the pinned private W::across on all six reported ties, including opposite signed zeros, plus the adjacent values on either side of the x/z tie. CA changes the second comparison to strict. A separate Wasm run collected all failing indices. It caught CA on cases 72–77 and 180, including the public geometry case. Both adjacent inputs passed.
+
+At center separation 1 the two radii have bits `0x3effffff` and `0x32fdffff`. With half a unit of motion toward the other sphere, subtracting half the tolerance advances exactly 0.5 in binary64. The replay compares the wide time as well as the public distance. One binary32 step less misses, equality and one step more hit. This refuses CC and CD. For CD a further case starts one binary32 step beyond contact at 1, so the quarter-tolerance error also survives public rounding. CC failed case 217 and CD failed cases 217 and 219. CB and CE were already caught by replay.
+
+### F-2 · Shared provider drift
+
+The [game manifest](oracle/game.json) covers every file in vendor/game, including the refreshed shader_fns.lsrk from game/math. The check compares the file inventory and SHA-256 values in detached copies, plus every provider byte in a full checkout. Substituting the old shader file on either side failed the check in separate negative controls. The base copies match snapshot 007. This crate does not join the shader module.
+
+### Audit evidence and earlier F-D
+
+The [sample manifest](oracle/sweeps.json) binds 120 new trials to the compiler pin, joined sources, imports, all vendor files, scripts, private tests, vectors and result ledgers. The fast and full commands operate in the mutated copy. Replay refused 116 trials. The [equivalence table](mutation-survivors.tsv) accounts for the other 4. No timeout counted. Earlier pins remain historical. The [source gate](oracle/adapter/witness.py) refused 62 omitted calls and the [substitution control](oracle/adapter/substitutions.py) refused 62 Rust-answer candidates before compilation. The positive native tests entered all 54 distinct targets. The separately compiled bypass failed 36 Rust tests.
+
+## Prior rounds
+
 ## F-B. Signed-zero clamp equality
 
 The audit found a surviving change to the lower comparison in `co_clamp`. Ten new vectors read exact result bits from Rust `clamp_f64`. They cover both directions of opposite-sign zero ties at each bound, the smallest positive and negative subnormals on either side, and both infinities. The fixed suite changes each strict comparison to an inclusive comparison. The min and max tie probe from the earlier audit is independent.
@@ -36,7 +56,7 @@ The auditor’s two Linux rows first failed at vector 100 against the old K. The
 
 ### F5. Shared base
 
-All vendored base files now come from published snapshot 006, including the decimal records used by the number module. The check verifies every byte against the latest snapshot in a checkout. Detached mutation copies check a committed hash manifest. The check prints the matching version and refuses drift.
+That round used base snapshot 006, including the decimal records used by the number module. The check verifies every byte against the latest snapshot in a checkout. Detached mutation copies check a committed hash manifest. The check prints the matching version and refuses drift.
 
 ### F7. Host counts and adapter bypass
 

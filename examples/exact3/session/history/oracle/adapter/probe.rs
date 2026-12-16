@@ -7,6 +7,8 @@ mod probe {
 
     #[test]
     fn history_binding_probe() {
+        history_short_turns();
+        history_release_pages();
         let temp = tempfile::tempdir().unwrap();
         let app = temp.path().join("app.contract");
         let open = |source: &str| {
@@ -63,6 +65,23 @@ mod probe {
                 panic!()
             };
             let cap = &work[0].capability;
+            use exact_engine_api::Engine;
+            let mut wide = vec![s.record(&Range::Since(None)).unwrap()[0].clone(); PAGE + 1];
+            wide[PAGE].writes.push(Written {
+                path: "fixture".into(),
+                new: "v".into(),
+                old: Some("old".into()),
+                at: None,
+            });
+            assert!(matches!(s.state(&wide,"fixture"),Ok(Why::State(x)) if x.written.is_some()));
+            assert!(
+                matches!(s.request(&wide,cap.ticket),Some(Why::Request(x)) if x.ticket==cap.ticket)
+            );
+            let suffix = s.engine.turns(0);
+            let lost = s.abandoned_requests(&Books::new(), 0, &suffix, "base");
+            assert!(lost
+                .iter()
+                .any(|row| row.capability.ticket == cap.ticket && row.why.issued.turn < s.turns()));
             assert!(matches!(
                 s.why(&cap.ticket.to_string()),
                 Ok(Why::Request(_))

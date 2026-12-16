@@ -1,0 +1,60 @@
+"""The joined build installs the actual owners. Do not duplicate a provider's bank in JNI."""
+from pathlib import Path
+import re
+
+root=Path(__file__).resolve().parents[2]
+# These APIs serve the provider adapters, not the isolated JNI fixture.
+# Also require the controllers that call the shared APIs internally.
+providers={
+    "frame_api":"ah_buffer_view",
+    "error_api":"ah_message_view ah_message_write",
+    "paragraph_api":"ah_measure_start ah_measure_continue",
+    "pending_api":"ah_call_output ah_local_calls_take_local_calls",
+    "arm_api":"ah_alarm_post ah_deadlines_next_deadline",
+    "clock_api":"ah_clock_sample ah_clock_verdict",
+    "packets_api":"ah_packet_read ah_packet_retire",
+    "aborted_api":"ah_http_take_aborts",
+}
+
+def imports():
+    listed=(root/"jni/join.txt").read_text().splitlines()
+    result=set()
+    for name in providers:
+        path=root/"shared"/(name+".lsrk")
+        assert "../shared/"+path.name in listed
+        result.update(re.findall(r"@export_abi\npub fn (ah_\w+)\(",path.read_text()))
+    return result
+
+
+def instrument(work,entries,release):
+    imports()
+    table={}
+    abi=work/"abi/switch.rs"
+    code=abi.read_text()
+    for name,names in providers.items():
+        assert "shared/"+name+".lsrk" in release
+        for symbol in names.split():
+            value,target,test=entries[symbol]
+            at=code.index("{",code.index("pub fn "+symbol+"("))+1
+            guard='if std::env::var("AH_SKIP").as_deref()==Ok("'+symbol+'"){return Ok('+value+');}'
+            code=code[:at]+guard+code[at:]
+            table[symbol]=(target,test)
+    abi.write_text(code)
+    return table
+
+
+def exercise(work,pkg,cmd,env,controls,integration,c):
+    import json
+    records=c.run([*cmd,"--no-run","--message-format=json"],pkg,env=env)
+    bins={a["target"]["name"]:a["executable"] for a in map(json.loads,records.splitlines())
+          if a.get("executable") and a["profile"]["test"]}
+    positives=(work/"package.log").read_text()
+    refused={}
+    for name,(target,test) in controls.items():
+        log=work/("jni_skip_"+name+".log")
+        integration.suite(pkg,[bins[target],test],dict(env,AH_SKIP=name),log,True)
+        failed=re.findall(r"^test (\S+) \.\.\. FAILED$",log.read_text(),re.M)
+        assert failed and all("test "+case+" ... ok" in positives for case in failed),name
+        refused[name]=failed
+        print("Joined bypass refused",name,flush=True)
+    return refused

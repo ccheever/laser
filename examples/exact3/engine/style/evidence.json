@@ -26,13 +26,13 @@
         "laser build mutant_<index>.lsrk --target=wasm32 --dev --lean --wasm-ld-arg -zstack-size=1048576",
         "node oracle/wasm.js mutant_<index>.wasm --mutant <tests>"
       ],
-      "tests": 260,
+      "tests": 266,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm": 260,
+      "wasm": 266,
       "mutations": 122,
       "wasm_refused": 122
     },
@@ -49,7 +49,7 @@
         },
         "linked_vectors": {
           "command": "cargo run --offline --locked -p exact-style --example k_style_vectors",
-          "matched": 210
+          "matched": 216
         }
       },
       "completed_native_calls": {
@@ -238,11 +238,11 @@
     "command": "cargo rustc --offline --locked --release -p exact-style --example k_style_generated, then run the linked example",
     "compared": {
       "install": 1700000,
-      "mixed_chains": 1059139,
-      "program_errors": 1059139,
+      "mixed_chains": 1042605,
+      "program_errors": 1042605,
       "property": 1700000,
       "range_debug": 1112064,
-      "row_token_and_omitted": 1059139
+      "row_token_and_omitted": 1042605
     }
   }
 }

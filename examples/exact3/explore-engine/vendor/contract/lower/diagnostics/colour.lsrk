@@ -71,9 +71,9 @@ fn cl_diagnostics_pair_colour(s: Slice[u8]) -> u32:
   if cl_diagnostics_white(l) and cl_diagnostics_white(r): return 2
   return 1
 
-fn cl_diagnostics_colour(s: Slice[u8]) -> u32:
+fn cl_diagnostics_colour(s: Slice[u8], capacity: u32) -> u32:
   facets no_gc, fuel
-  var lower: Arena[u8]=arena_new(0)
+  var lower: Arena[u8]=arena_new(capacity)
   for i in 0..<s.len:
     var c=s[i]
     if c>=65 and c<=90: c+=32
@@ -110,7 +110,7 @@ fn cl_diagnostics_named(d,word: Slice[u8], edit named: Arena[u32]) -> bool:
     i=cl_wl_end(d:, i:)
   return true
 
-fn cl_diagnostics_swatches(d: Slice[u8], id, first: u32, template: bool, edit named: Arena[u32], edit colours: Arena[ClDiagnosticsSwatch]) -> bool:
+fn cl_diagnostics_swatches(d: Slice[u8], id, first, capacity: u32, template: bool, edit named: Arena[u32], edit colours: Arena[ClDiagnosticsSwatch]) -> bool:
   facets no_gc, fuel
   let base=cl_wl_start(d:, i: id)
   let s=d.tail(base).take(cl_wl_len(d:, i: id))
@@ -133,7 +133,7 @@ fn cl_diagnostics_swatches(d: Slice[u8], id, first: u32, template: bool, edit na
       if depth==0 or i==s.len:
         if start<i:
           let value=s.take(i).tail(start)
-          let code=cl_diagnostics_colour(value)
+          let code=cl_diagnostics_colour(s: value, capacity:)
           if code==CL_NONE: return false
           var keep=code!=0
           for j in first..<colours.len:

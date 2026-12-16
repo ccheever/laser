@@ -18,6 +18,8 @@ def install(out,work):
     lib=src/'lib.rs'
     with lib.open('a') as f:
         f.write(f'\n#[path="{work}/abi/ao.rs"] mod k;\n')
+        f.write('mod window;\n')
+    (src/'window.rs').write_bytes(Path('oracle/adapter/window.rs').read_bytes())
     path=src/'clock.rs'
     s=path.read_text()
     for name in ('bracket_wall','boot_clock'):

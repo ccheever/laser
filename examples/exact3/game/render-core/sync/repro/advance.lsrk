@@ -1,0 +1,6 @@
+// An advance-around hook captures a live caller-selected tape operation.
+fn around(tape: fn(u32) -> bool, tick: u32) -> bool:
+	return tape(tick)
+
+pub fn step(tape: fn(u32) -> bool, tick: u32) -> bool:
+	return around(tape:,tick:)

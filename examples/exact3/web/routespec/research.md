@@ -39,90 +39,62 @@ for callback visits even when the callback fails.
 
 ## Compiler audit
 
-The selected compiler is recorded from K_PIN in evidence. It includes
-the changes in updates 2, 4 and 5. No group path appeared in the silent
-findings or stale base lists. The lead join rejects duplicate declarations
-and the compiler checks the complete join for missing calls. Production
-uses no f32 arithmetic, Slice[i64] arguments or exported arenas. Its
-two local fixed arrays occupy 4 and 10 bytes. Arenas are invocation-local.
-Two dynamic eq_at needles compare equal-sized checked spans. The regression
-case uses same-length distinct names, an exact repeat and a longer needle.
-No fallback loop is needed with this compiler.
+The evidence records the compiler that ran (`laser --version`, checked
+against `K_PIN`) and `rustc --version` from the run. This repair ran
+under 3214567e (update 7). No group path appears in the silent findings
+or stale base lists. Every vendored base file equals snapshot 007 byte
+for byte, and the check fails otherwise. The lead join rejects duplicate
+declarations, and the compiler checks the complete join for missing
+calls. Production uses no f32 arithmetic, no `Slice[i64]` arguments and
+no exported arenas. Its two local fixed arrays occupy 4 and 10 bytes.
+Arenas are local to one invocation. Two dynamic `eq_at` needles compare
+checked spans of equal length.
 
 NativeProps takes an unsigned count of pairs. Doubling a count above
 2^31-1 would trap before discarding the stack. Rust pops past the bottom
-harmlessly. K now checks half the depth before doubling. The private
-test compares zero, one, two and the maximal operand, then observes the
-next URL read. The maximal case runs only on K because Rust would loop
-more than eight billion times.
+harmlessly. K checks half the depth before doubling.
 
 ## Correctness and misses
 
 [The check](oracle/check.py) records the pins, commands, counts and
-failures in [evidence.json](evidence.json). On each release target the
-joined program had 2,819 Lean approvals and 1,362 residual checks.
-Capture hooks serialize inputs and answers around the original private
-Rust bodies in a scratch copy. Stock and adapter runs omit those hooks.
-The assigned tests are compared byte for byte with their originals.
-A negative control returned zero from all 16 K exports in a disposable
-binding. It broke the six codec unit tests, the location trace and the
-URL diagnostic test. The integrated suites ran with the bindings restored
-and the reference modules removed. All ten assigned cases passed. The harness checks the assigned test
-names against both the stock run and the capture.
+failures in [evidence.json](evidence.json). Capture hooks around the
+original private Rust bodies serialize inputs and answers in a scratch
+copy of the tree. The stock and adapter runs omit those hooks. The
+assigned tests are compared byte for byte with their originals.
 
-The location trace compares 32 events with unmodified Rust. It combines
-valid tables and duplicate routes, observed and ordinary providers, and
-supplied and temporary lookups. Each sequence includes a repeated read,
-a bypass, and a final read. It compares callback results and call counts
-alongside all three visit counters. A separate probe compares 12 admission
-results including diagnostic ranges and 12 refusal texts and fixes.
-It also checks a one-byte-short buffer for each refusal.
+The audit of 2026-12-15 refuted the earlier claim. [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md)
+takes each finding in turn. What changed in the evidence:
 
-The 251 native observations reduce to 176 distinct packets. The
-refreshed corpus retains all 172 prior packets. A plain fallback route
-adds a script, two name lists and a feature result. Another 146 split
-cases and 14 private refusal/state tests bring the replay total to 336.
+* **Vectors.** The corpus grew from 176 Rust packets, 146 splits and 14
+  private tests (336 replays) to every captured Rust observation, kept
+  as data-driven tests (see the README). It now includes fixed prefixes
+  of each million-input generator, 3,395 typed URL access chains,
+  admit and reject decisions, guard scripts over every reached list up
+  to length four, and plan shapes the fixtures did not reach. Each byte
+  answer is also checked at seven smaller capacities, which must refuse.
+* **Generated comparisons.** One million each for splitting, plan
+  conversion, URL bytecode, shared hrefs and `emit_codec` with `emit_js`,
+  plus 136,136 typed access chains at both snapshot values.
+* **Mutation gate.** Every fault kmutate can seed in every
+  implementation file, not four per file. See the table in
+  [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md#mutation-gate) and the reasons in
+  [mutation-survivors.tsv](mutation-survivors.tsv).
+* **Skip controls.** In the per-path skip test every adapter entry must
+  call each K export it names and must depend on the export's answer.
 
-The native generators each use seed 1212 and one million inputs.
+Two defects were found and fixed during the repair besides the audit's:
+the guard hold slot (Rust's `binary_search` over an unsorted reached
+list), and a mutation harness that counted its own failures as
+refusals. Both are described in AUDIT-RESPONSE.md.
 
-* The splitter sees random bytes as well as composed paths. Invalid UTF-8
-  is compared to Rust's decoder. Valid inputs compare all offsets and
-  lengths, including empty components.
-* The plan generator composes routes, empty and repeated captures,
-  parameter types, identities, enum and redirect lists, status truncation,
-  control characters and Unicode. It compares the original from_plan
-  result, both name lists and location parameters including offsets.
-* The URL generator includes every single instruction byte, truncated
-  operands, branches, locals, list callbacks and snapshot modes.
-* The link generator composes valid instruction streams and compares the
-  sensitivity decision and the returned site with Rust's shared_href.
-
-These are native comparisons on bounded grammars. They do not prove
-behavior at arbitrary nesting depths or on every plan shape.
-The capture adapter and replay adapter share encoding code, so a common
-encoding mistake can escape. Static domain vectors include a projection
-of the plan's pages because Rust's domain object is opaque.
-
-An initial comma-delimited representation lost empty and comma-bearing
-enum values from explicit specs. Separate enum rows preserve both.
-Earlier mutation survivors exposed gaps around unscoped queries,
-duplicate redirects, invalid guard targets, enforcement capacity and
-sensitive links. Added vectors and private tests exercise those cases.
-The wider sweep samples four edits per implementation with seed 1212.
-The command rebuilds each changed join from the copied production files
-and runs the copied oracle vectors and private tests under Node. All
-44 edits were refused. A changed range token in flow.lsrk can be rejected
-during parsing. A separate fragment classification fault compiled and
-failed a release replay. This sample cannot establish exhaustive coverage.
-
-| Earlier accepted edit | Added observation |
-|---|---|
-| codec_emit returned true on short spelling scratch | Check the return value and refusal at seven and eight words, then retry with ample space |
-| flow dropped a predecessor link | Compare both stack cells after joining two paths |
-| flow dropped a branch to the first instruction | Revisit the range start with a changed local |
-| guards kept a rule with a missing target | Check selection before and after the target is present |
-| runtime omitted the untyped fallback condition | Capture the full Rust script for a plain fallback route |
-| url_inputs chose the first node unconditionally | Check a region with no dependent then two matches after an unrelated node |
+Limits of the evidence. The generators are bounded grammars: they do
+not reach arbitrary nesting depths or every plan shape. The capture
+adapter and the replay share the packet encoding, so an encoding
+mistake common to both can escape; the per-path skip test and the stock
+comparisons of rung 3 check the adapter separately. Static domain
+vectors include a projection of the plan's pages because Rust's domain
+object is opaque. Survivors recorded as equivalent are argued, not
+proved: each line in mutation-survivors.tsv gives the argument.
 
 ## Time and memory
 

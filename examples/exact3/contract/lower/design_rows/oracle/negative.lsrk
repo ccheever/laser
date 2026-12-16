@@ -301,3 +301,26 @@ pub fn test_cl_design_rows_retention_edges() -> bool:
   if cl_rows_literal_ty(b"\x04\x02\x03")!=0: return false
   if cl_rows_kept(name: b"x",target: 0,rows: b"x",kinds: b"\x06\x03")!=2: return false
   return cl_rows_component(target: 4,index: 0,count: 1)==1
+
+@export_abi
+pub fn test_cl_design_rows_retained_collision() -> bool:
+  var keys: FixedArray[u32,12]=fixed_new()
+  var dst: FixedArray[u32,2]=fixed_new()
+  keys[3]=1
+  keys[9]=1
+  keys[10]=7
+  // Different arm spans do not split an equal structural value.
+  if cl_rows_grouped(keys: keys.as_slice(),edit dst: dst.as_mut_slice())!=1 or dst[1]!=0: return false
+  // For two keys there are five slots. 16777619 and (16777619 ^ 11)
+  // both address slot four. The value key must still be compared.
+  keys[11]=11
+  if cl_rows_grouped(keys: keys.as_slice(),edit dst: dst.as_mut_slice())!=2 or dst[1]!=1: return false
+  keys[3]=0
+  keys[9]=0
+  keys[11]=0
+  return cl_rows_grouped(keys: keys.as_slice(),edit dst: dst.as_mut_slice())==2 and dst[1]==1
+
+@export_abi
+pub fn test_cl_design_rows_literal_stack() -> bool:
+  if cl_rows_literal_ty(b"\x06\x02")!=2: return false
+  return cl_rows_literal_ty(b"\x02\x06")==CL_NONE

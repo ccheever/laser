@@ -28,6 +28,7 @@ setup='let arguments=[7,3,5].map(Argument::Unsigned).to_vec();' if Path.cwd().na
 Path(os.environ['S'],'receipt_fixture.rs').write_text(helpers+'\nfn fixture()->Vec<Refusal>{'+setup+'vec!['+',\n'.join(items)+']}')
 
 motion=(tests.parent/'src/motion.rs').read_text()
+Path(os.environ['S'],'look.rs').write_text(extract_item(motion,motion.index('fn look_3d(')))
 Path(os.environ['S'],'wrap.rs').write_text(extract_item(motion,motion.index('fn wrap_angle(')))
 
 school=(tests.parent/'src/school.rs').read_text()

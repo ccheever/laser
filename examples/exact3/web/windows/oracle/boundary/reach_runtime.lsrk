@@ -1,0 +1,8 @@
+pub fn test_web_windows_boundary_reach_name() -> bool:
+	facets fuel
+	var draft: FixedArray[u8,4096]=fixed_new()
+	let n=web_reach_runtime(options: 3,tag: 0,before: 0,after: 0,edit dst: draft.as_mut_slice())
+	if n<=0: return false
+	for i in 0..<as_u32(n):
+		if draft[i]==108 and draft.as_slice().eq_at(i,b"last=w?w.next.at(-1)?.key:n.lastElementChild"): return true
+	return false

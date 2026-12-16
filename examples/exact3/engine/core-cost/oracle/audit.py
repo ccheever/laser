@@ -1,8 +1,16 @@
-"""Reseed the six independent audit survivors against the committed replay."""
+"""Reseed independent audit faults against the committed replay."""
 import os,subprocess
 from pathlib import Path
 w=Path(os.environ["CC_WORK"])
 faults={
+    "A1":("(k==2 and b!=a)","(k==1 and b!=a)","judge15"),
+    "A2":("i==1 or i==2 or i==6","i==1 or i==2","guard"),
+    "A3":("if tag==0 and notes: v=f64_from_bits(r[at+1])","if tag==0 and notes: v=f64_from_bits(r[at])","law_output"),
+    "A4":("r.len-pos<6","r.len-pos<5","guard"),
+    "A5":("if mode<=8: return 2","if mode<=9: return 2","anchors"),
+    "A6":("cc_size(cc_base(law: each, i:))","cc_size(cc_base(law:, i:))","judge25"),
+    "A7":("if kind==0: each=law","if kind!=0: each=law","judge25"),
+    "A8":('base_compare(a: arg, b: b"baseline")!=0','base_compare(a: arg, b: b"baseline")>0',"launch_core"),
     # Release subtraction now deliberately wraps. Reintroduce the old trap.
     "M6":("after)-%as_i64(before)", "after)-as_i64(before)", "delta_wrap"),
     "M2":("(at>n or n==0xffffffff)", "at>n", "max_insert"),

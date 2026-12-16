@@ -185,7 +185,7 @@ def markup(src,capture):
         s+='\n'+Path("oracle/stock-pieces.rs").read_text()+'\n'+Path('oracle/content.rs').read_text().replace('// STOCK LINK',probe)
     else:
         s=s[:s.index('struct Node {')]+s[s.index('pub(crate) fn content'):s.index('fn parse(source:')]
-        s+=table+'\n'+Path('oracle/adapter/content.rs').read_text()
+        s+=table.replace('shapes_bridge::emit(','shapes_bridge::observed_emit(')+'\n'+Path('oracle/adapter/content.rs').read_text()
     path.write_text(s)
 
 def rows(src,capture):
@@ -309,6 +309,7 @@ def shapes(src,capture):
         out"""
         return body[:start]+Path('oracle/adapter/candidates.rs').read_text()+Path('oracle/adapter/sites.rs').read_text()
     if not capture:
+        s=section(s,'fn in_list(', '\nconst KEPT:',lambda _:Path('oracle/adapter/ancestry.rs').read_text())
         s=s.replace('sites: BTreeMap<usize, Site>', 'sites: Vec<(usize, Site)>')
         s=s.replace('self.sites.get(&id).copied()', 'self.sites.binary_search_by_key(&id, |row|row.0).ok().map(|i|self.sites[i].1)')
     s=section(s,'let mut out = Self::default();','\n    }',groups)
@@ -320,6 +321,11 @@ def shapes(src,capture):
             pre="""let raw=if self.groups.is_empty(){String::new()}else{self.group_data()};
             let mut fields=vec![raw.as_str()];
             """
+            if tag and not capture:
+                return """let groups=if self.groups.is_empty(){String::new()}else{self.group_data()};
+                let mut args=vec![1,inline as u32,slots as u32];
+                args.extend(self.sites.iter().map(|(_,s)|s.fast as u32));
+                crate::shapes_bridge::observed_emit(73,&args,&[&self.bodies.borrow(),&groups]).into_string()"""
             if tag:
                 pre+="""let mut args=vec![1,inline as u32,slots as u32,self.sites.iter().any(|(_,s)|s.fast) as u32];
                 let bodies=self.bodies.borrow();
@@ -357,13 +363,10 @@ def views(src,capture):
         NAME.get_or_init(||data[1..].to_owned()).as_str()""")
         s=s.replace('std::mem::take(self).bodies.concat()',"""let batch=std::mem::take(self);
         crate::shapes_bridge::emit(4,&[0],&batch.bodies.iter().map(String::as_str).collect::<Vec<_>>())""")
-        s=section(s,'let mut bodies = self.bodies.borrow_mut();','\n    }',lambda _: """let mut bodies=self.bodies.borrow_mut();
-        let key=(action,body);
-        let old=bodies.get(&key).copied();
-        let next=bodies.len();
-        let data=crate::shapes_bridge::emit(5,&[next as u32,old.is_some() as u32,old.unwrap_or(0) as u32],&[]);
-        if data.starts_with('I'){bodies.insert(key,data[6..].parse().unwrap());}
-        data[1..].into()""")
+        s=s.replace('bodies: RefCell<BTreeMap<(Option<exact_plan::ActionsId>, String), usize>>',
+                    'bodies: RefCell<String>')
+        s=section(s,'let mut bodies = self.bodies.borrow_mut();','\n    }',
+                  lambda _:Path('oracle/adapter/intern.rs').read_text())
     def env(body):
         pre="""let values=scope.values(plan);
         let fields=values.iter().map(String::as_str).collect::<Vec<_>>();

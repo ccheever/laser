@@ -27,3 +27,15 @@ module=s/'target'/target/'release/examples/steer_digest_wasm.wasm'
 digest=subprocess.check_output(['node','oracle/digest.mjs',module],text=True).strip()
 assert digest=='0x266073a91a09ee08',digest
 stats['wasm_digest']=dict(command=' '.join(cmd)+' && node oracle/digest.mjs',passed=1,digest=digest)
+
+# An independent pose reaches the exact fallback threshold via arrive.
+probe=game/name/'examples/port_look_tie.rs'
+cmd=['cargo','run','--offline','--locked','-p','exact-game-steer','--example','port_look_tie']
+try:
+    probe.write_text(Path('oracle/look_tie.rs').read_text()+'\nfn main(){look_tie();}\n')
+    result=subprocess.run(cmd,cwd=game,env=env,capture_output=True,text=True)
+    (s/'look_tie.log').write_text(result.stdout+result.stderr)
+    assert result.returncode==0,result.stderr[-1500:]
+    stats['public_look_tie']=dict(command=' '.join(cmd),exit=result.returncode)
+finally:
+    probe.unlink(missing_ok=True)

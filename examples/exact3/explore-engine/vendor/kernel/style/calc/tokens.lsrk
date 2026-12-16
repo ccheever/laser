@@ -1,0 +1,223 @@
+// CSS token spans refer to the original UTF-8 bytes. Identifiers need
+// decoding only for the finite vocabularies of function and unit names.
+record KsCalcToken:
+	kind: u32
+	start: u32
+	end: u32
+	suffix: u32
+	spaced: u32
+
+fn ks_calc_digit(c: u8) -> bool:
+	return c>=48 and c<=57
+
+fn ks_calc_letter(c: u8) -> bool:
+	return (c>=65 and c<=90) or (c>=97 and c<=122) or c==95 or c>=128 or c==0
+
+fn ks_calc_escape(s: Slice[u8],i: u32) -> bool:
+	if s.len-i<2 or s[i]!=92: return false
+	let c=s[i+1]
+	return c!=10 and c!=12 and c!=13
+
+fn ks_calc_ident(s: Slice[u8],i: u32) -> bool:
+	var p=i
+	if p>=s.len: return false
+	if s[p]==45:
+		p+=1
+		if p==s.len: return false
+		if s[p]==45: return true
+	return ks_calc_letter(s[p]) or ks_calc_escape(s:,i: p)
+
+fn ks_calc_decoded(s: Slice[u8],i: u32) -> u64:
+	var p=i+1
+	if p==s.len: return (as_u64(p)<<32)|0xfffd
+	var x: u32=0
+	for j in 0..<6:
+		if p==s.len: break
+		let digit=base_nibble(as_u32(s[p]))
+		if digit>=16:
+			if j==0: return base_scalar(s:,at: p)
+			break
+		x=x*16+digit
+		p+=1
+	if p<s.len and ks_space(s[p]):
+		if s[p]==13 and s.len-p>=2 and s[p+1]==10: p+=1
+		p+=1
+	if x==0 or not num_scalar_valid(x): x=0xfffd
+	return (as_u64(p)<<32)|as_u64(x)
+
+fn ks_calc_name_end(s: Slice[u8],start: u32) -> u32:
+	facets fuel
+	var p=start
+	while p<s.len:
+		let c=s[p]
+		if ks_calc_letter(c) or c==45 or ks_calc_digit(c): p+=1
+		else if ks_calc_escape(s:,i: p): p=as_u32(ks_calc_decoded(s:,i: p)>>32)
+		else: break
+	return p
+
+fn ks_calc_decode(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var n: u32=0
+	var p: u32=0
+	while p<s.len:
+		if n==dst.len: return 0
+		var c=as_u32(s[p])
+		if c==92:
+			let result=ks_calc_decoded(s:,i: p)
+			p=as_u32(result>>32)
+			c=as_u32(result)
+		else: p+=1
+		if c>=128 or c==0: return 0
+		dst[n]=as_u8(c)
+		n+=1
+	return n
+
+fn ks_calc_numeric_end(s: Slice[u8],start: u32) -> u32:
+	facets fuel
+	let at=ks_calc_sign(s:,at: start)
+	var p=ks_calc_digits(s:,start: at)
+	if s.len-p>=2 and s[p]==46 and ks_calc_digit(s[p+1]): p=ks_calc_digits(s:,start: p+1)
+	if p==at: return start
+	if p<s.len and (s[p]==69 or s[p]==101):
+		let exp=ks_calc_sign(s:,at: p+1)
+		if exp<s.len and ks_calc_digit(s[exp]): p=ks_calc_digits(s:,start: exp)
+	return p
+
+fn ks_calc_word(s: Slice[u8],t: KsCalcToken,word: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,64]=fixed_new()
+	var end=t.end
+	if t.kind==257: end-=1
+	let n=ks_calc_decode(s: s.tail(t.suffix).take(end-t.suffix),edit dst: dst.as_mut_slice())
+	return ks_word(text: dst.as_slice(),first: 0,end: n,pattern: word)
+
+// CSS Syntax §4.3.6. Quoted url() opens a normal block. A bare URL,
+// including a bad URL, is one token through the next unescaped ')'.
+fn ks_calc_url(s: Slice[u8],start: u32) -> u64:
+	facets fuel
+	var p=start
+	while p<s.len and ks_space(s[p]):
+		p+=1
+	if p<s.len and (s[p]==34 or s[p]==39): return 0
+	var bad=false
+	var trailing=false
+	while p<s.len:
+		let c=s[p]
+		if c==41:
+			p+=1
+			break
+		if ks_space(c):
+			trailing=true
+			p+=1
+			continue
+		if trailing or c==34 or c==39 or c==40 or (c>0 and c<32) or c==127: bad=true
+		if c==92:
+			if ks_calc_escape(s:,i: p):
+				p=as_u32(ks_calc_decoded(s:,i: p)>>32)
+				continue
+			if p+1<s.len: bad=true
+		p+=1
+	if bad: return 0x100000000|as_u64(p)
+	return as_u64(p)
+
+// ASCII delimiters retain their byte codes. 256..263 represent
+// identifier, function, number, dimension, percentage, string, bad
+// token and comment. Whitespace is a separate token for substitution.
+fn ks_calc_token(s: Slice[u8],at: u32) -> KsCalcToken:
+	facets fuel
+	var t=KsCalcToken(kind: 0,start: at,end: at,suffix: at,spaced: 0)
+	if at>=s.len: return t
+	let c=s[at]
+	var p=at+1
+	t.kind=as_u32(c)
+	if ks_space(c):
+		t.kind=32
+		while p<s.len and ks_space(s[p]):
+			p+=1
+	else if c==47 and p<s.len and s[p]==42:
+		t.kind=263
+		p+=1
+		while p<s.len:
+			if s[p]==42 and s.len-p>=2 and s[p+1]==47:
+				p+=2
+				break
+			p+=1
+	else if c==60 and s.len-at>=4 and s.eq_at(at,b"<!--"):
+		t.kind=264
+		p=at+4
+	else if c==45 and s.len-at>=3 and s.eq_at(at,b"-->"):
+		t.kind=264
+		p=at+3
+	else if c==39 or c==34:
+		t.kind=261
+		while p < s.len:
+			let x=s[p]
+			if x==10 or x==12 or x==13:
+				t.kind=262
+				break
+			p+=1
+			if x==c: break
+			if x==92 and p<s.len:
+				if s[p]==13 and s.len-p>=2 and s[p+1]==10: p+=1
+				p+=1
+	else:
+		let num=ks_calc_numeric_end(s:,start: at)
+		if num!=at:
+			p=num
+			t.kind=258
+			t.suffix=p
+			if p<s.len and s[p]==37:
+				t.kind=260
+				p+=1
+			else if ks_calc_ident(s:,i: p):
+				t.kind=259
+				p=ks_calc_name_end(s:,start: p)
+		else if ks_calc_ident(s:,i: at):
+			p=ks_calc_name_end(s:,start: at)
+			t.kind=256
+			if p<s.len and s[p]==40:
+				t.kind=257
+				p+=1
+				t.end=p
+				if ks_calc_word(s:,t:,word: b"url"):
+					let url=ks_calc_url(s:,start: p)
+					if url!=0:
+						t.kind=264
+						if (url>>32)!=0: t.kind=262
+						p=as_u32(url)
+		else if (c==35 or c==64) and p<s.len and (ks_calc_ident(s:,i: p) or (c==35 and (ks_calc_digit(s[p]) or s[p]==45))):
+			p=ks_calc_name_end(s:,start: p)
+			t.kind=264
+		else if p<s.len and ((c==124 and s[p]==124) or (s[p]==61 and (c==126 or c==124 or c==94 or c==36 or c==42))):
+			p+=1
+			t.kind=264
+	t.end=p
+	return t
+
+fn ks_calc_next_token(s: Slice[u8],at: u32) -> KsCalcToken:
+	facets fuel
+	var t=ks_calc_token(s:,at:)
+	var white: u32=0
+	while t.kind==32 or t.kind==263:
+		if t.kind==32: white=1
+		t=ks_calc_token(s:,at: t.end)
+	t.spaced=white
+	return t
+
+fn ks_calc_function(s: Slice[u8],t: KsCalcToken) -> u32:
+	facets fuel
+	if t.kind!=257: return 0
+	if ks_calc_word(s:,t:,word: b"calc"): return 2
+	if ks_calc_word(s:,t:,word: b"min"): return 6
+	if ks_calc_word(s:,t:,word: b"max"): return 7
+	if ks_calc_word(s:,t:,word: b"clamp"): return 8
+	if ks_calc_word(s:,t:,word: b"env"): return 9
+	if ks_calc_word(s:,t:,word: b"var"): return 10
+	return 0
+
+@export_abi
+fn ks_calc_top(s: Slice[u8]) -> u32:
+	facets fuel
+	if not num_utf8(s): return 0
+	let t=ks_calc_next_token(s:,at: 0)
+	return ks_calc_function(s:,t:)

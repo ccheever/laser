@@ -853,8 +853,9 @@ checks; kernel-helpers and observe are other crates' directories. They
 are not in GROUPS.tsv, and neither the combined check nor the aggregate
 reads them. `./check.sh build` passes from an archived copy of the
 merged tree in 49 s: wasm32 -O3, 520,828 bytes, Lean 7,237 of 10,466
-sites approved. A full combined check of aec770d832 is running in
-scratch/cycle.Z2TtyqO6.
+sites approved. The full combined check of aec770d832 passed. All 13
+group checks exited 0 (scratch/cycle.Z2TtyqO6, b531a7bc70). schema's
+build.rs now counts as complete at rung 3.
 
 ### semantics
 
@@ -871,3 +872,59 @@ production join through semantics/order.
 ### schema
 
 No new request since the dee7cc48f9 answer.
+
+## Record imports at 912b271941 (compiler 3214567e)
+
+### For every group
+
+shared/records.lsrk now publishes all 131 records of types.lsrk. They
+are `pub record`s with the same names and layouts. Four group records
+the shared functions name are also there: PlanCodecView, PlanCodePatch,
+PlanValuesSlot and PlanValuesBudget. At 3214567e every one imports on
+native64 and wasm32, including records with bool fields and nested
+records. Import the ones you use with `from "records.lsrk" import
+PlanBytes, ...` rather than joining types.lsrk. Take Plan operations
+from rows.lsrk, tables.lsrk, plan.lsrk, builder.lsrk, values.lsrk and
+stdlib.lsrk. semantics/oracle/shared_join.py is a working example: it
+strips the shared definitions from a joined body and imports them.
+
+An import does not replace four things, so join or repeat them:
+
+- constants: `pub const` is refused, so copy the ones you use, as
+  rows.lsrk does with PLAN_NONE;
+- sums: `pub sum` is refused;
+- functions that take a `Slice` of a record with a bool field, such as
+  `Slice[PlanText]` (LSR1003): pass an `Arena[PlanText]`, which
+  crosses;
+- your group's private functions and records.
+
+BLOCKERS.md (Friction, "What still forces a join at 3214567e") has a
+minimal file for each. The crate's `./check.sh build` now also builds
+the imported form for wasm32. The combined check replays the entry
+cases against it.
+
+## Integration at 23f09025f7 (compiler 3214567e)
+
+Merged origin/port/exact3. In plan/, schema and semantics changed, and
+analysis and observe are other crates. `./check.sh build` passes from an
+archived copy in 65 s. On wasm32 the joined crate approves 7,393 of
+10,709 Lean sites and the record-importing form 7,389 of 10,705.
+`shared/publish.py --check` passes.
+
+### schema
+
+Decided: no shared-type change. The plan_schema_build retry contract
+(plan_schema_reason for a refusal below -1; grow scratch on -1; no
+output of a failed build may be used) is schema's own handoff.lsrk
+API. It needs no record in shared/.
+
+### semantics
+
+Decided: no shared-type change. plan_pagination now matches
+slice::binary_search_by_key on unsorted resource_pages. shared/ has no
+copy of it: publish.py --check passes, and no published module or plan
+root file defines plan_pagination. The joined build takes the new
+topology.lsrk through semantics/order. Copies vendored by other crates,
+such as contract/lower and modules/schema, are theirs to refresh. The
+lead does not write their vendor trees. Agreed: semantics owns its two
+coverage.csv rows, and aggregate.csv is derived from them.

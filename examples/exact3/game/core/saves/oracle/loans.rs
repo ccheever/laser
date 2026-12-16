@@ -17,6 +17,7 @@ fn names(r: &mut Rng) -> (Vec<&'static str>, Vec<k::GcSavesName>, Vec<u8>) {
 
 pub fn compare() {
     borrowed_sections();
+    segmented();
     candidates();
     fragments();
     shared();
@@ -702,4 +703,70 @@ fn candidates() {
         }
     }
     println!("candidate 1000000 {accepted} {}",1_000_000-accepted);
+}
+
+fn segmented() {
+    use exact_game_core::data::{Hasher, DecodeError};
+    let mut random=Rng(super::SEED+32);
+    let mut ok=[0usize;5];
+    for _ in 0..1_000_000 {
+        let seed=random.0;
+        let n=random.pick(9) as usize;
+        let payload=random.next().to_le_bytes();
+        let mut writer=Writer::new();
+        writer.bytes(&payload[..n]);
+        let raw=writer.as_bytes();
+        let start=match random.pick(4) {
+            0=>u32::MAX as u64-random.pick(4) as u64,
+            1=>u64::MAX-raw.len() as u64,
+            _=>seed>>1,
+        };
+        let split=random.pick(raw.len() as u32+1) as usize;
+        let len=if random.pick(3)==0 {random.pick(raw.len() as u32) as usize}else{raw.len()};
+        let (first,next)=raw[..len].split_at(split.min(len));
+        let s=k::gc_saves_stream(start,start+len as u64,first,next).unwrap();
+        let mut r=Reader::new(&raw[..len]);
+        match r.bytes() {
+            Ok(b)=>{assert_eq!((s.code,s.size),(0,b.len() as u32),"{seed}");ok[0]+=1;}
+            Err(DecodeError::Invalid{at,..})=>assert_eq!((s.code,s.error),(3,start+at as u64),"{seed}"),
+            Err(DecodeError::End{at})=>assert_eq!((s.code,s.error),(2,start+at as u64),"{seed}"),
+            _=>unreachable!(),
+        }
+        assert_eq!(s.position,start+r.position() as u64,"{seed}");
+        let mut dst=[0;12];
+        let (a,b)=dst[..len].split_at_mut(split.min(len));
+        let write=k::gc_saves_emit(start,&payload[..n],a,b).unwrap();
+        assert_eq!(&dst[..len],&raw[..len],"{seed}");
+        assert_eq!(write.code,u32::from(len<raw.len()),"{seed}");
+        if write.code==0 {ok[1]+=1;}
+        let tick=random.next();
+        let mut batch=Writer::new();
+        batch.u32(0);batch.u32(1);batch.u64(tick);batch.u8(1);batch.u32(4);
+        batch.raw(raw);batch.u32(0);batch.u32(0);
+        let mut rows=[k::GcPendingRow::default();1];
+        let events=batch.as_bytes();
+        let kcount=k::gc_saves_arguments(&events[..events.len()-(raw.len()-len)],5,false,&mut rows).unwrap();
+        if len==raw.len() {
+            assert_eq!((kcount,rows[0].tick,rows[0].payload),(1,tick,21),"{seed}");
+            ok[2]+=1;
+        } else {assert_eq!(kcount,u32::MAX,"{seed}");}
+        let key=k::GcFactoryKey{registration:1,body:2,listed:1,list:seed};
+        let name=if len==raw.len(){b"b"}else{b"a"};
+        let claim=k::gc_saves_claim(1,&key,name,tick).unwrap();
+        if name==b"b" {assert_eq!((claim.status,claim.word),(0,tick),"{seed}");ok[3]+=1;}
+        else {assert_eq!(claim.status,3,"{seed}");}
+        let mut hash=Hasher::new();hash.bytes(raw);
+        let digest=hash.finish();
+        let p=k::GcSavesParsed{sealed:1,resources:1,..Default::default()};
+        let dir=k::GcParsedEntry{id:seed,storage:1,digest,..Default::default()};
+        let missing=random.pick(4)==0;
+        let pending=[tick,seed,digest^u64::from(missing)];
+        let ready=k::gc_saves_content(&p,&[dir],seed,1,raw,&[raw.len() as u32],&pending,
+            &mut [0;6],&mut [0],&mut [0;12],&mut [0;12],&mut [0;10]).unwrap();
+        if missing {assert_eq!(ready.status,492,"{seed}");}
+        else {assert_eq!((ready.status,ready.word,ready.at),(0,digest,1),"{seed}");ok[4]+=1;}
+    }
+    for (name,n) in ["stream","emit","arguments","claim","content"].into_iter().zip(ok) {
+        println!("{name} 1000000 {n} {}",1_000_000-n);
+    }
 }

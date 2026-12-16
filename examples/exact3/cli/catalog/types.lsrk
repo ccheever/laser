@@ -236,7 +236,10 @@ pub fn xcli_build_table(src: Slice[u8], unix: bool, edit events: Slice[u32], edi
 	var span: u64=0
 	var n: u32=0
 	if result==-2:
-		span=(as_u64(events[1])<<32)|as_u64(events[1]+events[2])
+		// The reader reserves 107 for a recursion failure with no span.
+		// An empty document, in contrast, has a real span at 0..0.
+		if events[0]==107: span=0xffffffffffffffff
+		else: span=(as_u64(events[1])<<32)|as_u64(events[1]+events[2])
 		// A raw loan can fail before the Rust read_to_string boundary.
 		// Quoting that line would publish invalid text in the shared loan.
 		if events[0]==0: n=base_toml_write(edit dst: failure, at: msg+4, src: b"invalid UTF-8\n")-msg-4

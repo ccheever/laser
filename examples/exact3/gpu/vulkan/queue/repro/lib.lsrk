@@ -1,0 +1,14 @@
+from "queue_steps.lsrk" import gv_queue_submit
+
+// Recorded commands need a stable frame loan and a real encoder here.
+pub fn test_gv_queue_record_request() -> bool:
+	var q: FixedArray[u64,41]=fixed_new()
+	q[0]=1
+	q[11]=3
+	q[13]=1
+	for i in 0..<3:
+		if gv_queue_submit(edit q: q.as_mut_slice())!=1: return false
+		if i==2: return q[2]==2835
+		q[3]=1
+		q[4]=q[1]
+	return false

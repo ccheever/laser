@@ -6,11 +6,20 @@ support = ["vendor/base/007/text.lsrk"] + support + ["vendor/tables/grapheme.lsr
     *["shared/"+n+".lsrk" for n in ("flow","columns","levels","isolates","breaks","checkpoints","projection")],
     *["bidi/"+p for p in (folder.parent/"native.txt").read_text().splitlines()]]
 
+def group_source():
+    """Keep the group replay in dependency order, including private stream."""
+    from groups import members,fragment,here
+    stream=here/"bidi/stream.lsrk"
+    paths=[here/p for p in support]
+    paths.remove(stream)
+    paths.extend(members("bidi"))
+    paths.append(stream)
+    return "\n".join(fragment(p) for p in paths)
+
 def owners():
     import json, runpy
     from run import run,scratch,here
-    from groups import members,fragment
-    source="\n".join(fragment(here/p) for p in support)+"\n"+"\n".join(fragment(p) for p in members("bidi"))
+    source=group_source()
     build=runpy.run_path(str(folder/"build.py"))["build"]
     proof={"direction":build(run,scratch,source,"te_direction","TeDirectionOwner",folder.parent/"owner.lsrk")}
     proof["css"]=build(run,scratch,source,"te_css","TeCssOwner",folder.parent/"css_owner.lsrk")
@@ -64,6 +73,9 @@ fn unpack(row:&[u32])->BreakState{ BreakState::from(engine_k::te_lb_restore(row[
     path.write_text(header+history+(adapter/"css.rs").read_text()+(adapter/"private.rs").read_text()+tests)
 
 mutations = [
+    ("overflow_isolate", "else if q[0]==0: q[1]+=1", "else: q[1]+=1"),
+    ("trailing_places", "abs<q[9]", "abs<=q[9]"),
+    ("ascii_punctuation", "before>=33", "before>33"),
     ("removed", "or c==TT_BC_BN","or c==TT_BC_B"),
     ("isolate", "or c==TT_BC_FSI","or c==TT_BC_PDF"),
     ("direction", "if (level&1)==0: return TT_BC_L","if (level&1)!=0: return TT_BC_L"),
@@ -152,7 +164,7 @@ mutations += [
     ("split","r.split=r.place","r.split=0"),
     ("forced_map","r.tail=r.before","r.tail=0"),
     ("history","lookahead: id+1, restart: id","lookahead: id, restart: id"),
-    ("words","words.at(base)==as_u64(byte)","words.at(base)!=as_u64(byte)"),
+    ("words","words.at(base)==byte","words.at(base)!=byte"),
     ("request","if j.sa!=0:","if j.sa==0:"),
     ("generation","j.pending!=generation","j.pending==generation"),
     ("cj","strict: te_project_strict(rows: map, index: j.pos)","strict: false"),

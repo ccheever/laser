@@ -1,0 +1,9 @@
+file	line	was	became	reason
+host.lsrk	61	<	<=	A zero terminator offset decodes to an empty name with no output writes on either path.
+projection.lsrk	25	>	>=	On equality the assignment stores the existing exclusive group bound.
+projection.lsrk	29	>	>=	On equality the assignment stores the existing exclusive location bound.
+journal.lsrk	16	<	<=	Five remaining bytes that contain a semicolon and space cannot equal the five-byte fix prefix.
+journal.lsrk	70	<	<=	Exactly four bytes fit only the length. The final device-loss row always needs another 25 bytes. Both paths discard the short loan.
+journal.lsrk	70	>	>=	An offset at the end also fails the following four-byte reservation.
+journal.lsrk	72	at==GM_NONE	false	The failed cursor is sticky through every subsequent write and checked again at exit. Only unpublished scratch may differ.
+targets.lsrk	62	<	<=	Exactly five bytes fit an operation but cannot also fit the final four-byte map count. Both return short storage.

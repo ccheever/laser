@@ -4,11 +4,19 @@
 pub fn fh_marker(bytes: Slice[u8]) -> bool:
 	return bytes.len==25 and bytes.eq_at(0,b"exact-native-ancestor-v1\x0a")
 
-// Consume both iteration completions before classifying foreign entries.
-// Iterator errors have already aborted the read at the failed entry.
+// Each reply is end (0), entry (1) or host failure (2). Rust calls
+// next twice even when the first result is None. A failure on either
+// read takes precedence over a foreign entry or a published marker.
 @export_abi
-pub fn fh_foreign_entries(marked: bool, first: bool, second: bool) -> bool:
-	return not marked and (first or second)
+pub fn fh_foreign_entries(marked: bool, replies: Slice[u8]) -> u32:
+	if replies.len==0: return 1
+	if replies[0]==2: return 4
+	if replies.len==1: return 2
+	if replies[1]==2: return 4
+	let first=replies[0]==1
+	let second=replies[1]==1
+	if not marked and (first or second): return 3
+	return 0
 
 @export_abi
 pub fn fh_short_stage(size: u64, suffix: u64) -> bool:

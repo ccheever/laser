@@ -136,6 +136,13 @@ def tests():
                 if extra: check+=f'\tif info[0]!={len(extra.encode())} or not boot.as_slice().eq_at(0,{lit(extra)}): return false\n'
                 call=f'web_transaction_maybe_defer_boot(html: {lit(raw)}, defer_nav: {b[0]}, tabs: {b[1]}, reactive: {b[2]}, handlers: {b[3]}, timers: false, resources: false, events: false, tools: false, sequences: false, drawings: false, media: false, modules: false, window: false, store: b"/xsri", pairs: pairs.as_slice(), edit dst: dst.as_mut_slice(), edit boot: boot.as_mut_slice(), edit path: path.as_mut_slice(), edit sri: sri.as_mut_slice(), edit sizes: info.as_mut_slice())'
             else: raise ValueError(kind)
+        if kind=='wake' and path and raw.startswith('p'*513):
+            # Enough for the loader, one byte too short for the raw prefix.
+            yield f"""pub fn test_web_transaction_prefix_capacity() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+{setup}	return {call}==-1
+"""
         if kind=='wake' and path and not flags[3] and not gates_emitted:
             gates_emitted=True
             for gate in ['timers','resources','events','tools','sequences','drawings','media','modules','window']:

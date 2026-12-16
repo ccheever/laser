@@ -8,3 +8,4 @@ warn.lsrk	94	label==GD_NONE	false	All sentence writers propagate an exhausted st
 warn.lsrk	96	end==GD_NONE	false	The returned end is still GD_NONE. A header can change in scratch beyond used. The observation contract discards that suffix on refusal.
 watch.lsrk	54	>=	>	The lookup returns a valid index strictly below the count or a sentinel at least 0xfffffffe. A six-word table cannot reach that count.
 watch.lsrk	123	>	>=	At used equal to length the remaining zero bytes already fail the 20-byte minimum.
+subscriptions.lsrk	61	>=	>	The length contract equates owner count with directory count. Lookup returns a valid smaller index or one of two sentinels above the largest possible count.

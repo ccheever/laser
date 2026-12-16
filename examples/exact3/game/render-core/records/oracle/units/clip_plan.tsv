@@ -1,0 +1,40 @@
+file	line	class	was	became	result	seconds	source
+clip_plan.lsrk	22	3	0	1	refused	0	p.used=0
+clip_plan.lsrk	23	3	0	1	refused	0	p.status=0
+clip_plan.lsrk	24	1	not active	false	refused	0	if not active: return p
+clip_plan.lsrk	24	1	not	(removed)	refused	0	if not active: return p
+clip_plan.lsrk	24	1	not active	true	refused	0	if not active: return p
+clip_plan.lsrk	25	1	p.span<spans.len	false	refused	0	while p.span<spans.len:
+clip_plan.lsrk	25	1	<	<=	refused	0	while p.span<spans.len:
+clip_plan.lsrk	27	2	>>	<<	refused	0	let start=as_u32(pair>>32)
+clip_plan.lsrk	27	3	32	33	refused	0	let start=as_u32(pair>>32)
+clip_plan.lsrk	27	3	32	31	refused	0	let start=as_u32(pair>>32)
+clip_plan.lsrk	29	1	p.at<start	true	refused	0	if p.at<start: p.at=start
+clip_plan.lsrk	29	1	<	<=	SURVIVED	1	if p.at<start: p.at=start
+clip_plan.lsrk	29	1	p.at<start	false	refused	0	if p.at<start: p.at=start
+clip_plan.lsrk	30	1	<	<=	refused	0	while p.at<end:
+clip_plan.lsrk	30	1	p.at<end	false	refused	0	while p.at<end:
+clip_plan.lsrk	31	1	==	!=	refused	0	if p.used==output.len:
+clip_plan.lsrk	31	1	p.used==output.len	false	refused	0	if p.used==output.len:
+clip_plan.lsrk	31	1	p.used==output.len	true	refused	0	if p.used==output.len:
+clip_plan.lsrk	32	3	2	3	refused	0	p.status=2
+clip_plan.lsrk	32	3	2	1	refused	0	p.status=2
+clip_plan.lsrk	34	1	!=	==	refused	0	let cut=rc_clip_split(order:,rows:,start: p.at,end:,previous: p.clipped!=0)
+clip_plan.lsrk	34	3	0	1	refused	0	let cut=rc_clip_split(order:,rows:,start: p.at,end:,previous: p.clipped!=0)
+clip_plan.lsrk	35	1	cut.invalid!=0	false	refused	0	if cut.invalid!=0:
+clip_plan.lsrk	35	1	cut.invalid!=0	true	refused	0	if cut.invalid!=0:
+clip_plan.lsrk	35	1	!=	==	refused	0	if cut.invalid!=0:
+clip_plan.lsrk	35	3	0	1	refused	0	if cut.invalid!=0:
+clip_plan.lsrk	36	3	3	2	refused	0	p.status=3
+clip_plan.lsrk	36	3	3	4	refused	0	p.status=3
+clip_plan.lsrk	39	3	1	2	refused	0	p.used+=1
+clip_plan.lsrk	39	3	1	0	refused	0	p.used+=1
+clip_plan.lsrk	42	3	1	0	refused	8	p.span+=1
+clip_plan.lsrk	42	3	1	2	refused	0	p.span+=1
+clip_plan.lsrk	43	3	0	1	refused	0	p.at=0
+clip_plan.lsrk	44	1	p.clipped!=0	false	refused	0	if p.clipped!=0: p.status=1
+clip_plan.lsrk	44	1	!=	==	refused	0	if p.clipped!=0: p.status=1
+clip_plan.lsrk	44	1	p.clipped!=0	true	refused	0	if p.clipped!=0: p.status=1
+clip_plan.lsrk	44	3	0	1	refused	0	if p.clipped!=0: p.status=1
+clip_plan.lsrk	44	3	1	0	refused	0	if p.clipped!=0: p.status=1
+clip_plan.lsrk	44	3	1	2	refused	0	if p.clipped!=0: p.status=1

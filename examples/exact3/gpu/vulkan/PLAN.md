@@ -206,8 +206,10 @@ the per-module native and wasm32 checks.
 
 Run `./check.sh build` for the fleet's joined build. Both native64 and
 wasm32 compile the same production graph with `--release --lean`.
-Read GROUPS.tsv and each join.txt in order. Follow access/join.txt
-with access/owner/order.txt and admission/join.txt with admission/owner.txt.
+Read GROUPS.tsv and each join.txt in order. Access lists its six owner/
+units directly after the six kernels. Follow admission/join.txt with
+admission/owner.txt. Resolve the Windows surface_entry.lsrk alias to
+shared/surface.lsrk so the local surface implementation stays distinct.
 Hoist imports by module and symbol. Stage the original shared.lsrk and
 the published providers by name. In particular, shared/hazards.lsrk is
 an imported sibling and access/hazards.lsrk contributes root code.
@@ -215,7 +217,8 @@ Append the remaining unreferenced helpers to the staged native_result
 sibling. This covers all 32 modules without adding public Arena functions
 to the Wasm ABI. Group sources and provider files stay unchanged.
 
-The workers manifest supplies six portable units. The compiler, handoff,
+The workers manifest supplies six portable units. Under workers/owner/
+the compiler, handoff,
 warm_queue and compiler_owner sources are private in the production
 graph. Both targets check them with their callers. Only owner mode emits
 a persistent session. The full integration check separately runs the

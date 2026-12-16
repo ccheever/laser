@@ -1,7 +1,9 @@
 # Metal ownership and lane interfaces
 
 [GROUPS.tsv](GROUPS.tsv) partitions 62 Rust files and 25,119 lines. The
-lead writes the crate root, reports/, shared/, oracle/ and vendor/. Every open group
+lead writes the crate root, reports/, shared/, oracle/ and vendor/.
+The lead also holds archive, validation, native, pacing, resources and passes in the published
+manifest. Their path assignments did not change. Every open group
 has one writer under its named directory only, including its coverage.csv,
 oracle, checks, evidence and research. The root table covers reports. Native keeps its own table.
 A test row belongs to its listed group even if several groups feed it.
@@ -15,10 +17,15 @@ New public records live in [shared/](shared/) and have one declaration
 site per type as listed in [EXPORTS.md](EXPORTS.md). Stage it unchanged beside a consumer in scratch and use
 `from "shared.lsrk" import GmCalibration`. The cross-module check constructs each of the 50 frozen records, sends
 it by value through another module and verifies all 261 fields on return.
-It passed with 2f0700f0 on all three builds. Direct imports are the normal
+It passed with 2f0700f0 and 3214567e on all three builds. Direct imports are the normal
 build. No record here needs to be redeclared or textually joined. Use
 explicit edit arguments for mutations and requires for loan bounds.
 Keep the host ABI on fixed-width values and call-local loans.
+
+Stage handle.lsrk, shader_key.lsrk and command.lsrk from
+vendor/device/shared as siblings for typed device consumers. Use the
+device declarations directly. Only the full device wire replay and the
+private digest compressor need their provider source joined in scratch.
 
 List production paths in each group's join.txt in dependency order.
 Stage unique module names, shared.lsrk once, and the necessary unchanged
@@ -31,7 +38,33 @@ The group can expose a link.lsrk with a small public
 entry imports these checks in GROUPS.tsv order. Build that graph with
 `--release --lean --emit-abi` and one `--static-lib`. Link this archive in
 the Rust test overlay. Check the list of reachable modules against the
-manifest. Each landed group also runs its independent check in order.
+manifest. Build the same entry for wasm32 with Lean. The build-only
+mode checks both freshly emitted artifacts without executing tests or
+invoking Rust. The full check also runs each landed group in order.
+
+Archive links the existing [callback operations](shared/gm_callbacks.lsrk)
+from the joined graph. The opening call lends one possible retained
+object through gm_open_cached. A serialization reply carries its status,
+the write probe result and the consumed-payload observation. gm_serialized
+decides whether the archive may enter the existing refusal path. A refusal
+still requires a missing backing payload before locked discard.
+
+The lead installs the presentation history after both pacing and
+surfaces have applied their overlays. Replace allocation, callback
+publication and snapshot readback together. The host holds the same
+lock while K selects a slot, copies the answer and advances the log.
+Snapshots clone the slots in the order returned by K before unlocking.
+See [the history contract](EXPORTS.md) and [the adapter](shared/adapter/history.rs).
+
+After the pacing, surface and executor overlays, install the
+[pending display update contract](EXPORTS.md#pending-display-updates)
+in the same step for all three. The callback, a bound frame and a
+direct presentation can have different owners at the same time.
+Use one GmPacingCell per owner. Take from the callback under its lock,
+then transfer through gm_pacing_exchange into the frame or the direct
+source. Keep the surface slot alive through binding drop. Never hold
+both locks during a transfer. The binding's live flag, native retain
+and synchronization stay with the host.
 
 The current compiler supports mutable records and arenas across sibling
 calls. Lend a mutable numeric row array directly as an edit argument.

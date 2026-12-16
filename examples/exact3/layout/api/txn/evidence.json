@@ -1,6 +1,10 @@
 {
   "modules": {
     "calculations.lsrk": "0e3557a669cebd0c2238ce1b5d50b211ac259a71a8bcc1d765f5db34a95de22a",
+    "paged_tree.lsrk": "7372b6dfff8edb01e4c8a6b87fd257bf9947ebd4a52e1c732a9ca8e81d28d1f8",
+    "tree.lsrk": "f1b231243fb740fdf33b0069f771c1cd057047bb237a9406056b3ea9ea01348a",
+    "postings.lsrk": "e5658138462eb18a6480b8de052ecab7d5fa4183920be6d85f02232bc0ffcf64",
+    "exchange.lsrk": "3bcc622d443397b2b94882a2d0dceed10be8b280ad045f7da8e2447eaa8094e3",
     "memos.lsrk": "20e0a7da7b06688344b295d87025dbc767137da57fd4158c9137748a97d62a31",
     "patches.lsrk": "50ed9633d1865142f8a53bd236712d3dc5700119c6b3a48cc7e39d5ee9a33ebe",
     "bookmarks.lsrk": "a155ab7d53bb1a4560863297cd68ae7863f0f2d97c0d6ed7b2aea473fb4f9d8a",
@@ -12,7 +16,6 @@
     "factories.lsrk": "563b4b1dca8fba1899612a86d2a36dcbc125b6f03c1b555de9e55d1f474143d0",
     "fields.lsrk": "6603a14909ddb392d3dce69f3932b6ae022c2fff0fcbdf41b540b8ce2c71a80f",
     "styles.lsrk": "36fd80acd0bf2dc58d6fa6ceea5f48e3c505786c5292d18830c178e1e5784aa1",
-    "tree.lsrk": "f1b231243fb740fdf33b0069f771c1cd057047bb237a9406056b3ea9ea01348a",
     "leaves.lsrk": "3acac0542d3aa83793bf7ce474a2f9c10bb9d9800af24b9dca6e7870a6890073"
   },
   "base": {
@@ -68,14 +71,14 @@
     }
   },
   "audit_source": {
-    "joined_names": 3212,
-    "largest_local_arrays": 56880,
+    "joined_names": 3372,
+    "largest_local_arrays": 35200,
     "coverage_rows": 9,
     "rust_lines": 2813
   },
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "3d4ffafdf8679a183ce9035fbaba0abc2b1cb38c3b2410d87cdc79112edffb05",
-  "replay_sha256": "b2c5411e48f5a31e21b57c5d4b3a2ecb148200a91f4e55db501135b2810d32dd",
+  "source_sha256": "1a0957a4dbe958b32a4ecc6c0d5a6f044e5ab8e1a189c44fdeb7416566a864eb",
+  "replay_sha256": "004032e5f6e8901bddda946efdf9d7d0f1c68a707dc44e8a627a5e6b9470d8d5",
   "rung1": {
     "commands": [
       "laser verify txn.lsrk --target={native64,wasm32} --lean --json",
@@ -83,14 +86,14 @@
       "laser build txn.lsrk --target=wasm32 --release --lean -o txn.wasm --json"
     ],
     "native64": {
-      "approved": 8424,
-      "total": 14838,
-      "residual": 6414
+      "approved": 8753,
+      "total": 15231,
+      "residual": 6478
     },
     "wasm32": {
-      "approved": 8424,
-      "total": 14838,
-      "residual": 6414
+      "approved": 8753,
+      "total": 15231,
+      "residual": 6478
     }
   },
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -141,7 +144,7 @@
     "vectors": 158,
     "tests": {
       "ok": true,
-      "passed": 186,
+      "passed": 188,
       "failed": 0,
       "pilot_fuel": 5000000,
       "fuel_exhausted": 0,
@@ -151,7 +154,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 30335.785,
+      "elapsed_ms": 35914.559,
       "test_report_version": 2,
       "entry_errors": 0,
       "entries": [
@@ -161,6 +164,10 @@
           "tests": [
             {
               "name": "test_la_txn_live_session",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_txn_question_count",
               "status": "passed"
             },
             {
@@ -768,6 +775,10 @@
               "status": "passed"
             },
             {
+              "name": "test_la_node_journal_depth",
+              "status": "passed"
+            },
+            {
               "name": "test_la_txn_journal_depth",
               "status": "passed"
             },
@@ -868,15 +879,15 @@
               "status": "passed"
             },
             {
-              "name": "test_la_node_journal_depth",
-              "status": "passed"
-            },
-            {
               "name": "test_la_ancestors_resume",
               "status": "passed"
             },
             {
               "name": "test_la_validation_windows",
+              "status": "passed"
+            },
+            {
+              "name": "test_la_validation_retry",
               "status": "passed"
             },
             {
@@ -922,7 +933,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 1031.085,
+      "elapsed_ms": 1642.198,
       "test_report_version": 2,
       "entry_errors": 0,
       "entries": [
@@ -945,12 +956,413 @@
         }
       ]
     },
-    "wasm_cases": 318,
+    "wasm_cases": 320,
+    "wasm_passed": [
+      "test_la_txn_live_session",
+      "test_la_txn_question_count",
+      "test_la_txn_control_chunk",
+      "test_la_txn_control_capture",
+      "test_la_txn_control_movement",
+      "test_la_txn_control_frame",
+      "test_la_txn_control_events",
+      "test_la_txn_wrapping_range",
+      "test_la_txn_review_flow",
+      "test_la_txn_wide_poll",
+      "test_la_txn_review_publish",
+      "test_la_txn_review_answers",
+      "test_la_txn_review_drop",
+      "test_la_txn_review_guards",
+      "test_la_txn_review_independent_guards",
+      "test_la_txn_unbounded_questions",
+      "test_la_txn_review_stream",
+      "test_la_txn_review_escalate",
+      "test_la_txn_review_mismatched_kind",
+      "test_la_txn_review_layout_then_measure",
+      "test_la_txn_patch_inside",
+      "test_la_txn_named_roots",
+      "test_la_txn_release_phase",
+      "test_la_txn_undo_programs",
+      "test_la_txn_undo_entry",
+      "test_la_txn_undo_order",
+      "test_la_txn_undo_chain",
+      "test_la_txn_product_program",
+      "test_la_txn_product_seed_short",
+      "test_la_txn_product_refusal",
+      "test_la_txn_product_receipt_budget",
+      "test_la_txn_common_protocol",
+      "test_la_txn_common_refuse",
+      "test_la_txn_common_fixed",
+      "test_la_txn_reuse",
+      "test_la_txn_move",
+      "test_la_txn_commit",
+      "test_la_txn_restore_guard",
+      "test_la_txn_private_value",
+      "test_la_txn_private_fields",
+      "test_la_txn_private_fields_parent",
+      "test_la_txn_insert_no_style_room",
+      "test_la_txn_detached_order",
+      "test_la_txn_credit",
+      "test_la_txn_end_order",
+      "test_la_txn_queue_bounds",
+      "test_la_txn_guards",
+      "test_la_txn_boundary_cancel",
+      "test_la_txn_short_cursor",
+      "test_la_txn_table",
+      "test_la_txn_product_guard",
+      "test_la_txn_wide_parent",
+      "test_la_txn_boundary_diff",
+      "test_la_txn_prepared",
+      "test_la_txn_wide_move",
+      "test_la_txn_close_responses",
+      "test_la_txn_calc_limits",
+      "test_la_txn_infinite_fraction",
+      "test_la_txn_no_run_serial",
+      "test_la_txn_calc_bits",
+      "test_la_txn_end_reply",
+      "test_la_txn_authored_nan",
+      "test_la_txn_retirement",
+      "test_la_txn_retirement_lookup",
+      "test_la_txn_holds",
+      "test_la_txn_validate_retry",
+      "test_la_txn_index_keys",
+      "test_la_txn_saved_directory",
+      "test_la_txn_patch_counts",
+      "test_la_txn_hold_absent",
+      "test_la_txn_cursor_holds",
+      "test_la_txn_popped_insert",
+      "test_la_txn_chain_batch",
+      "test_la_txn_hold_phase",
+      "test_la_txn_isolated",
+      "test_la_txn_frame_policy",
+      "test_la_txn_borrowed_answer",
+      "test_la_txn_snapshot",
+      "test_la_txn_turn_1",
+      "test_la_txn_turn_2",
+      "test_la_txn_turn_3",
+      "test_la_txn_turn_4",
+      "test_la_txn_turn_5",
+      "test_la_txn_turn_6",
+      "test_la_txn_turn_7",
+      "test_la_txn_turn_8",
+      "test_la_txn_turn_9",
+      "test_la_txn_turn_10",
+      "test_la_txn_turn_11",
+      "test_la_txn_turn_12",
+      "test_la_txn_turn_13",
+      "test_la_txn_turn_14",
+      "test_la_txn_turn_15",
+      "test_la_txn_turn_16",
+      "test_la_txn_turn_17",
+      "test_la_txn_turn_18",
+      "test_la_txn_turn_19",
+      "test_la_txn_turn_20",
+      "test_la_txn_turn_21",
+      "test_la_txn_turn_22",
+      "test_la_txn_turn_23",
+      "test_la_txn_turn_24",
+      "test_la_txn_turn_25",
+      "test_la_txn_turn_26",
+      "test_la_txn_turn_27",
+      "test_la_txn_turn_28",
+      "test_la_txn_turn_29",
+      "test_la_txn_turn_30",
+      "test_la_txn_turn_31",
+      "test_la_txn_turn_32",
+      "test_la_txn_turn_33",
+      "test_la_txn_turn_34",
+      "test_la_txn_turn_35",
+      "test_la_txn_turn_36",
+      "test_la_txn_turn_37",
+      "test_la_txn_turn_38",
+      "test_la_txn_turn_39",
+      "test_la_txn_turn_40",
+      "test_la_txn_turn_41",
+      "test_la_txn_turn_42",
+      "test_la_txn_turn_43",
+      "test_la_txn_turn_44",
+      "test_la_txn_roots_0",
+      "test_la_txn_roots_1",
+      "test_la_txn_roots_2",
+      "test_la_txn_roots_3",
+      "test_la_txn_roots_4",
+      "test_la_txn_roots_5",
+      "test_la_txn_roots_6",
+      "test_la_txn_roots_7",
+      "test_la_txn_roots_8",
+      "test_la_txn_roots_9",
+      "test_la_txn_roots_10",
+      "test_la_txn_roots_11",
+      "test_la_txn_roots_12",
+      "test_la_txn_roots_13",
+      "test_la_txn_roots_14",
+      "test_la_txn_roots_15",
+      "test_la_txn_roots_16",
+      "test_la_txn_roots_17",
+      "test_la_txn_roots_18",
+      "test_la_txn_roots_19",
+      "test_la_txn_product_0",
+      "test_la_txn_product_1",
+      "test_la_txn_product_2",
+      "test_la_txn_product_3",
+      "test_la_txn_product_4",
+      "test_la_txn_common_output",
+      "test_la_txn_dirty_loan",
+      "test_la_txn_chain_loan",
+      "test_la_txn_page_capture",
+      "test_la_txn_capture_retry",
+      "test_la_txn_post_patch",
+      "test_la_txn_journal_depth",
+      "test_la_txn_short_bookmark",
+      "test_la_txn_discard_fields",
+      "test_la_txn_orphan_batch",
+      "test_la_txn_transfer_limit",
+      "test_la_txn_undo_live",
+      "test_la_txn_undo_leaf",
+      "test_la_txn_slot_cycle",
+      "test_la_txn_rewind_prefix",
+      "test_la_txn_exchange_fields",
+      "test_la_txn_review_borrow",
+      "test_la_txn_diff_resume",
+      "test_la_txn_deliver_proof",
+      "test_la_txn_cold_provider",
+      "test_la_txn_install_values",
+      "test_la_txn_limit_program",
+      "test_la_txn_stack_block",
+      "test_la_txn_journal_member",
+      "test_la_txn_ancestor_window",
+      "test_la_txn_future_credit",
+      "test_la_txn_validation_loans",
+      "test_la_txn_saved_planes",
+      "test_la_calc_compare",
+      "test_la_calc_dimension_and_fold",
+      "test_la_chunk_codec",
+      "test_la_chunk_rollover",
+      "test_la_chunk_dirty",
+      "test_la_node_journal_depth",
+      "test_la_ancestors_resume",
+      "test_la_validation_windows",
+      "test_la_validation_retry",
+      "test_la_grid_fragment_prefixes",
+      "test_la_grid_fragment_retry",
+      "test_la_grid_fragment_limits",
+      "test_la_held_abandon",
+      "test_la_calcs_linear",
+      "test_la_calcs_instructions",
+      "test_la_txn_style_0",
+      "test_la_txn_style_1",
+      "test_la_txn_style_2",
+      "test_la_txn_style_3",
+      "test_la_txn_style_4",
+      "test_la_txn_style_5",
+      "test_la_txn_style_6",
+      "test_la_txn_style_7",
+      "test_la_txn_style_8",
+      "test_la_txn_style_9",
+      "test_la_txn_style_10",
+      "test_la_txn_style_11",
+      "test_la_txn_style_12",
+      "test_la_txn_style_13",
+      "test_la_txn_style_14",
+      "test_la_txn_style_15",
+      "test_la_txn_style_16",
+      "test_la_txn_style_17",
+      "test_la_txn_style_18",
+      "test_la_txn_style_19",
+      "test_la_txn_style_20",
+      "test_la_txn_style_21",
+      "test_la_txn_style_22",
+      "test_la_txn_style_23",
+      "test_la_txn_style_24",
+      "test_la_txn_style_25",
+      "test_la_txn_style_26",
+      "test_la_txn_style_27",
+      "test_la_txn_style_28",
+      "test_la_txn_style_29",
+      "test_la_txn_style_30",
+      "test_la_txn_style_31",
+      "test_la_txn_style_32",
+      "test_la_txn_style_33",
+      "test_la_txn_style_34",
+      "test_la_txn_style_35",
+      "test_la_txn_style_36",
+      "test_la_txn_style_37",
+      "test_la_txn_style_38",
+      "test_la_txn_style_39",
+      "test_la_txn_style_40",
+      "test_la_txn_style_41",
+      "test_la_txn_style_42",
+      "test_la_txn_style_43",
+      "test_la_txn_style_44",
+      "test_la_txn_style_45",
+      "test_la_txn_style_46",
+      "test_la_txn_style_47",
+      "test_la_txn_style_48",
+      "test_la_txn_style_49",
+      "test_la_txn_style_50",
+      "test_la_txn_style_51",
+      "test_la_txn_style_52",
+      "test_la_txn_style_53",
+      "test_la_txn_style_54",
+      "test_la_txn_style_55",
+      "test_la_txn_style_56",
+      "test_la_txn_style_57",
+      "test_la_txn_style_58",
+      "test_la_txn_style_59",
+      "test_la_txn_style_60",
+      "test_la_txn_style_61",
+      "test_la_txn_style_62",
+      "test_la_txn_style_63",
+      "test_la_txn_style_64",
+      "test_la_txn_admit_65",
+      "test_la_txn_admit_66",
+      "test_la_txn_admit_67",
+      "test_la_txn_admit_68",
+      "test_la_txn_admit_69",
+      "test_la_txn_admit_70",
+      "test_la_txn_admit_71",
+      "test_la_txn_admit_72",
+      "test_la_txn_admit_73",
+      "test_la_txn_admit_74",
+      "test_la_txn_admit_75",
+      "test_la_txn_admit_76",
+      "test_la_txn_admit_77",
+      "test_la_txn_admit_78",
+      "test_la_txn_admit_79",
+      "test_la_txn_admit_80",
+      "test_la_txn_admit_81",
+      "test_la_txn_admit_82",
+      "test_la_txn_admit_83",
+      "test_la_txn_admit_84",
+      "test_la_txn_admit_85",
+      "test_la_txn_admit_86",
+      "test_la_txn_admit_87",
+      "test_la_txn_admit_88",
+      "test_la_txn_admit_89",
+      "test_la_txn_admit_90",
+      "test_la_txn_admit_91",
+      "test_la_txn_admit_92",
+      "test_la_txn_admit_93",
+      "test_la_txn_admit_94",
+      "test_la_txn_admit_95",
+      "test_la_txn_admit_96",
+      "test_la_txn_admit_97",
+      "test_la_txn_admit_98",
+      "test_la_txn_style_99",
+      "test_la_txn_style_100",
+      "test_la_txn_style_101",
+      "test_la_txn_style_102",
+      "test_la_txn_style_103",
+      "test_la_txn_style_104",
+      "test_la_txn_style_105",
+      "test_la_txn_style_106",
+      "test_la_txn_style_107",
+      "test_la_txn_style_108",
+      "test_la_txn_style_109",
+      "test_la_txn_style_110",
+      "test_la_txn_style_111",
+      "test_la_txn_style_112",
+      "test_la_txn_style_113",
+      "test_la_txn_style_114",
+      "test_la_txn_style_115",
+      "test_la_txn_style_116",
+      "test_la_txn_style_117",
+      "test_la_txn_style_118",
+      "test_la_txn_style_119",
+      "test_la_txn_style_120",
+      "test_la_txn_style_121",
+      "test_la_txn_style_122",
+      "test_la_txn_style_123",
+      "test_la_txn_style_124",
+      "test_la_txn_style_125",
+      "test_la_txn_style_126",
+      "test_la_txn_style_127",
+      "test_la_txn_style_128",
+      "test_la_txn_style_129"
+    ],
+    "wasm_lent_buffers": {
+      "cases": [
+        "test_la_txn_saved_directory",
+        "test_la_txn_turn_1",
+        "test_la_txn_turn_2",
+        "test_la_txn_turn_3",
+        "test_la_txn_turn_4",
+        "test_la_txn_turn_5",
+        "test_la_txn_turn_6",
+        "test_la_txn_turn_7",
+        "test_la_txn_turn_8",
+        "test_la_txn_turn_9",
+        "test_la_txn_turn_10",
+        "test_la_txn_turn_11",
+        "test_la_txn_turn_12",
+        "test_la_txn_turn_13",
+        "test_la_txn_turn_14",
+        "test_la_txn_turn_15",
+        "test_la_txn_turn_16",
+        "test_la_txn_turn_17",
+        "test_la_txn_turn_18",
+        "test_la_txn_turn_19",
+        "test_la_txn_turn_20",
+        "test_la_txn_turn_21",
+        "test_la_txn_turn_22",
+        "test_la_txn_turn_23",
+        "test_la_txn_turn_24",
+        "test_la_txn_turn_25",
+        "test_la_txn_turn_26",
+        "test_la_txn_turn_27",
+        "test_la_txn_turn_28",
+        "test_la_txn_turn_29",
+        "test_la_txn_turn_30",
+        "test_la_txn_turn_31",
+        "test_la_txn_turn_32",
+        "test_la_txn_turn_33",
+        "test_la_txn_turn_34",
+        "test_la_txn_turn_35",
+        "test_la_txn_turn_36",
+        "test_la_txn_turn_37",
+        "test_la_txn_turn_38",
+        "test_la_txn_turn_39",
+        "test_la_txn_turn_40",
+        "test_la_txn_turn_41",
+        "test_la_txn_turn_42",
+        "test_la_txn_turn_43",
+        "test_la_txn_turn_44",
+        "test_la_txn_roots_0",
+        "test_la_txn_roots_1",
+        "test_la_txn_roots_2",
+        "test_la_txn_roots_3",
+        "test_la_txn_roots_4",
+        "test_la_txn_roots_5",
+        "test_la_txn_roots_6",
+        "test_la_txn_roots_7",
+        "test_la_txn_roots_8",
+        "test_la_txn_roots_9",
+        "test_la_txn_roots_10",
+        "test_la_txn_roots_11",
+        "test_la_txn_roots_12",
+        "test_la_txn_roots_13",
+        "test_la_txn_roots_14",
+        "test_la_txn_roots_15",
+        "test_la_txn_roots_16",
+        "test_la_txn_roots_17",
+        "test_la_txn_roots_18",
+        "test_la_txn_roots_19",
+        "test_la_txn_orphan_batch"
+      ],
+      "words": [
+        4096,
+        4096
+      ],
+      "note": "on wasm32 these cases run their _lent body on two buffers lent from linear memory; laser test runs the same body on local arrays"
+    },
     "calculation": {
       "command": "rustc oracle/calc.rs against exact-layout and txn_k, then calc",
       "seed": "0xe7ce6e2138190001",
       "insertions": 1048576,
       "infinite_fractions": 32768
+    },
+    "lookup": {
+      "command": "rustc oracle/lookup.rs against txn_k, then lookup",
+      "result": "65536 lookups, 39238 present, 26298 missing, 21651 continuation windows. 65536 batches and debits."
     },
     "targeted": [
       {
@@ -958,6 +1370,12 @@
         "original": "cursor.records=32",
         "mutated": "cursor.records=31",
         "failed": 21
+      },
+      {
+        "command": "laser test seed_slot.lsrk --json",
+        "original": "key.index>=t.initial_slots",
+        "mutated": "key.index>t.initial_slots",
+        "failed": 1
       },
       {
         "command": "laser test seed_detached.lsrk --json",
@@ -991,35 +1409,11 @@
       }
     ],
     "audit": {
-      "command": "kmutate <file> --root . --seed 1 --max <limits[file]> --jobs 2 --run 'python3 -B oracle/mutate.py'",
+      "command": "kmutate <file> --root . --seed 1 --max <limits[file]> --jobs 2 --fast 'python3 -B oracle/mutant.py --fast' --run 'python3 -B oracle/mutant.py'",
       "retained": {
-        "laser": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-        "files": [
-          "common.lsrk",
-          "fields.lsrk",
-          "holds.lsrk",
-          "incremental.lsrk",
-          "isolated.lsrk",
-          "products.lsrk",
-          "restore.lsrk",
-          "retirement.lsrk",
-          "revalidate.lsrk",
-          "rollback.lsrk",
-          "snapshot.lsrk",
-          "undo.lsrk",
-          "validate.lsrk"
-        ],
-        "history_sha256": "83a4b3ca6121501d485d5104ff0f41807bdc468d54a18e8c215c64022d00fc19",
-        "current": {
-          "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-          "files": [
-            "owners/review.lsrk",
-            "owners/answers.lsrk",
-            "publication.lsrk",
-            "control.lsrk"
-          ],
-          "history_sha256": "284959348111aac70c01a774cd88da0ee8face0e63faa9b20a3981cd7168eb22"
-        }
+        "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "111e61c026700a7808325ae85930333c26c947d28d8899a77c02fd36e5844f2d",
+        "files": []
       },
       "limits": {
         "rollback.lsrk": 40,
@@ -1035,13 +1429,13 @@
         "isolated.lsrk": 6,
         "snapshot.lsrk": 6,
         "undo.lsrk": 40,
-        "owners/review.lsrk": 6,
-        "owners/answers.lsrk": 6,
         "publication.lsrk": 40,
         "control.lsrk": 40,
         "owners/capture.lsrk": 6,
         "owners/nodes.lsrk": 6,
         "owners/unwind.lsrk": 6,
+        "owners/review.lsrk": 6,
+        "owners/answers.lsrk": 6,
         "live/calcs.lsrk": 6,
         "live/stack.lsrk": 6,
         "live/journal.lsrk": 6,
@@ -1415,33 +1809,33 @@
             "result": "refused"
           },
           {
+            "line": 43,
+            "was": "true",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 47,
+            "was": "and",
+            "became": "or",
+            "result": "refused"
+          },
+          {
             "line": 51,
             "was": "or",
             "became": "and",
             "result": "refused"
           },
           {
-            "line": 78,
-            "was": "span.count>=receipts.len/2",
-            "became": "true",
-            "result": "refused"
-          },
-          {
-            "line": 123,
+            "line": 113,
             "was": "or",
             "became": "and",
             "result": "refused"
           },
           {
-            "line": 126,
-            "was": "true",
+            "line": 150,
+            "was": "q.answered==1",
             "became": "false",
-            "result": "refused"
-          },
-          {
-            "line": 137,
-            "was": "kind==0",
-            "became": "true",
             "result": "refused"
           }
         ],
@@ -2361,82 +2755,6 @@
             "result": "refused"
           }
         ],
-        "owners/review.lsrk": [
-          {
-            "line": 12,
-            "was": "!=",
-            "became": "==",
-            "result": "refused"
-          },
-          {
-            "line": 12,
-            "was": "!=",
-            "became": "==",
-            "result": "refused"
-          },
-          {
-            "line": 29,
-            "was": "la_patch_publish(edit rows:, slot: 0, node:, fragment: as_u32(patch[0]), edit reply: old.as_mut_slice())!=1",
-            "became": "true",
-            "result": "refused"
-          },
-          {
-            "line": 48,
-            "was": "row[8]!=0",
-            "became": "true",
-            "result": "refused"
-          },
-          {
-            "line": 65,
-            "was": "not la_fragment_arena_release(edit slots:, edit fifo:, id:)",
-            "became": "false",
-            "result": "refused"
-          },
-          {
-            "line": 74,
-            "was": "image.len!=25 or not la_diff_reserve(edit store:)",
-            "became": "false",
-            "result": "refused"
-          }
-        ],
-        "owners/answers.lsrk": [
-          {
-            "line": 8,
-            "was": "!=",
-            "became": "==",
-            "result": "refused"
-          },
-          {
-            "line": 10,
-            "was": "and",
-            "became": "or",
-            "result": "refused"
-          },
-          {
-            "line": 21,
-            "was": "not la_child_supply(edit owner:, answer: child)",
-            "became": "true",
-            "result": "refused"
-          },
-          {
-            "line": 23,
-            "was": "answer.tag==1",
-            "became": "false",
-            "result": "refused"
-          },
-          {
-            "line": 34,
-            "was": "==",
-            "became": "!=",
-            "result": "refused"
-          },
-          {
-            "line": 37,
-            "was": "not la_frame_end(edit owner:, call: turn.call, left:, edit budget:)",
-            "became": "false",
-            "result": "refused"
-          }
-        ],
         "publication.lsrk": [
           {
             "line": 11,
@@ -2941,19 +3259,19 @@
             "result": "refused"
           },
           {
-            "line": 109,
+            "line": 108,
             "was": "not",
             "became": "(removed)",
             "result": "refused"
           },
           {
-            "line": 137,
+            "line": 134,
             "was": "not",
             "became": "(removed)",
             "result": "refused"
           },
           {
-            "line": 139,
+            "line": 136,
             "was": "la_patch_publish(edit rows:, slot: 0, node:, fragment: previous, edit reply: reply.as_mut_slice())!=1",
             "became": "false",
             "result": "refused"
@@ -2999,26 +3317,26 @@
         ],
         "owners/unwind.lsrk": [
           {
-            "line": 22,
-            "was": "<",
-            "became": "<=",
-            "result": "refused"
-          },
-          {
-            "line": 26,
-            "was": "<",
-            "became": "<=",
-            "result": "refused"
-          },
-          {
-            "line": 93,
-            "was": "false",
+            "line": 79,
+            "was": "not la_slot_take(edit m:, key:, undo_insert: true, edit saved: row)",
             "became": "true",
-            "result": "SURVIVED"
+            "result": "refused"
           },
           {
-            "line": 116,
-            "was": "code!=0",
+            "line": 89,
+            "was": "not la_slot_writable(m:, key:)",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 102,
+            "was": ">",
+            "became": ">=",
+            "result": "refused"
+          },
+          {
+            "line": 109,
+            "was": "released.state>=2 and (released.source>=refs.len or refs[released.source]==0)",
             "became": "false",
             "result": "refused"
           },
@@ -3029,9 +3347,85 @@
             "result": "refused"
           },
           {
-            "line": 131,
+            "line": 133,
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED"
+          }
+        ],
+        "owners/review.lsrk": [
+          {
+            "line": 12,
             "was": "!=",
             "became": "==",
+            "result": "refused"
+          },
+          {
+            "line": 12,
+            "was": "!=",
+            "became": "==",
+            "result": "refused"
+          },
+          {
+            "line": 29,
+            "was": "la_patch_publish(edit rows:, slot: 0, node:, fragment: as_u32(patch[0]), edit reply: old.as_mut_slice())!=1",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 48,
+            "was": "row[8]!=0",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 65,
+            "was": "not la_fragment_arena_release(edit slots:, edit fifo:, id:)",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 74,
+            "was": "image.len!=25 or not la_diff_reserve(edit store:)",
+            "became": "false",
+            "result": "refused"
+          }
+        ],
+        "owners/answers.lsrk": [
+          {
+            "line": 8,
+            "was": "!=",
+            "became": "==",
+            "result": "refused"
+          },
+          {
+            "line": 10,
+            "was": "and",
+            "became": "or",
+            "result": "refused"
+          },
+          {
+            "line": 21,
+            "was": "not la_child_supply(edit owner:, answer: child)",
+            "became": "true",
+            "result": "refused"
+          },
+          {
+            "line": 23,
+            "was": "answer.tag==1",
+            "became": "false",
+            "result": "refused"
+          },
+          {
+            "line": 34,
+            "was": "==",
+            "became": "!=",
+            "result": "refused"
+          },
+          {
+            "line": 37,
+            "was": "not la_frame_end(edit owner:, call: turn.call, left:, edit budget:)",
+            "became": "false",
             "result": "refused"
           }
         ],
@@ -3137,13 +3531,13 @@
             "result": "refused"
           },
           {
-            "line": 46,
+            "line": 44,
             "was": "!=",
             "became": "==",
             "result": "refused"
           },
           {
-            "line": 46,
+            "line": 44,
             "was": "or",
             "became": "and",
             "result": "refused"
@@ -3283,7 +3677,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 25152.999,
+      "elapsed_ms": 33094.761,
       "test_report_version": 2,
       "entry_errors": 0,
       "entries": [
@@ -3890,7 +4284,7 @@
         "paired_outputs": 5,
         "private_vectors": {
           "command": "cargo test --offline --locked -p exact-layout --lib txn_runtime_observations -- --nocapture",
-          "rows": 63,
+          "rows": 65,
           "overflow": {
             "command": "cargo test --offline --locked -p exact-layout --lib txn_range_profile -- --nocapture",
             "profiles": [
@@ -3931,15 +4325,17 @@
           "la_lengths_probe",
           "la_table_read",
           "la_tree_can_recycle",
-          "la_tree_free_stack",
-          "la_tree_issue",
           "la_tree_leaf_pop",
           "la_tree_leaf_save",
           "la_tree_overflow",
+          "la_tree_page_insert",
+          "la_tree_page_live",
+          "la_tree_page_next",
+          "la_tree_page_take",
           "la_tree_prepare_fields",
           "la_tree_project_admission",
+          "la_tree_slot_page",
           "la_tree_unlink_field",
-          "la_tree_withdraw",
           "la_txn_ancestors",
           "la_txn_ask_immediate",
           "la_txn_bind_removed",
@@ -4069,10 +4465,12 @@
           "la_txn_wide": "!out_ret",
           "la_txn_wide_credit": "true",
           "la_tree_can_recycle": "false",
-          "la_tree_issue": "false",
+          "la_tree_page_insert": "false",
           "la_tree_overflow": "0",
-          "la_tree_withdraw": "false",
-          "la_tree_free_stack": "u32::MAX",
+          "la_tree_page_take": "false",
+          "la_tree_page_next": "false",
+          "la_tree_page_live": "false",
+          "la_tree_slot_page": "0",
           "la_tree_prepare_fields": "false",
           "la_tree_unlink_field": "0",
           "la_tree_leaf_save": "0",
@@ -4175,10 +4573,12 @@
           "observation_release": "layout/api/src/incremental/rollback.rs unwrap()",
           "rollback_enter": "layout/api/src/incremental/rollback.rs unreachable!()",
           "la_tree_can_recycle": "layout/api/src/style.rs assert!(txn_k::la_tree_can_recycle(",
-          "la_tree_issue": "layout/api/src/style.rs assert!(txn_k::la_tree_issue(",
+          "la_tree_page_insert": "layout/api/src/style.rs assert!(txn_k::la_tree_page_insert(",
           "la_tree_overflow": "layout/api/src/style.rs assert_eq!(packed>>16,1);",
-          "la_tree_withdraw": "layout/api/src/style.rs assert!(txn_k::la_tree_withdraw(",
-          "la_tree_free_stack": "layout/api/src/style.rs assert_ne!(count,u32::MAX);",
+          "la_tree_page_take": "layout/api/src/style.rs assert!(txn_k::la_tree_page_take(",
+          "la_tree_page_next": "layout/api/src/style.rs assert!(txn_k::la_tree_page_next(",
+          "la_tree_page_live": "layout/api/src/style.rs assert!(txn_k::la_tree_page_live(",
+          "la_tree_slot_page": "layout/api/src/style.rs expect(\"node table exhausted\")",
           "la_tree_prepare_fields": "layout/api/src/style.rs assert!(txn_k::la_tree_prepare_fields(",
           "la_tree_unlink_field": "layout/api/src/style.rs assert_eq!(result>>32,1);",
           "la_tree_leaf_save": "layout/api/src/style/undo.rs unreachable!()",
@@ -4463,7 +4863,7 @@
             "return",
             "compare"
           ],
-          "la_tree_issue": [
+          "la_tree_page_insert": [
             "return",
             "compare"
           ],
@@ -4471,11 +4871,19 @@
             "return",
             "compare"
           ],
-          "la_tree_withdraw": [
+          "la_tree_page_take": [
             "return",
             "compare"
           ],
-          "la_tree_free_stack": [
+          "la_tree_page_next": [
+            "return",
+            "compare"
+          ],
+          "la_tree_page_live": [
+            "return",
+            "compare"
+          ],
+          "la_tree_slot_page": [
             "return",
             "compare"
           ],

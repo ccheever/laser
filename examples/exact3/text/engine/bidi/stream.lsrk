@@ -1,0 +1,125 @@
+// Direct CSS loans. The token reader may be arbitrarily far ahead of
+// the cluster reader (LB9). Neither reader retains the host's bytes.
+record TeCssStream:
+	size: u64
+	cursor: u64
+	scan: u64
+	pending: TeToken
+	open_at: u64
+	right: TeToken
+	next: TeToken
+	after: TeToken
+	a: u64
+	b: u64
+	c: u64
+	left: u32
+	previous: u32
+	clusters: TeGraphemeState
+	history: TeBreakState
+	done: u32
+
+fn te_stream_new(size: u64) -> TeCssStream:
+	let empty=te_empty_token()
+	return TeCssStream(size:, cursor: 0, scan: 0, pending: empty, open_at: 0, right: empty, next: empty, after: empty, a: 0, b: 0, c: 0, left: TE_ABSENT, previous: TE_ABSENT, clusters: te_grapheme_new(), history: te_break_new(), done: 0)
+
+// Complete one token, including any absorbed marks, before admitting
+// it into the three-token window. A page ending is not end of input.
+fn te_stream_fill(edit x: TeCssStream, ahead: Slice[u8], start: u64, strict: bool) -> i32:
+	facets no_gc, fuel
+	while x.after.cls==TE_ABSENT:
+		var finished=x.pending
+		let first=x.open_at
+		if x.scan<x.size:
+			let offset=x.scan-start
+			if offset==as_u64(ahead.len): return 2
+			let raw=base_scalar(s: ahead, at: as_u32(offset))
+			if as_u32(raw)==TE_ABSENT: return -1
+			let token=te_token(byte: 0, cp: as_u32(raw), strict:)
+			var active=finished
+			let fresh=te_push_token(edit last: active, token:)
+			x.pending=active
+			if fresh: x.open_at=x.scan
+			x.scan=start+(raw>>32)
+			if not fresh or finished.cls==TE_ABSENT: continue
+		else:
+			if finished.cls==TE_ABSENT: break
+			x.pending=te_empty_token()
+		if x.right.cls==TE_ABSENT:
+			x.right=finished
+			x.a=first
+		else if x.next.cls==TE_ABSENT:
+			x.next=finished
+			x.b=first
+		else:
+			x.after=finished
+			x.c=first
+	return 0
+
+// Return 1 with a break and its two histories, 2 to renew the loans,
+// 0 at end. Byte offsets survive a loan in both halves of a u64.
+fn te_stream_read(edit x: TeCssStream, input, ahead: Slice[u8], words: Arena[u64], config: TeCssLineBreakConfig, edit result: Slice[u32]) -> i32:
+	facets no_gc, fuel
+	if result.len!=9 or config.line_break>4: return -1
+	if as_u64(input.len)>x.size-x.cursor or as_u64(ahead.len)>x.size-x.scan: return -1
+	let origin=x.cursor
+	let start=x.scan
+	let strict=config.line_break==2 or config.line_break==3
+	while x.done==0:
+		let status=te_stream_fill(edit x:, ahead:, start:, strict:)
+		if status!=0: return status
+		let byte=x.cursor
+		var state=x.history
+		if x.right.cls!=TE_ABSENT and x.a<byte:
+			if not te_break_push(edit state:, token: x.right): return -1
+			x.history=state
+			x.right=x.next
+			x.a=x.b
+			x.next=x.after
+			x.b=x.c
+			x.after=te_empty_token()
+			continue
+		let left=x.left
+		let previous=x.previous
+		var cp=TE_ABSENT
+		if byte==x.size: x.done=1
+		else:
+			let offset=byte-origin
+			if offset==as_u64(input.len): return 2
+			let raw=base_scalar(s: input, at: as_u32(offset))
+			cp=as_u32(raw)
+			if cp==TE_ABSENT: return -1
+			x.cursor=origin+(raw>>32)
+			x.previous=left
+			x.left=cp
+			var clusters=x.clusters
+			let split=te_grapheme_advance(edit state: clusters, cp:)
+			x.clusters=clusters
+			if not split: continue
+		if byte==0: continue
+		var packet: FixedArray[u32,12]=fixed_new()
+		packet[0]=left
+		packet[1]=cp
+		packet[2]=previous
+		packet[3]=state.before_cp
+		packet[4]=state.last_cls
+		packet[5]=TE_ABSENT
+		var look=state
+		if x.right.cls!=TE_ABSENT and x.a==byte:
+			packet[5]=x.right.cls
+			packet[6]=as_u32(te_break_allows(state:, right: x.right, next: x.next, after: x.after))
+			let _=te_break_push(edit state: look, token: x.right)
+		packet[7]=as_u32(te_css_has(words:, byte:))
+		packet[8]=config.white_space
+		packet[9]=config.line_break
+		packet[10]=config.word_break
+		packet[11]=config.overflow_wrap
+		let kind=te_css_decide(packet.as_slice())
+		if kind==4: continue
+		if kind>4: return -1
+		result[0]=as_u32(byte)
+		result[1]=kind
+		result[8]=as_u32(byte>>32)
+		if not te_lb_write(state:, edit dst: result, at: 2): return -1
+		if not te_lb_write(state: look, edit dst: result, at: 5): return -1
+		return 1
+	return 0
