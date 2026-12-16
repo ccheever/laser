@@ -1,19 +1,19 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/tests/declarative_routing_1209.rs,236,test,untouched,0,,route_cases
-contract/cli/tests/it/named_windows.rs,164,test,untouched,0,,route_cases
-contract/cli/tests/it/navigation_bar.rs,213,test,untouched,0,,route_cases
-contract/cli/tests/it/navigation_detent.rs,167,test,untouched,0,,route_cases
-contract/cli/tests/it/navigation_split.rs,187,test,untouched,0,,route_cases
-contract/cli/tests/it/page_transition.rs,177,test,untouched,0,,route_cases
-contract/cli/tests/it/popover_surface.rs,149,test,untouched,0,,route_cases
-contract/cli/tests/it/post_message.rs,139,test,untouched,0,,route_cases
-contract/cli/tests/it/return_presses.rs,43,test,untouched,0,,route_cases
-contract/cli/tests/it/routeless_header.rs,237,test,untouched,0,,route_cases
-contract/cli/tests/it/search.rs,246,test,untouched,0,,route_cases
-contract/cli/tests/it/search_tab.rs,55,test,untouched,0,,route_cases
-contract/cli/tests/it/segments.rs,163,test,untouched,0,,route_cases
-contract/cli/tests/it/sheet_page.rs,182,test,untouched,0,,route_cases
-contract/cli/tests/it/status_bar.rs,106,test,untouched,0,,route_cases
-contract/cli/tests/it/tips.rs,78,test,untouched,0,,route_cases
-contract/cli/tests/multi_window_1212.rs,1004,test,untouched,0,,route_cases
-contract/cli/tests/pages.rs,376,test,untouched,0,,route_cases
+contract/cli/tests/declarative_routing_1209.rs,236,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"2 original cases, 4 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/named_windows.rs,164,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"5 original cases, 24 source calls. 1 separate probes cover 5 calls. 3 stock failures retained. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/navigation_bar.rs,213,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"6 original cases, 26 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/navigation_detent.rs,167,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"3 original cases, 60 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/navigation_split.rs,187,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"6 original cases, 20 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/page_transition.rs,177,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"2 original cases, 3 source calls. 1 separate probes cover 2 calls. 2 stock failures retained. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/popover_surface.rs,149,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"3 original cases, 4 source calls. 1 separate probes cover 3 calls. 1 stock failures retained. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/post_message.rs,139,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"5 original cases, 11 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/return_presses.rs,43,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"2 original cases, 7 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/routeless_header.rs,237,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"8 original cases, 76 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/search.rs,246,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"5 original cases, 19 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/search_tab.rs,55,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"1 original cases, 6 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/segments.rs,163,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"2 original cases, 2 source calls. 1 stock failures retained. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/sheet_page.rs,182,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"5 original cases, 14 source calls. 1 stock failures retained. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/status_bar.rs,106,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"2 original cases, 10 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/it/tips.rs,78,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"2 original cases, 7 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/multi_window_1212.rs,1004,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk,"6 original cases, 35 source calls. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
+contract/cli/tests/pages.rs,376,test,replayed,2,../vendor/contract/syntax/lex/lexer.lsrk ../vendor/plan/shared/plan.lsrk ../shared/compile_call.lsrk ../shared/diagnostics.lsrk oracle/pages.in ../vendor/base/digest.lsrk,"12 original cases, 14 source calls. 1 stock failures retained. K compares all 22 page refusals and the wire digest. K replays source inputs and observed results. Compiler passes and runtime remain Rust."
