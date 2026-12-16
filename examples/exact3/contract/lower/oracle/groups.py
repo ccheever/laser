@@ -85,6 +85,10 @@ def assemble():
             if module not in base:
                 base.append(module)
         files=sources(folder)
+        # Visits imports typed, which imports the expression assembler.
+        # Only the flat library can include both in the same source.
+        if folder.name=='expressions' and folder/'visits.lsrk' not in files:
+            files.append(folder/'visits.lsrk')
         for file in files:
             assert file.is_file() and file.resolve().is_relative_to(folder),file
         if files:
