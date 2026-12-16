@@ -38,8 +38,8 @@ fn expand(out:&mut String,mut pattern:&str,input:&str,value:&str,chunk:usize){
     out.push_str(pattern);
 }
 
-fn draft(write:impl Fn(&mut [u8])->i64)->Result<String,String>{
-    let mut storage=vec![0;512];
+fn draft(capacity:usize,write:impl Fn(&mut [u8])->i64)->Result<String,String>{
+    let mut storage=vec![0;capacity];
     loop {
         let n=write(&mut storage);
         if n==-1 {storage.resize(grow(storage.len()).expect("draft capacity"),0);continue}
@@ -61,7 +61,7 @@ fn segmented(op:u32,f:u32,id:u32,s:&str,x:&str,m:&[u32],ranges:&[(usize,usize)],
         for block in m.chunks(6*256){
             assert_eq!(k::web_viewport_groups(block,&mut state).unwrap(),0);
         }
-        let pattern=draft(|dst|k::web_viewport_guard_draft(f,id,&state,dst).unwrap())?;
+        let pattern=draft(8192,|dst|k::web_viewport_guard_draft(f,id,&state,dst).unwrap())?;
         let mut rest=pattern.as_str();
         while let Some(i)=rest.find('\x02'){
             out.push_str(&rest[..i]);
@@ -69,7 +69,7 @@ fn segmented(op:u32,f:u32,id:u32,s:&str,x:&str,m:&[u32],ranges:&[(usize,usize)],
             let index=u32::from(rest.as_bytes()[i+2]-48);
             let mut first=true;
             for (j,row) in m.chunks_exact(6).enumerate(){
-                let term=draft(|dst|k::web_viewport_term(field,index,first,row,dst).unwrap())?;
+                let term=draft(512,|dst|k::web_viewport_term(field,index,first,row,dst).unwrap())?;
                 if term.is_empty(){continue}
                 let value=if row[2]!=1 {""}else{
                     let &(start,len)=ranges.get(j).unwrap_or(&(row[3] as usize,row[4] as usize));
@@ -82,7 +82,7 @@ fn segmented(op:u32,f:u32,id:u32,s:&str,x:&str,m:&[u32],ranges:&[(usize,usize)],
         }
         out.push_str(rest);
     } else if op==13 {
-        let pattern=draft(|dst|k::web_viewport_term(u32::MAX,0,true,m,dst).unwrap())?;
+        let pattern=draft(512,|dst|k::web_viewport_term(u32::MAX,0,true,m,dst).unwrap())?;
         expand(&mut out,&pattern,s,x,chunk);
     } else {
         let pattern=flat(op,f,id,"\0","",m)?;

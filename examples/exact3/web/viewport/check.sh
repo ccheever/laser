@@ -14,7 +14,11 @@ if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
 fi
 if [[ ${1:-} == release ]]; then exec python3 -B oracle/release.py; fi
 if [[ ${1:-} == compare ]]; then exec python3 -B oracle/compare.py; fi
-if [[ ${1:-} == audit ]]; then exec python3 -B oracle/audit.py; fi
+if [[ ${1:-} == audit ]]; then
+  shift
+  if [[ $# -gt 0 ]]; then exec python3 -B oracle/audit.py "$@"; fi
+  set -- mutations
+fi
 if [[ ${1:-} == recheck ]]; then exec python3 -B oracle/recheck.py; fi
 if [[ ${1:-} == stock-failures ]]; then exec python3 -B oracle/stock_failures.py; fi
 exec python3 -B oracle/check.py "$@"

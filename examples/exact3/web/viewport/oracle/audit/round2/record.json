@@ -1,0 +1,252 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "source": "7be0fbf2b6",
+  "original_inputs": "d4a3d2e1a4b79619f4180fab677928dee609a13d3375f3b53a50533709c673be",
+  "files": {
+    "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+    "api.lsrk": "5232517ab9cc7253c39a8f9116fa2c67ca66661cac5222e4aeb98488adeae3c6",
+    "audit_trial": "9d36bcbe397ac03314743e16d56589488723027adcbb31073a8c5cf6bb604110",
+    "common.lsrk": "8add10a179e939ab62069c81a0841712aabd2224dd9064873c0cb8267bd51939",
+    "compiler": "c6af6968a3db871efb02825a3b0032c2b1412c71093654ccc311af64118cf740",
+    "list.lsrk": "659d290e97ebb5673781ecb0a1fde9228362321b3db670f2520b20847615f56a",
+    "oracle/audit_limits.lsrk": "44c935e43f8d5287b28a6b855161fdd87adce5736b9c849651a5b105fd98351d",
+    "oracle/boundaries.jsonl": "dad88e5e71775ce95ed84197fb0df03a6b40a6b467a067c0417363b28fdf0bd4",
+    "oracle/color.jsonl": "6d421dd1258f2551b401288ef5b9f822b543b322ac3176b97d8e811b4cf129ca",
+    "oracle/comparisons.jsonl": "3a502e2b0cb914f25a5b7b1f3ae19007532cea0dbfc0717e23e28fb7c1b1cb19",
+    "oracle/fields.tsv": "af04ac494752d159337fc387e057bd30237ca2277f0608ca02f814998768e392",
+    "oracle/guards.jsonl": "d008392191ab75122dbfffa275861e9da46264b850e89dcde180bd00f2fd5e19",
+    "oracle/limits.lsrk": "50d0de6bc57c767578cdde2918ecec805640fffe43dab9ca441ba3e8267cc32b",
+    "oracle/parts_tests.lsrk": "462432050c1c42d77cc86ebc14fe29893fe687f2639d2c5dd99ab7a26c73eeab",
+    "oracle/pointer_guards.py": "8baecf9520607783e059132ad5d824ea625481adeb0c7437a989f8bd57b11e87",
+    "oracle/pressure.py": "6f7f1ef4423911bd98950e4a4fb8beb84232b2d57e00d29ff22bcd9f12b23b40",
+    "oracle/private.lsrk": "9354137053b825478c2a7b6b59c52ef118a442da183fc761b938935d72b8413b",
+    "oracle/refusals.py": "1d978ac6e350cff30e75c0d2747069c38ad8aaca94e0e0895bcc371c798c9920",
+    "oracle/repeated.jsonl": "94c1cf7ecdf4d2757a2591c37ca5884fce516c43caa18f35424ab65d1f1f20c3",
+    "oracle/round2_regressions.lsrk": "27989d409a34d0a58a2a68521ad238c82a87a542ac2a416deceae50157370c95",
+    "oracle/seam_tests.lsrk": "1930a75c1f15bb72e505f872c086d5ac8aec60db8bda1cec12f0213eeb717df1",
+    "oracle/stage.py": "ce4a8df4c7619498a875748a31bb61a1f106db5238d36f7fdd0b7466bb25bd84",
+    "oracle/vectors.jsonl": "3182b3acb61e93e919782842fc80b5a1faab3aec9d148311cbf19d6ace78e5b3",
+    "oracle/vendor/web/sanitize/sanitize.lsrk": "863d0f526988697d6c01fc673adec3f0809b5eeaa83a79d1f16d6fd01511cf16",
+    "oracle/wasm.mjs": "a3a48dba59043df1535f6ee10deba83d767bae8832d2b88067122a3cd6195322",
+    "order": "e8b96192e4006e4510a4037f1a75750f4dbef304186bbba23109e5ef9935a544",
+    "peers.lsrk": "5b7d0483ffc06843cccf9a2a8ed135101c2678420a7fe1780b39c66db8f77798",
+    "plan.lsrk": "e52eda1759cab8825d07fa6221e4bd6fe76fd9f569779e71e2a07d54fe15725a",
+    "pointer.lsrk": "d1eda8f47a18843aceb1d2eb5ea28f4360991a0f88b656b7cbfe716719b4f3bc",
+    "private": "4f3667fee9d699572225975d2e2ff736e4c8dd80a2e6b7c07a126c6120f92cfa",
+    "round2.order": "bc227e78f1ed2f781110b22ba0d95176c5de8de3dd6b354f6305a0823c74da36",
+    "rows.lsrk": "9329e015ada8a089da132898f1d8506ceae8563eb04b44c3af60be310fa32a1f",
+    "sample_trial": "62326cc7230368457e76ea3322a12e127603b078a3e53cdcc4ab55888e7bcb7b",
+    "stage/number": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "stage/plan_view": "ef9a8b5585188a58706e42d5c356bcf254a8efe5367cc969e36453fa05732176",
+    "stage/policy": "3eae10d0647112e29bb0dd3c30b318cdfdd0d59e4f5247603334fce3ce8a5081",
+    "stage/types": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+    "stage/versions": "583cfd5b70d00284ac41077ad46726a3eca2b319d120e326eed3ead1805b7e77",
+    "stage/walk": "de62de97a9fe7516fefac7ebe768f40488166123f2644ec5ac53e36e4d92c80d",
+    "topology.lsrk": "ce1c5e934a71afcea78784dc859d28b53a60f8b0548e8a24bafac94cc6f0e246",
+    "vendor/base/ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
+    "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "vendor/base/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "vendor/base/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "vendor/contract/shared.lsrk": "8e94807c58c8192811cf95c046b166eae329db2149f2319bad72dc5d7ff6051a",
+    "vendor/contract/url.lsrk": "dd7f8c9f272795073397d82fbbf8701dac6d2a235b5e09b35c5d2c952e2cb256",
+    "viewport_actions.lsrk": "ff42d95af17f49eb73d29ce4a51ebb6da116d07343ba0351f0b15743758dc70c",
+    "viewport_bake.lsrk": "214a29dce5922ac9175e0908806951e17a8cf64235fa3a698174f5028bbdd8a0",
+    "viewport_fields.lsrk": "6ca07c00b5343d094f1316a0cebcd0ae0abdede3797bc51b0b75b0e947e48cdf",
+    "viewport_lists.lsrk": "025eb14c75c4be6aff5b2e5224a352c40bda317935cf6c473f889ab073eb9294",
+    "viewport_parts.lsrk": "afd152842c2e3a6e750ec8f81ccf5093684e86b633d9d634a972280b73229fa8",
+    "viewport_visibility.lsrk": "cf96c3749d7a01a81f05f750264a54a962022e9654e40279587f61cc55abb5dd",
+    "wire.lsrk": "4c8b6ed12c206244f21be0662e6cf20633b06b9e9a8be6a3a4c80144a8cabf94"
+  },
+  "retested": [
+    [
+      "viewport_parts.lsrk",
+      "12",
+      "<",
+      "<=",
+      5,
+      "equivalent"
+    ],
+    [
+      "viewport_parts.lsrk",
+      "63",
+      "<",
+      "<=",
+      5,
+      "equivalent"
+    ]
+  ],
+  "mutations": [
+    {
+      "file": "topology.lsrk",
+      "line": "89",
+      "class": "1",
+      "was": "i==2",
+      "became": "false",
+      "result": "refused",
+      "seconds": "6",
+      "source": "if i==2:"
+    },
+    {
+      "file": "topology.lsrk",
+      "line": "155",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "7",
+      "source": "let n=base_display(bits:,single: false,json: false,edit dst: dst.tail_mut(as_u32(p)))"
+    },
+    {
+      "file": "topology.lsrk",
+      "line": "299",
+      "class": "1",
+      "was": "op==14",
+      "became": "true",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if op==14: return web_viewport_paint_guard(mask: flags,whole: id,groups: 0,indirect: false,text: source,meta:,edit dst:)"
+    },
+    {
+      "file": "viewport_parts.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "state.len!=2",
+      "became": "true",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if state.len!=2: return -3"
+    },
+    {
+      "file": "viewport_parts.lsrk",
+      "line": "42",
+      "class": "1",
+      "was": "meta.len!=6",
+      "became": "true",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if meta.len!=6: return -3"
+    },
+    {
+      "file": "viewport_parts.lsrk",
+      "line": "47",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if row[2]==1:"
+    },
+    {
+      "file": "viewport_bake.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "off>data.len or count>data.len-off",
+      "became": "true",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if off>data.len or count>data.len-off: return -3"
+    },
+    {
+      "file": "viewport_bake.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "ins[1]!=7",
+      "became": "false",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if ins[1]!=7: continue"
+    },
+    {
+      "file": "viewport_bake.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "uses[id]==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "6",
+      "source": "if uses[id]==0: return -3"
+    }
+  ],
+  "pointer_guards": {
+    "control": {
+      "calls": 8,
+      "mismatches": []
+    },
+    "mutations": {
+      "A3": {
+        "line": 187,
+        "old": "holds&6",
+        "new": "holds&2",
+        "calls": 8,
+        "mismatches": [
+          {
+            "mask": 4,
+            "expected": 687,
+            "actual": 0
+          },
+          {
+            "mask": 6,
+            "expected": 705,
+            "actual": 689
+          }
+        ]
+      },
+      "B1": {
+        "line": 188,
+        "old": "(~holds)&6",
+        "new": "holds&6",
+        "calls": 8,
+        "mismatches": [
+          {
+            "mask": 1,
+            "expected": 705,
+            "actual": 0
+          },
+          {
+            "mask": 3,
+            "expected": 687,
+            "actual": 689
+          },
+          {
+            "mask": 5,
+            "expected": 689,
+            "actual": 687
+          },
+          {
+            "mask": 7,
+            "expected": 0,
+            "actual": 705
+          }
+        ]
+      },
+      "B2": {
+        "line": 188,
+        "old": "(~holds)&6",
+        "new": "(~holds)&2",
+        "calls": 8,
+        "mismatches": [
+          {
+            "mask": 1,
+            "expected": 705,
+            "actual": 689
+          },
+          {
+            "mask": 3,
+            "expected": 687,
+            "actual": 0
+          }
+        ]
+      }
+    }
+  },
+  "transcripts": {
+    "oracle/audit/round2/viewport_parts.lsrk.tsv": "540372eca38a7bf8e14af940807b30cd6f17115cc9584f3fb0d0c9dd5a416ba8",
+    "oracle/audit/round2/viewport_bake.lsrk.tsv": "60a0902de945e352e88d511d5d55a0495feb88d42ba3afa4d2528750cd146792",
+    "oracle/audit/round2/topology.lsrk.tsv": "8bd450cd153a848ac5448ef6e7aba220fcb9624cf68ed606a1f66068fe0d78f0",
+    "oracle/refusal-faults.json": "72e4749da0e15bd9323beca25cb7ad5220f90d374492877df519c3bfe8490880",
+    "mutation-survivors.tsv": "5269d7e62bb0a363f8d9d5bd3dc3a8b1a6042227e232c6d2f62a9485673f88fd"
+  }
+}
