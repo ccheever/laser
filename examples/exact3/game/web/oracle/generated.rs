@@ -388,6 +388,7 @@ fn main() {
         let result = std::panic::catch_unwind(|| {
             event_case(i as usize, &name, tick);
             frame_case(i as usize, tick);
+            physical_case(i as usize, &name, tick);
             wire(&bytes);
             parse_actions(&raw);
             binding(&controls);
@@ -401,7 +402,7 @@ fn main() {
         count += 1;
     }
     println!(
-        "{count} cases each: adopt seed omit actions binding validate adopted receipt mode time event look frame"
+        "{count} cases each: adopt seed omit actions binding validate adopted receipt mode time event look frame physical"
     );
 }
 
@@ -452,4 +453,60 @@ fn frame_case(i: usize, x: u64) {
     assert_eq!(&bytes[..expected.len()], expected, "{frame:?}");
     assert_eq!(result.staged, u32::from(i % 4 == 0));
     assert_eq!(result.arena as usize, frame.bytes.len());
+}
+
+fn physical_case(i: usize, name: &str, x: u64) {
+    use exact_game_web::devices::Physical;
+    let sample = Physical {
+        keys: vec![name.into(); i % 3],
+        actions: vec![name.into(); i % 2],
+        buttons: vec![(i % 6) as u32; i % 5],
+        pads: vec![[x as u32, (x >> 32) as u32]; i % 4],
+    };
+    let mut bytes = data::encode(&sample);
+    damage(&mut bytes, x, i);
+    let status = k::gw_sample(&bytes, 0, &mut []).unwrap();
+    let count = (status >> 8) as usize;
+    let code = (status & 255) as u32;
+    let expected = match data::decode::<Physical>(&bytes) {
+        Ok(v) => v,
+        Err(e) => {
+            assert_ne!(code, 0, "{bytes:?}");
+            assert_eq!(event::error(code, count, 0), e, "{bytes:?}");
+            return;
+        }
+    };
+    if expected.buttons.iter().any(|b| *b >= 5) {
+        assert_eq!(code, 10, "{bytes:?}");
+        return;
+    }
+    assert_eq!(code, 0, "{bytes:?}");
+    let mut rows = vec![k::WebControl::default(); count];
+    assert_eq!(status, k::gw_sample(&bytes, 0, &mut rows).unwrap());
+    let mut rows = rows.into_iter();
+    for (op, values) in [(1, expected.keys), (2, expected.actions)] {
+        for value in values {
+            let r = rows.next().unwrap();
+            assert_eq!(op, r.op);
+            assert_eq!(
+                &bytes[r.first as usize..][..r.second as usize],
+                value.as_bytes()
+            );
+        }
+    }
+    for button in expected.buttons {
+        let r = rows.next().unwrap();
+        assert_eq!((r.op, r.first), (3, button));
+    }
+    for [index, bits] in expected.pads {
+        let r = rows.next().unwrap();
+        assert_eq!((r.op, r.first, r.second), (4, index, bits));
+        for j in 0..exact_game_session::GamepadButton::ALL.len() {
+            if bits & (1 << j) != 0 {
+                let b = rows.next().unwrap();
+                assert_eq!((b.op, b.first, b.second), (5, index, j as u32));
+            }
+        }
+    }
+    assert!(rows.next().is_none());
 }

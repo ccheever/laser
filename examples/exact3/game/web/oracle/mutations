@@ -170,3 +170,5 @@ event event_loan|e.player=as_u32(src[8])|e.player=0
 event event_lengths|e.error=9|e.error=2
 look look_loan|part.code==7|part.code==8
 encode frame_projection|if live: mode=1|if live: mode=0
+sample physical_bytes|if bad: return 10|if bad: return 11
+signal digital_tags|d.op==14|d.op==0

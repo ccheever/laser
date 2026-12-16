@@ -986,3 +986,77 @@ pub fn test_frame_stage() -> bool:
 	if a.length==GW_BAD or a.staged!=1 or a.arena!=0: return false
 	let b=gw_encode(edit words: w.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice(), live: true, browser: true)
 	return b.length==GW_BAD and b.staged==0 and b.arena==0
+
+pub fn test_physical_bytes() -> bool:
+	var a: FixedArray[u8,39]=fixed_new()
+	a[0]=1
+	a[4]=1
+	a[8]=65
+	a[9]=1
+	a[13]=1
+	a[17]=66
+	a[18]=1
+	a[22]=4
+	a[26]=1
+	a[30]=7
+	a[34]=1
+	a[36]=1
+	var rows: FixedArray[WebControl,6]=fixed_new()
+	for i in 0..<7:
+		if gw_sample(src: a.as_slice().take(38), start: as_u64(i), edit rows: rows.as_mut_slice())!=1536: return false
+		if i==0:
+			if rows[0].op!=1 or rows[0].first!=8 or rows[0].second!=1: return false
+			if rows[1].op!=2 or rows[1].first!=17 or rows[1].second!=1: return false
+			if rows[2].op!=3 or rows[2].first!=4: return false
+			if rows[3].op!=4 or rows[3].first!=7 or rows[3].second!=65537: return false
+			if rows[4].op!=5 or rows[4].first!=7 or rows[4].second!=0: return false
+		if i<6 and (rows[5-i].op!=5 or rows[5-i].second!=16): return false
+	a[22]=5
+	if gw_sample(src: a.as_slice().take(38), start: 0, edit rows: rows.as_mut_slice())!=10: return false
+	if gw_sample(src: a.as_slice(), start: 0, edit rows: rows.as_mut_slice())!=9736: return false
+	for i in 31..<38:
+		if gw_sample(src: a.as_slice().take(i), start: 0, edit rows: rows.as_mut_slice())!=as_u64(i)*256+1: return false
+	a[8]=255
+	if gw_sample(src: a.as_slice(), start: 0, edit rows: rows.as_mut_slice())!=1027: return false
+	a[4]=32
+	if gw_sample(src: a.as_slice(), start: 0, edit rows: rows.as_mut_slice())!=1026: return false
+	a[0]=36
+	if gw_sample(src: a.as_slice(), start: 0, edit rows: rows.as_mut_slice())!=9: return false
+	return gw_sample(src: b"", start: 0, edit rows: rows.as_mut_slice())==1
+
+pub fn test_digital_tags() -> bool:
+	var empty: FixedArray[WebDevice,1]=fixed_new()
+	var d=empty[0]
+	for i in 1..<16:
+		d.op=i
+		d.code=0
+		d.x=0
+		if gw_signal(d:, text: b"x")!=0: return false
+		d.code=17
+		let refusal=gw_signal(d:, text: b"\xff")
+		var want: u32=0
+		if i==1 or i==4: want=1
+		if i==2 or i==3: want=i
+		if i==13 or i==14: want=4
+		if refusal!=want: return false
+	d.op=14
+	d.code=5
+	d.x=0x80000000
+	if gw_signal(d:, text: b"")!=0: return false
+	d.x=0x7f800000
+	return gw_signal(d:, text: b"")==4
+
+pub fn test_sample_window() -> bool:
+	var a: FixedArray[u8,28]=fixed_new()
+	a[8]=1
+	a[12]=4
+	a[16]=1
+	a[20]=7
+	a[24]=3
+	var one: FixedArray[WebControl,1]=fixed_new()
+	if gw_sample(src: a.as_slice(), start: 0, edit rows: one.as_mut_slice())!=1024: return false
+	if one[0].op!=3 or one[0].first!=4: return false
+	if gw_sample(src: a.as_slice().take(13), start: 0, edit rows: one.as_mut_slice())!=3329: return false
+	if one[0].op!=3 or one[0].first!=4: return false
+	if gw_sample(src: a.as_slice(), start: 2, edit rows: one.as_mut_slice())!=1024: return false
+	return one[0].first==7 and one[0].op==5 and one[0].second==0

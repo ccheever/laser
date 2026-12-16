@@ -190,6 +190,11 @@ impl Session {
                 1 => self
                     .session
                     .input(event::project(rows[i].event, &slots[i].take().unwrap().0)),
+                5 => devices::deliver(
+                    &mut self.session,
+                    rows[i].device,
+                    slots[i].take().unwrap().0,
+                ),
                 4 => (slots[i].take().unwrap().1.unwrap())(&mut self.session),
                 _ => unreachable!(),
             };
