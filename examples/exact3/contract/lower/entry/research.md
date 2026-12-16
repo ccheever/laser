@@ -125,3 +125,12 @@ reported `stack frame size (262176) exceeds limit (65536) in
 repeated string doubling cases. Its test buffer is 256 KiB. Passing
 `--wasm-ld-arg=-zstack-size=524288` to the test build preserved all
 inputs and all 31 batches passed. This is a test stack setting only.
+
+The collections parent helper supplies the seven missing names but
+[exposes two collisions](oracle/collections-failure.log) on its own.
+The function bodies match after normalizing the private params prefix.
+The scratch test qualifies the two private declarations and four calls
+in params before staging the helper. No shared source has been edited.
+The test-only overlay reports a dead-code warning for the unused
+`Reply::limit` helper in the borrowed adapter. The instrumented tier
+fixture also leaves the original `lower_at_tier` import unused.

@@ -60,3 +60,33 @@ warnings. K checks the claimed decisions. The integrated fixture run
 also uses Rust. A matching digest does not establish a K-owned plan.
 The separate constant compatibility test checks each generated value
 against its test-local Rust evaluator.
+
+Use `./check.sh constants` for the support test harvest and replay, or
+`./check.sh constants-fast` to replay the stored graphs without a Rust
+tree. The default command also runs this comparison. Each row of
+[constants.tsv](oracle/constants.tsv) holds the linked graph, input
+expression and test-local answer. Rust parses the input and projects
+nodes. K resolves function calls and evaluates the expressions.
+The parity test runs [the evaluator](../styles/fold.lsrk) from the
+styles group, with no Rust code in the replay. The large final batch
+uses a 512 KiB Wasm test stack for its 256 KiB output loan.
+
+## Counting the work
+
+The six production files in [sources.txt](sources.txt) total 344 lines.
+The following scaffolding is excluded. Counts are physical lines.
+
+| Purpose | Rust | Python | K | JavaScript | Shell |
+|---|---:|---:|---:|---:|---:|
+| Harness, tests and benchmark | 221 | 434 | 317 | 24 | 9 |
+| Disposable adapter, including fault probes | 109 | 193 | 0 | 0 | 0 |
+
+The adapter also stages a 14-line pack fragment from the lead's
+error adapter and 213 lines of graph and fold projection from styles
+before removing tracing and adjusting imports. Generated bindings
+and staged dependencies are excluded. [Evidence](evidence.json)
+records compiler and reference pins, the sampled mutation campaign,
+the two suite totals and observed calls. Only paths that use the
+adapter at runtime contribute to the partial rung 3 claims. For
+example, package_line and the capture drain also have direct probes
+because the two unmodified suites do not call those exports.

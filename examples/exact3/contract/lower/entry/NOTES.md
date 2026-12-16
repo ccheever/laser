@@ -67,3 +67,14 @@ after the identity check and before import_records, apply the existing
 collections/oracle/linked.py parent(source, work) helper. It selects the
 Plan builder and table declarations and stages the style API as a
 sibling. The same consumers are present without the entry group.
+
+That helper alone results in [two collisions](oracle/collections-failure.log)
+between the private scale helpers in params and the collections API.
+Before applying parent(source, work), qualify both the definitions and
+the local calls in just the two params fragments. For
+params/vendor/kernel_flat.lsrk and params/kernel.lsrk, replace
+`ks_scale_column(` with `cl_params_ks_scale_column(` and
+`ks_scale_evaluate(` with `cl_params_ks_scale_evaluate(` at word
+boundaries. There are six affected sites. Leave collections/metrics.lsrk
+and the rest of the join untouched. The test uses a three-module scratch
+build with the original types.lsrk and the generated api.lsrk sibling.
