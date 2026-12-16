@@ -463,8 +463,9 @@ from passing a suite while another body remains in Rust.
 
 The root harness has 2,894 Rust lines and the adapters have 1,327. The benchmark
 has 37 more. The linked API comparison adds another 200 Rust lines
-in [the shared client](shared/oracle/client.rs) and 303 in
-[the theme and graph comparison](shared/oracle/scope.rs). The extra CLI
+in [the shared client](shared/oracle/client.rs), 303 in
+[the theme and graph comparison](shared/oracle/scope.rs) and 182
+in [the retained row comparison](shared/oracle/retained.rs). The extra CLI
 comparisons use 151 Rust lines for batches and 59 for text offers
 with a 27-line Python runner. The combined import check uses 53
 Python lines and the existing K tests. Each group's README

@@ -1759,3 +1759,13 @@ cases. It passed 153 style tests and 30 dependent SVG tests. Skipping
 the copy plan or equality changed the output. Skipping the pixel
 writer or resolution protocol aborted the fixture. See the joined
 check for evidence on the final source.
+
+[observed] In the first generated comparison, the stock setter
+rejected calc(1em + 2px) with WrongKind for FontSize and expected
+“nonnegative number”. The fixture checks both rejected em forms.
+For admitted font expressions it uses calc(50% - 7px) from the
+tree suite and the same formula with 8px. Seed 5e1ec7ed supplied
+one million inputs to each operation on the bounded merge. There
+were 777,761 nonempty copy results, 109,756 equal option pairs,
+701,326 changed rows and 249,526 explicit LineHeight spellings.
+The public iterator, equality, setter outcome and spelling agreed.
