@@ -485,3 +485,44 @@ coordinate 100000 Rust_ns=8719042 K_ns=7770541 words=4457097
 rust ru_maxrss 2818048
 k ru_maxrss 2654208
 ```
+
+## Independent audit follow-up
+
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) records the six failing inputs,
+the single scanner now used by both paths, the widened grammar and the
+large-tree timings. These observations supersede the earlier nonzero-ID
+restriction. The joined library now contains one scanner. Lean approved
+755/1,183 sites with 428 residual after the change, down from 770/1,202
+with 432 residual. The Wasm suite approved 2,822/3,385. All 756 cases
+passed including 716 vectors. The two changed files rejected 75 of 80
+sampled faults. The whole archive has 899 refusals and 17 equivalences.
+All 42 directed faults failed on behavior.
+
+The initial short-loan test reused the components of a failed insertion
+and failed test_coordinate_no_space. The new test restores its input
+before checking a wrapping bound. The first search-path test used
+1024 as an absent key after inserting all powers of two. Its misses
+now start at 3000. A malformed size guard mutation and inverted child
+test also stalled a trial. The two loops now have budgets derived from
+the input length and the 32 bits of an id. All final trials finished.
+The profile harness initially reported E0463 for spirv and E0432 for
+match_coordinate_type. It now uses the artifact dependency directories
+and imports the original repair explicitly.
+
+The small workload changed to include the new boundaries. Medians were
+12.921 ms Rust and 17.240 ms K for 100,000 repairs. The K median is slower
+in this run. The separate maximum RSS readings were 2,949,120 bytes
+and 2,752,512 bytes. The timings were noisy under shared load.
+
+```text
+coordinate 100000 Rust_ns=10034292 K_ns=14857250 words=4012796
+coordinate 100000 Rust_ns=16980916 K_ns=7949709 words=4012796
+coordinate 100000 Rust_ns=8523542 K_ns=18606125 words=4012796
+coordinate 100000 Rust_ns=13616875 K_ns=17143416 words=4012796
+coordinate 100000 Rust_ns=11525250 K_ns=19213333 words=4012796
+coordinate 100000 Rust_ns=12225459 K_ns=13348834 words=4012796
+coordinate 100000 Rust_ns=15252083 K_ns=18381583 words=4012796
+coordinate 100000 Rust_ns=13644083 K_ns=9232500 words=4012796
+coordinate 100000 Rust_ns=11714042 K_ns=17660291 words=4012796
+coordinate 100000 Rust_ns=13893750 K_ns=17336542 words=4012796
+```

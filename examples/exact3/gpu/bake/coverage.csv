@@ -2,7 +2,7 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 gpu/bake/examples/bake_vulkan_reading.rs,61,example,partial,2,owned/reading.lsrk owned/fields.lsrk,K chooses fixture seeds and paths and plans pipelines and manifest order. Host builds and writes frames. Validator double only
 gpu/bake/src/compiler.rs,166,src,partial,2,compiler.lsrk rewrite.lsrk route.lsrk output.lsrk owned/libraries.lsrk,K owns pending payloads and publication and tool protocol. Rust retains OS state and converts the result. Single-library length limited to u32
 gpu/bake/src/compiler_tests.rs,109,test,replayed,1,compiler.lsrk,Four live macOS compiler tests including child
-gpu/bake/src/coordinate_one.rs,55,src,complete,2,coordinate_one.lsrk owned/streaming.lsrk,Immediate writer output with nonzero ids. K owns ordinary and segmented repair and backward insertion
+gpu/bake/src/coordinate_one.rs,55,src,complete,2,coordinate_one.lsrk owned/streaming.lsrk,K owns a shared bounded ID tree and both repair paths including zero IDs and wrapping bounds. Rust lends words and enforces its overflow profile
 gpu/bake/src/coordinate_one_tests.rs,49,test,replayed,2,coordinate_one.lsrk,Both exact word streams
 gpu/bake/src/dxil.rs,453,src,partial,2,dxil.lsrk owned/dxc.lsrk owned/fields.lsrk,K checks SDK versions and group limits and stages and orders digests and rewrites samplers. Naga HLSL runs on host. DXC signing and packaging remain
 gpu/bake/src/game.rs,107,src,partial,2,types.lsrk game.lsrk owned/census.lsrk owned/dxc.lsrk vendor/manifest/file.lsrk,K looks up the game and groups and orders jobs and encodes manifests. Rust still projects ledger packets and dispatches platform calls

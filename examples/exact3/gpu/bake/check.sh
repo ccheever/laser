@@ -52,6 +52,9 @@ for vectors in oracle/owned/*.vectors; do
     cmp "$vectors" "$S/$module.vectors"
     "$S/oracle" "$module" 1000000 | tee -a "$S/generated"
 done
+"$S/oracle" grammar 1000000 | tee -a "$S/generated"
+"$S/oracle" growth | tee "$S/growth"
+python3 oracle/profiles.py | tee "$S/profiles"
 python3 oracle/replay.py
 "$LASER" test "$S/replay.lsrk" --json >"$S/tests.json" || { cat "$S/tests.json"; exit 1; }
 "$S/oracle" scale | tee "$S/scale"
@@ -62,6 +65,7 @@ python3 oracle/wasm.py
 node oracle/wasm.js | tee "$S/wasm-count"
 "$LASER" verify "$S/bake.lsrk" --target=native64 --lean >"$S/verify.log"
 head -1 "$S/verify.log"
-python3 oracle/seeds.py | tee "$S/seeds"
+python3 oracle/coordinate_stage.py faults | tee "$S/seeds"
+python3 oracle/seeds.py | tee -a "$S/seeds"
 bash oracle/adapter/run.sh
 python3 oracle/evidence.py

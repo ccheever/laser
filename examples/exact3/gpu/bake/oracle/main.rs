@@ -7,6 +7,7 @@
 #[allow(unused_imports)]
 #[path="owned/libraries.rs"] mod libraries;
 mod generated;
+mod coordinate;
 #[path="owned/reading.rs"] mod reading;
 #[path="owned/projection.rs"] mod projection;
 #[allow(unused_imports)]
@@ -78,6 +79,7 @@ fn cases() -> Vec<Vec<u32>> {
     for _ in 0..12 {
         cases.push(random(&mut seed));
     }
+    cases.extend(coordinate::boundaries());
     cases
 }
 
@@ -160,8 +162,10 @@ fn main() {
         Some("reflect_table") => {let n=std::env::args().nth(2).unwrap().parse().unwrap();reflect_table::run(n,false)},
         Some("reflect_table_vectors") => reflect_table::run(12,true),
         Some("hlsl") => samplers::scale(),
+        Some("grammar") => coordinate::grammar(std::env::args().nth(2).unwrap().parse().unwrap()),
+        Some("growth") => coordinate::growth(),
         Some("streaming_vectors")=>{
-            for input in cases.into_iter().filter(|w|w[3]!=0) {
+            for input in cases {
                 let mut expected=input.clone();match_coordinate_type(&mut expected);
                 println!("stream {} {}",words(&input),words(&expected));
             }

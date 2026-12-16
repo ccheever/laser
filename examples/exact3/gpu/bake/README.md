@@ -79,23 +79,31 @@ The harness uses Unix process doubles. For the live macOS path it also
 needs the Apple SDKs, Metal compiler and a functioning GPU. The three
 ignored Vulkan cases require the pinned spirv-val.
 
-Run `bash oracle/sweeps.sh` separately for the longer kmutate sweeps.
+Run `bash oracle/sweeps.sh coordinate_one.lsrk owned/streaming.lsrk`
+for the two coordinate sweeps. Supply only changed file names. Each
+sweep runs at most 40 faults and two jobs with fixed vectors first.
 The default check audits the saved TSVs and reruns the directed faults.
 The sweep driver writes to the target directory. See
 [the survivor log](mutation-survivors.tsv) for equivalence arguments.
-The oracle and replay scaffolding contain 3,805 lines, the bake
-adapter 1,429, and check.sh 67. The vendored manifest adapter contributes
+The oracle and replay scaffolding contain 4,188 lines, the bake
+adapter 1,440, and check.sh 71. The vendored manifest adapter contributes
 854 more lines. These counts cover K, Python, Rust, JavaScript and shell
 source including blank lines. Data files, generated code and scaffolding
 earn no implementation credit. The bake implementation and declarations
-contain 1,459 K lines outside vendor and oracle.
+contain 1,451 K lines outside vendor and oracle.
 
 ## Coordinate repair
 
-gb_coordinate operates on the writer's valid word stream. It returns the
-new word count or zero on invalid framing or storage refusal. K owns
-temporary ID sets, selection, insertion, reindexing and cleanup. For at most 1,048,576 words
-the adapter lends a private Vec with four spare words. Larger inputs use
-the native WordStream owner with instruction windows of at most 65,535
-words, a u64 position, and backward moves of at most 1,048,576 words.
-Its four-word overlap is internal to successive calls. See research.md.
+Both paths share WordStream and its two K digital search trees. Build
+the joined source with ./check.sh build. The owner must precede the
+ordinary wrapper, so coordinate_one.lsrk is no longer a standalone unit.
+Zero is a valid ID and header bound. Four words without a schema are
+unchanged. The wrapper returns the new word count, or zero on malformed
+framing or storage refusal. The adapter removes the private spare words
+before a panic. For loans up to 1,048,576 words it normally supplies
+four spare words. Larger streams and the u32::MAX bound use the native
+owner with 65,535-word instruction loans, a u64 position and backward
+moves of up to 1,048,576 words. The host observes Rust overflow checks
+before publishing the K-computed bound. The checked panic leaves the
+same component edits visible as Rust. See [the audit response](AUDIT-RESPONSE.md)
+for the four profile checks, counterexamples and measured growth costs.

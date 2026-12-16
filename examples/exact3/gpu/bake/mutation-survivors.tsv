@@ -11,3 +11,8 @@ entries.lsrk	33	0 to 1	gm_serves reads only stage and vertex_inputs. Neither pla
 owned/required.lsrk	25	== to !=	The two permitted tags exchange the library and reflected flags. Both start false and only their conjunction is observable.
 owned/census.lsrk	16	< to <=	Equality already returned mid on the line above. Only negative and positive comparisons reach this branch.
 owned/census.lsrk	37	(code>>32)!=0 to false	All gb_select errors have a zero low word. On every error the loop is empty and returns the original code unchanged.
+coordinate_one.lsrk	14	pos==count to false	One empty final loan returns zero before reading or mutating the stream. The next break leaves pos equal to count.
+coordinate_one.lsrk	16	size==0 to false	A refused instruction changes nothing. The bounded loop retries that same position and the final position check returns zero.
+coordinate_one.lsrk	21	> to >=	A nonzero insertion starts an instruction of at least three words, strictly before count. The error sentinel exceeds count.
+coordinate_one.lsrk	22	0 to 1	The failure arm is unreachable. The insertion is nonzero and the preceding capacity check leaves at least four words.
+owned/streaming.lsrk	99	!= to ==	Mirrors the two children at every node for both insertion and lookup. The same full keys remain reachable at the same depths.
