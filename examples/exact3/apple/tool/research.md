@@ -528,3 +528,34 @@ fresh. All 115 Wasm interface cases ran again. The three vector probes
 are outside the reuse path, even though their logs share a parent with
 the interface suites. They originally inflated my estimate of the
 reusable suite count by three.
+
+## Cargo.lock projection oracle
+
+The base TOML provider publishes optional modules in `base/toml/ADOPT.md`.
+I copied map.lsrk unchanged to vendor/toml. Its reader, position, diagnostic
+and render companions match world/vendor/toml byte for byte. The reader
+uses snapshot 007’s 16-word sorted tape. Removing a child updates the AVL
+index and the traversal links together. A detached package array still
+owns its ordered table elements.
+
+Building position as a separate Wasm module rejected the provider’s
+no-allocation certificate (seven residual sites). The projection test
+now joins the unchanged provider bodies, like the command tests. This
+retains the certificate and puts the allocation-free callees in scope.
+The two projection cases passed on native and Wasm. The isolated provider
+and projection graph received 1,180 Lean approvals and 795 residuals on
+each target.
+
+`oracle/lock_reference.rs` performs the Rust table removals in
+`locked_packages` with the same toml rlib as the original apple tool.
+The two ABI drivers traverse K’s detached package array in source order.
+They frame the common serialization followed by each dependency-free
+serialization with a little-endian u32 length. This framing is just for
+the comparison. Only the payload bytes enter the catalogue digest.
+The isolated native and Wasm drivers matched the reference’s 664 documents
+and 94,797 bytes on the pinned Cargo.lock. Reproduce against the combined
+graph after a fresh `./check.sh targets` with `AT_WORK` set to its work
+directory, `RUST_TREE` pointing to the pin and
+`python3 -B oracle/lock_compare.py "$REFERENCE_CARGO_TARGET"` using the
+original debug build’s target directory. The probe rejects an ambiguous
+toml rlib or an incomplete output.

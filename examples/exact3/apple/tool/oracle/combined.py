@@ -104,10 +104,9 @@ def graph(groups):
             candidates = [path.parent / name, ROOT / group / name,
                           ROOT / group / "vendor/base" / name, ROOT / "vendor/base" / name,
                           ROOT / name]
-            if path.parent == ROOT/"shared" and name=="render.lsrk":
-                # The world writer already vendors the full 16-word
-                # TOML provider. Reuse it by content in the joined graph.
-                candidates.append(ROOT/"world/vendor/toml"/name)
+            if path.parent in (ROOT/"shared", ROOT/"vendor/toml"):
+                # Reuse the world's unmodified reader and renderer.
+                candidates.extend([ROOT/"vendor/toml"/name, ROOT/"world/vendor/toml"/name])
             dep = next((p.resolve() for p in candidates if p.is_file()), None)
             if not dep or not dep.is_relative_to(ROOT):
                 raise ValueError(f"{path.relative_to(ROOT)} cannot resolve {name}")

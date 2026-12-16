@@ -20,6 +20,8 @@ work_root=Path(os.environ["AT_WORK"]).resolve()/"shared"
 env=os.environ.copy()
 if env.get("AT_SDKROOT"):
     env["SDKROOT"]=env["AT_SDKROOT"]
+
+
 def configure(name):
     global suite, files, work, entry, count
     suite=name
@@ -43,6 +45,19 @@ def prepare(folder):
     folder.mkdir(exist_ok=True,parents=True)
     for name in files:
         shutil.copyfile(root/name,folder/Path(name).name)
+    if suite=="projection":
+        # Each certify no_alloc needs its complete provider in scope.
+        deps=["text","fields","number","position","diagnostic","reader","render","map"]
+        bodies=[(folder/(name+".lsrk")).read_text() for name in deps]
+        provider="\n".join(re.sub(r"^from .*\n","",b,flags=re.M) for b in bodies)
+        (folder/"toml_provider.lsrk").write_text(provider)
+        for filename in ("lock_projection.lsrk",entry):
+            p=folder/filename
+            source=p.read_text()
+            imports=re.findall(r'^from "(?:reader|render|map)\.lsrk" import (.*)$',source,re.M)
+            assert imports
+            rest=re.sub(r'^from "(?:reader|render|map)\.lsrk" import .*\n',"",source,flags=re.M)
+            p.write_text('from "toml_provider.lsrk" import '+", ".join(imports)+"\n"+rest)
     if suite=="command":
         # Keep the exact TOML bodies together, as in the world provider.
         # Splitting position from base_validate loses the no_alloc proof.
