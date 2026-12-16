@@ -1,0 +1,4 @@
+// A signed-in label alone cannot witness the identity server's refresh.
+pub fn at_origin_repro_refresh(statuses: Slice[u32], refreshes: u64) -> bool:
+	if statuses.len!=3 or refreshes!=1: return false
+	return statuses[0]==401 and statuses[1]==200 and statuses[2]==200

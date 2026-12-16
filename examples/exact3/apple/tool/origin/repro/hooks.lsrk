@@ -1,0 +1,5 @@
+// An upstream test can select the deliberately wrong callback without
+// invoking account selection. A second loan is the Swift hook provider.
+pub fn at_origin_repro_hooks(seed: bool, plan, delivery: u32) -> u32:
+	if seed: return plan
+	return delivery

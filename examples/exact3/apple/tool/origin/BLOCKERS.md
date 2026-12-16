@@ -1,51 +1,65 @@
-# Origin blockers
+# Apple tool origin blockers
 
-## Remaining work by file
+## Boundaries by file
 
-| Rust file under apple/tool | What prevents full credit |
-|---|---|
-| src/build/account_origin.rs | Contract still supplies compiled plans, manifest auth and kept names. Swift, core plan and the hover scan still contribute Rust predicates. The host owns final buffers and entitlement operations. |
-| src/build/origin.rs | Contract compilation, session and target check results and the live plan and map are Rust objects. The K candidate stores checked handles. The host transfers the underlying objects and constructs the final diagnostic. |
-| src/build/origin_product.rs | The outer product, wrapper publication, artifact discovery, deployment process, filesystem and cleanup are host jobs. Device completion is controlled in the additional differential test. |
-| src/build/account_origin_tests.rs | Thirteen linked tests pass. Plan construction and some provider assertions still exercise Rust. |
-| src/build/origin_tests.rs | Twenty-one linked tests pass. The complete session and admission stack is unavailable as a K-owned job. |
-| src/build/origin_product_tests.rs | Seven tests pass. Six ignored qualification, SDK, size and Simulator builds require the Apple build worker. |
-| tests/account_origin.rs | The synthetic map case passes. The hourly two-app Simulator link remains ignored. |
-| tests/account_origin/link.rs | The live symbol reader runs in K on synthetic inputs. Reading and checking maps from actual linked apps needs the hourly build. |
-| tests/account_simulator.rs | Three tests pass, including the selection preflight. Support laws remain Rust. The ignored live journey needs a Simulator and a test identity server outside the lane's host and network scope. |
+All nine files stay partial. The first number counts Rust lines in the
+specific functions that need the named capability. The second is the full
+row withheld from complete or replayed status. Ranges are inclusive at
+Exact3 fa6a2bcc, from the function declaration through its closing brace.
+They count the affected functions, including work K already handles.
+The test counts cover the open cases directly, excluding shared helpers.
+The table names the main dependency for each row. It does not imply that
+supplying it would prove every other guard.
 
-The broad suites have identical library failures on both arms. The
-physical reference lacks Git metadata. The stock Swift ratchet refuses
-23,066 source lines against 23,000. The isolated Git retry passes using
-an empty index and the pinned work tree. It does not replace the original
-failure. The process test that attempts to signal PID 1 is excluded from
-both runs. A working full host, complete ownership and paired integrated
-timings are still required. No reviewer is permitted by this lane.
+| Rust file under apple/tool | Affected / row | Rust lines | Needed capability and smallest example |
+|---|---:|---|---|
+| src/build/account_origin.rs | 84 / 286 | 78–114, 129–161, 165–178 | A retained Contract account snapshot lending partition, manifest, grants and plan predicates. [account.lsrk](repro/account.lsrk) shows why partition and auth are distinct. |
+| src/build/origin.rs | 62 / 216 | 55–77, 89–115, 186–197 | A CompileSession owner that lends the validated Plan, SourceMap and envelope together until publication. [compile.lsrk](repro/compile.lsrk) checks the lifetime boundary. |
+| src/build/origin_product.rs | 143 / 376 | 47–58, 89–160, 183–194, 196–226, 288–303 | A completed product job across app_product_at, device Cargo, artifact discovery and cleanup. [product.lsrk](repro/product.lsrk) separates command and artifact outcomes. |
+| src/build/account_origin_tests.rs | 53 / 572 | 178–188, 227–268 | A fixture bridge for the original tests' independent callback and Swift hook inputs. [hooks.lsrk](repro/hooks.lsrk) distinguishes the two loans. The seeded callback deliberately avoids selection. |
+| src/build/origin_tests.rs | 7 / 656 | 198–204 | Filesystem fixture creation and readback in App::in_directory. [fixtures.lsrk](repro/fixtures.lsrk) checks the returned bytes. This setup-only test has no production origin call. |
+| src/build/origin_product_tests.rs | 315 / 954 | 571–583, 587–595, 609–632, 636–690, 694–709, 717–914 | A permitted Apple SDK qualification worker producing linked products and same-path controls for six ignored tests. [sdk.lsrk](repro/sdk.lsrk) checks completion before comparison. |
+| tests/account_origin.rs | 38 / 126 | 40–77 | Two actual Simulator builds of the account and Hello apps. [two_apps.lsrk](repro/two_apps.lsrk) shows the need for independent maps. |
+| tests/account_origin/link.rs | 4 / 81 | 78–81 | Access to the linked Product's sibling link.map through std::fs::read. [link_map.lsrk](repro/link_map.lsrk) requests the file name. |
+| tests/account_simulator.rs | 134 / 1070 | 937–1070 | An authorized live session with Simulator, XCTest, Keychain and TestIdp. [simulator.lsrk](repro/simulator.lsrk) shows the refresh observation the host must supply. |
+
+The nine small K files model the provider inputs at the boundary. They
+are standalone examples. Run `"$LASER" check repro/NAME.lsrk` for each.
+All nine returned `OK` with `0 diags` on 3214567e. No missing language
+feature or compiler rejection has been established for these interfaces.
+The coordinator must arrange provider ownership or host access. The lane
+does not request a new compiler intrinsic for files, Cargo or Simulator.
+
+The original library still fails on both arms. The image stamp expects
+Git metadata absent from the pinned work tree. The separate scratch Git
+retry retains the original failure. The stock Swift ratchet reports
+`Swift has 23066 lines, ceiling 23000; reduce its source`. Both arms
+exclude the process test that attempts to signal PID 1. The lane cannot
+run live network journeys or convene reviewers.
 
 ## Friction
 
-* A method receiving `edit dst: Slice[u8]` can return length or negative
-  credit. The caller currently carries a separate status for malformed
-  loans and controls. A single checked result with status and required
-  bytes would make the sizing path less repetitive. The measurement-only
-  reservation trial uses a bound and a single K call instead.
-* The first span bridge packed both indices into u64 and represented
-  absence by all ones. A maximal point can also have that value. The
-  published `cli_span_byte_range` takes `edit pair: Slice[u32]` and
-  returns a status. The bridge uses this form at the limit. A direct
-  optional pair would make the distinction clearer at every size.
-* The join needs private readers and projected dependencies in the lead's
-  order. The initial query extractor expected a newline before every
-  function. A first-line drawer method broke that assumption. The
-  integration harness now accepts a function starting at byte zero.
-* The native linker on this host needs compatible SDK stubs. The script
-  passes AT_SDKROOT as SDKROOT only to native Laser. Hostless CLI tests
-  also need room for a staging directory under Darwin's socket path
-  limit. The Cargo runner uses the relative path to the same target.
-* The compiler notes headed dc92ac9b and the lane executable disagreed.
-  The sourced executable and all final K evidence report 3214567e.
-  The lane did not switch binaries manually.
-
-No new compiler rejection blocks these rows. No language or ABI change
-is required to reproduce the checks. The open gaps concern provider
-ownership, the physical Apple qualification environment and performance.
+* Reusing a named slice of the entitlement buffer for a following write
+  produced `[LSR1003] aliasing conflict on \`dst\`: cannot acquire Exclusive access while Shared lock (from 624900..624917) is active (Law 1)`.
+  The fixed test calls `dst.as_slice().eq_at(...)` directly at each
+  assertion. Ending the borrow at the last use of the named slice would
+  let the test keep the local name. The shipped check keeps exclusivity.
+* A packed source range cannot distinguish a maximal point from the
+  all-ones absent marker. The bridge uses the provider's separate
+  status and pair at the limit. An optional pair would be clearer.
+* A single slice of grant text cannot express a field beyond u32.
+  `at_origin_fragment` takes u64 offsets, character-aligned input and
+  two comparison bytes. A native sequence of borrowed windows would
+  avoid the host loop. Long-record tests use small forced windows and
+  a synthetic 2^32 offset. No four-gigabyte allocation was attempted.
+  Other single-slice paths including Swift, maps and diagnostics still
+  lack end-to-end evidence at that size. Keep R12 open.
+* The original two-call size-and-write protocol scanned the record
+  three times including the control check. The small writer now uses
+  a reserved output bound in one call. The host still owns the result.
+* The native linker needs compatible SDK stubs. AT_SDKROOT supplies
+  SDKROOT only to native Laser. Hostless CLI fixtures need a relative
+  path to the same scratch target to fit Darwin's socket path limit.
+* The compiler notes' earlier heading and the lane binary differ. The
+  sourced binary reports 3214567e. Never substitute a different binary
+  when comparing mutation receipts.

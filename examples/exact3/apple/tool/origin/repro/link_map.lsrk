@@ -1,0 +1,7 @@
+// Product::bundle.parent() is the host loan, followed by fs::read.
+pub fn at_origin_repro_link_map(parent: u32, edit dst: Slice[u8]) -> u32:
+	if parent==0xffffffff: return 0
+	let name=b"link.map"
+	if dst.len<name.len: return 1
+	for i in 0..<name.len: dst[i]=name[i]
+	return 2

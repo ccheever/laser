@@ -1,0 +1,4 @@
+// Compare candidate and control only after both SDK builds have completed.
+pub fn at_origin_repro_sdk(control, product: u32, bytes, baseline: u64) -> bool:
+	if control==0xffffffff or product==0xffffffff: return false
+	return bytes==baseline
