@@ -164,22 +164,25 @@ fn region_subject(
         load
     } else {
         match e {
-            Expr::Number(x, _) => (
-                [0, 0, 0, x.to_bits() as u32, (x.to_bits() >> 32) as u32],
-                Ty::Number,
-            ),
+            Expr::Number(..) => {
+                let (_, row) = crate::components::document_value(e, None).unwrap();
+                ([row[5], 0, 0, row[6], row[7]], Ty::Number)
+            }
             Expr::Str(x, _) => ([1, 0, 0, self.b.str(x).0, 0], Ty::String),
             Expr::Bool(x, _) => ([3, 0, 0, *x as u32, 0], Ty::Bool),
             Expr::None(_) => ([4, 0, 0, 0, 0], Ty::Option(Box::new(Ty::Unknown))),
             _ => unreachable!(),
         }
     };
-    // One checked scope and type in this loan, both with handle zero.
+    // The scoped projection has one active scope. Constructor children
+    // precede the canonical checked root in the type owner.
+    let (facts, _type_loan) = crate::components::checked_values([&ty]);
+    let type_id = facts[0][0];
     let emit = |code_id, published: &[u8], dst: &mut [u8]| {
         cl_ffi::ffi::cl_sharing_subject(
+            1,
             0,
-            0,
-            0,
+            type_id,
             locals.into(),
             code_id,
             &rows,
