@@ -45,15 +45,28 @@ def install(src,original):
     (src/'reduce.rs').write_text(runpy.run_path('ledger/oracle/source.py')['candidates'](s))
     s=(original/'representatives.rs').read_text()
     s=replace(s,'parse','crate::lc_ledger::parse(html,rows)')
+    i=s.index('    for line in clusters.lines()')
+    s=s[:i]+"""    let mut offset=0;
+    while let Some([at,end,next])=crate::lc_ledger::line(clusters,offset) {
+        let line=&clusters[at..end];
+        offset=next;
+"""+s[s.index('        let fields:',i):]
+    s=s.replace('seed.parse().map_err(|_| "bad seed")?', 'crate::lc_ledger::seed_number(seed)?')
     i=s.index('        let fields: Vec<_> = line.split')
     s=s[:i]+'''        let [_, key, seed, difference, _, html, chrome, engine]=crate::lc_ledger::fields(line)?;
 '''+s[s.index('        let result = (||',i):]
     i=s.index('            let (frames, first) = match read_for')
     s=s[:i]+'''            let reading=read_for(corpus, &document)?;
             let (code,first)=crate::lc_ledger::compare_reading(&chrome,&reading);
-            if code>=3 {return Err(format!("the engine now reads {reading:?}"))}
+            if code>=3 {
+                let reason=match &reading {
+                    Reading::Refused(s) | Reading::Trapped(s)=>s,
+                    _=>unreachable!(),
+                };
+                return Err(crate::lc_ledger::rejected(code, reason));
+            }
             let frames=match &reading {
-                Reading::Frames(actual)=>render_frames(actual).replace('\\t'," "),
+                Reading::Frames(actual)=>crate::lc_ledger::frame_text(actual),
                 _=>String::new(),
             };
 '''+s[s.index('            let text = first.map',i):]

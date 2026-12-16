@@ -23,9 +23,10 @@ The HTML reader opens, adds text and closes by byte position. K checks
 IDs, dimensions, entity decoding, nesting and a byte-for-byte render
 after applying styles. The declaration map replaces a repeated spelling
 without changing its row ID. K collects and sorts the generated and
-simpler declarations. Rust marshals the generator trees, parses the
-seed and calls the capture reader and engine. Both representative and
-reducer comparisons use the same K reading classifier. The ledger formats errors for malformed fields in K.
+simpler declarations. Rust marshals the generator trees and calls the
+capture reader and engine. K scans the lines and parses the seed after
+HTML succeeds. Representative and reducer comparisons share the same K
+reading classifier. K formats malformed fields and rejected readings.
 
 Each ledger summary has 35 shared counter rows for families, strata,
 scenarios and the total. The three variety projections reuse cleared
@@ -74,14 +75,15 @@ R11 coverage or substitute for live browser geometry.
 
 Named mutants each get a separate changed function and copies of all
 transitive callers. The gate requires an actual failed test in each
-graph and rejects incomplete reports. The independent [kmutate
-sample](oracle/mutation-sample.tsv) covers two faults per implementation
-file with seed 1. Only edited files were resampled after adopting shared
-types. The three remaining changes are [equivalent on the input
-domain](mutation-survivors.tsv). The sweep exposed missing tests for
-short diagnostic destinations, invalid cluster UTF-8, singleton strata
-and an out-of-range property start. This is a sample, not an exhaustive
-sweep. The R9 controls perturb generated results after the call and
+graph and rejects incomplete reports. The [original sample](oracle/mutation-sample.tsv)
+covered two faults per implementation file with seed 1. It exposed
+missing tests for short diagnostic destinations, invalid cluster UTF-8,
+singleton strata and an out-of-range property start. Its three equivalent
+changes remain documented. The [new samples](oracle/sweeps) cover 40
+faults per changed file. Of 120 changes, 116 were refused. The four
+survivors are [equivalent on the input domain](mutation-survivors.tsv).
+
+The R9 controls perturb generated results after the call and
 exercise a separate answer substitution at each public forwarding
 function. These controls do not yet isolate every live orchestration
 step in the partial files.
@@ -120,7 +122,7 @@ the pin and baseline hashes reconstructed from that revision. Those
 old results are excluded from the new counts.
 
 Each changed implementation has its own fixed tests in a separate
-*_checks.lsrk module. The fast sweep first tests the reachable cases
+`*_checks.lsrk` module. The fast sweep first tests the reachable cases
 for the changed function. The fallback runs the whole module's cases.
 The two workers have separate compiler workspaces. The default check
 compares the recorded hashes of the compiler, scripts, fixed inputs,
@@ -149,7 +151,7 @@ The differential compares them against the original visitor over
 K spells malformed seed diagnostics and the temporary extension and
 formats open, lock, read and write errors. The host supplies the process
 ID, the platform path and OS error text. Both field and reading errors
-use Rust string Debug escaping. The only generated data is a table
+use Rust string Debug escaping. The formatter uses a table
 of transitions between escaped and literal non-ASCII scalar ranges in
 ledger_batch.lsrk. The program in oracle/debug_ranges.rs prints the
 constant using the pinned toolchain. Building K needs no Rust source.
@@ -158,3 +160,12 @@ all 1,112,064 Unicode scalars, including combining marks in context,
 and checks a million temporary extensions. A short-output test covers
 each byte boundary inside a hex escape. Two seeded changes would
 otherwise silently continue after a failed append.
+
+The representative cursor handles a comment only at column zero and
+omits CR only as part of CRLF. K preserves empty rows, validates seed
+syntax and limits, formats refusal and trap payloads with the diagnostic
+writer, and renders frame lists before replacing tab separators. The
+new cases include a present empty pieces list, which distinguishes the
+full renderer from the compared renderer. The native oracle compares a
+million line scans and seed parses with Rust plus 19,000 frame lists
+including pieces, fragments, text and optional scroll ports.

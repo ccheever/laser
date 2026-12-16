@@ -66,6 +66,27 @@ fn main() {
     check("notice", "ledger_notice", why.len(), || {
         adapter::notice(3, Set::Development, Some(&why), &mut [0; 4], &mut vec![])
     });
+    let lines = "#comment\n1\ta\tb";
+    let tail = lines.lines().find(|line| !line.starts_with('#')).unwrap();
+    check(
+        "line",
+        "representatives_next",
+        Some([lines.len() - tail.len(), lines.len(), lines.len()]),
+        || adapter::line(lines, 0),
+    );
+    check(
+        "seed_number",
+        "representatives_seed",
+        "42".parse::<u64>().map_err(|_| "bad seed".to_owned()),
+        || adapter::seed_number("42"),
+    );
+    let frames = vec![None, None];
+    check(
+        "frame_text",
+        "representatives_frames",
+        captures::render_frames(&frames).replace('\t', " "),
+        || adapter::frame_text(&frames),
+    );
     let seeds = BTreeSet::from([1, 2, 7]);
     let empty = BTreeSet::new();
     let c = CORPORA[1];

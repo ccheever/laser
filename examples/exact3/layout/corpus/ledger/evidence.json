@@ -4,7 +4,7 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
-  "source_sha256": "868a5c74d9119f6552085277eca21628607c37861be559d2f4aefdb69b31a082",
+  "source_sha256": "f8a4fc4fdfd38d3cbf0ac2801e0366094cb69dd19d4bbf315def4ad05d7d62c8",
   "records": 392,
   "commands": [
     "cargo test --target-dir $CARGO_TARGET_DIR/layout-corpus-oracle --no-run --bin exact-layout-corpus --release --locked --offline -p exact-layout-corpus --message-format=json",
@@ -50,6 +50,9 @@
     "$TMPDIR/ledger_guard",
     "$TMPDIR/ledger_guard observe",
     "$TMPDIR/ledger_guard notice",
+    "$TMPDIR/ledger_guard line",
+    "$TMPDIR/ledger_guard seed_number",
+    "$TMPDIR/ledger_guard frame_text",
     "$TMPDIR/ledger_guard floor_error",
     "$TMPDIR/ledger_guard io_message",
     "$TMPDIR/ledger_guard rejected",
@@ -86,20 +89,20 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 501,
+    "passed": 504,
     "failed": 0
   },
   "native": {
-    "approved": 2793,
-    "total": 4090,
-    "residual": 1297
+    "approved": 2808,
+    "total": 4108,
+    "residual": 1300
   },
   "wasm32": {
-    "approved": 3909,
-    "total": 5269,
-    "residual": 1360
+    "approved": 3971,
+    "total": 5334,
+    "residual": 1363
   },
-  "wasm_tests": 501,
+  "wasm_tests": 504,
   "differential": {
     "bad_good_cli": [
       750511,
@@ -111,6 +114,7 @@
     ],
     "candidate_sets": 405,
     "cluster_rows": 18,
+    "compact_frames": 19000,
     "debug_scalars": 1112064,
     "declarations": [
       556,
@@ -147,6 +151,7 @@
       500032
     ],
     "observations": 19000,
+    "row_scans_and_seeds": 1000000,
     "runs_floors_verdicts": 65536,
     "temporary_paths": 1000000,
     "text_edits": 1000000,
@@ -186,6 +191,24 @@
     "refused_debug": {
       "was": "b\"the engine now reads Refused(\"",
       "became": "b\"the engine now reads Trapped(\"",
+      "failed": 1,
+      "tests": 1
+    },
+    "comments": {
+      "was": "file[at]!=35",
+      "became": "file[at]==35",
+      "failed": 1,
+      "tests": 1
+    },
+    "bad_seed": {
+      "was": "b\"bad seed\"",
+      "became": "b\"bad row\"",
+      "failed": 1,
+      "tests": 1
+    },
+    "frames_text": {
+      "was": "if dst[i]==9: dst[i]=32\n\treturn n",
+      "became": "if dst[i]==9: dst[i]=9\n\treturn n",
       "failed": 1,
       "tests": 1
     },
@@ -639,6 +662,11 @@
       "sampled": 40,
       "refused": 37
     },
+    "representative_rows": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sampled": 40,
+      "refused": 39
+    },
     "witness_context": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "sampled": 40,
@@ -752,8 +780,11 @@
           "lc_reduce_verify_clusters",
           "lc_representatives_declarations",
           "lc_representatives_fields",
+          "lc_representatives_frames",
+          "lc_representatives_next",
           "lc_representatives_parse",
           "lc_representatives_reply",
+          "lc_representatives_seed",
           "lc_representatives_verify",
           "lc_shape_key"
         ],
@@ -831,16 +862,16 @@
       "captures",
       "ledger"
     ],
-    "sha256": "846b3175fe9364287f8e49c09d3ba31856dcd30de88b95eb6b56bc3ecab118d2",
+    "sha256": "2253f2b8c346415d2e9715d5104777e073e500b92e266d60f393d621c169601b",
     "native": {
-      "approved": 4975,
-      "total": 7238,
-      "residual": 2263
+      "approved": 4990,
+      "total": 7256,
+      "residual": 2266
     },
     "wasm32": {
-      "approved": 4975,
-      "total": 7238,
-      "residual": 2263
+      "approved": 4990,
+      "total": 7256,
+      "residual": 2266
     }
   },
   "process": {
@@ -872,10 +903,13 @@
   },
   "rung3_passed": false,
   "adapter_controls": {
-    "entries": 30,
+    "entries": 33,
     "refused": [
       "observe",
       "notice",
+      "line",
+      "seed_number",
+      "frame_text",
       "floor_error",
       "io_message",
       "rejected",

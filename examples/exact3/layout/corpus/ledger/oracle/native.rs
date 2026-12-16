@@ -41,6 +41,28 @@ fn main() {
     };
     for seed in 0..19000 {
         let n = generate::generate(seed);
+        let mut frame = geometry::Frame::new([seed as i32, -1, 2, 3], [4, 5], None);
+        let edge = [i32::MIN, seed as i32, i32::MAX, -1];
+        if seed & 1 != 0 {
+            frame.pieces = Some(vec![]);
+        }
+        if seed & 2 != 0 {
+            frame.pieces = Some(vec![frame.rect, edge]);
+        }
+        if seed & 4 != 0 {
+            frame.text = Some(vec![edge]);
+        }
+        if seed & 8 != 0 {
+            frame.fragments = Some(vec![edge, frame.rect]);
+        }
+        if seed & 16 != 0 {
+            frame.port = Some(edge);
+        }
+        let frames = vec![None, Some(frame)];
+        assert_eq!(
+            adapter::frame_text(&frames),
+            captures::render_frames(&frames).replace('\t', " ")
+        );
         assert_eq!(ledger::strata(&n), adapter::strata(&n), "strata {seed}");
         let a = ledger::shape(&n, true);
         let b = ledger::shape(&n, false);
@@ -104,6 +126,28 @@ fn main() {
                 ][next() % 12],
             );
         }
+        let lines = match i % 4 {
+            0 => format!("#seed {i}\r\n{a}\n#last"),
+            1 => format!(" #keep\n{a}\r"),
+            2 => format!("#ignored\n#{a}\n\n"),
+            _ => a.clone(),
+        };
+        let mut offset = 0;
+        for reference in lines.lines().filter(|line| !line.starts_with('#')) {
+            let [start, end, next_row] = adapter::line(&lines, offset).unwrap();
+            assert_eq!(reference, &lines[start..end]);
+            offset = next_row;
+        }
+        assert!(adapter::line(&lines, offset).is_none());
+        let field = if i % 2 == 0 {
+            format!("+{}", (i as u64).wrapping_mul(0x9e3779b97f4a7c15))
+        } else {
+            a.clone()
+        };
+        assert_eq!(
+            adapter::seed_number(&field),
+            field.parse::<u64>().map_err(|_| "bad seed".to_owned())
+        );
         let b = match next() % 6 {
             0 => a.clone(),
             1 => format!("{a}\n"),
@@ -240,6 +284,6 @@ fn main() {
     assert!(counts.iter().all(|&n| n > 0));
     println!(
         "{}",
-        serde_json::json!({"debug_scalars":checked_scalars,"temporary_paths":1000000,"cluster_rows":reduce::outputs(),"declarations": ranges::CORPORA.iter().copied().map(representatives::compare_table).collect::<Vec<_>>(), "html_cluster_rejected_accepted":grammar(1000000),"trees":19000,"observations":19000,"witness_contexts":19000,"candidate_sets":405,"text_edits":1000000,"runs_floors_verdicts":65536,"unchanged_changed":counts[..2],"bad_good_fields":counts[2..4],"bad_good_cli":counts[4..6],"invalid_valid_utf8":counts[6..8],"floor_invalid_valid":counts[8..]})
+        serde_json::json!({"debug_scalars":checked_scalars,"temporary_paths":1000000,"cluster_rows":reduce::outputs(),"declarations": ranges::CORPORA.iter().copied().map(representatives::compare_table).collect::<Vec<_>>(), "html_cluster_rejected_accepted":grammar(1000000),"trees":19000,"observations":19000,"witness_contexts":19000,"compact_frames":19000,"row_scans_and_seeds":1000000,"candidate_sets":405,"text_edits":1000000,"runs_floors_verdicts":65536,"unchanged_changed":counts[..2],"bad_good_fields":counts[2..4],"bad_good_cli":counts[4..6],"invalid_valid_utf8":counts[6..8],"floor_invalid_valid":counts[8..]})
     );
 }

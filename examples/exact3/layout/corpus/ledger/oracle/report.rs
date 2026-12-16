@@ -103,3 +103,28 @@ pub(crate) fn display(tag: i64) -> exact_layout::Display {
     };
     d
 }
+
+pub fn line(file: &str, offset: usize) -> Option<[usize; 3]> {
+    let mut row = [0; 3];
+    match k::lc_representatives_next(file.as_bytes(), offset.try_into().unwrap(), &mut row).unwrap()
+    {
+        0 => None,
+        1 => Some(row.map(|n| n as usize)),
+        other => panic!("row {other}"),
+    }
+}
+pub fn seed_number(field: &str) -> Result<u64, String> {
+    let mut seed = [0];
+    let message = text(8, |dst| {
+        k::lc_representatives_seed(field.as_bytes(), &mut seed, dst).unwrap()
+    });
+    if message.is_empty() {
+        Ok(seed[0])
+    } else {
+        Err(message)
+    }
+}
+pub fn frame_text(frames: &Frames) -> String {
+    let rows = tape(frames);
+    text(128, |dst| k::lc_representatives_frames(&rows, dst).unwrap())
+}
