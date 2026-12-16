@@ -1,4 +1,3 @@
-from "types.lsrk" import LoSpan
 
 const LO_POLICY_NONE: u32=0xffffffff
 

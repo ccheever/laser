@@ -1,0 +1,166 @@
+from "projection.lsrk" import base_toml_project
+from "reader.lsrk" import base_toml_get
+
+fn lo_policy_path(path: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if path.len==0 or path[0]==47: return false
+	var start: u32=0
+	while start<path.len:
+		var end=start
+		while end<path.len and path[end]!=47:
+			end+=1
+		if end-start==2 and path.eq_at(start,b".."): return false
+		if start==0 and end==1 and path[0]==46: return false
+		if end==path.len: break
+		start=end+1
+	return true
+
+fn lo_policy_invalid(path: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var w=pt_writer()
+	let start=pt_put(edit w:, edit dst:, v: b"path \"")
+	for i in 0..<path.len:
+		let c=path[i]
+		if c==10 or c==13 or c==9 or c==0 or c==34 or c==92:
+			let escape=pt_byte(edit w:, edit dst:, x: 92)
+			var letter=c
+			if c==10: letter=110
+			if c==9: letter=116
+			if c==13: letter=114
+			if c==0: letter=48
+			let code=pt_byte(edit w:, edit dst:, x: letter)
+		else:
+			let plain=pt_byte(edit w:, edit dst:, x: c)
+	let suffix=pt_put(edit w:, edit dst:, v: b"\" must be a nonempty repository-relative path")
+	return lo_policy_result(w)
+
+fn lo_policy_string(events: Slice[u32], text: Slice[u8], row: u32, key: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let n=base_toml_get(events:, text:, parent: row, key:)
+	return (as_u64(events[n+5])<<32)|as_u64(events[n+7])
+
+fn lo_policy_owners(events: Slice[u32], text: Slice[u8], list: u32, size: u32, edit table: Slice[u64], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var node=events[list+10]
+	for i in 0..<size:
+		let path=lo_policy_string(events:, text:, row: node, key: b"path")
+		let name=lo_policy_string(events:, text:, row: node, key: b"owner")
+		let p=lo_policy_span(path)
+		let v=text.tail(p.start).take(p.count)
+		if not lo_policy_path(v): return lo_policy_invalid(path: v, edit dst:)
+		let a=lo_policy_span(name)
+		var bad=pt_blank(b: text, a: pt_span(lo: a.start, hi: a.start+a.count))
+		for j in 0..<i:
+			let prev=lo_policy_span(table[2+j])
+			if prev.count==v.len and text.eq_at(prev.start,v): bad=true
+		if bad:
+			var w=pt_writer()
+			let reason=pt_put(edit w:, edit dst:, v: b"owners.toml: empty owner or duplicate row ")
+			let label=pt_put(edit w:, edit dst:, v:)
+			return lo_policy_result(w)
+		let flag=base_toml_get(events:, text:, parent: node, key: b"prose")
+		let owner=LoOwner(path: i, owner: i, prose: events[flag+8])
+		table[2+owner.path]=path
+		table[2+size+owner.owner]=name
+		table[2+2*size+i]=0
+		if flag!=0: table[2+2*size+i]=as_u64(owner.prose)
+		node=events[node+11]
+	return 0
+
+fn lo_policy_schema(s: Slice[u8], events: Slice[u32], text: Slice[u8], edit rows: Slice[u32], edit buf: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let n=base_toml_project(s:, events:, text:, schema: 6, edit rows:, edit dst: buf)
+	if n==0: return ~0
+	if n>0: return 0
+	var w=pt_writer()
+	let label=pt_put(edit w:, edit dst:, v: b"table-schema: owners.toml: ")
+	let msg=buf.take(as_u32(-n))
+	let reason=pt_put(edit w:, edit dst:, v: msg)
+	var start: u32=0
+	for i in 0..<msg.len:
+		if msg[i]==10 and i+1<msg.len: start=i+1
+	if pt_at(s: msg, i: start, v: b"unknown field "):
+		let fix=pt_put(edit w:, edit dst:, v: b"If this field is a deliberate extension of the table, land the parser first, then the tables that use it.")
+	return lo_policy_result(w)
+
+// Header counts publish three owner columns followed by shared triples.
+// A failed parse publishes only the diagnostic. Text spans point into raw.
+@export_abi
+pub fn lo_policy_parse(s: Slice[u8], edit events: Slice[u32], edit raw: Slice[u8], edit rows: Slice[u32], edit buf: Slice[u8], edit table: Slice[u64], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let n=base_toml(s:, edit events:, edit text: raw)
+	if n==-4294967297: return ~0
+	if n<0:
+		var w=pt_writer()
+		let label=pt_put(edit w:, edit dst:, v: b"table-schema: owners.toml: ")
+		return lo_policy_syntax(s:, events:, edit w:, edit dst:)
+	let check=lo_policy_schema(s:, events:, text: raw, edit rows:, edit buf:, edit dst:)
+	if check!=0: return check
+	let owners=base_toml_get(events:, text: raw, parent: 0, key: b"owner")
+	let shared=base_toml_get(events:, text: raw, parent: 0, key: b"shared")
+	var m: u32=0
+	if shared!=0: m=events[shared+8]
+	let counts=LoOwners(owner: events[owners+8], shared: m)
+	let size=counts.owner
+	if table.len<2+(size+m)*3: return ~0
+	let result=lo_policy_owners(events:, text: raw, list: owners, size:, edit table:, edit dst:)
+	if result!=0: return result
+	var node=events[shared+10]
+	for i in 0..<m:
+		let j=2+3*(size+i)
+		let spec=LoShared(file: j, array_name: j+1, key: j+2)
+		table[spec.file]=lo_policy_string(events:, text: raw, row: node, key: b"file")
+		table[spec.array_name]=lo_policy_string(events:, text: raw, row: node, key: b"array")
+		table[spec.key]=lo_policy_string(events:, text: raw, row: node, key: b"key")
+		node=events[node+11]
+	table[0]=as_u64(size)
+	table[1]=as_u64(counts.shared)
+	return 0
+
+fn lo_policy_match(pattern, file: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<pattern.len:
+		if pattern[i]!=42: continue
+		if file.len<pattern.len-1: return false
+		if not file.eq_at(0,pattern.take(i)): return false
+		let suffix=pattern.tail(i+1)
+		let end=file.len-suffix.len
+		if not file.eq_at(end,suffix): return false
+		for j in i..<end:
+			if file[j]==47: return false
+		return true
+	return file.len==pattern.len and file.eq_at(0,pattern)
+
+// Return the first matching spec. The unit sentinel takes precedence.
+@export_abi
+pub fn lo_policy_shared(specs: Slice[u64], text, file: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not pt_utf(file) or specs.len%3!=0: return LO_POLICY_NONE
+	if lo_policy_match(pattern: b"loop/tables/units/*.toml", file:): return LO_POLICY_MISSING
+	for i in 0..<specs.len/3:
+		if not lo_policy_valid(data: text, word: specs[i*3]): return LO_POLICY_NONE
+		let p=lo_policy_span(specs[i*3])
+		if lo_policy_match(pattern: text.tail(p.start).take(p.count), file:): return i
+	return LO_POLICY_NONE
+
+fn lo_policy_missing(path: Slice[u8], edit w: PtWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let prefix=pt_put(edit w:, edit dst:, v: b"owners.toml: no owner row allows ")
+	let value=pt_put(edit w:, edit dst:, v: path)
+	return pt_put(edit w:, edit dst:, v: b"; add its owner before submitting")
+
+@export_abi
+pub fn lo_policy_coverage(paths: Slice[u64], text: Slice[u8], names: Slice[u64], data: Slice[u8], edit misses: Slice[u32], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var w=pt_writer()
+	var count: u32=0
+	for i in 0..<names.len:
+		if not lo_policy_valid(data:, word: names[i]): return LO_POLICY_ERROR
+		let span=lo_policy_span(names[i])
+		let path=data.tail(span.start).take(span.count)
+		if lo_policy_row(paths:, text:, path:)==LO_POLICY_NONE:
+			if count>=misses.len: return ~0
+			if not lo_policy_missing(path:, edit w:, edit dst:): return ~0
+			misses[count]=w.pos
+			count+=1
+	return as_u64(count)

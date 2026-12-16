@@ -1,3 +1,5 @@
+import replay as vectors
+import mutations, suite
 import os, json, shutil, subprocess, sys, tempfile, platform, re
 from pathlib import Path
 
@@ -8,7 +10,8 @@ work = target/'policy'
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
 tree = Path(os.environ.get('RUST_TREE','')).resolve()
 if mode=='fault':
-    work = Path(tempfile.mkdtemp())
+    tmp = tempfile.TemporaryDirectory()
+    work = Path(tmp.name)
 os.environ['POLICY_BUILD'] = str(work)
 
 def run(cmd, cwd=work, fail=False, env=None):
@@ -19,8 +22,13 @@ def run(cmd, cwd=work, fail=False, env=None):
     return p.stdout
 
 def stage():
-    shutil.copy('../types.lsrk',work)
+    shutil.copy(os.getenv('POLICY_TYPES','../types.lsrk'),work)
     source = '\n'.join(Path(n).read_text() for n in Path('order').read_text().splitlines())
+    modules=['base/fields','base/number','base/text','toml/reader','toml/position','toml/diagnostic','toml/render','toml/projection']
+    joined='\n'.join(line for m in modules for line in Path('vendor/'+m+'.lsrk').read_text().splitlines() if not line.startswith('from "'))
+    (work/'base.lsrk').write_text(joined+'\n')
+    names=re.findall(r'^from "(?!types).*?" import (.+)',source,re.M)
+    source='from "base.lsrk" import '+', '.join(names)+'\n'+re.sub(r'^from "(?!types).*?\n','',source,flags=re.M)
     (work/'policy.lsrk').write_text(source)
     return source
 
@@ -69,7 +77,7 @@ def replay():
     for row in cases:
         answer,s=row.split('\t')
         lines.append(f'\tif lo_policy_row(paths: v.as_slice(), text: pool, path: {literal(s)})!={answer}: return false')
-    return '\n'.join(lines+['\treturn true',''])
+    return '\n'.join(lines+['\treturn true','',Path('oracle/private.lsrk').read_text(),*vectors.tests()])
 
 def test(source,fail=False):
     (work/'replay.lsrk').write_text(source+'\n'+replay())
@@ -78,9 +86,20 @@ def test(source,fail=False):
     else: assert result['ok'] and result['passed'] and len(result['arms'])==3
     return result['passed']
 
+def wasm(source,mutant=False):
+    src=source+"\n"+replay().replace("pub fn test_", "@export_abi\npub fn test_")
+    (work/"tests.lsrk").write_text(src)
+    run([laser,"build","tests.lsrk","--dev","--lean","--wasm-ld-arg","-zstack-size=2097152","--target=wasm32","-o","tests.wasm"])
+    cmd=["node",root/"oracle/wasm.js"]
+    if mutant:
+        p=subprocess.run(cmd,cwd=work,capture_output=True,text=True)
+        assert p.returncode and 'laser_test_lo_policy_' in p.stderr,p
+        return
+    return int(run(cmd))
+
 source=stage()
 if mode=='fault':
-    test(source)
+    print(wasm(source))
     sys.exit()
 ev=dict(host=platform.platform(),laser=run([laser,'--version']).strip(),
         rustc=run(['rustc','--version']).strip(), exact3=os.environ.get('EXACT3_PIN') or run(['git','rev-parse','HEAD'],tree).strip())
@@ -90,7 +109,14 @@ ev['oracle']=rows()
 ev['tests']=test(source)
 ev['command']='laser test replay.lsrk --json'
 ev['queries']=len(Path('oracle/rows').read_text().splitlines())-2
-test(source.replace('path[s.count]!=47','path[s.count]==47'),True)
-ev['refused']=['directory boundary']
+ev['vectors']=len(Path("oracle/pieces.jsonl").read_text().splitlines())
+ev['wasm']=wasm(source)
+assert ev['tests']==ev['wasm']
+ev['refused']=[]
+for key,(a,b) in mutations.faults.items():
+    assert a in source,key
+    wasm(source.replace(a,b),True)
+    ev['refused'].append(key)
+    print('refused',key,flush=True)
 Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
 print(ev)

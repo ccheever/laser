@@ -1,0 +1,42 @@
+pub fn test_lo_policy_invalid_spans() -> bool:
+	facets no_gc, fuel
+	var paths: FixedArray[u64,2]=fixed_new()
+	paths[0]=1
+	paths[1]=0xffffffff00000002
+	if lo_policy_row(paths: paths.as_slice(), text: b"x", path: b"x")!=LO_POLICY_NONE: return false
+	paths[1]=0x100000001
+	return lo_policy_row(paths: paths.as_slice(), text: b"x", path: b"x")==LO_POLICY_NONE
+
+pub fn test_lo_policy_names() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,48]=fixed_new()
+	if lo_policy_replay_name(index: 0, edit dst: dst.as_mut_slice())!=b"loop/src/hourly/replay-ceilings.toml".len: return false
+	if not dst.as_slice().eq_at(0,b"loop/src/hourly/replay-ceilings.toml"): return false
+	if lo_policy_replay_name(index: 1, edit dst: dst.as_mut_slice())!=b"loop/tables/replay-ceilings.toml".len: return false
+	if not dst.as_slice().eq_at(0,b"loop/tables/replay-ceilings.toml"): return false
+	return lo_policy_replay_name(index: 5, edit dst: dst.as_mut_slice())==LO_POLICY_NONE
+
+pub fn test_lo_policy_capacity() -> bool:
+	facets no_gc, fuel
+	var t: FixedArray[u64,512]=fixed_new()
+	var raw: FixedArray[u8,128]=fixed_new()
+	var b: FixedArray[u8,128]=fixed_new()
+	var events: FixedArray[u32,256]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	var files: FixedArray[u64,4]=fixed_new()
+	var sel: FixedArray[u32,1]=fixed_new()
+	var bounds: FixedArray[u64,3]=fixed_new()
+	let row=b"[[piece]]\npath='leaf'\nceiling=1\n"
+	let x=lo_policy_bounds(file: b"x", s: row, edit t: t.as_mut_slice().take_mut(16), edit b: b.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), edit bounds: bounds.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if x!=~as_u64(0): return false
+	for i in 0..<4:
+		var words: u32=512
+		var bytes: u32=256
+		var size: u32=1
+		if i==0: size=0
+		if i==1: words=16
+		if i==2: bytes=0
+		if i==3: words=96
+		let n=lo_policy_transition(plan: true, before: row, after: b"", message: b"", data: b"", files: files.as_slice(), changed: files.as_slice().take(0), edit selected: sel.as_mut_slice().take_mut(size), edit t: t.as_mut_slice().take_mut(words), edit b: b.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(bytes))
+		if n!=~as_u64(0): return false
+	return true

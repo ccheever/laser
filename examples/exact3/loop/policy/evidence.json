@@ -6,20 +6,31 @@
   "lean": {
     "native": {
       "command": "laser build policy.lsrk --release --lean --json --emit-abi abi --static-lib libpolicy.a",
-      "approved": 4,
-      "residual": 4
+      "approved": 1492,
+      "residual": 992
     },
     "wasm32": {
       "command": "laser build policy.lsrk --release --lean --json --target=wasm32 -o policy.wasm",
-      "approved": 4,
-      "residual": 4
+      "approved": 1492,
+      "residual": 992
     }
   },
   "oracle": "cargo build --offline --locked --release -p exact-loop --lib --message-format=json",
-  "tests": 1,
+  "tests": 62,
   "command": "laser test replay.lsrk --json",
   "queries": 33,
+  "vectors": 59,
+  "wasm": 62,
   "refused": [
-    "directory boundary"
+    "directory boundary",
+    "bound table",
+    "bound order",
+    "retirement",
+    "link",
+    "ceiling equality",
+    "failed read",
+    "invalid source",
+    "public growth",
+    "revision reason"
   ]
 }
