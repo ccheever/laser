@@ -110,3 +110,34 @@ digest in the separate integrated optimization pass. Prioritize
 measuring an all-K caller that retains the value tree through hashing.
 The noise control is already as large as the apparent build improvement.
 There is no evidence here for adopting the combined path.
+
+## Integrated comparison
+
+[observed] The stock and adapted Cargo runs both exited 101. The three
+agent tests and all 19 exact-agent-mcp tests passed on each side. Both
+it processes aborted on a stack overflow before the unsaved cases.
+The other Contract targets alone contributed 456 passes, nine failures
+and one ignored case per run. The first group check failed because
+the two required unsaved cases never ran. The original suite records
+remain in evidence.json.
+
+[observed] An isolated run of stack_depth::deep_whens_fit_a_small_stack
+in each build reproduced the abort on its explicit 2 MiB stack. The
+unmodified binaries listed the same 1,928 cases. The group now runs
+each depth test in its own process and the other 1,913 tests together
+after this failure. The parser checks every name, including Rust tests
+with a “should panic” suffix. A separate Cargo rebuild restored the
+unmodified Rust implementations before the second partitioned run.
+
+[observed] The v1 layout can address only one u32 range per loan. The
+adapter saturates growth at the final representable length. A single
+larger tree would need segmented access to preserve the full Rust input
+domain. The proposed transport extension is recorded in NOTES.md.
+
+[observed] Each partitioned run had 1,819 passes, 107 failures, one
+ignore and one abort with no differences by name. Each full Contract
+total was 2,275 passes, 116 failures, two ignores and one abort. Both
+unsaved cases passed. Both Cargo commands still failed. This limits
+the three rows to rung 2. The final comparison replayed the recorded
+outputs and rejected eight alterations covering lost tests, changed
+outcomes, counts, skips, dependencies and driver errors.
