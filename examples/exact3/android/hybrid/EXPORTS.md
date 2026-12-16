@@ -164,3 +164,28 @@ sign-extended bits. Every mode requires a nonzero handle.
 | 2 | Nonnegative first argument |
 | 3 | First reference present |
 | 4 | Both references present |
+
+## Paragraph callback
+
+[shared/paragraph.lsrk](shared/paragraph.lsrk) defines
+`AhParagraphCall(phase: u32, style: u32, width: u32, spans: u32,
+length: u32, capacity: u32)`. `ah_paragraph_create` takes the
+selected style and the complete cache key. The key must contain
+a 32-byte header. `ah_paragraph_find` reads the pending operation.
+`ah_paragraph_reply` accepts its completion and returns the next
+operation. A stale completion returns zero without changing the
+pending request.
+
+[shared/paragraph_api.lsrk](shared/paragraph_api.lsrk) exposes
+`ah_measure_start` and `ah_measure_continue` on six words in field
+order. Keep one header per outstanding call and release the cache
+loan before calling a platform function. Never reuse the outer
+request for a nested operation.
+
+| Result | Required action |
+|---|---|
+| 0 | Reject invalid or failed completion. |
+| 1 | Lookup. Return 1 on a hit, 0 on a miss, or a negative status on failure. |
+| 2 | Measure using the style slot, width bits and span offset. Return 1 with the current cache byte end on success. |
+| 3 | Lend capacity bytes and insert the three metric words. Report 1 on success. |
+| 4 | Publish the metrics and release the invocation. |

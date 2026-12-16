@@ -41,3 +41,9 @@ shared/accent_api.lsrk	55	0	1	Preflight reserves space for every proposed edge i
 shared/accent_api.lsrk	56	0	1	Preflight checked both sizes and the old range. Replacement uses the same dimensions, and erasure needs at most the preflight directory length.
 shared/handle.lsrk	14	4	5	The dispatcher rejects tags above four before either contract is reached.
 shared/handle.lsrk	28	4	5	The dispatcher rejects tags above four before either contract is reached.
+shared/paragraph.lsrk	12	32	31	The ABI rejects keys shorter than the full 32-byte prefix.
+shared/paragraph.lsrk	30	1	0	The dispatcher checks 1 through 3 before selecting a step or applying a completion.
+shared/paragraph.lsrk	31	3	4	The dispatcher checks 1 through 3 before selecting a step or applying a completion.
+shared/paragraph.lsrk	39	1	0	The dispatcher checks 1 through 3 before selecting a step or applying a completion.
+shared/paragraph.lsrk	40	3	4	The dispatcher checks 1 through 3 before selecting a step or applying a completion.
+shared/paragraph_api.lsrk	4	6	5	Both entry points check the six-word header before saving it.

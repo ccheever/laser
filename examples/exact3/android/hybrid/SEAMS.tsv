@@ -7,7 +7,7 @@ DialogHostState open	storage	android/hybrid/src/delta.rs,android/hybrid/src/dial
 DynamicColourState accent_ancestors	map	android/hybrid/src/delta.rs,android/hybrid/src/dynamic_colours.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	3497	published
 DynamicColourState accent_text_nodes	map	android/hybrid/src/delta.rs,android/hybrid/src/dynamic_colours.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	3497	published
 Session handle dispatch	callback	android/hybrid/src/jni.rs,android/hybrid/src/jni/gestures.rs,android/hybrid/src/jni/window.rs,android/hybrid/src/lib.rs	3305	published
-AndroidMeasure measure_paragraph	callback	android/hybrid/src/core_engine.rs,android/hybrid/src/jni.rs,android/hybrid/src/measure.rs,android/hybrid/src/tier2_text.rs,android/hybrid/src/window.rs	3262	open
+AndroidMeasure measure_paragraph	callback	android/hybrid/src/core_engine.rs,android/hybrid/src/jni.rs,android/hybrid/src/measure.rs,android/hybrid/src/tier2_text.rs,android/hybrid/src/window.rs	3262	published
 Session test_ids	map	android/hybrid/src/delta.rs,android/hybrid/src/dialogs.rs,android/hybrid/src/lib.rs	3260	open
 Tier2DeltaState sent_faces	storage	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs,android/hybrid/src/tier2_text.rs	3091	open
 Native view flags	map	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs,android/hybrid/src/native_views.rs	3050	open

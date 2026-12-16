@@ -8,6 +8,7 @@ case "${1:-nodes}" in
     frame) cat frame_api.lsrk oracle/frame.lsrk > cases.lsrk ;;
     rows) cat rows_api.lsrk oracle/rows.lsrk > cases.lsrk ;;
     modal) cat modal_api.lsrk oracle/modal.lsrk > cases.lsrk ;;
+    paragraph) cat paragraph_api.lsrk oracle/paragraph.lsrk > cases.lsrk ;;
     handle) cat handle_api.lsrk oracle/handle.lsrk > cases.lsrk ;;
     accent) cat accent_api.lsrk oracle/accent.lsrk > cases.lsrk ;;
     error) { head -1 error_api.lsrk; python3 oracle/labels.py; tail -n +2 error_api.lsrk; cat oracle/error.lsrk; } > cases.lsrk ;;

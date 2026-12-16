@@ -372,3 +372,30 @@ Import `shared/handle.lsrk` for lib.rs. Keep the opaque handle in
 `AhHandleCall` while binding arguments with `ah_handle_bind`. Only
 a nonzero `ah_handle_find` result permits access. The caller still
 has to obey the lifetime and thread rules of the session.
+
+## Paragraph requests
+
+### Text
+
+Import `shared/paragraph_api.lsrk` for measure.rs.
+After `ah_measure_measure_paragraph`, pass its result to
+`ah_measure_start`. Follow `ah_measure_continue` for lookup, platform
+callback and insertion. Drop the cache borrow while measuring.
+For tier2_text.rs, keep one header per nested paragraph so the
+shaper can make another request. The shaper itself belongs to
+exact-text-android.
+
+### Session
+
+Import `shared/paragraph.lsrk` for core_engine.rs. Install the
+platform bridge when creating the engine. A call to
+`ah_paragraph_create` owns its own continuation. Resume with
+`ah_paragraph_reply` using the current byte end after the
+callback. The typed engine instance remains with its provider.
+
+### JNI
+
+Import `shared/paragraph_api.lsrk` in jni.rs. Enter the Java
+measurer only on operation two. Pass the supplied width and run
+bytes, then resume with `ah_measure_continue`. References and
+VM exception checks still use the host table.

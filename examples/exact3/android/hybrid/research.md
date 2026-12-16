@@ -1063,3 +1063,22 @@ on wasm32. A million comparisons included 624,629 admissions,
 58,663 missing handles and 312,424 admitted high-bit handles. The
 sweep refused 72 of 74 changes. Two precondition relaxations
 are unreachable after the public tag check.
+
+## Isolated trial for paragraph — Paragraph callback and reentry
+
+The measurement trait still lives at the engine boundary. The
+cache owner now receives a K operation and status. K handles
+the decision to invoke the callback or publish a measurement.
+The cache borrow ends before the callback and the insertion
+request uses the current byte end when the callback returns.
+The isolated text adapter passed 51 tests and refused all five
+new bypasses. One million text arithmetic checks matched libm.
+
+Three shared tests passed three-arm and wasm32 execution. A
+million native requests produced 332,937 hits and 667,063 misses,
+including 133,661 stale response probes and 146,832 failures.
+The first sweep exposed missing preservation checks. Explicit
+checks of every header word across nested callbacks and a short
+continuation loan raised refusals from 127 to 136 of 142 edits.
+The six remaining changes all relax preconditions checked by
+callers. The non-inline feature and provider setup remain open.
