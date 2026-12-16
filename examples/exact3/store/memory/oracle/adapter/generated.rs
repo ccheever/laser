@@ -100,4 +100,19 @@ fn main() {
         count += 1;
     }
     println!("generated path_identity {count}");
+    if std::env::var("mode").as_deref() == Ok("bench") {
+        let left = a.open(p, 1).unwrap();
+        let right = b.open(p, 1).unwrap();
+        let key = [42; 1024];
+        let mut keys = vec![key.as_slice(); 4_180_000];
+        let packed = keys.len() * (4 + key.len());
+        assert!(packed > u32::MAX as usize);
+        assert!(left.read_many(&keys).unwrap() == right.read_many(&keys).unwrap());
+        *keys.last_mut().unwrap() = b"";
+        assert_eq!(
+            format!("{:?}", left.read_many(&keys).unwrap_err()),
+            format!("{:?}", right.read_many(&keys).unwrap_err())
+        );
+        println!("wide key_bytes {packed}");
+    }
 }

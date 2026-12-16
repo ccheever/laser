@@ -3,4 +3,3 @@ bytes.lsrk	62	>	>=	At equality every byte of the suffix is copied to its own add
 bytes.lsrk	65	<	<=	At equality every byte of the suffix is copied to its own address.
 store.lsrk	66	<	<=	At equality the old and new lengths are identical.
 shared/session.lsrk	74	false	true	Both branches replace the entire initial read result before any field is used.
-oracle/adapter/abi.lsrk	68	pos==data.len	pos+1>=data.len	A valid cursor is at the end or has at least a six-byte header left. The released adapter lends only occupied rows. See AUDIT-RESPONSE.md for the maximum-length boundary.
