@@ -73,21 +73,18 @@ impl IosAdmissionRefusal {
         let n=k::at_ios_admission_refusal_sites(&ids,self.binding.map_or(NONE,|v|v.0),&mut pairs).unwrap();
         pairs[..2*usize::try_from(n).unwrap()].chunks_exact(2).map(|pair|{
             let id=NodesId(pair[0]);
-            match pair[1]{NONE=>Node(id),v=>NodeBinding(id,exact_plan::BindingsId(v))}
+            match self.binding {
+                None=>Node(id),
+                Some(_)=>NodeBinding(id,exact_plan::BindingsId(pair[1])),
+            }
         }).collect()
     }
 }
 
+include!(concat!(env!("AT_WORK"),"/guidance_parts.rs"));
+
 pub fn format_refusal_guidance(raw:&str)->(Option<String>,Option<String>){
-    let mut dst=vec![0;256];
-    let mut n=k::at_format_refusal_guidance(raw.as_bytes(),&mut dst).unwrap();
-    if n<0 {
-        dst.resize((-n).try_into().unwrap(),0);
-        n=k::at_format_refusal_guidance(raw.as_bytes(),&mut dst).unwrap();
-    }
-    if n==0{return (None,None)}
-    let mut parts=dst[..n as usize].split(|&c|c==0).map(|s|String::from_utf8(s.to_vec()).unwrap());
-    (parts.next(),parts.next())
+    guidance_parts(raw,16*1024*1024)
 }
 
 pub(crate) fn ios_links(p:&Plan,images:bool,tier:bool,hints:bool,scene:bool)->Result<String,String>{

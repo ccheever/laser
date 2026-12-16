@@ -18,13 +18,9 @@ static ALLOC:Count=Count;
 mod k {include!("abi/admission.rs");}
 include!("reference.rs");
 include!("inputs.rs");
+include!("guidance_parts.rs");
 fn laser(s:&str)->(Option<String>,Option<String>){
-    let mut dst=[0;256];
-    let n=k::at_format_refusal_guidance(s.as_bytes(),&mut dst).unwrap();
-    assert!(n>=0);
-    if n==0{return (None,None)}
-    let mut parts=dst[..n as usize].split(|&x|x==0).map(|x|String::from_utf8(x.into()).unwrap());
-    (parts.next(),parts.next())
+    guidance_parts(s,16*1024*1024)
 }
 fn run(k:bool)->(u128,u64,u64){
     let before=BYTES.load(Relaxed);
@@ -39,22 +35,50 @@ fn run(k:bool)->(u128,u64,u64){
 }
 fn main(){
     let mut seed=4217u32;
-    let mut buf=[0;160];
+    let mut buf=Vec::new();
     let mut compared=0;
-    for _ in 0..1_000_000 {
+    let mut invalid=0;
+    let limit=std::env::args().nth(1).map_or(1_000_000,|x|x.parse().unwrap());
+    for i in 0..limit {
         seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
-        let n=(seed%63) as usize;
-        for (j,x) in buf[..n].iter_mut().enumerate(){*x=(seed.rotate_left(j as u32)%128) as u8}
-        let word=INPUTS[seed as usize%INPUTS.len()].as_bytes();
-        let size=if seed&32==0{word.len()}else{word.len().saturating_sub(1)};
-        buf[n..n+size].copy_from_slice(&word[..size]);
-        if let Ok(s)=std::str::from_utf8(&buf[..n+size]){
-            compared+=1;
-            assert_eq!(format_refusal_guidance(s),laser(s),"{s:?}");
+        let n=(seed%240) as usize;
+        buf.clear();
+        for j in 0..n {buf.push((seed.rotate_left(j as u32)%128) as u8)}
+        if seed&1!=0 {buf.extend_from_slice("λ\r\n\0🦀".as_bytes())}
+        let word=INPUTS[seed as usize%INPUTS.len()];
+        let cut=if seed&32==0 {word.len()} else {word.floor_char_boundary(word.len().saturating_sub(1))};
+        buf.extend_from_slice(&word.as_bytes()[..cut]);
+        if seed&2!=0 {
+            buf.push((i&127) as u8);
+            buf.extend_from_slice(INPUTS[(seed>>16) as usize%INPUTS.len()].as_bytes());
+        }
+        if seed&8!=0 {buf.extend_from_slice("🌸}".as_bytes())}
+        let s=std::str::from_utf8(&buf).unwrap();
+        let expected=format_refusal_guidance(s);
+        assert_eq!(expected,laser(s),"{i}: {s:?}");
+        if i%7==0 {assert_eq!(expected,guidance_parts(s,96),"{i}: {s:?}")}
+        if i%13==0 {
+            buf.insert(n,128+(i%128) as u8);
+            assert!(std::str::from_utf8(&buf).is_err());
+            let mut dst=[51;256];
+            assert_eq!(k::at_format_refusal_guidance(&buf,&mut dst).unwrap(),-1,"{i}: {buf:?}");
+            assert_eq!(dst,[51;256]);
+            invalid+=1;
+        }
+        compared+=1;
+    }
+    for byte in 0..=255 {
+        let mut dst=[0;256];
+        let got=k::at_format_refusal_guidance(&[byte],&mut dst).unwrap();
+        assert_eq!(got,if byte<128 {0} else {-1},"{byte}");
+    }
+    for key in INPUTS {
+        for start in 64..100 {
+            let s=format!("prop.navigationGrabber{}{}{}{}","λ".repeat(start/2),key,"音".repeat(60),key);
+            assert_eq!(format_refusal_guidance(&s),guidance_parts(&s,96),"{s:?}");
         }
     }
-    assert_eq!(compared,1_000_000);
-    println!("{compared}");
+    println!("{compared} {invalid}");
     for i in 0..9 {
         let (a,b)=if i%2==0{(run(false),run(true))}else{let b=run(true);(run(false),b)};
         println!("{} {} {} {} {} {}",a.0,b.0,a.1,b.1,a.2,b.2)
