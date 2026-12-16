@@ -40,11 +40,12 @@ def predicate():
 enum StateComparison { Equal, AtLeast, AtMost, In }
 enum LayoutOperand { Points(f64), BoxMeasure {offset:Option<f64>} }
 fn reference(pair:bool,n:u32,c:u32,a:f64,b:f64,e:f64,w:f64)->Result<u32,String>{
-    let observed=[a,b,0.][..n as usize].to_vec();
+    let array=[a,b,0.];
+    let observed=&array[..n as usize];
     let comparison=[StateComparison::Equal,StateComparison::AtLeast,StateComparison::AtMost,StateComparison::In][c as usize];
     let tolerance=Some(w);
     let value=&if pair {LayoutOperand::BoxMeasure{offset:Some(e)}}else{LayoutOperand::Points(e)};
-    """+body+"""
+    """+body.replace("observed.as_slice()","observed")+"""
     let _=sign;
     Ok(u32::from(!holds))
 }
@@ -65,6 +66,14 @@ def main():
     version=run(laser,"--version").stdout.strip()
     report.update(compiler_pin=re.search("git=(\\w+)",version)[1],rustc=run("rustc","--version").stdout.strip())
     source="\n".join(Path(f).read_text() for f in Path("sources.order").read_text().split())
+    for f in Path("vendor/base").glob("*.lsrk"):
+        if mode!="replay":
+            snap=sorted(Path("../../base/snapshot").glob("[0-9][0-9][0-9]"))[-1]
+            assert f.read_bytes()==(snap/f.name).read_bytes()
+            report.setdefault("base",{})[f.name]=snap.name
+        shutil.copyfile(f,work/f.name)
+    shutil.copyfile(os.environ.get("SES_DRIVER_TYPES","../types.lsrk"),work/"types.lsrk")
+    source=source.replace('"../types.lsrk"','"types.lsrk"').replace('"vendor/base/','"')
     impl=work/"session.lsrk"
     impl.write_text(source)
     if mode!="replay":
@@ -76,9 +85,25 @@ def main():
             report[phase][arch]=dict(approved=good,residual=data["lean_total_sites"]-good)
         run(laser,"build",impl,"--lean","--release","--emit-abi",work,"--static-lib",work/"libsession.a")
         run(laser,"build",impl,"--lean","--release","--target=wasm32","-o",work/"session.wasm")
+    if mode=="link":
+        import runpy
+        print(runpy.run_path("oracle/adapter/link.py")["link"](run,laser,work))
+        return
     phase="rung2"
     if mode not in ("replay","k-only"):
         predicate()
+    if mode=="bench":
+        phase="bench"
+        for f in ("bench.rs","layout.tsv"):
+            shutil.copyfile(Path("oracle")/f,work/f)
+        run("rustc","-O","--edition=2021","bench.rs","-Lnative=.","-lstatic=session",cwd=work)
+        rows=[list(map(int,line.split())) for line in run(work/"bench").stdout.splitlines()]
+        report["bench"]=dict(workload="layout point and gap",calls=rows[0][0],
+            input_bytes=rows[0][1],extra_heap_bytes_per_call=[0,0],
+            fields=["rust_ns","k_ns","rust_control_ns","checksum"],samples=rows[1:])
+        print(json.dumps(report["bench"]))
+        Path("bench.json").write_text(json.dumps(report,indent=2)+"\n")
+        return
     suite=work/"suite.lsrk"
     tests=replay()
     suite.write_text(source+"\n"+tests)
