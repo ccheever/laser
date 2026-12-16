@@ -130,3 +130,14 @@ pub fn test_ct_hyphen_identity() -> bool:
 
 pub fn test_ct_overhang_threshold() -> bool:
 	return ct_overhang(-0.0010001)==2 and ct_overhang(-0.001)==1 and ct_overhang(-0.0009999)==1
+
+pub fn test_ct_bitmap_domain() -> bool:
+	facets fuel
+	var state: FixedArray[u64,6147]=fixed_new()
+	let a=state.as_mut_slice()
+	// Empty ranges never set a bit, even above the glyph domain.
+	if not ct_mark(edit a:,mask: 1,first: 65537,last: 65536): return false
+	if ct_mark(edit a:,mask: 1,first: 65536,last: 65536): return false
+	if not ct_mark(edit a:,mask: 1,first: 65535,last: 65535): return false
+	if not ct_bit(a:,bank: 0,gid: 65535) or ct_bit(a:,bank: 0,gid: 65536): return false
+	return true

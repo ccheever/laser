@@ -424,4 +424,40 @@ fn main() {
         generated += 1;
     }
     println!("generated_kern {generated} generated_gpos {generated} generated_gsub {generated} generated_cmap {generated}");
+
+    // Independently draw fields in well-framed subtables. Keep ranges
+    // short so the walk of an accepted range has a fixed upper bound.
+    let mut structured = 0;
+    for i in 0..1_000_000 {
+        let x = next() as u16;
+        let y = next() as u16;
+        let cov = [0,1,255,256,257,512][i % 6];
+        let kern = words(&[0,1,0,20,cov,1,0,0,0,x,y,next() as u16]);
+        check(1,&kern,&mut a,None,false);
+        let first = x.min(65519);
+        let end = first + (y & 15);
+        let (lo,hi) = if i & 1 == 0 { (first,end) } else { (end,first) };
+        let pos = if i % 4 < 2 {
+            layout(2,&[1,10,0,0,0,2,1,lo,hi,0])
+        } else {
+            let adjustment = if i % 4 == 2 { 0 } else { next() as u16 };
+            layout(2,&[2,18,1,0,24,32,1,1,adjustment,1,1,x,1,x,1,0,1,y,1,0])
+        };
+        check(2,&pos,&mut a,None,false);
+        let sub = layout(5,&[3,1,0,8,2,1,lo,hi,0]);
+        check(4,&sub,&mut a,None,false);
+
+        // Probe inside each group, including sums on both sides of
+        // u32 overflow and the 16-bit glyph boundary.
+        let start = if i % 2 == 0 { 0 } else { next() as u32 % 0x100000 };
+        let cp = start + u32::from(y);
+        let glyph = [0,1,65535,65536,u32::MAX,u32::from(x)][i % 6];
+        let mut map = words(&[0,1,0,4,0,12,12,0,0,28,0,0,0,1]);
+        for field in [start, cp, glyph.wrapping_sub(cp-start)] {
+            map.extend(field.to_be_bytes());
+        }
+        cmap(&map,cp,None);
+        structured += 1;
+    }
+    println!("structured_kern {structured} structured_gpos {structured} structured_gsub {structured} structured_cmap {structured}");
 }
