@@ -33,9 +33,13 @@ def run(work,src,limit=1_000_000):
     body=body.replace('/* skipped id */',skipped)
     for file in ('cache.rs','notes.rs'):
         body=body.replace('include!("adapter/'+file+'");', Path('oracle/adapter',file).read_text())
+    embed=(src/'embed_build.rs').read_text()
+    start=embed.index('pub fn build_recorded_embed(')
+    body=body.replace('/* stock embed */',embed[start:embed.index('\n}',start)+2])
+    body=body.replace('/* mixed embed */',adapter[adapter.index('pub fn build_recorded_embed('):])
     generated=work/'handoff.rs'
     generated.write_text(ref+body.replace('1_000_000',f'{limit:_}'))
-    env=dict(os.environ,BINDINGS=str(work/'publication.rs'),PRIVATE_HISTORY=str(work/'history.rs'),
+    env=dict(os.environ,PRIVATE_TAG=str(work/'tag.rs'),BINDINGS=str(work/'publication.rs'),PRIVATE_HISTORY=str(work/'history.rs'),
              PRIVATE_BUNDLE=str(work/'bundle.rs'),HAPTIC_JS=str(src/'press-haptic.js'))
     exe=generated.with_suffix('')
     subprocess.run(['rustc','--edition=2021','-O','-Awarnings',generated,'@'+str(work/'rust.args'),

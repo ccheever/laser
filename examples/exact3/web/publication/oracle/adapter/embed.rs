@@ -68,12 +68,10 @@ pub fn build_recorded_embed(options: &Build, embed: &EmbedBuild,
         fragment:fragment.into() };
     let desc=publication::WebEmbedBuild { history:embed.history as u32, custom_element:present.into() };
     let mut initial=publication::WebCensus::default();
-    let job=publication::web_publication_embed_start(build,desc,1,recording.is_some().into(),
-        tag,&mut initial).unwrap();
-    if job.phase==4 {
-        return usage(render(|dst| publication::web_publication_embed_usage(
-            fragment,present,tag,dst).unwrap()));
-    }
+    let mut job=publication::WebPublication::default();
+    let message=render(|dst| publication::web_publication_embed_request(build,desc,
+        recording.is_some().into(),tag,&mut initial,&mut job,dst).unwrap());
+    if !message.is_empty() { return usage(message); }
     let mut census=census::Census::default();
     assert_eq!(job.phase,1);
     census.embed=[None,Some(embed)][initial.embed as usize].cloned();

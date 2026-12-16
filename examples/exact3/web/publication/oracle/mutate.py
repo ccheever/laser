@@ -43,7 +43,7 @@ elif unit=='identity':
     s=read('identity.lsrk')+script[script.index('fn web_publication_push'):script.index('fn web_publication_put')]
     s+=identity.tests({})+read('oracle/identity_bad.lsrk')
 elif unit=='handoff':
-    s=whole+read('oracle/handoff.lsrk')
+    s=whole+priv.split('pub fn test_web_publication_retry')[0]+read('oracle/handoff.lsrk')
 elif unit=='bundle':
     s=whole+vectors.bundle_tests({})+subset(read('oracle/misuse.lsrk'),'module_invalid')
 elif unit in ('admission','entry'):

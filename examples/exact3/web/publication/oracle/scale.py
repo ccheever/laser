@@ -41,12 +41,12 @@ result=dict(region_combinations=regions,generated_modules=count,generated_route_
 result['generated_file_pipelines']=file_compare.run(work,src)
 assert result['generated_file_pipelines']==1000000
 result['generated_pages']=handoff.run(work,src)
-result['generated_notes']=result['generated_cache_transfers']=result['generated_pages']
+result['generated_embed_requests']=result['generated_notes']=result['generated_cache_transfers']=result['generated_pages']
 skips=subprocess.check_output(['python3','-B','oracle/bypass.py'],text=True)
 result['bypasses_refused']=[row.split()[-1] for row in skips.splitlines() if row.startswith('skip refused ')]
 result['rust_replacements_refused']=[row.split()[-1] for row in skips.splitlines() if row.startswith('replacement refused ')]
 result['dispatch_comparisons']=int(next(row.split()[-1] for row in skips.splitlines() if row.startswith('dispatch comparisons ')))
-assert len(result['bypasses_refused'])==33 and result['bypasses_refused']==result['rust_replacements_refused']
+assert len(result['bypasses_refused'])==34 and result['bypasses_refused']==result['rust_replacements_refused']
 result['seal_mib']=700
 result['reverse_pages']=65536
 result['generated_warning_pairs_and_roots']=int(skips.splitlines()[-1].split()[-1])

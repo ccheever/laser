@@ -7,6 +7,7 @@ fn main() {
     for i in 0u32..1_000_000 {
         let s=format!("{i:x}{}", ["é","\"<&'","🌉","\0","\n","</style>","\\"," "][(i%8) as usize]);
         notes(i,&s);
+        admission::run(i,&s);
         let mut page=Page::default();
         page.head.title=(i&1!=0).then(||if i%7==0 { String::new() } else {s.clone()});
         page.head.description=(i&2!=0).then(||s.clone());
@@ -125,3 +126,32 @@ fn notes(i:u32, s:&str) {
     /* stock layout */
     assert_eq!(actual,outcome.text);
 }
+
+mod admission {
+    use super::{EmbedBuild,HistoryMode,publication,render};
+    struct Build{fragment:Option<String>,development:bool}
+    #[derive(Debug, PartialEq)]
+    enum Envelope{ Usage(String), Call(bool,u32,u32,u32,Option<String>,u32) }
+    mod build_record { pub struct Recording<'a>(pub &'a str); }
+    mod census { #[derive(Default)] pub struct Census { pub embed:Option<super::EmbedBuild> } }
+    #[derive(Clone,Copy)] enum ColdEntries {Automatic, Full, CompareDeferred}
+    mod drawing { #[derive(Clone,Copy)] pub enum Transport {Worker,PageTrial} }
+    fn usage(s:impl Into<String>)->Envelope { Envelope::Usage(s.into()) }
+    fn build_for(_: &Build, recording:Option<&build_record::Recording<'_>>, cold:ColdEntries,
+        transport:drawing::Transport, measure:crate::Measure,c:&mut census::Census)->Envelope{
+        let e=c.embed.as_ref().unwrap();
+        Envelope::Call(recording.is_some(),cold as u32,transport as u32,measure as u32,e.custom_element.clone(),e.history as u32)
+    }
+    mod stock { use super::*; include!(env!("PRIVATE_TAG")); /* stock embed */ }
+    mod mixed { use super::*; /* mixed embed */ }
+    pub fn run(i:u32,s:&str) {
+        let o=Build{fragment:(i%5==0).then(String::new),development:i&8==0};
+        let embed=EmbedBuild{custom_element:match i%4 {
+            0=>None,1=>Some("a-b".to_owned()),2=>Some(s.to_string()),_=>Some(String::new())},
+            history:[HistoryMode::Document,HistoryMode::Memory,HistoryMode::Hash][(i%3) as usize]};
+        let r=build_record::Recording(s);
+        let recording=(i&16!=0).then_some(&r);
+        assert_eq!(mixed::build_recorded_embed(&o,&embed,recording),stock::build_recorded_embed(&o,&embed,recording));
+    }
+}
+#[derive(Clone,Copy)] enum Measure {ExactBrotli,RawOnly}

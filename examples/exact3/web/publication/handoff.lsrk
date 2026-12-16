@@ -1,4 +1,4 @@
-from "types.lsrk" import WebBuild, WebDevSession, WebSpan
+from "types.lsrk" import WebBuild, WebDevSession, WebSpan, WebEmbedBuild, WebCensus
 from "document.lsrk" import web_open_document
 from "text.lsrk" import base_validate
 
@@ -83,3 +83,13 @@ pub fn web_publication_notes(original, data: Slice[u8], ends: Slice[u32], findin
 		if not web_publication_put(edit dst:, edit pos:, text: b"\nwarning: "): return -1
 		if not web_publication_put(edit dst:, edit pos:, text: data.tail(msg.start).take(msg.count)): return -1
 	return as_i64(pos)
+
+// A single borrowed reply carries either the accepted build or the
+// diagnostic. A short output never consumes a prior census.
+pub fn web_publication_embed_request(options: WebBuild, embed: WebEmbedBuild, recording: u32, tag: Slice[u8], edit census: WebCensus, edit job: WebPublication, edit dst: Slice[u8]) -> i64:
+	requires options.app!=0
+	requires options.development<=1
+	requires embed.history<=2
+	job=web_publication_embed_start(options:, embed:, handle: 1, recording:, tag:, edit census:)
+	if job.phase==WEB_PUBLICATION_PREPARE: return 0
+	return web_publication_embed_usage(fragment: options.fragment!=0, present: embed.custom_element!=0, tag:, edit dst:)
