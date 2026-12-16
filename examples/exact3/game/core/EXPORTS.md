@@ -2040,3 +2040,21 @@ This is the World image for a spatial step. The game still supplies
 its registered column codecs and the allocator's keys. The physics
 consumer owns gathering solver rows and routing accepted writes back
 to its simulation.
+
+## Retained publication values
+
+Vendor [pubvalue.lsrk](shared/pubvalue.lsrk) with pubshape.lsrk
+and payload.lsrk and their imports. Pass a sealed directory and
+nonzero game identity to gc_pubvalue_bank. Retain the declaration
+table for the bank lifetime. Allocate separate arenas for claims,
+payload cells and bytes. Use gc_pubvalue_next before a presentation
+and gc_pubvalue_put with a declaration index, encoded data and
+optional refusal path. A zero result is a refusal.
+
+Keep the resulting key and its game together. Each current entry,
+log entry or proof after the initial claim calls gc_pubvalue_hold.
+Use gc_pubvalue_borrow and resolve the returned payload roots at
+read time. Generation zero is a miss. Do not retain byte offsets
+across a release. Drop each claim once with gc_pubvalue_drop. The
+last claim releases the path and the value. The projection owns
+the born serial and the registration supplies each named codec.

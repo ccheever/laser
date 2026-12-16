@@ -4131,3 +4131,20 @@ targets matched 205 Rust observations and Lean approved 467 of
 The first two sweeps rejected 28 then 39 faults. Added explicit
 bounds checks for a shorter arena, ticket validation, refusal
 and reuse tests. The final sweep rejected all 40 faults.
+
+## Publication values and refusals
+
+The Rust Hud fixture switches a declaration between F32x4 and
+U32x4 with the same bytes. The harness keeps four projections
+over two presentations, drops the simulation and observes the
+retained values. Further cases exercise a late u64::MAX and a
+sequence that exceeds the limit of 256 by one. K claims share
+the root, hold the refusal detail for its lifetime and release
+the proof copies in reverse order.
+
+Three tests passed on the three native arms and Wasm. Each
+target matched 108 Rust observations. Lean approved 948 of
+2,003 obligations. Both bypasses failed as intended. A check
+against a foreign game improved the sweep from 38 to 39 of
+40 rejections. The remaining last-claim equivalence is in
+shared/mutation-survivors.tsv.

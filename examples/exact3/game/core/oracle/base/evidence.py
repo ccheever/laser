@@ -214,6 +214,8 @@ def shared_checks():
     assert digest(g/'oracle/base/wake-input.txt') == digest('wake-input.txt')
     verify_trace('rigslot', 2, 'words', 198, 'rigslot observations')
     assert digest(g/'oracle/base/rigslot-input.txt') == digest('rigslot-input.txt')
+    verify_trace('pubvalue', 3, 'words', 108, 'pubvalue observations')
+    assert digest(g/'oracle/base/pubvalue-input.txt') == digest('pubvalue-input.txt')
     from spatial_provider import source as spatial_source
     assert Path('shared/spatial_ops.lsrk').read_text() == spatial_source(g)
     verify_trace('spatial', 3, 'words', 205, 'spatial observations')

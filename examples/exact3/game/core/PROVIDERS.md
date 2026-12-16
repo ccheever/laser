@@ -66,6 +66,7 @@ group ledger for actual use in the runtime and remaining Rust work.
 | `present::Scopes segmented capture` | frames, views | [`gc_stream_begin`](shared/scopeloans.lsrk) |
 | `present::Wake` | frames, tools | [`gc_wake_build`](shared/wake.lsrk) |
 | `present::shared fold body` | frames | [`gc_summary_begin`](shared/summary.lsrk) |
+| `publish::retained name and value table` | frames, looks, views | [`gc_pubvalue_bank`](shared/pubvalue.lsrk) [`gc_pubvalue_put`](shared/pubvalue.lsrk) [`gc_pubvalue_borrow`](shared/pubvalue.lsrk) [`gc_pubvalue_hold`](shared/pubvalue.lsrk) [`gc_pubvalue_drop`](shared/pubvalue.lsrk) |
 | `publish::shape directory` | content, looks | [`gc_pubshape_bind`](shared/pubshape.lsrk) |
 | `read::Dependencies / Recorder` | content, frames, schema | [`gc_recording_start`](shared/recording.lsrk) |
 | `registry::Boundary` | history, saves, schema, world | [`gc_boundary_call`](shared/boundary.lsrk) |

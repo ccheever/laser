@@ -4396,3 +4396,10 @@ gc_spatial_finish on every outcome. The accepted image carries the
 new revision. A rejected candidate cannot advance it. The full
 [World contract](EXPORTS.md#world-entity-and-transform-for-gamephysics3d)
 includes the ordinary and sealed resource digest conventions.
+
+### Looks, Frames, Views and History
+
+shared/pubvalue.lsrk retains the declaration, encoded value and
+refusal path for a published name. Hold the key for each additional
+owner including a proof copy. The game and generation checks remain
+in force after the simulation releases its own claim.

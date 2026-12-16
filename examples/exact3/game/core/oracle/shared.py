@@ -189,6 +189,7 @@ def joined(*, history=False, views=False, frames=False, delivery=False, events=F
         excluded.add("anchors.lsrk")
     if not looks:
         excluded.add("pubshape.lsrk")
+        excluded.add("pubvalue.lsrk")
         excluded.add("track.lsrk")
         excluded.add('projection.lsrk')
     if not content:
