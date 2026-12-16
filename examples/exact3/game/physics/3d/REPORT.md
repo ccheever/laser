@@ -880,3 +880,11 @@ The direct module passed 3 tests on all three arms and the Wasm replay.
 Both targets approved 14 sites and retained 0.
 Wasm rejected 4 invalid calls. Waiting counts overlap.
 No row was promoted by publication alone.
+
+## Buffers, Physics3D.state, Buffers.frontier, Buffers.slot publication
+
+`shared/workspace.lsrk` covers Buffers (1,351 lines), Physics3D.state (1,351 lines), Buffers.frontier (1,063 lines), Buffers.slot (1,063 lines).
+The direct module passed 3 tests on all three arms and the Wasm replay.
+Both targets approved 21 sites and retained 14.
+Wasm rejected 3 invalid calls. Waiting counts overlap.
+No row was promoted by publication alone.

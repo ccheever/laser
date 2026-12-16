@@ -1072,3 +1072,16 @@ relative time and the exact number of advances used.
 For `src/ccd.rs` (740), initialize the iteration with a miss.
 Apply clamp certification before `p3_event_offer`. The stored
 time is the next search limit. Equal times keep the first sweep.
+
+## Workspace acquisition
+
+### step
+
+In `src/lib.rs` (288) store the three owner references in
+`P3Workspace` from `shared/workspace.lsrk`. In `src/step.rs`
+(1,063) read reopened before taking the loan, enter once across
+retries and return the workspace on error too. A revision slot
+refers to the matching world directory. Do not truncate a revision.
+Keep `Arena[P3StepSlot]` aligned with physical slots. Append to
+the u32 frontier, sort and deduplicate each batch before marking,
+and process all members before draining.

@@ -475,3 +475,20 @@ frozen declaration. The sweep slot is local to one search iteration.
 | `p3_event_impact(sweep, advances, at, nx, ny, nz, ax, ay, az, bx, by, bz, vn, k)` | Tag 1 retains both arms and all impact terms. |
 | `p3_event_clamp(sweep, advances, at, nx, ny, nz)` | Tag 2 retains the clamp axis. Like an impact, require a slot below 0xffffffff. |
 | `p3_event_offer(edit first, event, writable, remaining)` | Require both tags in range. Ignore misses, nonwritable endpoints at or past remaining time and ties. Return true on replacement. |
+
+## Workspace, buffers and frontier
+
+Use `P3Workspace`, `P3Buffers` and `P3StepSlot` from
+`shared/workspace.lsrk`. A revision slot of 0xffffffff is absent.
+
+| Operation | Contract |
+|---|---|
+| `p3_workspace(derived, buffers, solver)`, `p3_buffers()` | Construct the capability's three owner references and an invalidated buffer header. |
+| `p3_workspace_take(edit state, edit buffers, since, rolling)` | Refuse reentry. Preserve the prior revision, preferring since to retry. Consume reopened after its caller reads it. |
+| `p3_workspace_return(edit state, edit buffers, edit slots, accepted)` | Require an active loan. On error invalidate and restore the prior retry revision. Return accepted and release either way. |
+| `p3_step_reserve(edit slots, count)` | Resize awake, visiting and body indices together. Return initialized words or u64 max on rollback. |
+| `p3_step_set(edit slots, index, row)` | Replace an in-range row. |
+| `p3_step_invalidate(edit buffers, edit slots)` | Clear the header and every stamp, retaining storage. |
+| `p3_step_epoch(edit buffers, edit slots)` | Increment, invalidating on wrap and restarting at one. |
+| `p3_frontier_mark(edit slots, ids, epoch)` | Validate the frontier then mark its members visiting. Epoch must be nonzero. |
+| `p3_frontier_drain(edit slots, edit ids)` | Validate before removing visiting marks and clearing the frontier. Awake and gathered body slots survive. |
