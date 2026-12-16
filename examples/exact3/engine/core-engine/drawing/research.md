@@ -3,18 +3,11 @@
 The pinned Canvas fixture supplies the chart resource. The harness compiles
 it through Contract and uses the public Rust constructor. Empty surfaces,
 case changes, duplicate slots, zero, signed zero, nonfinite scales and
-conflicting error priorities exercise the two decisions. The port assumes
-a common string pool. The caller lends the Plan strings. K orders and deduplicates them. One proof
-per lookup was approved. Changing the comparison or the zero bound caused
-a differential failure. The harness needed all compiler artifact directories,
-including proc macros, to resolve the pinned Cargo graph (first E0463).
-
-The first 20,000-lookup experiment on 32 by 16 pre-interned handles took
-842676 to 3092984 ns in Rust and 4211142 to 12730663 ns via K. Both sides
-borrowed 192 bytes of input and allocated nothing in the hot loop. The
-combined process peak was 21504 ru_maxrss on Linux. K lost this experiment.
-This measures neither end-to-end plan compilation nor live string lookup.
-The paired order alternates and load varies. No shipping conclusion follows.
+conflicting error priorities exercise the two decisions. The caller
+lends Plan strings in bounded pages. K orders the names by their bytes.
+Changing the comparison or the zero bound caused a differential failure.
+The harness needed all compiler artifact directories, including proc
+macros, to resolve the pinned Cargo graph (first E0463).
 
 ## Dependency loans
 
@@ -22,9 +15,10 @@ The adapter uses the Canvas list scanner with gradient storage, the
 core-plan bytecode reader for resource names, and core-link press and
 animation predicates. The dependency archive selects declarations from
 unchanged files in vendor. Its second ABI keeps core-eval's instruction
-reader and base helpers separate from the lead's providers. The copied
-tables.rs lends Plan columns, including code ranges, unchanged. The
-first selector stopped at a blank line in base_inverse, causing LSR0105
+reader and base helpers separate from the lead's providers. The resource
+adapter projects the columns needed by cp_surface_resource_reads.
+Four-byte big-endian K ranks preserve the order and equality of names in
+those columns. The first selector stopped at a blank line in base_inverse, causing LSR0105
 at the end of the function. Keeping internal blank lines fixed that.
 Base 007 matches all four copies. The separate archive built under Lean.
 
@@ -42,29 +36,25 @@ issuance for an unselected resource, duplicate and cancelled tickets,
 a pending count that stays positive after ticket replacement, queue full
 and retry, failure, stale and consumed replies, layout changes, clears,
 retired IDs, wait and wake, and a refused drawing-only revision.
-The first complete replay passed 67 per arm and 67 Wasm exports. Lean
-approved 247 of 442 sites on both targets. The remaining 195 checks run.
-The largest proof gap is scaled indexing into a borrowed table.
+The private trace uses stock output as its expected value.
+Scaled indexing into borrowed tables still needs runtime checks.
 
 K handles slot allocation, the one-based resource pool protocol, stable
 key selection, ordered retry before due work, short loans, and transfer
 to retained storage. The compact lookup and release examples in the
 directory and layout graph suggested reserving before editing and making
-transfer explicit. No example source was copied. This implementation scans
-flat tables rather than using a hash directory and a tree per queue. A
-full queue drain can be quadratic. That is a regression risk. Multiple
-simultaneously removed recorders can also arrive in a different order
-from Rust's randomized map. The tests do not establish parity there.
+transfer explicit. No example source was copied. The drawing registry
+still scans flat slot arrays. Draining a full queue can take quadratic
+time. Simultaneous recorder removal can also differ from Rust's
+randomized map order. The tests do not establish parity there.
 
 ## Persistent storage after the compiler updates
 
-The full pre-migration run on 335a4d45 and the pinned rerun on
-3214567e each passed 78 drawing cases, seven motion cases and ten
-Plan cases per arm and on Wasm. The earlier join had 295 approved
-and 219 residual sites per target. The two compiler versions both
-gave the dependency archive 541 approved and 543 residual sites.
-Only positive test runs accept a complete JSON entry for each named
-driver with every case passing. Seeded negative runs must fail.
+Positive runs require a complete JSON entry for each named driver
+and success from the compiler. Seeded negative runs must fail.
+The current compiler, proof counts and retained checks are recorded
+separately for the join, dependency archive and native owners in
+[evidence](evidence.json).
 
 CeDrawingHead retains a record and a growing root array. The earlier
 adapter kept an optional Rust scene head and the acknowledgement in
@@ -92,10 +82,13 @@ two retained parameters change from Slice to Arena. The new owner
 allocates 24 words for each additional slot, rolls back a partial
 grant, and transfers recorder IDs before the next change. Public slice
 exports and their existing tests remain available for the lead.
-Rust retains the borrowed failure and caches the K name on first lookup.
-A stable loan from the K owner would remove that duplication.
+K also owns the failure tag and message, including the fixed error for
+a reply of the wrong kind. It keeps the failure on backpressure and
+discards it on replacement. The adapter materializes a typed failure
+or a surface name only for a borrowed result. A stable loan from the
+K owner would remove those caches.
 
-CeDrawLedger registers Plan strings in one loan. ce_drawer_add sorts
+Each ledger registers its page of Plan strings once. ce_drawer_add sorts
 the spans in byte order. The ledger freezes the index on successful
 registration and records membership separately from edges.
 An empty intersection therefore stays empty. Each selected surface
@@ -104,8 +97,11 @@ the common resources. K takes the smallest blocking handle, regardless
 of declaration order. It updates the highest issue stamp and the test
 read count. A duplicate issue replaces the ticket's destination without
 decrementing the old pending count, matching the pinned Rust map.
-Ticket lookup and edge scans are linear. The adapter exposes the
-delivered handles and test flags. It keeps no resource table.
+A hash bucket selects the chain to search by ticket. On settlement,
+K unlinks a single element and returns its slot to a free list. The
+table rehashes only when all slots are in use. The edge scan is still
+linear in the number of dependencies. The adapter exposes the delivered
+handles and test flags. It keeps no resource table.
 
 ## Generated comparisons
 
@@ -131,6 +127,12 @@ accepts arbitrary bytes as a string. This test exercises the names
 and instruction formats reaching this group. It provides no general
 parser claim for the other core-plan operations.
 
+A third million operations force eight-byte pages with a mix of
+split names, collisions and shared prefixes. A separate million
+Canvas lists compare the count or exact malformed-list text and the
+object IDs left by the checked prefix. These tests cover the provider
+calls made here. The underlying Canvas source is vendored unchanged.
+
 The fixture reader keeps the seven motion inputs in oracle/motion.txt.
 The trace includes the raw binding range, string ends, string pool and
 code together with the expected binding IDs in order. All seven passed
@@ -154,9 +156,10 @@ files directly also isolates these results from unrelated engine tests.
 
 ## Mutations and costs
 
-Earlier samples on 335a4d45 refused 222 of 226 faults. Each saved
-sample keeps its own compiler pin. The updated check validates every
-mutated source line against the file on disk. A change to a refusal
+Each sample keeps its compiler pin. The check validates the mutated
+lines and compares fingerprints of the implementation, replay, vectors,
+harness, fault list and vendored sources. Fingerprints for older samples
+were added retrospectively during this audit. A change to a refusal
 loop initially went undetected because the case observed only the
 method result. Reading the previous payload after failed growth and
 using the entire budget again after discard caught those faults.
@@ -166,14 +169,13 @@ limits mutant child CPU time to contain nonterminating loops. A child
 that exceeds its CPU limit counts as a refused change. No statement
 about unsampled faults follows from these checks.
 
-The paired samples in baseline.txt measure only the already-interned
-membership scan. Both sides see 10,016 matches in 20,000 calls.
-One timing pair includes the generated Rust-to-K call on every K
-lookup. Shared machine load and the cost of the boundary matter here.
-The process maximum includes both code paths. The sorted handle table
-uses insertion by binary search with linear shifts. Large plans can pay
-quadratic setup cost. Grants use a u32 slice domain and reject wider
-ledger sizes, where Rust's native usize can represent more storage.
+The paired selection samples in baseline.txt measure the pre-interned
+membership scan. The process maximum includes both code paths. The
+second table measures registration and live ticket operations separately.
+Sorted spans use binary search and linear shifts. Large plans can still
+pay quadratic setup cost for many names within a page. An individual
+native binding still has a finite address and row domain. The adapter
+passes aggregate text in chunks, preserving the Plan's u32 row IDs.
 
 ## Integration limits
 
@@ -192,10 +194,11 @@ See REPORT.md and the diagnostics in evidence.json.
 
 ## Timing
 
-The seven paired samples gave a median 1,391,719 ns per batch for
-Rust and 24,245,671 ns for K including the binding. The combined Linux
-process peak was 23,040 KiB. See baseline.txt for all seven pairs. The shared machine was busy.
-The measurements varied substantially between successive calls.
+The seven paired samples gave a median 1,208,955 ns per Rust batch
+and 4,798,684 ns per K batch including the binding. The combined Linux
+process peak was 23,808 KiB. See [baseline](baseline.txt) for the raw
+samples and [audit response](AUDIT-RESPONSE.md) for the live ledger
+measurements. The machine was shared. These are single-run observations.
 
 ## Shared drawing records
 
@@ -217,9 +220,11 @@ An earlier comparison that ended before this observation could miss a
 skipped name comparison. The new trace also compares retirements and
 borrowed failures after the repeated observation.
 
-The ledger keeps its UTF-8 pool in a K arena across calls. Borrowing
-that field directly as a slice produces LSR1003. A temporary local
-arena lends the initialized bytes to ce_drawer_find. That adds linear
-copy cost in the size of the Plan string pool on each lookup. The
-selection microbenchmark excludes this copy. The million-case runs
-include it and compare empty names, duplicates and multi-byte names.
+The shared slice lookup needs a local owner for as_slice(). Using
+it on the retained field produced LSR1003. ce_drawing_rank now reads
+the retained arena in place. Each page contributes an insertion index
+and carries the equality bit forward. Empty names, cross-page duplicate
+names and strict prefixes keep the correct order. If a word exceeds the
+page size, the adapter lends fixed-size byte chunks to a second rank
+index. It submits their big-endian rank sequence as the key. An unknown
+chunk maps to a reserved zero that cannot occur in a stored key.
