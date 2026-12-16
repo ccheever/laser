@@ -798,6 +798,20 @@ and `cli_tools_commit`. Remove the Rust checkpoint and reset in
 agent/oracle/adapter/build.rs. A -1 now requires only larger loans
 and a retry. The original published row and byte counts remain intact.
 
+## web
+
+The contract-session entry in web/SEAMS.tsv and web/NEEDS.md lists six
+source files and 2,281 lines. Use the consumer's measured count here.
+The steering table truncated the description and gave zero. The web
+and terminal entries in our index use the consumers' own line totals.
+They are outside the 372 CLI rows.
+
+## host/tui-stub
+
+The two callers of compile_path_terminal account for 1,889 lines in
+host/tui-stub/NEEDS.md. Keep the terminal entry path alive until the
+last diagnostic has been consumed.
+
 ## Verification
 
 On compiler 335a4d45 the joined diagnostic build passed four tests on
