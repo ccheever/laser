@@ -6,7 +6,7 @@
   "rung2": {},
   "rung3": {
     "commands": [
-      "git rev-parse --verify '3214567e49a7c269f30b969994aa3e2fde1541a2^{commit}'",
+      "$LASER --version",
       "rustc --version",
       "cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/timelines-run/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock --jobs=1 -p exact-kernel-style --example time_entry",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/timelines-run/abi --extern=laser_style=$CARGO_TARGET_DIR/timelines-run/abi/liblaser_style.rlib' cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/timelines-run/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated --jobs=1 -p exact-kernel-style --example time_entry"

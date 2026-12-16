@@ -6,7 +6,7 @@
   "rung2": {},
   "rung3": {
     "commands": [
-      "git rev-parse --verify '3214567e49a7c269f30b969994aa3e2fde1541a2^{commit}'",
+      "$LASER --version",
       "rustc --version",
       "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/timelines-run/lower-controls/style.rs -Lnative=$CARGO_TARGET_DIR/timelines-run/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/timelines-run/lower-controls",
       "CARGO_PROFILE_RELEASE_LTO=off cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/timelines-run/lower-stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/lower-stock -p contract-lower --no-fail-fast -- --test-threads=2",

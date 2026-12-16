@@ -3,7 +3,7 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "setup": {
     "commands": [
-      "git rev-parse --verify '3214567e49a7c269f30b969994aa3e2fde1541a2^{commit}'",
+      "$LASER --version",
       "rustc --version",
       "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/timelines-run/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example timelines"
     ],
@@ -113,6 +113,8 @@
     ],
     "timelines_generated": {
       "per_entry": 1000000,
+      "geometry": 1000,
+      "unicode_scalars": 1112064,
       "seed": "871965",
       "accepted": {
         "drag": 122518,
