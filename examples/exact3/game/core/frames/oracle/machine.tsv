@@ -1,0 +1,7 @@
+file	line	was	became
+machine.lsrk	43	result==1	true
+machine.lsrk	47	not	(removed)
+machine.lsrk	76	<=	<
+machine.lsrk	107	==	!=
+machine.lsrk	111	<=	<
+machine.lsrk	118	and	or

@@ -1,5 +1,5 @@
 from pathlib import Path
-import patch, writers, guards, csv, hashlib
+import graph, patch, writers, guards, csv, hashlib
 import os, platform, re, subprocess, json, sys, shutil, shlex
 
 env=os.environ
@@ -28,7 +28,15 @@ def oracle():
         text=(src/(name+'.rs')).read_text()
         for item in items: parts.append(re.search('(?ms)^'+item+r'\b.*?^}',text)[0])
     patch.harvest(src,work,parts)
-    if mode!='bench':parts.append(writers.harvest(src,work))
+    if mode!='bench': parts.extend([writers.harvest(src,work),graph.source(src)])
+    if mode!='bench':
+        import lazy_compare
+        parts.append(lazy_compare.source(src))
+        parts.append(lazy_compare.timers(src))
+        body=re.search(r'(?ms)^fn js_value\(.*?^}',(src/'region_tx.rs').read_text())[0]
+        parts+=['mod literals {',Path('oracle/literal_fuzz.rs').read_text(),body,'}']
+        route_name=re.search(r'(?ms)^fn only_reads_route_name\(.*?^}',(src/'tx_opt.rs').read_text())[0]
+        parts+=['mod route_compare {',Path('oracle/route_compare.rs').read_text(),route_name,'}']
     (work/'ref.rs').write_text('\n'.join(parts))
     cases=['','/*tx.region.boot*/','<script>(()=>{/*tx.region.boot*/','<script>(()=>{/*tx.region.boot*/})();</script>','<script>(()=>{const regionViews=new Map(})();</script>', 'let nav={};if(start.router','let nav=routeShape({});if(start.router','let nav=routeShape({});if(start.routerlet nav=', 'let nav=;if(start.router','let nav={;if(start.router','let nav=routeShape({});if(start.router','const scopeKey=', 'const scopeKey=;', 'xconst scopeKey="abc";y', '<script>(()=>{x})();</script><script>(()=>{y})();</script>','<script>(()=>{})();</script><script>(()=>{zz})();</script>','<script>(()=>{})();</script>','<script>(()=>{<script>(()=>{/*tx.region.boot*/})();</script>','const regionViews=new Map(','<script>(()=>{const regionViews=new Map(']
     for file in ['tx_opt_tests','tx_lazy','region_tx','tx_patch']:
@@ -47,9 +55,9 @@ def oracle():
                 if f.endswith(('.rlib','.so','.dylib')):
                     dirs.add(Path(f).parent)
                     name=row['target']['name']
-                    if name in ('exact_static_web','sha2','base64','serde_json') and row['profile']['opt_level']=='3':
+                    if name in ('exact_static_web','exact_plan','exact_core_eval','sha2','base64','serde_json') and row['profile']['opt_level']=='3':
                         libraries[name]=f
-        assert set(libraries)=={'exact_static_web','sha2','base64','serde_json'}
+        assert set(libraries)=={'exact_static_web','exact_plan','exact_core_eval','sha2','base64','serde_json'}
         for d in sorted(dirs):args+=['-L',str(d)]
         for name,f in libraries.items():args+=['--extern',name+'='+f]
         args+=['--cfg','linked']
@@ -60,6 +68,10 @@ def oracle():
         print(samples)
         Path('baseline.txt').write_text(samples)
         sys.exit()
+    cases=run(work/'oracle','graph')
+    if mode=='harvest':Path('oracle/graph.jsonl').write_text(cases)
+    assert cases==Path('oracle/graph.jsonl').read_text()
+    stage['graph_records']=len(cases.splitlines())
     records=run(work/'oracle','writers')
     if mode=='harvest':Path('oracle/writers.jsonl').write_text(records)
     assert records==Path('oracle/writers.jsonl').read_text()
@@ -73,7 +85,7 @@ def oracle():
 
 def replay(arm=mode):
     rows=Path('oracle/vectors.tsv').read_text().splitlines()
-    tests=list(patch.tests())
+    tests=list(patch.tests())+list(graph.tests())
     tests.extend(guards.gates())
     stage["patch_vectors"]=len(list(patch.tests()))
     if Path('oracle/writers.jsonl').is_file():
@@ -81,6 +93,7 @@ def replay(arm=mode):
         stage['writer_vectors']=len(extra)
         tests.extend(extra)
     tests.append(Path('oracle/ownership.lsrk').read_text())
+    tests.extend(f.read_text() for f in sorted(Path("oracle").glob("*_tests.lsrk")))
     checks='\n'.join(tests).count('pub fn test_web_')
     for i,row in enumerate(rows):
         raw,*answers=row.split('\t')
@@ -121,7 +134,7 @@ def replay(arm=mode):
 
 shutil.copyfile(env.get("WEB_TYPES","../types.lsrk"),work/"types.lsrk")
 for path in Path('vendor').glob('*/*.lsrk'):
-    if path.parent.name in ('regions','events','history','mutation'): continue
+    if path.parent.name in ('regions','events','history','mutation','num','plan_code'): continue
     shutil.copyfile(path,work/('routing_bytes.lsrk' if path.parent.name=='routing' else path.name))
 history=Path('vendor/history')
 pieces=(history/'bytes.lsrk').read_text()+'\n'+(history/'web_keep.lsrk').read_text()
@@ -148,7 +161,15 @@ from "digest.lsrk" import base_sha256
 from "codec.lsrk" import base_decode64, base_encode64
 '''+policy.read_text())
 (work/'cold.lsrk').write_text('\n'.join(p.read_text() for p in sorted(Path('vendor/regions').glob('*.lsrk'))))
-source='\n'.join(p.read_text() for p in sorted(Path('.').glob('*.lsrk')))
+# Only bytecode is used here. Omit the two plan string readers whose
+# base_validate allocation proof requires the lead's whole-source join.
+parts=[]
+for name in Path('order').read_text().splitlines():
+    piece=Path(name).read_text()
+    if name=='vendor/plan_code/reader.lsrk':
+        piece=piece[piece.index('fn plan_reader_new'):piece.index('fn plan_reader_str')]
+    parts.append(piece)
+source='\n'.join(parts)
 # These siblings already export the request and gate ABI used by the adapter.
 mutation=Path('vendor/mutation')
 source+='\n'+(mutation/'gates.lsrk').read_text().split('@export_abi\npub fn web_mutation_guard_gates')[0]
@@ -173,6 +194,12 @@ oracle()
 replay()
 stage['generated_comparisons']=int(run(work/'oracle','fuzz'))
 if mode=='harvest':sys.exit()
+stage['writer_comparisons']=json.loads(run(work/'oracle','writer-fuzz'))
+stage['literal_comparisons']=json.loads(run(work/'oracle','literal-fuzz'))
+stage['lazy_comparisons']=json.loads(run(work/'oracle','lazy-fuzz'))
+stage["timer_comparisons"]=json.loads(run(work/"oracle","timer-fuzz"))
+stage['route_comparisons']=json.loads(run(work/'oracle','route-fuzz'))
+stage['graph_comparisons']=json.loads(run(work/'oracle','graph-fuzz'))
 replay('probe')
 replay('wasm')
 
@@ -182,10 +209,14 @@ def save():
 save()
 if mode=='differential':sys.exit()
 differential=stage
-differential['commands'].append('bash oracle/mutations.sh')
+import seeds
+faults,changed=seeds.plan()
+differential['mutation_retained']=sorted(faults)
+differential['mutation_rerun']=changed
+differential['commands'].append(shlex.join(['bash','oracle/mutations.sh',*changed]))
 log=work/'seeds.log'
 with log.open('w') as out:
-    result=subprocess.Popen(['bash','oracle/mutations.sh'],stdout=out,stderr=subprocess.STDOUT)
+    result=subprocess.Popen(['bash','oracle/mutations.sh',*changed],stdout=out,stderr=subprocess.STDOUT)
 # The seeded copies have their own K output directory. Start the
 # integrated run independently and preserve either failure.
 from adapter import stage as bridge
@@ -200,11 +231,7 @@ try:
 finally:
     result.wait()
 print(log.read_text(),flush=True)
-faults={}
-for p in sorted((work/'mutations').glob('*.tsv')):
-    with p.open() as f: rows=list(csv.DictReader(f,delimiter='\t',quoting=csv.QUOTE_NONE))
-    faults[p.stem]=dict(seeded=len(rows),refused=sum(r['result']=='refused' for r in rows),
-                       sites=[int(r['line']) for r in rows])
+faults.update(seeds.collect(work,changed,data['compiler_pin']))
 differential.update(mutation_seed=1,mutation_max_per_file=4,mutations=faults,mutation_exit=result.returncode)
 required={p.stem for p in Path('.').glob('*.lsrk') if 'fn web_' in p.read_text()}
 failed=failed or result.returncode!=0 or set(faults)!=required

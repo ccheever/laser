@@ -2,7 +2,7 @@ from pathlib import Path
 from run import join,run,laser,tmp
 from sizing_check import sources
 def source():
-    return join(sources+["vendor/layout/api/lengths/positioned.lsrk","vendor/layout/api/lists/store.lsrk","vendor/layout/api/lists/space.lsrk","flow/align.lsrk","geometry/oracle/values.lsrk"]+
+    return join(sources+["vendor/layout/api/lengths/positioned.lsrk","vendor/layout/api/lists/store.lsrk","vendor/layout/api/lists/space.lsrk","shared/alignment.lsrk","flow/align.lsrk","geometry/oracle/values.lsrk"]+
         ["position/"+f for f in Path("position/SOURCES").read_text().splitlines()])
 if __name__=="__main__":
     p=tmp/"position.lsrk"

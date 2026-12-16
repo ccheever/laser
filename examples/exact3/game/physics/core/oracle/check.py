@@ -19,9 +19,10 @@ def run(*args,cwd=s,negative=False):
         print(cmd,result.stdout[:2400],result.stdout[-600:])
         raise SystemExit(result.returncode)
     return result.stdout
-def cargo_artifacts(release):
+def cargo_artifacts(release,target=None):
     args=['cargo','build','--offline','--locked','--message-format=json']
     if release:args.append('--release')
+    if target:args+=['--target',target]
     names=['exact_game_'+d for d in ('physics_core','math','core','data')]
     for name in names:args.extend(['-p',name.replace('_','-')])
     out=run(*args,cwd=game)
@@ -46,20 +47,27 @@ def compile_rs(name,link=False):
     if link:args+=["-Clink-arg="+str(s/"pc.o")]
     run(*args,cwd=game)
 
-from join import join,reachable
-body=join()
+from join import join,reachable,ieee_ties,WASM_TARGET
+native=run('clang','-dumpmachine').strip()
+body=join(target=native)
+wasm=join(target=WASM_TARGET)
+(s/'pc_wasm.lsrk').write_text(wasm)
+e['targets']={t:dict(ieee_ties=ieee_ties(t),source_sha256=hashlib.sha256(code.encode()).hexdigest())
+              for t,code in [(native,body),(WASM_TARGET,wasm)]}
 (s/"pc.lsrk").write_text(body)
 e["source_sha256"]=hashlib.sha256(body.encode()).hexdigest()
 for arch in ["native64","wasm32"]:
-    report=json.loads(run(laser,"verify","pc.lsrk","--lean","--target="+arch,"--json"))
+    source="pc_wasm.lsrk" if arch=="wasm32" else "pc.lsrk"
+    report=json.loads(run(laser,"verify",source,"--lean","--target="+arch,"--json"))
     assert report["ok"] and report["lean_certify_ok"],report["certification_errors"][:4]
     e[arch]={k:report[k] for k in ("lean_total_sites","lean_approved_sites")}
     e[arch]["residual"]=report["lean_total_sites"]-report["lean_approved_sites"]
     print(arch,e[arch],flush=True)
 run(laser,"build","pc.lsrk","--release","--lean","--target=native64","--emit-abi","abi")
 run("clang","-O3","-std=c11","-ffp-contract=off","-c","abi/pc.c","-o","pc.o")
+run(laser,"build","pc_wasm.lsrk","--release","--lean","--target=wasm32","--wasm-ld-arg","-zstack-size=1048576","-o","pc.wasm")
+e["wasm_sha256"]=hashlib.sha256((s/"pc.wasm").read_bytes()).hexdigest()
 if sys.argv[1:]==["k-only"]:
-    run(laser,"build","pc.lsrk","--release","--lean","--target=wasm32","--wasm-ld-arg","-zstack-size=1048576","-o","pc.wasm")
     assert compiler_pin()==e['laser']
     Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")
     sys.exit()
@@ -77,6 +85,20 @@ if bench:
     print(samples)
     Path("oracle/bench.txt").write_text(samples)
     sys.exit()
+def compare_wasm():
+    target_libs,target_paths=cargo_artifacts(False,WASM_TARGET)
+    args=['rustc','--edition=2021','--crate-type=cdylib','-O','--target='+WASM_TARGET,
+          here/'oracle/target.rs','-o',s/'stock.wasm']
+    for path in sorted(target_paths):args+=['-L','dependency='+str(path)]
+    for dep in ('exact_game_math','exact_game_physics_core'):
+        args+=['--extern',f'{dep}={target_libs[dep]}']
+    run(*args,cwd=game)
+    result=json.loads(run('node',here/'oracle/target.mjs','pc.wasm'))
+    result['stock_sha256']=hashlib.sha256((s/'stock.wasm').read_bytes()).hexdigest()
+    result['vectors_sha256']=hashlib.sha256(Path('oracle/target-vectors.json').read_bytes()).hexdigest()
+    print('Rust vs K wasm32',result,flush=True)
+    return result
+e['wasm_differential']=compare_wasm()
 baseline=run("cargo","test","--offline","--locked","-p","exact-game-physics-core",cwd=game)
 e["stock_core_passed"]=sum(map(int,re.findall(r"test result: ok. (\d+) passed",baseline)))
 assert e["stock_core_passed"] and "FAILED" not in baseline
@@ -88,9 +110,9 @@ run('rustc','--edition=2021','-O',here/'oracle/unicode.rs','-Clink-arg=text.o','
 e['case_mappings']=int(run(s/'unicode'))
 assert e['case_mappings']==2*(0x110000-0x800)
 compile_rs('edges',True)
-sequences,panics,requests,accepted=map(int,run(s/'edges').split())
-assert sequences==20000 and requests==1000000 and 0<accepted<requests
-e['edges']=dict(batch_sequences=sequences,panics=panics,requests=requests,accepted=accepted)
+sequences,panics,requests,accepted,quats=map(int,run(s/'edges').split())
+assert sequences==20000 and requests==1000000 and 0<accepted<requests and quats==13**4
+e['edges']=dict(batch_sequences=sequences,panics=panics,requests=requests,accepted=accepted,quaternions=quats)
 print(e['case_mappings'],'case mappings',e['edges'],flush=True)
 from regressions import regressions
 e["audit_regressions"]=regressions(run,s)
@@ -98,7 +120,7 @@ print(len(e["audit_regressions"]),"audit faults rejected",flush=True)
 compile_rs("decoder",True)
 lines=run(s/"decoder").splitlines()
 counts={k:json.loads(v) for k,v in (line.split(' ',1) for line in lines[1:])}
-assert set(counts)=={"saved","impacts",*("row-"+str(i) for i in range(33))}
+assert set(counts)=={"saved","owed","impacts",*("row-"+str(i) for i in range(33))}
 assert all(sum(v)>=1_000_000 for v in counts.values())
 e["decoder"]=dict(seed=int(lines[0].split()[1]),outcomes=counts,inputs=sum(map(sum,counts.values())))
 print(e["decoder"]["inputs"],"generated decoder results",flush=True)
@@ -121,18 +143,23 @@ def make_suite(rows):
     suite+="\n@export_abi\npub fn pc_replay() -> u32:\n\tfacets no_gc, fuel\n"
     for i in range(len(rows)):suite+=f"\tif not test_pc_{i}(): return {i+1}\n"
     return suite+"\treturn 0\n"
+from record import completed,record
 def test(code,rows,negative=False):
     program=code+"\n"+make_suite(rows)
     if negative: program=reachable(program,["test_pc_"+str(i)+"()" for i in range(len(rows))])
     (s/"suite.lsrk").write_text(program)
     r=run(laser,"test","suite.lsrk","--target=native64","--json",negative=negative)
-    try:return json.loads(r)
+    try:result=json.loads(r)
     except ValueError:print(r[:800]);raise
+    assert e['commands'][-1]['exit']==int(negative)
+    completed(result,'suite.lsrk',len(rows),negative)
+    return result
 r=test(body,vectors)
 assert r["passed"]==len(vectors),r
 e["three_arm_passed"]=r["passed"]
 print(r,flush=True)
-run(laser,"build","suite.lsrk","--target=wasm32","--release","--lean","--wasm-ld-arg","-zstack-size=1048576","-o","suite.wasm")
+(s/'suite_wasm.lsrk').write_text(wasm+'\n'+make_suite(vectors))
+run(laser,"build","suite_wasm.lsrk","--target=wasm32","--release","--lean","--wasm-ld-arg","-zstack-size=1048576","-o","suite.wasm")
 run("node",here/"oracle/wasm.mjs")
 e["wasm_passed"]=len(vectors)
 e["mutations"]=[]
@@ -164,7 +191,6 @@ subprocess.run(["python3",here/"oracle/observed.py"],check=True)
 from combined import runtime
 runtime(e)
 subprocess.run(["python3",here/"oracle/audit.py"],check=True)
-from record import record
 record(e)
 assert e["laser"]==compiler_pin()
 Path("evidence.json").write_text(json.dumps(e,indent=2)+"\n")

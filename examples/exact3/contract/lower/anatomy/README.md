@@ -33,7 +33,7 @@ No speed threshold applies to this experiment.
 ## Implemented projections
 
 The joined driver imports the live records from the frozen sibling and
-uses foundation, the tags tables and valued lookup, and params text.
+uses foundation, the tags tables and valued lookup, and params text and resolution.
 All text in the synchronous projections borrows already validated UTF-8.
 The public denial writer also validates both byte slices. Indices and
 capacities are u32. The caller supplies disjoint scratch. CL_NONE means
@@ -88,11 +88,10 @@ The high word counts chain ordinals and the low word counts pairs. All
 ones refuses the projection. `cl_anatomy_slot_check_slots` uses those
 pairs with the same graph as reach and emits one selection byte per
 chain. Its span and reason helpers receive ordered diagnostics with
-canonical IDs. JSON field extraction, candidate folds and generation
-of the old and new location candidates remain outside these functions.
+canonical IDs. The caller supplies both candidate and previous fold graphs.
 
-The oracle's Rust scaffolding has 741 lines including benchmark code.
-The adapter has 100 Rust and 86 Python lines. Neither is part of the
+The oracle's Rust scaffolding has 1,304 lines including benchmark code.
+The adapter has 100 Rust and 126 Python lines. Neither is part of the
 ported line count.
 
 ## Component inputs
@@ -116,7 +115,13 @@ The held array supplies the current viewport facts. The seen buffer
 needs one byte per component. Only the first provision on each path
 can satisfy the request. A writer in a different package ends that
 path. Return one for a viewport, zero otherwise and five for invalid
-input. The caller must repeat after new inject facts become available.
+input. cl_anatomy_injections repeats the lookup after each newly held inject.
+Inject triples give component, name and destination register. Use one
+register per lexical identity across the entire component graph and
+order read ordinals by component and source location. The graph scratch
+needs the original fact words plus four words per inject. Each round
+adds only new seeds. The final result is the distinct read count or
+CL_NONE. Size seen and held by components and registers respectively.
 
 ## Namespace expressions
 
@@ -129,3 +134,97 @@ directions, and propagates quotes through the expression. The low word
 counts (byte offset, length) pairs in the output. The high word is the
 remaining quote or 256 for incompatible branches. All ones refuses.
 The outer theme leaf selection and parser remain dependencies.
+
+## Parameter diagnostics
+
+cl_anatomy_param_diagnostic borrows declaration bytes in the params
+resolver format. The package and export lists are params tables with
+empty values. The job lends two disjoint byte buffers for the resolver
+reply and the final message. The high word selects no output (0),
+forma-package-unknown (1), forma-param-short-library (2) or a
+forma-param-unknown warning (3). The low word is the message byte
+count, with CL_NONE for refusal. The caller keeps the source line
+and column with the entry. An ambiguous name remains with params.
+The isolated join includes the unchanged cl_params_after definition
+and params/resolve.lsrk. The lead's full join supplies both already.
+
+The adapter driver also builds a test harness with the three original
+contract CLI modules anatomy, anatomy_slot and library_rules. It reuses
+the contract dependency of exact-core-eval. Its count is separate from
+the complete dependent test result. The trace measures only rows_of.
+
+## Slot snapshot loader
+
+cl_anatomy_slot_read_ir consumes raw UTF-8 JSON for the library value.
+The returned record stream uses (kind, start, end) triples in authored
+order. A component starts a chain. A tag starts a node. Name and value
+follow in pairs. Kinds are 1 through 4 in that order. The separate index
+has (start, end, zero-based chain) triples. Each range borrows the decoded
+byte pool. The snapshot retains the pool, records and index together and
+can discard the parse tape after publication. Duplicate object keys use
+the last occurrence. The upper and lower return words count record and
+index triples. All ones is a retry with larger buffers, all ones minus
+one is invalid JSON. Discard both streams on either failure.
+
+The standalone join includes number, pull and json from the lead's
+base copy. For combined builds load these once. The input owner can
+use the parsed stream directly or intern its ranges before calling
+the touched-chain selector. The existing projected entry point stays
+available for callers that already have a parsed generation.
+
+## Element row policy
+
+cl_anatomy_review reads the style attributes before the own attributes,
+with the own boundary measured in descriptors. The first four words
+match cl_anatomy_surviving. The appearance byte distinguishes other
+attributes, literal auto and any other appearance value. The last
+retained appearance wins. Use the tag expression projection for IDs
+and one controls native-row byte per longhand. The group mask keeps
+bit 5 for an unknown group. Output pairs carry the refusal kind and
+attribute ordinal, with CL_NONE for a declaration. See policy.lsrk
+for the five refusal kinds. Zero errors is success, CL_NONE refuses
+a malformed input or a short buffer. The caller retains spans.
+
+## Declarations and locations
+
+cl_anatomy_declarations uses canonical IDs into a table of (start,
+length) ranges. ID zero denotes the empty string. Each part has a
+name ID and a slice of group IDs. Each mark has a name ID, node span
+ID and ownership flag. Supply a scratch word per part. Output triples
+encode the reason, the owner ordinal and a witness. Reasons 7–9 apply
+to declarations in input order. Mark selectors follow in mark order.
+Zero marks the insertion point for that element's row checks. The
+caller supplies the mapped spans. Discard results on CL_NONE.
+
+cl_anatomy_slot_location uses one intern table for both designs,
+one triple (name ID, line, column) per design token and the reach
+projection per fold. An empty previous design has no removed names.
+The high word gives the line, the low word the column. The fallback
+is (1, 1). All ones minus one indicates bad input or a short work
+array. The join includes the unchanged cl_params_scale_row function
+from params/scale.lsrk.
+
+## Computed library knobs
+
+cl_anatomy_library_literal checks one string or a template leaf with
+no holes. Bindings use cl_params_table format. List exact matches
+with an empty payload and case-insensitive role names with a nonempty
+payload. The schema supplies static roles through design/roles.lsrk
+and supplies the lengths and lengthRamps groups directly. Scale bases
+use the shared scale lookup. The caller lends
+three scratch words per nesting level, including the outer function.
+Results are 0 for accepted, 1 for a literal, 2 for a short stack and
+5 for invalid input. The caller still supplies the theme generation,
+splits shorthands and selects expression leaves.
+
+## Mutation records
+
+The first reach run on 91ed8193 refused 40 of 40 changes. See
+oracle/reach-mutations.tsv. The file and its reach inputs are unchanged.
+The other 16 files use a smaller sample on 335a4d45. Run
+`python3 -B oracle/focused.py --max 2 $(sed 's/\.lsrk$//' sources.txt | grep -v '^reach$')`
+to test those files against their selected families. The 32 rows
+in oracle/focused-mutations.tsv record the final trials. Each file
+also had to pass unchanged before the mutations. These samples do
+not exhaust the possible faults. The default check separately
+requires a mismatch in every family in oracle/faults.py.

@@ -20,8 +20,8 @@ impl MeasuredBlockFrame{
     pub(crate) fn place_alignment(&self,ctx:&StepContext<'_>,n:NodeKey)->Result<Option<StaticPositionRect>,LayoutRefusal>{
         let s=ctx.tree.style(n);let p=ctx.tree.style(ctx.node);
         match fr(&[19,self.inline_place(s) as u32,self.applies(BlockRule::PlaceAlignedAboutItsPoint) as u32,
-                self.justify.is_some() as u32,flow::requests_alignment(s,p) as u32]){
-            0=>Ok(None),1=>(self.justify.unwrap().positioned)(s,p,Z),_=>Err(LayoutRefusal::UnlinkedSolver("block alignment"))
+                self.justify,flow::requests_alignment(s,p) as u32]){
+            0=>Ok(None),1=>flow::positioned_alignment(self.justify,s,p,Z),_=>Err(LayoutRefusal::UnlinkedSolver("block alignment"))
         }
     }
     fn opens_line(&mut self,ctx:&StepContext<'_>,n:NodeKey)->Option<bool>{
@@ -55,7 +55,7 @@ impl MeasuredBlockFrame{
         }
         let n=node.unwrap();let s=ctx.tree.style(n);let parent=ctx.tree.style(ctx.node);
         let d=frame_call(&[23,self.independent as u32,self.walk().len() as u32,self.preceding_block as u32,self.after_block as u32,
-            s.display as u32,qtag(&self.kind),self.justify.is_some() as u32,flow::requests_alignment(s,parent) as u32,
+            s.display as u32,qtag(&self.kind),self.justify,flow::requests_alignment(s,parent) as u32,
             s.position as u32,s.float as u32,resume::child_style_ok(s) as u32]);
         self.bump();
         self.independent=d[1]!=0;self.preceding_block=d[2]!=0;self.after_block=d[3]!=0;
@@ -65,7 +65,7 @@ impl MeasuredBlockFrame{
                 let writing=parent.writing;
                 let query=oof_args(self,writing,false);
                 let mut aligned=if frame_call(&query)[3]!=0{
-                    match (self.justify.unwrap().positioned)(s,parent,fu(query[5])){Ok(v)=>v,Err(e)=>return FrameStep::Refuse(e)}
+                    match flow::positioned_alignment(self.justify,s,parent,fu(query[5])){Ok(v)=>v,Err(e)=>return FrameStep::Refuse(e)}
                 }else{None};
                 let v=frame_call(&oof_args(self,writing,aligned.is_some()));
                 if v[2]!=0{

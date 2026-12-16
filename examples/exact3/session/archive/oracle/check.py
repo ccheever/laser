@@ -35,9 +35,7 @@ def run(*args, cwd=root, fail=False):
         raise RuntimeError(p.stdout[-4000:])
     return p.stdout
 
-def join():
-    parts=[Path(os.getenv("SES_TYPES","../types.lsrk"))]+list(map(Path,(Path("base.order").read_text()+Path("sources.order").read_text()).split()))
-    return "".join(re.sub("^from .*\n","",f.read_text(),flags=re.M)+"\n" for f in parts)
+from assembly import join, library, providers, bodies
 
 def build(raw):
     check=run("python3","../../base/refresh.py","vendor/base")
@@ -46,7 +44,9 @@ def build(raw):
     names=re.findall(r"^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)",raw,re.M)
     assert len(set(names))==len(names), "duplicate joined declaration"
     section.update(declarations=len(names),source_sha256=hashlib.sha256(raw.encode()).hexdigest())
-    src.write_text(raw)
+    src.write_text(library(work))
+    section["providers"]={f.name:hashlib.sha256(f.read_bytes()).hexdigest() for f in providers}
+    section["native_source_sha256"]=hashlib.sha256(src.read_bytes()).hexdigest()
     if abi.exists(): shutil.rmtree(abi)
     proof=json.loads(run(laser,"verify",src,"--lean","--json"))
     assert proof["ok"] and proof["lean_certify_ok"]
@@ -61,7 +61,12 @@ def oracle():
     code="use exact_session::api;\nmod reference {\n"+rust+"\nuse super::ffi;\n"+fixture+Path("oracle/harvest.rs").read_text()
     code+="\nmod values {\n"+Path("oracle/adapter/values.rs").read_text()+"\n}\n"+Path("oracle/codec.rs").read_text()
     code+=Path("oracle/generated.rs").read_text()+Path("oracle/bulk.rs").read_text()
-    code+='\n}\ninclude!("abi/port.rs");\nfn main(){ reference::run() }\n'
+    code+=Path("oracle/pages.rs").read_text()
+    adapter=Path("oracle/adapter/store.rs").read_text().replace("use archive_ffi as k;","use crate::ffi as k;")
+    assert adapter.count("k::ses_archive_route(s, words, bytes)")==1
+    adapter=adapter.replace("k::ses_archive_route(s, words, bytes)","k::ses_archive_route(s, u32::MAX.into(), bytes)")
+    adapter=adapter.replace("mod values;", "mod values {\n"+Path("oracle/adapter/values.rs").read_text()+"\n}")
+    code+='\n}\nmod paged {\n'+adapter+'\n}\ninclude!("abi/port.rs");\nfn main(){ reference::run() }\n'
     if ws.exists():
         # Restore every source before installing a new adapter, even when
         # a previous run stopped midway. Preserve Cargo artifacts.
@@ -82,6 +87,10 @@ def oracle():
 def replay(raw,path,fail=False):
     path.write_text(raw)
     reply=json.loads(run(laser,"test",path,"--pilot-fuel","300000000","--json",fail=fail))
+    assert reply["test_report_version"]==2 and not reply["entry_errors"]
+    entry,=reply["entries"]
+    assert entry["path"]==str(path) and entry["status"]=="complete",entry.get("error")
+    assert len(entry["tests"])==reply["passed"]+reply["failed"]>0
     if fail:
         assert reply["failed"]>0
     else:
@@ -107,7 +116,7 @@ def mutations(raw, tests):
     # Refusals must be failed executions, never a build error. Private
     # state mutations only need the filter, ring, I/O and radix providers.
     cut=raw.index("// Offsets in the 132 KiB")
-    state=Path("../types.lsrk").read_text()+Path("vendor/base/radix.lsrk").read_text()+Path("vendor/base/text.lsrk").read_text()
+    state=bodies(providers).replace("pub fn ses_pages_", "fn ses_pages_")+Path("vendor/base/radix.lsrk").read_text()+Path("vendor/base/text.lsrk").read_text()
     state+=raw[cut:raw.index("// Positional u64 tape")]
     compact=re.sub(r"(?ms)^fn ses_archive_wire_retain.*?(?=^pub fn test_ses_archive_trace_)", "",tests)
     compact=re.sub(r"(?ms)^pub fn test_ses_archive_wire_.*?(?=^pub fn |\Z)", "",compact)
@@ -144,6 +153,9 @@ def differential(raw,exe):
     assert stats["valid"]+stats["invalid"]==stats["encoded"]==stats["segments"]>=1000000
     assert min(stats.values())>0
     section["generated"]=stats
+    page_stats={k:int(v) for k,v in re.findall(r"(\w+)=(\d+)",run(exe,"pages"))}
+    assert page_stats["paged_records"]>0 and page_stats["logical_addresses"]>=1000000
+    section["pages"]=page_stats
     answer=replay(raw+tests+bulk,work/"test.lsrk")
     section.update(tests=answer["passed"],arms=answer["arms"],pilot_fuel=answer["pilot_fuel"],
         rust_vectors=(vectors+bulk).count("pub fn test_"),vectors_sha256=hashlib.sha256((vectors+bulk).encode()).hexdigest())

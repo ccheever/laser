@@ -211,7 +211,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 33878.193
+    "elapsed_ms": 22050.743
   },
   "wasm32": {
     "approved": 4156,

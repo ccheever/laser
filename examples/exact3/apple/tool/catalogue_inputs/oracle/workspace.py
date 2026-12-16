@@ -12,12 +12,20 @@ def prepare():
     if copy.exists():
         if not (work/"owned-copy").exists():
             raise RuntimeError("unexpected directory at scratch destination")
+        # Cargo fingerprints track the disposable tree. Keep only its
+        # compiled dependency cache, never source or test observations.
+        debug=copy/"target/debug"
+        if debug.is_dir() and not debug.is_symlink() and not (work/"warm-debug").exists():
+            debug.rename(work/"warm-debug")
         shutil.rmtree(copy)
     (work/"owned-copy").touch()
     if sys.platform=="darwin" and not (tree/".git").exists() and not (tree/"target").exists():
         subprocess.run(["cp","-cR",tree,copy],check=True)
     else:
         shutil.copytree(tree,copy,symlinks=True,ignore=lambda d,n: {".git","target"} if Path(d)==tree else set())
+    if (work/"warm-debug").is_dir():
+        (copy/"target").mkdir(exist_ok=True)
+        (work/"warm-debug").rename(copy/"target/debug")
     subprocess.run(["git","init","-q"],cwd=copy,check=True)
 if __name__=="__main__": prepare()
 
@@ -73,7 +81,7 @@ def restore_tool():
     # marker before replacing any of them.
     if not (work/'owned-copy').is_file() or copy.resolve()==tree:
         raise RuntimeError("disposable checkout only")
-    for name in ['catalogue_recipe_runner','catalogue_recipe','catalogue_inputs','archive_recipes']:
+    for name in ['catalogue','catalogue_recipe_runner','catalogue_recipe','catalogue_inputs','archive_recipes']:
         dest=src/(name+'.rs')
         shutil.copyfile(tree/dest.relative_to(copy),dest)
     shutil.copyfile(tree/'apple/tool/src/lib.rs',tool/'src/lib.rs')

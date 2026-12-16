@@ -1,5 +1,7 @@
 # Transaction port findings
 
+The [ownership pass](#ownership-pass-on-335a4d45) supersedes the earlier implementation inventory. Prior observations retain their original measurements.
+
 The first slice compares offsets and exact refusal categories on the original private Rust bodies. Snapshot 006 supplies base_find and base_validate. All strings cross as validated bytes. A word packs two u32 offsets with zero high word reserved for absence and failures. The wrapped navigation shape follows from the first selected byte. None of the five scans needs a heap allocation. Time eight alternating pairs of 2,000 calls on one hundred adjacent scripts, measuring the whole call including validation and FFI. Keep raw samples and make no shipping performance claim.
 
 [observed] The cold patch draft passes both build targets and the 31 direct vectors on all arms. The caller supplies three distinct writable slices and discards the draft on failure. Checking the exact error text and the actual emitted DOM from a full build remains necessary. Reuse the explicit cursor and ordered splices for the next script rewrites. No syntax change proposed.
@@ -49,7 +51,7 @@ unchanged shipping source for Rust. This measures the mixed adapter
 including remaining Rust work. It cannot establish the effect of
 replacing all of web or of enabling distribution ThinLTO.
 
-## Transaction group research LLP, draft findings
+## Transaction group research LLP, prior findings
 
 ### Author assessment
 
@@ -130,8 +132,8 @@ runs share a busy host.
 |---|---|---|---|
 | [Second span](baseline-second.txt) | 1.007 (0.651–1.384) | 0.965 (0.688–1.097) | K / shipping 1.097 (0.955–1.196) |
 | [Second patch](baseline-second.txt) | 0.991 (0.784–1.159) | 1.022 (0.873–1.045) | Reused K / Rust 0.951 (0.850–1.064) |
-| [Final span](baseline.txt) | 1.130 (0.965–2.393) | 1.184 (0.783–2.638) | K / shipping 0.939 (0.331–1.964) |
-| [Final patch](baseline.txt) | 1.246 (0.482–1.693) | 1.114 (0.693–1.731) | Reused K / Rust 1.341 (0.542–1.686) |
+| [Final span](baseline-before-ownership.txt) | 1.130 (0.965–2.393) | 1.184 (0.783–2.638) | K / shipping 0.939 (0.331–1.964) |
+| [Final patch](baseline-before-ownership.txt) | 1.246 (0.482–1.693) | 1.114 (0.693–1.731) | Reused K / Rust 1.341 (0.542–1.686) |
 
 [observed] Ten successful patch cases give 1,000 calls per sample.
 K reserves up to 15,246 bytes for its three buffers. The largest
@@ -148,7 +150,7 @@ and Neon are all open seats. No substitutes or review credit.
 ### Integrated measurement
 
 [observed] Both warmups and all 24 timed runs reproduced the same
-[39 file hashes](publication.txt) by relative path. This includes
+[39 file hashes](publication-before-ownership.txt) by relative path. This includes
 generated input files in the browser fixture. Both original assertion
 sets passed. With eight pairs the median adapted / Rust ratio was
 1.322 (range 0.325–2.435). The repeated Rust control was 1.204
@@ -214,7 +216,7 @@ listed in [NOTES](NOTES.md). The active walk, engine settlement,
 closure and projection providers remain dependencies for the other
 three partial source files. The ledger keeps their exact boundaries.
 
-[observed] The [final check](evidence.json) at 335a4d45 reproduced
+[observed] The [pre-change check](oracle/before-ownership.json) at 335a4d45 reproduced
 all counts and failed names in the two dependents, both assigned suites
 and all 88 web suites. All 40 seeded faults were refused without a
 timeout. The default command exits 1 because web and routes exit 101.
@@ -228,3 +230,263 @@ four partial rows have rung 2 evidence for the behavior tested. Both test
 files have replay coverage at rung 1. There is no rung 3 claim. Keep
 shipping Rust until the remaining providers exist, every integration
 case passes, and the integrated comparison establishes parity.
+
+## Ownership pass on 335a4d45
+
+### Changes and remaining work
+
+[observed] The pre-change run repeated all 88 web suites with the same
+43 failures, and all five routes failures. Its [evidence](oracle/before-ownership.json)
+records the earlier 226 tests, five million span comparisons and mutation
+pin. Only after that run was complete did the source commits land.
+
+[observed] One WebTransactionBody and one WebTransactionInstruction
+declaration serve the guarded graph, timer proof, fold walk, region action
+checks and mutation closure. A code identity includes both offset and
+length. The K work list is last-in, first-out. A fresh batch has its
+own visited set. The mutation mask outlives batches so that repeated
+sends change a pair's last resolution without enqueuing an action twice.
+K compares source names byte for byte. The URL index uses binary search
+and replaces an existing equal key before K quotes and escapes its value.
+
+[observed] The region port now closes guarded arms and nodes, traverses
+the plan bytecode, selects active non-link actions, computes split costs
+and folds pure values. It builds the canonical session by intersecting
+Oxc's binding sets and tracking writes. The shell lends the sets it got
+from Oxc in their original order. A K stack renders nested options, lists
+and records. The decimal formatter is the unchanged num implementation
+from the port tree, with an explicit negative-zero branch. Plan instruction
+layout and decoding come from plan/code and plan. The isolated unit selects
+the byte reader only. The lead can join the entire original reader.
+
+[observed] K follows nonfolded derive references for field pruning.
+A single non-field use makes a folded record escape. The writer calls
+the same K literal renderer on the retained fields, fills unused fields
+with zero, and publishes only shorter values. No user-selected formatter
+crosses the boundary. The only caller at the pin supplied js_value.
+The resource and validation owners still supply the roots.
+
+[observed] The document publisher now matches ordered keys before lending
+payloads. K traverses timer bodies and tests the exact gate and slot code.
+It assembles the single-document result in one invocation, including the
+optional external payload. A refusal does not publish a length. The
+batch cache, pending rows and deduplication stay in K. The Rust plan
+provider still encodes the frozen plan for the keep digest.
+
+[observed] The activation index uses a sorted row of offsets into a
+K-written byte pool. Absence, an empty map, and a map containing zero
+are distinct. The comparison includes all 32 digest bytes and full-width
+arm indices. A successful lookup returns borrowed activation and shape
+ranges and an opaque provider handle. Replay unions flags in K. A miss
+cannot add a row before resource::script succeeds without a refusal.
+The provider handles, map deltas and collection replay still depend on
+Rust. The cache and route tables no longer intern values in Rust.
+
+[decision] Keep all four rows partial. The [ledger](coverage.csv) names
+the remaining work. The [handoff](NOTES.md) identifies provider inputs.
+The lane-root compiler examples exercise three host callbacks and the
+persistent arena boundary. A K-only callback with a known target works
+for closed operations. It cannot capture the selected host engine.
+
+### Measurements before moving diagnostic formatting and route quoting
+
+[observed] See the raw [section pairs](baseline-before-diagnostics.txt) and
+[publication pairs](publication-before-diagnostics.txt). Each series has eight paired
+samples on the shared machine, alternating which implementation ran
+first. Intervals below are percentile bootstrap intervals for the median
+paired ratio, with 20,000 resamples and seed 261215. The repeated Rust
+column compares the second Rust measurement with the first. Lower
+elapsed-time ratios favor K. These small-sample intervals describe the
+observed run and do not account for host load changing between runs.
+
+| Workload | K path / optimized Rust | 95% interval | Repeated Rust median |
+|---|---:|---:|---:|
+| 2,000 longest-script searches | 1.137 | 1.038–1.365 | 1.169 |
+| 1,000 owned cold patches | 0.893 | 0.542–1.196 | 0.931 |
+| Storefront and browser publication | 1.222 | 1.013–1.376 | 1.083 |
+
+[observed] Search against the shipping function gave 1.059 (0.985–1.453).
+The patch reference is the shipping body. Reusing K storage gave 0.891
+(0.587–1.151) and omits owned return conversion. Search uses borrowed input
+and an eight-byte result. Patch workspace reserved 15,246 bytes at peak.
+Rust's largest returned capacity was 4,674 bytes, excluding temporaries.
+
+[observed] Both publication warmups and 24 timed launches agreed on
+39 relative paths and SHA-256 hashes, with an empty artifact directory
+before every launch. Test-only call tracing was disabled. The median
+per-process peak RSS was 59,965,440 bytes for the adapter and 58,597,376
+for Rust. The median paired RSS ratio was 0.995 (0.960–1.066).
+The largest measured peaks were 62,275,584 and 64,798,720 bytes. The
+runner and allocator are included, separate child processes excluded.
+
+[decision] Keep shipping Rust. The integrated slowdown and search
+result require investigation before adoption. The patch interval also
+crosses parity. A separate integrated profile should quantify plan
+flattening per call, repeated body walks, byte-pool copies and the
+linear cost of inserting into sorted rows. No independent panel was
+allowed under this lane's brief.
+
+### Adapter audit
+
+[observed] Rust still formatted two kinds of diagnostic strings and
+called resource::quote in the first pass. K now selects navigation
+roots, detects dynamic patterns and restrictions and calls base_quote
+then web_escape_inline_script. The plan provider still decodes static
+page lists. Region and navigation errors use the original marker text
+and the events formatter. Cases cover all 17 messages at exact capacity
+and one byte short. A malformed filename refuses before publication.
+Tests also distinguish a root, a child and a not-found route, and check
+escaping of a less-than sign and the closing angle bracket after two
+hyphens. The changed path does not require a Rust JSON formatter.
+
+[observed] The [manifest](oracle/adapter/overlay.json) rejects restoration
+of each of the six Rust modules and a default answer at each of 59 call
+sites. In the focused Rust tests, 50 distinct generated bindings recorded
+success after calling K. Suppressing each entry separately removed its
+receipt in every case. In 32 of those runs the original assertion still
+passed. Calling K is necessary evidence and does not prove which result
+a caller consumes. A source change requires a fresh overlay review.
+The two diagnostic writers, route-name predicate and body decoder have
+direct checks in place of receipts in this set of Rust tests.
+
+### Differential scope
+
+[observed] On both targets Lean approved 3,339 of 5,240 sites. The
+other 1,901 retain their runtime checks. The Wasm binary is 435,339
+bytes. Native optimized, native with address and undefined behavior
+sanitizers, and Pilot each passed 279 cases. The native C and Wasm
+probes replayed those same 279 cases. The oracle checked 408 span
+answers, 32 patch vectors, 32 graph records and 92 writer records.
+The checks refused 104 seeded changes, four in each of 26 files.
+Five unchanged files kept their four results from the pre-change run.
+The 21 new or changed implementations and test sets were swept on
+335a4d45. The final run checks hashes of the sealed inputs.
+
+[observed] The larger generated comparisons ran through the native ABI.
+Counts are comparisons, including several span operations on one string.
+
+| Operation | Comparisons | Coverage detail |
+|---|---:|---|
+| Spans | 5,000,000 | One million strings |
+| Cold patch | 1,000,000 | 294,044 successes and exact first errors otherwise |
+| Deferred boot | 1,000,000 | 282,286 deferred, including both files, paths and SRI |
+| Literal bytes | 1,000,000 | 473 nonfinite values with matching refusal |
+| Single document | 1,000,000 | 232 wrappers |
+| Batches | 1,000,000 | 512 large, 760 published rows, 47 shared |
+| Timers | 1,000,000 | 319,670 proved off |
+| Body decoding | 2,000,000 | Original opcode reader and projected bodies |
+| Route names | 1,000,000 | 676,170 positive |
+| Active and session | 2,000,000 | One million each |
+
+[observed] Number inputs cross the ABI as raw u64 words. The corpus
+includes both zeros, both infinities, a payload NaN, signed subnormals,
+normal boundaries and nested values. The result type is optional text,
+so equality covers the exact bytes or absence. There is no approximate
+floating-point comparison.
+
+[limitation] These direct comparisons exercise private Rust bodies over
+selected provider inputs. The lazy generator supplies eligibility and
+plan projections, and most small documents hit an early return. The
+large cases carry the successful outputs. The graph generator supplies
+small plans and projected callbacks. Neither generator substitutes for
+running the original suites through the real host. The counts do not
+establish whole-file equivalence for any of the four partial rows.
+
+### Language proposals for this pass
+
+#### Sub-RFC A. Borrowed provider calls
+
+[proposal] Allow a checked host function and a borrowed environment
+for one synchronous call. Disallow escape, reentry with loaned edits
+and publication of a partial result. The provider must return status
+and initialized length. Charge each call against the caller's budget.
+Test native and Wasm refusal, short buffers, callback traps and a
+second call after refusal. Measure this against lending a flat snapshot
+once. A snapshot may be cheaper when the same projection is read often.
+The private K function parameter suffices for known local operations.
+
+#### Sub-RFC B. Portable storage for retained rows
+
+[proposal] Give a host a typed owner for a K record arena, scoped to one
+instance and build. An edit requires exclusive access. A borrow prevents
+growth or destruction. Reject stale and wrong-instance handles before
+use and discard unpublished edits on traps. Compare against the current
+caller-owned slices for growth, allocation peaks and hit latency. Prove
+that release invalidates every handle, including after failure. Supplying
+all the collection data behind the handles still requires the providers.
+
+[observed] Explicit edit modes on each parameter avoid LSR0107. A live
+zero-length loan still prevents an edit, so the test uses a separate
+empty array. Moving reusable arenas out of loops and clearing them on
+each batch resolved LSR1005. Splitting cost calculation and closure into
+separate loops passed Lean. A source location on an unproved transition
+would make that diagnosis faster.
+
+### Final section and integrated measurements
+
+[observed] The transaction source assembled for the [section samples](baseline.txt),
+[publication samples](publication.txt) and correctness run had the same
+SHA-256 digest. The eight-pair method and bootstrap above are unchanged.
+The previous comparison remains available to show run-to-run variability.
+Both measurements use the shipping Rust publication path as control.
+
+| Workload | K path / optimized Rust | 95% interval | Repeated Rust median |
+|---|---:|---:|---:|
+| 2,000 longest-script searches | 1.171 | 1.057–1.323 | 0.992 |
+| 1,000 owned cold patches | 1.114 | 1.111–1.125 | 1.000 |
+| Storefront and browser publication | 0.977 | 0.856–1.431 | 1.045 |
+
+[observed] Search against shipping Rust gave 1.100 (0.856–1.585).
+The patch comparison uses shipping Rust. Reusing K scratch and skipping
+owned return conversion gave 1.097 (1.087–1.101). The search has no heap
+workspace. The patch reservation again peaked at 15,246 bytes and the
+largest Rust result had 4,674 bytes of capacity. These last two figures
+measure different things and do not establish total allocation parity.
+
+[observed] Both warmups and 24 timed launches matched on 39 file hashes.
+Median process peak RSS was 58,515,456 bytes for the mixed build and
+59,465,728 for stock Rust. The paired ratio was 0.980 (0.940–0.999).
+The largest observed peaks were 63,471,616 and 60,588,032 bytes. The
+slowest mixed launch took 2.551 seconds, or 4.702 times its Rust pair.
+All samples remain in the result. A repeated Rust control also reached
+1.876 times its pair. Separate medians of elapsed times and the median
+of the paired ratios can move in opposite directions here.
+
+[decision] The new sample does not show a speedup from moving diagnostics.
+Both primary section comparisons favor matched Rust. The publication
+interval includes a substantial regression and the previous run also
+showed one. Keep shipping Rust. Resolve correctness and the provider
+boundaries before any adoption decision. Profile a complete integrated
+build separately and repeat all affected comparisons after optimization.
+
+### Final integration outcome
+
+[observed] The [full run](evidence.json) and the [pre-change control](oracle/before-ownership.json)
+have the same totals, failing names and panic locations. All 23 focused
+library cases, both adoption cases and all seven exact-web-bake cases
+passed. The default command exited 1. Both failing Cargo commands
+returned 101. The [failure excerpts](oracle/failures.txt) include the
+original messages.
+
+| Suite | Passed | Failed | Ignored |
+|---|---:|---:|---:|
+| exact-static-web, 88 targets | 1,041 | 43 | 250 |
+| exact-web-routes-check | 86 | 5 | 21 |
+
+[observed] The 43 web failures span 23 targets. Four first-message
+lines differed from the pre-change run only in the random temporary
+directory. The other 39 were byte-identical. The lead's Rust control
+matches 41 web names and panic sites. The two cold-entry tests reach
+the same missing playwright-core failure at line 185 on the pristine
+local Rust build. The pristine routes control matches all five names,
+panic sites and first messages. The failures remain open.
+
+[observed] The integrated web source at 3185ddd2c0 has an unrelated
+images import collision. The [diagnostic](NOTES.md) identifies a
+one-line change in a scratch copy that restores laser check. No shared
+check or source changed. This is separate from the group's native and
+Wasm verification.
+
+[decision] Keep the two completed files and four partial files at
+rung 2, and the two replayed test files at rung 1. No new row meets
+the complete ownership requirement. No rung 3 or shipping claim.

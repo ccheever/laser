@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+admission.lsrk	9	1	!=	==	refused	5	let frames=(flags&1)!=0
+admission.lsrk	12	1	!=	==	refused	7	if count==0 or (count<2 and (flags&3)!=3): return 0
+admission.lsrk	12	1	or	and	refused	4	if count==0 or (count<2 and (flags&3)!=3): return 0
+admission.lsrk	13	1	depth>63-CL_COMPONENTS_SHARED_DEPTH	false	refused	5	if depth>63-CL_COMPONENTS_SHARED_DEPTH: return 0
+admission.lsrk	15	1	frames and (flags&8)!=0	false	refused	3	if frames and (flags&8)!=0:
+admission.lsrk	15	1	!=	==	refused	3	if frames and (flags&8)!=0:
+admission.lsrk	15	1	frames and (flags&8)!=0	true	refused	2	if frames and (flags&8)!=0:
+admission.lsrk	26	1	!=	==	refused	4	if rows.len%5!=0 or spans.len%2!=0 or expanded.len%2!=0: return 5
+admission.lsrk	28	1	keep.len<n or metrics.len<3	true	refused	3	if keep.len<n or metrics.len<3: return 2
+admission.lsrk	34	1	selected!=0	false	refused	1	if selected!=0:
+admission.lsrk	35	1	!=	==	refused	1	if (rows[p+4]&1)!=0: metrics[2]=1
+admission.lsrk	36	1	!=	==	refused	3	if (rows[p+4]&2)!=0: keep[i]=0
+admission.lsrk	36	1	(rows[p+4]&2)!=0	true	refused	3	if (rows[p+4]&2)!=0: keep[i]=0
+admission.lsrk	44	1	not owners.push(CL_NONE)	true	refused	6	if not owners.push(CL_NONE): return 2
+admission.lsrk	44	1	not	(removed)	refused	5	if not owners.push(CL_NONE): return 2
+admission.lsrk	46	1	owners.len==0	true	refused	2	if owners.len==0: return 0
+admission.lsrk	52	1	span>=owners.len	true	refused	3	if span>=owners.len: continue
+admission.lsrk	54	1	and	or	refused	7	if owner!=CL_NONE and expanded[i*2+1]!=0: keep[owner]=0
+admission.lsrk	54	1	!=	==	refused	5	if owner!=CL_NONE and expanded[i*2+1]!=0: keep[owner]=0
+admission.lsrk	54	1	owner!=CL_NONE and expanded[i*2+1]!=0	true	refused	5	if owner!=CL_NONE and expanded[i*2+1]!=0: keep[owner]=0
+admission.lsrk	63	1	!=	==	refused	7	if sites.len%3!=0: return 5
+admission.lsrk	65	1	dst.len<=n	false	refused	2	if dst.len<=n: return 2
+admission.lsrk	67	1	(flags&3)==3	false	refused	3	if (flags&3)==3: minimum=1
+admission.lsrk	71	1	<	<=	refused	0	for i in 0..<n:
+admission.lsrk	72	1	not unique.push(4)	false	refused	7	if not unique.push(4): return 2
+admission.lsrk	76	1	>	>=	refused	2	if span>=n or (key>3 and key!=CL_NONE): return 5
+admission.lsrk	77	1	and	or	refused	6	if (flags&1)!=0 and sites[3*i+2]!=0: minimum=1
+admission.lsrk	77	1	(flags&1)!=0 and sites[3*i+2]!=0	true	refused	3	if (flags&1)!=0 and sites[3*i+2]!=0: minimum=1
+admission.lsrk	79	1	prior==4	true	refused	5	if prior==4:
+admission.lsrk	84	1	!=	==	refused	6	if (key&1)!=0 and (flags&4)==0: continue
+admission.lsrk	84	1	(key&1)!=0 and (flags&4)==0	true	refused	5	if (key&1)!=0 and (flags&4)==0: continue
+admission.lsrk	90	1	<	<=	refused	1	for key in 0..<4:
+admission.lsrk	91	1	count[key]<minimum or clean[key]<minimum	false	refused	4	if count[key]<minimum or clean[key]<minimum: continue
+admission.lsrk	91	1	or	and	refused	3	if count[key]<minimum or clean[key]<minimum: continue
+admission.lsrk	94	1	count[other]>count[key] or (count[other]==count[key] and other<key)	true	refused	8	if count[other]>count[key] or (count[other]==count[key] and other<key): rank+=1
+admission.lsrk	94	1	count[other]>count[key] or (count[other]==count[key] and other<key)	false	refused	5	if count[other]>count[key] or (count[other]==count[key] and other<key): rank+=1
+admission.lsrk	94	1	or	and	refused	3	if count[other]>count[key] or (count[other]==count[key] and other<key): rank+=1
+admission.lsrk	95	1	rank<2	false	refused	7	if rank<2: mask=mask|(1<<key)
+admission.lsrk	100	1	key<4 and (mask&(1<<key))!=0	true	refused	2	if key<4 and (mask&(1<<key))!=0: dst[i+1]=key
+admission.lsrk	100	1	<	<=	SURVIVED	3	if key<4 and (mask&(1<<key))!=0: dst[i+1]=key

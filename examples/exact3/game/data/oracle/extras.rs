@@ -248,8 +248,36 @@ fn conversion(
     fault: CodecFault,
 ) {
     let mut w = Writer::new();
-    w.bytes(&shape_bytes(a));
-    w.bytes(&shape_bytes(b));
+    conversion_into(&mut w, (a, b), a, b, src, holes, mode, cap, fault);
+    emit("convert", w)
+}
+// A declaration held in memory may repeat a tag, which no saved schema
+// can carry. Its bytes are written with placeholder tags and a list of
+// (node, tag) patches that the replay applies after decoding.
+fn dup_conversion(enc: &Shape, s: &Shape, patches: &[(u32, u32)], src: &[u8], holes: &[Hole], mode: u32) {
+    let mut w = Writer::new();
+    w.len(patches.len());
+    for (node, tag) in patches {
+        w.u32(*node);
+        w.u32(*tag);
+    }
+    conversion_into(&mut w, (enc, enc), s, s, src, holes, mode, u32::MAX, CodecFault::None);
+    emit("dupconvert", w)
+}
+#[allow(clippy::too_many_arguments)]
+fn conversion_into(
+    w: &mut Writer,
+    enc: (&Shape, &Shape),
+    a: &Shape,
+    b: &Shape,
+    src: &[u8],
+    holes: &[Hole],
+    mode: u32,
+    cap: u32,
+    fault: CodecFault,
+) {
+    w.bytes(&shape_bytes(enc.0));
+    w.bytes(&shape_bytes(enc.1));
     w.bytes(src);
     w.section(|w| defaults(w, b, None));
     w.u32(mode);
@@ -281,7 +309,7 @@ fn conversion(
     } else {
         a.locate(&mut r, holes, mode == 2, &mut placed)
     };
-    outcome(&mut w, v.err(), r.position());
+    outcome(w, v.err(), r.position());
     w.u64(r.steps());
     w.bytes(out.as_bytes());
     w.len(placed.len());
@@ -292,7 +320,6 @@ fn conversion(
         w.len(p.end);
         w.bytes(&shape_bytes(p.shape));
     }
-    emit("convert", w)
 }
 pub fn conversions() {
     use CodecFault::None as good;
@@ -352,6 +379,21 @@ pub fn conversions() {
     // Classification refuses a dropped field before any field is read,
     // so truncated input after it still reports the dropped tag.
     conversion(&a, &retire(&kept, &[]), &[3, 5], &[], 0, u32::MAX, good);
+    // Duplicate tags in a declaration held in memory, in every mode, and
+    // a refusal after them.
+    let dup = rec(&[(3, U8), (3, U8), (4, Bool)]);
+    let placeholder = rec(&[(3, U8), (9, U8), (4, Bool)]);
+    for mode in [0, 1, 2] {
+        for data in [&[1u8, 2, 1][..], &[1, 2, 7]] {
+            for holes in [&[(&[3][..], 5)][..], &[]] {
+                dup_conversion(&placeholder, &dup, &[(2, 3)], data, holes, mode);
+            }
+        }
+    }
+    // Reordered with an added field that has no default: the parts
+    // written before the refusal stay written.
+    let added = rec(&[(3, Bool), (0, U8), (7, U16), (4, U8)]);
+    conversion(&a, &added, &[3, 5, 6, 1], &[(&[3], 8)], 0, u32::MAX, good);
     let turned = rec(&[(3, Bool), (7, U16)]);
     conversion(&a, &retire(&turned, &[4]), &[3, 5, 6, 1], &[(&[7], 5)], 0, u32::MAX, good);
     let nested = rec(&[(1, a.clone()), (2, retire(&kept, &[4]))]);
@@ -388,6 +430,15 @@ pub fn conversions() {
         conversion(&e1, &e2, src, &[], 0, u32::MAX, good);
         conversion(&e1, &e1, src, &[(&[2, 6], 3)], 1, u32::MAX, good);
     }
+    // A saved variant the current enum dropped is refused by the
+    // current declaration; the variant it kept converts.
+    let mut kept = e1.clone();
+    if let Enum(e) = &mut kept {
+        e.variants.remove(0);
+    }
+    for src in [&[1u8, 0, 0, 0][..], &[2, 0, 0, 0, 9, 1, 2]] {
+        conversion(&e1, &kept, src, &[], 0, u32::MAX, good);
+    }
     // Holes under zero-width items take the counted fast path.
     let z = Seq(Box::new(rec(&[])), Cap::NONE);
     for mode in [0, 1, 2] {
@@ -401,7 +452,7 @@ pub fn conversions() {
     conversion(&s, &s, &[2, 0, 0, 0, 9, 8], &[(&[0], 1), (&[1], 2)], 0, u32::MAX, good);
 }
 
-fn describe(s: &Shape, w: &mut Writer, name: &str) {
+pub fn describe(s: &Shape, w: &mut Writer, name: &str) {
     w.str(name);
     match s {
         Shape::Seq(x, _) | Shape::Array(x, _) | Shape::Option(x) => describe(x, w, ""),
@@ -422,6 +473,11 @@ fn describe(s: &Shape, w: &mut Writer, name: &str) {
     }
 }
 fn view(s: &Shape, a: &[u8], b: &[u8]) {
+    view_in("view", s, a, b)
+}
+// Float diagnostics form their own family, so the control selection
+// does not shift when cases are added to views().
+fn view_in(family: &str, s: &Shape, a: &[u8], b: &[u8]) {
     let mut w = Writer::new();
     w.bytes(&shape_bytes(s));
     w.section(|w| describe(s, w, ""));
@@ -447,7 +503,7 @@ fn view(s: &Shape, a: &[u8], b: &[u8]) {
         w.str(&a);
         w.str(&b);
     }
-    emit("view", w)
+    emit(family, w)
 }
 pub fn views() {
     for s in [
@@ -493,14 +549,6 @@ pub fn views() {
     ] {
         view(&cur, &a, b)
     }
-    // A failed leaf followed by a field that fails differently: the
-    // first refusal and its position must stand.
-    for (first, a) in [
-        (Shape::Str(Cap::NONE), &[1u8, 0, 0, 0, 255, 5][..]),
-        (Shape::U32, &[5][..]),
-    ] {
-        view(&rec(&[(1, first), (2, Shape::Bool)]), a, &[0, 0, 0, 0, 0]);
-    }
     let en = Shape::Enum(Enum {
         id: 5,
         name: "",
@@ -535,6 +583,39 @@ pub fn views() {
         view(&en, &[2, 0, 0, 0, 3, 5], &b)
     }
     view(&Shape::Array(Box::new(rec(&[])), 100), &[], &[]);
+    // A failed leaf followed by a field that fails differently: the
+    // first refusal and its position must stand.
+    for (first, a) in [
+        (Shape::Str(Cap::NONE), &[1u8, 0, 0, 0, 255, 5][..]),
+        (Shape::U32, &[5][..]),
+    ] {
+        view(&rec(&[(1, first), (2, Shape::Bool)]), a, &[0, 0, 0, 0, 0]);
+    }
+    // The hollow budget is the input length, charged across containers:
+    // at it and just past it, alone and summed over two lists.
+    let empty = Shape::Seq(Box::new(rec(&[])), Cap::NONE);
+    for count in [4u32, 5] {
+        view(&empty, &count.to_le_bytes(), &count.to_le_bytes());
+    }
+    let two = rec(&[(1, empty.clone()), (2, empty.clone())]);
+    for (x, y) in [(4u32, 4u32), (5, 3), (5, 4)] {
+        let mut a = x.to_le_bytes().to_vec();
+        a.extend(y.to_le_bytes());
+        view(&two, &a, &a);
+    }
+    // A Seq count is checked against the bytes first, so arrays meet
+    // the budget: at it, past it, and summed over two arrays.
+    let none = rec(&[]);
+    for n in [4u32, 5] {
+        view(&Shape::Array(Box::new(none.clone()), n), &[9; 4], &[9; 4]);
+    }
+    let pair = rec(&[
+        (1, Shape::Array(Box::new(none.clone()), 3)),
+        (2, Shape::Array(Box::new(none), 3)),
+    ]);
+    for len in [4usize, 6] {
+        view(&pair, &vec![9; len], &vec![9; len]);
+    }
     // Caller-supplied paths may step past a leaf or into repeated items.
     let named = |fields: &[(u32, &'static str, Shape)]| {
         let mut s = rec(&fields.iter().map(|(t, _, s)| (*t, s.clone())).collect::<Vec<_>>());
@@ -776,7 +857,8 @@ pub fn debug_cases() {
         "\u{10ffff}",
         "\\\"'\t\r\n\0",
     ] {
-        view(
+        view_in(
+            "debugview",
             &Str(Cap::NONE),
             &encode(&a.to_owned()),
             &encode(&"hello".to_owned()),
@@ -797,7 +879,7 @@ pub fn debug_cases() {
         1e16f32.to_bits(),
         1.25f32.to_bits(),
     ] {
-        view(&F32, &bits.to_le_bytes(), &1f32.to_le_bytes());
+        view_in("debugview", &F32, &bits.to_le_bytes(), &1f32.to_le_bytes());
     }
     for bits in [
         0,
@@ -814,7 +896,7 @@ pub fn debug_cases() {
         1e16f64.to_bits(),
         (-0.125f64).to_bits(),
     ] {
-        view(&F64, &bits.to_le_bytes(), &1f64.to_le_bytes());
+        view_in("debugview", &F64, &bits.to_le_bytes(), &1f64.to_le_bytes());
     }
 }
 
@@ -956,16 +1038,28 @@ pub fn messages() {
     use refusal::*;
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));
-    for id in [10, 11, 1201, 1202, 1203, 1204, 1205] {
+    // (id, min bits, max bits): the clamp messages print both bounds.
+    let cases: [(u32, u64, u64); 9] = [
+        (10, 1f32.to_bits() as u64, (-1f32).to_bits() as u64),
+        (11, f64::NAN.to_bits(), 1f64.to_bits()),
+        (1201, 42, 0),
+        (1202, 42, 0),
+        (1203, 0, 0),
+        (1204, 0, 0),
+        (1205, 0, 0),
+        (10, 2.5f32.to_bits() as u64, 1.5f32.to_bits() as u64),
+        (11, 1e-7f64.to_bits(), (-2.5e20f64).to_bits()),
+    ];
+    for (id, a, b) in cases {
         let err = std::panic::catch_unwind(|| match id {
             10 => {
-                clamp_f32(0., 1., -1.);
+                clamp_f32(0., f32::from_bits(a as u32), f32::from_bits(b as u32));
             }
             11 => {
-                clamp_f64(0., f64::NAN, 1.);
+                clamp_f64(0., f64::from_bits(a), f64::from_bits(b));
             }
-            1201 => column_mismatch(42),
-            1202 => column_missing(42),
+            1201 => column_mismatch(a as u32),
+            1202 => column_missing(a as u32),
             1203 => fallback_captured("é"),
             1204 => fallback_populated("é"),
             _ => mixed_page(),
@@ -978,6 +1072,8 @@ pub fn messages() {
             .unwrap();
         let mut w = Writer::new();
         w.u32(id);
+        w.u64(a);
+        w.u64(b);
         w.str(msg);
         emit("messages", w)
     }
@@ -1120,7 +1216,7 @@ impl Gen {
 
 // The overlay's node layout: eight words per node in preorder, a variant
 // node before its fields. Retired tags are keyed by their current node.
-fn retired_pairs(s: &Shape, out: &mut Vec<(u64, u32)>, next: &mut u64) {
+pub fn retired_pairs(s: &Shape, out: &mut Vec<(u64, u32)>, next: &mut u64) {
     let at = 8 * *next;
     *next += 1;
     match s {

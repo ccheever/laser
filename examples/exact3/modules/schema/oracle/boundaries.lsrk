@@ -149,9 +149,9 @@ pub fn test_ms_limit_toml_decode() -> bool:
   let v=b"x=9223372036854775808"
   if ms_module_schema_from_toml(s: b"\xff", edit work: work.as_mut_slice(), edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice())!=-2: return false
   if ms_module_schema_from_toml(s: v, edit work: work.as_mut_slice().take_mut(v.len-1), edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
-  if ms_module_schema_from_toml(s: v, edit work: work.as_mut_slice(), edit tape: tape.as_mut_slice().take_mut(25), edit dst: dst.as_mut_slice())!=-1: return false
+  if ms_module_schema_from_toml(s: v, edit work: work.as_mut_slice(), edit tape: tape.as_mut_slice().take_mut(31), edit dst: dst.as_mut_slice())!=-1: return false
   if ms_module_schema_from_toml(s: v, edit work: work.as_mut_slice(), edit tape: tape.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(v.len-1))!=-1: return false
-  return ms_module_schema_from_toml(s: v, edit work: work.as_mut_slice().take_mut(v.len), edit tape: tape.as_mut_slice().take_mut(26), edit dst: dst.as_mut_slice()) < -2
+  return ms_module_schema_from_toml(s: v, edit work: work.as_mut_slice().take_mut(v.len), edit tape: tape.as_mut_slice().take_mut(32), edit dst: dst.as_mut_slice()) < -2
 
 @export_abi
 pub fn test_ms_limit_toml() -> bool:
@@ -207,3 +207,60 @@ pub fn test_ms_limit_publication_stack() -> bool:
     if depth==159 and written!=2880: return false
     if depth==160 and written!=-2: return false
   return true
+
+// An empty shape cache and a final empty defaults list.
+@export_abi
+pub fn test_ms_limit_imports() -> bool:
+  facets no_gc, fuel
+  let node=b"\x6b\x00\x00\x00\x07\x5c\x00\x00\x00\x1b\x08\x00\x00\x00\x01\x6c\x6f\x63\x61\x6c\x2f\x61\x09\x00\x00\x00\x64\x01\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x31\x01\x00\x00\x00\x01\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06"
+  var cache: FixedArray[u8,8]=fixed_new()
+  var dst: FixedArray[u8,1024]=fixed_new()
+  var n: u32=0
+  if not ms_pack_unit(s: node, cache: cache.as_slice(), node: 0, edit dst: dst.as_mut_slice(), edit n:): return false
+  let size=n
+  n=0
+  if ms_pack_unit(s: node, cache: cache.as_slice(), node: 0, edit dst: dst.as_mut_slice().take_mut(size-1), edit n:): return false
+  n=0
+  return ms_pack_unit(s: node, cache: cache.as_slice(), node: 0, edit dst: dst.as_mut_slice().take_mut(size), edit n:) and n==size
+
+// Also compiled as an independent sibling importing only the shared module.
+@export_abi
+pub fn test_ms_limit_module_schema() -> bool:
+  facets no_gc, fuel
+  let schema=b"\x5c\x00\x00\x00\x1b\x08\x00\x00\x00\x01\x6c\x6f\x63\x61\x6c\x2f\x61\x09\x00\x00\x00\x64\x01\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x31\x01\x00\x00\x00\x01\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06"
+  let source=b"\x6b\x00\x00\x00\x07\x5c\x00\x00\x00\x1b\x08\x00\x00\x00\x01\x6c\x6f\x63\x61\x6c\x2f\x61\x09\x00\x00\x00\x64\x01\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x31\x01\x00\x00\x00\x01\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06"
+  let other=b"\x61\x00\x00\x00\x1b\x0d\x00\x00\x00\x01\x6c\x6f\x63\x61\x6c\x2f\x6c\x6f\x6e\x67\x65\x72\x09\x00\x00\x00\x64\x01\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x01\x31\x01\x00\x00\x00\x01\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06\x01\x00\x00\x00\x06"
+  var dst: FixedArray[u8,256]=fixed_new()
+  let original=schema_lease(s: schema, shape: 27)
+  if original.schema!=0 or original.end!=schema.len or original.schema_end!=schema.len: return false
+  if schema_lease_field(s: schema, lease: original, index: 0)!=5: return false
+  if schema_lease_field(s: schema, lease: original, index: 14)!=schema.len-5: return false
+  if schema_lease_field(s: schema, lease: original, index: 15)!=4294967295: return false
+  if schema_lease(s: schema, shape: 42).end!=0: return false
+  if schema_lease(s: source, shape: 27).end!=0: return false
+  if schema_lease(s: source, shape: 40).end!=0: return false
+  if schema_lease(s: source.take(0), shape: 41).end!=0: return false
+  for i in 0..<source.len:
+    if schema_lease(s: source.take(i), shape: 42).end!=0: return false
+    dst[i]=source[i]
+  dst[9]=26
+  if schema_lease(s: dst.as_slice().take(source.len), shape: 41).end!=0: return false
+  dst[9]=27
+  dst[14]=6
+  if schema_lease(s: dst.as_slice().take(source.len), shape: 41).end!=0: return false
+  let local=schema_lease(s: source, shape: 42)
+  if local.origins!=source.len-10 or local.defaults!=source.len-5 or local.uses!=4294967295: return false
+  var node=schema_lease(s: source, shape: 41)
+  if node.uses!=local.origins or node.origins!=4294967295 or node.defaults!=local.defaults: return false
+  let size=other.len+15
+  if schema_lease_replace(s: source, lease: node, replacement: other, edit dst: dst.as_mut_slice().take_mut(size-1))!=-1: return false
+  if schema_lease_replace(s: source, lease: node, replacement: other, edit dst: dst.as_mut_slice().take_mut(size))!=as_i64(size): return false
+  let moved=schema_lease(s: dst.as_slice().take(size), shape: 41)
+  if moved.end!=size or moved.uses!=size-10 or moved.defaults!=size-5: return false
+  if not dst.as_slice().eq_at(15,b"local/longer"): return false
+  if schema_lease_replace(s: source, lease: node, replacement: source, edit dst: dst.as_mut_slice())!=-2: return false
+  node.schema=4294967295
+  if schema_lease_field(s: source, lease: node, index: 0)!=4294967295: return false
+  if schema_lease_replace(s: source, lease: node, replacement: schema, edit dst: dst.as_mut_slice())!=-2: return false
+  if schema_lease_replace(s: schema, lease: original, replacement: other, edit dst: dst.as_mut_slice())!=as_i64(other.len): return false
+  return dst.as_slice().eq_at(10,b"local/longer")

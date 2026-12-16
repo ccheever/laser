@@ -199,6 +199,33 @@ origin.lsrk	105	1	present and optional.len>0	false	refused	if present and option
 origin.lsrk	118	1	present	true	refused	if present: p=oa_param(key: b"nonce", value: optional, sep: 38, edit dst:, start: p)
 origin.lsrk	121	1	at<extra.len	false	refused	while at<extra.len:
 origin.lsrk	123	1	oa_reserved(key)	false	refused	if oa_reserved(key): return -3-index
+reply.lsrk	6	3	0	1	refused	var p=oa_append(edit dst:, p: 0, value: b"{\x22accessToken\x22:")
+reply.lsrk	7	1	p>dst.len	true	refused	if p>dst.len: return -1
+reply.lsrk	7	1	p>dst.len	false	refused	if p>dst.len: return -1
+reply.lsrk	7	1	>	>=	refused	if p>dst.len: return -1
+reply.lsrk	7	2	-	+	refused	if p>dst.len: return -1
+reply.lsrk	7	3	1	2	refused	if p>dst.len: return -1
+reply.lsrk	7	3	1	0	refused	if p>dst.len: return -1
+reply.lsrk	9	1	quoted<0	false	refused	if quoted<0: return quoted
+reply.lsrk	9	1	<	<=	SURVIVED	if quoted<0: return quoted
+reply.lsrk	9	1	quoted<0	true	refused	if quoted<0: return quoted
+reply.lsrk	9	3	0	1	SURVIVED	if quoted<0: return quoted
+reply.lsrk	10	2	+	-	refused	p=oa_append(edit dst:, p: p+as_u32(quoted), value: b",\x22expiresAtSecs\x22:")
+reply.lsrk	11	1	>	>=	SURVIVED	if p>dst.len: return -1
+reply.lsrk	11	1	p>dst.len	false	refused	if p>dst.len: return -1
+reply.lsrk	11	1	p>dst.len	true	refused	if p>dst.len: return -1
+reply.lsrk	11	2	-	+	refused	if p>dst.len: return -1
+reply.lsrk	11	3	1	2	refused	if p>dst.len: return -1
+reply.lsrk	11	3	1	0	refused	if p>dst.len: return -1
+reply.lsrk	12	1	true	false	refused	let digits=base_digits(bits: as_u64(expires), is_signed: true, edit dst: dst.tail_mut(p))
+reply.lsrk	13	1	digits<0	false	refused	if digits<0: return -1
+reply.lsrk	13	1	digits<0	true	refused	if digits<0: return -1
+reply.lsrk	13	1	<	<=	SURVIVED	if digits<0: return -1
+reply.lsrk	13	2	-	+	refused	if digits<0: return -1
+reply.lsrk	13	3	0	1	SURVIVED	if digits<0: return -1
+reply.lsrk	13	3	1	0	refused	if digits<0: return -1
+reply.lsrk	13	3	1	2	refused	if digits<0: return -1
+reply.lsrk	14	2	+	-	refused	return oa_size(oa_append(edit dst:, p: p+as_u32(digits), value: b"}"))
 table.lsrk	9	1	op==8	false	refused	if op==8: return 0
 table.lsrk	17	1	old.len-at<4	true	refused	if old.len-at<4: return -2
 table.lsrk	24	1	m>old.len-data-4	true	refused	if m>old.len-data-4: return -2

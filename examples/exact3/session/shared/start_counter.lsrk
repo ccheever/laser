@@ -1,0 +1,24 @@
+// Allocate once per observer. Every cloned observer names the same
+// mutable cell. The actor or a host lock serializes shared access.
+pub record SesStartCounter:
+	enabled: u32
+	narrow: u32
+	value: u64
+
+pub fn ses_counter_new(counting, narrow: bool) -> SesStartCounter:
+	var c=SesStartCounter(enabled: 0,narrow: 0,value: 0)
+	if counting: c.enabled=1
+	if narrow: c.narrow=1
+	return c
+
+pub fn ses_counter_commit(edit c: SesStartCounter, started: bool) -> bool:
+	if not started or c.enabled==0: return false
+	if c.value==18446744073709551615 or (c.narrow==1 and c.value==4294967295):
+		c.value=0
+	else:
+		c.value+=1
+	return true
+
+pub fn ses_counter_read(c: SesStartCounter) -> u64:
+	requires c.enabled==1
+	return c.value

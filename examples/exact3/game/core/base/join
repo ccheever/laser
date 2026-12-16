@@ -1,6 +1,8 @@
 types.lsrk
-vendor/game/data/text.lsrk
-vendor/game/data/digest.lsrk
+vendor/game/data/current/primitives.lsrk
+vendor/game/data/current/sip.lsrk
+vendor/game/data/current/text.lsrk
+vendor/game/data/current/digest.lsrk
 base/chance.lsrk
 base/world_chance.lsrk
 base/lz.lsrk

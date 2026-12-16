@@ -30,13 +30,49 @@ fn main() {
     }
     paths.sort();
     if let Some(file) = std::env::args_os().nth(1) {
-        paths.retain(|p| p.as_os_str() == file);
+        if file == "conditional" {
+            paths = vec![PathBuf::from("../conditional/app.contract")];
+        } else {
+            paths.retain(|p| p.as_os_str() == file);
+        }
         assert_eq!(paths.len(), 1);
     }
     let mut out = io::BufWriter::new(io::stdout().lock());
     for relative in paths {
         frame(&mut out, "file", relative.to_str().unwrap().as_bytes());
         let path = std::env::current_dir().unwrap().join(relative);
+        if path.ends_with("apps/hello/app.contract") {
+            use contract_lower::CaptureSites;
+            let supplied = std::fs::read_to_string(&path)
+                .unwrap()
+                .replace("Hello", "Observed");
+            for capture in [
+                CaptureSites::None,
+                CaptureSites::Mapped,
+                CaptureSites::Selection,
+            ] {
+                let disk = contract::SourceMap::compile_path_capturing(&path, capture);
+                let observed =
+                    contract::SourceMap::compile_path_source_capturing(&path, &supplied, capture);
+                let refused = contract::SourceMap::compile_path_source_capturing(
+                    &path,
+                    "component ?",
+                    capture,
+                );
+                for run in [disk, observed, refused] {
+                    match run {
+                        Ok((plan, map)) => {
+                            let bytes = plan.encode();
+                            frame(&mut out, "capture", &bytes);
+                            if let Some(map) = map {
+                                frame(&mut out, "captured-map", map.json(&bytes).as_bytes())
+                            }
+                        }
+                        Err(e) => frame(&mut out, "capture-error", format!("{e:?}").as_bytes()),
+                    }
+                }
+            }
+        }
         let (plan, map) = match contract::compile_path_mapped(&path) {
             Ok(pair) => pair,
             Err(e) if e.id == "lower-collection-port" => {
@@ -56,6 +92,28 @@ fn main() {
         let bytes = plan.encode();
         let root = path.parent().unwrap();
         frame(&mut out, "plan", &bytes);
+        for graph in [map.source_graph(), map.publication_graph()] {
+            frame(&mut out, "graph", format!("{graph:?}").as_bytes());
+        }
+        for local in [false, true] {
+            let published = map
+                .publication_declarations(&plan, local, false)
+                .map(|v| v.map(|p| (p.text, p.replay, p.widget_sources.map(|w| w.encode()))));
+            frame(&mut out, "publication", format!("{published:?}").as_bytes());
+        }
+        if path.ends_with("apps/hello/app.contract") {
+            let mut copy = map.clone();
+            for from in [root.join("no-such-capture"), root.to_path_buf()] {
+                let moved = copy.relocate_sources(&from, Path::new("/restored"));
+                let paths = copy.compiled_sources().map(|(p, _)| p).collect::<Vec<_>>();
+                let original = map.compiled_sources().map(|(p, _)| p).collect::<Vec<_>>();
+                frame(
+                    &mut out,
+                    "relocated",
+                    format!("{moved:?} {paths:?} {original:?}").as_bytes(),
+                );
+            }
+        }
         let revision =
             contract::contract_revision([("entry", path.file_name().unwrap().to_str().unwrap())]);
         frame(
@@ -97,6 +155,11 @@ fn main() {
         let rows = (0..plan.nodes.len())
             .map(|node| map.style_rows(node).map(|r| r as u32).collect::<Vec<_>>())
             .collect::<Vec<_>>();
+        let authored = (0..plan.nodes.len())
+            .flat_map(|node| map.style_rows(node).map(move |style| (node, style)))
+            .map(|(node, style)| map.written_style(node, style).map(|w| (&w.name, w.span)))
+            .collect::<Vec<_>>();
+        frame(&mut out, "authored", format!("{authored:?}").as_bytes());
         frame(&mut out, "styles", format!("{rows:?}").as_bytes());
         let counts = (
             map.captures_callers(),

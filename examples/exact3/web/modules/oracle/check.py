@@ -80,6 +80,9 @@ def main():
     stats["audit"]=audit(body)
     run(laser,"check",src)
     stats['sha256']=hashlib.sha256(body.encode()).hexdigest()
+    stats['dependencies']={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
+                           for p in sorted([P('../types.lsrk'),P('../sanitize/sanitize.lsrk'),
+                               *P('vendor/base').glob('*/*.lsrk'),*P('vendor/contract').glob('*.lsrk')])}
     if mode not in ['k','test','recheck','message-bench']:
         stats['rustc']=run('rustc','--version').strip()
         harvest()
@@ -126,7 +129,7 @@ def main():
             assert previous[field]==stats[field],field
         stats['rung2']['private']=P('oracle/private.lsrk').read_text().count('pub fn test_')
         stats['rung2']['vectors']=result['passed']-stats['rung2']['private']
-        stats['sample_sha256']=hashlib.sha256(P('mutation-results.tsv').read_bytes()).hexdigest()
+        stats['sample_sha256']=hashlib.sha256(P('oracle/initial-mutations.tsv').read_bytes()).hexdigest()
         results=recheck(tmp)
         stats['rung2']['recheck']=results
         P('oracle/recheck.json').write_text(json.dumps(stats,indent=2)+'\n')

@@ -8,6 +8,17 @@ import shutil
 import subprocess
 import tempfile
 
+def summarize(stage):
+    failed=[]
+    for label in ("root","dependent","hatch","browser_files"):
+        result=stage[label]
+        if "output" in result:
+            result["output"]=result["output"].replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
+        if result["exit"] or not result["passed"]:
+            failed.append(label)
+    if failed:
+        raise RuntimeError("Failed mixed test batches: "+", ".join(failed))
+
 def mixed(run, work, report):
     rust = Path(os.environ["RUST_TREE"])
     stage = report["mixed"] = dict(commands=[], replaced=["escape","record_region_link"])
@@ -64,8 +75,8 @@ def mixed(run, work, report):
                 result[key]=sum(int(t[i]) for t in tests)
             print(label,rc,result["passed"],result["failed"],result["ignored"],flush=True)
             if rc or not result["passed"]:
-                result["output"]=text[-2400:].replace(str(tree),"$COPY").replace(str(work),"$TMPDIR")
+                result["output"]=text[-2400:].replace(str(tree),"$COPY").replace(str(work),"$TMPDIR").replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
                 if not tests: raise RuntimeError(result["output"])
-        assert all(not stage[name]["exit"] and stage[name]["passed"] for name,_ in cases)
+        summarize(stage)
         for label in ("root","dependent"):
             assert stage[label]["tests_calling"].get("escape")

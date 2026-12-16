@@ -15,7 +15,7 @@ evaluator={
 }
 core=['vendor/core_eval/'+name+'.lsrk' for name in evaluator]
 lower=['vendor/lower/bytes.lsrk','vendor/lower/asserts.lsrk']
-modules=pages+lower+numbers+core+['vnext.lsrk','assert_scenarios.lsrk','previews.lsrk','why.lsrk','snapshots.lsrk','page_errors.lsrk','page_pass.lsrk','assert_flow.lsrk','turns.lsrk','matches.lsrk','payloads.lsrk','links.lsrk']
+modules=pages+lower+numbers+core+['vnext.lsrk','assert_scenarios.lsrk','previews.lsrk','why.lsrk','snapshots.lsrk','page_errors.lsrk','page_pass.lsrk','assert_flow.lsrk','turns.lsrk','matches.lsrk','payloads.lsrk','links.lsrk','leases.lsrk','seams.lsrk']
 
 def join(directory,selected=None):
     def tabs(m):
@@ -34,3 +34,10 @@ def join(directory,selected=None):
         src.append(re.sub('^ +',tabs,text,flags=re.M))
     whole='\n'.join(src)
     return '\n'.join([x for x in whole.splitlines() if x.startswith('from ')]+[x for x in whole.splitlines() if not x.startswith('from ')])+'\n'
+
+def stage_shared(root,work):
+    import shutil
+    shared=root.parent/'shared'
+    shutil.copyfile(root.parent/'shared.lsrk',work/'shared.lsrk')
+    for name in ('diagnostics','scenario','scenario_scope','pure_scope','pure_cache','source_table','context'):
+        shutil.copyfile(shared/(name+'.lsrk'),work/(name+'.lsrk'))

@@ -1,6 +1,5 @@
 log.lsrk	if sr32(b: b, p: start+4)!=~length or length>limit-at-32: return 0	if false: return 0
 log.lsrk	probe.flushed<probe.num and	probe.flushed<=probe.num and
-run.lsrk	if last>bound: return SR_SEQUENCE	if false: return SR_SEQUENCE
 heads.lsrk	if frozen>=sr32(b: b, p: p+96): return 0	if false: return 0
 heads.lsrk	if (sr32(b: b, p: p+52)&2)!=0 and sr64(b: b, p: p+176)==durable:	if (sr32(b: b, p: p+52)&2)!=0 or sr64(b: b, p: p+176)==durable:
 native.lsrk	if n>SR_EXTENT or from>as_u64(n) or (until!=SR_NONE and until>n): return SR_SEQUENCE	if false: return SR_SEQUENCE
@@ -11,3 +10,26 @@ parts.lsrk	if sr32(b: b, p: page+4092)!=t.sum or not sr_sealed(b: b, p: page, en
 parts.lsrk	if not last or n!=a.rows or dead!=a.deletes: return SR_FOOTER	if false: return SR_FOOTER
 parts.lsrk	if sr_crc(b: b, p: r.value, end: r.value+length, poly: SR_C)!=sum: return SR_BLOCK	if sr_crc(b: b, p: r.value, end: r.value+length, poly: SR_C)==sum: return SR_BLOCK
 walk.lsrk	if from>=as_u64(input.len): result[0]=from	if false: result[0]=from
+selector.lsrk	if sr_word(b: b,p: 16)!=lo or sr_word(b: b,p: 24)!=hi: return false	if sr_word(b: b,p: 16)!=lo and sr_word(b: b,p: 24)!=hi: return false
+selector.lsrk	if sr_word(b: b,p: 16)!=lo or sr_word(b: b,p: 24)!=hi: return false	if false: return false
+core.lsrk	if end-p<6: return 0	if false: return 0
+parts.lsrk	if total!=a.values or named!=a.named: return SR_FOOTER	if false: return SR_FOOTER
+parts.lsrk	if old.id<=r.id: break	if old.id>=r.id: break
+directory.lsrk	if name.len>=40 and name.eq_at(32,b".stage/"): p=38	if name.len>=40 and name.eq_at(32,b".stage/"): p=39
+run.lsrk	if not sr_footer(b: b, base: base, size: f.size, stated: stated, oldest: oldest): return SR_FOOTER	if false: return SR_FOOTER
+parts.lsrk	if sr64(b: b, p: p+a.size-12)>commit: return SR_SEQUENCE	if false: return SR_SEQUENCE
+directory.lsrk	if b.len-p<16 or sr_word(b: b, p: p)!=SR_MAGIC: return false	if b.len-p<16 and sr_word(b: b, p: p)!=SR_MAGIC: return false
+directory.lsrk	if version<2 or version>4: return false	if version<=2 or version>4: return false
+directory.lsrk	if i*4096>=b.len: return false	if i*4096>=b.len: return true
+directory.lsrk	if name.len<34: return false	if name.len<=34: return false
+directory.lsrk	if (c<48 or c>57) and (c<97 or c>102): return false	if (c<48 or c>57) and (c<97 or c>102): return true
+directory.lsrk	if old.kind==f.kind and old.id==f.id:	if old.kind!=f.kind and old.id==f.id:
+directory.lsrk	if prev.id<=f.id: break	if false: break
+directory.lsrk	if m==16 and name.eq_at(0,b"store.sqlite-new") and n>=72:	if m==16 or name.eq_at(0,b"store.sqlite-new") and n>=72:
+directory.lsrk	if x!=names.len or y!=input.len: return SR_INVALID	if false: return SR_INVALID
+heads.lsrk	if n>136: return false	if n>=136: return false
+run.lsrk	if begin==top: return SR_INDEX	if false: return SR_INDEX
+run.lsrk	if off>as_u64(high-base) or size<minimum or	if off>as_u64(high-base) and size<minimum or
+run.lsrk	or size<minimum or size>maximum: return SR_INDEX	or size<minimum and size>maximum: return SR_INDEX
+run.lsrk	if block.size>4096: return SR_BLOCK	if block.size>=4096: return SR_BLOCK
+run.lsrk	return index<=size-56 and root>=4	return index<size-56 and root>=4

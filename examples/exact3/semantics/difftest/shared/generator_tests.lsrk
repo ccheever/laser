@@ -1,0 +1,396 @@
+from "shared.lsrk" import DtSize
+from "generator.lsrk" import dt_size_row_add, dt_size_row_find, dt_size_row_set, dt_size_row_default, DtGenState, dt_gen_row_add, dt_gen_row_find, dt_gen_row_set, DtGenTy, dt_gen_ty_add, dt_gen_ty_find, dt_gen_ty_set, dt_gen_ty_persistable, dt_gen_ty_needs_list, DtGenEnv, dt_gen_env_add, dt_gen_env_find, dt_gen_env_set, DtGenFn, dt_gen_fn_add, dt_gen_fn_find, dt_gen_fn_set, DtGenShape, dt_gen_shape_add, dt_gen_shape_find, dt_gen_shape_set, DtGenAction, dt_gen_action_add, dt_gen_action_find, dt_gen_action_set, DtGenRoot, dt_gen_root_add, dt_gen_root_find, dt_gen_root_set, DtGenTargets, dt_gen_targets_add, dt_gen_targets_find, dt_gen_targets_set, DtGenWrites, dt_gen_writes_add, dt_gen_writes_find, dt_gen_writes_set, DtGenSends, dt_gen_sends_add, dt_gen_sends_find, dt_gen_sends_set, DtGenWriteSet, dt_gen_write_set_put, dt_gen_write_set_find, DtGenMutation, dt_gen_mutation_add, dt_gen_mutation_find, dt_gen_mutation_set, DtGenChild, dt_gen_child_add, dt_gen_child_find, dt_gen_child_set, DtGenContext, dt_gen_context_add, dt_gen_context_find, dt_gen_context_set
+
+pub fn test_dt_size_row_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtSize]=arena_new(0)
+	let item=DtSize(states: 5, derives: 6, actions: 7, depth: 8, events: 9, schedule: 1)
+	var tiny: Arena[DtSize]=arena_new(1)
+	if dt_size_row_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_size_row_find(rows:, depth: item.depth, start: 0)!=0xffffffff: return 1
+	if dt_size_row_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_size_row_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.depth=103
+	if dt_size_row_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_size_row_find(rows:, depth: item.depth, start: 1)!=0xffffffff: return 5
+	if dt_size_row_find(rows:, depth: other.depth, start: 0)!=1: return 6
+	if dt_size_row_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_size_row_set(edit rows:, id: 1, value: item): return 8
+	if dt_size_row_find(rows:, depth: item.depth, start: 1)!=1: return 9
+	if dt_size_row_find(rows:, depth: item.depth, start: 0)!=0: return 10
+	if rows.at(1).events!=item.events: return 11
+
+	var bad0=item
+	bad0.schedule=2
+	if dt_size_row_add(edit rows:, value: bad0, limit: 3)!=0xffffffff: return 30
+	if dt_size_row_set(edit rows:, id: 0, value: bad0): return 31
+	return 0
+
+pub fn test_dt_size_default() -> u32:
+	let size=dt_size_row_default()
+	if size.states!=4 or size.derives!=3 or size.actions!=4 or size.depth!=3 or size.events!=12 or size.schedule!=1: return 1
+	return 0
+
+pub fn test_dt_gen_row_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtGenState]=arena_new(0)
+	let item=DtGenState(rng: 5, size: 6, shapes: 7, fns: 8, actions: 9, mutations: 10, children: 11, targets: 12, uses: 13, routes: 1, formats: 1, then_action: 16, callable: 17, calls: 1, called: 1, sent: 20, sending: 21, sends: 22, written: 23, snapshots: 24, reads: 25, writes: 26, next_name: 27, persist: 28)
+	var tiny: Arena[DtGenState]=arena_new(1)
+	if dt_gen_row_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_gen_row_find(rows:, size: item.size, start: 0)!=0xffffffff: return 1
+	if dt_gen_row_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_gen_row_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.size=103
+	if dt_gen_row_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_gen_row_find(rows:, size: item.size, start: 1)!=0xffffffff: return 5
+	if dt_gen_row_find(rows:, size: other.size, start: 0)!=1: return 6
+	if dt_gen_row_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_gen_row_set(edit rows:, id: 1, value: item): return 8
+	if dt_gen_row_find(rows:, size: item.size, start: 1)!=1: return 9
+	if dt_gen_row_find(rows:, size: item.size, start: 0)!=0: return 10
+	if rows.at(1).persist!=item.persist: return 11
+
+	var bad0=item
+	bad0.routes=2
+	if dt_gen_row_add(edit rows:, value: bad0, limit: 3)!=0xffffffff: return 30
+	if dt_gen_row_set(edit rows:, id: 0, value: bad0): return 31
+
+	var bad1=item
+	bad1.formats=2
+	if dt_gen_row_add(edit rows:, value: bad1, limit: 3)!=0xffffffff: return 32
+	if dt_gen_row_set(edit rows:, id: 0, value: bad1): return 33
+
+	var bad2=item
+	bad2.calls=2
+	if dt_gen_row_add(edit rows:, value: bad2, limit: 3)!=0xffffffff: return 34
+	if dt_gen_row_set(edit rows:, id: 0, value: bad2): return 35
+
+	var bad3=item
+	bad3.called=2
+	if dt_gen_row_add(edit rows:, value: bad3, limit: 3)!=0xffffffff: return 36
+	if dt_gen_row_set(edit rows:, id: 0, value: bad3): return 37
+	return 0
+
+pub fn test_dt_gen_ty_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtGenTy]=arena_new(0)
+	let item=DtGenTy(tag: 0, child: 6)
+	var tiny: Arena[DtGenTy]=arena_new(1)
+	if dt_gen_ty_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_gen_ty_find(rows:, tag: item.tag, start: 0)!=0xffffffff: return 1
+	if dt_gen_ty_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_gen_ty_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.tag=1
+	if dt_gen_ty_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_gen_ty_find(rows:, tag: item.tag, start: 1)!=0xffffffff: return 5
+	if dt_gen_ty_find(rows:, tag: other.tag, start: 0)!=1: return 6
+	if dt_gen_ty_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_gen_ty_set(edit rows:, id: 1, value: item): return 8
+	if dt_gen_ty_find(rows:, tag: item.tag, start: 1)!=1: return 9
+	if dt_gen_ty_find(rows:, tag: item.tag, start: 0)!=0: return 10
+	if rows.at(1).child!=item.child: return 11
+
+	var bad0=item
+	bad0.tag=6
+	if dt_gen_ty_add(edit rows:, value: bad0, limit: 3)!=0xffffffff: return 30
+	if dt_gen_ty_set(edit rows:, id: 0, value: bad0): return 31
+	return 0
+
+pub fn test_dt_gen_ty_nested() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtGenTy]=arena_new(0)
+	for i in 0..<6:
+		if dt_gen_ty_add(edit rows:, value: DtGenTy(tag: i, child: 0), limit: 9)!=i: return 1
+		if dt_gen_ty_persistable(rows:, id: i)!=(i!=5): return 2
+		if dt_gen_ty_needs_list(rows:, id: i)!=(i==4): return 3
+	if dt_gen_ty_add(edit rows:, value: DtGenTy(tag: 3, child: 4), limit: 9)!=6: return 4
+	if dt_gen_ty_persistable(rows:, id: 6) or not dt_gen_ty_needs_list(rows:, id: 6): return 5
+	if dt_gen_ty_add(edit rows:, value: DtGenTy(tag: 3, child: 7), limit: 9)!=7: return 6
+	if dt_gen_ty_needs_list(rows:, id: 7) or dt_gen_ty_persistable(rows:, id: 7): return 7
+	return 0
+
+pub fn test_dt_gen_env_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtGenEnv]=arena_new(0)
+	let item=DtGenEnv(vars: 5, now: 1, fns: 7)
+	var tiny: Arena[DtGenEnv]=arena_new(1)
+	if dt_gen_env_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_gen_env_find(rows:, vars: item.vars, start: 0)!=0xffffffff: return 1
+	if dt_gen_env_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_gen_env_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.vars=103
+	if dt_gen_env_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_gen_env_find(rows:, vars: item.vars, start: 1)!=0xffffffff: return 5
+	if dt_gen_env_find(rows:, vars: other.vars, start: 0)!=1: return 6
+	if dt_gen_env_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_gen_env_set(edit rows:, id: 1, value: item): return 8
+	if dt_gen_env_find(rows:, vars: item.vars, start: 1)!=1: return 9
+	if dt_gen_env_find(rows:, vars: item.vars, start: 0)!=0: return 10
+	if rows.at(1).fns!=item.fns: return 11
+
+	var bad0=item
+	bad0.now=2
+	if dt_gen_env_add(edit rows:, value: bad0, limit: 3)!=0xffffffff: return 30
+	if dt_gen_env_set(edit rows:, id: 0, value: bad0): return 31
+	return 0
+
+pub fn test_dt_gen_fn_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtGenFn]=arena_new(0)
+	let item=DtGenFn(name: 5, params: 6, result_ty: 7)
+	var tiny: Arena[DtGenFn]=arena_new(1)
+	if dt_gen_fn_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_gen_fn_find(rows:, name: item.name, start: 0)!=0xffffffff: return 1
+	if dt_gen_fn_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_gen_fn_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.name=103
+	if dt_gen_fn_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_gen_fn_find(rows:, name: item.name, start: 1)!=0xffffffff: return 5
+	if dt_gen_fn_find(rows:, name: other.name, start: 0)!=1: return 6
+	if dt_gen_fn_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_gen_fn_set(edit rows:, id: 1, value: item): return 8
+	if dt_gen_fn_find(rows:, name: item.name, start: 1)!=1: return 9
+	if dt_gen_fn_find(rows:, name: item.name, start: 0)!=0: return 10
+	if rows.at(1).result_ty!=item.result_ty: return 11
+
+	return 0
+
+pub fn test_dt_gen_shape_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtGenShape]=arena_new(0)
+	let item=DtGenShape(name: 5, fields: 6)
+	var tiny: Arena[DtGenShape]=arena_new(1)
+	if dt_gen_shape_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_gen_shape_find(rows:, name: item.name, start: 0)!=0xffffffff: return 1
+	if dt_gen_shape_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_gen_shape_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.name=103
+	if dt_gen_shape_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_gen_shape_find(rows:, name: item.name, start: 1)!=0xffffffff: return 5
+	if dt_gen_shape_find(rows:, name: other.name, start: 0)!=1: return 6
+	if dt_gen_shape_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_gen_shape_set(edit rows:, id: 1, value: item): return 8
+	if dt_gen_shape_find(rows:, name: item.name, start: 1)!=1: return 9
+	if dt_gen_shape_find(rows:, name: item.name, start: 0)!=0: return 10
+	if rows.at(1).fields!=item.fields: return 11
+
+	return 0
+
+pub fn test_dt_gen_action_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtGenAction]=arena_new(0)
+	let item=DtGenAction(name: 5, params: 6)
+	var tiny: Arena[DtGenAction]=arena_new(1)
+	if dt_gen_action_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_gen_action_find(rows:, name: item.name, start: 0)!=0xffffffff: return 1
+	if dt_gen_action_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_gen_action_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.name=103
+	if dt_gen_action_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_gen_action_find(rows:, name: item.name, start: 1)!=0xffffffff: return 5
+	if dt_gen_action_find(rows:, name: other.name, start: 0)!=1: return 6
+	if dt_gen_action_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_gen_action_set(edit rows:, id: 1, value: item): return 8
+	if dt_gen_action_find(rows:, name: item.name, start: 1)!=1: return 9
+	if dt_gen_action_find(rows:, name: item.name, start: 0)!=0: return 10
+	if rows.at(1).params!=item.params: return 11
+
+	return 0
+
+pub fn test_dt_gen_root_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtGenRoot]=arena_new(0)
+	let item=DtGenRoot(decls: 5, states: 6, untyped: 7, resources: 8, env: 9, states_env: 10)
+	var tiny: Arena[DtGenRoot]=arena_new(1)
+	if dt_gen_root_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_gen_root_find(rows:, decls: item.decls, start: 0)!=0xffffffff: return 1
+	if dt_gen_root_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_gen_root_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.decls=103
+	if dt_gen_root_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_gen_root_find(rows:, decls: item.decls, start: 1)!=0xffffffff: return 5
+	if dt_gen_root_find(rows:, decls: other.decls, start: 0)!=1: return 6
+	if dt_gen_root_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_gen_root_set(edit rows:, id: 1, value: item): return 8
+	if dt_gen_root_find(rows:, decls: item.decls, start: 1)!=1: return 9
+	if dt_gen_root_find(rows:, decls: item.decls, start: 0)!=0: return 10
+	if rows.at(1).states_env!=item.states_env: return 11
+
+	return 0
+
+pub fn test_dt_gen_targets_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtGenTargets]=arena_new(0)
+	let item=DtGenTargets(press: 5, inputs: 6, inert: 7, clock: 1)
+	var tiny: Arena[DtGenTargets]=arena_new(1)
+	if dt_gen_targets_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_gen_targets_find(rows:, press: item.press, start: 0)!=0xffffffff: return 1
+	if dt_gen_targets_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_gen_targets_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.press=103
+	if dt_gen_targets_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_gen_targets_find(rows:, press: item.press, start: 1)!=0xffffffff: return 5
+	if dt_gen_targets_find(rows:, press: other.press, start: 0)!=1: return 6
+	if dt_gen_targets_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_gen_targets_set(edit rows:, id: 1, value: item): return 8
+	if dt_gen_targets_find(rows:, press: item.press, start: 1)!=1: return 9
+	if dt_gen_targets_find(rows:, press: item.press, start: 0)!=0: return 10
+	if rows.at(1).inert!=item.inert: return 11
+
+	var bad0=item
+	bad0.clock=2
+	if dt_gen_targets_add(edit rows:, value: bad0, limit: 3)!=0xffffffff: return 30
+	if dt_gen_targets_set(edit rows:, id: 0, value: bad0): return 31
+	return 0
+
+pub fn test_dt_gen_writes_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtGenWrites]=arena_new(0)
+	let item=DtGenWrites(slots: 5, send: 1, nav: 1)
+	var tiny: Arena[DtGenWrites]=arena_new(1)
+	if dt_gen_writes_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_gen_writes_find(rows:, slots: item.slots, start: 0)!=0xffffffff: return 1
+	if dt_gen_writes_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_gen_writes_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.slots=103
+	if dt_gen_writes_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_gen_writes_find(rows:, slots: item.slots, start: 1)!=0xffffffff: return 5
+	if dt_gen_writes_find(rows:, slots: other.slots, start: 0)!=1: return 6
+	if dt_gen_writes_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_gen_writes_set(edit rows:, id: 1, value: item): return 8
+	if dt_gen_writes_find(rows:, slots: item.slots, start: 1)!=1: return 9
+	if dt_gen_writes_find(rows:, slots: item.slots, start: 0)!=0: return 10
+	if rows.at(1).slots!=item.slots: return 11
+
+	var bad0=item
+	bad0.send=2
+	if dt_gen_writes_add(edit rows:, value: bad0, limit: 3)!=0xffffffff: return 30
+	if dt_gen_writes_set(edit rows:, id: 0, value: bad0): return 31
+
+	var bad1=item
+	bad1.nav=2
+	if dt_gen_writes_add(edit rows:, value: bad1, limit: 3)!=0xffffffff: return 32
+	if dt_gen_writes_set(edit rows:, id: 0, value: bad1): return 33
+	return 0
+
+pub fn test_dt_gen_sends_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtGenSends]=arena_new(0)
+	let item=DtGenSends(action_id: 5, mutations: 6)
+	var tiny: Arena[DtGenSends]=arena_new(1)
+	if dt_gen_sends_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_gen_sends_find(rows:, action_id: item.action_id, start: 0)!=0xffffffff: return 1
+	if dt_gen_sends_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_gen_sends_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.action_id=103
+	if dt_gen_sends_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_gen_sends_find(rows:, action_id: item.action_id, start: 1)!=0xffffffff: return 5
+	if dt_gen_sends_find(rows:, action_id: other.action_id, start: 0)!=1: return 6
+	if dt_gen_sends_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_gen_sends_set(edit rows:, id: 1, value: item): return 8
+	if dt_gen_sends_find(rows:, action_id: item.action_id, start: 1)!=1: return 9
+	if dt_gen_sends_find(rows:, action_id: item.action_id, start: 0)!=0: return 10
+	if rows.at(1).mutations!=item.mutations: return 11
+
+	return 0
+
+pub fn test_dt_gen_write_set_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtGenWriteSet]=arena_new(0)
+	var item=DtGenWriteSet(name: 5, slots: 6)
+	var tiny: Arena[DtGenWriteSet]=arena_new(1)
+	if dt_gen_write_set_put(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_gen_write_set_find(rows:, name: item.name, start: 0)!=0xffffffff: return 1
+	if dt_gen_write_set_put(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_gen_write_set_put(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.name=2
+	if dt_gen_write_set_put(edit rows:, value: other, limit: 2)!=0: return 4
+	if dt_gen_write_set_find(rows:, name: item.name, start: 0)!=1: return 5
+	if dt_gen_write_set_find(rows:, name: other.name, start: 0)!=0: return 6
+	item.slots=71
+	if dt_gen_write_set_put(edit rows:, value: item, limit: 2)!=1 or rows.len!=2: return 7
+	if rows.at(1).slots!=item.slots: return 8
+
+	return 0
+
+pub fn test_dt_gen_mutation_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtGenMutation]=arena_new(0)
+	let item=DtGenMutation(name: 5, source: 6, args: 7, queue: 1)
+	var tiny: Arena[DtGenMutation]=arena_new(1)
+	if dt_gen_mutation_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_gen_mutation_find(rows:, name: item.name, start: 0)!=0xffffffff: return 1
+	if dt_gen_mutation_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_gen_mutation_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.name=103
+	if dt_gen_mutation_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_gen_mutation_find(rows:, name: item.name, start: 1)!=0xffffffff: return 5
+	if dt_gen_mutation_find(rows:, name: other.name, start: 0)!=1: return 6
+	if dt_gen_mutation_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_gen_mutation_set(edit rows:, id: 1, value: item): return 8
+	if dt_gen_mutation_find(rows:, name: item.name, start: 1)!=1: return 9
+	if dt_gen_mutation_find(rows:, name: item.name, start: 0)!=0: return 10
+	if rows.at(1).args!=item.args: return 11
+
+	var bad0=item
+	bad0.queue=2
+	if dt_gen_mutation_add(edit rows:, value: bad0, limit: 3)!=0xffffffff: return 30
+	if dt_gen_mutation_set(edit rows:, id: 0, value: bad0): return 31
+	return 0
+
+pub fn test_dt_gen_child_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtGenChild]=arena_new(0)
+	let item=DtGenChild(name: 5, props: 6, cb: 7, inits: 8, press: 9, inert: 10)
+	var tiny: Arena[DtGenChild]=arena_new(1)
+	if dt_gen_child_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_gen_child_find(rows:, name: item.name, start: 0)!=0xffffffff: return 1
+	if dt_gen_child_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_gen_child_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.name=103
+	if dt_gen_child_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_gen_child_find(rows:, name: item.name, start: 1)!=0xffffffff: return 5
+	if dt_gen_child_find(rows:, name: other.name, start: 0)!=1: return 6
+	if dt_gen_child_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_gen_child_set(edit rows:, id: 1, value: item): return 8
+	if dt_gen_child_find(rows:, name: item.name, start: 1)!=1: return 9
+	if dt_gen_child_find(rows:, name: item.name, start: 0)!=0: return 10
+	if rows.at(1).inert!=item.inert: return 11
+
+	return 0
+
+pub fn test_dt_gen_context_rows() -> u32:
+	facets no_gc, fuel
+	var rows: Arena[DtGenContext]=arena_new(0)
+	let item=DtGenContext(env: 5, heads: 6, ixs: 7, states: 8)
+	var tiny: Arena[DtGenContext]=arena_new(1)
+	if dt_gen_context_add(edit rows: tiny, value: item, limit: 1)!=0xffffffff or tiny.len!=0: return 90
+	if dt_gen_context_find(rows:, env: item.env, start: 0)!=0xffffffff: return 1
+	if dt_gen_context_add(edit rows:, value: item, limit: 0)!=0xffffffff: return 2
+	if dt_gen_context_add(edit rows:, value: item, limit: 2)!=0: return 3
+	var other=item
+	other.env=103
+	if dt_gen_context_add(edit rows:, value: other, limit: 2)!=1: return 4
+	if dt_gen_context_find(rows:, env: item.env, start: 1)!=0xffffffff: return 5
+	if dt_gen_context_find(rows:, env: other.env, start: 0)!=1: return 6
+	if dt_gen_context_add(edit rows:, value: other, limit: 2)!=0xffffffff or rows.len!=2: return 7
+	if not dt_gen_context_set(edit rows:, id: 1, value: item): return 8
+	if dt_gen_context_find(rows:, env: item.env, start: 1)!=1: return 9
+	if dt_gen_context_find(rows:, env: item.env, start: 0)!=0: return 10
+	if rows.at(1).states!=item.states: return 11
+
+	return 0

@@ -112,6 +112,17 @@ pub fn generate() {
         if i % 5 != 0 {
             line.push('\n')
         }
+        let entry = format!("{}{}", ["", "a", ".", "λ", "test.scene"][i % 5],
+            [".scene", ".Scene", ".scene.", "scene", "", ".x.scene"][i % 6]);
+        let selected = std::path::Path::new(&entry).extension().is_some_and(|e| e == "scene");
+        assert_eq!(k::st_directory(2, 1, entry.as_bytes(), i % 2 == 0).unwrap(), if selected {3} else {2}, "{entry:?}");
+        let mut work = k::StWork::default();
+        let n = i as u64;
+        for (event, count, extra) in [(0,n,2*n), (1,n+1,0), (2,3*n,0), (0,1,3), (3,n+4,n+5)] {
+            assert!(k::st_work(&mut work,event,count,extra).unwrap());
+        }
+        assert_eq!([work.tokens,work.values,work.nodes,work.joined,work.probes,work.near],
+                   [n+1,n+1,3*n,2*n+3,n+4,n+5], "work {i}");
         header(line.as_bytes(), false);
         args(&words, false);
         let mut path = String::from(if i % 5 == 0 { "path:" } else { "bytes:" });
@@ -120,6 +131,7 @@ pub fn generate() {
             path.push(alphabet[random(&mut seed) % if i % 2 == 0 { 16 } else { 20 }] as char);
         }
         inline(&path, false);
+        listing(i, &path);
         replies(i, &format!("{}{}", ["", "\0", "λ", "\"", "\\", "\r\n", "🙂"][i % 7], path), false);
         total += 1;
     }
@@ -392,6 +404,32 @@ fn replies(i: usize, text: &str, save: bool) {
         rows.extend([item.pos.line, item.pos.col]);
     }
     let mut dst = [0; 2048];
+    let debug = i & 4 != 0;
+    let present = i & 8 != 0;
+    let kind = (i % 4) as u32;
+    let mut calls = [0; 3];
+    assert_eq!(k::st_change_next(0,false,false,&mut calls).unwrap(),1);
+    assert_eq!(k::st_change_next(1,kind==2,false,&mut calls).unwrap(),if kind==2 {4} else {2});
+    if kind!=2 {
+        assert_eq!(k::st_change_next(2,false,present,&mut calls).unwrap(),if present {3} else {6});
+    }
+    assert_eq!(calls,[1,u32::from(kind!=2),u32::from(kind!=2 && present)]);
+    let path = q(text);
+    let was = if present { path.clone() } else { "null".into() };
+    let work = if debug {
+        format!(",\"work\":{{\"rewrite\":{},\"check\":{},\"bake\":{}}}",calls[0],calls[1],calls[2])
+    } else {String::new()};
+    let span = u64::MAX-i as u64;
+    let expected = match kind {
+        0 => format!("{{\"ok\":true,\"path\":{path},\"file\":{path},\"was\":{was}}}"),
+        1 => format!("{{\"ok\":true,\"path\":{path},\"file\":{path},\"text\":{path},\"span\":[{i},{span}],\"was\":{was}}}"),
+        2 => format!("{{\"ok\":true,\"path\":{path},\"unchanged\":true{work}}}"),
+        _ => format!("{{\"ok\":true,\"path\":{path},\"file\":{path},\"text\":{path},\"fields\":[]{work}}}"),
+    };
+    let s = text.as_bytes();
+    let len = k::st_change(kind,s,s,s,s,present,i as u64,span,b"\"fields\":[]",if debug {&calls} else {&[]},&mut dst).unwrap();
+    assert_eq!(len,expected.len() as i64);
+    assert_eq!(&dst[..expected.len()],expected.as_bytes());
     let want = crate::replies::diagnostics(&ds);
     let n = k::st_diagnostics(&pool, &rows, &mut dst).unwrap();
     assert_eq!(n, i64::try_from(want.len()).unwrap(), "{i}: {text:?}");
@@ -421,4 +459,26 @@ fn replies(i: usize, text: &str, save: bool) {
         field(&mut data, want.as_bytes());
         output(data);
     }
+}
+
+fn listing(i: usize, prefix: &str) {
+    let part = ["", ":", "::", ":::", "α::", "::α::x", "x::::", "::x:"][i % 8];
+    let path = format!("{prefix}{}", part.repeat(i % 21));
+    let mut seen = [0; 4];
+    let mut starts = vec![0; path.len()/2];
+    let mut read = [i as u64];
+    let key = k::StKey { at: 0, past: path.len() as u32, major: 0, minor: 0 };
+    let mut from = 0;
+    let mut expected = vec![];
+    let mut work = i as u64;
+    while let Some(next) = path[from..].find("::") {
+        work += (path.len() - from) as u64;
+        expected.push(from as u32);
+        from += next+2;
+    }
+    let n = k::st_register(path.as_bytes(), &key, &mut seen, &mut starts, &mut read).unwrap();
+    assert_eq!(n, expected.len() as i64, "{path:?}");
+    assert_eq!((&starts[..n as usize], read[0]), (expected.as_slice(), work), "{path:?}");
+    assert_eq!(k::st_register(path.as_bytes(), &key, &mut seen, &mut starts, &mut read).unwrap(), -1, "{path:?}");
+    assert_eq!(read[0], work, "{path:?}");
 }

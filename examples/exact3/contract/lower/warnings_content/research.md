@@ -338,3 +338,186 @@ Rust repeat/Rust moved −4.27% (−30.66% to +3.63%). The
 change of −39.28% and 2,686,976 bytes of combined peak RSS. The
 matcher result excludes projection and cannot offset the regression
 in the count workload.
+
+## Independent checkout audit
+
+[observed] The full run on c797bd933 reproduced the previous evidence
+byte for byte before the changes. The steering note names an older pin
+in its first item. Update 6, the lane environment and the actual Laser
+version all identify 335a4d45. The driver extracts the compiler commit
+from the executable, compares it with K_PIN and records rustc's version.
+All 17 vendored base modules matched snapshot 006. The unchecked route
+loops in the silent-findings list are absent from this group's sources
+and vendor tree. No shared files changed.
+
+[observed] Contrast now binds all single-precision constants before
+arithmetic. The split and color comparisons replay the complete byte
+channel domain against libm on all three arms and Wasm. The Rust
+generator rebuilds that table at run time. The f64 alpha operations
+keep their original precision. The fresh spelling generator uses seed
+813, ASCII and Unicode spaces, NULs, adjacent holes and multibyte
+strings, including a 65,536-byte literal. It compares the original
+private path, template and ARIA helpers to K, with the first input
+and index in a failure message. Keeping the role table check in the
+Rust fixture makes the constant used to decode a returned handle
+independently verifiable.
+
+[observed] At a style row count of u32::MAX, a failed lookup's sentinel
+rank was equal to the malformed size. That admitted a capacity result
+instead of the invalid-index result. The insertion now distinguishes
+the sentinel first. A bad row count or key precedes capacity refusal.
+A valid existing key still resolves when the index is full. A missing
+slot precedes invalid payload flags, and failed stores preserve all
+previous words. Rust lengths and indexes are checked before projection.
+The remaining low-word casts split packed u64 results.
+
+[observed] The first 10 contrast faults left one survivor. Changing the
+string branch to accept any expression treated the identifier AccentColor
+as the literal. New original Rust observations include both forms,
+plain and inside a let, and a light-dark spelling. The focused capture
+also exposed a nested split call. Its first assumption that all new
+records belonged to operation 14 failed. Retain the operation 12 record
+and check the entire file against the Cargo harvest. All 10 faults
+were rejected on rerun.
+
+[observed] Three of ten style mutations survived initially. Two removed
+or relaxed the capacity test. Insertion into zero storage and a full
+nonempty index now rejects them. One equivalent mutation remains.
+At the end of the key slice the following width check refuses a
+zero-byte header independently of the first comparison. See
+[the equivalence argument](mutation-survivors.tsv). The count admission
+probe initially failed with LSR0002 because out is reserved. Renaming
+the local to dest let the unchanged copy pass and the sampled fault fail.
+On compiler 335a4d45, kmutate with seed 813 rejected 31 of 32 sampled
+faults. The [sample](oracle/km-sample.tsv) retains eleven unchanged
+files from that same pin, one refreshed count probe and the two groups
+of ten. These are samples. No exhaustive mutation claim follows.
+
+[inferred] The safest interface for a typed AST loan is a single
+checked conversion per field before publication. Distinct status
+values need explicit tests at the largest legal machine word as well
+as at a short buffer. Typed constants keep the numeric width legible.
+This investigation needs no language change. The absent type driver
+remains a dependency on Exact3.
+
+## Archived verification and costs
+
+[observed] The full archive of 886b5ee7f passed on macOS arm64.
+An initial Rust-only capture reported `ld: library 'content' not found`.
+The target cache contained an older build script from a scratch
+experiment. Its saved stdout requested static=content, a directive
+absent in the reference script. Isolating those old Cargo outputs
+removed the directive. No K library was present during the successful
+Rust-only capture. The archived check compared 7,089 captured calls,
+3,884 distinct visitor records, 172 path vectors and 256 channel
+patterns. All 378 groups passed three arms, 376 exports passed Wasm
+and the generated ABI reproduced every visitor reply. Lean approved
+2,280/3,656 sites and retained 1,376. With RUST_TREE unset the archive
+also passed the K-only command. All 166 file hashes in the group,
+shared declarations and base snapshot stayed unchanged after both
+the full check and the benchmarks.
+
+[observed] The 205 lower and 177 origin tests reached 7,565 calls.
+An additional test through the actual Rust entry points reached
+the split, equality, fill, applied role, template matching, navigation
+key and image source calls. The combined set contains 27 entries.
+The independent generated tests cover 1,000,000 cases per text entry,
+1,000,000 color inputs and 1,000,000 count jobs. All matched. The 22
+malformed inputs ran both through the generated ABI and at zero output
+capacity under K replay. Twenty-eight visitor faults, one matcher
+fault, 26 omitted calls and the substituted Rust result were detected.
+
+[observed] With the installed adapter, `cargo check --offline --locked
+--target x86_64-unknown-linux-gnu --tests -p contract-lower -p
+exact-engine-origin` succeeded. This type-checks the generated Rust
+bindings and suites. Linux linking and execution were unavailable on
+this host. The RSS probe uses wait4 with the platform's unit conversion.
+The repository wrapper timed out at 60 seconds. All four parts passed
+separately. The parent joined 325 inputs with no diagnostics and its
+separate ledger check still stopped at termination.rs.
+
+[observed] In the [new count run](oracle/count-audit.txt) each arm
+produced 11,160 warnings on 16,384 jobs per pair. K/Rust changed
++177.69% at the median (+107.44% to +678.05%) across 11 pairs.
+Rust repeat/Rust moved −4.29% (−18.57% to +368.86%).
+[Separate peak RSS](oracle/count-audit-rss.txt) measured 62,029,824
+bytes for Rust and 62,341,120 for K. The count path remains slower
+in every pair. The [prepared matcher](oracle/paths-audit.txt)
+produced 106,000 hits per 344,000 comparisons and took 39.63% less
+time at the median (36.34% to 39.94% less). Its Rust repeat changed
+−0.35% (−7.84% to +0.49%). A [second invocation](oracle/paths-audit-repeat.txt)
+gave a −39.19% median and peaked at [2,703,360 bytes](oracle/paths-audit-rss.txt)
+for both arms together. No integrated lowering timing or production
+adoption follows from a faster prepared matcher.
+
+## Shared occurrence service on 3214567e
+
+[observed] The lane environment and compiler identify 3214567e.
+At e8e8008207 all 17 base modules in the group match snapshot 007.
+The standalone join copies ../shared/occurrences.lsrk unchanged and
+imports the records and functions before the declarations. The first
+static build left that import at the start of the counts section and
+reported “place native imports before all declarations”. The focused
+mutation runner also needs the sibling module and import. The parent
+flattens this service once. Its foundation and the 58 group and service
+files checked with zero diagnostics. The inventory passed. The full
+parent join failed on the controls color alias described in NOTES.md.
+
+[observed] A live adapter formerly retained an Input and Span for
+every preorder row. Its argument vector and publication spans are now
+indexed by sparse native loan IDs. The independent Rust capture still
+needs the coordinate classes for its reference replies. Its observation
+map never enters the live K path. The K arena walks the full preorder,
+including skipped branches. Scope IDs come from the first visit in a
+frame. The syntax offset, occurrence ID, loan and coordinate class have
+different meanings. The cache records exactly whether Rust's numeric
+predicate succeeded. No full Ty is reconstructed from that predicate.
+
+[observed] The new sibling-arrow case gives two holes equal coordinates
+and different scopes. With only the second numeric it publishes byte
+offset 222. With both numeric the same template coordinates yield just
+the first site at 79. A generation differing by 2^32 misses. Duplicate
+writes fail. The test inspects the chain and every memo row after
+success, short output and an absent second reply. The independent
+count probe also drops the real K result after both calls complete.
+Its comparison detects that fault even though the call counters advance.
+
+[inferred] Populated lexical frames and checked expression stores could
+eliminate the temporary native type calls if the owner maps expanded
+visits and supplies all required types. The K lexical lookup and
+checked store alone do not infer a binding initializer, unwrap an
+option or list type, or construct a typed component scope. This holds
+counts.rs at rung 2. No record layout or language change is needed
+for this portion. The full preorder adds a pass and a visit row per
+syntax record. Profile that cost in the integrated lowering pass before
+adoption. This lane has no reviewer authorization under the brief.
+
+[observed] The full check on update 7 passed 379 three-arm groups,
+377 Wasm exports and 3,884 native replies. Each laser test invocation
+names one file. The native suite finished in under a minute. Lean
+approved 2,300 of 3,693 sites, leaving 1,393 runtime checks. The full
+run matched 679,719 ordered diagnostics across 1,000,000 count jobs,
+rejected the 22 malformed projections and handled 16,384 frames.
+It detected four new faults in proof handling, scope and cleanup.
+The fresh seed 813 counts.lsrk sample disabled the statement let
+frame and was rejected. The other 31 samples remain at 335a4d45.
+The 205 lower and 177 origin tests passed through K. Their 7,565
+calls included 186 plans. The additional test brought coverage to
+27 entries. The repository wrapper timed out during reference checks
+after passing budgets, cap tests and issues. Running the reference
+check separately passed with zero errors or unchecked references.
+
+[observed] In [11 paired count samples](oracle/count-visits.txt)
+K took 192.86% longer at the median (range +68.38% to +324.45%).
+The Rust repeat moved −1.70% (−24.55% to +92.69%). Every arm
+returned 11,160 diagnostics on 16,384 jobs per pair. Including
+prepared jobs, [peak RSS](oracle/count-visits-rss.txt) measured
+62,275,584 bytes for optimized Rust and 62,504,960 for K. These
+are process peaks. They do not isolate arena storage. The
+[sound comparison](oracle/paths-visits.txt) measured −40.87%
+(−64.11% to −32.32%) over 11 pairs with 106,000 hits in 344,000
+calls. Rust repeat moved −0.17% (−68.93% to +123.75%).
+The [repeat](oracle/paths-visits-repeat.txt) measured −38.74%
+(−44.14% to −27.18%) with [combined peak RSS](oracle/paths-visits-rss.txt)
+of 2,670,592 bytes. The wide intervals reflect the observed paired
+ranges on a shared machine. No integrated speedup is established.

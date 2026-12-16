@@ -1,0 +1,6 @@
+from "types.lsrk" import SesJsonError
+from "body_error.lsrk" import SesBodyError, ses_body_error_empty, ses_body_error_store
+pub fn test_bad_message_base() -> bool:
+	var a=ses_body_error_empty()
+	var b: FixedArray[u8,1]=fixed_new()
+	return ses_body_error_store(edit dst: a,edit bytes: b.as_mut_slice(),first: 2,code: 4294967296,data: b"")

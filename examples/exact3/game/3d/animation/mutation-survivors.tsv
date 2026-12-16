@@ -9,5 +9,5 @@ rig.lsrk	90	>	>=	Reassigning the old stride when it equals the computed stride d
 placement.lsrk	32	<	<=	On equal projected y values the minimum is already that value. Repeating the assignment gives the same rectangle.
 placement.lsrk	33	>	>=	On equal projected x values the maximum is already that value. Repeating the assignment gives the same rectangle.
 placement.lsrk	34	>	>=	On equal projected y values the maximum is already that value. Repeating the assignment gives the same rectangle.
-slots.lsrk	25	<	<=	The preceding comparison returns immediately on equality. The comparison that chooses left or right only sees nonzero orderings.
-slots.lsrk	143	<	<=	Exactly 20 weights already give n equal to the minimum allocation. Assigning 20 again does not change its value.
+slots.lsrk	26	<	<=	The preceding comparison returns immediately on equality. The comparison that chooses left or right only sees nonzero orderings.
+slots.lsrk	134	<	<=	Exactly 20 weights already give n equal to the minimum allocation. Assigning 20 again does not change its value.

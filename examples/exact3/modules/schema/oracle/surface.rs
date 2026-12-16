@@ -48,6 +48,23 @@ fn main(){
         res.unwrap();
         println!("float {lo} {hi} ok");
     }
+    // The resolver has no reason to construct Rust schemas or nodes.
+    // In this process the adapter's Lease::unpack will fail if called.
+    std::env::set_var("SCHEMA_REQUIRE_LEASE","1");
+    let published=toml::to_string(&sample_media_schema()).unwrap();
+    println!("pinned {:?}",pinned_declaration(&published).unwrap());
+    println!("invalid pinned {:?}",pinned_declaration("bad").unwrap_err());
+    let one=app.join("modules/one/module.contract");
+    let two=app.join("modules/two/module.contract");
+    std::fs::write(&two,"type Entry = { name: string }\nmodule:\n  value active: boolean\n").unwrap();
+    std::fs::write(&one,"use Entry from \"local/two\"\nmodule:\n  value item: Entry\n  view test-panel:\n    prop enabled: boolean = false\n    prop title: string = \"hello\"\n").unwrap();
+    println!("leased {}",local::declaration(&app,"local/one").unwrap().replace('\n'," "));
+    let paths=local::inputs(&app,"local/one").unwrap();
+    assert!(paths.contains(&two.canonicalize().unwrap()));
+    println!("inputs {:?}",paths.iter().map(|p|p.strip_prefix(app.canonicalize().unwrap()).unwrap()).collect::<Vec<_>>());
+    std::fs::write(&two,"module:\n  value active: boolean\n").unwrap();
+    println!("missing {}",local::declaration(&app,"local/one").unwrap_err().replace(app.canonicalize().unwrap().to_str().unwrap(),"<app>"));
+    std::env::remove_var("SCHEMA_REQUIRE_LEASE");
     for (index,src) in audit_depth().into_iter().enumerate(){
         std::fs::write(app.join("modules/one/module.contract"),src).unwrap();
         let res=std::panic::catch_unwind(||local::interface(&app,"local/one"));

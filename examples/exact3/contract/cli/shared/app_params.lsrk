@@ -1,0 +1,52 @@
+from "shared.lsrk" import CliAppParams, CliShownIndex
+
+// Lists are pinned by the loader. On failure package roots may still
+// have been discovered, and remain protected against writes.
+pub record CliAppParamEntry:
+	path: u32
+	params: CliAppParams
+	shown: CliShownIndex
+
+pub fn cli_app_params_find(entries: Arena[CliAppParamEntry], path: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<entries.len:
+		if entries.at(i).path==path: return i
+	return 4294967295
+
+// 0 loaded, 1 no Contract, 2 unreadable or no root, 3 loader refused.
+// The empty list ID is common to the respective provider tables.
+pub fn cli_app_params_set(edit entries: Arena[CliAppParamEntry], path, status, empty: u32, loaded: CliAppParams) -> bool:
+	facets no_gc, fuel
+	requires path!=4294967295
+	requires empty!=4294967295
+	if status>3: return false
+	var index=cli_app_params_find(entries:,path:)
+	let add=index==4294967295
+	if add: index=entries.len
+	var row=loaded
+	if status!=0:
+		row=CliAppParams(tokens: empty,library: empty,identities: empty,files: empty,paths: empty,failed: 0,packages: empty,inline_bit: 0,package_roots: empty,shown_index: index)
+		if status!=1: row.failed=1
+		if status==3: row.package_roots=loaded.package_roots
+	else:
+		row.failed=0
+		row.shown_index=index
+	let next=CliAppParamEntry(path: path,params: row,shown: CliShownIndex(arg0: 4294967295))
+	if add: return entries.push(next)
+	entries[index]=next
+	return true
+
+// Call the lowerer's cl_params_shown_new on a cache miss. The produced
+// table belongs to the exact token list that was used to build it.
+pub fn cli_app_shown(edit entries: Arena[CliAppParamEntry], index, tokens, built: u32) -> u32:
+	requires index<entries.len
+	var entry=entries.at(index)
+	if entry.params.tokens!=tokens: return 4294967295
+	if entry.shown.arg0!=4294967295: return entry.shown.arg0
+	if built==4294967295: return 4294967295
+	entry.shown.arg0=built
+	entries[index]=entry
+	return built
+
+pub fn cli_app_library_member(parts: u32, identity, listed: bool) -> bool:
+	return parts!=0 or (identity and listed)

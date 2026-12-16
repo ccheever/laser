@@ -182,9 +182,9 @@ test files remain untouched.
 
 ## Audit notes
 
-The ten paired samples for this checkout have medians of 16.74 ms for Rust
-and 30.93 ms for K. Process maxima for the two separate runs are 1,933,312
-bytes each. The native microbenchmark includes the ABI crossing.
+The ten paired samples for this checkout have medians of 6.43 ms for Rust
+and 27.51 ms for K. Process maxima for the two separate runs are 1,949,696
+and 1,933,312 bytes respectively. The native microbenchmark includes the ABI crossing.
 Machine contention and the small workload make these poor predictors for
 a device session.
 
@@ -345,3 +345,88 @@ and three ios_setup lines, with the main thread named '-'. The check
 failed (`RuntimeError: Cargo test failure, see rung3`) with the two
 reported iOS failures and the probe count lookup. All three readers
 now use an actual tab delimiter.
+
+## File mutation inventory
+
+For the linked core after the added witnesses the command used on each
+of the seven module filenames was as follows. Run in this directory with
+the compiler's LASER_STD set to the checkout's std directory and temporary
+storage in scratch. The runner compiles the declarations reachable from
+the mutated module and its committed callers.
+
+```sh
+kmutate pool.lsrk --root . --max 6 --timeout 600 --run 'python3 -B oracle/fault.py pool.lsrk'
+```
+
+The seven *-current.tsv files ran with 335a4d45. They refused 41 of 42.
+The exact remaining output was
+`SURVIVED main.lsrk:92  \`error<0\` -> \`false\`   if error<0: return -1`.
+The other three samples, plan.tsv, registry.tsv and launch.tsv, used
+9d7587d8 with the same implementation text and refused 17 of 18.
+Both equivalent programs are in mutation-survivors.tsv, together with
+the earlier expiry equivalence. These sampled 58 refusals and two
+equivalences are separate from the 41 named witness checks in the driver.
+Earlier development samples predate the final linked corpus and include
+misses. They confer no additional row credit.
+
+## Apple provider at 549c1a092f
+
+The coordinator now supplies apple/tool/devices. I copied all 14 device
+files and the frozen Apple type file unchanged. Three files supply the
+reachable lease command, request, completion and byte routines. The rest
+are retained as providers. This supersedes the earlier account of the
+local stand-in. The updated job calls at_leases_command and at_leases.
+iOS K retains the error formatter and private JSON writer, since the
+directory job requests a read and expects the caller to consume the bytes.
+A single live path slot is enough. K resumes the read request only after
+the host has supplied the bytes and K has staged a complete JSON value.
+A failed read or staging refusal propagates as an error completion with
+no new lease in the completed count. The driver lends 18 initialized u64
+words and holds the OS and buffer resources. The updated session host and
+carrier vendor files changed no reachable declaration.
+
+I stopped the first update 6 run (exit 143) after its stock control and
+before integrated tests so that the shared command could replace the
+stand-in in the tested archive. Its original, unmodified navigation test
+failed with exactly the seed anchor diagnostic above, 0 passed, 1 failed
+and 9 filtered. That control runs again on the final revision.
+
+The replacement main.lsrk has a separate kmutate sample in
+oracle/main-device.tsv, also on 335a4d45. Six mutations were refused
+and none timed out. This replaces main-current.tsv for the final tally
+of 59 refused out of 60, with only the equivalent PlanText mutation
+remaining in the current samples. The older rows and misses stay for
+comparison. The final linked witnesses include a new command failure
+test and check the count on the successful path.
+
+After the provider update the core replay has 197 differential cases
+and 34 private cases, the Plan replay two differential cases and the
+registry replay 18 differential cases and five private cases. The
+core Lean counts are 625 approved and 413 residual for each target.
+The Plan counts are 381 and 204. The latest untimed repository checks
+passed seven budget categories, 22 cap tests, issue format and 2,233
+references in 54,196 files with 328 LLP documents, zero unchecked and
+zero errors. The vendor whitespace warning above applied to an earlier
+copy. The upstream refresh fixed the blank line. The full delta passes
+git diff --check.
+
+## Lease writer refresh at e8e8008207
+
+The device group now includes at_lease_output. The host no longer
+allocates a parse tape. The shared K writer consumes the raw lease,
+sorts decoded object keys and supplies the element, separator or closing
+bytes. iOS K separates diagnostics from publication and handles a short
+destination when only the diagnostic would fit. A scratch comparison
+matched all 15 relevant Wasm cases and the two million native stress
+cases before the switch. The first trial reported
+`[LSR0102] unknown K function \`at_devices_cmp\`` and
+`[LSR0102] unknown K function \`at_devices_quote\`` because the device
+candidate module was missing from the join. Including the unchanged
+module resolved both. The earlier command check was interrupted after
+stock comparison (exit 143) to replace the writer and refresh the pin.
+
+The update 7 runner requires a complete entry for the selected path
+with every named status passed in addition to exit 0, the counts and
+the three named arms. Each invocation still names one file. Set the
+native executable budget to one hour under contention. Earlier counts
+in this study describe their respective checkpoints.

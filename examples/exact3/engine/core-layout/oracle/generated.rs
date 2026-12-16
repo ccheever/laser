@@ -11,6 +11,91 @@ mod generated {
         *s ^= *s << 17;
         *s as u32
     }
+    fn section_checks() -> usize {
+        let mut seed = SEED;
+        for i in 0..4096 {
+            let mut items = vec![];
+            let mut src = vec![];
+            for _ in 0..i%19 {
+                let kind = 16+draw(&mut seed)%5;
+                let children = if (17..=19).contains(&kind) {draw(&mut seed)%4} else {0};
+                src.push(kind | children<<8);
+                items.push(ClSection{kind,children,slot:items.len() as u32+2,generation:0});
+                for _ in 0..children {
+                    items.push(ClSection{kind:20,children:0,slot:items.len() as u32+2,generation:0});
+                }
+            }
+            let mut plan=vec![0;items.len()*3+4];
+            let n=cl_order(15,items.len() as u32,&items,&mut plan).unwrap();
+            let mut words=plan[..n as usize].iter().copied();
+            let mut got=vec![];
+            let mut y=0;
+            let count=words.next().unwrap();
+            for cap in words.by_ref().take(count as usize) {
+                got.extend([items[cap as usize].slot,y,1]);
+                y+=1;
+            }
+            while let Some(group)=words.next() {
+                let len=words.next().unwrap();
+                if group!=u32::MAX {got.extend([items[group as usize].slot,y,len]);}
+                for index in words.by_ref().take(len as usize) {
+                    got.extend([items[index as usize].slot,y,1]);
+                    y+=1;
+                }
+            }
+            assert_eq!(got,exact_core_layout::section_order(&src),"{i} {src:?}");
+        }
+        4096
+    }
+    fn size_checks() -> usize {
+        let mut seed=SEED;
+        let mut model=exact_core_layout::size_driver();
+        let mut table=sizes::host::Session::new(1).unwrap();
+        table.create(0).unwrap();
+        let edges=[0,0x80000000,0x7f800000,0xff800000,0x7fc00001,1,0x7f7fffff,0xbf800000,0x3f800000];
+        for i in 0..1_000_000 {
+            let x=draw(&mut seed);
+            let slot=x%33;
+            let node=if slot==0 {0} else {1+(x>>9)%3};
+            let op=match x>>26 {0=>3,1=>4,2..=5=>2,_=>1};
+            let kind=if x&256==0 {(x>>15)%35} else {[2,5,12,14,23,26][(x as usize>>15)%6]};
+            let present=x&64!=0;
+            let w=if i<90_000 {edges[i%9]} else {draw(&mut seed)};
+            let h=if i<90_000 {edges[(i/9)%9]} else {draw(&mut seed)};
+            let expected=model(op,slot,node,kind,present,w,h);
+            let code=table.step(0,op,true,slot,9,node,kind,present,w,h).unwrap();
+            let pair=table.step(0,0,false,slot,9,0,0,false,0,0).unwrap();
+            let state=table.step(0,5,false,0,0,0,0,false,0,0).unwrap();
+            assert_eq!((code,pair,state),expected,"{i} {op} {slot} {node} {kind} {present} {w:x} {h:x}");
+        }
+        1_000_000
+    }
+    fn line_checks() -> usize {
+        let mut seed = SEED;
+        let mut owner = lines::host::Session::new(2).unwrap();
+        owner.create(1).unwrap();
+        owner.step(1, 1, false, 1, 2, 3).unwrap();
+        for round in 0..1000 {
+            owner.create(0).unwrap();
+            assert_eq!(owner.step(0, 5, false, 0, 0, 0).unwrap(), 0);
+            let mut reference = exact_core_layout::line_driver();
+            for i in 0..1000 {
+                let x = draw(&mut seed);
+                let slot = match x % 32 { 0 => u32::MAX, s => s };
+                let gen = match (x >> 6) % 4 { 3 => u32::MAX, g => g };
+                let line = match (x >> 8) % 8 { 0 => 0, 1 => u32::MAX, _ => draw(&mut seed) };
+                let op = match (x >> 13) & 15 { 0 => 3, 1 => 4, 2..=5 => 2, 6..=9 => 0, _ => 1 };
+                let txn = i >= 25;
+                let expected = reference(op, txn, slot, gen, line);
+                let result = owner.step(0, op, txn, slot, gen, line).unwrap();
+                if op < 3 {assert_eq!(result,expected,"{round} {i}");}
+                assert_eq!(owner.step(0, 0, false, slot, gen, 0).unwrap(),expected,"{round} {i}");
+            }
+            owner.destroy(0).unwrap();
+            assert_eq!(owner.step(1, 0, false, 1, 2, 0).unwrap(),(1<<32)|3);
+        }
+        1_000_000
+    }
     fn check_copy(value: &str, grid: bool) {
         let b = value.as_bytes();
         let mut hist = vec![0; cl_hist_words(b.len() as u32).unwrap() as usize];
@@ -480,7 +565,10 @@ mod generated {
             cases += 1;
             invalids += usize::from(std::str::from_utf8(&raw).is_err());
         }
+        let sections = section_checks();
+        let sizes = size_checks();
+        let lines = line_checks();
         let (ops, bytes) = index();
-        println!("{{\"seed\":\"{SEED:x}\",\"per_entry\":{cases},\"extra_invalid\":{invalids},\"index_operations\":{ops},\"index_bytes\":{bytes},\"tables\":{groups},\"deep_keys\":{deep}}}");
+        println!("{{\"seed\":\"{SEED:x}\",\"per_entry\":{cases},\"extra_invalid\":{invalids},\"size_operations\":{sizes},\"section_orders\":{sections},\"line_operations\":{lines},\"index_operations\":{ops},\"index_bytes\":{bytes},\"tables\":{groups},\"deep_keys\":{deep}}}");
     }
 }

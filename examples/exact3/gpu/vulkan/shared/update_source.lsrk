@@ -1,0 +1,44 @@
+// Replace UpdateSink callback posting. Remember the run before requesting a post and suppress duplicate, stopped or backlogged requests.
+pub record GvUpdateCallback:
+	source: u32
+	run: u64
+	request: u64
+	thread: u64
+	untaken: u32
+	terminal: u32
+	posted: u32
+
+pub fn gv_update_source_find(rows: Arena[GvUpdateCallback], source: u32) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.source==source: return i
+	return rows.len
+
+pub fn gv_update_source_store(edit rows: Arena[GvUpdateCallback], item: GvUpdateCallback) -> bool:
+	facets fuel
+	requires item.posted<2
+	let i=gv_update_source_find(rows:, source: item.source)
+	if i==rows.len: return rows.push(item)
+	rows[i]=item
+	return true
+
+sum GvCallbackRequest:
+	Outstanding
+	Eligible
+	Disabled
+
+fn gv_request_kind(row: GvUpdateCallback) -> GvCallbackRequest:
+	if row.posted!=0: return GvCallbackRequest.Outstanding
+	if row.thread==0 or row.terminal!=0 or row.untaken>=4: return GvCallbackRequest.Disabled
+	return GvCallbackRequest.Eligible
+
+pub fn gv_update_source_post(edit row: GvUpdateCallback) -> bool:
+	let request=gv_request_kind(row)
+	match request:
+		GvCallbackRequest.Outstanding: return false
+		GvCallbackRequest.Disabled: return false
+		GvCallbackRequest.Eligible:
+			row.request=row.run
+			row.posted=1
+			return true

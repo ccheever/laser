@@ -70,3 +70,294 @@ The geometric stage starts at 1024 bytes and repeats generation on
 capacity misses. This adds a copy and can double peak storage compared
 with the final string. No integrated measurement isolates the cost.
 Try reserving from a measured high-water mark before proposing syntax.
+
+## Provider and SDK jobs
+
+[observed] The in-crate recorder now has 234 examples. With six
+private tests, 240 passed on optimized native, sanitizer and Pilot.
+The reference generates the compile argument list, provider output,
+registration suffix and manifest from verbatim regions of the pinned
+functions in extra private helpers. The original tests stay unedited.
+The directory job consumes an append-only completion log, with private
+state rebuilt on each resume. It owns recursion, confinement, symlink
+policy, first error and output order. One pending effect at a time
+allows a synchronous caller to discard the entire job on cancellation.
+The host owns the log and retains all path bytes until publication.
+There is no concurrency or interleaved cancellation claim.
+
+[inferred] The log is simple to audit but expensive for a large
+directory. Replaying the prefix repeats state construction. Replacing
+it with resumable arenas would require an agreed lifetime across the
+host calls. The SDK path store similarly copies the ordered prefix and
+suffix per insertion. Measurements for these owners remain open.
+
+[observed] The first mutation sample accepted dropping the argument
+boundary before a trailing -I, missing a separator on an empty path
+and skipping the short compile frame check. Added the boundary inputs,
+including a source path matching the output directory. New host vectors
+also exercise repeated separators, a terminal dot and a sibling whose
+name shares a prefix. The local path component comparator and argv
+encoder cover behavior supplied by std::path and Vec in Rust.
+
+## Linked ownership check
+
+[observed] The installed overlay preserved four entire Rust test
+files and the four embedded test modules. The harness hashes each
+and tests for selected obsolete bodies and forwarders. This is a
+source check, separate from execution. Only the five original
+constants are materialized from K before the Rust compile. Other
+calls cross the generated ABI at runtime. Individual probes cover
+the empty output path, absent final argument, current directory,
+non-UTF-8 names and the first duplicate in a folded SDK map.
+The SwiftPM test compiled transitive local dependencies, ran two
+providers and retired both mounts. The dispatcher cancellation case
+passed. The device-product case initially returned exit 101 before
+symbol inspection because its catalogue was absent. See device-initial.json.
+
+[observed] The six-group native join built with compiler 335a4d45.
+The join included 224 sources, with 8,177 approvals and 4,838 residual
+sites. The isolated production library has 1,175 approvals and 723
+residual sites. Both checks used release mode. A proof site count
+does not establish that an arbitrary byte slice is a valid Plan,
+ModuleSchema or trusted callback list.
+
+[inferred] Keeping the schema projection private avoids another copy
+of unused declarations. The projection and the registry are still
+serialized per call. The largest remaining ownership issue is the
+lifetime of a provider list across compilation, signing and cleanup.
+The five entry points named by the lead are useful at different
+granularities. The local and signing calls do not own a whole build.
+No integrated parity result or language change follows.
+
+## Faults
+
+[observed] All 25 deliberate changes failed a named native test.
+The additional seed-1024 kmutate sample spanned all 15 implementation
+files. It refused 60 of 63 seeded changes. One survivor changes a
+comparison against 2³¹ − 1. The stage takes only powers of two. See
+mutation-survivors.tsv. Removing the arena push and removing the
+malformed-field progress check each timed out after 100 seconds. Neither
+timeout earns a refusal. The earlier 80-second call-writer timeout
+failed a test on retry with the larger nested-layout corpus. The final
+sample, including elapsed seconds, is in oracle/mutations.tsv. It is
+a sample, not exhaustive boundary evidence.
+
+The sample used five seeds per file for hooks, registry and routes,
+four each elsewhere, all on compiler 335a4d45. Checks were run as
+the corpus grew. To repeat, use LIMIT=5 with oracle/sweep.sh for
+those three names, then the default for the remaining non-vendor
+basenames from order. The sample and the hand-seeded checks share
+the committed replay generator. They are not independent oracles.
+
+## Framework admission
+
+[observed] The image oracle extracts pinned Rust expressions for
+the target, runtime path, install name, dependency scan and first
+missing dependency. It compiles those expressions with rustc and
+compares 41 rows before the linked test. The first replay passed
+278 of 281 tests. Empty and short tool output and the bare iOS
+target trapped on out-of-range prefix comparisons. Checking byte
+lengths first fixed all three. The subsequent replay passed 281
+tests on all three arms. The dependency filter retains non-system
+paths in tool order including duplicates. The stage check visits
+all selected install names before publishing a missing requirement.
+Rust still invokes the tools, validates plist and load commands,
+stages the bundle and drives signing.
+
+## Source budget
+
+[observed] The earlier linked library ran the tool's wider unit suite.
+The outer harness reported 423 passes, one failure and 43 ignored.
+The lead's PID 1 exclusion removes one case. Two embedded build
+fixtures each ran a separate one-test executable. Counting every
+summary would overstate the library passes by two. The checker now
+uses the outer summary for a single binary. See tool-initial.json.
+
+Both the Rust reference test executable and the linked executable
+failed the same unchanged assertion at ratchets_tests.rs:119. The
+reported Swift count is 23,066 and the ceiling is 23,000. The direct
+comparison uses the Cargo test executables from harvest.log and
+library.log. The reference has added private probes with the original
+production bodies. The linked copy replaces the selected bodies.
+See ratchet-reference.json and ratchet-linked.json. No Swift count
+or budget edit belongs to this lane. This blocks rung 3.
+
+## Host interface copies
+
+[observed] The original host command compares all three public Swift
+interfaces before launching the compiler. The new job owns the file
+order, source bytes, equality check, truncation decision, byte offsets,
+retries and first failure. The host owns one File slot. It returns raw
+results and errno, closes on request and drops any remaining File on
+unwind. Opening a missing destination causes a write. A source failure
+closes an opened file before reporting the original error.
+
+[observed] Eleven traces lower the original filesystem calls to
+completions. Source and destination short reads, interrupted reads and
+writes, unequal lengths, differing bytes, empty files and a failed
+write are covered. The first 291-test replay failed the write failure
+case. Its trace had incorrectly modeled a missing destination as a
+successful read in that case. Fixed the lowering and added the separate
+read failure case. Thirty-six compiler probes use the original Swift and
+Clang flag bodies with tool help supplied by a double. Those inputs plus
+one private test bring the three-arm replay to 329.
+
+[inferred] Rebuilding the stage from the log avoids a live arena crossing
+the ABI and makes the retry position explicit. It repeats parsing and
+copying for each read and write. The effect log, source, destination
+chunks and host write window can coexist. No throughput or peak memory
+comparison for this stage is implied by the pump baseline. The compiler
+rejected as_slice on an edit parameter. Keeping the loop beside its
+local arena removed that borrow.
+
+## Mutation follow-up
+
+[observed] The three later implementation files brought the sample
+to 75 changes across 18 files. The original runs rejected 69,
+timed out twice and accepted four. The returned booleans in the image
+and compiler-argument writers are discarded, so changing them cannot
+affect either output. This leaves three equivalent cases including
+the stage-capacity comparison. The remaining survivor at interfaces.lsrk
+line 33 made the completion reader accept a truncated event. Its caller
+still returned an error for the tested initial state. A new direct
+test checks that the reader refuses and keeps its cursor. Two full
+sample retries hit baseline timeouts at 100 and 340 seconds before
+seeding. For the direct comparison, append test_at_interface_bounds
+from oracle/loans.lsrk to the production join and run laser test
+with --json. Replace the false return on that line with true and
+repeat. All three arms passed the original and refused the fault.
+See oracle/short-log.json. The sample preserves the earlier survivor.
+
+## Byte-preserving imports
+
+[observed] The first host adapter serialized the displayed output
+directory. That loses the distinction between byte ff and the replacement
+character. The original compares an argument string to the original Path.
+Use a byte field for the directory and UTF-8 fields for the argument
+list. A non-UTF-8 component cannot match a complete argument. K constructs
+the HostAPI, Clock.o and ExactHost.o paths before display conversion.
+It supplies the Swift and Clang help vectors and SDK import arguments.
+
+[observed] The path recorder runs the pinned cache, SDK, clock and host
+functions with successful file and tool replies. The volume rejected
+creating an invalid byte path with OS error 92. The recorder exercises
+five directories including that path, replacement text, empty text and
+a repeated separator. Three native arms passed the 35 new cases and all
+329 prior tests. The real interface stage and host tests still require
+the filesystem. Hand-seeded changes include the invalid text check.
+
+[inferred] The operation layout can remain private to K. Holding its
+serialized output as an opaque byte buffer until registration removes
+the per-field Rust allocation and reconstruction. The reference still
+uses Operation in the unmodified Rust generator. A call can retain
+the buffer across the compiler process without a K borrow crossing
+the ABI. No measurement yet isolates that saving.
+
+## Repeated samples and integration
+
+[observed] The staging archive passed 329 native and Wasm checks, 35
+hand-seeded changes and the four scoped tool runs (8, 5, 2 and 1).
+The active dependent passed 128. The five ignored Swift cases were
+run separately. Their ordinary run lists them as ignored. The last
+two passes in the tool count include one Rust-only link-map fixture
+before connecting the symbols group.
+
+[observed] Resampled reuse, cache and interfaces with seed 1024 and
+SWEEP_TIMEOUT=240. The Swift cache-flag guard at reuse.lsrk line 17
+survived changing false to true on malformed UTF-8. The existing help
+test exercised a different guard in the Clang probe. Added byte ff to
+the Swift test and repeated the same sample. All twelve current
+changes failed, including the interface completion guard on line 33.
+The current 75 samples have 71 refusals, two equivalent variants and
+two timeouts. The discarded cache writer result in mutation-survivors.tsv
+was from the earlier sample. Commit 6128412780 retains that table.
+
+## Fixture scope
+
+[observed] The two additional probes call create, cold_route, document
+and verify_document directly from the original fixture file. Each
+probe reads both providers through the schema owner and asks K to
+emit the provider surface. The entry provider produces calls and views
+and a sample scheme. The document provider has a view alone. Both SDKs
+produced FolioKit, then the linked graph staged and signed it. Each
+probe linked a minimal executable with the emitted flags and ad hoc
+signed the containing bundle. The original verifier checked the two
+signatures, the framework executable and the absence of Modules. The
+linked library passed ten cases including these two. The probes
+make no assertions about displayed content, app startup or gestures.
+The fixture stays partial while real launch scenarios are unavailable.
+
+## Lead graph on 549c1a092f
+
+[observed] Release and Lean accepted 267 sources across controls,
+diagnostics, symbols, selection, seeds and packages. The total was
+9,581 approved sites and 5,761 residual sites. The integration test
+uses the symbols and packages pair, including the shared types file.
+Its counts are 1,843 and 1,093, respectively. In isolation packages
+has 1,301 approvals and 798 residual sites. In the full join the
+compiler rejected duplicate plan and TOML declarations. See the
+328-source build transcript in joined-failure.json. The subset build
+does not qualify the full graph.
+
+## Expanded check
+
+[observed] The default run regenerated 357 Rust answers and passed
+those plus seven private cases on optimized native, ASan with UBSan,
+Pilot and Wasm. The Wasm test module had 5,878 approved checks and
+865 residual checks. Each of 38 deliberate faults failed a named
+test. The source audit found all eight original test modules or files
+unchanged and checked 27 forwarding names. The unmodified tool cases
+passed in groups of eight, five, two and one, alongside the two extra
+fixture probes. The active dependent ran 128 tests, with 77 ignored.
+The live symbol test now uses the K ledger. See evidence.json.
+
+[observed] npm run check exceeded its total minute on three attempts.
+The last run passed all seven budget categories, then the caps tests
+timed out. Running its remaining commands separately passed all 22
+caps tests, issue format and ref-check (328 LLP documents, 2,233
+references in 54,229 files). The combined gate remains a failure.
+
+## Outer suite after linking symbols
+
+[observed] The wider tool library rerun reported 425 passes, one
+failure, 43 ignored and one filtered. The two extra passes are the
+fixture probes. The same 423 original cases passed. The scoped suite
+and this outer run overlap, so do not add the counts. The unmodified
+reference bodies and the new archive both returned 101 for the exact
+Swift ceiling assertion. See tool-evidence.json, ratchet-reference.json
+and ratchet-linked.json. No threshold or unowned source changed.
+
+## AppKit product checks
+
+[observed] The first additional ignored AppKit run passed the cold
+protocol launch. The PDF view test obtained “stale” instead of “visible”
+at ibex.rs:440 after the original framework verifier had succeeded.
+Two TypeScript applications could not reach their builds because the
+private HOME lacked bin/esbuild. See appkit-initial.json. To distinguish
+test environment problems from regressions, rerun with the existing
+versioned tools via EXACT_TS_TOOLS_DIR and compare with an isolated
+copy of the same Rust pin. The stock harness checks that every Rust
+source in apple/tool and host/macos matches the pin before invoking
+Cargo on the selected tests.
+
+## Shared reader and device catalogue
+
+[observed] The merge at 3dfd1fda9d removed the plan collisions.
+The full graph still failed, now with missing base_toml, base_toml_get
+and base_toml_sorted. The two TOML readers became identical. The join
+renames the first and removes the second by digest. With a byte
+equality check followed by disabling scoped_toml in the scratch
+Python process only, the 353-source graph passed native and Wasm
+with 13,753 approvals and 7,732 residual sites. All five Wasm smoke
+calls passed. The unchanged six-group subset built 267 sources with
+9,596 approvals and 5,754 residual sites. See NOTES.md for the fix.
+The previous 328-source failure remains in joined-failure.json.
+
+[observed] The device publisher refused its first commit with “the
+archive source list changed” after the probe and adapter were updated
+during compilation. On a fixed tree it restored all 50 archives
+and verified the publication. The ordinary Cargo launcher and the
+Python direct launcher still asked for catalogue fc1250d7, while the
+publisher verified 1b570b3f. Running the same test binary immediately
+after prebuild in its shell proceeded to product compilation. No
+stamp or product verification was modified.

@@ -17,9 +17,10 @@ fn gdur_action(edit meta: Slice[u64], edit data: Slice[u8], op, step: u32, index
 	facets no_gc, fuel
 	var s=gdur_unpack(meta)
 	var status: u32=0
-	if op==1: status=gdur_put(edit s:, edit data:, name:, bytes: value)
-	if op==2: status=gdur_put_page(edit s:, edit data:, name:, bytes: value)
-	if op==3: status=gdur_drop(edit s:, edit data:, name:)
+	if op>=1 and op<=3:
+		var session=gdur_session(0)
+		let result=gdur_write(edit session:, edit s:, edit data:, op:, name:, value:)
+		status=result.status
 	if op==4: s=gdur_stopping(s:, step:)
 	if op==5: s=gdur_stopping_on_call(s:, step:, index:)
 	if op==6: s=gdur_seeded(s:, seed: step)
@@ -30,14 +31,11 @@ fn gdur_action(edit meta: Slice[u64], edit data: Slice[u8], op, step: u32, index
 fn gdur_fetch(meta: Slice[u64], data, name: Slice[u8], edit dst: Slice[u8], list: bool) -> u64:
 	facets no_gc, fuel
 	let s=gdur_unpack(meta)
-	var r=GdurRead(status: 0, found: false, n: 0)
-	if list:
-		r=gdur_names(s:, data:, edit dst:)
-	else:
-		r=gdur_get(s:, data:, name:, edit dst:)
-	var code=as_u64(r.status)
-	if r.found: code+=256
-	return (code<<32) | as_u64(r.n)
+	var session=gdur_session(0)
+	var op=GDUR_STORE_GET
+	if list: op=GDUR_STORE_NAMES
+	let r=gdur_read(edit session:, s:, data:, op:, name:, edit dst:)
+	return ((as_u64(r.status)+as_u64(r.found)*256)<<32) | r.size
 
 @export_abi
 fn gdur_duplicate(meta: Slice[u64], data: Slice[u8], edit next: Slice[u64], edit dst: Slice[u8], reopen: bool) -> bool:

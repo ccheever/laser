@@ -1,0 +1,7 @@
+pub record Row:
+	key: u32
+	value: u32
+
+pub fn get(rows: Slice[Row], i: u32) -> &u32:
+	requires i<rows.len
+	return &rows[i].value

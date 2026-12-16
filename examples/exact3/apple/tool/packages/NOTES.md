@@ -1,6 +1,62 @@
 ## For the lead
 
-No shared record change requested. Include packages/order in order.
-The package graph uses base 006 and the module schema typed rows.
-The ABI adapters live in oracle/adapter. Keep providers and procedures
-that still rely on the host in Rust. See coverage.csv.
+No shared declaration change requested. The 267-source combined
+build included controls, diagnostics, symbols, selection, seeds and
+packages. The joined release archive had 9,581 approvals and 5,761
+residual sites with compiler 335a4d45. Include packages/order in the
+published sequence and deduplicate the base and schema copies.
+
+The five requested names are present. at_macos consumes the typed
+surface of one validated provider. at_packages_attach writes one
+registration or host fragment. at_sign_frameworks handles one path.
+at_host_object produces the compiler command with rewritten imports.
+Only at_discover_swift_sources has a filesystem continuation. Do not
+replace the complete build or signing job with one of these calls.
+AtPackages, AtPackageBuild and AtGraph describe handles only.
+The lead build must supply the lifetimes and backing stores before
+a caller can hand off those jobs. Keep the remaining Rust owners.
+
+For core, lend the aggregate calls bit separately from at_packages_local_views.
+The local view predicate takes the binding byte count. The reuse predicate
+takes provider count, legacy source count and legacy-root presence. A
+present legacy root with no source still rules out reuse. In the host job
+call at_packages_interfaces on the public staging directory before
+at_host_object. Its single file slot is local to the copy operation.
+
+On merge 8e25cd1c66 the lead's combined.build with all 12 landed
+groups failed on 328 sources. See joined-failure.json for all diagnostics.
+Deduplicate PLAN_RUNNER_OWNED_SOURCES and its four plan helpers
+between vendor/plan/semantics/sources.lsrk and the selected bytecode
+declarations. Reconcile catalogue_inputs/vendor/base/toml/reader.lsrk
+and world/vendor/toml/reader.lsrk. They redeclare bt_Cursor and the
+base_toml writers. The diagnostics include a bt_first_error arity
+mismatch. Neither reader is a packages dependency. No shared edits
+in this lane.
+
+The package adapter uses the symbols group's at_ledger_live_symbols
+for native_input_links. Both archives are built as one graph to
+avoid duplicate base functions. No package file redeclares the reader.
+Keep the reference ledger for the input recorder. Commit 5729b0fa69
+removed the coverage hold on calls.rs after the old Operation struct
+and field reconstruction were removed from the linked overlay.
+
+Update on 3dfd1fda9d. The WASM runner now allocates its result page
+with memory.grow and reads a fresh Uint8Array after every invocation.
+The default check passed all 364 tests including laser_test_at_91.
+
+The 353-source join on 3214567e now reports “unknown K function
+`base_toml_get`” at 26796 along with missing base_toml and
+base_toml_sorted. Both vendor/toml/reader.lsrk under world and
+vendor/base/toml/reader.lsrk under catalogue_inputs now have SHA-256
+d6f006aaa4cdc20083c7b6554fbc1810fdab301c4231283d60f122385497f7f7.
+The graph deduplicates by content after naming only the first reader
+at_ci13_. For identical readers return text unchanged in scoped_toml
+for both the config and the reader. Keep the existing scoping when
+the readers differ. In scratch I checked byte equality, set
+`combined.scoped_toml = lambda path, text: text`, called combined.build
+on the published groups, then combined.wasm_build. All 353 sources
+built, 13,753 approvals and 7,732 residual checks on both targets.
+The joined Wasm smoke test saw 571 exports and passed five calls.
+See joined-latest-failure.json and joined-workaround.json. No lead
+files edited. See also the calls row for the Operation handoff and
+oracle/adapter/provider.rs for the unchanged typed schema loan.

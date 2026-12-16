@@ -6,3 +6,13 @@ receipts
 stage
 backup
 legs
+record_path
+pages
+reader
+signer
+receipt_install
+trustledger
+durable
+headlog
+held
+staged

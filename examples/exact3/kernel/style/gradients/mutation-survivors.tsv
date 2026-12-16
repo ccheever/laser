@@ -4,3 +4,4 @@ ramp.lsrk	13	> becomes >=	At zero the unsigned conversion of rounded positive or
 ramp.lsrk	14	>= becomes >	Rounding the exactly representable 255.0 and converting it gives the same 255 as the high clamp.
 ramp.lsrk	76	false becomes true	ks_grad_gap always returns true after the traversal. The false return at the call site is unreachable.
 geometry.lsrk	77	> becomes >=	The explicit radius path returns before this comparison whenever the extent is exactly four.
+publish.lsrk	8	> becomes >=	The only new value is mode 2. Line 7 already returns the panic request for that mode before any capacity or phase check.

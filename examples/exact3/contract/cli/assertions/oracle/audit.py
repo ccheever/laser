@@ -14,6 +14,9 @@ def fingerprint(stage,module):
         if f in bodies: continue
         bodies[f]=(stage/f).read_bytes()
         pending.extend(x.decode() for x in re.findall(rb'^from "([^"]+)" import',bodies[f],re.M))
+    if module=='payloads.lsrk':
+        bodies['payload.js']=(stage/'payload.js').read_bytes()
+        bodies['wasm.js']=(stage/'wasm.js').read_bytes().split(b'const table=')[0]
     h=hashlib.sha256()
     for f,body in sorted(bodies.items()):
         h.update(f.encode()+b'\0'+hashlib.sha256(body).digest())
@@ -39,6 +42,8 @@ def audit(root,work,run,report,modules,selected=None):
             shutil.copyfile(p,stage/p.name)
         for p in (root/'oracle').glob('*_test.lsrk'):
             shutil.copyfile(p,stage/p.name)
+        from join import stage_shared
+        stage_shared(root,stage)
         shutil.copyfile(root/'payload_rows.lsrk',stage/'payload_rows.lsrk')
         for f in ('wasm.js','payload.js','pass_cases.py','audit_run.py','replay.py','join.py','vectors.tsv'):
             shutil.copyfile(root/'oracle'/f,stage/f)

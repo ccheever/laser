@@ -122,8 +122,20 @@ def install(oracle, work, dest):
     try:
         from setups import install as install_setup
         install_setup(release,src/'ops/release.rs')
+        from signing import install as install_sign
+        install_sign(release,src/'ops/release.rs')
+        from steps import install as install_step
+        install_step(release,src/'ops/release.rs')
+        from host_packs import install as install_host
+        install_host(release,src/'ops/release.rs')
+        from builds import install as install_build
+        install_build(release,src/'ops/release.rs')
         from pushes import install as install_push
         install_push(release,src/'ops/release.rs')
+        from symbols import install as install_symbols
+        install_symbols(release,src/'ops/release.rs')
+        from migrations import install as install_migrate
+        install_migrate(release,src/'ops/release.rs')
         from verify import install as install_verify
         install_verify(release,src/'ops/verify.rs')
     finally:

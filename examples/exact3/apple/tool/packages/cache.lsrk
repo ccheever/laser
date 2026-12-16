@@ -1,0 +1,91 @@
+// The Swift module cache root is a borrowed setting. K retains the
+// clock's base arguments even if the compiler lacks a cache feature.
+fn at_packages_driver_args(mode: u8, s: Slice[u8], edit dst: Slice[u8], edit n: u64) -> bool:
+	facets fuel
+	let help=s.tail(4).take(s.read_u32_le(0))
+	let root=ms_end(s:, p: 0)
+	let cache=s.tail(root+4).take(s.read_u32_le(root))
+	let dir=ms_end(s:, p: root)
+	let output=s.tail(dir+4).take(s.read_u32_le(dir))
+	if mode==0:
+		if not at_packages_cache_flags(help): return true
+		let _=at_packages_piece(edit dst:, edit n:, v: b"-explicit-module-build")
+		let _=at_packages_piece(edit dst:, edit n:, v: b"-cache-compile-job")
+		let _=at_packages_piece(edit dst:, edit n:, v: b"-cas-path")
+		let _=at_packages_target(dir: cache, prefix: b"", name: b"cas", suffix: b"", edit dst:, edit n:)
+		let _=at_packages_piece(edit dst:, edit n:, v: b"-pch-output-dir")
+		return at_packages_piece(edit dst:, edit n:, v: output)
+	let _=at_packages_arguments(s:, start: ms_end(s:, p: dir), edit dst:, edit n:)
+	if at_packages_clock_object(help):
+		let _=at_packages_piece(edit dst:, edit n:, v: b"-fdepscan=inline")
+		let _=at_packages_piece(edit dst:, edit n:, v: b"-Xclang")
+		let _=at_packages_piece(edit dst:, edit n:, v: b"-fcache-compile-job")
+		let _=at_packages_piece(edit dst:, edit n:, v: b"-Xclang")
+		let _=at_packages_piece(edit dst:, edit n:, v: b"-fcas-path")
+		let _=at_packages_piece(edit dst:, edit n:, v: b"-Xclang")
+		let _=at_packages_target(dir: cache, prefix: b"", name: b"clang-cas", suffix: b"", edit dst:, edit n:)
+	let _=at_packages_piece(edit dst:, edit n:, v: b"-o")
+	return at_packages_target(dir: output, prefix: b"", name: b"Clock.o", suffix: b"", edit dst:, edit n:)
+
+@export_abi
+pub fn at_packages_driver(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if mode>1: return AT_PACKAGES_INVALID
+	let count=at_packages_fields(s:, start: 0)
+	if count==MS_NONE or count<3: return AT_PACKAGES_INVALID
+	var size: u64=0
+	let _=at_packages_driver_args(mode:, s:, edit dst: dst.take_mut(0), edit n: size)
+	if size>as_u64(dst.len): return -as_i64(size)
+	var n: u64=0
+	let _=at_packages_driver_args(mode:, s:, edit dst:, edit n:)
+	return as_i64(n)
+
+@export_abi
+pub fn at_packages_cached(s: Slice[u8]) -> bool:
+	facets fuel
+	var p: u32=0
+	while p<s.len:
+		let next=ms_end(s:, p:)
+		if next==0: return false
+		if at_packages_option(s:, p:, key: b"-cache-compile-job"): return true
+		p=next
+	return false
+
+// Keep the original OS bytes through path construction. The caller
+// converts to display text only for an argv window.
+@export_abi
+pub fn at_packages_artifact(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if mode>2: return AT_PACKAGES_INVALID
+	if mode==0: return at_packages_join_leaf(s:, leaf: b"Clock.o", edit dst:)
+	if mode==1: return at_packages_join_leaf(s:, leaf: b"HostAPI", edit dst:)
+	return at_packages_join_leaf(s:, leaf: b"ExactHost.o", edit dst:)
+
+fn at_packages_join_leaf(s, leaf: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if s.len==0 or s[s.len-1]==47:
+		return at_packages_parts(a: s, b: b"", c: leaf, edit dst:)
+	return at_packages_parts(a: s, b: b"/", c: leaf, edit dst:)
+
+fn at_packages_probe_args(mode: u8, s: Slice[u8], edit dst: Slice[u8], edit n: u64) -> bool:
+	facets fuel
+	if mode==0:
+		let _=at_packages_piece(edit dst:, edit n:, v: b"swiftc")
+		return at_packages_piece(edit dst:, edit n:, v: b"-help-hidden")
+	if mode==1:
+		let _=at_packages_piece(edit dst:, edit n:, v: b"clang")
+		let _=at_packages_piece(edit dst:, edit n:, v: b"-cc1")
+		return at_packages_piece(edit dst:, edit n:, v: b"--help")
+	let _=at_packages_piece(edit dst:, edit n:, v: b"-I")
+	return at_packages_piece(edit dst:, edit n:, v: s)
+
+@export_abi
+pub fn at_packages_tool_args(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if mode>2 or base_validate(s)!=as_u64(s.len): return AT_PACKAGES_INVALID
+	var size: u64=0
+	let _=at_packages_probe_args(mode:, s:, edit dst: dst.take_mut(0), edit n: size)
+	if size>as_u64(dst.len): return -as_i64(size)
+	var n: u64=0
+	let _=at_packages_probe_args(mode:, s:, edit dst:, edit n:)
+	return as_i64(n)

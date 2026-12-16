@@ -1,0 +1,29 @@
+from "shared.lsrk" import LcNode
+from "nodes.lsrk" import lc_node_new, lc_node_text, lc_node_find, lc_node_append, lc_node_link
+
+pub fn test_lc_node_family() -> bool:
+	facets fuel
+	var rows: Arena[LcNode]=arena_new(132)
+	var edges: Arena[u32]=arena_new(8)
+	var row=lc_node_new(id: 17, element: 0)
+	if not lc_node_text(edit node: row, first: 3, n: 0, available: 3): return false
+	if not lc_node_text(edit node: row, first: 1, n: 2, available: 3): return false
+	if lc_node_text(edit node: row, first: 1, n: 3, available: 3): return false
+	if lc_node_append(edit rows:, edit edges:, value: row, children: 2)!=0: return false
+	for i in 0..<2:
+		if lc_node_append(edit rows:, edit edges:, value: lc_node_new(id: 8+i, element: i), children: 0)!=i+1: return false
+		if not lc_node_link(edit rows:, edit edges:, parent: 0, slot: i, child: i+1): return false
+	if lc_node_link(edit rows:, edit edges:, parent: 0, slot: 2, child: 2): return false
+	if lc_node_link(edit rows:, edit edges:, parent: 0, slot: 0, child: 0): return false
+	if lc_node_link(edit rows:, edit edges:, parent: 0, slot: 1, child: 3): return false
+	let root=rows.at(0)
+	if root.child_first!=0 or root.child_count!=2 or root.text_first!=1 or root.text_count!=2: return false
+	if lc_node_find(edit rows:, id: 9)!=2 or lc_node_find(edit rows:, id: 10)!=4294967295: return false
+	if lc_node_append(edit rows:, edit edges:, value: row, children: 0)!=4294967295: return false
+	return edges.at(0)==1 and edges.at(1)==2
+
+pub fn test_lc_node_short_edges() -> bool:
+	facets fuel
+	var rows: Arena[LcNode]=arena_new(44)
+	var edges: Arena[u32]=arena_new(4)
+	return lc_node_append(edit rows:, edit edges:, value: lc_node_new(id: 0, element: 0), children: 2)==4294967295

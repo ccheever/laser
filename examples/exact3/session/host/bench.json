@@ -1,16 +1,16 @@
 {
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "crate": "exact-session-host",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "setup": {
     "commands": [
-      "python3 $EXACT3/base/refresh.py vendor/base/006"
+      "python3 $EXACT3/base/refresh.py vendor/base/007"
     ]
   },
-  "base": "7 files match 006, copied 0",
-  "sha256": "bce1bd229c43f24bf21790bbf394bea7c88b24764061ef993fee1791751fa0a1",
+  "base": "7 files match 007, copied 0",
+  "sha256": "165c00a4666e3315cdbb6fb296461e75f6c924c995ed2f01f656192a8a4cdd5a",
   "rung1": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/exact3-proofs/host/host.lsrk --lean --target=native64 --json",
@@ -20,12 +20,12 @@
       "$CARGO_TARGET_DIR/exact3-proofs/host/unicode"
     ],
     "native64": {
-      "approved": 932,
-      "residual": 988
+      "approved": 935,
+      "residual": 986
     },
     "wasm32": {
-      "approved": 932,
-      "residual": 988
+      "approved": 935,
+      "residual": 986
     }
   },
   "debug_table_sha256": "eddef24f4b4fec49317eed4664b2106ddfc9a9acefe9d628a295e16ae8cb268e",
@@ -39,27 +39,27 @@
     "rust": {
       "max_rss_bytes": 2015232,
       "samples": [
-        "685875"
+        "711583"
       ]
     },
     "k": {
       "max_rss_bytes": 2015232,
       "samples": [
-        "19195875"
+        "30957875"
       ]
     },
     "paired": {
-      "max_rss_bytes": 2015232,
+      "max_rss_bytes": 2031616,
       "samples": [
-        "902209 21472375",
-        "907917 19101833",
-        "862875 20929708",
-        "680625 19347166",
-        "679542 19965042",
-        "662917 21307625",
-        "661125 21853167",
-        "714416 17949250",
-        "3769667 27624000"
+        "654833 31552458",
+        "660500 65954167",
+        "1811292 44070583",
+        "636792 18207875",
+        "631458 17249542",
+        "682833 24552000",
+        "684333 30609375",
+        "655041 28632750",
+        "659291 19489833"
       ]
     }
   }

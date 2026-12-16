@@ -78,6 +78,14 @@ fn main() {
     read_cases();
     provider_cases();
     written_cases();
+    parameter_cases();
+    ir_cases();
+    policy::cases();
+    location_cases();
+    policy::declaration_cases();
+    literal_cases();
+    rounds_cases();
+    visit_cases();
     #[cfg(bench_run)]
     bench(&f);
 }

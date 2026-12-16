@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+shared/properties.lsrk	10	1	>	>=	refused	2	if count>limit-first: return false
+shared/properties.lsrk	38	1	not rows.push(value)	false	refused	2	if not rows.push(value): return false
+shared/properties.lsrk	50	1	<=	<	refused	2	requires start<=dst.len
+shared/properties.lsrk	58	1	<	<=	refused	0	for i in 0..<rows.len:

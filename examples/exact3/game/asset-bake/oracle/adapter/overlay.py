@@ -3,6 +3,7 @@ import filecmp
 import os
 from pathlib import Path
 import shutil
+import re
 import subprocess
 import sys
 
@@ -50,7 +51,19 @@ edition = "2021"
 [lib]
 path = "bake.rs"
 """)
-shutil.copy(s / 'abi/bake.rs', bridge)
+# The negative control uses the same compiled facade as the ordinary
+# tests. Suppress all K calls in a fresh process, before the FFI call.
+bindings=(s/'abi/bake.rs').read_text()
+entry=re.compile(r'(?m)^pub fn (?!from_status)(\w+)\([^\n]*\) -> Result<[^\n]+, LaserError> \{$')
+def instrument(m):
+    return m[0]+"""
+    static SKIP:std::sync::OnceLock<bool>=std::sync::OnceLock::new();
+    if *SKIP.get_or_init(||std::env::var_os("AB_ORACLE_SKIP_K").is_some()){
+        return Err(LaserError::Fail(771901));
+    }"""
+patched,n=entry.subn(instrument,bindings)
+assert n and n==bindings.count('pub fn laser_'),(n,bindings.count('pub fn laser_'))
+(bridge/'bake.rs').write_text(patched)
 shutil.copy(s / 'libbake.a', bridge)
 (bridge / "build.rs").write_text("""fn main() {
     println!("cargo:rustc-link-search=native={}", env!("CARGO_MANIFEST_DIR"));
@@ -103,7 +116,7 @@ shutil.copy(here/'json.rs',src/'gltf_json.rs')
 shutil.copy(here/'accessor.rs',src/'gltf_accessor.rs')
 replace('settings.rs','#[derive(Clone, Debug, PartialEq)]\nenum Tok',None,(here/'settings.rs').read_text())
 replace('gltf_animation_budget.rs','use crate::gltf_accessor::Accessor;', 'use crate::gltf_json::Json;', '')
-replace('gltf_animation_budget.rs','    fn charge(',None,(here/'budget.rs').read_text())
+replace('gltf_animation_budget.rs','    pub fn new(',None,(here/'budget.rs').read_text())
 replace('model_picture.rs','pub fn transcode_record_to_astc4x4','/// Builds a deduplicated',(here/'transcode.rs').read_text())
 replace('compress.rs','/// ASTC 2D LDR block','/// KTX2 12-byte','')
 replace('compress.rs','const VK_FORMAT_BC7_UNORM_BLOCK',None,(here/'blocks.rs').read_text()+(here/'ktx.rs').read_text())
@@ -124,7 +137,7 @@ replace('disk.rs','fn walk(', '/// The memo:',(here/'walk.rs').read_text())
 replace('aseprite.rs','fn unsigned(',None,(here/'aseprite.rs').read_text())
 replace('aseprite.rs','use std::collections::{BTreeMap, BTreeSet};','mod timing;', 'use std::collections::BTreeMap;')
 replace('aseprite/timing.rs','impl Direction {','#[derive(PartialEq)]','')
-replace('aseprite/timing.rs','    fn order(', '        if let Some(hit)',(here/'timing.rs').read_text())
+replace('aseprite/timing.rs','    fn order(', 'fn join_track<',(here/'timing.rs').read_text())
 replace('aseprite.rs','    pub(super) fn bind_cells(', '\n}\n',(here/'bind.rs').read_text())
 replace('aseprite.rs','use std::collections::BTreeMap;', 'mod timing;', '')
 replace('bake.rs','fn kind_of(', 'fn kind_name(', """
@@ -197,7 +210,7 @@ replace('lib.rs','        return self.0 == Some(_seed);','    }\n}', '''
         let selected=0;
         ab_bridge::ab_seeded(selected,_seed as u32+1).unwrap()
 ''')
-replace('gltf_animation.rs','    let mut out: Vec<BakedAnimation>', 'fn named(', (here/'read_animation.rs').read_text())
+replace('gltf_animation.rs','    let rows = json', 'fn output_kind(', (here/'read_animation.rs').read_text())
 replace('gltf_animation.rs','fn output_kind(', '#[cfg(all(test, debug_assertions))]', '')
 with (src/'gltf_animation.rs').open('a') as f:
     f.write('''
@@ -208,36 +221,21 @@ fn unpack_key(row:&[u32])->CurveKey{
 ''')
 replace('gltf_motion.rs','    let skins = json.get("skins")','    let meshes = json.get("meshes")',(here/'palette.rs').read_text())
 replace('gltf_motion.rs','    let meshes = json.get("meshes")','    let mut roots = vec![NONE;',(here/'mesh_skin.rs').read_text())
-replace('gltf_motion.rs','    let mut roots = vec![NONE;', '    let mut budget =', '''
-    let common_root=ab_bridge::ab_motion_root(&parents,&palette,&bindings,&weights,&mut vec![0;rig.len()]).unwrap();
-    let base_bytes=40+baked.record.len()+rig.len()*56+palette.len()*4+bindings.len()*4+weights.len()*4+
-        rig.iter().map(|n|n.name.len()).sum::<usize>();
-''')
-replace('gltf_motion.rs','    let views: Vec<_> = animations','    baked.clips =', (here/'animation_write.rs').read_text())
-replace('gltf_motion.rs','        let rest = rest(item, n.matrix)','        rig.push(RigNode {','''
-        let Json(t,text)=json;
-        let mut bits=[0;10];
-        let c=ab_bridge::ab_source_rest(t,text,source as u32,&n.matrix.map(f32::to_bits),&mut bits).unwrap();
-        if c!=0{
-            let why=match c{
-                1=>"export a singular matrix as TRS",
-                2=>"node matrix has shear; export a TRS hierarchy",
-                8=>"wrong vector length",
-                9=>"expected a finite float",
-                _=>"expected an array",
-            };
-            return Err(no("A-model-pose",&format!("nodes[{source}]"),why));
-        }
-        let [a,b,c,x,y,z,w,d,e,f]=bits.map(f32::from_bits);
-        let rest=Pose{translation:Vec3::new(a,b,c),rotation:Quat{x,y,z,w},scale:Vec3::new(d,e,f)};
-''')
+replace('gltf_motion.rs','    let (base_nodes, _, sources)', '    let mut state=[0;6];', (here/'rig.rs').read_text())
+replace('gltf_motion.rs','    let mut roots = vec![NONE;', '    baked.clips =', '''
+    let common_root=ab_bridge::ab_motion_root(&parents,&palette,&bindings,&weights,&mut vec![0;n]).unwrap();
+    let base_bytes=ab_bridge::ab_rig_charge(baked.record.len()as u64,n as u64,palette.len()as u64,
+        bindings.len()as u64,weights.len()as u64,names.len()as u64).unwrap();
+    let mut budget=crate::gltf_animation::Budget::new(base_bytes as usize);
+    let animations=crate::gltf_animation::read_rows(json,bin,&origin,&rest,hz,common_root,&mut budget)?;
+''' + (here/'animation_write.rs').read_text())
 replace('gltf_motion.rs','fn rest(',None,'')
 replace('model_picture.rs','pub fn bake_dual_family(',None,(here/'bundle.rs').read_text())
 replace('bake.rs','    let mut groups: Vec<&str> = held','    notes.sort_unstable();',(here/'catalogue.rs').read_text())
 replace('bake.rs','        paths: paths.join(', '        facts,','        paths,')
 replace('bake.rs','fn facts(inputs:', 'fn write_sound(', '')
 
-# Admission. Keep the original text templates and source locations.
+# Admission. Project the slots and original source locations.
 def substitute(old,new):
     p=src/'bake.rs'
     data=p.read_text()
@@ -246,40 +244,9 @@ def substitute(old,new):
 
 replace('bake.rs','    let mut by_hash:', '    if !refused.is_empty()', (here/'admission.rs').read_text())
 substitute('usize::from(k.clamp(1, 5))','ab_bridge::ab_declaration(k as u32).unwrap() as usize')
-replace('bake.rs','            let bit = FACT_NAMES.iter()', '                None => format!("`facts', '''
-            let message=match ab_bridge::ab_fact_for(a.kind as u32,a.code,f.as_bytes()).unwrap(){''')
-substitute('None => format!("`facts','1 => format!("`facts')
-substitute('Some(b) if !fits(b) =>','2 =>')
-substitute('Some(_) => continue,\n            };\n            let fix = "ask','_ => continue,\n            };\n            let fix = "ask')
-replace('bake.rs','        match assets.get(n.text) {','                let message = format!("names `{}`,', '''
-        let have=assets.get(n.text).map(|a|a.0 as u32).unwrap_or(0);
-        let whole=set.get(n.text).and_then(|(s,_)|s.whole);
-        match ab_bridge::ab_name_for(n.kind as u32,have,whole.is_some(),seeds.has(Seed::MissingUnchecked),
-            seeds.has(Seed::KindUnchecked),seeds.has(Seed::WholeUnchecked)).unwrap(){
-            1=>{''')
-replace('bake.rs','            Some((k, _))\n                if *k != n.kind', '                let message = format!(','''
-            2=>{
-                let k=&assets[n.text].0;''')
-replace('bake.rs','            Some(_) if !seeds.has(Seed::WholeUnchecked)', '                    refused.push(fault.at(n.file, n.line));','''
-            code @ (3|4)=>{
-                if let Some(fault)=kept(n,whole,code){''')
-substitute('whole: Option<&str>) -> Option<Fault>', 'whole: Option<&str>,code:u32) -> Option<Fault>')
-substitute('match (n.kind, whole) {','match (code, whole) {')
-substitute('(Kind::Picture, Some(w)) =>','(3, Some(w)) =>')
-substitute('(Kind::Texture, None) =>','(4, None) =>')
-substitute("let (path, name) = n.text.rsplit_once('#')?;", """let pos=ab_bridge::ab_rect_split(n.text.as_bytes()).unwrap();
-    if pos==u32::MAX{return None;}
-    let (path,name)=(&n.text[..pos as usize],&n.text[pos as usize+1..]);""")
-substitute("n.text.rsplit_once('#').map_or(n.text, |(p, _)| p)",'n.text.get(..ab_bridge::ab_rect_split(n.text.as_bytes()).unwrap()as usize).unwrap_or(n.text)')
-replace('bake.rs','            let key = |t: &str|', '                let message = format!("names `{a}`', '''
-            let mut text=vec![];
-            let mut offsets=vec![0];
-            for rect in &names{text.extend(rect.as_bytes());offsets.push(text.len()as u32);}
-            let code=ab_bridge::ab_rect_name(name.as_bytes(),&text,&offsets,seeds.has(Seed::IdsUnchecked),seeds.has(Seed::RectUnchecked)).unwrap();
-            if code==0{return None;}
-            if code!=u32::MAX{
-                let a=names[code as usize-1];''')
-replace('bake.rs','            if names.contains(&name)', '            let message = match names.is_empty()', '')
+replace('bake.rs','    for a in &inputs.declared {', '    let files = assets.keys()', (here/'names.rs').read_text())
+replace('bake.rs','fn kind_name(', 'fn hash(bytes:', (here/'name_error.rs').read_text())
+replace('bake.rs','/// The refusals of a rectangle', '/// Decodes one file and makes its record', '')
 substitute('        match text(p, b).map(|t| settings::settings(&t)) {','''        let issue=|s:&Settings|ab_bridge::ab_setting_for(*kind as u32,s.pack_pcm.is_some(),s.aseprite.is_some(),s.grid.is_some(),
             !s.rects.is_empty(),s.filter.is_some(),s.whole.is_some(),s.group.as_deref().unwrap_or("start").as_bytes()).unwrap();
         match text(p, b).map(|t| settings::settings(&t)) {''')
@@ -350,8 +317,6 @@ replace('bake.rs','    let assets: BTreeMap<','        let Some((kind, _)) = ass
     for entry in index.imports.chunks_exact(2){
         let (p,b)=&inputs.files[entry[0] as usize];
         let target=&p[..entry[1] as usize];''')
-substitute('assets: &BTreeMap<&str, (Kind, &[u8])>','assets: &Slots<(Kind, &[u8])>')
-substitute('set: &BTreeMap<&str, (Settings, String)>','set: &Slots<(Settings, String)>')
 substitute('    let mut images = BTreeSet::new();','    let mut refs_pending = Vec::new();')
 substitute('                    images.insert(picture);','                    refs_pending.push(picture);')
 replace('bake.rs','    let mut notes: Vec<String> = (assets.keys())','    let mut counts=[0;3];','''
@@ -364,3 +329,103 @@ replace('bake.rs','    notes.sort_unstable();','        inputs.hz,','''
         sheets.values.into_iter().zip(selected).filter_map(|(s,flag)|s.filter(|_|flag!=0)),''')
 with (src/'bake.rs').open('a') as f:
     f.write((here/'sources.rs').read_text())
+
+replace('disk.rs','    let mut files = Vec::new();','/// Writes a prepared bake into',(here/'prepare.rs').read_text())
+replace('disk.rs','    write_dir(out, prepare_dir(',None,'    directory(assets,out,declared,named,hz,seeds,true)\n}')
+replace('settings.rs','    fn default() -> Manifest {','type Errors =','    fn default()->Manifest{manifest("").unwrap()}\n}\n')
+replace('bake.rs','        String::from_utf8(b.to_vec()).map_err(', '    };\n    let faults_at', '''
+        if !ab_bridge::gd_utf8(b).unwrap(){return Err(fault.at(at(p),0));}
+        Ok(String::from_utf8(b.to_vec()).unwrap())''')
+replace('bake.rs','    let mut picture_joint_keys:', '    let mut extra_records:', '''
+    let mut picture_keys=vec![Vec::<u64>::new();held.len()];
+    let mut raw=Vec::<u64>::new();''')
+replace('bake.rs','        if failed || made_variants.is_empty()', '    if !refused.is_empty()', (here/'variants.rs').read_text())
+substitute('    let mut memo_out=Memo::default();','    let mut updates=Vec::new();')
+for _ in range(2):
+    substitute('memo_out.0.insert(key, made.clone());','updates.push((key,made.clone()));')
+substitute('    let count=held.len();','''
+    let memo_ids=updates.iter().map(|r|r.0).collect::<Vec<_>>();
+    let mut selection=vec![0;updates.len()];
+    let n=ab_bridge::ab_commit_memo(&memo_ids,&mut selection,&mut vec![0;updates.len()]).unwrap();
+    let memo_out=Memo(selection[..n as usize].iter().map(|&i|updates[i as usize].clone()).collect());
+    let count=held.len();''')
+
+# K determines the next job, including the two refusal barriers.
+replace('bake.rs','    if !refused.is_empty() {','    let mut ranges=', '''
+    let mut job=[0;5];
+    if !refused.is_empty(){
+        assert_eq!(ab_bridge::ab_next_job(&[],0,0,true,false,&mut job).unwrap(),8);
+        return Err(refused);
+    }''')
+replace('bake.rs','    for path in named','        let refs = crate::gltf::references', '''
+    let kinds=named.iter().map(|p|assets.get(p).map_or(0,|a|a.0 as u32)).collect::<Vec<_>>();
+    let next=|job:&mut [u32],pictures:usize,variants:usize,refused:bool,failed:bool|
+        ab_bridge::ab_next_job(&kinds,pictures as u32,variants as u32,refused,failed,job).unwrap();
+    loop{
+        match next(&mut job,0,0,!refused.is_empty(),false){
+            1=>{},
+            2=>break,
+            8=>return Err(refused),
+            _=>unreachable!(),
+        }
+        let path=&named[job[4]as usize];''')
+replace('bake.rs','    if !refused.is_empty() {','    let images=image_order','')
+replace('bake.rs','    for p in &named {','        let (s, _) = set.get(p)', '''
+    loop{
+        let op=next(&mut job,0,0,!refused.is_empty(),false);
+        if op==5{break}
+        assert!(matches!(op,3|4));
+        let p=&named[job[4]as usize];
+        let &(kind,bytes)=assets.get(p).unwrap();''')
+substitute('let made = if kind == Kind::Model {','let made = if op==4 {')
+substitute('    for picture in &images {','''
+    let picture_job=|job:&mut[u32],refused,failed|next(job,images.len(),picture_encodings.len(),refused,failed);
+    loop{
+        match picture_job(&mut job,!refused.is_empty(),false){
+            6=>{},
+            8=>return Err(refused),
+            9=>break,
+            _=>unreachable!(),
+        }
+        let picture=images[job[4]as usize];''')
+substitute('        for &enc in &picture_encodings {','''
+        loop{
+            match picture_job(&mut job,!refused.is_empty(),failed){
+                7=>{},
+                10=>break,
+                _=>unreachable!(),
+            }
+            let enc=picture_encodings[job[4]as usize];''')
+for pad in [36,28]:
+    substitute('failed = true;\n'+' '*pad+'break;', 'failed = true;\n'+' '*pad+'continue;')
+replace('bake.rs','    if !refused.is_empty() {','    let memo_ids=','')
+
+# Remove the source imports whose users have been replaced in the
+# scratch crate. Keep the unmodified original modules in the oracle.
+replace('aseprite/timing.rs','use exact_game_clips::','#[derive(Clone, Copy','use exact_game_clips::Clip;')
+replace('bake.rs','use crate::layout::','use std::rc::Rc;', '''use crate::layout;
+use crate::settings::{self,Manifest,Settings};
+use crate::{nearest,Fault,Refusal,Seed,Seeds};
+use exact_game_asset::record::Sampling;
+use exact_game_asset::{Kind,FACT_NAMES};
+use exact_game_core::authoring::Asset;
+use std::collections::BTreeMap;''')
+replace('bake.rs',"/// The layout's own version",'/// What a bake reads.', '')
+substitute('fn fnv1a(bytes:&[u8])->u64{ab_bridge::gd_fnv1a(bytes).unwrap()}','')
+substitute('let mut clips=crate::aseprite::clips(', 'let clips=crate::aseprite::clips(')
+replace('gltf.rs','use crate::gltf_accessor::Accessor;', '/// A flattened model', '''use crate::gltf_json::{Json,Result};
+use crate::Fault;
+use exact_game_asset::model::Material;''')
+replace('gltf.rs','const IDENTITY:', 'pub(crate) fn node_rows','')
+replace('gltf_animation.rs','use crate::gltf_accessor::Accessor;', '#[path = "gltf_animation_budget.rs"]','''use crate::gltf_json::Json;
+use crate::Fault;
+use exact_game_asset::animation::{CurveKey,RigNode};
+use exact_game_clips::Clip;''')
+replace('gltf_animation_budget.rs','use exact_game_asset::model::MAX_BYTES;', 'pub(crate) struct Budget', '')
+replace('gltf_motion.rs','use crate::gltf::{', 'type Result<T>', '''use crate::gltf::{geometry,model_fault,BakedModel};
+use crate::gltf_json::Json;
+use crate::Fault;
+''')
+replace('gltf_animation.rs','pub(crate) fn read(', '    json: &Json,', '#[cfg(test)]\npub(crate) fn read(')
+replace('model_picture.rs','use exact_game_asset::model_picture::','use exact_game_asset::AssetBundle;', 'use exact_game_asset::model_picture::Encoding;')
+replace('layout.rs','fn settings_fault(', 'fn flags(', '')

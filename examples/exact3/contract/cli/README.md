@@ -8,16 +8,22 @@ crate totals include that line, matching the assignment. The evidence
 lists any tables using physical line counts. [PLAN](PLAN.md) defines ownership, lifetimes,
 failure and the group interfaces. See [GROUPS](GROUPS.tsv) for writers.
 
+The lead tracks [CLI seams](SEAMS.tsv) and [external needs](NEEDS.md).
+See [stable K exports](EXPORTS.md) for signatures and
+[group notes](LEAD-NOTES.md) for integration points.
+The root starts with `./check.sh --shared`, which joins all shared K
+modules and their clients and executes each test natively and on Wasm.
+
 ## Current implementation
 
 The lead owns render, [paths](paths/README.md), [agent](agent/README.md)
 and [grants](grants/README.md).
 K implements the render sources, SDK checkout discovery, tool faces,
-agent manifests, their platform projections and grant readers. Partial work includes workspace
-budgets, directory walks, import resolution package manifest reading and grant diagnostics. Other
+agent manifests, their platform projections, grant readers and grant diagnostics. Partial work includes workspace
+budgets, directory walks, import resolution and package manifest reading. Other
 production paths still use Rust. The 149 public record declarations in [shared.lsrk](shared.lsrk)
 are interface commitments. They do not establish coverage. The K build
-uses only committed K sources, including [base snapshot 006](vendor/base/).
+uses only committed K sources, including [base snapshot 007](vendor/base/).
 The full CLI still requires Rust, its dependencies and a Unix host.
 
 | K entry | Input and state | Result |
@@ -66,6 +72,10 @@ runs all three test arms, a native sweep, Wasm, 62 targeted mutations,
 the original and adapted Rust suites. It records both pins, counts,
 commands and failures in [render/evidence.json](render/evidence.json).
 The root [evidence.json](evidence.json) indexes group checks and their exits.
+The runner also saves the shared build, four lead groups and combined
+Cargo result to `lead-evidence.json` before starting independent checks.
+Run `./check.sh --lead` to repeat just that stage. Pending groups are
+listed explicitly. This stage never awards crate-wide integration credit.
 Render, paths, agent and grants share a single integration build.
 The root stages each of these four libraries and its Rust comparisons.
 Each driver waits at the audit boundary for the root to schedule its
@@ -97,8 +107,10 @@ copy and leaves the reference tree intact.
 A clean scratch directory runs every mutation. Following the compiler
 update 6 guidance, later checks may reuse a complete kmutate table
 from the same scratch directory. The cache key covers the actual K
-source, generated replay, imported modules, vector transcripts, command
-and kmutate executable. The check verifies the raw table and log hashes,
+source, generated replay, vector transcripts, command and kmutate
+executable. The original import closure is recorded separately. A
+dependency-only refresh keeps the sample and identifies both closure
+hashes in the evidence. The check verifies the raw table and log hashes,
 compares each surviving edit with the current ledger and records the
 original compiler pin in audit_pin. Set CLI_FRESH_MUTATIONS=1 for a
 fresh sweep. Builds, generated inputs, bypass probes and integration
@@ -114,10 +126,11 @@ The table counts harness source lines separately from ported code.
 
 | Directory | Oracle | Adapter |
 |---|---:|---:|
-| Root and render | 1,681 | 231 |
-| Paths | 4,379 | 1,691 |
+| Root and render | 1,718 | 231 |
+| Paths | 4,379 | 1,698 |
 | Agent | 2,160 | 792 |
-| Grants | 2,246 | 522 |
+| Grants | 2,438 | 512 |
+| Shared | 309 | 0 |
 
 These counts exclude launch scripts, vectors, vendored sources and
 generated bindings. The unchanged schema dependency adapter adds 908 lines of scaffolding. See
@@ -235,7 +248,7 @@ generators and adapters are excluded from coverage.
 | `forma_gen` | `admitted` | `cli_admitted` | Forma conversion |
 | `forma_gen` | `run` | `cli_forma_gen_run` | Forma conversion |
 | `forma_history` | `edit_json` | `cli_edit_json` | Forma edit |
-| `forma_history` | `compare` | `cli_compare` | Forma edit |
+| `forma_history` | `compare` | `cli_history_compare` | Forma edit |
 | `forma_history` | `revert_plan` | `cli_revert_plan` | Forma edit |
 | `forma_import` | `plan_alone` | `cli_plan_alone` | Forma conversion |
 | `forma_import` | `run` | `cli_forma_import_run` | Forma conversion |

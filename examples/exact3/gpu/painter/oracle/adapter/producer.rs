@@ -4,7 +4,8 @@ fn encode_loans(state: &mut EncodeState<'_>, replay: &mut Replay) -> bool {
     let mut atlas = ByteLoan::default();
     let mut instances = ByteLoan::default();
     let mut steps = StepLoan::default();
-    let mut tiles = vec![];
+    let mut tiles = TileLoan::default();
+    let mut uniforms = ByteLoan::default();
     let mut staging = 0;
     while let Some(b) = replay.batches.front_mut() {
         let mut src = [0; 18];
@@ -14,7 +15,7 @@ fn encode_loans(state: &mut EncodeState<'_>, replay: &mut Replay) -> bool {
             atlas.end,
             steps.count,
             atlas_base,
-            tiles.len() as u32,
+            tiles.rows.len() as u32,
         ]);
         if let Some(s) = b.spans.as_slice().first() {
             src[6..11].copy_from_slice(&[
@@ -152,8 +153,17 @@ fn encode_loans(state: &mut EncodeState<'_>, replay: &mut Replay) -> bool {
                     atlas.append(m);
                     dst[2]
                 });
-                steps.append(Step::Blur(tiles.len()));
-                tiles.push((tile, origin));
+                steps.append(Step::Blur(tiles.rows.len()));
+                let src = pair_source(&tile, [replay.size.width, replay.size.height], origin);
+                let mut pair = [0; 128];
+                assert!(gp_driver::gp_pair(&src, &mut pair).unwrap());
+                uniforms.append(
+                    &pair
+                        .into_iter()
+                        .flat_map(u32::to_le_bytes)
+                        .collect::<Vec<_>>(),
+                );
+                tiles.append(&tile, origin.is_some());
             }
             4 => break,
             _ => unreachable!(),
@@ -162,18 +172,6 @@ fn encode_loans(state: &mut EncodeState<'_>, replay: &mut Replay) -> bool {
     if steps.count == 0 {
         return false;
     }
-    let mut uniforms = ByteLoan::default();
-    for (tile, mask) in &tiles {
-        let src = pair_source(tile, [replay.size.width, replay.size.height], *mask);
-        let mut pair = [0; 128];
-        assert!(gp_driver::gp_pair(&src, &mut pair).unwrap());
-        uniforms.append(
-            &pair
-                .into_iter()
-                .flat_map(u32::to_le_bytes)
-                .collect::<Vec<_>>(),
-        );
-    }
     uploads(
         state,
         replay,
@@ -181,6 +179,6 @@ fn encode_loans(state: &mut EncodeState<'_>, replay: &mut Replay) -> bool {
         instances.bytes(),
         uniforms.bytes(),
     );
-    issue(state, replay, &steps.unpack(), &tiles);
+    issue(state, replay, &steps, &tiles);
     true
 }

@@ -37,3 +37,24 @@ operands. The separate generated-input test compares one million
 combinations per entry. It runs with the optimized library. These
 results leave the snapshot, publication, calculation and row ownership
 gaps described in NOTES.md. The group remains partial.
+
+## Comparison snapshot
+
+[observed] The first 76 additional records checked spacing across
+two cell sizes, enabled and disabled, before adding the constant
+record and error text. The 3,881 stock records matched the overlay.
+Skipping any of the eight cell bindings either changed the output
+or stopped the example. All 53 focused tests passed on optimized
+native, ASan with UBSan, Pilot and Node Wasm. The 40 sampled changes
+to the comparison caller gave 31 refusals and nine equivalents
+explained in mutation-survivors.tsv. All 23 unit changes failed.
+The shared module has its own sweep table and sibling tests.
+
+[scope] The call to Dimension::resolve belongs to style.rs. K
+requests it for context-dependent variants. The adapter projects
+the resolved enum, flattened nodes and numeric environment. No
+Rust branch chooses sample bases, tests equality, rounds, decides
+whether to retain a percentage or supplies the two sample values.
+The global Arc interner still belongs to the calc work. Public
+COLUMN, ROW and the three static error strings are projected from
+the same K constants that the replay compares with stock Rust.

@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+shared/digests.lsrk	5	1	!=	==	refused	4	if left.len!=right.len: return false
+shared/digests.lsrk	28	1	words[zero+i]!=0	true	refused	2	if words[zero+i]!=0: return false
+shared/digests.lsrk	41	1	and	or	refused	2	let held=unpublished==0 and lcsd_equal(left: expected, right: actual)

@@ -18,8 +18,8 @@ live implementations. A replay fixture grants no provider coverage.
 
 [types.lsrk](types.lsrk) is frozen at 9ec12ed12, SHA-256
 `a8554a6b0ed1e11a251645767d45c769cc68e98d27e10aa93a603a1a45d67520`.
-Only the lead changes this file. It is the sole source for shared records
-and sums. Stage the file unchanged alongside a native consumer and use
+Only the lead changes this file. It remains the sole declaration site
+for the 91 original records. Stage the file unchanged alongside a native consumer and use
 `from "types.lsrk" import G3Material, G3Override`. The native import
 probe constructs and reads 91 records, 502 fields. Prefix functions g3_,
 tests test_g3_, constants G3_, records G3 and private helpers by group.
@@ -57,6 +57,31 @@ in scratch. Reuse existing dependency schemas unchanged. Use indices
 into provider rows for a model, pose, clip, renderer, device or asset.
 Check each standalone group against the matching provider snapshot.
 
+## Shared state on update 6
+
+The [seam ledger](SEAMS.tsv) orders the migrations by physical lines.
+It lists overlapping rows for the palette book and the active index.
+The [stable imports](EXPORTS.md) describe three additional records,
+one per module under shared/. Each has a single declaration. Do not
+copy or redeclare the original schema. Stage types.lsrk alongside
+the modules in shared/sources.order. Import each type directly from
+its defining file. The combined build includes each module once,
+before the groups. Animation also lists the shared search helper in
+its isolated provider manifest.
+
+The model owner lends a private work delta until a pass commits.
+The palette owner grants synchronous edits to its nested readout and
+retains both socket sizes across counter resets. The active index
+publishes the two sorted buffer lengths only after a successful edit.
+Sockets may query the published prefix while holding the palette loan.
+None of these calls retains a pointer. The session releases all backing
+storage at drop. The renderer and core retain their own opaque IDs.
+
+Run ./shared/check.sh to test the genuine sibling imports. The root
+gate also exercises the same comparisons in the joined library and
+tests the unchanged Rust clients with individual calls suppressed.
+See [NEEDS.md](NEEDS.md) for the external ownership boundary.
+
 ## Combined gate
 
 Use the root check.sh. It runs each landed check in the published order,
@@ -64,7 +89,7 @@ then builds and verifies one native and one Wasm production unit.
 Each group lists implementation files in sources.order and any K units
 to draw provider definitions from in providers.order. Paths are relative
 to the group. Include neither the frozen schema nor test suffixes.
-Only the 91 records in types.lsrk define the shared data. All 91 passed
+The original 91 records in types.lsrk all passed
 the import experiment. Each value crossed into a sibling module that
 incremented its own copy of every field and returned the record. The
 caller checked all 502 original and returned fields on all four builds. The graph in oracle/modules.py shows a

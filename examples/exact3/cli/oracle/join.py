@@ -49,7 +49,7 @@ def stitch(work, rows, root=root):
             continue
         if item['group']=='release' and (folder/'vendor/toolchain').is_dir():
             from module_schema import select
-            for provider in ['toolchain','storage','providers','evolution']:
+            for provider in ['toolchain','storage','providers','evolution','stamp']:
                 directory=folder/'vendor'/provider
                 if not directory.is_dir(): continue
                 modules,functions=select(directory)
@@ -65,9 +65,17 @@ def stitch(work, rows, root=root):
             seen_schema=True
         if item['group']=='admission' and (folder/'vendor/schema').is_dir():
             from module_schema import select
-            for provider in ['keys']:
+            for provider in ['keys','bytecode','session']:
                 directory=folder/'vendor'/provider
                 if not directory.is_dir(): continue
+                if provider=='session':
+                    src=directory/'shared.lsrk'
+                    paths[src.resolve()]=None
+                    shutil.copyfile(src,work/'contract_cli.lsrk')
+                if provider=='bytecode':
+                    src=directory/'types.lsrk'
+                    paths[src.resolve()]=None
+                    shutil.copyfile(src,work/'cp_types.lsrk')
                 modules,functions=select(directory)
                 for path in modules:
                     paths[path.resolve()]=None
@@ -91,6 +99,10 @@ def stitch(work, rows, root=root):
             bodies.append('\n'.join(lines))
     for path in [root/'shared.lsrk', *(root/'vendor/base').glob('*.lsrk')]:
         shutil.copy(path, work/path.name)
+    for path in sorted((root/'shared').glob('*.lsrk')):
+        if path.name in imports:
+            paths[path.resolve()]=None
+            shutil.copyfile(path,work/path.name)
     for row in rows:
         if row['group']!='catalog': continue
         for path in (root/row['group']/'vendor/base').glob('*.lsrk'):
@@ -142,6 +154,10 @@ def main(mode):
     seen=set()
     work=Path(tempfile.mkdtemp(dir=os.environ['TMPDIR'],prefix='joined_'))
     report['shared']=probe(root,work/'shared')
+    sys.path.insert(0,str(root/'shared'))
+    from check import check_shared
+    report['seams']=check_shared(root,work/'seams')
+    print('CLI shared modules',report['seams'],flush=True)
     overlay=work/'tree'/'examples'/'exact3'/'cli'
     for row in rows:
         group=row['group']
@@ -172,7 +188,7 @@ def main(mode):
             assert summary['compiler']==report['compiler'] and summary['exact3']==report['exact3']
             report['groups'][group]['tests']=summary['tests']['passed']
             report['groups'][group]['faults']=len(summary['mutations'])
-            current=inputs(overlay/group)==inputs(root/group)
+            current=inputs(overlay/group)==inputs(root/group) and inputs(overlay/'shared')==inputs(root/'shared')
             report['groups'][group]['inputs_current']=current
             if current:
                 shutil.copyfile(evidence,root/group/'evidence.json')

@@ -1,0 +1,278 @@
+// Replay of the sub-arena accounting, ack releases and slot detaches the
+// crates' tests produced (oracle/isolation_probe.rs). A file holds a count,
+// then the records.
+
+// Copy into.len words from the record at byte `at`.
+fn core_it_copy(data: Slice[u8], at: u32, edit into: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if as_u64(at)+as_u64(into.len)*8>as_u64(data.len): return false
+	for k in 0..<into.len:
+		into[k]=data.read_u64_le(at+k*8)
+	return true
+
+// Whether the words equal the record's at byte `at`.
+fn core_it_same(words: Slice[u64], data: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	if as_u64(at)+as_u64(words.len)*8>as_u64(data.len): return false
+	for k in 0..<words.len:
+		if words[k]!=data.read_u64_le(at+k*8): return false
+	return true
+
+// The words of an entry the record says exists, else none.
+fn core_it_len(exists: bool) -> u32:
+	facets no_gc
+	if exists: return 7
+	return 0
+
+// 1 register: id, exists, profile, slot and byte quotas, status, state
+// before (8..12) and after (12..16), the entry after (16..23).
+fn core_it_register(data: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	var st: FixedArray[u64, 4]=fixed_new()
+	var e: FixedArray[u64, 7]=fixed_new()
+	if not core_it_copy(data:, at: at+64, edit into: st.as_mut_slice()): return false
+	let id=data.read_u64_le(at+8)
+	if id>0xffffffff: return false
+	let status=core_sub_register(edit state: st.as_mut_slice(), edit entry: e.as_mut_slice(), id: as_u32(id), exists: data.read_u64_le(at+16)!=0, profile: data.read_u64_le(at+24), max_slots: data.read_u64_le(at+32), max_bytes: data.read_u64_le(at+40))
+	if as_u64(status)!=data.read_u64_le(at+48): return false
+	if not core_it_same(words: st.as_slice(), data:, at: at+96): return false
+	return status!=CORE_OK or core_it_same(words: e.as_slice(), data:, at: at+128)
+
+// 2 update_quota: exists, expected profile, quotas, status, the entry
+// before (8..15) and after (16..23); 6 set_quota: exists, quotas, status,
+// before and after. As the adapter asks: scope (update only), the quota
+// check, then the set.
+fn core_it_quota(data: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	var e: FixedArray[u64, 7]=fixed_new()
+	if not core_it_copy(data:, at: at+64, edit into: e.as_mut_slice()): return false
+	let update=data.read_u64_le(at)==2
+	var q=at+16
+	var s=at+32
+	if update:
+		q=at+24
+		s=at+40
+	let status=data.read_u64_le(s)
+	let slots=data.read_u64_le(q)
+	let bytes=data.read_u64_le(q+8)
+	if data.read_u64_le(at+8)==0: return status==as_u64(CORE_STALE_SCOPE)
+	var code=CORE_OK
+	if update: code=core_sub_scope(entry: e.as_slice(), expected: data.read_u64_le(at+16))
+	if code==CORE_OK: code=core_sub_quota(entry: e.as_slice(), max_slots: slots, max_bytes: bytes)
+	if code==CORE_SUB_SAME: return status==0 and core_it_same(words: e.as_slice(), data:, at: at+128)
+	if code!=CORE_OK: return as_u64(code)==status and core_it_same(words: e.as_slice(), data:, at: at+128)
+	// The room for the undo step was refused after K's check.
+	if status==as_u64(CORE_ALLOCATION_REFUSED): return not update
+	if status!=0: return false
+	if core_sub_set_quota(edit entry: e.as_mut_slice(), max_slots: slots, max_bytes: bytes)!=CORE_OK: return false
+	return core_it_same(words: e.as_slice(), data:, at: at+128)
+
+// 3 unregister: exists, status, the entry (8..15).
+fn core_it_unregister(data: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	var e: FixedArray[u64, 7]=fixed_new()
+	if not core_it_copy(data:, at: at+64, edit into: e.as_mut_slice()): return false
+	return as_u64(core_sub_unregister(entry: e.as_slice().take(core_it_len(exists: data.read_u64_le(at+8)!=0))))==data.read_u64_le(at+16)
+
+// 4 create_text: exists, bytes, status, whether admitted, the entry before
+// (8..15), state before (16..20), the entry after (24..31), state after
+// (32..36).
+fn core_it_create(data: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	var e: FixedArray[u64, 7]=fixed_new()
+	var st: FixedArray[u64, 4]=fixed_new()
+	if not core_it_copy(data:, at: at+64, edit into: e.as_mut_slice()): return false
+	if not core_it_copy(data:, at: at+128, edit into: st.as_mut_slice()): return false
+	let exists=data.read_u64_le(at+8)!=0
+	let bytes=data.read_u64_le(at+16)
+	let status=data.read_u64_le(at+24)
+	let code=core_sub_admit(entry: e.as_slice().take(core_it_len(exists:)), state: st.as_slice(), bytes:)
+	if data.read_u64_le(at+32)==0: return code!=CORE_OK and as_u64(code)==status
+	if code!=CORE_OK: return false
+	// Refused after admission (the undo step's room or the session's slot):
+	// nothing was counted.
+	if status!=0: return core_it_same(words: e.as_slice(), data:, at: at+192) and core_it_same(words: st.as_slice(), data:, at: at+256)
+	if core_sub_created(edit entry: e.as_mut_slice(), edit state: st.as_mut_slice(), bytes:)!=CORE_OK: return false
+	return core_it_same(words: e.as_slice(), data:, at: at+192) and core_it_same(words: st.as_slice(), data:, at: at+256)
+
+// 5 a byte change's check: owned, the field's bytes before and after,
+// exists, status, the arena's bytes after, the entry (8..15).
+fn core_it_replace(data: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	var e: FixedArray[u64, 7]=fixed_new()
+	var res: FixedArray[u64, 1]=fixed_new()
+	if not core_it_copy(data:, at: at+64, edit into: e.as_mut_slice()): return false
+	let status=data.read_u64_le(at+40)
+	let code=core_sub_replace(entry: e.as_slice().take(core_it_len(exists: data.read_u64_le(at+32)!=0)), owned: data.read_u64_le(at+8)!=0, prev: data.read_u64_le(at+16), next: data.read_u64_le(at+24), edit res: res.as_mut_slice())
+	// The room for the undo step was refused after K's check.
+	if status==as_u64(CORE_ALLOCATION_REFUSED): return code==CORE_OK
+	if as_u64(code)!=status: return false
+	return code!=CORE_OK or res[0]==data.read_u64_le(at+48)
+
+// 7 remove: exists, refunded bytes, visible, epoch, status, arena, the
+// entry before (8..15), state before (16..20), the entry after (24..31),
+// state after (32..36), the last batch after (40..45).
+fn core_it_remove(data: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	var e: FixedArray[u64, 7]=fixed_new()
+	var st: FixedArray[u64, 4]=fixed_new()
+	var b: FixedArray[u64, 2000]=fixed_new()
+	if not core_it_copy(data:, at: at+64, edit into: e.as_mut_slice()): return false
+	if not core_it_copy(data:, at: at+128, edit into: st.as_mut_slice()): return false
+	// Refused before the accounting, or the arena is gone: nothing counted.
+	if data.read_u64_le(at+40)!=0 or data.read_u64_le(at+8)==0:
+		return core_it_same(words: e.as_slice(), data:, at: at+192) and core_it_same(words: st.as_slice(), data:, at: at+256)
+	let n=st[CORE_ST_BATCHES]
+	if (n+1)*5>as_u64(b.len): return false
+	let arena=data.read_u64_le(at+48)
+	if arena>0xffffffff: return false
+	let visible=data.read_u64_le(at+24)!=0
+	let code=core_sub_removed(edit entry: e.as_mut_slice(), edit state: st.as_mut_slice(), edit batches: b.as_mut_slice().take_mut(as_u32(n+1)*5), arena: as_u32(arena), refunded: data.read_u64_le(at+16), epoch: data.read_u64_le(at+32), visible:)
+	if visible and code!=1: return false
+	if not visible and code!=0: return false
+	if not core_it_same(words: e.as_slice(), data:, at: at+192) or not core_it_same(words: st.as_slice(), data:, at: at+256): return false
+	return not visible or core_it_same(words: b.as_slice().tail(as_u32(n)*5).take(5), data:, at: at+320)
+
+fn core_it_arena(data: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	let tag=data.read_u64_le(at)
+	if tag==1: return core_it_register(data:, at:)
+	if tag==2 or tag==6: return core_it_quota(data:, at:)
+	if tag==3: return core_it_unregister(data:, at:)
+	if tag==4: return core_it_create(data:, at:)
+	if tag==5: return core_it_replace(data:, at:)
+	if tag==7: return core_it_remove(data:, at:)
+	return false
+
+// The arena with record id `id` among the m at byte `arenas`, m where none.
+fn core_it_find(data: Slice[u8], arenas, m: u32, id: u64) -> u32:
+	facets no_gc, fuel
+	var found=m
+	for j in 0..<m:
+		if data.read_u64_le(arenas+j*128)==id: found=j
+	return found
+
+// Release one batch against its arena's entry in `entries` (7 words each),
+// or none where the arena is gone.
+fn core_it_release_one(data: Slice[u8], arenas, m: u32, edit entries: Slice[u64], edit st: Slice[u64], batch: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var e: FixedArray[u64, 7]=fixed_new()
+	let found=core_it_find(data:, arenas:, m:, id: batch[1]+1)
+	if found==m or as_u64(found)*7+7>as_u64(entries.len): return false
+	let exists=data.read_u64_le(arenas+found*128+8)!=0
+	if not core_it_put(edit into: e.as_mut_slice(), from: entries, at: found*7): return false
+	if core_sub_release(edit entry: e.as_mut_slice().take_mut(core_it_len(exists:)), edit state: st, batch:)!=CORE_OK: return false
+	return core_it_back(edit entries:, e: e.as_slice(), at: found*7)
+
+// Copy into.len words of `from` starting at word `at`.
+fn core_it_put(edit into: Slice[u64], from: Slice[u64], at: u32) -> bool:
+	facets no_gc, fuel
+	if as_u64(at)+as_u64(into.len)>as_u64(from.len): return false
+	for w in 0..<into.len:
+		into[w]=from[at+w]
+	return true
+
+// Write e back to entries at word `at`.
+fn core_it_back(edit entries: Slice[u64], e: Slice[u64], at: u32) -> bool:
+	facets no_gc, fuel
+	if as_u64(at)+as_u64(e.len)>as_u64(entries.len): return false
+	for w in 0..<e.len:
+		entries[at+w]=e[w]
+	return true
+
+// Release each batch ack let go (`released` of them in `gone`).
+fn core_it_release(data: Slice[u8], arenas, m: u32, edit entries: Slice[u64], edit st: Slice[u64], gone: Slice[u64], released: u32) -> bool:
+	facets no_gc, fuel
+	if as_u64(released)*5>as_u64(gone.len): return false
+	for k in 0..<released:
+		if not core_it_release_one(data:, arenas:, m:, edit entries:, edit st:, batch: gone.tail(k*5).take(5)): return false
+	return true
+
+// Load each arena's entry before (after false), or compare each after with
+// those replayed where the arena still exists.
+fn core_it_entries(data: Slice[u8], arenas, m: u32, edit entries: Slice[u64], after: bool) -> bool:
+	facets no_gc, fuel
+	if as_u64(m)*7>as_u64(entries.len): return false
+	for j in 0..<m:
+		if not core_it_entry_words(data:, at: arenas+j*128, edit entries:, base: j*7, after:): return false
+	return true
+
+fn core_it_entry_words(data: Slice[u8], at: u32, edit entries: Slice[u64], base: u32, after: bool) -> bool:
+	facets no_gc, fuel
+	if as_u64(base)+7>as_u64(entries.len) or as_u64(at)+128>as_u64(data.len): return false
+	if after and data.read_u64_le(at+8)==0: return true
+	for w in 0..<7:
+		if not after: entries[base+w]=data.read_u64_le(at+16+w*8)
+		if after and entries[base+w]!=data.read_u64_le(at+72+w*8): return false
+	return true
+
+// 8 advance_ack: epoch, batches before and after, arenas, state before
+// (8..12) and after (12..16), the batches before (16..96) and after
+// (96..176), the arenas (176..256).
+fn core_it_ack(data: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	var st: FixedArray[u64, 4]=fixed_new()
+	var b: FixedArray[u64, 80]=fixed_new()
+	var gone: FixedArray[u64, 80]=fixed_new()
+	var entries: FixedArray[u64, 35]=fixed_new()
+	var res: FixedArray[u64, 1]=fixed_new()
+	if not core_it_copy(data:, at: at+64, edit into: st.as_mut_slice()): return false
+	if not core_it_copy(data:, at: at+128, edit into: b.as_mut_slice()): return false
+	let n=data.read_u64_le(at+16)
+	let kept=data.read_u64_le(at+24)
+	let m=data.read_u64_le(at+32)
+	if n>16 or kept>n or m>5 or st[CORE_ST_BATCHES]!=n: return false
+	let arenas=at+176*8
+	if not core_it_entries(data:, arenas:, m: as_u32(m), edit entries: entries.as_mut_slice(), after: false): return false
+	if core_sub_ack(edit state: st.as_mut_slice(), edit batches: b.as_mut_slice(), edit released: gone.as_mut_slice(), epoch: data.read_u64_le(at+8), edit res: res.as_mut_slice())!=CORE_OK: return false
+	if res[0]!=n-kept or st[CORE_ST_BATCHES]!=kept: return false
+	if not core_it_same(words: b.as_slice().take(as_u32(kept)*5), data:, at: at+96*8): return false
+	if not core_it_release(data:, arenas:, m: as_u32(m), edit entries: entries.as_mut_slice(), edit st: st.as_mut_slice(), gone: gone.as_slice(), released: as_u32(res[0])): return false
+	if not core_it_same(words: st.as_slice(), data:, at: at+96): return false
+	return core_it_entries(data:, arenas:, m: as_u32(m), edit entries: entries.as_mut_slice(), after: true)
+
+// 10 a detach: the list's length, the position, the slot moved (packed, 0
+// for none), Rust's probe count, the list before (8..40) and after (40..72).
+fn core_it_slot(data: Slice[u8], at: u32) -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64, 32]=fixed_new()
+	if not core_it_copy(data:, at: at+64, edit into: s.as_mut_slice()): return false
+	let len=data.read_u64_le(at+8)
+	let pos=data.read_u64_le(at+16)
+	if len>32 or pos>0xffffffff: return false
+	let moved=core_sub_detach(edit slots: s.as_mut_slice().take_mut(as_u32(len)), len: as_u32(len), pos: as_u32(pos))
+	if pos>=len: return moved==0 and data.read_u64_le(at+32)==0 and core_it_same(words: s.as_slice().take(as_u32(len)), data:, at: at+320)
+	if moved!=data.read_u64_le(at+24) or data.read_u64_le(at+32)!=1: return false
+	return core_it_same(words: s.as_slice().take(as_u32(len)-1), data:, at: at+320)
+
+// Each record of `words` words from byte 8.
+fn core_it_each(data: Slice[u8], words, kind: u32) -> u32:
+	facets no_gc, fuel
+	if data.len<8: return 1
+	let n=data.read_u64_le(0)
+	if n==0 or as_u64(data.len)!=8+n*as_u64(words)*8: return 1
+	for k in 0..<as_u32(n):
+		let at=8+k*words*8
+		var ok=false
+		if kind==0: ok=core_it_arena(data:, at:)
+		if kind==1: ok=core_it_ack(data:, at:)
+		if kind==2: ok=core_it_slot(data:, at:)
+		if kind==3: ok=core_it_poison(data:, at:)
+		if not ok: return k+2
+	return 0
+
+fn core_isolation_arenas(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_it_each(data:, words: 48, kind: 0)==0
+
+fn core_isolation_arenas_b(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_it_each(data:, words: 48, kind: 0)==0
+
+fn core_isolation_acks(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_it_each(data:, words: 256, kind: 1)==0
+
+fn core_isolation_slots(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return core_it_each(data:, words: 72, kind: 2)==0

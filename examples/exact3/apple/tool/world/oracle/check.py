@@ -32,6 +32,9 @@ def replay(rows):
         for k,v in zip(params,args):
             arg=str(v).lower() if isinstance(v,int) else lit(v)
             call.append(k+': '+arg)
+        if op=='assembled':
+            body+=f'\tvar t: FixedArray[u8,{len(args[0])+64*len(args[1])}]=fixed_new()\n'
+            call.append('edit t: t.as_mut_slice()')
         if 'edit e' in params:
             size=len(args[0].encode()) if isinstance(args[0],str) else len(args[0])
             body+=f'\tvar e: FixedArray[u32,{16*(2+size)}]=fixed_new()\n\tvar t: FixedArray[u8,{max(1,size)}]=fixed_new()\n'
@@ -83,12 +86,16 @@ def rust():
     (work/'reference.rs').write_bytes(Path('oracle/reference.rs').read_bytes())
     (work/'harvest.rs').write_bytes(Path('oracle/harvest.rs').read_bytes())
     env['CARGO_MANIFEST_DIR']=str(root/'apple/tool')
+    (work/'generated.rs').write_bytes(Path('oracle/generated.rs').read_bytes())
     (work/'bench.rs').write_bytes(Path('oracle/bench.rs').read_bytes())
     cmd=['rustc','-L','native=.', '-l','static=world','--edition=2021','-O','--test','reference.rs']
     for lib in libs.values(): cmd+=["-L","dependency="+str(lib.parent)]
     for name in ['toml','serde_json','tempfile']:
         cmd+=['-L','dependency='+str(libs[name].parent),'--extern',name+'='+str(libs[name])]
     run(cmd)
+    if mode==['generated']:
+        print(run(['./reference','generated::','--nocapture','--test-threads=1']))
+        sys.exit()
     if mode==['adapter']:
         import shutil
         for file in ['world_audit.rs','bridge.rs','world_target.rs']:
@@ -101,22 +108,38 @@ def rust():
         print(run(['./reference','world::world_audit::','--test-threads=1']))
         sys.exit()
     if mode==['bench']:
-        import resource
         out=run(['./reference','bench::','--nocapture','--test-threads=1'])
         samples=[json.loads(x.split('PAIR',1)[1]) for x in out.splitlines() if 'PAIR' in x]
         assert len(samples)==9
         result=dict(workload='100000 mixed asset admissions with error formatting',samples=samples,
-            max_child_rss=resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss,
-            memory_scope='maximum of build and benchmark children in host getrusage units',k_output_bytes=128)
+            peak_rss_bytes={arm: int(run([sys.executable,'-c',
+                'import subprocess,resource,sys; subprocess.run(["./reference","bench::","--test-threads=1"],stdout=subprocess.DEVNULL,check=True); print(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss * (1 if sys.platform=="darwin" else 1024))'],
+                environment=dict(env,WORLD_RSS=arm))) for arm in ('rust','k')},
+            memory_scope='process maximum RSS for each arm alone including the Rust test harness',k_output_bytes=128)
         print(json.dumps(result))
         Path('bench.json').write_text(json.dumps(result,indent=2)+'\n')
         sys.exit()
-    out=run(['./reference','harvest','--nocapture','--test-threads=1'])
-    print(out[out.rindex('test result:'):])
+    import shutil
+    run(['rustc','--edition=2021','-O',Path('oracle/escape.rs').resolve(),'-o','transitions'])
+    if run(['./transitions'])!=Path('escape.lsrk').read_text().split('=b"')[1].split('"')[0]:
+        raise ValueError('Debug escape table differs from pinned rustc')
+    fake=work/'recorders'
+    fake.mkdir(exist_ok=True)
+    run(['rustc','--edition=2021','-O',Path('oracle/tools.rs').resolve(),'-o',fake/'cargo'])
+    shutil.copyfile(fake/'cargo',fake/'xcrun')
+    (fake/'xcrun').chmod(0o755)
+    fixture=dict(env,PATH=str(fake))
+    for key in ('CARGO_ENCODED_RUSTFLAGS','RUSTFLAGS'): fixture.pop(key,None)
+    out=run(['./reference','harvest','--nocapture','--test-threads=1'],environment=fixture)
+    summary=out[out.rindex('test result:'):]
+    print(summary,flush=True)
+    if '14 passed; 0 failed' not in summary:
+        raise ValueError('expected all original audit observations and fixture harvests')
     rows=[x.split('VECTOR',1)[1] for x in out.splitlines() if 'VECTOR' in x]
-    return '\n'.join(sorted(rows))+'\n',[' '.join(args),'rustc --edition=2021 -O --test reference.rs (Cargo dependencies)','./reference']
+    return '\n'.join(sorted(rows))+'\n',[' '.join(args),'rustc --edition=2021 -O --test reference.rs (Cargo dependencies)','rustc -O oracle/escape.rs and compare transitions','rustc -O oracle/tools.rs -o recorders/cargo (copy as xcrun)','./reference harvest --nocapture --test-threads=1']
 
 def main():
+    before=proof_id()
     src=source()
     path=Path('oracle/vectors.jsonl')
     if mode==['replay']:
@@ -128,10 +151,16 @@ def main():
     build=compile_k('world.lsrk','--static-lib','libworld.a','--emit-abi','abi')
     print(build,flush=True)
     if mode==['build']: return
+    for f in Path('vendor/base/006').glob('*.lsrk'):
+        snap=Path('../../../base/snapshot/006')/f.name
+        if snap.exists() and f.read_bytes()!=snap.read_bytes(): raise ValueError('base snapshot mismatch '+f.name)
     raw,commands=rust()
     (work/'actual.jsonl').write_text(raw)
     if mode==['harvest']: return
     if raw!=path.read_text(): raise ValueError('reference differs from committed vectors')
+    generated=run(['./reference','generated::','--nocapture','--test-threads=1'])
+    if 'GENERATED 1000000' not in generated: raise ValueError(generated)
+    print(generated,flush=True)
     rows=list(map(json.loads,raw.splitlines()))
     tests=replay(rows)
     test(src+tests,len(rows))
@@ -142,9 +171,56 @@ def main():
     for a,b in mutations:
         print('Mutating',repr(a),flush=True)
         test(src.replace(a,b,1)+tests,len(rows),True)
-    result=dict(compiler_pin=env['K_PIN'],compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
+    if before!=proof_id() or src!=source(): raise ValueError('sources changed during differential checks')
+    result=dict(source_sha256=hashlib.sha256(src.encode()).hexdigest(),oracle_sha256=proof_id(),compiler_pin=env['K_PIN'],compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
         exact3_pin=env['EXACT3_PIN'],host=platform.platform(),rustc=run(['rustc','--version']).strip(),
         rung1=[build,wasm],rung2=dict(commands=commands+['laser test test.lsrk','node oracle/wasm.js world.wasm','laser test test.lsrk for each mutant'],
-        vectors=len(rows),private_cases=tests.count("pub fn test_at_world_")-len(rows),passed_per_arm=tests.count("pub fn test_at_world_"),arms=['optimized','sanitized','Pilot','wasm32'],mutations=mutations),rung3=dict(claimed=False))
+        harvested_tests=14,vectors=len(rows),mutants_rejected=len(mutations),generated_native=dict(command='./reference generated:: --nocapture --test-threads=1',iterations=1000000,checks_per_iteration=8,seed='0x5e1ec7'),private_cases=tests.count("pub fn test_at_world_")-len(rows),passed_per_arm=tests.count("pub fn test_at_world_"),arms=['optimized','sanitized','Pilot','wasm32'],mutations=mutations),rung3=dict(claimed=False))
+    (work/'differential.json').write_text(json.dumps(result,indent=2)+'\n')
+    if mode==['differential']: return
+    import integration
+    integration.check(True)
+    collect()
+
+def proof_id():
+    h=hashlib.sha256()
+    for file in sorted(Path('oracle').iterdir()):
+        if file.is_file(): h.update(file.read_bytes())
+    return h.hexdigest()
+
+def collect():
+    import integration
+    result=json.loads((work/'differential.json').read_text())
+    actual=hashlib.sha256(source().encode()).hexdigest()
+    if result['source_sha256']!=actual or result['oracle_sha256']!=proof_id() or result['compiler_pin']!=env['K_PIN'] or result['exact3_pin']!=env['EXACT3_PIN'] or result['compiler_sha256']!=hashlib.sha256(Path(laser).read_bytes()).hexdigest():
+        raise ValueError('stale differential proof')
+    evidence=json.loads((work/'integration.json').read_text())
+    if evidence['signature']!=integration.signature() or hashlib.sha256((work/'world.lsrk').read_bytes()).hexdigest()!=actual:
+        raise ValueError('stale integration proof')
+    result['rung3']=evidence
+    if len(evidence['tests'])!=4: raise ValueError('missing integration suite')
+    import csv
+    reports=sorted(Path('oracle/sweeps').glob('*.tsv'))
+    if {p.stem for p in reports}!={Path(f).stem for f in Path('order').read_text().splitlines() if not f.startswith('vendor/')}:
+        raise ValueError('missing implementation sweep')
+    rows=[row for f in reports for row in csv.DictReader(f.read_text().splitlines(),delimiter='\t')]
+    survivors=[r['file']+'@'+r['line'] for r in rows if r['result']=='SURVIVED']
+    reasons=Path('mutation-survivors.tsv').read_text()
+    if any(name not in reasons for name in survivors): raise ValueError('unreviewed mutation survivor')
+    result['sampled_sweep']=dict(command='./check.sh sweep',seed=17,max_per_file=4,files=len(reports),
+        trials=len(rows),refused=sum(r['result']=='refused' for r in rows),survivors=survivors,
+        provenance='Recorded kmutate samples, see oracle/sweeps and research.md')
+    controls=Path('oracle/controls/results.json')
+    if controls.exists():
+        stock=json.loads(controls.read_text())
+        if stock['exact3_pin']!=env['EXACT3_PIN']: raise ValueError('stale reference controls')
+        result['reference_control']=dict(command='./check.sh controls',path=str(controls),status=stock['status'],failures=stock['failures'])
     Path('evidence.json').write_text(json.dumps(result,indent=2)+'\n')
-main()
+    failed=[case for case in evidence['tests'] if case.get('status')]
+    if failed:
+        for case in failed: print(case['command'],case.get('failures'),file=sys.stderr)
+        sys.exit(1)
+
+if mode==['collect']: collect()
+elif mode in ([],['differential'],['build'],['harvest'],['replay'],['generated'],['adapter'],['bench']): main()
+else: sys.exit('unknown world check mode')

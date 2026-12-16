@@ -1,0 +1,64 @@
+fn la_make_slot(lo,hi: u64, edit env: Slice[u64], edit value: Slice[u64]) -> bool:
+	if env.len!=3 or value.len!=3 or hi!=0: return false
+	for i in 0..<3:
+		value[i]=env[i]
+		env[i]=0
+	return true
+
+// Drive the same directory as the generic adapter. Never supply old values
+// to the implementation. Return each optional triple in the output loan.
+@export_abi
+pub fn la_slot_trace(src: Slice[u32], edit dst: Slice[u32], edit meta: Slice[u64], edit pool: Slice[u64]) -> u32:
+	facets fuel
+	var slots: Arena[LaPageSlot]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	var spare: FixedArray[u32, 80]=fixed_new()
+	var reply: FixedArray[u64, 3]=fixed_new()
+	var cursor: FixedArray[u64, 3]=fixed_new()
+	var value: FixedArray[u64, 3]=fixed_new()
+	var prepared: FixedArray[u64, 3]=fixed_new()
+	let n=src.len/6
+	if src.len!=n*6 or dst.len!=n*4: return 0
+	for i in 0..<n:
+		let at=i*6
+		let op=src[at]
+		var key=as_u64(src[at+1])|(as_u64(src[at+2])<<32)
+		var present=false
+		if op==24 or op==27:
+			var token: u64=0
+			if op==24: token=la_table_read(meta:, pool:, op:, lo: key, hi: 0)
+			else:
+				token=la_table_next(meta:, pool:, edit reply: cursor.as_mut_slice())
+				if token==0: cursor[0]=0
+				else:
+					if key!=cursor[1] or cursor[2]!=0: return i
+			if token!=0:
+				if not la_value_read(slots:, words:, slot: as_u32(token), lo: key, hi: 0, edit dst: value.as_mut_slice()): return i
+				present=true
+		else:
+			if op!=20 and op!=23 and op!=26: return i
+			if op==20 and la_pages_len(meta)==slots.len:
+				if not la_value_grow(edit slots:, edit words:, width: 3): return i
+			if la_table_change(edit meta:, edit pool:, edit spare: spare.as_mut_slice(), op:, lo: key, hi: 0, edit reply: reply.as_mut_slice())!=0: return i
+			if reply[0]!=0:
+				let slot=as_u32(reply[0])
+				if op==26: key=slots.at(slot).lo
+				if op==20:
+					for j in 0..<3:
+						prepared[j]=as_u64(src[at+3+j])
+					let created=la_page_make_with(edit slots:, edit words:, slot:, lo: key, hi: 0, fresh: true, edit env: prepared.as_mut_slice(), edit value: value.as_mut_slice(), make: la_make_slot)
+					if created!=1 and created!=2: return i
+					present=created==2
+				else:
+					let code=la_value_exchange(edit slots:, edit words:, slot:, lo: key, hi: 0, take: true, edit value: value.as_mut_slice())
+					if code==0: return i
+					present=code==2
+			else:
+				if op==20: return i
+		let base=i*4
+		dst[base]=0
+		if present: dst[base]=1
+		for j in 0..<3:
+			dst[base+1+j]=0
+			if present: dst[base+1+j]=as_u32(value[j])
+	return n

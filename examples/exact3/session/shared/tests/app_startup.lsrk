@@ -1,0 +1,16 @@
+pub fn test_ses_startup_choice() -> bool:
+	var links=SesCarriers(select_startup: 1,origin: 0,prepare_collection: 0,process: 5,module: 0,collection: 0)
+	var row=ses_startup_choice(links:,selection: 3,verifier: 7)
+	if ses_startup_take(edit row:,collection: false,link: 0)!=0 or row.consumed!=0: return false
+	row=ses_startup_choice(links:,selection: 2,verifier: 7)
+	if row.operation!=5 or row.verifier!=7 or ses_startup_take(edit row:,collection: true,link: 0)!=1: return false
+	if ses_startup_take(edit row:,collection: false,link: 0)!=0: return false
+	row=ses_startup_choice(links:,selection: 4,verifier: 1)
+	if ses_startup_take(edit row:,collection: true,link: 0)!= -1 or row.consumed!=1: return false
+	links.module=4
+	row=ses_startup_choice(links:,selection: 4,verifier: 0)
+	if ses_startup_take(edit row:,collection: true,link: 0)!= -2: return false
+	row=ses_startup_choice(links:,selection: 4,verifier: 0)
+	if ses_startup_take(edit row:,collection: true,link: 1)!=3: return false
+	row=ses_startup_choice(links:,selection: 4,verifier: 0)
+	return ses_startup_take(edit row:,collection: false,link: 0)==2 and row.operation==4
