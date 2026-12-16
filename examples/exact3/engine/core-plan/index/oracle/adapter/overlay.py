@@ -30,6 +30,16 @@ def bridge():
     }
 
 ''')
+    replace('                let key = if ends.is_empty()', '                Err(DuplicateKey', '''
+                let span = native::ffi::cp_index_rejected_key(op, ends, key.len() as u32, m[8]).unwrap();
+                assert_ne!(span, u64::MAX);
+                let first = (span >> 32) as usize;
+                let key = &key[first..first + span as u32 as usize];
+''')
+    replace('        anchor.0[3] != 0', '    fn resolve(anchor:', '''
+        native::ffi::cp_index_follows(&anchor.0).unwrap()
+    }
+''')
     replace('            let mut start = 0;', '                .collect()\n        })', '''
             (0..ends.len()).map(|i| {
                 let span = native::ffi::cp_index_key_span(&ends, size[0] as u32, i as u32).unwrap();

@@ -8,7 +8,7 @@ import subprocess
 from pathlib import Path
 
 from check import WORK, LASER, evidence, run
-from sources import owner
+from published import owner
 from adapter.overlay import bridge
 
 

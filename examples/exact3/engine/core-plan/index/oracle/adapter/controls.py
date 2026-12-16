@@ -46,6 +46,13 @@ def probes():
     (directory/'index.rs').write_text(bridge())
     flags = ('env', f'OUT_DIR={WORK}/loans', 'rustc', '--cfg', 'test', '--edition=2024',
              '-Adead_code', '-Lnative=loans', '-lstatic=cpindex')
+    run(2, *flags, '-Copt-level=2', Path('index/oracle/views.rs').resolve(), '-o', 'views')
+    report = run(2, './views')
+    samples, = re.findall(r'^(\d+) loan cases (\d+) invalid UTF-8 (\d+) short outputs$', report, re.M)
+    iterations, invalid, short = map(int, samples)
+    assert iterations >= 1000000 and invalid and short
+    evidence['rungs']['2'][-1].update(iterations_per_key_reader=iterations, invalid_utf8=invalid,
+        short_outputs=short, seed='7dec2f3bb03572aa')
     run(2, *flags, '-Copt-level=2', 'sequences.rs', '-o', 'sequences')
     text = run(2, './sequences')
     record, = re.findall(r'^(\d+) index calls (\d+) refusals (\d+) rollback requests$', text, re.M)

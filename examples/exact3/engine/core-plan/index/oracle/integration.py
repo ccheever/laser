@@ -72,7 +72,7 @@ def compare():
 def build():
     import shutil
     from check import LASER, run
-    from sources import owner
+    from published import owner
     shutil.copyfile('types.lsrk', WORK/'types.lsrk')
     (WORK/'idx.lsrk').write_text(owner())
     run(1, LASER, 'build', 'idx.lsrk', '--release', '--lean', '--owner', 'CpSizeIndex',

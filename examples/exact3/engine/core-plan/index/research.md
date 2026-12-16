@@ -226,3 +226,20 @@ dependent-specific reading. It does not replace the peak RSS
 measurements above. The plan suite returned 101 on both sides with
 457 passes and the census failure. The check records
 `integration_passed: false`.
+
+## Published geometry interfaces
+
+[observed] After merging 9103dc16d5 the five shared interfaces were
+unchanged and the parent ledger passed. The geometry extension moves
+the follow-end projection and the rejected key range into K. The
+callback uses the lead's request and single-use reply. The shared
+debug and ordered-key views validate the offset tables in K. The
+first sweep missed an empty splice key. With that case present it
+refused all four sampled edits. The new million-input native reader
+comparison uses Rust UTF-8 and IndexError formatting for bytes, and
+independent bounds and layout checks for malformed loans. It covers
+empty and short inputs, control characters, mixed UTF-8, malformed
+offsets, truncated debug words and individual row projections.
+The adapter still cannot recover the caller's Rc from the published
+byte span. The lead request specifies the missing handle lifetime.
+The row stays partial under R12.

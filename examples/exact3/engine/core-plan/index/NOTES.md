@@ -23,8 +23,14 @@ The index coverage.csv supersedes the three inherited root rows
 under oracle/ledger.py. Retire the obsolete root fallback on handoff.
 Keep the stock census discrepancy visible.
 
-The parent ledger stops at
-`AssertionError: (PosixPath('clocks/coverage.csv'), PosixPath('clocks/session/live_store.lsrk'))`.
-The actual file is session/live_store.lsrk. The ledger prefixes paths
-outside clocks/ and shared/ with clocks/. Coordinate that claim with
-clocks. The index runner records this separate result.
+Geometry now consumes the shared key spans, debug view and callback
+request/answer. Also join host/geometry.lsrk for the opaque follow flag
+and rejected key. The debug loan exposes the structure and exact bits.
+Rust Debug spelling is still required by EXPORTS.md. To preserve Rc
+identity, add a u64 caller handle per input key and a parallel handle
+loan in ordered output. Preserve the surviving handles on same-order
+replacement and carry them through checkpoints, clone and rollback.
+Release a handle only after no retained generation references it.
+The existing CpSpan has no field for the identity.
+
+The parent ledger now passes at integration 9103dc16d5.
