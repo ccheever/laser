@@ -1,4 +1,5 @@
 seam	kind	rows waiting	lines waiting	state
+Decoded Plan, SlotsId and cross-session Value holders	storage	engine/core-plan/src/links.rs,engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/boot.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs	5484	adopted
 Image source selection and read set	map	engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs,engine/core-plan/src/state/timers.rs	5282	adopted
 RunLink evaluator dispatch	callback	engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs,engine/core-plan/src/state/timers.rs	5282	adopted
 TimerSlot and pending TimerUpdate table	storage	engine/core-plan/src/state.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs,engine/core-plan/src/state/timers.rs	5164	adopted

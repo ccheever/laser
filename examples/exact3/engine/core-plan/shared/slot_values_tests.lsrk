@@ -1,0 +1,86 @@
+from "records.lsrk" import PlanBytes, PlanTable, PlanCode, PlanStrId, PlanSlotsRow, PlanText, PlanValue, PlanValuesSlot, PlanRange
+from "tables.lsrk" import plan_slots_new, plan_slots_append
+from "values.lsrk" import plan_value_unit, plan_value_str, plan_value_number, plan_value_some, plan_value_list, plan_value_record, plan_value_release, plan_items_as_slice, plan_items_ptr_eq, plan_items_strong_count, plan_value_str_strong_count
+from "plan_ref_types.lsrk" import CpPlanAllocation
+from "plan_ref.lsrk" import cp_plan_allocate, cp_plan_release
+from "value_loan_types.lsrk" import CpValueLoan
+from "slot_types.lsrk" import CpPlanSlots
+from "slot_values.lsrk" import cp_slots_open, cp_slot_row, cp_slot_named, cp_slot_set, cp_slot_get, cp_slots_fork, cp_slots_close
+
+fn slot_tables(edit tables: Arena[PlanTable], edit cells: Arena[u64]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<6:
+		if not tables.push(plan_slots_new()): return false
+	var t=plan_slots_new()
+	for i in 0..<3:
+		var owner: u32=~0
+		if i==0: owner=5
+		let row=PlanSlotsRow(name: PlanStrId(index: i/2), ty: i+12, init: PlanCode(offset: 0, len: 1), owner:, late: i==1, persist: i==2)
+		if not plan_slots_append(edit t:, edit cells:, data: b"", value: row, limit: 18): return false
+	return tables.push(t)
+
+pub fn test_cp_slot_schema() -> bool:
+	facets no_gc, fuel
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var spans: Arena[PlanText]=arena_new(0)
+	var owned: Arena[u8]=arena_new(0)
+	var plans: Arena[CpPlanAllocation]=arena_new(0)
+	var rows: Arena[CpValueLoan]=arena_new(0)
+	if not slot_tables(edit tables:, edit cells:): return false
+	if not spans.push(PlanText(offset: 1, len: 3, lent: true)): return false
+	if not spans.push(PlanText(offset: 0, len: 1, lent: false)) or not owned.push(120): return false
+	let handle=cp_plan_allocate(edit slots: plans, payload: 90)
+	if cp_slots_open(edit plans:, handle: 0, tables:, edit rows:).holder!=0 or rows.len!=0: return false
+	let root=cp_slots_open(edit plans:, handle:, tables:, edit rows:)
+	if root.holder!=handle or rows.len!=3 or plans.at(0).strong!=2: return false
+	let row=cp_slot_row(root:, cells:, data: b"!abc", id: 1)
+	if row.ty!=13 or not row.late or row.persist or row.owner!=~0: return false
+	if cp_slot_named(root:, cells:, data: b"!abc", spans:, owned:, name: b"abc")!=1: return false
+	if cp_slot_named(root:, cells:, data: b"!abc", spans:, owned:, name: b"x")!=2: return false
+	return cp_slot_named(root:, cells:, data: b"!ab", spans:, owned:, name: b"abc")==~0
+
+pub fn test_cp_slot_fork() -> bool:
+	facets no_gc, fuel
+	var tables: Arena[PlanTable]=arena_new(0)
+	var schema: Arena[u64]=arena_new(0)
+	var plans: Arena[CpPlanAllocation]=arena_new(0)
+	var rows: Arena[CpValueLoan]=arena_new(0)
+	var child: Arena[CpValueLoan]=arena_new(0)
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var items: Arena[PlanValue]=arena_new(0)
+	var dropped: FixedArray[u32,1]=fixed_new()
+	if not slot_tables(edit tables:, edit cells: schema): return false
+	let handle=cp_plan_allocate(edit slots: plans, payload: 123)
+	var a=cp_slots_open(edit plans:, handle:, tables:, edit rows:)
+	if not cp_plan_release(edit slots: plans, handle:, weak: false, edit dropped: dropped.as_mut_slice()) or dropped[0]!=0: return false
+	let text=plan_value_str(edit slots:, edit cells:, s: b"this text uses a pooled allocation")
+	let opt=plan_value_some(edit slots:, edit cells:, child: text)
+	let nan=plan_value_number(bits: 0x7ff8000000000032)
+	if not items.push(opt) or not items.push(nan): return false
+	let list=plan_value_list(edit slots:, edit cells:, src: items)
+	if not items.push(list): return false
+	let rec=plan_value_record(edit slots:, edit cells:, src: items)
+	if not cp_slot_set(root: a, edit rows:, edit slots:, cells:, id: 0, present: true, value: rec): return false
+	if not plan_value_release(edit slots:, cells:, v: rec) or not plan_value_release(edit slots:, cells:, v: list) or not plan_value_release(edit slots:, cells:, v: opt): return false
+	var found=plan_value_unit()
+	if cp_slot_get(root: a, rows:, id: 1, edit value: found): return false
+	if cp_slot_set(root: a, edit rows:, edit slots:, cells:, id: 3, present: true, value: text): return false
+	// A mismatched ordinal late in the copy must roll back earlier retains.
+	let last=rows.at(2)
+	rows[2]=rows.at(1)
+	if cp_slots_fork(root: a, rows:, edit plans:, edit dst: child, edit slots:, cells:).holder!=0: return false
+	if child.len!=0 or plans.at(0).strong!=1 or plan_items_strong_count(slots:, v: rec)!=1: return false
+	rows[2]=last
+	var b=cp_slots_fork(root: a, rows:, edit plans:, edit dst: child, edit slots:, cells:)
+	if b.holder!=handle or plans.at(0).strong!=2 or plan_items_strong_count(slots:, v: rec)!=2: return false
+	if not cp_slot_set(root: a, edit rows:, edit slots:, cells:, id: 0, present: true, value: text): return false
+	if not cp_slots_close(edit root: a, edit rows:, edit plans:, edit slots:, cells:, edit dropped: dropped.as_mut_slice()) or dropped[0]!=0: return false
+	if not cp_slot_get(root: b, rows: child, id: 0, edit value: found) or not plan_items_ptr_eq(a: found, b: rec): return false
+	let span=plan_items_as_slice(slots:, v: found)
+	if span.len!=3 or cells.at(span.start+1).payload!=nan.payload or not plan_items_ptr_eq(a: list, b: cells.at(span.start+2)): return false
+	if not cp_slots_close(edit root: b, edit rows: child, edit plans:, edit slots:, cells:, edit dropped: dropped.as_mut_slice()) or dropped[0]!=123: return false
+	if cp_slots_close(edit root: b, edit rows: child, edit plans:, edit slots:, cells:, edit dropped: dropped.as_mut_slice()): return false
+	if plan_value_str_strong_count(slots:, v: text)!=1: return false
+	return plan_value_release(edit slots:, cells:, v: text)

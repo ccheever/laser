@@ -1203,3 +1203,11 @@ Use present: value!=0 on the set update and as_u64(found.present)
 on membership. Once both calls change in the group, the parent
 projection becomes a no-op. The joined check also reruns the stock
 window zero vectors on the current rows map.
+
+### Plan loans at 6af607bf61
+
+Links, session, rows and tests can use shared/slot_values.lsrk with the
+original plan/shared modules. See EXPORTS.md for dependencies. Use the
+u32 SlotsId accepted by plan_slots_read. Keep one PlanValue store for
+all forks of a session. Retain borrowed results before replacing a row.
+The native Rust adapter still needs graph and reference views.

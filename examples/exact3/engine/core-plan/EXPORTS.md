@@ -1010,3 +1010,23 @@ fresh mutable owner per boot. Serialize its calls.
 * cp_engine_step advances an idle clock. cp_engine_close hands the
   idle root back once for teardown. These calls govern publication and
   lifetime. Each operation still needs its owning implementation.
+
+### Decoded plan and slot holders
+
+Vendor shared/{slot_types,slot_values,value_loan_types,value_loans,
+plan_ref_types,plan_ref}.lsrk with exact-plan's shared/{records,rows,
+tables,values,plan}.lsrk. Use each original basename in one directory.
+
+* cp_slots_open takes the tables from plan_open and a strong PlanRef
+  handle for that plan. It retains the handle and initializes one absent
+  CpValueLoan per SlotsId. Zero holder means failure. Keep the source
+  bytes, spans, owned strings and table cells fixed until final drop.
+* cp_slot_row reads PlanSlotsRow by u32 SlotsId. cp_slot_named resolves
+  both owned and lent names, skipping component definitions. All ones
+  denotes absence. cp_slot_set retains a live PlanValue before replacing
+  its predecessor. cp_slot_get borrows until mutation or close.
+* cp_slots_fork creates a second session with a distinct empty destination
+  arena and the same plan and value pools. A partial failure rolls back
+  its references. cp_slots_close drops each value and the plan reference.
+  Release the backing plan only for a nonzero dropped[0]. Do not copy
+  CpPlanSlots to create a second owner.
