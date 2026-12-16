@@ -1,0 +1,15 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+js/test262/src/bin/test262-ibex3-es2024.rs,4,src,untouched,0,,pending
+js/test262/src/bin/test262-ibex3.rs,4,src,untouched,0,,pending
+js/test262/src/cli.rs,397,src,untouched,0,,pending
+js/test262/src/ibex3.rs,856,src,untouched,0,,pending
+js/test262/src/lib.rs,130,src,untouched,0,,pending
+js/test262/src/meta.rs,115,src,untouched,0,,pending
+js/test262/src/run.rs,566,src,untouched,0,,pending
+js/test262/src/suite.rs,354,src,untouched,0,,pending
+js/test262/src/totals.rs,228,src,untouched,0,,pending
+js/test262/src/vm_api.rs,265,src,untouched,0,,pending
+js/test262/tests/ibex3_realm.rs,725,test,untouched,0,,pending
+js/test262/tests/pin.rs,92,test,untouched,0,,pending
+js/test262/tests/rules.rs,472,test,untouched,0,,pending
+js/test262/tests/sample_ibex3.rs,342,test,untouched,0,,pending
