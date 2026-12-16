@@ -7,21 +7,23 @@
     "cargo build --offline --locked --release -p exact-game-android --message-format=json",
     "rustc -O -C overflow-checks=yes oracle/answers.rs with Cargo artifacts and libga.a",
     "./answers",
-    "$LASER test test.lsrk --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
     "$LASER verify api.lsrk --target=native64 --lean --json",
     "$LASER verify api.lsrk --target=wasm32 --lean --json",
-    "$LASER build test.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=4194304 --wasm-export laser_test_ga_pressure --wasm-export laser_test_ga_keys --wasm-export laser_test_ga_facts --wasm-export laser_test_ga_adjustment --wasm-export laser_test_ga_audio --wasm-export laser_test_ga_vulkan --wasm-export laser_test_ga_surface -o test.wasm",
+    "$LASER build test.lsrk --target=wasm32 --release --lean --wasm-ld-arg -z --wasm-ld-arg stack-size=4194304 --wasm-export laser_test_ga_pressure --wasm-export laser_test_ga_keys --wasm-export laser_test_ga_facts --wasm-export laser_test_ga_adjustment --wasm-export laser_test_ga_audio --wasm-export laser_test_ga_vulkan --wasm-export laser_test_ga_surface --wasm-export laser_test_ga_save --wasm-export laser_test_ga_save_refusals -o test.wasm",
     "node ./oracle/run.mjs",
-    "$LASER test test.lsrk --json",
-    "$LASER test test.lsrk --json",
-    "$LASER test test.lsrk --json",
-    "$LASER test test.lsrk --json",
-    "$LASER test test.lsrk --json"
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json",
+    "$LASER test test.lsrk --native-timeout-ms 30000 --json"
   ],
   "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "native_oracle": [
+    "header and sequence differential 1000000 each",
     "facts 123004"
   ],
   "vectors": {
@@ -29,25 +31,27 @@
     "keys": 167,
     "facts": 199,
     "audio": 436,
-    "vulkan": 116
+    "vulkan": 116,
+    "save": 80
   },
-  "three_arm_tests": 7,
+  "three_arm_tests": 9,
   "native64": {
-    "approved": 26,
-    "residual": 6,
-    "functions": 21
+    "approved": 201,
+    "residual": 152,
+    "functions": 51
   },
   "wasm32": {
-    "approved": 26,
-    "residual": 6,
-    "functions": 21
+    "approved": 201,
+    "residual": 152,
+    "functions": 51
   },
-  "wasm_tests": 7,
+  "wasm_tests": 9,
   "mutants_refused": [
     "pressure",
     "keys",
     "facts",
     "audio",
-    "vulkan"
+    "vulkan",
+    "save"
   ]
 }

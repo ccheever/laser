@@ -24,3 +24,17 @@ record GaAudio:
 	stopped: bool
 	disabled: bool
 	request: u32
+
+record GaSeq:
+	mount: u64
+	serial: u64
+	valid: bool
+
+record GaSave:
+	request: u32
+	mode: u32
+	error: u32
+	latest: GaSeq
+	offer: GaSeq
+	local: GaSeq
+	reservation: u64

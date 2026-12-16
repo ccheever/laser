@@ -8,6 +8,7 @@ pub fn test_ga_vulkan() -> bool:
 			var q=ga_detach(attached: active, request: 0, failed: false)
 			var calls: u32=0
 			while q>=3:
+				if calls>=100: return false
 				calls=calls*10+q
 				q=ga_detach(attached: active, request: q, failed: d[p+q-2]!=0)
 			if q!=as_u32(d[p+4]) or (q==2)!=(d[p+5]!=0): return false

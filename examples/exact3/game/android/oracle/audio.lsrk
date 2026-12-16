@@ -9,7 +9,10 @@ pub fn test_ga_audio() -> bool:
 		let fault=as_u32(d[p+1])
 		a=ga_audio(s: a, op: as_u32(d[p]), reply: 0)
 		var log: u64=0
+		var budget: u32=16
 		while a.request!=0:
+			if budget==0: return false
+			budget-=1
 			let q=a.request
 			var reply: u32=0
 			if q==1 or q==2 or q==9 or q==19: log=log*10+3

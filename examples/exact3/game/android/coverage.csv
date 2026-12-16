@@ -13,7 +13,7 @@ game/android/src/product.rs,249,src,untouched,0,,Pending
 game/android/src/pump.rs,859,src,untouched,0,,Pending
 game/android/src/readings.rs,186,src,untouched,0,,Pending
 game/android/src/readings_tests.rs,149,test,untouched,0,,Pending
-game/android/src/save.rs,290,src,untouched,0,,Pending
+game/android/src/save.rs,290,src,partial,2,save.lsrk types.lsrk,Header and sequence codecs plus migration and publication requests. Rust paths and lock and buffer allocation
 game/android/src/save_tests.rs,293,test,untouched,0,,Pending
 game/android/src/vulkan.rs,279,src,partial,2,vulkan.lsrk,Capabilities and loss-aware detach in K. Native attachment and resize dispatch in Rust
 game/android/tests/android_host.rs,1391,test,untouched,0,,Pending

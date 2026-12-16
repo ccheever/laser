@@ -15,11 +15,11 @@ work = Path(tempfile.mkdtemp(prefix='android-'))
 mode = sys.argv[1] if len(sys.argv)>1 else 'all'
 laser = env['LASER']
 evidence = {'host': platform.platform(), 'commands': []}
-dependencies = {'facts':['vendor/game/host/types','vendor/game/host/view']}
+dependencies = {'save':['vendor/base/fields','vendor/base/number'],'facts':['vendor/game/host/types','vendor/game/host/view']}
 def parts(name):
     return dependencies.get(name,[])+['types',name]
-modules = dependencies['facts']+['types','pressure','facts','keys','audio','vulkan']
-vectors = {'pressure':13,'keys':17,'facts':60,'audio':23,'vulkan':8}
+modules = dependencies['save']+dependencies['facts']+['types','pressure','facts','keys','audio','vulkan','save']
+vectors = {'pressure':13,'keys':17,'facts':60,'audio':23,'vulkan':8,'save':73}
 
 def run(*args, cwd=work, refusal=False):
     cmd = [str(x) for x in args]
@@ -54,7 +54,7 @@ def rust():
     evidence['native_oracle']=answers.splitlines()
 
 def join(names):
-    return ''.join((root/(name+'.lsrk')).read_text()+'\n' for name in names)
+    return ''.join(re.sub('^from "fields.lsrk" import .*','',(root/(name+'.lsrk')).read_text())+'\n' for name in names)
 
 def replay(names):
     src=join(names)
@@ -71,7 +71,7 @@ def replay(names):
 
 def test(src,refusal=False):
     (work/'test.lsrk').write_text(src)
-    j=json.loads(run(laser,'test','test.lsrk','--json',refusal=refusal))
+    j=json.loads(run(laser,'test','test.lsrk','--native-timeout-ms','30000','--json',refusal=refusal))
     if refusal:
         assert j['failed'] and not j['entry_errors'], j
     else:
@@ -112,7 +112,7 @@ if mode in ['integrate','all']:
     from integrate import integrated
     integrated(work,evidence)
     if mode=='integrate': sys.exit()
-mutants={'pressure':('api>=34','api>34'),'keys':('==code','!=code'),'facts':('w>8192','w>=8192'),'audio':('a.backoff*2','a.backoff*3'),'vulkan':('if failed: return 5','if failed: return 2')}
+mutants={'pressure':('api>=34','api>34'),'keys':('==code','!=code'),'facts':('w>8192','w>=8192'),'audio':('a.backoff*2','a.backoff*3'),'vulkan':('if failed: return 5','if failed: return 2'),'save':('left.serial>right.serial','left.serial>=right.serial')}
 for name,(a,b) in mutants.items():
     source=replay(parts(name))
     assert source.count(a)==1

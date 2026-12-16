@@ -28,13 +28,13 @@ impl MobileAudioController {
             pull,
             open: Box::new(open),
             stream: None,
-            state: k::ga_audio(Default::default(), 0, 0).unwrap(),
+            state: k::ga_audio(&Default::default(), 0, 0).unwrap(),
             deadline: None,
         }
     }
 
     fn perform(&mut self, op: u32, now: Option<Instant>) {
-        self.state = k::ga_audio(self.state, op, 0).unwrap();
+        self.state = k::ga_audio(&self.state, op, 0).unwrap();
         loop {
             let code = match self.state.request {
                 0 => return,
@@ -73,7 +73,7 @@ impl MobileAudioController {
                 }
                 _ => unreachable!(),
             };
-            self.state = k::ga_audio(self.state, 5, code).unwrap();
+            self.state = k::ga_audio(&self.state, 5, code).unwrap();
         }
     }
     pub fn set_foreground(&mut self, foreground: bool) {
@@ -89,7 +89,7 @@ impl MobileAudioController {
         self.next_retry_delay_at(Instant::now())
     }
     pub fn next_retry_delay_at(&self, now: Instant) -> Option<Duration> {
-        k::ga_delay(self.state)
+        k::ga_delay(&self.state)
             .unwrap()
             .then(|| self.deadline.unwrap().saturating_duration_since(now))
     }

@@ -61,6 +61,9 @@ pub fn android_keycode_to_physical(keycode:i32)->Option<&'static str>{
     id.checked_sub(1).map(|i|KEY_TABLE[i as usize].1)
 }
 ''')
+    save=src/'save.rs'
+    original=(tree/'game/android/src/save.rs').read_text()
+    save.write_text(save.read_text()+original[original.index('#[cfg(any(target_os'):])
     adapt()
     for path in (tree/'game/android').rglob('*.rs'):
         if 'tests' in path.parts or path.name.endswith('_tests.rs'):

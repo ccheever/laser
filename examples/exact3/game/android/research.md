@@ -50,3 +50,17 @@ with retained attachment, no attachment and the complete request order.
 Capability vectors include each individual bit and random masks. Device
 calls, native owners, success mapping for resize and platform-specific
 construction still belong to Rust.
+
+## Saves
+
+The state machine checks the persisted sequence after the lock, handles
+legacy migration before removal, reserves a mount before returning it
+and advances the local sequence only on rename success. A stale offer
+does not publish. File paths, locking including EINTR, OS error strings,
+the read and write buffers and the initial directory setup are Rust.
+The shared integer reader and printer are unchanged from base 007.
+The joining step omits the already satisfied fields import.
+The native generated input comparison uses Rust's parse and prefix
+operations for isolated private decoders. The differential for complete
+public writes reads the actual file after each pair. The injected I/O
+failures exercise the K continuation, without forcing a real disk failure.

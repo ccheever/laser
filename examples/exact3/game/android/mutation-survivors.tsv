@@ -1,0 +1,2 @@
+file	line	change	reason
+vulkan.lsrk	7	128 to 129	The mask already includes bit zero through 1 so OR gives the same bits.
