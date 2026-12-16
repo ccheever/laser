@@ -14,7 +14,7 @@ mod plan {
     }
 }
 
-fn paths(p:&mut Plan,fault:&str)->(usize,usize) {
+fn paths(p:&mut exact_plan::Plan,fault:&str)->(usize,usize) {
     use exact_plan::{ArmsRange,ArmsRow,ArmsId,RegionsRow,RegionsId,RegionKind,ActionsId,HandlersRow};
     let mut paths=0;
     let mut events=0;
@@ -22,23 +22,24 @@ fn paths(p:&mut Plan,fault:&str)->(usize,usize) {
     let mut chain=None;
     for r in 0..128 {
         let expr=exact_plan::Code{offset:1,len:6};
-        p.regions.to_mut().push(RegionsRow{kind:RegionKind::Each,
+        p.regions.push(RegionsRow{kind:RegionKind::Each,
             parent:if r==0 {Some(NodesId(0))} else {None},arm:chain,order:r,
             subject:expr,key:expr,arms:ArmsRange{start:r,len:1}});
-        p.arms.to_mut().push(ArmsRow{region:RegionsId(r)});
+        p.arms.push(ArmsRow{region:RegionsId(r)});
         chain=Some(ArmsId(r));
         p.nodes.to_mut()[1].arm=chain;
-        let actual=if fault=="parent" {skip_parent(p,1)} else {parent(p,1)};
-        assert_eq!(actual,rust_parent(p,1),"parent at depth {}",r+1);
-        let path=if fault=="arms" {skip_arms(p,1)} else {arms(p,1)};
-        assert_eq!(path,rust_arms(p,1),"path at depth {}",r+1);
+        let wrapper=plan::Plan{inner:p,facts:Default::default()};
+        let actual=if fault=="parent" {skip_parent(&wrapper,1)} else {parent(&wrapper,1)};
+        assert_eq!(actual,rust_parent(&wrapper,1),"parent at depth {}",r+1);
+        let path=if fault=="arms" {skip_arms(&wrapper,1)} else {arms(&wrapper,1)};
+        assert_eq!(path,rust_arms(&wrapper,1),"path at depth {}",r+1);
         paths+=1;
     }
     for event in EventKind::ALL {
         let mut n=node.clone();
         n.handlers.start=p.handlers.len() as u32;
         n.handlers.len=1;
-        p.handlers.to_mut().push(HandlersRow{event,action:ActionsId(0),args:Default::default()});
+        p.handlers.push(HandlersRow{event,action:ActionsId(0),args:Default::default()});
         for routed in [false,true] {
             let mut wrapper=plan::Plan{inner:p,facts:Default::default()};
             if routed {wrapper.facts.route_inputs.insert(n.handlers.start as usize);}

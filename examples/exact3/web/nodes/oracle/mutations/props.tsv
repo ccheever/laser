@@ -1,0 +1,2 @@
+file	line	class	was	became	result	seconds	source
+props.lsrk	53	1	c==34	false	refused	278	if c==34: p=web_nodes_put(edit dst:, pos: p, data: b"&quot;")

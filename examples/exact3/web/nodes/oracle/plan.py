@@ -25,7 +25,8 @@ def check(work,root,run):
     src='''#[path="webnodes.rs"] mod webnodes_k;
 #[path="adapter_plan_view.rs"] mod plan_view;
 use exact_kernel_style::PropId;
-use exact_plan::{Opcode, StrId, Plan, NodesId, EventKind, NodesRow};
+use exact_plan::{Opcode, StrId, NodesId, EventKind, NodesRow};
+use plan::Plan;
 mod nodes_adapter { pub fn detail(_: &str) {} }
 '''
     for name in ['binding','hatch_word']:
