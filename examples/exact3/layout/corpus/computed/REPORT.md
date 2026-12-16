@@ -32,8 +32,8 @@ fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f and rustc 1.100.1.
   optimized native, ASan/UBSan, Pilot and Node Wasm.
 * Lean approved 1,146 of 1,638 native sites with 492 residual and
   2,428 of 2,957 Wasm replay sites with 529 residual.
-* The native grammar and numeric differential passed seven million
-  category checks plus 20,000 authored decimals. The adapter agreed
+* Native grammar and numeric probes ran a million inputs in each of
+  seven categories plus 20,000 authored decimals. The adapter agreed
   on 131,072 writer fields, 1,771 generated nodes, 64 projected
   declaration samples and 44 threshold trees.
 * The gate refused all 31 seeded K faults and 16 adapter bypasses.
@@ -43,6 +43,9 @@ fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f and rustc 1.100.1.
 * The lead's `./check.sh joined` passed on a scratch copy of the
   corpus with 16 groups, 157 sources and 28 record imports. The lead's
   files and previous evidence were left in place.
+* The repository check passed all 22 caps tests, issue formatting
+  and validation of 2,305 references in 337 LLP documents and the
+  wider source tree. No reference was left unchecked.
 * Seven alternating agreement pairs after warmup measured a median
   20.55 ms for K and 17.89 ms for Rust per 35,000 calls. Both median
   process peaks were 11.25 MiB. The raw samples are in bench.json.
