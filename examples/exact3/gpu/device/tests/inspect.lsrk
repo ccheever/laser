@@ -109,6 +109,11 @@ pub fn test_gd_preflight() -> bool:
 			let want=b"use before creation: unknown Buffer handle 42; x"
 			if gd_preflight_error(edit w: w.as_mut_slice(), msg: msg, edit dst: tiny.as_mut_slice())!=want.len: return false
 			if w[45]!=1 or w[16]!=1: return false
+			// A message that is exactly the prefix also gets it, as Rust's
+			// starts_with gives (sweep seed 9, view.lsrk:78).
+			let exact=b"unknown Buffer handle 42;"
+			if gd_preflight_error(edit w: w.as_mut_slice(), msg: exact, edit dst: tiny.as_mut_slice())!=21+exact.len: return false
+			if w[45]!=1 or w[16]!=1: return false
 			let n=gd_preflight_error(edit w: w.as_mut_slice(), msg: msg, edit dst: dst.as_mut_slice())
 			if not gd_equal(a: dst.as_slice(), b: want, n: n): return false
 		else:

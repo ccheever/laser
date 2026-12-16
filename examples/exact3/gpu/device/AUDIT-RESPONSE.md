@@ -130,7 +130,39 @@ directory now.
   fails in both (seen while rerunning the adapter stages), and the
   check can still pass.
 
-SWEEPS_PLACEHOLDER
+### Mutation sweeps this round
+
+Swept only the files whose K or tests changed, as WORKAROUNDS asks
+(`--max 40 --jobs 2`, compiler 3214567e), each recorded in
+`mutation-sweeps.tsv`:
+
+| File | Seed | Fast stage | Whole stage | First pass | After witnesses |
+|---|---|---|---|---|---|
+| shared/handle.lsrk | 8 | the 12 K tests on three arms | the tests and probe.rs against the stock crate | 35 refused, 5 survived | 37 refused, 3 survived |
+| view.lsrk | 9 | — (`oracle/trial.py` is the cheapest refusing stage) | `oracle/trial.py` | 38 refused, 2 survived | 39 refused, 1 survived |
+
+Each survivor of a first pass got a witness or an equivalence row, and
+the file was swept again with the same seed on the new tests, so the
+ledger row describes what was run:
+- `handle.lsrk:56` (`gd_handle_take` accepts kind 10): the probe now
+  requires a precondition failure for kind 10 and a fresh index for
+  kind 9.
+- `handle.lsrk:267`, second `<` (a text cut inside an appended word
+  writes one byte past the buffer): `test_gd_handle_text_cut`, and the
+  probe compares every cut length of five reason texts for all ten kinds
+  with Rust's text.
+- `view.lsrk:78` (`p<=msg.len` → `<`): an extension message that is
+  exactly `unknown Buffer handle 42;` gets the use-before-creation
+  prefix, as Rust's `starts_with` gives (`test_gd_preflight`).
+- Equivalent, with rows in `shared/mutation-survivors.tsv`:
+  `handle.lsrk:70`, `:149`, `:202` and the first `<` of `:267`.
+  `view.lsrk:67` already had its row; two view rows' reasons named
+  line numbers from an older text and now give both.
+
+The other device files and `shared/shader_key.lsrk` and
+`shared/command.lsrk` did not change in K (command.lsrk's generated
+region changed only in its marker comment), so their earlier sweeps
+stand, recorded below without hashes.
 
 ## Second audit (VERIFIED WITH GAPS, A1 to A6)
 
