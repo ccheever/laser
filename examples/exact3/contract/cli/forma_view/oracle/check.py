@@ -95,7 +95,10 @@ def compile_oracle():
     for name in ['contract','contract_lower','exact_kernel_style','contract_syntax','sha2','exact_forma','serde_json']:
         args+=['--extern',name+'='+deps[name]]
     from adapter.install import instrument
-    (work/'fv_bindings.rs').write_text(instrument(work,probe=True))
+    # Production bindings in the measured path. The differential oracle
+    # alone needs the result observer and the Rust substitution controls.
+    bindings=(work/'abi/view.rs').read_text() if mode=='bench' else instrument(work,probe=True)
+    (work/'fv_bindings.rs').write_text(bindings)
     header=f'#[path="{src}/forma_answers.rs"] mod answers;\nmod fv_bindings;\n#[path="{P("oracle/probe.rs").resolve()}"] mod probe;\n#[path="{P("oracle/adapter/answers.rs").resolve()}"] mod adapted;\n#[path="{P("oracle/adapter/fv.rs").resolve()}"] mod fv;\n'
     serve=(src/'forma_serve.rs').read_text()
     start=serve.index("pub fn digest(")

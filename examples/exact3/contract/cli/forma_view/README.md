@@ -96,7 +96,7 @@ The two full logs and their follow-up logs live in
   [the ledger](mutation-survivors.tsv) for follow-up tests and gaps.
 
 The 1,531 local K lines exclude vendor code. The differential and
-integration harness has 1,498 lines including the mutation runner,
+integration harness has 1,501 lines including the mutation runner,
 probes and Node driver. The adapter has 726 lines including its
 scratch installer. These counts exclude generated bindings, test
 data and check.sh. No harness lines count toward coverage.

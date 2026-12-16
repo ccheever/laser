@@ -7,7 +7,8 @@ release artifacts and imports the private module by path. Its panic
 strategy has to match the workspace release profile. The first link
 failed with "requires panic strategy abort" before this was supplied.
 
-Five paired samples for 1,020,000 calls each are in baseline.json.
+The first five paired samples for 1,020,000 calls each are in
+[initial-baseline.json](oracle/initial-baseline.json).
 They include the generated K binding, exclude process startup from time
 and include the entire process in peak RSS. Median K elapsed time was
 1.92 ms and median Rust time 3.02 ms on this short, repeated fixture.
@@ -152,3 +153,19 @@ No compiler or language change is proposed. The two scratch staging
 renames are integration workarounds for embedded providers. The
 arena issue can be handled with an explicit lifetime across columns.
 The lane brief excludes independent reviewers.
+
+
+## Repeated filename measurement
+
+The final [five pairs](baseline.json) include two more boundary names.
+Each arm made 1,080,000 calls and accepted 600,000. Median elapsed
+times were 1.891 ms in K and 2.917 ms in Rust. The ranges were
+1.768–1.960 ms and 2.632–3.217 ms. Peak RSS was 2,146,304 bytes for
+both processes. The alternating order reduces order bias but does
+not isolate shared-machine noise. This comparison is limited to
+the byte predicate. It gives no evidence of application-level parity.
+
+An intermediate run included the fault observer in the K binding
+and measured 9.456 ms versus 3.887 ms. That comparison included
+extra K-side bookkeeping. Bench now selects the emitted file unchanged
+and a byte comparison confirmed the two files were identical.
