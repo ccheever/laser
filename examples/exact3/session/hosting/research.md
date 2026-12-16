@@ -153,3 +153,24 @@ probe observed 38 of 50 exported hosting bindings. A missing binding
 demonstrates a runtime call, not full ownership of its caller. See
 evidence.json for unobserved exports, including helpers also used
 inside K.
+
+## Full package runs
+
+| Package | Build | Passed | Failed | Ignored |
+|---|---|---:|---:|---:|
+| exact-session | stock | 425 | 18 | 76 |
+| exact-session | linked | 427 | 16 | 76 |
+| exact-session-host-engine | stock | 14 | 0 | 0 |
+| exact-session-host-engine | linked | 14 | 0 | 0 |
+
+Count unfiltered libtest parents once. Each session run also reported
+one passing and one failing nested child. The two failed stock-only
+cases timed out waiting for a wake and exceeded a 200 ms handle bound.
+These are observations on a loaded host. No performance conclusion
+follows from their passing in the linked run.
+
+Every linked failure name was also present in stock. The five failures
+owned by this group require Bun. The remaining eleven concern compiled
+selection, fixture expectations, notes, records, hostless test counts
+and the module failure wait. Output and both sets of names are in
+evidence.json. The full command exits nonzero. No row claims rung 3.

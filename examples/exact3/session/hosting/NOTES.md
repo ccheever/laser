@@ -39,3 +39,10 @@ stack setting conflicts with arena loans in the nine-group graph.
 The grouped build includes transport. The released suite.cases function
 has no branch for transport or hosting at this pin. oracle/join.py
 --replay uses the existing assembler with the hosting cases only.
+
+The unfiltered linked session ran 427 passed, 16 failed and 76 ignored.
+Stock ran 425 passed, 18 failed and 76 ignored. Only the stock build
+hit the retired notice and handles time limits. All 59 statuses under
+hosts:: were identical. The five owned failures need Bun. Both runs
+passed all 14 exact-session-host-engine cases. The full group check
+leaves a nonzero exit on the baseline failures.
