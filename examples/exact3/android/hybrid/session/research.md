@@ -322,3 +322,13 @@ each continuation phase when selected individually. The signed-zero
 min and max cases and one million non-NaN ceilf comparisons used the
 provider's round.rs and the libm rlib selected by Cargo. The largest
 platform delta was zero ULP on this host.
+
+### Session packaging tests
+
+[observed] All eight tests in tests/session.rs passed in the Tier 2
+comparison. Three examine the APK command, build script or generated
+host classes. Those named threads had no recorded session dispatch.
+The build script tests execute /bin/sh at lines 441, 493 and 594 in
+the pin. The fixture repro/session_build.lsrk describes the missing
+host operation. The original tests must still inspect the actual
+APK inputs. This row remains partial.
