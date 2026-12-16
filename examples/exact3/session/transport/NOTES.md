@@ -14,7 +14,7 @@ and Engine conversions still run in Rust. Each message or checkpoint
 must fit one u32 slice. The shared directory removes the aggregate
 byte constraint.
 
-For the isolated transport copy, please stage client_log.lsrk under
+For the isolated transport copy, please stage client_log.lsrk and root_choice.lsrk under
 ../shared in oracle/index.py prepare(), or set SES_SHARED to the
 published shared directory. The regular joined build resolves imports
 from their paths. The current session renderer includes transport.
@@ -25,3 +25,20 @@ Send declaration in ses_bindings. The combined normal archive supplies
 the ordinary functions. The current checks installer copies the adapter
 files but its regular library has no native owner host module. See
 oracle/run.py and oracle/adapter/install.py for the two build steps.
+
+under_session_root.canonical uses shared/root_choice.lsrk. The transport
+adapter submits the ticket issued by ses_root_begin and returns the
+contained flag after ses_root_finish. The two-argument ses_under_root
+entry is available to origin/policy.lsrk. It shares the scanner with
+the paged adapter.
+
+At aa4e82d684 the full joined build encounters two unrelated name
+collisions. host_edits/style.lsrk and hosting/replay.lsrk both define
+ses_host_complete. inspect/studio.lsrk imports st_declared while archive
+includes its body in the joined module. The session k-only target passes
+the shared tests and then raises "selection has no joined vector renderer".
+Please coordinate those names and register the remaining group renderers.
+A separate scratch join of checks, archive, sources, waits, carriers,
+transport, jobs, editing and origin passed on both targets. The eight
+groups with registered renderers and the shared tests passed 1,890 cases
+on native O3, sanitizers, Pilot and wasm32.

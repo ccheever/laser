@@ -9,7 +9,7 @@ def probe(run,work,target,dest):
     example.mkdir(exist_ok=True)
     src=Path("oracle/adapter")
     shutil.copyfile(src/"probe.rs",example/"main.rs")
-    adapters=""
+    adapters=(src/"probe.rs").read_text().replace("ses_bindings::","k::")
     for name in ("directories.rs","client.rs"):
         code=(src/name).read_text().replace("use ses_bindings as k;","use crate::ses_bindings as k;")
         (example/name).write_text(code)

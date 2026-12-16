@@ -8,7 +8,7 @@ Raw Unix paths are bytes. API strings cross the boundary as UTF-8.
 |---|---|---|
 | socket, socket_at | ses_socket_feed, ses_socket, ses_directory | K chooses canonical or original input and writes a temporary-directory socket path |
 | id, default_dir | ses_id, ses_default_dir | K hashes canonical bytes and retains the original app spelling for the directory |
-| under_session_root | ses_under_root | K compares components, requesting a resolved fallback only on a miss |
+| under_session_root | ses_under_root, ses_transport_root_step, ses_root_begin, ses_root_finish | K compares components, requesting a resolved fallback only on a miss |
 | ignore_session_root | ses_ignore | K requests exclusive creation, write and release |
 | canonical_destination | ses_absolute_start, ses_absolute_page, ses_destination | K retries shorter prefixes and applies the remaining components in order |
 | Client, Line, connect, over | SesTransportLine, SesClient, ses_client_attach, ses_client_detach | K controls stream acquisition and retirement. Host owns OS descriptors and the buffered reader |
@@ -35,7 +35,8 @@ no parity conclusion from shared-machine samples.
 ## Calls and data
 
 Stage text, checksum and radix from vendor/base alongside the unchanged session
-types.lsrk and the imported shared/client_log.lsrk. The session build combines absolute.lsrk, directories.lsrk
+types.lsrk and the imported shared/client_log.lsrk and shared/root_choice.lsrk.
+The session build combines absolute.lsrk, directories.lsrk
 and client.lsrk in sources.order and moves imports to the top. No Rust source is
 needed for the library or the frozen replay.
 
@@ -52,7 +53,12 @@ A failed write survives the close.
 
 The directory adapter projects Unix paths into 64 KiB windows. K
 compares components with a pair of 64-bit cursors. It requests a
-canonical lookup once on a lexical miss. The absolute path builder
+canonical lookup once on a lexical miss. A synchronous check owns one
+ticket. Rust canonicalizes only on the pending request, copies the
+request identity into the completion and returns the terminal contained
+bit. A stale completion cannot advance the scan. A failed operation
+consumes the ticket without comparing either name. The single-slice
+ses_under_root entry also serves session/origin. The absolute path builder
 requests the working directory only for relative input, preserves
 two initial slashes and retains parent components for the prefix
 walk. The kernel performs canonicalization, exclusive file creation,
@@ -130,15 +136,15 @@ These probes are excluded from the linked suite. The generated
 client example writes a binary transcript with length-prefixed UTF-8
 fields. A byte comparison checks the full result of one million calls
 against stock before reporting the digest. The directory generator
-runs a million seeded pairs across ten operations.
+runs a million seeded pairs across eleven operations.
 
 ## Size
 
-The three implementation files total 603 lines of K. The Rust adapter
-has 651 lines across three files. The oracle's other Rust sources,
-including the binding probe and benchmark, total 739 lines. These
+The three implementation files total 626 lines of K. The Rust adapter
+has 660 lines across three files. The oracle's other Rust sources,
+including the binding probe and benchmark, total 787 lines. These
 counts exclude generated bindings, the unchanged base snapshot and
-Rust fixtures. Test helpers use 436 K lines, 766 Python lines, 17
+Rust fixtures. Test helpers use 467 K lines, 766 Python lines, 17
 JavaScript lines and 44 shell lines including the entry points.
 The supplementary registry test vendors the host group's unchanged
 354-line installer and 195-line Rust lease adapter. It uses only the

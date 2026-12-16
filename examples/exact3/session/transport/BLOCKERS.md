@@ -84,3 +84,13 @@ imports would avoid the split. Local fixed record arrays can lend a
 whole mutable slice. Chaining take_mut on the loan failed with LSR0107.
 The tests therefore use separate capacities and transfer the first row
 to model the growth already exercised by the live adapter.
+
+## Session join at aa4e82d684
+
+The transport entry again accepts the two arguments used by origin.
+The full native join still reports duplicate ses_host_complete in
+host_edits and hosting, plus a conflict between the imported and local
+st_declared in inspect and archive. The full session k-only check
+passes the 46 shared cases then stops at the missing selection renderer.
+See NOTES.md for the compatible subgroup checks and the two files the
+lead needs to stage in an isolated copy.
