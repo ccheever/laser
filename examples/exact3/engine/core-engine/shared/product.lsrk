@@ -1,0 +1,119 @@
+from "types.lsrk" import CeEngine, CeHostInputs, CeSelection, CeRowPairConfig, CeCapability
+from "shell.lsrk" import ce_shell_open, ce_shell_retire
+
+// One owner per engine. The product keeps the actual platform and selected
+// links across loads. Request numbers survive both replacement and failure.
+pub record CeHostProduct:
+	engine: CeEngine
+	inputs: CeHostInputs
+	selection: CeSelection
+	pairs: CeRowPairConfig
+	sequence: u64
+	generation: u64
+	op: u32
+	argument: u32
+	diagnostic: u32
+	revision: u64
+	pending: u32
+
+pub fn ce_product_bind(engine: CeEngine, inputs: CeHostInputs, selection: CeSelection, pairs: CeRowPairConfig) -> CeHostProduct:
+	return CeHostProduct(engine:,inputs:,selection:,pairs:,sequence:0,generation:0,op:0,argument:0,diagnostic:0,revision:0,pending:0)
+
+// 1 load URL, 2 post input, 3 synchronize auth, 4 deliver dialog,
+// 5 read diagnostics, 6 dispatch DataPath, 7 collect a revision.
+// Ordinary work may not overwrite a revision still owed to the consumer.
+pub fn ce_product_request(edit live: CeHostProduct, op, argument: u32) -> u64:
+	if live.op!=0 or live.engine.retired!=0 or live.pending!=0: return 0
+	if op<1 or op>7 or live.sequence==18446744073709551615: return 0
+	if op==1:
+		if argument==0 or live.engine.plan==0 or live.engine.links==0: return 0
+	else if live.engine.session==0: return 0
+	if (op==2 or op==4 or op==6) and argument==0: return 0
+	live.sequence+=1
+	live.op=op
+	live.argument=argument
+	return live.sequence
+
+// Return the platform or pair collector for the outstanding operation.
+// The host supplies the original measurement or revision payload.
+pub fn ce_product_callback(live: CeHostProduct, request: u64, measure: bool) -> u32:
+	if live.op==0 or request!=live.sequence: return 0
+	if measure: return live.inputs.platform
+	return live.pairs.collect
+
+pub record CeHostResult:
+	request: u64
+	session: u32
+	diagnostic: u32
+	revision: u64
+	payload: u32
+
+// A failed open reports a diagnostic and leaves any prior session intact.
+// The caller takes the displaced session via previous and releases it once.
+pub fn ce_product_finish(edit live: CeHostProduct, result: CeHostResult, edit previous: u32) -> bool:
+	if live.op==0 or result.request!=live.sequence: return false
+	if live.op==1:
+		if result.session==0:
+			if result.diagnostic==0 or result.payload!=0: return false
+		else if result.diagnostic!=0: return false
+	else:
+		if result.session!=live.engine.session: return false
+		if result.payload!=0 and result.revision<=live.revision: return false
+	previous=0
+	if live.op==1 and result.session!=0:
+		var shell=live.engine
+		previous=ce_shell_open(edit shell:,session:result.session,url:live.argument)
+		live.engine=shell
+		live.generation=live.sequence
+		live.revision=0
+	if result.payload!=0: live.revision=result.revision
+	live.pending=result.payload
+	live.diagnostic=result.diagnostic
+	live.op=0
+	live.argument=0
+	return true
+
+pub fn ce_product_take(edit live: CeHostProduct, generation, revision: u64) -> u32:
+	if generation!=live.generation or revision!=live.revision: return 0
+	let payload=live.pending
+	live.pending=0
+	return payload
+
+// CeCapability remains private to this owner. An external identity is an
+// append-only arena position. The slot is never reused, even after reload.
+pub record CeHostDoor:
+	owner: u64
+	generation: u64
+	capability: CeCapability
+	state: u32
+
+pub fn ce_door_issue(live: CeHostProduct, edit doors: Arena[CeHostDoor], capability: CeCapability) -> u32:
+	if live.engine.retired!=0 or live.generation==0 or live.selection.data==0: return 0
+	if capability.record==0 or capability.info==0: return 0
+	if not doors.push(CeHostDoor(owner:live.engine.session_id,generation:live.generation,capability:,state:1)): return 0
+	return doors.len
+
+// 1 borrow for admission, 2 consume for delivery, 3 drop. A rejected
+// admission must never spend a second identity. Zero means no transfer.
+pub fn ce_door_resolve(live: CeHostProduct, edit doors: Arena[CeHostDoor], id, op: u32) -> u32:
+	if id==0 or id>doors.len or op<1 or op>3: return 0
+	var door=doors.at(id-1)
+	if door.state!=1 or door.owner!=live.engine.session_id: return 0
+	if op!=3 and (live.engine.retired!=0 or door.generation!=live.generation): return 0
+	if op!=1:
+		door.state=op
+		doors[id-1]=door
+	return door.capability.record
+
+// Drain the outstanding revision and drop each live door before releasing
+// the product. A late completion can no longer publish a revision.
+pub fn ce_product_close(edit live: CeHostProduct) -> u32:
+	if live.engine.retired!=0 or live.pending!=0: return 0
+	var engine=live.engine
+	let session=ce_shell_retire(edit shell:engine)
+	live.engine=engine
+	live.op=0
+	live.argument=0
+	live.pairs=CeRowPairConfig(collect:0)
+	live.inputs=CeHostInputs(viewport:0,platform:0,column:0)
+	return session

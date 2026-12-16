@@ -474,3 +474,49 @@ Reserve at least as many arena words as proposed keys before replacing.
 Removal needs no output or scratch loan. Replacement checks the proposed
 order and both difference grants before writing. It leaves spare arena
 words available for reuse. The owner can clear by resetting the record.
+
+## Android Hybrid and Apple products
+
+| Consumer | Rust request | Vendor together |
+| --- | --- | --- |
+| android/hybrid | CoreEngine, HostInputs, Capability, DataPath | types.lsrk, shared/shell.lsrk, shared/product.lsrk. For DataPath selection also use shared/services.lsrk and its publication dependency described above. |
+| apple | CoreEngine, HostInputs, RowPairConfig | types.lsrk, shared/shell.lsrk, shared/product.lsrk. Use ce_register_pairs and ce_request_pairs from shared/services.lsrk at publication. |
+| web | CoreEngine, DevStyleSnapshot | types.lsrk, shared/shell.lsrk, shared/projection_store.lsrk and shared/web.lsrk, as in the boot recipe above. |
+
+Stage the named modules as siblings. Import CeEngine, CeSelection,
+CeHostInputs, CeRowPairConfig and CeCapability from types. Use
+**ce_product_bind** on a fresh ce_shell_new with the actual plan,
+links, session ID and host table, before loading. Keep one **CeHostProduct**
+per engine. Retain the selected viewport, platform, column and pair
+collector through retirement. Zero disables the collector. Set it
+to one for the default collector or to the registered callback ID.
+
+**ce_product_request** takes an operation number and its argument
+handle. Operations 1 through 7 request load of a URL, posted input,
+auth synchronization, dialog delivery, diagnostic read, DataPath
+dispatch and revision collection respectively. Zero refuses. Otherwise
+pass the returned sequence through the indicated operation. Use
+**ce_product_callback** with that sequence for measurement (true) or
+row pairs (false). Dispatch DataPath through ce_request_data with the
+original data and select fields. The product owns the outstanding
+request. The session, host and data providers still perform their
+respective operations.
+
+Return **CeHostResult** to **ce_product_finish**. A failed open
+supplies no session and a diagnostic. A successful open returns the
+displaced session in previous, assigns generation equal to the request
+and keeps the new URL. Other operations name the current session.
+Read the diagnostic from the product. A nonzero payload names one
+revision. Transfer it exactly once with **ce_product_take** using the
+published generation and revision before advancing. **ce_product_close**
+retires the engine, invalidates the callback loan and returns the open
+session to detach after draining pending releases.
+
+Keep an append-only Arena[**CeHostDoor**] in the owner. Never expose
+its capability records across the host boundary. **ce_door_issue**
+returns an opaque one-based ID. **ce_door_resolve** with operation 1
+borrows the original work record for admission, 2 consumes for delivery
+and 3 drops, including after reload or retirement. A stale delivery
+or a second consumption returns zero. Retain the same arena until all
+late drops are accounted for. The API epoch and session ticket checks
+still apply to the borrowed CeCapability.

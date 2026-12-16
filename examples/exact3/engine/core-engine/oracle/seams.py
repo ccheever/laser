@@ -21,10 +21,13 @@ def audit():
                     partial.add(key)
                 assert key not in lengths, (path, key)
                 lengths[key] = int(row['rust_lines'])
-    # The incoming request in web/SEAMS.tsv is outside our inventory.
-    # Preserve its four group-ledger lengths for standalone crate checks.
-    incoming = {'web/src/' + name + '.rs': size for name, size in
-                [('snapshot', 173), ('head', 517), ('native_route', 902), ('plan', 703)]}
+    # Consumers can overlap. Keep their published per-path counts separate
+    # from the engine ledgers and count each path only once in the total.
+    requests = json.loads(Path('oracle/consumers.json').read_text())
+    incoming = {}
+    for paths in requests.values():
+        for key, size in paths.items():
+            assert key not in lengths and incoming.setdefault(key, size) == size
     counts = Counter()
     seen = set()
     rows = set()
@@ -41,15 +44,15 @@ def audit():
             counts[entry['state']] += 1
             targets = entry['rows waiting'].split(',')
             assert len(targets) == len(set(targets)), name
-            if name == 'CoreEngine.web':
-                assert set(targets) == incoming.keys()
-                size = sum(incoming.values())
+            if name in requests:
+                assert set(targets) == requests[name].keys()
+                size = sum(requests[name].values())
             else:
                 rows.update(targets)
                 size = sum(lengths[key] for key in targets)
             assert int(entry['lines waiting']) == size <= prior, (name, size, prior)
             prior = size
-    assert "CoreEngine.web" in seen
+    assert requests.keys() <= seen
     assert rows == partial, sorted(rows ^ partial)
     return dict(interfaces=len(seen), states=dict(counts), paths=len(rows),
                 consumer_paths=len(incoming), consumer_lines=sum(incoming.values()),

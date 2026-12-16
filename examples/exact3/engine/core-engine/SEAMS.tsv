@@ -8,6 +8,7 @@ Projection	object	engine/core-engine/src/publication.rs,engine/core-engine/src/p
 TurnLog.turns	storage	engine/core-engine/src/lib.rs,engine/core-engine/src/lifecycle.rs,engine/core-engine/src/data.rs,engine/core-engine/src/input.rs,engine/core-engine/src/input_scroll.rs,engine/core-engine/src/origin_hooks.rs,engine/core-engine/src/development/mod.rs	7464	adopted
 exact_engine_api::Turn	payload	engine/core-engine/src/lib.rs,engine/core-engine/src/lifecycle.rs,engine/core-engine/src/data.rs,engine/core-engine/src/input.rs,engine/core-engine/src/input_scroll.rs,engine/core-engine/src/origin_hooks.rs,engine/core-engine/src/development/mod.rs	7464	open
 exact_scene::Tables	object	engine/core-engine/src/stacking.rs,engine/core-engine/src/publication.rs,engine/core-engine/src/publication/structure.rs,engine/core-engine/src/publish.rs,engine/core-engine/src/publisher.rs,engine/core-engine/src/drawing.rs,engine/core-engine/src/terminal_companion.rs	6264	open
+CoreEngine.android_hybrid	object	android/hybrid/src/core_engine.rs,android/hybrid/src/lib.rs,android/hybrid/src/deadlines.rs,android/hybrid/src/local_calls.rs,android/hybrid/src/dialogs.rs,android/hybrid/src/flight.rs,android/hybrid/src/transforms.rs,android/hybrid/src/window.rs,android/hybrid/src/tests.rs,android/hybrid/tests/session.rs	6217	published
 exact_core::scene_names::PublishedRows	map	engine/core-engine/src/lib.rs,engine/core-engine/src/publication.rs,engine/core-engine/src/publication/structure.rs,engine/core-engine/src/publish.rs,engine/core-engine/src/publisher.rs,engine/core-engine/src/host_commands.rs	5892	open
 DataPath	callback	engine/core-engine/src/lib.rs,engine/core-engine/src/data.rs,engine/core-engine/src/input.rs,engine/core-engine/src/drawing.rs,engine/core-engine/src/terminal_reload.rs	5663	published
 exact_scene::Sides	map	engine/core-engine/src/border.rs,engine/core-engine/src/stacking.rs,engine/core-engine/src/publication.rs,engine/core-engine/src/publication/structure.rs,engine/core-engine/src/publish.rs,engine/core-engine/src/publisher.rs	4873	open
@@ -28,6 +29,7 @@ exact_core_route::Routes	object	engine/core-engine/src/lib.rs,engine/core-engine
 KeptStore.conditional	map	engine/core-engine/src/lib.rs,engine/core-engine/src/data.rs	2869	adopted
 exact_core::scene_names::HostRow	payload	engine/core-engine/src/publication.rs,engine/core-engine/src/publication/structure.rs	2869	open
 exact_core_plan::Site	payload	engine/core-engine/src/publication.rs,engine/core-engine/src/publication/structure.rs	2869	open
+IbexAppCarrier.android_hybrid	object	android/hybrid/src/core_engine.rs,android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs,android/hybrid/src/window.rs,android/hybrid/tests/ibex_carrier.rs	2858	open
 exact_core_plan::paint::Reader	object	engine/core-engine/src/border.rs,engine/core-engine/src/stacking.rs,engine/core-engine/src/publication.rs,engine/core-engine/src/image_sizes.rs	2852	open
 Covered	storage	engine/core-engine/src/input.rs,engine/core-engine/src/input_scroll.rs,engine/core-engine/src/publish.rs	2679	published
 DevStyleSnapshot	object	engine/core-engine/src/style_snapshot/mod.rs,engine/core-engine/src/development/mod.rs	2619	published
@@ -42,6 +44,7 @@ exact_engine_api::DialogCommand	payload	engine/core-engine/src/input.rs,engine/c
 RowPairConfig.collect	callback	engine/core-engine/src/lib.rs,engine/core-engine/src/publish.rs	1994	published
 exact_core::scene_names::StagedNumbers	map	engine/core-engine/src/publication/structure.rs,engine/core-engine/src/publish.rs	1992	open
 Built	object	engine/core-engine/src/publication/structure.rs,engine/core-engine/src/publish.rs	1992	published
+ExactApp.apple	object	apple/src/window.rs,apple/src/window/launch.rs,apple/tests/window_abi_1212.rs	1931	open
 VecDeque<QueuedInput>	storage	engine/core-engine/src/lib.rs,engine/core-engine/src/lifecycle.rs	1928	adopted
 ClockState.clock	callback	engine/core-engine/src/lib.rs,engine/core-engine/src/lifecycle.rs	1928	published
 CoreLifecycle	callback	engine/core-engine/src/lib.rs,engine/core-engine/src/lifecycle.rs	1928	published
@@ -64,16 +67,20 @@ EvalState	object	engine/core-engine/src/style_snapshot/mod.rs,engine/core-engine
 EvalState.eval_in	callback	engine/core-engine/src/style_snapshot/mod.rs,engine/core-engine/src/style_snapshot/builder.rs	1841	published
 exact_kernel_style::style_tree::StyleOp	payload	engine/core-engine/src/style_snapshot/mod.rs,engine/core-engine/src/style_snapshot/builder.rs	1841	open
 exact_core_eval::run	callback	engine/core-engine/src/style_snapshot/mod.rs,engine/core-engine/src/style_snapshot/builder.rs	1841	open
+CoreDrawing.apple	object	apple/canvas/session.rs,apple/src/lib.rs	1790	open
 exact_engine_api::DrawIdentity	payload	engine/core-engine/src/drawing.rs,engine/core-engine/src/draw_records.rs	1666	open
 exact_engine_api::DrawList	payload	engine/core-engine/src/drawing.rs,engine/core-engine/src/draw_records.rs	1666	open
 exact_engine_api::DrawRequest	payload	engine/core-engine/src/drawing.rs,engine/core-engine/src/draw_records.rs	1666	open
 SurfaceInputs	payload	engine/core-engine/src/drawing.rs,engine/core-engine/src/draw_records.rs	1666	published
+CoreEngine.session	object	session/src/provenance.rs,session/src/edit.rs	1544	open
 exact_core_plan::Admitted	object	engine/core-engine/src/lib.rs,engine/core-engine/src/terminal_reload.rs	1524	open
 Entries.inspector	storage	engine/core-engine/src/publication.rs	1497	published
 exact_core_plan::host_facts::HostFacts	object	engine/core-engine/src/data.rs	1495	open
 exact_core_plan::Session.update_host_facts	callback	engine/core-engine/src/data.rs	1495	open
 exact_core_plan::Session.due	callback	engine/core-engine/src/data.rs	1495	open
 CoreEngine.update_host_facts	callback	engine/core-engine/src/data.rs	1495	published
+CoreEngine.apple	object	apple/src/core_product.rs,apple/src/lib.rs,apple/tests/core_product.rs	1433	published
+ExactApp.android_hybrid	object	android/hybrid/src/window.rs,android/hybrid/src/jni/window.rs	1415	open
 CoreEngine.back_fences	storage	engine/core-engine/src/lib.rs	1374	published
 clock_arm::PostedOrder	payload	engine/core-engine/src/lib.rs	1374	adopted
 exact_core_data::kept::KeptImage	map	engine/core-engine/src/lib.rs	1374	open

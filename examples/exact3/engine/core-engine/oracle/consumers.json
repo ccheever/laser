@@ -1,0 +1,49 @@
+{
+  "CoreEngine.android_hybrid": {
+    "android/hybrid/src/core_engine.rs": 280,
+    "android/hybrid/src/lib.rs": 861,
+    "android/hybrid/src/deadlines.rs": 259,
+    "android/hybrid/src/local_calls.rs": 268,
+    "android/hybrid/src/dialogs.rs": 932,
+    "android/hybrid/src/flight.rs": 383,
+    "android/hybrid/src/transforms.rs": 201,
+    "android/hybrid/src/window.rs": 914,
+    "android/hybrid/src/tests.rs": 1448,
+    "android/hybrid/tests/session.rs": 671
+  },
+  "IbexAppCarrier.android_hybrid": {
+    "android/hybrid/src/core_engine.rs": 280,
+    "android/hybrid/src/lib.rs": 861,
+    "android/hybrid/src/local_calls.rs": 268,
+    "android/hybrid/src/window.rs": 914,
+    "android/hybrid/tests/ibex_carrier.rs": 535
+  },
+  "ExactApp.android_hybrid": {
+    "android/hybrid/src/window.rs": 914,
+    "android/hybrid/src/jni/window.rs": 501
+  },
+  "ExactApp.apple": {
+    "apple/src/window.rs": 1491,
+    "apple/src/window/launch.rs": 61,
+    "apple/tests/window_abi_1212.rs": 379
+  },
+  "CoreDrawing.apple": {
+    "apple/canvas/session.rs": 751,
+    "apple/src/lib.rs": 1039
+  },
+  "CoreEngine.apple": {
+    "apple/src/core_product.rs": 229,
+    "apple/src/lib.rs": 1039,
+    "apple/tests/core_product.rs": 165
+  },
+  "CoreEngine.session": {
+    "session/src/provenance.rs": 102,
+    "session/src/edit.rs": 1442
+  },
+  "CoreEngine.web": {
+    "web/src/snapshot.rs": 173,
+    "web/src/head.rs": 517,
+    "web/src/native_route.rs": 902,
+    "web/src/plan.rs": 703
+  }
+}
