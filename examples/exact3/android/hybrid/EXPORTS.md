@@ -146,3 +146,21 @@ capacities for the directory, chain data and reverse bank, and
 0 rejects the input. Preserve both banks across a retry. The high
 word of a members result is the starting pair rank, the low word
 the pair count. All ones signals an invalid header.
+
+## Session handle admission
+
+[shared/handle.lsrk](shared/handle.lsrk) defines
+`AhHandleCall(handle: u64, mode: u32, first: u64, second: u64,
+third: u64)`. Construct with `ah_handle_create`, bind an operation
+with `ah_handle_bind` and ask `ah_handle_find` for an admitted
+handle or zero. The [ABI](shared/handle_api.lsrk) exposes
+`ah_handle_dispatch` as a boolean. Pass signed values as their
+sign-extended bits. Every mode requires a nonzero handle.
+
+| Mode | Additional condition |
+|---|---|
+| 0 | None |
+| 1 | Positive sequence, nonnegative revision and generation |
+| 2 | Nonnegative first argument |
+| 3 | First reference present |
+| 4 | Both references present |

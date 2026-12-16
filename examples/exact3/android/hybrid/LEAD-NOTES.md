@@ -355,3 +355,20 @@ single direction independently.
 Import `shared/accent.lsrk` and `shared/rows_store.lsrk` for lib.rs.
 Retain one ordered edge bank beside the forward directory and
 packed chain words. Release all three loans with the session.
+
+## Session handles
+
+### JNI
+
+Import `shared/handle_api.lsrk` for jni.rs, jni/gestures.rs and
+jni/window.rs. Use `ah_handle_dispatch` before making a reference
+from a raw handle. Mode one covers flight acknowledgement. Use
+the reference modes for operations that also require Java objects.
+The VM owns the local references and the engine owns its session.
+
+### Session
+
+Import `shared/handle.lsrk` for lib.rs. Keep the opaque handle in
+`AhHandleCall` while binding arguments with `ah_handle_bind`. Only
+a nonzero `ah_handle_find` result permits access. The caller still
+has to obey the lifetime and thread rules of the session.

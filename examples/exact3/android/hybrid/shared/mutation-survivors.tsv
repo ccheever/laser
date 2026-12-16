@@ -39,3 +39,5 @@ shared/accent_api.lsrk	43	erase and not old.found	false	For erasure of a missing
 shared/accent_api.lsrk	53	0	1	Removal cannot grow the reverse bank. A missing pair is already a successful no-op. The valid header was checked before the loop.
 shared/accent_api.lsrk	55	0	1	Preflight reserves space for every proposed edge including duplicates before the first change. No insertion can exhaust that capacity.
 shared/accent_api.lsrk	56	0	1	Preflight checked both sizes and the old range. Replacement uses the same dimensions, and erasure needs at most the preflight directory length.
+shared/handle.lsrk	14	4	5	The dispatcher rejects tags above four before either contract is reached.
+shared/handle.lsrk	28	4	5	The dispatcher rejects tags above four before either contract is reached.

@@ -1046,3 +1046,20 @@ capacity assertions. After adding them, 266 of 276 edits were
 refused. The other ten have individual equivalence arguments.
 Scene traversal and invalidation sources remain outside this
 index. Consumers must adopt both directions together.
+
+## Isolated trial for handle — Session handle admission
+
+The JNI installer checks the shape of the pinned guards and
+passes the original operands as unsigned bits. A stored tag
+selects a named admission operation. The host still converts
+a permitted address into the session reference and performs
+the requested Java or engine operation. The extra fixture boots
+a session and exercises sequence lookup and acknowledgement.
+The isolated adapter passed 56 tests with three ignored,
+including refusal of both the general and flight bypasses.
+
+Three shared tests passed with all three execution modes and
+on wasm32. A million comparisons included 624,629 admissions,
+58,663 missing handles and 312,424 admitted high-bit handles. The
+sweep refused 72 of 74 changes. Two precondition relaxations
+are unreachable after the public tag check.
