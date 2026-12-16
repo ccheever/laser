@@ -40,7 +40,8 @@ not a claim that all of those lines have replacements.
   The combined parent check failed before compilation on duplicate
   inventory rows. All four repository checks passed separately after
   the aggregate timed out, including 22 caps tests and zero reference
-  errors.
+  errors. The final aggregate `npm run check` also passed in 52.38 s
+  across 74,485 files.
 - Paired closure microbenchmark, 21 rounds. K median +1.67% versus
   packed optimized Rust and −48.91% versus shipping Rust. Both ranges
   include a slowdown. Packed input used 3,252 bytes and work loans 1,280
