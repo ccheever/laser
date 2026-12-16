@@ -6,7 +6,7 @@ the three arms. Reversing the prefix comparison failed the replay.
 No end-to-end claim follows from single map projection. See evidence.json.
 The harness takes the private Rust functions verbatim into a test binary
 because the public crate exposes the final formatter only. Public calls
-link against the untouched release crate. The adapter will borrow the
+link against the untouched release crate. The adapter borrows the
 normalization group's schema marshaller and the tree group's storage.
 The printer needs no direct exact-motion operation.
 
@@ -19,7 +19,84 @@ costs for each language. No timing threshold for this experiment.
 comparisons of both conversion stages. The first bench build failed with
 `E0425: cannot find function rewrite_legacy in this scope`. The extraction
 now begins one function earlier. On the 1,112-byte workload, nine batches
-of 200 calls had medians of 5.15 ms Rust and 7.04 ms K, including the K
+of 200 calls had medians of 5.15 ms Rust and 8.19 ms K, including the K
 adapter's buffer allocation. The combined process peaked at 2,392,064
 bytes on macOS. These noisy samples do not isolate memory by language.
-See oracle/bench.txt. Proceed with layout and comparison.
+See oracle/bench.txt. The earlier 7.04 ms K figure used one sample. Sorting all nine gives the median above.
+
+## Completed formatter slice
+
+[observed] The harvest links the pinned release rlib. A copy of the Rust
+fixture logs calls around its original assertions. All 27 case names
+also occur in the unmodified integration run. The 599 records include
+151 format calls, 8 canonical calls, 149 semantic comparisons, 119 lexer
+calls, 49 parse calls, 11 token rewrites, 11 block rewrites and 74
+projections. The 10 formatting errors retain id, message, line, column
+and end column. The native probe checks all formatter results, including
+repeated inputs. The private functions that expose the two logs are
+compiled from the reference in scratch.
+
+[observed] The standalone K replay deduplicates successful input documents.
+It rebuilds CSTs from parser events, lays out 119 distinct inputs, checks
+token preservation and compares both parsed roots against the harvested
+boolean. It exercises lexer-only inputs and the lexer group's suffix
+fixture. Parse results and caller errors are tested in the integration
+run. A separate private test removes declaration extents on one side.
+Only the K suite uses the modified loan.
+
+[observed] A first layout run failed on test_cs_fmt_layout_293 on
+native-o3, native-asan-ubsan and Pilot. The bytes were correct. The
+original check had assumed that public parse always produced equal
+metadata after formatting. It can retain margin spelling such as
+`- 8` and `-8`, while parse_tokens in the formatter has different
+metadata. Harvesting the actual semantic_eq result yielded 148 true
+and one false. Both outcomes now have a differential check.
+
+[observed] Early integration failures included `extern location for
+format_ffi does not exist` after a rejected native build and E0599 for
+the missing Wire implementation on (Span, Span). The check now requires
+successful native output before running Cargo. The overlay marshals
+pairs and private name maps. The first layout bypass passed the session
+probe because it checked only the header. The probe now compares the
+complete body. The tests were also rerun with a single K operation or
+one public forwarding method skipped at a time.
+
+[observed] The initial mutation sample accepted nine changes. Private
+tests now cover right trimming of U+3000, empty indentation at exact
+capacity, removal of declaration extents, the last comment's search
+bound, parseId angles, the action argument cursor and diagnostic 22.
+An intermediate run reported `the command does not pass on the unchanged
+copy`. test_cs_fmt_layout_action had no byte offsets for either
+parenthesis. Supplying the two offsets made it a valid input. Both
+affected files were reswept. Sixteen of 18 changes are now refused.
+The two equivalent changes are described in mutation-survivors.tsv.
+The separate 15 targeted changes use independent copies of the mutated
+call paths and require every negative test to fail on a completed run.
+
+[observed] The native generator compares one million composed UTF-8
+fragments, both rewrite outputs, both boundary logs and projected error
+locations. Seed 0x534c415445 covers templates, line endings, indentation,
+comments, empty parts, controls and unbalanced groups. Private K tests
+exercise malformed UTF-8 and short workspace. These are fragment tests.
+The million count does not apply to full parsed File sessions.
+
+[observed] A second run of check.sh bench on the shared host had medians
+of 13.75 ms for Rust and 17.35 ms for K per batch, with the same peak
+RSS. See oracle/bench-recheck.txt for all samples. The variation between
+runs is substantial. No performance threshold or isolated memory
+attribution follows from this workload.
+
+## Remaining uncertainty
+
+[inferred] The API expects a validated tree and CST with matching token
+loans. Malformed private handles and arbitrary cycles are outside the
+parser contract. No claim about huge files near the u32 slice limit or
+adversarial parse depth follows from this run. Buffer growth is capped
+at the binding limit. A source that requires more than a u32 of rows
+or token words would need a segmented store. The K comparison skips
+source metadata in place, so future changes to field numbers or the
+Rust span visitor need a fresh schema review. The printed line search
+for the nearest comment neighbor may be quadratic on long runs of
+comments. The joint parser, optional-type edits and normalization belong
+to other groups. The standalone differential uses captured parser
+replies, and the integration uses those groups' Rust originals.

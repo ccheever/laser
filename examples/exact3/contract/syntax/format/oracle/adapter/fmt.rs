@@ -45,7 +45,7 @@ fn layout(src:&str,file:&File,s:&Stream)->String{
     let mut w=Input::default();
     let root=file.write(&mut w) as u32;
     let d=w.document();
-    let mut n=src.len()*2+32;
+    let mut n=(src.len()*2+32).min(u32::MAX as usize);
     loop{
         let mut dst=vec![0;n];
         let used=k::cs_fmt_layout(src.as_bytes(),&s.tokens,&s.raw,&nodes,root,&d.rows,&d.cells,&d.ranges,&d.edges,&d.bytes,
@@ -55,7 +55,8 @@ fn layout(src:&str,file:&File,s:&Stream)->String{
             dst.truncate(used as usize);
             return String::from_utf8(dst).unwrap()
         }
-        n=n.checked_mul(2).unwrap()
+        assert!(n<u32::MAX as usize);
+        n=(2*n).min(u32::MAX as usize)
     }
 }
 fn diagnostic(op:u32)->SyntaxError{

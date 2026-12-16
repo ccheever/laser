@@ -58,22 +58,30 @@ pub(crate) fn format_slate_in(src:&str,normalize:bool)->Result<String,SyntaxErro
 ''')
 (src/'fmt_slate/origin.rs').unlink(missing_ok=True)
 
-# Bypass faults are opt-in, confined to the disposable test overlay.
-# A skipped session leaves the input intact. Skipping other operations
-# returns an empty result or the original positions.
-def inject(path,rows):
-    s=path.read_text()
-    for target,name,ret in rows:
-        assert s.count(target)==1,target
-        s=s.replace(target,'if std::env::var("FMT_BYPASS").as_deref()==Ok("'+name+'"){'+ret+'}\n    '+target)
-    path.write_text(s)
-inject(src/'fmt.rs',[
-    ('let answer=k::cs_semantic_eq','semantic','return true;'),
-    ('let used=k::cs_fmt_layout','layout','return src.to_string();'),
-    ('let normalize=req&1024','session','return Ok(src.to_string());'),
-    ('accepted=k::cs_fmt_same_tokens','tokens','return Err(diagnostic(20).into());')])
-inject(src/'fmt_slate.rs',[
-    ('let (middle,_)=pass','slate','return src.to_string();'),
-    ('let (middle,t)=pass','origin','return;'),
-    ('let n=(self.0.len()/2)','mark','return;'),
-    ('assert!(k::cs_fmt_restore','restore','return;')])
+# Automatically cover every public forwarding method and the shared
+# session driver. The fixture encoder belongs only to the test harness.
+entries=[]
+def intercept(m):
+    name=m[1]
+    entries.append(name)
+    result={
+        'semantic_eq':'true', 'rewrite_legacy':'src.to_owned()',
+        'restore_errors':'()', 'authored_errors':'()', 'mark':'()',
+    }.get(name,'Ok(src.to_owned())')
+    return m[0]+'\n    if std::env::var("FMT_BYPASS").as_deref()==Ok("'+name+'"){return '+result+';}\n'
+for filename,first in [('fmt.rs','use format_ffi as k;'),('fmt_slate.rs','use crate::{Span,SyntaxError};')]:
+    p=src/filename
+    s=p.read_text()
+    start=s.index(first)
+    stop=s.index('// Test-only conversions') if filename=='fmt.rs' else len(s)
+    body=re.sub(r'^ *pub(?:\(crate\))? fn (\w+)[^{]*\{',intercept,s[start:stop],flags=re.M)
+    s=s[:start]+body+s[stop:]
+    if filename=='fmt.rs':
+        for marker,name,result in [('let used=k::cs_fmt_layout','layout','src.to_owned()'),
+                                    ('accepted=k::cs_fmt_same_tokens','tokens','Err(diagnostic(20).into())')]:
+            assert s.count(marker)==1
+            entries.append(name)
+            s=s.replace(marker,'if std::env::var("FMT_BYPASS").as_deref()==Ok("'+name+'"){return '+result+';}\n    '+marker)
+    p.write_text(s)
+assert len(entries)==len(set(entries))
+Path("entries.txt").write_text(''.join(e+'\n' for e in entries))

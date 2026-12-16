@@ -34,6 +34,8 @@ fn formatted_documents(){
 #[test]
 fn sessions(){
     let src="component A\n  view\n    text   \"x\"\n";
+    assert_ne!(fmt::format(src).unwrap(),src);
+    assert_ne!(fmt::format_canonical(src).unwrap(),src);
     let mut calls=Vec::new();
     let canonical=fmt::format_scoped::<SyntaxError>(src,true,|s|{calls.push(s.to_owned());Ok(())}).unwrap();
     assert_eq!(calls,[src,&canonical]);

@@ -88,3 +88,43 @@ pub fn test_cs_fmt_layout_angles() -> bool:
   let first=ls[3]+1
   let second=ls[10]+1
   return ts[first*8]==60 and ts[second*8]==60 and (ts[first*8+4]&CS_FMT_TIGHT)==0 and (ts[second*8+4]&CS_FMT_TIGHT)!=0 and ls[19]==1
+
+// The postorder type pass must skip the empty argument pair of action()
+// before an outer list or optional type can mark its own suffix.
+pub fn test_cs_fmt_layout_action() -> bool:
+  var rows: FixedArray[u32,8]=fixed_new()
+  var cells: FixedArray[u64,6]=fixed_new()
+  var ranges: FixedArray[u32,2]=fixed_new()
+  var ends: FixedArray[u32,2]=fixed_new()
+  var ls: FixedArray[u32,7]=fixed_new()
+  var ts: FixedArray[u32,40]=fixed_new()
+  rows[0]=2
+  rows[3]=4
+  rows[4]=38
+  rows[5]=6
+  rows[6]=4
+  rows[7]=6
+  cells[0]=1
+  cells[1]=1
+  cells[2]=7
+  ls[1]=8
+  ls[3]=1
+  ls[4]=3
+  ts[8]=1
+  ts[16]=40
+  ts[18]=6
+  ts[24]=41
+  ts[26]=7
+  ts[32]=10
+  return cs_fmt_type(src: b"action()", id: 1, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: ends.as_slice(), ends: ends.as_slice(), ls: ls.as_slice(), edit ts: ts.as_mut_slice())==4
+
+pub fn test_cs_fmt_modes_diagnostics() -> bool:
+  var dst: FixedArray[u8,112]=fixed_new()
+  for op in 20..<23:
+    if cs_fmt_diagnostic(op:, edit dst: dst.as_mut_slice().take_mut(3))!=CS_NONE: return false
+    let n=cs_fmt_diagnostic(op:, edit dst: dst.as_mut_slice())
+    if n==CS_NONE: return false
+    if op==20 and not cs_matches(data: dst.as_slice().take(n), pos: 0, word: b"fmt-token-change\x00formatting would change a source token; source was not written"): return false
+    if op==21 and not cs_matches(data: dst.as_slice().take(n), pos: 0, word: b"fmt-tree-change\x00formatting would change the parsed program; source was not written"): return false
+    if op==22 and not cs_matches(data: dst.as_slice().take(n), pos: 0, word: b"fmt-slate-tree-change\x00Slate formatting would change the parsed program; source was not written"): return false
+  return cs_fmt_diagnostic(op: 23, edit dst: dst.as_mut_slice())==CS_NONE

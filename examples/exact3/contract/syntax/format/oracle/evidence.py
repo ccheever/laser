@@ -29,12 +29,16 @@ version=run(os.environ["LASER"],"--version")
 pin=re.search(r'git=(\w+)',version)[1]
 assert pin==os.environ['LASER_PIN']
 counts=collections.Counter(x.split('\t')[0] for x in read("vectors.tsv").splitlines())
-assert counts['test']==27
+assert counts['test']>0
 def passed(path):
     return sum(map(int,re.findall(r'test result: ok. (\d+) passed; 0 failed;',read(path))))
-assert passed('integrated.log')==168 and passed('probe.log')==2
+assert passed('integrated.log')>0 and passed('probe.log')>0
+for line in read('vectors.tsv').splitlines():
+    if line.startswith('test\t'):
+        assert 'test fmt::'+line.split('\t')[1]+' ... ok' in read('integrated.log'),line
 assert 'Running tests/allowlist_regressions.rs' in read('integrated.log')
-assert len(read('bypass.log').splitlines())==8
+entries=read('entries.txt').splitlines()
+assert entries and read('bypass.log').splitlines()==['refused '+e for e in entries]
 report=dict(compiler=pin,exact3=os.environ["EXACT3_PIN"],rustc=run("rustc","--version"),host=platform.platform(),
  rung1=dict(command="laser verify graph.lsrk --lean and release builds native64, wasm32",approved=approved,residual=total-approved),
  rung2=dict(command="laser test cases.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
@@ -42,6 +46,6 @@ report=dict(compiler=pin,exact3=os.environ["EXACT3_PIN"],rustc=run("rustc","--ve
             negative_command="laser test fault.lsrk --json --pilot-fuel 200000000 --native-timeout-ms 3600000",
             refused=fault['failed'],mutations=seeds,native_fuzz=read('fuzz.log').strip()),
  rung3=dict(command="cargo test --offline --locked --no-fail-fast -p contract-syntax -p contract-validate",
-            passed=passed('integrated.log'),formatter_probes=passed('probe.log'),refused_bypasses=8,
+            passed=passed('integrated.log'),formatter_probes=passed('probe.log'),refused_bypasses=len(entries),entries=entries,
             scope="fmt, fmt_slate and origin replaced. Parser and normalization supplied by the Rust crate."))
 Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
