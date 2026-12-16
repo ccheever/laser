@@ -13,9 +13,9 @@ SelectedSite	payload	session/src/edit.rs	1442	published
 StyleTarget	object	session/src/edit.rs	1442	published
 Targets.name	callback	session/src/edit.rs	1442	published
 compile.compiler	callback	session/src/edit.rs	1442	published
-Abandoned	payload	session/src/abandoned.rs	980	published
-AbandonedStore.borrows	storage	session/src/abandoned.rs	980	published
-SpillHandle	object	session/src/abandoned.rs	980	published
+Abandoned	payload	session/src/abandoned.rs	980	adopted
+AbandonedStore.borrows	storage	session/src/abandoned.rs	980	adopted
+SpillHandle	object	session/src/abandoned.rs	980	adopted
 Shift	payload	session/src/authored.rs	687	published
 Carried.sent	map	session/src/carried.rs	634	adopted
 Carrying	callback	session/src/carried.rs	634	published
@@ -37,5 +37,7 @@ Table.errors	storage	session/src/test_faults.rs	312	published
 Table.carrier_asks	storage	session/src/test_faults.rs	312	published
 Body	payload	session/src/request_json.rs	274	published
 Error	payload	session/src/request_json.rs	274	published
+Line.refused	storage	session/src/client.rs	180	open
 Staged	storage	session/src/edit_stage.rs	133	adopted
 Provenance	callback	session/src/provenance.rs	102	published
+under_session_root.canonical	callback	session/src/directories.rs	72	open
