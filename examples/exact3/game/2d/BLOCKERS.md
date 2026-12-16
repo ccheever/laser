@@ -123,7 +123,7 @@ parameter can name a K operation known at compile time. It cannot
 capture a live Shelf or act as a stored foreign renderer closure.
 
 The frozen renderer schema explicitly treats public rows as untrusted.
-See game/render-core/PLAN.md and GROUPS.tsv at 9a723f226. Storage and
+See game/render-core/PLAN.md and GROUPS.tsv at 42c52d628e. Storage and
 scheduling include real K work. The groups for records, producer, assets,
 arrival, sync, passes and frame still lack the corresponding live owners.
 A legal slice and a matching index cannot independently grant access to
@@ -142,7 +142,7 @@ K requests for that region. Its size is not a verbatim line count.
 
 | Rust file and measured lines | Share | Capability needed and remaining work | Minimal K |
 |---|---:|---|---|
-| hud.rs 81–320,459–842 | 491/842 (58.3%) | Live producer clip table. K chooses acquisition, release, slot and view cleanup. Rust retains the real ClipId, HUD looks, shader and record publication. | identity.lsrk |
+| hud.rs 81–320,459–842 | 449/842 (53.3%) | Live producer clip table. K edits the complete held rows, instance keys and pending views. Records::alloc_clip, update_clip and free_clip must use the original ClipId. Rust retains HUD look wrappers, shader registration and record publication. | identity.lsrk |
 | late.rs 10–157 | 89/157 (56.7%) | Renderer-owned wait subscription. K orders both token tables and handles cancellation, readiness, placement failure and rewriting. The shelf closure and Rc wait identity have to remain the same object until cancellation. | loans.lsrk |
 | layers.rs 53–572,608–673 | 416/729 (57.1%) | Live texture registrar. Rust keeps arrays, binding registration, glyph resource declarations and shader specializations. K handles the layer predicate and the checked data windows. | loans.lsrk |
 | lib.rs 204–747 | 478/747 (64.0%) | Producer registration with a live pass. K dispatches the closed kind list and draw plan. Rust retains installed objects and invokes the renderer. | loans.lsrk |
@@ -269,3 +269,15 @@ unchanged. The Rust ABI still accepts separate glyph and kerning windows.
 I wanted a checked borrowed view of both windows across a single call,
 with explicit ownership of the backing tables between calls. The scalar
 windows work for the data. They cannot confer renderer authority.
+
+### Retained HUD rows
+
+A numeric public G2Held works as an exported editable row. The compiler
+also produced a Rust mirror with offset and alignment checks. The
+first test used `rows.as_slice().take(count)`. It failed with LSR0107
+"unknown method take for this receiver" and a second LSR1003 loan
+conflict. I wanted the same prefix operation as for scalar slices.
+A shared row loan plus an explicit live count passed. The first
+build also needed parentheses around the shifted tag and the fixture
+needed argument labels. The inserted row stores the instance key offset
+and length in a second window. Erasing a key updates displaced offsets.

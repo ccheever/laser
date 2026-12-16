@@ -826,3 +826,15 @@ The compiler update did
 not supply a live renderer boundary. The provider at this merge
 reports partial clip, records, producer/sync, producer/registrar,
 batch, arrival and report rows in its group coverage tables.
+
+### hud.rs
+
+K now owns the held table and the pending view set. The native binding
+allocates caller storage for G2Held and the associated key bytes. It
+decodes a temporary Owner only for renderer publication. Ordered erasure
+and swap removal have different effects, so both are tested. Sixteen
+deterministic 24-step traces use ScreenHud::find_held and update_held.
+The retained line estimate fell from 491 to 449 in the selected regions.
+The byte pool copies each retained instance key, whereas Rust shares
+an Rc. Measure that cost before considering adoption. The renderer
+still owns the clip lease, so this source stays partial.

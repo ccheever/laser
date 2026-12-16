@@ -281,3 +281,7 @@ zerotext	if text.len>G2_TEXT_BYTES: return 280	if text.len>=G2_TEXT_BYTES: retur
 validate	bytes:, checked: true)!=0: return 284	bytes:, checked: false)!=0: return 284
 region	bytes: as_u64(rgba.len), checked: true)	bytes: as_u64(rgba.len), checked: false)
 flatplan	(as_u64(w)*%as_u64(h))<<2, checked: false)	(as_u64(w)*%as_u64(h))<<2, checked: true)
+heldpool	r.slot!=query.slot	r.slot==query.slot
+heldpool	changed.start=old.start	changed.start=0
+heldpool	added.start=used	added.start=0
+heldpool	moved.start=moved.start-old.length	moved.start=moved.start
