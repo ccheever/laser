@@ -15,3 +15,9 @@ struct Spatial {
 }
 impl Spatial {
 ''' + methods + '}\n')
+        # Only the sort word and slot of Entry are read by the observer.
+        boxes = text[text.index('/// A chunk is usually'):text.index('#[derive(Default)]\nstruct Pending')]
+        out.write('struct Entry((u64,), u32);\n')
+        order = (src / 'order.rs').read_text()
+        out.write(next(line for line in order.splitlines() if 'const CHUNK:' in line)+'\n')
+        out.write(boxes)

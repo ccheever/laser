@@ -133,3 +133,88 @@ pub fn test_rc_queue_refusal() -> bool:
 	if rc_spatial_queue(edit pending: pending.as_mut_slice(),edit ids: ids.as_mut_slice(),used: 1,index: 0,slot: 2)!=0x100000002: return false
 	if rc_spatial_queue(edit pending: pending.as_mut_slice(),edit ids: ids.as_mut_slice(),used: 2,index: 0,slot: 2)!=0x100000002: return false
 	return ids[1]==0 and pending[0]==6
+
+fn rc_case_bands(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=v.read_u32_le(0)
+	let a=v.read_u32_le(4)
+	let b=v.read_u32_le(8)
+	var ends: FixedArray[u32,32]=fixed_new()
+	var bounds: FixedArray[u32,32]=fixed_new()
+	var bands: u32=0
+	var previous: u64=0
+	var bounded=false
+	for i in 0..<n:
+		let key=rc_band_key(as_u64(v.read_u32_le(20+8*i))<<31)
+		let point=v.read_u32_le(24+8*i)
+		let action=rc_spatial_refit(at: i,previous:,key:,bounded:,present: point!=2)
+		let op=action>>32
+		if op==1 or op==2:
+			if (op==1)!=(i==0): return false
+			bounds[bands]=point
+			bands+=1
+			bounded=point!=2
+		else if op==3:
+			if not bounded or point==2: return false
+			if point==0: bounds[bands-1]=0
+		else if op==4:
+			bounded=false
+			bounds[bands-1]=2
+		else: return false
+		ends[bands-1]=as_u32(action)
+		previous=key
+	var s: FixedArray[u32,7]=fixed_new()
+	var end: u32=0
+	var reads: u32=0
+	var run: u64=0
+	var pos=20+8*n
+	while true:
+		let op=rc_spatial_plan(edit s: s.as_mut_slice(),a:,b:,offset: a,bands:,end:)
+		if op==0: break
+		if op==1 or op==2:
+			end=ends[s[1]]
+			reads+=1
+			if reads>48: return false
+		else if op==3:
+			let step=rc_span_step(open: run,lo: s[5],hi: s[6],visible: bounds[s[1]]!=1)
+			if as_u32(step)!=0:
+				if v.read_u32_le(pos)!=as_u32(step)-1 or v.read_u32_le(pos+4)!=s[5]: return false
+				pos+=8
+			run=step>>32
+		else: return false
+	if run!=0:
+		if v.read_u32_le(pos)!=as_u32(run)-1 or v.read_u32_le(pos+4)!=b: return false
+		pos+=8
+	return pos==v.len and reads==v.read_u32_le(12) and (v.len-20-8*n)/4==v.read_u32_le(16)
+
+pub fn test_rc_observer_loans() -> bool:
+	facets no_gc, fuel
+	if rc_spatial_touch(id: 0,count: 0,row: 8,dirty: false)!=0: return false
+	if rc_spatial_touch(id: 0,count: 1,row: 0xffffffff,dirty: false)!=0x3ffffffff: return false
+	if rc_spatial_touch(id: 1,count: 2,row: 8,dirty: true)!=0x100000008: return false
+	if rc_spatial_refit(at: 512,previous: 1,key: 2,bounded: true,present: true)!=0: return false
+	if rc_spatial_refit(at: 511,previous: 0,key: 2,bounded: true,present: false)!=0x200000200: return false
+	var s: FixedArray[u32,7]=fixed_new()
+	var short: FixedArray[u32,6]=fixed_new()
+	if rc_spatial_plan(edit s: short.as_mut_slice(),a: 0,b: 1,offset: 0,bands: 1,end: 0)!=4: return false
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 0,b: 1,offset: 0,bands: 0,end: 0)!=4: return false
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 0,b: 1,offset: 0,bands: 513,end: 0)!=4: return false
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 0,b: 1,offset: 512,bands: 1,end: 0)!=4: return false
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 0,b: 0,offset: 0,bands: 1,end: 0)!=4: return false
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 1,b: 513,offset: 1,bands: 1,end: 0)!=4: return false
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 1023,b: 1024,offset: 511,bands: 512,end: 0)!=1: return false
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 1023,b: 1024,offset: 511,bands: 512,end: 512)!=2: return false
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 1023,b: 1024,offset: 511,bands: 512,end: 513)!=4: return false
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 1023,b: 1024,offset: 511,bands: 512,end: 512)!=3: return false
+	if s[5]!=1023 or s[6]!=1024: return false
+	s[0]=1
+	s[1]=1
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 0,b: 1,offset: 0,bands: 1,end: 0)!=4: return false
+	s[1]=0
+	s[3]=0
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 1,b: 2,offset: 1,bands: 1,end: 1)!=0: return false
+	s[0]=2
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 0xfffffffe,b: 0xffffffff,offset: 510,bands: 1,end: 512)!=4: return false
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 0xfffffffe,b: 0xffffffff,offset: 510,bands: 1,end: 511)!=3: return false
+	s[0]=8
+	return rc_spatial_plan(edit s: s.as_mut_slice(),a: 0,b: 1,offset: 0,bands: 1,end: 1)==4

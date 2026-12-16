@@ -23,3 +23,6 @@ run	if lo>=hi	if lo>hi
 kept	return as_u64(0x80000000)	return as_u64(0x80000001)
 settle_order	changed[count]=index	changed[count]=j
 queue_duplicate	if old==next:	if old!=next:
+touch	if dirty:	if not dirty:
+refit	if previous!=key:	if previous==key:
+seek	i!=0 or end	i==0 or end

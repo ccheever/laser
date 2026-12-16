@@ -17,13 +17,10 @@ def install(src):
     path.write_text(s+'\nuse crate::rc_native as k;\n')
 
     path=src/'spatial.rs'
-    s=path.read_text().replace('entry.0 .0 >> 31','k::rc_band_key(entry.0 .0).unwrap()')
-    s=s.replace('let mut run = None;', 'let mut run = 0u64;')
-    s=s[:s.index('                if span.0 < span.1')]+'''                let step=k::rc_span_step(run,span.0,span.1,span.0<span.1 && visible(band)).unwrap();
-                if step as u32 != 0 {self.emit(&mut output,(step as u32-1,span.0));}
-                run=step>>32;
-'''+s[s.index('                lo = hi;'):]
-    s=s.replace('if let Some(start) = run {','if run!=0 {let start=run as u32-1;')
+    s=path.read_text()
+    s=s[:s.index('impl Band {')]+s[s.index('#[cfg(all(test, debug_assertions))]'):]
+    s=s[:s.index('    pub fn touch(')]+Path(__file__).with_name('observer.rs').read_text()+s[s.index('    #[inline]'):]
+    s=s[:s.index('            let ends_before')]+Path(__file__).with_name('filter.rs').read_text()+s[s.index('        }\n        spans.clear()'):]
     s=s[:s.index('#[derive(Default)]\nstruct Pending')]+s[s.index('pub(crate) struct Spatial {'):]
     s=s.replace('Vec<Pending>', 'Vec<u32>').replace('Pending::default()', '0')
     s=s[:s.index('impl Spatial {')]+Path(__file__).with_name('queue.rs').read_text()+'\nimpl Spatial {\n'+s[s.index('    pub fn evaluate('):]

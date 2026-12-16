@@ -62,3 +62,21 @@ equivalent against K over the same 32,768 placements. Use paired
 median changes and bootstrap 95% intervals. A zero-crossing interval
 does not qualify. This workload does not measure queue costs. Retain
 the existing fixed-width ABI and test these separately in the frame.
+
+## Band observer
+
+[observed] The 488 additional vectors run the original private Boxes
+code on mixed, single and missing-bound bands. They compare forward
+spans and the exact number of band visits, including binary probes.
+The cursor keeps seven words on the stack. A search never borrows
+a band across a call that can mutate its vector. These are borrowed
+calls with no additional allocation in the search. The original test
+faults still substitute prefix and last-band offsets. The section
+benchmark remains placement only until the integrated comparison.
+
+[inferred] A request for an end, followed by an answer, costs two
+boundary crossings on the hot path. Compare the unchanged Rust caller
+and the adapter with one wide span and repeated narrow spans before
+proposing any primitive. A compact contiguous slice of band ends could
+make the entire search local. Maintaining that slice would add a second
+write on refit. The test fixture also constructs band rows directly.
