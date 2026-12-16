@@ -185,3 +185,84 @@ pub fn test_gc_simread_sparse() -> bool:
 	if gc_simread_range(source:, loan:, edit pages:, edit poses:, page: 1, first: 510, end: 511).status!=0: return false
 	source.ticket=18446744073709551615
 	return gc_simread_begin(edit source:).ticket==0
+
+pub fn test_gc_simread_reuse() -> bool:
+	facets no_gc, fuel
+	var pages: Arena[GcRenderPage]=arena_new(0)
+	var poses: Arena[GcPoseSample]=arena_new(0)
+	var marks: FixedArray[u64, 8]=fixed_new()
+	var present: FixedArray[u64, 8]=fixed_new()
+	var short: FixedArray[u64, 7]=fixed_new()
+	var pose: FixedArray[u32, 10]=fixed_new()
+	var long: FixedArray[u32, 11]=fixed_new()
+	var source=gc_simread_new(31)
+	var clock=GcRenderClock(lifetime: 1, revision: 1, tick: 1, serial: 5, reset: 0, generation: 1, view: 4, overlay: 9, cleared: 0, presented: true)
+	if not gc_simread_stage(edit source:, clock:, width: 64): return false
+	for i in 0..<2:
+		if not gc_simread_append(edit source:, edit pages:, edit poses:, number: i, floor: 1): return false
+		if not gc_simread_put(source:, edit poses:, page: i, row: 0, value: gc_sample_pose(mark: 2, x: 7)): return false
+	let first=gc_simread_begin(edit source:)
+	if gc_simread_pose(source:, loan: first, edit poses:, page: 0, row: 64, edit dst: pose.as_mut_slice()): return false
+	if gc_simread_pose(source:, loan: first, edit poses:, page: 1, row: 0, edit dst: long.as_mut_slice()): return false
+	if not gc_simread_finish(edit source:, loan: first, success: true): return false
+	if gc_simread_append(edit source:, edit pages:, edit poses:, number: 2, floor: 1): return false
+
+	// Shrink the active prefix. The old second page still occupies its slot.
+	clock.reset=5
+	clock.cleared=9
+	if not gc_simread_stage(edit source:, clock:, width: 64): return false
+	if not gc_simread_append(edit source:, edit pages:, edit poses:, number: 77, floor: 0): return false
+	if pages.len!=2 or poses.len!=128 or pages.at(0).number!=77 or pages.at(0).floor!=0: return false
+	let blank=poses.at(0)
+	if blank.present or blank.mark!=0 or blank.x!=0 or blank.y!=0 or blank.z!=0: return false
+	if blank.qx!=0 or blank.qy!=0 or blank.qz!=0 or blank.qw!=0 or blank.sx!=0 or blank.sy!=0 or blank.sz!=0: return false
+	let loan=gc_simread_begin(edit source:)
+	if gc_simread_cursor(source:, loan:, view: false)!=1 or gc_simread_cursor(source:, loan:, view: true)!=1: return false
+	if gc_simread_pose(source:, loan:, edit poses:, page: 1, row: 0, edit dst: pose.as_mut_slice()): return false
+	marks[7]=19
+	present[7]=7
+	let bad=gc_simread_page(source:, loan:, edit pages:, edit poses:, page: 1, edit marks: marks.as_mut_slice(), edit presence: present.as_mut_slice())
+	if bad.status!=0 or bad.number!=0 or bad.first!=0 or bad.end!=0 or bad.whole: return false
+	if gc_simread_page(source:, loan:, edit pages:, edit poses:, page: 0, edit marks: short.as_mut_slice(), edit presence: present.as_mut_slice()).status!=0: return false
+	if gc_simread_page(source:, loan:, edit pages:, edit poses:, page: 0, edit marks: marks.as_mut_slice(), edit presence: short.as_mut_slice()).status!=0: return false
+	if marks[7]!=19 or present[7]!=7: return false
+	let clean=gc_simread_page(source:, loan:, edit pages:, edit poses:, page: 0, edit marks: marks.as_mut_slice(), edit presence: present.as_mut_slice())
+	if clean.status!=1 or clean.number!=77 or marks[7]!=0 or present[7]!=0: return false
+	if not gc_simread_finish(edit source:, loan:, success: true): return false
+	clock.generation=2
+	if not gc_simread_stage(edit source:, clock:, width: 64): return false
+	let generation=gc_simread_begin(edit source:)
+	if gc_simread_cursor(source:, loan: generation, view: true)!=2 or gc_simread_cursor(source:, loan: generation, view: false)!=1: return false
+	if not gc_simread_finish(edit source:, loan: generation, success: true): return false
+	clock.view=5
+	if not gc_simread_stage(edit source:, clock:, width: 64): return false
+	let changed=gc_simread_begin(edit source:)
+	if gc_simread_cursor(source:, loan: changed, view: true)!=2 or gc_simread_cursor(source:, loan: changed, view: false)!=1: return false
+	return gc_simread_finish(edit source:, loan: changed, success: true)
+
+pub fn test_gc_simread_capacity() -> bool:
+	facets no_gc, fuel
+	var pages: Arena[GcRenderPage]=arena_new(0)
+	var poses: Arena[GcPoseSample]=arena_new(0)
+	var few_pages: Arena[GcRenderPage]=arena_new(1)
+	var few_poses: Arena[GcPoseSample]=arena_new(1)
+	var source=gc_simread_new(31)
+	var clock=gc_simread_empty()
+	clock.lifetime=1
+	clock.presented=true
+	source.current=clock
+	let invalid=gc_simread_begin(edit source:)
+	if invalid.ticket!=0 or invalid.identity!=0 or source.active: return false
+	if not gc_simread_stage(edit source:, clock:, width: 512): return false
+	// Refuse an overflowing end offset before indexing the page directory.
+	var full=source
+	full.count=8388607
+	if gc_simread_append(edit source: full, edit pages:, edit poses:, number: 8388607, floor: 0): return false
+	if gc_simread_append(edit source:, edit pages:, edit poses: few_poses, number: 0, floor: 0): return false
+	if source.count!=0 or pages.len!=0: return false
+	if not gc_simread_stage(edit source:, clock:, width: 64): return false
+	if gc_simread_append(edit source:, edit pages: few_pages, edit poses:, number: 1, floor: 0): return false
+	if source.count!=0 or poses.len!=64: return false
+	if not gc_simread_stage(edit source:, clock:, width: 64): return false
+	if not gc_simread_append(edit source:, edit pages:, edit poses:, number: 2, floor: 0): return false
+	return source.count==1 and pages.len==1 and poses.len==64 and pages.at(0).number==2

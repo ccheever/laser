@@ -2481,3 +2481,32 @@ were unique. Changing gathered to u32 in one source and adding a
 second GsWorkBank in a private fixture each stopped assembly.
 The Core source after factoring out this check matched the build's
 joined.lsrk byte for byte.
+
+### Renderer read bounds
+
+The initial Sim mutation run refused 271 of 307 edits. Changing the
+range increment to zero timed out on a present run. Of the 35 surviving
+edits, two preserve both integer quotients for the accepted widths.
+See shared/mutation-survivors.tsv. Two additional tests cover reused
+page and pose storage, exact mask lengths, one-byte arenas, clipping
+at adjacent pages, and independent generation and view changes.
+A directed replay over every matching operator and literal position
+rejected all 41 non-equivalent edits tried, covering the other 33
+survivors. The five tests passed on all native arms and Wasm, with
+93 of 143 checks approved and 50 residual per target. The original
+64 observations and both negative controls still match.
+
+The renderer join at 344c7c34ea in core.gucLuRbL produced a native
+archive and a 592,820 byte Wasm module exporting all 881 ABI functions.
+Lean approved 7,640 of 13,658 checks with 6,018 residual per target.
+The earlier camera, boundary and proof joins passed both targets
+with respectively 7,585/13,579, 7,589/13,585 and 7,613/13,627
+approved checks per target.
+
+The LookChange sweep rejected 147 of 154 edits. The added test
+exhausts the log arena, checks the empty before token on a matching
+serial and expires an instance claim under a live ticket. Six more
+edits failed in the directed replay. The remaining threshold edit
+leaves invalid restart 3 unchanged. Four tests passed on each native
+arm and Wasm with 117 of 211 checks approved per target. Both controls
+were rejected and all 54 Rust observations still matched.

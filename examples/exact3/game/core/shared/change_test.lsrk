@@ -1,6 +1,6 @@
 from "payload.lsrk" import GcPayload, GcPayloadCell, GcPayloadPool, gc_payload_pool
 from "instance.lsrk" import GcInstanceKey
-from "owner.lsrk" import GcRenderOwner, gc_owner_empty, gc_owner_entity, gc_owner_instance
+from "owner.lsrk" import GcRenderOwner, gc_owner_empty, gc_owner_entity, gc_owner_instance, gc_owner_release
 from "simread.lsrk" import GcSimLoan, GcRenderClock, GcRenderRead, gc_simread_empty, gc_simread_new, gc_simread_stage, gc_simread_begin, gc_simread_finish
 from "look_buffer.lsrk" import GcLookBuffer, GcLookPool, gc_buffer_new
 from "boxes.lsrk" import GcLookBox, gc_box_empty, gc_box_fill
@@ -216,3 +216,43 @@ pub fn test_gc_change_refusals() -> bool:
 	if not gc_simread_finish(edit source:, loan:, success: true): return false
 	if gc_change_seal(source:, edit batch: wrong): return false
 	return not gc_change_push(source:, edit batch: wrong, edit entries:, edit cells:, row:, slot: 0, kind: 2)
+
+pub fn test_gc_change_expiry() -> bool:
+	facets no_gc, fuel
+	var source=gc_simread_new(14)
+	var clock=gc_simread_empty()
+	clock.presented=true
+	clock.lifetime=2
+	if not gc_simread_stage(edit source:, clock:, width: 64): return false
+	let loan=gc_simread_begin(edit source:)
+	var entries: Arena[GcChangeEntry]=arena_new(0)
+	var short: Arena[GcChangeEntry]=arena_new(1)
+	var slots: Arena[GcRenderLookRow]=arena_new(0)
+	var values: Arena[GcLookBuffer]=arena_new(0)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var pool=gc_payload_pool(3)
+	var owner=gc_owner_empty()
+	if not gc_owner_instance(edit pool:, edit cells:, edit bytes:, edit dst: owner, namespace: 1, index: 4, value: b"one"): return false
+	var buffers=gc_buffer_new(2)
+	var box=gc_box_empty(91)
+	if not gc_box_fill(edit pool: buffers, edit rows: values, edit box:, value: 17): return false
+	let row=gc_change_fixture(owner:, born: 1, box:)
+	if not slots.push(row): return false
+	var batch=gc_change_begin(source:, loan:, view: false, restart: 4, tick: 20)
+	if batch.restart!=3 or gc_change_seal(source:, edit batch:): return false
+	batch=gc_change_begin(source:, loan:, view: false, restart: 0, tick: 20)
+	if gc_change_push(source:, edit batch:, edit entries: short, edit cells:, row:, slot: 0, kind: 1): return false
+	if batch.count!=0 or short.len!=0: return false
+	if not gc_change_push(source:, edit batch:, edit entries:, edit cells:, row:, slot: 0, kind: 1): return false
+	if not gc_change_seal(source:, edit batch:): return false
+	let change=gc_change_at(batch:, index: 0)
+	let notice=gc_change_notice(source:, batch:, change:, edit entries:, edit cells:)
+	if notice.kind!=1 or notice.look!=91 or notice.owner.tag!=2: return false
+	if gc_change_value(source:, batch:, change:, edit entries:, edit cells:, edit slots:, edit values:, wanted: 91).value!=17: return false
+	if not gc_owner_release(edit pool:, edit cells:, edit bytes:, edit owner:): return false
+	let expired=gc_change_notice(source:, batch:, change:, edit entries:, edit cells:)
+	if expired.kind!=0 or expired.look!=0 or expired.owner.tag!=0: return false
+	if gc_change_value(source:, batch:, change:, edit entries:, edit cells:, edit slots:, edit values:, wanted: 91).status!=3: return false
+	if gc_change_search(source:, batch:, owner: notice.owner, wanted: 91, edit cells:, edit slots:, edit values:).status!=3: return false
+	return gc_simread_finish(edit source:, loan:, success: false)

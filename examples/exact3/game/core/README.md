@@ -14,7 +14,7 @@ lines. See [EXPORTS.md](EXPORTS.md) for the frozen K contracts and
 each imported test module on native and Wasm and links the same
 bodies into the production join. [World](world/dense/ordinary.lsrk)
 uses the shared look arena for Shown in the twins fixture.
-The shared tests contain 3,775 K lines and 355 lines of test drivers.
+The shared tests contain 3,896 K lines and 355 lines of test drivers.
 
 ## What runs today
 
