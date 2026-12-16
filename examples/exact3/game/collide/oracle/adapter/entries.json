@@ -49,10 +49,14 @@
       "co_debug_value",
       "co_unplaced",
       "co_limits",
+      "co_collider_payload",
       "co_place",
-      "co_extent"
+      "co_extent",
+      "co_sphere",
+      "co_capsule",
+      "co_box"
     ],
-    "sha256": "e0c329c9a90ba53494ce203500b4d0323ee132eee755d2741db3293651f226df"
+    "sha256": "18159f3ff5c29f69e42f056d8682b54275ad4c6cee780b8e1029ede2438600da"
   },
   "src/refusal.rs": {
     "calls": [
@@ -98,12 +102,13 @@
       "co_allows",
       "co_spatial",
       "co_order",
+      "co_collider_read",
       "co_allows",
       "co_prepare",
       "co_sort_hits",
       "co_box_query",
       "co_batch"
     ],
-    "sha256": "4722a44f1cf244fd874461bd28f37152d1bdf27bdff7f84082bbc46c6247d115"
+    "sha256": "b7aae83eaf3439de5741af2d9e6e0746eec7307fce436748489d50ee045f15d4"
   }
 }

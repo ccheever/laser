@@ -1,12 +1,10 @@
-let (tag,dim)=match *shape {
-    Shape::Sphere{radius}=>(0,[radius,0.,0.]),
-    Shape::Capsule{radius,half_height}=>(1,[radius,half_height,0.]),
-    Shape::Box{half}=>(2,[half.x,half.y,half.z])
-};
+let c=column(&crate::Collider::new(*shape).at(offset));
+let mut descriptor=[0;10];
+assert!(port_ffi::co_collider_payload(&[c],0,&mut descriptor).unwrap());
 let (t,q,s)=(pose.translation,pose.rotation,pose.scale);
 let mut a=[0;17];
-a[0]=tag;
-a[1..].copy_from_slice(&[dim[0],dim[1],dim[2],offset.x,offset.y,offset.z,t.x,t.y,t.z,q.x,q.y,q.z,q.w,s.x,s.y,s.z].map(f32::to_bits));
+a[..7].copy_from_slice(&descriptor[..7]);
+a[7..].copy_from_slice(&[t.x,t.y,t.z,q.x,q.y,q.z,q.w,s.x,s.y,s.z].map(f32::to_bits));
 let mut row=[0;17];
 match port_ffi::co_place(&a,seeds,&mut row).unwrap(){
     0=>{},1=>return Err(Unplaced::Size(*shape)),2=>return Err(Unplaced::Pose(*pose)),

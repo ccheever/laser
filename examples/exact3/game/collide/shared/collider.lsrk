@@ -1,0 +1,126 @@
+// Saved exact.collide.shape. Float fields are binary32 words, including
+// signed zero and nonfinite payloads. Validation belongs to placement.
+pub record CoShape:
+	tag: u32
+	radius: u32
+	half_height: u32
+	half_x: u32
+	half_y: u32
+	half_z: u32
+
+pub record CoCollider:
+	shape: CoShape
+	offset_x: u32
+	offset_y: u32
+	offset_z: u32
+	on: u32
+	touches: u32
+	sensor: u32
+
+pub fn co_sphere(radius: u32) -> CoShape:
+	return CoShape(tag: 0,radius:,half_height: 0,half_x: 0,half_y: 0,half_z: 0)
+
+pub fn co_capsule(radius,half_height: u32) -> CoShape:
+	return CoShape(tag: 1,radius:,half_height:,half_x: 0,half_y: 0,half_z: 0)
+
+pub fn co_box(half_x,half_y,half_z: u32) -> CoShape:
+	return CoShape(tag: 2,radius: 0,half_height: 0,half_x:,half_y:,half_z:)
+
+pub fn co_collider_new(shape: CoShape) -> CoCollider:
+	return CoCollider(shape:,offset_x: 0,offset_y: 0,offset_z: 0,on: 1,touches: 0xffffffff,sensor: 0)
+
+pub fn co_collider_sensor(shape: CoShape) -> CoCollider:
+	var c=co_collider_new(shape)
+	c.sensor=1
+	return c
+
+pub fn co_collider_at(c: CoCollider,x,y,z: u32) -> CoCollider:
+	var row=c
+	row.offset_x=x
+	row.offset_y=y
+	row.offset_z=z
+	return row
+
+pub fn co_collider_on(c: CoCollider,mask: u32) -> CoCollider:
+	var row=c
+	row.on=mask
+	return row
+
+pub fn co_collider_touches(c: CoCollider,mask: u32) -> CoCollider:
+	var row=c
+	row.touches=mask
+	return row
+
+// The World owner lends one page, its entity generations and occupancy.
+// first is the absolute index of row zero. Physics ids store index low.
+// The miss sentinel is the length of the payload loan, even for bad loans.
+fn co_column_slot(n: u32,generations: Slice[u32],words,first: u32,id: u64) -> u32:
+	let index=as_u32(id)
+	if index<first or generations.len!=n: return n
+	let slot=index-first
+	if slot>=n or slot/64>=words: return n
+	if generations[slot]!=as_u32(id>>32): return n
+	return slot
+
+pub fn co_collider_find(rows: Slice[CoCollider],generations: Slice[u32],present: Slice[u64],first: u32,id: u64) -> u32:
+	let slot=co_column_slot(n: rows.len,generations:,words: present.len,first:,id:)
+	if slot==rows.len: return slot
+	if ((present[slot/64]>>(slot&63))&1)==0: return rows.len
+	return slot
+
+// Call on the exclusive page after World has admitted the entity and
+// prepared its write. Malformed saved tags never overwrite a good row.
+pub fn co_collider_store(edit rows: Slice[CoCollider],generations: Slice[u32],edit present: Slice[u64],first: u32,id: u64,value: CoCollider) -> bool:
+	let slot=co_column_slot(n: rows.len,generations:,words: present.len,first:,id:)
+	if slot==rows.len or value.shape.tag>2 or value.sensor>1: return false
+	rows[slot]=value
+	present[slot/64]=present[slot/64]|(as_u64(1)<<(slot&63))
+	return true
+
+pub fn co_collider_remove(generations: Slice[u32],edit present: Slice[u64],first: u32,id: u64) -> bool:
+	let slot=co_column_slot(n: generations.len,generations:,words: present.len,first:,id:)
+	if slot==generations.len: return false
+	let bit=as_u64(1)<<(slot&63)
+	let old=present[slot/64]
+	if (old&bit)==0: return false
+	present[slot/64]=old^bit
+	return true
+
+// Physics Proxy::allows requires both layer directions. Trigger contacts
+// in collide accept either direction when at least one row is a sensor.
+pub fn co_collider_allows(a,b: CoCollider) -> bool:
+	return (a.on&b.touches)!=0 and (b.on&a.touches)!=0
+
+pub fn co_collider_trigger(a,b: CoCollider) -> bool:
+	return (a.sensor!=0 or b.sensor!=0) and ((a.on&b.touches)!=0 or (b.on&a.touches)!=0)
+
+// Compact descriptor shared by placement and column readers. A malformed
+// loan or row leaves the destination untouched.
+@export_abi
+pub fn co_collider_payload(rows: Slice[CoCollider],slot: u32,edit dst: MutSlice[u32]) -> bool:
+	if slot>=rows.len or dst.len!=10: return false
+	let c=rows[slot]
+	let s=c.shape
+	if s.tag>2 or c.sensor>1: return false
+	dst[0]=s.tag
+	if s.tag==2:
+		dst[1]=s.half_x
+		dst[2]=s.half_y
+		dst[3]=s.half_z
+	else:
+		dst[1]=s.radius
+		dst[2]=0
+		if s.tag==1: dst[2]=s.half_height
+		dst[3]=0
+	dst[4]=c.offset_x
+	dst[5]=c.offset_y
+	dst[6]=c.offset_z
+	dst[7]=c.on
+	dst[8]=c.touches
+	dst[9]=c.sensor
+	return true
+
+@export_abi
+pub fn co_collider_read(rows: Slice[CoCollider],generations: Slice[u32],present: Slice[u64],first: u32,id: u64,edit dst: MutSlice[u32]) -> bool:
+	let slot=co_collider_find(rows:,generations:,present:,first:,id:)
+	return co_collider_payload(rows:,slot:,edit dst:)

@@ -6,9 +6,27 @@ Rust still owns game registration, World and View storage, mark enumeration, res
 
 ## Shared records and host boundaries
 
+For physics 3D, vendor [shared/collider.lsrk](shared/collider.lsrk) unchanged.
+[EXPORTS.md](EXPORTS.md) fixes the two record layouts, page loans and
+operation signatures. The [importing client](shared/check_collider.lsrk)
+runs independently with `./shared/check.sh`. The same source joins the
+collision library. The query adapter lends one admitted row to
+`co_collider_read` and uses the returned layer and sensor words. Placement
+takes its dimensions and offset from `co_collider_payload`. The registered
+[World comparison](oracle/registered.rs) exercises multiword pages against
+the original crate with 130 entities, three edits and two generations per
+read. The engine retains registration, live World borrows and revisions.
+
+
 K tracks owner generations, ignores stale marks and processes the dirty stream without a second copy. Stable hit sorting moves entire CoHitRow records, including the original float bits. CoTransition represents one contact per ABI element. The differential harness compares both the flat and typed sorts against 65,536 Rust events. A second [generator](oracle/hit_order.rs) checks 65,536 hits using Rust Hit::order. It verifies each field by bits and each original ordinal on stable ties.
 
 K stores grid and audit records, requests keys for overlap lookup and formats nested shapes, poses and vectors from scalar tokens. The engine still supplies World and View objects, open callbacks, Data registration and typed panic delivery. The caller lends backing storage. All six affected files remain partial.
+
+The separate [Wasm client](oracle/column.mjs) checks physical offsets
+without using generated bindings. After `./check.sh build` run
+`node oracle/column.mjs "$PORT_WORK/collide/port.wasm"` with an explicit
+`PORT_WORK`. It populates a 512-slot page, tests both generations and
+checks both mask rules for every ordered row pair.
 
 ## Reproduction
 
@@ -22,7 +40,7 @@ The small standalone `oracle/ties.rs` probe uses rustc without an Exact3 checkou
 
 NaN results compare by class. Every other floating result compares by bits, including signed zero. Packed input words, hashes and diagnostic payloads retain their exact bytes. `env -u RUST_TREE ./check.sh build` needs no Exact3 sources. `./check.sh bench` records 11 paired samples with joint peak RSS. `./check.sh harvest` writes candidate Rust vectors. The scripts print the output directory, normally `${PORT_WORK:-$CARGO_TARGET_DIR/exact3}/collide/`. Copy reviewed evidence, vectors or timings explicitly. The scripts never refresh tracked files in place.
 
-The oracle and check driver contain 1880 physical lines and the adapter contains 773. These counts exclude generated vectors, bindings, measurements, mutation data and vendor files. No scaffolding counts as ported code. See [coverage](coverage.csv), [evidence](evidence.json), [audit response](AUDIT-RESPONSE.md) and [research](research.md).
+The oracle and check driver contain 2207 physical lines including the standalone client and the adapter contains 790. These counts exclude generated vectors, bindings, measurements, mutation data and vendor files. No scaffolding counts as ported code. See [coverage](coverage.csv), [evidence](evidence.json), [audit response](AUDIT-RESPONSE.md) and [research](research.md).
 
 ## Adapter verification
 
@@ -36,7 +54,12 @@ With the tool environment exported, a scratch TMPDIR and Wasm tools installed, r
 
     kmutate FILE.lsrk --root "$PWD" --max 40 --jobs 2 --fast './check.sh wasm-replay' --run './check.sh replay'
 
-The fast path joins the copied files and compares the committed Rust vectors and private tests under Wasm. Only surviving edits need the full replay. The ordinary check verifies [current sample inputs](oracle/sweeps.json), the [results](oracle/kmutate.tsv) and the [equivalence explanations](mutation-survivors.tsv). Older samples retain their original pins as history. The separate fixed list runs on every full check. With Wasm available, the first failure is identified by its one-based case number or K trap status. A successful Wasm run falls through to the native, sanitizer and Pilot tests. Builder failures never qualify as fixed-mutation detections.
+For the shared file, run the same command inside `shared/` with
+`FILE.lsrk` set to `collider.lsrk`. That sweep uses just the direct
+import client and has its own [input manifest](shared/sweeps.json).
+The ordinary check also verifies the [40 outcomes](shared/kmutate.tsv).
+
+For the remaining files, the fast path joins the copied files and compares the committed Rust vectors and private tests under Wasm. Only surviving edits need the full replay. The ordinary check verifies [current sample inputs](oracle/sweeps.json), the [results](oracle/kmutate.tsv) and the [equivalence explanations](mutation-survivors.tsv). Older samples retain their original pins as history. The separate fixed list runs on every full check. With Wasm available, the first failure is identified by its one-based case number or K trap status. A successful Wasm run falls through to the native, sanitizer and Pilot tests. Builder failures never qualify as fixed-mutation detections.
 
 The receipt and panic payload helpers have direct replay evidence at rung 2.
 
@@ -57,12 +80,12 @@ The last column describes the owner. An entry marked host remains in the origina
 | contact · `Contacts::len` | Host, planned `co_transitions_len` | Rust retains this interface and its storage |
 | contact · `Contacts::is_empty` | Host, planned `co_transitions_is_empty` | Rust retains this interface and its storage |
 | contact · `Contacts::iter` | Host, planned `co_transitions_iter` | Rust retains this interface and its storage |
-| lib · `Collider` | `co_place + co_publish inputs` | Capability owns marks, derived rows and work counts |
-| lib · `Collider::new` | Host, planned `co_collider_new` | Rust retains this interface and its storage |
-| lib · `Collider::sensor` | Host, planned `co_collider_sensor` | Rust retains this interface and its storage |
-| lib · `Collider::at` | Host, planned `co_collider_at` | Rust retains this interface and its storage |
-| lib · `Collider::on` | Host, planned `co_collider_on` | Rust retains this interface and its storage |
-| lib · `Collider::touches` | Host, planned `co_collider_touches` | Rust retains this interface and its storage |
+| lib · `Collider` | `CoCollider`, `co_collider_find/store/remove/read` | K owns the page operations. World lends the columns |
+| lib · `Collider::new` | `co_collider_new` | K returns the row by value. Rust retains its const API |
+| lib · `Collider::sensor` | `co_collider_sensor` | K returns the row by value. Rust retains its const API |
+| lib · `Collider::at` | `co_collider_at` | K returns the row by value. Rust retains its const API |
+| lib · `Collider::on` | `co_collider_on` | K returns the row by value. Rust retains its const API |
+| lib · `Collider::touches` | `co_collider_touches` | K returns the row by value. Rust retains its const API |
 | lib · `Derived` | `co_update marker bit` | Capability owns marks, derived rows and work counts |
 | lib · `register` | Host, planned `co_register` | Rust retains this interface and its storage |
 | lib · `Collide` | Host, planned `co_collide` | Rust retains this interface and its storage |
@@ -90,7 +113,7 @@ The last column describes the owner. An entry marked host remains in the origina
 | pair · `sweep_traced` | `co_pair op 1 with steps` | Pair call owns iteration and exhaustion |
 | pair · `ray` | `co_pair op 2` | Pair call owns iteration and exhaustion |
 | pair · `ray_direction` | `co_ray_direction` | Pair call owns iteration and exhaustion |
-| placed · `Shape` | `co_place descriptor` | Checked placement owns core and radius |
+| placed · `Shape` | `CoShape`, `co_sphere`, `co_capsule`, `co_box` | K stores the variant and exact dimension words |
 | placed · `Unplaced` | `co_place status 1 through 4 + co_debug_value + co_unplaced` | Checked placement owns core and radius |
 | placed · `Placed` | `CoPlaced` | Checked placement owns core and radius |
 | placed · `Placed::new` | `co_place` | Checked placement owns core and radius |

@@ -8,3 +8,4 @@ vendor/game/data/types.lsrk vendor/base/007/text.lsrk vendor/base/007/fields.lsr
 terrain.lsrk lib.lsrk
 vendor/game/data/codec.lsrk vendor/game/data/refusal.lsrk
 vendor/base/007/order.lsrk
+shared/collider.lsrk

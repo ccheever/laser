@@ -1,0 +1,2 @@
+seam	kind	rows waiting	lines waiting	state
+Collider, Shape	payload	game/physics/3d/src/authored.rs,game/physics/3d/src/broadphase.rs,game/physics/3d/src/geometry/mod.rs,game/physics/3d/src/source_geometry.rs,game/physics/3d/src/step.rs	3314	published
