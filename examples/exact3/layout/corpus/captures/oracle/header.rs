@@ -12,14 +12,22 @@ pub fn lc_headers() {
 pub fn lc_rows() {
     let c = crate::ranges::LEGACY;
     let seed = 0;
-    let digest = document_digest(c,&generate(seed));
-    let dev = fs::read_to_string(path(c,Set::Development)).unwrap();
+    let digest = document_digest(c, &generate(seed));
+    let dev = fs::read_to_string(path(c, Set::Development)).unwrap();
     let line = dev.lines().nth(1).unwrap();
-    for a in [String::new(),"1\n".into(),"0\tinvalid\n".into(),format!("0\t{digest}"),format!("0\t{digest}\t-\n"),format!("0\t{digest}\t1,2\r\n"),format!("{line}\r\n")] {
-        let identity=generation(&a,"");
-        let d=format!("{}\n{a}",header(c,Set::Development,&identity));
-        let h=format!("{}\n",header(c,Set::HeldOut,&identity));
-        let error=parse_both(c,&d,&h).unwrap_err();
-        println!("{}",serde_json::json!(["rows",d,h,error]));
+    for a in [
+        String::new(),
+        "1\n".into(),
+        "0\tinvalid\n".into(),
+        format!("0\t{digest}"),
+        format!("0\t{digest}\t-\n"),
+        format!("0\t{digest}\t1,2\r\n"),
+        format!("{line}\r\n"),
+    ] {
+        let identity = generation(&a, "");
+        let d = format!("{}\n{a}", header(c, Set::Development, &identity));
+        let h = format!("{}\n", header(c, Set::HeldOut, &identity));
+        let error = parse_both(c, &d, &h).unwrap_err();
+        println!("{}", serde_json::json!(["rows", d, h, error]));
     }
 }

@@ -1,4 +1,4 @@
-fn id(corpus: crate::ranges::Corpus) -> u32 {
+pub fn id(corpus: crate::ranges::Corpus) -> u32 {
     crate::ranges::CORPORA
         .iter()
         .position(|&c| c == corpus)
@@ -47,7 +47,11 @@ pub fn data_path(root: &str, name: &str) -> std::path::PathBuf {
     dst.truncate(usize::try_from(n).unwrap());
     String::from_utf8(dst).unwrap().into()
 }
-pub fn path(root: &str, corpus: crate::ranges::Corpus, set: crate::ranges::Set) -> std::path::PathBuf {
+pub fn path(
+    root: &str,
+    corpus: crate::ranges::Corpus,
+    set: crate::ranges::Set,
+) -> std::path::PathBuf {
     let mut dst = vec![0; root.len() + 72];
     let n = k::lc_captures_path(root.as_bytes(), id(corpus), set as u32, &mut dst).unwrap();
     dst.truncate(usize::try_from(n).unwrap());
@@ -58,10 +62,21 @@ pub fn rotation() -> Result<u64, String> {
     let value = std::env::var("EXACT_CORPUS_ROTATION").unwrap_or_default();
     let time = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH);
     let mut dst = [0];
-    if !k::lc_captures_rotation(value.as_bytes(), time.as_ref().map_or(0, |t| t.as_secs()), &mut dst).unwrap() {
-        return Err("Set EXACT_CORPUS_ROTATION to a number or `hour` (the hourly row supplies `hour`)".into());
+    if !k::lc_captures_rotation(
+        value.as_bytes(),
+        time.as_ref().map_or(0, |t| t.as_secs()),
+        &mut dst,
+    )
+    .unwrap()
+    {
+        return Err(
+            "Set EXACT_CORPUS_ROTATION to a number or `hour` (the hourly row supplies `hour`)"
+                .into(),
+        );
     }
-    if value == "hour" { time.map_err(|e| e.to_string())?; }
+    if value == "hour" {
+        time.map_err(|e| e.to_string())?;
+    }
     println!("recapture rotation {}", dst[0]);
     Ok(dst[0])
 }

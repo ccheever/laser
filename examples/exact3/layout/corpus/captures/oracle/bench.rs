@@ -15,7 +15,9 @@ fn main() {
         assert_eq!(output, input);
         output.len()
     };
-    for _ in 0..100 { run(); }
+    for _ in 0..100 {
+        run();
+    }
     let start = std::time::Instant::now();
     let bytes: usize = (0..2000).map(|_| run()).sum();
     println!("{} {bytes}", start.elapsed().as_nanos());

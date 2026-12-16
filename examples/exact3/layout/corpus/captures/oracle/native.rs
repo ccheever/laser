@@ -10,18 +10,44 @@ fn main() {
         adapter::parse_frames(7, [fixed].into_iter()),
         "parser bypass"
     );
-    let pairs=reference::lc_pairs();
+    let traces = traces();
+    let messages = messages();
+    let pairs = reference::lc_pairs();
     let mut dev = 0;
     let mut rows = 0;
     let mut samples = 0;
     for &corpus in CORPORA {
         for set in Set::BOTH {
-            assert_eq!(adapter::path(env!("CARGO_MANIFEST_DIR"), corpus, set), reference::path(corpus, set));
+            assert_eq!(
+                adapter::path(env!("CARGO_MANIFEST_DIR"), corpus, set),
+                reference::path(corpus, set)
+            );
         }
         let stored = reference::load_both(corpus).unwrap();
-        let [dev_file,held_file]=Set::BOTH.map(|set|std::fs::read_to_string(reference::path(corpus,set)).unwrap());
-        let actual=adapter::parse_both(corpus,&dev_file,&held_file).unwrap();
-        assert_eq!(stored,actual,"pair {corpus}");
+        let [dev_file, held_file] =
+            Set::BOTH.map(|set| std::fs::read_to_string(reference::path(corpus, set)).unwrap());
+        let actual = adapter::parse_both(corpus, &dev_file, &held_file).unwrap();
+        assert_eq!(stored, actual, "pair {corpus}");
+        let mut dev_bytes = vec![0; dev_file.len() + 1];
+        let mut held = vec![0; held_file.len() + 1];
+        let mut lengths = [0; 2];
+        let a = dev_file.split_once('\n').unwrap().1;
+        let b = held_file.split_once('\n').unwrap().1;
+        assert_eq!(
+            lc::lc_captures_record(
+                CORPORA.iter().position(|v| *v == corpus).unwrap() as u32,
+                a.as_bytes(),
+                b.as_bytes(),
+                &mut vec![0; a.len() + b.len() + 1],
+                &mut dev_bytes,
+                &mut held,
+                &mut lengths
+            )
+            .unwrap(),
+            0
+        );
+        assert_eq!(&dev_bytes[..lengths[0] as usize], dev_file.as_bytes());
+        assert_eq!(&held[..lengths[1] as usize], held_file.as_bytes());
         for (set, list) in Set::BOTH.into_iter().zip(stored) {
             for r in (0..=reference::ROTATIONS).chain([u64::MAX]) {
                 assert_eq!(
@@ -50,7 +76,7 @@ fn main() {
                     reference::document_digest(corpus, &doc),
                     "seed {seed}"
                 );
-                assert_eq!(adapter::document_digest(corpus,&html),digest);
+                assert_eq!(adapter::document_digest(corpus, &html), digest);
                 rows += 1;
                 if let Expected::Frames(frames) = expected {
                     let data = reference::render_frames(&frames);
@@ -72,7 +98,7 @@ fn main() {
                         reference::frames_digest(corpus, &digest, &frames),
                         "seed {seed}"
                     );
-                    assert_eq!(adapter::frames_digest(corpus,&digest,&frames),key);
+                    assert_eq!(adapter::frames_digest(corpus, &digest, &frames), key);
                     dev += 1;
                 }
             }
@@ -237,6 +263,6 @@ fn main() {
     assert!(cases.iter().all(|v| *v > 0));
     println!(
         "{}",
-        serde_json::json!({"pairs":pairs,"development":dev,"documents":rows,"rotations":samples,"stored_err_ok":cases[..2],"browser_err_ok":cases[2..4],"digest_err_ok":cases[4..]})
+        serde_json::json!({"messages_styles_rotation_err_ok":messages,"child_traces":traces,"pairs":pairs,"development":dev,"documents":rows,"rotations":samples,"stored_err_ok":cases[..2],"browser_err_ok":cases[2..4],"digest_err_ok":cases[4..]})
     );
 }

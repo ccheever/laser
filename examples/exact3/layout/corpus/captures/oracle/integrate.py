@@ -1,4 +1,5 @@
 """Run pristine and overlaid suites with independent Cargo fingerprints."""
+import os
 import re
 import runpy
 from pathlib import Path
@@ -41,7 +42,7 @@ def suites(adapt):
     label='adapter' if adapt else 'stock'
     root=overlay() if adapt else RUST
     env={'LC_LIB':str(OUT),'RUSTFLAGS':f'-Lnative={OUT}'} if adapt else {}
-    target=OUT/'adapter-target' if adapt else OUT.parent/'layout-corpus-oracle'
+    target=OUT/'adapter-target' if adapt else Path(os.environ['CARGO_TARGET_DIR'])/'layout-corpus-oracle'
     code,log=run(*ARGS,'--target-dir',target,'-p','exact-layout-corpus','-p','exact-layout-parity',
         '--','--nocapture','--test-threads=2',env=env,cwd=root,failure=None)
     (OUT/(label+'.log')).write_bytes(log)
@@ -57,7 +58,7 @@ def suites(adapt):
     cases=re.findall(r'^test captures::tests::(\w+) \.\.\. (ok|ignored)',text,re.M)
     pages=log.count(b'lc K page ')
     assert (pages>0)==adapt and len(cases)==7
-    report=dict(exit=code,corpus=total(groups[:3]),parity=total(groups[3:]),captures=cases,
+    report=dict(exit=code,corpus=total(groups[:3]),parity=total(groups[3:]),captures=sorted(cases),
         failures=failed,diagnostic=rows.group().splitlines() if rows else [],pages=pages)
     print(label,report,flush=True)
     return report
