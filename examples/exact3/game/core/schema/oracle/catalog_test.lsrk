@@ -32,7 +32,7 @@ pub fn test_gc_schema_columns() -> bool:
 				offset=128
 			if i>=2: shape=4294967295
 			if dst[p]!=as_u64(i+41) or dst[p+1]!=align or dst[p+2]!=offset or dst[p+3]!=offset+src[6*i+1]*as_u64(rows) or dst[p+4]!=shape: return false
-	for i in 0..<9:
+	for i in 0..<12:
 		var m: u32=24
 		var n: u32=20
 		var limit: u64=65664
@@ -43,6 +43,8 @@ pub fn test_gc_schema_columns() -> bool:
 			for j in 3..<6:
 				src[j]=0
 			src[3+i%3]=2
+			if i==9 or i==10: src[3+i%3]=4294967296
+			if i==11: src[4]=1
 		if i==6:
 			src[3]=0
 			src[5]=1
