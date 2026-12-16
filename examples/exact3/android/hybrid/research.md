@@ -1144,3 +1144,14 @@ short directories or data banks, 3,779,412 retired keys and
 four previously undetected faults. The final sweep refused
 104 of 113 edits. The remaining cases concern already checked
 bounds and overwritten temporary fields.
+
+## Isolated trial for tail — Retained dialog projection
+
+The cached dialog payload already used the encoded representation.
+Its length and storage decisions now belong to a second independent
+AhFrameStore. The two adapters share the same backing loan code.
+Retaining an emitted projection adds a copy of the encoded bytes.
+The original dialog and delta adapters passed 51 and 52 tests
+respectively, with one ignored in each. Four omitted buffer calls
+were refused by the dialog checks. No K source changed in this
+adoption, so no additional mechanical sweep was needed.

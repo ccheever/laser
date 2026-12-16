@@ -479,3 +479,26 @@ Import `shared/flags.lsrk` and `shared/nodes.lsrk` for lib.rs.
 Retain two independent banks for the path directory and values
 beside one live membership loan. Their contents can be discarded
 with the session.
+
+## Dialog projection bytes
+
+### Dialogs
+
+Import `shared/frame_api.lsrk` for dialogs.rs. Keep the last
+tail in its own frame store. Pass the prefix from `ah_buffer_view`
+to `ah_dialogs_encode_dialog_tail`. Its publication action requests
+preservation, clearing via `ah_buffer_begin` or replacement via
+`ah_buffer_reserve` and `ah_buffer_write`.
+
+### Delta
+
+Import `shared/frame_store.lsrk` in delta.rs. The dialog cache
+has a distinct owner. Append only the bytes the encoder emits
+in this revision to the session frame.
+
+### Flight
+
+Import `shared/frame_api.lsrk` in flight.rs. On invalidation,
+`ah_dialogs_clear_cache` directs the host to reset the dialog
+extent through `ah_buffer_begin`. Release both frame loans at
+session teardown.

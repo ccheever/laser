@@ -11,7 +11,7 @@ AndroidMeasure measure_paragraph	callback	android/hybrid/src/core_engine.rs,andr
 Session test_ids	map	android/hybrid/src/delta.rs,android/hybrid/src/dialogs.rs,android/hybrid/src/lib.rs	3260	published
 Tier2DeltaState sent_faces	storage	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs,android/hybrid/src/tier2_text.rs	3091	published
 Native view flags	map	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs,android/hybrid/src/native_views.rs	3050	published
-DialogHostState last_tail	payload	android/hybrid/src/delta.rs,android/hybrid/src/dialogs.rs,android/hybrid/src/flight.rs	2782	open
+DialogHostState last_tail	payload	android/hybrid/src/delta.rs,android/hybrid/src/dialogs.rs,android/hybrid/src/flight.rs	2782	published
 Session prev_quiet	map	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2711	open
 Session roots	storage	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2711	open
 Session sent_children	map	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2711	open

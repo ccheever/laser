@@ -240,3 +240,13 @@ invalid input and otherwise the required directory length in
 the high word and data length in the low word. Both lengths
 count words. Preserve the previous state for retry. Live reads
 a separate node membership bank and returns its size.
+
+## Dialog projection bytes
+
+A second `AhFrameStore` owns the cached projection. It uses
+the existing frame byte ABI. Only `ah_buffer_view` bytes belong
+to the cache. On encoder action 0 preserve the store. On action
+1 call `ah_buffer_begin`. On action 2 begin, reserve and write
+the exact tail returned by the dialog encoder. Keep the two
+frame loans separate so clearing a projection cannot alter a
+published session delta.
