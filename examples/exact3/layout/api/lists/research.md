@@ -378,12 +378,14 @@ equivalent by construction, such as fast paths whose general path gives
 the same answer, or bounds the ABI checks first. I argued 75 of the 375
 in mutation-survivors.tsv by reading; these are not proofs [inferred].
 
-Costs on this run (3214567e, loaded shared machine, jobs 2): the mixed
-interner churn at 1M inputs per kind took 428,685 us in Rust and
-1,591,345 us in K (3.7x). Under 335a4d45, earlier today, it was 256,276
-and 852,440 us (3.3x). Live references and digests match at every size.
-The full check takes 53 minutes. Its two matrix profiles, with their
-fault and skip reruns, take about 30 minutes of that.
+Costs on 3214567e (loaded shared machine, jobs 2): the mixed interner
+churn at 1M inputs per kind took 428,685 us in Rust and 1,591,345 us in
+K (3.7x) at 3b38728ae, and 527,527 and 1,735,998 us (3.3x) at b473c97ba.
+Under 335a4d45, earlier today, it was 256,276 and 852,440 us (3.3x).
+Live references and digests match at every size. These are single runs
+on a busy machine, not a paired comparison. The full check takes 47 to
+53 minutes; the two matrix profiles, with their fault and skip reruns,
+take about 30 minutes of that.
 
 Language and library notes for faster or cheaper checking:
 

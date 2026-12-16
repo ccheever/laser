@@ -2,9 +2,10 @@
 
 ## Round 4 · F10, F11 and the steer, on compiler 3214567e
 
-Every count below comes from `./check.sh` at 3b38728ae on compiler
-3214567e (update 7), rustc 1.100.1 and macOS arm64 (exit 0, 53 min).
-The run is in [evidence.json](evidence.json). Before any K change I
+Every count below comes from `./check.sh` at b473c97ba, after merging
+origin/port/exact3, on compiler 3214567e (update 7), rustc 1.100.1 and
+macOS arm64 (exit 0, 47 min). The run is in [evidence.json](evidence.json).
+The run at 3b38728ae, before that merge, gave the same counts. Before any K change I
 reproduced F10 against the old adapter (bfc86ccd4) and recorded the Rust
 outputs [observed].
 

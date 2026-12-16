@@ -10,9 +10,11 @@ See [coverage.csv](coverage.csv) and [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md).
 
 ## Round 4 on compiler 3214567e
 
-`./check.sh` at 3b38728ae exited 0 in 53 minutes on macOS arm64 with
-rustc 1.100.1, Exact3 fa6a2bcc and compiler 3214567e (update 7)
-[observed, evidence.json].
+`./check.sh` at b473c97ba (merged with origin/port/exact3) exited 0 in
+47 minutes on macOS arm64 with rustc 1.100.1, Exact3 fa6a2bcc and
+compiler 3214567e (update 7) [observed, evidence.json]. The lead had
+replaced `groups.names`, which this gate imported, so the gate now keeps
+the same diagnosis locally.
 
 | Check | Result |
 |---|---|
@@ -30,7 +32,7 @@ rustc 1.100.1, Exact3 fa6a2bcc and compiler 3214567e (update 7)
 | K op skips refused per profile | 31 of 31 |
 | Recorded ABI calls replayed | release 1,323 and debug 577 sampled lines; streams; grid suite |
 | Flags and unwind edges | equal to oracle/flags.txt (SHA-256 a26eb34c) |
-| Churn at 1M per kind | digests and live references equal; Rust 0.43 s, K 1.59 s |
+| Churn at 1M per kind | digests and live references equal; Rust 0.53 s, K 1.74 s |
 
 A full kmutate sweep, every fault, at 980ab1eb6 on 335a4d45, left 678
 survivors in 4,225 faults. After the ABI replay, 303 of them are
