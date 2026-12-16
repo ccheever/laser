@@ -1339,3 +1339,11 @@ The first standalone support fixture failed at probe.rs 1000 with
 `Capacity { field: "max_entity_slots", required: 1, limit: 0 }`.
 Its test World had no configured slots. The fixture now sets a
 64-slot limit before the first refresh.
+
+The shared feedback sweep rejected 33 of 37 edits with no timeouts.
+Changing one component at a time, copying six whole paths and
+using a 12-word destination for a two-path prefix now reject the
+four survivors. Both constants on the prefix check line were
+retested. All five follow-up edits failed the replay. The three
+control tests passed on all arms and Wasm. Both Lean checks
+approved 18 sites with four residual.

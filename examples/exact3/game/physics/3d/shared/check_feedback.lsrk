@@ -14,6 +14,9 @@ pub fn test_feedback_roll() -> bool:
 	let row=rows.at(1)
 	if row.arm!=1.25 or row.x!= -2.0 or row.y!=0.25 or row.z!=3.0: return false
 	if rows.at(0).x!=0.0 or rows.at(2).y!=0.0: return false
+	if not p3_roll_spent(edit rows:, slot: 1, x: 0.0, y: 0.25, z: 3.0): return false
+	if not p3_roll_spent(edit rows:, slot: 1, x: 0.0, y: 0.25, z: 0.0): return false
+	if not p3_roll_spent(edit rows:, slot: 1, x: 0.0, y: 0.0, z: 0.0): return false
 	return p3_roll_clear(edit rows:)==3 and rows.len==0
 
 pub fn test_feedback_paths() -> bool:
@@ -29,7 +32,12 @@ pub fn test_feedback_paths() -> bool:
 	if p3_paths_send(paths: src.as_slice(), indexed: true, keep: 1, edit dst: dst.as_mut_slice())!=3: return false
 	for i in 0..<14:
 		if dst[7+i]!=i+5: return false
-	return dst[6]==99
+	if dst[6]!=99: return false
+	var batch: FixedArray[u32, 42]=fixed_new()
+	var result: FixedArray[u32, 49]=fixed_new()
+	batch[41]=343
+	if p3_paths_send(paths: batch.as_slice(), indexed: true, keep: 1, edit dst: result.as_mut_slice())!=7: return false
+	return result[48]==343
 
 pub fn test_feedback_empty() -> bool:
 	facets fuel
@@ -61,7 +69,7 @@ pub fn p3_guard_roll_spent(slot: u32) -> u32:
 pub fn p3_guard_send_keep(keep: u32) -> u32:
 	facets fuel
 	var src: FixedArray[u32, 7]=fixed_new()
-	var dst: FixedArray[u32, 7]=fixed_new()
+	var dst: FixedArray[u32, 12]=fixed_new()
 	return p3_paths_send(paths: src.as_slice(), indexed: false, keep:, edit dst: dst.as_mut_slice())
 
 @export_abi
