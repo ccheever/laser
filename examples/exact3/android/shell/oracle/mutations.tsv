@@ -1110,3 +1110,35 @@ history.lsrk	5	3	0	1	refused	1	result[0]=accepted or result[0]
 history.lsrk	5	3	0	1	refused	1	result[0]=accepted or result[0]
 history.lsrk	6	1	false	true	refused	1	return ash_moment(current_done: current, history: false, accepted: result[0])
 history.lsrk	6	3	0	1	refused	1	return ash_moment(current_done: current, history: false, accepted: result[0])
+shutdown.lsrk	5	1	==	!=	refused	1	if step==0: return 1
+shutdown.lsrk	5	1	step==0	false	refused	1	if step==0: return 1
+shutdown.lsrk	5	1	step==0	true	refused	2	if step==0: return 1
+shutdown.lsrk	5	3	1	0	refused	1	if step==0: return 1
+shutdown.lsrk	5	3	1	2	refused	2	if step==0: return 1
+shutdown.lsrk	5	3	0	1	refused	1	if step==0: return 1
+shutdown.lsrk	6	1	step==1	true	refused	1	if step==1: return 2
+shutdown.lsrk	6	1	step==1	false	refused	1	if step==1: return 2
+shutdown.lsrk	6	1	==	!=	refused	1	if step==1: return 2
+shutdown.lsrk	6	3	2	1	refused	2	if step==1: return 2
+shutdown.lsrk	6	3	2	3	refused	1	if step==1: return 2
+shutdown.lsrk	6	3	1	2	refused	2	if step==1: return 2
+shutdown.lsrk	6	3	1	0	refused	1	if step==1: return 2
+shutdown.lsrk	7	1	step==2	true	refused	1	if step==2: return 3
+shutdown.lsrk	7	1	step==2	false	refused	2	if step==2: return 3
+shutdown.lsrk	7	1	==	!=	refused	1	if step==2: return 3
+shutdown.lsrk	7	3	3	2	refused	2	if step==2: return 3
+shutdown.lsrk	7	3	2	1	refused	1	if step==2: return 3
+shutdown.lsrk	7	3	2	3	refused	1	if step==2: return 3
+shutdown.lsrk	7	3	3	4	refused	2	if step==2: return 3
+shutdown.lsrk	8	1	step==3	true	refused	1	if step==3: return 4
+shutdown.lsrk	8	1	==	!=	refused	2	if step==3: return 4
+shutdown.lsrk	8	1	step==3	false	refused	1	if step==3: return 4
+shutdown.lsrk	8	3	4	3	refused	1	if step==3: return 4
+shutdown.lsrk	8	3	3	4	refused	1	if step==3: return 4
+shutdown.lsrk	8	3	4	5	refused	1	if step==3: return 4
+shutdown.lsrk	8	3	3	2	refused	1	if step==3: return 4
+shutdown.lsrk	9	1	retain	false	refused	1	if retain: return 5
+shutdown.lsrk	9	1	retain	true	refused	1	if retain: return 5
+shutdown.lsrk	9	3	5	6	refused	2	if retain: return 5
+shutdown.lsrk	9	3	5	4	refused	1	if retain: return 5
+shutdown.lsrk	10	3	0	1	refused	2	return 0

@@ -173,3 +173,4 @@ world	if step==1: return 2	if step==1: return 3
 surfaces	s.height=height	s.height=width
 surfaces	start<2 and live	start<1 and live
 history	accepted or result[0]	accepted and result[0]
+shutdown	if retain: return 5	if retain: return 0

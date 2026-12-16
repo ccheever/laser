@@ -211,3 +211,8 @@ pub fn test_ash_motion_reply() -> bool:
 	if ash_motion_reply(edit result: result.as_mut_slice(), accepted: true, current: false)!=2 or not result[0]: return false
 	if ash_motion_reply(edit result: result.as_mut_slice(), accepted: true, current: true)!=4: return false
 	return ash_motion_reply(edit result: result.as_mut_slice(), accepted: false, current: true)==4 and result[0]
+
+pub fn test_ash_shutdown() -> bool:
+	for step in 0..<4:
+		if ash_close(step:, retain: false)!=step+1 or ash_close(step:, retain: true)!=step+1: return false
+	return ash_close(step: 4, retain: true)==5 and ash_close(step: 4, retain: false)==0

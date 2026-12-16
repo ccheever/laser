@@ -27,6 +27,23 @@ def patch(src, adapter, replace):
     path.write_text(s)
     path=src/'android.rs'
     s=replace(path.read_text(),'    if activity_ok || world_ok {','\n}', '    ash::ash_android_load(activity_ok,world_ok).unwrap()')
+    s=replace(s,'            activity.posts.close();','        });', '''            let mut retain=false;
+            for step in 0.. {
+                match ash::ash_close(step,retain).unwrap() {
+                    1=>activity.posts.close(),
+                    2=>activity.surface.main.$handler($edge,wall,input),
+                    3=>drop(activity.thermal.take()),
+                    4=>retain=activity.surface.retains_handle(false),
+                    5=>return Ok(Box::into_raw(activity) as jlong),
+                    0=>return Ok(0),
+                    _=>unreachable!()
+                }
+            }
+            unreachable!()
+''')
+    s=s.replace('1=>activity.posts.close(),','1=>{activity.posts.close();},').replace('2=>activity.surface.main.$handler($edge,wall,input),','2=>{activity.surface.main.$handler($edge,wall,input);},')
+    s=s.replace('if activity.thermal.is_some() {','if ash::ash_event_object(true,activity.thermal.is_some()).unwrap()==1 {')
+    s=s.replace('(!game.is_null()).then(', '(ash::ash_event_object(true,!game.is_null()).unwrap()==1).then(')
     path.write_text(s)
     path=src/'android/world_surface.rs'
     s=replace(path.read_text(),'        if handle == 0 {','        let activity = unsafe { &*', '''        let refusal=ash::ash_world_post(handle,!text.is_null()).unwrap();
