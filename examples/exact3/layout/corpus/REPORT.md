@@ -61,13 +61,14 @@ after an ordered pair of shaping replies. The consumer uses the owner's
 four unchanged modules. The provider replies are scripted. Live solver
 registration and exact raw fragment positions remain open in engine.rs.
 
-### Crate check
+### Final crate check
 
-The full run on the first adoption (33fccc41a4) exited 3. All fifteen
-group scripts alongside frames passed. The 126-source joined library
-built on native and Wasm. The same [suite results](evidence.json)
-recurred with both adoptions on compiler 335a4d45. The complete group
-rerun is in progress.
+On December 15 at 16:35 Pacific, `./check.sh` finished with exit 3 on
+compiler 3214567e. [All fifteen group scripts](combined.json) alongside
+frames returned zero. The joined libraries and the two job protocol
+tests passed. The [paired Rust suites](evidence.json) reported identical
+failures in stock Rust and the K adapter. These also occurred in the
+first full property run on 33fccc41a4. No fixture was changed.
 
 | Suite | Stock passed / failed / ignored | K adapter passed / failed / ignored |
 |---|---:|---:|
@@ -85,6 +86,11 @@ The failing tests and diagnostics agree across both columns. The K page
 writer ran 50 times in corpus and three times in parity. The debug
 measurement test passed all twelve work observations. Reproduce the
 counts below with `python3 -B oracle/results.py` after the root check.
+
+The repository check passed all 22 caps tests, issue validation and
+LLP validation. It checked 2,288 references in 58,249 files, with no
+errors or unchecked references. The final evidence audit reproduced
+the table below. These checks do not override the suite failures.
 
 ### Replay totals
 
@@ -166,11 +172,11 @@ The [additional removal checks](flex/removals.json) supply a missing
 pinned clamp fixture in the nested workspace. All 12 draw removals
 passed. The other target stops after two matching removals at the
 stale static-baseline rule. Twelve source patterns have no match.
-Run `./flex/check.sh removals` to reproduce the nonzero exit.
+Run `./flex/check.sh removals` to reproduce exit 1. The nested Cargo target exits 101.
 A [separate run by rule name](flex/named.json) reached all 54 controls.
 It reproduced 1,990 edges for 33 flex rules and 56 edges for nine
 grid rules. All twelve other rules failed on the missing source text.
-The original integration test remains red.
+Both `./flex/check.sh named` and the original integration test remain red.
 
 ### Grid
 
