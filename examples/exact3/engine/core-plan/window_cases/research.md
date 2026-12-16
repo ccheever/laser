@@ -76,3 +76,86 @@ largest input has 1,001,000 rows. The three list faults and seven index
 faults each produced a completed test report with at least one failed
 case. The corpus preserves 2,835 distinct-plan replies and 9,907 window
 calls including 56 seeded or boundary probes.
+
+## Assigned case inventory
+
+[observed] The test files declare 91 names. Seventy-nine run in the
+default configuration. The AppKit configuration includes 12 more and
+repeats the 15 portable revealed tests. The table counts invocations
+before deduplication. The seeded geometry case adds another 56 queries
+and is excluded here.
+
+| Module and configuration | Tests | Plan calls | Window queries | Trace events |
+|---|---:|---:|---:|---:|
+| revealed, default | 15 | 31 | 813 | 333 |
+| work, default | 24 | 50 | 6,804 | 2,589 |
+| ordered turns, default | 12 | 17 | 42 | 45 |
+| page, default | 12 | 11 | 73 | 197 |
+| streaming, default | 3 | 3 | 112 | 68 |
+| eager, default | 13 | 83 | 0 | 0 |
+| revealed, AppKit | 27 | 50 | 2,007 | 663 |
+
+[observed] All 83 eager-list calls resolve to 78 distinct inputs
+including ordered answers. For these plans the three K mutations
+caused 54, 22 and 22 test failures respectively. They removed a
+refusal, rejected a valid height and inverted exact divisibility.
+Bypassing inspection in the native run changed the missing reason
+count from Some(1) to None. Both boot cases also called the session
+launch operation. The original source includes the compiled plans,
+deliberate edits and wire round trips.
+
+[observed] The seven index mutations changed zero handling, inclusion
+of an endpoint, work charged, overscan, clamping, segment order and
+invalid-geometry status. They caused 3, 9, 10, 8, 10, 3 and 3 failing
+tests respectively on the small trees. Those faults run with capacities
+up to 1,024. The positive run retains every capacity. Skipping the
+window call in the native clamp case caused a malformed trap. Skipping
+launch in the branch subscription case caused MissingRouter.
+
+[observed] Default session traces matched 312 actions, 2,569 feedback
+calls, 259 position reads, seven seeks and 85 deliveries. As an
+independent check of the comparator, deleting the first record of
+each event type in turn produced five mismatches. Deleting a first
+inspection, window or launch marker also failed the comparison in
+each case. These eight log perturbations are separate from the K
+faults and runtime bypasses.
+
+[inferred] A session marker proves a particular call happened. It
+cannot establish that all nested steps are K. Even the direct row
+charge overflow test passes through boot but still calls the Rust
+charge routine. Keep all five window and work files partial until
+their remaining providers can accept the actual calls. The eager
+file tests the lists inspection boundary with Rust-compiled facts.
+The independent integration check still requires the whole suite.
+
+## Integrated comparison
+
+[observed] Stock and adapter produced the same 489 package, binary,
+test and outcome tuples. Each run has 457 core-plan passes, one
+census failure and 25 core-cost passes with six ignored. The census
+tables compare byte for byte. The original and K-backed line counts
+differ from the fixture at the first line. See [BLOCKERS.md](BLOCKERS.md)
+for the panic and table counts. A previously reported work limit
+failure did not recur here. I used the original assertion throughout.
+
+[observed] Of 79 default tests, 79 reached K inspection, 68 reached
+launch and 34 reached the window entry. Under exact_host_appkit on
+Linux all 27 reached inspection and launch and 24 reached the window
+entry. The AppKit trace matched 592 feedback calls, 38 position reads,
+26 actions and seven seeks. The recorder includes input fingerprints
+and Debug results for actions and deliveries. Its event comparison
+checks per-test order. It does not impose an order on unrelated tests.
+
+[observed] The build and test stages were run separately. The evidence
+collector verified committed inputs against both harvest logs, checked
+the generated positive K programs against the tested sources, parsed
+the completed test reports and compared the unfiltered Cargo logs.
+The fresh check command runs these stages in sequence. Source probes
+and adapters use separate workspaces and target directories. Rust
+compilation and the host load dominated elapsed time.
+
+[inferred] These are differential fixtures. No production K path is
+assigned to this group for kmutate. Its mutations change actual list
+and index implementations in scratch. The implementing groups retain
+the responsibility for the full source sweeps. No compiler workaround,
+new vendored dependency or extra ABI declaration was needed.

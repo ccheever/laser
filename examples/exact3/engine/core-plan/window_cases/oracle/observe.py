@@ -15,20 +15,20 @@ def replace(path, needle, replacement):
 
 
 def workspace(rust, dest):
-    if not dest.exists():
-        target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
-        ignore = shutil.ignore_patterns('target', '.git', 'node_modules')
-        def skip(directory, names):
-            return set(ignore(directory, names)) | {
-                n for n in names if (Path(directory) / n).resolve() == target}
-        shutil.copytree(rust, dest, symlinks=True, ignore=skip)
+    if dest.exists():
+        shutil.rmtree(dest)
+    target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
+    ignore = shutil.ignore_patterns('target', '.git', 'node_modules')
+
+    def skip(directory, names):
+        return set(ignore(directory, names)) | {
+            n for n in names if (Path(directory) / n).resolve() == target}
+    shutil.copytree(rust, dest, symlinks=True, ignore=skip)
     return dest / 'engine/core-plan/src'
 
 
 def install(rust, dest):
     src = workspace(rust, dest)
-    for f in ['lib.rs', 'state/actions.rs', 'state/data.rs', 'state/list/feedback.rs', 'lists/index/geometry.rs', 'lists.rs', 'inspection.rs', 'lists/cells.rs', 'lists/margin.rs']:
-        shutil.copyfile(rust / 'engine/core-plan/src' / f, src / f)
     path = src / 'lists/index/geometry.rs'
     name = '    pub fn window_led('
     replace(path, name, '    #[cfg(not(test))]\n' + name + path.read_text().split(name)[1].split(' {')[0]
