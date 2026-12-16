@@ -1,0 +1,11 @@
+// Emit the two Cargo directives together. Compressed relocations move
+// code offsets so the strip directive must precede compression.
+@export_abi
+pub fn wh_build(target: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let wasm=b"wasm32-unknown-unknown"
+	let flags=b"cargo::rustc-link-arg-cdylib=--strip-debug\ncargo::rustc-link-arg-cdylib=--compress-relocations\n"
+	if target.len!=wasm.len or not target.eq_at(0,wasm): return 0
+	if dst.len<flags.len: return 4294967295
+	for i in 0..<flags.len: dst[i]=flags[i]
+	return flags.len
