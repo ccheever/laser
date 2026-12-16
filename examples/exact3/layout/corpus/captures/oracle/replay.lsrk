@@ -128,6 +128,11 @@ pub fn test_lc_browser_session() -> bool:
 	var state: FixedArray[u64, 6]=fixed_new()
 	var script: FixedArray[u8, 24]=fixed_new()
 	let st=state.as_mut_slice()
+	if lc_browser_start_for(job: 77, corpus: 14, edit state: st, edit script: script.as_mut_slice())!= -2: return false
+	if st[0]!=0 or lc_browser_ready(corpus: 14, startup: b"x", observation: b"x"): return false
+	if lc_browser_start_for(job: 77, corpus: 13, edit state: st.take_mut(5), edit script: script.as_mut_slice())!= -1: return false
+	if lc_browser_start_for(job: 77, corpus: 13, edit state: st, edit script: script.as_mut_slice())<=0: return false
+	if not lc_browser_ready(corpus: 13, startup: b"x", observation: b"x"): return false
 	if lc_browser_start_for(job: 77, corpus: 9, edit state: st, edit script: script.as_mut_slice())!=23: return false
 	if not script.as_slice().eq_at(0,b"src/browser-columns.mjs"): return false
 	if lc_browser_submit(edit state: st, count: 8, stop: false)!=255: return false

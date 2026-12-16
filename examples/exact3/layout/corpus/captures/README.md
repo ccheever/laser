@@ -139,7 +139,7 @@ adapter edits.
 The 14 implementation files contain 1,673 K lines. The group has
 1,163 lines of Rust adapter code in oracle/adapter.rs, browser.rs, store.rs
 and adapter/*.rs, plus 31 injected lines from the lead's geometry adapter
-and its import. The remaining 2,918 lines under oracle are test drivers,
+and its import. The remaining 2,923 lines under oracle are test drivers,
 probes, overlay setup and K replay helpers. These physical counts exclude
 generated bindings, fixtures, vendor copies, the shared group driver and
 the linked styles, generator and frames adapters.
