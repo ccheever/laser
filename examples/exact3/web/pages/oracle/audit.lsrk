@@ -62,3 +62,18 @@ pub fn test_web_pages_audit_table() -> bool:
 	if web_pages_push(s: b"", offsets: ends.as_slice(), existing: 2)!=0: return false
 	ends[1]=1
 	return not web_pages_table(s: b"x", offsets: ends.as_slice())
+
+pub fn test_web_pages_audit_continuity() -> bool:
+	facets fuel
+	var off: FixedArray[u32,9]=fixed_new()
+	for i in 0..<9:
+		off[i]=i
+	var lost: FixedArray[u32,4]=fixed_new()
+	let data=b"cbacdadc"
+	let n=web_pages_continuity(s: data, offsets: off.as_slice(), previous: 5, redirects: 8, edit dropped: lost.as_mut_slice())
+	if n!=1 or lost[0]!=1: return false
+	if web_pages_continuity(s: data, offsets: off.as_slice(), previous: 5, redirects: 8, edit dropped: lost.as_mut_slice().take_mut(0))!= -1: return false
+	if web_pages_continuity(s: data, offsets: off.as_slice(), previous: 5, redirects: 5, edit dropped: lost.as_mut_slice())!=1 or lost[0]!=1: return false
+	if web_pages_continuity(s: data, offsets: off.as_slice(), previous: 0, redirects: 0, edit dropped: lost.as_mut_slice())!=0: return false
+	if web_pages_continuity(s: data, offsets: off.as_slice(), previous: 5, redirects: 4, edit dropped: lost.as_mut_slice())!= -3: return false
+	return web_pages_continuity(s: data, offsets: off.as_slice(), previous: 5, redirects: 9, edit dropped: lost.as_mut_slice())== -3
