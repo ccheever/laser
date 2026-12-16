@@ -7,20 +7,26 @@
   "rungs": {
     "1": [
       {
-        "command": "$LASER build windows.lsrk --release --lean --emit-abi abi --static-lib abi/libwindows.a",
+        "command": "$LASER build mount.lsrk --owner CpWindowsMounts --symbol-prefix cp_CpWindowsMounts_ --release --lean --emit-abi abi --static-lib abi/libmount.a",
         "exit": 0
+      },
+      {
+        "command": "$LASER build windows.lsrk --release --lean --emit-abi abi --static-lib abi/libwindows.a",
+        "exit": 0,
+        "approved": 24,
+        "residual": 15
       },
       {
         "command": "$LASER verify suite.lsrk --lean",
         "exit": 0,
-        "approved": 36,
-        "residual": 0
+        "approved": 88,
+        "residual": 28
       },
       {
         "command": "$LASER build suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o suite.wasm",
         "exit": 0,
-        "approved": 36,
-        "residual": 0
+        "approved": 88,
+        "residual": 28
       }
     ],
     "2": [
@@ -31,18 +37,18 @@
       {
         "command": "./oracle",
         "exit": 0,
-        "vectors": 36
+        "vectors": 53
       },
       {
         "command": "$LASER test suite.lsrk --json",
         "exit": 0,
-        "passed": 1,
+        "passed": 3,
         "failed": 0
       },
       {
         "command": "node $PORT/oracle/wasm.js",
         "exit": 0,
-        "passed": 1
+        "passed": 3
       },
       {
         "command": "$LASER test fault.lsrk --json",
@@ -51,7 +57,27 @@
           "candidate==0",
           "candidate==1"
         ],
-        "passed": 0,
+        "passed": 2,
+        "failed": 1
+      },
+      {
+        "command": "$LASER test fault.lsrk --json",
+        "exit": 1,
+        "mutation": [
+          "children.len-1-i",
+          "i"
+        ],
+        "passed": 2,
+        "failed": 1
+      },
+      {
+        "command": "$LASER test fault.lsrk --json",
+        "exit": 1,
+        "mutation": [
+          "tag==0 and",
+          "tag==1 and"
+        ],
+        "passed": 2,
         "failed": 1
       }
     ],

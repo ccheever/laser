@@ -58,12 +58,22 @@ def oracle():
     return rows
 
 def replay(rows):
+    walk='fn cp_windows_expected_walk(i: u32) -> u64:\n'
+    live=''
+    j=0
     text='\npub fn test_cp_windows_next() -> u32:\n\tfacets no_gc\n'
     for i,row in enumerate(rows.splitlines(),1):
+        if row.startswith('walk '):
+            walk+=f'\tif i=={j}: return {row.split()[1]}\n'
+            j+=1
+            continue
         tag,x,y=row.split()
+        if tag=='live':
+            live+=f'\tif cp_windows_generation(live:, slot: {x})!={y}: return {i+10}\n'
+            continue
         assert tag=='next'
         text+=f'\tif cp_windows_next({x})!={y}: return {i}\n'
-    return text+'\treturn 0\n'
+    return text+'\treturn 0\n'+walk+'\treturn 0\n'+Path('oracle/mounts.lsrk').read_text().replace('\t// EXPECT LIVE',live)
 
 def bench():
     original=(src/'list/generations.rs').read_text()
@@ -84,7 +94,9 @@ def bench():
     Path('baseline.json').write_text(json.dumps(dict(**identity,workload='1M next generations',pairs=pairs),indent=2)+'\n')
 
 def main():
-    source='\n'.join(Path(f).read_text() for f in Path('join.txt').read_text().splitlines())
+    source='\n'.join(Path(f).read_text() for f in Path('join.txt').read_text().splitlines() if f!='owner.lsrk')
+    (work/'mount.lsrk').write_text(Path('generations.lsrk').read_text()+Path('owner.lsrk').read_text())
+    run(1,laser,'build','mount.lsrk','--owner','CpWindowsMounts','--symbol-prefix','cp_CpWindowsMounts_','--release','--lean','--emit-abi','abi','--static-lib','abi/libmount.a')
     (work/'windows.lsrk').write_text(source)
     run(1,laser,'build','windows.lsrk','--release','--lean','--emit-abi','abi','--static-lib','abi/libwindows.a')
     if mode=='bench': return bench()
@@ -96,12 +108,17 @@ def main():
     run(1,laser,'build','suite.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=2097152','-o','suite.wasm')
     assert int(run(2,'node',root/'oracle/wasm.js'))==count
     rungs['2'][-1].update(passed=count)
-    for before,after in [('candidate==0','candidate==1')]:
+    if mode=='harvest': return
+    for before,after in [('candidate==0','candidate==1'),('children.len-1-i','i'),('tag==0 and','tag==1 and')]: 
         assert source.count(before)==1
         (work/'fault.lsrk').write_text(source.replace(before,after)+tests)
         run(2,laser,'test','fault.lsrk','--json',mutation=[before,after])
 
+    if mode=='all':
+        from adapter.integrate import execute
+        execute(rust,work,rungs['3'])
+
 if __name__=='__main__':
     try: main()
     finally:
-        if mode=='all': Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        if mode in ('all','replay'): Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
