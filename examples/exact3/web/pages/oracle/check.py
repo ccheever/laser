@@ -131,6 +131,7 @@ def main():
         known.harvest(work,run,mode)
         import grammar
         grammar.build(work,run)
+        stage['decision_sources']=json.loads((work/'oracle-sources.json').read_text())
         import controls
         stage["native_bypass"]=controls.check(work,run)
         stage['grammar']=json.loads(run(work/'generated'))
@@ -147,7 +148,7 @@ def main():
             stage['scale'].append(dict(operation=op,size=int(size),rust_ns=int(rust),k_ns=int(k),answer=int(answer)))
         assert {row['operation'] for row in stage['scale']}=={'continuity','admit'}
         assert g['lists'] and g['absent'] and g['lists']+g['absent']==g['valid']+g['invalid']
-    tests = '\n'.join([cases(),fragments.vectors(literal),observed.vectors(literal),known.vectors(literal),limits.width_test(text),Path('oracle/private.lsrk').read_text(),Path('oracle/audit.lsrk').read_text()])
+    tests = '\n'.join([limits.merge_guard(text),*(p.read_text() for p in sorted(Path('oracle/guards').glob('*.lsrk'))),cases(),fragments.vectors(literal),observed.vectors(literal),known.vectors(literal),limits.width_test(text),Path('oracle/private.lsrk').read_text(),Path('oracle/audit.lsrk').read_text()])
     stage['admissions']=len(Path('oracle/known.tsv').read_text().splitlines())
     stage['fragments']=len(Path('oracle/fragment.tsv').read_text().splitlines())
     stage['observed']=len(Path('oracle/observed.tsv').read_text().splitlines())

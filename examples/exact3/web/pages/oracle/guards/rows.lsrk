@@ -1,0 +1,14 @@
+pub fn test_web_pages_fix_and_empty() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	let expected=b"Restore the removed entry or declare `redirect \"/lost\" -> home` in `routes`"
+	if web_pages_removed(first: b"/lost", target: b"home", count: 1, fix: true, edit dst: dst.as_mut_slice())!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+	var kind: FixedArray[u32,1]=fixed_new()
+	kind[0]=99
+	if web_pages_answer(raw: b"\"\"x", edit kind: kind.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3 or kind[0]!=99: return false
+	return web_pages_answer(raw: b"\"\"", edit kind: kind.as_mut_slice(), edit dst: dst.as_mut_slice())==0 and kind[0]==0
+
+pub fn test_web_pages_request_encoding() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	if web_pages_request(path: true, table: b"[]", name: b"\xff", arg: b"a", edit dst: dst.as_mut_slice())!= -2: return false
+	if web_pages_request(path: true, table: b"\xff", name: b"a", arg: b"a", edit dst: dst.as_mut_slice())!= -2: return false
+	return web_pages_request(path: true, table: b"[]", name: b"a", arg: b"a", edit dst: dst.as_mut_slice())>0
