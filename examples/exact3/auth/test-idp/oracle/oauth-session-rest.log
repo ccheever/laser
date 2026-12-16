@@ -1,0 +1,96 @@
+
+running 78 tests
+test a_reused_identity_and_token_do_not_reauthorize_the_previous_controller ... ok
+test absent_issuer_allows_sign_in_but_a_consumed_code_is_refused ... ok
+test account_identity_has_canonical_length_prefixed_bytes ... ok
+test boot_refuses_corrupt_or_unreadable_metadata ... ok
+test callback_faults_preserve_committed_account_and_clear_the_flight ... ok
+test callback_rechecks_the_login_after_token_exchange ... ok
+test changed_callback_target_or_duplicate_fields_never_exchange ... ok
+test committed_hashes_refuse_missing_or_replaced_credentials_after_restart ... ok
+test config_cannot_admit_plaintext_nonlocal_or_unsafe_callbacks ... ok
+test cost::credential_work_is_independent_of_unrelated_keys ... ok
+test definite_sign_out_refusals_leave_the_account_and_callback_unchanged ... ok
+test https_transport_refuses_cleartext_without_sending_the_form ... ok
+test late_callback_leaves_the_newer_sign_in_pending ... ok
+test locked_keychain_defers_without_clearing_session ... ok
+test metadata_write_failure_leaves_the_previous_slot_active ... ok
+test oauth_sign_in_and_sign_out_against_real_loopback_idp ... ok
+test refused_refresh_write_preserves_the_active_pair_without_rollback ... ok
+test regressions::app_secret_with_slot_suffix_is_neither_overwritten_nor_available_as_a_header ... ok
+test regressions::authorization_credentials_cannot_become_account_identity ... ok
+test regressions::busy_callback_reuses_the_exchanged_payload_and_expiry ... ok
+test regressions::exchange_expiry_runs_while_callback_waits_for_the_file_lease ... ok
+test regressions::failed_sign_out_cleanup_remains_visible_when_reload_cannot_take_the_lease ... ok
+test regressions::file_lease::another_thread_acquires_the_lease_only_after_the_first_handle_releases_it ... FAILED
+test regressions::file_lease::held_file_lease_returns_busy_within_the_wait_bound ... ok
+test regressions::file_lease::logged_file_lease_is_exclusive_between_processes ... ok
+test regressions::file_lease::seeded_missing_file_lock_is_detected_by_the_other_process ... ok
+test regressions::header_refuses_access_at_expiry_after_relaunch ... ok
+test regressions::independent_file_handles_preserve_bob_across_a_stale_sign_out ... ok
+test regressions::load_reports_a_corrupt_session_file_after_cleanup_failed ... ok
+test regressions::load_reports_a_lock_after_cleanup_failed ... ok
+test regressions::lock_during_slot_cleanup_is_retained_as_a_lock_error ... ok
+test regressions::memory_debug_redacts_app_and_oauth_values_even_while_locked ... ok
+test regressions::omitted_refresh_hash_cannot_expose_the_refresh_token_as_identity ... ok
+test regressions::only_the_issuing_client_can_restore_the_bearer ... ok
+test regressions::ordinary_secrets_are_disjoint_and_do_not_wait_for_oauth ... ok
+test regressions::recreated_controller_refuses_old_callback_without_consuming_new_flight ... ok
+test regressions::refused_first_login_is_cleaned_before_signing_in_with_a_new_binding ... ok
+test regressions::refused_first_login_is_cleaned_on_reload ... ok
+test regressions::relative_file_store_remains_bound_across_callback_leases ... ok
+test regressions::relaunch_with_changed_issuer_can_sign_out_the_same_binding ... ok
+test regressions::reloading_a_cleared_store_advances_the_live_account_generation ... ok
+test regressions::replacement_cleanup_failure_leaves_bob_available_across_restart ... ok
+test regressions::replacement_then_sign_out_clears_both_reserved_slots ... ok
+test regressions::restore_refuses_another_schema_version_and_the_old_record_shape ... ok
+test regressions::restore_refuses_credentials_in_identity_even_with_valid_hashes ... ok
+test regressions::restore_refuses_to_publish_signed_out_until_cleanup_succeeds ... ok
+test regressions::restore_unlinks_unreadable_inactive_refresh_in_a_writable_directory ... ok
+test regressions::shared_memory_handle_stops_waiting_for_a_held_lease ... ok
+test regressions::sign_in_recovers_or_reports_indeterminate_after_metadata_rename ... ok
+test regressions::sign_out_retries_cleanup_after_a_refused_first_login ... ok
+test regressions::sign_out_waits_for_metadata_durability_before_deleting_slots ... ok
+test regressions::signed_out_flight_cannot_survive_another_login_and_sign_out ... ok
+test replacement_access_name_cannot_read_or_delete_unrelated_secrets ... ok
+test returned_credentials_are_refused_in_account_identity ... ok
+test returned_refresh_token_in_subject_never_reaches_the_account_projection ... ok
+test seeded_account_key_without_length_prefix ... ok
+test seeded_leaks_token_in_debug_or_log ... ok
+test seeded_treats_locked_as_signed_out ... ok
+test seeded_writes_session_before_token ... ok
+test sign_out_commits_before_cleanup_and_a_retry_deletes_the_residue ... ok
+test stale_controller_cannot_read_delete_or_replace_the_new_login ... ok
+test storage_regressions::halfway_failure_after_commit_login_tombstone_recovers_without_wedging ... ok
+test storage_regressions::seeded_a_vault_lock_during_inactive_slot_access_defers_restore ... ok
+test storage_regressions::seeded_callback_retries_prewrite_lease_and_metadata_read_errors ... ok
+test storage_regressions::seeded_definite_first_metadata_write_refusal_allows_callback_replay ... ok
+test storage_regressions::seeded_exposed_credential_directory_cannot_restore_an_account ... ok
+test storage_regressions::seeded_failed_restore_keeps_the_account_generation_advance_pending ... ok
+test storage_regressions::seeded_indeterminate_inactive_cleanup_blocks_restore_until_confirmed ... ok
+test storage_regressions::seeded_indeterminate_sign_out_preserves_or_advances_the_live_generation ... ok
+test storage_regressions::seeded_invalid_utf8_is_reported_as_corrupt_session_metadata ... ok
+test storage_regressions::seeded_missing_readiness_marker_does_not_release_the_directory_lease ... ok
+test storage_regressions::seeded_replaced_directory_cannot_receive_an_open_sign_in ... ok
+test storage_regressions::seeded_replacement_refuses_a_retained_inactive_credential_in_the_projection ... ok
+test storage_regressions::seeded_retryable_exchange_preserves_the_pending_verifier ... ok
+test storage_regressions::seeded_sign_out_recovery_publishes_the_revision_that_survived ... ok
+test storage_regressions::seeded_snapshot_account_key_cannot_contain_a_bearer ... ok
+test storage_regressions::seeded_unlock_restores_the_same_committed_generation ... ok
+test unlock_of_an_empty_store_publishes_signed_out ... ok
+
+failures:
+
+---- regressions::file_lease::another_thread_acquires_the_lease_only_after_the_first_handle_releases_it stdout ----
+
+thread 'regressions::file_lease::another_thread_acquires_the_lease_only_after_the_first_handle_releases_it' (2567652) panicked at auth/oauth/tests/session/regressions.rs:1097:50:
+called `Result::unwrap()` on an `Err` value: Timeout
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    regressions::file_lease::another_thread_acquires_the_lease_only_after_the_first_handle_releases_it
+
+test result: FAILED. 77 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 908.39s
+
+EXIT 101

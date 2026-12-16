@@ -1,4 +1,5 @@
 {
+  "base_snapshot": "007",
   "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
   "package": "exact-auth-test-idp",
   "tools": {
@@ -9,16 +10,16 @@
       "rustc --print sysroot"
     ]
   },
-  "source_sha256": "a175ff05aa9f4eb0389dc0bf30ecf7215e9f5a80237353d69e195a9c2fdeb54d",
+  "source_sha256": "37a93f37de0257123692f20826bd6c81c422037bef10d30b0c6d5a0831f266e4",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_pin": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
-  "compiler_sha256": "32796f7e57be70bbce14478848abbc95202e4c64caf04a6797527a74990443fa",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "d4fa391dc1bc7c57f716105df6ba000d13a7907238cd7c664e2e89dd0151e6ce",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rung2": {
     "commands": [
       "cargo build --manifest-path $WORKSPACE/auth/test-idp/Cargo.toml --offline --locked --bin exact-auth-idp --example vectors_auth",
       "$CARGO_TARGET_DIR/debug/examples/vectors_auth",
-      "$LASER test $CARGO_TARGET_DIR/kport-auth/test.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-auth/test.lsrk --json --pilot-fuel 400000000",
       "$LASER test $CARGO_TARGET_DIR/kport-auth/mutant_00.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/kport-auth/mutant_01.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/kport-auth/mutant_02.lsrk --json",
@@ -34,15 +35,16 @@
       "$LASER test $CARGO_TARGET_DIR/kport-auth/mutant_12.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/kport-auth/mutant_13.lsrk --json",
       "$LASER test $CARGO_TARGET_DIR/kport-auth/mutant_14.lsrk --json",
-      "$LASER test $CARGO_TARGET_DIR/kport-auth/mutant_15.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/kport-auth/mutant_15.lsrk --json",
+      "$LASER test $CARGO_TARGET_DIR/kport-auth/mutant_16.lsrk --json"
     ],
-    "provider_requests": 341,
-    "oracle_cases": 92,
-    "private_cases": 44,
-    "oracle_sha256": "f69242cd1d8b1989ee4486e832faa4c0a4e26e8a57bec6efd18fdc9e4b621939",
-    "vectors_sha256": "881454f826241ea68c0e421d2b3464e1056ad0453c9dbb6c111f9d89ea00d5cd",
-    "vectors": 136,
-    "tests": 136,
+    "provider_requests": 403,
+    "oracle_cases": 118,
+    "private_cases": 55,
+    "oracle_sha256": "6556d54204c419c8a4afd0c02f0062a978c6d649000a7f7d6115c0a65b6c3ea7",
+    "vectors_sha256": "7d86545d32480eb87b3a3d4877863bfdd864ad088d5870d25618b2c05bddeff7",
+    "vectors": 173,
+    "tests": 173,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -57,12 +59,12 @@
       [
         "x%4!=0",
         "x%4==0",
-        36
+        55
       ],
       [
         "host.eq_at(0,b\"127.0.0.1\")",
         "host.eq_at(0,b\"127.0.0.2\")",
-        11
+        15
       ],
       [
         "if not id_redeem(",
@@ -82,11 +84,11 @@
       [
         "m[18]+=1",
         "m[18]+=2",
-        46
+        70
       ],
       [
-        "n<8:",
-        "n<9:",
+        "p<end and n<8:",
+        "p<end and n<9:",
         1
       ],
       [
@@ -122,12 +124,17 @@
       [
         "if count==2:",
         "if count==3:",
-        16
+        18
       ],
       [
         "if digit!=0 or started or j==3:",
         "if digit!=0 or started or j==2:",
-        3
+        6
+      ],
+      [
+        "if num[0]>16384:",
+        "if num[0]>16385:",
+        1
       ]
     ]
   },
@@ -136,32 +143,42 @@
       "$LASER verify $CARGO_TARGET_DIR/kport-auth/auth.lsrk --target=native64 --lean --json",
       "$LASER build $CARGO_TARGET_DIR/kport-auth/auth.lsrk --target=native64 --release --lean --emit-abi $CARGO_TARGET_DIR/kport-auth/abi --static-lib $CARGO_TARGET_DIR/kport-auth/abi/libport.a"
     ],
-    "approved": 1066,
-    "residual": 911
+    "approved": 1230,
+    "residual": 997
   },
   "wasm32": {
     "commands": [
       "$LASER build $CARGO_TARGET_DIR/kport-auth/test.lsrk --target=wasm32 --wasm-ld-arg -zstack-size=1048576 --lean --release -o $CARGO_TARGET_DIR/kport-auth/port.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/kport-auth/port.wasm"
     ],
-    "passed": 136
+    "passed": 173
+  },
+  "generated": {
+    "seed": 20261215,
+    "commands": [
+      "cargo rustc --manifest-path $WORKSPACE/auth/test-idp/Cargo.toml --offline --locked --release --example compare_auth -- -Lnative=$CARGO_TARGET_DIR/kport-auth/abi -lstatic=port",
+      "$CARGO_TARGET_DIR/release/examples/compare_auth"
+    ],
+    "provider": 1100000,
+    "redirects": 307893,
+    "headers": 1100000,
+    "parsed": 239892,
+    "cli": 1100000
   },
   "rung3": {
     "private_tests_sha256": "c8acfd807c897982f6401cceb654ddf73956775e8f931210546a338389fe34f7",
     "commands": [
       "cargo build --manifest-path $WORKSPACE/auth/test-idp/Cargo.toml --offline --locked --bin exact-auth-idp",
-      "python3 oracle/adapter/client.py $CARGO_TARGET_DIR/debug/exact-auth-idp",
+      "python3 oracle/adapter/client.py $CARGO_TARGET_DIR/debug/exact-auth-idp $CARGO_TARGET_DIR/kport-auth/rust-idp",
       "cargo test --manifest-path $WORKSPACE/auth/test-idp/Cargo.toml --offline --locked -p exact-auth-test-idp --no-fail-fast -- --test-threads=1",
       "cargo test --manifest-path $WORKSPACE/auth/test-idp/Cargo.toml --offline --locked -p exact-auth-oauth --no-fail-fast -- --test-threads=1"
     ],
     "cli_cases": 6,
+    "socket_cases": 7,
     "exact-auth-test-idp": {
       "passed": 15,
       "ignored": 0
     },
-    "exact-auth-oauth": {
-      "passed": 109,
-      "ignored": 0
-    }
+    "failure": "te_fields_never_exchange ... ok\ntest committed_hashes_refuse_missing_or_replaced_credentials_after_restart ... ok\ntest config_cannot_admit_plaintext_nonlocal_or_unsafe_callbacks ... ok\ntest cost::credential_work_is_independent_of_unrelated_keys ... ok\ntest definite_sign_out_refusals_leave_the_account_and_callback_unchanged ... ok\ntest https_transport_refuses_cleartext_without_sending_the_form ... ok\ntest late_callback_leaves_the_newer_sign_in_pending ... ok\ntest locked_keychain_defers_without_clearing_session ... ok\ntest metadata_write_failure_leaves_the_previous_slot_active ... ok\ntest oauth_sign_in_and_sign_out_against_real_loopback_idp ... ok\ntest refused_refresh_write_preserves_the_active_pair_without_rollback ... ok\ntest regressions::app_secret_with_slot_suffix_is_neither_overwritten_nor_available_as_a_header ... ok\ntest regressions::authorization_credentials_cannot_become_account_identity ... ok\ntest regressions::busy_callback_reuses_the_exchanged_payload_and_expiry ... ok\ntest regressions::exchange_expiry_runs_while_callback_waits_for_the_file_lease ... ok\ntest regressions::failed_sign_out_cleanup_remains_visible_when_reload_cannot_take_the_lease ... ok\ntest regressions::file_lease::another_thread_acquires_the_lease_only_after_the_first_handle_releases_it ... ok\ntest regressions::file_lease::held_file_lease_returns_busy_within_the_wait_bound ... ok\ntest regressions::file_lease::logged_file_lease_is_exclusive_between_processes ... ok\ntest regressions::file_lease::seeded_missing_file_lock_is_detected_by_the_other_process ... ok\ntest regressions::header_refuses_access_at_expiry_after_relaunch ... ok\ntest regressions::independent_file_handles_preserve_bob_across_a_stale_sign_out ... ok\ntest regressions::load_reports_a_corrupt_session_file_after_cleanup_failed ... ok\ntest regressions::load_reports_a_lock_after_cleanup_failed ... ok\ntest regressions::lock_during_slot_cleanup_is_retained_as_a_lock_error ... ok\ntest regressions::memory_debug_redacts_app_and_oauth_values_even_while_locked ... ok\ntest regressions::omitted_refresh_hash_cannot_expose_the_refresh_token_as_identity ... ok\ntest regressions::only_the_issuing_client_can_restore_the_bearer ... ok\ntest regressions::ordinary_secrets_are_disjoint_and_do_not_wait_for_oauth ... ok\ntest regressions::recreated_controller_refuses_old_callback_without_consuming_new_flight ... ok\ntest regressions::refused_first_login_is_cleaned_before_signing_in_with_a_new_binding ... ok\ntest regressions::refused_first_login_is_cleaned_on_reload ... ok\ntest regressions::relative_file_store_remains_bound_across_callback_leases ... ok\ntest regressions::relaunch_with_changed_issuer_can_sign_out_the_same_binding ... ok\ntest regressions::reloading_a_cleared_store_advances_the_live_account_generation ... ok\ntest regressions::replacement_cleanup_failure_leaves_bob_available_across_restart ... ok\ntest regressions::replacement_then_sign_out_clears_both_reserved_slots ... ok\ntest regressions::restore_refuses_another_schema_version_and_the_old_record_shape ... ok\ntest regressions::restore_refuses_credentials_in_identity_even_with_valid_hashes ... ok\ntest regressions::restore_refuses_to_publish_signed_out_until_cleanup_succeeds ... ok\ntest regressions::restore_unlinks_unreadable_inactive_refresh_in_a_writable_directory ... ok\ntest regressions::seeded_early_lease_drop_allows_a_second_callback_to_commit ... FAILED\ntest regressions::seeded_expiry_during_staging_preserves_the_committed_records ... error: test failed, to rerun pass `-p exact-auth-oauth --test session`\n\nCaused by:\n  process didn't exit successfully: `/home/ccheever/k-port/lanes/idp-fixture-studio/scratch/target/debug/build/exact-auth-oauth/845f862b4af0a691/out/session-845f862b4af0a691 --test-threads=1` (signal: 15, SIGTERM: termination signal)\n   Doc-tests exact_auth_oauth\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p exact-auth-oauth --test session`\n"
   }
 }
