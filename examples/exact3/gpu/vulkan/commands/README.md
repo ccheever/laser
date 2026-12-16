@@ -11,7 +11,7 @@ objects and lends admitted command data through recording.
 | encode · Work, classify, records_after_skipped_acquires | GvWork, gv_classify, gv_commands_classify | A caller lends one command at a time for lazy classification or the complete span for classification plus skipped acquire and target checks |
 | encode · UPLOAD_RUN, Recording, new, run, access, transfers, present_held | GvRecording, gv_commands_frame, gv_commands_minimums, gv_commands_handoff, gv_commands_image, gv_record_step, gv_commands_upload | One private recording owns ordered effects, upload regions and leases until abort or transfer to flight. Access owns hazards, belt and query storage |
 | encode · zero_compressed_block | gv_commands_zero | Two immutable little-endian words per format |
-| render · pass | gv_commands_scopes, gv_commands_render, gv_commands_viewport | A pass owns changed bindings, layout, dynamic constants, draws and counters. Objects lends attachment and pipeline data |
+| render · pass | gv_commands_scopes, gv_commands_render, gv_commands_legacy, gv_commands_viewport | A pass owns changed bindings, layout, dynamic constants, draws and counters. Objects lends attachment and pipeline data |
 | compute · pass | gv_commands_compute | One pass owns descriptor and pipeline state and requests hazard operations from access before each dispatch |
 | ffi/commands · SharedPool, new, handle, PoolCache, InFlight, (), DedicatedPools, take, hold, recycle, destroy_cached | gv_commands_pool, GvEncoderLease | Context keeps shared cache, paced queue keeps dedicated pairs. Each encoder takes one loan until drop |
 | ffi/commands · Context::command_pool_info, begin, destroy_cached_commands, Encoder, cmd, cx, OwnedEncoder, commands, Drop | gv_commands_encoder, gv_commands_retire, gv_commands_session | K requests creation, allocation, reset, begin and release. A flight holds a submitted encoder through completion |
@@ -180,9 +180,9 @@ The K tests import the lead's slots, device geometry, flight and picture
 records, view and encoder leases and the admission pass checks. No new dependency snapshot is
 maintained here. See [NOTES.md](NOTES.md) for missing connections.
 
-There are 1,796 production K lines. Scaffolding includes
-2,234 Rust fixture lines, 323 generator lines, 238 adapter lines,
-109 other Rust lines including the benchmark, 777 K guard lines,
-559 Python lines, 24 JavaScript lines and 26 shell lines.
+There are 1,919 production K lines. Scaffolding includes
+2,292 Rust fixture lines, 333 generator lines, 238 adapter lines,
+109 other Rust lines including the benchmark, 854 K guard lines,
+575 Python lines, 24 JavaScript lines and 26 shell lines.
 These counts exclude generated bindings, extractions, reproducers,
 vectors, saved reports and the parent harness.

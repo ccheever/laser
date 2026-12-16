@@ -88,3 +88,24 @@ pub fn test_gv_commands_scopes_split() -> bool:
 	q[14]=32
 	q[19]=23
 	return gv_commands_scopes(edit q:q.as_mut_slice())==2 and q[1]==7
+
+pub fn test_gv_commands_scopes_header_and_depth() -> bool:
+	var q: FixedArray[u64,117]=fixed_new()
+	q[0]=26
+	q[9]=12
+	q[1]=99
+	if gv_commands_scopes(edit q:q.as_mut_slice())!=2 or q[1]!=0: return false
+	q[9]=19
+	q[8]=2
+	q[1]=99
+	if gv_commands_scopes(edit q:q.as_mut_slice())!=2 or q[1]!=99: return false
+	q[8]=0
+	q[9]=0
+	q[12]=2
+	q[13]=3
+	q[15]=1
+	q[17]=99
+	q[18]=77
+	q[19]=23
+	if gv_commands_scopes(edit q:q.as_mut_slice())!=0: return false
+	return q[40]==54 and q[44]==99 and q[45]==0

@@ -1,0 +1,10 @@
+#[test]
+fn generated_legacy(){
+    let mut seed=0x9add_5332;
+    let n=crate::trials();
+    for _ in 0..n{
+        let x=crate::next(&mut seed);
+        run(x,(x>>8)%16,if x&2==0{0}else{-4},if x&4==0{2}else{(x>>32) as i32});
+    }
+    println!("generated legacy {n}");
+}

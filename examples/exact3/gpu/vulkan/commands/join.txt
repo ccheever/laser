@@ -17,3 +17,4 @@ dispatch.lsrk
 views.lsrk
 recording.lsrk
 registry.lsrk
+legacy.lsrk

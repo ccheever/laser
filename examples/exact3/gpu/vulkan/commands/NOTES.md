@@ -50,3 +50,12 @@ compatible render-pass and framebuffer handles from legacy::Passes::begin
 on a miss in GvPassCacheRow. Reuse the published records. The lending
 queue can pass completed serials to gv_commands_view_retire, then
 dispatch each returned destination and transient resource drop in order.
+
+For render the legacy lookup takes separate pending and live cache rows.
+Please lend a stable identity for each canonical PassKey and ordered
+Views key, the image's device generation, and the two real miss replies.
+The key must include the color, resolve and depth formats, layout, load,
+store and sample count. A hash collision cannot identify two passes.
+The legacy owner retains each live use and owns creation and eviction.
+The transient owner keeps LazyMemory and destroys the image before
+releasing it. The command reader only borrows the image handle.

@@ -3,6 +3,13 @@ def stage(crate):
     def take(name, first, last=None):
         s=(src/name).read_text()
         return s[s.index(first):s.index(last) if last else None]
+    (src/"legacy_lookup.rs").write_text(
+        take("ffi/transient.rs","pub(crate) struct TransientImage","impl Context {")+
+        "impl Passes { fn pass(&mut self,key:u64)->Result<u64,()>{\n"+
+        take("legacy.rs","        if let Some((key, pass))","        let pass = key.make(cx)?;")+
+        "Err(())} fn framebuffer(&mut self,key:u64)->Result<u64,()>{\n"+
+        take("legacy.rs","        let cached = match self.live.framebuffers","        let info = vk::FramebufferCreateInfo")+
+        "cached.map(|fb|fb.0.raw).ok_or(())}}\n")
     (src/"minimums.rs").write_text("impl Snapshot {fn check(&self,index:u32,view:&Self)->Result<(),String>{\n"+
         take("preflight.rs","        for (&(group, slot), &minimum)","        self.sampling(pipeline, view)?;")+"Ok(())}}\n")
     (src/"handoff.rs").write_text(take("transfer.rs","#[derive(Default)]","impl Transfers {")+

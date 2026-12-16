@@ -370,3 +370,27 @@ The two controls each refused 25 substitutions. Mutation campaigns
 refused 751 of 760. See mutation-survivors.tsv for the rest.
 Lean approved 1,440 of 2,468 extended and 5,438 of 8,370 manifest sites.
 The stock and overlay suites retained the same outcomes.
+
+## Render state and legacy lookup
+
+The draw walk now uses GvPassBinding for vertex and index slices. Index
+format changes still invalidate the current index buffer. Attachment
+resolution indexes GvObjectEntry, descriptor and mip rows and records
+pass-local stores by exact texture, mip and layer. The access owner
+retains cross-pass history. The legacy differential extracts the real
+pass and framebuffer cache branches and TransientImage::raw. It tests
+pending hits, live use marks, transient images and the first failed
+miss, with canonical key IDs and inert miss replies. The private command
+plan does not create Vulkan objects. The queue connections still missing
+are listed in NOTES.md.
+
+Additional guards exercise implicit zero blend, the two-part pass span,
+depth clear padding and overflowing cache counts. The remaining equivalent
+mutations are listed with their exact sites in mutation-survivors.tsv.
+
+The full check measured 1,336 fixed vectors and 250 tests on
+each native arm and Wasm, plus 19,000,000 generated comparisons.
+The two controls each refused 26 substitutions. Mutation campaigns
+refused 788 of 800. See mutation-survivors.tsv for the rest.
+Lean approved 1,484 of 2,549 extended and 5,474 of 8,437 manifest sites.
+The stock and overlay suites retained the same outcomes.

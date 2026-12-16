@@ -1,0 +1,71 @@
+from "pass_cache.lsrk" import GvPassCacheRow, gv_pass_cache_find, gv_pass_cache_store
+from "transient_image.lsrk" import GvTransientAllocation, gv_transient_image_find, gv_transient_image_store
+from "encoder.lsrk" import GvEncoderLease
+from "native_result.lsrk" import GvNativeOutcome, gv_native_error, gv_native_outcome, gv_native_lost
+from "shared.lsrk" import GvError
+
+// A pass miss precedes a framebuffer miss. Only a live hit needs a
+// pending use marker. K consumes the corresponding owner result on miss.
+fn gv_commands_cached(edit q: Slice[u64], live,pending: Arena[GvPassCacheRow], kind: u32) -> bool:
+	facets fuel
+	requires q.len>=21 and kind<2
+	let identity=q[kind]
+	let pos=gv_pass_cache_find(rows:live, kind:, identity:)
+	if pos<live.len:
+		let row=live.at(pos)
+		q[14+kind]=row.handle
+		q[16+kind]=1
+		return true
+	let staged=gv_pass_cache_find(rows:pending, kind:, identity:)
+	if staged<pending.len:
+		let row=pending.at(staged)
+		q[14+kind]=row.handle
+		return true
+	let raw=as_i32(as_u32(q[11+kind]))
+	if raw!=0:
+		let e=gv_native_error(kind:2, native:raw, a:0, b:0)
+		let fault=gv_native_outcome(point:as_u32(q[20]), e:, n:0)
+		q[18]=as_u64(as_u32(fault.error.native))
+		if gv_native_lost(e:fault.error): q[19]=1
+		return false
+	q[14+kind]=q[9+kind]
+	return true
+
+// Two canonical keys, transient identity, cache and image counts, the
+// current encoder, two native miss replies and their raw results. Words
+// 13..19 hold image, pass, framebuffer, use markers and the first error.
+// Word 20 is the owner's injection point. Both directories use five words.
+@export_abi
+pub fn gv_commands_legacy(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<21: return 3
+	if q[3]>4294967295 or q[4]>4294967295: return 3
+	if 21+5*(q[3]+q[4])>as_u64(q.len): return 3
+	if q[8]>1 or q[20]>=40: return 4
+	let encoder=GvEncoderLease(buffer:q[5], device:as_u32(q[6]), pool:q[7], serial:0, dedicated:as_u32(q[8]), held:1)
+	var live: Arena[GvPassCacheRow]=arena_new(0)
+	var pending: Arena[GvPassCacheRow]=arena_new(0)
+	var images: Arena[GvTransientAllocation]=arena_new(0)
+	var p: u32=21
+	for i in 0..<as_u32(q[3]):
+		if q[p]>1 or q[p+4]>1: return 4
+		let item=GvPassCacheRow(kind:as_u32(q[p]), identity:q[p+1], handle:q[p+2], serial:q[p+3], views:0, pending:as_u32(q[p+4]))
+		if item.pending==0:
+			if not gv_pass_cache_store(edit rows:live, item:): return 3
+		else:
+			if not gv_pass_cache_store(edit rows:pending, item:): return 3
+		p+=5
+	for i in 0..<as_u32(q[4]):
+		let item=GvTransientAllocation(identity:q[p], device:as_u32(q[p+1]), image:q[p+2], memory:q[p+3], size:q[p+4], memory_type:0, dedicated:0)
+		if not gv_transient_image_store(edit rows:images, item:): return 3
+		p+=5
+	for i in 13..<20: q[i]=0
+	if images.len!=0:
+		let pos=gv_transient_image_find(rows:images, identity:q[2])
+		if pos==images.len: return 4
+		let image=images.at(pos)
+		if image.device!=encoder.device or image.image==0: return 4
+		q[13]=image.image
+	for kind in 0..<2:
+		if not gv_commands_cached(edit q:, live:, pending:, kind:): return 2
+	return 0

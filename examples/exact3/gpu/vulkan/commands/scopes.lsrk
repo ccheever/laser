@@ -1,3 +1,6 @@
+from "validation_view.lsrk" import GvAttachmentMip, GvDescriptorView, GvViewCursor, gv_view_open, gv_view_read
+from "objects.lsrk" import GvObjectEntry, gv_objects_find, gv_objects_store
+from "hazards.lsrk" import GvHazardEntry, gv_hazards_store, gv_hazards_find
 // Inputs start with attachment rows in color/resolve/depth order, then
 // sampled textures, then commands. Group rows include their dependencies.
 // All rows are seven words. Barrier requests use native access masks.
@@ -64,7 +67,7 @@ fn gv_commands_scope_walk(edit q: Slice[u64], edit reads: Arena[GvSlot], start_r
 
 // Copy the borrowed view metadata into a typed arena. Lookup uses
 // command IDs, independent of texture IDs and opaque attachment handles.
-fn gv_commands_views(q: Slice[u64], edit views: Arena[GvView], edit slots: Arena[GvSlot], n: u32) -> u32:
+fn gv_commands_views(q: Slice[u64], edit views: Arena[GvView], edit slots: Arena[GvObjectEntry], edit descriptors: Arena[GvDescriptorView], edit sizes: Arena[GvAttachmentMip], generation,n: u32) -> u32:
 	facets fuel
 	requires q.len>=12
 	for i in 0..<n:
@@ -73,7 +76,14 @@ fn gv_commands_views(q: Slice[u64], edit views: Arena[GvView], edit slots: Arena
 		if q[at+2]>=32: return 2
 		let row=GvView(identity:q[at], image:q[at+6], attachment:q[at+5], texture:as_u32(q[at+1]), mip:as_u32(q[at+2]), layer:0, levels:1, layers:1)
 		if not views.push(row): return 3
-		if gv_slot_set(edit rows:slots, item:GvSlot(key:,a:as_u64(i),b:q[at+3],c:q[at+4],d:0))==3: return 3
+		let entry=GvObjectEntry(namespace:0, id:key, generation:, native:row.attachment, payload:i, retained:0, staged:0)
+		if not gv_objects_store(edit rows:slots, item:entry): return 3
+		let desc=GvDescriptorView(generation:, bindings:0, binding_count:0, mips:sizes.len, mip_count:row.mip+1, minimums:0, minimum_count:0, error:0)
+		if not descriptors.push(desc): return 3
+		for j in 0..<desc.mip_count:
+			let w=gv_commands_dimension(n:q[at+3], mip:j)
+			let h=gv_commands_dimension(n:q[at+4], mip:j)
+			if not sizes.push(GvAttachmentMip(width:as_u32(w), height:as_u32(h), depth:1, error:0)): return 3
 	return 0
 
 fn gv_commands_dimension(n: u64, mip: u32) -> u64:
@@ -94,9 +104,13 @@ pub fn gv_commands_scopes(edit q: Slice[u64]) -> u32:
 	if q[8]>as_u64((end-12)/7): return 2
 	let count=as_u32(q[8])
 	var views: Arena[GvView]=arena_new(0)
-	var slots: Arena[GvSlot]=arena_new(0)
+	let generation=as_u32(q[10])
+	var slots: Arena[GvObjectEntry]=arena_new(0)
+	var descriptors: Arena[GvDescriptorView]=arena_new(0)
+	var sizes: Arena[GvAttachmentMip]=arena_new(0)
+	var writes: Arena[GvHazardEntry]=arena_new(0)
 	var attachments: Arena[GvView]=arena_new(0)
-	let ready=gv_commands_views(q:, edit views:, edit slots:, n:count)
+	let ready=gv_commands_views(q:, edit views:, edit slots:, edit descriptors:, edit sizes:, generation:, n:count)
 	if ready!=0: return ready
 	var width=q[5]
 	var height=q[6]
@@ -120,13 +134,27 @@ pub fn gv_commands_scopes(edit q: Slice[u64]) -> u32:
 		else:
 			var view=GvView(identity:id, image:0, attachment:id+1, texture:as_u32(id), mip:as_u32(mip), layer:0, levels:1, layers:1)
 			if count!=0:
-				let pos=gv_slot_get(rows:slots, key:as_u32(id))
-				if pos==4294967295: return 2
+				let pos=gv_objects_find(rows:slots, namespace:0, id:as_u32(id))
+				if pos==slots.len: return 2
 				let slot=slots.at(pos)
-				view=views.at(as_u32(slot.a))
+				let index=slot.payload
+				view=views.at(index)
 				if attachments.len==0:
-					width=gv_commands_dimension(n:slot.b, mip:view.mip)
-					height=gv_commands_dimension(n:slot.c, mip:view.mip)
+					let desc=descriptors.at(index)
+					var header=gv_view_open(generation:, start:index, count:1, capacity:descriptors.len, invalid:2)
+					let status=gv_view_read(edit cursor:header, generation:desc.generation, index:, error:desc.error, invalid:2)
+					if status!=0: return status
+					var cursor=gv_view_open(generation:, start:desc.mips, count:desc.mip_count, capacity:sizes.len, invalid:2)
+					if cursor.error!=0: return cursor.error
+					while cursor.next<cursor.end:
+						let level=cursor.next
+						let size=sizes.at(level)
+						let error=gv_view_read(edit cursor:, generation:desc.generation, index:level, error:size.error, invalid:2)
+						if error!=0: return error
+						if level-desc.mips==view.mip:
+							width=as_u64(size.width)
+							height=as_u64(size.height)
+							break
 			if not attachments.push(view): return 3
 			if tag!=3 and q[at+3]==0:
 				if not gv_commands_emit(edit q:, tag:45, a:as_u64(view.texture), b:as_u64(view.mip), c:1, d:1, e:0, f:0): return 3
@@ -136,6 +164,10 @@ pub fn gv_commands_scopes(edit q: Slice[u64]) -> u32:
 		var layout: u64=2
 		if q[p]==2: layout=3
 		let view=attachments.at(i)
+		// Track the pass-local attachment writes by exact subresource.
+		// The access owner supplies the prior visibility history.
+		let write=GvHazardEntry(space:1, resource:view.texture, mip:view.mip, layer:view.layer, layout:as_i32(as_u32(layout)), write_stages:0, write_access:0, available:0, reads:0, visible:0, undefined:0)
+		if not gv_hazards_store(edit rows:writes, item:write): return 3
 		if not gv_commands_emit(edit q:, tag:46, a:as_u64(view.texture), b:as_u64(view.mip), c:layout, d:0, e:0, f:0): return 3
 	let status=gv_commands_scope_walk(edit q:, edit reads:, start_row:at, end:)
 	if status!=0: return status
@@ -182,9 +214,13 @@ pub fn gv_commands_scopes(edit q: Slice[u64]) -> u32:
 	for i in 0..<attachments.len:
 		let p=base+7*i
 		let view=attachments.at(i)
-		let id=as_u64(view.texture)
-		let mip=as_u64(view.mip)
-		var kept: u64=0
-		if q[p]==3 or q[p+4]==0: kept=1
+		let pos=gv_hazards_find(rows:writes, space:1, resource:view.texture, mip:view.mip, layer:view.layer)
+		var write=writes.at(pos)
+		let id=as_u64(write.resource)
+		let mip=as_u64(write.mip)
+		if q[p]==3 or q[p+4]==0: write.undefined=0
+		else: write.undefined=1
+		writes[pos]=write
+		let kept=1-as_u64(write.undefined)
 		if not gv_commands_emit(edit q:, tag:53, a:id,b:mip,c:kept,d:0,e:0,f:0): return 3
 	return 0

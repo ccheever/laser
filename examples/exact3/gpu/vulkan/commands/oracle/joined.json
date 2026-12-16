@@ -12,6 +12,7 @@
     "gv_commands_graphics",
     "gv_commands_handoff",
     "gv_commands_image",
+    "gv_commands_legacy",
     "gv_commands_minimums",
     "gv_commands_native",
     "gv_commands_pipeline",
@@ -29,7 +30,7 @@
     "gv_record_step"
   ],
   "sha256": {
-    "vulkan.lsrk": "e52a5cf4d8a0c92e47cbcdb4238e1d6c1ce4ae59ef2fdf2f137bd08aa375a1ce",
+    "vulkan.lsrk": "8d1c0089efebf5416ff3774a3594c65b114ddcdbfc55ac162ba753ac007d2f69",
     "adapter.lsrk": "ff4e7b0e48e246f4d9f6efc135d4c3a3a4e27b1023b1670a585c7733a64f12d1",
     "compile_turn.lsrk": "767081377a4d78138a2434431f0c2c9e7a8218a74baa940a120607e4f35ad8c9",
     "context.lsrk": "9a46bc21140c3d48f8b1a5043fc64e00044efb0d6019ca81c7e7c352e99c0a35",
@@ -56,8 +57,8 @@
     "validation_view.lsrk": "5c473a278ff6fe4d65c2b92e35e39008d5198028828dc044550036e0323178aa",
     "view_lease.lsrk": "580a76cd101010f426d4f04826aaf2bb79e06fb22009faf108cbb496f63474ab"
   },
-  "native64": 1288,
-  "wasm32": 1288,
+  "native64": 1336,
+  "wasm32": 1336,
   "commands": [
     {
       "command": "GV_INTERFACE=$CARGO_TARGET_DIR/vulkan_join/abi/vulkan.rs GV_CALLS=$S/linked/calls.rs rustc --edition=2024 -O oracle/linked.rs -L native=$CARGO_TARGET_DIR/vulkan_join -lstatic=vulkan -o $S/linked/native",
