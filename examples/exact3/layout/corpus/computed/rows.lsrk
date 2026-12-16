@@ -1,0 +1,50 @@
+// A ROWS callback observes only its own field. In particular an invalid
+// percentage in an unrelated track must not affect a display read.
+@export_abi
+pub fn lc_computed_row(row: u32, boxes, text, data: Slice[u32], debug: Slice[u8], edit stack: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if row>=72 or boxes.len!=57 or text.len!=15: return -6
+	var ids: FixedArray[u32, 72]=fixed_new()
+	if not lc_read_columns(boxes:, text:, edit dst: ids.as_mut_slice()): return -6
+	let p=ids[row]
+	if p>=data.len or data[p]>=data.len-p: return -6
+	let n=lc_computed_field(row:, f: data.tail(p+1).take(data[p]), debug:, edit stack:, edit dst:)
+	if n== -7: return -1001-as_i64(p)
+	if n<= -1000: return n-1-as_i64(p)
+	return n
+
+// Each browser value is a start and a length. A missing value carries a
+// sentinel length. Read companions at the point Rust consults them so that
+// an earlier malformed repetition takes precedence over a later bad field.
+fn lcm_span(index: u32, spans: Slice[u32], limit: u32) -> i64:
+	if index>=spans.len/2: return -1000-as_i64(index)
+	let at=spans[index*2]
+	let n=spans[index*2+1]
+	if at>limit: return -6
+	if n==0xffffffff: return 0
+	if n>limit-at: return -6
+	return as_i64(n)
+
+@export_abi
+pub fn lc_computed_browser_rows(spans: Slice[u32], data: Slice[u8], edit ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if ends.len<72: return -1
+	var at: u32=0
+	for i in 0..<72:
+		let size=lcm_span(index: i, spans:, limit: data.len)
+		if size<0: return size
+		let raw=data.tail(spans[i*2]).take(as_u32(size))
+		let companion=lc_read_style(i)
+		var start: u32=0
+		var length: u32=0
+		if companion!=0xffffffff:
+			let n=lcm_span(index: companion, spans:, limit: data.len)
+			if n<0: return n
+			start=spans[companion*2]
+			length=as_u32(n)
+		let defined=spans[i*2+1]!=0xffffffff
+		let used=lc_computed_browser(index: i, defined:, raw:, style: data.tail(start).take(length), edit dst: dst.tail_mut(at))
+		if used<0: return used
+		at+=as_u32(used)
+		ends[i]=at
+	return as_i64(at)

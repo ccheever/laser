@@ -1,0 +1,121 @@
+file	line	class	was	became	result	seconds	source
+api.lsrk	48	1	(some&1)==0	false	refused	85	if (some&1)==0: return GcTreeYield(value: GC_TREE_NONE, front:, back:, some: some&2)
+api.lsrk	49	1	(some&2)!=0 and front==back	true	refused	127	if (some&2)!=0 and front==back: return GcTreeYield(value: front, front: GC_TREE_NONE, back: GC_TREE_NONE, some: 4)
+api.lsrk	73	1	and	or	refused	46	if alive and as_u64(index)<len: r.some=1
+api.lsrk	79	1	slot.len!=1	true	refused	45	if slot.len!=1: return 0
+api.lsrk	88	1	not	(removed)	refused	45	if not live or not some: return GcTreeHandle(value: GC_TREE_NONE, some: 0)
+api.lsrk	97	1	op==3	true	refused	45	if op==3: return 12
+api.lsrk	122	1	(some&2)!=0	false	refused	47	if (some&2)!=0: return GcTreeVisit(value: next, climb: none, some: 1)
+api.lsrk	122	1	!=	==	refused	126	if (some&2)!=0: return GcTreeVisit(value: next, climb: none, some: 1)
+api.lsrk	148	1	and	or	refused	78	else if not skip_cycle and has_ancestor and ancestor==child: code=3
+api.lsrk	148	1	==	!=	refused	113	else if not skip_cycle and has_ancestor and ancestor==child: code=3
+api.lsrk	148	1	not	(removed)	refused	94	else if not skip_cycle and has_ancestor and ancestor==child: code=3
+api.lsrk	150	1	==	!=	refused	43	else if has_parent==has_old and (not has_parent or parent==old): code=7
+api.lsrk	150	1	has_parent==has_old and (not has_parent or parent==old)	false	refused	47	else if has_parent==has_old and (not has_parent or parent==old): code=7
+api.lsrk	150	1	==	!=	refused	68	else if has_parent==has_old and (not has_parent or parent==old): code=7
+api.lsrk	159	1	parent!=GC_TREE_NONE and (not invertible or not inverse_finite)	true	refused	48	if parent!=GC_TREE_NONE and (not invertible or not inverse_finite): code=4
+api.lsrk	159	1	!=	==	refused	41	if parent!=GC_TREE_NONE and (not invertible or not inverse_finite): code=4
+api.lsrk	190	1	i==1	false	refused	91	if i==1:
+api.lsrk	192	1	not keep_last	true	refused	54	if not keep_last: return GcTreePatch(entity: old, field: 4, value: prev, prev: none, some: 1|(has_prev<<1))
+api.lsrk	198	1	i==4	false	refused	46	if i==4: return GcTreePatch(entity: parent, field: 4, value: child, prev: none, some: 3)
+api.lsrk	198	1	==	!=	refused	68	if i==4: return GcTreePatch(entity: parent, field: 4, value: child, prev: none, some: 3)
+api.lsrk	210	1	==	!=	timeout	900	if field==0 or field==5:
+api.lsrk	210	1	==	!=	refused	43	if field==0 or field==5:
+api.lsrk	215	1	==	!=	SURVIVED	59	if field==0:
+api.lsrk	215	1	field==0	true	SURVIVED	86	if field==0:
+api.lsrk	222	1	field==4	true	refused	127	if field==4: row.last=value
+api.lsrk	228	1	!=	==	refused	47	if old.len!=5 or fresh.len!=5: return 3
+api.lsrk	228	1	!=	==	refused	133	if old.len!=5 or fresh.len!=5: return 3
+api.lsrk	229	1	!=	==	refused	58	var changed=before!=after
+api.lsrk	230	1	!=	==	refused	43	var present=after!=0
+api.lsrk	232	1	old[i]!=fresh[i]	false	SURVIVED	104	if old[i]!=fresh[i]: changed=true
+roots.lsrk	15	1	!=	==	refused	57	if (faults&0x80000000)!=0: charge=0
+roots.lsrk	15	1	(faults&0x80000000)!=0	false	refused	55	if (faults&0x80000000)!=0: charge=0
+roots.lsrk	35	1	state.len<6	false	refused	58	if state.len<6: return shortfall
+roots.lsrk	37	1	!=	==	refused	57	let dense=(faults&0x100000000)!=0
+roots.lsrk	43	1	>=	>	refused	48	if depth>=path.len/2 or t.len+depth>=t.limit: return shortfall
+roots.lsrk	43	1	or	and	refused	71	if depth>=path.len/2 or t.len+depth>=t.limit: return shortfall
+roots.lsrk	43	1	depth>=path.len/2 or t.len+depth>=t.limit	true	refused	49	if depth>=path.len/2 or t.len+depth>=t.limit: return shortfall
+roots.lsrk	44	1	!=	==	refused	59	if (some&1)!=0:
+roots.lsrk	47	1	has_local	true	refused	77	if has_local: path[depth*2+1]=1
+roots.lsrk	50	1	(some&2)!=0	false	refused	74	if (some&2)!=0:
+roots.lsrk	53	1	gc_tree_contains(set:, key:)	false	refused	60	if gc_tree_contains(set:, key:):
+roots.lsrk	57	1	dense	true	refused	52	if dense:
+roots.lsrk	68	1	and	or	refused	52	if posed and above!=GC_TREE_COVERED and path[depth*2+1]!=0: above=id
+roots.lsrk	68	1	and	or	refused	56	if posed and above!=GC_TREE_COVERED and path[depth*2+1]!=0: above=id
+roots.lsrk	68	1	!=	==	refused	47	if posed and above!=GC_TREE_COVERED and path[depth*2+1]!=0: above=id
+roots.lsrk	69	1	remember	true	refused	52	if remember:
+roots.lsrk	74	1	key>=state[5]	false	refused	58	if key>=state[5]:
+roots.lsrk	82	1	above==GC_TREE_COVERED	true	refused	53	if above==GC_TREE_COVERED: return GcTreeRoot(above: none, request: none, status: 3)
+roots.lsrk	82	1	==	!=	refused	43	if above==GC_TREE_COVERED: return GcTreeRoot(above: none, request: none, status: 3)
+roots.lsrk	87	1	or	and	refused	64	if keys.len!=pairs.len/2 or pairs.len%2!=0 or scratch.len<pairs.len: return GD_NONE
+roots.lsrk	87	1	!=	==	refused	55	if keys.len!=pairs.len/2 or pairs.len%2!=0 or scratch.len<pairs.len: return GD_NONE
+roots.lsrk	87	1	!=	==	refused	52	if keys.len!=pairs.len/2 or pairs.len%2!=0 or scratch.len<pairs.len: return GD_NONE
+roots.lsrk	88	1	<	<=	refused	0	for i in 0..<keys.len:
+roots.lsrk	91	1	not	(removed)	refused	66	if not gd_sort(edit values: pairs, edit scratch:, reverse_equal: false): return GD_NONE
+roots.lsrk	91	1	not gd_sort(edit values: pairs, edit scratch:, reverse_equal: false)	false	refused	59	if not gd_sort(edit values: pairs, edit scratch:, reverse_equal: false): return GD_NONE
+roots.lsrk	91	1	false	true	SURVIVED	50	if not gd_sort(edit values: pairs, edit scratch:, reverse_equal: false): return GD_NONE
+roots.lsrk	91	1	not gd_sort(edit values: pairs, edit scratch:, reverse_equal: false)	true	refused	56	if not gd_sort(edit values: pairs, edit scratch:, reverse_equal: false): return GD_NONE
+roots.lsrk	94	1	<	<=	refused	0	for i in 0..<keys.len:
+roots.lsrk	96	1	prior!=value	true	refused	51	if prior!=value:
+roots.lsrk	96	1	!=	==	refused	53	if prior!=value:
+hier.lsrk	66	1	marked	false	refused	56	if marked: return GcTreeStep(since:, action: 1)
+hier.lsrk	75	1	depth>stack.len	false	SURVIVED	83	if depth>stack.len: return 0
+hier.lsrk	88	1	not	(removed)	refused	56	if not parented:
+hier.lsrk	93	1	not local	true	refused	43	if not local:
+hier.lsrk	94	1	gc_tree_fault(mask: faults, bit: 20)	false	SURVIVED	73	if gc_tree_fault(mask: faults, bit: 20): return 0
+hier.lsrk	105	1	poses	false	refused	51	if poses: return 6
+hier.lsrk	121	1	not pending	true	refused	43	if not pending: return r
+hier.lsrk	123	1	r.serial==0	false	refused	66	if r.serial==0: r.serial=1
+hier.lsrk	125	1	(faults&32)!=0	false	refused	83	if (faults&32)!=0: r.descend=0
+hier.lsrk	139	1	dst.len<need	false	refused	68	if dst.len<need: return 0
+hier.lsrk	145	1	==	!=	refused	86	if i==3: id=first
+hier.lsrk	146	1	i==4	true	refused	65	if i==4: id=last
+hier.lsrk	164	1	as_u64(index)>=len	true	SURVIVED	68	if as_u64(index)>=len: r.len=as_u64(index)+1
+hier.lsrk	207	1	not alive or order.len==0	true	refused	101	if not alive or order.len==0: return 0
+hier.lsrk	249	1	done==7	true	refused	84	if done==7: r.at=at+1
+hier.lsrk	255	1	==	!=	refused	70	else if done==8 or done==9:
+hier.lsrk	255	1	done==8 or done==9	false	refused	71	else if done==8 or done==9:
+hier.lsrk	275	1	>=	>	SURVIVED	66	else if done>=2 and done<=5:
+hier.lsrk	275	1	done>=2 and done<=5	true	SURVIVED	48	else if done>=2 and done<=5:
+hier.lsrk	296	1	==	!=	refused	73	if done==1 or done==2:
+hier.lsrk	303	1	==	!=	refused	57	else if done==6:
+hier.lsrk	305	1	r.at<roots	true	refused	58	if r.at<roots: r.op=6
+hier.lsrk	307	1	==	!=	refused	70	else if done==3 or done==4:
+hier.lsrk	332	1	or	and	refused	74	if done==1 or done==4:
+hier.lsrk	333	1	(mode&2)!=0	true	refused	67	if (mode&2)!=0: return 5
+hier.lsrk	345	1	!=	==	refused	88	else if count!=0:
+hier.lsrk	356	1	count>=limit	true	refused	54	if count>=limit: return 0
+hier.lsrk	357	1	count<2	true	refused	66	if count<2: return 4
+hier.lsrk	358	1	count>limit/2	true	refused	47	if count>limit/2: return limit
+hier.lsrk	358	1	count>limit/2	false	refused	95	if count>limit/2: return limit
+hier.lsrk	66	1	marked	false	refused	37	if marked: return GcTreeStep(since:, action: 1)
+hier.lsrk	75	1	depth>stack.len	false	refused	41	if depth>stack.len: return 0
+hier.lsrk	88	1	not	(removed)	refused	36	if not parented:
+hier.lsrk	93	1	not local	true	refused	46	if not local:
+hier.lsrk	94	1	gc_tree_fault(mask: faults, bit: 20)	false	refused	42	if gc_tree_fault(mask: faults, bit: 20): return 0
+hier.lsrk	105	1	poses	false	refused	48	if poses: return 6
+hier.lsrk	121	1	not pending	true	refused	40	if not pending: return r
+hier.lsrk	123	1	r.serial==0	false	refused	42	if r.serial==0: r.serial=1
+hier.lsrk	125	1	(faults&32)!=0	false	refused	47	if (faults&32)!=0: r.descend=0
+hier.lsrk	139	1	index>=epochs.len or serial==0	false	refused	42	if index>=epochs.len or serial==0: return false
+hier.lsrk	171	1	==	!=	refused	38	if not alive or order.len==0: return 0
+hier.lsrk	172	1	gc_tree_fault(mask: faults, bit: 3)	true	refused	44	if gc_tree_fault(mask: faults, bit: 3): return 1
+hier.lsrk	205	1	plan.action==3	true	refused	42	if plan.action==3: r.op=1
+hier.lsrk	211	1	done==5	true	refused	38	else if done==5: r.op=6
+hier.lsrk	234	1	==	!=	refused	45	else if done==1:
+hier.lsrk	234	1	done==1	true	refused	40	else if done==1:
+hier.lsrk	241	1	done==4 and (faults&32)==0	false	refused	36	if done==4 and (faults&32)==0:
+hier.lsrk	262	1	r.at<roots	true	refused	42	if r.at<roots:
+hier.lsrk	271	1	==	!=	refused	41	else if done==3 or done==4:
+hier.lsrk	278	1	==	!=	refused	48	if r.mode==6 or r.mode==10:
+hier.lsrk	278	1	==	!=	refused	42	if r.mode==6 or r.mode==10:
+hier.lsrk	292	1	(mode&1)!=0	true	refused	51	if (mode&1)!=0: return 1
+hier.lsrk	296	1	or	and	refused	37	if done==1 or done==4:
+hier.lsrk	320	1	>=	>	refused	52	if count>=limit: return 0
+hier.lsrk	327	1	not has	true	refused	42	if not has: return 0
+hier.lsrk	342	1	!=	==	refused	38	if ((some>>i)&1)!=0: need+=8
+hier.lsrk	347	1	i==1	true	refused	41	if i==1: id=prev
+hier.lsrk	348	1	i==2	true	refused	38	if i==2: id=next
+hier.lsrk	349	1	i==3	true	refused	46	if i==3: id=first
+hier.lsrk	349	1	i==3	false	refused	46	if i==3: id=first

@@ -1,8 +1,8 @@
 {
   "skipped": [],
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "source_sha256": "6cec1325836e0b5154c43bf7ec294f73a26f47e819bf70b427571b7147620844",
+  "source_sha256": "4382ae9cf62d20f1c69ab23bbacc4be74c496023c197ddfe3a429bc34ebe6a5a",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rustflags": "--cfg exact_game_two_contacts --cfg exact_world_snapshot",
   "commands": [
@@ -18,12 +18,14 @@
       "aw_absent_ms",
       "aw_accept_input",
       "aw_admit",
-      "aw_anchor_action",
       "aw_anchors",
       "aw_batch_end",
       "aw_draw",
       "aw_extent",
       "aw_fits",
+      "aw_focus",
+      "aw_history",
+      "aw_keys",
       "aw_next",
       "aw_object",
       "aw_origin",
@@ -87,6 +89,7 @@
       "aw_snapshot",
       "aw_utf8_part",
       "aw_view",
+      "aw_wake",
       "aw_wall"
     ]
   },

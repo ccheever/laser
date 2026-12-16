@@ -412,3 +412,67 @@ The two-field `CtSignature` in the original `shared.lsrk` is a
 descriptor. Import the row from `signatures.lsrk` in its own reader
 module. For single-file assembly see [assembly.py](oracle/assembly.py),
 which qualifies the reader's row as `CtSignatureRow` in that build.
+
+## Checker driver
+
+Vendor [checker.lsrk](shared/checker.lsrk) for `check_with_sites`.
+Keep a separate three-word state for each active file. Call
+`ct_checker_begin` with API 0 for ordinary checks (including holes),
+1 for full expansion or 2 for verification, the mapping bit and the
+component count. Verification always retains sites. Call
+`ct_checker_next` with the pending operation and its reply count.
+A mismatched or terminal operation returns zero without modifying
+state. The operation table is in the K file. See the
+[service adapter](oracle/checker_services.rs) for the requested
+syntax, declaration, placement and comparison loans.
+
+## Operator inference
+
+Vendor [operands.lsrk](shared/operands.lsrk). Operators 0 through
+12 follow syntax `BinOp` declaration order. Neg and Not are 13
+and 14. `ct_operand_context` requests ordinary inference, enum
+comparison or an unquoted-token check. `ct_operand_rule` takes
+type tags from [inferred.lsrk](shared/inferred.lsrk). Use tag 6
+for the unused right operand of a unary operation. The K file
+lists all direct results and follow-up requests. `ct_operand_error`
+formats operand advice from two byte displays. It returns zero
+for an invalid code and all ones on a short output loan.
+
+## Plan, route and syntax inputs
+
+The [roster](inputs/roster.lsrk) uses the Plan wire ID. The high
+word of `ct_plan_arity` is minimum arity and the low word is the
+parameter count. `ct_plan_spec` takes a zero-based parameter
+index or u32 maximum for the result. It returns bytes used,
+maximum for retry and maximum minus one for a missing entry.
+
+The [route readers](inputs/route_loan.lsrk) take the unchanged
+region published by `route_table_check`. Keep it alive for every
+read and discard it on failure. Kind 0 names a route and kind 1
+names a parameter. Route IDs follow declaration order. Params
+fields follow first use, each prefixed by a four-byte little-endian
+length. A short reply leaves all destination bytes untouched.
+Stage both modules with [providers.py](oracle/providers.py).
+
+The [syntax reader](inputs/expansion.lsrk) imports document,
+calls, expanded and expand_views from the
+[aa4e82d684 snapshot](vendor/contract/syntax/aa4e82d684).
+Use a normalized lease before expansion for service 3. Calls
+borrow the same text and ranges as the file. For services 8–11,
+supply fresh arenas and mutable document loans. Service 11 takes
+a nonempty slice of closed component IDs. Consume the view only
+on status zero. Rebuild with larger scratch on 2. A 3 means an
+invalid request and 4 means the syntax provider cannot expand this
+view. The caller must keep Rust for the cases in [NEEDS.md](NEEDS.md).
+
+## Recording nested ternaries
+
+[branches.lsrk](inputs/branches.lsrk) owns one continuation word
+per active parent. Begin `ct_branch_step` with two zero words and
+the root tag. Lend the same stack back on each service reply.
+When the reply is u32 maximum, grow the stack preserving its words
+and retry the same request. Zero rejects the reply. Release the
+outer stack after 20 or the first failing service. Discard open
+borrows on failure. Only 14, 15 and 17 write a memo entry. The
+[adapter](oracle/branch_services.rs) holds the corresponding Rust
+object loans and the public pointer-keyed result map.

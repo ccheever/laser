@@ -42,22 +42,44 @@ pub struct AtomicSaveWriter {
     last_written: SaveSeq,
 }
 
+pub(crate) fn leaf(game: &str, op: u32, seq: SaveSeq) -> String {
+    let mut dst = vec![0; game.len() + 64];
+    let n = k::ga_leaf(game.as_bytes(), op, &seq.packet(), &mut dst).unwrap();
+    dst.truncate(n as usize);
+    String::from_utf8(dst).unwrap()
+}
+
 impl AtomicSaveWriter {
-    fn path(&self, suffix: &str) -> PathBuf {
-        self.dir.join(format!("{}.{suffix}", self.game_name))
+    fn path(&self, op: u32) -> PathBuf {
+        self.dir.join(leaf(&self.game_name, op, SaveSeq::default()))
+    }
+    fn failure(&self, op: u32, offer: SaveSeq, latest: k::GaSeq, detail: String) -> Refusal {
+        let path = self.path(op).display().to_string();
+        let mut dst = vec![0; path.len() + detail.len() + 256];
+        let n = k::ga_reason(
+            op,
+            &offer.packet(),
+            &latest,
+            path.as_bytes(),
+            detail.as_bytes(),
+            &mut dst,
+        )
+        .unwrap();
+        dst.truncate(n as usize);
+        Refusal(String::from_utf8(dst).unwrap())
     }
     fn lock_file(&self) -> io::Result<fs::File> {
         fs::File::options()
             .create(true)
             .truncate(false)
             .write(true)
-            .open(self.path("lock"))
+            .open(self.path(1))
     }
     #[cfg(test)]
     fn lock(&self) -> Result<fs::File, Refusal> {
         let file = self
             .lock_file()
-            .map_err(|e| Refusal(format!("open Android save lock failed: {e}")))?;
+            .map_err(|e| self.failure(19, SaveSeq::default(), Default::default(), e.to_string()))?;
         let mut state = k::ga_begin(1, &Default::default(), &Default::default()).unwrap();
         loop {
             let code = match lock_once(&file) {
@@ -112,10 +134,10 @@ impl AtomicSaveWriter {
         let mut packet = vec![0; HEADER_LEN];
         assert!(k::ga_encode(&seq.packet(), &mut packet).unwrap());
         packet.extend_from_slice(bytes);
-        fs::write(self.path("envelope.tmp"), packet)
+        fs::write(self.path(13), packet)
     }
     fn rename(&self) -> io::Result<()> {
-        fs::rename(self.path("envelope.tmp"), self.path("envelope"))
+        fs::rename(self.path(13), self.path(2))
     }
     #[cfg(test)]
     fn publish(&self, seq: SaveSeq, bytes: &[u8]) -> Result<(), Refusal> {
@@ -144,23 +166,22 @@ impl AtomicSaveWriter {
                 17 => fs::create_dir_all(&self.dir),
                 1 => {
                     if lock.is_none() {
-                        lock =
-                            Some(self.lock_file().map_err(|e| {
-                                Refusal(format!("open Android save lock failed: {e}"))
-                            })?);
+                        lock = Some(self.lock_file().map_err(|e| {
+                            self.failure(19, SaveSeq::default(), Default::default(), e.to_string())
+                        })?);
                     }
                     lock_once(lock.as_ref().unwrap())
                 }
-                2 => fs::File::open(self.path("envelope"))
+                2 => fs::File::open(self.path(2))
                     .and_then(header.take().unwrap())
                     .map(|v| value = k::ga_header(&v).unwrap()),
-                3 | 10 => fs::read_to_string(self.path(if q == 3 { "seq" } else { "mounts" }))
+                3 | 10 => fs::read_to_string(self.path(q))
                     .map(|v| value = k::ga_number(v.as_bytes(), q == 3).unwrap()),
-                4 => fs::metadata(self.path("save")).map(drop),
-                5 => fs::read(self.path("save")).map(|v| old = v),
+                4 => fs::metadata(self.path(4)).map(drop),
+                5 => fs::read(self.path(4)).map(|v| old = v),
                 6 => self.temp(sequence(s.latest), &old),
                 18 => self.rename(),
-                7 | 8 => fs::remove_file(self.path(if q == 7 { "seq" } else { "save" })),
+                7 | 8 => fs::remove_file(self.path(q)),
                 9 => {
                     kept = self.read_latest();
                     Ok(())
@@ -169,79 +190,40 @@ impl AtomicSaveWriter {
                     let mut line = [0; 21];
                     let n = k::base_digits(s.reservation, false, &mut line).unwrap() as usize;
                     line[n] = 10;
-                    fs::write(self.path("mounts.tmp"), &line[..=n])
+                    fs::write(self.path(11), &line[..=n])
                 }
-                12 => fs::rename(self.path("mounts.tmp"), self.path("mounts")),
+                12 => fs::rename(self.path(11), self.path(10)),
                 13 => self.temp(seq, bytes),
                 14 => self.rename(),
-                15 => fs::write(self.path("aside.tmp"), bytes),
-                16 => fs::rename(
-                    self.path("aside.tmp"),
-                    self.path(&format!("aside-{}-{}.save", seq.mount_id, seq.seq)),
-                ),
+                15 => fs::write(self.path(15), bytes),
+                16 => fs::rename(self.path(15), self.dir.join(leaf(&self.game_name, 16, seq))),
                 _ => unreachable!(),
             };
             let reply = match result {
                 Ok(()) => 0,
-                Err(e) if q == 1 && e.kind() == ErrorKind::Interrupted => 3,
-                Err(e)
-                    if matches!(q, 2 | 3 | 4 | 7 | 8 | 10) && e.kind() == ErrorKind::NotFound =>
-                {
-                    1
-                }
-                Err(e) => {
-                    failure = Some(e);
-                    2
+                Err(err) => {
+                    let code = k::ga_io_code(
+                        q,
+                        err.kind() == ErrorKind::NotFound,
+                        err.kind() == ErrorKind::Interrupted,
+                    )
+                    .unwrap();
+                    failure = Some(err);
+                    code
                 }
             };
             s = k::ga_save(&s, reply, &value).unwrap();
         }
         drop(lock);
-        let path = |suffix| self.path(suffix).display().to_string();
-        let newest = sequence(s.latest);
-        let why = match s.error {
-            0 => return Ok((s, kept)),
-            20 => format!("refused stale save sequence {seq:?} (newest written is {newest:?})"),
-            21 => format!(
-                "{} does not begin with its save header; set it aside and reopen the game",
-                path("envelope")
-            ),
-            22 => format!(
-                "{} is not a `mount:seq` line; set the legacy save aside and reopen the game",
-                path("seq")
-            ),
-            23 => format!(
-                "{} is not a number line; remove it and reopen the game",
-                path("mounts")
-            ),
-            24 => "mount numbers exhausted; clear the game's saves".into(),
-            q => {
-                let e = failure.unwrap();
-                let action = match q {
-                    2 | 3 | 4 | 5 | 10 => {
-                        let suffix = match q {
-                            2 => "envelope",
-                            3 => "seq",
-                            10 => "mounts",
-                            _ => "save",
-                        };
-                        return Err(Refusal(format!("read {} failed: {e}", path(suffix))));
-                    }
-                    1 => "lock Android save",
-                    17 => "create Android save dir",
-                    7 | 8 => "remove the migrated legacy save",
-                    11 => "write the mount reservation",
-                    12 => "rename the mount reservation",
-                    6 | 13 => "write temp save",
-                    14 | 18 => "rename save",
-                    15 => "write aside temp save",
-                    16 => "rename aside save",
-                    _ => unreachable!(),
-                };
-                format!("{action} failed: {e}")
-            }
-        };
-        Err(Refusal(why))
+        if s.error == 0 {
+            return Ok((s, kept));
+        }
+        Err(self.failure(
+            s.error,
+            seq,
+            s.latest,
+            failure.map(|e| e.to_string()).unwrap_or_default(),
+        ))
     }
     pub fn last_written(&self) -> SaveSeq {
         self.last_written
@@ -266,8 +248,8 @@ impl AtomicSaveWriter {
         Ok(())
     }
     pub fn read_latest(&self) -> Option<Vec<u8>> {
-        let mut bytes = fs::read(self.path("envelope")).ok()?;
-        k::ga_header(&bytes)
+        let mut bytes = fs::read(self.path(2)).ok()?;
+        k::ga_header(&bytes[..bytes.len().min(HEADER_LEN)])
             .unwrap()
             .valid
             .then(|| bytes.split_off(HEADER_LEN))

@@ -1361,3 +1361,120 @@ fn gr_check_payload(row: Slice[u8]) -> bool:
 		count=q.left
 		offset=q.at
 	return false
+
+fn gr_check_catalog(row: Slice[u8]) -> bool:
+	var ids: FixedArray[u64, 4]=fixed_new()
+	var keys: FixedArray[GrVariantKey, 4]=fixed_new()
+	for i in 0..<4:
+		ids[i]=row.read_u64_le(i*12+4)
+		keys[i]=GrVariantKey(tag: row.read_u32_le(i*12), fingerprint: ids[i])
+	let id=row.read_u64_le(52)
+	let q=gr_match_key(rows: keys.as_slice(), tag: row.read_u32_le(48), fingerprint: id)
+	return gr_first_key(keys: ids.as_slice(), key: id)==as_u32(row[61]) and q.position==as_u32(row[60]) and q.by_print==as_u32(row[61])
+
+fn gr_check_charges(row: Slice[u8]) -> bool:
+	var sizes: FixedArray[u64, 2]=fixed_new()
+	sizes[0]=row.read_u64_le(0)
+	sizes[1]=row.read_u64_le(8)
+	if gr_total(sizes: sizes.as_slice().take(0), tagged: true)!=0: return false
+	return gr_total(sizes: sizes.as_slice(), tagged: row[16]!=0)==row.read_u64_le(17)
+
+fn gr_check_confirmed(row: Slice[u8]) -> bool:
+	var nodes: FixedArray[u64, 18]=fixed_new()
+	var pairs: FixedArray[u64, 6]=fixed_new()
+	var tree=gd_tree(3)
+	for i in 0..<3:
+		let k=gd_insert(edit t: tree, edit nodes: nodes.as_mut_slice(), key: as_u64(2*i+1), value: as_u64(i))
+		if k==GD_NONE: return false
+	let bad=gr_confirmed_rows(tree:, nodes: nodes.as_slice(), first: 0, through: 0xffffffffffffffff, edit pairs: pairs.as_mut_slice())
+	if bad.code!=8: return false
+	let q=gr_confirmed_rows(tree:, nodes: nodes.as_slice(), first: as_u64(row[0]), through: as_u64(row[1]), edit pairs: pairs.as_mut_slice())
+	if q.code!=0 or q.old!=as_u64(row[2]): return false
+	for j in 0..<as_u32(row[2]):
+		if pairs[j*2]!=as_u64(row[j+3]) or pairs[j*2+1]!=as_u64(row[j+3])/2: return false
+	return true
+
+fn gr_check_distinct(row: Slice[u8]) -> bool:
+	var pairs: FixedArray[u32, 2]=fixed_new()
+	var rows: FixedArray[u32, 3]=fixed_new()
+	if gr_unique_names(pairs: pairs.as_slice().take(0), edit rows: rows.as_mut_slice().take_mut(0))!=0: return false
+	if gr_unique_names(pairs: pairs.as_slice(), edit rows: rows.as_mut_slice().take_mut(0))!=GD_NONE: return false
+	pairs[0]=as_u32(row[0])
+	pairs[1]=as_u32(row[1])
+	if gr_unique_names(pairs: pairs.as_slice().take(1), edit rows: rows.as_mut_slice())!=GD_NONE: return false
+	let n=gr_unique_names(pairs: pairs.as_slice(), edit rows: rows.as_mut_slice())
+	if row[2]==0: return n==GD_NONE
+	if n!=as_u32(row[2]): return false
+	for i in 0..<n:
+		if rows[i]!=as_u32(row[i+3]): return false
+	return true
+
+fn gr_check_scalar(row: Slice[u8]) -> bool:
+	let tag=as_u32(row[0])
+	let src=row.tail(19)
+	let r=gr_scalar_read(src:, tag:)
+	if r.code!=as_u32(row[1]) or r.at!=as_u32(row[2]): return false
+	if r.code!=0: return true
+	if r.value!=row.read_u64_le(3) or r.content!=row.read_u64_le(11): return false
+	var buf: FixedArray[u8, 16]=fixed_new()
+	let n=gr_scalar_write(edit dst: buf.as_mut_slice(), tag:, value: r.value, content: r.content)
+	if n!=src.len or base_compare(a: buf.as_slice().take(n), b: src)!=0: return false
+	return gr_scalar_write(edit dst: buf.as_mut_slice().take_mut(n-1), tag:, value: r.value, content: r.content)==GD_NONE
+
+fn gr_check_pack(row: Slice[u8]) -> bool:
+	let expected=row.tail(17)
+	let tag=expected.read_u32_le(9)
+	var e=GrEventRow(tick: 77, player: 9, kind: tag, text_at: 0, text_len: 0, data_at: 0, data_len: 0, a: row.read_u64_le(0), b: row.read_u64_le(8), slot: 1, x: 0xfffffff5, y: 12, width: 13, height: 14, view: 15, phase: 2, ray: as_u32(row[16]), ox: 0xffffffeb, oy: 22, oz: 23, dx: 24, dy: 25, dz: 0xffffffe6)
+	var dst: FixedArray[u8, 66]=fixed_new()
+	let n=gr_pack_event(edit dst: dst.as_mut_slice(), e:, label: b"xy", blob: b"\xff\x01")
+	if n!=expected.len or base_compare(a: dst.as_slice().take(n), b: expected)!=0: return false
+	if gr_pack_event(edit dst: dst.as_mut_slice().take_mut(n-1), e:, label: b"xy", blob: b"\xff\x01")!=GD_NONE: return false
+	if tag==3:
+		e.kind=7
+		let m=gr_pack_event(edit dst: dst.as_mut_slice(), e:, label: b"", blob: b"")
+		if m!=n+4 or dst.as_slice().read_u32_le(9)!=7 or dst.as_slice().read_u32_le(13)!=1: return false
+		if base_compare(a: dst.as_slice().take(m).tail(17), b: expected.tail(13))!=0: return false
+	e.kind=8
+	return gr_pack_event(edit dst: dst.as_mut_slice(), e:, label: b"", blob: b"")==GD_NONE
+
+fn gr_check_inspection(row: Slice[u8]) -> bool:
+	var rows: FixedArray[u32, 96]=fixed_new()
+	var nodes: FixedArray[u64, 256]=fixed_new()
+	var scratch: FixedArray[u8, 256]=fixed_new()
+	var reason: FixedArray[u8, 192]=fixed_new()
+	let count=row.read_u32_le(9)
+	let src=row.tail(13+count)
+	let p=gr_saved(src:, capsule: false, delivery: true, contacts: false, edit rows: rows.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit reason: reason.as_mut_slice())
+	if row[0]==0: return p.code!=0
+	if not gr_inspection_edges(src:): return false
+	if p.code!=0 or p.tick!=row.read_u64_le(1) or p.detail!=as_u64(count): return false
+	if base_compare(a: src.tail(p.args).take(count), b: row.tail(13).take(count))!=0: return false
+	let small=gr_saved(src:, capsule: true, delivery: false, contacts: false, edit rows: rows.as_mut_slice(), edit nodes: nodes.as_mut_slice().take_mut(1), edit scratch: scratch.as_mut_slice(), edit reason: reason.as_mut_slice())
+	return small.code==13 and small.detail==2
+
+fn gr_check_block(row: Slice[u8]) -> bool:
+	let tagged=row[0]!=0
+	let tag=as_u32(row.read_u16_le(1))
+	let size=as_u32(row[3])
+	let data=row.tail(4).take(size)
+	let expected=row.tail(4+size)
+	var outbuf: FixedArray[u8, 8]=fixed_new()
+	let n=gr_block(edit dst: outbuf.as_mut_slice(), tagged:, tag:, data:)
+	if n!=expected.len or base_compare(a: outbuf.as_slice().take(n), b: expected)!=0: return false
+	return gr_block(edit dst: outbuf.as_mut_slice().take_mut(n-1), tagged:, tag:, data:)==GD_NONE
+
+fn gr_check_line_state(row: Slice[u8]) -> bool:
+	let plan=GrLine(code: 0, tag: as_u32(row[0]), required: 1, format: as_u32(row[1]), body: 0, value: 7)
+	let state=GrTextCursor(tick: 9, active: as_u32(row[2]), shape: 1)
+	let r=gr_text_update(state:, plan:)
+	if r.tick!=as_u64(row[3]) or r.active!=as_u32(row[4]) or r.shape!=as_u32(row[5]): return false
+	var dst: FixedArray[u8, 2]=fixed_new()
+	dst[0]=9
+	if gr_finish_line(edit dst: dst.as_mut_slice(), size: 1)!=2 or dst[0]!=9 or dst[1]!=10: return false
+	if gr_finish_line(edit dst: dst.as_mut_slice(), size: 2)!=GD_NONE: return false
+	let expected: u64=4294967316
+	if gr_part_size(used: 4294967295, payload: 14)!=expected: return false
+	if gr_hex_size(chars: 0)!=0 or gr_hex_size(chars: 3)!=1 or gr_hex_size(chars: 4)!=2: return false
+	if gr_text_frame_size(written: 4294967295)!=expected-9: return false
+	if gr_after_event(end: 4294967295)!=expected-18: return false
+	return gr_event_offset(used: 4294967295, written: 2)==expected

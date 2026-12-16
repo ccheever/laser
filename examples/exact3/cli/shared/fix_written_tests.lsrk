@@ -1,0 +1,33 @@
+from "fix_written.lsrk" import XcliFixWritten, xcli_fix_written_start, xcli_fix_written_save, xcli_fix_written_count
+
+pub fn test_written_extent() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,14]=fixed_new()
+	var w=xcli_fix_written_start(at: 2)
+	if w.end!=2 or w.revision!=2 or w.low!=0 or w.high!=0: return false
+	for n in 2..<10:
+		if xcli_fix_written_save(edit w:,revision: b"new",bytes: 4294967298,edit dst: dst.as_mut_slice().take_mut(n))!=(n==9): return false
+		if n<9 and (w.end!=2 or w.revision!=2 or w.high!=0 or dst[2]!=0): return false
+	if w.end!=9 or w.revision!=2 or w.low!=2 or w.high!=1 or xcli_fix_written_count(w:)!=4294967298: return false
+	if not dst.as_slice().eq_at(2,b"\x03\x00\x00\x00new"): return false
+	if xcli_fix_written_save(edit w:,revision: b"",bytes: 0,edit dst: dst.as_mut_slice().take_mut(9)): return false
+	if w.end!=9 or w.revision!=2 or w.low!=2 or w.high!=1: return false
+	if not xcli_fix_written_save(edit w:,revision: b"",bytes: 0,edit dst: dst.as_mut_slice().take_mut(13)): return false
+	return w.end==13 and w.revision==9 and w.low==0 and w.high==0 and dst[13]==0 and dst.as_slice().read_u32_le(9)==0
+
+pub fn test_written_bits() -> bool:
+	facets fuel
+	var data: FixedArray[u8,4]=fixed_new()
+	var bits: u64=1
+	for i in 0..<64:
+		var w=xcli_fix_written_start(at: 0)
+		if not xcli_fix_written_save(edit w:,revision: b"",bytes: bits,edit dst: data.as_mut_slice()): return false
+		if xcli_fix_written_count(w:)!=bits: return false
+		if i<32 and w.high!=0: return false
+		if i>=32 and w.low!=0: return false
+		if i<63: bits=bits<<1
+	return true
+
+@export_abi
+pub fn xcli_test_written() -> bool:
+	return test_written_extent() and test_written_bits()

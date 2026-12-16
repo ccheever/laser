@@ -1,0 +1,6 @@
+parenthesisExit	(t.kind==41 or t.kind==93 or t.kind==125): depth-=1	(t.kind==41 and t.kind==93 or t.kind==125): depth-=1
+bracketExit	(t.kind==41 or t.kind==93 or t.kind==125): depth-=1	(t.kind==41 or t.kind==93 and t.kind==125): depth-=1
+closer0	t.kind==262 or t.kind==41 or t.kind==93 or t.kind==125	t.kind==262 and t.kind==41 or t.kind==93 or t.kind==125
+closer1	t.kind==262 or t.kind==41 or t.kind==93 or t.kind==125	t.kind==262 or t.kind==41 and t.kind==93 or t.kind==125
+closer2	t.kind==262 or t.kind==41 or t.kind==93 or t.kind==125	t.kind==262 or t.kind==41 or t.kind==93 and t.kind==125
+repeatGrowth	a[0]>=as_u64(size) or a[1]>a[0]	a[0]>=as_u64(size) and a[1]>a[0]

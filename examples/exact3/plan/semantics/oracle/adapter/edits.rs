@@ -3,13 +3,22 @@ use plan_semantics_k::ffi as k;
 include!("projection.rs");
 include!("ranges.rs");
 
-fn text(p: &Plan) -> Vec<u8> {
-    let mut v = Vec::new();
+fn append_text(p: &Plan, v: &mut Vec<u8>) {
     for s in p.strings.iter() {
         v.extend((u32::try_from(s.len()).unwrap()).to_le_bytes());
         v.extend(s.as_bytes());
     }
+}
+fn text(p: &Plan) -> Vec<u8> {
+    let mut v = Vec::new();
+    append_text(p, &mut v);
     v
+}
+fn projected(p: &Plan) -> (Vec<u8>, u32) {
+    let mut v = sem_rows(p);
+    let split = u32::try_from(v.len()).unwrap();
+    append_text(p, &mut v);
+    (v, split)
 }
 pub(super) fn data(p: &mut Plan, sources: &[ResourceSource], all: bool) {
     let spans = byte_ranges(p);
@@ -86,9 +95,15 @@ pub(super) fn named(p: &Plan, op: u32, name: &str) -> usize {
     lookup(p, op, name, &[], 0, 0, 0, &mut [], &mut []) as usize
 }
 
+pub(super) fn view(p: &Plan, tag: &str) -> usize {
+    let (data, split) = projected(p);
+    k::plan_semantics_catalog(&data, split, tag.as_bytes(), false, &mut []).unwrap() as usize
+}
+
 pub(super) fn packages(p: &Plan) -> BTreeMap<&str, &str> {
     let mut ids = vec![0; p.modules.len() + p.views.len() + p.module_events.len()];
-    let n = lookup(p, 10, "", &[], 0, 0, 0, &mut ids, &mut []);
+    let (data, split) = projected(p);
+    let n = k::plan_semantics_catalog(&data, split, &[], true, &mut ids).unwrap();
     ids[..n as usize]
         .iter()
         .map(|v| (p.str(StrId(*v as u32)), p.str(StrId((v >> 32) as u32))))
@@ -103,7 +118,7 @@ pub(super) fn edit(
     interface: (&str, &str),
     binds: &[&str],
     agent: &str,
-) -> [u32; 12] {
+) {
     let mut raw = Vec::new();
     let mut ends = Vec::new();
     for s in binds {
@@ -113,10 +128,11 @@ pub(super) fn edit(
     let mut scratch = vec![0; raw.len() + ends.len()];
     let mut output =
         vec![0; scratch.len() + name.len() + interface.0.len() + interface.1.len() + agent.len()];
-    let mut r = [0; 12];
-    let n = k::plan_semantics_edit(
-        &sem_rows(p),
-        &text(p),
+    let mut r = [0; 14];
+    let (data, split) = projected(p);
+    let n = k::plan_semantics_apply(
+        &data,
+        split,
         name.as_bytes(),
         interface.0.as_bytes(),
         interface.1.as_bytes(),
@@ -135,10 +151,33 @@ pub(super) fn edit(
         p.strings
             .push(core::str::from_utf8(&output[pair[0] as usize..pair[1] as usize]).unwrap());
     }
-    if op >= 3 {
-        assert_eq!(r[1], 0, "invalid edit index");
+    // Only the Rust representation is written here. The K result
+    // supplies the operation, index, row fields and suffix boundaries.
+    let at = r[13] as usize;
+    match r[12] {
+        0 => panic!("invalid edit index"),
+        1 => {
+            assert_eq!(p.hatches.len(), at);
+            p.hatches.push(HatchesRow {
+                word: StrId(r[0]),
+                platforms: u16::try_from(r[1]).unwrap(),
+            });
+        }
+        2 => {
+            assert_eq!(p.views.len(), at);
+            p.views.push(ViewsRow {
+                tag: StrId(r[0]),
+                extension: StrId(r[1]),
+                package: StrId(r[2]),
+                displayed: r[3] != 0,
+                binds: StrId(r[4]),
+                agent: StrId(r[5]),
+            });
+        }
+        3 => p.modules[at].substitute = StrId(r[0]),
+        4 => p.tools[at].face = StrId(r[0]),
+        _ => unreachable!(),
     }
-    r
 }
 pub(super) fn pages(p: &Plan, route: &RoutesRow) -> Option<Vec<String>> {
     let cap = p.data.len().min(route.pages_args.len as usize);

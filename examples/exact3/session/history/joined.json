@@ -34,7 +34,7 @@
       "types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2",
       "verdict.lsrk": "a8bbea549132e6afaa5a6cf122a0226cd826c1ebf0d16a0d7f376675249181a5"
     },
-    "sha256": "65a39be625a0b16b2e2d6ff522a2905d216ee10b0eaaf7148e26690bcc542190",
+    "sha256": "7a10cf390a6fcbb2f39d00baa502c41a8ea54c2d7f36874009f80b4273679ca6",
     "commands": [
       "$LASER verify session.lsrk --lean --target=native64 --json",
       "$LASER verify session.lsrk --lean --target=wasm32 --json",
@@ -43,19 +43,19 @@
       "node wasm.js cases.wasm"
     ],
     "native64": {
-      "approved": 3449,
-      "residual": 2310
+      "approved": 3624,
+      "residual": 2341
     },
     "wasm32": {
-      "approved": 3449,
-      "residual": 2310
+      "approved": 3624,
+      "residual": 2341
     },
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 199,
-    "wasm": 199
+    "passed": 281,
+    "wasm": 281
   }
 }

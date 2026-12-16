@@ -151,6 +151,24 @@ seeds=[
 ('first','id<=low','id<low',189),
 ('row','not door and bg_true','bg_true',190),
 ('unit','base_hex4_strict(','base_hex4(',191),
+('panic','b" in JSON "', 'b" in Json "',192),
+('panic','n>tmp.len','n>=tmp.len',192),
+('fields','return 64+slot','return 63+slot',193),
+('fields','(seen|bit)','(seen&bit)',193),
+('fields','return 16+slot','return 17+slot',194),
+('fields','return 32+slot','return 33+slot',194),
+('fields','ordinal==as_u64(slot)','as_u32(ordinal)==slot',194),
+('fields','return 9','return 8',194),
+('codec','shape==1','shape==2',193),
+('history','i: 5','i: 4',195),
+('history','rows+=1','rows+=2',195),
+('history','not lend','lend',195),
+('codec','action==9','action==8',196),
+('codec','return action&255','return action',196),
+('codec','shape==6','shape==7',196),
+('codec','shape==8','shape==7',196),
+('update','n>tmp.len','false',197),
+('update','n>tmp.len','n>=tmp.len',197),
 ]
 
 def mutation_group(src,tests,start,end):
@@ -185,13 +203,12 @@ def mutation_group(src,tests,start,end):
 
 def check_mutations(src,tests,tmp,laser,run):
     refused=[]
-    for i in range(0,len(seeds),16):
-        end=min(i+16,len(seeds))
+    for i in range(0,len(seeds),64):
+        end=min(i+64,len(seeds))
         name=f'seed{i}'
         (tmp/(name+'.lsrk')).write_text(mutation_group(src,tests,i,end))
-        result=run(name,[laser,'test',name+'.lsrk'],False)
-        hits=set(map(int,re.findall(r'FAIL test_mutation_(\d+):',result)))
-        if hits!=set(range(i,end)):
-            raise RuntimeError(f'survived: {set(range(i,end))-hits}\n{result[-500:]}')
-        refused.extend(sorted(hits))
+        from test_report import verify_tests
+        names=verify_tests(run,laser,name,name+'.lsrk',(tmp/(name+'.lsrk')).read_text(),False)
+        assert set(names)=={f'test_mutation_{n}' for n in range(i,end)}
+        refused.extend(names)
     return len(refused)

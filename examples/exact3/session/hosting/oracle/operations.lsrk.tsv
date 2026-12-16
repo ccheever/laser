@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+operations.lsrk	10	1	or	and	refused	6	if subject.len<suffix.len or base_validate(subject)!=as_u64(subject.len): return SES_HOST_NONE
+operations.lsrk	19	1	query==2	true	refused	7	if query==2: return 0
+operations.lsrk	77	1	done.status==0	true	refused	7	if done.status==0:
+operations.lsrk	84	1	==	!=	refused	6	if q.op==3:
+operations.lsrk	87	1	q.op==4 and done.status!=0	false	refused	8	if q.op==4 and done.status!=0: offer.failure=4
+operations.lsrk	100	1	tag==SES_HOST_SELECTION or tag==SES_HOST_STYLED or tag==SES_HOST_INVERSE	true	refused	6	if tag==SES_HOST_SELECTION or tag==SES_HOST_STYLED or tag==SES_HOST_INVERSE: return 1
+operations.lsrk	100	1	or	and	refused	6	if tag==SES_HOST_SELECTION or tag==SES_HOST_STYLED or tag==SES_HOST_INVERSE: return 1
+operations.lsrk	112	1	tag==SES_HOST_INVERSE	true	refused	7	if tag==SES_HOST_INVERSE: return 2

@@ -1,0 +1,239 @@
+// The guard pass only locates sparse rows. The ordinary decoder checks
+// UTF-8, canonical extension order and complete tables after normalization.
+const PLAN_COLLECTION_EACH: u8=255
+const PLAN_COLLECTION_ORDINARY_EACH: u8=2
+const PLAN_COLLECTION_LIST: u8=4
+
+fn plan_collection_body_extensions(edit r: PlanReader, data: Slice[u8]) -> PlanError:
+	facets no_gc, fuel
+	let low=plan_reader_u64(edit r:, data:)
+	let high=plan_reader_u64(edit r:, data:)
+	if plan_sticky_failed(r): return r.error
+	let required=PlanMask(low:, high:)
+	let base=plan_schema_base_mask()
+	for id in 0..<128:
+		if plan_mask_has(mask: required, id:) and not plan_mask_has(mask: base, id:): return plan_codec_unadmitted(id)
+	let n=as_u32(plan_reader_u8(edit r:, data:))
+	if plan_sticky_failed(r): return r.error
+	if n==0 or n>128: return plan_error(tag: PLAN_BAD_COUNT, x: as_u64(n), y: 0)
+	for i in 0..<n:
+		let id=as_u32(plan_reader_u8(edit r:, data:))
+		let actual=plan_reader_u64(edit r:, data:)
+		if plan_sticky_failed(r): return r.error
+		if id>=PLAN_TABLE_COUNT or not plan_mask_has(mask: base, id:): return plan_codec_unadmitted(id)
+		let expected=plan_codec_table_digest(id)
+		if expected!=actual:
+			var e=plan_error(tag: PLAN_TABLE_DIGEST_MISMATCH, x: expected, y: actual)
+			e.table=id
+			return e
+	return r.error
+
+fn plan_collection_body_skip(edit r: PlanReader, data: Slice[u8]) -> u32:
+	facets no_gc
+	let n=plan_reader_count(edit r:, data:)
+	let span=plan_reader_bytes(edit r:, data:, n: as_u64(n))
+	return span.len
+
+fn plan_collection_body_header(edit r: PlanReader, data: Slice[u8], edit slots: Slice[u32], edit code_len: u32) -> PlanError:
+	facets no_gc, fuel
+	let magic=plan_reader_bytes(edit r:, data:, n: 4)
+	if plan_sticky_failed(r): return r.error
+	if not data.eq_at(magic.offset,PLAN_MAGIC): return plan_error(tag: PLAN_BAD_MAGIC, x: 0, y: 0)
+	let version=plan_reader_u32(edit r:, data:)
+	if plan_sticky_failed(r): return r.error
+	if version!=PLAN_FORMAT_VERSION: return plan_error(tag: PLAN_UNSUPPORTED_VERSION, x: as_u64(version), y: 0)
+	let digest=plan_reader_u64(edit r:, data:)
+	if plan_sticky_failed(r): return r.error
+	if digest!=PLAN_FORMAT_DIGEST: return plan_error(tag: PLAN_FORMAT_DIGEST_MISMATCH, x: PLAN_FORMAT_DIGEST, y: digest)
+	let _=plan_reader_bytes(edit r:, data:, n: 8)
+	let app=plan_collection_body_skip(edit r:, data:)
+	let mask=plan_reader_u8(edit r:, data:)
+	if plan_sticky_failed(r): return r.error
+	// All eight bits are assigned. The first three hold slot IDs.
+	for i in 0..<3:
+		slots[i]=PLAN_NONE
+		if (as_u32(mask)&(1<<i))!=0: slots[i]=plan_reader_u32(edit r:, data:)
+	if (mask&8)!=0:
+		let entry=plan_collection_body_skip(edit r:, data:)
+	if (mask&16)!=0:
+		let surface=plan_collection_body_skip(edit r:, data:)
+	if (mask&32)!=0:
+		let refresh=plan_reader_u32(edit r:, data:)
+	if plan_sticky_failed(r): return r.error
+	if (mask&PLAN_HEADER_EXT_FEATURES)!=0:
+		let e=plan_collection_body_extensions(edit r:, data:)
+		if e.tag!=PLAN_OK: return e
+	if (mask&PLAN_HEADER_COMPILER_IDENTITY)!=0:
+		let identity=plan_reader_bytes(edit r:, data:, n: 8)
+	let pools=plan_reader_u8(edit r:, data:)
+	if plan_sticky_failed(r): return r.error
+	if pools>7: return plan_codec_bad(table: PLAN_NONE, row: 0, field: 9)
+	if (pools&1)!=0:
+		let count=plan_reader_count(edit r:, data:)
+		for i in 0..<count:
+			let size=plan_collection_body_skip(edit r:, data:)
+			if plan_sticky_failed(r): return r.error
+	code_len=0
+	if (pools&2)!=0: code_len=plan_collection_body_skip(edit r:, data:)
+	if (pools&4)!=0:
+		let bytes=plan_collection_body_skip(edit r:, data:)
+	return r.error
+
+// Decode all directory entries, then stop after the nodes table.
+// The private descriptors are loans checked against the entire body.
+fn plan_collection_body_read(data: Slice[u8], edit tables: Arena[PlanTable], edit slots: Slice[u32], edit code_len: u32) -> PlanError:
+	facets no_gc, fuel
+	var r=plan_sticky_new(plan_reader_new())
+	let e=plan_collection_body_header(edit r:, data:, edit slots:, edit code_len:)
+	if e.tag!=PLAN_OK: return e
+	let n=as_u32(plan_reader_u8(edit r:, data:))
+	if plan_sticky_failed(r): return r.error
+	if n>128: return plan_error(tag: PLAN_BAD_COUNT, x: as_u64(n), y: 0)
+	var counts: FixedArray[u32,128]=fixed_new()
+	var prev: u32=0
+	let mask=plan_schema_base_mask()
+	for i in 0..<n:
+		let word=plan_reader_u32(edit r:, data:)
+		if plan_sticky_failed(r): return r.error
+		let id=word>>24
+		let count=word&PLAN_MAX_TABLE_ROWS
+		if id>=PLAN_TABLE_COUNT: return plan_codec_unadmitted(id)
+		if count==0: return plan_error(tag: PLAN_BAD_COUNT, x: 0, y: 0)
+		if i!=0 and id<=prev: return plan_codec_bad(table: PLAN_CODEC_DIRECTORY, row: id, field: 0)
+		if not plan_mask_has(mask:, id:): return plan_codec_unadmitted(id)
+		prev=id
+		counts[id]=count
+	for id in 0..<PLAN_TABLE_NODES+1:
+		let fields=plan_codec_fields(id)
+		var width: u32=0
+		for j in 0..<fields.len:
+			width+=plan_schema_width(as_u32(PLAN_CODEC_LAYOUT[fields.start+j*2]))
+		let rows=counts[id]
+		let source=plan_reader_bytes(edit r:, data:, n: as_u64(rows)*as_u64(width))
+		if plan_sticky_failed(r): return r.error
+		let t=PlanTable(first: 0, rows:, width: fields.len, lent: true, source:, wire_size: width)
+		if not tables.push(t): return plan_error(tag: PLAN_CAPACITY, x: as_u64(PLAN_TABLE_NODES+1), y: as_u64(id))
+	return r.error
+
+fn plan_collection_body_key(fields, types: PlanTable, cells: Arena[u64], data: Slice[u8], range: PlanRange, id: u32, numeric: bool) -> bool:
+	facets no_gc, fuel
+	if id<range.start or id-range.start>=range.len or id>=fields.rows: return false
+	let ty=plan_fields_read(t: fields, cells:, data:, id:).ty
+	if ty>=types.rows: return false
+	let row=plan_types_read(t: types, cells:, data:, id: ty)
+	return row.fields.len==0 and (row.kind.wire==2 or (numeric and row.kind.wire==0))
+
+fn plan_collection_body_root(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> bool:
+	facets no_gc, fuel
+	if id>=t.rows: return false
+	return plan_slots_read(t:, cells:, data:, id:).owner==PLAN_NONE
+
+// Reserve a map entry per possible slot, with a second empty bucket
+// per entry. Metadata is the absolute site index, PLAN_NONE for the
+// three status slots. A repeated pair must keep the same operation.
+fn plan_collection_body_space(d: PlanDeclaration) -> u32:
+	facets no_gc
+	return 12+8*d.sites.rows.len
+
+fn plan_collection_body_named(edit map: Slice[u64], id: u32) -> bool:
+	facets no_gc, fuel
+	let old=base_map64(edit slots: map, key: as_u64(id), op: 0, value: 0)
+	return (old>>32)==1 and as_u32(old)!=PLAN_NONE
+
+fn plan_collection_body_status(data: Slice[u8], d: PlanDeclaration, sites: Arena[PlanWriteSite], edit work: Arena[u64], tables: Arena[PlanTable], cells: Arena[u64], header: Slice[u32], code_len: u32, edit map: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<map.len: map[i]=0
+	let slots=tables.at(PLAN_TABLE_SLOTS)
+	for i in 0..<3:
+		var id=d.pending
+		if i==1: id=d.current
+		if i==2: id=d.failure
+		if not plan_collection_body_root(t: slots, cells:, data:, id:): return PLAN_REFUSE_STATUS
+		let old=base_map64(edit slots: map, key: as_u64(id), op: 1, value: PLAN_NONE)
+		if (old>>32)!=2: return PLAN_REFUSE_STATUS
+	let actions=tables.at(PLAN_TABLE_ACTIONS)
+	let span=plan_write_sites_access(sites: d.sites, edit work:)
+	if span.start>sites.len or span.len>sites.len-span.start: return PLAN_REFUSE_ACTION
+	var named=false
+	for i in 0..<span.len:
+		let index=span.start+i
+		let site=sites.at(index)
+		if site.action>=actions.rows: return PLAN_REFUSE_ACTION
+		let action=plan_actions_read(t: actions, cells:, data:, id: site.action)
+		if site.statement_offset>=action.body.len: return PLAN_REFUSE_STATEMENT
+		let arg=site.argument
+		if arg.len==0 or arg.offset>code_len or arg.len>code_len-arg.offset: return PLAN_REFUSE_ARGUMENT
+		if site.result==PLAN_NONE and site.pending==PLAN_NONE: continue
+		if site.result==PLAN_NONE or site.pending==PLAN_NONE or site.result==site.pending: return PLAN_REFUSE_RESULT
+		named=true
+		for j in 0..<2:
+			var id=site.result
+			if j==1: id=site.pending
+			if not plan_collection_body_root(t: slots, cells:, data:, id:): return PLAN_REFUSE_RESULT
+			let old=base_map64(edit slots: map, key: as_u64(id), op: 1, value: index)
+			if (old>>32)==1:
+				if as_u32(old)==PLAN_NONE: return PLAN_REFUSE_RESULT
+				let seen=sites.at(as_u32(old))
+				if seen.pending!=site.pending or seen.result!=site.result or seen.operation!=site.operation: return PLAN_REFUSE_RESULT
+			else if (old>>32)!=2: return PLAN_REFUSE_RESULT
+	if named:
+		for i in 0..<header.len:
+			if plan_collection_body_named(edit map:, id: header[i]): return PLAN_REFUSE_RESULT
+		let mutations=tables.at(PLAN_TABLE_MUTATIONS)
+		for i in 0..<mutations.rows:
+			let row=plan_mutations_read(t: mutations, cells:, data:, id: i)
+			if plan_collection_body_named(edit map:, id: row.slot): return PLAN_REFUSE_RESULT
+		let writes=tables.at(PLAN_TABLE_WRITES)
+		for i in 0..<writes.rows:
+			let row=plan_writes_read(t: writes, cells:, data:, id: i)
+			if plan_collection_body_named(edit map:, id: row.slot): return PLAN_REFUSE_RESULT
+	return 0
+
+fn plan_collection_body_shape(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], d: PlanDeclaration, parts: Arena[PlanServedPart], texts: Arena[PlanText], source: Slice[u8], extended, projected: bool) -> u32:
+	facets no_gc, fuel
+	let types=tables.at(PLAN_TABLE_TYPES)
+	let fields=tables.at(PLAN_TABLE_FIELDS)
+	if d.shape>=types.rows: return PLAN_REFUSE_SHAPE
+	let shape=plan_types_read(t: types, cells:, data:, id: d.shape)
+	if shape.kind.wire!=6: return PLAN_REFUSE_SHAPE
+	let range=shape.fields
+	let numeric=d.served!=PLAN_NONE
+	if not plan_collection_body_key(fields:, types:, cells:, data:, range:, id: d.key, numeric:): return PLAN_REFUSE_KEY
+	if extended and plan_declaration_has_composite_key(d:, parts:):
+		let other=parts.at(d.served).second_key
+		if other==d.key or not plan_collection_body_key(fields:, types:, cells:, data:, range:, id: other, numeric:): return PLAN_REFUSE_KEY
+	if projected:
+		let order=plan_declaration_projected_order(d:, data: source)
+		if order!=PLAN_COLLECTION_NO_ORDER:
+			let id=as_u32(order)
+			if not plan_collection_body_key(fields:, types:, cells:, data:, range:, id:, numeric: true): return PLAN_REFUSE_ORDER
+			let i=id-range.start
+			if i>=d.entities.len or texts.at(d.entities.start+i).len!=0: return PLAN_REFUSE_ORDER
+	return 0
+
+fn plan_collection_body_check(data, source: Slice[u8], d: PlanDeclaration, sites: Arena[PlanWriteSite], edit work: Arena[u64], parts: Arena[PlanServedPart], texts: Arena[PlanText], extended, projected: bool, expected: u8, edit scratch: Slice[u64], edit at: u32) -> PlanCollectionError:
+	facets no_gc, fuel
+	var header: FixedArray[u32,3]=fixed_new()
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var code_len: u32=0
+	let read=plan_collection_body_read(data:, edit tables:, edit slots: header.as_mut_slice(), edit code_len:)
+	if read.tag!=0: return plan_collection_format(read)
+	let name=d.name
+	let shape=plan_collection_body_shape(tables:, cells:, data:, d:, parts:, texts:, source:, extended:, projected:)
+	if shape!=0: return plan_collection_status(name:, reason: shape)
+	let regions=tables.at(PLAN_TABLE_REGIONS)
+	let nodes=tables.at(PLAN_TABLE_NODES)
+	if d.region>=regions.rows: return plan_collection_status(name:, reason: PLAN_REFUSE_REGION)
+	let region=plan_regions_read(t: regions, cells:, data:, id: d.region)
+	let kind=region.kind.wire
+	if (kind!=PLAN_COLLECTION_ORDINARY_EACH and kind!=PLAN_COLLECTION_EACH) or region.parent>=nodes.rows:
+		return plan_collection_status(name:, reason: PLAN_REFUSE_REGION)
+	let parent=plan_nodes_read(t: nodes, cells:, data:, id: region.parent)
+	if parent.node_type!=PLAN_COLLECTION_LIST: return plan_collection_status(name:, reason: PLAN_REFUSE_REGION)
+	if kind!=expected: return plan_collection_status(name:, reason: PLAN_REFUSE_BODY_GUARD)
+	let need=plan_collection_body_space(d)
+	if need>scratch.len: return plan_collection_format(plan_error(tag: PLAN_CAPACITY, x: as_u64(need), y: as_u64(scratch.len)))
+	let reason=plan_collection_body_status(data:, d:, sites:, edit work:, tables:, cells:, header: header.as_slice(), code_len:, edit map: scratch.take_mut(need))
+	if reason==0: at=regions.source.offset+d.region*regions.wire_size
+	return plan_collection_status(name:, reason:)

@@ -4,7 +4,7 @@ Draft under LLP 0042. The K build controller owns selection, worker specializati
 
 The baseline is 2,000 pairs of worker declarations and aliases per sample. Each call returns two owned strings. Columns in evidence give optimized Rust, K through the driver and a second Rust run, in nanoseconds. Alternate the first timed implementation and require the whole observed ratio range below one before considering a change. Each short-prefix K result starts with 256 bytes and may require a second fill. The byte loop and repeated allocation merit profiling. The observed median is slower. Retain shipping Rust. No new language feature is proposed. No independent reviews were permitted for this lane.
 
-The carrier's initial lossy conversion mutation run stopped advancing in two copies. The repeat uses a bounded Wasm invocation. Base 006 supplies scalar decoding. The generator checks one million byte slices against Rust UTF-8, lossy conversion, method admission and header packing. It covers control bytes, short fragments and valid non-ASCII input. The K loop uses a second pass if replacement expands the output beyond its first loan. A separate fixture covers live sessions and launch requests. Callback races are untested.
+The carrier's initial lossy conversion mutation run stopped advancing in two copies. The repeat uses a bounded Wasm invocation. Base 007 supplies scalar decoding. The generator checks one million byte slices against Rust UTF-8, lossy conversion, method admission and header packing. It covers control bytes, short fragments and valid non-ASCII input. The K loop uses a second pass if replacement expands the output beyond its first loan. A separate fixture covers live sessions and launch requests. Callback races are untested.
 
 The inputs package uses a path include. Its captured configuration omits the standalone poll and delivery exports. The check runs its enabled library cases and also boots real sessions using its request fixture. It checks the six state queries, byte loans, independent debug allocation and the foreign, accepted and consumed sequence. Rust still projects the nested JSON values with serde. The debug file contains no Rust test cases. Its status tracks implementation coverage.
 
@@ -16,8 +16,18 @@ Argument spans and path bases now come from K. Above 8,192 bytes K writes the te
 
 The poll shim consumes the original loader vectors directly. The exported C ABI takes runtime callbacks. K accepts a private function parameter with a concrete target, which does not represent this ABI. K determines when each callback fires. at_window chooses the binding path. The direct worker case and window edges, short writes and individual omissions have separate tests.
 
+## Update 7
+
+AtBody holds a u64 cursor. K selects each loan size and copies bytes into the final response allocation. The carrier exercise compares real calls one byte below the window, at the window and one byte beyond it. The generated probe checks a million byte inputs. The first sweep missed a shifted threshold. The replay now covers 1,048,577 explicitly. The three other threshold changes give identical lengths at equality. The ABI must still transfer an actual Box<Reply>. Both apple/inputs/worker_carrier.rs and apple/inputs/captured.rs recover it with Box::from_raw. Replacing it with a private K handle would invalidate their casts. The callback targets and contexts arrive from outside K.
+
+The debug projection now lends raw request bytes to at_debug_body. K writes every decimal digit using unmodified base 007 radix. The independent oracle compares the same million arrays with serde_json separately under the transport and inputs dependency graphs. The live callback still compares the complete object with the original Rust expression and fails when the body writer is omitted. The remaining typed JSON values and ownership split keep this row partial.
+
+## Registry alias
+
+The five lines of lib.rs select the external FixedRegistry type, declare the carrier module and reexport it. No local Rust algorithm remains there. The registry shared by the inputs consumer still has Rust type identity. The compiler rejects the Rust path at the import with `expected a sibling .lsrk or .ts filename`. A separate numeric K record would have a different type. Keep the alias in Rust and the dispatch in at_link.
+
 ## Measured baseline
 
-On macOS arm64 with Laser 335a4d45, 33 tests passed in each of four executions. The 15 paired K/Rust ratios had median 7.15 and range 0.31 to 9.28. The Rust repeat divided by the first Rust sample ranged from 0.04 to 1.07. These are extrema on a shared machine. They do not establish parity. Keep shipping Rust.
+With Laser 3214567e on macOS arm64, 35 cases passed per execution on O3, sanitizer, Pilot and Wasm. In 15 paired samples the median K/Rust ratio was 7.23, ranging from 2.78 to 9.64. The Rust repeat divided by the first Rust sample ranged from 0.65 to 1.92. These are observed extrema on a shared machine. Parity remains unproven. Keep shipping Rust.
 
-Peak test process RSS in MiB, including fixtures and linked code, was 24.92 stock and 25.02 mixed for the inputs suite. The mixed integration binaries include observation code. Integrated latency and marginal allocation costs remain unmeasured.
+Peak test process RSS in MiB was 24.73 stock and 24.72 mixed for inputs. This includes fixtures and linked code. Mixed binaries include observation code. Integrated latency and marginal allocation costs remain unmeasured.

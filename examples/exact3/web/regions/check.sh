@@ -20,7 +20,7 @@ if [[ ${1:-} == combined ]]; then
     PYTHONPATH=oracle exec python3 -B - <<'PYJOIN'
 import csv,json,join,os
 from pathlib import Path
-wanted={"embed","chunks","sanitize","pages","routing","regions"}
+wanted={"embed","chunks","sanitize","pages","routing","events","controls","hooks","active","regions"}
 groups=[r["group"] for r in csv.DictReader(open("GROUPS.tsv"),delimiter="\t") if r["group"] in wanted]
 assert set(groups)==wanted
 log={"groups":groups}

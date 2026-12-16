@@ -1,0 +1,42 @@
+pub fn test_admission_dispatch_slot() -> bool:
+	facets fuel
+	var q: FixedArray[u64,40]=fixed_new()
+	q[1]=1
+	q[2]=1
+	q[4]=3
+	q[5]=128
+	q[6]=2
+	// An unrelated slot and a nonbuffer cannot satisfy slot 3.
+	q[7]=4
+	q[8]=1
+	q[9]=256
+	q[10]=3
+	q[12]=512
+	if gv_admission_dispatch(edit q: q.as_mut_slice())!=29: return false
+	q[0]=0
+	q[1]=1
+	q[2]=1
+	q[4]=3
+	q[5]=128
+	q[6]=2
+	q[7]=4
+	q[8]=1
+	q[9]=64
+	q[10]=3
+	q[11]=1
+	q[12]=128
+	q[2]=3
+	q[13]=0
+	q[14]=4
+	q[15]=64
+	q[16]=1
+	q[17]=3
+	q[18]=256
+	q[19]=1
+	q[20]=3
+	q[21]=1
+	q[22]=256
+	if gv_admission_dispatch(edit q: q.as_mut_slice())!=0 or q[0]!=1: return false
+	q[0]=0
+	q[22]=255
+	return gv_admission_dispatch(edit q: q.as_mut_slice())==29

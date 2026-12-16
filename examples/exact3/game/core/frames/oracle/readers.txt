@@ -1,4 +1,14 @@
+discovery 1000 false 1 2 1
+discovery 1000 true 1 4 1
+discovery 8000 false 1 16 1
+discovery 8000 true 1 32 1
 1000 false true true
 1000 true false false
 64000 false true true
 64000 true false false
+members 8000 0 10 true
+members 8000 1 10 false
+members 8000 2 8010 false
+members 64000 0 10 true
+members 64000 1 10 false
+members 64000 2 64010 false

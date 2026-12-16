@@ -31,7 +31,10 @@ pub fn ss_decode(text:Slice[u8],edit tmp:Slice[u8],edit dst:Slice[u8]) -> u32:
 	let raw=tmp.take(n)
 	var pos:u32=0
 	i=0
-	while i<n:
+	// One iteration consumes at least one byte. Keep that bound explicit
+	// even on the incomplete tail where the scalar width is zero.
+	for step in 0..<n:
+		if i>=n: break
 		let scalar=base_scalar(s:raw,at:i)
 		let end=as_u32(scalar>>32)
 		if as_u32(scalar)==SS_BAD:

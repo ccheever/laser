@@ -1,0 +1,26 @@
+from "calculations.lsrk" import LaCalculationStore, LaCalcBits, LaCalcInstruction, la_calcs_new, la_calcs_linear, la_calcs_pop, la_calcs_encode
+
+// Only the writable suffix crosses this call. Prefix IDs are absolute
+// and remain stable across relocation of the backing vector.
+@export_abi
+pub fn la_txn_install_calc(count: u32, compare,strict,linear: bool, program: Slice[LaCalcInstruction], edit rows: Slice[u32]) -> u64:
+	facets fuel
+	if program.len==0 or program.len>64: return 1
+	var store=la_calcs_new(0)
+	store.compare=compare
+	let space=0xffffffff-count
+	var room=rows.len/7
+	if room>space: room=space
+	if linear:
+		if program.len!=1 or program[0].code!=0: return 1
+		if la_calcs_linear(edit store:, edit rows: rows.take_mut(room*7), session: 0, value: program[0].literal, intern: false)!=0: return 3
+	else:
+		let result=la_calcs_install(edit store:, edit rows: rows.take_mut(room*7), session: 0, program:, length: strict)
+		if result.error!=0: return as_u64(result.error)
+	return (as_u64(count+store.count)<<32)|(as_u64(store.compare)<<8)
+
+@export_abi
+pub fn la_txn_pop_calc(count,checkpoint: u32, compare: bool) -> u32:
+	var store=LaCalculationStore(session: 0, count:, compare:)
+	if not la_calcs_pop(edit store:, session: 0, checkpoint:): return 0xffffffff
+	return store.count

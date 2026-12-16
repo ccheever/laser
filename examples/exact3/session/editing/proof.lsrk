@@ -1,0 +1,27 @@
+// The caller holds two syntax trees. Operations 1 through 4 request
+// parse, remove on the candidate, remove on the original, and structural
+// equality with source coordinates cleared. Zero refuses and five accepts.
+@export_abi
+pub fn ses_edit_proof(op: u32, original, candidate, literal: Slice[u8], setting, present: bool, first, end: u32) -> u32:
+	facets fuel
+	if op==0:
+		if first>end or end>original.len or first>candidate.len: return 0
+		if not candidate.eq_at(0,original.take(first)): return 0
+		let suffix=original.len-end
+		if suffix>candidate.len-first: return 0
+		if not candidate.eq_at(candidate.len-suffix,original.tail(end)): return 0
+		return 1
+	if op==1:
+		if present: return 2
+		return 0
+	if op==2:
+		if setting!=present: return 0
+		if setting:
+			if first>end or end>candidate.len or end-first!=literal.len: return 0
+			if not candidate.eq_at(first,literal): return 0
+		return 3
+	if op==3:
+		if not present and not setting: return 0
+		return 4
+	if op==4 and present: return 5
+	return 0

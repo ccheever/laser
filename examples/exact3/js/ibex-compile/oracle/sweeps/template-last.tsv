@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+template.lsrk	13	1	and	or	refused	8	while p<s.len and s[p]!=36:
+template.lsrk	14	1	s[p]<32 or s[p]==92 or s[p]==96	true	refused	8	if s[p]<32 or s[p]==92 or s[p]==96: return start
+template.lsrk	14	1	or	and	refused	8	if s[p]<32 or s[p]==92 or s[p]==96: return start
+template.lsrk	16	1	p-start>100	false	refused	6	if p-start>100: return start
+template.lsrk	22	1	or	and	refused	8	if s[i]>=128 or s[i]==13: return false
+template.lsrk	38	1	p==s.len or s[p]<48 or s[p]>57	false	refused	7	if p==s.len or s[p]<48 or s[p]>57: return JIC_EXTERNAL
+template.lsrk	38	1	or	and	refused	8	if p==s.len or s[p]<48 or s[p]>57: return JIC_EXTERNAL
+template.lsrk	38	1	>	>=	SURVIVED	8	if p==s.len or s[p]<48 or s[p]>57: return JIC_EXTERNAL
+template.lsrk	41	1	not jic_eat(s:,edit pos:p,word:b";")	false	refused	9	if not jic_eat(s:,edit pos:p,word:b";"): return JIC_EXTERNAL
+template.lsrk	41	1	not	(removed)	refused	8	if not jic_eat(s:,edit pos:p,word:b";"): return JIC_EXTERNAL
+template.lsrk	44	1	not jic_eat(s:,edit pos:p,word:b"export function ")	true	refused	7	if not jic_eat(s:,edit pos:p,word:b"export function "): return JIC_EXTERNAL
+template.lsrk	56	1	not	(removed)	refused	8	if not jic_loc(s:,stop:fnpos,pc:0,edit loc:,edit lines:lines.as_mut_slice()): return JIC_EXTERNAL
+template.lsrk	62	1	field.len==0 or field.len>100 or base_compare(a:field,b:b"__proto__")==0	true	refused	9	if field.len==0 or field.len>100 or base_compare(a:field,b:b"__proto__")==0: return JIC_EXTERNAL
+template.lsrk	62	1	field.len==0 or field.len>100 or base_compare(a:field,b:b"__proto__")==0	false	SURVIVED	9	if field.len==0 or field.len>100 or base_compare(a:field,b:b"__proto__")==0: return JIC_EXTERNAL
+template.lsrk	63	1	not jic_eat(s:,edit pos:p,word:b": string } {")	true	refused	8	if not jic_eat(s:,edit pos:p,word:b": string } {"): return JIC_EXTERNAL
+template.lsrk	65	1	not jic_eat(s:,edit pos:p,word:field)	true	refused	12	if not jic_eat(s:,edit pos:p,word:field): return JIC_EXTERNAL
+template.lsrk	65	1	not	(removed)	refused	8	if not jic_eat(s:,edit pos:p,word:field): return JIC_EXTERNAL
+template.lsrk	70	1	==	!=	refused	8	if p==from: return JIC_EXTERNAL
+template.lsrk	70	1	p==from	false	SURVIVED	9	if p==from: return JIC_EXTERNAL
+template.lsrk	78	1	and	or	refused	8	if not numeric and not jic_eat(s:,edit pos:p,word:b": string): string {"): return JIC_EXTERNAL
+template.lsrk	78	1	not numeric and not jic_eat(s:,edit pos:p,word:b": string)	false	refused	1	if not numeric and not jic_eat(s:,edit pos:p,word:b": string): string {"): return JIC_EXTERNAL
+template.lsrk	80	1	not jic_loc(s:,stop:p-cell.len,pc:6,edit loc:,edit lines:lines.as_mut_slice())	true	refused	3	if not jic_loc(s:,stop:p-cell.len,pc:6,edit loc:,edit lines:lines.as_mut_slice()): return JIC_EXTERNAL
+template.lsrk	82	1	==	!=	refused	9	if p==s.len or s[p]<49 or s[p]>57: return JIC_EXTERNAL
+template.lsrk	85	1	not	(removed)	refused	6	if not jic_eat(s:,edit pos:p,word:b";"): return JIC_EXTERNAL
+template.lsrk	85	1	not jic_eat(s:,edit pos:p,word:b";")	false	refused	8	if not jic_eat(s:,edit pos:p,word:b";"): return JIC_EXTERNAL
+template.lsrk	86	1	numeric	true	refused	8	if numeric:
+template.lsrk	87	1	not	(removed)	refused	7	if not jic_eat(s:,edit pos:p,word:b"return "): return JIC_EXTERNAL
+template.lsrk	88	1	==	!=	refused	8	if p==s.len or not jic_name(s[p]): return JIC_EXTERNAL
+template.lsrk	90	1	not	(removed)	refused	10	if not jic_eat(s:,edit pos:p,word:arg): return JIC_EXTERNAL
+template.lsrk	92	1	p==s.len or s[p]<50 or s[p]>57	true	refused	7	if p==s.len or s[p]<50 or s[p]>57: return JIC_EXTERNAL
+template.lsrk	95	1	not jic_eat(s:,edit pos:p,word:b"+ ")	false	refused	9	if not jic_eat(s:,edit pos:p,word:b"+ "): return JIC_EXTERNAL
+template.lsrk	96	1	not jic_eat(s:,edit pos:p,word:cell)	true	refused	11	if not jic_eat(s:,edit pos:p,word:cell): return JIC_EXTERNAL
+template.lsrk	98	1	!=	==	refused	7	if not jic_eat(s:,edit pos:p,word:b"}") or jic_skip(s:,start:p)!=s.len: return JIC_EXTERNAL
+template.lsrk	105	1	!=	==	refused	7	if jic_atom(key:)!=6: return JIC_EXTERNAL
+template.lsrk	106	1	not	(removed)	refused	8	if not jic_eat(s:,edit pos:p,word:b"return \x60${"): return JIC_EXTERNAL
+template.lsrk	107	1	not jic_loc(s:,stop:p-3,pc:13,edit loc:,edit lines:lines.as_mut_slice())	true	refused	8	if not jic_loc(s:,stop:p-3,pc:13,edit loc:,edit lines:lines.as_mut_slice()): return JIC_EXTERNAL
+template.lsrk	108	1	not jic_eat(s:,edit pos:p,word:cell)	true	refused	6	if not jic_eat(s:,edit pos:p,word:cell): return JIC_EXTERNAL
+template.lsrk	112	1	p==sep	true	refused	9	if p==sep: return JIC_EXTERNAL
+template.lsrk	112	1	p==sep	false	SURVIVED	9	if p==sep: return JIC_EXTERNAL
+template.lsrk	118	1	>	>=	SURVIVED	9	if diff>63: return JIC_EXTERNAL

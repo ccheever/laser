@@ -32,3 +32,51 @@ shared/input_names.lsrk	16	1	2	The private comparison result is used only for si
 shared/input_names.lsrk	17	1	2	The private comparison result is used only for sign and equality. Changing the nonzero magnitude preserves both.
 shared/input_names.lsrk	18	1	2	The private comparison result is used only for sign and equality. Changing the nonzero magnitude preserves both.
 shared/input_names.lsrk	49	>	>=	Equality already replaced the value and returned true, so the two comparisons select the same insertion point.
+shared/lock_projection.lsrk	17	16	15	The owner must supply a complete parsed tape. There is no 15-word root, since every parsed node occupies 16 words.
+shared/lock_projection.lsrk	24	8	9	Tables in the sorted tape have zero children exactly when their search tree root is null. The map updates both links and count on removal.
+shared/lock_projection.lsrk	30	<	<=	A package handle is zero or a child offset on this tape. No valid handle equals the word count, so widening the requires clause has no effect on that domain.
+shared/lock_projection.lsrk	50	<	<=	The caller renders the root or an existing child. Neither can start at the end of the parsed tape. The wider precondition leaves every such call unchanged.
+shared/root_manifest.lsrk	15	false	true	The argument is widened from u32. Bit 63 is zero, so base_digits never selects its signed negative branch.
+shared/root_manifest.lsrk	16	<	<=	base_digits starts at one digit and returns either -1 or a positive count. Zero is impossible.
+shared/root_manifest.lsrk	16	0	1	base_digits starts at one digit and returns either -1 or a positive count. Zero is impossible.
+shared/root_manifest.lsrk	19	false	true	The argument is widened from u32. Bit 63 is zero, so base_digits never selects its signed negative branch.
+shared/root_manifest.lsrk	20	<	<=	base_digits starts at one digit and returns either -1 or a positive count. Zero is impossible.
+shared/root_manifest.lsrk	20	0	1	base_digits starts at one digit and returns either -1 or a positive count. Zero is impossible.
+shared/root_manifest.lsrk	35	<	<=	A successful sorted tape includes at least the 16-word root. Parse and scratch errors are strictly negative.
+shared/root_manifest.lsrk	35	0	1	A successful sorted tape includes at least the 16-word root. Parse and scratch errors are strictly negative.
+shared/root_manifest.lsrk	42	4	5	Kind 5 is an array. base_toml_remove rejects parents above kind 4 before editing, and these three return values are intentionally ignored.
+shared/cargo_messages.lsrk	44	135	136	base_pull checks for at least 135 words. Depth is at most 127 and pushes require depth below 127, so both 7+depth and 8+depth index at most 134. The extra private word cannot be read.
+shared/device_wrapper.lsrk	58	32	33	base_sha256 accepts at least 32 output bytes, writes precisely 32 and returns 32. The private hex loop stops at that returned count, so the extra element is unobserved.
+shared/device_inventory.lsrk	20	>	>=	The surviving start test differs only at storage.len. A nonempty span then fails the length test and an empty one fails base_accept because the empty string is not JSON. An exact-fit valid object rejects the separate changed length test.
+shared/package_rows.lsrk	24	>	>=	At equality the remaining span count is zero. The independent eight-column test then refuses the same incomplete publication without changing any state.
+shared/package_plan.lsrk	23	0	1	The views and modules branches both overwrite slot with the package index from the corresponding typed reader. The initializer cannot reach the lookup.
+shared/package_target.lsrk	25	slash==1	true	When slash is zero the very next loop overwrites this byte with the first byte of ios or macos. Both names are nonempty and the full extent has already been checked. Otherwise both versions write the same separator.
+shared/host_streams.lsrk	11	4294967295	4294967294	If the path sentinel changes alone, stream zero still refuses the row. If the stream changes alone, the absent path still refuses it. at_host_record cannot publish either.
+shared/host_streams.lsrk	11	0	1	If the path sentinel changes alone, stream zero still refuses the row. If the stream changes alone, the absent path still refuses it. at_host_record cannot publish either.
+shared/host_streams.lsrk	14	<	<=	With exactly marker.len bytes remaining the final byte is the closing object brace. It cannot match the closing quote of the marker, so both paths ignore this reason.
+shared/host_streams.lsrk	19	1	2	base_unquote only requires a nonempty next loan and writes element zero. The second private word is never read.
+shared/host_streams.lsrk	21	<	<=	A zero-length target name matches none of the three accepted names. at_host_artifact returns the ignored stream with no path, the same row returned at the earlier exit.
+shared/host_streams.lsrk	21	0	1	A zero-length target name matches none of the three accepted names. at_host_artifact returns the ignored stream with no path, the same row returned at the earlier exit.
+shared/host_streams.lsrk	31	135	136	base_pull requires at least 135 words. A push at depth 127 fails before writing, so 8+126 and 7+127 are the largest indices touched.
+shared/host_streams.lsrk	34	st[1]==0	false	After the first pull the cursor and phase are positive. Omitting the early break only continues after the complete array, where the enclosing comma or brace yields sticky error 33. No later string can be offered and the loop is bounded by list.len.
+shared/host_streams.lsrk	34	1	2	After the first pull the cursor and phase are positive. Omitting the early break only continues after the complete array, where the enclosing comma or brace yields sticky error 33. No later string can be offered and the loop is bounded by list.len.
+shared/host_streams.lsrk	34	1	0	After the first pull the cursor and phase are positive. Omitting the early break only continues after the complete array, where the enclosing comma or brace yields sticky error 33. No later string can be offered and the loop is bounded by list.len.
+shared/host_streams.lsrk	37	>=	>	A zero-length path has no .a extension. at_host_offer refuses it without changing any field. Both variants proceed to the next filename.
+shared/host_streams.lsrk	37	0	1	A zero-length path has no .a extension. at_host_offer refuses it without changing any field. Both variants proceed to the next filename.
+shared/host_streams.lsrk	47	0	1	The returned offset is never read on the scratch error path. read.ok is false and the caller immediately returns status 5.
+shared/host_streams.lsrk	67	1	2	base_unquote only requires a nonempty next loan and writes element zero. The second private word is never read.
+shared/package_callbacks.lsrk	10	1	2	Every inserted set member uses value zero. at_input_name_put tests only whether this value is below the supplied bound. Both one and two accept zero and neither changes the stored row.
+shared/event_stream.lsrk	9	and	or	Only weakens the precondition. An admitted launch always has both a valid receiver and a valid child slot.
+shared/simctl_child.lsrk	6	18	17	Cell 17 always receives the absolute deadline before the new job is observed. Its previous contents are never read.
+shared/simctl_child.lsrk	13	>=	>	Only the absent child reaches the extra branch. It writes the same sentinel and returns the same sentinel.
+shared/simctl_child.lsrk	13	4294967295	4294967296	Only the absent child reaches the extra branch. It writes the same sentinel and returns the same sentinel.
+shared/pool_udids.lsrk	8	1	2	The set always inserts unit value zero. Both upper bounds admit exactly that value for this caller.
+shared/installed_udids.lsrk	8	1	2	The set always inserts unit value zero. Both upper bounds admit exactly that value for this caller.
+shared/sdk_maps.lsrk	20	<	<=	Exactly four bytes leave space only for a length word. A zero length is invalid and any positive length is truncated. Both paths refuse without publishing.
+shared/sdk_maps.lsrk	20	4	5	Exactly four bytes leave space only for a length word. A zero length is invalid and any positive length is truncated. Both paths refuse without publishing.
+shared/audit_wire.lsrk	10	>=	>	A matching quoted reason occupies 19 bytes and a canonical object always has at least one more byte for the closing brace.
+shared/audit_wire.lsrk	10	19	20	A matching quoted reason occupies 19 bytes and a canonical object always has at least one more byte for the closing brace.
+shared/audit_wire.lsrk	11	>=	>	A matching quoted reason occupies 23 bytes and a canonical object always has at least one more byte for the closing brace.
+shared/audit_wire.lsrk	11	23	24	A matching quoted reason occupies 23 bytes and a canonical object always has at least one more byte for the closing brace.
+shared/audit_wire.lsrk	18	1	2	Only next[0] is written by base_unquote. The local array is discarded immediately after decoding.
+shared/audit_wire.lsrk	19	4294967295	4294967294	All four supported selectors overwrite the initial offset or return early. For an unknown selector even the last byte at maximum slice length cannot start a complete quoted string.

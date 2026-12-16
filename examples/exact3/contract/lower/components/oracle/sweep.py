@@ -5,12 +5,13 @@ from check import tests,join,group,root,work,parent
 
 def single(name):
     prefix='const CL_NONE: u32=4294967295\n'
-    if name in ('providers','scope_reads','families','documents','checked_types'):
-        from seams import providers
+    if name in ('design_cache','plan_rows','svg_calls','publication_calls','subject_code','providers','scope_reads','families','documents','checked_types'):
+        from seams import providers,additions
         path=group/(name+'.lsrk')
         from cli import reachable
         import re
         code=providers(parent,[path],True)+join.joined(path)+'\n'+(root/path.name).read_text()
+        code+='\n'+additions(parent,[path],code,True)
         if name=='documents':
             from seams import document_fixture
             code=code.replace('// FILE_FIXTURE',document_fixture(parent))

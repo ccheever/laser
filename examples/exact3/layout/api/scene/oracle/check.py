@@ -127,8 +127,8 @@ def confirm(e, test, tests, raw, vectors, roots, wasm, counts, suites):
         "rustc --edition=2024 -Copt-level=3 -Cpanic=abort -Ccodegen-units=1 --extern exact_layout=<rlib> observe.rs -o observe",
         "./observe", "node oracle/wasm.mjs scene.wasm wasm-input.json", "laser test replay.lsrk --json",
         "laser test mutated.lsrk (each seeded copy must return false on every arm)"],
-        vectors_sha256=digest(raw), vectors=dict(zip(["canonical","receipt","line","space","publication"],
-        [Counter(v[0] for v in vectors)[i] for i in range(5)])), roots=len(roots), wasm32=wasm,
+        vectors_sha256=digest(raw), vectors=dict(zip(["canonical","receipt","line","space","publication","fresh_walk","absolute_boxes","apply_receipt","geometry"],
+        [Counter(v[0] for v in vectors)[i] for i in range(9)])), elastic_replays=counts[9], roots=len(roots), wasm32=wasm,
         vector_tests=sum(counts.values())+len(roots), private_tests=result["passed"]-sum(counts.values())-len(roots), test=result)
     e["rung2"]["mutations"] = mutations.check(LASER, out, prod, tests)
     e["rung2"]["mutations_rejected"] = e["rung2"]["mutations"]["rejected"]

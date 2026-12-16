@@ -1,0 +1,7 @@
+
+pub fn test_tui_messages_limit() -> bool:
+	facets fuel
+	var dst: Arena[u8]=arena_new(1)
+	if tui_wire_decode_error(code: 11,x: 0,y: 0,edit dst:): return false
+	var report: Arena[u8]=arena_new(0)
+	return not tui_wire_debug(raw: b"\x06\x01\x00\x00\x00\x03",node: 0,edit dst: report)

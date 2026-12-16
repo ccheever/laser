@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 web/src/resource.rs,1498,src,partial,2,each.lsrk script.lsrk view.lsrk region.lsrk nodes.lsrk decisions.lsrk fragments.lsrk closure.lsrk,Hook and key vectors. Shared active slot closure in K. Rust supplies view roots and fixed facts and owns recursive orchestration census and sibling providers
-web/src/resource_heading.rs,113,src,partial,2,heading.lsrk decisions.lsrk,Private reader compared on default and six explicit levels. Rust owns lowering finite callbacks bridge conversion plan tables and caches
+web/src/resource_heading.rs,113,src,partial,2,heading.lsrk closure.lsrk decisions.lsrk,Shared plan binding and baked navigation queries and active pane instructions in K. Rust owns lowering finite callbacks bridge conversion route facts and caches
 web/src/resource_tests.rs,19,test,untouched,0,,All 61 run including ignored. 57 test threads observed at K. Same two Playwright failures on original and overlay
 web/tests/bar.rs,57,test,replayed,1,oracle/adapter,All three tests passed with observed runtime K calls
 web/tests/feed.rs,371,test,untouched,0,,8 passed and 4 failed. 8 threads observed. Schedule and ratchet controls and two compile-only tests bypass K

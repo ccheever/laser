@@ -13,7 +13,7 @@ fn style_scope(plan:&exact_plan::Plan,tier:bool)->Vec<u8>{
             tier,&mut rows,&mut ids,&mut stack,&mut promotions,&mut marked,&mut flags).unwrap();
         match status {
             0=>return flags,
-            2=>stack.resize(stack.len().checked_mul(2).unwrap(),0),
+            2=>stack.resize(at_views::larger(stack.len()),0),
             _=>panic!("inconsistent glyph projection"),
         }
     }

@@ -61,3 +61,35 @@ fn core_scratch_reset(edit j: CoreTxnJournal, edit e: CoreWatermark, edit batche
 	facets no_gc, fuel
 	while not core_scratch_step(edit j:, edit e:, edit batches:, w:, limit: 4294967295):
 		continue
+
+// TurnScratch::reset_step on a host's stacks: the length one stack keeps
+// after popping toward target within the budget. The budget falls by what
+// was popped.
+@export_abi
+pub fn core_scratch_left(length, target, budget: u64) -> u64:
+	if length<=target: return length
+	if length-target<=budget: return target
+	return length-budget
+
+// One turn of reset_step's loop over the splice batches past the
+// watermark's: step[0] is the edits the last batch keeps and step[1] the
+// budget left. The answer is 0 when the step is done and the scratch
+// resets to the watermark, 1 when the last batch emptied and is dropped
+// (take the next), and 2 when the budget ran out first.
+@export_abi
+pub fn core_scratch_splice(batches, keep, edits, budget: u64, edit step: Slice[u64]) -> u32:
+	requires step.len>=2
+	step[0]=edits
+	step[1]=budget
+	if batches<=keep or budget==0:
+		if budget>0: return 0
+		return 2
+	let left=core_scratch_left(length: edits, target: 0, budget:)
+	step[0]=left
+	if left>0:
+		step[1]=0
+		return 2
+	var rest=budget-edits
+	if rest>0: rest-=1
+	step[1]=rest
+	return 1
