@@ -109,3 +109,26 @@ served flag inversion in all four census tests, the erased descending
 direction in collection 11, and the truncated endpoint and lost sign
 in expression 6. Each change was tested separately. No compilation
 failure, invalidated test entry or exhausted fuel counts as a rejection.
+
+## Clean check on compiler 3214567e
+
+The 152-source join built with RUST_TREE unset. Lean approved 11,935
+sites on native64 with 5,200 residual and 11,905 on wasm32 with 5,190
+residual. The native build also includes the lead's adapter view.
+The recorded base verification command uses the syntax directory as its
+anchor. Rechecking it found four matching snapshot 007 files and no copies.
+
+All 124 three-arm replays passed. There were 60 batches of lexical
+inputs, four collection census entries, 15 declaration cases and 45
+expression cases. The direct native and Wasm comparisons matched 9,611
+vectors containing 577,547 raw tokens, 453,485 logical tokens and 33
+errors. The adapted observer agreed with Rust on 556 normalized parses,
+1,058 raw parses, 139 format calls, 1,029 Slate calls and 127 migrations.
+Of 208 rejected parses, 161 retained a partial file.
+
+The integrated run passed 167 syntax tests and the contract-validate
+test. The latter called 40 distinct K entries. The Slate scans accepted
+and reprinted 124 apps, 540 other files and 304 semantics fixtures.
+They recognized three deliberately invalid apps and five other invalid
+files. Zero unexpected failures. All five K faults and 117 skipped calls
+were detected. The nine assigned rows claim integrated replay only.

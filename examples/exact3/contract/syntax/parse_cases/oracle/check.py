@@ -18,7 +18,7 @@ def run(*args, cwd=work, output=None, **kwargs):
     for path, key in [(laser, "$LASER"), (str(work), "$WORK"), (str(syntax), "$SYNTAX"),
                       (env["CARGO_TARGET_DIR"], "$CARGO_TARGET_DIR"), (env.get("RUST_TREE", "-unset-"), "$RUST_TREE")]:
         label = label.replace(path, key)
-    label = label.replace(sys.executable, "python3")
+    label = label.replace(sys.executable, "python3").replace(str(syntax.parents[1]), "$SYNTAX/../..")
     print(label, flush=True)
     steps.append(label)
     result = subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,**kwargs)
