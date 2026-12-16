@@ -32,6 +32,9 @@ def install(modules):
     replace('snapshot.rs','/// Whether the snapshot driver admits a style','fn refusal(',
             (here/'admission.rs').read_text()+'\n// '+digest+'\n')
     replace('snapshot.rs','use std::{collections::HashSet, sync::OnceLock};','fn column(', 'use std::collections::HashSet;\n#[cfg(test)]')
+    if 'source_rules' in modules:
+        from source_rules import install as rules
+        rules(here,dest,replace)
     if 'images' in modules:
         replace('snapshot.rs','pub(crate) fn local_image(', 'fn referenced_styles(',
                 (here/'image.rs').read_text()+"""
