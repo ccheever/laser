@@ -149,3 +149,12 @@ Compare optimized Rust and native K on the same mixed diagnostic strings,
 with alternating paired runs, checking output bytes. Report raw elapsed
 times and peak process memory. Include boundary and allocation costs.
 This is a baseline for the diagnostic operation only.
+
+## Running
+
+Set RUST_TREE to the pinned workspace and use the environment from
+PORTING.md. Run ./check.sh for the comparison or ./check.sh bench for
+paired samples. The harness writes scratch data under CARGO_TARGET_DIR.
+The lower foundation files are staged in bytes, error, warning_rank
+order with ClDiagnostic imported from types. Import the four base modules
+from snapshot 007, then join warnings.lsrk and append replay functions last.

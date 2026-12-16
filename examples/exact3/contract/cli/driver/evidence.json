@@ -1,0 +1,159 @@
+{
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rungs": {
+    "1": [
+      {
+        "command": "$LASER build driver.lsrk --release --lean --emit-abi abi --static-lib libdriver.a",
+        "cwd": "$WORK",
+        "name": "native",
+        "exit": 0,
+        "approved": 235,
+        "residual": 117
+      },
+      {
+        "command": "$LASER build driver.lsrk --release --lean --target=wasm32 -o driver.wasm",
+        "cwd": "$WORK",
+        "name": "wasm",
+        "exit": 0,
+        "approved": 235,
+        "residual": 117
+      }
+    ],
+    "2": [
+      {
+        "command": "cargo build --offline --locked --release -p contract --lib --message-format=json",
+        "cwd": "$RUST_TREE",
+        "name": "cargo",
+        "exit": 0
+      },
+      {
+        "command": "rustc @harvest.args",
+        "cwd": "$WORK",
+        "name": "link_harvest",
+        "exit": 0
+      },
+      {
+        "command": "./harvest",
+        "cwd": "$WORK",
+        "name": "harvest",
+        "exit": 0
+      },
+      {
+        "command": "$LASER test tests.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$WORK",
+        "name": "test",
+        "exit": 0,
+        "passed": 13,
+        "vectors": 12,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "$LASER build wasm_tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+        "cwd": "$WORK",
+        "name": "build_tests",
+        "exit": 0,
+        "approved": 257,
+        "residual": 120
+      },
+      {
+        "command": "node $DRIVER/oracle/wasm.js",
+        "cwd": "$WORK",
+        "name": "wasm_tests",
+        "exit": 0,
+        "passed": 13
+      },
+      {
+        "command": "rustc @generated.args",
+        "cwd": "$WORK",
+        "name": "link_generated",
+        "exit": 0
+      },
+      {
+        "command": "./generated",
+        "cwd": "$WORK",
+        "name": "generated",
+        "exit": 0,
+        "cases": 1000000
+      },
+      {
+        "name": "kmutate_warnings",
+        "command": [
+          "kmutate",
+          "warnings.lsrk",
+          "--root",
+          ".",
+          "--seed",
+          "1",
+          "--run",
+          "if [ -n \"$DRIVER_ENV\" ]; then . \"$DRIVER_ENV\"; fi; cat warnings.lsrk tests > replay.lsrk && \"$LASER\" test replay.lsrk --json",
+          "--out",
+          "$WORK/warnings-mutations.tsv"
+        ],
+        "sha256": "9395fb64b0cd5c302eabb1bbee4d5e6e6391e9f37d1945cf00af85fef5846107",
+        "seeded": 40,
+        "refused": 35,
+        "survivors": [
+          {
+            "file": "warnings.lsrk",
+            "line": "29",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "3",
+            "source": "if end<0: return false"
+          },
+          {
+            "file": "warnings.lsrk",
+            "line": "38",
+            "class": "1",
+            "was": ">=",
+            "became": ">",
+            "result": "SURVIVED",
+            "seconds": "3",
+            "source": "if at>=0: n=as_u32(at)"
+          },
+          {
+            "file": "warnings.lsrk",
+            "line": "42",
+            "class": "1",
+            "was": "false",
+            "became": "true",
+            "result": "SURVIVED",
+            "seconds": "2",
+            "source": "let end=base_padded(x: count, hex: false, upper: false, width: 0, at: pos[0], edit dst:)"
+          },
+          {
+            "file": "warnings.lsrk",
+            "line": "43",
+            "class": "1",
+            "was": "end<0",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "4",
+            "source": "if end<0: return -1"
+          },
+          {
+            "file": "warnings.lsrk",
+            "line": "43",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "3",
+            "source": "if end<0: return -1"
+          }
+        ],
+        "exit": 1
+      }
+    ],
+    "3": []
+  }
+}

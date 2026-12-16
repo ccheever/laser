@@ -1,0 +1,29 @@
+# Driver observations
+
+## Warning text
+
+The template needs one split for its location and two for classification.
+The entry validates UTF-8 before lending either subslice. The shared
+contract-lower rank predicates and base text, cursor and radix code run
+unchanged. The driver selects singular agreement and checks each write.
+A failed prefix stays private. The renderer owns CLI_MAX_DIAGNOSTICS.
+
+The test harvests the ranked icon fixture in tests/it/forma_icons.rs and
+uses a relative file name to keep the path stable. It also covers missing
+markers, repeated markers, Unicode locations and the full u64 count.
+The native generator checks invalid UTF-8 as boundary refusals.
+The optimized paired workload includes allocating the result on both
+sides and validating the K return as a String. The observed K path took
+longer on each pair. RSS covers both arms in one process. These data
+cannot separate the binding cost from the algorithm or predict build time.
+
+```
+web_only_line calls=100000 rust_ns=11491958 k_ns=16099000
+web_only_line calls=100000 rust_ns=9421792 k_ns=18181458
+web_only_line calls=100000 rust_ns=10659708 k_ns=17457584
+web_only_line calls=100000 rust_ns=10518417 k_ns=14681209
+web_only_line calls=100000 rust_ns=10509083 k_ns=15606000
+web_only_line calls=100000 rust_ns=10719208 k_ns=17557333
+web_only_line calls=100000 rust_ns=10117709 k_ns=16181041
+paired process maxrss 1785856 Darwin
+```

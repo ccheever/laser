@@ -1,0 +1,6 @@
+file	line	was	became	reason
+warnings.lsrk	29	<	<=	Empty ID never matches lower-symbol-platform.
+warnings.lsrk	38	>=	>	When the marker begins at zero the default prefix length is already zero.
+warnings.lsrk	42	false	true	Uppercase affects hex letters only. Decimal output contains none.
+warnings.lsrk	43	end<0	false	An invalid digit end narrows to UINT_MAX. The next nonempty append always refuses with the same -1.
+warnings.lsrk	43	<	<=	Successful digit output always includes at least the nonempty header and a digit.
