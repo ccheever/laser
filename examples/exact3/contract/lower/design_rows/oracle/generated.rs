@@ -408,6 +408,49 @@ fn sample(
             span,
         )
     };
+    // Observe the original class provider's lookup count, including
+    // shadowed duplicate names. A refused value must not publish an id.
+    let ident = || Expr::Ident(token.into(), span);
+    let (value, kind) = match i % 3 {
+        0 => (ident(), 8),
+        1 => (cond(ident(), ident()), 4),
+        _ => (s(token), 2),
+    };
+    let mut keys = [attr("Class", s("ignored")), attr("class", value)];
+    if seed & 4 != 0 {
+        keys[0] = attr("class", ident());
+    }
+    if seed & 16 != 0 {
+        keys[1].name = "Class".into();
+    }
+    let visits = std::cell::Cell::new(0);
+    let result = crate::class::rows(
+        &keys,
+        &|_| {
+            visits.set(visits.get() + 1);
+            Some(&[])
+        },
+        &[],
+    );
+    let expected = match result {
+        Ok(None) => 1,
+        Err(_) => 2,
+        Ok(Some(_)) => 2 + visits.get(),
+    };
+    let mut index = [u32::MAX];
+    let choice = k::cl_rows_font_class(
+        format!("{}{}", keys[0].name, keys[1].name).as_bytes(),
+        &[5, 10],
+        &[if seed & 4 != 0 { 8 } else { 2 }, kind],
+        &mut index,
+    )
+    .unwrap();
+    assert_eq!(choice, expected);
+    if choice >= 3 {
+        assert_eq!(index[0], u32::from(seed & 4 == 0));
+    } else {
+        assert_eq!(index[0], u32::MAX);
+    }
     let v = &mut file.components[0].view;
     let Node::Element {
         tag,
@@ -491,6 +534,63 @@ fn sample(
             ),
         ))
     }
+    // Keep most of the free combinations. Periodically force macOS
+    // and vary just one condition, where a different control name or
+    // role span is observable even if the warning count stays the same.
+    let edge = i % 64;
+    cx.roles.truncate(2);
+    if edge < 16 {
+        attrs.clear();
+        *tag = "select".into();
+        match edge {
+            0 | 1 => attrs.push(attr(
+                "appearance",
+                cond(
+                    s("none"),
+                    if edge == 0 {
+                        Expr::None(span)
+                    } else {
+                        s("NONE")
+                    },
+                ),
+            )),
+            2..=4 => {
+                *tag = "progress".into();
+                if edge != 3 {
+                    attrs.push(attr("value", Expr::Bool(edge == 2, span)));
+                }
+                attrs.push(attr("start", s(token)));
+            }
+            5 => cx
+                .roles
+                .push(("AccentColor".into(), Span::at(seed, 9, 3, 0))),
+            6 | 7 => attrs.push(attr(
+                if edge == 6 {
+                    "Accent-Color"
+                } else {
+                    "accent-color"
+                },
+                s("red"),
+            )),
+            8..=11 => attrs.push(attr(
+                "class",
+                s(["A\u{85}B", "A B", "A\u{200b}B", "A\u{a0}B"][(edge - 8) as usize]),
+            )),
+            12 | 13 => attrs.push(attr(if edge == 12 { "title" } else { "class" }, s("A"))),
+            14 | 15 => attrs.push(attr(
+                "accent-color",
+                cond(
+                    s("auto"),
+                    if edge == 14 {
+                        Expr::None(span)
+                    } else {
+                        s("red")
+                    },
+                ),
+            )),
+            _ => unreachable!(),
+        }
+    }
     let mut view = View::new(&file.styles);
     let [lo, hi] = view.attributes(attrs);
     let expected = roles::Rows::of(attrs, &file.styles);
@@ -512,7 +612,12 @@ fn sample(
     }
     assert_eq!(seen, len);
     cx.targets.clear();
-    if seed & 8 != 0 {
+    if edge < 16 {
+        cx.targets.push(Target {
+            name: "macos".into(),
+            from: vec![],
+        });
+    } else if seed & 8 != 0 {
         cx.targets.push(Target {
             name: select(
                 &[
@@ -862,6 +967,7 @@ fn text_inputs() {
     let mut tested = 0;
     let mut invalid = 0u32;
     let mut tags = [false; 256];
+    let mut edges = [0u32; 16];
     for i in 0..1_000_000 {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
         if let Err(p) = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
@@ -884,10 +990,15 @@ fn text_inputs() {
             );
             std::panic::resume_unwind(p);
         }
+        if let Some(n) = edges.get_mut((i % 64) as usize) {
+            *n += 1;
+        }
         tested += 1;
     }
     let tags = tags.iter().filter(|v| **v).count();
     assert_eq!(tags, 256);
     assert!(invalid > 0 && invalid < tested);
+    assert!(edges.iter().all(|n| *n > 0));
+    println!("design_rows control boundaries {edges:?}");
     println!("design_rows generated {tested} seed 71 invalid {invalid} tags {tags}");
 }

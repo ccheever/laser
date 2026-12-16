@@ -11,6 +11,13 @@ own_rows="""    for j in node[2]..<node[3]:
 # Private callees on the path from an exported replay to the seeded line.
 element=['cl_dr_element','cl_dr_walk']
 paths={
+    573: ['cl_dr_values','cl_dr_control']+element,
+    577: ['cl_dr_control']+element,
+    586: ['sc_ws_width','cl_dr_given','cl_dr_extend','cl_control_roles_rows'],
+    593: ['cl_dr_hold']+element,
+    597: [],
+    602: ['cl_control_roles_rows'],
+    605: ['cl_dr_accent']+element,
     545: element,
     549: ['cl_control_roles_rows']+element,
     553: ['cl_dr_values','cl_dr_control']+element,
@@ -19,6 +26,15 @@ paths={
 }
 # The selector is the Rust case ordinal or a private K probe name.
 seeds=[
+    (573,'control_roles','if slot==0 and expr[q]==0: return 0','if false: return 0'),
+    (577,'control_roles','if cl_dr_written(attrs:,expr:,id: h[5]): return 256\n    if cl_dr_written(attrs:,expr:,id: h[6]): return 524288',
+                         'if cl_dr_written(attrs:,expr:,id: h[6]): return 524288\n    if cl_dr_written(attrs:,expr:,id: h[5]): return 256'),
+    (586,'control_roles_all','let c=s[i]\n','let c=s[i]\n  if c!=32: return 0\n'),
+    (593,'control_roles','if slot!=CL_NONE: holds[slot]=id+1','if slot!=CL_NONE: holds[slot]=id+1\n  if sc_ci(a: name,b: b"accent-color"): holds[7]=id+1'),
+    (597,'control_roles','if accent==CL_NONE and cl_same','if cl_same'),
+    (602,'control_roles_all','if not cl_same(a: text.take(attrs[p+1]).tail(attrs[p]),b: b"class"): continue','if false: continue'),
+    (605,'control_roles','if expr[q]==5: continue','if false: continue'),
+    ('font_class','rows_font_class','if choice==CL_NONE and cl_same','if cl_same'),
     ('lend','rows_lend','owner.ticket!=ticket','false'),
     ('document','rows_document','field: 3','field: 4'),
     ('messages','rows_messages','origin: place','origin: i'),
