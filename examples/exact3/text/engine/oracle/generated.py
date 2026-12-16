@@ -26,6 +26,11 @@ common = ["rustc", "--edition=2021", "-O", "-C", "panic=abort", "-C", "lto=thin"
           "--extern", f"exact_text={release}/libexact_text.rlib"]
 if profile:
     counts = {"order": ["stock", "integrated", "eager", "stock_control"], "cases": {}}
+    run(*common, "--cfg", "edge_profile", oracle/"edge_bench.rs", "-o", "edge_profile")
+    calls = json.loads(run("./edge_profile"))
+    assert len(calls) == 5 and calls[0] == 3 * 3101 and min(calls) > 0
+    counts["edge_calls"] = dict(zip(("begin", "lower", "upper", "ties", "successor"), calls))
+    print("edge calls", counts["edge_calls"], flush=True)
     for unit in ("ns", "peak_bytes"):
         extra = ["--cfg", "meter"] if unit == "peak_bytes" else []
         run(*common, *extra, "--extern", f"exact_layout={release}/libexact_layout.rlib",

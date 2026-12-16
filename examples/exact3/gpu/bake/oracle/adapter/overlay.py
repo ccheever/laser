@@ -54,7 +54,7 @@ patch('reflect.rs','/// Refuses a layout','/// Validates a complete',(here/'refl
 patch('reflect.rs','            let (stage, workgroup_size)', '            let usage =', '''            let mut workgroup_size=ep.workgroup_size;
             let stage=match crate::ffi::gb_stage_kind(ep.stage as u32,&mut workgroup_size).unwrap(){
                 0=>Stages::Vertex,1=>Stages::Fragment,3=>Stages::Compute,4=>continue,
-                _=>return Err(format!("{}: compute workgroup_size {:?} has a zero component; fix: supply positive x, y, z",ep.name,ep.workgroup_size)),
+                _=>return Err(report_text(6, &ep.name, "", ep.workgroup_size)),
             };''')
 patch('reflect.rs','            bindings.sort_by_key','            entries.push','''            let keys=bindings.iter().flat_map(|b|[b.group,b.binding]).collect::<Vec<_>>();
             let bindings=ordered(0,&keys)?.into_iter().map(|i|bindings[i as usize].clone()).collect();
@@ -69,6 +69,16 @@ patch('reflect.rs','    let check = format!(', '    let module = naga::front::wg
     let n=crate::ffi::gb_effect(source.as_bytes(), &mut text).unwrap();
     text.truncate(n as usize);
     let check=String::from_utf8(text).unwrap();''')
+# Keep Naga's own diagnostics intact. K adds bake-specific context.
+for code, source in [(0, 'source'), (2, '&check')]:
+    marker = f'    let module = naga::front::wgsl::parse_str({source}).map_err(|error| {{'
+    patch('reflect.rs', marker, '    Ok(())', f"""    let module = naga::front::wgsl::parse_str({source})
+        .map_err(|error| report_text({code}, name, &error.emit_to_string({source}), [0; 3]))?;
+    Validator::new(ValidationFlags::all(), Capabilities::all())
+        .validate(&module)
+        .map_err(|error| report_text({code+1}, name, &error.to_string(), [0; 3]))?;""")
+with (src/'reflect.rs').open('a') as f:
+    print((here/'messages.rs').read_text(),file=f)
 patch('metal.rs','fn take_slot(', 'fn stage_slots(', '')
 patch('metal.rs','    let is_vertex =', '    Ok((stage, resources))',(here/'slots.rs').read_text())
 patch('metal.rs','        let stride = u32::try_from', '        let mut attributes', '''        let id=match crate::ffi::gb_mapping(i as u32,layout.stride,0).unwrap() {

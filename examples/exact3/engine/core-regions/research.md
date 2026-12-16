@@ -1178,3 +1178,166 @@ with exit 101 and no completion marker. The 12 silent defaults each
 failed an assertion with exit 101. All eight new exports reached
 rung 3. With the five audit caps the [inventory](functions.csv)
 records 67 functions at rung 3, 25 at rung 2 and one at rung 1.
+
+## Compiler update 7
+
+[observed] Compiler 3214567e, Exact3 fa6a2bcc and Rust 1.100.1. No
+upstream commits were pending on `origin/port/exact3`. The session
+began with the work in progress committed at ec1a4dc0c5. `./check.sh k`
+passed on it. The first full run passed 121 tests on all three arms and
+rejected 115 directed mutations. Then `oracle/recheck.py` stopped at
+`assert old_files | new_files == set(Path("order").read_text().split())`.
+`pages.lsrk` was in `order` but in no mutation campaign.
+
+### Changes
+
+[observed] `pages.lsrk` holds two exports.
+
+- `cr_read_page` takes two strictly increasing pages of at most 65,536
+  IDs each. It returns how many IDs of each page are at or below the
+  smaller of the two last values. The adapter's `replay_reads` merges
+  only that prefix with `cr_merge_reads` and continues. The union no
+  longer needs a u32 sum of both full lengths. This removes one G5
+  refusal for a caller with very large read sets.
+- `cr_search` decides one step of arm containment from a `CrSearch`
+  frame: pop, found, advance, descend or invalid range. The adapter no
+  longer flattens every arm of the forest into u32-extent arrays. Rust
+  holds the `Vec` of frames and reads each site. `cr_contains` remains
+  for the contiguous representation. The vector harness now also
+  checks it against Rust's `prepare_leaf_plan` on the nested leaf
+  forests.
+
+[observed] `oracle/verdict.py` applies the update 7 `laser test`
+rules to every call in the check: report version 2, no entry errors,
+one complete entry for the named path and a status for each `test_`
+function in that file. The ledger and replay now include
+[mutation-update7.tsv](mutation-update7.tsv).
+
+### A miss in the check's own tracer
+
+[observed] With the campaign added, the second full run failed in the
+unchanged plan library suite, 194 of 195.
+
+    ---- tabs::tests::a_region_makes_nothing_of_a_row_with_no_unit stdout ----
+    assertion `left == right` failed:  content-visibility="auto": allocations of shape and lowering
+      left: (29, 47)
+     right: (65, 74)
+
+The test counts allocations in a thread-local window. The unfinished
+session had changed the test-only tracer from one `Once` per process
+to a record of the first call on each thread. That record built a
+`PathBuf`, a `format!` string and an open file on the calling thread.
+The plan measured first absorbed those allocations. The K adapter was
+not the cause. [inferred] The update 6 tracer allocated once per
+process. It could perturb the same test whenever this test made the
+first call to an export.
+
+[observed] The tracer now makes no Rust allocation on the calling
+thread. It reads its environment with libc `getenv`. It stores a
+`Thread` handle in a fixed static table of 4,096 slots. It writes the
+markers from an `atexit` handler. The skip check also uses `getenv`.
+A standalone counting-allocator probe recorded 0 allocations on each
+of eight threads, including the first call in the process. The third
+full run passed all 195 plan tests.
+
+### Stricter function rungs
+
+[observed] The function inventory gives rung 3 only where a silent
+default makes an unchanged regions, products or plan test fail. Up to
+five tests per suite are tried, and one for each of the eight audit
+caps. Under update 6 a completed call in an unchanged suite was enough.
+The inventory moved from 67, 25 and 1 functions at rungs 3, 2 and 1
+to 55, 39 and 1. The 95 functions include the two new exports:
+`cr_read_page` at rung 3 and `cr_search` at rung 2. The file rows keep
+rung 3 as PORTING.md defines it, because the unchanged crate, products
+and plan suites pass through the adapter.
+
+### Paired measurements on 3214567e
+
+[observed] Same harness and rules as update 6: 15 measured pairs after
+two warmups, alternating order, medians, ratio K/Rust per pair,
+exclusive quartiles. Checksums matched. See the
+[storage](oracle/storage-update7.csv), [chain](oracle/chains-update7.csv)
+and [address](oracle/address-update7.csv) samples.
+
+| Workload and Rust comparison | Rust ns | K ns | Ratio | Middle half | K wins |
+|---|---:|---:|---:|---:|---:|
+| 4,096 slots grouped into 128 arms, harvested Rust | 26,393 | 16,122 | 0.685 | 0.601–0.721 | 13/15 |
+| 256 ordered slot inserts and lookups with native map transfer | 5,043 | 3,050 | 0.603 | 0.550–0.622 | 14/15 |
+| 64 properties, eight read IDs each, 256 cache hits | 5,014 | 5,580 | 1.173 | 1.085–1.281 | 3/15 |
+| 1,024 charges with hook decisions, harvested Rust | 781 | 1,486 | 1.904 | 1.899–1.918 | 0/15 |
+| Child reads rejoin the caller, 64 and 32 IDs, shipping Rust | 721 | 1,482 | 2.063 | 2.044–2.067 | 0/15 |
+| Same with 100,000 and 100,000 IDs across pages, shipping Rust | 6,111,167 | 10,909,937 | 1.978 | 1.465–2.290 | 0/15 |
+| 32,000 definitions, depth 16, shipping Rust vs K including projection | 5,080,292 | 796,750 | 0.157 | 0.123–0.167 | 15/15 |
+| 100,000 address round trips vs shipping Rust | 2,833,542 | 36,746,583 | 12.968 | 11.306–14.495 | 0/15 |
+| Same addresses vs Rust checking UTF-8 | 4,360,583 | 36,746,583 | 8.284 | 7.016–9.623 | 0/15 |
+
+[observed] The eight graph sizes won 120/120 pairs including
+projection and 118/120 with inputs already projected. The repeated
+shipping address arm gave 1.013 (0.939–1.223) against itself.
+
+[observed] The read workloads are new. Shipping Rust swaps the sets and
+extends the caller's `BTreeSet` in place. The adapter copies both sets
+into `u64` vectors, pages and merges them in K, and builds a new set.
+[inferred] From the code, the temporary logical storage is 1,536 bytes
+for the small case: 512 for the prior IDs, 256 for the child IDs and
+768 for the merge buffer. For the paged case it is 2,648,576 bytes:
+800,000 and 800,000 for the two projections and 1,048,576 for a
+131,072-word buffer. Rust allocates none of these. Most of the 2×
+loss is projection and set rebuilding around a linear K merge. A K
+owner for the subscription set would remove both projections. That
+needs the shared frame table in BLOCKERS.md. The adapter stays slower
+than shipping Rust on this path.
+
+### Language feedback
+
+[observed] Update 7 lends a local `FixedArray` of rows to a K helper
+for editing ([row probe](repro/row-field-update.lsrk)). The update 6
+LSR0107 request for local rows is resolved. `rows[i].depth=rows[i].depth+1`
+is refused with `use a simple index and bind the new field value before
+assignment`. Binding `let d=rows[i].depth+1` first passes. Stored
+operations ([retained-gate](repro/retained-gate.lsrk)) and the u32
+entry narrowing ([extent-width](repro/extent-width.lsrk)) are unchanged.
+The three ownership probes return the same LSR1001, LSR1002 and
+LSR1003 diagnostics. Core still marks `keyed/instances.rs` untouched,
+so no shared instance writer exists to adopt.
+
+### Verification on 3214567e
+
+[observed] The full run on the committed tree passed. The 121 tests,
+66 generated with 1,204 comparisons and 55 private, passed on native
+O3, ASan/UBSan, Pilot and Wasm. Lean approved 1,020 sites and kept
+935 checks, up from 1,012 and 929. All 115 directed mutations were
+rejected. kmutate on pages, forest and mounted seeded 40 faults each.
+It refused 40, 40 and 39. The mounted survivor at line 69 is the
+existing ledger equivalence for `at==CR_NONE`. The replay distinguished
+124 observations at 135 token positions, with 23 equivalences. Ten
+release comparisons ran 2,000,000 rounds each. 1,743,189 typed
+arguments, 16 graphs and five release counters agreed. The largest
+local array used 3,096 bytes. The native archive measured 85,984
+bytes and the Wasm test module 233,147.
+
+[observed] The unchanged regions, products and plan library suites
+passed 3, 21 and 195 tests. They completed 4, 57 and 71 exports, 73
+distinct. The app-modules run completed 66 and matched all 203,496
+vector bytes. All 81 exports were observed, and each of 81 early
+returns failed. The 13 silent defaults each failed an assertion. Of the
+73 exports reached by an unchanged suite, 55 have a failing witness.
+
+[observed] `git archive` of 57aa85e416 was extracted to a fresh
+directory and checked there alone, with a new `CARGO_TARGET_DIR`.
+`./check.sh k` with RUST_TREE unset and the full `./check.sh` both
+exited 0. Leaving out command paths and the host string, its
+`evidence.json` equals the committed one, and its `functions.csv`
+matches byte for byte.
+
+[observed] A final fetch found 3,023 new commits on `origin/port/exact3`,
+none in `crates/`, `lean/` or `std/`. The compiler pin stayed 3214567e.
+Of the vendored files only `engine/core/types.lsrk` changed: its
+`CoreDedupStamp` and `CoreTouchStamp` records moved to
+`core/shared/journal.lsrk`. The regions join never reaches them. After
+the merge and an unchanged copy of the file, the full check passed
+again. The joined source hash, every count and the function inventory
+were unchanged. Only that file's dependency hash differs in the
+evidence.
+

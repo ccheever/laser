@@ -1,0 +1,47 @@
+	var read: FixedArray[u64,68]=fixed_new()
+	var one: FixedArray[u64,1]=fixed_new()
+	var clock: FixedArray[u64,2]=fixed_new()
+	var masks: FixedArray[u64,8]=fixed_new()
+	if gs_history_init(FIELDS, fail_at: 1000, width: 65): return false
+	if gs_history_read(FIELDS, at: 0, edit dst: one.as_mut_slice()): return false
+	if gs_history_mark(FIELDS, row: 0, revision: 0)!=0: return false
+	if gs_history_announce(FIELDS, word: 0, mask: 1): return false
+	if gs_history_turn(FIELDS, watermark: 1, revision: 2): return false
+	if gs_history_publish(FIELDS, words: masks.as_slice(), edit clock: clock.as_mut_slice(), revision: 0, each: false, skip: false)!=3: return false
+	if gs_history_init(FIELDS, fail_at: 5, width: 64): return false
+	if data.len!=0 or window.len!=0: return false
+	if gs_history_init(FIELDS, fail_at: 600, width: 64): return false
+	if data.len!=0 or window.len!=0: return false
+	if not gs_history_init(FIELDS, fail_at: 1000, width: 512): return false
+	if gs_history_init(FIELDS, fail_at: 1000, width: 64): return false
+	if gs_history_mark(FIELDS, row: 512, revision: 2)!=0: return false
+	if gs_history_read(FIELDS, at: 512, edit dst: one.as_mut_slice()): return false
+	if gs_history_announce(FIELDS, word: 8, mask: 0): return false
+	if gs_history_read(FIELDS, at: 8, edit dst: read.as_mut_slice()): return false
+	if gs_history_read(FIELDS, at: 0, edit dst: clock.as_mut_slice()): return false
+	if gs_history_mark(FIELDS, row: 511, revision: 8)!=9: return false
+	if gs_history_mark(FIELDS, row: 511, revision: 18446744073709551615)!=0: return false
+	if not gs_history_announce(FIELDS, word: 7, mask: 17): return false
+	if not gs_history_turn(FIELDS, watermark: 3, revision: 10): return false
+	if not gs_history_turn(FIELDS, watermark: 3, revision: 11): return false
+	if gs_history_mark(FIELDS, row: 448, revision: 13)!=14: return false
+	if not gs_history_read(FIELDS, at: 7, edit dst: read.as_mut_slice()): return false
+	if read[0]!=1 or read[1]!=9223372036854775825 or read[2]!=10 or read[3]!=0: return false
+	if read[4]!=14 or read[67]!=9: return false
+	if not gs_history_turn(FIELDS, watermark: 14, revision: 18): return false
+	if gs_history_publish(FIELDS, words: one.as_slice(), edit clock: clock.as_mut_slice(), revision: 23, each: false, skip: false)!=3: return false
+	if gs_history_publish(FIELDS, words: masks.as_slice(), edit clock: one.as_mut_slice(), revision: 23, each: false, skip: false)!=3: return false
+	clock[0]=23
+	for i in 0..<8: masks[i]=3
+	if gs_history_publish(FIELDS, words: masks.as_slice(), edit clock: clock.as_mut_slice(), revision: 23, each: true, skip: true)!=0: return false
+	if clock[0]!=38 or clock[1]!=15: return false
+	for i in 0..<8:
+		if not gs_history_read(FIELDS, at: i, edit dst: read.as_mut_slice()): return false
+		if read[0]!=3 or read[2]!=18 or read[3]!=10: return false
+		if read[4]!=24+as_u64(i)*2: return false
+		if i==7:
+			if read[1]!=1 or read[5]!=0 or read[67]!=9: return false
+		else:
+			if read[1]!=0 or read[5]!=25+as_u64(i)*2: return false
+	if not gs_history_read(FIELDS, at: 511, edit dst: one.as_mut_slice()): return false
+	return one[0]==9

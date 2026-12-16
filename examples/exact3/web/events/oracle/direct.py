@@ -3,7 +3,7 @@ import json, os, re, shutil
 from pathlib import Path
 
 def public_entries(source):
-    return re.findall(r'pub\(crate\) (?:const )?fn (\w+)\(',source)
+    return re.findall(r'pub\((?:crate|super)\) (?:const )?fn (\w+)\(',source)
 
 def direct(root,work,run,measure=False):
     tree=work/'dual'
@@ -18,11 +18,19 @@ def direct(root,work,run,measure=False):
       'press_haptic':{'install':'String::new()','marker':'None','publish':'()'},
       'shortcuts':{'read':'Ok(None)','publish':'()'},
       'tooltip':{'from_manifest':'Ok(Self([0;8]))','publish':'()'}}
+    for module,entries in faults.items():
+        assert set(entries)==set(public_entries((original/(module+'.rs')).read_text())),module
     faults['commands']={'reaches_command':'false'}
     faults['destructive']={'uses_ink':'crate::projection::props::destructive::uses_ink(plan,site)'}
     faults['focus']={'validate':'crate::focus::validate(p,from,id,command)','reachable':'crate::focus::reachable(p,site)'}
     event_src=(original/'events.rs').read_text()
-    assert (src/'events.rs').read_text()==event_src
+    probe="""
+#[cfg(test)]
+pub(crate) fn probe_runtime(ks: &[EventKind], multi: bool, input: bool, owned: bool,
+    routed: bool, hooks: &crate::control_emission::RowHooks) -> String {
+    runtime_for(ks, multi, input, owned, routed, hooks)
+}
+""" if not measure else ""
     adapted=Path('oracle/adapter/events.rs').read_text()
     faults['events']={}
     for name in public_entries(event_src):
@@ -31,6 +39,7 @@ def direct(root,work,run,measure=False):
         faults['events'][name]='crate::events::'+name+'('+','.join(args)+')'
     def put(path,text):
         if not path.exists() or path.read_text()!=text:path.write_text(text)
+    put(src/'events.rs',event_src+probe)
     for module,entries in faults.items():
         code=Path('oracle/adapter',module+'.rs').read_text()
         if module=='events':
@@ -40,7 +49,7 @@ def direct(root,work,run,measure=False):
             for name,const in [('Attachment','ATTACHMENTS'),('Carried','CARRIED')]:
                 variants=re.findall(r'    (\w+),',event_src.split('enum '+name+' {')[1].split('}')[0])
                 enums+='const '+const+': &['+name+']=&['+','.join(name+'::'+x for x in variants)+'];\n'
-            code=enums+code
+            code=enums+code+probe
         if module=='destructive':
             code=code.split('pub(crate) fn live(')[0].replace('use super::literal;', 'use crate::projection::props::literal;')
         if module=='commands':
@@ -61,6 +70,7 @@ def direct(root,work,run,measure=False):
     put(src/'lib.rs',(original/'lib.rs').read_text()+'\n#[cfg(test)] mod event_view;\n#[cfg(test)] mod event_direct;\n')
     os.environ['EVENT_LIB_DIR']=str(work)
     os.environ.pop('EVENT_BYPASS',None)
+    os.environ.pop('EVENT_ANSWER',None)
     # Use a distinct Cargo build-script target so a previous stock
     # publisher cannot supply its link search paths.
     put(tree/'web/Cargo.toml',(root/'web/Cargo.toml').read_text().replace('[package]','[package]\nbuild = "direct_build.rs"'))
@@ -68,10 +78,13 @@ def direct(root,work,run,measure=False):
     println!("cargo:rustc-link-search={}", env!("EVENT_LIB_DIR"));
     println!("cargo:rerun-if-changed={}/libevent_bindings.rlib",env!("EVENT_LIB_DIR"));'''))
     flags=['--config','profile.test.package.exact-static-web.opt-level=3'] if measure else []
-    result=run('cargo','test','--offline','--locked','-p','exact-static-web','--lib','--no-run','--jobs','1',
-               '--message-format=json-render-diagnostics',*flags,cwd=tree)
-    binary,=[item['executable'] for item in map(json.loads,result.splitlines())
-             if item.get('executable') and item['target']['name']=='exact_static_web']
+    def compile_test(*opts):
+        result=run('env',*opts,'cargo','test','--offline','--locked','-p','exact-static-web','--lib','--no-run','--jobs','1',
+                   '--message-format=json-render-diagnostics',*flags,cwd=tree)
+        binary,=[item['executable'] for item in map(json.loads,result.splitlines())
+                 if item.get('executable') and item['target']['name']=='exact_static_web']
+        return binary
+    binary=compile_test()
     if measure:
         return json.loads(run('python3','-B','oracle/page_measure.py',binary,tree))
     normal=[binary,'--exact','event_direct::adapters','--nocapture']
@@ -95,6 +108,12 @@ def direct(root,work,run,measure=False):
             if module in ('events','focus','destructive'):
                 assert 'missing K call '+entry+' ' in output,output
             rejected.append(entry)
+    altered=[]
+    for entry in rejected:
+        output=run('env','EVENT_ANSWER='+entry,*normal,cwd=tree,fail=True)
+        assert '1 failed' in output and 'altering K answer ' in output, (entry,output[-500:])
+        assert 'missing K call' not in output and 'K trap' not in output, (entry,output[-500:])
+        altered.append(entry)
     result=run(binary,'--exact','event_direct::routes','--nocapture',cwd=tree)
     count=int(re.search('routes compared (\\d+)',result)[1])
     assert count>=1000000
@@ -102,9 +121,21 @@ def direct(root,work,run,measure=False):
     gestures=int(re.search('gestures compared (\d+)',result)[1])
     controls=int(re.search('controls (\d+)',result)[1])
     assert min(gestures,controls)>=1000000
-    return dict(gestures=gestures,controls=controls,routes=count,rejected=rejected,observed=observed,original_rejected=missing)
+    emitters={}
+    for config,opts in [('normal',[]),('audit',['EXACT_CONTROL_AUDIT=1'])]:
+        exe=compile_test(*opts) if opts else binary
+        log=run('env',*opts,exe,'--exact','event_direct::emitters','--nocapture',cwd=tree)
+        assert '1 passed' in log
+        audit,n,m=re.search(r'audit=(true|false) runtime and row_wire (\d+) arguments (\d+)',log).groups()
+        assert (audit=='true')==bool(opts)
+        emitters[config]=dict(runtime=int(n),row_wire=int(n),arguments=int(m))
+    return dict(altered=altered,emitters=emitters,gestures=gestures,controls=controls,routes=count,rejected=rejected,observed=observed,original_rejected=missing)
 
 def verify_calls(result):
+    assert result['altered']==result['rejected']
+    for config in ('normal','audit'):
+        counts=result['emitters'][config]
+        assert counts['runtime']==counts['row_wire']>=60000 and counts['arguments']>=32
     required = {
         'press_rows.press_rows': {'press_map'},
         'press_haptic.marker': {'attribute','effect','cues'},

@@ -91,6 +91,8 @@ os.environ["RUSTFLAGS"]="-Ldependency="+str(s)+" --extern pc_bridge="+str(s/"lib
 os.environ["RUSTDOCFLAGS"]=os.environ["RUSTFLAGS"]
 os.environ["CARGO_TARGET_DIR"]=str(s/"integrated-target")
 counts={}
+from profile_limits import compare_limits
+limits=compare_limits(s,execute)
 execute("rustc","--edition=2021","--test",Path(__file__).parent/"profile_check.rs","-Ldependency="+str(s),
         "--extern","pc_bridge="+str(s/"libpc_bridge.rlib"),"-o",s/"profile_check")
 commands.append([str(s/"profile_check")])
@@ -105,6 +107,17 @@ for package in ["core","sources","2d","3d"]:
     if r.returncode:print(r.stdout[-3500:]);r.check_returncode()
     counts[package]=sum(map(int,re.findall(r"test result: ok. (\d+) passed",r.stdout)))
     assert counts[package]
+from flight import generate as flight_program
+path_check=src.parent/'tests/pc_flight.rs'
+path_count=1000000
+path_check.write_text(flight_program(original).replace('COUNT',str(path_count)))
+try:
+    args=['cargo','test','--offline','--locked','-p','exact-game-physics-core','--test','pc_flight']
+    commands.append(args)
+    result=subprocess.run(args,cwd=ws/'game',text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    assert not result.returncode and '1 passed;' in result.stdout,result.stdout[-1200:]
+finally:
+    path_check.unlink()
 ignored={p:sum(map(int,re.findall(r"(\d+) ignored;",(s/f"{p}.log").read_text()))) for p in counts if p!="profile_and_terminal"}
 from extended import compare
 saved={}
@@ -122,4 +135,4 @@ for tier in stock:
     for i,(a,b) in enumerate(zip(stock[tier]["hashes"],live[tier]["hashes"])):
         assert a==b,(tier,i,a,b)
     commands.append(live[tier]["command"])
-print(json.dumps(dict(passed=counts,saved_comparison=saved,ignored=ignored,commands=commands,steps={k:len(v["hashes"]) for k,v in live.items()})))
+print(json.dumps(dict(passed=counts,path_inputs=path_count,profile_limits=limits,saved_comparison=saved,ignored=ignored,commands=commands,steps={k:len(v["hashes"]) for k,v in live.items()})))

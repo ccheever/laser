@@ -1,3 +1,7 @@
+../shared/traversal_api.lsrk
+../shared/rows_api.lsrk
+../shared/retained_api.lsrk
+../shared/names_api.lsrk
 ../shared/frame_api.lsrk
 frame.lsrk
 motion.lsrk
@@ -5,3 +9,7 @@ revision.lsrk
 rgba.lsrk
 rows.lsrk
 tree.lsrk
+retained.lsrk
+sets.lsrk
+updates.lsrk
+project.lsrk

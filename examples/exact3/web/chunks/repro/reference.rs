@@ -1,4 +1,9 @@
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("unsupported") {
+        let msg = exact_static_web::chunk_api::session_names("const a='").unwrap_err();
+        print!("{msg}");
+        return;
+    }
     if std::env::args().nth(1).as_deref() == Some("diagnostic") {
         let msg = exact_static_web::chunk_api::session_names("function f(){").unwrap_err();
         print!("{msg}");

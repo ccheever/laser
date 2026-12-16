@@ -134,7 +134,7 @@ fn main() {
         "ledger_check_floor",
         ledger::floor(set, &seeds, &empty, false),
         || {
-            adapter::check_floor(set, &seeds, &empty, false)
+            adapter::check_floor(set, &[1, 2, 7], &[], false)
                 .err()
                 .unwrap_or_default()
         },
@@ -157,8 +157,19 @@ fn main() {
     check(
         "matched",
         "ledger_matched_seeds",
-        ledger::matched(c, set, input),
+        ledger::matched(c, set, input).map(|ids| ids.into_iter().collect::<Vec<_>>()),
         || adapter::matched(c, set, input),
+    );
+    let mut flags = [0; 500];
+    flags[0] = 1;
+    check(
+        "members",
+        "ledger_members",
+        ledger::matched(c, set, input)
+            .unwrap()
+            .into_iter()
+            .collect::<Vec<_>>(),
+        || adapter::members(1, set, &flags),
     );
     check("strata", "ledger_strata", ledger::strata(&doc), || {
         adapter::strata(&doc)

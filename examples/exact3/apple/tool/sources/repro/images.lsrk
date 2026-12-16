@@ -1,0 +1,12 @@
+// images.rs needs the server request count and the loader report together.
+fn at_loader_observation(requests, reported: u32) -> u32:
+	if requests==0: return 1
+	if requests!=1 or reported!=1: return 2
+	return 0
+
+@export_abi
+pub fn test_at_sources_request_observations() -> bool:
+	if at_loader_observation(requests: 0, reported: 1)!=1: return false
+	if at_loader_observation(requests: 1, reported: 1)!=0: return false
+	if at_loader_observation(requests: 1, reported: 2)!=2: return false
+	return at_loader_observation(requests: 2, reported: 1)==2

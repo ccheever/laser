@@ -1,19 +1,31 @@
 ## For the lead
 
-The assignment uses wc -l, 2,850 lines across eight files. GROUPS.tsv
-counts the final empty segment, adding eight. The group ledger uses
-the assigned wc counts. No shared type changes requested.
+Use the existing shared records. Three producer joins are missing from the
+standalone adapter.
+
+* Supply the live `CliActivePolicy` arena and index with a Directory request
+  handle for manifest and localization reads. Keep one charge history across
+  reads by the compiler, manifest and strings. The request and settlement
+  operations in shared/active_policy.lsrk already implement the budget rules.
+  A newly activated policy per reader would give back credit.
+* Supply the syntax File and Plan handles, per-compile `CliSourceTable`,
+  `CliSourceUnit` arena, associated spans and grant environment for account
+  checks. The group consumes header secrets through the vendored lower
+  operation. The remaining producer calls are Plan.account_call, source_use,
+  kept_names and source-path resolution on that same file. Grants has K
+  operations for its own data. The adapter needs their live input tables.
+* Connect the pending parse, resolution and compilation stages of
+  `CliCompileCall` to the driver, including the path case, and expose the
+  formatter for declared-source replay. A successful turn without a real
+  plan cannot satisfy the origin assertion.
+
+The eight assigned files use wc -l, totaling 2,850. GROUPS.tsv counts
+the final empty segments as eight extra lines.
 
 ## Integration
 
-The group stages paths/exports.lsrk and workspace_policy.lsrk. The
-published grants origin reader and valid-name predicate implement URL
-and grant checks. Auth header use sites and explicit grant names arrive
-as captures until the source, lower and grants producers are joined.
-The strings and auth diagnostics use the shared batch and error rows.
-Inputs still requiring a workspace handle go through the policy owner.
-
-The combined Cargo adapter can use oracle/adapter/methods.py to iterate
-the exact entry list. The installer operates only on a marked scratch
-tree. Its binding crate links both generated archives. The response
-controls modify a second build after the original tests have run.
+Stage as in oracle/check.py and oracle/extras.py. Use
+oracle/adapter/methods.py as the list of installed bodies. Its controls
+run one substitution at a time in a separate test binary. The installer
+requires a marked scratch workspace and links seven K archives. The
+group does not change the pinned Rust checkout.

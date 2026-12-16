@@ -112,13 +112,15 @@
     }
   },
   "lib.rs": {
-    "file": "f29b3e67a880cbeae0c5bd3e168a3538f7dfb7c6001bb4cf5dda2d7915decbb7",
+    "file": "1ac85aac276570be4bfb06332ee73b589596b2a34e820df15ba410867aeef212",
     "entries": {
       "app_create#1": "ae732e1bb5016206f7cb60b1fa87782750e0dd9f5c2a64fc5dc6af28a844f02b",
       "new#1": "1271d42b7e433bc7884a5dece439a542771a8f78e9e98331cf3afc89aea04f0e",
       "baked#1": "f11b09b2ddb1c661a6b239e3ebe9b08d85c011ec3ca15335c4b0baa06594e918",
       "message#1": "4566cbb2a2e4e67c9a2b8d58802433bc1d785c0b24c25e14f31ddf927c49b40c",
-      "zero_rules#1": "d633b76b47701f13e6f253bc8e08267c148d036b888d6f06a5ab65c1181c5820"
+      "measured_width#1": "3f95b4cdab78f2812d7f155c2f3f64b3fe36675555eee515f67259f3122c9103",
+      "observed#1": "1854f2bbd40499dad287e6b12c3ecdd8a4f9b033541a57f65688426cab0c1e19",
+      "zero_rules#1": "08e1a0d9628893a7339f7e86f2845da7c28a898d9e316cace3e6a280b5d9a257"
     }
   },
   "ranges.rs": {

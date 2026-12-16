@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+names.lsrk	29	1	op==25	true	refused	0	if op==25: return wb_put(edit dst:, at:, s: b"visit_catch_all")
+names.lsrk	115	1	op==114	false	refused	5	if op==114: return wb_put(edit dst:, at:, s: b"visit_i32_or")
+names.lsrk	224	1	op==4109	false	refused	0	if op==4109: return wb_put(edit dst:, at:, s: b"visit_array_get_u")
+names.lsrk	439	1	op==4631	false	refused	4	if op==4631: return 2
+names.lsrk	446	1	op==4638	false	refused	0	if op==4638: return 2
+names.lsrk	473	1	==	!=	refused	0	if op==4665: return 2
+names.lsrk	480	1	op==4672	false	refused	0	if op==4672: return 2
+names.lsrk	505	1	op==4697	false	refused	10	if op==4697: return 3

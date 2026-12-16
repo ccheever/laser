@@ -1,7 +1,6 @@
-    let identity=schema.registration.load_hook.as_ref().map(|m|m.definition()).filter(|m|
-        crate::ks::gc_saves_target(&path_ids(m),p.identity.logic,p.identity.content,false).unwrap()!=0
-    ).map_or(p.identity,|m|m.current);
-    let identity=if fault==11 {p.identity} else {identity};
+    let ready=crate::ks::gc_saves_prepared(hook,request,0,0).unwrap();
+    assert_eq!(ready.stage,3);
+    let identity=Identity{logic:ready.logic,content:ready.content};
     let mut args_shape=Writer::new();
     args.now.encode(&mut args_shape);
     let n=to.rows.len();
@@ -21,14 +20,14 @@
         caps.bytes(bytes);
     }
     let mut tags=vec![0;descriptors.len()/3];
-    let mut dst=vec![0;bytes.len()+256];
+    let mut dst=vec![0;save_capacity(bytes.len().saturating_add(256))];
     loop {
         let r=crate::ks::gc_saves_write(identity.logic,identity.content,p.hz,p.tick,p.seed,
             args_shape.as_bytes(),&arguments,&sealed,p.allocator,columns,&descriptors,
             &shapes,&values,&[],false,false,true,input.as_bytes(),
             p.messages,p.cues,p.digest,caps.as_bytes(),&mut tags,&mut dst).unwrap();
         if r.status==3 {
-            dst.resize(dst.len()*2,0);
+            dst.resize(save_grow(dst.len(),0)?,0);
             continue;
         }
         assert_eq!(r.status,0);

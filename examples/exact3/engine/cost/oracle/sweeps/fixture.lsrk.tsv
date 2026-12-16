@@ -1,5 +1,5 @@
 file	line	class	was	became	result	seconds	source
-fixture.lsrk	6	1	p>d.len or d.len-p<width	false	refused	1	if p>d.len or d.len-p<width: return EC_SHORT
+fixture.lsrk	6	1	p>d.len or d.len-p<width	false	refused	0	if p>d.len or d.len-p<width: return EC_SHORT
 fixture.lsrk	6	1	<	<=	refused	1	if p>d.len or d.len-p<width: return EC_SHORT
 fixture.lsrk	6	1	or	and	refused	1	if p>d.len or d.len-p<width: return EC_SHORT
 fixture.lsrk	6	1	>	>=	refused	1	if p>d.len or d.len-p<width: return EC_SHORT
@@ -8,15 +8,15 @@ fixture.lsrk	6	2	-	+	refused	1	if p>d.len or d.len-p<width: return EC_SHORT
 fixture.lsrk	7	1	<	<=	refused	0	for i in 0..<width: d[p+i]=as_u8(x>>(i*8))
 fixture.lsrk	8	2	+	-	refused	1	return p+width
 fixture.lsrk	23	1	<	<=	refused	0	for i in 0..<fields.len:
-fixture.lsrk	25	1	or	and	refused	1	if b==32 or b==47:
+fixture.lsrk	25	1	or	and	refused	0	if b==32 or b==47:
 fixture.lsrk	25	1	==	!=	refused	1	if b==32 or b==47:
 fixture.lsrk	25	1	==	!=	refused	1	if b==32 or b==47:
 fixture.lsrk	25	1	b==32 or b==47	true	refused	1	if b==32 or b==47:
 fixture.lsrk	25	1	b==32 or b==47	false	refused	1	if b==32 or b==47:
 fixture.lsrk	26	2	-	+	refused	1	pos=ec_word(edit d:, p: pos, x: value, width: as_u32(widths[index])-48)
-fixture.lsrk	27	1	pos==EC_SHORT	false	refused	1	if pos==EC_SHORT: return EC_SHORT
+fixture.lsrk	27	1	pos==EC_SHORT	false	refused	0	if pos==EC_SHORT: return EC_SHORT
 fixture.lsrk	27	1	pos==EC_SHORT	true	refused	1	if pos==EC_SHORT: return EC_SHORT
-fixture.lsrk	27	1	==	!=	refused	1	if pos==EC_SHORT: return EC_SHORT
+fixture.lsrk	27	1	==	!=	refused	0	if pos==EC_SHORT: return EC_SHORT
 fixture.lsrk	30	1	b==47	false	refused	1	if b==47:
 fixture.lsrk	30	1	==	!=	refused	1	if b==47:
 fixture.lsrk	30	1	b==47	true	refused	1	if b==47:

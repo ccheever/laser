@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+expansion.lsrk	9	1	!=	==	refused	21	if lease.revision!=0 or lease.errors!=0: return 4294967295
+expansion.lsrk	9	1	or	and	refused	21	if lease.revision!=0 or lease.errors!=0: return 4294967295
+expansion.lsrk	9	1	lease.revision!=0 or lease.errors!=0	true	refused	13	if lease.revision!=0 or lease.errors!=0: return 4294967295
+expansion.lsrk	9	1	!=	==	refused	18	if lease.revision!=0 or lease.errors!=0: return 4294967295
+expansion.lsrk	9	1	lease.revision!=0 or lease.errors!=0	false	refused	17	if lease.revision!=0 or lease.errors!=0: return 4294967295
+expansion.lsrk	9	3	4294967295	4294967296	refused	1	if lease.revision!=0 or lease.errors!=0: return 4294967295
+expansion.lsrk	9	3	0	1	refused	17	if lease.revision!=0 or lease.errors!=0: return 4294967295
+expansion.lsrk	21	3	4	3	refused	18	var mode: u32=4
+expansion.lsrk	21	3	4	5	SURVIVED	61	var mode: u32=4
+expansion.lsrk	22	1	operation==8 or operation==9	false	refused	17	if operation==8 or operation==9: mode=0
+expansion.lsrk	22	1	==	!=	refused	16	if operation==8 or operation==9: mode=0
+expansion.lsrk	22	1	==	!=	refused	16	if operation==8 or operation==9: mode=0
+expansion.lsrk	22	1	or	and	refused	20	if operation==8 or operation==9: mode=0
+expansion.lsrk	22	1	operation==8 or operation==9	true	refused	17	if operation==8 or operation==9: mode=0
+expansion.lsrk	22	3	9	8	refused	18	if operation==8 or operation==9: mode=0
+expansion.lsrk	22	3	8	7	refused	16	if operation==8 or operation==9: mode=0
+expansion.lsrk	22	3	9	10	refused	13	if operation==8 or operation==9: mode=0
+expansion.lsrk	22	3	8	9	refused	14	if operation==8 or operation==9: mode=0
+expansion.lsrk	23	1	operation==10	true	refused	21	if operation==10: mode=1
+expansion.lsrk	23	1	==	!=	refused	16	if operation==10: mode=1
+expansion.lsrk	23	1	operation==10	false	refused	17	if operation==10: mode=1
+expansion.lsrk	23	3	1	0	refused	20	if operation==10: mode=1
+expansion.lsrk	23	3	1	2	refused	14	if operation==10: mode=1
+expansion.lsrk	23	3	10	11	refused	14	if operation==10: mode=1
+expansion.lsrk	23	3	10	9	refused	15	if operation==10: mode=1
+expansion.lsrk	24	1	operation==11 and compiled.len>0	false	refused	20	if operation==11 and compiled.len>0: mode=2
+expansion.lsrk	24	1	operation==11 and compiled.len>0	true	refused	19	if operation==11 and compiled.len>0: mode=2
+expansion.lsrk	24	1	>	>=	refused	17	if operation==11 and compiled.len>0: mode=2
+expansion.lsrk	24	1	==	!=	refused	15	if operation==11 and compiled.len>0: mode=2
+expansion.lsrk	24	1	and	or	refused	13	if operation==11 and compiled.len>0: mode=2
+expansion.lsrk	24	3	11	12	refused	16	if operation==11 and compiled.len>0: mode=2
+expansion.lsrk	24	3	11	10	refused	13	if operation==11 and compiled.len>0: mode=2
+expansion.lsrk	25	1	true	false	refused	15	var view=cs_expanded_begin(lease:, edit entries:, edit links:, cells:, edit instances:, edit owners:, mode:, capture_callers: true)
+expansion.lsrk	26	1	view.generation==0	false	SURVIVED	55	if view.generation==0: return CtExpansion(status: 3, view:)
+expansion.lsrk	26	1	view.generation==0	true	refused	13	if view.generation==0: return CtExpansion(status: 3, view:)
+expansion.lsrk	26	1	==	!=	refused	16	if view.generation==0: return CtExpansion(status: 3, view:)
+expansion.lsrk	26	3	3	2	refused	15	if view.generation==0: return CtExpansion(status: 3, view:)
+expansion.lsrk	26	3	3	4	refused	15	if view.generation==0: return CtExpansion(status: 3, view:)
+expansion.lsrk	27	1	false	true	refused	14	let status=cs_expand_checked(edit view:, edit lease:, edit entries:, edit links:, edit instances:, edit owners:, edit calls:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit text:, edit errors:, compiled:, sites: compiled.take(0), restrict_sites: false)
+expansion.lsrk	27	3	0	1	refused	15	let status=cs_expand_checked(edit view:, edit lease:, edit entries:, edit links:, edit instances:, edit owners:, edit calls:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit text:, edit errors:, compiled:, sites: compiled.take(0), restrict_sites: false)

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+windows.lsrk	7	1	planar	false	refused	2	if planar: t.z=0.0
+windows.lsrk	7	1	planar	true	refused	3	if planar: t.z=0.0
+windows.lsrk	12	1	!=	==	refused	3	let planar=a[1]!=0
+windows.lsrk	29	1	not planar	true	refused	2	if not planar: return b
+windows.lsrk	29	1	not planar	false	refused	2	if not planar: return b
+windows.lsrk	29	1	not	(removed)	refused	2	if not planar: return b
+windows.lsrk	40	1	(i&1)!=0	true	refused	2	if (i&1)!=0: p.x=b.hi.x
+windows.lsrk	40	1	(i&1)!=0	false	refused	3	if (i&1)!=0: p.x=b.hi.x
+windows.lsrk	40	1	!=	==	refused	17	if (i&1)!=0: p.x=b.hi.x
+windows.lsrk	41	1	(i&2)!=0	false	refused	2	if (i&2)!=0: p.y=b.hi.y
+windows.lsrk	41	1	(i&2)!=0	true	refused	2	if (i&2)!=0: p.y=b.hi.y
+windows.lsrk	42	1	!=	==	refused	13	if (i&4)!=0: p.z=b.hi.z
+windows.lsrk	42	1	(i&4)!=0	false	refused	2	if (i&4)!=0: p.z=b.hi.z
+windows.lsrk	42	1	(i&4)!=0	true	refused	3	if (i&4)!=0: p.z=b.hi.z
+windows.lsrk	47	1	gm_pose_eq(a: p, b: gm_pose_identity())	false	refused	2	if gm_pose_eq(a: p, b: gm_pose_identity()): return b
+windows.lsrk	47	1	gm_pose_eq(a: p, b: gm_pose_identity())	true	refused	2	if gm_pose_eq(a: p, b: gm_pose_identity()): return b
+windows.lsrk	49	1	<	<=	refused	1	for i in 0..<8:
+windows.lsrk	58	1	<	<=	refused	1	for j in 0..<8:
+windows.lsrk	61	1	j==0	false	refused	2	if j==0: result=point
+windows.lsrk	61	1	==	!=	refused	2	if j==0: result=point
+windows.lsrk	61	1	j==0	true	refused	3	if j==0: result=point
+windows.lsrk	68	1	gm_q_eq(a: a.q, b: z.q)	true	refused	3	if gm_q_eq(a: a.q, b: z.q): return ends
+windows.lsrk	68	1	gm_q_eq(a: a.q, b: z.q)	false	refused	4	if gm_q_eq(a: a.q, b: z.q): return ends
+windows.lsrk	75	1	<	<=	refused	1	for i in 0..<8:
+windows.lsrk	92	1	m.tag==0	false	SURVIVED	13	if m.tag==0: return ps_write(edit dst:, i: 0, b:)
+windows.lsrk	92	1	==	!=	refused	2	if m.tag==0: return ps_write(edit dst:, i: 0, b:)
+windows.lsrk	92	1	m.tag==0	true	refused	2	if m.tag==0: return ps_write(edit dst:, i: 0, b:)
+windows.lsrk	93	1	==	!=	refused	2	if m.tag==1:
+windows.lsrk	93	1	m.tag==1	true	refused	2	if m.tag==1:
+windows.lsrk	93	1	m.tag==1	false	refused	2	if m.tag==1:
+windows.lsrk	97	1	==	!=	refused	3	if m.tag==2:
+windows.lsrk	97	1	m.tag==2	false	refused	4	if m.tag==2:
+windows.lsrk	105	1	op==2	false	refused	3	if op==2: return ps_write(edit dst:, i: 0, b: ps_union(a: ps_read(a:, i: 0), b: ps_read(a:, i: 6)))
+windows.lsrk	105	1	op==2	true	refused	3	if op==2: return ps_write(edit dst:, i: 0, b: ps_union(a: ps_read(a:, i: 0), b: ps_read(a:, i: 6)))
+windows.lsrk	105	1	==	!=	refused	3	if op==2: return ps_write(edit dst:, i: 0, b: ps_union(a: ps_read(a:, i: 0), b: ps_read(a:, i: 6)))
+windows.lsrk	106	1	!=	==	refused	2	let planar=a[1]!=0
+windows.lsrk	109	1	==	!=	refused	2	if op==1: return ps_write(edit dst:, i: 0, b: ps_at_end(b:, m:, planar:))
+windows.lsrk	109	1	op==1	true	refused	2	if op==1: return ps_write(edit dst:, i: 0, b: ps_at_end(b:, m:, planar:))
+windows.lsrk	109	1	op==1	false	refused	3	if op==1: return ps_write(edit dst:, i: 0, b: ps_at_end(b:, m:, planar:))
+windows.lsrk	116	1	<	<=	refused	0	for i in 0..<22: dst[i]=a[i]

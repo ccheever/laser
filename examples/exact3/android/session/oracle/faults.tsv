@@ -40,3 +40,4 @@ session	stale node	if not found: return false	if not found: return true
 targets	signed zero	return ~bits	return bits
 targets	stable tie	src[a].point<=src[b].point	src[a].point<src[b].point
 targets	integer ceiling	value[0]>4294967295	value[0]>=4294967295
+targets	adjacent negative keys (M12)	return ~bits	return ~bits|0x1

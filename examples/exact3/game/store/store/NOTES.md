@@ -2,11 +2,11 @@ Run ./check.sh for the joined suite. K advances revisions and maintains the acti
 
 ## For the lead
 
-No shared declaration changes. The group wrapper stages the joined driver in scratch and preserves the published --joined path. The new column adapter runs after the lead's life, directory and counter patches. It consumes the lead's existing registration accessors, gs_page_has and gs_page_publish. It expects the Cell arrays of marks and recent bits to remain disjoint, initialized and private to the column during the synchronous call. The store owns no second copy of the base or game/data providers.
+No shared declaration changes. The group wrapper stages the joined driver in scratch and preserves the published --joined path. The new column adapter runs after the lead's life, directory and counter patches. It consumes the lead's existing registration accessors, gs_page_has and gs_page_publish. Each ready side now retains a GsHistory session. No pointer into a mark array or recent bitset crosses into Rust. The store owns no second copy of the base or game/data providers.
 
 The independent bytes_owner.lsrk is a separate session entry, like the base owners. The normal source discovery skips owner files. Its own check joins types, loan, slot and the owner. The session has a single retained table. The typed Rust adapter does not substitute this storage for arbitrary C.
 
-The joined driver verifies the registered nine families and twenty bypass entries. Run this group's ./check.sh directly to regenerate cases.json, miri.json, byte-evidence.json and their summaries in evidence.json. The root --joined step writes the common measurements alone. Keep the additional three reports when aggregating. The Miri graph also needs query/lending.lsrk. It exercises the deliberately injected aliasing witness using scalar calls in an isolated scratch tree.
+The joined driver verifies the registered nine families and the portable bypass entries in probes.tsv. Run this group's ./check.sh directly to regenerate cases.json, miri.json, byte-evidence.json and their summaries in evidence.json. The root --joined step writes the common measurements alone. Keep the additional three reports when aggregating. The Miri graph also needs query/lending.lsrk. It exercises the deliberately injected aliasing witness using scalar calls in an isolated scratch tree.
 
 ### lib.rs after the schema publication
 
@@ -18,7 +18,19 @@ The joined driver verifies the registered nine families and twenty bypass entrie
 ### column.rs after the record publication
 
 * The live adapter uses one GsShared for revision, copies, watermark, frozen and the two change bits. It uses one GsSide per page for the newest revision, floor, epoch, cached hash, validity and debug copy history. The live edits call gs_shared_event and gs_side_event. gs_column_find borrows wide initialized presence words, gs_column_ready narrows first-write publication to a single row after preparation. Single-word presence uses the lead's gs_page_has. The numeric GsColumnCounters bank and clone and drop steps come from the base adapter.
-* For GsRecent and the marks/recent indices on GsSide, supply a pinned side bank with a lease that spans repeated hot writes and reentrant reads. Its clearance must precede capture and page replacement. The two cutoffs, sixteen presence words and row stamps are still borrowed from the host by the K write and rotation calls. For GsShared provide an interned key for the operation and component name that survives unwind. The Rust public error still returns both original static strings.
+* The GsRecent lease request is resolved locally. Each ready side retains its own history during reentry. The host borrows the session only during one call and receives initialized word copies for gs_marked_word. For GsShared provide an interned key for the operation and component name that survives unwind. The Rust public error still returns both original static strings.
 * GsShape and GsConflict are consumed by the holds owner. The column still needs an owning table for the Rust Location and via-column witnesses for the first conflicting guard, including the source spelling and destructor lifetime. A GsRowLoan provides indices and a ready flag. It does not pin the typed backing for a returned Ref or Mut. For dense suffixes the query owner must keep all matching page holds alive at once.
 * GsWatching and GsWrote refer to row and byte spans. Need the watch group's retained codec bank, before/after byte storage, distinct registrations for a repeated watch and an At lookup that survives taking the event queue. Column delegates the actual seen/did calls to watch.rs. A numeric span alone cannot encode an arbitrary user component.
 * For GsReplaced add a typed page-directory owner with ordered release, an explicit completion on destructor failure and permanent quarantine of the rest. gs_drop_row orders the live bits for a single detached page. It cannot run a foreign destructor. For GsByteSlot the current byte path supports initialized payloads only. The original typed path includes padding, actual allocations and pointers. A byte read or copy of those slots would violate the registered layout contract.
+
+
+### Fallback and allocator ownership
+
+The schema owner now runs gs_bind internally and stores the authoritative edge for each column. The live Store, each column and Capture carry schema handles. Every retained capture and opened store also retains the registered Kind for each endpoint, so a new edge requires exclusive ownership and cannot change a retained schema. Repeat binds remain legal. The save adapter still passes both edge values to gs_capture_match. Please keep that check and the reference counts when combining overlays. The Store now embeds the generated GsAllocator instead of reconstructing four fields. The typed generation and liveness pages remain in the lead's existing directory adapter.
+
+
+### Page history and compiler flags
+
+The store adapter builds history_owner.lsrk after your marks and derive overlays. The lead's gs_marked_word still consumes a 64-stamp window and the two recent words and cutoffs. Please keep its argument order. Neither the derived closure nor a component callback runs while a session is borrowed. The host still needs to retain the typed page behind the hot pointer until a hold ends. A pinned typed allocation and unwind-safe host move and release protocol remain necessary.
+
+For a hand-written INDEX near u32::MAX, gs_schema_base now uses the game profile and explicit compiler flags when the offset wraps. The separate gs_listed_slot provider in component.rs still reports checked overflow unconditionally. Please expose a wrapping option there as well for direct callers outside Store::slot. The group comparison builds the opposite debug and overflow settings independently.

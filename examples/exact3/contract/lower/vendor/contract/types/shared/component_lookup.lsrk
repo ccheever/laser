@@ -1,0 +1,130 @@
+from "lexical.lsrk" import CtResolution, ct_scope_create, ct_scope_child, ct_scope_edit, ct_scope_resolve
+from "inferred.lsrk" import CtInferred, ct_ty_find
+from "checked.lsrk" import CtCheckedExpr, ct_checked_lookup, ct_checked_expression
+
+// Reserve empty scope zero so that no component inherits the bindings
+// of another. The directory stores a spelling and scope ID per component.
+@export_abi
+pub fn ct_component_begin(edit directory, edit scopes: Slice[u32], generation: u32) -> u32:
+	requires directory.len>=2 and scopes.len>=7
+	if not ct_scope_create(edit scopes:, generation:): return 0
+	directory[0]=generation
+	directory[1]=0
+	return 1
+
+@export_abi
+pub fn ct_component_find(directory: Slice[u32], generation, component: u32) -> u32:
+	facets no_gc, fuel
+	requires directory.len>=2
+	let n=directory[1]
+	if generation==4294967295 or directory[0]!=generation or n>(directory.len-2)/2 or component==4294967295: return 4294967293
+	for i in 0..<n:
+		if directory[2+i*2]==component: return directory[3+i*2]
+	return 4294967295
+
+// Each pair is a declaration name and its checked type. Props include
+// injects. Mutations have their option type. Synthetic names are supplied
+// only when their shape or route was admitted for this component.
+fn ct_component_visible(rows: Slice[u32], position, explicit: u32) -> bool:
+	facets no_gc, fuel
+	if position<explicit or position>=explicit+2: return true
+	let name=rows[position*2]
+	if name==4294967295: return false
+	for i in 0..<position:
+		if rows[2*i]==name: return false
+	return true
+
+// Counts in order: props including injects, slots, derives, resources,
+// mutations and actions. Two synthetic pairs appear before actions.
+@export_abi
+pub fn ct_component_scope(edit directory, edit scopes, edit bindings: Slice[u32], types: Slice[u32], generation, component: u32, counts, rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	requires directory.len>=2 and scopes.len>=7 and types.len>=3
+	if ct_component_find(directory:, generation:, component:)!=4294967295: return 4294967293
+	if counts.len!=6 or rows.len%2!=0 or rows.len<4: return 4294967293
+	let n=rows.len/2
+	var total: u32=2
+	for i in 0..<6:
+		if counts[i]>n-total: return 4294967293
+		total+=counts[i]
+	if total!=n: return 4294967293
+	let explicit=n-2-counts[5]
+	var need: u32=0
+	for i in 0..<n:
+		if not ct_component_visible(rows:,position: i,explicit:): continue
+		let ty=ct_ty_find(types:, generation:, ty: rows[2*i+1])
+		if rows[2*i]==4294967295 or ty.status!=2: return 4294967293
+		if i>=explicit+2 and (ty.tag!=11 or ty.first==4294967295): return 4294967293
+		if i>=explicit-counts[4] and i<explicit and ty.tag!=7: return 4294967293
+		need+=1
+	let used=directory[1]
+	if used==(directory.len-2)/2 or scopes[2]>bindings.len/4 or need>bindings.len/4-scopes[2]: return 4294967295
+	let frame=ct_scope_child(edit scopes:,generation:, parent: 0,kind: 0)
+	if frame>=4294967293: return frame
+	var source: u32=0
+	var position: u32=0
+	for group in 0..<8:
+		var count: u32=1
+		var kind: u32=0
+		if group<5: count=counts[group]
+		if group==0: kind=5
+		if group>=1 and group<5: kind=group-1
+		if group==5: kind=2
+		if group==7:
+			kind=4
+			count=counts[5]
+		for i in 0..<count:
+			let slot=source+i
+			if not ct_component_visible(rows:,position: slot,explicit:): continue
+			var index=i
+			if group==5 or group==6: index=4294967295
+			if not ct_scope_edit(edit scopes:,edit bindings:,generation:,scope: frame,position:,name: rows[slot*2],kind:,index:,ty: rows[slot*2+1]): return 4294967293
+			position+=1
+		source+=count
+	directory[2+2*used]=component
+	directory[3+2*used]=frame
+	directory[1]=used+1
+	return frame
+
+// The active lexical frame decides local and call bindings. For a
+// computed expression use only the check made in this exact scope.
+// A caller can request the checker on a miss and publish the result.
+@export_abi
+pub fn ct_infer_occurrence(file, entries, scopes, bindings, types: Slice[u32], generation, occurrence, scope, name: u32) -> u32:
+	facets no_gc, fuel
+	requires file.len>=7 and scopes.len>=7 and types.len>=3
+	if occurrence==4294967295 or scopes[0]!=generation or scope>=scopes[1] or types[0]!=generation: return 4294967293
+	let slot=ct_checked_lookup(file:,entries:,generation:,occurrence:,scope:)
+	if slot==4294967293: return slot
+	var known: u32=4294967295
+	if slot!=4294967295:
+		let entry=ct_checked_expression(file:,entries:,generation:,slot:)
+		known=ct_ty_find(types:,generation:,ty: entry.ty).ty
+		if known>=4294967293 and known!=4294967295: return known
+	if name==4294967295: return known
+	let r=ct_scope_resolve(scopes:,bindings:,generation:,scope:,name:)
+	if r.status==3: return 4294967293
+	if r.status==0: return known
+	let ty=ct_ty_find(types:,generation:,ty: r.ty)
+	if ty.status!=2 or (known!=4294967295 and known!=ty.ty): return 4294967293
+	return ty.ty
+
+// One row per local or parameter, in source order. No frame is
+// committed when the loan is short or any declaration is invalid.
+@export_abi
+pub fn ct_component_child(edit scopes, edit bindings: Slice[u32], types: Slice[u32], generation, parent, kind: u32, rows: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	requires scopes.len>=7 and types.len>=3
+	if rows.len%4!=0 or types[0]!=generation: return 4294967293
+	let count=rows.len/4
+	if scopes[2]>bindings.len/4 or count>bindings.len/4-scopes[2]: return 4294967295
+	for i in 0..<count:
+		let at=4*i
+		let t=ct_ty_find(types:,generation:,ty: rows[at+3])
+		if rows[at]==4294967295 or rows[at+1]>10 or t.status!=2: return 4294967293
+	let scope=ct_scope_child(edit scopes:,generation:,parent:,kind:)
+	if scope>=4294967293: return scope
+	for i in 0..<count:
+		let at=i*4
+		if not ct_scope_edit(edit scopes:,edit bindings:,generation:,scope:,position: i,name: rows[at],kind: rows[at+1],index: rows[at+2],ty: rows[at+3]): return 4294967293
+	return scope

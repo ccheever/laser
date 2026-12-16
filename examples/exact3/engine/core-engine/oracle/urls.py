@@ -56,7 +56,7 @@ def test(c):
     shutil.copy('oracle/urls.rs', probe)
     shutil.copy('vendor/engine/core-route/oracle/adapter/wire.rs', c.scratch / 'wire.rs')
     shutil.copy('oracle/url_generated.rs', c.scratch / 'url_generated.rs')
-    c.build('urls', join.base + join.join('engine/launch') + ce_providers.canonical())
+    c.build('urls', join.base + join.join('engine/launch') + ce_providers.canonical(join.base))
     os.environ['CE_URL_BINDINGS'] = str(c.abi / 'urls.rs')
     raw = stack.driver(c, probe, ['-O', '--cfg', 'generated', '-L', c.abi, '-lstatic=urls'],
                        extra=('exact_core_route', 'exact_route', 'exact_location'))

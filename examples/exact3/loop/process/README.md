@@ -54,9 +54,10 @@ checks per-entry bypasses and runs both test binaries. See [evidence](evidence.j
 Rust still provides OS handles and primitives, allocation of initialized
 request buffers, process-global serialization, signal registrations, panic
 guards, some error rendering and the outer Command and Output conversions.
-The two production rows are partial. Exact serde errors, inputs
-beyond u32 storage, unusual include paths
-and full-crate integration remain open. The adapter is for testing only.
+The two production rows are partial. Holder files of 4 GiB or more,
+configuration regions over 1 GiB, serde_json texts outside the generated
+grammar, unusual include paths and full-crate integration remain open.
+Command logs of any size pass through K in windows (NOTES.md, Protocol). The adapter is for testing only.
 The high-level entries retain the original Rust calling conventions.
 
 Run `bash check.sh joined` to stage the lead's schedule, process and
@@ -87,5 +88,6 @@ the base TOML port. The generated debug_table.lsrk is regenerated with
 the pinned compiler for the full check. There are no floating-point
 parameters on the process or lease interface.
 
-See [the audit response](AUDIT-RESPONSE.md) for the lease regressions
-and [the Update 6 samples](oracle/update6/README.md) for the current mutation commands.
+See [the audit response](AUDIT-RESPONSE.md) for both audits and
+[the Update 7 sweep](oracle/update7/README.md) for the current mutation
+commands, results and input hashes.

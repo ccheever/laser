@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+answers.lsrk	12	1	n<as_u64(dst.len)	true	refused	1	if n<as_u64(dst.len): dst[as_u32(n)]=c
+answers.lsrk	18	1	>	>=	refused	1	while d>1 and d>number: d=d/10
+answers.lsrk	19	1	!=	==	refused	1	while d!=0:
+answers.lsrk	26	1	<	<=	refused	0	for i in 0..<text.len:
+answers.lsrk	32	1	c==12	false	refused	1	else if c==12: cli_fp_put(edit dst:,edit n:,s: b"\\f")
+answers.lsrk	32	1	c==12	true	refused	1	else if c==12: cli_fp_put(edit dst:,edit n:,s: b"\\f")
+answers.lsrk	33	1	==	!=	refused	1	else if c==13: cli_fp_put(edit dst:,edit n:,s: b"\\r")
+answers.lsrk	36	1	false	true	SURVIVED	4	cli_fp_byte(edit dst:,edit n:,c: base_hex_digit(n: as_u32(c)/16,upper: false))
+answers.lsrk	39	1	or	and	refused	1	if c==34 or c==92: cli_fp_byte(edit dst:,edit n:,c: 92)
+answers.lsrk	39	1	c==34 or c==92	false	refused	1	if c==34 or c==92: cli_fp_byte(edit dst:,edit n:,c: 92)
+answers.lsrk	39	1	==	!=	refused	1	if c==34 or c==92: cli_fp_byte(edit dst:,edit n:,c: 92)
+answers.lsrk	39	1	==	!=	refused	1	if c==34 or c==92: cli_fp_byte(edit dst:,edit n:,c: 92)
+answers.lsrk	45	1	==	!=	refused	1	if id==CLI_FP_NONE:
+answers.lsrk	45	1	id==CLI_FP_NONE	true	refused	1	if id==CLI_FP_NONE:
+answers.lsrk	49	1	trim	false	refused	1	if trim: r=cli_fp_trim(b:,id:)
+answers.lsrk	54	1	level==0	false	refused	1	if level==0: cli_fp_put(edit dst:,edit n:,s: b"\"default\"")
+answers.lsrk	55	1	==	!=	refused	1	else if level==1: cli_fp_put(edit dst:,edit n:,s: b"\"app-param\"")
+answers.lsrk	55	1	level==1	false	refused	1	else if level==1: cli_fp_put(edit dst:,edit n:,s: b"\"app-param\"")
+answers.lsrk	55	1	level==1	true	refused	1	else if level==1: cli_fp_put(edit dst:,edit n:,s: b"\"app-param\"")
+answers.lsrk	56	1	==	!=	refused	1	else if level==2: cli_fp_put(edit dst:,edit n:,s: b"\"app-token\"")
+answers.lsrk	63	1	line==CLI_FP_NONE	true	refused	1	if line==CLI_FP_NONE:
+answers.lsrk	68	1	source!=CLI_FP_NONE	false	refused	1	if source!=CLI_FP_NONE:
+answers.lsrk	87	1	not x.present	true	refused	1	if not x.present:
+answers.lsrk	87	1	not	(removed)	refused	1	if not x.present:
+answers.lsrk	106	1	==	!=	refused	1	if x.app==CLI_FP_NONE: cli_fp_put(edit dst:,edit n:,s: b"false")
+answers.lsrk	106	1	x.app==CLI_FP_NONE	true	refused	1	if x.app==CLI_FP_NONE: cli_fp_put(edit dst:,edit n:,s: b"false")
+answers.lsrk	122	1	true	false	refused	1	let dark=cli_designs_walk(b:,p:,tuple: i,dark: true)
+answers.lsrk	130	1	==	!=	refused	1	cli_fp_str(edit dst:,edit n:,b:,id: light.name,trim: light.level==4)
+answers.lsrk	135	1	>	>=	refused	1	if n>4294967295: return -3
+answers.lsrk	135	1	n>4294967295	false	refused	1	if n>4294967295: return -3
+answers.lsrk	144	1	<	<=	SURVIVED	4	if b.len<24 or p>=b.len: return -2
+answers.lsrk	144	1	b.len<24 or p>=b.len	true	refused	1	if b.len<24 or p>=b.len: return -2
+answers.lsrk	146	1	or	and	refused	1	if op==3 or op==4:
+answers.lsrk	151	1	==	!=	refused	1	cli_fp_str(edit dst:,edit n:,b:,id: step.name,trim: step.level==4)
+answers.lsrk	154	1	>	>=	refused	1	if op>2: return -2
+answers.lsrk	156	1	op==0	true	refused	1	if op==0: cli_designs_annotate(edit dst:,edit n:,b:,p:,count:,x:)
+answers.lsrk	156	1	==	!=	refused	1	if op==0: cli_designs_annotate(edit dst:,edit n:,b:,p:,count:,x:)
+answers.lsrk	157	1	op==1	true	refused	1	if op==1: cli_designs_reaches(edit dst:,edit n:,b:,x:)
+answers.lsrk	157	1	==	!=	refused	1	if op==1: cli_designs_reaches(edit dst:,edit n:,b:,x:)
+answers.lsrk	158	1	op==2	false	refused	1	if op==2: cli_fp_details(edit dst:,edit n:,b:,x:)

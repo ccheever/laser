@@ -87,10 +87,22 @@ linked beside K (oracle/wasm_inputs.rs):
   section contents in constant expressions. A five-byte s33 heap type
   is not sign-extended. "unknown binary version" pads with {:#10x}.
 
-Evidence: 76 three-arm tests in the vm group (the stock refusals.rs
-modules, fuel-boundary vectors from vectors.rs where the exact fuel at
-which a module stops is searched against wasmi, execution texts,
-traps, limits), six seeded faults, and the generator below.
+Evidence: 136 three-arm tests in the vm group: 75 module vectors from
+the stock crate (the refusals.rs modules, fuel-boundary vectors where
+the exact fuel at which a module stops is searched against wasmi, and
+cases kmutate showed were missing: global.get in constant expressions,
+br_on_cast flags 3 and 4, the atomic operators either side of those
+that read a second index, an element type that is not the table's, a
+five-byte i32.const), 48 NaN-selection vectors (oracle/nan.lsrk,
+x86-64 only), 13 K tests of execution texts, traps, limits and the
+lent reply buffer; six seeded faults; and the generator below.
+names.lsrk, wasmparser's operator visit names and proposal groups, is
+regenerated inside the check from the wasmparser source that wasmi
+depends on and compared byte for byte. Its header had claimed this
+before the check did it; a kmutate sweep exposed the gap, five of eight
+table faults surviving. The generator's source is
+split by topic (oracle/wasm_inputs.rs, wasm_inputs/generate.rs,
+wasm_inputs/drive.rs) to stay under the 1,500-line cap.
 
 The R11 generator builds type-directed random modules (control flow,
 calls, call_indirect, memory, bulk memory, tables, references, every
@@ -252,12 +264,32 @@ The gate does not establish semantic equivalence or termination.
 
 ## Audit scope
 
-[The final mutation samples](oracle/sweeps) contain 154 refused
-changes across 17 implementation files. They include 40 in lib.lsrk,
-eight per runtime and serialization file, and six per publication and
-guest file. Each file was sampled separately, with failed samples
-repeated after adding missing tests. The two equivalent changes from
-the earlier larger formatting sample remain in mutation-survivors.tsv.
+[The mutation samples](oracle/sweeps) hold one kmutate run per file.
+The library, CLI and guest files keep their earlier samples: 40 faults
+in lib.lsrk, 8 per serialization file and 6 per publication and guest
+file. The engine files were sampled under compiler 3214567e with the
+`engine` group of oracle/mutate.py. That group compares names.lsrk with
+the table the check regenerates, runs the R11 generator on 200,000
+modules against a native build of the mutant, then replays the vm group
+on all three arms. Eight faults per file were drawn, 96 in all (types.lsrk
+declares only records and offers none). The recorded runs refused 85.
+Of the 11 survivors:
+
+* eight are the same program, each explained in mutation-survivors.tsv
+  (exec 219, module 211 and 640, decode 227, admit 122, reader 123 and
+  159, wmsg 217);
+* three now meet new tests (decode 203: the atomic boundary vectors;
+  wmsg 412: the element-type vector; interpreter 120: the reply-buffer
+  test). Each was seeded again by hand into a copy and refused.
+
+Earlier rounds found more, all since met: the f64 two-NaN rule (num 64,
+now oracle/nan.lsrk), global.get in constant expressions (module 421),
+and five table entries in names.lsrk (the regeneration above; the
+rerun refused 8 of 8). Two equivalent changes in num (197, 264) are
+also explained in the survivors file. Each sample is small. A survivor
+recorded as equivalent is a claim about the program, given with its
+reason.
+
 The check compares ordinary Debug output. Alternate pretty formatting,
 custom Serde serializers, allocation failure and platform path behavior
 outside the tested host have no differential evidence.

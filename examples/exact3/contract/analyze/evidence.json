@@ -29,12 +29,12 @@
         }
       ],
       "native64": {
-        "approved": 3313,
-        "residual": 1238
+        "approved": 3336,
+        "residual": 1234
       },
       "wasm32": {
-        "approved": 3313,
-        "residual": 1238
+        "approved": 3336,
+        "residual": 1234
       }
     },
     "2": {
@@ -75,6 +75,31 @@
           "status": 0
         },
         {
+          "cmd": "cargo run --offline --locked -p ca-oracle -- --cycles",
+          "cwd": "$TMPDIR/stock",
+          "status": 0
+        },
+        {
+          "cmd": "cargo run --offline --locked -p ca-oracle -- --witnesses",
+          "cwd": "$TMPDIR/stock",
+          "status": 0
+        },
+        {
+          "cmd": "cargo run --offline --locked -p ca-oracle -- --write-suggestions",
+          "cwd": "$TMPDIR/stock",
+          "status": 0
+        },
+        {
+          "cmd": "cargo run --offline --locked -p ca-oracle -- --scope",
+          "cwd": "$TMPDIR/stock",
+          "status": 0
+        },
+        {
+          "cmd": "cargo run --offline --locked -p ca-oracle -- --projection",
+          "cwd": "$TMPDIR/stock",
+          "status": 0
+        },
+        {
           "cmd": "cargo run --offline --locked -p ca-oracle -- --entry-docs",
           "cwd": "$TMPDIR/stock",
           "status": 0
@@ -106,6 +131,41 @@
         },
         {
           "cmd": "node $CRATE/oracle/bounds.js",
+          "cwd": "$TMPDIR",
+          "status": 0
+        },
+        {
+          "cmd": "$LASER build scope.lsrk --release --lean --target=wasm32 --wasm-export laser_cp_scope -o scope.wasm",
+          "cwd": "$TMPDIR",
+          "status": 0
+        },
+        {
+          "cmd": "node $CRATE/oracle/scope.js $CRATE/oracle/scope.vec",
+          "cwd": "$TMPDIR",
+          "status": 0
+        },
+        {
+          "cmd": "$LASER test scope_tests.lsrk --target=native64 --json --native-timeout-ms 3600000",
+          "cwd": "$TMPDIR",
+          "status": 0
+        },
+        {
+          "cmd": "$LASER build projection.lsrk --release --lean --target=wasm32 --wasm-export laser_cp_intern --wasm-export laser_cp_project -o projection.wasm",
+          "cwd": "$TMPDIR",
+          "status": 0
+        },
+        {
+          "cmd": "node $CRATE/oracle/projection.js $CRATE/oracle/projection.vec",
+          "cwd": "$TMPDIR",
+          "status": 0
+        },
+        {
+          "cmd": "$LASER test projection_tests.lsrk --target=native64 --json --native-timeout-ms 3600000",
+          "cwd": "$TMPDIR",
+          "status": 0
+        },
+        {
+          "cmd": "node $CRATE/oracle/projection.js $CRATE/oracle/projection.vec",
           "cwd": "$TMPDIR",
           "status": 0
         },
@@ -495,6 +555,7 @@
       ],
       "unicode_scalars": 1112064,
       "stock": 2,
+      "cycle_vectors_sha256": "a3854a13e96a0262e56759c2dd81969b0550c665ea2d4605a5a471037e52c209",
       "vectors_sha256": "e99afc883ab285e6bdd32b0fccbed8fcd6ab2ebe721135d22baeefc8f002bdd3",
       "diagnostic_ids": [
         "analyze-action-arity",
@@ -528,8 +589,32 @@
         "analyze-unknown-capability",
         "analyze-unknown-component"
       ],
-      "loan_probes": 5235,
-      "wasm": 1784,
+      "loan_probes": 5271,
+      "wasm": 1796,
+      "projection_sweep": {
+        "total": 40,
+        "refused": 39,
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+      },
+      "actions_sweep": {
+        "total": 40,
+        "refused": 32,
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+      },
+      "scope_sweep": {
+        "total": 40,
+        "refused": 39,
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+      },
+      "scope": {
+        "native": 30,
+        "wasm": 30
+      },
+      "projection": {
+        "native": 61,
+        "wasm": 60,
+        "span_keys": 518
+      },
       "shared_analysis": {
         "success": 187,
         "errors": 370,
@@ -556,17 +641,17 @@
         "14": 24,
         "15": 35,
         "16": 44,
-        "17": 43,
+        "17": 44,
         "18": 17,
         "19": 74,
         "20": 40,
         "21": 2,
-        "22": 136,
+        "22": 147,
         "23": 2
       },
-      "private_tests": 142,
+      "private_tests": 145,
       "vendor_tests": 0,
-      "three_arm": 1784,
+      "three_arm": 1796,
       "mutations": 58
     },
     "3": {
@@ -582,7 +667,22 @@
           "status": 0
         },
         {
+          "cmd": "cargo run --offline --locked -p ca-oracle -- --cycles",
+          "cwd": "$TMPDIR/integration",
+          "status": 0
+        },
+        {
+          "cmd": "cargo run --offline --locked -p ca-oracle -- --witnesses",
+          "cwd": "$TMPDIR/integration",
+          "status": 0
+        },
+        {
           "cmd": "cargo run --offline --locked -p ca-oracle -- --entry-docs",
+          "cwd": "$TMPDIR/integration",
+          "status": 0
+        },
+        {
+          "cmd": "cargo run --offline --locked -p ca-oracle -- --compare-suggestions",
           "cwd": "$TMPDIR/integration",
           "status": 0
         },
@@ -612,8 +712,16 @@
       "command": "cargo test --locked --offline --no-fail-fast -p contract-analyze -p contract-lower",
       "dependent_passed": 205,
       "ignored": 3,
-      "adapter_comparisons": 1784,
+      "cycle_cases": 4,
+      "witness_cases": 8,
+      "adapter_comparisons": 1796,
       "component_property_cases": 20,
+      "generated_suggestions": {
+        "total": 1000000,
+        "keep": 244032,
+        "widen": 133106,
+        "drop": 622862
+      },
       "generated_chords": 1000000,
       "span_stress": [
         "5000 button nodes, 10002 distinct spans",
@@ -628,8 +736,8 @@
       "urls_with_nul": 350526,
       "urls_permitted": 102015,
       "function_entries": {
-        "total": 223,
-        "entered": 223,
+        "total": 224,
+        "entered": 224,
         "unreached": [],
         "key_comparisons": [
           {
@@ -676,6 +784,15 @@
         23
       ],
       "adapter_controls": {
+        "projections": [
+          "0",
+          "1",
+          "2",
+          "3",
+          "4",
+          "span",
+          "scope"
+        ],
         "entries": 22,
         "refused": 22,
         "names": [
@@ -706,5 +823,5 @@
     }
   },
   "base_snapshot": "007",
-  "source": "b37bc84dc26455e35bf0dc42bbdbc38a4cd4363e28efe311c59370301705d615"
+  "source": "619e4d09882652f2697702fcc5401532339728939c539a0824f72fccd9558c4e"
 }

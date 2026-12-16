@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+instances.lsrk	7	1	or	and	refused	1	if b.len<4 or base_validate(path)!=as_u64(path.len): return -2
+instances.lsrk	7	1	!=	==	refused	1	if b.len<4 or base_validate(path)!=as_u64(path.len): return -2
+instances.lsrk	7	1	b.len<4 or base_validate(path)!=as_u64(path.len)	true	refused	1	if b.len<4 or base_validate(path)!=as_u64(path.len): return -2
+instances.lsrk	7	1	b.len<4 or base_validate(path)!=as_u64(path.len)	false	refused	1	if b.len<4 or base_validate(path)!=as_u64(path.len): return -2
+instances.lsrk	7	1	<	<=	refused	1	if b.len<4 or base_validate(path)!=as_u64(path.len): return -2
+instances.lsrk	7	2	-	+	refused	0	if b.len<4 or base_validate(path)!=as_u64(path.len): return -2
+instances.lsrk	9	1	>	>=	refused	1	if list>b.len-4: return -2
+instances.lsrk	9	1	list>b.len-4	false	refused	1	if list>b.len-4: return -2
+instances.lsrk	9	1	list>b.len-4	true	refused	1	if list>b.len-4: return -2
+instances.lsrk	9	2	-	+	refused	0	if list>b.len-4: return -2
+instances.lsrk	9	2	-	+	refused	1	if list>b.len-4: return -2
+instances.lsrk	11	1	size>(b.len-list-4)/4	false	refused	1	if size>(b.len-list-4)/4: return -2
+instances.lsrk	11	1	>	>=	refused	1	if size>(b.len-list-4)/4: return -2
+instances.lsrk	11	1	size>(b.len-list-4)/4	true	refused	1	if size>(b.len-list-4)/4: return -2
+instances.lsrk	11	2	-	+	refused	0	if size>(b.len-list-4)/4: return -2
+instances.lsrk	11	2	-	+	refused	1	if size>(b.len-list-4)/4: return -2
+instances.lsrk	11	2	-	+	refused	1	if size>(b.len-list-4)/4: return -2
+instances.lsrk	13	1	<	<=	refused	0	for i in 0..<size:
+instances.lsrk	15	1	or	and	refused	1	if r>b.len or b.len-r<20: return -2
+instances.lsrk	15	1	>	>=	SURVIVED	5	if r>b.len or b.len-r<20: return -2
+instances.lsrk	15	1	r>b.len or b.len-r<20	false	refused	1	if r>b.len or b.len-r<20: return -2
+instances.lsrk	15	1	r>b.len or b.len-r<20	true	refused	1	if r>b.len or b.len-r<20: return -2
+instances.lsrk	15	1	<	<=	refused	1	if r>b.len or b.len-r<20: return -2
+instances.lsrk	15	2	-	+	refused	0	if r>b.len or b.len-r<20: return -2
+instances.lsrk	15	2	-	+	refused	1	if r>b.len or b.len-r<20: return -2
+instances.lsrk	17	1	file==CLI_FP_NONE	false	refused	1	if file==CLI_FP_NONE: continue
+instances.lsrk	17	1	file==CLI_FP_NONE	true	refused	1	if file==CLI_FP_NONE: continue
+instances.lsrk	17	1	==	!=	refused	1	if file==CLI_FP_NONE: continue
+instances.lsrk	18	1	>	>=	refused	1	if file>b.len-4 or b.read_u32_le(file)>b.len-file-4: return -2
+instances.lsrk	18	1	or	and	refused	1	if file>b.len-4 or b.read_u32_le(file)>b.len-file-4: return -2
+instances.lsrk	18	1	>	>=	refused	1	if file>b.len-4 or b.read_u32_le(file)>b.len-file-4: return -2
+instances.lsrk	18	1	file>b.len-4 or b.read_u32_le(file)>b.len-file-4	true	refused	1	if file>b.len-4 or b.read_u32_le(file)>b.len-file-4: return -2
+instances.lsrk	18	1	file>b.len-4 or b.read_u32_le(file)>b.len-file-4	false	refused	1	if file>b.len-4 or b.read_u32_le(file)>b.len-file-4: return -2
+instances.lsrk	18	2	-	+	refused	1	if file>b.len-4 or b.read_u32_le(file)>b.len-file-4: return -2
+instances.lsrk	18	2	-	+	refused	1	if file>b.len-4 or b.read_u32_le(file)>b.len-file-4: return -2
+instances.lsrk	18	2	-	+	refused	0	if file>b.len-4 or b.read_u32_le(file)>b.len-file-4: return -2
+instances.lsrk	19	1	not nodes.push(CliFpNode(file:,line: cli_fp_u64(b:,p: r+4),col: cli_fp_u64(b:,p: r+12),ordinal: i))	true	refused	1	if not nodes.push(CliFpNode(file:,line: cli_fp_u64(b:,p: r+4),col: cli_fp_u64(b:,p: r+12),ordinal: i)): return -3
+instances.lsrk	19	1	not nodes.push(CliFpNode(file:,line: cli_fp_u64(b:,p: r+4),col: cli_fp_u64(b:,p: r+12),ordinal: i))	false	refused	1	if not nodes.push(CliFpNode(file:,line: cli_fp_u64(b:,p: r+4),col: cli_fp_u64(b:,p: r+12),ordinal: i)): return -3
+instances.lsrk	19	1	not	(removed)	refused	1	if not nodes.push(CliFpNode(file:,line: cli_fp_u64(b:,p: r+4),col: cli_fp_u64(b:,p: r+12),ordinal: i)): return -3
+instances.lsrk	19	2	+	-	refused	1	if not nodes.push(CliFpNode(file:,line: cli_fp_u64(b:,p: r+4),col: cli_fp_u64(b:,p: r+12),ordinal: i)): return -3

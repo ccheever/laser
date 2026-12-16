@@ -184,3 +184,19 @@ open slots in reverse order after failure or cancellation.
   sequence, slot and generation on every response. Snapshot values
   occupy words 18 to 23 in read order. Never share job words between
   threads. Only the six platform cells are shared.
+
+## Link resolution
+
+Operation 1 and lo_inventory_resolve_link now compare Unix path components
+against the absolute path from canonicalize. Keep the original root bytes.
+K handles repeated slashes and internal or trailing dots. A parent
+component stays literal. For the direct call, supply the root, name and
+resolved path as byte slices. On canonicalize failure set failed and pass
+the OS error text in place of the path. The result shifted right by one
+is the required number of bytes. Retry if the destination is shorter.
+The low bit marks an error. On success the destination is a UTF-8 path
+relative to root. The operation 1 status codes remain unchanged.
+
+The parent check at 31a620780c still reports the ten placeholders
+described above. This includes loop/src/work/selection_tests.rs at
+untouched,0 in the lead ledger and complete,2 here.

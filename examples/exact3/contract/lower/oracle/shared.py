@@ -1,5 +1,7 @@
 """Compile each shared service as a sibling of its consumer on both targets."""
 import hashlib
+from pathlib import Path
+import os
 import re
 import runpy
 import shutil
@@ -38,11 +40,20 @@ def builder_sources(src, source):
     modules=[src/'vendor/plan/shared'/(key+'.lsrk') for key in ('records','builder')]
     text='\n'.join(joined(path).expandtabs(2) for path in modules)
     roots=[]
-    for module in ('admission','cli_result'):
-        for line in (src/'shared'/(module+'.lsrk')).read_text().splitlines():
+    for path in sorted((src/'shared').glob('*.lsrk')):
+        if path.stem.endswith('_test'):
+            continue
+        for line in path.read_text().splitlines():
             if line.startswith('from "builder.lsrk" import '):
                 roots.extend(line.split(' import ')[1].split(', '))
-    assert roots
+    # These are callback targets for the active job, including the node
+    # path that attaches an existing binding range without appending it.
+    roots.extend('plan_builder_'+kind for kind in (
+        'new', 'region', 'node', 'node_attached', 'axis', 'theme_token', 'theme_entry',
+        'component_def', 'component_def_frame', 'component_use', 'component_use_frame',
+        'component_slot', 'route', 'route_param', 'redirect', 'route_guard_full',
+        'set_route_policy', 'set_route_presentation', 'set_route_pages', 'set_router',
+        'route_split', 'route_split_bounds', 'route_inspector', 'route_window'))
     _,active=declarations(source)
     _,selected=declarations(reachable(text,roots))
     for name in selected.keys() & active.keys():
@@ -51,6 +62,142 @@ def builder_sources(src, source):
             raise ValueError(f'Plan builder disagrees with joined declaration {name}')
     suffix='\n'.join(private(body) for key,body in selected.items() if key not in active)
     return modules,suffix
+
+
+def service_source():
+    from groups import assemble
+    return import_records(assemble()[0])
+
+
+def stage_frame_names(work,source):
+    roots=['cl_token_pair','cl_text','cl_put','cl_svg_frame_duplicate','cl_graphics_frames']
+    body=reachable(source,roots).replace('@export_abi\n','')
+    for key in roots:
+        body=re.sub('^fn '+key+r'\(', 'pub fn '+key+'(', body, flags=re.M)
+    (work/'motion_name_ops.lsrk').write_text(body)
+
+
+def stage_guard_names(work,source):
+    roots=['cs_norm_get','cs_norm_len','cs_guard_root_resources','cs_norm_read','cl_routes_guard_row']
+    body=reachable(source,roots).replace('@export_abi\n','')
+    for key in roots:
+        body=re.sub('^fn '+key+r'\(', 'pub fn '+key+'(', body, flags=re.M)
+    (work/'guard_ops.lsrk').write_text(body)
+
+
+def stage_vocabulary_job(work,source):
+    roots=['cl_vocab_build_scan','cl_vocab_build_field','cl_vocab_build_default',
+           'cl_vocab_build_image_hint','cl_vocab_style_hosts','cl_editor_grammar_check_source',
+           'cl_vocab_char','cl_put','sc_len','sc_group','sc_row','sc_field']
+    body=reachable(source,roots).replace('@export_abi\n','')
+    for key in roots:
+        body=re.sub('^fn '+key+r'\(', 'pub fn '+key+'(', body, flags=re.M)
+    (work/'vocabulary_ops.lsrk').write_text(body)
+
+
+def stage_atom_rows(work,source):
+    roots=['cl_styles_atom_style','cl_styles_atom_store','cl_styles_atom_pack',
+           'cl_styles_atom_rows','cl_styles_atom_capacity']
+    body=reachable(source,roots).replace('@export_abi\n','')
+    (work/'atom_ops.lsrk').write_text(body)
+
+
+def stage_timing_sites(work,source):
+    body=reachable(source,['cl_motion_text','cl_motion_is_row']).replace('@export_abi\n','')
+    (work/'timing_ops.lsrk').write_text(body)
+
+
+def stage_scale_batch(work,source):
+    roots=['cl_token_pair','cl_text','cl_scale_values','cl_scale_column','cl_scale_request',
+           'cl_scale_plan','cl_scale_evaluate','cl_scale_finish','cl_scale_shadow_reason',
+           'cl_scale_refusal','cl_scale_expanded','cl_scale_place']
+    body=reachable(source,roots).replace('@export_abi\n','')
+    for key in roots:
+        body=re.sub('^fn '+key+r'\(', 'pub fn '+key+'(', body, flags=re.M)
+    (work/'scale_ops.lsrk').write_text(body)
+
+
+def stage_hints(work,source):
+    roots=['cl_vocab_hint_request','cl_vocab_hints','cl_vocab_open_set','cl_lint_unknown_tag',
+           'cl_lint_unknown_attr','cl_tags_entry','cl_native_tag','cl_tags_tag','cl_is_module_tag',
+           'cl_styles_class_check','cl_fields_placeholder_hint','cl_lint_css_hint',
+           'cl_lint_active_migration_hint','cl_text']
+    body=reachable(source,roots).replace('@export_abi\n','')
+    for key in roots:
+        body=body.replace('\nfn '+key+'(', '\npub fn '+key+'(')
+    (work/'hint_ops.lsrk').write_text(body)
+
+
+def stage_dataset_writer(src,work,source):
+    roots=['cl_dataset_typed_resume','cl_dataset_binding_resume','cl_text','CL_NONE']
+    body=reachable(source,roots).replace('@export_abi\n','')
+    attach=declarations(source)[1]['cl_dataset_attach']
+    imports='from "bindings.lsrk" import ClBindingBatch, cl_bind_push\n'
+    text=imports+body.replace('\nfn cl_text(', '\npub fn cl_text(')+'\npub '+attach
+    (work/'dataset_ops.lsrk').write_text(text)
+    # Keep one Plan record owner. Select only the builder operations
+    # used by this writer and its caller in the direct tests.
+    keys=['plan_asm_new','plan_builder_str','plan_asm_str','plan_asm_native_props',
+          'plan_asm_finish','plan_builder_code','plan_strings_new','plan_asm_bool']
+    builder=(src/'vendor/plan/shared/builder.lsrk').read_text().expandtabs(2)
+    _,records=declarations((src/'vendor/plan/shared/records.lsrk').read_text().expandtabs(2))
+    imports,header,body=plan_imports('dataset_plan',reachable(''.join(records.values())+builder,keys),records)
+    (work/'dataset_plan.lsrk').write_text(imports+header+body)
+
+
+def stage_origin_job(work,source):
+    roots=['cl_col_read_index','cl_origin_has_write','cl_origin_subject','cl_declare_origin',
+           'cl_col_draft','cl_col_finalize','cl_origin_encode']
+    body=reachable(source,roots).replace('@export_abi\n','')
+    (work/'origin_job_ops.lsrk').write_text(body)
+
+
+def stage_host_rows(work,source):
+    roots=['cl_control_roles_all','cl_icons_described','cl_assets_origin','cl_put','cl_text']
+    body=reachable(source,roots).replace('@export_abi\n','')
+    for key in ('cl_put', 'cl_text'):
+        body=body.replace('\nfn '+key+'(', '\npub fn '+key+'(')
+    (work/'host_ops.lsrk').write_text(body)
+
+
+def stage_element_scope(work,source=None):
+    if source is None:
+        source=service_source()
+    roots=['cl_attrs','cl_attrs_target','cl_tags_entry','cl_handlers','cl_fields_placeholder_refusal']
+    body=reachable(source,roots).replace('@export_abi\n','')
+    body=body.replace('pub fn base_', 'fn base_')
+    (work/'element_ops.lsrk').write_text(body)
+
+
+def stage_collection_args(src, work):
+    deps=('collections/flow', 'collections/refusals', 'vocabulary/tables', 'vocabulary/editor_grammar', 'vocabulary/vocab')
+    text=library()+'\n'+'\n'.join(joined(src/(key+'.lsrk')) for key in deps)
+    body=reachable(import_records(text),['cl_check_collection','cl_col_refusal','cl_vocab_collection_edge_refusal'])
+    body=body.replace('\nfn cl_put(','\npub fn cl_put(')
+    # The message store already imports text.lsrk. Keep the common
+    # helpers internal here so each symbol has only one native export.
+    body=body.replace('pub fn base_', 'fn base_')
+    (work/'collection_ops.lsrk').write_text(body.replace('@export_abi\n',''))
+
+
+def stage_param_visit(work,params):
+    # The rewrite visitor uses the original scanner and token spelling.
+    body=reachable(import_records(params),['cl_params_found','cl_params_token_name','cl_params_scoped'])
+    for name in ('cl_put','cl_text'):
+        body=body.replace(f'\nfn {name}(',f'\npub fn {name}(')
+    (work/'rewrite_ops.lsrk').write_text(body.replace('@export_abi\n',''))
+
+
+def stage_file_tokens(work,source=None):
+    # Use the same state parser, tag expansion, Forma spelling and physical
+    # row predicates as the production join. Include the two consumers.
+    if source is None:
+        source=service_source()
+    roots=('base_append', 'base_write_le', 'cs_state_of', 'cl_motion_is_row', 'cl_tags_rows', 'cl_theme_inherit_kind',
+           'cl_var_tokens_tokens_from_parsed', 'forma_kind_name',
+           'cl_var_tokens_rewrite', 'cl_var_tokens_refusal')
+    body=reachable(source,roots)
+    (work/'token_ops.lsrk').write_text(body.replace('@export_abi\n',''))
 
 
 def stage_forma(src,work):
@@ -108,6 +255,8 @@ def stage_route_lower(src, work):
     text=library()+'\n'+'\n'.join(joined(src/(key+'.lsrk')).expandtabs(2) for key in deps)
     ops=reachable(import_records(text+'\n'+typed),['ct_routes_expand_path','cl_compile_path',
                   'cl_routes_guard_chain','cl_routes_guard_row'])
+    # The guard ledger now validates its predicate via Plan's code span.
+    ops='from "records.lsrk" import PlanCode\n'+ops
     (work/'route_ops.lsrk').write_text(ops.replace('@export_abi\n',''))
 
 
@@ -207,9 +356,63 @@ def stage_style_check(src, work):
     (work/'style_ops.lsrk').write_text(reachable(import_records(text),ops))
 
 
-CHECKED_MODULES = ['contract/syntax/shared/'+name for name in ('document','expanded','equality')] + [
+CHECKED_MODULES = ['contract/syntax/shared/'+name for name in ('document','expanded','equality','calls','expand_views')] + [
     'contract/types/shared/'+name for name in
-    ('lexical','inferred','checked','checked_shapes','ternaries')]
+    ('lexical','inferred','checked','checked_shapes','ternaries','component_lookup')]
+
+
+def verify_sweep_inputs(src, work):
+    # Check the staged modules, including generated sibling selections,
+    # without reading test results back from evidence.json.
+    from tool_identity import identity
+    tool=identity()
+    values={'compiler':tool['pins']['laser'], 'laser':tool['compiler_sha256'],
+            'checker':tool['checker_sha256']}
+    lines=(src/'oracle/mutation-inputs.tsv').read_text().splitlines()
+    if not lines or lines[0]!='input\tidentity':
+        raise ValueError('invalid mutation input manifest')
+    expected=dict(line.split('\t') for line in lines[1:])
+    if len(expected)!=len(lines)-1:
+        raise ValueError('duplicate mutation input')
+    pending=['oracle/shared_wasm.js','oracle/service_faults.js','oracle/service_faults.py',
+             'staged/fields.lsrk']
+    for name in ('param_folded','file_tokens','element_attrs','pool','param_visit','collection_args','element_scope','host_rows','origin_job','dataset_writer','hints','scale_batch','frame_names','timing_sites','atom_rows','vocabulary_job','guard_names'):
+        pending.extend((f'staged/{name}.lsrk',f'staged/{name}_test.lsrk',
+                        f'oracle/{name}_faults.lsrk'))
+    while pending:
+        key=pending.pop()
+        if key in values:
+            continue
+        path=work/key[7:] if key.startswith('staged/') else src/key
+        data=path.read_bytes()
+        values[key]=hashlib.sha256(data).hexdigest()
+        if key.endswith('.lsrk'):
+            pending.extend('staged/'+file for file in
+                           re.findall(r'^from "([^"]+)" import ',data.decode(),re.M))
+    changed=[key for key in values.keys()|expected.keys() if values.get(key)!=expected.get(key)]
+    if changed:
+        raise SystemExit('Shared mutation inputs changed: '+', '.join(sorted(changed)))
+    print('Shared mutation inputs matched',len(values),'identities',flush=True)
+
+
+def check_vocabulary_render(run, src, work, laser):
+    """Compare every byte to the pin's unmodified build.rs output."""
+    oracle=src/'oracle'
+    tags=Path(os.environ['RUST_TREE'])/'contract/lower/src/tags.rs'
+    for suffix in ('lsrk','rs'):
+        name='vocabulary_render.'+suffix
+        shutil.copyfile(oracle/name,work/name)
+    run(laser,'build','vocabulary_render.lsrk','--release','--lean','--static-lib',
+        'libvocabulary_render.a','--emit-abi','vocabulary_render_abi',log='vocabulary_render_build')
+    run('rustc','--edition=2024','vocabulary_render.rs','-L','.','-l','static=vocabulary_render',
+        log='vocabulary_render_rustc')
+    run(work/'vocabulary_render',tags,log='vocabulary_render_probe')
+    output=(work/'rendered_vocabulary.rs').read_bytes()
+    digest=hashlib.sha256(output).hexdigest()
+    if len(output)!=17461 or digest!='350d81db485eddad090c3a0cf4f3affb24f954cf6982193a9ab5f151dafe85a9':
+        raise ValueError(f'K vocabulary differs from build.rs at the pin ({len(output)} bytes, {digest})')
+    print('All seven declarations and capacity retry passed',flush=True)
+    return dict(bytes=len(output),sha256=digest,tags_sha256=hashlib.sha256(tags.read_bytes()).hexdigest())
 
 
 def shared_checks(run, src, work, laser):
@@ -231,12 +434,27 @@ def shared_checks(run, src, work, laser):
     stage_term_emit(src,work)
     stage_route_lower(src,work)
     stage_forma(src,work)
+    source=service_source()
+    stage_file_tokens(work,source)
+    stage_element_scope(work,source)
+    stage_host_rows(work,source)
+    stage_origin_job(work,source)
+    stage_hints(work,source)
+    stage_scale_batch(work,source)
+    stage_timing_sites(work,source)
+    stage_atom_rows(work,source)
+    stage_vocabulary_job(work,source)
+    stage_guard_names(work,source)
+    stage_frame_names(work,source)
+    stage_dataset_writer(src,work,source)
     stage_style_check(src,work)
     stage_anatomy(src,work)
     stage_roles(src,work)
     stage_source_map(src,work)
     stage_publish(src,work)
     shutil.copyfile(src/'vendor/base/table.lsrk',work/'table.lsrk')
+    shutil.copyfile(src/'vendor/base/checksum.lsrk',work/'checksum.lsrk')
+    shutil.copyfile(src/'vendor/forma/shared/folding.lsrk',work/'folding.lsrk')
     shutil.copyfile(src/'vendor/base/text.lsrk',work/'text.lsrk')
     shutil.copyfile(src/'vendor/forma/types.lsrk',work/'forma_types.lsrk')
     folder=src/'shared'
@@ -247,6 +465,9 @@ def shared_checks(run, src, work, laser):
     stage_cli(src,work)
     params=runpy.run_path(str(src/'params/oracle/join.py'))['library']()
     (work/'params.lsrk').write_text(reachable(import_records(params),['cl_motion_tokens_and_var_tokens']))
+    stage_param_visit(work,params)
+    stage_collection_args(src,work)
+    verify_sweep_inputs(src, work)
     results={}
     for path in sorted(folder.glob('*_test.lsrk')):
         text=path.read_text()
@@ -276,6 +497,7 @@ def shared_checks(run, src, work, laser):
             results[name]['siblings']={dep:hashlib.sha256((work/(dep+'.lsrk')).read_bytes()).hexdigest()
                                        for dep in [*deps,'fields']}
     # A shared native export collision is invisible to individual consumers.
+    results['vocabulary_job']['render']=check_vocabulary_render(run,src,work,laser)
     results['cli_plan']['combined_consumer']=check_cli(src,work)
     results['style_check']['linked_consumer']=check_linked_style(work/'atom_consumer')
     return results

@@ -3,28 +3,25 @@
     "Windows build host enforcement (cfg windows)",
     "ignored simulator qualification (requires a live simulator)"
   ],
-  "host_workaround": {
-    "reason": "the ASan runtime of the clang on PATH hangs at start",
-    "sanitizer_cc": "/usr/bin/clang",
-    "other_cc": "/opt/homebrew/opt/llvm@21/bin/clang"
-  },
+  "host_workaround": null,
   "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
-  "archive_sha256": "73010df8ab99a8e1d5d45749e5f4d10aad957496987d03ccc2b154beb324e642",
-  "bindings_sha256": "5b9b023ca2d1715d9c6f1aeae281d9765566c7ef2d5f206deb30ec8f07f6d061",
+  "archive_sha256": "39bf9d2cc6165ed95f539c066b76c939a71ffba0adae9f271655bacfd40970ec",
+  "bindings_sha256": "28b3807a10770ff94fe61e2e4e95993c3438a2559efa4a7d733335c1e06e5f56",
+  "archive_sdk": "/Library/Developer/CommandLineTools/SDKs/MacOSX26.5.sdk",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "command": "laser build diagnostics.lsrk --lean --release --static-lib libdiag.a --emit-abi abi",
-    "approved": 1835,
-    "residual": 945
+    "approved": 1863,
+    "residual": 971
   },
   "rung2": {
     "reference": "cargo run --offline --locked -p exact-apple-tool --example diagnostic_reference",
     "command": "laser test tests.lsrk",
-    "vectors": 675,
-    "passed": 950,
+    "vectors": 683,
+    "passed": 962,
     "records": "cargo run --offline --locked -p exact-apple-tool --example diagnostic_loans",
     "labels": {
       "command": "laser test label_cases.lsrk",
@@ -53,6 +50,7 @@
       "command": "./check.sh generated",
       "matched": {
         "pieces": 1000000,
+        "digest": 1000000,
         "trim": 1000000,
         "gone": 1000000,
         "run": 1000000,
@@ -72,10 +70,10 @@
     },
     "wasm": {
       "command": "laser build portable.lsrk --release --lean --target=wasm32 -o portable.wasm",
-      "approved": 4405,
-      "residual": 1442,
-      "replay": "node oracle/wasm.js portable.wasm 950",
-      "passed": 950
+      "approved": 4664,
+      "residual": 1551,
+      "replay": "node oracle/wasm.js portable.wasm 962",
+      "passed": 962
     },
     "mutations": {
       "classification": 3,
@@ -96,7 +94,9 @@
       "signal": 3,
       "limit": 4,
       "cleanup": 3,
-      "artifact": 10,
+      "artifact": 19,
+      "digest_tail": 3,
+      "digest_count": 12,
       "publication": 1,
       "compiler_debug": 3,
       "compiler_warning": 1,
@@ -104,8 +104,8 @@
       "list_column": 4,
       "clock_op": 1,
       "message_span": 1,
-      "artifact_wrap": 1,
-      "artifact_size": 10,
+      "artifact_wrap": 2,
+      "artifact_size": 21,
       "variable_root": 7,
       "argv": 1,
       "terminal": 2,
@@ -212,7 +212,7 @@
       "failures": [
         "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
       ],
-      "summary": "\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 467 filtered out; finished in 0.05s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
+      "summary": "\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 467 filtered out; finished in 0.04s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
       "refusal": "Swift has 23066 lines, ceiling 23000; reduce its source"
     },
     "streams": {
@@ -271,7 +271,7 @@
         "failures": [
           "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
         ],
-        "summary": "\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 424 passed; 1 failed; 43 ignored; 0 measured; 0 filtered out; finished in 228.59s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
+        "summary": "\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 424 passed; 1 failed; 43 ignored; 0 measured; 0 filtered out; finished in 266.75s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n",
         "refusal": "Swift has 23066 lines, ceiling 23000; reduce its source"
       }
     ],
@@ -306,9 +306,11 @@
         "at_trim_count",
         "at_gone_step",
         "at_gone",
+        "at_digest_step",
         "at_artifact",
-        "at_artifact_credit",
         "at_decode_credit",
+        "at_decode_grow",
+        "at_text_credit",
         "at_qualification_step",
         "at_failure_new",
         "at_diagnostics",
@@ -321,7 +323,8 @@
         "at_qualification_decode",
         "at_diagnostics_encode",
         "at_diagnostics_unpack"
-      ]
+      ],
+      "timed_out": []
     },
     "trace": {
       "expected": 12,
@@ -356,6 +359,182 @@
         }
       }
     },
+    "entries": {
+      "command": "cargo build --offline --locked -p exact-apple-tool --example diag_entries --message-format=json",
+      "entries": 32,
+      "refused": 28,
+      "identical": [
+        "tool_command",
+        "finding",
+        "outcome",
+        "from#2"
+      ],
+      "seeds": {
+        "root": [
+          "at_effect_step",
+          "at_root"
+        ],
+        "raise_open_file_limit": [
+          "at_command_step"
+        ],
+        "run": [
+          "at_command_step",
+          "at_diagnostics:40",
+          "at_diagnostics_encode",
+          "at_diagnostics_unpack",
+          "at_lossy",
+          "at_lossy_cut",
+          "at_trim_count"
+        ],
+        "sdk_tool": [
+          "at_diagnostics:41"
+        ],
+        "terminate": [
+          "at_diagnostics:42",
+          "at_diagnostics:43",
+          "at_gone",
+          "at_gone_step"
+        ],
+        "strings": [
+          "at_diagnostics:44",
+          "at_diagnostics_encode",
+          "at_diagnostics_unpack"
+        ],
+        "swift_module_cache": [
+          "at_effect_step",
+          "at_swift_module_cache"
+        ],
+        "run_swift": [
+          "at_diagnostics:45",
+          "at_diagnostics_encode",
+          "at_diagnostics_unpack",
+          "at_lossy",
+          "at_lossy_cut"
+        ],
+        "artifact": [
+          "at_artifact",
+          "at_effect_step"
+        ],
+        "qualification_outcome": [
+          "at_diagnostics:21",
+          "at_diagnostics_encode",
+          "at_diagnostics_unpack"
+        ],
+        "envelope": [
+          "at_effect_step"
+        ],
+        "envelope_of": [
+          "at_diagnostics:22",
+          "at_diagnostics_encode",
+          "at_diagnostics_unpack",
+          "at_effect_step",
+          "at_text_credit"
+        ],
+        "build_request": [
+          "at_diagnostics:61",
+          "at_diagnostics_encode",
+          "at_diagnostics_unpack"
+        ],
+        "build_request_from": [
+          "at_diagnostics:50",
+          "at_diagnostics_encode",
+          "at_diagnostics_unpack"
+        ],
+        "test_request": [
+          "at_diagnostics:51",
+          "at_diagnostics_encode",
+          "at_diagnostics_unpack"
+        ],
+        "qualify": [
+          "at_decode_credit",
+          "at_diagnostics:20",
+          "at_diagnostics:52",
+          "at_diagnostics:60",
+          "at_diagnostics_encode",
+          "at_diagnostics_unpack",
+          "at_qualification_decode",
+          "at_qualification_step"
+        ],
+        "usage": [
+          "at_failure_new",
+          "at_lossy_cut"
+        ],
+        "environment": [
+          "at_failure_new",
+          "at_lossy_cut"
+        ],
+        "compilation_refusals": [
+          "at_compile_format"
+        ],
+        "class": [
+          "at_failure_class"
+        ],
+        "outcome_of": [
+          "at_failure_packet",
+          "at_text_credit"
+        ],
+        "check_failed": [
+          "at_failure_packet",
+          "at_text_credit"
+        ],
+        "fmt": [
+          "at_failure_new",
+          "at_lossy_cut"
+        ],
+        "from#0": [
+          "at_failure_new",
+          "at_lossy_cut"
+        ],
+        "from#1": [
+          "at_failure_new",
+          "at_lossy_cut"
+        ]
+      },
+      "main": {
+        "parse_app_target": {
+          "tests::app_flag_refuses_missing_duplicate_and_incompatible_combinations": [
+            "at_cli_args",
+            "at_cli_read",
+            "at_diagnostics:35"
+          ]
+        },
+        "operation": {
+          "tests::a_core_build_refuses_the_options_it_cannot_combine": [
+            "at_cli_args",
+            "at_cli_read",
+            "at_diagnostics:30"
+          ],
+          "tests::a_phone_command_without_its_arguments_is_usage": [
+            "at_cli_args",
+            "at_cli_read",
+            "at_diagnostics:30"
+          ],
+          "tests::a_wrong_command_is_usage": [
+            "at_cli_args",
+            "at_cli_read",
+            "at_diagnostics:30"
+          ],
+          "tests::app_flag_refuses_missing_duplicate_and_incompatible_combinations": [
+            "at_cli_args",
+            "at_cli_read",
+            "at_diagnostics:30"
+          ],
+          "process:main": [
+            "at_cli_args",
+            "at_cli_read",
+            "at_diagnostics:30"
+          ]
+        },
+        "main": {
+          "process:main": [
+            "at_cli_args",
+            "at_cli_read",
+            "at_diagnostics:32",
+            "at_effect_step"
+          ]
+        }
+      }
+    },
     "limits": {
       "command": "cargo build --release --offline --locked -p exact-apple-tool --example diagnostic_edges --message-format=json",
       "cases": [
@@ -365,9 +544,14 @@
         "capture 268435457 out fail matched",
         "capture 1500000000 out ok matched",
         "artifact 65536 matched",
+        "artifact 268435455 matched",
+        "artifact 268435456 matched",
+        "artifact 268435457 matched",
         "artifact 4294967295 matched",
-        "artifact 4294967296 refused",
-        "artifact 4294967297 refused"
+        "artifact 4294967296 matched",
+        "artifact 4294967297 matched",
+        "envelope 4097 matched",
+        "envelope 1073741823 refused at the stated limit"
       ]
     },
     "gate": {

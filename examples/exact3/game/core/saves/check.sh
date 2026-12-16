@@ -38,6 +38,7 @@ pin() {
 }
 printf '%s\n' "${K_PIN:-${LASER_PIN:-$(pin compiler COMPILER_PIN)}}" > compiler
 pin exact3 EXACT3_PIN > exact3
+(cd "$here"; python3 oracle/sweeps.py "$(cat "$work/compiler")")
 cd "${RUST_TREE:?}/game"
 cargo build --offline --locked --release -p exact-game-core -p exact-game-drift --message-format=json > "$work/artifacts"
 python3 "$here/oracle/link.py" "$work/artifacts" exact_game_core exact_game_drift > "$work/libs"

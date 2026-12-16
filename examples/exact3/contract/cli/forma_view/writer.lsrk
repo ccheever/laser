@@ -1,0 +1,95 @@
+from "digest.lsrk" import base_sha256
+from "codec.lsrk" import base_hex
+from "json.lsrk" import base_quote
+from "text.lsrk" import base_validate, base_compare
+from "number.lsrk" import base_digits
+
+// Synchronous projections use a directory of scalar or text arguments.
+// Each pair is (offset, length), (0, u32 value) or (1, 0) for absence.
+fn cli_fv_size(s: Slice[u8]) -> u32:
+	return s.read_u32_le(0)
+
+fn cli_fv_start(s: Slice[u8], i: u32) -> u32:
+	return s.read_u32_le(4+8*i)
+
+fn cli_fv_word(s: Slice[u8], i: u32) -> u32:
+	return s.read_u32_le(8+8*i)
+
+fn cli_fv_valid(s: Slice[u8]) -> bool:
+	if s.len<4: return false
+	let n=cli_fv_size(s)
+	if n>(s.len-4)/8: return false
+	var next=4+n*8
+	for i in 0..<n:
+		let a=cli_fv_start(s:,i:)
+		let b=cli_fv_word(s:,i:)
+		if a==0: continue
+		if a==1 and b==0: continue
+		if a!=next or b>s.len-next: return false
+		if base_validate(s.tail(a).take(b))!=as_u64(b): return false
+		next+=b
+	return next==s.len
+
+fn cli_fv_same(s: Slice[u8], i,j: u32) -> bool:
+	let n=cli_fv_word(s:,i:)
+	if n!=cli_fv_word(s:,i: j): return false
+	let a=cli_fv_start(s:,i:)
+	let b=cli_fv_start(s:,i: j)
+	if a<2 or b<2: return a==b
+	return s.eq_at(a,s.tail(b).take(n))
+
+fn cli_fv_cmp(s: Slice[u8], i,j: u32) -> i32:
+	let a=cli_fv_start(s:,i:)
+	let b=cli_fv_start(s:,i: j)
+	if a<2 or b<2: return as_i32(a)-as_i32(b)
+	return base_compare(a: s.tail(a).take(cli_fv_word(s:,i:)),b: s.tail(b).take(cli_fv_word(s:,i: j)))
+
+fn cli_fv_put(edit dst: Slice[u8], edit p: i64, v: Slice[u8]) -> unit:
+	if p<0: return
+	let k=as_u32(p)
+	if v.len>dst.len-k:
+		p=-1
+		return
+	for i in 0..<v.len: dst[k+i]=v[i]
+	p+=as_i64(v.len)
+	return
+
+fn cli_fv_num(edit dst: Slice[u8], edit p: i64, x: u32) -> unit:
+	if p<0: return
+	let n=base_digits(bits: as_u64(x),is_signed: false,edit dst: dst.tail_mut(as_u32(p)))
+	if n<0:
+		p=n
+		return
+	p+=n
+	return
+
+fn cli_fv_quote(edit dst: Slice[u8], edit p: i64, v: Slice[u8]) -> unit:
+	if p<0: return
+	let n=base_quote(s: v,edit dst: dst.tail_mut(as_u32(p)))
+	if n<0:
+		p=n
+		return
+	p+=n
+	return
+
+fn cli_fv_field(edit dst: Slice[u8], edit p: i64, s: Slice[u8], i: u32) -> unit:
+	let a=cli_fv_start(s:,i:)
+	let b=cli_fv_word(s:,i:)
+	if a==0:
+		cli_fv_num(edit dst:,edit p:,x: b)
+	else if a==1:
+		cli_fv_put(edit dst:,edit p:,v: b"null")
+	else:
+		cli_fv_quote(edit dst:,edit p:,v: s.tail(a).take(b))
+	return
+
+// Append the content of a JSON string within a longer message.
+fn cli_fv_escape(edit dst: Slice[u8], edit p: i64, s: Slice[u8], i: u32) -> unit:
+	if p<0: return
+	let start=as_u32(p)
+	cli_fv_field(edit dst:,edit p:,s:,i:)
+	if p<0: return
+	let end=as_u32(p)-1
+	for j in start+1..<end: dst[j-1]=dst[j]
+	p-=2
+	return

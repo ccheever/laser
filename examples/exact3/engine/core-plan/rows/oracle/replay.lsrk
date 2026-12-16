@@ -1,17 +1,17 @@
 
 fn cp_rows_trial(words, expected: Slice[u8]) -> bool:
 	facets fuel
-	var triples: FixedArray[u32,72]=fixed_new()
+	var triples: FixedArray[u64,72]=fixed_new()
 	var flags: FixedArray[u8,24]=fixed_new()
 	for i in 0..<expected.len*3:
-		triples[i]=words.read_u32_le(i*4)
+		triples[i]=as_u64(words.read_u32_le(i*4))
 	for i in 0..<expected.len:
 		flags[i]=7
 	let status=cp_rows_steady(runs: triples.as_slice().take(expected.len*3), edit flags: flags.as_mut_slice().take_mut(expected.len))
 	return status==0 and flags.as_slice().eq_at(0, expected)
 
 pub fn test_cp_rows_invalid() -> u32:
-	var words: FixedArray[u32,4]=fixed_new()
+	var words: FixedArray[u64,4]=fixed_new()
 	var flags: FixedArray[u8,1]=fixed_new()
 	if cp_rows_steady(runs: words.as_slice(), edit flags: flags.as_mut_slice())!=1: return 1
 	if cp_rows_steady(runs: words.as_slice().take(0), edit flags: flags.as_mut_slice())!=1: return 2

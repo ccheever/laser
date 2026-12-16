@@ -62,3 +62,5 @@ preview exact	text.len<=512	text.len<512
 reference preflight	if tag==1 and previous==0: return 32	if tag==1 and previous==0: return 3
 duplicate charges	if first: remaining=SA_MAX_BATCH_BYTES	if true: remaining=SA_MAX_BATCH_BYTES
 growth hint	var ask=as_u64(dst.len)*2	var ask=as_u64(dst.len)
+view order	if after: return 2	if after and not before: return 2
+registry reserve cap	if added>4294967295-used: return 4294967295	if added>4294967295-used: return 0

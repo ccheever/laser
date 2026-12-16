@@ -1,130 +1,136 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-  "compiler_sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
-  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
   "package": "exact-core-regions",
   "rung2": {
     "commands": [
       "cd $COPIES/reference && rustc --version",
-      "cd $COPIES/reference && cargo rustc --offline --locked -p exact-core-regions --features app-modules --example vectors -- --cfg regions_reference_5ad6b3ecd4ede1fad52264d8b009c49960b9ba2848bbf2190941bc3bac3d7400",
+      "cd $COPIES/reference && cargo rustc --offline --locked -p exact-core-regions --features app-modules --example vectors -- --cfg regions_reference_d658486a4cb406108b91f90f097681bde38cc292821ce5b0c2d93700aea803fe",
       "$CARGO_TARGET_DIR/debug/examples/vectors",
-      "$LASER test $WORK/test.lsrk --json",
-      "$LASER test $WORK/mutant0.lsrk --json",
-      "$LASER test $WORK/mutant1.lsrk --json",
-      "$LASER test $WORK/mutant2.lsrk --json",
-      "$LASER test $WORK/mutant3.lsrk --json",
-      "$LASER test $WORK/mutant4.lsrk --json",
-      "$LASER test $WORK/mutant5.lsrk --json",
-      "$LASER test $WORK/mutant6.lsrk --json",
-      "$LASER test $WORK/mutant7.lsrk --json",
-      "$LASER test $WORK/mutant8.lsrk --json",
-      "$LASER test $WORK/mutant9.lsrk --json",
-      "$LASER test $WORK/mutant10.lsrk --json",
-      "$LASER test $WORK/mutant11.lsrk --json",
-      "$LASER test $WORK/mutant12.lsrk --json",
-      "$LASER test $WORK/mutant13.lsrk --json",
-      "$LASER test $WORK/mutant14.lsrk --json",
-      "$LASER test $WORK/mutant15.lsrk --json",
-      "$LASER test $WORK/mutant16.lsrk --json",
-      "$LASER test $WORK/mutant17.lsrk --json",
-      "$LASER test $WORK/mutant18.lsrk --json",
-      "$LASER test $WORK/mutant19.lsrk --json",
-      "$LASER test $WORK/mutant20.lsrk --json",
-      "$LASER test $WORK/mutant21.lsrk --json",
-      "$LASER test $WORK/mutant22.lsrk --json",
-      "$LASER test $WORK/mutant23.lsrk --json",
-      "$LASER test $WORK/mutant24.lsrk --json",
-      "$LASER test $WORK/mutant25.lsrk --json",
-      "$LASER test $WORK/mutant26.lsrk --json",
-      "$LASER test $WORK/mutant27.lsrk --json",
-      "$LASER test $WORK/mutant28.lsrk --json",
-      "$LASER test $WORK/mutant29.lsrk --json",
-      "$LASER test $WORK/mutant30.lsrk --json",
-      "$LASER test $WORK/mutant31.lsrk --json",
-      "$LASER test $WORK/mutant32.lsrk --json",
-      "$LASER test $WORK/mutant33.lsrk --json",
-      "$LASER test $WORK/mutant34.lsrk --json",
-      "$LASER test $WORK/mutant35.lsrk --json",
-      "$LASER test $WORK/mutant36.lsrk --json",
-      "$LASER test $WORK/mutant37.lsrk --json",
-      "$LASER test $WORK/mutant38.lsrk --json",
-      "$LASER test $WORK/mutant39.lsrk --json",
-      "$LASER test $WORK/mutant40.lsrk --json",
-      "$LASER test $WORK/mutant41.lsrk --json",
-      "$LASER test $WORK/mutant42.lsrk --json",
-      "$LASER test $WORK/mutant43.lsrk --json",
-      "$LASER test $WORK/mutant44.lsrk --json",
-      "$LASER test $WORK/mutant45.lsrk --json",
-      "$LASER test $WORK/mutant46.lsrk --json",
-      "$LASER test $WORK/mutant47.lsrk --json",
-      "$LASER test $WORK/mutant48.lsrk --json",
-      "$LASER test $WORK/mutant49.lsrk --json",
-      "$LASER test $WORK/mutant50.lsrk --json",
-      "$LASER test $WORK/mutant51.lsrk --json",
-      "$LASER test $WORK/mutant52.lsrk --json",
-      "$LASER test $WORK/mutant53.lsrk --json",
-      "$LASER test $WORK/mutant54.lsrk --json",
-      "$LASER test $WORK/mutant55.lsrk --json",
-      "$LASER test $WORK/mutant56.lsrk --json",
-      "$LASER test $WORK/mutant57.lsrk --json",
-      "$LASER test $WORK/mutant58.lsrk --json",
-      "$LASER test $WORK/mutant59.lsrk --json",
-      "$LASER test $WORK/mutant60.lsrk --json",
-      "$LASER test $WORK/mutant61.lsrk --json",
-      "$LASER test $WORK/mutant62.lsrk --json",
-      "$LASER test $WORK/mutant63.lsrk --json",
-      "$LASER test $WORK/mutant64.lsrk --json",
-      "$LASER test $WORK/mutant65.lsrk --json",
-      "$LASER test $WORK/mutant66.lsrk --json",
-      "$LASER test $WORK/mutant67.lsrk --json",
-      "$LASER test $WORK/mutant68.lsrk --json",
-      "$LASER test $WORK/mutant69.lsrk --json",
-      "$LASER test $WORK/mutant70.lsrk --json",
-      "$LASER test $WORK/mutant71.lsrk --json",
-      "$LASER test $WORK/mutant72.lsrk --json",
-      "$LASER test $WORK/mutant73.lsrk --json",
-      "$LASER test $WORK/mutant74.lsrk --json",
-      "$LASER test $WORK/mutant75.lsrk --json",
-      "$LASER test $WORK/mutant76.lsrk --json",
-      "$LASER test $WORK/mutant77.lsrk --json",
-      "$LASER test $WORK/mutant78.lsrk --json",
-      "$LASER test $WORK/mutant79.lsrk --json",
-      "$LASER test $WORK/mutant80.lsrk --json",
-      "$LASER test $WORK/mutant81.lsrk --json",
-      "$LASER test $WORK/mutant82.lsrk --json",
-      "$LASER test $WORK/mutant83.lsrk --json",
-      "$LASER test $WORK/mutant84.lsrk --json",
-      "$LASER test $WORK/mutant85.lsrk --json",
-      "$LASER test $WORK/mutant86.lsrk --json",
-      "$LASER test $WORK/mutant87.lsrk --json",
-      "$LASER test $WORK/mutant88.lsrk --json",
-      "$LASER test $WORK/mutant89.lsrk --json",
-      "$LASER test $WORK/mutant90.lsrk --json",
-      "$LASER test $WORK/mutant91.lsrk --json",
-      "$LASER test $WORK/mutant92.lsrk --json",
-      "$LASER test $WORK/mutant93.lsrk --json",
-      "$LASER test $WORK/mutant94.lsrk --json",
-      "$LASER test $WORK/mutant95.lsrk --json",
-      "$LASER test $WORK/mutant96.lsrk --json",
-      "$LASER test $WORK/mutant97.lsrk --json",
-      "$LASER test $WORK/mutant98.lsrk --json",
-      "$LASER test $WORK/mutant99.lsrk --json",
-      "$LASER test $WORK/mutant100.lsrk --json",
-      "$LASER test $WORK/mutant101.lsrk --json",
-      "$LASER test $WORK/mutant102.lsrk --json",
-      "$LASER test $WORK/mutant103.lsrk --json",
-      "$LASER test $WORK/mutant104.lsrk --json",
-      "$LASER test $WORK/mutant105.lsrk --json",
-      "$LASER test $WORK/mutant106.lsrk --json",
-      "$LASER test $WORK/mutant107.lsrk --json",
-      "$LASER test $WORK/mutant108.lsrk --json",
-      "$LASER test $WORK/mutant109.lsrk --json",
+      "$LASER test $WORK/test.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant0.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant1.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant2.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant3.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant4.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant5.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant6.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant7.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant8.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant9.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant10.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant11.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant12.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant13.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant14.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant15.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant16.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant17.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant18.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant19.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant20.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant21.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant22.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant23.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant24.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant25.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant26.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant27.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant28.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant29.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant30.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant31.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant32.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant33.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant34.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant35.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant36.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant37.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant38.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant39.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant40.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant41.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant42.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant43.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant44.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant45.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant46.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant47.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant48.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant49.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant50.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant51.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant52.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant53.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant54.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant55.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant56.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant57.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant58.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant59.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant60.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant61.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant62.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant63.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant64.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant65.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant66.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant67.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant68.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant69.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant70.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant71.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant72.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant73.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant74.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant75.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant76.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant77.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant78.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant79.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant80.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant81.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant82.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant83.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant84.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant85.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant86.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant87.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant88.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant89.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant90.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant91.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant92.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant93.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant94.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant95.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant96.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant97.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant98.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant99.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant100.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant101.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant102.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant103.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant104.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant105.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant106.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant107.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant108.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant109.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant110.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant111.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant112.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant113.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER test $WORK/mutant114.lsrk --native-timeout-ms 3600000 --json",
       "python3 oracle/recheck.py"
     ],
     "vectors_sha256": "71c7f81b4196aef2bc388516e8a74f18f22028166f46f1b1bd7acfc5b678fcc5",
     "comparisons": 1204,
-    "tests": 117,
+    "test_report_version": 2,
+    "tests": 121,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -790,6 +796,36 @@
         "state.inside=initial",
         "state.inside=0",
         1
+      ],
+      [
+        "short_work",
+        "depth>=work.len/3",
+        "depth>work.len/3",
+        1
+      ],
+      [
+        "two_branches",
+        "work[at+2]=0",
+        "// reset omitted",
+        1
+      ],
+      [
+        "trie_chain",
+        "0..<65",
+        "0..<64",
+        1
+      ],
+      [
+        "mut_pages",
+        "frame.next<count",
+        "frame.next<=count",
+        1
+      ],
+      [
+        "mut_pages",
+        "a[i-1]>end_b",
+        "a[i-1]>=end_b",
+        1
       ]
     ],
     "kmutate": {
@@ -812,9 +848,15 @@
         "refused": 106,
         "SURVIVED": 2
       },
+      "update7_sha256": "565e6a6c72fd16eb9497146ad5d055b8a837496ff9983ccbac63df1d48f64440",
+      "update7": {
+        "refused": 119,
+        "SURVIVED": 1
+      },
       "sweep_pins": {
         "mutation-update4.tsv": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-        "mutation-update6.tsv": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039"
+        "mutation-update6.tsv": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "mutation-update7.tsv": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       "contract_probe_sha256": "59967d3796cac73ed7966141e45af18688b036ab78303606b3f4c2001fc224da",
       "current_sha256": "fd511e234b719191436af7e94593e65b9a00efb9843b65ffd8f265dfd278adfb",
@@ -827,6 +869,7 @@
         17,
         16,
         15,
+        1,
         1
       ],
       "original": {
@@ -834,14 +877,14 @@
         "refused": 447,
         "timeout": 2
       },
-      "files": 17,
+      "files": 18,
       "equivalent": 23,
       "newly_rejected": 124,
       "token_replays": 135
     }
   },
   "dependency_sha256": {
-    "vendor/core/types.lsrk": "059debc8fea7a789eb85ac1dc21bf7331ab360bbf0b517469478616e703899f2",
+    "vendor/core/types.lsrk": "4a0815bb1f04cfecef2a04c4da9995462e9fe6499e5ec5bbb3294a383903e5de",
     "vendor/core-eval/strings.lsrk": "c6e4266bfad4d47b4e9cc7bb4aadd8a12f278d1ccd42c6b7d497567042576924",
     "vendor/core-eval/wire.lsrk": "f9a002dbd61b6a6e9c49baecd15ec3539fb95ae9be63fd9f8dba769c8423dbfd",
     "vendor/js-value/decode.lsrk": "4f8fb12300771b5dc3c5dd1222e47681718f76655dc1211df2515c54db3fc431",
@@ -850,7 +893,7 @@
     "vendor/js-value/types.lsrk": "c2fee8c30481075bc4982ec847539804ae4bdcadcb2e902572247e01f88feea3",
     "vendor/num/decimal.lsrk": "c261a567d081235b869ee0eaf4313cd218656d739291a4614feb707c35164e08",
     "vendor/num/digits.lsrk": "9f7df10165ba1649605b4c3d125c5059c5ee9e22910b2cb9a2c7131049ddf5ce",
-    "vendor/num/records.lsrk": "e38f415148978d37c45387b1d09456773c8db823ccb1ec10a37ded417dc12650",
+    "vendor/num/records.lsrk": "72c896d56d31b4acf50c93c06acbe8516a075534c78ca0b020ec7190bac735d3",
     "vendor/num/text.lsrk": "7bf4f7191bc6653c1c9744fddb94b34690c4de9321bd162b94d956fe452f6225",
     "vendor/num/writer.lsrk": "d7c51a8bba624cf868c07167fb69e16bc337e687f7126bef8319a12ecf5cae85",
     "vendor/plan/reader.lsrk": "fb39e68786739c5ca0e5880d01678f3689e905a0ff0caef598a7095a1bac68a5",
@@ -866,11 +909,11 @@
     "table.lsrk": "007",
     "text.lsrk": "007"
   },
-  "source_sha256": "3a4b5d64d4fbac480dc761317d989be46838eb95f6eb924ca858a242b7b53ad7",
+  "source_sha256": "257b523369cbc45b333b5b04caf9c916cd9fb37331ef9bd4570a4b7e5e8eac06",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "audit": {
-    "names": 347,
-    "calls": 350,
+    "names": 354,
+    "calls": 357,
     "methods": [
       "as_mut_slice",
       "as_slice",
@@ -884,19 +927,19 @@
       "take",
       "take_mut"
     ],
-    "max_local_array_bytes": 3072
+    "max_local_array_bytes": 3096
   },
   "rung1": {
     "commands": [
       "$LASER verify $WORK/regions.lsrk --lean --json",
       "$LASER build $WORK/regions.lsrk --release --lean --emit-abi $WORK/abi --static-lib $WORK/abi/libregions.a"
     ],
-    "approved": 1012,
-    "residual": 929
+    "approved": 1020,
+    "residual": 935
   },
   "generated": {
     "commands": [
-      "cd $COPIES/reference && cargo rustc --offline --locked -p exact-core-regions --features app-modules --release --example generated -- -L $WORK/abi --cfg regions_generated_4949aab91dede52c339881b2823b6ac01ccf744d0ae5ab341b2d1c30f9543f40",
+      "cd $COPIES/reference && cargo rustc --offline --locked -p exact-core-regions --features app-modules --release --example generated -- -L $WORK/abi --cfg regions_generated_97ecbf926e9421dde936eafba17b496b112068474a925c385fafc37ba9c0091c",
       "$CARGO_TARGET_DIR/release/examples/generated"
     ],
     "chains": 16,
@@ -922,7 +965,7 @@
       "$LASER build $WORK/test.lsrk --target=wasm32 --lean --release -o $WORK/regions.wasm",
       "node oracle/wasm.js $WORK/regions.wasm"
     ],
-    "passed": 117
+    "passed": 121
   },
   "rung3": {
     "scope": "partial adapter",
@@ -932,7 +975,7 @@
       "cd $COPIES/exact && cargo test --offline --locked -p exact-core-regions",
       "cd $COPIES/exact && cargo test --offline --locked -p exact-core-products",
       "cd $COPIES/exact && cargo test --offline --locked -p exact-core-plan --lib",
-      "cd $COPIES/exact && cargo rustc --offline --locked -p exact-core-regions --features app-modules --example vectors -- --cfg regions_decisions --cfg regions_adapter_5ad6b3ecd4ede1fad52264d8b009c49960b9ba2848bbf2190941bc3bac3d7400",
+      "cd $COPIES/exact && cargo rustc --offline --locked -p exact-core-regions --features app-modules --example vectors -- --cfg regions_decisions --cfg regions_adapter_d658486a4cb406108b91f90f097681bde38cc292821ce5b0c2d93700aea803fe",
       "$CARGO_TARGET_DIR/debug/examples/vectors"
     ],
     "completed_calls": {
@@ -985,6 +1028,7 @@
         "cr_program",
         "cr_prop",
         "cr_publish",
+        "cr_read_page",
         "cr_read_reply",
         "cr_refused",
         "cr_register",
@@ -1053,6 +1097,7 @@
         "cr_program",
         "cr_prop",
         "cr_publish",
+        "cr_read_page",
         "cr_read_reply",
         "cr_refused",
         "cr_register",
@@ -1128,6 +1173,7 @@
         "cr_run_piece",
         "cr_runs",
         "cr_schedule",
+        "cr_search",
         "cr_shape",
         "cr_shapes",
         "cr_sites_mount",
@@ -1144,22 +1190,8 @@
     "exact-core-products": 21,
     "exact-core-plan": 195,
     "adapter_oracle_comparisons": 1204,
-    "observed_exports": 79,
+    "observed_exports": 81,
     "unobserved_exports": [],
-    "silent_defaults_rejected": {
-      "cr_binding": 101,
-      "cr_cached": 101,
-      "cr_cut": 101,
-      "cr_debit": 101,
-      "cr_fill": 101,
-      "cr_freeze": 101,
-      "cr_gate_walk": 101,
-      "cr_locate": 101,
-      "cr_publish": 101,
-      "cr_schedule": 101,
-      "cr_stage": 101,
-      "cr_walk": 101
-    },
     "early_returns_rejected": {
       "cr_address": [
         "app-modules",
@@ -1461,6 +1493,11 @@
         "main",
         101
       ],
+      "cr_read_page": [
+        "exact-core-products",
+        "delivered_tab_descriptions_keep_their_indent",
+        101
+      ],
       "cr_read_reply": [
         "exact-core-products",
         "delivered_tab_descriptions_keep_their_indent",
@@ -1492,6 +1529,11 @@
         101
       ],
       "cr_schedule": [
+        "app-modules",
+        "main",
+        101
+      ],
+      "cr_search": [
         "app-modules",
         "main",
         101
@@ -1556,12 +1598,1468 @@
         "main",
         101
       ]
-    }
+    },
+    "silent_defaults_rejected": {
+      "cr_binding": 101,
+      "cr_cached": 101,
+      "cr_cut": 101,
+      "cr_debit": 101,
+      "cr_fill": 101,
+      "cr_freeze": 101,
+      "cr_gate_walk": 101,
+      "cr_locate": 101,
+      "cr_outside": 101,
+      "cr_publish": 101,
+      "cr_schedule": 101,
+      "cr_stage": 101,
+      "cr_walk": 101
+    },
+    "suite_default_attempts": {
+      "cr_address": [
+        [
+          "exact-core-regions",
+          "template::tests::an_address_is_written_as_the_formatter_writes_it",
+          101
+        ]
+      ],
+      "cr_arm": [
+        [
+          "exact-core-products",
+          "a_computed_clear_restores_the_implied_description_margin",
+          0
+        ],
+        [
+          "exact-core-products",
+          "delivered_tab_descriptions_keep_their_indent",
+          -6
+        ],
+        [
+          "exact-core-products",
+          "descriptions_between_conditions_keep_their_margins",
+          101
+        ]
+      ],
+      "cr_arm_effect": [
+        [
+          "exact-core-products",
+          "delivered_tab_descriptions_keep_their_indent",
+          101
+        ]
+      ],
+      "cr_binding": [
+        [
+          "exact-core-products",
+          "a_computed_clear_restores_the_implied_description_margin",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_changed_group_order_refuses_at_the_first_window_in_the_new_order",
+          0
+        ]
+      ],
+      "cr_branch": [
+        [
+          "exact-core-products",
+          "a_computed_clear_restores_the_implied_description_margin",
+          0
+        ],
+        [
+          "exact-core-products",
+          "delivered_tab_descriptions_keep_their_indent",
+          101
+        ]
+      ],
+      "cr_cached": [
+        [
+          "exact-core-products",
+          "display_nested_rows_keep_component_arguments_and_slot_fills",
+          0
+        ]
+      ],
+      "cr_call": [
+        [
+          "exact-core-products",
+          "display_nested_rows_keep_component_arguments_and_slot_fills",
+          101
+        ]
+      ],
+      "cr_charge": [
+        [
+          "exact-core-products",
+          "a_computed_clear_restores_the_implied_description_margin",
+          0
+        ],
+        [
+          "exact-core-products",
+          "delivered_tab_descriptions_keep_their_indent",
+          0
+        ],
+        [
+          "exact-core-products",
+          "descriptions_between_conditions_keep_their_margins",
+          0
+        ],
+        [
+          "exact-core-products",
+          "display_nested_rows_keep_component_arguments_and_slot_fills",
+          0
+        ],
+        [
+          "exact-core-products",
+          "display_slot_fill_keeps_the_callers_item_without_local_state",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_changed_group_order_refuses_at_the_first_window_in_the_new_order",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_gated_key_that_crosses_the_limit_and_is_not_finite_refuses_for_its_size",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_gated_keyed_loop_charges_every_key_before_a_later_key_or_body_traps",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_later_binding_or_region_that_crosses_the_shared_limit_names_itself",
+          101
+        ]
+      ],
+      "cr_check_style": [
+        [
+          "exact-core-plan",
+          "state::list::revealed_tests::late_row_heights_preserve_the_reading_row_in_the_native_placement",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::list::work_tests::a_refused_body_or_membership_change_restores_the_shared_index",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::list::work_tests::drawn_turn_work_counts_index_entries_and_allocated_bytes",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::list::work_tests::painting_a_row_does_not_copy_its_unchanged_child_strings",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::list::work_tests::quiet_band_checks_the_applied_height_after_a_highlight_change",
+          0
+        ]
+      ],
+      "cr_child_path": [
+        [
+          "exact-core-products",
+          "a_computed_clear_restores_the_implied_description_margin",
+          0
+        ],
+        [
+          "exact-core-products",
+          "delivered_tab_descriptions_keep_their_indent",
+          0
+        ],
+        [
+          "exact-core-products",
+          "descriptions_between_conditions_keep_their_margins",
+          101
+        ]
+      ],
+      "cr_component_scopes": [
+        [
+          "exact-core-products",
+          "a_computed_clear_restores_the_implied_description_margin",
+          101
+        ]
+      ],
+      "cr_control_id": [
+        [
+          "exact-core-products",
+          "a_calculated_line_height_inherits_and_tracks_the_root_and_viewport",
+          0
+        ],
+        [
+          "exact-core-products",
+          "a_computed_clear_restores_the_implied_description_margin",
+          0
+        ],
+        [
+          "exact-core-products",
+          "adaptive_grid_uses_available_width_and_centers_capped_cards",
+          0
+        ],
+        [
+          "exact-core-products",
+          "delivered_tab_descriptions_keep_their_indent",
+          0
+        ],
+        [
+          "exact-core-products",
+          "descriptions_between_conditions_keep_their_margins",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::component_work_tests::a_local_write_in_an_independent_component_row_renders_only_its_leaf",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::list::revealed_tests::a_row_handler_reads_the_enclosing_local_after_a_write_beside_it",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::list::revealed_tests::a_row_state_write_settles_at_the_rows_new_height",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::list::revealed_tests::an_unread_enclosing_write_renders_no_window_row",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::list::revealed_tests::growing_a_local_list_keeps_rows_that_only_read_the_item",
+          0
+        ]
+      ],
+      "cr_cut": [
+        [
+          "exact-core-plan",
+          "state::component_work_tests::a_local_write_in_an_independent_component_row_renders_only_its_leaf",
+          0
+        ]
+      ],
+      "cr_debit": [
+        [
+          "exact-core-products",
+          "delivered_tab_descriptions_keep_their_indent",
+          101
+        ]
+      ],
+      "cr_decimal": [
+        [
+          "exact-core-regions",
+          "template::tests::an_address_is_written_as_the_formatter_writes_it",
+          101
+        ]
+      ],
+      "cr_delivered": [
+        [
+          "exact-core-plan",
+          "state::landed_tests::a_body_refused_part_way_hands_matching_nothing",
+          101
+        ]
+      ],
+      "cr_enclosing": [
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_changed_group_order_refuses_at_the_first_window_in_the_new_order",
+          101
+        ]
+      ],
+      "cr_end_probe": [
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_changed_group_order_refuses_at_the_first_window_in_the_new_order",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::landed_tests::matching_visits_the_changed_positions_and_no_other",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::landed_tests::matching_visits_the_changed_positions_and_no_other_at_ten_thousand_rows",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::landed_tests::sibling_edits_prepare_a_window_once_before_same_width_scroll",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::list::revealed_tests::growing_a_local_list_keeps_rows_that_only_read_the_item",
+          0
+        ]
+      ],
+      "cr_enter": [
+        [
+          "exact-core-products",
+          "display_nested_rows_keep_component_arguments_and_slot_fills",
+          101
+        ]
+      ],
+      "cr_extent": [
+        [
+          "exact-core-regions",
+          "template::tests::an_address_is_written_as_the_formatter_writes_it",
+          101
+        ]
+      ],
+      "cr_fill": [
+        [
+          "exact-core-products",
+          "display_nested_rows_keep_component_arguments_and_slot_fills",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::component_work_tests::a_dormant_fill_allocates_no_frames_in_a_sibling_loop",
+          0
+        ]
+      ],
+      "cr_fill_callers": [
+        [
+          "exact-core-products",
+          "a_computed_clear_restores_the_implied_description_margin",
+          0
+        ],
+        [
+          "exact-core-products",
+          "delivered_tab_descriptions_keep_their_indent",
+          0
+        ],
+        [
+          "exact-core-products",
+          "descriptions_between_conditions_keep_their_margins",
+          0
+        ],
+        [
+          "exact-core-products",
+          "display_nested_rows_keep_component_arguments_and_slot_fills",
+          101
+        ]
+      ],
+      "cr_frame": [
+        [
+          "exact-core-products",
+          "display_nested_rows_keep_component_arguments_and_slot_fills",
+          101
+        ]
+      ],
+      "cr_freeze": [
+        [
+          "exact-core-products",
+          "display_nested_rows_keep_component_arguments_and_slot_fills",
+          101
+        ]
+      ],
+      "cr_fresh": [
+        [
+          "exact-core-plan",
+          "state::landed_tests::a_window_under_a_shown_arm_reads_only_a_changed_reply_row",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::landed_tests::a_windowed_list_reads_the_changed_row_alone",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::landed_tests::matching_visits_the_changed_positions_and_no_other",
+          101
+        ]
+      ],
+      "cr_gate": [
+        [
+          "exact-core-products",
+          "delivered_tab_descriptions_keep_their_indent",
+          101
+        ]
+      ],
+      "cr_gate_walk": [
+        [
+          "exact-core-products",
+          "delivered_tab_descriptions_keep_their_indent",
+          101
+        ]
+      ],
+      "cr_handler": [
+        [
+          "exact-core-products",
+          "a_calculated_line_height_inherits_and_tracks_the_root_and_viewport",
+          101
+        ]
+      ],
+      "cr_held": [
+        [
+          "exact-core-products",
+          "a_computed_clear_restores_the_implied_description_margin",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_changed_group_order_refuses_at_the_first_window_in_the_new_order",
+          0
+        ]
+      ],
+      "cr_init": [
+        [
+          "exact-core-products",
+          "display_nested_rows_keep_component_arguments_and_slot_fills",
+          101
+        ]
+      ],
+      "cr_interval": [
+        [
+          "exact-core-products",
+          "a_calculated_line_height_inherits_and_tracks_the_root_and_viewport",
+          0
+        ],
+        [
+          "exact-core-products",
+          "a_computed_clear_restores_the_implied_description_margin",
+          101
+        ]
+      ],
+      "cr_invocation": [
+        [
+          "exact-core-products",
+          "a_calculated_line_height_inherits_and_tracks_the_root_and_viewport",
+          0
+        ],
+        [
+          "exact-core-products",
+          "a_computed_clear_restores_the_implied_description_margin",
+          0
+        ],
+        [
+          "exact-core-products",
+          "adaptive_grid_uses_available_width_and_centers_capped_cards",
+          0
+        ],
+        [
+          "exact-core-products",
+          "delivered_tab_descriptions_keep_their_indent",
+          0
+        ],
+        [
+          "exact-core-products",
+          "descriptions_between_conditions_keep_their_margins",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::component_work_tests::a_local_write_in_an_independent_component_row_renders_only_its_leaf",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::list::revealed_tests::a_row_handler_reads_the_enclosing_local_after_a_write_beside_it",
+          101
+        ]
+      ],
+      "cr_keep_scope": [
+        [
+          "exact-core-products",
+          "a_computed_clear_restores_the_implied_description_margin",
+          0
+        ],
+        [
+          "exact-core-products",
+          "delivered_tab_descriptions_keep_their_indent",
+          0
+        ],
+        [
+          "exact-core-products",
+          "descriptions_between_conditions_keep_their_margins",
+          0
+        ],
+        [
+          "exact-core-products",
+          "display_nested_rows_keep_component_arguments_and_slot_fills",
+          101
+        ]
+      ],
+      "cr_key_bytes": [
+        [
+          "exact-core-products",
+          "delivered_tab_descriptions_keep_their_indent",
+          0
+        ],
+        [
+          "exact-core-products",
+          "display_nested_rows_keep_component_arguments_and_slot_fills",
+          0
+        ],
+        [
+          "exact-core-products",
+          "display_slot_fill_keeps_the_callers_item_without_local_state",
+          0
+        ],
+        [
+          "exact-core-products",
+          "each_selected_entry_agrees_and_its_absence_refuses_at_admission",
+          0
+        ],
+        [
+          "exact-core-products",
+          "prefix_row_background_moves_between_retained_rows",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_changed_group_order_refuses_at_the_first_window_in_the_new_order",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_gated_key_that_crosses_the_limit_and_is_not_finite_refuses_for_its_size",
+          101
+        ]
+      ],
+      "cr_key_reply": [
+        [
+          "exact-core-plan",
+          "state::landed_tests::a_body_refused_part_way_hands_matching_nothing",
+          101
+        ]
+      ],
+      "cr_landing": [
+        [
+          "exact-core-products",
+          "delivered_tab_descriptions_keep_their_indent",
+          0
+        ],
+        [
+          "exact-core-products",
+          "display_nested_rows_keep_component_arguments_and_slot_fills",
+          0
+        ],
+        [
+          "exact-core-products",
+          "display_slot_fill_keeps_the_callers_item_without_local_state",
+          0
+        ],
+        [
+          "exact-core-products",
+          "each_selected_entry_agrees_and_its_absence_refuses_at_admission",
+          0
+        ],
+        [
+          "exact-core-products",
+          "prefix_row_background_moves_between_retained_rows",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::landed_tests::a_body_refused_part_way_hands_matching_nothing",
+          101
+        ]
+      ],
+      "cr_layout_parent": [
+        [
+          "exact-core-products",
+          "a_calculated_line_height_inherits_and_tracks_the_root_and_viewport",
+          0
+        ],
+        [
+          "exact-core-products",
+          "a_computed_clear_restores_the_implied_description_margin",
+          0
+        ],
+        [
+          "exact-core-products",
+          "adaptive_grid_uses_available_width_and_centers_capped_cards",
+          0
+        ],
+        [
+          "exact-core-products",
+          "delivered_tab_descriptions_keep_their_indent",
+          0
+        ],
+        [
+          "exact-core-products",
+          "descriptions_between_conditions_keep_their_margins",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "columns::tests::a_vertical_splitter_carries_focus_orientation_and_a_fraction_of_its_range",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "columns::tests::state_distinguishes_expanded_collapsed_omitted_and_live_off",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_changed_group_order_refuses_at_the_first_window_in_the_new_order",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_gated_key_that_crosses_the_limit_and_is_not_finite_refuses_for_its_size",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_gated_keyed_loop_charges_every_key_before_a_later_key_or_body_traps",
+          0
+        ]
+      ],
+      "cr_leaf_field": [
+        [
+          "exact-core-plan",
+          "state::columns::tests::a_repeated_row_and_an_arm_journal_an_invalid_column_value",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::component_work_tests::a_row_in_a_slot_fill_replays_only_the_changed_leaf_in_its_callers_scope",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::component_work_tests::stateless_slot_fills_keep_direct_style_updates_for_keyed_leaves",
+          101
+        ]
+      ],
+      "cr_leaf_step": [
+        [
+          "exact-core-products",
+          "prefix_row_background_moves_between_retained_rows",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::columns::tests::a_repeated_row_and_an_arm_journal_an_invalid_column_value",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::component_work_tests::a_row_in_a_slot_fill_replays_only_the_changed_leaf_in_its_callers_scope",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::component_work_tests::stateless_slot_fills_keep_direct_style_updates_for_keyed_leaves",
+          101
+        ]
+      ],
+      "cr_link_path": [
+        [
+          "exact-core-products",
+          "display_nested_rows_keep_component_arguments_and_slot_fills",
+          0
+        ],
+        [
+          "exact-core-products",
+          "display_slot_fill_keeps_the_callers_item_without_local_state",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::component_work_tests::a_dormant_fill_allocates_no_frames_in_a_sibling_loop",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::component_work_tests::a_local_write_in_an_independent_component_row_renders_only_its_leaf",
+          101
+        ]
+      ],
+      "cr_literal_argument": [
+        [
+          "exact-core-plan",
+          "state::columns::tests::a_repeated_row_and_an_arm_journal_an_invalid_column_value",
+          0
+        ]
+      ],
+      "cr_locate": [
+        [
+          "exact-core-products",
+          "a_computed_clear_restores_the_implied_description_margin",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_changed_group_order_refuses_at_the_first_window_in_the_new_order",
+          0
+        ]
+      ],
+      "cr_match": [
+        [
+          "exact-core-products",
+          "delivered_tab_descriptions_keep_their_indent",
+          101
+        ]
+      ],
+      "cr_merge_reads": [
+        [
+          "exact-core-products",
+          "delivered_tab_descriptions_keep_their_indent",
+          0
+        ],
+        [
+          "exact-core-products",
+          "display_nested_rows_keep_component_arguments_and_slot_fills",
+          101
+        ]
+      ],
+      "cr_next": [
+        [
+          "exact-core-plan",
+          "state::list::revealed_tests::reveal_seeks_only_the_addressed_outer_row_and_preserves_loaded_neighbors",
+          101
+        ]
+      ],
+      "cr_node": [
+        [
+          "exact-core-plan",
+          "state::list::work_tests::page_tests::a_visible_failure_read_must_match_the_failed_end_of_the_feed",
+          101
+        ]
+      ],
+      "cr_numbered": [
+        [
+          "exact-core-products",
+          "delivered_tab_descriptions_keep_their_indent",
+          101
+        ]
+      ],
+      "cr_outside": [
+        [
+          "exact-core-products",
+          "delivered_tab_descriptions_keep_their_indent",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_changed_group_order_refuses_at_the_first_window_in_the_new_order",
+          0
+        ]
+      ],
+      "cr_own": [
+        [
+          "exact-core-regions",
+          "template::delivered::tests::a_body_that_branches_or_reads_beyond_its_item_is_not_its_items_own",
+          101
+        ]
+      ],
+      "cr_payload": [
+        [
+          "exact-core-products",
+          "delivered_tab_descriptions_keep_their_indent",
+          101
+        ]
+      ],
+      "cr_place": [
+        [
+          "exact-core-plan",
+          "state::landed_tests::a_body_refused_part_way_hands_matching_nothing",
+          101
+        ]
+      ],
+      "cr_program": [
+        [
+          "exact-core-products",
+          "a_calculated_line_height_inherits_and_tracks_the_root_and_viewport",
+          0
+        ],
+        [
+          "exact-core-products",
+          "a_computed_clear_restores_the_implied_description_margin",
+          0
+        ],
+        [
+          "exact-core-products",
+          "adaptive_grid_uses_available_width_and_centers_capped_cards",
+          0
+        ],
+        [
+          "exact-core-products",
+          "delivered_tab_descriptions_keep_their_indent",
+          0
+        ],
+        [
+          "exact-core-products",
+          "descriptions_between_conditions_keep_their_margins",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "columns::tests::a_vertical_splitter_carries_focus_orientation_and_a_fraction_of_its_range",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "columns::tests::state_distinguishes_expanded_collapsed_omitted_and_live_off",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_changed_group_order_refuses_at_the_first_window_in_the_new_order",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_gated_key_that_crosses_the_limit_and_is_not_finite_refuses_for_its_size",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_gated_keyed_loop_charges_every_key_before_a_later_key_or_body_traps",
+          0
+        ]
+      ],
+      "cr_prop": [
+        [
+          "exact-core-products",
+          "display_nested_rows_keep_component_arguments_and_slot_fills",
+          101
+        ]
+      ],
+      "cr_publish": [
+        [
+          "exact-core-products",
+          "a_computed_clear_restores_the_implied_description_margin",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_changed_group_order_refuses_at_the_first_window_in_the_new_order",
+          0
+        ]
+      ],
+      "cr_read_page": [
+        [
+          "exact-core-products",
+          "delivered_tab_descriptions_keep_their_indent",
+          101
+        ]
+      ],
+      "cr_read_reply": [
+        [
+          "exact-core-products",
+          "delivered_tab_descriptions_keep_their_indent",
+          101
+        ]
+      ],
+      "cr_refused": [
+        [
+          "exact-core-products",
+          "a_computed_clear_restores_the_implied_description_margin",
+          0
+        ],
+        [
+          "exact-core-products",
+          "delivered_tab_descriptions_keep_their_indent",
+          0
+        ],
+        [
+          "exact-core-products",
+          "descriptions_between_conditions_keep_their_margins",
+          0
+        ],
+        [
+          "exact-core-products",
+          "display_nested_rows_keep_component_arguments_and_slot_fills",
+          0
+        ],
+        [
+          "exact-core-products",
+          "display_slot_fill_keeps_the_callers_item_without_local_state",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_changed_group_order_refuses_at_the_first_window_in_the_new_order",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_gated_key_that_crosses_the_limit_and_is_not_finite_refuses_for_its_size",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_gated_keyed_loop_charges_every_key_before_a_later_key_or_body_traps",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_later_binding_or_region_that_crosses_the_shared_limit_names_itself",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_window_a_nested_update_closes_is_spent_before_another_grows",
+          0
+        ]
+      ],
+      "cr_register": [
+        [
+          "exact-core-products",
+          "a_calculated_line_height_inherits_and_tracks_the_root_and_viewport",
+          101
+        ]
+      ],
+      "cr_resource": [
+        [
+          "exact-core-products",
+          "delivered_tab_descriptions_keep_their_indent",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::landed_tests::a_body_refused_part_way_hands_matching_nothing",
+          101
+        ]
+      ],
+      "cr_run_piece": [
+        [
+          "exact-core-plan",
+          "state::landed_tests::matching_visits_the_changed_positions_and_no_other",
+          101
+        ]
+      ],
+      "cr_runs": [
+        [
+          "exact-core-plan",
+          "state::landed_tests::a_window_under_a_shown_arm_reads_only_a_changed_reply_row",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::landed_tests::a_windowed_list_reads_the_changed_row_alone",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::landed_tests::matching_visits_the_changed_positions_and_no_other",
+          101
+        ]
+      ],
+      "cr_schedule": [
+        [
+          "exact-core-products",
+          "a_computed_clear_restores_the_implied_description_margin",
+          0
+        ],
+        [
+          "exact-core-products",
+          "delivered_tab_descriptions_keep_their_indent",
+          0
+        ],
+        [
+          "exact-core-products",
+          "descriptions_between_conditions_keep_their_margins",
+          0
+        ],
+        [
+          "exact-core-products",
+          "display_nested_rows_keep_component_arguments_and_slot_fills",
+          0
+        ],
+        [
+          "exact-core-products",
+          "display_slot_fill_keeps_the_callers_item_without_local_state",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_changed_group_order_refuses_at_the_first_window_in_the_new_order",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_gated_key_that_crosses_the_limit_and_is_not_finite_refuses_for_its_size",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_gated_keyed_loop_charges_every_key_before_a_later_key_or_body_traps",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_later_binding_or_region_that_crosses_the_shared_limit_names_itself",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_window_a_nested_update_closes_is_spent_before_another_grows",
+          0
+        ]
+      ],
+      "cr_shape": [
+        [
+          "exact-core-products",
+          "a_computed_clear_restores_the_implied_description_margin",
+          101
+        ]
+      ],
+      "cr_sites_mount": [
+        [
+          "exact-core-products",
+          "a_calculated_line_height_inherits_and_tracks_the_root_and_viewport",
+          101
+        ]
+      ],
+      "cr_slot": [
+        [
+          "exact-core-products",
+          "a_computed_clear_restores_the_implied_description_margin",
+          0
+        ],
+        [
+          "exact-core-products",
+          "delivered_tab_descriptions_keep_their_indent",
+          0
+        ],
+        [
+          "exact-core-products",
+          "display_nested_rows_keep_component_arguments_and_slot_fills",
+          0
+        ],
+        [
+          "exact-core-products",
+          "each_selected_entry_agrees_and_its_absence_refuses_at_admission",
+          0
+        ],
+        [
+          "exact-core-products",
+          "mounted_notice_keeps_both_position_calculations_after_a_window_change",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_changed_group_order_refuses_at_the_first_window_in_the_new_order",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_gated_key_that_crosses_the_limit_and_is_not_finite_refuses_for_its_size",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_gated_keyed_loop_charges_every_key_before_a_later_key_or_body_traps",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_later_binding_or_region_that_crosses_the_shared_limit_names_itself",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_window_a_nested_update_closes_is_spent_before_another_grows",
+          0
+        ]
+      ],
+      "cr_sole": [
+        [
+          "exact-core-products",
+          "a_computed_clear_restores_the_implied_description_margin",
+          101
+        ]
+      ],
+      "cr_stage": [
+        [
+          "exact-core-plan",
+          "state::component_work_tests::a_local_write_in_an_independent_component_row_renders_only_its_leaf",
+          101
+        ]
+      ],
+      "cr_target": [
+        [
+          "exact-core-products",
+          "a_calculated_line_height_inherits_and_tracks_the_root_and_viewport",
+          101
+        ]
+      ],
+      "cr_text": [
+        [
+          "exact-core-products",
+          "a_computed_clear_restores_the_implied_description_margin",
+          101
+        ]
+      ],
+      "cr_typed": [
+        [
+          "exact-core-products",
+          "delivered_tab_descriptions_keep_their_indent",
+          0
+        ],
+        [
+          "exact-core-products",
+          "display_nested_rows_keep_component_arguments_and_slot_fills",
+          0
+        ],
+        [
+          "exact-core-products",
+          "display_slot_fill_keeps_the_callers_item_without_local_state",
+          0
+        ],
+        [
+          "exact-core-products",
+          "each_selected_entry_agrees_and_its_absence_refuses_at_admission",
+          0
+        ],
+        [
+          "exact-core-products",
+          "prefix_row_background_moves_between_retained_rows",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_changed_group_order_refuses_at_the_first_window_in_the_new_order",
+          101
+        ]
+      ],
+      "cr_unique": [
+        [
+          "exact-core-plan",
+          "state::budget_tests::a_changed_group_order_refuses_at_the_first_window_in_the_new_order",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::landed_tests::matching_visits_the_changed_positions_and_no_other",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::landed_tests::matching_visits_the_changed_positions_and_no_other_at_ten_thousand_rows",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::landed_tests::sibling_edits_prepare_a_window_once_before_same_width_scroll",
+          0
+        ],
+        [
+          "exact-core-plan",
+          "state::list::revealed_tests::growing_a_local_list_keeps_rows_that_only_read_the_item",
+          0
+        ]
+      ],
+      "cr_visit": [
+        [
+          "exact-core-products",
+          "display_nested_rows_keep_component_arguments_and_slot_fills",
+          101
+        ]
+      ],
+      "cr_walk": [
+        [
+          "exact-core-products",
+          "a_computed_clear_restores_the_implied_description_margin",
+          101
+        ]
+      ]
+    },
+    "suite_defaults_rejected": {
+      "cr_address": [
+        "exact-core-regions",
+        "template::tests::an_address_is_written_as_the_formatter_writes_it",
+        101
+      ],
+      "cr_arm": [
+        "exact-core-products",
+        "descriptions_between_conditions_keep_their_margins",
+        101
+      ],
+      "cr_arm_effect": [
+        "exact-core-products",
+        "delivered_tab_descriptions_keep_their_indent",
+        101
+      ],
+      "cr_branch": [
+        "exact-core-products",
+        "delivered_tab_descriptions_keep_their_indent",
+        101
+      ],
+      "cr_call": [
+        "exact-core-products",
+        "display_nested_rows_keep_component_arguments_and_slot_fills",
+        101
+      ],
+      "cr_charge": [
+        "exact-core-plan",
+        "state::budget_tests::a_later_binding_or_region_that_crosses_the_shared_limit_names_itself",
+        101
+      ],
+      "cr_child_path": [
+        "exact-core-products",
+        "descriptions_between_conditions_keep_their_margins",
+        101
+      ],
+      "cr_component_scopes": [
+        "exact-core-products",
+        "a_computed_clear_restores_the_implied_description_margin",
+        101
+      ],
+      "cr_debit": [
+        "exact-core-products",
+        "delivered_tab_descriptions_keep_their_indent",
+        101
+      ],
+      "cr_decimal": [
+        "exact-core-regions",
+        "template::tests::an_address_is_written_as_the_formatter_writes_it",
+        101
+      ],
+      "cr_delivered": [
+        "exact-core-plan",
+        "state::landed_tests::a_body_refused_part_way_hands_matching_nothing",
+        101
+      ],
+      "cr_enclosing": [
+        "exact-core-plan",
+        "state::budget_tests::a_changed_group_order_refuses_at_the_first_window_in_the_new_order",
+        101
+      ],
+      "cr_enter": [
+        "exact-core-products",
+        "display_nested_rows_keep_component_arguments_and_slot_fills",
+        101
+      ],
+      "cr_extent": [
+        "exact-core-regions",
+        "template::tests::an_address_is_written_as_the_formatter_writes_it",
+        101
+      ],
+      "cr_fill_callers": [
+        "exact-core-products",
+        "display_nested_rows_keep_component_arguments_and_slot_fills",
+        101
+      ],
+      "cr_frame": [
+        "exact-core-products",
+        "display_nested_rows_keep_component_arguments_and_slot_fills",
+        101
+      ],
+      "cr_freeze": [
+        "exact-core-products",
+        "display_nested_rows_keep_component_arguments_and_slot_fills",
+        101
+      ],
+      "cr_fresh": [
+        "exact-core-plan",
+        "state::landed_tests::matching_visits_the_changed_positions_and_no_other",
+        101
+      ],
+      "cr_gate": [
+        "exact-core-products",
+        "delivered_tab_descriptions_keep_their_indent",
+        101
+      ],
+      "cr_gate_walk": [
+        "exact-core-products",
+        "delivered_tab_descriptions_keep_their_indent",
+        101
+      ],
+      "cr_handler": [
+        "exact-core-products",
+        "a_calculated_line_height_inherits_and_tracks_the_root_and_viewport",
+        101
+      ],
+      "cr_init": [
+        "exact-core-products",
+        "display_nested_rows_keep_component_arguments_and_slot_fills",
+        101
+      ],
+      "cr_interval": [
+        "exact-core-products",
+        "a_computed_clear_restores_the_implied_description_margin",
+        101
+      ],
+      "cr_invocation": [
+        "exact-core-plan",
+        "state::list::revealed_tests::a_row_handler_reads_the_enclosing_local_after_a_write_beside_it",
+        101
+      ],
+      "cr_keep_scope": [
+        "exact-core-products",
+        "display_nested_rows_keep_component_arguments_and_slot_fills",
+        101
+      ],
+      "cr_key_bytes": [
+        "exact-core-plan",
+        "state::budget_tests::a_gated_key_that_crosses_the_limit_and_is_not_finite_refuses_for_its_size",
+        101
+      ],
+      "cr_key_reply": [
+        "exact-core-plan",
+        "state::landed_tests::a_body_refused_part_way_hands_matching_nothing",
+        101
+      ],
+      "cr_landing": [
+        "exact-core-plan",
+        "state::landed_tests::a_body_refused_part_way_hands_matching_nothing",
+        101
+      ],
+      "cr_leaf_field": [
+        "exact-core-plan",
+        "state::component_work_tests::stateless_slot_fills_keep_direct_style_updates_for_keyed_leaves",
+        101
+      ],
+      "cr_leaf_step": [
+        "exact-core-plan",
+        "state::component_work_tests::stateless_slot_fills_keep_direct_style_updates_for_keyed_leaves",
+        101
+      ],
+      "cr_link_path": [
+        "exact-core-plan",
+        "state::component_work_tests::a_local_write_in_an_independent_component_row_renders_only_its_leaf",
+        101
+      ],
+      "cr_match": [
+        "exact-core-products",
+        "delivered_tab_descriptions_keep_their_indent",
+        101
+      ],
+      "cr_merge_reads": [
+        "exact-core-products",
+        "display_nested_rows_keep_component_arguments_and_slot_fills",
+        101
+      ],
+      "cr_next": [
+        "exact-core-plan",
+        "state::list::revealed_tests::reveal_seeks_only_the_addressed_outer_row_and_preserves_loaded_neighbors",
+        101
+      ],
+      "cr_node": [
+        "exact-core-plan",
+        "state::list::work_tests::page_tests::a_visible_failure_read_must_match_the_failed_end_of_the_feed",
+        101
+      ],
+      "cr_numbered": [
+        "exact-core-products",
+        "delivered_tab_descriptions_keep_their_indent",
+        101
+      ],
+      "cr_own": [
+        "exact-core-regions",
+        "template::delivered::tests::a_body_that_branches_or_reads_beyond_its_item_is_not_its_items_own",
+        101
+      ],
+      "cr_payload": [
+        "exact-core-products",
+        "delivered_tab_descriptions_keep_their_indent",
+        101
+      ],
+      "cr_place": [
+        "exact-core-plan",
+        "state::landed_tests::a_body_refused_part_way_hands_matching_nothing",
+        101
+      ],
+      "cr_prop": [
+        "exact-core-products",
+        "display_nested_rows_keep_component_arguments_and_slot_fills",
+        101
+      ],
+      "cr_read_page": [
+        "exact-core-products",
+        "delivered_tab_descriptions_keep_their_indent",
+        101
+      ],
+      "cr_read_reply": [
+        "exact-core-products",
+        "delivered_tab_descriptions_keep_their_indent",
+        101
+      ],
+      "cr_register": [
+        "exact-core-products",
+        "a_calculated_line_height_inherits_and_tracks_the_root_and_viewport",
+        101
+      ],
+      "cr_resource": [
+        "exact-core-plan",
+        "state::landed_tests::a_body_refused_part_way_hands_matching_nothing",
+        101
+      ],
+      "cr_run_piece": [
+        "exact-core-plan",
+        "state::landed_tests::matching_visits_the_changed_positions_and_no_other",
+        101
+      ],
+      "cr_runs": [
+        "exact-core-plan",
+        "state::landed_tests::matching_visits_the_changed_positions_and_no_other",
+        101
+      ],
+      "cr_shape": [
+        "exact-core-products",
+        "a_computed_clear_restores_the_implied_description_margin",
+        101
+      ],
+      "cr_sites_mount": [
+        "exact-core-products",
+        "a_calculated_line_height_inherits_and_tracks_the_root_and_viewport",
+        101
+      ],
+      "cr_sole": [
+        "exact-core-products",
+        "a_computed_clear_restores_the_implied_description_margin",
+        101
+      ],
+      "cr_stage": [
+        "exact-core-plan",
+        "state::component_work_tests::a_local_write_in_an_independent_component_row_renders_only_its_leaf",
+        101
+      ],
+      "cr_target": [
+        "exact-core-products",
+        "a_calculated_line_height_inherits_and_tracks_the_root_and_viewport",
+        101
+      ],
+      "cr_text": [
+        "exact-core-products",
+        "a_computed_clear_restores_the_implied_description_margin",
+        101
+      ],
+      "cr_typed": [
+        "exact-core-plan",
+        "state::budget_tests::a_changed_group_order_refuses_at_the_first_window_in_the_new_order",
+        101
+      ],
+      "cr_visit": [
+        "exact-core-products",
+        "display_nested_rows_keep_component_arguments_and_slot_fills",
+        101
+      ],
+      "cr_walk": [
+        "exact-core-products",
+        "a_computed_clear_restores_the_implied_description_margin",
+        101
+      ]
+    },
+    "independent_caps": [
+      "cr_binding",
+      "cr_cut",
+      "cr_fill",
+      "cr_held",
+      "cr_literal_argument",
+      "cr_locate",
+      "cr_outside",
+      "cr_publish"
+    ],
+    "unfaulted_controls": 42
   },
   "function_rungs": {
     "1": 1,
-    "2": 25,
-    "3": 67
+    "2": 39,
+    "3": 55
   },
   "rust_lines": {
     "engine/core-regions/src/mounted.rs": 166,
@@ -1581,7 +3079,7 @@
     "oracle/adapter/debit.rs": 12,
     "oracle/adapter/delivered.rs": 14,
     "oracle/adapter/enclosing.rs": 40,
-    "oracle/adapter/forest.py": 106,
+    "oracle/adapter/forest.py": 113,
     "oracle/adapter/gate.rs": 58,
     "oracle/adapter/init.rs": 15,
     "oracle/adapter/landing.rs": 194,
@@ -1595,27 +3093,28 @@
     "oracle/adapter/plan.rs": 24,
     "oracle/adapter/programs.rs": 36,
     "oracle/adapter/projection.rs": 20,
-    "oracle/adapter/reads.rs": 29,
+    "oracle/adapter/reads.rs": 41,
     "oracle/adapter/template.rs": 25,
     "oracle/adapter/topology.rs": 29,
     "oracle/adapter/visit.rs": 22,
     "oracle/adapter/walk.py": 39,
-    "oracle/adapter/walk.rs": 42,
+    "oracle/adapter/walk.rs": 44,
     "oracle/audit.py": 31,
-    "oracle/bench.rs": 228,
+    "oracle/bench.rs": 260,
     "oracle/generated.rs": 419,
     "oracle/harvest/scaling.rs": 99,
     "oracle/harvest.py": 140,
     "oracle/integrate.py": 49,
-    "oracle/join.py": 75,
-    "oracle/mutations.tsv": 110,
-    "oracle/private.lsrk": 988,
-    "oracle/recheck.py": 155,
-    "oracle/run.py": 265,
-    "oracle/runtime.py": 173,
+    "oracle/join.py": 76,
+    "oracle/mutations.tsv": 115,
+    "oracle/private.lsrk": 1071,
+    "oracle/recheck.py": 164,
+    "oracle/run.py": 268,
+    "oracle/runtime.py": 267,
     "oracle/short-stack.lsrk": 8,
     "oracle/vectors.lsrk": 2204,
-    "oracle/vectors.rs": 1455,
+    "oracle/vectors.rs": 1484,
+    "oracle/verdict.py": 21,
     "oracle/wasm.js": 12
   }
 }

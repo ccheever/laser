@@ -1,0 +1,240 @@
+record CliFvTrim:
+	start: u32
+	size: u32
+
+fn cli_fv_trim(text: Slice[u8]) -> CliFvTrim:
+	facets fuel
+	var i: u32=0
+	var first=text.len
+	var last=text.len
+	while i<text.len:
+		let step=base_scalar(s: text,at: i)
+		let next=as_u32(step>>32)
+		if not base_whitespace(as_u32(step)):
+			if first==text.len: first=i
+			last=next
+		i=next
+	return CliFvTrim(start: first,size: last-first)
+
+fn cli_fv_trimmed(s: Slice[u8], i: u32, quotes: bool) -> CliFvTrim:
+	facets fuel
+	let start=cli_fv_start(s:,i:)
+	let a=cli_fv_trim(s.tail(start).take(cli_fv_word(s:,i:)))
+	var lo=start+a.start
+	var hi=lo+a.size
+	if quotes:
+		while lo<hi and s[lo]==34:
+			lo+=1
+		while lo<hi and s[hi-1]==34:
+			hi-=1
+	let b=cli_fv_trim(s.tail(lo).take(hi-lo))
+	return CliFvTrim(start: lo+b.start,size: b.size)
+
+fn cli_fv_matches(s: Slice[u8], i: u32, key: Slice[u8]) -> bool:
+	return cli_fv_word(s:,i:)==key.len and s.eq_at(cli_fv_start(s:,i:),key)
+
+// The snapshot precedes package declarations, which precede the folded
+// design. Only an authored value may imply an alias of a non-param.
+pub fn cli_fv_icon(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let n=cli_fv_size(s)
+	if n<13: return -2
+	let written=cli_fv_word(s:,i: 10)
+	let folded=cli_fv_word(s:,i: 11)
+	let params=cli_fv_word(s:,i: 12)
+	if written>(n-13)/2 or folded>(n-13)/2-written: return -2
+	let boundary=13+2*written
+	let index=boundary+2*folded
+	if params>(n-index)/2: return -2
+	var entry: u32=0
+	var value=n
+	var alias=n
+	let declared=cli_fv_start(s:,i: 6)!=1
+	if declared:
+		entry=7
+		value=8
+		let a=cli_fv_trimmed(s:,i: 9,quotes: false)
+		let key=s.tail(a.start).take(a.size)
+		for j in 0..<params:
+			let i=index+j*2
+			if cli_fv_matches(s:,i:,key:):
+				alias=i+1
+				break
+		if alias==n:
+			for j in 0..<folded:
+				let i=boundary+j*2
+				if cli_fv_matches(s:,i:,key:):
+					alias=i
+					break
+	else:
+		for j in 0..<written+folded:
+			let i=13+j*2
+			if cli_fv_same(s:,i:,j: 0):
+				value=i+1
+				break
+		if value<boundary:
+			let a=cli_fv_trimmed(s:,i: value,quotes: false)
+			let key=s.tail(a.start).take(a.size)
+			let start=index+2*params
+			for i in start..<n:
+				if cli_fv_matches(s:,i:,key:):
+					alias=i
+					break
+	var p: i64=0
+	cli_fv_put(edit dst:,edit p:,v: b"{\"dials\":[],\"files\":")
+	cli_fv_raw(edit dst:,edit p:,s:,i: 1)
+	cli_fv_put(edit dst:,edit p:,v: b",\"icon\":{\"draws\":")
+	cli_fv_raw(edit dst:,edit p:,s:,i: 2)
+	cli_fv_put(edit dst:,edit p:,v: b",\"material\":")
+	cli_fv_field(edit dst:,edit p:,s:,i: 4)
+	cli_fv_put(edit dst:,edit p:,v: b",\"name\":")
+	cli_fv_field(edit dst:,edit p:,s:,i: entry)
+	cli_fv_put(edit dst:,edit p:,v: b",\"sf\":")
+	cli_fv_field(edit dst:,edit p:,s:,i: 3)
+	cli_fv_put(edit dst:,edit p:,v: b",\"svg\":")
+	cli_fv_field(edit dst:,edit p:,s:,i: 5)
+	cli_fv_put(edit dst:,edit p:,v: b"},\"kind\":\"icon\",\"names\":[")
+	if alias!=n: cli_fv_field(edit dst:,edit p:,s:,i: alias)
+	cli_fv_put(edit dst:,edit p:,v: b"]")
+	if declared:
+		cli_fv_put(edit dst:,edit p:,v: b",\"param\":")
+		cli_fv_raw(edit dst:,edit p:,s:,i: 6)
+	cli_fv_put(edit dst:,edit p:,v: b",\"token\":")
+	cli_fv_field(edit dst:,edit p:,s:,i: entry)
+	cli_fv_put(edit dst:,edit p:,v: b",\"value\":")
+	if value==n:
+		cli_fv_put(edit dst:,edit p:,v: b"null")
+	else:
+		cli_fv_field(edit dst:,edit p:,s:,i: value)
+	cli_fv_put(edit dst:,edit p:,v: b",\"whens\":[]}")
+	return p
+
+fn cli_fv_icon_member(s: Slice[u8], icons: Arena[u32], limit: u32, key: Slice[u8]) -> bool:
+	for i in 0..<limit:
+		if cli_fv_matches(s:,i: icons.at(i),key:): return true
+	return false
+
+fn cli_fv_is_param(s: Slice[u8], a,b: u32) -> bool:
+	let x=s.tail(cli_fv_start(s:,i: a)).take(cli_fv_word(s:,i: a))
+	let y=s.tail(cli_fv_start(s:,i: b)).take(cli_fv_word(s:,i: b))
+	return base_compare(a: x.tail(cli_fv_component(x)),b: y.tail(cli_fv_component(y)))==0 and cli_fv_same(s:,i: a+1,j: b+1)
+
+fn cli_fv_icon_value(s: Slice[u8], sets,params,k: u32) -> u32:
+	facets fuel
+	var unique=true
+	var j=params
+	while j<cli_fv_size(s):
+		if j!=k and cli_fv_is_param(s:,a: j,b: k): unique=false
+		j+=6
+	let identity=s.tail(cli_fv_start(s:,i: k)).take(cli_fv_word(s:,i: k))
+	let component=identity.tail(cli_fv_component(identity))
+	let name=s.tail(cli_fv_start(s:,i: k+1)).take(cli_fv_word(s:,i: k+1))
+	var i=sets
+	while i<params:
+		let key=s.tail(cli_fv_start(s:,i: i)).take(cli_fv_word(s:,i: i))
+		if cli_fv_same(s:,i:,j: k+3) or (unique and cli_fv_short(component:,name:,candidate: key)): return i+1
+		i+=2
+	return k+5
+
+fn cli_fv_read_by(s: Slice[u8], reach: Arena[u32], limit,k: u32, v: Slice[u8]) -> bool:
+	for i in 0..<limit:
+		let q=reach.at(i)
+		if cli_fv_matches(s:,i: q+2,key: v): return true
+		if not cli_fv_same(s:,i: q,j: k): continue
+		if v.len>=6 and v.eq_at(0,b"param.") and cli_fv_matches(s:,i: q+1,key: v.tail(6)): return true
+	return false
+
+// A round sees only the preceding prefix, preserving alias order even
+// when siblings and grandchildren are interleaved in the design.
+pub fn cli_fv_icon_uses(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let n=cli_fv_size(s)
+	if n<3: return -2
+	let count=cli_fv_word(s:,i: 1)
+	let overrides=cli_fv_word(s:,i: 2)
+	if count>(n-3)/2 or overrides>(n-3)/2-count: return -2
+	let sets=3+count*2
+	let params=sets+overrides*2
+	if (n-params)%6!=0: return -2
+	for i in 0..<n:
+		if i!=1 and i!=2 and cli_fv_start(s:,i:)<2: return -2
+	let total=(n-params)/6
+	var icons: Arena[u32]=arena_new(0)
+	var reach: Arena[u32]=arena_new(0)
+	var query: u32=0
+	for j in 0..<total:
+		let k=params+6*j
+		if cli_fv_same(s:,i: 0,j: k+2):
+			query=k+3
+			if not reach.push(k): return -3
+			break
+	if query==0 and not icons.push(0): return -3
+	while true:
+		let limit=icons.len
+		for j in 0..<count:
+			let i=3+j*2
+			let name=s.tail(cli_fv_start(s:,i: i)).take(cli_fv_word(s:,i: i))
+			if cli_fv_icon_member(s:,icons:,limit:,key: name): continue
+			let a=cli_fv_trimmed(s:,i: i+1,quotes: false)
+			if cli_fv_icon_member(s:,icons:,limit:,key: s.tail(a.start).take(a.size)):
+				if not icons.push(i): return -3
+		if limit==icons.len: break
+	while true:
+		let limit=reach.len
+		for j in 0..<total:
+			let k=params+6*j
+			if not cli_fv_matches(s:,i: k+4,key: b"icon"): continue
+			var seen=false
+			for b in 0..<limit:
+				if cli_fv_same(s:,i: reach.at(b)+3,j: k+3): seen=true
+			if seen: continue
+			let chosen=cli_fv_icon_value(s:,sets:,params:,k:)
+			let a=cli_fv_trimmed(s:,i: chosen,quotes: true)
+			let v=s.tail(a.start).take(a.size)
+			if cli_fv_icon_member(s:,icons:,limit: icons.len,key: v) or cli_fv_read_by(s:,reach:,limit:,k:,v:):
+				if not reach.push(k): return -3
+		if limit==reach.len: break
+	var p: i64=0
+	cli_fv_put(edit dst:,edit p:,v: b"[[")
+	for j in 0..<icons.len:
+		let i=icons.at(j)
+		if j>0: cli_fv_put(edit dst:,edit p:,v: b",")
+		cli_fv_put(edit dst:,edit p:,v: b"[\"symbol:")
+		cli_fv_escape(edit dst:,edit p:,s:,i: i)
+		cli_fv_put(edit dst:,edit p:,v: b"\",")
+		if i==0:
+			cli_fv_put(edit dst:,edit p:,v: b"null")
+		else:
+			cli_fv_field(edit dst:,edit p:,s:,i: i)
+		cli_fv_put(edit dst:,edit p:,v: b"]")
+	cli_fv_put(edit dst:,edit p:,v: b"],[")
+	for j in 0..<reach.len:
+		let i=reach.at(j)
+		if j>0: cli_fv_put(edit dst:,edit p:,v: b",")
+		cli_fv_put(edit dst:,edit p:,v: b"[")
+		cli_fv_field(edit dst:,edit p:,s:,i: i)
+		cli_fv_put(edit dst:,edit p:,v: b",")
+		cli_fv_field(edit dst:,edit p:,s:,i: i+1)
+		cli_fv_put(edit dst:,edit p:,v: b",")
+		cli_fv_field(edit dst:,edit p:,s:,i: i+2)
+		cli_fv_put(edit dst:,edit p:,v: b",")
+		if query==i+3:
+			cli_fv_put(edit dst:,edit p:,v: b"null")
+		else:
+			cli_fv_field(edit dst:,edit p:,s:,i: i+3)
+		cli_fv_put(edit dst:,edit p:,v: b"]")
+	cli_fv_put(edit dst:,edit p:,v: b"],[")
+	var comma=false
+	for j in 1..<icons.len:
+		if comma: cli_fv_put(edit dst:,edit p:,v: b",")
+		cli_fv_field(edit dst:,edit p:,s:,i: icons.at(j))
+		comma=true
+	for j in 0..<reach.len:
+		let i=reach.at(j)+3
+		if query==i: continue
+		if comma: cli_fv_put(edit dst:,edit p:,v: b",")
+		cli_fv_field(edit dst:,edit p:,s:,i: i)
+		comma=true
+	cli_fv_put(edit dst:,edit p:,v: b"],")
+	cli_fv_field(edit dst:,edit p:,s:,i: query)
+	cli_fv_put(edit dst:,edit p:,v: b"]")
+	return p

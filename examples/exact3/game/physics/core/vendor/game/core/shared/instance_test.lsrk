@@ -1,0 +1,89 @@
+from "payload.lsrk" import GcPayload, GcPayloadPool, GcPayloadCell, gc_payload_pool
+from "instance.lsrk" import GcInstanceKey, gc_instance_empty, gc_instance_intern, gc_instance_order, gc_instance_token, gc_instance_drop
+
+fn gc_key_text(i: u32, edit dst: Slice[u8]) -> u32:
+	requires dst.len>=2
+	if i==0: return 0
+	dst[0]=97
+	if i==2:
+		dst[1]=0
+		return 2
+	if i==3: dst[0]=98
+	if i==4: dst[0]=255
+	return 1
+
+@export_abi
+pub fn gc_instance_trace(edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=576: return false
+	var pool=gc_payload_pool(20)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var keys: Arena[GcInstanceKey]=arena_new(0)
+	var raw: FixedArray[u8, 2]=fixed_new()
+	for i in 0..<24:
+		var namespace: u32=0
+		var index: u32=0
+		let group=i/6
+		if group==1: index=4294967295
+		if group==2: namespace=1
+		if group==3:
+			namespace=4294967295
+			index=1
+		var key=gc_instance_empty(namespace:, index:)
+		let n=gc_key_text(i: i%6, edit dst: raw.as_mut_slice())
+		if not gc_instance_intern(edit pool:, edit cells:, edit bytes:, edit dst: key, key: raw.as_slice().take(n)): return false
+		if not keys.push(key): return false
+	if pool.used!=20 or cells.len!=20: return false
+	for i in 0..<24:
+		let left=keys.at(i)
+		let token=gc_instance_token(edit cells:, key: left)
+		if token==0: return false
+		for j in 0..<24:
+			let right=keys.at(j)
+			let order=gc_instance_order(edit cells:, edit bytes:, left:, right:)
+			if (order==2)!=(token==gc_instance_token(edit cells:, key: right)): return false
+			dst[i*24+j]=order
+	for i in 0..<24:
+		var key=keys.at(i)
+		if not gc_instance_drop(edit pool:, edit cells:, edit bytes:, edit key:): return false
+	return pool.used==0
+
+pub fn test_gc_key_order() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u32, 576]=fixed_new()
+	if not gc_instance_trace(edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=2 or dst[1]!=1 or dst[24]!=3 or dst[29]!=2: return false
+	if dst[26]!=1 or dst[49]!=3 or dst[27]!=1 or dst[73]!=3: return false
+	return dst[6*24+12]==1 and dst[12*24+6]==3 and dst[18*24+23]==1
+
+pub fn test_gc_key_retire() -> bool:
+	facets no_gc, fuel
+	var pool=gc_payload_pool(2)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var a=gc_instance_empty(namespace: 1, index: 2)
+	var b=gc_instance_empty(namespace: 1, index: 2)
+	if a.claim.kind!=4294967298 or a.claim.generation!=0: return false
+	if gc_instance_token(edit cells:, key: a)!=0: return false
+	if not gc_instance_intern(edit pool:, edit cells:, edit bytes:, edit dst: a, key: b"ab"): return false
+	if gc_instance_token(edit cells:, key: a)!=4294967296: return false
+	if gc_instance_intern(edit pool:, edit cells:, edit bytes:, edit dst: a, key: b"ab"): return false
+	if gc_instance_intern(edit pool:, edit cells:, edit bytes:, edit dst: b, key: b"a"): return false
+	var cell=cells.at(0)
+	cell.claims=18446744073709551615
+	cells[0]=cell
+	if gc_instance_intern(edit pool:, edit cells:, edit bytes:, edit dst: b, key: b"ab"): return false
+	cell.claims=1
+	cells[0]=cell
+	if not gc_instance_intern(edit pool:, edit cells:, edit bytes:, edit dst: b, key: b"ab"): return false
+	var stale=a
+	if not gc_instance_drop(edit pool:, edit cells:, edit bytes:, edit key: a): return false
+	if a.claim.generation!=0 or pool.used!=2: return false
+	if not gc_instance_drop(edit pool:, edit cells:, edit bytes:, edit key: b): return false
+	if not gc_instance_intern(edit pool:, edit cells:, edit bytes:, edit dst: a, key: b"ab"): return false
+	if gc_instance_token(edit cells:, key: a)!=8589934592: return false
+	if gc_instance_token(edit cells:, key: stale)!=0: return false
+	if gc_instance_order(edit cells:, edit bytes:, left: stale, right: a)!=0: return false
+	if gc_instance_order(edit cells:, edit bytes:, left: a, right: stale)!=0: return false
+	return not gc_instance_drop(edit pool:, edit cells:, edit bytes:, edit key: stale)

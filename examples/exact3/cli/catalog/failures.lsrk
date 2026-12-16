@@ -1,12 +1,19 @@
+from "cli_transfers.lsrk" import XcliParseFailure
+
 // On syntax failure base_pull gives the cursor after the byte column.
 // Count LF bytes, including a final LF at EOF (column zero).
 fn xcli_catalog_json_error(s: Slice[u8], edit d: Slice[u8], edit p: u32) -> unit:
+	facets fuel
+	xcli_p_b(edit d:, edit p:, s: b" is not JSON: ")
+	let span=xcli_catalog_json_message(s:, edit d:, edit p:)
+
+fn xcli_catalog_json_message(s: Slice[u8], edit d: Slice[u8], edit p: u32) -> u64:
 	facets fuel
 	var state: FixedArray[u32, 135]=fixed_new()
 	var tag: u32=0
 	while true:
 		tag=base_pull(s:, edit state: state.as_mut_slice())
-		if tag==0: return
+		if tag==0: return 0
 		if tag>=16: break
 	var line: u32=1
 	var start: u32=0
@@ -14,7 +21,6 @@ fn xcli_catalog_json_error(s: Slice[u8], edit d: Slice[u8], edit p: u32) -> unit
 		if s[i]==10:
 			line+=1
 			start=i+1
-	xcli_p_b(edit d:, edit p:, s: b" is not JSON: ")
 	if tag==16: xcli_p_b(edit d:, edit p:, s: b"EOF while parsing a list")
 	if tag==17: xcli_p_b(edit d:, edit p:, s: b"EOF while parsing an object")
 	if tag==18: xcli_p_b(edit d:, edit p:, s: b"EOF while parsing a string")
@@ -40,10 +46,34 @@ fn xcli_catalog_json_error(s: Slice[u8], edit d: Slice[u8], edit p: u32) -> unit
 	xcli_p_b(edit d:, edit p:, s: b" column ")
 	xcli_c_num(edit d:, edit p:, x: state[0]-start)
 
+	var first=state[0]
+	if tag>19 and first!=0: first-=1
+	return (as_u64(first)<<32)|as_u64(state[0])
+
+fn xcli_catalog_schema_failure(s, g: Slice[u8], verb: u32, refused: bool, edit failure: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var pos: u32=24
+	if refused: xcli_p_b(edit d: failure, edit p: pos, s: b"the refused result of ")
+	else: xcli_p_b(edit d: failure, edit p: pos, s: b"the output of ")
+	xcli_catalog_verb(g:, verb:, edit d: failure, edit p: pos)
+	if pos>failure.len or failure.len-pos<4: return -1
+	xcli_p_close(edit d: failure, p: pos, start: 20)
+	let msg=pos
+	pos+=4
+	let span=xcli_catalog_json_message(s:, edit d: failure, edit p: pos)
+	if pos>failure.len: return -1
+	let error: XcliParseFailure=xcli_catalog_seal(edit loan: failure, msg:, n: pos-msg-4, first: as_u32(span>>32), end: as_u32(span))
+	var p: u32=0
+	xcli_p_r(edit d: dst, edit p:, g: failure, ref: error.subject)
+	xcli_p_b(edit d: dst, edit p:, s: b" is not JSON: ")
+	xcli_p_r(edit d: dst, edit p:, g: failure, ref: error.message)
+	if p>dst.len: return -1
+	return as_i64(p)
+
 // Rebuild a failed schema's message from its original typed loan.
 // The result scratch need only hold the canonical output value.
 @export_abi
-pub fn xcli_schema_error(g: Slice[u8], row: u32, edit tape: Slice[u32], edit result: Slice[u8], edit dst: Slice[u8]) -> i64:
+pub fn xcli_schema_error(g: Slice[u8], row: u32, edit tape: Slice[u32], edit result: Slice[u8], edit failure: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
 	let op=xcli_op(data: g, row:)
 	let src=g.tail(op.output+4).take(g.read_u32_le(op.output))
@@ -51,9 +81,7 @@ pub fn xcli_schema_error(g: Slice[u8], row: u32, edit tape: Slice[u32], edit res
 	if n==-1: return -1
 	var p: u32=0
 	if n<0:
-		xcli_p_b(edit d: dst, edit p:, s: b"the output of ")
-		xcli_catalog_verb(g:, verb: op.verb, edit d: dst, edit p:)
-		xcli_catalog_json_error(s: src, edit d: dst, edit p:)
+		return xcli_catalog_schema_failure(s: src, g:, verb: op.verb, refused: false, edit failure:, edit dst:)
 	else:
 		let s=result.take(as_u32(n))
 		let defs=xcli_co_find(s:, key: b"$defs")
@@ -72,9 +100,7 @@ pub fn xcli_schema_error(g: Slice[u8], row: u32, edit tape: Slice[u32], edit res
 			if op.refused==0: return -2
 			let refused=g.tail(op.refused+4).take(g.read_u32_le(op.refused))
 			if base_accept(s: refused): return -2
-			xcli_p_b(edit d: dst, edit p:, s: b"the refused result of ")
-			xcli_catalog_verb(g:, verb: op.verb, edit d: dst, edit p:)
-			xcli_catalog_json_error(s: refused, edit d: dst, edit p:)
+			return xcli_catalog_schema_failure(s: refused, g:, verb: op.verb, refused: true, edit failure:, edit dst:)
 	if p>dst.len: return -1
 	return as_i64(p)
 

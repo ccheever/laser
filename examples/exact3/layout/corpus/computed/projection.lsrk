@@ -133,6 +133,12 @@ pub fn lc_computed_field(row: u32, f: Slice[u32], debug: Slice[u8], edit stack: 
 	if row==58: return lcm_float(bits: x, suffix: b"px", edit dst:)
 	if row==59: return base_digits(bits: as_u64(x), is_signed: false, edit dst:)
 	if row==60:
+		// Inherited unitless height takes precedence over a fixed height.
+		if f.len==5 and f[2]!=0:
+			let px=f32_to_f64(f32_from_bits(f[3]))*f32_to_f64(f32_from_bits(f[4]))
+			let h=lu_saturating(px:, mode: LU_TRUNC)
+			if h.diagnostic!=0: return lcm_copy(s: b"normal", edit dst:)
+			return lc_computed_measurement(bits: as_u32(h.raw), percent: false, edit dst:)
 		if x==0: return lcm_copy(s: b"normal", edit dst:)
 		if x!=1 or f.len<2: return -6
 		return lc_computed_measurement(bits: f[1], percent: false, edit dst:)

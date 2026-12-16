@@ -1,0 +1,89 @@
+from "text.lsrk" import base_find, base_compare, base_validate
+
+// The loader retains the file. Both public paths share substring matching.
+@export_abi
+pub fn cli_preview_match(name, filter: Slice[u8]) -> bool:
+	return base_find(s: name, needle: filter, start: 0)>=0
+
+// Each preview owns six scalar slots. Width and height are raw f32,
+// scale and clock are raw f64. Scheme and reduced motion are boolean.
+@export_abi
+pub fn cli_preview_default(edit state: Slice[u64]) -> bool:
+	if state.len<6: return false
+	state[0]=as_u64(f32_to_bits(390.0))
+	state[1]=as_u64(f32_to_bits(844.0))
+	state[2]=0
+	state[3]=f64_to_bits(1.0)
+	state[4]=0
+	state[5]=0
+	return true
+
+fn cli_preview_key(name: Slice[u8]) -> u32:
+	if base_compare(a: name,b: b"width")==0: return 1
+	if base_compare(a: name,b: b"height")==0: return 2
+	if base_compare(a: name,b: b"scheme")==0: return 3
+	if base_compare(a: name,b: b"text-scale")==0: return 4
+	if base_compare(a: name,b: b"reduced-motion")==0: return 5
+	if base_compare(a: name,b: b"now")==0: return 6
+	return 7
+
+// Kinds are number, string, boolean and other. Reject invalid options
+// independently. A bad repeated option leaves the earlier value intact.
+@export_abi
+pub fn cli_preview_option(name: Slice[u8], kind: u32, bits: u64, text: Slice[u8], edit state: Slice[u64]) -> u32:
+	if state.len<6: return 8
+	if base_validate(name)!=as_u64(name.len) or base_validate(text)!=as_u64(text.len): return 9
+	let key=cli_preview_key(name)
+	if key==7: return 7
+	if key==3:
+		if kind!=1: return 3
+		if base_compare(a: text,b: b"light")==0:
+			state[2]=0
+			return 0
+		if base_compare(a: text,b: b"dark")!=0: return 3
+		state[2]=1
+		return 0
+	if key==5:
+		if kind!=2 or bits>1: return 5
+		state[4]=bits
+		return 0
+	if kind!=0 or (bits&0x7ff0000000000000)==0x7ff0000000000000: return key
+	if key==6:
+		state[5]=bits
+		return 0
+	let num=f64_from_bits(bits)
+	if num<=0.0: return key
+	if key==4:
+		state[3]=bits
+	else:
+		state[key-1]=as_u64(f32_to_bits(f64_to_f32(num)))
+	return 0
+
+fn cli_preview_put(edit dst: Slice[u8], at: u32, msg: Slice[u8]) -> u32:
+	if at>dst.len or msg.len>dst.len-at: return 4294967295
+	for i in 0..<msg.len:
+		dst[at+i]=msg[i]
+	return at+msg.len
+
+@export_abi
+pub fn cli_preview_message(key: u32, name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var n: u32=0
+	if key==7:
+		n=cli_preview_put(edit dst:, at: 0, msg: b"unknown preview option `")
+		n=cli_preview_put(edit dst:, at: n, msg: name)
+		n=cli_preview_put(edit dst:, at: n, msg: b"`: expected `width`, `height`, `scheme`, `text-scale`, `reduced-motion`, or `now`")
+	else:
+		if key==0 or key>6: return -2
+		n=cli_preview_put(edit dst:, at: 0, msg: b"preview option `")
+		n=cli_preview_put(edit dst:, at: n, msg: name)
+		n=cli_preview_put(edit dst:, at: n, msg: b"` must be ")
+		if key==3:
+			n=cli_preview_put(edit dst:, at: n, msg: b"`\"light\"` or `\"dark\"`")
+		if key==5:
+			n=cli_preview_put(edit dst:, at: n, msg: b"a boolean (`true` or `false`)")
+		if key==6:
+			n=cli_preview_put(edit dst:, at: n, msg: b"a finite epoch millisecond number")
+		if key==1 or key==2 or key==4:
+			n=cli_preview_put(edit dst:, at: n, msg: b"a finite positive number")
+	if n>dst.len: return -1
+	return as_i64(n)

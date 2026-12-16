@@ -4,6 +4,7 @@ Keep the K call. A caller that discards the answer should survive this test.
 Run these controls separately so the joined Cargo artifacts stay intact.
 """
 import json
+import arithmetic
 import os
 from pathlib import Path
 import re
@@ -27,7 +28,6 @@ choices = {
     'allocator_despawn': (reuse, 'out_ret = generation;'),
     'allocator_matches': (reuse, 'out_ret = false;'),
     'column_absent': (reuse, 'out_ret = u32::MAX as u64;'),
-    'bind': (bound, 'out_ret = 4;'),
     'change': (owned, 'if event == 3 { out_ret = 1; }'),
     'advance': (reuse, 'out_ret = 0;'),
     'store_accepts': (query, 'out_ret = false;'),
@@ -39,13 +39,10 @@ choices = {
     'column_erase': ('mask', 'out_ret = 0;'),
     'column_prepare': ('a_loop_that_writes_every_row_prepares_each_page_once_at_two_sizes', 'out_ret = true;'),
     'column_detach': ('unique', 'out_ret = present;'),
-    'column_turn': ('window', 'bits.fill(0); starts.fill(0);'),
-    'column_mark': (reuse, 'out_ret = 0;'),
-    'column_publish': (sparse, 'out_ret = 2;'),
 }
 
 
-def check(here, rust, work):
+def check(here, rust, work, rounds=4096):
     project = work/'answers'
     build = work/'store-joined-check'
     crate = project/'store'
@@ -66,9 +63,17 @@ def check(here, rust, work):
         shutil.copyfile(rust/'game/store/tests'/name,tests/name)
     fixture=(tests/'store.rs').read_text().split('#[test]')[0]
     (tests/'effects.rs').write_text(fixture+(here/'oracle/effects.rs').read_text())
+    (tests/'history.rs').write_text(fixture+(here/'oracle/history_cases.rs').read_text())
     source=(build/'probes/store.rs').read_text()
     exports={n for p in here.glob('*.lsrk') for n in re.findall(r'^pub fn gs_(\w+)\(',p.read_text(),re.M)}
-    assert exports==choices.keys(), exports ^ choices.keys()
+    # The graph now calls gs_bind inside the owner. Discover all external
+    # calls from the generated consumer in addition to scanning the exports.
+    consumers = {n for p in (crate/'src').rglob('*.rs')
+                 for n in re.findall(r'\bgs_(\w+)\s*\(', p.read_text())}
+    assert exports==choices.keys() | {'bind','column_turn','column_mark','column_publish'}
+    assert exports & consumers == choices.keys(), (exports & consumers) ^ choices.keys()
+    (tests/'graph.rs').write_text((tests/'fallback_contract.rs').read_text().split('#[test]')[0]
+                                  +(here/'oracle/graph.rs').read_text())
     for fn, (_, replacement) in choices.items():
         start=source.index('pub fn gs_'+fn+'(')
         end=source.index('\n}',start)
@@ -86,13 +91,56 @@ def check(here, rust, work):
     for key,name in [('SLAB','slab'),('SLOT','directory'),('HOLD','holds'),('TIE','ties')]:
         env[key+'_BINDINGS']=str(build/'probes'/(name+'.rs'))
     cmd=['cargo','test','--locked','--offline','--tests','--no-run','--message-format=json']
-    result=subprocess.check_output(cmd,cwd=project,env=env,text=True)
-    programs={d['target']['name']:d['executable'] for d in map(json.loads,result.splitlines())
-              if d.get('executable') and 'test' in d['target']['kind']}
+    def compile_tests(folder):
+        result=subprocess.check_output(cmd,cwd=folder,env=dict(env,CARGO_TARGET_DIR=str(folder/'target')),text=True)
+        return {d['target']['name']:d['executable'] for d in map(json.loads,result.splitlines())
+                if d.get('executable') and 'test' in d['target']['kind']}
+    programs=compile_tests(project)
+    original=work/'answers-stock'
+    original.mkdir(exist_ok=True)
+    shutil.copytree(tests,original/'tests',dirs_exist_ok=True)
+    stock_manifest=(here.parent/'oracle/Cargo.toml').read_text().split('[[bin]]')[0]
+    stock_manifest=stock_manifest.replace('../../../../../../rust/game',str(rust/'game'))
+    (original/'Cargo.toml').write_text(stock_manifest)
+    shutil.copyfile(project/'Cargo.lock',original/'Cargo.lock')
+    stock=compile_tests(original)
+    def generated(app,kind='graph'):
+        output=subprocess.check_output([app[kind],kind+'_transitions','--exact','--nocapture'],
+            env=dict(env,GRAPH_CASES=str(rounds),STORE_TEST_PROBE=''), text=True)
+        return [line for line in output.splitlines() if line.startswith('CHECK ')]
+    expected,actual=generated(stock),generated(programs)
+    assert expected and len(expected)==len(actual), (len(expected),len(actual))
+    for left,right in zip(expected,actual):
+        assert left==right,(left,right)
+    print(len(actual),'generated fallback transitions matched',flush=True)
+
+    left_rows,right_rows=generated(stock,'history'),generated(programs,'history')
+    assert left_rows and len(left_rows)==len(right_rows)
+    for left,right in zip(left_rows,right_rows):
+        assert left==right,(left,right)
+    print(len(left_rows),'generated page history transitions matched',flush=True)
+
+    # The stock executable supplies a correct public result without K.
+    # The identical test must satisfy the call witness only on the adapter.
+    traces={}
+    refused_stock={}
+    def witness(entry, binary, case):
+        key=binary,case
+        if key not in traces:
+            traces[key]=[]
+            for apps in [stock,programs]:
+                data=subprocess.check_output([apps[binary],case,'--exact','--nocapture'],
+                    env=dict(env,STORE_TEST_PROBE='trace'), text=True,stderr=subprocess.STDOUT)
+                assert '1 passed;' in data
+                traces[key].append(set(re.findall(r'K_REACHED ([\w.]+)',data)))
+        baseline,live=traces[key]
+        assert entry in live and entry not in baseline,(entry,key)
+        refused_stock[entry]=binary+'::'+case
     rejected={}
     controls=set()
     for fn,(case,_) in choices.items():
         name='effects' if case in ('mask','unique','window') else 'fallback_contract' if case==bound else 'store'
+        witness('store.gs_'+fn,name,case)
         args=[programs[name],case,'--exact','--nocapture']
         def run(key):
             return subprocess.run(args, cwd=project, env=dict(env,STORE_TEST_PROBE=key),
@@ -110,13 +158,32 @@ def check(here, rust, work):
     assert len(rejected)==len(choices)
     schema_entries=set(re.findall(r'^\s*fn (gs_schema_\w+)\(', (here/'schema_owner.lsrk').read_text(),re.M))
     assert schema_entries
-    args=[programs['store'],query,'--exact','--nocapture']
     for name in sorted(schema_entries):
+        binary,case=('fallback_contract',bound) if name in ('gs_schema_bind','gs_schema_edge') else ('store',query)
+        witness('schema.'+name,binary,case)
+        args=[programs[binary],case,'--exact','--nocapture']
         for mode,label in [('skip','SKIPPED'),('wrong','REPLACED')]:
             bad=run(mode+':'+name)
             assert bad.returncode and label+' '+name in bad.stdout and 'test result: FAILED' in bad.stdout,(name, mode, bad.stdout[-500:])
     print(len(schema_entries),'schema entries refused both bypass and wrong value')
-    report=dict(schema_controls=sorted(schema_entries), commands=[' '.join(cmd),'STORE_TEST_PROBE=wrong:ENTRY TEST CASE --exact --nocapture'],
+    history_entries=set(re.findall(r'^\s*fn (gs_history_\w+)\(', (here/'history_owner.lsrk').read_text(),re.M))
+    assert history_entries
+    for name in sorted(history_entries):
+        case={'gs_history_announce':'derive_marked_preserves_hashes_restores_and_last_word_presence',
+              'gs_history_read':'a_changed_page_is_given_with_the_span_of_its_marked_rows',
+              'gs_history_publish':sparse, 'gs_history_turn':'window'}.get(name,owned)
+        binary='effects' if case=='window' else 'store'
+        witness('history.'+name,binary,case)
+        args=[programs[binary],case,'--exact','--nocapture']
+        for mode,label in [('skip','SKIPPED'),('wrong','REPLACED')]:
+            bad=run(mode+':'+name)
+            assert bad.returncode and label+' '+name in bad.stdout and 'test result: FAILED' in bad.stdout,(name, mode, bad.stdout[-500:])
+    print(len(history_entries),'history entries refused both bypass and wrong value')
+    report=dict(arithmetic=arithmetic.check(here,work,env), generated_history=dict(seed=0x67736565, transitions=len(left_rows),rounds=rounds),
+                history_controls=sorted(history_entries),stock_substitutions=refused_stock,
+                generated_graph=dict(seed=0xc759113a, rounds=rounds, transitions=len(actual),
+                    refused=sum(not line.endswith(' ""') for line in actual)),
+                schema_controls=sorted(schema_entries), commands=[' '.join(cmd),'STORE_TEST_PROBE=wrong:ENTRY TEST CASE --exact --nocapture'],
                 controls=len(controls),rejected=rejected)
     (here/'answers.json').write_text(json.dumps(report,indent=2)+'\n')
     return report

@@ -1,84 +1,84 @@
 file	line	class	was	became	result	seconds	source
-environment/env.lsrk	8	1	and	or	refused	11	return text.len==key.len and text.eq_at(0,key)
-environment/env.lsrk	15	1	"ks_env_eq(text:, key: b""top"")"	false	refused	12	"if ks_env_eq(text:, key: b""top""): return 0"
-environment/env.lsrk	33	1	"not ks_env_prefix(text:, key: b""titlebar-area-"")"	true	refused	12	"if not ks_env_prefix(text:, key: b""titlebar-area-""): return KS_ENV_MISSING"
-environment/env.lsrk	38	1	"ks_env_eq(text: tail, key: b""height"")"	false	refused	10	"if ks_env_eq(text: tail, key: b""height""): return 3"
-environment/env.lsrk	43	1	"ks_env_prefix(text:, key: b""-exact-layout-margins-inset-"")"	true	refused	12	"if ks_env_prefix(text:, key: b""-exact-layout-margins-inset-""): return 284"
-environment/env.lsrk	54	1	edge==KS_ENV_MISSING	true	refused	12	if edge==KS_ENV_MISSING: return KS_ENV_MISSING
-environment/env.lsrk	60	1	false	true	refused	11	if not num_utf8(text): return false
-environment/env.lsrk	64	1	ks_env_region_start(text.tail(p+1))!=0	true	refused	11	if ks_env_region_start(text.tail(p+1))!=0: return true
-environment/env.lsrk	67	1	false	true	refused	8	return false
-environment/env.lsrk	79	1	n<16	false	refused	7	if n<16: n=n*10+c-48
-environment/env.lsrk	88	1	not linked	true	refused	10	if not linked: return 5
-environment/env.lsrk	97	1	count!=0	true	refused	10	if count!=0: return KS_ENV_UNKNOWN
-environment/env.lsrk	100	1	edge==KS_ENV_MISSING	false	refused	15	if edge==KS_ENV_MISSING: return KS_ENV_UNKNOWN
-environment/env.lsrk	100	1	==	!=	refused	10	if edge==KS_ENV_MISSING: return KS_ENV_UNKNOWN
-environment/env.lsrk	105	1	!=	==	refused	7	if r!=KS_ENV_MISSING: return 0x06000000|(r<<8)
-environment/env.lsrk	125	1	end>first+4 and text[end-1]!=41	false	refused	9	while end>first+4 and text[end-1]!=41:
-environment/env.lsrk	146	1	<	<=	refused	11	if not linked or kind<8 or kind>13 or x>15 or y>15: return KS_ENV_MISSING
-environment/env.lsrk	146	1	>	>=	refused	9	if not linked or kind<8 or kind>13 or x>15 or y>15: return KS_ENV_MISSING
-environment/env.lsrk	151	1	false	true	refused	10	if cols==0 or rows==0 or cols>255 or rows>255: return false
-environment/env.lsrk	151	1	or	and	refused	12	if cols==0 or rows==0 or cols>255 or rows>255: return false
-environment/env.lsrk	153	1	n==1	false	refused	10	if n==1: return count==0
-environment/env.lsrk	153	1	==	!=	refused	11	if n==1: return count==0
-environment/env.lsrk	158	1	or	and	refused	8	if x>=cols or y>=rows or cols>255 or rows>255: return KS_ENV_MISSING
-environment/env.lsrk	165	1	and	or	refused	9	return (r.xBits&0x7fffffff)<0x7f800000 and (r.yBits&0x7fffffff)<0x7f800000 and (r.widthBits&0x7fffffff)<0x7f800000 and (r.heightBits&0x7fffffff)<0x7f800000
-environment/env.lsrk	171	1	v==2	false	refused	7	if v==2: return f64_to_bits(f32_to_f64(f32_from_bits(r.yBits)))
-environment/env.lsrk	172	1	==	!=	refused	13	if v==3: return f64_to_bits(f32_to_f64(f32_from_bits(r.xBits)))
-environment/env.lsrk	181	1	v==3	false	refused	9	if v==3: return r.xBits
-environment/env.lsrk	182	1	v==4	false	refused	16	if v==4: return f32_to_bits(f32_from_bits(r.yBits)+f32_from_bits(r.heightBits))
-environment/env.lsrk	187	1	v==0	true	refused	17	if v==0: return r.xBits
-environment/env.lsrk	196	1	v>33554432.0	true	refused	10	if v>33554432.0: return 0x4c000000
-environment/env.lsrk	197	1	v<0.0-33554432.0	false	refused	9	if v<0.0-33554432.0: return 0xcc000000
-environment/env.lsrk	201	1	f64_to_f32(v)==f32_from_bits(0)	false	refused	15	if f64_to_f32(v)==f32_from_bits(0): return 0
-environment/env.lsrk	208	1	v>5 or x>255 or y>255	false	refused	9	if v>5 or x>255 or y>255: return -1
-environment/env.lsrk	208	1	>	>=	refused	10	if v>5 or x>255 or y>255: return -1
-environment/env.lsrk	208	1	>	>=	refused	11	if v>5 or x>255 or y>255: return -1
-environment/env.lsrk	211	1	mag!=0	true	refused	13	"if mag!=0: n=ks_append(edit dst:, pos: n, word: b""calc("")"
-environment/env.lsrk	213	1	v==0	false	refused	12	"if v==0: n=ks_append(edit dst:, pos: n, word: b""width"")"
-environment/env.lsrk	214	1	v==1	true	refused	8	"if v==1: n=ks_append(edit dst:, pos: n, word: b""height"")"
-environment/env.lsrk	214	1	==	!=	refused	7	"if v==1: n=ks_append(edit dst:, pos: n, word: b""height"")"
-environment/env.lsrk	218	1	v==5	false	refused	8	"if v==5: n=ks_append(edit dst:, pos: n, word: b""right"")"
-environment/cells.lsrk	7	1	>	>=	refused	8	while end>p and ks_space(text[end-1]): end=end-1
-environment/cells.lsrk	7	1	and	or	refused	7	while end>p and ks_space(text[end-1]): end=end-1
-environment/cells.lsrk	7	1	end>p and ks_space(text[end-1])	false	refused	6	while end>p and ks_space(text[end-1]): end=end-1
-environment/cells.lsrk	8	1	end-p<=2	false	refused	7	if end-p<=2: return 0xffffffff
-environment/cells.lsrk	8	1	<=	<	SURVIVED	7	if end-p<=2: return 0xffffffff
-environment/cells.lsrk	10	1	"ks_word(text:, first: end-2, end:, pattern: b""lh"")"	true	refused	12	"if ks_word(text:, first: end-2, end:, pattern: b""lh""): scale=0x41800000"
-environment/cells.lsrk	11	1	"not ks_word(text:, first: end-2, end:, pattern: b""ch"")"	false	refused	9	"else if not ks_word(text:, first: end-2, end:, pattern: b""ch""): return 0xffffffff"
-environment/cells.lsrk	14	1	n==0xffffffff	true	refused	9	if n==0xffffffff: return n
-environment/cells.lsrk	14	1	n==0xffffffff	false	refused	8	if n==0xffffffff: return n
-environment/cells.lsrk	20	1	(side&1)==0	false	refused	9	if (side&1)==0: return 0x41800000
-environment/cells.lsrk	29	1	>	>=	refused	10	if not (n>0.0): return 0
-environment/cells.lsrk	29	1	not (n>0.0)	false	refused	6	if not (n>0.0): return 0
-environment/cells.lsrk	34	1	not	(removed)	refused	8	if not enabled: return px
-environment/cells.lsrk	41	1	enabled	false	refused	7	if enabled:
-environment/cells.lsrk	41	1	enabled	true	refused	7	if enabled:
-environment/cells.lsrk	42	1	==	!=	refused	7	if tag==2: return as_u64(ks_style_cells_space(px: a, cell:))
-environment/cells.lsrk	42	1	tag==2	true	refused	7	if tag==2: return as_u64(ks_style_cells_space(px: a, cell:))
-environment/cells.lsrk	43	1	==	!=	refused	7	if tag==4 and (a&0x7fffffff)==0: return as_u64(ks_style_cells_space(px: b, cell:))
-environment/cells.lsrk	43	1	and	or	refused	7	if tag==4 and (a&0x7fffffff)==0: return as_u64(ks_style_cells_space(px: b, cell:))
-environment/cells.lsrk	43	1	==	!=	refused	9	if tag==4 and (a&0x7fffffff)==0: return as_u64(ks_style_cells_space(px: b, cell:))
-environment/cells.lsrk	43	1	tag==4 and (a&0x7fffffff)==0	true	refused	6	if tag==4 and (a&0x7fffffff)==0: return as_u64(ks_style_cells_space(px: b, cell:))
-environment/cells.lsrk	43	1	tag==4 and (a&0x7fffffff)==0	false	refused	7	if tag==4 and (a&0x7fffffff)==0: return as_u64(ks_style_cells_space(px: b, cell:))
-environment/cells.lsrk	44	1	and	or	refused	13	if tag==9 and mask==3 and f32_from_bits(a)==f32_from_bits(b): return as_u64(ks_style_cells_space(px: a, cell:))
-environment/cells.lsrk	44	1	==	!=	refused	9	if tag==9 and mask==3 and f32_from_bits(a)==f32_from_bits(b): return as_u64(ks_style_cells_space(px: a, cell:))
-environment/cells.lsrk	44	1	==	!=	refused	7	if tag==9 and mask==3 and f32_from_bits(a)==f32_from_bits(b): return as_u64(ks_style_cells_space(px: a, cell:))
-environment/cells.lsrk	44	1	tag==9 and mask==3 and f32_from_bits(a)==f32_from_bits(b)	true	refused	7	if tag==9 and mask==3 and f32_from_bits(a)==f32_from_bits(b): return as_u64(ks_style_cells_space(px: a, cell:))
-environment/cells.lsrk	56	1	not	(removed)	refused	7	if not isText: return 0
-environment/cells.lsrk	56	1	not isText	true	refused	8	if not isText: return 0
-environment/cells.lsrk	56	1	not isText	false	refused	8	if not isText: return 0
-environment/cells.lsrk	58	1	bits==0xffffffff	false	refused	6	if bits==0xffffffff: return 0
-environment/cells.lsrk	59	1	>=	>	refused	8	if id>=KS_CELL_POLICY.len: return as_u64(3)<<32
-environment/cells.lsrk	61	1	==	!=	refused	7	if policy==48: return as_u64(3)<<32
-environment/cells.lsrk	62	1	policy==49	false	refused	7	if policy==49: return as_u64(4)<<32
-environment/cells.lsrk	62	1	==	!=	refused	16	if policy==49: return as_u64(4)<<32
-environment/cells.lsrk	63	1	and	or	refused	7	if policy>=51 and bits>0x80000000: return as_u64(5)<<32
-environment/cells.lsrk	63	1	policy>=51 and bits>0x80000000	true	refused	10	if policy>=51 and bits>0x80000000: return as_u64(5)<<32
-environment/cells.lsrk	63	1	>	>=	refused	8	if policy>=51 and bits>0x80000000: return as_u64(5)<<32
-environment/cells.lsrk	63	1	policy>=51 and bits>0x80000000	false	refused	6	if policy>=51 and bits>0x80000000: return as_u64(5)<<32
-environment/cells.lsrk	64	1	policy==52	true	refused	12	if policy==52:
-environment/cells.lsrk	64	1	==	!=	refused	8	if policy==52:
+environment/env.lsrk	15	1	ks_env_eq(text:, key: b"top")	false	refused	3	if ks_env_eq(text:, key: b"top"): return 0
+environment/env.lsrk	27	1	ks_env_eq(text:, key: b"bottom")	false	refused	4	if ks_env_eq(text:, key: b"bottom"): return 4
+environment/env.lsrk	28	1	ks_env_eq(text:, key: b"right")	false	refused	4	if ks_env_eq(text:, key: b"right"): return 5
+environment/env.lsrk	33	1	not ks_env_prefix(text:, key: b"titlebar-area-")	false	refused	4	if not ks_env_prefix(text:, key: b"titlebar-area-"): return KS_ENV_MISSING
+environment/env.lsrk	43	1	ks_env_prefix(text:, key: b"-exact-layout-margins-inset-")	false	refused	4	if ks_env_prefix(text:, key: b"-exact-layout-margins-inset-"): return 284
+environment/env.lsrk	44	1	ks_env_prefix(text:, key: b"-exact-layout-margins-corners-inset-")	true	refused	4	if ks_env_prefix(text:, key: b"-exact-layout-margins-corners-inset-"): return 548
+environment/env.lsrk	64	1	ks_env_region_start(text.tail(p+1))!=0	false	refused	4	if ks_env_region_start(text.tail(p+1))!=0: return true
+environment/env.lsrk	73	1	text.len>0 and text[0]==43	true	refused	4	if text.len>0 and text[0]==43: p+=1
+environment/env.lsrk	79	1	n<16	false	refused	4	if n<16: n=n*10+c-48
+environment/env.lsrk	81	1	n>15	true	refused	4	if n>15: return 17
+environment/env.lsrk	90	1	==	!=	refused	4	if v==KS_ENV_MISSING: return KS_ENV_UNKNOWN
+environment/env.lsrk	93	1	a>=16	true	refused	4	if a>=16: return a-14
+environment/env.lsrk	98	1	ks_env_prefix(text: name, key: b"safe-area-inset-")	true	refused	4	if ks_env_prefix(text: name, key: b"safe-area-inset-"):
+environment/env.lsrk	121	1	not num_utf8(text)	false	refused	4	if not num_utf8(text): return KS_ENV_UNKNOWN
+environment/env.lsrk	137	1	e<f	true	refused	4	if e<f: count=2
+environment/env.lsrk	138	1	ks_trim_start(text: body, at: f)!=body.len	true	refused	4	if ks_trim_start(text: body, at: f)!=body.len: count=3
+environment/env.lsrk	138	1	ks_trim_start(text: body, at: f)!=body.len	false	refused	4	if ks_trim_start(text: body, at: f)!=body.len: count=3
+environment/env.lsrk	146	1	>	>=	refused	4	if not linked or kind<8 or kind>13 or x>15 or y>15: return KS_ENV_MISSING
+environment/env.lsrk	146	1	not linked or kind<8 or kind>13 or x>15 or y>15	false	refused	4	if not linked or kind<8 or kind>13 or x>15 or y>15: return KS_ENV_MISSING
+environment/env.lsrk	151	1	cols==0 or rows==0 or cols>255 or rows>255	false	refused	4	if cols==0 or rows==0 or cols>255 or rows>255: return false
+environment/env.lsrk	158	1	>	>=	refused	4	if x>=cols or y>=rows or cols>255 or rows>255: return KS_ENV_MISSING
+environment/env.lsrk	172	1	(bits&0x7fffffff)>0x7f800000	false	refused	4	if (bits&0x7fffffff)>0x7f800000:
+environment/env.lsrk	177	1	and	or	refused	4	if wide and not arm and (b&0x7fffffff)>0x7f800000: return b|0x400000
+environment/env.lsrk	177	1	wide and not arm and (b&0x7fffffff)>0x7f800000	false	refused	4	if wide and not arm and (b&0x7fffffff)>0x7f800000: return b|0x400000
+environment/env.lsrk	180	1	(a&0x7fffffff)==0x7f800000 and (a^b)==0x80000000	true	refused	4	if (a&0x7fffffff)==0x7f800000 and (a^b)==0x80000000:
+environment/env.lsrk	194	1	==	!=	refused	4	if v==3: return ks_env_widen(r.xBits)
+environment/env.lsrk	195	1	v==4	false	refused	4	if v==4: return ks_env_edge_wide(a: r.yBits,b: r.heightBits,arm:)
+environment/env.lsrk	210	1	v==1	true	refused	4	if v==1: return r.heightBits
+environment/env.lsrk	212	1	v==3	true	refused	4	if v==3: return r.xBits
+environment/env.lsrk	230	1	v!=v	true	refused	4	if v!=v: return 0
+environment/env.lsrk	230	1	v!=v	false	refused	15	if v!=v: return 0
+environment/env.lsrk	232	1	<	<=	SURVIVED	15	if v<0.0-33554432.0: return 0xcc000000
+environment/env.lsrk	242	1	not linked	true	refused	4	if not linked: return 0
+environment/env.lsrk	243	1	v>5 or x>255 or y>255	true	refused	4	if v>5 or x>255 or y>255: return -1
+environment/env.lsrk	248	1	==	!=	refused	3	if v==0: n=ks_append(edit dst:, pos: n, word: b"width")
+environment/env.lsrk	248	1	v==0	false	refused	4	if v==0: n=ks_append(edit dst:, pos: n, word: b"width")
+environment/env.lsrk	252	1	==	!=	refused	3	if v==4: n=ks_append(edit dst:, pos: n, word: b"bottom")
+environment/env.lsrk	253	1	==	!=	refused	4	if v==5: n=ks_append(edit dst:, pos: n, word: b"right")
+environment/env.lsrk	253	1	v==5	true	refused	4	if v==5: n=ks_append(edit dst:, pos: n, word: b"right")
+environment/env.lsrk	260	1	and	or	refused	4	if plus>=0x80000000 and mag<=0x7f800000: n=ks_append(edit dst:, pos: n, word: b" - ")
+environment/cells.lsrk	7	1	>	>=	refused	3	while end>p and ks_space(text[end-1]): end=end-1
+environment/cells.lsrk	7	1	and	or	refused	5	while end>p and ks_space(text[end-1]): end=end-1
+environment/cells.lsrk	7	1	end>p and ks_space(text[end-1])	false	refused	5	while end>p and ks_space(text[end-1]): end=end-1
+environment/cells.lsrk	8	1	end-p<=2	false	refused	3	if end-p<=2: return 0xffffffff
+environment/cells.lsrk	8	1	<=	<	SURVIVED	15	if end-p<=2: return 0xffffffff
+environment/cells.lsrk	10	1	ks_word(text:, first: end-2, end:, pattern: b"lh")	true	refused	4	if ks_word(text:, first: end-2, end:, pattern: b"lh"): scale=0x41800000
+environment/cells.lsrk	11	1	not ks_word(text:, first: end-2, end:, pattern: b"ch")	false	refused	3	else if not ks_word(text:, first: end-2, end:, pattern: b"ch"): return 0xffffffff
+environment/cells.lsrk	14	1	n==0xffffffff	true	refused	3	if n==0xffffffff: return n
+environment/cells.lsrk	14	1	n==0xffffffff	false	refused	5	if n==0xffffffff: return n
+environment/cells.lsrk	20	1	(side&1)==0	false	refused	3	if (side&1)==0: return 0x41800000
+environment/cells.lsrk	30	1	>	>=	refused	3	if not (n>0.0): return 0
+environment/cells.lsrk	30	1	not (n>0.0)	false	refused	4	if not (n>0.0): return 0
+environment/cells.lsrk	35	1	not	(removed)	refused	5	if not enabled: return px
+environment/cells.lsrk	42	1	enabled	false	refused	3	if enabled:
+environment/cells.lsrk	42	1	enabled	true	refused	5	if enabled:
+environment/cells.lsrk	43	1	==	!=	refused	3	if tag==2: return as_u64(ks_style_cells_space(px: a, cell:))
+environment/cells.lsrk	43	1	tag==2	true	refused	4	if tag==2: return as_u64(ks_style_cells_space(px: a, cell:))
+environment/cells.lsrk	44	1	==	!=	refused	3	if tag==4 and (a&0x7fffffff)==0: return as_u64(ks_style_cells_space(px: b, cell:))
+environment/cells.lsrk	44	1	and	or	refused	3	if tag==4 and (a&0x7fffffff)==0: return as_u64(ks_style_cells_space(px: b, cell:))
+environment/cells.lsrk	44	1	==	!=	refused	4	if tag==4 and (a&0x7fffffff)==0: return as_u64(ks_style_cells_space(px: b, cell:))
+environment/cells.lsrk	44	1	tag==4 and (a&0x7fffffff)==0	true	refused	3	if tag==4 and (a&0x7fffffff)==0: return as_u64(ks_style_cells_space(px: b, cell:))
+environment/cells.lsrk	44	1	tag==4 and (a&0x7fffffff)==0	false	refused	3	if tag==4 and (a&0x7fffffff)==0: return as_u64(ks_style_cells_space(px: b, cell:))
+environment/cells.lsrk	45	1	and	or	refused	3	if tag==9 and mask==3 and f32_from_bits(a)==f32_from_bits(b): return as_u64(ks_style_cells_space(px: a, cell:))
+environment/cells.lsrk	45	1	==	!=	refused	4	if tag==9 and mask==3 and f32_from_bits(a)==f32_from_bits(b): return as_u64(ks_style_cells_space(px: a, cell:))
+environment/cells.lsrk	45	1	==	!=	refused	5	if tag==9 and mask==3 and f32_from_bits(a)==f32_from_bits(b): return as_u64(ks_style_cells_space(px: a, cell:))
+environment/cells.lsrk	45	1	tag==9 and mask==3 and f32_from_bits(a)==f32_from_bits(b)	true	refused	5	if tag==9 and mask==3 and f32_from_bits(a)==f32_from_bits(b): return as_u64(ks_style_cells_space(px: a, cell:))
+environment/cells.lsrk	57	1	not	(removed)	refused	3	if not isText: return 0
+environment/cells.lsrk	57	1	not isText	true	refused	5	if not isText: return 0
+environment/cells.lsrk	57	1	not isText	false	refused	4	if not isText: return 0
+environment/cells.lsrk	59	1	bits==0xffffffff	false	refused	5	if bits==0xffffffff: return 0
+environment/cells.lsrk	60	1	>=	>	refused	19	if id>=KS_CELL_POLICY.len: return as_u64(3)<<32
+environment/cells.lsrk	62	1	==	!=	refused	3	if policy==48: return as_u64(3)<<32
+environment/cells.lsrk	63	1	policy==49	false	refused	3	if policy==49: return as_u64(4)<<32
+environment/cells.lsrk	63	1	==	!=	refused	3	if policy==49: return as_u64(4)<<32
+environment/cells.lsrk	64	1	and	or	refused	3	if policy>=51 and bits>0x80000000: return as_u64(5)<<32
+environment/cells.lsrk	64	1	policy>=51 and bits>0x80000000	true	refused	3	if policy>=51 and bits>0x80000000: return as_u64(5)<<32
+environment/cells.lsrk	64	1	>	>=	refused	3	if policy>=51 and bits>0x80000000: return as_u64(5)<<32
+environment/cells.lsrk	64	1	policy>=51 and bits>0x80000000	false	refused	3	if policy>=51 and bits>0x80000000: return as_u64(5)<<32
+environment/cells.lsrk	65	1	policy==52	true	refused	3	if policy==52:
+environment/cells.lsrk	65	1	==	!=	refused	5	if policy==52:
 environment/comparison.lsrk	6	1	not resolved and value.tag>=5	true	refused	7	if not resolved and value.tag>=5: return 8589934592
 environment/comparison.lsrk	6	1	and	or	refused	8	if not resolved and value.tag>=5: return 8589934592
 environment/comparison.lsrk	6	1	not resolved and value.tag>=5	false	refused	8	if not resolved and value.tag>=5: return 8589934592
@@ -142,46 +142,46 @@ environment/units.lsrk	21	3	5	4	refused	8	if code==5: return num_bytes(edit dst:
 environment/units.lsrk	21	3	5	6	refused	11	if code==5: return num_bytes(edit dst:,pos: 0,s: KS_CELL_SIGN)
 environment/units.lsrk	21	3	0	1	refused	14	if code==5: return num_bytes(edit dst:,pos: 0,s: KS_CELL_SIGN)
 environment/units.lsrk	22	3	0	1	refused	9	return 0
-environment/snapshot.lsrk	25	1	ks_env_empty_grid(edit e:,count:)	false	refused	5	if ks_env_empty_grid(edit e:,count:): return 1
-environment/snapshot.lsrk	33	1	arena.len<source.len	false	refused	4	if arena.len<source.len: return 0
-environment/snapshot.lsrk	35	1	n==0	false	refused	4	if n==0:
-environment/snapshot.lsrk	66	1	on	true	refused	6	if on: e.regions=0
-environment/snapshot.lsrk	79	1	axes!=3	true	refused	3	if axes!=3: return
-environment/snapshot.lsrk	79	1	!=	==	refused	4	if axes!=3: return
-environment/snapshot.lsrk	80	1	>=	>	refused	4	if f32_from_bits(v[0])>=0.0 and f32_from_bits(v[1])>=0.0:
-environment/snapshot.lsrk	89	1	<	<=	refused	6	if old.len<KS_ENV_HEAD or (old.len-KS_ENV_HEAD)%4!=0 or op>8: return 0
-environment/snapshot.lsrk	102	1	and	or	refused	6	if v.len!=0 and v.len!=4: return 0
-environment/snapshot.lsrk	105	1	op==7 and (a>3 or v.len!=2)	false	refused	4	if op==7 and (a>3 or v.len!=2): return 0
-environment/snapshot.lsrk	106	1	>	>=	refused	4	if n>as_u64(dst.len): return n
-environment/snapshot.lsrk	108	1	op==0	true	refused	5	if op==0: size=KS_ENV_HEAD
-environment/snapshot.lsrk	114	1	==	!=	refused	5	if op==0: ks_env_with_segments(edit e:,cols: a,rows: b)
-environment/snapshot.lsrk	114	1	op==0	false	refused	3	if op==0: ks_env_with_segments(edit e:,cols: a,rows: b)
-environment/snapshot.lsrk	115	1	op==1	false	refused	5	if op==1: ks_env_with_cell_borders(edit e:,on: a)
-environment/snapshot.lsrk	117	1	==	!=	refused	4	if op==3: ks_env_with_screen(edit e:,on: v.len!=0)
-environment/snapshot.lsrk	118	1	==	!=	refused	6	if op==4: ks_env_with_regions(edit e:,on: v.len!=0)
-environment/snapshot.lsrk	119	1	==	!=	refused	3	if op==5: ks_env_with_titlebar_area(edit e:,on: v.len!=0)
-environment/snapshot.lsrk	119	1	op==5	true	refused	3	if op==5: ks_env_with_titlebar_area(edit e:,on: v.len!=0)
-environment/snapshot.lsrk	120	1	==	!=	refused	4	if op==6: ks_env_with_insets(edit e:,v:)
-environment/snapshot.lsrk	120	1	op==6	false	refused	4	if op==6: ks_env_with_insets(edit e:,v:)
-environment/snapshot.lsrk	120	1	op==6	true	refused	4	if op==6: ks_env_with_insets(edit e:,v:)
-environment/snapshot.lsrk	121	1	==	!=	refused	4	if op==7: ks_env_with_viewport(edit e:,axes: a,v:)
-environment/snapshot.lsrk	125	1	edge==0	true	refused	5	if edge==0: return e.topBits
-environment/snapshot.lsrk	126	1	edge==1	true	refused	3	if edge==1: return e.rightBits
-environment/snapshot.lsrk	127	1	edge==2	false	refused	6	if edge==2: return e.bottomBits
-environment/snapshot.lsrk	132	1	at>words.len or words.len-at<=edge	true	refused	5	if at>words.len or words.len-at<=edge: return 0xffffffffffffffff
-environment/snapshot.lsrk	132	1	at>words.len or words.len-at<=edge	false	refused	3	if at>words.len or words.len-at<=edge: return 0xffffffffffffffff
-environment/snapshot.lsrk	153	1	kind==2	false	refused	3	if kind==2: return ks_env_local_inset(e:,words:,edge:)
-environment/snapshot.lsrk	163	1	true	false	refused	5	if first==KS_ENV_MISSING: return true
-environment/snapshot.lsrk	164	1	>	>=	refused	3	if first>words.len or n>words.len-first: return false
-environment/snapshot.lsrk	166	1	(words[first+i]&0x7fffffff)>=0x7f800000	true	refused	4	if (words[first+i]&0x7fffffff)>=0x7f800000: return false
-environment/snapshot.lsrk	180	1	or	and	refused	4	if words.len<KS_ENV_HEAD or e.segments!=KS_ENV_HEAD: return false
-environment/snapshot.lsrk	180	1	<	<=	refused	5	if words.len<KS_ENV_HEAD or e.segments!=KS_ENV_HEAD: return false
-environment/snapshot.lsrk	181	1	not ks_env_fonts(words:,first: e.buttonFonts,n: 4,mask: words[42])	true	refused	4	if not ks_env_fonts(words:,first: e.buttonFonts,n: 4,mask: words[42]): return false
-environment/snapshot.lsrk	185	1	not ks_env_finite_range(words:,first: e.rootLocal,n: 4)	true	refused	5	if not ks_env_finite_range(words:,first: e.rootLocal,n: 4): return false
-environment/snapshot.lsrk	185	1	false	true	refused	6	if not ks_env_finite_range(words:,first: e.rootLocal,n: 4): return false
-environment/snapshot.lsrk	185	1	not ks_env_finite_range(words:,first: e.rootLocal,n: 4)	false	refused	4	if not ks_env_finite_range(words:,first: e.rootLocal,n: 4): return false
-environment/snapshot.lsrk	185	1	not	(removed)	refused	3	if not ks_env_finite_range(words:,first: e.rootLocal,n: 4): return false
-environment/snapshot.lsrk	187	1	not	(removed)	refused	4	if not ks_env_finite_range(words:,first: e.segments,n: words.len-e.segments): return false
+environment/snapshot.lsrk	25	1	ks_env_empty_grid(edit e:,count:)	false	refused	2	if ks_env_empty_grid(edit e:,count:): return 1
+environment/snapshot.lsrk	33	1	arena.len<source.len	false	refused	2	if arena.len<source.len: return 0
+environment/snapshot.lsrk	35	1	n==0	false	refused	2	if n==0:
+environment/snapshot.lsrk	66	1	on	true	refused	2	if on: e.regions=0
+environment/snapshot.lsrk	79	1	axes!=3	true	refused	2	if axes!=3: return
+environment/snapshot.lsrk	79	1	!=	==	refused	2	if axes!=3: return
+environment/snapshot.lsrk	81	1	>=	>	refused	2	if f32_from_bits(v[0])>=zero and f32_from_bits(v[1])>=zero:
+environment/snapshot.lsrk	90	1	<	<=	refused	2	if old.len<KS_ENV_HEAD or (old.len-KS_ENV_HEAD)%4!=0 or op>8: return 0
+environment/snapshot.lsrk	103	1	and	or	refused	2	if v.len!=0 and v.len!=4: return 0
+environment/snapshot.lsrk	106	1	op==7 and (a>3 or v.len!=2)	false	refused	2	if op==7 and (a>3 or v.len!=2): return 0
+environment/snapshot.lsrk	107	1	>	>=	refused	3	if n>as_u64(dst.len): return n
+environment/snapshot.lsrk	109	1	op==0	true	refused	2	if op==0: size=KS_ENV_HEAD
+environment/snapshot.lsrk	115	1	==	!=	refused	2	if op==0: ks_env_with_segments(edit e:,cols: a,rows: b)
+environment/snapshot.lsrk	115	1	op==0	false	refused	2	if op==0: ks_env_with_segments(edit e:,cols: a,rows: b)
+environment/snapshot.lsrk	116	1	op==1	false	refused	2	if op==1: ks_env_with_cell_borders(edit e:,on: a)
+environment/snapshot.lsrk	118	1	==	!=	refused	2	if op==3: ks_env_with_screen(edit e:,on: v.len!=0)
+environment/snapshot.lsrk	119	1	==	!=	refused	2	if op==4: ks_env_with_regions(edit e:,on: v.len!=0)
+environment/snapshot.lsrk	120	1	==	!=	refused	2	if op==5: ks_env_with_titlebar_area(edit e:,on: v.len!=0)
+environment/snapshot.lsrk	120	1	op==5	true	refused	2	if op==5: ks_env_with_titlebar_area(edit e:,on: v.len!=0)
+environment/snapshot.lsrk	121	1	==	!=	refused	2	if op==6: ks_env_with_insets(edit e:,v:)
+environment/snapshot.lsrk	121	1	op==6	false	refused	2	if op==6: ks_env_with_insets(edit e:,v:)
+environment/snapshot.lsrk	121	1	op==6	true	refused	2	if op==6: ks_env_with_insets(edit e:,v:)
+environment/snapshot.lsrk	122	1	==	!=	refused	3	if op==7: ks_env_with_viewport(edit e:,axes: a,v:)
+environment/snapshot.lsrk	126	1	edge==0	true	refused	2	if edge==0: return e.topBits
+environment/snapshot.lsrk	127	1	edge==1	true	refused	2	if edge==1: return e.rightBits
+environment/snapshot.lsrk	128	1	edge==2	false	refused	2	if edge==2: return e.bottomBits
+environment/snapshot.lsrk	133	1	at>words.len or words.len-at<=edge	true	refused	2	if at>words.len or words.len-at<=edge: return 0xffffffffffffffff
+environment/snapshot.lsrk	133	1	at>words.len or words.len-at<=edge	false	refused	2	if at>words.len or words.len-at<=edge: return 0xffffffffffffffff
+environment/snapshot.lsrk	154	1	kind==2	false	refused	2	if kind==2: return ks_env_local_inset(e:,words:,edge:)
+environment/snapshot.lsrk	164	1	true	false	refused	2	if first==KS_ENV_MISSING: return true
+environment/snapshot.lsrk	165	1	>	>=	refused	2	if first>words.len or n>words.len-first: return false
+environment/snapshot.lsrk	167	1	(words[first+i]&0x7fffffff)>=0x7f800000	true	refused	2	if (words[first+i]&0x7fffffff)>=0x7f800000: return false
+environment/snapshot.lsrk	181	1	or	and	refused	2	if words.len<KS_ENV_HEAD or e.segments!=KS_ENV_HEAD: return false
+environment/snapshot.lsrk	181	1	<	<=	refused	2	if words.len<KS_ENV_HEAD or e.segments!=KS_ENV_HEAD: return false
+environment/snapshot.lsrk	182	1	not ks_env_fonts(words:,first: e.buttonFonts,n: 4,mask: words[42])	true	refused	2	if not ks_env_fonts(words:,first: e.buttonFonts,n: 4,mask: words[42]): return false
+environment/snapshot.lsrk	186	1	not ks_env_finite_range(words:,first: e.rootLocal,n: 4)	true	refused	2	if not ks_env_finite_range(words:,first: e.rootLocal,n: 4): return false
+environment/snapshot.lsrk	186	1	false	true	refused	2	if not ks_env_finite_range(words:,first: e.rootLocal,n: 4): return false
+environment/snapshot.lsrk	186	1	not ks_env_finite_range(words:,first: e.rootLocal,n: 4)	false	refused	2	if not ks_env_finite_range(words:,first: e.rootLocal,n: 4): return false
+environment/snapshot.lsrk	186	1	not	(removed)	refused	2	if not ks_env_finite_range(words:,first: e.rootLocal,n: 4): return false
+environment/snapshot.lsrk	188	1	not	(removed)	refused	2	if not ks_env_finite_range(words:,first: e.segments,n: words.len-e.segments): return false
 environment/names.lsrk	46	1	i==2	false	refused	2	if i==2: return num_bytes(edit dst:,pos: 0,s: KS_EN_EDGE_2)
 environment/names.lsrk	47	1	i==3	false	refused	2	if i==3: return num_bytes(edit dst:,pos: 0,s: KS_EN_EDGE_3)
 environment/names.lsrk	54	1	i<ks_region_all()	true	refused	1	if i<ks_region_all(): return i
@@ -422,3 +422,43 @@ environment/typed.lsrk	60	1	>	>=	SURVIVED	7	if e.screen>words.len or words.len-e
 environment/typed.lsrk	60	1	e.screen>words.len or words.len-e.screen<2	false	refused	8	if e.screen>words.len or words.len-e.screen<2: return 17179869184
 environment/typed.lsrk	60	1	or	and	refused	7	if e.screen>words.len or words.len-e.screen<2: return 17179869184
 environment/typed.lsrk	62	2	+	-	refused	11	ctx[3]=as_u64(words[e.screen])|(as_u64(words[e.screen+1])<<32)
+environment/project.lsrk	16	1	present==0	true	refused	4	if present==0: return KS_ENV_MISSING
+environment/project.lsrk	20	1	==	!=	refused	4	requires insets.len==7 and fonts.len==7 and words.len==43
+environment/project.lsrk	21	1	<	<=	refused	0	for i in 0..<7:
+environment/project.lsrk	24	1	i>=5	false	refused	4	if i>=5: at+=6
+environment/project.lsrk	31	1	i>=3 and font.present!=0	false	refused	4	if i>=3 and font.present!=0: words[42]=words[42]|(1<<(i-3))
+environment/project.lsrk	31	1	!=	==	refused	4	if i>=3 and font.present!=0: words[42]=words[42]|(1<<(i-3))
+environment/project.lsrk	31	1	>=	>	refused	4	if i>=3 and font.present!=0: words[42]=words[42]|(1<<(i-3))
+environment/project.lsrk	54	1	!=	==	refused	4	if insets.len!=7 or fonts.len!=7 or dst.len!=KS_ENV_HEAD or arena.len!=source.len: return false
+environment/project.lsrk	54	1	or	and	refused	4	if insets.len!=7 or fonts.len!=7 or dst.len!=KS_ENV_HEAD or arena.len!=source.len: return false
+environment/project.lsrk	54	1	or	and	refused	3	if insets.len!=7 or fonts.len!=7 or dst.len!=KS_ENV_HEAD or arena.len!=source.len: return false
+environment/project.lsrk	59	1	==	!=	refused	4	if op==0:
+environment/project.lsrk	59	1	op==0	false	refused	4	if op==0:
+environment/project.lsrk	60	1	false	true	refused	4	if a>255 or b>255: return false
+environment/project.lsrk	60	1	>	>=	refused	4	if a>255 or b>255: return false
+environment/project.lsrk	60	1	a>255 or b>255	false	refused	4	if a>255 or b>255: return false
+environment/project.lsrk	64	1	ks_env_replace(edit e: next,old: words.as_slice(),op: change,a:,b:,v:,edit dst:)!=as_u64(KS_ENV_HEAD)	true	refused	3	if ks_env_replace(edit e: next,old: words.as_slice(),op: change,a:,b:,v:,edit dst:)!=as_u64(KS_ENV_HEAD): return false
+environment/project.lsrk	65	1	false	true	SURVIVED	17	if ks_env_publish(edit e: next,source:,edit arena:)==0: return false
+environment/project.lsrk	65	1	ks_env_publish(edit e: next,source:,edit arena:)==0	true	refused	4	if ks_env_publish(edit e: next,source:,edit arena:)==0: return false
+environment/project.lsrk	65	1	==	!=	refused	4	if ks_env_publish(edit e: next,source:,edit arena:)==0: return false
+environment/project.lsrk	67	1	true	false	refused	4	return true
+environment/project.lsrk	73	1	false	true	refused	4	if not ks_env_is_finite(e: packed,words:): return false
+environment/project.lsrk	74	1	<	<=	refused	0	for i in 0..<grid.len:
+environment/project.lsrk	75	1	not	(removed)	refused	4	if not ks_rect_is_finite(grid[i]): return false
+environment/project.lsrk	76	1	true	false	refused	3	return true
+environment/project.lsrk	81	1	d.tag!=7	true	refused	4	if d.tag!=7: return ks_env_measure(e:,words:,d:,linked:,wide:,edit dst:)
+environment/project.lsrk	81	1	!=	==	refused	4	if d.tag!=7: return ks_env_measure(e:,words:,d:,linked:,wide:,edit dst:)
+environment/project.lsrk	81	1	d.tag!=7	false	refused	4	if d.tag!=7: return ks_env_measure(e:,words:,d:,linked:,wide:,edit dst:)
+environment/project.lsrk	82	1	dst.len==0 or d.kind>=6	false	refused	4	if dst.len==0 or d.kind>=6: return 3
+environment/project.lsrk	82	1	>=	>	refused	4	if dst.len==0 or d.kind>=6: return 3
+environment/project.lsrk	82	1	dst.len==0 or d.kind>=6	true	refused	4	if dst.len==0 or d.kind>=6: return 3
+environment/project.lsrk	83	1	not linked	true	refused	4	if not linked: return 1
+environment/project.lsrk	85	1	==	!=	refused	4	if index==KS_ENV_MISSING: return 1
+environment/project.lsrk	87	1	wide	false	refused	4	if wide: dst[0]=edge
+environment/project.lsrk	99	1	true	false	SURVIVED	16	return ks_env_term(value:,required: true)
+environment/project.lsrk	105	1	>	>=	refused	4	if edge>=4 or state>15: return 0xffffffffffffffff
+environment/project.lsrk	105	1	edge>=4 or state>15	false	refused	4	if edge>=4 or state>15: return 0xffffffffffffffff
+environment/project.lsrk	105	1	edge>=4 or state>15	true	refused	4	if edge>=4 or state>15: return 0xffffffffffffffff
+environment/project.lsrk	108	1	action==0	false	refused	4	if action==0: return next
+environment/project.lsrk	108	1	action==0	true	refused	3	if action==0: return next
+environment/project.lsrk	109	1	==	!=	refused	4	let n=ks_env_diagnostic(edge:,warn: action==1,edit dst:)

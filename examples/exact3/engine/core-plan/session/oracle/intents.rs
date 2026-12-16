@@ -61,6 +61,8 @@ fn scalar_intents() {
 "#;
     let p = contract::compile(source).unwrap();
     declaration_cases(&p);
+    body_cases(&p);
+    run_reference::linked_actions(&p);
     let trace = "scalar_intents";
     let mut s = launch(trace, &p, 0., true).unwrap();
     let project = |v:&Value| match v {
@@ -142,4 +144,64 @@ fn declaration_cases(plan: &exact_plan::Plan) {
     let ranges=[(0,0),(0,1),(1,1),(2,9),(9,9),(9,10),(0,60),(59,1),(60,0)]
         .map(|(start,len)|WritesRange{start,len});
     run("declaration_pages",plan,&ranges,&writes);
+}
+
+// Compare both indexes to the Rust table shapes in state.rs. Use the
+// linked evaluator's actual pc and operand pairs, including instructions
+// spread across the input and result page boundaries.
+fn body_cases(plan: &exact_plan::Plan) {
+    use exact_core_eval::Step;
+    use std::{collections::BTreeMap, rc::Rc};
+    let label = "step_tables";
+    let _session = launch(label, plan, 0., true).unwrap();
+    let mut sparse = BTreeMap::<u32, Rc<[Step]>>::new();
+    let mut actions = Vec::new();
+    for row in &plan.actions {
+        actions.push(exact_core_eval::lower(plan.code(row.body)).unwrap());
+    }
+    let mut long = Vec::new();
+    let run = actions[0][0].run;
+    for i in 0..53 {
+        long.push(Step { run, pc: usize::MAX - i, operand: u64::MAX - 2*i as u64 });
+    }
+    sparse.insert(0, Rc::from([]));
+    sparse.insert(17, long.into());
+    sparse.insert(24, Rc::from([]));
+    sparse.insert(u32::MAX, exact_core_eval::lower(plan.code(plan.actions[1].body)).unwrap().into());
+    actions.push(Vec::new());
+    let mut offset = 0;
+    for kind in 0..=1 {
+        let rows: Vec<(u32, &[Step])> = if kind == 0 {
+            sparse.iter().map(|(i, v)| (*i, &v[..])).collect()
+        } else {
+            actions.iter().enumerate().map(|(i, v)| (i as u32, &v[..])).collect()
+        };
+        record(label, 177, "", &[], &[kind, rows.len() as u64], 0, &[]);
+        let mut start = 0;
+        for &(id, steps) in &rows {
+            record(label, 178, "", &[], &[kind, id.into(), steps.len() as u64], 0, &[]);
+            for part in steps.chunks(24) {
+                let pairs: Vec<_> = part.iter().flat_map(|s| [s.pc as u64, s.operand]).collect();
+                record(label, 179, "", &pairs, &[kind, start], 0, &[]);
+                start += part.len() as u64;
+            }
+        }
+        let mut base = offset + start;
+        for &(id, steps) in rows.iter().rev() {
+            base -= steps.len() as u64;
+            for at in (0..steps.len()).step_by(4).chain([steps.len()]) {
+                let mut out = vec![steps.len() as u64 + 1, base + at as u64];
+                out.extend(steps[at..].iter().take(4).flat_map(|s| [s.pc as u64, s.operand]));
+                record(label, 180, "", &[], &[kind, id.into(), at as u64], 0, &out);
+            }
+        }
+        assert_eq!(base, offset);
+        offset += start;
+    }
+    for id in [1u32, 16, 18, 23, 100, u32::MAX-1] {
+        assert!(sparse.get(&id).is_none());
+        record(label, 180, "", &[], &[0, id.into(), 0], 0, &[0]);
+    }
+    record(label, 180, "", &[], &[1, actions.len() as u64, 0], 0, &[0]);
+    record(label, 180, "", &[], &[0, 17, 52], 0, &[54, 52, (usize::MAX-52) as u64, u64::MAX-104]);
 }

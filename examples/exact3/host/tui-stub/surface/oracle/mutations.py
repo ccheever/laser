@@ -43,7 +43,8 @@ def report(names, dest):
         path = folder / "mutations.json"
         record = json.loads(path.read_text())
         for key in names:
-            record["modules"][key] = dict(result[key],compiler=os.environ["K_PIN"])
+            record["modules"][key] = dict(result[key],compiler=os.environ["K_PIN"],
+                                          fast=True, harness_sha256=harness(key,True))
         path.write_text(json.dumps(record, indent=2)+"\n")
 
 
@@ -66,11 +67,7 @@ def storage_run(name, dest, files):
         prior = "\n".join(f.read_text() for f in files)+"\n"
     (root/"prior.txt").write_text(prior)
     (root/"expected.txt").write_text(tail)
-    cmd = f'. "$LANE_ROOT/lane-env.sh"; cat prior.txt {source.name} expected.txt > cases.lsrk && "$LASER" test cases.lsrk'
-    output = dest / (name+".tsv")
-    output.unlink(missing_ok=True)
-    p = subprocess.run(["kmutate",source.name,"--root",".","--run",cmd,"--out",output],cwd=root)
-    assert p.returncode in (0,1)
+    sweep(root, source, dest / (name+".tsv"))
     storage_report(name,dest,files)
 
 
@@ -111,7 +108,7 @@ def storage_report(name,dest,files):
     record = json.loads(path.read_text())
     record["modules"][name] = dict(input_sha256=h.hexdigest(), compiler=os.environ["K_PIN"],
                                    sampled=len(rows), refused=sum(row["result"]=="refused" for row in rows)+len(killed),
-                                   bounded_refusals=killed)
+                                   bounded_refusals=killed,fast=True,harness_sha256=harness(name,True))
     path.write_text(json.dumps(record,indent=2)+"\n")
 
 
@@ -161,3 +158,87 @@ def limits(root, rows, name):
             assert p.returncode==1 and "FAIL test_tui_"+name+"_limit" in p.stdout+p.stderr, (lines[i],p)
         killed.append(row["line"])
     return killed
+
+
+def mutate(name, dest):
+    import shutil
+    root = dest / name
+    root.mkdir(exist_ok=True)
+    source = implementation(name)
+    shutil.copyfile(source, root / source.name)
+    shutil.copyfile("types.lsrk", root / "types.lsrk")
+    prior, cases = focused(name, read("surface/oracle/vectors.txt"))
+    (root / "prior.txt").write_text(prior)
+    (root / "expected.txt").write_text(cases)
+    sweep(root, source, dest / (name+".tsv"))
+
+
+def sweep(root, source, output):
+    import shutil
+    import subprocess
+    shutil.copyfile("oracle/wasm.js", root/"wasm.js")
+    fast = 'if [ -n "$LANE_ROOT" ]; then . "$LANE_ROOT/lane-env.sh"; fi; '
+    fast += f'cat prior.txt {source.name} expected.txt > cases.lsrk && "$LASER" test cases.lsrk'
+    full = fast + ' && "$LASER" build cases.lsrk --target=wasm32 --release --lean -o cases.wasm && node wasm.js cases.wasm'
+    output.unlink(missing_ok=True)
+    p = subprocess.run(["kmutate",source.name,"--root",".","--max","40","--jobs","2",
+                        "--fast",fast,"--run",full,"--out",output],cwd=root)
+    assert p.returncode in (0,1) and output.is_file()
+
+
+def digest(name, compiler):
+    import registry
+    import transport
+    folder = Path("surface")
+    h = hashlib.sha256(compiler.encode())
+    if name in SURFACE:
+        before, after = focused(name, read(folder/"oracle/vectors.txt"))
+        for part in (read("types.lsrk"), before, read(implementation(name)), after):
+            h.update(part.encode())
+    else:
+        files = registry.files() if name=="registry" else transport.files(name)
+        for file in [folder/"storage"/(name+".lsrk"), *files]:
+            h.update(file.read_bytes())
+        if name=="transport":
+            h.update(transport.walk().encode())
+        for suffix in (".lsrk","-limits.txt"):
+            h.update((folder/"oracle"/(name+suffix)).read_bytes())
+    return h.hexdigest()
+
+
+def verify():
+    records = json.loads(read("surface/mutations.json"))
+    modules = records["modules"]
+    assert set(modules) == set(SURFACE) | {"registry","transport","messages"}
+    bad = []
+    for name, rec in modules.items():
+        pin = rec.get("compiler",records["compiler"])
+        current = digest(name,pin)
+        if current != rec["input_sha256"] or harness(name,rec["fast"]) != rec["harness_sha256"]:
+            bad.append((name,current))
+        print("mutation inputs",name,pin,current,flush=True)
+    assert not bad, ("stale sweep inputs",bad)
+    return modules
+
+
+def harness(name, fast):
+    # The focused concatenation is already included byte-for-byte in
+    # input_sha256. Bind the executable stages separately so an edit to
+    # a reporting function does not invalidate unrelated samples.
+    import inspect
+    import mutate as original
+    h = hashlib.sha256()
+    if name not in SURFACE:
+        h.update(inspect.getsource(limits).encode())
+    if fast:
+        h.update(inspect.getsource(mutate if name in SURFACE else storage_run).encode())
+        h.update(inspect.getsource(sweep).encode())
+        h.update(Path("oracle/wasm.js").read_bytes())
+    elif name in SURFACE:
+        h.update(inspect.getsource(original.mutate).encode())
+    else:
+        # Legacy storage jobs used this exact shell stage on the
+        # concatenation checked by digest, followed by limits above.
+        h.update((f'. "$LANE_ROOT/lane-env.sh"; cat prior.txt {name}.lsrk expected.txt '
+                  '> cases.lsrk && "$LASER" test cases.lsrk').encode())
+    return h.hexdigest()

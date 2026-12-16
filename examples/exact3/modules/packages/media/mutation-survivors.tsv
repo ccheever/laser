@@ -1,2 +1,5 @@
 file	line	column	was	became	source_sha256	reason
 reducer.lsrk	31	36	>=	>	1d29be3a57b42fbbd0c4eee44f119efa2b1974f3421752d434ccfe185b6ccba1	When four bytes remain in a validated object, at least the final brace follows the value. It cannot begin with the four bytes true. Both tests therefore give false at equality.
+units/tap.lsrk	54	10	>	>=	97625a231b2dab9bc816c7d42ee0b1843174e5b10a6a5c5c9a891365febbd7f8	At equality want already equals the configured capacity. Assigning that value again changes no state or returned length.
+units/debug.lsrk	31	1	>=	>	36e9010f7012632d340795fd5380974e050b9dd5b44cf6f590da23158e60a445	At equality all three branches fail the space test before a write. Each requires at least one byte.
+units/debug.lsrk	48	1	<	<=	36e9010f7012632d340795fd5380974e050b9dd5b44cf6f590da23158e60a445	base_padded starts three bytes into the destination and writes at least one digit. Its successful offset is always positive.

@@ -1,5 +1,6 @@
 """Instrument successful FFI returns in scratch only. Avoid Rust allocations in the sampler."""
 from pathlib import Path
+import json
 import os
 import re
 
@@ -7,9 +8,9 @@ import re
 # POSIX primitives, with a nul-terminated key and a static byte string.
 HOOK = r'''
 #[cfg(not(target_arch = "wasm32"))]
-fn audit_skip(name: &[u8]) -> bool {
+fn audit_select(key: &[u8],name: &[u8]) -> bool {
     unsafe extern "C" { fn getenv(key: *const u8) -> *const std::ffi::c_char; }
-    let p = unsafe { getenv(b"PORT_SKIP_ENTRY\0".as_ptr()) };
+    let p = unsafe { getenv(key.as_ptr()) };
     !p.is_null() && unsafe { std::ffi::CStr::from_ptr(p).to_bytes() == name }
 }
 #[cfg(not(target_arch = "wasm32"))]
@@ -19,7 +20,11 @@ fn audit_note(msg: &[u8]) {
 }
 '''
 
-def instrument(work, required):
+def instrument(work, required, *, challenge=False):
+    changes = json.loads(Path("oracle/changes.json").read_text()) if challenge else {}
+    if challenge:
+        assert set(required) <= changes.keys()
+
     src = (work/"abi/port.rs").read_text()
     for name in required:
         head = src.index("pub fn "+name+"(")
@@ -30,7 +35,7 @@ def instrument(work, required):
         assert body.count(mark) == 1 and ("laser_"+name+"(") in body, name
         before = f'''
     #[cfg(not(target_arch = "wasm32"))]
-    if super::audit_skip(b"{name}") {{
+    if super::audit_select(b"PORT_SKIP_ENTRY\\0",b"{name}") {{
         super::audit_note(b"@skip={name}\\n");
         return Err(LaserError::ContractViolation);
     }}
@@ -43,11 +48,23 @@ def instrument(work, required):
             super::audit_note(b"@done={name}\\n");
         }}
     }}'''
+        if name in changes:
+            after += f"""
+    #[cfg(not(target_arch = "wasm32"))]
+    if super::audit_select(b"PORT_CHANGE_ENTRY\\0",b"{name}") {{
+        static CHANGED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+        if !CHANGED.swap(true, std::sync::atomic::Ordering::Relaxed) {{
+            super::audit_note(b"@changed={name}\\n");
+        }}
+        {changes[name]}
+    }}"""
         src = src[:start]+before+body.replace(mark,mark+after)+src[end:]
     path = work/"trace.rs"
     path.write_text(HOOK+src)
     os.environ["PORT_ABI"] = str(path)
     os.environ.pop("PORT_SKIP_ENTRY", None)
+    os.environ.pop("PORT_CHANGE_ENTRY", None)
+    os.environ.pop("PORT_RETURN_STOCK", None)
 
 def hits(output):
     return set(re.findall(r"@done=(\w+)",output))
