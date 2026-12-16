@@ -287,3 +287,18 @@ faults.extend([
 for expr in ['installed[i*4]!=item.id','installed[i*4+1]!=as_u64(item.columns)',
              'installed[i*4+2]!=as_u64(item.looks)','installed[i*4+3]!=as_u64(item.resources)']:
     faults.append(([registered],expr,'false',510))
+
+# These use the separate stock command graph in oracle/reference.rs.
+edge = 'gc_content_edge_case'
+number = 'gc_content_number'
+faults.extend([
+    ([within, command, edge], 'x-x==0.0 and ', '', 511),  # A3
+    ([command, edge], 'tag!=5 or flags==0 or b!=1', 'tag!=5 or b!=1', 521),  # A4
+    ([number, command, edge], 'value>=2147483648', 'value>=2147483647', 527),  # A8
+    ([number, command, edge], 'value>=2147483648', 'value>2147483648', 528),
+    ([number, command, edge], 'value>=32768', 'value>=32767', 539),
+    ([number, command, edge], 'value>=32768', 'value>32768', 540),
+    ([number, command, edge], 'value>=128', 'value>=127', 543),
+    ([number, command, edge], 'value>=128', 'value>128', 544),
+    ([command, edge], 'tag!=5 or flags==0 or b!=1', 'tag!=5 or flags!=0 or b!=1', 524),
+])

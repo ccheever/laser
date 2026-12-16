@@ -89,6 +89,9 @@ tests+=closed.ordinary(vectors.splitlines(),literal)
 tests.extend('pub fn test_gc_content_'+s for s in (group/"oracle/ordinary_test.lsrk").read_text().split('pub fn test_gc_content_')[1:])
 tests.append(closed.registration(vectors.splitlines(),literal))
 tests.append((group/"oracle/registered_test.lsrk").read_text())
+edge_helper, edge_tests = commands.edges(vectors.splitlines(), literal)
+helper += edge_helper
+tests += edge_tests
 if os.environ.get("CONTENT_VECTOR_TEST")=="1":
     tests.append((group/"oracle/sample-budget.lsrk").read_text())
     tests.extend("pub fn test_gc_content_private_"+case for case in (group/"oracle/guards.lsrk").read_text().split("pub fn test_gc_content_private_")[1:])
