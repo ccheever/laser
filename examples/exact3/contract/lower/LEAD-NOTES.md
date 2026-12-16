@@ -2101,3 +2101,16 @@ checks, including private components. Use the row flags for exported
 library checks, slots and parts, and cl_component_def_name for contextual
 definition spelling. Retain the checked order and canonical name table
 until release. See EXPORTS.md for sentinels and the context key.
+
+## Wide asset loans
+
+### assets
+
+Use shared/asset_windows.lsrk with ClRequest and ClCompletion from
+types.lsrk and vendor/base/text.lsrk. cl_window_begin, issue, offer
+and release replace narrowing a logical source or output to one ABI
+slice. For sfnt command 15 start a byte range at the requested offset.
+For packed sources issue in words with the correct row stride. Pass
+only state.used to the parser, including after a split UTF-8 scalar.
+See EXPORTS.md for release and cancellation. The lease supports paged
+consumption. It does not change whole-document parsers automatically.

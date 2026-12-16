@@ -955,3 +955,36 @@ ends by ID, package order and export IDs together for one file generation.
   for a11y and bit 2 for popover. It returns the length or 4294967295
   on failure. Discard a failed destination. The [tests](shared/component_names_test.lsrk)
   include the component group's sixteen context vectors.
+
+## Asset byte and row windows
+
+Import [asset_windows](shared/asset_windows.lsrk), types.lsrk (ClRequest
+and ClCompletion) and vendor/base/text.lsrk. The storage owner retains
+the original data for the lease. A window is a read on this stable
+storage, including private output ready for its consumer. Perform short
+file reads and retries before offering the window.
+
+1. `cl_window_begin` takes the generation, last issued serial for the
+   handle, logical length, range start and size. For bytes use stride
+   zero and select binary or UTF-8. For packed u32 rows the three
+   lengths count words. Use the row width in words as stride. Start
+   and size must be aligned. An empty range finishes immediately.
+2. `cl_window_issue` takes available page capacity in the same units.
+   On 1 dispatch state.request once, op 3 with flags 0 binary, 1 text
+   or 2 packed words. Return 7 needs a larger page. Never reuse a
+   serial in the same handle generation.
+3. `cl_window_offer` takes the echoed completion, exact page and an
+   empty slice for the other payload. At 2 lend just the first
+   state.used units at request.offset. A split scalar is requested
+   again at its first byte. Keep all pending output private.
+4. `cl_window_release` echoes generation, serial and page ID. At 0
+   request another window. At 3 publish a completed result. Cancel
+   in offer or release (4). A provider failure returns 6 with error.
+   Invalid operations return 5. Mismatched replies leave the request
+   outstanding. A terminal phase 5 rejects malformed input. Drop the
+   provider loan on every terminal path.
+
+The [tests](shared/asset_windows_test.lsrk) cross the u32 boundary,
+finish at u64 maximum and split a four-byte scalar at each interior
+position. Consumers requiring an entire SVG, WAV or other contiguous
+unit still need their own streaming algorithms.
