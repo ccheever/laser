@@ -2146,3 +2146,60 @@ The separate [lookup probe](validation/oracle/variants.mjs) constructed
 64 keys, checked 8,450 queries over every occupied window size and
 rejected 4,221 short or malformed loans. Short key destinations kept
 their sentinel bytes. It also confirmed that lookups preserved all keys.
+
+### Combined verification on December 16
+
+The default check ran from an archive of ed0ceefad8 between 00:20:34
+and 00:33:00 Pacific, taking 12 minutes 26 seconds. It used separate
+Cargo targets seeded with dependencies only. All 957 group tests and
+204 joined tests passed on each of optimized native, ASan and UBSan,
+and Pilot. The 153 shared and history tests passed on wasm32. The
+joined probes covered 17 workgroup products, 16 cache opens, 16 save
+decisions and 85 counter traces including three short loans. The
+separate texture probe checked 64 traces and rejected 1,024 invalid
+loans. Both the clean build and the full build passed the additional
+variant probe.
+
+Pacing, resources and the root each passed 247 Metal and 60 painter
+tests, with five and seven ignored. The same 36 Metal test and support
+files and 27 painter Rust files matched the pin in each workspace.
+The generated lib.rs and validate.rs adapters also matched the
+independently tested versions in all three copies. All 17 report
+replays agreed on 706 frames, 275 commands, 230,717,184 wire bytes,
+29 capability checks and six tick inputs. All 43 isolated cases
+retained their prior calls. Twenty-four now require gm_variant_find
+and 23 also require gm_library_key. The 105 rejected bypasses include
+all 102 previous controls and the three registration assertions above.
+
+The [aggregate evidence](evidence.json) is the unedited driver output.
+All published group hashes match the checkout. The freshly generated
+group records match the previous archive run except for validation,
+which adds the three controls and 3,158 comparisons. The updated
+[validation report](validation/evidence.json) also reproduced byte for
+byte after adding the optional benchmarks. Pacing and resources each
+differ from their published records only by the two parent archive
+probe counts. The remaining open groups keep their own published
+records. The root runs the joint integration once, so the nested
+surface check omits the separate standalone window run.
+
+The 266 verified targeted refusals exclude historical mutation samples.
+In particular, the surface_slots and surface_actions samples reported
+`different inputs or compiler, run a new sweep`. Recomputing their
+fingerprints at c62e1d8d8c reproduced both saved digests. Of their
+inputs only resources/gm_resources.lsrk changed, from SHA-256 prefix
+229889ae914b to 4453ed320d3e. Both skips were present before this
+lookup change. The surface group separately passed 105 tests per arm
+and verified 44 targeted refusals. See [the surface handoff](LEAD-NOTES.md#surfaces).
+
+The host layer lifecycle passed. The optional window instrument exited
+77 with `the display is asleep`. The earlier intermittent assertions
+at m3_m4.rs line 491 and boundaries.rs line 380 did not recur. Their
+causes remain unresolved.
+
+The 00:30:56 sync found integration unchanged at 31a620780c, compiler
+Update 7 and the same three answered requests. No other Metal group
+lane was present. Fresh clones of integration and cd990777b5 passed
+the build in 4.188 and 5.185 seconds. The latter produced the same
+wasm32 bytes as the combined check. The offline repository gate passed
+all 22 cap tests and issue formatting, and checked 2,475 references in
+337 LLP documents with zero errors or unchecked links.

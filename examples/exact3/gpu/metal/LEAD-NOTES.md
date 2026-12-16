@@ -333,6 +333,14 @@ the retained layers after detach.
 
 ## surfaces
 
+The combined check passes, but the surface_slots and surface_actions
+mutation samples in surfaces/oracle/sweeps.json are historical. Both
+report `different inputs or compiler, run a new sweep`. The provider
+resources/gm_resources.lsrk changed after c62e1d8d8c. The other inputs
+match that revision. Keep the saved digests until the next authorized
+sweep of those modules or the fleet freeze. The 44 targeted refusals
+and current three-build replay are independent of those samples.
+
 The [shared presentation history](EXPORTS.md#presentation-history)
 now covers both requests. The lead installs the reader and callback
 writer together after both group overlays. Keep the same registration,

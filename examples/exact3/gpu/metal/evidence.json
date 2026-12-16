@@ -3,8 +3,8 @@
     "seams": {
       "states": {
         "open": 0,
-        "published": 57,
-        "adopted": 21
+        "published": 56,
+        "adopted": 22
       },
       "owners": 78,
       "typed_arenas": 49,
@@ -302,7 +302,7 @@
         "passed": 29,
         "failed": 0,
         "adapter_controls": {
-          "entries": 10,
+          "entries": 13,
           "refused": [
             "descriptor",
             "color",
@@ -313,12 +313,16 @@
             "threads",
             "draw",
             "stage",
-            "minimum"
-          ]
+            "minimum",
+            "key_bytes",
+            "first_layout",
+            "exact_layout"
+          ],
+          "variant_queries": 3158
         }
       },
-      "evidence_sha256": "a00fdf47807d5bf1c8030e2ce72c86e9c7f31241059a17e493bdd9eff7328b4e",
-      "published_evidence_sha256": "529eb219c49db0441f429bdbfd49728942dfbc93367c3a52ff886608c0fd4172"
+      "evidence_sha256": "7fd512a734d8dc1fe6d7a767dc257943387e5408d33979829226df3424c695fa",
+      "published_evidence_sha256": "7fd512a734d8dc1fe6d7a767dc257943387e5408d33979829226df3424c695fa"
     },
     "native": {
       "exit": 0,
@@ -1600,6 +1604,18 @@
       "exit": 101
     },
     {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test registration seeded_conflicting_reflections_refuse_the_whole_registration_batch",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test registration seeded_conflicting_reflections_refuse_the_whole_registration_batch",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --test registration seeded_baked_layout_mismatch_is_refused_then_repair_commits",
+      "exit": 101
+    },
+    {
       "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib seeded_baked_shader_registration_and_pipeline_reflection",
       "exit": 101
     },
@@ -2130,7 +2146,8 @@
           "gm_texture_open",
           "gm_texture_request",
           "gm_transfers_budget",
-          "gm_transfers_reserve"
+          "gm_transfers_reserve",
+          "gm_variant_find"
         ],
         "stale_library_archive_is_ignored_and_rebuilt": [
           "gm_archive_io",
@@ -2183,7 +2200,8 @@
           "gm_texture_open",
           "gm_texture_request",
           "gm_transfers_budget",
-          "gm_transfers_reserve"
+          "gm_transfers_reserve",
+          "gm_variant_find"
         ],
         "stale_archive_key_dimensions_and_payload_are_refused": [
           "gm_archive_key",
@@ -2242,7 +2260,8 @@
           "gm_texture_open",
           "gm_texture_request",
           "gm_transfers_budget",
-          "gm_transfers_reserve"
+          "gm_transfers_reserve",
+          "gm_variant_find"
         ],
         "seeded_mixed_archive_envelope_is_refused": [
           "gm_archive_payload",
@@ -2300,7 +2319,8 @@
           "gm_texture_open",
           "gm_texture_request",
           "gm_transfers_budget",
-          "gm_transfers_reserve"
+          "gm_transfers_reserve",
+          "gm_variant_find"
         ],
         "an_unserializable_loaded_archive_is_discarded_not_frozen": [
           "gm_archive_io",
@@ -2355,7 +2375,8 @@
           "gm_texture_open",
           "gm_texture_request",
           "gm_transfers_budget",
-          "gm_transfers_reserve"
+          "gm_transfers_reserve",
+          "gm_variant_find"
         ],
         "seeded_unserializable_loaded_archive_kept_frozen_is_refused": [
           "gm_archive_io",
@@ -2410,7 +2431,8 @@
           "gm_texture_open",
           "gm_texture_request",
           "gm_transfers_budget",
-          "gm_transfers_reserve"
+          "gm_transfers_reserve",
+          "gm_variant_find"
         ],
         "a_loaded_archive_serializes_from_its_payload_and_is_refused_without_it": [
           "gm_archive_io",
@@ -2466,7 +2488,8 @@
           "gm_texture_open",
           "gm_texture_request",
           "gm_transfers_budget",
-          "gm_transfers_reserve"
+          "gm_transfers_reserve",
+          "gm_variant_find"
         ],
         "a_refused_save_elsewhere_keeps_that_file_and_removes_the_one_read": [
           "gm_archive_io",
@@ -2521,7 +2544,8 @@
           "gm_texture_open",
           "gm_texture_request",
           "gm_transfers_budget",
-          "gm_transfers_reserve"
+          "gm_transfers_reserve",
+          "gm_variant_find"
         ],
         "seeded_refused_save_unlinking_its_destination_is_refused": [
           "gm_archive_io",
@@ -2576,7 +2600,8 @@
           "gm_texture_open",
           "gm_texture_request",
           "gm_transfers_budget",
-          "gm_transfers_reserve"
+          "gm_transfers_reserve",
+          "gm_variant_find"
         ],
         "a_refused_save_keeps_a_file_that_replaced_the_one_read": [
           "gm_archive_io",
@@ -2631,7 +2656,8 @@
           "gm_texture_open",
           "gm_texture_request",
           "gm_transfers_budget",
-          "gm_transfers_reserve"
+          "gm_transfers_reserve",
+          "gm_variant_find"
         ],
         "seeded_refused_save_unlinking_without_identity_is_refused": [
           "gm_archive_io",
@@ -2686,7 +2712,8 @@
           "gm_texture_open",
           "gm_texture_request",
           "gm_transfers_budget",
-          "gm_transfers_reserve"
+          "gm_transfers_reserve",
+          "gm_variant_find"
         ],
         "a_stage_that_takes_no_file_fails_the_save": [
           "gm_archive_io",
@@ -2740,7 +2767,8 @@
           "gm_texture_open",
           "gm_texture_request",
           "gm_transfers_budget",
-          "gm_transfers_reserve"
+          "gm_transfers_reserve",
+          "gm_variant_find"
         ],
         "seeded_every_serializer_error_counted_a_refusal_is_refused": [
           "gm_archive_io",
@@ -2794,7 +2822,8 @@
           "gm_texture_open",
           "gm_texture_request",
           "gm_transfers_budget",
-          "gm_transfers_reserve"
+          "gm_transfers_reserve",
+          "gm_variant_find"
         ],
         "an_error_that_may_be_a_failed_write_fails_the_save_and_keeps_the_file_read": [
           "gm_archive_io",
@@ -2849,7 +2878,8 @@
           "gm_texture_open",
           "gm_texture_request",
           "gm_transfers_budget",
-          "gm_transfers_reserve"
+          "gm_transfers_reserve",
+          "gm_variant_find"
         ],
         "seeded_refusal_judged_by_a_probe_write_alone_is_refused": [
           "gm_archive_io",
@@ -2904,7 +2934,8 @@
           "gm_texture_open",
           "gm_texture_request",
           "gm_transfers_budget",
-          "gm_transfers_reserve"
+          "gm_transfers_reserve",
+          "gm_variant_find"
         ],
         "seeded_refusal_blind_to_write_errors_is_refused": [
           "gm_archive_io",
@@ -2959,7 +2990,8 @@
           "gm_texture_open",
           "gm_texture_request",
           "gm_transfers_budget",
-          "gm_transfers_reserve"
+          "gm_transfers_reserve",
+          "gm_variant_find"
         ],
         "a_discard_and_a_publication_at_one_path_never_interleave": [
           "gm_archive_io"
@@ -3013,7 +3045,8 @@
           "gm_signal_finish",
           "gm_signal_open",
           "gm_stage",
-          "gm_surfaces_reservation"
+          "gm_surfaces_reservation",
+          "gm_variant_find"
         ],
         "seeded_conflicting_reflections_refuse_the_whole_registration_batch": [
           "gm_counts_add",
@@ -3045,7 +3078,8 @@
           "gm_resources_slots",
           "gm_resources_stage",
           "gm_stage",
-          "gm_surfaces_reservation"
+          "gm_surfaces_reservation",
+          "gm_variant_find"
         ],
         "seeded_baked_layout_mismatch_is_refused_then_repair_commits": [
           "gm_counts_add",
@@ -3098,7 +3132,8 @@
           "gm_transfers_budget",
           "gm_transfers_reserve",
           "gm_validation_draw",
-          "gm_validation_texture"
+          "gm_validation_texture",
+          "gm_variant_find"
         ],
         "source_shader_refusal_keeps_priority_over_other_native_errors": [
           "gm_counts_since",
@@ -3137,7 +3172,8 @@
           "gm_resources_slots",
           "gm_resources_stage",
           "gm_stage",
-          "gm_surfaces_reservation"
+          "gm_surfaces_reservation",
+          "gm_variant_find"
         ]
       },
       "tests/support/ffi_faults.rs": {
@@ -3245,7 +3281,8 @@
           "gm_transfers_budget",
           "gm_transfers_reserve",
           "gm_validation_draw",
-          "gm_validation_texture"
+          "gm_validation_texture",
+          "gm_variant_find"
         ],
         "seeded_stale_draw_cache_accepts_each_invalid_draw": [
           "gm_minimum",
@@ -3257,6 +3294,7 @@
         "a_draw_the_shared_check_refuses_after_a_valid_one_is_refused_by_its_text": [
           "gm_counts_add",
           "gm_layers_empty",
+          "gm_library_key",
           "gm_minimum",
           "gm_probe_step",
           "gm_queue_scan",
@@ -3264,7 +3302,8 @@
           "gm_stage",
           "gm_surfaces_reservation",
           "gm_validation_draw",
-          "gm_validation_texture"
+          "gm_validation_texture",
+          "gm_variant_find"
         ],
         "a_run_the_shared_check_answers_gives_this_check_every_command": [
           "gm_directory_find",
@@ -3284,7 +3323,8 @@
           "gm_counts_since",
           "gm_probe_step",
           "gm_queue_scan",
-          "gm_surfaces_reservation"
+          "gm_surfaces_reservation",
+          "gm_variant_find"
         ],
         "seeded_unserved_pipelines_are_refused_in_frame_preflight": [
           "gm_counts_add",
@@ -3316,7 +3356,8 @@
           "gm_resources_slots",
           "gm_resources_stage",
           "gm_stage",
-          "gm_surfaces_reservation"
+          "gm_surfaces_reservation",
+          "gm_variant_find"
         ]
       }
     },
@@ -3348,6 +3389,9 @@
       "archive: archive_retention_and_save_follow_unique_committed_descriptors",
       "archive: a_discard_and_a_publication_at_one_path_never_interleave",
       "archive: a_discard_and_a_publication_at_one_path_never_interleave",
+      "variant: seeded_conflicting_reflections_refuse_the_whole_registration_batch",
+      "variant: seeded_conflicting_reflections_refuse_the_whole_registration_batch",
+      "variant: seeded_baked_layout_mismatch_is_refused_then_repair_commits",
       "validation: seeded_baked_shader_registration_and_pipeline_reflection",
       "validation: changed_draw_state_refuses_before_publication",
       "validation: seeded_direct_draw_ranges_exceed_bound_slices",
