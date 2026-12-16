@@ -1,0 +1,50 @@
+from "types.lsrk" import AtSimulator
+from "device_set.lsrk" import AtSimulatorSet, at_set_new, at_set_created, at_set_prefix, at_set_deleted
+
+fn set_fixture() -> AtSimulator:
+	return AtSimulator(id: 0, owns_device: 0, pids: 1, bundles: 2, name: 3, pin: 4)
+
+@export_abi
+pub fn test_at_set_create() -> bool:
+	facets fuel
+	var j=at_set_new(generation: 1, directory: 0, session: set_fixture())
+	if j.phase!=1 or j.session.name!=3 or j.session.pin!=4: return false
+	if at_set_created(edit owner: j, generation: 2, directory: 0, id: 3): return false
+	if at_set_created(edit owner: j, generation: 1, directory: 1, id: 3): return false
+	if at_set_created(edit owner: j, generation: 1, directory: 0, id: 0): return false
+	if not at_set_created(edit owner: j, generation: 1, directory: 0, id: 7): return false
+	if at_set_created(edit owner: j, generation: 1, directory: 0, id: 9): return false
+	if at_set_deleted(edit owner: j, generation: 1, directory: 0, id: 7, ok: false): return false
+	if at_set_deleted(edit owner: j, generation: 2, directory: 0, id: 7, ok: true): return false
+	if at_set_deleted(edit owner: j, generation: 1, directory: 1, id: 7, ok: true): return false
+	if at_set_deleted(edit owner: j, generation: 1, directory: 0, id: 8, ok: true): return false
+	if j.phase!=2 or j.session.id!=7 or j.session.owns_device!=1: return false
+	if not at_set_deleted(edit owner: j, generation: 1, directory: 0, id: 7, ok: true): return false
+	if at_set_deleted(edit owner: j, generation: 1, directory: 0, id: 0, ok: true): return false
+	return j.phase==3 and j.session.id==0 and j.session.owns_device==0
+
+@export_abi
+pub fn test_at_set_path() -> bool:
+	facets fuel
+	var d: FixedArray[u8,18]=fixed_new()
+	d[17]=37
+	var j=at_set_new(generation: 1, directory: 5, session: set_fixture())
+	if at_set_prefix(owner: j, generation: 2, directory: 5, path: b"/ab", edit dst: d.as_mut_slice())!=0: return false
+	if at_set_prefix(owner: j, generation: 1, directory: 6, path: b"/ab", edit dst: d.as_mut_slice())!=0: return false
+	if at_set_prefix(owner: j, generation: 1, directory: 5, path: b"", edit dst: d.as_mut_slice())!=0: return false
+	if at_set_prefix(owner: j, generation: 1, directory: 5, path: b"ab", edit dst: d.as_mut_slice())!=0: return false
+	if at_set_prefix(owner: j, generation: 1, directory: 5, path: b"/\x00", edit dst: d.as_mut_slice())!=0: return false
+	if at_set_prefix(owner: j, generation: 1, directory: 5, path: b"/ab", edit dst: d.as_mut_slice().take_mut(16))!= -17: return false
+	if at_set_prefix(owner: j, generation: 1, directory: 5, path: b"/ab", edit dst: d.as_mut_slice().take_mut(17))!=17: return false
+	if d[17]!=37 or not d.as_slice().eq_at(0,b"simctl\x00--set\x00/ab\x00"): return false
+	if not at_set_created(edit owner: j, generation: 1, directory: 5, id: 8): return false
+	if at_set_prefix(owner: j, generation: 1, directory: 5, path: b"/a", edit dst: d.as_mut_slice())!=16: return false
+	var s=set_fixture()
+	let missing=at_set_new(generation: 1, directory: 0xffffffff, session: s)
+	s.id=7
+	let existing=at_set_new(generation: 1, directory: 5, session: s)
+	s.id=0
+	s.owns_device=1
+	let owned=at_set_new(generation: 1, directory: 5, session: s)
+	if missing.phase!=0 or existing.phase!=0 or owned.phase!=0: return false
+	return at_set_prefix(owner: owned, generation: 1, directory: 5, path: b"/ab", edit dst: d.as_mut_slice())==0

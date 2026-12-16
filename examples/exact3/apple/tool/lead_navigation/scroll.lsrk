@@ -1,0 +1,71 @@
+// Development covers control, seeded excessive work and early abort in
+// each route. Release runs one control for each route.
+@export_abi
+pub fn at_navigation_insets(development: bool, slot: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	var route=slot
+	var scenario: u32=0
+	if development:
+		route=slot/3
+		scenario=slot%3
+	if route>=3: return at_devices_bad
+	var p=at_devices_put(edit d:, p: 0, s: b"--navigation-suite\x00--url\x00/")
+	if route==1: p=at_devices_put(edit d:, p:, s: b"many")
+	if route==2: p=at_devices_put(edit d:, p:, s: b"strips")
+	p=at_devices_put(edit d:, p:, s: b"\x00--scroll-inset-work\x00yes\x00--applier-seed\x00")
+	if scenario==1: p=at_devices_put(edit d:, p:, s: b"scroll-inset-extra-write")
+	if scenario==2: p=at_devices_put(edit d:, p:, s: b"\x00--scroll-inset-abort\x00yes")
+	return at_devices_put(edit d:, p:, s: b"\x00")
+
+// Late, retained and first-empty fixtures have distinct launch schedules.
+@export_abi
+pub fn at_navigation_scroll(mode: u32, development: bool, slot: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	if mode>2 or (not development and slot!=0): return at_devices_bad
+	if mode==2:
+		if slot!=0: return at_devices_bad
+		return at_devices_put(edit d:, p: 0, s: b"--navigation-suite\x00--late-navigation-scroll\x00yes\x00--empty-navigation-scroll\x00yes\x00")
+	var p=at_devices_put(edit d:, p: 0, s: b"--navigation-suite\x00")
+	if mode==1:
+		if slot>1: return at_devices_bad
+		p=at_devices_put(edit d:, p:, s: b"--retained-navigation-scroll\x00")
+	else: p=at_devices_put(edit d:, p:, s: b"--late-navigation-scroll\x00")
+	p=at_devices_put(edit d:, p:, s: b"yes\x00--applier-seed\x00")
+	if not development: return at_devices_put(edit d:, p:, s: b"release\x00")
+	if slot==0: return at_devices_put(edit d:, p:, s: b"control\x00")
+	if mode==1: return at_devices_put(edit d:, p:, s: b"retained-scroll-reselection\x00")
+	if slot==1: return at_devices_put(edit d:, p:, s: b"chrome-scroll\x00")
+	if slot==2: return at_devices_put(edit d:, p:, s: b"chrome-zero-scroll\x00")
+	if slot==3: return at_devices_put(edit d:, p:, s: b"late-scroll-covered-first-frame\x00")
+	if slot==4: return at_devices_put(edit d:, p:, s: b"late-scroll-eager-tab\x00")
+	return at_devices_bad
+
+// Borrow the network origin for this invocation only. Publication needs
+// exactly one placeholder, even if a caller submits an edited template.
+@export_abi
+pub fn at_navigation_stage(template,origin: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if not at_devices_arg(template) or not at_devices_arg(origin) or origin.len==0: return at_devices_bad
+	let mark=b"http://127.0.0.1:1"
+	let first=base_find(s: template, needle: mark, start: 0)
+	if first<0: return at_devices_bad
+	let end=as_u32(first)+mark.len
+	if base_find(s: template, needle: mark, start: end)>=0: return at_devices_bad
+	let p=at_devices_put(edit d:, p: 0, s: template.take(as_u32(first)))
+	let q=at_devices_put(edit d:, p:, s: origin)
+	let r=at_devices_put(edit d:, p: q, s: template.tail(end))
+	return at_devices_put(edit d:, p: r, s: b"\x00")
+
+// The stage 3 request remains open until the stage 5 answer succeeds.
+@export_abi
+pub fn at_navigation_reply_step(index: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	if index==1: return at_devices_put(edit d:, p: 0, s: b"late-scroll-3\x00/page/home/1\x00hold\x00")
+	var p: u32=0
+	if index==0: p=at_devices_put(edit d:, p:, s: b"late-scroll-0\x00/page/home/0\x00")
+	else if index==2: p=at_devices_put(edit d:, p:, s: b"late-scroll-5\x00/page/detail/1\x00")
+	else if index==3: p=at_devices_put(edit d:, p:, s: b"late-scroll-8\x00/page/other/1\x00")
+	else: return at_devices_bad
+	p=at_devices_put(edit d:, p:, s: b"200\x00{\"label\":\"Document ready\"}\x00")
+	if index==2: p=at_devices_put(edit d:, p:, s: b"abort\x00/page/home/1\x00")
+	return p

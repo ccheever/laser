@@ -1,0 +1,287 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "invocation": "./check.sh",
+  "commands": [
+    {
+      "command": "python3 -B oracle/stock.py",
+      "exit": 0,
+      "seconds": 0.928
+    },
+    {
+      "command": "python3 -B oracle/helper_check.py",
+      "exit": 0,
+      "seconds": 6.569
+    },
+    {
+      "command": "python3 -B oracle/scroll_check.py",
+      "exit": 0,
+      "seconds": 3.934
+    },
+    {
+      "command": "python3 -B oracle/phase_check.py",
+      "exit": 0,
+      "seconds": 13.208
+    },
+    {
+      "command": "python3 -B oracle/plan_check.py",
+      "exit": 0,
+      "seconds": 0.983
+    },
+    {
+      "command": "python3 -B oracle/sheet_check.py",
+      "exit": 0,
+      "seconds": 3.726
+    },
+    {
+      "command": "python3 -B oracle/controller_check.py",
+      "exit": 0,
+      "seconds": 5.587
+    },
+    {
+      "command": "python3 -B oracle/fixtures_check.py",
+      "exit": 0,
+      "seconds": 5.95
+    },
+    {
+      "command": "python3 -B oracle/paint_check.py",
+      "exit": 0,
+      "seconds": 4.977
+    },
+    {
+      "command": "python3 -B oracle/sweep.py",
+      "exit": 0,
+      "seconds": 0.102
+    },
+    {
+      "command": "python3 -B oracle/scroll_sweep.py",
+      "exit": 0,
+      "seconds": 0.043
+    },
+    {
+      "command": "python3 -B oracle/probe_sweep.py",
+      "exit": 0,
+      "seconds": 0.048
+    },
+    {
+      "command": "python3 -B oracle/sheet_sweep.py",
+      "exit": 0,
+      "seconds": 0.044
+    },
+    {
+      "command": "python3 -B oracle/controller_sweep.py",
+      "exit": 0,
+      "seconds": 0.048
+    },
+    {
+      "command": "python3 -B oracle/fixtures_sweep.py",
+      "exit": 0,
+      "seconds": 0.051
+    },
+    {
+      "command": "python3 -B oracle/paint_sweep.py",
+      "exit": 0,
+      "seconds": 0.05
+    }
+  ],
+  "fresh_oracle": true,
+  "stock": {
+    "command": "cargo test --offline --locked --jobs 1 -p exact-apple-tool --no-fail-fast --test navigation --test navigation_phase --test tab_observation -- --test-threads=1",
+    "exit": 0,
+    "results": [
+      "test result: ok. 7 passed; 0 failed; 14 ignored; 0 measured; 0 filtered out; finished in 0.11s",
+      "test result: ok. 6 passed; 0 failed; 36 ignored; 0 measured; 0 filtered out; finished in 0.31s",
+      "test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+    ]
+  },
+  "suites": {
+    "helper": {
+      "cases": 92,
+      "controls": 26,
+      "source": "eeeb716c2093a9c8e4b7eabe870ba7d07aaa975dd79c98510b4029a4f5a2fbd7",
+      "vectors": "ddf26f1a76eb8754a2c37ca13cede0d04a3ad6f712d18aa6f28f82680bb9d1b4",
+      "per_arm": 118,
+      "wasm": {
+        "approved": 1176,
+        "residual": 95
+      },
+      "library": {
+        "approved": 455,
+        "residual": 95
+      }
+    },
+    "scroll": {
+      "cases": 53,
+      "controls": 21,
+      "source": "eeeb716c2093a9c8e4b7eabe870ba7d07aaa975dd79c98510b4029a4f5a2fbd7",
+      "vectors": "96352bbe8b30d73556f9e27d8e3c8f90517dd05045bad1d4ce848d4d07534f73",
+      "per_arm": 74,
+      "wasm": {
+        "approved": 868,
+        "residual": 95
+      },
+      "library": {
+        "approved": 455,
+        "residual": 95
+      }
+    },
+    "phase": {
+      "cases": 1309,
+      "requests": 1642,
+      "controls": 49,
+      "source": "57900abfdd359bdaf8597926f96f360ac490098da64598a6a4c130c2f35f91c8",
+      "vectors": "ff2aedcb774cc0afaa62e2883a6dd15749168036df6234aa2992b087d6f09ac5",
+      "per_arm": 1358,
+      "wasm": {
+        "approved": 9832,
+        "residual": 106
+      },
+      "library": {
+        "approved": 496,
+        "residual": 106
+      }
+    },
+    "plan": {
+      "cases": 3,
+      "controls": 0,
+      "predicates": 11,
+      "bindings": 51,
+      "source": "fbfdac249a210776e43fb5cb0936d1ad95379c6f7d04ded86bd524da165e1445",
+      "vectors": "ae922f80dd19ca1bf901245cd0b3e50b98b3a75118d48454d74cbf71acaf9340",
+      "per_arm": 3,
+      "wasm": {
+        "approved": 135,
+        "residual": 110
+      }
+    },
+    "sheet": {
+      "cases": 74,
+      "controls": 19,
+      "source": "eeeb716c2093a9c8e4b7eabe870ba7d07aaa975dd79c98510b4029a4f5a2fbd7",
+      "vectors": "b23859ab85c5a0cbfd582be61d9adae610a31ca34761f9f53b9dec38fb54037a",
+      "inputs": "d1b649b2cfc752f5e668a85f181a47543bc1129e454ff357bbf5333ea0d200ee",
+      "swift_compiled": false,
+      "per_arm": 93,
+      "wasm": {
+        "approved": 1031,
+        "residual": 95
+      },
+      "library": {
+        "approved": 455,
+        "residual": 95
+      }
+    },
+    "controller": {
+      "cases": 77,
+      "controls": 19,
+      "source": "57900abfdd359bdaf8597926f96f360ac490098da64598a6a4c130c2f35f91c8",
+      "vectors": "24f00f351adcfa9e9abb0d2041a39579f237fbe7ad5623619248839dbf70f492",
+      "per_arm": 96,
+      "wasm": {
+        "approved": 1093,
+        "residual": 106
+      },
+      "library": {
+        "approved": 496,
+        "residual": 106
+      }
+    },
+    "fixtures": {
+      "cases": 22,
+      "controls": 44,
+      "source": "eeeb716c2093a9c8e4b7eabe870ba7d07aaa975dd79c98510b4029a4f5a2fbd7",
+      "vectors": "eaf0fe4ac3be5cf6b3a8003706d38d20285bb8a678ec057e590e9e0be060c5ce",
+      "per_arm": 66,
+      "wasm": {
+        "approved": 837,
+        "residual": 95
+      },
+      "library": {
+        "approved": 455,
+        "residual": 95
+      }
+    },
+    "paint": {
+      "cases": 373,
+      "controls": 25,
+      "source": "eeeb716c2093a9c8e4b7eabe870ba7d07aaa975dd79c98510b4029a4f5a2fbd7",
+      "vectors": "4a43ea1365dfa701dd468554f26086487671b8407f3442ee3031b3c580e26b92",
+      "simulator": false,
+      "per_arm": 398,
+      "wasm": {
+        "approved": 3251,
+        "residual": 95
+      },
+      "library": {
+        "approved": 455,
+        "residual": 95
+      }
+    }
+  },
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot",
+    "wasm32"
+  ],
+  "passed_per_arm": 2206,
+  "mutations": {
+    "extract.lsrk": {
+      "seeded": 32,
+      "refused": 30,
+      "equivalent": 2
+    },
+    "wakes.lsrk": {
+      "seeded": 40,
+      "refused": 39,
+      "equivalent": 1
+    },
+    "tab.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "phase.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "scroll.lsrk": {
+      "seeded": 40,
+      "refused": 39,
+      "equivalent": 1
+    },
+    "probe.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "sheet.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "controller.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "fixtures.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "paint.lsrk": {
+      "seeded": 40,
+      "refused": 37,
+      "equivalent": 3
+    }
+  },
+  "rung": 2,
+  "rung3": false,
+  "simulator": "unobserved"
+}

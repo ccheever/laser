@@ -95,3 +95,12 @@ modules={"store":["store_rows"], "recipe":["recipe_rows"],
          "snapshot":["snapshot_rows"],
          "read":["recipe_read"]}
 modules["auditwire"]=["audit_wire","cargo_messages","../vendor/base/json","../vendor/base/pull","../vendor/base/radix","../vendor/base/number","../vendor/base/text","../vendor/base/fields"]
+modules["linkjob"]=["link_job"]
+modules["compiled"]=["compiled_origin"]
+modules["providerloan"]=["provider_session"]
+modules["hostchild"]=["host_child"]
+modules["pages"]=["byte_pages"]
+modules["treejob"]=["resident_tree"]
+modules["bootstraploan"]=["signed_bootstrap"]
+modules["stampjob"]=["output_stamp"]
+modules["setowner"]=["device_set"]
