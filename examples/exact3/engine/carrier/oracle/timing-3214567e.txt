@@ -1,0 +1,38 @@
+Compiler 3214567e, ./check.sh bench, 2026-12-15, macOS 27.0.1 arm64.
+Shared host: load 117.20 102.66 92.28 start 23:35:57; load 167.40 117.98 98.55 end 23:36:51 (uptime 1/5/15-minute loads). Other lanes were running; treat as noisy.
+Both arms run in one process in alternating pairs; checksums must match.
+
+base/codec.lsrk equals snapshot 006, 007
+base/digest.lsrk equals snapshot 006, 007
+base/fields.lsrk equals snapshot 003, 004, 005, 006, 007
+base/json.lsrk equals snapshot 006, 007
+base/narrow.lsrk equals snapshot 005, 006, 007
+base/number.lsrk equals snapshot 006, 007
+base/pull.lsrk equals snapshot 006, 007
+base/radix.lsrk equals snapshot 006, 007
+base/table.lsrk equals snapshot 003, 004, 005, 006, 007
+base/text.lsrk equals snapshot 005, 006, 007
+toml/diagnostic.lsrk equals base/toml (published in no snapshot)
+toml/position.lsrk equals snapshot 005, 006, 007
+toml/reader.lsrk equals snapshot 007
+30 other vendored copies checked
+$LASER verify carrier.lsrk --target=native64 --lean --json
+$LASER build carrier.lsrk --target=native64 --lean --release --emit-abi .
+clang -O3 -ffp-contract=off -std=c11 -c carrier.c -o carrier.o
+llvm-ar rcs libkcarrier.a carrier.o
+$LASER verify carrier.lsrk --target=wasm32 --lean --json
+$LASER build carrier.lsrk --target=wasm32 --lean --release -o carrier.wasm
+cargo rustc --offline --locked --release -p exact-engine-carrier --example k_carrier_bench -- -L $WORK -lstatic=kcarrier
+time -l /Users/ccheever/k-port/lanes/engine-style-and1/scratch/target/carrier/release/examples/k_carrier_bench
+             2228224  maximum resident set size
+Adapter empty list echo 50000 calls, Rust ns, K adapter ns, checksum
+3129542 3349625 250000
+2772334 3356667 250000
+2459084 3370000 250000
+2418583 3287333 250000
+2537875 3720291 250000
+3126334 3407084 250000
+2843291 3530208 250000
+2491792 3685875 250000
+2490959 3656084 250000
+
