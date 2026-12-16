@@ -23,8 +23,15 @@ def check_graph(core, group, work, laser):
     for name in ('data_shape.lsrk', 'data_codec.lsrk'):
         path = work / name
         text = path.read_text().replace('@export_abi\n', '')
-        exports = 'shape_encode|fnv1a' if name == 'data_shape.lsrk' else 'boundary|describe|inspect|put'
-        path.write_text(re.sub(rf'^pub fn (?!gd_(?:{exports})\()', 'fn ', text, flags=re.M))
+        if name == 'data_shape.lsrk':
+            # Shape needs only FNV and the shape writer. Its lower-level
+            # writer and GDReader already belong to the codec sibling.
+            blocks = re.finditer(r'^(?:pub )?(?:fn|const) (\w+).*\n(?:\t.*\n|\n)*', text, re.M)
+            text = 'from "data_codec.lsrk" import gd_put\n' + ''.join(
+                m[0] for m in blocks if m[1] in {'gd_fnv', 'gd_fnv1a', 'gd_shape_encode', 'GD_NONE'})
+        else:
+            text = re.sub(r'^pub fn (?!gd_(?:boundary|describe|inspect|put)\()', 'fn ', text, flags=re.M)
+        path.write_text(text)
     extra = edge_cases((group / 'oracle/edges.txt').read_text())
     extra += replay((group / 'oracle/vectors.txt').read_text())
     source = production(core, group, extra, graph=True)

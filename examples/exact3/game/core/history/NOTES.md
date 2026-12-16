@@ -9,7 +9,7 @@ History supplies wire once before Saves. The six group rows are unique after the
 
 Edges — Signed and Uneven now use the registered scalar codec. Signed queues immutable Events handles via shared/pending.lsrk and the Cache fixture checks READS before invoking the empty rebuild. Still needed are actual Signed and Uneven game and error callbacks (including Lopsided’s asymmetric writer), Drift and Bell schemas, revision migrations, and the throwing Ledger destructor. Unknown game tags cannot stand in for these fixtures.
 
-Simulation — The closed queue uses the shared argument arena. Generic Sim still needs Calls registration, decode, setup and tick implementations for each admitted game, including supplied content. A word and a pause flag cannot invoke a game or carry an arbitrary user-defined Args.
+Simulation — Calls and registration now cover Scene, Field, Ordinary and Example, with one list arena and one world per simulation. DecodeArgs and EncodeArgs use K for the six primitive types at the live boundary. For other games we need compiled body and declaration IDs with a typed component store, non-scalar evolution plans, supplied operations and read dependencies. The rebuild provider accepts an existing transform and frame pass. It cannot traverse an erased store or execute custom rebuild bodies. The four registered views are empty. Resize is a separate view-only tag.
 
 Poison — For Brittle and Dialed the closed retry and retirement paths can represent an interruption. To replace the remaining host calls we need a component clone/drop completion with row identity, a retained overlay root per View, and the original panic cause from each game hook. Keep the failed suffix alive while propagating that cause.
 

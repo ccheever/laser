@@ -63,8 +63,42 @@ def record():
         assert generated >= 1_000_000
         (work / 'generated-count').write_text(str(generated))
         print('Seeded Identity, Signed and diagnostic comparisons per entry', generated, flush=True)
+    # Extract the fixture bodies verbatim. Each exposing function stays
+    # in the original module so its private rows are observable.
+    field = (game / 'core/tests/present_cost.rs').read_text()
+    field = field[field.index('use exact_game_core::*;'):field.index('#[cfg(debug_assertions)]\nfn cost')]
+    scratch = (game / 'core/tests/scratch.rs').read_text().split('#[cfg(debug_assertions)]')[0]
+    (work / 'field.rs').write_text(field + """
+pub fn record_game() {
+    for n in [0u32, 1, 7] {
+        crate::registered::<Field>(1, n, n + 4, |s| {
+            let mut sum = 0;
+            s.world().query::<&Value>().for_each_entity(|_, v| sum += u64::from(v.0));
+            sum
+        });
+    }
+}
+""")
+    (work / 'scratch.rs').write_text(scratch + """
+pub fn record_game() {
+    for bad in [false, true] {
+        crate::registered::<Example>(3, !bad, bad, |s| s.world().resource::<Total>().0);
+    }
+}
+""")
+    with (work / 'physics_baseline.rs').open('a') as f:
+        f.write('\npub fn record_game() { crate::registered::<Scene>(0, (), (), |_| 0); }\n')
     (work / 'loaded.rs').write_text((game / 'core/tests/content.rs').read_text() +
-                                   (here / 'loaded.rs').read_text())
+                                   (here / 'loaded.rs').read_text() + """
+pub fn record_game() {
+    for bytes in [0, 3, 10] {
+        crate::registered::<Ordinary>(2, Args { bytes }, Args { bytes: 42 }, |s| {
+            s.world().resource::<Blob>().bytes.iter().map(|&v| u64::from(v)).sum()
+        });
+    }
+}
+""")
+    shutil.copy(here / 'games.rs', work)
     (work / 'poison.rs').write_text((game / 'core/tests/poison.rs').read_text() +
                                     (here / 'interruptions.rs').read_text() +
                                     (here / 'retries.rs').read_text() +
@@ -148,6 +182,10 @@ mutations = [('if not same and serial==GC_HISTORY_NONE: return GC_HISTORY_FULL',
              ('if i==stop:', 'if false:'),
              ('let ready=count==live.len', 'let ready=count<=live.len'),
              ('if cp.live or target.count!=0: return false', 'if false: return false'),
+             ('reg=next\n\targs=root', 'reg=next\n\targs.current=root.current'),
+             ('pass.posed=revision', 'pass.posed=0'),
+             ('if saved.game!=state.game or state.count!=saved.count:', 'if state.count!=saved.count:'),
+             ('edit rows: world, args: args.current)', 'edit rows: world, args: args.setup)'),
              ('word: 60,', 'word: 59,'), ('as_u64(ticks)', 'as_u64(ticks)+%1'),
              ('through>=now', 'through>now'), ('tick<confirmed', 'tick<=confirmed'),
              ('cost>GC_HISTORY_NONE-bytes', 'cost>=GC_HISTORY_NONE-bytes'),

@@ -39,7 +39,11 @@ def production(core, group, extra='', graph=False):
     needed = set(re.findall(r'\w+', body)) | {'gc_sim_set_args', 'gc_queue_trace', 'gc_outbox_message',
                                               'gc_outbox_new', 'gc_delivery_new', 'gc_args_at',
                                               'gc_buffer_new', 'gc_look_rule', 'gc_payload_read',
-                                              'gc_payload_pool', 'gc_payload_put', 'gc_payload_write'}
+                                              'gc_payload_pool', 'gc_payload_put', 'gc_payload_write',
+                                              'gc_calls_present', 'gc_field_empty', 'gc_resize_empty',
+                                              'gc_calls_view', 'gc_game_register_list', 'gc_rebuild_new',
+                                              'gc_calls_new', 'gc_game_register_new', 'gc_events_store',
+                                              'gc_events_release'}
     while True:
         count = len(needed)
         for key in list(needed):
