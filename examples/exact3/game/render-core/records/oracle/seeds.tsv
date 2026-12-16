@@ -27,3 +27,8 @@ told	told!=before	told==before
 member	values[i]!=index	values[i]==index
 scope	sort>=lo	sort>lo
 cuts	slot!=cut.clip	slot==cut.clip
+user_drop	value=prior-1	value=prior+1
+user_scan	next=p+1	next=p
+user_need	as_u64(t.used)+6	as_u64(t.used)+5
+active	table[384]!=0	table[384]==0
+issued	generation: as_u32(value>>32)	generation: as_u32(value)

@@ -10,6 +10,7 @@ fn row(name: &str, v: Vec<u32>) {
 }
 fn main() {
     cuts();
+    scope_users();
     std::panic::set_hook(Box::new(|_| {}));
     for old in 0..4u32 {
         for new in 0..4u32 {
@@ -187,4 +188,29 @@ fn cuts() {
         }
         row("cuts", v)
     }
+}
+
+fn scope_users() {
+    let mut table = ClipTable::default();
+    table.alloc([1., 2., 3., 4.], "scoped", 7, 9);
+    table.alloc([1., 2., 3., 4.], "scoped", 7, 9);
+    let scopes = [None, Some(ViewId(0)), Some(ViewId(u32::MAX)), Some(ViewId(7))];
+    let key = |s: Scope| s.map_or(0, |x| u64::from(x.0) + 1);
+    let mut words = Vec::new();
+    for (s, old, next) in [
+        (3,0,1),(1,0,1),(0,0,1),(2,0,1),(1,0,1),(0,1,2),(2,1,1),
+        (3,1,0),(1,1,2),(1,1,0),(2,1,0),(3,0,1),(3,1,0),(0,2,0),(1,2,0),
+    ] {
+        let scope = scopes[s];
+        table.ref_change(scope,old,next);
+        words.extend([key(scope) as u32, (key(scope)>>32) as u32, old, next,table.active_refs]);
+        for slot in &table.slots {
+            words.push(slot.users.len() as u32);
+            for (sk,n) in slot.users.iter() {
+                let k = key(sk.0);
+                words.extend([k as u32,(k>>32) as u32,*n]);
+            }
+        }
+    }
+    row("uses", words);
 }

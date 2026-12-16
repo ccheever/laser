@@ -53,3 +53,17 @@ median-of-paired-ratios rule above. Against stock, median time rose
 18.69% (bootstrap interval +1.18% to +21.02%). Against flat pairs it
 rose 638.53% (+625.58% to +668.29%). These are noisy section timings.
 The node, packed input and header sizes above are unchanged.
+
+## Scope membership
+
+Payload, pose and clip users now use the vendored game-data AVL.
+An insertion asks for another six u64 words only when the free list
+is empty and there is no backing space. A released node can be reused
+without invalidating another scope's identity. The Rust adapter lends
+the vector, translates ViewId and iterates K's wake requests. A trace
+from ClipTable::ref_change checks the live count and ordered users
+after each of 15 edits across two clips and four scopes, including
+the world, ViewId(0) and ViewId(u32::MAX). A failed growth request is
+retried against the original tree. 746 vectors and 34 seeded faults.
+The integrated suite reported one missing-tool failure in
+every_test_file_is_registered, so this revision limits claims to rung 2.

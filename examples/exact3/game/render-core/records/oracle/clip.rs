@@ -31,7 +31,7 @@ impl ClipId {
 }
 impl ClipTable {
     pub(crate) fn has_active_refs(&self) -> bool {
-        self.state[384] != 0
+        k::rc_clip_active(&self.state).unwrap()
     }
     pub(crate) fn alloc(
         &mut self,
@@ -41,7 +41,8 @@ impl ClipTable {
         renderer: u64,
     ) -> ClipId {
         let value = k::rc_clip_alloc(&mut self.state, raw(rect)).unwrap();
-        let slot = value as u32;
+        let id = k::rc_records_alloc_clip(value, owner, renderer).unwrap();
+        let slot = id.slot;
         if slot == 0 {
             crate::refusal::clip_invalid(producer)
         }
@@ -53,9 +54,9 @@ impl ClipTable {
         }
         ClipId {
             slot: slot as u16,
-            generation: (value >> 32) as u32,
-            owner,
-            renderer,
+            generation: id.generation,
+            owner: id.owner,
+            renderer: id.renderer,
         }
     }
     pub(crate) fn validate(&self, id: ClipId, producer: &'static str, owner: u32, renderer: u64) {
@@ -96,7 +97,7 @@ impl ClipTable {
             owner,
             renderer,
             true,
-            users.values().any(|n| *n != 0),
+            users.referenced(),
             raw([0.; 4]),
         )
         .unwrap()
@@ -110,8 +111,7 @@ impl ClipTable {
         let held = |i: u32| {
             self.users
                 .get(i.wrapping_sub(1) as usize)
-                .and_then(|u| u.get(sk))
-                .copied()
+                .map(|u| u.get(sk))
                 .unwrap_or(0)
         };
         let (a, b) = (held(old), held(new));
@@ -121,11 +121,7 @@ impl ClipTable {
                 continue;
             }
             let map = &mut self.users[i as usize - 1];
-            if next == 0 {
-                map.erase(sk);
-            } else {
-                map.set(sk, next);
-            }
+            map.change(sk, next, false, false);
         }
     }
     fn scissor(&self, clip: u16, [x, y, width, height]: [u32; 4], scale: f32) -> Option<Rect> {

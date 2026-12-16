@@ -3,7 +3,7 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.3-arm64-arm-64bit",
-  "source_sha256": "d0b086e52689f2425e1f5785d549ab3ed96b47443f8978d89bf82bf4d74e6e73",
+  "source_sha256": "385e7234760fc32004078bedc2738545b6c69fe19e7e08b36562a977063343cb",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -270,6 +270,46 @@
       "exit": 1
     },
     {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -277,21 +317,22 @@
   "rungs": {
     "1": {
       "native64": {
-        "verified_fns": 55,
-        "lean_total_sites": 321,
-        "lean_approved_sites": 196,
-        "residual_sites": 125
+        "verified_fns": 59,
+        "lean_total_sites": 343,
+        "lean_approved_sites": 205,
+        "residual_sites": 138
       },
       "wasm32": {
-        "verified_fns": 55,
-        "lean_total_sites": 321,
-        "lean_approved_sites": 196,
-        "residual_sites": 125
+        "verified_fns": 59,
+        "lean_total_sites": 343,
+        "lean_approved_sites": 205,
+        "residual_sites": 138
       }
     },
     "2": {
       "cases": {
         "cuts": 52,
+        "uses": 1,
         "seams": 16,
         "record": 64,
         "counts": 240,
@@ -300,8 +341,8 @@
         "reuse": 1
       },
       "native_arms": 3,
-      "tests": 17,
-      "wasm": 17,
+      "tests": 20,
+      "wasm": 20,
       "refused": [
         "finite",
         "size",
@@ -331,7 +372,12 @@
         "told",
         "member",
         "scope",
-        "cuts"
+        "cuts",
+        "user_drop",
+        "user_scan",
+        "user_need",
+        "active",
+        "issued"
       ]
     }
   }

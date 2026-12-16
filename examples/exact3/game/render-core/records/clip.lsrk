@@ -1,3 +1,18 @@
+from "types.lsrk" import RcClipId, RcTile
+
+const RC_MAX_CLIPS: u32=64
+
+@export_abi
+pub fn rc_clip_id_slot(id: RcClipId) -> u32:
+	return id.slot
+
+// Allocation returns an encoded refusal in place of a slot. Bind the
+// successful result to this producer before publishing the handle.
+@export_abi
+pub fn rc_records_alloc_clip(value: u64, owner: u32, renderer: u64) -> RcClipId:
+	let slot=as_u32(value)
+	return RcClipId(slot:,owner:,renderer:,generation: as_u32(value>>32))
+
 // Exactly 64 slots per producer. A row has live, generation, x, y, w, h.
 // One more word holds the number of active references across all scopes.
 fn rc_clip_rect(r: RcTile) -> bool:
@@ -20,7 +35,7 @@ fn rc_clip_store(edit table: Slice[u32], p: u32, rect: RcTile) -> bool:
 pub fn rc_clip_alloc(edit table: Slice[u32], rect: RcTile) -> u64:
 	facets no_gc, fuel
 	if table.len<385 or not rc_clip_rect(rect): return 0
-	for i in 0..<64:
+	for i in 0..<RC_MAX_CLIPS:
 		let p=i*6
 		if table[p]==0:
 			if not rc_clip_store(edit table:,p:,rect:): return 0
@@ -29,21 +44,30 @@ pub fn rc_clip_alloc(edit table: Slice[u32], rect: RcTile) -> u64:
 
 @export_abi
 pub fn rc_clip_valid(table: Slice[u32], id: RcClipId, owner: u32, renderer: u64) -> bool:
-	if table.len<385 or id.slot==0 or id.slot>64 or id.owner!=owner or id.renderer!=renderer: return false
+	if table.len<385 or id.slot==0 or id.slot>RC_MAX_CLIPS or id.owner!=owner or id.renderer!=renderer: return false
 	let p=(id.slot-1)*6
 	return table[p]!=0 and table[p+1]==id.generation
 
 @export_abi
 pub fn rc_clip_change(edit table: Slice[u32], id: RcClipId, owner: u32, renderer: u64, drop_slot,referenced: bool, rect: RcTile) -> bool:
+	if drop_slot: return rc_records_free_clip(edit table:,id:,owner:,renderer:,referenced:)
+	return rc_records_update_clip(edit table:,id:,owner:,renderer:,rect:)
+
+pub fn rc_records_update_clip(edit table: Slice[u32], id: RcClipId, owner: u32, renderer: u64, rect: RcTile) -> bool:
+	if not rc_clip_rect(rect) or not rc_clip_valid(table:,id:,owner:,renderer:): return false
+	return rc_clip_store(edit table:,p: (id.slot-1)*6,rect:)
+
+pub fn rc_records_free_clip(edit table: Slice[u32], id: RcClipId, owner: u32, renderer: u64, referenced: bool) -> bool:
 	if not rc_clip_valid(table:,id:,owner:,renderer:): return false
-	let p=(id.slot-1)*6
-	if not drop_slot:
-		if not rc_clip_rect(rect): return false
-		return rc_clip_store(edit table:,p:,rect:)
 	if referenced or id.generation==0xffffffff: return false
+	let p=(id.slot-1)*6
 	table[p+1]=id.generation+1
 	table[p]=0
 	return true
+
+@export_abi
+pub fn rc_clip_active(table: Slice[u32]) -> bool:
+	return table.len>=385 and table[384]!=0
 
 // Return both scope counts. An absent old use is not a decrement.
 @export_abi
@@ -71,7 +95,7 @@ fn rc_edge(point,scale: f32, start,n: u32) -> u32:
 @export_abi
 pub fn rc_scissor(table: Slice[u32], slot: u32, bounds: RcTile, scale: u32) -> RcTile:
 	let empty=RcTile(x: 0,y: 0,width: 0,height: 0)
-	if table.len<385 or slot==0 or slot>64: return empty
+	if table.len<385 or slot==0 or slot>RC_MAX_CLIPS: return empty
 	let p=(slot-1)*6
 	if table[p]==0: return empty
 	let x=f32_from_bits(table[p+2])
@@ -107,7 +131,7 @@ pub fn rc_clip_split(order,rows: Slice[u8], start,end: u32, previous: bool) -> R
 			cut.invalid=1
 			return cut
 		let slot=rows.read_u32_le(index*20+16)
-		if slot>64:
+		if slot>RC_MAX_CLIPS:
 			cut.invalid=1
 			return cut
 		if cut.end!=start and slot!=cut.clip: break

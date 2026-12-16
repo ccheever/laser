@@ -41,6 +41,9 @@ fn member(values:&mut Vec<u32>,index:u32,add:bool){
 '''
 
 def records(s):
+    s=s.replace('pub(crate) type Users = KeyMap<ScopeKey, u32>;', (here/'adapter/users.rs').read_text())
+    s=splice(s,'            if named.get(sk).is_none()', '        }\n    }\n\n    /// Makes a key', '            named.change(sk, 0, true, names);\n')
+
     s=splice(s,'        let payload = self.payload.map_or', '        out\n', '''        let mut out=[0;RECORD_BYTES];
         assert!(k::rc_record_encode(self.pose,self.payload.is_some(),self.payload.map_or(0,|p|p.index),self.words[0],self.words[1],self.clip,&mut out).unwrap());
 ''')
@@ -64,7 +67,7 @@ def install(src):
         p=src/name
         p.write_text(adapt(p.read_text()))
     p=src/'clip.rs'
-    p.write_text(splice(p.read_text(),'struct ClipSlot {','pub(crate) type SpanList',(here/'clip.rs').read_text()))
+    p.write_text(splice(p.read_text().replace('        self.slot\n','        k::rc_clip_id_slot(&self.raw()).unwrap().try_into().unwrap()\n'),'struct ClipSlot {','pub(crate) type SpanList',(here/'clip.rs').read_text()))
     p.write_text(splice(p.read_text(),'fn split_spans(', 'impl crate::Records', (here/'adapter/split.rs').read_text()))
     p=src/'renderer/sync.rs'
     s=p.read_text()

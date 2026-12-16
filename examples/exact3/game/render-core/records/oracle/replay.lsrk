@@ -220,3 +220,69 @@ pub fn test_rc_clip_cut_loans() -> bool:
 	if rc_clip_split(order: order.as_slice(),rows: rows.as_slice().take(19),start: 0,end: 1,previous: false).invalid==0: return false
 	rows[16]=65
 	return rc_clip_split(order: order.as_slice(),rows: rows.as_slice(),start: 0,end: 1,previous: false).invalid==1
+
+fn rc_records_check_users(tree: GDTree, nodes: Slice[u64], v: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	if v.read_u32_le(start)!=tree.len: return 0
+	var at=start+4
+	var cursor: u32=0
+	for i in 0..<tree.len:
+		let row=rc_user_step(tree:,nodes:,cursor:)
+		if row.scope!=v.read_u64_le(at) or row.count!=v.read_u32_le(at+8): return 0
+		cursor=row.next
+		at+=12
+	if rc_user_step(tree:,nodes:,cursor:).count!=0: return 0
+	return at
+
+fn rc_case_uses(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var table: FixedArray[u32,385]=fixed_new()
+	var a: FixedArray[u64,24]=fixed_new()
+	var b: FixedArray[u64,24]=fixed_new()
+	var first=gd_tree(4)
+	var second=gd_tree(4)
+	var at: u32=0
+	while at<v.len:
+		let scope=v.read_u64_le(at)
+		let old=v.read_u32_le(at+8)
+		let next=v.read_u32_le(at+12)
+		let x=rc_user_get(tree: first,nodes: a.as_slice(),scope:)
+		let y=rc_user_get(tree: second,nodes: b.as_slice(),scope:)
+		var before=x
+		var after=x
+		if old==2: before=y
+		if next==2: after=y
+		let counts=rc_clip_refs(edit table: table.as_mut_slice(),old:,next:,before:,after:)
+		if table[384]!=v.read_u32_le(at+16): return false
+		if old!=next:
+			if old==1 or next==1:
+				first=rc_user_change(tree: first,edit nodes: a.as_mut_slice(),scope:,count: 0,relative: true,add: next==1)
+			if old==2: second=rc_user_change(tree: second,edit nodes: b.as_mut_slice(),scope:,count: as_u32(counts>>32),relative: false,add: false)
+			if next==2: second=rc_user_change(tree: second,edit nodes: b.as_mut_slice(),scope:,count: as_u32(counts),relative: false,add: false)
+		at=rc_records_check_users(tree: first,nodes: a.as_slice(),v:,start: at+20)
+		if at==0: return false
+		at=rc_records_check_users(tree: second,nodes: b.as_slice(),v:,start: at)
+		if at==0: return false
+	return first.len==0 and second.len==0
+
+pub fn test_rc_scope_retry() -> bool:
+	facets no_gc, fuel
+	var nodes: FixedArray[u64,12]=fixed_new()
+	let a=rc_user_change(tree: gd_tree(2),edit nodes: nodes.as_mut_slice().take_mut(6),scope: 0,count: 3,relative: false,add: false)
+	let b=rc_user_change(tree: a,edit nodes: nodes.as_mut_slice().take_mut(6),scope: 1,count: 2,relative: false,add: false)
+	if b.code!=12 or b.old!=12 or b.len!=1 or nodes[1]!=3: return false
+	let c=rc_user_change(tree: a,edit nodes: nodes.as_mut_slice(),scope: 1,count: 2,relative: false,add: false)
+	return c.code==0 and c.len==2 and rc_user_get(tree: c,nodes: nodes.as_slice(),scope: 1)==2
+
+pub fn test_rc_clip_publication() -> bool:
+	facets no_gc, fuel
+	var table: FixedArray[u32,385]=fixed_new()
+	let rect=RcTile(x: 0,y: 0,width: 0,height: 0)
+	table[1]=23
+	let id=rc_records_alloc_clip(value: rc_clip_alloc(edit table: table.as_mut_slice(),rect:),owner: 91,renderer: 0x200000008)
+	if rc_clip_id_slot(id)!=1 or id.owner!=91 or id.renderer!=0x200000008 or id.generation!=23: return false
+	if rc_clip_active(table.as_slice()) or rc_clip_active(table.as_slice().take(384)): return false
+	table[384]=1
+	if not rc_clip_active(table.as_slice()): return false
+	if rc_records_update_clip(edit table: table.as_mut_slice(),id:,owner: 92,renderer: id.renderer,rect:): return false
+	return not rc_records_free_clip(edit table: table.as_mut_slice(),id:,owner: 91,renderer: 8,referenced: false)
