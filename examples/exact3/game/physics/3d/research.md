@@ -541,3 +541,13 @@ provider trees byte for byte. This includes the Owed codec and the
 new schema and call records. The projection's selected dependencies
 did not change in this merge. Three generated data files retain
 the provider's trailing blank line.
+
+The incidence harness initially used the reserved word `out` for
+an output slice. After renaming it, the combined nested replay loops
+failed the Lean cutpoint check. A separate replay function consumes
+one edit and returns the next cursor. This preserved every check
+and all 24 new streams passed. The shared record importer also
+rejected a guard comparing shifted u64 keys. The private checked
+constructor now enforces the same endpoint condition. The overlap
+visitor checks pair capacity in a private function for the same
+reason.

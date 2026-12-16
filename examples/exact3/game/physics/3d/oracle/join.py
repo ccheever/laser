@@ -23,6 +23,7 @@ def paths(group):
     if group=="broad":
         result.append(Path("shared/proxy.lsrk"))
         result.append(Path("shared/slots.lsrk"))
+        result.extend([Path("shared/tree_nodes.lsrk"),Path("shared/tree_hits.lsrk"),Path("shared/adjacent.lsrk")])
     if group in ("bodies","solver"):
         result.append(Path("shared/body.lsrk"))
     if group=="solver":

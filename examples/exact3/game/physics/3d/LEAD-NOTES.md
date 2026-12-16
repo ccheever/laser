@@ -876,3 +876,13 @@ and keep the old value column until the replacement is accepted.
 
 In `src/step.rs` (1,063), retain both link arenas alongside their
 matching proxy and joint revisions. Preserve child order on a retry.
+
+### broad implementation
+
+For `src/tree.rs`, call `p3_tree_node_batch` with the current
+physical node count and a resumable parent cursor. The two named
+hit operations cover id output and incremental repair. For
+`src/broadphase.rs`, `p3_adjacent_extent` computes the table size
+and `p3_adjacent_update` edits one endpoint. Lend six words per
+key, with the requested key before the existing sorted entries.
+Output is published only when the entire edited list fits.

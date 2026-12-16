@@ -748,3 +748,23 @@ The direct module passed 3 tests on all three arms and the Wasm replay.
 Both targets approved 8 sites and retained 3.
 Wasm rejected 3 invalid calls. Waiting counts overlap.
 No row was promoted by publication alone.
+
+## Group handoff and Broad checks
+
+The lead retained Broad. Ten other unfinished groups are ready for
+staffing in `GROUPS.tsv`. Rotation, Convex and Rows have complete
+source rows and retain their done status. The earlier combined
+runs were interrupted during Search and Rotation respectively.
+The new Search run reached 57 passing unit tests. Both its stock
+and projected sweep runs passed 39 and failed the pinned trace
+with 16307371035968687395 against 9729907823132185094. The second
+Rotation run repeated the two stock save failures above. Neither
+interrupted run supplies a combined pass.
+
+Broad now runs 484 vectors on Wasm, native and the three test arms.
+All 99 targeted changes were rejected. All 15 adapter bypasses
+changed results, including 85 for query, 100 for overlap and 24 for
+incidence. Each target approved 3,229 sites and retained 1,292.
+The release build of all groups approved 4,381 and retained 1,784
+per target. The shared checks and full projected suites are separate
+gates. Both source rows remain partial.

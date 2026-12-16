@@ -1,3 +1,52 @@
+fn p3_tb_incident_step(d: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var words: FixedArray[u32, 60]=fixed_new()
+	var dst: FixedArray[u32, 60]=fixed_new()
+	var at=start
+	let prev=p3_tb_read(d:, i: at)
+	let id=p3_tb_read(d:, i: at+1)
+	let live=p3_tb_read(d:, i: at+2)!=0
+	let n=p3_tb_read(d:, i: at+3)
+	if n>9: return 0
+	let len=6*(1+n)
+	at=at+4
+	for k in 0..<len: words[k]=p3_tb_read(d:, i: at+k)
+	at=at+len
+	if p3_adjacent_extent(current: prev, a: words[0], b: words[2], live:)!=p3_tb_read(d:, i: at): return 0
+	let count=p3_adjacent_update(owner: id, count: n, live:, words: words.as_slice().take(len), edit dst: dst.as_mut_slice().take_mut(len))
+	if count>10 or count!=p3_tb_read(d:, i: at+1): return 0
+	at=at+2
+	for k in 0..<(6*count):
+		if dst[k]!=p3_tb_read(d:, i: at+k): return 0
+	at=at+6*count
+	return at
+
+fn p3_tb_incidence(d: Slice[u8]) -> u32:
+	facets fuel
+	var words: FixedArray[u32, 60]=fixed_new()
+	var dst: FixedArray[u32, 60]=fixed_new()
+	var at: u32=2
+	let total=p3_tb_read(d:, i: 1)
+	for step in 0..<total:
+		at=p3_tb_incident_step(d:, start: at)
+		if at==0: return 600
+	if at*4!=d.len: return 604
+	if p3_adjacent_extent(current: 7, a: 0xffffffff, b: 0, live: true)!=0xffffffff: return 605
+	if p3_adjacent_extent(current: 7, a: 8, b: 1, live: true)!=9: return 606
+	for i in 0..<18: words[i]=0
+	dst[0]=17
+	if p3_adjacent_update(owner: 0, count: 0, live: true, words: words.as_slice().take(5), edit dst: dst.as_mut_slice())!=0xffffffff: return 607
+	if p3_adjacent_update(owner: 0, count: 1, live: false, words: words.as_slice().take(11), edit dst: dst.as_mut_slice())!=0xffffffff: return 608
+	if p3_adjacent_update(owner: 0, count: 0, live: true, words: words.as_slice().take(6), edit dst: dst.as_mut_slice().take_mut(5))!=0xffffffff: return 609
+	if p3_adjacent_update(owner: 2, count: 0, live: true, words: words.as_slice(), edit dst: dst.as_mut_slice())!=0xffffffff: return 610
+	words[6]=1
+	words[8]=2
+	if p3_adjacent_update(owner: 0, count: 1, live: true, words: words.as_slice(), edit dst: dst.as_mut_slice())!=0xffffffff: return 611
+	words[6]=0
+	if p3_adjacent_update(owner: 0, count: 2, live: true, words: words.as_slice(), edit dst: dst.as_mut_slice())!=0xffffffff: return 612
+	if dst[0]!=17: return 613
+	return 0
+
 fn p3_tb_proxy(root: u64, f: P3Filter, area: P3Box) -> P3ProxyRow:
 	var enabled: u32=0
 	if f.present: enabled=1
@@ -68,7 +117,14 @@ fn p3_tb_query(d: Slice[u8], i, end: u32, t: P3Tree, s: Slice[u32], b: P3Box) ->
 	var pos=i
 	var r=t
 	while walk.at!=0xffffffff:
+		var check: FixedArray[u32, 3]=fixed_new()
+		let actual=p3_tree_node_batch(count: t.nodes, walk:, words: s, bound: b, edit ids: check.as_mut_slice())
 		walk=p3_tree_query(walk:, s:, bound: b, edit ids: ids.as_mut_slice())
+		if actual.count!=walk.count or actual.at!=walk.at or actual.prior!=walk.prior or actual.visits!=walk.visits:
+			r.root=0xfffffffe
+			return r
+		for k in 0..<walk.count:
+			if ids[k]!=check[k]: r.root=0xfffffffe
 		let n=walk.count
 		for j in 0..<n:
 			if pos>=end or ids[j]!=p3_tb_read(d:, i: pos): r.root=0xfffffffe
@@ -195,6 +251,7 @@ fn p3_tb_slots(d: Slice[u8]) -> u32:
 @export_abi
 pub fn p3_probe_broad(d: Slice[u8]) -> u32:
 	facets fuel
+	if p3_tb_read(d:, i: 0)==13: return p3_tb_incidence(d)
 	if p3_tb_read(d:, i: 0)==12: return p3_tb_slots(d)
 	if p3_tb_read(d:, i: 0)==11:
 		var status=p3_proxy_material(friction: p3_bt_f(d:, i: 1), restitution: p3_bt_f(d:, i: 2))
@@ -207,6 +264,15 @@ pub fn p3_probe_broad(d: Slice[u8]) -> u32:
 	if p3_tree_words(0xffffffff)!=0xffffffff: return 104
 	let a=P3Box(lo: gm_v3_zero(), hi: gm_v3_one())
 	var moves: FixedArray[u32, 3]=fixed_new()
+	var empty=p3_tree_begin(p3_tree_empty())
+	let refused=p3_tree_node_batch(count: 1, walk: empty, words: words.as_slice().take(0), bound: a, edit ids: moves.as_mut_slice())
+	if refused.count!=0xffffffff or refused.at!=empty.at: return 231
+	empty.at=2
+	let wrong=p3_tree_node_batch(count: 2, walk: empty, words: words.as_slice().take(25), bound: a, edit ids: moves.as_mut_slice())
+	if wrong.count!=0xffffffff: return 232
+	empty.at=0
+	let stalled=p3_tree_node_batch(count: 2, walk: empty, words: words.as_slice().take(25), bound: a, edit ids: moves.as_mut_slice().take_mut(0))
+	if stalled.count!=0 or stalled.at!=0 or stalled.visits!=0: return 233
 	let short=p3_tree_update(tree: p3_tree_empty(), id: 24, bound: a, stale: false, edit s: words.as_mut_slice(), edit moves: moves.as_mut_slice())
 	if short.slots!=0: return 105
 	return p3_tb_run(d:, edit s: words.as_mut_slice())
