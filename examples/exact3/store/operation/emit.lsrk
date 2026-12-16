@@ -1,0 +1,411 @@
+// Companion to op_schema. Emit the Rust build artifact for comparison,
+// never link the emitted readers or writers into the K runtime.
+record OpSpan:
+	at: u32
+	size: u32
+
+fn cg_span(word: u32) -> OpSpan:
+	return OpSpan(at: word&65535, size: word>>16)
+
+// The closed grammar has already checked quotes, unsigned decimal tags,
+// scalar codecs and structure. Index its tokens so the three instruction
+// passes share their input and can borrow every spelling directly.
+fn cg_tokens(data: Slice[u8], edit tok: Slice[u32]) -> unit:
+	facets no_gc, fuel
+	var p: u32=0
+	var n: u32=0
+	while p<data.len:
+		let c=data[p]
+		p+=1
+		if op_space(c:) or c==44 or c==58: continue
+		var at=p-1
+		var size: u32=1
+		if c==34:
+			at=p
+			while data[p]!=34:
+				p+=1
+			size=p-at
+			p+=1
+		else:
+			if c>=48 and c<=57:
+				while data[p]>=48 and data[p]<=57:
+					p+=1
+				size=p-at
+		tok[n]=at|(size<<16)
+		n+=1
+
+fn cg_less(data: Slice[u8], a,b: OpSpan) -> bool:
+	facets no_gc, fuel
+	for i in 0..<a.size:
+		if i==b.size: return false
+		if data[a.at+i]!=data[b.at+i]: return data[a.at+i]<data[b.at+i]
+	return a.size<b.size
+
+// serde_json visits object keys in lexical order. The values of the outer
+// enum map are objects themselves. Its inner maps and limits are scalars.
+fn cg_sorted(data: Slice[u8], tok: Slice[u32], edit pos: u32, nested: bool, edit order: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	pos+=1
+	var count: u32=0
+	while data[cg_span(word: tok[pos]).at]!=125:
+		var j=count
+		while j>0:
+			if not cg_less(data:, a: cg_span(word: tok[pos]), b: cg_span(word: tok[order[j-1]])): break
+			order[j]=order[j-1]
+			j-=1
+		order[j]=pos
+		count+=1
+		pos+=1
+		if nested:
+			while data[cg_span(word: tok[pos]).at]!=125:
+				pos+=1
+		pos+=1
+	pos+=1
+	return count
+
+// Count even if the caller's buffer is too short. Only a full result is
+// published. At most 8192 input bytes bound the total well below u32.
+fn cg_put(edit dst: Slice[u8], edit n: u32, text: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	for i in 0..<text.len:
+		if n<dst.len: dst[n]=text[i]
+		n+=1
+
+fn cg_enum(data: Slice[u8], tok: Slice[u32], key: u32, edit dst: Slice[u8], edit n: u32) -> unit:
+	facets no_gc, fuel
+	var order: FixedArray[u32,256]=fixed_new()
+	var pos=key+1
+	let count=cg_sorted(data:, tok:, edit pos:, nested: false, edit order: order.as_mut_slice())
+	let ident=cg_span(word: tok[key])
+	let name=data.tail(ident.at).take(ident.size)
+	let derive=cg_put(edit dst:, edit n:, text: b"#[derive(Clone, Copy, Debug, PartialEq, Eq)]\n pub enum ")
+	let title=cg_put(edit dst:, edit n:, text: name)
+	let begin=cg_put(edit dst:, edit n:, text: b" {\n")
+	for pass in 0..<3:
+		if pass==1:
+			let imp=cg_put(edit dst:, edit n:, text: b"} impl ")
+			let ty=cg_put(edit dst:, edit n:, text: name)
+			let read=cg_put(edit dst:, edit n:, text: b" {\n        fn read(input: &mut Reader<'_>) -> Result<Self, Kind> { Ok(match input.u8()? {\n")
+		if pass==2:
+			let write=cg_put(edit dst:, edit n:, text: b"_ => return Err(Kind::Encoding), }) }\nfn write(self, output: &mut Writer) { output.u8(match self {\n")
+		for i in 0..<count:
+			let v=cg_span(word: tok[order[i]])
+			let t=cg_span(word: tok[order[i]+1])
+			let tag=data.tail(t.at).take(t.size)
+			if pass==1:
+				let from=cg_put(edit dst:, edit n:, text: tag)
+				let arrow=cg_put(edit dst:, edit n:, text: b" => ")
+			if pass!=0: let prefix=cg_put(edit dst:, edit n:, text: b"Self::")
+			let variant=cg_put(edit dst:, edit n:, text: data.tail(v.at).take(v.size))
+			if pass==2:
+				let arrow=cg_put(edit dst:, edit n:, text: b" => ")
+				let to=cg_put(edit dst:, edit n:, text: tag)
+			let comma=cg_put(edit dst:, edit n:, text: b",\n")
+	let end=cg_put(edit dst:, edit n:, text: b"}); } }\n")
+
+// The layout validator fixes the field/codec pairs. Select fragments by
+// field and emit in table order for both reader and writer.
+fn cg_header(data: Slice[u8], tok: Slice[u32], edit pos: u32, edit dst: Slice[u8], edit n: u32) -> unit:
+	facets no_gc, fuel
+	let start=pos+1
+	for pass in 0..<2:
+		pos=start
+		if pass==0:
+			let reader=cg_put(edit dst:, edit n:, text: b"fn read_header(input: &mut Reader<'_>) -> Result<(Params, u8, u16), Kind> {\n")
+		else:
+			let writer=cg_put(edit dst:, edit n:, text: b"Ok((params, codes, instructions)) }\nfn write_header(params: &[Type], codes: u8, output: &mut Writer) -> usize {\n")
+		while data[cg_span(word: tok[pos]).at]==91:
+			let field=cg_span(word: tok[pos+1])
+			let wire=cg_span(word: tok[pos+2])
+			let name=data.tail(field.at).take(field.size)
+			pos+=4
+			if pass==0:
+				if (name.len==5 and name.eq_at(0, b"magic")):
+					let magic=cg_put(edit dst:, edit n:, text: b"if input.take(MAGIC.len()).map_err(|_| Kind::Header)? != MAGIC {\n                    return Err(Kind::Magic);\n                }\n")
+				else:
+					if (name.len==6 and name.eq_at(0, b"digest")):
+						let digest=cg_put(edit dst:, edit n:, text: b"if input.u64().map_err(|_| Kind::Header)? != DIGEST {\n                    return Err(Kind::Digest);\n                }\n")
+					else:
+						let bind=cg_put(edit dst:, edit n:, text: b"let ")
+						let ident=cg_put(edit dst:, edit n:, text: name)
+						let input=cg_put(edit dst:, edit n:, text: b" = input.")
+						let kind=cg_put(edit dst:, edit n:, text: data.tail(wire.at).take(wire.size))
+						let call=cg_put(edit dst:, edit n:, text: b"()")
+						if not (name.len==6 and name.eq_at(0, b"params")): let err=cg_put(edit dst:, edit n:, text: b".map_err(|_| Kind::Header)")
+						let close=cg_put(edit dst:, edit n:, text: b"?;\n")
+			else:
+				if (name.len==5 and name.eq_at(0, b"magic")): let a=cg_put(edit dst:, edit n:, text: b"output.0.extend_from_slice(MAGIC);\n")
+				if (name.len==6 and name.eq_at(0, b"digest")): let b=cg_put(edit dst:, edit n:, text: b"output.u64(DIGEST);\n")
+				if (name.len==6 and name.eq_at(0, b"params")): let c=cg_put(edit dst:, edit n:, text: b"output.types8(params);\n")
+				if (name.len==5 and name.eq_at(0, b"codes")): let d=cg_put(edit dst:, edit n:, text: b"output.u8(codes);\n")
+				if (name.len==12 and name.eq_at(0, b"instructions")): let e=cg_put(edit dst:, edit n:, text: b"let count_at = output.0.len(); output.u16(0);\n")
+	let end=cg_put(edit dst:, edit n:, text: b"count_at }\n")
+	pos+=1
+
+// Pass 0 declares Rust types, 1 reads, 2 binds operands and 3 writes.
+fn cg_operand(pass: u32, tuple: bool, name, wire: Slice[u8], edit dst: Slice[u8], edit n: u32) -> unit:
+	facets no_gc, fuel
+	if pass<2 and not tuple:
+		let label=cg_put(edit dst:, edit n:, text: name)
+		let colon=cg_put(edit dst:, edit n:, text: b": ")
+	let custom=(wire.len==7 and wire.eq_at(0, b"Compare")) or (wire.len==4 and wire.eq_at(0, b"Type"))
+	if pass==0:
+		if (wire.len==7 and wire.eq_at(0, b"fields8")):
+			let fields=cg_put(edit dst:, edit n:, text: b"Fields<'a>")
+			return
+		if (wire.len==6 and wire.eq_at(0, b"text16")):
+			let string=cg_put(edit dst:, edit n:, text: b"&'a str")
+			return
+		let ty=cg_put(edit dst:, edit n:, text: wire)
+	if pass==1:
+		if custom:
+			let ty=cg_put(edit dst:, edit n:, text: wire)
+			let read=cg_put(edit dst:, edit n:, text: b"::read(input)?")
+		else:
+			let input=cg_put(edit dst:, edit n:, text: b"input.")
+			let ty=cg_put(edit dst:, edit n:, text: wire)
+			let call=cg_put(edit dst:, edit n:, text: b"()?")
+	if pass==2:
+		let binding=cg_put(edit dst:, edit n:, text: name)
+	if pass==3:
+		if custom:
+			let arg=cg_put(edit dst:, edit n:, text: name)
+			let write=cg_put(edit dst:, edit n:, text: b".write(output);\n")
+		else:
+			let output=cg_put(edit dst:, edit n:, text: b"output.")
+			let ty=cg_put(edit dst:, edit n:, text: wire)
+			let open=cg_put(edit dst:, edit n:, text: b"(")
+			let arg=cg_put(edit dst:, edit n:, text: name)
+			let close=cg_put(edit dst:, edit n:, text: b");\n")
+
+fn cg_args(data: Slice[u8], tok: Slice[u32], edit pos: u32, pass: u32, edit dst: Slice[u8], edit n: u32) -> unit:
+	facets no_gc, fuel
+	if data[cg_span(word: tok[pos]).at]==125: return
+	if data.eq_at(cg_span(word: tok[pos]).at, b"tuple"):
+		let wire=cg_span(word: tok[pos+2])
+		if pass!=3: let open=cg_put(edit dst:, edit n:, text: b"(")
+		let arg=cg_operand(pass:, tuple: true, name: b"arg", wire: data.tail(wire.at).take(wire.size), edit dst:, edit n:)
+		if pass!=3: let close=cg_put(edit dst:, edit n:, text: b")")
+		pos+=4
+		return
+	if pass!=3: let begin=cg_put(edit dst:, edit n:, text: b" { ")
+	pos+=2
+	let first=pos
+	while data[cg_span(word: tok[pos]).at]==91:
+		if pos!=first and pass!=3: let comma=cg_put(edit dst:, edit n:, text: b", ")
+		let field=cg_span(word: tok[pos+1])
+		let ty=cg_span(word: tok[pos+2])
+		let value=cg_operand(pass:, tuple: false, name: data.tail(field.at).take(field.size), wire: data.tail(ty.at).take(ty.size), edit dst:, edit n:)
+		pos+=4
+	pos+=1
+	if pass!=3: let end=cg_put(edit dst:, edit n:, text: b" }")
+
+fn cg_instructions(data: Slice[u8], tok: Slice[u32], start: u32, edit dst: Slice[u8], edit n: u32) -> unit:
+	facets no_gc, fuel
+	let header=cg_put(edit dst:, edit n:, text: b"#[derive(Clone, Copy, Debug, PartialEq, Eq)]\n        pub enum Instruction<'a> { ")
+	for pass in 0..<3:
+		if pass==1:
+			let reader=cg_put(edit dst:, edit n:, text: b" }\n        impl<'a> Instruction<'a> {\n            fn read(input: &mut Reader<'a>) -> Result<Self, Kind> {\n                Ok(match input.u8()? { ")
+		if pass==2:
+			let writer=cg_put(edit dst:, edit n:, text: b" _ => return Err(Kind::Encoding), })\n            }\n            fn write(self, output: &mut Writer) { match self { ")
+		var pos=start
+		while data[cg_span(word: tok[pos]).at]==123:
+			let number=cg_span(word: tok[pos+2])
+			let name=cg_span(word: tok[pos+4])
+			let tag=data.tail(number.at).take(number.size)
+			if pass==1:
+				let value=cg_put(edit dst:, edit n:, text: tag)
+				let arrow=cg_put(edit dst:, edit n:, text: b" => ")
+			if pass!=0: let prefix=cg_put(edit dst:, edit n:, text: b"Self::")
+			let variant=cg_put(edit dst:, edit n:, text: data.tail(name.at).take(name.size))
+			pos+=5
+			let args=pos
+			let body=cg_args(data:, tok:, edit pos:, pass:, edit dst:, edit n:)
+			if pass==2:
+				let begin=cg_put(edit dst:, edit n:, text: b" => { output.u8(")
+				let value=cg_put(edit dst:, edit n:, text: tag)
+				let close=cg_put(edit dst:, edit n:, text: b"); ")
+				pos=args
+				let encode=cg_args(data:, tok:, edit pos:, pass: 3, edit dst:, edit n:)
+				let brace=cg_put(edit dst:, edit n:, text: b" }")
+			let comma=cg_put(edit dst:, edit n:, text: b",\n")
+			pos+=1
+	let end=cg_put(edit dst:, edit n:, text: b" } }\n        }\n")
+
+// Consume only validated input. The first header field follows the object
+// opener, the magic key and value, the header key and the array opener.
+fn cg_render(data: Slice[u8], tok: Slice[u32], edit dst: Slice[u8], edit n: u32) -> unit:
+	facets no_gc, fuel
+	var pos: u32=5
+	while data[cg_span(word: tok[pos]).at]==91:
+		pos+=4
+	pos+=2
+	var order: FixedArray[u32,1024]=fixed_new()
+	let limits=cg_sorted(data:, tok:, edit pos:, nested: false, edit order: order.as_mut_slice())
+	for i in 0..<limits:
+		let field=cg_span(word: tok[order[i]])
+		let count=cg_span(word: tok[order[i]+1])
+		let prefix=cg_put(edit dst:, edit n:, text: b"pub const MAX_")
+		for j in 0..<field.size:
+			var c=data[field.at+j]
+			if c>=97 and c<=122: c-=32
+			if n<dst.len: dst[n]=c
+			n+=1
+		let ty=cg_put(edit dst:, edit n:, text: b": usize = ")
+		let value=cg_put(edit dst:, edit n:, text: data.tail(count.at).take(count.size))
+		let end=cg_put(edit dst:, edit n:, text: b";\n")
+	while data[cg_span(word: tok[pos]).at]!=125:
+		pos+=1
+	pos+=2
+	let enums=cg_sorted(data:, tok:, edit pos:, nested: true, edit order: order.as_mut_slice())
+	for i in 0..<enums:
+		let group=cg_enum(data:, tok:, key: order[i], edit dst:, edit n:)
+	var header: u32=4
+	let layout=cg_header(data:, tok:, edit pos: header, edit dst:, edit n:)
+	let code=cg_instructions(data:, tok:, start: pos+2, edit dst:, edit n:)
+
+// Index a closed object by the table's field order. Collect spans only,
+// leaving the full value checks to op_schema_source. Identifiers and
+// scalar names in this format contain no escapes or embedded quotes.
+fn cg_member(data: Slice[u8], edit p: u32) -> bool:
+	facets no_gc, fuel
+	var depth: u32=0
+	var quoted=false
+	let start=p
+	while p<data.len:
+		let c=data[p]
+		if c==34: quoted=not quoted
+		if not quoted:
+			if depth==0 and (c==44 or c==125): return p>start
+			if c==123 or c==91: depth+=1
+			if c==125 or c==93:
+				if depth==0: return false
+				depth-=1
+		p+=1
+	return false
+
+fn cg_index(data, keys: Slice[u8], edit p: u32, edit spans: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if not op_try(data:, edit p:, token: b"{"): return false
+	for i in 0..<spans.len:
+		spans[i]=0
+	while p<data.len:
+		let start=op_skip(data:, start: p)
+		let k=op_id(data:, edit p:)
+		if k==0: return false
+		var offset: u32=0
+		var field: u32=0
+		while offset<keys.len:
+			let first=offset
+			while keys[offset]!=44:
+				offset+=1
+			var matches=offset-first==k
+			if matches:
+				for j in 0..<k:
+					if keys[first+j]!=data[start+1+j]: matches=false
+			if matches: break
+			offset+=1
+			field+=1
+		if offset==keys.len: return false
+		if not op_try(data:, edit p:, token: b":"): return false
+		let value=op_skip(data:, start: p)
+		p=value
+		if not cg_member(data:, edit p:): return false
+		spans[field*2]=start
+		spans[field*2+1]=value|(p<<16)
+		if op_try(data:, edit p:, token: b"}"): return true
+		if not op_try(data:, edit p:, token: b","): return false
+	return false
+
+fn cg_object(data, keys: Slice[u8], edit p: u32, edit dst: Slice[u8], edit n: u32) -> bool:
+	facets no_gc, fuel
+	var spans: FixedArray[u32,18]=fixed_new()
+	if not cg_index(data:, keys:, edit p:, edit spans: spans.as_mut_slice()): return false
+	let open=cg_put(edit dst:, edit n:, text: b"{")
+	var comma=false
+	for i in 0..<9:
+		let start=spans[2*i]
+		if start==0: continue
+		if comma: let sep=cg_put(edit dst:, edit n:, text: b",")
+		let end=spans[2*i+1]>>16
+		let body=cg_put(edit dst:, edit n:, text: data.tail(start).take(end-start))
+		comma=true
+	let close=cg_put(edit dst:, edit n:, text: b"}")
+	return true
+
+fn cg_order(data: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var spans: FixedArray[u32,14]=fixed_new()
+	var p: u32=0
+	if not cg_index(data:, keys: b"magic,header,limits,scalars,enums,instructions,retired_instruction_tags,", edit p:, edit spans: spans.as_mut_slice()): return 0
+	if op_skip(data:, start: p)!=data.len: return 0
+	var n: u32=0
+	let open=cg_put(edit dst:, edit n:, text: b"{")
+	for i in 0..<7:
+		let start=spans[2*i]
+		if start==0: return 0
+		if i!=0: let sep=cg_put(edit dst:, edit n:, text: b",")
+		let value=spans[2*i+1]&65535
+		let end=spans[2*i+1]>>16
+		let key=cg_put(edit dst:, edit n:, text: data.tail(start).take(value-start))
+		p=value
+		if i==3:
+			if not cg_object(data:, keys: b"u8,u16,u32,u64,i64,bool,text16,types8,fields8,", edit p:, edit dst:, edit n:): return 0
+		else:
+			if i==5:
+				if not op_try(data:, edit p:, token: b"["): return 0
+				let array=cg_put(edit dst:, edit n:, text: b"[")
+				while p<end:
+					if not cg_object(data:, keys: b"tag,name,tuple,fields,", edit p:, edit dst:, edit n:): return 0
+					if op_try(data:, edit p:, token: b"]"): break
+					if not op_try(data:, edit p:, token: b","): return 0
+					let comma=cg_put(edit dst:, edit n:, text: b",")
+				let done=cg_put(edit dst:, edit n:, text: b"]")
+			else:
+				let body=cg_put(edit dst:, edit n:, text: data.tail(value).take(end-value))
+				p=end
+		if op_skip(data:, start: p)!=end: return 0
+	let close=cg_put(edit dst:, edit n:, text: b"}")
+	return n
+
+pub fn op_codegen(raw: Slice[u8], edit constants: Slice[u8], edit abi: Slice[u8], edit dst: Slice[u8], edit lengths: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	certify no_alloc
+	if lengths.len<3 or raw.len>8192: return false
+	var ordered: FixedArray[u8,8192]=fixed_new()
+	let size=cg_order(data: raw, edit dst: ordered.as_mut_slice())
+	if size==0: return false
+	let data=ordered.as_slice().take(size)
+	var parts: FixedArray[u32,2]=fixed_new()
+	if not op_schema_source(raw:, data:, edit dst: constants, edit abi:, edit lengths: parts.as_mut_slice()): return false
+	// Each token costs at least one of the 8192 input bytes. Each map
+	// key and its value take at least eight bytes at the outer level.
+	// There are only 256 distinct tags per inner enum.
+	var tok: FixedArray[u32,8192]=fixed_new()
+	let index=cg_tokens(data:, edit tok: tok.as_mut_slice())
+	var n: u32=0
+	// Reuse the decimal digest already emitted in the first K constant.
+	let digest=cg_put(edit dst:, edit n:, text: b"pub const DIGEST: u64 = ")
+	var offset: u32=0
+	while constants[offset]!=61:
+		offset+=1
+	offset+=1
+	while constants[offset]!=10:
+		if n<dst.len: dst[n]=constants[offset]
+		n+=1
+		offset+=1
+	let magic=cg_put(edit dst:, edit n:, text: b";\nconst MAGIC: &[u8] = &[")
+	let text=cg_span(word: tok[2])
+	var digits: FixedArray[u8,4]=fixed_new()
+	for i in 0..<text.size:
+		if i!=0: let comma=cg_put(edit dst:, edit n:, text: b", ")
+		var width: u32=0
+		let byte=op_emit(edit dst: digits.as_mut_slice(), edit pos: width, name: b"", value: as_u64(data[text.at+i]))
+		let decimal=cg_put(edit dst:, edit n:, text: digits.as_slice().take(width-1))
+	let suffix=cg_put(edit dst:, edit n:, text: b"];\n")
+	let code=cg_render(data:, tok: tok.as_slice(), edit dst:, edit n:)
+	if n>dst.len: return false
+	lengths[0]=parts[0]
+	lengths[1]=parts[1]
+	lengths[2]=n
+	return true
