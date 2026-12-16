@@ -6,15 +6,15 @@
   "entry": "./check.sh",
   "commands": [],
   "base": {
-    "vendor/base/fields.lsrk": "006",
-    "vendor/base/json.lsrk": "006",
-    "vendor/base/libm/integral.lsrk": "006",
-    "vendor/base/number.lsrk": "006",
-    "vendor/base/radix.lsrk": "006",
-    "vendor/base/text.lsrk": "006",
-    "vendor/engine/stdlib/vendor/base/text.lsrk": "006",
-    "vendor/num/vendor/base/006/text.lsrk": "006",
-    "vendor/route/vendor/base/text.lsrk": "006"
+    "vendor/base/fields.lsrk": "007",
+    "vendor/base/json.lsrk": "007",
+    "vendor/base/libm/integral.lsrk": "007",
+    "vendor/base/number.lsrk": "007",
+    "vendor/base/radix.lsrk": "007",
+    "vendor/base/text.lsrk": "007",
+    "vendor/engine/stdlib/vendor/base/text.lsrk": "007",
+    "vendor/num/vendor/base/006/text.lsrk": "007",
+    "vendor/route/vendor/base/text.lsrk": "007"
   },
   "inventory": {
     "inventory.tsv": "000579df0dcd11a57ef5f3799ec798b761292d3031317375aba187761621d9ce",
@@ -1187,6 +1187,9 @@
       "(cd $WORK/schema_probe && $LASER build import_rows.lsrk --target=wasm32 --release --lean -o schema.wasm)",
       "(cd $WORK/schema_probe && node ./oracle/wasm.js schema.wasm)"
     ],
+    "inputs": {
+      "shared.lsrk": "8e94807c58c8192811cf95c046b166eae329db2149f2319bad72dc5d7ff6051a"
+    },
     "wasm": 40,
     "records": 40,
     "fields": 153,
@@ -1238,6 +1241,50 @@
       "CtVarFact",
       "CtFactEnv",
       "CtWork"
+    ]
+  },
+  "service_imports": {
+    "commands": [
+      "(cd $WORK/service_probe && $LASER test import_rows.lsrk --json --native-timeout-ms 3600000)",
+      "(cd $WORK/service_probe && $LASER build import_rows.lsrk --release --lean --static-lib libschema.a)",
+      "(cd $WORK/service_probe && $LASER build import_rows.lsrk --target=wasm32 --release --lean -o schema.wasm)",
+      "(cd $WORK/service_probe && node ./oracle/wasm.js schema.wasm)"
+    ],
+    "inputs": {
+      "shared/checked.lsrk": "468be759d1619780d1adbc250becaf58a59834749ae2bfe858c6fa7165872845",
+      "shared/checked_shapes.lsrk": "c1e883d66530591cdc0f8596bb098a8f7a5ea3c9e0256f708778217967e7836f",
+      "shared/hole_store.lsrk": "f69b704d03142bffbe5cdab13d7c969b13a484dfca4115649cca35e44186c74f",
+      "shared/inferred.lsrk": "2f0f571a7116bdd9c57651b766791ec62c4e3848bcf25b55840ba8229ad114fb",
+      "shared/lexical.lsrk": "801a08915bdf96c2efe6d819fd2177ee00d7bc12de39e4b4e03ee72dbbac44a8",
+      "shared/refusals.lsrk": "f8c6ee132cea6f33bc320cd00dfa1976c107a7b335d6497119cb64ab60eaa0d1",
+      "shared/signatures.lsrk": "9387cca40134d3efe684410a87f783ddbc3f41c38512cbaec5e7d7abb4bcb0d0",
+      "shared/ternaries.lsrk": "9176ff0c479501861fad90010ab7e9fccf712fa065c6d26ba11b8d24e68cca6d",
+      "shared/type_rows.lsrk": "e0007874e22a06b301b667f7ebe6e12f5d4f511d2e6060cf1a054020f6468815"
+    },
+    "wasm": 13,
+    "records": 13,
+    "fields": 84,
+    "consumers": 2,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 13,
+    "names": [
+      "CtFileLease",
+      "CtCheckedExpr",
+      "CtRefusalSite",
+      "CtCheckedShape",
+      "CtCheckedField",
+      "CtHoleEntry",
+      "CtInferred",
+      "CtResolution",
+      "CtRefusalRow",
+      "CtSignature",
+      "CtVariantFields",
+      "CtTernaryEntry",
+      "CtTypeRow"
     ]
   },
   "reference": {
@@ -2508,74 +2555,114 @@
       "passed": true,
       "script": "02461ec92d76da414c836d9c76d6bcc1f812c3d97ee9ab593bb288850841c9d3",
       "coverage": "1735964582aaef6a0d6b50a4700dfd93b46fd629963773acc5dad95eea0a07a9",
-      "evidence": "bcd68742417b57a3621fd59646ebcc4bd3585e9a5750cbefd99609bf889c088a"
+      "evidence": "edcd8033b50ffaaf74691e564b949b15dbfa4d9245e6e7ecb47d23ecba6db2fa"
     },
     "events": {
       "passed": true,
       "script": "fa394f3e9e322e9b0f02a3d4fd2a996016c855097423201311fd31b9990b80c1",
       "coverage": "90efda12cceca9c46b6285a824192a8a0dcf2594bbf765e64f56fb5ecc66b062",
-      "evidence": "7f4b9006ebace7ca2b716bc4bfe0732e5e10ddf46ca311e1ab02a7926dd6b7dd"
+      "evidence": "ef581dd3e2559e4aa33997e21a989daadf3a107b5dce267d3e4bbe706758fe07"
     },
     "routes": {
       "passed": true,
       "script": "c45ed9633b6421a58c4d4a90aca4014fd6a33ab48e9ab9d4240d451a9619f750",
       "coverage": "3cf500de5caa61f11a5a4658e1f7b493e2ecc2323c83fdbbcad4f4b85c6af85f",
-      "evidence": "536bf0b692539b90c36e08892e09ec7c56626982f484b305ee4fbc57370b561d"
+      "evidence": "a7cbb904c6dba5cccad1b774cfa7e6d4050348ee80eca0cd94d2a07e415768e9"
     },
     "collections": {
       "passed": true,
       "script": "ff20adb0ff3d94a88adf36fd2d5dc1496e82da19a69f21aad8111cd2e50b1f41",
       "coverage": "7cc08cb6e8f6d28cc6a91b3d5475ff7d250657a02dac98499a28631bfa4aab08",
-      "evidence": "3012e451e06365221808bedec5872eb75b9b197a17e4453a6a3ecfb0aa323f45"
+      "evidence": "a412fd8c21dce2705f0c19594a3db89a5d841b066c874b3d20d8197cb8b466fb"
     },
     "data": {
       "passed": true,
       "script": "12d2ec120945c08695e6c3480e5a95863b70f9cc588b4973e76de978e5a82386",
       "coverage": "9496c5b89515ee24a91f35e36136de80584d251ccfb825b4703fa692cc9f29ee",
-      "evidence": "360aedbe77ba6e99f884b8cc2cb24f0924a4484a080bf070d758712f66fd0b2e"
+      "evidence": "afa9db485512090af04a21e17e06d759e9d846af8f99ed140969f1eba010694e"
     },
     "checks": {
       "passed": true,
       "script": "caaff2390f49b3a05171c0a9b097f35bdb2856c84d725f33fec64b09e9119d25",
       "coverage": "68958923a125fad47ef86eeb5adc7ca58962203486870e6a4b10bc38a4d7dbbd",
-      "evidence": "46f94af1dc07d2f8f0e4f527f5fa58733c61b7eca834655d9808f1148c9a8a42"
+      "evidence": "c3d3187069feed814c65ea4cc9e16844df0f6b0fa03c4e4495777fb3ca2586ed"
     },
     "calls": {
       "passed": true,
       "script": "d4f7c7577374f825de4b986a12aeed12413d77bf0f23f9133680f13f087e895b",
       "coverage": "286900e0f2e1629dab91112af944179937e927aa43b251aa07e83b380d269a35",
-      "evidence": "97b90832003b77e100297024cdba0aa196a22f739b6f2609ef39ed8b716e4d7a"
+      "evidence": "4b23e46cca84ea1a7321edb3c6ef5191d55ce75e5f8c6d515227fea7f61432bd"
     },
     "patterns": {
       "passed": true,
       "script": "3b9747d0eee73b4874bc65221aef62bf704e2be143095f97edb96d9558ce0d22",
       "coverage": "ef8118189a56a63a7a5cc35733710f9679e5bbe7ee64b597f7fea046ba233a9b",
-      "evidence": "34e0ad84495bedab8e1c451712844c0b2aee38427e93d4fab45dd25088f84db1"
+      "evidence": "769667a227447223aab946ca2ce2ea6be4592e64c94cf4d479bcee2032474f27"
     },
     "components": {
       "passed": true,
       "script": "d44adab743bdb3d1b7fd954eba56b00c73f8b2b2f6baa92b9dc8fbacb6a690d1",
       "coverage": "c5f0ea95932e2ea51860db84afb9c2d19dc749418dce2ae847f415ac5fe46be0",
-      "evidence": "aca5457b206e0e448acce0aff6869f95c8d5e2b997ea82d527d1cf14545a3c4c"
+      "evidence": "9b45524ac68d3e8dee53f47394d98f9b623416d6e0770deca7931ab27cd4941d"
     },
     "facts": {
       "passed": true,
       "script": "6dadf94bf2b453be8d3ee16042ef5ee016c5ce303bdf78bd56546dd654ca9d86",
       "coverage": "4a1c8b50524eecb428e0f91677fbe6d67fd2588154f4d3244bd69687ea7ba5c9",
-      "evidence": "9e3b6654132dcfe9e49a391e3130773853640a888fea28c9399b4c56281b0082"
+      "evidence": "4df9234403ae94eea3cc26ab7119894bcf88db1278bdddbba9995a33c68bf845"
     },
     "holes": {
       "passed": true,
       "script": "7aecc86785f55b078cdb23d9c043032b0709ef4d9eca0b2d65ede44f5b74bd71",
       "coverage": "71f522094fef4cbeec3062c14cb475dd9262e9bb221a692bc3d01e29d541ed73",
-      "evidence": "519aa1a05c02447c5d407d1a346cb87546e88384fc3ca4d27ae4404f24574892"
+      "evidence": "92f4f531bf9c7684a67e1a1f0b006424cb67c5d667dd8af8e391b14a845071d9"
     },
     "driver": {
       "passed": true,
       "script": "056d3c9b720ccdbe4d6226e43199e1057556af923335a47c1ecf820df937b712",
       "coverage": "b68fe6be022b8dcf76ff236cc33adea940d5544647996b978a295e5578d1858a",
-      "evidence": "f0d3affe257abe380f3c28ba4e3f0deb990475a48e33a7649be949292ab27f8d"
+      "evidence": "5726e2a2f55a9ab6269194c77e26a95a4d8d364b3c6b15b20b562f168b9b9934"
     }
+  },
+  "input_audit": {
+    "commands": [
+      "(cd . && python3 -u oracle/input_audit.py --verify)"
+    ],
+    "results": {
+      "roster": [
+        "roster",
+        23,
+        19,
+        4,
+        0,
+        "28316de5a533ad417226243d3f864d353d6a4dd185d4cda633c376ca1b28d1d8"
+      ],
+      "route_loan": [
+        "route_loan",
+        40,
+        31,
+        5,
+        4,
+        "0e2b03a4d095eddb8736e02e3d26b5cc86e87faeec52ba1539019cccaa861236"
+      ],
+      "branches": [
+        "branches",
+        40,
+        40,
+        0,
+        0,
+        "1b8eff70a24a6a08b05d8add47b02468dba1aa63acc17dd0e93dc5cf6111591b"
+      ],
+      "expansion": [
+        "expansion",
+        40,
+        37,
+        1,
+        2,
+        "b0d2918b9af2295ea1d6bf4c0f6e8c8da3059d1e613ff1a5566c015268099a79"
+      ]
+    },
+    "manifest_sha256": "deddb6ba1ee9eb5eff23cdbe8c5b5b3912248321c8f42a23358c50ccac00f420"
   },
   "rust_inputs": {
     "contract/types/src/url.rs": "0f698a007d0c0ba97b69609fd9a5d79229121b61c7554bc38a60b23769c1b7a9",
