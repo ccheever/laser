@@ -22,3 +22,11 @@ and results expire at the end of the case.
 
 Rung 3 remains blocked. See BLOCKERS.md for the stock suite and REPORT.md
 for the differential and integration results.
+
+The audit requires a read-only source checkout. The fresh evidence
+path is `$CARGO_TARGET_DIR/runtime-cases/evidence.json`. When collecting
+this group, read that file in oracle/groups.py. Its current mtime
+check on the committed copy would report “no new evidence”. The group
+check preserves that copy. The three route invariants in the historical
+silent-results report are under the shared vendor/route directory,
+outside this group's sources and joins.

@@ -23,13 +23,14 @@ projection source are native-only.
 | --- | ---: | ---: | --- |
 | Lexical | 305 | 305 | Tokens and lexical diagnostics across the seven case modules |
 | Scene | 34 | 34 | One real revision, 32 seeded revisions and loan refusals |
-| Lookup | 236 | 236 | 202 preorder snapshots, 32 seeded snapshots and two boundary tests |
+| Preorder | 203 | 203 | 202 real forests in reverse storage order and a boundary test |
+| Lookup | 237 | 237 | 202 ordered snapshots, 32 seeded snapshots and three boundary tests |
 | Cycles | 7 | 7 | First recursive site and exact diagnostic text or success |
 | Projection | 25 | 23 | Device declarations serialized to JSON and two producer tests |
 | Selection | 28 | 28 | Base table and guard document to exact sealed XST bytes |
 | Engine | 168 | 168 | 78 boots, 13 resizes, 63 dispatches, five actions, seven root names, a drain and a refusal test |
 | Driver | 1 | 1 | Text stage transitions and refusal after each prefix |
-| Total | 804 | 802 | Optimized native, ASan/UBSan and Pilot all agree |
+| Total | 1,008 | 1,006 | Optimized native, ASan/UBSan and Pilot all agree |
 
 ## Ownership and remaining work
 
@@ -55,8 +56,10 @@ K quantizes constraints, selects names, maps view IDs, chooses delivery
 results and decides if draining is available. Typed Rust rows provide
 the live target, committed values and actual command list. Rust still
 executes handlers, maintains session state and computes layout.
-Likewise K reads ordered test IDs and first text from style rows, while
-Rust walks the tree. The scene query follows region links on a borrowed
+K walks the style tree with a local arena stack. Rust resolves wire
+IDs into storage indices and packs the typed properties of the rows
+in the order K requests. K then returns the matching IDs and the first
+text span. The scene query follows region links on a borrowed
 revision. It is replay-only. A Rust result used to supply a producer
 completion gives no evidence for the implementation of that producer.
 The full suite therefore cannot confer production ownership here.
@@ -79,16 +82,47 @@ and 140,519 invalid keys. These counts concern the local key reader
 only. There is no new parser here. Upstream parser coverage belongs
 to the syntax provider.
 
+The second generator compared one million forests. It recorded
+808,198 complete traversals and 191,802 short buffers. Separate cases
+exercise a chain of depth 100,000 and a row of 100,000 roots. A child
+reference can be unresolved, which skips that edge. Out-of-bounds
+offsets, short slices and a cycle exceeding the node count are
+refusals. The K tests cover these cases, including a malformed edge
+range with no output capacity. They also check exact text limits and
+the ordering of UTF-8, length, missing-key and output refusals. Heap
+exhaustion during an arena push was not induced.
+
 The mutation runner used seed 1, two workers and a maximum of 40 changes
 per file. It checked the committed answers first on Wasm and then on
 all three K arms for survivors. The receipts include hashes of the
-staged modules, tests, runner and compiler pin. All 40 lookup changes,
+staged modules, tests, runner and compiler pin. All 40 preorder and 40 lookup changes,
 39 of 40 scene changes and 21 of 28 driver changes failed. See
-mutation-survivors.tsv for the eight equivalent changes. The controls
-also return a binding error before each observed native K call in turn
-and require a failing Rust assertion or unwrap. This tests omission.
-It cannot rule out every possible adapter that calls K and discards
-its result.
+mutation-survivors.tsv for the eight equivalent changes. The unchanged driver and
+scene receipts retain the compiler they ran under. A fresh sweep only
+runs on a changed digest. The runner includes the joined K sources,
+vectors embedded in tests, mutation command and executable test scripts.
+
+## Runtime controls
+
+The first control returns an error before each observed native binding
+in turn, including those from sibling groups. The test must report a
+contract violation. Separately, the challenge build discovers the K
+call sites installed by this group and changes a successful result at
+each one. Only the control build contains the stock Rust alternative.
+The normal call must expose the defect. The alternative calls K, discards
+the result and executes the original Rust function body. It must fail
+that same defect-detection check. This gives a distinct witness for
+each of the action, slot and derive uses of the same name query.
+
+The first run found a real weakness in the controls. A bad
+ce_dev_style_snapshot_map_back result did not break the original
+assertions. On node dispatch failure the Rust runner retried the
+event by test ID. The same applied to ce_dispatch_node_event.
+The revised check compares the runner records before this recovery.
+Both changed results altered 63 records each. For both, the stock
+substitution restored all 666 observations. The other nine changes
+failed original Rust tests directly. These controls are limited to
+the eleven local call sites and the bindings the tests reached.
 
 ## Timing and memory
 
@@ -98,8 +132,8 @@ is no per-query heap allocation. These are payload sizes, excluding
 ABI frames, compiler temporaries, the Rust runner and revision setup.
 The timing includes the generated boundary and identical result checks.
 One warm-up pair precedes seven alternating pairs of one million calls
-each. Median elapsed time was 3,463,709 ns for optimized Rust and
-3,931,125 ns for K, about 13.5% slower on this host. Raw measurements
+each. Median elapsed time was 2,931,917 ns for optimized Rust and
+3,655,292 ns for K, about 24.7% slower on this host. Raw measurements
 are in oracle/bench.csv. This small query gives no whole-CLI timing or
 memory estimate. The adapter materializes preorder and name vectors on
 each call, which would be costly on large trees.

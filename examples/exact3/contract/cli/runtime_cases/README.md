@@ -26,7 +26,7 @@ producer until the last query returns.
 | behavior::exact_runner, conditional_description_uses_the_runner_region_links | cli_runtime_scene | Revision lends ordered nodes and child IDs, K selects the second detail and reads its geometry |
 | behavior::conditional_attribute_selection | cli_runtime_selection | Map supplies the base XST and selection document, K publishes the sealed bytes |
 | behavior::duo_lab | cli_tests_json, cli_runtime_device | K handles tokens, device steps and JSON, Rust checks hosts and step counts |
-| it::calls, it::calls::values, it::fns | cli_compile_begin, cli_compile_resume, cli_runtime_lookup | Compiler owns plan or errors, runner owns successive snapshots, replay selects properties and actions |
+| it::calls, it::calls::values, it::fns | cli_compile_begin, cli_compile_resume, cli_runtime_preorder, cli_runtime_lookup | Compiler owns plan or errors, runner owns successive snapshots, replay selects properties and actions |
 | it::function_graph | ct_checks_cycles | Type checker owns traversal and first cycle on a borrowed declaration graph |
 
 ## Support surface
@@ -65,7 +65,7 @@ entry point. Re-exported foreign items retain their producer's ABI.
 | ViewId, Frame, SortedMap, Kernel, NodeRef | u32 ID, frame row, ordered pairs, tree lease, node loan | Snapshot |
 | Offer::{MAX_CONTENT,definite}, width, height | Layout offer | Caller lends two f32 values |
 | TestKernel::{with_monospace,new,from_tree}, tree, roots, export | Tree setup and inspection | Kernel owns tree and frame cache |
-| node, node_by_key, resolve_id, find_by_test_id, find_first_by_test_id, find_by_id | cli_runtime_lookup and ID queries | Kernel lends node and property rows |
+| node, node_by_key, resolve_id, find_by_test_id, find_first_by_test_id, find_by_id | cli_runtime_preorder, cli_runtime_lookup and ID queries | Kernel lends node and property rows |
 | select_choices, select_chosen | Selection query | Style tree |
 | env, set_env, set_segments, set_root_font_size, set_display_scale, set_bold_text, bold_text, compute_layout | Environment and layout requests | Kernel owns environment, bold flag and frames |
 | TestNodeRef::{frame,key,id,node_type,parent,is_root,props,style}, children, child_nodes | Snapshot rows and edges | Kernel retains tree through final read |
@@ -83,14 +83,18 @@ reference checkout intact.
 
 | Command | Result |
 | --- | --- |
-| `./check.sh build` | Build the ten native libraries with Lean from K sources alone |
+| `./check.sh build` | Build the eleven native libraries with Lean from K sources alone |
 | `./check.sh replay` | Replay committed vectors on all three arms and run the exported Wasm cases |
-| `./check.sh differential` | Also regenerate and compare the Rust trace, tokens and seeds, run the lookup generator and verify mutation receipts |
-| `./check.sh` | Also run the original suites, compare traces and exercise individual missing-binding controls |
+| `./check.sh differential` | Also regenerate and compare the Rust trace, tokens and seeds, run both million-input generators and verify mutation receipts |
+| `./check.sh` | Also run the original suites, compare traces and exercise missing-binding and stock-answer controls |
 | `./check.sh bench` | Repeat seven paired million-query batches over the same eight-node scene |
-| `./check.sh capture` | Replace the Rust trace and compressed token vectors when intentionally refreshing the pin |
+| `./check.sh capture` | Stage a new Rust trace and compressed token vectors under the work directory |
 
-The default check writes evidence.json. It refuses a new failing test,
+The default check writes `$CARGO_TARGET_DIR/runtime-cases/evidence.json`.
+The tracked copy records the audited run. The check keeps all new
+output in scratch, including bench.csv, capture data and refreshed
+receipts under sweep/oracle. The build and replay modes work with
+RUST_TREE unset. The default check refuses a new failing test,
 target or changed abort and records the stock suite errors even when
 the two failure sets agree. A green comparison alone gives no rung 3
 credit. Stock and adapted logs and recovery output stay under the work
@@ -98,14 +102,19 @@ directory.
 
 ## Scope and ownership
 
-The local K files total 62 lines. The harness has 1,200 lines including
+The local K files total 92 lines. The harness has 1,410 lines including
 check.sh, the Rust capture and generators, orchestration, replay K and
-Wasm runner. The scratch adapter has 270 more lines under oracle/adapter.
+Wasm runner. The scratch adapter has 416 more lines under oracle/adapter.
 These counts exclude data files, generated bindings, vendor and the
 other groups’ existing adapters. Scaffolding and dependencies receive
 no source credit.
 
-Rust pins the plan and revision and lends ordered rows for each query.
+Rust pins the plan and revision and lends typed rows for each query.
+The host translates wire IDs into storage ordinals. K owns an arena
+stack for the tree walk, follows ordered links, skips missing entries
+and fills the visit order. A capacity failure returns -1, malformed
+links return -2 and a failed arena push returns -3. Popping the local
+stack and leaving the call releases all traversal state.
 K selects the next text pass and checks terminal or refused requests.
 K resolves the scene's first two-child node and looks up the second
 child by ID. The test-ID query returns an ordered list and the first
@@ -115,3 +124,19 @@ from typed Rust strings. A failed call discards its entire output.
 K keeps no cross-case handles. The caller releases storage when the
 assertions complete. Full compilation and runner evaluation still
 require Rust. See [the integration notes](NOTES.md).
+
+
+## Audit controls
+
+The main adapter contains only replacements. Once the suites finish,
+a separate control build wraps each local call site. A changed K answer
+must alter a Rust assertion or a pre-retry observation. Returning the
+original Rust body after that K call must mask the difference, which
+fails the altered-answer check. Controls for shared producer bindings
+exercise individual early returns. The integrated tests retain their
+original assertions.
+
+Scene words are opaque bits, including signed zeros. They undergo no
+floating-point arithmetic. Valid viewport samples compare exact binary32
+values. Invalid input dimensions and fonts are the engine provider's
+responsibility. The local queries produce no computed NaN values.

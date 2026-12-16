@@ -36,6 +36,30 @@ relaxed. A matching failure set counts as a comparison only.
 
 ## Friction
 
+### Audit controls and checkout portability
+
+The first altered-answer check stopped with
+`AssertionError: ignored altered K result map_back-ce_dev_style_snapshot_map_back`.
+Node dispatch has a test-ID fallback. Capturing changes before that
+retry detected both bad mappings and bad dispatch results. The
+correction is described in research.md.
+
+The lead's collector currently expects the tracked evidence file to
+change on each run. The steering instructions require the checkout
+to stay unchanged. New evidence therefore goes to the target directory.
+See NOTES.md for the collector path. The independent group check runs
+without the collector. The available host is macOS arm64. A Linux
+x86-64 host was unavailable for a second native run.
+
+### Traversal stack and loans
+
+The first boundary test named a slice of roots and later edited roots.
+The compiler returned `[LSR1003] aliasing conflict on roots: cannot
+acquire Exclusive access while Shared lock is active (Law 1)`. A
+separate empty test buffer keeps the mutable test rows independent.
+A shorter loan ending on the last use would allow reuse. The traversal
+itself uses an arena in K and holds no Rust stack between visits.
+
 ### Wasm stack customization on an imported arena
 
 The compiler refuses a custom stack when a module takes an arena loan.
