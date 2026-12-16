@@ -33,8 +33,8 @@ after warmup. Each pair orders the same 22 diagnostics from 673 bytes
 and checks the unique indices before timing. Each arm borrows 176
 bytes of initialized scratch without allocating. This excludes stack
 frames, path packing and reconstruction of Rust objects. The paired
-median K/Rust ratio was 0.520, with range 0.210 to 0.980. Median
-absolute deviation of a Rust repeat from its pair was 8.7 percent.
+median K/Rust ratio was 0.519, with range 0.283 to 0.568. Median
+absolute deviation of a Rust repeat from its pair was 12.7 percent.
 
 [inferred] The Rust comparator rebuilds five borrowed fields at each
 comparison and uses the standard unstable sort. K exits early and

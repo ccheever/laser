@@ -1,59 +1,61 @@
 # Preflight fixture report
 
-The four assigned test files contain 3,793 physical lines and 85 tests.
-All four are partial at rung 1. Zero files are at rungs 0, 2, 3 or 4.
-There is no full-file replay or replacement recommendation. Shipping
-Rust remains in place.
+All four assigned files are **partial at rung 2**. They contain 85 tests
+and 3,793 physical lines. No files are at rungs 0, 1, 3 or 4. No full-file
+replay or adoption is claimed. Retain shipping Rust.
 
-## Completed runs
+## Audit
 
-| Check | Result |
-| --- | --- |
-| Stock contract, selected unmodified tests | 84 passed, 1 failed |
-| Initial scratch adapter, same tests | 84 passed, same 1 failed |
-| Capture against unmodified Rust | 86 passed, same 1 failed, including two additional harness cases |
-| Initial adapter, exact-agent-mcp | 19 runtime tests passed, rustdoc failed |
-| Native optimized, checks forced with ASan and UBSan, Pilot | 495 passed per arm across component runs |
-| wasm32 via Node | 493 passed. The two turn tests did not finish the Wasm rerun. |
-| kmutate | 74 of 80 refused, six equivalent changes documented, zero timeouts |
-| ref-check | 337 LLP documents, 2,373 references, no errors |
-| Ordering benchmark | 15 pairs plus Rust control, 673 input bytes and 176 scratch bytes per arm |
+1. Laser 3214567e and rustc 1.100.1 ran the comparisons. No flagged lines or f32 arithmetic occur in this group.
+2. Full check, K-only check and benchmark used a macOS arm64 archive. The SHA-256 hashes of all 59 group files were unchanged. Linux x86-64 was unavailable here.
+3. With RUST_TREE unset and a separate output directory, all 495 tests passed on each of the three K arms and Wasm.
+4. All six probes rejected a stock answer without a K call and detected an individually corrupted K return. The probes share one stock build. Rung 3 remains blocked.
+5. The [four unique rows](coverage.csv) use newline counts. [Evidence](evidence.json) records the observed versions, commands and counts.
+6. One million comparisons per entry agreed for packed order, JSON and lexing. Refusal counts were 683,159, 375,019 and 674,310 respectively. Short storage precedes malformed input at each row.
+7. The changed order tests rejected 39 of 40 mutations, 33 at the fast stage. The unchanged turn sweep retained 35 of 40. No timeouts. The [ledger](mutation-survivors.tsv) explains all six equivalent edits.
 
-[Evidence](evidence.json) aggregates completed component runs.
-The [vectors](oracle/vectors.jsonl) have 1,196 observations including
-the 85 test names. The 495 K tests consist of 302 distinct lexical
-inputs, 82 manifests, 109 order and boundary cases and two callback
-tests. The [mutation ledger](mutation-survivors.tsv) explains every
-survivor. See [research](research.md) for limits of the timings.
+## Scope of passing comparisons
 
-## Failures and blockers
+Each arm ran 302 distinct lexer projections, 82 manifest serializations,
+109 order and boundary tests and two callback tests. The optimized,
+sanitized and Pilot entries completed. WebAssembly ran the same tests
+in Node. Lean approved 2,185 sites across the five native joins with
+1,231 residual checks. The four Wasm test builds recorded 1,932
+approved sites and 909 residual checks. These totals include shared
+modules in each build. The separate seeded native comparison also checks lexer
+payloads, token spans, invalid UTF-8 positions and refusal text.
+[Research](research.md) details the isolated ordering benchmark.
+The median K/Rust ratio across 15 pairs was 0.519 on 22 packed
+diagnostics with 176 scratch bytes per arm. This cannot establish
+performance equivalence to the shipping system.
 
-1. The targets group has only coverage.csv. K lacks cli_preflight,
-   saved web admission and package checking. The manifest, driver,
-   command and analysis producers are also missing. The adapter still
-   invokes Rust compilation, schema checks and lowering. The publisher
-   has a Rust filesystem host. The three-arm comparisons cover the
-   named projections only.
-2. Stock and the initial adapter both returned Cargo exit 101 for
-   miswiring::a_template_location_names_its_path. At miswiring.rs:617
-   the assertion called `Result::unwrap_err()` on an `Ok` plan. The
-   [failure output](oracle/stock-failure.log) matches after replacing
-   the thread number. The harness separately captured the five later
-   inputs. The original assertion remains in the suite.
-3. The dependent's rustdoc step reported `error[E0463]: can't find
-   crate for contract` at agent/mcp/src/dev_preflight.rs:10:5.
-   The check now supplies the generated dependency directory to rustdoc.
-   This repair and the revised adapter with a diagnostic limit still
-   require an integrated rerun.
-4. During that rerun multiple local programs stopped at process startup.
-   Laser, contract and exact-agent-mcp showed zero CPU time after five
-   minutes. A one-second sample of Laser found all 811 samples in
-   `_dyld_start`. The stalled lane jobs were stopped. Fresh
-   `laser --version` and `node --version` attempts timed out after
-   15 and 10 seconds respectively. npm run check produced no output
-   before being stopped. The separate Python reference check passed.
-   The full capture-to-adapter comparison, call markers, final native
-   turn build and Wasm turn run remain unverified together. Run
-   `./check.sh` once local program startup works again.
+## Integration and blockers
 
-No independent review was performed. The lane disallows reviewers.
+All 1,196 stock and adapted observations matched. The stock capture
+also matched the committed bytes. Each capture harness passed 86 tests
+including two supplemental cases, with the same single failure.
+
+The selected unmodified stock and adapted tests each passed 84 of 85.
+Both reported Cargo exit 101. In miswiring.rs at line 617,
+a_template_location_names_its_path calls unwrap_err on an Ok plan.
+The [panic output](oracle/stock-failure.log) matches after normalizing
+the thread number. The harness retains that assertion and exercises
+the five later inputs separately. The dependent exact-agent-mcp
+passed all 19 tests in each build. The doc-test step now passes.
+
+The targets group lacks cli_preflight, package selection and saved
+admission. The driver, command, manifest and analysis groups still lack
+their producers. Rust parses and lowers programs, ranks warnings,
+constructs plans and hosts filesystem operations. The scratch transport
+checks u32 lengths and cannot stream a larger store. See
+[blockers](BLOCKERS.md) and [integration notes](NOTES.md).
+Connect those producers and rerun the comparison before claiming replay.
+
+## Repository checks
+
+Three combined npm runs exceeded the 60-second limit. Two reported
+ETIMEDOUT during the budget self-tests and at the subsequent issue
+and reference steps. The third passed through issue format before
+timing out on references. Running the components separately passed
+the budget scan, all 22 self-tests, issue checks and 2,373 references
+in 337 LLP documents with zero errors or unchecked references.
