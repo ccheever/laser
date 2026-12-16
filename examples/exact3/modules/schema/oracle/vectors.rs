@@ -828,6 +828,22 @@ fn parser_cases() {
         "module:\n  view count-view:\n    prop number: int = 9223372036854775808\n",
         "module:\n  view count-view:\n    prop number: int = 9999999999999999999\n",
         "module:\n  view count-view:\n    prop number: int = 18446744073709551616\n",
+        "module:\n  value x: fo}o\n",
+        "module:\n  value x: int }\n",
+        "module:\n  present load(a: option<Row[ 2 ]> }, b: int) -> Row?\n",
+        "module:\n  value item: option<option<int?.[4]>[ 2 ]>\n",
+        "use { Item from \"local/a\"\ntype Row = { a: int }\nmodule:\n",
+        "use { Ite\n } from \"local/A\"\rmmodule\r\nmodule:\r\n",
+        "type Row = {\n  a: Row? [\n}\nmodule:\n",
+        "type Row = { a: option<=bytes> }\nmodule:\n",
+        "type Row = { a: int }=\nmodule:\n",
+        "use A, B from \"local/a\"\nmodule:\n  value x: A\n",
+        "use A, from \"local/a\"\nmodule:\n",
+        "module:\n  value v: int\u{0}\n",
+        "use . é from \"local/a\"\nmodule:\n",
+        "use . 01 from \"local/a\"\nmodule:\n",
+        "type X = { a: int[01] }\nmodule:\n",
+        "module:\n  async f(a: int[01]) -> string\n",
     ] { check_id(s,"local/x"); }
     let check=|s:&str| check_id(s,id);
     for input in audit_depth(){check(&input);}

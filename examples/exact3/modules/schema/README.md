@@ -37,30 +37,51 @@ return from each called K entry. Each test process gets a new directory
 for these markers. The check requires named calls from the public
 example, schema tests and receipts tests independently. The union must cover all
 75 ms_ entries. The three public lease operations have a separate sibling
-import test on all four arms and direct randomized binding checks. The driver removes each observed marker in turn and requires
-the gate to reject the incomplete set. It also runs two real controls.
-The original Rust example and a schema suite with the Rust export
-implementation restored must both fail the witness check.
+import test on all four arms and direct randomized binding checks.
+
+The marker gate removes each observed marker in turn. It also rejects
+the original Rust surface and a restored Rust export. A second gate
+challenges one K answer at a time, then checks the public surface and
+unmodified Rust suites for an observable change. For both TOML readers
+the challenge changes a letter in a successful package ID, preserving
+the schema shape. The control in oracle/hits.py installs the audit's
+aliased Rust decoder and checks that the changed ID no longer reaches
+the suite. A separate native build for each ABI entry calls K on a
+fresh Rust success, then tests both returning the changed result and
+substituting the original Rust bytes.
 
 The full run compares fifteen entry points on one million generated
-inputs each. The driver in `oracle/grammar.inc` uses a recorded seed
+inputs each. The driver in oracle/grammar.inc uses a recorded seed
 and prints the first mismatch, including the input. JSON reference
 functions in the scratch driver take in-memory bytes in place of file
 reads. The fixed vectors also exercise real filesystem behavior.
-See `AUDIT-RESPONSE.md` for the scope of these comparisons.
 
-The check tracks one deterministic kmutate sample per implementation
-file with a candidate, using seed 1. Following compiler update 6, the
-driver retains samples from 91ed8193 when the source, per-entry replay
-tests and file-specific boundary test match the recorded fingerprint.
-It reruns the changed files and every named mutation. See the rerun
-and reused lists under rung2.kmutate in evidence.json. The constant Unicode escape table
+The independent review populations add three million comparisons.
+oracle/review.inc generates the original Contract and TOML inputs.
+oracle/review-cases.hex stores one bit per generated comparison, in
+parse, module and protocol order, least significant bit first.
+Set bits mark historical differences. The driver hashes the exact
+input, verdict and Rust bytes for those indices and evaluates every
+case, including the unmarked cases. Successful TOML responses are
+materialized through K before comparing typed bytes.
+
+For the named faults oracle/mutants.py copies the changed definition
+and every caller on its path to the entry under private names. The
+native pass tries the committed vectors for each affected entry. A
+changed response selects a witness to run under laser test. Every fault
+must produce a separate failed test in a complete report. Private
+boundary faults run their corresponding K test directly.
+
+The independent kmutate sample uses seed 1 and three edits per changed
+core file. Previously measured samples keep their original compiler
+pins when their source, per-entry replay and boundary tests match.
+See rung2.kmutate in evidence.json. The constant Unicode escape table
 has no candidates. To repeat an individual sample use
-`./oracle/faults.sh apple.lsrk` from this directory. The runner first
-checks the full comparison on a clean copy and caches the successful
-baseline by inputs, sources and compiler contents. Each changed copy
-must fail a test, and the main driver checks this separately from the
-exit code. The independent sample and the named seeds are finite checks.
+./oracle/faults.sh apple.lsrk from this directory. The runner first
+checks an unchanged copy. The baseline cache key covers the joined K
+including vendors, test sources, vectors, compiler bytes and pin.
+A failed command without an individual test failure does not count.
+Both the generated populations and mutation samples are finite.
 
 ## Apple provider extension
 
@@ -110,10 +131,9 @@ field order and variant spellings. `rows.lsrk` validates loan framing.
 Callers must supply the typed shape for the selected function. Only entry
 points taking raw text accept untrusted syntax directly.
 
-Nine source rows have K implementations throughout. Three remain
-partial because Rust performs filesystem calls and host dispatch for
-local modules, Apple approvals and releases. See `coverage.csv` for
-the operations that remain in each row.
+Host filesystem calls and dispatch remain in Rust for local modules,
+Apple approvals and releases. See coverage.csv for the measured status
+and outstanding work in each row.
 
 `ms_materialize` takes a root tag and an already published K result.
 K uses the shared string and number readers, indexes the publication,
@@ -161,8 +181,11 @@ arena interface unavailable on Wasm. See `repro/plan_arena.lsrk`.
 
 The shared TOML reader produces an event tape and decoded text.
 K handles wide integer conversion, field types, defaults, enum maps,
-flattened fields, predicate payloads and source spans. K reconstructs
-syntax errors from the source and the reader's first error offset.
+flattened fields, predicate payloads and source spans. The shared
+formatter consumes the reader's error code, byte offset and width.
+Numeric conversion errors wait for the typed walk in sorted key order.
+The formatter in vendor/toml/diagnostic.lsrk is copied unchanged from
+base/toml. Snapshot 007 publishes the reader and position modules.
 The port implements the schema entry points. It does not expose general
 Contract or serde APIs. Wording and spans for untested malformed documents
 remain a risk. Host paths must be UTF-8. Mutation results cover a finite

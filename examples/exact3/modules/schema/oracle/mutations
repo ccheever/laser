@@ -174,7 +174,7 @@ protocol_schema_from_toml	if err[4]!=0 and err[1]!=7 and code!=62:	if err[4]!=0 
 parse_read	if depth>0 and kinds[depth-1]==6	if depth>0 and kinds[depth-1]==7
 parse_read	if old: opens[level]=pos+1	if old: opens[level]=pos
 parse_read	if cs_is_reserved(name):	if not cs_is_reserved(name):
-parse_read	a decimal number cannot have leading zeroes	a number has a leading zero
+test_ms_limit_parse_type	a decimal number cannot have leading zeroes	a number has a leading zero
 parse_read	if rt.kind==CS_ERROR:	if rt.kind==CS_ERROR and s[i]<128:
 parse_read	if i==s.len or s[i]!=44: break	if i==s.len or s[i]==44: break
 parse_read	if level==128: return ms_type_depth	if level==127: return ms_type_depth
@@ -183,7 +183,7 @@ valid_scheme	and c!=43 and c!=46 and c!=45	and c!=44 and c!=46 and c!=45
 valid_scheme	if v.len==0 or not ms_alpha(v[0]): return false	if v.len==0 or not ms_lower(v[0]): return false
 module_schema_from_toml	if tag==2 and value>4294967295: return 13	if tag==2 and value>=4294967295: return 13
 protocol_schema_from_toml	bits=f64_to_bits(half+half)	bits=f64_to_bits(half)
-module_schema_from_toml	if err[4]!=0 and kind>=16:	if err[4]!=0 and kind>16:
+test_ms_limit_toml_decode	if err[4]!=0 and kind>=16:	if err[4]!=0 and kind>16:
 preflight_offline	if ms_num(s:, p: size)>MS_MAX_SIGNED_HEAD_BYTES:	if ms_num(s:, p: size)>=MS_MAX_SIGNED_HEAD_BYTES:
 assemble_android_manifest	if close<op: return -2	if close<op: return -3
 parse_read	if id.len<6 or (id.len>6 and id[6]>=128 and id[6]<192):	if id.len<5 or (id.len>6 and id[6]>=128 and id[6]<192):
@@ -228,3 +228,5 @@ parse_read	x>922337203685477580:	x>92233720368547758:
 test_ms_limit_projection	b: best+5)<0: best=row	b: best+5)<=0: best=row
 test_ms_limit_rows	if value>4294967295: return false	if value>4294967294: return false
 test_ms_limit_materialize	bits[0]>4294967295	bits[0]>8589934591
+module_schema_from_toml	(buffered and e[node]>=16)	(buffered and e[node]>16)
+parse_read	ms_digit(s[i+1]): return ms_parse_fail(msg: b"a decimal number cannot have leading zeroes	ms_digit(s[i+1]): return ms_parse_fail(msg: b"a number has a leading zero

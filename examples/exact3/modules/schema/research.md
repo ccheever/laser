@@ -1121,3 +1121,45 @@ matched the earlier core hash and proof counts. Core implementation,
 vector bytes, adapter and benchmark sources were unchanged from
 2b23005f9f. The earlier integrated and benchmark results remain the
 core evidence. No additional rung is claimed.
+
+## Independent audit of 03cc742837, second review
+
+Before editing K I ran the three original populations against the old
+library and the pinned Rust tree. I recorded 67,342 Contract, 112,390
+module TOML and 104,209 protocol TOML differences. An initial fixed
+replay with the added review cases failed on 32 Contract answers and
+nine answers from each TOML reader. The generated inputs and the
+historical index masks are committed. Each digest covers little-endian
+u32 input length, Rust output length and success flag, followed by the
+input and exact Rust output. The original seed, rate and iteration
+order are part of the regression corpus.
+
+Contract now scans a prefix or synthesized shape with the shared lexer.
+It recognizes import tokens independently of spaces, rotates the emitted
+name list after the path and delays duplicate-field reporting until the
+shape has parsed. The lexer and parser may fail on different lines.
+The earlier line wins and a lexical error takes priority on the same
+line. The development replay went from 67,342 differences to 254 to
+16 to one to zero. The last case had a multiline import followed by a
+bare CR. The diagnostic for a missing close must stay on the line of
+the unexpected token.
+
+The old TOML code guessed syntax categories from a byte position. The
+published reader supplies three diagnostic words. Its matching K
+formatter now consumes all three. The schema walk distinguishes tagged
+enum payloads from discriminants, buffered content from direct fields
+and the span of a list from an element within it. A conversion failure
+can occur inside an ignored field. It competes with the typed error in
+sorted map order. The retry preserves offsets by replacing each failed
+numeric token with a same-width padded placeholder, then restoring the
+original spans and kinds in the private tape. It reads only the three
+published diagnostic words on failure.
+
+The standalone Apple files are unchanged relative to aa4e82d684.
+The build uses the complete schema source list, including the TOML
+formatter. The export table names both dependencies for standalone
+receipt traversal and all three for target selection and discovery.
+A clean K-only archive at 9f99471796 built native64 and wasm32. Lean
+approved 6,454 sites with 3,184 residual in the core and 6,801 with
+3,281 residual in the Apple provider on each target. The archive's
+source manifest was unchanged after the run.

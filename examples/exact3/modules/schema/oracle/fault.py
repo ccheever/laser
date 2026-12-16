@@ -14,7 +14,7 @@ cases = [json.loads(row) for row in vectors.splitlines()]
 laser = os.environ['LASER']
 cache = Path(os.environ['SCHEMA_CACHE'])
 cache.mkdir(exist_ok=True)
-key = hashlib.sha256(before.encode()+vectors+Path(laser).read_bytes()+Path('oracle/replay.py').read_bytes()+limits.encode()).hexdigest()
+key = hashlib.sha256(os.environ['K_PIN'].encode()+before.encode()+vectors+Path('oracle/selection.py').read_bytes()+Path('oracle/fault.py').read_bytes()+Path(laser).read_bytes()+Path('oracle/replay.py').read_bytes()+limits.encode()).hexdigest()
 baseline = cache/key
 
 def trial(source, jobs, extra=''):
@@ -22,17 +22,28 @@ def trial(source, jobs, extra=''):
     count = len(tests)+extra.count('pub fn test_ms_limit_')+source.count('pub fn test_ms_limit_')
     trial = Path('trial.lsrk')
     trial.write_text(source+'\n'+'\n'.join(tests)+'\n'+extra)
-    p = subprocess.run([laser,'test',trial,'--json'],capture_output=True,text=True)
-    if p.returncode:
-        with (cache/'outcomes').open('a') as f:
-            try:
-                fail = json.loads(p.stdout)['failed']
-                print(os.environ['SCHEMA_FILE'],count,'failed',fail,file=f)
-            except (ValueError,KeyError):
-                print(os.environ['SCHEMA_FILE'],count,'error',(p.stderr+p.stdout)[:180].replace('\n',' '),file=f)
-        sys.exit(1)
-    r = json.loads(p.stdout)
-    assert r['ok'] and r['passed']==count>0
+    # A compiler failure or an invalidated test entry is not a kill.
+    # Save the first incomplete report and retry the same source once.
+    for attempt in range(2):
+        p = subprocess.run([laser,'test',trial,'--native-timeout-ms','3600000','--json'],capture_output=True,text=True)
+        try:
+            report = json.loads(p.stdout)
+        except ValueError:
+            report = {}
+        complete = (report.get('entry_errors')==0 and report.get('fuel_exhausted')==0
+                    and report.get('passed',0)+report.get('failed',0)==count>0
+                    and set(report.get('arms',[]))=={'native-o3','native-asan-ubsan','pilot'})
+        if complete and p.returncode==0 and report['ok'] and report['passed']==count:
+            return
+        if complete and p.returncode==1 and report['failed']>0:
+            with (cache/'outcomes').open('a') as f:
+                print(os.environ['SCHEMA_FILE'],count,'failed',report['failed'],file=f)
+            sys.exit(1)
+        name=hashlib.sha256(trial.read_bytes()).hexdigest()
+        (cache/f'incomplete-{name}-{attempt}.log').write_text(p.stderr+p.stdout)
+    with (cache/'outcomes').open('a') as f:
+        print(os.environ['SCHEMA_FILE'],count,'incomplete',name,file=f)
+    sys.exit(1)
 
 jobs = {row[0] for row in cases}
 if not baseline.exists():

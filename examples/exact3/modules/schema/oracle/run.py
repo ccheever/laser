@@ -3,7 +3,7 @@ from collections import Counter
 import csv, hashlib, json, os, platform, re, shlex, shutil, subprocess, sys
 from pathlib import Path
 from selection import select
-from hits import instrument, observed, require_hits, MissingK
+from hits import instrument, observed, require_hits, MissingK, answer_gate, alias_control, binding_controls
 from replay import join, replay
 
 root = Path.cwd()
@@ -28,6 +28,8 @@ def run(*args, cwd=d, mutation=False):
     cmd=cmd.replace(os.environ['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR')
     stage['commands'].append(cmd)
     p = subprocess.run(args, cwd=cwd, capture_output=True, text=True)
+    if mutation=='batch' and p.returncode==1 and '"failed"' in p.stdout:
+        return json.loads(p.stdout)
     if mutation and p.returncode and '"failed"' in p.stdout:
         r=json.loads(p.stdout)
         if r['failed'] > 0 and r['passed']+r['failed']>0:
@@ -223,31 +225,39 @@ if not bench:
         stage['commands'].append(shlex.join(sample_cmd))
         with (scratch/'schema-mutations.log').open('w') as sample_log:
             samples=subprocess.Popen(sample_cmd,stdout=sample_log,stderr=subprocess.STDOUT)
-    for line in mutations:
-        job,old,new=line.split('\t')
-        part=parts[job]
-        m=d/'mutant.lsrk'
-        m.write_text(part.replace(old,new,1)+'\n'+'\n'.join(t for t,v in zip(tests,vectors) if v[0]==job))
-        stage['refused'][line]=run(laser,'test',m,'--native-timeout-ms','3600000','--json',mutation=True)
+    from mutants import batches
+    stage['refused']=batches(body,parts,mutations,vectors,d,run,laser)
+    assert len(stage['refused'])==len(mutations)
     print('Mutations refused',len(stage['refused']),flush=True)
     if samples and samples.wait()!=0:
         raise RuntimeError((scratch/'schema-mutations.log').read_text()[-1200:])
+    from equivalence import reason
     sampled={}
+    equivalents=[]
     out=scratch/'schema-mutations'
+    outcomes=[]
     if changed:
-        outcomes={line.split()[0]:line.split()[1:] for line in (out/'outcomes').read_text().splitlines()}
+        outcomes=[line.split() for line in (out/'outcomes').read_text().splitlines()]
     for file in changed:
         with (out/(file+'.tsv')).open() as f:
             rows=list(csv.DictReader(f,delimiter='\t'))
-        row,=rows
-        assert row['file']==file and row['result']=='refused',row
-        record=outcomes[file]
-        assert record[1]=='failed' and int(record[2])>0,(file,record)
-        sampled[file]=dict(line=int(row['line']),old=row['was'],new=row['became'],failed=int(record[2]))
-    stage['kmutate']=dict(seed=1,limit_per_file=1,files=len(changed)+len(cached)+len(no_candidates),
-                          no_candidates=no_candidates,refused={**cached,**sampled},rerun=changed,
-                          reused=dict(compiler_pin=old_pin,files=sorted([*cached,*no_candidates])))
-    print('kmutate refused',len(sampled),'fresh and',len(cached),'retained',flush=True)
+        results=[r for r in outcomes if r[0]==file]
+        assert len(rows)==3,(file,rows)
+        for r in rows:
+            if r['result']=='SURVIVED':
+                assert r['file']==file and reason(r),r
+                equivalents.append(dict(file=file,line=int(r['line']),old=r['was'],new=r['became'],reason=reason(r)))
+        rows=[r for r in rows if r['result']!='SURVIVED']
+        assert len(rows)==len(results)>0,(file,rows,results)
+        sampled[file]=[]
+        for row,record in zip(rows,results):
+            assert row['file']==file and row['result']=='refused',row
+            assert record[2]=='failed' and int(record[3])>0,(file,record)
+            sampled[file].append(dict(line=int(row['line']),old=row['was'],new=row['became'],failed=int(record[3])))
+    stage['kmutate']=dict(seed=1,limit_per_edited_file=3,files=len(changed)+len(cached)+len(no_candidates),
+                          no_candidates=no_candidates,refused=sampled,equivalent=equivalents,rerun=changed,
+                          reused=dict(compiler_by_file=old_pin,refused=cached))
+    print('kmutate refused',sum(map(len,sampled.values())),'fresh and',len(cached),'retained',flush=True)
     stage=report['rung1']=dict(commands=[])
     for target in ['native64','wasm32']:
         stage[target]=proof(target)
@@ -342,10 +352,12 @@ if not bench:
         os.environ['CARGO_ENCODED_RUSTFLAGS']='\x1f'.join(['-Ldependency='+str(d),'--extern','schema_k='+str(d/'libschema_k.rlib')])
         bindings=(d/'schema.rs').read_text()
         dispatch=[]
+        controls={}
         for job, signature in re.findall(r'(?m)^pub fn ms_(\w+)\(([^)]*)\) -> Result<i64, LaserError>',bindings):
             args=[arg.split(':')[0] for arg in signature.split(', ')]
             assert args[0]=='s' and args[-1]=='dst' and job in exports
             call=', '.join(['s']+['&mut '+arg for arg in args[1:]])
+            controls[job]=f'schema_k::ms_{job}({call})'
             dispatch.append(f'                "{job}" => schema_k::ms_{job}({call}),')
         assert len(dispatch)==len(exports)
         (examples/'linked.rs').write_text(Path('oracle/linked.rs').read_text().replace('                // DISPATCH','\n'.join(dispatch)))
@@ -367,6 +379,11 @@ if not bench:
             print(pkg,len(names),flush=True)
         observed_exports=set().union(*stage['adapter_calls'].values())
         assert observed_exports==exports, sorted(exports ^ observed_exports)
+        stage['observable_answers']=answer_gate(d,crate,cargo,surface,stage['adapter_calls'])
+        assert set(stage['observable_answers'])==exports
+        stage['rust_answer_refusals']=binding_controls(d,controls,fresh,run)
+        assert set(stage['rust_answer_refusals'])==exports
+        stage['alias_fallback_refused']=alias_control(d,crate,cargo,stage['exact-module-schema'])
         stage['missing_marker_refusals']={}
         for label,entries in stage["adapter_calls"].items():
             refused=0
