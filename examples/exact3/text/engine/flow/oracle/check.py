@@ -116,7 +116,7 @@ def sources():
 
 
 def access_source():
-    return paragraph.source() + "\n" + fragment(here / "items.lsrk") + "\n" + fragment(here / "access.lsrk")
+    return paragraph.core_source() + "\n" + fragment(here / "items.lsrk") + "\n" + fragment(here / "access.lsrk")
 
 
 def main():
@@ -141,20 +141,22 @@ def main():
     passed += test(source + index_tests,"index_cases")
     trace, counts["paragraph"] = paragraph.cases(literal)
     audit, counts["audit"] = paragraph.audit(literal)
-    passed += test(paragraph.source()+audit, "audit_tests")
+    passed += test(paragraph.core_source()+audit, "audit_tests")
     publication, counts["publication"] = paragraph.publication(literal)
     views, counts["views"] = paragraph.cases(literal, views=True)
     access, _ = paragraph.cases(literal, views=True, access=True)
     passed += test(access_source()+access, "access_tests")
-    passed += test(paragraph.source()+views, "view_tests")
-    passed += test(paragraph.source()+trace, "paragraph_tests")
-    passed += test(paragraph.source()+publication, "publish_tests")
+    passed += test(paragraph.core_source()+views, "view_tests")
+    passed += test(paragraph.core_source()+trace, "paragraph_tests")
+    passed += test(paragraph.core_source()+publication, "publish_tests")
     seal = (here / "owner.lsrk").read_text().split("owner TeFlowOwner:")[0]
     seal_tests = (oracle / "seal.lsrk").read_text()
     passed += test(paragraph.source()+seal+seal_tests, "seal_tests")
     item_owner = item_cases.store_source()
     item_vectors = item_cases.store_cases(literal)
     passed += test(item_owner+item_vectors, "store_cases")
+    mapped_guards = (oracle/"mapped_guards.lsrk").read_text()
+    passed += test(item_owner+mapped_guards,"guard_endpoints")
     replay = commands.copy()
     commands.clear()
     proof = build(source)
@@ -205,6 +207,14 @@ def main():
     ):
         assert item_owner.count(old)==1
         refused[key] = test(item_owner.replace(old,new)+item_vectors, key, True)
+    old="if not virtual_edge and source>0xffffffff-text.len:"
+    assert item_owner.count(old)==1
+    refused["mapped_source_limit"] = test(item_owner.replace(old,old.replace("not ",""))+mapped_guards,
+                                          "mapped_source_limit",True)
+    old="dst.len>bytes.len-at"
+    assert item_owner.count(old)==1
+    refused["mapped_byte_exact"] = test(item_owner.replace(old,"dst.len>=bytes.len-at")+mapped_guards,
+                                        "mapped_byte_exact",True)
     access_cases, _ = paragraph.cases(literal, short=True, views=True, access=True)
     for key, old, new in (
         ("access_kind", "payload: tag-4", "payload: tag-3"),
@@ -220,23 +230,25 @@ def main():
         assert unit.count(old)==1, key
         refused[key] = test(unit.replace(old, new)+access_cases, key, True)
     for key, old, new in (
-        ("seal_oom", "if not columns.push(entry): return false", "if not columns.push(entry): return true"),
-        ("seal_reversed", "if not columns.push(entry):", "if false:"),
+        ("seal_oom", "if not te_mapped_column_push(edit rows: columns, row: entry): return false",
+                     "if not te_mapped_column_push(edit rows: columns, row: entry): return true"),
+        ("seal_reversed", "source_end: row.hi", "source_end: row.lo"),
+        ("seal_unchecked", "te_mapped_column_push(edit rows: columns, row: entry)", "columns.push(entry)"),
     ):
         assert seal.count(old)==1
         refused[key] = test(paragraph.source()+seal.replace(old,new)+seal_tests, key, True)
     short_views, _ = paragraph.cases(literal, short=True, views=True)
     for key, old, new in paragraph.view_mutations():
-        assert paragraph.source().count(old)==1, key
+        assert paragraph.core_source().count(old)==1, key
         data = views if key=="view_index" else short_views
-        refused[key] = test(paragraph.source().replace(old, new)+data, key, True)
+        refused[key] = test(paragraph.core_source().replace(old, new)+data, key, True)
     small, _ = paragraph.cases(literal, short=True)
     for key, old, new in paragraph.mutations():
-        assert paragraph.source().count(old)==1, key
-        refused[key] = test(paragraph.source().replace(old, new)+small+publication, key, True)
+        assert paragraph.core_source().count(old)==1, key
+        refused[key] = test(paragraph.core_source().replace(old, new)+small+publication, key, True)
     for key, old, new in paragraph.audit_mutations():
-        assert paragraph.source().count(old)==1, key
-        refused[key] = test(paragraph.source().replace(old,new)+audit, key, True)
+        assert paragraph.core_source().count(old)==1, key
+        refused[key] = test(paragraph.core_source().replace(old,new)+audit, key, True)
     assert pin == compiler_pin()
     samples = receipts.verify_samples(env)
     rungs = {"1": dict(commands=build_commands, lean=proof, wasm=wasm),
