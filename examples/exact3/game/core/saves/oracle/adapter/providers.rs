@@ -59,6 +59,7 @@ fn encode_saved(calls:Calls,args:&dyn std::any::Any,w:&mut Writer) {
 // The closed registrations cover four exact layout/list combinations.
 // Keep game callbacks for every other registration, including lookalikes
 // with different list IDs, counts, tick rates or page sizes.
+#[track_caller]
 fn registered_bytes(ty:&Shape,schema:&Schema,dst:&mut [u8])->usize {
     let game=match ty {
         Shape::Array(item,0) if matches!(**item,Shape::U8)=>0,
@@ -81,6 +82,7 @@ fn registered_bytes(ty:&Shape,schema:&Schema,dst:&mut [u8])->usize {
     n as usize
 }
 
+#[track_caller]
 fn active_shape(calls:Calls,schema:&Schema)->Shape {
     let current=(calls.args_shape)();
     let mut dst=[0;32];

@@ -6,6 +6,12 @@ History supplies the Data wire helpers and owns sealed captures. The saves manif
 
 ## For the lead
 
+For save/migration.rs the active shape now comes from the matching
+closed registration. Keep the saved shape, step sequence and registered
+game defaults separate. A complete migration still needs K storage of
+the typed migration definitions, dispatch of each registered transform,
+an evolving Data shape graph and a typed column rewrite sink.
+
 The new save.rs consumer imports registration, rebuild, pending and
 argwire. The following pieces still require provider changes.
 

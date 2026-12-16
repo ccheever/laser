@@ -97,5 +97,12 @@ s=replace(s,'        let (mut pending, moves, anchors) = Pending::read(p.input, 
 ''')
 s+=(here/'staging.rs').read_text()+(here/'providers.rs').read_text()
 install(src/'save.rs',slots(s+(here/'input.rs').read_text()).replace('// WIDE_INPUT_VALIDATION',gate))
-install(src/'save/migration.rs',report(plan(routes((stock/'save/migration.rs').read_text()))))
+migration=report(plan(routes((stock/'save/migration.rs').read_text())))
+# Only the destination uses the current registration. The source remains
+# the saved shape, followed by the declared steps in their original order.
+migration=migration.replace('Calls::of::<G>()','saved_calls::<G>()')
+migration=migration.replace('.check_layouts((calls.args_shape)())','.check_layouts(active_shape(calls,&schema))')
+migration=migration.replace('args.finish::<REPORT>((calls.args_shape)())','args.finish::<REPORT>(active_shape(calls,schema))')
+assert '(calls.args_shape)()' not in migration
+install(src/'save/migration.rs',migration)
 install(src/'save/adopt.rs',adopt((stock/'save/adopt.rs').read_text()))

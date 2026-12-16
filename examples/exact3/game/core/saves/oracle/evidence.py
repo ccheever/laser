@@ -129,7 +129,8 @@ assert digest(integration/'providers_stock.tsv')==digest(integration/'providers_
 assert len((integration/'providers_stock.tsv').read_text().splitlines())==6
 assert digest(integration/'closed_stock.tsv')==digest(integration/'closed_integrated.tsv')
 assert len((integration/'closed_stock.tsv').read_text().splitlines())==3
-evidence['rung3']=dict(result_faults=result_faults,release_checked=release[-1]['success'],head_results=head_results,
+assert (integration/'migration-shape.log').read_text().strip()=='skip refused, replacement refused'
+evidence['rung3']=dict(migration_shape_controls=2,result_faults=result_faults,release_checked=release[-1]['success'],head_results=head_results,
                provider_rows=6,provider_sha256=digest(integration/'providers_stock.tsv'),
                closed_rows=3,closed_sha256=digest(integration/"closed_stock.tsv"),
                wide_rows=len(wide),wide_sha256=digest(integration/'wide_stock.tsv'),

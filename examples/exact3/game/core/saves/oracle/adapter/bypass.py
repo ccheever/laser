@@ -74,6 +74,26 @@ def instrument(out):
         assert pos<abi.index('\n}',start)
         fault='    if std::env::var("GC_SAVES_FAULT").as_deref()==Ok("result_'+name+'") { '+edit+' }\n'
         abi=abi[:pos]+fault+abi[pos:]
+    # Isolate calls from migration.rs even when the same entry is also
+    # used by save, debug validation and ordinary load in this process.
+    start=abi.index('pub fn gc_saves_registered(')
+    end=abi.index('\n}',start)
+    reg=abi[start:end]
+    assert reg.count('Ok(out_ret)')==1
+    reg='#[track_caller]\n'+reg.replace('Ok(out_ret)', """
+    if game==3 && out_ret==1 && std::panic::Location::caller().file().ends_with("save/migration.rs")
+        && std::env::var("GC_SAVES_FAULT").as_deref()==Ok("migration_result") {
+        dst[0]=1;
+    }
+    Ok(out_ret)""")
+    pos=reg.index('{')+1
+    reg=reg[:pos]+"""
+    if game==3 && std::panic::Location::caller().file().ends_with("save/migration.rs")
+        && std::env::var("GC_SAVES_FAULT").as_deref()==Ok("migration_skip") {
+        return Err(LaserError::Fail(57902));
+    }
+"""+reg[pos:]
+    abi=abi[:start]+reg+abi[end:]
     (out/'audit.rs').write_text(abi)
     (out/'entries').write_text('\n'.join(names)+'\n')
 
@@ -170,6 +190,14 @@ def check(out):
         negative=subprocess.run(args,env=dict(os.environ,GC_SAVES_FAULT='result_'+name),capture_output=True)
         assert negative.returncode and b'1 failed' in negative.stdout, (name,case,negative.stdout)
         rejected.append(name)
+    args=[str(out/'providers_integrated')]
+    control=(out/'providers_stock.tsv').read_bytes().splitlines()
+    assert control[-1]==b'reported true'
+    skip=subprocess.run(args,env=dict(os.environ,GC_SAVES_FAULT='migration_skip'),capture_output=True)
+    assert skip.returncode and b'Fail(57902)' in skip.stderr
+    replaced=subprocess.check_output(args,env=dict(os.environ,GC_SAVES_FAULT='migration_result')).splitlines()
+    assert replaced==control[:-1]+[b'reported false'],replaced[-1]
+    (out/'migration-shape.log').write_text('skip refused, replacement refused\n')
     (out/'result-faults.json').write_text(json.dumps(rejected))
     proofs={}
     for binary, filters in tests:
