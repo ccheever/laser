@@ -35,3 +35,14 @@ attempt.lsrk	99	>=	>	At equality the resource slot maps exactly to kinds.len. Th
 pending_owner.lsrk	16	count>rows.len	false	The private count starts at zero. Push publishes a row before raising it. Reset only lowers it. The owner never shrinks the arena.
 pending_owner.lsrk	16	0	1	The return is guarded by count exceeding the row arena length. Only successful pushes can increase count and every such push stores a complete row first.
 publication.lsrk	54	>=	>	The extra name equals candidate.names and fits u32. On this set branch gc_projection_publish checks the same upper bound before writing a cell. It rejects the name and leaves the same prefix.
+live_run.lsrk	35	pool.used>pool.limit or pool.used>bytes.len	false	Used never exceeds the byte arena. The only growth is through checked gc_owner_instance and releases only shrink it. The limit is u32 max.
+live_run.lsrk	37	state.used>rows.len or state.declared>rows.len or pool.used>bytes.len	false	Prepare takes the previous used prefix. Declare extends rows before either count, and drop clears the index. Used never exceeds the byte arena. The only growth is through checked gc_owner_instance and releases only shrink it. The limit is u32 max.
+live_run.lsrk	37	false	true	Prepare takes the previous used prefix. Declare extends rows before either count, and drop clears the index. Used never exceeds the byte arena. The only growth is through checked gc_owner_instance and releases only shrink it. The limit is u32 max.
+live_run.lsrk	39	false	true	Used never exceeds the byte arena. The only growth is through checked gc_owner_instance and releases only shrink it. The limit is u32 max.
+live_run.lsrk	39	pool.used>bytes.len	false	Used never exceeds the byte arena. The only growth is through checked gc_owner_instance and releases only shrink it. The limit is u32 max.
+live_run.lsrk	43	>=	>	Declare returns an existing or just appended slot strictly below length, or u32 max on failure. A RunRow arena cannot hold u32 max rows within the byte limit.
+live_run.lsrk	62	false	true	Used never exceeds the byte arena. The only growth is through checked gc_owner_instance and releases only shrink it. The limit is u32 max.
+run_loans.lsrk	9	1	2	The part and cursor use the same local header serial by construction. Compare checks sealing and matching serials, never the number of claims. No header escapes.
+run_loans.lsrk	9	1	0	The part and cursor use the same local header serial by construction. Compare checks sealing and matching serials, never the number of claims. No header escapes.
+run_loans.lsrk	10	1	2	The part and cursor use the same local header serial by construction. Compare checks sealing and matching serials, never the number of claims. No header escapes.
+run_loans.lsrk	29	0	1	An Outside-only Wake stores no indexed users. No allocation observes this limit.

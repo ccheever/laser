@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+live_pages.lsrk	12	1	tables.len==0	false	refused	4	if tables.len==0: return 4294967295
+live_pages.lsrk	12	1	tables.len==0	true	refused	2	if tables.len==0: return 4294967295
+live_pages.lsrk	12	1	==	!=	refused	4	if tables.len==0: return 4294967295
+live_pages.lsrk	14	1	not	(removed)	refused	4	if not row.present: return 4294967295
+live_pages.lsrk	14	1	not row.present	false	refused	2	if not row.present: return 4294967295
+live_pages.lsrk	22	1	id==bad or sizes.len!=2	true	refused	4	if id==bad or sizes.len!=2: return bad
+live_pages.lsrk	22	1	!=	==	refused	3	if id==bad or sizes.len!=2: return bad
+live_pages.lsrk	22	1	id==bad or sizes.len!=2	false	refused	2	if id==bad or sizes.len!=2: return bad
+live_pages.lsrk	22	1	==	!=	refused	4	if id==bad or sizes.len!=2: return bad
+live_pages.lsrk	23	1	tables.len==0 and not tables.push(gc_scope_new())	false	refused	4	if tables.len==0 and not tables.push(gc_scope_new()): return bad
+live_pages.lsrk	23	1	==	!=	refused	4	if tables.len==0 and not tables.push(gc_scope_new()): return bad
+live_pages.lsrk	23	1	not	(removed)	refused	4	if tables.len==0 and not tables.push(gc_scope_new()): return bad
+live_pages.lsrk	23	1	tables.len==0 and not tables.push(gc_scope_new())	true	refused	3	if tables.len==0 and not tables.push(gc_scope_new()): return bad
+live_pages.lsrk	27	1	not	(removed)	refused	3	row.present=not remove
+live_pages.lsrk	28	1	data.len!=0	true	refused	4	if data.len!=0:
+live_pages.lsrk	29	1	or	and	refused	4	if data.len!=9 or slot==bad or remove: return bad
+live_pages.lsrk	29	1	==	!=	refused	3	if data.len!=9 or slot==bad or remove: return bad
+live_pages.lsrk	29	1	or	and	refused	4	if data.len!=9 or slot==bad or remove: return bad
+live_pages.lsrk	36	1	not	(removed)	refused	4	if not gc_scope_put(edit t:, edit links:, edit rows:, edit active:, edit inactive:, index: id, row:): return bad
+live_pages.lsrk	36	1	not gc_scope_put(edit t:, edit links:, edit rows:, edit active:, edit inactive:, index: id, row:)	false	refused	3	if not gc_scope_put(edit t:, edit links:, edit rows:, edit active:, edit inactive:, index: id, row:): return bad
+live_pages.lsrk	36	1	not gc_scope_put(edit t:, edit links:, edit rows:, edit active:, edit inactive:, index: id, row:)	true	refused	3	if not gc_scope_put(edit t:, edit links:, edit rows:, edit active:, edit inactive:, index: id, row:): return bad
+live_pages.lsrk	43	1	!=	==	refused	3	if dst.len!=active.len: return false
+live_pages.lsrk	43	1	false	true	refused	4	if dst.len!=active.len: return false
+live_pages.lsrk	43	1	dst.len!=active.len	false	refused	3	if dst.len!=active.len: return false
+live_pages.lsrk	44	1	<	<=	refused	1	for i in 0..<active.len: dst[i]=active.at(i)
+live_pages.lsrk	45	1	true	false	refused	5	return true
+live_pages.lsrk	48	1	tables.len==0 and not tables.push(gc_scope_new())	true	refused	4	if tables.len==0 and not tables.push(gc_scope_new()): return false
+live_pages.lsrk	48	1	false	true	SURVIVED	5	if tables.len==0 and not tables.push(gc_scope_new()): return false
+live_pages.lsrk	48	1	not	(removed)	refused	3	if tables.len==0 and not tables.push(gc_scope_new()): return false
+live_pages.lsrk	48	1	tables.len==0 and not tables.push(gc_scope_new())	false	refused	3	if tables.len==0 and not tables.push(gc_scope_new()): return false
+live_pages.lsrk	48	1	and	or	refused	3	if tables.len==0 and not tables.push(gc_scope_new()): return false
+live_pages.lsrk	50	1	not	(removed)	refused	4	if not gc_scope_reserve(edit t:, edit inactive:, count: n): return false
+live_pages.lsrk	50	1	false	true	SURVIVED	2	if not gc_scope_reserve(edit t:, edit inactive:, count: n): return false
+live_pages.lsrk	50	1	not gc_scope_reserve(edit t:, edit inactive:, count: n)	true	refused	3	if not gc_scope_reserve(edit t:, edit inactive:, count: n): return false
+live_pages.lsrk	52	1	true	false	refused	2	return true
+live_pages.lsrk	55	1	==	!=	refused	4	if tables.len==0: return budget
+live_pages.lsrk	65	1	==	!=	refused	3	if tables.len==0: return 0
+live_pages.lsrk	65	1	tables.len==0	true	refused	3	if tables.len==0: return 0
+live_pages.lsrk	70	1	<	<=	refused	1	for j in 0..<512:
+live_pages.lsrk	72	1	row.present	false	refused	3	if row.present: n-=as_u64(row.own.capacity)*8

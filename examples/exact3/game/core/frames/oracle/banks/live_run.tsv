@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+live_run.lsrk	12	1	false	true	refused	3	if prefix.len!=3: return false
+live_run.lsrk	14	1	index.len!=0	false	refused	3	if index.len!=0: state=index.at(0)
+live_run.lsrk	14	1	index.len!=0	true	refused	3	if index.len!=0: state=index.at(0)
+live_run.lsrk	15	1	not gc_run_prepare(edit state:, edit nodes: links, published:)	false	refused	1	if not gc_run_prepare(edit state:, edit nodes: links, published:): return false
+live_run.lsrk	15	1	not	(removed)	refused	3	if not gc_run_prepare(edit state:, edit nodes: links, published:): return false
+live_run.lsrk	15	1	not gc_run_prepare(edit state:, edit nodes: links, published:)	true	refused	3	if not gc_run_prepare(edit state:, edit nodes: links, published:): return false
+live_run.lsrk	19	1	state.same	false	refused	2	if state.same: prefix[2]=1
+live_run.lsrk	20	1	index.len==0	true	refused	2	if index.len==0: return index.push(state)
+live_run.lsrk	26	1	or	and	refused	2	if index.len==0 or result.len!=7: return false
+live_run.lsrk	26	1	!=	==	refused	2	if index.len==0 or result.len!=7: return false
+live_run.lsrk	26	1	index.len==0 or result.len!=7	false	refused	2	if index.len==0 or result.len!=7: return false
+live_run.lsrk	33	1	instance	false	refused	1	if instance:
+live_run.lsrk	33	1	instance	true	refused	4	if instance:
+live_run.lsrk	35	1	pool.used>pool.limit or pool.used>bytes.len	true	refused	3	if pool.used>pool.limit or pool.used>bytes.len: return false
+live_run.lsrk	35	1	pool.used>pool.limit or pool.used>bytes.len	false	SURVIVED	4	if pool.used>pool.limit or pool.used>bytes.len: return false
+live_run.lsrk	36	1	false	true	refused	4	if not gc_owner_instance(edit pool:, edit cells:, edit bytes:, edit dst: item, namespace: high, index: low, value: key): return false
+live_run.lsrk	36	1	not	(removed)	refused	4	if not gc_owner_instance(edit pool:, edit cells:, edit bytes:, edit dst: item, namespace: high, index: low, value: key): return false
+live_run.lsrk	37	1	>	>=	refused	2	if state.used>rows.len or state.declared>rows.len or pool.used>bytes.len: return false
+live_run.lsrk	37	1	state.used>rows.len or state.declared>rows.len or pool.used>bytes.len	false	SURVIVED	3	if state.used>rows.len or state.declared>rows.len or pool.used>bytes.len: return false
+live_run.lsrk	37	1	>	>=	refused	1	if state.used>rows.len or state.declared>rows.len or pool.used>bytes.len: return false
+live_run.lsrk	37	1	>	>=	refused	1	if state.used>rows.len or state.declared>rows.len or pool.used>bytes.len: return false
+live_run.lsrk	37	1	false	true	SURVIVED	4	if state.used>rows.len or state.declared>rows.len or pool.used>bytes.len: return false
+live_run.lsrk	39	1	false	true	SURVIVED	2	if pool.used>bytes.len: return false
+live_run.lsrk	39	1	pool.used>bytes.len	true	refused	2	if pool.used>bytes.len: return false
+live_run.lsrk	39	1	pool.used>bytes.len	false	SURVIVED	4	if pool.used>bytes.len: return false
+live_run.lsrk	40	1	not gc_owner_release(edit pool:, edit cells:, edit bytes:, edit owner: item)	true	refused	1	if not gc_owner_release(edit pool:, edit cells:, edit bytes:, edit owner: item): return false
+live_run.lsrk	40	1	not	(removed)	refused	2	if not gc_owner_release(edit pool:, edit cells:, edit bytes:, edit owner: item): return false
+live_run.lsrk	43	1	slot>=rows.len	true	refused	3	if slot>=rows.len: return false
+live_run.lsrk	43	1	slot>=rows.len	false	refused	4	if slot>=rows.len: return false
+live_run.lsrk	43	1	>=	>	SURVIVED	4	if slot>=rows.len: return false
+live_run.lsrk	48	1	state.same	false	refused	3	if state.same: result[2]=1
+live_run.lsrk	55	1	true	false	refused	3	return true
+live_run.lsrk	58	1	==	!=	refused	2	if index.len==0: return true
+live_run.lsrk	58	1	true	false	refused	4	if index.len==0: return true
+live_run.lsrk	62	1	pool.used>bytes.len	true	refused	4	if pool.used>bytes.len: return false
+live_run.lsrk	62	1	false	true	SURVIVED	3	if pool.used>bytes.len: return false
+live_run.lsrk	63	1	not gc_run_drop(edit state:, edit nodes: links, edit rows:, edit pool:, edit cells:, edit bytes:)	false	refused	4	if not gc_run_drop(edit state:, edit nodes: links, edit rows:, edit pool:, edit cells:, edit bytes:): return false
+live_run.lsrk	63	1	not gc_run_drop(edit state:, edit nodes: links, edit rows:, edit pool:, edit cells:, edit bytes:)	true	refused	3	if not gc_run_drop(edit state:, edit nodes: links, edit rows:, edit pool:, edit cells:, edit bytes:): return false
+live_run.lsrk	63	1	false	true	refused	3	if not gc_run_drop(edit state:, edit nodes: links, edit rows:, edit pool:, edit cells:, edit bytes:): return false
+live_run.lsrk	66	1	==	!=	refused	2	return used==0
