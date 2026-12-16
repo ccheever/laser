@@ -401,3 +401,26 @@ reversed contribution span still panics at a different call. The
 generator covers what it draws: deltas near the i64 ends and item counts
 beyond u32 come from a second stream at the rates in
 [sweep.rs](oracle/sweep.rs).
+
+**Mutation and time after the change.** [observed] kmutate over every
+fault of the six files (1,926) left 75 survivors. Nine changed answers
+that no test checked:
+* the sign test of the coverage sum;
+* the recent-span merge for length-0 spans;
+* the stage-2 flags;
+* the length-0 group of an axis without singles;
+* the first overflow kind in a wrapping state;
+* a checked allocation failure.
+
+Each now has a test. The other 66 are the same program
+([AUDIT-RESPONSE.md](AUDIT-RESPONSE.md#mutations)). [inferred] Five of
+the nine are in code added for this round's fixes. The stop and resume
+path roughly doubled the states the tests must reach.
+
+[observed] Eleven paired rounds under compiler 3214567e measured K at a
+median +47.18% (p25 +5.76%, p75 +61.30%) against stock Rust. The Rust
+control measured −6.06% (−11.96%, +13.16%). The earlier quiet run, before
+the coverage seam and this round, gave +25.92%. [inferred] The workload
+never overflows, so the stops do not explain the change. The checked
+arithmetic every session now runs, and the placement loan, are the
+likely costs. Neither was measured separately. Rust stays in place.

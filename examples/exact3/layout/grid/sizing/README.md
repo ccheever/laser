@@ -89,8 +89,12 @@ done
 ```
 
 Every surviving fault is either a row of `oracle/mutations.tsv` with the
-K test that refuses it, or an equivalence in
+K test that refuses it, a case of the owner tests, or an equivalence in
 [mutation-survivors.tsv](mutation-survivors.tsv).
+[kmutate-runs.tsv](oracle/kmutate-runs.tsv) records the last run of each
+file with the hashes of the file, the joined K, the tests, the compiler
+pin and binary, and [kmutate-survivors.tsv](oracle/kmutate-survivors.tsv)
+its survivors.
 
 The lead's [plan](../PLAN.md) defines the exchange fields. [NOTES.md](NOTES.md)
 lists the source order, call contract and shared track helpers.
@@ -120,8 +124,8 @@ Rust uses usize for collections and can express larger inputs. The
 bridge exposes the track and gap state through K operations. Other grid
 modules do not access the `tracks` and `gap` fields directly.
 
-Production totals 1,026 K lines including the standalone owner. The
-adapter has 322 Rust lines. Oracle scaffolding excluding that adapter
-and recorded data totals 3,753 lines across Rust, Python, K, C and
+Production totals 1,188 K lines including the standalone owner. The
+adapter has 385 Rust lines. Oracle scaffolding excluding that adapter
+and recorded data totals 4,482 lines across Rust, Python, K, C and
 JavaScript. The shell entry adds eight lines. All harness and adapter
 lines are excluded from port totals.
