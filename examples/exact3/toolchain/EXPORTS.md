@@ -588,3 +588,24 @@ raw archive. After header validation, `xtc_tar_next` advances over the
 header and padded payload only if both fit. `xtc_bootstrap_command_make`
 borrows argument and environment slots. A zero result from
 `xtc_command_airgap` requests removal of the inherited variable.
+
+## shared/qualification/xtc_qualification.lsrk
+
+Use the `xtc_*_make` constructors for decoded commands, hourly
+evidence, requirements and results. Execution values 1 through 5 are
+artifacts, declared build, undeclared, shell and previous Cargo.
+`xtc_command_execution` checks exit and digest presence using the
+digest validator result. Gate evidence (1) takes precedence over
+hourly (2) in `xtc_evidence_hourly`. `xtc_leg_matches` compares all
+four canonical string IDs. Keep the empty scope interned.
+
+## shared/transaction/xtc_transaction.lsrk
+
+Use `xtc_cache_update_make` to keep all rollback lists and the optional
+lock together. `xtc_cache_rollback` authorizes cleanup before commit
+only if unlocked or confirmed. `xtc_install_op_make` uses kinds 1 to 10
+in Rust declaration order from StageAll to CleanupStale. Start result at
+zero. `xtc_on_op` matches kind, object and ticket, then records success
+(1) or failure (2) once. `xtc_stored_trust_state_make` keeps the two
+optional timestamp slots separate. `xtc_stored_history` checks history
+presence, count and the result of decoding all keys.

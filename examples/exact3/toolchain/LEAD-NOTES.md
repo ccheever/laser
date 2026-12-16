@@ -951,3 +951,19 @@ Archive can import shared/streams for lib.rs and main.rs. Configure
 best compression with mtime 0 and OS 255. The cursors do not implement
 compression, tar parsing or process execution. Keep all command slots
 through exec or the Windows child status reply.
+
+## Publish qualification commands, evidence and cross-host tuple identity
+
+Publish can import shared/qualification in qualification.rs. Decode
+with shared/index for duplicate rejection. Keep all platform records
+in one string table through cross-host matching. Only construct the
+result after independent requirement and digest checks. These rows
+do not perform JSON decoding or process execution.
+
+## Publish cache rollback ownership, install hook replies and stored trust floors
+
+Client can import shared/transaction for cache_update.rs and
+trust_state.rs. Preserve the distinction between a missing history slot
+and a present empty list. Origin can use XtcInstallOp in the test hook
+in trust_publish_install.rs. A failed callback must still reach the
+existing forward recovery decision.

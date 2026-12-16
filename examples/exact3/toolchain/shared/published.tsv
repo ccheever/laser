@@ -39,3 +39,14 @@ qualification::UniqueKeys	index
 archive::gzip_writer	streams
 archive::tar_reader	streams
 bootstrap::command	streams
+qualification::Command	qualification
+qualification::Evidence	qualification
+qualification::ExecutionKind	qualification
+qualification::Hourly	qualification
+qualification::Qualification	qualification
+qualification::RequiredLeg	qualification
+qualification::RequiredQualification	qualification
+CacheUpdate	transaction
+InstallOp	transaction
+origin::on_op	transaction
+StoredTrustState	transaction
