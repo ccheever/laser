@@ -903,3 +903,66 @@ fn os_contract_unkeyed(edit h:Arena[u32]) -> u32:
 	let _=os_based(edit h:,head:,rows:)
 	if h[OS_LEAVE]!=1: return 2
 	return 0
+
+// A missing part must never alias the header, even when the words at
+// offset zero happen to look like a numeric key.
+fn os_contract_parts(edit h:Arena[u32]) -> u32:
+	h[OS_ORDER]=1
+	let zero=os_number(edit h:,bits:0)
+	if os_equal_key(h:,a:0,b:zero) or os_equal_key(h:,a:zero,b:0): return 1
+	let rows=os_vec(edit h:,tag:0)
+	let _=os_sample_row(edit h:,v:rows,k:b"a",title:b"T")
+	let _=os_sample_row(edit h:,v:rows,k:b"b",title:b"U")
+	let row=os_at(h:,v:rows,i:0)
+	let key=os_key(h:,row:)
+	let title=os_at(h:,v:row,i:1)
+	// With five slots FNV gives bucket 0 for a and 1 for the pair a,T.
+	let t=os_table(edit h:,count:2)
+	if os_bucket(h:,t:,key:,second:0)!=h[t+1]: return 2
+	if os_bucket(h:,t:,key:,second:title)!=h[t+1]+3: return 3
+	if os_validate(edit h:,rows:)!=0: return 4
+	h[OS_DESC]=1
+	if os_validate(edit h:,rows:)!=15: return 5
+	h[OS_DESC]=0
+	h[h[row+1]]=zero
+	if os_validate(edit h:,rows:)!=15: return 6
+	h[h[row+1]]=key
+	let head=os_head(edit h:,seq:1,op:0)
+	h[OS_LIMIT]=3
+	let _=os_based(edit h:,head:,rows:)
+	if h[OS_COPY]!=2: return 7
+	h[OS_LIMIT]=2
+	let _=os_based(edit h:,head:,rows:)
+	if h[OS_COPY]!=5: return 8
+	return 0
+
+fn os_contract_held_steps(edit h:Arena[u32]) -> u32:
+	let head=os_head(edit h:,seq:1,op:0)
+	let next=os_head(edit h:,seq:2,op:0)
+	let rows=os_vec(edit h:,tag:0)
+	let _=os_sample_row(edit h:,v:rows,k:b"a",title:b"T")
+	let row=os_at(h:,v:rows,i:0)
+	let key=os_key(h:,row:)
+	let old=os_table(edit h:,count:1)
+	let _=os_map(edit h:,t:old,row:,x:row)
+	let fields=os_vec(edit h:,tag:0)
+	let updated=os_text(edit h:,s:b"U")
+	let _=os_add(edit h:,v:fields,x:1)
+	let _=os_add(edit h:,v:fields,x:updated)
+	let steps=os_vec(edit h:,tag:0)
+	let step=os_step(edit h:,kind:3,key:,data:fields)
+	let _=os_add(edit h:,v:steps,x:step)
+	let e=os_alloc(edit h:,n:6)
+	h[e+1]=steps
+	h[e+3]=head
+	let edits=h[OS_EDITS]
+	let _=os_add(edit h:,v:edits,x:e)
+	let _=os_repair(edit h:,old:,head:next,v:0,covered:true)
+	if h[old]!=1 or h[OS_COPY]!=1: return 1
+	let p=os_bucket(h:,t:old,key:,second:0)
+	if os_at(h:,v:h[p+2],i:1)!=updated: return 2
+	h[step]=4
+	h[step+2]=0
+	let _=os_repair(edit h:,old:,head:next,v:0,covered:true)
+	if h[old]!=0 or h[OS_COPY]!=1: return 3
+	return 0
