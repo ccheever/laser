@@ -1,5 +1,7 @@
 {
   "shared": {
+    "postings.lsrk": "e5658138462eb18a6480b8de052ecab7d5fa4183920be6d85f02232bc0ffcf64",
+    "exchange.lsrk": "3bcc622d443397b2b94882a2d0dceed10be8b280ad045f7da8e2447eaa8094e3",
     "memos.lsrk": "20e0a7da7b06688344b295d87025dbc767137da57fd4158c9137748a97d62a31",
     "patches.lsrk": "50ed9633d1865142f8a53bd236712d3dc5700119c6b3a48cc7e39d5ee9a33ebe",
     "bookmarks.lsrk": "a155ab7d53bb1a4560863297cd68ae7863f0f2d97c0d6ed7b2aea473fb4f9d8a",
@@ -38,18 +40,22 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_binary_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
   "joined": {
+    "portable_tree_functions": [
+      "la_tree_bind_removed",
+      "la_tree_take_removed"
+    ],
     "fields_sha256": "3bcc622d443397b2b94882a2d0dceed10be8b280ad045f7da8e2447eaa8094e3",
-    "sha256": "c44ed3773d10eac5fd31a67c86f18253965083f7b3c404d56664a1ff51d6f6bd",
+    "sha256": "5ba0d2c8bacf9e9fcdb9c0d91f51be06ee0d10cc0a2dea0b972d25b2a7012f85",
     "targets": {
       "native64": {
-        "approved": 7808,
-        "residual": 5976,
-        "total": 13784
+        "approved": 8121,
+        "residual": 6110,
+        "total": 14231
       },
       "wasm32": {
-        "approved": 7808,
-        "residual": 5976,
-        "total": 13784
+        "approved": 8121,
+        "residual": 6110,
+        "total": 14231
       }
     },
     "commands": [
@@ -58,11 +64,11 @@
       "laser verify $OUT/jobs_combined.lsrk --target=wasm32 --lean --json",
       "laser build $OUT/jobs_combined.lsrk --target=wasm32 --release --lean -o jobs_combined.wasm --json"
     ],
-    "symbols": 2697,
+    "symbols": 2833,
     "owned_rows": 7,
-    "functions_reachable_from_tests": 200,
+    "functions_reachable_from_tests": 217,
     "tests": {
-      "passed": 10,
+      "passed": 11,
       "failed": 0,
       "arms": [
         "native-o3",
@@ -70,19 +76,19 @@
         "pilot"
       ]
     },
-    "wasm": 10
+    "wasm": 11
   },
-  "adapter_sha256": "010b93aabc809625f8b87aa1e34362e5046756110c704fc5836c077b23050291",
+  "adapter_sha256": "075efefb1fba17f1435c4c6ab46e280eae538c84f0c52445f1553e464db388a8",
   "rung1": {
     "native64": {
-      "approved": 1433,
-      "residual": 1433,
-      "total": 2866
+      "approved": 1644,
+      "residual": 1497,
+      "total": 3141
     },
     "wasm32": {
-      "approved": 1433,
-      "residual": 1433,
-      "total": 2866
+      "approved": 1644,
+      "residual": 1497,
+      "total": 3141
     }
   },
   "rung2": {
@@ -229,7 +235,7 @@
       }
     },
     "tests": {
-      "passed": 345,
+      "passed": 354,
       "failed": 0,
       "arms": [
         "native-o3",
@@ -237,7 +243,7 @@
         "pilot"
       ]
     },
-    "wasm": 345,
+    "wasm": 354,
     "vectors": 245,
     "harvest": {
       "command": "cargo test --offline --locked --release -p exact-layout --test jobs --test frame_stack -- --test-threads=1",
@@ -329,10 +335,12 @@
           "la_jobs_can_pool",
           "la_jobs_cancelled",
           "la_jobs_capacity",
+          "la_jobs_capture",
           "la_jobs_close",
           "la_jobs_compare",
           "la_jobs_current",
           "la_jobs_default",
+          "la_jobs_deterministic",
           "la_jobs_diff",
           "la_jobs_diff_effect",
           "la_jobs_end_call",
@@ -346,6 +354,7 @@
           "la_jobs_hold",
           "la_jobs_inline",
           "la_jobs_inline_allowed",
+          "la_jobs_inline_slot",
           "la_jobs_limit",
           "la_jobs_metric",
           "la_jobs_mutability",
@@ -367,11 +376,14 @@
           "la_jobs_root_mode",
           "la_jobs_root_ready",
           "la_jobs_route",
+          "la_jobs_settle",
           "la_jobs_shape_release",
           "la_jobs_shape_stage",
+          "la_jobs_sink",
           "la_jobs_stack_room",
           "la_jobs_standing",
           "la_jobs_start_post",
+          "la_jobs_take_capture",
           "la_jobs_ticket_batch",
           "la_jobs_top",
           "la_jobs_turn",
@@ -412,10 +424,12 @@
           "la_jobs_can_pool",
           "la_jobs_cancelled",
           "la_jobs_capacity",
+          "la_jobs_capture",
           "la_jobs_close",
           "la_jobs_complete",
           "la_jobs_current",
           "la_jobs_default",
+          "la_jobs_deterministic",
           "la_jobs_diff",
           "la_jobs_diff_effect",
           "la_jobs_dirty",
@@ -428,6 +442,7 @@
           "la_jobs_hold",
           "la_jobs_inline",
           "la_jobs_inline_allowed",
+          "la_jobs_inline_slot",
           "la_jobs_limit",
           "la_jobs_metric",
           "la_jobs_mutability",
@@ -452,10 +467,13 @@
           "la_jobs_root_prev",
           "la_jobs_root_ready",
           "la_jobs_route",
+          "la_jobs_settle",
           "la_jobs_shape_release",
+          "la_jobs_sink",
           "la_jobs_stack_room",
           "la_jobs_standing",
           "la_jobs_start_post",
+          "la_jobs_take_capture",
           "la_jobs_ticket_batch",
           "la_jobs_top",
           "la_jobs_turn",
@@ -491,10 +509,12 @@
           "la_jobs_can_pool",
           "la_jobs_cancelled",
           "la_jobs_capacity",
+          "la_jobs_capture",
           "la_jobs_close",
           "la_jobs_compare",
           "la_jobs_current",
           "la_jobs_default",
+          "la_jobs_deterministic",
           "la_jobs_diff",
           "la_jobs_diff_effect",
           "la_jobs_end_call",
@@ -508,6 +528,7 @@
           "la_jobs_hold",
           "la_jobs_inline",
           "la_jobs_inline_allowed",
+          "la_jobs_inline_slot",
           "la_jobs_limit",
           "la_jobs_metric",
           "la_jobs_mutability",
@@ -530,11 +551,14 @@
           "la_jobs_root_mode",
           "la_jobs_root_ready",
           "la_jobs_route",
+          "la_jobs_settle",
           "la_jobs_shape_release",
           "la_jobs_shape_stage",
+          "la_jobs_sink",
           "la_jobs_stack_room",
           "la_jobs_standing",
           "la_jobs_start_post",
+          "la_jobs_take_capture",
           "la_jobs_text_frame",
           "la_jobs_ticket_batch",
           "la_jobs_top",
@@ -556,7 +580,7 @@
     "probes": [
       {
         "command": "cargo test --offline --locked --release -p exact-layout --lib jobs_audit:: -- --test-threads=1",
-        "passed": 13,
+        "passed": 15,
         "ignored": 0,
         "failed": 0,
         "role": "control",
@@ -564,7 +588,7 @@
       },
       {
         "command": "cargo test --offline --locked --release -p exact-layout --lib jobs_audit:: -- --test-threads=1",
-        "passed": 13,
+        "passed": 15,
         "ignored": 0,
         "failed": 0,
         "role": "adapter",
@@ -585,6 +609,7 @@
           "la_jobs_can_pool",
           "la_jobs_cancelled",
           "la_jobs_capacity",
+          "la_jobs_capture",
           "la_jobs_changed",
           "la_jobs_close",
           "la_jobs_compare",
@@ -592,6 +617,7 @@
           "la_jobs_credit",
           "la_jobs_current",
           "la_jobs_default",
+          "la_jobs_deterministic",
           "la_jobs_dirty",
           "la_jobs_drain",
           "la_jobs_end_call",
@@ -602,6 +628,7 @@
           "la_jobs_glyph_end",
           "la_jobs_grow",
           "la_jobs_inline",
+          "la_jobs_inline_slot",
           "la_jobs_limit",
           "la_jobs_lines",
           "la_jobs_metric",
@@ -630,13 +657,19 @@
           "la_jobs_root_prev",
           "la_jobs_root_ready",
           "la_jobs_route",
+          "la_jobs_scope",
           "la_jobs_seed_solver",
           "la_jobs_service",
           "la_jobs_set_shaper",
+          "la_jobs_settle",
           "la_jobs_shape_stage",
+          "la_jobs_sink",
           "la_jobs_stack_room",
+          "la_jobs_stage",
+          "la_jobs_stage_mark",
           "la_jobs_standing",
           "la_jobs_start_post",
+          "la_jobs_take_capture",
           "la_jobs_ticket_batch",
           "la_jobs_top",
           "la_jobs_truncate",
@@ -810,7 +843,7 @@
         "assertion": "waiting release requires credit"
       }
     ],
-    "exports_called": 102,
+    "exports_called": 111,
     "controls": {
       "la_accepted_change": {
         "suite": "adapter",
@@ -983,6 +1016,35 @@
         "substitution": "recorded reply",
         "substitution_refused": true
       },
+      "la_jobs_capture": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::deferred_turn_and_shaper",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true,
+        "write_cases": [
+          {
+            "suite": "fixtures",
+            "test": "two_tree_stores_answer_the_same_documents_and_charge_the_same_work",
+            "occurrence": 1,
+            "skip": "Rust test failure",
+            "discard": "Rust test failure",
+            "substitution": "recorded reply",
+            "substitution_refused": true
+          },
+          {
+            "suite": "fixtures",
+            "test": "a_write_at_each_checkpoint_restarts_to_the_same_final_tree",
+            "occurrence": 1,
+            "skip": "Rust test failure",
+            "discard": "Rust test failure",
+            "substitution": "recorded reply",
+            "substitution_refused": true
+          }
+        ]
+      },
       "la_jobs_changed": {
         "suite": "adapter",
         "test": "job::cold::jobs_audit::cold_attempt_and_bookmark",
@@ -1043,6 +1105,15 @@
         "occurrence": 1,
         "skip": "call 1 changed from la_table_read to la_jobs_default",
         "discard": "call 1 changed from la_table_read to la_jobs_default",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_deterministic": {
+        "suite": "fixtures",
+        "test": "deterministic_shaper_uses_paragraph_byte_clusters_in_visual_order",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
         "substitution": "recorded reply",
         "substitution_refused": true
       },
@@ -1176,8 +1247,17 @@
         "suite": "fixtures",
         "test": "two_tree_stores_answer_the_same_documents_and_charge_the_same_work",
         "occurrence": 1,
-        "skip": "input change at la_jobs_inline (call 4)",
-        "discard": "input change at la_jobs_inline (call 4)",
+        "skip": "input change at la_jobs_inline (call 5)",
+        "discard": "input change at la_jobs_inline (call 5)",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_inline_slot": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::cache_owner",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
         "substitution": "recorded reply",
         "substitution_refused": true
       },
@@ -1455,8 +1535,8 @@
         "suite": "exact-layout-columns",
         "test": "a_container_removed_10_000_times_leaves_no_record_behind",
         "occurrence": 2,
-        "skip": "input change at la_table_read (call 1)",
-        "discard": "input change at la_table_read (call 1)",
+        "skip": "call 1 changed from la_table_read to la_jobs_sink",
+        "discard": "call 1 changed from la_table_read to la_jobs_sink",
         "substitution": "recorded reply",
         "substitution_refused": true
       },
@@ -1472,6 +1552,15 @@
       "la_jobs_route": {
         "suite": "adapter",
         "test": "job::cold::jobs_audit::bounded_directories",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_scope": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::cold_attempt_and_bookmark",
         "occurrence": 1,
         "skip": "Rust test failure",
         "discard": "Rust test failure",
@@ -1505,6 +1594,15 @@
         "substitution": "recorded reply",
         "substitution_refused": true
       },
+      "la_jobs_settle": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::reuse_equal_allocations",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
       "la_jobs_shape_release": {
         "suite": "fixtures",
         "test": "a_large_reply_is_checked_across_slices_before_it_can_be_reused",
@@ -1523,9 +1621,36 @@
         "substitution": "recorded reply",
         "substitution_refused": true
       },
+      "la_jobs_sink": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::sink_pass",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
       "la_jobs_stack_room": {
         "suite": "adapter",
         "test": "job::cold::jobs_audit::bounded_directories",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_stage": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::seed_and_drain",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true
+      },
+      "la_jobs_stage_mark": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::cold_attempt_and_bookmark",
         "occurrence": 1,
         "skip": "Rust test failure",
         "discard": "Rust test failure",
@@ -1549,6 +1674,35 @@
         "discard": "Rust test failure",
         "substitution": "recorded reply",
         "substitution_refused": true
+      },
+      "la_jobs_take_capture": {
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::deferred_turn_and_shaper",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true,
+        "write_cases": [
+          {
+            "suite": "fixtures",
+            "test": "nested_questions_propagate_estimates_and_replay_the_final_child_proof",
+            "occurrence": 1,
+            "skip": "Rust test failure",
+            "discard": "Rust test failure",
+            "substitution": "recorded reply",
+            "substitution_refused": true
+          },
+          {
+            "suite": "fixtures",
+            "test": "two_cancellations_hold_writes_only_during_solver_work",
+            "occurrence": 1,
+            "skip": "Rust test failure",
+            "discard": "Rust test failure",
+            "substitution": "recorded reply",
+            "substitution_refused": true
+          }
+        ]
       },
       "la_jobs_text_frame": {
         "suite": "fixtures",
@@ -1731,8 +1885,8 @@
         "substitution_refused": true
       }
     },
-    "skips_refused": 102,
-    "substitutions_refused": 102
+    "skips_refused": 111,
+    "substitutions_refused": 111
   },
   "commands": [
     "cargo build --release --offline --locked -p exact-layout --message-format=json",
@@ -1744,14 +1898,14 @@
     "laser verify $OUT/jobs.lsrk --target=wasm32 --lean --json",
     "laser build $OUT/jobs.lsrk --target=wasm32 --release --lean -o jobs.wasm --json",
     "laser build jobs_test.lsrk --release --lean --target=wasm32 -o tests.wasm --json",
-    "node ./oracle/wasm.mjs tests.wasm 345",
+    "node ./oracle/wasm.mjs tests.wasm 354",
     "laser verify $OUT/jobs_combined.lsrk --target=native64 --lean --json",
     "laser build $OUT/jobs_combined.lsrk --target=native64 --release --lean --static-lib libjobs_combined.a --json",
     "laser verify $OUT/jobs_combined.lsrk --target=wasm32 --lean --json",
     "laser build $OUT/jobs_combined.lsrk --target=wasm32 --release --lean -o jobs_combined.wasm --json",
     "laser test jobs_test.lsrk --target=native64 --json",
     "laser build jobs_test.lsrk --release --lean --target=wasm32 -o linked.wasm --json",
-    "node ./oracle/wasm.mjs linked.wasm 10",
+    "node ./oracle/wasm.mjs linked.wasm 11",
     "rustc --edition=2024 --crate-type=rlib --crate-name=jobs_k -O $OUT/jobs.rs -Lnative=$OUT -lstatic=jobs -o $OUT/libgenerated_jobs.rlib",
     "cargo build --release --offline --locked -p exact-layout --message-format=json",
     "rustc --edition=2024 -O -Clto -Cpanic=abort --extern exact_layout=$CARGO_TARGET_DIR/release/libexact_layout.rlib -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/exact-layout-unit/8115c832df757362/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/e6c3994fefb0873d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f1900028538c59f7/out ./oracle/generated.rs --extern jobs_k=$OUT/libgenerated_jobs.rlib -o generated",
