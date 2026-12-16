@@ -1193,3 +1193,9 @@ The shared action vendor also links cs_resolved_derives. Consumers
 can prepare the component bindings once on a normalized lease.
 cs_expand_prepared_tables reuses that plan with a separate environment
 for each instance. Errors are emitted on demand in use order.
+
+### inline
+
+The checked shared walker now installs lexical names for keyed loops,
+view locals and option matches, including names bound at the root.
+The immutable input walker still has no way to allocate new spellings.

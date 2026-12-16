@@ -590,8 +590,12 @@ preserves the original document IDs.
   once per use in declaration order, supplies an absent value for
   missing inputs and keeps the remaining view. Substitution follows positional
   expressions, attributes, conditional tests and forwarded arguments.
-  Both conditional arms expand in order. A keyed loop expands its body
-  when there is no substitution environment crossing the binder.
+  Both conditional arms expand in order. Checked expansion renames
+  loop items, optional indices, view locals and option patterns
+  with #viewN, where N is the instance serial (0 at the root).
+  The list and local initializer see the outer bindings. The loop
+  key sees the item, and only the some arm sees its pattern name.
+  The read-only cs_expand_views cannot allocate renamed spellings.
   Files with a route table still need route expansion. Replacing a name
   preserves its reference span. Replacing it with an expression
   preserves the caller expression. Mode 3 wraps supplied values

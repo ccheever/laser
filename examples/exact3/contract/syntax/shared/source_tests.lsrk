@@ -446,6 +446,12 @@ fn cs_probe_diagnostic(a: CsAstLease, edit left: Arena[CsAstEntry], edit la: Are
   summary[5]=cs_ast_text(lease: a, id: d.message, ranges: ranges, kinds: kinds, text: buf, edit dst: output.tail_mut(n))
   return 1
 
+fn cs_probe_region_name(lease: CsAstLease, name, size: u32, ranges: Slice[u32], kinds, text: Slice[u8], edit output: Slice[u8]) -> u32:
+  if size>output.len: return 4294967295
+  let n=cs_ast_text(lease:, id: name, ranges:, kinds:, text:, edit dst: output.tail_mut(size))
+  if n>output.len-size: return 4294967295
+  return size+n
+
 fn cs_probe_regions(view: CsExpandedView, lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit regions: Arena[u32], cells: Slice[u64], ranges: Slice[u32], kinds, text: Slice[u8], edit summary: Slice[u32], edit output: Slice[u8]) -> u32:
   if view.errors!=0: return 34
   var frames: Arena[CsVisitStep]=arena_new(0)
@@ -467,7 +473,17 @@ fn cs_probe_regions(view: CsExpandedView, lease: CsAstLease, edit entries: Arena
       summary[n]=as_u32(cells[row.start+5])
       n+=1
       continue
-    if row.tag!=3 and row.tag!=4: return 37
+    if row.tag==9:
+      let value=entries.at(as_u32(cells[row.start+1]))
+      if value.tag!=7: return 39
+      let body=as_u32(cells[row.start+2])
+      summary[n]=ranges[2*body+1]-ranges[2*body]
+      n+=1
+      size=cs_probe_region_name(lease:, name: as_u32(cells[row.start]), size:, ranges:, kinds:, text:, edit output:)
+      size=cs_probe_region_name(lease:, name: as_u32(cells[value.start]), size:, ranges:, kinds:, text:, edit output:)
+      if size>output.len: return 40
+      continue
+    if row.tag!=3 and row.tag!=4 and row.tag!=5: return 37
     let tag=as_u32(cells[row.start])
     if tag==0 or tag>regions.len: return 38
     summary[n]=tag
@@ -481,15 +497,27 @@ fn cs_probe_regions(view: CsExpandedView, lease: CsAstLease, edit entries: Arena
     if bytes>output.len-size: return 40
     size+=bytes
     let seq=as_u32(cells[row.start+3])
-    if row.tag==3:
-      let yes=as_u32(cells[row.start+2])
+    if row.tag==3 or row.tag==5:
+      var yes=as_u32(cells[row.start+2])
+      if row.tag==5:
+        let pair=entries.at(yes)
+        yes=as_u32(cells[pair.start+1])
+        size=cs_probe_region_name(lease:, name: as_u32(cells[pair.start]), size:, ranges:, kinds:, text:, edit output:)
+        if size>output.len: return 40
       summary[n+2]=ranges[2*yes+1]-ranges[2*yes]
       summary[n+3]=ranges[2*seq+1]-ranges[2*seq]
     else:
       let body=as_u32(cells[row.start+5])
       summary[n+2]=ranges[2*body+1]-ranges[2*body]
       summary[n+3]=0
-      if cells[row.start+2]!=4294967295: summary[n+3]=1
+      size=cs_probe_region_name(lease:, name: as_u32(cells[row.start+1]), size:, ranges:, kinds:, text:, edit output:)
+      if cells[row.start+2]!=4294967295:
+        summary[n+3]=1
+        size=cs_probe_region_name(lease:, name: as_u32(cells[row.start+2]), size:, ranges:, kinds:, text:, edit output:)
+      var key=entries.at(as_u32(cells[row.start+4]))
+      if key.tag==8: key=entries.at(as_u32(cells[key.start]))
+      if key.tag==7: size=cs_probe_region_name(lease:, name: as_u32(cells[key.start]), size:, ranges:, kinds:, text:, edit output:)
+      if size>output.len: return 40
     n+=4
   summary[0]=n
   summary[1]=size
@@ -1551,3 +1579,14 @@ fn test_cs_injected_operand() -> bool:
   let bad=b"component App:\n  view:\n    Label()\n    div\ncomponent Label:\n  inject:\n    title: string\n  view:\n    text title\n"
   let error=cs_probe_small(src: bad, mode: 11, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   return error==44 and s[1]==2 and s[2]==1 and s[3]==3 and sink.as_slice().eq_at(0,b"syntax-missing-provide")
+
+fn test_cs_disabled_view() -> bool:
+  return cs_probe_view_fields(src: b"component Card:\n  view:\n    div\n    /- column:\n      text x\n      text ?\n    text \x22after\x22\n", digest: 562818185)
+
+fn test_cs_bound_view_loop() -> bool:
+  var scratch: FixedArray[u64,4096]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component App:\n  view:\n    Rows(data=source)\ncomponent Rows(data: number[]):\n  view:\n    for row in data key=row.id:\n      if row:\n        div\n"
+  let status=cs_probe_small(src:, mode: 22, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==46 and s[2]==2 and s[3]==2 and sink.as_slice().eq_at(0,b"sourcerow#view1row#view1row#view1")

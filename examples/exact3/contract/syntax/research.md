@@ -2863,3 +2863,13 @@ provider span through a forwarded argument and check shadowing on
 both sides of a slot. The 47 three-arm tests passed. All 2307 native
 responses matched Wasm byte for byte, including 28 operand paths,
 26 ordered errors and 135 instance and thunk tables.
+
+The checked walker resolves list and let inputs before introducing
+their binders. It installs the loop item before the key and closes
+the option binding before walking the none arm. The first comparison
+missed the #view0 suffix on root locals. Root and nested binders now
+use their own serial. The reader also parses disabled view nodes and
+restores the original stack, rows and side tables after each subtree.
+The 49 tests agreed on all three engines. All 2358 native and Wasm
+responses matched, including 1961 Rust source projections, 36 region
+walks and 138 instance and thunk tables.

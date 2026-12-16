@@ -138,8 +138,8 @@ def shared_consumers():
         ("equality",1,{"comparisons":(19,r"(\d+) Wasm cleared-file and expression comparisons matched")}),
         ("expanded",1,{"handles":(5,r"(\d+) Wasm expansion handle, scope and ambiguous call checks matched")}),
         ("parser",7,{"requests":(15,r"(\d+) Wasm parser and child requests matched")}),
-        ("source",47,{
-            "parsed":(1927,r"(\d+) Wasm source projections matched pinned Rust"),
+        ("source",49,{
+            "parsed":(1961,r"(\d+) Wasm source projections matched pinned Rust"),
             "limits":(17,r"(\d+) refusal and component checks passed"),
             "views":(6,r"(\d+) source-to-expansion checks passed"),
             "operands":(28,r"(\d+) expanded operand paths, spellings and spans matched Rust"),
@@ -150,12 +150,12 @@ def shared_consumers():
             "actions":(16,r"(\d+) expanded calls, parameters, locals and reads matched Rust"),
             "guards":(23,r"(\d+) guard resource name lists matched Rust"),
             "guard_limits":(6,r"(\d+) invalid input or capacity checks passed"),
-            "thunk_tables":(135,r"(\d+) instance and thunk tables matched Rust"),
+            "thunk_tables":(138,r"(\d+) instance and thunk tables matched Rust"),
             "expansion_retries":(2,r"(\d+) small expansion loans retried"),
             "derive_tables":(51,r"(\d+) prepared derive tables matched Rust"),
             "derive_capacity":(1,r"(\d+) short scratch check passed"),
             "derive_errors":(5,r"(\d+) ordered derive refusals matched Rust"),
-            "regions":(22,r"(\d+) expanded region visits, operands and instances matched Rust"),
+            "regions":(36,r"(\d+) expanded region visits, operands and instances matched Rust"),
         }),
     ]:
         log=name+".log"

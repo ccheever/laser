@@ -595,6 +595,15 @@ for(const expr of ['+','when','false +','==','-','@','foo(,','(x','(x +','x |>',
     cases.push('routes nav:\n  home "/" Home\n    when '+expr+suffix+'\n  login "/login"\n')
   }
 }
+for(const body of ['div','text x','?','text ?','text unknown(1)','Item(title="hey")',
+  'div margin=-2','text margin-top=4 value','column:\n      text x\n      text ?',
+  'if enabled:\n      text x\n    else:\n      text y',
+  'for row in rows key=row.id:\n      text row.id','@header:\n      div',
+  'match value:\n      some(x):\n        text x\n      none:\n        text 0',
+  'column:\n      /- div\n      text x','/- text value','empty','children']) {
+  cases.push('component Card:\n  view:\n    div\n    /- '+body+'\n    text "after"\n')
+  cases.push('component Card:\n  view:\n    /- '+body+'\n')
+}
 const contract=path.join(process.env.RUST_TREE,"contract")
 const fixtures=fs.readdirSync(contract,{recursive:true}).filter(p=>p.endsWith(".contract"))
   .map(p=>path.join(contract,p)).sort()
@@ -764,6 +773,20 @@ for(const [mode,kind] of [[20,"actions"],[21,"hygienic"]]) {
 console.log(2*programs.length,"expanded calls, parameters, locals and reads matched Rust")
 const leaf='component Leaf:\n  view:\n    text "ok"\n'
 const regionCases=[
+  'component App:\n  view:\n    match chosen:\n      some(x):\n        if x:\n          Leaf()\n      none:\n        div\n',
+  'component App:\n  view:\n    Choice(x=chosen)\ncomponent Choice(x: string?):\n  view:\n    match x:\n      some(x):\n        if x:\n          Leaf()\n      none:\n        if x:\n          div\n',
+  'component App:\n  view:\n    Choice(x=user)\ncomponent Choice(x: string?):\n  view:\n    match x:\n      none:\n        div\n      some(user):\n        if x:\n          Leaf()\n',
+  'component App:\n  view:\n    Choice()\ncomponent Choice:\n  view:\n    match active:\n      some(y):\n        match y:\n          some(z):\n            Leaf()\n          none:\n            div\n      none:\n        div\n',
+  'component App:\n  view:\n    Rows(data=source)\ncomponent Rows(data: number[]):\n  view:\n    for row in data key=row.id:\n      if row:\n        Leaf()\n',
+  'component App:\n  view:\n    Rows(data=source)\ncomponent Rows(data: number[]):\n  view:\n    for row, i in data key=row.id:\n      if i:\n        Leaf()\n',
+  'component App:\n  view:\n    Rows(data=row)\ncomponent Rows(data: number[]):\n  view:\n    for row in data key=row.id:\n      if data:\n        Leaf()\n',
+  'component App:\n  view:\n    Rows(data=source)\ncomponent Rows(data: number[]):\n  view:\n    for data in data key=data.id:\n      if data:\n        Leaf()\n',
+  'component App:\n  view:\n    Rows(data=one)\n    Rows(data=two)\ncomponent Rows(data: number[]):\n  view:\n    for row in data key=row.id:\n      Leaf()\n',
+  'component App:\n  view:\n    Rows(flag=ok)\ncomponent Rows(flag: bool):\n  view:\n    let show = flag\n    if show:\n      Leaf()\n',
+  'component App:\n  view:\n    Rows(flag=show)\ncomponent Rows(flag: bool):\n  view:\n    let show = flag\n    if flag:\n      Leaf()\n',
+  'component App:\n  view:\n    let active = ok\n    if active:\n      Leaf()\n',
+  'component App:\n  view:\n    Rows(data=one)\ncomponent Rows(data: number[]):\n  view:\n    Leaf()\n    for row in data key=row.id:\n      let useIt = row\n      if useIt:\n        Leaf()\n',
+  'component App:\n  view:\n    Rows(data=one)\ncomponent Rows(data: number[]):\n  view:\n    Box():\n      for row in data key=row.id:\n        if row:\n          Leaf()\ncomponent Box:\n  slot\n  view:\n    children\n',
   'component App:\n  view:\n    Box():\n      @header:\n        Leaf()\ncomponent Box(@header?: view):\n  view:\n    @header\n',
   'component App:\n  view:\n    Box():\n      @header:\n        Leaf()\ncomponent Box:\n  slot header\n  view:\n    @header\n',
   "component App:\n  view:\n    Block():\n      @header:\n        Leaf()\n      Leaf()\ncomponent Block:\n  slot\n  view:\n    children\n    @header\n",
@@ -836,6 +859,7 @@ for(const value of ['name','"text"','fullName(user)','flag ? a : b','a+b']) {
 }
 tableCases.push('component App:\n  provide:\n    title = get(name)\n  view:\n    Box():\n      Label()\ncomponent Box:\n  slot\n  provide:\n    title = lower(user)\n  view:\n    Label()\n    children\n'+injectedLeaf,
   'component App:\n  view:\n    Box(n=2+3)\ncomponent Box(n: number):\n  provide:\n    title = n\n  view:\n    Label()\n'+injectedLeaf)
+tableCases.push('component App:\n  view:\n    match chosen:\n      some(x):\n        Card(x=x+1)\n      none:\n        Card(x=b+2)\n'+tableLeaf)
 let tables=0
 let retries=0
 for(const [mode,kind] of [[38,"tables"],[39,"typed_tables"],[40,"selective_tables"]]) {

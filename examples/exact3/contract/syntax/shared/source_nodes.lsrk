@@ -230,17 +230,55 @@ fn cs_source_view(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u32], t
   p.pos=p.pos+1
   return cs_source_view_rest(edit decl:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, empty:)
 
+// A disabled node still runs the ordinary parser. Hold its parser
+// and allocation cursors until its last nested child has finished.
+record CsSourceSkip:
+  parser: CsParser
+  before: CsEx
+  depth: u32
+  outer: u32
+
+fn cs_source_skip_node(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], x: CsEx, depth: u32, edit skips: Arena[CsSourceSkip], edit active, edit extra: u32) -> u32:
+  var kind=cs_p_node_kind(p:, tokens:, text:)
+  if kind!=CS_NODE_DISCARD: return kind
+  let item=CsSourceSkip(parser: p, before: x, depth:, outer: extra)
+  if active==skips.len:
+    if not skips.push(item): return CS_NONE
+  else:
+    skips[active]=item
+  active+=1
+  while kind==CS_NODE_DISCARD:
+    p.pos=p.pos+1
+    extra+=1
+    p.view_depth=depth+extra
+    kind=cs_p_node_kind(p:, tokens:, text:)
+  return kind
+
 fn cs_source_view_rest(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], empty: u32) -> u32:
   let base=x.top
   var frames: Arena[CsSourceNode]=arena_new(0)
   var depth: u32=0
+  var skips: Arena[CsSourceSkip]=arena_new(0)
+  var active: u32=0
+  var extra: u32=0
   var finished=false
   var held: u32=0
   var saved: Arena[CsParser]=arena_new(0)
   var current=CsSourceNode(head: 0, span: 0, kind: 0, args: 0, attrs: 0, start: 0, extent: 0, paren: false, indented: false, binder: CS_NONE, index: CS_NONE, alternate: false)
   while true:
+    if active!=0:
+      let skip=skips.at(active-1)
+      if depth==skip.depth:
+        if x.status!=0: return CS_NONE
+        let pos=p.pos
+        p=skip.parser
+        p.pos=pos
+        x=cs_source_discard(before: skip.before, after: x, edit side:)
+        active-=1
+        extra=skip.outer
     if not finished and cs_p_block_more(edit p:, tokens:):
-      let kind=cs_p_node_kind(p:, tokens:, text:)
+      let kind=cs_source_skip_node(edit p:, tokens:, text:, x:, depth:, edit skips:, edit active:, edit extra:)
+      if kind==CS_NONE: return cs_ex_full(edit x:)
       if kind==CS_NODE_DEPTH:
         let n=cs_bytes(edit dst: msg, pos: 0, src: b"syntax-view-depth|views nest more than 256 sites deep")
         return cs_ex_fail(edit x:, code: 400, at: cs_ex_token_span(tokens:, i: p.pos), n:)
@@ -262,7 +300,7 @@ fn cs_source_view_rest(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u3
         else:
           frames[depth]=binding
         depth+=1
-        p.view_depth=depth
+        p.view_depth=depth+extra
         continue
       if kind!=CS_NODE_ELEMENT and kind!=CS_NODE_USE and kind!=CS_NODE_EMPTY and kind!=CS_NODE_CHILDREN and kind!=CS_NODE_IF and kind!=CS_NODE_FOR and kind!=CS_NODE_MATCH and kind!=CS_NODE_STYLE and kind!=CS_NODE_SECTION and kind!=CS_NODE_HOLE: return CS_NONE
       let at=p.pos
@@ -283,7 +321,7 @@ fn cs_source_view_rest(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u3
         continue
       current=CsSourceNode(head: at, span:, kind:, args: empty, attrs: empty, start: x.top, extent: x.logs, paren: false, indented: false, binder: CS_NONE, index: CS_NONE, alternate: false)
       if kind!=CS_NODE_STYLE and kind!=CS_NODE_SECTION and not cs_ex_log(edit x:, edit side:, kind: 1, a: at, b: at, c: 0): return CS_NONE
-      p.view_depth=depth+1
+      p.view_depth=depth+extra+1
       if kind==CS_NODE_IF or kind==CS_NODE_FOR:
         if not cs_source_region(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit node: current): return CS_NONE
       else if kind==CS_NODE_SECTION:
@@ -310,7 +348,7 @@ fn cs_source_view_rest(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u3
       let body=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: current.start)
       let binding=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 54, tag: 9, n: 4, a: current.binder, b: current.args, c: body, d: current.span, e: 0, g: 0)
       if not cs_ex_push(edit x:, edit stk: stack, id: binding): return CS_NONE
-      p.view_depth=depth
+      p.view_depth=depth+extra
       finished=true
       continue
     if current.kind==CS_NODE_MATCH:
@@ -328,7 +366,7 @@ fn cs_source_view_rest(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u3
         continue
       side[4*current.extent+2]=cs_p_record_extent(p:, tokens:)
       if not cs_ex_push(edit x:, edit stk: stack, id: result): return CS_NONE
-      p.view_depth=depth
+      p.view_depth=depth+extra
       continue
     if current.kind!=CS_NODE_STYLE and current.kind!=CS_NODE_SECTION: side[4*current.extent+2]=cs_p_record_extent(p:, tokens:)
     let children=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: current.start)
@@ -336,14 +374,14 @@ fn cs_source_view_rest(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u3
     var child=CS_NONE
     if current.kind==CS_NODE_IF:
       if not current.alternate and cs_p_at_ident(p:, tokens:, text:, word: b"elif"):
-        if depth+1>=256:
+        if depth+extra+1>=256:
           let n=cs_bytes(edit dst: msg, pos: 0, src: b"syntax-view-depth|views nest more than 256 sites deep")
           return cs_ex_fail(edit x:, code: 400, at: cs_ex_token_span(tokens:, i: p.pos), n:)
         current.attrs=children
         current.indented=true
         frames[depth]=current
         depth+=1
-        p.view_depth=depth+1
+        p.view_depth=depth+extra+1
         let at=p.pos
         let token=cs_p_next(edit p:, tokens:)
         let site=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: token.span)
@@ -418,7 +456,7 @@ fn cs_source_view_rest(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u3
     if current.kind==CS_NODE_FOR and depth>0:
       let parent=frames.at(depth-1)
       if parent.kind==CS_NODE_SECTION and parent.alternate: finished=true
-    p.view_depth=depth
+    p.view_depth=depth+extra
   return CS_NONE
 
 fn cs_source_component(edit items: Arena[CsSourceItem], disabled: bool, edit chrome, edit slots: u32, edit decl, edit q: Slice[u32], edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8]) -> u32:

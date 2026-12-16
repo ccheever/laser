@@ -578,8 +578,23 @@ fn main() {
                                 stack.extend(otherwise.iter().rev());
                                 stack.extend(then.iter().rev());
                             }
+                            Node::Match { tag, subject: Expr::Ident(name, _), some, none, .. } => {
+                                line.extend([5, *tag, exp.region_instances[tag], some.1.len() as u32, none.len() as u32]);
+                                names.push_str(name);
+                                names.push_str(&some.0);
+                                stack.extend(none.iter().rev());
+                                stack.extend(some.1.iter().rev());
+                            }
+                            Node::Let { name, value: Expr::Ident(init, _), body, .. } => {
+                                line.extend([9, body.len() as u32]);
+                                names.push_str(name);
+                                names.push_str(init);
+                                stack.extend(body.iter().rev());
+                            }
                             Node::Each {
                                 tag,
+                                var,
+                                key,
                                 index,
                                 list: Expr::Ident(name, _),
                                 body,
@@ -593,6 +608,17 @@ fn main() {
                                     u32::from(index.is_some()),
                                 ]);
                                 names.push_str(name);
+                                names.push_str(var);
+                                if let Some(i) = index {
+                                    names.push_str(i);
+                                }
+                                let base = match key {
+                                    Expr::Member(base, ..) => base.as_ref(),
+                                    _ => key,
+                                };
+                                if let Expr::Ident(id, _) = base {
+                                    names.push_str(id);
+                                }
                                 stack.extend(body.iter().rev());
                             }
                             other => panic!("{other:?}"),
