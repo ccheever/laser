@@ -5,4 +5,24 @@ pub fn test_gc_content_empty_append() -> bool:
 	if gc_content_print(edit dst: buf.as_mut_slice(), pos: 1, text: b"")!=1: return false
 	if gc_content_print(edit dst: buf.as_mut_slice(), pos: 1, text: b"x")!=GC_CONTENT_NONE: return false
 	if gc_content_print(edit dst: buf.as_mut_slice(), pos: 2, text: b"")!=GC_CONTENT_NONE: return false
+	// A partial second node has its first two words physically present,
+	// but cannot own a path. Test the final complete node first.
+	var nodes: FixedArray[u64, 8]=fixed_new()
+	nodes[0]=5
+	nodes[2]=1
+	var spans: FixedArray[u64, 1]=fixed_new()
+	spans[0]=4294967296
+	var good: FixedArray[u32, 6]=fixed_new()
+	good[4]=1
+	var bad: FixedArray[u32, 6]=fixed_new()
+	bad[0]=1
+	bad[4]=1
+	let r=GcContentCommand(code: 1, at: 0, depth: 1, node: 999, kind: 0, raw: 0)
+	let expected=b"value.x: invalid command shape; fix: export the description again"
+	var text: FixedArray[u8, 128]=fixed_new()
+	let n=gc_content_command_text(r:, nodes: nodes.as_slice(), spans: spans.as_slice(), names: b"x", stack: good.as_slice(), edit dst: text.as_mut_slice().take_mut(expected.len))
+	if n!=expected.len or not gc_content_same(a: text.as_slice().take(n), b: expected): return false
+	var short: FixedArray[u8, 128]=fixed_new()
+	if gc_content_command_text(r:, nodes: nodes.as_slice(), spans: spans.as_slice(), names: b"x", stack: good.as_slice(), edit dst: short.as_mut_slice().take_mut(expected.len-1))!=GC_CONTENT_NONE: return false
+	if gc_content_command_text(r:, nodes: nodes.as_slice(), spans: spans.as_slice(), names: b"x", stack: bad.as_slice(), edit dst: short.as_mut_slice())!=GC_CONTENT_NONE: return false
 	return buf[0]==120 and gc_content_print(edit dst: buf.as_mut_slice().take_mut(0), pos: 0, text: b"")==0

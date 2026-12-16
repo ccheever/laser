@@ -24,6 +24,8 @@ pub fn test_gc_content_private_member_bounds() -> bool:
 	nodes[2]=1
 	nodes[7]=1
 	members[1]=1
+	let small=gc_authoring_description_check_command_value(nodes: nodes.as_slice(), members: members.as_slice(), root: 0, bytes: b"x", edit stack: stack.as_mut_slice().take_mut(5))
+	if small.code!=8 or small.at!=0 or small.depth!=0: return false
 	let exact=gc_authoring_description_check_command_value(nodes: nodes.as_slice(), members: members.as_slice(), root: 0, bytes: b"x", edit stack: stack.as_mut_slice())
 	if exact.code!=0 or exact.at!=1: return false
 	let short=gc_authoring_description_check_command_value(nodes: nodes.as_slice(), members: members.as_slice().take(1), root: 0, bytes: b"x", edit stack: stack.as_mut_slice())

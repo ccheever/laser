@@ -209,10 +209,19 @@ GDReader, so our import check uses two separate test entries.
 
 ## Diagnostic integration at aa4e82d684
 
-The Content join now ends with fragment.lsrk. It consumes GdsNotes,
+The Content join includes fragment.lsrk. It consumes GdsNotes,
 GdsFragment and their constructors from records.lsrk and diagnostics.lsrk
 through the lead's shared projection. The storage contains the sentence
 followed by the body of Refusal::write. Pairs are valid only on a
 nonzero return. Their text tag borrows the static name supplied by the
 caller. Delivery passes an empty development sentence. A byte-short
 attempt publishes no argument slots.
+
+
+## Load roots
+
+The updated join ends with seeds.lsrk after session.lsrk and content.lsrk.
+The new binding uses the existing GcContentQueued layout. It returns
+the live prefix length and leaves root indices relative to the original
+loan. The host can retire this metadata after pending edits are
+resolved. No new shared declaration is required.

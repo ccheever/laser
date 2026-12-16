@@ -44,7 +44,7 @@ definitions used by shared/argwire.lsrk, including gd_describe. The
 provider check also compares the lead's three base files with the newest
 published snapshot by content. This group has no separate base copies.
 In the command replay, edge_nodes and edge_command pair a second stock
-description with 36 signed, real and wrapper cases. No NaN payload is
+description with 52 numeric, wrapper and enum cases. No NaN payload is
 compared as a floating result. The public refusal text is compared
 exactly. The endpoint matrix also checks the unchanged input bits.
 
@@ -84,18 +84,20 @@ for empty values in oracle/limits.lsrk.
 Reproduce the additional sample for this review with
 
 ```sh
-SAMPLE_SIZE=12 SAMPLE_JOBS=2 SAMPLE_SEED=23 ./oracle/sample.sh fragment.lsrk command_value.lsrk display.lsrk
+SAMPLE_SIZE=12 SAMPLE_JOBS=2 SAMPLE_SEED=31 ./oracle/sample.sh seeds.lsrk command_value.lsrk display.lsrk
 ```
 
+For these three files the fast command in oracle/fast.py tests only
+the affected K declarations, using the fixed stock command or restore
+vectors. Only accepted edits proceed to the full group vector suite.
 The sample hashes the exact K inputs, including the reduced provider
-projection, the native owner and every non-TSV oracle file.
-oracle/sample-9-inputs.tsv retains the pin, full staging digest
-and a replay digest. Only the receipt writer is excluded from
-the latter because it runs after Cargo and the sweep never calls it.
-The last step of check.sh uses
-repro/sweep.py to reconstruct that projection independently. It prints
-a cached count only when all three replay digests and compiler pins match.
-The 220 targeted checks always run in the full replay.
+projection, the native owner and the scripts and vectors in oracle.
+oracle/sample-10-inputs.tsv records the pin and SHA-256 for each file.
+The last step of check.sh uses repro/sweep.py to reconstruct that
+projection independently. It prints a cached count only when all
+three digests and compiler pins match. A surviving mutation needs
+a matching file, line, change and reason in mutation-survivors.tsv.
+The 231 targeted checks run in the full replay.
 
 ### Bake delivery and fallback checks
 
@@ -196,6 +198,16 @@ a four-byte value to a registered initializer and use the shared
 codec on both words when loading. Only the closed binding assumes
 those bytes represent Args.bytes. The generic bridge preserves all
 32 bits and leaves type checks to the actual game's decoder.
+
+### Reuse of supplied roots
+
+During load, Rust projects the initial resource IDs, digests and slots
+into a temporary GcContentQueued array. K filters that array against
+the supplied hooks, compacts it and orders the prefix so the last
+insertion for a repeated ID and digest wins. Only that prefix goes
+to gc_content_latest. The root field indexes the original host values.
+The adapter still owns the typed Rc lifetimes. The stock reuse row
+exercises alternating initial and queued digests in both modes.
 
 ### Argument and payload ownership
 
@@ -344,8 +356,8 @@ whose generic implementation belongs to game data.
 
 ## Size accounting
 
-The twelve files in join total 2,346 lines of production K. The separate
-native owner adds 118 lines. The oracle harness is 4,630 lines across its top-level Rust, Python, shell, JavaScript
+The thirteen files in join total 2,365 lines of production K. The separate
+native owner adds 118 lines. The oracle harness is 4,850 lines across its top-level Rust, Python, shell, JavaScript
 and K test files. The adapter is another 1,804 lines including its overlay
 and test script. These counts exclude vectors, logs, the group check
 driver and generated bindings. Neither harness nor adapter is ported code.

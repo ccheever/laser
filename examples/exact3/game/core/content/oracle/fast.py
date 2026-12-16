@@ -22,9 +22,8 @@ def check(file):
     elif file in ('command_value.lsrk', 'display.lsrk'):
         helper, tests = commands.edges(lines, literal)
         cases = helper + ''.join(tests)
-        if file == 'display.lsrk':
-            cases += Path('oracle/print.lsrk').read_text()
-        else:
+        cases += Path('oracle/print.lsrk').read_text()
+        if file == 'command_value.lsrk':
             guards = Path('oracle/guards.lsrk').read_text()
             cases += guards[guards.index('pub fn test_gc_content_private_member_bounds'):]
     else:

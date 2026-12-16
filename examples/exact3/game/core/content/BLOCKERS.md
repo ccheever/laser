@@ -108,7 +108,8 @@ closed Blob plan executes in K. GcLiveSeal holds the shared argument
 and payload records across native calls, retaining one allocation for
 the sealed Blob. The Cargo adapter uses K for paired four-byte words
 and detached resource hashing. Neither provider supplies a typed
-borrow from World or a game codec. The open driver still holds Make,
+borrow from World or a game codec. The new seeds.lsrk compacts supplied roots and preserves the
+original resource indices across the loan. The open driver still holds Make,
 AnyResource, Rc and the boxed FnOnce that updates Sim. Rust performs
 the typed Data operations, calls the game's maker and resolver, retains
 typed roots, applies debug effects and constructs and raises host

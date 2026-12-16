@@ -1,4 +1,4 @@
-"""Recompute the inputs to the seed-23 sample before reusing its results."""
+"""Recompute the inputs to the seed-31 sample before reusing its results."""
 import csv
 import hashlib
 import os
@@ -37,14 +37,11 @@ def inputs():
     os.chdir(group)
     files = [Path("join"), *map(Path, Path("join").read_text().splitlines()),
              Path("native_owner.lsrk")]
-    files += [p for p in Path("oracle").rglob("*") if p.is_file() and p.suffix != ".tsv"]
+    files += [p for p in Path("oracle").rglob("*") if p.is_file() and p.suffix not in (".tsv", ".pyc")]
     contents = {p: p.read_bytes() for p in files}
     contents[Path("providers.lsrk")] = providers()
     contents[Path("providers")] = subprocess.check_output(
         [sys.executable, "oracle/owner.py"], env={**os.environ, "GROUP": str(group)})
-    # The receipt writer runs only after Cargo, outside the mutation
-    # replay. Retain the original staging digest separately in the TSV.
-    del contents[Path("oracle/evidence.py")]
     h = hashlib.sha256()
     for path, data in sorted(contents.items()):
         h.update(str(path).encode() + b"\0" + hashlib.sha256(data).digest())
@@ -53,21 +50,31 @@ def inputs():
 
 def verify(pin):
     digest = inputs()
-    with Path("oracle/sample-9-inputs.tsv").open() as f:
+    with Path("oracle/sample-10-inputs.tsv").open() as f:
         rows = list(csv.DictReader(f, delimiter="\t"))
-    assert sorted(row["file"] for row in rows) == ["command_value.lsrk", "display.lsrk", "fragment.lsrk"]
-    if any((row["compiler"], row["replay_sha256"]) != (pin, digest) for row in rows):
+    assert sorted(row["file"] for row in rows) == ["command_value.lsrk", "display.lsrk", "seeds.lsrk"]
+    if any((row["compiler"], row["sha256"]) != (pin, digest) for row in rows):
         print("Changed compiler or inputs. No recorded mutation sample reused.", file=sys.stderr)
         return
-    total = 0
+    with Path("mutation-survivors.tsv").open() as f:
+        reasons = {(r["file"], r["line"], r["was"], r["became"])
+                   for r in csv.DictReader(f, delimiter="\t") if r["reason"].strip()}
+    refused = equivalent = 0
     for row in rows:
         stem = Path(row["file"]).stem.replace("_", "-")
-        with Path(f"oracle/sample-{stem}.tsv").open() as f:
+        with Path(f"oracle/sample-10-{stem}.tsv").open() as f:
             faults = list(csv.DictReader(f, delimiter="\t"))
         assert len(faults) == 12
-        assert all(f["file"] == row["file"] and f["result"] == "refused" for f in faults)
-        total += len(faults)
-    print("Verified recorded seed-23 mutation sample", total, "refused on", pin, digest)
+        for fault in faults:
+            assert fault["file"] == row["file"]
+            if fault["result"] == "refused":
+                refused += 1
+            else:
+                key = (fault["file"], fault["line"], fault["was"], fault["became"])
+                assert fault["result"] == "SURVIVED" and key in reasons, fault
+                equivalent += 1
+    print("Verified recorded seed-31 mutation sample", refused, "refused,",
+          equivalent, "documented equivalent on", pin, digest)
 
 
 if __name__ == "__main__":

@@ -335,3 +335,8 @@ faults.extend([
     ([seeds], 'slot: row.slot', 'slot: i', 576),
     ([seeds], 'let other=count-1-j', 'let other=j', 576),
 ])
+
+faults.extend([
+    ([seeds], 'let other=count-1-j', 'let other=count-1+j', 576),
+    (['gc_content_command_text'], 'stack[j]>=nodes.len/6', 'false', 575),
+])

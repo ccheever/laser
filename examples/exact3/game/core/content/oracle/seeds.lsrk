@@ -1,4 +1,18 @@
 pub fn test_gc_content_initial_roots() -> bool:
+	// Four retained rows force two swaps. A spare row makes an
+	// incorrect second index observable without a bounds trap.
+	var hooks: FixedArray[u64, 6]=fixed_new()
+	hooks[0]=42
+	hooks[2]=1
+	var scratch: FixedArray[GcContentQueued, 5]=fixed_new()
+	for i in 0..<4:
+		scratch[i]=GcContentQueued(tick: 0, id: 42, digest: as_u64(i), slot: i, root: 99)
+	scratch[4]=GcContentQueued(tick: 0, id: 43, digest: 100, slot: 4, root: 99)
+	let n=gc_content_seeds(plan: hooks.as_slice(), edit rows: scratch.as_mut_slice())
+	if n!=4: return false
+	for i in 0..<4:
+		if scratch[i].root!=3-i or scratch[i].slot!=3-i or scratch[i].digest!=as_u64(3-i): return false
+	if scratch[4].root!=99 or scratch[4].id!=43: return false
 	var plan: FixedArray[u64, 18]=fixed_new()
 	plan[0]=10
 	plan[5]=0
