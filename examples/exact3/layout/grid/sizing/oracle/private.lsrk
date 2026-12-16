@@ -714,3 +714,235 @@ pub fn test_gd_sz_scan_refusal() -> bool:
 		if not dirty.push(0): break
 	s.spread=gd_sz_spread_new(span: GdRange(start: 0, end: 1), stage: GD_STAGE_MIN_LIMIT, target: 50, gap: 0, flexible: false, group: 1)
 	return not gd_sz_spread_step(edit s:, tracks:, edit plans:, edit dirty:)
+
+// A checked freeze stops on the negation with Rust's partial state: the
+// track frozen, its base taken and the sum unchanged. Resuming unchecked
+// stores the wrapped sum once and moves on.
+pub fn test_gd_sz_resume_freeze() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var candidates: Arena[u32]=arena_new(0)
+	var t=gd_sz_fixture(base: 3, bits: 1065353216)
+	t.max_weight_hi=LU_SUM_MIN
+	t.max_weight_lo=0
+	if not tracks.push(t): return false
+	if not candidates.push(0): return false
+	var f=gd_sz_find_new(span: GdRange(start: 0, end: 1), target: 10, gaps: 0)
+	f.freezing=true
+	f.count=1
+	f.index=0
+	f.fraction=gd_sz_fraction(n: 1, d: lu_wide(0))
+	f.weights=lu_wide(5)
+	f.checked=true
+	if gd_sz_find_step(edit f:, edit tracks:, edit candidates:, definite: false)!=3: return false
+	let row=tracks[0]
+	if row.fr_frozen!=1 or f.remaining!=7 or f.index!=1 or f.pending!=1 or f.overflow!=GD_SZ_NEG: return false
+	if f.weights.lo!=5 or f.weights.hi!=0 or f.changed: return false
+	let held=f.held
+	if held.hi!=LU_SIGN or held.lo!=5: return false
+	f.checked=false
+	if gd_sz_find_step(edit f:, edit tracks:, edit candidates:, definite: false)!=0: return false
+	if f.pending!=0 or not f.changed or f.index!=1 or f.remaining!=7: return false
+	return f.weights.hi==LU_SIGN and f.weights.lo==5 and f.overflow==GD_SZ_NEG
+
+// A checked accumulation stops on the sum after Rust has listed the track
+// and cleared its flag; the resumed step adds nothing twice.
+pub fn test_gd_sz_resume_sum() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var candidates: Arena[u32]=arena_new(0)
+	var t=gd_sz_fixture(base: 3, bits: 1065353216)
+	t.fr_frozen=1
+	if not tracks.push(t): return false
+	var f=gd_sz_find_new(span: GdRange(start: 0, end: 1), target: 10, gaps: 0)
+	f.weights=LuWide(hi: LU_SIGN-1, lo: 0xffffffffffffffff)
+	f.checked=true
+	if gd_sz_find_step(edit f:, edit tracks:, edit candidates:, definite: false)!=3: return false
+	let row=tracks[0]
+	if row.fr_frozen!=0 or f.count!=1 or candidates.len!=1 or f.index!=0 or f.pending!=2: return false
+	if f.overflow!=GD_SZ_ADD or f.weights.hi!=LU_SIGN-1: return false
+	f.checked=false
+	if gd_sz_find_step(edit f:, edit tracks:, edit candidates:, definite: false)!=0: return false
+	if f.index!=1 or f.count!=1 or candidates.len!=1 or f.pending!=0: return false
+	return f.weights.hi==LU_SIGN and f.weights.lo==GD_ONE_FR-1
+
+// A product overflow stops before the freeze scan moves, so the resumed
+// step compares the same candidate.
+pub fn test_gd_sz_resume_product() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var candidates: Arena[u32]=arena_new(0)
+	var t=gd_sz_fixture(base: 3, bits: 1065353216)
+	t.max_weight_hi=LU_SUM_MAX
+	t.max_weight_lo=0xffffffffffffffff
+	if not tracks.push(t): return false
+	if not candidates.push(0): return false
+	var f=gd_sz_find_new(span: GdRange(start: 0, end: 1), target: 10, gaps: 0)
+	f.freezing=true
+	f.count=1
+	f.index=0
+	f.fraction=gd_sz_fraction(n: 9223372036854775807, d: lu_wide(0))
+	f.checked=true
+	if gd_sz_find_step(edit f:, edit tracks:, edit candidates:, definite: false)!=3: return false
+	let row=tracks[0]
+	if f.index!=0 or f.pending!=0 or row.fr_frozen!=0 or f.overflow!=GD_SZ_MUL: return false
+	f.checked=false
+	if gd_sz_find_step(edit f:, edit tracks:, edit candidates:, definite: false)!=0: return false
+	return f.index==1 and f.overflow==GD_SZ_MUL
+
+// The summary raises the base to the limit before the fraction, as Rust
+// does, and stops there; the totals follow only when the step completes.
+pub fn test_gd_sz_resume_summary() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var t=gd_sz_fixture(base: 1, bits: 1065353216)
+	t.max_weight_hi=LU_SUM_MAX
+	t.max_weight_lo=0xffffffffffffffff
+	t.has_limit=1
+	t.limit=9
+	if not tracks.push(t): return false
+	var s=gd_axis_sizing_new(first: 0, count: 1, gap: 0, definite: false, basis: 0, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	s.phase=GD_SZ_SUMMARIZE
+	s.checked=true
+	s.fraction=gd_sz_fraction(n: 9223372036854775807, d: lu_wide(0))
+	if gd_sz_summarize(edit s:, edit tracks:): return false
+	let row=tracks[0]
+	if row.base!=9 or s.sum!=0 or s.index!=0 or s.overflow!=GD_SZ_MUL: return false
+	s.checked=false
+	if not gd_sz_summarize(edit s:, edit tracks:): return false
+	let again=tracks[0]
+	return again.base==9 and s.sum==9 and s.index==1 and s.growth==0
+
+// An indefinite search that stops on the final fraction stays searching;
+// its finished search answers ready again when the step resumes.
+pub fn test_gd_sz_resume_fraction() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var candidates: Arena[u32]=arena_new(0)
+	var flexes: Arena[GdSzFlexItem]=arena_new(0)
+	var s=gd_axis_sizing_new(first: 0, count: 0, gap: 0, definite: false, basis: 0, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	var f=gd_sz_find_new(span: GdRange(start: 0, end: 0), target: 5, gaps: 0)
+	f.weights=LuWide(hi: LU_SIGN-1, lo: 0xffffffffffffffff)
+	s.phase=GD_SZ_INTRINSIC_FLEX
+	s.searching=true
+	s.search=f
+	s.fraction=gd_sz_fraction(n: 9223372036854775807, d: lu_wide(0))
+	s.checked=true
+	if gd_sz_flex(edit s:, edit tracks:, edit candidates:, edit flexes:): return false
+	if not s.searching or s.overflow!=GD_SZ_MUL: return false
+	s.checked=false
+	if not gd_sz_flex(edit s:, edit tracks:, edit candidates:, edit flexes:): return false
+	// The wrapped cross products keep the earlier fraction.
+	let q=s.fraction
+	return not s.searching and q.n==9223372036854775807 and q.d.hi==0 and q.d.lo==GD_ONE_FR
+
+// Rust adds the line's coverage first. A checked overflow stops before the
+// track is filed; resumed, the sum wraps and the line completes.
+pub fn test_gd_sz_resume_coverage() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var slots: Arena[GdSzSlot]=arena_new(0)
+	var s=gd_axis_sizing_new(first: 0, count: 2, gap: 0, definite: true, basis: 50, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	s.covered=9223372036854775807
+	s.checked=true
+	let input=GdSzInput(track: gd_sz_fixture(base: 7, bits: 1065353216), cyclic: false, delta: 1, refused: false, refusal: 0)
+	let p=gd_sz_initialize(edit s:, edit tracks:, edit slots:, input:)
+	if p.tag!=0 or p.payload!=GD_SZ_NIL or s.overflow!=GD_SZ_ADD: return false
+	if s.covered!=9223372036854775807 or s.index!=0 or tracks.len!=0 or s.active!=0: return false
+	s.checked=false
+	let r=gd_sz_initialize(edit s:, edit tracks:, edit slots:, input:)
+	if r.tag!=1 or s.index!=1 or tracks.len!=1 or s.active!=1: return false
+	if s.covered!=-9223372036854775807-1: return false
+	// A negative sum that leaves i64 is caught the same way.
+	s.checked=true
+	s.overflow=0
+	let q=GdSzInput(track: input.track, cyclic: false, delta: -1, refused: false, refusal: 0)
+	let n=gd_sz_initialize(edit s:, edit tracks:, edit slots:, input: q)
+	return n.tag==0 and s.overflow==GD_SZ_ADD and tracks.len==1
+
+// An empty span at the end line indexes past Rust's tracks: K stops with
+// nothing changed. The same span one line earlier is a single.
+pub fn test_gd_sz_trapped() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var slots: Arena[GdSzSlot]=arena_new(0)
+	var items: Arena[GdSzNode]=arena_new(0)
+	var plans: Arena[GdSzPlan]=arena_new(0)
+	var dirty: Arena[u32]=arena_new(0)
+	var t=gd_track_collapsed()
+	t.collapsed=0
+	t.min_tag=1
+	t.max_tag=1
+	for i in 0..<2:
+		if not tracks.push(t): return false
+		if not plans.push(gd_sz_blank()): return false
+	var c=gd_contribution_default()
+	c.minimum=11
+	if not items.push(GdSzNode(span: GdRange(start: 2, end: 2), value: c, prev: GD_SZ_NIL, next: GD_SZ_NIL)): return false
+	if not items.push(GdSzNode(span: GdRange(start: 1, end: 1), value: c, prev: GD_SZ_NIL, next: GD_SZ_NIL)): return false
+	var s=gd_axis_sizing_new(first: 0, count: 2, gap: 0, definite: true, basis: 50, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	s.phase=GD_SZ_INTRINSIC
+	s.key=1
+	s.stage=0
+	s.node=0
+	if gd_sz_intrinsic(edit s:, edit tracks:, slots:, items:, edit plans:, edit dirty:): return false
+	let a=tracks[0]
+	let b=tracks[1]
+	if not s.trapped or a.base!=0 or b.base!=0: return false
+	s.trapped=false
+	s.node=1
+	if not gd_sz_intrinsic(edit s:, edit tracks:, slots:, items:, edit plans:, edit dirty:): return false
+	let grown=tracks[1]
+	return not s.trapped and grown.base==11
+
+// Rust counts collected items in usize; the payload carries the low 32 bits.
+pub fn test_gd_sz_wide_collect() -> bool:
+	facets no_gc, fuel
+	var tracks: Arena[GdTrack]=arena_new(0)
+	var slots: Arena[GdSzSlot]=arena_new(0)
+	var items: Arena[GdSzNode]=arena_new(0)
+	var baselines: Arena[GdSzNode]=arena_new(0)
+	var flexes: Arena[GdSzFlexItem]=arena_new(0)
+	var candidates: Arena[u32]=arena_new(0)
+	var plans: Arena[GdSzPlan]=arena_new(0)
+	var dirty: Arena[u32]=arena_new(0)
+	var s=gd_axis_sizing_new(first: 0, count: 0, gap: 0, definite: true, basis: 50, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	s.phase=GD_SZ_COLLECT
+	s.collected=4294967297
+	let input=GdSzInput(track: gd_track_collapsed(), cyclic: false, delta: 0, refused: false, refusal: 0)
+	let p=gd_axis_sizing_step(edit s:, edit tracks:, edit slots:, edit items:, edit baselines:, edit flexes:, edit candidates:, edit plans:, edit dirty:, item_count: 4294967299, input:)
+	if p.tag!=2 or p.payload!=1 or s.collected!=4294967298: return false
+	let q=gd_axis_sizing_step(edit s:, edit tracks:, edit slots:, edit items:, edit baselines:, edit flexes:, edit candidates:, edit plans:, edit dirty:, item_count: 4294967299, input:)
+	if q.tag!=2 or q.payload!=2: return false
+	let r=gd_axis_sizing_step(edit s:, edit tracks:, edit slots:, edit items:, edit baselines:, edit flexes:, edit candidates:, edit plans:, edit dirty:, item_count: 4294967299, input:)
+	return r.tag!=2 and s.phase!=GD_SZ_COLLECT
+
+// Rust visits singles, the length-0 spans, longer spans by length, then
+// flexible spans. An absent length-0 group is skipped.
+pub fn test_gd_sz_group_order() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[GdSzSlot]=arena_new(0)
+	for i in 0..<4:
+		var g=gd_sz_slot(intrinsic: 0, full: 0, flex: 0, unfixed: 0, fixed: 0)
+		if i!=3:
+			g.first=i
+			g.last=i
+		if not slots.push(g): return false
+	for round in 0..<2:
+		var s=gd_axis_sizing_new(first: 0, count: 3, gap: 0, definite: true, basis: 50, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+		s.flags=1
+		if round==0:
+			s.empty_first=7
+			s.empty_last=7
+		if not gd_sz_begin(edit s:, slots:): return false
+		if s.key!=1 or s.empty_group or s.node!=1: return false
+		if round==0:
+			if not gd_sz_begin(edit s:, slots:): return false
+			if s.key!=1 or not s.empty_group or s.node!=7 or s.serial!=2: return false
+		if not gd_sz_begin(edit s:, slots:): return false
+		if s.key!=2 or s.empty_group or s.node!=2: return false
+		if not gd_sz_begin(edit s:, slots:): return false
+		if s.key!=0 or s.node!=0: return false
+		if not gd_sz_begin(edit s:, slots:): return false
+		if s.phase==GD_SZ_INTRINSIC: return false
+	return true
