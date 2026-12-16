@@ -239,6 +239,13 @@ fn main() {
             r::plan_tier2_text_promotions(p),
             k::plan_tier2_text_promotions(p)
         );
+        if !sites.is_empty() {
+            pair!(
+                "dictionary",
+                r::plan_tier2_text_promotions(p),
+                k::plan_tier2_text_promotions(p)
+            );
+        }
         branches[svg as usize][usize::from(!sites.is_empty())] += 1;
         let all = (0..p.nodes.len() as u32).collect::<BTreeSet<_>>();
         for excluded in [
