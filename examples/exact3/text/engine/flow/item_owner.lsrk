@@ -1,6 +1,7 @@
 owner TeItemsOwner:
 	bytes: Arena[TeStoreByte]=arena_new(0)
 	rows: Arena[TeItem]=arena_new(0)
+	cells: Arena[TeAtomicCell]=arena_new(0)
 	map: Arena[TeStorePair]=arena_new(0)
 	opens: Arena[TeStoreOpen]=arena_new(0)
 	state: TeStore=TeStore(units: 0, state: 1, releases: 0xffffffff)
@@ -14,11 +15,23 @@ owner TeItemsOwner:
 
 	fn append(text: Slice[u8], source, style, limit: u32, virtual_edge: bool) -> bool:
 		facets no_gc, fuel
-		return te_items_collect(edit bytes:, edit rows:, edit map:, edit state:, text:, source:, style:, limit:, virtual_edge:)
+		return te_items_collect(edit bytes:, edit rows:, cells:, edit map:, edit state:, text:, source:, style:, limit:, virtual_edge:)
+
+	fn add_atomic(index, generation: u32, width, height, baseline: i32, align: u32, place: bool) -> i64:
+		facets no_gc
+		if state.state!=1: return -1
+		let at=cells.len
+		let cell=TeAtomicCell(node_index: index, node_generation: generation, width:, height:, baseline:, vertical_align: align, out_of_flow: as_u8(as_u32(place)))
+		if not te_atomic_add(edit cells:, cell:): return -1
+		return as_i64(at)
+
+	fn atomic(index: u32, edit dst: Slice[u32]) -> bool:
+		facets no_gc
+		return te_store_atomic(cells:, state:, index:, edit dst:)
 
 	fn insert(item: Slice[u32], limit: u32) -> bool:
 		facets no_gc, fuel
-		return te_items_insert(edit bytes:, edit rows:, edit map:, edit opens:, edit state:, item:, limit:)
+		return te_items_insert(edit bytes:, edit rows:, cells:, edit map:, edit opens:, edit state:, item:, limit:)
 
 	fn count() -> i64:
 		facets no_gc

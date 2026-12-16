@@ -16,10 +16,14 @@ def stage(engine):
     items = engine / "items.rs"
     raw = items.read_text()
     tests = raw[raw.index("#[cfg(test)]"):]
-    raw = raw.replace("utf16: OnceCell<Vec<(usize, usize)>>", "utf16: OnceCell<Vec<u64>>")
-    raw = (raw[:raw.index("    pub fn utf16_offset(")] + (adapter / "items.rs").read_text()
-           + raw[raw.index("    pub fn push("):raw.index("        let mut buf = [0; 4];")]
-           + (adapter / "push.rs").read_text() + raw[raw.index("        self.append(kind, s, source, style)"):])
+    raw = raw.replace("#[derive(Clone, Default)]\npub struct Items",
+                      (adapter / "collector.rs").read_text() + "\n#[derive(Default)]\npub struct Items")
+    raw = (raw[:raw.index("    utf16: OnceCell")] + "    collector: Collector,\n"
+           + raw[raw.index("}\nimpl core::fmt::Debug for Items"):])
+    raw = raw.replace("self.releases = Some(releases);",
+                      "assert!(self.collector.0.get_mut().attach(0, 0).unwrap());\n        self.releases = Some(releases);")
+    raw = (raw[:raw.index("    pub fn utf16_offset(")] + (adapter / "collect.rs").read_text()
+           + raw[raw.index("#[derive(Clone, Copy, Debug, PartialEq, Eq)]\n#[repr(u8)]"):])
     start = raw.index("    pub fn ch(self)")
     end = raw.index("\n}", start)
     raw = (raw[:start] + "    pub fn ch(self) -> char {\n"

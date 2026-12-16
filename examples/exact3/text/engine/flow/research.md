@@ -25,3 +25,16 @@ bytes were zero clean and 6,274 dirty for both. The duplicate Rust
 column controls for noise and the eager column allocates even for clean
 strings. This measures the public Cow adapter, including retry, on a
 shared host. It gives no evidence for replacing shipping Rust.
+
+## Collecting items
+
+The first integration of TeItemsOwner passed 81 engine tests, 3 balance
+tests and 12 typeset tests. The owner stores bytes, item rows, the open
+stack, signed atomic dimensions and UTF-16 offsets. A lookup after an
+append reads the incrementally extended map. A rejected capacity for
+a synthesized empty inline is detected before popping an open frame.
+The new payload test passed on three arms including negative raw layout
+units and retry at exact capacity. The adapter rebuilds a clone through
+the owner and mirrors returned rows for Rust borrows and retirement.
+It still holds the original layout types. A separate collector session
+adds memory not measured by the single-line benchmark.

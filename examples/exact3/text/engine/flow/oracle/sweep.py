@@ -41,7 +41,7 @@ def replay(name):
         subprocess.run(["rustc", "--edition=2021", "-O", "-L", "native=.", "-l", "static=" + unit,
                         flow / "oracle" / (driver + ".rs"), "-o", "driver"],
                        env=dict(os.environ, TMPDIR=str(Path.cwd())), check=True)
-        subprocess.run(["./driver"], check=True)
+        subprocess.run([Path.cwd() / "driver"], cwd=scratch, check=True)
 
 
 if os.environ.get("KMUTATE_ROOT"):

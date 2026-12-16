@@ -1,6 +1,7 @@
 fn te_store_case(data: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var bytes: Arena[TeStoreByte]=arena_new(0)
+	var cells: Arena[TeAtomicCell]=arena_new(0)
 	var rows: Arena[TeItem]=arena_new(0)
 	var map: Arena[TeStorePair]=arena_new(0)
 	var state=TeStore(units: 0, state: 1, releases: 0xffffffff)
@@ -8,7 +9,7 @@ fn te_store_case(data: Slice[u8]) -> bool:
 	let count=data.read_u32_le(4)
 	let t=data.tail(8)
 	let text=t.take(n)
-	if not te_items_collect(edit bytes:, edit rows:, edit map:, edit state:, text:, source: 17, style: 3, limit: n, virtual_edge: false): return false
+	if not te_items_collect(edit bytes:, edit rows:, cells:, edit map:, edit state:, text:, source: 17, style: 3, limit: n, virtual_edge: false): return false
 	if rows.len!=count or bytes.len!=n: return false
 	for i in 0..<n:
 		if bytes.at(i).value!=text[i]: return false
@@ -44,6 +45,7 @@ fn te_store_cases(data: Slice[u8]) -> bool:
 pub fn test_te_nested_store() -> bool:
 	facets no_gc, fuel
 	var bytes: Arena[TeStoreByte]=arena_new(0)
+	var cells: Arena[TeAtomicCell]=arena_new(0)
 	var rows: Arena[TeItem]=arena_new(0)
 	var map: Arena[TeStorePair]=arena_new(0)
 	var opens: Arena[TeStoreOpen]=arena_new(0)
@@ -56,29 +58,30 @@ pub fn test_te_nested_store() -> bool:
 	for i in 0..<4:
 		item[6]=i
 		if i>0: item[7]=1
-		if not te_items_insert(edit bytes:, edit rows:, edit map:, edit opens:, edit state:, item: item.as_slice(), limit: 3): return false
+		if not te_items_insert(edit bytes:, edit rows:, cells:, edit map:, edit opens:, edit state:, item: item.as_slice(), limit: 3): return false
 	item[0]=2
-	if not te_items_insert(edit bytes:, edit rows:, edit map:, edit opens:, edit state:, item: item.as_slice(), limit: 3): return false
+	if not te_items_insert(edit bytes:, edit rows:, cells:, edit map:, edit opens:, edit state:, item: item.as_slice(), limit: 3): return false
 	if rows.len!=6 or opens.len!=3 or bytes.len!=3: return false
 	let r=rows.at(4)
 	if r.kind!=3 or r.payload!=1 or r.source_start!=42 or r.source_end!=42: return false
 	item[6]=12
-	if not te_items_insert(edit bytes:, edit rows:, edit map:, edit opens:, edit state:, item: item.as_slice(), limit: 3): return false
+	if not te_items_insert(edit bytes:, edit rows:, cells:, edit map:, edit opens:, edit state:, item: item.as_slice(), limit: 3): return false
 	if opens.len!=3: return false
 	item[6]=0
-	if not te_items_insert(edit bytes:, edit rows:, edit map:, edit opens:, edit state:, item: item.as_slice(), limit: 3): return false
+	if not te_items_insert(edit bytes:, edit rows:, cells:, edit map:, edit opens:, edit state:, item: item.as_slice(), limit: 3): return false
 	if opens.len!=0 or rows.len!=8: return false
 	var text: FixedArray[u8, 3]=fixed_new()
 	if not te_items_text(bytes:, state:, at: 0, edit dst: text.as_mut_slice()): return false
 	if text[0]!=0xe2 or text[1]!=0x81 or text[2]!=0xa0: return false
-	if te_items_collect(edit bytes:, edit rows:, edit map:, edit state:, text: b"abc", source: 0, style: 0, limit: 5, virtual_edge: false): return false
+	if te_items_collect(edit bytes:, edit rows:, cells:, edit map:, edit state:, text: b"abc", source: 0, style: 0, limit: 5, virtual_edge: false): return false
 	if state.state!=1: return false
-	if te_items_collect(edit bytes:, edit rows:, edit map:, edit state:, text: b"\xff", source: 0, style: 0, limit: 5, virtual_edge: false): return false
+	if te_items_collect(edit bytes:, edit rows:, cells:, edit map:, edit state:, text: b"\xff", source: 0, style: 0, limit: 5, virtual_edge: false): return false
 	return state.state==2 and not te_items_text(bytes:, state:, at: 0, edit dst: text.as_mut_slice())
 
 pub fn test_te_plain_store() -> bool:
 	facets no_gc, fuel
 	var bytes: Arena[TeStoreByte]=arena_new(0)
+	var cells: Arena[TeAtomicCell]=arena_new(0)
 	var rows: Arena[TeItem]=arena_new(0)
 	var map: Arena[TeStorePair]=arena_new(0)
 	var opens: Arena[TeStoreOpen]=arena_new(0)
@@ -86,8 +89,39 @@ pub fn test_te_plain_store() -> bool:
 	var item: FixedArray[u32, 8]=fixed_new()
 	item[0]=1
 	item[7]=1
-	if not te_items_insert(edit bytes:, edit rows:, edit map:, edit opens:, edit state:, item: item.as_slice(), limit: 3): return false
+	if not te_items_insert(edit bytes:, edit rows:, cells:, edit map:, edit opens:, edit state:, item: item.as_slice(), limit: 3): return false
 	item[0]=2
-	if not te_items_insert(edit bytes:, edit rows:, edit map:, edit opens:, edit state:, item: item.as_slice(), limit: 3): return false
+	if not te_items_insert(edit bytes:, edit rows:, cells:, edit map:, edit opens:, edit state:, item: item.as_slice(), limit: 3): return false
 	if rows.len!=3 or rows.at(1).payload!=0: return false
 	return not te_items_items(rows:, state:, at: 0, edit dst: item.as_mut_slice())
+
+pub fn test_te_store_payload() -> bool:
+	facets no_gc, fuel
+	var bytes: Arena[TeStoreByte]=arena_new(0)
+	var cells: Arena[TeAtomicCell]=arena_new(0)
+	var rows: Arena[TeItem]=arena_new(0)
+	var map: Arena[TeStorePair]=arena_new(0)
+	var opens: Arena[TeStoreOpen]=arena_new(0)
+	var state=TeStore(units: 0, state: 1, releases: 0xffffffff)
+	var item: FixedArray[u32, 8]=fixed_new()
+	item[0]=4
+	if te_items_insert(edit bytes:, edit rows:, cells:, edit map:, edit opens:, edit state:, item: item.as_slice(), limit: 3): return false
+	let cell=TeAtomicCell(node_index: 13, node_generation: 5, width: -11, height: 16, baseline: -7, vertical_align: 2, out_of_flow: 1)
+	if not te_atomic_add(edit cells:, cell:): return false
+	if te_items_insert(edit bytes:, edit rows:, cells:, edit map:, edit opens:, edit state:, item: item.as_slice(), limit: 2): return false
+	if state.state!=1 or rows.len!=0: return false
+	if not te_items_insert(edit bytes:, edit rows:, cells:, edit map:, edit opens:, edit state:, item: item.as_slice(), limit: 3): return false
+	if te_item_atomic(rows:, cells:, index: 0)!=0: return false
+	var dst: FixedArray[u32, 7]=fixed_new()
+	if te_store_atomic(cells:, state:, index: 1, edit dst: dst.as_mut_slice()): return false
+	if te_store_atomic(cells:, state:, index: 0, edit dst: item.as_mut_slice()): return false
+	if not te_store_atomic(cells:, state:, index: 0, edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=13 or dst[1]!=5 or as_i32(dst[2])!=-11 or dst[3]!=16: return false
+	if as_i32(dst[4])!=-7 or dst[5]!=2 or dst[6]!=1: return false
+	item[0]=1
+	if not te_items_insert(edit bytes:, edit rows:, cells:, edit map:, edit opens:, edit state:, item: item.as_slice(), limit: 3): return false
+	item[0]=2
+	if te_items_insert(edit bytes:, edit rows:, cells:, edit map:, edit opens:, edit state:, item: item.as_slice(), limit: 5): return false
+	if state.state!=1 or rows.len!=2 or opens.len!=1: return false
+	if not te_items_insert(edit bytes:, edit rows:, cells:, edit map:, edit opens:, edit state:, item: item.as_slice(), limit: 6): return false
+	return rows.len==4 and opens.len==0 and bytes.len==6

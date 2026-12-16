@@ -19,9 +19,5 @@ te_flow_needs_indices
 te_flow_plain_page
 te_flow_style
 te_flow_styles_valid
-te_items_push
-te_items_push_text
-te_items_utf16_map
-te_items_utf16_offset
 te_phase_two
 te_wraps

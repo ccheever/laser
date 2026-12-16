@@ -26,6 +26,14 @@ def owner(run):
                           "--lean", "--release", "--emit-abi", "paragraph",
                           "--static-lib", "libparagraph.a", "--json"))
     assert info["verification_mode"] == "lean4"
+    # The lead exposes one paragraph_k crate. Link both generated owner
+    # bindings under it, keeping their independent session types.
+    import runpy
+    runpy.run_path(str(oracle / "item_cases.py"))["store_library"](run)
+    binding = scratch / "paragraph/paragraph.rs"
+    with binding.open("a") as f:
+        f.write('\n#[path="../store/store.rs"] pub mod store;\n'
+                '#[link(name="store",kind="static")] extern "C" {}\n')
     n = info["lean_ir"]["approved"]
     return dict(approved=n, residual=info["lean_ir"]["total"]-n)
 

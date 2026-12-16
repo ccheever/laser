@@ -49,7 +49,7 @@ def store_source():
     import retire
     unit = retire.source() + "\n" + "\n".join(fragment(here / p) for p in (
         "vendor/base/007/text.lsrk", "shared.lsrk", "flow/whitespace.lsrk",
-        "flow/items.lsrk", "flow/store.lsrk"))
+        "shared/item_rows.lsrk", "flow/items.lsrk", "flow/store.lsrk"))
     return re.sub("^@export_abi\n", "", unit, flags=re.M).replace("pub fn ", "fn ")
 
 
@@ -70,7 +70,7 @@ def store_cases(literal):
     return tests
 
 
-def store_build(run):
+def store_library(run):
     from assemble import here
     import json
     import os
@@ -79,6 +79,12 @@ def store_build(run):
                             "--lean", "--emit-abi", "store", "--static-lib", "libstore.a", "--json"))
     info=result["lean_ir"]
     assert result["verification_mode"]=="lean4"
+    return info
+
+
+def store_build(run):
+    from assemble import here
+    info = store_library(run)
     run("rustc", "--edition=2021", "-O", "-L", "native=.", "-l", "static=store",
         here / "flow/oracle/store.rs", "-o", "store_test")
     events=int(run("./store_test"))
