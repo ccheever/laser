@@ -290,3 +290,11 @@ slices across calls separated by host row reads and iterator requests. So
 `index.lsrk` stays the local stand-in for KeyedIndex until core's
 collection and row reads are callable from K in one invocation. The hash
 mix is the same splitmix finalizer as core's.
+
+[observed] Mutation record (review item 6). The committed sweep dated from
+6a8e005, before `json.lsrk`, `oracle/json_test.lsrk` and the vendored core
+types changed, so it no longer described the code. All five K files were
+swept again on 3214567e: http_decoder_size 39/40, index 40/40, json 40/40,
+lib 39/40 and matching 40/40 refused. The two survivors are the equivalent
+guards already explained in `mutation-survivors.tsv`.
+`oracle/kmutate-provenance.tsv` gives the hashes this sweep ran on.

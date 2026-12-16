@@ -1,201 +1,201 @@
 file	line	class	was	became	result	seconds	source
-http_decoder_size.lsrk	7	1	phase==6	false	refused	1	if phase==6: return 1
-http_decoder_size.lsrk	7	1	==	!=	refused	3	if phase==6: return 1
+http_decoder_size.lsrk	7	1	phase==6	false	refused	2	if phase==6: return 1
+http_decoder_size.lsrk	7	1	==	!=	refused	2	if phase==6: return 1
 http_decoder_size.lsrk	7	1	phase==6	true	refused	2	if phase==6: return 1
-http_decoder_size.lsrk	8	1	>	>=	SURVIVED	1	if phase>6: return 2
+http_decoder_size.lsrk	8	1	>	>=	SURVIVED	2	if phase>6: return 2
 http_decoder_size.lsrk	8	1	phase>6	true	refused	2	if phase>6: return 2
-http_decoder_size.lsrk	8	1	phase>6	false	refused	1	if phase>6: return 2
-http_decoder_size.lsrk	8	3	2	1	refused	1	if phase>6: return 2
-http_decoder_size.lsrk	9	1	phase!=0 and reply!=1	true	refused	1	if phase!=0 and reply!=1:
-http_decoder_size.lsrk	9	1	and	or	refused	1	if phase!=0 and reply!=1:
-http_decoder_size.lsrk	9	1	!=	==	refused	1	if phase!=0 and reply!=1:
-http_decoder_size.lsrk	9	1	phase!=0 and reply!=1	false	refused	1	if phase!=0 and reply!=1:
-http_decoder_size.lsrk	9	1	!=	==	refused	1	if phase!=0 and reply!=1:
-http_decoder_size.lsrk	9	3	1	2	refused	1	if phase!=0 and reply!=1:
-http_decoder_size.lsrk	9	3	0	1	refused	1	if phase!=0 and reply!=1:
-http_decoder_size.lsrk	10	3	7	8	refused	1	state[0]=7
-http_decoder_size.lsrk	12	1	==	!=	refused	1	if phase==5:
-http_decoder_size.lsrk	12	1	phase==5	false	refused	1	if phase==5:
-http_decoder_size.lsrk	12	1	phase==5	true	refused	1	if phase==5:
-http_decoder_size.lsrk	15	2	+	-	refused	1	state[0]=phase+1
-http_decoder_size.lsrk	16	1	phase==0	true	refused	1	if phase==0: state[1]=1
-http_decoder_size.lsrk	16	1	phase==0	false	refused	1	if phase==0: state[1]=1
-http_decoder_size.lsrk	16	1	==	!=	refused	1	if phase==0: state[1]=1
-http_decoder_size.lsrk	17	1	phase==2	false	refused	1	if phase==2: state[2]=0
-http_decoder_size.lsrk	17	1	phase==2	true	refused	1	if phase==2: state[2]=0
-http_decoder_size.lsrk	17	1	==	!=	refused	1	if phase==2: state[2]=0
-http_decoder_size.lsrk	18	1	phase==3	true	refused	1	if phase==3:
+http_decoder_size.lsrk	8	1	phase>6	false	refused	2	if phase>6: return 2
+http_decoder_size.lsrk	8	3	2	1	refused	2	if phase>6: return 2
+http_decoder_size.lsrk	9	1	phase!=0 and reply!=1	true	refused	2	if phase!=0 and reply!=1:
+http_decoder_size.lsrk	9	1	and	or	refused	2	if phase!=0 and reply!=1:
+http_decoder_size.lsrk	9	1	!=	==	refused	2	if phase!=0 and reply!=1:
+http_decoder_size.lsrk	9	1	phase!=0 and reply!=1	false	refused	2	if phase!=0 and reply!=1:
+http_decoder_size.lsrk	9	1	!=	==	refused	2	if phase!=0 and reply!=1:
+http_decoder_size.lsrk	9	3	1	2	refused	2	if phase!=0 and reply!=1:
+http_decoder_size.lsrk	9	3	0	1	refused	2	if phase!=0 and reply!=1:
+http_decoder_size.lsrk	10	3	7	8	refused	2	state[0]=7
+http_decoder_size.lsrk	12	1	==	!=	refused	2	if phase==5:
+http_decoder_size.lsrk	12	1	phase==5	false	refused	2	if phase==5:
+http_decoder_size.lsrk	12	1	phase==5	true	refused	2	if phase==5:
+http_decoder_size.lsrk	15	2	+	-	refused	2	state[0]=phase+1
+http_decoder_size.lsrk	16	1	phase==0	true	refused	2	if phase==0: state[1]=1
+http_decoder_size.lsrk	16	1	phase==0	false	refused	2	if phase==0: state[1]=1
+http_decoder_size.lsrk	16	1	==	!=	refused	2	if phase==0: state[1]=1
+http_decoder_size.lsrk	17	1	phase==2	false	refused	2	if phase==2: state[2]=0
+http_decoder_size.lsrk	17	1	phase==2	true	refused	2	if phase==2: state[2]=0
+http_decoder_size.lsrk	17	1	==	!=	refused	2	if phase==2: state[2]=0
+http_decoder_size.lsrk	18	1	phase==3	true	refused	2	if phase==3:
 http_decoder_size.lsrk	18	1	phase==3	false	refused	2	if phase==3:
 http_decoder_size.lsrk	18	1	==	!=	refused	2	if phase==3:
-http_decoder_size.lsrk	21	3	0	1	refused	1	state[5]=0
+http_decoder_size.lsrk	21	3	0	1	refused	2	state[5]=0
 http_decoder_size.lsrk	25	3	9	10	refused	2	state[9]=0
-http_decoder_size.lsrk	26	1	phase==4	true	refused	1	if phase==4:
-http_decoder_size.lsrk	26	1	==	!=	refused	1	if phase==4:
-http_decoder_size.lsrk	26	1	phase==4	false	refused	1	if phase==4:
-http_decoder_size.lsrk	28	1	text.len<source.len	false	refused	1	if text.len<source.len:
-http_decoder_size.lsrk	28	1	text.len<source.len	true	refused	1	if text.len<source.len:
-http_decoder_size.lsrk	28	1	<	<=	refused	5	if text.len<source.len:
+http_decoder_size.lsrk	26	1	phase==4	true	refused	2	if phase==4:
+http_decoder_size.lsrk	26	1	==	!=	refused	2	if phase==4:
+http_decoder_size.lsrk	26	1	phase==4	false	refused	2	if phase==4:
+http_decoder_size.lsrk	28	1	text.len<source.len	false	refused	2	if text.len<source.len:
+http_decoder_size.lsrk	28	1	text.len<source.len	true	refused	2	if text.len<source.len:
+http_decoder_size.lsrk	28	1	<	<=	refused	2	if text.len<source.len:
 http_decoder_size.lsrk	31	1	<	<=	refused	0	for i in 0..<source.len: text[i]=source[i]
-http_decoder_size.lsrk	34	3	64	63	refused	1	state[12]=64
-http_decoder_size.lsrk	35	2	+	-	refused	1	return phase+10
-http_decoder_size.lsrk	35	3	10	11	refused	1	return phase+10
-index.lsrk	5	2	>>	<<	refused	1	let a=(x^(x>>30))*%0xbf58476d1ce4e5b9
-index.lsrk	6	2	>>	<<	refused	3	let b=(a^(a>>27))*%0x94d049bb133111eb
-index.lsrk	7	2	>>	<<	refused	1	return b^(b>>31)
+http_decoder_size.lsrk	34	3	64	63	refused	2	state[12]=64
+http_decoder_size.lsrk	35	2	+	-	refused	2	return phase+10
+http_decoder_size.lsrk	35	3	10	11	refused	2	return phase+10
+index.lsrk	5	2	>>	<<	refused	2	let a=(x^(x>>30))*%0xbf58476d1ce4e5b9
+index.lsrk	6	2	>>	<<	refused	2	let b=(a^(a>>27))*%0x94d049bb133111eb
+index.lsrk	7	2	>>	<<	refused	3	return b^(b>>31)
 index.lsrk	12	1	<	<=	refused	0	for i in 0..<key.len:
-index.lsrk	13	2	<<	>>	refused	1	word=word|(as_u64(key[i])<<((i&7)*8))
-index.lsrk	14	1	or	and	refused	3	if (i&7)==7 or i+1==key.len:
-index.lsrk	14	1	==	!=	refused	1	if (i&7)==7 or i+1==key.len:
-index.lsrk	14	1	(i&7)==7 or i+1==key.len	false	refused	1	if (i&7)==7 or i+1==key.len:
-index.lsrk	14	1	==	!=	refused	1	if (i&7)==7 or i+1==key.len:
-index.lsrk	14	1	(i&7)==7 or i+1==key.len	true	refused	1	if (i&7)==7 or i+1==key.len:
-index.lsrk	24	2	+	-	refused	1	let charge=as_u64(key.len)+1
-index.lsrk	28	1	!=	==	refused	5	while nodes[link]!=0:
-index.lsrk	28	1	nodes[link]!=0	false	refused	1	while nodes[link]!=0:
-index.lsrk	30	2	+	-	refused	1	link=size+3*id
+index.lsrk	13	2	<<	>>	refused	2	word=word|(as_u64(key[i])<<((i&7)*8))
+index.lsrk	14	1	or	and	refused	2	if (i&7)==7 or i+1==key.len:
+index.lsrk	14	1	==	!=	refused	2	if (i&7)==7 or i+1==key.len:
+index.lsrk	14	1	(i&7)==7 or i+1==key.len	false	refused	2	if (i&7)==7 or i+1==key.len:
+index.lsrk	14	1	==	!=	refused	2	if (i&7)==7 or i+1==key.len:
+index.lsrk	14	1	(i&7)==7 or i+1==key.len	true	refused	2	if (i&7)==7 or i+1==key.len:
+index.lsrk	24	2	+	-	refused	2	let charge=as_u64(key.len)+1
+index.lsrk	28	1	!=	==	refused	6	while nodes[link]!=0:
+index.lsrk	28	1	nodes[link]!=0	false	refused	2	while nodes[link]!=0:
+index.lsrk	30	2	+	-	refused	2	link=size+3*id
 index.lsrk	31	1	hashes[id]!=hash	false	refused	2	if hashes[id]!=hash: continue
-index.lsrk	31	1	!=	==	refused	1	if hashes[id]!=hash: continue
+index.lsrk	31	1	!=	==	refused	2	if hashes[id]!=hash: continue
 index.lsrk	31	1	hashes[id]!=hash	true	refused	2	if hashes[id]!=hash: continue
-index.lsrk	34	1	nodes[link+2]==key.len	true	refused	1	if nodes[link+2]==key.len:
-index.lsrk	34	1	==	!=	refused	1	if nodes[link+2]==key.len:
-index.lsrk	34	1	nodes[link+2]==key.len	false	refused	1	if nodes[link+2]==key.len:
+index.lsrk	34	1	nodes[link+2]==key.len	true	refused	2	if nodes[link+2]==key.len:
+index.lsrk	34	1	==	!=	refused	2	if nodes[link+2]==key.len:
+index.lsrk	34	1	nodes[link+2]==key.len	false	refused	2	if nodes[link+2]==key.len:
 index.lsrk	35	2	+	-	refused	2	let span=storage.tail(nodes[link+1])
-index.lsrk	36	1	http_same(a: key, b: span.take(key.len))	false	refused	1	if http_same(a: key, b: span.take(key.len)): return id
+index.lsrk	36	1	http_same(a: key, b: span.take(key.len))	false	refused	2	if http_same(a: key, b: span.take(key.len)): return id
 index.lsrk	36	1	http_same(a: key, b: span.take(key.len))	true	refused	2	if http_same(a: key, b: span.take(key.len)): return id
-index.lsrk	37	1	rank==0	false	refused	1	if rank==0: return 0
-index.lsrk	37	1	rank==0	true	refused	1	if rank==0: return 0
+index.lsrk	37	1	rank==0	false	refused	2	if rank==0: return 0
+index.lsrk	37	1	rank==0	true	refused	2	if rank==0: return 0
 index.lsrk	37	1	==	!=	refused	2	if rank==0: return 0
-index.lsrk	39	1	key.len>storage.len-start	true	refused	1	if key.len>storage.len-start:
-index.lsrk	39	1	>	>=	refused	1	if key.len>storage.len-start:
-index.lsrk	39	1	key.len>storage.len-start	false	refused	1	if key.len>storage.len-start:
+index.lsrk	39	1	key.len>storage.len-start	true	refused	2	if key.len>storage.len-start:
+index.lsrk	39	1	>	>=	refused	2	if key.len>storage.len-start:
+index.lsrk	39	1	key.len>storage.len-start	false	refused	2	if key.len>storage.len-start:
 index.lsrk	40	2	+	-	refused	2	cost[5]-=charge+probes
-index.lsrk	45	2	+	-	refused	1	let p=size+3*rank
-index.lsrk	46	2	+	-	refused	1	nodes[p+1]=start
-index.lsrk	47	2	+	-	refused	1	nodes[p+2]=key.len
+index.lsrk	45	2	+	-	refused	2	let p=size+3*rank
+index.lsrk	46	2	+	-	refused	2	nodes[p+1]=start
+index.lsrk	47	2	+	-	refused	3	nodes[p+2]=key.len
 index.lsrk	48	1	<	<=	refused	0	for i in 0..<key.len: storage[start+i]=key[i]
 index.lsrk	57	1	not http_same(a:, b:)	false	refused	2	if not http_same(a:, b:): return 2
-index.lsrk	57	1	not	(removed)	refused	1	if not http_same(a:, b:): return 2
-index.lsrk	57	1	not http_same(a:, b:)	true	refused	1	if not http_same(a:, b:): return 2
-index.lsrk	58	1	i+1==count	false	refused	1	if i+1==count: return 1
+index.lsrk	57	1	not	(removed)	refused	2	if not http_same(a:, b:): return 2
+index.lsrk	57	1	not http_same(a:, b:)	true	refused	2	if not http_same(a:, b:): return 2
+index.lsrk	58	1	i+1==count	false	refused	2	if i+1==count: return 1
 index.lsrk	58	1	i+1==count	true	refused	2	if i+1==count: return 1
-index.lsrk	58	1	==	!=	refused	1	if i+1==count: return 1
-json.lsrk	19	1	op==5	false	refused	1	if op==5:
-json.lsrk	21	1	!=	==	refused	1	if c!=wanted: return 10
-json.lsrk	49	1	and	or	refused	1	if limit!=0 and state[0]>=limit: return HTTP_LIMIT
-json.lsrk	64	1	<	<=	SURVIVED	1	if n==0 and (c<32 or c>244 or (c>=128 and c<194)): return HTTP_BAD
-json.lsrk	69	1	==	!=	refused	1	if n==0: return HTTP_MORE
-json.lsrk	73	1	or	and	refused	1	if (c<48 or c>57) and (lower<97 or lower>102): return HTTP_BAD
-json.lsrk	74	1	n<5	true	refused	1	if n<5: return HTTP_MORE
-json.lsrk	75	1	n==5	true	refused	1	if n==5:
-json.lsrk	79	1	==	!=	refused	1	if n==7 and c!=117: return HTTP_BAD
-json.lsrk	79	1	!=	==	refused	1	if n==7 and c!=117: return HTTP_BAD
-json.lsrk	93	1	kind==0 or st[3]==0	true	refused	1	if kind==0 or st[3]==0:
-json.lsrk	93	1	==	!=	refused	1	if kind==0 or st[3]==0:
-json.lsrk	100	1	places>zeros or zeros-places>19	true	refused	1	if places>zeros or zeros-places>19: return HTTP_BAD
-json.lsrk	104	1	x>922337203685477580	true	refused	2	if x>922337203685477580: return HTTP_BAD
-json.lsrk	107	1	kind==4 and (x>255 or st[2]!=0)	true	refused	1	if kind==4 and (x>255 or st[2]!=0): return HTTP_BAD
-json.lsrk	107	1	or	and	refused	2	if kind==4 and (x>255 or st[2]!=0): return HTTP_BAD
-json.lsrk	120	1	phase==0 and c==45	false	refused	1	if phase==0 and c==45:
-json.lsrk	123	1	phase<2	false	refused	1	else if phase<2:
-json.lsrk	128	1	==	!=	refused	1	else if (phase==2 or phase==3 or phase==5) and (c==69 or c==101): next=6
-json.lsrk	129	1	or	and	refused	1	else if phase==6 and (c==43 or c==45):
-json.lsrk	129	1	==	!=	refused	1	else if phase==6 and (c==43 or c==45):
-json.lsrk	129	1	phase==6 and (c==43 or c==45)	false	refused	1	else if phase==6 and (c==43 or c==45):
-json.lsrk	132	1	not	(removed)	refused	1	else if phase==2 or not digit:
-json.lsrk	135	1	phase>=6	true	refused	1	else if phase>=6: next=8
-json.lsrk	141	1	digit and kind!=0	true	refused	1	if digit and kind!=0:
-json.lsrk	144	1	st[6]<10000000000	true	refused	1	if st[6]<10000000000: st[6]=st[6]*10+d
-json.lsrk	176	1	==	!=	refused	1	if kind==1:
-json.lsrk	179	1	kind==2 or kind==3	false	refused	1	if kind==2 or kind==3: return 11
-json.lsrk	181	1	kind==6	true	refused	1	if kind==6: return 14
-json.lsrk	187	1	==	!=	refused	1	if phase==2:
-json.lsrk	202	1	c==34	false	refused	1	if c==34: return 10
-json.lsrk	204	1	==	!=	refused	1	if c==102: return 13
-json.lsrk	206	1	!=	==	refused	2	if c!=91 and c!=123: return 11
-json.lsrk	212	1	c!=58	true	refused	1	if c!=58: return HTTP_BAD
-json.lsrk	250	1	==	!=	refused	1	if stack[1]==4 and stack[0]==0: return HTTP_END
-json.lsrk	250	1	stack[1]==4 and stack[0]==0	true	refused	1	if stack[1]==4 and stack[0]==0: return HTTP_END
-json.lsrk	268	1	==	!=	refused	1	if action==1: cursor[0]=as_u64(byte)+1
-json.lsrk	273	1	c!=HTTP_EOF	true	refused	1	if c!=HTTP_EOF: cursor[1]+=1
-json.lsrk	283	1	step!=9	false	refused	1	if step!=9: return step
-json.lsrk	285	1	==	!=	refused	1	if i+1==tailbytes.len: return 9
+index.lsrk	58	1	==	!=	refused	2	if i+1==count: return 1
+json.lsrk	11	1	or	and	refused	2	return c==32 or c==9 or c==10 or c==13
+json.lsrk	21	1	c!=wanted	false	refused	3	if c!=wanted: return 10
+json.lsrk	43	1	limit==0	true	refused	2	if limit==0: state[3]=2
+json.lsrk	49	1	!=	==	refused	2	if limit!=0 and state[0]>=limit: return HTTP_LIMIT
+json.lsrk	49	1	limit!=0 and state[0]>=limit	true	refused	2	if limit!=0 and state[0]>=limit: return HTTP_LIMIT
+json.lsrk	64	1	or	and	refused	3	if n==0 and (c<32 or c>244 or (c>=128 and c<194)): return HTTP_BAD
+json.lsrk	69	1	==	!=	refused	2	if n==0: return HTTP_MORE
+json.lsrk	74	1	n<5	false	refused	3	if n<5: return HTTP_MORE
+json.lsrk	75	1	n==5	false	refused	2	if n==5:
+json.lsrk	77	1	>=	>	refused	2	if x>=55296 and x<56320: return HTTP_MORE
+json.lsrk	79	1	==	!=	refused	2	if n==7 and c!=117: return HTTP_BAD
+json.lsrk	97	1	x>922337203685477580	true	refused	2	if x>922337203685477580: return 0
+json.lsrk	97	1	>	>=	refused	2	if x>922337203685477580: return 0
+json.lsrk	104	1	==	!=	refused	3	if kind==0 or st[3]==0:
+json.lsrk	113	1	kind==2 and (x>4294967295 or st[2]!=0)	true	refused	3	if kind==2 and (x>4294967295 or st[2]!=0): return HTTP_BAD
+json.lsrk	127	1	phase==0 and c==45	false	refused	2	if phase==0 and c==45:
+json.lsrk	135	1	==	!=	refused	3	else if (phase==2 or phase==3 or phase==5) and (c==69 or c==101): next=6
+json.lsrk	135	1	==	!=	refused	2	else if (phase==2 or phase==3 or phase==5) and (c==69 or c==101): next=6
+json.lsrk	136	1	phase==6 and (c==43 or c==45)	false	refused	2	else if phase==6 and (c==43 or c==45):
+json.lsrk	140	1	phase==4 or phase==6 or phase==7	false	refused	3	if phase==4 or phase==6 or phase==7: return HTTP_BAD
+json.lsrk	143	1	phase>=4	false	refused	2	else if phase>=4: next=5
+json.lsrk	148	1	digit and kind!=0	false	refused	2	if digit and kind!=0:
+json.lsrk	153	1	next==5	true	refused	3	if next==5: st[5]+=1
+json.lsrk	159	1	<=	<	refused	3	while z>0 and x<=922337203685477580:
+json.lsrk	163	1	x<=922337203685477580	false	refused	2	if x<=922337203685477580: st[3]=x*10+d
+json.lsrk	172	1	end<start or end>names.len	false	refused	2	if end<start or end>names.len: return 0
+json.lsrk	174	1	==	!=	refused	2	if base_compare(a: t.take(end-start), b: value)==0: return i+1
+json.lsrk	186	1	==	!=	refused	3	if kind==2 or kind==3: return 11
+json.lsrk	188	1	kind==6	true	refused	2	if kind==6: return 14
+json.lsrk	194	1	phase==2	false	refused	3	if phase==2:
+json.lsrk	210	1	==	!=	refused	2	if c==116: return 12
+json.lsrk	211	1	c==102	false	refused	2	if c==102: return 13
+json.lsrk	219	1	c!=58	true	refused	2	if c!=58: return HTTP_BAD
+json.lsrk	224	1	phase!=2 and c==close	true	refused	3	if phase!=2 and c==close:
+json.lsrk	228	1	==	!=	refused	2	if phase==4:
+json.lsrk	249	1	==	!=	refused	4	if kind==14: off=9
+json.lsrk	299	1	st[1]!=0	true	refused	2	if st[1]!=0: return HTTP_MORE
+json.lsrk	303	1	result!=1	true	refused	3	if result!=1: return result
+json.lsrk	317	1	>=	>	refused	2	if n>=buf.len: return 6
+json.lsrk	331	1	and	or	refused	2	if cursor[0]!=0 and cursor[0]<=256: return hint+1
 lib.lsrk	4	1	<	<=	refused	0	for i in 0..<counts.len: sumval+=counts[i]
-lib.lsrk	9	1	false	true	refused	1	if ends.len!=desc.len/2 or base_validate(names)!=as_u64(names.len): return false
+lib.lsrk	9	1	false	true	refused	2	if ends.len!=desc.len/2 or base_validate(names)!=as_u64(names.len): return false
 lib.lsrk	13	1	<	<=	refused	0	for i in 0..<ends.len:
-lib.lsrk	16	1	http_name(names:, ends: ends.take(i), value: t.take(n))!=0	false	refused	1	if http_name(names:, ends: ends.take(i), value: t.take(n))!=0: return false
-lib.lsrk	16	1	false	true	refused	1	if http_name(names:, ends: ends.take(i), value: t.take(n))!=0: return false
-lib.lsrk	16	1	http_name(names:, ends: ends.take(i), value: t.take(n))!=0	true	refused	1	if http_name(names:, ends: ends.take(i), value: t.take(n))!=0: return false
-lib.lsrk	20	1	maxname>width	true	refused	1	if maxname>width: width=maxname
-lib.lsrk	20	1	maxname>width	false	refused	1	if maxname>width: width=maxname
-lib.lsrk	22	1	<	<=	SURVIVED	1	if limit<64: limit=64
-lib.lsrk	26	1	true	false	refused	1	return true
-lib.lsrk	30	1	false	true	refused	1	if a.len!=b.len: return false
-lib.lsrk	46	1	phase==2 or phase==12	false	refused	1	if phase==2 or phase==12:
-lib.lsrk	51	1	<	<=	refused	0	for i in 0..<seen.len: seen[i]=0
-lib.lsrk	56	1	phase==4 or phase==8 or phase==9	true	refused	1	if phase==4 or phase==8 or phase==9:
-lib.lsrk	56	1	==	!=	refused	1	if phase==4 or phase==8 or phase==9:
-lib.lsrk	57	1	phase!=9 and reply!=0	true	refused	1	if phase!=9 and reply!=0:
-lib.lsrk	59	1	==	!=	refused	1	if seen[i]==0: return 518
-lib.lsrk	62	1	phase==8	false	refused	1	if phase==8:
-lib.lsrk	71	1	phase==6	true	refused	5	if phase==6:
-lib.lsrk	78	1	reply>desc[2*i+1] or seen[i]!=0	true	refused	1	if reply>desc[2*i+1] or seen[i]!=0: return 518
-lib.lsrk	78	1	reply>desc[2*i+1] or seen[i]!=0	false	refused	1	if reply>desc[2*i+1] or seen[i]!=0: return 518
-lib.lsrk	83	1	phase==10	false	refused	1	if phase==10:
-lib.lsrk	84	1	state[2]==4294967295	false	refused	1	if state[2]==4294967295: return 519
-lib.lsrk	88	1	phase==11	true	refused	3	if phase==11:
-lib.lsrk	88	1	==	!=	refused	1	if phase==11:
+lib.lsrk	16	1	http_name(names:, ends: ends.take(i), value: t.take(n))!=0	false	refused	3	if http_name(names:, ends: ends.take(i), value: t.take(n))!=0: return false
+lib.lsrk	16	1	false	true	refused	2	if http_name(names:, ends: ends.take(i), value: t.take(n))!=0: return false
+lib.lsrk	16	1	http_name(names:, ends: ends.take(i), value: t.take(n))!=0	true	refused	2	if http_name(names:, ends: ends.take(i), value: t.take(n))!=0: return false
+lib.lsrk	20	1	maxname>width	true	refused	2	if maxname>width: width=maxname
+lib.lsrk	20	1	maxname>width	false	refused	2	if maxname>width: width=maxname
+lib.lsrk	22	1	<	<=	SURVIVED	2	if limit<64: limit=64
+lib.lsrk	26	1	true	false	refused	2	return true
+lib.lsrk	30	1	false	true	refused	2	if a.len!=b.len: return false
+lib.lsrk	46	1	phase==2 or phase==12	false	refused	2	if phase==2 or phase==12:
+lib.lsrk	51	1	<	<=	refused	1	for i in 0..<seen.len: seen[i]=0
+lib.lsrk	56	1	phase==4 or phase==8 or phase==9	true	refused	2	if phase==4 or phase==8 or phase==9:
+lib.lsrk	56	1	==	!=	refused	2	if phase==4 or phase==8 or phase==9:
+lib.lsrk	57	1	phase!=9 and reply!=0	true	refused	2	if phase!=9 and reply!=0:
+lib.lsrk	59	1	==	!=	refused	2	if seen[i]==0: return 518
+lib.lsrk	62	1	phase==8	false	refused	2	if phase==8:
+lib.lsrk	71	1	phase==6	true	refused	6	if phase==6:
+lib.lsrk	78	1	reply>desc[2*i+1] or seen[i]!=0	true	refused	2	if reply>desc[2*i+1] or seen[i]!=0: return 518
+lib.lsrk	78	1	reply>desc[2*i+1] or seen[i]!=0	false	refused	2	if reply>desc[2*i+1] or seen[i]!=0: return 518
+lib.lsrk	83	1	phase==10	false	refused	2	if phase==10:
+lib.lsrk	84	1	state[2]==4294967295	false	refused	2	if state[2]==4294967295: return 519
+lib.lsrk	88	1	phase==11	true	refused	2	if phase==11:
+lib.lsrk	88	1	==	!=	refused	2	if phase==11:
 lib.lsrk	89	1	==	!=	refused	2	if reply==0:
-lib.lsrk	94	1	phase==13	true	refused	5	if phase==13:
-lib.lsrk	95	1	reply!=0	false	refused	1	if reply!=0: return 518
+lib.lsrk	94	1	phase==13	true	refused	6	if phase==13:
+lib.lsrk	95	1	reply!=0	false	refused	2	if reply!=0: return 518
 lib.lsrk	98	1	state[3]<state[4]	true	refused	2	if state[3]<state[4]:
-lib.lsrk	109	1	i>=staged.len	true	refused	1	if i>=staged.len: return 6
-lib.lsrk	120	1	>=	>	refused	1	if phase>=2: return 0
-lib.lsrk	122	1	receipt[1]>=capacity	true	refused	1	if receipt[1]>=capacity: return 6
-lib.lsrk	122	1	>=	>	refused	1	if receipt[1]>=capacity: return 6
-lib.lsrk	129	1	phase==0 and event==2	false	refused	1	if phase==0 and event==2:
-lib.lsrk	141	1	phase>=4	false	refused	1	if phase>=4: return 0
-lib.lsrk	142	1	not ok or (phase==1 and not http_deliver(a: expected, b: actual))	false	refused	1	if not ok or (phase==1 and not http_deliver(a: expected, b: actual)):
-lib.lsrk	142	1	or	and	refused	1	if not ok or (phase==1 and not http_deliver(a: expected, b: actual)):
-lib.lsrk	142	1	not	(removed)	refused	1	if not ok or (phase==1 and not http_deliver(a: expected, b: actual)):
-lib.lsrk	142	1	==	!=	refused	1	if not ok or (phase==1 and not http_deliver(a: expected, b: actual)):
-lib.lsrk	150	1	<	<=	refused	1	if steps<start or keys<prior: return false
-matching.lsrk	18	1	cost[0]==0	false	refused	1	if cost[0]==0: return false
+lib.lsrk	109	1	i>=staged.len	true	refused	2	if i>=staged.len: return 6
+lib.lsrk	120	1	>=	>	refused	2	if phase>=2: return 0
+lib.lsrk	122	1	receipt[1]>=capacity	true	refused	2	if receipt[1]>=capacity: return 6
+lib.lsrk	122	1	>=	>	refused	2	if receipt[1]>=capacity: return 6
+lib.lsrk	129	1	phase==0 and event==2	false	refused	2	if phase==0 and event==2:
+lib.lsrk	141	1	phase>=4	false	refused	2	if phase>=4: return 0
+lib.lsrk	142	1	not ok or (phase==1 and not http_deliver(a: expected, b: actual))	false	refused	2	if not ok or (phase==1 and not http_deliver(a: expected, b: actual)):
+lib.lsrk	142	1	or	and	refused	2	if not ok or (phase==1 and not http_deliver(a: expected, b: actual)):
+lib.lsrk	142	1	not	(removed)	refused	2	if not ok or (phase==1 and not http_deliver(a: expected, b: actual)):
+lib.lsrk	142	1	==	!=	refused	2	if not ok or (phase==1 and not http_deliver(a: expected, b: actual)):
+lib.lsrk	150	1	<	<=	refused	2	if steps<start or keys<prior: return false
+matching.lsrk	18	1	cost[0]==0	false	refused	2	if cost[0]==0: return false
 matching.lsrk	21	1	true	false	refused	2	return true
-matching.lsrk	27	1	true	false	refused	1	var sorted=true
+matching.lsrk	27	1	true	false	refused	2	var sorted=true
 matching.lsrk	28	1	<	<=	refused	0	for i in 1..<n:
-matching.lsrk	29	1	runs[2*i]<runs[2*i-2]	true	refused	1	if runs[2*i]<runs[2*i-2]: sorted=false
-matching.lsrk	30	1	sorted	false	refused	1	if sorted: return 0
+matching.lsrk	29	1	runs[2*i]<runs[2*i-2]	true	refused	2	if runs[2*i]<runs[2*i-2]: sorted=false
+matching.lsrk	30	1	sorted	false	refused	2	if sorted: return 0
 matching.lsrk	32	1	<	<=	refused	0	for i in 0..<n:
-matching.lsrk	42	1	item>best	true	refused	1	if item>best: best=item
-matching.lsrk	62	1	p<=old	false	refused	1	while p<=old:
+matching.lsrk	42	1	item>best	true	refused	2	if item>best: best=item
+matching.lsrk	62	1	p<=old	false	refused	2	while p<=old:
 matching.lsrk	76	1	phase==0	false	refused	2	if phase==0:
-matching.lsrk	78	1	finish	false	refused	1	if finish: s[3]=6
-matching.lsrk	79	1	s[1]>0	false	refused	1	else if s[1]>0:
+matching.lsrk	78	1	finish	false	refused	2	if finish: s[3]=6
+matching.lsrk	79	1	s[1]>0	false	refused	2	else if s[1]>0:
 matching.lsrk	85	1	reply!=0 and links[4*reply+2]!=0	false	refused	2	if reply!=0 and links[4*reply+2]!=0:
-matching.lsrk	85	1	reply!=0 and links[4*reply+2]!=0	true	refused	1	if reply!=0 and links[4*reply+2]!=0:
-matching.lsrk	92	1	phase==21	true	refused	5	if phase==21:
+matching.lsrk	85	1	reply!=0 and links[4*reply+2]!=0	true	refused	2	if reply!=0 and links[4*reply+2]!=0:
+matching.lsrk	92	1	phase==21	true	refused	6	if phase==21:
 matching.lsrk	109	1	==	!=	refused	2	if phase==23:
-matching.lsrk	113	1	==	!=	refused	1	if links[q+2]==0: links[q+2]=i
-matching.lsrk	113	1	links[q+2]==0	false	refused	1	if links[q+2]==0: links[q+2]=i
+matching.lsrk	113	1	==	!=	refused	2	if links[q+2]==0: links[q+2]=i
+matching.lsrk	113	1	links[q+2]==0	false	refused	2	if links[q+2]==0: links[q+2]=i
 matching.lsrk	120	1	not http_charge(edit cost:)	false	refused	2	if not http_charge(edit cost:): return HTTP_LIMIT
-matching.lsrk	120	1	not http_charge(edit cost:)	true	refused	1	if not http_charge(edit cost:): return HTTP_LIMIT
-matching.lsrk	124	1	>=	>	refused	1	if s[0]>=old:
-matching.lsrk	132	1	==	!=	refused	1	if n!=0 and runs[n-2]+runs[n-1]==s[4]: runs[n-1]+=1
-matching.lsrk	134	1	not	(removed)	refused	1	if not http_charge(edit cost:): return HTTP_LIMIT
+matching.lsrk	120	1	not http_charge(edit cost:)	true	refused	2	if not http_charge(edit cost:): return HTTP_LIMIT
+matching.lsrk	124	1	>=	>	refused	2	if s[0]>=old:
+matching.lsrk	132	1	==	!=	refused	2	if n!=0 and runs[n-2]+runs[n-1]==s[4]: runs[n-1]+=1
+matching.lsrk	134	1	not	(removed)	refused	2	if not http_charge(edit cost:): return HTTP_LIMIT
 matching.lsrk	148	1	==	!=	refused	2	if s[3]==7:
-matching.lsrk	148	1	s[3]==7	false	refused	1	if s[3]==7:
-matching.lsrk	149	1	s[7]<s[6]	false	refused	1	if s[7]<s[6]:
-matching.lsrk	154	1	item>=0x80000000	false	refused	1	if item>=0x80000000: return HTTP_KEEP
-matching.lsrk	157	1	not finish	false	refused	1	if not finish:
-matching.lsrk	157	1	not finish	true	refused	1	if not finish:
-matching.lsrk	163	1	>	>=	refused	1	if s[1]>0:
-matching.lsrk	164	1	==	!=	refused	1	if s[3]==8:
-matching.lsrk	164	1	s[3]==8	false	refused	1	if s[3]==8:
-matching.lsrk	168	1	links[4*i+1]!=0	true	refused	1	if links[4*i+1]!=0:
-matching.lsrk	179	1	<	<=	refused	1	if s[0]<old:
+matching.lsrk	148	1	s[3]==7	false	refused	2	if s[3]==7:
+matching.lsrk	149	1	s[7]<s[6]	false	refused	2	if s[7]<s[6]:
+matching.lsrk	154	1	item>=0x80000000	false	refused	2	if item>=0x80000000: return HTTP_KEEP
+matching.lsrk	157	1	not finish	false	refused	2	if not finish:
+matching.lsrk	157	1	not finish	true	refused	2	if not finish:
+matching.lsrk	163	1	>	>=	refused	2	if s[1]>0:
+matching.lsrk	164	1	==	!=	refused	2	if s[3]==8:
+matching.lsrk	164	1	s[3]==8	false	refused	2	if s[3]==8:
+matching.lsrk	168	1	links[4*i+1]!=0	true	refused	2	if links[4*i+1]!=0:
+matching.lsrk	179	1	<	<=	refused	2	if s[0]<old:
 matching.lsrk	193	1	>=	>	refused	2	if not present or (ids.len!=1 and i>=ids.len) or i>=s[13] or s[12]==0:
-matching.lsrk	193	1	not present or (ids.len!=1 and i>=ids.len) or i>=s[13] or s[12]==0	false	refused	1	if not present or (ids.len!=1 and i>=ids.len) or i>=s[13] or s[12]==0:
-matching.lsrk	212	1	or	and	refused	1	if op==HTTP_MOVE or op==HTTP_KEEP: rank=s[10]
+matching.lsrk	193	1	not present or (ids.len!=1 and i>=ids.len) or i>=s[13] or s[12]==0	false	refused	2	if not present or (ids.len!=1 and i>=ids.len) or i>=s[13] or s[12]==0:
+matching.lsrk	212	1	or	and	refused	2	if op==HTTP_MOVE or op==HTTP_KEEP: rank=s[10]
 matching.lsrk	213	1	op==HTTP_DELETE	false	refused	2	if op==HTTP_DELETE: rank=s[9]
 matching.lsrk	213	1	==	!=	refused	2	if op==HTTP_DELETE: rank=s[9]
-matching.lsrk	215	1	s[13]>s[11]	false	refused	1	if s[13]>s[11]:
+matching.lsrk	215	1	s[13]>s[11]	false	refused	2	if s[13]>s[11]:
