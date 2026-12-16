@@ -1538,6 +1538,21 @@ release behavior. It makes no claim about Rust const evaluation or debug
 counters. The Flex Wasm fixture links a freestanding object built from
 the compiler-generated C. Standalone K Wasm runs separately under Node.
 
+The full gate runs the unmodified controls on every invocation. It keeps
+successful core and session fault results in
+`$CARGO_TARGET_DIR/layout-api/sweeps/`. Each record names the compiler
+and Exact3 pins, host platform, source and fault hashes, and the inputs
+read by that check. The session inputs include the focused entry and
+every imported module, including transitive imports. Only the map
+reader uses maps.bin. The private K tests use no reader streams.
+
+The gate checks the input hashes, fault names and result checksum
+before reuse. A miss runs the corresponding sweep. A failed rerun
+leaves no reusable result for that sweep. Evidence records which
+results came from the cache. Use `LA_FORCE_SWEEPS=1 ./check.sh` for
+a fresh run of these sweeps at freeze. Run
+`python3 -B oracle/test_sweeps.py` to check cache invalidation.
+
 Sweep changed K files or changed test inputs only. Keep the original
 source, compiler pin, tests, replay scripts and joined dependency hashes
 with the results. Run the fixed-vector check first and the full check
