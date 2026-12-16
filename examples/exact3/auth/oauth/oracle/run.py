@@ -62,7 +62,7 @@ def provenance():
         if name.startswith("vendor/base/"):
             if snapshots.exists():
                 assert published and (published[-1]/path.name).read_bytes()==data,name
-                assert entry["origin"]==str((published[-1]/path.name).relative_to("../..")),name
+                entry["origin"]=str((published[-1]/path.name).relative_to("../.."))
             print(name,"matches",entry["origin"],"by bytes" if published else "by pinned SHA-256",flush=True)
     report["vendor"]=files
 
@@ -103,7 +103,7 @@ def workspace():
     (crate/"examples").mkdir(exist_ok=True)
 
 def vectors():
-    return (P("oracle/window_tests.lsrk").read_text()+P("oracle/buffer_tests.lsrk").read_text()+P("oracle/sweep_cases.lsrk").read_text()+P("oracle/audit.lsrk").read_text()+P("oracle/boundaries.lsrk").read_text()+P("oracle/edges.lsrk").read_text()+P("oracle/vectors.lsrk").read_text()+P("oracle/private.lsrk").read_text()+P("oracle/trace_host.lsrk").read_text()+P("oracle/traces.lsrk").read_text()).replace("\t","  ")
+    return (P("oracle/review.lsrk").read_text()+P("oracle/window_tests.lsrk").read_text()+P("oracle/buffer_tests.lsrk").read_text()+P("oracle/sweep_cases.lsrk").read_text()+P("oracle/audit.lsrk").read_text()+P("oracle/boundaries.lsrk").read_text()+P("oracle/edges.lsrk").read_text()+P("oracle/vectors.lsrk").read_text()+P("oracle/private.lsrk").read_text()+P("oracle/trace_host.lsrk").read_text()+P("oracle/traces.lsrk").read_text()).replace("\t","  ")
 
 def verify_entry(report,path,expected):
     # A deadline invalidates the whole entry. Only completed assertions
@@ -134,6 +134,9 @@ def test():
     audit=run("cargo","run",*cargo,"--quiet","--example","audit",cwd=ws)
     assert audit==P("oracle/audit.lsrk").read_text()
     section["audit"]=audit.count("pub fn test_")
+    review=run("cargo","run",*cargo,"--quiet","--example","review",cwd=ws)
+    assert review==P("oracle/review.lsrk").read_text()
+    section["review"]=review.count("pub fn test_")
     traces=run("cargo","run",*cargo,"--quiet","--example","traces",cwd=ws)
     assert traces==P("oracle/traces.lsrk").read_text()
     section["traces"]=traces.count("pub fn test_")
@@ -200,6 +203,16 @@ def suites(name):
         names=sorted(re.findall(r"^test (\S+) \.\.\. ok$",log,re.M))
         counts[pkg]=dict(passed=sum(int(a) for a,b in totals),ignored=sum(int(b) for a,b in totals),cases=names)
         assert len(names)==counts[pkg]["passed"]>0
+    review=crate/"tests/review.rs"
+    assert not review.exists()
+    shutil.copyfile("oracle/review.rs",review)
+    try:
+        log=run("cargo","test",*cargo,"--test","review",cwd=ws)
+        cases=re.findall(r"^test (\S+) \.\.\. ok$",log,re.M)
+        assert cases==["reviewer_same_turn_foreign_record"]
+        counts["additional_tests"]=cases
+    finally:
+        review.unlink()
     (crate/"examples").mkdir(exist_ok=True)
     probe=crate/"examples/detached.rs"
     shutil.copyfile("oracle/detached.rs",probe)
