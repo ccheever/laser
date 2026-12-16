@@ -727,3 +727,26 @@ pub fn test_gv_windows_creation_guard() -> bool:
 	var q: FixedArray[u64,29]=fixed_new()
 	q[2]=2
 	return gv_windows_creation(edit q: q.as_mut_slice())==4
+pub fn test_gv_windows_pixels_guards() -> bool:
+	var short: FixedArray[u64,4]=fixed_new()
+	if gv_windows_pixels(edit q: short.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,5]=fixed_new()
+	if gv_windows_pixels(edit q: q.as_mut_slice())!=4: return false
+	q[0]=256
+	q[1]=4294967295
+	if gv_windows_pixels(edit q: q.as_mut_slice())!=0 or q[3]!=4294967295: return false
+	q[1]+=1
+	if gv_windows_pixels(edit q: q.as_mut_slice())!=3: return false
+	q[1]=0
+	q[2]=4294967295
+	if gv_windows_pixels(edit q: q.as_mut_slice())!=0 or q[4]!=4294967295: return false
+	q[2]+=1
+	if gv_windows_pixels(edit q: q.as_mut_slice())!=3: return false
+	q[1]=1
+	q[2]=1
+	return gv_windows_pixels(edit q: q.as_mut_slice())==3
+pub fn test_gv_windows_pixels_empty_rotation() -> bool:
+	var q: FixedArray[u64,5]=fixed_new()
+	q[0]=2
+	q[1]=8
+	return gv_windows_pixels(edit q: q.as_mut_slice())==0 and q[3]==0 and q[4]==8

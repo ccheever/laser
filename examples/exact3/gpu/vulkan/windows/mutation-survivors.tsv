@@ -9,3 +9,4 @@ wsi.lsrk	9	0	1	Vulkan error kind 2 reads only native. Neither geometry argument 
 wsi.lsrk	17	0	1	Only lost and idle are read by the two context operations. No native identity is published.
 wsi.lsrk	17	0	1	The shared context helpers cannot observe the placeholder device or queue handles.
 wsi.lsrk	17	0	1	The other zero fields are local metadata and discarded without escaping the call.
+pixels.lsrk	21	width==0	false	Zero output width implies zero area and an empty loop. The extent has already been written and both paths return success.

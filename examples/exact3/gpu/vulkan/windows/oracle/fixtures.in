@@ -139,6 +139,30 @@ mod fixtures {
         use super::{Size,vk::SurfaceTransformFlagsKHR as Turn};
         // QUADRANTS
         #[test]
+        fn readback_coordinates(){
+            for (w,h) in [(8,4),(4,8),(16,8),(8,16),(12,6),(6,12),(20,8),(1,1),(3,7)]{
+                let size=Size{width:w,height:h};
+                let n=(w*h) as usize;
+                for t in [Turn::IDENTITY,Turn::INHERIT,Turn::ROTATE_90,Turn::ROTATE_180,Turn::ROTATE_270]{
+                    let src=if w==3{(0..n as u32).flat_map(u32::to_le_bytes).collect()}else{quadrants(size)};
+                    let (extent,expected)=expected_swapchain_bytes(&src,size,t);
+                    let mut q=vec![99;5+2*n];
+                    q[..3].copy_from_slice(&[t.as_raw() as u64,w as u64,h as u64]);
+                    let pack=|dst:&mut [u64],bytes:&[u8]|{
+                        for (word,p) in dst.iter_mut().zip(bytes.chunks_exact(4)){
+                            *word=u32::from_le_bytes(p.try_into().unwrap()) as u64;
+                        }
+                    };
+                    pack(&mut q[5..5+n],&src);
+                    let mut e=q.clone();
+                    e[3]=extent.width as u64;e[4]=extent.height as u64;
+                    pack(&mut e[5+n..],&expected);
+                    compare!(gv_windows_pixels,q,e,0);
+                }
+            }
+        }
+
+        #[test]
         fn quadrant_extents(){
             for (w,h) in [(8,4),(4,8),(16,8),(8,16),(12,6),(6,12),(20,8)]{
                 let logical=Size{width:w,height:h};

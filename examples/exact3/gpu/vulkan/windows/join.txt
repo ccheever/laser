@@ -12,3 +12,4 @@ parts.lsrk
 boundary.lsrk
 flight.lsrk
 wsi.lsrk
+pixels.lsrk
