@@ -419,9 +419,9 @@ reuses file_map.lsrk unchanged over the same byte pool, which tests the
 "published record keeps its name and layout" rule across two shared
 files. The declared set is the caller's StyleMask words as a
 `Slice[u64]`, not an arena, because the mask has a fixed size. Lean
-approves 59 of 81 sites on each target. The 22 residual sites are
-mostly the pool and row reads behind span checks the prover does not
-carry across a loop.
+approves 59 of 81 sites on each target. [inferred] The 22 residual
+sites are likely the pool and row reads behind span checks made before
+a loop. The residual list has not been read site by site.
 
 [observed] The Update 7 report rules tightened the shared and facts
 checks without changing a result: every earlier refusal was already a
