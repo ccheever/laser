@@ -1,0 +1,2 @@
+file	line	was	became	reason
+storage/cache.lsrk	38	>	>=	Equality leaves zero bytes for the four-byte length. The second guard rejects with the same sentinel.

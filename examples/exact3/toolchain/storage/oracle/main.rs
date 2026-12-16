@@ -4,6 +4,7 @@ mod markers;
 mod resolver;
 mod windows;
 mod winwrite;
+mod winpath;
 use exact_toolchain::{local, Manifest, Refusal, Result, Target};
 use serde_json::json;
 use std::{fs, os::unix::fs::symlink, path::Path};
@@ -55,6 +56,7 @@ fn main() {
     }
     markers::admissions();
     windows::emit();
+    winpath::emit();
     winwrite::emit();
     markers::emit();
     extra::emit();

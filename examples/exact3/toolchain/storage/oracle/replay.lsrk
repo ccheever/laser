@@ -80,7 +80,7 @@ fn xtc_storage_cancel(which: u32) -> bool:
 
 pub fn test_xtc_storage_private() -> bool:
 	facets no_gc, fuel
-	if not xtc_storage_reuse(): return false
+	if not xtc_storage_window() or not xtc_storage_prefix_limit() or not xtc_storage_reuse(): return false
 	for i in 0..<11:
 		if not xtc_tree_case(stop: i): return false
 	for i in 0..<10:
@@ -914,3 +914,77 @@ fn xtc_storage_reuse() -> bool:
 	r[0]=7
 	if xtc_storage_row(input:,action: 1,edit j: j.as_mut_slice(),r: r.as_slice())!=0: return false
 	return j[12]==1 and j[27]==7 and j[3]==2 and j[28]==0 and j[29]==0
+
+fn xtc_storage_winpath(single: bool, path,tape: Slice[u8], status: u64, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64,11]=fixed_new()
+	var ids: FixedArray[u64,16]=fixed_new()
+	var r: FixedArray[u64,5]=fixed_new()
+	var at: u32=0
+	var cap: u32=0
+	var action: u32=0
+	while true:
+		let op=xtc_win_entered_step(action:,single:,path:,root: 1,edit j: j.as_mut_slice(),edit ids: ids.as_mut_slice().take_mut(cap),reply: r.as_slice())
+		if op==0: break
+		if op==255 or j[9]!=0 or j[1]!=r[0]+1: return false
+		r[0]=j[1]
+		action=1
+		if op==5:
+			if j[10]!=as_u64(cap)+2: return false
+			cap+=2
+			r[1]=0
+			continue
+		if at>=tape.len: return false
+		let row=tape.tail(at)
+		if op!=as_u32(row[0]) or j[3]!=as_u64(row[1]): return false
+		let n=as_u32(row[4])
+		if op==1 or op==3:
+			if j[5]!=as_u64(n) or not path.eq_at(as_u32(j[4]),row.tail(5).take(n)): return false
+		r[1]=as_u64(row[2])
+		r[2]=as_u64(row[3])
+		r[3]=77
+		r[4]=20+j[3]
+		at+=5+n
+	if j[7]!=0 or at!=tape.len or j[2]!=status or j[9]!=as_u64(expected.len): return false
+	for i in 0..<expected.len:
+		if ids[i]!=as_u64(expected[i]): return false
+	return true
+
+fn xtc_storage_prefix_limit() -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64,32]=fixed_new()
+	j[18]=9
+	j[19]=65536
+	j[8]=65535
+	if xtc_storage_read(edit j: j.as_mut_slice(),capacity: 65536)!=8 or j[9]!=1: return false
+	j[8]=65536
+	if xtc_storage_read(edit j: j.as_mut_slice(),capacity: 65536)!=0 or j[11]!=65536: return false
+	var d: FixedArray[u64,32]=fixed_new()
+	var r: FixedArray[u64,8]=fixed_new()
+	let input=b"\x05\x00\x00\x00\x00\x00\x00\x00\x00bad"
+	if xtc_storage_row(input:,action: 0,edit j: d.as_mut_slice(),r: r.as_slice())!=2: return false
+	r[0]=1
+	r[2]=2
+	if xtc_storage_row(input:,action: 1,edit j: d.as_mut_slice(),r: r.as_slice())!=0: return false
+	return d[10]==1 and d[15]==12 and d[12]==0
+
+fn xtc_storage_window() -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64,32]=fixed_new()
+	j[19]=0x100000002
+	j[8]=0xfffffffe
+	if xtc_storage_read(edit j: j.as_mut_slice(),capacity: 0xffffffff)!=1: return false
+	if j[7]!=0xfffffffe or j[14]!=0x100000003: return false
+	if xtc_storage_read(edit j: j.as_mut_slice(),capacity: 5)!=8 or j[9]!=5: return false
+	j[8]=0x100000002
+	if xtc_storage_read(edit j: j.as_mut_slice(),capacity: 5)!=8 or j[9]!=1: return false
+	j[8]+=1
+	if xtc_storage_read(edit j: j.as_mut_slice(),capacity: 5)!=0 or j[15]!=7: return false
+	var k: FixedArray[u64,32]=fixed_new()
+	k[19]=0xffffffffffffffff
+	k[8]=0xfffffffffffffffe
+	k[7]=k[8]
+	if xtc_storage_read(edit j: k.as_mut_slice(),capacity: 1)!=8 or k[9]!=1: return false
+	k[8]+=1
+	if xtc_storage_read(edit j: k.as_mut_slice(),capacity: 1)!=0: return false
+	return k[11]==0xffffffffffffffff and k[12]==1

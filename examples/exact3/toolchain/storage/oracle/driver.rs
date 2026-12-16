@@ -59,14 +59,15 @@ pub(crate) fn drive(
     input.extend_from_slice(name);
     let mut slots = BTreeMap::<u64, File>::new();
     let mut serial = 0;
-    let mut job = [0; 32];
+    let mut job = [0u64; 32];
     let mut reply = [0; 8];
     let mut action = 0;
     let mut bytes = Vec::new();
     let mut metadata = None;
     let mut text = String::new();
     loop {
-        let op = xtc::xtc_storage_step(action, &input, &mut job, &mut bytes, &reply).unwrap();
+        let start = usize::try_from(job[7]).unwrap();
+        let op = xtc::xtc_storage_step(action, &input, &mut job, &mut bytes[start..], &reply).unwrap();
         assert_eq!(job[0], op as u64);
         if op == 0 {
             break;

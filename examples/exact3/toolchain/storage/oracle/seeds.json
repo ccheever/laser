@@ -1,4 +1,10 @@
 [
+ ["if used-j[7]+amount>0xffffffff: j[7]=used", "if used-j[7]+amount>0xffffffff: j[7]=0"],
+ ["if j[18]==9:\n\t\tif used==limit", "if false:\n\t\tif used==limit"],
+ ["if op==2 and j[18]==5: return", "if false: return"],
+ ["reply[1]==1 and (op==3 or (single and op==1))","reply[1]==1 and op==3"],
+ ["if op==3: return xtc_win_request(edit j:,op: 4,handle: old)", "if op==3: return xtc_win_request(edit j:,op: 4,handle: handle)"],
+ ["ids[i+1]=reply[4]", "ids[i+1]=reply[3]"],
  ["generation!=as_u64(gen)", "generation==as_u64(gen)"],
  ["or j[28]==token or j[29]==token", "or j[29]==token"],
  ["j[30+i]=as_u64(lease.generation)", "j[30+i]=0"],

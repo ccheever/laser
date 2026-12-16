@@ -33,3 +33,22 @@ The second Rust process took 78.89 ms at the median. The corresponding
 median peak resident sizes were 6,520,832, 6,815,744 and 6,504,448 bytes.
 Process peaks include the runtime. The noise control exceeds the gap.
 These data do not establish a speed ranking.
+
+## Ancestor walks and read bounds
+
+The Windows identity and entered oracle supplies a Directory that logs
+each operation and destructor. The unedited Rust bodies yielded 138
+traces, including root errors, missing children, invalid names, child
+failures, active replacement and the order of identity reads. The K job
+also requests growth for each additional pair on replay. This checks
+control and ownership only. Windows prefix parsing, NT enumeration, lock
+streams and native object permissions need a Windows host. The current
+filesystem port has no native NT implementation.
+
+The inherited confined read refused when the growing result reached
+u32::MAX. The driver now passes a suffix selected by the K owner.
+Tests check the last five bytes across that boundary and saturating
+take at u64::MAX. No multi-gigabyte physical read was performed.
+The first mutation sweep also revealed untested error selection on
+directory open and the special prefix read. Both now have private tests
+and dedicated seeds.

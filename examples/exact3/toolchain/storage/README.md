@@ -39,7 +39,7 @@ Missing optional files do not publish. The root is never closed by K.
 
 Run `./storage/check.sh` with the same environment as the root check.
 It builds the production modules on their own, compares native results
-against the pinned library and replays 324 vectors plus a protocol suite
+against the pinned library and replays 462 vectors plus a protocol suite
 with three K builds and Wasm. The 58 confined operations compare full
 results, including the bytes and refusal text, on the live filesystem.
 Replay checks the observed sequence of K requests against the stored
@@ -47,7 +47,7 @@ trace. It does not provide an independent oracle for the syscall order.
 The other vectors cover 15 schemes, 49 ordered sets of cache names,
 11 conversions of Windows timestamps, 28 JSON path pairs, 20 Unix
 component sequences, 35 completion markers, 5 Windows error decisions,
-56 Windows stamps, 28 Windows write traces, 16 manifest stamp maps and
+56 Windows stamps, 28 Windows write traces, 138 Windows path traces, 16 manifest stamp maps and
 3 error strings. The native comparisons
 use unchanged private bodies and derives extracted from the reference
 into scratch. The harness also seeds changes in the K implementation
@@ -248,7 +248,7 @@ Windows rows describe the intended interface where no live driver exists.
 | cache::sweep | xtc_cache_walk | K selects stale stages. Host lends iterators |
 | local_windows::WorkingDirectory, CWD, Parent::held, root | xtc_win_root_allowed, xtc_win_step | Borrowed directory or working root with OS absolute conversion |
 | local_windows::directory, open_optional, regular | xtc_win_step 0, 1, 2 | K requests parent opens and metadata, then transfers or closes |
-| local_windows::identity, entered | xtc_win_entered_step (planned) | K orders identity observations and child descent |
+| local_windows::identity, entered | xtc_win_entered_step | K orders identity observations and child descent |
 | cache_windows::lock_existing, read_marker | xtc_win_step 4, 5 | K orders lock transfer and bounded read |
 | cache_windows::create_private_dir, write_private, write_files | xtc_winwrite_step and planned private open requests | K orders child opens and short writes. Host provides private NT operations |
 | cache_windows::stamps | xtc_cache_walk, xtc_win_stamp | K converts mode and times. Native enumeration remains open |
@@ -269,3 +269,21 @@ the requested token or transferred descriptor. The two slots permit
 parent replacement while the old descriptor is still live. Completion
 tickets disambiguate delayed replies. Never reuse a token before close.
 The cache lock takes the same path to transfer.
+
+## Windows path identity
+
+Pass an eleven-word job, the raw path, the byte length of its native
+root and an initially empty identity loan to xtc_win_entered_step.
+Use single mode for identity of one complete path. Ops 1 through 5
+open the root, inspect identity, open a child, close and grow to the
+word count in slot 10. Slots 4 and 5 hold offset and length. Return
+the ticket, error (1 for missing), handle, device and file number.
+A missing child ends traversal at its deepest existing ancestor.
+Only slot 9 publishes the word count of identity pairs after cleanup.
+The oracle runs the pinned Windows bodies on slash-root test paths
+with matching component boundaries and deterministic OS observations.
+
+For long confined reads, word 7 selects the base of the current window
+into the growing buffer. Word 8 remains an absolute u64 offset. The
+host passes the suffix starting at word 7 on every call. A private
+test crosses the u32 boundary without allocating a four GiB file.

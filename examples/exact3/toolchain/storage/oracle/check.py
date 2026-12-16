@@ -96,13 +96,16 @@ def harvest():
     validate+=lib[lib.index('pub(crate) const ALLOWED_PARTS'):lib.index('pub fn manifest(root:')]
     (work/'validation_reference.rs').write_text(validate)
     nt=(tree/'toolchain/src/local_windows.rs').read_text()
+    path_ref=body(lib,'fn refuse(')+body(lib,'fn io(')
+    path_ref+=body(nt,'pub(super) fn identity(')+body(nt,'pub(super) fn entered(')
+    (work/'winpath_reference.rs').write_text(path_ref)
     windows=body(lib,'fn refuse(')+body(cache,'pub fn differs(')+body(cache,'pub fn unread(')
     windows+=body(nt,'fn open_error(')+body(win,'fn timestamp(')+body(win,'fn visit(')
     windows+=cache[cache.index('#[derive(Debug, Serialize'):cache.index('#[derive(Serialize, Deserialize)]')]
     (work/'win_reference.rs').write_text(windows)
     (work/'winwrite_reference.rs').write_text(body(lib,'fn refuse(')+body(lib,'fn io(')+body(win,'pub(super) fn write_files('))
     (work/'reference.rs').write_text(reference)
-    for name in ['winwrite.rs','tree.rs','tree_cases.rs','admit_cases.rs','admit_driver.rs','admission.rs','admission_cases.rs','driver.rs','installer.rs','resolver.rs','marker.rs','markers.rs','walk.rs','walk_cases.rs','windows.rs','main.rs','extra.rs','generated.rs','Cargo.lock']:
+    for name in ['winpath.rs','winwrite.rs','tree.rs','tree_cases.rs','admit_cases.rs','admit_driver.rs','admission.rs','admission_cases.rs','driver.rs','installer.rs','resolver.rs','marker.rs','markers.rs','walk.rs','walk_cases.rs','windows.rs','main.rs','extra.rs','generated.rs','Cargo.lock']:
         shutil.copyfile(oracle/name,work/name)
     manifest=(oracle/'Cargo.toml').read_text().replace('reference/',str(tree.resolve())+'/')
     (work/'Cargo.toml').write_text(manifest)
@@ -148,6 +151,10 @@ def check_case(row):
     if k=='difference':
         name,what,tag,reason=args
         return f'return xtc_difference_trial(name: {lit(name.encode())}, extra: {lit(what.encode())}, tag: {tag}, expected: {lit(reason.encode())})'
+    if k=='winpath':
+        single,path,tape,status,ids=args
+        words=[v for pair in ids for v in pair]
+        return f'return xtc_storage_winpath(single: {str(single).lower()},path: {lit(path.encode())},tape: {lit(tape)},status: {status},expected: {lit(words)})'
     if k=='winwrite':
         count,inputs,tape,status=args
         return f'return xtc_winwrite_trial(count: {count}, inputs: {lit(inputs)}, tape: {lit(tape)}, status: {status})'
