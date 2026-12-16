@@ -249,3 +249,36 @@ million receives, in addition to the prior delivery error sweep.
 All 62 directed changes failed tests. The new reader check verifies
 that an altered K record changes the actual returned value. Both
 foreign visitor fallbacks remain listed in AUDIT-RESPONSE.md.
+
+## Fourth audit and compiler update 7
+
+The fourth review found matching public answers but a missed substitution.
+Successful results now pass eight independent challenges covering
+formatting, both numbers, the parse decision and refusal construction.
+The operator can inspect the resulting labels in evidence.json.
+Three scratch installations that recomputed the answer in Rust
+were each refused. See AUDIT-RESPONSE.md for exact inputs and outputs.
+
+K accepts an empty row loan and builds a temporary Arena[u8] for
+Recorded and Why. It lends initialized bytes to the existing renderer.
+No arena survives the call. A short nonempty row remains a caller
+capacity error. An empty set of three codec loans selects K-owned
+256-element arrays. Larger requests still use Rust allocations.
+Arena[u32] and Arena[u64] do not expose the mutable slice method
+required by base_index and the diagnostic codec. A private named
+function parameter cannot invoke a foreign implementation of a public
+Serde trait or capture its state.
+
+The generated observation layer checks for successful original-frame
+recovery. Foreign deserialization errors still come from the original
+bytes when the normalized bytes fail. This preserves the public error
+position. The Rust path remains possible for inputs outside the corpus.
+
+The refreshed join has 1,880 Lean approvals and 771 residual checks.
+Seed 701 sampled three changes per file in checkpoint, frame, record
+and wire on 3214567e49a7c269f30b969994aa3e2fde1541a2. All twelve
+were refused with no timeouts. See oracle/review701.tsv. The unedited
+build, handles, json, nested and schema files retain the seed 593
+sample from 91ed8193ec878057442a32463ff2c33e4a7b57be. The committed
+Rust vectors did not change. The new private tests concern only
+the four resampled modules.

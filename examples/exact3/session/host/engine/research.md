@@ -199,3 +199,27 @@ The standalone run detected all 34 modified returns and all 34 early
 exits. It matched one million generated inputs. All 53 directed
 changes produced a test failure on compiler 91ed8193. The same engine
 implementation gained one approval relative to compiler 9d7587d8.
+
+## Fourth audit and compiler update 7
+
+The host now lends the scroll target and motion tag to se_append.
+The scalar preserves all bits of By and Offset. The typed path stores
+no foreign Scroll object. se_row returns the spans and scalar.
+The empty-tag form of the low-level ABI still supports the old slot
+contract. A K test checks the spans and a separate installed probe
+uses all four variants, a non-ASCII target, negative zero and a NaN
+payload. The observer changes se_append and se_row independently.
+
+The invocation boundary still matters. A borrowed arena permits edits
+inside one call. The journal and launch capture must persist across
+arbitrary calls on a Send host. The generated owner still cannot meet
+that bound. The named private callback feature cannot retain and later
+invoke a foreign FnOnce with captured resources. The client, scene,
+I/O, capability payloads and closures stay in Rust.
+
+Seed 701 sampled three changes per file in storage and journal on
+3214567e49a7c269f30b969994aa3e2fde1541a2. All six were refused
+with no timeouts. See oracle/review701.tsv. The unedited actions,
+capture, diagnostic and effects files retain the seed 593 sample
+from 91ed8193ec878057442a32463ff2c33e4a7b57be. The Rust vectors
+did not change. The two new private tests target storage and journal.
