@@ -13,11 +13,11 @@ fn cs_source_api_compare(rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32]
   let a=cs_ex_cell(rows:, cells:, id: left, field: 0)
   let b=cs_ex_cell(rows:, cells:, id: right, field: 0)
   var count: u32=1
-  if field==0 or field==11: count=2
+  if field==0 or field==3 or field==11: count=2
   for i in 0..<count:
     var j=a
     var k=b
-    if field==0 or field==11:
+    if field==0 or field==3 or field==11:
       j=cs_ex_cell(rows:, cells:, id: a, field: i)
       k=cs_ex_cell(rows:, cells:, id: b, field: i)
     let x=cs_tree_range(id: j, ranges:)

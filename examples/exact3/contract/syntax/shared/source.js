@@ -43,6 +43,18 @@ const cases = [
   'component List:\n  query foo = from n in rows; state z = 2\n',
   'component List:\n  query foo\n',
   'component List:\n  query = x\n',
+  ...['label', 'label()', 'label(title)', 'label(title: string, count, cb: action,)',
+      'label(xs: number[], cb: action(string), value: User?)'].flatMap(sig=>
+    ['', '    text title\n','    container:\n      text count\n    div\n',
+     '    Widget(x=title)\n', '    if ready:\n      text title\n    else:\n      div\n'].map(
+      body=>'component App:\n  fragment '+sig+':\n'+body+'  view:\n    div\n')),
+  ...['x:\n    div\n  fragment x:\n    div','a {','a(foo','a(name: string',
+      'a(foo,,bar):','a(foo bar):','a() extra', '()','x:\n    div\n  fragment x:\n    if'
+  ].map(body=>'component App:\n  fragment '+body+'\n'),
+  'component Z:\n  fragment z(x):\n    div\n  fragment a(y):\n    text y\ncomponent A:\n  fragment z:\n    div\n',
+  'component App:\n  /- fragment title(foo):\n    text foo\n  fragment title:\n    div\n',
+  'component App:\n  fragment title:\n    text value\n  /- fragment title(foo):\n    text foo\n',
+  'component App:\n  fragment title:\n    text value\n  view:\n    title()\n',
   ...sections,
   ...['mount','when ready','when true','key=revision','when open key=track.id'].flatMap(
     gate=>['play(tracks)', 'play(tracks, bpm=120, ended=done)', 'play([track], swing=n+1, loop=true)',

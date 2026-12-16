@@ -2971,3 +2971,10 @@ statements. The nine new graphs include reads before and after each
 binding. Rust's Expr::walk also checks both operands of a computed
 value. All 36 checked and hygienic graphs agreed, all 68 tests
 passed on three engines and 2816 native responses matched Wasm.
+
+Fragments own a type 92 body and typed or bare parameters. The map
+sorts by component and fragment, and checks duplicates after reading
+the body. Separating the argument conversion from the request loop
+resolved a Lean cutpoint failure. The 38 new source projections
+matched Rust. All 69 tests passed on three engines and 2854 native
+responses matched Wasm.

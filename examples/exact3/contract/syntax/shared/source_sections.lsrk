@@ -69,3 +69,61 @@ fn cs_source_params(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
     if param==CS_NONE or not cs_ex_push(edit x:, edit stk: stack, id: param): return CS_NONE
     if ptr==tail: break
   return cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: base)
+
+const CS_SOURCE_FRAGMENTS: u32=32
+
+fn cs_source_first_fragment(edit items: Arena[CsSourceItem], rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], buf: Slice[u8], id: u32) -> u32:
+  let count=items.len
+  for i in 0..<count:
+    let item=items.at(i)
+    if item.field!=CS_SOURCE_FRAGMENTS: continue
+    if cs_source_api_compare(rows:, cells:, ranges:, buf:, field: 3, left: id, right: item.row)==0: return item.head
+  return CS_NONE
+
+fn cs_source_fragment_params(tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack: Slice[u32], q: Slice[u32], count: u32) -> u32:
+  let base=x.top
+  for i in 0..<count:
+    let key=q[2*i]
+    let label=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: key)
+    let at=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: key))
+    let param=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 48, tag: 0, n: 3, a: label, b: q[2*i+1], c: at, d: 0, e: 0, g: 0)
+    if param==CS_NONE or not cs_ex_push(edit x:, edit stk: stack, id: param): return CS_NONE
+  return cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: base)
+
+// q stores name tokens and optional type IDs until the body request.
+// Convert them before entering the view, which may reuse all of decl.
+fn cs_source_fragment(component, empty: u32, discard: bool, edit items, edit bindings: Arena[CsSourceItem], edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events, edit decl, edit q: Slice[u32], edit msg: Slice[u8]) -> u32:
+  let head=p.pos
+  var f: FixedArray[u32,32]=fixed_new()
+  f[1]=head
+  while true:
+    let r=cs_p_parse_fragment_member(edit p:, tokens:, text:, edit f: f.as_mut_slice(), edit rows: q, keys: stack.take(0), names: b"", context: b"", edit dst: msg, edit events:)
+    if r.status==CS_VIEW_CHILDREN: break
+    if r.status!=CS_VIEW_TYPE: return cs_source_view_error(edit x:, tokens:, r:, n: f[3])
+    let ty=cs_source_type(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
+    if ty==CS_NONE: return CS_NONE
+    q[2*f[11]-1]=ty
+  let params=cs_source_fragment_params(tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, q:, count: f[11])
+  if params==CS_NONE: return CS_NONE
+  if not cs_ex_log(edit x:, edit side:, kind: 2, a: head, b: f[10], c: 0): return CS_NONE
+  let body=cs_source_view(edit decl:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, empty:)
+  if body==CS_NONE: return CS_NONE
+  let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: f[10])
+  let site=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: head))
+  let key=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 197, tag: 0, n: 2, a: component, b: name, c: 0, d: 0, e: 0, g: 0)
+  let value=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 92, tag: 0, n: 4, a: name, b: params, c: body, d: site, e: 0, g: 0)
+  let id=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 189, tag: 0, n: 2, a: key, b: value, c: 0, d: 0, e: 0, g: 0)
+  if id==CS_NONE: return CS_NONE
+  if not discard:
+    var first=cs_source_first_fragment(edit items:, rows:, cells:, ranges:, buf:, id:)
+    if first==CS_NONE: first=cs_source_first_fragment(edit items: bindings, rows:, cells:, ranges:, buf:, id:)
+    if first!=CS_NONE:
+      let at=cs_ex_token_span(tokens:, i: first)
+      f[7]=1
+      f[8]=at.line
+      f[9]=at.col
+  let done=cs_p_parse_fragment_member(edit p:, tokens:, text:, edit f: f.as_mut_slice(), edit rows: q, keys: stack.take(0), names: b"", context: b"", edit dst: msg, edit events:)
+  if done.status==CS_VIEW_DUP:
+    return cs_source_view_message(edit x:, edit msg:, site: cs_ex_token_span(tokens:, i: done.value), prefix: b"syntax-duplicate-declaration|", n: f[3])
+  if done.status!=0: return cs_source_view_error(edit x:, tokens:, r: done, n: f[3])
+  return id

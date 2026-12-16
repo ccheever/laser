@@ -483,6 +483,9 @@ adapter, fixture or host parsing callback enters the module.
   An API group contributes ordinary SourceDecl rows to File field 21
   in declaration order. VNextSyntax fields 11 and 12 provide the sorted
   alias and source shape maps. Field 5 stores component chrome by name.
+  Field 3 lists type 189 pairs keyed by component and fragment
+  name in lexical order. The type 92 declaration carries its name,
+  ordered parameters, body and declaration span.
   The lexical style frame has Node tag 10 until normalization.
   Node tag 11 stores the section name, attributes, optional guard,
   ordered body and the combined @name site. Section bodies support

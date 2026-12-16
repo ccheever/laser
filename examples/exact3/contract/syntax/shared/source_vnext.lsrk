@@ -26,7 +26,7 @@ fn cs_source_vnext(buf: Slice[u8], edit items: Arena[CsSourceItem], edit x: CsEx
     for i in 0..<total:
       let item=items.at(i)
       if item.field!=CS_SOURCE_VNEXT+field: continue
-      if field==0 or field==4 or field==5 or field==11 or field==12:
+      if field==0 or field==3 or field==4 or field==5 or field==11 or field==12:
         n=cs_source_api_insert(rows:, cells:, ranges:, buf:, field:, item: item.row, count: n, edit stack:)
       else:
         stack[n]=item.row

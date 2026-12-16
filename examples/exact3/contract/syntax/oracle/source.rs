@@ -372,6 +372,26 @@ fn extensions(add: &mut impl FnMut(u32), file: &contract_syntax::File) {
             word(add, name);
             optional_expr(add, Some(expr));
         }
+        for ((component, key), fragment) in &v.fragments {
+            add(189);
+            word(add, component);
+            word(add, key);
+            word(add, &fragment.name);
+            add(fragment.span.line);
+            for param in &fragment.params {
+                word(add, &param.name);
+                add(param.span.col);
+                add(param.ty.as_ref().map_or(0, |ty| 1 + tag(ty)));
+            }
+            add(fragment.body.len() as u32);
+            for child in &fragment.body {
+                add(child.span().line);
+                add(child.span().col);
+                if let contract_syntax::Node::Element { tag, .. } = child {
+                    word(add, tag);
+                }
+            }
+        }
         for (name, slots) in &v.named_slots {
             add(190);
             word(add, name);
