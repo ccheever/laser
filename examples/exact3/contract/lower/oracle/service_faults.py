@@ -14,7 +14,7 @@ def check_faults(root, name):
                       'bindings': ('bind', 3), 'theme': ('theme', 3), 'design': ('design', 3),
                       'classes': ('classes', 3), 'expansion': ('expansion', 3),
                       'cli_plan': ('cli_plan', 2), 'cli_rows': ('cli_rows', 3), 'cli_params': ('cli_params', 2),
-                      'cli_app': ('cli_app', 2), 'views': ('view', 3), 'locals': ('locals', 3),
+                      'cli_sites': ('cli_sites', 2), 'cli_app': ('cli_app', 2), 'views': ('view', 3), 'locals': ('locals', 3),
                       'messages': ('messages', 1), 'font_store': ('font_store', 7), 'filters': ('filters', 2),
                       'checked_job': ('checked', 7), 'scans': ('scan', 3), 'style_check': ('style_check', 3),
                       'scope_walk': ('walk', 3), 'facts': ('facts', 10), 'syntax_index': ('syntax', 3),
@@ -24,7 +24,7 @@ def check_faults(root, name):
         work=Path(folder)
         for part in ('occurrences', 'typed', 'expressions', 'types', 'functions', 'table', 'bindings', 'theme', 'forma_types',
                      'design', 'params', 'classes', 'expansion', 'lower_ops', 'cli_plan', 'rows_ops', 'cli_rows',
-                     'params_ops', 'cli_params', 'cli_app', 'fields', 'views', 'locals', 'messages', 'text', 'font_store',
+                     'params_ops', 'cli_params', 'cli_app', 'cli_sites', 'sites_ops', 'fields', 'views', 'locals', 'messages', 'text', 'font_store',
                      'filters', 'inherit_ops', 'checked_job', 'scans', 'scan_ops', 'style_check', 'style_ops',
                      'lexical', 'scope_walk', 'checked', 'checked_shapes', 'inferred', 'ternaries', 'facts',
                      'document', 'syntax_index', 'syntax_index_test', 'anatomy_ops', 'anatomy_store', 'role_store', 'role_ops', 'source_map', 'origin_ops', 'publication', 'publish_ops'):
@@ -66,6 +66,10 @@ def check_faults(root, name):
                      ('if not frames.push(frame):','if scope==42 or not frames.push(frame):')]
         elif service=='view':
             changes=[('if not rows.push(row):','if source==42 or not rows.push(row):')]
+        elif service=='cli_sites':
+            changes=[('if not nodes.push(ClCliNode(', 'if site.instance==42 or not nodes.push(ClCliNode('),
+                     ('if not styles.push(ClCliStyle(', 'if row==42 or not styles.push(ClCliStyle('),
+                     ('if not links.push(ClCliLink(', 'if kind==2 or not links.push(ClCliLink(')]
         elif service=='cli_rows':
             changes=[('if not places.push(ClCliPlace(', 'if attr==42 or not places.push(ClCliPlace(')]
         elif service=='expansion':

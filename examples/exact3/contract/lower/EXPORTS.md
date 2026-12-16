@@ -230,10 +230,10 @@ slots per distinct key. The absent handle is 4294967295.
 
 From this crate run `python3 -B oracle/cli.py "$LANE_ROOT/scratch/lower-cli"`
 with a new destination directory. Vendor the resulting sibling files
-unchanged. All three services share the same frozen [types.lsrk](types.lsrk)
+unchanged. All four services share the same frozen [types.lsrk](types.lsrk)
 and [fields.lsrk](vendor/base/fields.lsrk). Add `--check` to compile
-one consumer of all four CLI modules and run 20 direct tests plus
-662 comparisons to Rust in 46 groups on native and Wasm. With
+one consumer of all five CLI modules and run 23 direct tests plus
+690 comparisons to Rust in 48 groups on native and Wasm. With
 this flag omit `suite.*` and build outputs when vendoring.
 The generator selects entire K declarations from the producing
 groups and their dependencies. Never concatenate the generated helpers
@@ -243,6 +243,7 @@ into the aggregate lower build, which includes those bodies already.
 |---|---|---|
 | Plan lowering | [shared/cli_plan.lsrk](shared/cli_plan.lsrk), [shared/cli_app.lsrk](shared/cli_app.lsrk), generated `lower_ops.lsrk` | `ClPlanLowering`, `ClCliApp`, `cl_cli_app_*`, `cl_cli_plan_begin`, `cl_cli_plan_reply`, `cl_cli_plan_finish`, `cl_cli_plan_find`, `cl_cli_plan_warnings`, `cl_cli_eval_*`, `cl_cli_routes`, `cl_cli_delete`, `cl_cli_row_identity` |
 | rows::Row | [shared/cli_rows.lsrk](shared/cli_rows.lsrk), generated `rows_ops.lsrk`, [table.lsrk](vendor/base/table.lsrk) | `ClRow`, `ClPlace`, `ClCliRowKey`, `ClCliRow`, `ClCliPlace`, `cl_cli_row_add`, `cl_cli_row_find`, `cl_cli_row_error`, `cl_cli_row_styles`, `cl_cli_row_controls` |
+| Sites | [shared/cli_sites.lsrk](shared/cli_sites.lsrk), generated `sites_ops.lsrk`, [document.lsrk](vendor/contract/syntax/shared/document.lsrk) | `ClCliSites`, `ClCliNode`, `ClCliStyle`, `ClCliLink`, `cl_cli_sites_begin`, `cl_cli_sites_node`, `cl_cli_sites_style`, `cl_cli_sites_link`, `cl_cli_sites_publish`, `cl_cli_sites_find`, `cl_cli_sites_lookup` |
 | params::Resolver | [shared/cli_params.lsrk](shared/cli_params.lsrk), generated `params_ops.lsrk` | `ClParamToken`, `ClCliResolver`, `ClCliFold`, `cl_cli_params_new`, `cl_cli_params_resolve`, `cl_cli_params_names`, `cl_cli_params_lines`, `cl_cli_params_fold` |
 
 Import each named record directly from its defining file, including
@@ -325,6 +326,55 @@ It emits one byte per physical StyleId. `cl_cli_row_controls` uses the
 Supply attribute, leaf, class, element, target and role slices with
 5, 3, 4, 7, 6 and 3 words per row respectively. Output triples hold
 warning kind, source span ID and cumulative message byte end.
+
+### Mapped sites
+
+For [the sites lease](shared/cli_sites_test.lsrk), keep one lowering
+generation's immutable `ClSites`, source table, syntax spans, origin
+payloads and compiled plan alive until the last reader releases it.
+Use the same interned span indices for the nodes, links and extents.
+The span table is an `Arena[CsAstSpan]` from the unchanged syntax
+document module. Source zero is valid. The app design can be present
+even for a source without a home path.
+
+* `cl_cli_sites_begin` takes the generation, sites and source table
+  handles, source count, optional app design source ID and the
+  `ClCaptureSites` mode of the job. A reserved mask means the lease
+  cannot be published. Begin with empty node, style and link arenas.
+* `cl_cli_sites_node` appends a frozen `ClNodeSite` in plan order.
+  Keep its instance, caller, component, button, look and other handles
+  on the original sites table. Use `cl_cli_sites_style` for each winning
+  physical row of that node in order, then its omitted triples.
+  Supply the recursive origin handle, outermost-first tag path and
+  optional authored span and spelling. Omitted triples take the applying
+  span as written and the dial name as name. The origin and path are
+  ignored for these triples. Start at `first` and read `bound` styles
+  followed by `omitted` triples. Kinds 3, 4 and 5 mean authored,
+  class and default. Kind 0 identifies an omission. A folded base can
+  supply a written span while retaining kind 5. The class application
+  location is the owning node's span and end.
+* `cl_cli_sites_link` adds source-linked span pairs. Use kind 1 for
+  writes keyed by action and instruction, 2 for regions, 6 for theme
+  links keyed by token and link ordinal, 8 for component uses, 9 for
+  declaration extents keyed by first span and 10 for folded tokens
+  keyed by declaration and use ordinal. Pack the first of two IDs in
+  the high 32 bits. Use dense plan indices for regions and uses.
+  Keep one link per kind, key and source. Both endpoints must belong
+  to that source. The checked producer supplies the token traversal
+  and folds. This map retains their locations and original order.
+* On an admitted mapped job pass the result of `cl_cli_plan_find`
+  to `cl_cli_sites_publish` together with the generation, plan node,
+  use and region counts and the recorded region owner count. Zero
+  seals the lease. A positive diagnostic length comes from
+  `cl_sites_check_regions`. The reserved result means an invalid job,
+  mismatched table or short diagnostic buffer. Verification mode
+  suppresses caller records even if the plan contains uses.
+* Check `cl_cli_sites_find` against the generation and plan before
+  borrowing any published arena or reading the returned sites ID.
+  `cl_cli_sites_lookup` returns the first matching link index by kind,
+  full key and source ID. A missing or stale result is reserved.
+  Discard the private job on failed construction. No append is
+  accepted after publication.
 
 ### Parameter batches
 

@@ -42,7 +42,7 @@ Lowerer package component naming	callback	contract/lower/src/anatomy.rs,contract
 Asset byte and row windows	storage	contract/lower/src/bundled.rs,contract/lower/src/color_profile.rs,contract/lower/src/fonts.rs,contract/lower/src/icon_svg.rs,contract/lower/src/icons.rs,contract/lower/src/images.rs,contract/lower/src/sounds.rs	2655	open
 Lowerer declared icon and font identities	map	contract/lower/src/fonts.rs,contract/lower/src/icons.rs,contract/lower/src/theme/retained.rs,contract/lower/src/theme/rows.rs	2317	open
 rows::Row	payload	contract/cli/src/forma_rows.rs,contract/cli/tests/it/forma_rows_bound.rs,contract/cli/tests/it/forma_rows_check.rs,contract/cli/tests/it/forma_rows_shorthand.rs,contract/cli/tests/it/forma_rows_style.rs	2251	published
-Sites	storage	contract/cli/src/map.rs,contract/cli/src/omitted_sites.rs,contract/cli/src/selection_sites.rs,contract/cli/src/style_sites.rs,contract/cli/src/surface.rs	2116	open
+Sites	storage	contract/cli/src/map.rs,contract/cli/src/omitted_sites.rs,contract/cli/src/selection_sites.rs,contract/cli/src/style_sites.rs,contract/cli/src/surface.rs	2116	published
 Design package and override materialization	callback	contract/lower/src/params.rs,contract/lower/src/theme/bind.rs,contract/lower/src/theme/packages.rs	1994	open
 Lowerer icon names, used sources and refused targets	map	contract/lower/src/bundled.rs,contract/lower/src/icon_svg.rs,contract/lower/src/icons.rs	1641	open
 Lowerer asset reads and output publication	callback	contract/lower/src/bundled.rs,contract/lower/src/fonts.rs,contract/lower/src/icons.rs,contract/lower/src/sounds.rs	1557	open

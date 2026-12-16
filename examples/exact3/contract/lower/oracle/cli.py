@@ -43,9 +43,10 @@ def stage_cli(src,work):
     # the dependency versions already selected by the producing group.
     fields=src/'vendor/base/fields.lsrk'
     shutil.copyfile(fields,work/fields.name)
+    shutil.copyfile(src/'vendor/contract/syntax/shared/document.lsrk',work/'document.lsrk')
     declarations=joined(fields).expandtabs(2)
     for service,groups in (('plan',('tags','transforms','expressions')),
-                           ('rows',('tags','design_rows')),('params',())):
+                           ('rows',('tags','design_rows')),('sites',('sites',)),('params',())):
         target='lower_ops.lsrk' if service=='plan' else service+'_ops.lsrk'
         roots=set()
         for path in (src/'shared').glob('cli_*.lsrk'):

@@ -134,6 +134,7 @@ def shared_checks(run, src, work, laser):
                            tests_sha256=hashlib.sha256(text.encode()).hexdigest())
         if name.startswith('cli_'):
             deps={'cli_plan':['lower_ops','types'], 'cli_app':['lower_ops','types','cli_plan'],
+                  'cli_sites':['sites_ops','types','document'],
                   'cli_rows':['rows_ops','types','table'], 'cli_params':['params_ops','types']}[name]
             results[name]['siblings']={dep:hashlib.sha256((work/(dep+'.lsrk')).read_bytes()).hexdigest()
                                        for dep in [*deps,'fields']}
