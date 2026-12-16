@@ -1,0 +1,6 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apple/tool/src/build/guard_selection_tests.rs,193,test,partial,2,oracle/harvest.rs oracle/replay.py link.lsrk,Three plan projections compare Swift guard and command flags. No simulator pair or symbol budget.
+apple/tool/src/build/paths.rs,90,src,partial,2,paths.lsrk sdk.lsrk,Archive and argument bytes plus read requests and fixture and SDK visitors and seed options. Host owns OS errors and storage. No product replay.
+apple/tool/src/build/swift_link.rs,1076,src,partial,2,entitle.lsrk hooks.lsrk hosts.lsrk minimum.lsrk link.lsrk progress.lsrk verify.lsrk rows.lsrk tables.lsrk arguments.lsrk decisions.lsrk,K partitions sources and merges plist keys and emits payload spans and verifies symbols. Swift and core still mutate command vectors. Rust owns fs::write and process calls and the order lease and publication handoff.
+apple/tool/src/build/swift_link_tests.rs,226,test,partial,2,oracle/harvest.rs oracle/replay.py,Deployment and entitlement and blur and hooks and video inputs. Plan admission and retirement use external providers.
+apple/tool/tests/product_paths.rs,707,test,partial,1,oracle/products.py link.lsrk paths.lsrk,Real device builds for Hello and Notes. The five active helpers are Rust. Alternate checkout and catalogue cases blocked.

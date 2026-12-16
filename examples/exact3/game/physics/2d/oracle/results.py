@@ -45,24 +45,30 @@ def summary(original,adapted):
     if not result['same_assertions']: result['adapter_output']=assertion(adapted)
     return result
 
-def samples(folder):
-    from pathlib import Path
-    import csv
-    files=sorted([*Path('.').glob('*.lsrk'),*Path('body').rglob('*.lsrk'),*Path('ccd').rglob('*.lsrk'),*Path('solver').rglob('*.lsrk')])
-    trials=[]
-    pins={}
-    for f in files:
-        if f.name in ('types.lsrk','fields.lsrk'):continue
-        data=folder/(str(f).replace('/','_')+'.tsv')
-        pins[str(f)]=Path(str(data)+'.pin').read_text().strip()
-        assert re.fullmatch(r'[0-9a-f]{40}',pins[str(f)])
-        with data.open() as stream:
-            for item in csv.DictReader(stream,delimiter='\t'):
-                assert item['source'].strip()==f.read_text().splitlines()[int(item['line'])-1].strip(),item
-                trials.append([str(f),int(item['line']),item['was'],item['became'],item['result']])
-    survivors=[t[:4] for t in trials if t[4]!='refused']
-    return dict(command='./oracle/sample.sh',files=len(pins),compiler_by_file=pins,seed=1,max_per_file=4,exceptions={'solver/row.lsrk':40,'solver/window.lsrk':22,'solver/pass.lsrk':12,'solver/sleep.lsrk':12,'solver/batch.lsrk':12,'solver/plan/arrange.lsrk':16},
-        rejected=sum(t[4]=='refused' for t in trials),total=len(trials),survivors=survivors,trials=trials)
+from sampling import samples
+
+def trace_parity(observed,baseline,extra):
+    # Match suite and case. A shared panic is still a failed test and
+    # prevents rung 3, but does not distinguish the adapter from Rust.
+    names={}
+    chunks=re.split(r'(?m)^ +Running ',baseline)
+    for part in chunks[1:]:
+        line=part.splitlines()[0]
+        if 'exact-game-physics-2d/' not in line and 'exact_game_physics_2d' not in line:continue
+        if line.startswith('unittests '):key='unit'
+        elif line.startswith('tests/'):key=line.split('/')[1].split('.')[0]
+        else:continue
+        names[key]=part
+    names['extra_unit']=(extra/'exact_game_physics_2d.log').read_text()
+    for name in ('durable_save','save_layout','source_ground','sweep','swept_rest'):
+        names[name]+=(extra/(name+'.log')).read_text()
+    expected=[]
+    for suite,cases in observed['cases'].items():
+        rs=dict(re.findall(r'^test (.+?) \.\.\. (ok|FAILED|ignored)',names[suite],re.M))
+        for name,(status,_) in cases.items():
+            assert name in rs and rs[name]==status,(suite,name,status,rs.get(name))
+            if rs[name]=='FAILED':expected.append([suite,name])
+    return expected
 
 def report(e,stock,full,contact,scheduled,admitted,sample_folder,extras=None,trace=None,selected=None,release=None):
     from pathlib import Path
@@ -123,7 +129,13 @@ def report(e,stock,full,contact,scheduled,admitted,sample_folder,extras=None,tra
         observed=json.loads((trace/'calls.json').read_text())
         assert observed['source_sha256']==e['source_sha256']
         from calls import check_direct
-        check_direct(observed['bindings'])
+        check_direct(observed['bindings'],observed['cases'])
+        from installed import verify
+        entries=verify(full/'integrated/game/physics/2d/src')
+        assert entries==verify(trace/'instrumented/game/physics/2d/src')
+        assert set(entries)<=set(e['adapter_controls']['operations'])
+        e['adapter_controls']['installed_entries']=entries
+        e['adapter_controls']['installed_sha256']=hashlib.sha256(Path('oracle/installed.json').read_bytes()).hexdigest()
         commands.append(observed['command'])
         rows=[]
         direct=set()
@@ -145,14 +157,29 @@ def report(e,stock,full,contact,scheduled,admitted,sample_folder,extras=None,tra
             unseen=sorted(set(e['operations'])-traced),
             failures=[row[:2] for row in rows if row[2]=='FAILED'],
             path=str(calls),sha256=hashlib.sha256(calls.read_bytes()).hexdigest())
+        e['trace']['stock_failures']=trace_parity(observed,stock.read_text(),
+            extras/'reference')
     e["test_profile"]={"opt_level":int(__import__("os").environ["CARGO_PROFILE_TEST_OPT_LEVEL"]),"debug_assertions":True}
-    claim=all(r['same_cases_and_results'] and r['same_assertions'] and r['adapter']['counts'][1]==0
-              for r in comparison.values()) and not e.get('trace',{}).get('failures')
-    if release is not None:
-        claim=claim and not e['drawn']['report_diff_excluding_elapsed']
+    parity=all(r['same_cases_and_results'] and r['same_assertions'] for r in comparison.values())
+    if trace is not None:
+        parity=parity and e['trace']['failures']==e['trace']['stock_failures']
     if selected is not None:
-        claim=claim and not swept['different_logs'] and all(v['same'] for v in swept['captures'].values())
-    e['integration']=dict(passed=claim,commands=commands,counts_order=['passed','failed','ignored'],
+        parity=parity and not swept['different_logs'] and all(v['same'] for v in swept['captures'].values())
+    if release is not None:
+        # Slow-scene classifications depend on elapsed wall time. Keep
+        # the entire diff, and require equal non-timing results too.
+        def physics(text):
+            text=re.sub(r'(?ms)^-- Slow .*?(?=^-- |^== |^drawn: |^awaited:|\Z)','',text)
+            return re.sub(r'(?m)^(== planar.*?, )\d+ scenes break a law$',r'\1<count> scenes break a law',text)
+        def non_slow(summary):
+            totals=[int(n) for n in re.findall(r'(?m)^== planar.*?, (\d+) scenes break a law',summary)]
+            slow=sum(map(int,re.findall(r'(?m)^-- Slow \((\d+) scenes',summary)))
+            return sum(totals)-slow
+        e['drawn']['same_physics_report']=physics(left)==physics(right) and non_slow(left)==non_slow(right)
+        parity=parity and e['drawn']['same_physics_report']
+    claim=parity and all(r['adapter']['counts'][1]==0 for r in comparison.values())
+    claim=claim and not e.get('trace',{}).get('failures') and not e.get('drawn',{}).get('report_diff_excluding_elapsed')
+    e['integration']=dict(passed=claim,stock_parity=parity,commands=commands,counts_order=['passed','failed','ignored'],
         library_sha256=hashlib.sha256((full/'p2.lsrk').read_bytes()).hexdigest(),
         adapter_sha256=json.loads((full/'integrated.json').read_text())['adapter_sha256'],
         contact_library_sha256=hashlib.sha256(join().encode()).hexdigest(),
@@ -167,6 +194,7 @@ def report(e,stock,full,contact,scheduled,admitted,sample_folder,extras=None,tra
         'sha256':hashlib.sha256(bench.read_bytes()).hexdigest(),'workload':'200000 topology square validations'}
     e['evidence_rungs']={'1':['native64','wasm32'],'2':['three_arm','wasm_passed','operations','mutations','kmutate'],'3':['integration']}
     Path('evidence.json').write_text(json.dumps(e,indent=2)+'\n')
+    print('Stock parity',parity)
     print('Rung 3 passed',claim)
     for name,x in comparison.items():
         print(name,x['stock'],x['adapter'],x['same_cases_and_results'],x['same_assertions'])
@@ -175,4 +203,4 @@ def report(e,stock,full,contact,scheduled,admitted,sample_folder,extras=None,tra
         accepted=[[r['file'],int(r['line']),r['was'],r['became']] for r in csv.DictReader(f,delimiter='\t')]
     if e['kmutate']['survivors']!=accepted:
         raise SystemExit('Review mutation findings in evidence.json')
-    if not claim: raise SystemExit(1)
+    if not parity: raise SystemExit(1)

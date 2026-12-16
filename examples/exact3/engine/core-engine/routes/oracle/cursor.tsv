@@ -2,10 +2,10 @@ file	line	class	was	became	result	seconds	source
 cursor.lsrk	7	1	not tabs	true	refused	2	if not tabs: return 0
 cursor.lsrk	7	1	not	(removed)	refused	2	if not tabs: return 0
 cursor.lsrk	7	1	not tabs	false	refused	2	if not tabs: return 0
-cursor.lsrk	8	1	not	(removed)	refused	3	if not read: return 1
-cursor.lsrk	8	1	not read	false	refused	3	if not read: return 1
+cursor.lsrk	8	1	not	(removed)	refused	2	if not read: return 1
+cursor.lsrk	8	1	not read	false	refused	2	if not read: return 1
 cursor.lsrk	8	1	not read	true	refused	2	if not read: return 1
-cursor.lsrk	9	1	not selected	true	refused	2	if not selected: return 0
+cursor.lsrk	9	1	not selected	true	refused	3	if not selected: return 0
 cursor.lsrk	9	1	not selected	false	refused	2	if not selected: return 0
 cursor.lsrk	9	1	not	(removed)	refused	2	if not selected: return 0
 cursor.lsrk	10	3	2	3	refused	2	return 2
@@ -20,7 +20,7 @@ cursor.lsrk	19	1	==	!=	refused	2	if action==0: return 2
 cursor.lsrk	19	1	action==0	false	refused	2	if action==0: return 2
 cursor.lsrk	20	1	==	!=	refused	2	if action==1: return 1
 cursor.lsrk	20	1	action==1	false	refused	2	if action==1: return 1
-cursor.lsrk	20	1	action==1	true	refused	2	if action==1: return 1
+cursor.lsrk	20	1	action==1	true	refused	3	if action==1: return 1
 cursor.lsrk	20	3	1	0	refused	2	if action==1: return 1
 cursor.lsrk	23	3	3	4	refused	2	return 3
 cursor.lsrk	24	1	not	(removed)	refused	2	if not present: return 2
@@ -28,8 +28,8 @@ cursor.lsrk	24	1	not present	true	refused	2	if not present: return 2
 cursor.lsrk	24	1	not present	false	refused	2	if not present: return 2
 cursor.lsrk	25	3	1	0	refused	2	let step=ce_routes_over(original: cursor[0], prior: cursor[1], node: actual, outlet:)
 cursor.lsrk	25	3	1	2	refused	2	let step=ce_routes_over(original: cursor[0], prior: cursor[1], node: actual, outlet:)
-cursor.lsrk	27	1	!=	==	refused	2	if (step>>32)!=0: return 1
-cursor.lsrk	27	1	(step>>32)!=0	false	refused	3	if (step>>32)!=0: return 1
+cursor.lsrk	27	1	!=	==	refused	3	if (step>>32)!=0: return 1
+cursor.lsrk	27	1	(step>>32)!=0	false	refused	2	if (step>>32)!=0: return 1
 cursor.lsrk	27	1	(step>>32)!=0	true	refused	2	if (step>>32)!=0: return 1
 cursor.lsrk	27	2	>>	<<	refused	2	if (step>>32)!=0: return 1
 cursor.lsrk	28	3	3	2	refused	2	return 3

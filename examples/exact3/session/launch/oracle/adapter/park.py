@@ -25,18 +25,4 @@ def queues(s,part,splice,replace):
             }
             id=row.next;
         }''')
-    s=splice(s,'            waiting.retain_mut(|w| {','                let held = match &w.host', '''            let now=waiting.tick(now);
-            waiting.scan(|row,w| {
-                let busy=w.host.as_deref().and_then(|host|handles.blocked_host(host));
-                match k::ses_launch_scan(row,busy.is_some(),moved,now).unwrap() {
-                    0=>return true,
-                    2=>{
-                        let checkpoint=hosts.checkpoint(w.host.as_deref().unwrap());
-                        let _=w.tell.send(reply(checkpoint,row.seq,Err(busy.unwrap())));
-                        return false;
-                    }
-                    1=>{},
-                    _=>unreachable!(),
-                }''')
-    s=replace(s,'if w.by <= now =>','if row.due <= now =>')
-    return replace(s,'reply(checkpoint, w.seq, answer)','reply(checkpoint, row.seq, answer)')
+    return splice(s,'            waiting.retain_mut(|w| {','            if hosts.sent == current.1',part('poll'))

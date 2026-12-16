@@ -13,7 +13,7 @@ report={"host":platform.platform(),"compiler_pin":env["K_PIN"],"rust_pin":env["E
 phase="rung1"
 
 
-def run(*args,cwd=dest,data=None,negative=False):
+def run(*args,cwd=dest,data=None,negative=False,failure=None):
     cmd=shlex.join(map(str,args)).replace(str(Path.cwd()),"$GROUP").replace(str(Path("../../base").resolve()),"$BASE").replace(laser,"$LASER").replace(str(dest),"$BUILD").replace(str(tree),"$RUST_TREE")
     if args[0]=="rustc" and "--extern" in args:
         cmd=cmd.split(" --extern")[0]+" $CARGO_ARTIFACT_FLAGS"
@@ -23,47 +23,16 @@ def run(*args,cwd=dest,data=None,negative=False):
     if (p.returncode!=0)!=negative:
         print(p.stdout[-2000:],p.stderr[-2500:],flush=True)
         raise RuntimeError(cmd)
+    if failure is not None:
+        match=re.search(failure,p.stderr)
+        assert match,p.stderr[-500:]
+        return match[1]
     return p.stdout
 
 
 def stage():
-    rows=Path("vendor/contract/development.lsrk").read_text()
-    assert rows.replace("pub fn ","fn ").replace('"shared.lsrk"','"contract/shared.lsrk"')==Path("table_rows.lsrk").read_text()
-    shutil.copyfile(env.get("SES_TYPES","../types.lsrk"),dest/"types.lsrk")
-    shutil.copyfile("inspect_model.lsrk",dest/"inspect_model.lsrk")
-    imports={}
-    body=[]
-    order=Path("sources.order").read_text().splitlines()
-    # The checkpoint is already borrowed from the transport owner. Pull
-    # the byte copy shared with its checkpoint reader into a solo build.
-    transport=Path("vendor/transport/client.lsrk").read_text()
-    start=transport.index("fn ses_transport_copy(")
-    body.append(transport[start:transport.index("\n\n",start)])
-    for name in order:
-        f=Path(name)
-        if name.startswith("vendor/studio/"):
-            shutil.copyfile(f,dest/f.name)
-            continue
-        if name.startswith("vendor/base/"):
-            if mode!="replay":
-                latest=sorted(Path("../../base/snapshot").glob("[0-9][0-9][0-9]"))[-1]
-                assert f.read_bytes()==(latest/f.name).read_bytes()
-                print(f,latest.name)
-                report.setdefault("base",{})[f.name]=latest.name
-            # identity_quote needs the same private base_emit as the session root.
-            body.extend(re.sub(r"^(  )+",lambda m:"\t"*(len(m[0])//2),line) for line in f.read_text().splitlines() if not line.startswith("from ") and line!="@export_abi")
-            continue
-        for line in f.read_text().splitlines():
-            if name.startswith("vendor/transport/") and line=="@export_abi": continue
-            if line.startswith("from "):
-                file,names=line.split(" import ")
-                # Archive already inlines the Studio provider in the joined library.
-                if file=='from "archive.lsrk"': file='from "board.lsrk"'
-                imports.setdefault(file,[]).extend(names.split(", "))
-            else:
-                body.append(line)
-    imports=[f+" import "+", ".join(dict.fromkeys(names)) for f,names in imports.items() if f in ('from "types.lsrk"','from "board.lsrk"','from "inspect_model.lsrk"')]
-    return "\n".join(imports+body)+"\n"
+    from assemble import assemble
+    return assemble(dest, mode, report)
 
 
 def positions():
@@ -157,7 +126,7 @@ def main():
     stats=json.loads(run(laser,"test","suite.lsrk","--pilot-fuel","300000000","--json"))
     assert stats["ok"] and stats["passed"]==tests.count("pub fn test_"), (stats["passed"],tests.count("pub fn test_"))
     assert set(stats["arms"])=={"native-o3","native-asan-ubsan","pilot"}
-    assert [entry["status"] for entry in stats["entries"]]==["complete"]
+    assert [(e["path"], e["status"]) for e in stats["entries"]]==[("suite.lsrk","complete")]
     print(stats["passed"],stats["arms"],flush=True)
     if mode=="replay": return
     run(laser,"build","suite.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm")
@@ -166,15 +135,33 @@ def main():
     report[phase]["wasm"]=n
     if mode in ("k-only","capture"): return
     report[phase].update(tests=stats["passed"],arms=stats["arms"])
-    for old,new in [('b"`; near names: "', 'b"`; Near names: "'),('b"  authored at "', 'b"  authoreD at "'),
-                    ('b" keys "', 'b" keyS "'),("line<=4294967295","line<4294967295"),
-                    ("found.matches>1","found.matches>2"),("node>4294967295","node>=4294967295"),
-                    ('b"studio tick"','b"studio tock"')]:
+    from hashlib import sha256
+    runner=Path("oracle/wasm.js").resolve()
+    build=["--lean","--dev","--target=wasm32","-o","fault.wasm"]
+    run(laser,"build","suite.lsrk",*build)
+    assert int(run("node",runner,"fault.wasm"))==n
+    report[phase]["fault_inputs"]={str(p):sha256(p.read_bytes()).hexdigest() for p in
+        (Path("oracle/run.py"),Path("oracle/wasm.js"))}
+    report[phase]["fault_inputs"]["suite.lsrk"]=sha256((source+tests).encode()).hexdigest()
+    for group,old,new in [
+            ("candidate_extent|losing_file","if size>src.len-r.pos: return false\n\t\t\tr.pos+=size","r.pos=r.pos+%size"),
+            ("property",'b"`; near names: "', 'b"`; Near names: "'),
+            ("style",'b"  authored at "', 'b"  authoreD at "'),
+            ("located",'b" keys "', 'b" keyS "'),
+            ("place","line<=4294967295","line<4294967295"),
+            ("mount","found.matches>1","found.matches>2"),
+            ("target","node>4294967295","node>=4294967295"),
+            ("board",'b"studio tick"','b"studio tock"')]:
         assert source.count(old)==1
-        (dest/"fault.lsrk").write_text(source.replace(old,new)+tests)
-        fault=json.loads(run(laser,"test","fault.lsrk","--pilot-fuel","300000000","--json",negative=True))
-        assert fault["failed"]>0
-        report[phase].setdefault("refused",[]).append(old)
+        def select(match):
+            return match[0] if re.match(group,match[1]) else ""
+        subset=re.sub(r"^pub fn test_ses_inspect_(\w+).*?(?=^(?:pub fn |fn |const |record )|\Z)",
+                      select,tests,flags=re.M|re.S)
+        (dest/"fault.lsrk").write_text(source.replace(old,new)+subset)
+        run(laser,"build","fault.lsrk",*build)
+        failed=run("node",runner,"fault.wasm",negative=True,
+                   failure=r"Error: laser_(test_ses_inspect_(?:"+group+r")\w*) status ")
+        report[phase].setdefault("refused",[]).append(dict(was=old,became=new,test=failed))
     if mode not in ("replay","k-only","bench"):
         from reference import linked
         linked(run,tree,dest,report[phase],mode)

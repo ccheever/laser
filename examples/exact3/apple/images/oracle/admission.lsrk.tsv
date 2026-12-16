@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-admission.lsrk	5	3	20	19	refused	5	var digits: FixedArray[u8,20]=fixed_new()
-admission.lsrk	7	3	20	21	refused	7	var start: u32=20
-admission.lsrk	8	1	true	false	refused	7	while true:
-admission.lsrk	8	1	true	false	refused	6	while true:
-admission.lsrk	9	3	1	2	refused	6	start-=1
-admission.lsrk	10	2	+	-	refused	6	digits[start]=as_u8(48+rest%10)
-admission.lsrk	10	3	10	9	refused	5	digits[start]=as_u8(48+rest%10)
-admission.lsrk	11	3	10	9	refused	7	rest=rest/10
-admission.lsrk	11	3	10	11	refused	8	rest=rest/10
-admission.lsrk	12	1	rest==0	false	refused	5	if rest==0: break
-admission.lsrk	12	1	rest==0	true	refused	5	if rest==0: break
-admission.lsrk	12	1	==	!=	refused	7	if rest==0: break
-admission.lsrk	18	1	missing	false	refused	6	if missing: return as_u32(aim_emit(edit dst:,pos: 0,bytes: b"missing UTF-8 bytes; supply a string"))
-admission.lsrk	18	1	missing	true	refused	5	if missing: return as_u32(aim_emit(edit dst:,pos: 0,bytes: b"missing UTF-8 bytes; supply a string"))
-admission.lsrk	19	1	false	true	refused	5	return as_u32(aim_read_piece(data:,base: 0,more: false,edit dst:))
-admission.lsrk	19	3	0	1	refused	6	return as_u32(aim_read_piece(data:,base: 0,more: false,edit dst:))
-admission.lsrk	28	1	==	!=	refused	6	if code==as_u64(data.len): return 0
-admission.lsrk	28	1	code==as_u64(data.len)	false	refused	6	if code==as_u64(data.len): return 0
-admission.lsrk	28	1	code==as_u64(data.len)	true	refused	7	if code==as_u64(data.len): return 0
-admission.lsrk	29	2	>>	<<	refused	5	let n=code>>32
-admission.lsrk	29	3	32	31	refused	6	let n=code>>32
-admission.lsrk	31	1	more and n==0	false	refused	6	if more and n==0: return AIM_ERROR+offset
-admission.lsrk	31	1	more and n==0	true	refused	5	if more and n==0: return AIM_ERROR+offset
-admission.lsrk	31	1	and	or	refused	5	if more and n==0: return AIM_ERROR+offset
-admission.lsrk	31	1	==	!=	refused	5	if more and n==0: return AIM_ERROR+offset
-admission.lsrk	31	2	+	-	refused	5	if more and n==0: return AIM_ERROR+offset
-admission.lsrk	32	3	0	1	refused	6	var pos: u64=0
-admission.lsrk	33	1	n==0	true	refused	5	if n==0:
-admission.lsrk	33	1	n==0	false	refused	7	if n==0:
-admission.lsrk	33	1	==	!=	refused	6	if n==0:
-admission.lsrk	39	2	+	-	refused	5	return aim_decimal(edit dst:,pos:,n: base+offset)
-admission.lsrk	44	1	and	or	refused	5	return have and stamp and current==session and prepared==generation
-admission.lsrk	44	1	and	or	refused	8	return have and stamp and current==session and prepared==generation
-admission.lsrk	44	1	==	!=	refused	6	return have and stamp and current==session and prepared==generation
-admission.lsrk	44	1	and	or	refused	6	return have and stamp and current==session and prepared==generation
-admission.lsrk	44	1	==	!=	refused	6	return have and stamp and current==session and prepared==generation
-admission.lsrk	48	1	==	!=	refused	6	return found and actual==expected
-admission.lsrk	48	1	and	or	refused	6	return found and actual==expected
-admission.lsrk	53	1	<=	<	refused	6	return as_u64(offset)+as_u64(count)<=bytes
-admission.lsrk	53	2	+	-	refused	7	return as_u64(offset)+as_u64(count)<=bytes
+admission.lsrk	5	3	20	19	refused	1	var digits: FixedArray[u8,20]=fixed_new()
+admission.lsrk	7	3	20	21	refused	1	var start: u32=20
+admission.lsrk	8	1	true	false	refused	1	while true:
+admission.lsrk	8	1	true	false	refused	1	while true:
+admission.lsrk	9	3	1	2	refused	1	start-=1
+admission.lsrk	10	2	+	-	refused	1	digits[start]=as_u8(48+rest%10)
+admission.lsrk	10	3	10	9	refused	1	digits[start]=as_u8(48+rest%10)
+admission.lsrk	11	3	10	9	refused	3	rest=rest/10
+admission.lsrk	11	3	10	11	refused	1	rest=rest/10
+admission.lsrk	12	1	rest==0	false	refused	1	if rest==0: break
+admission.lsrk	12	1	rest==0	true	refused	1	if rest==0: break
+admission.lsrk	12	1	==	!=	refused	1	if rest==0: break
+admission.lsrk	18	1	missing	false	refused	1	if missing: return as_u32(aim_emit(edit dst:,pos: 0,bytes: b"missing UTF-8 bytes; supply a string"))
+admission.lsrk	18	1	missing	true	refused	1	if missing: return as_u32(aim_emit(edit dst:,pos: 0,bytes: b"missing UTF-8 bytes; supply a string"))
+admission.lsrk	19	1	false	true	refused	1	return as_u32(aim_read_piece(data:,base: 0,more: false,edit dst:))
+admission.lsrk	19	3	0	1	refused	1	return as_u32(aim_read_piece(data:,base: 0,more: false,edit dst:))
+admission.lsrk	28	1	==	!=	refused	1	if code==as_u64(data.len): return 0
+admission.lsrk	28	1	code==as_u64(data.len)	false	refused	1	if code==as_u64(data.len): return 0
+admission.lsrk	28	1	code==as_u64(data.len)	true	refused	1	if code==as_u64(data.len): return 0
+admission.lsrk	29	2	>>	<<	refused	1	let n=code>>32
+admission.lsrk	29	3	32	31	refused	1	let n=code>>32
+admission.lsrk	31	1	more and n==0	false	refused	1	if more and n==0: return AIM_ERROR+offset
+admission.lsrk	31	1	more and n==0	true	refused	1	if more and n==0: return AIM_ERROR+offset
+admission.lsrk	31	1	and	or	refused	1	if more and n==0: return AIM_ERROR+offset
+admission.lsrk	31	1	==	!=	refused	1	if more and n==0: return AIM_ERROR+offset
+admission.lsrk	31	2	+	-	refused	1	if more and n==0: return AIM_ERROR+offset
+admission.lsrk	32	3	0	1	refused	4	var pos: u64=0
+admission.lsrk	33	1	n==0	true	refused	1	if n==0:
+admission.lsrk	33	1	n==0	false	refused	1	if n==0:
+admission.lsrk	33	1	==	!=	refused	1	if n==0:
+admission.lsrk	39	2	+	-	refused	1	return aim_decimal(edit dst:,pos:,n: base+offset)
+admission.lsrk	44	1	and	or	refused	1	return have and stamp and current==session and prepared==generation
+admission.lsrk	44	1	and	or	refused	1	return have and stamp and current==session and prepared==generation
+admission.lsrk	44	1	==	!=	refused	1	return have and stamp and current==session and prepared==generation
+admission.lsrk	44	1	and	or	refused	1	return have and stamp and current==session and prepared==generation
+admission.lsrk	44	1	==	!=	refused	1	return have and stamp and current==session and prepared==generation
+admission.lsrk	48	1	==	!=	refused	1	return found and actual==expected
+admission.lsrk	48	1	and	or	refused	1	return found and actual==expected
+admission.lsrk	53	1	<=	<	refused	1	return as_u64(offset)+as_u64(count)<=bytes
+admission.lsrk	53	2	+	-	refused	1	return as_u64(offset)+as_u64(count)<=bytes

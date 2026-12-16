@@ -715,3 +715,12 @@ The fixture now updates scalar bounds and uses a single immutable
 `c.as_mut_slice().take(1)` yielded Slice instead of MutSlice
 (LSR0105 and a subsequent LSR1003). A separate one-word array
 provides the intended exclusive view.
+
+### Wasm fixture frame
+
+Two fixed arrays of 65,537 and 65,606 bytes in the direct slot probe
+gave “stack frame size (132544) exceeds limit (65536)”. A minimal
+shape is a function with a local FixedArray[u8,65606] passed as a
+mutable slice to an encoder and then read back. The documented
+--wasm-ld-arg=-zstack-size=262144 works for the test binary.
+Production still takes caller slices.

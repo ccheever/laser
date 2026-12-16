@@ -3,7 +3,12 @@ include!(concat!(env!("OUT_DIR"), "/original.rs"));
 mod k {
     include!("abi/unit.rs");
 }
+include!(concat!(env!("OUT_DIR"), "/world_driver.rs"));
+include!(concat!(env!("OUT_DIR"), "/layer_driver.rs"));
 fn main() {
+    let checked=io::rollover();
+    let (transfers,equal,different)=io::compare(1_000_000);
+    let worlds=original_world::compare(1_000_000);
     let mut seed = 0x67186401_u32;
     let mut next = || {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -57,5 +62,5 @@ fn main() {
         refused += u32::from(plan as u32 <= 1);
         trials += 1;
     }
-    println!("{{\"indices\":{trials},\"pack\":{trials},\"plans\":{trials},\"refused\":{refused}}}");
+    println!("{{\"overflow_checked\":{checked},\"transfers\":{transfers},\"names_equal\":{equal},\"names_different\":{different},\"worlds\":{worlds},\"indices\":{trials},\"pack\":{trials},\"plans\":{trials},\"refused\":{refused}}}");
 }

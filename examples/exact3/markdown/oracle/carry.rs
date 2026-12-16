@@ -1,6 +1,6 @@
 // Compare the last increment in stock Offsets::new at the two sides of
 // overflow without allocating a four-billion-entry table.
-include!("adapter/limits.rs");
+include!("adapter/carry.rs");
 fn main() {
     std::panic::set_hook(Box::new(|_| {}));
     let checks = std::env::args().nth(1).unwrap() == "yes";

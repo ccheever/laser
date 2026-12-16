@@ -48,19 +48,19 @@ impl Collecting {
                             let mut failure=None;
                             loop {
                                 let request=k::eo_style_host(links.is_none(),configured.is_some(),
-                                    sites.len().try_into().unwrap(),checked,failure.is_none()).unwrap();
+                                    sites.len() as u64,checked,failure.is_none()).unwrap();
                                 match request {
-                                    4294967299=>return Err(failure.unwrap()),
+                                    0x8000000000000003=>return Err(failure.unwrap()),
                                     #[cfg(not(exact_core_product))]
-                                    4294967298=>return CoreEngine::new_origin(plan,session,
+                                    0x8000000000000002=>return CoreEngine::new_origin(plan,session,
                                         HostInputs{viewport,platform,column:StyleColumn::Web},
                                         opened.needs_account_classification()),
-                                    4294967296|4294967297=>{
-                                        let column=match request {4294967296=>StyleColumn::Web,_=>configured.unwrap()};
+                                    0x8000000000000000|0x8000000000000001=>{
+                                        let column=match request {0x8000000000000000=>StyleColumn::Web,_=>configured.unwrap()};
                                         return CoreEngine::selected(plan,session,HostInputs{viewport,platform,column},links.unwrap())
                                     },
                                     index=>{
-                                        checked=index.try_into().unwrap();
+                                        checked=index;
                                         failure=links.as_ref().unwrap().check_code(&plan,sites[checked as usize-1].argument).err();
                                     }
                                 }

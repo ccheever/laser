@@ -1,0 +1,16 @@
+fn check_scheme(id, expected: Slice[u8]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8,256]=fixed_new()
+	buf[0]=99
+	let n=expected.len
+	if at_publication_scheme(id:, edit dst: buf.as_mut_slice().take_mut(n-1))!=-as_i64(n): return false
+	if buf[0]!=99: return false
+	for i in 1..<n:
+		if buf[i]!=0: return false
+	if at_publication_scheme(id:, edit dst: buf.as_mut_slice().take_mut(n))!=as_i64(n): return false
+	return buf.as_slice().eq_at(0,expected)
+
+pub fn test_scheme_invalid() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,16]=fixed_new()
+	return at_publication_scheme(id: b"\xff", edit dst: buf.as_mut_slice())==0

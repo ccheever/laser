@@ -6,13 +6,9 @@ from publication import inventory
 def measure(w,rust):
     tree=w/'linked'
     assert tree.resolve()!=rust.resolve()
-    trace=w/'siblings.log'
-    # This is the executable used by the joined probe immediately before
-    # this command. Recompile only the stock Rust side, with the same profile.
-    binary=Path(re.search(r'Running tests/route_requests.rs \((.*)\)',trace.read_text())[1])
-    assert binary.is_relative_to(w/'linked-target') and binary.is_file()
+    # Saved before the stock control could replace Cargo's executable.
     provider=w/'provider-requests'
-    shutil.copy(binary,provider)
+    assert provider.is_file()
     env=dict(os.environ,CARGO_TARGET_DIR=str(w/'linked-target'),CARGO_PROFILE_TEST_DEBUG='0',RUST_TEST_THREADS='2')
     prefix=[]
     if platform.system()=='Darwin':

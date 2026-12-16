@@ -32,19 +32,11 @@ def imports(work,run,laser,arms,execute):
 def waiting():
     """Recompute waiting sizes from the group ledgers without counting a file twice."""
     import csv
-    from ledger import rows
-    with open('coverage.csv') as aggregate:
-        assert list(csv.DictReader(aggregate))==rows(), 'refresh coverage with python3 -B oracle/ledger.py'
-    sizes={}
-    with open("GROUPS.tsv") as stream:
-        for group in csv.DictReader(stream,delimiter="\t"):
-            owner=Path(group['group'])
-            with (owner/'coverage.csv').open() as table:
-                for row in csv.DictReader(table):
-                    if row['status']=='partial':
-                        path=row['rust_path']
-                        assert path not in sizes,path
-                        sizes[path]=int(row['rust_lines'])
+    from style_ledger import rows
+    data=rows()
+    with open('aggregate.csv') as aggregate:
+        assert list(csv.DictReader(aggregate))==data,'refresh aggregate with python3 -B oracle/style_ledger.py'
+    sizes={r["rust_path"]:int(r["rust_lines"]) for r in data if r["status"]=="partial"}
     local=set(sizes)
     requested={}
     with open('shared/consumers.tsv') as stream:
@@ -56,6 +48,7 @@ def waiting():
             assert sizes.setdefault(path,int(row['rust_lines']))==int(row['rust_lines'])
     pending=set()
     names=set()
+    callbacks=set()
     states={}
     last=sum(sizes.values())
     with open('SEAMS.tsv') as stream:
@@ -75,10 +68,23 @@ def waiting():
             assert total==int(item['lines waiting']) and total<=last,name
             last=total
             pending.update(paths)
+            if item['kind']=='callback' and state!='open':
+                callbacks.add(name)
             states[state]=states.get(state,0)+1
     assert pending==set(sizes),set(sizes)-pending
     assert not requested
-    return dict(states=states,partial=len(local),lines=sum(sizes[p] for p in local),
+    # Catch missing mappings and renamed/private operations before a consumer
+    # tries to import an advertised selector.
+    import re
+    mapped=set()
+    with open('shared/callbacks.tsv') as stream:
+        for name,module,entry in csv.reader(stream,delimiter='\t'):
+            assert name not in mapped,name
+            source=Path('shared/linked',module+'.lsrk').read_text()
+            assert re.search(r'^pub fn '+re.escape(entry)+r'\(',source,re.M),(name,module,entry)
+            mapped.add(name)
+    assert callbacks==mapped,sorted(callbacks^mapped)
+    return dict(callbacks=len(mapped),states=states,partial=len(local),lines=sum(sizes[p] for p in local),
                 consumer_files=len(sizes)-len(local),consumer_lines=sum(sizes[p] for p in sizes.keys()-local))
 
 
@@ -112,7 +118,7 @@ def linked(work,run,laser,arms,body):
     enums=Path('vendor/kernel/schema/enums.lsrk').read_text()
     physical='fn sc_physical('+enums.split('fn sc_physical(',1)[1].split('\n\n',1)[0]
     assert physical+'\n\n' in Path('shared/linked/font_rows.lsrk').read_text()
-    swept={'paint','projection','calculation','grid_wire','insets','validation','role_sheet','wide_values','gradient_ramp','scale','variables','wire_mask','animation','byte_keys','borders','grammar_ops','box_controls','effect_link','font_rows','build_files','geometry','arc_ranges','family','dispatch','equivalence','hold_rows','block_pool','entry_parsers'}
+    swept={'paint','projection','calculation','grid_wire','insets','validation','role_sheet','wide_values','gradient_ramp','scale','variables','wire_mask','animation','byte_keys','borders','grammar_ops','box_controls','effect_link','font_rows','build_files','geometry','arc_ranges','family','dispatch','equivalence','hold_rows','block_pool','font_math','field_ids','entry_parsers'}
     swept.update(p.stem for p in Path('shared/oracle/sweeps').glob('*.json'))
     grammar=runpy.run_path('shared/oracle/calculation.py')['cases']()
     assert Path('shared/oracle/calculation_tests.lsrk').read_text().endswith(grammar)
@@ -128,6 +134,8 @@ def linked(work,run,laser,arms,body):
                              ('equivalence','ks_eq_stock',80),
                              ('hold_rows','ks_hr_stock',12),
                              ('block_pool','ks_bp_stock',8),
+                             ('font_math','ks_fm_stock',40),
+                             ('field_ids','ks_fi_stock',26),
                              ('entry_parsers','ks_ep_stock',48)]:
         client=Path(f'shared/oracle/{key}_tests.lsrk').read_text()
         expected=Path(f'shared/oracle/{key}.txt').read_text().splitlines()
@@ -169,6 +177,24 @@ def linked(work,run,laser,arms,body):
                     assert all(x<limit for x,limit in zip(data[j:j+4],(3,5,5,4)))
                     assert all(0<x<=16 for x in data[j+4:j+7])
                     assert all(x<=5 for x in data[j+7:j+12])
+            elif key=='font_math':
+                assert data[0]==i and data[89]<=8 and len(data)==90+7*data[89]
+                for start,end in ((33,61),(61,89),(90,len(data))):
+                    keys=data[start:end:7]
+                    assert list(keys)==sorted(set(keys))
+                    assert all(x<=7 for x in data[start+1:end:7])
+            elif key=='field_ids':
+                assert data[0]==i
+                if i<16:
+                    assert len(data)==129
+                    assert all(int.from_bytes(data[5+8*j:9+8*j],'little')==16*i+j for j in range(16))
+                else:
+                    n=int.from_bytes(data[33:37],'little')
+                    assert n<=256 and len(data)==181+n
+                    assert list(data[37:37+n])==sorted(set(data[37:37+n]))
+                    groups=[int.from_bytes(data[p:p+32],'little') for p in range(37+n,len(data),36)]
+                    assert sum(bin(x).count('1') for x in groups)==n
+                    assert sum(groups)==int.from_bytes(data[1:33],'little')
             elif key=='entry_parsers':
                 assert data[:2]==bytes(divmod(i,6)) and data[2] in (0,1) and len(data)>7
             elif key=='font_rows':
@@ -246,7 +272,7 @@ def linked(work,run,laser,arms,body):
 def generated(cargo,stock,stage,env):
     """Compare each published operation with public stock methods."""
     import shutil
-    for key in ("paint","grid_wire","role_sheet","gradient_ramp","variables","animation","byte_keys","borders","box_controls","effect_link","font_rows","geometry","arc_ranges","family","dispatch","equivalence","hold_rows","block_pool","entry_parsers"):
+    for key in ("paint","grid_wire","role_sheet","gradient_ramp","variables","animation","byte_keys","borders","box_controls","effect_link","font_rows","geometry","arc_ranges","family","dispatch","equivalence","hold_rows","block_pool","font_math","field_ids","entry_parsers"):
         example=stock/"kernel/style/examples"/(key+"_stock.rs")
         shutil.copy(Path("shared/oracle")/(key+".rs"),example)
         try:

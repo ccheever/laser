@@ -1,0 +1,7 @@
+
+
+pub fn test_cli_fe_select_loan() -> bool:
+	var dst: FixedArray[u8,100]=fixed_new()
+	if cli_file_of(s: b"\x03\x00\x00\x00\x00",named: b"f",name: b"x",explicit: true,component: false,edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_file_of(s: b"\x02\x13\x00\x00\x00\x03\x0e\x00\x00\x00\x04\x00\x00\x00path\x04\x01\x00\x00\x001",named: b"",name: b"x",explicit: false,component: true,edit dst: dst.as_mut_slice())!=-2: return false
+	return cli_file_of(s: b"\x02\x00\x00\x00\x00",named: b"f",name: b"x",explicit: true,component: false,edit dst: dst.as_mut_slice())==2

@@ -1,0 +1,8 @@
+// Only the development link unit has this constructor.
+@export_abi
+pub fn pa_development_linked() -> u32:
+	return 1
+
+@export_abi
+pub fn pa_authority(tag: u32) -> u32:
+	return pa_flag(tag==pa_development_linked())

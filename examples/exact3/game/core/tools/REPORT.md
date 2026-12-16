@@ -17,43 +17,73 @@ empty line per file. No adapter or fixture lines count as ported Rust.
 
 ## Results
 
-* Lean verified the isolated build on native64 and wasm32. Each had
-  918 approved sites and 659 residuals. Both release builds passed.
-* 117 stock observations, 21 private checks and three selector
-  comparisons passed in the three Laser test builds and in Wasm.
-  All 17 hand-seeded faults were refused. Of 250 sampled faults,
-  237 were refused in the original sweep, four by the selector
-  follow-up and nine are equivalent under the publication contract.
-* One million generated inputs per selector matched Rust on section
-  or refusal class, including 437,505 refusals and all 256 shape tags.
-  The same loop compared a million each of nested values, component
-  rows, allocator rows and watch renders. 551,985 renders were refused.
-* The unmodified Core suite passed 887 tests with 19 ignored.
-  Its dependent exact-game-scenario passed all 68. Stock and adapted
-  probes each passed 42 tests. The 37 Tools and four content difference
-  cases all entered K. The extra probe covers identity, held moves,
-  skipping, allocator and capability diagnostics. The check rejected
-  all 32 individual binding omissions.
-* The 320-source Core join also passed native64 Lean verification
-  with 9,998 approved sites and 8,043 residuals. The repository checks passed.
-  The benchmark measured 10,000 long-prefix clips per batch in seven
-  alternating pairs. Median Rust and K times were 16.90 and 170.78 ms.
-  Both reported 20,736 KiB peak RSS including the launcher.
+Compiler 3214567e49a7c269f30b969994aa3e2fde1541a2 and Exact3
+fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. The complete check ran
+before the port changes and again for the revised ledger. The first
+run approved 918 sites with 659 residuals per target, exercised 32
+direct bindings and passed the original suites. The five new K files
+combine operations behind fewer native calls.
 
-## What remains blocked
+* Both release builds passed Lean checks. Each of native64 and wasm32
+  had 1,063 approved sites and 776 residuals. The 325-source
+  joined Core verified on native64 with 10,135 approved and 8,143
+  residual sites. A fresh standalone build with RUST_TREE unset gave
+  byte-identical native and Wasm artifacts.
+* The original 117 stock observations and 21 private cases passed
+  all three Laser arms and release Wasm. Three further selector cases
+  passed on both. The five additional programs passed 44 tests on
+  all three arms and development Wasm. They reuse some stock inputs.
+* All 17 targeted changes failed their tests. The sampled sweeps
+  refused 310 of 324 changes directly and four more through the
+  selector follow-up. The ten equivalent edits are listed with reasons
+  in mutation-survivors.tsv. The ten unchanged programs retained their
+  sealed sweeps. Of 74 newly sampled changes, 73 were refused.
+* One million generated inputs per selector matched the Rust result
+  class, including 437,505 save refusals and all 256 shape tags.
+  The same loop compared deep answer bytes, applicable error offsets,
+  nested values, component and allocator rows and watch renders. There
+  were 551,985 render refusals. Each floating-point width had one
+  million raw inputs including both zeros, both infinities, signaling
+  and quiet NaN and a subnormal. Rendered bytes and refusals were
+  compared. All 1,831 Unicode escape boundaries matched an
+  exhaustive scalar scan using the pinned toolchain.
+* Unchanged Core tests passed 887 with 19 ignored. Scenario
+  passed 68 with none ignored. The stock and adapted probes
+  each passed 42 focused tests. All 41 assigned cases
+  reached K. 256 seeded live simulations matched on warning and
+  watch histories, activity reports and trial outcomes. The separate
+  outside-read comparison matched the exact warning including the
+  engine site at warn.rs line 134 column 17.
+* All 24 binding omission controls and 24 stock substitution
+  controls were refused. The latter reject a passing Rust result
+  without an observed native call. The binding manifest is independent
+  of the adapter source. The repository checks and the group ledger
+  audit passed.
+* Seven fresh pairs of 10,000 long-prefix clips measured medians of
+  11.388 ms for Rust and 177.025 ms for K. The median paired ratio
+  was 15.92. Both arms reported 21,504 KiB peak RSS including the
+  launcher. The earlier baseline remains in bench.csv and this run
+  is in bench-steer.csv. The clip loop itself did not change.
 
-| Source | K owns | Needs the live typed owner |
+## Ownership and blockers
+
+No row changed rung or reached complete. The lead supplies the parsed
+section helper. Group-specific records are defined once and the
+manifest supplies them in dependency order. The adapters keep real
+simulation loans and convert original Rust values.
+
+| Source | Moved into K in this pass | Why the row remains partial |
 |---|---|---|
-| diff.rs | Save parse selection, schema and section precedence, resource and row walks, path, clipping and text | Registered retained comparator, reborrowing selected typed sections, exact error conversion, Pending decode, typed equality and Debug |
-| order.rs | Twin commands, input cursor, steps, emitted fault and first differing tick | History order copies, checkpoint opening, permutation hook and concrete Game execution |
-| warn.rs | Warning rows, deduplication, counts, sentences, write streaks and thresholds | Store, resource encoder, read and tap events, static site and name references |
-| watch.rs | Watch directory, identifiers, direct and fallback routing, restore decision and rendered history | Live columns, write stream, watch codecs, lifetime identity, static locations and borrowed Rust RowChange mirror |
-| why.rs | Revision selection, input grouping, waiting counts, sizes and empty report | Live marks, owner and deadline iterators, queue and outbox loans and typed report storage |
+| diff.rs | Detail assembly, compressed section loans, path and text ranges, error data, id search and section description | Typed retained page comparison and Pending extension decode, equality and Debug still use Rust. |
+| watch.rs | Subscription rows, schema and label storage, byte cursors, counts, codec selection, traversal and removal | Live column hooks, lifetime checks and the borrowed RowChange mirror depend on Store. |
+| warn.rs | Source and dependency text, held action payloads, resource scan and suppression | The host supplies original static sites, resource encoding and the tied, held and outside-read observations. |
+| why.rs | Ordered mark groups, first eight live entities, deadline scope and look lookup | Live iterators and original Rc instance keys still belong to the simulation. |
+| order.rs | Trial cursor, paired permutation requests and replay batches | History still owns both private copies, the input payloads and registered Game dispatch. |
 
-The language probes in the lane BLOCKERS.md cover borrowed views,
-nested foreign results and stored operations. The checked workaround
-uses indices, spans, flat rows and operation requests. See NOTES.md
-for the exact connections needed from the other Core groups.
+[BLOCKERS.md](BLOCKERS.md) links one verified reproducer per source
+file and gives the affected line counts. [NOTES.md](NOTES.md) specifies
+the live owner bindings requested from the lead. The Rust adapter
+is test scaffolding. It is excluded from coverage.
 
 ## Failures found during development
 
@@ -69,16 +99,21 @@ reported “UnknownStorage { id: 11865584240307470336, storage: 59 }”.
 The oracle now compares that refusal explicitly. See research.md
 for the evidence boundaries, earlier harness failures and timing method.
 
+This pass also caught a missing borrow of GcToolsRead, an unsupported
+writable record window, a changed mutation fingerprint and a shifted
+source location for PresentOutside. The exact failures and fixes
+are in research.md. Cargo now warns that the external engine's original
+activity grouping helper is unused. It belongs to another group.
+
+## Reproduction notes
+
 Run ./check.sh in the Tools directory with the environment in README.md.
 The receipt, mutation records and raw timing pairs are committed with
 the implementation. The branch is local.
 
-## Reproduction notes
-
-A second build with RUST_TREE unset, a separate target and an empty
-compiler cache produced byte-identical native and Wasm artifacts.
-The final check ran the main gate and the newly added selector
-follow-up as separate invocations. The committed script invokes both.
+The committed check runs the main gate, the selector follow-up and
+the exhaustive Unicode comparison in sequence. The rejected compiler
+probes in repro/ run separately as described in BLOCKERS.md.
 
 An extra git diff --check against the integration branch reported
 “trailing whitespace” on 19 stock.tsv rows ending with empty fields

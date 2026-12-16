@@ -1,4 +1,7 @@
 // regions/loader.rs loader_from
+if region_large(&[source,kernel,data,hints,source_row.unwrap_or_default()]) {
+    return region_slots(source,kernel,data,hints,source_row,redirects);
+}
 let mut detail=[0];
 write_k(|dst|regions_k::web_regions_loader_from(source.as_bytes(),kernel.as_bytes(),data.as_bytes(),
     hints.as_bytes(),source_row.unwrap_or_default().as_bytes(),source_row.is_some(),redirects,dst,&mut detail))
@@ -8,13 +11,22 @@ write_k(|dst|regions_k::web_regions_loader_from(source.as_bytes(),kernel.as_byte
     })
 // regions/loader.rs loader_template
 let flags=fallback as u32 | (aliases as u32)<<1 | (single as u32)<<2 | (redirects as u32)<<3 | (integrity as u32)<<4;
+if template.len()>REGION_PAGE {return region_options(template,flags);}
 write_k(|dst|regions_k::web_regions_alternatives(template.as_bytes(),flags,dst)).unwrap()
 // regions/loader.rs continuation_declaration
+if kernel.len()>REGION_PAGE {
+    let mut writer=RegionWriter::default();
+    writer.emit(11,0,0,kernel);
+    return writer.text;
+}
 write_k(|dst|regions_k::web_regions_declaration(kernel.as_bytes(),dst)).unwrap()
 // regions/loader.rs loader
 let flags=fallback as u32 | (press.is_some_and(|r|r.aliases) as u32)<<1 |
     (press.is_some_and(|r|r.single) as u32)<<2 | (redirects as u32)<<3 | (integrity as u32)<<4 | (literal_build as u32)<<5;
 let manifest=press.map_or(full_manifest,|r|r.manifest.as_str());
+if region_large(&[kernel,manifest,hints,capture]) {
+    return region_boot(kernel,manifest,hints,capture,press.is_some(),flags);
+}
 write_k(|dst|regions_k::web_regions_loader(kernel.as_bytes(),manifest.as_bytes(),hints.as_bytes(),capture.as_bytes(),press.is_some(),flags,dst,&mut [0]))
 // regions/eligibility.rs share_url
 regions_k::web_regions_share_url(shells.try_into().unwrap(),documents.try_into().unwrap(),routes.try_into().unwrap()).unwrap()

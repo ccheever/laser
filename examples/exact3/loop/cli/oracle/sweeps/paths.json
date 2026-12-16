@@ -1,0 +1,27 @@
+{
+  "command": [
+    "kmutate",
+    "paths.lsrk",
+    "--root",
+    ".",
+    "--fast",
+    "python3 -B oracle/wasm.py paths",
+    "--run",
+    "bash check.sh fault",
+    "--max",
+    "40",
+    "--jobs",
+    "2",
+    "--timeout",
+    "45",
+    "--seed",
+    "73",
+    "--out",
+    "oracle/sweeps/paths.tsv"
+  ],
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "digest": "ae622229902669fd85f0c93fe2ba6c43504b38f3f5e56af3466476328180a5ab",
+  "trials": 40,
+  "survivors": 1,
+  "results": "a89a7db1717ff95bcee63013b7bcc48146dc686afbac37a13e9c4db0d64a3ccf"
+}

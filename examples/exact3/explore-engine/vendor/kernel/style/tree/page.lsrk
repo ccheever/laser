@@ -1,0 +1,51 @@
+// Page fields live in KsEnv. Optional handles address independent
+// one-element stores owned alongside it. The grid has its own backing.
+// As in StyleTree, replacement takes even an incomplete segment grid.
+fn ks_tree_optional(flags,bit: u32) -> u32:
+	if (flags&bit)!=0: return 0
+	return 0xffffffff
+
+fn ks_tree_shape(edit page: KsEnv,shape,count: u32) -> unit:
+	page.cols=shape&255
+	page.rows=(shape>>8)&255
+	page.segments=0xffffffff
+	if count!=0: page.segments=0
+	return
+
+// The empty input creates the initial page. The replacement payload
+// carries four insets, packed shape, viewport, page root and presence
+// bits. A page's root is independent of the document font setting.
+@export_abi
+fn ks_tree_environment(meta: Slice[u32],count: u32) -> KsEnv:
+	if meta.len!=9: return ks_environment_new(top: 0,right: 0,bottom: 0,left: 0)
+	var page=ks_environment_new(top: meta[0],right: meta[1],bottom: meta[2],left: meta[3])
+	ks_tree_shape(edit page:,shape: meta[4],count:)
+	page.viewportWidthBits=meta[5]
+	page.viewportHeightBits=meta[6]
+	page.rootFontSizeBits=meta[7]
+	let flags=meta[8]
+	page.cellBorders=flags&1
+	page.cellSpaces=(flags>>1)&1
+	page.borderScale=ks_tree_optional(flags:,bit: 4)
+	page.controlTextStyles=ks_tree_optional(flags:,bit: 8)
+	page.buttonFonts=ks_tree_optional(flags:,bit: 16)
+	page.screen=ks_tree_optional(flags:,bit: 32)
+	page.regions=ks_tree_optional(flags:,bit: 64)
+	page.titlebarArea=ks_tree_optional(flags:,bit: 128)
+	page.rootLocal=ks_tree_optional(flags:,bit: 256)
+	page.local=ks_tree_optional(flags:,bit: 512)
+	return page
+
+// The installed shape and backing always change together. A numeric
+// equality suppresses re-resolution but still installs signed zeros.
+@export_abi
+fn ks_tree_grid(edit page: KsEnv,shape: u32,old,next: Slice[KsRect]) -> bool:
+	return ks_tree_grid_prefix(edit page:,shape:,oldCount: old.len,nextCount: next.len,old:,next:)
+
+// A prefix may be empty even when its backing has spare capacity.
+fn ks_tree_grid_prefix(edit page: KsEnv,shape,oldCount,nextCount: u32,old,next: Slice[KsRect]) -> bool:
+	if oldCount>old.len or nextCount>next.len: return false
+	let previous=page.cols|(page.rows<<8)
+	let changed=ks_tree_changed(oldShape: previous,newShape: shape,aLen: oldCount,bLen: nextCount,old:,next:)
+	ks_tree_shape(edit page:,shape:,count: nextCount)
+	return changed

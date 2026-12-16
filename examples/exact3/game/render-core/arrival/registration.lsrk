@@ -1,0 +1,17 @@
+from "types.lsrk" import RcChanges
+from "registered.lsrk" import RcRegistrationState, rc_registration_set
+from "sync.lsrk" import rc_sized
+
+// The registrar lends the live header. A refused payload must not mark
+// its slot as an arrival source. The lease uses this same row's identity.
+@export_abi
+pub fn rc_arrival_payload(edit header: RcRegistrationState, width,actual: u64) -> bool:
+	if not rc_sized(expected: width,actual:): return false
+	return rc_registration_set(edit row: header,field: 1,enabled: true)
+
+// The subscription provider resolves the prior tick before this loan.
+// Empty row and placement spans belong to this call. Scope selection
+// stays on Records, including the distinction between world and view 0.
+@export_abi
+pub fn rc_arrival_changes(tick,previous: u64) -> RcChanges:
+	return RcChanges(scope: 0,first: 0,count: 0,placed: 0,placed_count: 0,tick:,has_previous: 1,previous_tick: previous,starts_over: 0,restart: 0)

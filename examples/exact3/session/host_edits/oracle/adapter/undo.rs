@@ -18,7 +18,7 @@ impl SavedSplice {
             (was,written,String::from_utf8(digest.to_vec()).unwrap())
         };
         Self { splice:SourceSplice {file,start,was,written,
-            after_sha256:digest.into()}, link:k::ses_host_link(0,false).unwrap() }
+            after_sha256:digest.into()}, link:k::ses_host_saved_link(0,false).unwrap() }
     }
 
     pub(super) fn style(edit: &crate::edit::Edit, place: &api::EditPlace) -> Self {
@@ -26,7 +26,7 @@ impl SavedSplice {
     }
 
     pub(super) fn argument(mut self) -> Self {
-        self.link = k::ses_host_link(0,true).unwrap();
+        self.link = k::ses_host_saved_link(0,true).unwrap();
         self
     }
 
@@ -65,7 +65,7 @@ pub(super) fn argument_splice(edits: &[AcceptedEdit], index: usize) -> Option<&S
             *dst=k::SesHostVisit { point:e.point as u64, present:u32::from(saved.is_some()),
                 link:saved.unwrap_or_default() };
         }
-        let result=k::ses_host_argument(&page,chunk.len() as u32,(index+1) as u64).unwrap();
+        let result=k::ses_host_visit(&page,chunk.len() as u32,(index+1) as u64).unwrap();
         match result {
             -1 => continue,
             0 => return None,

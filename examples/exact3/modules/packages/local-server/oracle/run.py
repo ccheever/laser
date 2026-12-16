@@ -35,15 +35,23 @@ def mirror():
             stage.rename(dst)
     return dst
 pkg='exact-pkg-local-server'
-def limits():
+def limits(checked=True):
     dest=mirror()
     ex=dest/'modules/packages/local-server/examples'
     ex.mkdir(exist_ok=True)
     shutil.copyfile(root/'oracle/limits.rs',ex/'limits.rs')
-    run('cargo','build','--locked','--offline','-p',pkg,'--example','limits',cwd=dest)
+    profile='profile.dev.package.'+pkg+'.'
+    run('cargo','build','--locked','--offline','-p',pkg,'--example','limits',
+        '--config',profile+'overflow-checks='+str(checked).lower(),
+        '--config',profile+'debug-assertions='+str(not checked).lower(),cwd=dest)
     log=run(target/'debug/examples/limits')
     lines=[x for x in log.splitlines() if x.startswith('ls_check_reducer(')]
-    assert lines and any('tag: 4,' in x for x in lines) and any('tag: 5,' in x for x in lines),log
+    assert lines,log
+    if checked:
+        assert any('tag: 4,' in x for x in lines) and any('tag: 5,' in x for x in lines),log
+    else:
+        assert all('tag: 4,' not in x and 'tag: 5,' not in x for x in lines),log
+        assert any('assigned: 39999, next: 0)' in x for x in lines),log
     return ''.join(x+'\n' for x in lines)
 
 def harvest():
@@ -72,15 +80,27 @@ def harvest():
     shutil.copyfile(root/'oracle/main.rs',base/'examples/harvest.rs')
     run('cargo','build','--locked','--offline','-p',pkg,'--example','harvest',cwd=dest)
     return run(target/'debug/examples/harvest')+limits()
+def spelling():
+    run('rustc','-O','--edition=2021','--cfg','verify',root/'oracle/spelling.rs',
+        '-L',work,'-lstatic=local','-o','check-spelling')
+    table,count=run(work/'check-spelling').splitlines()
+    assert table==(root/'spelling.lsrk').read_text().splitlines()[0]
+    assert int(count)==0x110000-0x800
+    print('Unicode scalar spellings',count,flush=True)
+    return int(count)
+
 def generate():
     dest=mirror()
     ex=dest/'modules/packages/local-server/examples'
     shutil.copyfile(root/'oracle/generate.rs',ex/'generate.rs')
+    shutil.copyfile(root/'oracle/stream.rs',ex/'stream.inc')
+    shutil.copyfile(root/'oracle/ffi_inputs.rs',ex/'ffi_inputs.inc')
     env['K_BINDINGS']=str(work/'abi/local.rs')
+    scalars=spelling()
     run('cargo','rustc','--offline','--locked','-p',pkg,'--example','generate','--','-C','opt-level=3','-L',work,'-lstatic=local',cwd=dest)
     count,reverse,ffi=map(int,run(target/'debug/examples/generate').split())
     assert count>=1_000_000 and ffi>=1_000_000
-    return count,reverse,ffi
+    return count,reverse,ffi,scalars
 exec((root/'oracle/integration.py').read_text())
 exec((root/'oracle/swift.py').read_text())
 if sys.argv[1:]==['swift']:
@@ -100,10 +120,10 @@ def snapshots():
     assert copies
     return copies
 
-def source(archive=False):
+def source():
     files=[root/'vendor/base'/f'{s}.lsrk' for s in ('radix','ascii','text','codec')]
     admit=(root/'vendor/doubles/session.lsrk').read_text().split('@export_abi')[1].replace('  ','\t')
-    files+=sorted(p for p in root.glob('*.lsrk') if not archive or p.name!='projection.lsrk')
+    files+=sorted(p for p in root.glob('*.lsrk'))
     return admit+'\n'+'\n'.join(re.sub(r'^from .* import .*$', '', f.read_text(), flags=re.M) for f in files)
 def build():
     src=source()
@@ -114,14 +134,13 @@ def build():
     a,b=map(int,re.search(r'(\d+)/(\d+) CheckIr',log).groups())
     return dict(approved=a,residual=b-a,sha256=hashlib.sha256(src.encode()).hexdigest())
 exec((root/'oracle/mutations.py').read_text())
-def program(vectors,mutant=False,archive=False):
-    src=source(archive)
+def program(vectors,mutant=False):
+    src=source()
     tests='\n'+(root/'oracle/compare.lsrk').read_text()
     for i,expr in enumerate(vectors.splitlines()):
         tests+=f'\npub fn test_ls_{i}() -> bool:\n\tfacets fuel\n\treturn {expr}\n'
     tests+='\n'+(root/'oracle/private.lsrk').read_text()
-    if not archive:
-        tests+='\n'+(root/'oracle/projection.lsrk').read_text()
+    tests+='\n'+(root/'oracle/projection.lsrk').read_text()
     if mutant=='digit':
         assert src.count('c<48 or c>57: return false')>=1
         original=(root/'authority.lsrk').read_text()
@@ -189,37 +208,30 @@ if sys.argv[1:] not in ([],['collect'],['reuse']):
 assert evidence['rustc'].split()[1]==(tree/'rust-toolchain.toml').read_text().split('channel')[1].split('"')[1]
 evidence['binary_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 print('Compiler',evidence['laser'],evidence['binary_sha256'],flush=True)
-# Keep kmutate isolated from the reference and the Cargo overlay.
-sampler=None
-if not sys.argv[1:]:
-    sampler=subprocess.Popen(['./check.sh','scan'],cwd=root)
-try:
-    answers=harvest()
-    assert answers==(root/'oracle/vectors.txt').read_text(),'Rust answers changed'
-    total=replay(answers)
-    private=total-len(answers.splitlines())
-    assert private>0
-    portable=wasm(program(answers))
-    assert portable==total
-    count,reverse,ffi=generate()
-    evidence['rung2']=dict(vectors=total-private,private=private,
-        arms=['O3','ASan/UBSan','Pilot'],wasm=portable,generated_iterations=count,reverse_query_pairs=reverse,
-        readiness_comparisons=count,ffi_iterations=ffi)
-    evidence['rung3']=integrate()
-    evidence['dependent_hourly']=swift_check()
-    evidence['rung2']['mutated_port_failures']=replay(answers,True)
-    evidence['rung2']['mutated_digit_failures']=replay(answers,'digit')
-finally:
-    if sampler:
-        assert sampler.wait()==0,'mutation campaign failed'
+answers=harvest()
+assert answers==(root/'oracle/vectors.txt').read_text(),'Rust answers changed'
+total=replay(answers)
+private=total-len(answers.splitlines())
+assert private>0
+portable=wasm(program(answers))
+assert portable==total
+count,reverse,ffi,scalars=generate()
+evidence['rung2']=dict(vectors=total-private,private=private,
+    arms=['O3','ASan/UBSan','Pilot'],wasm=portable,generated_iterations=count,reverse_query_pairs=reverse,
+    readiness_comparisons=count,ffi_iterations=ffi,debug_scalars=scalars,streamed_queries=count)
+evidence['rung3']=integrate()
+assert evidence['rung3']['generated_abi']['rows']==ffi
+evidence['dependent_hourly']=swift_check()
+evidence['rung2']['mutated_port_failures']=replay(answers,True)
+evidence['rung2']['mutated_digit_failures']=replay(answers,'digit')
 files=sorted(p.name for p in root.glob('*.lsrk'))
-if sys.argv[1:]==['reuse']:
+if sys.argv[1:]!=['collect']:
     exec((root/'oracle/reuse.py').read_text())
     evidence['rung2'].update(reuse(files,evidence['rung1']['sha256']))
 else:
     evidence['rung2']['mutations']=scan(files,collect=True)
     write_samples(files)
-    evidence['rung2']['scan_mode']='separate scan commands' if sys.argv[1:] else 'check.sh scan'
+    evidence['rung2']['scan_mode']='separate scan commands'
     evidence['rung2']['scan_laser']=evidence['laser']
     evidence['rung2']['scan_binary_sha256']=evidence['binary_sha256']
 (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

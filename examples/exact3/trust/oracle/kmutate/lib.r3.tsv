@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+lib.lsrk	4	3	8	9	SURVIVED	20	const TRUST_MAX_ROLE_KEYS: u32=8
+lib.lsrk	4	3	8	7	SURVIVED	20	const TRUST_MAX_ROLE_KEYS: u32=8
+lib.lsrk	6	3	16	15	refused	20	const TRUST_MAX_ROOT_STEPS: u32=16
+lib.lsrk	9	3	2592000	2592001	refused	21	const TRUST_DEFAULT_SIGNED_HEAD_MAX_AGE: u64=2592000
+lib.lsrk	9	3	2592000	2591999	refused	21	const TRUST_DEFAULT_SIGNED_HEAD_MAX_AGE: u64=2592000
+lib.lsrk	28	1	>	>=	SURVIVED	20	if dst.len>2147483647 or not trust_hex_valid(s:,at:,n: dst.len*2): return false
+lib.lsrk	28	3	2147483647	2147483648	SURVIVED	21	if dst.len>2147483647 or not trust_hex_valid(s:,at:,n: dst.len*2): return false
+lib.lsrk	28	3	2147483647	2147483646	SURVIVED	21	if dst.len>2147483647 or not trust_hex_valid(s:,at:,n: dst.len*2): return false

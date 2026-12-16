@@ -16,7 +16,7 @@
     }
   },
   "build_targets": {
-    "sha256": "6fc52a40ae77e2c8fe95f32200ae9f4d0b55bb840aa688789efd16e92c85cb6d",
+    "sha256": "092ec331fe6d74ded035a5c319607d1895cf2a0ae625df4b986c8f434c45a239",
     "owners": [
       "GdNames",
       "GdTrackSession",
@@ -27,13 +27,13 @@
       "GdBaselineMap"
     ],
     "native": {
-      "approved": 4122,
-      "residual": 2205,
+      "approved": 4137,
+      "residual": 2197,
       "bytes": 138344
     },
     "wasm32": {
-      "approved": 4122,
-      "residual": 2205,
+      "approved": 4137,
+      "residual": 2197,
       "bytes": 122435
     }
   }

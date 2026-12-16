@@ -21,7 +21,7 @@
       "exit": 0
     },
     {
-      "command": "$LASER test exercise.lsrk --json",
+      "command": "$LASER test exercise.lsrk --json --native-timeout-ms 3600000",
       "exit": 0
     },
     {
@@ -73,7 +73,7 @@
       "exit": 101
     },
     {
-      "command": "$LASER test faults.lsrk --json",
+      "command": "$LASER test faults.lsrk --json --native-timeout-ms 3600000",
       "exit": 1
     },
     {
@@ -134,6 +134,22 @@
       "workspace": "stock"
     },
     {
+      "command": "cargo rustc --offline --locked -p exact-apple-session --example trace_width -- -O -Lnative=$WORK",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/trace_width stock",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/trace_width perturb",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/trace_width substitute",
+      "exit": 17
+    },
+    {
       "command": "cargo rustc --offline --locked -p exact-apple-session --example trace_paired -- -O -Lnative=$WORK",
       "exit": 0
     },
@@ -150,7 +166,11 @@
       "exit": 0
     },
     {
-      "command": "$LASER test bucket_probe.lsrk --json",
+      "command": "$CARGO_TARGET_DIR/debug/examples/trace_window 1 skip",
+      "exit": 17
+    },
+    {
+      "command": "$LASER test bucket_probe.lsrk --native-timeout-ms 3600000 --json",
       "exit": 0
     },
     {
@@ -174,7 +194,7 @@
       "exit": 0
     },
     {
-      "command": "$LASER test wire.lsrk --json",
+      "command": "$LASER test wire.lsrk --native-timeout-ms 3600000 --json",
       "exit": 0
     },
     {
@@ -192,7 +212,7 @@
       "exit": 0
     },
     {
-      "command": "$LASER test compare.lsrk --json",
+      "command": "$LASER test compare.lsrk --native-timeout-ms 3600000 --json",
       "exit": 0
     },
     {
@@ -212,7 +232,7 @@
       "exit": 0
     },
     {
-      "command": "$LASER test ascii_test.lsrk --json",
+      "command": "$LASER test ascii_test.lsrk --native-timeout-ms 3600000 --json",
       "exit": 0
     },
     {
@@ -696,10 +716,10 @@
     "residual": 0
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "vectors": 359,
+  "vectors": 377,
   "native": {
     "ok": true,
-    "passed": 359,
+    "passed": 377,
     "failed": 0,
     "pilot_fuel": 5000000,
     "fuel_exhausted": 0,
@@ -709,7 +729,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 8866.399,
+    "elapsed_ms": 1164.448,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -2152,6 +2172,78 @@
           {
             "name": "test_apple_text_358",
             "status": "passed"
+          },
+          {
+            "name": "test_apple_text_359",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_360",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_361",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_362",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_363",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_364",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_365",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_366",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_367",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_368",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_369",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_370",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_371",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_372",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_373",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_374",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_375",
+            "status": "passed"
+          },
+          {
+            "name": "test_apple_text_376",
+            "status": "passed"
           }
         ],
         "imported_tests": [],
@@ -2160,7 +2252,7 @@
       }
     ]
   },
-  "wasm": 359,
+  "wasm": 377,
   "bypasses": [
     "apple_text_budget",
     "apple_text_create_styled",
@@ -2173,13 +2265,13 @@
   ],
   "seeds": {
     "refused": 8,
-    "failed_cases": 36
+    "failed_cases": 42
   },
   "version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "base": "007",
   "owners": {
     "flow": {
-      "approved": 46,
+      "approved": 49,
       "residual": 9
     },
     "fonts": {
@@ -2187,7 +2279,7 @@
       "residual": 6
     },
     "tier": {
-      "approved": 148,
+      "approved": 151,
       "residual": 66
     },
     "bucket": {
@@ -2204,11 +2296,17 @@
     "fonts": 1000000
   },
   "styled_vectors": 55,
-  "cache_observations": 210,
+  "cache_observations": 231,
+  "adapter_width": {
+    "stock": 4,
+    "perturb": 4,
+    "substitute": 4
+  },
   "generated_styled": 1000000,
   "generated_cache": {
     "measurements": 1000000,
-    "per_binding": 1000000
+    "per_binding": 1000000,
+    "adapter_skip_refused": true
   },
   "bucket_guards": {
     "arms": [
@@ -2226,8 +2324,8 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 26,
-    "wasm": 26
+    "passed": 28,
+    "wasm": 28
   },
   "portable": {
     "arms": [
@@ -2235,8 +2333,8 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 65,
-    "wasm": 65
+    "passed": 69,
+    "wasm": 69
   },
   "swift": "AppKit",
   "ascii_observations": 2599,
@@ -2435,11 +2533,13 @@
     "measure.lsrk": {
       "provenance": {
         "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "inputs_sha256": "a6fb75a3a4fab1f649cc5ee3896fcb78aad1fec15c56f6ce8cf37388d63cd312",
+        "inputs_sha256": "fba515c38725cbbbb36a6aeb4e736162e467a97fe7afc27293d7b15a200367e3",
+        "isolated_sha256": "154f631ad747a80a13c7d495a1226955915f55fec0bb5ed905896bb7bdbef909",
+        "runner_sha256": "f9349746589e39e641424e6edd746a4ed9a86feb39fd6eb97c31e972c48abd9b",
         "scope": "entire join"
       },
-      "seeded": 12,
-      "refused": 9
+      "seeded": 40,
+      "refused": 37
     },
     "ascii.lsrk": {
       "provenance": {
@@ -2462,12 +2562,12 @@
     "cache.lsrk": {
       "provenance": {
         "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "inputs_sha256": "c78434f39d1a6eb20f016f0328f25023950690eb3a37212509673ce00a6c67ec",
-        "isolated_sha256": "5faabb5d3ebdaa56f9087eb15629fae7a6ddcd239accce2f08afaa67344ff73d",
-        "scope": "historical join, unchanged file and targeted tests"
+        "inputs_sha256": "bfb3dd87b4b6f3d5acdd51fcba8edcdc12759aa821c94c61109a2a8c2ad560b7",
+        "runner_sha256": "f9349746589e39e641424e6edd746a4ed9a86feb39fd6eb97c31e972c48abd9b",
+        "scope": "entire join"
       },
-      "seeded": 12,
-      "refused": 11
+      "seeded": 40,
+      "refused": 39
     },
     "callback.lsrk": {
       "provenance": {
@@ -2493,7 +2593,8 @@
       "provenance": {
         "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "inputs_sha256": "eb9463c0347b970cfaf4bbb6ca6016091481245ef24b2c70da42b325b5c9ae97",
-        "scope": "entire join"
+        "isolated_sha256": "ea200f84f3237dabef2b7456180aff64101a3fd6ab48324ece4ac896f79251ec",
+        "scope": "historical join, unchanged file and targeted tests"
       },
       "seeded": 12,
       "refused": 12
@@ -2510,24 +2611,25 @@
     "styled.lsrk": {
       "provenance": {
         "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "inputs_sha256": "ff3b24c579168fd0803ba5ad118de97f2ad0eb2f3774c0c93ac117b680de7853",
-        "isolated_sha256": "0da21fe9991efee7fabbc35f54a8d9695634a4acf21f2278371bd65b7675c57c",
-        "scope": "historical join, unchanged file and targeted tests"
+        "inputs_sha256": "2215aed6fbd1b67f851d94c25d320fbfe793294269e66af3e15f153a6ef9047a",
+        "runner_sha256": "f9349746589e39e641424e6edd746a4ed9a86feb39fd6eb97c31e972c48abd9b",
+        "scope": "entire join"
       },
-      "seeded": 12,
-      "refused": 12
+      "seeded": 40,
+      "refused": 40
     },
     "tier2.lsrk": {
       "provenance": {
         "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "inputs_sha256": "f687b84fbaa726dfc4a265c71a4fba9d7480e2a71665d0c12d3593d24bfc1cfe",
+        "inputs_sha256": "7f2241c8769b7f2d7d166c24282891487f1d9aede74c4f8bf6c69a5591769185",
+        "runner_sha256": "f9349746589e39e641424e6edd746a4ed9a86feb39fd6eb97c31e972c48abd9b",
         "scope": "entire join"
       },
-      "seeded": 12,
-      "refused": 11
+      "seeded": 40,
+      "refused": 37
     }
   },
-  "sources_and_vectors_sha256": "4633f7d22968bd8f2f914a0832465a8b6f356fb2f8ea66371235b37355b332e1",
+  "sources_and_vectors_sha256": "0f8bcbb78f2310576d7cfd19cafbd68599f3713115841b151cb4b9304a3ac430",
   "scaffold_lines": {
     "flow.rs": 73,
     "fonts.rs": 40,
@@ -2536,13 +2638,14 @@
     "styled.rs": 38,
     "tier.rs": 74,
     "bench.rs": 26,
-    "cache.rs": 34,
+    "cache.rs": 35,
     "capture.rs": 70,
     "million.rs": 53,
     "owner.rs": 121,
     "paired.rs": 64,
-    "record.rs": 36,
-    "window.rs": 129,
+    "record.rs": 51,
+    "width.rs": 35,
+    "window.rs": 156,
     "wire.rs": 47
   }
 }

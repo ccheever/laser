@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+rows.lsrk	12	1	<	<=	refused	0	for i in 0..<rows.len:
+rows.lsrk	40	1	keys.len>64	true	refused	2	if keys.len>64: return false
+rows.lsrk	41	1	<	<=	refused	0	for i in 0..<keys.len:
+rows.lsrk	46	1	or	and	refused	2	if row.occupied==0 or row.key==key:
+rows.lsrk	53	1	==	!=	refused	2	requires slots.len==128
+rows.lsrk	55	1	<	<=	refused	0	for j in 0..<128:
+rows.lsrk	58	1	==	!=	refused	2	if row.key==key: return true
+rows.lsrk	69	1	>=	>	refused	2	requires selected.len>=work.len
+rows.lsrk	77	1	selected[i]!=0	true	refused	2	if selected[i]!=0: found=true
+rows.lsrk	89	1	>=	>	refused	3	requires selected.len>=work.len
+rows.lsrk	90	1	host	true	refused	3	if host: return ses_cli_select(last:,keys:,work:,edit selected:,accept: ses_cli_fresh)
+rows.lsrk	103	1	>=	>	refused	2	requires rows.len>=5
+rows.lsrk	106	1	<	<=	refused	0	for i in 0..<5:
+rows.lsrk	107	1	false	true	refused	2	let n=ses_cli_not_saved(index: i,loss: false,has_reason:,unsaved:,refused:,unconfirmed:,within:,replies:,reason:,edit dst: dst.tail_mut(at))
+rows.lsrk	108	1	<	<=	refused	2	if n<0: return n
+rows.lsrk	109	1	n>0	true	refused	2	if n>0:
+rows.lsrk	109	1	n>0	false	refused	3	if n>0:
+rows.lsrk	109	1	>	>=	refused	2	if n>0:
+rows.lsrk	112	1	m<0	false	refused	2	if m<0: return m
+rows.lsrk	112	1	<	<=	SURVIVED	13	if m<0: return m
+rows.lsrk	114	1	>=	>	refused	3	rows[count]=SesCliFinding(start: at,middle:,end:,warning: as_u32(i>=3))
+rows.lsrk	121	1	not ses_cli_valid(name)	true	refused	2	if not ses_cli_valid(name): return -2
+rows.lsrk	121	1	not ses_cli_valid(name)	false	refused	2	if not ses_cli_valid(name): return -2
+rows.lsrk	131	1	==	!=	refused	2	if verdict==15 or verdict==21: return 1
+rows.lsrk	131	1	verdict==15 or verdict==21	true	refused	3	if verdict==15 or verdict==21: return 1
+rows.lsrk	132	1	not host and verdict==6	true	refused	2	if not host and verdict==6: return 2
+rows.lsrk	132	1	and	or	refused	3	if not host and verdict==6: return 2
+rows.lsrk	133	1	or	and	refused	2	if verdict==8 and (supplied or not host): return 3
+rows.lsrk	133	1	==	!=	refused	2	if verdict==8 and (supplied or not host): return 3
+rows.lsrk	133	1	not	(removed)	refused	3	if verdict==8 and (supplied or not host): return 3
+rows.lsrk	133	1	verdict==8 and (supplied or not host)	true	refused	2	if verdict==8 and (supplied or not host): return 3
+rows.lsrk	145	1	or	and	refused	3	if not ses_cli_valid(name) or not ses_cli_valid(detail): return -2
+rows.lsrk	145	1	not	(removed)	refused	3	if not ses_cli_valid(name) or not ses_cli_valid(detail): return -2
+rows.lsrk	152	1	tag==3	true	refused	2	if tag==3:
+rows.lsrk	152	1	==	!=	refused	3	if tag==3:
+rows.lsrk	157	1	==	!=	refused	2	if tag==4: return ses_cli_put(at:,data: b": the inspected source is unavailable; reopen the app",edit dst:)
+rows.lsrk	159	1	tag!=0	false	refused	2	if tag!=0: return -2
+rows.lsrk	159	1	!=	==	refused	2	if tag!=0: return -2
+rows.lsrk	167	1	action==2	true	refused	2	if action==2: return ses_cli_put(at:,data: b": the session abandoned this release by restoring a checkpoint",edit dst:)
+rows.lsrk	168	1	action==3	true	refused	3	if action==3: return ses_cli_put(at:,data: b": the request's owner lease has changed",edit dst:)

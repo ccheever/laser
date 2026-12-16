@@ -1,0 +1,8 @@
+from "options.lsrk" import ses_cli_open
+
+// handles_ios.rs:51-60. These are the three request choices before
+// testing the real host, handle deadline and lease.
+pub fn test_ses_cli_ios_options() -> bool:
+	if ses_cli_open(handle: false,hosted: false)!=0: return false
+	if ses_cli_open(handle: false,hosted: true)!=1: return false
+	return ses_cli_open(handle: true,hosted: true)==2

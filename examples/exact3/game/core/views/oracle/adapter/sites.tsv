@@ -42,3 +42,9 @@ look_rows.rs	directory_read	1
 present.rs	pending_push	1
 present.rs	pending_count	1
 present.rs	pending_transfer	1
+looks.rs	reading_start	1
+looks.rs	reading_transfer	1
+looks.rs	reading_publish	1
+looks.rs	reading_lookup	1
+looks.rs	reading_notice	1
+looks.rs	reading_finish	1

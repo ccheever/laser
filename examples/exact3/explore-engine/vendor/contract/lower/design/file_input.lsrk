@@ -1,0 +1,100 @@
+// The syntax provider lends a File projection. Only its inline entries,
+// app and package sources and library packages are relevant here.
+// Header: app handle, inline handle, app source, package count.
+// Each package publishes source and library bit. Each inline token
+// publishes its original line, name range ID and value byte interval.
+@export_abi
+pub fn cl_theme_document(generation: u32, rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], text: Slice[u8], edit dest: Slice[u32], edit css: Slice[u8]) -> u32:
+  facets fuel
+  if generation==0 or generation==CL_NONE or dest.len<4 or not cl_text(text): return CL_NONE
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  var uses: Arena[ClSyntaxUse]=arena_new(0)
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var lease=cs_ast_open(generation:,edit entries:,edit links:,rows:,cells:,ranges:,kinds:,edges:,text:)
+  if lease.rows==0: return CL_NONE
+  let root=lease.rows-1
+  if not cs_file_publish(edit lease:,edit entries:,edit links:,cells:,root:,diagnostics: edges.take(0)): return CL_NONE
+  let file=cs_file_read(lease:,edit entries:,edit links:)
+  if file.root!=root: return CL_NONE
+  if not cl_syntax_index(lease:,edit entries:,edit links:,cells:,edit uses:,generation:,root:): return CL_NONE
+  let theme=cs_file_declaration(lease:,edit entries:,edit links:,field: 15,index: 0)
+  let app=cs_file_declaration(lease:,edit entries:,edit links:,field: 16,index: 0)
+  dest[0]=app
+  dest[1]=theme
+  dest[2]=as_u32(cs_ast_field(lease:,edit entries:,cells:,node: app,field: 3))
+  let libraries=as_u32(cs_ast_field(lease:,edit entries:,cells:,node: root,field: 19))
+  // cs_ast_open validated field 19 as a required string list.
+  let lo=ranges[2*libraries]
+  let hi=ranges[2*libraries+1]
+  var packages: u32=0
+  var p: u32=4
+  while true:
+    let item=cs_file_declaration(lease:,edit entries:,edit links:,field: 17,index: packages)
+    if item==CL_NONE: break
+    if dest.len-p<2: return CL_NONE
+    dest[p]=as_u32(cs_ast_field(lease:,edit entries:,cells:,node: item,field: 3))
+    let package=as_u32(cs_ast_field(lease:,edit entries:,cells:,node: item,field: 5))
+    dest[p+1]=0
+    if package!=CL_NONE:
+      let start=ranges[2*package]
+      let value=text.tail(start).take(ranges[2*package+1]-start)
+      for i in lo..<hi:
+        let key=edges[i]
+        let a=ranges[2*key]
+        if cl_same(a: value,b: text.tail(a).take(ranges[2*key+1]-a)):
+          dest[p+1]=1
+          break
+    packages+=1
+    p+=2
+  dest[3]=packages
+  var n: u32=0
+  var used: u32=0
+  var index: u32=0
+  for i in 0..<uses.len:
+    if cl_syntax_find(lease:,uses:,id: i)==CL_NONE: return CL_NONE
+    let attr=uses.at(i)
+    if not attr.attr: continue
+    if attr.node!=cs_attr_at(lease:,edit entries:,edit links:,parent: theme,index:): return CL_NONE
+    index+=1
+    if i+1>=uses.len or uses.at(i+1).node!=attr.value: return CL_NONE
+    let node=cl_design_visit_node(lease:,uses:,edit visits:,id: i+1)
+    let expr=cs_expr_read(lease:,edit entries:,cells:,node:)
+    if expr.body==CL_NONE: return CL_NONE
+    if expr.tag!=1: continue
+    if dest.len-p<4: return CL_NONE
+    let start=ranges[2*expr.name]
+    let raw=text.tail(start).take(ranges[2*expr.name+1]-start)
+    let trimmed=cl_params_trim(raw)
+    let value=raw.tail(trimmed.start).take(trimmed.length)
+    var local=false
+    for j in 0..<uses.len:
+      let entry=uses.at(j)
+      if not entry.attr: continue
+      let a=ranges[2*entry.name]
+      if cl_same(a: value,b: text.tail(a).take(ranges[2*entry.name+1]-a)):
+        local=true
+        break
+    var answer: u64=0xffffffff00000000
+    if not local: answer=cl_theme_role_named(name: value,edit dst: css.tail_mut(used))
+    if answer==0xffffffffffffffff: return CL_NONE
+    dest[p]=index
+    dest[p+1]=attr.name
+    dest[p+2]=used
+    if (answer>>32)==4294967295:
+      used=cl_put(edit dst: css,pos: used,part: value)
+      if used==CL_NONE: return CL_NONE
+    else:
+      used+=as_u32(answer)
+    dest[p+3]=used
+    n+=1
+    p+=4
+  if not cs_ast_release(edit lease:): return CL_NONE
+  return n
+
+// The syntax index may be stale or an earlier walk may have lent a
+// visit arena from another generation. Never dereference a failed visit.
+fn cl_design_visit_node(lease: CsAstLease, uses: Arena[ClSyntaxUse], edit visits: Arena[ClOccurrence], id: u32) -> u32:
+  let visit=cl_syntax_visit(lease:,uses:,edit visits:,id:,parent: CL_NONE,scope: 0)
+  if visit==CL_NONE: return CL_NONE
+  return visits.at(visit).node

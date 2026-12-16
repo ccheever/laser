@@ -47,9 +47,15 @@ including 216 URL comparisons. A separate native location overlay
 records every successful loc_call. The ignored publication runs
 explicitly through both implementations.
 
+The second audit led to removing decision models from decisions.rs.
+The five extracted Rust groups and fixtures describe which external
+facts are supplied. In 21,779 checks the original source supplies the
+expected decision or an observable result of that decision. Individual
+counts and hashes are in evidence.json.
+
 ## Mutations and misses
 
-Each export has a targeted change in oracle/faults.py. A private
+Each export has a default-return control and a targeted change in oracle/faults.py. A private
 copy of the function is called from a copy of a passing test. The check
 also changes the first-character rule and recreates nine changes from
 the audit. See [the response](AUDIT-RESPONSE.md) for the direct Rust
@@ -62,8 +68,8 @@ The mutation driver uses the Rust-free Wasm replay in an isolated
 copy. It does not run the million-case native generator for each edit.
 The gate checks the literal edit, line and source against
 [the equivalence ledger](mutation-survivors.tsv). An unlisted survivor,
-timeout or missing result fails the check. The unchanged files retain
-their earlier evidence separately. oracle/limits.py also replays the
+timeout or missing result fails the check. The driver fingerprints the replay inputs and retains
+40 current-pin outcomes per file. oracle/limits.py also replays the
 actual sort loop initialization, condition and update at 3, 2^31 and
 2^32−2 keys without materializing over 24 GiB of arrays.
 
@@ -120,9 +126,9 @@ missing sibling services are listed in [the blocker report](BLOCKERS.md).
 
 At 5,000, 20,000 and 40,000 old URLs with the same current keys both
 implementations reported zero losses. At 40,000 keys the K call took
-81.7 ms and the Rust comparison took 30.2 ms. Adding 4,096 new keys
+11.0 ms and the Rust comparison took 5.0 ms. Adding 4,096 new keys
 after 200,000 existing entries, two duplicate checks and one limit
-refusal took 141.3 ms in K and 7.7 ms in Rust. These times include the
+refusal took 13.5 ms in K and 1.1 ms in Rust. These times include the
 first index build in K. They measure calls on a shared machine under
 load. Use the input sizes and results in evidence.json to reproduce
 the comparison.
@@ -131,7 +137,7 @@ the comparison.
 
 The [raw baseline](oracle/baseline.txt) measures 11 alternating pairs of
 300,000 fragment id validations over the same 12 strings. Median elapsed
-times were 18,881,791 ns in Rust and 1,179,250 ns through the K binding.
+times were 2,194,833 ns in Rust and 893,208 ns through the K binding.
 Every checksum was 175,000. Neither predicate allocates heap storage or
 retains state. The combined benchmark process peaked at 2,129,920 bytes
 RSS in a fresh run, including the driver and startup. This does not
@@ -205,3 +211,32 @@ head+design-mode. Running the same binary with that test selected
 produced 2,694 accepted cases of 2,701 and passed. See the
 [standalone log](oracle/stock-matrix-repeat.txt). The repeat does not
 identify the cause. The report records the latest run independently.
+
+## Update 7 matrix variation
+
+The [first complete comparison of the revised bridge](oracle/failures/comparison-before-retry.json)
+exited 1. The stock binary passed all ten mechanism matrix tests. The
+linked binary reported two extra BadColor findings in native-range and
+native-checkbox paired with design-mode. It accepted 2,692 cases. This
+was the only changed target among 87 web binaries. The [original output](oracle/failures/matrix-before-retry.txt)
+is preserved. Both unmodified test binaries were then run with the same
+two test threads and network denial, setting EXACT_MATRIX_OUTPUT to
+separate scratch directories. Both [stock](oracle/failures/stock-matrix-retry.txt)
+and [linked](oracle/failures/linked-matrix-retry.txt) passed all ten tests.
+Their 2,701 case records were identical, including diagnostics. Both
+accepted 2,694 cases and published 6,486 documents. The same binary can
+produce different results. These retries do not establish the cause or
+erase the original failure. The comparison gate has no exception for
+this target.
+
+The second full comparison also failed that binary. It accepted 2,692
+cases, with native-range and owned-delayed-state reporting BadColor
+when paired with design-mode. To distinguish suite-level effects from
+test capture settings, the original executables ran again in separate
+processes with RUST_TEST_THREADS=2, captured output, no matrix output
+directory and the same network denial. [Stock](oracle/failures/stock-matrix-capture.txt)
+failed head+design-mode at 2,693 accepted. [Linked](oracle/failures/linked-matrix-capture.txt)
+passed all ten tests. This establishes that the failure can appear
+without pages K. It does not establish why the linked suite failed.
+The diagnostic comes from style resolution outside the assigned source
+files. The full-suite differences remain in evidence.json.

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+mutant.lsrk	5	1	at>n	true	refused	0	if at>n: return false
+mutant.lsrk	5	1	>	>=	refused	0	if at>n: return false
+mutant.lsrk	5	1	at>n	false	refused	0	if at>n: return false
+mutant.lsrk	5	1	false	true	refused	0	if at>n: return false
+mutant.lsrk	6	1	at<n and rows.at(at).look<=look	false	refused	0	if at<n and rows.at(at).look<=look: return false
+mutant.lsrk	6	1	<=	<	refused	0	if at<n and rows.at(at).look<=look: return false
+mutant.lsrk	6	1	and	or	refused	0	if at<n and rows.at(at).look<=look: return false
+mutant.lsrk	6	1	<	<=	refused	0	if at<n and rows.at(at).look<=look: return false
+mutant.lsrk	6	1	at<n and rows.at(at).look<=look	true	refused	0	if at<n and rows.at(at).look<=look: return false
+mutant.lsrk	6	1	false	true	refused	0	if at<n and rows.at(at).look<=look: return false
+mutant.lsrk	7	1	at>0 and rows.at(at-1).look>=look	true	refused	0	if at>0 and rows.at(at-1).look>=look: return false
+mutant.lsrk	7	1	false	true	refused	0	if at>0 and rows.at(at-1).look>=look: return false
+mutant.lsrk	7	1	>	>=	refused	0	if at>0 and rows.at(at-1).look>=look: return false
+mutant.lsrk	7	1	>=	>	refused	0	if at>0 and rows.at(at-1).look>=look: return false
+mutant.lsrk	7	1	and	or	refused	0	if at>0 and rows.at(at-1).look>=look: return false
+mutant.lsrk	7	1	at>0 and rows.at(at-1).look>=look	false	refused	0	if at>0 and rows.at(at-1).look>=look: return false
+mutant.lsrk	9	1	not rows.push(next)	false	refused	0	if not rows.push(next): return false
+mutant.lsrk	9	1	false	true	refused	0	if not rows.push(next): return false
+mutant.lsrk	9	1	not	(removed)	refused	0	if not rows.push(next): return false
+mutant.lsrk	9	1	not rows.push(next)	true	refused	0	if not rows.push(next): return false
+mutant.lsrk	10	1	<	<=	refused	0	for i in 0..<n-at:
+mutant.lsrk	10	2	-	+	refused	0	for i in 0..<n-at:
+mutant.lsrk	11	2	-	+	refused	0	let before=rows.at(n-i-1)
+mutant.lsrk	14	1	true	false	refused	0	return true
+mutant.lsrk	24	1	!=	==	refused	0	if dst.len!=2: return 0xffffffffffffffff
+mutant.lsrk	24	1	dst.len!=2	false	refused	0	if dst.len!=2: return 0xffffffffffffffff
+mutant.lsrk	24	1	dst.len!=2	true	refused	0	if dst.len!=2: return 0xffffffffffffffff
+mutant.lsrk	27	1	<	<=	refused	0	for step in 0..<32:
+mutant.lsrk	28	1	lo>=hi	true	refused	0	if lo>=hi: break
+mutant.lsrk	28	1	lo>=hi	false	refused	0	if lo>=hi: break
+mutant.lsrk	28	1	>=	>	refused	0	if lo>=hi: break
+mutant.lsrk	29	2	+	-	refused	0	let mid=lo+(hi-lo)/2
+mutant.lsrk	30	1	rows.at(mid).look<look	false	refused	0	if rows.at(mid).look<look:
+mutant.lsrk	30	1	rows.at(mid).look<look	true	refused	0	if rows.at(mid).look<look:
+mutant.lsrk	30	1	<	<=	refused	0	if rows.at(mid).look<look:
+mutant.lsrk	31	2	+	-	refused	0	lo=mid+1
+mutant.lsrk	34	1	lo==rows.len	true	refused	0	if lo==rows.len: return as_u64(lo)
+mutant.lsrk	34	1	lo==rows.len	false	refused	0	if lo==rows.len: return as_u64(lo)
+mutant.lsrk	34	1	==	!=	refused	0	if lo==rows.len: return as_u64(lo)
+mutant.lsrk	38	2	+	-	refused	0	return 4294967296+as_u64(lo)

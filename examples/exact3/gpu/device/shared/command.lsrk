@@ -326,7 +326,7 @@ pub fn gd_stream_finish(edit s: GdStream, cmds, bytes: Slice[u8], edit frame: Sl
 	s.finished=1
 	return 0
 
-// BEGIN generated pushes (scripts/gen_commands.py in the lane)
+// BEGIN generated pushes (shared/gen_commands.py)
 pub fn gd_cmd_create_buffer(edit s: GdStream, edit cmds: Slice[u8], h: GdHandle, desc: GdBufferDesc) -> u32:
 	requires h.kind==0
 	let code=gd_open(s:,cmds: cmds.len,n: 24)

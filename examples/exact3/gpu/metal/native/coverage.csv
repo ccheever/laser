@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/metal/build.rs,116,build,untouched,0,,Native SDK build and availability shim.
-gpu/metal/src/ffi.rs,623,src,partial,3,native_encoding.lsrk native_errors.lsrk native_host.lsrk ../reports/duration.lsrk ../shared/gm_owners.lsrk,Layer access and release and encoder recovery and archive traversal plus diagnostics and clock and token decisions. Host retains SDK objects and delivers callbacks.
-gpu/metal/src/ffi/compute.rs,179,src,partial,3,native_limits.lsrk native_draw.lsrk,Readback and inline limits and scratch allocation and clamp pipeline order. SDK dispatch and binding remain native.
-gpu/metal/src/ffi/encode.rs,377,src,partial,3,native_limits.lsrk native_draw.lsrk,K owns row ranges and transfer limits and draw and texture choices. Host populates typed descriptors and issues SDK calls.
+gpu/metal/build.rs,116,build,partial,3,native_sdk.lsrk,"The Cargo build script invokes K to select the SDK, minimum, Metal standard and deployment flags. The host supplies environment variables and runs the SDK tools."
+gpu/metal/src/ffi.rs,623,src,partial,3,native_encoding.lsrk native_errors.lsrk native_host.lsrk ../reports/duration.lsrk ../shared/gm_owners.lsrk ../shared/gm_callbacks.lsrk,K owns monitored layer claims and releases plus access routing and encoder recovery. K also classifies command errors and archive failures and supplies diagnostics and clock decisions. K consumes each pipeline ticket once. Host retains SDK objects and sends through the channel.
+gpu/metal/src/ffi/compute.rs,179,src,partial,3,native_limits.lsrk native_draw.lsrk native_stamp.lsrk,"K selects readback and inline limits, scratch allocation, clamp pipeline order and compute timestamp attachment requests. The SDK dispatches and binds resources."
+gpu/metal/src/ffi/encode.rs,377,src,partial,3,native_limits.lsrk native_draw.lsrk ../shared/gm_copy.lsrk,K owns upload and readback request order plus row ranges and transfer limits and draw and texture choices. Host populates typed descriptors and issues SDK calls.
 gpu/metal/src/ffi/host_tests.rs,209,test,untouched,0,,Objective-C layer and view doubles only.
-gpu/metal/src/ffi/present.rs,323,src,partial,3,native_present.lsrk,Handler selection and session observations. Platform callbacks and view operations remain native.
+gpu/metal/src/ffi/present.rs,323,src,partial,3,native_present.lsrk ../shared/gm_callbacks.lsrk,Handler selection and one-shot first-picture and completion delivery plus main-thread routing and session observations. SDK blocks and view operations remain native.
 gpu/metal/tests/no_translator.rs,57,test,untouched,0,,Cargo dependency and baked fixture inspection.
 gpu/metal/tests/public_api.rs,231,test,untouched,0,,Rust source and installed Apple header audit.
-gpu/metal/tests/support/ffi_faults.rs,182,test,replayed,3,native_host.lsrk native_present.lsrk native_encoding.lsrk,All three unchanged cases pass through K and each fails its bypass.
+gpu/metal/tests/support/ffi_faults.rs,182,test,replayed,3,native_host.lsrk native_present.lsrk native_encoding.lsrk ../shared/gm_callbacks.lsrk,All three unchanged cases pass through K and each fails its bypass.

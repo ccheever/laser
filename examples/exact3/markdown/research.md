@@ -650,3 +650,53 @@ The extra calls affected the Pilot companion count. The archive used
 [The audit response](AUDIT-RESPONSE.md) records the final run and
 the untested capacity bound. Historical timings above belong to the
 compiler and host load on each earlier run.
+
+## December 16, 2026. Extending the native workspace
+
+On the merged 31a620780c tree the unmodified gate passed with 84,872
+captured requests. The 52 named seeds and 96 previously accepted edits
+all failed their comparisons. The [baseline](oracle/baseline-10.json)
+also records the compiler, source and shard hashes. Replaying the new
+reduced-width adapter test against that implementation failed at split
+case 15. It returned an empty string for repeated lines beginning with
+an ASCII letter and a shell emoji. Rust returned text. The same adapter
+branch would need 128 simultaneous full-width banks to fail at the real
+limit. Reducing the width makes the difference observable on this host.
+
+A wider index solves addressing inside a region. It cannot supply a
+variable number of simultaneous disjoint ABI slices. The key constraint
+is to retain the operand stack as well as the parser tables at a page
+miss. The same expression can read from three parts of the workspace
+and write to a fourth. Restarting the expression could repeat an edit
+or visit the same missing page indefinitely. The paged program instead
+retries just the access. The directory fits in the continuation, so a
+change in backing storage cannot evict its own resumption state.
+
+The first full paged comparison failed at request 433. The lowering
+assigned the wrapping multiply and wrapping add opcodes in reverse
+order, changing a footnote lookup. After fixing the mapping, all
+72,540 staged vectors matched with 67,704 page changes. Video uses the
+separate suffix API. The quick Rust trials compared 4,096 generated
+styles with 16-word banks and 4,096 inputs per typed entry. The new
+staging fixture checks 27 results including the formerly empty case.
+
+The capped sweeps used two jobs, 40 faults per new file and seed 10.
+The fast stage compared 512 recorded cases and checked policy boundaries.
+The unchanged full stage passed before each sweep. The runtime rejected
+36 edits and the program rejected 38. No kmutate timeouts occurred.
+A reduced frame declaration passed the initial corpus. The new
+test_pg_short_frame fails on that exact edit and passes on the original.
+The remaining five survivors are in the equivalence ledger. A check
+of each named seed now locates the exact Rust input and answer by
+digest, allowing capture order to vary. No mutation count is transferred
+to a new compiler pin.
+
+The final full check passed in 16 minutes 49 seconds. The Rust-free
+build took 17 seconds and matched the compiler and four source digests.
+The run checked one million inputs per typed entry plus one million
+forced paged styles. All 27 staged results matched. The adapter controls
+refused 30 of 30 post-call substitutions. The paired 9 MB segment
+operation took 792 µs in Rust and 531 µs in K. Styling 8,506,923 bytes
+took 47,331 µs in Rust and 4,566 µs in K. For 100,000 stars, styling
+took 129 µs in Rust and 3,117 µs in K. These single calls reflect host
+load. The one-shot video baseline was left unchanged.

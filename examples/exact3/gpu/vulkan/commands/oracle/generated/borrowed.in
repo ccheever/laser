@@ -1,0 +1,56 @@
+// Inputs only. Handles below are inert driver tokens. The actual
+// queue, memory mapping and pixel assertions require a Vulkan device.
+struct RawBuffer(vk::Buffer);
+impl RawBuffer{fn raw(&self)->vk::Buffer{self.0}}
+struct RawImage(vk::Image);
+impl RawImage{fn raw(&self)->vk::Image{self.0}}
+struct Readback(u64);
+impl Readback{
+    fn barrier(&self,b:&[vk::BufferMemoryBarrier2],i:&[vk::ImageMemoryBarrier2]){
+        crate::graphics::readback_barrier(self.0,b,i)
+    }
+    fn read_image(&self,src:vk::Image,dst:&RawBuffer,r:vk::BufferImageCopy){
+        crate::transfers::readback_image(self.0,src,dst.raw(),r)
+    }
+    fn submit(&self,image:&RawImage,format:vk::Format,size:Size,f:&Frame){
+        let mut d=VulkanDevice{serial:0,flight:vec![],events:Default::default(),fault:0};
+        let missing=check_presentation(f).is_err();
+        // SAFETY: this test device records calls and never touches a live image.
+        let error=unsafe{d.submit_to_image(SubmissionId(1),f,image.raw(),format,size)}.err().unwrap_or_default();
+        let mut q=[0u64;96];
+        q[..6].copy_from_slice(&[0,image.raw().as_raw(),format.as_raw() as u64,size.width as u64,size.height as u64,missing as u64]);
+        let events=d.events.into_inner();
+        check(q,&events,&error);
+        for (i,&e) in events.iter().enumerate(){
+            q[0]=e;q[7]=d.serial;
+            check(q,&events[i+1..],&error);
+        }
+    }
+    fn replay(&self){
+        let cmd=self;
+        let image=RawImage(vk::Image::from_raw(self.0+1));
+        let output=RawBuffer(vk::Buffer::from_raw(self.0+2));
+        include!("readback.rs");
+    }
+}
+#[test]
+fn readback_inputs(){
+    for (provider,cmd) in [("default",1<<40),("runtime-fences",1<<48)]{
+        Readback(cmd).replay();
+        println!("readback input {provider}");
+    }
+}
+
+#[test]
+fn generated_borrowed(){
+    let mut seed=0xdd38_1239;
+    let mut observed=0u64;
+    for _ in 0..crate::trials(){
+        let x=crate::next(&mut seed);
+        message(x as i32);
+        target(x,x&1!=0);
+        observed+=1;
+    }
+    println!("generated result_text {observed}");
+    println!("generated targets {observed}");
+}

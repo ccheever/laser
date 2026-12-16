@@ -54,7 +54,7 @@ def restore():
     assert not (source/'apple/build.rs').exists()
     # An interrupted snapshot replay can leave a gestures-only example
     # in this shared scratch workspace. Cargo auto-discovers it by default.
-    for file in ('shot_vectors.rs','projection.inc','snapshot_cases.inc','shot_offsets.rs','shot_document.inc','shot_native.rs','apple_generate.rs'):
+    for file in ('shot_vectors.rs','projection.inc','snapshot_cases.inc','shot_offsets.rs','shot_document.inc','shot_native.rs','shot_catalogue.rs','apple_generate.rs'):
         if not (source/'apple/examples'/file).exists():
             (tree/'apple/examples'/file).unlink(missing_ok=True)
     apple_units.restore(source,root,tree)
@@ -118,8 +118,7 @@ def providers():
             record['base_snapshot']=snapshots[-1].name
         else:
             upstream=root.parent/path
-        if file.read_bytes()!=upstream.read_bytes():
-            raise RuntimeError(f'vendored provider changed: {path}')
+        group_stage.check('lead',path,file,upstream)
         count+=1
     record['unmodified_providers']=count
 

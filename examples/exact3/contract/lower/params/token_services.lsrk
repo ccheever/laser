@@ -1,0 +1,77 @@
+from "types.lsrk" import ClFileTokens, ClTokens
+from "file_tokens.lsrk" import ClTokenFile, cl_file_tokens_new, cl_file_tokens_names, cl_file_tokens_read, cl_file_token_kinds, cl_file_tokens_own, cl_file_literal_find
+from "design.lsrk" import cl_design_note
+from "document.lsrk" import CsAttrView, CsAstSpan, CsAstEntry, CsAstEdge, cs_ast_span, cs_attr_read
+from "element_attrs.lsrk" import ClElementPass, ClElementAttr, ClAttrFallback, cl_element_begin, cl_element_reply, cl_element_publish
+
+// A declaration table after the caller has selected a checked generation.
+// Reused folds zip rows. A fresh check must agree on the entire length.
+@export_abi
+pub fn cl_var_tokens_names(declarations, tags: Slice[u8], reused: bool, edit selected: Slice[u32], edit scratch: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  var design=cl_design_note(generation: 1, design: 0, packages: CL_NONE, theme: CL_NONE)
+  design.parsed=0
+  design.phase=2
+  design.flags=4
+  if reused:
+    design.flags=6
+    design.fold=0
+  var file=cl_file_tokens_new(generation: 1, file: 0, carried_rows: 0)
+  var cache: Arena[ClTokens]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  if not cl_file_tokens_names(edit file:, generation: 1, edit design:, declarations:, kinds: tags, edit selected:, edit dst: scratch, edit cache:, edit data:): return CL_NONE
+  return cl_file_tokens_read(file:, generation: 1, cache:, data:, edit dst:)
+
+@export_abi
+pub fn cl_var_tokens_candidates(attr, text: Slice[u8], nodes: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  return cl_file_token_kinds(attr:, text:, nodes:, edit dst:)
+
+// Resolve each authored scan hit to the first equal span in this
+// revision. A later expansion borrows its original span coordinates.
+@export_abi
+pub fn cl_var_tokens_own(rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], text: Slice[u8], hits: Slice[u32], edit slots: Slice[u32], edit ids: Slice[u32]) -> bool:
+  facets fuel
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  let lease=cl_params_document(edit entries:, edit links:, rows:, cells:, ranges:, kinds:, edges:, text:)
+  if lease.generation==0 or lease.root==CL_NONE or ids.len!=hits.len/3: return false
+  var file=cl_file_tokens_new(generation: as_u64(lease.generation), file: lease.root, carried_rows: 0)
+  if not cl_file_tokens_own(edit file:, lease:, edit entries:, cells:, hits:, edit slots:): return false
+  for i in 0..<ids.len:
+    let span=cs_ast_span(lease:, edit entries:, cells:, node: hits[i*3+1])
+    ids[i]=cl_file_literal_find(file:, lease:, edit entries:, cells:, slots:, span:)
+    if ids[i]==CL_NONE: return false
+  return true
+
+// Stage replacement Attr nodes, not the shared expression targets.
+// Mutations become visible only after the complete pass has committed.
+@export_abi
+pub fn cl_var_tokens_elements(rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], text: Slice[u8], roots, changes: Slice[u32], edit bodies: Slice[u32]) -> bool:
+  facets fuel
+  if changes.len%4!=0 or bodies.len!=changes.len/4: return false
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  var lease=cl_params_document(edit entries:, edit links:, rows:, cells:, ranges:, kinds:, edges:, text:)
+  var attrs: Arena[ClElementAttr]=arena_new(0)
+  var extra: Arena[ClAttrFallback]=arena_new(0)
+  let empty=roots.take(0)
+  var pass=cl_element_begin(lease:, edit entries:, edit links:, cells:, checked: empty, roots:, edit rows: attrs)
+  if pass.phase!=1 or pass.count!=bodies.len: return false
+  for i in 0..<bodies.len:
+    let row=attrs.at(i)
+    let j=i*4
+    if changes[j]!=row.parent or changes[j+1]!=row.ordinal or changes[j+3]>3: return false
+    var replacement=CL_NONE
+    if (changes[j+3]&1)!=0: replacement=changes[j+2]
+    if not cl_element_reply(edit pass:, lease:, edit entries:, cells:, edit rows: attrs, edit fallbacks: extra, index: i, replacement:, refused: changes[j+3]>=2, pairs: empty): return false
+  var dst: Arena[CsAstEntry]=arena_new(0)
+  if not cl_element_publish(edit pass:, edit lease:, entries:, edit links:, checked: empty, rows: attrs, edit dst:): return false
+  for i in 0..<bodies.len:
+    let row=attrs.at(i)
+    bodies[i]=CL_NONE
+    if row.replacement!=CL_NONE:
+      let attr=cs_attr_read(lease:, edit entries: dst, cells:, node: row.attr.node)
+      if attr.body!=row.replacement: return false
+      bodies[i]=attr.value
+  return true

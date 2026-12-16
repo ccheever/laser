@@ -1,0 +1,6 @@
+pub fn test_ses_inspect_edge_position_invalid() -> bool:
+	let bad=ses_lookup(b"\xff:3:7")
+	let unsigned=ses_provenance(b"x:-0:3")
+	if unsigned.kind!=0: return false
+	let max=ses_lookup(b"x:4294967295:0")
+	return bad.kind==0 and max.kind==2 and max.line==4294967295

@@ -1,0 +1,12 @@
+from "queue_steps.lsrk" import gv_queue_submit
+
+// A real qualification frame must cross this queue boundary.
+pub fn test_gv_queue_qualification() -> bool:
+	var q: FixedArray[u64,41]=fixed_new()
+	q[0]=1
+	q[1]=4
+	q[2]=2836
+	q[3]=1
+	q[4]=4
+	q[11]=3
+	return gv_queue_submit(edit q: q.as_mut_slice())==1 and q[2]==2837 and q[7]==1

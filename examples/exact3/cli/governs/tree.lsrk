@@ -38,9 +38,10 @@ fn gv_normal(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], path: u64) 
 
 fn gv_relative(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], root: u64, cwd: u64, target: u64) -> u32:
 	facets no_gc, fuel
-	let combined=gv_path_join(edit p:, edit b:, a: cwd, z: target)
+	// Rust reads each component with `to_string_lossy`.
+	let combined=gv_lossy_view(edit p:, edit b:, a: gv_path_join(edit p:, edit b:, a: cwd, z: target))
 	let a=gv_normal(edit p:, edit t:, edit b:, path: combined)
-	let x=gv_normal(edit p:, edit t:, edit b:, path: root)
+	let x=gv_normal(edit p:, edit t:, edit b:, path: gv_lossy_view(edit p:, edit b:, a: root))
 	if gv_same(b:, a:, z: x): return gv_node(edit p:, edit t:, parent: 0, kind: 1, val: 0)
 	if dg_len(a: x)==0:
 		if gv_eq(b:, a:, x: b"/"): return gv_node(edit p:, edit t:, parent: 0, kind: 1, val: 0)
@@ -54,8 +55,10 @@ fn gv_root(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, stage
 	var path=t[f+2]
 	if stage!=0:
 		if rc!=0: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 1, val: path))
-		if dg_len(a: path)==0 or gv_eq(b:, a: path, x: b"/"): return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 5, val: 0))
-		path=gv_parent(b:, path:)
+		// `Path::ancestors`: the next is the parent, and there is none after
+		// a root or an empty path.
+		path=gv_path_parent(b:, a: path)
+		if path==~0: return gv_done(edit t:, f:, result: gv_node(edit p:, edit t:, parent: 0, kind: 5, val: 0))
 		t[f+2]=path
 	let name=gv_path_join(edit p:, edit b:, a: path, z: gv_str(edit p:, edit b:, v: b"llp"))
 	return gv_ask(edit t:, f:, stage: 1, op: 3, path: name)
@@ -120,7 +123,11 @@ fn gv_files(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, stag
 	let list=as_u32(t[f+8])
 	if stage==4:
 		if rc==2:
-			if t[f+9]!=0: return gv_ask(edit t:, f:, stage: 5, op: 6, path:)
+			if t[f+9]!=0:
+				// git's pathspec: the directory, or `.` for the root.
+				var spec=path
+				if dg_len(a: path)==0: spec=gv_str(edit p:, edit b:, v: b".")
+				return gv_ask(edit t:, f:, stage: 5, op: 6, path: spec)
 			return gv_ask(edit t:, f:, stage: 7, op: 1, path: gv_str(edit p:, edit b:, v: b".gitignore"))
 		if rc!=0: let wrote115=gv_node(edit p:, edit t:, parent: list, kind: 1, val: path)
 	if stage==5 or stage==6:
@@ -153,7 +160,9 @@ fn gv_files(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, stag
 			while i!=0:
 				let name=t[i+2]
 				if not gv_skips(t:, b:, obj: as_u32(t[f+10]), name:):
-					let child=gv_path_join(edit p:, edit b:, a: t[f+12], z: name)
+					// `format!("{dir}/{name}")`, also after a final `/`.
+					var child=name
+					if dg_len(a: t[f+12])!=0: child=gv_join2(edit p:, edit b:, a: gv_join2(edit p:, edit b:, a: t[f+12], z: gv_str(edit p:, edit b:, v: b"/")), z: name)
 					if t[i+7]==1: let wrote147=gv_node(edit p:, edit t:, parent: list, kind: 1, val: child)
 					else if t[i+7]==2:
 						t[i+8]=t[f+11]
@@ -174,7 +183,9 @@ fn gv_tree(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], f: u32, op: u
 	facets no_gc, fuel
 	if op==3:
 		let a=gv_first(t:, n: gv_arg(t:, f:))
-		return gv_done(edit t:, f:, result: gv_relative(edit p:, edit t:, edit b:, root: t[a+2], cwd: t[gv_next(t:, n: a)+2], target: t[gv_next(t:, n: gv_next(t:, n: a))+2]))
+		let root=gv_bytes(edit p:, t:, edit b:, n: a)
+		let cwd=gv_bytes(edit p:, t:, edit b:, n: gv_next(t:, n: a))
+		return gv_done(edit t:, f:, result: gv_relative(edit p:, edit t:, edit b:, root:, cwd:, target: t[gv_next(t:, n: gv_next(t:, n: a))+2]))
 	if op==4: return gv_root(edit p:, edit t:, edit b:, f:, stage:, rc:)
 	if op==5: return gv_files(edit p:, edit t:, edit b:, f:, stage:, rc:, s:)
 	if op==6:

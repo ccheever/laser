@@ -62,3 +62,30 @@ pub fn ah_session_route(op: u32,x: Slice[u64]) -> u64:
 		if x[2]!=0 and x[3]!=0: installs=installs|32
 		return installs
 	return 0
+
+
+// The two Rust usize constants have portable byte and depth limits.
+const AH_LIB_BODY_CEILING: u32=1048576
+const AH_LIB_MAX_SCENE_DEPTH: u32=256
+const AH_LIB_NODE_WIRE_FLAGS_MASK: u32=1048575
+const AH_LIB_FLAG_AX_SELECTED: u32=1048576
+const AH_LIB_FLAG_AX_CHECKED: u32=2097152
+const AH_LIB_FLAG_AX_PRESSED: u32=4194304
+const AH_LIB_FLAG_AX_EXPANDED: u32=8388608
+const AH_LIB_FLAG_AX_HIDDEN: u32=16777216
+const AH_LIB_FLAG_COVERED: u32=33554432
+const AH_LIB_FLAG_DIALOG_ROOT: u32=67108864
+const AH_LIB_FLAG_AX_LIVE_POLITE: u32=134217728
+const AH_LIB_FLAG_AX_LIVE_ASSERTIVE: u32=268435456
+const AH_LIB_FLAG_AX_LIVE_OFF: u32=402653184
+const AH_LIB_FLAG_AX_INVALID: u32=536870912
+const AH_LIB_FLAG_AX_VALUED: u32=1073741824
+const AH_LIB_FLAG_AX_COLLAPSED: u32=2147483648
+const AH_LIB_AX_VALUE_TAIL_MAGIC: u32=1280727105
+const AH_LIB_AX_VALUE_MAX: u32=1000000
+
+@export_abi
+pub fn ah_lib_quiet_interval(lo,hi: u64) -> u64:
+	let left=f32_to_bits(f64_to_f32(f64_from_bits(lo)))
+	let right=f32_to_bits(f64_to_f32(f64_from_bits(hi)))
+	return as_u64(left)|(as_u64(right)<<32)

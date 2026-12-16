@@ -52,12 +52,16 @@ d = s.index('\n}', c)
 # such loans, with the same K header and the stock pending validation.
 prefix = s.index('    /// What every save begins with',a)
 wide = s[a:prefix]+s[c:d].replace('fn read_counted','fn read_wide')
+wide=wide.replace("r.bytes()?", "section_loan(r)?")
+wide=wide.replace("let name = r.str()?;", """let at=r.position();
+            let name=std::str::from_utf8(section_loan(r)?)
+                .map_err(|_|DecodeError::Invalid{at,what:"UTF-8"})?;""")
 gate = s[s.index('        let (pending, moves, anchors) = Pending::read',s.index('    fn inspect_input(')):]
 gate = gate[:gate.index('        Ok(SaveHeader {')]
 body = (here/'parse.rs').read_text()
 wide=wide.replace('            version: saved,',"""
             catalog:crate::ks::GcSavesParsed{logic:identity.logic,content:identity.content,..Default::default()},
-            content_slots:Scratch::new(0),
+            content_slots:Scratch::new(0), directory:Scratch::new(0),
             version: saved,""")
 registered=s[b:c].replace('Self::read_counted::<false>(bytes, &mut || {})',
     'Self::read_sections_k::<false>(bytes,&mut ||{},None,None)').replace(
@@ -67,6 +71,7 @@ registered=s[b:c].replace('Self::read_counted::<false>(bytes, &mut || {})',
 s=s[:a]+registered+body+wide+s[d:]
 s=s.replace("pub(crate) struct Parsed<'a> {","""pub(crate) struct Parsed<'a> {
     catalog:crate::ks::GcSavesParsed,
+    directory:Scratch<crate::ks::GcParsedEntry,32>,
     content_slots:Scratch<u32,16>,""")
 for file in (root/'game').rglob('*.rs'):
     if 'tests' in file.parts or file.name.endswith('_tests.rs'):
@@ -106,7 +111,7 @@ s=replace(s,'        p.args_shape.evolved(&(calls.args_shape)()', '        #[cfg
         let content_args=(calls.args)(setup,&wire)?;
 ''')
 s=replace(s,'        for queued in pending.arguments() {','        sim.input.pending = pending;', '''
-        sim.queued=saved_queue(&sim,calls,&shape,&wire,&mut pending,p.tick,keep)?;
+        sim.queued=saved_queue(&sim,calls,&shape,&wire,&mut pending,p.tick,keep,&argument_rows(p.input,p.version))?;
 ''')
 s=s.replace('Calls::of::<G>()','saved_calls::<G>()').replace('.check_layouts((calls.args_shape)())','.check_layouts(active_shape(calls,&schema))')
 s=s.replace('        sim.rebuild();','        rebuild_saved(&mut sim.world)?;')
@@ -122,9 +127,15 @@ s=replace(s,'        let (mut pending, moves, anchors) = Pending::read(p.input, 
         let (mut pending,moves,anchors)=Pending::read(&candidate[..n as usize],p.version)?;
 ''')
 s=s.replace('sim.world.boundary();','saved_boundary(&mut sim.world);')
+s=s.replace('        let world = Self::load_world(&slots,&p,',"""
+        let prepared=prepare_content(&p,&schema,&pending,source);
+        let world = Self::load_world(&slots,&p,""")
+s=s.replace('            let content = schema.registration.content_ops();',"""
+            let saved=prepared.as_ref().filter(|x|x.id==entry.id).map_or(saved,|x|x.digest);
+            let content = schema.registration.content_ops();""")
 s=s.replace('let current = (content.digest)(&sim.world.resources, *slot);',
             'let current=resolved_digest(&schema,*slot,source,saved,(content.digest)(&sim.world.resources,*slot));')
-s+=(here/'registered.rs').read_text()+(here/'shared.rs').read_text()+(here/'staging.rs').read_text()+(here/'providers.rs').read_text()
+s+=(here/'stream.rs').read_text()+(here/'registered.rs').read_text()+(here/'shared.rs').read_text()+(here/'staging.rs').read_text()+(here/'providers.rs').read_text()
 install(src/'save.rs',slots(s+(here/'input.rs').read_text()).replace('// WIDE_INPUT_VALIDATION',gate))
 migration=report(plan(routes((stock/'save/migration.rs').read_text())))
 # Only the destination uses the current registration. The source remains

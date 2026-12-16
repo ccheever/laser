@@ -1,0 +1,159 @@
+from "sanitize.lsrk" import web_escape_inline_script_part
+
+// The adapter presents UTF-8 fragments with two boundary bits. Drop only
+// the synthetic quotes, and keep the sanitizer's dash state across calls.
+// Tags 7..10 are array/object enter and leave. 11 is a declaration.
+// relation 0 = first, 1 = later sibling, 2 = map value after its key.
+@export_abi
+pub fn web_regions_piece(tag, relation, edges: u32, bits: u64, s: Slice[u8], edit state: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if tag>11 or relation>2 or edges>3 or state.len<2: return -3
+	var pos: u32=0
+	let first=(edges&1)!=0
+	let last=(edges&2)!=0
+	if first:
+		if relation==1 and not web_regions_put(edit dst:, edit pos:, s: b","): return -1
+		if relation==2 and not web_regions_put(edit dst:, edit pos:, s: b":"): return -1
+	if tag==3 or tag==11:
+		if not web_regions_valid(s): return -2
+		if first:
+			state[1]=0
+			if tag==11 and not web_regions_put(edit dst:, edit pos:, s: b"const regionContinuation="): return -1
+		var temp: Arena[u8]=arena_new(0)
+		let size=web_regions_quote_space(length: s.len, available: dst.len)
+		if not web_regions_pad(edit buf: temp, size:, available: dst.len): return -1
+		let n=base_quote(s:, edit dst: temp.as_mut_slice())
+		if n<0: return -1
+		var lo: u32=0
+		var end=as_u32(n)
+		if not first: lo=1
+		if not last: end-=1
+		let used=web_escape_inline_script_part(raw: temp.as_slice().take(end).tail(lo), last: 1, edit state:, edit dst: dst.tail_mut(pos))
+		if used<0: return used
+		pos+=as_u32(used)
+		if tag==11 and last and not web_regions_put(edit dst:, edit pos:, s: b";"): return -1
+	else if tag>=7:
+		let marks=b"[{]}"
+		if not web_regions_put(edit dst:, edit pos:, s: marks.tail(tag-7).take(1)): return -1
+	else:
+		let rc=web_regions_atom(store: s, tag:, lo: as_u32(bits), hi: as_u32(bits>>32), edit dst:, edit pos:)
+		if rc<0: return rc
+	return as_i64(pos)
+
+// Scan one slot over all pages. Each page borrows up to 32 bytes of
+// lookahead. Only matches starting in its own width count. Keep both
+// the global non-overlap count and the first match after the last cut.
+fn web_regions_slot_page(s, marker: Slice[u8], offset: u64, width: u32, edit scan: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<width:
+		let hit=base_find(s:, needle: marker, start: i)
+		if hit<0 or hit>=as_i64(width): break
+		let at=offset+as_u64(hit)
+		if scan[1]==0:
+			scan[1]=at+as_u64(marker.len)
+		else if at>=scan[1]: return -3
+		if at>=scan[0] and scan[2]==0:
+			scan[2]=at+1
+			scan[3]=at+as_u64(marker.len)
+		i=as_u32(hit)+1
+	return 0
+
+// scan = [previous end, first end, split+1, next end, slot].
+// Return 0 after the last slot, a field index on success, or minus
+// the slot number for the public diagnostic.
+@export_abi
+pub fn web_regions_slots(s: Slice[u8], offset: u64, width: u32, present, redirects, hints, last: bool, edit scan: Slice[u64], edit field: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if scan.len<5 or width>s.len or offset>9223372036854775807: return -6
+	var id=scan[4]
+	if id==0: id=1
+	if id==6: return 0
+	var rc: i64=0
+	if id==1:
+		rc=web_regions_slot_page(s:, marker: b"/*region.data*/", offset:, width:, edit scan:)
+	else if id==2:
+		rc=web_regions_slot_page(s:, marker: b"/*region.source*/", offset:, width:, edit scan:)
+	else if id==3:
+		rc=web_regions_slot_page(s:, marker: b"/*region.kernel*/", offset:, width:, edit scan:)
+	else if id==4:
+		rc=web_regions_slot_page(s:, marker: b"/*region.redirects*/", offset:, width:, edit scan:)
+	else if id==5:
+		rc=web_regions_slot_page(s:, marker: b"/*region.hints*/", offset:, width:, edit scan:)
+	else: return -6
+	if rc<0: return -as_i64(id)
+	if not last: return 7
+	if scan[2]==0: return -as_i64(id)
+	var next: u64=6
+	if id==1 or (id==2 and redirects): next=3
+	if (id==1 and redirects and present) or (id==3 and not redirects and present): next=2
+	if id==3 and redirects: next=4
+	if id==4: next=5
+	scan[4]=next
+	if id==5 and hints:
+		var pos: u32=0
+		if not web_regions_put(edit dst: field, edit pos:, s: b",regionHints:hints"): return -6
+		return 5+as_i64(pos)
+	return as_i64(id)
+
+// Slot sentinels appear only in the frozen loader. Authored bytes
+// never participate in this search. A 4 marks a quoted kernel.
+@export_abi
+pub fn web_regions_skeleton(press, hints: bool, flags: u32, edit dst: Slice[u8], edit detail: Slice[u32]) -> i64:
+	facets fuel
+	var size: u32=0
+	if hints: size=1
+	let hint=b"\x03"
+	let n=web_regions_loader(kernel: b"~K~", manifest: b"\x02", hints: hint.take(size), capture: b"\x01", press:, flags:, edit dst:, edit detail:)
+	if n<0: return n
+	var pos: u32=0
+	var i: u32=0
+	while i<as_u32(n):
+		if dst[i]==34 and i+5<=as_u32(n) and dst.eq_at(i,b"\"~K~\""):
+			dst[pos]=4
+			i+=5
+		else:
+			dst[pos]=dst[i]
+			i+=1
+		pos+=1
+	return as_i64(pos)
+
+// Five ordered passes on caller templates. Phase 0 copies up to a
+// start marker. Phases 1 and 2 read the yes and no arms respectively.
+fn web_regions_option(s, open, close: Slice[u8], yes: bool, width: u32, last: bool, edit state: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var i: u32=0
+	var pos: u32=0
+	var phase=state[0]
+	while i<width:
+		let rest=s.tail(i)
+		if phase==0 and web_regions_begins(s: rest, prefix: open):
+			i+=open.len
+			phase=1
+		else if phase==1 and rest.eq_at(0,b"/*}else{*/"):
+			i+=10
+			phase=2
+		else if phase==2 and web_regions_begins(s: rest, prefix: close):
+			i+=close.len
+			phase=0
+		else:
+			if phase==0 or (phase==1)==yes:
+				if pos==dst.len: return -1
+				dst[pos]=s[i]
+				pos+=1
+			i+=1
+	if last and phase!=0: return -3
+	state[0]=phase
+	state[1]=i
+	return as_i64(pos)
+
+@export_abi
+pub fn web_regions_options(s: Slice[u8], pass, flags, width: u32, last: bool, edit state: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if state.len<2 or state[0]>2 or width>s.len or flags>31: return -3
+	if pass==0: return web_regions_option(s:, open: b"/*integrity{*/", close: b"/*}integrity*/", yes: (flags&16)!=0, width:, last:, edit state:, edit dst:)
+	if pass==1: return web_regions_option(s:, open: b"/*fallback{*/", close: b"/*}fallback*/", yes: (flags&1)!=0, width:, last:, edit state:, edit dst:)
+	if pass==2: return web_regions_option(s:, open: b"/*aliases{*/", close: b"/*}aliases*/", yes: (flags&2)!=0, width:, last:, edit state:, edit dst:)
+	if pass==3: return web_regions_option(s:, open: b"/*single{*/", close: b"/*}single*/", yes: (flags&4)!=0, width:, last:, edit state:, edit dst:)
+	if pass==4: return web_regions_option(s:, open: b"/*redirect{*/", close: b"/*}redirect*/", yes: (flags&8)!=0, width:, last:, edit state:, edit dst:)
+	return -3

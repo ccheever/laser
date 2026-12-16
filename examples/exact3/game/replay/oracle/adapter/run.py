@@ -1,6 +1,10 @@
 from pathlib import Path
 import os, shutil, subprocess, re
 def integrate(s,r,run,evidence,deps):
+    from codec_probe import limits
+    limits(s, run, r)
+    evidence['codec_limits'] = ['at_limit', 'over_limit', 'one_row',
+                                'before_magic', 'past_end', 'zero_rows', 'short_table']
     dest=s/'overlay'
     game=dest/'game'
     game.mkdir(parents=True)

@@ -6,9 +6,12 @@ impl MountedRegion {
         kept: bool,
         forest: bool,
         positions: bool,
+        position: RegionPosition,
     ) -> Result<port::Port, CoreFault> {
         let mut msg = [0; 10];
         msg[..3].copy_from_slice(&[kept as u64, forest as u64, positions as u64]);
+        msg[3] = u64::from(position.parent.slot) | (u64::from(position.parent.generation) << 32);
+        msg[4] = position.cut as u64;
         #[cfg(test)]
         if std::env::var("CP_REGION_FAULT").as_deref() == Ok("skip") {
             return Err(CoreFault::InvalidPlan);
@@ -87,5 +90,16 @@ impl MountedRegion {
             2 => nested.unwrap(),
             _ => panic!("missing instances"),
         }
+    }
+}
+
+impl port::Port {
+    pub(super) fn region_position(&self) -> Option<RegionPosition> {
+        let mut msg = [0; 10];
+        assert_eq!(self.call(217, &mut msg), 0);
+        (msg[0] != 0).then(|| RegionPosition {
+            parent: SlotId {slot: msg[1] as u32, generation: (msg[1] >> 32) as u32},
+            cut: usize::try_from(msg[2]).unwrap(),
+        })
     }
 }

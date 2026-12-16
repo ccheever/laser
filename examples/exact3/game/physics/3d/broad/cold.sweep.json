@@ -1,0 +1,27 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "broad/cold.lsrk",
+  "sha256": "8ae85ec0de780eb70b5f82fd7a97342deda2132f3e3ea2a3804092cbc6888312",
+  "command": [
+    "kmutate",
+    "broad/cold.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "python3 -B \"$P3_RUNNER\" \"$P3_SNAPSHOT\" broad/cold.lsrk",
+    "--max",
+    "150"
+  ],
+  "tried": 114,
+  "refused": 113,
+  "timed_out": 0,
+  "survivors": [
+    {
+      "line": "65",
+      "was": ">",
+      "became": ">="
+    }
+  ],
+  "snapshot": "P3_SNAPSHOT holds the unchanged group. The sweep root holds the named file. P3_RUNNER is oracle/sweep.py."
+}

@@ -2,4 +2,4 @@ seam	kind	rows waiting	lines waiting	state
 MotionStyleParse	object	contract/lower/src/dataset.rs	761	published
 MotionTimelineRow	map	motion/src/engine/timeline.rs	283	adopted
 MotionClockOrigin	storage	motion/src/engine/clock.rs	280	adopted
-MotionSlots	storage	contract/syntax/src/scope/motion.rs	156	published
+MotionSlots	storage	contract/syntax/src/scope/motion.rs	156	adopted

@@ -15,7 +15,8 @@ def prepare():
     projected=projected.replace('contract_syntax::Attr','TestAttr')
     with (src/'forma_contract.rs').open('a') as f:
         f.write('\n'+(here/'split_vectors.rs').read_text()+pre+projected+(here/'adapter/state_projection.rs').read_text()+(here/'state_vectors.rs').read_text()+(here/'adapter/declarations.rs').read_text()+(here/'selection_vectors.rs').read_text())
-    with (src/'forma_param_lines.rs').open('a') as f: f.write('\n'+(here/'param_vectors.rs').read_text())
+    import projection
+    with (src/'forma_param_lines.rs').open('a') as f: f.write('\n'+projection.module()+(here/'param_vectors.rs').read_text())
     p=src/'forma_ops.rs'
     p.write_text(p.read_text().replace('fn parse_ops(', 'fn stock_ops(')+'\n'+(here/'capture.rs').read_text()+(here/'extra.rs').read_text())
 def collect():

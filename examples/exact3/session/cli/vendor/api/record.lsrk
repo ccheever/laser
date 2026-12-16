@@ -1,0 +1,320 @@
+fn sa_input(s: Slice[u8], obj: u32, edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	if sa_is(s:, pos: obj, word: b"back"): return sa_put(edit dst:, at:, text: b"back")
+	let k=sa_first(s:, p: obj)
+	let v=sa_value(s:, key: k)
+	var n=at
+	if sa_is(s:, pos: k, word: b"studio"):
+		n=sa_put(edit dst:, at: n, text: b"studio\x20")
+		n=sa_raw(s:, p: v, edit dst:, at: n)
+		return n
+	if sa_is(s:, pos: k, word: b"open"):
+		n=sa_line(s:, obj: v, fmt: b"open {url}", edit dst:, at: n)
+		return n
+	if sa_is(s:, pos: k, word: b"press"):
+		n=sa_line(s:, obj: v, fmt: b"press {target}", edit dst:, at: n)
+		return n
+	if sa_is(s:, pos: k, word: b"type"):
+		n=sa_line(s:, obj: v, fmt: b"type {target} [text]", edit dst:, at: n)
+		return n
+	if sa_is(s:, pos: k, word: b"scroll"):
+		n=sa_line(s:, obj: v, fmt: b"scroll {target} to\x20", edit dst:, at: n)
+		let offset=sa_field(s:, obj: v, name: b"offset")
+		if sa_some(s:, p: offset): return sa_text(s:, p: offset, edit dst:, at: n)
+		n=sa_put(edit dst:, at: n, text: b"refused")
+		return n
+	if sa_is(s:, pos: k, word: b"clock"):
+		n=sa_put(edit dst:, at: n, text: b"clock +")
+		let by=sa_field(s:, obj: v, name: b"by_ms")
+		if sa_some(s:, p: by): return sa_text(s:, p: by, edit dst:, at: n)
+		n=sa_put(edit dst:, at: n, text: b"settle")
+		return n
+	if sa_is(s:, pos: k, word: b"deliver"):
+		n=sa_line(s:, obj: v, fmt: b"deliver {ticket} {reply}", edit dst:, at: n)
+		return n
+	if sa_is(s:, pos: k, word: b"edit"):
+		n=sa_line(s:, obj: v, fmt: b"edit {token}", edit dst:, at: n)
+		return n
+	if sa_is(s:, pos: k, word: b"style"):
+		if sa_some(s:, p: sa_field(s:, obj: v, name: b"value")):
+			n=sa_line(s:, obj: v, fmt: b"edit {target} {property} {value}", edit dst:, at: n)
+		else:
+			n=sa_line(s:, obj: v, fmt: b"remove {target} {property}", edit dst:, at: n)
+		return n
+	if sa_is(s:, pos: k, word: b"other"):
+		n=sa_line(s:, obj: v, fmt: b"{kind}", edit dst:, at: n)
+		return n
+	return SA_FAIL
+
+fn sa_handler(s: Slice[u8], obj: u32, edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	if obj>=s.len: return SA_FAIL
+	if s[obj]==34: return sa_text(s:, p: obj, edit dst:, at:)
+	let k=sa_first(s:, p: obj)
+	let v=sa_value(s:, key: k)
+	var n=at
+	if sa_is(s:, pos: k, word: b"action"):
+		n=sa_line(s:, obj: v, fmt: b"{name} at {at}", edit dst:, at: n)
+	else:
+		n=sa_line(s:, obj: v, fmt: b"lands {target} at {at}", edit dst:, at: n)
+	return n
+
+fn sa_commit(s: Slice[u8], obj: u32, edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	var n=at
+	if sa_is(s:, pos: obj, word: b"accepted"):
+		n=sa_put(edit dst:, at: n, text: b"commit accepted")
+		return n
+	let k=sa_first(s:, p: obj)
+	let v=sa_value(s:, key: k)
+	if sa_is(s:, pos: k, word: b"refused"):
+		n=sa_line(s:, obj: v, fmt: b"commit refused: {cause}; nothing changed", edit dst:, at: n)
+		return n
+	if sa_is(s:, pos: k, word: b"reply_refused"):
+		n=sa_line(s:, obj: v, fmt: b"reply refused as invalid: {cause}. Request settled as failed", edit dst:, at: n)
+		return n
+	n=sa_line(s:, obj: v, fmt: b"refused at the door: {verdict}; nothing ran", edit dst:, at: n)
+	return n
+
+fn sa_cited(s: Slice[u8], obj: u32, edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	var n=at
+	n=sa_line(s:, obj: obj, fmt: b"turn {turn} at {checkpoint}: input\x20", edit dst:, at: n)
+	n=sa_input(s:, obj: sa_field(s:, obj: obj, name: b"input"), edit dst:, at: n)
+	return n
+
+fn sa_recorded(s: Slice[u8], obj: u32, edit row: Slice[u8], edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	var n=at
+	let cause=sa_field(s:, obj: obj, name: b"input")
+	let k=sa_first(s:, p: cause)
+	let edited=sa_is(s:, pos: k, word: b"edit") or sa_is(s:, pos: k, word: b"style") or sa_is(s:, pos: k, word: b"studio")
+	if edited:
+		n=sa_line(s:, obj: obj, fmt: b"edit at {checkpoint}\n  input\x20", edit dst:, at: n)
+	else:
+		n=sa_line(s:, obj: obj, fmt: b"turn {turn} at {checkpoint}\n  input\x20", edit dst:, at: n)
+	n=sa_input(s:, obj: cause, edit dst:, at: n)
+	if not edited:
+		n=sa_put(edit dst:, at: n, text: b"\n  handler\x20")
+		n=sa_handler(s:, obj: sa_field(s:, obj: obj, name: b"handler"), edit dst:, at: n)
+		let arrival=sa_field(s:, obj: obj, name: b"arrival")
+		if sa_some(s:, p: arrival):
+			n=sa_put(edit dst:, at: n, text: b"\n  arrival\x20")
+			var number=arrival
+			if s[number]==123: number=sa_field(s:, obj: arrival, name: b"ingress_ms")
+			if number>=s.len or n>dst.len: return SA_FAIL
+			var bits: FixedArray[u64, 1]=fixed_new()
+			let end=sa_end(s:, pos: number)
+			if base_float(s: s.tail(number).take(end-number), single: false, edit dst: bits.as_mut_slice())!=0: return SA_FAIL
+			let count=base_display(bits: bits[0], single: false, json: false, edit dst: dst.tail_mut(n))
+			if count<0: return SA_FAIL
+			n+=as_u32(count)
+			n=sa_put(edit dst:, at: n, text: b" ms")
+		var p=sa_first(s:, p: sa_field(s:, obj: obj, name: b"writes"))
+		while p<s.len:
+			n=sa_line(s:, obj: p, fmt: b"\n  write {path} {old} -> {new} at {at}", edit dst:, at: n)
+			p=sa_next_item(s:, p:)
+		p=sa_first(s:, p: sa_field(s:, obj: obj, name: b"issued"))
+		while p<s.len:
+			n=sa_line(s:, obj: p, fmt: b"\n  issued {ticket} {method} {url} for {target}", edit dst:, at: n)
+			p=sa_next_item(s:, p:)
+		p=sa_first(s:, p: sa_field(s:, obj: obj, name: b"cancelled"))
+		while p<s.len and n<=dst.len:
+			n=sa_put(edit dst:, at: n, text: b"\n  cancelled\x20")
+			n=sa_text(s:, p: p, edit dst:, at: n)
+			p=sa_next_item(s:, p:)
+		if sa_some(s:, p: sa_field(s:, obj: obj, name: b"completed")):
+			n=sa_line(s:, obj: obj, fmt: b"\n  completed {completed}", edit dst:, at: n)
+		for side in 0..<2:
+			var mounts=sa_field(s:, obj: obj, name: b"mounted")
+			if side==1: mounts=sa_field(s:, obj: obj, name: b"unmounted")
+			p=sa_first(s:, p: mounts)
+			if p<s.len:
+				if side==0:
+					n=sa_put(edit dst:, at: n, text: b"\n  mounted\x20")
+				else:
+					n=sa_put(edit dst:, at: n, text: b"\n  unmounted\x20")
+				while p<s.len:
+					n=sa_mount(s:, obj: p, edit row:, edit dst:, at: n)
+					p=sa_next_item(s:, p:)
+					if p<s.len:
+						n=sa_put(edit dst:, at: n, text: b";\x20")
+		n=sa_put(edit dst:, at: n, text: b"\n\x20\x20")
+		n=sa_commit(s:, obj: sa_field(s:, obj: obj, name: b"commit"), edit dst:, at: n)
+	n=sa_line(s:, obj: obj, fmt: b"\n  url {url}\n", edit dst:, at: n)
+	let rev=sa_field(s:, obj: obj, name: b"revisions")
+	n=sa_line(s:, obj: rev, fmt: b"  revisions engine {engine} applied absent presented {presented}\n", edit dst:, at: n)
+	return n
+
+fn sa_stated(s: Slice[u8], obj: u32, indent: Slice[u8], edit dst: Slice[u8], at: u32) -> u32:
+	facets no_gc, fuel
+	var n=sa_put(edit dst:, at:, text: indent)
+	n=sa_line(s:, obj: obj, fmt: b"state {path}\n", edit dst:, at: n)
+	n=sa_put(edit dst:, at: n, text: indent)
+	let pair=sa_field(s:, obj: obj, name: b"written")
+	if sa_some(s:, p: pair):
+		let by=sa_first(s:, p: pair)
+		let w=sa_next_item(s:, p: by)
+		n=sa_put(edit dst:, at: n, text: b"  written by\x20")
+		n=sa_cited(s:, obj: by, edit dst:, at: n)
+		n=sa_put(edit dst:, at: n, text: b"\n")
+		n=sa_put(edit dst:, at: n, text: indent)
+		n=sa_line(s:, obj: w, fmt: b"  {old} -> {new} at {at}\n", edit dst:, at: n)
+	else:
+		n=sa_line(s:, obj: obj, fmt: b"  not written since launch: {launched}\n", edit dst:, at: n)
+	var p=sa_first(s:, p: sa_field(s:, obj: obj, name: b"earlier"))
+	while p<s.len:
+		n=sa_put(edit dst:, at: n, text: indent)
+		n=sa_put(edit dst:, at: n, text: b"  earlier\x20")
+		n=sa_cited(s:, obj: p, edit dst:, at: n)
+		n=sa_put(edit dst:, at: n, text: b"\n")
+		p=sa_next_item(s:, p:)
+	n=sa_put(edit dst:, at: n, text: indent)
+	n=sa_line(s:, obj: obj, fmt: b"  declared at {declared}\n", edit dst:, at: n)
+	return n
+
+fn sa_why(s: Slice[u8], root: u32, edit row: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let k=sa_first(s:, p: root)
+	let obj=sa_value(s:, key: k)
+	var n: u32=0
+	if sa_is(s:, pos: k, word: b"build"): return sa_build(s:, obj:, edit row:, edit dst:)
+	if sa_is(s:, pos: k, word: b"state"): return sa_stated(s:, obj:, indent: b"", edit dst:, at: 0)
+	if sa_is(s:, pos: k, word: b"provenance_expired"):
+		n=sa_line(s:, obj: obj, fmt: b"request {ticket}", edit dst:, at: n)
+		if sa_some(s:, p: sa_field(s:, obj: obj, name: b"generation")):
+			n=sa_line(s:, obj: obj, fmt: b"@{generation}", edit dst:, at: n)
+		let flag=sa_field(s:, obj: obj, name: b"uncertain")
+		if flag<s.len and s[flag]==116:
+			n=sa_line(s:, obj: obj, fmt: b": provenance unavailable under the {cap_bytes} byte bounded-retention cap (may have rotated out, or never existed); stale capability refusal remains enforced\n", edit dst:, at: n)
+		else:
+			n=sa_line(s:, obj: obj, fmt: b": provenance expired under the {cap_bytes} byte bounded-retention cap (exceeded segment limit); stale capability refusal remains enforced\n", edit dst:, at: n)
+		return n
+	if sa_is(s:, pos: k, word: b"request"):
+		n=sa_line(s:, obj: obj, fmt: b"request {ticket}\n  issued by\x20", edit dst:, at: n)
+		n=sa_cited(s:, obj: sa_field(s:, obj: obj, name: b"issued"), edit dst:, at: n)
+		n=sa_put(edit dst:, at: n, text: b"\n  handler\x20")
+		n=sa_handler(s:, obj: sa_field(s:, obj: obj, name: b"handler"), edit dst:, at: n)
+		n=sa_line(s:, obj: obj, fmt: b"; asked from {from}\n", edit dst:, at: n)
+		let settled=sa_field(s:, obj: obj, name: b"settled")
+		if not sa_some(s:, p: settled):
+			n=sa_put(edit dst:, at: n, text: b"  outstanding\n")
+			return n
+		let by=sa_field(s:, obj: settled, name: b"by")
+		let how=sa_field(s:, obj: settled, name: b"how")
+		let cause=sa_field(s:, obj: by, name: b"input")
+		let other=sa_field(s:, obj: cause, name: b"other")
+		if sa_is(s:, pos: how, word: b"cancelled") and sa_is(s:, pos: sa_field(s:, obj: other, name: b"kind"), word: b"restore"):
+			n=sa_line(s:, obj: by, fmt: b"  restore to {checkpoint}\x20", edit dst:, at: n)
+			n=sa_line(s:, obj: settled, fmt: b"{because}\n", edit dst:, at: n)
+			return n
+		if sa_is(s:, pos: how, word: b"refused_at_door"):
+			n=sa_put(edit dst:, at: n, text: b"  refused at the door by\x20")
+		else:
+			n=sa_line(s:, obj: settled, fmt: b"  {how} by\x20", edit dst:, at: n)
+		n=sa_cited(s:, obj: by, edit dst:, at: n)
+		n=sa_line(s:, obj: settled, fmt: b"; {because}\n", edit dst:, at: n)
+		return n
+	if sa_is(s:, pos: k, word: b"node"):
+		let subject=sa_field(s:, obj: obj, name: b"subject")
+		if sa_matches(s:, pos: subject, word: b"node ", prefix: true):
+			n=sa_line(s:, obj: obj, fmt: b"{subject} (", edit dst:, at: n)
+		else:
+			n=sa_line(s:, obj: obj, fmt: b"node {subject} (node {node},\x20", edit dst:, at: n)
+		n=sa_mount(s:, obj: sa_field(s:, obj: obj, name: b"mount"), edit row:, edit dst:, at: n)
+		n=sa_line(s:, obj: obj, fmt: b")\n  declared at {declared}\n", edit dst:, at: n)
+		let by=sa_field(s:, obj: obj, name: b"mounted")
+		let turn=sa_field(s:, obj: by, name: b"turn")
+		let handler=sa_field(s:, obj: obj, name: b"handler")
+		if turn<s.len and s[turn]==48:
+			n=sa_put(edit dst:, at: n, text: b"  there since launch:\x20")
+			n=sa_cited(s:, obj: by, edit dst:, at: n)
+		else:
+			if sa_some(s:, p: by) and sa_some(s:, p: handler):
+				n=sa_put(edit dst:, at: n, text: b"  mounted by\x20")
+				n=sa_cited(s:, obj: by, edit dst:, at: n)
+				n=sa_put(edit dst:, at: n, text: b"; handler\x20")
+				n=sa_handler(s:, obj: handler, edit dst:, at: n)
+			else:
+				n=sa_put(edit dst:, at: n, text: b"  mounted by absent")
+		n=sa_put(edit dst:, at: n, text: b"\n")
+		if sa_some(s:, p: sa_field(s:, obj: obj, name: b"abandoned_request")):
+			n=sa_line(s:, obj: obj, fmt: b"  an abandoned request has this spelling. Ask \x60why {abandoned_request}\x60\n", edit dst:, at: n)
+		return n
+	if sa_is(s:, pos: k, word: b"absent"):
+		n=sa_line(s:, obj: obj, fmt: b"absent {subject}\n", edit dst:, at: n)
+		var d=sa_first(s:, p: sa_field(s:, obj: obj, name: b"declarations"))
+		while d<s.len:
+			n=sa_line(s:, obj: d, fmt: b"  declared at {declared}\n", edit dst:, at: n)
+			if sa_some(s:, p: sa_field(s:, obj: d, name: b"use_id")):
+				n=sa_line(s:, obj: d, fmt: b"  use {use_id}", edit dst:, at: n)
+				let caller=sa_field(s:, obj: d, name: b"caller")
+				if sa_some(s:, p: caller):
+					n=sa_line(s:, obj: caller, fmt: b" at {file} bytes {start}\xe2\x80\x93{end}", edit dst:, at: n)
+				n=sa_put(edit dst:, at: n, text: b"\n")
+			if not sa_some(s:, p: sa_field(s:, obj: d, name: b"kind")):
+				n=sa_put(edit dst:, at: n, text: b"  excluded by absent: every region on its path is shown\n")
+			else:
+				n=sa_line(s:, obj: d, fmt: b"  excluded by the {kind} at {at}, {now} now\n", edit dst:, at: n)
+				var p=sa_first(s:, p: sa_field(s:, obj: d, name: b"reads"))
+				while p<s.len:
+					n=sa_stated(s:, obj: p, indent: b"\x20\x20\x20\x20", edit dst:, at: n)
+					p=sa_next_item(s:, p:)
+			d=sa_next_item(s:, p: d)
+		return n
+	return SA_FAIL
+
+@export_abi
+pub fn sa_render(kind: u32, s: Slice[u8], edit row: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	// Only Recorded and Why pack variable-length rows. Allocate inside
+	// the call unless the caller has supplied reusable working storage.
+	if row.len==0 and (kind==4 or kind==6):
+		let size=sa_row_size(length: s.len)
+		var bytes: Arena[u8]=arena_new(0)
+		for i in 0..<size:
+			if not bytes.push(0): return -3
+		return sa_render_into(kind:, s:, edit row: bytes.as_mut_slice(), edit dst:)
+	return sa_render_into(kind:, s:, edit row:, edit dst:)
+
+fn sa_row_size(length: u32) -> u32:
+	if length>1431655743: return 4294967295
+	return length*3+64
+
+fn sa_render_into(kind: u32, s: Slice[u8], edit row: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not base_accept(s): return -2
+	let obj=base_space(s:, start: 0)
+	var n: u32=0
+	if kind==0:
+		n=sa_input(s:, obj: obj, edit dst:, at: n)
+	if kind==1:
+		n=sa_handler(s:, obj: obj, edit dst:, at: n)
+	if kind==2:
+		n=sa_line(s:, obj: obj, fmt: b"{path} {old} -> {new} at {at}", edit dst:, at: n)
+	if kind==3:
+		n=sa_commit(s:, obj: obj, edit dst:, at: n)
+	if kind==4:
+		n=sa_recorded(s:, obj: obj, edit row:, edit dst:, at: n)
+	if kind==5:
+		n=sa_cited(s:, obj: obj, edit dst:, at: n)
+	if kind==6: n=sa_why(s:, root: obj, edit row:, edit dst:)
+	if kind>6: return -2
+	if n==SA_FAIL: return -1
+	return as_i64(n)
+
+@export_abi
+pub fn sa_cite(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if not base_accept(s): return -2
+	let obj=base_space(s:, start: 0)
+	var n: u32=0
+	n=sa_put(edit dst:, at: n, text: b"{\x22turn\x22:")
+	n=sa_raw(s:, p: sa_field(s:, obj: obj, name: b"turn"), edit dst:, at: n)
+	n=sa_put(edit dst:, at: n, text: b",\x22checkpoint\x22:")
+	n=sa_raw(s:, p: sa_field(s:, obj: obj, name: b"checkpoint"), edit dst:, at: n)
+	n=sa_put(edit dst:, at: n, text: b",\x22input\x22:")
+	n=sa_raw(s:, p: sa_field(s:, obj: obj, name: b"input"), edit dst:, at: n)
+	n=sa_put(edit dst:, at: n, text: b"}")
+	if n==SA_FAIL: return -1
+	return as_i64(n)

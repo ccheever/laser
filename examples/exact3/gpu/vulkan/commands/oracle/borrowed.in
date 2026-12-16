@@ -22,19 +22,18 @@ impl VulkanDevice{
     }
     fn reap(&mut self)->Result<(),vk::Result>{
         self.events.borrow_mut().push(5);
-        if self.fault==5{return Err(vk::Result::TIMEOUT);}
+        if self.fault==5{return Err(vk::Result::from_raw(self.serial as i32));}
         if self.fault==0{self.flight.pop();}
         Ok(())
     }
 }
 include!("borrowed_body.rs");
-fn check(mut q:[u64;68],events:&[u64],failure:&str){
+fn check(mut q:[u64;96],events:&[u64],failure:&str){
     let mut out=q;
     let code=if let Some(&next)=events.first(){out[9]=next;1}
     else if failure.is_empty(){0}else{
         let text=match failure{
             "wait"|"run"|"surface"=>"",
-            "retire Vulkan image views: TIMEOUT"=>"retire Vulkan image views: ",
             s=>s
         };
         out[10]=text.len() as u64;
@@ -52,7 +51,7 @@ fn submissions(){
             let mut d=VulkanDevice{serial:1<<40,flight:vec![],events:Default::default(),fault};
             let mut f=source();
             if missing{f.commands.pop();}
-            let mut q=[0u64;68];
+            let mut q=[0u64;96];
             q[..8].copy_from_slice(&[0,image,fmt,width,height,missing as u64,d.serial,d.serial]);
             // SAFETY: local test sink accepts only inert integer tokens.
             let error=unsafe{d.submit_to_image(SubmissionId(1),&f,vk::Image::from_raw(image),vk::Format::from_raw(fmt as i32),Size{width:width as u32,height:height as u32})}.err().unwrap_or_default();
@@ -69,17 +68,72 @@ fn submissions(){
 fn retirement(){
     for fault in [0,4,5,6] {
         for n in 0..=3 {
-            let mut d=VulkanDevice{serial:0,flight:vec![();n],events:Default::default(),fault};
+            let mut d=VulkanDevice{serial:2,flight:vec![();n],events:Default::default(),fault};
             let error=d.drain_images().err().unwrap_or_default();
-            let mut q=[0u64;68];
+            let mut q=[0u64;96];
             q[0]=3;q[7]=n as u64;
             let events=d.events.into_inner();
             check(q,&events,&error);
             for (i,&e) in events.iter().enumerate(){
                 q[0]=e;q[6]=q[7];q[8]=(fault as u64==e) as u64;
+                if e==5 && fault==5{q[1]=2;}
                 if e==5 && fault==0 {q[7]-=1;}
                 check(q,&events[i+1..],&error);
             }
         }
+    }
+}
+
+fn message(value:i32){
+    let mut d=VulkanDevice{serial:value as u32 as u64,flight:vec![()],events:Default::default(),fault:5};
+    let text=d.drain_images().unwrap_err();
+    let mut q=[0u64;96];
+    q[0]=5;q[1]=d.serial;q[6]=1;q[7]=1;q[8]=1;
+    check(q,&[],&text);
+}
+#[test]
+fn messages(){
+    for raw in [0,1,2,3,4,5,-1,-2,-3,-4,-5,-6,-7,-8,-9,-10,-11,-12,-13,-1000000000,-1000000001,1000001003,-1000001004,-1000003001,-1000011001,-1000012000,-1000023000,-1000023001,-1000023002,-1000023003,-1000023004,-1000023005,-1000158000,-1000174001,-1000255000,1000268000,1000268001,1000268002,1000268003,-1000299000,-1000338000,1000482000,-1000069000,-1000072003,-1000161000,-1000257000,1000297000,i32::MAX,i32::MIN,7,-14,99,-100]{message(raw)}
+}
+
+fn target(bits:u64,only:bool){
+    let mut frame=source();
+    frame.commands.pop();
+    let mut q=[0u64;96];
+    q[..7].copy_from_slice(&[if only{7}else{0},bits|1,43,2,2,2,1]);
+    for i in 0..((bits>>8)%9){
+        match (bits>>(12+i*2))&3{
+            0=>frame.commands.push(Command::Present{target:PresentTarget::SharedTexture(Handle::new(0,1))}),
+            1=>frame.commands.push(Command::Present{target:PresentTarget::Surface{surface:SurfaceId(0),texture:Handle::new(0,1)}}),
+            _=>frame.commands.push(Command::EndComputePass),
+        }
+    }
+    for (i,c) in frame.commands.iter().enumerate(){
+        let at=11+i*3;
+        let row=match c{
+            Command::Present{target:PresentTarget::SharedTexture(_)}=>[25,1,0],
+            Command::Present{..}=>[25,0,0],
+            Command::CreateTexture(_,d)=>[1,d.usage.0 as u64,0],
+            Command::WriteTexture(..)=>[11,0,0],
+            _=>[37,0,0],
+        };
+        q[at..at+3].copy_from_slice(&row);
+        q[5]+=1;
+    }
+    if only{
+        let error=check_presentation(&frame).err().unwrap_or_default();
+        check(q,&[],&error);
+    }else{
+        let mut d=VulkanDevice{serial:1,flight:vec![],events:Default::default(),fault:0};
+        // SAFETY: this test device consumes inert handles.
+        let error=unsafe{d.submit_to_image(SubmissionId(1),&frame,vk::Image::from_raw(q[1]),vk::Format::R8G8B8A8_SRGB,Size{width:2,height:2})}.err().unwrap_or_default();
+        check(q,&d.events.into_inner(),&error);
+    }
+}
+#[test]
+fn targets(){
+    for v in [0,256,512,4352,8448,8704,33280,33792]{
+        target(v,false);
+        target(v,true);
     }
 }

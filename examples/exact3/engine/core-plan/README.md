@@ -192,9 +192,9 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 5,216 lines and the index Rust adapter has 624. The
-session oracle has 18,051 lines and its adapter has 4,838 lines of Rust
-and 2,227 lines of Python. The unchanged regions fixture adds 134 lines
+root oracle has 5,249 lines and the index Rust adapter has 624. The
+session oracle has 21,956 lines and its adapter has 5,924 lines of Rust
+and 2,186 lines of Python. The unchanged regions fixture adds 134 lines
 of Rust and 10 lines of Python. The unchanged route table adapter adds
 171 Rust lines. The upstream host view is 72 Rust lines. The
 session receipt bridge adds 49 Rust lines and the compiler
@@ -928,9 +928,9 @@ earn no source coverage.
 | `Session::set_split_geometry` | `CpSession.send` 210 through 214 and `cp_table_panes` | session |
 | `Session::set_covered_headers` | `cp_session_layout_step` | session |
 | `Session::close_modal` | `CpSession.send` 7 | session |
-| `Session::observed_views` | `cp_session_observed_views` | session |
-| `Session::target` | `cp_session_target` | session |
-| `Session::for_each_test_identifier` | `cp_session_for_each_test_identifier` | session |
+| `Session::observed_views` | `CpSession.send` 217 with the core names provider | session |
+| `Session::target` | `CpSession.send` 217 with the core names provider | session |
+| `Session::for_each_test_identifier` | `CpSession.send` 217 with the core names provider | session |
 | `Session::handler` | `cp_session_handler` | session |
 | `Session::handler_row` | `cp_session_site mode 3 and cp_session_handler` | session |
 | `Session::node_site` | `cp_session_site mode 0` | session |

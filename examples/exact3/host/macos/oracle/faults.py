@@ -77,6 +77,17 @@ def exercised(work,tree,env,log):
     # A skipped marker alone is insufficient. Requiring the first successful run's ABI entries makes a subsequent
     # uninstrumented fallback fail even if it produces matching Rust bytes.
     missing+=missing_returns(by_op,sys.platform)
+    # Separate libtest witnesses for the two users of this ABI. The launch
+    # case never traverses the Swift cache and vice versa.
+    sites={}
+    for site,case in [
+        ('sources','seeded_launch_requires_declared_local_sources_and_preserves_order'),
+        ('cache','llp_1258_002_dev_host_hardening_and_release_dsym_contracts_hold'),
+    ]:
+        if case in runners or site=='sources' or sys.platform=='darwin':
+            sites[site]=case
+            if case not in by_op['mac_launch_order']:
+                missing.append(site+' did not call mac_launch_order')
     # A caller that invokes K only for the trace and substitutes its own
     # answer ignores a poisoned return. Run the same witness after the real
     # checked call, including every mutable loan in the returned payload.
@@ -97,7 +108,7 @@ def exercised(work,tree,env,log):
                     and f'{name}\t{op}' in marks and f'{name}\tdiscarded_{op}' in marks)
         if caught:discarded.append(op)
         else:missing.append('discarded '+op)
-    return dict(entries=answer,missing=missing,supplemental_assertions=probes,discarded_returns=sorted(discarded))
+    return dict(entries=answer,missing=missing,order_sites=sites,supplemental_assertions=probes,discarded_returns=sorted(discarded))
 
 
 def missing_returns(observed,platform):
@@ -112,7 +123,8 @@ def instrument_abi(source, order_only=False):
         name=m['name']
         if order_only:
             if name!='mac_launch_order': return m[0]
-            return m['header']+m['body']+'\n    crate::adapter::note("mac_launch_order");'+m['result']
+            challenge='\n    let (left,right)=if std::env::var_os("MAC_REVERSE_ORDER").is_some(){(right,left)}else{(left,right)};'
+            return m['header']+challenge+m['body']+'\n    crate::adapter::note("mac_launch_order");'+m['result']
         clear=''.join(arg+'.fill(Default::default());' for arg in re.findall(r'(\w+): &mut \[',m['header']))
         poison=f'\n    if crate::adapter::discarded("{name}") {{{clear}return Ok(Default::default());}}'
         return (m['header']+f'\n    if crate::adapter::skipped("{name}") {{return Ok(Default::default());}}'

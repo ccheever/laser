@@ -44,8 +44,13 @@ compile_oracle diff -C link-arg="$O/math.o"
 ./diff | tee differential.log
 compile_oracle generated -C link-arg="$O/math.o"
 ./generated | tee generated.log
+compile_oracle edges -C link-arg="$O/math.o"
+./edges | tee edges.log
+cmp assembly-bytes.lsrk "$here/oracle/assembly-bytes.lsrk"
+bash "$here/oracle/assembly.sh" fast "$O" | tee assembly-wasm.json
+bash "$here/oracle/assembly.sh" native "$O"
 node "$here/oracle/wasm.mjs" | tee wasm.log
-python3 "$here/oracle/mutate.py" | tee mutations.log
+python3 "$here/oracle/sweeps.py" | tee mutations.log
 bash "$here/oracle/exhaustive.sh" | tee exhaustive.log
 bash "$here/oracle/adapter/run.sh" 2>&1 | tee integrated.log
 if [[ -n ${KPORT:-} && -f "$KPORT/compiler-pin" ]]; then

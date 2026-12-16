@@ -1,0 +1,77 @@
+pub fn test_web_windows_boundary_requests() -> bool:
+	facets fuel
+	var requests: FixedArray[u32,2]=fixed_new()
+	var table: FixedArray[u32,4]=fixed_new()
+	table[2]=2
+	table[1]=2
+	if web_height_schedule(table: table.as_slice(),edit requests: requests.as_mut_slice())!=1 or requests[0]!=1: return false
+	if web_height_schedule(table: table.as_slice(),edit requests: requests.as_mut_slice().tail_mut(1))!= -1: return false
+	if web_height_schedule(table: table.as_slice().take(3),edit requests: requests.as_mut_slice())!= -2: return false
+	table[1]=3
+	if web_height_schedule(table: table.as_slice(),edit requests: requests.as_mut_slice())!= -2: return false
+	table[1]=0
+	table[0]=2
+	if web_height_schedule(table: table.as_slice(),edit requests: requests.as_mut_slice())!= -2: return false
+	var nodes: FixedArray[u32,6]=fixed_new()
+	if web_height_resolve(edit nodes: nodes.as_mut_slice().tail_mut(1),ranks: table.as_slice(),edit table: requests.as_mut_slice())!= -3: return false
+	nodes[1]=1
+	nodes[2]=2
+	if web_height_resolve(edit nodes: nodes.as_mut_slice(),ranks: table.as_slice(),edit table: requests.as_mut_slice())!= -3: return false
+	nodes[1]=5
+	return web_height_resolve(edit nodes: nodes.as_mut_slice(),ranks: table.as_slice(),edit table: requests.as_mut_slice())== -3
+
+pub fn test_web_windows_boundary_words() -> bool:
+	facets fuel
+	var order: FixedArray[u32,2]=fixed_new()
+	var ranks: FixedArray[u32,2]=fixed_new()
+	var spans: FixedArray[WebWindowsWord,2]=fixed_new()
+	spans[0]=WebWindowsWord(start: 0,size: 1)
+	spans[1]=WebWindowsWord(start: 1,size: 0)
+	if web_height_words(text: b"a",words: spans.as_slice(),edit order: order.as_mut_slice(),edit ranks: ranks.as_mut_slice())!=2: return false
+	if web_height_words(text: b"a",words: spans.as_slice(),edit order: order.as_mut_slice().tail_mut(1),edit ranks: ranks.as_mut_slice())!= -1: return false
+	if web_height_words(text: b"a",words: spans.as_slice(),edit order: order.as_mut_slice(),edit ranks: ranks.as_mut_slice().tail_mut(1))!= -1: return false
+	spans[1].start=2
+	if web_height_words(text: b"a",words: spans.as_slice(),edit order: order.as_mut_slice(),edit ranks: ranks.as_mut_slice())!= -2: return false
+	var targets: FixedArray[WebWindowsTarget,1]=fixed_new()
+	var rows: FixedArray[f64,1]=fixed_new()
+	if not web_height_target(edit targets: targets.as_mut_slice(),slot: 1,site: 0,first: 0,end: 2): return false
+	if web_height_find_choice(targets: targets.as_slice(),rows: rows.as_slice(),spans: spans.as_slice(),value: rows.as_slice().take(0))!= -2: return false
+	spans[1].start=1
+	if web_height_find_choice(targets: targets.as_slice(),rows: rows.as_slice(),spans: spans.as_slice(),value: rows.as_slice().take(0))!=2: return false
+	targets[0].first=2
+	targets[0].count=0
+	if web_height_find_choice(targets: targets.as_slice(),rows: rows.as_slice(),spans: spans.as_slice(),value: rows.as_slice())!=0: return false
+	targets[0].first=3
+	return web_height_find_choice(targets: targets.as_slice(),rows: rows.as_slice(),spans: spans.as_slice(),value: rows.as_slice())== -2
+
+pub fn test_web_windows_boundary_order() -> bool:
+	facets fuel
+	if web_windows_rank_fits(0xffffffff) or not web_windows_rank_fits(0xfffffffe): return false
+	var indexes: FixedArray[u32,5]=fixed_new()
+	var ranks: FixedArray[u32,5]=fixed_new()
+	var spans: FixedArray[WebWindowsWord,5]=fixed_new()
+	for i in 0..<5: spans[i]=WebWindowsWord(start: i,size: 1)
+	if web_height_words(text: b"edcba",words: spans.as_slice(),edit order: indexes.as_mut_slice(),edit ranks: ranks.as_mut_slice())!=5: return false
+	for i in 0..<5:
+		if indexes[i]!=4-i or ranks[i]!=5-i: return false
+	var nodes: FixedArray[u32,6]=fixed_new()
+	var table: FixedArray[u32,2]=fixed_new()
+	nodes[1]=5
+	if web_height_resolve(edit nodes: nodes.as_mut_slice(),ranks: ranks.as_slice(),edit table: table.as_mut_slice())!=0: return false
+	return nodes[1]==1
+
+pub fn test_web_windows_boundary_dynamic() -> bool:
+	facets fuel
+	var targets: FixedArray[WebWindowsTarget,2]=fixed_new()
+	var spans: FixedArray[WebWindowsWord,4]=fixed_new()
+	var rows: FixedArray[f64,4]=fixed_new()
+	for i in 0..<4: spans[i]=WebWindowsWord(start: i,size: 1)
+	if web_height_target(edit targets: targets.as_mut_slice(),slot: 0,site: 0,first: 0,end: 0): return false
+	if web_height_target(edit targets: targets.as_mut_slice(),slot: 3,site: 0,first: 0,end: 0): return false
+	if web_height_target(edit targets: targets.as_mut_slice(),slot: 1,site: 0,first: 2,end: 1): return false
+	if not web_height_target(edit targets: targets.as_mut_slice(),slot: 1,site: 0,first: 0,end: 2): return false
+	if not web_height_target(edit targets: targets.as_mut_slice(),slot: 2,site: 1,first: 2,end: 4): return false
+	rows[2]=1.0
+	if web_height_find_choice(targets: targets.as_slice(),rows: rows.as_slice(),spans: spans.as_slice(),value: rows.as_slice().tail(2).take(1))!=3: return false
+	spans[2].start=5
+	return web_height_find_choice(targets: targets.as_slice(),rows: rows.as_slice(),spans: spans.as_slice(),value: rows.as_slice().tail(2).take(1))== -2

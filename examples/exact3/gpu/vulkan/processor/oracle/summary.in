@@ -1,0 +1,32 @@
+// Harvest raw bits before decimal formatting. Also compare the final row
+// against the original summary to check the column choices and precision.
+fn reference_summary(blocks: &[Block]) -> [u64;31] {
+    let mut answer = [0;31];
+    let columns: [fn(&Block)->Option<f64>;8] = [
+        |b| Some(b.times[0]), |b| Some(b.original_busy()), |b| Some(b.drained),
+        |b| b.capacity, |b| b.mhz, Block::original_estimate,
+        |b| b.millions(1), |b| b.millions(0),
+    ];
+    for (j,column) in columns.into_iter().enumerate() {
+        let Some(values) = blocks.iter().map(column).collect::<Option<Vec<_>>>() else {continue};
+        if values.is_empty() {continue}
+        let values = spread(values.into_iter());
+        answer[0] |= 1<<j;
+        for (k,v) in values.into_iter().enumerate() {
+            answer[1+j*3+k] = if v.is_nan() {f64::NAN} else {v}.to_bits();
+        }
+    }
+    if let Some(pairs) = blocks.iter().map(|b| b.threads).collect::<Option<Vec<_>>>() {
+        if !pairs.is_empty() {
+            answer[0] |= 1<<8;
+            answer[25] = u64::from(*pairs.iter().flatten().min().unwrap());
+            answer[26] = u64::from(*pairs.iter().flatten().max().unwrap());
+        }
+    }
+    for j in 0..2 {
+        let Some(pairs) = blocks.iter().map(|b| b.spent[j]).collect::<Option<Vec<_>>>() else {continue};
+        answer[0] |= 1<<(9+j);
+        for k in 0..2 {answer[27+2*j+k]=pairs.iter().map(|v|v[k]).sum()}
+    }
+    answer
+}

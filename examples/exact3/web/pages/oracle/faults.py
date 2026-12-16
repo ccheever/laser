@@ -74,6 +74,7 @@ def check(text, tests, work, laser, run):
     original=bodies(tests)
     changes={}
     batch=[text]
+    bypass=[text]
     for line in seeds.strip().splitlines():
         name,case,before,after=line.split()
         if not name.startswith('web_'): name='web_pages_'+name
@@ -83,6 +84,12 @@ def check(text, tests, work, laser, run):
         assert name not in changes
         mutant='fault_'+name
         changes[name]=[case,before,after]
+        stub='skip_'+name
+        signature=prod[name].splitlines()[0]
+        value='false' if signature.endswith('bool:') else '0'
+        skip_case='test_web_pages_keep_activation' if name=='web_pages_split' else case
+        bypass.extend(['fn '+stub+signature+'\n\treturn '+value+'\n',
+                       'pub fn test_'+stub+original[skip_case].replace(name+'(',stub+'(')])
         batch.append('fn '+mutant+prod[name].replace(before,after,1))
         batch.append('pub fn test_'+mutant+original[case].replace(name+'(',mutant+'('))
     assert changes.keys()==prod.keys(),changes.keys()^prod.keys()
@@ -90,7 +97,12 @@ def check(text, tests, work, laser, run):
     program.write_text('\n'.join(batch))
     results=json.loads(run(laser,'test',program,'--json',fail=True))
     assert results['failed']==len(changes) and not results['passed'],results
-    return dict(refused=results['failed'],arms=results['arms'],changes=changes)
+    program=work/'default_returns.lsrk'
+    program.write_text('\n'.join(bypass))
+    skipped=json.loads(run(laser,'test',program,'--json',fail=True))
+    assert skipped['failed']==len(changes) and not skipped['passed'],skipped['failures'][:4]
+    return dict(refused=results['failed'],default_returns_refused=skipped['failed'],
+                arms=results['arms'],changes=changes)
 
 def audit(text, tests, work, laser, run):
     """Replay every non-equivalent escape, including the two caught only by the generator."""

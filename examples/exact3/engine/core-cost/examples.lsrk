@@ -1,9 +1,16 @@
 // Fixed example platform uses UTF-8 byte length, unlike the cost Font.
 @export_abi
-pub fn cc_metric(size: f32, bytes, field: u32) -> f32:
+pub fn cc_metric(size: f32, bytes: u64, field: u32) -> f32:
 	let half: f32=0.5
 	let factor: f32=0.75
-	if field==0: return size*f64_to_f32(u32_to_f64(bytes))*half
+	if field==0:
+		// Preserve a sticky low bit above 53 bits so the conversion
+		// through f64 cannot double round at an f32 midpoint.
+		var count=bytes
+		if bytes>=0x20000000000000:
+			count=bytes&0xfffffffffffff000
+			if (bytes&4095)!=0: count=count|2048
+		return size*f64_to_f32(ec_float(count))*half
 	if field==1: return size
 	return size*factor
 

@@ -39,6 +39,9 @@ impl Transfers {
 struct Recorder{transfers:Transfers}
 include!("images.rs");
 fn run(tag:u64,format:Format,w:u32,h:u32,layers:u32,levels:u32,padding:usize){
+    run_seed(tag,format,w,h,layers,levels,padding,0)
+}
+fn run_seed(tag:u64,format:Format,w:u32,h:u32,layers:u32,levels:u32,padding:usize,seed:u64){
     let texture=Texture{raw:Raw,desc:Desc{format,layers,size:Size{width:w,height:h}},levels};
     let mut recorder=Recorder::default();
     let enc=ffi::Encoder::default();
@@ -52,7 +55,7 @@ fn run(tag:u64,format:Format,w:u32,h:u32,layers:u32,levels:u32,padding:usize){
         area.x=4;area.y=8;layer=2;
         pitch=format.row_bytes(w) as usize+padding;
         let n=pitch*format.block_rows(h) as usize-padding;
-        frame.bytes=(0..n).map(|i|(i as u8).wrapping_mul(71)).collect();
+        frame.bytes=(0..n).map(|i|(i as u8).wrapping_mul(71)^seed.rotate_right((i as u32*8)%64) as u8).collect();
         let bytes=ByteRange{offset:0,length:n as u32};
         let m=if tag==11{0}else{3};
         recorder.write(&enc,&texture,&area,&bytes,&(pitch as u32),&layer,m,&frame,&mut Belt,&mut Counters).unwrap();

@@ -1,0 +1,47 @@
+// A projection transports bits. No arithmetic occurs even on signaling NaNs.
+pub fn test_ea_view_payloads() -> bool:
+	facets no_gc
+	var w: FixedArray[u32,55]=fixed_new()
+	var d: FixedArray[u32,55]=fixed_new()
+	var r: FixedArray[u32,4]=fixed_new()
+	if not ea_view_default(empty: true, edit w: w.as_mut_slice()): return false
+	w[1]=2
+	w[2]=1
+	w[3]=2
+	w[4]=1
+	w[7]=0x7fc00001
+	w[8]=0xffc00000
+	w[9]=0x7f800001
+	w[10]=0xff800001
+	for i in 11..<55: w[i]=0xffc00000+i
+	if not ea_lookup_segment(w: w.as_slice(), x: 1, y: 0, edit dst: r.as_mut_slice()): return false
+	for i in 0..<4:
+		if r[i]!=w[43+i]: return false
+	for region in 0..<6:
+		if not ea_lookup_edges(w: w.as_slice(), region: as_u8(region), edit dst: r.as_mut_slice()): return false
+		var at: u32=10
+		if region<5: at=15+region*4
+		for i in 0..<4:
+			if r[i]!=w[at+i]: return false
+	for op in 0..<5:
+		if not ea_view_project(op:, w: w.as_slice(), edit dst: d.as_mut_slice()): return false
+		for i in 0..<55:
+			if op==4 or (op==0 and i>=39 and i<43) or (op==1 and i>=15 and i<35) or (op>0 and i>=7 and i<10):
+				if d[i]!=w[i]: return false
+	return true
+
+pub fn test_ea_view_wire_limits() -> bool:
+	facets no_gc
+	var w: FixedArray[u32,55]=fixed_new()
+	var d: FixedArray[u32,55]=fixed_new()
+	var r: FixedArray[u32,4]=fixed_new()
+	if not ea_view_default(empty: false, edit w: w.as_mut_slice()): return false
+	if ea_lookup_segment(w: w.as_slice(), x: 0, y: 0, edit dst: r.as_mut_slice()): return false
+	if not ea_view_project(op: 4, w: w.as_slice(), edit dst: d.as_mut_slice()) or d[4]!=0 or d[5]!=0: return false
+	w[4]=2
+	w[5]=2
+	if not ea_view_project(op: 4, w: w.as_slice(), edit dst: d.as_mut_slice()) or d[4]!=1 or d[5]!=1: return false
+	w[7]=0
+	if ea_sample_status(w: w.as_slice(), part: 1)!=0 or ea_sample_status(w: w.as_slice(), part: 0)!=1: return false
+	w[2]=5
+	return ea_sample_status(w: w.as_slice(), part: 1)==7

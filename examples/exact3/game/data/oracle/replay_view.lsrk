@@ -75,6 +75,9 @@ fn gd_replay_pathname(v: Slice[u8]) -> bool:
 	var label: FixedArray[u8, 256]=fixed_new()
 	let t=tags.as_slice()
 	let bytes=gd_path_names(nodes: tab.as_slice(), names: y.take(b), path: t.take(n), edit dst: label.as_mut_slice())
+	// With no room the call still gives the whole length.
+	var none: FixedArray[u8, 1]=fixed_new()
+	if gd_path_names(nodes: tab.as_slice(), names: y.take(b), path: t.take(n), edit dst: none.as_mut_slice().take_mut(0))!=bytes: return false
 	return gd_view_matches(v: rest, text: label.as_slice(), pos: 4+4*n, len: bytes)
 
 fn gd_replay_debugview(v: Slice[u8]) -> bool:

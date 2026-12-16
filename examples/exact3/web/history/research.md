@@ -234,10 +234,21 @@ round adds no evidence of parity.
 [observed] The host still lends the plan, bytecode reader, runtime
 snapshot, sibling services and typed return objects (README.md).
 
+[observed] The settings_shape sweep (326 edits) found 18 more
+survivors, all guards or branches no input reached: Rust versions as
+digit strings, past u32 by one digit, or containing a zero digit; a
+two-field Slot array; Debug escapes of CR and backslash; and K words
+the adapter never sends. 42 Rust vectors and four K tests refuse them;
+three are equivalent. All nine swept files are now complete: 1,434
+refused, 44 equivalent, 6 timeouts, no survivor.
+
 Weak evidence: exhaustive sweeps cover only the condition class and
-only nine files (settings_shape at 40 of 326 edits). Arithmetic and
-constant edits are covered only by the seed-7 sample. Browser
-behaviour is unverified. One test, every_mechanism_and_pair_publishes,
-fails intermittently. Run alone today it failed 3 of 11 times linked
-and 0 of 11 times stock. In round 1, stock failed it 2 of 6 times.
-The cause is unresolved, so the gate reports it as a difference.
+only nine files. Eight of their records predate the final vectors and
+were carried forward, not rerun. Arithmetic and constant edits are
+covered only by the seed-7 sample. Browser behaviour is unverified.
+One test, every_mechanism_and_pair_publishes, fails intermittently.
+The linked suite failed it in two of three full runs on 3214567e,
+including the last, so that check fails its comparison. Run alone it
+failed 3 of 19 times linked and 0 of 19 times stock. Stock fails the
+same assertion elsewhere (2 of 6 in round 1, once on 2026-12-15). The
+cause is unresolved, so the gate reports it as a difference.

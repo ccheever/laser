@@ -36,12 +36,12 @@
       "node oracle/wasm.mjs $TMPDIR/history.wasm",
       "./check.sh wasm-audit"
     ],
-    "vectors": 1900,
+    "vectors": 1942,
     "abi_refusals": 5,
     "refusal_digest": "b7007337a5745843d6687254d811c5acec9cf04cbda0800e719d4e15b85e6622",
-    "digest": "155fa0c653415881449ab318da7d6f90e76e120d903926f57748fbf4a718d276",
-    "wasm": 1905,
-    "passed": 7501,
+    "digest": "2bddd445bbfd36fba843caeb5e8ef2435e49026c3b2ff22474891ee8b46e7610",
+    "wasm": 1947,
+    "passed": 7547,
     "refused": [
       [
         "instance_depths",
@@ -341,21 +341,21 @@
         "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "current": false,
         "complete": true,
-        "refused": 168,
+        "refused": 172,
         "equivalent": 0,
-        "timeout": 2,
+        "timeout": 1,
         "SURVIVED": 0,
         "pending": 0
       },
       "sweep-1/settings_shape": {
         "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "current": false,
-        "complete": false,
-        "refused": 40,
-        "equivalent": 0,
-        "timeout": 0,
+        "current": true,
+        "complete": true,
+        "refused": 320,
+        "equivalent": 4,
+        "timeout": 2,
         "SURVIVED": 0,
-        "pending": 286
+        "pending": 0
       },
       "sweep-1/tab_keys": {
         "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",

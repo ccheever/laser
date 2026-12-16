@@ -1,0 +1,9 @@
+from "present.lsrk" import gv_present_acquire
+
+// Injection at an actual acquisition needs the window provider.
+pub fn test_gv_queue_window_fault() -> bool:
+	var q: FixedArray[u64,16]=fixed_new()
+	if gv_present_acquire(edit q: q.as_mut_slice())!=3: return false
+	q[11]=3
+	q[12]=4294967295
+	return gv_present_acquire(edit q: q.as_mut_slice())==5 and q[1]==0

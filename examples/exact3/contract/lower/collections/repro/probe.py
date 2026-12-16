@@ -9,6 +9,7 @@ import tempfile
 here = Path(__file__).resolve().parent
 sys.path.insert(0,str(here.parent/'oracle'))
 from join import library, stage
+import providers
 
 base = here.parents[3]
 with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as tmp:
@@ -20,7 +21,11 @@ with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as tmp:
                     if 'fn plan_collection_plan_from_plan_'+suffix+'(' in s)
         assert all(t in line for t in ('PlanHeader', 'PlanTable', 'PlanDeclaration', 'PlanWriteSite'))
         print(suffix, 'writer present, requires typed Plan generation',flush=True)
-    for name in ['theme','builder','parse','expand','format']:
+    code = providers.source()
+    for symbol in providers.entries():
+        assert 'pub fn '+symbol+'(' in code, symbol
+    print(len(providers.entries()), 'pre-lowering services present',flush=True)
+    for name in ['theme','builder']:
         unit = (here/(name+'.lsrk')).read_text()
         symbol = re.search(r'return (\w+)\(',unit)[1]
         pattern = re.compile(r'(?m)^(?:pub )?fn '+symbol+r'\(')

@@ -11,7 +11,7 @@ def select(name, names, source='analysis'):
         assert m,n
         print(m[0],end='\n\n')
 print('from "text.lsrk" import base_validate, base_scalar, base_whitespace')
-print('from "style_tree.lsrk" import KsStyleOp, KsTreeBatch, ks_style_tree_new, ks_style_tree_apply, ks_style_tree_root, ks_style_tree_error')
+print('from "style_tree.lsrk" import KsStyleOp, KsTreeBatch, ks_style_tree_new, ks_style_tree_apply, ks_style_tree_root, ks_style_tree_error, ks_style_node_ref_value, ks_style_node_ref_set, ks_style_node_ref_lend, ks_style_node_ref_computed_row')
 print('from "view_index.lsrk" import CliBakeEntry, cli_index_reset, cli_index_insert, cli_index_lookup')
 print('from "shared.lsrk" import CliResult, CliBakedSession, CliBakeEval, CliBakeFrame, CliTreeBuilder, CliLayoutFrame')
 print('from "layout_frames.lsrk" import CliViewFrame, cli_layout_child, cli_view_frame_find, cli_view_frame_set, cli_view_frame_get')

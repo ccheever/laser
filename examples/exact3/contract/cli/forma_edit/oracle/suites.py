@@ -84,18 +84,35 @@ def check_suite(evidence,label,report,delta=None,baseline=None):
     elif report['exit']:
         if report['exit']==101 and report['failed_targets']:
             known.append(label)
+            if baseline is not None and delta is not None:
+                evidence.setdefault('matched_baselines',[]).append(label)
+            elif label not in ('stock','stock_forms'):
+                evidence.setdefault('unpaired_failures',[]).append(label)
         else:
             failures.append(label+' runner failed')
     elif report['failed']:
         failures.append(label+' inconsistent result')
 
 def exit_code(evidence):
-    return 1 if evidence['failed_steps'] else 2 if evidence.get('baseline_failures') else 0
+    # Baseline failures are still recorded, and never establish rung 3.
+    # Only a completed comparison can excuse a nonzero suite status.
+    if evidence['failed_steps']:return 1
+    if evidence.get('unpaired_failures') or (evidence.get('baseline_failures') and not evidence.get('matched_baselines')):return 2
+    return 0
 
 def check_classifier():
     ok='test forma_rows_check::a_worst_case_write_is_checked_within_the_budget ... ok\n'
     red=ok.replace(' ok',' FAILED')+'error: test failed, to rerun pass `-p contract --test it`\n'
-    for old,new,expected in [(ok,ok,0),(red,red,2),(ok,red,1),(red,ok,1),(ok,'',1),(ok,ok+ok,1)]:
+    for old,new,expected in [(ok,ok,0),(red,red,0),(ok,red,1),(red,ok,1),(ok,'',1),(ok,ok+ok,1)]:
         ev={}
-        check_suite(ev,'fixture',dict(summary(new),exit=101 if new==red else 0),comparison(named(old),named(new)))
+        check_suite(ev,'fixture',dict(summary(new),exit=101 if new==red else 0),comparison(named(old),named(new)),dict(summary(old),exit=101 if old==red else 0))
         assert exit_code(ev)==expected,ev
+
+    for code,targets in [(101,[]),(1,['-p contract --test it']),(101,['other'])]:
+        ev={}
+        check_suite(ev,'wrong failure',dict(summary(red),exit=code,failed_targets=targets),
+                    comparison(named(red),named(red)),dict(summary(red),exit=101))
+        assert exit_code(ev)==1
+    ev={}
+    check_suite(ev,'unpaired',dict(summary(red),exit=101))
+    assert exit_code(ev)==2

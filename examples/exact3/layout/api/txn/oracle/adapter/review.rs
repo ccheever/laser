@@ -1,13 +1,17 @@
 impl LayoutJob {
-    // Keep the native offset outside each ABI slice. The first match
-    // from the first nonempty search result wins, including duplicates.
+    // Project one window. K returns the absolute first match or the
+    // cursor of the next window. No whole-job key mirror is needed.
     #[track_caller]
-    fn txn_root(keys:&[u64],node:NodeKey)->Option<usize> {
+    fn txn_root(roots:&[(NodeKey,ConstraintSpace,Solver)],node:NodeKey)->Option<usize> {
         let mut base=0;
-        for block in keys.chunks(256) {
-            let pos=txn_k::la_txn_find_root(block,node.index,node.generation).unwrap() as usize;
-            if pos<block.len() {return Some(base+pos);}
-            base+=block.len();
+        let mut keys=[0u64;256];
+        for block in roots.chunks(keys.len()) {
+            for (dst,(k,..)) in keys.iter_mut().zip(block) {
+                *dst=(u64::from(k.index)<<32)|u64::from(k.generation);
+            }
+            let pos=txn_k::la_txn_find_root(&keys[..block.len()],node.index,node.generation,base).unwrap();
+            if pos<base+block.len() as u64 {return Some(pos as usize);}
+            base=pos;
         }
         None
     }
@@ -26,7 +30,6 @@ impl LayoutJob {
 
     async fn txn_review(&mut self, roots: &[(NodeKey,ConstraintSpace,Solver)], slices: &LayoutCheckpoints)
         -> Result<RevalidationResult,LayoutRefusal> {
-        let keys:Vec<_>=roots.iter().map(|(k,..)| (u64::from(k.index)<<32)|u64::from(k.generation)).collect();
         let mut out=RevalidationResult::default();
         let mut phase=[0;2];
         let mut heap=KHeap::default();
@@ -73,14 +76,14 @@ impl LayoutJob {
                         self.state.caches.observation(&node).is_some(),
                         p.is_some_and(|p|self.state.txn.dirty_set.contains(&p)),
                         p.is_some_and(|p|self.tree.epoch(p)==self.tree.turn()),
-                        Self::txn_root(&keys,node).is_some()).unwrap() {continue;}
+                        Self::txn_root(roots,node).is_some()).unwrap() {continue;}
                     if held.as_mut().unwrap().queued.insert(node) {
                         heap.push((self.depth_of(node,slices).await,node));
                     }
                 }
                 6 => self.state.txn.dirty_set.reclaim(&self.state.arena),
                 7 => {
-                    failed=self.txn_review_one(pop.unwrap().1,roots,&keys,slices,&mut out,&mut heap,held.as_mut().unwrap()).await.err();
+                    failed=self.txn_review_one(pop.unwrap().1,roots,slices,&mut out,&mut heap,held.as_mut().unwrap()).await.err();
                 }
                 8 => {
                     heap.clear();
@@ -99,9 +102,9 @@ impl LayoutJob {
     }
 
     async fn txn_review_one(&mut self,node:NodeKey,roots:&[(NodeKey,ConstraintSpace,Solver)],
-        keys:&[u64],slices:&LayoutCheckpoints,out:&mut RevalidationResult,heap:&mut KHeap,marks:&mut HeldMarks)
+        slices:&LayoutCheckpoints,out:&mut RevalidationResult,heap:&mut KHeap,marks:&mut HeldMarks)
         -> Result<(),LayoutRefusal> {
-        let root=Self::txn_root(keys,node).map(|i|&roots[i]);
+        let root=Self::txn_root(roots,node).map(|i|&roots[i]);
         let live=self.tree.contains(node);
         let (flags,view)=self.txn_view(node);
         let parent=(flags&8!=0).then_some(NodeKey{index:view[3] as u32,generation:(view[3]>>32) as u32});

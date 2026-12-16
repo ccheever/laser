@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+driver.lsrk	50	1	suffix	true	refused	5	if suffix: edge=r.start
+driver.lsrk	63	1	job.window<n	true	refused	7	if job.window<n:
+driver.lsrk	67	1	and	or	refused	6	return job.source<=job.start and job.finish<=job.limit
+driver.lsrk	67	1	<=	<	refused	5	return job.source<=job.start and job.finish<=job.limit
+driver.lsrk	73	1	<=	<	refused	6	if receipt.epoch<=state.epoch or receipt.start>receipt.end or receipt.end>size: return false
+driver.lsrk	73	1	>	>=	refused	5	if receipt.epoch<=state.epoch or receipt.start>receipt.end or receipt.end>size: return false
+driver.lsrk	73	1	false	true	refused	5	if receipt.epoch<=state.epoch or receipt.start>receipt.end or receipt.end>size: return false
+driver.lsrk	75	1	!=	==	refused	6	if length>0xffffffff-kept or saved.len!=rows.len: return false
+driver.lsrk	78	1	not	(removed)	refused	5	let staged=not local or cap<4
+driver.lsrk	82	1	receipt.start<touched	true	refused	7	if receipt.start<touched: touched=receipt.start
+driver.lsrk	82	1	<	<=	SURVIVED	5	if receipt.start<touched: touched=receipt.start
+driver.lsrk	82	1	receipt.start<touched	false	refused	5	if receipt.start<touched: touched=receipt.start
+driver.lsrk	106	1	>	>=	refused	6	if begin>0:
+driver.lsrk	138	1	start<job.start or start>=job.finish	false	refused	5	if start<job.start or start>=job.finish: m.existing_lines_revisited+=1
+driver.lsrk	142	1	>	>=	SURVIVED	5	if old>0xffffffff: return rows.len
+driver.lsrk	147	1	not te_edit_inside(begin: as_u64(job.begin), window: as_u64(job.window), j: as_u64(j))	true	refused	5	if not te_edit_inside(begin: as_u64(job.begin), window: as_u64(job.window), j: as_u64(j)): return rows.len
+driver.lsrk	147	1	not	(removed)	refused	5	if not te_edit_inside(begin: as_u64(job.begin), window: as_u64(job.window), j: as_u64(j)): return rows.len
+driver.lsrk	179	1	and	or	refused	5	if row.last==key[at] and row.before==key[at+1] and row.flags==key[at+2]: return i
+driver.lsrk	180	1	not states.push(TeEditSnapshot(last: key[at], before: key[at+1], flags: key[at+2]))	true	refused	5	if not states.push(TeEditSnapshot(last: key[at], before: key[at+1], flags: key[at+2])): return 0xffffffff
+driver.lsrk	185	1	key.len!=11	true	refused	5	if key.len!=11: return TeRestartKey(bidi: 0, breaker: 0, lookahead: 0, script: 0, next: 0, previous: 0, boxes: 0)
+driver.lsrk	185	1	!=	==	refused	5	if key.len!=11: return TeRestartKey(bidi: 0, breaker: 0, lookahead: 0, script: 0, next: 0, previous: 0, boxes: 0)
+driver.lsrk	191	1	or	and	SURVIVED	5	if key.breaker==0xffffffff or key.lookahead==0xffffffff or point.start>point.end: return false
+driver.lsrk	197	1	false	true	refused	6	return false
+driver.lsrk	201	1	not released.push(TeEditIndex(value: slot))	true	refused	5	if not released.push(TeEditIndex(value: slot)): return false
+driver.lsrk	209	1	not te_edit_retire(edit leases:, edit released:, slot: saved.at(saved.len-1).core, owner_hold: false)	true	refused	5	if not te_edit_retire(edit leases:, edit released:, slot: saved.at(saved.len-1).core, owner_hold: false): return false
+driver.lsrk	209	1	not	(removed)	refused	5	if not te_edit_retire(edit leases:, edit released:, slot: saved.at(saved.len-1).core, owner_hold: false): return false
+driver.lsrk	220	1	!=	==	refused	5	if job.begin>job.stop or job.stop>n or n!=saved.len or next_saved.len!=next_rows.len: return false
+driver.lsrk	220	1	or	and	SURVIVED	5	if job.begin>job.stop or job.stop>n or n!=saved.len or next_saved.len!=next_rows.len: return false
+driver.lsrk	227	1	false	true	refused	6	if not next_rows.push(TeEditAnchor(start: as_u32(start), end: as_u32(end), flat: as_u32(flat), block: lu_add(a: old.block, b: job.block_delta))): return false
+driver.lsrk	227	1	not next_rows.push(TeEditAnchor(start: as_u32(start), end: as_u32(end), flat: as_u32(flat), block: lu_add(a: old.block, b: job.block_delta)))	true	refused	5	if not next_rows.push(TeEditAnchor(start: as_u32(start), end: as_u32(end), flat: as_u32(flat), block: lu_add(a: old.block, b: job.block_delta))): return false
+driver.lsrk	228	1	not next_saved.push(saved.at(i))	false	refused	5	if not next_saved.push(saved.at(i)): return false
+driver.lsrk	229	1	>	>=	SURVIVED	5	if next_rows.len>0xffffffff-job.begin: return false
+driver.lsrk	232	1	<	<=	refused	0	for i in job.begin..<job.stop:
+driver.lsrk	238	1	not	(removed)	refused	6	if not rows.push(next_rows.at(i)) or not saved.push(next_saved.at(i)): return false
+driver.lsrk	238	1	not rows.push(next_rows.at(i)) or not saved.push(next_saved.at(i))	true	refused	6	if not rows.push(next_rows.at(i)) or not saved.push(next_saved.at(i)): return false
+driver.lsrk	238	1	not	(removed)	refused	4	if not rows.push(next_rows.at(i)) or not saved.push(next_saved.at(i)): return false
+driver.lsrk	247	1	or	and	SURVIVED	5	if job.begin>job.stop or job.stop>n or n!=saved.len or next_saved.len!=next_rows.len: return false
+driver.lsrk	247	1	false	true	refused	5	if job.begin>job.stop or job.stop>n or n!=saved.len or next_saved.len!=next_rows.len: return false
+driver.lsrk	247	1	!=	==	refused	5	if job.begin>job.stop or job.stop>n or n!=saved.len or next_saved.len!=next_rows.len: return false
+driver.lsrk	256	1	saved.len>n	false	refused	5	while saved.len>n:

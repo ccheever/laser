@@ -47,7 +47,7 @@ record GcSchemaDecoded:
 // Stage page-relative spans into private canonical bytes. The ABI returns
 // a published length only after installation and verification of the run.
 @export_abi
-pub fn gc_schema_declared(wire: Slice[u8], marks: Slice[u32], src: Slice[u8], id, stride: u64, layout: Slice[u64], count: u32, edit words: Slice[u64], edit dst: Slice[u8]) -> GcSchemaDecoded:
+pub fn gc_schema_declared(wire: Slice[u8], marks: Slice[u32], src: Slice[u8], id, stride: u64, layout: Slice[u64], count: u32, edit words: Slice[u64], edit heap, edit dst: Slice[u8]) -> GcSchemaDecoded:
 	facets no_gc, fuel
 	var result=GcSchemaDecoded(code: 9, at: 0, why: 0, tag: 0, ty: 0, written: 0)
 	let kind=gc_schema_kind(id:, stride:, rows: 64, class: 0, owned: 0, drops: 0, codec: 1, layout:)
@@ -68,7 +68,13 @@ pub fn gc_schema_declared(wire: Slice[u8], marks: Slice[u32], src: Slice[u8], id
 		let row=i%64
 		if row==0:
 			if gs_column_allocate(edit pages:, edit values:, column: 0, page:, rows: kind.rows, kind: kind.id, version: 0, limit: 4294967295)!=page: return result
-		let c=gc_schema_transfer(graph:, words:, shape: s.shape, start: pos, src:, edit dst:)
+		var c=gds_read_begin(graph:, words:, shape: s.shape, start: pos)
+		let descriptor=gds_shape_read(graph:, words:, shape: s.shape)
+		if count==1 and descriptor.id==id:
+			let column=GcColumnKind(item: kind, shape: s.shape)
+			c=gc_schema_bounded(graph:, words:, kind: column, src:, edit heap:, edit dst:)
+		else:
+			c=gc_schema_transfer(graph:, words:, shape: s.shape, start: pos, src:, edit dst:)
 		if c.code!=0:
 			if not gs_stage_rollback(edit state: batch, owner: id, edit journal:): return result
 			result.code=c.code
@@ -101,3 +107,35 @@ pub fn gc_schema_declared(wire: Slice[u8], marks: Slice[u32], src: Slice[u8], id
 		result.written+=value.length
 	result.code=0
 	return result
+
+// A bounded, declared row owns its events and text until the installation
+// journal accepts its canonical span. Run readers have no per-row bounds.
+fn gc_schema_bounded(graph: GdsGraph, words: Slice[u64], kind: GcColumnKind, src: Slice[u8], edit heap, edit dst: Slice[u8]) -> GdsCursor:
+	facets no_gc, fuel
+	var stack: FixedArray[u32, 528]=fixed_new()
+	var events: Arena[GdsEvent]=arena_new(0)
+	var state=GcRowBuffer(events: 0, used: 0)
+	let row=gc_rowread_decode(kind:, graph:, words:, src:, edit stack: stack.as_mut_slice(), edit state:, edit events:, edit heap:)
+	var c=row.reader
+	if c.code==0:
+		let written=gc_rowread_encode(row:, graph:, words:, state:, edit events:, heap:, edit stack: stack.as_mut_slice(), edit dst:)
+		if written!=c.pos: c.code=9
+	return c
+
+// Identity has exactly two u64 fields. The registered graph supplies
+// their tags, wire order and type id independently of the saved bytes.
+@export_abi
+pub fn gc_schema_identity(src: Slice[u8], edit dst: Slice[u8]) -> GdrResult:
+	facets no_gc, fuel
+	var graph=gds_graph()
+	var words: FixedArray[u64, 256]=fixed_new()
+	var text: FixedArray[u8, 64]=fixed_new()
+	var events: FixedArray[GdrValue, 4]=fixed_new()
+	let s=gdr_core_register(name: b"Identity", contacts: false, edit graph:, edit words: words.as_mut_slice(), edit bytes: text.as_mut_slice())
+	let bad=GdrResult(code: 9, at: 0, why: 0, tag: 0, ty: 0, pos: 0, count: 0)
+	if s.code!=0: return bad
+	let r=gdr_stage(graph:, words: words.as_slice(), shape: s.shape, expected: gdr_id(b"Identity"), src:, edit events: events.as_mut_slice())
+	if r.code!=0: return r
+	var pool: FixedArray[u8, 1]=fixed_new()
+	if gdr_retain(edit events: events.as_mut_slice(), used: r.count, src:, edit pool: pool.as_mut_slice())!=0: return bad
+	return gdr_encode(graph:, words: words.as_slice(), shape: s.shape, events: events.as_slice(), used: r.count, text: pool.as_slice(), edit dst:)

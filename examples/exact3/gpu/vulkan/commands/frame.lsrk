@@ -1,4 +1,4 @@
-// Plan a private frame. Thirteen-word header, ordered picture loans, then
+// Plan a private frame. Thirteen-word header, unsorted picture loans, then
 // one twelve-word row per device command. The trace has four words per
 // effect. On a provider error, replay the plan to the failed operation
 // with its opcode in word 4 and its error token in 5. Never execute the
@@ -26,7 +26,42 @@ fn gv_commands_drawer(edit q: Slice[u64]) -> u32:
 	if s==0: q[6]=1
 	return s
 
-fn gv_commands_present(edit q: Slice[u64], at: u32) -> u32:
+// Keep the acquisition ordinal for readback metadata. The map is ordered
+// by view, just as Recording.pictures is ordered by its BTreeMap key.
+fn gv_commands_lower(pictures: Arena[GvPictureEntry], view: u32) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=pictures.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let row=pictures.at(mid)
+		if row.view<view: lo=mid+1
+		else: hi=mid
+	return lo
+
+fn gv_commands_acquire(q: Slice[u64], edit pictures: Arena[GvPictureEntry], count: u32) -> u32:
+	facets fuel
+	requires q.len>=13
+	for i in 0..<count:
+		let p=13+i*12
+		let view=as_u32(q[p])
+		let pos=gv_commands_lower(pictures:, view:)
+		let item=GvPictureEntry(view:, ordinal:i, image:q[p+11], image_view:q[p+6], index:0, wait:0, signal:0, command:as_u32(q[p+1]), format:as_u32(q[p+4]), width:as_u32(q[p+2]), height:as_u32(q[p+3]), rotation:as_u32(q[p+5]), readback:as_u32(q[p+7]), consumed:0)
+		if pos<pictures.len:
+			let prior=pictures.at(pos)
+			if prior.view==view:
+				pictures[pos]=item
+				continue
+		var j=pictures.len
+		if not pictures.push(item): return 3
+		while j>pos:
+			let row=pictures.at(j-1)
+			pictures[j]=row
+			j-=1
+		pictures[pos]=item
+	return 0
+
+fn gv_commands_present(edit q: Slice[u64], edit pictures: Arena[GvPictureEntry], at: u32) -> u32:
 	facets fuel
 	let id=q[at+1]
 	if q[at+6]!=0:
@@ -46,33 +81,35 @@ fn gv_commands_present(edit q: Slice[u64], at: u32) -> u32:
 		q[7]+=1
 		return 0
 	let surface=q[at+7]
-	for i in 0..<as_u32(q[11]):
-		let p=13+i*12
-		if q[p]!=surface: continue
-		let dst=q[p+11]
-		let view=q[p+6]
-		let rotation=q[p+5]
-		if not gv_commands_effect(edit q:, tag:45,a:id,b:0,c:1): return 3
-		if rotation!=0 or q[p+2]!=q[at+3] or q[p+3]!=q[at+4]:
-			if view==0:
-				q[3]=1
-				return 2
-			if not gv_commands_effect(edit q:, tag:46,a:id,b:5,c:0): return 3
-			if not gv_commands_effect(edit q:, tag:47,a:surface,b:2,c:1): return 3
-			if not gv_commands_effect(edit q:, tag:44,a:0,b:0,c:0): return 3
-			let status=gv_commands_drawer(edit q:)
-			if status!=0: return status
-			let result=gv_commands_turn(edit q:, tag:72,a:id,b:view,c:rotation)
-			if result!=0: return result
-			q[7]+=1
-			return 0
-		if not gv_commands_effect(edit q:, tag:46,a:id,b:6,c:0): return 3
-		if not gv_commands_effect(edit q:, tag:47,a:surface,b:7,c:1): return 3
+	let pos=gv_commands_lower(pictures:, view:as_u32(surface))
+	if pos==pictures.len: return 0
+	var row=pictures.at(pos)
+	if as_u64(row.view)!=surface: return 0
+	if not gv_presentation_take(edit row:, command:as_u32(q[2])): return 4
+	pictures[pos]=row
+	let dst=row.image
+	let view=row.image_view
+	let rotation=as_u64(row.rotation)
+	if not gv_commands_effect(edit q:, tag:45,a:id,b:0,c:1): return 3
+	if rotation!=0 or as_u64(row.width)!=q[at+3] or as_u64(row.height)!=q[at+4]:
+		if view==0:
+			q[3]=1
+			return 2
+		if not gv_commands_effect(edit q:, tag:46,a:id,b:5,c:0): return 3
+		if not gv_commands_effect(edit q:, tag:47,a:surface,b:2,c:1): return 3
 		if not gv_commands_effect(edit q:, tag:44,a:0,b:0,c:0): return 3
-		var copy: u64=30
-		if q[at+2]!=q[p+4]: copy=73
-		if not gv_commands_effect(edit q:, tag:copy,a:id,b:dst,c:0): return 3
-		break
+		let status=gv_commands_drawer(edit q:)
+		if status!=0: return status
+		let result=gv_commands_turn(edit q:, tag:72,a:id,b:view,c:rotation)
+		if result!=0: return result
+		q[7]+=1
+		return 0
+	if not gv_commands_effect(edit q:, tag:46,a:id,b:6,c:0): return 3
+	if not gv_commands_effect(edit q:, tag:47,a:surface,b:7,c:1): return 3
+	if not gv_commands_effect(edit q:, tag:44,a:0,b:0,c:0): return 3
+	var copy: u64=30
+	if q[at+2]!=as_u64(row.format): copy=73
+	if not gv_commands_effect(edit q:, tag:copy,a:id,b:dst,c:0): return 3
 	return 0
 
 fn gv_commands_transfer(edit q: Slice[u64], at: u32) -> u32:
@@ -127,17 +164,18 @@ fn gv_commands_transfer(edit q: Slice[u64], at: u32) -> u32:
 		if not gv_commands_effect(edit q:, tag:65,a:n,b:0,c:0): return 3
 	return 0
 
-fn gv_commands_finish(edit q: Slice[u64]) -> u32:
+fn gv_commands_finish(edit q: Slice[u64], pictures: Arena[GvPictureEntry]) -> u32:
 	facets fuel
-	for i in 0..<as_u32(q[11]):
-		let p=13+i*12
-		let surface=q[p]
-		if q[p+7]!=0:
-			q[2]=q[p+1]
+	for i in 0..<pictures.len:
+		let row=pictures.at(i)
+		let p=13+row.ordinal*12
+		let surface=as_u64(row.view)
+		if row.readback!=0:
+			q[2]=as_u64(row.command)
 			let into=q[p+8]
 			let w=q[p+9]
 			let h=q[p+10]
-			let image=q[p+11]
+			let image=row.image
 			let status=gv_commands_turn(edit q:, tag:60,a:w*h*4,b:4,c:0)
 			if status!=0: return status
 			if not gv_commands_effect(edit q:, tag:62,a:0,b:0,c:0): return 3
@@ -160,6 +198,9 @@ pub fn gv_commands_frame(edit q: Slice[u64]) -> u32:
 	q[1]=0
 	q[3]=0
 	q[7]=0
+	var pictures: Arena[GvPictureEntry]=arena_new(0)
+	let acquired=gv_commands_acquire(q:, edit pictures:, count:as_u32(q[11]))
+	if acquired!=0: return acquired
 	let start=13+12*as_u32(q[11])
 	let end=as_u32(q[0])
 	var at=start
@@ -190,8 +231,12 @@ pub fn gv_commands_frame(edit q: Slice[u64]) -> u32:
 		else if tag==10:
 			status=gv_commands_turn(edit q:, tag:10,a:id,b:0,c:0)
 			if status==0:
-				if extra==0 or extra>as_u64((end-at)/12): return 2
-				at+=as_u32(extra)*12
+				let first=at
+				at+=12
+				while at<end:
+					if q[at]!=10 or q[at+1]!=id: break
+					at+=12
+				if extra!=4294967295 and extra!=as_u64((at-first)/12): return 2
 				continue
 		else if tag==12 or tag==32:
 			if q[10]!=0:
@@ -200,12 +245,19 @@ pub fn gv_commands_frame(edit q: Slice[u64]) -> u32:
 			if status==0:
 				if q[10]!=0:
 					if not gv_commands_effect(edit q:, tag:56,a:id,b:0,c:0): return 3
-				if extra>=as_u64((end-at)/12-1): return 2
-				at+=(as_u32(extra)+1)*12
+				let first=at
+				var close: u64=23
+				if tag==32: close=37
+				at+=12
+				while at<end:
+					if q[at]==close: break
+					at+=12
+				if at==end: return 2
+				if extra!=4294967295 and extra!=as_u64((at-first)/12-1): return 2
 		else if tag==11 or tag==27 or tag==30 or tag==24 or tag==38:
 			status=gv_commands_transfer(edit q:, at:)
 		else if tag==25:
-			status=gv_commands_present(edit q:, at:)
+			status=gv_commands_present(edit q:, edit pictures:, at:)
 		if status!=0: return status
 		at+=12
-	return gv_commands_finish(edit q:)
+	return gv_commands_finish(edit q:, pictures:)

@@ -362,7 +362,7 @@ unmodified dependent returns status 101. The full check exits 1.
 There is no rung 3 credit. See [integration.json](integration.json)
 and [evidence.json](evidence.json) for the diagnostic and measurements.
 
-## Update 7 on macOS arm64
+## Earlier update 7 run on macOS arm64
 
 The [pre-change control](oracle/update7-baseline.json) used 3214567e and
 the same Exact3 checkout as the new adapter. The identical K program gained
@@ -439,5 +439,65 @@ binaries passed once and failed once in paired pre-change retries.
 The dependent passed 166 and failed the same CLI fixture as stock.
 These failures keep the full command at exit 1. Neither the updated
 provider mirrors nor the later mutation ledger refresh change the
-compiled implementation. The [evidence](evidence.json) retains both
-failures and the [source ledger](coverage.csv) awards no rung 3 credit.
+compiled implementation. This was the state before the full stock comparison below.
+
+## Follow-up to the independent audit of 31a620780c
+
+The [audit response](AUDIT-RESPONSE.md) gives the new input pairs and
+source control experiments. In a clean checkout at a0d7d668f0 the standalone
+build succeeded without a Rust tree variable. The joined release library
+had 3,484 Lean approvals and 2,083 residual checks. All 1,258 cases passed
+on all three native test arms and wasm32, without fuel exhaustion. Seven
+isolated faults triggered 9, 6, 2, 1, 2, 1 and 1 failures respectively
+in the order recorded in evidence.json. A separate forced-window comparison
+used the original validator, source walk and Swift emitter. It also exercised
+a pair of names with a common prefix of 1 MiB.
+
+The first launch sample exposed the maximum count guard, the clamp on the
+last half-run and a comparison after a run was exhausted. A five-handle
+merge with one trailing item and a four-handle merge with equal names
+across the run boundary distinguish the latter two. Both the largest
+accepted count and its successor now have tests. The new sample refused
+all 40. The other changed samples refused 38/40 documents, 11/11 updates
+and 8/8 workspace mutations. The two document survivors have the same
+result on either branch and are listed in mutation-survivors.tsv. No
+sample timed out. The other 24 targets retain their original pin and
+recorded context. Across all 28 samples there were 654 refusals and 20
+equivalent survivors.
+
+The new workspace diagnostic emitter takes Debug text from the host and
+chooses order, role and refusal wording in K. Its validation probe compares
+the entire one-pane diagnostic with stock Rust. WorkspaceConfig still has
+public serde implementations and stays partial.
+
+Six alternating pairs on the same host measured 470,000 executable names
+and 3,595,000 result bytes per process. Median elapsed time was 27.17 ms
+for K and 27.35 ms for Rust. Median peak resident memory was 2,883,584
+and 2,850,816 bytes respectively. See [all observations](bench.json).
+These timings cover one method and include normal shared-machine noise.
+
+The first full comparison passed the AppKit navigation fixture in the
+stock macOS suite and failed it on the overlay. The fixture runs xcrun
+on a concatenated Swift file, without invoking K. Its resting-offset
+assertion follows a 0.2 second run loop. The [three paired repeats](oracle/audit-navigation.json)
+used the exact test binaries from the two Cargo logs and the same test
+filter. Both failed the first pair at the same line and passed the next
+two. The file includes hashes for the identical test and Swift inputs.
+The comparison uses the original full-suite results regardless of retries.
+
+The 1,855,956-byte wasm32 module had 9,077 Lean approvals and 2,119
+residual sites. The joined implementation has 709 declarations without
+duplicates, five arenas and at most 350 elements in one fixed array.
+The Rust comparison ran 23 pack, 18 publication, 55 web, seven worker and
+257 link cases in addition to the generated and exhaustive inputs.
+
+The paired full suites produced 128 passes on stock macOS and 127 passes
+plus the navigation failure on the overlay, with 77 ignored on each.
+Both CLI suites passed 166 and failed the same recovery fixture. The full
+command exited 1 because the macOS failure sets differed. Rung 3 remains
+unclaimed. Of 200 named dedicated tests, 90 recorded a K return. Six
+files had a return in every case. All 69 observed entries were individually
+skipped and their results separately discarded. Original tests caught 49
+skips and supplemental comparisons caught 20. All 25 standalone probe
+targets also rejected their individual bypasses. See [the results](evidence.json)
+and [case-level traces](oracle/cases.tsv).

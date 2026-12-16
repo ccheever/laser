@@ -27,6 +27,7 @@ def mix(element, kind, fields):
 '''
 
 def install(root):
+    typed(root)
     lib = root/'game/math/src/lib.rs'
     code = insert(lib.read_text(),'pub trait Lerp: Copy {','''
     #[doc(hidden)]
@@ -64,3 +65,53 @@ def install(root):
                             start:self.#fields.start.0, ticks:self.#fields.ticks,
                             phase:self.#fields.phase.bits() as u32,
                         }),*])'''+code[j:])
+
+def fields(kind, paths):
+    # The element count comes from the concrete type, never from the loan.
+    target='bytes' if kind==1 else 'floats'
+    pack=','.join('self'+p for p in paths)
+    take=' '.join(f'self{p}={target}.next().unwrap();' for p in paths)
+    if paths==['']: take='*'+take
+    return f'''
+    const __LAYOUT:Option<(u32,usize)>=Some(({kind},1));
+    fn __lend(self, floats:&mut Vec<f32>, bytes:&mut Vec<u8>) {{
+        {target}.extend([{pack}]);
+    }}
+    fn __take(&mut self, floats:&mut impl Iterator<Item=f32>, bytes:&mut impl Iterator<Item=u8>) {{
+        {take}
+    }}'''.replace('floats:', '_floats:' if kind==1 else 'floats:').replace('bytes:', 'bytes:' if kind==1 else '_bytes:')
+
+def typed(root):
+    lib = root/'game/math/src/lib.rs'
+    code = insert(lib.read_text(),'pub trait Lerp: Copy {','''
+    #[doc(hidden)]
+    const __LAYOUT:Option<(u32,usize)>=None;
+    #[doc(hidden)]
+    fn __lend(self, _: &mut Vec<f32>, _: &mut Vec<u8>) { unreachable!() }
+    #[doc(hidden)]
+    fn __take(&mut self, _: &mut impl Iterator<Item=f32>, _: &mut impl Iterator<Item=u8>) { unreachable!() }''')
+    for tag,ty in enumerate(('f32','u8')):
+        code=insert(code,'impl Lerp for '+ty+' {',fields(tag,['']))
+    code=insert(code,'impl<T: Lerp, const N: usize> Lerp for [T; N] {','''
+    const __LAYOUT:Option<(u32,usize)>=match T::__LAYOUT {
+        Some((kind,n))=>Some((kind,n*N)), None=>None
+    };
+    fn __lend(self, f:&mut Vec<f32>, b:&mut Vec<u8>) {
+        for v in self { v.__lend(f,b); }
+    }
+    fn __take(&mut self, f:&mut impl Iterator<Item=f32>, b:&mut impl Iterator<Item=u8>) {
+        for v in self { v.__take(f,b); }
+    }''')
+    lib.write_text(code)
+    vec=lib.with_name('vector.rs')
+    code=insert(vec.read_text(),'impl Lerp for $name {','''
+        const __LAYOUT:Option<(u32,usize)>=Some((2+[$(stringify!($field)),+].len() as u32,1));
+        fn __lend(self,f:&mut Vec<f32>,_:&mut Vec<u8>) { f.extend([$(self.$field),+]); }
+        fn __take(&mut self,f:&mut impl Iterator<Item=f32>,_:&mut impl Iterator<Item=u8>) {
+            $(self.$field=f.next().unwrap();)+
+        }''')
+    xyz=['.x','.y','.z']
+    quat=xyz+['.w']
+    pose=['.translation'+f for f in xyz]+['.rotation'+f for f in quat]+['.scale'+f for f in xyz]
+    code=insert(code,'impl Lerp for Quat {',fields(2,quat))
+    vec.write_text(insert(code,'impl Lerp for Pose {',fields(3,pose)))

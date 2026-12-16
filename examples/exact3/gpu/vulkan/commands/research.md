@@ -133,7 +133,7 @@ compares each remaining pair. The queue must keep the original loan.
 An extra status check on the internal pool call is defensive. Its only
 refusals have already been excluded by the retirement preconditions.
 
-## Results and limitations
+## Baseline before the Update 7 follow-up
 
 The command group uses the parent snapshots of device and manifest
 and the published core slots implementation. Device geometry replaced
@@ -175,3 +175,173 @@ ignored borrowed and clear pixel tests, run explicitly on each binary,
 failed on driver creation. The seeded clear panic had the wrong cause.
 The active tests cannot demonstrate submission, driver cleanup, pixels
 or a dependent invoking the replacements. No rung 3 credit is claimed.
+
+## Update 7 follow-up on encode.rs
+
+Before editing, rerunning the whole check at 3214567e reproduced the
+original counts. The previous pin here was already Update 7. The
+frame walker now owns a typed GvPictureEntry arena, orders unordered
+acquisitions by surface, consumes a picture once at the matching
+command, and looks up readback metadata by the acquisition ordinal.
+The K cursor walks consecutive writes and finds pass ends. Legacy
+length hints remain checked when supplied. New vectors with no hints
+come from the original Recording::run, using unsorted input. The
+overlay invokes K for each compressed block and returns its bytes by
+value. It has no format cache. The device stream reader, native
+resource owner and transfer mapping are still outside the frame walker.
+
+The follow-up check ran 1,032 vectors and 178 checks per arm, plus
+one million generated inputs each for frame, image, upload, classify,
+viewport and zero. All 18 correct-answer substitutions and all 18
+early exits failed as required. The first substitution runner checked
+stdout alone and missed the diagnostic on stderr. It now checks both
+the failed suite and that entry's diagnostic. The changed frame sweep
+refused 39 faults, with one equal-alignment survivor. The other units
+kept their original campaigns. A focused test fragment had one fewer
+trailing newline, so the final frame replay was requalified with the
+full harness's exact fragment. The aggregate was 552 of 560 refused.
+Lean approved 948 of 1,686 extended sites and 3,233 of 4,839 joined
+sites. Both stock comparisons retained the same outcomes.
+
+## Rendering across the pass boundary
+
+The pass builds an arena of the shared GvView records from unsorted
+view loans. Slots index the records by view identity. Texture indices,
+attachment handles, mip levels and view identities are distinct. The
+first color or depth attachment determines the clamped mip extent.
+The oracle extracts the original mip_size from resources.rs. The new
+pass form calls the draw kernel between the default scissor and end,
+checks the number of admitted commands and returns both sets of counters.
+It checks both rendering profiles. The generated inputs vary every
+viewport, blend and clear component, including signed zeros, infinities,
+subnormals and NaNs. A negative NaN in the Rust viewport result was a
+positive NaN on K. Only the two arithmetic viewport positions compare
+by NaN class. Stored clear and blend words must match bit for bit.
+
+One early render campaign survived suppression of the allocation error
+from the slot table. The bound-result helper now has direct tests for
+failure, unchanged binding, success and full output. The changed helper
+also invalidated the scope dependency. An initial focused render fragment
+had a different trailing newline from the joined test, and the saved
+campaign is for the exact joined bytes.
+
+The full check measured 1,036 fixed vectors and 182 tests on
+each native arm and Wasm, plus 7,000,000 generated comparisons.
+The two controls each refused 18 substitutions. Mutation campaigns
+refused 553 of 560. See mutation-survivors.tsv for the rest.
+Lean approved 974 of 1,727 extended and 3,259 of 4,880 manifest sites.
+The stock and overlay suites retained the same outcomes.
+
+## Encoder ownership
+
+gv_commands_session holds GvEncoderLease rows by acquisition number,
+so a later use of the same handle cannot complete the wrong loan.
+It drives the begin continuation, cache and serial check from one
+K function. The Rust fixture uses the original Context, OwnedEncoder
+and PoolCache bodies and observes the raw calls and live counts.
+It varies the family, flags, injected failures, handles, cache depth
+and drop order. The first run with arena_new(n) refused a second
+acquisition because that argument is a byte budget. The growable
+arena passes the same input. A generated failure at the infallible
+destroy operation was an oracle mistake. Only fallible native calls
+and the two injection points now return errors. The test doubles
+stand in for ash. A real queue still has to execute the requests.
+
+The full check measured 1,048 fixed vectors and 195 tests on
+each native arm and Wasm, plus 8,000,000 generated comparisons.
+The two controls each refused 19 substitutions. Mutation campaigns
+refused 552 of 560. See mutation-survivors.tsv for the rest.
+Lean approved 1,061 of 1,852 extended and 3,346 of 5,005 manifest sites.
+The stock and overlay suites retained the same outcomes.
+
+## Copy and draw payloads
+
+The copy path now owns typed buffer rows in a sixteen-element K array
+or a growable arena. The direct legacy path avoids the modern array.
+The original ffi/copies.rs calls feed a synchronous ash sink. It checks
+structure headers, null extension chains, handles, layouts and every
+region field including high offsets, signed coordinates and both blit
+ends. The deterministic cases cover lengths 0, 1, 16, 17 and 65.
+Generated draw arguments cover all four direct and indirect forms.
+The first invalid-family vector also had an invalid image count, so
+changing the family condition did not affect the result. A count of
+one isolates the intended rejection. The new sweep refused all 40.
+
+The full check measured 1,084 fixed vectors and 204 tests on
+each native arm and Wasm, plus 10,000,000 generated comparisons.
+The two controls each refused 20 substitutions. Mutation campaigns
+refused 592 of 600. See mutation-survivors.tsv for the rest.
+Lean approved 1,109 of 1,936 extended and 3,394 of 5,089 manifest sites.
+The stock and overlay suites retained the same outcomes.
+
+## Graphics bindings and dependencies
+
+The fixed graphics request now covers every ffi/encode.rs call. The
+barrier request stores both buffer and image dependencies in a typed
+K arena. The payload retains layouts, ranges, offsets, sizes and
+full stage and access masks. The legacy branch forwards both arrays
+and returns the access provider's count. The Rust test sink records
+that boundary. Legacy stage grouping belongs to access/legacy.lsrk.
+The modern sink reads the native dependency info at the call site.
+Rendering info remains an opaque synchronous loan, with its identity
+checked through a framebuffer handle or view mask. The generated
+graphics words include both zeros, both infinities, NaNs and subnormal
+values at every float position. No arithmetic occurs in these setters.
+
+The full check measured 1,148 fixed vectors and 214 tests on
+each native arm and Wasm, plus 12,000,000 generated comparisons.
+The two controls each refused 22 substitutions. Mutation campaigns
+refused 631 of 640. See mutation-survivors.tsv for the rest.
+Lean approved 1,191 of 2,046 extended and 3,476 of 5,199 manifest sites.
+The stock and overlay suites retained the same outcomes.
+
+## Borrowed readback inputs
+
+The driver tests share check_pixels_and_retirement. The probe extracts
+its original format, size, extent, invalid frame, image barrier, read
+region and host buffer barrier. It feeds the submissions and readback
+commands through K twice using distinct inert handle sets. Both markers
+are required in the full generated comparison. This adds a native input
+probe outside the saved fixed corpus. The labels identify which test
+uses those inputs. Neither label means a device was opened. Provider
+selection, waiting on a real fence and mapped sRGB pixels remain
+unverified. The coverage row stays at rung 0.
+
+The full check measured 1,148 fixed vectors and 214 tests on
+each native arm and Wasm, plus 12,000,000 generated comparisons.
+The two controls each refused 22 substitutions. Mutation campaigns
+refused 631 of 640. See mutation-survivors.tsv for the rest.
+Lean approved 1,191 of 2,046 extended and 3,476 of 5,199 manifest sites.
+The stock and overlay suites retained the same outcomes.
+
+## Borrowed submission and release
+
+K reads the supplied command triples, checks the target before asking
+the queue to run and preserves unrelated host errors. The test-only
+presentation check retains the full classifier. The active submission
+path checks its frame in the same K call as the image. Stage 5 now
+takes the raw bits from ash. The 47 names follow the pinned ash 0.38
+Result table. The vendored base formatter handles the magnitude of
+unknown values, including i32::MIN. All names, numeric limits and
+one million generated raw results are compared with the original
+drain_images. The adapter has no Debug formatting or concatenation.
+
+The original draw method places its destination view in the transient
+loan. The release fixture uses the original VulkanDevice::reap against
+a completion provider, with other owners' unrelated cleanup stubbed.
+Popping a flight drops the destination and returns its other resources.
+K owns an arena of GvFlightEntry and one of GvViewLease. It returns
+only the completed prefix, preserving submission and resource identity.
+The initial sweep exposed a missing short-row test and unobserved
+resource fields. The stale full run was stopped during replay. The
+new test checks a one-word shortage and every returned field. A separate
+exact-fit suffix test caught the message capacity comparison. Both
+changed units refused 40 of 40 mutations. The final full check requires
+every generated family by name and counts the cases run.
+
+The full check measured 1,232 fixed vectors and 227 tests on
+each native arm and Wasm, plus 16,000,000 generated comparisons.
+The two controls each refused 23 substitutions. Mutation campaigns
+refused 671 of 680. See mutation-survivors.tsv for the rest.
+Lean approved 1,300 of 2,214 extended and 3,559 of 5,329 manifest sites.
+The stock and overlay suites retained the same outcomes.

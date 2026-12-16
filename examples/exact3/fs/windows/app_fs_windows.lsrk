@@ -31,3 +31,37 @@ pub fn efs_win_stage(edit s: EfsWinStep, result: u32, next: u32) -> bool:
 	if op==10: s.index=1
 	s.request=op+1
 	return true
+
+// Validate the database and sidecars in order under one pinned parent.
+// Request 1 opens the parent and 2 looks up a leaf. Status 2 is absent,
+// 3 is an existing non-regular entry. Only leaf absence is acceptable.
+pub fn efs_win_sqlite(edit s: EfsWinStep, result: u32) -> bool:
+	if s.request!=1 and s.request!=2: return false
+	if s.index>=4: return false
+	if result!=0 and not (s.request==2 and result==2):
+		s.error=result
+		s.request=0
+		return false
+	if s.request==2: s.index+=1
+	if s.index==4:
+		s.request=0
+		return false
+	s.request=2
+	return true
+
+pub fn efs_win_sidecar(index: u32, leaf: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if index>=4: return 0
+	if index==1: return efs_win_leaf(leaf:, suffix: b"-journal", edit dst:)
+	if index==2: return efs_win_leaf(leaf:, suffix: b"-wal", edit dst:)
+	if index==3: return efs_win_leaf(leaf:, suffix: b"-shm", edit dst:)
+	return efs_win_leaf(leaf:, suffix: b"", edit dst:)
+
+fn efs_win_leaf(leaf,suffix: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if leaf.len>dst.len or suffix.len>dst.len-leaf.len: return 0
+	for i in 0..<leaf.len:
+		dst[i]=leaf[i]
+	for i in 0..<suffix.len:
+		dst[leaf.len+i]=suffix[i]
+	return leaf.len+suffix.len

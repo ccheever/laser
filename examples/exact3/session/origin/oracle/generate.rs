@@ -5,6 +5,8 @@ mod k {include!("origin.rs");}
 
 use k::{ses_origin_field,ses_origin_record,ses_origin_range,ses_origin_host};
 include!("host.rs");
+use k::{SesOriginPage,ses_origin_page,ses_origin_location,ses_origin_identity};
+include!("paging.rs");
 
 fn check_host(value: Value) -> bool {
     use exact_session_host::Record;
@@ -63,10 +65,11 @@ fn check_root(root:&[u8], path:&[u8], width:usize) {
     let expected=Path::new(std::ffi::OsStr::from_bytes(path))
         .starts_with(Path::new(std::ffi::OsStr::from_bytes(root)));
     let mut scan=k::SesTransportRoot::default();
+    let mut choice=k::SesRootCheck::default();
     for _ in 0..2*(root.len()+path.len()+1) {
         let (a,last_a)=page(root,scan.left.at,width);
         let (b,last_b)=page(path,scan.right.at,width);
-        match k::ses_origin_root(&mut scan,false,1,a,b,last_a,last_b).unwrap() {
+        match k::ses_origin_root(&mut scan,&mut choice,false,1,a,b,last_a,last_b).unwrap() {
             2|3=>continue, // Supply the same root again on a canonicalization request.
             result=>{assert_eq!(result,expected as u32,"{root:?} {path:?} {width}"); return}
         }
@@ -133,6 +136,7 @@ fn main(){
     let mut seed=37u64;
     let mut buf=[0u8;1024];
     let mut cursor=[0];
+    let mut paged=0usize;
     let mut taken=0usize;
     let mut paths=0;
     let mut errors=0;
@@ -200,9 +204,25 @@ fn main(){
         } else {
             assert_eq!(checked.tag,29,"{text:?}");
         }
+        // Invalid file UTF-8 is refused by read_to_string. Also compare
+        // an escaped ID in place of those inputs for the page protocol.
+        let valid=std::str::from_utf8(&text).unwrap_or(r#"{"app":{"id":"\u0061\ud83d\ude00"}}"#);
+        let (tag,data)=paged_id(valid.as_bytes(),b"first",12+(seed%29) as usize);
+        match serde_json::from_str::<serde_json::Value>(valid) {
+            Ok(doc)=>{
+                let id=doc.pointer("/app/id").and_then(|v|v.as_str()).unwrap_or("");
+                assert_eq!(tag,match id {""=>1,"first"=>0,_=>16},"{valid:?}");
+                assert_eq!(data,id.as_bytes(),"{valid:?}");
+            },
+            Err(e)=>{
+                assert_eq!(tag,26,"{valid:?}");
+                assert_eq!(String::from_utf8(data).unwrap(),e.to_string(),"{valid:?}");
+            }
+        }
+        paged+=1;
         writers+=hosts(i,seed);
         taken+=observation::compare(i,seed) as usize;
         seen+=2;
     }
-    println!("{paths} {errors} {ids} {seen} {writers} {taken}");
+    println!("{paths} {errors} {ids} {seen} {writers} {taken} {paged}");
 }

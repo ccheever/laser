@@ -99,6 +99,7 @@ gr_open_mode
 gr_ordered
 gr_pack_event
 gr_part
+gr_part_rows
 gr_part_size
 gr_parts
 gr_payload

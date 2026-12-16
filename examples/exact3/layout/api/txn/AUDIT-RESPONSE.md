@@ -1,3 +1,125 @@
+# Transaction group response to the fourth independent audit (round 4, C1 to C4)
+
+The reviewer audited integration 31a620780c (txn at 44e65c2e2c) on
+Linux x86-64 and found no wrong answer and no Rust body doing K's
+work. The findings were about the check and its evidence. Fixes are
+in 21c392b673, 3db0e5e376, db3c2864b9, 84be93dc20 and c7e23eef74 on
+top of 31a620780c. That is still the head of origin/port/exact3
+(`git fetch` brought nothing newer). Compiler 3214567e (update 7),
+rustc 1.100.1.
+
+## C1. The check could not start at the integration revision
+
+[observed] `shared/postings.lsrk` imports from `exchange.lsrk`. That
+file is generated, never committed: the lead's `oracle/seams.py`
+writes it as the Copy closure of `shared.lsrk`. `oracle/check.py` now
+does the same with the lead's `oracle/imports.py`, stages it beside
+the other shared modules, and rewrites the entry as a consumer of it.
+`oracle/loans.py` stages the generated file when no committed copy
+exists. Check: the full `./check.sh` from a fresh clone of c7e23eef74
+(which contains 31a620780c) ran every stage to exit 0 in 741.5 s.
+
+## C2. The Linux product link
+
+[observed] `oracle/products.py` now puts the sectioned `txn_sections.o`
+first and then links `libtxn.a`, so `laser_la_slot_key`,
+`laser_la_slot_insert` and the other staged-module symbols resolve
+from the same build. macOS gives 0, 2 and 11 leaf symbols as before.
+[not run] I have no Linux host. The Linux branch is the reviewer's
+fix in substance, but nobody has run it since this change.
+
+## C3. Recorded mutation verdicts
+
+[observed] The sweep is now `oracle/sweep.py` (driver) and
+`oracle/mutant.py` (per-fault command, `kmutate --fast` first, two
+jobs, at most 40 faults). Each record names the compiler it was
+computed on. The reuse key holds the compiler pin, the kmutate
+script, the generated exchange, every `layout/api/shared/*.lsrk` and
+`core/*.lsrk`, the lead's projection, boundary and journal, the ten
+peer groups' `SOURCES` and their files, `jobs/CONSUMERS`, every
+vendored base file, the txn fixtures and scripts, and each file's
+focused replay. A change to any of these re-sweeps.
+
+- The focused join now imports the records that imported signatures
+  need (`loans.focused`), so `revalidate.lsrk` compiles alone. It
+  refused 6 of 6.
+- All 26 files were swept fresh on 3214567e (0 reused): 360 faults,
+  346 refused, 14 survivors. Each survivor has a line in
+  `mutation-survivors.tsv`. One survivor is new: `owners/unwind.lsrk:133`
+  `row>h.len` to `>=`. At `row==h.len` the next disjunct `h.len-row<56`
+  refuses anyway.
+- The record is committed in `oracle/mutation-history.json` and
+  `oracle/mutation-inputs.json`. A later `./check.sh audit` reported
+  `retained 26 of 26`, so it reuses the record only while every keyed
+  input still matches.
+- The obsolete `oracle/owner-history.json` is removed.
+
+## C4. Wasm32 traps on Linux
+
+[observed] I measured stack depth by lowering the module's initial
+`__stack_pointer` until each case traps (clang 22): the root cases
+needed 54,720 bytes and the turn cases about 52,000 of the 64 KiB.
+`-fstack-usage` showed that clang had inlined the helper the last
+session split out, so `la_txn_fixed_roots` was still a 47,984-byte
+frame. Splitting functions cannot fix this. So every large fixture
+(44 turns, 20 roots, the orphan batch and the saved directory: 66
+cases) now has a body `la_txn_X_lent(edit a, edit b)`. `laser test`
+runs `test_la_txn_X`, which lends local arrays. The wasm32 driver
+`la_txn_replay(which, edit a, edit b)` runs the same body on two
+4,096-word buffers of linear memory that `oracle/wasm.mjs` allocates.
+Each body zeroes what it uses, as `fixed_new()` does, and checks its
+exact lengths. `evidence.json` lists these cases under
+`rung2.wasm_lent_buffers`.
+
+- After the change, all 320 cases pass on wasm32.
+- Peak stack over all 320 cases is 35,872 bytes with clang 22,
+  35,872 with Homebrew clang 21 and 35,856 with Apple clang 21. The
+  peak is the shared owners' `test_la_ancestors_resume`. The worst
+  txn case is 31,520 and the turn and root cases are 17,120.
+- [inferred] That leaves about 28 KiB of headroom for Ubuntu
+  clang 18, whose chain exceeded 64 KiB at 61 KB of arrays before.
+- [not run] wasm32 on Linux.
+
+## M8
+
+[observed] `test_la_txn_guards` (oracle/policy.lsrk) asks
+`la_txn_new_node` for index 1, 2 and 3 with `initial_slots` 2 and an
+empty journal. That matches Rust's `key.index >= initial_slots`
+(incremental.rs:289). The full check seeds the mutation as `seed_slot`
+and requires a failure. M8 is refused, not equivalent.
+
+## Also in this pass
+
+- `check.sh` now calls txn's own `oracle/wasm-cc.sh`, so no script
+  the check calls names a lane variable or path.
+- `grep` finds no absolute or lane path in any txn script.
+- The txn group vendors no base file. The check printed every
+  vendored base file under layout/api as equal to snapshot 007.
+  `STALE-BASE.tsv` names no txn file.
+- The adapter's free-list case (two removed slots, then reuse) and
+  `repro/questions.lsrk` (one question for a named root) were left
+  uncommitted by the earlier session. Both are now committed and run.
+
+## Clean run of c7e23eef74 (macOS arm64)
+
+| Stage | Result |
+| --- | --- |
+| Lean, native64 and wasm32 | 8,753 of 15,231 approved, 6,478 residual |
+| Products, leaf symbols | no_leaf 0, seeded 2, with_leaf 11; no unrelated symbols |
+| K replay | 188 passed on three arms; answers 2 passed |
+| wasm32 replay | 320 passed |
+| Style cases | 130 passed on three arms |
+| Calculation and root differentials | 65,536 lookups, batches and debits |
+| Percentage | 1,000,144 comparisons and 128 K byte refusals |
+| Targeted seeds | seven seeds, all refused |
+| kmutate | 360 faults: 346 refused, 14 recorded equivalent |
+| Rung 3 | exact-layout 115 and exact-layout-grid 65, twice |
+| Adapter vectors | 138 turn rows and 20 root rows match; 100 mixed rounds and 219 polls match |
+| Adapter probes | 0 unreached entries, 99 skips refused, 149 substitutions and 101 bypass pairs refused |
+
+The table still holds three partial source rows, with the remainders
+named in `coverage.csv`. No row changed status.
+
 # Transaction group response to the fourth independent audit
 
 The reviewer checked integration 03cc742837, with txn at 43c9f6368b.

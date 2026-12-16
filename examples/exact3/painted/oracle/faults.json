@@ -1,0 +1,223 @@
+{
+  "manifest": {
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+    "inputs": {
+      "catalogue.lsrk": "17a955375ce7b0e3665dd4866815c414ddadfa8f081541f34fa92e997e6243e2",
+      "debug.lsrk": "6e13c095c5617076e179ace11df5e50d7863da820838ffd509583f9c741186b8",
+      "format.lsrk": "8328b639d1e9ae43e4e0f6bedcb96112f840b8eb6e785551637d6e6bafe1d488",
+      "paint.lsrk": "59246e1c29262c0bcabea0e7805d295d69efc28611b0817afab656111f81db3f",
+      "painted_parts.lsrk": "69f11ea18a507c17d848e5b76639f86131e28cd4586a9ede89ce507982e2c2cc",
+      "projection.lsrk": "f4aa9a9d596c228722fe9ee2b23b2b1ea714896e8ba64100b77185a7c674eb94",
+      "scene.lsrk": "04d69b4bbec65554b50e4f3ee1b01eb278d74cf159ee0dc1630bd398cd16bfa1",
+      "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "oracle/guards.lsrk": "29c6512b4cd3c48a99017ab6dd7c67d1ab9b6a29ec37726806edd92162a97260",
+      "oracle/private.lsrk": "3b798642d404b30d7cd39555daa2f2fa191da87d02558aa4141ce4505ad86e20",
+      "oracle/replay.lsrk": "0c3838f324a35e7c1d8650f0ddd2a8f5f14299cc46e7ac1f7e6f298f899c3778",
+      "oracle/vectors.txt": "13d0a31850331a1f19699e643bd0deac74f4fbfdd6d01dba594f3cffb28f592e",
+      "oracle/mutations.tsv": "7cedd4a8a6544e03e0eb6e9632e0dcc8e270bad7da7c19af279f7af4c842c661",
+      "oracle/fast.py": "d83b02e34681e451b38d42a8dbe3641e5f3cc1097f0118b3c5c02c7ff247a058",
+      "oracle/run.py": "60babec1211b8ed0f628c505086c02ca388234263928ba93dba143b15f813a62"
+    },
+    "suite": "d7448177a3ebfc4a6be0b468c7ebe51cd27941c55b5d4b5909b1203b01fb29bf"
+  },
+  "refusals": [
+    [
+      "fast",
+      "test_painted_58"
+    ],
+    [
+      "fast",
+      "test_painted_10"
+    ],
+    [
+      "fast",
+      "test_painted_1"
+    ],
+    [
+      "fast",
+      "test_painted_27"
+    ],
+    [
+      "fast",
+      "test_painted_61"
+    ],
+    [
+      "fast",
+      "test_painted_10"
+    ],
+    [
+      "fast",
+      "test_painted_7"
+    ],
+    [
+      "three-arm",
+      "test_painted_7"
+    ],
+    [
+      "fast",
+      "test_painted_7"
+    ],
+    [
+      "fast",
+      "test_painted_9"
+    ],
+    [
+      "fast",
+      "test_painted_0"
+    ],
+    [
+      "fast",
+      "test_painted_clip_1"
+    ],
+    [
+      "fast",
+      "test_painted_line_0"
+    ],
+    [
+      "fast",
+      "test_painted_line_1"
+    ],
+    [
+      "fast",
+      "test_painted_refusal_7"
+    ],
+    [
+      "fast",
+      "test_painted_9"
+    ],
+    [
+      "fast",
+      "test_painted_line_3"
+    ],
+    [
+      "fast",
+      "test_painted_line_1"
+    ],
+    [
+      "fast",
+      "test_painted_all_role_text"
+    ],
+    [
+      "fast",
+      "test_painted_typed_2"
+    ],
+    [
+      "fast",
+      "test_painted_typed_2"
+    ],
+    [
+      "fast",
+      "test_painted_typed_2"
+    ],
+    [
+      "fast",
+      "test_painted_typed_2"
+    ],
+    [
+      "fast",
+      "test_painted_line_1"
+    ],
+    [
+      "fast",
+      "test_painted_typed_0"
+    ],
+    [
+      "fast",
+      "test_painted_typed_0"
+    ],
+    [
+      "three-arm",
+      "test_painted_negative_exponent"
+    ],
+    [
+      "fast",
+      "test_painted_line_1"
+    ],
+    [
+      "fast",
+      "test_painted_22"
+    ],
+    [
+      "fast",
+      "test_painted_27"
+    ],
+    [
+      "fast",
+      "test_painted_80"
+    ],
+    [
+      "fast",
+      "test_painted_sheet_boundary"
+    ],
+    [
+      "fast",
+      "test_painted_sheet_boundary"
+    ],
+    [
+      "fast",
+      "test_painted_colour_12"
+    ],
+    [
+      "fast",
+      "test_painted_colour_4"
+    ],
+    [
+      "fast",
+      "test_painted_1"
+    ],
+    [
+      "fast",
+      "test_painted_full_true"
+    ],
+    [
+      "fast",
+      "test_painted_full_false"
+    ],
+    [
+      "fast",
+      "test_painted_full_false"
+    ],
+    [
+      "fast",
+      "test_painted_bad_pool_and_parent"
+    ],
+    [
+      "fast",
+      "test_painted_bad_pool_and_parent"
+    ],
+    [
+      "fast",
+      "test_painted_font_heading"
+    ],
+    [
+      "fast",
+      "test_painted_nan_clip"
+    ],
+    [
+      "fast",
+      "test_painted_nan_clip"
+    ],
+    [
+      "fast",
+      "test_painted_bottom_tie"
+    ],
+    [
+      "fast",
+      "test_painted_parent_precedes_rank"
+    ],
+    [
+      "fast",
+      "test_painted_ordered_zero_both_ways"
+    ],
+    [
+      "fast",
+      "test_painted_ordered_zero_both_ways"
+    ],
+    [
+      "fast",
+      "test_painted_order_allocation"
+    ]
+  ]
+}

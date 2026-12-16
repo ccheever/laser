@@ -16,3 +16,50 @@ pub fn rc_post_retire(named,still_named,post,empty,multi,missing: bool) -> bool:
 @export_abi
 pub fn rc_post_sweep(sweep,default_passes,targets,has_post: bool) -> bool:
 	return (sweep and default_passes) or (targets and has_post)
+
+from "types.lsrk" import RcPassTarget
+from "passes.lsrk" import RcPassHooks, rc_post_actions
+
+// Names are interned by bytes in a single loan spanning both schedules.
+// The view has no name or size. A named target's size is part of its id.
+fn rc_pass_same_target(a,b: RcPassTarget) -> bool:
+	if a.tag!=b.tag: return false
+	if a.tag==0: return true
+	return a.name==b.name and a.width==b.width and a.height==b.height
+
+// Return the inputs of rc_post_retire in parameter order, low bit first.
+// Do not touch the installed schedule while checking its replacement.
+@export_abi
+pub fn rc_post_schedule(hooks: RcPassHooks, old,fresh: Slice[RcPassTarget], before,after: u32, colour_only: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if before>old.len or after>fresh.len: return 0xffffffff
+	let actions=rc_post_actions(hooks:)
+	if (actions&4)==0 or before!=colour_only.len: return 0xffffffff
+	let multi=(actions&2)!=0
+	var flags: u32=0
+	if multi: flags=16
+	if before!=0: flags+=4
+	if after==0: flags+=8
+	for j in 0..<after:
+		let target=fresh[j]
+		if target.tag>3: return 0xffffffff
+		if target.tag!=0: flags=flags|2
+	for i in 0..<before:
+		let prior=old[i]
+		if prior.tag>3 or colour_only[i]>1: return 0xffffffff
+		if prior.tag!=0: flags=flags|1
+		if not multi or colour_only[i]==0: continue
+		var retained=false
+		for j in 0..<after:
+			if rc_pass_same_target(a: prior,b: fresh[j]):
+				retained=true
+				break
+		if not retained: flags=flags|32
+	return flags
+
+// The last observed change to this owner and look controls membership.
+// A different look on the same owner cannot cancel a prior declaration.
+@export_abi
+pub fn rc_post_present(present,same_owner,same_look,removed: bool) -> bool:
+	if same_owner and same_look: return not removed
+	return present

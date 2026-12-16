@@ -1,0 +1,55 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "source_sha256": "13b517d3b8b54799c002162db0a357a7e05435f7b38cf836ae6fbbf4489959b7",
+  "command": "./check.sh compare",
+  "exit": 1,
+  "regression_free": false,
+  "stock-web": {
+    "passed": 1034,
+    "failed": 50,
+    "ignored": 250,
+    "exit": 101,
+    "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast -p exact-static-web",
+    "traced_entries": 0
+  },
+  "linked-web": {
+    "passed": 1033,
+    "failed": 51,
+    "ignored": 250,
+    "exit": 101,
+    "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast -p exact-static-web",
+    "traced_entries": 12695,
+    "target_regressions": [
+      "tests/mechanism_matrix.rs"
+    ],
+    "new_failures": [
+      "every_mechanism_and_pair_publishes"
+    ],
+    "missing_failures": []
+  },
+  "linked-dependent": {
+    "passed": 85,
+    "failed": 6,
+    "ignored": 21,
+    "exit": 101,
+    "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast -p exact-web-routes-check",
+    "traced_entries": 1007,
+    "target_regressions": [],
+    "new_failures": [],
+    "missing_failures": []
+  },
+  "assigned": {
+    "passed": 29,
+    "failed": 1,
+    "ignored": 1,
+    "exit": 101,
+    "commands": [
+      "cargo test --offline --locked --no-fail-fast -p exact-static-web --test headings --test pages --test root-route --test root-static --test static_data_pages -- --test-threads=2"
+    ],
+    "calls": 746,
+    "target_regressions": [],
+    "new_failures": [],
+    "missing_failures": []
+  }
+}

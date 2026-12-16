@@ -4,6 +4,8 @@ use std::collections::BTreeMap;
 fn main() {
     let mut table = SesLaunchStreams::default();
     let mut rows = [SesLaunchStream::default(); 130];
+    let mut index = SesLaunchIndex::default();
+    let mut nodes = [SesLaunchNode::default(); 130];
     let mut map = BTreeMap::new();
     let mut handles = [None; 130];
     let mut seed = 61u64;
@@ -14,6 +16,12 @@ fn main() {
         let op = (seed >> 32) as u32 % 3;
         count[op as usize] += 1;
         let slot = ses_launch_stream(&mut table, &mut rows, op, id).unwrap();
+        assert_eq!(
+            ses_launch_index(&mut index, &mut nodes, op, id).unwrap(),
+            slot,
+            "{i} {id} {op}"
+        );
+        assert_eq!(index.count, table.count);
         let cell = slot.checked_sub(1).map(|v| v as usize);
         match op {
             0 => assert_eq!(
@@ -43,5 +51,26 @@ fn main() {
             }
         }
     }
+    let mut many = SesLaunchIndex::default();
+    let mut loan = Vec::new();
+    for key in 0..16384u64 {
+        assert_eq!(ses_launch_index(&mut many, &mut loan, 0, key).unwrap(), 0);
+        loan.push(SesLaunchNode::default());
+        assert_eq!(
+            ses_launch_index(&mut many, &mut loan, 0, key).unwrap() as u64,
+            key + 1
+        );
+    }
+    for key in 0..loan.len() as u64 {
+        assert_eq!(
+            ses_launch_index(&mut many, &mut loan, 2, 0).unwrap() as u64,
+            key + 1
+        );
+        assert_eq!(
+            ses_launch_index(&mut many, &mut loan, 1, key).unwrap() as u64,
+            key + 1
+        );
+    }
+    assert_eq!(many.count, 0);
     println!("{} {} {}", count[0], count[1], count[2]);
 }

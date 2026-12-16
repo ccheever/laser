@@ -1,0 +1,11 @@
+pub fn test_gp_excess_steps() -> bool:
+	var src: FixedArray[u8,272]=fixed_new()
+	var dst: FixedArray[u32,36]=fixed_new()
+	var steps: FixedArray[u8,9]=fixed_new()
+	return not gp_blend(phase: 0,steps: steps.as_slice(),src: src.as_slice(),edit dst: dst.as_mut_slice())
+
+pub fn test_gp_invalid_operation() -> bool:
+	var src: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u32,4]=fixed_new()
+	if not gp_blend(phase: 0x7f800000,steps: b"\x00",src: src.as_slice(),edit dst: dst.as_mut_slice()): return false
+	return gp_nan(dst[0])

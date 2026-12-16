@@ -12,7 +12,7 @@
   },
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "base": "3 files match 007, copied 0",
-  "sha256": "785c030129700f7bc1e013787f2028c2cc2d6c691a40c3b0ffe63b591beea929",
+  "sha256": "de7f21fa4e8cb8ab35bc8fb1f62161cad114495cdde729fa146d25d1db20f6f9",
   "rung1": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/exact3-proofs/painted/painted.lsrk --lean --target=native64 --json",
@@ -22,12 +22,12 @@
       "$CARGO_TARGET_DIR/exact3-proofs/painted/unicode"
     ],
     "native64": {
-      "approved": 483,
-      "residual": 572
+      "approved": 489,
+      "residual": 574
     },
     "wasm32": {
-      "approved": 483,
-      "residual": 572
+      "approved": 489,
+      "residual": 574
     }
   },
   "debug_table_sha256": "eddef24f4b4fec49317eed4664b2106ddfc9a9acefe9d628a295e16ae8cb268e",
@@ -35,59 +35,11 @@
     "commands": [
       "cargo test --offline --locked -p exact-painted --tests --no-fail-fast -- --test-threads=1",
       "cargo run --offline --locked -q --release -p exact-painted --example lane_painted",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/suite.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_0.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_1.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_2.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_3.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_4.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_5.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_6.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_7.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_8.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_9.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_10.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_11.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_12.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_13.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_14.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_15.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_16.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_17.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_18.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_19.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_20.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_21.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_22.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_23.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_24.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_25.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_26.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_27.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_28.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_29.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_30.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_31.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_32.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_33.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_34.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_35.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_36.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_37.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_38.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_39.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_40.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_41.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_42.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_43.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_44.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_45.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_46.lsrk --native-timeout-ms 3600000 --json",
-      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_47.lsrk --native-timeout-ms 3600000 --json"
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/suite.lsrk --native-timeout-ms 3600000 --json"
     ],
     "test_report_version": 2,
     "vectors": 176,
-    "private": 21,
+    "private": 25,
     "vectors_sha256": "13d0a31850331a1f19699e643bd0deac74f4fbfdd6d01dba594f3cffb28f592e",
     "arms": [
       "native-o3",
@@ -286,24 +238,23 @@
       [
         "if x!=x or x>y:",
         "if x!=x or x>=y:"
+      ],
+      [
+        "order): return -4294967298",
+        "order): return -2"
       ]
     ]
   },
   "harvest_calls": 121,
-  "wasm": {
-    "commands": [
-      "$LASER build $CARGO_TARGET_DIR/exact3-proofs/painted/suite.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/exact3-proofs/painted/suite.wasm",
-      "node oracle/wasm.js $CARGO_TARGET_DIR/exact3-proofs/painted/suite.wasm"
-    ],
-    "passed": 197
-  },
   "generated_inputs": {
     "commands": [
       "rustc --edition=2021 -O oracle/zeros.rs -o $CARGO_TARGET_DIR/exact3-proofs/painted/zeros",
       "$CARGO_TARGET_DIR/exact3-proofs/painted/zeros",
       "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/zeros.lsrk --native-timeout-ms 3600000 --json",
       "cargo rustc --offline --locked --release -p exact-painted --example lane_generated_painted -- -Lnative=$CARGO_TARGET_DIR/exact3-proofs/painted -lstatic=painted",
-      "$CARGO_TARGET_DIR/release/examples/lane_generated_painted"
+      "$CARGO_TARGET_DIR/release/examples/lane_generated_painted",
+      "rustc --edition=2021 -O oracle/loans.rs -Lnative=$CARGO_TARGET_DIR/exact3-proofs/painted -lstatic=painted -o $CARGO_TARGET_DIR/exact3-proofs/painted/loans",
+      "$CARGO_TARGET_DIR/exact3-proofs/painted/loans"
     ],
     "zero_pairs_x_y_min_max_ordered": [
       "0 0 0 0 true",
@@ -314,18 +265,18 @@
     "wide": [
       {
         "children": 1000,
-        "rust_ns": 761708,
-        "k_ns": 163292
+        "rust_ns": 625042,
+        "k_ns": 143625
       },
       {
         "children": 4000,
-        "rust_ns": 3745833,
-        "k_ns": 515208
+        "rust_ns": 2916584,
+        "k_ns": 438541
       },
       {
         "children": 16000,
-        "rust_ns": 100531417,
-        "k_ns": 5269375
+        "rust_ns": 13870875,
+        "k_ns": 1807500
       }
     ],
     "generated": {
@@ -334,7 +285,8 @@
       "accessibility_text": 1000000,
       "display_text": 1000000,
       "require_clips": 1000000
-    }
+    },
+    "field_bytes": 228000
   },
   "integration": {
     "commands": [
@@ -372,7 +324,7 @@
     "failed": 1,
     "ignored": 1,
     "dependent": "None at this pin",
-    "failure": "---- display_lists_draw_exact2s_pixels stdout ----\nawaited round-clip@1x: 160 pixels differ; a clip has no radii, and a rounded scroller clips its content at its rounded padding edge\nawaited round-clip@2x: 572 pixels differ; a clip has no radii, and a rounded scroller clips its content at its rounded padding edge\nawaited dashed@1x: 240 pixels differ; paint has no border style, so a dashed border is drawn solid\nawaited dashed@2x: 928 pixels differ; paint has no border style, so a dashed border is drawn solid\n\nthread 'display_lists_draw_exact2s_pixels' (30631180) panicked at painted/tests/pixels.rs:280:5:\nhidden@1x holds; remove its AWAITED entry\nhidden@2x holds; remove its AWAITED entry\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    display_lists_draw_exact2s_pixels\n\ntest result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
+    "failure": "---- display_lists_draw_exact2s_pixels stdout ----\nawaited round-clip@1x: 160 pixels differ; a clip has no radii, and a rounded scroller clips its content at its rounded padding edge\nawaited round-clip@2x: 572 pixels differ; a clip has no radii, and a rounded scroller clips its content at its rounded padding edge\nawaited dashed@1x: 240 pixels differ; paint has no border style, so a dashed border is drawn solid\nawaited dashed@2x: 928 pixels differ; paint has no border style, so a dashed border is drawn solid\n\nthread 'display_lists_draw_exact2s_pixels' (39623483) panicked at painted/tests/pixels.rs:280:5:\nhidden@1x holds; remove its AWAITED entry\nhidden@2x holds; remove its AWAITED entry\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    display_lists_draw_exact2s_pixels\n\ntest result: FAILED. 3 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s\n\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n",
     "skipped_k": {
       "read": "assertion or unwrap failed",
       "read_accessibility": "assertion or unwrap failed",
@@ -387,5 +339,73 @@
       "display_text",
       "accessibility_text"
     ]
+  },
+  "mutations": {
+    "cached": false,
+    "archived_samples": 7,
+    "replay_sha256": "be4ecca9eff4ec8144a4cbcf7ad01bf79820838e3bb715afd383a7e3af167a3d",
+    "commands": [
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/fast.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_0.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_1.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_2.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_3.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_4.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_5.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_6.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_7.lsrk --entry replay_until_failure",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_7.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_8.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_9.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_10.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_11.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_12.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_13.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_14.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_15.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_16.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_17.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_18.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_19.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_20.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_21.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_22.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_23.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_24.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_25.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_26.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_27.lsrk --entry replay_until_failure",
+      "$LASER test $CARGO_TARGET_DIR/exact3-proofs/painted/mut_26.lsrk --native-timeout-ms 3600000 --json",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_28.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_29.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_30.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_31.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_32.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_33.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_34.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_35.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_36.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_37.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_38.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_39.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_40.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_41.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_42.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_43.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_44.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_45.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_46.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_47.lsrk --entry replay_until_failure",
+      "$LASER run $CARGO_TARGET_DIR/exact3-proofs/painted/mut_48.lsrk --entry replay_until_failure"
+    ],
+    "refused": 49,
+    "proof_sha256": "c9d5608ec29711e05e5be63402faab5b3374dee3346ba3631fdbc30eb7c7ebda"
+  },
+  "wasm": {
+    "commands": [
+      "$LASER build $CARGO_TARGET_DIR/exact3-proofs/painted/suite.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o $CARGO_TARGET_DIR/exact3-proofs/painted/suite.wasm",
+      "node oracle/wasm.js $CARGO_TARGET_DIR/exact3-proofs/painted/suite.wasm"
+    ],
+    "passed": 201
   }
 }

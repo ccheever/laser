@@ -92,6 +92,7 @@ fn main() {
     let args: Vec<_> = std::env::args().collect();
     if args.len() > 1 {
         match args[1].as_str() {
+            "scale" => lint_scale(),
             "generate" => generate::run(args[2].parse().unwrap()),
             "skip" => generate::skip(&args[2], args[3].parse().unwrap()),
             "space" => {
@@ -106,6 +107,7 @@ fn main() {
         return;
     }
     midi_cases();
+    for i in 0..128 { computed_case(i, 0xabcdef12 ^ i); }
     frames::cases();
     for tag in [0, 1, 2, 3, 5, 7, 10, 11, 12] {
         for flags in 0..16 {
@@ -282,7 +284,7 @@ fn fact_case(source: &str, fields: &str, params: &str) {
         f32::MAX,
         f32::NAN,
     ];
-    let steps = if source == "exactMIDI" { 6 } else { 4 };
+    let steps = if source == "exactMIDI" { 8 } else { 4 };
     let extra = if source == "exactViewport" && fields.contains("accessibilityTextSize") {
         fonts.len()
     } else {
@@ -297,6 +299,8 @@ fn fact_case(source: &str, fields: &str, params: &str) {
             "device.midi",
             "device.midi",
             "longerword!\nshort",
+            "x\rdevice.midi",
+            "x\ndevice.midi",
         ][step];
         let mut vp = Viewport::sized(321., 654.);
         vp.device_pixel_ratio = Some(2.);
@@ -539,6 +543,8 @@ fn lint_cases() {
     let p = compile(&press("width=0 height=0"));
     let mut r = bake::BakedSession::boot(p, NoData, Default::default()).unwrap();
     for vp in [
+        (-0., -0.),
+        (0., 0.),
         (0.75, 0.6),
         (0.5, 0.49999997),
         (0.50000006, 0.99999994),
@@ -794,4 +800,34 @@ fn branch_cases() {
 fn memo_session()->bake::BakedSession{
     let p=compile("component A\n  state count = 0\n  derive first = count\n  derive second = count\n  view\n    text \"m\"\n");
     bake::BakedSession::boot(p,NoData,Default::default()).unwrap()
+}
+
+// Measure the two public calls independently on the same hidden subtree.
+// Rust includes layout. The K writer takes the resulting frame loan.
+fn lint_scale() {
+    use std::{hint::black_box, time::Instant};
+    let vp = (390., 844.);
+    for n in [1000, 4000, 16000, 32000] {
+        let mut source = String::from("component A\n  state n = 0\n  action go\n    n = 1\n  view\n    column display=\"none\"\n");
+        source.push_str(&"      button \"B\" press=go width=0 height=0\n".repeat(n));
+        let mut session = bake::BakedSession::boot(compile(&source), NoData, Default::default()).unwrap();
+        bake_lint::lint_at(&mut session, vp, true).unwrap();
+        let input = lint_loan::pack(&session, vp, true);
+        let rows = u32::from_le_bytes(input[12..16].try_into().unwrap()) as usize;
+        assert!(rows > n);
+        let mut out = [0; 256];
+        let mut rust = [0; 5];
+        let mut k = [0; 5];
+        for i in 0..rust.len() {
+            let at = Instant::now();
+            bake_lint::lint_at(black_box(&mut session), vp, true).unwrap();
+            rust[i] = at.elapsed().as_nanos();
+            let at = Instant::now();
+            assert_eq!(cli_k::cli_lint_at(black_box(&input), &mut out).unwrap(), 0);
+            k[i] = at.elapsed().as_nanos();
+        }
+        rust.sort_unstable();
+        k.sort_unstable();
+        println!("{n} {rows} {} {}", rust[2], k[2]);
+    }
 }

@@ -1,0 +1,287 @@
+const at_link_clipboard_writer_bit: u32=0
+const at_link_compile_only_bit: u32=1
+const at_link_unused_bit: u32=2
+const at_link_observed_bit: u32=3
+const at_link_launch_marks_bit: u32=4
+const at_link_launch_link_bit: u32=5
+const at_link_notes_checks_bit: u32=6
+const at_link_multiple_scenes_bit: u32=7
+const at_link_two_contacts_bit: u32=8
+const at_link_images_bit: u32=9
+const at_link_image_load_bit: u32=10
+const at_link_video_bit: u32=11
+const at_link_native_views_bit: u32=12
+const at_link_select_control_bit: u32=13
+const at_link_slider_bit: u32=14
+const at_link_switch_control_bit: u32=15
+const at_link_date_picker_bit: u32=16
+const at_link_material_bit: u32=17
+const at_link_box_shadow_bit: u32=18
+const at_link_transform_bit: u32=19
+const at_link_scroll_edge_bit: u32=20
+const at_link_refresh_bit: u32=21
+const at_link_motion_bit: u32=22
+const at_link_native_tab_bar_bit: u32=23
+const at_link_custom_fonts_bit: u32=24
+const at_link_vectors_bit: u32=25
+const at_link_sdui_bit: u32=26
+const at_link_canvas_bit: u32=27
+const at_link_canvas_images_bit: u32=28
+const at_link_native_hints_bit: u32=29
+const at_link_scene_admission_bit: u32=30
+const at_link_field_change_bit: u32=31
+const at_link_has_acceptance_bit: u32=32
+const at_link_scroll_bit: u32=33
+const at_link_accessibility_hidden_bit: u32=34
+const at_link_reports_bit: u32=35
+const at_link_image_reports_bit: u32=36
+const at_link_clock_bit: u32=37
+const at_link_heading_bit: u32=38
+const at_link_button_bit: u32=39
+const at_link_field_bit: u32=40
+const at_link_field_policy_bit: u32=41
+const at_link_field_input_bit: u32=42
+const at_link_field_keys_bit: u32=43
+const at_link_hover_bit: u32=44
+const at_link_appearance_bit: u32=45
+const at_link_box_paint_bit: u32=46
+const at_link_text_styles_bit: u32=47
+const at_link_typography_bit: u32=48
+const at_link_alerts_bit: u32=49
+const at_link_dialog_commands_bit: u32=50
+const at_link_back_guards_bit: u32=51
+const at_link_prompt_fields_bit: u32=52
+const at_link_visual_effects_bit: u32=53
+const at_link_snap_bit: u32=54
+const at_link_nav_chrome_bit: u32=55
+const at_link_hrefs_bit: u32=56
+const at_link_viewport_bit: u32=57
+const at_link_keyboard_host_bit: u32=58
+const at_link_document_head_bit: u32=59
+const at_link_landmarks_bit: u32=60
+const at_link_status_announcements_bit: u32=61
+const at_link_authored_inert_bit: u32=62
+const at_link_colour_scopes_bit: u32=63
+const at_link_image_control_hit_bit: u32=64
+const at_link_accessibility_bit: u32=65
+const at_link_test_identifiers_bit: u32=66
+const at_link_navigation_bit: u32=67
+const at_link_routed_paint_bit: u32=68
+const at_link_nested_paging_fixture_bit: u32=69
+const at_link_scene_admission_acceptance_bit: u32=70
+const at_link_dialog_access_fixture_bit: u32=71
+const at_link_nav_pop_acceptance_bit: u32=72
+const at_link_native_callback_acceptance_bit: u32=73
+const at_link_gestures_bit: u32=74
+const at_link_ibex_carrier_bit: u32=75
+const at_link_companion_bit: u32=76
+const at_link_input_catalogue_bit: u32=77
+const at_link_request_catalogue_bit: u32=78
+const at_link_simulator_bit: u32=79
+const at_link_development_bit: u32=80
+const at_link_reference_bit: u32=81
+const at_link_resident_bit: u32=82
+const at_link_draws_bit: u32=83
+const at_link_resident_calls_bit: u32=84
+const at_link_product_bit: u32=85
+const at_link_fixture_bit: u32=86
+const at_link_origin_bit: u32=87
+const at_link_account_bit: u32=88
+const at_link_selected_bit: u32=89
+const at_link_selected_clock_bit: u32=90
+const at_link_selected_shown_bit: u32=91
+const at_link_worlds_bit: u32=92
+const at_link_core_bit: u32=93
+const at_link_dynamic_bit: u32=94
+const at_link_tier_bit: u32=95
+const at_link_own_bit: u32=96
+const at_link_calls_bit: u32=97
+const at_link_reuse_bit: u32=98
+const at_link_transport_bit: u32=99
+const at_link_recording_bit: u32=100
+const at_link_private_archive_bit: u32=101
+const at_link_staged_bit: u32=102
+
+// The tape contains only K literals. Variable strings occupy separate
+// command slots so user paths can never be interpreted as requests.
+fn at_link_prepare(f: Slice[u8], separate, ordinary: bool, edit b: Arena[u8]) -> bool:
+	facets fuel
+	if (f[at_link_reference_bit]!=0) and not at_link_add(edit b:, s: b"@header:#include \"Clock.h\"\n\x00"): return false
+	if not (f[at_link_reference_bit]!=0) and not at_link_add(edit b:, s: b"@header:#include \"Session.h\"\n#include \"Links.h\"\n#include \"Clock.h\"\n\x00"): return false
+	if (f[at_link_resident_bit]!=0) and not at_link_add(edit b:, s: b"@include:apple/development/Host.h\x00"): return false
+	if (f[at_link_calls_bit]!=0) and not at_link_add(edit b:, s: b"@calls\x00"): return false
+	if (f[at_link_calls_bit]!=0) and (f[at_link_ibex_carrier_bit]!=0) and not at_link_add(edit b:, s: b"@worker\x00@remove_ibex\x00@source:apple/native-views/ModuleCarrier.swift\x00"): return false
+	if (f[at_link_resident_calls_bit]!=0) and not at_link_add(edit b:, s: b"@source:apple/development/AppCalls.swift\x00@include:apple/development/AppCalls.h\x00"): return false
+	if (f[at_link_canvas_bit]!=0) and not at_link_add(edit b:, s: b"@header:#include \"Canvas.h\"\n\x00@canvas_header\x00"): return false
+	if (f[at_link_canvas_bit]!=0) and (f[at_link_canvas_images_bit]!=0) and not at_link_add(edit b:, s: b"@header:bool exact_canvas_waiting_on_mount(const void *);\nbool exact_canvas_image_sizes(void *, const void *, const ExactSceneNaturalImageSize *, size_t, const uint8_t *, size_t);\n\x00"): return false
+	if (f[at_link_canvas_bit]!=0) and not at_link_add(edit b:, s: b"@source:apple/canvas/swift/CanvasPublication.swift\x00@source:apple/canvas/swift/CanvasView.swift\x00@source:apple/canvas/swift/ResidentCanvas.swift\x00"): return false
+	if not at_link_add(edit b:, s: b"@world_attach\x00@sdui_attach\x00@write:Bridge.h\x00--sdk\x00@sdk_name\x00swiftc\x00-parse-as-library\x00-Osize\x00-whole-module-optimization\x00-swift-version\x005\x00-module-name\x00ExactHello\x00-sdk\x00@sdk\x00-target\x00@triple\x00-import-objc-header\x00@out:Bridge.h\x00@source_paths\x00"): return false
+	if separate and not at_link_add(edit b:, s: b"@separate\x00--sdk\x00@sdk_name\x00swiftc\x00-sdk\x00@sdk\x00-target\x00@triple\x00"): return false
+	if not at_link_add(edit b:, s: b"@link_paths\x00@compile_args\x00"): return false
+	if (f[at_link_clipboard_writer_bit]!=0) and not at_link_add(edit b:, s: b"@clipboard\x00"): return false
+	if not at_link_add(edit b:, s: b"@attach\x00-I\x00@output\x00-I\x00@root:apple/include\x00"): return false
+	if ordinary and not at_link_add(edit b:, s: b"@ordinary\x00"): return false
+	if (f[at_link_product_bit]!=0) and not at_link_add(edit b:, s: b"@canvas_inputs\x00"): return false
+	if (f[at_link_product_bit]!=0) and (f[at_link_simulator_bit]!=0) and (f[at_link_fixture_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00CANVAS_ACCEPTANCE\x00@source:apple/tool/tests/canvas/ResidentPixels.swift\x00"): return false
+	if (f[at_link_product_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00CANVAS\x00"): return false
+	if (f[at_link_product_bit]!=0) and (f[at_link_development_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00CANVAS_DEVELOPMENT\x00"): return false
+	if (f[at_link_images_bit]!=0) and not ordinary and not at_link_add(edit b:, s: b"-Xcc\x00-DIMAGES\x00"): return false
+	if (f[at_link_vectors_bit]!=0) and not ordinary and not at_link_add(edit b:, s: b"-Xcc\x00-DVECTORS\x00"): return false
+	if ((f[at_link_vectors_bit]!=0) or (f[at_link_sdui_bit]!=0)) and not at_link_add(edit b:, s: b"@vectors\x00-I\x00@output\x00"): return false
+	if (f[at_link_native_hints_bit]!=0) and not ordinary and not at_link_add(edit b:, s: b"-Xcc\x00-DNATIVE_HINTS\x00"): return false
+	if (f[at_link_scene_admission_bit]!=0) and not ordinary and not at_link_add(edit b:, s: b"-Xcc\x00-DSCENE_ADMISSION\x00"): return false
+	if (f[at_link_field_change_bit]!=0) and not ordinary and not at_link_add(edit b:, s: b"-D\x00FIELD_CHANGE\x00"): return false
+	if not (f[at_link_development_bit]!=0) and not at_link_add(edit b:, s: b"-Xfrontend\x00-disable-reflection-metadata\x00"): return false
+	if not (f[at_link_development_bit]!=0) and not (f[at_link_compile_only_bit]!=0) and not at_link_add(edit b:, s: b"-Xlinker\x00-no_function_starts\x00"): return false
+	return true
+
+fn at_link_equal(s, t: Slice[u8]) -> bool:
+	return s.len==t.len and s.eq_at(0,t)
+
+fn at_link_defines(f: Slice[u8], app, probe: Slice[u8], separate, ordinary: bool, edit b: Arena[u8]) -> bool:
+	facets fuel
+	if (f[at_link_draws_bit]!=0) and not at_link_add(edit b:, s: b"@draws\x00"): return false
+	if not (f[at_link_resident_bit]!=0):
+		if (f[at_link_scroll_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00SCROLL\x00"): return false
+		if (f[at_link_accessibility_hidden_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00ACCESSIBILITY_HIDDEN\x00"): return false
+		if (f[at_link_reports_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00REPORTS\x00"): return false
+		if (f[at_link_image_reports_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00IMAGE_REPORTS\x00"): return false
+		if (f[at_link_clock_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00CLOCK\x00"): return false
+		if (f[at_link_transport_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00TRANSPORT\x00"): return false
+		if (f[at_link_heading_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00HEADING\x00"): return false
+		if (f[at_link_button_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00BUTTON\x00"): return false
+		if (f[at_link_select_control_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00SELECT_CONTROL\x00"): return false
+		if (f[at_link_field_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00FIELD\x00"): return false
+		if (f[at_link_field_policy_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00FIELD_POLICY\x00"): return false
+		if (f[at_link_field_input_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00FIELD_INPUT\x00"): return false
+		if (f[at_link_field_keys_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00FIELD_KEYS\x00"): return false
+		if (f[at_link_hover_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00HOVER\x00"): return false
+		if (f[at_link_appearance_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00APPEARANCE\x00"): return false
+		if (f[at_link_box_paint_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00BOX_PAINT\x00"): return false
+		if (f[at_link_text_styles_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00TEXT_STYLES\x00"): return false
+		if (f[at_link_typography_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00TYPOGRAPHY\x00"): return false
+		if (f[at_link_native_hints_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00NATIVE_HINTS\x00"): return false
+		if (f[at_link_alerts_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00ALERTS\x00"): return false
+		if (f[at_link_dialog_commands_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00DIALOG_COMMANDS\x00"): return false
+		if (f[at_link_back_guards_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00BACK_GUARDS\x00"): return false
+		if (f[at_link_prompt_fields_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00PROMPT_FIELDS\x00"): return false
+		if (f[at_link_visual_effects_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00VISUAL_STYLE\x00"): return false
+		if (f[at_link_snap_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00SNAP\x00"): return false
+		if (f[at_link_nav_chrome_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00NAV_CHROME\x00"): return false
+		if (f[at_link_hrefs_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00HREFS\x00"): return false
+		if (f[at_link_viewport_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00VIEWPORT\x00"): return false
+		if (f[at_link_document_head_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00DOCUMENT_HEAD\x00"): return false
+		if (f[at_link_landmarks_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00LANDMARKS\x00"): return false
+		if (f[at_link_status_announcements_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00STATUS_ANNOUNCEMENTS\x00"): return false
+		if (f[at_link_authored_inert_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00AUTHORED_INERT\x00"): return false
+		if (f[at_link_colour_scopes_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00COLOUR_SCOPES\x00"): return false
+		if (f[at_link_development_bit]!=0) and at_link_equal(s: app, t: b"apple-tabs") and not at_link_add(edit b:, s: b"-D\x00TABS_ACCEPTANCE\x00"): return false
+		if (f[at_link_images_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00IMAGES\x00"): return false
+		if (f[at_link_image_control_hit_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00IMAGE_CONTROL_HIT\x00"): return false
+		if (f[at_link_vectors_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00VECTORS\x00"): return false
+		if (f[at_link_vectors_bit]!=0) and (f[at_link_development_bit]!=0) and app.len>=13 and app.eq_at(0,b"apple-vectors") and not at_link_add(edit b:, s: b"-D\x00VECTOR_ACCEPTANCE\x00"): return false
+		if (f[at_link_accessibility_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00ACCESSIBILITY\x00"): return false
+		if (f[at_link_test_identifiers_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00TEST_IDENTIFIERS\x00"): return false
+		if at_link_equal(s: probe, t: b"counted") and not at_link_add(edit b:, s: b"-D\x00ORIGIN_ROW_REUSE\x00"): return false
+		if (f[at_link_navigation_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00NAVIGATION\x00"): return false
+		if (f[at_link_routed_paint_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00ROUTED_PAINT\x00"): return false
+		if at_link_equal(s: app, t: b"notes") and not at_link_add(edit b:, s: b"-D\x00NOTES\x00"): return false
+		if (f[at_link_reference_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00REFERENCE\x00"): return false
+		if (f[at_link_development_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00DEVELOPMENT\x00"): return false
+	if not ordinary and (f[at_link_has_acceptance_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00ACCEPTANCE\x00"): return false
+	if (f[at_link_selected_bit]!=0) and not ordinary and not (f[at_link_origin_bit]!=0):
+		if not at_link_add(edit b:, s: b"-D\x00CAPTURED_SESSION\x00"): return false
+		if (f[at_link_selected_clock_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00CAPTURED_CLOCK\x00"): return false
+		if (f[at_link_selected_shown_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00CAPTURED_SHOWN\x00"): return false
+	if ((f[at_link_observed_bit]!=0) or (f[at_link_notes_checks_bit]!=0)) and not at_link_add(edit b:, s: b"@source:apple/swift/Observation.swift\x00"): return false
+	if (f[at_link_simulator_bit]!=0):
+		if (f[at_link_nested_paging_fixture_bit]!=0) and not at_link_add(edit b:, s: b"@source:apple/tool/tests/nested_paging/Witness.swift\x00@source:apple/tool/tests/nested_paging/PlacementWitness.swift\x00"): return false
+		if (at_link_equal(s: app, t: b"scene-admission") or ((f[at_link_canvas_bit]!=0) and (f[at_link_development_bit]!=0))) and not at_link_add(edit b:, s: b"@source:apple/tool/tests/scene_admission/ScrollGeometry.swift\x00"): return false
+		if (f[at_link_scene_admission_acceptance_bit]!=0) and not at_link_add(edit b:, s: b"@source:apple/tool/tests/scene_admission/Read.swift\x00"): return false
+		if (f[at_link_dialog_access_fixture_bit]!=0) and not at_link_add(edit b:, s: b"@source:apple/tool/tests/dialog_access/Witness.swift\x00"): return false
+		if (f[at_link_navigation_bit]!=0) and not (f[at_link_resident_bit]!=0) and not at_link_add(edit b:, s: b"@source:apple/tool/tests/navigation/Walk.swift\x00@source:apple/tool/tests/navigation/WalkFieldReturn.swift\x00"): return false
+		if (f[at_link_nav_pop_acceptance_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00NAV_POP_ACCEPTANCE\x00"): return false
+		if (f[at_link_native_callback_acceptance_bit]!=0) and not at_link_add(edit b:, s: b"@source:apple/tool/tests/navigation/NativeCallbacks.swift\x00-D\x00NATIVE_CALLBACK_ACCEPTANCE\x00"): return false
+	if (f[at_link_observed_bit]!=0) and not (f[at_link_reference_bit]!=0) and not at_link_add(edit b:, s: b"@source:apple/swift/AppliedTree.swift\x00"): return false
+	if (f[at_link_observed_bit]!=0) and not at_link_add(edit b:, s: b"-D\x00OBSERVATION\x00"): return false
+	if not at_link_add(edit b:, s: b"@mark\x00"): return false
+	if ((f[at_link_observed_bit]!=0) or (f[at_link_notes_checks_bit]!=0) or (f[at_link_launch_marks_bit]!=0)) and not at_link_add(edit b:, s: b"@clock\x00"): return false
+	if not at_link_add(edit b:, s: b"@status\x00@seed\x00"): return false
+	if separate and not at_link_add(edit b:, s: b"@host\x00"): return false
+	if (f[at_link_compile_only_bit]!=0) and not at_link_add(edit b:, s: b"@without_archives\x00"): return false
+	if not separate and not (f[at_link_compile_only_bit]!=0) and not at_link_add(edit b:, s: b"@all_sources\x00"): return false
+	if (f[at_link_compile_only_bit]!=0) and not (f[at_link_reference_bit]!=0) and not at_link_add(edit b:, s: b"@check_clock\x00"): return false
+	if (f[at_link_compile_only_bit]!=0) and not at_link_add(edit b:, s: b"-emit-object\x00-o\x00@out:ExactHello.o\x00@compile\x00"): return false
+	return true
+
+@export_abi
+pub fn at_link_piece(f: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if f.len!=103: return 0
+	if (f[at_link_image_reports_bit]!=0): return at_ordering_publish(s: b"image_reports", edit dst:)
+	if (f[at_link_vectors_bit]!=0) and (f[at_link_clock_bit]!=0) and not (f[at_link_core_bit]!=0): return at_ordering_publish(s: b"vectors", edit dst:)
+	if (f[at_link_companion_bit]!=0) and (f[at_link_clock_bit]!=0): return at_ordering_publish(s: b"images", edit dst:)
+	if (f[at_link_companion_bit]!=0): return at_ordering_publish(s: b"images_shown", edit dst:)
+	if (f[at_link_input_catalogue_bit]!=0) and not (f[at_link_clock_bit]!=0): return at_ordering_publish(s: b"shown", edit dst:)
+	if (f[at_link_input_catalogue_bit]!=0) and (f[at_link_typography_bit]!=0) and not (f[at_link_native_hints_bit]!=0) and not (f[at_link_core_bit]!=0) and not (f[at_link_dynamic_bit]!=0): return at_ordering_publish(s: b"images", edit dst:)
+	if (f[at_link_input_catalogue_bit]!=0): return at_ordering_publish(s: b"inputs", edit dst:)
+	if (f[at_link_request_catalogue_bit]!=0): return at_ordering_publish(s: b"transport", edit dst:)
+	return at_ordering_publish(s: b"session", edit dst:)
+
+fn at_link_finalize(f: Slice[u8], edit b: Arena[u8]) -> bool:
+	facets fuel
+	if (f[at_link_product_bit]!=0):
+		if not at_link_add(edit b:, s: b"@canvas_archive\x00"): return false
+	else if (f[at_link_resident_bit]!=0):
+		if not (f[at_link_private_archive_bit]!=0) and not at_link_add(edit b:, s: b"@fail:resident link needs its private archive; prepare the resident host\x00"): return false
+		if not at_link_add(edit b:, s: b"@resident_archive\x00"): return false
+	else if not (f[at_link_reference_bit]!=0):
+		if not at_link_add(edit b:, s: b"@catalogue\x00"): return false
+		if ((f[at_link_gestures_bit]!=0) or (f[at_link_ibex_carrier_bit]!=0)) and not (f[at_link_own_bit]!=0):
+			if not at_link_add(edit b:, s: b"@optional\x00"): return false
+		else if (f[at_link_origin_bit]!=0):
+			if (f[at_link_worlds_bit]!=0) and not at_link_add(edit b:, s: b"@fail:worlds cannot combine with an origin archive\x00"): return false
+			if not at_link_add(edit b:, s: b"@origin_archive\x00@origin_link\x00"): return false
+		else:
+			if (f[at_link_clipboard_writer_bit]!=0) or (f[at_link_test_identifiers_bit]!=0) or (f[at_link_text_styles_bit]!=0) or (f[at_link_navigation_bit]!=0):
+				if not at_link_add(edit b:, s: b"@own_extra\x00"): return false
+			else:
+				if not at_link_add(edit b:, s: b"@own\x00"): return false
+		if not at_link_add(edit b:, s: b"@require_archive\x00"): return false
+		if (f[at_link_unused_bit]!=0) and not at_link_add(edit b:, s: b"@unused:libexact_apple_transport.a\x00"): return false
+	if not (f[at_link_reference_bit]!=0) and not (f[at_link_resident_bit]!=0) and not at_link_add(edit b:, s: b"-Xlinker\x00-unexported_symbol\x00-Xlinker\x00_exact_links_create_deferred\x00"): return false
+	if not at_link_add(edit b:, s: b"-framework\x00UIKit\x00-framework\x00QuartzCore\x00-framework\x00Security\x00"): return false
+	if (f[at_link_video_bit]!=0) and not at_link_add(edit b:, s: b"-framework\x00AVFoundation\x00-framework\x00CoreMedia\x00"): return false
+	if (f[at_link_custom_fonts_bit]!=0) and not (f[at_link_tier_bit]!=0) and not at_link_add(edit b:, s: b"-framework\x00CoreText\x00"): return false
+	if not at_link_add(edit b:, s: b"@frameworks\x00@delivery\x00@account\x00@entitle\x00@world\x00@sdui\x00-liconv\x00"): return false
+	if not (f[at_link_simulator_bit]!=0) and (f[at_link_launch_link_bit]!=0) and not at_link_add(edit b:, s: b"-Xlinker\x00-needed_framework\x00-Xlinker\x00SafariServices\x00"): return false
+	if (f[at_link_simulator_bit]!=0) and (f[at_link_navigation_bit]!=0) and (f[at_link_field_bit]!=0) and not (f[at_link_resident_bit]!=0) and not at_link_add(edit b:, s: b"-Xlinker\x00-objc_stubs_small\x00"): return false
+	if not at_link_add(edit b:, s: b"@tail\x00@edit\x00@run\x00"): return false
+	return true
+
+fn at_link_inspect(f: Slice[u8], edit b: Arena[u8]) -> bool:
+	facets fuel
+	if (f[at_link_staged_bit]!=0) and not at_link_add(edit b:, s: b"@verify_order:link.map\x00"): return false
+	if (f[at_link_recording_bit]!=0) and not at_link_add(edit b:, s: b"@record\x00"): return false
+	if not at_link_add(edit b:, s: b"@nm\x00@save:symbols.txt\x00@read\x00@verify\x00@markers\x00@plist\x00@finalize\x00"): return false
+	return true
+
+@export_abi
+pub fn at_swift_link(stage: u32, f, app, probe: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if f.len!=103 or stage>3: return 0
+	if not at_link_text_ok(app) or not at_link_text_ok(probe): return 0
+	for i in 0..<f.len:
+		if f[i]>1: return 0
+	if (f[at_link_compile_only_bit]!=0) and stage>=2: return 0
+	let ordinary=(f[at_link_resident_bit]!=0) and not (f[at_link_draws_bit]!=0)
+	let separate=(f[at_link_development_bit]!=0) and not (f[at_link_compile_only_bit]!=0) and not (f[at_link_sdui_bit]!=0) and not (f[at_link_resident_bit]!=0) and not (f[at_link_product_bit]!=0) and (f[at_link_reuse_bit]!=0)
+	var b: Arena[u8]=arena_new(0)
+	if stage==0:
+		if not at_link_prepare(f:, separate:, ordinary:, edit b:): return 0
+	else if stage==1:
+		if not at_link_defines(f:, app:, probe:, separate:, ordinary:, edit b:): return 0
+	else if stage==2:
+		if not at_link_finalize(f:, edit b:): return 0
+	else:
+		if not at_link_inspect(f:, edit b:): return 0
+	return at_ordering_publish(s: b.as_slice(), edit dst:)

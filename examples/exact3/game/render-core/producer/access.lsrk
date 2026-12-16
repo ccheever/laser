@@ -1,0 +1,28 @@
+from "types.lsrk" import RcGeometryId, RcPayloadId
+from "../shared/payload.lsrk" import RcPayloadLease
+from "../records/records.lsrk" import rc_payload_named
+from "sync.lsrk" import rc_token_owner
+
+// Store lends a lease only after the renderer and producer have matched.
+// A displaced or retired lease must never lend its replacement's user map.
+@export_abi
+pub fn rc_sync_payload(id: RcPayloadId, lease: RcPayloadLease) -> bool:
+	return rc_payload_named(generation: id.generation,n: id.len,held: lease.generation,len: lease.length)
+
+// A record names at most one payload and one pose range. Each count
+// comes from a disjoint scope within the u32 record store.
+@export_abi
+pub fn rc_sync_users(counts: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	var total: u64=0
+	for i in 0..<counts.len:
+		total+=as_u64(counts[i])
+	return total
+
+// Resolve identity before indexing Geometry. Preserve the fault path
+// that deliberately omits both checks.
+@export_abi
+pub fn rc_sync_geometry(id: RcGeometryId, renderer: u64, owner: u32, bypass: bool) -> u64:
+	let status=rc_token_owner(renderer:,issued: id.renderer,owner:,producer: id.owner,bypass:)
+	if status==1 or status==2: return 0x100000000+as_u64(status)
+	return as_u64(id.index)

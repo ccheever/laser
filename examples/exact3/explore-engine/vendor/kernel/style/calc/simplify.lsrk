@@ -1,0 +1,206 @@
+from "types.lsrk" import KsCalcNode
+
+// Each scratch row holds a code, payload, first child and next sibling.
+// Offset zero is the empty list. Reducing a parent consumes its children.
+fn ks_calc_order(edit a: Slice[u64],head,item,op: u32) -> u32:
+	facets fuel
+	let code=as_u32(a[item])
+	let rank=ks_calc_rank(code)
+	var prev: u32=0
+	var cur=head
+	while cur!=0:
+		let other=as_u32(a[cur])
+		if code==other and (code&255)==0 and op!=3 and (op==2 or code!=256):
+			let left=f64_from_bits(a[cur+1])
+			let right=f64_from_bits(a[item+1])
+			var result=left+right
+			if op!=2: result=ks_calc_pick(a: left,b: right,high: op==7)
+			a[cur+1]=f64_to_bits(result)
+			return head
+		if op<=3 and ks_calc_rank(other)>rank: break
+		prev=cur
+		cur=as_u32(a[cur+3])
+	a[item+3]=as_u64(cur)
+	if prev==0: return item
+	a[prev+3]=as_u64(item)
+	return head
+
+fn ks_calc_bound(edit a: Slice[u64],node,mask: u32) -> u32:
+	facets fuel
+	if (mask&2)==0: return node
+	let first=as_u32(a[node+2])
+	let code=a[first]
+	if (code&255)!=0 or code==256: return node
+	var cur=first
+	while cur!=0:
+		if a[cur]!=code: return node
+		cur=as_u32(a[cur+3])
+	var middle=first
+	if (mask&1)!=0: middle=as_u32(a[first+3])
+	var value=f64_from_bits(a[middle+1])
+	if (mask&4)!=0:
+		let hi=as_u32(a[middle+3])
+		value=ks_calc_pick(a: value,b: f64_from_bits(a[hi+1]),high: false)
+	if (mask&1)!=0: value=ks_calc_pick(a: f64_from_bits(a[first+1]),b: value,high: true)
+	a[middle+1]=f64_to_bits(value)
+	return middle
+
+fn ks_calc_scale(edit a: Slice[u64],head,coefficient: u32) -> u32:
+	facets fuel
+	if head==0: return coefficient
+	if a[head+3]!=0 or coefficient==0: return 0
+	let k=f64_from_bits(a[coefficient+1])
+	if (a[head]&255)==0:
+		a[head+1]=f64_to_bits(k*f64_from_bits(a[head+1]))
+		return head
+	if (a[head]&255)!=2: return 0
+	var cur=as_u32(a[head+2])
+	while cur!=0:
+		if (a[cur]&255)!=0: return 0
+		cur=as_u32(a[cur+3])
+	cur=as_u32(a[head+2])
+	while cur!=0:
+		a[cur+1]=f64_to_bits(k*f64_from_bits(a[cur+1]))
+		cur=as_u32(a[cur+3])
+	return head
+
+// Negating a simplified sum can introduce one wrapper per non-value.
+// Such a wrapper cancels on the next negation. Allocate on demand.
+fn ks_calc_negated(edit a: Slice[u64],item: u32,edit used: u32) -> u32:
+	let tag=a[item]&255
+	if tag==0:
+		a[item+1]=a[item+1]^0x8000000000000000
+		return item
+	if tag==4: return as_u32(a[item+2])
+	if a.len-used<4: return 0
+	let pos=used
+	used+=4
+	a[pos]=4
+	a[pos+1]=0
+	a[pos+2]=as_u64(item)
+	a[item+3]=0
+	return pos
+
+fn ks_calc_collect(edit a: Slice[u64],node,op: u32,negate: bool,edit used: u32) -> u32:
+	facets fuel
+	var cur=as_u32(a[node+2])
+	var head: u32=0
+	var coefficient: u32=0
+	var outer: u32=0
+	var inner=false
+	while cur!=0:
+		let next=as_u32(a[cur+3])
+		var item=cur
+		if negate and not inner:
+			item=ks_calc_negated(edit a:,item: cur,edit used:)
+			if item==0: return 0
+		if op<=3 and (a[item]&255)==as_u64(op) and not inner:
+			inner=true
+			outer=next
+			cur=as_u32(a[item+2])
+		else:
+			if op==3 and a[item]==0:
+				if coefficient==0: coefficient=item
+				else: a[coefficient+1]=f64_to_bits(f64_from_bits(a[coefficient+1])*f64_from_bits(a[item+1]))
+			else: head=ks_calc_order(edit a:,head:,item:,op:)
+			cur=next
+		if inner and cur==0:
+			cur=outer
+			inner=false
+	if op==3 and coefficient!=0:
+		let result=ks_calc_scale(edit a:,head:,coefficient:)
+		if result!=0: return result
+		a[coefficient+3]=as_u64(head)
+		head=coefficient
+	if head!=0 and a[head+3]==0: return head
+	var count: u32=0
+	cur=head
+	while cur!=0:
+		count+=1
+		cur=as_u32(a[cur+3])
+	if count>0xffffff: return 0
+	a[node]=as_u64(op|(count<<8))
+	a[node+2]=as_u64(head)
+	return node
+
+fn ks_calc_reduce(edit a: Slice[u64],node,tag: u32,edit used: u32) -> u32:
+	facets fuel
+	if tag<=1: return node
+	if tag==8:
+		let mask=as_u32(a[node]>>8)
+		return ks_calc_bound(edit a:,node:,mask:)
+	if tag!=4 and tag!=5: return ks_calc_collect(edit a:,node:,op: tag,negate: false,edit used:)
+	let child=as_u32(a[node+2])
+	let code=a[child]
+	if (code&255)==as_u64(tag): return as_u32(a[child+2])
+	if tag==5 and code==0:
+		a[child+1]=f64_to_bits(1.0/f64_from_bits(a[child+1]))
+		return child
+	if tag==4:
+		if (code&255)==0:
+			a[child+1]=a[child+1]^0x8000000000000000
+			return child
+		if (code&255)==2: return ks_calc_collect(edit a:,node: child,op: 2,negate: true,edit used:)
+	return node
+
+// Splice each child list before the still unvisited siblings. This
+// consumes the arena, including its traversal links.
+fn ks_calc_flat(edit a: Slice[u64],root: u32,edit dst: Slice[u64]) -> u32:
+	facets fuel
+	var cur=root
+	var n: u32=0
+	while cur!=0:
+		if n>=dst.len/2: return 0xffffffff
+		let code=a[cur]
+		var bits=a[cur+1]
+		if (code&255)==0 and (bits&0x7fffffffffffffff)>0x7ff0000000000000: bits=0x7ff8000000000000
+		dst[2*n]=code
+		dst[2*n+1]=bits
+		n+=1
+		let next=as_u32(a[cur+3])
+		let first=as_u32(a[cur+2])
+		if first==0: cur=next
+		else:
+			var last=first
+			while a[last+3]!=0:
+				last=as_u32(a[last+3])
+			a[last+3]=as_u64(next)
+			cur=first
+	return n
+
+@export_abi
+fn ks_calc_simplify(tree: Slice[u64],edit work: Slice[u64],edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if tree.len==0 or (tree.len&1)!=0: return 0
+	var used: u32=4
+	var head: u32=0
+	var size: u32=0
+	let n=tree.len/2
+	if work.len<4: return 0xffffffff
+	for step in 0..<n:
+		let source=ks_calc_node_at(tree:,i: n-step-1)
+		let tag=source.tag
+		let count=source.count
+		let code=tag|(source.arg<<8)
+		if tag>8 or count>size or (tag==8 and code>=2048): return 0
+		if work.len-used<4: return 0xffffffff
+		let node=used
+		used+=4
+		work[node]=as_u64(code)
+		work[node+1]=source.numberBits
+		work[node+2]=0
+		work[node+3]=0
+		if count>0:
+			work[node+2]=as_u64(head)
+			var end=head
+			for j in 1..<count:
+				end=as_u32(work[end+3])
+			head=as_u32(work[end+3])
+			work[end+3]=0
+		let reduced=ks_calc_reduce(edit a: work,node:,tag:,edit used:)
+		if reduced==0: return 0xffffffff
+		work[reduced+3]=as_u64(head)
+		head=reduced
+		size=size-count+1
+	if size!=1: return 0
+	return ks_calc_flat(edit a: work,root: head,edit dst:)

@@ -1,0 +1,924 @@
+from "handle.lsrk" import GdHandle
+from "shader_key.lsrk" import GdShaderKey, gd_shader_key_byte
+
+// A K-owned command stream: Rust's Frame { commands, bytes } being
+// written, as the renderer's Writer writes it. The caller lends two
+// byte loans for the life of the frame: cmds holds the encoded commands
+// and bytes is the frame's byte arena. The GdStream header says how much
+// of each is in use. gd_stream_finish writes the frame exactly as
+// Rust's encode (or Frame::encode_live) writes it; keep both loans and
+// the header unchanged from finish until the device has the frame.
+//
+// Every push returns 0 when the command is written and changes nothing
+// otherwise: 112 when cmds is short (lend a larger copy of it and
+// retry), 113 when the byte arena is short, 114 when a row holds a
+// value its Rust type cannot, 115 when the stream is finished. A field
+// that stands for a Rust enum takes its wire tag, and a precondition
+// refuses a value outside the enum, as Rust's types do. Options are a
+// has_ flag (0 or 1) beside the value. A handle must have the kind its
+// Rust parameter names; liveness is the handle table's (handle.lsrk):
+// check each handle there before pushing and stage creations and
+// destructions there after.
+//
+// A copy of the header is a mark: gd_stream_rewind drops what was
+// pushed since. gd_stream_cancel drops everything.
+
+pub record GdStream:
+	commands: u64
+	used: u32
+	arena: u32
+	written: u64
+	finished: u32
+
+pub record GdByteRange:
+	offset: u32
+	length: u32
+
+pub record GdSpan:
+	start: u32
+	end: u32
+
+pub record GdRect:
+	x: u32
+	y: u32
+	width: u32
+	height: u32
+
+pub record GdBufferDesc:
+	size: u64
+	usage: u32
+
+// format: Format, samples: SampleCount (1, 2 or 4), layers 0 for a
+// plain texture.
+pub record GdTextureDesc:
+	width: u32
+	height: u32
+	format: u32
+	usage: u32
+	samples: u32
+	layers: u32
+
+pub record GdSamplerDesc:
+	address: u32
+	mag: u32
+	min: u32
+	mipmap: u32
+	has_compare: u32
+	compare: u32
+
+// Scalars are f32 bits.
+pub record GdViewport:
+	x: u32
+	y: u32
+	width: u32
+	height: u32
+	min_depth: u32
+	max_depth: u32
+
+pub record GdBlendConstant:
+	red: u32
+	green: u32
+	blue: u32
+	alpha: u32
+
+pub record GdBindingLayout:
+	binding: u32
+	visibility: u32
+	kind: u32
+
+// resource 0 Buffer(handle, offset, size), 1 Texture(view handle),
+// 2 Sampler(handle); offset and size are zero for 1 and 2.
+pub record GdBinding:
+	binding: u32
+	resource: u32
+	handle: GdHandle
+	offset: u64
+	size: u64
+
+pub record GdVertexAttribute:
+	format: u32
+	offset: u64
+	location: u32
+
+// Each layout owns the next attributes rows of the attribute loan.
+pub record GdVertexLayout:
+	stride: u64
+	step: u32
+	attributes: u32
+
+pub record GdBlendComponent:
+	src: u32
+	dst: u32
+	operation: u32
+
+pub record GdColorTarget:
+	format: u32
+	has_blend: u32
+	color: GdBlendComponent
+	alpha: GdBlendComponent
+	write_mask: u32
+
+// Rust's fail, depth_fail and pass.
+pub record GdStencilFace:
+	compare: u32
+	on_fail: u32
+	on_depth_fail: u32
+	on_pass: u32
+
+pub record GdDepthState:
+	format: u32
+	write: u32
+	compare: u32
+	front: GdStencilFace
+	back: GdStencilFace
+	read_mask: u32
+	write_mask: u32
+	bias_constant: i32
+	bias_slope: u32
+
+pub record GdPipelineDesc:
+	layout: GdHandle
+	shader: GdHandle
+	vertex_entry: GdByteRange
+	has_fragment: u32
+	fragment_entry: GdByteRange
+	has_depth: u32
+	depth: GdDepthState
+	topology: u32
+	has_strip: u32
+	strip_index: u32
+	samples: u32
+	cull: u32
+	front: u32
+
+pub record GdComputePipelineDesc:
+	layout: GdHandle
+	shader: GdHandle
+	entry: GdByteRange
+
+// load 0 Load, 1 Clear with the four clear scalars (f32 bits).
+pub record GdColorAttachment:
+	view: GdHandle
+	has_resolve: u32
+	resolve: GdHandle
+	load: u32
+	red: u32
+	green: u32
+	blue: u32
+	alpha: u32
+	store: u32
+
+pub record GdDepthAttachment:
+	view: GdHandle
+	load: u32
+	clear: u32
+	store: u32
+
+// target 0 Surface { surface, texture }, 1 SharedTexture(texture),
+// 2 CompletedImage { texture, adapter, format, size, generation,
+// producer_completion, consumer_release }. Unused fields are zero.
+pub record GdPresent:
+	target: u32
+	surface: u32
+	texture: GdHandle
+	backend: u32
+	vendor: u32
+	device: u32
+	format: u32
+	width: u32
+	height: u32
+	generation: u32
+	producer_completion: u64
+	consumer_release: u64
+
+pub fn gd_stream_new() -> GdStream:
+	return GdStream(commands: 0,used: 0,arena: 0,written: 0,finished: 0)
+
+// Bytes gd_stream_finish writes for this stream.
+pub fn gd_stream_size(s: GdStream) -> u64:
+	return 32+as_u64(s.used)+as_u64(s.arena)
+
+fn gd_w8(edit b: Slice[u8], p, x: u32) -> u32:
+	b[p]=as_u8(x)
+	return p+1
+
+fn gd_w32(edit b: Slice[u8], p, x: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<4:
+		b[p+i]=as_u8(x>>(i*8))
+	return p+4
+
+fn gd_w64(edit b: Slice[u8], p: u32, x: u64) -> u32:
+	facets no_gc, fuel
+	for i in 0..<8:
+		b[p+i]=as_u8(x>>(i*8))
+	return p+8
+
+fn gd_wh(edit b: Slice[u8], p: u32, h: GdHandle) -> u32:
+	let q=gd_w32(edit b:,p:,x: h.index)
+	return gd_w32(edit b:,p: q,x: h.generation)
+
+fn gd_wr(edit b: Slice[u8], p: u32, r: GdByteRange) -> u32:
+	let q=gd_w32(edit b:,p:,x: r.offset)
+	return gd_w32(edit b:,p: q,x: r.length)
+
+fn gd_wrect(edit b: Slice[u8], p: u32, r: GdRect) -> u32:
+	var q=gd_w32(edit b:,p:,x: r.x)
+	q=gd_w32(edit b:,p: q,x: r.y)
+	q=gd_w32(edit b:,p: q,x: r.width)
+	return gd_w32(edit b:,p: q,x: r.height)
+
+fn gd_wkey(edit b: Slice[u8], p: u32, key: GdShaderKey) -> u32:
+	facets no_gc, fuel
+	for i in 0..<32:
+		b[p+i]=as_u8(gd_shader_key_byte(key:,i:))
+	return p+32
+
+fn gd_wsampler(edit b: Slice[u8], p: u32, d: GdSamplerDesc) -> u32:
+	var q=gd_w32(edit b:,p:,x: d.address)
+	q=gd_w32(edit b:,p: q,x: d.mag)
+	q=gd_w32(edit b:,p: q,x: d.min)
+	q=gd_w32(edit b:,p: q,x: d.mipmap)
+	q=gd_w8(edit b:,p: q,x: d.has_compare)
+	if d.has_compare!=0: q=gd_w32(edit b:,p: q,x: d.compare)
+	return q
+
+// 0 when a command of n bytes fits after what is in use, else 112 or 115.
+fn gd_open(s: GdStream, cmds: u32, n: u64) -> u32:
+	if s.finished!=0: return 115
+	if s.used>cmds or as_u64(cmds-s.used)<n: return 112
+	return 0
+
+fn gd_close(edit s: GdStream, p: u32) -> u32:
+	s.used=p
+	s.commands=s.commands+1
+	return 0
+
+// Appends data to the byte arena and names it, as Writer::arena does.
+pub fn gd_stream_bytes(edit s: GdStream, edit bytes: Slice[u8], data: Slice[u8], edit range: GdByteRange) -> u32:
+	facets no_gc, fuel
+	if s.finished!=0: return 115
+	if s.arena>bytes.len or bytes.len-s.arena<data.len: return 113
+	for i in 0..<data.len:
+		bytes[s.arena+i]=data[i]
+	range=GdByteRange(offset: s.arena,length: data.len)
+	s.arena=s.arena+data.len
+	return 0
+
+// Writer::write: the bytes into the arena and a WriteBuffer naming
+// them, counting them as written. Empty data pushes nothing.
+pub fn gd_stream_write(edit s: GdStream, edit cmds: Slice[u8], edit bytes: Slice[u8], buffer: GdHandle, offset: u64, data: Slice[u8]) -> u32:
+	requires buffer.kind==0
+	if s.finished!=0: return 115
+	if data.len==0: return 0
+	let room=gd_open(s:,cmds: cmds.len,n: 28)
+	if room!=0: return room
+	if s.arena>bytes.len or bytes.len-s.arena<data.len: return 113
+	var range=GdByteRange(offset: 0,length: 0)
+	let stored=gd_stream_bytes(edit s:,edit bytes:,data:,edit range:)
+	let code=gd_cmd_write_buffer(edit s:,edit cmds:,buffer:,offset:,bytes: range)
+	s.written=s.written+as_u64(data.len)
+	return code
+
+// Drops what was pushed after the mark, a copy of this stream's header.
+pub fn gd_stream_rewind(edit s: GdStream, mark: GdStream) -> bool:
+	if s.finished!=0 or mark.finished!=0: return false
+	if mark.used>s.used or mark.arena>s.arena or mark.commands>s.commands: return false
+	s=mark
+	return true
+
+// Drops every command and byte; the stream is open and empty.
+pub fn gd_stream_cancel(edit s: GdStream) -> bool:
+	s=gd_stream_new()
+	return true
+
+// Writes the frame: magic, version 5 (with bit 31 when live), the
+// commands, the arena and the checksum (FNV-1a 64 over all of it, or
+// over the headers only when live). 0 when written, 112 when frame is
+// shorter than gd_stream_size. Afterwards pushes are refused.
+pub fn gd_stream_finish(edit s: GdStream, cmds, bytes: Slice[u8], edit frame: Slice[u8], live: bool) -> u32:
+	facets no_gc, fuel
+	let n=gd_stream_size(s:)
+	if as_u64(frame.len)<n or s.used>cmds.len or s.arena>bytes.len: return 112
+	var p: u32=0
+	p=gd_w8(edit b: frame,p:,x: 69)
+	p=gd_w8(edit b: frame,p:,x: 71)
+	p=gd_w8(edit b: frame,p:,x: 80)
+	p=gd_w8(edit b: frame,p:,x: 85)
+	var version: u32=5
+	if live: version=version|2147483648
+	p=gd_w32(edit b: frame,p:,x: version)
+	p=gd_w64(edit b: frame,p:,x: s.commands)
+	for i in 0..<s.used:
+		frame[p+i]=cmds[i]
+	p=p+s.used
+	p=gd_w64(edit b: frame,p:,x: as_u64(s.arena))
+	let headers=p
+	for i in 0..<s.arena:
+		frame[p+i]=bytes[i]
+	p=p+s.arena
+	var end=p
+	if live: end=headers
+	var h: u64=0xcbf29ce484222325
+	for i in 0..<end:
+		h=(h^as_u64(frame[i]))*%0x100000001b3
+	p=gd_w64(edit b: frame,p:,x: h)
+	s.finished=1
+	return 0
+
+// BEGIN generated pushes (scripts/gen_commands.py in the lane)
+pub fn gd_cmd_create_buffer(edit s: GdStream, edit cmds: Slice[u8], h: GdHandle, desc: GdBufferDesc) -> u32:
+	requires h.kind==0
+	let code=gd_open(s:,cmds: cmds.len,n: 24)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 0)
+	p=gd_wh(edit b: cmds,p:,h: h)
+	p=gd_w64(edit b: cmds,p:,x: desc.size)
+	p=gd_w32(edit b: cmds,p:,x: desc.usage)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_create_texture(edit s: GdStream, edit cmds: Slice[u8], h: GdHandle, desc: GdTextureDesc) -> u32:
+	requires h.kind==1 and desc.format<16 and (desc.samples==1 or desc.samples==2 or desc.samples==4)
+	let code=gd_open(s:,cmds: cmds.len,n: 36)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 1)
+	p=gd_wh(edit b: cmds,p:,h: h)
+	p=gd_w32(edit b: cmds,p:,x: desc.width)
+	p=gd_w32(edit b: cmds,p:,x: desc.height)
+	p=gd_w32(edit b: cmds,p:,x: desc.format)
+	p=gd_w32(edit b: cmds,p:,x: desc.usage)
+	p=gd_w32(edit b: cmds,p:,x: desc.samples)
+	p=gd_w32(edit b: cmds,p:,x: desc.layers)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_create_texture_view(edit s: GdStream, edit cmds: Slice[u8], h: GdHandle, texture: GdHandle) -> u32:
+	requires h.kind==2 and texture.kind==1
+	let code=gd_open(s:,cmds: cmds.len,n: 20)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 2)
+	p=gd_wh(edit b: cmds,p:,h: h)
+	p=gd_wh(edit b: cmds,p:,h: texture)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_create_shader_module(edit s: GdStream, edit cmds: Slice[u8], h: GdHandle, source: GdByteRange, requires: u32) -> u32:
+	requires h.kind==4
+	let code=gd_open(s:,cmds: cmds.len,n: 24)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 4)
+	p=gd_wh(edit b: cmds,p:,h: h)
+	p=gd_w32(edit b: cmds,p:,x: source.offset)
+	p=gd_w32(edit b: cmds,p:,x: source.length)
+	p=gd_w32(edit b: cmds,p:,x: requires)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_destroy(edit s: GdStream, edit cmds: Slice[u8], h: GdHandle) -> u32:
+	requires h.kind<10
+	let code=gd_open(s:,cmds: cmds.len,n: 16)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 9)
+	p=gd_w32(edit b: cmds,p:,x: h.kind)
+	p=gd_wh(edit b: cmds,p:,h: h)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_write_buffer(edit s: GdStream, edit cmds: Slice[u8], buffer: GdHandle, offset: u64, bytes: GdByteRange) -> u32:
+	requires buffer.kind==0
+	let code=gd_open(s:,cmds: cmds.len,n: 28)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 10)
+	p=gd_wh(edit b: cmds,p:,h: buffer)
+	p=gd_w64(edit b: cmds,p:,x: offset)
+	p=gd_w32(edit b: cmds,p:,x: bytes.offset)
+	p=gd_w32(edit b: cmds,p:,x: bytes.length)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_write_texture(edit s: GdStream, edit cmds: Slice[u8], texture: GdHandle, region: GdRect, bytes: GdByteRange, bytes_per_row: u32, layer: u32) -> u32:
+	requires texture.kind==1
+	let code=gd_open(s:,cmds: cmds.len,n: 44)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 11)
+	p=gd_wh(edit b: cmds,p:,h: texture)
+	p=gd_w32(edit b: cmds,p:,x: region.x)
+	p=gd_w32(edit b: cmds,p:,x: region.y)
+	p=gd_w32(edit b: cmds,p:,x: region.width)
+	p=gd_w32(edit b: cmds,p:,x: region.height)
+	p=gd_w32(edit b: cmds,p:,x: bytes.offset)
+	p=gd_w32(edit b: cmds,p:,x: bytes.length)
+	p=gd_w32(edit b: cmds,p:,x: bytes_per_row)
+	p=gd_w32(edit b: cmds,p:,x: layer)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_set_pipeline(edit s: GdStream, edit cmds: Slice[u8], h: GdHandle) -> u32:
+	requires h.kind==8
+	let code=gd_open(s:,cmds: cmds.len,n: 12)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 13)
+	p=gd_wh(edit b: cmds,p:,h: h)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_set_bind_group(edit s: GdStream, edit cmds: Slice[u8], index: u32, h: GdHandle) -> u32:
+	requires h.kind==6
+	let code=gd_open(s:,cmds: cmds.len,n: 16)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 14)
+	p=gd_w32(edit b: cmds,p:,x: index)
+	p=gd_wh(edit b: cmds,p:,h: h)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_set_vertex_buffer(edit s: GdStream, edit cmds: Slice[u8], slot: u32, buffer: GdHandle, offset: u64, size: u64) -> u32:
+	requires buffer.kind==0
+	let code=gd_open(s:,cmds: cmds.len,n: 32)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 15)
+	p=gd_w32(edit b: cmds,p:,x: slot)
+	p=gd_wh(edit b: cmds,p:,h: buffer)
+	p=gd_w64(edit b: cmds,p:,x: offset)
+	p=gd_w64(edit b: cmds,p:,x: size)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_set_index_buffer(edit s: GdStream, edit cmds: Slice[u8], buffer: GdHandle, format: u32, offset: u64, size: u64) -> u32:
+	requires buffer.kind==0 and format<2
+	let code=gd_open(s:,cmds: cmds.len,n: 32)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 16)
+	p=gd_wh(edit b: cmds,p:,h: buffer)
+	p=gd_w32(edit b: cmds,p:,x: format)
+	p=gd_w64(edit b: cmds,p:,x: offset)
+	p=gd_w64(edit b: cmds,p:,x: size)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_set_viewport(edit s: GdStream, edit cmds: Slice[u8], viewport: GdViewport) -> u32:
+	let code=gd_open(s:,cmds: cmds.len,n: 28)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 17)
+	p=gd_w32(edit b: cmds,p:,x: viewport.x)
+	p=gd_w32(edit b: cmds,p:,x: viewport.y)
+	p=gd_w32(edit b: cmds,p:,x: viewport.width)
+	p=gd_w32(edit b: cmds,p:,x: viewport.height)
+	p=gd_w32(edit b: cmds,p:,x: viewport.min_depth)
+	p=gd_w32(edit b: cmds,p:,x: viewport.max_depth)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_set_scissor(edit s: GdStream, edit cmds: Slice[u8], rect: GdRect) -> u32:
+	let code=gd_open(s:,cmds: cmds.len,n: 20)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 18)
+	p=gd_w32(edit b: cmds,p:,x: rect.x)
+	p=gd_w32(edit b: cmds,p:,x: rect.y)
+	p=gd_w32(edit b: cmds,p:,x: rect.width)
+	p=gd_w32(edit b: cmds,p:,x: rect.height)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_draw(edit s: GdStream, edit cmds: Slice[u8], vertices: GdSpan, instances: GdSpan) -> u32:
+	let code=gd_open(s:,cmds: cmds.len,n: 20)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 19)
+	p=gd_w32(edit b: cmds,p:,x: vertices.start)
+	p=gd_w32(edit b: cmds,p:,x: vertices.end)
+	p=gd_w32(edit b: cmds,p:,x: instances.start)
+	p=gd_w32(edit b: cmds,p:,x: instances.end)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_draw_indexed(edit s: GdStream, edit cmds: Slice[u8], indices: GdSpan, base_vertex: i32, instances: GdSpan) -> u32:
+	let code=gd_open(s:,cmds: cmds.len,n: 24)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 20)
+	p=gd_w32(edit b: cmds,p:,x: indices.start)
+	p=gd_w32(edit b: cmds,p:,x: indices.end)
+	p=gd_w32(edit b: cmds,p:,x: as_u32(base_vertex))
+	p=gd_w32(edit b: cmds,p:,x: instances.start)
+	p=gd_w32(edit b: cmds,p:,x: instances.end)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_draw_indirect(edit s: GdStream, edit cmds: Slice[u8], buffer: GdHandle, offset: u64) -> u32:
+	requires buffer.kind==0
+	let code=gd_open(s:,cmds: cmds.len,n: 20)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 21)
+	p=gd_wh(edit b: cmds,p:,h: buffer)
+	p=gd_w64(edit b: cmds,p:,x: offset)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_draw_indexed_indirect(edit s: GdStream, edit cmds: Slice[u8], buffer: GdHandle, offset: u64) -> u32:
+	requires buffer.kind==0
+	let code=gd_open(s:,cmds: cmds.len,n: 20)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 22)
+	p=gd_wh(edit b: cmds,p:,h: buffer)
+	p=gd_w64(edit b: cmds,p:,x: offset)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_end_render_pass(edit s: GdStream, edit cmds: Slice[u8]) -> u32:
+	let code=gd_open(s:,cmds: cmds.len,n: 4)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 23)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_read_texture(edit s: GdStream, edit cmds: Slice[u8], texture: GdHandle, into: u64) -> u32:
+	requires texture.kind==1
+	let code=gd_open(s:,cmds: cmds.len,n: 20)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 24)
+	p=gd_wh(edit b: cmds,p:,h: texture)
+	p=gd_w64(edit b: cmds,p:,x: into)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_create_mip_texture(edit s: GdStream, edit cmds: Slice[u8], h: GdHandle, desc: GdTextureDesc, levels: u32) -> u32:
+	requires h.kind==1 and desc.format<16 and (desc.samples==1 or desc.samples==2 or desc.samples==4)
+	let code=gd_open(s:,cmds: cmds.len,n: 40)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 26)
+	p=gd_wh(edit b: cmds,p:,h: h)
+	p=gd_w32(edit b: cmds,p:,x: desc.width)
+	p=gd_w32(edit b: cmds,p:,x: desc.height)
+	p=gd_w32(edit b: cmds,p:,x: desc.format)
+	p=gd_w32(edit b: cmds,p:,x: desc.usage)
+	p=gd_w32(edit b: cmds,p:,x: desc.samples)
+	p=gd_w32(edit b: cmds,p:,x: desc.layers)
+	p=gd_w32(edit b: cmds,p:,x: levels)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_write_texture_mip(edit s: GdStream, edit cmds: Slice[u8], texture: GdHandle, region: GdRect, bytes: GdByteRange, bytes_per_row: u32, layer: u32, mip: u32) -> u32:
+	requires texture.kind==1
+	let code=gd_open(s:,cmds: cmds.len,n: 48)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 27)
+	p=gd_wh(edit b: cmds,p:,h: texture)
+	p=gd_w32(edit b: cmds,p:,x: region.x)
+	p=gd_w32(edit b: cmds,p:,x: region.y)
+	p=gd_w32(edit b: cmds,p:,x: region.width)
+	p=gd_w32(edit b: cmds,p:,x: region.height)
+	p=gd_w32(edit b: cmds,p:,x: bytes.offset)
+	p=gd_w32(edit b: cmds,p:,x: bytes.length)
+	p=gd_w32(edit b: cmds,p:,x: bytes_per_row)
+	p=gd_w32(edit b: cmds,p:,x: layer)
+	p=gd_w32(edit b: cmds,p:,x: mip)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_create_baked_shader_module(edit s: GdStream, edit cmds: Slice[u8], h: GdHandle, key: GdShaderKey, requires: u32) -> u32:
+	requires h.kind==4
+	let code=gd_open(s:,cmds: cmds.len,n: 48)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 28)
+	p=gd_wh(edit b: cmds,p:,h: h)
+	p=gd_wkey(edit b: cmds,p:,key: key)
+	p=gd_w32(edit b: cmds,p:,x: requires)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_set_blend_constant(edit s: GdStream, edit cmds: Slice[u8], constant: GdBlendConstant) -> u32:
+	let code=gd_open(s:,cmds: cmds.len,n: 20)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 29)
+	p=gd_w32(edit b: cmds,p:,x: constant.red)
+	p=gd_w32(edit b: cmds,p:,x: constant.green)
+	p=gd_w32(edit b: cmds,p:,x: constant.blue)
+	p=gd_w32(edit b: cmds,p:,x: constant.alpha)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_copy_texture(edit s: GdStream, edit cmds: Slice[u8], source: GdHandle, region: GdRect, target: GdHandle, x: u32, y: u32) -> u32:
+	requires source.kind==1 and target.kind==1
+	let code=gd_open(s:,cmds: cmds.len,n: 44)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 30)
+	p=gd_wh(edit b: cmds,p:,h: source)
+	p=gd_w32(edit b: cmds,p:,x: region.x)
+	p=gd_w32(edit b: cmds,p:,x: region.y)
+	p=gd_w32(edit b: cmds,p:,x: region.width)
+	p=gd_w32(edit b: cmds,p:,x: region.height)
+	p=gd_wh(edit b: cmds,p:,h: target)
+	p=gd_w32(edit b: cmds,p:,x: x)
+	p=gd_w32(edit b: cmds,p:,x: y)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_create_compute_pipeline(edit s: GdStream, edit cmds: Slice[u8], h: GdHandle, desc: GdComputePipelineDesc) -> u32:
+	requires h.kind==9 and desc.layout.kind==7 and desc.shader.kind==4
+	let code=gd_open(s:,cmds: cmds.len,n: 36)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 31)
+	p=gd_wh(edit b: cmds,p:,h: h)
+	p=gd_wh(edit b: cmds,p:,h: desc.layout)
+	p=gd_wh(edit b: cmds,p:,h: desc.shader)
+	p=gd_w32(edit b: cmds,p:,x: desc.entry.offset)
+	p=gd_w32(edit b: cmds,p:,x: desc.entry.length)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_set_compute_pipeline(edit s: GdStream, edit cmds: Slice[u8], h: GdHandle) -> u32:
+	requires h.kind==9
+	let code=gd_open(s:,cmds: cmds.len,n: 12)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 33)
+	p=gd_wh(edit b: cmds,p:,h: h)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_set_compute_bind_group(edit s: GdStream, edit cmds: Slice[u8], index: u32, h: GdHandle) -> u32:
+	requires h.kind==6
+	let code=gd_open(s:,cmds: cmds.len,n: 16)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 34)
+	p=gd_w32(edit b: cmds,p:,x: index)
+	p=gd_wh(edit b: cmds,p:,h: h)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_dispatch_workgroups(edit s: GdStream, edit cmds: Slice[u8], x: u32, y: u32, z: u32) -> u32:
+	let code=gd_open(s:,cmds: cmds.len,n: 16)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 35)
+	p=gd_w32(edit b: cmds,p:,x: x)
+	p=gd_w32(edit b: cmds,p:,x: y)
+	p=gd_w32(edit b: cmds,p:,x: z)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_dispatch_workgroups_indirect(edit s: GdStream, edit cmds: Slice[u8], buffer: GdHandle, offset: u64) -> u32:
+	requires buffer.kind==0
+	let code=gd_open(s:,cmds: cmds.len,n: 20)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 36)
+	p=gd_wh(edit b: cmds,p:,h: buffer)
+	p=gd_w64(edit b: cmds,p:,x: offset)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_end_compute_pass(edit s: GdStream, edit cmds: Slice[u8]) -> u32:
+	let code=gd_open(s:,cmds: cmds.len,n: 4)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 37)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_read_buffer(edit s: GdStream, edit cmds: Slice[u8], buffer: GdHandle, offset: u64, size: u64, into: u64) -> u32:
+	requires buffer.kind==0
+	let code=gd_open(s:,cmds: cmds.len,n: 36)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 38)
+	p=gd_wh(edit b: cmds,p:,h: buffer)
+	p=gd_w64(edit b: cmds,p:,x: offset)
+	p=gd_w64(edit b: cmds,p:,x: size)
+	p=gd_w64(edit b: cmds,p:,x: into)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_create_texture_view_mip(edit s: GdStream, edit cmds: Slice[u8], h: GdHandle, texture: GdHandle, base_mip: u32, mip_count: u32) -> u32:
+	requires h.kind==2 and texture.kind==1
+	let code=gd_open(s:,cmds: cmds.len,n: 28)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 39)
+	p=gd_wh(edit b: cmds,p:,h: h)
+	p=gd_wh(edit b: cmds,p:,h: texture)
+	p=gd_w32(edit b: cmds,p:,x: base_mip)
+	p=gd_w32(edit b: cmds,p:,x: mip_count)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_create_anisotropic_sampler(edit s: GdStream, edit cmds: Slice[u8], h: GdHandle, desc: GdSamplerDesc, anisotropy: u32) -> u32:
+	requires h.kind==3 and desc.address<3 and desc.mag<2 and desc.min<2 and desc.mipmap<2 and desc.has_compare<2 and desc.compare<8 and anisotropy<256
+	let code=gd_open(s:,cmds: cmds.len,n: 30+4*as_u64(desc.has_compare))
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 40)
+	p=gd_wh(edit b: cmds,p:,h: h)
+	p=gd_wsampler(edit b: cmds,p:,d: desc)
+	p=gd_w8(edit b: cmds,p:,x: anisotropy)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_create_sampler(edit s: GdStream, edit cmds: Slice[u8], h: GdHandle, desc: GdSamplerDesc) -> u32:
+	requires h.kind==3 and desc.address<3 and desc.mag<2 and desc.min<2 and desc.mipmap<2 and desc.has_compare<2 and desc.compare<8
+	let code=gd_open(s:,cmds: cmds.len,n: 29+4*as_u64(desc.has_compare))
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 3)
+	p=gd_wh(edit b: cmds,p:,h: h)
+	p=gd_wsampler(edit b: cmds,p:,d: desc)
+	return gd_close(edit s:,p:)
+// END generated pushes
+
+// Pushes whose Rust form holds vectors take their rows as loans.
+
+pub fn gd_cmd_create_bind_group_layout(edit s: GdStream, edit cmds: Slice[u8], h: GdHandle, entries: Slice[GdBindingLayout]) -> u32:
+	facets no_gc, fuel
+	requires h.kind==5
+	for i in 0..<entries.len:
+		if entries[i].visibility>=4 or entries[i].kind>=13: return 114
+	let code=gd_open(s:,cmds: cmds.len,n: 20+12*as_u64(entries.len))
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 5)
+	p=gd_wh(edit b: cmds,p:,h:)
+	p=gd_w64(edit b: cmds,p:,x: as_u64(entries.len))
+	for i in 0..<entries.len:
+		let e=entries[i]
+		p=gd_w32(edit b: cmds,p:,x: e.binding)
+		p=gd_w32(edit b: cmds,p:,x: e.visibility)
+		p=gd_w32(edit b: cmds,p:,x: e.kind)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_create_bind_group(edit s: GdStream, edit cmds: Slice[u8], h, layout: GdHandle, entries: Slice[GdBinding]) -> u32:
+	facets no_gc, fuel
+	requires h.kind==6 and layout.kind==5
+	var n: u64=28
+	for i in 0..<entries.len:
+		let e=entries[i]
+		if e.resource==0:
+			if e.handle.kind!=0: return 114
+			n=n+32
+		else if e.resource==1:
+			if e.handle.kind!=2: return 114
+			n=n+16
+		else if e.resource==2:
+			if e.handle.kind!=3: return 114
+			n=n+16
+		else:
+			return 114
+	let code=gd_open(s:,cmds: cmds.len,n:)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 6)
+	p=gd_wh(edit b: cmds,p:,h:)
+	p=gd_wh(edit b: cmds,p:,h: layout)
+	p=gd_w64(edit b: cmds,p:,x: as_u64(entries.len))
+	for i in 0..<entries.len:
+		let e=entries[i]
+		p=gd_w32(edit b: cmds,p:,x: e.binding)
+		p=gd_w32(edit b: cmds,p:,x: e.resource)
+		p=gd_wh(edit b: cmds,p:,h: e.handle)
+		if e.resource==0:
+			p=gd_w64(edit b: cmds,p:,x: e.offset)
+			p=gd_w64(edit b: cmds,p:,x: e.size)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_create_pipeline_layout(edit s: GdStream, edit cmds: Slice[u8], h: GdHandle, groups: Slice[GdHandle]) -> u32:
+	facets no_gc, fuel
+	requires h.kind==7
+	for i in 0..<groups.len:
+		if groups[i].kind!=5: return 114
+	let code=gd_open(s:,cmds: cmds.len,n: 20+8*as_u64(groups.len))
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 7)
+	p=gd_wh(edit b: cmds,p:,h:)
+	p=gd_w64(edit b: cmds,p:,x: as_u64(groups.len))
+	for i in 0..<groups.len:
+		p=gd_wh(edit b: cmds,p:,h: groups[i])
+	return gd_close(edit s:,p:)
+
+fn gd_blend_ok(c: GdBlendComponent) -> bool:
+	return c.src<12 and c.dst<12 and c.operation<5
+
+fn gd_wblend(edit b: Slice[u8], p: u32, c: GdBlendComponent) -> u32:
+	var q=gd_w32(edit b:,p:,x: c.src)
+	q=gd_w32(edit b:,p: q,x: c.dst)
+	return gd_w32(edit b:,p: q,x: c.operation)
+
+fn gd_wface(edit b: Slice[u8], p: u32, f: GdStencilFace) -> u32:
+	var q=gd_w32(edit b:,p:,x: f.compare)
+	q=gd_w32(edit b:,p: q,x: f.on_fail)
+	q=gd_w32(edit b:,p: q,x: f.on_depth_fail)
+	return gd_w32(edit b:,p: q,x: f.on_pass)
+
+// PipelineDesc with its vectors as rows: vertex layouts, the attributes
+// they own in order, and colour targets. Fields behind a zero has_ flag
+// are not written but must still hold valid tags (zero does).
+pub fn gd_cmd_create_render_pipeline(edit s: GdStream, edit cmds: Slice[u8], h: GdHandle, desc: GdPipelineDesc, vertices: Slice[GdVertexLayout], attributes: Slice[GdVertexAttribute], targets: Slice[GdColorTarget]) -> u32:
+	facets no_gc, fuel
+	requires h.kind==8 and desc.layout.kind==7 and desc.shader.kind==4 and desc.has_fragment<2 and desc.has_depth<2 and desc.topology<5 and desc.has_strip<2 and desc.strip_index<2 and (desc.samples==1 or desc.samples==2 or desc.samples==4) and desc.cull<3 and desc.front<2
+	requires desc.depth.format<16 and desc.depth.write<2 and desc.depth.compare<8 and desc.depth.front.compare<8 and desc.depth.front.on_fail<8 and desc.depth.front.on_depth_fail<8 and desc.depth.front.on_pass<8 and desc.depth.back.compare<8 and desc.depth.back.on_fail<8 and desc.depth.back.on_depth_fail<8 and desc.depth.back.on_pass<8
+	var n: u64=4+8+16+8+1+8*as_u64(desc.has_fragment)+8+8+1+57*as_u64(desc.has_depth)+4+1+4*as_u64(desc.has_strip)+12
+	var owned: u64=0
+	for i in 0..<vertices.len:
+		if vertices[i].step>=2: return 114
+		owned=owned+as_u64(vertices[i].attributes)
+		n=n+20
+	if owned!=as_u64(attributes.len): return 114
+	for i in 0..<attributes.len:
+		if attributes[i].format>=6: return 114
+		n=n+16
+	for i in 0..<targets.len:
+		let t=targets[i]
+		if t.format>=16 or t.has_blend>=2 or not gd_blend_ok(c: t.color) or not gd_blend_ok(c: t.alpha): return 114
+		n=n+9+24*as_u64(t.has_blend)
+	let code=gd_open(s:,cmds: cmds.len,n:)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 8)
+	p=gd_wh(edit b: cmds,p:,h:)
+	p=gd_wh(edit b: cmds,p:,h: desc.layout)
+	p=gd_wh(edit b: cmds,p:,h: desc.shader)
+	p=gd_w32(edit b: cmds,p:,x: desc.vertex_entry.offset)
+	p=gd_w32(edit b: cmds,p:,x: desc.vertex_entry.length)
+	p=gd_w8(edit b: cmds,p:,x: desc.has_fragment)
+	if desc.has_fragment!=0:
+		p=gd_w32(edit b: cmds,p:,x: desc.fragment_entry.offset)
+		p=gd_w32(edit b: cmds,p:,x: desc.fragment_entry.length)
+	p=gd_w64(edit b: cmds,p:,x: as_u64(vertices.len))
+	var a: u32=0
+	for i in 0..<vertices.len:
+		let v=vertices[i]
+		p=gd_w64(edit b: cmds,p:,x: v.stride)
+		p=gd_w32(edit b: cmds,p:,x: v.step)
+		p=gd_w64(edit b: cmds,p:,x: as_u64(v.attributes))
+		for k in 0..<v.attributes:
+			let at=attributes[a+k]
+			p=gd_w32(edit b: cmds,p:,x: at.format)
+			p=gd_w64(edit b: cmds,p:,x: at.offset)
+			p=gd_w32(edit b: cmds,p:,x: at.location)
+		a=a+v.attributes
+	p=gd_w64(edit b: cmds,p:,x: as_u64(targets.len))
+	for i in 0..<targets.len:
+		let t=targets[i]
+		p=gd_w32(edit b: cmds,p:,x: t.format)
+		p=gd_w8(edit b: cmds,p:,x: t.has_blend)
+		if t.has_blend!=0:
+			p=gd_wblend(edit b: cmds,p:,c: t.color)
+			p=gd_wblend(edit b: cmds,p:,c: t.alpha)
+		p=gd_w32(edit b: cmds,p:,x: t.write_mask)
+	p=gd_w8(edit b: cmds,p:,x: desc.has_depth)
+	if desc.has_depth!=0:
+		let d=desc.depth
+		p=gd_w32(edit b: cmds,p:,x: d.format)
+		p=gd_w8(edit b: cmds,p:,x: d.write)
+		p=gd_w32(edit b: cmds,p:,x: d.compare)
+		p=gd_wface(edit b: cmds,p:,f: d.front)
+		p=gd_wface(edit b: cmds,p:,f: d.back)
+		p=gd_w32(edit b: cmds,p:,x: d.read_mask)
+		p=gd_w32(edit b: cmds,p:,x: d.write_mask)
+		p=gd_w32(edit b: cmds,p:,x: as_u32(d.bias_constant))
+		p=gd_w32(edit b: cmds,p:,x: d.bias_slope)
+	p=gd_w32(edit b: cmds,p:,x: desc.topology)
+	p=gd_w8(edit b: cmds,p:,x: desc.has_strip)
+	if desc.has_strip!=0: p=gd_w32(edit b: cmds,p:,x: desc.strip_index)
+	p=gd_w32(edit b: cmds,p:,x: desc.samples)
+	p=gd_w32(edit b: cmds,p:,x: desc.cull)
+	p=gd_w32(edit b: cmds,p:,x: desc.front)
+	return gd_close(edit s:,p:)
+
+// PassDesc: colour attachments as rows, the depth attachment behind
+// has_depth, the textures the pass reads, and the pass number.
+pub fn gd_cmd_begin_render_pass(edit s: GdStream, edit cmds: Slice[u8], colors: Slice[GdColorAttachment], has_depth: u32, depth: GdDepthAttachment, reads: Slice[GdHandle], pass: u32) -> u32:
+	facets no_gc, fuel
+	requires has_depth<2 and (has_depth==0 or (depth.view.kind==2 and depth.load<2 and depth.store<2))
+	var n: u64=4+8+1+8+4
+	for i in 0..<colors.len:
+		let c=colors[i]
+		if c.view.kind!=2 or c.has_resolve>=2 or c.load>=2 or c.store>=2: return 114
+		if c.has_resolve!=0 and c.resolve.kind!=2: return 114
+		n=n+8+1+8*as_u64(c.has_resolve)+4+16*as_u64(c.load)+4
+	if has_depth!=0: n=n+16+4*as_u64(depth.load)
+	for i in 0..<reads.len:
+		if reads[i].kind!=1: return 114
+		n=n+8
+	let code=gd_open(s:,cmds: cmds.len,n:)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 12)
+	p=gd_w64(edit b: cmds,p:,x: as_u64(colors.len))
+	for i in 0..<colors.len:
+		let c=colors[i]
+		p=gd_wh(edit b: cmds,p:,h: c.view)
+		p=gd_w8(edit b: cmds,p:,x: c.has_resolve)
+		if c.has_resolve!=0: p=gd_wh(edit b: cmds,p:,h: c.resolve)
+		p=gd_w32(edit b: cmds,p:,x: c.load)
+		if c.load!=0:
+			p=gd_w32(edit b: cmds,p:,x: c.red)
+			p=gd_w32(edit b: cmds,p:,x: c.green)
+			p=gd_w32(edit b: cmds,p:,x: c.blue)
+			p=gd_w32(edit b: cmds,p:,x: c.alpha)
+		p=gd_w32(edit b: cmds,p:,x: c.store)
+	p=gd_w8(edit b: cmds,p:,x: has_depth)
+	if has_depth!=0:
+		p=gd_wh(edit b: cmds,p:,h: depth.view)
+		p=gd_w32(edit b: cmds,p:,x: depth.load)
+		if depth.load!=0: p=gd_w32(edit b: cmds,p:,x: depth.clear)
+		p=gd_w32(edit b: cmds,p:,x: depth.store)
+	p=gd_w64(edit b: cmds,p:,x: as_u64(reads.len))
+	for i in 0..<reads.len:
+		p=gd_wh(edit b: cmds,p:,h: reads[i])
+	p=gd_w32(edit b: cmds,p:,x: pass)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_begin_compute_pass(edit s: GdStream, edit cmds: Slice[u8], reads, writes: Slice[GdHandle], pass: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<reads.len:
+		if reads[i].kind!=2: return 114
+	for i in 0..<writes.len:
+		if writes[i].kind!=2: return 114
+	let code=gd_open(s:,cmds: cmds.len,n: 24+8*as_u64(reads.len)+8*as_u64(writes.len))
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 32)
+	p=gd_w64(edit b: cmds,p:,x: as_u64(reads.len))
+	for i in 0..<reads.len:
+		p=gd_wh(edit b: cmds,p:,h: reads[i])
+	p=gd_w64(edit b: cmds,p:,x: as_u64(writes.len))
+	for i in 0..<writes.len:
+		p=gd_wh(edit b: cmds,p:,h: writes[i])
+	p=gd_w32(edit b: cmds,p:,x: pass)
+	return gd_close(edit s:,p:)
+
+pub fn gd_cmd_present(edit s: GdStream, edit cmds: Slice[u8], target: GdPresent) -> u32:
+	requires target.target<3 and target.texture.kind==1 and (target.target!=2 or target.format<16)
+	var n: u64=16
+	if target.target==0: n=20
+	if target.target==2: n=60
+	let code=gd_open(s:,cmds: cmds.len,n:)
+	if code!=0: return code
+	var p=gd_w32(edit b: cmds,p: s.used,x: 25)
+	p=gd_w32(edit b: cmds,p:,x: target.target)
+	if target.target==0: p=gd_w32(edit b: cmds,p:,x: target.surface)
+	p=gd_wh(edit b: cmds,p:,h: target.texture)
+	if target.target==2:
+		p=gd_w32(edit b: cmds,p:,x: target.backend)
+		p=gd_w32(edit b: cmds,p:,x: target.vendor)
+		p=gd_w32(edit b: cmds,p:,x: target.device)
+		p=gd_w32(edit b: cmds,p:,x: target.format)
+		p=gd_w32(edit b: cmds,p:,x: target.width)
+		p=gd_w32(edit b: cmds,p:,x: target.height)
+		p=gd_w32(edit b: cmds,p:,x: target.generation)
+		p=gd_w64(edit b: cmds,p:,x: target.producer_completion)
+		p=gd_w64(edit b: cmds,p:,x: target.consumer_release)
+	return gd_close(edit s:,p:)

@@ -102,11 +102,15 @@ The shared plan adapter now supplies the flat tables. K indexes child
 chains, checks visible regions, finds Press handlers, excludes dialog
 rows and compares arities. K parses literal expression bytes and writes
 the signature, record and group JSON. Rust still provides expression
-outputs, binding and slot IDs, the list ancestry walk, ownership facts,
-the body interning map and storage for published bytes. The original
+outputs, binding and slot IDs, ownership facts and storage for
+published bytes. K now walks list ancestry and owns the sorted
+action/body index. Rust keeps its opaque byte string between calls.
+The input state and key still have to fit one u32 byte slice. The original
 script guard remains required by sanitize_tests.rs. See
 oracle/failures/first-lint.txt. Mixed regions include 160–165, 194–213,
-232–272, 290–292, 306–318, 350–359, 417–423 and 460–524.
+232–272, 290–292, 306–318, 350–354 and 417–423. These ranges
+cover 95 of the 634 lines. The plan adapter also lends the column and
+router metadata needed by K.
 
 ### web/src/markup-row.rs
 
@@ -122,9 +126,11 @@ links derive answers to sites, converts them with Value::to_bytes and
 stores document payloads, diagnostics and activation maps. The shared
 plan reader caps nesting at 64. The linked adapter cannot pass deeper
 live values through the cache format. K now owns field paths, list and
-source validation, first errors and exact_data_seam key encoding. K chooses the content lookup and insertion position. K orders admission, error, removal and
+source validation, first errors and exact_data_seam key encoding. K owns one composite site and source index. Rust retains the
+parsed documents behind the original borrowed Content references. K orders admission, error, removal and
 table writes. The affected ranges are 14–35, 69–96, 168–222, 278–301,
-327–343, 429–437, 455–477, 490–504, 528–549 and 579–589. The source comes from compiled_sources. No filesystem
+327–343, 429–437, 455–477, 490–504, 528–549 and 579–589. Those ranges cover 226 of 589 lines.
+The source comes from compiled_sources. No filesystem
 read was substituted for that operation.
 
 ### web/src/markup.rs
@@ -134,7 +140,9 @@ url::Url semantics**. [repro/markup.lsrk](repro/markup.lsrk) and
 [repro/url.rs](repro/url.rs) use the same two IPv6 references. The K
 sanitizer accepts both. The original URL join rejects the invalid host.
 K now owns trimming, atom refusal, the policy check through the sanitize
-group, plain relative references and final scheme selection. The join at 232–233 still requires
+group, plain relative references, authority-free lowercase contact
+paths and final scheme selection. K also packs the role and style
+flags together with the formatted IEEE metrics. The join at 232–233 still requires
 Rust (2/297 lines, 0.7%). Including the plan and binding boundary at
 130–184 gives 57/297 affected lines (19.2%). The caller still supplies
 the lowering result and fixed value and records links through the

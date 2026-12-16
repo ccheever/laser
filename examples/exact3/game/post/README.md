@@ -24,8 +24,8 @@ little-endian RGBA). Static strings are borrowed UTF-8.
 | ContactShadows (sun_direction, max_distance, thickness, strength, fade_start, fade_end, steps), contact_shadows_list, default, sun, max_distance, thickness, strength, fade, steps | gp_values effect 8, gp_contact edits owned lanes |
 | LookPreset (ao, contact_shadows, grade, bloom, tone_map, vignette), daylight, golden_hour, twilight, night, ao, without_ao, contact_shadows, without_contact_shadows, bloom, without_bloom, without_vignette, apply_builtins, apply | gp_preset, gp_edit, gp_apply own optional membership, values and emission order |
 | PostSeed (TransfersDropped, NarrowTargets, Unscoped, DepthRequirementIgnored, ProducerChoosesDepth, PayloadFreeSkipped, PayloadCopied, TimeDeadlineDropped, SingleFallbackDropsDepth), Post::seeded | Rust selects debug seeds and supplies flags to gp_register, gp_draw, gp_depth, gp_until, gp_schedule and gp_change |
-| Post::new, default, builtins, lit, effect, declare, registered, post! | GpStore.declare owns identity membership. gp_register plans registration. Rust owns typed callbacks, boxing and builder dispatch |
-| Post Producer::into_boxed, step_pipelines, register, scene, sync, schedule, draw, view_moving, until, forget_view, report | GpStore.begin, put, erase, ordered, scene, schedule, forget and finish own tick, order, lease IDs and invalidation. gp_change, gp_stage, gp_selection, gp_schedule, gp_draw and gp_until plan transitions, shaders, passes and time. rc_scope and rc_next_token namespace shaders. rc_snippet_blend drives reports. Rust holds typed views, renderer tokens and boxed dispatch |
+| Post::new, default, builtins, lit, effect, declare, registered, post! | GpStore.declare retains effect descriptors. GpStore.mode selects the producer type and time registration. Rust binds the open Effect trait, component types and renderer handles. |
+| Post Producer::into_boxed, step_pipelines, register, scene, sync, schedule, draw, view_moving, until, forget_view, report | GpStore owns views, sorted active packets, transition and transfer flags, automatic tone, deadlines, depth, coverage, schedule keys and retirement. gp_register, gp_stage, gp_baked_numbered, gp_schedule, gp_pass and gp_draw plan host operations. rc_scope owns token storage. gp_blend preserves NaN payloads for reports. Rust issues renderer calls and holds opaque resources. |
 | scene_scale_list, scene_scale, ScaledScene::default, Producer::register, sync, schedule, draw, forget_view, report | gp_scale, gp_scale_order, gp_scaled and GpStore.set_scale, scale_pass and forget_scale own validation, sizes and view cache. Rust publishes passes, registers geometry, draws and reports |
 | lit_wasm::lit_frames | gp_frames length framing, fixture and device encoder external |
 
@@ -40,28 +40,33 @@ LASER_CACHE_DIR and CARGO_TARGET_DIR. Run `./check.sh` for both builds,
 owner, replay, bridge comparison, mutations and Cargo integration with
 exact-game-sky. `./check.sh differential` runs up to the Cargo integration.
 `./check.sh build` needs no Exact3 checkout. `./check.sh bench` reports
-alternating paired Filmic samples. Run `bash oracle/mutations.sh` for the
-additional kmutate sample, with GP_MUTANTS controlling samples per file.
+alternating paired Filmic samples. Use `bash oracle/mutations.sh owner.lsrk types.lsrk blend.lsrk` to
+repeat the three file-local sweeps. Supply just a changed file to update it.
+The initial command reports survivors. Follow with
+`python3 oracle/refine.py save` with TMPDIR set to scratch, then
+`python3 oracle/refine.py` to validate the full record. The supplemental
+stage runs only new cases on the original and surviving faults.
+The original, broader sample remains separately pinned.
 The group mutation run deliberately damages several disjoint behaviors
 at once. The independent sweep changes one site per build.
 
-Compare non-NaN output bits exactly and NaNs by class. AgX follows Rust
-libm. The host comparison reports differences separately. The native
-GpStore owns scale rows, effect IDs, view schedule keys and payload
-indices. Its binding drops all arenas. Typed renderer tokens and Rust
-view and effect callbacks remain in the integration tree. See research.md
-and coverage.csv for the limits of each row. No whole-crate replacement
-claim follows from the kernel tests.
+The legacy portable tone replay compares NaNs by class. The generated
+native oracle compares floating-point bits, including NaNs and signed zero.
+AgX follows Rust libm. Host results are recorded separately. The host
+uses only issued Owner and PayloadId pairs to service the active list.
+The native session drops all K arenas together.
 
 ## Scaffolding
 
-The oracle Rust programs total 396 lines. The adapter generator and its
-scripts and constants bridge total 588 lines plus a 245-line schema.
-These counts exclude generated bindings and the copied Rust workspace.
+The top-level oracle Rust programs total 704 lines. The adapter generator,
+scripts and Rust bridge total 829 lines plus a 245-line schema and an
+independent source manifest. These exclude generated bindings and the
+copied Rust workspace.
 No scaffolding is ported source. The portable library joins the modules
 named by `modules` with the shared code in oracle/join.sh. Catalog literals supply static ABI names. The stage
 library imports vendored snapshot 007 number and fields. The native
-owner joins types, scale and owner after dropping the scale ABI markers.
+owner imports the public records from types.lsrk. The build joins private
+scale, transition and schedule helpers into the owner entry module.
 The device example compares every framed byte and leaves pointer export
 and device encoding to its caller.
 
@@ -88,5 +93,27 @@ a Rust source scan are host controls.
 oracle/renderer.py extracts the original renderer-only expressions.
 Its Rust source is generated in the build directory. The separate
 oracle/vendor sources are used only for the three corresponding K replays.
-The mutation sample has an input and compiler fingerprint. Rerun
-`bash oracle/mutations.sh` if those inputs change.
+The three new sweeps hash their own inputs. Repeat the affected sweep
+if those inputs change.
+
+
+## Update 7 comparison
+
+The check runs a seeded native generator against stock Rust for packing,
+blending, publication, settling, shader scope, stage text, pipeline names
+and frame lengths. The typed observer changes each field in turn. It
+prints raw words from the original Parameters and the K slot writer.
+Source checks run before compiling an adapter. They compare a reviewed
+manifest with the generated modules and attempt two substitutions per
+changed Rust function. The separate executable tone bypass remains in
+the check. Source substitutions do not measure runtime behavior.
+
+### Typed schedule output
+
+The pass command in passes.lsrk uses a one-row mutable slice of GpPass.
+K chooses the source, read count, target kind, destination, ordinal and
+clear flag. The generated Rust record is the only adapter definition.
+The stock observer prints each effect destination, including the
+viewport. Run `python3 oracle/pass_sweep.py save` only when the pass
+source or its test inputs change. Check the fingerprint with
+`python3 oracle/pass_sweep.py`.

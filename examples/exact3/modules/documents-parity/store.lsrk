@@ -158,6 +158,11 @@ pub fn doc_open(exists: bool,s: Slice[u8],edit index: Slice[u64],edit blob: Slic
 @export_abi
 pub fn doc_keep(edit index: Slice[u64],edit blob: Slice[u8],name: Slice[u8],rw: bool,kind: u32,a,b: u64,id: Slice[u8],edit url: Slice[u8]) -> u64:
   facets no_gc, fuel
+  return doc_keep_mode(edit index:,edit blob:,name:,rw:,kind:,a:,b:,id:,edit url:,wrap: false,paged: false)
+
+@export_abi
+pub fn doc_keep_mode(edit index: Slice[u64],edit blob: Slice[u8],name: Slice[u8],rw: bool,kind: u32,a,b: u64,id: Slice[u8],edit url: Slice[u8],wrap,paged: bool) -> u64:
+  facets no_gc, fuel
   if not doc_text(name) or kind>3 or not doc_text(id): return 0x400000000
   if kind==2:
     let shape=doc_saf(id)
@@ -169,16 +174,17 @@ pub fn doc_keep(edit index: Slice[u64],edit blob: Slice[u8],name: Slice[u8],rw: 
       let x=id[i]
       if x!=45 and not (x>=48 and x<=57) and not (x>=65 and x<=70) and not (x>=97 and x<=102): return 0x300000000
   let number=index[0]
-  if number==0xffffffffffffffff: return 0x500000000
+  if number==0xffffffffffffffff and not wrap: return 0x500000000
   var j=doc_put(edit dst: url,p: 0,s: b"doc:/")
   j=doc_num(edit dst: url,p: j,x: number)
   j=doc_put(edit dst: url,p: j,s: b"/")
   j=doc_put(edit dst: url,p: j,s: name)
   if j==DOC_BAD: return 0x400000000
-  let p=as_u32(index[2])
+  var p=as_u32(index[2])
+  if paged: p=0
   let n=doc_entry(number:,name:,rw:,kind:,a:,b:,id:,edit dst: blob.tail_mut(p))
   if n==DOC_BAD or not doc_insert(edit index:,number:,p:,n:): return 0x400000000
-  index[0]=number+1
+  index[0]=number+%1
   return as_u64(j)
 
 @export_abi

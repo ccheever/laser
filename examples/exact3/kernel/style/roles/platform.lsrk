@@ -131,3 +131,39 @@ fn ks_platform_slot(count,found: u32) -> u32:
 	if found<count: return found
 	if count>=1024: return 0xffffffff
 	return count
+
+@export_abi
+fn ks_style_roles_platform(id,count: u32) -> bool:
+	return id<count and id<1024
+
+@export_abi
+fn ks_platform_equal(saved,candidate: Slice[u8]) -> bool:
+	return sc_eq(a: saved,b: candidate)
+
+// One projection per native reference. An empty name suppresses a row.
+// The next cursor is a role id or 256 plus a platform id.
+@export_abi
+fn ks_style_roles_references(cursor: u32,macos: bool,ios,mac: Slice[u8],edit dst: Slice[u8]) -> i64:
+	if cursor>=256:
+		if cursor>=1280 or not num_utf8(ios) or not num_utf8(mac): return -1
+		if macos: return ks_shape_size(p: num_bytes(edit dst:,pos: 0,s: mac),cap: dst.len)
+		return ks_shape_size(p: num_bytes(edit dst:,pos: 0,s: ios),cap: dst.len)
+	var col: u32=2
+	if macos: col=3
+	let name=sc_child(p: ks_style_roles_role_of(cursor),i: col)
+	let n=sc_len(name)
+	return ks_shape_size(p: num_bytes(edit dst:,pos: 0,s: SC_ROM.tail(name+5).take(n)),cap: dst.len)
+
+// Each immutable entry holds a separate Arc. Probe by byte length,
+// then borrow exactly one candidate for byte equality. A request has
+// bit 31 set. An answer is a slot or UINT32_MAX for saturation.
+@export_abi
+fn ks_platform_probe(lengths: Slice[u32],candidate: Slice[u8],cursor: u32,previous: Slice[u8]) -> u32:
+	if lengths.len>1024 or cursor>lengths.len: return 0xffffffff
+	if cursor==0:
+		if not num_utf8(candidate): return 0xffffffff
+	else if ks_platform_equal(saved: previous,candidate: candidate):
+		return ks_platform_slot(count: lengths.len,found: cursor-1)
+	for i in cursor..<lengths.len:
+		if lengths[i]==candidate.len: return i|0x80000000
+	return ks_platform_slot(count: lengths.len,found: lengths.len)

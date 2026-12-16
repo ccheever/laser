@@ -104,6 +104,66 @@ gm_surfaces_unseen(present: true, console: true, asleep: true)==3
 gm_test_claim(count: 0, exclusive: true, host: true, main: true, code: 1, n: 0, e: true, left: 0, busy: true)
 gm_test_claim(count: 1, exclusive: true, host: true, main: true, code: 1, n: 1, e: true, left: 1, busy: true)
 gm_test_claim(count: 2, exclusive: true, host: true, main: true, code: 1, n: 2, e: true, left: 2, busy: true)
+gm_surfaces_extent(width: 0, height: 0, maximum: 0, hosted: false)==false
+gm_surfaces_extent(width: 0, height: 1, maximum: 0, hosted: false)==false
+gm_surfaces_extent(width: 1, height: 0, maximum: 0, hosted: false)==false
+gm_surfaces_extent(width: 1, height: 1, maximum: 0, hosted: false)==false
+gm_surfaces_extent(width: 8192, height: 8192, maximum: 0, hosted: false)==false
+gm_surfaces_extent(width: 8193, height: 8192, maximum: 0, hosted: false)==false
+gm_surfaces_extent(width: 16384, height: 16384, maximum: 0, hosted: false)==false
+gm_surfaces_extent(width: 16384, height: 16385, maximum: 0, hosted: false)==false
+gm_surfaces_extent(width: 4294967295, height: 4294967295, maximum: 0, hosted: false)==false
+gm_surfaces_extent(width: 4294967295, height: 0, maximum: 0, hosted: false)==false
+gm_surfaces_extent(width: 0, height: 4294967295, maximum: 0, hosted: false)==false
+gm_surfaces_extent(width: 1, height: 4294967295, maximum: 0, hosted: false)==false
+gm_surfaces_extent(width: 0, height: 0, maximum: 1, hosted: false)==false
+gm_surfaces_extent(width: 0, height: 1, maximum: 1, hosted: false)==false
+gm_surfaces_extent(width: 1, height: 0, maximum: 1, hosted: false)==false
+gm_surfaces_extent(width: 1, height: 1, maximum: 1, hosted: false)==true
+gm_surfaces_extent(width: 8192, height: 8192, maximum: 1, hosted: false)==false
+gm_surfaces_extent(width: 8193, height: 8192, maximum: 1, hosted: false)==false
+gm_surfaces_extent(width: 16384, height: 16384, maximum: 1, hosted: false)==false
+gm_surfaces_extent(width: 16384, height: 16385, maximum: 1, hosted: false)==false
+gm_surfaces_extent(width: 4294967295, height: 4294967295, maximum: 1, hosted: false)==false
+gm_surfaces_extent(width: 4294967295, height: 0, maximum: 1, hosted: false)==false
+gm_surfaces_extent(width: 0, height: 4294967295, maximum: 1, hosted: false)==false
+gm_surfaces_extent(width: 1, height: 4294967295, maximum: 1, hosted: false)==false
+gm_surfaces_extent(width: 0, height: 0, maximum: 8192, hosted: false)==false
+gm_surfaces_extent(width: 0, height: 1, maximum: 8192, hosted: false)==false
+gm_surfaces_extent(width: 1, height: 0, maximum: 8192, hosted: false)==false
+gm_surfaces_extent(width: 1, height: 1, maximum: 8192, hosted: false)==true
+gm_surfaces_extent(width: 8192, height: 8192, maximum: 8192, hosted: false)==true
+gm_surfaces_extent(width: 8193, height: 8192, maximum: 8192, hosted: false)==false
+gm_surfaces_extent(width: 16384, height: 16384, maximum: 8192, hosted: false)==false
+gm_surfaces_extent(width: 16384, height: 16385, maximum: 8192, hosted: false)==false
+gm_surfaces_extent(width: 4294967295, height: 4294967295, maximum: 8192, hosted: false)==false
+gm_surfaces_extent(width: 4294967295, height: 0, maximum: 8192, hosted: false)==false
+gm_surfaces_extent(width: 0, height: 4294967295, maximum: 8192, hosted: false)==false
+gm_surfaces_extent(width: 1, height: 4294967295, maximum: 8192, hosted: false)==false
+gm_surfaces_extent(width: 0, height: 0, maximum: 16384, hosted: false)==false
+gm_surfaces_extent(width: 0, height: 1, maximum: 16384, hosted: false)==false
+gm_surfaces_extent(width: 1, height: 0, maximum: 16384, hosted: false)==false
+gm_surfaces_extent(width: 1, height: 1, maximum: 16384, hosted: false)==true
+gm_surfaces_extent(width: 8192, height: 8192, maximum: 16384, hosted: false)==true
+gm_surfaces_extent(width: 8193, height: 8192, maximum: 16384, hosted: false)==true
+gm_surfaces_extent(width: 16384, height: 16384, maximum: 16384, hosted: false)==true
+gm_surfaces_extent(width: 16384, height: 16385, maximum: 16384, hosted: false)==false
+gm_surfaces_extent(width: 4294967295, height: 4294967295, maximum: 16384, hosted: false)==false
+gm_surfaces_extent(width: 4294967295, height: 0, maximum: 16384, hosted: false)==false
+gm_surfaces_extent(width: 0, height: 4294967295, maximum: 16384, hosted: false)==false
+gm_surfaces_extent(width: 1, height: 4294967295, maximum: 16384, hosted: false)==false
+gm_surfaces_extent(width: 0, height: 0, maximum: 4294967295, hosted: false)==false
+gm_surfaces_extent(width: 0, height: 1, maximum: 4294967295, hosted: false)==false
+gm_surfaces_extent(width: 1, height: 0, maximum: 4294967295, hosted: false)==false
+gm_surfaces_extent(width: 1, height: 1, maximum: 4294967295, hosted: false)==true
+gm_surfaces_extent(width: 8192, height: 8192, maximum: 4294967295, hosted: false)==true
+gm_surfaces_extent(width: 8193, height: 8192, maximum: 4294967295, hosted: false)==true
+gm_surfaces_extent(width: 16384, height: 16384, maximum: 4294967295, hosted: false)==true
+gm_surfaces_extent(width: 16384, height: 16385, maximum: 4294967295, hosted: false)==true
+gm_surfaces_extent(width: 4294967295, height: 4294967295, maximum: 4294967295, hosted: false)==true
+gm_surfaces_extent(width: 4294967295, height: 0, maximum: 4294967295, hosted: false)==false
+gm_surfaces_extent(width: 0, height: 4294967295, maximum: 4294967295, hosted: false)==false
+gm_surfaces_extent(width: 1, height: 4294967295, maximum: 4294967295, hosted: false)==true
 gm_test_attach(exists: false, hosted: false, w: 0, h: 3, format: 0, code: 2)
 gm_test_attach(exists: false, hosted: false, w: 0, h: 3, format: 1, code: 2)
 gm_test_attach(exists: false, hosted: false, w: 0, h: 3, format: 2, code: 2)
@@ -168,6 +228,134 @@ gm_test_attach(exists: false, hosted: false, w: 4552, h: 120, format: 4, code: 2
 gm_test_attach(exists: false, hosted: false, w: 3055, h: 4461, format: 5, code: 2)
 gm_test_attach(exists: false, hosted: false, w: 4618, h: 1503, format: 6, code: 2)
 gm_test_attach(exists: false, hosted: false, w: 1273, h: 3939, format: 7, code: 3)
+gm_test_attach(exists: false, hosted: false, w: 0, h: 0, format: 0, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 0, h: 0, format: 0, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4096, h: 4096, format: 0, code: 3)
+gm_test_attach(exists: true, hosted: false, w: 4096, h: 4096, format: 0, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4097, h: 4096, format: 0, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 4097, h: 4096, format: 0, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 1, h: 1, format: 0, code: 3)
+gm_test_attach(exists: true, hosted: false, w: 1, h: 1, format: 0, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 0, h: 0, format: 1, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 0, h: 0, format: 1, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4096, h: 4096, format: 1, code: 3)
+gm_test_attach(exists: true, hosted: false, w: 4096, h: 4096, format: 1, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4097, h: 4096, format: 1, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 4097, h: 4096, format: 1, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 1, h: 1, format: 1, code: 3)
+gm_test_attach(exists: true, hosted: false, w: 1, h: 1, format: 1, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 0, h: 0, format: 2, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 0, h: 0, format: 2, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4096, h: 4096, format: 2, code: 0)
+gm_test_attach(exists: true, hosted: false, w: 4096, h: 4096, format: 2, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4097, h: 4096, format: 2, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 4097, h: 4096, format: 2, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 1, h: 1, format: 2, code: 0)
+gm_test_attach(exists: true, hosted: false, w: 1, h: 1, format: 2, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 0, h: 0, format: 3, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 0, h: 0, format: 3, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4096, h: 4096, format: 3, code: 0)
+gm_test_attach(exists: true, hosted: false, w: 4096, h: 4096, format: 3, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4097, h: 4096, format: 3, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 4097, h: 4096, format: 3, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 1, h: 1, format: 3, code: 0)
+gm_test_attach(exists: true, hosted: false, w: 1, h: 1, format: 3, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 0, h: 0, format: 4, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 0, h: 0, format: 4, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4096, h: 4096, format: 4, code: 3)
+gm_test_attach(exists: true, hosted: false, w: 4096, h: 4096, format: 4, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4097, h: 4096, format: 4, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 4097, h: 4096, format: 4, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 1, h: 1, format: 4, code: 3)
+gm_test_attach(exists: true, hosted: false, w: 1, h: 1, format: 4, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 0, h: 0, format: 5, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 0, h: 0, format: 5, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4096, h: 4096, format: 5, code: 3)
+gm_test_attach(exists: true, hosted: false, w: 4096, h: 4096, format: 5, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4097, h: 4096, format: 5, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 4097, h: 4096, format: 5, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 1, h: 1, format: 5, code: 3)
+gm_test_attach(exists: true, hosted: false, w: 1, h: 1, format: 5, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 0, h: 0, format: 6, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 0, h: 0, format: 6, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4096, h: 4096, format: 6, code: 0)
+gm_test_attach(exists: true, hosted: false, w: 4096, h: 4096, format: 6, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4097, h: 4096, format: 6, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 4097, h: 4096, format: 6, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 1, h: 1, format: 6, code: 0)
+gm_test_attach(exists: true, hosted: false, w: 1, h: 1, format: 6, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 0, h: 0, format: 7, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 0, h: 0, format: 7, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4096, h: 4096, format: 7, code: 3)
+gm_test_attach(exists: true, hosted: false, w: 4096, h: 4096, format: 7, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4097, h: 4096, format: 7, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 4097, h: 4096, format: 7, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 1, h: 1, format: 7, code: 3)
+gm_test_attach(exists: true, hosted: false, w: 1, h: 1, format: 7, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 0, h: 0, format: 8, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 0, h: 0, format: 8, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4096, h: 4096, format: 8, code: 3)
+gm_test_attach(exists: true, hosted: false, w: 4096, h: 4096, format: 8, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4097, h: 4096, format: 8, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 4097, h: 4096, format: 8, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 1, h: 1, format: 8, code: 3)
+gm_test_attach(exists: true, hosted: false, w: 1, h: 1, format: 8, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 0, h: 0, format: 9, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 0, h: 0, format: 9, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4096, h: 4096, format: 9, code: 3)
+gm_test_attach(exists: true, hosted: false, w: 4096, h: 4096, format: 9, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4097, h: 4096, format: 9, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 4097, h: 4096, format: 9, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 1, h: 1, format: 9, code: 3)
+gm_test_attach(exists: true, hosted: false, w: 1, h: 1, format: 9, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 0, h: 0, format: 10, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 0, h: 0, format: 10, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4096, h: 4096, format: 10, code: 3)
+gm_test_attach(exists: true, hosted: false, w: 4096, h: 4096, format: 10, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4097, h: 4096, format: 10, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 4097, h: 4096, format: 10, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 1, h: 1, format: 10, code: 3)
+gm_test_attach(exists: true, hosted: false, w: 1, h: 1, format: 10, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 0, h: 0, format: 11, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 0, h: 0, format: 11, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4096, h: 4096, format: 11, code: 3)
+gm_test_attach(exists: true, hosted: false, w: 4096, h: 4096, format: 11, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4097, h: 4096, format: 11, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 4097, h: 4096, format: 11, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 1, h: 1, format: 11, code: 3)
+gm_test_attach(exists: true, hosted: false, w: 1, h: 1, format: 11, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 0, h: 0, format: 12, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 0, h: 0, format: 12, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4096, h: 4096, format: 12, code: 3)
+gm_test_attach(exists: true, hosted: false, w: 4096, h: 4096, format: 12, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4097, h: 4096, format: 12, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 4097, h: 4096, format: 12, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 1, h: 1, format: 12, code: 3)
+gm_test_attach(exists: true, hosted: false, w: 1, h: 1, format: 12, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 0, h: 0, format: 13, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 0, h: 0, format: 13, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4096, h: 4096, format: 13, code: 3)
+gm_test_attach(exists: true, hosted: false, w: 4096, h: 4096, format: 13, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4097, h: 4096, format: 13, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 4097, h: 4096, format: 13, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 1, h: 1, format: 13, code: 3)
+gm_test_attach(exists: true, hosted: false, w: 1, h: 1, format: 13, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 0, h: 0, format: 14, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 0, h: 0, format: 14, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4096, h: 4096, format: 14, code: 3)
+gm_test_attach(exists: true, hosted: false, w: 4096, h: 4096, format: 14, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4097, h: 4096, format: 14, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 4097, h: 4096, format: 14, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 1, h: 1, format: 14, code: 3)
+gm_test_attach(exists: true, hosted: false, w: 1, h: 1, format: 14, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 0, h: 0, format: 15, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 0, h: 0, format: 15, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4096, h: 4096, format: 15, code: 3)
+gm_test_attach(exists: true, hosted: false, w: 4096, h: 4096, format: 15, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 4097, h: 4096, format: 15, code: 2)
+gm_test_attach(exists: true, hosted: false, w: 4097, h: 4096, format: 15, code: 1)
+gm_test_attach(exists: false, hosted: false, w: 1, h: 1, format: 15, code: 3)
+gm_test_attach(exists: true, hosted: false, w: 1, h: 1, format: 15, code: 1)
 gm_surfaces_visible(enabled: false, w: 0, h: 0)==false
 gm_surfaces_extent(width: 0, height: 0, maximum: 4, hosted: false)==false
 gm_surfaces_visible(enabled: false, w: 0, h: 3)==false
@@ -250,6 +438,582 @@ gm_surfaces_present(w: 4, h: 3, width: 4, height: 0, source: 0, target: 3, hoste
 gm_surfaces_present(w: 4, h: 3, width: 4, height: 0, source: 0, target: 3, hosted: false, conversion: false)==false
 gm_surfaces_present(w: 4, h: 3, width: 4, height: 0, source: 2, target: 2, hosted: false, conversion: true)==false
 gm_surfaces_present(w: 4, h: 3, width: 4, height: 0, source: 2, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 0, target: 2, hosted: false, conversion: true)==true
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 0, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 0, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 0, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 0, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 0, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 1, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 1, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 1, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 1, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 1, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 1, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 2, target: 2, hosted: false, conversion: true)==true
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 2, target: 2, hosted: false, conversion: false)==true
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 2, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 2, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 2, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 2, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 3, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 3, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 3, target: 3, hosted: false, conversion: true)==true
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 3, target: 3, hosted: false, conversion: false)==true
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 3, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 3, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 4, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 4, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 4, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 4, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 4, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 4, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 5, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 5, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 5, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 5, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 5, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 5, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 6, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 6, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 6, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 6, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 6, target: 6, hosted: false, conversion: true)==true
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 6, target: 6, hosted: false, conversion: false)==true
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 7, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 7, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 7, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 7, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 7, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 7, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 8, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 8, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 8, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 8, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 8, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 8, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 9, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 9, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 9, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 9, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 9, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 9, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 10, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 10, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 10, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 10, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 10, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 10, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 11, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 11, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 11, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 11, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 11, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 11, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 12, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 12, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 12, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 12, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 12, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 12, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 13, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 13, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 13, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 13, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 13, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 13, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 14, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 14, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 14, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 14, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 14, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 14, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 15, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 15, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 15, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 15, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 15, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 15, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 0, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 0, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 0, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 0, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 0, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 0, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 1, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 1, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 1, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 1, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 1, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 1, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 2, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 2, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 2, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 2, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 2, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 2, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 3, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 3, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 3, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 3, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 3, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 3, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 4, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 4, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 4, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 4, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 4, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 4, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 5, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 5, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 5, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 5, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 5, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 5, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 6, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 6, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 6, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 6, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 6, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 6, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 7, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 7, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 7, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 7, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 7, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 7, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 8, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 8, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 8, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 8, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 8, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 8, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 9, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 9, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 9, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 9, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 9, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 9, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 10, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 10, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 10, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 10, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 10, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 10, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 11, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 11, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 11, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 11, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 11, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 11, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 12, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 12, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 12, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 12, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 12, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 12, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 13, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 13, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 13, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 13, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 13, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 13, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 14, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 14, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 14, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 14, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 14, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 14, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 15, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 15, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 15, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 15, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 15, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 15, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 0, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 0, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 0, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 0, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 0, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 0, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 1, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 1, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 1, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 1, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 1, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 1, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 2, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 2, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 2, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 2, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 2, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 2, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 3, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 3, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 3, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 3, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 3, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 3, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 4, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 4, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 4, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 4, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 4, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 4, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 5, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 5, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 5, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 5, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 5, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 5, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 6, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 6, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 6, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 6, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 6, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 6, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 7, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 7, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 7, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 7, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 7, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 7, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 8, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 8, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 8, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 8, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 8, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 8, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 9, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 9, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 9, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 9, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 9, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 9, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 10, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 10, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 10, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 10, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 10, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 10, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 11, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 11, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 11, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 11, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 11, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 11, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 12, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 12, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 12, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 12, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 12, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 12, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 13, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 13, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 13, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 13, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 13, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 13, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 14, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 14, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 14, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 14, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 14, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 14, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 15, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 15, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 15, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 15, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 15, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 15, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 0, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 0, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 0, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 0, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 0, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 0, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 1, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 1, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 1, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 1, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 1, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 1, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 2, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 2, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 2, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 2, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 2, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 2, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 3, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 3, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 3, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 3, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 3, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 3, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 4, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 4, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 4, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 4, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 4, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 4, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 5, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 5, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 5, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 5, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 5, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 5, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 6, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 6, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 6, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 6, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 6, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 6, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 7, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 7, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 7, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 7, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 7, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 7, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 8, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 8, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 8, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 8, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 8, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 8, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 9, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 9, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 9, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 9, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 9, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 9, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 10, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 10, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 10, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 10, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 10, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 10, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 11, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 11, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 11, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 11, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 11, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 11, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 12, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 12, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 12, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 12, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 12, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 12, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 13, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 13, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 13, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 13, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 13, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 13, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 14, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 14, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 14, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 14, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 14, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 14, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 15, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 15, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 15, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 15, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 15, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 15, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 0, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 0, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 0, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 0, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 0, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 0, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 1, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 1, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 1, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 1, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 1, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 1, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 2, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 2, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 2, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 2, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 2, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 2, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 3, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 3, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 3, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 3, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 3, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 3, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 4, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 4, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 4, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 4, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 4, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 4, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 5, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 5, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 5, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 5, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 5, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 5, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 6, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 6, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 6, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 6, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 6, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 6, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 7, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 7, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 7, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 7, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 7, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 7, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 8, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 8, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 8, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 8, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 8, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 8, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 9, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 9, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 9, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 9, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 9, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 9, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 10, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 10, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 10, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 10, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 10, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 10, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 11, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 11, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 11, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 11, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 11, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 11, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 12, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 12, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 12, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 12, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 12, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 12, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 13, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 13, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 13, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 13, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 13, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 13, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 14, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 14, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 14, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 14, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 14, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 14, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 15, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 15, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 15, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 15, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 15, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 15, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 0, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 0, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 0, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 0, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 0, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 0, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 1, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 1, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 1, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 1, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 1, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 1, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 2, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 2, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 2, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 2, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 2, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 2, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 3, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 3, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 3, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 3, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 3, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 3, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 4, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 4, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 4, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 4, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 4, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 4, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 5, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 5, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 5, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 5, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 5, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 5, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 6, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 6, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 6, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 6, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 6, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 6, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 7, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 7, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 7, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 7, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 7, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 7, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 8, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 8, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 8, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 8, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 8, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 8, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 9, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 9, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 9, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 9, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 9, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 9, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 10, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 10, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 10, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 10, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 10, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 10, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 11, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 11, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 11, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 11, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 11, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 11, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 12, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 12, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 12, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 12, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 12, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 12, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 13, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 13, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 13, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 13, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 13, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 13, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 14, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 14, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 14, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 14, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 14, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 14, target: 6, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 15, target: 2, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 15, target: 2, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 15, target: 3, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 15, target: 3, hosted: false, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 15, target: 6, hosted: false, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 15, target: 6, hosted: false, conversion: false)==false
 gm_test_acquire(same: true, seeded: false, hosted: false, w: 4, h: 3, n: 0, code: 3, next: 0)
 gm_test_acquire(same: true, seeded: false, hosted: false, w: 4, h: 3, n: 3, code: 3, next: 0)
 gm_test_acquire(same: true, seeded: false, hosted: false, w: 4, h: 3, n: 4, code: 3, next: 0)
@@ -286,6 +1050,96 @@ gm_test_acquire(same: true, seeded: true, hosted: false, w: 5, h: 4, n: 4, code:
 gm_test_acquire(same: true, seeded: true, hosted: false, w: 5, h: 4, n: 5, code: 3, next: 0)
 gm_test_acquire(same: true, seeded: true, hosted: false, w: 5, h: 4, n: 254, code: 3, next: 0)
 gm_test_acquire(same: true, seeded: true, hosted: false, w: 5, h: 4, n: 255, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 4294967300, h: 3, n: 0, code: 0, next: 0)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 4294967300, h: 3, n: 4, code: 0, next: 4)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 4294967300, h: 3, n: 5, code: 0, next: 5)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 4294967300, h: 3, n: 200, code: 0, next: 200)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 4294967300, h: 3, n: 254, code: 0, next: 254)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 4294967300, h: 3, n: 255, code: 0, next: 255)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 4, h: 4294967299, n: 0, code: 0, next: 0)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 4, h: 4294967299, n: 4, code: 0, next: 4)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 4, h: 4294967299, n: 5, code: 0, next: 5)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 4, h: 4294967299, n: 200, code: 0, next: 200)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 4, h: 4294967299, n: 254, code: 0, next: 254)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 4, h: 4294967299, n: 255, code: 0, next: 255)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 18446744073709551615, h: 18446744073709551615, n: 0, code: 0, next: 0)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 18446744073709551615, h: 18446744073709551615, n: 4, code: 0, next: 4)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 18446744073709551615, h: 18446744073709551615, n: 5, code: 0, next: 5)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 18446744073709551615, h: 18446744073709551615, n: 200, code: 0, next: 200)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 18446744073709551615, h: 18446744073709551615, n: 254, code: 0, next: 254)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 18446744073709551615, h: 18446744073709551615, n: 255, code: 0, next: 255)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 0, h: 0, n: 0, code: 0, next: 0)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 0, h: 0, n: 4, code: 0, next: 4)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 0, h: 0, n: 5, code: 0, next: 5)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 0, h: 0, n: 200, code: 0, next: 200)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 0, h: 0, n: 254, code: 0, next: 254)
+gm_test_acquire(same: true, seeded: false, hosted: false, w: 0, h: 0, n: 255, code: 0, next: 255)
+gm_test_acquire(same: true, seeded: true, hosted: false, w: 18446744073709551615, h: 0, n: 0, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: true, hosted: false, w: 18446744073709551615, h: 0, n: 4, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: true, hosted: false, w: 18446744073709551615, h: 0, n: 5, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: true, hosted: false, w: 18446744073709551615, h: 0, n: 200, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: true, hosted: false, w: 18446744073709551615, h: 0, n: 254, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: true, hosted: false, w: 18446744073709551615, h: 0, n: 255, code: 3, next: 0)
+gm_surfaces_extent(width: 0, height: 0, maximum: 0, hosted: true)==true
+gm_surfaces_extent(width: 0, height: 1, maximum: 0, hosted: true)==false
+gm_surfaces_extent(width: 1, height: 0, maximum: 0, hosted: true)==false
+gm_surfaces_extent(width: 1, height: 1, maximum: 0, hosted: true)==false
+gm_surfaces_extent(width: 8192, height: 8192, maximum: 0, hosted: true)==false
+gm_surfaces_extent(width: 8193, height: 8192, maximum: 0, hosted: true)==false
+gm_surfaces_extent(width: 16384, height: 16384, maximum: 0, hosted: true)==false
+gm_surfaces_extent(width: 16384, height: 16385, maximum: 0, hosted: true)==false
+gm_surfaces_extent(width: 4294967295, height: 4294967295, maximum: 0, hosted: true)==false
+gm_surfaces_extent(width: 4294967295, height: 0, maximum: 0, hosted: true)==false
+gm_surfaces_extent(width: 0, height: 4294967295, maximum: 0, hosted: true)==false
+gm_surfaces_extent(width: 1, height: 4294967295, maximum: 0, hosted: true)==false
+gm_surfaces_extent(width: 0, height: 0, maximum: 1, hosted: true)==true
+gm_surfaces_extent(width: 0, height: 1, maximum: 1, hosted: true)==true
+gm_surfaces_extent(width: 1, height: 0, maximum: 1, hosted: true)==true
+gm_surfaces_extent(width: 1, height: 1, maximum: 1, hosted: true)==true
+gm_surfaces_extent(width: 8192, height: 8192, maximum: 1, hosted: true)==false
+gm_surfaces_extent(width: 8193, height: 8192, maximum: 1, hosted: true)==false
+gm_surfaces_extent(width: 16384, height: 16384, maximum: 1, hosted: true)==false
+gm_surfaces_extent(width: 16384, height: 16385, maximum: 1, hosted: true)==false
+gm_surfaces_extent(width: 4294967295, height: 4294967295, maximum: 1, hosted: true)==false
+gm_surfaces_extent(width: 4294967295, height: 0, maximum: 1, hosted: true)==false
+gm_surfaces_extent(width: 0, height: 4294967295, maximum: 1, hosted: true)==false
+gm_surfaces_extent(width: 1, height: 4294967295, maximum: 1, hosted: true)==false
+gm_surfaces_extent(width: 0, height: 0, maximum: 8192, hosted: true)==true
+gm_surfaces_extent(width: 0, height: 1, maximum: 8192, hosted: true)==true
+gm_surfaces_extent(width: 1, height: 0, maximum: 8192, hosted: true)==true
+gm_surfaces_extent(width: 1, height: 1, maximum: 8192, hosted: true)==true
+gm_surfaces_extent(width: 8192, height: 8192, maximum: 8192, hosted: true)==true
+gm_surfaces_extent(width: 8193, height: 8192, maximum: 8192, hosted: true)==false
+gm_surfaces_extent(width: 16384, height: 16384, maximum: 8192, hosted: true)==false
+gm_surfaces_extent(width: 16384, height: 16385, maximum: 8192, hosted: true)==false
+gm_surfaces_extent(width: 4294967295, height: 4294967295, maximum: 8192, hosted: true)==false
+gm_surfaces_extent(width: 4294967295, height: 0, maximum: 8192, hosted: true)==false
+gm_surfaces_extent(width: 0, height: 4294967295, maximum: 8192, hosted: true)==false
+gm_surfaces_extent(width: 1, height: 4294967295, maximum: 8192, hosted: true)==false
+gm_surfaces_extent(width: 0, height: 0, maximum: 16384, hosted: true)==true
+gm_surfaces_extent(width: 0, height: 1, maximum: 16384, hosted: true)==true
+gm_surfaces_extent(width: 1, height: 0, maximum: 16384, hosted: true)==true
+gm_surfaces_extent(width: 1, height: 1, maximum: 16384, hosted: true)==true
+gm_surfaces_extent(width: 8192, height: 8192, maximum: 16384, hosted: true)==true
+gm_surfaces_extent(width: 8193, height: 8192, maximum: 16384, hosted: true)==true
+gm_surfaces_extent(width: 16384, height: 16384, maximum: 16384, hosted: true)==true
+gm_surfaces_extent(width: 16384, height: 16385, maximum: 16384, hosted: true)==false
+gm_surfaces_extent(width: 4294967295, height: 4294967295, maximum: 16384, hosted: true)==false
+gm_surfaces_extent(width: 4294967295, height: 0, maximum: 16384, hosted: true)==false
+gm_surfaces_extent(width: 0, height: 4294967295, maximum: 16384, hosted: true)==false
+gm_surfaces_extent(width: 1, height: 4294967295, maximum: 16384, hosted: true)==false
+gm_surfaces_extent(width: 0, height: 0, maximum: 4294967295, hosted: true)==true
+gm_surfaces_extent(width: 0, height: 1, maximum: 4294967295, hosted: true)==true
+gm_surfaces_extent(width: 1, height: 0, maximum: 4294967295, hosted: true)==true
+gm_surfaces_extent(width: 1, height: 1, maximum: 4294967295, hosted: true)==true
+gm_surfaces_extent(width: 8192, height: 8192, maximum: 4294967295, hosted: true)==true
+gm_surfaces_extent(width: 8193, height: 8192, maximum: 4294967295, hosted: true)==true
+gm_surfaces_extent(width: 16384, height: 16384, maximum: 4294967295, hosted: true)==true
+gm_surfaces_extent(width: 16384, height: 16385, maximum: 4294967295, hosted: true)==true
+gm_surfaces_extent(width: 4294967295, height: 4294967295, maximum: 4294967295, hosted: true)==true
+gm_surfaces_extent(width: 4294967295, height: 0, maximum: 4294967295, hosted: true)==true
+gm_surfaces_extent(width: 0, height: 4294967295, maximum: 4294967295, hosted: true)==true
+gm_surfaces_extent(width: 1, height: 4294967295, maximum: 4294967295, hosted: true)==true
 gm_test_attach(exists: false, hosted: true, w: 0, h: 3, format: 0, code: 3)
 gm_test_attach(exists: false, hosted: true, w: 0, h: 3, format: 1, code: 3)
 gm_test_attach(exists: false, hosted: true, w: 0, h: 3, format: 2, code: 0)
@@ -350,6 +1204,134 @@ gm_test_attach(exists: false, hosted: true, w: 4552, h: 120, format: 4, code: 2)
 gm_test_attach(exists: false, hosted: true, w: 3055, h: 4461, format: 5, code: 2)
 gm_test_attach(exists: false, hosted: true, w: 4618, h: 1503, format: 6, code: 2)
 gm_test_attach(exists: false, hosted: true, w: 1273, h: 3939, format: 7, code: 3)
+gm_test_attach(exists: false, hosted: true, w: 0, h: 0, format: 0, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 0, h: 0, format: 0, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4096, h: 4096, format: 0, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 4096, h: 4096, format: 0, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4097, h: 4096, format: 0, code: 2)
+gm_test_attach(exists: true, hosted: true, w: 4097, h: 4096, format: 0, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 1, h: 1, format: 0, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 1, h: 1, format: 0, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 0, h: 0, format: 1, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 0, h: 0, format: 1, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4096, h: 4096, format: 1, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 4096, h: 4096, format: 1, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4097, h: 4096, format: 1, code: 2)
+gm_test_attach(exists: true, hosted: true, w: 4097, h: 4096, format: 1, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 1, h: 1, format: 1, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 1, h: 1, format: 1, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 0, h: 0, format: 2, code: 0)
+gm_test_attach(exists: true, hosted: true, w: 0, h: 0, format: 2, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4096, h: 4096, format: 2, code: 0)
+gm_test_attach(exists: true, hosted: true, w: 4096, h: 4096, format: 2, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4097, h: 4096, format: 2, code: 2)
+gm_test_attach(exists: true, hosted: true, w: 4097, h: 4096, format: 2, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 1, h: 1, format: 2, code: 0)
+gm_test_attach(exists: true, hosted: true, w: 1, h: 1, format: 2, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 0, h: 0, format: 3, code: 0)
+gm_test_attach(exists: true, hosted: true, w: 0, h: 0, format: 3, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4096, h: 4096, format: 3, code: 0)
+gm_test_attach(exists: true, hosted: true, w: 4096, h: 4096, format: 3, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4097, h: 4096, format: 3, code: 2)
+gm_test_attach(exists: true, hosted: true, w: 4097, h: 4096, format: 3, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 1, h: 1, format: 3, code: 0)
+gm_test_attach(exists: true, hosted: true, w: 1, h: 1, format: 3, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 0, h: 0, format: 4, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 0, h: 0, format: 4, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4096, h: 4096, format: 4, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 4096, h: 4096, format: 4, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4097, h: 4096, format: 4, code: 2)
+gm_test_attach(exists: true, hosted: true, w: 4097, h: 4096, format: 4, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 1, h: 1, format: 4, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 1, h: 1, format: 4, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 0, h: 0, format: 5, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 0, h: 0, format: 5, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4096, h: 4096, format: 5, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 4096, h: 4096, format: 5, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4097, h: 4096, format: 5, code: 2)
+gm_test_attach(exists: true, hosted: true, w: 4097, h: 4096, format: 5, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 1, h: 1, format: 5, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 1, h: 1, format: 5, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 0, h: 0, format: 6, code: 0)
+gm_test_attach(exists: true, hosted: true, w: 0, h: 0, format: 6, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4096, h: 4096, format: 6, code: 0)
+gm_test_attach(exists: true, hosted: true, w: 4096, h: 4096, format: 6, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4097, h: 4096, format: 6, code: 2)
+gm_test_attach(exists: true, hosted: true, w: 4097, h: 4096, format: 6, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 1, h: 1, format: 6, code: 0)
+gm_test_attach(exists: true, hosted: true, w: 1, h: 1, format: 6, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 0, h: 0, format: 7, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 0, h: 0, format: 7, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4096, h: 4096, format: 7, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 4096, h: 4096, format: 7, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4097, h: 4096, format: 7, code: 2)
+gm_test_attach(exists: true, hosted: true, w: 4097, h: 4096, format: 7, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 1, h: 1, format: 7, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 1, h: 1, format: 7, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 0, h: 0, format: 8, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 0, h: 0, format: 8, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4096, h: 4096, format: 8, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 4096, h: 4096, format: 8, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4097, h: 4096, format: 8, code: 2)
+gm_test_attach(exists: true, hosted: true, w: 4097, h: 4096, format: 8, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 1, h: 1, format: 8, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 1, h: 1, format: 8, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 0, h: 0, format: 9, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 0, h: 0, format: 9, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4096, h: 4096, format: 9, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 4096, h: 4096, format: 9, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4097, h: 4096, format: 9, code: 2)
+gm_test_attach(exists: true, hosted: true, w: 4097, h: 4096, format: 9, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 1, h: 1, format: 9, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 1, h: 1, format: 9, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 0, h: 0, format: 10, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 0, h: 0, format: 10, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4096, h: 4096, format: 10, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 4096, h: 4096, format: 10, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4097, h: 4096, format: 10, code: 2)
+gm_test_attach(exists: true, hosted: true, w: 4097, h: 4096, format: 10, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 1, h: 1, format: 10, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 1, h: 1, format: 10, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 0, h: 0, format: 11, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 0, h: 0, format: 11, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4096, h: 4096, format: 11, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 4096, h: 4096, format: 11, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4097, h: 4096, format: 11, code: 2)
+gm_test_attach(exists: true, hosted: true, w: 4097, h: 4096, format: 11, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 1, h: 1, format: 11, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 1, h: 1, format: 11, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 0, h: 0, format: 12, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 0, h: 0, format: 12, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4096, h: 4096, format: 12, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 4096, h: 4096, format: 12, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4097, h: 4096, format: 12, code: 2)
+gm_test_attach(exists: true, hosted: true, w: 4097, h: 4096, format: 12, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 1, h: 1, format: 12, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 1, h: 1, format: 12, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 0, h: 0, format: 13, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 0, h: 0, format: 13, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4096, h: 4096, format: 13, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 4096, h: 4096, format: 13, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4097, h: 4096, format: 13, code: 2)
+gm_test_attach(exists: true, hosted: true, w: 4097, h: 4096, format: 13, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 1, h: 1, format: 13, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 1, h: 1, format: 13, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 0, h: 0, format: 14, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 0, h: 0, format: 14, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4096, h: 4096, format: 14, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 4096, h: 4096, format: 14, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4097, h: 4096, format: 14, code: 2)
+gm_test_attach(exists: true, hosted: true, w: 4097, h: 4096, format: 14, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 1, h: 1, format: 14, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 1, h: 1, format: 14, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 0, h: 0, format: 15, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 0, h: 0, format: 15, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4096, h: 4096, format: 15, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 4096, h: 4096, format: 15, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 4097, h: 4096, format: 15, code: 2)
+gm_test_attach(exists: true, hosted: true, w: 4097, h: 4096, format: 15, code: 1)
+gm_test_attach(exists: false, hosted: true, w: 1, h: 1, format: 15, code: 3)
+gm_test_attach(exists: true, hosted: true, w: 1, h: 1, format: 15, code: 1)
 gm_surfaces_visible(enabled: true, w: 0, h: 0)==false
 gm_surfaces_extent(width: 0, height: 0, maximum: 4, hosted: true)==true
 gm_surfaces_visible(enabled: true, w: 0, h: 3)==false
@@ -432,6 +1414,582 @@ gm_surfaces_present(w: 4, h: 3, width: 4, height: 0, source: 0, target: 3, hoste
 gm_surfaces_present(w: 4, h: 3, width: 4, height: 0, source: 0, target: 3, hosted: true, conversion: false)==true
 gm_surfaces_present(w: 4, h: 3, width: 4, height: 0, source: 2, target: 2, hosted: true, conversion: true)==true
 gm_surfaces_present(w: 4, h: 3, width: 4, height: 0, source: 2, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 0, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 0, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 0, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 0, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 0, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 0, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 1, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 1, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 1, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 1, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 1, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 1, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 2, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 2, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 2, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 2, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 2, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 2, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 3, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 3, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 3, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 3, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 3, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 3, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 4, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 4, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 4, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 4, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 4, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 4, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 5, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 5, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 5, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 5, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 5, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 5, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 6, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 6, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 6, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 6, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 6, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 6, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 7, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 7, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 7, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 7, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 7, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 7, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 8, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 8, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 8, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 8, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 8, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 8, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 9, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 9, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 9, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 9, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 9, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 9, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 10, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 10, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 10, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 10, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 10, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 10, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 11, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 11, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 11, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 11, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 11, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 11, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 12, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 12, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 12, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 12, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 12, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 12, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 13, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 13, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 13, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 13, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 13, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 13, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 14, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 14, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 14, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 14, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 14, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 14, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 15, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 15, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 15, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 15, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 15, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 4294967295, width: 4294967295, height: 4294967295, source: 15, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 0, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 0, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 0, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 0, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 0, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 0, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 1, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 1, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 1, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 1, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 1, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 1, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 2, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 2, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 2, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 2, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 2, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 2, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 3, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 3, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 3, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 3, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 3, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 3, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 4, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 4, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 4, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 4, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 4, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 4, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 5, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 5, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 5, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 5, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 5, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 5, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 6, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 6, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 6, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 6, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 6, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 6, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 7, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 7, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 7, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 7, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 7, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 7, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 8, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 8, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 8, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 8, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 8, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 8, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 9, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 9, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 9, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 9, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 9, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 9, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 10, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 10, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 10, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 10, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 10, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 10, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 11, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 11, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 11, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 11, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 11, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 11, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 12, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 12, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 12, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 12, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 12, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 12, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 13, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 13, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 13, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 13, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 13, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 13, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 14, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 14, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 14, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 14, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 14, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 14, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 15, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 15, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 15, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 15, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 15, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 4294967295, h: 1, width: 4294967294, height: 4294967295, source: 15, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 0, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 0, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 0, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 0, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 0, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 0, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 1, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 1, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 1, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 1, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 1, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 1, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 2, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 2, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 2, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 2, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 2, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 2, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 3, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 3, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 3, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 3, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 3, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 3, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 4, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 4, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 4, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 4, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 4, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 4, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 5, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 5, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 5, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 5, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 5, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 5, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 6, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 6, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 6, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 6, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 6, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 6, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 7, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 7, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 7, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 7, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 7, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 7, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 8, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 8, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 8, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 8, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 8, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 8, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 9, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 9, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 9, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 9, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 9, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 9, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 10, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 10, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 10, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 10, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 10, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 10, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 11, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 11, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 11, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 11, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 11, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 11, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 12, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 12, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 12, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 12, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 12, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 12, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 13, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 13, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 13, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 13, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 13, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 13, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 14, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 14, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 14, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 14, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 14, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 14, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 15, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 15, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 15, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 15, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 15, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 0, height: 1, source: 15, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 0, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 0, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 0, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 0, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 0, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 0, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 1, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 1, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 1, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 1, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 1, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 1, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 2, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 2, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 2, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 2, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 2, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 2, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 3, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 3, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 3, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 3, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 3, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 3, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 4, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 4, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 4, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 4, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 4, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 4, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 5, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 5, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 5, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 5, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 5, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 5, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 6, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 6, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 6, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 6, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 6, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 6, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 7, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 7, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 7, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 7, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 7, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 7, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 8, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 8, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 8, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 8, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 8, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 8, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 9, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 9, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 9, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 9, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 9, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 9, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 10, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 10, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 10, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 10, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 10, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 10, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 11, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 11, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 11, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 11, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 11, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 11, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 12, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 12, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 12, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 12, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 12, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 12, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 13, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 13, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 13, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 13, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 13, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 13, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 14, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 14, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 14, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 14, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 14, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 14, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 15, target: 2, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 15, target: 2, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 15, target: 3, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 15, target: 3, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 15, target: 6, hosted: true, conversion: true)==true
+gm_surfaces_present(w: 1, h: 1, width: 1, height: 0, source: 15, target: 6, hosted: true, conversion: false)==true
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 0, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 0, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 0, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 0, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 0, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 0, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 1, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 1, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 1, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 1, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 1, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 1, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 2, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 2, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 2, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 2, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 2, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 2, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 3, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 3, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 3, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 3, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 3, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 3, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 4, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 4, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 4, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 4, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 4, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 4, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 5, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 5, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 5, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 5, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 5, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 5, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 6, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 6, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 6, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 6, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 6, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 6, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 7, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 7, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 7, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 7, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 7, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 7, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 8, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 8, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 8, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 8, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 8, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 8, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 9, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 9, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 9, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 9, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 9, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 9, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 10, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 10, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 10, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 10, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 10, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 10, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 11, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 11, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 11, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 11, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 11, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 11, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 12, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 12, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 12, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 12, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 12, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 12, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 13, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 13, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 13, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 13, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 13, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 13, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 14, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 14, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 14, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 14, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 14, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 14, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 15, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 15, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 15, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 15, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 15, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 0, h: 1, width: 1, height: 1, source: 15, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 0, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 0, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 0, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 0, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 0, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 0, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 1, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 1, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 1, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 1, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 1, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 1, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 2, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 2, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 2, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 2, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 2, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 2, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 3, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 3, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 3, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 3, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 3, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 3, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 4, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 4, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 4, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 4, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 4, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 4, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 5, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 5, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 5, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 5, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 5, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 5, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 6, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 6, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 6, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 6, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 6, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 6, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 7, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 7, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 7, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 7, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 7, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 7, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 8, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 8, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 8, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 8, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 8, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 8, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 9, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 9, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 9, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 9, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 9, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 9, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 10, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 10, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 10, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 10, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 10, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 10, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 11, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 11, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 11, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 11, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 11, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 11, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 12, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 12, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 12, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 12, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 12, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 12, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 13, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 13, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 13, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 13, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 13, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 13, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 14, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 14, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 14, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 14, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 14, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 14, target: 6, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 15, target: 2, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 15, target: 2, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 15, target: 3, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 15, target: 3, hosted: true, conversion: false)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 15, target: 6, hosted: true, conversion: true)==false
+gm_surfaces_present(w: 1, h: 0, width: 1, height: 1, source: 15, target: 6, hosted: true, conversion: false)==false
 gm_test_acquire(same: true, seeded: false, hosted: true, w: 4, h: 3, n: 0, code: 3, next: 0)
 gm_test_acquire(same: true, seeded: false, hosted: true, w: 4, h: 3, n: 3, code: 3, next: 0)
 gm_test_acquire(same: true, seeded: false, hosted: true, w: 4, h: 3, n: 4, code: 3, next: 0)
@@ -468,3 +2026,33 @@ gm_test_acquire(same: true, seeded: true, hosted: true, w: 5, h: 4, n: 4, code: 
 gm_test_acquire(same: true, seeded: true, hosted: true, w: 5, h: 4, n: 5, code: 3, next: 0)
 gm_test_acquire(same: true, seeded: true, hosted: true, w: 5, h: 4, n: 254, code: 3, next: 0)
 gm_test_acquire(same: true, seeded: true, hosted: true, w: 5, h: 4, n: 255, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 4294967300, h: 3, n: 0, code: 1, next: 1)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 4294967300, h: 3, n: 4, code: 2, next: 5)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 4294967300, h: 3, n: 5, code: 2, next: 6)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 4294967300, h: 3, n: 200, code: 2, next: 201)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 4294967300, h: 3, n: 254, code: 2, next: 255)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 4294967300, h: 3, n: 255, code: 2, next: 255)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 4, h: 4294967299, n: 0, code: 1, next: 1)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 4, h: 4294967299, n: 4, code: 2, next: 5)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 4, h: 4294967299, n: 5, code: 2, next: 6)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 4, h: 4294967299, n: 200, code: 2, next: 201)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 4, h: 4294967299, n: 254, code: 2, next: 255)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 4, h: 4294967299, n: 255, code: 2, next: 255)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 18446744073709551615, h: 18446744073709551615, n: 0, code: 1, next: 1)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 18446744073709551615, h: 18446744073709551615, n: 4, code: 2, next: 5)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 18446744073709551615, h: 18446744073709551615, n: 5, code: 2, next: 6)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 18446744073709551615, h: 18446744073709551615, n: 200, code: 2, next: 201)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 18446744073709551615, h: 18446744073709551615, n: 254, code: 2, next: 255)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 18446744073709551615, h: 18446744073709551615, n: 255, code: 2, next: 255)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 0, h: 0, n: 0, code: 1, next: 1)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 0, h: 0, n: 4, code: 2, next: 5)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 0, h: 0, n: 5, code: 2, next: 6)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 0, h: 0, n: 200, code: 2, next: 201)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 0, h: 0, n: 254, code: 2, next: 255)
+gm_test_acquire(same: true, seeded: false, hosted: true, w: 0, h: 0, n: 255, code: 2, next: 255)
+gm_test_acquire(same: true, seeded: true, hosted: true, w: 18446744073709551615, h: 0, n: 0, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: true, hosted: true, w: 18446744073709551615, h: 0, n: 4, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: true, hosted: true, w: 18446744073709551615, h: 0, n: 5, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: true, hosted: true, w: 18446744073709551615, h: 0, n: 200, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: true, hosted: true, w: 18446744073709551615, h: 0, n: 254, code: 3, next: 0)
+gm_test_acquire(same: true, seeded: true, hosted: true, w: 18446744073709551615, h: 0, n: 255, code: 3, next: 0)

@@ -4,6 +4,7 @@
 pub fn at_typography_edit(source, anchor, replacement: Slice[u8], first: bool, edit dst: Slice[u8]) -> i64:
 	facets fuel
 	if anchor.len==0: return -1
+	if base_validate(source)!=as_u64(source.len) or base_validate(anchor)!=as_u64(anchor.len) or base_validate(replacement)!=as_u64(replacement.len): return -3
 	var start: u32=0
 	var required=as_u64(source.len)
 	while true:
@@ -68,11 +69,17 @@ pub fn at_typography_probe(index: u32, success: bool, message: Slice[u8]) -> boo
 pub fn at_typography_swift(index: u32, files, output: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets fuel
 	if index>22: return 0xffffffff
+	let basic=b"-D\x00TYPOGRAPHY\x00-D\x00NATIVE_HINTS\x00"
+	let recycled=b"-D\x00TYPOGRAPHY\x00-D\x00TEXT_STYLES\x00-D\x00BUTTON\x00-D\x00NATIVE_HINTS\x00"
+	var prefix=basic.len
+	if index>=17: prefix=recycled.len
+	let required=as_u64(prefix)+as_u64(files.len)+as_u64(output.len)+4
+	if required>as_u64(dst.len) or required==0xffffffff: return 0xffffffff
 	var n: u32=0
 	if index<17:
-		n=at_devices_put(edit d: dst, p: 0, s: b"-D\x00TYPOGRAPHY\x00-D\x00NATIVE_HINTS\x00")
+		n=at_devices_put(edit d: dst, p: 0, s: basic)
 	else:
-		n=at_devices_put(edit d: dst, p: 0, s: b"-D\x00TYPOGRAPHY\x00-D\x00TEXT_STYLES\x00-D\x00BUTTON\x00-D\x00NATIVE_HINTS\x00")
+		n=at_devices_put(edit d: dst, p: 0, s: recycled)
 	n=at_devices_put(edit d: dst, p: n, s: files)
 	n=at_devices_put(edit d: dst, p: n, s: b"-o\x00")
 	n=at_devices_put(edit d: dst, p: n, s: output)

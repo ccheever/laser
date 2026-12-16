@@ -1,11 +1,18 @@
 pub fn decode_vector_tail(s: &[u8]) -> Option<VectorTail> {
-    let words = crate::ah_k::ah_media_reserve(1, s.len().try_into().unwrap(), 0).unwrap();
-    let mut dst = vec![0; words as usize];
-    let n = crate::ah_k::ah_vectors_decode_vector_tail(s, &mut dst).unwrap();
-    if n == 0 {
-        return None;
-    }
-    let mut it = dst[..n as usize].iter().copied();
+    let wide = s.len() > 65536;
+    let dst = if wide {
+        crate::ah_loan::paged(2, s, crate::ah_k::ah_media_window)?
+    } else {
+        let words = crate::ah_k::ah_media_reserve(1, s.len() as u32, 0).unwrap();
+        let mut dst = vec![0; words as usize];
+        let n = crate::ah_k::ah_vectors_decode_vector_tail(s, &mut dst).unwrap();
+        if n == 0 {
+            return None;
+        }
+        dst.truncate(n as usize);
+        dst
+    };
+    let mut it = dst.iter().copied();
     let whole = it.next()? != 0;
     let nr = it.next()?;
     let count = it.next()?;

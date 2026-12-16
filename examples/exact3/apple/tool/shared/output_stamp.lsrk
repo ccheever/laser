@@ -1,0 +1,47 @@
+// The claim thunk runs at most once. A failed lock acquisition still
+// leaves a file to close. A successful stamp retains it for Publication.
+pub record AtOutputStamp:
+	generation: u64
+	path: u32
+	file: u32
+	product: u32
+	build_record: u32
+	data_app: u32
+	manifest: u32
+	failure: u32
+	op: u32
+
+pub fn at_output_stamp(generation: u64, path: u32) -> AtOutputStamp:
+	return AtOutputStamp(generation:, path:, file: 0xffffffff, product: 0xffffffff, build_record: 0xffffffff, data_app: 0xffffffff, manifest: 0xffffffff, failure: 0xffffffff, op: 1)
+
+// The host executes 1 create_dir_all, 2 open, 3 try_lock. In phase 4
+// the prebuilt provider supplies the stamp or reports failure.
+pub fn at_output_reply(edit row: AtOutputStamp, generation: u64, op, file, failure: u32) -> bool:
+	if generation!=row.generation or op!=row.op or op<1 or op>4: return false
+	if failure!=0xffffffff:
+		row.failure=failure
+		row.op=6
+		return true
+	if op==4: return false
+	if op==2:
+		if file==0xffffffff: return false
+		row.file=file
+	row.op=op+1
+	return true
+
+pub fn at_output_publish(edit row: AtOutputStamp, generation: u64, product, build_record, data_app, manifest: u32) -> bool:
+	if generation!=row.generation or row.op!=4: return false
+	if product==0xffffffff or build_record==0xffffffff or data_app==0xffffffff or manifest==0xffffffff: return false
+	row.product=product
+	row.build_record=build_record
+	row.data_app=data_app
+	row.manifest=manifest
+	row.op=5
+	return true
+
+pub fn at_output_release(edit row: AtOutputStamp, generation: u64) -> u32:
+	if generation!=row.generation or (row.op!=5 and row.op!=6): return 0xffffffff
+	let file=row.file
+	row.file=0xffffffff
+	row.op=7
+	return file

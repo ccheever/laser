@@ -13,7 +13,7 @@ def lookup(text,linked):
     source+=text[i:text.index("\n}",i)+2]+"\n"
     if linked:
         source=source.replace("use style::{Offer,OfferEvents,message};","")
-    fields=("link:k::ses_host_link(0,true).unwrap()" if linked else "undid:None,argument:true")
+    fields=("link:k::ses_host_saved_link(0,true).unwrap()" if linked else "undid:None,argument:true")
     return source+Path("oracle/overflow.rs").read_text().replace("LINK_FIELDS",fields)
 
 

@@ -61,10 +61,10 @@
     "ses_host_style": 1
   },
   "hosts::style::tests::seeded_a_declaration_replay_of_an_argument_edit_is_refused": {
-    "ses_host_argument": 2,
+    "ses_host_visit": 2,
     "ses_host_complete": 6,
     "ses_host_head": 2,
-    "ses_host_link": 4,
+    "ses_host_saved_link": 4,
     "ses_host_offer": 2,
     "ses_host_read": 4,
     "ses_host_revision": 2,
@@ -77,7 +77,7 @@
   "hosts::style::tests::seeded_an_unshifted_caller_refuses_the_second_held_argument_edit": {
     "ses_host_complete": 3,
     "ses_host_head": 1,
-    "ses_host_link": 2,
+    "ses_host_saved_link": 2,
     "ses_host_offer": 1,
     "ses_host_read": 4,
     "ses_host_revision": 1,
@@ -97,10 +97,10 @@
     "ses_host_undo": 1
   },
   "hosts::style::tests::two_held_argument_edits_shift_their_caller_and_reopen_replays_their_splices": {
-    "ses_host_argument": 2,
+    "ses_host_visit": 2,
     "ses_host_complete": 6,
     "ses_host_head": 2,
-    "ses_host_link": 4,
+    "ses_host_saved_link": 4,
     "ses_host_offer": 2,
     "ses_host_read": 4,
     "ses_host_revision": 2,
@@ -123,13 +123,13 @@
     "ses_host_style": 3
   },
   "measure_host_undo": {
-    "ses_host_argument": 44,
+    "ses_host_visit": 44,
     "ses_host_complete": 54,
     "ses_host_design": 13,
     "ses_host_expect": 12,
     "ses_host_head": 33,
     "ses_host_inverse": 9,
-    "ses_host_link": 38,
+    "ses_host_saved_link": 38,
     "ses_host_offer": 17,
     "ses_host_path": 13,
     "ses_host_refusal@1": 1,
@@ -146,12 +146,12 @@
     "ses_host_undo": 13
   },
   "measure_host_undo_paged": {
-    "ses_host_argument": 44,
+    "ses_host_visit": 44,
     "ses_host_complete": 54,
     "ses_host_expect": 21,
     "ses_host_hash": 39,
     "ses_host_head": 33,
-    "ses_host_link": 38,
+    "ses_host_saved_link": 38,
     "ses_host_offer": 17,
     "ses_host_path": 13,
     "ses_host_refusal@1": 1,
@@ -170,10 +170,10 @@
     "ses_host_write": 132
   },
   "style::tests::two_held_argument_edits": {
-    "ses_host_argument": 2,
+    "ses_host_visit": 2,
     "ses_host_complete": 6,
     "ses_host_head": 2,
-    "ses_host_link": 4,
+    "ses_host_saved_link": 4,
     "ses_host_offer": 2,
     "ses_host_read": 4,
     "ses_host_revision": 2,

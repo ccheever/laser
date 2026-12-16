@@ -1,3 +1,4 @@
+const NEGATIVE_INVALID: bool = cfg!(any(target_arch = "x86_64", target_arch = "x86"));
 fn bits(pose: &Pose) -> [u32; 10] {
     let (t, q, s) = (pose.translation, pose.rotation, pose.scale);
     [t.x, t.y, t.z, q.x, q.y, q.z, q.w, s.x, s.y, s.z].map(f32::to_bits)
@@ -38,11 +39,18 @@ pub(crate) fn decode(bytes: &[u8]) -> Pose {
 }
 fn admitted(pose: Pose) -> Pose {
     let mut dst = [0; 10];
-    assert!(k::rc_pose_admit(&bits(&pose), &mut dst).unwrap());
+    assert!(k::rc_pose_admit(&bits(&pose), NEGATIVE_INVALID, &mut dst).unwrap());
     pose_value(dst)
 }
 pub(crate) fn mix(before: Pose, now: Pose, phase: f32) -> Pose {
     let mut dst = [0; 10];
-    assert!(k::rc_pose_mix(&bits(&before), &bits(&now), phase.to_bits(), &mut dst).unwrap());
+    assert!(k::rc_pose_mix(
+        &bits(&before),
+        &bits(&now),
+        phase.to_bits(),
+        NEGATIVE_INVALID,
+        &mut dst
+    )
+    .unwrap());
     pose_value(dst)
 }

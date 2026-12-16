@@ -72,6 +72,16 @@ def splits(vectors):
     return '\n'.join(tests)+'\n'
 
 
+def arity_table():
+    # flow.lsrk keeps Stdlib::arity() as a committed table so the K builds
+    # without the Rust tree. Compare it with the pinned schema each run.
+    schema=json.loads((Path(env['RUST_TREE'])/'plan/tables/format.json').read_text())
+    expected=''.join(str(len(f.get('params',[]))+bool(f.get('locale'))) for f in schema['stdlib'])
+    table=re.search(r'const WEB_ROUTESPEC_ARITY: Slice\[u8\]=b"(\d+)"',Path('flow.lsrk').read_text())[1]
+    assert table==expected,(table,expected)
+    stage['stdlib_arity']=f'{len(table)} entries equal plan/tables/format.json'
+
+
 joined=work/'joined'
 tree=work/'tree'
 source=joined/'webjoined.lsrk'
@@ -163,6 +173,8 @@ def capture():
     stage['generated_codecs']=int(re.search(r'(\d+) generated codec specifications matched',log)[1])
     stage['typed_url_paths']=int(re.search(r'(\d+) typed URL paths matched',log)[1])
     assert stage['typed_url_paths']>0
+    stage['stack_probes']=int(re.search(r'(\d+) stack discipline probes matched',log)[1])
+    assert stage['stack_probes']>0
     for key in ['generated_bytecode','generated_plans','generated_links','generated_codecs']:
         print(key,stage[key],flush=True)
         assert stage[key]>=1000000
@@ -351,6 +363,7 @@ def main():
         return
     report['rustc']=run('rustc','--version').strip()
     split=split_oracle()
+    arity_table()
     bench()
     if mode=='bench':
         return

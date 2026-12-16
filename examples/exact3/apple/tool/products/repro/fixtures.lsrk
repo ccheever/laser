@@ -1,0 +1,4 @@
+pub fn at_products_fixture_drift(swift: Slice[u8]) -> bool:
+	facets fuel
+	let old=b"        DispatchQueue.main.asyncAfter(\n          deadline: .now() + .nanoseconds(Int(exact_origin_deadline_ns(start))), execute: work)"
+	return base_find(s: swift, needle: old, start: 0)<0 and base_find(s: swift, needle: b".nanoseconds(clampedNs)", start: 0)>=0

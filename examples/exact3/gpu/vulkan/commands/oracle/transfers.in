@@ -1,0 +1,157 @@
+use ash::vk::{self,Handle as _};
+use std::cell::RefCell;
+#[derive(PartialEq,Clone,Copy)]
+enum Path {Legacy,Core}
+struct Trace {buffer_copy_bytes:Vec<u64>}
+struct Buffer(vk::Buffer);
+impl Buffer{fn raw(&self)->vk::Buffer{self.0}}
+struct Image(vk::Image);
+impl Image{fn raw(&self)->vk::Image{self.0}}
+struct Profile{copies:Path}
+struct Extensions{copies:Option<Sink>}
+struct Context{profile:Profile,extensions:Extensions,trace:RefCell<Trace>,raw:Sink}
+struct Encoder{cmd:u64,cx:Context}
+macro_rules! native {($($x:tt)*)=>{}}
+include!("transfer_calls.rs");
+
+fn layers(l:vk::ImageSubresourceLayers)->[u64;4]{
+    [l.aspect_mask.as_raw(),l.mip_level,l.base_array_layer,l.layer_count].map(u64::from)
+}
+fn offset(o:vk::Offset3D)->[u64;3]{[o.x,o.y,o.z].map(|n|n as u32 as u64)}
+fn extent(e:vk::Extent3D)->[u64;3]{[e.width,e.height,e.depth].map(u64::from)}
+fn input_layers(q:&[u64])->vk::ImageSubresourceLayers{
+    vk::ImageSubresourceLayers{aspect_mask:vk::ImageAspectFlags::from_raw(q[0] as u32),mip_level:q[1] as u32,base_array_layer:q[2] as u32,layer_count:q[3] as u32}
+}
+fn input_offset(q:&[u64])->vk::Offset3D{vk::Offset3D{x:q[0] as i32,y:q[1] as i32,z:q[2] as i32}}
+fn input_extent(q:&[u64])->vk::Extent3D{vk::Extent3D{width:q[0] as u32,height:q[1] as u32,depth:q[2] as u32}}
+type Log=std::rc::Rc<RefCell<Vec<u64>>>;
+struct Sink(u64,Log);
+macro_rules! buffer_image {
+    ($q:ident,$r:ident,$k:expr)=>{{
+        $q.extend([$k,$r.buffer_offset,$r.buffer_row_length as u64,$r.buffer_image_height as u64]);
+        $q.extend(layers($r.image_subresource));$q.extend(offset($r.image_offset));$q.extend(extent($r.image_extent));
+    }}
+}
+macro_rules! image {
+    ($q:ident,$r:ident,$k:expr)=>{{
+        $q.push($k);$q.extend(layers($r.src_subresource));$q.extend(offset($r.src_offset));
+        $q.extend(layers($r.dst_subresource));$q.extend(offset($r.dst_offset));$q.extend(extent($r.extent));
+    }}
+}
+impl Sink{
+    fn start(&self,op:u64,c:u64,s:u64,d:u64,a:i32,b:i32,n:usize,t:i32)->std::cell::RefMut<'_,Vec<u64>>{
+        let mut q=self.1.borrow_mut();
+        q.extend([op,self.0,a as u64,b as u64,0,c,s,d,n as u64,t as u64]);q
+    }
+    fn cmd_copy_buffer(&self,c:u64,s:vk::Buffer,d:vk::Buffer,rs:&[vk::BufferCopy]){
+        let mut q=self.start(27,c,s.as_raw(),d.as_raw(),0,0,rs.len(),0);
+        for r in rs{q.extend([0,r.src_offset,r.dst_offset,r.size])}
+    }
+    fn cmd_copy_buffer_to_image(&self,c:u64,s:vk::Buffer,d:vk::Image,b:vk::ImageLayout,rs:&[vk::BufferImageCopy]){
+        let mut q=self.start(28,c,s.as_raw(),d.as_raw(),0,b.as_raw(),rs.len(),0);
+        for r in rs{buffer_image!(q,r,0)}
+    }
+    fn cmd_copy_image_to_buffer(&self,c:u64,s:vk::Image,a:vk::ImageLayout,d:vk::Buffer,rs:&[vk::BufferImageCopy]){
+        let mut q=self.start(29,c,s.as_raw(),d.as_raw(),a.as_raw(),0,rs.len(),0);
+        for r in rs{buffer_image!(q,r,0)}
+    }
+    fn cmd_copy_image(&self,c:u64,s:vk::Image,a:vk::ImageLayout,d:vk::Image,b:vk::ImageLayout,rs:&[vk::ImageCopy]){
+        let mut q=self.start(30,c,s.as_raw(),d.as_raw(),a.as_raw(),b.as_raw(),rs.len(),0);
+        for r in rs{image!(q,r,0)}
+    }
+    fn cmd_blit_image(&self,c:u64,s:vk::Image,a:vk::ImageLayout,d:vk::Image,b:vk::ImageLayout,rs:&[vk::ImageBlit],f:vk::Filter){
+        let mut q=self.start(11,c,s.as_raw(),d.as_raw(),a.as_raw(),b.as_raw(),rs.len(),0);
+        q[4]=f.as_raw() as u64;
+        for r in rs{
+            q.push(0);q.extend(layers(r.src_subresource));q.extend(r.src_offsets.into_iter().flat_map(offset));
+            q.extend(layers(r.dst_subresource));q.extend(r.dst_offsets.into_iter().flat_map(offset));
+        }
+    }
+    fn cmd_copy_buffer2(&self,c:u64,v:&vk::CopyBufferInfo2){
+        let mut q=self.start(7,c,v.src_buffer.as_raw(),v.dst_buffer.as_raw(),0,0,v.region_count as usize,v.s_type.as_raw());
+        assert!(v.p_next.is_null());
+        // SAFETY: ash borrows these initialized regions until this call returns.
+        for r in unsafe{std::slice::from_raw_parts(v.p_regions,v.region_count as usize)}{
+            assert!(r.p_next.is_null());
+            let kind=r.s_type.as_raw() as u64;
+            q.extend([kind,r.src_offset,r.dst_offset,r.size])
+        }
+    }
+    fn cmd_copy_buffer_to_image2(&self,c:u64,v:&vk::CopyBufferToImageInfo2){
+        let mut q=self.start(8,c,v.src_buffer.as_raw(),v.dst_image.as_raw(),0,v.dst_image_layout.as_raw(),v.region_count as usize,v.s_type.as_raw());
+        assert!(v.p_next.is_null());
+        // SAFETY: ash borrows these initialized regions until this call returns.
+        for r in unsafe{std::slice::from_raw_parts(v.p_regions,v.region_count as usize)}{
+            assert!(r.p_next.is_null());
+            let kind=r.s_type.as_raw() as u64;
+            buffer_image!(q,r,kind)
+        }
+    }
+    fn cmd_copy_image_to_buffer2(&self,c:u64,v:&vk::CopyImageToBufferInfo2){
+        let mut q=self.start(9,c,v.src_image.as_raw(),v.dst_buffer.as_raw(),v.src_image_layout.as_raw(),0,v.region_count as usize,v.s_type.as_raw());
+        assert!(v.p_next.is_null());
+        // SAFETY: ash borrows these initialized regions until this call returns.
+        for r in unsafe{std::slice::from_raw_parts(v.p_regions,v.region_count as usize)}{
+            assert!(r.p_next.is_null());
+            let kind=r.s_type.as_raw() as u64;
+            buffer_image!(q,r,kind)
+        }
+    }
+    fn cmd_copy_image2(&self,c:u64,v:&vk::CopyImageInfo2){
+        let mut q=self.start(10,c,v.src_image.as_raw(),v.dst_image.as_raw(),v.src_image_layout.as_raw(),v.dst_image_layout.as_raw(),v.region_count as usize,v.s_type.as_raw());
+        assert!(v.p_next.is_null());
+        // SAFETY: ash borrows these initialized regions until this call returns.
+        for r in unsafe{std::slice::from_raw_parts(v.p_regions,v.region_count as usize)}{
+            assert!(r.p_next.is_null());
+            let kind=r.s_type.as_raw() as u64;
+            image!(q,r,kind)
+        }
+    }
+}
+fn transfer(op:u64,mode:u64,ext:bool,n:usize,mut seed:u64){
+    let log=Log::default();
+    let enc=Encoder{cmd:seed,cx:Context{
+        profile:Profile{copies:if mode==0{Path::Legacy}else{Path::Core}},
+        raw:Sink(0,log.clone()),extensions:Extensions{copies:ext.then(||Sink(1,log.clone()))},
+        trace:RefCell::new(Trace{buffer_copy_bytes:vec![]}),
+    }};
+    let mut next=||{seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);seed};
+    let (a,b)=(next(),next());
+    let mut q=vec![op,mode,ext as u64,n as u64,enc.cmd,a,b];
+    q.resize(17,u64::MAX);
+    let len=match op{7=>3*n,8|9=>13,10=>17,_=>6};
+    for i in 0..len{
+        let full=op==7 || (i==0 && (op==8 || op==9));
+        q.push(if full{next()}else{next() as u32 as u64});
+    }
+    let w=&q[17..];
+    let (src,dst)=(Image(vk::Image::from_raw(a)),Image(vk::Image::from_raw(b)));
+    let (x,y)=(Buffer(vk::Buffer::from_raw(a)),Buffer(vk::Buffer::from_raw(b)));
+    match op{
+        7=>enc.copy_buffer(&x,&y,&w.chunks_exact(3).map(|s|vk::BufferCopy{src_offset:s[0],dst_offset:s[1],size:s[2]}).collect::<Vec<_>>()),
+        8|9=>{
+            let r=vk::BufferImageCopy{buffer_offset:w[0],buffer_row_length:w[1] as u32,buffer_image_height:w[2] as u32,
+                image_subresource:input_layers(&w[3..]),image_offset:input_offset(&w[7..]),image_extent:input_extent(&w[10..])};
+            if op==8{enc.write_image(&x,&dst,r)}else{enc.read_image(src.raw(),&y,r)}
+        },
+        10=>enc.copy_image(src.raw(),dst.raw(),vk::ImageCopy{src_subresource:input_layers(w),src_offset:input_offset(&w[4..]),
+            dst_subresource:input_layers(&w[7..]),dst_offset:input_offset(&w[11..]),extent:input_extent(&w[14..])}),
+        _=>enc.blit_window(src.raw(),dst.raw(),input_layers(w),exact_gpu_device::Size{width:w[4] as u32,height:w[5] as u32}),
+    }
+    let events=log.borrow();
+    let end=q.len();
+    q.resize(end+events.len()-10,u64::MAX);
+    let mut out=q.clone();
+    out[7..17].copy_from_slice(&events[..10]);
+    out[end..].copy_from_slice(&events[10..]);
+    compare!(gv_commands_regions,q,out,0);
+}
+#[test]
+fn copies(){
+    for mode in 0..2{
+        for ext in [false,true]{
+            for n in [0,1,16,17,65]{transfer(7,mode,ext,n,137+n as u64)}
+            for op in 8..=11{transfer(op,mode,ext,1,op)}
+        }
+    }
+}

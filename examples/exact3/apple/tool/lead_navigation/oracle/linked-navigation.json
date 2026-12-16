@@ -1,0 +1,79 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "graph": "06736c1e6124b9bebece7fe193a0e27291a60e3be402527a7b27fe188c2bc0c0",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "library": "e4883a04246198a9ed80485628b2dced70b53283088f84b7b27e3503680db35c",
+  "rung3": false,
+  "stock": {
+    "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result",
+    "exit": 101,
+    "suites": 1,
+    "passed": 0,
+    "failed": 1,
+    "ignored": 0,
+    "measured": 0,
+    "filtered": 467,
+    "failures": [
+      "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
+    ],
+    "output": "thread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (3414270) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 467 filtered out; finished in 0.04s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+  },
+  "linked": {
+    "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result",
+    "exit": 101,
+    "suites": 1,
+    "passed": 0,
+    "failed": 1,
+    "ignored": 0,
+    "measured": 0,
+    "filtered": 467,
+    "failures": [
+      "test ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result ... FAILED"
+    ],
+    "output": "thread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (3417409) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 467 filtered out; finished in 0.01s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+  },
+  "navigation": [
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --test navigation -- --test-threads=1",
+      "exit": 0,
+      "suites": 1,
+      "passed": 7,
+      "failed": 0,
+      "ignored": 14,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --test navigation_phase -- --test-threads=1",
+      "exit": 0,
+      "suites": 1,
+      "passed": 6,
+      "failed": 0,
+      "ignored": 36,
+      "measured": 0,
+      "filtered": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-apple-tool --test tab_observation -- --test-threads=1",
+      "exit": 0,
+      "suites": 1,
+      "passed": 0,
+      "failed": 0,
+      "ignored": 1,
+      "measured": 0,
+      "filtered": 0
+    }
+  ],
+  "dependent": {
+    "command": "cargo test --offline --locked -p exact-macos --lib -- --test-threads=1",
+    "exit": 0,
+    "suites": 1,
+    "passed": 13,
+    "failed": 0,
+    "ignored": 1,
+    "measured": 0,
+    "filtered": 0
+  }
+}

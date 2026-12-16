@@ -23,7 +23,9 @@ fn ses_launch_colour(rows: Slice[SesLaunchColour], node: u32, edit dst: Slice[u8
 	facets fuel
 	let hex=b"0123456789abcdef"
 	for i in 0..<rows.len:
-		let row=rows[i]
+		// Raw rows are insertion-ordered. A BTreeMap insert replaces
+		// the previous value for the same key.
+		let row=rows[rows.len-1-i]
 		if row.key!=as_u64(node): continue
 		if dst.len<9: return -1
 		dst[0]=35

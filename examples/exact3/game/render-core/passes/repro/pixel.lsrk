@@ -1,0 +1,2 @@
+pub fn rc_upload(view: u32, write: fn(u32) -> u32) -> u32:
+	return write(view)

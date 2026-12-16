@@ -1,0 +1,556 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "setup": {
+    "commands": [
+      "git rev-parse --verify '3214567e49a7c269f30b969994aa3e2fde1541a2^{commit}'",
+      "rustc --version"
+    ],
+    "base": {
+      "snapshot": "007",
+      "files": {
+        "INDEX.md": "44021e79261805a1c93dca24eaed5b99d9c6873f2e30855b80aa4c2dea532ee8",
+        "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
+        "checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
+        "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+        "cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+        "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+        "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
+        "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+        "libm/binary.lsrk": "bd91c260bb30e0abb27e8a892a40cfa0931a762e3779b4b9ef7a593418ed6144",
+        "libm/cube.lsrk": "b0dcd6984cf9c8d6a96d9b22198a676ba76404f12b74de3ed4a693b36986693c",
+        "libm/elementary.lsrk": "aa93d28e55523a3a98f04075c9ffcc24d0afdfced6d662c9d7de9b2bf6cfbce7",
+        "libm/fused.lsrk": "ac45d59cd5a49d1d02407f7f9c7d0b43be79c4203c8a1d91100c59a6c2f335de",
+        "libm/integral.lsrk": "7ccb5fd3de2311315ced634a72fb13065927b571d2387c868ba661c5d41a8caa",
+        "libm/libm-LICENSE.txt": "3823dda7cf046602f4b4e77ec8e227863dc4736037cc85bb33d9f19febe16bb7",
+        "libm/logarithm.lsrk": "e10efc62537b4dcd1dcff75daba64ef7c7e5b83f3bcff8fbae207a8031436df0",
+        "libm/power.lsrk": "7e96842d2aa9c56f4d76c47fcfb5cfa3dd773a37283bebbd60345f846441af41",
+        "libm/remainder.lsrk": "ca7e19ee403f832959c0e69dd432005350dd345b96b8745080f66a9565c45e6f",
+        "libm/roots.lsrk": "33f15f4b17fc806176494a2dc40c905723da370db325e027439c548f43a42876",
+        "libm/selection.lsrk": "21a0ae04f7717453bbeda9fcfb419152a50a994d80298061fd8445eb15e43b72",
+        "libm/single.lsrk": "0a2e65368135a83af9c547987be6bc90761ee61eac42ba2bb647ac5bac477a9a",
+        "libm/trig.lsrk": "0be6a8e77d534166b0d3e27d7a9d870d46d698223650bda6b66e6a350d446283",
+        "merge.lsrk": "bc5485e9e6d7f71ebde29c7a80703d04cfbe8dbf4093c8072ce3ae1216649c6d",
+        "narrow.lsrk": "ef9734a3d85998339fccadb703b2180d11afe41fc3d14d740fb9cf411f90cb82",
+        "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "order.lsrk": "e66a664c39f0599ad640be9e117f1a8d75e56d31522b38bfe1152c9d34707155",
+        "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+        "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "sizes.lsrk": "108709305f490a90445833841dd15cb1bb6bdbd10e60c54672691c710776ad92",
+        "table.lsrk": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa",
+        "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+        "vector.lsrk": "c34048a48be86b695fb114e2f7d3dc3f0c598147befe4b224f17a297e0092523"
+      }
+    }
+  },
+  "rung1": {
+    "sha256": "3d5749d9f0cbd8764c71fb277c3c5607f32c49a70e3a0f8d47e60a39c769cfa3",
+    "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+    "commands": [
+      "$LASER verify $CARGO_TARGET_DIR/ks-build/style.lsrk --lean --target=native64 --json",
+      "$LASER build $CARGO_TARGET_DIR/ks-build/style.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/ks-build/abi --static-lib $CARGO_TARGET_DIR/ks-build/abi/libstyle.a --json",
+      "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/ks-build/abi/style.rs -Lnative=$CARGO_TARGET_DIR/ks-build/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/ks-build/abi",
+      "cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example bench",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example bench",
+      "cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example wire_bench",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example wire_bench"
+    ],
+    "native64": {
+      "approved": 8651,
+      "residual": 4021,
+      "functions": 1599,
+      "verified": 912
+    }
+  },
+  "rung2": {},
+  "rung3": {},
+  "wasm32": {},
+  "crate_rung3": false,
+  "failures": [],
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "groups": {
+    "storage": {
+      "sources": [
+        "storage/basis.lsrk",
+        "storage/inherit.lsrk",
+        "storage/domain.lsrk",
+        "storage/patch.lsrk",
+        "storage/fields.lsrk",
+        "storage/snapshot.lsrk",
+        "storage/relative.lsrk"
+      ],
+      "check": "pending"
+    },
+    "environment": {
+      "sources": [
+        "environment/env.lsrk",
+        "environment/cells.lsrk",
+        "environment/comparison.lsrk",
+        "environment/units.lsrk",
+        "environment/snapshot.lsrk",
+        "environment/names.lsrk",
+        "environment/session.lsrk",
+        "environment/browser.lsrk",
+        "environment/readers.lsrk",
+        "environment/resolve.lsrk",
+        "environment/typed.lsrk"
+      ],
+      "check": "pending"
+    },
+    "calc": {
+      "sources": [
+        "calc/syntax.lsrk",
+        "calc/value.lsrk",
+        "calc/model.lsrk",
+        "calc/fold.lsrk",
+        "calc/codec.lsrk",
+        "calc/text.lsrk",
+        "calc/simplify.lsrk",
+        "calc/tokens.lsrk",
+        "calc/terms.lsrk",
+        "calc/substitute.lsrk",
+        "calc/parse.lsrk",
+        "calc/dimension.lsrk",
+        "calc/index.lsrk",
+        "calc/admit.lsrk",
+        "calc/projection.lsrk",
+        "calc/actions.lsrk"
+      ],
+      "check": "pending"
+    },
+    "shapes": {
+      "sources": [
+        "shapes/corner.lsrk",
+        "shapes/shape.lsrk",
+        "shapes/outline.lsrk",
+        "shapes/clip.lsrk"
+      ],
+      "check": "pending"
+    },
+    "timelines": {
+      "sources": [
+        "timelines/range.lsrk",
+        "timelines/scroll.lsrk",
+        "timelines/timeline.lsrk"
+      ],
+      "check": "pending"
+    },
+    "colors": {
+      "sources": [
+        "colors/color_parse.lsrk",
+        "colors/wide.lsrk",
+        "colors/profiled.lsrk",
+        "colors/marks.lsrk",
+        "colors/reclaim.lsrk",
+        "colors/table.lsrk"
+      ],
+      "check": "pending"
+    },
+    "roles": {
+      "sources": [
+        "roles/role.lsrk",
+        "roles/session.lsrk",
+        "roles/platform.lsrk",
+        "roles/report.lsrk"
+      ],
+      "check": "pending"
+    },
+    "grid": {
+      "sources": [
+        "grid/names.lsrk",
+        "grid/placement.lsrk",
+        "grid/keywords.lsrk",
+        "grid/tracks.lsrk",
+        "grid/limits.lsrk"
+      ],
+      "check": "pending"
+    },
+    "svg": {
+      "sources": [
+        "svg/length.lsrk",
+        "svg/origin.lsrk",
+        "svg/paint.lsrk",
+        "svg/filter.lsrk",
+        "svg/shape.lsrk",
+        "svg/path.lsrk",
+        "svg/viewport.lsrk"
+      ],
+      "check": "pending"
+    },
+    "gradients": {
+      "sources": [
+        "gradients/geometry.lsrk",
+        "gradients/ramp.lsrk",
+        "gradients/placed.lsrk",
+        "gradients/grammar.lsrk",
+        "gradients/prelude.lsrk",
+        "gradients/publish.lsrk"
+      ],
+      "check": "pending"
+    },
+    "effects": {
+      "sources": [
+        "effects/space.lsrk",
+        "effects/backdrop.lsrk",
+        "effects/paint.lsrk",
+        "effects/border.lsrk"
+      ],
+      "check": "pending"
+    },
+    "properties_text": {
+      "sources": [
+        "properties_text/schema.lsrk",
+        "properties_text/props.lsrk",
+        "properties_text/controls.lsrk",
+        "properties_text/edits.lsrk",
+        "properties_text/mono.lsrk"
+      ],
+      "check": "pending"
+    },
+    "lengths": {
+      "sources": [
+        "lengths/metrics.lsrk",
+        "lengths/relative.lsrk",
+        "lengths/wire.lsrk",
+        "lengths/typeface.lsrk",
+        "lengths/scale.lsrk",
+        "lengths/theme.lsrk"
+      ],
+      "check": "pending"
+    },
+    "wire": {
+      "sources": [
+        "wire/codec.lsrk",
+        "wire/animation.lsrk",
+        "wire/row_json.lsrk",
+        "wire/cursor.lsrk",
+        "wire/motion_read.lsrk",
+        "wire/motion_write.lsrk",
+        "wire/mod.lsrk"
+      ],
+      "check": "pending"
+    },
+    "rows": {
+      "sources": [
+        "rows/sides.lsrk",
+        "rows/finite.lsrk",
+        "rows/style.lsrk",
+        "rows/css.lsrk",
+        "rows/projection.lsrk"
+      ],
+      "check": "pending"
+    },
+    "tree": {
+      "sources": [
+        "tree/topology.lsrk",
+        "tree/walk.lsrk",
+        "tree/cascade.lsrk",
+        "tree/starts.lsrk",
+        "tree/initial.lsrk",
+        "tree/queries.lsrk",
+        "tree/document.lsrk",
+        "tree/selection.lsrk",
+        "tree/cache.lsrk",
+        "tree/snapshot.lsrk",
+        "tree/page.lsrk"
+      ],
+      "check": "pending"
+    }
+  },
+  "benchmarks": {
+    "bench": {
+      "workload": "position-try parse, canonical CSS and drop",
+      "calls": 140000,
+      "warmup": 7000,
+      "samples": [
+        {
+          "stock": {
+            "ns": 19695292,
+            "peak_rss_bytes": 2097152
+          },
+          "integrated": {
+            "ns": 11083625,
+            "peak_rss_bytes": 1966080
+          },
+          "control": {
+            "ns": 16565958,
+            "peak_rss_bytes": 1998848
+          }
+        },
+        {
+          "stock": {
+            "ns": 15587750,
+            "peak_rss_bytes": 1998848
+          },
+          "control": {
+            "ns": 20088583,
+            "peak_rss_bytes": 2048000
+          },
+          "integrated": {
+            "ns": 10806458,
+            "peak_rss_bytes": 2015232
+          }
+        },
+        {
+          "control": {
+            "ns": 16102625,
+            "peak_rss_bytes": 2015232
+          },
+          "stock": {
+            "ns": 17325042,
+            "peak_rss_bytes": 2080768
+          },
+          "integrated": {
+            "ns": 10908958,
+            "peak_rss_bytes": 1998848
+          }
+        },
+        {
+          "control": {
+            "ns": 17039750,
+            "peak_rss_bytes": 2031616
+          },
+          "integrated": {
+            "ns": 14825500,
+            "peak_rss_bytes": 1982464
+          },
+          "stock": {
+            "ns": 18187708,
+            "peak_rss_bytes": 2015232
+          }
+        },
+        {
+          "integrated": {
+            "ns": 12106500,
+            "peak_rss_bytes": 1966080
+          },
+          "control": {
+            "ns": 16872875,
+            "peak_rss_bytes": 1998848
+          },
+          "stock": {
+            "ns": 19754167,
+            "peak_rss_bytes": 2031616
+          }
+        },
+        {
+          "integrated": {
+            "ns": 10149000,
+            "peak_rss_bytes": 1982464
+          },
+          "stock": {
+            "ns": 16687125,
+            "peak_rss_bytes": 2048000
+          },
+          "control": {
+            "ns": 17340041,
+            "peak_rss_bytes": 2015232
+          }
+        },
+        {
+          "stock": {
+            "ns": 18104625,
+            "peak_rss_bytes": 2031616
+          },
+          "integrated": {
+            "ns": 15430792,
+            "peak_rss_bytes": 1998848
+          },
+          "control": {
+            "ns": 17011416,
+            "peak_rss_bytes": 2048000
+          }
+        },
+        {
+          "stock": {
+            "ns": 20916750,
+            "peak_rss_bytes": 2113536
+          },
+          "control": {
+            "ns": 20725708,
+            "peak_rss_bytes": 2048000
+          },
+          "integrated": {
+            "ns": 11837125,
+            "peak_rss_bytes": 1982464
+          }
+        },
+        {
+          "control": {
+            "ns": 20252375,
+            "peak_rss_bytes": 2031616
+          },
+          "stock": {
+            "ns": 16714208,
+            "peak_rss_bytes": 2015232
+          },
+          "integrated": {
+            "ns": 12897708,
+            "peak_rss_bytes": 1966080
+          }
+        }
+      ],
+      "outputs": [
+        [
+          "Some(\"none\")",
+          "Some(\"flip-inline, flip-block, flip-inline flip-block\")",
+          "Some(\"flip-start, flip-start flip-block, flip-block flip-start\")",
+          "Some(\"flip-inline flip-start flip-block\")",
+          "None",
+          "None",
+          "Some(\"flip-block, flip-inline, flip-start, flip-start flip-inline flip-block\")"
+        ],
+        4200000
+      ],
+      "paired_change_pct": -37.03358410328818
+    },
+    "wire_bench": {
+      "workload": "dimension patch, UTF-8, backpatch, alignment, read, JSON and drop",
+      "calls": 140000,
+      "warmup": 7000,
+      "samples": [
+        {
+          "stock": {
+            "ns": 27927583,
+            "peak_rss_bytes": 2342912
+          },
+          "integrated": {
+            "ns": 50376375,
+            "peak_rss_bytes": 2326528
+          },
+          "control": {
+            "ns": 25905000,
+            "peak_rss_bytes": 2277376
+          }
+        },
+        {
+          "stock": {
+            "ns": 27001791,
+            "peak_rss_bytes": 2277376
+          },
+          "control": {
+            "ns": 27797292,
+            "peak_rss_bytes": 2310144
+          },
+          "integrated": {
+            "ns": 54535791,
+            "peak_rss_bytes": 2326528
+          }
+        },
+        {
+          "control": {
+            "ns": 28214625,
+            "peak_rss_bytes": 2277376
+          },
+          "stock": {
+            "ns": 29143917,
+            "peak_rss_bytes": 2293760
+          },
+          "integrated": {
+            "ns": 55171125,
+            "peak_rss_bytes": 2326528
+          }
+        },
+        {
+          "control": {
+            "ns": 32848000,
+            "peak_rss_bytes": 2310144
+          },
+          "integrated": {
+            "ns": 52775125,
+            "peak_rss_bytes": 2293760
+          },
+          "stock": {
+            "ns": 26796333,
+            "peak_rss_bytes": 2277376
+          }
+        },
+        {
+          "integrated": {
+            "ns": 51670959,
+            "peak_rss_bytes": 2293760
+          },
+          "control": {
+            "ns": 28155042,
+            "peak_rss_bytes": 2293760
+          },
+          "stock": {
+            "ns": 27929083,
+            "peak_rss_bytes": 2277376
+          }
+        },
+        {
+          "integrated": {
+            "ns": 49033958,
+            "peak_rss_bytes": 2293760
+          },
+          "stock": {
+            "ns": 32183666,
+            "peak_rss_bytes": 2277376
+          },
+          "control": {
+            "ns": 29152500,
+            "peak_rss_bytes": 2310144
+          }
+        },
+        {
+          "stock": {
+            "ns": 26232875,
+            "peak_rss_bytes": 2277376
+          },
+          "integrated": {
+            "ns": 41469709,
+            "peak_rss_bytes": 2293760
+          },
+          "control": {
+            "ns": 28394208,
+            "peak_rss_bytes": 2293760
+          }
+        },
+        {
+          "stock": {
+            "ns": 28138209,
+            "peak_rss_bytes": 2310144
+          },
+          "control": {
+            "ns": 25632250,
+            "peak_rss_bytes": 2293760
+          },
+          "integrated": {
+            "ns": 46466542,
+            "peak_rss_bytes": 2293760
+          }
+        },
+        {
+          "control": {
+            "ns": 28634875,
+            "peak_rss_bytes": 2359296
+          },
+          "stock": {
+            "ns": 26410958,
+            "peak_rss_bytes": 2310144
+          },
+          "integrated": {
+            "ns": 47799958,
+            "peak_rss_bytes": 2293760
+          }
+        }
+      ],
+      "outputs": [
+        [
+          "([21, 0, 0, 0, 8, 0, 0, 0, 119, 105, 100, 116, 104, 226, 152, 133, 0, 0, 0, 0, 0, 0, 0, 0], \"\\\"auto\\\"\")",
+          "([21, 0, 0, 0, 8, 0, 0, 0, 119, 105, 100, 116, 104, 226, 152, 133, 1, 205, 204, 204, 61, 0, 0, 0], \"0.10000000149011612\")",
+          "([21, 0, 0, 0, 8, 0, 0, 0, 119, 105, 100, 116, 104, 226, 152, 133, 2, 0, 0, 167, 66, 0, 0, 0], \"\\\"83.5%\\\"\")",
+          "([21, 0, 0, 0, 8, 0, 0, 0, 119, 105, 100, 116, 104, 226, 152, 133, 5, 0, 0, 128, 190, 0, 0, 0], \"\\\"calc(env(safe-area-inset-bottom) + -0.25px)\\\"\")",
+          "([25, 0, 0, 0, 8, 0, 0, 0, 119, 105, 100, 116, 104, 226, 152, 133, 7, 0, 0, 72, 66, 0, 0, 144, 193, 0, 0, 0, 0, 0, 0, 0], \"\\\"calc(50% - 18px)\\\"\")",
+          "([21, 0, 0, 0, 8, 0, 0, 0, 119, 105, 100, 116, 104, 226, 152, 133, 17, 0, 0, 160, 65, 0, 0, 0], \"\\\"20vmax\\\"\")",
+          "([21, 0, 0, 0, 8, 0, 0, 0, 119, 105, 100, 116, 104, 226, 152, 133, 1, 0, 0, 192, 127, 0, 0, 0], \"NonFinite(Width)\")"
+        ],
+        5900000
+      ],
+      "paired_change_pct": 80.98532434908267
+    }
+  }
+}

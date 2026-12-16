@@ -1,0 +1,76 @@
+// Host tests do not cover malformed job flags or lending short command storage.
+fn at_link_trace(flags: Slice[u8], stage: u32, token: Slice[u8]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8,4096]=fixed_new()
+	let n=at_swift_link(stage:, f: flags, app: b"notes", probe: b"", edit dst: buf.as_mut_slice())
+	if n<=0: return false
+	return base_find(s: buf.as_slice().take(as_u32(n)), needle: token, start: 0)>=0
+
+pub fn test_link_stage_guards() -> bool:
+	facets fuel
+	var f: FixedArray[u8,103]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	dst[0]=42
+	if at_swift_link(stage: 0, f: f.as_slice(), app: b"", probe: b"", edit dst: dst.as_mut_slice())>=0: return false
+	if dst[0]!=42: return false
+	if at_link_trace(flags: f.as_slice(), stage: 4, token: b"@"): return false
+	if at_link_trace(flags: f.as_slice().take(102), stage: 1, token: b"@"): return false
+	f[102]=2
+	return not at_link_trace(flags: f.as_slice(), stage: 1, token: b"@")
+
+pub fn test_link_compile_protocol() -> bool:
+	facets fuel
+	var f: FixedArray[u8,103]=fixed_new()
+	f[at_link_compile_only_bit]=1
+	if not at_link_trace(flags: f.as_slice(), stage: 0, token: b"@write:Bridge.h\x00--sdk"): return false
+	if not at_link_trace(flags: f.as_slice(), stage: 1, token: b"@without_archives\x00@check_clock\x00-emit-object\x00-o\x00@out:ExactHello.o\x00@compile"): return false
+	if at_link_trace(flags: f.as_slice(), stage: 2, token: b"@run"): return false
+	f[at_link_reference_bit]=1
+	return not at_link_trace(flags: f.as_slice(), stage: 1, token: b"@check_clock")
+
+pub fn test_link_development_phases() -> bool:
+	facets fuel
+	var f: FixedArray[u8,103]=fixed_new()
+	f[at_link_development_bit]=1
+	f[at_link_reuse_bit]=1
+	if not at_link_trace(flags: f.as_slice(), stage: 0, token: b"@separate"): return false
+	if not at_link_trace(flags: f.as_slice(), stage: 1, token: b"@seed\x00@host"): return false
+	f[at_link_sdui_bit]=1
+	if at_link_trace(flags: f.as_slice(), stage: 0, token: b"@separate"): return false
+	f[at_link_recording_bit]=1
+	f[at_link_staged_bit]=1
+	return at_link_trace(flags: f.as_slice(), stage: 3, token: b"@verify_order:link.map\x00@record\x00@nm\x00@save:symbols.txt\x00@read\x00@verify\x00@markers\x00@plist\x00@finalize")
+
+pub fn test_link_archive_phases() -> bool:
+	facets fuel
+	var f: FixedArray[u8,103]=fixed_new()
+	f[at_link_origin_bit]=1
+	f[at_link_worlds_bit]=1
+	if not at_link_trace(flags: f.as_slice(), stage: 2, token: b"@fail:worlds cannot combine"): return false
+	f[at_link_gestures_bit]=1
+	if not at_link_trace(flags: f.as_slice(), stage: 2, token: b"@optional\x00@require_archive"): return false
+	f[at_link_resident_bit]=1
+	if not at_link_trace(flags: f.as_slice(), stage: 2, token: b"@fail:resident link needs"): return false
+	f[at_link_private_archive_bit]=1
+	if not at_link_trace(flags: f.as_slice(), stage: 2, token: b"@resident_archive"): return false
+	f[at_link_product_bit]=1
+	return at_link_trace(flags: f.as_slice(), stage: 2, token: b"@canvas_archive")
+
+pub fn test_link_simulator_and_device_tail() -> bool:
+	facets fuel
+	var f: FixedArray[u8,103]=fixed_new()
+	f[at_link_launch_link_bit]=1
+	f[at_link_field_bit]=1
+	f[at_link_navigation_bit]=1
+	if not at_link_trace(flags: f.as_slice(), stage: 2, token: b"-needed_framework\x00-Xlinker\x00SafariServices"): return false
+	f[at_link_simulator_bit]=1
+	if at_link_trace(flags: f.as_slice(), stage: 2, token: b"SafariServices"): return false
+	return at_link_trace(flags: f.as_slice(), stage: 2, token: b"-objc_stubs_small\x00@tail\x00@edit\x00@run")
+
+pub fn test_link_draws_refuses_small_arena() -> bool:
+	facets fuel
+	var f: FixedArray[u8,103]=fixed_new()
+	f[at_link_draws_bit]=1
+	f[at_link_resident_bit]=1
+	var b: Arena[u8]=arena_new(3)
+	return not at_link_defines(f: f.as_slice(), app: b"", probe: b"", separate: false, ordinary: false, edit b:)

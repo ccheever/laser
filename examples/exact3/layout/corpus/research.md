@@ -783,3 +783,94 @@ and indentation, then requires each body exactly once in order. It
 rejected all four cases, a swap of the last two inline entries and the
 nine earlier controls. It accepted the 190-source build and both patched
 189-source builds. This extra check runs outside the fleet build.
+
+## Clean integration after aaa6fbe2d5
+
+At 00:39 Pacific on December 16 I fetched and fast-forwarded the lead to
+2eb275736a. The coordinator had merged the repair in aaa6fbe2d5.
+Three other merges changed captures (bd811c2917), computed (2bd9bff7df)
+and ledger (2712efb2ca). The same root command that failed on 9103dc16d5
+now exits zero in a fresh local clone of the actual port/exact3 branch.
+No patch or additional merge was applied to that clone. I set RUST_TREE
+to an absent path and used a new output directory. Git status was
+clean before and after the build.
+
+| Command | Wall seconds | User seconds | System seconds | Exit |
+|---|---:|---:|---:|---:|
+| `./check.sh build` | 38.14 | 34.51 | 1.42 | 0 |
+| `./check.sh joined` | 69.09 | 48.92 | 5.38 | 0 |
+
+The [offline verifier](oracle/verify_build.py) found 193 portable
+sources including captures/stream.lsrk and computed's two layout/unit
+modules. Both targets approved 11,467 of 15,665 sites. The native
+owner approved 9 of 21. The build log contains five Lean compiler
+commands and no Rust or test command. The [joined result](shared/joined.json)
+agrees with build.json on every input, its order and both target
+counts. The two joined K files and two Wasm modules matched byte for
+byte. The digest of the K source was
+`d2ce50efa151438845882161af78ee8bb4d003f75eeb2a0f1b276b5ed1bdd584`.
+
+The layout/unit files match their publishers. The four layout/api
+modules in the provider probe also match byte for byte. The new
+node journal and calculation pages store and restore tree state.
+The [style row](../api/tree/coverage.csv) still borrows nested views.
+The [job rows](../api/jobs/coverage.csv) and [provider list](../api/NEEDS.md)
+still require the concrete solver callbacks. The mapped text columns
+do not supply a shaped line. See [NEEDS.md](NEEDS.md) for the
+parent-aware style, raw fragment, solver and host calls that remain.
+
+### Separating replay from stale mutation inputs
+
+The fixed captures replay passed 526 cases and ledger passed 538 on
+optimized native, sanitizer and Pilot. I used each group's unchanged
+`./check.sh replay` and compiled the same replay unit for Wasm with
+the group's normal exported test entries and stack setting. Node
+passed 526 and 538 respectively. Ledger's connected build approved
+5,694 of 8,342 sites on each target. The path constants and message
+owner now resolve without adding any files to either group.
+
+I compared the four possible joins using the current and previous
+digest guard and the two revisions of ledger/shape.lsrk. I changed
+only the strings passed to captures/oracle/pins.py in memory. Each
+comparison used the current scripts, tests, vectors and sample table.
+
+| Digest length | Label width | Changed pruned units | Joined hash matches publication |
+|---|---|---:|---|
+| 32 | u64 | 4 | no |
+| 32 | u32 | 4 | no |
+| 64 | u64 | 0 | no |
+| 64 | u32 | 0 | yes |
+
+The four affected units are documents, flow, rows and transfer.
+The old guard rejects the pin's 32-byte lowercase digest. A u32 label
+would truncate a legitimate difference label. Preserve the new behavior.
+No stored hashes were changed by this comparison.
+
+For ledger all four sweep manifests add the same two inputs when
+recomputed. The scan collects computed/vendor/layout/unit/lib.lsrk
+and types.lsrk even though ledger imports neither. Every file common
+to the saved and observed lists has the same digest. Replacing only
+the 32-byte guard with the former guard in memory reproduces all four
+old shared hashes. A different host binary is expected on this Mac.
+The owner now checks native binary identity only on the recording
+platform. The two group requests are in [LEAD-NOTES.md](LEAD-NOTES.md).
+
+### Historical sample inventory
+
+Ledger's original sample includes two shape edits at lines 79 and
+84 of the old implementation. The later 40-fault shape sweep replaces
+them. The aggregate had combined the tables, so it would have checked
+old line numbers against a different implementation. It now validates
+the original table, checks each replacement's table, K source and
+counts against its manifest, and indexes only one sample per file.
+The remaining 40 older ledger trials and the new 160 total 200
+historical trials with 195 refusals. The group checks remain responsible
+for validating all dependencies before any current claim.
+
+In a private copy I changed the original table, the old floor source,
+the new shape source, the shape sample table, the shape trial count
+and the witness_context refusal count one at a time. All six changes
+failed validation. The intact copy passed before and after. Across
+the 180 indexed files, 1,017 of 1,031 historical trials have recorded
+refusals. The other 14 have [domain arguments](mutation-survivors.tsv).
+The lead changed no K or vectors and ran no new mutation sweep.

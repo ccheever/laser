@@ -1,0 +1,136 @@
+from "validation_view.lsrk" import GvDescriptorView, GvBindingView, GvAttachmentMip, GvViewCursor, gv_view_span, gv_view_open, gv_view_read
+
+// Generation 0 is legal. The caller pins a registry for the whole loan.
+// Keep the owner's error token separate from admission refusal codes.
+fn gv_admission_error(edit q: Slice[u64], token: u32) -> u32:
+	q[14]=as_u64(token)
+	return 255
+
+// Header: phase, pinned generation, minimum generation, next minimum,
+// count, group/binding/bytes, cached group (2^32 if none), descriptor
+// generation/count/error, binding cursor, chunk start, error, supplied
+// minimum index, chunk generation. Then ordered seven-word binding rows.
+// 1 requests a fresh group, 2 requests a page in the held group.
+// A successful minimum is consumed only after its buffer has been found.
+@export_abi
+pub fn gv_admission_required(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<17: return 254
+	if q[14]!=0: return 255
+	let gen=as_u32(q[1])
+	let invalid: u32=4294967295
+	let pipeline=GvDescriptorView(generation: as_u32(q[2]), bindings: 0, binding_count: 0, mips: 0, mip_count: 0, minimums: 0, minimum_count: as_u32(q[4]), error: 0)
+	var minima=gv_view_open(generation: gen, start: pipeline.minimums, count: pipeline.minimum_count, capacity: as_u32(q[4]), invalid:)
+	minima.next=as_u32(q[3])
+	let issue=gv_view_read(edit cursor: minima, generation: pipeline.generation, index: as_u32(q[15]), error: pipeline.error, invalid:)
+	if issue!=0: return gv_admission_error(edit q:, token: issue)
+	let m=GvMinimum(group: as_u32(q[5]), binding: as_u32(q[6]), bytes: q[7])
+	if q[0]==0:
+		q[12]=0
+		if q[8]!=as_u64(m.group):
+			q[8]=as_u64(m.group)
+			q[0]=1
+			return 1
+		q[0]=2
+		return 2
+	let desc=GvDescriptorView(generation: as_u32(q[9]), bindings: 0, binding_count: as_u32(q[10]), mips: 0, mip_count: 0, minimums: 0, minimum_count: 0, error: as_u32(q[11]))
+	if q[8]!=as_u64(m.group): return gv_admission_error(edit q:, token: invalid)
+	var table=gv_view_open(generation: gen, start: 0, count: 1, capacity: 1, invalid:)
+	let err=gv_view_read(edit cursor: table, generation: desc.generation, index: 0, error: desc.error, invalid:)
+	if err!=0: return gv_admission_error(edit q:, token: err)
+	if q[0]==1:
+		q[0]=2
+		return 2
+	if q[0]!=2 or (q.len-17)%7!=0: return 254
+	var cursor=gv_view_open(generation: gen, start: desc.bindings, count: desc.binding_count, capacity: as_u32(q[10]), invalid:)
+	cursor.next=as_u32(q[12])
+	let n=(q.len-17)/7
+	if not gv_view_span(start: cursor.next, count: n, capacity: cursor.end): return gv_admission_error(edit q:, token: invalid)
+	for i in 0..<n:
+		let at=17+i*7
+		let row=GvBindingView(binding: as_u32(q[at]), kind: as_u32(q[at+1]), handle: as_u32(q[at+2]), generation: as_u32(q[at+3]), offset: q[at+4], bytes: q[at+5], error: as_u32(q[at+6]))
+		let e=gv_view_read(edit cursor:, generation: as_u32(q[16]), index: as_u32(q[13])+%i, error: row.error, invalid:)
+		if e!=0: return gv_admission_error(edit q:, token: e)
+		q[12]=as_u64(cursor.next)
+		if row.binding==m.binding and row.kind==0:
+			if row.bytes<m.bytes: return 42
+			q[3]=as_u64(minima.next)
+			q[0]=0
+			return 0
+	if cursor.next==cursor.end: return 42
+	if n==0: return 254
+	return 2
+
+// One descriptor for the selected view and one already resolved mip.
+// Empty passes stop before requesting either row.
+@export_abi
+pub fn gv_admission_pass(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<15: return 254
+	if q[14]!=0: return 255
+	if q[0]==0 and q[1]==0: return 7
+	let gen=as_u32(q[2])
+	let d=GvDescriptorView(generation: as_u32(q[3]), bindings: 0, binding_count: 0, mips: 0, mip_count: 1, minimums: 0, minimum_count: 0, error: as_u32(q[4]))
+	var table=gv_view_open(generation: gen, start: 0, count: 1, capacity: 1, invalid: 4294967295)
+	let e=gv_view_read(edit cursor: table, generation: d.generation, index: 0, error: d.error, invalid: 4294967295)
+	if e!=0: return gv_admission_error(edit q:, token: e)
+	let mip=GvAttachmentMip(width: as_u32(q[5]), height: as_u32(q[6]), depth: as_u32(q[7]), error: as_u32(q[8]))
+	var mips=gv_view_open(generation: gen, start: d.mips, count: d.mip_count, capacity: 1, invalid: 4294967295)
+	let failure=gv_view_read(edit cursor: mips, generation: as_u32(q[9]), index: 0, error: mip.error, invalid: 4294967295)
+	if failure!=0: return gv_admission_error(edit q:, token: failure)
+	if q[0]>q[10] or as_u64(mip.width)>q[11] or as_u64(mip.height)>q[12]: return 8
+	return 0
+
+// A descriptor's declarations arrive as (binding,kind,error) rows. Return
+// the first matching absolute index. The resource is not requested until
+// its declaration is found, so a failed texture lookup cannot mask absence.
+@export_abi
+pub fn gv_admission_declaration(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<15 or (q.len-15)%3!=0: return 254
+	if q[14]!=0: return 255
+	let generation=as_u32(q[0])
+	let d=GvDescriptorView(generation: as_u32(q[1]), bindings: as_u32(q[2]), binding_count: as_u32(q[3]), mips: 0, mip_count: 0, minimums: 0, minimum_count: 0, error: as_u32(q[4]))
+	var table=gv_view_open(generation:, start: 0, count: 1, capacity: 1, invalid: 4294967295)
+	let err=gv_view_read(edit cursor: table, generation: d.generation, index: 0, error: d.error, invalid: 4294967295)
+	if err!=0: return gv_admission_error(edit q:, token: err)
+	var cursor=gv_view_open(generation:, start: d.bindings, count: d.binding_count, capacity: as_u32(q[5]), invalid: 4294967295)
+	if cursor.error!=0: return gv_admission_error(edit q:, token: cursor.error)
+	let n=(q.len-15)/3
+	if n==0 and cursor.next!=cursor.end: return 254
+	for i in 0..<n:
+		let at=15+3*i
+		let row=GvBindingView(binding: as_u32(q[at]), kind: as_u32(q[at+1]), handle: 0, generation: 0, offset: 0, bytes: 0, error: as_u32(q[at+2]))
+		let e=gv_view_read(edit cursor:, generation: as_u32(q[6]), index: as_u32(q[7])+%i, error: row.error, invalid: 4294967295)
+		if e!=0: return gv_admission_error(edit q:, token: e)
+		if as_u64(row.binding)==q[8]:
+			q[9]=as_u64(cursor.next-1)
+			return 0
+		q[2]=as_u64(cursor.next)
+		q[3]=as_u64(cursor.end-cursor.next)
+	if cursor.next==cursor.end: return 1
+	return 2
+
+// One binding at a time. Accumulate the last unsupported format, even
+// after finding a linear sampler. Later view errors must still win.
+@export_abi
+pub fn gv_admission_sampling(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<40: return 254
+	if q[14]!=0: return 255
+	if q[0]==0:
+		if q[1]==0 or q[2]==0: return 0
+		for i in 8..<40: q[i]=0
+		var at=gv_admission_text(edit q:, at: 0, text: b"Vulkan linear filtering of ")
+		at=gv_admission_label(edit q:, at:, kind: q[2]-1, vertex: false)
+		q[0]=as_u64(gv_admission_text(edit q:, at:, text: b" unavailable; fix: use a nearest sampler with this texture"))
+		return 43
+	let row=GvBindingView(binding: as_u32(q[7]), kind: as_u32(q[8]), handle: as_u32(q[9]), generation: as_u32(q[10]), offset: 0, bytes: 0, error: as_u32(q[11]))
+	var cursor=gv_view_open(generation: as_u32(q[3]), start: 0, count: as_u32(q[5]), capacity: as_u32(q[5]), invalid: 4294967295)
+	cursor.next=as_u32(q[6])
+	let e=gv_view_read(edit cursor:, generation: as_u32(q[4]), index: as_u32(q[15]), error: row.error, invalid: 4294967295)
+	if e!=0: return gv_admission_error(edit q:, token: e)
+	q[6]=as_u64(cursor.next)
+	if row.kind==1 and (q[13]&4096)==0: q[2]=q[12]+1
+	if row.kind==2 and q[13]!=0: q[1]=1
+	return 0

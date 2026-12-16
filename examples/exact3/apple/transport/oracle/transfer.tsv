@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-transfer.lsrk	7	1	op==0	true	refused	4	if op==0:
-transfer.lsrk	7	1	op==0	false	refused	4	if op==0:
-transfer.lsrk	8	1	done<3	true	refused	4	if done<3: return done+1
-transfer.lsrk	8	1	done<3	false	refused	2	if done<3: return done+1
-transfer.lsrk	10	1	done==3 or done==4	true	refused	6	if done==3 or done==4: return 5
-transfer.lsrk	11	1	op==1	false	refused	4	if op==1:
-transfer.lsrk	11	1	==	!=	refused	3	if op==1:
+transfer.lsrk	7	1	op==0	true	refused	1	if op==0:
+transfer.lsrk	7	1	op==0	false	refused	2	if op==0:
+transfer.lsrk	8	1	done<3	true	refused	1	if done<3: return done+1
+transfer.lsrk	8	1	done<3	false	refused	3	if done<3: return done+1
+transfer.lsrk	10	1	done==3 or done==4	true	refused	1	if done==3 or done==4: return 5
+transfer.lsrk	11	1	op==1	false	refused	1	if op==1:
+transfer.lsrk	11	1	==	!=	refused	1	if op==1:
 transfer.lsrk	11	1	op==1	true	refused	2	if op==1:
-transfer.lsrk	12	1	done==0	false	refused	5	if done==0: return 6
-transfer.lsrk	12	1	done==0	true	refused	6	if done==0: return 6
-transfer.lsrk	12	1	==	!=	refused	3	if done==0: return 6
-transfer.lsrk	14	1	ok	false	refused	5	if ok: return 8
-transfer.lsrk	14	1	ok	true	refused	5	if ok: return 8
-transfer.lsrk	16	1	op==2 and done==0 and ok	false	refused	3	if op==2 and done==0 and ok: return 9
-transfer.lsrk	16	1	and	or	refused	7	if op==2 and done==0 and ok: return 9
-transfer.lsrk	24	1	==	!=	refused	4	if tag==0: return at_copy(edit dst:,pos: 0,value: b"Accepted")
-transfer.lsrk	25	1	==	!=	refused	7	if tag==1: return at_copy(edit dst:,pos: 0,value: b"Queued")
-transfer.lsrk	26	1	tag==2	true	refused	4	if tag==2: return at_copy(edit dst:,pos: 0,value: b"Idle")
-transfer.lsrk	27	1	tag==3	false	refused	8	if tag==3: return at_copy(edit dst:,pos: 0,value: b"Delayed")
-transfer.lsrk	29	1	tag==5	false	refused	8	if tag==5: return at_copy(edit dst:,pos: 0,value: b"WrongSession")
-transfer.lsrk	29	1	tag==5	true	refused	8	if tag==5: return at_copy(edit dst:,pos: 0,value: b"WrongSession")
-transfer.lsrk	30	1	tag==6	true	refused	4	if tag==6: return at_copy(edit dst:,pos: 0,value: b"StaleGeneration")
-transfer.lsrk	31	1	==	!=	refused	4	if tag==7: return at_copy(edit dst:,pos: 0,value: b"Suspended")
-transfer.lsrk	34	1	==	!=	refused	4	if tag==10: return at_copy(edit dst:,pos: 0,value: b"OwnerInactive")
-transfer.lsrk	35	1	==	!=	refused	6	if tag==11: return at_copy(edit dst:,pos: 0,value: b"UnknownCapability")
-transfer.lsrk	35	1	tag==11	true	refused	4	if tag==11: return at_copy(edit dst:,pos: 0,value: b"UnknownCapability")
-transfer.lsrk	36	1	tag==12	true	refused	3	if tag==12: return at_copy(edit dst:,pos: 0,value: b"Consumed")
-transfer.lsrk	37	1	tag==13	true	refused	5	if tag==13: return at_copy(edit dst:,pos: 0,value: b"OutOfOrder")
-transfer.lsrk	38	1	tag==14	true	refused	5	if tag==14: return at_copy(edit dst:,pos: 0,value: b"Cancelled")
-transfer.lsrk	38	1	==	!=	refused	3	if tag==14: return at_copy(edit dst:,pos: 0,value: b"Cancelled")
-transfer.lsrk	39	1	==	!=	refused	8	if tag==15: return at_copy(edit dst:,pos: 0,value: b"CommitRefused")
-transfer.lsrk	40	1	==	!=	refused	5	if tag==16: return at_copy(edit dst:,pos: 0,value: b"AppRefused")
-transfer.lsrk	40	1	tag==16	true	refused	4	if tag==16: return at_copy(edit dst:,pos: 0,value: b"AppRefused")
-transfer.lsrk	41	1	tag==17	false	refused	5	if tag==17: return at_copy(edit dst:,pos: 0,value: b"Ended")
-transfer.lsrk	43	1	tag==19	false	refused	7	if tag==19: return at_copy(edit dst:,pos: 0,value: b"InvalidOwner")
-transfer.lsrk	43	1	tag==19	true	refused	3	if tag==19: return at_copy(edit dst:,pos: 0,value: b"InvalidOwner")
-transfer.lsrk	44	1	tag==20	false	refused	5	if tag==20: return at_copy(edit dst:,pos: 0,value: b"QueueFull")
-transfer.lsrk	45	1	tag==21	false	refused	4	if tag==21: return at_copy(edit dst:,pos: 0,value: b"ReplyRefused")
-transfer.lsrk	45	1	==	!=	refused	4	if tag==21: return at_copy(edit dst:,pos: 0,value: b"ReplyRefused")
-transfer.lsrk	45	1	tag==21	true	refused	5	if tag==21: return at_copy(edit dst:,pos: 0,value: b"ReplyRefused")
+transfer.lsrk	12	1	done==0	false	refused	1	if done==0: return 6
+transfer.lsrk	12	1	done==0	true	refused	2	if done==0: return 6
+transfer.lsrk	12	1	==	!=	refused	1	if done==0: return 6
+transfer.lsrk	14	1	ok	false	refused	1	if ok: return 8
+transfer.lsrk	14	1	ok	true	refused	1	if ok: return 8
+transfer.lsrk	16	1	op==2 and done==0 and ok	false	refused	1	if op==2 and done==0 and ok: return 9
+transfer.lsrk	16	1	and	or	refused	2	if op==2 and done==0 and ok: return 9
+transfer.lsrk	24	1	==	!=	refused	2	if tag==0: return at_copy(edit dst:,pos: 0,value: b"Accepted")
+transfer.lsrk	25	1	==	!=	refused	2	if tag==1: return at_copy(edit dst:,pos: 0,value: b"Queued")
+transfer.lsrk	26	1	tag==2	true	refused	1	if tag==2: return at_copy(edit dst:,pos: 0,value: b"Idle")
+transfer.lsrk	27	1	tag==3	false	refused	3	if tag==3: return at_copy(edit dst:,pos: 0,value: b"Delayed")
+transfer.lsrk	29	1	tag==5	false	refused	2	if tag==5: return at_copy(edit dst:,pos: 0,value: b"WrongSession")
+transfer.lsrk	29	1	tag==5	true	refused	1	if tag==5: return at_copy(edit dst:,pos: 0,value: b"WrongSession")
+transfer.lsrk	30	1	tag==6	true	refused	2	if tag==6: return at_copy(edit dst:,pos: 0,value: b"StaleGeneration")
+transfer.lsrk	31	1	==	!=	refused	2	if tag==7: return at_copy(edit dst:,pos: 0,value: b"Suspended")
+transfer.lsrk	34	1	==	!=	refused	2	if tag==10: return at_copy(edit dst:,pos: 0,value: b"OwnerInactive")
+transfer.lsrk	35	1	==	!=	refused	1	if tag==11: return at_copy(edit dst:,pos: 0,value: b"UnknownCapability")
+transfer.lsrk	35	1	tag==11	true	refused	1	if tag==11: return at_copy(edit dst:,pos: 0,value: b"UnknownCapability")
+transfer.lsrk	36	1	tag==12	true	refused	1	if tag==12: return at_copy(edit dst:,pos: 0,value: b"Consumed")
+transfer.lsrk	37	1	tag==13	true	refused	2	if tag==13: return at_copy(edit dst:,pos: 0,value: b"OutOfOrder")
+transfer.lsrk	38	1	tag==14	true	refused	1	if tag==14: return at_copy(edit dst:,pos: 0,value: b"Cancelled")
+transfer.lsrk	38	1	==	!=	refused	2	if tag==14: return at_copy(edit dst:,pos: 0,value: b"Cancelled")
+transfer.lsrk	39	1	==	!=	refused	2	if tag==15: return at_copy(edit dst:,pos: 0,value: b"CommitRefused")
+transfer.lsrk	40	1	==	!=	refused	1	if tag==16: return at_copy(edit dst:,pos: 0,value: b"AppRefused")
+transfer.lsrk	40	1	tag==16	true	refused	2	if tag==16: return at_copy(edit dst:,pos: 0,value: b"AppRefused")
+transfer.lsrk	41	1	tag==17	false	refused	1	if tag==17: return at_copy(edit dst:,pos: 0,value: b"Ended")
+transfer.lsrk	43	1	tag==19	false	refused	1	if tag==19: return at_copy(edit dst:,pos: 0,value: b"InvalidOwner")
+transfer.lsrk	43	1	tag==19	true	refused	2	if tag==19: return at_copy(edit dst:,pos: 0,value: b"InvalidOwner")
+transfer.lsrk	44	1	tag==20	false	refused	2	if tag==20: return at_copy(edit dst:,pos: 0,value: b"QueueFull")
+transfer.lsrk	45	1	tag==21	false	refused	2	if tag==21: return at_copy(edit dst:,pos: 0,value: b"ReplyRefused")
+transfer.lsrk	45	1	==	!=	refused	2	if tag==21: return at_copy(edit dst:,pos: 0,value: b"ReplyRefused")
+transfer.lsrk	45	1	tag==21	true	refused	1	if tag==21: return at_copy(edit dst:,pos: 0,value: b"ReplyRefused")

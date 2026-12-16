@@ -80,6 +80,8 @@ impl Game for Paged {
         let long = prefix + "🦕" + &"界".repeat(22000);
         assert!(v.anchor(&(long.clone() + "x")).is_none());
         assert_eq!(v.anchor(&long).unwrap().x, 9.);
+        v.instance(long.as_str()).look(Token(9));
+        v.instance((long[..long.len()-3].to_owned()+"河").as_str()).look(Token(10));
         let nan = v.anchor("").unwrap();
         assert!(nan.x.is_nan() && nan.y.is_nan());
         assert_eq!(nan.width.to_bits(), (-0.0f32).to_bits());
@@ -120,7 +122,10 @@ fn pages() {
                 height: f32::INFINITY,
             },
         );
-    sim.view(&mut view, &Settings::default());
+    assert_eq!(sim.view(&mut view, &Settings::default()).added,2);
+    assert_eq!(sim.view(&mut view, &Settings::default()).kept,2);
+    let order:Vec<_>=view.looks().instances::<Token>().map(|(_,x)|x.0).collect();
+    assert_eq!(order,[10,9]);
 }
 
 thread_local! { static REFRAMES:std::cell::Cell<u32>=const{std::cell::Cell::new(0)}; }
@@ -128,6 +133,7 @@ mod resize;
 mod style;
 mod notifications;
 fn probe() {
+    views_word::closed::run();
     resize::run();
     style::run();
     notifications::run();
@@ -281,7 +287,7 @@ fn decisions() {
 fn main() {
     let sites = include_str!(concat!(env!("TMPDIR"), "/call-sites"));
     if std::env::args().nth(1).as_deref()==Some("turns") { return generated_turns(); }
-    let mask: u64 = std::env::args().nth(1).unwrap().parse().unwrap();
+    let mask: u128 = std::env::args().nth(1).unwrap().parse().unwrap();
     kv::start(mask);
     let result = std::panic::catch_unwind(|| {
         probe();

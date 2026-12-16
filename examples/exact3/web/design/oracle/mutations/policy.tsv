@@ -1,11 +1,41 @@
 file	line	class	was	became	result	seconds	source
-policy.lsrk	15	1	or	and	refused	18	if count!=1 or not keys_equal: return 2
-policy.lsrk	20	1	count!=0 and covered	true	refused	14	if count!=0 and covered: return 0
-policy.lsrk	21	1	!=	==	refused	12	if count!=1: return 2
-policy.lsrk	30	1	!=	==	refused	14	if (changes&WEB_DESIGN_PAIRED)!=0 and sheet==0: return -2
-policy.lsrk	37	1	not pair	false	refused	13	if not pair: return 0
-policy.lsrk	61	1	or	and	refused	12	if styles.len==0 or sites.len==0 or hash.len==0: return -3
-policy.lsrk	61	1	==	!=	refused	15	if styles.len==0 or sites.len==0 or hash.len==0: return -3
-policy.lsrk	62	1	!=	==	refused	15	if base_validate(styles)!=as_u64(styles.len) or base_validate(sites)!=as_u64(sites.len): return -2
-policy.lsrk	63	1	!=	==	refused	45	if base_validate(hash)!=as_u64(hash.len) or base_validate(dials)!=as_u64(dials.len) or base_validate(css)!=as_u64(css.len): return -2
-policy.lsrk	75	1	dials.len!=0	true	refused	10	if dials.len!=0:
+policy.lsrk	14	1	equal	true	refused	3	if equal: return 0
+policy.lsrk	15	1	or	and	refused	4	if count!=1 or not keys_equal: return 2
+policy.lsrk	15	1	count!=1 or not keys_equal	false	refused	5	if count!=1 or not keys_equal: return 2
+policy.lsrk	20	1	count!=0 and covered	true	refused	4	if count!=0 and covered: return 0
+policy.lsrk	20	1	count!=0 and covered	false	refused	4	if count!=0 and covered: return 0
+policy.lsrk	21	1	!=	==	refused	4	if count!=1: return 2
+policy.lsrk	29	1	sheet==2	false	refused	4	if sheet==2: return -1
+policy.lsrk	30	1	!=	==	refused	4	if (changes&WEB_DESIGN_PAIRED)!=0 and sheet==0: return -2
+policy.lsrk	30	1	(changes&WEB_DESIGN_PAIRED)!=0 and sheet==0	true	refused	4	if (changes&WEB_DESIGN_PAIRED)!=0 and sheet==0: return -2
+policy.lsrk	30	1	and	or	refused	3	if (changes&WEB_DESIGN_PAIRED)!=0 and sheet==0: return -2
+policy.lsrk	31	1	(changes&(WEB_DESIGN_ENV|WEB_DESIGN_MODES|WEB_DESIGN_SCRIPT))!=0	true	refused	4	if (changes&(WEB_DESIGN_ENV|WEB_DESIGN_MODES|WEB_DESIGN_SCRIPT))!=0: return -3
+policy.lsrk	37	1	not pair	false	refused	4	if not pair: return 0
+policy.lsrk	37	1	not	(removed)	refused	4	if not pair: return 0
+policy.lsrk	38	1	sheet==2	false	refused	5	if sheet==2: return -10
+policy.lsrk	40	1	(changes&WEB_DESIGN_ENV)!=0	false	refused	5	if (changes&WEB_DESIGN_ENV)!=0: return -4
+policy.lsrk	42	1	(changes&WEB_DESIGN_OMITTED)!=0	false	refused	5	if (changes&WEB_DESIGN_OMITTED)!=0: return -6
+policy.lsrk	43	1	(changes&WEB_DESIGN_SHADOW)!=0	false	refused	3	if (changes&WEB_DESIGN_SHADOW)!=0:
+policy.lsrk	44	1	!=	==	refused	5	if (changes&WEB_DESIGN_PAIRED)!=0: return -7
+policy.lsrk	45	1	(changes&WEB_DESIGN_ALTERNATIVES)!=0	true	refused	5	if (changes&WEB_DESIGN_ALTERNATIVES)!=0: return -8
+policy.lsrk	46	1	(changes&WEB_DESIGN_SCRIPT)!=0	false	refused	4	if (changes&WEB_DESIGN_SCRIPT)!=0:
+policy.lsrk	47	1	dial	false	refused	3	if dial: return -9
+policy.lsrk	49	1	sheet==2	false	refused	5	if sheet==2: return -1
+policy.lsrk	54	1	and	or	refused	4	return paint and primary and (inherit_color or (not dial and ((before_color and after_color) or (before_shadow and after_shadow))))
+policy.lsrk	54	1	or	and	refused	4	return paint and primary and (inherit_color or (not dial and ((before_color and after_color) or (before_shadow and after_shadow))))
+policy.lsrk	54	1	and	or	refused	3	return paint and primary and (inherit_color or (not dial and ((before_color and after_color) or (before_shadow and after_shadow))))
+policy.lsrk	54	1	or	and	refused	3	return paint and primary and (inherit_color or (not dial and ((before_color and after_color) or (before_shadow and after_shadow))))
+policy.lsrk	61	1	or	and	refused	4	if styles.len==0 or sites.len==0 or hash.len==0: return -3
+policy.lsrk	61	1	==	!=	refused	4	if styles.len==0 or sites.len==0 or hash.len==0: return -3
+policy.lsrk	61	1	styles.len==0 or sites.len==0 or hash.len==0	true	refused	5	if styles.len==0 or sites.len==0 or hash.len==0: return -3
+policy.lsrk	61	1	==	!=	refused	4	if styles.len==0 or sites.len==0 or hash.len==0: return -3
+policy.lsrk	62	1	!=	==	refused	4	if base_validate(styles)!=as_u64(styles.len) or base_validate(sites)!=as_u64(sites.len): return -2
+policy.lsrk	63	1	!=	==	refused	4	if base_validate(hash)!=as_u64(hash.len) or base_validate(dials)!=as_u64(dials.len) or base_validate(css)!=as_u64(css.len): return -2
+policy.lsrk	63	1	!=	==	refused	5	if base_validate(hash)!=as_u64(hash.len) or base_validate(dials)!=as_u64(dials.len) or base_validate(css)!=as_u64(css.len): return -2
+policy.lsrk	63	1	or	and	refused	3	if base_validate(hash)!=as_u64(hash.len) or base_validate(dials)!=as_u64(dials.len) or base_validate(css)!=as_u64(css.len): return -2
+policy.lsrk	70	1	dials.len!=0	false	refused	4	if dials.len!=0: n+=as_u64(d.len+1)+as_u64(dials.len)
+policy.lsrk	70	1	!=	==	refused	4	if dials.len!=0: n+=as_u64(d.len+1)+as_u64(dials.len)
+policy.lsrk	71	1	!=	==	refused	3	if css.len!=0: n+=as_u64(e.len+1)+as_u64(css.len)
+policy.lsrk	75	1	dials.len!=0	true	refused	5	if dials.len!=0:
+policy.lsrk	75	1	dials.len!=0	false	refused	3	if dials.len!=0:
+policy.lsrk	80	1	css.len!=0	false	refused	4	if css.len!=0:

@@ -1,0 +1,19 @@
+// A second regional indicator joins the first across a loan boundary.
+// Likewise, the consonant following a virama belongs to the preceding
+// Indic cluster. Either reset would move the third unit to the seam.
+fn ta_seam(first, second: Slice[u8], flag: u32) -> bool:
+	facets fuel
+	var a: TaSession=TaSession()
+	var state: FixedArray[u64, 8]=fixed_new()
+	var ids: FixedArray[u32, 1]=fixed_new()
+	var pos: FixedArray[u64, 1]=fixed_new()
+	state[3]=as_u64(TA_NONE)
+	ids[0]=2
+	pos[0]=99
+	if not a.page_offsets(text: first, fallback: true, last: false, indices: ids.as_slice(), edit cursor: state.as_mut_slice(), edit positions: pos.as_mut_slice()): return false
+	if state[flag]!=1 or state[1]!=2 or pos[0]!=99: return false
+	if not a.page_offsets(text: second, fallback: true, last: true, indices: ids.as_slice(), edit cursor: state.as_mut_slice(), edit positions: pos.as_mut_slice()): return false
+	return pos[0]==0
+
+pub fn test_ta_seams() -> bool:
+	return ta_seam(first: b"\xf0\x9f\x87\xba", second: b"\xf0\x9f\x87\xb8", flag: 4) and ta_seam(first: b"\xe0\xa4\x95\xe0\xa5\x8d", second: b"\xe0\xa4\x95", flag: 5)

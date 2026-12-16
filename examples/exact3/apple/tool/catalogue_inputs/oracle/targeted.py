@@ -4,6 +4,8 @@ from pathlib import Path
 import mutate
 
 faults=[
+    ('archive','return prior','return prior|1'),
+    ('archive','dst[p+2]=as_u8((n>>8)&255)','dst[p+2]=as_u8((n>>16)&255)'),
     ('queue','if q.failed: queue[2]=1','if q.failed: queue[2]=0'),
     ('queue','capacity: saved.len','capacity: count'),
     ('queue','if not at_recipe_queue_idle','if at_recipe_queue_idle'),
@@ -63,8 +65,8 @@ def run():
         for i,(name,old,new) in enumerate(faults):
             row=retained.get((name+'.lsrk',old,new))
             signature=cache.signature(name)
-            if (name not in ('projection','queue') and row and row['sha256']==signature and row['exit']!=0
-                and row['failed']>0 and ('key' not in row or row['key']==cache.fingerprint(name,row['pin']))):
+            if (row and row['pin']==pin and row['sha256']==signature and row['exit']==1
+                and row['failed']>0 and row.get('key')==cache.fingerprint(name,pin) and row.get('driver')==cache.driver()):
                 history.append(row)
                 continue
             source=Path(name+'.lsrk').read_text()
@@ -72,16 +74,16 @@ def run():
             body=mutate.body(name)
             assert body.count(old)==1,(name,old)
             (root/'probe.lsrk').write_text(body.replace(old,new))
-            p=subprocess.run([env['LASER'],'test','probe.lsrk'],cwd=root,env=env,text=True,
+            p=subprocess.run([env['LASER'],'test','probe.lsrk','--native-timeout-ms','3600000'],cwd=root,env=env,text=True,
                              stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
             log=Path(env['W'])/('targeted-%02d.log'%i)
             log.write_text(p.stdout)
             failures=re.findall(r'FAIL (test_\w+):',p.stdout)
-            if not p.returncode or not failures:
+            if p.returncode!=1 or not failures:
                 raise RuntimeError((name,old,p.returncode,p.stdout[-600:]))
             print(name,old,'refused',flush=True)
-            outcomes.append(dict(file=name+'.lsrk',was=old,became=new,exit=p.returncode,failed=len(failures),first=failures[0],sha256=signature,pin=pin,key=cache.fingerprint(name,pin)))
-    saved.write_text(json.dumps(outcomes+history,indent=2)+"\n")
+            outcomes.append(dict(file=name+'.lsrk',was=old,became=new,exit=p.returncode,failed=len(failures),first=failures[0],sha256=signature,pin=pin,key=cache.fingerprint(name,pin),driver=cache.driver()))
+    saved.write_text(json.dumps(sorted(outcomes+history,key=lambda r:(r['file'],r['was'],r['became'])),indent=2)+"\n")
     return dict(command='python3 -B oracle/targeted.py',refused=len(outcomes),observations=outcomes,historical=history)
 
 if __name__=='__main__':

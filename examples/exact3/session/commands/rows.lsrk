@@ -1,0 +1,169 @@
+// A turn loan carries only the cause data needed by the two scans.
+// 3 denotes an actual delivery, including ticket zero.
+pub record SesCliTurn:
+	kind: u32
+	verdict: u32
+	ms: f64
+	ticket: u64
+
+@export_abi
+pub fn ses_cli_fold(now: f64, rows: Slice[SesCliTurn]) -> f64:
+	var time=now
+	for i in 0..<rows.len:
+		let row=rows[i]
+		time=ses_cli_clock_time(now: time,kind: row.kind,verdict: row.verdict,ms: row.ms)
+	return time
+
+// One-based indices leave zero for a miss.
+@export_abi
+pub fn ses_cli_refusal(rows: Slice[SesCliTurn], supplied: bool, wanted: u64) -> u32:
+	for i in 0..<rows.len:
+		let row=rows[i]
+		if not ses_cli_settle(verdict: row.verdict,delivery: row.kind==3,ticket: row.ticket,supplied:,wanted:): return i+1
+	return 0
+
+@export_abi
+pub fn ses_cli_capability(tickets: Slice[u64], supplied: bool, wanted: u64) -> u32:
+	if supplied:
+		for i in 0..<tickets.len:
+			if wanted==tickets[i]: return i+1
+	return 0
+
+record SesCliSlot:
+	key: u64
+	occupied: u32
+
+// At most 64 keys enter 128 initially empty slots. Larger sets use
+// the same linear membership predicate as the reference.
+fn ses_cli_index(keys: Slice[u64], edit slots: Slice[SesCliSlot]) -> bool:
+	requires slots.len==128
+	if keys.len>64: return false
+	for i in 0..<keys.len:
+		let key=keys[i]
+		var at=as_u32(key&127)
+		for j in 0..<128:
+			let row=slots[at]
+			if row.occupied==0 or row.key==key:
+				slots[at]=SesCliSlot(key:,occupied: 1)
+				break
+			at=(at+1)&127
+	return true
+
+fn ses_cli_member(key: u64, slots: Slice[SesCliSlot]) -> bool:
+	requires slots.len==128
+	var at=as_u32(key&127)
+	for j in 0..<128:
+		let row=slots[at]
+		if row.occupied==0: return false
+		if row.key==key: return true
+		at=(at+1)&127
+	return false
+
+fn ses_cli_fresh(found: bool) -> bool:
+	return not found
+
+fn ses_cli_mine(found: bool) -> bool:
+	return found
+
+fn ses_cli_select(last: bool, keys, work: Slice[u64], edit selected: Slice[u32], accept: fn(bool) -> bool) -> u32:
+	requires selected.len>=work.len
+	var slots: FixedArray[SesCliSlot,128]=fixed_new()
+	let indexed=ses_cli_index(keys:,edit slots: slots.as_mut_slice())
+	var count: u32=0
+	for i in 0..<work.len:
+		var found=false
+		if indexed: found=ses_cli_member(key: work[i],slots: slots.as_slice())
+		else: found=ses_cli_released(host: false,ticket: work[i],tickets: keys)
+		if selected[i]!=0: found=true
+		if not last:
+			selected[i]=as_u32(found)
+		else if accept(found):
+			selected[count]=i
+			count+=1
+	return count
+
+// Start with a zeroed loan. Across key pages it records membership.
+// Compact into source indices only on the last page, preserving order.
+@export_abi
+pub fn ses_cli_filter(host, last: bool, keys, work: Slice[u64], edit selected: Slice[u32]) -> u32:
+	requires selected.len>=work.len
+	if host: return ses_cli_select(last:,keys:,work:,edit selected:,accept: ses_cli_fresh)
+	return ses_cli_select(last:,keys:,work:,edit selected:,accept: ses_cli_mine)
+
+// Offsets delimit a message and its loss explanation in a single buffer.
+// Publish only on success. A capacity retry does not repeat the close.
+pub record SesCliFinding:
+	start: u32
+	middle: u32
+	end: u32
+	warning: u32
+
+@export_abi
+pub fn ses_cli_losses(has_reason: bool, unsaved, refused, unconfirmed, within, replies: u64, reason: Slice[u8], edit rows: Slice[SesCliFinding], edit dst: Slice[u8]) -> i64:
+	requires rows.len>=5
+	var count: u32=0
+	var at: u32=0
+	for i in 0..<5:
+		let n=ses_cli_not_saved(index: i,loss: false,has_reason:,unsaved:,refused:,unconfirmed:,within:,replies:,reason:,edit dst: dst.tail_mut(at))
+		if n<0: return n
+		if n>0:
+			let middle=at+as_u32(n)
+			let m=ses_cli_not_saved(index: i,loss: true,has_reason:,unsaved:,refused:,unconfirmed:,within:,replies:,reason:,edit dst: dst.tail_mut(middle))
+			if m<0: return m
+			let end=middle+as_u32(m)
+			rows[count]=SesCliFinding(start: at,middle:,end:,warning: as_u32(i>=3))
+			at=end
+			count+=1
+	return as_i64(count)
+
+@export_abi
+pub fn ses_cli_rule(name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not ses_cli_valid(name): return -2
+	let at=ses_cli_put(at: 0,data: b"Read the rule for ",edit dst:)
+	return ses_cli_put(at:,data: name,edit dst:)
+
+// Engine and host delivery have different stale-generation and owner
+// errors. 0 settles, 1 settles and reports a refusal, 2 reports a stale
+// release, 3 reports the owner change, 4 rejects the answer outright.
+@export_abi
+pub fn ses_cli_delivery(host, supplied: bool, verdict: u32) -> u32:
+	if verdict==0: return 0
+	if verdict==15 or verdict==21: return 1
+	if not host and verdict==6: return 2
+	if verdict==8 and (supplied or not host): return 3
+	return 4
+
+@export_abi
+pub fn ses_cli_summary(total, failed: u64, edit dst: Slice[u8]) -> i64:
+	let a=ses_cli_number(at: 0,n: total,edit dst:)
+	let b=ses_cli_put(at: a,data: b" tests, ",edit dst:)
+	let c=ses_cli_number(at: b,n: failed,edit dst:)
+	return ses_cli_put(at: c,data: b" failed",edit dst:)
+
+@export_abi
+pub fn ses_cli_detail(tag: u32, name, detail: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not ses_cli_valid(name) or not ses_cli_valid(detail): return -2
+	if tag==1:
+		let at=ses_cli_put(at: 0,data: b"the session failed: ",edit dst:)
+		return ses_cli_put(at:,data: detail,edit dst:)
+	if tag==2:
+		let at=ses_cli_put(at: 0,data: b"the session did not start: ",edit dst:)
+		return ses_cli_put(at:,data: detail,edit dst:)
+	if tag==3:
+		let at=ses_cli_put(at: 0,data: b"no node has test id `",edit dst:)
+		let end=ses_cli_put(at:,data: name,edit dst:)
+		return ses_cli_put(at: end,data: b"`",edit dst:)
+	let at=ses_cli_put(at: 0,data: name,edit dst:)
+	if tag==4: return ses_cli_put(at:,data: b": the inspected source is unavailable; reopen the app",edit dst:)
+	if tag==5: return ses_cli_put(at:,data: b": the inspected range is unavailable; reopen the app",edit dst:)
+	if tag!=0: return -2
+	let end=ses_cli_put(at:,data: b": ",edit dst:)
+	return ses_cli_put(at: end,data: detail,edit dst:)
+
+@export_abi
+pub fn ses_cli_answering(ticket: u64, action: u32, edit dst: Slice[u8]) -> i64:
+	let first=ses_cli_put(at: 0,data: b"answering ",edit dst:)
+	let at=ses_cli_number(at: first,n: ticket,edit dst:)
+	if action==2: return ses_cli_put(at:,data: b": the session abandoned this release by restoring a checkpoint",edit dst:)
+	if action==3: return ses_cli_put(at:,data: b": the request's owner lease has changed",edit dst:)
+	return at

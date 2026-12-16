@@ -1,0 +1,21 @@
+pub fn test_gc_content_scope_bake() -> bool:
+	facets fuel
+	var dir: FixedArray[u64,12]=fixed_new()
+	dir[0]=9165504826564765270
+	dir[1]=12638187200555641996
+	dir[4]=4
+	let rows=dir.as_slice()
+	let bytes=b"abcd"
+	if gc_content_validate_bake(description: 6, expected: 7, listed: true, rows:, bytes:).code!=752: return false
+	if gc_content_validate_bake(description: 6, expected: 7, listed: false, rows:, bytes:).code!=0: return false
+	if gc_content_validate_bake(description: 7, expected: 7, listed: true, rows:, bytes:).code!=0: return false
+	let first=rows.take(6)
+	let scope=gc_content_validate_bake(description: 7, expected: 7, listed: true, rows: first, bytes:)
+	if scope.code!=0 or scope.description!=7 or scope.count!=1: return false
+	let keys=b"\x01\x00\x00\x00a"
+	let r=gc_content_baked_scope(scope:, rows: first, name: b"Style", key: b"a", keys:, view: false)
+	if r.code!=0 or r.count!=4 or r.dependency!=1 or r.index!=0: return false
+	let view=gc_content_baked_scope(scope:, rows: first, name: b"Style", key: b"a", keys:, view: true)
+	if view.code!=0 or view.dependency!=0 or view.count!=4: return false
+	let missing=gc_content_baked_scope(scope:, rows: first, name: b"Style", key: b"b", keys:, view: false)
+	return missing.code==751 and missing.dependency==1

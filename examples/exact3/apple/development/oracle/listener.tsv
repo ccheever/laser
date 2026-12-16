@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-listener.lsrk	13	1	id==20	true	refused	3	if id==20: return 8
-listener.lsrk	15	1	==	!=	refused	3	if id==69 or id==46 or id==45: return 4
-listener.lsrk	15	1	or	and	refused	4	if id==69 or id==46 or id==45: return 4
-listener.lsrk	15	1	id==69 or id==46 or id==45	true	refused	3	if id==69 or id==46 or id==45: return 4
-listener.lsrk	15	1	id==69 or id==46 or id==45	false	refused	2	if id==69 or id==46 or id==45: return 4
+listener.lsrk	13	1	id==20	true	refused	1	if id==20: return 8
+listener.lsrk	15	1	==	!=	refused	2	if id==69 or id==46 or id==45: return 4
+listener.lsrk	15	1	or	and	refused	2	if id==69 or id==46 or id==45: return 4
+listener.lsrk	15	1	id==69 or id==46 or id==45	true	refused	2	if id==69 or id==46 or id==45: return 4
+listener.lsrk	15	1	id==69 or id==46 or id==45	false	refused	3	if id==69 or id==46 or id==45: return 4
 listener.lsrk	16	1	==	!=	refused	2	if id==33: return 64
 listener.lsrk	17	1	id==21	false	refused	2	if id==21: return 128
-listener.lsrk	26	1	or	and	refused	4	return c==32 or c==9 or c==10 or c==12 or c==13
-listener.lsrk	26	1	==	!=	refused	3	return c==32 or c==9 or c==10 or c==12 or c==13
-listener.lsrk	26	1	==	!=	refused	4	return c==32 or c==9 or c==10 or c==12 or c==13
+listener.lsrk	26	1	or	and	refused	2	return c==32 or c==9 or c==10 or c==12 or c==13
+listener.lsrk	26	1	==	!=	refused	2	return c==32 or c==9 or c==10 or c==12 or c==13
+listener.lsrk	26	1	==	!=	refused	1	return c==32 or c==9 or c==10 or c==12 or c==13
 listener.lsrk	26	1	or	and	refused	2	return c==32 or c==9 or c==10 or c==12 or c==13
 listener.lsrk	32	1	start<s.len	false	refused	2	while start<s.len:
-listener.lsrk	33	1	dev_space(s[start])	true	refused	3	if dev_space(s[start]):
-listener.lsrk	37	1	end<s.len and not dev_space(s[end])	false	refused	9	while end<s.len and not dev_space(s[end]):
-listener.lsrk	37	1	and	or	refused	3	while end<s.len and not dev_space(s[end]):
-listener.lsrk	40	1	and	or	refused	3	if role==64 and base_ascii_eq(a: word,b: b"dialog"): return true
+listener.lsrk	33	1	dev_space(s[start])	true	refused	2	if dev_space(s[start]):
+listener.lsrk	37	1	end<s.len and not dev_space(s[end])	false	refused	10	while end<s.len and not dev_space(s[end]):
+listener.lsrk	37	1	and	or	refused	2	while end<s.len and not dev_space(s[end]):
+listener.lsrk	40	1	and	or	refused	2	if role==64 and base_ascii_eq(a: word,b: b"dialog"): return true
 listener.lsrk	40	1	role==64 and base_ascii_eq(a: word,b: b"dialog")	false	refused	2	if role==64 and base_ascii_eq(a: word,b: b"dialog"): return true
 listener.lsrk	41	1	==	!=	refused	2	if role==128 and base_ascii_eq(a: word,b: b"alertdialog"): return true
-listener.lsrk	41	1	role==128 and base_ascii_eq(a: word,b: b"alertdialog")	false	refused	3	if role==128 and base_ascii_eq(a: word,b: b"alertdialog"): return true
-listener.lsrk	50	1	!=	==	refused	3	if wanted[0]!=issued[0] or wanted[1]!=issued[1] or wanted[4]!=issued[4]: return previous
-listener.lsrk	50	1	!=	==	refused	3	if wanted[0]!=issued[0] or wanted[1]!=issued[1] or wanted[4]!=issued[4]: return previous
-listener.lsrk	50	1	!=	==	refused	3	if wanted[0]!=issued[0] or wanted[1]!=issued[1] or wanted[4]!=issued[4]: return previous
-listener.lsrk	50	1	or	and	refused	3	if wanted[0]!=issued[0] or wanted[1]!=issued[1] or wanted[4]!=issued[4]: return previous
+listener.lsrk	41	1	role==128 and base_ascii_eq(a: word,b: b"alertdialog")	false	refused	2	if role==128 and base_ascii_eq(a: word,b: b"alertdialog"): return true
+listener.lsrk	50	1	!=	==	refused	2	if wanted[0]!=issued[0] or wanted[1]!=issued[1] or wanted[4]!=issued[4]: return previous
+listener.lsrk	50	1	!=	==	refused	2	if wanted[0]!=issued[0] or wanted[1]!=issued[1] or wanted[4]!=issued[4]: return previous
+listener.lsrk	50	1	!=	==	refused	2	if wanted[0]!=issued[0] or wanted[1]!=issued[1] or wanted[4]!=issued[4]: return previous
+listener.lsrk	50	1	or	and	refused	2	if wanted[0]!=issued[0] or wanted[1]!=issued[1] or wanted[4]!=issued[4]: return previous
 listener.lsrk	51	1	and	or	refused	2	if wanted[2]==issued[2] and wanted[3]==issued[3]: return 2
 listener.lsrk	51	1	==	!=	refused	2	if wanted[2]==issued[2] and wanted[3]==issued[3]: return 2
-listener.lsrk	52	1	wanted[3]==0	false	refused	7	if wanted[3]==0: return 1
-listener.lsrk	57	1	not legacy	false	refused	3	if not legacy: return 0
+listener.lsrk	52	1	wanted[3]==0	false	refused	2	if wanted[3]==0: return 1
+listener.lsrk	57	1	not legacy	false	refused	2	if not legacy: return 0
 listener.lsrk	57	1	not legacy	true	refused	2	if not legacy: return 0
 listener.lsrk	59	1	(scan>>32)!=0	false	refused	2	if (scan>>32)!=0: return visits
 listener.lsrk	67	1	commit	true	refused	2	if commit: return 2
-listener.lsrk	75	1	not ok	false	refused	5	if not ok: return 0
+listener.lsrk	75	1	not ok	false	refused	2	if not ok: return 0
 listener.lsrk	76	1	done==0 and publication	false	refused	2	if done==0 and publication: return 1
-listener.lsrk	78	1	done==1 or done==2	false	refused	4	if done==1 or done==2: return 3
-listener.lsrk	78	1	==	!=	refused	3	if done==1 or done==2: return 3
-listener.lsrk	79	1	==	!=	refused	2	if done==3: return 4
-listener.lsrk	79	1	done==3	false	refused	2	if done==3: return 4
-listener.lsrk	85	1	not	(removed)	refused	3	if not present or not decoded: return 0
+listener.lsrk	78	1	done==1 or done==2	false	refused	1	if done==1 or done==2: return 3
+listener.lsrk	78	1	==	!=	refused	2	if done==1 or done==2: return 3
+listener.lsrk	79	1	==	!=	refused	1	if done==3: return 4
+listener.lsrk	79	1	done==3	false	refused	5	if done==3: return 4
+listener.lsrk	85	1	not	(removed)	refused	2	if not present or not decoded: return 0
 listener.lsrk	85	1	not present or not decoded	true	refused	2	if not present or not decoded: return 0
-listener.lsrk	85	1	not present or not decoded	false	refused	2	if not present or not decoded: return 0
-listener.lsrk	85	1	not	(removed)	refused	4	if not present or not decoded: return 0
+listener.lsrk	85	1	not present or not decoded	false	refused	1	if not present or not decoded: return 0
+listener.lsrk	85	1	not	(removed)	refused	1	if not present or not decoded: return 0

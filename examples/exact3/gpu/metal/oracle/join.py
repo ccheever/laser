@@ -32,6 +32,9 @@ def run_groups(work, run):
         shutil.rmtree(root)
     shutil.copytree(".", root, ignore=shutil.ignore_patterns(".git", "__pycache__", "target"))
     result = {}
+    failures = {}
+    incomplete = work/"failed-groups.json"
+    incomplete.unlink(missing_ok=True)
     for row, folder in groups():
         key = folder.name
         if key == "reports":
@@ -46,7 +49,27 @@ def run_groups(work, run):
         env.pop("GM_WORK", None)
         print(f"Checking Metal group {key}", flush=True)
         dest = root / key
-        run(["bash", "./check.sh"], key+"-check.log", cwd=dest, env=env)
+        # Resources publishes into its Cargo scratch directory. Do not let
+        # either a previous run or a tracked report stand in for that output.
+        evidence = dest / "evidence.json"
+        if key == "resources":
+            env["GM_BASE_SNAPSHOTS"] = str(Path("../../base/snapshot").resolve())
+            resource_report = target / "metal_resources/evidence.json"
+            resource_report.unlink(missing_ok=True)
+            evidence.unlink(missing_ok=True)
+        try:
+            run(["bash", "./check.sh"], key+"-check.log", cwd=dest, env=env)
+        except SystemExit as error:
+            # The subprocess runner has saved the failure. Continue checking
+            # independent groups and never read the failed group's old evidence.
+            failures[key] = str(error)
+            print(f"{key} failed, see {key}-check.log", flush=True)
+            continue
+        if key == "resources":
+            if not resource_report.is_file():
+                failures[key] = "missing fresh metal_resources/evidence.json"
+                continue
+            shutil.copyfile(resource_report, evidence)
         entry = {"exit":0}
         if key=="native" or (folder/"oracle/spec.py").exists():
             native = json.loads((dest/"evidence.json").read_text())
@@ -55,10 +78,20 @@ def run_groups(work, run):
             result2 = native["rung2"]
             print(f"{key} passed {result2['passed']} tests on {len(result2['arms'])} builds "
                   f"against {sum(result2['vectors'].values())} observations", flush=True)
-        evidence = dest / "evidence.json"
         if evidence.is_file():
             entry["evidence_sha256"] = hashlib.sha256(evidence.read_bytes()).hexdigest()
+            published = folder / "evidence.json"
+            if published.is_file():
+                entry["published_evidence_sha256"] = hashlib.sha256(published.read_bytes()).hexdigest()
         result[key] = entry
+    if failures:
+        # Preserve the ordinary nonzero status and the previous successful
+        # evidence. Still exercise the real joined graph on this exact tree.
+        diagnostic = dict(failures=failures, passed=result)
+        incomplete.write_text(json.dumps(diagnostic, indent=2)+"\n")
+        diagnostic["joined"] = joined(work, run, True)
+        incomplete.write_text(json.dumps(diagnostic, indent=2)+"\n")
+        raise SystemExit("Metal group checks failed: "+", ".join(failures))
     return result
 
 
@@ -69,16 +102,20 @@ def three_arm(laser, path, run, name):
     return dict(tests=result["passed"], arms=result["arms"])
 
 
-def check_exports(bindings, symbols):
+def required_exports(bindings):
     # Check the actual linked archive too. A generated declaration alone
     # cannot detect a stale cached object that lacks the exported entry.
     required = set()
     for path in bindings.glob("*.rs"):
         required.update(re.findall(r"\bpub fn (laser_\w+)\(", path.read_text()))
-    definitions = Counter(re.findall(r"\bT _?(laser_\w+)\b", symbols))
+    return required
+
+
+def check_exports(required, names, artifact):
+    definitions = Counter(names)
     invalid = sorted(k for k in required if definitions[k]!=1)
     if not required or invalid:
-        raise RuntimeError(f"Missing or duplicate archive definitions: {invalid}")
+        raise RuntimeError(f"Missing or duplicate {artifact} definitions: {invalid}")
     return len(required)
 
 
@@ -96,11 +133,14 @@ def joined(work, run, test):
     run([laser, "build", path/"schema_test.lsrk", "--release", "--lean",
          "--static-lib", path/"libschema.a"], "schema-lean.log")
     shutil.copyfile("vendor/base/007/libm/integral.lsrk", path/"integral.lsrk")
-    shutil.copyfile("vendor/base/007/digest.lsrk", path/"digest.lsrk")
+    import archive_digest
+    archive_digest.stage(".",path)
     expected, imports, calls, order = [], [], [], []
     for source in sorted(Path("shared").glob("gm_*.lsrk")):
         shutil.copyfile(source, path/source.name)
         expected.append(source.stem)
+    for source in Path("vendor/device/shared").glob("*.lsrk"):
+        shutil.copyfile(source, path/source.name)
     for source in ("rows.lsrk","arena_ops.lsrk"):
         shutil.copyfile(Path("shared",source),path/source)
     shutil.copyfile("shared/entry.lsrk", path/"gm_shared_link.lsrk")
@@ -134,34 +174,51 @@ def joined(work, run, test):
     entry.write_text("\n".join(imports + ["", "pub fn test_gm_landed() -> bool:",
                       "\tfacets fuel"] + calls + ["\treturn true", ""]))
     target = path / "abi"
+    # Build into the freshly staged graph. Previous successful outputs in
+    # the shared target directory cannot satisfy this invocation.
+    archive = path / "libgm_joined.a"
+    wasm = path / "metal_joined.wasm"
     output = run([laser, "build", entry, "--release", "--lean", "--emit-abi", target,
-                  "--static-lib", work/"libgm_joined.a"], "joined-lean.log")
+                  "--static-lib", archive], "joined-lean.log")
     approved, total = map(int, re.search(r"LEAN (\d+)/(\d+)", output).groups())
     missing = [m for m in expected if not (target/(m+".rs")).is_file()]
     if missing:
         raise RuntimeError("Unreachable production modules: "+", ".join(missing))
-    symbols = run(["nm", "-g", work/"libgm_joined.a"], "joined-nm.log")
-    exports = check_exports(target, symbols)
+    if not archive.is_file():
+        raise RuntimeError("Joined native build produced no archive")
+    symbols = run(["nm", "-g", archive], "joined-nm.log")
+    required = required_exports(target)
+    exports = check_exports(required, re.findall(r"\bT _?(laser_\w+)\b", symbols), "archive")
+    result = dict(order=order, modules=expected, exports=exports, approved=approved, residual=total-approved, schema=info)
+    built = run([laser, "build", entry, "--target=wasm32", "--release", "--lean", "-o", wasm],
+                "joined-wasm-build.log")
+    good, sites = map(int, re.search(r"LEAN (\d+)/(\d+)", built).groups())
+    if not wasm.is_file():
+        raise RuntimeError("Joined wasm32 build produced no module")
+    functions = json.loads(run(["node", "oracle/wasm_exports.mjs", wasm], "joined-wasm-exports.log"))
+    wasm_exports = check_exports(required, functions, "wasm32")
+    result["wasm32"] = dict(approved=good, residual=sites-good, size=wasm.stat().st_size, exports=wasm_exports)
+    archive.replace(work / archive.name)
+    wasm = wasm.replace(work / wasm.name)
     # Use only bindings emitted by this graph for the native overlay.
     if (work/"abi").exists():
         shutil.rmtree(work/"abi")
     shutil.copytree(target, work/"abi")
-    result = dict(order=order, modules=expected, exports=exports, approved=approved, residual=total-approved, schema=info)
-    wasm = work / "metal_joined.wasm"
-    built = run([laser, "build", entry, "--target=wasm32", "--release", "--lean", "-o", wasm],
-                "joined-wasm-build.log")
-    good, sites = map(int, re.search(r"LEAN (\d+)/(\d+)", built).groups())
-    result["wasm32"] = dict(approved=good, residual=sites-good, size=wasm.stat().st_size)
     if test:
         import importlib.util
         spec = importlib.util.spec_from_file_location("metal_shared_tests", "shared/suite.py")
         suite = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(suite)
         result["shared"] = suite.verify(path,run)
+        from blits import verify_sweep
+        result["shared"]["copy_sweep_refused"] = verify_sweep()
+        from presentations import verify
+        result["history"] = verify(work, run)
         result["wasm32"].update(json.loads(run(["node", "oracle/portable.mjs", wasm], "joined-wasm.log")))
         result["wasm32"]["counter_requests"] = json.loads(
             run(["node", "oracle/requests.mjs", wasm], "requests-wasm.log"))
         result.update(three_arm(laser, entry, run, "joined-test"))
         assert result["tests"] > 0
-    print(f"Joined {len(expected)} modules from {order} with {info['records']} shared records", flush=True)
+    print(f"Joined {len(expected)} modules from {order} with {info['records']} shared records, "
+          f"{exports} ABI exports on both targets, Lean native {approved}/{total}, wasm32 {good}/{sites}", flush=True)
     return result

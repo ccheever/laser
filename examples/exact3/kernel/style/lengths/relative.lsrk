@@ -1,3 +1,7 @@
+from "types.lsrk" import KsRelativeEntry, KsLineHeight, KsStyleValue
+from "records.lsrk" import KsPreparedLength, KsComparisonPool
+from "api.lsrk" import ks_relative_unit_px, ks_comparison_insert, ks_calc_expression_lookup, ks_calc_parsed_dimension, ks_style_value_new, ks_style_value_store, ks_style_value_read, ks_style_props_pixels
+
 fn ks_len_trim(s: Slice[u8]) -> ScSpan:
 	var a: u32=0
 	while a<s.len and ks_space(s[a]): a+=1
@@ -149,3 +153,70 @@ fn ks_len_route(id: u32,text: Slice[u8],attempted: bool) -> u32:
 	if c==120: return 3
 	if c==46 or sc_digit(c): return 4
 	return 0
+
+// Initial layout samples the default environment only for dependent
+// units. Pixel literals from a font expression use the calc narrowing
+// rule before the nonnegative clamp. All other expressions are held.
+@export_abi
+fn ks_len_initial(tag,index: u32,n,sample: f32) -> f32:
+	let bits=ks_relative_unit_px(tag:,id: index,root: 0x41800000,reference: 0x41800000,device: 0x3f800000,sample: f32_to_bits(sample),n: f32_to_bits(n))
+	return f32_from_bits(bits)
+
+@export_abi
+fn ks_len_font(literal: bool,number: f64) -> u32:
+	if not literal: return SC_NONE
+	let bits=ks_style_calc_narrow(f64_to_bits(number))
+	if (bits>>31)!=0: return 0
+	return bits
+
+// After a relative lookup, retain it or issue the fallback indicated
+// by the last character. The unitless case needs no relative read.
+@export_abi
+fn ks_len_finish(route: u32,found: bool) -> u32:
+	if found: return 1
+	if route==2 or route==3: return route
+	return 0
+
+// A comparison identity belongs to its interner. Each prepared value
+// lends its own pool until publication. Reject duplicate keys that name
+// different data. An all-ones result retains a non-literal expression.
+@export_abi
+fn ks_len_register(key: u64,tree: Slice[u64],edit state: Slice[u32],edit data: Slice[u64]) -> u64:
+	facets fuel
+	if state.len<2 or state[0]>data.len: return 0
+	var pool=KsComparisonPool(used: state[0],count: state[1])
+	let need=ks_comparison_insert(edit pool:,edit data:,key:,tree:)
+	if need==0 or need>as_u64(data.len): return 0
+	let view=ks_calc_expression_lookup(pool:,data:,key:)
+	if view.key!=key or view.words!=tree.len: return 0
+	state[0]=pool.used
+	state[1]=pool.count
+	let held=data.tail(view.first).take(view.words)
+	let d=ks_calc_parsed_dimension(held)
+	let literal=d.tag==2 and view.words==2 and held[0]==512
+	return 0x100000000|as_u64(ks_len_font(literal:,number: f64_from_bits(held[1])))
+
+// Publish the provisional StyleValue independently from the authored
+// unit. A text result points at the start of the caller's byte arena.
+@export_abi
+fn ks_len_prepared(row,tag,index: u32,n,sample: f32,edit values: Slice[u64],edit text: Slice[u8]) -> u64:
+	if row>=256 or tag>7 or values.len<3: return ~as_u64(0)
+	let px=ks_len_initial(tag:,index:,n:,sample:)
+	let count=ks_style_props_pixels(id: row,bits: f32_to_bits(px),edit dst: text)
+	if count>as_u64(text.len): return count
+	let pair=KsPreparedLength(relative: 0,value: 0)
+	var v=ks_style_value_new()
+	if count==0:
+		v.tag=0
+		v.bits=f64_to_bits(f32_to_f64(px))
+	else:
+		v.tag=1
+		v.text=0
+	if not ks_style_value_store(edit data: values,at: pair.value,value: v): return ~as_u64(0)
+	return (as_u64(pair.relative)<<32)|count
+
+@export_abi
+fn ks_len_height(id,column: u32,root: f32) -> KsLineHeight:
+	var v: FixedArray[f32,1]=fixed_new()
+	if not ks_len_leading(id:,column:,root:,edit dst: v.as_mut_slice()): return KsLineHeight(tag: 0,valueBits: 0)
+	return KsLineHeight(tag: 1,valueBits: f32_to_bits(v[0]))

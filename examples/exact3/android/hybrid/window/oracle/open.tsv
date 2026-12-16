@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+window/open.lsrk	23	1	and	or	refused	5	return r.session==c.session and r.generation==c.generation and r.ticket==c.ticket and r.op==c.op
+window/open.lsrk	23	1	and	or	refused	3	return r.session==c.session and r.generation==c.generation and r.ticket==c.ticket and r.op==c.op
+window/open.lsrk	23	1	and	or	refused	2	return r.session==c.session and r.generation==c.generation and r.ticket==c.ticket and r.op==c.op
+window/open.lsrk	27	1	s.len<8 or x.len<4	false	refused	5	if s.len<8 or x.len<4: return 0
+window/open.lsrk	27	1	<	<=	refused	3	if s.len<8 or x.len<4: return 0
+window/open.lsrk	29	1	hook==0 or s[3]!=0	false	refused	4	if hook==0 or s[3]!=0: return 0
+window/open.lsrk	29	1	==	!=	refused	3	if hook==0 or s[3]!=0: return 0
+window/open.lsrk	29	1	or	and	refused	5	if hook==0 or s[3]!=0: return 0
+window/open.lsrk	29	1	hook==0 or s[3]!=0	true	refused	4	if hook==0 or s[3]!=0: return 0
+window/open.lsrk	42	1	==	!=	refused	6	if accepted==0: return AH_WN_RELEASE
+window/open.lsrk	47	1	(flags&4)!=0	false	refused	4	if (flags&4)!=0: return AH_WN_KEPT
+window/open.lsrk	52	1	op==AH_WN_RELEASE	true	refused	5	if op==AH_WN_RELEASE: return AH_WN_FAILED
+window/open.lsrk	54	1	==	!=	refused	3	let next=ah_app_reply(op:,ok:c.status==0)
+window/open.lsrk	55	1	==	!=	refused	5	if next==0: return AH_WN_FAILED
+window/open.lsrk	57	1	(s[5]&7)==1	false	refused	4	if (s[5]&7)==1: return ah_wn_installed(edit s:,reply:1)
+window/open.lsrk	59	1	c.status==5	true	refused	5	if c.status==5: return AH_WN_RELEASE
+window/open.lsrk	59	1	c.status==5	false	refused	6	if c.status==5: return AH_WN_RELEASE
+window/open.lsrk	64	1	op==AH_WN_RESTORE	false	refused	4	if op==AH_WN_RESTORE: return AH_WN_TRANSFER
+window/open.lsrk	66	1	==	!=	refused	5	if op==AH_WN_CARRIER:
+window/open.lsrk	67	1	(r.flags&2)!=0	false	refused	4	if (r.flags&2)!=0: return AH_WN_INSETS
+window/open.lsrk	69	1	op==AH_WN_OPEN or op==AH_WN_KEPT	false	refused	4	if op==AH_WN_OPEN or op==AH_WN_KEPT:
+window/open.lsrk	69	1	op==AH_WN_OPEN or op==AH_WN_KEPT	true	refused	6	if op==AH_WN_OPEN or op==AH_WN_KEPT:
+window/open.lsrk	70	1	(r.flags&8)!=0	false	refused	5	if (r.flags&8)!=0: return AH_WN_RESTORE
+window/open.lsrk	70	1	!=	==	refused	6	if (r.flags&8)!=0: return AH_WN_RESTORE
+window/open.lsrk	72	1	op==AH_WN_TRANSFER	true	refused	5	if op==AH_WN_TRANSFER: return AH_WN_PUMP
+window/open.lsrk	72	1	==	!=	refused	3	if op==AH_WN_TRANSFER: return AH_WN_PUMP
+window/open.lsrk	79	1	or	and	refused	4	if s.len<8 or op<AH_WN_BOOT or op>AH_WN_RELEASE: return 0
+window/open.lsrk	79	1	>	>=	refused	6	if s.len<8 or op<AH_WN_BOOT or op>AH_WN_RELEASE: return 0
+window/open.lsrk	79	1	<	<=	refused	4	if s.len<8 or op<AH_WN_BOOT or op>AH_WN_RELEASE: return 0
+window/open.lsrk	79	1	s.len<8 or op<AH_WN_BOOT or op>AH_WN_RELEASE	true	refused	3	if s.len<8 or op<AH_WN_BOOT or op>AH_WN_RELEASE: return 0
+window/open.lsrk	79	1	or	and	refused	4	if s.len<8 or op<AH_WN_BOOT or op>AH_WN_RELEASE: return 0
+window/open.lsrk	82	1	not	(removed)	refused	3	if not ah_wn_matches(r:,c:): return 0
+window/open.lsrk	84	1	==	!=	refused	3	if next==AH_WN_RELEASE or (op==AH_WN_BOOT and next==AH_WN_FAILED):
+window/open.lsrk	84	1	next==AH_WN_RELEASE or (op==AH_WN_BOOT and next==AH_WN_FAILED)	true	refused	6	if next==AH_WN_RELEASE or (op==AH_WN_BOOT and next==AH_WN_FAILED):
+window/open.lsrk	86	1	==	!=	refused	4	if status==5: s[7]=5
+window/open.lsrk	93	1	s.len<8	true	refused	4	if s.len<8: return AhProgress(status:1,done:0,remaining:0,needed_bytes:64)
+window/open.lsrk	95	1	s[3]==14	false	refused	8	if s[3]==14: status=0
+window/open.lsrk	95	1	==	!=	refused	6	if s[3]==14: status=0
+window/open.lsrk	96	1	s[3]==15	false	refused	3	if s[3]==15: status=as_u32(s[7])
+window/open.lsrk	96	1	==	!=	refused	3	if s[3]==15: status=as_u32(s[7])

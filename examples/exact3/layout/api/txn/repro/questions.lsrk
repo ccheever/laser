@@ -1,0 +1,14 @@
+// A named root needs exactly one layout question. An unnamed node
+// can have several, but no question means there is nothing to replay.
+pub fn test_la_txn_question_count() -> bool:
+	facets fuel
+	let key=LaNodeKey(index: 1, generation: 2)
+	for n in 0..<3:
+		let root=la_layout_job_txn_revalidate_roots(key:, root: true, questions: n, inside: false)
+		let child=la_layout_job_txn_revalidate_roots(key:, root: false, questions: n, inside: false)
+		var named=LA_TXN_ESCALATE
+		var other=LA_TXN_ASK
+		if n==1: named=LA_TXN_ASK
+		if n==0: other=LA_TXN_ESCALATE
+		if root.action!=named or child.action!=other: return false
+	return true

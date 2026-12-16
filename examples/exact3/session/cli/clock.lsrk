@@ -1,0 +1,28 @@
+from "number.lsrk" import base_integer
+from "text.lsrk" import base_validate
+
+// -1 requests the next deadline. -2 means conflicting arguments.
+// Every nonnegative result has an exact binary64 representation.
+@export_abi
+pub fn ses_cli_clock(word: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(word)!=as_u64(word.len): return -3
+	if word.len==6 and word.eq_at(0,b"settle"): return -1
+	if word.len==0 or word[0]!=43: return -2
+	var value: FixedArray[u64,1]=fixed_new()
+	if base_integer(s: word.tail(1),is_signed: false,edit dst: value.as_mut_slice())!=0: return -2
+	if value[0]>9007199254740991: return -2
+	return as_i64(value[0])
+
+// 0 other cause, 1 firing, 2 settle, 3 seek. Verdict and cause
+// are independent. Even a refused firing establishes a new time.
+@export_abi
+pub fn ses_cli_clock_time(cause, accepted: Slice[u8], ms: Slice[u64], edit result: Slice[u64]) -> bool:
+	if cause.len!=ms.len or accepted.len!=ms.len or result.len!=1: return false
+	var now: f64=0.0
+	for i in 0..<cause.len:
+		if cause[i]>3 or accepted[i]>1: return false
+		if cause[i]==1: now=f64_from_bits(ms[i])
+		else if cause[i]==3 and accepted[i]==1: now=now+f64_from_bits(ms[i])
+	result[0]=f64_to_bits(now)
+	return true

@@ -38,3 +38,30 @@ pub fn cl_controls_media_accept(token: Slice[u8]) -> bool:
   for i in 6..<token.len:
     if token[i]!=42 and not cl_controls_type_char(token[i]): return false
   return true
+
+// A token can span several UTF-8 loans. Keep the untrimmed and last
+// significant byte counts across loans. Emit at most one token per call.
+// state[2] is the number of bytes to append, state[3] the publication flag.
+@export_abi
+pub fn cl_controls_accept_part(list: Slice[u8], final_part: bool, edit dst: Slice[u8], edit state: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  if state.len<4 or list.len==0 or list.len==CL_NONE: return CL_NONE
+  var i: u32=0
+  while i<list.len and list[i]!=44:
+    i+=1
+  let piece=list.take(i)
+  if not cl_text(piece): return CL_NONE
+  let trim=cl_tags_trim(piece)
+  var start: u32=0
+  if state[0]==0: start=as_u32(trim>>32)
+  let end=as_u32(trim)
+  if i-start>dst.len or state[0]>0xffffffffffffffff-as_u64(i-start): return CL_NONE
+  for j in start..<i:
+    dst[j-start]=cl_style_lower(piece[j])
+  if end>as_u32(trim>>32): state[1]=state[0]+as_u64(end-start)
+  state[0]+=as_u64(i-start)
+  state[2]=as_u64(i-start)
+  state[3]=0
+  if i<list.len or final_part: state[3]=1
+  if i<list.len: return i+1
+  return i

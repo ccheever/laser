@@ -19,6 +19,12 @@ The group target now sits directly below the resolved Cargo root.
 The original diagnostic came from close_tests.rs at 82 and the
 host-engine reader_sequences_tests.rs at 29. No test was filtered.
 
+The [18-group comparison](oracle/history/commands-merge.json) exposed
+the same limit when TMPDIR contained a literal `target/..`. Resolving
+the directory before creating the socket allowed all 290 library cases
+to finish or report their ignored status. The linked and stock runs
+still fail the same two compiled-argument cases and the Notes count.
+
 ### Session and verifier failures at the pin
 
 The K run has exactly the same top-level failures as the control.
@@ -42,15 +48,15 @@ The case names and captured output are in checks/evidence.json.
 
 ### Remaining owners
 
-The coordinator staffs the 17 open groups in GROUPS.tsv. At aa4e82d684
+The coordinator staffs the 17 open groups in GROUPS.tsv. At 9103dc16d5
 archive retains public projections, file operations and buffer loans
 in Rust. Waits needs the contract frontend and a dedicated
 iOS simulator. The isolated carriers answer timeout on both
 control and linked runs is in carriers/oracle/pipe-initial.txt. The case
 passed subsequently in both complete Linux session runs. The combined library also includes selection,
 history, resident, host_edits, hosting, origin, driver and inspect.
-Launch has published its inventory. The six command files have
-no published directory in this checkout. The launch group owns
+Launch has published startup, process and queue operations. The commands writer published all six coverage rows, with
+partial cli.rs dispatch and three support files awaiting full replay. The launch group owns
 session/src/lib.rs, including digest. The sources group still uses
 ses_src_digest for that operation pending publication.
 Transport still needs a live caller for the shared paged client log and
@@ -58,7 +64,7 @@ canonicalization operation. The group adapter also converts typed
 engine and session API payloads in Rust. In archive the remaining
 projection needs Requested and CapabilityInfo loans that outlive the
 store lock. All three archive interfaces have live K callers.
-The lead retains editing. Checks, sources and jobs are ready for handoff. The 18 requests
+Editing is complete at rung 2. The coordinator has staffed the commands group. The 18 requests
 in [NEEDS.md](NEEDS.md) give the exact paths, operations and counts by
 external owner. [SEAMS.tsv](SEAMS.tsv) tracks the session-owned types.
 A local interface alone cannot complete a file that still calls its
@@ -96,14 +102,57 @@ slot domains, test-ID disambiguation, compiler input repair, proof
 requests, public candidate coordinates, overlay ordering, mapped
 site exclusions, compiled literal admission, static test IDs, style
 lookup and ordinary property cuts now run in K. The adapter still
-relies on the Contract parser, executing a selected removal, structural
-equality, metric lookup and dynamic style writes, compilation and live source graph operations. All 30 cases in
+relies on the Contract parser, executing a selected removal, source
+span traversal, metric lookup and dynamic style writes, compilation and live source graph operations. All 30 cases in
 edit_tests.rs reached K in the linked replay. The full crate and
 dependent still need integration. The borrowed ABI limits a single image or
 projection to u32::MAX elements. The host cannot split a larger image
 across calls without retaining offsets and syntax leases across pages.
 
 ## Friction
+
+### Combined replay with repeated private helpers
+
+At compiler 3214567e, `laser build --static-lib` accepted the joined
+module with private inlined base helpers and independent imports from
+the text and radix providers. In `laser test`, ld.lld reported duplicate
+laser_base_char_case, laser_base_nibble and related symbols at the
+native O3 link. [The failing output](oracle/history/commands-merge.json)
+lists both object files. I qualified repeated helpers and their local
+calls only in the scratch replay. I would like an unexported
+`fn base_nibble` to keep module scope at the native test link as well.
+
+This three-file example produces `ld.lld: error: duplicate symbol:
+laser_increment` with `$LASER test duplicate.lsrk --json`. Giving the
+local function and its call a unique name passes all three arms.
+
+In `helper.lsrk`
+
+```text
+@export_abi
+pub fn increment(n: u32) -> u32:
+	return n+1
+```
+
+In `reader.lsrk`
+
+```text
+from "helper.lsrk" import increment
+pub fn read(n: u32) -> u32:
+	return increment(n:)
+```
+
+In `duplicate.lsrk`
+
+```text
+from "reader.lsrk" import read
+fn increment(n: u32) -> u32:
+	return n+1
+pub fn test_increment() -> bool:
+	return read(n: 4)==increment(n: 4)
+```
+
+### Earlier compiler issues
 
 * The shared registry constructor originally required generation!=0
   with generation typed u64. Importing it in a separate consumer
@@ -462,3 +511,52 @@ a new loan from the editing tests into selected.lsrk. The test
 assembler now includes that provider beside the other arena users.
 The library keeps the separate published provider. I would like
 to pass the same stack size on the multi-module test graph.
+
+### Missing graph request progress
+
+The 1,235-vector omission check timed out after 60 seconds when
+ses_edit_open was skipped. The untouched request still said start.
+The adapter now checks for an unchanged operation and slot after
+each successful return. A short loan can retry with the same reply.
+
+The seed cache fixture initially reported FileNotFoundError for
+oracle/restore.lsrk. The miniature tree now includes that replay file.
+Fresh rejection, reuse and invalidation on every input passed.
+
+### Provider changes at 9103dc16d5
+
+The first join stopped at the test_steps.lsrk vendor assertion.
+The lead stages the new Contract reader into its own checks copy.
+The changed Forma packet and declarations require the wide error
+writer. The first verification lacked forma_edit_keep and the
+second lacked FORMA_EDIT_DECLARED and FORMA_EDIT_NO_DECLARATION.
+The refreshed provider closure now verifies with Lean in scratch.
+
+The first 17-group trial reported "shared type `CliRange` conflicts
+with a declaration in suite.lsrk". Both consumers have identical
+Contract records. The assembler now checks the bytes and keeps the
+copy already in the root. The next trial reported LSR0109 on index
+versus point for ses_host_argument and LSR0106 on six versus two
+parameters for ses_under_root. The origin scan now uses the current
+transport component reader. Hosting still needs private saved splice
+metadata. The joined code reads its public checkpoint handle separately.
+
+* The malformed publication test kept a zero-length slice of head
+  across a write to head. LSR1003 correctly rejected the live shared
+  loan. Taking the empty slice at each call ends the borrow before the
+  next write. A prior seed also exposed a missing assertion on the
+  diagnostic column. REPORT.md records the failure and the new
+  independently targeted column checks.
+
+### Driver hits and the archive replay
+
+The 17-group library passed the production build on native64 and
+wasm32. Adding the driver tests to the archive replay exposed the
+same limit with ses_hit_append and ses_hit_next imported from
+hits.lsrk. The compiler refused the wasm32 test build with
+`Wasm arena loans between modules exclude custom shims and linker arguments`.
+The replay stages the unchanged bodies locally. The library keeps the
+imports. oracle/test_combined.py exercises an append and read on the
+archive stack and checks that the original module remains unchanged.
+A configurable wasm32 test stack with arena imports would remove
+this extra assembly step.

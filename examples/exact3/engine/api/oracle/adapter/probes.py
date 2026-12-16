@@ -15,14 +15,21 @@ required=set()
 def check(example, expected, methods, mode=None, stdin=b''):
     names={'ea_'+name for name in methods.split()}
     required.update(names)
-    def run(skip):
-        env=dict(os.environ,EA_TRACE='1',EA_SKIP_K=skip)
+    def run(skip="",poison=""):
+        env=dict(os.environ,EA_TRACE='1',EA_SKIP_K=skip,EA_POISON_K=poison)
         if mode: env[mode]='1'
         p=subprocess.run([examples/example],env=env,input=stdin,capture_output=True,timeout=90)
         log=p.stderr.decode().splitlines()
         returned={line.split()[-1] for line in log if line.startswith('returned from K ')}
         ok=p.returncode==0 and p.stdout==expected and returned==names
-        if skip:
+        if poison:
+            assert poison in returned and 'replaced answer from K '+poison in log,poison
+            # Deliberately ignore tracing when deciding if a post-call
+            # replacement was detected. The public result has to change.
+            if p.returncode==0 and p.stdout==expected:
+                raise AssertionError((mode or example,'public result ignored K answer',poison))
+            print('post-call replacement refused',mode or example,poison,flush=True)
+        elif skip:
             assert 'bypassed '+skip in log and skip not in returned and not ok,skip
         elif not ok:
             (s/(example+'.observed')).write_bytes(p.stdout)
@@ -30,6 +37,7 @@ def check(example, expected, methods, mode=None, stdin=b''):
         return p.returncode!=0 or p.stdout!=expected
     run('')
     changed=sum(run(k) for k in sorted(names))
+    for k in sorted(names): run(poison=k)
     print('checked',mode or example,len(names),'bypasses refused',changed,'changed output or status')
 
 check('ea_calls',pick(b'collection',b'collection_id',b'reason',b'origin'),

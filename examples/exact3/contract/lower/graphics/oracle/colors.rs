@@ -160,7 +160,7 @@ fn warnings() {
             });
             rows = vec![class.clone()];
         }
-        for flags in 0..9 {
+        for flags in 0..11 {
             let mut lowered = TextStyles::new();
             let mut button = super::element(
                 "button",
@@ -212,6 +212,42 @@ fn warnings() {
             }
             if flags == 8 {
                 nodes.push(image(11, icon("symbol:gear"), vec![attr(BASE, 6, true)]))
+            }
+            // Only an image is warned: a box with the same source and rows is not.
+            if flags == 9 {
+                nodes.push(Node::Element {
+                    tag: "box".into(),
+                    positional: vec![icon("symbol:gear")],
+                    attrs: rows.clone(),
+                    children: vec![],
+                    span: loc(13),
+                    instance: 0,
+                })
+            }
+            // Two buttons that differ only in their end column are two places:
+            // the first is the platform's own, the second is drawn.
+            if flags == 10 {
+                let pair = |end: u32| Node::Element {
+                    tag: "button".into(),
+                    positional: vec![],
+                    attrs: vec![],
+                    children: vec![image(14, icon("symbol:gear"), rows.clone())],
+                    span: Span::at(16, 1, end, 0),
+                    instance: 0,
+                };
+                nodes = vec![pair(2), pair(3)];
+                lowered = TextStyles::new();
+                for (end, native) in [(2, true), (3, false)] {
+                    lowered.insert(
+                        (Span::at(16, 1, end, 0), 0, "button".into()),
+                        Some(crate::warnings::TextStyle {
+                            native: Some(native),
+                            font: None,
+                            layout: vec![],
+                            parent_horizontal_flex: None,
+                        }),
+                    );
+                }
             }
             let mut g = Projection::default();
             g.inputs(&nodes, &file, &lowered);

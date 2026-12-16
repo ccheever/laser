@@ -20,11 +20,16 @@ fn main() {
     );
     let mut a = original::FaultStore::default();
     let mut b = candidate::FaultStore::default();
-    probe!(laser_gdur_inspect, format!("{a:?}"), format!("{b:?}"));
+
     probe!(
         laser_gdur_plan,
         a.put("a", b"x").is_ok(),
         b.put("a", b"x").is_ok()
+    );
+    probe!(
+        laser_gdur_inspect,
+        format!("{:?} {a:?}", original::FaultStore::default()),
+        format!("{:?} {b:?}", candidate::FaultStore::default())
     );
     probe!(laser_gdur_inspect, format!("{a:?}"), format!("{b:?}"));
     probe!(
@@ -37,8 +42,16 @@ fn main() {
         a.put_page("q", b"").is_ok(),
         b.put_page("q", b"").is_ok()
     );
-    probe!(laser_gdur_fetch, a.get("z").unwrap(), b.get("z").unwrap());
-    probe!(laser_gdur_fetch, a.names().unwrap(), b.names().unwrap());
+    probe!(
+        laser_gdur_fetch,
+        format!("{:?}", a.get("z")),
+        format!("{:?}", b.get("z"))
+    );
+    probe!(
+        laser_gdur_fetch,
+        format!("{:?}", a.names()),
+        format!("{:?}", b.names())
+    );
     probe!(laser_gdur_action, a.drop("q").is_ok(), b.drop("q").is_ok());
     probe!(
         laser_gdur_duplicate,

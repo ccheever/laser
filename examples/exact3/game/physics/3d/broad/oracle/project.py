@@ -1,7 +1,7 @@
 from pathlib import Path
 from importlib.util import module_from_spec,spec_from_file_location
 projections=("bodies","geometry","mesh","convex")
-extra=("probe_endpoint","update_bound","saved_refresh","saved_scan","select_rows","live_proxy","input_value","unchanged","wake_support","retain_support","repair_set","sort_holds","retire_proxy","install_proxy","collect_dirty","unchanged_ancestor","changed_joints","joint_owed","joint_known","joint_live","cold_candidate","cold_reset","neighbors","copy_ids","filter_ids","filter_holds","unchanged_target","expand","owner","family","add_child","drop_child","movers","incidence","slots","held","candidate","cold_bound","material","rolling")
+extra=("key_change","key_seek","key_get","classify_rows","accepted","prepare_proxy","probe_endpoint","update_bound","saved_refresh","saved_scan","select_rows","live_proxy","input_value","unchanged","wake_support","retain_support","repair_set","sort_holds","retire_proxy","install_proxy","collect_dirty","unchanged_ancestor","changed_joints","joint_owed","joint_known","joint_live","cold_candidate","cold_reset","neighbors","copy_ids","filter_ids","filter_holds","unchanged_target","expand","owner","family","add_child","drop_child","movers","incidence","slots","held","candidate","cold_bound","material","rolling")
 faults=("remove","update","query","overlapping","predict","resting_bound","endpoint_bound","allows")+extra
 def install(src,skip=False):
     spec=spec_from_file_location("bodies_project","bodies/oracle/project.py")
@@ -56,6 +56,15 @@ pub(super) fn probe_endpoint(proxy:&Proxy)->bool{
         let rolling=if rolling {{read::<RollingResistance>(w,e).arm}} else {{0.}};
         proxy_status({arm})?;
 """+s[end_rolling:]
+    geometry=src/"geometry/mod.rs"
+    geometry.write_text(geometry.read_text()+"\npub(super) fn publish_proxy_frame(g:&mut Geometry,f:kg::P3ConvexFrame){publish(g,f)}\n")
+    prepare=(adapter/"prepare.rs").read_text()
+    if skip:
+        at=prepare.index("{")+1
+        prepare=prepare[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("prepare_proxy"){return Ok((0.,parts.clone()));}'+prepare[at:]
+    begin=s.index("        let centre = vec3(body.mass.local_centre);",read)
+    end=s.index("        let mut proxy = Self",begin)
+    s=s[:begin]+"        let (core_reach,placed)=prepare_proxy(&mut body,&mut parts,root!=e,relative,c)?;\n"+s[end:]
     moves=s.index("        if let Some(target) = body",read)
     post=s.index("#[derive(Clone, Default)]",moves)
     s=s[:start]+proxy+s[record:functions]+s[read:moves]+"""
@@ -135,7 +144,7 @@ pub(super) fn probe_endpoint(proxy:&Proxy)->bool{
         family=family[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("family"){return Vec::new().into_iter();}'+family[at:]
         at=family.index("{",family.index("fn retain_movers"))+1
         family=family[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("movers"){return;}'+family[at:]
-    s=s[:s.index("    pub fn family(")]+family+s[s.index("    fn owner("):]
+    s=s[:s.index("    pub fn children(")]+family+s[s.index("    fn owner("):]
     s=s.replace("self.movers.retain(|i| old.binary_search(i).is_err());","self.retain_movers(old);")
     s=s.replace("self.children[p.body.id.index as usize].retain(|&k| k != id)","self.change_child(p.body.id.index,id,false)")
     a=s.index("                let r = root.index as usize;")
@@ -371,7 +380,41 @@ pub(super) fn probe_endpoint(proxy:&Proxy)->bool{
     s=s.replace("SavedPairs<ManifoldMeta3D>","SavedView").replace("SavedPairs::capture","SavedView::capture")+"\n"+saved
     assert "SavedPairs::capture" in step.read_text()
     step.write_text(step.read_text().replace("SavedPairs::capture","SavedView::capture"))
-    phase.write_text(s+endpoint)
+    revision=(adapter/"revision.rs").read_text()
+    if skip:
+        for name in ["classify_rows","accepted"]:
+            at=revision.index("{",revision.index("fn "+name+"("))+1
+            revision=revision[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("'+name+'"){return;}'+revision[at:]
+    a=s.index("        if !rebuild {",s.index("joint_update(&joints,&mut self.known"))
+    b=s.index("        self.target_only = targets;",a)
+    s=s[:a]+"        self.classify_rows(marks.revision(),false,old,&targets);\n"+s[b:]
+    a=s.index("    pub fn accepted(")
+    b=s.index("    /// A target-only write",a)
+    s=s[:a]+revision+s[b:]
+    keys=(adapter/"keys.rs").read_text()
+    if skip:
+        for label,method,result in [("key_change","change",""),("key_seek","lower_bound","None"),("key_get","get","None")]:
+            at=keys.index("{",keys.index("fn "+method+"("))+1
+            keys=keys[:at]+'if std::env::var("P3_FAULT").as_deref()==Ok("'+label+'"){return '+result+';}'+keys[at:]
+    assert s.count("exact_game_core::PagedMap<EntityKey, ()>")==1
+    s=s.replace("exact_game_core::PagedMap<EntityKey, ()>","ColliderKeys")
+    step.write_text(step.read_text().replace("let (&key, ()) = d.collider_keys.range(&low).next()?;", "let key = d.collider_keys.lower_bound(low)?;"))
+    children=(adapter/"families.rs").read_text()
+    if skip:
+        # Suppressing a removal can leave an old parent in place.
+        # Keep that corrupted row in the bypass probe for comparison.
+        children=children.replace("assert_eq!(status,0);",
+            'if add && status==1 {assert!(matches!(std::env::var("P3_FAULT").as_deref(),Ok("drop_child"|"retire_proxy")));}else{assert_eq!(status,0);}')
+    # The binding returns owned transport. Take one copy per family,
+    # preserving the original loop and the per-child write order.
+    commit=src/"commit.rs"
+    caller=commit.read_text()
+    caller=caller.replace('for j in 0..=d.children(e.index).len() {','let family_rows=d.children(e.index);\n            for j in 0..=family_rows.len() {')
+    commit.write_text(caller.replace('d.children(e.index)[j - 1]','family_rows[j - 1]'))
+    s=s.replace("children: Vec<Vec<u32>>","children: Families")
+    s=s.replace("bytes(&self.children)","self.children.held_bytes()").replace("            + self.children.iter().map(bytes).sum::<usize>()","")
+    step.write_text(step.read_text().replace("extend_from_slice(d.children(root))","extend_from_slice(&d.children(root))"))
+    phase.write_text(s+endpoint+prepare+keys+children)
 suites=[
     ("tree","3d",["--lib","--","--include-ignored","--test-threads=1","tree::overlap_tests"]),
     ("refresh","3d",["--lib","--","--include-ignored","--test-threads=1","fallback_tests::","expand_tests::","restore_contract::","broadphase::"]),

@@ -3,3 +3,4 @@ clusters.lsrk	12	>	>=	Writing an equal cluster back to the same slot has the sam
 codec.lsrk	33	<	<=	At eight bytes the mandatory four-byte glyph count is missing even with no faces. Both paths refuse.
 codec.lsrk	43	>	>=	A name consuming the exact remaining length leaves no glyph count. Both paths refuse.
 grapheme.lsrk	24	false	true	ta_split returns immediately for the first scalar with prev == TA_NONE. The loop overwrites zwj before the next call.
+fonts.lsrk	187	<	<=	At weight 100 the extra clamp assigns 100 to a value already equal to 100.

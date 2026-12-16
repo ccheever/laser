@@ -1,0 +1,36 @@
+pub fn test_pg_promote() -> bool:
+	facets no_gc, fuel
+	var plan: FixedArray[u64,9]=fixed_new()
+	if pg_initial(n: 16, arg: 0, kinds: 0, faces: 0, stride: 16)!=5632: return false
+	if pg_initial(n: 17, arg: 0, kinds: 0, faces: 0, stride: 16)!=0: return false
+	if pg_retry(words: 200000000, minimum: 1)!=400000000: return false
+	if pg_retry(words: 200000001, minimum: 1)!=0: return false
+	let route=pg_plan(op: 3, a: 0, b: 0, mode: 4, n: 17, arg: 0, kinds: 0, faces: 0, stride: 16, old: 0, minimum: 0, edit plan: plan.as_mut_slice())
+	return route==4 and plan[0]==16 and plan[2]==0xffffffffffffffff and plan[5]==154 and plan[8]==0
+
+pub fn test_pg_resume() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,512]=fixed_new()
+	var page: FixedArray[u64,4096]=fixed_new()
+	if pg_begin(op: 3, a: 0, b: 1, n: 1, lines: 0, arg: 0, kinds: 0, faces: 0, mode: 0, edit state: state.as_mut_slice())!=0: return false
+	state[PG_PAGE]=1
+	if pg_step(edit state: state.as_mut_slice(), edit page: page.as_mut_slice())!=1: return false
+	if state[PG_PAGE]!=0: return false
+	page[128]=97
+	if pg_step(edit state: state.as_mut_slice(), edit page: page.as_mut_slice())!=0: return false
+	return state[PG_STATUS]==0 and state[0]==state[2]+1 and page[as_u32(state[2])]==97
+
+pub fn test_pg_short_frame() -> bool:
+	facets no_gc, fuel
+	var short: FixedArray[u64,413]=fixed_new()
+	short[0]=17
+	let status=pg_begin(op: 3, a: 0, b: 1, n: 1, lines: 0, arg: 0, kinds: 0, faces: 0, mode: 0, edit state: short.as_mut_slice())
+	return status==2 and short[0]==17
+
+@export_abi
+pub fn pg_tests() -> u32:
+	facets no_gc, fuel
+	if not test_pg_promote(): return 1
+	if not test_pg_resume(): return 2
+	if not test_pg_short_frame(): return 3
+	return 0

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+lifetime.lsrk	9	1	staged.first!=0 or staged.kept>ids.len or staged.kept>staged.count	false	SURVIVED	1	if staged.first!=0 or staged.kept>ids.len or staged.kept>staged.count: return bad
+lifetime.lsrk	9	1	>	>=	refused	0	if staged.first!=0 or staged.kept>ids.len or staged.kept>staged.count: return bad
+lifetime.lsrk	9	1	!=	==	refused	0	if staged.first!=0 or staged.kept>ids.len or staged.kept>staged.count: return bad
+lifetime.lsrk	12	1	<	<=	refused	0	for i in 0..<staged.kept:
+lifetime.lsrk	14	1	>	>=	refused	0	if id>65535: return bad
+lifetime.lsrk	14	1	id>65535	false	refused	0	if id>65535: return bad
+lifetime.lsrk	14	1	id>65535	true	refused	0	if id>65535: return bad
+lifetime.lsrk	15	1	ks_wide_held(mark: bits.as_slice(),i: id&4095)	true	refused	0	if ks_wide_held(mark: bits.as_slice(),i: id&4095): continue
+lifetime.lsrk	16	1	not	(removed)	refused	0	if not ks_wide_mark(id:,edit mark: bits.as_mut_slice()): return bad
+lifetime.lsrk	26	1	or	and	refused	0	if mark.first!=0 or mark.count>staged.kept or (mark.count==0)!=(staged.kept==0): return bad
+lifetime.lsrk	26	1	mark.first!=0 or mark.count>staged.kept or (mark.count==0)!=(staged.kept==0)	false	refused	0	if mark.first!=0 or mark.count>staged.kept or (mark.count==0)!=(staged.kept==0): return bad
+lifetime.lsrk	26	1	!=	==	refused	0	if mark.first!=0 or mark.count>staged.kept or (mark.count==0)!=(staged.kept==0): return bad
+lifetime.lsrk	26	1	or	and	SURVIVED	1	if mark.first!=0 or mark.count>staged.kept or (mark.count==0)!=(staged.kept==0): return bad
+lifetime.lsrk	31	1	!=	==	refused	0	if mark.count!=0:
+lifetime.lsrk	31	1	mark.count!=0	false	refused	0	if mark.count!=0:
+lifetime.lsrk	41	1	>	>=	refused	0	if restore and (saved.thread!=slot.thread or saved.previous>1): return KsRolesScope(previous: 0xffffffff,thread: slot.thread)
+lifetime.lsrk	41	1	or	and	refused	0	if restore and (saved.thread!=slot.thread or saved.previous>1): return KsRolesScope(previous: 0xffffffff,thread: slot.thread)
+lifetime.lsrk	41	1	!=	==	refused	0	if restore and (saved.thread!=slot.thread or saved.previous>1): return KsRolesScope(previous: 0xffffffff,thread: slot.thread)
+lifetime.lsrk	42	1	or	and	refused	0	let action=ks_style_roles_session_bind(current: slot.roles!=0,incoming: not restore or saved.previous==1,restore:)
+lifetime.lsrk	50	1	n>rows.len	true	refused	0	if n>rows.len: return 0xffffffff
+lifetime.lsrk	50	1	n>rows.len	false	SURVIVED	1	if n>rows.len: return 0xffffffff
+lifetime.lsrk	72	1	<	<=	SURVIVED	1	if end<first or end>used: return bad
+lifetime.lsrk	72	1	or	and	SURVIVED	1	if end<first or end>used: return bad
+lifetime.lsrk	72	1	end<first or end>used	false	SURVIVED	1	if end<first or end>used: return bad
+lifetime.lsrk	73	1	end-first==file.len and ks_role_match_file(data: names.take(used),first:,file:)	false	refused	0	if end-first==file.len and ks_role_match_file(data: names.take(used),first:,file:): id=i+1
+lifetime.lsrk	76	1	==	!=	refused	0	let fresh=id==0 and available
+lifetime.lsrk	77	1	fresh	false	refused	0	if fresh:
+lifetime.lsrk	78	1	==	!=	refused	0	if files==ends.len or file.len>names.len-used: return bad
+lifetime.lsrk	78	1	>	>=	refused	0	if files==ends.len or file.len>names.len-used: return bad
+lifetime.lsrk	78	1	files==ends.len or file.len>names.len-used	true	refused	0	if files==ends.len or file.len>names.len-used: return bad
+lifetime.lsrk	81	1	action==4	true	refused	0	if action==4: return bad
+lifetime.lsrk	81	1	==	!=	refused	0	if action==4: return bad
+lifetime.lsrk	87	1	(action&1)!=0	true	refused	0	if (action&1)!=0:
+lifetime.lsrk	87	1	(action&1)!=0	false	refused	0	if (action&1)!=0:
+lifetime.lsrk	90	1	fresh	false	refused	0	if fresh:
+lifetime.lsrk	90	1	fresh	true	refused	0	if fresh:
+lifetime.lsrk	91	1	<	<=	refused	0	for i in 0..<file.len:
+lifetime.lsrk	96	1	(action&2)!=0	false	refused	0	if (action&2)!=0:
+lifetime.lsrk	96	1	(action&2)!=0	true	refused	0	if (action&2)!=0:
+lifetime.lsrk	97	1	true	false	refused	0	assertion=ks_roles_unbound_message(file:,line:,column:,debug: true,edit dst: panic)

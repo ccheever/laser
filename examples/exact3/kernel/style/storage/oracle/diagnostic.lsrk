@@ -1,0 +1,24 @@
+@export_abi
+fn test_ks_storage_diagnostic() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,5]=fixed_new()
+	let text=b"plain"
+	if ks_storage_render(kind: 3,text:,a: 0,b: 0,edit dst: dst.as_mut_slice())!=5: return false
+	if not dst.as_slice().eq_at(0,text): return false
+	var req=ks_diagnostic_start()
+	req=ks_storage_stderr(text:,previous: req,completion: 0,written: 0)
+	if req.op!=1: return false
+	req=ks_storage_stderr(text:,previous: req,completion: 0,written: 0)
+	if req.op!=2 or req.count!=5: return false
+	req=ks_storage_stderr(text:,previous: req,completion: 0,written: 2)
+	if req.op!=2 or req.first!=2 or req.count!=3: return false
+	req=ks_storage_stderr(text:,previous: req,completion: 1,written: 0)
+	if req.op!=2 or req.first!=2: return false
+	let failed=ks_storage_stderr(text:,previous: req,completion: 2,written: 0)
+	if failed.op!=4: return false
+	req=ks_storage_stderr(text:,previous: req,completion: 0,written: 3)
+	if req.op!=3 or req.key!=10: return false
+	req=ks_storage_stderr(text:,previous: req,completion: 0,written: 1)
+	if req.op!=4: return false
+	req=ks_storage_stderr(text:,previous: req,completion: 0,written: 0)
+	return req.op==5

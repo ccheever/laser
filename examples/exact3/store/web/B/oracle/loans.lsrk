@@ -251,3 +251,36 @@ pub fn test_sw_b_carries() -> bool:
 	if sw_rows_work(s: s.as_slice(), moves: true)!=4294967296 or sw_rows_work(s: s.as_slice(), moves: false)!=4294967297: return false
 	if sw_rows_seek(edit cursor: s.as_mut_slice().take_mut(6), leaves: r.as_slice(), key: b"", found: b"", after: false)!=SW_NONE: return false
 	return sw_rows_plan(edit p: s.as_mut_slice().take_mut(6), leaves: r.as_slice(), leaf: 0, place: 0, same: false)==SW_NONE
+
+@export_abi
+pub fn test_sw_b_append_limits() -> bool:
+	facets no_gc, fuel
+	var stats: FixedArray[u64, 3]=fixed_new()
+	var h: FixedArray[u32, 2048]=fixed_new()
+	var l: FixedArray[u32, 4]=fixed_new()
+	var src: FixedArray[u32, 6]=fixed_new()
+	var counts: FixedArray[u32, 5]=fixed_new()
+	stats[0]=24
+	stats[1]=65537
+	stats[2]=1
+	l[1]=2
+	h[0]=17
+	if sw_rows_order(src: src.as_slice(), edit handles: h.as_mut_slice(), edit leaves: l.as_mut_slice(), edit stats: stats.as_mut_slice()): return false
+	stats[1]=65536
+	stats[2]=4294967297
+	if sw_rows_order(src: src.as_slice(), edit handles: h.as_mut_slice(), edit leaves: l.as_mut_slice(), edit stats: stats.as_mut_slice()): return false
+	stats[2]=1
+	if sw_rows_order(src: src.as_slice(), edit handles: h.as_mut_slice().take_mut(1024), edit leaves: l.as_mut_slice().take_mut(2), edit stats: stats.as_mut_slice()): return false
+	if stats[0]!=24 or stats[1]!=65536 or stats[2]!=1 or h[0]!=17 or l[1]!=2: return false
+	src[0]=9
+	src[2]=1
+	src[3]=3
+	if not sw_rows_order(src: src.as_slice(), edit handles: h.as_mut_slice(), edit leaves: l.as_mut_slice(), edit stats: stats.as_mut_slice()): return false
+	if stats[0]!=34 or stats[1]!=65536 or stats[2]!=1: return false
+	if h[0]!=17 or l[1]!=2 or l[2]!=1 or l[3]!=1 or h[1024]!=9: return false
+	counts[4]=1
+	if sw_rows_histogram(src: src.as_slice(), edit counts: counts.as_mut_slice())!=5: return false
+	if counts[1]!=1 or counts[4]!=1: return false
+	stats[2]=2
+	if not sw_rows_order(src: src.as_slice().take(0), edit handles: h.as_mut_slice(), edit leaves: l.as_mut_slice(), edit stats: stats.as_mut_slice()): return false
+	return stats[0]==34 and stats[1]==65536 and stats[2]==0 and h[1024]==9 and l[3]==1

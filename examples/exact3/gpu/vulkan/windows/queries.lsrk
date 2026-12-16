@@ -1,0 +1,56 @@
+from "format_properties.lsrk" import GvFormatSnapshot, gv_format_properties_find, gv_format_properties_store, gv_format_properties_allows
+
+// A preflight query is by (format, usage). Keep the feature flags even
+// when image limits are unavailable. No acquisition or replacement may
+// start on the strength of a failed query or a different usage's samples.
+@export_abi
+pub fn gv_windows_probe(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<64 or (q.len-64)%12!=0: return 3
+	if q[32]!=0 and q[32]!=2: return 4
+	if q[41]>4294967295 or q[51]>4294967295 or q[52]>4294967295 or q[53]>4294967295: return 4
+	var features: Arena[GvFormatSnapshot]=arena_new(0)
+	var formats: Arena[GvFormatSnapshot]=arena_new(0)
+	for i in 0..<(q.len-64)/12:
+		let p=64+i*12
+		for j in 0..<10:
+			if q[p+j]>4294967295: return 4
+		if q[p+11]>1: return 4
+		var item=GvFormatSnapshot(format: as_i32(as_u32(q[p])), usage: as_u32(q[p+1]), linear: as_u32(q[p+2]), optimal: as_u32(q[p+3]), buffer: as_u32(q[p+4]), samples: as_u32(q[p+5]), max_width: as_u32(q[p+6]), max_height: as_u32(q[p+7]), max_layers: as_u32(q[p+8]), max_levels: as_u32(q[p+9]), bytes: q[p+10], supported: as_u32(q[p+11]))
+		if item.supported==0:
+			item.samples=0
+			item.max_width=0
+			item.max_height=0
+			item.max_layers=0
+			item.max_levels=0
+			item.bytes=0
+		if not gv_format_properties_store(edit rows: formats, item:): return 3
+		item.usage=0
+		if not gv_format_properties_store(edit rows: features, item:): return 3
+	let index=gv_format_properties_find(rows: formats, format: as_i32(as_u32(q[41])), usage: as_u32(q[51]))
+	for j in 54..<64:
+		q[j]=0
+	let feature=gv_format_properties_find(rows: features, format: as_i32(as_u32(q[41])), usage: 0)
+	if feature==features.len: return 2
+	let props=features.at(feature)
+	q[54]=as_u64(props.linear)
+	q[55]=as_u64(props.optimal)
+	q[56]=as_u64(props.buffer)
+	if index==formats.len: return 2
+	var row=formats.at(index)
+	row.optimal=props.optimal
+	q[57]=as_u64(row.samples)
+	q[58]=as_u64(row.max_width)
+	q[59]=as_u64(row.max_height)
+	q[60]=as_u64(row.max_layers)
+	q[61]=as_u64(row.max_levels)
+	q[62]=row.bytes
+	q[63]=as_u64(row.supported)
+	if not gv_format_properties_allows(row:, required: as_u32(q[52]), sample: as_u32(q[53])): return 2
+	var owner: FixedArray[u64,51]=fixed_new()
+	for i in 0..<51:
+		owner[i]=q[i]
+	let result=gv_windows_owners(edit q: owner.as_mut_slice())
+	for i in 0..<51:
+		q[i]=owner[i]
+	return result

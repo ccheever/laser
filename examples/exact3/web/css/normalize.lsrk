@@ -59,6 +59,39 @@ fn web_css_edge(key: Slice[u8], bit: u32) -> u32:
 	if bit>=28 and bit<=29 and key.len>3: return bit-16
 	return 14
 
+// Bottom-up stable merge. Only the left run needs scratch space.
+// While it has unread rows, the write cursor is below the right cursor.
+fn web_css_sort_declarations(edit rows: Arena[WebCssDecl]) -> bool:
+	facets fuel
+	var left: Arena[WebCssDecl]=arena_new(0)
+	let count=rows.len
+	var width: u32=1
+	while width<count:
+		var lo: u32=0
+		while count-lo>width:
+			let mid=lo+width
+			var end=count
+			if count-mid>width: end=mid+width
+			while left.len<width:
+				if not left.push(rows.at(lo)): return false
+			for i in 0..<width:
+				left[i]=rows.at(lo+i)
+			var a: u32=0
+			var b=mid
+			var dst=lo
+			while a<width:
+				if b<end and rows.at(b).order<left.at(a).order:
+					rows[dst]=rows.at(b)
+					b+=1
+				else:
+					rows[dst]=left.at(a)
+					a+=1
+				dst+=1
+			lo=end
+		if width>=count-width: break
+		width+=width
+	return true
+
 fn web_css_split(body: Slice[u8], edit rows: Arena[WebCssDecl]) -> bool:
 	facets fuel
 	var depth: u32=0
@@ -89,15 +122,8 @@ fn web_css_split(body: Slice[u8], edit rows: Arena[WebCssDecl]) -> bool:
 				let key=body.tail(k.start).take(k.count)
 				let order=web_css_order(key)
 				let slot=web_css_edge(key:, bit: order)
-				var j=rows.len
 				let row=WebCssDecl(key: k, value: v, order:, slot:)
 				if not rows.push(row): return false
-				while j>0:
-					let prev=rows.at(j-1)
-					if prev.order<=order: break
-					rows[j]=prev
-					j-=1
-				rows[j]=row
 			if i==body.len: break
 			start=i+1
 			colon=body.len
@@ -141,7 +167,8 @@ pub fn web_css_normalize(prefix, body: Slice[u8], excluded: u32, edit dst: Slice
 	var n=web_css_put(edit dst:, pos: 0, s: prefix)
 	if n<0 or body.len==0: return n
 	var rows: Arena[WebCssDecl]=arena_new(0)
-	if not web_css_split(body:, edit rows:): return -1
+	if not web_css_split(body:, edit rows:): return -4
+	if not web_css_sort_declarations(edit rows:): return -4
 	var vals: FixedArray[WebSpan, 14]=fixed_new()
 	var seen: u32=0
 	for i in 0..<rows.len:

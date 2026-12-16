@@ -137,6 +137,10 @@ Vendor [shared/listed.lsrk](shared/listed.lsrk) alone for the 16 lines in `game/
 
 The owner builds the registry from trusted declarations and keeps it immutable after publication. Plain numeric records do not seal a Rust trait implementation. Rust callers retain their TypeId comparison and registration lifetime.
 
+### Direct store lookup
+
+The [store entry points](base/component.lsrk) use the same widened list and base pairs. Keep `gs_listed_slot` for checked addition. For direct Rust callers use `gs_listed_slot_mode(bases:, list:, index:, wrapping:)` with the effective overflow setting. Only a valid base may wrap. In both modes an absent list returns 4294967296 and malformed pairs return 4294967297. The [comparison](oracle/adapter/lookup.py) checks both settings independently of debug assertions.
+
 ## Store group imports
 
 Group writers can copy [shared/groups/fields.lsrk](shared/groups/fields.lsrk) beside a local entry. Import the required records by name, including directly constructed nested records. The root check imports that same file. It checks the 39 frozen numeric layouts against types.lsrk and exercises all 56 public layouts through a second module. New owner fields belong in the extension section of the public file. Do not duplicate them in a group. GsProgress still embeds a private sum.

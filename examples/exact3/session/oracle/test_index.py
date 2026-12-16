@@ -62,13 +62,43 @@ def archive_helper():
         for group in ("sources","jobs"):
             Path(group).mkdir()
             Path(group,"evidence.json").write_text("{}")
+        provider=Path("vendor/contract/syntax/members/test_steps.lsrk")
+        for path,text in ((provider,"latest"),(Path("..")/provider.relative_to("vendor"),"latest"),
+                          (Path("checks")/provider,"original")):
+            path.parent.mkdir(parents=True,exist_ok=True)
+            path.write_text(text)
         for group in ("checks","sources","jobs"):
             copy=prepare(group,before/"lib")
             assert copy.resolve()!=Path(group).resolve()
+            if group=="checks":
+                assert (copy/provider).read_text()=="latest"
+                assert (Path(group)/provider).read_text()=="original"
             (copy/"evidence.json").write_text("changed")
             assert Path(group,"evidence.json").read_text()=="{}"
             assert (copy.parent/helper).read_text()==helper.read_text()
         print("Reopened group evidence stays with the new writer")
+        header="group\tpaths\tneeds\tready\tstate\n"
+        table=Path("GROUPS.tsv")
+        def state(value):
+            table.write_text(header+f"editing\tsession/src/edit.rs\t-\tyes\t{value}\n")
+        Path("editing").mkdir()
+        Path("editing/evidence.json").write_text("baseline")
+        Path("shared").mkdir()
+        Path("shared/source_files.lsrk").write_text("provider")
+        state("lead")
+        assert prepare("editing",before/"lib")==Path("editing")
+        state("done")
+        group=prepare("editing",before/"lib")
+        assert group.resolve()!=Path("editing").resolve()
+        report=group/"evidence.json"
+        assert report.read_text()=="baseline"
+        report.write_text("rerun")
+        assert Path("editing/evidence.json").read_text()=="baseline"
+        copied=group.parent/"shared/source_files.lsrk"
+        assert copied.read_text()=="provider"
+        copied.write_text("replacement")
+        assert Path("shared/source_files.lsrk").read_text()=="provider"
+        print("Completed editing reports and provider copies are isolated")
     finally:
         os.chdir(before)
 

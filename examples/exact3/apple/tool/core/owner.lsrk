@@ -1,0 +1,94 @@
+from "types.lsrk" import AtSelected, AtOptions
+
+// Only the two independent switches are writable by build.rs. The link
+// payload is a foreign emitter result, borrowed by presence at slot zero.
+fn at_core_attach(edit rows: Slice[AtSelected], menus, date, linked: bool) -> unit:
+	requires rows.len>=1
+	rows[0].bar_menus=0
+	rows[0].date_picker=0
+	let absent: u32=0xffffffff
+	rows[0].links=absent
+	if menus: rows[0].bar_menus=1
+	if date: rows[0].date_picker=1
+	if linked: rows[0].links=0
+
+@export_abi
+pub fn at_core_snapshot(state: u32, menus, date, linked: bool) -> u32:
+	var rows: FixedArray[AtSelected,1]=fixed_new()
+	rows[0]=at_core_selected(state)
+	at_core_attach(edit rows: rows.as_mut_slice(), menus:, date:, linked:)
+	var bits=state&0xffff4fff
+	bits=bits|as_u32(rows[0].bar_menus)<<12
+	bits=bits|as_u32(rows[0].date_picker)<<13
+	if rows[0].links!=0xffffffff: bits=bits|32768
+	return bits
+
+// cell 0 is an opaque continuation. No Rust reconstruction between
+// edits, including the clipboard write before a provider refusal.
+fn at_core_transition(edit cell: Slice[u32], op, clip: u32, a, b, c, d: bool) -> u32:
+	requires cell.len>=1
+	let state=cell[0]
+	if op<4:
+		cell[0]=at_core_change(state:, op:, yes: a)
+		if cell[0]!=state: return 1
+		return 0
+	var result: u64=0
+	if op==4: result=at_core_providers(state:, local: a or b, standalone: c, clipboard: clip)
+	else if op==5: result=at_core_haptics(state:, required: a, resident: b, delivered: c, worker: d)
+	else if op==6: result=at_core_register(state:, images: a, select_control: b, reusable: c)
+	else: return 0xffffffff
+	cell[0]=as_u32(result)
+	return as_u32(result>>32)
+
+@export_abi
+pub fn at_core_step(edit cell: Slice[u32], op, clip: u32, a, b, c, d: bool) -> u32:
+	if cell.len==0: return 0xffffffff
+	return at_core_transition(edit cell:, op:, clip:, a:, b:, c:, d:)
+
+@export_abi
+pub fn at_core_package(catalogue, piece: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if at_core_admit(catalogue:, piece:)==0: return 0
+	var w=at_core_writer()
+	at_core_begin(edit w:)
+	at_core_put(edit w:, edit dst:, s: b"exact-apple-")
+	at_core_put(edit w:, edit dst:, s: piece)
+	at_core_end(w:, edit dst:)
+	at_core_begin(edit w:)
+	at_core_put(edit w:, edit dst:, s: b"exact_apple_")
+	at_core_put(edit w:, edit dst:, s: piece)
+	at_core_end(w:, edit dst:)
+	return at_core_size(w:, cap: dst.len)
+
+// Publish action, options and next request together only on a full
+// write. Failure of the foreign build stops consumption of the program.
+@export_abi
+pub fn at_core_next(request, flags: u32, root, app, source: Slice[u8], edit job: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if job.len<3: return 0
+	var opts=AtOptions(simulator: at_core_bit(bits: flags, i: 0), development: at_core_bit(bits: flags, i: 1), reference: at_core_bit(bits: flags, i: 2))
+	var task: FixedArray[u32,3]=fixed_new()
+	let n=at_core_product(request:, completed: job[2], reference: opts.reference!=0, app:, source:, edit job: task.as_mut_slice(), edit dst:)
+	if n==0: return 0
+	var extra: i64=0
+	if request!=4 and (opts.reference==0 or request>=6):
+		extra=as_i64(root.len)
+		if root.len!=0 and root[root.len-1]!=47: extra+=1
+	if n<0: return n-extra
+	if n+extra>as_i64(dst.len): return -(n+extra)
+	if extra!=0:
+		let pos=dst.read_u32_le(0)+8
+		let count=as_u32(n)-pos
+		dst.copy(pos+as_u32(extra),pos,count)
+		var w=at_core_writer()
+		w.frame=as_i64(pos)-4
+		w.n=as_i64(pos)
+		at_core_put(edit w:, edit dst:, s: root)
+		if extra!=as_i64(root.len): at_core_put(edit w:, edit dst:, s: b"/")
+		w.n=n+extra
+		at_core_end(w:, edit dst:)
+	if task[1]>=2: opts=AtOptions(simulator: 0, development: at_core_bit(bits: task[0], i: 5), reference: 0)
+	job[0]=task[0]
+	job[1]=as_u32(opts.simulator)|(as_u32(opts.development)<<1)|(as_u32(opts.reference)<<2)
+	job[2]=task[2]
+	return n+extra

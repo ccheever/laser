@@ -46,3 +46,26 @@ pub fn test_gc_looks_timed_prefix() -> bool:
 	if gc_looks_until(full: true, body: 1, src: src.as_slice()).status!=0: return false
 	src[0]=GcLookTrack(start: 1, ticks: 1, phase: 65536)
 	return gc_looks_until(full: true, body: 1, src: src.as_slice()).status==3
+
+pub fn test_gc_looks_typed_retarget() -> bool:
+	var a: FixedArray[f32,4]=fixed_new()
+	var b: FixedArray[f32,4]=fixed_new()
+	var c: FixedArray[f32,4]=fixed_new()
+	var x: FixedArray[u8,2]=fixed_new()
+	var y: FixedArray[u8,2]=fixed_new()
+	var z: FixedArray[u8,2]=fixed_new()
+	var spec=GcTrackSpec(kind: 4, count: 2, start: 5, bits: 0, ticks: 2, curve: 0)
+	let empty=z.as_slice().take(0)
+	if gc_looks_finite(kind: 4, count: 1, fields: a.as_slice(), channels: empty): return false
+	if not gc_looks_finite(kind: 4, count: 2, fields: a.as_slice(), channels: empty): return false
+	if not gc_looks_finite(kind: 1, count: 2, fields: a.as_slice().take(0), channels: x.as_slice()): return false
+	b[3]=16.0
+	c[3]=f32_from_bits(0xff800000)
+	if gc_looks_finite(kind: 4, count: 2, fields: c.as_slice(), channels: empty): return false
+	if gc_looks_splice(edit spec:, now: 6, bits: 32768, ticks: 1, edit value: a.as_mut_slice(), edit goal: b.as_mut_slice(), target: c.as_slice(), edit bytes: x.as_mut_slice().take_mut(0), edit colours: y.as_mut_slice().take_mut(0), channels: empty)!=2: return false
+	if spec.start!=5 or a[3]!=0.0 or b[3]!=16.0: return false
+	c[3]=4.0
+	if gc_looks_splice(edit spec:, now: 6, bits: 32768, ticks: 3, edit value: a.as_mut_slice(), edit goal: b.as_mut_slice(), target: c.as_slice(), edit bytes: x.as_mut_slice().take_mut(0), edit colours: y.as_mut_slice().take_mut(0), channels: empty)!=0: return false
+	if spec.start!=6 or spec.bits!=32768 or spec.ticks!=3 or a[3]!=12.0 or b[3]!=4.0: return false
+	if not gc_looks_typed_sample(spec:, tick: 8, phase: 0.0, precise: true, edit value: a.as_mut_slice(), goal: b.as_slice(), edit bytes: x.as_mut_slice().take_mut(0), colours: empty): return false
+	return a[3]==8.0

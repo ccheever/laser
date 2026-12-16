@@ -188,10 +188,22 @@ fn main() {
             };
             let n = g.prefix(&b);
             let s = &b[..n];
-            let want = sequence(mode, s);
+            let (code, p, error, bytes) = sequence(mode, s);
             let mut d = [0; 7];
-            let got = k::ks_wire_sequence(mode, s, &mut d).unwrap();
-            assert_eq!(want, (got, d[0], d[1]), "sequence {i} {mode} {s:?}");
+            let mut rows = [0.; 1024];
+            let got = k::ks_wire_read_motion(mode, s, &mut d, &mut rows).unwrap();
+            assert_eq!(
+                (code, p, error),
+                (got, d[0], d[1]),
+                "sequence {i} {mode} {s:?}"
+            );
+            if got == 0 {
+                let mut encoded = vec![0; bytes.len()];
+                let len =
+                    k::ks_wire_write_motion(mode, &rows[..d[2] as usize], s, &mut encoded).unwrap();
+                assert_eq!(len, bytes.len() as u64, "size {i} {mode} {s:?}");
+                assert_eq!(bytes, encoded, "encoded {i} {mode} {s:?}");
+            }
             counts[12 + mode as usize] += (got == 0) as u64;
         }
     }
