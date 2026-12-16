@@ -53154,6 +53154,79 @@
         "4 wasm tests passed",
         "thunk_index 1 contract refusals and capacity test passed"
       ]
+    },
+    "param_folded": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "d9d5fbf329b9dbfffcb0b46a477b37d8dc29a9b6da8b4777c65452c2de275002",
+      "tests_sha256": "6475022cd33443a8e8d59c8b162254bf6a9f34cc03525f642d18901ea82341ca",
+      "seeded": 40,
+      "refused": 35,
+      "extra_refused": 4,
+      "equivalent": 1,
+      "equivalent_sites": [
+        [
+          18,
+          "66",
+          "at==stop",
+          "false"
+        ]
+      ],
+      "timed_out": 0,
+      "guard_cases": 1,
+      "capacity_cases": 1,
+      "timeout_seconds": 40,
+      "command": "kmutate param_folded.lsrk --max 40 --jobs 1 --timeout 40 with --fast dev Wasm direct cases and --run the same cases followed by service_faults.py param_folded. Replay just the five survivors with the extended capacity guard.",
+      "guard_refusals": [
+        [
+          6,
+          "31",
+          "==",
+          "!="
+        ],
+        [
+          7,
+          "31",
+          "at==stop",
+          "true"
+        ],
+        [
+          28,
+          "94",
+          "or",
+          "and"
+        ],
+        [
+          30,
+          "94",
+          "rows.len%3!=0 or spans.len%2!=0",
+          "false"
+        ]
+      ],
+      "guard_sha256": "56e2dce6e5b9e809d476924f319a778cce617a5184d6168b1137f53333fd69b3",
+      "results": [
+        "3-arm parity test param_folded_test.lsrk: 3/3 passed (Native -O3 == ASan/UBSan == Pilot) in 3217.70 ms",
+        "built suite (wasm32 freestanding, -O3, 17406 bytes, 1049.27 ms, elided=66, emitted=108, LEAN 82/210)",
+        "  wasm: suite.wasm",
+        "3 wasm tests passed",
+        "param_folded 1 contract refusals and capacity test passed"
+      ],
+      "inputs": {
+        "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
+        "shared/param_folded.lsrk": "d9d5fbf329b9dbfffcb0b46a477b37d8dc29a9b6da8b4777c65452c2de275002",
+        "shared/param_folded_test.lsrk": "6475022cd33443a8e8d59c8b162254bf6a9f34cc03525f642d18901ea82341ca",
+        "vendor/forma/shared/folding.lsrk": "11c02ff798f827f4c03fbfb6669d246b22a0d22406329fcc33467aef9c6314df",
+        "vendor/base/checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
+        "vendor/base/table.lsrk": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa",
+        "oracle/param_folded_faults.lsrk": "56e2dce6e5b9e809d476924f319a778cce617a5184d6168b1137f53333fd69b3",
+        "oracle/shared_wasm.js": "414a4d72446c3564ce67fec3960980b7b32a0f5f8df88aa792e6c1caceec7f6a",
+        "oracle/service_faults.py": "8e4db4dd55bdccea8b34a0a658149a8efb35fd78ee78e775d60f2bb95b22e505",
+        "oracle/service_faults.js": "e486f3a4bf75030ed262f40b58848dd9e47b7743ee92b782a1ce93e9b3b2fe46"
+      },
+      "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+      "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+      "sweep_sha256": "1b44c4f6ef30a862ccb114a97341e7abd431ae42ad14fcf95857326dc742a1f2",
+      "initial_guard_sha256": "906518bc499bfbd37be2cd3825c635e2c973deb4fd21cf05326fd2fb4de9e414",
+      "fast_refused": 35
     }
   },
   "foundation_3214567e": {
