@@ -63,3 +63,31 @@ mailbox.lsrk	27	not gc_mail_clear(edit state: image, history:)	false	The only re
 mailbox.lsrk	31	<	<=	At equality the same through value is assigned.
 initial.lsrk	18	false	true	Successful gc_seal_set validates the displaced handle. Nothing can retire it before the immediate release, which also accepts an absent handle.
 initial.lsrk	26	step.stage==1	true	gc_load_prepared returns immediately without changing the step for every stage except 1. Its return value is unused.
+session.lsrk	13	0	1	The scratch row is overwritten in full by gc_pending_at_slice before any field is read. A failed lookup exits immediately.
+session.lsrk	13	0	1	The scratch row is overwritten in full by gc_pending_at_slice before any field is read. A failed lookup exits immediately.
+session.lsrk	13	0	1	The scratch row is overwritten in full by gc_pending_at_slice before any field is read. A failed lookup exits immediately.
+session.lsrk	13	0	1	The scratch row is overwritten in full by gc_pending_at_slice before any field is read. A failed lookup exits immediately.
+session.lsrk	13	0	1	The scratch row is overwritten in full by gc_pending_at_slice before any field is read. A failed lookup exits immediately.
+session.lsrk	13	0	1	The scratch row is overwritten in full by gc_pending_at_slice before any field is read. A failed lookup exits immediately.
+session.lsrk	55	step==0	false	Step zero is a persistent refusal that changes no state. Retrying reaches the same GD_NONE at the loop bound. The installed pending count fits in the five-word table.
+publication.lsrk	6	false	true	Installation can reject only kinds outside 1 through 3. This call always supplies 2.
+publication.lsrk	9	false	true	Installation has set the staged slot to kind 2. Editing that same valid kind always succeeds.
+publication.lsrk	36	0	1	With a zero loan the renderer cursor is invalid. The shared constructor sets restart to 3 regardless of the supplied restart hint.
+directory.lsrk	10	false	true	Taking clears only src.count. The source here is an unobserved local copy. Both modes copy the same rows and publish the same count.
+directory.lsrk	28	loan.ticket==0	false	The close guard refuses every zero ticket before editing the gate or rows. A proposed word on that local loan cannot commit.
+metadata.lsrk	7	256	255	Both capacities exceed the fixed three-node Identity descriptor. Only the registered prefix is read.
+metadata.lsrk	7	256	257	Both capacities exceed the fixed three-node Identity descriptor. Only the registered prefix is read.
+metadata.lsrk	8	128	129	Both capacities hold Identity, logic and content. Only the registered name spans are used.
+metadata.lsrk	8	128	127	Both capacities hold Identity, logic and content. Only the registered name spans are used.
+metadata.lsrk	9	false	true	The Identity declaration has two u64 fields in both contact modes. Contact changes only input shapes.
+metadata.lsrk	10	s.code!=0	false	The constant Identity registration on a fresh graph fits both fixed buffers and cannot return an error.
+metadata.lsrk	15	4	5	Identity emits exactly four events, open, two words and close. Encoding stops at the returned count.
+metadata.lsrk	18	1	2	The two u64 fields require no retained text. Neither capacity stores anything.
+metadata.lsrk	20	false	true	Only text events contribute retained bytes. The fixed Identity shape has none, so used is zero after a successful stage.
+metadata.lsrk	20	used!=0	false	Only text events contribute retained bytes. The fixed Identity shape has none, so used is zero after a successful stage.
+metadata.lsrk	21	0	1	Only text events read the text pool. This Identity encoder has two numeric leaves.
+metadata.lsrk	22	and	or	For the registered two-word Identity, writing 16 bytes implies both words fit and closing consumes no bytes. Every failed write stops before byte 16.
+metadata.lsrk	28	0	1	The named type id is used only for field transforms. These routes commit no operations and bind only their source pairs.
+metadata.lsrk	40	0	1	The fixed listing has no lists, columns or members. One extra word cannot supply any such row. Only the separate names slice supplies facts.
+metadata.lsrk	44	leaf==GD_NONE	false	A rejected leaf leaves no valid child index. gc_build_intern rejects the Option referencing GD_NONE before any write.
+metadata.lsrk	47	choice==GD_NONE	false	A rejected Option returns GD_NONE. gc_build_tool rejects that index before writing the tool or declaring the asset.

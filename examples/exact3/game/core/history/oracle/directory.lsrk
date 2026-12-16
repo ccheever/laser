@@ -29,7 +29,7 @@ fn gc_history_directory(id, key, a, b: u64, v1, s1, v4, s4: u8, first, next: Sli
 			dest.limit=1
 			dest.count=1
 		let denied=gc_history_hold_inputs(edit state: roots, edit slots:, edit pins: pins.as_mut_slice(), source: src, queue:, rows: events.as_slice(), edit dest:, edit spare: spare.as_mut_slice())
-		if denied.generation!=0 or dest.count!=as_u32(i==3) or roots.count!=0: return false
+		if denied.session!=0 or denied.slot!=0 or denied.generation!=0 or dest.count!=as_u32(i==3) or roots.count!=0: return false
 	dest.count=0
 	let ticket=gc_history_hold_inputs(edit state: roots, edit slots:, edit pins: pins.as_mut_slice(), source: sim, queue:, rows: events.as_slice(), edit dest:, edit spare: spare.as_mut_slice())
 	if not gc_roots_live(state: roots, edit slots:, id: ticket) or dest.count!=1 or queue.count!=1: return false
@@ -37,6 +37,9 @@ fn gc_history_directory(id, key, a, b: u64, v1, s1, v4, s4: u8, first, next: Sli
 	var edits: FixedArray[u64,3]=fixed_new()
 	if gc_history_pending_edits(state: dest, rows: spare.as_slice(), batch: batch.as_slice(), edit edits: edits.as_mut_slice())!=3: return false
 	if edits[1]!=id or edits[2]!=b: return false
+	var outside=ticket
+	outside.slot=slots.len
+	if gc_history_trim_inputs(state: roots, edit slots:, id: outside, rows: b"xx", through: GC_HISTORY_NONE): return false
 	if gc_history_trim_inputs(state: roots, edit slots:, id: ticket, rows: b"", through: GC_HISTORY_NONE): return false
 	if not gc_history_trim_inputs(state: roots, edit slots:, id: ticket, rows: b"xx", through: GC_HISTORY_NONE): return false
 	if slots.at(ticket.slot).value.trace.count!=0 or sim.trace.count!=2: return false

@@ -655,3 +655,66 @@ read bounds check. The rerun used the frozen 298-case input. See oracle/ship-swe
 | Total | 232 | 224 | 8 | 0 |
 
 Earlier receipts cover the sixteen unchanged implementations separately.
+
+## Twelve shared providers on 3214567e
+
+The native callback binding lends a listing after pause validation.
+K uses the shared look_bake decision. The synchronous callback holds
+the original Fragment, or the original static rows until the provider
+choice returns. The Rust fixture now rejects a failed look_bake at
+construction. The same fixture serializes a nonzero Identity and its
+derived shape. The live adapter passes the word pair and the generated
+shape through K. The Rust Reader keeps its field-by-field position on
+a short read. Its evolved field map and About are still private.
+
+The Supplied recorder queues a change at tick 3 followed by a change
+at tick 1. It compares a freshly opened checkpoint with the source
+simulation after each tick. The K replay retains one typed batch and
+copies the directory. A short projection returns GD_NONE. Validation
+checks the entire starts and pending stream before the maker runs.
+An over-budget value leaves the old candidate intact apart from the
+refusal code. The detached pool holds two values for three claims.
+The first value is both active and scheduled. The step loop transfers
+due claims, and releasing the last live claim returns the pool to zero.
+
+Checkpoint replay couples the captured resources to the pinned
+slot and generation. Mismatches and foreign sessions fail before
+restoring the first slot. A retired slot releases the set at its
+corresponding acknowledgement. The page fixture authenticates
+Tally through its registered key. A busy gate refuses a second loan.
+Aborting a fresh loan releases its ticket without installing the word.
+
+The publication fixture compares the camera's x bits with Brittle and
+checks the cached shot at the same tick. The rig here projects the
+closed orthographic case through kind 2. A renderer ticket owns its
+own name and value until the overlay retires. A second loan fails
+while the first is live. A rejected row rolls back both claims.
+
+Direct registrations stage source pairs and keep a directory in
+declaration order. The shared probe reads the saved header. A separate
+test uses the generated Identity descriptor to stage and re-encode
+the words. Two Rust descriptions exercise a leaf, Option, tool and
+asset. The comparisons include the final digest, two tick rates,
+both asset code flags and the maximum chance word. These are closed
+fixture paths. No public game registration is inferred from them.
+
+The sibling graph uses the lead's providers. It shares Content's work
+and resolver between Load and Make and projects the same Span and Tick
+for Mail and Roots. The derive codec, diagnostic reader and save parser
+use private names in scratch. The group K files declare none of these
+provider records.
+
+| Implementation | Tried | Refused | Equivalent | Timeouts |
+|---|---:|---:|---:|---:|
+| session.lsrk | 77 | 70 | 7 | 0 |
+| publication.lsrk | 53 | 50 | 3 | 0 |
+| directory.lsrk | 51 | 49 | 2 | 0 |
+| metadata.lsrk | 75 | 59 | 16 | 0 |
+| Total | 256 | 228 | 28 | 0 |
+
+The exploratory pass reported 47 survivors. The final sweep ran
+the entire 307-case Pilot input on each of the four edited K files.
+The remaining 28 match mutation-survivors.tsv, including repeated
+edits to six overwritten fields. The receipt in
+oracle/directory-sweep.json includes the joined test hash. The other
+twenty implementation files retain their prior receipts.

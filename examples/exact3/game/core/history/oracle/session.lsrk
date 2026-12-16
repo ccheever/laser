@@ -25,6 +25,7 @@ fn gc_history_session_trace(id, a, b: u64, save, first, next: Slice[u8], v1, v2,
 		let row=GcPendingRow(tick: 3-2*as_u64(i), player: 0, tag: 6, view: 0, contact: 0, payload: 1+as_u64(i))
 		if gc_history_enqueue(edit queue:, edit rows: events.as_mut_slice(), edit held:, edit moves: moves.as_mut_slice(), row:, fault: 0)!=0: return false
 	var edits: FixedArray[u64,6]=fixed_new()
+	if gc_history_pending_edits(state: queue, rows: events.as_slice(), batch: batch.as_slice(), edit edits: edits.as_mut_slice().take_mut(5))!=GD_NONE: return false
 	if gc_history_pending_edits(state: queue, rows: events.as_slice(), batch: batch.as_slice(), edit edits: edits.as_mut_slice())!=6: return false
 	var entries: Arena[GcParsedEntry]=arena_new(0)
 	var triples: FixedArray[u32,64]=fixed_new()
@@ -48,10 +49,13 @@ fn gc_history_session_trace(id, a, b: u64, save, first, next: Slice[u8], v1, v2,
 		let size=rows[4]
 		if i==2: rows[4]=268435457
 		candidate.code=11
-		var live=gc_history_start_content(edit candidate:, schema: 91, source: 9, parsed: head, edit entries:, plan: plan.as_slice(), rows: rows.as_slice(), pending: edits.as_slice(), storage: storage.as_slice(), argument: 1, setup: 0, edit starts: starts.as_mut_slice(), edit table: table.as_mut_slice(), edit computed: computed.as_mut_slice(), edit temporary: temp.as_mut_slice(), edit seen: seen.as_mut_slice().take_mut(credit), edit pool:, edit cells:, edit bytes:, edit slots:)
+		candidate.source=72
+		if i==0: pool.limit=0
+		else: pool.limit=first.len+next.len
+		var live=gc_history_start_content(edit candidate:, schema: 91, source: 9, parsed: head, edit entries:, plan: plan.as_slice(), rows: rows.as_slice(), pending: edits.as_slice(), storage: storage.as_slice(), argument: 1, setup: 0, edit starts: starts.as_mut_slice(), edit table: table.as_mut_slice(), edit computed: computed.as_mut_slice().take_mut(0), edit temporary: temp.as_mut_slice(), edit seen: seen.as_mut_slice().take_mut(credit), edit pool:, edit cells:, edit bytes:, edit slots:)
 		rows[4]=size
 		if i!=3:
-			if live.ready or pool.used!=0: return false
+			if live.ready or pool.used!=0 or candidate.source!=72: return false
 			if i==0 and candidate.code!=11: return false
 			if i==1 and candidate.code!=8: return false
 			if i==2 and candidate.code!=121: return false
@@ -71,6 +75,11 @@ fn gc_history_session_trace(id, a, b: u64, save, first, next: Slice[u8], v1, v2,
 
 pub fn test_gc_history_listing() -> bool:
 	facets fuel
+	var wide: FixedArray[u64,30]=fixed_new()
+	for i in 0..<5:
+		wide[6*i]=as_u64(i+1)
+	let full=gc_history_scope(game: 9, expected_game: 9, description: 4, expected: 4, listed: true, delivery: false, refusal: 0, rows: wide.as_slice(), bytes: b"")
+	if full.code!=0 or full.count!=5: return false
 	var dir: FixedArray[u64,6]=fixed_new()
 	dir[0]=gd_fnv1a(b"Style")
 	dir[1]=gd_fnv1a(b"day")

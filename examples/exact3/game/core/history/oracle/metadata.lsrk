@@ -23,6 +23,7 @@ fn gc_history_metadata_trace(hz: u32, chance: u64, code: bool, shape, wire: Slic
 		let used=gc_history_listing_export(edit d:, edit tools: tools.as_mut_slice().take_mut(3*as_u32(i!=5)), edit nodes: nodes.as_mut_slice().take_mut(nw), edit assets: assets.as_mut_slice().take_mut(7*as_u32(i!=6)), names: names.as_slice(), text:, path: 17179869184, asset:, edit ends: ends.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())
 		if i!=7:
 			if used!=0 or d.finalized: return false
+			if i<3 and (d.tools!=as_u32(i==0) or d.nodes!=as_u32(i==1) or d.assets!=as_u32(i==2)): return false
 		else:
 			if not d.finalized or used!=wire.len or not dst.as_slice().eq_at(0, wire): return false
 	return true
@@ -56,6 +57,8 @@ fn gc_history_registry_trace(src: Slice[u8], accepted: bool) -> bool:
 	let s=gdr_core_register(name: b"Identity", contacts: false, edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice())
 	if s.code!=0: return false
 	var encoded: FixedArray[u8,16]=fixed_new()
+	var trailing: FixedArray[u8,17]=fixed_new()
+	if gc_history_canonical_identity(graph:, words: words.as_slice(), shape: s.shape, src: trailing.as_slice(), edit dst: encoded.as_mut_slice()): return false
 	for i in 0..<3:
 		let ok=gc_history_canonical_identity(graph:, words: words.as_slice(), shape: s.shape, src: raw.as_slice().take(15+as_u32(i!=0)), edit dst: encoded.as_mut_slice().take_mut(15+as_u32(i!=1)))
 		if ok!=(i==2): return false

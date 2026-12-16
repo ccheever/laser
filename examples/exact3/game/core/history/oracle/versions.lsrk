@@ -36,6 +36,9 @@ fn gc_history_capture_trace(n, later, opened, value, restored, count: u64) -> bo
 	let key=GcFactoryKey(registration: 4, body: 6, listed: 0, list: 0)
 	var gate=gc_factory_bind(key:, world: 1, slot: 0, edit rows:)
 	let snapshot=GcCapabilityState(body: 6, word: n)
+	var busy=gate
+	busy.active=7
+	if gc_history_install_cap(edit gate: busy, key:, edit rows:, name: b"tally", saved: snapshot, complete: true)!=0 or busy.active!=7: return false
 	if gc_history_install_cap(edit gate:, key:, edit rows:, name: b"double", saved: snapshot, complete: true)!=0: return false
 	if gc_history_install_cap(edit gate:, key:, edit rows:, name: b"tally", saved: snapshot, complete: true)!=1: return false
 	var saved: Arena[GcCapabilityState]=arena_new(0)

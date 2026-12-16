@@ -35,11 +35,14 @@ fn gc_history_retry_trace(ticks, rerun, delta, shown: u64, held, changed, armed,
 	frame.presented=true
 	frame.tick=ticks
 	var root=gc_history_start_overlay(edit source:, clock: frame, view:)
-	if not gc_overlay_live(source:, root:) or not root.batch.whole: return false
+	if not gc_overlay_live(source:, root:) or not root.batch.whole or root.batch.restart!=0: return false
 	let busy=gc_history_start_overlay(edit source:, clock: frame, view:)
-	if gc_overlay_live(source:, root: busy): return false
+	if gc_overlay_live(source:, root: busy) or busy.batch.restart!=3: return false
+	if busy.batch.loan.identity!=0 or busy.batch.loan.ticket!=0: return false
 	var published: Arena[GcRenderLookRow]=arena_new(0)
 	var entries: Arena[GcChangeEntry]=arena_new(0)
+	let limit=pool.limit
+	pool.limit=rows.len
 	var names=gc_payload_pool(16)
 	var cells: Arena[GcPayloadCell]=arena_new(0)
 	var bytes: Arena[u8]=arena_new(0)
@@ -55,7 +58,8 @@ fn gc_history_retry_trace(ticks, rerun, delta, shown: u64, held, changed, armed,
 		if ok!=(i==3) or names.used!=6*as_u32(ok): return false
 		if gc_buffer_find(edit rows:, token:).claims!=1+as_u64(ok): return false
 	if not gc_overlay_seal(source:, edit root:, edit rows: published, edit entries:, edit cells:): return false
-	if root.batch.count!=1: return false
+	pool.limit=limit
+	if root.batch.count!=1 or published.at(0).owner.key.claim.kind!=4294967295: return false
 	if gc_sim_step(edit s: sim, n: 1).completed!=1: return false
 	for i in 0..<2: anchors[i]+=1
 	if gc_history_prove_present(edit pool:, edit cells: rows, edit batch:, edit live: prior, edit trace:, edit serial:, anchors: anchors.as_slice(), stop: 1)!=2: return false
@@ -252,5 +256,14 @@ pub fn test_gc_history_view_guards() -> bool:
 	if gc_history_project_view(edit live:, key:, tick: 4294967296, complete: true): return false
 	if not gc_history_project_view(edit live:, key:, tick: 4294967295, complete: true): return false
 	if live.kind!=2 or live.shot.camera.x!=0x4f800000: return false
+	// A repeated shot reuses the cached camera. The uncommitted
+	// position must stay untouched on a cache hit.
+	var key2=key
+	key2.safe_width=0x3f800000
+	key2.safe_height=0x3f800000
+	if not gc_history_project_view(edit live:, key: key2, tick: 2, complete: true): return false
+	live.position=0x3f800000
+	if not gc_history_project_view(edit live:, key: key2, tick: 2, complete: true): return false
+	if live.position!=0x3f800000 or live.shot.camera.x!=0x40000000: return false
 	live.kind=4
 	return not gc_history_project_view(edit live:, key:, tick: 1, complete: true)
