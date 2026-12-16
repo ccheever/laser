@@ -199,7 +199,7 @@ as in the first trial.
 
 ## Joining the providers
 
-The earlier eight-group check in joined.json includes checks, archive, sources,
+The earlier eight-group check at 24c438f076 includes checks, archive, sources,
 waits, carriers, jobs, editing and history. The 279 portable cases plus
 an archive hit/miss and mounted caller check passed on all four arms.
 Lean approved 3,624 sites with 2,341 residual checks per joined target.

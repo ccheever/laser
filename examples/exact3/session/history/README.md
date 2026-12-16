@@ -35,6 +35,9 @@ tests. Four failures are in record_cli. The cfg-only dialogs fail to
 compile at the pin. The dependent passed all 14 tests in both runs.
 See [the audit response](AUDIT-RESPONSE.md) and the [direct provider
 build](providers.json). The strict integration flag remains false.
+The [16-group join](joined.failure.json) stopped at a mismatched
+syntax file in checks before compiling history. The older eight-group
+result is available in commit 24c438f076.
 
 ## Reader boundaries
 
@@ -96,6 +99,6 @@ and compiler used for each sample. See [research.md](research.md) for
 the measurements and the two surviving fast-path mutations.
 
 The adapter directory has 1,395 handwritten lines including 107 lines of
-test probes. Other oracle sources have 3,795 lines plus the 12-line
+test probes. Other oracle sources have 3,813 lines plus the 12-line
 launcher. These counts exclude vectors, reports, TSV data and generated
 bindings. None count as ported source.
