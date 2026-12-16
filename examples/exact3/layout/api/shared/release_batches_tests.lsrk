@@ -28,6 +28,16 @@ pub fn test_la_release_batches() -> bool:
 	if not la_release_poll(edit queue:, rows:, owner:, edit budget:, edit work:): return false
 	if work.span.start!=4 or work.span.count!=256 or queue.active!=256 or queue.serial!=1: return false
 	if budget.spent!=1 or budget.remaining!=1: return false
+	var missing: Arena[LaReleaseBatch]=arena_new(0)
+	if la_release_ack(edit queue:, edit rows: missing, owner:, serial: 1, done: 1): return false
+	var wrong=work
+	wrong.owner=2
+	if not missing.push(wrong): return false
+	if la_release_ack(edit queue:, edit rows: missing, owner:, serial: 1, done: 1): return false
+	wrong.owner=owner
+	wrong.span.count=0
+	missing[0]=wrong
+	if la_release_ack(edit queue:, edit rows: missing, owner:, serial: 1, done: 1): return false
 	job.job=42
 	job.kind=5
 	job.span=LaSpan(start: 0xfffffffe, count: 1)

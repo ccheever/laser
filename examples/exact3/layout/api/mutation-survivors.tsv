@@ -47,3 +47,4 @@ shared/grid_checkpoint.lsrk	35	>	>=	The active lane slot is at least 5. When siz
 shared/glyph_hash.lsrk	8	false	true	The local destination passed to la_line_glyph_stream is a FixedArray of 13 words. Its only failure checks for fewer than 13.
 shared/line_holds.lsrk	56	step!=LA_LINE_NONE	true	la_line_hold_current already found the same live leaf. With no intervening edit, la_interned_lines_release cannot take its missing-leaf exit. A real block starts at least seven words below the slice end, so no successful step equals LA_LINE_NONE.
 shared/paged_text.lsrk	26	<	<=	When offset==length and aligned, the short-page branch assigns length-offset (zero) to count, exactly as if the page had been skipped.
+shared/release_batches.lsrk	37	>	>=	At exactly 256 items both branches grant 256. The extra assignment writes the same value.
