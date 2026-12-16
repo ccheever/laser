@@ -2599,3 +2599,40 @@ The earlier all-group check remains incomplete. The broader CLI
 comparison had 117 failures on each side, with 116 shared by name.
 The two timing limits differed between runs. The separate CLI
 library result above covers a smaller suite. Continue shipping Rust.
+
+## Fleet reproduction at 9103dc16d5
+
+The clean integration checkout printed the last base 007 audit line,
+the usage that omits build and exit 1. Its lower tree is identical
+to that of 31a620780c. The fleet needs the lead's entry point and
+the dependency join for the new group sources. The first entry
+point commit by itself predates those dependencies.
+
+Two independent clones started at the measured revision. The first
+fast-forwarded to efb5cc9495. The second took only the build scripts
+for that revision, with the original K, Rust, fixtures and groups.
+The five files were check.sh, oracle/build.py, oracle/check.py,
+oracle/groups.py and oracle/shared.py. The last two select the Plan
+builder declarations and link the existing kernel style, asset and
+motion dependencies.
+
+| Change to the clone | K inputs | Cold seconds | Peak KiB | Certified per target |
+|---|---:|---:|---:|---:|
+| Full lead revision | 684 | 277.33 | 1,924,964 | 44,251 / 72,086 |
+| Build scripts only | 653 | 240.94 | 1,635,152 | 39,533 / 62,603 |
+
+Both runs of `./check.sh build` compiled the native archive and
+wasm32 module with Lean and no test driver. Cargo, rustc, rustdoc
+and Node were instrumented to record any invocation and exit 95.
+None ran. Both working trees stayed clean. The ordered paths and
+hashes for all three staged sources and both outputs matched the
+respective earlier cold runs. See steer910-full and steer910-recipe
+in [evidence.json](evidence.json). Six separately injected failures
+of the script-only version exited 1 without a success manifest.
+
+The historical shared check listed the dataset commands twice and
+omitted the final Node call in its report. The execution log had the
+correct order. The driver now records commands as it runs them. A
+separate replay with the identical archive, ABI and Wasm captured
+seven commands and passed all 143 native and portable record cases,
+nine dataset checks and three joined Wasm calls.

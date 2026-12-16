@@ -73926,6 +73926,68 @@
           "collections/oracle/linked.py": "a2fffa6059738da919aa4b8166d66de2ccfc8f44ead32d2d3bd023b321b058e2",
           "params/oracle/style.py": "fdd761ae597bab3a35dbf93c5887d7b4b9a1d35ce84f2240600e00279eb362c9"
         }
+      },
+      "steer910-full": {
+        "base": "9103dc16d5cb37d3b95b3661a8d7c67b4f439efe",
+        "commit": "efb5cc9495e1969ccf30ca470d375e431172f1d8",
+        "inputs": 684,
+        "cold": true,
+        "seconds": 277.33,
+        "maximum_rss_kib": 1924964,
+        "approved": 44251,
+        "sites": 72086,
+        "sha256": {
+          "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
+          "api.lsrk": "ae2ab23656f081177017f612ba584f9cb3ba1f502e461b638504c5aab14e27b1",
+          "combined.lsrk": "21d38c21bf55eb4fc18c84be636ea27e229c1d70196c75eb7bd3333413b9f2dd",
+          "libcombined.a": "decce9cf57b5051a364cd62624ae75ca906d9dcef4caf8a2667cb41c722b5718",
+          "combined.wasm": "3ed54e169b9b7ad70558fe09d6b415c73c2d11e9769d1bad91868eff612e3789"
+        },
+        "drivers": {
+          "check.sh": "02be6ec732ae7d72aa92558bdb850f8b6310108b6d3bd25bf0d6fb325f4f1e2d",
+          "oracle/build.py": "5aff13111511694ab1501557405f006775f56ca5ade0798bd6410ef30b628ea6",
+          "oracle/groups.py": "c7a3b80ca357e09f9f975724d12febdc6016afa553bab2935ad0888f95d4af43",
+          "oracle/join.py": "782bf068a59114dabed400ba9f9a9e4a2ab03e6b55a058abf0d43737bb4a8dfe",
+          "oracle/shared.py": "464b87c6ea8079440d60984962c8d82e78278cfeccdb0dd41ec34391f5afbc02",
+          "assets/oracle/plan.py": "eb041ea8ffc4f460f54e6d782dfc7f76d9ea97d3a29d28d87ac7099a21f6e10b",
+          "collections/oracle/linked.py": "a2fffa6059738da919aa4b8166d66de2ccfc8f44ead32d2d3bd023b321b058e2",
+          "params/oracle/style.py": "fdd761ae597bab3a35dbf93c5887d7b4b9a1d35ce84f2240600e00279eb362c9",
+          "oracle/check.py": "5be820c3499d511135fdbaa02fb6ceb805a70a95a707cdbdc561bf4a0dae102b"
+        },
+        "matched": "fleet-684",
+        "before": "./check.sh build returned 1 and printed usage without build",
+        "scope": "Full lane merged by fast-forward onto the measured revision."
+      },
+      "steer910-recipe": {
+        "base": "9103dc16d5cb37d3b95b3661a8d7c67b4f439efe",
+        "commit": "91bda0d69a4d3916e031e2c9eb309f9d5a29c673",
+        "inputs": 653,
+        "cold": true,
+        "seconds": 240.94,
+        "maximum_rss_kib": 1635152,
+        "approved": 39533,
+        "sites": 62603,
+        "sha256": {
+          "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
+          "api.lsrk": "ae2ab23656f081177017f612ba584f9cb3ba1f502e461b638504c5aab14e27b1",
+          "combined.lsrk": "7aaf353c67e961df8ed04904c1f79a7f93d5ae9c0a3fae27940ed0a1cb26ff37",
+          "libcombined.a": "d18e8426078aef47f52bf7bd263e87dc0fe0bdbcd00d0f9d36b0673f3e6daece",
+          "combined.wasm": "9c67b2996efb791675bc647a377b9a29bb5d923a67c4c3de74eece64446e3505"
+        },
+        "drivers": {
+          "check.sh": "02be6ec732ae7d72aa92558bdb850f8b6310108b6d3bd25bf0d6fb325f4f1e2d",
+          "oracle/build.py": "5aff13111511694ab1501557405f006775f56ca5ade0798bd6410ef30b628ea6",
+          "oracle/groups.py": "bfc1192a13d175320de1703c5047ee6a73c8ac7378020f8c8c0d1ccf75d780a1",
+          "oracle/join.py": "4d2b6d115a29249fcd17d2b7484810d167e0cd4172c1e91b6b907948ed0f4b50",
+          "oracle/shared.py": "32d1c379bf103aa9ed331da2ed49bf0d6bdc871f5be0b67950d71542c543ae38",
+          "assets/oracle/plan.py": "eb041ea8ffc4f460f54e6d782dfc7f76d9ea97d3a29d28d87ac7099a21f6e10b",
+          "collections/oracle/linked.py": "a2fffa6059738da919aa4b8166d66de2ccfc8f44ead32d2d3bd023b321b058e2",
+          "params/oracle/style.py": "fdd761ae597bab3a35dbf93c5887d7b4b9a1d35ce84f2240600e00279eb362c9",
+          "oracle/check.py": "47de29c222451551a89969ef872881332fce3c39472f342bc7f06b7382642c51"
+        },
+        "matched": "fleet-recipe31",
+        "patch_sha256": "da9a92bf9ef135b68f26431b194e792d38754c21639b0746e58c923e95f82678",
+        "scope": "Five script backport to the clean measured revision. No K, Rust or vector changes."
       }
     },
     "scope": "Production native archive and wasm32 only. Clean local integration clones with lane commits applied. Cold runs block Cargo, rustc, rustdoc and Node. The 612-file cold run uses a tracked crate archive.",
