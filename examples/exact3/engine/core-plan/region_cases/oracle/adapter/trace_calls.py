@@ -31,6 +31,14 @@ BYPASS = '''
         return RESPONSE;
     }
 '''
+# This challenge runs after the real FFI return, with its receipt intact.
+AFTER = '''
+    std::thread_local! { static INJECT: bool = REGION_CASE.with(|selected| *selected) && std::env::var("CP_CASE_AFTER").as_deref()==Ok("NAME"); }
+    if INJECT.with(|b| *b) {
+        eprintln!("@changed NAME");
+        return RESPONSE;
+    }
+'''
 # Retain the original semantic faults as well as testing the other
 # wrappers with a missing result. A skipped call must leave no receipt.
 DEFAULTS = {'ce_one_nan','ce_drive','cp_catalogue_uikit_viewport',
@@ -53,7 +61,8 @@ def instrument(path, owner=None):
         entries.append(name)
         response = 'Ok(Default::default())' if name in DEFAULTS else fallback
         skip = BYPASS.replace('NAME',name).replace('RESPONSE',response)
-        return header+skip+body[:check.end()]+SEEN.replace('NAME',name)+body[check.end():]
+        changed = AFTER.replace('NAME',name).replace('RESPONSE',response)
+        return header+skip+body[:check.end()]+SEEN.replace('NAME',name)+changed+body[check.end():]
     binding = r'^((?:    )?pub fn ((?!(?:new|create|destroy|from_status)\()(?:r#)?\w+)\([^\n]*\) -> Result<[^\n,]+, (?:LaserError|Error)> \{\n)((?:    [^\n]*\n|\n)*?)(?=^(?:    )?\})'
     # Exclude generated lifecycle methods and the conversion of a raw status.
     text = re.sub(binding,record,path.read_text(),flags=re.M)

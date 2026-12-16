@@ -65,6 +65,9 @@ def division(tsv):
     source = base + (HERE/'division.lsrk').read_text() + test('division', data)
     source += corrupted('division',first_turn,[(76,2),(84,3),(92,4),(100,5),(108,4),(116,5)])
     source += corrupted('division',initial,[(8,1)])
+    pending = struct.pack('<5I2QBQ2IQ',8,0,0,0,10,1,0,1,0xffffffffffffffff,0,0,0x7fefffffffffffff)
+    offsets = [0,4,8,12,16,20,28,36,37,45,49,53]
+    source += test('pending',pending)+corrupted('pending',pending,[(at,i+1) for i,at in enumerate(offsets)])
     # Adapter misuse, separate from the original actions. Invalid derive
     # identifiers refuse before staging. A store outside the arena refuses
     # before checking declarations. A refused store publishes no write pc.

@@ -114,6 +114,8 @@ def harvest(flags):
 
 
 def suite(stem, source, seeds):
+    import sweeps
+    evidence.setdefault('mutations',{})[stem] = sweeps.verify(pin,stem,source)
     path = stem+'.lsrk'
     (WORK/path).write_text(source)
     run(1,LASER,'verify',path,'--lean')
@@ -184,11 +186,12 @@ def main(mode):
 
 def stress(flags):
     shutil.copy(ROOT/'oracle/wire.rs',WORK)
+    shutil.copy(ROOT/'oracle/adapter/pages.rs',WORK)
     run(2,'rustc','--edition=2024','-O',*flags,'wire.rs','-L','out','-lstatic=ce','-o','wire')
-    seed,total,tags,classes = run(2,'./wire').split(maxsplit=3)
+    seed,total,tags,paged,classes = run(2,'./wire').split(maxsplit=4)
     counts = json.loads(classes)
     assert int(total)>=1_000_000 and sum(counts)==int(total) and int(tags)==256 and all(counts)
-    evidence['rungs']['2'][-1].update(seed_u64=seed,compared=int(total),first_bytes=int(tags),
+    evidence['rungs']['2'][-1].update(seed_u64=seed,compared=int(total),first_bytes=int(tags),paged_cases=int(paged),
         calls=['ce_instruction','ce_lower','ce_linked_body'],accepted=counts[0],refusals=counts[1:])
     print('Generated wire comparisons',total,counts,flush=True)
 

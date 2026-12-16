@@ -29,6 +29,8 @@ def counts(table):
 
 
 def portable(suite,evidence):
+    import paging
+    suite('pages',paging.suite(HERE.parents[1]),[('allow_self','if target<=pc:', 'if target<pc:')])
     tsv = (HERE/'steps.tsv').read_text()
     source,n = steps(tsv)
     evidence['lowering'] = dict(distinct=len(tsv.splitlines()),instructions=n)
