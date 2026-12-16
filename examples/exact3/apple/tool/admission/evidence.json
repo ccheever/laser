@@ -10,8 +10,51 @@
       "command": "laser build admission.lsrk --release --lean --static-lib libadmission.a --emit-abi abi",
       "rung": 1,
       "exit": 0,
-      "approved": 761,
-      "residual": 545
+      "approved": 764,
+      "residual": 560
+    },
+    {
+      "step": "guidance",
+      "command": "cargo run --offline --locked -q -p exact-apple-tool --example guidance",
+      "rung": 2,
+      "exit": 0,
+      "vectors": 15
+    },
+    {
+      "step": "harvest",
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- admit::sample:: --nocapture --test-threads=1",
+      "rung": 2,
+      "exit": 0,
+      "passed": 18,
+      "admission": 214,
+      "sites": 12
+    },
+    {
+      "step": "replay",
+      "command": "laser test replay.lsrk --json --native-timeout-ms 3600000",
+      "rung": 2,
+      "exit": 0,
+      "passed": 250,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "step": "wasm",
+      "command": "laser build replay.lsrk --release --lean --target=wasm32 -o suite.wasm",
+      "rung": 2,
+      "exit": 0,
+      "approved": 1562,
+      "residual": 561
+    },
+    {
+      "step": "wasm_run",
+      "command": "node ./oracle/wasm.js suite.wasm 250",
+      "rung": 2,
+      "exit": 0,
+      "passed": 250
     },
     {
       "step": "bench_build",
@@ -24,75 +67,77 @@
       "command": "./bench",
       "rung": 2,
       "exit": 0,
+      "seed": 4217,
+      "compared": 1000000,
       "workload": "guidance / publication",
       "samples": [
         [
-          1237958,
-          4779667,
+          1514167,
+          8765083,
           2956000,
           2956000,
           48000,
           48000
         ],
         [
-          1213500,
-          9709750,
+          1544041,
+          11615458,
           2956000,
           2956000,
           48000,
           48000
         ],
         [
-          1207875,
-          33225417,
+          6905166,
+          11583833,
           2956000,
           2956000,
           48000,
           48000
         ],
         [
-          8394208,
-          22580667,
+          1236458,
+          11015583,
           2956000,
           2956000,
           48000,
           48000
         ],
         [
-          19720000,
-          22881875,
+          10273125,
+          10270542,
           2956000,
           2956000,
           48000,
           48000
         ],
         [
-          1248959,
-          4616500,
+          1210500,
+          6764333,
           2956000,
           2956000,
           48000,
           48000
         ],
         [
-          1238708,
-          4710083,
+          1210375,
+          8760166,
           2956000,
           2956000,
           48000,
           48000
         ],
         [
-          1240583,
-          4650417,
+          1230833,
+          12003292,
           2956000,
           2956000,
           48000,
           48000
         ],
         [
-          1232084,
-          4725666,
+          1216708,
+          64922500,
           2956000,
           2956000,
           48000,
@@ -110,51 +155,85 @@
       ]
     },
     {
-      "step": "harvest",
-      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- admit::sample:: --nocapture --test-threads=1",
-      "rung": 2,
-      "passed": 17,
-      "admission": 156,
-      "sites": 12
-    },
-    {
-      "step": "guidance",
-      "command": "cargo run --offline --locked -p exact-apple-tool --example guidance",
-      "rung": 2,
-      "vectors": 15
-    },
-    {
-      "step": "replay",
-      "command": "laser test replay.lsrk --json --native-timeout-ms 3600000",
-      "rung": 2,
-      "passed": 188,
-      "arms": [
-        "native-o3",
-        "native-asan-ubsan",
-        "pilot"
-      ]
-    },
-    {
-      "step": "wasm",
-      "command": "laser build replay.lsrk --release --lean --target=wasm32 -o suite.wasm",
-      "rung": 2,
-      "approved": 1227,
-      "residual": 545
-    },
-    {
-      "step": "wasm_run",
-      "command": "node oracle/wasm.js suite.wasm 188",
-      "rung": 2,
-      "passed": 188
-    },
-    {
       "step": "joined",
       "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi joined_abi",
       "rung": 1,
-      "approved": 7357,
-      "residual": 4806
+      "exit": 0,
+      "files": 222,
+      "approved": 7360,
+      "residual": 4821
+    },
+    {
+      "step": "stock_units",
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 admit::tests::",
+      "rung": 3,
+      "exit": 0,
+      "passed": 14,
+      "failed": 0,
+      "ignored": 0,
+      "filtered": 454,
+      "suites": 1,
+      "failures": []
+    },
+    {
+      "step": "stock_scene",
+      "command": "cargo test --offline --locked -p exact-apple-tool --test scene_admission -- --test-threads=1",
+      "rung": 3,
+      "exit": 0,
+      "passed": 28,
+      "failed": 0,
+      "ignored": 19,
+      "filtered": 0,
+      "suites": 1,
+      "failures": []
+    },
+    {
+      "step": "stock_lib",
+      "command": "cargo test --offline --locked -p exact-apple-tool --lib -- --test-threads=1 --skip terminating_an_exited_process_is_done_and_a_refused_signal_is_not",
+      "rung": 3,
+      "exit": 101,
+      "passed": 423,
+      "failed": 1,
+      "ignored": 43,
+      "filtered": 1,
+      "suites": 1,
+      "failures": [
+        "ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result"
+      ],
+      "output": "ttles_the_same_committed_revision_while_suspended ... ok\ntest tests::tool_children_inherit_a_raised_open_file_limit ... ok\n\nfailures:\n\n---- ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result stdout ----\nhello interim byte debt: 1 - 3781968 = -3781967 bytes\nhello executable_bytes: measured 1 bytes against ceiling 3866624 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nhello bundle_bytes: measured 1 bytes against ceiling 3862528 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\nreference executable_bytes: measured 1 bytes against ceiling 98304 bytes. Lower the ceiling to 16384 bytes in apple/ledger.toml.\nreference bundle_bytes: measured 1 bytes against ceiling 94208 bytes. Lower the ceiling to 4096 bytes in apple/ledger.toml.\n\nthread 'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result' (818548606) panicked at apple/tool/src/ratchets_tests.rs:119:51:\ncalled `Result::unwrap()` on an `Err` value: Findings([Diagnostic { id: \"apple.check-failed\", class: Finding, severity: Error, message: \"Swift has 23066 lines, ceiling 23000; reduce its source\", range: None, lost: Some(\"This check does not qualify.\"), expected: None, actual: None, related: [], host_fact: None, fixes: [Fix { title: \"Repair what the check names and rerun it\", applicability: None, action: Command { argv: [\"cargo\", \"test\", \"-p\", \"exact-apple-tool\", \"--test\", \"ratchets\", \"--\", \"--ignored\"] } }], doc: \"diag/REFERENCE.md#apple.check-failed\", consequences: [] }])\n\n\nfailures:\n    ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result\n\ntest result: FAILED. 423 passed; 1 failed; 43 ignored; 0 measured; 1 filtered out; finished in 607.15s\n\nerror: test failed, to rerun pass `-p exact-apple-tool --lib`\n"
+    },
+    {
+      "step": "stock_mac",
+      "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
+      "rung": 3,
+      "exit": 0,
+      "passed": 128,
+      "failed": 0,
+      "ignored": 77,
+      "filtered": 0,
+      "suites": 14,
+      "failures": []
+    },
+    {
+      "step": "mutations",
+      "rung": 2,
+      "command": "kmutate FILE --root . --run 'python3 -B oracle/mutate.py trial' --max 5",
+      "total": 45,
+      "refused": 44,
+      "identity": "e04478735464e172e7bb00c8a05f94fc76ad222d2918d043aea07582a45fd2d8"
     }
   ],
   "base": "007",
-  "source_sha256": "53373315dcb693cbb4a95ee4a45a3b6ae23f810d44dda1ac981fbdf905dc2979"
+  "source_sha256": "035da7b0cfdb579ecf589f070b166148d08312e6a0f0a819d7a495a3a1f266fb",
+  "joined_sha256": "16f225f03f97ca9668eb04d4add5f70e12439bbfa45ca2d2650d7eaf70d061dc",
+  "cases": {
+    "admit": 119,
+    "check": 41,
+    "product": 15,
+    "menu": 39,
+    "guidance": 15,
+    "sites": 12,
+    "private": 9
+  },
+  "rung3": false
 }

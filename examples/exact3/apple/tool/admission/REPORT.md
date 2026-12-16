@@ -1,3 +1,17 @@
-# Admission
+# iOS admission
 
-One partial source and one replayed unit file at rung 1. Four scene files at zero. The initial 188 comparisons passed on three native arms and Wasm. Integration and mutation work remains. The simulator fixtures need an authorized iOS lease.
+Two files and 1,677 Rust lines reached rung 2. The 976-line implementation is complete at the admission boundary. Its 701-line unit file is replayed. Four scene test files and 2,530 lines remain at rung 0. No file is at rung 1, 3 or 4. The six files account for 4,207 lines.
+
+K owns the seven entry points, plan and menu decisions, typed manifest lookup, refusal rows, site ordering and link flags. Other provider jobs retain their own work. See README.md for the interface, research.md for findings and evidence.json for commands, counts and failure output.
+
+The 18 harvesting tests and 15 guidance examples produced 241 reference cases. Nine private checks bring each native O3, native ASan/UBSan, Pilot and Wasm run to 250 passes. The final kmutate sample rejected 44 of 45. One equivalent change is explained in mutation-survivors.tsv. Standalone Lean approved 764 sites with 560 residual. The 222-source join approved 7,360 with 4,821 residual.
+
+One million seeded guidance comparisons matched. Nine pairs of 30,000 lookups measured median times of 1.263 ms in Rust and 4.668 ms through K. The median paired slowdown was 3.70 times. Each arm requested 2,956,000 bytes in 48,000 allocations per sample. These measurements only cover the guidance workload.
+
+## Integration limits
+
+The original 14 admission tests and 28 active scene binary tests passed on stock and linked builds. The scene binary includes 25 pool tests. An additional 19 scene cases were ignored. Running the mounted UIKit assertions needs an authorized device lease. The 33 offline scene fixtures do not cover those observations.
+
+The stock library returned 423 passed, one failed, 43 ignored and one filtered. Its ratchet reports “Swift has 23066 lines, ceiling 23000; reduce its source”. The lead excludes the unrelated PID 1 signal case. The initial stock macOS dependent ran 128 tests successfully and ignored 77. Two earlier linked passes reported 127 passed and the AppKit assertion “only the resting offset is due”. See BLOCKERS.md and research.md for details, including the initial uninitialized Git workspace failure. The remaining integration work needs the Swift owner, a live simulator lease and coordination of the rest of the Apple tool suite.
+
+The repository command exceeded its 60-second limit twice. The separate reference check passed 2,371 references. The compiler's lack of an Arena[u32] slice view is worked around with caller-lent workspaces.

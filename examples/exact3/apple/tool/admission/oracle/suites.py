@@ -26,7 +26,11 @@ def suite(name,package,args,filters=()):
     row["suites"]=len(summary)
     row["failures"]=re.findall(r"^test (.+) \.\.\. FAILED$",log,re.M)
     if row["exit"] or not summary:
-        row["output"]=log[-1800:].replace(str(work),"$WORK")
+        failures=re.findall(r"^thread .* panicked at [^\n]+\n[^\n]*",log,re.M)
+        tail=log[-1800:]
+        row["output"]=("\n".join(m for m in failures if m not in tail)+"\n"+tail).strip().replace(str(work),"$WORK")
+        if "LANE_ROOT" in os.environ:
+            row["output"]=row["output"].replace(os.environ["LANE_ROOT"],"$LANE_ROOT")
     print(name,row.get("passed"),row["failures"],flush=True)
     return row
 

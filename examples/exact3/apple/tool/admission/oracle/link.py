@@ -1,6 +1,6 @@
 from pathlib import Path
-import os,re,shutil,sys
-from check import root,work,tool,tree,run,laser
+import os,re,shutil,sys,hashlib
+from check import root,work,tool,tree,run,laser,evidence
 
 sys.path.insert(0,str(root.parent/"oracle"))
 sys.path.insert(0,str(root.parent/"haptics/oracle"))
@@ -17,6 +17,7 @@ def archive():
     finally: os.chdir(root)
     shutil.copyfile("../types.lsrk",work/"types.lsrk")
     (work/"apple_join.lsrk").write_text(source)
+    evidence["joined_sha256"]=hashlib.sha256(source.encode()).hexdigest()
     log,row=run("joined",[laser,"build","apple_join.lsrk","--release","--lean","--static-lib","libat.a","--emit-abi","joined_abi"],1)
     a,b=map(int,re.search(r"LEAN (\d+)/(\d+)",log).groups())
     row.update(files=len(paths),approved=a,residual=b-a)

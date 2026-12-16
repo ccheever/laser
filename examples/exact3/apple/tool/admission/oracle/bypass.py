@@ -39,7 +39,8 @@ def exercise():
             assert "answers match" in log and "1 passed" in log
             observed={v:log.count("CALLED "+v+"\n") for v in entries.values()}
             assert {k for k,v in entries.items() if not observed[v]}==({skip} if skip else set()),observed
-            row.update(calls=observed,bypassed=skip)
+            row.update(calls=observed,bypassed=skip,passed=1,
+                       command="SKIP_ADMISSION="+skip+" $TEST_BINARY --exact admit::admission_route_probe --nocapture")
     finally:
         module.write_text(original)
         binding.write_text(glue)
