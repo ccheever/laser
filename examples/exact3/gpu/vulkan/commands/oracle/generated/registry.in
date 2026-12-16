@@ -1,0 +1,10 @@
+#[test]
+fn generated_minimums(){
+    let mut seed=0x1c4f_2a91;
+    let n=crate::trials();
+    for _ in 0..n{
+        let x=crate::next(&mut seed);
+        run(x,x%8);
+    }
+    println!("generated minimums {n}");
+}

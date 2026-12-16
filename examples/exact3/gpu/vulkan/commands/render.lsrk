@@ -1,3 +1,4 @@
+from "pass_bindings.lsrk" import GvPassBinding, gv_pass_bindings_find, gv_pass_bindings_store, gv_pass_bindings_rebind
 // Fixed seven-word command rows. Output is an ordered stream of calls,
 // each encoded as opcode + six arguments. Inputs have passed preflight.
 // The caller discards the whole private trace on a capacity refusal.
@@ -27,8 +28,8 @@ fn gv_commands_draw_walk(edit q: Slice[u64], start,n: u32) -> u32:
 	facets fuel
 	requires q.len>=12
 	var groups: Arena[GvSlot]=arena_new(0)
-	var vertices: Arena[GvSlot]=arena_new(0)
-	var indices: Arena[GvSlot]=arena_new(0)
+	var slices: Arena[GvPassBinding]=arena_new(0)
+	var index_format: u64=0
 	var pipeline: u64=4294967296
 	var layout: u64=0
 	var prior: u64=0
@@ -67,11 +68,26 @@ fn gv_commands_draw_walk(edit q: Slice[u64], start,n: u32) -> u32:
 			if gv_slot_set(edit rows:groups, item:GvSlot(key:, a:b, b:c, c:1, d:0))==3: return 3
 			dirty=true
 		else if tag==15 or tag==16:
-			var change: u32=0
-			if tag==15:
-				change=gv_slot_set(edit rows:vertices, item:GvSlot(key:as_u32(a), a:b, b:c, c:d, d:0))
+			var change: u32=1
+			var slot=as_u32(a)
+			var resource=as_u32(b)
+			let offset=c
+			let length=d
+			if tag==16:
+				slot=0
+				resource=as_u32(a)
+			let space=as_u32(tag)
+			let at_slot=gv_pass_bindings_find(rows:slices, pass_id:0, space:, slot:)
+			if at_slot==slices.len:
+				let item=GvPassBinding(pass_id:0, space:, slot:, resource:, generation:0, offset:, length:, whole:0, checked:0)
+				if not gv_pass_bindings_store(edit rows:slices, item:): return 3
 			else:
-				change=gv_slot_set(edit rows:indices, item:GvSlot(key:0, a:, b:, c:, d:))
+				var prior_slice=slices.at(at_slot)
+				if not gv_pass_bindings_rebind(edit row:prior_slice, resource:, generation:0, offset:, length:, whole:0): change=0
+				slices[at_slot]=prior_slice
+			if tag==16:
+				if index_format!=b: change=1
+				index_format=b
 			let result=gv_commands_bound_result(edit q:, change:, tag:, a:, b:, c:, d:)
 			if result!=0: return result
 		else if tag==17:

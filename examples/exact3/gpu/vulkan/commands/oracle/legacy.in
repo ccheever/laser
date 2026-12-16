@@ -1,0 +1,58 @@
+use ash::vk::{self,Handle};
+use std::collections::BTreeMap;
+#[path="native_result.rs"] mod native_result;
+struct Owned<T>{raw:T}
+struct LazyMemory;
+type Entries=BTreeMap<u64,(Owned<u64>,u64)>;
+#[derive(Default)]
+struct Cache{passes:Entries,framebuffers:Entries,used:(Vec<u64>,Vec<u64>)}
+#[derive(Default)]
+struct Passes{live:Cache,pending:Cache}
+include!("legacy_lookup.rs");
+fn run(x:u64,mask:u64,a:i32,b:i32){
+    let mut p=Passes::default();
+    let mut q=vec![x,!x,x^3,0,x&1,x^9,47,x^22,x&1,x^35,x^51,a as u32 as u64,b as u32 as u64];
+    q.resize(21,0);
+    q[20]=x%40;
+    for kind in 0..2{
+        for pending in 0..2{
+            let i=kind*2+pending;
+            let key=q[kind as usize]^if mask&(1<<i)!=0{0}else{1<<39};
+            let handle=x^(i+77);
+            let cache=if pending==0{&mut p.live}else{&mut p.pending};
+            let rows=if kind==0{&mut cache.passes}else{&mut cache.framebuffers};
+            rows.insert(key,(Owned{raw:handle},4));
+            q.extend([kind,key,handle,4,pending]);
+            q[3]+=1;
+        }
+    }
+    let image=TransientImage{handle:Owned{raw:vk::Image::from_raw(x|1)},_memory:LazyMemory};
+    if q[4]!=0{q.extend([q[2],47,image.raw().as_raw(),x^811,65536])}
+    let mut out=q.clone();
+    if q[4]!=0{out[13]=image.raw().as_raw()}
+    let mut status=0;
+    for (i,e) in [a,b].into_iter().enumerate(){
+        let cached=if i==0{p.pass(q[0])}else{p.framebuffer(q[1])};
+        match cached{
+            Ok(raw)=>out[14+i]=raw,
+            Err(()) if e==0=>out[14+i]=q[9+i],
+            _=>{
+                out[18]=e as u32 as u64;
+                out[19]=native_result::Error::Vulkan(vk::Result::from_raw(e)).lost() as u64;
+                status=2;
+                break;
+            }
+        }
+    }
+    out[16]=p.pending.used.0.len() as u64;
+    out[17]=p.pending.used.1.len() as u64;
+    compare!(gv_commands_legacy,q,out,status);
+}
+#[test]
+fn lookup(){
+    for mask in 0..16{
+        run(u64::MAX-mask,mask,0,0);
+        run((1<<40)+mask,mask,-4,2);
+        run(mask,mask,0,-13);
+    }
+}

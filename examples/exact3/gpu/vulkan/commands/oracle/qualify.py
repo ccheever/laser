@@ -70,7 +70,7 @@ def check(entries,focus=()):
     log=g.run(args,"probe-all")
     assert re.findall(r"readback input (\S+)",log)==["default","runtime-fences"]
     counts={name:int(n) for name,n in re.findall(r"generated (\w+) (\d+)",log)}
-    required=set("classify zero viewport frame image upload session scopes draws transfers graphics barriers views recording result_text targets".split())
+    required=set("classify zero viewport frame image upload session scopes draws transfers graphics barriers views recording result_text targets handoff minimums legacy compute".split())
     assert set(counts)==required and all(n>=1_000_000 for n in counts.values()),counts
     observed=set(re.findall(r"witness (gv_\w+)",log))
     assert observed==set(entries),(observed,set(entries))

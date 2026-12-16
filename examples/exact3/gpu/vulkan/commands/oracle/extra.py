@@ -41,20 +41,24 @@ def prepare(data,mode):
     if mode!="record":shutil.copyfile(path,folder/"vectors")
     files=Path("join.txt").read_text().splitlines()[1:]
     prefix='from "shared.lsrk" import GvSlot, GvView\n'+Path("../core/slots.lsrk").read_text()+"\n"
-    shutil.copyfile("../shared/flight.lsrk",work/"flight.lsrk")
-    prefix='from "flight.lsrk" import GvFlightEntry, gv_flight_prefix\n'+prefix
-    shutil.copyfile("../shared/view_lease.lsrk",work/"view_lease.lsrk")
-    prefix='from "view_lease.lsrk" import GvViewLease, gv_view_lease_release\n'+prefix
-    shutil.copyfile("../shared/encoder.lsrk",work/"encoder.lsrk")
-    prefix='from "encoder.lsrk" import GvEncoderLease, gv_encoder_release\n'+prefix
-    shutil.copyfile("../shared/presentation.lsrk",work/"presentation.lsrk")
-    prefix='from "presentation.lsrk" import GvPictureEntry, gv_presentation_take\n'+prefix
     source=prefix+Path("../vendor/base/006/radix.lsrk").read_text()+"\n"+Path("commands.lsrk").read_text()+"\n"+join(files)
     providers=["../vendor/device/types.lsrk","../core/convert.lsrk"]
     providers+=["../admission/"+p for p in Path("../admission/join.txt").read_text().splitlines()[:5]]
     source+="\n"+next(line for line in Path("../vendor/manifest/bytes.lsrk").read_text().splitlines() if line.startswith("const GM_SPACE:"))+"\n"
     source+=Path("../vendor/manifest/hash.lsrk").read_text().split("// Opaque continuation",1)[0]
     source+="\n"+join(providers)
+    # Match the lead's hoisting rules, keeping each module byte identical.
+    modules={}
+    body=[]
+    for line in source.splitlines(keepends=True):
+        m=re.fullmatch(r'from "(\w+\.lsrk)" import (.+)',line.strip())
+        if not m:
+            body.append(line)
+            continue
+        modules.setdefault(m[1],set()).update(s.strip() for s in m[2].split(","))
+    for name in modules:
+        if name!="shared.lsrk":shutil.copyfile(Path("../shared")/name,work/name)
+    source="".join(f'from "{m}" import {", ".join(sorted(names))}\n' for m,names in sorted(modules.items()))+"".join(body)
     (folder/"guards.lsrk").write_text("\n\n// Refusal tests\n"+join(sorted(Path("oracle").glob("*_guards.lsrk"))))
     g.S=work
     data["extended_lean"],entries=build(source)
@@ -95,29 +99,37 @@ def sweep(file):
         prefix='from "shared.lsrk" import GvSlot\n'+Path("../core/slots.lsrk").read_text()
     if name in ("copies","dispatch"):prefix=Path("native.lsrk").read_text()
     if name=="image":prefix=join(["../vendor/device/types.lsrk","commands.lsrk"])
-    if name=="frame":
-        files["presentation.lsrk"]=Path("../shared/presentation.lsrk").read_bytes()
-        prefix='from "presentation.lsrk" import GvPictureEntry, gv_presentation_take\n'+Path("../vendor/device/types.lsrk").read_text()
     if name=="lease":
         files["encoder.lsrk"]=Path("../shared/encoder.lsrk").read_bytes()
-        prefix='from "encoder.lsrk" import GvEncoderLease, gv_encoder_release\n'+join(["pool.lsrk","encoder.lsrk"])
-    if name=="borrowed":prefix=Path("../vendor/base/006/radix.lsrk").read_text()
-    if name in ("record","views"):
+        prefix='from "encoder.lsrk" import GvEncoderLease, gv_encoder_release\n'
+    if name=="record":
         files["view_lease.lsrk"]=Path("../shared/view_lease.lsrk").read_bytes()
         prefix='from "view_lease.lsrk" import GvViewLease, gv_view_lease_release\n'
-    if name=="views":
-        files["flight.lsrk"]=Path("../shared/flight.lsrk").read_bytes()
-        prefix+='from "flight.lsrk" import GvFlightEntry, gv_flight_prefix\n'
     if name=="classify":prefix=Path("commands.lsrk").read_text()
     if name=="scopes":
         prefix=prefix.replace("import GvSlot\n","import GvSlot, GvView\n")+Path("render.lsrk").read_text()
     if name=="compute":
-        prefix+=Path("render.lsrk").read_text().split("@export_abi")[0]
+        prefix+=Path("render.lsrk").read_text().split("\n",1)[1].split("@export_abi")[0]
+    if name in ("render","scopes","compute"):
+        # Keep all imports ahead of the mutation target and put its
+        # body dependencies after it. Only the named file is mutated.
+        if name!="compute":files["pass_bindings.lsrk"]=Path("../shared/pass_bindings.lsrk").read_bytes()
+        imports,helpers=[],[]
+        for line in prefix.splitlines(keepends=True):
+            (imports if line.startswith("from ") else helpers).append(line)
+        prefix="".join(imports)
+    for sibling in re.findall(r'(?m)^from "(\w+\.lsrk)" import',source):
+        files[sibling]=(Path("../shared.lsrk") if sibling=="shared.lsrk" else Path("../shared")/sibling).read_bytes()
+    if "native_result.lsrk" in files:files["shared.lsrk"]=Path("../shared.lsrk").read_bytes()
     entries=re.findall(r"@export_abi\npub fn (gv_\w+)",source)
     fragments=re.split(r"(?m)(?=^(?:pub )?fn )",(work/"tests").read_text().split("\n\n\n// Refusal tests")[0])
     tests="".join(p for p in fragments if p.startswith("fn gv_word") or any(e+"_" in p.split("(")[0] for e in entries))
     guards=Path("oracle/"+name+"_guards.lsrk")
     if guards.exists():tests+=guards.read_text()
+    if name in ("render","scopes","compute"):tests="".join(helpers)+"\n"+tests
+    if name=="lease":tests=join(["pool.lsrk","encoder.lsrk"])+"\n"+tests
+    if name=="borrowed":tests=Path("../vendor/base/006/radix.lsrk").read_text()+"\n"+tests
+    if name=="frame":tests=Path("../vendor/device/types.lsrk").read_text()+"\n"+tests
     files["tests"]=fault.test_exports(tests.encode())
     files["prefix"]=(prefix+"\n").encode()
     assert all(("test_"+e+"_") in tests for e in entries)

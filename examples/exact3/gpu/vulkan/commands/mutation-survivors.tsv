@@ -3,8 +3,13 @@ upload.lsrk	30	>	>=	At start equal to length the second comparison refuses every
 upload.lsrk	37	>	>=	Clamping a piece already equal to UPLOAD_RUN leaves the length unchanged.
 image.lsrk	25	<	<=	When the block size is exactly four the assigned alignment is already four.
 image.lsrk	28	>	>=	At equal capacity no bytes remain. The next check refuses a positive row and zero dimensions were already refused.
-frame.lsrk	140	>	>=	The readback alignment starts at four. Assigning pixel width when it is also four leaves it unchanged.
-render.lsrk	36	false	true	Every first admitted draw requires a pipeline. The first pipeline overwrites dynamic before any draw can read it.
-lease.lsrk	89	drained!=0	false	The session owns a 27-word cache initialized empty. Only pool operations change occupancy and keep it at most four. The drain opcode is the constant two. None of the three refusal conditions can hold.
-lease.lsrk	114	taken!=0	false	The same private cache has sufficient space and occupancy from zero through four. Take sets opcode zero and cannot return an error.
 dispatch.lsrk	17	result!=0	false	The internal selector receives ten words and only a family from one through six. Neither selector refusal applies.
+registry.lsrk	36	current==descriptors.len or last!=req.group	true	Repeating a successful immutable descriptor lookup for the same group returns the same row. The original borrows once per group. No lookup has a side effect and errors exit immediately.
+render.lsrk	136	>=	>	Both callers require a twelve-word header before the draw walk. Its private counter helper always receives at least twelve words.
+scopes.lsrk	146	status!=0	false	The private view builder stamps each descriptor with the requested generation and error zero. Its object payload is the matching push index. The single-row read always succeeds here.
+legacy.lsrk	11	and	or	The only caller checks the header length first and passes kind zero or one. Both requirements hold at every call.
+legacy.lsrk	42	>	>=	Even exactly u32::MAX five-word rows cannot fit in a u32-length slice. The next bounds check refuses the identical input before any write.
+lease.lsrk	14	status!=0	false	The retire entry has checked cache length and occupancy, and sets opcode one. The pool cannot refuse that operation.
+lease.lsrk	31	>=	>	The event helper requires an action. A seven-word session has no action and never calls this helper. The shortest caller has fourteen words.
+lease.lsrk	97	drained!=0	false	The session owns a 27-word cache initialized empty. Only pool operations change occupancy and keep it at most four. The drain opcode is the constant two. None of the three refusal conditions can hold.
+borrowed.lsrk	77	>=	>	The only caller has written the entire retirement prefix after the eleven-word header. With exactly eleven words it returns a capacity error before entering this helper.

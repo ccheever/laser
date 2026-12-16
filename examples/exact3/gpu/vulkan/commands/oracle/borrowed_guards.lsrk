@@ -46,3 +46,14 @@ pub fn test_gv_commands_borrowed_exact_suffix() -> bool:
 	q[1]=2
 	q[8]=1
 	return gv_commands_borrowed(edit q:q.as_mut_slice())==2 and q[10]==34 and q[44]==84
+
+pub fn test_gv_commands_borrowed_completion_site() -> bool:
+	var q: FixedArray[u64,96]=fixed_new()
+	q[0]=5
+	q[1]=4294967292
+	q[2]=40
+	q[8]=1
+	if gv_commands_borrowed(edit q:q.as_mut_slice())!=4: return false
+	q[2]=39
+	if gv_commands_borrowed(edit q:q.as_mut_slice())!=2: return false
+	return q[10]==44 and q[38]==69

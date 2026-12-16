@@ -345,3 +345,109 @@ The two controls each refused 23 substitutions. Mutation campaigns
 refused 671 of 680. See mutation-survivors.tsv for the rest.
 Lean approved 1,300 of 2,214 extended and 3,559 of 5,329 manifest sites.
 The stock and overlay suites retained the same outcomes.
+
+## Recording, transfers and descriptor loans
+
+The frame now indexes the logical surface independently of the acquired
+image extent and keeps the readback ID in a full-width slot. The new
+handoff differential uses the original Belt, timestamp begin/end and
+native_result code with inert platform calls. It checks submitted and
+aborted chunks, loan identity, error variants, pair limits and overflow.
+The registry probe extracts the original minimum-size loop from
+preflight.rs. Its K reader borrows each group once, scans bindings in
+owner order and returns the first provider error before later minima.
+These are component comparisons. The live recording queue still needs
+the device cursor and owner loans listed in NOTES.md.
+
+The initial mutation campaigns exposed missing guards for consecutive
+writes to different buffers, stale encoders and the zero-row directory.
+The new tests exercise these directly. The shared provider modules are
+imported unchanged. Only the scratch manifest normalizes owner paths.
+
+The full check measured 1,288 fixed vectors and 242 tests on
+each native arm and Wasm, plus 18,000,000 generated comparisons.
+The two controls each refused 25 substitutions. Mutation campaigns
+refused 751 of 760. See mutation-survivors.tsv for the rest.
+Lean approved 1,440 of 2,468 extended and 5,438 of 8,370 manifest sites.
+The stock and overlay suites retained the same outcomes.
+
+## Render state and legacy lookup
+
+The draw walk now uses GvPassBinding for vertex and index slices. Index
+format changes still invalidate the current index buffer. Attachment
+resolution indexes GvObjectEntry, descriptor and mip rows and records
+pass-local stores by exact texture, mip and layer. The access owner
+retains cross-pass history. The legacy differential extracts the real
+pass and framebuffer cache branches and TransientImage::raw. It tests
+pending hits, live use marks, transient images and the first failed
+miss, with canonical key IDs and inert miss replies. The private command
+plan does not create Vulkan objects. The queue connections still missing
+are listed in NOTES.md.
+
+Additional guards exercise implicit zero blend, the two-part pass span,
+depth clear padding and overflowing cache counts. The remaining equivalent
+mutations are listed with their exact sites in mutation-survivors.tsv.
+
+The full check measured 1,336 fixed vectors and 250 tests on
+each native arm and Wasm, plus 19,000,000 generated comparisons.
+The two controls each refused 26 substitutions. Mutation campaigns
+refused 788 of 800. See mutation-survivors.tsv for the rest.
+Lean approved 1,484 of 2,549 extended and 5,474 of 8,437 manifest sites.
+The stock and overlay suites retained the same outcomes.
+
+## Encoder pool identity
+
+Each acquisition has a GvFlightLoan paired with the encoder. The session
+checks the pool as a full u64 and checks the dedicated flag and serial
+before a completion touches the cache. Acquisition failures return their
+unsubmitted resources directly. The fixture projects pool identity from
+the held Rust object, including shared and recycled dedicated pools.
+The capacity test leaves space for every allocation and none for the
+first free after four cached returns. It catches a lost failure status.
+
+The full check measured 1,336 fixed vectors and 251 tests on
+each native arm and Wasm, plus 19,000,000 generated comparisons.
+The two controls each refused 26 substitutions. Mutation campaigns
+refused 787 of 800. See mutation-survivors.tsv for the rest.
+Lean approved 1,485 of 2,557 extended and 5,475 of 8,445 manifest sites.
+The stock and overlay suites retained the same outcomes.
+
+## Borrowed-image retirement
+
+The drain adapter supplies the raw Vulkan result from reap together
+with the stable Completed injection site. K constructs the shared native
+outcome before formatting the original signed result. The borrowed target
+uses a caller-owned image. It has no swapchain picture to consume. Its
+submitted view holdings use the existing typed flight-prefix reader.
+
+The full check measured 1,336 fixed vectors and 252 tests on
+each native arm and Wasm, plus 19,000,000 generated comparisons.
+The two controls each refused 26 substitutions. Mutation campaigns
+refused 786 of 800. See mutation-survivors.tsv for the rest.
+Lean approved 1,486 of 2,559 extended and 5,476 of 8,447 manifest sites.
+The stock and overlay suites retained the same outcomes.
+
+## Compute descriptor reads
+
+A dispatch now walks the bound group directory in slot order and reads
+each dependency through a generation-pinned cursor. Error word 9
+preserves the first provider token. Unused or replaced groups do not
+report a read error. The admitted access list carries scope and storage
+information in a parallel arena. The pass admits only complete spans.
+The original shader binding numbers, sizes and minimums are consumed
+by gv_commands_minimums before this projection. That validation entry
+is exercised independently of the already admitted compute pass.
+
+An inline nested walk failed the compiler's Lean cutpoint check. The
+binding copy and the dispatch reader now have separate loop bodies.
+A new randomized differential uses the original Rust compute pass with
+direct and indirect work, pipeline changes, storage hazards, views
+and group replacement. The guards exercise out-of-range spans, stale
+generations, ordered faults and a missing terminator.
+
+The full check measured 1,336 fixed vectors and 255 tests on
+each native arm and Wasm, plus 20,000,000 generated comparisons.
+The two controls each refused 26 substitutions. Mutation campaigns
+refused 786 of 800. See mutation-survivors.tsv for the rest.
+Lean approved 1,488 of 2,572 extended and 5,478 of 8,460 manifest sites.
+The stock and overlay suites retained the same outcomes.

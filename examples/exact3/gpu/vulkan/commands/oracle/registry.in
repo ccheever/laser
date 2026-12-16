@@ -1,0 +1,50 @@
+use std::collections::BTreeMap;
+enum BindingResource{Buffer(u32,u64,u64),Image}
+struct Binding{binding:u32,resource:BindingResource}
+type Minimums=BTreeMap<(u32,u32),u64>;
+struct Snapshot{
+    minimums:Minimums,
+    rows:[Vec<Binding>;2],
+    errors:[u32;2],
+}
+impl Snapshot{
+    fn pipeline_minimums(&self,_:u32)->Option<&Minimums>{Some(&self.minimums)}
+    fn group(&self,i:u32)->Result<&[Binding],String>{
+        let code=self.errors[i as usize];
+        if code!=0{return Err(code.to_string())}
+        Ok(&self.rows[i as usize])
+    }
+}
+include!("minimums.rs");
+fn run(x:u64,mode:u64){
+    let mut s=Snapshot{minimums:BTreeMap::new(),rows:Default::default(),errors:[0,0]};
+    if mode==1{s.errors[0]=121;}
+    if mode==2||mode==1||mode==6{s.errors[1]=130;}
+    let mut q=vec![7,7,0,2,6,0,91,92,0];
+    for i in [1,0]{
+        q.extend([i,15+i,42,7,s.errors[i as usize] as u64,i*3,3,x^i]);
+    }
+    for i in 0..2{
+        for j in 0..3{
+            let size=x.rotate_left((i*3+j) as u32);
+            let image=j==1||mode==3&&i==0&&j==2;
+            let binding=if j==1{2}else{j};
+            s.rows[i as usize].push(Binding{binding:binding as u32,resource:if image{BindingResource::Image}else{BindingResource::Buffer(21,!size,size)}});
+            q.extend([binding,image as u64,21,3,!size,size,0]);
+            if j!=1 && mode!=4 && !(i==0 && mode==5){
+                s.minimums.insert((i as u32,j as u32),if j==2 && (mode==6||mode==7) {size.saturating_add(1)}else{size});
+            }
+        }
+    }
+    q[5]=s.minimums.len() as u64;
+    for (&(i,j),&size) in &s.minimums{q.extend([i as u64,j as u64,size])}
+    let mut out=q.clone();
+    if let Err(e)=s.check(0,&s){
+        out[8]=if e.starts_with("Vulkan shader buffer binding too small"){92}else{e.parse().unwrap()};
+    }
+    compare!(gv_commands_minimums,q,out,0);
+}
+#[test]
+fn bound(){
+    for mode in 0..8{for seed in [0,u64::MAX,0x8000000000100001]{run(seed,mode)}}
+}

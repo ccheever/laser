@@ -56,18 +56,49 @@ pub fn test_gv_commands_session_outstanding() -> bool:
 	q[0]=1
 	q[4]=14
 	q[9]=91
-	q[11]=33
+	q[11]=4294967329
 	q[12]=49
 	if gv_commands_session(edit q:q.as_mut_slice())!=4 or q[6]!=1: return false
 	q[4]=28
 	q[14]=1
 	q[15]=0
 	q[16]=90
+	q[18]=4294967329
+	q[19]=1
 	if gv_commands_session(edit q:q.as_mut_slice())!=4 or q[6]!=1: return false
 	q[16]=91
+	q[18]=4294967329
+	q[19]=1
 	q[21]=1
 	q[22]=0
 	q[23]=91
+	q[25]=q[18]
+	q[26]=1
+	q[18]=33
+	if gv_commands_session(edit q:q.as_mut_slice())!=4 or q[6]!=1: return false
+	q[18]=q[25]
+	q[19]=0
+	if gv_commands_session(edit q:q.as_mut_slice())!=4 or q[6]!=1: return false
+	q[19]=2
+	if gv_commands_session(edit q:q.as_mut_slice())!=4 or q[6]!=1: return false
+	q[19]=1
 	if gv_commands_session(edit q:q.as_mut_slice())!=4 or q[6]!=0: return false
 	q[21]=2
 	return gv_commands_session(edit q:q.as_mut_slice())==3
+
+pub fn test_gv_commands_session_free_capacity() -> bool:
+	// Exactly enough output for five allocations, none for the first
+	// buffer that does not fit the four-entry shared cache.
+	var q: FixedArray[u64,157]=fixed_new()
+	q[1]=4294967307
+	q[4]=77
+	for i in 0..<5:
+		let at=7+i*7
+		q[at+2]=as_u64(i)+1
+		q[at+5]=as_u64(i)+11
+		q[at+35]=1
+		q[at+36]=as_u64(i)
+		q[at+37]=5
+		q[at+39]=q[1]
+	if gv_commands_session(edit q:q.as_mut_slice())!=3: return false
+	return q[5]==20 and q[6]==1

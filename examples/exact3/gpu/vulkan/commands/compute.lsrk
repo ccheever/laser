@@ -1,3 +1,4 @@
+from "validation_view.lsrk" import GvDescriptorView, GvBindingView, GvViewCursor, gv_view_open, gv_view_read
 // Inputs are the admitted command rows and contiguous resource rows.
 // Rows 42 and 43 are the pass reads and writes in declaration order.
 // Rows 40 and 41 after a group are its buffer and image dependencies.
@@ -7,7 +8,13 @@ pub fn gv_commands_compute(edit q: Slice[u64]) -> u32:
 	if q.len<12: return 3
 	if q[0]<12 or q[0]>as_u64(q.len) or (q[0]-12)%7!=0: return 2
 	let end=as_u32(q[0])
-	for j in 1..<12: q[j]=0
+	// Word 8 pins this pass snapshot, 9 returns its first read error.
+	let generation=as_u32(q[8])
+	for j in 1..<12:
+		if j!=8: q[j]=0
+	var descriptors: Arena[GvDescriptorView]=arena_new(0)
+	var bindings: Arena[GvBindingView]=arena_new(0)
+	var payloads: Arena[GvSlot]=arena_new(0)
 	var at: u32=12
 	while at<end:
 		let tag=q[at]
@@ -45,9 +52,13 @@ pub fn gv_commands_compute(edit q: Slice[u64]) -> u32:
 				q[2]+=1
 		else if tag==34:
 			if c>as_u64((end-at)/7): return 2
-			let stop=at+as_u32(c)*7
-			if gv_slot_set(edit rows:groups, item:GvSlot(key:as_u32(a), a:b, b:as_u64(at), c:as_u64(stop), d:0))==3: return 3
-			at=stop
+			// Bind lazily. A replaced or unused group is never read.
+			let index=descriptors.len
+			let desc=GvDescriptorView(generation:as_u32(d), bindings:bindings.len, binding_count:as_u32(c), mips:0, mip_count:0, minimums:0, minimum_count:0, error:as_u32(q[at-2]))
+			if not descriptors.push(desc): return 3
+			if gv_slot_set(edit rows:groups, item:GvSlot(key:as_u32(a), a:b, b:as_u64(index), c:0, d:0))==3: return 3
+			if not gv_commands_dependencies(q:, start:at, count:desc.binding_count, edit bindings:, edit payloads:): return 3
+			at+=desc.binding_count*7
 			q[10]+=1
 		else if tag==35 or tag==36:
 			if pipeline==4294967296: return 2
@@ -55,20 +66,8 @@ pub fn gv_commands_compute(edit q: Slice[u64]) -> u32:
 				let pos=gv_slot_get(rows:groups, key:i)
 				if pos==4294967295: return 2
 				let group=groups.at(pos)
-				var p=as_u32(group.b)
-				while p<as_u32(group.c):
-					let id=q[p+1]
-					let x=q[p+2]
-					let y=q[p+3]
-					var z=q[p+4]
-					if q[p]==40:
-						if not gv_commands_emit(edit q:, tag:40, a:id, b:x, c:y, d:z, e:0, f:0): return 3
-					else if q[p]==41:
-						if q[6]!=0 and q[p+5]!=0:
-							if z==0: z=1
-							if not gv_commands_emit(edit q:, tag:43, a:id, b:x, c:y, d:z, e:0, f:0): return 3
-					else: return 2
-					p+=7
+				let failure=gv_commands_compute_access(edit q:, descriptors:, bindings:, payloads:, generation:, index:as_u32(group.b))
+				if failure!=0: return failure
 			if tag==36:
 				if not gv_commands_emit(edit q:, tag:40, a:a, b:2, c:1, d:0, e:0, f:0): return 3
 			if not gv_commands_emit(edit q:, tag:44, a:0, b:0, c:0, d:0, e:0, f:0): return 3
@@ -104,3 +103,51 @@ pub fn gv_commands_pipeline(edit q: Slice[u64]) -> u32:
 			n+=1
 	q[2]=as_u64(n)
 	return 2
+
+fn gv_commands_compute_access(edit q: Slice[u64], descriptors: Arena[GvDescriptorView], bindings: Arena[GvBindingView], payloads: Arena[GvSlot], generation,index: u32) -> u32:
+	facets fuel
+	requires q.len>=12
+	let desc=descriptors.at(index)
+	var header=gv_view_open(generation:, start:index, count:1, capacity:descriptors.len, invalid:4)
+	let status=gv_view_read(edit cursor:header, generation:desc.generation, index:, error:desc.error, invalid:4)
+	if status!=0:
+		q[9]=as_u64(status)
+		return 4
+	var cursor=gv_view_open(generation:, start:desc.bindings, count:desc.binding_count, capacity:bindings.len, invalid:4)
+	if cursor.error!=0:
+		q[9]=as_u64(cursor.error)
+		return 4
+	while cursor.next<cursor.end:
+		let p=cursor.next
+		let item=bindings.at(p)
+		let error=gv_view_read(edit cursor:, generation:desc.generation, index:p, error:item.error, invalid:4)
+		if error!=0:
+			q[9]=as_u64(error)
+			return 4
+		let payload=payloads.at(p)
+		let id=as_u64(item.handle)
+		let x=payload.a
+		let y=payload.b
+		var z=payload.c
+		if item.kind==40:
+			if not gv_commands_emit(edit q:, tag:40, a:id, b:x, c:y, d:z, e:0, f:0): return 3
+		else if item.kind==41:
+			if q[6]!=0 and payload.d!=0:
+				if z==0: z=1
+				if not gv_commands_emit(edit q:, tag:43, a:id, b:x, c:y, d:z, e:0, f:0): return 3
+		else: return 2
+	return 0
+
+fn gv_commands_dependencies(q: Slice[u64], start,count: u32, edit bindings: Arena[GvBindingView], edit payloads: Arena[GvSlot]) -> bool:
+	facets fuel
+	let before=bindings.len
+	var at=start
+	for i in 0..<count:
+		// These are admitted access dependencies in group order.
+		// Keep scope masks separate from the descriptor byte span.
+		let item=GvBindingView(binding:i, kind:as_u32(q[at]), handle:as_u32(q[at+1]), generation:0, offset:0, bytes:0, error:as_u32(q[at+6]))
+		if not bindings.push(item): break
+		if not payloads.push(GvSlot(key:i, a:q[at+2], b:q[at+3], c:q[at+4], d:q[at+5])): break
+		at+=7
+	// Only publish two complete parallel spans.
+	return bindings.len-before==count and payloads.len==bindings.len

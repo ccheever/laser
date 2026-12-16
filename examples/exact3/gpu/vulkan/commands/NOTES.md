@@ -6,11 +6,25 @@ operands and descriptor spans at an admitted command index, without
 advancing the caller. Until then the command group accepts typed loans
 from a scratch adapter. The exchange schema stays unchanged.
 
-The root build at 31a620780c stops with
-`workers/join.txt omits ['workers/compiler.lsrk', 'workers/compiler_owner.lsrk', 'workers/handoff.lsrk', 'workers/warm_queue.lsrk']`.
-Admission also has image, maps, property, select and stream outside
-join.txt. Please distinguish standalone owners from production roots in
-the combined inventory. No group manifest was edited outside commands.
+At 2eb275736a the parent build stops with
+`workers/join.txt omits ['workers/owner/compiler.lsrk', 'workers/owner/compiler_owner.lsrk', 'workers/owner/handoff.lsrk', 'workers/owner/warm_queue.lsrk']`.
+The worker files moved to owner/, access now includes owner/ directly
+in join.txt and windows imports surface.lsrk as surface_entry.lsrk.
+The command graph stages those paths in scratch. Please reconcile the
+inventory and alias in the parent builder.
+
+For encode, render and compute the new immutable descriptors work on
+loaned rows. To populate them on the live path please expose the sorted
+GvMinimum span, original binding number, kind, handle generation,
+offset and bytes per GvBindingView before the runtime Group projection
+loses them. Group.buffers only has index, access scope and write flag.
+Keep the registry generation and first owner error through that call.
+The staging and timestamp owners must also supply the current idle
+lists, destination readback slots and completed serial for each actual
+flight. The isolated handoff checks one offered pool and ordered reads.
+Hazard history, legacy cache eviction and allocation drops remain with
+their respective owners. The recording path needs their live handles
+and ordered results to run its requests.
 
 The command join needs core slots and the vendored device geometry
 functions gd_pixel, gd_bytes, gd_row, gd_rows and gd_compressed. The
@@ -36,3 +50,28 @@ compatible render-pass and framebuffer handles from legacy::Passes::begin
 on a miss in GvPassCacheRow. Reuse the published records. The lending
 queue can pass completed serials to gv_commands_view_retire, then
 dispatch each returned destination and transient resource drop in order.
+
+For render the legacy lookup takes separate pending and live cache rows.
+Please lend a stable identity for each canonical PassKey and ordered
+Views key, the image's device generation, and the two real miss replies.
+The key must include the color, resolve and depth formats, layout, load,
+store and sample count. A hash collision cannot identify two passes.
+The legacy owner retains each live use and owns creation and eviction.
+The transient owner keeps LazyMemory and destroys the image before
+releasing it. The command reader only borrows the image handle.
+
+The encoder session now consumes the original pool and dedicated bit on
+every return. The queue should echo them in words 4 and 5 of its
+seven-word release row. It keeps the original native object alive
+through completion. Only ffi/commands dispatches its native destructor.
+
+Borrowed submission requires a single SharedTexture. Surface targets
+are rejected before acquisition, so there is no GvPictureEntry to take
+for this path. The borrowed view release reads flights in serial order.
+The queue retains the encoder and supplies admission and reap results.
+
+The admitted compute access list supplies resource IDs and access
+masks, with descriptor generation and optional owner errors. Its local
+dependency ordinal and tag do not recover shader binding numbers.
+The preflight minimum reader must receive the original registry before
+that projection. No new fields are requested in GvBindingView.

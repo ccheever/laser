@@ -1,0 +1,19 @@
+#[test]
+fn generated_compute(){
+    let mut seed=0x60b1_1d3d;
+    let n=crate::trials();
+    for _ in 0..n{
+        let x=crate::next(&mut seed);
+        let mut cmds=vec![
+            SetComputePipeline(Handle::new((x%4) as u32,1)),
+            SetComputeBindGroup(1,Handle::new(((x>>9)%3) as u32,1)),
+            SetComputeBindGroup(0,Handle::new(((x>>16)%3) as u32,1)),
+            DispatchWorkgroups(x as u32,(x>>32) as u32,11),
+        ];
+        if x&8!=0{cmds.push(SetComputePipeline(Handle::new(((x>>6)%4) as u32,1)))}
+        if x&16!=0{cmds.push(SetComputeBindGroup(0,Handle::new(((x>>30)%3) as u32,1)))}
+        if x&32!=0{cmds.push(DispatchWorkgroupsIndirect(Handle::new(5,1),x&!3))}
+        compare_pass(&cmds,x&4!=0);
+    }
+    println!("generated compute {n}");
+}

@@ -38,3 +38,52 @@ pub fn test_gv_commands_compute_missing() -> bool:
 	if gv_commands_compute(edit q:q.as_mut_slice())!=3: return false
 	q[19]=36
 	return gv_commands_compute(edit q:q.as_mut_slice())==3
+
+pub fn test_gv_commands_compute_first_read() -> bool:
+	var q: FixedArray[u64,117]=fixed_new()
+	q[0]=54
+	q[8]=3
+	q[12]=33
+	q[16]=1
+	q[19]=34
+	q[22]=2
+	q[23]=2
+	q[24]=77
+	q[26]=40
+	q[32]=78
+	q[33]=41
+	q[39]=79
+	q[40]=35
+	q[47]=37
+	if gv_commands_compute(edit q:q.as_mut_slice())!=4 or q[9]!=4: return false
+	q[23]=3
+	if gv_commands_compute(edit q:q.as_mut_slice())!=4 or q[9]!=77: return false
+	q[24]=0
+	if gv_commands_compute(edit q:q.as_mut_slice())!=4 or q[9]!=78: return false
+	q[32]=0
+	if gv_commands_compute(edit q:q.as_mut_slice())!=4 or q[9]!=79: return false
+	q[39]=0
+	if gv_commands_compute(edit q:q.as_mut_slice())!=0 or q[9]!=0: return false
+	q[24]=77
+	q[40]=37
+	return gv_commands_compute(edit q:q.as_mut_slice())==0 and q[9]==0
+
+pub fn test_gv_commands_compute_invalid_span() -> bool:
+	var q: FixedArray[u64,12]=fixed_new()
+	var descriptors: Arena[GvDescriptorView]=arena_new(0)
+	var bindings: Arena[GvBindingView]=arena_new(0)
+	var payloads: Arena[GvSlot]=arena_new(0)
+	if not descriptors.push(GvDescriptorView(generation:1, bindings:0, binding_count:1, mips:0, mip_count:0, minimums:0, minimum_count:0, error:0)): return false
+	let status=gv_commands_compute_access(edit q:q.as_mut_slice(), descriptors:, bindings:, payloads:, generation:1, index:0)
+	return status==4 and q[9]==4
+
+pub fn test_gv_commands_compute_last_dependency() -> bool:
+	var q: FixedArray[u64,33]=fixed_new()
+	q[0]=26
+	q[12]=34
+	q[15]=1
+	q[19]=40
+	// A full binding span is admitted even when the pass end is absent.
+	if gv_commands_compute(edit q:q.as_mut_slice())!=2 or q[10]!=1: return false
+	q[15]=2
+	return gv_commands_compute(edit q:q.as_mut_slice())==2 and q[10]==0

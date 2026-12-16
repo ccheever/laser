@@ -1,0 +1,93 @@
+use ash::vk;
+use exact_gpu_device::{ReadbackId,Size,Format,ReplyBody};
+use std::{collections::BTreeMap,rc::Rc};
+#[path="native_result.rs"] mod native_result;
+mod ffi {
+    use super::*;
+    pub type Error=vk::Result;
+    pub struct Buffer{pub id:u64,pub size:u64}
+    impl Buffer{pub fn read(&self,_:usize,_:usize)->&[u8]{&[]}}
+    pub struct Context(pub u64);
+    pub struct Encoder;
+    pub mod timestamps{
+        pub struct QueryPool(pub u64,pub u32);
+        impl QueryPool{pub fn capacity(&self)->u32{self.1}}
+    }
+    impl Context{
+        pub fn query_pool(&self,n:u32)->Result<timestamps::QueryPool,Error>{Ok(timestamps::QueryPool(self.0,n))}
+    }
+    impl Encoder{
+        pub fn reset_query_pool(&self,_:&timestamps::QueryPool,_:u32){}
+        pub fn write_timestamp(&self,_:vk::PipelineStageFlags,_:&timestamps::QueryPool,_:u32){}
+    }
+}
+include!("handoff.rs");
+fn run(seed:u64,accepted:bool,n:usize,passes:u32,cap:u32,kind:u64,v:i32){
+    let serial=(seed>>1)+1;
+    let pool=seed.rotate_left(9);
+    let dedicated=seed&1;
+    let mut q=vec![serial,seed,seed^128,pool,dedicated,accepted as u64,serial,n as u64,serial,pool,dedicated,0,
+        seed%40,kind,v as u32 as u64,41,43,5,passes as u64,cap as u64,seed^3,seed^8];
+    q.resize(32,0);
+    let mut transfers=Transfers::default();
+    for i in 0..n{
+        let id=seed.wrapping_add(i as u64);
+        let buffer=ffi::Buffer{id:id^123,size:1<<20};
+        let recycled=id&2!=0;
+        let size=Size{width:(id as u32)|1,height:5};
+        let format=Format::Rgba8Unorm;
+        q.extend([buffer.id,buffer.size,recycled as u64,id,id&1,size.width as u64,5,format as u64,0,0,0,0]);
+        let slice=Span{chunk:i,offset:0,len:0};
+        transfers.chunks.push(Chunk{buffer,used:0,prepared:true,recycled});
+        transfers.reads.push(if id&1==0{Read::Buffer{slice,id}}else{Read::Texture{slice,id,size,format}});
+    }
+    let mut out=q.clone();
+    let mut t=Timestamps::default();
+    if cap!=0{t.free.push(ffi::timestamps::QueryPool(q[20],cap))}
+    let mut sub=t.begin(&Rc::new(ffi::Context(q[21])),&ffi::Encoder,passes as usize).unwrap();
+    for i in 0..passes{let slot=sub.begin_pass(&ffi::Encoder,i);sub.end_pass(&ffi::Encoder,slot)}
+    out[22..26].copy_from_slice(&[sub.pool.0,sub.pool.capacity() as u64,sub.passes.len() as u64,sub.overflow.len() as u64]);
+    use native_result::Error::*;
+    let e=match kind{
+        0=>Extent(Size{width:41,height:43}),
+        1=>Transform(vk::SurfaceTransformFlagsKHR::from_raw(41)),
+        2=>Vulkan(vk::Result::from_raw(v)),
+        _=>Refused("fault".into()),
+    };
+    out[26]=e.lost() as u64;
+    if let Refused(s)=e{out[27]=s.len() as u64}
+    let mut belt=Belt::default();
+    if accepted{
+        belt.accepted(&transfers);
+        let replies=belt.finish(transfers);
+        out[28]=1;
+        out[30]=replies.len() as u64;
+        for (i,r) in replies.into_iter().enumerate(){
+            let at=32+i*12;
+            match r{
+                ReplyBody::Readback{id,width,height,..}=>{
+                    out[at+9]=id;out[at+10]=1;out[at+11]=u64::from(width)*u64::from(height);
+                }
+                ReplyBody::BufferReadback{id,..}=>out[at+9]=id,
+                _=>unreachable!(),
+            }
+        }
+    }else{
+        belt.abort(transfers);
+        out[29]=1;
+    }
+    for b in belt.idle.values().flatten(){
+        let index=q[32..].chunks_exact(12).position(|r|r[0]==b.id).unwrap();
+        out[32+index*12+8]=b.id;
+        out[31]+=1;
+    }
+    compare!(gv_commands_handoff,q,out,0);
+}
+#[test]
+fn ownership(){
+    for (i,p) in [0,1,32,33,64,65,128,129,256,257,512,513,1024,1025,2048,2049].into_iter().enumerate(){
+        for accepted in [false,true]{
+            run(u64::MAX-i as u64,accepted,i%5,p,[0,64,4096][i%3],(i%4) as u64,[-4,2,7,-4][i/4])
+        }
+    }
+}

@@ -2,9 +2,10 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "files": {
     "encoder.lsrk": "499c992c7b890bf97a373a063ae6cbc7e3800804b570bf8e1899b9bd584456f5",
-    "lease.lsrk": "208563c5f9d62cd81fada995bd4f12f5596de617e5515da9a6c43e084c201a3d",
-    "prefix": "9b4610dd8787a6a2aefc74ce81612877511786afd8a8474053711edc9a2964c5",
-    "tests": "fadc79c102fc4e544312dc83beaa69f76dac3805f1a9575020df94bf96544ee4",
+    "flight_loans.lsrk": "a73f902e143ebce2bdf6757a3665b75c17c2845a729566905f4df68ef8dba0c1",
+    "lease.lsrk": "7813346077fa13134aa9ff20fb9d955b1ab7db46902970c885a3a0b996b33906",
+    "prefix": "602a90da9b4dea46f5adcf0aaafd21aafd25ab421fb1118bc57b66d82fd53d1d",
+    "tests": "b0cc76d103cc84ffce57408f42422a4e1861fb343edf6eb56b311206b99bb0c2",
     "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
   },
   "command": [
@@ -27,23 +28,29 @@
     "--out",
     "../mutants.tsv"
   ],
-  "inputs_sha256": "7c16c1f88bce527649da97f2b0bc38f7ff8d35bad861c7bfb99f96ed53ebad2e",
+  "inputs_sha256": "616cfc7fb74ce62f67cf20ba740bcaaba3c341bef0c9807392cadcee0748e476",
   "seeded": 40,
-  "refused": 38,
-  "fast_refused": 38,
-  "full_runs": 2,
+  "refused": 37,
+  "fast_refused": 37,
+  "full_runs": 3,
   "equivalent": [
     [
-      "89",
+      "14",
+      "status!=0",
+      "false",
+      "if status!=0: return status"
+    ],
+    [
+      "31",
+      ">=",
+      ">",
+      "requires q.len>=7"
+    ],
+    [
+      "97",
       "drained!=0",
       "false",
       "if drained!=0: return drained"
-    ],
-    [
-      "114",
-      "taken!=0",
-      "false",
-      "if taken!=0: return taken"
     ]
   ]
 }

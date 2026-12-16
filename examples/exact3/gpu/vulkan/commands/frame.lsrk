@@ -1,3 +1,7 @@
+from "presentation.lsrk" import GvPictureEntry, gv_presentation_take
+from "surface.lsrk" import GvSurfaceEntry, gv_surface_store, gv_surface_find
+from "flight_loans.lsrk" import GvReadbackSlot
+
 // Plan a private frame. Thirteen-word header, unsorted picture loans, then
 // one twelve-word row per device command. The trace has four words per
 // effect. On a provider error, replay the plan to the failed operation
@@ -39,7 +43,7 @@ fn gv_commands_lower(pictures: Arena[GvPictureEntry], view: u32) -> u32:
 		else: hi=mid
 	return lo
 
-fn gv_commands_acquire(q: Slice[u64], edit pictures: Arena[GvPictureEntry], count: u32) -> u32:
+fn gv_commands_acquire(q: Slice[u64], edit pictures: Arena[GvPictureEntry], edit surfaces: Arena[GvSurfaceEntry], edit reads: Arena[GvReadbackSlot], count: u32) -> u32:
 	facets fuel
 	requires q.len>=13
 	for i in 0..<count:
@@ -47,6 +51,12 @@ fn gv_commands_acquire(q: Slice[u64], edit pictures: Arena[GvPictureEntry], coun
 		let view=as_u32(q[p])
 		let pos=gv_commands_lower(pictures:, view:)
 		let item=GvPictureEntry(view:, ordinal:i, image:q[p+11], image_view:q[p+6], index:0, wait:0, signal:0, command:as_u32(q[p+1]), format:as_u32(q[p+4]), width:as_u32(q[p+2]), height:as_u32(q[p+3]), rotation:as_u32(q[p+5]), readback:as_u32(q[p+7]), consumed:0)
+		// Project the logical surface size separately from the acquired extent.
+		// Slot ids are local until submission assigns the flight serial.
+		let target=GvSurfaceEntry(view:, native:0, width:as_u32(q[p+9]), height:as_u32(q[p+10]), format:item.format, chain:4294967295, retired:4294967295, readback:reads.len, status:0)
+		if not gv_surface_store(edit rows:surfaces, item:target): return 3
+		if item.readback!=0:
+			if not reads.push(GvReadbackSlot(serial:0,id:q[p+8])): return 3
 		if pos<pictures.len:
 			let prior=pictures.at(pos)
 			if prior.view==view:
@@ -164,17 +174,19 @@ fn gv_commands_transfer(edit q: Slice[u64], at: u32) -> u32:
 		if not gv_commands_effect(edit q:, tag:65,a:n,b:0,c:0): return 3
 	return 0
 
-fn gv_commands_finish(edit q: Slice[u64], pictures: Arena[GvPictureEntry]) -> u32:
+fn gv_commands_finish(edit q: Slice[u64], pictures: Arena[GvPictureEntry], surfaces: Arena[GvSurfaceEntry], reads: Arena[GvReadbackSlot]) -> u32:
 	facets fuel
 	for i in 0..<pictures.len:
 		let row=pictures.at(i)
-		let p=13+row.ordinal*12
 		let surface=as_u64(row.view)
 		if row.readback!=0:
 			q[2]=as_u64(row.command)
-			let into=q[p+8]
-			let w=q[p+9]
-			let h=q[p+10]
+			let pos=gv_surface_find(rows:surfaces, view:row.view)
+			let target=surfaces.at(pos)
+			let request=reads.at(target.readback)
+			let into=request.id
+			let w=as_u64(target.width)
+			let h=as_u64(target.height)
 			let image=row.image
 			let status=gv_commands_turn(edit q:, tag:60,a:w*h*4,b:4,c:0)
 			if status!=0: return status
@@ -199,7 +211,9 @@ pub fn gv_commands_frame(edit q: Slice[u64]) -> u32:
 	q[3]=0
 	q[7]=0
 	var pictures: Arena[GvPictureEntry]=arena_new(0)
-	let acquired=gv_commands_acquire(q:, edit pictures:, count:as_u32(q[11]))
+	var surfaces: Arena[GvSurfaceEntry]=arena_new(0)
+	var reads: Arena[GvReadbackSlot]=arena_new(0)
+	let acquired=gv_commands_acquire(q:, edit pictures:, edit surfaces:, edit reads:, count:as_u32(q[11]))
 	if acquired!=0: return acquired
 	let start=13+12*as_u32(q[11])
 	let end=as_u32(q[0])
@@ -260,4 +274,4 @@ pub fn gv_commands_frame(edit q: Slice[u64]) -> u32:
 			status=gv_commands_present(edit q:, edit pictures:, at:)
 		if status!=0: return status
 		at+=12
-	return gv_commands_finish(edit q:, pictures:)
+	return gv_commands_finish(edit q:, pictures:, surfaces:, reads:)

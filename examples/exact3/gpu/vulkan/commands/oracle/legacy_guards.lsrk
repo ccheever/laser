@@ -1,0 +1,43 @@
+pub fn test_gv_commands_legacy_directory() -> bool:
+	var a: FixedArray[u64,20]=fixed_new()
+	if gv_commands_legacy(edit q:a.as_mut_slice())!=3: return false
+	var b: FixedArray[u64,21]=fixed_new()
+	if gv_commands_legacy(edit q:b.as_mut_slice())!=0: return false
+	var q: FixedArray[u64,26]=fixed_new()
+	q[3]=4294967296
+	if gv_commands_legacy(edit q:q.as_mut_slice())!=3: return false
+	q[3]=1
+	q[4]=4294967296
+	if gv_commands_legacy(edit q:q.as_mut_slice())!=3: return false
+	q[4]=1
+	if gv_commands_legacy(edit q:q.as_mut_slice())!=3: return false
+	q[4]=0
+	for i in 0..<4:
+		var j=i+20
+		if i==2: j=25
+		if i==3: j=8
+		q[j]=2
+		if j==20: q[j]=40
+		if gv_commands_legacy(edit q:q.as_mut_slice())!=4: return false
+		q[j]=0
+	q[3]=0
+	q[4]=1
+	if gv_commands_legacy(edit q:q.as_mut_slice())!=4: return false
+	q[23]=44
+	q[22]=1
+	if gv_commands_legacy(edit q:q.as_mut_slice())!=4: return false
+	q[6]=1
+	q[2]=9
+	if gv_commands_legacy(edit q:q.as_mut_slice())!=4: return false
+	q[21]=9
+	return gv_commands_legacy(edit q:q.as_mut_slice())==0 and q[13]==44
+
+pub fn test_gv_commands_legacy_count_overflow() -> bool:
+	var q: FixedArray[u64,26]=fixed_new()
+	q[8]=2
+	// Five words per row would wrap to one before the shape check.
+	q[3]=14757395258967641293
+	if gv_commands_legacy(edit q:q.as_mut_slice())!=3: return false
+	q[3]=0
+	q[4]=14757395258967641293
+	return gv_commands_legacy(edit q:q.as_mut_slice())==3

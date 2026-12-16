@@ -41,7 +41,12 @@
             let answer=match q[0] {
                 4=>self.wait_oldest(),
                 5=>{
-                    if let Err(e)=self.reap(){q[1]=e.as_raw() as u32 as u64;q[8]=1;}
+                    if let Err(e)=self.reap(){
+                        // Completed is site 37 in the stable shared point table.
+                        q[1]=e.as_raw() as u32 as u64;
+                        q[2]=37;
+                        q[8]=1;
+                    }
                     continue
                 },
                 _=>unreachable!()
