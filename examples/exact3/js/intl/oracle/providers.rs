@@ -504,7 +504,9 @@ fn main() {
             (name.to_string(), wire)
         })
         .collect();
-    let mut rng = Rng(0xb10b_5eed_0006_c0de);
+    // INTL_SEED (hex) draws another stream; the check uses the default.
+    let seed = std::env::var("INTL_SEED").map_or(0xb10b_5eed_0006_c0de, |v| u64::from_str_radix(&v, 16).unwrap());
+    let mut rng = Rng(seed);
     let mut input = io::BufReader::new(io::stdin().lock());
     let mut output = io::BufWriter::new(io::stdout().lock());
     let mut expected = String::new();

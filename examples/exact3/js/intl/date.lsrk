@@ -337,13 +337,15 @@ fn intl_date_items(data: Slice[u8], length, variant: u32) -> u64:
 fn intl_name(data: Slice[u8], n: u32, tagged: bool, edit dst: Slice[u8], edit w: IntlCursor) -> bool:
 	facets no_gc, fuel
 	var c=IntlCursor(at: 0, err: 0)
+	// The enum tag is a Postcard varint and may be non-canonical.
+	var tag: u64=0
 	if tagged:
-		if data.len==0 or data[0]>2: return false
-		c.at=1
+		tag=intl_var(src: data, edit c:, narrow: true)
+		if c.err!=0 or tag>2: return false
 	let p=intl_span(src: data, edit c:, text: false)
 	if c.err!=0: return false
 	var base=p
-	if tagged and data[0]==1 and c.at-p>=4:
+	if tagged and tag==1 and c.at-p>=4:
 		let size=as_u32(data.read_u16_le(p))
 		if size<=c.at-p-2 and size>24: base+=size+2
 	let row=intl_row(data: data.tail(base).take(c.at-base), i: n)
@@ -392,8 +394,9 @@ fn intl_missing_name(k: u32, fields: Slice[u32], cal: u32, edit dst: Slice[u8], 
 // short buffer and -3 for a leap form K does not format.
 fn intl_month(data, digits: Slice[u8], fields: Slice[u32], cal, width: u32, edit dst: Slice[u8], edit w: IntlCursor) -> i64:
 	facets no_gc, fuel
-	if data.len==0: return 0
-	let tag=data[0]
+	var c=IntlCursor(at: 0, err: 0)
+	let tag=intl_var(src: data, edit c:, narrow: true)
+	if c.err!=0: return 0
 	let label=fields[3]
 	let leap=(cal==2 or cal==4 or cal==6) and label>=12
 	if tag==4 or ((tag==2 or tag==3) and not leap) or (tag==2 and cal==6 and label==17):
@@ -406,11 +409,11 @@ fn intl_month(data, digits: Slice[u8], fields: Slice[u32], cal, width: u32, edit
 	if tag==0 and leap: return 0
 	if tag==5:
 		if leap: return -3
-		var c=IntlCursor(at: 1, err: 0)
+		let names=data.tail(c.at)
 		let p=intl_span(src: data, edit c:, text: false)
 		if c.err!=0 or c.at-p<2: return -3
 		if label+2>=as_u32(data.read_u16_le(p)): return 0
-		if intl_name(data: data.tail(1), n: label, tagged: false, edit dst:, edit w:): return 1
+		if intl_name(data: names, n: label, tagged: false, edit dst:, edit w:): return 1
 	else:
 		if intl_name(data:, n: label, tagged: true, edit dst:, edit w:): return 1
 	if w.err==1: return -1
@@ -660,7 +663,18 @@ fn intl_calendar(src: Slice[u8], index: Slice[u32], plan: Slice[u64], zone: Slic
 		let periods=src.tail(as_u32(plan[14])).take(as_u32(plan[14]>>32))
 		let iana=src.tail(as_u32(plan[15])).take(as_u32(plan[15]>>32))
 		z=intl_zone_name(names:, periods:, iana:, zone:, seconds:, offset:, edit result: label)
-		if z==0:
+		if z== -4:
+			// LocalizedOffsetFormat without an offset writes offset_unknown.
+			let essentials=src.tail(as_u32(plan[13])).take(as_u32(plan[13]>>32))
+			var c=IntlCursor(at: 0, err: 0)
+			var p: u32=0
+			for i in 0..<4:
+				p=intl_span(src: essentials, edit c:, text: true)
+			if c.err!=0: return -3
+			var w=IntlCursor(at: 0, err: 0)
+			if not intl_copy(edit dst: label, edit w:, data: essentials.tail(p).take(c.at-p)): return -1
+			z=as_i64(w.at)
+		else if z==0:
 			z=intl_gmt(src:, plan:, offset:, edit buf: dst, edit dst: label)
 		else if z>0:
 			z-=1

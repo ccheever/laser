@@ -2,20 +2,25 @@
 // A VarZeroVec16 stores n followed by n-1 offsets from the data area.
 fn intl_pattern_ok(pattern: Slice[u8], double: bool) -> bool:
 	facets no_gc, fuel
-	var pos: u32=0
-	var count: u32=1
-	if double: count=2
-	var last: u32=0
-	for i in 0..<count:
-		let scalar=base_scalar(s: pattern, at: pos)
-		var code=as_u32(scalar)
-		if code==INTL_NONE: return false
-		pos=as_u32(scalar>>32)
-		if double: code=code>>1
-		if code==0: continue
-		if code<last: return false
-		last=code
-	if last>pattern.len-pos+1: return false
+	// icu_pattern validate_store. Single: the lead char is the offset.
+	// Double: two chars of key (bit 0) and offset (the rest); the keys
+	// differ, a nonzero second offset is not before the first, and the
+	// second char is below U+D800. Only the last offset is bounded.
+	let first=base_scalar(s: pattern, at: 0)
+	if as_u32(first)==INTL_NONE: return false
+	var pos=as_u32(first>>32)
+	var code=as_u32(first)
+	if double:
+		let second=base_scalar(s: pattern, at: pos)
+		if as_u32(second)==INTL_NONE: return false
+		pos=as_u32(second>>32)
+		let other=as_u32(second)
+		if (code&1)==(other&1) or other>=55296: return false
+		if (code>>1)>(other>>1) and (other>>1)>0: return false
+		code=other>>1
+	else:
+		if code>=55296: return false
+	if code>pattern.len-pos+1: return false
 	return base_validate(pattern.tail(pos))==as_u64(pattern.len-pos)
 
 fn intl_variants_ok(data: Slice[u8]) -> bool:
@@ -272,15 +277,15 @@ fn intl_payload_ok(data: Slice[u8], slot: u32) -> bool:
 	if slot==12: return intl_items_ok(items: table, generic: true)
 	if slot==8:
 		if not intl_rows_ok(table:, kind: 2): return false
-		// PatternIndices holds four u8 + Option<u8> pairs. Formatting reads
-		// the first two; Postcard still decodes the accounting pairs.
+		// PatternIndices holds four u8 + Option<u8> pairs. Any index
+		// decodes; formatting answers a missing pattern as ICU does.
 		for j in 0..<4:
 			let selected=intl_byte(src: data, edit c:)
 			let has=intl_byte(src: data, edit c:)
-			if c.err!=0 or has>1 or (j<2 and intl_row(data: table, i: selected)==0): return false
+			if c.err!=0 or has>1: return false
 			if has==1:
 				let minus=intl_byte(src: data, edit c:)
-				if c.err!=0 or (j<2 and intl_row(data: table, i: minus)==0): return false
+				if c.err!=0: return false
 		return true
 	if slot==9:
 		let values=intl_span(src: data, edit c:, text: false)

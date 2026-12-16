@@ -265,8 +265,8 @@ fn intl_japanese(eras, names: Slice[u8], edit fields: Slice[u32]) -> bool:
 	while n<limit and eras[found+6+n]!=0:
 		n+=1
 	let key=eras.tail(found+6).take(n)
-	c.at=1
-	if names.len==0 or names[0]!=1: return false
+	c.at=0
+	if intl_var(src: names, edit c:, narrow: true)!=1 or c.err!=0: return false
 	let start=intl_span(src: names, edit c:, text: false)
 	if c.err!=0 or c.at-start<2: return false
 	let table=names.tail(start).take(c.at-start)
@@ -304,12 +304,13 @@ fn intl_leap_pattern(data, digits: Slice[u8], month, label, width: u32, edit dst
 	var c=IntlCursor(at: 0, err: 0)
 	if not intl_integer(digits:, value: month, width:, edit dst: num.as_mut_slice(), edit w: c): return false
 	let value=num.as_slice().take(c.at)
-	c.at=1
+	c.at=0
+	let tag=intl_var(src: data, edit c:, narrow: true)
 	let p=intl_span(src: data, edit c:, text: false)
 	if c.err!=0: return false
 	var begin=p
 	var end=c.at
-	if data[0]==3:
+	if tag==3:
 		let row=intl_row(data: data.tail(p).take(end-p), i: label-16)
 		if row==0: return false
 		begin+=as_u32(row)+1

@@ -272,10 +272,22 @@ fn intl_key_search(src: Slice[u8], start, count, width: u32, key: Slice[u8]) -> 
 	if base_compare(a: src.tail(start+low*width).take(width), b: key)==0: return low
 	return INTL_NONE
 
+// TimeZone::with_offset: a fixed zone (utc, gmt, utce01..utce14,
+// utcw01..utcw12) given another offset becomes unknown with no offset.
+fn intl_fixed_mismatch(id: Slice[u8], offset: i64) -> bool:
+	facets no_gc, fuel
+	if id.len==3 and (id.eq_at(0, b"utc") or id.eq_at(0, b"gmt")): return offset!=0
+	if id.len!=6 or not id.eq_at(0, b"utc"): return false
+	if id[4]<48 or id[4]>57 or id[5]<48 or id[5]>57: return false
+	let h=as_i64(id[4]-48)*10+as_i64(id[5]-48)
+	if id[3]==101 and h>=1 and h<=14: return offset!=h*3600
+	if id[3]==119 and h>=1 and h<=12: return offset!=0-h*3600
+	return false
+
 // SpecificNonLocationFormat: the zone's override, else the metazone
 // default unless the zone keeps custom daylight variants. An id the
 // parser does not know is "unk". 0 falls back to the offset format;
-// a name answers its length plus one.
+// a name answers its length plus one; -4 means the offset is unknown.
 fn intl_zone_name(names, periods, iana, zone: Slice[u8], seconds, offset: i64, edit result: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	var key: FixedArray[u8, 9]=fixed_new()
@@ -290,6 +302,7 @@ fn intl_zone_name(names, periods, iana, zone: Slice[u8], seconds, offset: i64, e
 	var len: u32=0
 	while len<8 and key[len]!=0:
 		len+=1
+	if pos!=0 and intl_fixed_mismatch(id: key.as_slice().take(len), offset:): return -4
 	let period=intl_metazone(periods:, key: key.as_slice().take(len), seconds:)
 	let variant=intl_zone_variant(periods:, slot: period>>8, offset:)
 	if (variant&3)==0: return 0
