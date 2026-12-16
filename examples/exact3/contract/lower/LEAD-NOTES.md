@@ -2867,3 +2867,31 @@ for the Rust caller. Use cl_roles_words with the checked style bit, first
 with css false and then true. Use the actual profile table, overrides
 and design generation for color resolution. Keep tag projections with
 the adapter. The parent includes the motion and dataset entries.
+
+## New stores at 6af607bf61
+
+### anatomy, elements, components and entry
+
+Import [instance_parts](shared/instance_parts.lsrk) beside element_scope
+and anatomy_store. Use cl_instance_part at the native decision, once per
+active frame before its children, in place of calling cl_parts_decide
+separately. This preserves the first pending error and the declared mark
+across repeated uses. Resolve a later query by generation, builder and
+frame with cl_instance_part_find. Keep the actual attribute range alive.
+
+### anatomy, expressions, components and elements
+
+Import [call_edges](shared/call_edges.lsrk) with occurrences. Publish
+each resolved function or action through cl_call_publish with its
+direct arguments and ordered formals. Use cl_call_argument for each
+parameter read or assignment walk. This replaces a second name lookup.
+The checked visitor must still supply the live body and child visits.
+
+### entry, design and design_rows
+
+For entry/repro/cx.lsrk import [scan_rows](shared/scan_rows.lsrk).
+Use cl_scan_rows_open and cl_scan_rows_commit with cl_scan_request
+in place of the bare bind. cl_scan_rows_find indexes Left and the
+Read range. cl_scan_row resolves a grouped row in the same ticket
+as the current state.bound. See EXPORTS.md for retries and release.
+The group producers still own the original grouped values.

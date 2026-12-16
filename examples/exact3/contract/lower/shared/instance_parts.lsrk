@@ -1,0 +1,61 @@
+from "types.lsrk" import ClControlPart, ClTyping
+from "element_scope.lsrk" import ClElementScope, ClTargetFrame
+from "anatomy_store.lsrk" import ClButtonDecision, cl_parts_decide
+
+// One log per checked expansion and builder. A frame is assigned on
+// entry, before the button decision and before descending to children.
+// node is the authored span identity. element is the expanded occurrence.
+// A root has no use site. reason is absent for the default demotion.
+pub record ClInstancePart:
+  generation: u64
+  builder: u32
+  frame: u32
+  element: u32
+  component: u32
+  instance: u32
+  use_site: u32
+  node: u32
+  first: u32
+  count: u32
+  native: bool
+  reason: u32
+  decision: ClButtonDecision
+
+pub fn cl_instance_part_find(rows: Arena[ClInstancePart], generation: u64, builder, frame: u32) -> u32:
+  facets fuel
+  var lo: u32=0
+  var hi=rows.len
+  while lo<hi:
+    let mid=lo+(hi-lo)/2
+    let row=rows.at(mid)
+    if row.generation!=generation or row.builder!=builder: return 4294967295
+    if row.frame==frame: return mid
+    if row.frame<frame:
+      lo=mid+1
+    else:
+      hi=mid
+  return 4294967295
+
+// Keep the declaration store live. decision.part indexes the original
+// mark even after its pending library diagnostic has been consumed.
+// Reserve the log slot before the destructive swap in cl_parts_decide.
+pub fn cl_instance_part(edit rows: Arena[ClInstancePart], limit: u32, scope: ClElementScope, frames: Arena[ClTargetFrame], generation: u64, builder, frame, component, use_site, node: u32, native: bool, reason: u32, parts: Arena[ClControlPart], edit pending: Slice[u32]) -> u32:
+  facets fuel
+  requires component<4294967295 and node<4294967295
+  let none: u32=4294967295
+  if scope.generation!=generation or scope.builder!=builder or scope.active!=frame: return none
+  if scope.count!=frames.len or frame>=frames.len or rows.len>=limit: return none
+  if rows.len>0:
+    let last=rows.at(rows.len-1)
+    if last.generation!=generation or last.builder!=builder or last.frame>=frame: return none
+  let target=frames.at(frame)
+  let empty=ClButtonDecision(pending: none, part: none, conflict: 0, remaining: none)
+  let id=rows.len
+  var row=ClInstancePart(generation:, builder:, frame:, element: target.element, component:, instance: target.instance, use_site:, node:, first: target.first, count: target.count, native:, reason:, decision: empty)
+  if not rows.push(row): return none
+  row.decision=cl_parts_decide(parts:, edit pending:, node:, native:)
+  if row.decision.remaining==none:
+    rows.pop()
+    return none
+  rows[id]=row
+  return id

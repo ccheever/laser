@@ -1812,3 +1812,57 @@ Neither refusal publishes bytes. The private syntax reader makes
 the row-to-offset list first. Its bump cursor starts at 2 within
 this call. Discard the workspace after use. The scope, resource
 and derive traversal is the syntax owner's unmodified K code.
+
+## Per-instance button decisions
+
+Import ClTyping and ClControlPart from types, ClElementScope and
+ClTargetFrame from element_scope, ClButtonDecision from anatomy_store
+and ClInstancePart with cl_instance_part and cl_instance_part_find from
+[instance_parts](shared/instance_parts.lsrk). Enter the target frame
+with the actual occurrence, instance and ordered expanded attribute
+range. Record the decision once in preorder before entering a child.
+Supply the component, use ID (absent at the root), original node span,
+native result and optional reason. Keep the original declarations and
+the pending node and error pairs in the same generation. The log limit
+counts decisions. A failed reservation leaves pending errors intact.
+
+Use the returned row's decision.pending first. Then resolve decision.part
+in the declared parts for the mark and the optional conflict. Lend only
+the returned remaining pair count next time. A later instance may still
+diagnose the same mark. Find a decision by generation, builder and frame
+after leaving it. The caller owns all the borrowed stores until release.
+
+## Checked calls
+
+With ClOccurrence from occurrences, import ClCheckedCall,
+ClCallArgument, cl_call_publish and cl_call_argument from
+[call_edges](shared/call_edges.lsrk). Keep paired call and argument
+arenas per expansion. Resolve the callee on the actual occurrence before
+publishing. Lend ordered formal IDs from its declaration and direct child
+argument occurrence IDs in caller scope. Capacity counts argument rows.
+The call row holds resolution kind, callee, original span, body, caller
+scope and argument range. Resolve the binding and argument by call ID
+and zero-based ordinal. Unresolved calls, wrong children or scopes and
+unequal arities publish nothing. An empty call is a real call with no
+argument rows. This store does not compute a function summary.
+
+## Retained row resolution
+
+Use [scan_rows](shared/scan_rows.lsrk) with scans, ClDesignScan,
+ClTyping, ClLowerCapture, ClRow and ClLeft. Keep the same expansion
+generation across the scan owner, snapshot arena, grouped rows, range
+directory and Left arena. Call cl_scan_rows_open once for the empty
+context at index zero. On a fresh cl_scan_request append the grouped
+rows, then call cl_scan_rows_commit in place of cl_scan_bind. Its limit
+counts directory slots including zero. A failure leaves the staged rows
+available for retry. Discard that suffix when cancelling a new pass.
+On reuse, append nothing and supply the new binding. A stopped pass can
+retain a scan without changing capture.rows or capture.left.
+
+Resolve cl_scan_rows_find with the current ticket and scan ID. On success
+its result indexes both the range directory and Left. Borrow the matching
+Read via the range and the current Forma payload via state.bound. Call
+cl_scan_row with a zero-based ordinal for the corresponding ClRow index.
+Stale tickets, wrong generations, replaced scans and released handles
+return CL_NONE. Grouped rows and all transitively referenced stores must
+outlive the scan. Font checks still use the current design.

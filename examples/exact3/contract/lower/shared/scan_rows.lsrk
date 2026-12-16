@@ -1,0 +1,76 @@
+from "types.lsrk" import ClDesignScan, ClTyping, ClLowerCapture, ClRow, ClLeft
+from "scans.lsrk" import ClRetainedScan, ClScanOwner, cl_scan_bind, cl_scan_find
+
+// A range ID indexes both the grouped rows directory and its Left.
+// Slot zero holds the empty context. Rows are appended in grouping order
+// and are immutable after commit. The design binding changes on reuse.
+pub record ClScanRange:
+  generation: u64
+  read: u32
+  first: u32
+  count: u32
+
+pub fn cl_scan_rows_open(edit ranges: Arena[ClScanRange], edit lefts: Arena[ClLeft], generation: u64) -> bool:
+  if ranges.len!=0 or lefts.len!=0: return false
+  if not lefts.push(ClLeft(words: 0, roles: 0, computed: 0)): return false
+  if not ranges.push(ClScanRange(generation:, read: 4294967295, first: 0, count: 0)):
+    lefts.pop()
+    return false
+  return true
+
+fn cl_scan_range(scans: Arena[ClRetainedScan], ranges: Arena[ClScanRange], lefts: Arena[ClLeft], rows: Arena[ClRow], generation: u64, scan: u32) -> u32:
+  let none: u32=4294967295
+  if cl_scan_find(rows: scans, generation:, id: scan)==none: return none
+  let snapshot=scans.at(scan)
+  let id=snapshot.scan.rows
+  if id==0 or id>=ranges.len or id!=snapshot.left or id>=lefts.len: return none
+  let group=ranges.at(id)
+  if group.generation!=generation or group.read!=snapshot.scan.read: return none
+  if group.first>rows.len or group.count>rows.len-group.first: return none
+  return id
+
+// For a new scan lend all rows appended after the previous commit.
+// A failed bind preserves this unpublished suffix so the owner can
+// retry or discard it. Reuse accepts no newly appended rows.
+pub fn cl_scan_rows_commit(edit state: ClScanOwner, edit scans: Arena[ClRetainedScan], edit capture: ClLowerCapture, edit ranges: Arena[ClScanRange], edit lefts: Arena[ClLeft], rows: Arena[ClRow], generation, ticket: u64, typing: ClTyping, read, bound, limit: u32, left: ClLeft) -> u32:
+  facets fuel
+  requires bound<4294967295
+  let none: u32=4294967295
+  if state.generation!=generation or state.ticket!=ticket or state.action==0: return none
+  let id=ranges.len
+  if id==0 or lefts.len!=id: return none
+  let prev=ranges.at(id-1)
+  if prev.generation!=generation or prev.first>rows.len or prev.count>rows.len-prev.first: return none
+  let first=prev.first+prev.count
+  if state.pending!=none:
+    if rows.len!=first or cl_scan_range(scans:, ranges:, lefts:, rows:, generation:, scan: state.pending)==none: return none
+    return cl_scan_bind(edit state:, edit rows: scans, edit capture:, generation:, ticket:, typing:, read: none, grouped: none, left: none, bound:)
+  if id>=limit or read==none or left.words==none or left.roles==none or left.computed>1: return none
+  for i in first..<rows.len:
+    let row=rows.at(i)
+    if row.attr==none or row.places==none: return none
+  if not lefts.push(left): return none
+  if not ranges.push(ClScanRange(generation:, read:, first:, count: rows.len-first)):
+    lefts.pop()
+    return none
+  let selected=cl_scan_bind(edit state:, edit rows: scans, edit capture:, generation:, ticket:, typing:, read:, grouped: id, left: id, bound:)
+  if selected==none:
+    ranges.pop()
+    lefts.pop()
+  return selected
+
+// Read the current Forma binding from state.bound only after resolving
+// the same ticket. The range and Left remain available for zero rows.
+pub fn cl_scan_rows_find(state: ClScanOwner, scans: Arena[ClRetainedScan], ranges: Arena[ClScanRange], lefts: Arena[ClLeft], rows: Arena[ClRow], generation, ticket: u64, scan: u32) -> u32:
+  requires scan<4294967295
+  if state.generation!=generation or state.ticket!=ticket or state.action!=0 or state.offer!=scan or state.bound==4294967295: return 4294967295
+  return cl_scan_range(scans:, ranges:, lefts:, rows:, generation:, scan:)
+
+pub fn cl_scan_row(state: ClScanOwner, scans: Arena[ClRetainedScan], ranges: Arena[ClScanRange], lefts: Arena[ClLeft], rows: Arena[ClRow], generation, ticket: u64, scan, ordinal: u32) -> u32:
+  let none: u32=4294967295
+  if scan==none: return none
+  let id=cl_scan_rows_find(state:, scans:, ranges:, lefts:, rows:, generation:, ticket:, scan:)
+  if id==none: return none
+  let group=ranges.at(id)
+  if ordinal>=group.count: return none
+  return group.first+ordinal

@@ -1,0 +1,61 @@
+from "occurrences.lsrk" import ClOccurrence, cl_occ_find
+
+// A call borrows the caller's checked occurrence and the callee's
+// ordered formal IDs. Each argument is its own visit in the caller.
+// The caller owns a single pair of arenas per expansion generation.
+pub record ClCheckedCall:
+  generation: u64
+  body: u32
+  scope: u32
+  occurrence: u32
+  kind: u32
+  callee: u32
+  span: u32
+  first: u32
+  count: u32
+
+pub record ClCallArgument:
+  binding: u32
+  occurrence: u32
+
+// kind and callee come from the resolution of the actual call, so two
+// equally spelled names in nested scopes never share a target by name.
+// A short output or a wrong child rolls back the entire argument run.
+pub fn cl_call_publish(edit calls: Arena[ClCheckedCall], edit edges: Arena[ClCallArgument], limit: u32, visits: Arena[ClOccurrence], generation: u64, body, scope, occurrence, span: u32, formals, actuals: Slice[u32]) -> u32:
+  facets fuel
+  requires scope<4294967295 and body<4294967295 and span<4294967295
+  let none: u32=4294967295
+  if cl_occ_find(rows: visits, generation:, scope:, id: occurrence)==none: return none
+  let visit=visits.at(occurrence)
+  if visit.ref_id==none or formals.len!=actuals.len: return none
+  let id=calls.len
+  let first=edges.len
+  if first>limit or actuals.len>limit-first: return none
+  if id==0:
+    if first!=0: return none
+  else:
+    let prev=calls.at(id-1)
+    if prev.generation!=generation or prev.first>first or first-prev.first!=prev.count: return none
+  for i in 0..<actuals.len:
+    let arg=actuals[i]
+    if formals[i]==none or cl_occ_find(rows: visits, generation:, scope:, id: arg)==none or visits.at(arg).parent!=occurrence:
+      while edges.len>first: edges.pop()
+      return none
+    if not edges.push(ClCallArgument(binding: formals[i], occurrence: arg)):
+      while edges.len>first: edges.pop()
+      return none
+  let row=ClCheckedCall(generation:, body:, scope:, occurrence:, kind: visit.ref_kind, callee: visit.ref_id, span:, first:, count: actuals.len)
+  if not calls.push(row):
+    while edges.len>first: edges.pop()
+    return none
+  return id
+
+// The ordinal belongs to this call only. Read its argument together
+// with calls.at(id) to retain the binding, body, span and caller scope.
+pub fn cl_call_argument(calls: Arena[ClCheckedCall], edges: Arena[ClCallArgument], generation: u64, body, scope, id, ordinal: u32) -> u32:
+  let none: u32=4294967295
+  if id>=calls.len: return none
+  let row=calls.at(id)
+  if row.generation!=generation or row.body!=body or row.scope!=scope: return none
+  if ordinal>=row.count or row.first>edges.len or row.count>edges.len-row.first: return none
+  return row.first+ordinal

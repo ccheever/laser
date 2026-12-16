@@ -361,6 +361,11 @@ CHECKED_MODULES = ['contract/syntax/shared/'+name for name in ('document','expan
     ('lexical','inferred','checked','checked_shapes','ternaries','component_lookup')]
 
 
+# These services can test a short output limit directly, without
+# injecting a failed push into the source in service_faults.py.
+JOB_LIMITS = {'instance_parts':2,'call_edges':3,'scan_rows':2}
+
+
 def verify_sweep_inputs(src, work):
     # Check the staged modules, including generated sibling selections,
     # without reading test results back from evidence.json.
@@ -374,9 +379,9 @@ def verify_sweep_inputs(src, work):
     expected=dict(line.split('\t') for line in lines[1:])
     if len(expected)!=len(lines)-1:
         raise ValueError('duplicate mutation input')
-    pending=['oracle/shared_wasm.js','oracle/service_faults.js','oracle/service_faults.py',
+    pending=['oracle/job_faults.py','oracle/shared_wasm.js','oracle/service_faults.js','oracle/service_faults.py',
              'staged/fields.lsrk']
-    for name in ('param_folded','file_tokens','element_attrs','pool','param_visit','collection_args','element_scope','host_rows','origin_job','dataset_writer','hints','scale_batch','frame_names','timing_sites','atom_rows','vocabulary_job','guard_names'):
+    for name in ('param_folded','file_tokens','element_attrs','pool','param_visit','collection_args','element_scope','host_rows','origin_job','dataset_writer','hints','scale_batch','frame_names','timing_sites','atom_rows','vocabulary_job','guard_names',*JOB_LIMITS):
         pending.extend((f'staged/{name}.lsrk',f'staged/{name}_test.lsrk',
                         f'oracle/{name}_faults.lsrk'))
     while pending:
@@ -483,7 +488,10 @@ def shared_checks(run, src, work, laser):
         approved,total=map(int,re.search(r'LEAN (\d+)/(\d+)',build).groups())
         output=run('node',src/'oracle/shared_wasm.js',str(len(names)),log=name+'_wasm').stdout
         print(name,output.strip(),flush=True)
-        faults=run('python3','-B',src/'oracle/service_faults.py',name,log=name+'_faults').stdout.splitlines()[-1]
+        driver=[src/'oracle/service_faults.py',name]
+        if name in JOB_LIMITS:
+            driver=[src/'oracle/job_faults.py',name,str(JOB_LIMITS[name])]
+        faults=run('python3','-B',*driver,log=name+'_faults').stdout.splitlines()[-1]
         print(faults,flush=True)
         results[name]=dict(tests=names,faults=faults,wasm_approved=approved,wasm_residual=total-approved,
                            sha256=hashlib.sha256((folder/(name+'.lsrk')).read_bytes()).hexdigest(),

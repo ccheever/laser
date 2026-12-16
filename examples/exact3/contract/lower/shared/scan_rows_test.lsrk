@@ -1,0 +1,84 @@
+from "types.lsrk" import ClDesignScan, ClTyping, ClLowerCapture, ClRow, ClLeft
+from "scans.lsrk" import ClRetainedScan, ClScanOwner, cl_scan_open, cl_scan_request, cl_scan_drop
+from "scan_rows.lsrk" import ClScanRange, cl_scan_rows_open, cl_scan_rows_commit, cl_scan_rows_find, cl_scan_row
+
+pub fn test_cl_scan_rows_rebind() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  let generation: u64=4294967300
+  var state=cl_scan_open(generation:)
+  var scans: Arena[ClRetainedScan]=arena_new(0)
+  var ranges: Arena[ClScanRange]=arena_new(0)
+  var lefts: Arena[ClLeft]=arena_new(0)
+  var rows: Arena[ClRow]=arena_new(0)
+  var capture=ClLowerCapture(icon_paths: 4, retention: 0, synthetic_candidates: 0, rows: 0, left: 0, design_scan: none)
+  let typing=ClTyping(scope: 0, shapes: 1)
+  let left=ClLeft(words: 4, roles: 8, computed: 1)
+  if not cl_scan_rows_open(edit ranges:, edit lefts:, generation:): return false
+  if ranges.at(0).count!=0 or lefts.at(0).words!=0 or lefts.at(0).roles!=0 or lefts.at(0).computed!=0: return false
+  if cl_scan_rows_open(edit ranges:, edit lefts:, generation:): return false
+  if cl_scan_request(edit state:, edit rows: scans, generation:, keep: true, stop: true, declared: 0, views: 1, carried: 2)!=5: return false
+  for i in 0..<2:
+    if not rows.push(ClRow(attr: i, places: 1, fonts: none, computed: none, within: 3)): return false
+  if cl_scan_rows_commit(edit state:, edit scans:, edit capture:, edit ranges:, edit lefts:, rows:, generation:, ticket: 1, typing:, read: 8, bound: 10, limit: 2, left:)!=0: return false
+  if capture.rows!=0 or capture.left!=0 or capture.design_scan!=0: return false
+  if cl_scan_request(edit state:, edit rows: scans, generation:, keep: true, stop: false, declared: 0, views: 1, carried: 2)!=11: return false
+  if cl_scan_rows_find(state:, scans:, ranges:, lefts:, rows:, generation:, ticket: 2, scan: 0)!=none: return false
+  if cl_scan_rows_commit(edit state:, edit scans:, edit capture:, edit ranges:, edit lefts:, rows:, generation:, ticket: 2, typing:, read: none, bound: 11, limit: 2, left:)!=0: return false
+  let id=cl_scan_rows_find(state:, scans:, ranges:, lefts:, rows:, generation:, ticket: 2, scan: 0)
+  if id!=1 or capture.rows!=1 or capture.left!=1 or lefts.len!=2 or state.bound!=11: return false
+  if ranges.at(id).read!=8 or lefts.at(id).roles!=8 or lefts.at(id).computed!=1: return false
+  if cl_scan_row(state:, scans:, ranges:, lefts:, rows:, generation:, ticket: 2, scan: 0, ordinal: 1)!=1: return false
+  if cl_scan_row(state:, scans:, ranges:, lefts:, rows:, generation:, ticket: 2, scan: 0, ordinal: 2)!=none: return false
+  if cl_scan_row(state:, scans:, ranges:, lefts:, rows:, generation: 4, ticket: 2, scan: 0, ordinal: 0)!=none: return false
+  if cl_scan_row(state:, scans:, ranges:, lefts:, rows:, generation:, ticket: 1, scan: 0, ordinal: 0)!=none: return false
+  if cl_scan_request(edit state:, edit rows: scans, generation:, keep: true, stop: false, declared: 3, views: 1, carried: 2)!=13: return false
+  if not rows.push(ClRow(attr: 77, places: 0, fonts: 5, computed: 8, within: none)): return false
+  if cl_scan_rows_commit(edit state:, edit scans:, edit capture:, edit ranges:, edit lefts:, rows:, generation:, ticket: 3, typing:, read: 9, bound: 12, limit: 3, left:)!=1: return false
+  let index=cl_scan_row(state:, scans:, ranges:, lefts:, rows:, generation:, ticket: 3, scan: 1, ordinal: 0)
+  if index!=2 or rows.at(index).attr!=77 or rows.at(index).computed!=8 or capture.rows!=2 or capture.left!=2: return false
+  if cl_scan_row(state:, scans:, ranges:, lefts:, rows:, generation:, ticket: 3, scan: 0, ordinal: 0)!=none: return false
+  if not cl_scan_drop(edit state:, edit rows: scans, generation:, ticket: 3): return false
+  return cl_scan_row(state:, scans:, ranges:, lefts:, rows:, generation:, ticket: 3, scan: 1, ordinal: 0)==none
+
+pub fn test_cl_scan_rows_retry() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var state=cl_scan_open(generation: 2)
+  var scans: Arena[ClRetainedScan]=arena_new(0)
+  var ranges: Arena[ClScanRange]=arena_new(0)
+  var lefts: Arena[ClLeft]=arena_new(0)
+  var rows: Arena[ClRow]=arena_new(0)
+  var capture=ClLowerCapture(icon_paths: 0, retention: 0, synthetic_candidates: 0, rows: 0, left: 0, design_scan: none)
+  if not cl_scan_rows_open(edit ranges:, edit lefts:, generation: 2): return false
+  if cl_scan_request(edit state:, edit rows: scans, generation: 2, keep: true, stop: false, declared: 0, views: 0, carried: 0)!=13: return false
+  for i in 0..<11:
+    var left=ClLeft(words: 1, roles: 0, computed: 0)
+    var typing=ClTyping(scope: 1, shapes: 1)
+    var ticket: u64=1
+    var read: u32=0
+    var limit: u32=2
+    var generation: u64=2
+    if i==0: ticket=0
+    if i==1: limit=1
+    if i==2: typing.scope=none
+    if i==3: read=none
+    if i==4: left.computed=2
+    if i==5: left.words=none
+    if i==6: left.roles=none
+    if i==7: generation=3
+    if i==8 or i==9:
+      var row=ClRow(attr: none, places: 1, fonts: none, computed: none, within: none)
+      if i==9:
+        row.attr=1
+        row.places=none
+      if not rows.push(row): return false
+    let scan=cl_scan_rows_commit(edit state:, edit scans:, edit capture:, edit ranges:, edit lefts:, rows:, generation:, ticket:, typing:, read:, bound: 0, limit:, left:)
+    if i==8 or i==9: rows.pop()
+    if i<10:
+      if scan!=none or ranges.len!=1 or lefts.len!=1 or scans.len!=0 or capture.design_scan!=none or state.action!=13: return false
+    else if scan!=0 or ranges.len!=2 or lefts.len!=2 or scans.len!=1:
+      return false
+  if cl_scan_rows_find(state:, scans:, ranges:, lefts:, rows:, generation: 2, ticket: 1, scan: 0)!=1: return false
+  if cl_scan_row(state:, scans:, ranges:, lefts:, rows:, generation: 2, ticket: 1, scan: 0, ordinal: 0)!=none: return false
+  return cl_scan_row(state:, scans:, ranges:, lefts:, rows:, generation: 2, ticket: 1, scan: none, ordinal: 0)==none
