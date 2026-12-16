@@ -36,6 +36,14 @@ def driver(tree):
     candidates=ws[ws.index('    let candidates: Vec<_>'):ws.index('    if names.is_empty()')]
     resolution=ws[ws.index('    let workspace = |cargo:'):ws.index('    Ok(())',ws.index('    let workspace = |cargo:'))]
     catalog=Path('oracle/catalog.rs').read_text().replace('// CANDIDATES',candidates).replace('// RESOLUTION',resolution)
+    guard=block('pub(super) struct Guard {','impl Guard {').replace('tempfile::TempDir','Directory')
+    env=block('    fn environment(&self, command:', '    pub fn directory(&self)')
+    env=env.replace('command: &mut Command)', 'command: &mut Command,groups:bool,private:bool)').replace(
+        'std::env::var_os(crate::process::HOURLY_CHILD_GROUPS).is_none()', '!groups').replace(
+        'std::env::var_os("EXACT_HOURLY_PRIVATE_TARGET").is_some()', 'private')
+    projection=Path('oracle/adapter/environment.rs').read_text().split('    fn environment(')[0]
+    fixture=Path('oracle/environment.rs').read_text().replace('// GUARD',guard).replace('// ENVIRONMENT',env).replace('// INPUTS',projection)
+    body+='\nmod environment {\n'+fixture+'\n}\n'+'fn artifact_frame'+Path('oracle/adapter/plan.rs').read_text().split('fn artifact_frame')[1]
     return body+'\n'+ref+'\nmod catalog {\n'+catalog+'\n}\n'+'\nmod paths {\n'+paths.replace('// CASES',cases)+'\n}\n'
 
 def compare(tree,work,overlay,cargo,run,n,record=False,inventory=False):
@@ -59,6 +67,9 @@ def compare(tree,work,overlay,cargo,run,n,record=False,inventory=False):
     if record: shutil.copyfile(work/'catalog.jsonl','oracle/catalog.jsonl')
     assert (work/'catalog.jsonl').read_bytes()==Path('oracle/catalog.jsonl').read_bytes()
     report['catalog_vectors']=len((work/'catalog.jsonl').read_text().splitlines())
+    if record: shutil.copyfile(work/'environment.jsonl','oracle/environment.jsonl')
+    assert (work/'environment.jsonl').read_bytes()==Path('oracle/environment.jsonl').read_bytes()
+    report['environment_vectors']=len((work/'environment.jsonl').read_text().splitlines())
     if inventory:
         report['audit_sources_hits']=json.loads((work/'inventory.json').read_text())
         assert len(report['audit_sources_hits'])==4

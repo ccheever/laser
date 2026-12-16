@@ -132,3 +132,4 @@ fn artifact_guard_script(kind: u32, root: &str, directory: &str, real: &str, dec
     }''')
     path.write_text(path.read_text()+'\n'+(src/'plan.rs').read_text())
     splice(path,'    let mut targets = BTreeMap::<String, std::collections::BTreeSet<String>>::new();','fn capture_before(', (src/'targets.rs').read_text())
+    splice(path,'    fn environment(&self, command:', '    pub fn directory(&self)',(src/'environment.rs').read_text())

@@ -36,7 +36,10 @@ def verify(folder,work,e,change):
             assert {(i,a,b) for i,_,a,b,_ in edge['results']}==survivors
             assert {(i,a,b) for i,_,a,b,rc in edge['results'] if not rc}==equivalent|{(304,'or','and')}
         elif survivors!=equivalent:
-            from retest import retest
+            if key=='environment':
+                from environment_retest import retest
+            else:
+                from retest import retest
             assert survivors==equivalent|retest(key,work,False)
         e['new_sweeps'][key]=dict(seeded=len(rows),initial_survivors=len(survivors),refused=len(rows)-len(equivalent),
             equivalent=sorted(equivalent),command=inputs['command'],pin=inputs['inputs']['compiler'])

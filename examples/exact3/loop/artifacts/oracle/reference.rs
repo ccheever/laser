@@ -46,7 +46,7 @@ fn binding_answers(dir:&Path) {
     // A few controls concern only transport, for example a spawn request
     // (12), an empty catalog, and a refused attempt to extend idle state.
     let values=serde_json::json!({
-        "candidates":0,"assign":true,"extend":false,
+        "environment":environment::length(),"candidates":0,"assign":true,"extend":false,
         "paths":path,"private_targets":2,"package":package as u32,
         "metadata":metadata,"diagnostic":invalid.len(),"products":binary.0,
         "count":libtest_count("running 7 tests"),"relative":relative.as_os_str().len(),

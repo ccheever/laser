@@ -333,14 +333,19 @@ so the projection uses a caller-provided scratch slice. Loading a
 very large declaration stream and materializing steps still require
 a segmented ABI. The adapter quotes length limits in BLOCKERS.md.
 
-### Tool-path examples
+### Audit
 
-The three tests without a K call in the first named trace issue seven
-calls to fixed. The original Rust helper returns candidate strings.
-K receives ordered match spans and fixture facts, then tests line uses
-and exclusions. The comparison includes both empty results and exact
-ordered hit lists. A combining mark accepted by the stock regex defeats
-a simple alphanumeric predicate. See repro/word.lsrk.
+The separate oracle extracts three original isolated cases and calls
+the unmodified fixed helper on the same input as K. An additional
+scan compares every UTF-8 candidate selected by the stock inventory,
+plus the profile, excess-hit and exception-growth fixtures. A marker
+detects a failed comparison even inside the original catch_unwind.
+K decides line exclusions and retains hit order. The private Rust
+regex supplies match spans and fixture captures. A combining mark
+accepted by the stock regex defeats a simple alphanumeric predicate.
+The selection case uses the actual Units load through candidates.
+The full inventory comparison checks match lists, not the validity of
+the repository's exception table.
 
 ### Workspace catalog
 
@@ -352,3 +357,56 @@ loan after the operating-system call and before resumption. An invalid
 locate-project response now uses the K JSON diagnostic. The shared
 digest still needs one buffer for the whole length-prefixed message.
 Its maximum input is 25 bytes smaller than a u32 slice.
+
+### Guard and controls
+
+The K operation consumes the LoGuard projection, emits ordered
+removals and settings, joins both product lists and appends leaf names
+on opaque paths. The oracle extracts Guard::environment and its
+helper from the stock tree, substitutes deterministic presence for
+the two environment reads and compares Command::get_envs, including
+a non-UTF-8 PATH. The all-ones thread marker causes a fallback to the
+full-width count. A malformed Boolean may be a valid span. Vectors
+that test only a giant invalid span missed this error.
+
+The controls enumerate actual generated bindings. A skipped binding
+must fail. Changing a successful result must also fail. A substitution
+of the independent stock fixture result makes the contract pass even
+when the challenged result should have broken it. The sensitivity
+gate rejects that behavior. Some scalar replies, including capacity
+requests, describe only the ABI. Their expected values are protocol
+constants. This test cannot detect all Rust recomputation of payloads.
+
+Independent rustc switches exercise both trapping and wrapping sums
+for libtest and elapsed and CPU time. The fold works on a local total.
+On panic neither the command inputs nor the published result change.
+The temporary row buffer is discarded. This does not establish
+equivalence of cancellation or last-owner cleanup across dispatch.
+
+The paired count benchmark is still the earlier isolated baseline.
+A linear scan remains slower than Rust. The catalog adds typed
+scratch and shifts names on insert. Environment emission adds byte
+copies before Command application. None of the new comparisons
+times the integrated path or establishes parity.
+
+### Command environment baseline
+
+The guard benchmark builds and drops Command on both paths using
+the same 128 field combinations. It verifies all effective variables
+first. It excludes process spawning. The optimized Rust side uses
+the original environment and shared_target bodies. The other side
+uses the installed projection, K library and Command application.
+Both run in one binary with the same external environment. The
+short batch of 40 passes gave a median K/Rust ratio of 1.257. The
+400-pass batch gave 1.252 across 12 alternating triples, with a
+range of 0.952 to 1.545. Median drift between the two outer readings
+was 22.1% on this machine. The repeated point estimates and the noise
+give no basis for adoption.
+
+The counting build reported 7,716 allocation requests and 318,339
+cumulative bytes for stock versus 6,697 requests and 456,173 bytes
+on the adapted side for 128 commands. This counts Rust reallocations
+at their requested size and excludes foreign allocations. It measures
+neither live bytes nor process RSS. The adapter creates a fresh
+1,024-byte output loan per call. Reusing that storage across commands
+is worth testing after the dispatch lifetime is available.

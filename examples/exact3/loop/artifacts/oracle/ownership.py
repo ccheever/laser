@@ -43,6 +43,36 @@ def flag(x):
     return 'true' if x else 'false'
 
 def case(key,row):
+    if key=='environment':
+        src,words,groups,private,want=row
+        keys="TRACE_SIMCTL GUARD_ROOT SHARED_TARGET".split()
+        ordered=['EXACT_HOURLY_'+k for k in keys]+['EXACT_TEST_BOOTED_SIMULATOR','EXACT_HOURLY_CHILD_GROUPS']
+        target=int(words[5])!=2**64-1
+        targets=['CARGO_TARGET_DIR','EXACT_HOURLY_PRIVATE_TARGET']
+        if not target: ordered+=targets
+        ordered+=['EXACT_HOURLY_'+k for k in "NATIVE_CACHE DEVICE_RECIPE CARRIER_CACHE SHARED_BUILD_DIRECTORY PREBUILT PUBLISHES SIMULATOR SWIFT_CACHE PRODUCTS SHARED_PRODUCTS".split()]
+        ordered+=['EXACT_TEST_TOOLS']
+        if target: ordered+=targets
+        ordered+=['RUST_TEST_THREADS','PATH','CARGO','EXACT_HOURLY_BUILD_DECLARED']
+        unset=bytes([255]*4)
+        raw=bytearray()
+        key_shared=want['EXACT_HOURLY_SHARED_TARGET']
+        for k in ordered:
+            if k not in want: continue
+            v=want.pop(k)
+            if k in ('EXACT_HOURLY_TRACE_SIMCTL','EXACT_HOURLY_SHARED_TARGET','EXACT_TEST_TOOLS') and v is not None:
+                if k!='EXACT_HOURLY_SHARED_TARGET': raw.extend(frame(k)+unset)
+                else:
+                    # Remove the inherited value before setting a replacement.
+                    raw.extend(frame(k)+unset)
+                    continue
+            raw.extend(frame(k)+(unset if v is None else frame(bytes(v))))
+            if k=='EXACT_HOURLY_CHILD_GROUPS' or (groups and k=='EXACT_TEST_BOOTED_SIMULATOR'):
+                if key_shared is not None: raw.extend(frame('EXACT_HOURLY_SHARED_TARGET')+frame(bytes(key_shared)))
+        assert not want
+        return array('fields',words)+['var dst: FixedArray[u8,2048]=fixed_new()',
+            f'if lo_artifacts_environment(text: {literal(src)},w: fields.as_slice(),groups: {flag(groups)},private_target: {flag(private)},edit dst: dst.as_mut_slice())!={len(raw)}: return false',
+            f'if not dst.as_slice().eq_at(0,{literal(raw)}): return false']
     if key=='paths':
         code,hits,expected=row
         lines=array('pairs',hits)+array('kept',[0]*max(1,len(hits)//2))
@@ -98,7 +128,7 @@ def case(key,row):
 def replay(work,module,laser,run):
     counts={}
     tests=[]
-    for key in ['products','verdict','paths','catalog']:
+    for key in ['products','verdict','paths','catalog','environment']:
         vectors=Path('oracle',key+'.jsonl').read_text().splitlines()
         for i,row in enumerate(vectors):
             lines=case(key,json.loads(row))

@@ -10,6 +10,9 @@ fn artifact_binding_contract() {
     assert_eq!(lo_artifacts_private_targets(b"a",&[1,0,0,0],&mut [0;2]).unwrap(),2);
     assert_eq!(lo_artifacts_package(b"leaf",b"id",&artifact_frame(&["le?*@1"]),&[],false).unwrap(),1);
     let mut data=vec![0;4096];
+    let mut env=[0;19];
+    for i in [5,6,7,13,16,18] {env[i]=u64::MAX}
+    assert_eq!(lo_artifacts_environment(b"",&env,false,false,&mut data).unwrap(),642);
     assert_eq!(lo_artifacts_metadata(br#"{"packages":[]}"#,&[],&[],false,&mut data).unwrap(),0);
     assert_eq!(artifact_json_error(b"",19),"EOF while parsing a value at line 1 column 0");
     assert_eq!(lo_artifacts_products(b"{}",b"",false,false,&mut [0;2],&mut [],&mut data,&mut [0;3]).unwrap(),0);
