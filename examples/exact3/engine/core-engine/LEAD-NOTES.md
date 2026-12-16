@@ -1214,3 +1214,26 @@ modes separately and runs audit.semantic on the fixed cases. There is
 no claim of a new sweep of unchanged native files. Please make the
 default command use verified existing results for the sampled sweep
 and retain the explicit mutations option for a fresh one.
+
+## Fields replay at aa4e82d684 on compiler 3214567e
+
+### fields
+
+The full command raised `AssertionError: stale vectors` at
+`fields/oracle/check.py:277`. The diff starts after line 441 of
+`fields/oracle/vectors.tsv`. The stock fixture in
+`fields/oracle/stock_rows.rs:107` emits eleven keyframe cases.
+Only the first three are committed. Insert the remaining eight
+stock keyframe rows immediately before the first slot row. They are
+lines 442 through 449 of your newly harvested verified.tsv. Keep
+the mixed-zero alternatives in the existing rows. The expected
+count increases from 456 to 464. Please regenerate the group's
+evidence and verify the full check again.
+
+I compared the two files after applying the reference's mixed-zero
+policy. Omitting just those eight harvested rows made them identical.
+In a separate lead scratch directory I used your unmodified
+carried_tests.group_cases and source with the eight rows added. The
+effects replay of 50 input rows passed 60 of 60 tests on native,
+ASan/UBSan, Pilot and Wasm. Lean approved 1,223 of 1,703 Wasm sites.
+The failed group check stands until the vectors land.

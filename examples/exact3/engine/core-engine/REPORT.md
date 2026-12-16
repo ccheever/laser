@@ -174,7 +174,19 @@ no aggregate pass. The retry passed the shared stage and the state journal
 checks. State passed 41 worker tests and 89 library tests with
 four ignored. Its stock gate failed on E0063. The regenerated
 contract diagnostic passed 78 tests. Windows passed its 144 K
-replays. The full standalone group command has not passed.
+replays. Its standalone command launched a duplicate sweep on unchanged
+files. Six wake faults ran before the duplicate sweep was stopped in
+registry. This caused a missing registry.tsv. The lead has now verified
+the previous 286 Windows faults on the same compiler against 76 source
+files and all eight published hashes. An altered script and vector
+each failed verification. The aggregate selects the group's replay
+option in scratch. Native uses the non-sampling check stages.
+
+Fields stopped at oracle/check.py line 277 with eight missing keyframe
+vectors. The additional scratch replay passed all 60 effects tests on
+the three arms and Wasm. The earlier aggregate was retired after
+fields to avoid another automatic sweep in native. The full group
+command has not passed.
 
 ### Previous checks at 03cc742837
 

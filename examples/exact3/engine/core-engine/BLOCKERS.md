@@ -485,3 +485,12 @@ loop passed all 14 K tests but lost the entire function mask in Lean.
 Extracting the two loops as ce_refresh_errors and ce_refresh_emits
 certified both targets. A failing loop location would help distinguish
 an unproved loop entry from a rejected back edge.
+
+## Stale fields vectors at aa4e82d684
+
+The fields check failed in oracle/check.py at line 277 with
+`AssertionError: stale vectors`. Rust emits eight additional keyframe
+rows at lines 442 through 449 of verified.tsv. The extra rows are the
+only difference after mixed-zero selection. A separate scratch replay
+with those rows passed all 60 effects tests on three arms and Wasm.
+The fields writer has the exact insertion point in LEAD-NOTES.md.
