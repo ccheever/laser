@@ -53,3 +53,8 @@ Please expose a scoped expression lookup by plan, binding index and
 scope handle returning a string span or a nonconstant or error result.
 attribute_at also needs the mounted ID names, ordered census deltas and
 part_rule paint lookup for that same projection attempt.
+
+For nodes.rs the shared event reader now supplies route-aware events.
+Please expose an ordered binding expression walk with active slot loads,
+resource reads and action stores, plus scoped finite alternatives for
+plan_element_in. A handler lookup alone cannot settle changing membership.

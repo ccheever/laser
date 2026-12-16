@@ -364,3 +364,11 @@ expressions. The lead's view conversion currently allocates per call.
 No timing improvement is claimed. All eight base dependencies matched
 snapshot 007. The first replay rejected positional test arguments with
 LSR0108. The replacement uses named arguments.
+
+## Control inputs
+
+K folds the detached handler range using web_view_event. Route readers
+must contribute both bits even when the raw event was already a press.
+K now selects text-input subtypes from raw literal code, requesting
+lowering for other expressions. General element resolution and active
+walks remain host dependencies. See the shared-view tests in oracle/replay.lsrk.
