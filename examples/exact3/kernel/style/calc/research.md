@@ -260,3 +260,41 @@ uses index.lsrk in place of the two Rust maps. CSS number parsing
 and printing use the lead's unchanged vendor/num files and the
 same snapshot 007 as the parent. There is no new external package.
 The production check joins these files without harvesting Rust.
+
+## Current focused result
+
+[observed] The full check with compiler 3214567e49 and rustc 1.100.1
+matched all 1,679 fixed records byte for byte. The main 348 tests
+and three additional boundary tests passed on native O3, forced
+ASan and UBSan, Pilot and Node Wasm. Native and wasm32 each had
+954 approved and 768 residual Lean sites. The focused source, native
+archive and Wasm built with a nonexistent RUST_TREE matched the
+integrated artifacts by SHA-256. The respective sizes were 104,535,
+106,052 and 104,282 bytes. Comparing while Cargo was still running
+first found an older Wasm in the target directory. The regenerated
+Wasm matched after the build finished.
+
+[observed] The full check accepted 111 completed negative reports
+from the standalone phase under the same compiler, replay and source
+hashes. It reran both positive controls and invalidIndex. That last
+mutation failed one of 351 tests. In all 112 primary and six additional
+changes failed tests. The six additional changes used the three
+boundary tests alone. Every counted positive and negative test had
+a complete version-2 report on all three arms.
+
+[observed] The stock and integrated release suites each passed all
+153 style and 30 SVG tests. They reached 24 and two distinct K
+bindings respectively. SVG exercised row sign and nonnegative
+policy only. Across the fixed examples all 37 binding skips were
+traced and detected. Twenty-five produced different output with a
+zero exit status. Twelve exited unsuccessfully. The generated job
+also repeated all 16 million comparisons inside the group check.
+See evidence.json for the individual counts, seeds and commands.
+
+[observed] Rung 3 covers the exercised K work in all eight rows.
+The two completed files are simplify.rs and text.rs. Rust supplies
+bounded tree conversion and scratch for these. They contribute 417
+Rust lines. The other six, 2,208 lines, remain partial for the
+specific operations in NOTES.md. In particular the unbounded
+authored source path has no demonstrated transport for a string
+larger than a K slice. The group has no crate-wide rung claim.
