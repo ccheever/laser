@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/lib.rs,1466,src,partial,2,warnings.lsrk compile.lsrk unresolved.lsrk shape.lsrk bake.lsrk display.lsrk profiles.lsrk,Warning display and ordering. Compile pass selection and import refusal. First frame facts and resource policy. Rust retains graph analysis lowering and bake session.
-contract/cli/src/properties.rs,205,src,partial,2,properties.lsrk sequence.lsrk,Launch selection and root diagnostics plus expansion routing. Rust provides AST and analysis leases.
-contract/cli/src/testing.rs,74,src,partial,2,sequence.lsrk testing.lsrk,Snapshot pass order and diagnostic selection. Rust retains provider objects and warning storage.
-contract/cli/tests/account_work.rs,26,test,untouched,0,,All cases call the analysis group collection producer directly.
-contract/cli/tests/compile_cost.rs,120,test,partial,0,compile.lsrk,Path requests cross K. Rust runs the compiler. The stock instruction ceiling fails.
-contract/cli/tests/growth.rs,473,test,partial,0,compile.lsrk,Driver calls include K. Direct syntax and analysis cases remain Rust.
-contract/cli/tests/it/properties.rs,476,test,partial,0,properties.lsrk,Adapted calls pass all ten tests. Command and analysis cases still use Rust.
-contract/cli/tests/plan_bytes.rs,142,test,replayed,0,compile.lsrk,All four cases exercise K request selection. Rust produces and encodes the plan.
+contract/cli/src/lib.rs,1466,src,partial,2,warnings.lsrk compile.lsrk unresolved.lsrk shape.lsrk bake.lsrk display.lsrk profiles.lsrk,K owns path replies and stable warning batches including web publication. Display and import errors and frame policy run in K. Rust retains syntax graph analysis lowering maps and bake sessions. std::fs reads the source.
+contract/cli/src/properties.rs,205,src,partial,2,properties.lsrk step.lsrk sequence.lsrk,K owns typed launch rows across tests and canonicalization fallback and root diagnostics. std::fs probes paths. Rust retains the parser and graph resolver and expanded analysis input.
+contract/cli/src/testing.rs,74,src,partial,2,sequence.lsrk testing.lsrk,K owns pass sequencing and a shared diagnostic arena per batch. Rust supplies checked files and lowering and materializes the selected errors. std::path supplies the parent directory.
+contract/cli/tests/account_work.rs,26,test,untouched,0,,All three cases call the missing K collection mapper directly. std::fs stages the fixture.
+contract/cli/tests/compile_cost.rs,120,test,partial,0,compile.lsrk,K handles path requests. Rust produces plans and macOS proc_pid_rusage measures them. The notes ceiling fluctuates on stock.
+contract/cli/tests/growth.rs,473,test,partial,0,compile.lsrk,K handles compile requests. Three direct parse and clock analysis cases remain Rust. libc measures CPU time.
+contract/cli/tests/it/properties.rs,476,test,partial,0,properties.lsrk,K handles launch batches and property dispatch. std::process runs the CLI. Direct expansion and analysis calls remain Rust.
+contract/cli/tests/plan_bytes.rs,142,test,replayed,0,compile.lsrk,All four cases exercise K request selection. std::fs reads the corpus. Rust still produces plans and omission maps and encodes plan bytes.

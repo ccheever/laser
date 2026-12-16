@@ -1,20 +1,19 @@
 {
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "vendor_manifest_sha256": "578736ace52af7fdef5df89a4a01c97b7591c8dc33fdb8ff869d7f449c14944e",
-  "vendor_files": 527,
-  "report_sha256": "9e2bd1f621887336839d5888acadfbda886689ce0723b7cdd694cdb2d7f2be11",
+  "vendor": {
+    "files": 557,
+    "sha256": "1749df0b743c0b4e92dac9785ede40d886d45e69f65fb58f59c0bcee9f514b30"
+  },
+  "scripts": {
+    "region_cases/oracle/mutation.py": "3e91a6d7278ac61d2cb7a286df5455c48dd5e4df487fa7c9b084fdd85822822d",
+    "region_cases/oracle/replay.py": "4457f2bfe8c9d9907a46c27dfb107dce00e516bc6ad565b3281291a5c543e7f8",
+    "region_cases/oracle/paging.py": "12478b6c8e4c7da10a24d6705596781364e5cc25164d7c95cd1c10b81259352c",
+    "session/oracle/source.py": "3312bae72919d6cfdf3012019ee84ed7f693f2b58fbd74e2d60b2309da4d8508",
+    "oracle/wasm.js": "81e5014dd5ad967558170002c7530def770c995bf8dd54d66e07b782655ea6d1"
+  },
+  "report_sha256": "7f731123af661530abf16165b06f14a58de61a03f7ea6b1abc90a71ba24bd907",
+  "survivors_sha256": "28ef510249202c415544909b8c4e7fe7bb71244ee363825320d0884de697d10b",
   "runs": {
-    "division": {
-      "fragment_sha256": "14e9a1d08cfafdbf6f67854e1c6503f652fafa21e580717d79e96a78b9a1e809",
-      "joined_tests_sha256": "21cccaed9dc8e70f4c33968dff634d9f155efc709c9edac9435cd953c636645c",
-      "vectors_sha256": "af0a75f9c4cafd4df693f65baf5764e4794878d8b6c86d40025adb7035ba6809",
-      "seed": 1,
-      "maximum": 1000,
-      "runner": "wasm32 Node",
-      "attempted": 79,
-      "refused": 78,
-      "survived": 1
-    },
     "nan": {
       "fragment_sha256": "76fbcb6d0d35824ca55026bbd6b0366f4bdcb2b4c56b25dc6b9a5db074f61781",
       "joined_tests_sha256": "61d2389d13da20c8f26adac39ce471aca38efc294ab45e436567ecc22c3e186c",
@@ -26,26 +25,41 @@
       "refused": 4,
       "survived": 0
     },
+    "division": {
+      "fragment_sha256": "99bb8d5dde5902f51f8dcc25a0f2f7e88c7748176783ad2fc391959e2883ad15",
+      "joined_tests_sha256": "dd875e053be414ea59be367baf45459f83c384309b91be499d7e3af3fba1463c",
+      "vectors_sha256": "af0a75f9c4cafd4df693f65baf5764e4794878d8b6c86d40025adb7035ba6809",
+      "seed": 1,
+      "maximum": 40,
+      "jobs": 2,
+      "runner": "Node wasm32 then laser test",
+      "attempted": 40,
+      "refused": 40,
+      "survived": 0
+    },
     "steps": {
       "fragment_sha256": "67b6189af5411c27906d131e40316e391214942503ee3904c360541b04a0d0ce",
-      "joined_tests_sha256": "06aa5a25cf71e4829c60293e12427557b7889dd7f634ef6ffdc595396f3f38a1",
+      "joined_tests_sha256": "c20249684c5ba27cf2e28e19cd19cdab797db7c16e0d4273ff2ee25ed917e554",
       "vectors_sha256": "de6c552e75c987d1fd3c9913b2ef6a5f89b59e59b5519b235fd855906c76fb58",
       "seed": 1,
-      "maximum": 1000,
-      "runner": "wasm32 Node",
-      "attempted": 42,
-      "refused": 41,
+      "maximum": 40,
+      "jobs": 2,
+      "runner": "Node wasm32 then laser test",
+      "attempted": 40,
+      "refused": 39,
+      "survived": 1
+    },
+    "pages": {
+      "fragment_sha256": "2d859a8045ee6f9afb68b979e59f21266c09be98c4f5acb6dd483385be8f540c",
+      "joined_tests_sha256": "ef6ee2cbdb29ccff73f0f0188a6274823bf6e82e9ef52ddbd638af1f0035ec80",
+      "vectors_sha256": "e95a04270c6419e2c84cd0db5d0389901616c6deb2aa99fa48115cf9e7767da7",
+      "seed": 1,
+      "maximum": 40,
+      "jobs": 2,
+      "runner": "Node wasm32 then laser test",
+      "attempted": 40,
+      "refused": 39,
       "survived": 1
     }
-  },
-  "sweep_input": {
-    "revision": "11c1dbb8b72abbeb915250722d6e219b765c8ce8",
-    "vendor_files": 527,
-    "sha256sum_manifest": "fba1b4dae759beb773ecafcc42d2643f792228d8e7d7257411d01b73e56da4cc"
-  },
-  "integration_input": {
-    "revision": "8f58d8e7ba14bc149fe33c1360ad9337cc7afbff",
-    "vendor_files": 538,
-    "sha256sum_manifest": "ed91f196a3a4b49bfe67c1a591321095b123f28f4afc50bfe08b7be4c60c5eee"
   }
 }

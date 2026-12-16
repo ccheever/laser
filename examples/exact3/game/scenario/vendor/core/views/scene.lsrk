@@ -1,0 +1,34 @@
+from "calls.lsrk" import GcGameCalls, gc_calls_new
+from "presentation.lsrk" import GcResizeView, gc_resize_empty, gc_calls_view, GcFieldSeen, GcFieldFrame, gc_field_empty, gc_calls_present
+
+const GC_VIEWS_RESIZE_SCENE: u32=4
+
+// The resize Scene has exactly one numeric instance and an identity
+// camera. The owner belongs to View, never to the transient ViewTick.
+owner GcViewsScene:
+	state: Arena[GcResizeView]=arena_new(0)
+
+	fn resize(anchor: bool, edge, top: u32, edit result: Slice[u32]) -> u32:
+		if result.len<4: return 3
+		if state.len==0 and not state.push(gc_resize_empty()): return 4
+		var candidate=state.at(0)
+		let status=gc_calls_view(game: GC_VIEWS_RESIZE_SCENE, anchor:, edge: f32_from_bits(edge), top: f32_from_bits(top), edit view: candidate)
+		if status!=1: return status
+		result[0]=0
+		result[1]=candidate.overlay
+		result[2]=f32_to_bits(candidate.height)
+		result[3]=0
+		if candidate.kept: result[3]=1
+		state[0]=candidate
+		return 1
+
+	// Tag 4 has no world declarations. The game has already completed
+	// setup in Sim::new. Neither setup nor tick accepts this tag.
+	fn present() -> u32:
+		facets no_gc, fuel
+		var calls=gc_calls_new(game: GC_VIEWS_RESIZE_SCENE, limit: 0)
+		calls.ready=true
+		var frame=gc_field_empty()
+		var rows: Arena[u64]=arena_new(0)
+		var seen: Arena[GcFieldSeen]=arena_new(0)
+		return gc_calls_present(state: calls, edit rows:, edit frame:, edit seen:)

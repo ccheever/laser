@@ -1,0 +1,62 @@
+{
+  "common.lsrk": {
+    "command": "kmutate common.lsrk --root . --run '. \"$LANE_ROOT/lane-env.sh\"; python3 -B oracle/mutate.py --trial' --jobs 2 --max 100000 --seed 1241",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "dependencies": "dbb0b0e436929be489c105bbff06a27795a37ea3d2e15c05cd1dd9c9438f864e",
+    "faults": 117,
+    "revision": "3023ecaded K sources and tests, preview.lsrk from 48f208405c",
+    "source": "48297ed0289d7ddf8f84d595efa8de27b4ac887bb72eec2b59a07b206b367268",
+    "suite": "525b7b0d72eb06f2",
+    "summary": "  SURVIVED common.lsrk:63  `false` -> `true`   if not raw.push(dst[pos+i]): return false"
+  },
+  "message.lsrk": {
+    "command": "kmutate message.lsrk --root . --run '. \"$LANE_ROOT/lane-env.sh\"; python3 -B oracle/mutate.py --trial' --jobs 2 --max 100000 --seed 1241",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "dependencies": "dbb0b0e436929be489c105bbff06a27795a37ea3d2e15c05cd1dd9c9438f864e",
+    "faults": 1019,
+    "revision": "3023ecaded K sources and tests, preview.lsrk from 48f208405c",
+    "source": "c36e94859662f9766e32f647044bd8972e8e15071da636c358a6651d4d6c9680",
+    "suite": "525b7b0d72eb06f2",
+    "summary": "  SURVIVED message.lsrk:336  `1` -> `0`   if not web_modules_put(edit dst:, edit pos:, s: b\"]]);\"): return -1"
+  },
+  "preview.lsrk": {
+    "command": "kmutate preview.lsrk --root . --run '. \"$LANE_ROOT/lane-env.sh\"; python3 -B oracle/mutate.py --trial' --jobs 2 --max 100000 --seed 1241",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "dependencies": "dbb0b0e436929be489c105bbff06a27795a37ea3d2e15c05cd1dd9c9438f864e",
+    "faults": 708,
+    "revision": "3023ecaded K sources and tests, preview.lsrk from 48f208405c",
+    "source": "162bc36ce2e41070842336afd0e6ca3618998a56bcd977e5e60fd3b0c8f5cd64",
+    "suite": "525b7b0d72eb06f2",
+    "summary": "  SURVIVED preview.lsrk:214  `1` -> `2`   if not web_modules_put(edit dst:, edit pos:, s: b\"\\\"></script>\"): return -1"
+  },
+  "publication.lsrk": {
+    "command": "kmutate publication.lsrk --root . --run '. \"$LANE_ROOT/lane-env.sh\"; python3 -B oracle/mutate.py --trial' --jobs 2 --max 100000 --seed 1241",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "dependencies": "dbb0b0e436929be489c105bbff06a27795a37ea3d2e15c05cd1dd9c9438f864e",
+    "faults": 299,
+    "revision": "3023ecaded K sources and tests, preview.lsrk from 48f208405c",
+    "source": "be09e92d045fdd46bc40ebdcd6c48f918158836aa42eef7b2d26eec69467cfb4",
+    "suite": "525b7b0d72eb06f2",
+    "summary": "  SURVIVED publication.lsrk:149  `0` -> `1`   if size<0: return size"
+  },
+  "runtime.lsrk": {
+    "command": "kmutate runtime.lsrk --root . --run '. \"$LANE_ROOT/lane-env.sh\"; python3 -B oracle/mutate.py --trial' --jobs 2 --max 100000 --seed 1241",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "dependencies": "dbb0b0e436929be489c105bbff06a27795a37ea3d2e15c05cd1dd9c9438f864e",
+    "faults": 251,
+    "revision": "3023ecaded K sources and tests, preview.lsrk from 48f208405c",
+    "source": "9f3bf7df5a7ed2ff51912f95e4eecd7cbafda13e9abd2c0379493368093fe596",
+    "suite": "525b7b0d72eb06f2",
+    "summary": "  SURVIVED runtime.lsrk:65  `0` -> `1`   if n<0: return n"
+  },
+  "walk.lsrk": {
+    "command": "kmutate walk.lsrk --root . --run '. \"$LANE_ROOT/lane-env.sh\"; python3 -B oracle/mutate.py --trial' --jobs 2 --max 100000 --seed 1241",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "dependencies": "dbb0b0e436929be489c105bbff06a27795a37ea3d2e15c05cd1dd9c9438f864e",
+    "faults": 244,
+    "revision": "3023ecaded K sources and tests, preview.lsrk from 48f208405c",
+    "source": "13420659bb0738fc6a2239967022c46280632ee2e83cdcb8ffd173f36e3e7e76",
+    "suite": "525b7b0d72eb06f2",
+    "summary": "  SURVIVED walk.lsrk:84  `0xffffffff` -> `0xfffffffe`   request=WebRequest(serial: request.serial+1, epoch: request.epoch, operation: next, handle:, payload: retained"
+  }
+}

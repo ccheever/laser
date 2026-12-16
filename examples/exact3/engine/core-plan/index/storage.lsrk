@@ -114,14 +114,22 @@ fn cp_index_span_fits(first, cap: u32) -> bool:
 	if first>CP_MISS-cap: return false
 	return true
 
+// Local capacity rule for the lead join until shared/index_views is
+// available there. The group links the published reservation instead.
+fn cp_index_base(first, n: u32, entries: u64) -> u32:
+	facets no_gc, fuel
+	var base: u32=1
+	while base<n: base=base*2
+	return base
+
 // The original tree stays valid until all replacement storage is ready.
 fn cp_index_allocate(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], n: u32) -> bool:
 	facets no_gc, fuel
-	if n>1073741824: return false
-	var base: u32=1
-	while base<n: base=base*2
-	let cap=base*2
 	let first=nodes.len
+	if n>1073741824: return false
+	let base=cp_index_base(first:, n:, entries: s.entries)
+	if base==0: return false
+	let cap=base*2
 	if not cp_index_span_fits(first:, cap:): return false
 	let blank=cp_index_vacant()
 	for i in 0..<cap:
@@ -177,14 +185,24 @@ fn cp_index_save(s: CpIndexState, nodes: Arena[CpIndexNode], edit undo: Arena[Cp
 	if not s.armed or s.start!=0: return true
 	return undo.push(CpIndexUndo(at:, old: nodes.at(at)))
 
-fn cp_index_save_path(s: CpIndexState, nodes: Arena[CpIndexNode], edit undo: Arena[CpIndexUndo], at: u32) -> bool:
+// The membership link and the leaf path form a single reservation.
+// Return every speculative slot if either part is refused.
+fn cp_index_save_edit(s: CpIndexState, nodes: Arena[CpIndexNode], edit undo: Arena[CpIndexUndo], at, link: u32) -> bool:
 	facets no_gc, fuel
 	if not s.armed or s.start!=0: return true
+	let mark=undo.len
+	if link!=CP_MISS and not cp_index_save(s:, nodes:, edit undo:, at: link): return false
 	var p=at
 	while p!=0:
-		if not cp_index_save(s:, nodes:, edit undo:, at: p): return false
+		if not cp_index_save(s:, nodes:, edit undo:, at: p):
+			while undo.len>mark: undo.pop()
+			return false
 		p=p/2
 	return true
+
+fn cp_index_save_path(s: CpIndexState, nodes: Arena[CpIndexNode], edit undo: Arena[CpIndexUndo], at: u32) -> bool:
+	facets no_gc, fuel
+	return cp_index_save_edit(s:, nodes:, edit undo:, at:, link: CP_MISS)
 
 fn cp_index_update(edit s: CpIndexState, edit nodes: Arena[CpIndexNode], at: u32, both: bool) -> bool:
 	facets no_gc, fuel

@@ -7,6 +7,37 @@ use std::{
 };
 fn main() {
     let dir = PathBuf::from(std::env::var_os("SESSION_PROBE_DIR").unwrap());
+    let rev = dir.join("revision");
+    fs::create_dir_all(&rev).unwrap();
+    fs::write(rev.join("app.contract"), b"test").unwrap();
+    fs::write(rev.join("app.json"), r#"{"forma":"a.forma"}"#).unwrap();
+    fs::write(rev.join("a.forma"), b"A").unwrap();
+    fs::write(rev.join("b.forma"), b"B").unwrap();
+    println!("digest {}", exact_session_host::revision(&rev).unwrap());
+    println!(
+        "alternate {}",
+        exact_session_host::revision_of(b"B", b"test")
+    );
+
+    let source = dir.join("capture");
+    fs::create_dir_all(&source).unwrap();
+    let original = "component App:\n  view:\n    text \"Hi\"\n\n";
+    fs::write(source.join("app.contract"), original).unwrap();
+    let active = dir.join("active");
+    let mut launch = Interim::launch(&source, &active).unwrap();
+    fs::write(
+        active.join("app/app.contract"),
+        original.replace("Hi", "Yo"),
+    )
+    .unwrap();
+    let restored = dir.join("restored");
+    let mut replay = launch.replay_copy(&restored).unwrap().unwrap();
+    println!(
+        "restored {:?}",
+        fs::read_to_string(restored.join("app/app.contract")).unwrap()
+    );
+    replay.send(Record::Close).result.unwrap();
+    launch.send(Record::Close).result.unwrap();
     let app = dir.join("source");
     fs::create_dir_all(&app).unwrap();
     fs::write(

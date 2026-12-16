@@ -1,0 +1,122 @@
+// Stop at each boundary in turn, then check the exact reverse release.
+fn at_products_input_trace(stop, cancel: u32) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64,23]=fixed_new()
+	var c: FixedArray[u64,8]=fixed_new()
+	j[0]=17
+	j[7]=5
+	var depth: u32=0
+	var step: u32=0
+	var retiring=false
+	for turn in 0..<12:
+		let r=at_products_inputs(edit j: j.as_mut_slice(), c: c.as_slice())
+		if j[6]!=as_u64(step) or j[7]!=as_u64(5-step): return false
+		if r==0:
+			if j[3]!=0 or j[11]!=0 or j[2]!=6: return false
+			if stop==5:
+				if j[4]!=0 or j[8]!=101 or step!=5 or j[22]!=5: return false
+				for i in 0..<5:
+					if j[17+i]!=as_u64(100+i): return false
+			else:
+				if depth!=0 or j[8]!=0xffffffff or j[22]!=0: return false
+				for i in 0..<5:
+					if j[17+i]!=0xffffffff: return false
+				if cancel==1:
+					if j[4]!=2: return false
+				else:
+					if j[4]!=1: return false
+			return at_products_inputs(edit j: j.as_mut_slice(), c: c.as_slice())==2
+		if r!=1 or j[8]!=0xffffffff or j[22]!=as_u64(depth): return false
+		if j[9]!=17 or j[10]!=as_u64(turn+1) or j[11]!=j[3]: return false
+		if j[14]!=0 or j[15]!=0 or j[16]!=0: return false
+		for i in 0..<4:
+			c[i]=j[9+i]
+		c[5]=0
+		if retiring:
+			if depth==0 or j[11]!=33: return false
+			depth-=1
+			if j[12]!=as_u64(100+depth) or j[13]!=as_u64(depth): return false
+		else:
+			if j[11]!=as_u64(28+step): return false
+			if step==0 and j[12]!=0xffffffff: return false
+			if step==1 and j[12]!=100: return false
+			if step>=2 and j[12]!=101: return false
+			if step==4 and j[13]!=103: return false
+			if step!=4 and j[13]!=0xffffffff: return false
+			c[6]=as_u64(100+step)
+			if step==stop:
+				retiring=true
+				if cancel!=0: j[5]=1
+				if cancel!=1: c[5]=1
+			if c[5]==0: depth+=1
+			step+=1
+	return false
+
+pub fn test_at_products_inputs_retire() -> bool:
+	facets no_gc, fuel
+	for stop in 0..<6:
+		for cancel in 0..<3:
+			if not at_products_input_trace(stop:, cancel:): return false
+	return true
+
+pub fn test_at_products_inputs_credit() -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64,23]=fixed_new()
+	var c: FixedArray[u64,8]=fixed_new()
+	if at_products_inputs(edit j: j.as_mut_slice(), c: c.as_slice())!=2: return false
+	j[0]=1
+	if at_products_inputs(edit j: j.as_mut_slice(), c: c.as_slice())!=3: return false
+	j[7]=1
+	if at_products_inputs(edit j: j.as_mut_slice(), c: c.as_slice())!=1: return false
+	for i in 0..<4:
+		c[i]=j[9+i]
+	for i in 0..<4:
+		c[i]+=1
+		if at_products_inputs(edit j: j.as_mut_slice(), c: c.as_slice())!=2 or j[6]!=0 or j[7]!=1: return false
+		c[i]-=1
+	c[6]=0xffffffff
+	if at_products_inputs(edit j: j.as_mut_slice(), c: c.as_slice())!=2: return false
+	c[6]=0xfffffffe
+	if at_products_inputs(edit j: j.as_mut_slice(), c: c.as_slice())!=3: return false
+	if j[17]!=0xfffffffe or j[6]!=1 or j[7]!=0: return false
+	if at_products_inputs(edit j: j.as_mut_slice(), c: c.as_slice())!=2: return false
+	c[2]=0
+	j[7]=4
+	if at_products_inputs(edit j: j.as_mut_slice(), c: c.as_slice())!=1: return false
+	return j[12]==0xfffffffe and j[1]==2 and j[11]==29
+
+pub fn test_at_products_input_bounds() -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64,24]=fixed_new()
+	var c: FixedArray[u64,9]=fixed_new()
+	j[0]=9
+	if at_products_inputs(edit j: j.as_mut_slice(), c: c.as_slice().take(8))!=2: return false
+	if at_products_inputs(edit j: j.as_mut_slice().take_mut(23), c: c.as_slice())!=2: return false
+	j[6]=6
+	if at_products_inputs(edit j: j.as_mut_slice().take_mut(23), c: c.as_slice().take(8))!=2: return false
+	j[6]=0
+	j[22]=6
+	return at_products_inputs(edit j: j.as_mut_slice().take_mut(23), c: c.as_slice().take(8))==2
+
+pub fn test_at_products_input_invalid_pending() -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64,23]=fixed_new()
+	var c: FixedArray[u64,8]=fixed_new()
+	j[0]=7
+	j[7]=1
+	if at_products_inputs(edit j: j.as_mut_slice(), c: c.as_slice())!=1: return false
+	for i in 0..<4:
+		c[i]=j[9+i]
+	j[3]=30
+	c[2]=30
+	if at_products_inputs(edit j: j.as_mut_slice(), c: c.as_slice())!=2: return false
+	j[3]=28
+	c[2]=28
+	j[7]=0
+	if at_products_inputs(edit j: j.as_mut_slice(), c: c.as_slice())!=2: return false
+	j[3]=33
+	c[2]=33
+	if at_products_inputs(edit j: j.as_mut_slice(), c: c.as_slice())!=2: return false
+	j[22]=1
+	c[5]=1
+	return at_products_inputs(edit j: j.as_mut_slice(), c: c.as_slice())==2 and j[22]==1

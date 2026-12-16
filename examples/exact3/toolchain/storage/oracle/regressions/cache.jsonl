@@ -1,0 +1,7 @@
+[".stage",3601,true,true]
+[".stage",3600,true,false]
+[".stag",3601,true,false]
+[".stage",3601,false,false]
+["stage",3601,true,false]
+["..stage",3601,true,true]
+["x.stage",3601,true,false]

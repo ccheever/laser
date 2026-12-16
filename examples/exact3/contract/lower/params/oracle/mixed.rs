@@ -90,6 +90,114 @@ fn main() {
     println!("20000 sets x {} queries passed", names.len() + values.len());
     scale_and_depth();
     visitors::compare();
+    {
+        let ids = vec!["app.contract#Tile".to_string()];
+        let vocab = exact_forma::Vocab::default();
+        let project = |v: Vec<(u32, u32, LowerError)>| {
+            v.into_iter()
+                .map(|(l, c, e)| (l, c, e.id, e.message, e.span))
+                .collect::<Vec<_>>()
+        };
+        let words = [
+            "0px",
+            "8px",
+            "10px",
+            "12em",
+            "Tile.gap",
+            "ref.x",
+            "missing.value",
+            "24px",
+        ];
+        let mut findings = 0;
+        for n in 0..1000 {
+            let ps: Vec<_> = ["gap", "pad", "extra"]
+                .iter()
+                .map(|name| {
+                    let mut t = token(&ids[0], name);
+                    if r.next() % 5 != 0 {
+                        t.param.attrs.push(ParamAttr {
+                            name: "range".into(),
+                            value: ParamValue::Str(r.pick(&["0..8", "1..9", "bad"]).into()),
+                            span: Span::default(),
+                        });
+                    }
+                    t
+                })
+                .collect();
+            let text = format!(
+                "forma app\ntheme\n  ref.x = ref.y\n  ref.y = {}\nparams\n  Tile.gap = {}\n  Tile.pad = {}\n  Tile.extra = {}\n",
+                r.pick(&words),
+                r.pick(&words),
+                r.pick(&words),
+                r.pick(&words)
+            );
+            let mut d = exact_forma::parse(&text).unwrap();
+            for line in &mut d.params {
+                for i in 0..r.next() % 3 {
+                    let mut value = line.value.clone();
+                    value.line += 11;
+                    value.col += i as u32;
+                    value.value = r.pick(&words).into();
+                    line.whens.push(exact_forma::When {
+                        conds: vec![],
+                        line: value.line,
+                        col: value.col,
+                        value,
+                    });
+                }
+            }
+            let file = [None, Some("app.contract"), Some("other")][n % 3];
+            let want = project(params::written_ranges(&d, &ps, &ids, &vocab, file));
+            findings += want.len();
+            assert_eq!(
+                project(names::written_ranges(&d, &ps, &ids, &vocab, file)),
+                want,
+                "{n} {text}"
+            );
+        }
+        assert!(findings > 0);
+        println!("1000 written designs passed with {findings} diagnostics");
+        let mut counts = (0, 0);
+        for n in 0..1000 {
+            let value = r.pick(&[
+                "param.pad",
+                "param.missing",
+                "11px",
+                "calc(param.pad + param.bad)",
+                "param.gap",
+            ]);
+            let meta = r.pick(&[
+                "step=1",
+                "range=2..5",
+                "group=Shape",
+                "bad=foo",
+                "step=1  group=Shape",
+            ]);
+            let range = r.pick(&["", "in 0..8  "]);
+            let d = contract_syntax::DesignSource {
+                path: "card.forma".into(),
+                home: format!("kit/{n}.forma"),
+                source_id: n,
+                bindable: false,
+                package: (n % 2 == 0).then(|| "@scope/kit".into()),
+                root: (n % 3 == 0).then(|| "example".into()),
+                text: format!(
+                    "forma app\ncomponent Card\n  params\n    pad: length = {n}px  {range}{meta}\n    gap: length = {value}\n"
+                ),
+            };
+            let (want, expected) = params::design_tokens(&d);
+            counts.0 += want.len();
+            counts.1 += expected.len();
+            let (got, actual) = names::design_tokens(&d);
+            assert_eq!(got, want, "{}", d.text);
+            assert_eq!(errors(actual), errors(expected), "{}", d.text);
+        }
+        assert!(counts.0 > 0 && counts.1 > 0);
+        println!(
+            "1000 metadata designs passed with {} tokens and {} diagnostics",
+            counts.0, counts.1
+        );
+    }
 }
 
 fn scale_and_depth() {

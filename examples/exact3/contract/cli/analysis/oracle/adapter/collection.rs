@@ -127,32 +127,34 @@ fn call(
         None,
         None,
     );
+    let (tag, mapped, count) = match &result {
+        Ok((plan, map)) => (matches!(plan, LoweredPlan::Collection(..)) as u32, map.is_some(), 0),
+        Err(errors) => (2, false, errors.len()),
+    };
+    let respond = |errors: usize, directory: bool| {
+        let mut reply = [0; 4];
+        let status = cli_k::reply::cli_collection_reply(
+            args[3], args[4], tag, errors.try_into().unwrap(), mapped, directory, &mut reply,
+        ).unwrap();
+        assert_eq!(status, reply[0]);
+        (status, reply[1] as usize)
+    };
+    let (mut status, prefix) = respond(count, false);
     let (plan, map) = result.map_err(|mut errors| {
-        if args[3] != 0 {
-            errors.truncate(1);
-        }
+        errors.truncate(prefix);
         errors
     })?;
-    let tag = matches!(plan, LoweredPlan::Collection(..)) as u32;
+    let map = map.expect("a mapped compile has a map");
     let mut cells = [0; 13];
     let mut directory = None;
-    // The adapter pins one instance of each external type per call.
-    let mut finish = |root| {
-        k::cli_collection_finish(
-            args[4],
-            tag,
-            0,
-            map.as_ref().map_or(none, |_| 1),
-            2,
-            root,
-            &mut cells,
-        )
-        .unwrap()
-    };
-    let mut status = finish(none);
     if status == 4 {
-        directory = Some(app_root(path)?);
-        status = finish(3);
+        let root = app_root(path);
+        let (next, n) = respond(root.as_ref().err().map_or(0, Vec::len), true);
+        directory = Some(root.map_err(|mut errors| {
+            errors.truncate(n);
+            errors
+        })?);
+        status = next;
     }
     if status == 1 {
         let mut buf = [0; 128];
@@ -169,8 +171,9 @@ fn call(
             related: Box::new([]),
         }]);
     }
-    let map = map.expect("a mapped compile has a map");
     assert_eq!(status, 0);
+    let root = directory.as_ref().map_or(none, |_| 3);
+    assert_eq!(k::cli_collection_finish(args[4], tag, 0, 1, 2, root, &mut cells).unwrap(), 0);
     match (cells[1], plan) {
         (0, LoweredPlan::Ordinary(plan)) => {
             assert_eq!(&cells[8..10], &[0, 1]);

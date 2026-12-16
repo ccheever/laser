@@ -203,7 +203,6 @@
     fn extract_terminal_companion(&self, revision: u64) -> TerminalCompanion {
         let mut raw_rows = Vec::new();
         let mut fields = Vec::new();
-        let mut bytes = Vec::new();
         let open_modals = self.open_modals();
         if k::ce_origin_reader(&self.shell, self.view.last.is_some()).unwrap() {
             let session = self.session.as_ref().unwrap();
@@ -225,7 +224,7 @@
                     .map(|entry| entry.1);
                 let string = |property| row.properties.owned(property).ok().flatten();
                 let keyword = |value: Option<&str>| {
-                    k::ce_origin_keyword(value.unwrap_or_default().as_bytes()).unwrap()
+                    origin_keyword(value.unwrap_or_default(), u32::MAX)
                 };
                 let control = site.and_then(|s| self.view.sites.control(s));
                 let declaration = site
@@ -312,46 +311,17 @@
                     carried_str(&row, PropId::AccessibilityKeyShortcuts),
                     session.role(slot).and_then(|(_, n)| n.map(str::to_owned)),
                 ] {
-                    let first = u32::try_from(bytes.len()).unwrap();
-                    let data = value.as_deref().unwrap_or_default().as_bytes();
-                    fields.push(k::CeOriginText {
-                        first,
-                        count: data.len().try_into().unwrap(),
-                        present: value.is_some() as u8,
-                    });
-                    bytes.extend_from_slice(data);
+                    fields.push(value);
                 }
             }
         }
-        let mut rows = vec![k::CeOriginEntry::default(); raw_rows.len()];
-        let mut labels = vec![k::CeOriginText::default(); raw_rows.len() * 8];
-        let mut text = vec![0; bytes.len()];
-        let mut order = vec![0; raw_rows.len()];
-        let n = k::ce_origin_catalog(
-            &raw_rows,
-            &fields,
-            &bytes,
-            &mut order,
-            &mut rows,
-            &mut labels,
-            &mut text,
-        )
-        .unwrap();
-        let count = u32::try_from(n).expect("invalid companion source");
-        let nodes = rows[..count as usize]
-            .iter()
+        let (rows, mut labels) = origin_catalog(&raw_rows, &fields, u32::MAX);
+        let count = rows.len() as u32;
+        let nodes = rows.iter()
             .map(|row| {
                 let meta = &row.meta;
                 let f = meta.flags;
-                let string = |i: usize| {
-                    let s = &labels[(meta.strings as usize - 1) * 8 + i];
-                    let lo = s.first as usize;
-                    (s.present != 0).then(|| {
-                        core::str::from_utf8(&text[lo..lo + s.count as usize])
-                            .unwrap()
-                            .to_owned()
-                    })
-                };
+                let mut string = |i: usize| labels[(meta.strings as usize - 1) * 8 + i].take();
                 (
                     row.number,
                     TerminalNodeMeta {

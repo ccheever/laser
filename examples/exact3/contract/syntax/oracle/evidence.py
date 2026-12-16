@@ -138,14 +138,24 @@ def shared_consumers():
         ("equality",1,{"comparisons":(19,r"(\d+) Wasm cleared-file and expression comparisons matched")}),
         ("expanded",1,{"handles":(5,r"(\d+) Wasm expansion handle, scope and ambiguous call checks matched")}),
         ("parser",7,{"requests":(15,r"(\d+) Wasm parser and child requests matched")}),
-        ("source",14,{
-            "parsed":(459,r"(\d+) Wasm source projections matched pinned Rust"),
-            "limits":(6,r"(\d+) refusal and component checks passed"),
+        ("source",50,{
+            "parsed":(1988,r"(\d+) Wasm source projections matched pinned Rust"),
+            "limits":(17,r"(\d+) refusal and component checks passed"),
             "views":(6,r"(\d+) source-to-expansion checks passed"),
-            "operands":(14,r"(\d+) expanded operand paths, spellings and spans matched Rust"),
-            "errors":(6,r"(\d+) ordered expansion refusals matched Rust"),
+            "operands":(28,r"(\d+) expanded operand paths, spellings and spans matched Rust"),
+            "errors":(26,r"(\d+) ordered expansion refusals matched Rust"),
+            "action_roots":(22,r"(\d+) action roots and ordered cycle errors matched Rust"),
+            "action_graphs":(17,r"(\d+) checked and hygienic action graphs matched Rust"),
+            "action_limits":(3,r"(\d+) action capacity and stale view refusals passed"),
             "actions":(16,r"(\d+) expanded calls, parameters, locals and reads matched Rust"),
-            "regions":(7,r"(\d+) expanded region visits, operands and instances matched Rust"),
+            "guards":(23,r"(\d+) guard resource name lists matched Rust"),
+            "guard_limits":(6,r"(\d+) invalid input or capacity checks passed"),
+            "thunk_tables":(138,r"(\d+) instance and thunk tables matched Rust"),
+            "expansion_retries":(2,r"(\d+) small expansion loans retried"),
+            "derive_tables":(51,r"(\d+) prepared derive tables matched Rust"),
+            "derive_capacity":(1,r"(\d+) short scratch check passed"),
+            "derive_errors":(5,r"(\d+) ordered derive refusals matched Rust"),
+            "regions":(36,r"(\d+) expanded region visits, operands and instances matched Rust"),
         }),
     ]:
         log=name+".log"
@@ -159,8 +169,12 @@ def shared_consumers():
         result[name]=dict(command=f"bash shared/{name}-check.sh",tests=passed,wasm=counts,
                           log_sha256=digest(log))
     files,=numbers("source.log",r"(\d+) pinned Contract files in source suite")
-    assert files>=60
+    assert files>=210
     result["source"]["pinned_files"]=files
+    extra,=numbers("source.log",r"(\d+) additional pinned files in Rust comparison")
+    assert extra>=933
+    result["source"]["additional_files"]=extra
+    result["source"]["unfinished_files"]=0
     native,=numbers("source.log",r"(\d+) native source and expansion results matched Wasm byte for byte")
     assert native==sum(result["source"]["wasm"].values())
     result["source"]["native"]=native

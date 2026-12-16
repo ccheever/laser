@@ -57,8 +57,9 @@ up the type kind in the derive projection. This removes intermediate
 Rust strings, at the cost of projecting all the type kinds and lines.
 This path has no timing measurement.
 
-K checks session, epoch, serial, resource, count, status and UTF-8 before
-using a snapshot. A stale completion leaves the genuine request pending.
+K retains the emitted SesRequest in one borrowed row. It checks the
+operation, session, epoch, serial, resource, payload, byte count,
+capacity, status and UTF-8 before using a snapshot. A stale completion leaves the genuine request pending.
 A matching failure closes the ticket. The host calls std::fs::read and supplies the operating system
 error payload. K checks the raw bytes and emits the same UTF-8 refusal
 as Rust read_to_string. The remaining gap in condition.rs is the
@@ -90,13 +91,12 @@ runs the compiler, codec and evaluator. The three K test arms and wasm
 exercise the boundary projections. The full compiler and very large
 cursor cases require the native tests.
 
-The 124 recorded vectors and 25 private checks passed on native O3,
+The 124 recorded vectors and 28 private checks passed on native O3,
 the ASan and UBSan build, Pilot and wasm32. No test exhausted fuel.
-Before editing, 3214567e approved 1,545 of 2,476 library sites and
-3,764 of 4,697 suite sites, two more in each join than 91ed8193.
-The evaluator gained one site. Neither remaining dependency lost any.
-After editing, Lean approved 1,568 of 2,524 library sites and 3,853 of
-4,825 suite sites. The evaluator had 2,445 approvals and 1,554 residual
+On 3214567e Lean approved 1,565 of 2,519 library sites and 3,871 of
+4,842 suite sites. BLOCKERS.md accounts for the change in access checks
+after moving the read ticket into a typed record.
+The evaluator had 2,445 approvals and 1,554 residual
 sites, core-route 3,624 and 591, the codec 1,359 and 657.
 All residual checks remain enabled.
 
@@ -135,21 +135,28 @@ checks private table invariants only. This does not test arbitrary
 malformed Contract programs.
 
 The adapter bypass gate compiles a separate copy with a selectable
-early return. All eight switches change the answer. Replacing an entry
+early return. All nine switches change the answer. Replacing an entry
 with the original Rust changes no printed answers. A counter after each
 successful K call in the generated bindings detects the missing work.
 The check requires that change for each individual replacement and for
 the paired paths and observed replacement. A second joint replacement
-also bypasses the direct table entry used by compilation. The first fault
+also bypasses the direct table entry used by compilation. A separate
+control changes successful K results at the generated ABI boundary
+for each entry. The check compares the public output against the
+original answers and then deliberately drops the altered result and
+returns the original Rust answer. The second trial demonstrates how
+a call counter alone can miss this substitution.
+
+The first fault
 samples missed short-buffer behavior, independent invalid UTF-8 inputs,
 alias resolution and forbidden loads. Private checks now cover those
 cases. On Update 7 the first compile sweep accepted an altered comparison
 operator check, a removed string kind and a missing declaration count
 guard. Punctuation neighbours, the exact string refusal and a u32::MAX
-count now catch all three. Two older equivalent changes are explained in
-[mutation-survivors.tsv](mutation-survivors.tsv). The two observation files use a limit of 96 mutations
-each. The remaining files use a limit of 40 each. This is a sample, with no
-claim about all possible changes.
+count now catch all three. Three equivalent edits are explained in
+[mutation-survivors.tsv](mutation-survivors.tsv). Each file gets a
+sample of at most 40 changes. The two external audits also have
+targeted replays. The results only cover the changes actually tried.
 
 ## Authoring and performance
 
@@ -162,7 +169,7 @@ test fixtures under a short private temporary root restored those cases.
 
 The paired workload compares 20,000 complete diagnostics per batch
 after checking each Rust and K result. Across nine pairs the median
-was 3.923 ms Rust and 4.601 ms K including its typed adapter. This is
+was 7.193 ms Rust and 8.062 ms K including its typed adapter. This is
 a regression on a busy shared host. Rust requested 3,680,000 bytes
 in 30,000 allocations per batch. The K path requested 3,826,688 bytes
 in 24,948 allocations, including retries after a 128-byte first loan.

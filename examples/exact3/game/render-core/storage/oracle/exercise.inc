@@ -128,3 +128,39 @@ pub fn decisions() {
         }
     }
 }
+
+pub fn harvest_rows() {
+    let mut list=List::default();
+    let mut chunks=Chunks::default();
+    let mut order=Mirror::new(&[0;4]);
+    let mut expected=Vec::new();
+    for (verb,id,sort) in [(3,2,20),(3,4,40),(3,3,30),(3,1,10),(10,2,21),(7,3,30),(7,1,10),(7,4,40),(7,2,21)] {
+        let mut e=example(id);
+        e.0.0=sort;
+        let slot=if verb==3 {
+            list.insert(e.clone(),&mut chunks,&mut (),&mut order,false);
+            let slot=list.position(&e);
+            expected.insert(slot as usize,e);
+            slot
+        } else {
+            let at=expected.iter().position(|row|row.1==id).unwrap();
+            let old=expected.remove(at);
+            if verb==10 {
+                list.rekey(old,sort,&mut chunks,&mut (),&mut order,false);
+                expected.insert(at,e);
+            } else {
+                list.remove(old,&mut chunks,&mut (),&mut order,false);
+            }
+            at as u32
+        };
+        let mut row=vec![verb,id,sort as u32,slot,list.len()];
+        if let Some(head)=expected.first() {
+            for entry in list.bucket(head).1 {
+                let Owner::Entity(owner)=&entry.0.1 else {unreachable!()};
+                row.extend([entry.0.0 as u32,owner.index,entry.0.2 as u32,entry.1]);
+            }
+        }
+        row.resize(21,0);
+        super::words("rows",&row);
+    }
+}

@@ -1,0 +1,115 @@
+// Optional argument offsets point to length-prefixed strings. Zero
+// represents absence and a nonzero pointer may address an empty value.
+// kind summary capability status area receipt reason expected observed
+// workaround detail code seam for. The cost is a signed argument.
+fn xf_copy_trim(g: Slice[u8],at: u32,edit d: Slice[u8]) -> i64:
+	facets fuel
+	if at==0: return 0
+	let s=g.tail(at+4).take(g.read_u32_le(at))
+	let span=xf_trim(s:)
+	let a=as_u32(span)
+	let b=as_u32(span>>32)
+	var p: u32=0
+	if not xf_put(edit d:,edit p:,s: s.tail(a).take(b-a)): return -1
+	return as_i64(p)
+
+// Zero means retry, -1 is disabled. More negative results encode
+// a refusal length plus two. A positive result is the summary size
+// plus one. Validate before requesting a session.
+@export_abi
+pub fn xcli_note_plan(action: u32,disabled: bool,g: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	if disabled: return -1
+	if g.len<56 or action<3 or action>6: return 0
+	let kind=g.read_u32_le(0)
+	let summary=g.read_u32_le(4)
+	let cap=g.read_u32_le(8)
+	let status=g.read_u32_le(12)
+	let area=g.read_u32_le(16)
+	var p: u32=0
+	var ok=false
+	if action==3:
+		if kind==0: ok=xf_put(edit d:,edit p:,s: b"\x60exact feedback note\x60 requires \x60--kind workaround|rough|win\x60")
+		else if not xf_is(g:,at: kind,s: b"workaround") and not xf_is(g:,at: kind,s: b"rough") and not xf_is(g:,at: kind,s: b"win"):
+			if not xf_put(edit d:,edit p:,s: b"invalid --kind \x60"): return 0
+			if not xf_ref(g:,at: kind,edit d:,edit p:): return 0
+			ok=xf_put(edit d:,edit p:,s: b"\x60 (expected: workaround | rough | win)")
+		else:
+			let n=xf_copy_trim(g:,at: summary,edit d:)
+			if n!=0: return n+1
+			ok=xf_put(edit d:,edit p:,s: b"\x60exact feedback note\x60 requires \x60--summary \x22<factual line>\x22\x60")
+	else if action==6:
+		if g.read_u32_le(20)==0: ok=xf_put(edit d:,edit p:,s: b"\x60exact feedback ack\x60 requires \x60--receipt <id>\x60")
+		else:
+			let n=xf_copy_trim(g:,at: g.read_u32_le(24),edit d:)
+			if n!=0: return n+1
+			ok=xf_put(edit d:,edit p:,s: b"\x60exact feedback ack\x60 requires \x60--reason \x22<text>\x22\x60")
+	else if action==4 and cap==0:
+		ok=xf_put(edit d:,edit p:,s: b"\x60exact feedback need\x60 requires \x60--capability <name>\x60")
+	else if status==0:
+		if action==4: ok=xf_put(edit d:,edit p:,s: b"\x60exact feedback need\x60 requires \x60--status provided|by-hand|missing\x60")
+		else: ok=xf_put(edit d:,edit p:,s: b"\x60exact feedback checkpoint\x60 requires \x60--status smooth|rough\x60")
+	else:
+		var valid=xf_is(g:,at: status,s: b"smooth") or xf_is(g:,at: status,s: b"rough")
+		if action==4: valid=xf_is(g:,at: status,s: b"provided") or xf_is(g:,at: status,s: b"by-hand") or xf_is(g:,at: status,s: b"missing")
+		if not valid:
+			if not xf_put(edit d:,edit p:,s: b"invalid --status \x60"): return 0
+			if not xf_ref(g:,at: status,edit d:,edit p:): return 0
+			ok=xf_put(edit d:,edit p:,s: b"\x60")
+		else if summary!=0:
+			if not xf_ref(g:,at: summary,edit d:,edit p:): return 0
+			return as_i64(p)+1
+		else:
+			if action==4:
+				if not xf_put(edit d:,edit p:,s: b"capability \x60"): return 0
+				if not xf_ref(g:,at: cap,edit d:,edit p:): return 0
+			else:
+				if not xf_put(edit d:,edit p:,s: b"checkpoint \x60"): return 0
+				if area!=0:
+					if not xf_ref(g:,at: area,edit d:,edit p:): return 0
+				else if not xf_put(edit d:,edit p:,s: b"milestone"): return 0
+			if not xf_put(edit d:,edit p:,s: b"\x60 ("): return 0
+			if not xf_ref(g:,at: status,edit d:,edit p:): return 0
+			if not xf_put(edit d:,edit p:,s: b")"): return 0
+			return as_i64(p)+1
+	if not ok: return 0
+	return -as_i64(p)-2
+
+// Slots 0..1 count matches, 2..6 are lengths of summary and detail
+// fields. The remaining slots lend area, capability, status, code,
+// seam, receipt reference, cost and its presence bit, then detail.
+@export_abi
+pub fn xcli_note(action: u32,g,summary: Slice[u8],cost: i64,edit tmp: Slice[u8],edit d: Slice[u8],edit state: Slice[u32]) -> i64:
+	facets fuel
+	if state.len<16 or g.len<56 or action<3 or action>6: return -2
+	for i in 0..<16: state[i]=0
+	var stats: FixedArray[u32,2]=fixed_new()
+	let n=xcli_redact(s: summary,edit tmp:,edit d:,edit stats: stats.as_mut_slice())
+	if n<0: return n
+	state[0]=stats[0]
+	state[1]=stats[1]
+	state[2]=as_u32(n)
+	var p=as_u32(n)
+	for i in 0..<4:
+		state[3+i]=0xffffffff
+		let at=g.read_u32_le(28+4*i)
+		if action!=3 or at==0: continue
+		let size=xcli_redact(s: g.tail(at+4).take(g.read_u32_le(at)),edit tmp:,edit d: d.tail_mut(p),edit stats: stats.as_mut_slice())
+		if size<0: return size
+		p+=as_u32(size)
+		state[3+i]=as_u32(size)
+		state[0]+=stats[0]
+		state[1]+=stats[1]
+		state[15]=1
+	if action<6: state[7]=g.read_u32_le(16)
+	if action==5 and state[7]==0: state[7]=0xffffffff
+	if action==4: state[8]=g.read_u32_le(8)
+	if action==4 or action==5: state[9]=g.read_u32_le(12)
+	if action==3: state[10]=g.read_u32_le(44)
+	if action==3 or action==4:
+		state[11]=g.read_u32_le(48)
+		state[12]=g.read_u32_le(52)
+		if cost>=0 and cost<=4294967295:
+			state[13]=as_u32(cost)
+			state[14]=1
+	return as_i64(p)

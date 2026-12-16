@@ -12,6 +12,19 @@ fn same64(actual:f64,want:f64)->bool{
 fn main(){
     let limit=std::env::args().nth(1).unwrap().parse::<usize>().unwrap();
     let (min,max)=zero_rules();
+    // Audit F2. Keep the actual call and both orders of every zero tie.
+    for size in [0.0_f32,-0.0] {
+        for width in [0.0_f32,-0.0] {
+            let m=measure(std::hint::black_box(""),std::hint::black_box(size),std::hint::black_box(width));
+            let mut got=[0;3];
+            assert!(ffi::and_measure_words(b"",size.to_bits(),width.to_bits(),min,&mut got).unwrap());
+            assert_eq!(got,[m.width,m.height,m.baseline].map(f32::to_bits),
+                       "measure empty size={size:?} width={width:?} rule={min}");
+            let (x,y)=(f64::from(size),f64::from(width));
+            assert_eq!(ffi::and_observe(x,y,max).unwrap().to_bits(),
+                       observe(std::hint::black_box(x),std::hint::black_box(y)).to_bits());
+        }
+    }
     let f=[0.,-0.,f32::INFINITY,f32::NEG_INFINITY,f32::NAN,f32::from_bits(1),1.,-1.,f32::MAX,-f32::MAX];
     let d=[0.,-0.,f64::INFINITY,f64::NEG_INFINITY,f64::NAN,f64::from_bits(1),1.,-1.,f64::MAX,-f64::MAX];
     let mut seed=0xca353023ed62924au64;

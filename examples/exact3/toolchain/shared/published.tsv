@@ -1,5 +1,4 @@
 seam	suite
-Complete	complete
 app_exchange::Stage	appstage
 app_exchange::committed	committed
 publish::host_dispatch	host
@@ -20,20 +19,7 @@ app_exchange::Recorded	journal
 app_exchange::Pending	journal
 PreparedTrustUpdate	journal
 trust_bridge::clock	journal
-Download	download
-TransportPolicy	download
-Directory	download
-fetch::read	download
-http::tls_config	download
-release::accept	transfer
-VerifiedArchive	transfer
-release::fetch	transfer
-Parent::held	parent
-WorkingDirectory	parent
-Stamp	parent
-Place	parent
 Files	index
-stamps_by_path	index
 qualification::UniqueKeys	index
 archive::gzip_writer	streams
 archive::tar_reader	streams

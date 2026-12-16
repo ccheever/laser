@@ -1,0 +1,416 @@
+{
+  "inputs": {
+    "oracle/observations/safe_area.lsrk": "5273668831e563c7cb0495efbffe921de46ee4d0c2f2a31f75cae5de1670dbbd",
+    "oracle/observations/safe_area.rs": "3347d8db0bf211fdc22bebf76c0b260dadbb325dbc09c07a90c3f9cd7d051944",
+    "oracle/observations/safe_area.jsonl": "98cb719c147e29535ab85a7216787ac9a339ebfbe9bc8741c330ddda0575164f",
+    "repro/safe_area.lsrk": "74a133fb024c2806f99f54138341af6fc927b019bb5a383dd5453103a41289b9",
+    "oracle/observe.py": "2ccb2143c34527aececdd747c3d32a1f90c49894ce0b31b9dd51e533e25ab01c",
+    "oracle/wasm.js": "72c28681cf966005e2c6c5eebf5656e751434eae78cd4fc23f020c06138d4c49",
+    "oracle/toolchain.py": "769a09ce897c5f38a3fb662822e37a99e20a2122bce6550e5d98222bc5863361",
+    "oracle/check.py": "c291b09eb24c9a6664dd66c731771d92c70f521e1f4c0e803ea8ead076986fd6"
+  },
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "command": "kmutate oracle/observations/safe_area.lsrk --root . --fast 'python3 -B oracle/observe.py fast safe_area' --run 'python3 -B oracle/observe.py slow safe_area' --max 40 --jobs 2",
+  "records": [
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if arm and y>inf and y<inf+quiet and x>=inf+quiet: return b|quiet"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if arm and y>inf and y<inf+quiet and x>=inf+quiet: return b|quiet"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if arm and y>inf and y<inf+quiet and x>=inf+quiet: return b|quiet"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "arm and y>inf and y<inf+quiet and x>=inf+quiet",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if arm and y>inf and y<inf+quiet and x>=inf+quiet: return b|quiet"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if arm and y>inf and y<inf+quiet and x>=inf+quiet: return b|quiet"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "arm and y>inf and y<inf+quiet and x>=inf+quiet",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if arm and y>inf and y<inf+quiet and x>=inf+quiet: return b|quiet"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if arm and y>inf and y<inf+quiet and x>=inf+quiet: return b|quiet"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "9",
+      "class": "1",
+      "was": "x>inf",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if x>inf: return a|quiet"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "9",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if x>inf: return a|quiet"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "9",
+      "class": "1",
+      "was": "x>inf",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if x>inf: return a|quiet"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "y>inf",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if y>inf: return b|quiet"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if y>inf: return b|quiet"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "y>inf",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if y>inf: return b|quiet"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "x==inf and y==inf and ((a==b)==subtract)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if x==inf and y==inf and ((a==b)==subtract):"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if x==inf and y==inf and ((a==b)==subtract):"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if x==inf and y==inf and ((a==b)==subtract):"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if x==inf and y==inf and ((a==b)==subtract):"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if x==inf and y==inf and ((a==b)==subtract):"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if x==inf and y==inf and ((a==b)==subtract):"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if x==inf and y==inf and ((a==b)==subtract):"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "x==inf and y==inf and ((a==b)==subtract)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if x==inf and y==inf and ((a==b)==subtract):"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "arm",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if arm: return inf|quiet"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "arm",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if arm: return inf|quiet"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "subtract",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if subtract: return f64_to_bits(f64_from_bits(a)-f64_from_bits(b))"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "subtract",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if subtract: return f64_to_bits(f64_from_bits(a)-f64_from_bits(b))"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "frame.len!=8 or dst.len<4",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if frame.len!=8 or dst.len<4: return false"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "frame.len!=8 or dst.len<4",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if frame.len!=8 or dst.len<4: return false"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if frame.len!=8 or dst.len<4: return false"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if frame.len!=8 or dst.len<4: return false"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if frame.len!=8 or dst.len<4: return false"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if frame.len!=8 or dst.len<4: return false"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "25",
+      "class": "1",
+      "was": "padded",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if padded:"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "25",
+      "class": "1",
+      "was": "padded",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if padded:"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "dst[0]=at_admission_coordinate(a: frame[0], b: left, subtract: false, arm:)"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "dst[1]=at_admission_coordinate(a: frame[1], b: top, subtract: false, arm:)"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "let w=at_admission_coordinate(a: frame[2], b: left, subtract: true, arm:)"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "let h=at_admission_coordinate(a: frame[3], b: top, subtract: true, arm:)"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "dst[2]=at_admission_coordinate(a: w, b: right, subtract: true, arm:)"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "dst[3]=at_admission_coordinate(a: h, b: bottom, subtract: true, arm:)"
+    },
+    {
+      "file": "oracle/observations/safe_area.lsrk",
+      "line": "36",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "return true"
+    }
+  ]
+}

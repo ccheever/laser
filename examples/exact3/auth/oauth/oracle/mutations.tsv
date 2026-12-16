@@ -29,3 +29,10 @@ if stream.written==0:	if stream.written!=0:
 if base.len>dst.len: return 0	if base.len>=dst.len: return 0
 if rows>size: size=rows	if rows<size: size=rows
 if auth[0]==91: return true	if auth[0]==91: return false
+if m[75]>m[51]: return 1	if m[75]>=m[51]: return 1
+end>=auth.len or end+1==auth.len	end>=auth.len
+colon==s.len or colon+1==s.len	colon==s.len
+if s.len<=dst.len-96: p=gr_put	if s.len<dst.len-96: p=gr_put
+if c==35 or c==92 or c<32 or c==127: return false	if c==36 or c==92 or c<32 or c==127: return false
+if role!=0 and not oa_clean_names	if role==0 and not oa_clean_names
+raw.len>(dst.len-p-4)/2	raw.len>=(dst.len-p-4)/2

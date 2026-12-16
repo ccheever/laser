@@ -53,7 +53,49 @@ refuses a nonterminating mutant. The vendored base, libm and Markdown
 files are shared copies and are not mutated here.
 
 All six samples and the recheck in oracle/rechecked.tsv ran under
-compiler 335a4d45.
+compiler 3214567e, after the round-3 vectors.
+
+## Adapter calls (R9)
+
+The check compiles a second copy of the adapter whose generated bindings
+report each K return. `oracle/calls.tsv` lists every adapter entry with the
+K functions it must reach. It can also give a Rust substitute and a branch
+label. Run under the Rust-derived vectors and the unchanged Rust suites,
+the copy must meet three rules:
+- every invocation of every entry returns from one of its own K functions;
+- each substitute gives the same vectors and is reported on every
+  invocation;
+- each entry, and each labelled branch, is run with every K return inside
+  it replaced by another answer K gave in the run. How it reacts must equal
+  its row in `oracle/dependence.tsv`:
+  - `swap:answer`: the answers change and the run exits normally. This is
+    the strong class. An entry that calls K and then returns another
+    answer cannot show it.
+  - `swap:panic`: the adapter crashes. The first four returns that take
+    another answer are then replaced one at a time, and
+    `swap:panic;one:answer` records that one of them alone changed the
+    answer. Plain `swap:panic` is weak: an adapter that decodes K's answer
+    and then returns another one crashes the same way.
+  - `constant;...`: K gave one answer only, so its bytes are altered
+    instead. `unseen;...`: K's answers differed, but only in state that
+    nothing shows. The suffix records the reaction to altered bytes.
+
+  The table is a ratchet. A change to an adapter entry that changes its
+  class fails the check, until the row is changed with a reason in the
+  commit.
+
+Lines of `oracle/vectors.txt` that start with `#adapter` are printed only
+through the adapter. The K replay and the K tests skip them. They make an
+answer visible that the vectors otherwise only assert, so that an answer
+swap changes the output.
+
+## Mutation inputs
+
+`oracle/kmutate/inputs.tsv` names, for each sample, the compiler it ran
+under and the SHA-256 of everything its replay read: the K file, the joined
+and vendored files, `oracle/test.lsrk`, `oracle/edges.lsrk`, the lines of
+`oracle/vectors.txt` the K replay runs, and `oracle/replay.py`. The check
+refuses a sample whose inputs have changed since.
 
 ## Archived checkout
 

@@ -26,6 +26,29 @@ fn compare_head(i: u64, seed: &mut u64, src: &str, bytes: &[u8]) {
                "digest {i} {bytes:?}");
     assert_eq!(adapted::stream::emit_streaming_document_head(&cfg),
                sdui::stream::emit_streaming_document_head(&cfg), "head {i} {cfg:?}");
+    assert_eq!(adapted::stream::head_windows(&cfg, 512),
+               sdui::stream::emit_streaming_document_head(&cfg), "head windows {i} {cfg:?}");
+    // Fields longer than a window. URLs share a long prefix, so their order
+    // and ties are decided in later windows.
+    let prefix = "/".repeat(500 + next(seed) % 40);
+    let mut imports = BTreeMap::new();
+    for j in 0..next(seed) % 4 {
+        let key = format!("{}{}", "k".repeat(next(seed) % 700), ["", "a", "é", src][next(seed) % 4]);
+        let url = format!("{prefix}{}", ["", "a", "b", "\u{2028}", "<!--", src][next(seed) % 6]);
+        imports.insert(key, (url, format!("{}{j}{src}", "-".repeat(next(seed) % 600))));
+    }
+    let long = sdui::stream::StreamingHeadConfig {
+        import_map: imports,
+        stream_script_src: format!("{}&\"{src}", "é".repeat(next(seed) % 400)),
+        inline_css: match next(seed) % 3 {
+            0 => None,
+            1 => Some(format!("{}</style>{src}<!--", "a".repeat(505 + next(seed) % 16))),
+            _ => Some(src.repeat(1 + next(seed) % 90)),
+        },
+        frame_origins: cfg.frame_origins.clone(),
+    };
+    assert_eq!(adapted::stream::head_windows(&long, 512),
+               sdui::stream::emit_streaming_document_head(&long), "long head windows {i} {long:?}");
 }
 
 fn add_document(i: u64, seed: &mut u64, html: &str, src: &str,

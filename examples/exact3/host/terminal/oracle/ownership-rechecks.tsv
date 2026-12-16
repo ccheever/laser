@@ -26,9 +26,9 @@ image.lsrk	32	18	or	and	refused
 image.lsrk	94	19	or	and	refused
 image.lsrk	94	33	or	and	refused
 image.lsrk	218	13	or	and	refused
-inline.lsrk	81	5	op>2 or count>rows.len or count>limit or used>data.len or limit==0	false	refused
-inline.lsrk	102	5	at!=used	false	refused
-inline.lsrk	111	6	>=	>	refused
+inline.lsrk	50	12	>	>=	passed
+inline.lsrk	91	8	op==0	false	refused
+inline.lsrk	93	7	i==0	true	refused
 input.lsrk	44	6	not		refused
 input.lsrk	53	20	or	and	refused
 input.lsrk	73	13	<	<=	passed
@@ -37,18 +37,18 @@ input.lsrk	79	18	or	and	refused
 input.lsrk	79	59	or	and	refused
 input.lsrk	101	11	<	<=	passed
 input.lsrk	106	10	<	<=	passed
-keys.lsrk	111	15	and	or	refused
-keys.lsrk	111	24	and	or	refused
-keys.lsrk	111	33	and	or	refused
-keys.lsrk	138	6	>=	>	refused
-keys.lsrk	170	10	!=	==	refused
-keys.lsrk	255	7	b>=64	false	refused
-keys.lsrk	332	19	and	or	refused
-keys.lsrk	333	7	st[13]==3	false	refused
-keys.lsrk	334	14	==	!=	refused
-measure.lsrk	100	12	>=	>	passed
-measure.lsrk	110	10	>	>=	passed
-measure.lsrk	208	10	>	>=	passed
+measure.lsrk	8	6	>=	>	passed
+measure.lsrk	25	5	limit==0	false	passed
+measure.lsrk	176	5	odd	false	refused
+measure.lsrk	179	5	joined	false	refused
+measure.lsrk	232	23	==	!=	refused
+measure.lsrk	244	5	kind==2	true	refused
+measure.lsrk	272	19	or	and	refused
+measure.lsrk	283	15	or	and	refused
+measure.lsrk	283	25	or	and	refused
+measure.lsrk	286	15	==	!=	refused
+measure.lsrk	329	17	not		refused
+measure.lsrk	350	19	or	and	refused
 paint.lsrk	8	6	<	<=	passed
 paint.lsrk	67	9	as_u32(s>>32)<=j	false	passed
 paint.lsrk	118	28	<	<=	refused

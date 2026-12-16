@@ -69,7 +69,7 @@ fn dg_shape(edit t: Slice[u64], b: Slice[u8], root: u32) -> u32:
 	let budget=dg_get(t:, b:, n: root, key: b"budget")
 	let ids=dg_get(t:, b:, n: budget, key: b"ids")
 	let list=dg_get(t:, b:, n: root, key: b"diagnostic")
-	if t[budget]!=4 or dg_count(t:, n: budget)!=1 or t[ids]!=2 or (t[ids+2]>>63)!=0 or t[list]!=3: return 0
+	if t[budget]!=4 or dg_count(t:, n: budget)!=1 or t[ids]!=2 or t[list]!=3: return 0
 	t[list+7]=t[ids+2]
 	var n=dg_first(t:, n: list)
 	while n!=0:

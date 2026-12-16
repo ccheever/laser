@@ -3,14 +3,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 source oracle/env.sh typeset
 export PYTHONDONTWRITEBYTECODE=1
-python3 - <<'BASE'
-import hashlib
-from pathlib import Path
-base = Path('vendor/base')
-assert (base/'SNAPSHOT').read_text().strip() == '007'
-assert hashlib.sha256((base/'text.lsrk').read_bytes()).hexdigest() == 'dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866'
-BASE
-if [ -f ../../base/refresh.py ]; then python3 ../../base/refresh.py vendor/base; fi
+python3 oracle/base_check.py | tee "$d/base.log"
 cat vendor/base/text.lsrk oracle/base_text_tests.lsrk > "$d/base_replay.lsrk"
 if [ "${1:-}" != k-only ]; then
     : "${RUST_TREE:?}"
@@ -61,7 +54,7 @@ if [ "${1:-}" = bench ]; then
     "$CARGO_TARGET_DIR/release/typeset-oracle" bench
     exit
 fi
-python3 "$src/oracle/reach.py" typeset | tee reach.log
-python3 "$src/oracle/mutate.py" | tee mutations.log
+python3 "$src/oracle/sweep.py" | tee mutations.log
 bash "$src/oracle/integrate.sh" | tee integration.log
+python3 "$src/oracle/reach.py" typeset | tee reach.log
 python3 "$src/oracle/evidence.py" "$src"

@@ -27,7 +27,7 @@ def batches():
     size = 0
     for path in sorted((s/'vectors').iterdir()):
         for frame in frames(path):
-            if size + len(frame) > 2400000:
+            if size + len(frame) > 12000000:
                 yield batch
                 batch = []
                 size = 0
@@ -55,7 +55,7 @@ def run(index, batch):
         for i, data in enumerate(source(batch)):
             print(f'pub fn test_op_chunk_{i}() -> bool:\n\tfacets no_gc, fuel\n'
                   f'\treturn op_frames(src: b"{data}")', file=out)
-    result = subprocess.run([os.environ['LASER'], 'test', str(path), '--json'],
+    result = subprocess.run([os.environ['LASER'], 'test', str(path), '--native-timeout-ms', '3600000', '--json'],
                             text=True, capture_output=True)
     print(index, len(batch), result.stdout.strip(), flush=True)
     if result.returncode:

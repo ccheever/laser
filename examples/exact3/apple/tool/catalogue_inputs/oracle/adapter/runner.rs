@@ -81,43 +81,40 @@ pub(super) fn indexed<T:Send>(entries:&[Entry],jobs:usize,execute:impl Fn(u32,&E
     let mut state=vec![0;5*entries.len()+2];
     let workers=ci::at_catalogue_schedule(jobs as u64,&names,&ends,&mut state).unwrap();
     assert_ne!(workers,u32::MAX);
-    let rows = vec![ci::AtCiReceipt::default(); entries.len()];
-    let outputs: Vec<Option<Result<T>>> = (0..entries.len()).map(|_| None).collect();
-    let queue = Mutex::new((state, rows, outputs));
-    let work = |worker: u32| {
-        let share = ci::at_catalogue_share(jobs as u64, workers, worker).unwrap();
+    let mut control=[0u64;3];
+    let mut issued=[0u32;1];
+    if !ci::at_catalogue_queue_new(generation,workers,&mut control,&mut issued).unwrap(){
+        return Err("invalid archive recipe queue".into());
+    }
+    let tasks=vec![ci::AtRecipeExecution::default();entries.len()];
+    let rows=vec![ci::AtCiReceipt::default();entries.len()];
+    let outputs:Vec<Option<Result<T>>>=(0..entries.len()).map(|_|None).collect();
+    // None discards an unpublished batch on an unsuccessful offer or
+    // completion. The actual closure never runs under the queue mutex.
+    let queue=Mutex::new(Some((control,issued,tasks,state,rows,outputs)));
+    let work=|worker:u32|{
         loop {
-            let ticket = ci::at_catalogue_next(worker, false, &mut queue.lock().unwrap().0).unwrap();
-            if ticket == 0 { return; }
-            let slot = ticket as usize - 1;
-            let mut tasks=[Default::default()];
-            let entry=loans.entries[slot].archive;
-            let op=ci::at_catalogue_claim(generation,ticket as u64,worker,entry,share,workers>1,&mut tasks).unwrap();
-            let (value,status)=if op==4 {
-                // The provider refuses a zero share. Rust's one-group
-                // fixture still calls its serial closure with zero.
-                assert_eq!((workers,share),(1,0));
-                let v=execute(entry,&entries[slot],0);
-                let status=if v.is_ok(){1}else{2};
-                (v,status)
-            }else{
-                assert_eq!(op,19);
-                let sent=tasks[0].request;
-                let v=execute(sent.handle,&entries[sent.handle as usize],sent.count as usize);
-                let mut result=[u32::MAX];
-                let status=ci::at_catalogue_reply(sent.generation,sent.sequence,sent.handle,entry,
-                    i32::from(v.is_err()),&mut tasks,&mut result).unwrap();
-                assert!(matches!(status,1..=3));
-                assert_eq!(result[0],entry);
-                (v,status)
+            let request={
+                let mut guard=queue.lock().unwrap();
+                let Some((control,issued,tasks,state,_,_))=guard.as_mut() else {return};
+                let offer=ci::at_catalogue_dispatch(worker,jobs as u64,control,issued,tasks,state);
+                match offer {
+                    Ok(0)=>return,
+                    Ok(n) if n>0 && n==i64::from(issued[0])=>tasks[n as usize-1].request,
+                    _=>{*guard=None; return}
+                }
             };
-            let mut guard = queue.lock().unwrap();
-            let (state, rows, outputs) = &mut *guard;
-            if status==3 {assert_eq!(ci::at_catalogue_next(worker,true,state).unwrap(),0);}
-            let status=ci::at_catalogue_complete(worker,ticket,status==1,state,rows).unwrap();
-            assert_ne!(status,0);
-            outputs[slot] = Some(value);
-            if status == 2 { return; }
+            let slot=request.handle as usize;
+            let value=execute(loans.entries[slot].archive,&entries[slot],request.count as usize);
+            let mut guard=queue.lock().unwrap();
+            let Some((control,issued,tasks,state,rows,outputs))=guard.as_mut() else {return};
+            let status=ci::at_catalogue_settle(worker,request.generation,request.sequence,
+                request.handle,value.is_err(),control,issued,tasks,state,rows);
+            match status {
+                Ok(1)=>outputs[slot]=Some(value),
+                Ok(2)=>{outputs[slot]=Some(value); return}
+                _=>{*guard=None; return}
+            }
         }
     };
     if workers == 1 {
@@ -130,7 +127,8 @@ pub(super) fn indexed<T:Send>(entries:&[Entry],jobs:usize,execute:impl Fn(u32,&E
             }
         });
     }
-    let (_,rows,mut outputs)=queue.into_inner().unwrap();
+    let (_,_,_,_,rows,mut outputs)=queue.into_inner().unwrap()
+        .ok_or("invalid archive recipe queue transition")?;
     let mut order=vec![0;entries.len()];
     let n=ci::at_catalogue_publish(workers,&rows,&mut order).unwrap();
     assert_ne!(n,-4294967296);

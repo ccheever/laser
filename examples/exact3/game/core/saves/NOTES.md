@@ -6,6 +6,50 @@ History supplies the Data wire helpers and owns sealed captures. The saves manif
 
 ## For the lead
 
+For src/save/migration.rs and src/save.rs the shared GcLoadHook
+selects flattened routes and directs preparation and publication.
+Please expose ownership of the ordered typed steps and paths, with
+old/new constructors, typed defaults, game callbacks and installation
+of rewritten columns and resources. The published hook carries a path
+index but no transformation or typed storage. Resource shape and
+about are closed to Table, Seen and Blob. Add registration keys and
+constructors for game-defined resource shapes and compound fields.
+
+The December 16 providers are in the save join. For src/save.rs the
+directory owns the section layout, content indices and compact reads.
+Frozen images in save/frozen.rs still require Entry and Cow slices, and
+ContentOps.Load borrows the Entry slice. Please provide constructors
+taking a pinned directory and independent section loans. A segmented
+cursor still needs u64 position and one loan per section.
+
+ColumnKind now supplies the scalar journal's layout. Store installation
+still needs the full list of native stride, alignment, drop and type keys
+alongside the registered constructor. ColumnEntry currently exposes that
+through the opaque kind function. The three closed resource bodies use
+the registration, never a saved shape to pick a codec. Supply concrete
+construction and disposal for arbitrary game types, and a reliable
+registration key for custom decoders that reuse a published name.
+
+The supplied Blob can now be checked against its source after the
+budget and resolver gates. The private ContentOps.Load returns an
+installation closure. Please publish a sealed slot and claim at that
+boundary, keep its original revision through commit, expose the setup
+argument key and constant-fill value for computed Blob registrations,
+and let the writer borrow the digest directly. The registered Make
+closure cannot be inspected to recover a fill byte. The shared maker
+handles this closed case directly in the oracle. Live simulation
+content still needs that registration, including game resolvers.
+Input keeps logical contact fields private. The save path lends the
+encoded lists to K, which owns their directory and canonical output.
+Please expose the live primary and held prefixes and a typed install
+operation for Pending and Anchors.
+
+In src/save/adopt.rs the inspection result now lends its original
+GcSavesParsed identity through each candidate transition. To transfer
+ownership of the candidate, please publish the reported load result as
+a typed simulation and report handle with commit and release operations.
+The directory has section metadata but no candidate or report owner.
+
 In src/save/adopt.rs DecodeError and flat Fragment arguments now use
 shared diagnostics. The public Rust AdoptRefusal stores only the reason
 and identity flags. Its input has no site or scope field, so the adapter
@@ -98,11 +142,13 @@ internal projection of each provider once.
 
 The base/data.join change supplies all requested definitions. Archives owns gc_compact_save and gc_assemble_autosave.
 
-The parser exposes gc_saves_parse and gc_saves_inspect. On code 0,
+The adapter uses gc_saves_catalog for parsing and inspection. The
+standalone gc_saves_parse and gc_saves_inspect remain in the comparison. On code 0,
 three u32 offsets per entry select the header, end of header and body
 length prefix in the original save. Rows are columns then resources then
 capabilities. Code 12 requests additional triples and 13 needs more
-shape scratch. Discard all scratch after an error. Arguments and event
+shape scratch. Catalog code 14 requests more directory space.
+Discard all scratch after an error. Arguments and event
 spans point to a length prefix. The writer contracts are in write.lsrk.
 
 Migration report accumulation uses game/data/migration.lsrk verbatim.

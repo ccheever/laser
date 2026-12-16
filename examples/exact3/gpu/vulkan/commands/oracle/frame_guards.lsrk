@@ -1,0 +1,50 @@
+pub fn test_gv_commands_frame_limits() -> bool:
+	var a: FixedArray[u64,12]=fixed_new()
+	if gv_commands_frame(edit q:a.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,37]=fixed_new()
+	q[0]=1
+	if gv_commands_frame(edit q:q.as_mut_slice())!=2: return false
+	q[0]=49
+	if gv_commands_frame(edit q:q.as_mut_slice())!=2: return false
+	q[0]=14
+	if gv_commands_frame(edit q:q.as_mut_slice())!=2: return false
+	q[0]=13
+	q[11]=1
+	if gv_commands_frame(edit q:q.as_mut_slice())!=2: return false
+	q[11]=0
+	if gv_commands_frame(edit q:q.as_mut_slice())!=0 or q[1]!=2: return false
+	q[0]=37
+	q[13]=0
+	if gv_commands_frame(edit q:q.as_mut_slice())!=3: return false
+	q[0]=25
+	q[13]=10
+	q[19]=2
+	if gv_commands_frame(edit q:q.as_mut_slice())!=2: return false
+	q[19]=0
+	if gv_commands_frame(edit q:q.as_mut_slice())!=2: return false
+	q[19]=1
+	q[4]=10
+	q[5]=77
+	q[12]=1
+	if gv_commands_frame(edit q:q.as_mut_slice())!=0 or q[1]!=3: return false
+	q[12]=0
+	if gv_commands_frame(edit q:q.as_mut_slice())!=2 or q[3]!=77: return false
+	q[5]=0
+	if gv_commands_frame(edit q:q.as_mut_slice())!=0: return false
+	q[13]=12
+	q[19]=0
+	return gv_commands_frame(edit q:q.as_mut_slice())==2
+
+pub fn test_gv_commands_frame_short_write() -> bool:
+	var q: FixedArray[u64,65]=fixed_new()
+	q[0]=25
+	q[4]=61
+	q[5]=707
+	q[13]=11
+	q[14]=97
+	q[15]=5
+	q[16]=5
+	q[17]=2
+	if gv_commands_frame(edit q:q.as_mut_slice())!=2: return false
+	if q[1]!=3 or q[3]!=707: return false
+	return q[29]==60 and q[30]==10 and q[31]==4 and q[33]==61

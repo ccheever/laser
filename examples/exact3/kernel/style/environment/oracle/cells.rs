@@ -101,7 +101,7 @@ pub fn of(id: StyleId, value: &StyleValue) -> Result<Option<StyleValue<'static>>
     let mut dst = vec![0; 32];
     loop {
         let reply = k::ks_cells_convert(id as u32, &mut raw, bytes, &mut dst, &mut error).unwrap();
-        let n = reply as u32 as usize;
+        let n = usize::try_from(reply & u64::from(u32::MAX)).unwrap();
         match reply >> 32 {
             0 => return Ok(None),
             1 => return Ok(Some(StyleValue::Number(f64::from_bits(raw.bits)))),
@@ -117,7 +117,10 @@ pub fn of(id: StyleId, value: &StyleValue) -> Result<Option<StyleValue<'static>>
                 let mut reason = [0; 64];
                 let len = k::ks_cells_reason(error.detail, &mut reason).unwrap();
                 let expected = EXPECTED[error.detail as usize - 3];
-                assert_eq!(expected.as_bytes(), &reason[..len as usize]);
+                assert_eq!(
+                    expected.as_bytes(),
+                    &reason[..usize::try_from(len).unwrap()]
+                );
                 return Err(StyleValueError::WrongKind {
                     style: StyleId::ALL[error.row as usize],
                     expected,

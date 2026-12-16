@@ -97,6 +97,18 @@ This preserved the published files and all 171 Wasm tests passed.
 A module export list independent of helper visibility would simplify
 this join.
 
+### Metadata loops and imports on 3214567e
+
+The first cl_params_metadata carried the default rewrite, unknown-name
+loop and attribute walk in one function. Lean could not certify the
+loop cutpoint. I wanted to reuse the output cursor directly across
+the loops. I moved the last walk into cl_params_metadata_attrs and
+checked the row prefix at entry. Verification then finished. The
+separate consumer also saw two base_Decimal definitions after adding
+the CLI siblings. I wanted one shared fields module in both join
+modes. oracle/join.py now stages the real module and omits its
+placeholder from the consumer.
+
 ## Remaining work on Update 7
 
 These are integration dependencies. No new compiler rejection was found.
@@ -145,9 +157,13 @@ folded_in. Rust still provides design parsing, layout and fold probes.
 K reads File and component rows, emits design and parameter order,
 and selects the synthetic namespace and replacement tables, retaining
 the original merged handle. K materializes parameter edits and dial
-readers and indexes checked token and icon responses. Parsing the full
-design, laying out profiles, computing the fold and reporting range
-errors still require the host checker.
+readers and indexes checked token and icon responses. For written ranges K now owns transitive reads, batch selection,
+retry, filtering and diagnostic order. K also produces design token
+defaults and metadata. The 409 lines include those partially migrated
+bodies. Rust still parses DesignSource and projects payloads, calls
+laid, stand_in_profiles and check_design per selected batch, and runs
+folded_in to obtain the typed findings. The missing producer and field
+list are in NOTES.md.
 
 ### params/rewrite.rs
 
@@ -206,11 +222,18 @@ locations and reads checked kinds from first-tuple records.
 
 ## Crate assembly
 
-The prior vendor conflict is resolved. The published assembler
-accepted all 35 params entries in the 598-file aggregate including
-the resolve, scale and shadows projection. Lean certified 34,440
-of 54,734 sites. The static library and ABI built. The group's
-Wasm check is separate from that native aggregate.
+At 31a620780c the unmodified lead join included 37 params inputs
+in 638 files. It stopped with LSR0102 on plan_builder_empty,
+plan_builder_new, plan_bindings_of, ks_style_value_new,
+ks_style_value_set, ks_style_validate and ks_scale_lookup in
+collections/session.lsrk and metrics.lsrk. Applying the collections
+linker resolved those calls but duplicated ks_scale_column and
+ks_scale_evaluate (LSR0202 unused imports and LSR0203 shadowing).
+The checked projection in oracle/style.py now drops only the two
+matching imports. NOTES.md gives the sequence for the lead to wire
+in. With both helpers staged in scratch, the release archive and ABI
+built, with Lean approving 38,879 of 61,806 sites across three
+modules. The default lead script still needs the two calls.
 
 ## WebAssembly result buffer
 

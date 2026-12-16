@@ -5,6 +5,7 @@ vendor/base/007/radix.lsrk
 vendor/base/007/pull.lsrk
 vendor/base/007/json.lsrk
 vendor/base/007/ignore.lsrk
+vendor/base/007/digest.lsrk
 vendor/engine/model.lsrk
 vendor/host/writer.lsrk
 vendor/host/lib.lsrk
@@ -14,6 +15,14 @@ vendor/diag/types.lsrk
 vendor/diag/pool.lsrk
 vendor/diag/text.lsrk
 vendor/diag/parse.lsrk
+vendor/diag/transport.lsrk
+vendor/diag/apply.lsrk
+vendor/diag/render.lsrk
+vendor/diag/build.lsrk
+vendor/diag/record.lsrk
+vendor/diag/revision.lsrk
+vendor/diag/emit.lsrk
+vendor/diag/fixture.lsrk
 vendor/diag/json.lsrk
 checkpoint.lsrk
 frame.lsrk
@@ -25,6 +34,7 @@ handles.lsrk
 schema.lsrk
 vendor/studio/board.lsrk
 vendor/engine/types.lsrk
+vendor/engine/clock.lsrk
 vendor/engine/wire.lsrk
 vendor/engine/arrival.lsrk
 vendor/engine/codec.lsrk

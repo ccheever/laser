@@ -1,0 +1,36 @@
+from "./readings.lsrk" import DevReading
+
+// Retain the projected snapshot in K. The session chooses a loan by
+// page number, so the total event count is not a single u32 index.
+pub record DevEvent:
+	connection: u32
+	reachable: u32
+	save: u32
+
+// On a page miss, the result above u32::MAX requests its zero-based
+// number offset by 2^32. Short output
+// leaves the event count and the row unchanged.
+@export_abi
+pub fn dev_append(edit clock: Slice[u64], edit rows: Slice[DevEvent], page: u64, reading: DevReading, edit dst: Slice[u8]) -> u64:
+	requires clock.len>=2
+	facets no_gc, fuel
+	let want=clock[1]/128
+	if page!=want or rows.len<128: return 4294967296+want
+	let pos=as_u32(clock[1]%128)
+	let event=DevEvent(connection: reading.connection, reachable: reading.reachable, save: reading.save)
+	let n=dev_network_state_json(connection: event.connection, reachable: event.reachable, save: event.save!=0, edit dst:)
+	if n>dst.len: return as_u64(n)
+	rows[pos]=event
+	let count=dev_event(edit published: clock, op: 1, incoming: 0)
+	return as_u64(n)
+
+// Both request zero and u64::MAX are valid IDs. The caller consults
+// the remaining count before taking an item from the detached batch.
+@export_abi
+pub fn dev_shift(edit ids: Slice[u64], clear: bool) -> u64:
+	requires ids.len>=1
+	facets no_gc, fuel
+	if clear: return dev_queue(edit q: ids, op: 4, id: 0, action: 0)
+	let id=dev_queue(edit q: ids, op: 3, id: 0, action: 0)
+	let removed=dev_queue(edit q: ids, op: 2, id:, action: 0)
+	return id

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+device.lsrk	5	1	==	!=	refused	7	if s[0]==0 and completion==5: return 6
+device.lsrk	5	1	s[0]==0 and completion==5	false	refused	7	if s[0]==0 and completion==5: return 6
+device.lsrk	5	1	==	!=	refused	7	if s[0]==0 and completion==5: return 6
+device.lsrk	5	1	s[0]==0 and completion==5	true	refused	8	if s[0]==0 and completion==5: return 6
+device.lsrk	5	1	and	or	refused	8	if s[0]==0 and completion==5: return 6
+device.lsrk	5	3	6	7	refused	6	if s[0]==0 and completion==5: return 6
+device.lsrk	6	1	and	or	refused	7	if s[0]==0 and completion==0:
+device.lsrk	6	1	s[0]==0 and completion==0	false	refused	7	if s[0]==0 and completion==0:
+device.lsrk	6	1	s[0]==0 and completion==0	true	refused	7	if s[0]==0 and completion==0:
+device.lsrk	6	1	==	!=	refused	7	if s[0]==0 and completion==0:
+device.lsrk	6	1	==	!=	refused	7	if s[0]==0 and completion==0:
+device.lsrk	6	3	0	1	refused	7	if s[0]==0 and completion==0:
+device.lsrk	7	3	0	1	refused	6	s[0]=1
+device.lsrk	7	3	1	2	refused	7	s[0]=1
+device.lsrk	9	1	s[0]==1 and completion==1	true	refused	6	if s[0]==1 and completion==1:
+device.lsrk	9	1	==	!=	refused	8	if s[0]==1 and completion==1:
+device.lsrk	9	1	and	or	refused	7	if s[0]==1 and completion==1:
+device.lsrk	9	1	s[0]==1 and completion==1	false	refused	7	if s[0]==1 and completion==1:
+device.lsrk	9	1	==	!=	refused	7	if s[0]==1 and completion==1:
+device.lsrk	10	3	2	3	refused	6	s[0]=2
+device.lsrk	11	3	2	1	refused	6	return 2
+device.lsrk	12	1	(s[0]==2 or s[0]==3) and (completion==2 or completion==3)	false	refused	8	if (s[0]==2 or s[0]==3) and (completion==2 or completion==3):
+device.lsrk	12	1	or	and	refused	7	if (s[0]==2 or s[0]==3) and (completion==2 or completion==3):
+device.lsrk	12	1	==	!=	refused	7	if (s[0]==2 or s[0]==3) and (completion==2 or completion==3):
+device.lsrk	12	1	==	!=	refused	7	if (s[0]==2 or s[0]==3) and (completion==2 or completion==3):
+device.lsrk	12	1	or	and	refused	7	if (s[0]==2 or s[0]==3) and (completion==2 or completion==3):
+device.lsrk	12	1	==	!=	refused	7	if (s[0]==2 or s[0]==3) and (completion==2 or completion==3):
+device.lsrk	12	1	and	or	refused	7	if (s[0]==2 or s[0]==3) and (completion==2 or completion==3):
+device.lsrk	12	1	==	!=	refused	7	if (s[0]==2 or s[0]==3) and (completion==2 or completion==3):
+device.lsrk	12	1	(s[0]==2 or s[0]==3) and (completion==2 or completion==3)	true	refused	7	if (s[0]==2 or s[0]==3) and (completion==2 or completion==3):
+device.lsrk	12	3	3	2	refused	6	if (s[0]==2 or s[0]==3) and (completion==2 or completion==3):
+device.lsrk	13	3	1	0	refused	6	s[0]+=1
+device.lsrk	15	3	5	6	refused	7	s[0]=5
+device.lsrk	20	1	<	<=	refused	7	if meta.len<10 or names.len<20: return 0
+device.lsrk	20	1	<	<=	refused	7	if meta.len<10 or names.len<20: return 0
+device.lsrk	20	1	meta.len<10 or names.len<20	false	refused	7	if meta.len<10 or names.len<20: return 0
+device.lsrk	20	1	meta.len<10 or names.len<20	true	refused	7	if meta.len<10 or names.len<20: return 0
+device.lsrk	20	1	or	and	refused	6	if meta.len<10 or names.len<20: return 0
+device.lsrk	28	3	1	2	refused	7	meta[4]=1
+device.lsrk	32	3	8	9	refused	6	meta[8]=0

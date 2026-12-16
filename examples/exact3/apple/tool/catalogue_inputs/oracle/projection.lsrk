@@ -1,0 +1,51 @@
+pub fn test_ci_project_documents() -> bool:
+	facets fuel
+	var events: FixedArray[u32,320]=fixed_new()
+	var text: FixedArray[u8,192]=fixed_new()
+	var docs: FixedArray[u8,160]=fixed_new()
+	var fields: FixedArray[AtSpan,9]=fixed_new()
+	let raw=b"version=4\npatch={unused=1,keep=2}\npackage=[{version='2',name='z',dependencies=['x']},{name='a',source='reg',version='1'}]"
+	let count=at_catalogue_project_lock(raw:,edit events: events.as_mut_slice(),edit text: text.as_mut_slice(),edit docs: docs.as_mut_slice(),edit fields: fields.as_mut_slice())
+	if count!=9: return false
+	let root=b"version = 4\n\n[patch]\nkeep = 2\n"
+	let z=b"name = \x22z\x22\nversion = \x222\x22\n"
+	let a=b"name = \x22a\x22\nsource = \x22reg\x22\nversion = \x221\x22\n"
+	if fields[0].length!=root.len or not docs.as_slice().eq_at(0,root): return false
+	if fields[4].start!=root.len or fields[4].length!=z.len or not docs.as_slice().eq_at(root.len,z): return false
+	if fields[8].start!=root.len+z.len or fields[8].length!=a.len or not docs.as_slice().eq_at(root.len+z.len,a): return false
+	if fields[3].length!=0 or fields[7].length!=3 or not text.as_slice().eq_at(fields[7].start,b"reg"): return false
+	if not text.as_slice().eq_at(fields[1].start,b"z") or not text.as_slice().eq_at(fields[6].start,b"1"): return false
+	return text.as_slice().eq_at(fields[2].start,b"2") and text.as_slice().eq_at(fields[5].start,b"a")
+
+fn at_ci_projection_error(raw: Slice[u8]) -> i64:
+	facets fuel
+	var events: FixedArray[u32,192]=fixed_new()
+	var text: FixedArray[u8,120]=fixed_new()
+	var docs: FixedArray[u8,512]=fixed_new()
+	var fields: FixedArray[AtSpan,9]=fixed_new()
+	return at_catalogue_project_lock(raw:,edit events: events.as_mut_slice(),edit text: text.as_mut_slice(),edit docs: docs.as_mut_slice(),edit fields: fields.as_mut_slice())
+
+pub fn test_ci_project_errors() -> bool:
+	facets fuel
+	if at_ci_projection_error(raw: b"package=[]")!=1: return false
+	if at_ci_projection_error(raw: b"package=[{name='x',version='1'},2]")!=4294967301: return false
+	if at_ci_projection_error(raw: b"package=[{}]")!=8589934593: return false
+	if at_ci_projection_error(raw: b"package=[{name='x'}]")!=12884901889: return false
+	if at_ci_projection_error(raw: b"package=[{name='x',version='v',source=5}]")!=17179869185: return false
+	if at_ci_projection_error(raw: b"version=4")!=21474836481: return false
+	return at_ci_projection_error(raw: b"package=[")==25769803777
+
+pub fn test_ci_project_limits() -> bool:
+	facets fuel
+	var small: FixedArray[u32,15]=fixed_new()
+	var events: FixedArray[u32,128]=fixed_new()
+	var text: FixedArray[u8,96]=fixed_new()
+	var docs: FixedArray[u8,25]=fixed_new()
+	var fields: FixedArray[AtSpan,5]=fixed_new()
+	var short: FixedArray[AtSpan,4]=fixed_new()
+	let raw=b"package=[{name='a',version='b'}]"
+	if at_catalogue_project_lock(raw:,edit events: small.as_mut_slice(),edit text: text.as_mut_slice(),edit docs: docs.as_mut_slice(),edit fields: fields.as_mut_slice())!= -1: return false
+	if at_catalogue_project_lock(raw:,edit events: events.as_mut_slice(),edit text: text.as_mut_slice(),edit docs: docs.as_mut_slice(),edit fields: short.as_mut_slice())!= -3: return false
+	if at_catalogue_project_lock(raw:,edit events: events.as_mut_slice(),edit text: text.as_mut_slice(),edit docs: docs.as_mut_slice(),edit fields: fields.as_mut_slice())!=5: return false
+	if at_catalogue_project_lock(raw: b"package=[{name='aa',version='b'}]",edit events: events.as_mut_slice(),edit text: text.as_mut_slice(),edit docs: docs.as_mut_slice(),edit fields: fields.as_mut_slice())!= -2: return false
+	return at_catalogue_project_lock(raw: b"package=[]\nversion='a very long string'",edit events: events.as_mut_slice(),edit text: text.as_mut_slice(),edit docs: docs.as_mut_slice(),edit fields: fields.as_mut_slice())== -2

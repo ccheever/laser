@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-text/engine/src/grapheme.rs,119,src,complete,3,core/grapheme.lsrk core/windows.lsrk core/work.lsrk shared.lsrk,K scans bounded loans with u64 offsets and emits complete rows. Rust lends bytes and converts ABI rows
-text/engine/src/lib.rs,31,src,untouched,0,,Rust module root still required for the other groups
-text/engine/src/linebreak.rs,338,src,complete,3,core/linebreak.lsrk core/windows.lsrk core/work.lsrk shared.lsrk,K owns UAX 14 and token lookahead with u64 offsets. CSS host answers strictness. Rust lends bytes and converts ABI rows
-text/engine/src/work.rs,202,src,partial,3,core/work.lsrk core/pages.lsrk core/parts.lsrk core/owner.lsrk core/retire.lsrk shared.lsrk,Wide charges and page visits integrated. K directs gather and discard. ID owner and FIFO traces at rung 2. Host keeps generic payloads and polls
-text/engine/tests/support/mod.rs,90,test,untouched,0,,Shaper fixtures used by integrated Rust tests. Rust keeps trait implementations and borrowed responses
-text/engine/tests/unicode_conformance.rs,230,test,partial,2,oracle/grapheme.lsrk oracle/linebreak.lsrk,10 grapheme and 47 line rows. Full bidi resolver and external UCD pending
+text/engine/src/grapheme.rs,118,src,complete,3,core/grapheme.lsrk core/windows.lsrk core/work.lsrk shared.lsrk,K scans bounded loans with u64 offsets and emits complete rows. Rust lends bytes and converts ABI rows
+text/engine/src/lib.rs,30,src,untouched,0,,Rust module root still required for the other groups
+text/engine/src/linebreak.rs,337,src,complete,3,core/linebreak.lsrk core/windows.lsrk core/work.lsrk shared.lsrk,K owns UAX 14 and token lookahead with u64 offsets. CSS host answers strictness. Rust lends bytes and converts ABI rows
+text/engine/src/work.rs,201,src,partial,3,core/work.lsrk core/pages.lsrk core/parts.lsrk core/owner.lsrk core/retire.lsrk shared.lsrk,Wide charges and page visits integrated. K directs gather and discard. ID owner and FIFO traces at rung 2. Host keeps generic payloads and polls
+text/engine/tests/support/mod.rs,89,test,untouched,0,,Shaper fixtures used by integrated Rust tests. Rust keeps trait implementations and borrowed responses
+text/engine/tests/unicode_conformance.rs,229,test,partial,3,core/grapheme.lsrk core/linebreak.lsrk core/windows.lsrk bidi/bidi.lsrk bidi/embedding.lsrk bidi/sequence.lsrk bidi/paragraph.lsrk bidi/owner.lsrk bidi/visual.lsrk,All six local tests call K. 15 dispatch refusals in skips.json. Four ignored tests still require the full external Unicode 18.0.0 files.

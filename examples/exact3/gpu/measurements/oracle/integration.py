@@ -1,4 +1,5 @@
-import os,shutil,re
+import os,shutil,re,sys
+import metal
 from pathlib import Path
 def adapter(ref,dest):
     # Preserve public type definitions, constant declarations, and original test bodies byte for byte.
@@ -25,12 +26,16 @@ def integrate(ref,work,abi,run):
     os.environ["GM_ABI"]=str(abi/"measure.rs")
     flags=["-Coverflow-checks=yes","--cfg","gm_checked","-Lnative="+str(abi),"-lstatic=measure"]
     results={}
+    reason=metal.unavailable() if sys.platform=="darwin" else None
     for who in ("stock","adapter"):
         if who=="adapter": adapter(ref,dest)
         path=work/("tests_"+who)
         run("rustc","--edition=2024","--test",dest/"admission.rs","-o",path,*(flags if who=="adapter" else []))
         results[who]=count(run(path,"--test-threads=1"))
         for name in ("vulkan","metal"):
+            if name=="metal" and reason:
+                results[who+"_metal"]=metal.skip("exact-gpu-metal admission",reason)
+                continue
             pkg="exact-gpu-"+name
             manifest=gpu/"Cargo.toml"
             args=["--offline","--locked","--manifest-path",manifest,"-p",pkg,"--test","admission"]

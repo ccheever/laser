@@ -430,3 +430,100 @@ production SHA-256 values in baseline.json match evidence.json.
 [observed] The offline repository check passed 22 of 22 tests,
 issue formatting and 2,371 references in 337 LLP documents with
 zero errors and zero unchecked references.
+
+## Archive audit on Update 7
+
+[observed] The integration branch was current at aa4e82d684.
+The compiler checkout and K_PIN both gave 3214567e49. The executable
+digest was 186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35.
+The toolchain reported rustc 1.100.1 (20ddd0171 2026-11-25).
+The silent-results inventory listed two false alarms for kernel/style
+and no real, void or unchecked finding. The only f32 literal used in
+arithmetic in this group was the addition of zero after narrowing.
+It now has an explicit local f32 type.
+
+[observed] The old full check passed in a disposable copy with
+GIT_DIR provided. It ran 348 primary, 13 combined and three boundary
+tests, 1,679 fixed records, 19 million grammar and decoder inputs and
+four million numerical inputs. Both configurations passed 153 style
+and 30 SVG tests. It detected all 35 early skips and all 35 default
+answers. It depended on Git and wrote evidence into the checkout.
+The new runner takes the pin from the toolchain environment and
+writes fresh results under CARGO_TARGET_DIR. It reports a compiler
+digest for the running host separately from the digest of each
+stored mutation trial. The old trial data remain historical.
+
+[observed] An initial archive pathspec gave “matches files outside
+the current directory”. Running from the repository root fixed it.
+An early debug Wasm sweep control reported “stack frame size (76320)
+exceeds limit (65536)” in test_ks_calc_raw_size. The fast stage now
+uses the value vectors and their reachable helpers. The full check
+retains the large test. Another control failed test_ks_calc_narrow_edges
+because the expected boundary words encoded the wrong power of two.
+Checking the exponent fixed the test data. The first kmutate wrapper
+used a Bash builtin in a POSIX shell and returned 127 with no edits
+seeded. The POSIX dot command loaded the same environment.
+
+[observed] Only value.lsrk changed. The first 40-edit sweep refused
+39. Replacing the guard at line 39 by false let a clamp use its
+lower bound as its preferred value. An explicit interior example
+with both bounds and each single bound closed the gap. The second
+pass used --fast, --max 40 and --jobs 2. Wasm refused 38 and the
+full stage refused the remaining two. No trial timed out. The
+current sweep binds both historical report files and the joined
+production source. The older 118 controls and the action sweep
+remain tied to the earlier literal spelling and their original
+compiler digest.
+
+[observed] The ABI used checked lengths, but the old adapter unwrapped
+the binding error on oversized raw text. I stopped the initial full
+archive trial at 35ac67ba4b to fix that path. The current adapter
+refuses the extent before binding. The adapter checks lengths at
+u32::MAX minus one, u32::MAX, u32::MAX plus one and usize::MAX.
+These four synthetic tests do not allocate such fields. Passing
+only the reachable prefix of segment rectangles also avoids
+transporting surplus backing beyond the u8 by u8 grid.
+
+[observed] Five independent handle probes cover the last usable
+identity, two values beyond it and both ends of checked increment
+at usize::MAX. The old assertion had a different panic payload and
+left the counter unchanged after a representable increment. The
+new adapter reproduces the message and counter on the K refusal.
+All five observations also agree on lock poisoning and lookup.
+The limit example checks six wire cases, 19 expressions with the
+segment grammar linked and unlinked, four grid placements and the
+four synthetic lengths. An excessive string length wins over a
+short body. At the maximum accepted length a short body wins over
+an invalid first byte. A complete invalid body yields InvalidUtf8.
+
+[observed] The lead invocation passed 367 tests in one join. The
+21,219-line production join has 1,376 functions and passed native
+Lean verification with 7,784 approved and 3,562 residual sites.
+With RUST_TREE unset, the 115,059-byte source, 118,094-byte native
+archive and 114,270-byte Wasm agreed byte for byte with the clean
+comparison build. The offline repository check passed 22 of 22
+tests, issue formatting and 2,371 references in 337 LLP documents,
+with no errors or unchecked references.
+
+[observed] The latest nine rotated rounds gave median times of
+372.894 ms stock, 516.239 ms integrated and 282.453 ms for the
+second stock control. The median paired slowdown was 44.771%.
+The stock process varied from 210 to 492 ms under shared load.
+Median peak RSS was 25,157,632 bytes in each group. Linux wait4
+can include the forked driver's peak. Every run had identical
+output bytes and checksum after 7,000 warmups and 140,000 calls.
+
+[observed] The full archive at 20f7007160 passed with no Git metadata,
+no lane variables and new Cargo and Laser caches. The before and
+after manifests each covered 68,757 files and had the same digest,
+ac53b59fbc6d78906d39bc001ba04c15f213cbf2e180fa94d1f640b7ae7cac93.
+Both focused targets had 1,058 approved and 812 residual Lean sites.
+All 32 vendor files matched snapshot 007. Native O3, ASan/UBSan,
+Pilot and Node Wasm each passed 348 primary, 16 combined and value
+and three boundary tests. Both builds matched 1,679 records. Each
+passed 153 style and 30 SVG tests with 18 and two distinct integrated
+bindings respectively. The fixed examples used all 35 adapter
+bindings. Each set of 35 challenges produced 20 changed successful
+answers and 15 unsuccessful exits. The 19 million parser and decoder
+comparisons and four million numerical comparisons passed. Of one
+million expressions, 944,107 produced a number.

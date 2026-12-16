@@ -1,0 +1,91 @@
+
+mod sync {
+    use ash::vk::{self, Handle};
+    use std::{cell::Cell, rc::Rc};
+    type Result<T> = std::result::Result<T, vk::Result>;
+    enum Point { Binary, Fence, WaitWsi, ResetWsi }
+    struct Owned<T> { raw: T }
+    impl<T> Owned<T> {
+        fn new(raw: T, _: &Rc<Context>) -> Self { Self { raw } }
+    }
+    struct Driver {
+        seen: Cell<Option<(u64, u64, u64)>>,
+        answer: vk::Result,
+    }
+    impl Driver {
+        unsafe fn create_semaphore(&self, info: &vk::SemaphoreCreateInfo, _: Option<()>) -> Result<vk::Semaphore> {
+            assert!(info.flags.is_empty() && info.p_next.is_null());
+            self.seen.set(Some((5, 0, 0)));
+            self.answer.result().map(|_| vk::Semaphore::from_raw(1 << 50))
+        }
+        unsafe fn create_fence(&self, info: &vk::FenceCreateInfo, _: Option<()>) -> Result<vk::Fence> {
+            assert!(info.flags.is_empty() && info.p_next.is_null());
+            self.seen.set(Some((6, 0, 0)));
+            self.answer.result().map(|_| vk::Fence::from_raw(1 << 51))
+        }
+        unsafe fn wait_for_fences(&self, handles: &[vk::Fence], all: bool, timeout: u64) -> Result<()> {
+            assert!(all && handles.len() == 1);
+            self.seen.set(Some((7, handles[0].as_raw(), timeout)));
+            self.answer.result()
+        }
+        unsafe fn reset_fences(&self, handles: &[vk::Fence]) -> Result<()> {
+            assert_eq!(handles.len(), 1);
+            self.seen.set(Some((8, handles[0].as_raw(), 0)));
+            self.answer.result()
+        }
+    }
+    struct Context { raw: Driver, script: vk::Result, site: Cell<u64> }
+    impl Context {
+        fn inject(&self, point: Point) -> Result<()> {
+            self.site.set(5 + point as u64);
+            self.script.result()
+        }
+        // SYNC METHODS
+    }
+    #[test]
+    fn calls() {
+        for (op, timeout) in [(5,0),(6,0),(7,0),(7,1_000_000_000),(7,u64::MAX),(8,0)] {
+            for (script, driver) in [(0,0),(0,-4),(0,2),(-1,0),(-4,2)] {
+                let cx = Rc::new(Context {
+                    raw: Driver { seen: Cell::new(None), answer: vk::Result::from_raw(driver) },
+                    site: Cell::new(0), script: vk::Result::from_raw(script),
+                });
+                let mut q = [0u64;30];
+                q[0] = 19;
+                q[15] = op;
+                q[16] = if op >= 7 { u64::MAX - 9 } else { 0 };
+                q[17] = script as u32 as u64;
+                q[25] = timeout;
+                let f = vk::Fence::from_raw(q[16]);
+                let result = match op {
+                    5 => cx.binary().map(|s| s.raw.as_raw()),
+                    6 => cx.fence().map(|s| s.raw.as_raw()),
+                    7 if timeout == 1_000_000_000 => cx.wait_wsi(f).map(|_| 0),
+                    7 => cx.wait_wsi_for(f, timeout).map(|_| 0),
+                    _ => cx.reset_wsi(f).map(|_| 0),
+                };
+                assert_eq!(cx.site.get(), op);
+                if let Some((call, target, arg)) = cx.raw.seen.get() {
+                    let mut want = q;
+                    want[1] = 1;
+                    want[2] = 2048 + call;
+                    want[9] = target;
+                    want[10] = arg;
+                    compare!(gv_chain_step,q,want,1);
+                    q = want;
+                    q[3] = q[0];
+                    q[4] = q[1];
+                    q[5] = driver as u32 as u64;
+                    q[6] = result.unwrap_or(0);
+                }
+                let mut want = q;
+                want[2] = 0;
+                let status = match result {
+                    Ok(value) => { want[29] = value; 0 },
+                    Err(error) => { want[14] = error.as_raw() as u32 as u64; 2 },
+                };
+                compare!(gv_chain_step,q,want,status);
+            }
+        }
+    }
+}

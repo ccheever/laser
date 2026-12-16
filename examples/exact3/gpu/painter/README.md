@@ -17,7 +17,7 @@ u32, public mask search indices and byte and credit totals u64. No borrowed view
 | PathVerb (Move, Line, Quad, Cubic, QuarterArc, Close), Path, default, new, verbs, move_to, line_to, quad_to, cubic_to, close, rect, round_rect | verb stream, append_verb, box_path | Path owns finite input stream, readers borrow it |
 | Contour, Path::flatten, flatten_within, user_contours_within, stroke_within | contour ranges, path with space and credit, stroke | Job releases pending work and publishes points only on success |
 | STRIP_HEIGHT, RasterStats, RowSpan, at, SparseStripMask, coverage, rasterize | STRIP_HEIGHT, stats, span, row_at, Search, lookup_start, lookup_step, lookup_byte, raster | Rasterizer owns active edges, events and coalesced spans |
-| ClipState (Unclipped, ScissorRect, Mask), ClipStack, new, current, save, restore, clip, apply | clip tag, saved words, save, restore, push_clip, clip | Stack retains saved masks until popped, new result owns spans |
+| ClipState (Unclipped, ScissorRect, Mask), ClipStack, new, current, save, restore, clip, apply | ClipFrame, save, restore, push_clip, clip | K selects a slot with a u64 cursor. The host lends the same Rc mask until pop |
 | BLUR_SAMPLES, blur_samples | BLUR_SAMPLES, blur_samples, box_pass | A status bit separates refusal from any u64 charge. Replay charges before rasterizing, blur owns temporary image |
 | SCRATCH, COPY_BUDGET, Budget, CompositeOp::reads_destination | SCRATCH, copy limits, budget, reads_destination, refusal | Copy planner charges regions and breaks, closes groups before conflicting draws |
 | EXGL_MAGIC, EXGL_MIN_VERSION, EXGL_MAX_VERSION, EXGL_FLAG_RTL, EXGL_DECO_UNDERLINE, EXGL_DECO_LINE_THROUGH | same constants | Immutable |
@@ -83,6 +83,15 @@ For a source archive without Git metadata also export `EXACT3_PIN`.
 Cargo uses its offline registry with locked dependencies. Python 3.9+,
 a C compiler, Node and the Wasm linker are used by the harness.
 
+For graphics tests use a working wgpu adapter. On Linux this run used
+Mesa lavapipe, the CPU Vulkan driver. For a preinstalled private Vulkan
+runtime, export its ICD manifest in `VK_DRIVER_FILES`, layer directory
+in `VK_LAYER_PATH` and library directory in `LD_LIBRARY_PATH`. Put
+`vulkaninfo` on PATH to capture the available devices in evidence.
+Use a writable private `XDG_RUNTIME_DIR`. The measured run used
+`RUST_TEST_THREADS=1`, `LP_NUM_THREADS=2` and disabled Mesa's shader
+cache. No driver is downloaded or selected by the harness.
+
 ```bash
 python3 oracle/build.py
 ./check.sh bench
@@ -107,6 +116,15 @@ outside the Cargo wrapper, pair an explicit overflow override with
 default profiles need no extra flags. The check compares both overrides
 and verifies that a flipped K return bit reaches the caller.
 
+Both compiler and documentation builds receive the same five K libraries.
+The integration gate compares stock and adapted exit status, complete
+test totals, failed test names and doctests. A matching stock failure is
+visible in both reports and earns no passing test credit. The call check
+traces all 119 sites in the adapter and perturbs each site's successful
+K answer separately. An unchanged caller result fails the check. The
+clip probe also tests shared ownership during nesting and compares
+restored output and process peaks at 2,000 and 8,000 saves.
+
 [Evidence](evidence.json) records commands, pins, counts, generated
 differentials and diagnostics. The [audit response](AUDIT-RESPONSE.md)
 maps the findings to tests. To rerun the independent mutation sample
@@ -116,22 +134,32 @@ the modified units. Each command tests a temporary copy. Keep the
 
 ```bash
 mkdir -p "$CARGO_TARGET_DIR/painter-mutations"
-for file in raster.lsrk cache.lsrk inbox.lsrk journal.lsrk; do
-    kmutate "$file" --root . --run "python3 oracle/mutations.py ${file%.lsrk}" \
+for file in gpu_blur.lsrk clip.lsrk positions.lsrk; do
+    kmutate "$file" --root . --jobs 2 --max 40 \
+        --fast "python3 oracle/fast.py ${file%.lsrk}" \
+        --run "python3 oracle/mutations.py ${file%.lsrk}" \
         --out "$CARGO_TARGET_DIR/painter-mutations/${file%.lsrk}.tsv"
 done
 ```
 
-The full check exits 1 on this Linux host after writing evidence. Six
-unmodified GPU tests cannot open a graphics adapter in either stock or
-adapted Rust. Metal examples and platform-only tests require macOS.
-All 427 geometry vectors now run with arenas in Wasm as well as native
-code. The Wasm runner reloads views after memory growth. The generated
-math comparison checks NaNs by class and distinguishes signed zeros.
-The harness disables Cargo release LTO so rustc can link the archives.
+[Mutation inputs](oracle/mutation-inputs.json) records SHA-256 digests
+of each file, the focused programs, the shared K, scripts, vectors and
+vendored files, and the result rows. `python3 oracle/sweep_hashes.py`
+checks those inputs and reconciles every survivor with its explanation.
+Only the three listed units were resampled in this round. The 28 retained
+records have their own original revisions and pins. Their historical
+programs can differ from today's joins. The check fingerprints both and
+gives no new sweep credit for a historical result.
+
+All 430 geometry cases run in Wasm and native code. The Wasm runner
+reloads views after memory growth. Raw math uses libm 0.2.16 as the
+reference, compares NaNs by class and distinguishes signed zeros.
+A separate public API check compares radius and all 36 weight words
+to the unmodified host Rust implementation on 200,000 inputs. The
+harness disables Cargo release LTO so rustc can link the archives.
 [Research notes](research.md) give the measurement limits.
 
-The adapter has 2,498 physical Rust and Python lines. The rest of the
-harness has 6,845 source lines in oracle and check.sh including the K
+The adapter has 2,545 physical Rust and Python lines. The rest of the
+harness has 7,310 source lines in oracle and check.sh including the K
 boundary cases, benchmark launcher and math reference. The harness,
 generated bindings, shared snapshots and vector data earn no port credit.

@@ -1,0 +1,225 @@
+use ash::vk;
+use exact_gpu_device::*;
+use std::collections::BTreeMap;
+use std::cell::{Cell,RefCell};
+use Command::*;
+thread_local!{
+    static LOG: RefCell<Vec<u64>>=RefCell::new(Vec::new());
+    static FAIL: Cell<u64>=Cell::new(0);
+}
+fn log(t:u64,a:u64,b:u64,c:u64){LOG.with_borrow_mut(|v|v.extend([t,a,b,c]))}
+fn turn(t:u64,a:u64,b:u64,c:u64)->Result<(),String>{
+    log(t,a,b,c);
+    if FAIL.get()==t{Err("provider".into())}else{Ok(())}
+}
+type Stage=vk::PipelineStageFlags2;
+type Access=vk::AccessFlags2;
+type Layout=vk::ImageLayout;
+struct Scope(Stage,Access);
+const TRANSFER_READ:Scope=Scope(Stage::ALL_TRANSFER,Access::TRANSFER_READ);
+const TRANSFER_WRITE:Scope=Scope(Stage::ALL_TRANSFER,Access::TRANSFER_WRITE);
+const SAMPLED:Scope=Scope(Stage::FRAGMENT_SHADER,Access::SHADER_SAMPLED_READ);
+const COLOR:Scope=Scope(Stage::COLOR_ATTACHMENT_OUTPUT,Access::COLOR_ATTACHMENT_WRITE);
+struct Hazards;
+struct Accesses<'a>(&'a Hazards);
+impl<'a> Accesses<'a>{
+    fn new(h:&'a Hazards)->Self{Self(h)}
+    fn flush(&self,_:&ffi::Encoder,_:&mut Counters){log(44,0,0,0)}
+    fn host_reads(&self,_:()){log(66,0,0,0)}
+    fn buffer(&self,i:u32,_:&u64,_:Scope,w:bool){log(40,i as u64,w as u64,0)}
+    fn initialize_transient_image(&self,i:u32,_:&Texture){log(51,i as u64,0,0)}
+    fn initialize_image(&self,i:u32,_:&Texture,_:Scope){log(52,i as u64,0,0)}
+    fn define(&self,_:&ffi::Encoder,_:&mut Counters,i:u32,_:&Texture,r:vk::ImageSubresourceRange){log(45,i as u64,r.base_mip_level as u64,r.level_count as u64)}
+    fn image(&self,i:u32,_:&Texture,_:vk::ImageSubresourceRange,l:Layout,_:Scope,w:bool){log(46,i as u64,l.as_raw() as u64,w as u64)}
+    fn swap_image(&self,i:u32,_:&present::Picture,l:Layout,_:Scope,w:bool){log(47,i as u64,l.as_raw() as u64,w as u64)}
+}
+struct Raw(u64);
+impl Raw{fn allocated(&self)->u64{self.0}fn raw(&self)->u64{self.0}}
+struct Texture{raw:Raw,desc:TextureDesc,levels:u32}
+include!("range.rs");
+struct Resources<'a>(&'a [Texture]);
+impl Resources<'_>{
+    fn texture(&self,i:u32)->&Texture{&self.0[i as usize]}
+    fn buffer(&self,i:u32)->&u64{const B:[u64;4]=[0,1,2,3];&B[i as usize]}
+}
+struct Counters;
+impl Counters{
+    fn upload_bytes(&mut self,n:u64){log(65,n,0,0)}
+    fn barrier_calls(&mut self,_:u64){}
+    fn buffer_copies(&mut self,_:u64){}
+}
+struct Belt;
+#[derive(Clone,Copy)]
+struct Span{offset:usize}
+enum Read{Texture{slice:Span,id:u64,size:Size,format:Format},Buffer{slice:Span,id:u64}}
+#[derive(Default)]
+struct Reads;
+impl Reads{fn push(&self,r:Read){match r{
+    Read::Texture{id,size,..}=>log(63,id,size.width as u64,size.height as u64),Read::Buffer{id,..}=>log(64,id,0,0)
+}}}
+#[derive(Default)]
+struct Transfers{reads:Reads,bytes:Vec<u8>}
+impl Transfers{
+    fn reserve(&mut self,_:&(),_:&mut Belt,n:usize,a:usize,_:&mut Counters)->Result<Span,String>{
+        turn(60,n as u64,a as u64,0)?;self.bytes.resize(n,0);Ok(Span{offset:96})
+    }
+    fn prepare(&self,_:Span,_:&ffi::Encoder,_:&mut Counters){log(62,0,0,0)}
+    fn write(&mut self,_:Span)->&mut [u8]{log(61,self.bytes.len() as u64,0,0);&mut self.bytes}
+    fn buffer(&self,_:Span)->u64{92}
+    fn read_chunks(&self){}
+}
+mod legacy{pub struct Passes<'a>(pub &'a ());}
+mod render{
+    use super::*;
+    pub fn pass(_:&ffi::Encoder,_:&mut Accesses,_:&Resources,d:&PassDesc,c:&[Command],_:&mut legacy::Passes,_:&mut Counters)->Result<usize,String>{
+        turn(12,d.pass as u64,0,0)?;Ok(c.iter().position(|v|matches!(v,EndRenderPass)).unwrap())
+    }
+}
+mod compute{
+    use super::*;
+    pub fn pass(_:&ffi::Encoder,_:&mut Accesses,_:&Resources,d:&ComputePassDesc,c:&[Command],_:&mut Counters)->Result<usize,String>{
+        turn(32,d.pass as u64,0,0)?;Ok(c.iter().position(|v|matches!(v,EndComputePass)).unwrap())
+    }
+}
+mod timestamps{
+    use super::*;
+    pub struct Submission;
+    impl Submission{
+        pub fn begin_pass(&mut self,_:&ffi::Encoder,i:u32)->Option<u32>{log(55,i as u64,0,0);Some(i)}
+        pub fn end_pass(&self,_:&ffi::Encoder,i:Option<u32>){log(56,i.unwrap() as u64,0,0)}
+    }
+}
+mod preflight{
+    use super::*;
+    pub struct Formats(pub bool);
+    impl Formats{pub fn optimal(&self,_:vk::Format)->vk::FormatFeatureFlags{if self.0{vk::FormatFeatureFlags::SAMPLED_IMAGE_FILTER_LINEAR}else{vk::FormatFeatureFlags::empty()}}}
+}
+mod present{
+    use super::*;
+    pub struct Picture{pub command:u32,pub extent:Size,pub format:Format,pub rotation:ffi::PresentRotation,pub image:u64,pub view:Option<u64>,pub readback:Option<(u64,Size,Format)>}
+}
+mod ffi{
+    use super::*;
+    pub type Error=String;
+    pub type Result<T>=std::result::Result<T,Error>;
+    #[derive(PartialEq,Clone,Copy)]
+    pub enum PresentRotation{Deg0,Deg90}
+    pub struct Encoder{pub cx:()}
+    impl Encoder{
+        pub fn zero_buffer(&self,b:&u64){log(50,*b,0,0)}
+        pub fn zero_image(&self,id:u64,r:vk::ImageSubresourceRange){log(54,id,r.level_count as u64,r.layer_count as u64)}
+        pub fn write_image(&self,_:u64,id:u64,r:vk::BufferImageCopy){log(11,id,r.image_subresource.mip_level as u64,r.image_subresource.base_array_layer as u64)}
+        pub fn read_image(&self,id:u64,_:u64,r:vk::BufferImageCopy){log(24,id,r.image_extent.width as u64,r.image_extent.height as u64)}
+        pub fn copy_image(&self,id:u64,dst:u64,r:vk::ImageCopy){log(30,id,dst,r.dst_offset.x as u64)}
+        pub fn copy_buffer(&self,id:&u64,_:u64,r:&[vk::BufferCopy]){log(38,*id,r[0].src_offset,r[0].size)}
+        pub fn blit_window(&self,id:u64,dst:u64,_:vk::ImageSubresourceLayers,_:Size){log(73,id,dst,0)}
+    }
+    pub struct PresentTransient;
+    pub struct PresentDrawer;
+    impl PresentDrawer{
+        pub fn new(_:&())->Result<Self>{turn(70,0,0,0)?;Ok(Self)}
+        pub fn draw(&self,_:&Encoder,id:u64,_:vk::Format,view:u64,_:vk::Format,_:Size,rotation:PresentRotation)->Result<PresentTransient>{
+            turn(72,id,view,rotation as u64)?;Ok(PresentTransient)
+        }
+    }
+    pub mod borrowed{
+        use super::*;
+        pub struct Target;
+        impl Target{pub fn draw(&self,_:&Encoder,_:&mut PresentDrawer,id:u64,_:vk::Format,h:&mut Vec<PresentTransient>)->Result<u64>{
+            turn(71,id,0,0)?;h.push(PresentTransient);Ok(1)
+        }}
+    }
+}
+include!("frame_body.rs");
+impl Recording<'_>{
+    fn zero_compressed_image(&mut self,_:&ffi::Encoder,t:&Texture,_:&mut Belt,_:&mut Counters)->Result<(),String>{turn(53,t.raw.raw(),0,0)}
+    fn write_run(&mut self,_:&ffi::Encoder,f:&Frame,i:usize,(id,_):(u32,&u64),_:&mut Belt,_:&mut Counters)->Result<usize,(u32,String)>{
+        turn(10,id as u64,0,0).map_err(|e|(i as u32,e))?;
+        Ok(f.commands[i..].iter().take_while(|c|matches!(c,WriteBuffer{buffer,..} if buffer.index==id)).count())
+    }
+}
+fn row(q:&mut Vec<u64>,a:&[u64]){let mut b=[0;12];b[..a.len()].copy_from_slice(a);q.extend(b);}
+fn h<T>(n:u32)->Handle<T>{Handle::new(n,1)}
+fn check(mode:u32,fail:u64){
+    use Format::*;
+    let size=Size{width:3,height:2};
+    let frame=super::scopes::clear(if mode==7{[0.,0.,1.,1.]}else{[1.,0.,0.,1.]});
+    let CreateTexture(_,desc)=&frame.commands[0] else{panic!()};
+    let textures:Vec<_>=[Rgba8Unorm,Astc4x4Unorm,Rgba16Float,R8Unorm].iter().enumerate().map(|(i,f)|{
+        let mut d=desc.clone();d.format=*f;
+        if i==3{d.usage=TextureUsage::TRANSIENT}
+        if i==2{d.layers=3}
+        Texture{raw:Raw(i as u64),desc:d,levels:i as u32+1}
+    }).collect();
+    let mut pictures=BTreeMap::new();
+    let mut q=vec![0;13];
+    q[4]=fail;q[5]=77;q[8]=(mode==1||mode==2) as u64;q[9]=(mode!=2) as u64;q[10]=(mode==3) as u64;q[12]=u32::MAX as u64;
+    let mut f=Frame{commands:vec![],bytes:vec![0;128]};
+    if mode==0||mode==7{
+        f=frame.clone();
+        row(&mut q,&[1,0,0,3,2,1,desc.usage.0 as u64]);row(&mut q,&[2]);row(&mut q,&[12]);row(&mut q,&[23]);row(&mut q,&[24,0,0,3,2,1,1]);
+    }else if mode<=2{
+        for i in [2,0]{
+            f.commands.push(Present{target:PresentTarget::SharedTexture(h(i))});
+            row(&mut q,&[25,i as u64,0,3,2,i as u64+1,1]);
+        }
+    }else if mode<=4{
+        f.commands.push(CreateBuffer(h(2),BufferDesc{size:256,usage:BufferUsage::COPY_DST}));row(&mut q,&[0,2]);
+        for i in 1..4{
+            let t=&textures[i];
+            f.commands.push(CreateMipTexture(h(i as u32),t.desc.clone(),t.levels));
+            row(&mut q,&[26,i as u64,t.desc.format as u64,3,2,t.levels as u64,t.desc.usage.0 as u64,t.desc.layers as u64]);
+        }
+        let bytes=ByteRange{offset:0,length:64};
+        for n in [2,1]{
+            f.commands.push(WriteBuffer{buffer:h(1),offset:0,bytes});row(&mut q,&[10,1,0,0,0,0,n]);
+        }
+        let r=Rect{x:0,y:0,width:2,height:2};
+        f.commands.push(WriteTexture(h(0),r.clone(),bytes,8,0));row(&mut q,&[11,0,0,2,2]);
+        f.commands.push(WriteTextureMip(h(1),r.clone(),bytes,16,2,1));row(&mut q,&[27,1,10,2,2,0,2,1]);
+        f.commands.push(CopyTexture{source:h(0),region:r,target:h(2),x:1,y:0});row(&mut q,&[30,0,0,0,0,0,2,1]);
+        f.commands.push(ReadBuffer{buffer:h(2),offset:1<<34,size:27,into:81});row(&mut q,&[38,2,0,27,0,0,81,1<<34]);
+        f.commands.push(ReadTexture{texture:h(2),into:88});row(&mut q,&[24,2,6,3,2,0,88]);
+        f.commands.push(BeginComputePass(ComputePassDesc{reads:vec![],writes:vec![],pass:5}));row(&mut q,&[32,5,0,0,0,0,1]);
+        f.commands.push(DispatchWorkgroups(1,2,3));row(&mut q,&[35]);
+        f.commands.push(EndComputePass);row(&mut q,&[37]);
+        f.commands.extend_from_slice(&frame.commands[2..4]);row(&mut q,&[12]);row(&mut q,&[23]);
+    }else{
+        for i in [7u32,3,4,0,9,2]{
+            let picture=present::Picture{command:f.commands.len() as u32,extent:Size{width:if i==3{4}else{3},height:if i==4{6}else{2}},
+                format:if i==0{Bgra8Unorm}else{Rgba8Unorm},rotation:if i==7{ffi::PresentRotation::Deg90}else{ffi::PresentRotation::Deg0},
+                image:100+i as u64,view:(mode!=6).then_some(4096+i as u64),readback:(i==7).then_some((89,size,Rgba8Unorm))};
+            if i!=9{pictures.insert(i,picture);}
+            f.commands.push(Present{target:PresentTarget::Surface{surface:SurfaceId(i),texture:h(0)}});
+        }
+        q[11]=pictures.len() as u64;
+        for (&s,p) in &pictures{row(&mut q,&[s as u64,p.command as u64,p.extent.width as u64,p.extent.height as u64,p.format as u64,p.rotation as u64,
+            p.view.unwrap_or(0),p.readback.is_some() as u64,89,3,2,p.image]);}
+        for c in &f.commands{let Present{target:PresentTarget::Surface{surface,..}}=c else{panic!()};row(&mut q,&[25,0,0,3,2,1,0,surface.0 as u64]);}
+    }
+    q[0]=q.len() as u64;
+    LOG.take();FAIL.set(fail);
+    let mut rec=Recording::new(&Hazards,&pictures);
+    let formats=preflight::Formats(q[9]!=0);
+    let mut drawer=None;
+    let mut ts=timestamps::Submission;
+    let result=rec.run(&ffi::Encoder{cx:()},&f,&Resources(&textures),&mut Belt,&mut legacy::Passes(&()),&mut drawer,
+        (q[8]!=0).then_some((ffi::borrowed::Target,&formats)),(q[10]!=0).then_some(&mut ts),&mut Counters);
+    let trace=LOG.take();
+    let mut expected=q.clone();
+    expected[1]=(trace.len()/4) as u64;
+    expected[6]=drawer.is_some() as u64;expected[7]=rec.present_held.len() as u64;expected[8]=0;
+    if let Err((at,e))=&result{
+        expected[2]=*at as u64;expected[3]=if e.starts_with("Vulkan present"){1}else if e.starts_with("borrowed presentation"){2}else{assert_eq!(e,"provider");77};
+    }
+    expected.extend(trace);
+    q.resize(expected.len(),0);
+    compare!(gv_commands_frame,q,expected,if result.is_err(){2}else{0});
+}
+#[test]
+fn recording(){
+    for mode in 0..=7{check(mode,0)}
+    for (mode,ops) in [(0,&[12,60][..]),(1,&[70,71]),(3,&[53,10,60,32,12]),(5,&[70,72,60])]{
+        for &op in ops{check(mode,op)}
+    }
+}

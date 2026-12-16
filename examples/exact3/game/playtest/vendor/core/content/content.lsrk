@@ -261,6 +261,40 @@ pub fn gc_content_make_blob(edit bytes: Slice[u8], count: u32, value: u8, edit w
 	r.code=0
 	return r
 
+// Canonical storage for an open codec is an opaque byte value. Seal its
+// digest while the detached root is live. Only the game knows how to
+// convert the typed resource at this boundary.
+@export_abi
+pub fn gc_content_owned_digest(kind: u64, value: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var pool=gc_payload_pool(value.len)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var root=gc_payload_empty(kind)
+	if not gc_payload_put(edit pool:, edit cells:, edit bytes:, edit root:, value:): return gc_content_hash(value)
+	let cell=gc_payload_find(edit cells:, root:)
+	let digest=gc_content_hash(bytes.as_slice().tail(cell.start).take(cell.size))
+	return digest
+
+// Closed Blob storage is the byte vector without its length prefix.
+// The digest covers the canonical bytes and is separate from the root.
+fn gc_content_seal_blob(origin: GcArgumentState, value: u8, edit bytes: Slice[u8], edit work: GcContentWork) -> GcContentValue:
+	facets fuel
+	let count=as_u32(origin.setup.value)
+	return gc_content_make_blob(edit bytes:, count:, value:, edit work:)
+
+@export_abi
+pub fn gc_content_blob_history(kind: u64, setup, current: u32, value: u8, edit bytes: Slice[u8]) -> GcContentValue:
+	facets fuel
+	let origin=gc_content_capture_args(setup:, current:)
+	var work=gc_content_empty_work()
+	if origin.limit==0: return GcContentValue(id: kind, digest: 0, actual: 0, code: 8, first: 0, count: 0, slot: 0)
+	var result=gc_content_seal_blob(origin:, value:, edit bytes:, edit work:)
+	result.id=kind
+	if result.code!=0: return result
+	if not gc_content_hold_blob(kind:, edit data: bytes.tail_mut(4).take_mut(result.count-4)): result.code=8
+	return result
+
 record GcContentSession:
 	active: u32
 	pending: u32
@@ -427,7 +461,8 @@ fn gc_content_initialise(edit session: GcContentSession, edit table: Slice[u64],
 			r=gc_content_resolve_edit(plan:, rows:, storage:, request:, edit work:, edit temporary:)
 		else:
 			let first=session.sealed
-			r=gc_content_make_blob(edit bytes: computed.tail_mut(first), count: arg_count, value: as_u8(plan[p+5]), edit work:)
+			let origin=gc_args_new(value: as_u64(arg_count), paused: false, limit: 0)
+			r=gc_content_seal_blob(origin:, value: as_u8(plan[p+5]), edit bytes: computed.tail_mut(first), edit work:)
 			r.id=plan[p]
 			r.slot=as_u32(plan[p+1])
 			r.first=first

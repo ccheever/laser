@@ -11,16 +11,22 @@ tests=raw[len(lib):]
 cases='\n'.join(fixtures.cases((group/'oracle/messages.txt').read_text(),(group/'oracle/private.txt').read_text()))
 extra=(group/'oracle/fixtures.lsrk').read_text()+'\n'+cases+'\n'
 modules={
-    'codec':'codec', 'dispatch':'dispatch', 'scalar':'scalar', 'lifecycle':'lifecycle', 'declaration':'declaration',
+    'link':'link', 'projection':'projection', 'codec':'codec', 'dispatch':'dispatch', 'scalar':'scalar', 'lifecycle':'lifecycle', 'declaration':'declaration',
     'restarts':'observer summary', 'name_work':'names', 'limit':'limit', 'tracks':'track',
     'decisions':'ordinal', 'log_window':'serial', 'directory':'names', 'spare_index':'spare',
     'rows':'hints proof abort retirement', 'transaction':'hints proof abort retirement',
     'proof':'proof abort retirement', 'publish':'projection',
 }
 def join(file):
+    if file=='projection':
+        import link
+        return link.dependencies()+(group/'link.lsrk').read_text()+'\n'+(group/'oracle/edges_projection.lsrk').read_text()
+    if file=='link':
+        import link
+        return link.dependencies()+(group/'oracle/edges_link.lsrk').read_text()
     if file=='codec':
         import scalar
-        return scalar.codec()+(group/'oracle/edges_codec.lsrk').read_text()
+        return scalar.codec(isolated=True)+(group/'oracle/edges_codec.lsrk').read_text()
     if file=='dispatch':
         import scalar
         return scalar.providers()+scalar.dispatch()+(group/'oracle/edges_dispatch.lsrk').read_text()

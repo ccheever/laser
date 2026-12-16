@@ -56,7 +56,7 @@ impl PathBuf{
         reply(false,0,&[link as u8]);link
     }
     fn is_dir(&self)->bool{
-        let dir=(self.0.ends_with("modules/apple")&&case()!=10)||["nested","Frameworks","apple","launch"].iter().any(|s|self.0.ends_with(s));
+        let dir=if self.0.ends_with("modules/apple"){case()!=10}else{["nested","Frameworks","Framework","FrameworksX","frameworks","sub","apple","launch"].iter().any(|s|self.0.ends_with(s))};
         let kind=if dir{1}else if self.is_file(){2}else{0};
         reply(false,0,&[kind]);dir
     }
@@ -83,7 +83,12 @@ mod fs {
         };
         if dir.0.ends_with("modules/apple"){
             if c==3||matches!(c,6..=9){add(dir.join("alias"));}
-            if c>12{
+            if c==15 || c==16 {
+                // On case-insensitive volumes a.swift and d.swift live in the
+                // same skipped directory. A case-sensitive tree has both names.
+                for leaf in ["Frameworks","FrameworksX","Framework","sub"] {add(dir.join(leaf));}
+                if c==16 {add(dir.join("frameworks"));}
+            } else if c>12{
                 let k=TRACE.with(|t|t.borrow().seed);
                 for leaf in ["Z.swift",".a.swift","Frameworks","pipe.swift","a.txt","nested","a+1.swift","apple","n.SWIFT","空.swift","apple.swift"].iter().take(k%12){
                     add(dir.join(leaf));
@@ -93,6 +98,13 @@ mod fs {
                 name.extend(if k&1==0{b".swift"}else{b".SWIFT"});
                 add(dir.join(std::ffi::OsString::from_vec(name)));
             }
+        } else if c==15 || c==16 {
+            if dir.0.ends_with("sub"){add(dir.join("Frameworks"));}
+            else if dir.0.ends_with("sub/Frameworks"){add(dir.join("e.swift"));}
+            else if dir.0.ends_with("FrameworksX"){add(dir.join("b.swift"));}
+            else if dir.0.ends_with("Framework"){add(dir.join("c.swift"));}
+            else if dir.0.ends_with("frameworks"){add(dir.join("d.swift"));}
+            else {add(dir.join("a.swift")); if c==15 {add(dir.join("d.swift"));}}
         } else if dir.0.ends_with("nested"){
             add(dir.join("view.swift"));
             add(dir.join("Frameworks"));

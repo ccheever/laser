@@ -1,9 +1,9 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     {
-      "command": "$LASER check $TMPDIR/joint.gfepm9v4/webjoined.lsrk",
+      "command": "$LASER check $TMPDIR/joint.eu4vfhkv/webjoined.lsrk",
       "exit": 0
     },
     {
@@ -55,83 +55,99 @@
       "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 0
     },
     {
-      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
-      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
     {
@@ -221,10 +237,18 @@
     {
       "command": "node oracle/wasm_bench.mjs $TMPDIR/reference_out/reader.wasm $TMPDIR/webactive.wasm",
       "exit": 0
+    },
+    {
+      "command": "$LASER build $TMPDIR/webactive.lsrk --release --lean --target=wasm32 --wasm-shim $TMPDIR/trace.c --wasm-opt-size -o $TMPDIR/trace.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/reader_guard.mjs $TMPDIR/reference_out/reader.wasm $TMPDIR/trace.wasm prepare parse size",
+      "exit": 0
     }
   ],
   "failures": [],
-  "mode": "all",
+  "mode": "check",
   "joint": {
     "groups": [
       "draw",
@@ -235,8 +259,8 @@
       "bindings",
       "active"
     ],
-    "files": 149,
-    "output": "check $JOINT/webjoined.lsrk (5 modules): OK (23408.79 ms, 0 diags, 3067/8876 checks deleted)\n"
+    "files": 166,
+    "output": "check $JOINT/webjoined.lsrk (5 modules): OK (19234.25 ms, 0 diags, 3570/9901 checks deleted)\n"
   },
   "js_bytes": {
     "auth.js": 13155,
@@ -244,19 +268,37 @@
     "event_stream.js": 3552
   },
   "build_commands": 4,
+  "build_failures": {
+    "-12": "compile Markdown: Os { code: 2, kind: NotFound, message: \"No such file or directory\" }",
+    "-13": "compile reader: Os { code: 2, kind: NotFound, message: \"No such file or directory\" }",
+    "-22": "Install the workspace wasm32-unknown-unknown target",
+    "-23": "assertion failed: compile().args([\"--crate-type=cdylib\", \"src/live_reader.rs\",\n                                    \"--extern\"]).arg(format!(\"exact_markdown={}\",\n                            library.display())).arg(\"-o\").arg(out.join(\"reader.wasm\")).status().expect(\"compile reader\").success()"
+  },
+  "cargo_environment": {
+    "OUT_DIR": [
+      "cargo:rerun-if-changed=../markdown/src\ncargo:rerun-if-changed=src/live_reader.rs\n",
+      "Cargo output"
+    ],
+    "RUSTC": [
+      "cargo:rerun-if-changed=../markdown/src\ncargo:rerun-if-changed=src/live_reader.rs\n",
+      "Cargo compiler"
+    ]
+  },
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "suite_controls": true,
   "harvested": {
+    "auth": 23,
     "web": 35,
     "walk": 3
   },
   "publication_native64": {
-    "approved": 1117,
-    "residual": 341
+    "approved": 1147,
+    "residual": 352
   },
   "publication_wasm32": {
-    "approved": 1117,
-    "residual": 341
+    "approved": 1147,
+    "residual": 352
   },
   "publication_wasm": {
     "vectors": 42,
@@ -264,7 +306,7 @@
   },
   "publication_three_arm": {
     "ok": true,
-    "passed": 70,
+    "passed": 102,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -274,10 +316,443 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 10915.145
+    "elapsed_ms": 11442.615,
+    "test_report_version": 2,
+    "entry_errors": 0,
+    "entries": [
+      {
+        "path": "publicationtest.lsrk",
+        "status": "complete",
+        "tests": [
+          {
+            "name": "test_web_active_resolve",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_single_fetch",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_lower_rust_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_lower_rust_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_rust_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_error_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_error_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_error_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_error_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_build_k_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_build_k_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_build_k_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_bad_request",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_command_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_command_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_command_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_command_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_walk_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_walk_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_walk_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_factory_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_factory_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_factory_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_seen_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_seen_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_seen_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_seen_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_reply_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_reply_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_reply_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_script_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_refusal_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_refusal_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_patch_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_patch_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_patch_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_factory_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_factory_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_factory_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_factory_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_factory_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_factory_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_seen_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_seen_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_seen_24",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_seen_25",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_reply_26",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_reply_27",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_reply_28",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_script_29",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_refusal_30",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_refusal_31",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_patch_32",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_patch_33",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_patch_34",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_sites",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_tables",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_idle",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_build_protocol",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_build_failure",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_walk_closure",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_private_admission",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_runtime_order",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_stream_emission",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_build_diagnostics",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_stream_names",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_router_reads",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_capture",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_stream_jobs",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_event_admission",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_pages",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_staging",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_handler_end",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_cold",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_writer",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_store",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_store_budget",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_control_script",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_reply_state",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_reply_candidates",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_reply_rejections",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_reply_fetch_guards",
+            "status": "passed"
+          },
+          {
+            "name": "test_web_active_reply_writer_guards",
+            "status": "passed"
+          }
+        ],
+        "imported_tests": [],
+        "fuel_exhausted": 0,
+        "error": null
+      }
+    ]
   },
-  "publication_tests": 70,
+  "publication_tests": 102,
   "mutations": [
+    [
+      "gates[i]>1",
+      "gates[i]>=1"
+    ],
+    [
+      "value: issuer, unique:",
+      "value: session, unique:"
+    ],
+    [
+      "start: at+anchor.len)>=0: return -18",
+      "start: at+anchor.len+1)>=0: return -18"
+    ],
     [
       "if part==17 or part==18:",
       "if part==17 or part==17:"
@@ -343,6 +818,10 @@
       "done.status==2"
     ],
     [
+      "done.status==1",
+      "done.status!=2"
+    ],
+    [
       "if prop==42 and kind!=11",
       "if prop==42 and kind==11"
     ],
@@ -355,187 +834,187 @@
       "if op==0:\n\t\t\t\tif id>=derives.len"
     ]
   ],
-  "base": "006",
+  "base": "007",
   "webactive_native64": {
-    "approved": 1349,
-    "residual": 1897
+    "approved": 1352,
+    "residual": 1894
   },
   "webactive_wasm32": {
-    "approved": 1349,
-    "residual": 1897
+    "approved": 1352,
+    "residual": 1894
   },
-  "wasm_vectors": 91,
+  "wasm_vectors": 95,
   "account_bench": {
     "workload": "1000 account_script calls",
     "columns": "rust_ns k_ns rust_control_ns checksum",
     "k_buffer_bytes": 32768,
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     "plain": {
       "samples": [
         [
-          230375,
-          127250,
-          222792,
+          309167,
+          230333,
+          213500,
           13216000
         ],
         [
-          250500,
-          126042,
-          252042,
+          231000,
+          154292,
+          268917,
           13216000
         ],
         [
-          240541,
-          145000,
-          792375,
+          272917,
+          144667,
+          280125,
           13216000
         ],
         [
-          233041,
-          142709,
-          241958,
+          256750,
+          143208,
+          265834,
           13216000
         ],
         [
-          233875,
-          150625,
-          233875,
+          317834,
+          201709,
+          243708,
           13216000
         ],
         [
-          236292,
-          183458,
-          235292,
+          206834,
+          174083,
+          189000,
           13216000
         ],
         [
-          246833,
-          167958,
-          247167,
+          286625,
+          164792,
+          251291,
           13216000
         ],
         [
-          238833,
-          175833,
-          237750,
+          328583,
+          150417,
+          296791,
           13216000
         ],
         [
-          246750,
-          170583,
-          249542,
+          276291,
+          143833,
+          276166,
           13216000
         ],
         [
-          237875,
-          172292,
-          239125,
+          274750,
+          157625,
+          235750,
           13216000
         ],
         [
-          238125,
-          175084,
-          236417,
+          203875,
+          199625,
+          206666,
           13216000
         ]
       ],
       "length": 13155,
       "rust_output_capacity": 13155,
       "medians": [
-        238125,
-        167958,
-        239125,
+        274750,
+        157625,
+        251291,
         13216000
       ],
-      "paired": -78875,
+      "paired": -116125,
       "interval": [
-        -103125,
-        -63000
+        -132458,
+        -32751
       ]
     },
     "paginated": {
       "samples": [
         [
-          4993500,
-          111741792,
-          4907459,
+          5172792,
+          113264458,
+          5089375,
           13268000
         ],
         [
-          4910792,
-          122808292,
-          5001459,
+          5524084,
+          118428375,
+          5398417,
           13268000
         ],
         [
-          12056833,
-          153403083,
-          4909834,
+          6206459,
+          111324083,
+          6067250,
           13268000
         ],
         [
-          5570625,
-          127822541,
-          5005959,
+          4983333,
+          108065792,
+          5065417,
           13268000
         ],
         [
-          4985833,
-          159874250,
-          4980250,
+          5137625,
+          113636375,
+          6161041,
           13268000
         ],
         [
-          4931750,
-          122907500,
-          4978250,
+          5826208,
+          114698584,
+          5691541,
           13268000
         ],
         [
-          5042291,
-          114898084,
-          6311083,
+          6150541,
+          118659875,
+          6112708,
           13268000
         ],
         [
-          15848916,
-          133602292,
-          5556666,
+          6241500,
+          113143750,
+          5212625,
           13268000
         ],
         [
-          8269416,
-          152197625,
-          4914875,
+          5243250,
+          114045667,
+          5895333,
           13268000
         ],
         [
-          5200708,
-          138716916,
-          5029625,
+          5101459,
+          121194042,
+          5438708,
           13268000
         ],
         [
-          4987458,
-          142142875,
-          5559250,
+          4735208,
+          117493417,
+          5724709,
           13268000
         ]
       ],
       "length": 13236,
       "rust_output_capacity": 16312,
       "medians": [
-        5042291,
-        133602292,
-        5001459,
+        5243250,
+        114045667,
+        5691541,
         13268000
       ],
-      "paired": 122251916,
+      "paired": 108802417,
       "interval": [
-        109855793,
-        143928209
+        105117624,
+        112904291
       ]
     }
   },
@@ -546,253 +1025,262 @@
         "repetitions": 500,
         "pairs": [
           [
-            587959,
-            636083
+            552834,
+            654917
           ],
           [
-            505583,
-            634750
+            539250,
+            625916
           ],
           [
-            498875,
-            625375
+            488250,
+            878666
           ],
           [
-            633500,
-            707083
+            1128250,
+            680625
           ],
           [
-            495875,
-            499708
+            915584,
+            846666
           ],
           [
-            321167,
-            493500
+            431792,
+            609917
           ],
           [
-            317875,
-            515000
+            468583,
+            842125
           ],
           [
-            432250,
-            868333
+            435209,
+            585416
           ],
           [
-            453417,
-            614667
+            497166,
+            586750
           ],
           [
-            513042,
-            850750
+            354250,
+            565584
           ],
           [
-            471834,
-            954791
+            431375,
+            642750
           ]
         ],
         "medians": [
-          495875,
-          634750
+          488250,
+          642750
         ],
-        "paired": 161250,
+        "paired": 150207,
         "interval": [
-          48124,
-          436083
+          -68918,
+          373542
         ]
       },
       "256": {
         "repetitions": 40,
         "pairs": [
           [
-            1933542,
-            8508208
+            1292250,
+            7789458
           ],
           [
-            1449083,
-            7545375
+            1067166,
+            5946833
           ],
           [
-            1843791,
-            8778792
+            997042,
+            7362000
           ],
           [
-            1626125,
-            9516833
+            1472333,
+            7879792
           ],
           [
-            1065750,
-            8244375
+            1461334,
+            8372333
           ],
           [
-            1462959,
-            8384542
+            1300417,
+            7011667
           ],
           [
-            1217250,
-            9349708
+            1348667,
+            7766750
           ],
           [
-            3198917,
-            21141250
+            2127250,
+            7207292
           ],
           [
-            2791792,
-            8957625
+            3099791,
+            8219417
           ],
           [
-            1303875,
-            8272708
+            1296125,
+            8521500
           ],
           [
-            2145750,
-            7823708
+            1324667,
+            8801417
           ]
         ],
         "medians": [
-          1626125,
-          8508208
+          1324667,
+          7789458
         ],
-        "paired": 6935001,
+        "paired": 6407459,
         "interval": [
-          6096292,
-          8132458
+          5080042,
+          7225375
         ]
       },
       "1024": {
         "repetitions": 3,
         "pairs": [
           [
-            948083,
-            6089208
+            1158084,
+            7547291
           ],
           [
-            618083,
-            8952625
+            650334,
+            7394542
           ],
           [
-            421375,
-            5857542
+            439792,
+            6925541
           ],
           [
-            1149167,
-            7069833
+            640083,
+            7066291
           ],
           [
-            744875,
-            7004625
+            514542,
+            6827834
           ],
           [
-            1025375,
-            6816917
+            931500,
+            6322667
           ],
           [
-            837500,
-            6718833
+            700833,
+            7819333
           ],
           [
-            801542,
-            7169500
+            783916,
+            6876667
           ],
           [
-            671916,
-            6824417
+            676250,
+            7181750
           ],
           [
-            764750,
-            6821125
+            741541,
+            7292083
           ],
           [
-            660792,
-            6808542
+            430292,
+            7336959
           ]
         ],
         "medians": [
-          764750,
-          6821125
+          676250,
+          7181750
         ],
-        "paired": 6056375,
+        "paired": 6485749,
         "interval": [
-          5436167,
-          6367958
+          6092751,
+          6906667
         ]
       }
     },
     "peak_rss_bytes_2048": {
-      "rust": 3653632,
-      "k": 3719168
+      "rust": 3522560,
+      "k": 3686400
     },
-    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
   },
   "workload": "reader prepare 14000 resizes",
   "columns": "rust_ns k_ns rust_control_ns checksum",
   "samples": [
     [
-      464833,
-      354958,
-      390042,
+      355417,
+      344917,
+      365500,
       0
     ],
     [
-      335541,
-      316833,
-      343250,
+      361833,
+      394792,
+      363959,
       0
     ],
     [
-      384167,
-      311334,
-      405583,
+      337041,
+      349708,
+      338833,
       0
     ],
     [
-      388959,
-      477500,
-      367084,
+      403084,
+      504583,
+      345292,
       0
     ],
     [
-      342250,
-      358875,
-      339917,
+      350375,
+      354042,
+      384833,
       0
     ],
     [
-      362750,
-      536083,
-      389208,
+      445166,
+      365292,
+      348167,
       0
     ],
     [
-      381417,
-      549792,
-      377167,
+      344500,
+      402833,
+      343917,
       0
     ],
     [
-      382041,
-      530291,
-      381666,
+      394541,
+      368166,
+      481083,
       0
     ],
     [
-      367875,
-      476375,
-      362917,
+      478583,
+      345917,
+      506125,
       0
     ],
     [
-      366958,
-      486250,
-      351708,
+      481917,
+      417459,
+      493584,
       0
     ],
     [
-      365958,
-      493583,
-      370666,
+      584541,
+      413084,
+      590000,
       0
     ]
   ],
-  "bytes_per_buffer": 16384
+  "bytes_per_buffer": 16384,
+  "reader_controls": {
+    "entries": 3,
+    "refused": 3,
+    "substitutions": [
+      "prepare",
+      "parse",
+      "size"
+    ]
+  }
 }

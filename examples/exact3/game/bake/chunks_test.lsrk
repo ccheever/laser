@@ -1,0 +1,14 @@
+pub fn test_chunked_fields() -> bool:
+	if gb_chunked(4096) or not gb_chunked(4097) or not gb_chunked(4294967296): return false
+	var d:FixedArray[u8,8]=fixed_new()
+	let p=b"a\0xyz"
+	if gb_chunk(pattern:p,field:b"\0Q",first:true,last:true,edit dst:d.as_mut_slice())!=6: return false
+	if not d.as_slice().eq_at(0,b"a\0Qxyz"): return false
+	if gb_chunk(pattern:p,field:b"Q",first:false,last:false,edit dst:d.as_mut_slice())!=1 or d[0]!=81: return false
+	if gb_chunk(pattern:p,field:b"Q",first:true,last:false,edit dst:d.as_mut_slice())!=2 or not d.as_slice().eq_at(0,b"aQ"): return false
+	if gb_chunk(pattern:p,field:b"Q",first:false,last:true,edit dst:d.as_mut_slice())!=4 or not d.as_slice().eq_at(0,b"Qxyz"): return false
+	if gb_chunk(pattern:p,field:b"1234",first:true,last:true,edit dst:d.as_mut_slice())!=8: return false
+	if gb_chunk(pattern:p,field:b"12345",first:true,last:true,edit dst:d.as_mut_slice())!=GM_NONE: return false
+	if gb_chunk(pattern:b"xxx",field:b"",first:true,last:true,edit dst:d.as_mut_slice())!=GM_NONE: return false
+	if gb_chunk(pattern:b"\0",field:b"",first:true,last:true,edit dst:d.as_mut_slice())!=0: return false
+	return gb_chunk(pattern:b"x\0",field:b"",first:true,last:true,edit dst:d.as_mut_slice())==1

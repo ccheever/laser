@@ -560,45 +560,45 @@ parse.lsrk	170	1	!=	==	refused	if pt_byte(s:,p: c.pos)!=34: return 5
 parse.lsrk	173	1	!=	==	refused	if err!=0: return err
 parse.lsrk	183	1	status!=0	false	refused	if status!=0:
 queue.lsrk	11	1	>=	>	refused	requires state.len>=4
-queue.lsrk	13	1	n==0	false	refused	if n==0: n=4
 queue.lsrk	13	1	n==0	true	refused	if n==0: n=4
+queue.lsrk	13	1	n==0	false	refused	if n==0: n=4
 queue.lsrk	13	1	==	!=	refused	if n==0: n=4
-queue.lsrk	14	1	as_u64(n)+as_u64(name.len)+12>as_u64(storage.len)	false	refused	if as_u64(n)+as_u64(name.len)+12>as_u64(storage.len): return -1
-queue.lsrk	14	1	as_u64(n)+as_u64(name.len)+12>as_u64(storage.len)	true	refused	if as_u64(n)+as_u64(name.len)+12>as_u64(storage.len): return -1
 queue.lsrk	14	1	>	>=	refused	if as_u64(n)+as_u64(name.len)+12>as_u64(storage.len): return -1
-queue.lsrk	14	2	-	+	refused	if as_u64(n)+as_u64(name.len)+12>as_u64(storage.len): return -1
-queue.lsrk	14	2	+	-	refused	if as_u64(n)+as_u64(name.len)+12>as_u64(storage.len): return -1
+queue.lsrk	14	1	as_u64(n)+as_u64(name.len)+12>as_u64(storage.len)	true	refused	if as_u64(n)+as_u64(name.len)+12>as_u64(storage.len): return -1
 queue.lsrk	16	1	used!=0	true	refused	if used!=0: head=storage.read_u32_le(0)
-queue.lsrk	16	1	used!=0	false	refused	if used!=0: head=storage.read_u32_le(0)
-queue.lsrk	16	1	!=	==	refused	if used!=0: head=storage.read_u32_le(0)
 queue.lsrk	17	1	state[2]==as_u64(PT_MAX_EVENTS_RETAINED)	false	refused	if state[2]==as_u64(PT_MAX_EVENTS_RETAINED):
 queue.lsrk	17	1	==	!=	refused	if state[2]==as_u64(PT_MAX_EVENTS_RETAINED):
-queue.lsrk	17	1	state[2]==as_u64(PT_MAX_EVENTS_RETAINED)	true	refused	if state[2]==as_u64(PT_MAX_EVENTS_RETAINED):
-queue.lsrk	18	2	+	-	refused	head=head+12+storage.read_u32_le(head)
-queue.lsrk	18	2	+	-	refused	head=head+12+storage.read_u32_le(head)
 queue.lsrk	19	1	>=	>	refused	if head-4>=n-head:
-queue.lsrk	19	1	head-4>=n-head	false	refused	if head-4>=n-head:
 queue.lsrk	19	1	head-4>=n-head	true	refused	if head-4>=n-head:
-queue.lsrk	19	2	-	+	refused	if head-4>=n-head:
-queue.lsrk	19	2	-	+	refused	if head-4>=n-head:
-queue.lsrk	20	2	-	+	refused	storage.copy(4,head,n-head)
-queue.lsrk	21	2	+	-	refused	n=4+(n-head)
-queue.lsrk	21	2	-	+	refused	n=4+(n-head)
-queue.lsrk	25	2	+	-	refused	let _=pt_retain(tick:,data: name,edit dst: storage.tail_mut(n+4))
-queue.lsrk	27	2	+	-	refused	return as_i64(n+12+name.len)
-queue.lsrk	27	2	+	-	refused	return as_i64(n+12+name.len)
-queue.lsrk	33	1	>=	>	refused	requires state.len>=4
-queue.lsrk	34	1	state[2]>as_u64(rows.len)	true	refused	if state[2]>as_u64(rows.len): return -1
-queue.lsrk	34	1	state[2]>as_u64(rows.len)	false	refused	if state[2]>as_u64(rows.len): return -1
+queue.lsrk	19	1	head-4>=n-head	false	refused	if head-4>=n-head:
 queue.lsrk	34	1	>	>=	refused	if state[2]>as_u64(rows.len): return -1
-queue.lsrk	34	2	-	+	refused	if state[2]>as_u64(rows.len): return -1
+queue.lsrk	34	1	state[2]>as_u64(rows.len)	true	refused	if state[2]>as_u64(rows.len): return -1
 queue.lsrk	37	1	n!=0	false	refused	if n!=0: p=s.read_u32_le(0)
 queue.lsrk	37	1	n!=0	true	refused	if n!=0: p=s.read_u32_le(0)
-queue.lsrk	37	1	!=	==	refused	if n!=0: p=s.read_u32_le(0)
 queue.lsrk	38	1	<	<=	refused	for i in 0..<n:
-queue.lsrk	39	2	+	-	refused	let next=p+12+s.read_u32_le(p)
-queue.lsrk	39	2	+	-	refused	let next=p+12+s.read_u32_le(p)
-queue.lsrk	40	2	+	-	refused	rows[i]=PtEvent(tick: s.read_u64_le(p+4),start: p+12,end: next)
+queue.lsrk	42	1	==	!=	refused	if next!=p+12 and s[p+12]==255: external=slot+1
+queue.lsrk	42	1	!=	==	refused	if next!=p+12 and s[p+12]==255: external=slot+1
+queue.lsrk	42	1	and	or	refused	if next!=p+12 and s[p+12]==255: external=slot+1
+queue.lsrk	42	1	next!=p+12 and s[p+12]==255	true	refused	if next!=p+12 and s[p+12]==255: external=slot+1
+queue.lsrk	42	1	next!=p+12 and s[p+12]==255	false	refused	if next!=p+12 and s[p+12]==255: external=slot+1
+queue.lsrk	52	1	<	<=	refused	for i in 0..<nodes.len:
+queue.lsrk	53	1	==	!=	refused	if p==nodes.len: break
+queue.lsrk	53	1	p==nodes.len	false	refused	if p==nodes.len: break
+queue.lsrk	55	1	==	!=	refused	if nodes[p]==1 and n==name.len:
+queue.lsrk	55	1	and	or	refused	if nodes[p]==1 and n==name.len:
+queue.lsrk	55	1	nodes[p]==1 and n==name.len	true	refused	if nodes[p]==1 and n==name.len:
+queue.lsrk	55	1	nodes[p]==1 and n==name.len	false	refused	if nodes[p]==1 and n==name.len:
+queue.lsrk	57	1	pt_equal(a: key.take(n),b: name)	true	refused	if pt_equal(a: key.take(n),b: name):
+queue.lsrk	57	1	pt_equal(a: key.take(n),b: name)	false	refused	if pt_equal(a: key.take(n),b: name):
+queue.lsrk	58	1	pt_lookup(s: hits.take(used),key: name)!=0	true	refused	if pt_lookup(s: hits.take(used),key: name)!=0: return used
+queue.lsrk	58	1	!=	==	refused	if pt_lookup(s: hits.take(used),key: name)!=0: return used
+queue.lsrk	73	1	>	>=	refused	return size>65536
+queue.lsrk	80	1	>=	>	refused	requires state.len>=4
+queue.lsrk	81	1	>=	>	refused	requires hits.len>=nodes.len
+queue.lsrk	85	1	pt_external_name(size)	true	refused	if pt_external_name(size):
+queue.lsrk	85	1	pt_external_name(size)	false	refused	if pt_external_name(size):
+queue.lsrk	91	1	written>=0 and size==as_u64(name.len)	false	refused	if written>=0 and size==as_u64(name.len):
+queue.lsrk	91	1	written>=0 and size==as_u64(name.len)	true	refused	if written>=0 and size==as_u64(name.len):
 render.lsrk	9	1	bits!=raw	true	refused	if bits!=raw:
 render.lsrk	33	1	<	<=	refused	for i in 0..<wide:
 render.lsrk	68	1	not w.ok or n>=dst.len	false	refused	if not w.ok or n>=dst.len:

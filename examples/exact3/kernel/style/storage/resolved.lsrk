@@ -1,0 +1,21 @@
+from "api.lsrk" import ks_style_props_set_resolved
+from "types.lsrk" import KsRowValue
+
+// Resume the shared setter after it asks for equality. The row ID
+// identifies the loan. The adapter lends the actual converted value,
+// since a typed conversion may round the original pixel input.
+// Number is binary64. For Dimension and LineHeight the high word
+// holds the child tag (2 = Points or Length), the low word its f32.
+// A pending row (37) still needs its own typed equality provider.
+@export_abi
+pub fn ks_storage_resolve(id: u32,mask: Slice[u64],live,patch: KsRowValue,edit selected: Slice[u64]) -> u32:
+	if live.payload!=id or patch.payload!=id: return 0
+	var result: u32=1
+	if patch.tag==29:
+		result=3
+		if live.tag==29 and f64_from_bits(live.bits)==f64_from_bits(patch.bits): result=2
+	else if (patch.tag==28 or patch.tag==0) and (patch.bits>>32)==2:
+		result=3
+		if live.tag==patch.tag and (live.bits>>32)==2:
+			if f32_from_bits(as_u32(live.bits))==f32_from_bits(as_u32(patch.bits)): result=2
+	return ks_style_props_set_resolved(id:,mask:,result:,edit selected:)

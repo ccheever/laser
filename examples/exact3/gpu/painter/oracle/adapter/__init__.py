@@ -48,12 +48,30 @@ def integrate(s,r,run,e):
         let result=crate::adapter::output(|dst|gp_k::gp_raster(&words,rule as u32,w,h,cfg!(debug_assertions),dst).unwrap()).unwrap();
         crate::adapter::mask(&result)""")
     file=src/'clip.rs'
-    file.write_text(file.read_text().replace('stack: Vec<ClipState>', 'stack: Vec<u32>').replace('stack: vec![],','stack: vec![0],'))
-    replace(file,'pub fn save(', '''let state=crate::pack::state_words(&self.current);
-        self.stack.resize(2+self.stack[0] as usize+state.len(),0);
-        assert!(gp_k::gp_save(&mut self.stack,&state).unwrap())''')
-    replace(file,'pub fn restore(', '''let state=crate::adapter::output(|dst|gp_k::gp_restore(&mut self.stack,dst).unwrap()).unwrap();
-        if !state.is_empty(){self.current=crate::adapter::state(&state)}''')
+    file.write_text(file.read_text().replace('stack: Vec<ClipState>', 'stack: Vec<(gp_k::gp_ClipFrame, Option<Rc<SparseStripMask>>)>, depth: u64').replace('stack: vec![],','stack: vec![], depth: 0,'))
+    replace(file,'pub fn save(', '''let mut saved=gp_k::gp_ClipFrame::default();
+        let mut rect=[0;5];
+        let (words,lease):(&[u32],_)=match &self.current {
+            ClipState::Unclipped => (&[0],None),
+            ClipState::ScissorRect(r) => {
+                rect.copy_from_slice(&[1,r.x,r.y,r.width,r.height]);
+                (&rect,None)
+            }
+            ClipState::Mask(m) => (&[2],Some(Rc::clone(m))),
+        };
+        let slot=gp_k::gp_save(&mut self.depth,words,&mut saved).unwrap();
+        assert_ne!(slot,u64::MAX);
+        self.stack.resize_with(self.depth as usize,Default::default);
+        self.stack[slot as usize]=(saved,lease)''')
+    replace(file,'pub fn restore(', '''let slot=gp_k::gp_restore(&mut self.depth).unwrap();
+        if slot==u64::MAX { return }
+        let (row,lease)=std::mem::take(&mut self.stack[slot as usize]);
+        self.current=match row.tag {
+            0 => ClipState::Unclipped,
+            1 => ClipState::ScissorRect(Rect{x:row.x,y:row.y,width:row.w,height:row.h}),
+            2 => ClipState::Mask(lease.unwrap()),
+            _ => unreachable!(),
+        }''')
     replace(file,'pub fn clip(', '''let current=crate::pack::state_words(&self.current);
         let src=crate::pack::path_words(path,t);
         let state=crate::adapter::output(|dst|
@@ -122,19 +140,40 @@ def integrate(s,r,run,e):
     geometry.raster(src,replace)
     engine.install(src,replace)
     driver.install(src,replace)
-    env=dict(os.environ,RUSTDOCFLAGS="-L dependency="+str(s),RUSTC_WRAPPER=str(here/'wrapper.py'))
-    results={}
+    from .wrapper import externs
+    # Cargo runs rustdoc outside the rustc wrapper. Share the same list
+    # and keep paths containing spaces intact in the encoded form.
+    flags=["-L","dependency="+str(s),*externs(s)]
+    env=dict(os.environ,RUSTDOCFLAGS=" ".join(flags),CARGO_ENCODED_RUSTDOCFLAGS="\x1f".join(flags),
+             RUSTC_WRAPPER=str(here/'wrapper.py'))
+    control=dict(os.environ,CARGO_TARGET_DIR=str(s/'control-target'))
+    e['stock']={}
+    e['integration']={}
     for name,subdir in [('exact-gpu-painter','gpu'),('exact-gpu-painter-ignored','gpu'),('exact-canvas-painter','.')]:
         cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',name.removesuffix('-ignored')]
         if name.endswith('-ignored'):
             cmd.extend(['--lib','--','--ignored','--test-threads=1'])
-        p=subprocess.run(cmd,cwd=work/subdir,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-        (s/(name+'.log')).write_text(p.stdout)
-        totals=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',p.stdout)
-        failures=re.findall(r'^test (\S+) \.\.\. FAILED$',p.stdout,re.M)
-        results[name]=dict(command=' '.join(cmd),exit=p.returncode,counts=[sum(map(int,col)) for col in zip(*totals)],failed=failures)
-        if failures:
-            results[name]["diagnostics"]=sorted(set(re.findall(r'^called .+ on an .+ value: .+$',p.stdout,re.M)))
-        print(results[name],flush=True)
-        if p.returncode and not failures: print(p.stdout[-1800:])
-    e["integration"]=results
+        for key,root,config,prefix in [('stock',r.parents[1],control,'stock-'),('integration',work,env,'')]:
+            p=subprocess.run(cmd,cwd=root/subdir,env=config,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+            (s/(prefix+name+'.log')).write_text(p.stdout)
+            totals=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',p.stdout)
+            failures=sorted(re.findall(r'^test (.+?) \.\.\. FAILED$',p.stdout,re.M))
+            counts=[sum(map(int,col)) for col in zip(*totals)]
+            docs=re.findall(r'Doc-tests (\w+).*?test result: (\w+)\.',p.stdout,re.S)
+            built=(bool(counts) and sum(counts)>0 and counts[1]==len(failures)
+                   and (p.returncode==0 if not failures else p.returncode==101)
+                   and 'error[' not in p.stdout and 'could not compile' not in p.stdout
+                   and 'doctest failed' not in p.stdout and 'process didn' not in p.stdout
+                   and (name!='exact-gpu-painter' or ('exact_gpu_painter','ok') in docs))
+            result=dict(command=' '.join(cmd),exit=p.returncode,counts=counts,failed=failures,
+                        complete=built,doctests=dict(docs))
+            if failures:
+                result["diagnostics"]=sorted(set(re.findall(r'^called .+ on an .+ value: .+$',p.stdout,re.M)))
+            e[key][name]=result
+            print(key,result,flush=True)
+            if not built: print(p.stdout[-1800:])
+    # Require the same executed totals and exact failure names. Compilation
+    # errors, missing tests and doctest failures cannot be baseline failures.
+    e['integration_match']=all(row['complete'] and e['stock'][name]['complete'] and
+        all(row[k]==e['stock'][name][k] for k in ('counts','failed','exit','doctests'))
+        for name,row in e['integration'].items())
