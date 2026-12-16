@@ -43,3 +43,4 @@ nextinfinity	boundary	if bits==0x7ff0000000000000: return bits	if bits==0x7ff000
 landedroot	boundary	at:OS_LANDED,kind:2	at:OS_HEAD,kind:2
 stagewidth	boundary	if kind==9: size=9	if kind==9: size=8
 landedequal	boundary	shows=os_load(h:,p:head)>=	shows=os_load(h:,p:head)>
+unkeyed	boundary	if os_keyed(h:,row:):	if os_key(h:,row:)!=0:
