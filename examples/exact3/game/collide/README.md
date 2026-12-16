@@ -22,6 +22,12 @@ K tracks owner generations, ignores stale marks and processes the dirty stream w
 
 K stores grid and audit records, requests keys for overlap lookup and formats nested shapes, poses and vectors from scalar tokens. The engine still supplies World and View objects, open callbacks, Data registration and typed panic delivery. The caller lends backing storage. All six affected files remain partial.
 
+The separate [Wasm client](oracle/column.mjs) checks physical offsets
+without using generated bindings. After `./check.sh build` run
+`node oracle/column.mjs "$PORT_WORK/collide/port.wasm"` with an explicit
+`PORT_WORK`. It populates a 512-slot page, tests both generations and
+checks both mask rules for every ordered row pair.
+
 ## Reproduction
 
 Use the pinned Laser and Lean tools in `LASER` and `LASER_LEAN_CHECK`. Set `K_PIN` to the compiler revision, `RUSTUP_TOOLCHAIN=1.100.1` and `RUST_TREE` to the pinned checkout. An unpacked Rust tree needs `EXACT3_PIN` or the `exact3-pin` file under `KPORT`. Use absolute scratch directories for `CARGO_TARGET_DIR`, `LASER_CACHE_DIR` and optionally `PORT_WORK`. If omitted, the check uses the environment's `EXACT3_BASE` for the reference and creates a temporary output directory when needed. Python 3, Node, Clang, llvm-ar and the locked offline Cargo dependencies must be available. Select any required SDK in the environment.
@@ -34,7 +40,7 @@ The small standalone `oracle/ties.rs` probe uses rustc without an Exact3 checkou
 
 NaN results compare by class. Every other floating result compares by bits, including signed zero. Packed input words, hashes and diagnostic payloads retain their exact bytes. `env -u RUST_TREE ./check.sh build` needs no Exact3 sources. `./check.sh bench` records 11 paired samples with joint peak RSS. `./check.sh harvest` writes candidate Rust vectors. The scripts print the output directory, normally `${PORT_WORK:-$CARGO_TARGET_DIR/exact3}/collide/`. Copy reviewed evidence, vectors or timings explicitly. The scripts never refresh tracked files in place.
 
-The oracle and check driver contain 2158 physical lines including the standalone client and the adapter contains 790. These counts exclude generated vectors, bindings, measurements, mutation data and vendor files. No scaffolding counts as ported code. See [coverage](coverage.csv), [evidence](evidence.json), [audit response](AUDIT-RESPONSE.md) and [research](research.md).
+The oracle and check driver contain 2207 physical lines including the standalone client and the adapter contains 790. These counts exclude generated vectors, bindings, measurements, mutation data and vendor files. No scaffolding counts as ported code. See [coverage](coverage.csv), [evidence](evidence.json), [audit response](AUDIT-RESPONSE.md) and [research](research.md).
 
 ## Adapter verification
 
