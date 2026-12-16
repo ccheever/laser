@@ -9,6 +9,7 @@ paths=sorted(Path('repro').glob('*.lsrk'))
 rows=list(csv.DictReader(open('coverage.csv')))
 assert {p.stem for p in paths}=={Path(r['rust_path']).stem for r in rows if r['status']=='partial'}
 code=policy()+bytecode_dependencies()+'\n'.join(Path(p).read_text() for p in Path('order').read_text().split())
+code+='\n'+Path('vendor/js/ts-build/define.lsrk').read_text()
 cli=Path('vendor/contract/cli')
 code+='\n'+(cli/'shared.lsrk').read_text()
 code+=next(line for line in (cli/'session/observe.lsrk').read_text().splitlines() if line.startswith('const CLI_SESSION_NONE:'))+'\n'
