@@ -98,7 +98,7 @@ def replay():
     assert len(c.stage["tests"]) == result["passed"]
     actions = work/"actions.lsrk"
     actions.write_text(calc["code"]() + (here/"actions/replay.lsrk").read_text()
-                       + (here/"value/replay.lsrk").read_text())
+                       + (here/"value/replay.lsrk").read_text() + (here/"linked/replay.lsrk").read_text())
     c.stage = report["rung2"]
     added = json.loads(run(las,"test",actions,"--json"))
     assert added["ok"] and added["arms"] == c.arms and added["passed"]>0
@@ -279,11 +279,12 @@ def main():
     suites("integrated",env)
     assert c.stage["stock"]==c.stage["integrated"]
     skips()
+    runpy.run_path(str(here/"stock_wire.py"))["audit"](c,env,(here/"vectors.txt").read_text())
     c.stage=report["rung2"]
     runpy.run_path(str(here/"generated.py"))["generated"](c.cargo,stock,c.stage,env)
     runpy.run_path(str(here/"generated.py"))["numbers"](c.cargo,stock,c.stage,env)
     receipts=runpy.run_path(str(here/"receipts.py"))
-    cached = receipts["read"](calc,las)
+    cached = receipts["archive"](calc,las,"controls.json")
     assert cached["tests"]==c.stage["passed"]
     assert cached["extended_tests"]==cached["tests"]+cached["boundaries"]["tests"]
     c.stage["historical_controls"]=cached
@@ -296,8 +297,10 @@ def main():
     c.stage["boundaries"]=cached["boundaries"]
     assert control["ok"] and control["arms"]==c.arms
     assert control["passed"]==cached["boundaries"]["tests"]
-    c.stage["historical_action_sweep"]=receipts["read"](calc,las,True)
-    c.stage["value_sweep"]=receipts["value"](calc,las)
+    c.stage["historical_action_sweep"]=receipts["archive"](calc,las,"actions/sweep.json")
+    c.stage["historical_value_sweep"]=receipts["archive"](calc,las,"value/sweep.json")
+    c.stage["linked"]=receipts["current"](calc,c)
+    print("live controls refused",len(c.stage["linked"]["controls"]),flush=True)
     c.stage=report["wasm32"]
     c.stage["boundaries"]=json.loads(run("node","oracle/wasm.mjs",wasm(path)))
     assert len(c.stage["boundaries"])==report["rung2"]["boundaries"]["tests"]

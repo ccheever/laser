@@ -8,6 +8,10 @@ need a window reader with a u64 position, the token's absolute origin,
 a continuation for split CSS escapes, numbers and identifiers, and an
 end-of-input flag. A missing chunk must be distinguishable from EOF.
 Overflow of the ABI length currently refuses before the scan.
+ks_calc_parse_dimension selects author mode 5. For owner.rs expose
+a parser mode for a typed keyboard binding and for an absent one.
+These are modes 3 and 4 and may retain owner-only terms. Until then
+ks_calc_bound_owner invokes the same K builder in the selected mode.
 
 At 2eb275736a storage/coverage.csv has only a header. The lead vendor
 command fails its assignment check with AssertionError: storage.
@@ -55,13 +59,17 @@ These operations are still needed at the group boundary.
   A borrowed K view cannot yet supply this stable Rust reference
   through Arc clones. The edge-specific strict diagnostic is still
   delivered through Env::local_inset when K requests an edge.
-* For intern.rs and mod.rs, expose a locked key/hash request with
-  equality and weak-upgrade completions and an identity-protected
-  last-drop event. The public generic Table returns Arc<Value<K,V>>.
-  K cannot observe arbitrary clones, weak upgrades or user-defined
-  Eq and Hash through KsInternEntry.refs. One active host registration
-  is visible until final drop. K owns both indexes and the decision
-  to reclaim their backing. Rust owns generic values and weak refs.
+* For intern.rs and mod.rs, byte keys use ks_intern_hash and
+  ks_intern_equal. A KsByteOwner registration has a host reference
+  and a lease from ks_intern_weak_upgrade until the host completes
+  Weak::upgrade. Under the lock K releases the lease and checks
+  identity on finalization. Size is the borrowed key length, and
+  key and value identify host slots. An arbitrary Table<K,V> still
+  needs callbacks for Hash, Eq, Arc and Weak. A byte span cannot
+  describe a user-defined equality or its side effects. Keep the
+  actual host weak upgrade, lock and Drop notification. To lift
+  the slab ceiling the index also needs paged storage with u64
+  offsets for both chains and the owner records.
 
 * parse.rs now runs reduction and canonical grid limits in the
   same K operation. The ordinary and font wire paths likewise
@@ -227,3 +235,22 @@ past the smaller handle limit takes effect before the panic. Each
 case poisons the mutex and leaves no new entry. Host generic callbacks
 and the 715,827,881 usable slots of one slab remain limits on the
 intern port.
+
+## Callback checks
+
+The full and joined checks both run the focused declarations, then
+replay the seven faults in oracle/linked/controls.tsv locally. The
+positive Wasm run and every negative run must expose the same tests.
+A trap, missing test or compilation failure is an error. Each fault
+must change a test result. The sweep receipt covers the complete
+vendor inventory and the entire focused K join. Only declarations
+actually selected from shared files affect that join. A different
+binary at the same pin triggers no reuse of the recorded count.
+
+The original Rust wire receivers are compiled again only for the
+negative audit. For each of the seven wire bindings that build calls
+K, discards the result and supplies the stock Rust receiver's output.
+It must mask the post-call fault and thus fail the same sensitivity
+condition used by the normal build. The adapter writer guard is
+omitted in this negative build so the discarded writer can return
+zero bytes. The real adapter still asserts a nonempty encoding.

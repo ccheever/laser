@@ -85,3 +85,70 @@ fn test_ks_wire_text() -> bool:
 	if ks_wire_case(text: b"min(2px,3%)",noPercent: true)!=4: return false
 	if ks_wire_case(text: b"-1cqw",noPercent: false)!=4: return false
 	return ks_wire_case(text: b"calc(var(--exact-keyboard-inset-bottom))",noPercent: false)==1
+
+@export_abi
+fn test_ks_linked_keys() -> bool:
+	var a: FixedArray[u64,48]=fixed_new()
+	var owners: FixedArray[KsByteOwner,8]=fixed_new()
+	var h: FixedArray[u64,1]=fixed_new()
+	if ks_calc_find_key(index: a.as_slice(),cursor: 0,bytes: true,equal: false,proposed: b"abc",prior: b"",edit hash: h.as_mut_slice())!=0: return false
+	if h[0]!=0xe71fa2190541574b: return false
+	let r=ks_calc_register(hash: h[0],last: 6,wide: true,size: 3,edit index: a.as_mut_slice(),edit owners: owners.as_mut_slice())
+	if r==0 or r>=8: return false
+	let slot=as_u32(r)
+	if owners[slot].size!=3 or owners[slot].entry.id!=7: return false
+	if ks_calc_find_key(index: a.as_slice(),cursor: 0,bytes: true,equal: false,proposed: b"abc",prior: b"",edit hash: h.as_mut_slice())!=slot: return false
+	if ks_calc_find_key(index: a.as_slice(),cursor: slot,bytes: true,equal: false,proposed: b"abc",prior: b"abc",edit hash: h.as_mut_slice())!=0xffffffff: return false
+	if ks_calc_find_key(index: a.as_slice(),cursor: slot,bytes: true,equal: true,proposed: b"abc",prior: b"xyz",edit hash: h.as_mut_slice())!=0: return false
+	if ks_calc_upgrade(index: a.as_slice(),id: 7,edit owners: owners.as_mut_slice())!=slot: return false
+	if ks_calc_drop(id: 7,slot:,edit index: a.as_mut_slice(),edit owners: owners.as_mut_slice())!=0: return false
+	if ks_calc_release(index: a.as_slice(),id: 7,edit owners: owners.as_mut_slice())!=1: return false
+	if ks_calc_drop(id: 6,slot:,edit index: a.as_mut_slice(),edit owners: owners.as_mut_slice())!=0: return false
+	if ks_calc_drop(id: 7,slot:,edit index: a.as_mut_slice(),edit owners: owners.as_mut_slice())!=2: return false
+	return ks_calc_upgrade(index: a.as_slice(),id: 7,edit owners: owners.as_mut_slice())==0 and owners[slot].entry.id==0
+
+@export_abi
+fn test_ks_bound_owner() -> bool:
+	facets fuel
+	var raw: FixedArray[u64,64]=fixed_new()
+	var work: FixedArray[u64,260]=fixed_new()
+	var tree: FixedArray[u64,64]=fixed_new()
+	let text=b"calc(var(--exact-keyboard-inset-bottom))"
+	let bound=ks_calc_bound_owner(text:,bind: true,linked: true,edit raw: raw.as_mut_slice(),edit work: work.as_mut_slice(),edit tree: tree.as_mut_slice())
+	if (bound>>32)!=1 or tree[0]!=15361: return false
+	let bare=ks_calc_bound_owner(text:,bind: false,linked: true,edit raw: raw.as_mut_slice(),edit work: work.as_mut_slice(),edit tree: tree.as_mut_slice())
+	return (bare>>32)==1 and tree[0]==512 and tree[1]==0
+
+@export_abi
+fn test_ks_linked_basis() -> bool:
+	var ctx: FixedArray[u64,5]=fixed_new()
+	var fields: FixedArray[u32,40]=fixed_new()
+	var dst: FixedArray[u64,2]=fixed_new()
+	var stack: FixedArray[u64,1]=fixed_new()
+	var d=ks_dimension_new()
+	d.tag=8
+	d.aBits=0x42c80000
+	ctx[2]=0x40000000
+	if ks_calc_registered(value: d,data: ctx.as_slice().take(0),ctx: ctx.as_slice(),fields: fields.as_slice(),edit projection: dst.as_mut_slice(),edit stack: stack.as_mut_slice())!=1: return false
+	if stack[0]!=0x4000000000000000: return false
+	d.tag=3
+	ctx[0]=1
+	ctx[1]=0xfff8000000000032
+	if ks_calc_registered(value: d,data: ctx.as_slice().take(0),ctx: ctx.as_slice(),fields: fields.as_slice(),edit projection: dst.as_mut_slice(),edit stack: stack.as_mut_slice())!=1: return false
+	if stack[0]!=ctx[1]: return false
+	d.tag=7
+	d.aBits=0
+	fields[4]=1
+	fields[5]=1
+	if ks_calc_registered(value: d,data: ctx.as_slice().take(0),ctx: ctx.as_slice(),fields: fields.as_slice(),edit projection: dst.as_mut_slice(),edit stack: stack.as_mut_slice())!=0: return false
+	ctx[0]=8
+	return ks_calc_registered(value: d,data: ctx.as_slice().take(0),ctx: ctx.as_slice(),fields: fields.as_slice(),edit projection: dst.as_mut_slice(),edit stack: stack.as_mut_slice())==1
+
+@export_abi
+fn test_ks_linked_retry() -> bool:
+	facets fuel
+	var raw: FixedArray[u64,2]=fixed_new()
+	var work: FixedArray[u64,4]=fixed_new()
+	var tree: FixedArray[u64,2]=fixed_new()
+	var span: FixedArray[u32,3]=fixed_new()
+	return ks_calc_wire_text(text: b"min(2px,3%)",row: 0,noPercent: false,linked: true,edit raw: raw.as_mut_slice(),edit work: work.as_mut_slice(),edit tree: tree.as_mut_slice(),edit span: span.as_mut_slice())==0xffffffff

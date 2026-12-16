@@ -106,11 +106,26 @@ pub(super) fn tree(text: &str) -> Option<Node> {
     super::bridge::parsed(text, 0).ok()
 }
 pub(super) fn owner_tree(text: &str, bind_keyboard: bool) -> Option<Node> {
-    super::bridge::parsed(
-        text,
-        laser_style::ks_calc_owner_mode(bind_keyboard).unwrap(),
-    )
-    .ok()
+    let source = super::bridge::input(text)?;
+    let mut size = 64;
+    loop {
+        let mut tree = vec![0; size];
+        let result = laser_style::ks_calc_bound_owner(
+            source,
+            bind_keyboard,
+            env::linked(),
+            &mut vec![0; size],
+            &mut vec![0; size * 4 + 4],
+            &mut tree,
+        )
+        .unwrap();
+        if result == u32::MAX as u64 {
+            size = super::bridge::grow(size);
+            continue;
+        }
+        let n = (result >> 32) as usize;
+        return (n != 0).then(|| super::bridge::unpack(&mut tree[..2 * n].chunks_exact(2)));
+    }
 }
 
 pub fn nonnegative_row(style: crate::StyleId) -> bool {

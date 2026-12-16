@@ -1,4 +1,4 @@
-"""Verify saved trials against their own joined source, tests and toolchain."""
+"""Preserve original receipts and independently challenge the current join."""
 from pathlib import Path
 import csv
 import hashlib
@@ -7,105 +7,122 @@ import os
 
 here = Path(__file__).resolve().parent
 root = here.parents[1]
+linked = here/"linked"
+
 
 def digest(data):
     return hashlib.sha256(data).hexdigest()
 
-def inputs(calc, binary, actions):
-    # The original unit replays predate the combined operations. They
-    # depend only on the core. The additional replay depends on both.
-    body = calc["code" if actions else "core"]()
-    files = [here/"run.py", root/"oracle/focus.py", root/"oracle/test_report.py",
-             here/"vectors.txt", here/"replay.lsrk"]
-    if actions:
-        files += [here/"actions/replay.lsrk", here/"actions/sweep.py",
-                  root/"oracle/wasm.mjs"]
-    else:
-        files += [here/"faults.py", here/"mutations.tsv", here/"boundaries/replay.lsrk",
-                  here/"boundaries/mutations.tsv", root/"oracle/writers.py"]
-    files += list((root/"vendor").rglob("*.lsrk"))
-    files += list((root/"shared").rglob("*.lsrk"))
-    files += [here.parent/name for name in (here.parent/"SOURCES.txt").read_text().splitlines()
-              if actions or name!="actions.lsrk"]
-    return dict(pin=os.environ["K_PIN"], compiler=digest(Path(binary).read_bytes()),
-                body=digest(body.encode()), replay=digest(calc["tests"]().encode()),
-                files={str(f.relative_to(root)):digest(f.read_bytes()) for f in sorted(files)})
 
-def historical(text):
-    # Reconstruct the old hash input only. Never compile this string.
-    # The current spelling and the entire current join are independently
-    # covered by the value sweep. All other bytes must still agree.
-    typed = "let zero: f32=0.0\n\treturn f32_to_bits(f64_to_f32(v)+zero)"
-    assert text.count(typed) == 1
-    return text.replace(typed, "return f32_to_bits(f64_to_f32(v)+0.0)")
-
-
-def verify_inputs(key, old, src):
-    # The same compiler commit has different executable bytes on macOS
-    # and Linux. Preserve the seed host's digest with that trial.
-    assert len(bytes.fromhex(old["compiler"])) == 32
-    assert dict(key, compiler=old["compiler"]) == old, (src, "mutation inputs changed",
-        sorted(p for p,v in key["files"].items() if old["files"].get(p) != v))
-    return dict(pin=old["pin"], compiler=old["compiler"], body=old["body"],
-                same_binary=old["compiler"] == key["compiler"])
-
-
-def value_inputs(calc, binary):
-    key = inputs(calc, binary, True)
-    for name in ("value/replay.lsrk", "value/sweep.py", "actions/sweep.json", "controls.json"):
-        key["files"]["calc/oracle/"+name] = digest((here/name).read_bytes())
-    return key
-
-
-def value(calc, binary):
-    src = here/"value/sweep.json"
-    saved = json.loads(src.read_text())
-    trial = verify_inputs(value_inputs(calc, binary), saved["inputs"], src)
-    report = here/"value/sweep.tsv"
-    assert digest(report.read_bytes()) == saved["report"]
-    with report.open() as stream:
+def trials(src, target):
+    with src.open() as stream:
         rows = list(csv.DictReader(stream, delimiter="\t"))
     assert 0 < len(rows) <= 40
     refused, survivors = [], []
     notes = (here.parent/"mutation-survivors.tsv").read_text().splitlines()
     for r in rows:
-        assert r["file"] == "calc/value.lsrk"
+        assert r["file"] == "calc/"+target
         change = [r["line"], r["was"], r["became"]]
         if r["result"] == "refused":
             refused.append(change)
         else:
             assert r["result"] == "SURVIVED", r
-            prefix = "value.lsrk\t{}\t{} becomes {}\t".format(*change)
+            prefix = target+"\t{}\t{} becomes {}\t".format(*change)
             assert any(line.startswith(prefix) for line in notes), r
             survivors.append(change)
-    return dict(trial, report=saved["report"], refused=refused, survivors=survivors,
-                receipt_sha256=digest(src.read_bytes()))
+    return dict(report=digest(src.read_bytes()), refused=refused, survivors=survivors)
 
 
-def read(calc, binary, actions=False):
-    key = inputs(calc,binary,actions)
-    src = here/("actions/sweep.json" if actions else "controls.json")
+def archive(calc, binary, name):
+    # The environment provider and combined action source have changed.
+    # Authenticate the old reports, never count them as current runs.
+    hashes = {
+        "controls.json": "2db16f34f09aea2262c974a7f2bd8e57772c0024c30ad1ff498a446afd5d27b0",
+        "actions/sweep.json": "976fe344e156866ace69c658b983ad015cc29e72f3508009e14b496919b3c981",
+        "value/sweep.json": "272dbc3a86fc7e412d3f3f1299757241aa038107f9b181bc5ccd7fc18c17989b",
+    }
+    src = here/name
+    assert digest(src.read_bytes()) == hashes[name]
     data = json.loads(src.read_text())
     old = data.pop("inputs")
-    key["body"] = digest(historical(calc["code" if actions else "core"]()).encode())
-    key["files"]["calc/value.lsrk"] = digest(historical((here.parent/"value.lsrk").read_text()).encode())
-    data["historical_trial"] = verify_inputs(key, old, src)
-    data["receipt_sha256"] = digest(src.read_bytes())
-    if actions:
-        assert data["report"] == digest((here/"actions/sweep.tsv").read_bytes())
-        return data
-    tests = calc["tests"]()
-    body = historical(calc["core"]())
-    extra = (here/"boundaries/replay.lsrk").read_text()
-    assert data["source"] == digest((body+tests).encode())
-    compiler = bytes.fromhex(old["compiler"])
-    with (here/"mutations.tsv").open() as f:
-        rows = list(csv.reader(f,delimiter="\t"))
-    assert sorted(n for n,_,_ in rows)==sorted(data["mismatches"])
-    for name,a,b in rows:
-        assert body.count(a)==1 and data["mismatches"][name]>0, name
-        source = body.replace(a,b)+tests+(extra if name in data["extended"] else "")
-        assert digest(source.encode()+compiler)==data["negative_sha256"][name], name
-    with (here/"boundaries/mutations.tsv").open() as f:
-        assert [r[0] for r in csv.reader(f,delimiter="\t")]==data["boundaries"]["refused"]
+    assert old["pin"] == os.environ["K_PIN"]
+    assert old["replay"] == digest(calc["tests"]().encode())
+    for path, sha in old["files"].items():
+        if path.startswith("calc/") and path not in (
+                "calc/actions.lsrk", "calc/oracle/run.py", "calc/oracle/actions/sweep.py",
+                "calc/value.lsrk"):
+            assert digest((root/path).read_bytes()) == sha, path
+    if name == "controls.json":
+        with (here/"mutations.tsv").open() as f:
+            names = [r[0] for r in csv.reader(f, delimiter="\t")]
+        assert sorted(names) == sorted(data["mismatches"]) == sorted(data["negative_sha256"])
+        assert all(data["mismatches"].values())
+        with (here/"boundaries/mutations.tsv").open() as f:
+            assert [r[0] for r in csv.reader(f, delimiter="\t")] == data["boundaries"]["refused"]
+    else:
+        trial = trials(src.with_suffix(".tsv"), src.parent.name+".lsrk")
+        assert trial["report"] == data["report"]
+        data = trial
+    data["historical_trial"] = dict(pin=old["pin"], compiler=old["compiler"], body=old["body"],
+                                   same_binary=old["compiler"] == digest(Path(binary).read_bytes()))
+    data["receipt_sha256"] = hashes[name]
     return data
+
+
+def inputs(calc, binary):
+    # code() is the exact focused unit, including every selected shared
+    # declaration. New clients outside its dependency closure are irrelevant.
+    files = [here/"run.py", here/"actions/sweep.py", root/"oracle/focus.py",
+             root/"oracle/test_report.py", root/"oracle/wasm.mjs", here/"vectors.txt",
+             here/"replay.lsrk", here/"actions/replay.lsrk", linked/"replay.lsrk",
+             here.parent/"SOURCES.txt"]
+    files += [here.parent/name for name in (here.parent/"SOURCES.txt").read_text().splitlines()]
+    if (here/"provider.py").exists():
+        files.append(here/"provider.py")
+    def inventory(paths):
+        return {str(p.relative_to(root)):digest(p.read_bytes()) for p in sorted(paths) if p.is_file()}
+    vendor = inventory((root/"vendor").rglob("*"))
+    assert vendor
+    return dict(pin=os.environ["K_PIN"], compiler=digest(Path(binary).read_bytes()),
+                body=digest(calc["code"]().encode()), replay=digest(calc["tests"]().encode()),
+                vendor=digest(json.dumps(vendor,sort_keys=True).encode()), files=inventory(files))
+
+
+def current(calc, c):
+    now = inputs(calc, c.laser)
+    saved = json.loads((linked/"sweep.json").read_text())
+    assert saved["first_report"] == digest((linked/"first.tsv").read_bytes())
+    original = (linked/"replay.lsrk").read_bytes()[:saved["first_replay_length"]]
+    assert saved["first_replay_sha256"] == digest(original)
+    old = saved["inputs"]
+    assert now["pin"] == old["pin"]
+    run = trials(linked/"sweep.tsv", "actions.lsrk")
+    assert run == saved["trials"]
+    changed = sorted(k for k in now if old[k] != now[k])
+    # Always replay local controls, including when a platform binary or a
+    # vendor update invalidates the historical fast sweep.
+    body = calc["code"]()
+    extra = "".join((here/p/"replay.lsrk").read_text() for p in ("actions","linked","value"))
+    refused = {}
+    with (linked/"controls.tsv").open() as f:
+        faults = list(csv.reader(f, delimiter="\t"))
+    for name, a, b in [("positive",None,None), *faults]:
+        assert name not in refused
+        src = c.work/("linked_"+name+".lsrk")
+        if a is not None:
+            assert a != b and body.count(a) == 1, name
+        src.write_text((body if a is None else body.replace(a,b))+extra)
+        wasm = src.with_suffix(".wasm")
+        c.run(c.laser,"build",src,"--target=wasm32","-o",wasm,"--json")
+        result = json.loads(c.run("node","calc/oracle/linked/control.mjs",wasm))
+        if a is None:
+            tests = result["tests"]
+            assert tests and not result["failed"]
+        else:
+            assert tests == result["tests"]
+            assert result["failed"], name
+            refused[name] = dict(failed=result["failed"], sha256=digest(src.read_bytes()))
+    assert refused
+    return dict(inputs=now, controls=refused, fixture=digest(extra.encode()),
+                changed=changed, sweep=run if not changed else None,
+                historical_sweep=run if changed else None, receipt=digest((linked/"sweep.json").read_bytes()))

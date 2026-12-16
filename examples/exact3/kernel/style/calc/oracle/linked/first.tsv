@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+calc/actions.lsrk	14	1	==	!=	refused	11	if mode==8: grammar=0
+calc/actions.lsrk	19	1	n==0xffffffff	true	refused	12	if n==0xffffffff: return 0xffffffff
+calc/actions.lsrk	21	1	mode>=7	false	refused	7	if mode>=7:
+calc/actions.lsrk	24	1	not ks_calc_limits(nodes: tree,edit levels:)	true	refused	7	if not ks_calc_limits(nodes: tree,edit levels:): return 15
+calc/actions.lsrk	25	1	and	or	refused	11	if mode==8 and ks_calc_as_dimension(tree).tag!=9: return 12
+calc/actions.lsrk	25	1	mode==8 and ks_calc_as_dimension(tree).tag!=9	true	refused	8	if mode==8 and ks_calc_as_dimension(tree).tag!=9: return 12
+calc/actions.lsrk	46	1	>=	>	refused	14	requires ctx.len>=5
+calc/actions.lsrk	51	1	!=	==	refused	13	else if unit!=17 and unit!=18: return unit
+calc/actions.lsrk	51	1	unit!=17 and unit!=18	false	refused	9	else if unit!=17 and unit!=18: return unit
+calc/actions.lsrk	62	1	>	>=	refused	9	if ctx.len<5 or tree.len>projection.len or (tree.len&1)!=0: return false
+calc/actions.lsrk	62	1	ctx.len<5 or tree.len>projection.len or (tree.len&1)!=0	true	refused	13	if ctx.len<5 or tree.len>projection.len or (tree.len&1)!=0: return false
+calc/actions.lsrk	67	1	(header&255)==0	true	refused	9	if (header&255)==0:
+calc/actions.lsrk	70	1	not	(removed)	refused	10	if not ks_calc_value(tree: projection.take(tree.len),ctx:,edit stack:): return false
+calc/actions.lsrk	74	1	true	false	refused	9	return true
+calc/actions.lsrk	84	1	ks_calc_nan(b)	true	refused	6	if ks_calc_nan(b): return b|0x8000000000000
+calc/actions.lsrk	89	1	and	or	refused	8	if value!=value and not arm: return 0xfff8000000000000
+calc/actions.lsrk	98	1	or	and	refused	12	if unit==0 or unit==2: return bits
+calc/actions.lsrk	101	1	>=	>	SURVIVED	24	else if unit>=3:
+calc/actions.lsrk	117	1	and	or	SURVIVED	33	requires ctx.len>=5 and stack.len>=1
+calc/actions.lsrk	129	1	==	!=	refused	10	else if tag==4: bits=stack[size-1]^0x8000000000000000
+calc/actions.lsrk	136	1	tag>=6	false	refused	13	else if tag>=6: bits=f64_to_bits(ks_calc_list(tag:,count: node.count,size:,edit stack:))
+calc/actions.lsrk	156	1	==	!=	refused	6	if mode==0:
+calc/actions.lsrk	180	1	(ks_calc_dependencies(tree)&0xf00)!=0	true	refused	6	if (ks_calc_dependencies(tree)&0xf00)!=0:
+calc/actions.lsrk	181	1	ks_calc_environment_lookup(tree:,fields:,edit projection:)!=1	true	refused	6	if ks_calc_environment_lookup(tree:,fields:,edit projection:)!=1: return 0
+calc/actions.lsrk	193	1	not ks_calc_nan(percent)	true	SURVIVED	32	if not ks_calc_nan(percent): percent=f64_to_bits(f64_from_bits(percent)/100.0)
+calc/actions.lsrk	194	1	tag==4	false	refused	8	if tag==4: percent=ks_calc_op(a: ks_calc_wide_bits(value.bBits),b: percent,multiply: false,arm:)
+calc/actions.lsrk	194	1	==	!=	refused	6	if tag==4: percent=ks_calc_op(a: ks_calc_wide_bits(value.bBits),b: percent,multiply: false,arm:)
+calc/actions.lsrk	198	1	==	!=	refused	9	if tag==8:
+calc/actions.lsrk	205	1	(ctx[0]&8)==0	false	SURVIVED	38	if (ctx[0]&8)==0: return 0
+calc/actions.lsrk	225	1	==	!=	refused	14	if ks_calc_index(edit a:,op: 0,key: 0,id: 0,cursor: 0)==0: return 0
+calc/actions.lsrk	254	1	read==0xffffffff	false	refused	6	if read==0xffffffff: return 0xffffffff
+calc/actions.lsrk	299	1	<	<=	refused	1	for i in 0..<text.len:
+calc/actions.lsrk	300	1	true	false	refused	8	if ks_env_prefix(text: text.tail(i),key: b"--exact-keyboard-inset-bottom"): return true
+calc/actions.lsrk	312	1	action==64	true	refused	7	if action==64:
+calc/actions.lsrk	325	1	rc==0xffffffff	false	SURVIVED	28	if rc==0xffffffff: return 0xffffffff
+calc/actions.lsrk	333	1	ks_calc_signed(row:,tag: 9,bits: 0,math: top!=0 and top!=9,finite: true,tree: words)!=0	false	refused	7	if ks_calc_signed(row:,tag: 9,bits: 0,math: top!=0 and top!=9,finite: true,tree: words)!=0: return 4
+calc/actions.lsrk	342	1	==	!=	refused	10	if cursor==0:
+calc/actions.lsrk	374	1	or	and	refused	13	if item.id!=id or item.refs!=1: return 0
+calc/actions.lsrk	374	1	item.id!=id or item.refs!=1	true	refused	7	if item.id!=id or item.refs!=1: return 0
+calc/actions.lsrk	375	1	ks_intern_release(index:,id:,edit owners:)!=2	true	refused	11	if ks_intern_release(index:,id:,edit owners:)!=2: return 0

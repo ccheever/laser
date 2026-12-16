@@ -1,0 +1,7 @@
+author	value.tag=d.tag	value.tag=0
+sample	if fields.len!=0: return ks_calc_environment_lookup	if fields.len==0: return ks_calc_environment_lookup
+textKey	if first==0 and end==text.len: return 1	if first==0 and end==text.len: return 0
+canonical	if ks_calc_parsed_dimension(tree).tag!=9: return cursor	if ks_calc_parsed_dimension(tree).tag==9: return cursor
+lease	if item.id!=id or item.refs!=1: return 0	if item.id!=id or item.refs==1: return 0
+keyboard	mode: ks_calc_owner_mode(bind),linked:	mode: ks_calc_owner_mode(not bind),linked:
+narrow	if v>33554432.0: return 0x4c000000	if v>33554432.0: return 0

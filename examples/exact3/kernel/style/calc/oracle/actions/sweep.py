@@ -11,7 +11,7 @@ here=Path(__file__).resolve().parent
 calc=runpy.run_path(str(here.parent/"run.py"))
 work=Path(os.environ["KMUTATE_ROOT"])
 src=work/"actions.lsrk"
-src.write_text(calc["code"]()+(here/"replay.lsrk").read_text())
+src.write_text(calc["code"]()+(here/"replay.lsrk").read_text()+(here.parent/"linked/replay.lsrk").read_text())
 laser=os.environ["LASER"]
 if sys.argv[1:]==["--fast"]:
     wasm=work/"actions.wasm"

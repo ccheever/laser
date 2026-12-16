@@ -527,3 +527,103 @@ bindings. Each set of 35 challenges produced 20 changed successful
 answers and 15 unsuccessful exits. The 19 million parser and decoder
 comparisons and four million numerical comparisons passed. Of one
 million expressions, 944,107 produced a number.
+
+## Shared calculation and byte callbacks
+
+[observed] The lead's calculation API fixes the public parser at
+mode 5. The adapter now receives a KsDimension and the reduced
+comparison pairs from that path. Owner modes 3 and 4 need separate
+typed binding selection. An initial assertion that the unbound
+keyboard would fail was wrong. The implementation and the reference
+both use zero pixels. The corrected test checks the bound keyboard
+term and the zero leaf. The first author fixture also paired the
+wrong ordinal with viewport-segment-right. The correct ordinal is 5.
+
+[observed] The published environment reader resolves a copy. The
+bridge exports flattened for dependency inspection and cell_tree
+for consumers that need the current environment. A status of 2
+retains a missing leaf even if its numerical payload is zero.
+An early raw keyboard scan trapped on a short suffix. The bounded
+ks_env_prefix avoids a read beyond the final byte.
+
+[observed] Tag 9 equality depends on the exact text key and row.
+A compact carrier can never equal that key. A comparison tree can
+be allocated and then refused, advancing the public identity. K
+now returns the required sequence of registrations, including the
+trimmed and original text on a padding mismatch. The observer places
+fresh marker identities before and after the unmodified decoder.
+Width and the first schema row refusing percentages are exercised
+separately. A scratch trial passed 6,000 generated cases per row.
+
+[observed] The wire override experiment first changed both occurrences
+of node_out(n, w) when adapting Held. The second operand was already
+a Node and rustc reported E0599. The corrected build converts only
+the Entry::Tree operand. A first attempt to restore checked_tree
+alone also admitted compact dimensions. Restoring the original decode
+receiver includes the compact refusal. With that receiver the stock
+answer hid each of seven injected binding faults, which the check
+rejects as a loss of sensitivity.
+
+[observed] The published byte owner can cross the ABI as an editable
+slice. Keys in the comparison table are borrowed Arc byte slices.
+K chooses hash and equality, installs a registration, acquires a
+lease during the host Weak upgrade, and releases it under the same
+lock. Finalization checks both slot and ID. Both original interner
+tests passed in isolation, including the concurrent last-drop case.
+An externally cloned Arc and arbitrary generic trait implementations
+remain outside that record's reference count.
+
+[observed] Only actions.lsrk changed in the implementation. The first
+sweep refused 35 of 40. Probes added a viewport width basis, a
+noncanonical NaN payload in a percentage basis, an available segment
+with the link disabled and a short raw buffer on a text key. The
+second sweep refused 39 with Wasm. One private precondition change
+survived all arms. Both operands follow from the sole caller's
+validated context and successful stack write. Both kmutate invocations
+exited 1 for survivors and neither timed out. The original reports
+are in oracle/linked/first.tsv and oracle/linked/sweep.tsv.
+
+[observed] The lead vendor selection failed with “AssertionError:
+storage”. In a disposable copy I used the 12 storage rows from the
+root ledger to satisfy the assignment check. The resulting 25,741-line
+production join verified with 9,283 approved sites and 4,186 residual
+checks. The calc join uses the published declarations directly.
+Its archived K-only build at 54512f0d0e, without RUST_TREE, produced
+identical source, native library and Wasm bytes to the comparison
+build. Their sizes were 125,448, 130,938 and 126,282 respectively.
+
+[observed] Nine rotated rounds of 140,000 calls after 7,000 warmups
+matched outputs and checksum 1,680,000. The stock median was
+586.791 ms, the integrated median 1,165.849 ms and the second stock
+control 464.380 ms. The median of paired changes was +63.696%.
+All three median process peaks were 25,427,968 bytes. The two
+stock medians show substantial shared-host variability. Linux
+wait4 can include the high-water mark inherited from the driver.
+
+[observed] The callback check passed with the merged integration
+branch at f1a47b72c9. The focused SHA-256 was
+96ca99518aab3424888ae97f63fd1b53c239c8be8f0f1ca1aaa0d71221868c11.
+Native64 and wasm32 each had 1,116 approved sites and 830 residual
+checks. O3, ASan/UBSan, Pilot and Node Wasm passed 348 primary,
+25 combined and three boundary tests. The clean joined run also
+passed all 376 and refused the same seven live faults. The original
+112 core and six boundary controls remain historical.
+
+[observed] The stock and integrated examples matched all 1,679
+vectors. Both builds passed 153 style and 30 SVG tests. The suites
+exercised 21 and two distinct integrated bindings respectively.
+Each challenge set for the 40 example bindings produced 21 changed
+successful outputs and 19 unsuccessful exits. The separate literal
+Rust answer controls cover the seven wire bindings only. Five
+handle and 61 refusal, identity and boundary probes matched stock.
+All 21 million parser and decoder comparisons passed. Both text
+rows accepted 137,639 per million with no identity delta mismatch.
+Four million numerical comparisons passed, with 944,107 defined
+expressions. The offline repository check passed all 22 tests,
+issue formatting and 2,549 references in 337 documents.
+
+[observed] The new evidence supports completing wire.rs. Four rows
+covering 789 lines are complete. Four rows covering 1,836 lines
+remain partial for the source window, borrowed object, dynamic row
+conversion and generic lifetime issues in NOTES.md. All eight rows
+have rung 3 on their integrated portions.
