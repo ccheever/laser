@@ -44,4 +44,6 @@ fn main() {
         seed = seed.rotate_left(13);
         println!("pointer\t{}\t{}", hex(s.as_bytes()), pointer_ok(&s));
     }
+    modules::admission_boundaries();
+    requests::header_boundaries();
 }

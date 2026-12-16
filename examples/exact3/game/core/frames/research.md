@@ -709,3 +709,141 @@ the check pass. The original Core test directories and Drift sources
 matched the overlay byte for byte. The macOS linker branch remains
 untested here. These are local results without a new independent
 audit.
+
+## Shared Look operations
+
+The eight rows named by the lead now use the shared
+[buffer](../shared/look_buffer.lsrk), [comparison](../shared/equality.lsrk),
+[lifetime](../shared/boxes.lsrk) and [declaration](../shared/declaration.lsrk)
+operations where applicable. These are imports in closed game graphs.
+The check resolves sibling imports in scratch and compares each source
+byte for byte with the provider. It includes their bytes in the game
+digests. The join keeps the public session ABI. No host address or
+arena escapes a game invocation.
+
+* In preparation the Fragile control owns one countdown for the batch.
+  The low word determines equality. The box serial identifies a copy.
+  Brittle fails during cloning and leaves an empty destination.
+* The ordered arrival path fills the original box and clones into a
+  spare. Retained stages reuse the physical hint only at the saved
+  owner, Look and birth. The first 45 Field records cover five sizes
+  and nine presentations with changing and sleeping values. Twelve
+  owner competition records come from the debug present_fixes game.
+  A stale birth costs the rejected read plus the fallback scan.
+* Publication keeps a pending count and a release cursor. A last clone
+  failure cancels all reservations, including the incomplete candidate.
+  A comparison failure keeps the old visible values. A destructor can
+  fail after taking its value. Resuming the drain sees that empty box.
+  Fifteen stock records exercise the batch. The separate full loan
+  publishes through Looks and releases retired tokens from the same
+  pool that supplied the hints. The forced short edit loan checks
+  rollback before the successful presentation.
+* Scope turns reuse the five harvested rounds of lengths 3, 83, 84,
+  83 and 3. Within-run repeats coalesce before reservation. A second
+  scope gets status 3 while the first holds the row.
+* The four machine routes call Compared. Allocated compares equal
+  even on rerun with a fresh allocation. Its drop serials and claim
+  counts are read after each interrupted and resumed cleanup.
+* The instance game has one piece per entity. Reverse visitation keeps
+  births stable. The Look judgments are counted separately from the
+  source's ordering judgments. The one matching probe per declaration
+  is charged from the shared lookup.
+
+### Field measurements
+
+The [Field entry](oracle/field.lsrk) spawns zeroes in a Value arena.
+Each tick increments every Value. [Presentation](field.lsrk) appends
+the sorted arrivals once and then stages Seen through the retained
+declaration bank. It checks added plus changed on every presentation,
+the previous and current payloads and one judgment per retained key.
+The timed call excludes ticking. It includes the value checks.
+
+The [stock log reader](oracle/field.py) takes the original debug tests'
+observations in single-threaded order. The [vectors](oracle/field.txt)
+hold size, seed, changed count and refusal. The search-only test prints
+only a bound and probe count, so its changed column gives the Field
+invariant. The fault checks use the source predicates. Index shapes and
+growth policy differ, so the exact seeded probe and allocation totals
+can differ. Seed 1 performs a second lookup, seed 2 materializes a fresh
+declaration vector and seed 3 discards the hint and searches by owner.
+The search charges each inspected slot and the subsequent physical probe.
+
+An unmodified release archive, a build with forced checks under ASan
+and UBSan, a separately observed native executable and the release Wasm
+module must return identical reports. The [native observer](oracle/field.c)
+wraps the generated presentation symbol and counts malloc and realloc
+in the generated translation units. It forwards calls unchanged.
+Wasm reports the populated fresh vector and probes. Allocation numbers
+and elapsed time come only from the native observer. The 120-step case
+retains 100 durations after discarding the first 20. Pilot exercises
+small controls, including malformed tick data. The large workloads use
+the compiled targets.
+
+| Rows | Changed on step 9 | Normal reads | Normal allocations | SecondLookup reads | FreshRun allocations | SearchRetainedSlot reads |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | 1,000 | 1,000 | 0 | 9,987 | 5 | 9,987 |
+| 64,000 | 64,000 | 64,000 | 0 | 1,022,481 | 11 | 1,022,481 |
+
+### Mutation checks with shared imports
+
+The [new samples](oracle/mutations/seams/) record seed 13 and the
+compiler pin. Run from Frames with TMPDIR outside the checkout.
+The mutation copy needs the path to the same core providers.
+
+```sh
+export FRAMES_CORE="$(cd .. && pwd -P)"
+for subject in copies staging batch machine instances field; do
+    kmutate "$subject.lsrk" --root . --run "./check.sh $subject" \
+        --seed 13 --out "$TMPDIR/$subject.tsv"
+done
+```
+
+| Implementation | Sampled | Initially refused | Refused by added cases | Equivalent |
+| --- | ---: | ---: | ---: | ---: |
+| copies | 40 | 36 | 2 | 2 |
+| staging | 40 | 36 | 3 | 1 |
+| batch | 40 | 38 | 1 | 1 |
+| machine | 40 | 33 | 3 | 4 |
+| instances | 40 | 34 | 0 | 6 |
+| field | 40 | 35 | 2 | 3 |
+| Total | 240 | 212 | 11 | 17 |
+
+The six sweeps returned nonzero with the listed survivors. None timed
+out. See [the equivalence arguments](mutation-survivors.tsv). The two
+positions for the same instance equality edit share one explanation.
+The unchanged implementations keep their earlier samples. The full
+check also skips gc_buffer_stage and separately substitutes the previous
+token. The first change fails test_gc_frames_staging_0 and the second
+fails test_gc_frames_stage_limits. The unused import is removed for
+those two changes so a compiler diagnostic cannot satisfy the check.
+
+### Update 7 measurements
+
+The clean run used compiler 3214567e49a7c269f30b969994aa3e2fde1541a2.
+At 64,000 rows the median Field presentation over the last 100 steps
+was 51,042,389 ns. The range was 16,383,803 to 87,922,713 ns. The
+first 20 steps are excluded, as in the Rust test.
+
+The [eight ordering pairs](bench-update7.csv) measure 2,000 overlapping
+orders per round. Median times were 321.44 ms for Rust and 164.15 ms
+for K. The paired process peaked at 24,880 KiB. Shared host
+contention varied across runs. Keep each Rust and K comparison within
+the same run.
+
+Lean approved 487 of 860 library sites on each target, two more
+than on Update 6. The release entries have these counts in both
+the Rust-free build and the fresh archive build. Each row describes
+the entry reported by verify. The imported modules have their own
+sites.
+
+| Entry | Approved | Residual |
+| --- | ---: | ---: |
+| field | 8 | 2 |
+| batch | 12 | 26 |
+| staging | 24 | 35 |
+| copies | 90 | 40 |
+| cleanup | 11 | 10 |
+| machine | 43 | 34 |
+| readers | 12 | 8 |
+| instances | 48 | 15 |
+| declarations | 18 | 18 |

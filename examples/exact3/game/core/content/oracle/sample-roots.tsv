@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+roots.lsrk	9	1	!=	==	refused	24	if gc_args_insert(edit state:, edit rows:, now: 0, tick: 0, value: as_u64(current), paused: false)!=0: return gc_args_new(value: 0, paused: false, limit: 0)
+roots.lsrk	20	1	or	and	refused	21	if setup.len!=4 or current.len!=4 or dst.len!=8: return false
+roots.lsrk	42	1	not gc_payload_share(edit cells:, source: live, edit dst: capture)	true	refused	24	if not gc_payload_share(edit cells:, source: live, edit dst: capture): return false
+roots.lsrk	43	1	false	true	SURVIVED	23	if not gc_payload_share(edit cells:, source: capture, edit dst: opened): return false
+roots.lsrk	43	1	not gc_payload_share(edit cells:, source: capture, edit dst: opened)	false	refused	22	if not gc_payload_share(edit cells:, source: capture, edit dst: opened): return false
+roots.lsrk	46	1	false	true	SURVIVED	23	if gc_payload_find(edit cells:, root: live).claims!=4: return false
+roots.lsrk	52	1	not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root: fork)	false	refused	21	if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root: fork): return false
+roots.lsrk	52	1	not	(removed)	refused	23	if not gc_payload_release(edit pool:, edit cells:, edit bytes:, edit root: fork): return false

@@ -1,0 +1,42 @@
+from "shared.lsrk" import CliCompileCx, CliResolveInputs, CliActivePolicy
+from "context.lsrk" import CliOverlay, cli_context_empty, cli_overlay_set
+from "resolve_inputs.lsrk" import cli_resolve_open, cli_resolve_borrow, cli_resolve_probe, cli_resolve_held
+
+pub fn test_cli_resolver_borrows() -> bool:
+	facets no_gc, fuel
+	let none: u32=4294967295
+	var cx=cli_context_empty(4294967294)
+	cx.policy=0
+	let plain=cli_resolve_open(cx,false)
+	if plain.contract_overlays!=none or plain.policy!=0: return false
+	var inputs=cli_resolve_open(cx,true)
+	var active: Arena[CliActivePolicy]=arena_new(0)
+	var overlays: Arena[CliOverlay]=arena_new(0)
+	if cli_resolve_probe(inputs:,overlays:,app: true,filename: b"a.contract"): return false
+	if not cli_overlay_set(edit overlays:,store: 4294967294,raw: 3,key: 4,text: 5): return false
+	if cli_resolve_probe(inputs: plain,overlays:,app: true,filename: b"a.contract"): return false
+	if cli_resolve_probe(inputs:,overlays:,app: false,filename: b"a.contract"): return false
+	if cli_resolve_probe(inputs:,overlays:,app: true,filename: b".contract"): return false
+	if cli_resolve_probe(inputs:,overlays:,app: true,filename: b""): return false
+	if cli_resolve_probe(inputs:,overlays:,app: true,filename: b"ab.contracts"): return false
+	if not cli_resolve_probe(inputs:,overlays:,app: true,filename: b"a.contract"): return false
+	if cli_resolve_held(inputs:,overlays:,active:,root_id: 1,key: 4,root: b"/x",path: b"/x/a.contract"): return false
+	if not active.push(CliActivePolicy(root: 1,max_file_bytes: 88,max_total_read_bytes: 88,total_read_bytes: 1)): return false
+	if cli_resolve_borrow(edit inputs:,policy: 1,active:) or inputs.policy!=0: return false
+	if not cli_resolve_borrow(edit inputs:,policy: 0,active:): return false
+	if cli_resolve_held(inputs:,overlays:,active:,root_id: 2,key: 4,root: b"/x",path: b"/x/a.contract"): return false
+	if cli_resolve_held(inputs:,overlays:,active:,root_id: 1,key: 4,root: b"/x",path: b"/xx/a.contract"): return false
+	if cli_resolve_held(inputs:,overlays:,active:,root_id: 1,key: 5,root: b"/x",path: b"/x/a.contract"): return false
+	if not cli_resolve_held(inputs:,overlays:,active:,root_id: 1,key: 4,root: b"/x",path: b"/x/a.contract"): return false
+	if not cli_resolve_held(inputs:,overlays:,active:,root_id: 1,key: 3,root: b"/",path: b"/a.contract"): return false
+	if not cli_resolve_borrow(edit inputs:,policy: none,active:) or inputs.policy!=none: return false
+	return cli_resolve_held(inputs:,overlays:,active:,root_id: 2,key: 4,root: b"/x",path: b"/y/a.contract")
+
+pub fn test_cli_resolver_no_store() -> bool:
+	facets no_gc, fuel
+	var overlays: Arena[CliOverlay]=arena_new(0)
+	let none: u32=4294967295
+	let plain=cli_resolve_open(cli_context_empty(0),false)
+	// The sentinel is never a live store, even with an untrusted row.
+	if not overlays.push(CliOverlay(store: none,raw: 1,key: 2,text: 3)): return false
+	return not cli_resolve_probe(inputs: plain,overlays:,app: true,filename: b"a.contract")

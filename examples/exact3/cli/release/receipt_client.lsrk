@@ -1,0 +1,11 @@
+from "receipt.lsrk" import xcli_receipt_document, xcli_receipt_pair
+
+@export_abi
+pub fn xcli_push_receipt(state,native,syntax,trailing: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	return xcli_receipt_document(state:,native:,syntax:,trailing:,edit dst:)
+
+@export_abi
+pub fn xcli_push_pair(op: u32,left,right: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	return xcli_receipt_pair(op:,left:,right:,edit dst:)

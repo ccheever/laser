@@ -37,6 +37,8 @@ def publish(work):
         'rc_splice_time':'one time field per requester',
         'rc_displayed_tick':'displayed tick and phase: Some([0, 0, 0, 0])'
     }
+    for name in ('rc_deadline_first','rc_deadline_resume','rc_deadline_admit','rc_hook_install'):
+        expected[name]='the producer deadline includes tick five only'
     assert set(expected) <= set(integration['refused_replacements'])
     for name,message in expected.items():
         assert message in (work/('replace-'+name+'.log')).read_text(), name

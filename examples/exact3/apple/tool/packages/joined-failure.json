@@ -1,6 +1,4 @@
 {
-  "merged": "8e25cd1c66",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
   "groups": [
     "controls",
     "diagnostics",
@@ -15,9 +13,9 @@
     "devices",
     "catalogue"
   ],
-  "source_count": 328,
-  "sha256": "e84bd4de9db368e2bf0d8c728d8f6e6d9f4b042e2299c72d72b862434920058c",
   "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
+  "source_count": 328,
+  "sha256": "1285e01ac76596f7aca6a6b7d0a8177760f96a14f90b6bc5d5b76fc7670bb202",
   "errors": [
     "apple_join.lsrk: K line 16011: [LSR0102] duplicate constant `PLAN_RUNNER_OWNED_SOURCES`",
     "apple_join.lsrk: K line 11188: [LSR0102] first declaration of constant `PLAN_RUNNER_OWNED_SOURCES`",
@@ -122,5 +120,7 @@
     "apple_join.lsrk: K line 26911: [LSR0104] invalid assignment target",
     "apple_join.lsrk: K line 26912: [LSR0104] invalid assignment target",
     "apple_join.lsrk: K line 26916: [LSR0106] call to `bt_first_error` has 2 argument(s), expected 1"
-  ]
+  ],
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "integration": "549c1a092f543a7f118d752904f4ac5a17527fb4"
 }

@@ -1,0 +1,45 @@
+// Keys are interned by Path equality and values are borrowed Arc indices.
+// Publish one lookup per spelling for the Rust loader's borrowed map.
+// The last write to either alias wins. A design replay changes one key.
+@export_abi
+pub fn cli_fe_scope(keys: Slice[u32], key, raw, design, replay, cache: u32, edit result: Slice[u32]) -> i64:
+	facets fuel
+	if keys.len%2!=0 or cache==CLI_FE_NONE: return -2
+	if result.len<3 or result.len-3<keys.len: return -1
+	var session=cli_session_new(store: 0,cache:)
+	var overlays: Arena[CliOverlay]=arena_new(0)
+	var designs: Arena[CliDesignOverlay]=arena_new(0)
+	var policies: Arena[CliWorkspacePolicy]=arena_new(0)
+	var active: Arena[CliActivePolicy]=arena_new(0)
+	for i in 0..<keys.len/2:
+		let a=keys[i*2]
+		let b=keys[i*2+1]
+		if a==CLI_FE_NONE or b==CLI_FE_NONE: return -2
+		if not cli_session_contract(edit overlays:,session:,raw: a,key: b,text: i): return -3
+	if design!=CLI_FE_NONE:
+		if not cli_session_design(edit designs:,edit session:,key: design,text: 0): return -3
+	var cx=cli_context_empty(0)
+	if not cli_session_enter(session:,policies:,edit active:,edit cx:): return -3
+	if replay!=CLI_FE_NONE:
+		if not cli_advance_design_text(edit designs:,edit cx:,key: replay,text: 1): return -4
+	var hit=CLI_FE_NONE
+	if key!=CLI_FE_NONE and raw!=CLI_FE_NONE: hit=cli_contract_text(overlays:,cx:,key:,raw:)
+	for i in 0..<keys.len:
+		result[3+i]=cli_held_contract_text(overlays:,store: cx.contract_overlays,key: keys[i])
+	if not cli_session_leave(edit session:,cx:): return -2
+	result[0]=hit
+	result[1]=session.design_overlay
+	result[2]=cx.cache
+	return 3+as_i64(keys.len)
+
+// Close the actual host compilation, including a compiler refusal. A
+// session's cache and overlay store cannot be exchanged during this loan.
+@export_abi
+pub fn cli_fe_scope_return(cache, borrowed, design: u32) -> i64:
+	if cache==CLI_FE_NONE: return -2
+	var session=cli_session_new(store: 0,cache:)
+	var cx=cli_context_empty(0)
+	cx.cache=borrowed
+	cx.design_overlay=design
+	if not cli_session_leave(edit session:,cx:): return -2
+	return as_i64(session.design_overlay)+1

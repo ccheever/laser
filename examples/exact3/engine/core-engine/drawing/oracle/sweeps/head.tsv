@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+retained/head.lsrk	4	3	0	1	refused	4	header: CeDrawHead=CeDrawHead(session:0,revision:0,base:0,schema:0,generation:0,roots:0)
+retained/head.lsrk	4	3	0	1	refused	4	header: CeDrawHead=CeDrawHead(session:0,revision:0,base:0,schema:0,generation:0,roots:0)
+retained/head.lsrk	4	3	0	1	refused	2	header: CeDrawHead=CeDrawHead(session:0,revision:0,base:0,schema:0,generation:0,roots:0)
+retained/head.lsrk	4	3	0	1	refused	3	header: CeDrawHead=CeDrawHead(session:0,revision:0,base:0,schema:0,generation:0,roots:0)
+retained/head.lsrk	10	1	roots>children.len	true	refused	2	if roots>children.len: return false
+retained/head.lsrk	10	1	roots>children.len	false	refused	3	if roots>children.len: return false
+retained/head.lsrk	10	1	>	>=	refused	2	if roots>children.len: return false
+retained/head.lsrk	10	1	false	true	refused	2	if roots>children.len: return false
+retained/head.lsrk	11	1	<	<=	refused	2	while nodes.len<roots:
+retained/head.lsrk	11	1	nodes.len<roots	false	refused	3	while nodes.len<roots:
+retained/head.lsrk	12	1	not nodes.push(0)	false	refused	19	if not nodes.push(0): return false
+retained/head.lsrk	12	1	false	true	refused	2	if not nodes.push(0): return false
+retained/head.lsrk	12	1	not nodes.push(0)	true	refused	2	if not nodes.push(0): return false
+retained/head.lsrk	12	1	not	(removed)	refused	4	if not nodes.push(0): return false
+retained/head.lsrk	13	1	<	<=	refused	1	for i in 0..<roots:
+retained/head.lsrk	16	1	true	false	refused	2	return true
+retained/head.lsrk	24	1	words.len<8 or children.len<header.roots	true	refused	2	if words.len<8 or children.len<header.roots: return false
+retained/head.lsrk	24	1	words.len<8 or children.len<header.roots	false	refused	2	if words.len<8 or children.len<header.roots: return false
+retained/head.lsrk	24	1	or	and	refused	2	if words.len<8 or children.len<header.roots: return false
+retained/head.lsrk	24	1	false	true	refused	2	if words.len<8 or children.len<header.roots: return false
+retained/head.lsrk	24	1	<	<=	refused	3	if words.len<8 or children.len<header.roots: return false
+retained/head.lsrk	24	1	<	<=	refused	4	if words.len<8 or children.len<header.roots: return false
+retained/head.lsrk	24	3	8	9	refused	4	if words.len<8 or children.len<header.roots: return false
+retained/head.lsrk	24	3	8	7	refused	4	if words.len<8 or children.len<header.roots: return false
+retained/head.lsrk	25	3	0	1	refused	3	words[0]=header.session
+retained/head.lsrk	29	3	4	3	refused	3	words[4]=as_u64(header.schema)
+retained/head.lsrk	30	3	5	6	refused	4	words[5]=as_u64(header.generation)
+retained/head.lsrk	31	3	6	7	refused	4	words[6]=0
+retained/head.lsrk	31	3	0	1	refused	3	words[6]=0
+retained/head.lsrk	32	3	7	8	refused	4	words[7]=as_u64(header.roots)
+retained/head.lsrk	32	3	7	6	refused	3	words[7]=as_u64(header.roots)
+retained/head.lsrk	33	1	<	<=	refused	1	for i in 0..<header.roots:
+retained/head.lsrk	35	1	true	false	refused	2	return true
+retained/head.lsrk	38	1	words.len<3	false	refused	2	if words.len<3: return false
+retained/head.lsrk	38	1	words.len<3	true	refused	2	if words.len<3: return false
+retained/head.lsrk	38	1	<	<=	refused	3	if words.len<3: return false
+retained/head.lsrk	38	1	false	true	refused	2	if words.len<3: return false
+retained/head.lsrk	39	3	0	1	refused	3	words[0]=header.session
+retained/head.lsrk	41	3	2	3	refused	3	words[2]=as_u64(header.generation)
+retained/head.lsrk	42	1	true	false	refused	2	return true

@@ -47,11 +47,11 @@ function call(name, args, capacity, expected) {
 for (const line of readFileSync("oracle/vectors.tsv", "utf8").split("\n").filter(Boolean)) {
     const [op, f, input, key, result] = line.split("\t")
     const s=Buffer.from(input,"hex"), arg=Buffer.from(key,"hex"), expected=Buffer.from(result,"hex")
-    const args = {select:[s,arg,+f], attach:[+f], sender:[s,+f], boot:[s,+f],
+    const args = {select:[s,arg,+f], attach:[+f], sender:[s,+f], sender_checked:[s,+f], boot:[s,+f],
         wire:[s,+f,new Uint32Array(1)]}[op]
     assert(args)
     const size=op==="select"?expected.length:Math.max(s.length,expected.length)+4096
-    call(op==="wire"?"route_requests_emit":"routing_"+op,args,size,expected.toString()==="REFUSE"?-3:expected)
+    call(op==="wire"?"route_requests_emit":"routing_"+op,args,size,expected.toString()==="REFUSE"?-3:op==="sender_checked"&&expected.toString()==="PANIC"?-11:expected)
 }
 
 for (const line of readFileSync("oracle/fixture.jsonl","utf8").trim().split("\n")) {
@@ -72,6 +72,13 @@ for (const line of readFileSync("oracle/manifests.jsonl", "utf8").trimEnd().spli
     const expected = Buffer.from(line)
     call("routing_manifest", [0, 0, Buffer.from(pattern), Buffer.from(document), Buffer.alloc(0)],
         expected.length, expected)
+}
+if (["private","extended"].includes(process.argv[3])) {
+    for (const line of readFileSync("oracle/options.tsv","utf8").trimEnd().split("\n")) {
+        const [op,f,result]=line.split("\t")
+        const parts=op==="startup"?["true","refused"]:["HREF","TX"]
+        call("routing_"+op,[+f,...parts.map(x=>Buffer.from(x))],4096,Buffer.from(result,"hex"))
+    }
 }
 console.log(calls)
 if(process.argv[3]==="private") {

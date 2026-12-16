@@ -1,0 +1,171 @@
+// Raw IEEE boundaries. Keep signaling NaNs out of float casts.
+
+@export_abi
+pub fn base_exp(x: u64) -> u64:
+	if (x&0x7fffffffffffffff)>0x7ff0000000000000: return x
+	return f64_to_bits(base_m_math_exp(f64_from_bits(x)))
+
+@export_abi
+pub fn base_expm1(x: u64) -> u64:
+	if (x&0x7fffffffffffffff)>0x7ff0000000000000: return x
+	return f64_to_bits(base_m_math_expm1(f64_from_bits(x)))
+
+@export_abi
+pub fn base_log(x: u64) -> u64:
+	if x>=0x7ff0000000000000 and x<0x8000000000000000: return x
+	if x>0xfff0000000000000: return x|0x8000000000000
+	return f64_to_bits(base_m_log(x: f64_from_bits(x),mode: 0))
+
+@export_abi
+pub fn base_log1p(x: u64) -> u64:
+	if x>=0x7ff0000000000000 and x<0x8000000000000000: return x
+	if x>0xfff0000000000000: return x|0x8000000000000
+	return f64_to_bits(base_m_log(x: f64_from_bits(x),mode: 1))
+
+@export_abi
+pub fn base_log2(x: u64) -> u64:
+	if x>=0x7ff0000000000000 and x<0x8000000000000000: return x
+	if x>0xfff0000000000000: return x|0x8000000000000
+	return f64_to_bits(base_m_log(x: f64_from_bits(x),mode: 2))
+
+@export_abi
+pub fn base_log10(x: u64) -> u64:
+	if x>=0x7ff0000000000000 and x<0x8000000000000000: return x
+	if x>0xfff0000000000000: return x|0x8000000000000
+	return f64_to_bits(base_m_log(x: f64_from_bits(x),mode: 10))
+
+@export_abi
+pub fn base_pow(x,y: u64) -> u64:
+	if x==0x3ff0000000000000 or (y&0x7fffffffffffffff)==0: return 0x3ff0000000000000
+	if (x&0x7fffffffffffffff)>0x7ff0000000000000 or (y&0x7fffffffffffffff)>0x7ff0000000000000: return base_m_nan(x:,y:)
+	return f64_to_bits(base_m_pow(x: f64_from_bits(x),y: f64_from_bits(y)))
+
+@export_abi
+pub fn base_sin(x: u64) -> u64:
+	if (x&0x7fffffffffffffff)>0x7ff0000000000000: return x|0x8000000000000
+	if (x&0x7fffffffffffffff)<0x3e50000000000000: return x
+	let pair=base_m_sincos(f64_from_bits(x))
+	return f64_to_bits(pair.y)
+
+@export_abi
+pub fn base_cos(x: u64) -> u64:
+	if (x&0x7fffffffffffffff)>0x7ff0000000000000: return x|0x8000000000000
+	let pair=base_m_sincos(f64_from_bits(x))
+	return f64_to_bits(pair.x)
+
+@export_abi
+pub fn base_sincos(x: u64,cosine: bool) -> u64:
+	if (x&0x7fffffffffffffff)>0x7ff0000000000000: return x|0x8000000000000
+	let pair=base_m_sincos(f64_from_bits(x))
+	if cosine: return f64_to_bits(pair.x)
+	return f64_to_bits(pair.y)
+
+@export_abi
+pub fn base_tan(x: u64) -> u64:
+	if (x&0x7fffffffffffffff)>0x7ff0000000000000: return x|0x8000000000000
+	return f64_to_bits(base_m_tan(f64_from_bits(x)))
+
+@export_abi
+pub fn base_asin(x: u64) -> u64:
+	if (x&0x7fffffffffffffff)>0x7ff0000000000000: return x|0x8000000000000
+	return f64_to_bits(base_m_arc(x: f64_from_bits(x),cosine: false))
+
+@export_abi
+pub fn base_acos(x: u64) -> u64:
+	if (x&0x7fffffffffffffff)>0x7ff0000000000000: return x|0x8000000000000
+	return f64_to_bits(base_m_arc(x: f64_from_bits(x),cosine: true))
+
+@export_abi
+pub fn base_atan(x: u64) -> u64:
+	if (x&0x7fffffffffffffff)>0x7ff0000000000000: return x
+	let angle=base_m_atan(f64_from_bits(x&0x7fffffffffffffff))
+	return f64_to_bits(angle)|(x&0x8000000000000000)
+
+@export_abi
+pub fn base_atan2(y,x: u64) -> u64:
+	if (x&0x7fffffffffffffff)>0x7ff0000000000000 or (y&0x7fffffffffffffff)>0x7ff0000000000000: return base_m_nan(x: y,y: x)
+	return f64_to_bits(base_m_atan2(y: f64_from_bits(y),x: f64_from_bits(x)))
+
+@export_abi
+pub fn base_expf(x: u32) -> u32:
+	if (x&0x7fffffff)>0x7f800000: return x
+	return f32_to_bits(base_m_f_exp(f32_from_bits(x)))
+
+@export_abi
+pub fn base_expm1f(x: u32) -> u32:
+	if (x&0x7fffffff)>0x7f800000: return x
+	return f32_to_bits(base_m_f_expm1(f32_from_bits(x)))
+
+@export_abi
+pub fn base_logf(x: u32) -> u32:
+	if x>=0x7f800000 and x<0x80000000: return x
+	if x>0xff800000: return x|0x400000
+	return f32_to_bits(base_m_logf(x: f32_from_bits(x),mode: 0))
+
+@export_abi
+pub fn base_log1pf(x: u32) -> u32:
+	if x>=0x7f800000 and x<0x80000000: return x
+	if x>0xff800000: return x|0x400000
+	return f32_to_bits(base_m_logf(x: f32_from_bits(x),mode: 1))
+
+@export_abi
+pub fn base_log2f(x: u32) -> u32:
+	if x>=0x7f800000 and x<0x80000000: return x
+	if x>0xff800000: return x|0x400000
+	return f32_to_bits(base_m_logf(x: f32_from_bits(x),mode: 2))
+
+@export_abi
+pub fn base_log10f(x: u32) -> u32:
+	if x>=0x7f800000 and x<0x80000000: return x
+	if x>0xff800000: return x|0x400000
+	return f32_to_bits(base_m_logf(x: f32_from_bits(x),mode: 10))
+
+@export_abi
+pub fn base_powf(x,y: u32) -> u32:
+	if x==0x3f800000 or (y&0x7fffffff)==0: return 0x3f800000
+	if (x&0x7fffffff)>0x7f800000 or (y&0x7fffffff)>0x7f800000: return base_m_nanf(x:,y:)
+	return f32_to_bits(base_m_f_powf(x: f32_from_bits(x),y: f32_from_bits(y)))
+
+@export_abi
+pub fn base_sinf(x: u32) -> u32:
+	if (x&0x7fffffff)>0x7f800000: return x|0x400000
+	let pair=base_m_f_sin_cos(f32_from_bits(x))
+	return f32_to_bits(pair.sine)
+
+@export_abi
+pub fn base_cosf(x: u32) -> u32:
+	if (x&0x7fffffff)>0x7f800000: return x|0x400000
+	let pair=base_m_f_sin_cos(f32_from_bits(x))
+	return f32_to_bits(pair.cosine)
+
+@export_abi
+pub fn base_sincosf(x: u32,cosine: bool) -> u32:
+	if (x&0x7fffffff)>0x7f800000: return x|0x400000
+	let pair=base_m_f_sin_cos(f32_from_bits(x))
+	if cosine: return f32_to_bits(pair.cosine)
+	return f32_to_bits(pair.sine)
+
+@export_abi
+pub fn base_tanf(x: u32) -> u32:
+	if (x&0x7fffffff)>0x7f800000: return x|0x400000
+	return f32_to_bits(base_m_f_tan(f32_from_bits(x)))
+
+@export_abi
+pub fn base_asinf(x: u32) -> u32:
+	if (x&0x7fffffff)>0x7f800000: return x|0x400000
+	return f32_to_bits(base_m_f_asin(f32_from_bits(x)))
+
+@export_abi
+pub fn base_acosf(x: u32) -> u32:
+	if (x&0x7fffffff)>0x7f800000: return x|0x400000
+	return f32_to_bits(base_m_f_acos(f32_from_bits(x)))
+
+@export_abi
+pub fn base_atanf(x: u32) -> u32:
+	if (x&0x7fffffff)>0x7f800000: return x
+	return f32_to_bits(base_m_f_atan(f32_from_bits(x)))
+
+@export_abi
+pub fn base_atan2f(y,x: u32) -> u32:
+	if (x&0x7fffffff)>0x7f800000 or (y&0x7fffffff)>0x7f800000: return base_m_nanf(x: y,y: x)
+	return f32_to_bits(base_m_f_atan2(y: f32_from_bits(y),x: f32_from_bits(x)))
