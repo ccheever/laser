@@ -167,12 +167,12 @@
     "fields": 503,
     "group_round_trips": 4,
     "native": {
-      "approved": 4751,
-      "residual": 4109
+      "approved": 4868,
+      "residual": 4253
     },
     "wasm": {
-      "approved": 4751,
-      "residual": 4109
+      "approved": 4868,
+      "residual": 4253
     },
     "test": {
       "arms": [
