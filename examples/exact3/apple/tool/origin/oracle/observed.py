@@ -29,23 +29,21 @@ fn observe(value:serde_json::Value) {
 }
 '''
     body+=journey(tree,root)
-    if (root/'oracle/map_cases.rs').exists():
-        body+=(root/'oracle/map_cases.rs').read_text()
-        for case in ['a_request_entry_in_an_origin_map_that_asks_no_source_is_refused',
-                     'a_write_stamp_entry_in_a_flat_origin_map_is_refused',
-                     'clock_setup_entries_are_refused_when_their_facts_are_unused',
-                     'an_extra_resource_fails_the_hello_bundle_comparison',
-                     'the_projected_entries_are_refused_unless_the_plan_declares_an_order',
-                     'a_development_origin_constructor_in_the_live_map_is_refused']:
-            body+='\n#[test]\n'+function(product,case)
-    if (root/'oracle/unit_cases.rs').exists():
-        ref=(tree/'apple/tool/tests/account_origin.rs').read_text()
-        lib=(tree/'apple/tool/tests/account_origin/link.rs').read_text()
-        body+='\nmod units {use crate::ledger; use super::observe;\n'
-        for name in ['archives','live','account_link','no_account_code']:
-            body+=function(lib,name).replace('fn account_link(','fn original_account_link(')+'\n'
-        body+=(root/'oracle/unit_cases.rs').read_text()+'\n'
-        body+=ref[ref.index('fn map('):]+'\n}\n'
+    body+=(root/'oracle/map_cases.rs').read_text()
+    for case in ['a_request_entry_in_an_origin_map_that_asks_no_source_is_refused',
+                 'a_write_stamp_entry_in_a_flat_origin_map_is_refused',
+                 'clock_setup_entries_are_refused_when_their_facts_are_unused',
+                 'an_extra_resource_fails_the_hello_bundle_comparison',
+                 'the_projected_entries_are_refused_unless_the_plan_declares_an_order',
+                 'a_development_origin_constructor_in_the_live_map_is_refused']:
+        body+='\n#[test]\n'+function(product,case)
+    ref=(tree/'apple/tool/tests/account_origin.rs').read_text()
+    lib=(tree/'apple/tool/tests/account_origin/link.rs').read_text()
+    body+='\nmod units {use crate::ledger; use super::observe;\n'
+    for name in ['archives','live','account_link','no_account_code']:
+        body+=function(lib,name).replace('fn account_link(','fn original_account_link(')+'\n'
+    body+=(root/'oracle/unit_cases.rs').read_text()+'\n'
+    body+=ref[ref.index('fn map('):]+'\n}\n'
     return body+'\n}\n'
 
 def capture(run,root,tree,work,env,refresh=False):
@@ -80,7 +78,7 @@ def replay_support(run,root,tree,work,env,native,src,refresh=False):
     rows=capture(run,root,tree,work,env,refresh)
     helpers=[root/'oracle'/(f+'.lsrk') for f in ('journey','maps','units')]
     body=src.replace('from "types.lsrk" import ', 'from "types.lsrk" import AtSpan, ',1)
-    body+='\n'+'\n'.join(re.sub('^from .*$', '',p.read_text(),flags=re.M) for p in helpers if p.exists())
+    body+='\n'+'\n'.join(re.sub('^from .*$', '',p.read_text(),flags=re.M) for p in helpers)
     cases=replay(rows,body)
     (work/'observed.lsrk').write_text(body+cases)
     args=[env['LASER'],'test','observed.lsrk','--json','--native-timeout-ms','3600000']

@@ -88,3 +88,20 @@ pub fn at_origin_unit_map(objects: Slice[u8], symbols: Slice[u8], edit dst: Slic
 			n=at_origin_print_map(data: symbols, rows:, count: views, pos: n, prior: starts!=0, edit dst:)
 	n=num_byte(edit dst:, pos: n, c: 93)
 	return at_origin_size(n:, cap: dst.len)
+
+pub fn at_origin_no_account(objects, symbols: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var rows: Arena[AtSpan]=arena_new(0)
+	let size=at_origin_map_names(data: objects, pattern: b"", edit rows:)
+	if size==0xffffffff: return -9223372036854775807
+	for i in 0..<size:
+		let row=rows.at(i)
+		if at_origin_equal(a: objects.tail(row.start).take(row.length), b: b"libexact_apple_account_origin"):
+			return at_origin_size(n: ks_append(edit dst:, pos: 0, word: b"it took the account-origin archive"), cap: dst.len)
+	var count=at_origin_map_names(data: symbols, pattern: b"exact_account_", edit rows:)
+	if count==0: count=at_origin_map_names(data: symbols, pattern: b"AccountOrigin", edit rows:)
+	if count==0xffffffff: return -9223372036854775807
+	if count==0: return 0
+	var n=ks_append(edit dst:, pos: 0, word: b"it holds [")
+	n=at_origin_print_map(data: symbols, rows:, count:, pos: n, prior: false, edit dst:)
+	return at_origin_size(n: num_byte(edit dst:, pos: n, c: 93), cap: dst.len)
