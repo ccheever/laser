@@ -12,3 +12,21 @@ ERROR_DEVICE_LOST, the only event that increments the native loss count.
 Candidate traces include every pair of device classes with successes and
 refusals in both positions. The selected ordinal is checked after each
 step. A no-winner result does not claim the concatenated diagnostics.
+
+## Provider and recovery on Update 7
+
+K borrows the shared provider row and uses its version and membership
+operations. The physical-device list comes directly from the enumeration
+completion. A handle with the same low word as the chosen adapter must
+fail. A single host reply carries an external error including embedded
+NUL and Unicode. Injected success as a failure code is distinct from the
+absence of an injection. The explicit injected notification precedes the
+optional boundary callback. These were observable in the staged Rust
+methods without invoking a driver.
+
+The 272 cases comprise 144 opens, 56 version negotiations and 72
+reopens. Their 1,224 expected requests and answers come from the original
+Rust calls. Separate skipped and replaced controls target membership,
+version and reopening. The reference counts also show that a retained
+instance survives the original context. The physical instance and device
+creation calls are scripted. No ignored driver case gets replay credit.

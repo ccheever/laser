@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 gpu/vulkan/src/ffi.rs,823,src,partial,2,adapter.lsrk,"K makes loss observation idempotent. Rust still owns instance and context setup, registration and diagnostics."
 gpu/vulkan/src/ffi/adapter.rs,438,src,partial,2,adapter.lsrk,"K picks the first best successful adapter. Rust still probes, builds refusal text and opens the selected device."
-gpu/vulkan/src/ffi/reopen.rs,42,src,untouched,0,,Reopening retains the instance and needs a native device destruction and creation sequence.
-gpu/vulkan/src/ffi/provider.rs,90,src,partial,2,adapter.lsrk,"K checks provider version replies. Runtime creation, callbacks and public error text remain in Rust."
+gpu/vulkan/src/ffi/reopen.rs,42,src,complete,2,runtime.lsrk ../workers/messages.lsrk,"K retains instance and trace identities without the logical device, orders destruction observation and injection, and requests reopening. The host holds the physical references."
+gpu/vulkan/src/ffi/provider.rs,90,src,complete,2,runtime.lsrk ../shared/provider.lsrk,"K issues creation requests, validates API and physical device membership, selects timeline mode and propagates exact errors. The host executes the requested provider calls."
 gpu/vulkan/src/ffi/provider/tests.rs,184,test,untouched,0,,The version case runs through K. Three ignored cases still require a real Vulkan provider.
 gpu/vulkan/src/ffi/submit.rs,272,src,partial,2,adapter.lsrk,"K selects fence slots without truncation. Rust owns native submit, wait and idle transitions."
 gpu/vulkan/src/native_result.rs,118,src,complete,2,../shared/native_result.lsrk reason.lsrk ../workers/messages.lsrk,"K constructs the four errors and both submission phases, classifies loss, identifies each injection site and renders all reasons. Rust only lends storage and converts ABI words."
