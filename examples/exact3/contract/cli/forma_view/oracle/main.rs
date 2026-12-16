@@ -108,6 +108,7 @@ fn package_vectors(){
         app.packages.clear();
         if !body.is_empty(){
             for (name,text) in [(Some("@acme/reading"),body),(None,"forma x\n\ntheme\n  reading.card = #000000\n")]{
+                if name.is_none() && body.contains("when size="){break}
                 app.packages.push(contract_syntax::DesignSource{path:"dir/é".into(),home:"pkg/reading.forma".into(),text:text.into(),source_id:0,bindable:false,package:name.map(String::from),root:None});
             }
         }
@@ -172,7 +173,7 @@ fn base_vectors(){
         vector(14,0,fv::base_loan(name,"app.forma",&design),json!(row(name,"app.forma",&design)));
     }
     let fixture=include_str!(concat!(env!("RUST_TREE"),"/contract/cli/tests/it/forma_base_expression.rs"));
-    for text in scale::names().chain(["", "16px","unknown","xspace.md","calc(space.md * -0)","calc(space.md + 2px)","calc(2 * space.md)","calc(space.md / 0)","clamp(1px, space.md, 10px)","calc(space.md / 3)","max(radius.sm, 2px)"]).chain(fixture.split('"').filter(|s|s.starts_with("calc(")&&s.ends_with(')'))){
+    for text in scale::names().chain(["", "16px","unknown","xspace.md","Aspace.md","calc(space.md) + 1px","calc(space.md * -0)","calc(space.md + 2px)","calc(2 * space.md)","calc(space.md / 0)","clamp(1px, space.md, 10px)","calc(space.md / 3)","max(radius.sm, 2px)"]).chain(fixture.split('"').filter(|s|s.starts_with("calc(")&&s.ends_with(')'))){
         let mut loan=Loan::default();loan.text(text);
 
         vector(13,0,loan,json!(columns_of(text)));
@@ -183,6 +184,12 @@ fn reach_vectors(){
     let fixture=include_str!(concat!(env!("RUST_TREE"),"/contract/cli/tests/it/forma_base_expression.rs"));
     let design=fixture.split('"').find(|s|s.contains("pad.h: length")).unwrap().replace("\\n","\n");
     let named="forma x\n\naxes\n  size = a | b\n  type = x | y\n\ntheme\n  space.md = 3px\n  gap = space.md\n    when size=b: space.lg\n    when size=b type=y: space.sm\n  pad = calc(gap + space.md)\n";
+    let mut cyclic=exact_forma::check(named,&contract_lower::forma_vocab()).unwrap();
+    let own=cyclic.tokens[0].name.clone();
+    cyclic.tokens[0].names.push(own.clone());
+    vector(16,0,fv::base_reads(&cyclic,&own,None),json!(bases_of(&cyclic,&own)));
+    let t=&cyclic.design.tokens[1];
+    vector(15,0,fv::branch_loan(t,&[]),json!(branch_of(t,&[],0)));
     for d in [design.as_str(),named]{
         let f=exact_forma::traced(||exact_forma::check(d,&contract_lower::forma_vocab())).unwrap();
         for token in &f.design.tokens{
@@ -238,13 +245,16 @@ fn server_vectors(){
         assert!(reply["error"].is_object() || reply["ok"].is_object());
         vector(17,0,fv::admission(both,&asked),reply["error"].clone());
     }
+    for bytes in [RESOLVE_BYTES-1,RESOLVE_BYTES,RESOLVE_BYTES+1]{
+        vector(17,bytes as u64,Loan::default(),charge(bytes).unwrap_or_else(|e|e));
+    }
     drop(input);
     assert!(child.wait().unwrap().success());
 }
 fn operations(){
     use exact_forma::Op;
     let mut app=contract::forma_params::AppParams::default();
-    app.packages.push(contract_syntax::DesignSource{path:"dir/p".into(),home:"reading.forma".into(),
+                app.packages.push(contract_syntax::DesignSource{path:"dir/p".into(),home:"reading.forma".into(),
         text:"forma reading\n\ntheme\n  reading.pad: length = 4px\n".into(),source_id:0,bindable:false,
         package:Some("@acme/reading".into()),root:None});
     let file="app.forma";

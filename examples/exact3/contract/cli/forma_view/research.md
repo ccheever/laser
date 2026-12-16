@@ -73,3 +73,12 @@ uses the original closure through the arguments to icon_sites. Rust
 still compiles and supplies the source map, sites, and relative paths.
 The K-only test covers repeated short names, a non-icon param, a
 same-component reference and aliases over several rounds.
+
+The stock and adapted test binaries both fail the same var assertion
+on the no-design message. Both main integration binaries abort on
+stack depth, so the eight assigned modules are also enumerated and
+run one case per process. Only three modules call a view. The four
+package cases without any view call run check or gen. This evidence
+gives no integrated rung for the crate. Batch charging now has tests
+below, at and above 16 MiB using the original byte check. A synthetic
+cyclic fold and a missing axis exercise the visited and selection guards.

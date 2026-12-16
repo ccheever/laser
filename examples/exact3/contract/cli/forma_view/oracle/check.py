@@ -98,7 +98,10 @@ def compile_oracle():
     base=(src/'forma_base.rs').read_text()
     header+=base[base.index('use exact_kernel_style'):base.index('use serde_json')]+ 'use serde_json::Value;\n'
     header+='use answers::modes_of;\n'
-    for name in ['row','columns_of','value','source','branch_of','bases_of','bases_by_tuple']:
+    header+=base[base.index('const RESOLVE_BYTES'):base.index(';',base.index('const RESOLVE_BYTES'))+1]+'\n'
+    a=base.index('            if bytes > RESOLVE_BYTES')
+    header+='fn charge(bytes:usize)->Result<Value,Value>{'+base[a:base.index('            answers.push',a)]+'Ok(Value::Null)}\n'
+    for name in ['row' ,'columns_of','value','source','branch_of','bases_of','bases_by_tuple']:
         start=base.index('fn '+name+'(')
         header+=base[start:base.index('\n}',start)+2]+'\n'
     icon=(src/'forma_explain.rs').read_text()

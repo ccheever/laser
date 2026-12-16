@@ -3,11 +3,11 @@ contract/cli/src/forma_answers.rs,56,src,partial,2,temporary.lsrk answers.lsrk w
 contract/cli/src/forma_base.rs,719,src,partial,2,base.lsrk reach.lsrk server.lsrk vendor/style/scale.lsrk,K projects base rows and length columns and selects branches and traverses base dependencies. K also writes metadata and explanation fields and checks batches. Rust supplies typed folds and provenance and resolves other tuples.
 contract/cli/src/forma_explain.rs,291,src,partial,2,explain.lsrk icons.lsrk writer.lsrk,K selects parameter default spans and settings and writes target maps. K traverses icon and param aliases. Rust supplies parsed files and compilation and sites.
 contract/cli/src/forma_packages.rs,531,src,partial,2,packages.lsrk overrides.lsrk writer.lsrk,K hashes packages and selects owners and overrides including icon and when rows. K plans sequential edit overrides. Rust parses designs and performs filesystem judgements.
-contract/cli/tests/it/forma_base_expression.rs,508,test,untouched,0,,forma_view
-contract/cli/tests/it/forma_base_scale.rs,256,test,untouched,0,,forma_view
-contract/cli/tests/it/forma_base_shadow.rs,556,test,untouched,0,,forma_view
-contract/cli/tests/it/forma_describe_library.rs,224,test,untouched,0,,forma_view
-contract/cli/tests/it/forma_scheme.rs,262,test,untouched,0,,forma_view
-contract/cli/tests/it/forma_serve_explain.rs,325,test,untouched,0,,forma_view
-contract/cli/tests/it/forma_serve_packages.rs,987,test,untouched,0,,forma_view
-contract/cli/tests/it/forma_var.rs,301,test,untouched,0,,forma_view
+contract/cli/tests/it/forma_base_expression.rs,508,test,partial,0,base.lsrk reach.lsrk,Subset of design and expression fixtures harvested. No integrated view call.
+contract/cli/tests/it/forma_base_scale.rs,256,test,untouched,0,,Compiler and export tests bypass the private server. No view call observed.
+contract/cli/tests/it/forma_base_shadow.rs,556,test,untouched,0,,Compiler and export tests bypass the private server. No view call observed.
+contract/cli/tests/it/forma_describe_library.rs,224,test,replayed,1,server.lsrk base.lsrk,All 3 cases call the native adapter. Full suite fails on stock and adapter.
+contract/cli/tests/it/forma_scheme.rs,262,test,untouched,0,,Compiler and export tests bypass the private server. No view call observed.
+contract/cli/tests/it/forma_serve_explain.rs,325,test,replayed,1,explain.lsrk server.lsrk,All 9 cases call the native adapter. Full suite fails on stock and adapter.
+contract/cli/tests/it/forma_serve_packages.rs,987,test,partial,1,packages.lsrk overrides.lsrk,22 of 26 cases call K. Three check and one gen case bypass this server.
+contract/cli/tests/it/forma_var.rs,301,test,untouched,0,,Compiler and export tests bypass the private server. No view call observed.
