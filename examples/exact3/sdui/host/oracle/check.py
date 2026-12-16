@@ -98,8 +98,11 @@ if not bench:
         sys.exit()
     for i,line in enumerate(Path('oracle/mutations.tsv').read_text().splitlines()):
         old,new,test=line.split('\t')
-        assert new!=old and test_code.count(old)==1,old
-        (work/'fault.lsrk').write_text(test_code.replace(old,new)+'\n'+tests)
+        # The JNI name length and the PRJ1 assignment count both saturate
+        # at u16::MAX. Mutate only the named writer in this regression.
+        body=Path('prj1.lsrk').read_text() if test=='test_sh_assignment_limit' else test_code
+        assert new!=old and body.count(old)==1 and test_code.count(body)==1,old
+        (work/'fault.lsrk').write_text(test_code.replace(body,body.replace(old,new))+'\n'+tests)
         result=replay('fault',test)
         ev['rungs']['2'][-1]['mutation']=[old,new,test]
         assert test in str(result['failures']),result
