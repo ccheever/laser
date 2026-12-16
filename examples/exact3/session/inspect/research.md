@@ -276,3 +276,18 @@ and studio are covered through those callers. The digest comparison
 detects unreviewed body changes even for an identical Rust answer.
 It does not prove every conditional branch ran through the live CLI.
 The separate generated binding omissions are executable runtime checks.
+
+## ABI limits probe
+
+The supplementary repro/limits.rs test passed 100,000 nested token
+bindings with an exact and a short buffer, checked all 256 origin
+discriminants, and parsed a 1,048,576-byte file name with two u32::MAX
+coordinates. It also rejected a truncated trace and a column over the
+u32 limit. These tests exercise K's own stack and slice boundaries.
+They are separate from the Rust differential counts.
+
+```
+export INSPECT_BUILD="$CARGO_TARGET_DIR/inspect_all"
+rustc --edition=2021 -O repro/limits.rs -L "$INSPECT_BUILD" -lstatic=inspect -o "$INSPECT_BUILD/limits"
+"$INSPECT_BUILD/limits"
+```
