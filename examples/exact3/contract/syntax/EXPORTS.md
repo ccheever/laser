@@ -603,7 +603,11 @@ preserves the original document IDs.
   views. In typed mode the injected value keeps its ascription.
   Nontrivial injects follow props in the argument thunk table.
   Missing bindings produce syntax-missing-provide in declaration
-  order. Action-valued injects still need call expansion.
+  order. A handler can read a supplied action prop or inject
+  by name or invoke it with explicit arguments. Forwarded arguments
+  follow any pre-bound arguments. Action inputs do not produce
+  value thunks or hidden value parameters. Calls of supplied
+  actions inside child action bodies still need expansion.
 * A default or named slot restores the use site's substitution range, instance
   provider and enclosing fill at every children node. The display arm remains
   the placeholder's. A named placeholder concatenates the bodies of

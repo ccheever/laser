@@ -2924,3 +2924,11 @@ branch helper fixed compilation. Lean rejected cs_v_actions twice
 until the capture and declaration traversals were separate functions.
 All 60 tests passed on three engines. All 2584 native results matched
 Wasm, including 27 action graphs and 216 instance and thunk tables.
+
+Calls through action props and injects prepend any arguments bound
+by the supplying expression. Direct action inputs are excluded from
+thunks and value captures in both untyped and typed views. The
+60 new comparisons include forwarding through a second use. All
+61 tests passed on three engines and 2644 native responses matched
+Wasm. The 276 table checks include the final handler call name,
+argument order and operand sites.

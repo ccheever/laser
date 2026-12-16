@@ -942,6 +942,14 @@ for(const handler of ['store','store()','store(title)','store(title,more)']) {
   tableCases.push('component App:\n  view:\n    Editor(title=name)\n'+panel,
     'component App:\n  view:\n    Editor(title=make(name))\n    Editor(title=other)\n'+panel)
 }
+for(const callback of ['run','run(item)','run(x,y)']) {
+  for(const send of ['go','go()','go(extra)']) {
+    tableCases.push('component App:\n  view:\n    Editor(go='+callback+')\ncomponent Editor(go: action):\n  view:\n    div handler='+send+'\n',
+      'component App:\n  provide:\n    go = '+callback+'\n  view:\n    Editor()\ncomponent Editor:\n  inject:\n    go: action(string)\n  view:\n    div handler='+send+'\n')
+  }
+}
+tableCases.push('component App:\n  view:\n    Panel(run=save(id))\ncomponent Panel(run: action):\n  view:\n    Editor(go=run(row))\ncomponent Editor(go: action):\n  view:\n    div handler=go(value)\n',
+  'component App:\n  view:\n    Editor(title=name, go=save(id))\ncomponent Editor(go: action, title: string):\n  action store:\n    value = title\n  view:\n    div handler=store(title)\n')
 let tables=0
 let retries=0
 for(const [mode,kind] of [[38,"tables"],[39,"typed_tables"],[40,"selective_tables"]]) {
