@@ -136,3 +136,9 @@ Use descriptor_close to detach a file and retain its device and inode. Use descr
 [`shared/inspect.lsrk`](shared/inspect.lsrk) exports `Inspection`, `inspect_begin`, `inspect_next`.
 
 Use inspect_begin and inspect_next for OpenReader::inspect. Dispatch the selected lookup and feed back each range visitor decision. Settle every successful begin even after lookup failure.
+
+### NativeDirectory
+
+[`shared/native_directory.lsrk`](shared/native_directory.lsrk) exports `native_directory`, `native_instrument`.
+
+Construct NativeDirectory with native_directory. Use native_instrument to install the descriptor limits, exhaustion token and shared trace before opening.

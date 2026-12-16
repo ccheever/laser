@@ -739,8 +739,8 @@
           "native-asan-ubsan",
           "pilot"
         ],
-        "passed": 40,
-        "sha256": "f70ad4d2364481f8c48acb3d67548018238b68a1cf1b4039a239fdeb813a5bbf",
+        "passed": 41,
+        "sha256": "f8d1af9fc2c3e3e38d4df0b006e2054e595c210d4df1e8463bddff4feede4f5c",
         "modules": [
           "shared/name_journal.lsrk",
           "shared/name_ops.lsrk",
@@ -757,6 +757,7 @@
           "shared/lease_owner.lsrk",
           "shared/made_names.lsrk",
           "shared/name_session.lsrk",
+          "shared/native_directory.lsrk",
           "shared/read_trace.lsrk",
           "shared/segment_map.lsrk",
           "shared/use_order.lsrk",
@@ -768,8 +769,8 @@
       },
       "fixtures": {
         "approved": 95,
-        "residual": 83,
-        "counterexamples": 30,
+        "residual": 84,
+        "counterexamples": 31,
         "unsupported_cross_module_probes": [
           "test_fh_directory_owner",
           "refuse_fh_native",
@@ -794,6 +795,7 @@
           "refuse_fh_sixth",
           "refuse_fh_event",
           "refuse_fh_frame",
+          "refuse_fh_native_seed",
           "test_fh_read_trace",
           "refuse_fh_root",
           "refuse_fh_head",
@@ -860,6 +862,10 @@
           "approved": 4,
           "residual": 0
         },
+        "native_directory.lsrk": {
+          "approved": 0,
+          "residual": 0
+        },
         "read_trace.lsrk": {
           "approved": 2,
           "residual": 0
@@ -889,6 +895,7 @@
         "failure_text.lsrk",
         "fill_owner.lsrk",
         "handle_owner.lsrk",
+        "inspect.lsrk",
         "lease_owner.lsrk",
         "log_owner.lsrk",
         "made_names.lsrk",
@@ -923,10 +930,10 @@
         "if false:"
       ],
       "wasm32": {
-        "passed": 1556,
+        "passed": 1557,
         "node": "v24.20.0",
-        "contracts": 22,
-        "sha256": "229fc00fe45084be7c6dac569662b256892754d01c8dba4711b2c014dec5ee3e",
+        "contracts": 23,
+        "sha256": "1e7601bdd354fc7791638a703b6a21e129ff79c4a2e95ef67c3a5c6204e57856",
         "modules": [
           "types.lsrk",
           "shared/name_journal.lsrk",
@@ -943,6 +950,7 @@
           "shared/lease_owner.lsrk",
           "shared/made_names.lsrk",
           "shared/name_session.lsrk",
+          "shared/native_directory.lsrk",
           "shared/read_trace.lsrk",
           "shared/segment_map.lsrk",
           "shared/use_order.lsrk",
