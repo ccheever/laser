@@ -1413,3 +1413,97 @@ The timed
 repository gate expired twice at the reference check. Its four
 components passed separately. The [blocker log](BLOCKERS.md#repository-gate-on-3214567e)
 preserves the wrapper failures.
+
+## Inline collection on 3214567e
+
+[scope] The lead took flow in 5391afdfd3 after checking the integration
+branch for another writer. Five groups depend on flow directly. Its
+previously published paths and all 78 shared layouts stay fixed. The
+[transport exercise](oracle/row_probe.py) verified 380 fields. Each
+record crossed a sibling call as an argument, an editable argument, a
+return value and an editable pair of rows. Both targets approved all
+838 sites in those tests. The public scalar fields work with explicit
+imports of every named result and nested type. See the [minimal cases](BLOCKERS.md#record-imports-on-3214567e)
+for sums, transitive names, owner returns and mutable windows.
+
+[observed] K matches an inline close by index and generation, removes
+the matching open and any intervening unmatched opens,
+and inserts an empty position only for an immediately adjacent match.
+Decoration propagates from the enclosing box. The caller lends
+initialized rows and keeps only the returned depth live. K asks for
+space before the first write to a full stack. A negative answer never
+publishes a partial row. This avoids a second mutable borrow of
+the active prefix. The public Rust API still owns the allocation,
+contiguous clones, payloads and layout release handles.
+
+The [Rust observer](flow/oracle/inline.rs) compared 3,120 operations in
+96 separate sequences against the unmodified collector. The K fixtures
+also check invalid kinds, invalid depth, short storage, unmatched closes
+and a position above the u32 range. All five targeted changes and all
+12 sampled changes to the new file were refused. The observation
+includes reused node indices, duplicate opens, closes that skip inner
+boxes and a decorated ancestor. The separate public check clones a live
+stack and reuses its slots across six generations.
+
+### Matched stack and shipping collector
+
+[method] The [shared workload](oracle/inline_bench.rs) repeats 32
+nested boxes 64 times. Each block closes in reverse order. Indices
+repeat at four generations. Both bounded loops take identical numeric
+rows, track a 64-bit position and compare all 4,096 answers. The
+[optimized Rust loop](oracle/inline_stack.rs) uses checked inputs and
+the same encoded result. Each timed sample repeats it 128 times.
+Rows and output space are preallocated for both. The [shipping
+comparison](oracle/layout_bench.rs) instead constructs Items with
+the real layout values and compares all 4,160 emitted items. Timing
+includes four constructions and drops. The separate heap run measures
+one construction. The full layout comparison also checks every output
+line. All 29 workloads have 21 alternating paired measurements and a
+second Rust observation. The bounds below use ordered pairs 5 and 17.
+
+[observed] The first adapter used the active depth as the length of
+each loan. Closing a box discarded the initialized suffix. That forced
+another short loan on every open even when capacity remained. The
+second adapter keeps those slots, passes the depth separately and
+dispatches stack work only when K returns its edge code. It can now
+reuse all 32 initialized slots for the next block. The [first run](first-inline-bench.json)
+and [repeat](bench.json) produced identical nested item digests.
+
+| Comparison | Rust median ns | K path median ns | Paired change | Bounds | Peak bytes Rust / K |
+|---|---:|---:|---:|---|---:|
+| Bounded stack, first | 884,208 | 1,734,417 | +96.63% | +95.98 to +163.19% | 0 / 0 |
+| Bounded stack, repeat | 529,875 | 1,713,792 | +148.74% | +97.49 to +158.18% | 0 / 0 |
+| Shipping Items, first | 109,334 | 203,334 | +85.19% | +71.90 to +88.76% | 349,184 / 350,336 |
+| Shipping Items, repeat | 114,333 | 173,041 | +58.17% | +13.55 to +60.10% | 349,184 / 350,336 |
+| Layout, repeat | 9,765,750 | 15,837,375 | +53.91% | +13.19 to +106.91% | 292,348 / 323,220 |
+
+[assessment] The public item median fell. The two runs are independent
+so the difference does not isolate the optimization. Equivalent Rust
+can inline the loop and avoid foreign calls. Shipping Rust stores a
+smaller stack row. The Rust control interval for layout was −32.98%
+to +113.26%, making the size of its regression uncertain. The
+[copy profile](cow-profile.json) also found that avoiding clean copies
+saved 6,274 peak bytes while the integrated path remained slower than
+Rust. There is no evidence for adoption. Keep shipping Rust.
+
+### Sub-RFC F. Typed initialized prefixes on editable loans
+
+[proposal] Extend the checked prefix from sub-RFC E to a borrowed row
+table. The owner supplies capacity separately from initialized length.
+A successful append extends the readable prefix by exactly one fully
+written row. A close can only shorten it. A refusal preserves the
+previous prefix. No reference can outlive the loan, and a second loan
+must invalidate the first. A private typed result could distinguish
+success, capacity and invalid input without packing the insertion flag
+into the depth. The current code explicitly converts the nonnegative
+result to u64 before shifting. Its generated ABI cannot carry a private
+payload sum.
+
+[test] Reject a read at depth, an overlapping writable loan, a partial
+row returned as live, a stale generation and a live borrow across
+growth. Compare an edge batch with the same error and resume order
+against optimized Rust and the shipping collector. Include nonempty
+boxes and unmatched closes in the timing mix before drawing a wider
+conclusion. A record layout change or unchecked view would break the
+existing contract. The brief excluded independent review. Astra 6.3,
+Fable and Neon remain open.
