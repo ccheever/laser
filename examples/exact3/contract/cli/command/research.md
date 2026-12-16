@@ -380,3 +380,14 @@ copy did not have that entry. The command join now stages the latest
 base snapshot and the current syntax and lower modules in scratch,
 checks the copies and calls the vocabulary owner's prepare function.
 The unchanged five stock comparisons passed. No producer file changed.
+
+[observed] The full comparison on the revised join passed 577 cases
+per target and six seeded million-case comparisons. The reply run
+accepted 340,179 successful arrays. The corrected dispatch observer
+agreed in all 1,000,000 cases. All 40 sampled reply mutations were
+rejected in the fast stage. In total 355 of 360 were rejected and the
+remaining five have documented equivalences. The live CLI rejected
+all 11 omissions and all 11 stock substitutions. The four adapted
+sources timed in the development copy matched the final installed
+sources byte for byte. The unchanged named suite failures, incomplete
+producer integrations and early native-tool return preclude adoption.
