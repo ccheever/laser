@@ -328,3 +328,16 @@ previous contents in place.
 Use Points and Percent on authored Length conversion. For viewport
 reads the same projection also carries raw Calc bits. Resolution
 of an environment or comparison value borrows its existing owner.
+
+## Scoped color resolution
+
+### lengths, roles, rows and contract/lower
+
+Use [the resolve entry](EXPORTS.md#theme-role-or-color-conversion-for-contractlower)
+to create and populate a table before binding. ks_theme_color takes
+the current emitter context by edit and restores its parent. Pass
+the StyleId when the value must be admitted by a property. Preserve
+the returned name bit and value span even on failure. Paint readers
+may use the borrowed platform, wide or profiled text to prepare a
+registry entry. A resolved token does not trigger a second lookup.
+For the canonical spelling of a role key use ks_theme_role_named.

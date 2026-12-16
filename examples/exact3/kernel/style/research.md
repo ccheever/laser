@@ -1498,3 +1498,20 @@ Each changed file had a failed test. Both runs had zero entry errors.
 The main gate already running on the frozen snapshot still uses
 one file per invocation. Its per-file checks preceded the extra
 reader assertions. The K code and command lines are unchanged.
+
+### Scoped theme conversion
+
+[observed] The refreshed requests cover 14 distinct consumer
+files and 9,504 listed lines. The StyleValue list now covers
+5,254 lines. The table in shared/consumers.tsv follows the
+consumer totals, which overlap for scale and shadows. The earlier
+StyleTree and Monospace entry points remain available.
+
+[observed] The first seven scoped color cases passed on all three
+native arms and Node Wasm. The Wasm build elided 280 and retained
+348 checks. The first K build needed parentheses around the shift
+in the fixed-color fallback (LSR0010). The first importer used
+the reserved word out (LSR0002), then lacked explicit imports of
+KsThemeScope and KsThemeBinding (LSR0203). All three were entry
+errors. The corrected importer reads the returned buffer sizes
+and checks that a failed color lookup restores the enclosing scope.

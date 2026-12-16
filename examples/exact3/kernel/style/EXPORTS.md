@@ -84,7 +84,7 @@ file sizes at the time of those requests.
 
 | Importer | Command |
 |---|---|
-| contract/lower | `python3 -B shared/vendor.py /path/to/api.lsrk value scale shadows` |
+| contract/lower | `python3 -B shared/vendor.py /path/to/api.lsrk value resolve scale shadows` |
 | contract/cli | `python3 -B shared/vendor.py /path/to/api.lsrk tree mono theme` |
 
 Run `python3 -B shared/oracle/bundles.py` in this directory with
@@ -144,6 +144,58 @@ composite CSS and unresolved calculation text. Registry-backed colors
 must already have their theme or profile resolved. The consumer
 supplies the original byte span until the last read. The request
 accounts for 5,254 consumer lines across eight files.
+
+### Theme role or color conversion for contract/lower
+
+Vendor entry `resolve` from [resolve.lsrk](shared/linked/resolve.lsrk).
+The command includes `theme` for the scope operations. The
+[importer](shared/oracle/resolve_tests.lsrk) uses KsThemeTable,
+KsThemeColor, ks_theme_table, ks_theme_put, ks_theme_role_named,
+ks_theme_color and ks_theme_color_reason. This is `theme::resolved`
+in the ledger, covering 2,989 lines.
+
+A table has a u32 handle and count. Use a distinct live handle for
+each immutable generation. All ones denotes no handle. Reserve six
+u32 words per entry. Call ks_theme_put to append at count or replace
+a live entry before binding. The fields are the name byte offset
+and size, value offset and length, kind and flags. Both spans borrow
+the same UTF-8 pool. Kinds 0 through 6 are color, length, number,
+box shadow, text shadow, type and family. Bit 0 marks a role and bit
+1 a varying value. A failed edit changes nothing. Keep the table,
+rows and pool through the final color read, then release them together.
+
+ks_theme_role_named takes a bare theme key or a style role spelling.
+It writes the canonical row name. The high u32 is the ID, the low
+u32 the byte count required. All ones means absent. Ordinary role
+spellings and aliases take precedence over bare keys.
+
+ks_theme_color takes the emitter context, its thread ID, the table
+and storage, the query, declared profile names, property ID and
+scratch bytes. The raw color query uses property 0xffffffff.
+Prefix each profile name with its little-endian u32 byte length.
+An empty slice admits only built-in profiles. Give scratch at least
+as many bytes as the selected color. A call enters the table,
+selects the first matching color, parses its replacement without
+recursively substituting, then restores the parent even on refusal.
+Only role names ignore ASCII case. Synthetic tokens containing an
+opening parenthesis match exactly.
+
+KsThemeColor has u32 status, entry, first, count and tag followed
+by u64 bits and named. Entry 0xffffffff addresses the query.
+Otherwise first and count select bytes in the retained pool for
+that declaration. Named is the read-filter bit of the selected token
+or zero. On success, tags 0 and 1 carry fixed and light/dark RGBA
+words, with light low. Tag 2 carries a role ID. Tags 3, 4 and 6
+borrow validated platform, wide and profile source spans. Tag 6
+also gives the one-based source index with declared profiles starting
+at 13. The emitter retains any native registry entries separately.
+
+On failure tag 7 carries no color. Report the first failure using
+ks_theme_color_reason. Status 1 means a scope error, 2 a malformed
+table or entry, 3 invalid UTF-8, 4 a bad color, 5 short scratch
+(required size in bits) and 6 a property that cannot take color.
+The returned span identifies the failing query or replacement.
+A malformed row carries its index and an empty span.
 
 ### StyleTree for contract/cli
 
