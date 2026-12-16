@@ -1122,3 +1122,14 @@ In `src/geometry/query_shapes.rs` (109), emit the ordinary convex
 once with `p3_visit_core`. For each triangle visit, retain winding
 and build edges with `p3_visit_corner`. The visit arena preserves
 multiplicity across the whole query.
+
+## Solver table ownership
+
+### solver
+
+In `src/solver.rs` (1,198), use `shared/solver_tables.lsrk` for
+aligned motion columns, comparison order and published ranges.
+Pass comparison keys from `p3_order_rows` before discarding the
+scratch. Retain the sequence for counting sort. Core's PcBatches
+owns the colouring and held-byte accounting. Publish the ranges
+only when `p3_batch_complete` succeeds.

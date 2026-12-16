@@ -519,3 +519,16 @@ Slots below 0xffffffff identify the source part.
 | `p3_visit_part(edit rows, part)` | Append one hit in visit order. Repeats are significant. |
 | `p3_visit_corner(edge, end)` | Return the start or end of triangle edge 0 through 2 with wraparound. |
 | `p3_visit_axis(axis, convex_edge, edit dst)` | Deliver a single axis or a convex side followed by its negative. Return vector count or zero on short output, without a partial write. |
+
+## Solver order, batch ranges, velocities and poses
+
+Import `P3RowOrder`, `P3BatchSpan`, `P3VelocitySlot` and
+`P3PoseSlot` from `shared/solver_tables.lsrk`.
+
+| Operation | Contract |
+|---|---|
+| `p3_motion_append(edit velocities, edit poses, velocity, pose)` | Require aligned lengths. Append both gathered entries or roll back on failure. |
+| `p3_motion_velocity(edit velocities, index, velocity)`, `p3_motion_pose(edit poses, index, pose)` | Update a live slot in one column independently of the other. |
+| `p3_order_append(edit order, words, index)` | Read a comparison row from the twelve-word comparison buffer, undo the sign-bit flip and retain the source row. Check extent, joint presence and source index before appending. |
+| `p3_batch_range_append(edit ranges, span, rows)` | Append a contiguous nonempty range returned by core's pc_batch_range. Reject gaps, overlaps and ends beyond rows. |
+| `p3_batch_complete(ranges, rows)` | Check that the last range ends at rows or both lengths are zero. |

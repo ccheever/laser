@@ -51,10 +51,10 @@ Walk	callback	game/physics/3d/src/mesh_windows.rs,game/physics/3d/src/part_walk.
 Fields.cold_parts	storage	game/physics/3d/src/mesh_windows.rs,game/physics/3d/src/step.rs	1292	published
 Fields.extra	storage	game/physics/3d/src/mesh_windows.rs,game/physics/3d/src/step.rs	1292	published
 TriMesh3D.query_triangles.visit	callback	game/physics/3d/src/geometry/mesh.rs,game/physics/3d/src/geometry/query_shapes.rs	1264	published
-SolverScratch.batches	storage	game/physics/3d/src/solver.rs	1198	open
-SolverScratch.order	storage	game/physics/3d/src/solver.rs	1198	open
-SolverScratch.poses	storage	game/physics/3d/src/solver.rs	1198	open
-SolverScratch.vels	storage	game/physics/3d/src/solver.rs	1198	open
+SolverScratch.batches	storage	game/physics/3d/src/solver.rs	1198	published
+SolverScratch.order	storage	game/physics/3d/src/solver.rs	1198	published
+SolverScratch.poses	storage	game/physics/3d/src/solver.rs	1198	published
+SolverScratch.vels	storage	game/physics/3d/src/solver.rs	1198	published
 shadow_axes.visit	callback	game/physics/3d/src/geometry/mesh.rs	1155	published
 Drift.impacts	storage	game/physics/3d/src/ccd.rs,game/physics/3d/src/commit.rs	1093	open
 Drift.retained_faces	callback	game/physics/3d/src/ccd.rs,game/physics/3d/src/commit.rs	1093	open

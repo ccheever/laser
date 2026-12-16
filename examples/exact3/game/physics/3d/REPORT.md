@@ -904,3 +904,11 @@ The direct module passed 3 tests on all three arms and the Wasm replay.
 Both targets approved 25 sites and retained 0.
 Wasm rejected 4 invalid calls. Waiting counts overlap.
 No row was promoted by publication alone.
+
+## SolverScratch.batches, SolverScratch.order, SolverScratch.poses, SolverScratch.vels publication
+
+`shared/solver_tables.lsrk` covers SolverScratch.batches (1,198 lines), SolverScratch.order (1,198 lines), SolverScratch.poses (1,198 lines), SolverScratch.vels (1,198 lines).
+The direct module passed 3 tests on all three arms and the Wasm replay.
+Both targets approved 32 sites and retained 5.
+Wasm rejected 3 invalid calls. Waiting counts overlap.
+No row was promoted by publication alone.
