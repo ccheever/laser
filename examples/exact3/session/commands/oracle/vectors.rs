@@ -15,7 +15,9 @@ fn turn(kind:u32,v:Verdict,ms:f64)->Turn {
     Turn{index:0,cause,verdict:v,reads:vec![],writes:vec![],released:vec![],cancelled:vec![],url:String::new(),arrival:None}
 }
 
+include!("choices.rs");
 fn main(){
+    choices();
     let mut turns=vec![];
     for (kind,v,ms) in include!("walk.rs") {
         let before=cli::clock_time(&turns);

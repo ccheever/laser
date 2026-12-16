@@ -18,6 +18,7 @@ def run(*args,cwd=work):
     report["commands"].setdefault(phase,[]).append(line)
     p=subprocess.run(args,cwd=cwd,stdout=subprocess.PIPE,text=True)
     if p.returncode:
+        if args[1]=="test": print(json.loads(p.stdout)["failures"][:12])
         print(line,p.stdout[-2500:],flush=True)
         raise SystemExit(p.returncode)
     return p.stdout
@@ -47,6 +48,9 @@ def harvest():
     rows=[f"({k},Verdict::Accepted,{n})" for k,n in seq]
     rows.extend(["(1,Verdict::Queued,7.)","(2,Verdict::Idle,0.5)","(1,Verdict::Accepted,0.25)"])
     (work/"walk.rs").write_text("["+ ",".join(rows)+"]")
+    from private import extract
+    extract(tree,work)
+    shutil.copyfile("oracle/choices.rs",work/"choices.rs")
     shutil.copyfile("oracle/vectors.rs",work/"vectors.rs")
     run(*args,"vectors.rs")
     data=run("./vectors")
@@ -61,6 +65,14 @@ def main():
     report["compiler_pin"]=re.search(r"git=(\w+)",run(laser,"--version"))[1]
     report["rustc"]=run("rustc","--version").strip()
     body="\n".join(Path(f).read_text() for f in Path("sources.order").read_text().split())
+    for f in Path("vendor/base").glob("*.lsrk"):
+        if mode!="replay":
+            snap=sorted(Path("../../base/snapshot").glob("[0-9][0-9][0-9]"))[-1]
+            assert f.read_bytes()==(snap/f.name).read_bytes()
+            report.setdefault("base",{})[f.name]=snap.name
+            print(f.name,"matches base",snap.name,flush=True)
+        shutil.copyfile(f,work/f.name)
+    body=body.replace('"vendor/base/','"')
     (work/"commands.lsrk").write_text(body)
     if mode!="replay":
         report[phase]={}
@@ -77,7 +89,7 @@ def main():
         shutil.copyfile("oracle/adapter/time.rs",work/"time.rs")
         shutil.copyfile("oracle/bench.rs",work/"bench.rs")
         code=Path("oracle/vectors.rs").read_text()
-        (work/"turn.rs").write_text(code[code.index("fn turn("):code.index("fn main(")])
+        (work/"turn.rs").write_text(code[code.index("fn turn("):code.index('include!("choices.rs")')])
         run(*args,"bench.rs","-Lnative=.","-lstatic=commands")
         rows=[list(map(float,x.split())) for x in run("./bench").splitlines()]
         report["bench"]=dict(workload="captured clock walk",fields=["walks","turns","input_row_bytes","rust_ns","k_ns","control_ns","sum"],raw=rows,extra_heap_bytes_by_inspection=[0,0])
@@ -86,7 +98,7 @@ def main():
         return
     tests=replay()
     (work/"suite.lsrk").write_text(body+"\n"+tests)
-    d=json.loads(run(laser,"test","suite.lsrk","--json"))
+    d=json.loads(run(laser,"test","suite.lsrk","--pilot-fuel","50000000","--json"))
     assert d["ok"] and d["passed"]==tests.count("pub fn test_")>0
     assert [(e["path"],e["status"]) for e in d["entries"]]==[("suite.lsrk","complete")]
     assert set(d["arms"])=={"native-o3","native-asan-ubsan","pilot"}

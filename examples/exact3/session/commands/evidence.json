@@ -12,7 +12,7 @@
       "cargo build --offline --locked --release -p exact-session --message-format=json",
       "rustc -O -Cpanic=abort --edition=2021 -Ldependency=deps --extern exact_session=deps/libexact_session.rlib --extern exact_engine_api=deps/libexact_engine_api-a63508e26fa7f52a.rlib --extern serde_json=deps/libserde_json-72e35738325ab023.rlib --extern exact_op=deps/libexact_op-c73d86c0261a82da.rlib --extern exact_diag=deps/libexact_diag-c1d18361db34aae0.rlib --extern exact_session_host=deps/libexact_session_host-f8807273b330c771.rlib vectors.rs",
       "./vectors",
-      "$LASER test suite.lsrk --json",
+      "$LASER test suite.lsrk --pilot-fuel 50000000 --json",
       "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
       "node /home/ccheever/k-port/lanes/session-g-commands/laser/examples/exact3/session/commands/oracle/wasm.js suite.wasm"
     ]
@@ -20,24 +20,29 @@
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "base": {
+    "number.lsrk": "007",
+    "text.lsrk": "007",
+    "fields.lsrk": "007"
+  },
   "rung1": {
     "native64": {
-      "approved": 0,
-      "residual": 0
+      "approved": 98,
+      "residual": 15
     },
     "wasm32": {
-      "approved": 0,
-      "residual": 0
+      "approved": 98,
+      "residual": 15
     }
   },
-  "vectors": 16,
+  "vectors": 369,
   "rung2": {
-    "passed": 16,
+    "passed": 444,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 16
+    "wasm": 444
   }
 }

@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/src/cli.rs,1453,src,partial,1,clock.lsrk,Clock fold only. Rust retains client and command bodies.
+session/src/cli.rs,1453,src,partial,1,clock.lsrk options.lsrk reporting.lsrk,Clock fold plus argument choices and reporting. Rust owns client and outcome construction.
 session/tests/notes_cli.rs,173,test,untouched,0,,Includes hourly proxy faults
 session/tests/support/interfaces.rs,418,test,untouched,0,,Shared walk helpers
 session/tests/support/mod.rs,937,test,untouched,0,,Session and proxy support
