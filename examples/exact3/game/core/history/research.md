@@ -468,3 +468,51 @@ checkout with an empty cache and neither Rust tree variable set
 reproduced the exact 130,588 bytes of production K. The combined
 Core build on this revision joined 244 files and exported 884 Wasm
 functions. Both targets had 7,421 approved sites and 5,918 residual.
+
+## Second independent audit
+
+The tag 3 restore refusal initially compared only equal ticks. A
+permutation of the two operands passed the previous 208 primary
+tests. The recorder now adds 3 and 4, 4 and 3, and the reviewer's
+wide pair. The permutation failed test_gc_history_3 in Pilot.
+
+Fixed-width decode entries borrow their maximum meaningful input
+prefix and one trailing byte. The original bindings raised OverflowTrap
+on the conversion of a 2^32-byte loan to u32. A 64-bit regression
+checks both sides of that conversion and compares an actual 4 GiB
+action between Rust Display and the native formatter. The input is
+zero-filled and the comparison records all nonzero positions as well
+as total length. It matched exactly over 4,294,967,382 bytes. A
+separate test uses non-ASCII text that crosses the chunk boundary.
+
+For arithmetic the original unpaused_steps was copied verbatim into
+a probe with an observable backlog. In the case n=1, paused=false,
+backlog=u64::MAX the Rust value after the panic was zero. The initial
+K value was u64::MAX. K now returns the consumed backlog on this path,
+and the adapter writes it back before the panic. In the paused case
+the failed addition leaves the backlog intact. The generator pairs
+the original method and Rust additions with the K entries across the
+four combinations of overflow checking and debug assertions. All 96
+rows passed, including the tick and charge comparisons. Both pinned
+Cargo profiles check overflow.
+
+### Changed-file sweeps
+
+The receipt in oracle/audit-sweep.json includes hashes of the files,
+the joined K with its tests, both vector sets, the two wire files,
+the Pilot driver and the compiler pin. The check runs fresh trials.
+No cached count substitutes for a test.
+
+| File on 3214567e | Tried | Refused | Equivalent | Timed out |
+|---|---:|---:|---:|---:|
+| types.lsrk | 193 | 185 | 8 | 0 |
+| control.lsrk | 116 | 116 | 0 | 0 |
+| sim.lsrk | 509 | 507 | 2 | 0 |
+
+The first run for types.lsrk found nine survivors. Testing code 2
+with a second operand of 2^32 caught a guard that would incorrectly
+narrow the unused operand. The remaining mutations are explained in
+mutation-survivors.tsv. Unedited files retain the previous results.
+Arguments, dispatch, resources and retries were swept on 3214567e.
+Checkpoints, delivery, loaded and physics retain the older 9d7587d8
+results. These older trials are historical, separate from this sweep.
