@@ -2249,3 +2249,16 @@ serial, incorrect owner, stale count and reused row checks. The
 checkpoint sweep reached 37/40. A third run adds full-capacity and
 occupied-return tests. A size equal to the allocation high water
 mark cannot fit behind the store and block headers.
+
+### Validation and answer ownership
+
+The third checkpoint sweep refused 39 of 40. The remaining allocation
+bound is redundant with the end check. The independent revalidation
+test uses the txn producer, real tree, journal and heap. A child
+request suspends twice and then escalates to the already queued root.
+A short solved-root loan retries without double charging. Four units
+are spent out of twelve. The held-answer case parks after each of six
+replies. Cancellation against a full FIFO preserves the first pair and
+the retry returns five fragment references in order plus the intrinsic
+epoch. A separate root takes fragment zero. Both focused tests passed
+all three arms. The existing Rust adapter still owns the async entry.

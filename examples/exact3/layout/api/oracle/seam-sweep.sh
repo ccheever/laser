@@ -15,6 +15,12 @@ elif [[ $1 = metal_manifest ]]; then
     cat "$testfile" > "$file"
     PYTHONPATH=oracle python3 -B -c 'from seams import metal_manifest; print(metal_manifest())' >> "$file"
     testfile=$file
+elif [[ $1 = validation || $1 = held_answers ]]; then
+    file=$(mktemp "$TMPDIR/validation_XXXXXXXX.lsrk")
+    trap 'rm -f "$file"' EXIT
+    cat "$testfile" > "$file"
+    PYTHONPATH=oracle python3 -B -c 'import seams,sys; print(getattr(seams,sys.argv[1])(True))' "$1" >> "$file"
+    testfile=$file
 elif [[ $1 = shape_dispatch ]]; then
     folder=$(mktemp -d "$TMPDIR/dispatch_XXXXXXXX")
     trap 'rm -f "$folder"/{exchange,postings,dispatch}.lsrk; rmdir "$folder"' EXIT

@@ -96,6 +96,38 @@ def selection(path,*names):
     return "\n".join(parts)
 
 
+def validation(isolated=False):
+    parts=[Path("txn/incremental.lsrk").read_text().split("fn la_layout_job_txn_insert_shared")[0],
+           Path("txn/revalidate.lsrk").read_text(),Path("txn/validate.lsrk").read_text(),
+           Path("jobs/checkpoint.lsrk").read_text().split("const LA_JOB_SOLVERS")[0],
+           selection("tree/edit.lsrk","la_tree_slot_count","la_tree_none"),
+           selection("tree/tree.lsrk","la_layout_tree_parent"),
+           selection("tree/job_tree.lsrk","la_simple_tree_begin_turn","la_tree_mutations_touch_local","la_simple_tree_touch_local"),
+           Path("shared/validation.lsrk").read_text()]
+    if isolated:
+        parts.extend([Path("shared.lsrk").read_text(),ancestor_storage(True),
+                      Path("vendor/layout/unit/lib.lsrk").read_text(),selection("graph/lifetime.lsrk","la_graph_pair"),
+                      selection("tree/tree.lsrk","la_layout_tree_contains","la_layout_tree_epoch"),
+                      selection("tree/job_tree.lsrk","la_tree_mutations_begin_turn","la_simple_tree_set_epoch"),
+                      selection("core/pages.lsrk","la_node_key_page_key_slot"),
+                      Path("core/marks.lsrk").read_text().split("// The first two backing words")[0]])
+    return "\n".join(parts)
+
+
+def held_answers(isolated=False):
+    parts=[selection("boundary.lsrk","la_session_order","la_session_cancel","la_session_consume",
+                     "la_session_transfer","la_session_release"),
+           Path("shared/held_answers.lsrk").read_text()]
+    if isolated:
+        parts.extend([Path("shared.lsrk").read_text(),Path("vendor/layout/unit/lib.lsrk").read_text(),
+                      Path("core/types.lsrk").read_text(),Path("lists/store.lsrk").read_text(),
+                      Path("lists/space.lsrk").read_text(),grid_fragments(),Path("txn/revalidate.lsrk").read_text(),
+                      selection("tree/job_tree.lsrk","la_tree_pack"),selection("tree/storage.lsrk","la_tree_bit"),
+                      Path("shared/validation.lsrk").read_text().split("record LaValidationFuture:")[0],
+                      selection("shared/validation.lsrk","la_validation_same")])
+    return "\n".join(parts)
+
+
 def shape_dispatch(folder):
     private,fields,_=modules(Path("shared.lsrk").read_text())
     (folder/"exchange.lsrk").write_text(fields)
@@ -273,7 +305,7 @@ def check():
     tests+="\n"+grid_flow()
     tests+="\n"+grid_tree()
     tests+="\n"+ancestor_storage()
-    tests+="\n"+node_journal()
+    tests+="\n"+node_journal()+"\n"+validation()+"\n"+held_answers()
     tests+="\n"+Path("shared/paged_text.lsrk").read_text()
     tests+="\n"+Path("shared/grid_questions.lsrk").read_text()
     tests+="\n"+chunk_storage()
@@ -327,7 +359,7 @@ def check():
             ("scene/receipt",("LA_SCENE_NONE","LaReceiptDiffJob","la_receipt_diff_job_new","la_receipt_diff_job_keep",
                               "la_receipt_diff_job_kept","la_receipt_diff_job_drop","la_scene_job_read","la_scene_job_write","la_scene_job")),
             ("graph/cache",("la_graph_match","LaGraphHit","la_node_cache_lookup")),
-            ("txn/incremental",("LA_TXN_CHAIN","LA_TXN_PATCH","LA_TXN_OBS","LA_TXN_REMOVE","LA_TXN_ROOT","LA_TXN_LEGACY","la_txn_find_calc")),
+            ("txn/incremental",("la_txn_find_calc",)),
             ("txn/control",("la_txn_release_record",)),
             ("txn/undo",("la_txn_patch_request",)),
             ("graph/values",("LA_NO_LEAF_UNIT","la_leaf_memo_empty","la_graph_bit")),
@@ -381,6 +413,8 @@ def check():
              "value[0]=0xffffffff","test_la_stock_slots"),
             ("replace_equality", r"op: action, edit pair:, context: ctx.as_slice\(\), query:, equal: la_trace_key_eq",
              "op: action, edit pair:, context: ctx.as_slice(), query:, equal: la_trace_wrong_eq", "test_la_entry_mask_0"),
+            ("spend_withheld",r"var window=la_layout_checkpoints_poll\(budget\)", "var window=la_layout_checkpoints_run_to_completion(budget)", "test_la_validation_windows"),
+            ("lose_held_epoch",r"space_or_epoch: answers\[n\+i\]", "space_or_epoch: 0", "test_la_held_abandon"),
             ("replace_shape_level",r"features: 21, level: 1, script: 42, lang: 30, metric_revision: 0x300000001", "features: 21, level: 0, script: 42, lang: 30, metric_revision: 0x300000001", "test_la_shape_dispatch"),
             ("replace_glyph_writer",r"value: as_u64\(words\[11\+i\]\), bytes:", "value: 0, bytes:", "test_la_glyph_callbacks"),
             ("omit_line_share",r"if not la_interned_lines_retain\(tree:, edit store:, id: hold.id\): return false","if false: return false","test_la_line_view_lifetime"),

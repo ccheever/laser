@@ -40,9 +40,9 @@ LineGlyph::hash	callback	layout/api/src/lines.rs	579	published
 LineRecord and interned list holds	payload	layout/api/src/lines.rs	579	published
 ShapeParagraph and ShapedRun	payload	layout/api/src/shaper.rs	461	published
 Shaper and CollectShapes	callback	layout/api/src/shaper.rs	461	published
-HeldAnswers and HeldFragment	payload	layout/api/src/incremental/revalidate.rs	449	open
-HeldMarks and validation heap	storage	layout/api/src/incremental/revalidate.rs	449	open
-LayoutCheckpoints future	object	layout/api/src/incremental/revalidate.rs	449	open
+HeldAnswers and HeldFragment	payload	layout/api/src/incremental/revalidate.rs	449	published
+HeldMarks and validation heap	storage	layout/api/src/incremental/revalidate.rs	449	published
+LayoutCheckpoints future	object	layout/api/src/incremental/revalidate.rs	449	published
 Hash and Eq on user keys	callback	layout/api/src/lib.rs	109	published
 HashMap and HashSet typed entries	map	layout/api/src/lib.rs	109	published
 SimpleTree field Debug formatters	callback	layout/api/src/style/state.rs	36	open

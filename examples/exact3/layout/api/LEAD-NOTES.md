@@ -1747,3 +1747,11 @@ Use shared/shape_dispatch.lsrk and postings together for paragraph
 retention, named shaper calls and collector acknowledgement. See
 EXPORTS.md and their shared tests. The original owner formats remain
 unchanged.
+
+### Revalidation
+
+shared/validation.lsrk owns LaTxnValidation and both mark headers.
+shared/held_answers.lsrk transfers the actual two-plane boundary through
+suspension, and moves the isolated root hold. Keep the original frame,
+cache and diff backing stores with the job. The group adapter still has
+to adopt these calls in its live transaction future.

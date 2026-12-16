@@ -740,3 +740,36 @@ synchronous example is la_shape_deterministic. Keep using the posting
 receiver and job checker for the returned run. la_shape_dispose replaces
 la_post_release for these rows. On 2 it also releases the paragraph
 and transfers the glyph and safety pages for disposal.
+
+## HeldAnswers and HeldFragment
+
+Include shared/held_answers.lsrk with shared/validation.lsrk, the
+shared/grid_fragments.lsrk graph loan checks, the lists interner,
+txn/revalidate.lsrk and boundary.lsrk. Start one la_held_answers
+and an empty Arena[LaHeldAnswer] per boundary. la_held_park moves the
+active LaTxnBoundary and its two planes into the owner. la_held_resume
+requires an inactive destination and restores both planes exactly.
+After resumption use la_session_transfer to install a complete answer
+set or la_held_abandon to return one pair per call. Check q.answered
+after success. On refusal keep the current boundary, both planes and
+all remaining holds. Use la_held_root_take to move a full root result
+from a LaOptionalId. la_held_root_drop releases it after the diff or
+during cancellation.
+
+## HeldMarks, heap and LayoutCheckpoints
+
+Include shared/validation.lsrk with the normal tree, core, jobs and
+txn operations. Use a unique LaValidationKey for each iteration of a
+transaction. Start la_validation_begin with the tree identity and turn.
+Keep the same tree, dirty journal, log, index, heap, queued and solved
+loans, preserving their prefixes on growth. Keep roots and observations
+immutable. la_validation_poll uses the transaction group's status codes.
+Pass exhaustive=false for a one-unit window with automatic return of
+unused credit. A repeated request stays current until la_validation_resume
+receives the original node and escalation. Service the request with
+the job's original frames and cache. Keep that state across every yield.
+
+After completion or abandonment return any outstanding answers, then
+call la_validation_close once. It returns the heap and two chunk counts
+for queued and solved marks. A nonzero count transfers that mark loan
+to the existing chunk retirement owner. A zero count permits reuse.
