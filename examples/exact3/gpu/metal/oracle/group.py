@@ -79,6 +79,7 @@ def mutations():
 
 module=work/("gm_"+group+".lsrk")
 for path in [Path("../shared.lsrk"),Path("../vendor/base/007/digest.lsrk"),Path("../reports/duration.lsrk"),
+             *(Path("../shared",s) for s in getattr(spec,"shared",[])),
              *(Path(s) for s in Path("join.txt").read_text().splitlines())]:
     shutil.copyfile(path,work/path.name)
 if group=="archive":

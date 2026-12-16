@@ -1,0 +1,40 @@
+// 0 nextDrawable, 1 CAMetalDisplayLink, 2 CADisplayLink.
+@export_abi
+pub fn gm_pacing_source(metal, ca: bool) -> u32:
+	if metal: return 1
+	if ca: return 2
+	return 0
+
+// Paced::Off, Link, Stopping and Undetached have tags 0 through 3.
+// A stopping layer remains unavailable until a successful detach.
+@export_abi
+pub fn gm_pacing_status(kind: u32, reported, ok: bool) -> u32:
+	if kind!=2 or not reported: return kind
+	if ok: return 0
+	return 3
+
+// Defer the claim to the pacing thread or return it with the result.
+@export_abi
+pub fn gm_pacing_claim(reported, ok: bool) -> u32:
+	if not reported: return 0
+	if ok: return 1
+	return 2
+
+// Under the slot lock a fault wins even when there is a drawable.
+// The host consults the clock only when K requests another wait.
+@export_abi
+pub fn gm_pacing_take(fault, resizing, pending: bool) -> u32:
+	if fault: return 1
+	if pending and not resizing: return 2
+	return 0
+
+// 0 still running, 1 borrow cached outcome, 2 read report, 3 query thread,
+// 4 join with report, 5 join with missing-report failure.
+@export_abi
+pub fn gm_pacing_join(cached, read, reported, queried, finished: bool) -> u32:
+	if cached: return 1
+	if not read: return 2
+	if reported: return 4
+	if not queried: return 3
+	if finished: return 5
+	return 0

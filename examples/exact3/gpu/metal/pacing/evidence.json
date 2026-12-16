@@ -8,7 +8,7 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "commands": [
     {
-      "command": "$LASER build $TMPDIR/gm_pacing.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/libcandidate.a",
+      "command": "$LASER build $TMPDIR/link.lsrk --release --lean --emit-abi $TMPDIR/abi --static-lib $TMPDIR/libcandidate.a",
       "exit": 0
     },
     {
@@ -22,6 +22,142 @@
     {
       "command": "$LASER test $TMPDIR/cases.lsrk --json",
       "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings --cfg test -C debug-assertions=yes $TMPDIR/probe.rs -L $TMPDIR -lstatic=candidate -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $TMPDIR/trial/link.lsrk --release --lean --static-lib $TMPDIR/libchallenge.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings --cfg test -C debug-assertions=yes $TMPDIR/probe.rs -L $TMPDIR -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings --cfg test -C debug-assertions=yes $TMPDIR/probe.rs -L $TMPDIR -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings --cfg test -C debug-assertions=yes $TMPDIR/probe.rs -L $TMPDIR -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings --cfg test -C debug-assertions=yes $TMPDIR/probe.rs -L $TMPDIR -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings --cfg test -C debug-assertions=yes $TMPDIR/probe.rs -L $TMPDIR -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings --cfg test -C debug-assertions=yes $TMPDIR/probe.rs -L $TMPDIR -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings --cfg test -C debug-assertions=yes $TMPDIR/probe.rs -L $TMPDIR -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings --cfg test -C debug-assertions=yes $TMPDIR/probe.rs -L $TMPDIR -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings --cfg test -C debug-assertions=yes $TMPDIR/probe.rs -L $TMPDIR -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings --cfg test -C debug-assertions=yes $TMPDIR/probe.rs -L $TMPDIR -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings --cfg test -C debug-assertions=yes $TMPDIR/probe.rs -L $TMPDIR -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings --cfg test -C debug-assertions=yes $TMPDIR/probe.rs -L $TMPDIR -lstatic=challenge -o $TMPDIR/probe",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/probe",
+      "exit": 101
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/cases.lsrk --json",
+      "exit": 1
     },
     {
       "command": "$LASER test $TMPDIR/cases.lsrk --json",
@@ -57,29 +193,52 @@
     }
   ],
   "rung1": {
-    "approved": 10,
-    "residual": 26
+    "approved": 32,
+    "residual": 39
   },
   "rung2": {
     "vectors": {
-      "pacing": 186
+      "pacing": 241
     },
     "generated": {},
     "refused": {
       "bits>=0x3f800000 -> bits>0x3f800000": 1,
       "range[2]=rate -> range[2]=0": 5,
       "s[2]>=4 -> s[2]>4": 1,
-      "s[7]!=argument -> s[7]==argument": 3,
+      "s[7]!=argument -> s[7]==argument": 4,
       "s[4]!=argument -> s[4]==argument": 2,
-      "s[6]=now -> s[6]=0": 2,
-      "s[8]=s[8]+1 -> s[8]=s[8]+2": 2
+      "s[6]=now -> s[6]=0": 3,
+      "s[8]=s[8]+1 -> s[8]=s[8]+2": 3,
+      "if metal: return 1 -> if metal: return 0": 1,
+      "if kind!=2 -> if kind==2": 3,
+      "if not reported: return 0 -> if not reported: return 1": 1,
+      "if pending and not resizing -> if pending or not resizing": 2,
+      "if cached: return 1 -> if cached: return 0": 4,
+      "if reported: return 4 -> if reported: return 5": 3,
+      "if finished: return 5 -> if finished: return 0": 1
     },
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 19,
-    "failed": 0
+    "passed": 25,
+    "failed": 0,
+    "adapter_controls": {
+      "entries": 11,
+      "refused": [
+        "gm_pacing_latency",
+        "gm_pacing_source",
+        "gm_link_begin",
+        "gm_link_deliver",
+        "gm_pacing_step",
+        "gm_link_detached",
+        "gm_pacing_take",
+        "gm_pacing_join",
+        "gm_pacing_claim",
+        "gm_pacing_status",
+        "gm_pacing_rate"
+      ]
+    }
   }
 }

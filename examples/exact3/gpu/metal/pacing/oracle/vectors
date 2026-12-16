@@ -1,3 +1,58 @@
+gm_pacing_source(metal: false,ca: false)==0
+gm_pacing_source(metal: false,ca: true)==2
+gm_pacing_source(metal: true,ca: false)==1
+gm_pacing_source(metal: true,ca: true)==1
+gm_pacing_claim(reported: false,ok: false)==0
+gm_pacing_status(kind: 0,reported: false,ok: false)==0
+gm_pacing_status(kind: 1,reported: false,ok: false)==1
+gm_pacing_status(kind: 2,reported: false,ok: false)==2
+gm_pacing_status(kind: 3,reported: false,ok: false)==3
+gm_test_join(cached: false,reported: false,finished: false,action: 0)
+gm_test_join(cached: false,reported: false,finished: false,action: 0)
+gm_test_join(cached: true,reported: false,finished: false,action: 1)
+gm_test_join(cached: true,reported: false,finished: false,action: 1)
+gm_test_join(cached: false,reported: false,finished: true,action: 5)
+gm_test_join(cached: false,reported: false,finished: true,action: 5)
+gm_test_join(cached: true,reported: false,finished: true,action: 1)
+gm_test_join(cached: true,reported: false,finished: true,action: 1)
+gm_pacing_claim(reported: true,ok: true)==1
+gm_pacing_status(kind: 0,reported: true,ok: true)==0
+gm_pacing_status(kind: 1,reported: true,ok: true)==1
+gm_pacing_status(kind: 2,reported: true,ok: true)==0
+gm_pacing_status(kind: 3,reported: true,ok: true)==3
+gm_test_join(cached: false,reported: true,finished: false,action: 4)
+gm_test_join(cached: false,reported: true,finished: false,action: 4)
+gm_test_join(cached: true,reported: true,finished: false,action: 1)
+gm_test_join(cached: true,reported: true,finished: false,action: 1)
+gm_test_join(cached: false,reported: true,finished: true,action: 4)
+gm_test_join(cached: false,reported: true,finished: true,action: 4)
+gm_test_join(cached: true,reported: true,finished: true,action: 1)
+gm_test_join(cached: true,reported: true,finished: true,action: 1)
+gm_pacing_claim(reported: true,ok: false)==2
+gm_pacing_status(kind: 0,reported: true,ok: false)==0
+gm_pacing_status(kind: 1,reported: true,ok: false)==1
+gm_pacing_status(kind: 2,reported: true,ok: false)==3
+gm_pacing_status(kind: 3,reported: true,ok: false)==3
+gm_test_join(cached: false,reported: true,finished: false,action: 4)
+gm_test_join(cached: false,reported: true,finished: false,action: 4)
+gm_test_join(cached: true,reported: true,finished: false,action: 1)
+gm_test_join(cached: true,reported: true,finished: false,action: 1)
+gm_test_join(cached: false,reported: true,finished: true,action: 4)
+gm_test_join(cached: false,reported: true,finished: true,action: 4)
+gm_test_join(cached: true,reported: true,finished: true,action: 1)
+gm_test_join(cached: true,reported: true,finished: true,action: 1)
+gm_test_release(held: false,ok: false,released: false,left: false,report: 2)
+gm_test_release(held: false,ok: true,released: false,left: false,report: 1)
+gm_test_release(held: true,ok: false,released: false,left: true,report: 2)
+gm_test_release(held: true,ok: true,released: true,left: false,report: 1)
+gm_pacing_take(fault: false,resizing: false,pending: false)==0
+gm_pacing_take(fault: true,resizing: false,pending: false)==1
+gm_pacing_take(fault: false,resizing: true,pending: false)==0
+gm_pacing_take(fault: true,resizing: true,pending: false)==1
+gm_pacing_take(fault: false,resizing: false,pending: true)==2
+gm_pacing_take(fault: true,resizing: false,pending: true)==1
+gm_pacing_take(fault: false,resizing: true,pending: true)==0
+gm_pacing_take(fault: true,resizing: true,pending: true)==1
 gm_pacing_latency(bits: 0)==false
 gm_test_rate(present: true, bits: 0, a: 0, b: 0, c: 0)
 gm_test_rate(present: false, bits: 0, a: 0, b: 0, c: 0)

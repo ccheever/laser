@@ -5,10 +5,10 @@ from overlay_tools import binding, section, replace, controls
 def overlay(tree):
     p=tree/"metal/src/pacing.rs"
     def read(name):
-        return Path(f"pacing/oracle/adapter/{name}.rs").read_text()
-    replace(p,"impl Shared {",binding("pacing")+read("slot")+"\nimpl Shared {")
+        return (Path(__file__).parent/"adapter"/f"{name}.rs").read_text()
+    replace(p,"impl Shared {",binding("pacing")+binding("visitors")+binding("detach")+read("source")+read("slot")+"\nimpl Shared {")
     replace(p,"if latency.is_finite() && (1.0..=2.0).contains(&latency)", "if gm_pacing::gm_pacing_latency(latency.to_bits()).unwrap()")
-    replace(p,"slot.begun += 1;", "slot.step(0,0,0,false);")
+    replace(p,"slot.begun += 1;\n        slot.generation", "slot.begin()")
     replace(p,"        let mut pause = false;\n        let mut stored = false;\n","")
     section(p,"        if slot.paused && drops_paused", "        let frame_thread = stored",read("deliver"))
     section(p,"        if !slot.stopping && !slot.paused && slot.delivered", "    /// The executor disables",
@@ -20,6 +20,13 @@ def overlay(tree):
     replace(p,"        slot.idle = 0;\n        slot.paused = false;\n        slot.last_resumed_ns = now_ns;","")
     replace(p,"if retires {\n            slot.generation += 1;\n        }","slot.step(4,0,now_ns,retires);")
     replace(p,"            slot.generation += 1;\n            slot.pending.take()", "            slot.step(5,0,0,true);\n            slot.pending.take()")
+    section(p,"    pub fn detached(&self, result:", "    /// Waits at most `bound` for the pacing",read("detach"))
+    section(p,"    pub fn detached(&mut self)", "    /// Waits at most `bound` for [",read("join"))
+    section(p,"    pub fn orphan(&self,", "    #[cfg(debug_assertions)]",read("orphan"))
+    section(p,"    pub fn pacing(&self)", "    pub fn pacer(&self) -> Option",read("status"))
+    section(p,"            if let Some(reason) = &slot.fault", "            let left = deadline.",read("take"))
+    replace(p,"let use_ca_link = !available && ca_available;\n        if !available && !use_ca_link {",
+            "let source = choose_source(available, ca_available);\n        let use_ca_link = source == 2;\n        if source == 0 {")
     p=p.parent/"ffi/link.rs"
     section(p,"fn frame_rate(", "#[cfg(any(target_os",binding("pacing")+"""
 fn frame_rate(rate: Option<f32>) -> CAFrameRateRange {
@@ -53,5 +60,8 @@ fn gm_observe_scheduled_range() {
     finally:
         p.write_text(original)
     return rate+controls(tree,cargo,run,"pacing",[
-        ("pacing.rs","        let action =", "        return 0;", "lib", "a_callback_begun_before_a_pause_is_retired_after_the_resume"),
+        ("pacing.rs","    gm_detach::gm_pacing_source(", "    return 0;", "lib", "a_link_that_fails_to_start_leaves_the_layer_on_next_drawable"),
+        ("pacing.rs","        match gm_detach::gm_pacing_status(", "        return Pacing::DisplayLink;", "lib", "without_the_link_class_the_layer_presents_through_next_drawable"),
+        ("pacing.rs","            match gm_detach::gm_pacing_take(", "            return Ok(None);", "lib", "taking_an_update_resumes_a_paused_link"),
+        ("pacing.rs","        let action = gm_visitors::gm_link_deliver", "        return 0;", "lib", "a_callback_begun_before_a_pause_is_retired_after_the_resume"),
         ("pacing.rs","    if gm_pacing::gm_pacing_latency", "    return Ok(latency);", "m3_m4", "m3_preferred_frame_latency_validation_and_delivery")])

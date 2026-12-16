@@ -1,3 +1,6 @@
+from "gm_detach.lsrk" import gm_pacing_source, gm_pacing_status, gm_pacing_take, gm_pacing_join, gm_pacing_claim
+from "gm_visitors.lsrk" import gm_link_detached
+from "rows.lsrk" import GmPacingSlot
 from "gm_pacing.lsrk" import gm_pacing_latency, gm_pacing_rate, gm_pacing_step
 fn gm_test_rate(present: bool, bits, a, b, c: u32) -> bool:
 	var result: FixedArray[u32, 3]=fixed_new()
@@ -17,3 +20,18 @@ fn gm_test_slot(op: u32, arg: u64, held, paused, stopping, flag: bool, idle: u64
 	s[8]=4
 	let a=gm_pacing_step(edit s: s.as_mut_slice(), op:, argument: arg, now: 97, stopping:, flag:)
 	return a==action and s[0]==v0 and s[1]==v1 and s[2]==v2 and s[3]==v3 and s[4]==v4 and s[5]==v5 and s[6]==v6 and s[7]==v7 and s[8]==v8
+
+fn gm_test_join(cached, reported, finished: bool, action: u32) -> bool:
+	let start=gm_pacing_join(cached:,read: false,reported: false,queried: false,finished: false)
+	if cached: return start==action
+	if start!=2: return false
+	let report=gm_pacing_join(cached:,read: true,reported:,queried: false,finished: false)
+	if reported: return report==action
+	if report!=3: return false
+	return gm_pacing_join(cached:,read: true,reported:,queried: true,finished:)==action
+
+fn gm_test_release(held, ok, released, left: bool, report: u32) -> bool:
+	var slot=GmPacingSlot(pending: 0,awaiting_resize: 0,idle: 0,paused: 0,delivered: 0,fault: 0,last_update_ns: 0,last_resumed_ns: 0,frame_thread: 0,begun: 0,generation: 0,stopping: 0,detached: 0,orphan: 0)
+	if held: slot.orphan=1
+	let token=gm_link_detached(edit slot:,ok:)
+	return (token!=0)==released and (slot.orphan!=0)==left and slot.detached==report

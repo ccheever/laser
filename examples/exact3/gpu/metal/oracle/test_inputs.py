@@ -25,7 +25,13 @@ def exercise(work,tree,cargo,run,inspect=False):
             return body.replace(anchor,anchor+f'''
     static FIRST: std::sync::atomic::AtomicBool=std::sync::atomic::AtomicBool::new(true);
     if FIRST.swap(false,std::sync::atomic::Ordering::Relaxed) {{
-        std::io::Write::write_all(&mut std::io::stderr(), b"\\nGM_OK {name}\\n").unwrap();
+        let mark = b"\\nGM_OK {name}\\n";
+        if let Some(path) = std::env::var_os("GM_CASE_TRACE") {{
+            let mut trace = std::fs::OpenOptions::new().append(true).open(path).unwrap();
+            std::io::Write::write_all(&mut trace, mark).unwrap();
+        }} else {{
+            std::io::Write::write_all(&mut std::io::stderr(), mark).unwrap();
+        }}
     }}''')
         code=re.sub(r"(?ms)^pub fn (gm_\w+)\([^\n]+? -> Result<.*?^}",trace,path.read_text())
         (traced/path.name).write_text(code)
@@ -59,10 +65,22 @@ def exercise(work,tree,cargo,run,inspect=False):
             names=re.findall(r"(?m)^#\[test\]\n(?:#\[.*\]\n)*fn (\w+)\(",text)
             assert len(names)==text.count("#[test]")==len(set(names)) and names,file
             assert set(info["require"])<=set(names)
+            nested=set(info.get("trace_children",[]))
+            assert nested<=set(names)
             hits[file]={}
             for name in names:
                 full=info["prefix"]+name
-                log=run([binaries[info["target"]],"--exact",full,"--nocapture"],"run-"+full+".log")
+                env=dict(os.environ)
+                env.pop("GM_CASE_TRACE",None)
+                if name in nested:
+                    # The stock test captures its child's stderr. Keep the parent
+                    # and child unmodified and share a fresh append-only log.
+                    trace=work/("child-"+full+".log")
+                    trace.write_bytes(b"")
+                    env["GM_CASE_TRACE"]=str(trace)
+                log=run([binaries[info["target"]],"--exact",full,"--nocapture"],"run-"+full+".log",env=env)
+                if name in nested:
+                    log=trace.read_text()+"\n"+log
                 assert "test result: ok. 1 passed;" in log and full in log,full
                 calls=sorted(set(re.findall(r"(?m)^GM_OK (gm_\w+)$",log)))
                 need=info["require"].get(name,info["default"])

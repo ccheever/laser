@@ -1,0 +1,19 @@
+{
+  "src/oldest_tests.rs": {
+    "target":"lib", "prefix":"oldest_tests::", "default":["gm_pacing_source","gm_queue_scan"],
+    "require":{}
+  },
+  "src/pacing_fault_tests.rs": {
+    "target":"lib", "prefix":"pacing_fault_tests::", "default":["gm_pacing_source"],
+    "trace_children":["a_throwing_presented_handler_is_recorded"],
+    "require":{
+      "a_throwing_presented_handler_is_recorded":["gm_native_message"],
+      "a_failed_invalidation_is_reported_and_the_layer_acquires_nothing":["gm_pacing_join","gm_pacing_status","gm_link_detached"],
+      "a_failed_join_is_reported_and_the_layer_acquires_nothing":["gm_pacing_join","gm_pacing_status","gm_link_detached"],
+      "a_host_drawable_is_refused_while_the_pacer_owns_the_layer":["gm_pacing_source","gm_layer_open"],
+      "a_layer_paced_by_one_device_is_refused_by_another":["gm_pacing_source","gm_pacing_take"],
+      "a_link_without_updates_releases_its_claim_on_detach_loss_and_drop":["gm_pacing_source","gm_link_detached"],
+      "a_rejected_frame_rate_is_reported":["gm_pacing_source","gm_pacing_rate"]
+    }
+  }
+}

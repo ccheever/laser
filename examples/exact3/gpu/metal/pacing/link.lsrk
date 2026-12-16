@@ -1,3 +1,9 @@
 from "gm_pacing.lsrk" import gm_pacing_latency
+from "gm_detach.lsrk" import gm_pacing_source
+from "gm_visitors.lsrk" import gm_link_begin
+from "rows.lsrk" import GmPacingSlot
+
 pub fn gm_pacing_link() -> bool:
-	return gm_pacing_latency(bits: 0x40000000)
+	var slot=GmPacingSlot(pending: 0,awaiting_resize: 0,idle: 0,paused: 0,delivered: 0,fault: 0,last_update_ns: 0,last_resumed_ns: 0,frame_thread: 0,begun: 0,generation: 7,stopping: 0,detached: 0,orphan: 0)
+	if gm_link_begin(edit slot:)!=7 or slot.begun!=1: return false
+	return gm_pacing_latency(bits: 0x40000000) and gm_pacing_source(metal: false,ca: true)==2

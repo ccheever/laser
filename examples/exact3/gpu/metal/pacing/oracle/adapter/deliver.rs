@@ -1,4 +1,4 @@
-        let action=slot.step(1,generation,now_ns,drops_paused);
+        let action=slot.offer(generation,now_ns,drops_paused);
         let pause=matches!(action,1|3);
         let stored=action==2;
         match action {
