@@ -63,7 +63,9 @@ suites.
 
 oracle/snapshots.py runs the pinned private helpers in a scratch tree.
 It reconstructs the grammar, guide, card and range projections and
-checks the committed bytes, counts and origins. The dependency
+checks the committed bytes, counts and origins. A separate scratch
+probe replaced one byte table in each of the four files. Regeneration
+restored all four and the ordinary comparison verified them. The dependency
 inventory separately checks the digest of oracle/declarations.rs
 output and twelve ordered key lists. The dependency catalogue still
 needs manual review when declarations change. The K sources contain

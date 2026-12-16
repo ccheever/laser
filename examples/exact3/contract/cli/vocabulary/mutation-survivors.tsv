@@ -1,7 +1,6 @@
 file	line	was	became	reason
 listing.lsrk	82	false	true	The u32 argument is zero extended to u64. Its sign bit at position 63 cannot be set. base_digits tests only that bit when is_signed changes.
 recipes.lsrk	31	<	<=	At pos equal to source.len the loop has zero bytes left and the next guard exits before a read or write.
-recipes.lsrk	32	source.len-pos<2	false	The next eq_at needs two slashes and returns false with less than two bytes left. The one-slash probe exercises this case.
 recipes.lsrk	47	>	>=	The byte before a is always a slash, skipped whitespace or the final space of the Starter prefix. It cannot be a dot and a is at least two.
 writer.lsrk	7	-	-%	The offset encoder writes cumulative nondecreasing byte lengths including the end sentinel. Subtracting consecutive offsets cannot underflow on any admitted table.
 concepts.lsrk	16	<	<=	All 50 pinned alias lists are nonempty and none ends in comma-space. The final update advances to len+2, never len.

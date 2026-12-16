@@ -165,7 +165,9 @@ uses the exact requested lengths.
 
 ### Workspace checks
 
-The aggregate repository gate timed out on the shared host.
+The aggregate repository gate timed out on the shared host at 60.15
+and 60.12 seconds. The cap tests, issue checker and ref-check each
+reported ETIMEDOUT in the aggregate run.
 `Gate exceeded its 60-second budget.` The separate checks passed for
 all seven budget categories, 22 caps tests, issue format, and 2,305
 references in 337 LLP documents. No threshold or fixture was changed.
