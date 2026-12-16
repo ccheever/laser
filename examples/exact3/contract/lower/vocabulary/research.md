@@ -282,3 +282,37 @@ distinct target after filling the five slots. The public path has five
 columns. An identifier spelling "none" still sets a style. The empty
 expression mutation cannot change the result because the next parser
 requires one expression even for an empty slice. See mutation-survivors.tsv.
+
+## Shared document, views, messages and style checks
+
+The file projection is postorder because cs_ast_open validates edges to
+earlier rows. The K visitor starts at component view roots and reads only
+element attributes. In a borrowed row, cs_attr_read retains the written
+flag and cs_expr_read selects the literal payload. cl_dataset_typed_resume
+reads a checked type and peels one optional layer before scalar admission.
+A missing type ID refuses the projection. This differs from Ty::Unknown,
+which is a valid dataset value. The adapter retains other syntax, original
+spans and full type payloads for the expression and plan providers.
+
+The host projection now passes widths to a ClViewRow forest. An incomplete
+root or trailing node fails before the group walk. The scope test covers
+an SVG element, its child, an adjacent branch and the next root. The two
+lint messages for a failed vocabulary lookup travel through ClMessage.
+The final refusal is a string. The color operation preserves the original
+style provider error by index. Each ClStyleCheck uses one active scope and
+shape loan, with at most two literal requests and a stop on first refusal.
+
+The standalone style module brought in a second BaseCursor and the
+messages module imported a duplicate native base_validate. Both now
+use the lead's aggregate order for those dependencies. The remaining
+native modules use the shared record imports. A missing result record
+in an import produced LSR0203 even for an inferred local. Including all
+the return records fixed the mismatch. The Wasm test used an empty
+slice of independent storage after LSR1003 rejected a conflicting loan.
+
+The first dataset mutation sample missed a valid unreserved word and
+data selection through the new syntax reader. The supplementary tests
+exercise both decisions, incomplete projected expressions, short name
+buffers and invalid component ranges. The seed locations were inspected
+separately to select boundary cases. Only Wasm executions count as fault
+results. No change to the K language is needed for these cases.
