@@ -34,3 +34,24 @@ grep -q 'test result: FAILED' "$dir/skip.log"
 PORT_SMALL_LOANS=1 MUSIC_TRACE="$dir/small-loan-edges.txt" cargo test --release --offline --locked -p exact-game-music >"$dir/small-loans.log" 2>&1 || { tail -50 "$dir/small-loans.log"; exit 1; }
 cmp "$dir/edges-reference.txt" "$dir/small-loan-edges.txt"
 python3 "$here/oracle/entries.py" primary.log refusals-integrated.log
+
+# A correct Rust mix must still fail the disabled-entry check. Swap just
+# the mixer in the disposable adapter after the positive suites finish.
+if PORT_SKIP_ENTRY=game_music_mix cargo test --release --offline --locked -p exact-game-music --test port_refusals mix_float_classes -- --exact >"$dir/disabled-mix.log" 2>&1; then exit 1; fi
+grep -q '^skipped game_music_mix$' "$dir/disabled-mix.log"
+grep -q '^test mix_float_classes ... FAILED' "$dir/disabled-mix.log"
+(
+  trap 'cp "$here/oracle/adapter/lib.rs" music/src/lib.rs' EXIT
+  python3 - "$base/scheduler.rs" <<'PY'
+from pathlib import Path
+import sys
+stock=Path(sys.argv[1]).read_text()
+p=Path('music/src/lib.rs')
+adapter=p.read_text()
+marker='pub fn mix_pre_clamp('
+p.write_text(adapter[:adapter.index(marker)]+stock[stock.index(marker):]+'\n'+adapter[adapter.index('pub struct MusicScheduler {'):])
+PY
+  PORT_SKIP_ENTRY=game_music_mix cargo test --release --offline --locked -p exact-game-music --test port_refusals mix_float_classes -- --exact >"$dir/rust-answer.log" 2>&1 || { tail -40 "$dir/rust-answer.log"; exit 1; }
+  grep -q '^test mix_float_classes ... ok' "$dir/rust-answer.log"
+  if grep -q '^skipped game_music_mix' "$dir/rust-answer.log"; then exit 1; fi
+)

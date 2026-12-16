@@ -30,7 +30,7 @@ for p in (here/'oracle/adapter').iterdir():
     if p.suffix in ['.rs','.patch']:
         code='\n'.join(s for s in p.read_text().splitlines() if not s.startswith('-'))
         declared.update(re.findall(r'\b(game_(?:space|music)_\w+)\s*\(',code))
-assert set(refused)<=declared,set(refused)-declared
+assert set(refused)==declared,declared.symmetric_difference(refused.keys())
 # Changing the roster requires a review even when a Rust replacement
 # preserves every answer in the original test executable.
 roster=here/'oracle/entries.txt'
