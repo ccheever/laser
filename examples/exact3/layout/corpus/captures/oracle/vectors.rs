@@ -20,6 +20,40 @@ fn row(s: &str, browser_value: bool) {
     );
 }
 fn main() {
+    vectors();
+    captures::lc_boundary_rows();
+    for s in [
+        "",
+        " ",
+        "tru",
+        "fals",
+        "nul",
+        "{",
+        "[1,",
+        "[1 1]",
+        "[false,]",
+        r#"{x}"#,
+        r#"{"x" 2}"#,
+        r#"{"x":1 1}"#,
+        "0 1",
+        "1e700",
+        "7.",
+        "na",
+        r#""\q""#,
+        r#""\uD800""#,
+        r#""\uDC00""#,
+        r#""\uXY""#,
+        "\"a\n\"",
+        "\"a",
+    ] {
+        let error = serde_json::from_str::<serde_json::Value>(s).unwrap_err();
+        println!(
+            "{}",
+            json!(["reply", s, format!("invalid browser response: {error}")])
+        );
+    }
+}
+fn vectors() {
     protocol();
     captures::lc_headers();
     println!("{}", json!(["script", include_str!("browser-v2.mjs")]));

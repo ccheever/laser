@@ -300,3 +300,13 @@ pub fn test_lc_browser_styles_error() -> bool:
 	let n=lc_browser_computed_error(s: b"[[[true]]]", edit tape: tape.as_mut_slice(), edit dst: msg.as_mut_slice())
 	let expected=b"invalid computed style: invalid type: boolean `true`, expected a string"
 	return n==as_i64(expected.len) and msg.as_slice().eq_at(0,expected)
+
+fn lcc_check_rows_commit(dev, held, script: Slice[u8]) -> bool:
+	facets fuel
+	var work: FixedArray[u8, 32768]=fixed_new()
+	var index: FixedArray[u64, 8]=fixed_new()
+	var frames: FixedArray[i32, 8192]=fixed_new()
+	var msg: FixedArray[u8, 256]=fixed_new()
+	var offsets: FixedArray[u32, 2]=fixed_new()
+	let n=lcc_sets(n: 1, offsets: offsets.as_slice(), corpus: 0, dev:, held:, v2: script, v4: b"", v5: b"", observation: b"", edit work: work.as_mut_slice(), edit index: index.as_mut_slice(), edit frames: frames.as_mut_slice(), edit msg: msg.as_mut_slice())
+	return n==0 and index[3]>0 and index[4]==3000 and index[5]==1 and index[7]==32 and index[6]+32==as_u64(held.len)

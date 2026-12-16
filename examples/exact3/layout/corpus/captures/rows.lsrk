@@ -74,12 +74,12 @@ fn lcc_tabbed(s: Slice[u8], begin, end: u32, edit dst: Slice[i32]) -> i64:
 
 // A positive status is the diagnostic length. Neither set is published
 // until both return zero. Absolute digest spans refer to the held file.
-fn lcc_set(corpus, set_id: u32, file: Slice[u8], offset: u32, v2, v4, v5, observation: Slice[u8], edit work: Slice[u8], edit index: Slice[u64], edit frames: Slice[i32], edit msg: Slice[u8]) -> i64:
+fn lcc_set(n, corpus, set_id: u32, file: Slice[u8], offset: u32, v2, v4, v5, observation: Slice[u8], edit work: Slice[u8], edit index: Slice[u64], edit frames: Slice[i32], edit msg: Slice[u8]) -> i64:
 	facets fuel
-	let n=as_u32(lc_ranges_len(corpus))
+	if as_u64(n)>lc_ranges_len(corpus): return -2
 	let first=lc_ranges_seeds(corpus:, set_id:)
 	if index.len<4*n: return -1
-	var html: FixedArray[u8, 65536]=fixed_new()
+	var html: FixedArray[u8, 8192]=fixed_new()
 	var key: FixedArray[u8, 32]=fixed_new()
 	var boxes: FixedArray[u32, 1]=fixed_new()
 	var number: FixedArray[u64, 1]=fixed_new()
@@ -132,8 +132,15 @@ pub fn lc_captures_parse_both(corpus: u32, dev, held, v2, v4, v5, observation: S
 	let pair=lc_captures_pair(corpus:, dev:, held:, edit work:, edit identity: identity.as_mut_slice(), edit offsets: offsets.as_mut_slice())
 	if pair== -1 or pair== -2: return as_i64(pair)
 	if pair!=0: return lcc_error_text(code: as_i64(pair), seed: 0, got: 0, want: 0, identity: identity.as_slice(), edit dst: msg)
-	let cut=4*as_u32(lc_ranges_len(corpus))
+	return lcc_sets(n: as_u32(lc_ranges_len(corpus)), offsets: offsets.as_slice(), corpus:, dev:, held:, v2:, v4:, v5:, observation:, edit work:, edit index:, edit frames:, edit msg:)
+
+// The public reader requires the complete extent. Private tests can
+// also exercise commit and rollback with a one-row prefix of each set.
+fn lcc_sets(n: u32, offsets: Slice[u32], corpus: u32, dev, held, v2, v4, v5, observation: Slice[u8], edit work: Slice[u8], edit index: Slice[u64], edit frames: Slice[i32], edit msg: Slice[u8]) -> i64:
+	facets fuel
+	if as_u64(n)>lc_ranges_len(corpus): return -2
+	let cut=4*n
 	if index.len<2*cut: return -1
-	let status=lcc_set(corpus:, set_id: 0, file: dev, offset: offsets[0], v2:, v4:, v5:, observation:, edit work:, edit index: index.take_mut(cut), edit frames:, edit msg:)
+	let status=lcc_set(n:, corpus:, set_id: 0, file: dev, offset: offsets[0], v2:, v4:, v5:, observation:, edit work:, edit index: index.take_mut(cut), edit frames:, edit msg:)
 	if status!=0: return status
-	return lcc_set(corpus:, set_id: 1, file: held, offset: offsets[1], v2:, v4:, v5:, observation:, edit work:, edit index: index.tail_mut(cut), edit frames:, edit msg:)
+	return lcc_set(n:, corpus:, set_id: 1, file: held, offset: offsets[1], v2:, v4:, v5:, observation:, edit work:, edit index: index.tail_mut(cut), edit frames:, edit msg:)

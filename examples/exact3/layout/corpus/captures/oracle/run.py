@@ -20,6 +20,8 @@ def suite(data):
             call=f'lcc_check_request(s: {raw(value)}, input: {raw(buf)}, offsets: {words(ends)}, count: {len(docs)}, computed: {str(names is not None).lower()})'
         elif tag=='reply':
             call=' and '.join(f'lcc_check_reply(s: {raw(row[0])}, expected: {raw(row[1])}, count: 1, strict: {flag})' for flag in ['true','false'])
+        elif tag=='commit':
+            call=f'lcc_check_rows_commit(dev: {raw(row[0])}, held: {raw(row[1])}, script: LCC_SCRIPT)'
         elif tag=='rows':
             dev,held,error=row
             call=f'lcc_check_rows(dev: {raw(dev)}, held: {raw(held)}, script: LCC_SCRIPT, error: {raw(error)})'
@@ -146,6 +148,16 @@ if sys.argv[1:]==['harvest']:
     sys.exit()
 if sys.argv[1:] not in ([],['full'],['replay']):
     raise SystemExit('usage: check.sh [full|bench|replay|challenge|harvest|sweep MODULE]')
+# The full test index contains 24,000 u64 words. This larger stack
+# is for the replay executable only. Production builds use the default.
+def replay_wasm(path):
+    from check import build
+    os.environ['LA_WASM_CLANG']=os.environ.get('LASER_WASM_CC','clang')
+    os.environ['LASER_WASM_CC']=str(Path('oracle/wasm-cc.sh').resolve())
+    return build(path,'--target=wasm32','--wasm-ld-arg=-zstack-size=1048576','-o',path.with_suffix('.wasm'))
+
+import group
+group.wasm=replay_wasm
 verify('captures',modules,suite,{},extra,imports=imports,support=support())
 if sys.argv[1:]!=['replay']:
     from integrate import integrated

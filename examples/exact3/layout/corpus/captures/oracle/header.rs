@@ -31,3 +31,22 @@ pub fn lc_rows() {
         println!("{}", serde_json::json!(["rows", d, h, error]));
     }
 }
+
+pub fn lc_boundary_rows() {
+    let c = crate::ranges::LEGACY;
+    let [dev, held] = Set::BOTH.map(|set| fs::read_to_string(path(c, set)).unwrap());
+    parse_both(c, &dev, &held).unwrap();
+    let line = dev.lines().nth(1).unwrap();
+    println!(
+        "{}",
+        serde_json::json!(["commit", line, held.lines().nth(1).unwrap()])
+    );
+    let a = format!("-{line}");
+    let key = generation(&a, "");
+    let d = format!("{}\n{a}", header(c, Set::Development, &key));
+    let h = format!("{}\n", header(c, Set::HeldOut, &key));
+    println!(
+        "{}",
+        serde_json::json!(["rows", d, h, parse_both(c, &d, &h).unwrap_err()])
+    );
+}

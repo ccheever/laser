@@ -2,10 +2,10 @@
 // Property payload spans can point straight back into the transfer tape.
 fn lcc_html(tree: Slice[i32], edit html: Slice[u8], edit boxes: Slice[u32]) -> i64:
 	facets fuel
-	var nodes: FixedArray[i32, 4096]=fixed_new()
-	var props: FixedArray[i32, 8192]=fixed_new()
+	var nodes: FixedArray[i32, 768]=fixed_new()
+	var props: FixedArray[i32, 1536]=fixed_new()
 	var stack: FixedArray[i32, 512]=fixed_new()
-	var text: FixedArray[u8, 8192]=fixed_new()
+	var text: FixedArray[u8, 1024]=fixed_new()
 	var at: u32=0
 	var n: u32=0
 	var p: u32=0
@@ -45,8 +45,8 @@ fn lcc_html(tree: Slice[i32], edit html: Slice[u8], edit boxes: Slice[u32]) -> i
 pub fn lc_captures_generated(seed: u64, edit html: Slice[u8], edit boxes: Slice[u32]) -> i64:
 	facets fuel
 	if boxes.len==0: return -1
-	var w: FixedArray[i32, 16384]=fixed_new()
-	var tree: FixedArray[i32, 8192]=fixed_new()
+	var w: FixedArray[i32, 3072]=fixed_new()
+	var tree: FixedArray[i32, 2048]=fixed_new()
 	let n=lc_generate_generate(seed:, edit w: w.as_mut_slice(), edit dst: tree.as_mut_slice())
 	if n<0: return n
 	return lcc_html(tree: tree.as_slice().take(as_u32(n)), edit html:, edit boxes:)
