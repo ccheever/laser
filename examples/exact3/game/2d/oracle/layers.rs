@@ -75,6 +75,7 @@ textureSampleLevel(sprite_atlas, sprite_sampler, in.uv_or_local, 0.0)
         let s = textureSampleLevel(text_atlas, sprite_sampler, in.uv_or_local, 0.0) * in.colour;
 if (kind <= 1u)
 fn particle_vertex("#;
+    let mut tested=0;
     for mask in 0..16u32 {
         for n in 0..=4usize {
             let mut arrays = Arrays::default();
@@ -94,6 +95,7 @@ fn particle_vertex("#;
                 assert_eq!(len,text.len());
                 assert_eq!(std::str::from_utf8(&bytes).unwrap(),text,"mask {mask} n {n}");
                 assert_eq!(k::g2_layer_shader(marker.as_bytes(),hook,64|mask,475,7,dims,&mut []).unwrap() as usize,len);
+                tested+=1;
                 if hook && ((mask==15 || mask==4) || n==0 && mask<4) {
                     let hash=bytes.iter().fold(0u64,|h,&v|(h^v as u64).wrapping_mul(0x100000001b3));
                     crate::row("specialize",&[mask,n as u32,len as u32,hash as u32,(hash>>32) as u32]);
@@ -101,4 +103,5 @@ fn particle_vertex("#;
             }
         }
     }
+    std::fs::write("layer-count",tested.to_string()).unwrap();
 }

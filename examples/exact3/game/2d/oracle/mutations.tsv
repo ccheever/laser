@@ -55,7 +55,7 @@ layout	replaced=replaced+1	replaced=replaced+0
 layout	width=width+k	width=width-k
 layout	pen=pen+f32_from_bits(kerns	pen=pen-f32_from_bits(kerns
 layout	right=g2_maximum(a: right, b: x1)	right=g2_minimum(a: right, b: x1)
-digest	0xcbf29ce484222325	0xcbf29ce484222324
+digest	var h: u64=0xcbf29ce484222325	var h: u64=0xcbf29ce484222324
 shape	g2_positive(a): return 205	g2_positive(a): return 206
 shape	hx=x+y*half	hx=x+y
 shape	not g2_finite(d)	not g2_finite(c)
@@ -122,7 +122,7 @@ digit	g2_float(glyph+1)	g2_float(glyph+2)
 digit	-height*half	+height*half
 digit	g2_float(col+1)	g2_float(col+2)
 syncorder	flags&8	flags&16
-syncorder	flags&1)	flags&2)
+syncorder	(flags&1)!=0 and mode==0	(flags&2)!=0 and mode==0
 syncorder	w=0xffffff	w=0xffff00
 syncorder	w=0xff000000	w=0xff000100
 syncorder	packed&0xffffffffffffff80	packed&0xffffffffffffffff
@@ -139,7 +139,7 @@ delivery	dst[i*2+1]=raw[i]	dst[i*2+1]=raw[0]
 delivery	(schema>>(raw.len*4))!=0	(schema>>(raw.len*4))==0
 delivery	(schema>>((raw.len-1)*4))==0	(schema>>((raw.len-1)*4))!=0
 shader	flags=flags|2	flags=flags|1
-shader	flags=flags|4	flags=flags|2
+shader	if shared and fixed_strip: flags=flags|4	if shared and fixed_strip: flags=flags|2
 shader	flags=flags|16	flags=flags|8
 shader	flags=flags|32	flags=flags|16
 shader	flags=flags|64	flags=flags|32

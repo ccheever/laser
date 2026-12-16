@@ -935,3 +935,25 @@ picture example. The joined code uses whole definitions from the
 unchanged record, catalogue, digest and type providers. The page
 still captures the live renderer in Arrival::step. Native cfg checks
 do not exercise the browser handoff.
+
+### Controls for the completion pass
+
+The default check submits one joined file per positive run. It now
+requires a complete version 2 entry, every expected test name, all
+three arms and a successful exit. For the deliberate failures it
+still checks each Pilot result in the text log. Three old seeds now
+include surrounding text so their original substitutions stay unique.
+The shader control substitutes one output byte after a successful K
+call. Each of four glyph picture counts and both particle configurations
+must propagate exactly that change through the actual wrappers.
+
+The ten edited modules had 400 sampled edits. Of the 11 initial
+survivors, the two HUD, quad, fixed shader capacity, saturation and
+phase cases are equivalent. The two ambiguous comparisons in kerning
+and frame selection have one equivalent occurrence each. The other
+six candidate edits all failed named Wasm tests on replay. This
+includes both positions in the example capacity guard. The first
+test only compared the return code. Checking the unchanged header
+also detects publication to a short destination. The layer tests now
+include absent shelf state with nonempty glyph sizes and an unflipped
+pivot away from the center.

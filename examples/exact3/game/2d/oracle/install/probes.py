@@ -73,6 +73,7 @@ fn original_patch<const REGIONS:bool>(mut source:String)->String {
 """ + patch + """
 pub(super) fn particle_shaders(){
     use exact_game_fx::{LOCAL_WGSL,REGION_VERTEX,REGION_PICTURE};
+    let mut tested=0;
     for base in ["","if particle.frame!=0xffffffffu{if in.meta_word==0u","if in.meta_word==0u; if in.meta_word==0u"] {
         for regions in [false,true] {
             let expected=if regions{original_patch::<true>(base.into())}else{original_patch::<false>(base.into())};
@@ -81,6 +82,7 @@ pub(super) fn particle_shaders(){
             assert_eq!(emit(&mut []),expected.len());
             assert_eq!(emit(&mut bytes),expected.len());
             assert_eq!(bytes,expected.as_bytes());
+            tested+=1;
             if base.is_empty(){
                 let h=bytes.iter().fold(0u64,|h,&b|(h^b as u64).wrapping_mul(0x100000001b3));
                 let mut words=vec![regions as u32,bytes.len() as u32,h as u32,(h>>32) as u32];
@@ -95,6 +97,7 @@ pub(super) fn particle_shaders(){
             }
         }
     }
+    std::fs::write("particle-count",tested.to_string()).unwrap();
 }
 """)
 
