@@ -207,6 +207,7 @@ pub(crate) fn attribute_policy(row:&contract_syntax::RouteDecl)->Result<(exact_p
     if 'fn argument_name(' not in handlers.read_text():
         with handlers.open('a') as f:
             f.write('\n#[cfg(test)] pub(crate) fn argument_name(i:usize)->String {format!("arg{i}")}\n')
+            f.write('\n#[cfg(test)] pub(crate) fn event_wire(name:&str)->Option<u8>{ EventKind::from_name(name).map(|k|k as u8) }\n')
     # Keep the real action, payload and view from the lower regression.
     fixture=(lower.parent/'tests/llp1245_regressions.rs').read_text()
     fixture=fixture.split('fn virtualized_reorderdrop_refuses_non_string_row_keys()',1)[1]

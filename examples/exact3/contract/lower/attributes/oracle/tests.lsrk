@@ -1268,3 +1268,87 @@ pub fn test_cl_attributes_shared_numeric() -> bool:
   for i in 0..<9:
     if cl_attributes_numeric(as_u8(i))!=(i==4 or i==5 or i==6): return false
   return true
+
+pub fn test_cl_attributes_handler_inputs() -> bool:
+  facets fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  if cl_handlers_payload(event:b"\xff",params:b"",bound:0,edit dst:dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_handlers_payload(event:b"press",params:b"\x03",bound:0,edit dst:dst.as_mut_slice())!=0: return false
+  var rows: FixedArray[u32,2]=fixed_new()
+  var facts: FixedArray[u32,1]=fixed_new()
+  let empty=facts.as_slice().take(0)
+  if cl_handlers_message(edit rows:rows.as_mut_slice(),facts:empty,event:b"press",control:b"",name:b"a",pool:b"",edit dst:dst.as_mut_slice().take_mut(21))!=CL_TAGS_BAD: return false
+  var reply: FixedArray[u32,4]=fixed_new()
+  var table: FixedArray[u32,4]=fixed_new()
+  for mode in 0..<4:
+    let n=cl_handlers_lookup(tag:b"view",event:b"press",control:b"",name:b"x",form:1,actions:0,root:0,names:b"",ids:empty,props:rows.as_slice().take(as_u32(mode==1)),types:b"",edit table:table.as_mut_slice().take_mut(2*as_u32(mode!=2)),edit reply:reply.as_mut_slice().take_mut(4-as_u32(mode==0)),edit dst:dst.as_mut_slice())
+    if mode<3 and n!=CL_TAGS_BAD: return false
+    if mode==3 and (n==0 or n==CL_TAGS_BAD): return false
+  let malformed=b"\x00\x01\x00\x00\x00\x00\x00\x00\x00\xff"
+  return cl_handlers_lookup(tag:b"view",event:b"press",control:b"",name:b"x",form:1,actions:1,root:1,names:malformed,ids:rows.as_slice().take(1),props:empty,types:b"",edit table:table.as_mut_slice(),edit reply:reply.as_mut_slice(),edit dst:dst.as_mut_slice())==CL_TAGS_BAD
+
+pub fn test_cl_attributes_handler_zero_args() -> bool:
+  var pair: FixedArray[u32,2]=fixed_new()
+  if cl_handlers_step(count:0,action:83,ordinal:CL_NONE,offset:0,length:0,edit row:pair.as_mut_slice())!=CL_NONE: return false
+  if pair[0]!=0 or pair[1]!=83: return false
+  return cl_handlers_step(count:0,action:83,ordinal:CL_NONE,offset:0,length:0,edit row:pair.as_mut_slice().take_mut(1))==CL_NONE-1
+
+pub fn test_cl_attributes_handler_fact() -> bool:
+  facets fuel
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var memo=cl_occ_begin(generation:1)
+  if cl_occ_add(edit rows:visits,generation:2,node:0,parent:CL_NONE,scope:0)!=0: return false
+  if cl_handlers_fact(edit visits:,edit memo:,i:1,at:0,length:1,pool:b"a"): return false
+  if visits.len!=1: return false
+  var fresh: Arena[ClOccurrence]=arena_new(0)
+  if not cl_handlers_fact(edit visits:fresh,edit memo:,i:0,at:1,length:0,pool:b"a"): return false
+  var types: FixedArray[u32,11]=fixed_new()
+  if cl_handlers_literal_type(tag:4,edit types:types.as_mut_slice())!=1: return false
+  if cl_handlers_literal_type(tag:0,edit types:types.as_mut_slice())!=0: return false
+  return cl_handlers_literal_type(tag:4,edit types:types.as_mut_slice().take_mut(3))==CL_NONE
+
+pub fn test_cl_attributes_handler_boundary() -> bool:
+  facets fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  var rows: FixedArray[u32,2]=fixed_new()
+  var table: FixedArray[u32,4]=fixed_new()
+  var reply: FixedArray[u32,4]=fixed_new()
+  let empty=table.as_slice().take(0)
+  if cl_handlers(tag:b"\xff",event:b"press",control:b"",edit dst:dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  if cl_handlers_arity(event:b"press",control:b"",last:b"",given:0,count:0,ty:0,edit typed:dst.as_mut_slice().take_mut(5))!=0: return false
+  if cl_handlers_action(name:b"x",form:1,ai:1,actions:2,root:1,prop:CL_NONE,typed:false,edit reply:reply.as_mut_slice(),edit dst:dst.as_mut_slice())!=0 or reply[1]!=0: return false
+  for k in 0..<4:
+    let bad=b"\xff"
+    if cl_handlers_message(edit rows:rows.as_mut_slice(),facts:empty,event:bad.take(as_u32(k==0)),control:bad.take(as_u32(k==1)),name:bad.take(as_u32(k==2)),pool:bad.take(as_u32(k==3)),edit dst:dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  return true
+
+pub fn test_cl_attributes_handler_lookup_limits() -> bool:
+  facets fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  var ids: FixedArray[u32,1]=fixed_new()
+  var table: FixedArray[u32,4]=fixed_new()
+  var reply: FixedArray[u32,4]=fixed_new()
+  ids[0]=CL_NONE
+  if cl_handlers_lookup(tag:b"view",event:b"press",control:b"",name:b"a",form:1,actions:0,root:0,names:b"\x00\x01\x00\x00\x00\x00\x00\x00\x00a",ids:ids.as_slice(),props:ids.as_slice().take(0),types:b"",edit table:table.as_mut_slice(),edit reply:reply.as_mut_slice(),edit dst:dst.as_mut_slice())!=CL_TAGS_BAD: return false
+  let r=cl_handlers_lookup(tag:b"textarea",event:b"submit",control:b"",name:b"",form:0,actions:0,root:0,names:b"",ids:ids.as_slice().take(0),props:ids.as_slice().take(0),types:b"",edit table:table.as_mut_slice(),edit reply:reply.as_mut_slice(),edit dst:dst.as_mut_slice())
+  return r!=0 and r!=CL_TAGS_BAD and dst.as_slice().eq_at(0,b"lower-handler-tag\x00")
+
+pub fn test_cl_attributes_handler_rejections() -> bool:
+  facets fuel
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var memo=cl_occ_begin(generation:1)
+  if cl_handlers_fact(edit visits:,edit memo:,i:0,at:CL_NONE,length:1,pool:b"a"): return false
+  if cl_handlers_fact(edit visits:,edit memo:,i:1,at:1,length:1,pool:b"a"): return false
+  if cl_handlers_fact(edit visits:,edit memo:,i:2,at:2,length:0,pool:b"a"): return false
+  var props: FixedArray[u32,6]=fixed_new()
+  props[0]=1
+  props[1]=7
+  props[2]=3
+  props[3]=11
+  props[4]=6
+  props[5]=12
+  if cl_attributes_prop(props:props.as_slice(),ai:6)!=12: return false
+  if cl_attributes_prop(props:props.as_slice(),ai:7)!=CL_NONE: return false
+  var dst: FixedArray[u8,4]=fixed_new()
+  if cl_handlers_param_name(i:0,edit dst:dst.as_mut_slice().take_mut(2))!=CL_NONE: return false
+  return cl_handlers_param_name(i:0,edit dst:dst.as_mut_slice())==4 and dst.as_slice().eq_at(0,b"arg0")

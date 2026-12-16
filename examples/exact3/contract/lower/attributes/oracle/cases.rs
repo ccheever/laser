@@ -1378,3 +1378,12 @@ fn handler_bound(l: &mut Lowerer<'_>, scope: &contract_types::Scope) {
         assert_eq!(published.len(),before);
     }
 }
+
+#[test]
+fn handler_events() {
+    let events = exact_plan::EventKind::ALL.into_iter().map(|kind|kind.name());
+    for name in events.chain(["", "Press", "keydown", "pancance", "pan\0", "雪", "press ", "onpress"]) {
+        let wire=handlers::event_wire(name).map_or(u32::MAX,u32::from);
+        answer("event_wire",format!("cl_handlers_kind(name:{})=={wire}",lit(name)));
+    }
+}

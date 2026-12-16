@@ -3,3 +3,6 @@ scroll_bounds.lsrk	34	display==1	display!=0	M14. The branch excludes 2 and the s
 tables.lsrk	129	end<=i	end<i	M16. When end equals i, a leaf fails end!=i+1 and a region fails child!=end because child starts at i+1.
 tables.lsrk	64	n>=0.0	n>-1.0	M18. Only whole numbers reach this range test. None lie strictly between -1 and 0, and both comparisons admit negative zero.
 shared.lsrk	4	false	true	The lookup is used only for existence. The first and last occurrence are both absent or both present, including duplicate keys.
+handlers.lsrk	119	visit==CL_NONE	false	The following cl_occ_infer calls cl_occ_find before writing. CL_NONE is outside the arena so this still returns false. The stale-generation test exercises that refusal.
+handlers.lsrk	210	at==CL_NONE	false	The table has strictly more buckets than action IDs and is cleared before insertion. Linear probing always finds either the key or a free bucket.
+handlers.lsrk	66	n==CL_NONE	false	The failed three-byte prefix write leaves pos at CL_NONE. cl_decimal delegates to base_padded, whose nonempty digit run never fits at that offset, so it returns CL_NONE without writing.

@@ -1,22 +1,22 @@
 file	line	class	was	became	result	seconds	source
-shared.lsrk	4	1	!=	==	refused	1	return cl_tags_get(a:,name:,last:false)!=CL_NONE
-shared.lsrk	4	1	false	true	SURVIVED	4	return cl_tags_get(a:,name:,last:false)!=CL_NONE
-shared.lsrk	7	1	<	<=	refused	4	return p<a.len and a[p]==1 and cl_tags_is(a:,p:,word:)
+shared.lsrk	4	1	!=	==	refused	2	return cl_tags_get(a:,name:,last:false)!=CL_NONE
+shared.lsrk	4	1	false	true	SURVIVED	6	return cl_tags_get(a:,name:,last:false)!=CL_NONE
+shared.lsrk	7	1	<	<=	refused	5	return p<a.len and a[p]==1 and cl_tags_is(a:,p:,word:)
 shared.lsrk	7	1	==	!=	refused	1	return p<a.len and a[p]==1 and cl_tags_is(a:,p:,word:)
 shared.lsrk	7	1	and	or	refused	1	return p<a.len and a[p]==1 and cl_tags_is(a:,p:,word:)
 shared.lsrk	7	1	and	or	refused	1	return p<a.len and a[p]==1 and cl_tags_is(a:,p:,word:)
 shared.lsrk	7	3	1	2	refused	1	return p<a.len and a[p]==1 and cl_tags_is(a:,p:,word:)
 shared.lsrk	7	3	1	0	refused	1	return p<a.len and a[p]==1 and cl_tags_is(a:,p:,word:)
-shared.lsrk	11	1	a[p]==5	false	refused	1	if a[p]==5: return -n
+shared.lsrk	11	1	a[p]==5	false	refused	2	if a[p]==5: return -n
 shared.lsrk	11	1	a[p]==5	true	refused	1	if a[p]==5: return -n
-shared.lsrk	11	1	==	!=	refused	1	if a[p]==5: return -n
+shared.lsrk	11	1	==	!=	refused	2	if a[p]==5: return -n
 shared.lsrk	11	2	-	+	refused	0	if a[p]==5: return -n
 shared.lsrk	11	3	5	6	refused	1	if a[p]==5: return -n
 shared.lsrk	11	3	5	4	refused	1	if a[p]==5: return -n
 shared.lsrk	15	1	and	or	refused	1	return k>=4 and k<=6
-shared.lsrk	15	1	>=	>	refused	1	return k>=4 and k<=6
+shared.lsrk	15	1	>=	>	refused	2	return k>=4 and k<=6
 shared.lsrk	15	1	<=	<	refused	1	return k>=4 and k<=6
-shared.lsrk	15	3	6	5	refused	1	return k>=4 and k<=6
+shared.lsrk	15	3	6	5	refused	2	return k>=4 and k<=6
 shared.lsrk	15	3	6	7	refused	1	return k>=4 and k<=6
 shared.lsrk	15	3	4	5	refused	1	return k>=4 and k<=6
 shared.lsrk	15	3	4	3	refused	1	return k>=4 and k<=6
@@ -109,14 +109,46 @@ attrs.lsrk	247	1	"cl_same(a:word,b:b""auto"")"	true	refused	5	"if cl_same(a:word
 attrs.lsrk	249	1	"cl_same(a:word,b:b""new"")"	true	refused	8	"if cl_same(a:word,b:b""new""): return cl_tags_failure(p:6,size:cl_put(edit dst:,pos:0,part:b""_exact_new""))"
 attrs.lsrk	329	1	or	and	refused	4	if queue.len<2 or queue[0]>(queue.len-2)/2 or queue[0]>7 or codes.len%2!=0: return CL_NONE
 attrs.lsrk	379	1	rows[p]>1 or rows[p+1]>65535 or rows[p+4]>1	false	refused	4	if rows[p]>1 or rows[p+1]>65535 or rows[p+4]>1: return CL_NONE
-handlers.lsrk	14	1	or	and	refused	3	if not cl_text(tag) or not cl_text(name) or not cl_tags_valid(a): return CL_TAGS_BAD
-handlers.lsrk	28	1	and	or	refused	3	"if (input or selection) and not cl_same(a:control,b:b""field"") and not cl_same(a:control,b:b""markdown""):"
-handlers.lsrk	66	1	n==CL_NONE	true	refused	5	if n==CL_NONE: return CL_NONE
-handlers.lsrk	139	1	==	!=	refused	4	if hit.inference==2:
-handlers.lsrk	155	1	not	(removed)	refused	4	if not cl_text(name) or not cl_text(event) or not cl_text(control) or not cl_text(pool): return CL_TAGS_BAD
-handlers.lsrk	201	1	slot==CL_NONE or table[slot]!=0	false	refused	4	if slot==CL_NONE or table[slot]!=0: return CL_TAGS_BAD
-handlers.lsrk	226	1	params.len%2!=0	true	refused	3	if params.len%2!=0: return CL_TAGS_BAD
-handlers.lsrk	233	1	arity==1	false	refused	4	if arity==1: return 1
+handlers.lsrk	23	1	not cl_text(tag) or not cl_text(event) or not cl_text(control)	false	refused	2	if not cl_text(tag) or not cl_text(event) or not cl_text(control): return CL_TAGS_BAD
+handlers.lsrk	24	1	and	or	refused	2	"if cl_same(a:event,b:b""submit"") and cl_same(a:tag,b:b""textarea""):"
+handlers.lsrk	36	1	not cl_text(event) or bound>params.len	true	refused	2	if not cl_text(event) or bound>params.len: return CL_TAGS_BAD
+handlers.lsrk	38	1	"cl_same(a:event,b:b""reorderdrop"")"	true	refused	1	"if cl_same(a:event,b:b""reorderdrop""):"
+handlers.lsrk	39	1	tail.len<2 or tail[0]!=2 or tail[1]!=3	false	refused	1	if tail.len<2 or tail[0]!=2 or tail[1]!=3:
+handlers.lsrk	55	1	ai==CL_NONE	false	refused	2	"if ai==CL_NONE: return cl_attributes_diag(p:0,fmt:b""lower-unknown-action\x00`\x01` is not an action of the root"",a:name,b:b"""",c:b"""",edit dst:)"
+handlers.lsrk	57	1	prop==CL_NONE	true	refused	2	"if prop==CL_NONE: return cl_attributes_diag(p:0,fmt:b""lower-unknown-action\x00`\x01` is not an action of the component"",a:name,b:b"""",c:b"""",edit dst:)"
+handlers.lsrk	57	1	prop==CL_NONE	false	refused	2	"if prop==CL_NONE: return cl_attributes_diag(p:0,fmt:b""lower-unknown-action\x00`\x01` is not an action of the component"",a:name,b:b"""",c:b"""",edit dst:)"
+handlers.lsrk	60	1	<	<=	refused	2	reply[1]=sc_flag(on:ai<root,mask:1)
+handlers.lsrk	66	1	n==CL_NONE	false	SURVIVED	4	if n==CL_NONE: return CL_NONE
+handlers.lsrk	99	1	not cl_text(last)	true	refused	1	if not cl_text(last): return CL_NONE
+handlers.lsrk	101	1	>	>=	refused	2	if n>typed.len: return CL_NONE
+handlers.lsrk	122	1	length!=0	true	refused	2	if length!=0: return false
+handlers.lsrk	122	1	false	true	refused	2	if length!=0: return false
+handlers.lsrk	125	1	false	true	refused	2	if at>pool.len or length>pool.len-at: return false
+handlers.lsrk	132	1	facts.len!=2*rows[0]	true	refused	3	if facts.len!=2*rows[0]: return false
+handlers.lsrk	136	1	not	(removed)	refused	2	if not cl_handlers_fact(edit visits:,edit memo:,i:,at:facts[2*i],length:facts[2*i+1],pool:): return false
+handlers.lsrk	156	1	not	(removed)	refused	2	if not cl_text(name) or not cl_text(event) or not cl_text(control) or not cl_text(pool): return CL_TAGS_BAD
+handlers.lsrk	156	1	not	(removed)	refused	2	if not cl_text(name) or not cl_text(event) or not cl_text(control) or not cl_text(pool): return CL_TAGS_BAD
+handlers.lsrk	160	1	size>as_u64(dst.len-n)	true	refused	1	if size>as_u64(dst.len-n): return CL_TAGS_BAD
+handlers.lsrk	171	1	==	!=	refused	2	if slots[i]==0 or cl_tags_named(a:names,p:slots[i]-1,name:key): return i
+handlers.lsrk	171	1	or	and	refused	2	if slots[i]==0 or cl_tags_named(a:names,p:slots[i]-1,name:key): return i
+handlers.lsrk	185	1	props[mid*2]<ai	false	refused	2	if props[mid*2]<ai: lo=mid+1
+handlers.lsrk	193	1	guard!=0	false	refused	2	if guard!=0: return guard
+handlers.lsrk	195	1	not	(removed)	refused	2	if reply.len<4 or size<=ids.len or props.len%2!=0 or not cl_tags_valid(names): return CL_TAGS_BAD
+handlers.lsrk	195	1	<	<=	refused	2	if reply.len<4 or size<=ids.len or props.len%2!=0 or not cl_tags_valid(names): return CL_TAGS_BAD
+handlers.lsrk	195	1	reply.len<4 or size<=ids.len or props.len%2!=0 or not cl_tags_valid(names)	true	refused	2	if reply.len<4 or size<=ids.len or props.len%2!=0 or not cl_tags_valid(names): return CL_TAGS_BAD
+handlers.lsrk	199	1	p>=names.len or ids[i]==CL_NONE	false	refused	2	if p>=names.len or ids[i]==CL_NONE: return CL_TAGS_BAD
+handlers.lsrk	210	1	==	!=	refused	2	if at==CL_NONE: return CL_TAGS_BAD
+handlers.lsrk	210	1	at==CL_NONE	true	refused	2	if at==CL_NONE: return CL_TAGS_BAD
+handlers.lsrk	214	1	ai!=CL_NONE and ai>=actions	true	refused	2	if ai!=CL_NONE and ai>=actions: prop=cl_attributes_prop(props:,ai:)
+handlers.lsrk	227	1	params.len%2!=0	false	refused	2	if params.len%2!=0: return CL_TAGS_BAD
+handlers.lsrk	242	1	tag==7 and inner==4	false	refused	2	if tag==7 and inner==4: typed[i]=3
+handlers.lsrk	279	1	and	or	refused	2	if locals>65535 or (tag!=0 and tag!=1 and tag!=3 and tag!=4): return CL_TAGS_BAD
+handlers.lsrk	279	1	!=	==	refused	2	if locals>65535 or (tag!=0 and tag!=1 and tag!=3 and tag!=4): return CL_TAGS_BAD
+handlers.lsrk	280	1	tag!=0 and hi!=0	false	refused	2	if tag!=0 and hi!=0: return CL_TAGS_BAD
+handlers.lsrk	310	1	==	!=	refused	2	if value.offset==CL_NONE or value.len!=bodies.at(body).length: return CL_TAGS_BAD
+handlers.lsrk	327	1	at>pool.len or n==0 or n>pool.len-at or pool[at+n-1]!=40	true	refused	2	if at>pool.len or n==0 or n>pool.len-at or pool[at+n-1]!=40: return CL_NONE
+handlers.lsrk	329	1	"not plan_args_append(edit t:args,edit cells:,data:b"""",value:arg,limit:CL_NONE)"	true	refused	1	"if not plan_args_append(edit t:args,edit cells:,data:b"""",value:arg,limit:CL_NONE): return CL_NONE"
+handlers.lsrk	331	1	"not plan_handlers_append(edit t:handlers,edit cells:,data:b"""",value:item,limit:CL_NONE)"	false	refused	1	"if not plan_handlers_append(edit t:handlers,edit cells:,data:b"""",value:item,limit:CL_NONE): return CL_NONE"
 routes.lsrk	115	1	kind!=0	false	refused	2	if kind!=0:
 routes.lsrk	214	1	width<n-mid	false	refused	2	if width<n-mid: end=mid+width
 routes.lsrk	304	1	!=	==	refused	2	if pos!=CL_NONE and a[pos]==1: row[2]=pos
