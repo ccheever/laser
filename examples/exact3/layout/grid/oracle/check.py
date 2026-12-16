@@ -338,6 +338,7 @@ def main():
         # Laser --owner calls rustc to validate bindings. Compile the owner
         # declarations inside the complete module and leave host glue to tests.
         import groups
+        evidence["compiler"]=os.environ.get("GRID_COMPILER_COMMIT") or evidence["compiler"]
         evidence["build_targets"]=groups.build_targets(run,laser,work,groups.inventory(),source())
         (work/"build.json").write_text(json.dumps(evidence,indent=2)+"\n")
         print("Joined grid artifacts", work, flush=True)

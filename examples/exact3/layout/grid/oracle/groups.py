@@ -210,15 +210,19 @@ def target_source(landed, names):
     if hashlib.sha256(schema.read_bytes()).hexdigest() != freeze:
         raise ValueError('frozen grid declarations changed')
     text = joined_source(landed, names)
-    for path in sources([Path('names')]):
-        if body(path) not in text:
-            raise ValueError(f'missing named-line source: {path}')
     # Owner files sit outside SOURCES. Losing one must break the build
     # even when all of its callers are on the other side of the ABI.
     owners = [Path('names/owner.lsrk')]
     owners.extend(g/'owner.lsrk' for g in landed if (g/'owner.lsrk').is_file())
     owners.append(Path('shared/baseline_owner.lsrk'))
     text += '\n' + '\n'.join(body(path) for path in owners)
+    # Check the assembled text independently of the concatenation order.
+    files = [p for group in [Path('names'), *landed] for p in group.glob('*.lsrk')]
+    files += [p for p in Path('shared').glob('*.lsrk')
+              if not p.stem.endswith(('_test', '_refusal', 'refusals'))]
+    for path in files:
+        if text.count(body(path)) != 1:
+            raise ValueError(f'missing or duplicate production source: {path}')
     # Wasm can use arenas within a call. Only the native session interface
     # can keep one between calls. Keep both bodies visible to Lean.
     for name in ('gd_baseline_store', 'gd_baseline_find'):
@@ -255,6 +259,8 @@ def build_targets(run, laser, work, landed, names):
         if target == 'wasm32' and (proof['target'] != target or proof['wasm_bytes'] != len(artifact)):
             raise ValueError('wasm32: module differs from build report')
         approved, total = proof['lean_approved'], proof['lean_total']
+        if not (0 <= approved <= total and total > 0):
+            raise ValueError(f'{target}: invalid Lean site counts')
         results[target] = dict(approved=approved, residual=total-approved, bytes=len(artifact))
         print(f'Joined grid {target}: {approved}/{total} Lean sites approved, {len(artifact)} bytes',flush=True)
     return results
