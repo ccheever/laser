@@ -2,32 +2,33 @@
 // in source order without using recursive native or Pilot calls.
 // The walk owns its output through the shared Lean emitter. Rust's list
 // is the shared list turn. It owns the brackets, separators and the
-// rollback of a failed list. Job 5 opens an item, job 6 closes the list.
+// rollback of a failed list. Job 7 opens and writes an item, job 6 closes.
 const CLI_PROOF_NONE: u32=4294967295
 
-// 0 expression, 1 statement and 2 node writer lists. 3 joins other rows.
-fn cli_proof_kind(p: Slice[u8], id: u32) -> u32:
-	facets fuel
-	let n=cli_proof_count(p:, id:)
-	var kind: u32=0
-	for i in 0..<n:
-		let t=cli_proof_tag(p:, id: cli_proof_field(p:, id:, i:))
-		var k: u32=3
-		if t>=10 and t<=32: k=0
-		else if t>=40 and t<=49: k=1
-		else if t>=50 and t<=56: k=2
-		if k==3: return 3
-		if i==0: kind=k
-		else if k!=kind: return 3
-	return kind
+// The writer request for a row: 1 expression, 2 statement, 3 node, 0 other.
+fn cli_proof_writer(t: u32) -> u32:
+	if t>=10 and t<=32: return 1
+	if t>=40 and t<=49: return 2
+	if t>=50 and t<=56: return 3
+	return 0
 
-fn cli_proof_turns(p: Slice[u8], id, frame: u32, edit q: Arena[u64], edit w: CliProof) -> unit:
+// The first item selects the turn's writer. Other rows join plainly.
+fn cli_proof_kind(p: Slice[u8], id: u32) -> u32:
+	if cli_proof_count(p:, id:)==0: return 0
+	let writer=cli_proof_writer(t: cli_proof_tag(p:, id: cli_proof_field(p:, id:, i: 0)))
+	if writer==0: return 3
+	return writer-1
+
+fn cli_proof_turns(p: Slice[u8], id: u32, edit q: Arena[u64], edit w: CliProof) -> unit:
 	facets fuel
 	let n=cli_proof_count(p:, id:)
 	for i in 0..<n:
-		cli_proof_job(op: 5, x: frame, edit q:, edit w:)
-		cli_proof_ref(x: cli_proof_field(p:, id:, i:), edit q:, edit w:)
-	cli_proof_job(op: 6, x: frame, edit q:, edit w:)
+		let x=cli_proof_field(p:, id:, i:)
+		if x==0 or x>=w.current:
+			w.error=-2
+			return
+		cli_proof_job(op: 7, x:, edit q:, edit w:)
+	cli_proof_job(op: 6, x: 0, edit q:, edit w:)
 
 // cli_lean_append's rule on the shared emitter record. Pilot copies the
 // whole caller arena into each call of an imported function that edits
@@ -83,15 +84,18 @@ fn cli_proof_unwind(code: i64, edit lists: Arena[CliLeanList], edit e: CliLeanEm
 		lists.pop()
 	return result
 
-// Job 5 asks the turn to open item index next: it writes "[" or ", " for
-// an empty fragment and the item's writer then appends in place. Job 6
-// asks for the close and writes "]". Cutting and supplying each finished
-// fragment instead copies a nested item once per level (see NOTES.md).
-fn cli_proof_supply(op, frame: u32, edit lists: Arena[CliLeanList], edit e: CliLeanEmitter, edit bytes: Arena[u8]) -> i64:
-	if frame+1!=lists.len: return -2
+// Job 7 asks the innermost turn for its writer on item next. The item
+// must be that writer's row. The turn writes "[" or ", " for an empty
+// fragment and the writer then appends in place. Job 6 asks for the close
+// and writes "]". Cutting and supplying each finished fragment instead
+// copies a nested item once per level (see NOTES.md).
+fn cli_proof_supply(op, t: u32, edit lists: Arena[CliLeanList], edit e: CliLeanEmitter, edit bytes: Arena[u8]) -> i64:
+	if lists.len==0: return -2
+	let frame=lists.len-1
 	var turn=lists.at(frame)
 	let operation=cli_list_request(turn)
-	if operation==0 or (op==6)!=(operation==4): return -2
+	if op==6 and operation!=4: return -2
+	if op==7 and (operation==4 or operation!=cli_proof_writer(t:)): return -2
 	let index=turn.next
 	if not cli_list_supply(edit turn:, edit emitter: e, edit bytes:, operation:, index:, error: CLI_PROOF_NONE, text: b""): return -3
 	if op==6:
@@ -121,14 +125,17 @@ fn cli_proof_walk(p: Slice[u8], start: u32, edit w: CliProof, edit dst: Slice[u8
 		if op==4:
 			w.depth-=1
 			continue
-		if op==5 or op==6:
-			code=cli_proof_supply(op:, frame: id, edit lists:, edit e:, edit bytes:)
+		if op==6:
+			code=cli_proof_supply(op:, t: 0, edit lists:, edit e:, edit bytes:)
 			if code!=0: break
 			continue
 		let t=cli_proof_tag(p:, id: id)
 		if t==255:
 			code=-2
 			break
+		if op==7:
+			code=cli_proof_supply(op:, t:, edit lists:, edit e:, edit bytes:)
+			if code!=0: break
 		if t==0:
 			let s=p.tail(id+5).take(cli_proof_count(p:, id: id))
 			if base_validate(s)!=as_u64(s.len):
@@ -156,7 +163,7 @@ fn cli_proof_walk(p: Slice[u8], start: u32, edit w: CliProof, edit dst: Slice[u8
 				if not lists.push(cli_list_begin(emitter: e, kind:, count: cli_proof_count(p:, id:))):
 					code=-3
 					break
-				cli_proof_turns(p:, id:, frame: lists.len-1, edit q:, edit w:)
+				cli_proof_turns(p:, id:, edit q:, edit w:)
 		else if t==2: cli_proof_type(p:, id:, edit q:, edit w:)
 		else if t==3: cli_proof_fmt(p:, id: id, f: b"($0, $1)", edit q:, edit w:)
 		else if t>=10 and t<=32: cli_proof_expr(p:, id:, t:, edit q:, edit w:)

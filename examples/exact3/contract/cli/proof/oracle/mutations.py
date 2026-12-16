@@ -73,7 +73,7 @@ def semantic(root,work,run):
       ('components','w.region=0','w.region=1','slot-in-rows.2'),
       ('program','presentation :=','presentationBad :=','modal.0'),
       ('enums','(.letE','(.letX','choice.0'),
-      ('walk','if op==2: return -2','if op==2: return -1',None),
+      ('walk','if op==2:\n\t\t\tcode=-2','if op==2:\n\t\t\tcode=-1',None),
       ('sharing','index[first+1]=at','index[first+1]=pos','prop-sharing.3'),
       ('sharing',' or size>dst.len-pos-8','','prop-sharing.3'),
       ('sharing','at: pos-4','at: pos-3','prop-sharing.3'),
