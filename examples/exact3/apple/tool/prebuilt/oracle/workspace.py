@@ -17,7 +17,7 @@ def reset():
     if not (tree/'.git').exists():
         subprocess.run(['git','init','-q'],cwd=tree,check=True)
         subprocess.run(['git','add','-f','apple/images'],cwd=tree,check=True)
-    for name in ['prebuilt.rs','dev_host.rs','prebuilt_local.rs']:
+    for name in ['prebuilt.rs','dev_host.rs','prebuilt_local.rs','publication.rs']:
         dst=tool/'src/build'/name
         shutil.copyfile(source/'apple/tool/src/build'/name,dst)
     assert not (source/'apple/tool/build.rs').exists()

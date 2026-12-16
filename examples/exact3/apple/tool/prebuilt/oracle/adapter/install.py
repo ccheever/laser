@@ -25,10 +25,20 @@ def install():
         println!("cargo:rustc-link-lib=static=prebuilt");
     }''')
     here=Path('oracle/adapter')
+    # Connect the private lock only in the disposable crate. Both the
+    # preclaimed and the deferred paths use the same affine owner.
+    p=tool/'src/build/publication.rs'
+    s=p.read_text().replace('_output: fs::File,','_output: super::prebuilt::OutputLoan,')
+    s=s.replace('    lock: fs::File,','    pub(super) lock: super::prebuilt::OutputLoan,')
+    s=body(s,'claim','        Ok(Self{path,lock:super::prebuilt::OutputLoan::acquire(path)?})')
+    p.write_text(s)
     p=tool/'src/build/prebuilt.rs'
     s=p.read_text().replace('use sha2::{Digest, Sha256};',(here/'bridge.rs').read_text())
     s=s.replace('Output::<Sha256>', 'Output::<sha2::Sha256>')
-    s+=(here/'metadata.rs').read_text()
+    s+=(here/'metadata.rs').read_text()+(here/'output.rs').read_text()
+    from adapter.stamp import before_claim
+    s=before_claim(s)
+    s=s.replace('    Ok(Publication::new(', '    output.lock.publish()?;\n    Ok(Publication::new(')
     s=s.replace('let metadata: serde_json::Value = serde_json::from_str(&run(', 'let raw = run(')
     s=sub(s,'    )?)\n    .map_err(|e| e.to_string())?;\n    let packages = metadata', '    let mut args = strings(&[\n        "-C",',"""
     )?;

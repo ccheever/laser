@@ -4,6 +4,8 @@ from pathlib import Path
 import check
 
 def replay(name):
+    if name in ('output','staged','copy_tree'):
+        return '\n'+Path('oracle',name+'_guards.lsrk').read_text()
     rows=[]
     for i,case in enumerate(map(json.loads,Path('oracle',name+'.jsonl').read_text().splitlines())):
         lines=[f'\npub fn test_{name}_{i}() -> bool:', '\tfacets fuel']

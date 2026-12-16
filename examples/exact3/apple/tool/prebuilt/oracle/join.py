@@ -33,12 +33,18 @@ def join(w):
     for module in ['names','io','ledger','map']:
         data=(lead/'symbols'/(module+'.lsrk')).read_text()
         src.append(re.sub('^from .*','',data,flags=re.M))
+    shared=set()
     for name in Path("order").read_text().splitlines():
         if name=="wire.lsrk": continue  # Full plan provider is compiled by the joined build.
         data=Path(name).read_text()
         if 'from "ignore.lsrk"' in data:
             src.append(re.sub('^from .*','',Path('vendor/base/ignore.lsrk').read_text(),flags=re.M))
             data=re.sub('^from "ignore.lsrk".*','',data,flags=re.M)
+        for module in re.findall('^from "(shared/[^"]+)" import',data,re.M):
+            if module not in shared:
+                src.append((lead/module).read_text())
+                shared.add(module)
+        data=re.sub('^from "shared/.*','',data,flags=re.M)
         imports+=re.findall('^from .*',data,re.M)
         src.append(re.sub('^from .*','',data,flags=re.M))
     return '\n'.join(imports)+'\n\n'+'\n\n'.join(src)+'\n'

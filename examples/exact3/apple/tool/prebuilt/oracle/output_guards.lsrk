@@ -1,0 +1,60 @@
+fn pb_test_reply(edit f: Slice[u64], op, error: u32) -> u32:
+	facets fuel
+	return at_prebuilt_output(edit frame: f,generation: 9,op:,handle: 17,failure: error,product: 11,build_record: 12,data_app: 13,manifest: 14)
+
+pub fn test_pb_claim_failure() -> bool:
+	facets fuel
+	for failed in 1..<5:
+		var a: FixedArray[u64,10]=fixed_new()
+		if pb_test_reply(edit f: a.as_mut_slice(),op: 0,error: 0xffffffff)!=1: return false
+		if a[0]!=9 or a[1]!=17 or a[2]!=0xffffffff or a[8]!=1: return false
+		for i in 1..<failed:
+			if pb_test_reply(edit f: a.as_mut_slice(),op: i,error: 0xffffffff)!=i+1: return false
+		if pb_test_reply(edit f: a.as_mut_slice(),op: failed,error: 22)!=6: return false
+		if a[3]!=0xffffffff or a[4]!=0xffffffff or a[5]!=0xffffffff or a[6]!=0xffffffff or a[7]!=22: return false
+		if pb_test_reply(edit f: a.as_mut_slice(),op: 7,error: 0)!=7: return false
+		if a[8]!=7 or a[2]!=0xffffffff: return false
+		if failed<3 and a[9]!=0xffffffff: return false
+		if failed>=3 and a[9]!=17: return false
+	return true
+
+pub fn test_pb_transfer() -> bool:
+	facets fuel
+	var a: FixedArray[u64,10]=fixed_new()
+	if pb_test_reply(edit f: a.as_mut_slice().take_mut(9),op: 0,error: 0xffffffff)!=8: return false
+	if pb_test_reply(edit f: a.as_mut_slice(),op: 0,error: 3)!=8: return false
+	if at_prebuilt_output(edit frame: a.as_mut_slice(),generation: 0,op: 0,handle: 1,failure: 0xffffffff,product: 1,build_record: 2,data_app: 3,manifest: 4)!=8: return false
+	if at_prebuilt_output(edit frame: a.as_mut_slice(),generation: 9,op: 0,handle: 0xffffffff,failure: 0xffffffff,product: 1,build_record: 2,data_app: 3,manifest: 4)!=8: return false
+	for i in 0..<4:
+		if pb_test_reply(edit f: a.as_mut_slice(),op: i,error: 0xffffffff)!=i+1: return false
+		if pb_test_reply(edit f: a.as_mut_slice(),op: i,error: 0xffffffff)!=8: return false
+		if at_prebuilt_output(edit frame: a.as_mut_slice(),generation: 10,op: i+1,handle: 17,failure: 0xffffffff,product: 11,build_record: 12,data_app: 13,manifest: 14)!=8: return false
+	if pb_test_reply(edit f: a.as_mut_slice(),op: 7,error: 0xffffffff)!=8: return false
+	if at_prebuilt_output(edit frame: a.as_mut_slice(),generation: 9,op: 4,handle: 17,failure: 0xffffffff,product: 11,build_record: 12,data_app: 13,manifest: 0xffffffff)!=8: return false
+	if pb_test_reply(edit f: a.as_mut_slice(),op: 4,error: 0xffffffff)!=5: return false
+	if a[2]!=17 or a[3]!=11 or a[4]!=12 or a[5]!=13 or a[6]!=14 or a[7]!=0xffffffff or a[9]!=0xffffffff: return false
+	if pb_test_reply(edit f: a.as_mut_slice(),op: 4,error: 0xffffffff)!=8: return false
+	if pb_test_reply(edit f: a.as_mut_slice(),op: 7,error: 0)!=7: return false
+	if a[9]!=17 or a[2]!=0xffffffff: return false
+	return pb_test_reply(edit f: a.as_mut_slice(),op: 7,error: 0)==8
+
+pub fn test_pb_abort_claim() -> bool:
+	facets fuel
+	for stop in 1..<5:
+		var a: FixedArray[u64,10]=fixed_new()
+		for i in 0..<stop:
+			if pb_test_reply(edit f: a.as_mut_slice(),op: i,error: 0xffffffff)!=i+1: return false
+		if pb_test_reply(edit f: a.as_mut_slice(),op: 7,error: 21)!=7: return false
+		if a[7]!=21: return false
+		if stop>2 and a[9]!=17: return false
+		if stop<=2 and a[9]!=0xffffffff: return false
+	return true
+
+pub fn test_pb_busy() -> bool:
+	facets fuel
+	var d: FixedArray[u8,144]=fixed_new()
+	let msg=b"resident output /app is unavailable: busy; wait for its owning session or use another output directory"
+	if at_prebuilt_output_error(path: b"/app",reason: b"busy",edit dst: d.as_mut_slice().take_mut(msg.len-1))!=0-as_i64(msg.len): return false
+	if d[0]!=0: return false
+	let n=at_prebuilt_output_error(path: b"/app",reason: b"busy",edit dst: d.as_mut_slice().take_mut(msg.len))
+	return n==as_i64(msg.len) and d.as_slice().eq_at(0,msg)
