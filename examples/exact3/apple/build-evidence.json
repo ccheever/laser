@@ -132,7 +132,7 @@
       ]
     }
   },
-  "local_merge": {
+  "previous_local_merge": {
     "tree": "245d1ccdca2bcb45c0217817925dc674275dbd8d",
     "seconds": 48.892,
     "exit": 0,
@@ -177,6 +177,110 @@
     "parents": [
       "aa4e82d684f3c2e1ef9e4f829c033dfd7fc66653",
       "5b519f2765c24c5de84521b82794bbc4a84f201d"
+    ],
+    "unset": [
+      "LANE_ROOT",
+      "CARGO_TARGET_DIR",
+      "LASER_CACHE_DIR",
+      "RUST_TREE"
+    ]
+  },
+  "build_patch": {
+    "tree": "297d54b52055e8259efbe860d2a497937bfd9c70",
+    "seconds": 34.859,
+    "exit": 0,
+    "groups": [
+      "lead",
+      "snapshot",
+      "gestures",
+      "text",
+      "canvas",
+      "calls",
+      "window",
+      "session",
+      "contracts"
+    ],
+    "native_archives": 13,
+    "laser_builds": 15,
+    "abi_exports_on_both_targets": 707,
+    "units": 13,
+    "provider_files": {
+      "observe": 17,
+      "markdown": 22
+    },
+    "coalesced": 146,
+    "exports": 707,
+    "sha256": "6fc22520fe821b3b41308f08258ccb9a13ee794c23e50efd7c7c5540fd57c2ee",
+    "native64": {
+      "file": "libjoined.a",
+      "bytes": 1223128,
+      "verification": "lean4",
+      "approved": 10651,
+      "residual": 8205,
+      "sha256": "e2a246573159f7de42220d808e8f420f809997f71b9dac9862375349aa48b395"
+    },
+    "wasm32": {
+      "file": "joined.wasm",
+      "bytes": 1004051,
+      "verification": "lean4",
+      "approved": 10651,
+      "residual": 8205,
+      "sha256": "d46901d408a18fa522f8826c2b9c778966aacc3dfcb905a44e22aea10730fd4e"
+    },
+    "base": "aa4e82d684f3c2e1ef9e4f829c033dfd7fc66653",
+    "patch_sha256": "cf461594d0dc1217d1ab919605d6e57162ce59b95591ae8c3d94eb453f8315a7",
+    "unset": [
+      "LANE_ROOT",
+      "CARGO_TARGET_DIR",
+      "LASER_CACHE_DIR",
+      "RUST_TREE"
+    ]
+  },
+  "local_merge": {
+    "tree": "1e76436387b1b148e083a6df817466e088a9d494",
+    "seconds": 46.588,
+    "exit": 0,
+    "groups": [
+      "lead",
+      "snapshot",
+      "gestures",
+      "text",
+      "canvas",
+      "calls",
+      "window",
+      "session",
+      "contracts"
+    ],
+    "native_archives": 13,
+    "laser_builds": 15,
+    "abi_exports_on_both_targets": 717,
+    "units": 13,
+    "provider_files": {
+      "observe": 17,
+      "markdown": 22
+    },
+    "coalesced": 148,
+    "exports": 717,
+    "sha256": "98c32d90d274dd928bde128be4635f46eb518de9762a15ae515a8f7d53f9f109",
+    "native64": {
+      "file": "libjoined.a",
+      "bytes": 1251064,
+      "verification": "lean4",
+      "approved": 10756,
+      "residual": 8247,
+      "sha256": "348e5a010f183316402c0b5ea0dc671b1c790b09605e37ccdb36d4422515dee0"
+    },
+    "wasm32": {
+      "file": "joined.wasm",
+      "bytes": 1024219,
+      "verification": "lean4",
+      "approved": 10756,
+      "residual": 8247,
+      "sha256": "28ded2383060a6056651b4bd47dcb703978ee6bb6ba35da4617eb96acaf0910c"
+    },
+    "parents": [
+      "aa4e82d684f3c2e1ef9e4f829c033dfd7fc66653",
+      "4f0e90196fd9494f2d9fad11bda7f883a403040a"
     ],
     "unset": [
       "LANE_ROOT",

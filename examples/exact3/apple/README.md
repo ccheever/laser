@@ -94,7 +94,7 @@ the same entries. The Rust tests retain their original symbols.
 | `src/snapshot` — `exact_snapshot_all`, `exact_snapshot_place`, `exact_snapshot_children`, `exact_snapshot_row` | `apple_snapshot_all`, `apple_snapshot_place`, `apple_snapshot_children`, `apple_snapshot_row` | Held scene |
 | `src/snapshot` — `exact_snapshot_node_table_mask`, `exact_snapshot_side_text`, `exact_snapshot_visit_reorders`, `exact_snapshot_title` | `apple_snapshot_node_table_mask`, `apple_snapshot_side_text`, `apple_snapshot_visit_reorders`, `apple_snapshot_title` | Held scene |
 | `src/snapshot` — `exact_snapshot_apply_measured` | `apple_snapshot_apply_measured` | Held scene |
-| `src/observation` — `exact_snapshot_observe` | `apple_snapshot_observe` | Held scene |
+| `src/observation` — `exact_snapshot_observe` | `apple_snapshot_observe`, `apple_snapshot_accessible`, `apple_snapshot_copy_bytes` | Held lends live order and resolved roles. K selects nodes and the complete copy count. |
 | `src/gestures` — `new`, `observe`, `register_dsl`, `sample_transform` | `apple_gestures_new`, `apple_gestures_observe`, `apple_gestures_register_dsl`, `apple_gestures_sample_transform` | Gesture session |
 | `src/gestures` — `handoff_bounds`, `primary_gesture_id`, `remove`, `scroll_arbitration` | `apple_gestures_handoff_bounds`, `apple_gestures_primary_gesture_id`, `apple_gestures_remove`, `apple_gestures_scroll_arbitration` | Gesture session |
 | `src/gestures` — `step_pointer`, `advance`, `next_deadline`, `detach_node` | `apple_gestures_step_pointer`, `apple_gestures_advance`, `apple_gestures_next_deadline`, `apple_gestures_detach_node` | Gesture session |
@@ -259,7 +259,7 @@ the reference checkout.
   to the walk selection. See [research.md](research.md) for raw results,
   accuracy limits, ownership and compiler issues.
 
-The root harness comprises 2,335 Python lines, 331 Rust vector lines,
+The root harness comprises 2,351 Python lines, 331 Rust vector lines,
 58 Rust catalogue comparison lines, 67 Rust storage comparison lines,
 58 Rust generator lines, seven shared vector helper lines, 47 benchmark
 lines, 271 Rust adapter and projection lines, 142 private K test lines,

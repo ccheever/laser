@@ -733,3 +733,31 @@ Identical definitions coalesced. A changed body, a second copy that
 would lose its ABI export and a conflicting sibling copy of types.lsrk
 each raised an error. Removing the extra inputs reproduced the original
 combined source hash.
+
+### Observation projection and the integration patch
+
+The [snapshot adapter](snapshot/research.md) now lends the resolved
+roles for the current live order. Held filters out explicit Role::None
+and authorizes a complete observation copy only when the output fits.
+The serialized content, scene hit results and physical copy remain in
+the host. The added vectors cover three role distributions and four
+buffer capacities per scene. The two new K entries bring the total
+declared ABI count in the combined unit to 717. On both targets, Lean
+approved six more sites and retained one more runtime check.
+
+The integration branch had not moved from aa4e82d684. The first attempt
+to extract the standalone build change from the lane did not apply at
+oracle/combined.py line 130 because the lane already had intervening
+changes. I generated a patch against the actual base and applied it
+with Git's normal context checks in another clean clone. With just those
+six files changed, the Python 3.9.6 build took 34.859 seconds. The
+patch digest and resulting tree are in [build-evidence.json](build-evidence.json).
+Both outputs matched the previous patched integration build. The patch
+is a separate handoff for the fleet build and excludes snapshot work.
+
+A fresh clone of the full local merge of aa4e82d684 and 4f0e90196f
+built in 46.588 seconds. The guarded trace contained 15 Lean release
+builds and compiler version checks. The 706 ABI functions declared in
+the 13 archive sources were present among the 717 functions in each
+target. Both runs used empty output directories, without LANE_ROOT,
+RUST_TREE, CARGO_TARGET_DIR or LASER_CACHE_DIR in the child environment.

@@ -12,7 +12,7 @@ that group's implementation or report.
 Use `./check.sh build` from the Apple root for the fleet check on
 Python 3.9. Keep test execution, provider probes and Rust compilation in
 the regular suite. The [build evidence](build-evidence.json) records
-a clean local merge of aa4e82d684 with 5b519f2765. It took 48.892 seconds
+a clean local merge of aa4e82d684 with 4f0e90196f. It took 46.588 seconds
 on system Python 3.9.6. Both forced target failures returned nonzero,
 even with prior outputs present. The regular comparison now also builds
 both targets before accepting a match with the stock failures.
