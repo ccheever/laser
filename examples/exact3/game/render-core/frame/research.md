@@ -143,6 +143,25 @@ batch and colour vectors and copies fields at ABI boundaries. An
 owner that lends checked ranges directly would remove some staging.
 No cost can be attributed solely to the frame changes here.
 
+## Whole-process comparison after the shared record changes
+
+The same sampling order with the final joined executable gave these
+[raw results](oracle/memory-contracts.json). The stock binary hash is
+unchanged from the earlier baseline.
+
+| Executable | Peak KiB | Wall seconds | 64k key cell, steady frame µs |
+|---|---|---|---|
+| Rust | 337184, 336748 | 6.19, 7.28 | 27.882, 24.086 |
+| Joined | 349928, 349200 | 6.30, 7.73 | 97.296, 68.823 |
+
+The joined samples had higher peak memory and longer steady frame
+times. Neither executable met the 17.5 µs frame target in these runs.
+Both wrote 9,728,612 bytes on the first frame in that cell. The
+variation between samples and shared host load preclude attributing
+the difference to one change. The remaining copies of checked batches
+and the ABI call per reservation warrant measurement with a shared
+command table and directly borrowed plan storage.
+
 ## Mutation findings
 
 The maximum u32 pass count exposed a real gap in the first sweep.

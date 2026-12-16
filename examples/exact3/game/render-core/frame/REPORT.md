@@ -119,11 +119,11 @@ The final check exited 0 under the stock comparison rule. Both ignored
 release measurements passed as tests. The joined run missed the 64k
 and 128k all-moving sync bars and the 64k key, y/x and y/y sync and
 frame bars. The 21 paired depth samples put K 4.75% slower than the
-source expression and 27.57% slower than flat Rust. Before the
-shared record changes, whole-process
-peak RSS was 338296–339188 KiB stock and 348184–348576 KiB joined.
-The 64k key frame took 24.908–26.840 µs stock and 66.290–79.119 µs
-joined. See research.md for sample sizes, caveats and raw files.
+source expression and 27.57% slower than flat Rust. With the new
+contracts, peak RSS was 336748–337184 KiB stock and 349200–349928 KiB
+joined. The 64k key frame took 24.086–27.882 µs stock and
+68.823–97.296 µs joined. Neither met the 17.5 µs target. See
+[research.md](research.md) for sample sizes, caveats and raw files.
 
 The repository gate passed all four checks including 22 caps tests
 and 2,549 references across 337 LLP documents. On the earlier baseline run I
