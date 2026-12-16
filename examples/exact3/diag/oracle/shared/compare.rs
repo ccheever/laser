@@ -161,11 +161,14 @@ fn main() {
             String::from_utf8_lossy(&dst[..want.len()])
         );
         if i < 32 {
+            if i != 0 {
+                writeln!(vectors).unwrap();
+            }
             writeln!(vectors,"pub fn test_web_{i}() -> bool:\n\tfacets no_gc, fuel\n\tvar w: FixedArray[u32,128]=fixed_new()").unwrap();
             for (idx, x) in words.iter().enumerate() {
                 writeln!(vectors, "\tw[{idx}]={x}").unwrap();
             }
-            writeln!(vectors,"\tvar dst: FixedArray[u8,4096]=fixed_new()\n\tlet s={}\n\tlet n=web_batch(pool: {},words: w.as_slice().take({}),edit dst: dst.as_mut_slice())\n\treturn n==as_i64(s.len) and dst.as_slice().eq_at(0,s)\n",literal(want.as_bytes()),literal(&pool),words.len()).unwrap();
+            write!(vectors,"\tvar dst: FixedArray[u8,4096]=fixed_new()\n\tlet s={}\n\tlet n=web_batch(pool: {},words: w.as_slice().take({}),edit dst: dst.as_mut_slice())\n\treturn n==as_i64(s.len) and dst.as_slice().eq_at(0,s)\n",literal(want.as_bytes()),literal(&pool),words.len()).unwrap();
         }
     }
     println!("1000000 web diagnostic lists matched");

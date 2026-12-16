@@ -2685,4 +2685,3 @@ pub fn test_web_31() -> bool:
 	let s=b"error[] internal: \x0a  a\x0ab\x0a  at        \xe9\x9b\xaa:387:12 (bytes 0..18446744073709551615)\x0a  lost      a\x0a  host      \xc3\xa9: web\x0a  related   related:1:12: a\x0a  fix       ab:  [machine-applicable]\x0a  doc       diag/REFERENCE.md#\x0aerror[web.static-required] usage: \x0a  \x0a  at        \xe9\x9b\xaa:386:1 (bytes 0..18446744073709551615)\x0a  lost      \x0a  host      \xe9\x9b\xaa: web\x0a  fix       a b: 'a\x0ab' '\x00' '' '\x00' [machine-applicable]\x0a  doc       -_%./:@+,=Z9\x0a"
 	let n=web_batch(pool: b"a\x0aba\xc3\xa9webaba\xe9\x9b\xaarelatedweb.static-required\xe9\x9b\xaaweb-_%./:@+,=Z9a b\x03\x00\x00\x00a\x0ab\x01\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\xe9\x9b\xaa",words: w.as_slice().take(64),edit dst: dst.as_mut_slice())
 	return n==as_i64(s.len) and dst.as_slice().eq_at(0,s)
-

@@ -106,4 +106,3 @@ fn dg_labels(edit w: DgWriter, edit dst: Slice[u8], level: u32) -> bool:
 			let _=dg_size(edit w:, edit dst:, n: start)
 			return dg_size(edit w:, edit dst:, n: end)
 	return true
-
