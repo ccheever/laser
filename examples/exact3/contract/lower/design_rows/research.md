@@ -432,3 +432,35 @@ followed by 25 probes. The full command returned zero. These results
 exercise the published interfaces wherever the active callers lend
 their inputs. The missing retained generation still prevents credit
 for theme/rows.rs as a whole.
+
+## Design and Folding at aa4e82d684
+
+The two call sites have different inputs. Left::reaches has a
+completed Folding and needs the transitive closure over each checked
+token's names and bases. The adapter writes the name, names end and
+bases end in source order. cl_rows_folded admits a checked projection
+through cl_design_prepare and cl_design_motion, reads it back through
+cl_design_reuse and publishes the table for cl_design_cached. K builds
+the edges on interned IDs. The name and base ranges are invocation
+local. The original source book cannot be recovered from this loan.
+
+The preview check starts with a typed Design. The K source book holds
+its name and the synthetic overlay. cl_rows_preview uses
+forma_design_merge and forma_materialize for that overlay, then
+cl_design_probe selects the candidate. Unchanged application
+declarations keep their original aliases and locations in Rust.
+The adapter supplies that candidate to check_design and passes the
+diagnostic records back on failure. K seals them with forma_probe_fold
+and uses cl_theme_fold to discard invalid expressions or reject the
+base. cl_theme_synthetic numbers each surviving list from zero.
+Repeated diagnostic lines remove a single input. A successful answer
+retains the expressions in their original order. The quiet path
+discards warnings about dropped inputs.
+
+The supplemental comparison calls the original fold loop on the same
+inputs. It checks full Folding equality and the surviving expression
+list, including invalid base designs, empty inputs, mixed strictness
+and repeated expressions. Short-buffer tests inspect where writing
+stopped as well as the refusal code. See the [report](REPORT.md)
+for counts and [provider requests](NOTES.md#for-the-lead) for the
+remaining work across calls.

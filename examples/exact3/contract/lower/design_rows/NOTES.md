@@ -103,6 +103,13 @@ icon and font identities. The row stays partial at rung 3.
   refusal sink and bound LowerCx. Keep the prior context independent
   and lazy. See the Folding entry in ../NEEDS.md.
 
+For the combined runner at aa4e82d684, please stage
+assets/oracle/document.rs as src/asset_document.rs and declare
+`mod asset_document;` in the scratch lib.rs. The group runner
+does this until the parent assets installer includes the module.
+The original parent run failed with E0432 and E0433 in bundled,
+fonts, color_profile, images and sounds.
+
 ## Calling convention
 
 The control node has eight u32 words. Two tag bounds and two attribute

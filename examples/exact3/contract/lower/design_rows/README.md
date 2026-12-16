@@ -131,3 +131,7 @@ The mutation manifest binds the verbatim implementation, trimmed test
 program, selected Rust records, compiler pin, complete join, group
 vendor bytes and shared types. The evidence separates matching inputs
 from historical samples. The latter retain the pin of their own run.
+
+Wasm keeps the imported forma_materialize and forma_probe_fold
+functions private because they lend arenas. The check records the
+SHA-256 of that join separately. Both builds run the same group tests.

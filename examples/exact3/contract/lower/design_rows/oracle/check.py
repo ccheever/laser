@@ -119,7 +119,15 @@ def main():
     mutations=exercise(work,laser,k,tests)
     commands.append('$LASER test faults.lsrk --pilot-fuel 200000000')
     print(mutations,'targeted mutations refused on three arms',flush=True)
-    run(laser,'build','suite.lsrk','--release','--lean','--target=wasm32','-o','suite.wasm')
+    # Wasm cannot export arena loans. Keep these shared helpers inside
+    # the module, preserving all test bodies and slice-based row exports.
+    wasm=k
+    for helper in ('forma_materialize','forma_probe_fold'):
+        decl='pub fn '+helper+'('
+        assert wasm.count(decl)==1
+        wasm=wasm.replace(decl,'fn '+helper+'(')
+    (work/'wasm_suite.lsrk').write_text(wasm+tests)
+    run(laser,'build','wasm_suite.lsrk','--release','--lean','--target=wasm32','-o','suite.wasm')
     shutil.copyfile(here/'wasm.js',work/'wasm.js')
     print(run('node','wasm.js',count))
     from overlay import integrated
@@ -130,11 +138,12 @@ def main():
         rung1=dict(approved=good,residual=total-good,sha256=digest(k)),
         rung2=dict(oracle_tests=harvested,embedded_tests=live_tests,
                    refused=mutations,kmutate=sweep,suite_sha256=digest(k+tests),
-                   vectors=len(data.splitlines()),sha256=digest(data),three_arm=all_tests,wasm=count),
+                   vectors=len(data.splitlines()),sha256=digest(data),three_arm=all_tests,wasm=count,wasm_suite_sha256=digest(wasm+tests)),
         commands=commands)
     require_unchanged(initial,'design rows')
     assert source()==k and (work/'rows.lsrk').read_text()==k, 'join changed during check'
     assert (work/'suite.lsrk').read_text()==k+tests and committed.read_text()==data
+    assert (work/'wasm_suite.lsrk').read_text()==wasm+tests
     encoded=json.dumps(report,indent=2)+'\n'
     (work/'evidence.json').write_text(encoded)
     print('Evidence in',work/'evidence.json')
