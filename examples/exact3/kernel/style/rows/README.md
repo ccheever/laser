@@ -60,7 +60,7 @@ Names in the middle column omit `ks_rows_` unless shown in full.
 | ColorValue::resolve, is_scheme_aware, parse_light_dark, parse_pair and top_level_comma | session, resolve_color, aware, paint, named, pair, comma | K handles appearance, lookup order, role recognition and pair syntax. The current thread owns reports, accent, theme bindings, profile, platform and wide registrations. |
 | StyleProps::unpadded, env_resolved, has_undefined_segment, with_initial_segments | padding, box, segments, initial, defaults | K controls the two mask walks, borrow or copy choice and default staging. Rust supplies typed fields, executes the clone and calls the generated setter. |
 | MAX_GRID_TRACKS, set_grid_dynamic, decode_grid_rows, encode_grid_rows | KS_ROWS_GRID_LIMIT, grid_input, grid_read, grid_write | K orders fields, checks enum text, validates wire lengths and reports bytes committed. The codec owns the cursor. Grid owns tokens, canonical text and typed tracks and placements. |
-| css::number_into, dimension_into, relative_into, text_box_edge | number, css, segment_css, expression, browser, relative_basis, relative, output, edge_text, edge | K writes CSS to exclusive buffers and returns the required length or a request. The host lends the appropriate child and appends the successful bytes. Static edge strings are projected from the K table. |
+| css::number_into, dimension_into, relative_into, text_box_edge | number, css, segment_css, expression, browser, render_kind, relative_basis, relative, output, edge_text, edge | K writes CSS to exclusive buffers and returns the required length or a request. The host lends the appropriate child and appends the successful bytes. Static edge strings are projected from the K table. |
 | Vec2, StyleValue, RowValue, ColorValue, LineHeight and Dimension | KsVec2, KsStyleValue, KsRowValue, KsColorValue, KsPackedColor, KsLineHeight and KsDimension | Values are per-call records. The public Rust types still own typed handles across calls. No K view outlives its input. |
 
 The links and reexports keep their provider's ownership. Effects supplies
@@ -85,9 +85,9 @@ runtime calls for Color::rgba, the four channel readers and
 IntrinsicSize::name cannot be used in a Rust const context. Their public
 constant values still come from K.
 
-Production contains 1,031 K lines. The adapter has 792 Rust fragment
+Production contains 1,043 K lines. The adapter has 793 Rust fragment
 lines plus 195 Python lines for inserting those fragments and method
 bodies. The Rust example, generator, private accessors and reference
-helpers total 1,277 lines. The K harness has 732 lines. The remaining
-Python harness has 577 lines. These counts exclude the shared harness,
+helpers total 1,277 lines. The K harness has 734 lines. The remaining
+Python harness has 597 lines. These counts exclude the shared harness,
 generated bindings, fixtures emitted from vectors and vendored providers.

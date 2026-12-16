@@ -38,12 +38,13 @@ pub fn dimension_into(out: &mut String, d: &Dimension) {
     append(out, tag, a, Some(d))
 }
 pub fn relative_into(out: &mut String, unit: Unit, value: f32, hairline: Option<&str>) -> bool {
-    let (kind,id)=match unit {
-        Unit::Rem=>(0,0),Unit::Em=>(1,0),Unit::Viewport(v)=>(2,v as u32),
-        Unit::Ramp(v)=>(3,v.into()),Unit::TextStyle(v)=>(4,v.into()),
-        Unit::TextStyleAtMost(v)=>(5,v.into()),Unit::Hairline=>(6,0),Unit::FontMath(_)=>(7,0)
+    let (tag,id)=match unit {
+        Unit::Rem=>(0,0),Unit::Em=>(2,0),Unit::Viewport(v)=>(1,v as u32),
+        Unit::Ramp(v)=>(5,v.into()),Unit::TextStyle(v)=>(3,v.into()),
+        Unit::TextStyleAtMost(v)=>(6,v.into()),Unit::Hairline=>(4,0),Unit::FontMath(_)=>(7,0)
     };
-    let entry=k::KsRelativeEntry{unit:kind,argument:id,valueBits:value.to_bits(),..Default::default()};
+    let kind=k::ks_rows_render_kind(tag).unwrap();
+    let entry=k::KsRelativeEntry{unit:tag,argument:id,valueBits:value.to_bits(),..Default::default()};
     let basis=k::ks_rows_relative_basis(entry,hairline.is_some()).unwrap();
     let mut buf = [0; 128];
     match k::ks_rows_relative(kind, id, value, basis, hairline.is_some(), &mut buf).unwrap()

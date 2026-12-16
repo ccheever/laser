@@ -23,8 +23,6 @@ palette.lsrk	16	false becomes true	The neutral column affects role fallback only
 palette.lsrk	25	1 becomes 2	The theme count is zero. No row word is read.
 palette.lsrk	26	true becomes false	Disabling recursive substitution sets an already empty table count to zero.
 palette.lsrk	26	0 becomes 1	Changing the handle preserves the empty theme table. This lookup reads only count.
-render.lsrk	9	medium==0 becomes false	The alternate branch samples a text style at root zero. Both the missing style and sc_ramp at zero return zero.
-render.lsrk	13	entry.unit==5 becomes false	ks_len_basis uses the identical sc_text_style_size call for tags 2 and 5.
-render.lsrk	19	0 becomes 1	The changed field is unused for numeric line heights. The writer reads status and the line tag and payload. Mutating status or the payload is refused.
-render.lsrk	35	n== -1 becomes false	The next branch maps -1 to as_u64(-2-(-1)) which is the same all-ones sentinel.
+render.lsrk	21	medium==0 becomes false	Without the early return both the text style and ramp branches use root zero. sc_ramp scales the first size by zero. A missing style returns root and a missing ramp returns zero.
+render.lsrk	47	n== -1 becomes false	The next branch maps -1 to as_u64(-2-(-1)) which is the same all-ones sentinel.
 nested.lsrk	8	767 becomes 768	Step 768 asks for ID 256. The shared property table is at most 256 entries and returns the missing tag for that ID.

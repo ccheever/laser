@@ -1,13 +1,15 @@
 @export_abi
 fn test_ks_rows_relative_requests() -> bool:
 	facets fuel
+	let order=b"02146357"
 	for unit in 0..<8:
+		if ks_rows_render_kind(unit:)!=as_u32(order[unit])-48: return false
 		let e=KsRelativeEntry(row: 0,unit:,argument: 0,valueBits: 0)
 		let output=ks_rows_relative_basis(entry: e,hair: true)
 		let plain=ks_rows_relative_basis(entry: e,hair: false)
-		if unit==3:
+		if unit==5:
 			if plain!=0.0 or output!=ks_len_basis(tag: 4,id: 0,root: 16.0,reference: 16.0,device: 1.0,sample: 0.0): return false
-		else if unit==4 or unit==5:
+		else if unit==3 or unit==6:
 			if output!=plain or output!=sc_text_style_size(id: 0,root: 16.0): return false
 		else if output!=0.0 or plain!=0.0: return false
 	return true

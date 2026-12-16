@@ -160,3 +160,40 @@ the sweep had been recorded. No promotion used that incomplete run.
 [observed] LSR0105 reported different integer types on the channel
 observer's shift by (3-i)*8. The packed channel word is now converted
 to u32 before the index expression. Values remain exact.
+
+## Published row types
+
+[design] The public module list comes from shared/vendor.py. The
+production join reads the root manifests and links the declarations
+once. The focused replay selects whole declarations from that same
+join. The lead's environment bridge now accounts for the two call
+forms. The earlier E0061 workaround has been removed. The root
+vendor check still reports `AssertionError: storage` because
+storage/coverage.csv has only a header. The group runner checks
+the twelve assignments against the root table before joining.
+
+[observed] In the borrowed comparison test, using a populated context
+when asking for an unresolved percentage led to a failed assertion.
+The two inputs now distinguish absent basis and empty fields from a
+basis of 80, for which 25 percent evaluates to 20. The palette
+fixture gave LSR0107 on take(0) for a record slice. The literal
+branch now passes one unused zero row. Reference colors go through
+the request loop with the owning thread. Motion validation needed
+parentheses around the shift to resolve LSR0010. The first generated
+binding build gave E0308 for records passed by reference instead of
+by value. A missing Animations import gave E0425.
+
+[observed] In the first CSS run the adapter and the renderer used
+the same local writer tags. They matched each other while disagreeing
+with the published unit field. An independent check of the order in
+style/relative.rs now covers all eight tags. The conversion to the
+writer's order belongs to K. The earlier verification run was stopped
+and restarted on the corrected source.
+
+[design] Only changed K files get new mutation sweeps. The first
+eight fingerprints predate a dependency edit in calc/value. The
+old focused source digest is checked by expanding just the typed
+f32 zero back into its original expression. The production library,
+replay and targeted checks use the merged dependency. The targeted
+Wasm results for the first eight modules are keyed by compiler,
+test, source, runner and every substitution.
