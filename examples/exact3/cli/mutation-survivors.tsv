@@ -58,3 +58,5 @@ shared/fix_controller.lsrk	18	>=	>	Equal boundaries give a zero length. The same
 fix/normalize.lsrk	49	<	<=	Required fields have codes below 100 and optional codes start at 101. There is no field with code 100.
 fix/shape.lsrk	114	>	>=	At exact exhaustion ms_debug must append the opening quote first. That write fails before any store and returns the same short-output result.
 fix/shape.lsrk	122	false	true	The only caller passes the already oversized p to xc_error after a true result. Both branches return -1 without another store.
+process/fields.lsrk	12	<	<=	base_quote emits at least the two enclosing quotes or returns a negative status. Zero cannot reach this comparison.
+process/render.lsrk	152	<	<=	xcli_render_field returns a negative error or a complete serialized Value. Even an empty string needs two bytes.

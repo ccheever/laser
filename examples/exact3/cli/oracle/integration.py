@@ -89,6 +89,14 @@ def install(oracle, work, dest):
         f.write('\nmod bridge;\n')
     bindings(oracle, work, src, "joined")
     process=oracle.parent/'process/oracle/adapter'
+    main=src/'lib.rs'
+    text=main.read_text()
+    start=text.index('/// A source location')
+    stop=text.index('/// The record emitted when code signing',start)
+    text=text[:start]+"mod process_records;\npub use process_records::{public_location,internal,output_failed,panic_record};\n"+text[stop:]
+    text=text[:text.index('/// The record of output')]+text[text.index('/// Arguments the OS gave'):]
+    main.write_text(text)
+    shutil.copy(process/'panic.rs',src/'process_records.rs')
     shutil.copy(process/'render.rs',src/'render.rs')
     shutil.copy(process/'loan.rs',src/'loan.rs')
     parser=oracle.parent/'parse/oracle/adapter'

@@ -26,3 +26,12 @@ It measures the rendered commands in Unicode scalars, rewinds the
 private writer and publishes them with padding. A negative result
 discards all output. Retry −1 with larger scratch. Treat −2 as a
 malformed transfer. Rust lends storage and reconstructs the String.
+
+## Process records
+
+public_location calls xcli_public_location. internal, panic_record
+and output_failed call xcli_process_record. The host extracts the
+panic payload type and optional source fields. K determines the
+public path, title, text, expected and actual values and command.
+The result length includes every field even when the loan is short.
+Discard short output. A zero record length signals an unknown operation.

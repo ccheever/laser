@@ -12,7 +12,7 @@
       "exit": 0
     },
     {
-      "cmd": "$LASER build manual.lsrk --target=wasm32 --release --lean --wasm-export laser_xcli_render --json",
+      "cmd": "$LASER build manual.lsrk --target=wasm32 --release --lean --wasm-export laser_xcli_render --wasm-export laser_xcli_render_field --wasm-export laser_xcli_process_record --wasm-export laser_xcli_public_location --json",
       "exit": 0
     },
     {
@@ -36,6 +36,30 @@
       "exit": 0
     },
     {
+      "cmd": "rustc $WORK/panic_cases.rs @flags -L . -lstatic=manual -o records",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/records",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/records owned",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/records opaque",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/records borrowed",
+      "exit": 0
+    },
+    {
+      "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "exit": 1
+    },
+    {
       "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
       "exit": 1
     },
@@ -45,13 +69,13 @@
     }
   ],
   "lean": {
-    "approved": 4629,
-    "residual": 2906,
+    "approved": 4678,
+    "residual": 2917,
     "modules": 18
   },
   "tests": {
     "ok": true,
-    "passed": 12,
+    "passed": 37,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -61,7 +85,7 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 39742.058,
+    "elapsed_ms": 40032.065,
     "test_report_version": 2,
     "entry_errors": 0,
     "entries": [
@@ -116,6 +140,106 @@
           {
             "name": "test_xcli_render_11",
             "status": "passed"
+          },
+          {
+            "name": "test_xcli_record_0",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_record_1",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_record_2",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_record_3",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_record_4",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_record_5",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_record_6",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_record_7",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_record_8",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_record_9",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_record_10",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_record_11",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_record_12",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_record_13",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_record_14",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_record_15",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_record_16",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_record_17",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_record_18",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_record_19",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_record_20",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_record_21",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_record_22",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_record_23",
+            "status": "passed"
+          },
+          {
+            "name": "test_xcli_record_24",
+            "status": "passed"
           }
         ],
         "imported_tests": [],
@@ -125,12 +249,15 @@
     ]
   },
   "wasm32": {
-    "approved": 4629,
-    "residual": 2906,
-    "calls": 226
+    "approved": 4678,
+    "residual": 2917,
+    "calls": 323
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compared": 100,
+  "location_paths": 100000,
+  "hooks": 3,
+  "record_vectors": 25,
   "mutations": [
     "argument spacing",
     "quoted scalar width",
@@ -143,6 +270,13 @@
     "signed value",
     "number policy",
     "action",
-    "null"
+    "null",
+    "last src",
+    "root separator",
+    "relative path",
+    "opaque payload",
+    "line and column",
+    "output remedy",
+    "panic command"
   ]
 }

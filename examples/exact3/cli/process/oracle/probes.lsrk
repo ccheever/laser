@@ -1,0 +1,14 @@
+// Full scalar loans can end with an enum word. Test it separately
+// from the required fields that follow each enum in a Diagnostic.
+@export_abi
+pub fn xr_private_checks(edit t: Slice[u64],edit b: Slice[u8]) -> bool:
+	facets fuel
+	var w=dg_writer()
+	var dst: FixedArray[u8,64]=fixed_new()
+	if xr_findings(s: b"[false]",edit t:,edit b:,edit w:,edit dst: dst.as_mut_slice())!= -2: return false
+	var at: u32=0
+	var p: u32=0
+	if xr_scalar(g: b"\x00\x00\x00\x00",code: 6,edit at:,edit dst: dst.as_mut_slice(),edit p:)!=0: return false
+	if p!=9 or at!=4 or not dst.as_slice().eq_at(0,b"\"finding\""): return false
+	p=65
+	return xr_scalar(g: b"",code: 5,edit at:,edit dst: dst.as_mut_slice(),edit p:)== -1

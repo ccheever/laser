@@ -6,7 +6,7 @@ explanation, part of the table generator, fix and formatter controllers and part
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
-## December 15, 18:01 Pacific
+## December 15, 18:11 Pacific
 
 Manual, parse and fix are done at rung 2. Process is the lead group. The six open groups
 have published shared types and can start independently. Catalog,
@@ -28,21 +28,22 @@ The first integration attempt failed with E0425 after mixing a new
 adapter with old bindings. The runner now freezes both inputs. The
 controller snapshot matched all 167 CLI and 33 verifier outcomes,
 with 190 passes, three failures and seven ignored per implementation.
-The three failures remain blockers for rung 3. The normalization
-snapshot is being checked separately. No shipping code changed.
+The three failures remain blockers for rung 3. The normalization snapshot matched the same 200 named outcomes. No shipping code changed.
 
 Terminal rendering passed 100 Rust comparisons, 12 cases on all
 three K builds, 226 Wasm calls and 12 directed mutations. Its
-nested diagnostic case regresses. The automatic sweep and process
-integration are pending. The next section is panic and output handling.
+nested diagnostic case regresses. The process checks now include all three panic payload types, 100,000 generated paths,
+37 cases per backend, 323 Wasm calls and 19 directed changes. The
+expanded boundary probes ran 471 Wasm calls. See process/research.md
+for the manual timeout on one loop mutant. Next is stream control.
 
 ## File accounting
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 32 | 12,475 | 15 source files and 17 Rust test files |
+| 0 | 31 | 12,182 | 14 source files and 17 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 31 | 6,241 | Fifteen complete sources, nine partial sources and seven replayed test files |
+| 2 | 32 | 6,534 | Fifteen complete sources, ten partial sources and seven replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |

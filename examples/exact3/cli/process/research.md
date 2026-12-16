@@ -29,3 +29,38 @@ The input Value writer uses the same iterative stack as the record
 writer. The contract admits the full u64 range, negative zero,
 floats, objects and arrays. No new language extension was required.
 The lane excludes reviewers. Independent review remains open.
+
+## Private checks and mutation limits
+
+The initial sweeps rejected 31 of 40 changes to fields and 32 of 40
+to render. Probes for truncated typed fields, an invalid tagged action,
+exact enum loans, the first short diagnostic allocation, malformed
+receipt offsets and short versions rejected 15 more. Two comparisons
+add zero, which neither complete JSON writer can return. See
+[the equivalences](../mutation-survivors.tsv). The first Wasm probe
+put 393,408 bytes on a 65,536-byte stack. Giving it the same borrowed
+scratch as the renderer eliminated the stack allocation.
+
+## Process records
+
+K selects the component preceding the last src, preserves relative
+spellings and chooses location fallback, panic message, record fields
+and remedy. The host transfers the payload variant and optional
+location. The same program processes actual borrowed, owned and
+opaque panic payloads in separate child processes. It also compares
+100,000 generated Unix spellings with std::path::Path and replays 25
+captured outputs. No new K feature was needed.
+
+The 40-change sample on panic.lsrk missed the invalid operation tag.
+An explicit fourth tag now detects it. The second traversal with a
+non-strict loop bound failed to make progress at end of input. That
+mutant was stopped manually and the Wasm sample now limits Node to
+15 seconds. This stop is a liveness observation, separate from the
+19 directed assertion failures in the full process check.
+
+The [paired measurements](oracle/records-timing.json) cover 2,400
+repetitions of location, internal and output_failed per sample.
+The reference median was 2.143 ms and the adapter took 2.083 ms.
+The paired change of −2.18% has a 95% interval of [−4.49, +0.92].
+The same-code control was +9.69% [+1.07, +29.26]. Peak RSS was
+6,881,280 and 6,766,592 bytes respectively. Parity remains unresolved.
