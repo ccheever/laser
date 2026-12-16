@@ -241,9 +241,9 @@ groups land.
 ### Adoption of source groups
 
 The three theme importers now share `FormaOrigins`. Astryx is the
-first complete row at this boundary, 575 lines. Shadcn and Tailwind
-retain partial status until K owns the sheet and the outstanding
-shadcn callback state. Reuse the settlement directory directly for
+first complete row at this boundary, 575 lines. The shadcn and
+Tailwind checks now also cover the sheet and shadcn callbacks.
+These two rows add 1,967 source lines at rung 3. Reuse the settlement directory directly for
 ordered source groups and keep its loan alive across any check.
 
 ### shadcn and Tailwind

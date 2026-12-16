@@ -1061,3 +1061,28 @@ into the kernel, using otherwise unused test scratch sizes. The
 wrapper under test is unchanged. A failed push must leave its book
 and Folding count untouched. An unsupported evaluation must return
 all ones. The ordinary run uses the two original provider modules.
+
+### Theme integration
+
+[The theme evidence](themes/evidence.json) covers all three
+import modules. The K production source is the same as in
+7e8da3d2e3. The check resumed after an interruption by rebuilding
+the unchanged inputs and validating the first 17 completed batches
+against their original receipts. It rejected all 230 changes,
+including both separate trap cases, and replayed 3,818 vectors in
+206 tests on all arms and Wasm. The 1,276 production functions had
+9,239 approvals and 9,528 residual checks on each target.
+
+Stock and integrated runs each passed 279 Forma tests, 205 lower
+tests and the three separately run full-width operand tests. The
+generated driver compared one million examples per entry point
+across Astryx, shadcn, Tailwind and Tailwind with explicit vocabulary.
+The public transcript covers 42 cases and 121 calls. The comparisons
+detected each of 37 bypassed bindings and each substituted sheet,
+literal, draft or axis reply. Reordering retained declarations
+changed output and corrupting the movement count caused a panic.
+
+All 2,542 theme source lines have integration evidence. The two
+test rows retain partial status for DTCG and dial marks. The shared
+audit in this snapshot covers the ten siblings at the time of the
+theme build. The later direct checker is verified separately.
