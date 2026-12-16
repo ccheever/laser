@@ -42,3 +42,5 @@ lease.lsrk	215	field==10	false	test_host_lease_tuple_0
 lease.lsrk	233	event!=9 or (field==5 and st[6]!=0)	false	test_host_lease_tuple_1
 lease.lsrk	237	event!=6	false	equivalent
 lib.lsrk	78	tag==13	false	test_host_reply_verb
+loan.lsrk	6	or	and	test_host_match_loans
+loan.lsrk	6	base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len)	false	test_host_match_loans

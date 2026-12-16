@@ -27,17 +27,19 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.3-arm64-arm-64bit",
   "commands": [
+    "laser --version",
     "cargo test --offline --locked -p exact-apple-tool --test navigation_vectors -- --exact harvest_navigation",
     "cargo test --offline --locked -p exact-apple-tool --lib -- navigation_policy_vectors",
     "rustc --edition 2021 oracle/applier.rs -o extract",
     "./extract",
     "laser build navigation.lsrk --release --lean --static-lib libnavigation.a --emit-abi abi",
+    "rustc --edition=2021 -O generated.rs -L . -l static=navigation -o generated",
+    "./generated",
     "laser test tests.lsrk --json --pilot-fuel 200000000",
     "laser build portable.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o tests.wasm",
-    "node oracle/wasm.js 509",
+    "node oracle/wasm.js 514",
     "laser build linked.lsrk --release --lean --static-lib liblinked.a --emit-abi abi",
     "python3 -B navigation/oracle/join.py",
-    "laser --version",
     "rustc --version"
   ],
   "rung1": {
@@ -76,10 +78,11 @@
         "lead": 8,
         "types_sha256": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4"
       }
-    }
+    },
+    "base": "007"
   },
   "rung2": {
-    "passed": 509,
+    "passed": 514,
     "vectors": {
       "launch": 56,
       "route": 41,
@@ -92,6 +95,34 @@
       "wake": 96,
       "policy": 39,
       "swift": 27
+    },
+    "generated": {
+      "byte_edges": 1280,
+      "float_edges": 30,
+      "seed": 1004639255,
+      "cases": {
+        "animation": 1000000,
+        "departing": 1000000,
+        "scene": 1000000,
+        "attributes": 1000000,
+        "launch": 1000000,
+        "pixel": 1000000,
+        "label": 1000000
+      },
+      "refusals": {
+        "animation": 31250,
+        "departing": 31250,
+        "scene": 31250,
+        "attributes": 638448,
+        "launch": 52632,
+        "pixel": 14926,
+        "label": 14926
+      },
+      "bypass_refused": [
+        "animation",
+        "departing",
+        "scene"
+      ]
     },
     "route_states": 171,
     "seeds": {
@@ -234,7 +265,7 @@
         "command": "laser test seed.lsrk --json --pilot-fuel 200000000"
       }
     },
-    "test_source_sha256": "2a24a6b1092e0a699a58debb3b4f137e0cf3b978796bae40e57ea0cd159360fb",
+    "test_source_sha256": "488b9519212b98524f46df70759ab43c8db76c8dbc535c50a44539ac351a5c60",
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -245,37 +276,42 @@
         "seeded": 40,
         "refused": 39,
         "survived": 1,
-        "sha256": "796be905cd3ad7a41cb4a695ee61b6b9a6edcc14c50a63c4491304b7cc684549"
+        "sha256": "c2650bd6b9c98426a3594a46ff883e68cbcdb12bb5ff5a2d97de367d314b9cbc",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       "attributes.lsrk": {
         "seeded": 40,
         "refused": 38,
         "survived": 2,
-        "sha256": "50b91cdfc2cc1660a1f1c34c203b8abe8541e864d7f852f659e27bcba1154ef8"
+        "sha256": "76740ed00114f434027448ada20b9d508362d18ed17a0ae51a3e66f2d47aea99",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       "observations.lsrk": {
         "seeded": 40,
         "refused": 40,
         "survived": 0,
-        "sha256": "fcdb1b3634e8966683a7bc3f67f99b116d5783dbe55d683b4a0a76ba703b74d6"
+        "sha256": "a3f1c77424409b9582ea31b7f31648a899dbdacc312d9720788dea32b9010b19",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       "paint.lsrk": {
         "seeded": 40,
         "refused": 35,
         "survived": 5,
-        "sha256": "3bbe7d84a0367dd2a1d33d6a911102f24c08077f5c2fb4699370a69062eb9f53"
+        "sha256": "c6f485416b44cbaa98c649050a3c80290505853b1b09b4afaa70cd9a5229c5f0",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       "launch.lsrk": {
         "seeded": 40,
         "refused": 40,
         "survived": 0,
-        "sha256": "c5126d0a40bacf8c20283beeba7c30afde7b6a12fbd14ffd5d876d5a37b7d416"
+        "sha256": "7182c3bf5409e71b4553a0120fbb12ebce598f7ceaced6ff386e10d14ece5f95",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       }
     },
     "wasm": {
-      "passed": 509,
+      "passed": 514,
       "command": "laser build portable.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=2097152 -o tests.wasm",
-      "approved": 2644,
+      "approved": 2704,
       "residual": 513
     }
   },
@@ -398,7 +434,9 @@
           },
           "command": "cargo test --offline --locked -p exact-apple-tool --test navigation --test navigation_phase --test tab_observation -- --test-threads=1 navigation_fixture_selects_native_links_chrome_and_viewport painted_scroll_fixture_compiles"
         }
-      }
+      },
+      "entries": 5,
+      "refused": 5
     },
     "reason": "No live simulator or K products job"
   }

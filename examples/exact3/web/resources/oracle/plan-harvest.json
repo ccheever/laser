@@ -10,6 +10,5 @@
     "web_resources_harvest"
   ],
   "passed": 1,
-  "vectors": 80,
-  "note": "The Cargo test produced 73 records. A rustc --test build with the locked Cargo test dependencies reproduced all 73 and added seven private heading records. The command shown regenerates all 80 with the extended harness."
+  "vectors": 80
 }

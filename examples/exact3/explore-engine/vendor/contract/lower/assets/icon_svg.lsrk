@@ -177,10 +177,7 @@ fn cl_assets_events(s,v: Slice[u8], rows: Slice[u32], flags: u32, black: u64, ed
   meta[4]=q.fixes
   return 0
 
-// On status 1 view contains the error. On status 2 discard the scratch
-// buffers and retry. The five success words follow ClSvg field order.
-@export_abi
-pub fn cl_icon_svg_read(s: Slice[u8], edit decoded: Slice[u8], edit rows: Slice[u32], edit stack: Slice[u64], edit rules: Slice[u8], edit ranges: Slice[u64], edit buf: Slice[u8], edit view: Slice[u8], edit path: Slice[u8], edit why: Slice[u8], edit fix: Slice[u8], edit meta: Slice[u32]) -> u32:
+fn cl_assets_svg_into(s: Slice[u8], edit decoded: Slice[u8], edit rows: Slice[u32], edit stack: Slice[u64], edit rules: Slice[u8], edit ranges: Slice[u64], edit buf: Slice[u8], edit view: Slice[u8], edit path: Slice[u8], edit why: Slice[u8], edit fix: Slice[u8], edit meta: Slice[u32]) -> u32:
   facets no_gc, fuel
   if meta.len<5: return 2
   var m: FixedArray[u32,5]=fixed_new()
@@ -198,3 +195,35 @@ pub fn cl_icon_svg_read(s: Slice[u8], edit decoded: Slice[u8], edit rows: Slice[
   let end=cl_put(edit dst: decoded,pos: m[1],part: b"black")
   if end==CL_NONE: return 2
   return cl_assets_events(s:,v: decoded.take(end),rows: rows.take(m[0]),flags: m[2],black: cl_assets_span(a: m[1],b: end),edit stack:,edit rules:,edit ranges:,edit buf:,edit view:,edit path:,edit why:,edit fix:,edit meta:)
+
+// Try the K-owned small workspace before borrowing larger arrays.
+// A caller can also supply its own storage on the first call.
+fn cl_assets_svg_small(s: Slice[u8], edit view: Slice[u8], edit path: Slice[u8], edit why: Slice[u8], edit fix: Slice[u8], edit meta: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  var decoded: FixedArray[u8,512]=fixed_new()
+  var rows: FixedArray[u32,256]=fixed_new()
+  var stack: FixedArray[u64,80]=fixed_new()
+  var rules: FixedArray[u8,64]=fixed_new()
+  var ranges: FixedArray[u64,64]=fixed_new()
+  var buf: FixedArray[u8,512]=fixed_new()
+  return cl_assets_svg_into(s:,edit decoded: decoded.as_mut_slice(),edit rows: rows.as_mut_slice(),edit stack: stack.as_mut_slice(),edit rules: rules.as_mut_slice(),edit ranges: ranges.as_mut_slice(),edit buf: buf.as_mut_slice(),edit view:,edit path:,edit why:,edit fix:,edit meta:)
+
+// On status 1 view contains the error. On status 2 discard the scratch
+// buffers and lend meta[0] words per buffer. The five success words follow ClSvg field order.
+@export_abi
+pub fn cl_icon_svg_read(s: Slice[u8], edit decoded: Slice[u8], edit rows: Slice[u32], edit stack: Slice[u64], edit rules: Slice[u8], edit ranges: Slice[u64], edit buf: Slice[u8], edit view: Slice[u8], edit path: Slice[u8], edit why: Slice[u8], edit fix: Slice[u8], edit meta: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if meta.len<5: return 2
+  var rc: u32=2
+  if decoded.len==0:
+    rc=cl_assets_svg_small(s:,edit view:,edit path:,edit why:,edit fix:,edit meta:)
+  else:
+    rc=cl_assets_svg_into(s:,edit decoded:,edit rows:,edit stack:,edit rules:,edit ranges:,edit buf:,edit view:,edit path:,edit why:,edit fix:,edit meta:)
+  if rc!=2: return rc
+  if decoded.len==0:
+    if s.len>CL_NONE-256: return CL_NONE
+    meta[0]=s.len+256
+  else:
+    if decoded.len>CL_NONE/2: return CL_NONE
+    meta[0]=decoded.len*2
+  return 2

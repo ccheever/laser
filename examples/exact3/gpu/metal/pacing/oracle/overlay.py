@@ -19,7 +19,9 @@ def overlay(tree):
     section(p,"        if slot.paused && drops_paused", "        let frame_thread = stored",read("deliver"))
     section(p,"        if !slot.stopping && !slot.paused && slot.delivered", "    /// The executor disables",
             """        if slot.step(2,pending.update.serial,0,awaiting_resize)==4 {
-            slot.pending.replace(pending);
+            let displaced = slot.pending.replace(pending);
+            drop(slot);
+            drop(displaced);
         }
     }""")
     replace(p,"slot.paused = true;\n        slot.generation += 1;","slot.step(3,0,0,true);")
@@ -139,5 +141,11 @@ fn gm_observe_scheduled_range() {
     finally:
         p.write_text(original)
     return rate+controls(tree,cargo,run,"pacing",[
+        ("pacing.rs","        let choice=owner::gm_pacing_start", "        return Ok(Pacing::NextDrawable(LINK_ABSENT));",
+         "lib", "a_link_that_fails_to_start_leaves_the_layer_on_next_drawable"),
+        ("pacing.rs","        match owner::gm_pacing_state", "        return Pacing::DisplayLink;",
+         "lib", "without_the_link_class_the_layer_presents_through_next_drawable"),
+        ("pacing.rs","            let action = owner::gm_link_take", "            return Ok(None);",
+         "lib", "taking_an_update_resumes_a_paused_link"),
         ("pacing.rs","        let action = owner::gm_link_slot", "        return 0;", "lib", "a_callback_begun_before_a_pause_is_retired_after_the_resume"),
         ("pacing.rs","    if gm_pacing::gm_pacing_latency", "    return Ok(latency);", "m3_m4", "m3_preferred_frame_latency_validation_and_delivery")])

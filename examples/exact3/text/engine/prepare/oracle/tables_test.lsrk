@@ -1,0 +1,111 @@
+fn te_check_tables(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let editable=row.read_u32_le(0)==1
+	let n=row.read_u32_le(4)
+	var raw: Arena[TeBreakEntry]=arena_new(0)
+	var flags: FixedArray[u8,64]=fixed_new()
+	if n>64: return false
+	for i in 0..<n:
+		let off=12+i*24
+		let kind=row.read_u32_le(off+4)
+		if kind>3: return false
+		if not te_break_store(edit rows: raw, byte: as_u64(row.read_u32_le(off)), kind:, lookahead: i+1, restart: i): return false
+		flags[i]=as_u8(row.read_u32_le(off+8))
+	var points: Arena[TeBreakPoint]=arena_new(0)
+	var states: Arena[TePrepareRestart]=arena_new(0)
+	var work=te_schedule(true)
+	work.steps=255
+	let code=te_prepare_breaks(source: raw, editable:, edit work:, edit points:, edit states:)
+	if n>0 and (code!=1 or work.pending!=1 or points.len!=0 or states.len!=0): return false
+	if te_prepare_breaks(source: raw, editable:, edit work:, edit points:, edit states:)!=0: return false
+	if points.len!=n or states.len!=row.read_u32_le(8) or work.pending!=0: return false
+	for i in 0..<n:
+		let off=12+i*24
+		let p=points.at(i)
+		if p.byte!=row.read_u32_le(off) or p.kind!=row.read_u32_le(off+4): return false
+		if editable:
+			let r=states.at(i)
+			if r.before!=i or r.after!=i+1: return false
+		for j in 0..<3:
+			let got=te_prepare_next_filtered(points:, policies: flags.as_slice(), index: i, filter: j)
+			if got!=row.read_u32_le(off+12+j*4): return false
+	return true
+
+@export_abi
+fn test_te_table_rollback() -> bool:
+	facets no_gc, fuel
+	var raw: Arena[TeBreakEntry]=arena_new(0)
+	var points: Arena[TeBreakPoint]=arena_new(0)
+	var states: Arena[TePrepareRestart]=arena_new(4096)
+	var work=te_schedule(false)
+	for i in 0..<600:
+		if not te_break_store(edit rows: raw, byte: as_u64(i), kind: 2, lookahead: i, restart: i): return false
+	if te_prepare_breaks(source: raw, editable: true, edit work:, edit points:, edit states:)!=2: return false
+	if points.len!=states.len or points.len==0: return false
+	if te_prepare_next_filtered(points:, policies: b"", index: 0, filter: 2)!=0xffffffff: return false
+	if te_prepare_breaks(source: raw, editable: false, edit work:, edit points:, edit states:)!=3: return false
+	states.pop()
+	if te_prepare_breaks(source: raw, editable: true, edit work:, edit points:, edit states:)!=3: return false
+	var short: Arena[TeBreakPoint]=arena_new(4096)
+	var empty: Arena[TePrepareRestart]=arena_new(0)
+	if te_prepare_breaks(source: raw, editable: false, edit work:, edit points: short, edit states: empty)!=2: return false
+	var missing: Arena[TeBreakEntry]=arena_new(0)
+	return te_prepare_breaks(source: missing, editable: false, edit work:, edit points: short, edit states: empty)==3
+
+@export_abi
+fn test_te_table_commit() -> bool:
+	var cores: Arena[TePreparedCore]=arena_new(0)
+	var leases: Arena[TeCoreLease]=arena_new(0)
+	var edits: Arena[TeEditState]=arena_new(0)
+	var blank: FixedArray[TePreparedCore,1]=fixed_new()
+	var core=blank[0]
+	core.strut=7
+	let restart=TeEditState(checkpoints: 0, break_states: 1, cluster_starts: 2)
+	let invalid=te_prepare_commit(edit cores:, edit leases:, edit edits:, staged: core, settings: 0xffffffff, editable: true, restart:)
+	if invalid.core!=0xffffffff or cores.len!=0 or edits.len!=0 or leases.len!=0: return false
+	let first=te_prepare_commit(edit cores:, edit leases:, edit edits:, staged: core, settings: 3, editable: false, restart:)
+	if first.core!=0 or cores.len!=1 or cores.at(0).edit_state!=0xffffffff or edits.len!=0: return false
+	let second=te_prepare_commit(edit cores:, edit leases:, edit edits:, staged: core, settings: 4, editable: true, restart:)
+	if second.core!=1 or cores.len!=2 or cores.at(1).edit_state!=0 or edits.len!=1: return false
+	if edits.at(0).cluster_starts!=2 or leases.len!=2 or leases.at(1).core!=1: return false
+	let refused=te_prepare_commit(edit cores:, edit leases:, edit edits:, staged: core, settings: 0xffffffff, editable: false, restart:)
+	if refused.core!=0xffffffff or edits.len!=1 or cores.len!=2 or leases.len!=2: return false
+	var fonts: FixedArray[u32,1]=fixed_new()
+	fonts[0]=4
+	if te_prepare_metrics(core:, metrics: fonts.as_slice(), run: 0)!=4: return false
+	if te_prepare_metrics(core:, metrics: fonts.as_slice(), run: 1)!=0xffffffff: return false
+	return te_prepare_metrics(core:, metrics: fonts.as_slice().take(0), run: 1)==7
+
+@export_abi
+fn test_te_table_bad_input() -> bool:
+	facets no_gc, fuel
+	var raw: Arena[TeBreakEntry]=arena_new(0)
+	var points: Arena[TeBreakPoint]=arena_new(0)
+	var states: Arena[TePrepareRestart]=arena_new(0)
+	var work=te_schedule(true)
+	if not raw.push(TeBreakEntry(byte: 0, kind: 4, lookahead: 0, restart: 0)): return false
+	if te_prepare_breaks(source: raw, editable: false, edit work:, edit points:, edit states:)!=3: return false
+	if work.steps!=0 or points.len!=0: return false
+	raw.pop()
+	if not te_break_store(edit rows: raw, byte: 1, kind: 3, lookahead: 0, restart: 0): return false
+	work.pending=2
+	if te_prepare_breaks(source: raw, editable: false, edit work:, edit points:, edit states:)!=3: return false
+	if work.pending!=2 or points.len!=0: return false
+	work.pending=0
+	if te_prepare_breaks(source: raw, editable: false, edit work:, edit points:, edit states:)!=0: return false
+	if work.steps!=1 or points.len!=1: return false
+	if te_prepare_next_filtered(points:, policies: b"", index: 0, filter: 2)!=0: return false
+	return te_prepare_next_filtered(points:, policies: b"", index: 2, filter: 1)==2
+
+@export_abi
+fn test_te_table_capacity() -> bool:
+	facets no_gc, fuel
+	var cores: Arena[TePreparedCore]=arena_new(4096)
+	var leases: Arena[TeCoreLease]=arena_new(0)
+	var edits: Arena[TeEditState]=arena_new(0)
+	var blank: FixedArray[TePreparedCore,1]=fixed_new()
+	let restart=TeEditState(checkpoints: 0, break_states: 1, cluster_starts: 2)
+	for i in 0..<100:
+		let view=te_prepare_commit(edit cores:, edit leases:, edit edits:, staged: blank[0], settings: 1, editable: true, restart:)
+		if view.core==0xffffffff: return i>0 and cores.len==i and leases.len==i and edits.len==i
+	return false

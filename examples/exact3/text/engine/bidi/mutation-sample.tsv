@@ -1,51 +1,401 @@
 file	line	class	was	became	result	seconds
-bidi/bidi.lsrk	7	1	==	!=	refused	7
-bidi/bidi.lsrk	16	1	==	!=	refused	7
-bidi/bidi.lsrk	32	1	==	!=	refused	9
-bidi/bidi.lsrk	34	1	mode==3	false	refused	10
-bidi/bidi.lsrk	57	1	not uniform or base!=0	true	refused	8
-bidi/css.lsrk	19	1	a==TT_LB_SA and b==TT_LB_SA and word!=1	true	refused	7
-bidi/css.lsrk	29	1	==	!=	refused	8
-bidi/css.lsrk	39	1	==	!=	refused	7
-bidi/css.lsrk	48	1	!=	==	refused	8
-bidi/css.lsrk	48	1	row.len!=12	false	refused	8
-bidi/css_owner.lsrk	65	1	stage!=2	true	refused	9
-bidi/css_owner.lsrk	95	1	(generation==0 and stage!=3) or (generation!=0 and stage!=2)	false	refused	5
-bidi/css_owner.lsrk	119	1	!=	==	refused	6
-bidi/css_owner.lsrk	128	1	stage!=4 and stage!=6	false	refused	6
-bidi/css_owner.lsrk	128	1	!=	==	refused	5
-bidi/embedding.lsrk	28	1	c==TT_BC_LRO	false	refused	7
-bidi/embedding.lsrk	30	1	not te_status_push(edit rows: stack, level: next, direction: dir, isolate: iso)	false	refused	6
-bidi/embedding.lsrk	38	1	not te_status_pop(edit rows: stack, pdi: true)	true	refused	6
-bidi/embedding.lsrk	48	1	c==TT_BC_B	true	refused	6
-bidi/embedding.lsrk	62	1	q[5+at]==te_bidi_canonical(cp)	false	refused	6
-bidi/owner.lsrk	53	1	or	and	refused	5
-bidi/owner.lsrk	85	1	field==2 and value<=1	true	refused	5
-bidi/owner.lsrk	90	1	!=	==	refused	5
-bidi/owner.lsrk	98	1	te_visual_index(visual.as_slice())!=0xffffffff	true	refused	6
-bidi/owner.lsrk	116	1	job.phase!=21 or levels.len!=line.len or indices.len!=order.len	false	refused	5
-bidi/paragraph.lsrk	107	1	j.chunks>0	false	refused	26
-bidi/paragraph.lsrk	138	1	not te_bidi_ltr(c) and (phase==2 or c!=TT_BC_NSM)	false	refused	21
-bidi/paragraph.lsrk	168	1	phase==5	true	refused	29
-bidi/paragraph.lsrk	197	1	phase==7	true	refused	28
-bidi/paragraph.lsrk	205	1	not	(removed)	refused	22
-bidi/project.lsrk	105	1	or	and	refused	6
-bidi/project.lsrk	110	1	!=	==	refused	6
-bidi/project.lsrk	126	1	>	>=	refused	9
-bidi/project.lsrk	144	1	b.kind!=1	false	refused	6
-bidi/project.lsrk	197	1	exact>=0	true	refused	6
-bidi/sequence.lsrk	13	1	c==TT_BC_AL	true	refused	21
-bidi/sequence.lsrk	105	1	c==TT_BC_EN and q[6]==TT_BC_L	false	refused	21
-bidi/sequence.lsrk	166	1	<	<=	refused	26
-bidi/sequence.lsrk	169	1	or	and	refused	27
-bidi/sequence.lsrk	193	1	i>=n	true	refused	19
-bidi/tailor.lsrk	32	1	not te_bidi_charge(edit w:, amount: 1)	false	refused	8
-bidi/tailor.lsrk	50	1	j.pending==0 or j.pending!=generation	false	refused	7
-bidi/tailor.lsrk	109	1	==	!=	refused	7
-bidi/tailor.lsrk	116	1	==	!=	refused	7
-bidi/tailor.lsrk	191	1	index>=rows.len or dst.len!=8	false	refused	6
-bidi/visual.lsrk	41	1	==	!=	refused	10
-bidi/visual.lsrk	54	1	cls==TT_BC_B or cls==TT_BC_S	false	refused	10
-bidi/visual.lsrk	58	1	or	and	refused	8
-bidi/visual.lsrk	67	1	source==255 and q[18]>0	false	refused	10
-bidi/visual.lsrk	119	1	!=	==	refused	10
+bidi.lsrk	3	1	==	!=	refused	4
+bidi.lsrk	7	1	==	!=	refused	4
+bidi.lsrk	7	1	==	!=	refused	4
+bidi.lsrk	7	1	or	and	refused	4
+bidi.lsrk	7	1	or	and	refused	5
+bidi.lsrk	7	1	==	!=	refused	4
+bidi.lsrk	7	1	==	!=	refused	5
+bidi.lsrk	11	1	==	!=	refused	5
+bidi.lsrk	16	1	==	!=	refused	4
+bidi.lsrk	16	1	cp==0x2329	false	refused	5
+bidi.lsrk	16	1	cp==0x2329	true	refused	4
+bidi.lsrk	17	1	cp==0x232a	true	refused	4
+bidi.lsrk	17	1	cp==0x232a	false	refused	4
+bidi.lsrk	17	1	==	!=	refused	4
+bidi.lsrk	22	1	(level&1)==0	true	refused	3
+bidi.lsrk	24	1	cls==TT_BC_EN or cls==TT_BC_AN	false	refused	4
+bidi.lsrk	24	1	cls==TT_BC_EN or cls==TT_BC_AN	true	refused	3
+bidi.lsrk	24	1	or	and	refused	4
+bidi.lsrk	25	1	==	!=	refused	4
+bidi.lsrk	25	1	or	and	refused	4
+bidi.lsrk	25	1	==	!=	refused	4
+bidi.lsrk	31	1	==	!=	refused	3
+bidi.lsrk	32	1	==	!=	refused	4
+bidi.lsrk	33	1	mode==2	false	refused	4
+bidi.lsrk	33	1	==	!=	refused	4
+bidi.lsrk	34	1	mode==3	false	refused	4
+bidi.lsrk	35	1	mode==4	false	refused	4
+bidi.lsrk	35	1	mode==4	true	refused	5
+bidi.lsrk	35	1	==	!=	refused	4
+bidi.lsrk	41	1	a.len!=4 or b.len!=4	false	refused	4
+bidi.lsrk	41	1	!=	==	refused	4
+bidi.lsrk	43	1	false	true	refused	4
+bidi.lsrk	43	1	a[i]!=b[i]	true	refused	4
+bidi.lsrk	44	1	true	false	refused	5
+bidi.lsrk	56	1	not keep	true	refused	4
+bidi.lsrk	56	1	not keep	false	refused	4
+bidi.lsrk	57	1	not uniform or base!=0	true	refused	4
+bidi.lsrk	57	1	not uniform or base!=0	false	refused	4
+bidi.lsrk	58	1	<	<=	refused	0
+bidi.lsrk	59	1	levels[i]!=0	false	refused	3
+css.lsrk	9	1	<=	<	SURVIVED	13
+css.lsrk	9	1	<=	<	SURVIVED	11
+css.lsrk	9	1	>=	>	refused	5
+css.lsrk	12	1	==	!=	refused	3
+css.lsrk	12	1	==	!=	refused	4
+css.lsrk	12	1	==	!=	refused	4
+css.lsrk	16	1	line==4 or (row[8]==5 and (before==32 or before==9))	false	refused	4
+css.lsrk	16	1	and	or	refused	4
+css.lsrk	16	1	==	!=	refused	4
+css.lsrk	18	1	before==32 or before==9 or before==173	true	refused	3
+css.lsrk	18	1	true	false	refused	4
+css.lsrk	19	1	a==TT_LB_SA and b==TT_LB_SA and word!=1	true	refused	3
+css.lsrk	19	1	a==TT_LB_SA and b==TT_LB_SA and word!=1	false	refused	3
+css.lsrk	19	1	==	!=	refused	3
+css.lsrk	22	1	word==2	true	refused	4
+css.lsrk	24	1	and	or	refused	4
+css.lsrk	24	1	==	!=	refused	3
+css.lsrk	24	1	==	!=	refused	4
+css.lsrk	25	1	line!=0	false	refused	3
+css.lsrk	27	1	==	!=	refused	3
+css.lsrk	27	1	==	!=	refused	3
+css.lsrk	27	1	==	!=	refused	5
+css.lsrk	29	1	==	!=	refused	4
+css.lsrk	30	1	or	and	refused	4
+css.lsrk	30	1	after==0x2010 or after==0x2013	false	refused	3
+css.lsrk	31	1	after==0x3005 or after==0x303b or after==0x309d or after==0x309e or after==0x30fd or after==0x30fe	true	refused	4
+css.lsrk	31	1	after==0x3005 or after==0x303b or after==0x309d or after==0x309e or after==0x30fd or after==0x30fe	false	refused	4
+css.lsrk	32	1	and	or	refused	3
+css.lsrk	32	1	or	and	SURVIVED	10
+css.lsrk	34	1	b==TT_LB_PO and after>=128	true	refused	4
+css.lsrk	36	1	==	!=	SURVIVED	14
+css.lsrk	37	1	false	true	refused	4
+css.lsrk	38	1	<	<=	SURVIVED	11
+css.lsrk	38	1	false	true	refused	5
+css.lsrk	39	1	==	!=	refused	3
+css.lsrk	48	1	!=	==	refused	3
+css.lsrk	48	1	row.len!=12	false	refused	3
+css.lsrk	53	1	after==0xffffffff	true	refused	4
+css.lsrk	71	1	<	<=	refused	4
+css.lsrk	74	1	cp==0xffffffff	true	refused	3
+css_owner.lsrk	29	1	!=	==	refused	4
+css_owner.lsrk	29	1	stage!=0 or seed.len!=3 or flags>=64 or page_cost==0	true	refused	3
+css_owner.lsrk	49	1	!=	==	SURVIVED	6
+css_owner.lsrk	49	1	!=	==	SURVIVED	7
+css_owner.lsrk	55	1	!=	==	refused	3
+css_owner.lsrk	55	1	!=	==	refused	3
+css_owner.lsrk	56	1	>	>=	refused	3
+css_owner.lsrk	56	1	or	and	refused	3
+css_owner.lsrk	59	1	result<0	true	refused	3
+css_owner.lsrk	66	1	stage!=2	true	refused	3
+css_owner.lsrk	67	1	meta.len==2	true	SURVIVED	7
+css_owner.lsrk	73	1	<	<=	SURVIVED	7
+css_owner.lsrk	87	1	true	false	SURVIVED	7
+css_owner.lsrk	93	1	false	true	SURVIVED	7
+css_owner.lsrk	109	1	stage!=2	true	refused	4
+css_owner.lsrk	111	1	result==0	true	refused	4
+css_owner.lsrk	115	1	generation!=j.pending	false	refused	3
+css_owner.lsrk	116	1	and	or	refused	4
+css_owner.lsrk	119	1	not	(removed)	refused	3
+css_owner.lsrk	119	1	not words.push(byte)	false	refused	3
+css_owner.lsrk	123	1	j.pending==0 or j.pending!=generation	true	refused	3
+css_owner.lsrk	123	1	!=	==	refused	4
+css_owner.lsrk	124	1	received	true	refused	3
+css_owner.lsrk	124	1	received	false	refused	3
+css_owner.lsrk	132	1	stage!=5 or index>=ends.len	true	refused	3
+css_owner.lsrk	135	1	offsets.len!=ends.at(index)-start	true	refused	4
+css_owner.lsrk	147	1	code!=0	true	refused	3
+css_owner.lsrk	149	1	stage!=4 and stage!=6	true	refused	3
+css_owner.lsrk	158	1	not	(removed)	refused	4
+css_owner.lsrk	160	1	word_at<ends.at(segment_at)	false	SURVIVED	8
+css_owner.lsrk	161	1	not	(removed)	refused	3
+css_owner.lsrk	177	1	stage!=5	false	refused	3
+css_owner.lsrk	183	1	false	true	refused	3
+css_owner.lsrk	184	1	(m.flags&1)!=0	false	refused	4
+css_owner.lsrk	194	1	>	>=	SURVIVED	6
+css_owner.lsrk	194	1	false	true	SURVIVED	8
+css_owner.lsrk	199	1	stage!=2	true	SURVIVED	7
+css_owner.lsrk	201	1	==	!=	SURVIVED	7
+css_owner.lsrk	201	1	result==0	false	SURVIVED	8
+css_owner.lsrk	206	1	!=	==	refused	3
+embedding.lsrk	12	1	>	>=	refused	4
+embedding.lsrk	12	1	or	and	refused	4
+embedding.lsrk	14	1	c==TT_INVALID	true	refused	4
+embedding.lsrk	16	1	not te_status_push(edit rows: stack, level: base, direction: 0, isolate: false)	false	refused	3
+embedding.lsrk	16	1	false	true	refused	4
+embedding.lsrk	21	1	==	!=	refused	3
+embedding.lsrk	21	1	==	!=	refused	4
+embedding.lsrk	23	1	==	!=	refused	4
+embedding.lsrk	23	1	==	!=	refused	4
+embedding.lsrk	23	1	or	and	refused	4
+embedding.lsrk	23	1	or	and	refused	3
+embedding.lsrk	26	1	==	!=	refused	3
+embedding.lsrk	26	1	and	or	refused	4
+embedding.lsrk	26	1	and	or	refused	3
+embedding.lsrk	28	1	c==TT_BC_LRO	false	refused	4
+embedding.lsrk	28	1	c==TT_BC_LRO	true	refused	3
+embedding.lsrk	29	1	c==TT_BC_RLO	false	refused	4
+embedding.lsrk	29	1	==	!=	refused	4
+embedding.lsrk	30	1	not te_status_push(edit rows: stack, level: next, direction: dir, isolate: iso)	false	refused	4
+embedding.lsrk	31	1	iso	true	refused	3
+embedding.lsrk	33	1	==	!=	refused	3
+embedding.lsrk	34	1	c==TT_BC_PDI	false	refused	4
+embedding.lsrk	34	1	==	!=	refused	4
+embedding.lsrk	36	1	>	>=	refused	4
+embedding.lsrk	38	1	not te_status_pop(edit rows: stack, pdi: true)	true	refused	4
+embedding.lsrk	38	1	not	(removed)	refused	3
+embedding.lsrk	43	1	c==TT_BC_PDF	false	refused	4
+embedding.lsrk	43	1	==	!=	refused	3
+embedding.lsrk	44	1	==	!=	refused	4
+embedding.lsrk	44	1	q[0]==0	true	SURVIVED	11
+embedding.lsrk	48	1	c==TT_BC_B	true	refused	4
+embedding.lsrk	48	1	c==TT_BC_B	false	refused	3
+embedding.lsrk	48	1	==	!=	refused	4
+embedding.lsrk	51	1	checkpoints and q[4]==0 and stack.len==1 and q[0]==0 and q[1]==0	true	refused	3
+embedding.lsrk	58	1	(pair&3)==TT_BRACKET_Close	false	refused	3
+embedding.lsrk	60	1	at>0	false	refused	4
+embedding.lsrk	62	1	q[5+at]==te_bidi_canonical(cp)	false	refused	3
+embedding.lsrk	65	1	q[3]==0 and (c==TT_BC_L or c==TT_BC_R or c==TT_BC_AL)	true	refused	4
+embedding.lsrk	65	1	==	!=	refused	3
+embedding.lsrk	65	1	==	!=	refused	3
+owner.lsrk	25	1	job.phase!=0	false	refused	2
+owner.lsrk	26	1	false	true	refused	3
+owner.lsrk	28	1	or	and	refused	4
+owner.lsrk	28	1	false	true	refused	2
+owner.lsrk	30	1	requested>1 and requested!=255	true	refused	3
+owner.lsrk	30	1	!=	==	refused	2
+owner.lsrk	30	1	>	>=	refused	2
+owner.lsrk	38	1	job.phase==0	true	refused	3
+owner.lsrk	39	1	<	<=	refused	3
+owner.lsrk	39	1	job.size<total	false	SURVIVED	6
+owner.lsrk	41	1	!=	==	SURVIVED	7
+owner.lsrk	47	1	pages.scanned!=0	true	refused	2
+owner.lsrk	48	1	job.phase>=22	true	refused	3
+owner.lsrk	48	1	>=	>	SURVIVED	7
+owner.lsrk	50	1	<	<=	SURVIVED	8
+owner.lsrk	54	1	status==0	true	SURVIVED	6
+owner.lsrk	63	1	(job.phase!=18 and job.phase!=23) or dst.len!=3	false	refused	2
+owner.lsrk	63	1	(job.phase!=18 and job.phase!=23) or dst.len!=3	true	refused	2
+owner.lsrk	71	1	or	and	refused	3
+owner.lsrk	76	1	true	false	refused	2
+owner.lsrk	79	1	(job.phase!=18 and job.phase!=23) or index>=pages.marked or dst.len!=6	true	refused	3
+owner.lsrk	79	1	or	and	refused	3
+owner.lsrk	79	1	!=	==	SURVIVED	6
+owner.lsrk	87	1	true	false	refused	3
+owner.lsrk	91	1	job.phase!=0	false	refused	3
+owner.lsrk	91	1	job.phase!=0	true	refused	3
+owner.lsrk	99	1	job.phase!=20	true	refused	3
+owner.lsrk	100	1	field==0 and value<=1	false	refused	3
+owner.lsrk	103	1	field==1	true	refused	3
+owner.lsrk	104	1	==	!=	refused	3
+owner.lsrk	104	1	<=	<	refused	2
+owner.lsrk	118	1	or	and	SURVIVED	7
+owner.lsrk	118	1	==	!=	SURVIVED	5
+owner.lsrk	118	1	>=	>	SURVIVED	5
+owner.lsrk	123	1	status==4	false	SURVIVED	7
+owner.lsrk	130	1	job.phase!=21	false	refused	3
+owner.lsrk	135	1	or	and	refused	3
+owner.lsrk	135	1	job.phase!=21 or levels.len!=line.len or indices.len!=order.len	true	refused	3
+owner.lsrk	135	1	or	and	SURVIVED	6
+owner.lsrk	136	1	<	<=	refused	0
+paragraph.lsrk	43	1	and	or	refused	7
+paragraph.lsrk	44	1	!=	==	refused	5
+paragraph.lsrk	47	1	>	>=	refused	3
+paragraph.lsrk	60	1	or	and	refused	6
+paragraph.lsrk	115	1	>	>=	refused	7
+paragraph.lsrk	150	1	and	or	refused	7
+paragraph.lsrk	151	1	phase==2	false	refused	4
+paragraph.lsrk	154	1	==	!=	refused	6
+paragraph.lsrk	169	1	==	!=	refused	5
+paragraph.lsrk	171	1	phase==3	true	refused	4
+paragraph.lsrk	187	1	!=	==	refused	6
+paragraph.lsrk	188	1	==	!=	refused	5
+paragraph.lsrk	190	1	not marks.push(k)	true	refused	4
+paragraph.lsrk	193	1	phase==4	false	refused	6
+paragraph.lsrk	195	1	==	!=	refused	7
+paragraph.lsrk	204	1	==	!=	refused	5
+paragraph.lsrk	213	1	==	!=	refused	6
+paragraph.lsrk	220	1	not runs.push(TeBidiRun(start: i, end: i+1, visited: 0))	true	refused	5
+paragraph.lsrk	220	1	not runs.push(TeBidiRun(start: i, end: i+1, visited: 0))	false	refused	5
+paragraph.lsrk	238	1	run.visited!=0	false	refused	5
+paragraph.lsrk	238	1	!=	==	refused	7
+paragraph.lsrk	245	1	run.start==0 and level==j.base and j.restart!=255	true	refused	5
+paragraph.lsrk	274	1	runs.at(next).visited==0	true	SURVIVED	20
+paragraph.lsrk	279	1	not	(removed)	refused	5
+paragraph.lsrk	289	1	phase==13	false	refused	5
+paragraph.lsrk	297	1	==	!=	refused	6
+paragraph.lsrk	308	1	==	!=	refused	6
+paragraph.lsrk	309	1	not te_bidi_charge(edit w:, amount: 1)	false	refused	6
+paragraph.lsrk	312	1	not te_level_resolve(edit rows:, index: i, resolved: row.resolved, level: 255)	true	refused	4
+paragraph.lsrk	332	1	==	!=	refused	6
+paragraph.lsrk	334	1	pos<text.len	false	SURVIVED	18
+paragraph.lsrk	336	1	pages.eligible==0	false	SURVIVED	19
+paragraph.lsrk	345	1	==	!=	SURVIVED	17
+paragraph.lsrk	346	1	!=	==	refused	6
+paragraph.lsrk	363	1	j.ascii!=0	false	SURVIVED	17
+paragraph.lsrk	364	1	not	(removed)	refused	5
+paragraph.lsrk	377	1	true	false	refused	5
+paragraph.lsrk	383	1	not points.push(entry)	true	refused	5
+paragraph.lsrk	388	1	<	<=	refused	5
+paragraph.lsrk	391	1	j.emit!=0	true	SURVIVED	16
+sequence.lsrk	9	1	==	!=	refused	3
+sequence.lsrk	13	1	c==TT_BC_AL	true	refused	4
+sequence.lsrk	50	1	c==TT_BC_NSM	false	refused	3
+sequence.lsrk	54	1	==	!=	refused	3
+sequence.lsrk	60	1	==	!=	refused	3
+sequence.lsrk	60	1	phase==2	true	timeout	240
+sequence.lsrk	61	1	>=	>	SURVIVED	14
+sequence.lsrk	73	1	phase==3	true	timeout	240
+sequence.lsrk	79	1	t.at(i).cls==TT_BC_ET	false	refused	3
+sequence.lsrk	85	1	<	<=	refused	4
+sequence.lsrk	89	1	<	<=	refused	4
+sequence.lsrk	89	1	==	!=	refused	4
+sequence.lsrk	97	1	i>=n	true	refused	4
+sequence.lsrk	103	1	or	and	refused	3
+sequence.lsrk	103	1	or	and	refused	4
+sequence.lsrk	105	1	c==TT_BC_EN and q[6]==TT_BC_L	false	refused	4
+sequence.lsrk	105	1	and	or	refused	4
+sequence.lsrk	107	1	or	and	refused	4
+sequence.lsrk	110	1	==	!=	refused	4
+sequence.lsrk	120	1	q[9]==63	false	refused	3
+sequence.lsrk	157	1	q[10]>=q[12]	true	refused	3
+sequence.lsrk	166	1	<	<=	refused	4
+sequence.lsrk	169	1	or	and	refused	4
+sequence.lsrk	170	1	c==q[4]	true	refused	4
+sequence.lsrk	171	1	true	false	refused	4
+sequence.lsrk	192	1	phase==12	true	refused	4
+sequence.lsrk	193	1	i>=n	true	refused	4
+sequence.lsrk	193	1	i>=n	false	refused	3
+sequence.lsrk	202	1	and	or	refused	3
+sequence.lsrk	207	1	start>0	false	refused	3
+sequence.lsrk	210	1	before!=te_seq_strong(after)	true	refused	3
+sequence.lsrk	211	1	start<i	false	refused	3
+sequence.lsrk	211	1	<	<=	refused	3
+sequence.lsrk	224	1	not te_seq_visit(edit q:, edit t:, n: count)	false	refused	3
+sequence.lsrk	224	1	not te_seq_visit(edit q:, edit t:, n: count)	true	refused	4
+sequence.lsrk	238	1	link==TE_ABSENT	false	refused	3
+sequence.lsrk	238	1	==	!=	refused	4
+sequence.lsrk	238	1	link==TE_ABSENT	true	refused	4
+sequence.lsrk	251	1	spent<0	false	SURVIVED	12
+sequence.lsrk	258	1	false	true	SURVIVED	13
+stream.lsrk	29	1	x.after.cls==TE_ABSENT	false	refused	4
+stream.lsrk	32	1	<	<=	refused	5
+stream.lsrk	32	1	x.scan<x.size	true	refused	5
+stream.lsrk	32	1	x.scan<x.size	false	refused	5
+stream.lsrk	36	1	==	!=	refused	5
+stream.lsrk	41	1	fresh	false	refused	6
+stream.lsrk	43	1	not fresh or finished.cls==TE_ABSENT	false	refused	5
+stream.lsrk	45	1	==	!=	refused	5
+stream.lsrk	47	1	==	!=	refused	6
+stream.lsrk	47	1	x.right.cls==TE_ABSENT	true	refused	6
+stream.lsrk	47	1	x.right.cls==TE_ABSENT	false	refused	6
+stream.lsrk	50	1	x.next.cls==TE_ABSENT	true	refused	5
+stream.lsrk	50	1	x.next.cls==TE_ABSENT	false	refused	5
+stream.lsrk	50	1	==	!=	refused	5
+stream.lsrk	62	1	result.len!=9 or config.line_break>4	true	refused	5
+stream.lsrk	62	1	!=	==	refused	5
+stream.lsrk	63	1	or	and	SURVIVED	16
+stream.lsrk	63	1	>	>=	refused	4
+stream.lsrk	66	1	==	!=	refused	5
+stream.lsrk	67	1	x.done==0	false	refused	5
+stream.lsrk	67	1	==	!=	refused	5
+stream.lsrk	69	1	status!=0	true	refused	5
+stream.lsrk	72	1	<	<=	refused	5
+stream.lsrk	72	1	!=	==	refused	6
+stream.lsrk	73	1	not te_break_push(edit state:, token: x.right)	false	refused	5
+stream.lsrk	84	1	==	!=	refused	4
+stream.lsrk	87	1	offset==as_u64(input.len)	false	SURVIVED	14
+stream.lsrk	87	1	==	!=	refused	5
+stream.lsrk	90	1	cp==TE_ABSENT	false	SURVIVED	15
+stream.lsrk	98	1	byte==0	false	refused	5
+stream.lsrk	107	1	!=	==	refused	5
+stream.lsrk	107	1	x.right.cls!=TE_ABSENT and x.a==byte	true	refused	6
+stream.lsrk	117	1	kind==4	true	refused	4
+stream.lsrk	118	1	kind>4	true	refused	5
+stream.lsrk	118	1	>	>=	SURVIVED	16
+stream.lsrk	118	1	kind>4	false	SURVIVED	16
+stream.lsrk	122	1	not te_lb_write(state:, edit dst: result, at: 2)	true	refused	4
+stream.lsrk	122	1	not te_lb_write(state:, edit dst: result, at: 2)	false	refused	6
+stream.lsrk	123	1	not te_lb_write(state: look, edit dst: result, at: 5)	false	refused	5
+stream.lsrk	123	1	not	(removed)	refused	5
+tailor.lsrk	22	1	!=	==	refused	4
+tailor.lsrk	22	1	!=	==	refused	4
+tailor.lsrk	22	1	j.pending!=0 or request.len!=4	true	refused	6
+tailor.lsrk	24	1	j.pos<visible.len	false	refused	5
+tailor.lsrk	32	1	not te_bidi_charge(edit w:, amount: 1)	false	refused	5
+tailor.lsrk	34	1	cp>=128 and tt_line_break_class(cp)==TT_LB_SA	false	refused	4
+tailor.lsrk	34	1	and	or	SURVIVED	18
+tailor.lsrk	37	1	j.sa!=0	false	refused	6
+tailor.lsrk	50	1	j.pending==0 or j.pending!=generation	false	refused	4
+tailor.lsrk	60	1	>	>=	timeout	240
+tailor.lsrk	60	1	size>1	false	refused	5
+tailor.lsrk	63	1	words.at(mid)<=byte	false	refused	5
+tailor.lsrk	63	1	words.at(mid)<=byte	true	refused	5
+tailor.lsrk	68	1	>=	>	SURVIVED	14
+tailor.lsrk	74	1	or	and	SURVIVED	16
+tailor.lsrk	103	1	te_push_token(edit last:, token:)	true	refused	4
+tailor.lsrk	109	1	==	!=	refused	5
+tailor.lsrk	109	1	count==0	false	refused	5
+tailor.lsrk	116	1	==	!=	refused	4
+tailor.lsrk	116	1	j.phase==2	true	refused	5
+tailor.lsrk	130	1	<	<=	refused	4
+tailor.lsrk	139	1	not te_bidi_charge(edit w:, amount: 1)	true	refused	4
+tailor.lsrk	140	1	not te_break_push(edit state:, token: tokens.at(j.token))	true	refused	4
+tailor.lsrk	140	1	not	(removed)	refused	6
+tailor.lsrk	144	1	==	!=	refused	5
+tailor.lsrk	144	1	kind==5	false	SURVIVED	15
+tailor.lsrk	144	1	kind==5	true	refused	5
+tailor.lsrk	145	1	kind<4	true	refused	4
+tailor.lsrk	145	1	<	<=	refused	4
+tailor.lsrk	147	1	not	(removed)	refused	5
+tailor.lsrk	148	1	not te_break_store(edit rows: found, byte: as_u64(byte), kind:, lookahead: id+1, restart: id)	false	refused	5
+tailor.lsrk	148	1	not te_break_store(edit rows: found, byte: as_u64(byte), kind:, lookahead: id+1, restart: id)	true	refused	5
+tailor.lsrk	155	1	<	<=	refused	4
+tailor.lsrk	156	1	not te_bidi_charge(edit w:, amount: 1)	true	refused	5
+tailor.lsrk	174	1	false	true	refused	4
+tailor.lsrk	175	1	not	(removed)	refused	5
+tailor.lsrk	175	1	false	true	SURVIVED	14
+tailor.lsrk	177	1	not	(removed)	refused	5
+tailor.lsrk	185	1	prev.byte>=size	false	SURVIVED	17
+tailor.lsrk	191	1	index>=rows.len or dst.len!=8	false	refused	4
+visual.lsrk	7	1	!=	==	refused	5
+visual.lsrk	8	1	q[0]==0 and q[1]>0 and (q[20]==0 or q[4]!=0)	false	refused	5
+visual.lsrk	8	1	or	and	refused	4
+visual.lsrk	22	1	q.len!=21 or q[2]>cells.len	false	refused	5
+visual.lsrk	34	1	pos==0	true	refused	4
+visual.lsrk	40	1	abs==q[5]	true	refused	5
+visual.lsrk	41	1	==	!=	refused	5
+visual.lsrk	45	1	==	!=	refused	4
+visual.lsrk	50	1	>	>=	refused	5
+visual.lsrk	53	1	l!=255	true	refused	5
+visual.lsrk	54	1	cls==TT_BC_B or cls==TT_BC_S	false	refused	7
+visual.lsrk	54	1	==	!=	refused	6
+visual.lsrk	57	1	==	!=	refused	4
+visual.lsrk	57	1	cls==TT_BC_WS or cls==TT_BC_PDI or te_bidi_isolate(cls)	true	refused	4
+visual.lsrk	58	1	or	and	refused	7
+visual.lsrk	58	1	q[11]!=0 and (cls!=TT_BC_WS or q[10]==0)	false	refused	6
+visual.lsrk	58	1	and	or	refused	5
+visual.lsrk	67	1	source==255 and q[18]>0	false	refused	5
+visual.lsrk	71	1	source==255	false	refused	5
+visual.lsrk	71	1	==	!=	refused	5
+visual.lsrk	73	1	phase==1	true	refused	6
+visual.lsrk	73	1	==	!=	refused	5
+visual.lsrk	74	1	pos==n	false	refused	6
+visual.lsrk	75	1	<	<=	refused	7
+visual.lsrk	80	1	l!=255	true	refused	5
+visual.lsrk	81	1	not	(removed)	refused	5
+visual.lsrk	81	1	not order.push(q[3]+pos)	true	refused	4
+visual.lsrk	81	1	not order.push(q[3]+pos)	false	refused	6
+visual.lsrk	84	1	value>q[12]	true	refused	5
+visual.lsrk	85	1	(value&1)==1 and value<q[13]	true	refused	6
+visual.lsrk	85	1	<	<=	SURVIVED	16
+visual.lsrk	89	1	pos==q[16]	true	refused	4
+visual.lsrk	90	1	q[12]==q[13]	false	refused	5
+visual.lsrk	94	1	>=	>	refused	5
+visual.lsrk	100	1	pos<q[16] and te_visual_value(cells.at(order.at(pos)-q[3]))>=q[12]	true	refused	3
+visual.lsrk	105	1	!=	==	refused	3
+visual.lsrk	119	1	!=	==	refused	7
+visual.lsrk	119	1	or	and	refused	5
+visual.lsrk	128	1	level==255	false	SURVIVED	16
+visual.lsrk	141	1	not cells.push(0)	false	refused	5

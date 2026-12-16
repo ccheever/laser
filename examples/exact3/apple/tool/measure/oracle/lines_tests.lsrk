@@ -1,0 +1,26 @@
+@export_abi
+pub fn test_precision() -> bool:
+	facets fuel
+	var buf: Arena[u8]=arena_new(0)
+	if at_measure_fixed(edit buf:,bits: 0,places: 4): return false
+	if not at_measure_fixed(edit buf:,bits: f64_to_bits(0.125),places: 2): return false
+	if not at_measure_fixed(edit buf:,bits: f64_to_bits(0.375),places: 2): return false
+	if not at_measure_fixed(edit buf:,bits: 0x8000000000000000,places: 3): return false
+	if not at_measure_fixed(edit buf:,bits: 0x7ff0000000000000,places: 3): return false
+	if not at_measure_fixed(edit buf:,bits: 0xfff0000000000000,places: 3): return false
+	if not at_measure_fixed(edit buf:,bits: 0xfff8000000000000,places: 3): return false
+	if not at_measure_fixed(edit buf:,bits: 1,places: 3): return false
+	if not at_measure_fixed(edit buf:,bits: f64_to_bits(9007199254740992.0),places: 3): return false
+	return at_measure_eq(s: buf.as_slice(),word: b"0.120.38-0.000inf-infNaN0.0009007199254740992.000")
+
+@export_abi
+pub fn test_line_capacity() -> bool:
+	facets fuel
+	var words: FixedArray[u64,36]=fixed_new()
+	var dst: FixedArray[u8,2]=fixed_new()
+	dst[0]=123
+	if at_measure_lines_of(load: words.as_slice().take(1),report: words.as_slice(),edit dst: dst.as_mut_slice())!= -4294967296: return false
+	if at_measure_lines_of(load: words.as_slice().take(3),report: words.as_slice().take(35),edit dst: dst.as_mut_slice())!= -4294967296: return false
+	if at_measure_lines_of(load: words.as_slice().take(0),report: words.as_slice(),edit dst: dst.as_mut_slice())!= -4294967296: return false
+	if at_measure_lines_of(load: words.as_slice().take(0),report: words.as_slice().take(2),edit dst: dst.as_mut_slice())>=0: return false
+	return dst[0]==123

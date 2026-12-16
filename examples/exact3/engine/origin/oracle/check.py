@@ -177,11 +177,12 @@ if mode=='linked':
     ref=(main/'unmodified.log').read_text()
     comparison=confirm.verify(work,ref,record)
     skip.require(record,Path('oracle/reach.tsv').read_text(),ref+(work/'ignored.log').read_text()+(work/'integrated-endpoints.log').read_text())
-    faults,changed=skip.probe(work,record,suite.observe.stage)
+    faults,changed,payload=skip.probe(work,record,suite.observe.stage)
     assert set(faults)==set(baseline['rung3']['skipped_call_failures'])
+    assert payload==baseline['rung3']['catalog_probe']
     (work/'linked.json').write_text(json.dumps(dict(compiler=env['LASER_PIN'],rustc=rustc,
         exact3=env['EXACT3_PIN'],dependencies=deps,library=lean,cases=comparison,
-        integrated=result,fixtures=fixtures,supplement=observed,ignored=ignored,skipped_call_failures=faults,wrong_results=changed,
+        integrated=result,fixtures=fixtures,supplement=observed,ignored=ignored,skipped_call_failures=faults,wrong_results=changed,catalog_probe=payload,
         commands=commands),indent=2)+'\n')
     print('linked suite',result,len(faults))
     sys.exit()
@@ -189,6 +190,20 @@ if mode=='integrate':
     import suite
     print(suite.integrate(run),suite.endpoints(run,'integrated'),suite.ignored(run))
     sys.exit()
+def overflow_checks():
+    original=(tree/'engine/origin/src/lib.rs').read_text()
+    (work/'field.rs').write_text(re.search(r'pub const fn field_number.*?\n}',original,re.S)[0])
+    env.update(EO_ABI=str(work/'abi/origin.rs'),EO_FIELD=str(work/'field.rs'))
+    settings={}
+    for debug in ('yes','no'):
+        for checks in ('yes','no'):
+            run('rustc','--edition=2021','-Cdebug-assertions='+debug,'-Coverflow-checks='+checks,
+                Path('oracle/overflow.rs').resolve(),'-L','.', '-lstatic=origin','-o','overflow')
+            result=run(work/'overflow').strip()
+            assert result==('panic' if checks=='yes' else 'wrap')
+            settings[f'debug={debug},overflow={checks}']=result
+    return settings
+overflow=overflow_checks()
 differential=generated()
 data=rust('reference')
 (work/'vectors.txt').write_text(data)
@@ -221,7 +236,7 @@ import reach, confirm, skip, csv
 reach_log=reach.report(work)
 reach_path=Path('oracle/reach.tsv')
 skip.require(reach_log,reach_path.read_text(),reference+(work/'ignored.log').read_text()+(work/'integrated-endpoints.log').read_text()+(work/'integrated-native-endpoints.log').read_text())
-negative,changed=skip.probe(work,reach_log,suite.observe.stage)
+negative,changed,payload=skip.probe(work,reach_log,suite.observe.stage)
 direct=set()
 for path in [Path('oracle/adapter.py'),*Path('oracle/adapter').glob('*.rs'),*Path('oracle/adapter').glob('*.py')]:
     direct.update(re.findall(r'k::(eo_\w+)\(',path.read_text()))
@@ -242,17 +257,18 @@ assert set(r['rust_path'] for r in rows)=={
     for p in (tree/'engine/origin'/sub).rglob('*.rs')}
 finished=[r['rust_path'] for r in rows if r['rung']=='3' and r['status']=='complete']
 comparison=confirm.verify(work,reference,reach_log)
-evidence=dict(plan=plan_result,generated=differential,unmodified=comparison,successful_call_traces=len(reach_log.splitlines())-1,fixtures=expected,host=platform.platform(),rustc=rustc,compiler=env['LASER_PIN'],exact3=env['EXACT3_PIN'],
+evidence=dict(overflow=overflow,plan=plan_result,generated=differential,unmodified=comparison,successful_call_traces=len(reach_log.splitlines())-1,fixtures=expected,host=platform.platform(),rustc=rustc,compiler=env['LASER_PIN'],exact3=env['EXACT3_PIN'],
               rung1=lean,rung2=dict(vectors=len(data.splitlines()),events=events,unique=len(trace.splitlines()),observer=control,passed=passed,mutations=mutations),
-              mixed_integration=integrated,ignored=ignored,rung3=dict(files=finished,supplement=supplement,native=native,skipped_call_failures=negative,wrong_results=changed),commands=commands)
+              mixed_integration=integrated,ignored=ignored,rung3=dict(files=finished,supplement=supplement,native=native,skipped_call_failures=negative,wrong_results=changed,catalog_probe=payload),commands=commands)
 if mode=='all':
     import audit
     audit.audit(work/'mutations')
 (work/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 if mode!='refresh':
     saved=json.loads(Path('evidence.json').read_text())
-    for key in ('compiler','exact3','rustc','generated','rung1','plan'):
+    for key in ('compiler','exact3','rustc','generated','rung1','plan','overflow'):
         assert json.loads(json.dumps(evidence[key]))==saved[key],('evidence drift',key,saved[key],evidence[key])
+    assert saved['rung3']['catalog_probe']==payload
     assert saved['rung2']['mutations']==json.loads(json.dumps(mutations))
 print(lean,passed)
 print('evidence',work/'evidence.json')

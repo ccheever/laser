@@ -1,0 +1,41 @@
+file	line	was	became	result
+orders.lsrk	25	matrix.len!=16 or prior.len!=16 or saved.len!=current.len	false	refused
+orders.lsrk	25	!=	==	refused
+orders.lsrk	25	false	true	refused
+orders.lsrk	26	motion.active>1	true	refused
+orders.lsrk	26	>	>=	refused
+orders.lsrk	28	!=	==	refused
+orders.lsrk	28	!=	==	refused
+orders.lsrk	28	motion.tick!=tick or f32_from_bits(motion.phase)!=f32_from_bits(phase)	false	refused
+orders.lsrk	29	<	<=	refused
+orders.lsrk	30	false	true	refused
+orders.lsrk	30	!=	==	refused
+orders.lsrk	34	a.producer!=b.producer or a.pipeline!=b.pipeline or a.geometry!=b.geometry	false	refused
+orders.lsrk	34	!=	==	refused
+orders.lsrk	34	!=	==	refused
+orders.lsrk	34	false	true	refused
+orders.lsrk	35	!=	==	refused
+orders.lsrk	35	or	and	refused
+orders.lsrk	35	or	and	refused
+orders.lsrk	35	false	true	refused
+orders.lsrk	35	a.first!=b.first or a.count!=b.count or a.base!=b.base	false	refused
+orders.lsrk	35	!=	==	refused
+orders.lsrk	36	or	and	refused
+orders.lsrk	36	false	true	refused
+orders.lsrk	36	!=	==	refused
+orders.lsrk	36	or	and	refused
+orders.lsrk	43	<	<=	refused
+orders.lsrk	44	rows[i].producer>=high.len	false	refused
+orders.lsrk	44	false	true	refused
+orders.lsrk	44	>=	>	refused
+orders.lsrk	47	<	<=	SURVIVED
+orders.lsrk	47	high[row.producer]<row.revision	true	refused
+orders.lsrk	57	>=	>	refused
+orders.lsrk	57	p>=high.len or p>=now.len or now[p]<high[p]	true	refused
+orders.lsrk	57	>=	>	refused
+orders.lsrk	57	true	false	refused
+orders.lsrk	64	across	true	refused
+orders.lsrk	64	across	false	refused
+orders.lsrk	67	now[i]<high[i]	true	refused
+orders.lsrk	67	now[i]<high[i]	false	refused
+orders.lsrk	69	reset	false	refused

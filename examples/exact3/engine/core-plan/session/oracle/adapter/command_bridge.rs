@@ -4,7 +4,6 @@ type Command = (String, Vec<super::Value>);
 pub(super) struct Commands {
     // Only the borrowed commands() surface needs a materialized view.
     view: core::cell::OnceCell<Box<[Command]>>,
-    loans: Option<Box<alloc::collections::BTreeMap<u64, Vec<super::Value>>>>,
 }
 
 // These views borrow the K reply through the last copy. The native
@@ -32,7 +31,6 @@ fn queue_name(words: &[u64], row: &[u64; 7]) -> String {
 
 impl Port {
     pub(super) fn enqueue(&self, cache: &mut Commands, rows: &[Command], append: bool) {
-        use super::Value;
         if rows.is_empty() { return; }
         let mut bytes = Vec::new();
         let mut sizes = Vec::with_capacity(rows.len()*2);
@@ -40,22 +38,14 @@ impl Port {
             bytes.extend_from_slice(name.as_bytes());
             sizes.push((name.len() as u64) << 32 | args.len() as u64);
             let start = bytes.len();
-            if pack_loan(Loan::Arguments(args), &mut bytes, 65536) {
-                sizes.push((bytes.len()-start) as u64);
-            } else if let Some(id) = args.first().and_then(Value::as_str) {
-                bytes.extend_from_slice(id.as_bytes());
-                sizes.push((id.len() as u64+1)<<32);
-            } else {
-                sizes.push(0);
-            }
+            assert!(pack_nodes(Loan::Arguments(args), &mut bytes, u32::MAX as usize-start, true));
+            sizes.push((bytes.len()-start) as u64);
         }
         let mut reply = vec![0; rows.len()+1];
         reply[0] = append.into();
-        assert_eq!(self.0.borrow_mut().send(0,120,&bytes,&sizes,&mut reply).unwrap(),0);
+        assert_eq!(self.0.borrow_mut().send(0,230,&bytes,&sizes,&mut reply).unwrap(),0);
         cache.view.take();
-        for (&loan, (_, args)) in reply[1..].iter().zip(rows) {
-            if loan!=0 { assert!(cache.loans.get_or_insert_with(Default::default).insert(loan,args.clone()).is_none()); }
-        }
+        assert!(reply[1..].iter().all(|id| *id==0));
         if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
             std::eprintln!("K enqueue {} {} {}", append as u8, rows.len(),
                 reply[1..].iter().filter(|v| **v!=0).count());
@@ -86,21 +76,19 @@ impl Port {
         answers
     }
 
-    fn materialize(&self, mode: u64, mut loan: impl FnMut(u64)->Vec<super::Value>) -> Vec<Command> {
+    fn materialize(&self, mode: u64) -> Vec<Command> {
         let reply = self.command_words(mode);
         let words = &reply[2..];
         let rows: Vec<_> = queue_view(words, 2).map(|row| {
             let name = queue_name(words, &row);
             let arity = row[3] as usize;
-            let id = row[4];
-            let args = if id==0 {
-                let wire = queue_bytes(words, row[5], row[6]);
-                let super::Value::List(items) = super::Value::from_bytes(&wire).unwrap() else {unreachable!()};
-                items.iter().cloned().collect()
-            } else {
-                assert_eq!(row[6],0);
-                loan(id)
-            };
+            assert_eq!(row[4],0);
+            let wire = queue_bytes(words, row[5], row[6]);
+            if std::env::var_os("CP_TRACE_NUMBERS").is_some() && wire.len()>65536 {
+                std::eprintln!("K wide queue {mode} {}",wire.len());
+            }
+            let super::Value::List(items) = runtime_view(&wire) else {unreachable!()};
+            let args=items.iter().cloned().collect::<Vec<_>>();
             assert_eq!(args.len(),arity);
             (name,args)
         }).collect();
@@ -109,7 +97,7 @@ impl Port {
     }
 
     pub(super) fn commands<'a>(&self, cache: &'a Commands) -> &'a [Command] {
-        cache.view.get_or_init(|| self.materialize(0,|id|cache.loans.as_ref().unwrap()[&id].clone()).into_boxed_slice())
+        cache.view.get_or_init(|| self.materialize(0).into_boxed_slice())
     }
 
     pub(super) fn drain(
@@ -130,7 +118,7 @@ impl Port {
         }
         if count==0 { return Vec::new(); }
         cache.view.take();
-        let rows = self.materialize(1,|id|cache.loans.as_mut().unwrap().remove(&id).unwrap());
+        let rows = self.materialize(1);
         assert_eq!(rows.len(),count);
         assert_eq!(self.call(122,&mut [0;10]),0);
         rows

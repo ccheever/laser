@@ -8,12 +8,23 @@ def module(pkg,name,s):
         out.write(f"\nmod ah_{name};\n")
 
 def prepare(pkg,oracle):
+    # Extract the original float closure verbatim for exceptional column tests.
+    source=(pkg/"src/transforms.rs").read_text()
+    start=source.index("    let values = |tr: &Transform|")
+    end=source.index("\n    };",start)+7
+    module(pkg,"stock_columns","use exact_scene::Transform;\npub fn values(tr:&Transform)->[f32;6]{\n"+
+           source[start:end]+"\n    values(tr)\n}\n")
     module(pkg,"answers",(oracle/"answers.rs").read_text()+"\n"+(oracle/"capture.rs").read_text())
     module(pkg,"loan",(oracle/"index_reference.rs").read_text()+(oracle/"adapter/loan.rs").read_text())
     # The benchmark pays the same owned return cost as the real adapter.
     adapter=(oracle/"adapter/vectors.rs").read_text().replace("crate::ah_k::","super::k::")
     (pkg/"src/ah_native").mkdir()
     (pkg/"src/ah_native/decoded.rs").write_text("use crate::vectors::{VectorTail,VectorTailRow,VectorPartOverride};\n"+adapter)
+    for name,prefix in [("video","use crate::video::{VideoTail,VideoTailRow};"),
+                        ("transforms","use crate::transforms::TransformTail;"),("symbols","")]:
+        adapter=(oracle/"adapter"/(name+".rs")).read_text().partition("#[cfg(all(exact_native, exact_hrefs))]")[0]
+        (pkg/"src/ah_native"/(name+".rs")).write_text(prefix+"\n"+adapter.replace("crate::ah_k::","super::k::"))
+    (pkg/"src/ah_native/wide.rs").write_bytes((oracle/"wide.rs").read_bytes())
     extra(pkg,oracle)
     for i,(name,ty,stem) in enumerate(MODULES,1):
         p=pkg/f"src/{name}.rs"
@@ -30,7 +41,7 @@ def prepare(pkg,oracle):
         s+=f"""
 {sig}
     let start=buf.len();
-    let (x,src)=crate::ah_loan::loan({i},whole,rev,snapshot,node_entries,{flags}{live});
+    let (x,src,_)=crate::ah_loan::loan({i},whole,rev,snapshot,node_entries,{flags}{live});
     orig_encode(buf,whole,rev,snapshot,node_entries,{args}{live});
     crate::ah_answers::capture({i},&x,&src,&buf[start..],{live});
 }}
@@ -50,6 +61,8 @@ pub fn encode_symbol(source:&str)->Option<String>{
     out
 }
 """)
+    import sys
+    if sys.argv[2:3]==["quick"]: return ["--lib","ah_generated"]
     return TARGETS
 
 def extra(pkg,oracle):
@@ -63,6 +76,8 @@ def extra(pkg,oracle):
             out.write("\n"+(oracle/"index_tests.rs").read_text())
 
 def trace_counts(work):
+    import sys
+    if sys.argv[2:3]==["quick"]: return {}
     p=work/"trace.txt"
     rows=p.read_text().splitlines()
     unique=sorted(set(rows))
@@ -96,11 +111,12 @@ def install(pkg,oracle):
         live=f"live_{name}s" if i==1 else f"live_{name}"
         sig=sig.replace("&mut BTreeSet<u32>","&mut crate::ah_loan::Live")
         p.write_text(prefix+sig+f"""
-    let (x,src)=crate::ah_loan::loan({i},whole,rev,snapshot,node_entries,{flags}{live});
-    crate::ah_loan::publish({i},&x,&src,buf,{live});
+    let (x,src,ids)=crate::ah_loan::loan({i},whole,rev,snapshot,node_entries,{flags}{live});
+    crate::ah_loan::publish({i},&x,&src,&ids,buf,{live});
 }}
 """+load(name))
     return {
+        "ah_media_window":("u32::MAX","exact_android","ah_window_prefix"),
         "ah_media_reserve":("0","video","video_node_admits"),
         "ah_live_index":("0","video","video_node_admits"),
         "ah_live_publish":("true","video","video_node_admits"),

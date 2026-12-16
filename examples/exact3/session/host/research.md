@@ -226,7 +226,7 @@ comparisons use the same clock values in Rust and K.
 SHA-256 checks before and after found no changed file in the crate.
 Only painted ran its generator on Linux x86-64. An additional check
 instrumented the entry of each function in a disposable unoptimized
-Wasm build with a fresh hit flag. The replay executed all 99
+Wasm build with a fresh hit flag. The replay executed all 103
 functions defined in the local implementation files. This establishes
 entry coverage only. The ordinary replay used the uninstrumented build.
 
@@ -246,18 +246,33 @@ The caller uses both helpers. Direct tests cover 2^32 minus two and
 The final lib.lsrk run supersedes two exploratory runs before extraction.
 The changed guards from those runs were also replayed on the helpers.
 
-[observed] Lean left 988 runtime checks on each target, one more than
+[observed] The earlier run left 988 runtime checks on each target, one more than
 the earlier run. The count and EOF helpers preserve checked additions.
 The caller passes the delimiter at or before the input end. Runtime
 checks remain enabled. The extra tests reached the exact u32 limit
 without constructing a multi-gigabyte fixture.
 
+## Third audit
+
+[observed] The optional 64-bit probe used a string of 2^32 ASCII bytes,
+then a four-byte scalar and a literal handle-shaped suffix. The output
+matched the entire payload and its surrounding bytes. The run recorded
+8,593,801,216 bytes of peak RSS in oracle/large.json.
+
+The overlay uses handles for timing stages and work keys and values,
+and for strings written to Stage and Stored. The K base_quote function
+escapes each piece. K still chooses JSON layout and field order.
+host_match accumulates a u64 offset across aligned windows, and
+host_position continues the byte column across windows. Packed container
+shapes, whole JSON parser inputs and unrelated host APIs still have u32
+limits. The public serde interfaces remain partial.
+
 ## Recorded measurements
 
-[observed] Lean approved 935 sites on native64 with
-986 residual and 935 on wasm32 with
-986 residual. The generated comparisons in the README use
+[observed] Lean approved 955 sites on native64 with
+998 residual and 955 on wasm32 with
+998 residual. The generated comparisons in the README use
 the same static library as the overlay. Baseline median paired time was
-671,917 ns in Rust and 19,591,500 ns in K. The separate single-sided
+755,958 ns in Rust and 17,058,500 ns in K. The separate single-sided
 processes peaked at 2,031,616 and 2,031,616 bytes of RSS
 respectively. These microbenchmarks use prepacked inputs on a shared host.

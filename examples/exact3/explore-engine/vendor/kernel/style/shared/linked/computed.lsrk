@@ -1,0 +1,94 @@
+// A loan is the two requested scalar fields, not a wire node ID.
+// Font size is finite and nonnegative. Use the unused infinity
+// encoding for negative zero, leaving the top bit for direction.
+@export_abi
+pub fn ks_style_node_ref_value(direction,fontSizeBits: u32) -> u32:
+	if direction>1: return SC_NONE
+	var magnitude=fontSizeBits
+	if fontSizeBits==0x80000000: magnitude=0x7f800000
+	else if fontSizeBits>=0x7f800000: return SC_NONE
+	return (direction<<31)|magnitude
+
+fn ks_ref_valid(value: u32) -> bool:
+	return (value&0x7fffffff)<=0x7f800000
+
+@export_abi
+pub fn ks_style_node_ref_computed_row(node,property: u32) -> u32:
+	if not ks_ref_valid(node): return SC_NONE
+	if property==42: return node>>31
+	if property!=64: return SC_NONE
+	let size=node&0x7fffffff
+	if size==0x7f800000: return 0x80000000
+	return size
+
+// Slots are one-based, just like ks_style_tree_find. Each mask uses
+// bit zero for Direction and bit one for FontSize. A platform start
+// is the first matching start in the caller's ordered provider list.
+@export_abi
+pub fn ks_style_node_ref_set(edit rows: Slice[u32],slot,own,written,starts,bare,local,platform,text: u32) -> bool:
+	if slot==0 or slot>rows.len/4: return false
+	if (own|written|starts|bare)>3: return false
+	if not ks_ref_valid(local) or not ks_ref_valid(platform) or not ks_ref_valid(text): return false
+	let at=4*(slot-1)
+	rows[at]=own|(written<<2)|(starts<<4)|(bare<<6)
+	rows[at+1]=local
+	rows[at+2]=platform
+	rows[at+3]=text
+	return true
+
+fn ks_ref_read(nodes: Slice[u64],rows: Slice[u32],count,origin,bit,property,documentMask,document: u32) -> u32:
+	facets fuel
+	for pass in 0..<2:
+		var slot=origin
+		var mode: u32=1
+		var shift: u32=4
+		if pass==1:
+			mode=4
+			shift=6
+		for step in 0..<count:
+			if slot==0 or slot>count: return SC_NONE
+			let i=4*(slot-1)
+			let flags=rows[i]
+			if flags>255: return SC_NONE
+			let parent=ks_tree_node(at: slot-1,nodes:).parent
+			var start: u32=0
+			if (flags&(bit<<shift))!=0: start=1
+			let op=ks_tree_cascade(mode:,own: (flags&bit)!=0,written: (flags&(bit<<2))!=0,inherited: true,parent: parent!=0,start:,document: (documentMask&bit)!=0)
+			if op==1: return ks_style_node_ref_computed_row(node: rows[i+1],property:)
+			if op==3: return ks_style_node_ref_computed_row(node: rows[i+2],property:)
+			if op==5: return ks_style_node_ref_computed_row(node: rows[i+3],property:)
+			if op==6: return ks_style_node_ref_computed_row(node: document,property:)
+			if op==7: return ks_style_node_ref_computed_row(node: rows[4*(origin-1)+1],property:)
+			if op==4:
+				slot=0
+				break
+			slot=parent
+		if slot!=0: return SC_NONE
+	return SC_NONE
+
+// Resolve both properties against the same graph version. Serving
+// the two fields from different ancestors is allowed.
+@export_abi
+pub fn ks_style_node_ref_lend(tree: KsTreeBatch,nodes: Slice[u64],rows: Slice[u32],slot,documentMask,document: u32) -> u32:
+	facets fuel
+	if tree.status!=0 or slot==0 or slot>tree.nodes: return SC_NONE
+	if tree.nodes>nodes.len/2 or tree.nodes>rows.len/4 or documentMask>3: return SC_NONE
+	if not ks_ref_valid(document): return SC_NONE
+	let dir=ks_ref_read(nodes:,rows:,count: tree.nodes,origin: slot,bit: 1,property: 42,documentMask:,document:)
+	if dir>1: return SC_NONE
+	let size=ks_ref_read(nodes:,rows:,count: tree.nodes,origin: slot,bit: 2,property: 64,documentMask:,document:)
+	return ks_style_node_ref_value(direction: dir,fontSizeBits: size)
+
+pub fn ks_style_node_ref_find(tree: KsTreeBatch,nodes,index: Slice[u64],rows: Slice[u32],id,documentMask,document: u32) -> u32:
+	facets fuel
+	let slot=ks_style_tree_find(tree:,index:,id:)
+	return ks_style_node_ref_lend(tree:,nodes:,rows:,slot:,documentMask:,document:)
+
+// Project only the strut font size in the existing 48-byte header.
+// The caller uses the return value as its layout direction.
+pub fn ks_style_node_ref_layout(node: u32,edit header: Slice[u8]) -> u32:
+	if header.len<48 or not ks_ref_valid(node): return SC_NONE
+	let bits=ks_style_node_ref_computed_row(node:,property: 64)
+	for i in 0..<4:
+		header[12+i]=as_u8(bits>>(8*i))
+	return ks_style_node_ref_computed_row(node:,property: 42)

@@ -1,0 +1,86 @@
+// An unquoted URL uses lowercase hexadecimal escapes with an explicit
+// terminator. Wire text instead preserves every byte inside the fragment.
+const KS_SVG_HEX: Slice[u8]=b"0123456789abcdef"
+
+fn ks_svg_url_text(id: Slice[u8],wire: bool,pos: u64,edit dst: Slice[u8]) -> u64:
+	var p=num_bytes(edit dst:,pos:,s: b"url(#")
+	if wire: p=num_bytes(edit dst:,pos: p,s: id)
+	else:
+		for i in 0..<id.len:
+			let c=as_u32(id[i])
+			if c<=32 or c==127:
+				p=num_byte(edit dst:,pos: p,c: 92)
+				if c>15: p=num_byte(edit dst:,pos: p,c: as_u32(KS_SVG_HEX[c>>4]))
+				p=num_byte(edit dst:,pos: p,c: as_u32(KS_SVG_HEX[c&15]))
+				p=num_byte(edit dst:,pos: p,c: 32)
+			else:
+				if c==40 or c==41 or c==34 or c==39 or c==92: p=num_byte(edit dst:,pos: p,c: 92)
+				p=num_byte(edit dst:,pos: p,c:)
+	return num_byte(edit dst:,pos: p,c: 41)
+
+fn ks_svg_filter_head(kind: u32,pos: u64,edit dst: Slice[u8]) -> u64:
+	if kind==2: return num_bytes(edit dst:,pos:,s: b"blur(")
+	if kind==3: return num_bytes(edit dst:,pos:,s: b"brightness(")
+	if kind==4: return num_bytes(edit dst:,pos:,s: b"contrast(")
+	if kind==5: return num_bytes(edit dst:,pos:,s: b"drop-shadow(")
+	if kind==6: return num_bytes(edit dst:,pos:,s: b"grayscale(")
+	if kind==7: return num_bytes(edit dst:,pos:,s: b"hue-rotate(")
+	if kind==8: return num_bytes(edit dst:,pos:,s: b"invert(")
+	if kind==9: return num_bytes(edit dst:,pos:,s: b"opacity(")
+	if kind==10: return num_bytes(edit dst:,pos:,s: b"saturate(")
+	return num_bytes(edit dst:,pos:,s: b"sepia(")
+
+// The final pair of words now selects a URL or the color service's
+// spelling in the requested mode. Refusal discards all scratch bytes.
+fn ks_svg_filter_text(rows: Slice[u32],text: Slice[u8],wire: bool,edit dst: Slice[u8]) -> u64:
+	if rows.len%6!=0: return 0
+	if rows.len==0: return num_bytes(edit dst:,pos: 0,s: b"none")
+	var p: u64=0
+	for i in 0..<(rows.len/6):
+		let j=i*6
+		let k=rows[j]
+		let a=rows[j+4]
+		let b=rows[j+5]
+		if k<1 or k>11 or a>b or b>text.len: return 0
+		let part=text.take(b).tail(a)
+		if not num_utf8(part): return 0
+		if i!=0: p=num_byte(edit dst:,pos: p,c: 32)
+		if k==1:
+			p=ks_svg_url_text(id: part,wire:,pos: p,edit dst:)
+			continue
+		p=ks_svg_filter_head(kind: k,pos: p,edit dst:)
+		p=ks_svg_decimal(x: f32_from_bits(rows[j+1]),p:,edit dst:)
+		if k==2 or k==5: p=num_bytes(edit dst:,pos: p,s: b"px")
+		if k==7: p=num_bytes(edit dst:,pos: p,s: b"deg")
+		if k==5:
+			for arg in 2..<4:
+				p=num_byte(edit dst:,pos: p,c: 32)
+				p=ks_svg_decimal(x: f32_from_bits(rows[j+arg]),p:,edit dst:)
+				p=num_bytes(edit dst:,pos: p,s: b"px")
+			if a!=b:
+				p=num_byte(edit dst:,pos: p,c: 32)
+				p=num_bytes(edit dst:,pos: p,s: part)
+		p=num_byte(edit dst:,pos: p,c: 41)
+	return p
+
+@export_abi
+fn ks_filter_list_css(rows: Slice[u32],text: Slice[u8],edit dst: Slice[u8]) -> u64:
+	return ks_svg_filter_text(rows:,text:,wire: false,edit dst:)
+
+@export_abi
+fn ks_filter_list_wire(rows: Slice[u32],text: Slice[u8],edit dst: Slice[u8]) -> u64:
+	return ks_svg_filter_text(rows:,text:,wire: true,edit dst:)
+
+@export_abi
+fn ks_filter_list_is_none(count: u64) -> bool:
+	return count==0
+
+// The Rust predicate is unconditional even for manually made values.
+@export_abi
+fn ks_filter_list_is_finite() -> bool:
+	return true
+
+@export_abi
+fn ks_filter_list_parse(s: Slice[u8],edit rows: Slice[u32]) -> u32:
+	facets fuel
+	return ks_svg_filter(s:,edit rows:)

@@ -47,6 +47,22 @@ def stage(crate):
         timing=(support/"timing_script.rs").read_text()
         boundary="mod timing {"+timing[:timing.index("#[test]")]+"} use timing::TimingScript;\n"+boundary
         present=(src.parent/"present.rs").read_text()
+        pacing=(src.parent/"pacing.rs").read_text()
+        state=pacing[pacing.index("const SECOND:"):pacing.index("const POLL_INTERVAL:")]
+        state+=pacing[pacing.index("#[derive(Clone, Copy, Debug)]"):pacing.index("impl UpdateSink {")]
+        start=pacing.index("    fn observe(&self, request:")
+        state+="impl UpdateSink {\n"+pacing[start:pacing.index("    /// Reports an asynchronous",start)]+"}\n"
+        body=body.replace("// PACING STATE",state)
+        start=pacing.index("                    let resume = state.rearm(now);",pacing.index("if let Some(update) = state.pending.take()"))
+        body=body.replace("// TAKE UPDATE",pacing[start:pacing.index("                    drop(state);",start)])
+        limits=(src.parent/"preflight/limits.rs").read_text()
+        body=body.replace("// FORMAT SNAPSHOTS",limits[limits.index("#[derive(Default)]"):limits.index("const VERTEX_FORMATS")])
+        body=body.replace("// SURFACE ROWS",present[present.index("struct Slot {"):present.index("#[derive(Clone, Copy)]\npub(super) struct Picture")])
+        body=body.replace("// SLOT ACQUIRE",present[present.index("    fn acquire("):present.index("    // The queue idle")])
+        body=body.replace("// REPLACE SURFACE",present[present.index("    fn replace("):present.index("    pub fn touched(")])
+        submit=present.index("            let (slot, _) = chain.pending.take()")
+        body=body.replace("// SUBMIT ACQUISITION",present[submit:present.index("            if batch.loss.is_some()",submit)].replace("self.serial","serial"))
+        body=body.replace("// PICTURE TYPES",present[present.rindex("#[derive",0,present.index("pub(super) struct Picture")):present.index("#[cfg",present.index("pub(super) struct Presentation"))])
         body=body.replace("// HANDOFF RECORDS",present[present.index("struct Slot {"):present.index("struct Swapchain {")])
         parts=present[present.index("let parts = (|| {"):present.index("        match parts {")]
         body=body.replace("// HANDOFF BODY",parts.replace("let parts =", "let parts:Result<_,ffi::Error> ="))

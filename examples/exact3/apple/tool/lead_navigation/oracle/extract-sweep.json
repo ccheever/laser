@@ -1,0 +1,353 @@
+{
+  "inputs": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "vectors": 21,
+    "seed": 1,
+    "limit": 40,
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "extract.lsrk": "0820760911529ed0dc4118a71e830483dfe2c0f866e7e7c26e53f8438795adfd",
+      "native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "once.py": "131da28d5f05e83f620087bf8109328aea40725de7dc7929beaaf562e9f47f21",
+      "order": "b303f830ef2d3f89393d098c836af04ab874f6492063297ea211292c1f7c616b",
+      "providers": "dcf84d2fdb684064b6481dfa6ab2c0ebeda61b297978f53c0fece9e63d5ddbbb",
+      "tests": "5bc25ce9a2603b41641c3220caea0900273c0d1e194f3b12f909d96f7afc4cf2",
+      "wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0"
+    },
+    "drivers": {
+      "navigation/oracle/helper_check.py": "fad551bea0e50f0e5808ef918b2ace760889623cdd94a4c85b53e2895ed29104",
+      "navigation/oracle/helpers.jsonl": "ddf26f1a76eb8754a2c37ca13cede0d04a3ad6f712d18aa6f28f82680bb9d1b4",
+      "navigation/oracle/stock.py": "e627ac8920b2f1f887c9e7e7e43b5afcf0277500f2e15020f70f591f9c2051a2",
+      "navigation/oracle/sweep.py": "e14cbf55f8763759e6fc660abb51e19c90f85e77f0e667e18ffc9faa4dc5b665",
+      "forms/oracle/replay.py": "56cbf9fcababcc9d1a7ec3f6faa1b1520c6bc9352296edecdd7018060a758529",
+      "oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+      "oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+      "oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14"
+    }
+  },
+  "rows": [
+    {
+      "file": "extract.lsrk",
+      "line": "5",
+      "class": "3",
+      "was": "0",
+      "became": "1",
+      "result": "refused",
+      "seconds": "1",
+      "source": "let lo=base_find(s: source, needle: left, start: 0)"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "lo<0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if lo<0: return at_devices_bad"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "lo<0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if lo<0: return at_devices_bad"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if lo<0: return at_devices_bad"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "6",
+      "class": "3",
+      "was": "0",
+      "became": "1",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if lo<0: return at_devices_bad"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "skip",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if skip: a+=left.len"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "8",
+      "class": "1",
+      "was": "skip",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if skip: a+=left.len"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "hi<0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if hi<0: return at_devices_bad"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "hi<0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if hi<0: return at_devices_bad"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "SURVIVED",
+      "seconds": "4",
+      "source": "if hi<0: return at_devices_bad"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "10",
+      "class": "3",
+      "was": "0",
+      "became": "1",
+      "result": "SURVIVED",
+      "seconds": "4",
+      "source": "if hi<0: return at_devices_bad"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "11",
+      "class": "3",
+      "was": "0",
+      "became": "1",
+      "result": "refused",
+      "seconds": "1",
+      "source": "let p=at_devices_put(edit d:, p: 0, s: prefix)"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_devices_arg(source): return at_devices_bad"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "not at_devices_arg(source)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_devices_arg(source): return at_devices_bad"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "not at_devices_arg(source)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_devices_arg(source): return at_devices_bad"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if mode==0:"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "mode==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if mode==0:"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "mode==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if mode==0:"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "19",
+      "class": "3",
+      "was": "0",
+      "became": "1",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if mode==0:"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return at_navigation_span(source:, left: b\"#if NAVIGATION || ALERTS\\n\", right: b\"\\n#endif\\nfinal class SessionView:\", prefix: b\"import UIKit\\n\\n\", suffix: b\"\\n\\x00\", skip: true, edit d:)"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "mode==1",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if mode==1:"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "mode==1",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if mode==1:"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if mode==1:"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "21",
+      "class": "3",
+      "was": "1",
+      "became": "0",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if mode==1:"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "21",
+      "class": "3",
+      "was": "1",
+      "became": "2",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if mode==1:"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "22",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return at_navigation_span(source:, left: b\"    func clearDepartingLayers() {\", right: b\"\\n  #else\\n    @inline(__always) func clearDepartingLayers()\", prefix: b\"import UIKit\\n\\nextension SessionView {\\n\", suffix: b\"\\n}\\n\\x00\", skip: false, edit d:)"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "mode==2",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if mode==2:"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "mode==2",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if mode==2:"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if mode==2:"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "23",
+      "class": "3",
+      "was": "2",
+      "became": "1",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if mode==2:"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "23",
+      "class": "3",
+      "was": "2",
+      "became": "3",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if mode==2:"
+    },
+    {
+      "file": "extract.lsrk",
+      "line": "24",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "return at_navigation_span(source:, left: b\"  final class SceneContent: UIView {\", right: b\"\\n#endif\", prefix: b\"import UIKit\\nfunc bindLinkDestination(_: SessionView, _: UIView) {}\\n\", suffix: b\"\\n\\x00\", skip: false, edit d:)"
+    }
+  ],
+  "refused": 30
+}

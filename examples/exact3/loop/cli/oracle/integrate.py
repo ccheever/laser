@@ -9,12 +9,23 @@ def install(dest,folder):
             shutil.copy(path,src/('kmeasure.rs' if path.name=='measure.rs' else path.name))
     # key_compatibility.rs hashes the shipping source as fixture data.
     # Leave those bytes intact but change the compiled module path.
+    # Consume the units group's existing transport unchanged. The module
+    # has access to the catalog's private fields, including the gate tag.
+    budget=src/'units/budget.rs'
+    wire=Path('../units/oracle/report_data.rs').read_text()
+    budget.write_text(budget.read_text()+'\n'+wire+"""
+impl Units {
+    pub(crate) fn cli_catalog(&self) -> (Vec<u64>, Vec<u8>, Vec<u8>) {
+        lo_report_catalog(self)
+    }
+}
+""")
     lib=src/'lib.rs'
     lib.write_text(lib.read_text().replace('pub mod measure;', '#[path="kmeasure.rs"]\npub mod measure;'))
     main=src/'main.rs'
     stock=main.read_text()
     main.write_text(Path('oracle/adapter/main.rs').read_text()+'\n'+stock[stock.index('#[derive(Default)]'):stock.index('fn main()')])
-    return dict(RUSTFLAGS='--cfg cli_checked -L native='+str(folder)+' -l static=cli')
+    return dict(RUSTFLAGS='-C overflow-checks=yes --cfg cli_checked -L native='+str(folder)+' -l static=cli')
 
 filters=['historical_dispatcher_priority_is_keyed_by_command_and_preparation',
     'prepare_command_classification','selection_cli_prices_and_renders_with_one_projection',
@@ -68,6 +79,6 @@ def suites(cargo,overlay,folder):
             print(name,len(found),'tests, failures',failed,flush=True)
     assert reports['stock']==reports['adapter']
     calls=collections.Counter(trace.read_text().splitlines())
-    assert {'step','rank','document','reading','measurement','selection','report'} <= set(calls), calls
+    assert {'step','rank','project','pending','reading','batch','selections'} <= set(calls), calls
     reports['binding_calls']=dict(sorted(calls.items()))
     return reports

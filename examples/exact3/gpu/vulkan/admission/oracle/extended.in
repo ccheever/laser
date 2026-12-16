@@ -371,3 +371,64 @@ fn descriptor_notifications(){
         }
     }
 }
+
+#[test]
+fn view_pages(){
+    for mode in [0,1]{
+        let rows=[ShaderBindingReflection{group:8,binding:1,visibility:Stages::Vertex,
+                      kind:BindingKind::Texture,min_binding_size:0},
+                  ShaderBindingReflection{group:9,binding:2,visibility:Stages::Fragment,
+                      kind:BindingKind::StorageRead,min_binding_size:u64::MAX},
+                  ShaderBindingReflection{group:1,binding:4,visibility:Stages::Compute,
+                      kind:BindingKind::Uniform,min_binding_size:16}];
+        for more in [0,1]{
+            for (at,count) in [(0,1),(0,3),(1,1),(1,2),(2,1),(3,0)]{
+                let mut q=vec![mode,1,1,3,at,at,1,0,0,more];
+                let mut expected=vec![];
+                for b in &rows[at as usize..(at+count) as usize]{
+                    q.extend([b.group as u64,b.binding as u64,b.visibility as u64,b.kind as u64,b.min_binding_size,0]);
+                    if mode==0{expected.extend([b.kind as u64,b.visibility as u64])}
+                    else{expected.extend([b.group as u64,b.binding as u64,b.min_binding_size])}
+                }
+                let mut out=q.clone();
+                out[4]+=count;
+                out[10..10+expected.len()].copy_from_slice(&expected);
+                compare!(gv_admission_reflected,q,out,if at+count==3 && more==0{2}else{1});
+            }
+        }
+    }
+    for (index,value,token) in [(1,0,0),(2,2,0),(5,0,0),(6,3,0),(7,32,32),(8,7,7),(15,19,19)]{
+        let mut q=[1,1,1,3,1,1,1,0,0,0,1,1,1,1,1,0];
+        q[index]=value;
+        let mut out=q;
+        out[8]=if token==0{u32::MAX as u64}else{token};
+        compare!(gv_admission_reflected,q,out,255);
+    }
+    for left in [0,1,2,4,8,u64::MAX-1]{
+        for right in [1,2,4]{
+            for flush in [0,1]{
+                let q=[left,right,flush];
+                let mut out=q;
+                let code=if left==0 || (left!=right && flush==0){2}
+                    else if let Some(n)=left.checked_add(right){out[1]=n;1}else{254};
+                compare!(gv_admission_runs,q,out,code);
+            }
+        }
+    }
+}
+
+#[test]
+fn address_limits(){
+    for max in [0,u32::MAX as u64,u64::MAX]{
+        for host in [0,3,4,u32::MAX as u64,u64::MAX]{
+            for width in [0,1,1<<30,u32::MAX]{
+                let fmt=Format::Rgba8Unorm;
+                let q=[fmt as u64,width as u64,1,max,0,host];
+                let mut out=q;
+                let actual=footprint(Size{width,height:1},fmt,max);
+                let code=match actual {Ok(n) if n as u64<=host=>{out[4]=n as u64;0},_=>1};
+                compare!(gv_admission_footprint,q,out,code);
+            }
+        }
+    }
+}

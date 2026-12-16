@@ -1,0 +1,35 @@
+// Initial binding requests. Rule replies are absent, regular or
+// ControlType. Field replies are absent, dynamic or host paint.
+// Only the paint arm tests for a literal before lowering. A failed
+// lower, evaluation or forms request stops before registration.
+pub fn cp_session_fieldboot_step(selection: u32, data, terminal, contextual, columns, input: bool, phase, reply: u32) -> u32:
+	facets no_gc
+	if phase>11 or reply>2: return 15
+	if phase==0:
+		if reply!=0: return 15
+		return 1
+	if phase<=3:
+		if reply==0:
+			if phase==1 and terminal: return 2
+			if phase!=3: return 3
+			return 0
+		if reply==2:
+			if contextual: return 5
+			if (selection&CP_LINKS_PROPERTY_WORDS)!=0 and columns and input: return 5
+		return 4
+	if phase<=5:
+		if reply==0: return 0
+		if reply==2: return 6
+		return 7
+	if reply>1: return 15
+	if phase==6:
+		if reply!=0: return 0
+		return 7
+	if phase==8 or phase==10:
+		if reply!=0: return 15
+		return phase+1
+	if reply!=0: return 13
+	if phase==7:
+		if data and (selection&CP_LINKS_PAGINATED)!=0: return 8
+		return 9
+	return phase+1

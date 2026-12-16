@@ -134,6 +134,12 @@ for(const [doc,refused,code,message] of JSON.parse(read('invalid.json'))){
         assert.equal(error(expected.length,need),expected.length,doc)
     }
 }
+// Calling the error projector on a valid row must not invent a panic.
+for(const refused of [null,'{}','false','null']){
+    const valid=(cap)=>invoke('schema_error',override('{}',refused),firstRow,slice(1,cap),slice(2,16384),slice(5,512),slice(6,512))
+    assert.equal(valid(1),-1)
+    assert.equal(valid(2),-2)
+}
 const deep = '['.repeat(127)+'0'+']'.repeat(127)
 for(const [source,alt] of [[deep,deep],['{"$defs":{"a":4,"input":null,"z":5}}',deep]]){
     const size=generate(source,alt)
@@ -314,6 +320,17 @@ assert.deepEqual(mem.subarray(start(9),start(9)+fileResult.length),fileResult)
         assert.equal(actual,size,name)
         assert.deepEqual(mem.subarray(start(9),start(9)+size),want,name)
         assert.equal(table(src,unix,size-1),-1,name)
+    }
+    // The pinned toml::de::Error::span() is absent only at depth 81.
+    for(const [depth,first,end] of [[79,0,1],[80,0,1],[81,0xffffffff,0xffffffff],[82,162,163]]){
+        const src=Buffer.from(Array(depth).fill('x').join('.')+'=1')
+        const size=invoke('build_table',loan(0,src),1,slice(2,65536),slice(5,131072),slice(8,4096),slice(9,4096))
+        assert(size>4)
+        assert.equal(mem.readUInt32LE(start(9)),1)
+        assert.equal(mem.readUInt32LE(start(8)+12),first)
+        assert.equal(mem.readUInt32LE(start(8)+16),end)
+        if(depth===81)assert.equal(mem.subarray(start(9)+4,start(9)+size).toString(),
+            'error: tables/operations.toml does not parse: recursion limit\n\n')
     }
     const bad=Buffer.from([97,61,34,255,34])
     const error=Buffer.from("error: tables/operations.toml does not parse: invalid UTF-8\n\n")

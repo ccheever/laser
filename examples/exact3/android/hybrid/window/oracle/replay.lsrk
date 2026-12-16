@@ -1,4 +1,36 @@
+fn ah_wn_boot_case(x,want: Slice[u8],edit st: Slice[u64]) -> bool:
+	facets fuel
+	var job: FixedArray[u64,8]=fixed_new()
+	for i in 0..<4: st[i]=scene_wide(b:x,i:24+8*i)
+	let kind=x.read_u32_le(0)
+	var op=ah_window_new_in_app(edit s:job.as_mut_slice(),id:42,generation:7,tag:kind,primary:x[8]!=0,rooted:x[16]!=0,x:st)
+	for i in 0..<want.len:
+		if op!=as_u32(want[i]&127): return false
+		let failed=as_i32(want[i]>>7)
+		op=ah_window_resume(edit s:job.as_mut_slice(),id:42,generation:7,ticket:as_u64(i)+1,op:,status:failed)
+	let last=want[want.len-1]
+	if last==12: return op==14 and job[6]==0
+	if job[6]!=as_u64(last&127): return false
+	if op==13:
+		op=ah_window_resume(edit s:job.as_mut_slice(),id:42,generation:7,ticket:as_u64(want.len)+1,op:,status:0)
+	return op==15 and job[7]==2
+
 fn ah_window_case(tag: u32,x,want: Slice[u8],edit st: Slice[u64],edit store: Slice[u8]) -> bool:
+	facets fuel
+	if tag==21: return ah_wn_boot_case(x:,want:,edit st:)
+	if tag==22:
+		let n=x.read_u32_le(2)
+		let used=ah_window_error(edit dst:store,stage:as_u32(x[0]),code:as_u32(x[1]),text:x.tail(6).take(n),fix:x.tail(6+n))
+		return used==as_u64(want.len) and store.eq_at(0,want)
+	if tag==20:
+		var op: u32=0
+		for i in 0..<want.len:
+			op=ah_window_from_bytes(op:,ok:x[0]!=0)
+			if op!=as_u32(want[i]): return false
+		return true
+	return ah_wn_placement_case(tag:,x:,want:,edit st:,edit store:)
+
+fn ah_wn_placement_case(tag: u32,x,want: Slice[u8],edit st: Slice[u64],edit store: Slice[u8]) -> bool:
 	facets fuel
 	if tag<=2:
 		var state: u32=0
@@ -153,3 +185,117 @@ pub fn test_ah_window_fold_edges() -> bool:
 	x[7]=0
 	if not ah_window_set_viewport_fold(x:x.as_slice(),edit dst:y.as_mut_slice()): return false
 	return y[3]==1 and y[12]==f32_to_bits(1.0) and y[16]==f32_to_bits(849.0)
+
+@export_abi
+pub fn test_ah_window_registration() -> bool:
+	if ah_window_from_bytes(op:2,ok:false)!=0: return false
+	if ah_window_from_bytes(op:3,ok:true)!=0: return false
+	return ah_window_from_bytes(op:4,ok:true)==0
+
+fn ah_wn_reply(edit s: Slice[u64],op: u32,status: i32) -> u32:
+	let ticket=s[2]
+	return ah_window_resume(edit s:,id:91,generation:2,ticket:,op:,status:)
+
+@export_abi
+pub fn test_ah_window_stale() -> bool:
+	var s: FixedArray[u64,8]=fixed_new()
+	var x: FixedArray[u64,4]=fixed_new()
+	var small: FixedArray[u64,7]=fixed_new()
+	var tiny: FixedArray[u64,1]=fixed_new()
+	if ah_window_resume(edit s:tiny.as_mut_slice(),id:91,generation:2,ticket:1,op:4,status:0)!=0: return false
+	if ah_window_progress(s:small.as_slice()).needed_bytes!=64: return false
+	if ah_window_new_in_app(edit s:small.as_mut_slice(),id:91,generation:2,tag:1,primary:true,rooted:false,x:x.as_slice())!=0: return false
+	if ah_window_new_in_app(edit s:s.as_mut_slice(),id:91,generation:2,tag:0,primary:true,rooted:false,x:x.as_slice())!=0: return false
+	if ah_window_new_in_app(edit s:s.as_mut_slice(),id:91,generation:2,tag:3,primary:true,rooted:false,x:x.as_slice().take(3))!=0: return false
+	if ah_window_new_in_app(edit s:s.as_mut_slice(),id:91,generation:2,tag:3,primary:true,rooted:false,x:x.as_slice())!=4: return false
+	if ah_window_new_in_app(edit s:s.as_mut_slice(),id:92,generation:3,tag:1,primary:true,rooted:false,x:x.as_slice())!=0: return false
+	if ah_window_resume(edit s:small.as_mut_slice(),id:0,generation:0,ticket:0,op:4,status:0)!=0: return false
+	if ah_window_resume(edit s:small.as_mut_slice(),id:91,generation:2,ticket:1,op:4,status:0)!=0: return false
+	if ah_window_resume(edit s:s.as_mut_slice(),id:92,generation:2,ticket:1,op:4,status:0)!=0: return false
+	if ah_window_resume(edit s:s.as_mut_slice(),id:91,generation:1,ticket:1,op:4,status:0)!=0: return false
+	if ah_window_resume(edit s:s.as_mut_slice(),id:91,generation:2,ticket:2,op:4,status:0)!=0: return false
+	if ah_wn_reply(edit s:s.as_mut_slice(),op:5,status:0)!=0: return false
+	if s[2]!=1 or s[3]!=4 or s[4]!=1 or s[5]!=11 or s[6]!=0 or s[7]!=0: return false
+	if ah_wn_reply(edit s:s.as_mut_slice(),op:4,status:0)!=5: return false
+	if ah_wn_reply(edit s:s.as_mut_slice(),op:5,status:1)!=13: return false
+	if ah_wn_reply(edit s:s.as_mut_slice(),op:13,status:5)!=15: return false
+	if ah_wn_reply(edit s:s.as_mut_slice(),op:15,status:0)!=0: return false
+	let p=ah_window_progress(s:s.as_slice())
+	return p.status==2 and p.done==3 and p.remaining==10 and p.needed_bytes==0 and s[6]==5
+
+@export_abi
+pub fn test_ah_window_cancel() -> bool:
+	facets fuel
+	var x: FixedArray[u64,4]=fixed_new()
+	x[1]=1
+	x[2]=8
+	x[3]=1
+	for step in 4..<14:
+		var s: FixedArray[u64,8]=fixed_new()
+		let kind=2+step%2
+		var op=ah_window_new_in_app(edit s:s.as_mut_slice(),id:91,generation:2,tag:kind,primary:true,rooted:false,x:x.as_slice())
+		if op!=4: return false
+		for i in 4..<13:
+			if (i==8 and kind==3) or (i==9 and kind==2): continue
+			if op!=i: return false
+			var status: i32=0
+			if step==i: status=5
+			else if i==7 or i==10: status=1
+			op=ah_wn_reply(edit s:s.as_mut_slice(),op:,status:)
+			if step==i: break
+		if step==13:
+			if op!=14 or ah_window_progress(s:s.as_slice()).status!=0: return false
+		else:
+			if step!=4:
+				if op!=13: return false
+				op=ah_wn_reply(edit s:s.as_mut_slice(),op:13,status:0)
+			if op!=15 or s[6]!=as_u64(step) or ah_window_progress(s:s.as_slice()).status!=5: return false
+	return true
+
+@export_abi
+pub fn test_ah_window_short_message() -> bool:
+	facets fuel
+	var d: FixedArray[u8,31]=fixed_new()
+	d[0]=99
+	if ah_window_error(edit dst:d.as_mut_slice(),stage:8,code:0,text:b"x:",fix:b"")!=0xffffffffffffffff: return false
+	if ah_window_error(edit dst:d.as_mut_slice(),stage:6,code:1,text:b"x:",fix:b"")!=0xffffffffffffffff: return false
+	if ah_window_error(edit dst:d.as_mut_slice(),stage:9,code:1,text:b"x:",fix:b"y")!=40: return false
+	if ah_window_error(edit dst:d.as_mut_slice(),stage:5,code:0,text:b"",fix:b"")!=53: return false
+	if ah_window_error(edit dst:d.as_mut_slice(),stage:4,code:0,text:b"ab",fix:b"")!=32 or d[0]!=99: return false
+	let used=ah_window_error(edit dst:d.as_mut_slice(),stage:4,code:0,text:b"x",fix:b"")
+	return used==31 and d.as_slice().eq_at(0,b"the session refused the plan: x")
+
+@export_abi
+pub fn test_ah_window_refusal_order() -> bool:
+	facets fuel
+	var s: FixedArray[u64,8]=fixed_new()
+	var x: FixedArray[u64,4]=fixed_new()
+	if ah_window_resume(edit s:s.as_mut_slice(),id:0,generation:0,ticket:0,op:0,status:0)!=0: return false
+	if ah_window_new_in_app(edit s:s.as_mut_slice(),id:91,generation:2,tag:1,primary:false,rooted:true,x:x.as_slice())!=4: return false
+	if ah_window_progress(s:s.as_slice()).status!=4: return false
+	if ah_wn_reply(edit s:s.as_mut_slice(),op:4,status:1)!=15: return false
+	if s[7]!=2 or s[6]!=4: return false
+	var d: FixedArray[u8,64]=fixed_new()
+	let n=ah_window_error(edit dst:d.as_mut_slice(),stage:5,code:0,text:b"",fix:b"")
+	if n!=53 or not d.as_slice().eq_at(0,b"failed to initialize Android Tier-2 JNI shaper bridge"): return false
+	let k=ah_window_error(edit dst:d.as_mut_slice(),stage:9,code:1,text:b"x:",fix:b"y")
+	return k==40 and d.as_slice().eq_at(0,b"the window refused to open x:: Table (y)")
+
+@export_abi
+pub fn test_ah_window_zero_keyboard() -> bool:
+	var x: FixedArray[u32,10]=fixed_new()
+	var y: FixedArray[u32,9]=fixed_new()
+	x[0]=f32_to_bits(10.0)
+	x[1]=x[0]
+	x[5]=0x80000000
+	x[9]=2
+	for policy in 0..<4:
+		x[8]=policy
+		let action=ah_window_resize_window(x:x.as_slice(),edit dst:y.as_mut_slice())
+		if policy==0:
+			if action!=1 or y[5]!=0 or y[7]!=0: return false
+		else:
+			if action!=2 or y[5]!=0x80000000: return false
+			if policy==1 and y[7]!=0: return false
+			if policy>=2 and y[7]!=0x80000000: return false
+	return true

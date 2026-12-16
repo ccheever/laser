@@ -58,7 +58,17 @@ pub fn cl_svg_content_error(tag: Slice[u8], inside, present: bool, parent: Slice
 
 const CL_GRAPHICS_SHARED: Slice[u8]=b"fill stroke stroke-width stroke-linecap stroke-linejoin stroke-miterlimit stroke-dasharray stroke-dashoffset fill-opacity stroke-opacity fill-rule opacity color transform transform-origin transform-box translate rotate scale visibility display paint-order clip-path clip-rule mask filter flood-color flood-opacity lighting-color color-interpolation-filters mix-blend-mode isolation font-size font-weight font-style font-family letter-spacing text-anchor dominant-baseline pointer-events marker marker-start marker-mid marker-end animation -exact-animation-trigger transition testId id"
 
-fn cl_graphics_other(tag, name: Slice[u8], handler: bool) -> u32:
+// Rust asks tags::attr_valued. A value's top node decides a resize
+// handler, so the caller projects that node with the tags kind codes.
+fn cl_graphics_handler(name, literal: Slice[u8], kind: u32) -> bool:
+  facets no_gc, fuel
+  var node: FixedArray[u32,3]=fixed_new()
+  node[0]=kind
+  if kind==1: node[2]=literal.len
+  let target=cl_tags_attr_valued(name:,text: literal,nodes: node.as_slice())
+  return target!=CL_NONE and cl_tags_kind(target)==3
+
+fn cl_graphics_other(tag, name, literal: Slice[u8], kind: u32) -> u32:
   facets no_gc, fuel
   if cl_graphics_has(s: name,words: CL_GRAPHICS_SHARED): return 0
   let target=cl_tags_attr(name)
@@ -71,7 +81,7 @@ fn cl_graphics_other(tag, name: Slice[u8], handler: bool) -> u32:
   if cl_graphics_eq(s: name,t: b"href") and cl_graphics_has(s: tag,words: b"use linearGradient radialGradient pattern"): return 0
   if cl_graphics_eq(s: tag,t: b"svg") and cl_graphics_has(s: name,words: b"overflow overflow-x overflow-y"): return 0
   if cl_graphics_fe(tag) and (cl_svg_is_length_prop(name) or cl_graphics_eq(s: name,t: b"type")): return 0
-  if handler: return 2
+  if cl_graphics_handler(name:,literal:,kind:): return 2
   return 3
 
 fn cl_graphics_reason(tag, name, owners: Slice[u8], reason: u32, edit dst: Slice[u8]) -> u32:
@@ -103,9 +113,10 @@ fn cl_graphics_status(kind, n: u32) -> u64:
 // One row at a time so the caller can discharge length and animation
 // requests before a later placement refusal.
 @export_abi
-pub fn cl_svg(tag: Slice[u8], inside: bool, name, literal: Slice[u8], handler: bool, edit dst: Slice[u8]) -> u64:
+pub fn cl_svg(tag: Slice[u8], inside: bool, name, literal: Slice[u8], kind: u32, edit dst: Slice[u8]) -> u64:
   facets no_gc, fuel
   if not cl_text(tag) or not cl_text(name) or not cl_text(literal): return 0xffffffffffffffff
+  if kind!=1 and (literal.len!=0 or (kind>3 and kind!=6)): return 0xffffffffffffffff
   if cl_native_leftover(tag:,name:): return cl_graphics_status(kind: 4,n: 0)
   let element=cl_svg_is_element(tag) or (inside and cl_graphics_has(s: tag,words: b"svg text"))
   if element and cl_graphics_has(s: tag,words: b"text tspan") and cl_graphics_eq(s: name,t: b"rotate"):
@@ -125,7 +136,7 @@ pub fn cl_svg(tag: Slice[u8], inside: bool, name, literal: Slice[u8], handler: b
     if not cl_graphics_has(s: tag,words: owners):
       return cl_graphics_status(kind: 2,n: cl_graphics_reason(tag:,name:,owners:,reason: 4,edit dst:))
   else if element:
-    let reason=cl_graphics_other(tag:,name:,handler:)
+    let reason=cl_graphics_other(tag:,name:,literal:,kind:)
     if reason!=0: return cl_graphics_status(kind: 1,n: cl_graphics_reason(tag:,name:,owners:,reason:,edit dst:))
   if element:
     if cl_graphics_eq(s: name,t: b"textX"): return cl_graphics_status(kind: 5,n: cl_put(edit dst:,pos: 0,part: b"x"))

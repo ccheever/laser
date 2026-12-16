@@ -1,0 +1,126 @@
+// The caller lends registry and role text for the selected mode. A missing
+// wide or profiled entry has no bytes. Return the required length, including
+// on short output. Discard scratch on refusal (all bits set).
+fn ks_grad_hex(color: u32,pos: u64,edit dst: Slice[u8]) -> u64:
+	let digits=b"0123456789abcdef"
+	var p=num_byte(edit dst:,pos:,c: 35)
+	for i in 0..<8:
+		let nibble=(color>>(28-i*4))&15
+		p=num_byte(edit dst:,pos: p,c: as_u32(digits[nibble]))
+	return p
+
+fn ks_grad_lane(raw: u32) -> f64:
+	if raw>=32768: return (u32_to_f64(raw)-65536.0)/2048.0
+	return u32_to_f64(raw)/2048.0
+
+@export_abi
+fn ks_gradient_color_text(tag: u32,bits: u64,reference: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if not ks_color_valid(KsPackedColor(tag:,bits:)): return 0xffffffffffffffff
+	if tag==0: return ks_grad_hex(color: as_u32(bits),pos: 0,edit dst:)
+	if tag==1:
+		var p=num_bytes(edit dst:,pos: 0,s: b"light-dark(")
+		p=ks_grad_hex(color: as_u32(bits),pos: p,edit dst:)
+		p=num_bytes(edit dst:,pos: p,s: b", ")
+		p=ks_grad_hex(color: as_u32(bits>>32),pos: p,edit dst:)
+		return num_byte(edit dst:,pos: p,c: 41)
+	if tag==5:
+		var p=num_bytes(edit dst:,pos: 0,s: b"color(srgb-linear")
+		for i in 0..<3:
+			let x=ks_grad_lane(as_u32(bits>>(i*16))&65535)
+			p=num_byte(edit dst:,pos: p,c: 32)
+			p=num_float(edit dst:,pos: p,bits: f64_to_bits(x),mode: 5,frac: 0)
+		let alpha=u32_to_f64(as_u32(bits>>48))/255.0
+		if alpha<1.0:
+			p=num_bytes(edit dst:,pos: p,s: b" / ")
+			p=num_float(edit dst:,pos: p,bits: f64_to_bits(alpha),mode: 5,frac: 0)
+		return num_byte(edit dst:,pos: p,c: 41)
+	if not num_utf8(reference): return 0xffffffffffffffff
+	if reference.len==0 and (tag==4 or tag==6): return num_bytes(edit dst:,pos: 0,s: b"transparent")
+	return num_bytes(edit dst:,pos: 0,s: reference)
+
+fn ks_grad_size(bits: u32,percent: bool,pos: u64,edit dst: Slice[u8]) -> u64:
+	let blank=num_byte(edit dst:,pos:,c: 32)
+	let p=num_float(edit dst:,pos: blank,bits: as_u64(bits),mode: 1,frac: 0)
+	if percent: return num_byte(edit dst:,pos: p,c: 37)
+	return num_bytes(edit dst:,pos: p,s: b"px")
+
+fn ks_grad_radial_text(v: Slice[u32],pos: u64,edit dst: Slice[u8]) -> u64:
+	var p=num_bytes(edit dst:,pos:,s: b"radial-gradient(")
+	let circle=(v[4]&16)!=0
+	if circle: p=num_bytes(edit dst:,pos: p,s: b"circle")
+	else: p=num_bytes(edit dst:,pos: p,s: b"ellipse")
+	if v[5]==0: return num_bytes(edit dst:,pos: p,s: b" closest-side")
+	if v[5]==1: return num_bytes(edit dst:,pos: p,s: b" closest-corner")
+	if v[5]==2: return num_bytes(edit dst:,pos: p,s: b" farthest-side")
+	if v[5]==3: return num_bytes(edit dst:,pos: p,s: b" farthest-corner")
+	p=ks_grad_size(bits: v[6],percent: (v[4]&4)!=0,pos: p,edit dst:)
+	if circle: return p
+	return ks_grad_size(bits: v[7],percent: (v[4]&8)!=0,pos: p,edit dst:)
+
+fn ks_grad_shape_text(v: Slice[u32],pos: u64,edit dst: Slice[u8]) -> u64:
+	var p=pos
+	if v[9]!=0: p=num_bytes(edit dst:,pos: p,s: b"repeating-")
+	if v[0]==1:
+		p=num_bytes(edit dst:,pos: p,s: b"linear-gradient(to ")
+		if (v[1]&2)!=0: p=num_bytes(edit dst:,pos: p,s: b"bottom")
+		else: p=num_bytes(edit dst:,pos: p,s: b"top")
+		if (v[1]&1)!=0: return num_bytes(edit dst:,pos: p,s: b" right")
+		return num_bytes(edit dst:,pos: p,s: b" left")
+	if v[0]==3:
+		p=ks_grad_radial_text(v:,pos: p,edit dst:)
+	else:
+		if v[0]==0: p=num_bytes(edit dst:,pos: p,s: b"linear-gradient(")
+		else: p=num_bytes(edit dst:,pos: p,s: b"conic-gradient(from ")
+		p=num_float(edit dst:,pos: p,bits: as_u64(v[1]),mode: 1,frac: 0)
+		p=num_bytes(edit dst:,pos: p,s: b"deg")
+		if v[0]==0: return p
+	p=num_bytes(edit dst:,pos: p,s: b" at")
+	p=ks_grad_size(bits: v[2],percent: (v[4]&1)!=0,pos: p,edit dst:)
+	return ks_grad_size(bits: v[3],percent: (v[4]&2)!=0,pos: p,edit dst:)
+
+// Method codes use one plus the Rust MixSpace ordinal and the hue byte.
+fn ks_grad_method(code: u32) -> ColorInterpolation:
+	return ColorInterpolation(space: color_mix_tag((code&255)-%1),hue: code>>8)
+
+fn ks_grad_begin(v: Slice[u32],pos: u64,edit dst: Slice[u8]) -> u64:
+	if v[0]>3 or v[9]>1 or (v[0]==3 and v[5]>4): return 0xffffffffffffffff
+	let p=ks_grad_shape_text(v:,pos:,edit dst:)
+	if v[8]==0: return p
+	var buf: FixedArray[u8,48]=fixed_new()
+	let n=color_interpolation_css(how: ks_grad_method(v[8]),edit output: buf.as_mut_slice())
+	if n==0: return 0xffffffffffffffff
+	let blank=num_byte(edit dst:,pos: p,c: 32)
+	return num_bytes(edit dst:,pos: blank,s: buf.as_slice().take(n))
+
+// Each eleven-word layer ends in a stop count. Stop colors form a
+// concatenation with one byte length per stop, in the requested mode.
+@export_abi
+fn ks_gradient_text(headers: Slice[u32],points: Slice[u64],lengths: Slice[u32],colors: Slice[u8],edit dst: Slice[u8]) -> u64:
+	let bad: u64=0xffffffffffffffff
+	if headers.len%11!=0 or lengths.len!=points.len: return bad
+	if not num_utf8(colors): return bad
+	var p: u64=0
+	var j: u32=0
+	var start: u32=0
+	for i in 0..<(headers.len/11):
+		let v=headers.tail(i*11)
+		if i!=0: p=num_bytes(edit dst:,pos: p,s: b", ")
+		p=ks_grad_begin(v:,pos: p,edit dst:)
+		if p==bad or v[10]>points.len-j: return bad
+		for k in 0..<v[10]:
+			let n=lengths[j]
+			if n>colors.len-start: return bad
+			let text=colors.tail(start).take(n)
+			if not num_utf8(text): return bad
+			p=num_bytes(edit dst:,pos: p,s: b", ")
+			p=num_bytes(edit dst:,pos: p,s: text)
+			let point=points[j]
+			let unitTag=as_u32(point>>32)
+			if unitTag>2: return bad
+			if unitTag!=2: p=ks_grad_size(bits: as_u32(point),percent: unitTag==0,pos: p,edit dst:)
+			start+=n
+			j+=1
+		p=num_byte(edit dst:,pos: p,c: 41)
+	if j!=points.len or start!=colors.len: return bad
+	if headers.len==0: return num_bytes(edit dst:,pos: 0,s: b"none")
+	return p

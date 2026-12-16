@@ -1,0 +1,86 @@
+from "shared.lsrk" import GvMinimum
+from "validation_view.lsrk" import GvViewCursor, GvDescriptorView, GvReflectedBinding, gv_view_open, gv_view_read
+from "objects.lsrk" import GvObjectEntry
+
+// Keep the prefix belonging to earlier pipelines immutable. Insert into
+// the current suffix in (group,binding) order, retaining the largest size.
+fn gv_objects_merge_minimum(edit sizes: Arena[GvMinimum], start: u32, b: GvReflectedBinding) -> bool:
+	facets fuel
+	requires start<=sizes.len
+	if b.min_bytes==0: return true
+	var lo=start
+	var hi=sizes.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let old=sizes.at(mid)
+		if old.group<b.group or (old.group==b.group and old.binding<b.binding):
+			lo=mid+1
+		else:
+			hi=mid
+	let item=GvMinimum(group: b.group, binding: b.binding, bytes: b.min_bytes)
+	if lo<sizes.len:
+		let old=sizes.at(lo)
+		if old.group==b.group and old.binding==b.binding:
+			if item.bytes>old.bytes: sizes[lo]=item
+			return true
+	let last=sizes.len
+	if not sizes.push(item): return false
+	for j in lo..<last:
+		let at=last-(j-lo)
+		sizes[at]=sizes.at(at-1)
+	sizes[lo]=item
+	return true
+
+// The caller retains the descriptor and size arenas until this generation
+// retires. A failed read or allocation publishes neither span nor index.
+fn gv_objects_minimum_span(edit sizes: Arena[GvMinimum], edit descriptors: Arena[GvDescriptorView], edit object: GvObjectEntry, reflected: Arena[GvReflectedBinding], generation, start, count: u32) -> u32:
+	facets fuel
+	if object.generation!=generation: return 4
+	var cursor=gv_view_open(generation:, start:, count:, capacity: reflected.len, invalid: 4)
+	if cursor.error!=0: return cursor.error
+	let base=sizes.len
+	var status: u32=0
+	for i in start..<cursor.end:
+		let b=reflected.at(i)
+		status=gv_view_read(edit cursor:, generation:, index: i, error: b.error, invalid: 4)
+		if status!=0: break
+		if not gv_objects_merge_minimum(edit sizes:, start: base, b:):
+			status=3
+			break
+	if status==0:
+		let view=GvDescriptorView(generation:, bindings: 0, binding_count: 0, mips: 0, mip_count: 0, minimums: base, minimum_count: sizes.len-base, error: 0)
+		let slot=descriptors.len
+		if descriptors.push(view):
+			object.payload=slot
+			return 0
+		status=3
+	let added=sizes.len-base
+	for i in 0..<added: sizes.pop()
+	return status
+
+// A standalone pipeline loan starts at generation zero. The first word
+// counts triples. Return the occupied prefix and leave unused words intact.
+@export_abi
+pub fn gv_objects_minimums(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len==0 or q[0]>as_u64((q.len-1)/3): return 3
+	var reflected: Arena[GvReflectedBinding]=arena_new(0)
+	var descriptors: Arena[GvDescriptorView]=arena_new(0)
+	var sizes: Arena[GvMinimum]=arena_new(0)
+	for i in 0..<as_u32(q[0]):
+		let at=1+3*i
+		if q[at]>4294967295 or q[at+1]>4294967295: return 2
+		let b=GvReflectedBinding(group: as_u32(q[at]), binding: as_u32(q[at+1]), visibility: 0, kind: 0, min_bytes: q[at+2], error: 0)
+		if not reflected.push(b): return 3
+	var object=GvObjectEntry(namespace: 8, id: 0, generation: 0, native: 0, payload: 0, retained: 0, staged: 1)
+	let status=gv_objects_minimum_span(edit sizes:, edit descriptors:, edit object:, reflected:, generation: 0, start: 0, count: reflected.len)
+	if status!=0: return status
+	let view=descriptors.at(object.payload)
+	q[0]=as_u64(view.minimum_count)
+	for i in 0..<view.minimum_count:
+		let row=sizes.at(view.minimums+i)
+		let at=1+3*i
+		q[at]=as_u64(row.group)
+		q[at+1]=as_u64(row.binding)
+		q[at+2]=row.bytes
+	return 0

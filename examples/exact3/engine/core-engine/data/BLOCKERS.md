@@ -53,32 +53,15 @@ image operations, typed writes and the contiguous Turn values. The
 clock suffix is local to one drive. Other writers and global forgetting
 need the engine's retained log. The lead requests are in NOTES.md.
 
-## Full engine graph
+## Subscription storage
 
-At 03cc742837 the unmodified lead assembler fails before checking the
-combined file. types.lsrk:284 declares a record and snapshot/mount.lsrk:9
-declares an owner under the same name.
-
-```
-ValueError: CeProjection declared in types.lsrk and snapshot/mount.lsrk
-```
-
-The independent lead assembly for data and its declared dependencies
-includes the shared files and passes laser check. The group runner
-renames only the private snapshot owner in a scratch copy when both
-declarations exist. The complete graph remains required. Neither
-conflicting source belongs to this group.
-
-## Subscription memory debt
-
-The audited dense layout at resource index 3,000,000 required 6,000,002
-u64 words, or 48,000,016 bytes, while Rust held 11 map entries. It also
-narrowed usize before checking the lease. The adapter now lends pages of
-64 triples, measured at 1,536 bytes of live page data for the same 11
-entries in oracle/sparse.rs. That excludes Vec spare capacity. Retained
-debt is the unused tail of the last page, capacity kept after clear and
-linear lookup over published resources. A sparse high index no longer
-expands storage by its magnitude.
+A resource with index 3,000,000 formerly expanded a dense table to
+48,000,016 bytes for eleven entries. The intermediate scan needed 1,536
+bytes and visited every preceding page. The indexed version needs two
+536-byte pages for those entries. This counts initialized pages only.
+A scattered workload can use an entire page for one resource. Vec
+retains capacity after clear and may reserve ahead of a refused commit.
+The number of routing steps is bounded by the 59 group bits.
 
 ## Native development configuration
 
@@ -114,10 +97,11 @@ helper gave LSR0105 (expected SlabView[CeConditional], found
 Slice[CeConditional]). Passing the exclusive loan through the helper
 works. A read-only reborrow would better express its use.
 
-The shared conditional routines accept Arena[CeConditional]. The ABI
-takes a row slice. To retain state across calls, K materializes the
-live prefix in a local arena and copies it back on success. A slice
-implementation from the lead would avoid this linear transfer.
+The lead added ce_conditional_bind and ce_conditional_consume in
+shared/loans.lsrk. K now edits the live row slice in place. This removes
+the previous temporary arena and its allocation refusal. Inserting in
+the middle still moves the sorted suffix. The earlier CeProjection
+collision was also resolved upstream by naming the owner CeSnapshotMount.
 
 ## Range of the storage loans
 
@@ -137,4 +121,9 @@ the previous file moved to conditional_map.lsrk and the shared map.
 The client no longer compiles those bodies. Restoring just the previous
 kept.lsrk in scratch with compiler 3214567e produced 46 approvals out of
 95 again. The decrease reflects the smaller input. The main library
-includes the new map and grew from 220 to 275 and then 300 approvals per target.
+includes the new map and has 315 approvals per target.
+The production header_batch build reports 44 approved and 31 residual
+on each target with the current support suffix. The lead note gives 54
+and 50. With only the kept.lsrk suffix restored from e8c2287344 in
+scratch, both native64 and wasm32 reproduced 54 of 104. The difference
+matches the smaller input also observed in the client.

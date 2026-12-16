@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 set -eu
 cd "$(dirname "$0")"
-if [[ -z "${RUST_TREE:-}" && -n "${LANE_ROOT:-}" ]]; then
-    export RUST_TREE="$LANE_ROOT/rust"
-fi
+# Trees and tools come from the environment (~/k-port/env.sh): the pinned
+# Exact3 source is EXACT3_BASE unless RUST_TREE names another copy of it.
+export RUST_TREE="${RUST_TREE:-${EXACT3_BASE:?source ~/k-port/env.sh or set RUST_TREE}}"
+: "${LASER:?source ~/k-port/env.sh}" "${LASER_PIN:?source ~/k-port/env.sh}" "${EXACT3_PIN:?source ~/k-port/env.sh}"
+export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-${TMPDIR:-/tmp}/web-records-check/target}"
 export PYTHONDONTWRITEBYTECODE=1
 export CARGO_PROFILE_DEV_DEBUG=0
 export TMPDIR="$(dirname "$CARGO_TARGET_DIR")/records-check"

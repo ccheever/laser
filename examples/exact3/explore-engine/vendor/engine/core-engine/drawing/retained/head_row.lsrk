@@ -1,8 +1,0 @@
-// Fields retained between an inner publication and later drawing-only ones.
-pub record CeDrawHead:
-	session: u64
-	revision: u64
-	base: u64
-	schema: u32
-	generation: u32
-	roots: u32

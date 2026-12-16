@@ -47,10 +47,7 @@ pub(crate) fn steps(line: &str) -> Option<Vec<Step>> {
 }
 
 #[derive(Default)]
-pub(crate) struct Targets {
-    text: Vec<u8>,
-    rows: Vec<u64>,
-}
+pub(crate) struct Targets(Vec<u8>);
 
 impl Targets {
     pub(crate) fn new<'a>(packages: impl IntoIterator<Item = (&'a str, &'a [crate::units::Target])>) -> Self {
@@ -59,50 +56,51 @@ impl Targets {
         targets
     }
 
-    fn row(&mut self, fields: [&str; 5]) {
-        for field in fields {
-            self.rows.push((self.text.len() as u64) << 32 | field.len() as u64);
-            self.text.extend_from_slice(field.as_bytes());
-        }
+    fn word(&mut self, s:&str) {
+        self.0.extend_from_slice(&u32::try_from(s.len()).unwrap().to_le_bytes());
+        self.0.extend_from_slice(s.as_bytes());
     }
 
     pub(crate) fn add<'a>(&mut self, manifest: &str,
                           packages: impl IntoIterator<Item = (&'a str, &'a [crate::units::Target])>) {
         for (directory, package) in packages {
-            self.row([manifest, directory, "", "", ""]);
+            self.word(manifest);
+            self.word(directory);
+            self.0.extend_from_slice(&u32::try_from(package.len()).unwrap().to_le_bytes());
             for target in package {
-                self.row([manifest, directory, &target.src_path, &target.name,
-                    target.kind.first().map_or("", String::as_str)]);
+                self.word(&target.src_path);
+                self.word(&target.name);
+                self.0.push(u8::from(target.test));
+                self.0.extend_from_slice(&u32::try_from(target.kind.len()).unwrap().to_le_bytes());
+                for k in &target.kind {self.word(k)}
             }
-        }
-    }
-
-    fn verdict(&self, line: &str, log: &str, blocking: bool) -> u32 {
-        let mut n = line.len().max(16);
-        loop {
-            let result = lo_artifacts_evidence(line.as_bytes(), log.as_bytes(), blocking,
-                &self.text, &self.rows, &mut vec![0;n], &mut vec![0;n]).unwrap();
-            if result == 4 {
-                n = grow(n);
-                continue;
-            }
-            assert!(result < 4);
-            return result;
         }
     }
 }
 
 pub(crate) fn needs_test_evidence(text: &str) -> bool {
-    Targets::default().verdict(text, "", true) & 1 != 0
+    let mut n=text.len().max(16);
+    loop {
+        let result=lo_artifacts_evidence(text.as_bytes(),&[],true,&[],&[],&mut vec![0;n],&mut vec![0;n]).unwrap();
+        if result==4 { n=grow(n); continue }
+        assert!(result<4);
+        return result&1!=0
+    }
 }
 
 pub(crate) fn refuse_empty_tests(text: &str, output: &mut Output, blocking: bool, targets: &Targets) {
-    if output.success && targets.verdict(text, &output.log, blocking) & 2 == 0 {
-        let mut msg = vec![0; lo_artifacts_refusal(&mut []).unwrap() as usize];
-        lo_artifacts_refusal(&mut msg).unwrap();
-        output.success = false;
-        output.code = Some(1);
-        output.log.push_str(std::str::from_utf8(&msg).unwrap());
+    let mut row=super::artifact_output(output,0);
+    let mut n=text.len().max(32);
+    loop {
+        let mut suffix=[0;256];
+        let used=lo_artifacts_publish(text.as_bytes(),output.log.as_bytes(),&targets.0,blocking,
+            &mut row,&mut suffix,&mut vec![0;n],&mut vec![0;n],&mut vec![0;targets.0.len()/2]).unwrap();
+        if used==4 { n=grow(n); continue }
+        assert_ne!(used,5);
+        output.success=row[0]!=0;
+        if used!=0 {output.code=Some(row[2] as i32)}
+        output.log.push_str(std::str::from_utf8(&suffix[..used as usize]).unwrap());
+        return;
     }
 }
 

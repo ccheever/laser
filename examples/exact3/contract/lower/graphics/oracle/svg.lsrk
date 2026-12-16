@@ -1,4 +1,4 @@
-fn cl_graphics_svg_case(op: u32, tag, name, text: Slice[u8], inside, present, handler: bool, expected: u32, message: Slice[u8]) -> bool:
+fn cl_graphics_svg_case(op: u32, tag, name, text: Slice[u8], inside, present: bool, kind, expected: u32, message: Slice[u8]) -> bool:
   facets no_gc, fuel
   var buf: FixedArray[u8,1024]=fixed_new()
   var n: u32=0
@@ -7,7 +7,7 @@ fn cl_graphics_svg_case(op: u32, tag, name, text: Slice[u8], inside, present, ha
   else if op==1:
     n=cl_svg_length_text(name:,text:,edit dst: buf.as_mut_slice())
   else:
-    let v=cl_svg(tag:,inside:,name:,literal: text,handler:,edit dst: buf.as_mut_slice())
+    let v=cl_svg(tag:,inside:,name:,literal: text,kind:,edit dst: buf.as_mut_slice())
     n=as_u32(v)
     if as_u32(v>>32)!=expected: return false
   return n==message.len and buf.as_slice().eq_at(0,message)

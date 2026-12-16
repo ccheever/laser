@@ -10,17 +10,13 @@ fn check_svg_attrs_with(
         } else {
             &[]
         };
-        let handler = matches!(
-            tags::attr_valued(&a.name, &a.value),
-            Some(tags::AttrTarget::Handler(_))
-        );
         let mut buf = vec![0; tag.len() + a.name.len() + 640];
         let answer = cl_ffi::cl_svg(
             tag.as_bytes(),
             in_svg,
             a.name.as_bytes(),
             value,
-            handler,
+            value_kind(&a.value),
             &mut buf,
         )
         .unwrap();
@@ -102,6 +98,17 @@ fn project(attrs: &[Attr]) -> (String, Vec<u32>, Vec<u64>) {
     }
     (text, words, numbers)
 }
+/// The tags projection of a value's top node: none, string, identifier,
+/// call, or opaque. K reads the string bytes passed beside it.
+fn value_kind(e: &Expr) -> u32 {
+    match e {
+        Expr::None(_) => 0,
+        Expr::Str(..) => 1,
+        Expr::Ident(..) => 2,
+        Expr::Call(..) => 3,
+        _ => 6,
+    }
+}
 pub(crate) fn check_authored_names(
     tag: &str,
     in_svg: bool,
@@ -147,7 +154,7 @@ pub(crate) fn coerce_lengths(tag: &str, in_svg: bool, attrs: &[Attr]) -> Option<
         {
             0 => return None,
             1 => break,
-            2 => bytes.resize(bytes.len() * 2 + 1, 0),
+            2 => bytes.resize({ let n = bytes.len(); assert!(n < u32::MAX as usize, "graphics buffer at the u32 limit"); n.saturating_mul(2).max(1).min(u32::MAX as usize) }, 0),
             _ => panic!("invalid coercion projection"),
         }
     }

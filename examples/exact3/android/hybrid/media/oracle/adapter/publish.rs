@@ -1,4 +1,4 @@
-pub fn publish(tag: u32, x: &[u32], src: &[u8], buf: &mut Vec<u8>, live: &mut Live) {
+pub fn publish(tag: u32, x: &[u32], src: &[u8], ids: &[u32], buf: &mut Vec<u8>, live: &mut Live) {
     use crate::ah_k as k;
     let mut work = vec![0; k::ah_media_reserve(2, x[6], x[11]).unwrap() as usize];
     let mut dst = vec![0; k::ah_media_reserve(3, 0, 0).unwrap() as usize];
@@ -16,13 +16,7 @@ pub fn publish(tag: u32, x: &[u32], src: &[u8], buf: &mut Vec<u8>, live: &mut Li
             continue;
         }
         assert_ne!(n, u32::MAX);
-        let count = x[6] as usize;
-        let ids: Vec<_> = x[12..]
-            .chunks_exact(18)
-            .take(count)
-            .map(|row| row[0])
-            .collect();
-        live.publish(&ids, &work[..count]);
+        live.publish(ids, &work[..ids.len()]);
         buf.extend(&dst[..n as usize]);
         return;
     }

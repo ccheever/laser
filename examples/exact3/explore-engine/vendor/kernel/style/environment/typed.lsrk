@@ -1,0 +1,64 @@
+from "types.lsrk" import KsStyleValue, KsError, KsDimension, KsEnv
+from "value.lsrk" import ks_style_value_new, ks_style_value_store, ks_style_value_read, ks_style_value_find
+from "dimension.lsrk" import ks_dimension_set, ks_dimension_read, ks_dimension_find
+from "records.lsrk" import KsComparisonPool, KsComparisonView
+from "comparison.lsrk" import ks_comparison_new, ks_comparison_insert, ks_comparison_find, ks_comparison_inputs
+
+// The caller lends one text buffer. Use text reference zero for it.
+// A length result above capacity leaves both records unchanged.
+// 0 absent, 1 number, 2 text, 3 WrongKind, 4 invalid projection.
+@export_abi
+fn ks_cells_convert(id: u32,edit value: KsStyleValue,text: Slice[u8],edit dst: Slice[u8],edit error: KsError) -> u64:
+	facets fuel
+	var data: FixedArray[u64,3]=fixed_new()
+	if not ks_style_value_store(edit data: data.as_mut_slice(),at: 0,value:): return 17179869184
+	let at=ks_style_value_find(values: data.as_slice(),value:)
+	let input=ks_style_value_read(data: data.as_slice(),at:)
+	if input.tag!=1: return 0
+	if input.text!=0: return 17179869184
+	let reply=ks_style_cells_of(id:,isText: true,text:,edit dst:)
+	let tag=as_u32(reply>>32)
+	if tag==0: return 0
+	if tag>=3:
+		error.domain=3
+		error.tag=0
+		error.row=id
+		error.detail=tag
+		error.needed=0
+		error.available=0
+		return 12884901888
+	if tag==2 and as_u32(reply)>dst.len: return reply
+	if tag==1:
+		value.tag=0
+		value.bits=f64_to_bits(f32_to_f64(f32_from_bits(as_u32(reply))))
+		return 4294967296
+	value.tag=1
+	value.text=0
+	return reply
+
+@export_abi
+fn ks_cells_gap_env(e: KsEnv,px,cell: u32) -> u32:
+	return ks_style_cells_gap(enabled: e.cellSpaces==1,px:,cell:)
+
+// The dimension table borrows one live comparison at local index 1.
+// The u64 comparison identity is passed separately when sampling.
+@export_abi
+fn ks_cells_basis(e: KsEnv,cell: u32,value: KsDimension,resolved: bool) -> u64:
+	var data: FixedArray[u64,3]=fixed_new()
+	if not ks_dimension_set(edit data: data.as_mut_slice(),at: 0,v: value): return 17179869184
+	let at=ks_dimension_find(data: data.as_slice(),v: value)
+	let d=ks_dimension_read(data: data.as_slice(),at:)
+	return ks_cells_request(enabled: e.cellSpaces==1,cell:,value: d,resolved:)
+
+// Preserve screen absence and all four viewport words in one view.
+@export_abi
+fn ks_cells_evaluate(e: KsEnv,words: Slice[u32],key: u64,cell: u32,tree: Slice[u64],edit data: Slice[u64],edit stack: Slice[u64]) -> u64:
+	facets fuel
+	var ctx: FixedArray[u64,5]=fixed_new()
+	ctx[2]=as_u64(e.viewportWidthBits)|(as_u64(e.viewportHeightBits)<<32)
+	if e.screen!=KS_ENV_MISSING:
+		if e.screen>words.len or words.len-e.screen<2: return 17179869184
+		ctx[0]=2
+		ctx[3]=as_u64(words[e.screen])|(as_u64(words[e.screen+1])<<32)
+	ctx[4]=as_u64(e.rootFontSizeBits)
+	return ks_cells_comparison(key:,cell:,tree:,ctx: ctx.as_slice(),edit data:,edit stack:)

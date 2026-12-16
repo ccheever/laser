@@ -143,9 +143,3 @@ pub fn la_txn_reinstate(edit m: Slice[u64], edit h: Slice[u64], edit journal: Sl
 	place[1]=epoch
 	journal[0]=saved
 	return true
-
-fn la_txn_finish_style(edit m: Slice[u64], edit h: Slice[u64], edit style: LaStyleHold, commit: bool) -> bool:
-	facets fuel
-	if m.len<24 or style.key.identity!=m[4]: return false
-	if not commit and not la_style_exchange(edit m:, h:, edit saved: style): return false
-	return la_txn_drop_styles(edit saved: style, identity: m[4], edit h:)

@@ -1,5 +1,6 @@
 from "json.lsrk" import base_unquote
 from "pull.lsrk" import base_pull
+from "radix.lsrk" import base_hex4_strict
 
 @export_abi
 pub fn web_data_evaluator(override_set, packed, root_set: bool) -> u32:
@@ -56,6 +57,105 @@ pub fn web_data_rust_specialize(response: Slice[u8], success, sent: bool, edit d
 		if not ((c>=48 and c<=57) or (c>=65 and c<=70) or (c>=97 and c<=102)): return 5
 	return 0
 
+// Unknown fields use serde_json's IgnoredAny grammar. Their strings
+// need valid escapes and no raw controls. Their bytes and escaped UTF-16
+// units need not decode to Unicode. Zero means invalid syntax.
+fn web_data_skip_string(s: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var i=start+1
+	while i<s.len:
+		let b=s[i]
+		i+=1
+		if b==34: return i
+		if b<32: return 0
+		if b!=92: continue
+		if i==s.len: return 0
+		let c=s[i]
+		i+=1
+		if c==117:
+			if base_hex4_strict(s:, at: i)>65535: return 0
+			i+=4
+		else if c!=34 and c!=47 and c!=92 and c!=98 and c!=102 and c!=110 and c!=114 and c!=116:
+			return 0
+	return 0
+
+fn web_data_digits(s: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	var i=start
+	while i<s.len and s[i]>=48 and s[i]<=57: i+=1
+	if i==start: return 0
+	return i
+
+// No conversion to a floating-point value, even on large exponents.
+fn web_data_skip_atom(s: Slice[u8], start: u32) -> u32:
+	facets no_gc, fuel
+	let c=s[start]
+	if c==34: return web_data_skip_string(s:, start:)
+	if s.len-start>=4 and (s.eq_at(start,b"true") or s.eq_at(start,b"null")): return start+4
+	if s.len-start>=5 and s.eq_at(start,b"false"): return start+5
+	var i=start
+	if c==45: i+=1
+	if i==s.len: return 0
+	if s[i]==48: i+=1
+	else:
+		i=web_data_digits(s:, start: i)
+		if i==0: return 0
+	if i<s.len and s[i]==46:
+		i=web_data_digits(s:, start: i+1)
+		if i==0: return 0
+	if i<s.len and (s[i]==69 or s[i]==101):
+		i+=1
+		if i<s.len and (s[i]==43 or s[i]==45): i+=1
+		return web_data_digits(s:, start: i)
+	return i
+
+// Called at the end of an unknown key. The scratch used to decode
+// that key is now free. One byte per open container fits in the input
+// length supplied by the adapter. Return -1 for insufficient scratch.
+fn web_data_ignore(s: Slice[u8], start: u32, edit stack: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var i=web_data_space(s:, start:)
+	if i==s.len or s[i]!=58: return 0
+	i=web_data_space(s:, start: i+1)
+	var depth: u32=0
+	var key=false
+	while i<s.len:
+		if key:
+			if s[i]!=34: return 0
+			i=web_data_skip_string(s:, start: i)
+			if i==0: return 0
+			i=web_data_space(s:, start: i)
+			if i==s.len or s[i]!=58: return 0
+			i=web_data_space(s:, start: i+1)
+			if i==s.len: return 0
+			key=false
+		let b=s[i]
+		if b==91 or b==123:
+			let close=as_u8(as_u32(b)+2)
+			i=web_data_space(s:, start: i+1)
+			if i==s.len: return 0
+			if s[i]!=close:
+				if depth==stack.len: return -1
+				stack[depth]=close
+				depth+=1
+				key=b==123
+				continue
+			i+=1
+		else:
+			i=web_data_skip_atom(s:, start: i)
+			if i==0: return 0
+		while depth>0:
+			i=web_data_space(s:, start: i)
+			if i==s.len: return 0
+			if s[i]!=stack[depth-1]: break
+			depth-=1
+			i+=1
+		if depth==0: return as_i64(i)
+		if s[i]!=44: return 0
+		key=stack[depth-1]==125
+		i=web_data_space(s:, start: i+1)
+	return 0
+
 // Decode named and positional Refusal fields. Ignore extra object keys,
 // consuming an entire nested value before reading the next key. On success
 // the first three pairs in fields are offset and decoded length for
@@ -92,12 +192,15 @@ pub fn web_data_refusal(line: Slice[u8], edit scratch: Slice[u8], edit decoded: 
 			if key==2 and scratch.eq_at(0,b"id"): field=0
 			if key==6 and scratch.eq_at(0,b"detail"): field=1
 			if key==6 and scratch.eq_at(0,b"source"): field=2
-			value=base_pull(s: line, edit state: parser.as_mut_slice())
 			if field==3:
-				if value>=16: return 2
-				while parser[1]>1:
-					if base_pull(s: line, edit state: parser.as_mut_slice())>=16: return 2
+				let end=web_data_ignore(s: line, start: parser[0], edit stack: scratch)
+				if end<0: return 1
+				if end==0: return 2
+				// Resume base_pull in its completed-value phase.
+				parser[0]=as_u32(end)
+				parser[2]=1
 				continue
+			value=base_pull(s: line, edit state: parser.as_mut_slice())
 		let mask: u32=1<<field
 		if (seen&mask)!=0: return 2
 		seen=seen|mask

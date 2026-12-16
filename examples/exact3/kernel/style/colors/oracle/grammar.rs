@@ -56,6 +56,7 @@ fn candidate(mode: u32, s: &[u8], decl: &[u8]) -> Option<(Words, String)> {
 }
 fn main() {
     let _scope = scope();
+    assert!(!k::ks_declare(b"", b"", b"", &mut [0; 4], &mut [], &mut []).unwrap());
     let holder = w::Holder::new();
     let decl = ["--Brand", "--Brand", "--b", "--dci-p3"]
         .into_iter()
@@ -165,5 +166,83 @@ fn main() {
         }
         n += 1;
     }
-    println!("{n} {ok:?}")
+    let (linear, clips) = floats(&mut g, n);
+    println!("{n} {linear} {clips} {ok:?}")
+}
+
+// Exercise each independent parameter, including NaN payloads and
+// non-normal inputs that cannot be spelled in a CSS component.
+fn floats(g: &mut Gen, n: usize) -> (usize, usize) {
+    use exact_color::Space::*;
+    let mut checks = 0;
+    let mut clips = 0;
+    for i in 0..n {
+        let mut bits = [0u64; 4];
+        for x in &mut bits {
+            *x = g.next() as u64;
+        }
+        let c = [bits[0], bits[1], bits[2]].map(f64::from_bits);
+        let a = f64::from_bits(bits[3]);
+        let actual = k::ks_color_from_linear_srgb(bits[0], bits[1], bits[2], bits[3]).unwrap();
+        let expected = exact_kernel_style::style::probe_linear(c, a).0;
+        assert_eq!(actual, expected, "linear {i} {bits:x?}");
+        checks += 1;
+    }
+    for lane in 0..4 {
+        for value in [
+            -0.0,
+            0.0,
+            f64::INFINITY,
+            f64::NEG_INFINITY,
+            f64::NAN,
+            f64::from_bits(1),
+            f64::from_bits(0x8000000000000001),
+            f64::from_bits(0xfff8000000000001),
+        ] {
+            let mut vars = [0.25, 0.5, 0.75, 0.5];
+            vars[lane] = value;
+            let [x, y, z, a] = vars;
+            let [r, g, b, t] = vars.map(f64::to_bits);
+            assert_eq!(
+                k::ks_color_from_linear_srgb(r, g, b, t).unwrap(),
+                exact_kernel_style::style::probe_linear([x, y, z], a).0,
+                "linear edge {vars:?}"
+            );
+            checks += 1;
+            for space in [
+                Srgb,
+                SrgbLinear,
+                DisplayP3,
+                DisplayP3Linear,
+                A98Rgb,
+                ProphotoRgb,
+                Rec2020,
+                XyzD50,
+                XyzD65,
+                Lab,
+                Lch,
+                Oklab,
+                Oklch,
+                Rec2100Pq,
+                Rec2100Hlg,
+                Rec2100Linear,
+                Hsl,
+                Hwb,
+            ] {
+                let half = Wide {
+                    space,
+                    c: [x, y, z],
+                    alpha: a,
+                    missing: [false; 4],
+                };
+                let pixel = half.srgb8();
+                let expected =
+                    Color::rgba(pixel.r, pixel.g, pixel.b, (pixel.a * 255.).round() as u8).0;
+                let actual = k::ks_wide_clip(&[r, g, b, t, space as u64]).unwrap();
+                assert_eq!(actual, expected, "clip {space:?} lane {lane} {vars:?}");
+                clips += 1;
+            }
+        }
+    }
+    (checks, clips)
 }

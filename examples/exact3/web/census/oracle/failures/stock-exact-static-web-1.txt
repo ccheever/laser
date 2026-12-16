@@ -1,0 +1,8 @@
+Compiling exact-static-web v0.1.0 ($WORK/oracle-tree/web)
+    Finished `test` profile [unoptimized] target(s) in 52.44s
+     Running tests/caltrain-home.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d)
+
+running 1 test
+test drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field ... ok
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 51 filtered out; finished in 3.90s

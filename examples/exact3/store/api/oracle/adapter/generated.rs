@@ -37,7 +37,7 @@ defaults!(candidate);
 macro_rules! batch {
     ($m:ident) => {{
         use $m::Operation::*;
-        $m::Batch::new([Put(b"k".to_vec(), b"v".to_vec()), Delete(b"d".to_vec())]).unwrap()
+        $m::Batch::new([Put(b"k".to_vec(), b"v".to_vec()), Delete(b"d".to_vec())])
     }};
 }
 fn key(rng: &mut Generator) -> Vec<u8> {
@@ -72,8 +72,8 @@ fn main() {
         format!("{:?}", batch!(original)),
         format!("{:?}", batch!(candidate))
     );
-    let a = batch!(original);
-    let b = batch!(candidate);
+    let a = batch!(original).unwrap();
+    let b = batch!(candidate).unwrap();
     probe!(
         laser_sapi_offsets,
         format!("{a:?} {a:#?} {a:x?} {a:X?}"),
@@ -81,18 +81,18 @@ fn main() {
     );
     probe!(
         laser_sapi_offsets,
-        format!("{:?}", original::Batch::default()),
-        format!("{:?}", candidate::Batch::default())
+        format!("{:?} {a:?}", original::Batch::default()),
+        format!("{:?} {b:?}", candidate::Batch::default())
     );
     probe!(
         laser_sapi_empty,
-        original::EmptyStore.read(b"key").unwrap(),
-        candidate::EmptyStore.read(b"key").unwrap()
+        format!("{:?}", original::EmptyStore.read(b"key")),
+        format!("{:?}", candidate::EmptyStore.read(b"key"))
     );
     probe!(
         laser_sapi_empty,
-        original::EmptyStore.read_many(&[b"key"]).unwrap(),
-        candidate::EmptyStore.read_many(&[b"key"]).unwrap()
+        format!("{:?}", original::EmptyStore.read_many(&[b"key"])),
+        format!("{:?}", candidate::EmptyStore.read_many(&[b"key"]))
     );
     probe!(
         laser_sapi_format,
@@ -103,6 +103,28 @@ fn main() {
         laser_sapi_format,
         original::StoreKind::Sqlite.to_string(),
         candidate::StoreKind::Sqlite.to_string()
+    );
+
+    let large = "x".repeat(65535) + "界" + &"a".repeat(65536);
+
+    let mut keys = vec![b"key".as_slice(); 513];
+    keys[256] = &[0];
+    for (index, key) in [
+        (512, b"z".as_slice()),
+        (256, large.as_bytes()),
+        (255, b"\0exact-store\0"),
+        (1, b""),
+    ] {
+        keys[index] = key;
+
+        assert_eq!(
+            format!("{:?}", original::EmptyStore.read_many(&keys)),
+            format!("{:?}", candidate::EmptyStore.read_many(&keys))
+        );
+    }
+    assert_eq!(
+        original::Refusal::HostFailure(large.clone()).to_string(),
+        candidate::Refusal::HostFailure(large).to_string()
     );
     let mut rng = Generator(0x4267);
     let mut count = 0;
@@ -175,5 +197,20 @@ fn main() {
         "refusal_display",
     ] {
         println!("generated {label} {count}");
+    }
+    if std::env::var("mode").as_deref() == Ok("bench") {
+        let left = original::EmptyStore;
+        let right = candidate::EmptyStore;
+        let key = [42; 1024];
+        let mut keys = vec![key.as_slice(); 4_180_000];
+        let packed = keys.len() * (4 + key.len());
+        assert!(packed > u32::MAX as usize);
+        assert!(left.read_many(&keys).unwrap() == right.read_many(&keys).unwrap());
+        *keys.last_mut().unwrap() = b"";
+        assert_eq!(
+            format!("{:?}", left.read_many(&keys).unwrap_err()),
+            format!("{:?}", right.read_many(&keys).unwrap_err())
+        );
+        println!("wide key_bytes {packed}");
     }
 }

@@ -135,6 +135,7 @@ fn ah_vm_policy() {
     let v = t.as_ptr();
     let env = &v as JNIEnv;
     for (sdk, want) in [
+        (i32::MIN, 29),
         (-1, 29),
         (0, 29),
         (1, 1),
@@ -197,4 +198,28 @@ fn ah_vm_numbers() {
             );
         }
     }
+}
+
+#[test]
+fn ah_vm_schedule() {
+    let (token, pair) = vm::schedule(u64::MAX, -0., 5.);
+    assert_eq!(token, -1);
+    assert_eq!(
+        pair.map(f64::to_bits),
+        [5.0f64.to_bits(), (-0.0f64).to_bits()]
+    );
+}
+#[test]
+fn ah_vm_delivery() {
+    let mut session = owner();
+    let mut t = table();
+    t[176] = mk_bytes as _;
+    t[208] = put_bytes as _;
+    let e = t.as_ptr();
+    let env = &e as JNIEnv;
+    let h = &mut session as *mut _ as i64;
+    reset(0, 0);
+    let delta = unsafe { Java_exact_android_Native_takeDelta(env, ptr::null_mut(), h) };
+    assert!(!delta.is_null());
+    EVENTS.with(|events| assert!(events.borrow().len() > 5));
 }

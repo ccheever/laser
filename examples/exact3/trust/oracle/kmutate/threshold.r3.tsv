@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+threshold.lsrk	5	3	0	1	SURVIVED	46	r[0]=as_u64(code)
+threshold.lsrk	38	1	>	>=	SURVIVED	43	if p>answers.len or answers.len-p<97+msg.len or answers[p]>1: return 99
+threshold.lsrk	38	2	-	+	SURVIVED	28	if p>answers.len or answers.len-p<97+msg.len or answers[p]>1: return 99
+threshold.lsrk	38	3	97	96	SURVIVED	49	if p>answers.len or answers.len-p<97+msg.len or answers[p]>1: return 99
+threshold.lsrk	52	2	+	-	refused	27	if trust_equal(a: env,x: pos,b: env,y: 1632+j*96,n: 96): seen=true
+threshold.lsrk	52	3	96	97	refused	56	if trust_equal(a: env,x: pos,b: env,y: 1632+j*96,n: 96): seen=true
+threshold.lsrk	52	3	96	95	refused	48	if trust_equal(a: env,x: pos,b: env,y: 1632+j*96,n: 96): seen=true
+threshold.lsrk	52	3	96	95	refused	52	if trust_equal(a: env,x: pos,b: env,y: 1632+j*96,n: 96): seen=true
+threshold.lsrk	56	1	>=	>	SURVIVED	45	if active>=16: return false
+threshold.lsrk	56	1	false	true	SURVIVED	28	if active>=16: return false
+threshold.lsrk	56	1	active>=16	false	SURVIVED	30	if active>=16: return false
+threshold.lsrk	56	3	16	17	SURVIVED	51	if active>=16: return false
+threshold.lsrk	96	1	active>16	false	SURVIVED	44	if active>16: return 99
+threshold.lsrk	96	3	16	17	SURVIVED	50	if active>16: return 99
+threshold.lsrk	96	3	99	100	SURVIVED	47	if active>16: return 99
+threshold.lsrk	96	3	99	98	SURVIVED	55	if active>16: return 99
+threshold.lsrk	97	3	0	1	SURVIVED	48	var depth: u32=0
+threshold.lsrk	99	1	>	>=	SURVIVED	35	if lengths[i]>depth: depth=lengths[i]
+threshold.lsrk	114	3	1	2	SURVIVED	43	if verdict>1: return verdict
+threshold.lsrk	116	3	0	1	SURVIVED	35	lengths[j]=0

@@ -1,0 +1,114 @@
+from "api.lsrk" import KsPaintRow, KsBorderPaint, KsWideValue, KsWideSlot, ks_border_prepare, ks_border_color_publication
+from "props.lsrk" import KsStoredProperty, ks_props_new, ks_props_set, ks_props_find
+from "environment.lsrk" import ks_environment_new
+from "types.lsrk" import KsEnv
+
+// Borrow the eight computed fields in the style owner's schema order.
+// The scale handle names a borrowed lane, including signed zero.
+@export_abi
+fn ks_fx_widths(styles,widths: Slice[u32],cells: bool,scale: Slice[u32],edit dst: Slice[u32]) -> bool:
+	if styles.len!=4 or widths.len!=4 or dst.len<4 or scale.len>1: return false
+	var env=ks_environment_new(top: 0,right: 0,bottom: 0,left: 0)
+	if cells: env.cellBorders=1
+	if scale.len==1: env.borderScale=0
+	var data: FixedArray[u64,192]=fixed_new()
+	var view=ks_props_new(width: 92,edit data: data.as_mut_slice())
+	for i in 0..<4:
+		if styles[i]>5: return false
+		let style=KsStoredProperty(tag: 32,handle: 88+i,bits: as_u64(styles[i]),flags: 1)
+		let width=KsStoredProperty(tag: 29,handle: 43+i,bits: as_u64(widths[i]),flags: 1)
+		if not ks_props_set(edit table: view,edit data: data.as_mut_slice(),id: style.handle,value: style): return false
+		if not ks_props_set(edit table: view,edit data: data.as_mut_slice(),id: width.handle,value: width): return false
+	var factor: f32=0.0
+	let scaled=env.borderScale!=0xffffffff
+	if scaled: factor=f32_from_bits(scale[env.borderScale])
+	for i in 0..<4:
+		let style=ks_props_find(table: view,data: data.as_slice(),id: 88+i)
+		let width=ks_props_find(table: view,data: data.as_slice(),id: 43+i)
+		dst[i]=ks_fx_width(style: as_u32(style.bits),side: i,x: f32_from_bits(as_u32(width.bits)),cells: env.cellBorders!=0,scaled:,scale: factor)
+	return true
+
+// The borrowed wide value has one private slot. Restore the original
+// generation before attempting publication into the caller's registry.
+@export_abi
+fn ks_fx_prepare(style,side: u32,authored,current: KsPackedColor,neutral: bool,rows: Slice[KsPaintRow],wide: Slice[u64],edit dst: Slice[u8]) -> KsBorderPaint:
+	facets fuel
+	let bad=KsBorderPaint(status: 3,color: authored,size: 0)
+	if style>5: return bad
+	var slots: FixedArray[KsWideSlot,1]=fixed_new()
+	var values: FixedArray[KsWideValue,1]=fixed_new()
+	slots[0]=KsWideSlot(value: 0xffffffff,generation: 1,minted: 0)
+	var source=authored
+	if style==3 and authored.tag==4 and wide.len!=0:
+		if wide.len!=5 and wide.len!=10: return bad
+		var dark: u32=0xffffffff
+		if wide.len==10: dark=5
+		values[0]=KsWideValue(light: 0,dark:,text: 0,lightModern: 1,darkModern: 1)
+		slots[0]=KsWideSlot(value: 0,generation: 1,minted: 1)
+		source=KsPackedColor(tag: 4,bits: 4096)
+	var paint=ks_border_prepare(side:,inset: style==3,neutral:,authored: source,current:,rows:,slots: slots.as_slice(),values: values.as_slice(),words: wide,edit dst:)
+	if paint.status!=0: paint.color=authored
+	return paint
+
+@export_abi
+fn ks_fx_publish_border(paint: KsBorderPaint,id: u32) -> KsPackedColor:
+	return ks_border_color_publication(paint:,id:)
+
+// External requests use tag 7 for a fallback, 8 for a wide lookup.
+// Event 1 supplies a fallback. Event 2 supplies a newly interned wide
+// shade, or the absence tag if the registry could not retain it.
+@export_abi
+fn ks_fx_border(style,side: u32,authored,current: KsPackedColor,event: u32,reply: KsPackedColor) -> KsPackedColor:
+	let bad=KsPackedColor(tag: 9,bits: 0)
+	if style>5 or side>3: return bad
+	if authored.tag!=7 and not ks_color_valid(authored): return bad
+	if style!=3:
+		if authored.tag!=7: return authored
+		if not ks_color_valid(current): return bad
+		return current
+	let shadowed=(side==0 or side==3)
+	var base=authored
+	if base.tag==7:
+		return KsPackedColor(tag: 0,bits: as_u64(ks_fx_shade(rgba: 0,present: false,shadowed:)))
+	if base.tag==6: return base
+	if base.tag==4:
+		if event==0: return KsPackedColor(tag: 8,bits: base.bits)
+		if event==2:
+			if reply.tag==7: return base
+			if not ks_color_valid(reply): return bad
+			return reply
+		if event==3: return KsPackedColor(tag: 7,bits: 0)
+	if base.tag>1:
+		if event==0: return KsPackedColor(tag: 7,bits: 0)
+		if event!=1 or not ks_color_valid(reply): return bad
+		base=reply
+		if base.tag>1: return base
+	let light=ks_fx_shade(rgba: as_u32(base.bits),present: true,shadowed:)
+	var dark: u32=0
+	if base.tag==1:
+		dark=ks_fx_shade(rgba: as_u32(base.bits>>32),present: true,shadowed:)
+	return ks_color_pack(tag: base.tag,a: light,b: dark,c: 0,d: 0)
+
+@export_abi
+fn ks_fx_inset_css(side: u32,wide: Slice[u64],edit dst: Slice[u8]) -> u64:
+	if side>3 or (wide.len!=5 and wide.len!=10): return 0
+	var p: u64=0
+	if wide.len==10: p=num_bytes(edit dst:,pos: p,s: b"light-dark(")
+	for i in 0..<wide.len/5:
+		let at=5*i
+		if wide[at+4]>17: return 0
+		let v=ColorTriple(x: f64_from_bits(wide[at]),y: f64_from_bits(wide[at+1]),z: f64_from_bits(wide[at+2]))
+		let linear=color_to_linear_srgb(space: as_u32(wide[at+4]),v:)
+		var rgb: FixedArray[f64,3]=fixed_new()
+		rgb[0]=linear.x
+		rgb[1]=linear.y
+		rgb[2]=linear.z
+		if not ks_fx_wide(shadowed: side==0 or side==3,edit rgb: rgb.as_mut_slice()): return 0
+		let shade=ColorWide(x: rgb[0],y: rgb[1],z: rgb[2],alpha: f64_from_bits(wide[at+3]),space: COLOR_LINEAR,missing: 0)
+		var text: FixedArray[u8,160]=fixed_new()
+		let n=color_css(v: shade,edit output: text.as_mut_slice())
+		if n==0: return 0
+		if i!=0: p=num_bytes(edit dst:,pos: p,s: b", ")
+		p=num_bytes(edit dst:,pos: p,s: text.as_slice().take(n))
+	if wide.len==10: p=num_byte(edit dst:,pos: p,c: 41)
+	return p

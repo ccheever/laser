@@ -1,3 +1,7 @@
+mod parts {
+    use super::k;
+    include!(concat!(env!("EXACT_ORACLE"), "/adapter/parts.rs"));
+}
 mod k {
     include!(env!("LANE_ABI"));
 }
@@ -5,8 +9,8 @@ mod wire {
     include!(concat!(env!("PAINT_ORACLE"), "/adapter/input.rs"));
 }
 
-struct Cursor<'a>(&'a [u8]);
-impl Cursor<'_> {
+struct Cursor<'a, 'b>(&'a [u8], &'b parts::Fields<'b>);
+impl Cursor<'_, '_> {
     fn u(&mut self) -> u32 {
         let (v, tail) = self.0.split_at(4);
         self.0 = tail;
@@ -27,7 +31,7 @@ impl Cursor<'_> {
         }
         let (v, tail) = self.0.split_at(n as usize);
         self.0 = tail;
-        Some(String::from_utf8(v.into()).unwrap())
+        Some(String::from_utf8(self.1.expand(v)).unwrap())
     }
     fn tree(&mut self, parent: u32, left: &mut usize) -> Vec<Accessible> {
         let mut list = vec![];
@@ -53,7 +57,8 @@ impl Cursor<'_> {
     }
 }
 fn projection(s: &Snapshot, full: bool) -> Result<Read, String> {
-    let (rows, pool) = wire::input(s);
+    let mut fields = parts::Fields::default();
+    let (rows, pool) = wire::input_with(s, |s| fields.lend(s, false));
     let colour = wire::colours(s);
     let mut buf = vec![0; (rows.len() * 2 + pool.len() + 256).min(u32::MAX as usize)];
     let revision = s.header.revision;
@@ -62,6 +67,9 @@ fn projection(s: &Snapshot, full: bool) -> Result<Read, String> {
         if result == -1 {
             assert!(buf.len() < u32::MAX as usize, "K output exceeds one loan");
             buf.resize((buf.len() * 2).min(u32::MAX as usize), 0);
+        } else if result == -4294967298 {
+            let layout = std::alloc::Layout::array::<u32>(3 * (rows.len() / 100) + 1).unwrap();
+            std::alloc::handle_alloc_error(layout);
         } else if result < 0 {
             buf.truncate((-result - 2) as usize);
             return Err(String::from_utf8(buf).unwrap());
@@ -69,7 +77,7 @@ fn projection(s: &Snapshot, full: bool) -> Result<Read, String> {
             break result as usize;
         }
     };
-    let mut c = Cursor(&buf[..len]);
+    let mut c = Cursor(&buf[..len], &fields);
     let mut left = rows.len() / 100;
     let accessibility = c.tree(u32::MAX, &mut left);
     assert_eq!(left, 0);
@@ -150,7 +158,8 @@ mod lines {
 }
 impl Read {
     fn text(&self, tree: bool) -> String {
-        let src = lines::pack(self, tree);
+        let mut fields = parts::Fields::default();
+        let src = lines::pack_with(self, tree, |s| fields.lend(s, true));
         let mut dst = vec![0; (src.len() * 2 + 128).min(u32::MAX as usize)];
         loop {
             let n = k::painted_text(tree, &src, &mut dst).unwrap();
@@ -161,7 +170,7 @@ impl Read {
             }
             assert!(n >= 0);
             dst.truncate(n as usize);
-            return String::from_utf8(dst).unwrap();
+            return String::from_utf8(fields.expand(&dst)).unwrap();
         }
     }
     pub fn accessibility_text(&self) -> String {

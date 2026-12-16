@@ -1,0 +1,182 @@
+use std::collections::VecDeque;
+use exact_gpu_device::{Command,ComputePassDesc,Frame,SubmissionId,Refusal,PresentTarget,TextureUsage};
+mod bridge {
+    use super::*;
+    trace!(gv_queue_submit_trace,41,gv_queue_submit);
+}
+macro_rules! lap {($($x:tt)*)=>{};}
+mod laps {pub enum Phase {Acquire,Commit,Present}}
+struct Laps;
+impl Laps {fn lap(&self,_:laps::Phase){}}
+mod trace {#[derive(PartialEq)]pub enum Seed{None,OneIdleChunk}}
+struct Trace{seed:trace::Seed}
+struct M;
+struct Mode(bool);
+impl Mode {fn shown(&self)->bool{self.0}}
+struct Encoder {commands:Rc<Context>}
+struct Context {
+    log:Events,fail:u64,error:u64,value:u64,laps:Laps,trace:RefCell<Trace>,
+}
+impl Context{
+    fn call(&self,op:u64,target:u64,answer:u64)->Result<(),vk::Result>{
+        effect(&self.log,op,target,if self.fail==op{self.error}else{0},answer)
+    }
+    fn begin<T>(self:&Rc<Self>,_:&())->Result<Encoder,vk::Result>{
+        self.call(2833,0,0)?;
+        Ok(Encoder{commands:self.clone()})
+    }
+    fn end(&self,_:&Rc<Self>)->Result<(),vk::Result>{self.call(2836,0,0)}
+    fn submit(&self,_:&Rc<Self>,serial:u64,_:&present::Presentation)->Result<(),ffi::SubmitError>{
+        self.call(2837,serial,self.value).map_err(|e| if self.value==1{ffi::SubmitError::Queue(e)}else{ffi::SubmitError::Before(e)})
+    }
+}
+mod ffi {
+    use super::*;
+    pub enum SubmitError{Queue(vk::Result),Before(vk::Result)}
+}
+mod present {
+    #[derive(Default)]
+    pub struct Presentation{pub skipped:Vec<()>,pub pictures:Vec<()>}
+}
+mod legacy {
+    pub type Cache=u64;
+    pub struct Passes<'a>{pub live:&'a Cache,pub pending:&'a mut Cache}
+}
+struct Timestamps;
+impl Timestamps{
+    fn begin(&self,cx:&Context,_:&Rc<Context>,n:usize)->Result<u64,vk::Result>{
+        cx.call(2834,n as u64,0)?;
+        Ok(43)
+    }
+}
+struct Hazards(bool);
+impl Hazards {fn commit(&mut self,changes:bool){self.0=changes}}
+#[derive(Default)]
+struct Belt{accepted:bool,aborted:bool,quota:BTreeMap<u32,u64>}
+impl Belt{
+    fn accepted(&mut self,_:&u64){self.accepted=true}
+    fn abort(&mut self,_:u64){self.aborted=true}
+}
+#[derive(Default)]
+struct Counts(u64,u64,u64);
+impl Counts{
+    fn command_buffers(&mut self,n:u64){self.0+=n}
+    fn queue_submissions(&mut self,n:u64){self.1+=n}
+    fn completion_signals(&mut self,n:u64){self.2+=n}
+}
+type Objects=();
+struct Resources<'a>{live:&'a Objects,staged:&'a Objects}
+mod encode{
+    use super::*;
+    // WORK_BODY
+    pub struct Recording{pub access:Access,pub transfers:u64,pub present_held:u64}
+    pub struct Access{pub changes:bool}
+    impl Recording{
+        pub fn new(_:&Hazards,_:&[()])->Self{Self{access:Access{changes:true},transfers:42,present_held:44}}
+        pub fn run(&self,cx:&Rc<Context>,_:&Frame,_:&Resources,_:&mut Belt,_:&mut legacy::Passes,_:&mut (),
+                   _:Option<&mut u64>,_:&mut Counts)->Result<(),(u32,vk::Result)>{
+            cx.call(2835,0,7).map_err(|e|(7,e))
+        }
+    }
+}
+struct Flight{
+    serial:u64,id:SubmissionId,_encoder:Encoder,_unaccepted_passes:Option<u64>,
+    _present_held:u64,transfers:u64,timestamps:Option<u64>,
+}
+struct Queue{
+    cx:Rc<Context>,mode:Mode,flight:VecDeque<Flight>,loss:Option<String>,serial:u64,
+    surfaces:Vec<()>,command_pools:(),objects:(),passes:u64,hazards:Hazards,belt:Belt,
+    counters:Counts,present_drawer:(),timestamps:Option<Timestamps>,
+    waited:bool,advance:bool,acquired:u64,presented:bool,uncertain:bool,
+}
+impl Queue{
+    fn settle(&mut self){
+        if self.waited && self.advance {self.flight.pop_front();}
+        if self.cx.call(if self.waited{2838}else{2830},0,self.flight.len() as u64).is_err(){
+            self.loss=Some("lost".into())
+        }
+    }
+    fn wait_oldest(&mut self)->Result<(),String>{
+        self.waited=true;
+        self.cx.call(2831,self.flight[0].serial,0).map_err(|_|"lost".into())
+    }
+    fn mark_lost(&mut self,reason:String){self.loss=Some(reason)}
+    fn surface_live(&self)->Result<(),String>{self.loss.clone().map_or(Ok(()),Err)}
+    fn acquire_surfaces(&self,_:&Frame)->Result<present::Presentation,Refusal>{
+        self.cx.call(2832,0,if self.cx.fail==2832{6}else{self.acquired}).map_err(|e|self.refusal(6,e))?;
+        Ok(present::Presentation{skipped:vec![();(self.acquired&1) as usize],pictures:vec![();(self.acquired>>1) as usize]})
+    }
+    fn refusal(&self,index:u32,e:vk::Result)->Refusal{
+        Refusal{command_index:index,reason:(e.as_raw() as u32).to_string()}
+    }
+    fn stopped(&mut self,index:u32,e:vk::Result)->Refusal{
+        if matches!(e,vk::Result::ERROR_DEVICE_LOST|vk::Result::TIMEOUT){self.loss=Some("lost".into())}
+        self.refusal(index,e)
+    }
+    fn present(&mut self,_:&mut present::Presentation){self.presented=true}
+    fn uncertain_surfaces(&mut self,_:&present::Presentation,_:u64){self.uncertain=true}
+    // SUBMIT_BODY
+}
+
+#[test]
+fn work(){
+    let mut cases=vec![];
+    for (op,code,queue) in [(0,0,0),(2830,2,0),(2831,2,0),(2838,2,0),(2832,4294967295,0),
+        (2833,2,0),(2834,4294967295,0),(2835,4294967292,0),(2836,4294967295,0),
+        (2837,4294967292,0),(2837,4294967292,1),(2837,4294967295,1),(2837,2,1)]{
+        cases.push((op,code,queue,3,3,true,1,true,true,2,10,true));
+    }
+    for work in [1,2,3]{
+        for (depth,advance,batch,shown,surfaces,passes,serial,ts) in [
+            (0,false,0,false,false,0,0,false),(1,false,1,true,true,0,10,true),
+            (2,false,3,true,true,1,10,true),(3,false,2,true,true,2,10,false),
+            (3,true,1,false,true,1,10,false),(0,false,0,true,false,0,u64::MAX,true),
+            (1,false,0,true,false,2,u64::MAX-1,true),(0,false,1,true,true,0,10,false),
+            (0,false,1,true,true,2,10,true)]{
+            cases.push((0,0,0,work,depth,advance,batch,shown,surfaces,passes,serial,ts));
+        }
+    }
+    for (fail,error,value,kind,depth,advance,batch,shown,surfaces,passes,serial,ts) in cases {
+        let log=Events::default();
+        let cx=Rc::new(Context{log:log.clone(),fail,error,value,laps:Laps,trace:RefCell::new(Trace{seed:trace::Seed::None})});
+        let mut s=Queue{
+            cx:cx.clone(),mode:Mode(shown),flight:VecDeque::new(),loss:None,serial,
+            surfaces:vec![();surfaces as usize],command_pools:(),objects:(),passes:0,hazards:Hazards(false),
+            belt:Belt::default(),counters:Counts::default(),present_drawer:(),timestamps:ts.then_some(Timestamps),
+            waited:false,advance,acquired:batch,presented:false,uncertain:false,
+        };
+        for i in 0..depth {
+            s.flight.push_back(Flight{serial:5+i,id:SubmissionId(i),_encoder:Encoder{commands:cx.clone()},
+                _unaccepted_passes:None,_present_held:0,transfers:0,timestamps:None});
+        }
+        let commands=(0..passes).map(|_|Command::BeginComputePass(ComputePassDesc{reads:vec![],writes:vec![],pass:1})).collect();
+        let frame=Frame{commands,bytes:vec![]};
+        let work=match kind {1=>encode::Work::Surfaces,2=>encode::Work::NativePresent{tail:0},_=>encode::Work::Commands};
+        let id=SubmissionId(u64::MAX);
+        let mut q=[0;41];q[0]=1;
+        q[8..18].copy_from_slice(&[serial,id.0,depth,kind,work.records_after_skipped_acquires(&frame) as u64,
+            shown as u64,surfaces as u64,ts as u64,passes,0]);
+        q[35..].copy_from_slice(&[41,42,43,44,45,5]);
+        let mut delta=41;
+        let result=s.submit_work(id,&frame,work,&(),&mut delta);
+        let mut out=q;
+        out[8]=s.serial;out[10]=s.flight.len() as u64;out[17]=s.loss.is_some() as u64;
+        out[18..26].copy_from_slice(&[s.counters.0,s.counters.1,s.counters.2,s.hazards.0 as u64,
+            s.belt.accepted as u64,s.belt.aborted as u64,s.presented as u64,s.uncertain as u64]);
+        if let Err((refusal,uncertain))=&result{
+            assert_eq!(*uncertain,s.uncertain);
+            out[26]=refusal.command_index.into();
+            out[27]=match refusal.reason.as_str(){
+                "lost"=>4294967296,
+                "Vulkan queue unavailable; fix: advance or recover completion"=>4294967297,
+                "Vulkan serial exhausted"=>4294967298,
+                other=>other.parse().unwrap(),
+            };
+        }
+        if let Some(f)=s.flight.back().filter(|f|f.id==id){
+            out[28..35].copy_from_slice(&[f.id.0,f._unaccepted_passes.unwrap_or(0),f.transfers,
+                f.timestamps.unwrap_or(0),f._present_held,45,f.serial]);
+        }
+        compare_trace!(gv_queue_submit_trace,q,out,log,if result.is_ok(){0}else{2});
+    }
+}

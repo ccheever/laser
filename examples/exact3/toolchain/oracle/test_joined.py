@@ -2,9 +2,11 @@
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 
+from production import assemble
 from scope import published
 from source import groups, plan
 
@@ -36,9 +38,32 @@ print('LEAN 1/2')
 '''
 
 
+def check_group_imports(root, tree):
+    # These groups first exposed missing siblings in two consecutive merges.
+    for group, expected in [('storage', ('parent', 'complete', 'index')),
+                            ('transport', ('download', 'transfer', 'parts'))]:
+        work = tree/group
+        work.mkdir(parents=True)
+        source = assemble(root, work, {group})
+        for suite in expected:
+            name = 'xtc_'+suite+'.lsrk'
+            assert source.count(f'from "{name}" import ') == 1, (group, name)
+            assert (work/name).read_bytes() == (root/'shared'/suite/name).read_bytes(), name
+        for path in ('lease.lsrk', 'paths/paths.lsrk'):
+            assert (work/Path(path).name).read_bytes() == (root/'shared'/path).read_bytes(), path
+
+
+def import_objects(download):
+    download.write_text('from "xtc_objects.lsrk" import XtcObjects, xtc_objects_new\n'+download.read_text()+
+                        '\npub fn xtc_dependency_probe() -> u32:\n'
+                        '\tlet objects=xtc_objects_new()\n\treturn objects.count\n')
+
+
 def check(root, tree):
+    check_group_imports(root, tree/'isolated')
     (tree/'oracle').mkdir()
-    for file in ('check.sh', 'types.lsrk', 'GROUPS.tsv', 'SEAMS.tsv', 'vendor', 'shared'):
+    shutil.copytree(root/'shared', tree/'shared')
+    for file in ('check.sh', 'types.lsrk', 'GROUPS.tsv', 'SEAMS.tsv', 'vendor'):
         (tree/file).symlink_to(root/file)
     for file in ('check.py', 'source.py', 'scope.py', 'joined.py', 'production.py', 'replay.py', 'inventory.csv'):
         (tree/'oracle'/file).symlink_to(root/'oracle'/file)
@@ -73,9 +98,26 @@ def check(root, tree):
     assert 'libxtc.wasm' in run('missing', steps)
     for i, step in enumerate(steps):
         run(step, steps[:i+1])
+    # A warm target must not hide either missing source. Restore each
+    # before the next build so these failures are independent.
+    for suite in ('download', 'complete'):
+        module = tree/'shared'/suite/('xtc_'+suite+'.lsrk')
+        data = module.read_bytes()
+        assert (calls.parent/module.name).read_bytes() == data
+        module.unlink()
+        assert module.name in run('absent', [])
+        module.write_bytes(data)
+    # Model a new caller in the scratch copy only. The assembler must
+    # discover the sibling through another module and stop inlining it.
+    download = tree/'shared/download/xtc_download.lsrk'
+    import_objects(download)
+    run('', steps)
+    objects = tree/'shared/objects/xtc_objects.lsrk'
+    assert (calls.parent/objects.name).read_bytes() == objects.read_bytes()
+    assert 'pub fn xtc_objects_new(' not in (calls.parent/'xtc.lsrk').read_text()
     (tree/'publish').unlink()
     assert 'missing group publish' in run('group', [])
-    print('Both targets, stale output, all three failures and absent group checked')
+    print('Both targets, group imports, missing and transitive siblings, stale output and all failures checked')
 
 
 if __name__ == '__main__':

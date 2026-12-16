@@ -1,4 +1,6 @@
-from "types.lsrk" import CeEngine, CeSpan
+from "types.lsrk" import CeEngine, CeSpan, CeTurnLog
+from "../shared/journal_store.lsrk" import CeTurnStore, ce_turn_store, ce_turn_suffix, ce_turn_discard
+from "../data/turns.lsrk" import ce_data_turn_append, ce_data_turn_get, ce_data_turn_index
 
 @export_abi
 pub fn ce_session(engine:CeEngine) -> u64:
@@ -59,18 +61,58 @@ pub fn ce_push_log(opened:bool) -> u32:
 	if opened: return 5
 	return 0
 
+// The API lends contiguous Turn payloads. A live handle is the current
+// one-based position in that loan. The journal's index stays absolute.
 @export_abi
-pub fn ce_call_turns(forgotten:u64, count:u32, start:u64) -> CeSpan:
-	return ce_turn_suffix(forgotten:,count:,start:)
+pub fn ce_origin_store() -> CeTurnStore:
+	return ce_turn_store(turns:1,refused:1)
 
 @export_abi
-pub fn ce_call_turn_heads(forgotten:u64, count:u32, start:u64) -> CeSpan:
-	return ce_call_turns(forgotten:,count:,start:)
+pub fn ce_origin_append(edit store:CeTurnStore, edit handles:Slice[u32], index:u64) -> u64:
+	if store.count>=handles.len: return 4294967296
+	if store.log.forgotten>=18446744073709551615-as_u64(store.count): return 8589934592
+	let handle=store.count+1
+	return as_u64(ce_data_turn_append(edit store:,edit handles:,index:,handle:))
+
+// The shared arena spans one invocation. Compact the caller's column
+// only when every released handle fits. A short loan leaves both columns intact.
+@export_abi
+pub fn ce_origin_discard(edit store:CeTurnStore, edit handles:Slice[u32], before:u64, edit released:Slice[u32]) -> u32:
+	requires store.count<=handles.len
+	if before<=store.log.forgotten or store.count<2: return 0
+	var rows:Arena[u32]=arena_new(0)
+	let n=store.count
+	for i in 0..<n:
+		if handles[i]!=i+1 or not rows.push(handles[i]): return 4294967295
+	let drop=ce_turn_discard(edit store:,edit rows:,before:,edit released:)
+	if drop>released.len: return drop
+	for i in 0..<store.count:
+		handles[i]=rows.at(i)-drop
+	for i in store.count..<n:
+		handles[i]=0
+	return drop
 
 @export_abi
-pub fn ce_latest_turn(count:u32) -> CeSpan:
-	if count==0: return CeSpan(first:0,count:0)
-	return CeSpan(first:count-1,count:1)
+pub fn ce_call_turns(store:CeTurnStore, handles:Slice[u32], start:u64) -> CeSpan:
+	requires store.count<=handles.len
+	let span=ce_turn_suffix(forgotten:store.log.forgotten,count:store.count,start:)
+	if span.count==0: return span
+	if handles[span.first]!=span.first+1: return CeSpan(first:0,count:0)
+	return span
+
+@export_abi
+pub fn ce_call_turn_heads(store:CeTurnStore, handles:Slice[u32], start:u64) -> CeSpan:
+	requires store.count<=handles.len
+	return ce_call_turns(store:,handles:,start:)
+
+@export_abi
+pub fn ce_latest_turn(store:CeTurnStore, handles:Slice[u32]) -> CeSpan:
+	requires store.count<=handles.len
+	if store.count==0: return CeSpan(first:0,count:0)
+	let index=ce_data_turn_index(store)-1
+	let handle=ce_data_turn_get(store:,handles:,index:)
+	if handle!=store.count: return CeSpan(first:0,count:0)
+	return CeSpan(first:handle-1,count:1)
 
 @export_abi
 pub fn ce_call_refusal(found:bool, handle:u32) -> u32:

@@ -1,29 +1,51 @@
 file	line	class	was	became	result	seconds
-paint/alignment.lsrk	9	1	or	and	refused	1
-paint/alignment.lsrk	10	1	or	and	refused	1
-paint/alignment.lsrk	10	1	below>row[1] or row[1]!=row[1]	false	refused	1
-paint/alignment.lsrk	13	1	required>row[0]+row[1]	true	refused	1
-paint/alignment.lsrk	14	1	op==1	true	refused	1
-paint/fast.lsrk	8	1	rtl	false	refused	1
-paint/fast.lsrk	12	1	==	!=	refused	1
-paint/fast.lsrk	12	1	>	>=	refused	1
-paint/fast.lsrk	16	1	<	<=	refused	1
-paint/fast.lsrk	23	1	i<end	false	refused	1
-paint/paint.lsrk	3	1	extent.len<2	true	refused	1
-paint/paint.lsrk	6	1	specified	false	refused	1
-paint/paint.lsrk	6	1	specified	true	refused	1
-paint/paint.lsrk	16	1	==	!=	refused	1
-paint/paint.lsrk	16	1	and	or	refused	1
-paint/pieces.lsrk	6	1	first	false	refused	2
-paint/pieces.lsrk	20	1	not after	false	refused	1
-paint/pieces.lsrk	24	1	first	true	refused	1
-paint/pieces.lsrk	24	1	first	false	refused	1
-paint/pieces.lsrk	26	1	last	false	refused	1
-paint/ends.lsrk	8	1	and	or	refused	2
+paint/pieces.lsrk	134	1	!=	==	refused	5
+paint/pieces.lsrk	146	1	left	true	refused	4
+paint/pieces.lsrk	149	1	content	false	refused	4
+paint/pieces.lsrk	196	1	p.part>state.fragments or state.fragments>parts.len or visual==0	false	refused	5
+paint/pieces.lsrk	207	1	p.part!=0	false	refused	6
+paint/pieces.lsrk	241	1	true	false	refused	4
+paint/pieces.lsrk	251	1	r>last.right	false	refused	4
+paint/pieces.lsrk	255	1	>=	>	refused	6
+paint/pieces.lsrk	314	1	cursor!=0	false	refused	5
+paint/pieces.lsrk	374	1	or	and	refused	5
+paint/alignment.lsrk	14	1	op==1	false	refused	6
+paint/alignment.lsrk	129	1	==	!=	refused	5
+paint/alignment.lsrk	131	1	==	!=	refused	6
+paint/alignment.lsrk	153	1	m.align==3 or m.align==6	true	refused	4
+paint/alignment.lsrk	153	1	==	!=	refused	5
+paint/alignment.lsrk	160	1	m.align==3	false	refused	4
+paint/alignment.lsrk	171	1	or	and	refused	6
+paint/alignment.lsrk	176	1	!=	==	refused	5
+paint/alignment.lsrk	184	1	g.data.metrics.align!=0	false	refused	5
+paint/alignment.lsrk	194	1	!=	==	refused	5
+paint/paint.lsrk	20	1	not source	true	refused	5
+paint/paint.lsrk	113	1	reply==0	true	refused	4
+paint/paint.lsrk	132	1	phase==4	false	refused	5
+paint/paint.lsrk	165	1	phase==14	false	refused	4
+paint/paint.lsrk	299	1	==	!=	refused	5
+paint/paint.lsrk	307	1	==	!=	refused	5
+paint/paint.lsrk	414	1	==	!=	refused	4
+paint/paint.lsrk	419	1	<	<=	SURVIVED	5
+paint/paint.lsrk	437	1	kind==0	true	refused	5
+paint/paint.lsrk	452	1	and	or	refused	4
+paint/ends.lsrk	8	1	and	or	refused	5
 paint/ends.lsrk	29	1	read	true	refused	4
-paint/ends.lsrk	68	1	fit<end	true	refused	2
-paint/ends.lsrk	74	1	paragraph	true	refused	3
-paint/ends.lsrk	110	1	cost<0	false	refused	3
-paint/ends.lsrk	110	1	cost<0	true	refused	2
-paint/ends.lsrk	119	1	and	or	refused	2
+paint/ends.lsrk	31	1	not	(removed)	refused	4
+paint/ends.lsrk	68	1	fit<end	true	refused	4
+paint/ends.lsrk	74	1	paragraph	true	refused	4
+paint/ends.lsrk	83	1	==	!=	refused	4
+paint/ends.lsrk	110	1	cost<0	false	refused	4
+paint/ends.lsrk	110	1	cost<0	true	refused	4
+paint/ends.lsrk	119	1	and	or	refused	5
 paint/ends.lsrk	119	1	s.phase==3 and s.space==0 and s.hyphen==0	false	refused	4
+paint/fast.lsrk	27	1	i<end and data[i*2]==key	false	refused	4
+paint/fast.lsrk	47	1	!=	==	refused	5
+paint/fast.lsrk	54	1	>=	>	refused	5
+paint/fast.lsrk	54	1	false	true	refused	7
+paint/fast.lsrk	59	1	<	<=	refused	5
+paint/fast.lsrk	64	1	i>=fit and tag!=1 and te_phase_two(mode)==1	false	refused	4
+paint/fast.lsrk	117	1	seg.valid==0 or seg.start!=cache.covered or seg.end<=seg.start or seg.end>cache.last	true	refused	7
+paint/fast.lsrk	123	1	above>cache.ascent	true	refused	5
+paint/fast.lsrk	170	1	spare< -0.015625	true	refused	4
+paint/fast.lsrk	203	1	<	<=	refused	4

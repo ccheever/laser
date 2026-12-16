@@ -7,8 +7,8 @@ import subprocess
 
 def source(rust):
     wire=Path("oracle/adapter/wire.rs").read_text()
-    # view reads the arena's private store and walk calls K. Keep the rest.
-    wire=wire[:wire.index("pub fn view(")]+wire[wire.index("pub fn record("):wire.index("pub fn walk(")]+wire[wire.index("pub fn space("):]
+    # project reads the arena's private store; live and walk call K. Keep the rest.
+    wire=wire[:wire.index("/// The fragments a call can reach")]+wire[wire.index("pub fn record("):wire.index("pub fn walk(")]+wire[wire.index("pub fn space("):]
     s=Path("oracle/trace.rs").read_text()+"\nmod w {\n"+wire+"\n}\n"
     for module,file in [("fields","fields"),("receipts","receipts"),("interim","interim"),("lines","line_records")]:
         test=(rust/f"layout/api/tests/{file}.rs").read_text()

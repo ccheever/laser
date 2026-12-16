@@ -6,6 +6,14 @@ pub fn rc_keys_diagnostic(code: u32, query: Slice[u8], edit dst: Slice[u8]) -> u
 	if rc_bundle_end(query)==0 or query.read_u32_le(8)!=1: return 0
 	var bytes: Arena[u8]=arena_new(0)
 	let row=query.tail(12)
+	if code==5 or code==6:
+		if not rc_keys_copy(edit bytes:,part: row.tail(4).take(row.read_u32_le(0))): return 0
+		if code==5:
+			if not rc_keys_copy(edit bytes:,part: b" registers shader text with no recorded selection, and this executor runs only baked shaders; fix: declare the text by recording what selects it with Registrar::shader_part, register it in the game's producers, and rebuild the game's shader bundle"): return 0
+		else:
+			if not rc_keys_copy(edit bytes:,part: b" was registered without its selection recorded, and this executor runs only baked shaders; fix: ask the renderer to record selections (Renderer::record_selections, Session::record_shader_selections) before its producers are added"): return 0
+		if bytes.len>dst.len: return bytes.len
+		return gd_copy(edit dst:,at: 0,src: bytes.as_slice())
 	if code==2:
 		if not rc_keys_copy(edit bytes:,part: row.tail(4).take(row.read_u32_le(0))): return 0
 		if not rc_keys_copy(edit bytes:,part: b" was baked from other text than this build assembles: the game's shader bundle is stale; fix: rebuild it"): return 0

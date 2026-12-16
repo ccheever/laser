@@ -1,0 +1,3 @@
+// A runtime registration retains an arbitrary producer across calls.
+record RcProducerSlot:
+	register: fn(u32) -> bool

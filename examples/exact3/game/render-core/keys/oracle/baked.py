@@ -2,7 +2,45 @@
 from pathlib import Path
 import os
 import re
+import subprocess
+import sys
+
+
+def metal_tools():
+    """Use the Rust build's tool overrides if Xcode misses an installed asset."""
+    if sys.platform != 'darwin':
+        return
+    if 'EXACT_METAL_TOOLCHAIN' not in os.environ:
+        probe = subprocess.run(['xcrun','--sdk','macosx','metal','--version'],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        if probe.returncode == 0:
+            return
+        # Xcode can change while the previous Apple component is still
+        # mounted. Only consider sealed, read-only Metal toolchain volumes.
+        candidates = []
+        for line in subprocess.check_output(['mount'], text=True).splitlines():
+            device, _, info = line.partition(' on ')
+            volume, _, flags = info.rpartition(' (')
+            if not Path(volume).name.startswith('com.apple.MobileAsset.MetalToolchain-'):
+                continue
+            if not {'sealed','read-only','local'} <= set(flags.rstrip(')').split(', ')):
+                continue
+            tools = Path(volume)/'Metal.xctoolchain/usr/bin'
+            if all(os.access(tools/name, os.X_OK) for name in ('metal','metallib')):
+                candidates.append(tools)
+        if not candidates:
+            raise RuntimeError('Metal tools unavailable. Set EXACT_METAL_TOOLCHAIN for the baked probe.')
+        os.environ['EXACT_METAL_TOOLCHAIN'] = str(max(candidates))
+    if 'EXACT_METAL_SDK_MACOSX' not in os.environ:
+        os.environ['EXACT_METAL_SDK_MACOSX'] = subprocess.check_output(
+            ['xcrun','--sdk','macosx','--show-sdk-path'], text=True).strip()
+    version = subprocess.check_output([Path(os.environ['EXACT_METAL_TOOLCHAIN'])/'metal','--version'],
+                                      text=True).splitlines()[0]
+    print('Baked probe using', version, flush=True)
+
+
 def check(run,work,overlay,laser,log):
+    metal_tools()
     # Both filename ranges are private to the non-baked profile.
     src=(work/'joined.lsrk').read_text()
     for unit in ('prelude','shader'):

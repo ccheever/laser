@@ -1,18 +1,90 @@
 {
   "inputs": {
     "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "joined": "a703957989123a97ba910adfd8856ca26852d35069c8b8f68ffde23d2472c4b6",
-    "tests": "dcd579ab7a08185d4f3d6935cc6169e5789d5e3938b8db9e1f096aa738a78894",
-    "files": "80c75b77f7f398a3c1b4715888c65947230cc8c8bec59e0341d1f74ea37f6099",
+    "joined": "5e0a2f574b57745ae7a8865a66a03f5850e1745e2fbe51a855eb3a9291a61de2",
+    "tests": "66dd48fa63c85d306e8375d520eb22d9c1b07ea89de845432a4a22073a12a058",
+    "files": "f8fe9e47e4358ac4d6fd15acf7200a90f37fd1c4ea725edd432d0d18eaa42439",
     "clip": {
-      "clip_tests.lsrk": "6bb85c2585ba33f55c727922e7e97378b5a9018cb917b33564a582bd7fcbb38b",
+      "clip_tests.lsrk": "c5cd6ee7af5762c432f83c18ad7edeed5955009539c5656a8a7ced37d190da7c",
       "clip_replay.py": "a356377986455b114e1fbb6b713b5b40293d08f1908b513070e4af81e74001a0"
     },
     "controls": {
       "compiler.py": "9f6d16813ef66453c91c2e48269f5bddfa06a331574c290a17f3fb84c52da962",
-      "mutations.tsv": "13b3bde9e87506cec8167ed1241e22c840b505ca567f605781ac0f54785b80e3",
-      "sweep.py": "c20a3b8610abdb0891e39b75ef92d9c7ecf135541159e75ca5c547deac12d095"
+      "mutations.tsv": "102c91397b59596e364724f81640b517b649f5602d96e1c88d7706f54c25de1b",
+      "sweep.py": "819f63faf42ad7b595993da2ced0bc90075e6bef2b2f000b38e25c5db89d9078",
+      "guards.lsrk": "8f0b59bf93084e41428f45854515ad7ff01a91f0f388b3834eaddbe77b22246a"
     }
+  },
+  "retained": {
+    "outline.lsrk": {
+      "source": "8ec311050dfa41709b4ac27e255a8b69bc52ef2871a8930f2d713c249fea59fe",
+      "inputs": {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "joined": "a703957989123a97ba910adfd8856ca26852d35069c8b8f68ffde23d2472c4b6",
+        "tests": "dcd579ab7a08185d4f3d6935cc6169e5789d5e3938b8db9e1f096aa738a78894",
+        "files": "80c75b77f7f398a3c1b4715888c65947230cc8c8bec59e0341d1f74ea37f6099",
+        "clip": {
+          "clip_tests.lsrk": "6bb85c2585ba33f55c727922e7e97378b5a9018cb917b33564a582bd7fcbb38b",
+          "clip_replay.py": "a356377986455b114e1fbb6b713b5b40293d08f1908b513070e4af81e74001a0"
+        },
+        "controls": {
+          "compiler.py": "9f6d16813ef66453c91c2e48269f5bddfa06a331574c290a17f3fb84c52da962",
+          "mutations.tsv": "13b3bde9e87506cec8167ed1241e22c840b505ca567f605781ac0f54785b80e3",
+          "sweep.py": "c20a3b8610abdb0891e39b75ef92d9c7ecf135541159e75ca5c547deac12d095"
+        }
+      },
+      "records": "ad9da0e790e3202fe1f0792b9a86d777b986cefa01b85100418446a6e4c7e6e3",
+      "controls": [
+        "limit",
+        "point",
+        "steps",
+        "cube",
+        "inner",
+        "axis",
+        "start",
+        "control"
+      ]
+    }
+  },
+  "followup": {
+    "16": [
+      {
+        "column": 7,
+        "test": "test_ks_bad_byte_precedes_unclosed_function"
+      }
+    ],
+    "54": [
+      {
+        "column": 43,
+        "test": "test_ks_inset_and_none_boundaries"
+      }
+    ],
+    "69": [
+      {
+        "column": 23,
+        "test": "test_ks_inset_and_none_boundaries"
+      },
+      {
+        "column": 40,
+        "test": "test_ks_inset_and_none_boundaries"
+      }
+    ],
+    "143": [
+      {
+        "column": 28,
+        "test": "test_ks_clip_span_boundaries"
+      },
+      {
+        "column": 52,
+        "test": "test_ks_clip_span_boundaries"
+      }
+    ],
+    "158": [
+      {
+        "column": 5,
+        "test": "test_ks_clip_span_boundaries"
+      }
+    ]
   },
   "commands": [
     [
@@ -83,14 +155,14 @@
   "refused": {
     "round": "test_ks_shape_publication",
     "close": "test_ks_shapes_refusal_order",
-    "count": "test_ks_shapes_384",
+    "count": "test_ks_shared_corner_session",
     "arg": "test_ks_shapes_24",
     "corner4": "test_ks_shapes_216",
     "center": "test_ks_shapes_48",
     "radius": "test_ks_shapes_48",
     "points": "test_ks_shapes_0",
     "inset": "test_ks_shapes_0",
-    "pair": "test_ks_shapes_0",
+    "pair": "test_ks_shape_shared_values",
     "position": "test_ks_shapes_48",
     "units": "test_ks_shapes_0",
     "comma": "test_ks_shapes_0",
@@ -120,7 +192,17 @@
     "command": "test_ks_shapes_264",
     "grow": "test_ks_shape_publication",
     "url": "test_ks_shape_publication",
-    "clip_equal": "test_ks_shapes_0"
+    "clip_equal": "test_ks_shapes_0",
+    "length_tag": "test_ks_shape_shared_values",
+    "radius_index": "test_ks_shape_shared_values",
+    "corner_order": "test_ks_shared_corner_session",
+    "corner_bits": "test_ks_shared_corner_session",
+    "corner_session": "test_ks_shared_corner_session",
+    "corner_source": "test_ks_shape_invalid_storage",
+    "effect_route": "test_ks_shape_publication",
+    "effect_link": "test_ks_shape_publication",
+    "command_offset": "test_ks_clip_shared_dispatch",
+    "word_span": "test_ks_clip_shared_dispatch"
   },
-  "sweep_sha256": "aa3f61e1d182632969a2d2925d5082516e005840eb9b12503be9add61fdea4c9"
+  "sweep_sha256": "62a49d72547b08fe647089af31a43a36af4e8c06f810b552240c93df219a1bc8"
 }

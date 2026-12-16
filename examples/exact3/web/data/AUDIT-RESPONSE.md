@@ -1,5 +1,7 @@
 # Web data audit response
 
+## First review
+
 The audit found two gaps in the check. Its 46 edge inputs and 1,500,034
 generated Count inputs gave no differing answers. Those are the reviewer's
 runs and are excluded from our totals. The five source rows remain partial.
@@ -114,4 +116,4 @@ matched byte for byte. The Count control passed 63 tests. All nine
 dedicated faults failed named cases. The two changed K files each
 passed the control and refused all eight sampled edits. With the retained
 samples the totals are 153 refusals, two equivalent edits and five
-syntax errors. The same five invalid edits keep the audit red.
+syntax errors. The same five invalid edits kept that run red.

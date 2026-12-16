@@ -7,6 +7,7 @@ import subprocess
 
 import check
 import replay
+import targets
 
 base = Path("controls/oracle")
 work = check.work
@@ -160,6 +161,7 @@ def survey(name, src, tests, faults):
         prior = json.loads(cache.read_text())
         if prior["signature"] == signature:
             return prior
+    import shlex
     command = 'if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; python3 -B trial.py ' + name
     with tempfile.TemporaryDirectory(dir=work) as tmp:
         root = Path(tmp)
@@ -174,6 +176,8 @@ def survey(name, src, tests, faults):
             shutil.copyfile(path, root / path.name)
         if name == "gesture":
             shutil.copyfile("types.lsrk", root / "types.lsrk")
+        for path in [base / "native_trial.py", Path("oracle/native_report.py")]:
+            shutil.copyfile(path, root / path.name)
         trial = ["python3", "-B", "trial.py", name]
         check.run(trial, cwd=root, log=name + "-trial.log")
         directed = []
@@ -190,14 +194,15 @@ def survey(name, src, tests, faults):
             (root / product).unlink(missing_ok=True)
         out = work / (name + "-sweep.tsv")
         args = ["kmutate", file, "--root", ".", "--jobs", "1", "--timeout", "120",
-                "--max", "8", "--seed", "1", "--out", str(out), "--run", command]
+                "--max", "8", "--seed", "1", "--out", str(out),
+                "--fast", command, "--run", command.replace("trial.py", "native_trial.py")]
         p = subprocess.run(args, cwd=root)
         if p.returncode not in (0, 1):
             raise RuntimeError(file)
         rows = list(csv.DictReader(out.read_text().splitlines(), delimiter="\t", quoting=csv.QUOTE_NONE))
         if len(rows) != 8 or any(r["result"] != "refused" for r in rows):
             raise ValueError([r for r in rows if r["result"] != "refused"])
-    report = dict(signature=signature, directed=directed, command=" ".join(args).replace(str(work), "$AT_WORK"),
+    report = dict(signature=signature, directed=directed, command=shlex.join(args).replace(str(work), "$AT_WORK"),
                   sample=rows)
     cache.write_text(json.dumps(report, indent=2) + "\n")
     return report
@@ -245,7 +250,7 @@ def compile_five(files, first):
     return commands
 
 
-def textarea(both, full):
+def textarea(both, full, target=None):
     name = "s2"
     src = prepare(name)
     record = json.loads((base / "s2.json").read_text())
@@ -255,13 +260,18 @@ def textarea(both, full):
     if not full:
         return result
     result["build"] = archive(name)
-    result["oracle"] = reference(name, "s2_textarea", True)
-    if pack(json.loads((work / "s2.json").read_text())) != record:
-        raise ValueError("Rust S2 traces or sources changed")
     result.update(traces=len(rows), accepted=sum(ok for _, ok in rows),
-                  files=len(record["files"]), simulated=True, device_executed=False,
-                  generated_text=result["oracle"]["samples"])
-    result["swiftc"] = compile_five(record["files"], rows[0][0])
+                  files=len(record["files"]), simulated=True, device_executed=False)
+    suite = targets.mac_suite("s2_textarea", target)
+    if "skipped" in suite:
+        result["oracle"] = suite
+        result["swiftc"] = dict(skipped="iOS Simulator SDK requires macOS")
+    else:
+        result["oracle"] = dict(**suite, **reference(name, "s2_textarea", True))
+        if pack(json.loads((work / "s2.json").read_text())) != record:
+            raise ValueError("Rust S2 traces or sources changed")
+        result["generated_text"] = result["oracle"]["samples"]
+        result["swiftc"] = compile_five(record["files"], rows[0][0])
     result["survey"] = survey(name, src, tests, s2_faults)
     return result
 

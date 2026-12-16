@@ -356,7 +356,7 @@ def stage_style_check(src, work):
     (work/'style_ops.lsrk').write_text(reachable(import_records(text),ops))
 
 
-CHECKED_MODULES = ['contract/syntax/shared/'+name for name in ('document','expanded','equality','calls','expand_views')] + [
+CHECKED_MODULES = ['contract/syntax/shared/'+name for name in ('document','expanded','equality','calls','expand_views','derive','action_roots')] + [
     'contract/types/shared/'+name for name in
     ('lexical','inferred','checked','checked_shapes','ternaries','component_lookup')]
 
@@ -416,7 +416,7 @@ def check_vocabulary_render(run, src, work, laser):
 
 
 def shared_checks(run, src, work, laser):
-    for key in CHECKED_MODULES:
+    for key in [*CHECKED_MODULES, 'contract/syntax/shared/action_kernel']:
         module=src/'vendor'/(key+'.lsrk')
         shutil.copyfile(module,work/('syntax_equality.lsrk' if module.stem=='equality' else module.name))
     for key in ('records','builder','rows','tables'):

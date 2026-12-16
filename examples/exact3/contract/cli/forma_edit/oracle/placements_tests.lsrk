@@ -31,3 +31,25 @@ pub fn test_cli_fe_row_admission() -> bool:
 	if cli_splice(text: b"",hashes:,places: p.as_slice(),edit order: order.as_mut_slice())!=3: return false
 	if order[0]!=1 or order[1]!=2 or order[2]!=0: return false
 	return cli_splice(text: b"",hashes:,places: p.as_slice(),edit order: order.as_mut_slice().take_mut(2))==-1
+pub fn test_cli_fe_styles_physical() -> bool:
+	facets fuel
+	var nodes: FixedArray[u32,3]=fixed_new()
+	var ids: FixedArray[u8,16]=fixed_new()
+	nodes[0]=6
+	if cli_fe_styles(name: b"flex", text: b"", nodes: nodes.as_slice(), edit ids: ids.as_mut_slice())!=3: return false
+	if ids[0]!=20 or ids[1]!=21 or ids[2]!=22: return false
+	if cli_fe_styles(name: b"padding", text: b"", nodes: nodes.as_slice(), edit ids: ids.as_mut_slice())!=4: return false
+	nodes[0]=2
+	return cli_fe_styles(name: b"resize", text: b"", nodes: nodes.as_slice(), edit ids: ids.as_mut_slice())==0
+
+pub fn test_cli_fe_place_malformed() -> bool:
+	var a: FixedArray[u32,7]=fixed_new()
+	var dst: FixedArray[u32,1]=fixed_new()
+	if cli_splice(text: b"",hashes: b"",places: a.as_slice(),edit order: dst.as_mut_slice())!=-2: return false
+	if cli_splice(text: b"\xff",hashes: b"",places: a.as_slice().take(0),edit order: dst.as_mut_slice())!=-2: return false
+	a[0]=2
+	a[2]=1
+	if cli_style_attr(names: b"x",row: b"x",attrs: a.as_slice(),ids: dst.as_slice())!=-2: return false
+	a[0]=1
+	if cli_style_attr(names: b"\xff",row: b"x",attrs: a.as_slice(),ids: dst.as_slice())!=-2: return false
+	return cli_style_attr(names: b"x",row: b"x",attrs: a.as_slice(),ids: dst.as_slice())==1

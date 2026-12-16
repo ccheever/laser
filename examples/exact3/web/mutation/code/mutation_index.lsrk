@@ -1,11 +1,17 @@
 from "mutation_rows.lsrk" import WebMutationWrite, WebMutationBucket
 
-// Use at most half of the table. The first mutation for a slot wins,
+// Aim for half occupancy. At the slice limit every distinct key still
+// fits, and both probing loops stop after one circuit even when full.
+fn web_mutation_bucket_count(count: u32) -> u32:
+	if count>0x7fffffff: return 0xffffffff
+	return count*2
+
+// The first mutation for a slot wins,
 // including when a later row has a different queue or follow-up mode.
 fn web_mutation_write_index(writes: Slice[WebMutationWrite], count: u32, edit buckets: Arena[WebMutationBucket]) -> bool:
 	facets fuel
-	if count>writes.len or buckets.len!=0 or count>0x7fffffff: return false
-	let size=count*2
+	if count>writes.len or buckets.len!=0: return false
+	let size=web_mutation_bucket_count(count)
 	for i in 0..<size:
 		if not buckets.push(WebMutationBucket(key: 0, position: 0)): return false
 	for i in 0..<count:

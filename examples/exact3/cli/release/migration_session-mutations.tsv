@@ -1,0 +1,26 @@
+file	line	class	was	became	result	seconds	source
+migration_session.lsrk	9	1	==	!=	refused	1	requires walk.len==2
+migration_session.lsrk	9	3	2	3	refused	1	requires walk.len==2
+migration_session.lsrk	9	3	2	1	refused	1	requires walk.len==2
+migration_session.lsrk	10	3	0	1	refused	1	walk[0]=count
+migration_session.lsrk	11	3	1	0	refused	1	walk[1]=0
+migration_session.lsrk	11	3	0	1	refused	1	walk[1]=0
+migration_session.lsrk	11	3	1	2	refused	1	walk[1]=0
+migration_session.lsrk	12	1	truncated	false	refused	1	if truncated: walk[1]=1
+migration_session.lsrk	12	1	truncated	true	refused	1	if truncated: walk[1]=1
+migration_session.lsrk	12	3	1	2	refused	1	if truncated: walk[1]=1
+migration_session.lsrk	12	3	1	0	refused	1	if truncated: walk[1]=1
+migration_session.lsrk	12	3	1	2	refused	1	if truncated: walk[1]=1
+migration_session.lsrk	12	3	1	0	refused	1	if truncated: walk[1]=1
+migration_session.lsrk	13	1	false	true	refused	1	if count==0: return false
+migration_session.lsrk	13	1	count==0	true	refused	1	if count==0: return false
+migration_session.lsrk	13	1	==	!=	refused	1	if count==0: return false
+migration_session.lsrk	13	1	count==0	false	refused	1	if count==0: return false
+migration_session.lsrk	13	3	0	1	refused	1	if count==0: return false
+migration_session.lsrk	14	3	2	3	refused	1	session=cli_compile_session_new(cache: 2,overlays: 3)
+migration_session.lsrk	14	3	3	2	refused	1	session=cli_compile_session_new(cache: 2,overlays: 3)
+migration_session.lsrk	14	3	3	4	refused	1	session=cli_compile_session_new(cache: 2,overlays: 3)
+migration_session.lsrk	14	3	2	1	refused	1	session=cli_compile_session_new(cache: 2,overlays: 3)
+migration_session.lsrk	15	3	1	0	refused	1	session.workspace_policy=1
+migration_session.lsrk	15	3	1	2	refused	1	session.workspace_policy=1
+migration_session.lsrk	16	1	true	false	refused	1	return true

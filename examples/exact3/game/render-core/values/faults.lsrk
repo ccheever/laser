@@ -1,10 +1,10 @@
 from "types.lsrk" import RcRenderFault
 // The public discriminants are consecutive, in faults.rs declaration order.
-// A context carries two mask words. Lookup never shifts by a whole word.
+// The word guard owns the high bits. K masks the count of a u64 shift to six bits.
 @export_abi
 pub fn rc_fault_bit(tag, word: u32) -> u64:
 	if tag>=125 or word!=(tag>>6): return 0
-	return as_u64(1)<<(tag&63)
+	return as_u64(1)<<tag
 
 @export_abi
 pub fn rc_fault_active(lo,hi: u64, tag: u32, enabled: bool) -> bool:

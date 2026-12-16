@@ -1,0 +1,18 @@
+// Decoded readbacks use NaN for a missing or nonnumeric field.
+// Append failure IDs in the order of style_mismatches, high nibble first.
+fn at_appearance_close(a, b, tolerance: f64) -> bool:
+	let d=a-b
+	return d>=0.0-tolerance and d<=tolerance
+
+@export_abi
+pub fn at_appearance_style(weight, wanted, alignment, align, kernel, label, width, frame: f64, has_frame, has_text: bool, text, expected: Slice[u8]) -> u32:
+	var errors: u32=0
+	if not at_appearance_close(a: weight, b: wanted, tolerance: 0.000001): errors=1
+	if alignment!=align or (alignment-alignment)!=0.0: errors=(errors<<4)|2
+	var measured=width
+	if has_frame: measured=frame
+	let unit_width=1.0/64.0+0.000000001
+	if not at_appearance_close(a: kernel, b: measured, tolerance: unit_width): errors=(errors<<4)|3
+	if not at_appearance_close(a: label, b: width, tolerance: unit_width): errors=(errors<<4)|4
+	if not has_text or text.len!=expected.len or not text.eq_at(0,expected): errors=(errors<<4)|5
+	return errors

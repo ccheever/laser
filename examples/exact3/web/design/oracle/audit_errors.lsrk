@@ -1,0 +1,8 @@
+pub fn test_web_design_source_family() -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	if web_design_error(family: 5, code: 1, kind: 0, name: b"x", edit dst: d.as_mut_slice())!=-3: return false
+	if web_design_error(family: 2, code: -4, kind: 0, name: b"x", edit dst: d.as_mut_slice())!=-3: return false
+	if d[0]!=0: return false
+	let answer=b"x changed since the page was published; reopen it before editing"
+	if web_design_error(family: 4, code: 1, kind: 0, name: b"x", edit dst: d.as_mut_slice())!=as_i64(answer.len): return false
+	return d.as_slice().eq_at(0,answer)

@@ -24,8 +24,9 @@ def fingerprint(root):
         omitted = ignore(parent, directories)
         directories[:] = sorted(d for d in directories if d not in omitted)
         for name in sorted(files):
-            if name != 'evidence.json':
-                path = Path(parent) / name
+            path = Path(parent) / name
+            # The input runner reads its committed receiver report.
+            if name != 'evidence.json' or path == root / 'input/evidence.json':
                 digest.update(str(path.relative_to(root)).encode() + b'\0')
                 digest.update(hashlib.sha256(path.read_bytes()).digest())
     return digest.hexdigest()

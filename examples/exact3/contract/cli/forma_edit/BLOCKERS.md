@@ -43,15 +43,30 @@ three callers. Moving the insertion loop into cli_fe_param_attrs passed
 the Lean gate. A diagnostic identifying the rejected loop and carry
 values would help keep the two traversals together.
 
+The first in-place Unix path normalizer used nested cursor loops. Lean
+reported "cli_fe_path_key (function 0) failed Lean cutpoint check".
+A counted loop carrying the component-start flag now verifies with
+the remaining range checks enabled. The first failure identified the
+function but did not identify which nested back edge needed changing.
+
 ## Unavailable providers
 
-The five small consumers in examples/exact3/contract/cli/forma_edit/repro
-test the public names against the merged production sets. Run python3 -B
-repro/providers.py from forma_edit. The syntax group's join selected 152
-files. Session publishes a request for compilation. The driver that
-would answer it and the complete params_of loader are still absent.
-All five imports produced LSR0203. See repro/providers.json. These are
-missing dependencies. The compiler behaved correctly.
+Run python3 -B repro/providers.py from forma_edit. The published
+syntax join stops at inline/outlets.lsrk:175 with an unresolved
+cs_norm_row7 call. The source scan finds no cs_parse entry. The
+zero-argument cs_format returns an initial request number. It needs
+a host to supply parsing and formatting completions. The driver's
+cli_compile_path_all now imports successfully and returns a
+CliCompileCall. The producer stages still need a loaded app and a
+complete build. cli_source_graph and cli_params_of report LSR0203.
+See repro/providers.json for the results and the entry signatures.
+
+The lead's lower_snapshot.py --check expects more files than the CLI
+snapshot contains. During lookup of a staged module Python reports
+"ValueError: not enough values to unpack (expected 1, got 0)".
+The new lower/shared/cli_result.lsrk and cli_sites.lsrk do not exist
+in the CLI snapshot. The group imports the published rows and params
+modules directly. All eight tests of those two modules passed.
 
 These ranges identify functions that still require a provider. A line is counted below when it belongs to a function that cannot be
 replaced end to end without the stated provider. The ranges include
@@ -65,7 +80,7 @@ these functions already execute in K.
 | forma_history.rs | 87–109, 163–190, 220–319, 408–426, 432–578, 580–597, 601–712 | 447/712 (62.8%) | A complete Contract syntax tree for each version, including expression spans and retained code outside styles. See parse.lsrk. |
 | forma_ops.rs | 131–136, 145–226, 232–315 | 172/372 (46.2%) | Loaded app declarations and folded values with package ownership, ranges and diagnostic origins. See params.lsrk. |
 | forma_param_lines.rs | 103–110, 113–129, 132–175, 178–219 | 111/219 (50.7%) | Contract parser returning component and parameter spans or its exact syntax failure. See parse.lsrk. The two actual parse calls are 133 and 179. |
-| forma_rows.rs | 30–48, 78–84, 99–155, 159–192, 198–252, 255–304 | 222/304 (73.0%) | Written and implicit Contract attributes with expression spans and their lowered style IDs. See parse.lsrk. The top-level parser calls are 199 and 261. |
+| forma_rows.rs | 30–48, 78–84, 99–155, 159–192, 198–252, 255–304 | 222/304 (73.0%) | Written and implicit Contract attributes with expression spans and a checked layout predicate. K expands physical style IDs. See parse.lsrk. The top-level parser calls are 199 and 261. |
 
 The design grammar and the component grammar use different providers.
 K now holds the edit layouts, filtered source graph, overlay selection,
@@ -78,8 +93,11 @@ The compiler reports the primary source to the bridge after resolving
 its private source IDs. K cannot borrow the full source table across
 that call. NOTES.md describes the exact missing loans for each row.
 
-The host pins immutable fields, cache buffers, typed payloads, loaded
-files and design metadata. It still discovers packages, interprets
+K now computes first and last occurrences, keyed membership and Unix
+path identity using the base table. The session resolver still takes
+a BTreeMap of the selected PathBuf and Arc values. The host pins
+immutable fields, cache buffers, typed payloads, loaded
+files and design metadata. It still discovers packages, decodes
 manifest JSON, performs I/O, formats some diagnostics and publishes the
 transaction. The K retained-snapshot operation requests metadata and
 validates prior completions. No complete shared-store root is published.
@@ -91,12 +109,16 @@ cannot make a single round trip. Fallible packet writers check limits,
 allocation and negative statuses. Infallible private callers rely on
 well-formed projections and sufficient storage. The u32 limit tests
 exercise the arithmetic and failure paths without a 4 GiB allocation.
+The new table accepts byte offsets within one u32 loan. Combining
+keys into a single projection still requires representable offsets
+and enough backing. The planner's chunked path comparison does not
+remove that limit from session, graph or token projections.
 
 ## Package and test gate
 
 The unmodified package and dependent command returns 101. The stock
-notes app used 34,301,479 instructions against a ceiling of 33,762,858.
-The group-linked run used 35,438,706 instructions, 3.3% more than stock.
+notes app used 33,831,576 instructions against a ceiling of 33,762,858.
+The group-linked run used 35,035,236 instructions, 3.6% more than stock.
 The integration test process reported "fatal runtime error: stack
 overflow, aborting". Other failures include a shop module syntax error
 and page plan hash mismatches. See evidence.json for named failures
@@ -111,20 +133,26 @@ session.lsrk and graph.lsrk consumers illustrate the missing dependency.
 The integration gate affects every line of the assigned tests for
 coverage purposes. No line is ported as test source.
 
-| Test file | Coverage held below full replay |
-|---|---:|
-| forma_rows_bound.rs | 474/474 |
-| forma_rows_check.rs | 1,130/1,130 |
-| forma_rows_shorthand.rs | 130/130 |
-| forma_rows_style.rs | 208/208 |
-| forma_set_param.rs | 716/716 |
+| Test file | Lines held | Capability required | Reproducer |
+|---|---:|---|---|
+| forma_rows_check.rs | 1,130/1,130 | Evaluate reached rows against a folded design, including lazy before judgements | rows.lsrk |
+| forma_set_param.rs | 716/716 | Load parameter declarations and values with checked package ownership | params.lsrk |
+| forma_rows_bound.rs | 474/474 | Complete a session build with typed bounds and diagnostic origins | session.lsrk |
+| forma_rows_style.rs | 208/208 | Compile the edited style overlay and return a checked plan | session.lsrk |
+| forma_rows_shorthand.rs | 130/130 | Format the rewritten shorthand against the parsed syntax tree | format.lsrk |
+
+Each reproducer lives under repro/. The direct budget fixture starts
+with 102 unevaluated rows. cl_rows_request asks for their judgements
+and requests the prior design only after a failure. cl_rows_check
+takes those judgements as inputs. The small probe passed all three
+arms with supplied verdicts. The lowerer still has to produce them.
 
 ## Observed test calls
 
-The combined adapter matched all 68 stock answers. Each of 51
-binding skips and 26 post-call replacements changed an answer or
+The combined adapter matched all 88 stock answers. Each of 54
+binding skips and 54 post-call replacements changed an answer or
 failed a test. In the isolated integration trace 81 of 82 cases
-reached at least one K binding.
+reached cli_fe_keys and at least one other K binding.
 
 | Assigned tests | Passed | Observed K calls in this many cases |
 |---|---:|---:|

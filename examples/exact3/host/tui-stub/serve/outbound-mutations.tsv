@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+outbound.lsrk	6	3	1000	1001	refused
+outbound.lsrk	6	3	0	1	refused
+outbound.lsrk	6	3	1	2	refused
+outbound.lsrk	6	3	0	1	refused
+outbound.lsrk	6	3	0	1	refused
+outbound.lsrk	6	3	1	0	refused
+outbound.lsrk	6	3	1000	999	refused
+outbound.lsrk	7	1	closing	true	refused
+outbound.lsrk	7	1	closing	false	refused
+outbound.lsrk	8	3	3	2	refused
+outbound.lsrk	8	3	3	4	refused
+outbound.lsrk	11	1	code>=1001.0 and code<=4999.0	true	refused
+outbound.lsrk	11	1	and	or	refused
+outbound.lsrk	11	1	code>=1001.0 and code<=4999.0	false	refused
+outbound.lsrk	11	1	>=	>	refused
+outbound.lsrk	11	1	<=	<	refused
+outbound.lsrk	12	1	binary	false	refused
+outbound.lsrk	12	1	binary	true	refused
+outbound.lsrk	12	3	2	1	refused
+outbound.lsrk	19	1	not	(removed)	refused
+outbound.lsrk	19	1	not sender	true	refused
+outbound.lsrk	19	1	not sender	false	refused
+outbound.lsrk	19	3	0	1	refused
+outbound.lsrk	21	1	message.kind==3	false	refused
+outbound.lsrk	21	1	==	!=	refused
+outbound.lsrk	21	1	message.kind==3	true	refused
+outbound.lsrk	21	3	3	4	refused
+outbound.lsrk	21	3	3	2	refused
+outbound.lsrk	22	1	not	(removed)	refused
+outbound.lsrk	22	1	not counted	true	refused
+outbound.lsrk	22	1	not counted	false	refused
+outbound.lsrk	22	3	0	1	refused
+outbound.lsrk	25	1	limit!=maximum and (size>limit or used>limit-size)	false	refused
+outbound.lsrk	25	1	limit!=maximum and (size>limit or used>limit-size)	true	refused
+outbound.lsrk	25	1	>	>=	refused
+outbound.lsrk	25	1	and	or	refused
+outbound.lsrk	25	1	!=	==	refused
+outbound.lsrk	25	1	or	and	refused
+outbound.lsrk	25	1	>	>=	refused
+outbound.lsrk	25	2	-	+	refused

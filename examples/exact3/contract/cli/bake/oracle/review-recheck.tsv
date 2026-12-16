@@ -1,0 +1,4 @@
+file	line	was	became	column	result
+lint.lsrk	25	false	true	60	refused
+lint.lsrk	25	not cli_lint_string(b:, i: b.read_u32_le(at))	false	6	refused
+lint.lsrk	189	base_validate(err)!=as_u64(err.len)	false	6	refused

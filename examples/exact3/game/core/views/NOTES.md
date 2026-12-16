@@ -18,7 +18,35 @@ the ordered join for their sum types. Views owns GcViewsTimeline and
 the typed anchor pages. The portable specialization uses a single
 GcViewsIssuer per session. A session owner must supply distinct anchor
 revisions even for separately constructed views with the same ViewId.
-The live adapter still lends the Arc identity comparison.
+The live adapter now issues and compares GcAnchorRevision tokens from a
+single non-rewinding issuer.
+
+### View through 2eb275736a
+
+* The adapter imports shared/rigslot.lsrk and binds the supplied Counter
+  and InsetRig definitions in a separate registered game. Private test
+  modules stay unchanged. Please provide producer registrations for the
+  remaining concrete games, including arbitrary Read access, mutable
+  downcasts, clone observations, failure and release. A slot tag alone
+  cannot transport those values. The three closed tags have no hook
+  for a game-defined callback or its panic.
+* GcKeyHead now owns complete keys across RowKey clones, logs and
+  detached reads. The ABI still requires a contiguous projection for
+  gc_owner_instance, gc_owner_ordered_ordinal and callers borrowing
+  &[u8]. Please let GcRenderOwner and the ordinal reader borrow a
+  GcKeyHead plus pages, with comparison and release against the same
+  claim. The current GcOverlayRoot uses a u32 pool and a single
+  i32::MAX-bounded native slice per key. A pooled row may outlive its
+  declaration. A fresh identity per fragment would give wrong equality.
+* GcViewsReading uses a private GcRenderRead per attached view. It owns
+  current and prior frame words and the immutable overlay for one
+  ticket. The closed projection is returned before retirement. For an
+  external renderer, expose the live Sim read identity and generation,
+  the borrowed indexed owner with change lifetime, arbitrary Look
+  codecs and bake, and a typed producer replacing Run. Open typed
+  references still require the original Rust storage. The Rust removal
+  sentinel uses birth zero, so we pass the outgoing nonzero birth to
+  gc_overlay_event before forgetting that row.
 
 The following requests concern general game support beyond the
 closed contracts in [SEAMS.tsv](../SEAMS.tsv).
@@ -143,9 +171,7 @@ the following operations.
 
 * For src/view.rs each overlay now interns a canonical scope and key
   in an independent pool and orders it with gc_instance_order. The
-  Rust RowKey projection still requires Rc bytes for borrowed queries.
-  Please expose the common overlay root and index with a lifetime for
-  borrowed owner keys, restart logs and typed references. The current
+  shared overlay root now owns its read index and notices. The current
   producer still stages a Rust Run before the view receives the bytes.
   gc_look_typed supplies closed current and previous words. Open Look
   implementations need the game-specific reversible representation
@@ -176,13 +202,3 @@ The Tree report probe now supplies a boolean current-node flag.
 The adapter traces gc_tree_tick and gc_tree_report. Tree still owns
 propagation. Views owns the proof order, the audit cursor and both
 finding payloads, and decides whether each visit steps a rig.
-
-## For the lead on instance key limits
-
-The native owner binding emits a per-slice i32::MAX check on the key
-and the returned canonical bytes. The shared GcInstanceKey also uses
-one u32-indexed GcPayloadPool. To accept a larger key or a larger
-aggregate live set, please expose a paged key claim and an operation
-to compare and read its pieces. The scope, key and ordinal must still
-have one identity across pieces. Independent chunk interning would
-change the order and could alias different complete keys.

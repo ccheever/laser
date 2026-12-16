@@ -47,6 +47,25 @@ def verify(work):
         for name, before, after in faults:
             run(work, name, change(source, before, after), 1, test)
 
+    # The interner only publishes aux 0 and 1 for an ID. Also test the
+    # defensive carrier check with an intentionally malformed type loan.
+    loan = change(fields, 'types[6]=1', 'types[6]=2')
+    loan = change(loan, 'reply[1]!=14 or reply[2]!=13 or reply[4]!=6',
+                  'reply[1]!=8 or reply[2]!=13 or reply[4]!=0')
+    run(work, 'loan', loan, 1)
+    run(work, 'carrier', change(loan, 'ty.aux<=1', 'ty.aux<=2'), 1, 'fields')
+
+    # A nonempty span table can loop indefinitely with <= at convergence.
+    # An empty one exposes the same mutant on its very first table read.
+    empty = focus(code, """
+pub fn test_cl_col_empty_0() -> bool:
+  facets no_gc, fuel
+  var key: FixedArray[u32,4]=fixed_new()
+  return cl_origin_has_write(table: key.as_slice().take(0), at: key.as_slice())==CL_NONE
+""", 'actions')
+    run(work, 'empty', empty, 1)
+    run(work, 'search', change(empty, 'while lo<hi:', 'while lo<=hi:'), 1, 'empty_0')
+
     tests = (src/'oracle/refused.lsrk').read_text()
     at = tests.index('pub fn test_cl_col_generation_0')
     source = focus(code, tests[at:], 'arguments')

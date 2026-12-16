@@ -109,6 +109,44 @@
         "stored size",
         "span end"
       ]
+    },
+    "plan_view_more.lsrk": {
+      "tests": "plan_view_more_tests.lsrk",
+      "native64": {
+        "approved": 135,
+        "residual": 15
+      },
+      "wasm32": {
+        "approved": 135,
+        "residual": 15
+      },
+      "passed": 9,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm_tests": 9,
+      "refused": [
+        "surface mode",
+        "surface count",
+        "surface reference",
+        "route parent",
+        "route render",
+        "route paint",
+        "route arm ordinal",
+        "derive owner",
+        "timer action",
+        "timer key span",
+        "use definition",
+        "frame use",
+        "use action target",
+        "mutation mode",
+        "mutation then",
+        "region component",
+        "use baked",
+        "route name length"
+      ]
     }
   },
   "failures": [],
@@ -175,6 +213,52 @@
     "$LASER test $TMPDIR/seeded/style_parts_tests.lsrk --json --native-timeout-ms 3600000",
     "$LASER test $TMPDIR/seeded/style_parts_tests.lsrk --json --native-timeout-ms 3600000",
     "$LASER test $TMPDIR/seeded/style_parts_tests.lsrk --json --native-timeout-ms 3600000",
-    "$LASER test $TMPDIR/seeded/style_parts_tests.lsrk --json --native-timeout-ms 3600000"
+    "$LASER test $TMPDIR/seeded/style_parts_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER verify plan_view_more.lsrk --lean --target=native64 --json",
+    "$LASER verify plan_view_more.lsrk --lean --target=wasm32 --json",
+    "$LASER test plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER build plan_view_more_tests.lsrk --release --lean --target=wasm32 -o $TMPDIR/plan_view_more_tests.wasm",
+    "node oracle/wasm.mjs $TMPDIR/plan_view_more_tests.wasm 9",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER verify plan_view_more.lsrk --lean --target=native64 --json",
+    "$LASER verify plan_view_more.lsrk --lean --target=wasm32 --json",
+    "$LASER test plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER build plan_view_more_tests.lsrk --release --lean --target=wasm32 -o $TMPDIR/plan_view_more_tests.wasm",
+    "node oracle/wasm.mjs $TMPDIR/plan_view_more_tests.wasm 9",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000",
+    "$LASER test $TMPDIR/seeded/plan_view_more_tests.lsrk --json --native-timeout-ms 3600000"
   ]
 }

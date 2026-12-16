@@ -1,0 +1,31 @@
+// A successful one-byte encoding must not touch the next field.
+@export_abi
+fn test_ks_wire_header_guard() -> bool:
+	var buf: FixedArray[u8,9]=fixed_new()
+	var words: FixedArray[u64,4]=fixed_new()
+	for i in 0..<9: buf[i]=255
+	if ks_wire_encode(op: 4,tag: 0,values: words.as_slice(),edit dst: buf.as_mut_slice())!=1: return false
+	if buf[0]!=0: return false
+	for j in 1..<9:
+		if buf[j]!=255: return false
+	if ks_writer_color_value(op: 9,tag: 0,found: true,values: words.as_slice(),edit dst: buf.as_mut_slice())!=0: return false
+	return ks_writer_color_value(op: 10,tag: 0,found: true,values: words.as_slice().take(3),edit dst: buf.as_mut_slice())==0
+
+@export_abi
+fn test_ks_wire_last_row() -> bool:
+	var buf: FixedArray[u8,4]=fixed_new()
+	if ks_wire_dimension_tag(tag: 1,kind: 3)!=255: return false
+	let n=ks_row_json_row_json(id: 0,row: 36,sub: 0,kind: 0,a: 0,b: 0,c: 0,found: true,text: b"",edit dst: buf.as_mut_slice())
+	return n==2 and buf.as_slice().eq_at(0,b"\"\"")
+
+@export_abi
+fn test_ks_wire_missing_night_and_extra_timing() -> bool:
+	var dst: FixedArray[u8,16]=fixed_new()
+	var rows: FixedArray[f64,39]=fixed_new()
+	rows[4]=1.0
+	if ks_wire_put_frame(raw: false,edit dst: dst.as_mut_slice(),pos: 0,frame: rows.as_slice().take(5),values: rows.as_slice().take(0),curves: rows.as_slice().take(0))!=0: return false
+	rows[4]=0.0
+	rows[0]=2.0
+	rows[11]=8.0
+	rows[30]=8.0
+	return ks_wire_write_motion(mode: 2,rows: rows.as_slice(),names: b"",edit dst: dst.as_mut_slice())==0

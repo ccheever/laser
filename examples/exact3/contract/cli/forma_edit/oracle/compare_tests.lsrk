@@ -35,3 +35,40 @@ pub fn test_cli_fe_history_border_revert() -> bool:
 	if cli_revert_plan(order: false,unchanged: false,declared: true,current: true,spread: false,own: false,was: true,now: false,literal: true,later: false)!=10: return false
 	if cli_revert_plan(order: false,unchanged: false,declared: true,current: true,spread: false,own: false,was: true,now: true,literal: true,later: true)!=10: return false
 	return cli_revert_plan(order: false,unchanged: false,declared: true,current: true,spread: false,own: false,was: true,now: false,literal: true,later: true)==8
+
+pub fn test_cli_fe_moved_before_spread() -> bool:
+	if cli_revert_plan(order: false,unchanged: false,declared: true,current: false,spread: true,own: false,was: true,now: true,literal: true,later: false)!=3: return false
+	return cli_revert_plan(order: false,unchanged: false,declared: true,current: true,spread: true,own: false,was: true,now: true,literal: true,later: false)==4
+
+pub fn test_cli_fe_base_order() -> bool:
+	var r: FixedArray[u32,36]=fixed_new()
+	var dst: FixedArray[u8,90]=fixed_new()
+	var code: FixedArray[u32,1]=fixed_new()
+	let s=b"borderborder-left"
+	for i in 0..<4:
+		let p=9*i
+		r[p+5]=6
+		if i==1 or i==2:
+			r[p+4]=6
+			r[p+5]=11
+	if cli_history_compare(s:,rows: r.as_slice(),before: 2,old: b"",fresh: b"",edit code: code.as_mut_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	r[1]=18
+	return not cli_fe_valid_history(s:,rows: r.as_slice())
+
+pub fn test_cli_fe_first_border_occurrence() -> bool:
+	var r: FixedArray[u32,54]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	var code: FixedArray[u32,1]=fixed_new()
+	let s=b"borderborder-leftx"
+	for i in 0..<6:
+		let p=9*i
+		r[p+3]=1
+		r[p+5]=6
+		if i==0 or i==3:
+			r[p+4]=17
+			r[p+5]=1
+		if i==2 or i==4:
+			r[p+4]=6
+			r[p+5]=11
+	if cli_history_compare(s:,rows: r.as_slice(),before: 3,old: b"",fresh: b"",edit code: code.as_mut_slice(),edit dst: dst.as_mut_slice())<=5: return false
+	return dst[0]==1 and dst[1]==1

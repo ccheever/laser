@@ -39,7 +39,6 @@ pub fn web_mutation_walk(code: Slice[u8], rows: Slice[WebMutationCode], query: u
 fn web_mutation_traverse(code: Slice[u8], rows: Arena[WebMutationCode], query: u32, routed: u8, router: u32) -> i64:
 	facets fuel
 	if query>2 or routed>1: return -3
-	if rows.len>0x7fffffff: return -1
 	var mode: u32=1+as_u32(routed)
 	if query==1: mode=3
 	else if query==2: mode=4
@@ -49,8 +48,8 @@ fn web_mutation_traverse(code: Slice[u8], rows: Arena[WebMutationCode], query: u
 		let row=rows.at(i)
 		if row.kind>6 or row.offset>code.len or row.length>code.len-row.offset: return -3
 		if query==0 and row.kind==0: mode=0
-		for j in 0..<2:
-			if not seen.push(WebMutationSeen(offset: 0, length: 0, occupied: 0)): return -1
+	for i in 0..<web_mutation_bucket_count(rows.len):
+		if not seen.push(WebMutationSeen(offset: 0, length: 0, occupied: 0)): return -1
 	for i in 0..<rows.len:
 		let row=rows.at(i)
 		if web_mutation_root(kind: row.kind, id: row.id, mode:, router:):
@@ -65,7 +64,9 @@ fn web_mutation_traverse(code: Slice[u8], rows: Arena[WebMutationCode], query: u
 		var pc: u32=0
 		while pc<data.len:
 			if plan_code_decode(data:, pos: pc, edit dst: cols.as_mut_slice())!=0: return -3
-			pc=as_u32(cols[0])
+			let next=as_u32(cols[0])
+			if next<=pc or next>data.len: return -3
+			pc=next
 			op[0]=as_u8(cols[1])
 			first[0]=cols[2]
 			if mode<3 and web_mutation_guarded(op.as_slice()): return 1

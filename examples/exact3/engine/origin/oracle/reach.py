@@ -7,6 +7,7 @@ wrong={
     'eo_prepare':'u32::MAX','eo_executable':'0',
     'eo_bind':'{ let mut altered=value; altered.paging=3; altered }',
     'eo_index':'false','eo_page':'{ state.requests=99; 0 }','eo_candidate':'u32::MAX',
+    'eo_slots':'{ let mut altered=value; altered.primary=u32::MAX; altered }',
     'eo_source':'{ state.status=0; 0 }','eo_account':'false','eo_delivery':'u32::MAX',
     'eo_mint':'0','eo_admit':'u32::MAX','eo_settle':'u32::MAX','eo_reservation':'value+1',
     'eo_shape_id':'value^1','eo_bits':'value^1','eo_position':'0',
@@ -16,11 +17,17 @@ wrong={
     'eo_style_open':'u32::MAX','eo_style_host':'u64::MAX',
 }
 
+# Header and three field triples for the two-key endpoint. The ordinary
+# EO_WRONG probes below still challenge the shape on the stock cases.
+catalog_words=['id','shape','version','fields','primary_len','primary','secondary',
+               'order_len','projection','descending','second_projection','source','prefix','holding']
+catalog_words += [f'field_{i}_{name}' for i in range(3) for name in ('number','scalar','nullable')]
+
 def wrap(work):
     source=(work/'abi/origin.rs').read_text()
     code='''#[path="abi/origin.rs"] mod raw;
 use raw::ffi::LaserError;
-pub use raw::ffi::{EoDoor,EoIssued,EoFlight,EoPage,EoCursor,EoBindings,EoRange,EoSite};
+pub use raw::ffi::{EoDoor,EoIssued,EoSlots,EoFlight,EoPage,EoCursor,EoBindings,EoRange,EoSite};
 use std::io::Write;
 thread_local! {
     static HIT:std::cell::RefCell<std::collections::HashSet<&'static str>>=Default::default();
@@ -43,6 +50,22 @@ fn hit(entry:&'static str) {
     for signature,fn,args in re.findall(r'^(pub fn (eo_\w+)\(([^)]*)\) -> Result<[^\n]+?\{)',source,re.M):
         actual=','.join(a.split(':')[0].strip() for a in args.split(',') if a)
         code+=f'{signature}\n if skip("{fn}") {{ eprintln!("skipped {fn}"); return Err(LaserError::ContractViolation); }}\n let answer=raw::{fn}({actual}); if answer.is_ok() {{ hit("{fn}") }}\n'
+        if fn in ('eo_catalog','eo_descriptor'):
+            code+=f''' if let Ok(which)=std::env::var("EO_CATALOG_WORD") {{
+    if let Some(index)=which.strip_prefix("{fn}.") {{
+        let i=index.parse::<usize>().unwrap();
+        let n=answer?;
+        assert_eq!(n, {len(catalog_words)});
+        match i {{
+            4|7=>dst[i]-=1,
+            15|18|21=>dst[i]=(dst[i]+1)%5,
+            _=>dst[i]^=1,
+        }}
+        eprintln!("altered {{which}}");
+        return Ok(n);
+    }}
+ }}
+'''
         if fn in wrong:
             code+=f' if std::env::var("EO_WRONG").as_deref()==Ok("{fn}") {{ let value=answer?; let changed={wrong[fn]}; eprintln!("changed {fn} {{value:?}} -> {{changed:?}}"); return Ok(changed); }}\n'
         code+=' answer\n}\n'

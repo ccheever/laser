@@ -1,0 +1,108 @@
+from "shader.lsrk" import GvShaderEntry, gv_shader_find, gv_shader_store, gv_shader_commit
+
+// The verified manifest and catalog supply the immutable reflection
+// bytes and interned keys. Keep a typed module directory alongside
+// the generation's compact word arena. A failed batch discards only
+// the candidate suffix. The register controller owns native cleanup.
+record GvQueueModule:
+	native: u64
+	words: u32
+	count: u32
+
+record GvQueueDirectory:
+	reflection: u32
+	modules: u32
+	count: u32
+
+// generation, existing and total counts, then key and byte count per
+// artifact, followed by raw result and native identity per module.
+@export_abi
+pub fn gv_queue_registry(q: Slice[u64], text: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if q.len<3: return GM_BAD
+	if q[0]==0 or q[0]>4294967295 or q[1]>q[2] or q[2]>as_u64((q.len-3)/2): return GM_BAD
+	let generation=as_u32(q[0])
+	let live=as_u32(q[1])
+	let count=as_u32(q[2])
+	var shaders: Arena[GvShaderEntry]=arena_new(0)
+	var directories: Arena[GvQueueDirectory]=arena_new(0)
+	var modules: Arena[GvQueueModule]=arena_new(0)
+	var words: Arena[u32]=arena_new(0)
+	var start: u32=0
+	var effect=3+2*count
+	var failure: u64=0
+	for i in 0..<count:
+		let p=3+2*i
+		if q[p]>4294967295 or q[p+1]>as_u64(text.len-start): return GM_BAD
+		let key=as_u32(q[p])
+		if gv_shader_find(rows: shaders, key:, generation:)!=shaders.len: return GM_BAD
+		let n=as_u32(q[p+1])
+		let bytes=text.tail(start).take(n)
+		var r=GMReader(p: 0, err: 0)
+		let v=gm_record(s: bytes, edit r:, kind: GM_VK)
+		if r.err!=0 or r.p!=n: return GM_BAD
+		let entries=bytes.read_u32_le(v.reflection+32)
+		if entries!=bytes.read_u32_le(v.payload): return GM_BAD
+		let dir=GvQueueDirectory(reflection: start+v.reflection, modules: modules.len, count: entries)
+		var item=GvShaderEntry(key:, generation:, capabilities: 0, stages: 0, words: words.len, word_count: 0, reflection: directories.len, published: 0)
+		if gm_requires_f16(s: bytes, v:): item.capabilities=16
+		var data=v.payload+8
+		r.p=v.reflection+40
+		for j in 0..<entries:
+			let entry=gm_entry(s: bytes, edit r:)
+			if r.err!=0: return GM_BAD
+			item.stages=item.stages|(1<<entry.stage)
+			let size=bytes.read_u32_le(data)
+			data+=8
+			if q.len-effect<2 or q[effect]>4294967295: return GM_BAD
+			if q[effect]!=0:
+				if i<live: return GM_BAD
+				failure=q[effect]
+				effect+=2
+				break
+			let module=GvQueueModule(native: q[effect+1], words: words.len, count: size)
+			if not modules.push(module): return GM_SPACE
+			for k in 0..<size:
+				if not words.push(bytes.read_u32_le(data+4*k)): return GM_SPACE
+			effect+=2
+			data+=4*size
+		if failure!=0: break
+		item.word_count=words.len-item.words
+		if i<live: item.published=1
+		if not directories.push(dir): return GM_SPACE
+		if not gv_shader_store(edit rows: shaders, item:): return GM_SPACE
+		start+=n
+	if effect!=q.len: return GM_BAD
+	var visible=live
+	if failure==0:
+		if start!=text.len: return GM_BAD
+		for i in live..<count:
+			var item=shaders.at(i)
+			if not gv_shader_commit(edit row: item, generation:): return GM_BAD
+			shaders[i]=item
+		visible=count
+	return gv_queue_registry_bytes(shaders:, directories:, modules:, words:, text:, failure:, visible:, edit dst:)
+
+fn gv_queue_registry_bytes(shaders: Arena[GvShaderEntry], directories: Arena[GvQueueDirectory], modules: Arena[GvQueueModule], words: Arena[u32], text: Slice[u8], failure: u64, visible: u32, edit dst: Slice[u8]) -> u64:
+	facets fuel
+	var pos=gm_put(edit dst:, at: 0, v: failure, n: 4)
+	pos=gm_put(edit dst:, at: pos, v: as_u64(visible), n: 4)
+	for i in 0..<visible:
+		let shader=shaders.at(i)
+		if shader.published!=1: return GM_BAD
+		let dir=directories.at(shader.reflection)
+		pos=gm_put(edit dst:, at: pos, v: as_u64(shader.generation), n: 4)
+		pos=gm_put(edit dst:, at: pos, v: as_u64(shader.key), n: 4)
+		pos=gm_copy(edit dst:, at: pos, s: text, p: dir.reflection, n: 32)
+		pos=gm_put(edit dst:, at: pos, v: shader.capabilities, n: 8)
+		pos=gm_put(edit dst:, at: pos, v: as_u64(shader.stages), n: 4)
+		pos=gm_put(edit dst:, at: pos, v: as_u64(shader.word_count), n: 4)
+		pos=gm_put(edit dst:, at: pos, v: as_u64(dir.count), n: 4)
+		for j in 0..<dir.count:
+			let module=modules.at(dir.modules+j)
+			pos=gm_put(edit dst:, at: pos, v: module.native, n: 8)
+			pos=gm_put(edit dst:, at: pos, v: as_u64(module.count), n: 4)
+			for k in 0..<module.count:
+				pos=gm_put(edit dst:, at: pos, v: as_u64(words.at(module.words+k)), n: 4)
+	if pos==GM_NONE: return GM_SPACE
+	return as_u64(pos)

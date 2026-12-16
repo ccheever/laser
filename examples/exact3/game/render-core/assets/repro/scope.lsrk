@@ -1,0 +1,3 @@
+// A geometry rewrite must append the live set owned by the renderer.
+pub fn wake(view: u32, publish: fn(u32) -> bool) -> bool:
+	return publish(view)

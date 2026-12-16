@@ -1,0 +1,187 @@
+{
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "commands": [
+    "cd $CARGO_TARGET_DIR/fh/integration && cargo test --offline --locked --release -p exact-store-file-host --lib native::handles_tests::a_gather_or_range_touches_fewer_run_files_than_the_cap -- --exact --ignored",
+    "cd $CARGO_TARGET_DIR/fh/integration && cargo test --offline --locked --release -p exact-store-file-host --features observe --test files -- native::checked:: read_work::",
+    "cd $CARGO_TARGET_DIR/fh && rustc --edition=2021 -O --extern fh_k=$CARGO_TARGET_DIR/fh/libfh_k.rlib -Ldependency=$CARGO_TARGET_DIR/fh captured.rs -o $CARGO_TARGET_DIR/fh/captured",
+    "cd $CARGO_TARGET_DIR/fh && $CARGO_TARGET_DIR/fh/captured",
+    "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/extended.lsrk --json --native-timeout-ms 3600000"
+  ],
+  "driver_sha256": "0b7890d35c05f2f6a26895165004666436e2a1f766a322222cd87ead18cccef7",
+  "group_sha256": "75b7cc0c89a11ab67c2049adee38a985369b2244bd7810b52e144adab61f6cea",
+  "observations": 49,
+  "tests": {
+    "native::checked::a_forward_pointer_range_enters_each_block_at_included_and_excluded_keys": [
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use"
+    ],
+    "native::checked::a_pointer_beside_an_inline_value_of_pointer_width_keeps_both_kinds_on_hits": [
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use"
+    ],
+    "native::checked::a_reverse_pointer_range_enters_each_block_at_included_and_excluded_keys": [
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use"
+    ],
+    "native::checked::a_warm_pointer_hit_checks_its_closed_part_file_before_delivering_rows": [
+      "fh_descriptor",
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use"
+    ],
+    "native::checked::a_warm_pointer_range_keeps_a_short_final_inline_row": [
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use"
+    ],
+    "native::checked::warmed_pointer_ranges_stop_at_the_opposite_bound_or_the_visitor": [
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use"
+    ],
+    "native::handles_tests::a_cached_part_refuses_missing_and_replaced_files_after_its_descriptor_closes": [
+      "fh_descriptor",
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use"
+    ],
+    "native::handles_tests::a_gather_or_range_touches_fewer_run_files_than_the_cap": [
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use",
+      "fh_gather_remaining",
+      "fh_retire",
+      "fh_retired_log"
+    ],
+    "native::handles_tests::a_merge_probing_older_parts_leaves_the_query_block_cache_alone": [
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use",
+      "fh_retire",
+      "fh_retired_log"
+    ],
+    "native::handles_tests::a_query_reads_a_parts_footer_and_root_page_together": [
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use"
+    ],
+    "native::handles_tests::a_range_doubles_its_windows": [
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use"
+    ],
+    "native::handles_tests::a_range_joins_reads_across_small_gaps": [
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use"
+    ],
+    "native::handles_tests::a_range_reads_values_lying_end_to_end_together": [
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use"
+    ],
+    "native::handles_tests::a_range_refuses_a_damaged_value_only_when_the_visitor_reaches_it": [
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use"
+    ],
+    "native::handles_tests::a_reopen_reads_the_same_file_and_refuses_another_at_its_name": [
+      "fh_descriptor",
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use",
+      "fh_retire"
+    ],
+    "native::handles_tests::a_reverse_range_stops_at_its_checked_blocks_first_key": [
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use"
+    ],
+    "native::handles_tests::a_small_store_reopens_after_descriptor_eviction": [
+      "fh_descriptor",
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use"
+    ],
+    "native::handles_tests::advice_accounts_for_singletons_across_the_query": [
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use",
+      "fh_gather_remaining"
+    ],
+    "native::handles_tests::advice_failure_leaves_range_and_gather_readable": [
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use",
+      "fh_gather_remaining"
+    ],
+    "native::handles_tests::descriptors_stay_under_the_ceiling_at_6_19_150_and_500_run_files": [
+      "fh_descriptor",
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use",
+      "fh_gather_remaining",
+      "fh_retire",
+      "fh_retired_log"
+    ],
+    "native::handles_tests::range_and_gather_bound_each_window_before_the_next_value": [
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use",
+      "fh_gather_remaining",
+      "fh_retire",
+      "fh_retired_log"
+    ],
+    "native::handles_tests::refused_run_read_leaves_the_handle_usable": [
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use"
+    ],
+    "native::handles_tests::run_space_counts_the_value_files_reserved_tail_in_a_warm_and_reopened_store": [
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use"
+    ],
+    "native::handles_tests::seeded_cap_of_one_adds_opens_to_the_warm_path": [
+      "fh_descriptor",
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use",
+      "fh_gather_remaining"
+    ],
+    "native::handles_tests::strict_single_row_commits_stay_inside_the_run_space_bound": [
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use",
+      "fh_retire",
+      "fh_retired_log"
+    ],
+    "read_work::first_reads_reject_corrupt_pages_and_blocks_with_both_checksums": [
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use"
+    ],
+    "read_work::native_read_laws_hold_and_refuse_the_seeds": [
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use",
+      "fh_retire",
+      "fh_retired_log"
+    ],
+    "read_work::native_read_work": [
+      "fh_descriptor_count",
+      "fh_descriptor_same",
+      "fh_first_use",
+      "fh_retire",
+      "fh_retired_log"
+    ]
+  },
+  "tests_passed": 7
+}

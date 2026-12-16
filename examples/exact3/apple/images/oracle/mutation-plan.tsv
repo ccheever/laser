@@ -1,10 +1,10 @@
 file	available	tried
 admission.lsrk	52	40
-build.lsrk	50	50
+build.lsrk	50	40
 entries.lsrk	125	40
 entry_flow.lsrk	271	40
 events.lsrk	171	40
-export.lsrk	185	185
+export.lsrk	185	40
 owner.lsrk	408	40
 scene_bridge.lsrk	477	40
 session.lsrk	226	40

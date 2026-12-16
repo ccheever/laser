@@ -8,6 +8,7 @@ fn main(){
         row(json!(["attr",tag,s,want]));
     }
     for parts in [
+        vec!["\r\"\\ud83d\\ude00\\\\\\r\" "],vec!["\r\"a\"\r","\"b\""],vec!["\u{b}\"a\"","\"b\"\u{c}"],
         vec![],vec!["\"\""],vec!["\"a\"","\"b\"","expr","\"c\"","\"d\""],
         vec!["\"\\uD83D\\uDE00\"","\"\\uD83D\"","\"\\u0000\"","\"\\n\""],
         vec![" \"</script>\" ","\"-->\"","\"\\u2028\"","\"\\u2029\""],
@@ -16,6 +17,20 @@ fn main(){
     ]{
         let actual=fold_js_style_parts(parts.iter().map(|s|s.to_string()).collect());
         row(json!(["fold",parts,actual]));
+    }
+    for size in [10,11,13,14] {
+        let mut sheet=Sheet::default();
+        sheet.enabled=true;
+        let mut css=String::new();
+        for i in (0..36).rev() {
+            let key=format!("k{i:02}:xxxxxxxxxxx;");
+            for _ in 0..2 { sheet.html_attr(&key); }
+            css.push_str(&key);
+        }
+        let last="z".repeat(size);
+        for _ in 0..2 {sheet.html_attr(&last);}
+        sheet.finalize();
+        row(json!(["rank",css,last,sheet.rules_css(&(0..37).collect()),sheet.html_attr(&last)]));
     }
     for size in [1, 7, 8, 9, 39, 40, 41, 65] {
         let mut sheet=Sheet::default();

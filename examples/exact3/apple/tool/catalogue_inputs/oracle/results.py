@@ -12,7 +12,7 @@ def sweep():
         assert r['result']=='refused' or (r['result']=='SURVIVED' and (r['file'],r['line'],r['was']+' to '+r['became']) in survivors),r
         assert r['source'].strip()==Path(r['file']).read_text().splitlines()[int(r['line'])-1].strip(),r
     with Path('oracle/mutations.tsv').open('w') as handle:
-        writer=csv.DictWriter(handle,fieldnames=list(live[0]),delimiter='\t',lineterminator='\n')
+        writer=csv.DictWriter(handle,fieldnames=list((live or history)[0]),delimiter='\t',lineterminator='\n')
         writer.writeheader()
         for name in files:
             writer.writerows(r for r in live+history if r['file']==name+'.lsrk')
@@ -21,7 +21,7 @@ def sweep():
         return dict(seeded=len(rows),refused=sum(r['result']=='refused' for r in rows),
                     equivalent=sum(r['result']=='SURVIVED' for r in rows),
                     pins={k:v['pin'] for k,v in pins.items() if any(r['file']==k+'.lsrk' for r in rows)})
-    return dict(command='bash oracle/sweep.sh '+' '.join(current),**counts(live),historical=counts(history))
+    return dict(command='bash oracle/sweep.sh '+' '.join(current) if current else None,**counts(live),historical=counts(history))
 
 def identity():
     base=Path("../../../base/snapshot")
@@ -36,7 +36,7 @@ def identity():
     pin=re.search(r'git=([a-f0-9]{40})',version)[1]
     if os.environ.get('K_PIN') and os.environ['K_PIN']!=pin:
         raise RuntimeError('compiler differs from the lane pin')
-    shared={path.name:hashlib.sha256(path.read_bytes()).hexdigest() for path in check.join.providers()}
+    shared={path.name:hashlib.sha256(path.read_bytes()).hexdigest() for path in [*check.join.providers(),check.manifest_provider()]}
     return dict(providers=shared,compiler=pin,rust=os.environ['EXACT3_PIN'],laser_version=version,
                 rustc=check.run('rustc','--version').strip(),host=platform.platform(),
                 source_sha256=hashlib.sha256(check.source().encode()).hexdigest(),base=latest.name)
@@ -106,6 +106,8 @@ def main():
     # The dispatcher fixture checks current_exe against root()/target.
     # The private copy is already beneath the requested output root.
     os.environ['CARGO_TARGET_DIR']=str(workspace.copy/'target')
+    import manifest
+    report['manifest']=manifest.differential(w,workspace.copy)
     report['reference']=workspace.harvest()
     save(report)
     report['baseline']=workspace.test('exact-apple-tool','baseline')
@@ -114,6 +116,7 @@ def main():
     report['integration']=overlay.integrate()
     if sys.platform!='darwin':
         report['not_run']=['Apple SDK metadata fixtures require macOS']
+    if sys.platform=='darwin': report['metadata_replay']=manifest.replay(w)
     linked=report['integration'][-1]
     report['same_library_results']=workspace.same_results(report['baseline'],linked)
     save(report)

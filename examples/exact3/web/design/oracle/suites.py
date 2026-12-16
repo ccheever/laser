@@ -137,11 +137,20 @@ def collect():
                 mismatches.setdefault(name,[]).append(field)
     result['mismatched_fields']=mismatches
     assert result['bypass']['failures']==['kept_style_edits_compare_script_parts_and_viewport_policy']
+    result['discarded_result']=read('probe-discarded')
+    result['stock_answer']=read('probe-rust-answer')
+    assert result['discarded_result']['failures']==['tokens::audit_pair_wire']
+    assert result['stock_answer']['exit']==0 and result['stock_answer']['passed']==1
     result['linked_sites']={k:json.loads((work/(k+'.sites')).read_text()) for k in ('broad','scoped','owners')}
     for profile,sites in result['linked_sites'].items():
         for op in ['web_design_payload','web_design_event','web_design_table','web_design_prepare_token_edit']:
             found=[n for name,n in sites.items() if name.endswith(':'+op)]
             assert found and all(found),(profile,op,found)
+    challenges={k:json.loads((work/(k+'.challenges')).read_text()) for k in result['linked_sites']}
+    challenged=set().union(*(set(rows) for rows in challenges.values()))
+    required={site.split(':')[-1] for sites in result['linked_sites'].values() for site in sites}
+    assert required==challenged,sorted(required-challenged)
+    result['cargo_challenges']=dict(entries=len(required),refused=len(challenged),tests=challenges)
     return result
 
 def require_match(result):
@@ -158,9 +167,9 @@ def broad():
     edits()
     install(tree,dest)
     execute('linked',True,extra=targeted)
+    witness.supplemental(dest/'web/src','broad')
     execute('dependent',True,routes)
     execute('linked-web',True)
-    witness.supplemental(dest/'web/src','broad')
     witness.save('broad',dest/'web/src',['probe-broad','linked','dependent','linked-web'])
 
 def run():

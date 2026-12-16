@@ -2,21 +2,60 @@ Compiling exact-svg-parse v0.1.0 ($WORK/reference/svg-parse)
    Compiling contract-lower v0.1.0 ($WORK/reference/contract/lower)
    Compiling exact-diag v0.1.0 ($WORK/reference/diag)
    Compiling exact-kernel-style v0.1.0 ($WORK/reference/kernel/style)
-   Compiling exact-session-host v0.1.0 ($WORK/reference/session/host)
    Compiling exact-svg-file v0.1.0 ($WORK/reference/host/svg-file)
    Compiling exact-plan-kernel-helpers v0.1.0 ($WORK/reference/plan/kernel-helpers)
    Compiling exact-core-link v0.1.0 ($WORK/reference/engine/core-link)
-   Compiling exact-op v0.1.0 ($WORK/reference/cli/op)
    Compiling contract v0.1.0 ($WORK/reference/contract/cli)
+   Compiling exact-session-host v0.1.0 ($WORK/reference/session/host)
    Compiling exact-core-engine v0.1.0 ($WORK/reference/engine/core-engine)
    Compiling exact-style v0.1.0 ($WORK/reference/engine/style)
+   Compiling exact-op v0.1.0 ($WORK/reference/cli/op)
    Compiling exact-static-web v0.1.0 ($WORK/reference/web)
-    Finished `test` profile [unoptimized] target(s) in 1m 06s
+warning: unused imports: `STATIC` and `refusal`
+  --> web/src/admission.rs:11:18
+   |
+11 |     diagnostic::{refusal, STATIC},
+   |                  ^^^^^^^  ^^^^^^
+   |
+   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
+
+warning: unused imports: `STATIC` and `refusal`
+ --> web/src/census.rs:4:18
+  |
+4 |     diagnostic::{refusal, STATIC},
+  |                  ^^^^^^^  ^^^^^^
+
+warning: variable does not need to be mutable
+   --> web/src/census.rs:255:9
+    |
+255 |         mut diagnostic: exact_diag::Diagnostic,
+    |         ----^^^^^^^^^^
+    |         |
+    |         help: remove this `mut`
+    |
+    = note: `#[warn(unused_mut)]` (part of `#[warn(unused)]`) on by default
+
+warning: constant `REPEATED` is never used
+  --> web/src/diagnostic.rs:16:18
+   |
+16 | pub(crate) const REPEATED: Id = Id {
+   |                  ^^^^^^^^
+   |
+   = note: `#[warn(dead_code)]` (part of `#[warn(unused)]`) on by default
+
+warning: function `compiler_refusal` is never used
+  --> web/src/diagnostic.rs:69:15
+   |
+69 | pub(crate) fn compiler_refusal(
+   |               ^^^^^^^^^^^^^^^^
+
+warning: `exact-static-web` (lib) generated 5 warnings (run `cargo fix --lib -p exact-static-web` to apply 3 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 3m 25s
      Running tests/authored_data.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/105e25489db4bbf2/out/authored_data-105e25489db4bbf2)
 
 running 1 test
 test every_browser_fixture_script_parses_without_a_browser ...
-thread 'every_browser_fixture_script_parses_without_a_browser' (4022) panicked at web/tests/authored_data.rs:663:5:
+thread 'every_browser_fixture_script_parses_without_a_browser' (4107627) panicked at web/tests/authored_data.rs:663:5:
 error: Cannot find module 'rolldown/parseAst' from '$WORK/reference/web/[eval]'
 
 Bun v1.3.12 (Linux x64)
@@ -29,19 +68,28 @@ failures:
 failures:
     every_browser_fixture_script_parses_without_a_browser
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 14 filtered out; finished in 3.97s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 14 filtered out; finished in 14.21s
 
 error: test failed, to rerun pass `-p exact-static-web --test authored_data`
      Running tests/caltrain-home.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d)
 
 running 1 test
-test drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field ... depth 3, development=false: 6.60232ms
-depth 3, development=true: 4.097498ms
-depth 30, development=false: 6.65504ms
-depth 30, development=true: 6.136004ms
-ok
+test drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field ... depth 3, development=false: 9.378198ms
+depth 3, development=true: 6.22565ms
 
-test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 51 filtered out; finished in 0.20s
+thread 'drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field' (4109020) panicked at web/tests/caltrain-home/drawing_regressions.rs:842:13:
+30: 1.600573263s
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+FAILED
 
-error: 1 target failed:
+failures:
+
+failures:
+    drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 51 filtered out; finished in 3.20s
+
+error: test failed, to rerun pass `-p exact-static-web --test caltrain-home`
+error: 2 targets failed:
     `-p exact-static-web --test authored_data`
+    `-p exact-static-web --test caltrain-home`

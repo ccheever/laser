@@ -1,6 +1,7 @@
 use exact_sdui_host::*;
 use exact_sdui_wire::NodeKind;
 fn main() {
+    if std::env::args().nth(1).as_deref()==Some("domains") { domains(); return; }
     fixtures();
     leaf();
     chart();

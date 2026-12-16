@@ -83,6 +83,7 @@ pub mod data {
                 &[8, 64, 576],
                 1,
                 &mut vec![0; 12 + 8 * wire.len()],
+                &mut vec![0; bytes.len()],
                 &mut scratch,
             )
             .unwrap();

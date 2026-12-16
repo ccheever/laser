@@ -1,0 +1,225 @@
+if held: job[0]=2	if held: job[0]=3	test_ses_edit_stage_1316
+if publish: job[0]=15	if publish: job[0]=16	test_ses_edit_stage_1324
+serial!=job[6]	serial<job[6]	test_ses_edit_protocol
+if op==7 and code==1	if op==7 and code==2	test_ses_edit_errors
+if code==4:	if code==3:	test_ses_edit_write_zero
+if count==0: failure=6	if count==0: failure=2	test_ses_edit_write_zero
+if job[5]<job[4]: next=10	if job[5]>job[4]: next=10	test_ses_edit_short_write
+if op==9 and job[4]==0: next=11	if op==9 and job[4]==1: next=11	test_ses_edit_stage_1328
+or not read.eq_at(0,before)	or read.eq_at(0,before)	test_ses_edit_stage_1316
+if op==16: next=18	if op==16: next=17	test_ses_edit_stage_1316
+if failure==5 or	if failure==6 or	test_ses_edit_write_zero
+if op>=9: next=17	if op>9: next=17	test_ses_edit_errors
+job[2]>12	job[2]>11	test_ses_edit_errors
+if op==7:	if op==8:	test_ses_edit_stage_1327
+the source must be a regular file	regular file required	test_ses_edit_stage_1321
+the source changed since this edit was checked	stale source	test_ses_edit_stage_1323
+Restore write access	retry	test_ses_edit_stage_1320
+left=line-1	left=line	test_ses_edit_apply_edges_cut
+at-1]!=10: at-=1	at-1]!=13: at-=1	test_ses_edit_arg_178
+if not base_whitespace(as_u32(next))	if base_whitespace(as_u32(next))	test_ses_edit_lines_1068
+if b<text.len: b+=1	if b>text.len: b+=1	test_ses_edit_lines_1068
+text[b]==9	text[b]==10	test_ses_edit_lines_1069
+text[a-1]==9	text[a-1]==10	test_ses_edit_lines_1071
+dst[start+i]=replacement[i]	dst[start+i]=0	test_ses_edit_arg_178
+if end==0 or text[end-1]!=10	if end==0 or text[end-1]!=13	test_ses_edit_lines_1074
+sign: 45	sign: 43	test_ses_edit_arg_178
+sign: 43,at: b	sign: 45,at: b	test_ses_edit_lines_1069
+if finish and n!=0	if not finish and n!=0	test_ses_edit_arg_178
+if pos>text.len: return false	if pos>=text.len: return false	test_ses_edit_place_caps
+if left!=right: return left<right	if left!=right: return left>right	test_ses_edit_calls_duplicate
+return a<b	return a>b	test_ses_edit_calls_duplicate
+while root<n/2:	while root<n/3:	test_ses_edit_calls_duplicate
+if lo==0: return 0	if lo==0: return 1	test_ses_edit_calls_duplicate
+l==line and c>col	l==line and c>=col	test_ses_edit_calls_duplicate
+return as_i64(last)+1	return as_i64(last)	test_ses_edit_calls_duplicate
+return ses_staged_size(path:,before:,after:)	return ses_staged_size(path:,before:,after:)+1	test_ses_edit_saved
+return image	return ses_staged_new()	test_ses_edit_saved
+b"writer-"	b"reader-"	test_ses_edit_lease
+b"edit:"	b"emit:"	test_ses_edit_lease
+last[1]!=40	last[1]!=41	test_ses_edit_value_bad
+or cursor[0]!=code.len	or cursor[0]>code.len	test_ses_edit_instruction_747
+tag==2 and child==1	tag==2	test_ses_edit_numeric_759
+if tag==0: continue	if tag==1: continue	test_ses_edit_capture_bounds
+span: i+1,first: 0	span: i+2,first: 0	test_ses_edit_index_762
+origin[i*2+1]=site.count	origin[i*2+1]=site.count+1	test_ses_edit_index_762
+if end.line>=last_line	if end.line>last_line	test_ses_edit_apply_548
+(c==58 or c==123)	(c==59 or c==123)	test_ses_edit_header_1045
+(c==58 or c==123)	(c==58 or c==125)	test_ses_edit_header_1046
+if captured and relative:	if captured or relative:	test_ses_edit_input_901
+if lo==hi and captured:	if lo==hi and not captured:	test_ses_edit_input_902
+if n==4294967295: continue	if n==0: continue	test_ses_edit_compile_short
+at=as_u32(split)+2	at=as_u32(split)+1	test_ses_edit_compile_938
+b"cannot read the design"	b"cannot read the file"	test_ses_edit_compile_948
+b"is unreadable: "	b"is unreadable! "	test_ses_edit_compile_954
+b"cannot read the font"	b"cannot read font"	test_ses_edit_compile_956
+b"captured compiler input "	b"compiler input "	test_ses_edit_input_900
+b"..",at: n,edit dst:	b".",at: n,edit dst:	test_ses_edit_input_906
+if i==0: return 1	if i==0: return 2	test_ses_edit_name_766
+if tag==0: return 2	if tag==0: return 0	test_ses_edit_candidates_loans_161
+not id.eq_at(0,text)	id.eq_at(0,text)	test_ses_edit_name_799
+not id.eq_at(id.len-size,text)	id.eq_at(id.len-size,text)	test_ses_edit_name_799
+i+=10+condition	i+=5	test_ses_edit_name_841
+if result== -1: kind=1	if result== -1: kind=0	test_ses_edit_record_choice_515
+names[i]=cursor	names[i]=0	test_ses_edit_record_choice_515
+b" is not literal"	b" is literal"	test_ses_edit_choice_890
+b" is ambiguous at "	b" is ambiguous "	test_ses_edit_choice_896
+if index==PLAN_NONE: return ses_edit_single	if index!=PLAN_NONE: return ses_edit_single	test_ses_edit_value_bad
+nodes[n]=hits.at(cursor-1).node	nodes[n]=cursor	test_ses_edit_mapped_bounds
+if not ses_index_same(left: text	if ses_index_same(left: text	test_ses_edit_mapped_bounds
+if writes[i]==slot: return true	if writes[i]==slot: return false	test_ses_edit_domain_123
+persist: slots[at+1]!=0	persist: false	test_ses_edit_domain_108
+late: slots[at]!=0	late: false	test_ses_edit_domain_103
+and op[1]==2	and op[1]==3	test_ses_edit_domain_98
+if op==2: return base_compare	if op==3: return base_compare	test_ses_edit_exclusion_string
+if op!=6 or rows.len%4!=0	if op!=7 or rows.len%4!=0	test_ses_edit_exclusion_97
+if not candidate.eq_at(0,original.take(first))	if candidate.eq_at(0,original.take(first))	test_ses_edit_proof_bounds
+not candidate.eq_at(candidate.len-suffix,original.tail(end))	candidate.eq_at(candidate.len-suffix,original.tail(end))	test_ses_edit_proof_bounds
+if setting!=present: return 0	if setting==present: return 0	test_ses_edit_proof_bounds
+if not present and not setting: return 0	if not present or not setting: return 0	test_ses_edit_proof_1168
+if op==4 and present: return 5	if op==4 and not present: return 5	test_ses_edit_proof_1153
+if as_u32(common>>32)!=len	if as_u32(common>>32)==len	test_ses_edit_place_caps
+if ses_index_same(left: entry,right: path): return 0	if ses_index_same(left: entry,right: path): return 1	test_ses_edit_place_1254
+fields[0]=name	fields[0]=name+1	test_ses_edit_place_1254
+held[i*2+1]=i+2	held[i*2+1]=i+3	test_ses_edit_overlay_1310
+if mapped:	if not mapped:	test_ses_edit_overlay_1308
+if count==0: return 0	if count==0: return 1	test_ses_edit_exclusion_87
+if not known or base_compare(a: value,b: id)==0	if known or base_compare(a: value,b: id)!=0	test_ses_edit_exclusion_87
+if sites[2*i+1]==0:	if sites[2*i+1]!=0:	test_ses_edit_exclusion_bounds
+if binding==CLI_USE_NONE: return false	if binding==CLI_USE_NONE: return true	test_ses_edit_exclusion_87
+if ks_role(text)!=KS_ROLE_NONE: return true	if ks_role(text)!=KS_ROLE_NONE: return false	test_ses_edit_style_144
+if kind!=SC_NONE and ks_len_admits(kind:,id: bit):	if kind==SC_NONE and ks_len_admits(kind:,id: bit):	test_ses_edit_style_token_boundaries
+if not before and (end==text.len	if before and (end==text.len	test_ses_edit_style_token_boundaries
+if origins[at]!=line or origins[at+1]!=col: return false	if origins[at]!=line or origins[at+1]==col: return false	test_ses_edit_bound_absent
+if op[1]==0: return true	if op[1]==0: return false	test_ses_edit_bound_157
+if p[at]!=1 or written[index]==0: continue	if p[at]==1 or written[index]==0: continue	test_ses_edit_bound_145
+if styles[j]!=bit: continue	if styles[j]==bit: continue	test_ses_edit_bound_145
+if found and (fields[2]==4	if not found and (fields[2]==4	test_ses_edit_bound_145
+and instruction[1]==2: continue	and instruction[1]!=2: continue	test_ses_edit_candidates_loans_161
+if known and base_compare(a: value,b: id)!=0: return 0	if known and base_compare(a: value,b: id)==0: return 0	test_ses_edit_candidates_arguments
+if known and data[start]==1: return site+1	if known and data[start]==1: return site+2	test_ses_edit_candidates_arguments
+if which==0: return 1	if which==0: return 0	test_ses_edit_candidates_disjoint
+if heap.read_u32_le(start+1)!=n-5: return 0	if heap.read_u32_le(start+1)==n-5: return 0	test_ses_edit_candidates_heap
+return cli_use_views_resolve(p:,node:,call:,edit dst: view)	return cli_use_views_resolve(p:,node:,call:,edit dst: view)-1	test_ses_edit_arg_178
+if prior==18446744073709551615: return true	if prior==18446744073709551615: return false	test_ses_edit_arg_edges_alias
+if args[i*4+1]==prop.len	if args[i*4+1]!=prop.len	test_ses_edit_arg_edges_alias
+else if not ses_edit_numeric(tag:,child:): return -2	else if ses_edit_numeric(tag:,child:): return -2	test_ses_edit_arg_178
+if attrs[a]!=line or attrs[a+1]!=col	if attrs[a]==line or attrs[a+1]!=col	test_ses_edit_arg_edges_attribute
+else if reason==3 or reason==4 or reason==5:	else if reason==3 or reason==5:	test_ses_edit_arg_216
+return first<=end and end<=text.len and end-first==expected.len	return first<=end and end<=text.len and end-first!=expected.len	test_ses_edit_spelling_bounds
+if ordinal==CL_NONE: return 0	if ordinal!=CL_NONE: return 0	test_ses_edit_format_raw_full
+if not number: numeric=false	if number: numeric=false	test_ses_edit_format_raw_full
+if css==1: return base_quote(s: value,edit dst:)	if css==2: return base_quote(s: value,edit dst:)	test_ses_edit_format_222
+if not ses_edit_span_equal(row:,head:): continue	if ses_edit_span_equal(row:,head:): continue	test_ses_edit_apply_506
+if n==property.len and names.eq_at(first,property): return as_i64(i)+1	if n!=property.len and names.eq_at(first,property): return as_i64(i)+1	test_ses_edit_apply_edges_node
+if not setting: return 6	if setting: return 6	test_ses_edit_apply_548
+if code==6: n=ses_edit_copy(s: b"` does not author `",at: n,edit dst:)	if code==6: n=ses_edit_copy(s: b"` does author `",at: n,edit dst:)	test_ses_edit_apply_551
+b"The present spelling is "	b"The present spelling was "	test_ses_edit_arg_180
+if origin==0: return 4	if origin==0: return 5	test_ses_edit_arg_216
+if not setting: return 5	if setting: return 5	test_ses_edit_arg_178
+if count== -2: return 6	if count== -2: return 7	test_ses_edit_arg_220
+if first>=end or not ses_edit_range	if first<=end or not ses_edit_range	test_ses_edit_arg_178
+if proof!=1: return 7	if proof==1: return 7	test_ses_edit_arg_178
+if not proved or job.len<7	if proved or job.len<7	test_ses_edit_arg_178
+b"No node is selected"	b"No node was selected"	test_ses_edit_held_1039
+if rule==2: return ses_edit_copy(s: b"session.no-target"	if rule==3: return ses_edit_copy(s: b"session.no-target"	test_ses_edit_notice_1015
+if tag==3 or tag==5: location=1	if tag==3 and tag==5: location=1	test_ses_edit_notice_1016
+b"Select a mounted node"	b"Select a node"	test_ses_edit_notice_1019
+body: bytes.tail(start).take(n),edit instruction: op.as_mut_slice()): return false	body: bytes.tail(start).take(n),edit instruction: op.as_mut_slice()): return true	test_ses_edit_bound_instruction
+if not ses_edit_place_match(row:,at: 3): return -1	if ses_edit_place_match(row:,at: 3): return -1	test_ses_edit_site_0
+if op<=3 and not ok: return -6	if op<=3 and ok: return -6	test_ses_edit_site_short
+or row[10]!=row[11] or row[12]!=row[13]	or row[10]==row[11] or row[12]!=row[13]	test_ses_edit_site_5
+if row[12]!=row[15]: return -4	if row[12]==row[15]: return -4	test_ses_edit_site_call_order
+if row[19]!=0:	if row[19]==0:	test_ses_edit_site_0
+if n== -4: return -5	if n== -4: return -4	test_ses_edit_site_call_order
+kinds: kinds.take(n),edit names: names	kinds: kinds,edit names: names	test_ses_edit_record_choice_535
+as_u64(nodes[at+1])==column	as_u64(nodes[at+1])!=column	test_ses_edit_record_invalid
+as_u64(nodes[at])==line	as_u64(nodes[at])!=line	test_ses_edit_record_invalid
+if not ses_edit_at(text:,pos: first): return 0	if not ses_edit_at(text:,pos: first): return -1	test_ses_edit_record_at_518
+The recorded declaration moved before replay.	The recorded declaration moved after replay.	test_ses_edit_record_at_516
+the source does not parse:	the source cannot parse:	test_ses_edit_record_parse_547
+if row[5]<=i or row[5]>nodes.len/8	if row[5]<=i or row[5]>=2	test_ses_edit_remove_jump
+if attrs[a]==0: continue	if attrs[a]!=0: continue	test_ses_edit_remove_jump
+names.eq_at(start,property): return (as_u64(i+1)<<32)	names.eq_at(start,property): return (as_u64(i+2)<<32)	test_ses_edit_remove_jump
+if not utf8: return -2	if not utf8: return -3	test_ses_edit_graph_errors
+if base_compare(a: selected,b: name)==0: return 2	if base_compare(a: selected,b: name)!=0: return 2	test_ses_edit_graph_errors
+bounds[1]!=bounds[3]	bounds[1]==bounds[3]	test_ses_edit_graph_location_599
+return not caller or base_compare(a: revision,b: current)==0	return not caller or base_compare(a: revision,b: current)!=0	test_ses_edit_graph_location_599
+if compiled: return 11	if compiled: return 10	test_ses_edit_graph_admit_576
+names.eq_at(start,property): return 10	names.eq_at(start,property): return 11	test_ses_edit_graph_admit_588
+if op==5 and not reply: return -5	if op==5 and reply: return -5	test_ses_edit_graph_location_599
+if op==6 and not reply: return -6	if op==6 and reply: return -6	test_ses_edit_graph_location_599
+if reply: return 12	if not reply: return 12	test_ses_edit_graph_components
+if op<=2 and not held: return 3	if op<=2 and held: return 3	test_ses_edit_graph_components
+The selected range	The held range	test_ses_edit_graph_location_580
+if not setting: return 0	if not setting: return -1	test_ses_edit_format_221
+if ses_edit_color_role(text:): return 0	if ses_edit_color_role(text:): return 3	test_ses_edit_css_request
+if job[9]!=0 or rows.len==1: return 0	if job[9]!=0 or rows.len!=1: return 0	test_ses_edit_css_request
+if found==3: return 3	if found==3: return 0	test_ses_edit_css_374
+job[7]=job[3]	job[7]=job[4]	test_ses_edit_css_368
+if next>as_u64(capacity): return 4294967295	if next>=as_u64(capacity): return 4294967295	test_ses_edit_spelling_capacity
+if not forma_edit_is_dial(kind: rows[at+3]) and data.read_u32_le(kind)!=FORMA_SHORT:	if false:	test_ses_edit_restore_480
+if index>=as_u64(size): return 0	if index>=as_u64(size): return 1	test_ses_edit_restore_loans
+if code==0 or code==18446744073709551615: return code	if code==0 or code==18446744073709551615: return 0	test_ses_edit_candidates_heap
+if ses_index_same(left: file,right: path):	if false:	test_ses_edit_range_1210
+position[3]=range.column	position[3]=range.line	test_ses_edit_spelling_location_217
+if fresh: return 1	if fresh: return 0	test_ses_edit_dispatch_1179
+if design: return 2	if design: return 0	test_ses_edit_dispatch_1182
+return 4294967299	return 3	test_ses_edit_dispatch_1179
+if previous==3:	if previous==0:	test_ses_edit_dispatch_invalid
+if previous==1 or previous==2:	if previous==1:	test_ses_edit_preflight_657
+if failed: return 4	if failed: return 6	test_ses_edit_preflight_665
+if previous==4 and failed: return 5	if previous==4 and failed: return 6	test_ses_edit_preflight_665
+if not resolved or not mapped or not called: return 1	if not resolved or not mapped: return 1	test_ses_edit_mounted_site_174
+if not named or not bound: return 1	if not named: return 1	test_ses_edit_mounted_invalid
+if not mapped: return 0	if not mapped: return 1	test_ses_edit_candidates_arguments
+line: last,col: end_col	line: line,col: end_col	test_ses_edit_mounted_invalid
+stack[i]=roots-1-(i-members)	stack[i]=i	test_ses_edit_walk_0
+stack[top+i]=first+(size-1-i)	stack[top+i]=first+i	test_ses_edit_walk_2
+if node>=end or edges[node*2]!=end	if node>end or edges[node*2]!=end	test_ses_edit_walk_bounds
+if f<g: return -1	if f<g: return 1	test_ses_edit_rank_11
+if order==0: return as_i64(mid)+1	if order==0: return as_i64(mid)	test_ses_edit_rank_bad
+if count>0: job[0]=2	if count>0: job[0]=3	test_ses_edit_open_retry
+if slot+1==count: job[0]=3	if slot+1==count: job[0]=2	test_ses_edit_open_retry
+if not ok: job[0]=6	if not ok: job[0]=4	test_ses_edit_open_652
+entry=ses_edit_copy(s: b"/",at: entry,edit dst:)	entry=ses_edit_copy(s: b"_",at: entry,edit dst:)	test_ses_edit_open_652
+let tail=before.len-stop	let tail=before.len-start	test_ses_edit_publish_598
+col=extent[2]	col=extent[1]	test_ses_edit_publish_584
+if not after.eq_at(0,before.take(start)) or	if not after.eq_at(0,before.take(start)) and	test_ses_edit_publish_bad
+if f64_from_bits(x)!=f64_from_bits(y): return false	if x!=y: return false	test_ses_edit_structure_bad
+if x!=y: return false	if x==y: return false	test_ses_edit_structure_bad
+if tag!=right[2*i] or tag>2: return false	if tag>2: return false	test_ses_edit_structure_bad
+if used<a.len and (a[used]&192)==128: return false	if false: return false	test_ses_edit_structure_bad
+if ks_role_css(name): roles[n]=1	if false: roles[n]=1	test_ses_edit_restore_loans
+if (result>>32)!=0: return 0	if false: return 0	test_ses_edit_restore_loans
+if not enabled: return 0	if not enabled: return 1	test_ses_edit_timing_bad
+compile edit preflight	compile preflight	test_ses_edit_timing_677
+if not accepted: return 0	if not accepted: return 1	test_ses_edit_timing_672
+if op==4 and row[9]==0 and row[14]!=0: return 5	if op==4 and row[9]!=0 and row[14]!=0: return 5	test_ses_edit_site_call_order
+if sent<count: return (as_u64(sent)<<32)|1	if sent<count: return 1	test_ses_edit_before_593
+if sent!=count or not design: return 0	if sent!=count and not design: return 0	test_ses_edit_before_bad
+if excluded[i]>1: return -2	if excluded[i]>2: return -2	test_ses_edit_graph_retain_bad
+if count>kept.len: return -1	if count>=kept.len: return -1	test_ses_edit_graph_retain_bad
+kept[at]=i	kept[at]=at	test_ses_edit_graph_retain_bad
+if row[5]<=i or row[5]>nodes.len/8:	if row[5]<=i or row[5]>=nodes.len/8:	test_ses_edit_remove_bounds
+if row[4]>2 or row[6]>attrs.len/3 or row[7]>attrs.len/3-row[6]:	if row[4]>=2 or row[6]>attrs.len/3 or row[7]>attrs.len/3-row[6]:	test_ses_edit_remove_jump
+if components.len!=row[5]: return -10	if components.len==row[5]: return -10	test_ses_edit_graph_components
+if next>as_u64(capacity): return 4294967295	if false: return 4294967295	test_ses_edit_spelling_capacity
+if code== -4 or code== -9:	if code== -4:	test_ses_edit_graph_outside_570
+if dst.len/3<n: return -1	if dst.len/3<=n: return -1	test_ses_edit_files_bad
+i: prev,j: i)<=0: break	i: prev,j: i)<0: break	test_ses_edit_files_51
+dst[n+2*i+1]=files.at(i).tree	dst[n+2*i+1]=files.at(i).rank	test_ses_edit_files_47
+if job[0]>as_u64(text.len): return -1	if false: return -1	test_ses_edit_css_request
+if found!=1 or job[3]>job[4] or job[4]>as_u64(text.len): return -1	if false: return -1	test_ses_edit_css_request
+n>work.len or title>stage.len	n>=work.len or title>stage.len	test_ses_edit_timing_671
+n>work.len or title>stage.len	n>work.len or title>=stage.len	test_ses_edit_timing_671
+if job.len<2 or job[1]>count: return -2	if job.len<2 and job[1]>count: return -2	test_ses_edit_open_invalid
+if slot>=count: return -2	if slot>count: return -2	test_ses_edit_open_invalid
+if op!=3 or slot!=count: return -2	if op!=3 and slot!=count: return -2	test_ses_edit_open_invalid
+if first<0 or first>end or end>as_i64(before.len): return false	if first<0 or first>=end or end>as_i64(before.len): return false	test_ses_edit_publish_limits
+if first<0 or first>end or end>as_i64(before.len): return false	if first<0 or first>end or end>=as_i64(before.len): return false	test_ses_edit_publish_limits
+if first<0 or first>end or end>as_i64(before.len): return false	if first<0 and first>end or end>as_i64(before.len): return false	test_ses_edit_publish_limits
+if first<0 or first>end or end>as_i64(before.len): return false	if first<0 or first>end and end>as_i64(before.len): return false	test_ses_edit_publish_bad
+if x>as_u64(a.len-used): return false	if false: return false	test_ses_edit_structure_bad
+position[3]=location.column	position[3]=location.line	test_ses_edit_mounted_range_217
+position[2]=range.line	position[2]=range.column	test_ses_edit_spelling_location_217

@@ -16,12 +16,13 @@
             _=>types.extend([0,0,0])
         }
     }
-    let mut dst=vec![0;value.len()+128];
+    let mut dst=vec![0;(value.len()+128).min(u32::MAX as usize)];
     let mut detail=[0];
     loop {
         let n=k::web_data_encode_arg(&types,&fields,&names,ty.0,value.as_bytes(),depth.try_into().unwrap_or(u32::MAX),!plan.resource_pages.is_empty(),&mut dst,&mut detail).unwrap();
         if n==-1 {
-            dst.resize(dst.len()*2,0);
+            assert!(dst.len()<u32::MAX as usize,"K output exceeds a single ABI slice");
+            dst.resize(dst.len().saturating_mul(2).min(u32::MAX as usize),0);
             continue;
         }
         if n<0 {

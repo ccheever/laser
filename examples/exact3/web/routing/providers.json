@@ -16,14 +16,14 @@
       "radix.lsrk": "007",
       "text.lsrk": "007"
     },
-    "sha256": "76a94917a631f850f47ba92098adb2cad67894d8e677c01bc51c368c78eb1111",
+    "sha256": "3d44786282c6685bc794fd8c499a35ee1931a87f9c0e864367c841302ee8e923",
     "native": {
-      "approved": 5100,
-      "residual": 1763
+      "approved": 5157,
+      "residual": 1810
     },
     "wasm32": {
-      "approved": 5100,
-      "residual": 1763
+      "approved": 5157,
+      "residual": 1810
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -86,29 +86,29 @@
       "routes": 1096,
       "web_mutation_request": 22,
       "mutation_request": 1329,
+      "web_routespec_names": 15,
       "web_routing_path": 19,
       "web_routing_decode": 23,
       "web_routing_select": 23,
       "select": 9682,
       "web_route_requests_emit": 23,
+      "web_routing_guards": 19,
       "wire": 1278,
+      "web_routing_resource": 15,
       "web_routing_commit": 2,
       "commit": 2,
+      "web_routing_early": 19,
       "web_routespec_features": 22,
       "web_mutation_assemble": 23,
       "mutation_frame": 1312,
-      "web_routespec_names": 15,
       "web_routing_navigation": 19,
       "navigation": 757,
       "web_routing_splice": 19,
       "splice": 724,
-      "web_routing_guards": 19,
-      "web_routing_resource": 15,
       "web_routing_source": 15,
       "web_routing_supported": 15,
       "web_routing_fresh": 15,
       "web_routing_js": 11,
-      "web_routing_early": 19,
       "js": 186,
       "web_routing_document": 15,
       "document": 186,
@@ -129,6 +129,7 @@
       "view": 2,
       "web_expr_script": 2,
       "expr_script": 2,
+      "web_routing_duplicate": 3,
       "web_routing_hook": 7,
       "hook": 94
     },
@@ -163,6 +164,7 @@
         "web_routing_decode",
         "web_routing_dev",
         "web_routing_document",
+        "web_routing_duplicate",
         "web_routing_early",
         "web_routing_facts",
         "web_routing_frame",
@@ -201,7 +203,21 @@
         "web_routing_visit",
         "web_stores_live"
       ]
-    }
-  },
-  "failure": "linked provider tests failed: ['publish_route_requests']"
+    },
+    "stock": {
+      "passed": 7,
+      "failed": 1,
+      "ignored": 0,
+      "command": "sandbox-exec -p (version 1)(allow default)(deny network*) cargo test --offline --locked --no-fail-fast -p exact-static-web --test route_requests --test routed_items -- --include-ignored",
+      "exit": 101,
+      "failing_names": [
+        "publish_route_requests"
+      ],
+      "published": 505
+    },
+    "complete": false,
+    "only_linked": [],
+    "only_stock": [],
+    "matches_stock": true
+  }
 }

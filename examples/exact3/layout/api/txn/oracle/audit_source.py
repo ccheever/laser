@@ -24,7 +24,7 @@ def inspect_sources(paths, replay, work, api, modules):
     # The arena module join uses the default Wasm stack for tests and
     # production. Leave room for nested calls and the compiler's temporaries.
     for (path,name),size in largest.items():
-        assert size <= (65536 if path.startswith('oracle/') else 16384), (name,size)
+        assert size <= (49152 if path.startswith('oracle/') else 16384), (name,size)
     paths=[row["rust_path"] for row in csv.DictReader(Path("coverage.csv").open())]
     rows=[row["rust_path"] for f in [api/"coverage.csv",*api.glob("*/coverage.csv")]
           for row in csv.DictReader(f.open())]

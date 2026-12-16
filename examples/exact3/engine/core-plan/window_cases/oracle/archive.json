@@ -1,9 +1,21 @@
 {
-  "archive_commit": "45e7b2b4f6ed1bd10bd6cfdb56f5dc1e0faecca6",
-  "regular_files": 63250,
-  "before_sha256": "a0df617f6171f62abbb38833512fc0f85a7ec3d8239f7c24fda34e4b47ceaddf",
-  "after_sha256": "a0df617f6171f62abbb38833512fc0f85a7ec3d8239f7c24fda34e4b47ceaddf",
+  "archive_commit": "d3c99ab849c1f046f4d86fb3f0d8350e952c6191",
+  "subtrees": [
+    "examples/exact3/engine/core-plan",
+    "examples/exact3/base"
+  ],
+  "regular_files": 2571,
+  "before_sha256": "0a8e58cf4343f36159738914f74568ac6246eec0dc6a7cad36f99e01154603d0",
+  "after_sha256": "0a8e58cf4343f36159738914f74568ac6246eec0dc6a7cad36f99e01154603d0",
+  "manifest": "sha256sum on sorted ./ paths from the archive root",
   "command": "examples/exact3/engine/core-plan/window_cases/check.sh",
-  "exit": 1,
-  "diagnostic": "Integration failed. See evidence.json and the complete logs in $CARGO_TARGET_DIR/window_cases."
+  "exit": 0,
+  "outcome": "matched_pinned_census",
+  "started": "Wed Dec 16 07:51:02 UTC 2026",
+  "finished": "Wed Dec 16 08:05:55 UTC 2026",
+  "standalone": {
+    "build": 0,
+    "review": 0,
+    "bench": 0
+  }
 }

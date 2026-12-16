@@ -592,6 +592,65 @@ combination of failures, historical zone or calendar extreme. At that revision t
 localized GMT fallback used whole minutes. The K slice ABI has a u32
 length limit. The coordinator's independent re-audit is pending.
 
+## Round-2 audit, mutated providers and compiler update 7
+
+[observed] The round-2 audit refuted `catalogue.rs`. On one million
+mutated `minimal.bin` blobs, K's `from_postcard` opened 18,785 of
+250,000 that Rust refused (finding A). The datetime path also named the
+decimal marker where ICU names the date marker (finding B). Both
+reproductions now match Rust byte for byte, and
+[the audit response](AUDIT-RESPONSE.md) maps each change to its check.
+
+[observed] Changing the method mattered more than any single fix. The
+earlier grammar generator built synthetic frames, and only 1,000 of a
+million opened. `oracle/providers.rs` mutates the real assets instead:
+181,459 of a million open on seed `b10b5eed0006c0de`. It compares every
+call on each opened catalogue. Successive runs found: IANA and CaseMap
+deserialization, ICU's datetime load order, payload validation for
+patterns, glue, names, eras, list DFAs and currency data,
+`CurrencyFractions` rounding, glue literals outside the BMP, and a
+regex-automata decode panic.
+Each was ported before the next run. After the last fix, seeds
+`b10b5eed0006c0de` and `5eed2026c0ffee01` each ran one million cases
+with no difference from Rust. Earlier K builds had already run clean on
+eight other seeds; the files and logs are in
+[the response](AUDIT-RESPONSE.md).
+
+[observed] Rust-judged vectors built from edited real data found what the
+stream does not reach. A random mutation rarely produces a valid pattern
+field that no locale uses. Edited patterns showed that K wrote the day of
+the month for D, F and g, and that K refused a Japanese era without a
+name, where ICU writes the era code. ICU's `LeapPattern` month names were
+missing entirely. These are ported. A zone field inside a time pattern is
+not: ICU formats it and K refuses it. BLOCKERS.md lists that refusal and
+four others.
+
+[observed] Authoring friction on 3214567e: no method on a literal, no
+`>>` on signed values, no rebinding of derived views, no indexing of a
+call result, explicit parentheses across precedence classes, and `out` as
+a reserved name. BLOCKERS.md has reproducers. Each turned an ICU reader
+that narrows a view into cursor arithmetic over one `let` slice. None
+blocked a port.
+
+[observed] Lean on the three groups: blob 330 approved / 273 residual
+natively (update 5: 326 / 275), catalogue unchanged at 166 / 161, and the
+formatter 1,868 / 2,040 (update 5: 1,513 / 1,640, with about 1,200 more K
+lines). No approved count fell.
+
+[observed] The check's variant stress sample measured Rust 61.3 µs and
+K 207.5 µs per validation at 500 descending variants, and Rust 398.5 µs
+and K 534.7 µs at 2,000. These are single samples on a loaded shared
+host. The update 5 sample had K faster at 2,000. [inferred] The change
+reflects host load as much as code, since the locale parser is unchanged.
+I did not rerun the paired benchmark in this pass. The update 5 batch
+result (Rust faster in 9 of 9 pairs) stands as the last measurement.
+
+[observed] Weak evidence: the provider generator mutates three assets
+(`minimal.bin`, `pruned.bin`, `calendars.bin`). Damage to data they lack,
+such as other locales and attributes, is covered only by the Rust-judged
+vectors. The two reported panics are
+compared as panics, not by message.
+
 ## Second independent audit and compiler updates 4 and 5
 
 The second review covered `3b5476346`. The current

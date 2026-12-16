@@ -1,0 +1,31 @@
+// The SVG initial coordinate is zero user units. The CSS default
+// is a percentage. Keep the two distinct even in a zero-sized box.
+const KS_TRANSFORM_ORIGIN_SVG: u32=0
+
+@export_abi
+fn ks_transform_origin_default() -> u64:
+	return 0x242480000
+
+@export_abi
+fn ks_transform_origin_centred(x,y: u64) -> bool:
+	let center=ks_transform_origin_default()
+	return x==center and y==center
+
+fn ks_svg_finite_axis(d: KsDimension) -> bool:
+	if d.tag<2 or d.tag==9: return true
+	if d.tag>9 or not svg_valid(f32_from_bits(d.aBits)): return false
+	return d.tag!=4 or svg_valid(f32_from_bits(d.bBits))
+
+@export_abi
+fn ks_transform_origin_is_finite(x,y: KsDimension) -> bool:
+	return ks_svg_finite_axis(x) and ks_svg_finite_axis(y)
+
+// Resolve has no translation. Adding even a zero offset can erase -0.
+@export_abi
+fn ks_transform_origin_point(x,y: u64,dx,dy,left,top,width,height: f32,translate: bool) -> u64:
+	var a=ks_svg_resolve(d: x,extra: dx,basis: width)
+	var b=ks_svg_resolve(d: y,extra: dy,basis: height)
+	if translate:
+		a=left+a
+		b=top+b
+	return as_u64(f32_to_bits(a))|(as_u64(f32_to_bits(b))<<32)

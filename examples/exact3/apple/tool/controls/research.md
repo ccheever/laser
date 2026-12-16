@@ -35,8 +35,8 @@ map-overlay events. Neither contains a commit. They close a gap in
 the earlier application harvest. In total 245 Rust vectors, one private
 refusal case and 132 typed plan replays passed on each of four engines.
 The typed replay synthesizes unused handler fields as zero. It cannot
-test validation of the original wire image. The four-file sweep rejected
-87 of 88 changes. The single equivalent third cursor slot is recorded
+test validation of the original wire image. The original four-file sweep rejected
+87 of 88 changes. The audit refresh below supersedes that sample. The single equivalent third cursor slot is recorded
 in mutation-survivors.tsv.
 
 ## Predicate cost
@@ -147,8 +147,8 @@ every smaller capacity across the successful trace, then exact fit.
 The options fault initially survived because the next write still
 failed. A separate test now checks the option writer itself. The three
 faults remain in the directed set alongside eight other mutations.
-The sampled driver sweeps use one job each. The preexisting production
-sweep remains keyed to its original inputs and toolchain. Before changing
+The sampled driver sweeps use one job each. The original production
+sweep was carried forward across a change to the sampling limit. Before changing
 the dispatcher I verified the original key, then retained it alongside a
 digest of the actual sweep inputs excluding the dispatcher. New production
 samples are capped at 40. The nine directed hook results were validated
@@ -168,7 +168,7 @@ All seven budget categories passed. Individual commands then passed
 
 ## Dependent retry
 
-The final group run exited 1 on a single exact-macos failure. The
+The pre-audit gesture run exited 1 on a single exact-macos failure. The
 AppKit scroll test reported `only the resting offset is due` after
 a 0.2 second run loop in ScrollInsets.swift at line 1470. This test
 combines three Swift files and its fixture directly and invokes
@@ -176,4 +176,30 @@ xcrun swift. All four Swift inputs and navigation_insets.rs matched
 the original checkout byte for byte. The entire dependent command
 passed on retry using the same joined library and test settings.
 The cause of the intermittent failure is unresolved. The evidence
-retains the failed comparison and the retry as distinct results.
+at 081cb29c04 records the failure and retry separately.
+
+## Independent audit follow-up
+
+The review found no wrong result or undetected mutation of the hook
+implementations. It did find that excluding the mutation dispatcher
+from the digest let an old 60-fault sample outlive a 40-fault limit.
+I replaced that evidence with a fresh sweep. The hashed input set
+now includes the dispatcher, source order, shared vector builder,
+supplemental group fixtures and Wasm runner. The gate and sweep use
+the same 246 hook checks and 132 typed-plan checks. Wasm rejected
+67 of 68 mutations. All three native arms accepted the one equivalent
+cursor change, which has a reason in mutation-survivors.tsv.
+
+The earlier single-ratchet baseline missed host-specific catalogue
+failures on Linux. The full comparison now uses the outer libtest
+failure list and summary from both runs. The only exclusion is the
+same PID 1 test in each. The test for this comparison uses a three-name
+fixture and checks that changing one name without changing the count
+fails. The target tests ask rustc for macOS and Linux cfg values.
+These regressions passed on macOS. I did not run the full gate on Linux.
+
+The full macOS check exited 0. Both libraries passed 423 tests and
+failed the same Swift limit. Their commands, exit codes, counts,
+failure names and diagnostics matched. The dependent passed 128 tests
+across 14 suites with 77 ignored. The joined library had 6,286 approved
+sites and 4,015 residuals on compiler 3214567e49.

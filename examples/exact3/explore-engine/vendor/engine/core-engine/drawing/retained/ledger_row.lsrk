@@ -1,6 +1,4 @@
 pub record CeDrawResource:
-	start: u32
-	size: u32
 	seen: u32
 	ready: u32
 	pending: u64

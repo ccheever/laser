@@ -85,3 +85,24 @@ pub fn record_retained() {
                  hex(&encode(&Blob(vec![17; n]))), hex(&encode(&Blob(vec![29; n]))));
     }
 }
+
+pub fn record_session() {
+    for n in [1, 4, 17] {
+        let (source, a, b) = source(n);
+        let mut sim = start::<0>(&source, a);
+        edit(&mut sim, Blob::ID, a, 3).unwrap();
+        edit(&mut sim, Blob::ID, b, 1).unwrap();
+        let save = sim.save();
+        let mut fork = sim.checkpoint().open();
+        let mut values = Vec::new();
+        for _ in 0..4 {
+            fork.step(1);
+            sim.step(1);
+            assert_eq!(fork.save(), sim.save());
+            values.push(value(&sim));
+        }
+        println!("session {} {a} {b} {} {} {} {} {} {} {}", Blob::ID,
+                 hex(&save), hex(&encode(&Blob(vec![17; n]))), hex(&encode(&Blob(vec![29; n]))),
+                 values[0], values[1], values[2], values[3]);
+    }
+}

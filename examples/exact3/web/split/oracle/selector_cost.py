@@ -16,6 +16,8 @@ def measure(ev):
     start=text.index('pub(crate) fn route_test')
     signature=text[start:text.index('{',start)].replace('fn route_test','fn converted_route_test')
     adapter=Path('oracle/adapter')
+    import library_cost
+    library_cost.install(pkg,adapter)
     body=(adapter/'entries.rs').read_text().split('// data_arms route_test')[1].split('// data_library share')[0]
     source.write_text(text+'\n'+view_import()+(adapter/'selector.rs').read_text()+'\n'+
                       signature+'{'+body+'}\n'+Path('oracle/selector_bench.rs').read_text())
@@ -41,3 +43,4 @@ def measure(ev):
                   columns=['regions','matches','rust_ns','converted_k_ns','borrowed_k_ns'],
                   peak_rss_bytes=rss.ru_maxrss*(1 if sys.platform=='darwin' else 1024))
     Path('selector-cost.json').write_text(json.dumps(result,indent=2)+'\n')
+    library_cost.measure(exe,pkg,cmd,ev)

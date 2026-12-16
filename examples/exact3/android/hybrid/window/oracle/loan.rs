@@ -17,7 +17,7 @@ pub fn resize(
         bars.left.to_bits(),
         keyboard.to_bits(),
         policy.map_or(0, |p| 1 + p as u32),
-        safe as u32,
+        safe as u32 | ((cfg!(target_arch = "aarch64") as u32) << 1),
     ]
 }
 pub fn view(x: &[u32]) -> Viewport {
@@ -43,7 +43,7 @@ pub fn slots(
 ) -> [u64; 4] {
     [
         url.len() as u64,
-        (insets != SafeAreaInsets::default()) as u64,
+        (cfg!(exact_native) && insets != SafeAreaInsets::default()) as u64,
         kept.map_or(0, |x| x.len() as u64),
         nav.map_or(0, |x| x.len() as u64),
     ]

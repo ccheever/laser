@@ -10,21 +10,37 @@ fn gv_commands_refuse(edit q: Slice[u64], message: Slice[u8]) -> u32:
 
 @export_abi
 pub fn gv_commands_borrowed(edit q: Slice[u64]) -> u32:
+	facets fuel
 	if q.len<11: return 3
 	let stage=q[0]
 	q[9]=0
 	q[10]=0
-	if stage==0:
-		if q[1]==0 or q[3]==0 or q[4]==0 or (q[2]!=43 and q[2]!=50):
+	if stage==0 or stage==7:
+		if stage==0 and (q[1]==0 or q[3]==0 or q[4]==0 or (q[2]!=43 and q[2]!=50)):
 			return gv_commands_refuse(edit q:, message:b"provide a nonempty RGBA8 or BGRA8 sRGB color attachment")
-		if q[5]!=0:
+		var invalid=q[5]!=0
+		if q[5]>=2:
+			if q[5]-2>as_u64((q.len-11)/3): return 3
+			var found=false
+			for i in 0..<as_u32(q[5]-2):
+				let at=11+i*3
+				if q[at]==25:
+					if found or q[at+1]!=1:
+						found=false
+						break
+					found=true
+			invalid=not found
+		if invalid:
 			return gv_commands_refuse(edit q:, message:b"present exactly one shared texture to the borrowed image")
+		if stage==7: return 0
 		q[9]=1
 		return 1
 	if stage>5: return 4
 	if stage!=3 and q[8]!=0:
 		if stage==5:
-			return gv_commands_refuse(edit q:, message:b"retire Vulkan image views: ")
+			let prefix=gv_commands_refuse(edit q:, message:b"retire Vulkan image views: ")
+			if prefix!=2: return prefix
+			return gv_commands_result(edit q:, code:as_u32(q[1]))
 		return 2
 	if stage==1:
 		q[9]=2
@@ -41,3 +57,77 @@ pub fn gv_commands_borrowed(edit q: Slice[u64]) -> u32:
 	if q[7]==0: return 0
 	q[9]=4
 	return 1
+
+// ash 0.38 Result names. Unknown values print as signed decimal i32.
+fn gv_commands_suffix(edit q: Slice[u64], name: Slice[u8]) -> u32:
+	requires q.len>=11
+	if q[10]+as_u64(name.len)>as_u64(q.len-11): return 3
+	let at=11+as_u32(q[10])
+	for i in 0..<name.len: q[at+i]=as_u64(as_u32(name[i]))
+	q[10]+=as_u64(name.len)
+	return 2
+
+fn gv_commands_result(edit q: Slice[u64], code: u32) -> u32:
+	facets fuel
+	requires q.len>=11
+	if code==0: return gv_commands_suffix(edit q:, name:b"SUCCESS")
+	if code==1: return gv_commands_suffix(edit q:, name:b"NOT_READY")
+	if code==2: return gv_commands_suffix(edit q:, name:b"TIMEOUT")
+	if code==3: return gv_commands_suffix(edit q:, name:b"EVENT_SET")
+	if code==4: return gv_commands_suffix(edit q:, name:b"EVENT_RESET")
+	if code==5: return gv_commands_suffix(edit q:, name:b"INCOMPLETE")
+	if code==4294967295: return gv_commands_suffix(edit q:, name:b"ERROR_OUT_OF_HOST_MEMORY")
+	if code==4294967294: return gv_commands_suffix(edit q:, name:b"ERROR_OUT_OF_DEVICE_MEMORY")
+	if code==4294967293: return gv_commands_suffix(edit q:, name:b"ERROR_INITIALIZATION_FAILED")
+	if code==4294967292: return gv_commands_suffix(edit q:, name:b"ERROR_DEVICE_LOST")
+	if code==4294967291: return gv_commands_suffix(edit q:, name:b"ERROR_MEMORY_MAP_FAILED")
+	if code==4294967290: return gv_commands_suffix(edit q:, name:b"ERROR_LAYER_NOT_PRESENT")
+	if code==4294967289: return gv_commands_suffix(edit q:, name:b"ERROR_EXTENSION_NOT_PRESENT")
+	if code==4294967288: return gv_commands_suffix(edit q:, name:b"ERROR_FEATURE_NOT_PRESENT")
+	if code==4294967287: return gv_commands_suffix(edit q:, name:b"ERROR_INCOMPATIBLE_DRIVER")
+	if code==4294967286: return gv_commands_suffix(edit q:, name:b"ERROR_TOO_MANY_OBJECTS")
+	if code==4294967285: return gv_commands_suffix(edit q:, name:b"ERROR_FORMAT_NOT_SUPPORTED")
+	if code==4294967284: return gv_commands_suffix(edit q:, name:b"ERROR_FRAGMENTED_POOL")
+	if code==4294967283: return gv_commands_suffix(edit q:, name:b"ERROR_UNKNOWN")
+	if code==3294967296: return gv_commands_suffix(edit q:, name:b"ERROR_SURFACE_LOST_KHR")
+	if code==3294967295: return gv_commands_suffix(edit q:, name:b"ERROR_NATIVE_WINDOW_IN_USE_KHR")
+	if code==1000001003: return gv_commands_suffix(edit q:, name:b"SUBOPTIMAL_KHR")
+	if code==3294966292: return gv_commands_suffix(edit q:, name:b"ERROR_OUT_OF_DATE_KHR")
+	if code==3294964295: return gv_commands_suffix(edit q:, name:b"ERROR_INCOMPATIBLE_DISPLAY_KHR")
+	if code==3294956295: return gv_commands_suffix(edit q:, name:b"ERROR_VALIDATION_FAILED_EXT")
+	if code==3294955296: return gv_commands_suffix(edit q:, name:b"ERROR_INVALID_SHADER_NV")
+	if code==3294944296: return gv_commands_suffix(edit q:, name:b"ERROR_IMAGE_USAGE_NOT_SUPPORTED_KHR")
+	if code==3294944295: return gv_commands_suffix(edit q:, name:b"ERROR_VIDEO_PICTURE_LAYOUT_NOT_SUPPORTED_KHR")
+	if code==3294944294: return gv_commands_suffix(edit q:, name:b"ERROR_VIDEO_PROFILE_OPERATION_NOT_SUPPORTED_KHR")
+	if code==3294944293: return gv_commands_suffix(edit q:, name:b"ERROR_VIDEO_PROFILE_FORMAT_NOT_SUPPORTED_KHR")
+	if code==3294944292: return gv_commands_suffix(edit q:, name:b"ERROR_VIDEO_PROFILE_CODEC_NOT_SUPPORTED_KHR")
+	if code==3294944291: return gv_commands_suffix(edit q:, name:b"ERROR_VIDEO_STD_VERSION_NOT_SUPPORTED_KHR")
+	if code==3294809296: return gv_commands_suffix(edit q:, name:b"ERROR_INVALID_DRM_FORMAT_MODIFIER_PLANE_LAYOUT_EXT")
+	if code==3294793295: return gv_commands_suffix(edit q:, name:b"ERROR_NOT_PERMITTED_KHR")
+	if code==3294712296: return gv_commands_suffix(edit q:, name:b"ERROR_FULL_SCREEN_EXCLUSIVE_MODE_LOST_EXT")
+	if code==1000268000: return gv_commands_suffix(edit q:, name:b"THREAD_IDLE_KHR")
+	if code==1000268001: return gv_commands_suffix(edit q:, name:b"THREAD_DONE_KHR")
+	if code==1000268002: return gv_commands_suffix(edit q:, name:b"OPERATION_DEFERRED_KHR")
+	if code==1000268003: return gv_commands_suffix(edit q:, name:b"OPERATION_NOT_DEFERRED_KHR")
+	if code==3294668296: return gv_commands_suffix(edit q:, name:b"ERROR_INVALID_VIDEO_STD_PARAMETERS_KHR")
+	if code==3294629296: return gv_commands_suffix(edit q:, name:b"ERROR_COMPRESSION_EXHAUSTED_EXT")
+	if code==1000482000: return gv_commands_suffix(edit q:, name:b"INCOMPATIBLE_SHADER_BINARY_EXT")
+	if code==3294898296: return gv_commands_suffix(edit q:, name:b"ERROR_OUT_OF_POOL_MEMORY")
+	if code==3294895293: return gv_commands_suffix(edit q:, name:b"ERROR_INVALID_EXTERNAL_HANDLE")
+	if code==3294806296: return gv_commands_suffix(edit q:, name:b"ERROR_FRAGMENTATION")
+	if code==3294710296: return gv_commands_suffix(edit q:, name:b"ERROR_INVALID_OPAQUE_CAPTURE_ADDRESS")
+	if code==1000297000: return gv_commands_suffix(edit q:, name:b"PIPELINE_COMPILE_REQUIRED")
+	var digits: FixedArray[u8,11]=fixed_new()
+	var pos: u32=0
+	var magnitude=as_u64(code)
+	if code>=2147483648:
+		magnitude=4294967296-magnitude
+		digits[0]=45
+		pos=1
+	let n=base_padded(x:magnitude, hex:false, upper:false, width:0, at:pos, edit dst:digits.as_mut_slice())
+	if n<0: return 3
+	if q[10]+as_u64(n)>as_u64(q.len-11): return 3
+	let at=11+as_u32(q[10])
+	for i in 0..<as_u32(n): q[at+i]=as_u64(as_u32(digits[i]))
+	q[10]+=as_u64(n)
+	return 2

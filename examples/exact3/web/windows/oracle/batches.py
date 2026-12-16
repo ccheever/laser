@@ -47,9 +47,10 @@ def execute(work,tree,env,runner,stage):
                 errors.append(part)
         if code and not counts['failed']:errors.append(body)
         print('batch',i,code,dict(counts),flush=True)
-        records.append(dict(command=shlex.join(command).replace(str(work),'$TMPDIR'),exit=code,**counts))
+        complete=(counts['targets']==max(1,options.count('--test')) and code==(101 if counts['failed'] else 0))
+        records.append(dict(complete=complete,command=shlex.join(command).replace(str(work),'$TMPDIR'),exit=code,**counts))
         stats.update(counts)
-        stage['crate']=dict(stats,exit=max(r['exit'] for r in records),batches=records,failures=names)
+        stage['crate']=dict(stats,exit=max(r['exit'] for r in records),batches=records,summaries=stats['targets'],failed_tests=sorted(names),failures=names)
         (work/'batches.json').write_text(json.dumps(stage['crate'],indent=2)+'\n')
     stage['crate']['observed']=dict(Counter(row.split('\t')[-1] for row in trace.read_text().splitlines()))
     if errors:

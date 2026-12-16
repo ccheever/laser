@@ -62,11 +62,19 @@ fn ea_validate_fold(f: EaViewportFold) -> u32:
 	if f.segment_count>3 and not ea_valid_rect(f.d): return 11
 	return 0
 
+// Lookups on the wire share the record API's bounds and row order.
+// Copy the selected words directly to preserve all f32 payloads.
+fn ea_segment_index(cols, rows, count, x, y: u8) -> u32:
+	facets no_gc
+	if x>=cols or y>=rows: return 4
+	let i=as_u32(y)*as_u32(cols)+as_u32(x)
+	if i>=as_u32(count) or i>=4: return 4
+	return i
+
 fn ea_segment(f: EaViewportFold, x, y: u8, edit rect: EaSegmentRect) -> bool:
 	facets no_gc
-	if x>=f.cols or y>=f.rows: return false
-	let i=as_u32(y)*as_u32(f.cols)+as_u32(x)
-	if i>=as_u32(f.segment_count) or i>=4: return false
+	let i=ea_segment_index(cols: f.cols, rows: f.rows, count: f.segment_count, x:, y:)
+	if i==4: return false
 	rect=f.a
 	if i==1: rect=f.b
 	if i==2: rect=f.c
@@ -169,12 +177,9 @@ pub fn ea_sample_status(w: Slice[u32], part: u32) -> u32:
 pub fn ea_lookup_segment(w: Slice[u32], x, y: u8, edit dst: Slice[u32]) -> bool:
 	facets no_gc
 	if not ea_view_words_valid(w) or dst.len!=4: return false
-	var r=ea_zero_rect()
-	if not ea_segment(f: ea_fold_words(w), x:, y:, edit rect: r): return false
-	dst[0]=f32_to_bits(r.x)
-	dst[1]=f32_to_bits(r.y)
-	dst[2]=f32_to_bits(r.width)
-	dst[3]=f32_to_bits(r.height)
+	let i=ea_segment_index(cols: as_u8(w[1]), rows: as_u8(w[2]), count: as_u8(w[3]), x:, y:)
+	if i==4: return false
+	for j in 0..<4: dst[j]=w[39+i*4+j]
 	return true
 
 // Project an initialized sample into the same fixed-width transport used
@@ -247,19 +252,20 @@ pub fn ea_view_project(op: u32, w: Slice[u32], edit dst: Slice[u32]) -> bool:
 	facets no_gc
 	if not ea_view_words_valid(w) or dst.len!=55: return false
 	if op==0:
-		let r=ea_rect_words(w:, i: 39)
-		let rect=ea_put_rect(edit w: dst, at: 39, r:)
+		for i in 39..<43: dst[i]=w[i]
 		return true
-	let v=EaViewport(width: f32_from_bits(w[7]), height: f32_from_bits(w[8]), font: f32_from_bits(w[9]))
-	var s=ea_sample(v)
+	if op==4:
+		for i in 0..<55: dst[i]=w[i]
+		if w[4]!=0: dst[4]=1
+		if w[5]!=0: dst[5]=1
+		return true
+	if op>4: return false
+	if not ea_view_default(empty: false, edit w: dst): return false
+	for i in 7..<10: dst[i]=w[i]
 	if op==1:
-		s.regions=ea_regions(a: ea_edge_words(w:, i: 15), b: ea_edge_words(w:, i: 19), c: ea_edge_words(w:, i: 23), d: ea_edge_words(w:, i: 27), e: ea_edge_words(w:, i: 31))
-	else if op==3 or op==4:
-		let regions=EaLayoutRegions(present: w[4]!=0, a: ea_edge_words(w:, i: 15), b: ea_edge_words(w:, i: 19), c: ea_edge_words(w:, i: 23), d: ea_edge_words(w:, i: 27), e: ea_edge_words(w:, i: 31))
-		s=EaViewportSample(width: v.width, height: v.height, font: v.font, safe_area: ea_edge_words(w:, i: 10), regions:, keyboard_height: f32_from_bits(w[14]), fold: ea_fold_words(w), preferences: w[6])
-		if op==3: s=ea_sample(ea_viewport(s))
-	else if op!=2: return false
-	return ea_write_view(env: ea_layout_env(s), font: s.font, preferences: s.preferences, edit w: dst)
+		dst[4]=1
+		for i in 15..<35: dst[i]=w[i]
+	return true
 
 @export_abi
 pub fn ea_view_message(code: u32, edit dst: Slice[u8]) -> i64:

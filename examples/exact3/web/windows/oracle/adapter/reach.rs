@@ -34,30 +34,51 @@ pub(crate) fn unpack(tag: u32, a: u64, b: u64) -> Option<EdgeMargin> {
 }
 impl Default for EdgeMargin {
     fn default() -> Self {
+        k::observed("margin_default");
         let v = k::web_margin_default().unwrap();
         unpack(v.tag, v.before, v.after).unwrap()
     }
 }
 impl EdgeMargin {
     pub(crate) fn parse(value: &str) -> Option<Self> {
+        if value.len() > 65536 {
+            let mut rows = [k::WebWindowsDecimal::default()];
+            let mut digits = [0; 806];
+            let mut chunks = value.as_bytes().chunks(65536).peekable();
+            while let Some(chunk) = chunks.next() {
+                let tag =
+                    k::web_margin_part(chunk, chunks.peek().is_none(), &mut rows, &mut digits)
+                        .unwrap();
+                k::observed("margin_part");
+                if tag != 16 {
+                    return unpack(tag.try_into().unwrap(), rows[0].before, rows[0].after);
+                }
+            }
+            unreachable!();
+        }
+        k::observed("margin_parse");
         let mut lengths = [0; 2];
         let tag = k::web_margin_parse(value.as_bytes(), &mut lengths).unwrap();
         unpack(tag.try_into().unwrap(), lengths[0], lengths[1])
     }
     pub(crate) fn start_only(m: Option<Self>) -> Self {
+        k::observed("margin_start_only");
         let (tag, a, b) = pack(m);
         unpack(k::web_margin_start_only(tag).unwrap(), a, b).unwrap()
     }
     pub(crate) fn uniform(self) -> Option<Self> {
+        k::observed("margin_uniform");
         let (tag, a, b) = pack(Some(self));
         unpack(k::web_margin_uniform(tag).unwrap(), a, b)
     }
     pub(crate) fn nonzero(self) -> bool {
+        k::observed("margin_nonzero");
         let (tag, a, b) = pack(Some(self));
         k::web_margin_nonzero(tag, a, b).unwrap()
     }
 }
 pub(crate) fn enabled(plan: &Plan) -> bool {
+    k::observed("reach_enabled");
     let bindings: Vec<_> = plan
         .bindings
         .iter()

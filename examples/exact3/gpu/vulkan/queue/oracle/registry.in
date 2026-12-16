@@ -1,0 +1,90 @@
+use exact_gpu_manifest::{vulkan::VULKAN_SHADER_ABI,encode_vulkan_manifest,decode_vulkan_manifest as build_manifest};
+impl Queue{
+    // HOST_REGISTER
+}
+fn install(pool:&[(BakedVulkanShader,Vec<u8>)],batch:&[BakedVulkanShader],manifest:&[u8],live:bool,generation:u32,failed:u64,code:u64,save:bool){
+    let log=Events::default();
+    let mut s=Queue{
+        shaders:BTreeMap::new(),caps:Capabilities(16),launch:Launch(0),cache:Cache{loaded:false},lost:false,
+        cx:Context{log:log.clone(),properties:vk::PhysicalDeviceProperties::default(),failed,code,
+            targets:vec![],sizes:vec![],calls:Cell::new(0)},
+    };
+    s.cx.properties.limits.max_bound_descriptor_sets=4;
+    s.cx.properties.limits.max_vertex_input_attributes=8;
+    let mut q=vec![generation.into(),live as u64,batch.len() as u64+live as u64];
+    let mut text=vec![];
+    let mut keys=BTreeMap::new();
+    let mut add=|a:&BakedVulkanShader|{
+        let b=&pool.iter().find(|(item,_)|item==a).unwrap().1;
+        let key=text.len() as u64+1;
+        keys.insert(a.reflection.key,key as u32);
+        q.extend([key,b.len() as u64]);
+        text.extend_from_slice(b);
+    };
+    if live{
+        let a=pool[0].0.clone();
+        add(&a);
+        s.shaders.insert(a.reflection.key,Rc::new(Shader{artifact:a,modules:vec![Module(u64::MAX,log.clone())],local_sizes:vec![None]}));
+    }
+    for a in batch{
+        add(a);
+        for words in &a.modules{
+            s.cx.targets.push(a.reflection.key.0[0].into());
+            s.cx.sizes.push(words.len()*4);
+        }
+    }
+    if live{q.extend([0,u64::MAX]);}
+    let r=s.register_manifest(manifest);
+    assert_eq!(r.is_err(),failed<s.cx.sizes.len() as u64,"{r:?}");
+    for e in log.borrow().chunks_exact(4){if e[0]==2840{q.extend([e[2],e[3]]);}}
+    let mut answer=Vec::new();
+    answer.extend((if r.is_err(){code as u32}else{0}).to_le_bytes());
+    answer.extend((s.shaders.len() as u32).to_le_bytes());
+    for (k,shader) in &s.shaders{
+        let a=&shader.artifact;
+        answer.extend(generation.to_le_bytes());
+        answer.extend(keys[k].to_le_bytes());
+        answer.extend(k.0);
+        answer.extend((16*a.requires_shader_f16() as u64).to_le_bytes());
+        let stages=a.reflection.entries.iter().fold(0u32,|mask,e|mask|(1<<e.stage as u32));
+        answer.extend(stages.to_le_bytes());
+        answer.extend(a.modules.iter().map(|m|m.len() as u32).sum::<u32>().to_le_bytes());
+        answer.extend((a.modules.len() as u32).to_le_bytes());
+        for (module,words) in shader.modules.iter().zip(&a.modules){
+            answer.extend(module.0.to_le_bytes());
+            answer.extend((words.len() as u32).to_le_bytes());
+            for word in words{answer.extend(word.to_le_bytes());}
+        }
+    }
+    check_bytes!(gv_queue_registry,q,text,answer,save);
+}
+
+#[test]
+fn generation_registry(){
+    let pool:Vec<_>=[0,0,1,5].into_iter().enumerate().map(|(i,variant)|{
+        let a=artifact(i as u8+1,variant);
+        let bytes=encode_vulkan_manifest(&[a.clone()]).unwrap();
+        (a,bytes[24+VULKAN_SHADER_ABI.len()..].to_vec())
+    }).collect();
+    let batches:Vec<_>=[&[1][..],&[2],&[3],&[1,2,3]].into_iter().map(|indices|{
+        let items=indices.iter().map(|&i: &usize|pool[i].0.clone()).collect::<Vec<_>>();
+        let bytes=encode_vulkan_manifest(&items).unwrap();
+        (items,bytes)
+    }).collect();
+    for (items,bytes) in &batches{
+        for live in [true,false]{
+            for failed in [99,0,1,3]{
+                install(&pool,items,bytes,live,u32::MAX,failed,if failed==1{4294967292}else{4294967295},true);
+            }
+        }
+    }
+    if std::env::var_os("GV_CAPTURE").is_none(){return;}
+    let mut seed=Seed(1187);
+    let mut count=0;
+    for _ in 0..GENERATED{
+        let (batch,bytes)=&batches[seed.next() as usize%4];
+        install(&pool,batch,bytes,seed.next()%2!=0,seed.next() as u32|1,seed.next()%7,seed.next()&0x7fffffff|0x80000000,false);
+        count+=1;
+    }
+    println!("generated {count}");
+}

@@ -1,0 +1,101 @@
+{
+  "paths": [
+    "core/parts.lsrk",
+    "core/scan.lsrk",
+    "core/owner.lsrk",
+    "core/scan_owner.lsrk",
+    "core/inline.lsrk",
+    "core/edges.lsrk",
+    "flow/whitespace.lsrk",
+    "flow/items.lsrk",
+    "flow/index.lsrk",
+    "flow/access.lsrk",
+    "flow/paragraph.lsrk",
+    "flow/store.lsrk",
+    "flow/publish.lsrk",
+    "flow/views.lsrk",
+    "flow/owner.lsrk",
+    "flow/item_owner.lsrk",
+    "bidi/bidi.lsrk",
+    "bidi/css.lsrk",
+    "bidi/sequence.lsrk",
+    "bidi/embedding.lsrk",
+    "bidi/paragraph.lsrk",
+    "bidi/project.lsrk",
+    "bidi/tailor.lsrk",
+    "bidi/visual.lsrk",
+    "bidi/owner.lsrk",
+    "bidi/css_owner.lsrk",
+    "itemize/scripts.lsrk",
+    "itemize/shaping.lsrk",
+    "itemize/itemize.lsrk",
+    "itemize/cache.lsrk",
+    "itemize/isolated.lsrk",
+    "itemize/boxes.lsrk",
+    "itemize/storage.lsrk",
+    "itemize/buffer.lsrk",
+    "prepare/prepared.lsrk",
+    "prepare/prepare.lsrk",
+    "prepare/poll.lsrk",
+    "prepare/analysis.lsrk",
+    "prepare/query.lsrk",
+    "prepare/glyphs.lsrk",
+    "prepare/widths.lsrk",
+    "prepare/readers.lsrk",
+    "prepare/lifetime.lsrk",
+    "prepare/tables.lsrk",
+    "prepare/index_owner.lsrk",
+    "prepare/view_owner.lsrk",
+    "prepare/schedule_owner.lsrk",
+    "paint/pieces.lsrk",
+    "paint/alignment.lsrk",
+    "paint/paint.lsrk",
+    "paint/ends.lsrk",
+    "paint/fast.lsrk",
+    "selection/lines.lsrk",
+    "selection/balance.lsrk",
+    "selection/hyphen.lsrk",
+    "walk/walk.lsrk",
+    "edit/source.lsrk",
+    "edit/edit.lsrk"
+  ],
+  "symbols": 1615,
+  "sha256": "c51c8f721eda9a67c5490529d6bfb96869c42f1dd0ae7dfdefe16f04247d3618",
+  "approved": 2320,
+  "residual": 1256,
+  "wasm32": {
+    "approved": 2320,
+    "residual": 1256
+  },
+  "diagnostic": "Included itemize/buffer.lsrk directly in scratch because itemize/native.txt omits it.",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "commands": [
+    "$LASER verify joined.lsrk --lean --target=native64 --json",
+    "$LASER build joined.lsrk --target=native64 --lean --release --emit-abi joined",
+    "clang -std=c11 -O3 -ffp-contract=off -c joined/joined.c -o joined.o",
+    "$LASER verify joined.lsrk --lean --target=wasm32 --json",
+    "$LASER build joined.lsrk --target=wasm32 --lean --release -o joined.wasm"
+  ],
+  "base": {
+    "libm/integral.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
+    "libm/libm-LICENSE.txt": [
+      "005",
+      "006",
+      "007"
+    ],
+    "libm/remainder.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
+    "text.lsrk": [
+      "005",
+      "006",
+      "007"
+    ]
+  }
+}

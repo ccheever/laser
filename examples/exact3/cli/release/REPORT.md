@@ -28,9 +28,9 @@ run is `./check.sh bench`. The base files matched snapshot 007.
 
 ## Checks
 
-* Lean approved 7,072 sites with 3,797 residuals on each of native and
-  Wasm. All 3,274 tests passed on native O3, native ASan/UBSan and
-  Pilot. The Wasm replay made 23,064 calls.
+* Lean approved 8,449 sites with 4,611 residuals on each of native and
+  Wasm. All 3,275 tests passed on native O3, native ASan/UBSan and
+  Pilot. The Wasm replay made 23,070 calls.
 * Nine generated comparisons used a million inputs apiece for
   verification commands, offline updates, revision paths, build
   options, builder stderr, push, symbols, verified catalogs and build
@@ -43,18 +43,18 @@ run is `./check.sh bench`. The base files matched snapshot 007.
 * Changing K replies affected exactly 15 iOS, 20 macOS, six update
   success, ten catalog and 24 update selection cases. Returning the
   Rust answer after calling K suppressed every change.
-* The controls discovered 37 distinct adapter bindings. All 37 skips
-  and all 37 wrong returns caused a comparison failure or changed
+* The controls discovered 43 distinct adapter bindings. All 43 skips
+  and all 43 wrong returns caused a comparison failure or changed
   output. Separate tests detected Rust-answer substitution for all
-  37 entries, including the five above. For each of the other 32,
+  43 entries, including the five above. For each of the other 38,
   the same altered operand or result was visible through the public
   operation until the driver substituted its stock Rust answer.
   These tests select one entry per process using private probe
   binaries. See [research.md](research.md) for the boundaries.
 * All 238 targeted K mutations were refused across eight groups.
-  The harness verified the compiler, staged program and test hashes
-  before reusing their results.
-* The four new consumers refused 160 of 160 kmutate variants using
+  The harness verified the compiler, reachable declarations, scripts,
+  imported files and test hashes before reusing their results.
+* The five transfer consumers refused 185 of 185 kmutate variants using
   the fast stage. The three earlier sweeps are unchanged. All 40 iOS,
   39 macOS and 38 update publication changes were refused. The
   [three survivors](mutation-survivors.tsv) have equivalent behavior
@@ -123,7 +123,7 @@ called `Option::unwrap()` on a `None` value
 | build_why.rs | Unix revision choice and hashing, routing, lookup state, BuildRecord JSON, display and failure | Session why, build_record::why, OS paths and a streaming executable digest |
 | ops/verify.rs | Collection and field selection, positional validation and atomic replay groups for verify and wait | Session calls and a segmented Next transfer. Rust borrows Value fields and constructs Next in the destination. |
 | ops/update.rs | Flags, anchor, provider choice, errors, age warnings and both Update and VerifiedCatalog publication | Toolchain calls and a paged result transfer for very large responses |
-| ops/release.rs | Setup, host and profile decisions, iOS and macOS workflows, signing requests, Android staging, web measurement, receipt choice, admission checks, fault and archive phases, key and location columns, symbolication and migration ordering | SDK and build services, Apple classification and stamping, macOS packaging and admission diagnostics, typed Delivery and module-schema decoders and Contract session and policy |
+| ops/release.rs | Setup, host and profile decisions, iOS and macOS workflows, signing requests, Android staging, web measurement, receipt choice, admission checks, fault and archive phases, key and location columns, symbolication, macOS admission ranges, migration ordering and session setup | SDK and build services, Apple classification and stamping, macOS packaging, typed Delivery and module-schema decoders and the Contract migration provider |
 
 The inherited xcli_release_step selects update actions. The group still
 uses synchronous continuation interfaces. Completing the shared
@@ -134,6 +134,28 @@ No status or rung was raised. The file-level limits and compiler
 diagnostics are in [BLOCKERS.md](BLOCKERS.md). Large transfers beyond
 a u32 slice, non-Unix paths and live signing, notarization and remote
 updates remain unverified.
+
+## Shared records follow-up
+
+The integration merge supplied the admission group’s full context
+consumer. The release overlay now uses it for macOS presentation
+failures. Five compiled plans gave 261 refusals and 234 primary
+ranges. The original Rust and K-backed handlers returned identical
+findings and text. Migration uses the shared CliCompileSession schema
+and moves the policy into the provider without cloning it. All 48
+migration cases matched. The 25 available session mutations failed
+in the fast stage. The lead’s diagnostic assembly now works directly.
+
+An older file selection control stopped on a removed Rust local.
+
+```text
+oracle/migrations.py:30
+end=s.index('                let p = policy',start)
+ValueError: substring not found
+```
+
+The control now locates the session borrow. Skipping or replacing
+selection still affected exactly six of the 48 results.
 
 ## Timing and memory
 

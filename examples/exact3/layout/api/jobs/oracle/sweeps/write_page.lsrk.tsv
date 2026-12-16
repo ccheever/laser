@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+owners/write_page.lsrk	12	1	or	and	refused	1	if token.len!=3 or token[2]==0: return 0
+owners/write_page.lsrk	12	1	token.len!=3 or token[2]==0	true	refused	0	if token.len!=3 or token[2]==0: return 0
+owners/write_page.lsrk	12	1	==	!=	refused	1	if token.len!=3 or token[2]==0: return 0
+owners/write_page.lsrk	12	1	token.len!=3 or token[2]==0	false	refused	0	if token.len!=3 or token[2]==0: return 0
+owners/write_page.lsrk	12	1	!=	==	refused	1	if token.len!=3 or token[2]==0: return 0
+owners/write_page.lsrk	12	3	3	2	refused	0	if token.len!=3 or token[2]==0: return 0
+owners/write_page.lsrk	12	3	0	1	refused	0	if token.len!=3 or token[2]==0: return 0
+owners/write_page.lsrk	12	3	2	1	refused	1	if token.len!=3 or token[2]==0: return 0
+owners/write_page.lsrk	13	1	slot>=4096 or slot>slots.len	false	refused	1	if slot>=4096 or slot>slots.len: return 0
+owners/write_page.lsrk	13	1	or	and	refused	1	if slot>=4096 or slot>slots.len: return 0
+owners/write_page.lsrk	13	1	>=	>	refused	1	if slot>=4096 or slot>slots.len: return 0
+owners/write_page.lsrk	13	1	slot>=4096 or slot>slots.len	true	refused	0	if slot>=4096 or slot>slots.len: return 0
+owners/write_page.lsrk	13	1	>	>=	refused	1	if slot>=4096 or slot>slots.len: return 0
+owners/write_page.lsrk	13	3	4096	4095	refused	0	if slot>=4096 or slot>slots.len: return 0
+owners/write_page.lsrk	13	3	0	1	refused	1	if slot>=4096 or slot>slots.len: return 0
+owners/write_page.lsrk	15	1	==	!=	refused	1	if slot==slots.len:
+owners/write_page.lsrk	15	1	slot==slots.len	true	refused	1	if slot==slots.len:
+owners/write_page.lsrk	15	1	slot==slots.len	false	refused	1	if slot==slots.len:
+owners/write_page.lsrk	16	1	not slots.push(r)	false	refused	1	if not slots.push(r): return 0
+owners/write_page.lsrk	16	1	not slots.push(r)	true	refused	1	if not slots.push(r): return 0
+owners/write_page.lsrk	16	1	not	(removed)	refused	1	if not slots.push(r): return 0
+owners/write_page.lsrk	18	1	slots.at(slot).capture!=0	false	refused	1	if slots.at(slot).capture!=0: return 0
+owners/write_page.lsrk	18	1	slots.at(slot).capture!=0	true	refused	0	if slots.at(slot).capture!=0: return 0
+owners/write_page.lsrk	18	1	!=	==	refused	0	if slots.at(slot).capture!=0: return 0
+owners/write_page.lsrk	20	3	1	2	refused	1	return 1
+owners/write_page.lsrk	23	1	or	and	refused	1	if token.len!=3 or slot>=slots.len: return 0
+owners/write_page.lsrk	23	1	token.len!=3 or slot>=slots.len	true	refused	1	if token.len!=3 or slot>=slots.len: return 0
+owners/write_page.lsrk	23	1	!=	==	refused	1	if token.len!=3 or slot>=slots.len: return 0
+owners/write_page.lsrk	23	1	>=	>	refused	1	if token.len!=3 or slot>=slots.len: return 0
+owners/write_page.lsrk	23	1	token.len!=3 or slot>=slots.len	false	refused	0	if token.len!=3 or slot>=slots.len: return 0
+owners/write_page.lsrk	23	3	0	1	refused	1	if token.len!=3 or slot>=slots.len: return 0
+owners/write_page.lsrk	25	1	r.capture==0	false	refused	1	if r.capture==0: return 0
+owners/write_page.lsrk	25	1	==	!=	refused	1	if r.capture==0: return 0
+owners/write_page.lsrk	25	1	r.capture==0	true	refused	0	if r.capture==0: return 0
+owners/write_page.lsrk	25	3	0	1	refused	0	if r.capture==0: return 0
+owners/write_page.lsrk	26	3	0	1	refused	1	token[0]=r.session
+owners/write_page.lsrk	27	3	1	0	refused	1	token[1]=r.generation
+owners/write_page.lsrk	29	1	take	false	refused	1	if take:
+owners/write_page.lsrk	29	1	take	true	refused	1	if take:
+owners/write_page.lsrk	32	3	1	2	refused	1	return 1

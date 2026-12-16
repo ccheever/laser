@@ -12,8 +12,8 @@ mod reference {
     fn err(id:&'static str,text:&'static str,_:Span)->Result<(),LowerError>{Err((id,text))}
 ''' + src[src.index('fn string('):src.index('/// Whether a virtualized list')] +
 src[src.index('fn reach_margin('):src.index('impl Lowerer')] + '''
-    pub fn refusal(a:&Attr,active:bool)->&'static str {
-        reach_margin(a,active).unwrap_err().1
+    pub fn refusal(a:&Attr,active:bool)->LowerError {
+        reach_margin(a,active).unwrap_err()
     }
     pub fn check(a:&Attr,active:bool)->u32{
         match reach_margin(a,active) {

@@ -4,6 +4,7 @@ cd "$(dirname "$0")"
 export CARGO_PROFILE_RELEASE_LTO=false
 export RUST_TREE="${RUST_TREE-${LANE_ROOT:+$LANE_ROOT/rust}}"
 export S="${P2_SCRATCH:-${CARGO_TARGET_DIR:?}/planar}"
+if [[ -n "${KMUTATE_ROOT:-}" ]]; then export S="$KMUTATE_ROOT/work"; fi
 mkdir -p "$S"
 export TMPDIR="$S" PYTHONDONTWRITEBYTECODE=1
 if ! command -v wasm-ld >/dev/null; then

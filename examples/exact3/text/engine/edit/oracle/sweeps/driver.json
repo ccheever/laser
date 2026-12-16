@@ -1,0 +1,15 @@
+{
+  "file": "driver.lsrk",
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "seed": 29,
+  "limit": 40,
+  "command": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; sed '/^from /d' driver.lsrk > body && cat prefix body suffix > mutation.lsrk && \"$LASER\" build mutation.lsrk --release --lean --target=wasm32 -o replay.wasm && python3 -c 'import subprocess;subprocess.run([\"node\",\"wasm.mjs\"],timeout=10,check=True)'",
+  "sha256": {
+    "prefix": "f56ce73e52d8861588ae32e9ec3a296257dc05bcf19d47595a76c23f32493ac2",
+    "suffix": "5ab4d98d1a01b91e67fe5ad5627467332aef28a6534266bf0a4847d0860baac1",
+    "driver.lsrk": "58d9afa9b097d1cd92b3f775a8eaf0b7903500b35d1f1dc6c95487ff780f7bcb",
+    "wasm.mjs": "91ad68ebede44878e64bdcc94d8448b11a0e69f64ddc2a2ceb5a120a7bf7520b"
+  },
+  "script": "af4cbb0afdcad13bc9f9e982947a705bad4150848cc10ac8a42323998d3df28e",
+  "results": "277c74f3debf889c98f8218ff83de6cbbce1d033ffa8640a47ed3d43de68ba7a"
+}

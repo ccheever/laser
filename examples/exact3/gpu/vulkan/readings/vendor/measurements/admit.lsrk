@@ -1,0 +1,194 @@
+// Revisit only the first refused line. Rust's observable errors follow
+// evaluation order, even when several fields of that line are invalid.
+const GM_VALID: u32=4294967294
+
+fn gm_debug_number(x: f64, edit d: Slice[u8], start: u32) -> u32:
+	var buf: FixedArray[u8, 350]=fixed_new()
+	let n=as_u32(base_display(bits: f64_to_bits(x), single: false, json: false, edit dst: buf.as_mut_slice()))
+	if x==0.0 or (x>=0.0001 and x<1.0e16):
+		let p=gm_put(edit d:, p: start, t: buf.as_slice().take(n))
+		for i in 0..<n:
+			if buf[i]==46: return p
+		return gm_put(edit d:, p:, t: b".0")
+	var first=n
+	var last: u32=0
+	var point=n
+	for i in 0..<n:
+		if buf[i]==46:
+			point=i
+		else if buf[i]!=48:
+			if first==n: first=i
+			last=i
+	var p=start
+	for i in first..<(last+1):
+		if buf[i]==46: continue
+		if i==first+1 or (i==first+2 and point==first+1): p=gm_put(edit d:, p:, t: b".")
+		p=gm_put(edit d:, p:, t: buf.as_slice().tail(i).take(1))
+	if point<first:
+		p=gm_put(edit d:, p:, t: b"e-")
+		return gm_num(edit d:, p:, x: as_u64(first-point))
+	p=gm_put(edit d:, p:, t: b"e")
+	return gm_num(edit d:, p:, x: as_u64(point-first-1))
+
+fn gm_unwrap(edit d: Slice[u8]) -> u32:
+	return gm_put(edit d:, p: 0, t: b"called `Result::unwrap()` on an `Err` value: ")
+
+fn gm_bad_number(s: Slice[u8], r: GmSpan, edit d: Slice[u8]) -> u32:
+	let parsed=base_read_decimal(s: s.tail(r.p).take(r.n), single: false)
+	if parsed.status==0: return gm_copy(s:, r:, edit d:, p: 0)
+	let p=gm_unwrap(edit d:)
+	if r.n==0: return gm_put(edit d:, p:, t: b"ParseFloatError { kind: Empty }")
+	return gm_put(edit d:, p:, t: b"ParseFloatError { kind: Invalid }")
+
+fn gm_bad_triple(s: Slice[u8], r: GmSpan, edit d: Slice[u8]) -> u32:
+	facets fuel
+	var cells: FixedArray[GmSpan, 3]=fixed_new()
+	let count=gm_split(s:, r:, sep: 44, edit cells: cells.as_mut_slice())
+	var p=gm_unwrap(edit d:)
+	p=gm_put(edit d:, p:, t: b"[")
+	var i=r.p
+	for k in 0..<count:
+		let a=i
+		while i<r.p+r.n and s[i]!=44: i+=1
+		let cell=GmSpan(p: a, n: i-a)
+		let x=gm_number(s:, r: cell)
+		if x<0.0: return gm_bad_number(s:, r: cell, edit d:)
+		if count!=3:
+			if k!=0: p=gm_put(edit d:, p:, t: b", ")
+			p=gm_debug_number(x:, edit d:, start: p)
+		if i<r.p+r.n: i+=1
+	if count==3: return gm_copy(s:, r:, edit d:, p: 0)
+	return gm_put(edit d:, p:, t: b"]")
+
+fn gm_bounds(n,index: u64, edit d: Slice[u8]) -> u32:
+	var p=gm_put(edit d:, p: 0, t: b"index out of bounds: the len is ")
+	p=gm_num(edit d:, p:, x: n)
+	p=gm_put(edit d:, p:, t: b" but the index is ")
+	return gm_num(edit d:, p:, x: index)
+
+fn gm_malformed(s: Slice[u8], edit d: Slice[u8]) -> u32:
+	let p=gm_put(edit d:, p: 0, t: b"malformed admission record: ")
+	return gm_put(edit d:, p:, t: s)
+
+fn gm_bad_line(s: Slice[u8], checked: bool, edit d: Slice[u8]) -> u32:
+	var c: FixedArray[GmSpan, 12]=fixed_new()
+	let n=gm_split(s:, r: gm_span(s), sep: 0, edit cells: c.as_mut_slice())
+	if n<2: return gm_bounds(n: as_u64(n), index: 1, edit d:)
+	var id: FixedArray[u64, 1]=fixed_new()
+	let err=base_integer(s: s.tail(c[1].p).take(c[1].n), is_signed: false, edit dst: id.as_mut_slice())
+	if err!=0:
+		let p=gm_unwrap(edit d:)
+		if err==3: return gm_put(edit d:, p:, t: b"ParseIntError { kind: PosOverflow }")
+		return gm_put(edit d:, p:, t: b"ParseIntError { kind: InvalidDigit }")
+	if checked and id[0]==0: return gm_put(edit d:, p: 0, t: b"attempt to subtract with overflow")
+	if n==2: return gm_put(edit d:, p: 0, t: b"range start index 3 out of range for slice of length 2")
+	if n<5:
+		let p=gm_put(edit d:, p: 0, t: b"range end index 5 out of range for slice of length ")
+		return gm_num(edit d:, p:, x: as_u64(n))
+	let launch=gm_eq(s:, r: c[0], t: b"launch")
+	for i in 3..<5:
+		if launch and gm_eq(s:, r: c[i], t: b"-"): continue
+		let x=gm_triple(s:, r: c[i], ordered: false)
+		if x<0.0: return gm_bad_triple(s:, r: c[i], edit d:)
+		if x>40.0:
+			let p=gm_put(edit d:, p: 0, t: b"unqualified load in process ")
+			return gm_num(edit d:, p:, x: id[0])
+	if launch and n>=6:
+		if not (gm_eq(s:, r: c[2], t: b"cold") or gm_eq(s:, r: c[2], t: b"warm") or gm_eq(s:, r: c[2], t: b"wgpu")):
+			let p=gm_put(edit d:, p: 0, t: b"unknown launch mode ")
+			return gm_copy(s:, r: c[2], edit d:, p:)
+		let time=gm_number(s:, r: c[5])
+		if time<0.0: return gm_bad_number(s:, r: c[5], edit d:)
+		if n==8:
+			for i in 6..<8:
+				if gm_number(s:, r: c[i])<0.0: return gm_bad_number(s:, r: c[i], edit d:)
+			if time+gm_number(s:, r: c[7])>gm_number(s:, r: c[6])+5.0e-7: return gm_put(edit d:, p: 0, t: s)
+		else if n!=6:
+			return gm_malformed(s:, edit d:)
+	else if n==12 and gm_eq(s:, r: c[0], t: b"frame"):
+		for i in 5..<12:
+			if gm_triple(s:, r: c[i], ordered: true)<0.0: return gm_bad_triple(s:, r: c[i], edit d:)
+		if not (gm_eq(s:, r: c[2], t: b"heavy") or gm_eq(s:, r: c[2], t: b"steady")):
+			let p=gm_put(edit d:, p: 0, t: b"unknown frame workload ")
+			return gm_copy(s:, r: c[2], edit d:, p:)
+	else:
+		return gm_malformed(s:, edit d:)
+	if id[0]==0 or id[0]>3: return gm_bounds(n: 3, index: id[0]-%1, edit d:)
+	return gm_put(edit d:, p: 0, t: s)
+
+@export_abi
+pub fn gm_invalid(name: Slice[u8], edit d: Slice[u8]) -> u32:
+	var p=gm_put(edit d:, p: 0, t: b"invalid ")
+	p=gm_put(edit d:, p:, t: name)
+	return gm_put(edit d:, p:, t: b" reading")
+
+fn gm_bad_bar(v: Slice[u64], vk: bool, edit d: Slice[u8]) -> u32:
+	for i in 0..<3:
+		for j in 0..<5:
+			if vk and j<2: continue
+			var bar=j
+			var pair=gm_value(v:, at: i*15+j*3)
+			if vk and j==3:
+				bar=5
+				pair=gm_cold(v:, i:, whole: true)
+			let f=gm_judge(pair:, share: gm_bar(bar))
+			if f.status==3:
+				var name: FixedArray[u8, 64]=fixed_new()
+				let n=gm_label(i: bar, edit d: name.as_mut_slice(), p: 0)
+				return gm_invalid(name: name.as_slice().take(n), edit d:)
+	return GM_SHORT
+
+// Each input row carries an optional pair and its threshold. Return compact
+// finding rows [original name index, discriminant, limit bits] in bar order.
+@export_abi
+pub fn gm_judge_batch(v: Slice[u64], edit result: Slice[u64]) -> u32:
+	requires result.len>=v.len
+	var n: u32=0
+	for i in 0..<(v.len/4):
+		let f=gm_judge(pair: gm_value(v:, at: i*4), share: f64_from_bits(v[i*4+3]))
+		if f.status==0: continue
+		result[n*3]=as_u64(i)
+		result[n*3+1]=as_u64(f.status)
+		result[n*3+2]=f64_to_bits(f.limit)
+		n+=1
+		if f.status==3: break
+	return n
+
+// Modes 0/1 return regular/Vulkan readings, 2 work, 3 launches,
+// 4 findings, 5 the three Vulkan reports. Bit 32 denotes a panic payload.
+// v[100:102] carries partition offsets for the concatenated Vulkan output.
+fn gm_error(n: u32) -> u64:
+	if n==GM_SHORT: return as_u64(GM_SHORT)
+	return 4294967296+as_u64(n)
+
+@export_abi
+pub fn gm_admit(s: Slice[u8], mode: u32, checked: bool, edit v: Slice[u64], edit words: Slice[u64], edit reasons: Slice[u8], edit d: Slice[u8]) -> u64:
+	requires v.len>=102
+	requires words.len>=36
+	if gm_readings(s:, edit v:)!=0:
+		let line=s.tail(as_u32(v[100])).take(as_u32(v[101]))
+		return gm_error(gm_bad_line(s: line, checked:, edit d:))
+	if mode<2:
+		if mode==1:
+			for i in 0..<3:
+				for j in 0..<3:
+					v[i*9+j]=v[i*15+6+j]
+					v[i*9+3+j]=v[81+i*3+j]
+					v[i*9+6+j]=v[i*15+12+j]
+		return as_u64(gm_loads(v:, edit d:))
+	if mode==3: return 0
+	if mode==2 or mode==5:
+		let n=gm_evidence(s:, edit words:, edit d: reasons)
+		if n==GM_SHORT or mode==2: return as_u64(n)
+	var kind: u32=0
+	if mode==5: kind=1
+	let a=gm_report(v:, mode: kind, words:, reasons:, edit d:)
+	if a==GM_VALID: return gm_error(gm_bad_bar(v:, vk: kind==1, edit d:))
+	if a==GM_SHORT or mode==4: return as_u64(a)
+	let b=gm_report(v:, mode: 3, words:, reasons:, edit d: d.tail_mut(a))
+	if b==GM_SHORT: return as_u64(b)
+	let c=gm_report(v:, mode: 2, words:, reasons:, edit d: d.tail_mut(a+b))
+	if c==GM_SHORT: return as_u64(c)
+	v[100]=as_u64(a)
+	v[101]=as_u64(a+b)
+	return as_u64(a+b+c)

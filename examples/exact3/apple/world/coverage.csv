@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/world/src/clocks.rs,91,src,complete,2,clocks.lsrk types.lsrk,Native shim reads OS clocks and executes fallback
-apple/world/src/ffi.rs,1303,src,partial,2,ffi.lsrk wake.lsrk types.lsrk session.lsrk store.lsrk,K selects wake and release slots and orders layer resize and mount. Rust retains foreign WakeFn targets and Arc context and calls objc2/dispatch2 and AudioPull.
+apple/world/src/ffi.rs,1303,src,partial,2,ffi.lsrk wake.lsrk assembly.lsrk retry.lsrk types.lsrk session.lsrk store.lsrk,K assembles mount diagnostics and selects wake and release slots and orders layer resize and mount. Rust retains foreign WakeFn targets and Arc context and calls objc2/dispatch2 and AudioPull.
 apple/world/src/host.rs,634,src,complete,2,host.lsrk session.lsrk,K owns pacing and reply and refusal queues and layer operations. Host executes atomic and lock and Metal requests and stores typed payloads.
-apple/world/src/hosted.rs,1053,src,partial,2,hosted.lsrk envelope.lsrk scene.lsrk controls.lsrk fixture.lsrk rendered.lsrk history.lsrk keys.lsrk retry.lsrk types.lsrk,K stores anchor rows and pointer and focus state and controls key membership and release order and bytes. Rust instantiates Game and ECS and holds InputQueue and GPU commands and lends buffers.
+apple/world/src/hosted.rs,1053,src,partial,2,hosted.lsrk envelope.lsrk assembly.lsrk scene.lsrk controls.lsrk fixture.lsrk rendered.lsrk history.lsrk keys.lsrk retry.lsrk types.lsrk,K interleaves EXAW payloads and stores anchor rows and pointer and focus state and controls key membership and release order and bytes. Rust instantiates Game and ECS and holds InputQueue and GPU commands and lends buffers.
 apple/world/src/hosted_tests.rs,606,test,replayed,0,oracle/overlay.py,18/18 named default threads plus the conditional contact case. Native game state
-apple/world/src/lib.rs,1039,src,partial,2,lib.lsrk session.lsrk controls.lsrk retry.lsrk types.lsrk,K selects newest records and writes retry bytes and owns view and readiness and admission and panic and shutdown policy. Rust lends storage under Mutex and expands world_table and holds session closures and formats Fragment via Debug.
+apple/world/src/lib.rs,1039,src,partial,2,lib.lsrk assembly.lsrk session.lsrk controls.lsrk retry.lsrk types.lsrk,K assembles messages and selects newest records and writes retry bytes and owns view and readiness and admission and panic and shutdown policy. Rust lends storage under Mutex and expands world_table and holds session closures and formats Fragment via Debug.
 apple/world/src/rendered.rs,268,src,complete,2,rendered.lsrk,K controls callback sequence and compares anchors and owns publications. Host lends guest payloads and invokes requested callbacks.
 apple/world/src/store.rs,241,src,complete,2,store.lsrk types.lsrk,K windows and names and effects and release and refusal. Host executes file and atomic calls and holds buffers
 apple/world/tests/audio_ffi.rs,494,test,replayed,0,oracle/overlay.py,3/3 direct K threads. Native audio callbacks
@@ -13,4 +13,4 @@ apple/world/tests/host_safety.rs,532,test,partial,0,oracle/overlay.py,6/7 direct
 apple/world/tests/metal_hosted.rs,504,test,partial,0,oracle/overlay.py,3/4 direct K threads. Uniform image check uses no Apple world
 apple/world/tests/mobile_soak.rs,292,test,replayed,0,oracle/overlay.py,2/2 direct K threads. Native guest steps and observations
 apple/world/tests/support/mobile_soak.rs,815,test,replayed,0,oracle/overlay.py,Shared native fixtures for mobile_soak
-apple/world/tests/world_host.rs,1364,test,replayed,0,oracle/overlay.py,23/23 default cases plus conditional contact. The anchor timing assertion failed intermittently in an earlier overlay.
+apple/world/tests/world_host.rs,1364,test,replayed,0,oracle/overlay.py,23/23 default cases plus conditional contact. Default anchor assertion unchanged. Isolated copies also wait for Picture accounting.

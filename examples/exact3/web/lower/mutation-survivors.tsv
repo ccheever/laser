@@ -9,3 +9,5 @@ lower_reasons.lsrk	192	1	<	<=	Every known reason is nonempty. web_lower_reason w
 expr_alternatives.lsrk	77	1	path.len>=nodes.len/4	false	Path keys are distinct. Each earlier key came from a node and the unresolved key comes from another node. Before pushing, depth is strictly below the node count.
 witness_publish.lsrk	44	1	<	<=	A successful emitted expression contains at least one token. An action with writes starts with s. Empty writes use the expression path. All errors are negative and size zero is unreachable.
 witness_publish.lsrk	48	1	<	<=	The publication precondition checked on line 18 requires a 64-byte digest. A write at offset zero returns 64 or a negative error.
+expr_helpers.lsrk	42	2	+	+%	Audit A8. The preceding checks require 0 <= pos <= dst.len and s.len <= dst.len - pos. The sum fits u32 and cannot overflow i64.
+expr_helpers.lsrk	66	1	<	<=	The right operand always writes a comma and the closing limit suffix. Success gives at least eleven bytes, and errors are negative. Zero cannot occur.

@@ -1,0 +1,79 @@
+// The low word selects a field. High words are the viewport axis
+// (0 horizontal, 1 vertical, 2 diagonal), 3/4 for optional radii,
+// 5 for path text and 6/7 for horizontal and vertical length props.
+// Requests follow Rust evaluation order. Zero ends the sequence.
+@export_abi
+fn ks_svg_shape_input(node,slot: u32) -> u64:
+	if node==15 and slot==0: return 0x50000007d
+	if (node==16 or node==17) and slot==0: return 0x50000007c
+	if node==19 and slot<4: return ((6+as_u64(slot&1))<<32)|as_u64(129+slot)
+	if node==18:
+		if slot==0: return 1
+		if slot==1: return 0x100000002
+		if slot==2: return 0x200000003
+	if node==20 or node==21:
+		if slot==0: return 0x300000004
+		if slot==1: return 0x400000005
+		if node==21:
+			if slot==2: return 1
+			if slot==3: return 0x100000002
+		else if slot>=2 and slot<6: return (as_u64(slot&1)<<32)|as_u64(4+slot)
+	return 0
+
+// Stage zero asks for substitution only on a comparison. After
+// substitution retain the tag until used-value clamping has finished.
+@export_abi
+fn ks_svg_shape_radius(stage,tag: u32,present: bool,bits: u32) -> u64:
+	if tag>9 or stage>2 or not present: return 0
+	if stage==0 and tag==9: return 0x200000000
+	if stage<2: return 0x300000000
+	if f32_from_bits(bits)>=0.0: return 0x100000000|as_u64(bits)
+	if tag==4 or tag==5 or tag==7 or tag==9: return 0x100000000
+	return 0
+
+// A K caller with a resolved Comparison snapshot can answer the
+// remaining percentage query without materializing another tree.
+pub fn ks_svg_shape_comparison(pool: KsComparisonPool,data: Slice[u64],key: u64,ctx: Slice[u64],edit stack: Slice[u64]) -> u64:
+	if pool.used>data.len: return 0
+	let v=ks_comparison_find(pool:,data:,key:)
+	if v.key==0: return 0
+	let tree=data.tail(v.first).take(v.words)
+	if not ks_calc_value(tree:,ctx:,edit stack:): return 0
+	return 0x100000000|as_u64(ks_style_calc_narrow(stack[0]))
+
+// An empty result and a capacity retry have distinct counts. On retry
+// the caller discards the scratch prefix, including all point pairs.
+@export_abi
+fn ks_svg_shape_geometry(node: u32,s: Slice[u8],values: Slice[u64],edit scratch: Slice[u32],edit rows: Slice[u32]) -> u32:
+	facets fuel
+	if node==15:
+		let path=ks_svg_read(s:,whole: false,edit rows:,edit cmds: scratch)
+		return as_u32(path)
+	if node==16 or node==17:
+		let n=ks_svg_points(s:,edit dst: scratch)
+		if n==0xffffffff: return n
+		if n==0 or (n==1 and node==16): return 0
+		if n+1>rows.len/7 and (node==17 or n>rows.len/7): return 0xffffffff
+		return svg_polyline(points: scratch,n:,close: node==17,edit dst: rows)
+	if node<18 or node>21: return 0
+	if values.len<6: return 0xffffffff
+	let a=f32_from_bits(as_u32(values[0]))
+	let b=f32_from_bits(as_u32(values[1]))
+	let x=f32_from_bits(as_u32(values[2]))
+	let y=f32_from_bits(as_u32(values[3]))
+	if node==18: return ks_svg_round(x: a,y: b,rx: x,ry: x,edit rows:)
+	if node==19:
+		if rows.len<14: return 0xffffffff
+		let first=ks_svg_point(i: 0,kind: 1,x: a,y: b,edit rows:)
+		let last=ks_svg_point(i: 1,kind: 2,x:,y:,edit rows:)
+		return 2
+	let flags=(as_u32(values[0]>>32)&1)|((as_u32(values[1]>>32)&1)<<1)
+	let width=f32_from_bits(as_u32(values[4]))
+	let height=f32_from_bits(as_u32(values[5]))
+	return ks_svg_shape(rect: node==20,x:,y:,w: width,h: height,u: a,v: b,flags:,edit rows:)
+
+@export_abi
+fn ks_svg_shape_dash_scale(rows: Slice[u32],authored: f64) -> f32:
+	facets fuel
+	if not (authored>0.0) or (f64_to_bits(authored)>>52)==2047: return 1.0
+	return f64_to_f32(svg_length(rows:,n: rows.len/7)/authored)

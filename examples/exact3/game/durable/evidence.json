@@ -96,6 +96,19 @@
         "session-short",
         "inspect-value"
       ],
+      "mutation_inputs": {
+        "gdur_tests.lsrk": "39612b7a2a7091a6652a4c5e7aab323a6654f35a416d40b857af519b2f6f6580",
+        "mutations.tsv": "b126fb352c7a480cc1d2fc5220b6ca9ef9dd13363b727107802da600db049461",
+        "vectors.lsrk": "cf5661e5b8e3084d1ff113f09bc7699b9bb06fd6326af15858968ab6ade68cf3",
+        "vectors.in.gz": "8b9a75df817f14faaedd8944f7fdd0ad761a12f5082758b0fbc4f32494f255fd",
+        "vectors.out.gz": "28f4d367db8f9f732911f55c340ab2a1d55f8df5af471c6d3005eb7d17ca9e64",
+        "run.sh": "5d553ae49d26a1c85294cb8d34a4a63f2fb469b5f98fc4dcc88a71a89db52eb2",
+        "check.sh": "7feb69ec99140dd49c8fb6bf1e16ce60b29f1760d15d04d7a26c427398b327a1",
+        "mutate.py": "f50d5884d2ebefde0bbf5a4308447c34dfbf9784c321895dc056fbc2335fc973",
+        "limit.py": "0d6edca9a52eacd077b28b1159475bb44969f1fa14437583372169962a2539e7",
+        "test_report.py": "93cea794bbb7803ff3645fdaa15ef27fdb202a8b5502a255ac6c46184d8c0ca1",
+        "backing.lsrk": "3e381fb7063a22c78a363f8ceabcbfda3adb017d400b3146969212d29666f693"
+      },
       "archive_session": 1,
       "extra_name_pairs": 1042
     },
@@ -112,6 +125,8 @@
           "laser_gdur_valid_name"
         ],
         "probes": 20,
+        "changed": 20,
+        "entries_refused": 8,
         "generated": {
           "valid_name": 1000000,
           "quota_display": 1000000

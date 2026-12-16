@@ -30,3 +30,48 @@ pub fn rc_merge_depth(count,ordinary,fitted: u32, reads: bool) -> u32:
 	if reads or (fitted!=0 and fitted!=ordinary): return 1
 	if fitted==0: return 2
 	return 3
+
+// Non-spatial ordering uses depth alone. Equal keys stay in producer,
+// batch and instance traversal order. The caller retains the source rows.
+@export_abi
+pub fn rc_blend_order(keys: Slice[u64], edit order, edit scratch: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	return base_merge(keys:,order: 0,edit p: order,edit work: scratch)
+
+// Each result names a declared target in bits 0..1. Bit 2 requests
+// a clear. Bits 3..9 select an ordinary camera (0), tile (1..64) or
+// clear-only pass (65). The low byte of the return is the row count,
+// the next is the start of the scene's read suffix. Refuse atomically.
+@export_abi
+pub fn rc_phases_plan(count,ordinary,choice: u32, tiles: Slice[u32], clear_every: bool, edit steps: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	certify no_alloc
+	if count>4 or ordinary>count or tiles.len>64: return 0xffffffff
+	if choice!=2 and choice!=3: return 0xffffffff
+	var start=ordinary
+	if choice==3: start=0
+	var needed=count-start
+	var seen: u32=0
+	for j in 0..<tiles.len:
+		let target=tiles[j]
+		if target<ordinary or target>=count: return 0xffffffff
+		let bit=1<<target
+		if (seen&bit)!=0: needed+=1
+		seen=seen|bit
+	if steps.len<needed: return 0xfffffffe
+	var n: u32=0
+	for i in start..<ordinary:
+		steps[n]=i+4
+		n+=1
+	for i in ordinary..<count:
+		let first=n
+		for j in 0..<tiles.len:
+			if tiles[j]!=i: continue
+			var code=i+8*(j+1)
+			if n==first or clear_every: code+=4
+			steps[n]=code
+			n+=1
+		if n==first:
+			steps[n]=i+524
+			n+=1
+	return n+(start<<8)

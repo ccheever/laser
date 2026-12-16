@@ -35,3 +35,25 @@ pub fn test_cli_fe_param_section_boundary() -> bool:
 	let text=b"component C\n  params\n    a: length = \"0\""
 	let m=cli_param_change(text:,names: b"Ca",spans: spans.as_slice(),component: b"C",name: b"a",kind: b"",default_value: b"",attrs: b"",adding: false,edit dst: dst.as_mut_slice())
 	return m==12 and dst.as_slice().eq_at(0,b"\x00component C")
+
+pub fn test_cli_fe_alpha_edges() -> bool:
+	for i in 0..<256:
+		let letter=(i>64 and i<91) or (i>96 and i<123)
+		if cli_fe_alpha(as_u8(i))!=letter: return false
+	return true
+
+pub fn test_cli_fe_param_fragments() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	var w=CliFeWriter(n: 0,status: 0)
+	if not cli_fe_spaces(edit w:,edit dst: dst.as_mut_slice(),pad: 2): return false
+	if w.n!=2 or not dst.as_slice().eq_at(0,b"  "): return false
+	if cli_fe_param_render(name: b"a",kind: b"x",default_value: b"z",attrs: b"\x03\x00\x00\x00ab",edit w:,edit dst: dst.as_mut_slice()): return false
+	return w.n==10 and w.status==0
+
+pub fn test_cli_fe_text_inputs() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	var empty: FixedArray[u32,1]=fixed_new()
+	let spans=empty.as_slice().take(0)
+	if cli_param_change(text: b"\x80",names: b"",spans:,component: b"C",name: b"x",kind: b"t",default_value: b"a",attrs: b"",adding: true,edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_param_change(text: b"",names: b"",spans:,component: b"C",name: b"x",kind: b"\x80",default_value: b"a",attrs: b"",adding: true,edit dst: dst.as_mut_slice())!=-2: return false
+	return cli_param_change(text: b"",names: b"",spans:,component: b"C",name: b"x",kind: b"t",default_value: b"\xff",attrs: b"",adding: true,edit dst: dst.as_mut_slice())==-2

@@ -24,8 +24,8 @@ and releases that storage. No persistent state, allocator or callbacks are neede
 | mix::{exact_lerp,exact_colour_weight,exact_colour_channel,exact_colour}, mix::pose::exact_pose_mix | gm_{lerp,weight,colour_channel,colour,pose_mix} | K owns checked integer and packed colour rules |
 | mix::TEXT, mix::pose::TEXT | gm_{mix,pose}_text | K emits WGSL bytes in definition order |
 | shader_fns::{f32,u32,select,min,max} | gm_{f32,u32,select,min,max} | K scalar conversion and choice |
-| shader_fns::{typed_length,typed,length,joined} | gm_{typed_length,typed,length,joined}, gm_window | K validates UTF-8 and suffixes, sizes and writes caller buffers |
-| shader_fns!, shader_text! | gm_shader_fns, gm_shader_text | K processes common definitions and ordered text parts, caller includes output |
+| shader_fns::{typed_length,typed,length,joined} | gm_{typed_length,typed,length,joined}, gm_window, gm_stream, gm_part | K validates UTF-8 and suffixes, sizes and writes caller buffers |
+| shader_fns!, shader_text! | gm_shader_fns, gm_shader_text, gm_shader_set | K processes common definitions and ordered text parts, caller includes output |
 | Vec2{x,y}, Vec3{x,y,z}, Quat{x,y,z,w}, Pose{translation,rotation,scale} | GMV2, GMV3, GMQuat, GMPose{t,q,s} | K record constructors, f32 fields in declaration order, pose nests V3, Quat, V3 |
 | Clone, Copy, Debug, PartialEq, Default | value copy, field inspection, gm_{v2,v3,q,pose}_eq, gm_{v2,v3,q,pose}_default | K values, IEEE field equality, zero except identity pose |
 | Vec2, Vec3 new, splat, ZERO, ONE, X, Y, Vec3::Z | record constructors, gm_{v2,v3}_{splat,zero,one,x,y}, gm_v3_z | K constant constructors |
@@ -64,16 +64,25 @@ The library uses committed shaders/definitions.lsrk directly. Output capacity an
 the caller. Discard the expansion buffer if the returned length is zero.
 
 For a Rust string longer than 4,096 bytes, the adapter passes windows
-to gm_window. Start with zeroed GMWindow fields. Include one extra
+to gm_stream. Start with zeroed GMStream fields. Its cursor is the
+GMWindow token state and its total is the cumulative u64 byte count. Include one extra
 lookahead byte on every nonfinal call and repeat that byte at the
 start of the next call. Supply a valid UTF-8 string overall. A cut
 may split a code point. K carries the token history and emits at most
-one byte per consumed byte. Sum the returned used lengths and discard
-the entire result on refusal. The one-shot helpers validate UTF-8 and
-leave short destinations untouched. Joined strings use complete UTF-8
-chunks to avoid a combined buffer or offset table limited to 32 bits.
+one byte per consumed byte. Discard the entire result on refusal.
+The one-shot helpers validate UTF-8 and leave short destinations
+untouched. For joins, Rust lends gm_part up to 4,097 bytes at a time.
+K finds a complete UTF-8 prefix, validates or writes it, and returns
+the source advance and checked u64 destination offset.
 Record readers pass at most one record to K. Arrays cross the ABI in
 batches of at most 4,096 whole rows.
+
+The build adapter uses gm_shader_set to fill a single 4,096-byte output
+buffer. K builds the ranges for mix, sampling, pose and ramp. Track
+borrows the mix and sampling prefix. The check compares every range
+with the original Rust macros, including all 3,971 distinct pool bytes.
+The fixed buffer is specific to this pinned set. The general runtime
+helpers accept caller-supplied storage.
 
 **Partial file** — shader_fns.rs. New Rust macro invocations cannot call K
 from a Rust const context. The test adapter exposes precompiled instances
@@ -90,9 +99,10 @@ drop-in general purpose Rust macro library.
 
 Equality and default calls on the four records reach K at run time.
 K supplies debug record names, field labels and order. Rust's Formatter
-renders the borrowed fields. The adapter translates K metadata to Rust
-function pointers and uses OnceLock for the static lifetime of the pose
-table. The numeric constants and public const constructors remain usable
+renders the borrowed fields. The build adapter translates K default
+tags to static Told function pointers for the foreign interface. Each
+child callback asks K for the child type at call time. K encodes
+default bytes at call time too. The numeric constants and public const constructors remain usable
 in Rust const contexts.
 
 ## Reproduction
@@ -129,18 +139,25 @@ after a successful call. The check builds a Rust-answer substitution for
 each case and reruns the reviewer's three substitutions inside the adapter.
 The test instruments are separate from the normal Cargo builds.
 
-The separate three-arm suite in tests/guards.lsrk covers the additional
-boundaries found in the mutation sweep. To repeat the sweep for one
-implementation file after the full check, run from this directory
+The full check verifies [sweep inputs and results](oracle/sweeps.json).
+The named suite hashes the joined fixture source, stream files, vendored
+sources, runner, mutation script and compiler pin. The assembly sample
+hashes its source set, fixtures and scripts separately. A change runs
+the affected suite again. Set GM_RESWEEP=1 to request both fresh samples.
+The assembly sweep needs kmutate on PATH when refreshing. Its fast stage
+runs the fixed vectors on Wasm and stops at the first disagreement.
+To repeat just that sample from this directory, run
 
 ```
-kmutate data.lsrk --root . --run 'bash oracle/accept.sh' --jobs 2 --out "$CARGO_TARGET_DIR/data.tsv"
+kmutate shaders/assembly.lsrk --root . --max 40 --jobs 2 \
+  --fast 'bash oracle/assembly.sh fast' --run 'bash oracle/assembly.sh native' \
+  --out "$CARGO_TARGET_DIR/assembly.tsv"
 ```
 
-The copy uses the committed fixtures and reads the generated Rust vector
-streams from the check output. GM_VECTORS can point to another directory
-containing the same streams. See [the audit response](AUDIT-RESPONSE.md)
-for the sweep scope and results.
+The two changes to unused scratch space are documented in
+[mutation-survivors.tsv](mutation-survivors.tsv). The earlier samples
+for unchanged implementation files retain their historical pins in
+[the audit response](AUDIT-RESPONSE.md).
 
 The full check also stages a sibling consumer with only shared/lerp.lsrk.
 It runs three import tests on the three native test arms and Wasm, and
@@ -154,9 +171,9 @@ axis_pose_transform. The two modes share scratch and run serially.
 
 ## Scaffolding and coverage
 
-`wc -l oracle/*.*` gives 2,501 lines of harness including measurement
-and evidence. `wc -l oracle/adapter/*` gives 1,125 lines including adapter
-controls and workspace preparation. check.sh adds 58 lines, build.sh 24,
+`wc -l oracle/*.{py,rs,lsrk,mjs,sh}` gives 2,791 lines of harness including measurement
+and evidence. `wc -l oracle/adapter/*` gives 1,116 lines including adapter
+controls and workspace preparation. check.sh adds 63 lines, build.sh 24,
 tests/blocks.py 23 and shaders/build.mjs 20. These counts exclude
 generated bindings. None counts toward the assigned Rust lines.
 

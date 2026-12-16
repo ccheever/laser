@@ -5,9 +5,20 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rung1": {
     "command": "laser build regions.lsrk --release --lean --static-lib libregions.a --emit-abi abi + --target=wasm32",
-    "approved": 4589,
-    "residual": 1779,
-    "wasm_bytes": 487511
+    "approved": 4640,
+    "residual": 1818,
+    "wasm_bytes": 493221
+  },
+  "loader_probe": {
+    "matched": 216,
+    "skip_changes": [
+      108,
+      86
+    ],
+    "discarded_rust_seed_changes": [
+      0,
+      0
+    ]
   },
   "skip_probe": {
     "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib region_bypass_probe",
@@ -34,7 +45,7 @@
       "failed": 0,
       "ignored": 0
     },
-    "extra_matched": 20,
+    "extra_matched": 21,
     "scope": [
       "regions::",
       "--skip",
@@ -46,6 +57,22 @@
       "--test-threads=1",
       "--nocapture"
     ],
+    "stock_scope": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web --lib regions:: -- --skip region_bypass_probe --skip web_regions_extra --skip web_regions_value_stream --test-threads=1 --nocapture",
+      "code": 0,
+      "suites": 1,
+      "passed": 25,
+      "failed": 0,
+      "ignored": 1
+    },
+    "adapter_scope": {
+      "command": "regions::",
+      "code": 0,
+      "suites": 1,
+      "passed": 25,
+      "failed": 0,
+      "ignored": 1
+    },
     "witnesses": {
       "web_region_cold_emit": [
         "regions::web_regions_extra"
@@ -118,10 +145,16 @@
       "web_regions_opening": [
         "regions::web_regions_extra"
       ],
+      "web_regions_options": [
+        "regions::web_regions_extra"
+      ],
       "web_regions_paths": [
         "regions::web_regions_extra"
       ],
       "web_regions_pattern": [
+        "regions::web_regions_extra"
+      ],
+      "web_regions_piece": [
         "regions::web_regions_extra"
       ],
       "web_regions_preflight": [
@@ -149,6 +182,12 @@
         "regions::web_regions_extra"
       ],
       "web_regions_settled": [
+        "regions::web_regions_extra"
+      ],
+      "web_regions_skeleton": [
+        "regions::web_regions_extra"
+      ],
+      "web_regions_slots": [
         "regions::web_regions_extra"
       ],
       "web_regions_timers": [
@@ -199,11 +238,13 @@
       "web_regions_needs": "failed_test",
       "web_regions_only_names": "changed",
       "web_regions_opening": "changed",
+      "web_regions_options": "failed_test",
       "web_regions_overlap": "changed",
       "web_regions_own": "changed",
       "web_regions_pairs": "changed",
       "web_regions_paths": "changed",
       "web_regions_pattern": "failed_test",
+      "web_regions_piece": "changed",
       "web_regions_preflight": "changed",
       "web_regions_press_targets": "changed",
       "web_regions_query": "changed",
@@ -221,6 +262,8 @@
       "web_regions_settled": "changed",
       "web_regions_share_url": "changed",
       "web_regions_site": "changed",
+      "web_regions_skeleton": "changed",
+      "web_regions_slots": "changed",
       "web_regions_sri": "changed",
       "web_regions_template": "changed",
       "web_regions_timers": "changed",

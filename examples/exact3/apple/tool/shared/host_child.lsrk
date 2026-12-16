@@ -1,0 +1,66 @@
+// Child modes 0 capture, 1 null output for open, 2 inherited stderr
+// with child transfer. All resources are opaque host handles. Operations
+// 1/2 acquire stdout/stderr, 3 spawn, 4 wait, 5/6 read, 7 transfer,
+// 8 retire, 9/10 release stderr/stdout, 11 terminal.
+pub record AtHostChild:
+	generation: u64
+	mode: u32
+	command: u32
+	op: u32
+	child: u32
+	output: u32
+	errors: u32
+	stdout_bytes: u32
+	stderr_bytes: u32
+	exit_code: i32
+	failure: u32
+
+pub fn at_host_child(generation: u64, mode, command: u32) -> AtHostChild:
+	var op: u32=3
+	if mode==0: op=1
+	if mode>2 or command==0xffffffff: op=0
+	return AtHostChild(generation:, mode:, command:, op:, child: 0xffffffff, output: 0xffffffff, errors: 0xffffffff, stdout_bytes: 0xffffffff, stderr_bytes: 0xffffffff, exit_code: 0, failure: 0xffffffff)
+
+fn at_host_unwind(job: AtHostChild) -> u32:
+	if job.child!=0xffffffff: return 8
+	if job.errors!=0xffffffff: return 9
+	if job.output!=0xffffffff: return 10
+	return 11
+
+// A failed wait retains the child for retirement. A terminal cleanup
+// reply consumes its handle even when the host reports a cleanup error.
+pub fn at_host_reply(edit job: AtHostChild, generation: u64, op, handle, error: u32, status: i32) -> bool:
+	if generation!=job.generation or op!=job.op or op==0 or op>=11: return false
+	if error==0xffffffff and op<7 and op!=4 and handle==0xffffffff: return false
+	if op==8: job.child=0xffffffff
+	if op==9: job.errors=0xffffffff
+	if op==10: job.output=0xffffffff
+	if error!=0xffffffff or op>=8:
+		if job.failure==0xffffffff: job.failure=error
+		job.op=at_host_unwind(job:)
+		return true
+	if op==1:
+		job.output=handle
+		job.op=2
+	else if op==2:
+		job.errors=handle
+		job.op=3
+	else if op==3:
+		job.child=handle
+		job.op=4
+		if job.mode==2: job.op=7
+	else if op==4:
+		job.child=0xffffffff
+		job.exit_code=status
+		job.op=5
+		if job.mode==1: job.op=11
+	else if op==5:
+		job.stdout_bytes=handle
+		job.op=6
+	else if op==6:
+		job.stderr_bytes=handle
+		job.op=9
+	else:
+		job.child=0xffffffff
+		job.op=11
+	return true
