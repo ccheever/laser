@@ -2483,3 +2483,27 @@ claim. All ten integrated rank 4 values exceed +100%. Keep shipping
 Rust. The previous allocation study and boundary call counts still
 point to reducing temporary storage and calls per transaction. A
 scratch optimization must preserve state after each yield and panic.
+
+## Inputs and fixed checks after 9103dc16d5
+
+[observed] The earlier sizing sample names exact source lines that
+moved when the owner changed. The audit verifies the old line, column,
+token and follow-up hashes against [the files that changed](oracle/sizing-sample-42c0827ad8.json.gz).
+It reads other inputs directly from the checkout. The 240 edits belong
+to the old implementation. The placement publication has the original
+280 edit identities and outcomes with new timings.
+
+[observed] The [new stage record](oracle/refusal-stages.tsv) covers
+all 147 eligible fixed edits. Each digest includes the seed's newline.
+Of the 40 placement and 107 sizing edits, the native witness caught
+143 at its first differing answer. The original negative test rejected
+four more. Two extent edits failed in the shared phase group limit
+test before the selected extent cases. The Linux comparison checks
+the same edits and positive failure counts. The macOS quick path does
+not count every failing test after finding the first.
+
+[observed] The 5 unmeasured witnesses are axis_11 and axis_56 in
+sizing/spread.lsrk, and axis_14, fraction_0 and fraction_4 in
+tracks/math.lsrk. Their files and their vectors were unchanged.
+The sizing join changed, so the old refusals cannot count for the
+new build. The audit verifies their exact target, corpus and seed.

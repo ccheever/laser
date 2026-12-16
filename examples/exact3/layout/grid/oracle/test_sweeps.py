@@ -143,11 +143,43 @@ class Tests(unittest.TestCase):
         with patch.dict(frame['rung2'], rejected=[]), self.assertRaises(ValueError):
             fixed.verify(self.report)
 
+    def test_refusal_stages(self):
+        import audit
+        pending = self.report.get('fixed_pending')
+        if pending:
+            audit.refusal_stages(pending)
+            path = Path('oracle/refusal-stages.tsv')
+            with changed(path, b'sizing\tbad\tfast\twrong\n'), self.assertRaises(AssertionError):
+                audit.refusal_stages(pending)
+
+    def test_mixed_profiles(self):
+        import audit
+        result = self.report['group_evidence']['sizing']
+        audit.sizing_checks(result)
+        for mode in ('debug_wrapping','release_checked'):
+            stats = result['release_sweep'][mode]
+            with patch.dict(stats, axes_done=stats['axes_done']+1), self.assertRaises(AssertionError):
+                audit.sizing_checks(result)
+
+    def test_deferred_witnesses(self):
+        import audit
+        pending = self.report.get('fixed_pending', {}).get('sizing', {})
+        result = self.report['group_evidence']['sizing']['rung2']
+        self.assertEqual(audit.replay_checks(Path('sizing'), result, pending), len(result['rejected']))
+        if pending:
+            one = next(iter(pending))
+            for bad in ({}, {**pending, one:dict(pending[one],case='other')},
+                        {k:v for k,v in pending.items() if k!=one}):
+                with self.assertRaises(AssertionError):
+                    audit.replay_checks(Path('sizing'), result, bad)
+            with self.assertRaises(ValueError):
+                fixed.verify(dict(self.report, fixed_pending={}))
+
     def test_cap(self):
         counts = {n: fixed.limit(n, row['inputs']) for n, row in self.saved.items()}
         combined = Counter()
         for name, paths in counts.items():
-            self.assertEqual(sum(paths.values()), self.saved[name]['faults'])
+            self.assertEqual(sum(paths.values()), self.saved[name]['faults'] + len(self.saved[name].get('pending', {})))
             combined.update(paths)
             for _, corpus in fixed.witnesses(name, self.saved[name]['inputs']):
                 if corpus:

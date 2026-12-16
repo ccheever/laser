@@ -1009,3 +1009,16 @@ their existing inputs and results. The independent
 [retirement run](oracle/placement-macos/retirement.json) matched all
 2,924 prefixes and passed 65 grid and 192 enabled block tests.
 The separate stress run matched 478,914 steps including 459 refusals.
+
+## Sizing profiles on macOS arm64
+
+### sizing
+
+The merged provider passed 108 public edge cases, one million
+finalizations and one million axes in each of the four profiles.
+Changing only debug assertions preserved the edge outputs and sweep
+counts. Checked runs each caught 563,327 finalization and 82,296
+axis panics. Wrapping runs each caught zero and 59,748 respectively.
+The changed-output controls failed for both entry points in every
+mode. You can update the macOS qualification in your ledger. Keep
+the remaining limitations and the partial status.

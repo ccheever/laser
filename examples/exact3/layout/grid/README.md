@@ -186,7 +186,9 @@ For an eligible change, the
 [native probe](oracle/seed_probe.py) first checks the original witness.
 A wrong K answer ends that fault's run. A passing answer, unsupported
 entry or timeout goes to the provider's original check. The
-`fixed_fast` field lists groups measured with this procedure.
+`fixed_fast` field lists groups measured with this procedure. The
+[stage record](oracle/refusal-stages.tsv) identifies each refreshed
+seed by its SHA-256 digest and names the test that detected it.
 
 An invalidated result can also have unchanged targets. For example,
 a compiler change invalidates every result without changing the cases.
@@ -223,11 +225,11 @@ seven lines of C and the owner probes add 30. No scaffolding counts as ported co
 
 | Directory | Rust harness | Python | K harness | JS | Rust adapters |
 |---|---|---|---|---|---|
-| oracle | 1353 | 4009 | 271 | 41 | 335 |
+| oracle | 1353 | 4189 | 271 | 41 | 335 |
 | geometry/oracle | 1911 | 582 | 783 | 71 | 1295 |
 | tracks/oracle | 1330 | 679 | 543 | 15 | 455 |
-| place/oracle | 2193 | 866 | 394 | 59 | 470 |
-| sizing/oracle | 2110 | 817 | 800 | 19 | 322 |
+| place/oracle | 2274 | 891 | 409 | 59 | 470 |
+| sizing/oracle | 2462 | 830 | 1164 | 19 | 385 |
 | lanes/oracle | 323 | 230 | 143 | 15 | 846 |
 | support/oracle | 603 | 201 | 198 | 16 | 319 |
 | lane_updates/oracle | 198 | 224 | 185 | 23 | 820 |
