@@ -42,3 +42,13 @@ delivery.lsrk
 ../shared/packets_api.lsrk
 ../shared/aborted.lsrk
 ../shared/aborted_api.lsrk
+../shared/drive_api.lsrk
+../shared/binding_api.lsrk
+../shared/commits_api.lsrk
+../shared/haptics_api.lsrk
+../motion/gestures.lsrk
+../motion/outputs.lsrk
+../shared/appslot_api.lsrk
+../shared/hook_api.lsrk
+../motion/layout_motion.lsrk
+geometry.lsrk

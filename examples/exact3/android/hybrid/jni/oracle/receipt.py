@@ -63,7 +63,7 @@ assert exports==selected|delegated, (exports-selected-delegated,selected-exports
 owned=set(re.findall(r"@export_abi\npub fn (ah_\w+)\(","\n".join(f.read_text() for f in root.glob("*.lsrk"))))
 assert owned<=selected
 joined=json.loads((work.parents[1]/"joined.json").read_text())
-assert set(joined["bypass_refused"])==set(" ".join(seams.providers.values()).split())
+assert set(joined["bypass_refused"])==(set(" ".join(seams.providers.values()).split())|seams.layout_calls)
 data["joined"]=joined
 data["adapter"]["provider_exports"]=sorted(delegated)
 exports=selected

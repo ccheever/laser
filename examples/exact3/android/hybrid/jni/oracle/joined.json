@@ -1,4 +1,155 @@
 {
+  "app_provider": {
+    "windows_native": {
+      "approved": 355,
+      "residual": 353
+    },
+    "windows_wasm32": {
+      "approved": 355,
+      "residual": 353
+    },
+    "route_native": {
+      "approved": 1695,
+      "residual": 276
+    },
+    "route_wasm32": {
+      "approved": 1695,
+      "residual": 276
+    }
+  },
+  "bypass_refused": {
+    "ah_alarm_post": [
+      "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly"
+    ],
+    "ah_android_transition": [
+      "gestures::tests::ordinary_scale_interrupts_without_a_recognizer",
+      "jni::joined_delivery::ah_vm_layout"
+    ],
+    "ah_app_begin": [
+      "jni::joined_delivery::ah_vm_registration"
+    ],
+    "ah_app_register": [
+      "jni::joined_delivery::ah_vm_registration"
+    ],
+    "ah_app_reply": [
+      "jni::joined_delivery::ah_vm_registration"
+    ],
+    "ah_buffer_view": [
+      "tests::incremental_delta_omits_unchanged_fields_and_seeded_full_is_larger"
+    ],
+    "ah_call_output": [
+      "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
+    ],
+    "ah_clock_sample": [
+      "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly"
+    ],
+    "ah_clock_verdict": [
+      "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly"
+    ],
+    "ah_commit_keep": [
+      "gestures::ah_commit_release_order"
+    ],
+    "ah_commit_retire": [
+      "gestures::ah_commit_release_order"
+    ],
+    "ah_commit_view": [
+      "gestures::ah_commit_release_order"
+    ],
+    "ah_cue_post": [
+      "gestures::ah_cue_detach_order"
+    ],
+    "ah_cue_take": [
+      "gestures::ah_cue_detach_order"
+    ],
+    "ah_deadlines_next_deadline": [
+      "repeating_every_timer_ticks_skips_stalled_beats_cancels_and_resumes_cleanly"
+    ],
+    "ah_event_space": [
+      "gestures::ah_cue_detach_order"
+    ],
+    "ah_gesture_action": [
+      "gestures::ah_motion_projection"
+    ],
+    "ah_gesture_axis": [
+      "gestures::ah_motion_projection"
+    ],
+    "ah_gesture_hint": [
+      "gestures::ah_motion_projection"
+    ],
+    "ah_gesture_lift": [
+      "gestures::ah_motion_projection"
+    ],
+    "ah_gesture_offsets": [
+      "gestures::ah_motion_projection"
+    ],
+    "ah_gestures_sample_transform": [
+      "gestures::tests::ordinary_scale_interrupts_without_a_recognizer"
+    ],
+    "ah_handle_dispatch": [
+      "jni::joined_delivery::ah_vm_layout"
+    ],
+    "ah_http_take_aborts": [
+      "capability_door::back_retires_the_old_request_even_when_the_same_detail_reopens"
+    ],
+    "ah_jni_observe": [
+      "jni::joined_delivery::ah_vm_layout"
+    ],
+    "ah_jni_rectangle": [
+      "jni::joined_delivery::ah_vm_layout"
+    ],
+    "ah_jni_sample": [
+      "jni::joined_delivery::ah_vm_layout"
+    ],
+    "ah_jni_select": [
+      "jni::joined_delivery::ah_vm_layout"
+    ],
+    "ah_layout_motion_observe": [
+      "jni::joined_delivery::ah_vm_layout",
+      "layout_motion::tests::layout_interrupts_from_the_displayed_box_and_snaps_when_disabled"
+    ],
+    "ah_local_calls_take_local_calls": [
+      "native_call_tests::local_stream_preserves_one_lease_until_resource_stop_and_rejects_stale_samples"
+    ],
+    "ah_measure_continue": [
+      "measure::tests::cache_distinguishes_text_style_and_width_while_reusing_equal_requests"
+    ],
+    "ah_measure_start": [
+      "measure::tests::cache_distinguishes_text_style_and_width_while_reusing_equal_requests"
+    ],
+    "ah_message_view": [
+      "committed_due_action_still_reports_ran_even_when_sibling_due_action_refuses"
+    ],
+    "ah_message_write": [
+      "committed_due_action_still_reports_ran_even_when_sibling_due_action_refuses"
+    ],
+    "ah_motion_begin": [
+      "gestures::tests::ordinary_scale_interrupts_without_a_recognizer"
+    ],
+    "ah_motion_complete": [
+      "gestures::tests::ordinary_scale_interrupts_without_a_recognizer"
+    ],
+    "ah_packet_read": [
+      "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
+    ],
+    "ah_packet_retire": [
+      "android_http_headers_aborts_open_pump_launch_requests_and_body_ceiling_1240_001"
+    ],
+    "ah_registration_reply": [
+      "gestures::tests::hybrid_gesture_session_drives_swipe_transform_and_handoff_sheet"
+    ],
+    "ah_registration_start": [
+      "gestures::tests::named_height_uses_the_last_position_and_returns_on_no_write"
+    ],
+    "ah_registration_value": [
+      "gestures::ah_seed_registration_defaults"
+    ],
+    "ah_window_hook_begin": [
+      "jni::joined_delivery::ah_vm_registration"
+    ],
+    "ah_window_hook_complete": [
+      "jni::joined_delivery::ah_vm_registration"
+    ]
+  },
   "groups": [
     "lead",
     "effects",
@@ -15,25 +166,26 @@
     "window",
     "jni"
   ],
-  "inputs": 164,
+  "inputs": 236,
   "lean": {
     "native": {
-      "approved": 4139,
-      "residual": 3088
+      "approved": 4663,
+      "residual": 3302
     },
     "wasm32": {
-      "approved": 4139,
-      "residual": 3088
+      "approved": 4663,
+      "residual": 3302
     }
   },
   "tests": {
-    "passed": 178,
+    "passed": 186,
     "failed": 0,
     "ignored": 12
   },
   "commands": [
     "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
     "$LASER build hybrid.lsrk --release --lean --target=wasm32 -o fields.wasm",
+    "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --no-fail-fast --no-run --message-format=json",
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --no-fail-fast"
   ]
 }

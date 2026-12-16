@@ -17,6 +17,12 @@ def enable(pkg):
     tier.write_text(tier.read_text().replace('#[no_mangle]', '#[cfg(all(feature = "tier2-text", exact_tier2_text))]\n#[no_mangle]'))
 
 def extra(pkg,oracle):
+    window=pkg/"src/window.rs"
+    tag="kind," if "kind:u32,\n        before_open" in window.read_text() else ""
+    with window.open("a") as out:
+        out.write("\n"+(oracle/"hook-test.rs").read_text().replace("/*kind*/",tag))
+    with (pkg/"src/gestures.rs").open("a") as out:
+        out.write("\n"+(oracle/"enqueue.rs").read_text())
     import runpy
     lookup=runpy.run_path(str(oracle/"handles.py"))["tests"](pkg/"src","original_units" in (pkg/"src/jni.rs").read_text())
     lookup+=(oracle/"lookup.rs").read_text()
@@ -127,6 +133,8 @@ def patch(pkg,oracle,capture):
     else:
         g=replace(g,hits,"    let hit_u64=jni_hits(env,hit_nodes);\n")
         g=replace(g,cut(g,"    let mut hit: Vec<u64>", "    let session ="), "    let hit=jni_hits(env,hit_nodes);\n")
+        for key in ("codes","commits"):
+            g=replace(g,"if "+key+".is_empty() {","if !crate::ah_k::ah_jni_publish(false,true,"+key+".len() as u64).unwrap() {")
         g+="\n"+(oracle/"adapter/hit.rs").read_text()
     app=cut(w,'format!("the app refused', ');')
     session=cut(j,'format!("the session refused', ');')
@@ -137,6 +145,8 @@ def patch(pkg,oracle,capture):
         w=replace(w,'&refusal.to_string()', '&refusal')
         j=replace(j,session,'vm::plan(false,&refusal)')
     if capture:
+        rect=cut(l,"[v.x, v.y, v.z, v.w]",".as_ptr()")
+        helper+="pub fn rectangle(v: exact_motion::Value)->[f64;4]{"+rect+"}"
         pair=cut(j,"let pair = [scheduled.delay_ms", ";")
         token=cut(j,"scheduled.token as JLong","\n}")
         helper+="pub fn schedule(token:u64,at_ms:f64,delay_ms:f64)->(i64,[f64;2]){use super::JLong;let scheduled=crate::ScheduledDeadline{token,at_ms,delay_ms};"+pair+";("+token+",pair)}"
@@ -170,7 +180,7 @@ def patch(pkg,oracle,capture):
     w=replace(w,"now_ms.max(0) as u64","super::vm::select(1,now_ms as u64,0)")
     if not capture:
         l=replace(l,"now.max(engine.now())","f64::from_bits(super::vm::select(4,now.to_bits(),engine.now().to_bits()))")
-        l=replace(l,"curve < 0","super::vm::select(5,curve as u32 as u64,0)==0")
+        l=replace(l,cut(l,"    let timing = if curve < 0", "\n}"),(oracle/"adapter/observe.rs").read_text())
         l=replace(l,cut(l,"    if !engine.is_active", "\n}"),(oracle/"adapter/sample.rs").read_text())
     t=replace(t,cut(t,"if failed || sdk <= 0","\n}"),"super::vm::select(6,sdk as u32 as u64,failed as u64) as i32")
     if not capture:
@@ -226,6 +236,7 @@ def install(pkg,oracle):
     p=pkg/"src/jni/window.rs"
     w=p.read_text()
     p.write_text(replace(w,cut(w,"    let Some(url) = try_read_jstring(env, initial_url)", "    let viewport ="),(oracle/"adapter/launch.rs").read_text()))
+    runpy.run_path(str(oracle/"window.py"))["install"](pkg,oracle)
     lifetime={name:("false" if name in ("ah_vm_release","ah_jm_admit") else "0","exact_android","ah_vm_lease")
               for name in ("ah_vm_query","ah_vm_complete","ah_vm_release","ah_jm_begin","ah_jm_complete","ah_jm_admit","ah_waker_begin","ah_waker_next","ah_waker_use")}
     return {**lifetime,
@@ -234,8 +245,12 @@ def install(pkg,oracle):
         "ah_jni_notice":("0","exact_android","ah_vm_palette"),
         "ah_jni_copy":("false","exact_android","ah_vm_bytes"),
         "ah_jni_throw":("0","exact_android","ah_vm_strings"),
+        **{name:("0","exact_android","ah_vm_registration") for name in
+           ("ah_app_begin","ah_app_register","ah_app_reply","ah_window_hook_begin","ah_window_hook_complete")},
         "ah_jni_schedule":("0","exact_android","ah_vm_schedule"),
-        "ah_jni_publish":("false","exact_android","ah_vm_delivery"),
+        "ah_jni_publish":("false","exact_android","ah_vm_"),
+        "ah_jni_rectangle":("0","exact_android","ah_vm_layout"),
+        "ah_jni_observe":("0","exact_android","ah_vm_layout"),
         "ah_jni_sample":("0","exact_android","ah_vm_layout"),
         "ah_jni_columns":("0","exact_android","ah_vm_projection"),
         "ah_jni_hits":("0","exact_android","ah_vm_projection"),
@@ -264,6 +279,14 @@ def install(pkg,oracle):
 
 OP_BYPASSES={"ah_jm_complete@16":("0","exact_android","ah_vm_paragraph"),
              "ah_jni_string@2":("0","exact_android","ah_vm_strings")}
+# Test real exception, read and release paths independently of the first call.
+for name in ("ah_transfer_start@3","ah_transfer_complete@7","ah_transfer_complete@11",
+             "ah_transfer_complete@12","ah_jni_notice@4","ah_jni_notice@5"):
+    OP_BYPASSES[name]=("0","exact_android","ah_vm_palette")
+OP_BYPASSES["ah_jni_throw@2"]=("0","exact_android","ah_vm_strings")
+OP_BYPASSES["ah_jni_observe@1"]=("0","exact_android","ah_vm_layout")
+for step in (2,3):
+    OP_BYPASSES["ah_jni_sample@"+str(step)]=("0","exact_android","ah_vm_layout")
 for op in range(1,8):
     OP_BYPASSES["ah_jni_select@"+str(op)]=("0","exact_android","ah_vm_policy")
 

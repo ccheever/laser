@@ -1,0 +1,22 @@
+// Zero stops the call. Ask for timing once, then observe only if it
+// was accepted. A negative curve skips timing and clears the animation.
+@export_abi
+pub fn ah_jni_observe(op: u32,timed,ok: bool) -> u32:
+	if op==0:
+		if timed: return 1
+		return 2
+	if not ok: return 0
+	if op==1: return 2
+	if op==2: return 3
+	return 0
+
+// The layout loan is four doubles, with no partial publication.
+// Preserve the raw component bits through the JNI region write.
+@export_abi
+pub fn ah_jni_rectangle(x,y,width,height: u64,edit dst: Slice[u64]) -> u32:
+	if dst.len!=4: return 0
+	dst[0]=x
+	dst[1]=y
+	dst[2]=width
+	dst[3]=height
+	return 4

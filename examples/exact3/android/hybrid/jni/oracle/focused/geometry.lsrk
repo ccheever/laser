@@ -1,0 +1,19 @@
+@export_abi
+pub fn test_ah_geometry_trace() -> bool:
+	if ah_jni_observe(op:0,timed:true,ok:false)!=1: return false
+	if ah_jni_observe(op:0,timed:false,ok:false)!=2: return false
+	if ah_jni_observe(op:1,timed:true,ok:false)!=0: return false
+	if ah_jni_observe(op:1,timed:true,ok:true)!=2: return false
+	if ah_jni_observe(op:2,timed:true,ok:false)!=0: return false
+	if ah_jni_observe(op:2,timed:false,ok:true)!=3: return false
+	return ah_jni_observe(op:3,timed:true,ok:true)==0
+
+@export_abi
+pub fn test_ah_rectangle_bounds() -> bool:
+	var small: FixedArray[u64,3]=fixed_new()
+	var large: FixedArray[u64,5]=fixed_new()
+	var rect: FixedArray[u64,4]=fixed_new()
+	if ah_jni_rectangle(x:1,y:2,width:3,height:4,edit dst:small.as_mut_slice())!=0: return false
+	if ah_jni_rectangle(x:1,y:2,width:3,height:4,edit dst:large.as_mut_slice())!=0: return false
+	if ah_jni_rectangle(x:1,y:2,width:3,height:4,edit dst:rect.as_mut_slice())!=4: return false
+	return small[0]==0 and large[0]==0 and rect[0]==1 and rect[1]==2 and rect[2]==3 and rect[3]==4

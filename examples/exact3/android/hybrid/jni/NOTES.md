@@ -23,6 +23,33 @@ provider views. They do not supply dispatch for Session::boot or
 the engine methods called by the Java exports. The direct handle API
 checks admissibility but cannot replace pointer storage or release.
 
+The motion owner supplies the frame, registration, commit and haptic
+banks. Its outputs are projected on the active session. The JNI layer still keeps a persistent HybridGestureSession and
+dispatches step_pointer, reorder_step_pointer and observe_style to
+the owning GestureRuntime. Neither AhHandleCall nor AhVmLoan owns
+that runtime or a long[] hit region. JNI requests one region from
+the VM and borrows its initialized words.
+
+AhAppRegistration and AhWindowHook select decode, construction,
+boot and the single pre-open callback. The ready phase corresponds to the
+published Arc. AndroidApp retains only that Arc.
+The local adapter in oracle/window.py supplies this integration in
+scratch until the window owner does. The remaining work needs the
+Arc<ExactApp>, boot_in_app, install_jni, open_ibc_carrier and navigation
+providers, plus a VM-owned waker reference. AhWindowHook returns
+options and has no engine or carrier reference.
+
+No new raw loan variant is needed for the byte and integer paths.
+The JNI adapter executes the requested table calls. The raw tests
+refuse replacements of both word read completions, both refusal
+formats and the exception path after FindClass.
+
+AhVmLoan has no four-double output kind. The existing JNI sample
+controller handles the exact width and publication checks as requested.
+The joined motion owner provides Engine construction, removal, advance,
+is_active and sampled_value on the same handle. Only the opaque host
+box and SetDoubleArrayRegion require foreign storage.
+
 ## Remaining ownership
 
 * jni.rs still binds JNI symbols, coordinates engine entry, constructs
@@ -114,3 +141,31 @@ The harness checked 11 million-case comparisons, 368 vectors, 10 joined
 and 8 focused tests, 49 bypass and stock controls and 39 directed edits.
 The mutation reports have 410 refusals and 3 documented equivalents.
 Joined package passed 179 with 12 ignored and rejected 14 provider bypasses.
+
+Full check after gestures.rs on 3214567e passed 199 reference and 198 adapter
+tests with 12 ignored. Both targets recorded 842 approved and 459 residual.
+The harness checked 11 million-case comparisons, 371 vectors, 10 joined
+and 8 focused tests, 49 bypass and stock controls and 39 directed edits.
+The mutation reports have 410 refusals and 3 documented equivalents.
+Joined package passed 184 with 12 ignored and rejected 31 provider bypasses.
+
+Full check after window.rs on 3214567e passed 200 reference and 199 adapter
+tests with 12 ignored. Both targets recorded 849 approved and 459 residual.
+The harness checked 11 million-case comparisons, 371 vectors, 10 joined
+and 8 focused tests, 54 bypass and stock controls and 39 directed edits.
+The mutation reports have 410 refusals and 3 documented equivalents.
+Joined package passed 185 with 12 ignored and rejected 36 provider bypasses.
+
+Full check after raw.rs on 3214567e passed 200 reference and 199 adapter
+tests with 12 ignored. Both targets recorded 849 approved and 459 residual.
+The harness checked 11 million-case comparisons, 371 vectors, 10 joined
+and 8 focused tests, 61 bypass and stock controls and 39 directed edits.
+The mutation reports have 410 refusals and 3 documented equivalents.
+Joined package passed 185 with 12 ignored and rejected 36 provider bypasses.
+
+Full check after layout.rs on 3214567e passed 200 reference and 199 adapter
+tests with 12 ignored. Both targets recorded 855 approved and 459 residual.
+The harness checked 12 million-case comparisons, 371 vectors, 10 joined
+and 10 focused tests, 66 bypass and stock controls and 39 directed edits.
+The mutation reports have 450 refusals and 3 documented equivalents.
+Joined package passed 186 with 12 ignored and rejected 43 provider bypasses.
