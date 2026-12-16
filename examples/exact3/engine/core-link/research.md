@@ -383,36 +383,41 @@ or group. Generated cases are additional to the frozen corpus.
 
 [observed] The overlay and the stock build both stopped before the
 whole suite with E0063, missing field `clipboard` in initializer of
-`Links`. The stock build reported body.expr and the mixed build reported products/panel.expr. All twenty frozen expressions
-omit that required field. No fixture or assertion was changed.
+`Links`. The stock diagnostics named body.expr and
+products/style.expr. The mixed diagnostics named body.expr and
+products/flex.expr. Cargo can encounter different examples first.
+All twenty frozen expressions omit that required field. No fixture or assertion was changed.
 Ignored release tests also rely on native linker symbols and section
 retention that the combined library does not establish. Some other
 targets ran to completion through the mixed adapter. No row receives
 rung 3 and no test source is marked replayed.
 
 [observed] Lean approved 2,455 library sites with 1,767 residual.
-The Wasm test build had 13,467 approved and 3,817 residual. The bad
-image tag passed only 2,227 of 2,262 tests. Of 1,278 deterministic
+The Wasm test build had 13,940 approved and 3,867 residual. The bad
+image tag passed only 2,283 of 2,318 tests. Of 1,278 deterministic
 mutations across 33 files, 1,254 failed and 24 were equivalent.
-The [sweep index](mutation-index.json) retains all 27 original groups
-with their pins. The six new files supplied 235 mutations on 3214567e,
-of which 230 failed. The first dimension-store sweep missed the exact
+All 33 groups in the [sweep index](mutation-index.json) ran again on
+3214567e because the shared join and the replay inputs changed. Each
+fault first ran its focused group. The full frozen Wasm replay then
+checked each survivor. The 24 surviving changes have explanations in
+the register, which also preserves two historical equivalences outside
+this sample. The first dimension-store sweep missed the exact
 two-word header and a bad cursor on a read. The strengthened tests
 reject both changes. The remaining flag mutation reaches only scalar
-or mismatched rows, which ignore opaque equality. In the original box suite changing the em finite
-check to accept infinity passed. Both signed infinities now have
+or mismatched rows, which ignore opaque equality. In the original box
+suite changing the em finite check to accept infinity passed. Both signed infinities now have
 adjacent finite controls. A scratch copy fails laser_test_cl_20.
 Each file received up to 40 faults, including the partial implementations.
 No timeout occurred. Every survivor is explained in the register.
-The gate additionally rejected all seven named regressions.
+The gate additionally rejected all nine named regressions.
 A clean export reproduced all 33 retained result groups byte for byte.
 The grouped replay probes a sample of each implementation. The
 million-case comparisons run separately on the original library.
 
 [observed] The mixed run passed 61 core-link tests with 18 ignored,
-21 exact-core-products tests and 45 CLI process comparisons.
-The default check finished in 1,384.27 s on the shared Mac with a warm
-Cargo cache. It exited 0 for the claimed scope. [Evidence](evidence.json)
+21 exact-core-products tests and 54 CLI process comparisons.
+The default check ran in 765.21 s from a clean Git export of
+578ed66135 with a fresh work directory and warm Cargo cache. It exited 0 for the claimed scope. [Evidence](evidence.json)
 keeps both full-build failures with exit 101, marks the full gate false
 and records the effective pin per mutation group. The strict mode
 requires both unmodified builds to pass. See [the result rows](mutation-results.tsv). The six complete files

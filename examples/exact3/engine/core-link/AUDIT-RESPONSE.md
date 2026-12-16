@@ -75,7 +75,9 @@ replay scripts. A focused Wasm replay runs first. Accepted faults face
 the entire frozen Wasm suite. These counts measure replay coverage.
 The million-case native comparisons run separately. Changing the
 shared core declarations and replay inputs invalidated every old group,
-including 23 from 335a4d45.
+including 23 from 335a4d45. All 33 groups were rerun on 3214567e.
+The two Wasm stages rejected 1,254 of 1,278 seeded changes. All 24
+survivors have [equivalence notes](mutation-survivors.tsv).
 
 All six base files match snapshot 007. The two core stamps now come
 from the shared journal. The source for the plan layout is the copy
@@ -84,6 +86,13 @@ Native and Wasm builds succeeded without a Rust tree. The optimized
 host probes also check signed-zero ties and buffer growth through
 UINT32_MAX. They exercise the growth calculation without allocating
 multi-gigabyte fields. The single-loan ABI remains bounded by u32.
+
+[The clean run](evidence.json) passed all 2,318 replays on four
+backends, 61 mixed core-link tests (18 ignored), 21 dependent tests
+and 54 CLI comparisons. Both full builds stopped at E0063 in the
+unchanged Links fixtures. The [ledger](coverage.csv) restores the
+four corrected rows to rung 2 and leaves six production rows partial.
+The full result stays false. No test file receives replay credit.
 
 ## Audit of 546253a9c
 
