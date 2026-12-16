@@ -161,6 +161,28 @@ The first observed and stock files matched byte for byte. Agreement on
 computed histories cannot make that assertion pass. Both the fixture
 and the ignored assertions are unchanged.
 
+## Update 7 integration and repeated trials
+
+The full linked suite passed 1,037, failed 47 and ignored 250. The stock
+comparison ran the 24 affected targets, with 209 passes, 46 failures
+and 58 ignored. The additional failure was
+every_browser_fixture_script_parses_without_a_browser. Bun could not
+resolve rolldown/parseAst at authored_data.rs:663. The assertion passed
+in three isolated runs and then five alternating paired trials on
+each side. It remains a discrepancy in the original run. Both dependent
+runs passed 85, failed six and ignored 21, with equal failure names.
+
+The linked window shape case failed two of the first five repeats.
+Another 20 linked and 20 stock trials gave three and zero failures.
+For the larger comparison oracle/repeats.py ran the same unmodified
+test binaries alternately, switching the starting side every trial.
+In 100 attempts per side the linked build admitted incompatible shapes
+17 times at window.rs:409. The stock build refused compatible shapes
+seven times at mode_pins.rs:43. The outcomes differ in direction.
+The test rewrites app.forma repeatedly. These observations do not
+identify the cause. They do rule out treating the two builds as
+interchangeable on this workload. No retry overwrites the first run.
+
 ## Gate latency and memory
 
 The gate baseline builds 100,000 owned resource and keyed closures per

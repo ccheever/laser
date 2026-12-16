@@ -139,11 +139,17 @@ after K ran and requires the affected case to fail.
 The alternate test target and the adapter are
 scaffolding and do not contribute ported lines.
 
+Run `python3 -B oracle/repeats.py` with the lane environment and
+TMPDIR set to the check directory after both Cargo suites to compare
+the two intermittent assertions. This uses both original test binaries
+and alternates execution order. The repeats in oracle/repeats.json
+supplement the original integration result.
+
 ## Scaffolding and test scope
 
 The adapter has 497 physical source lines in 10 files, including 269
 lines of Python for scratch instrumentation. The rest of oracle has
-3,899 source lines across 59 Rust, Python, JavaScript and K files.
+3,947 source lines across 60 Rust, Python, JavaScript and K files.
 These counts exclude fixture data, output, the shell launcher and
 generated bindings. The 18 production K files in this group contain
 1,422 lines excluding vendor. No harness, adapter or vendor lines

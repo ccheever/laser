@@ -284,14 +284,17 @@ def main():
     (work/'before-join.json').write_text(json.dumps(report,indent=2)+'\n')
     finish(folder)
 
-def finish(folder):
-    import summary
-    report['sample']=summary.sample(work)
+def distinguish_archives(report):
     # Carry previous observations separately. They are not Update 7 tests.
     metadata=report['mutation_inputs'].get('samples',{})
     current=report['sample']['files']
     historical={p:current.pop(p) for p,entry in metadata.items() if entry['pin']!=report['compiler_pin']}
     if historical:report['sample']['archived_files']=historical
+
+def finish(folder):
+    import summary
+    report['sample']=summary.sample(work)
+    distinguish_archives(report)
     report['joins']=combine.check(work)
     report['integration']=summary.suite_log(work,folder)
     report['hourly']=summary.hourly(folder,work)
