@@ -41,6 +41,10 @@ fn run(arm: usize) -> (u128, u64) {
     (start.elapsed().as_nanos(), digest)
 }
 fn main() {
+    if let Some(arm) = std::env::args().nth(1) {
+        println!("{}", run(arm.parse().unwrap()).1);
+        return;
+    }
     println!("sample,first,rust_ns,k_ns,flat_ns,digest");
     for i in 0..24 {
         let mut result = [(0, 0); 3];

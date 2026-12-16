@@ -252,6 +252,7 @@
     "2": {
       "cases": {
         "queue": 24,
+        "fixture": 32,
         "snapshot": 128,
         "scopes": 25,
         "matches": 128,
@@ -260,8 +261,8 @@
         "capacity": 144
       },
       "native_arms": 3,
-      "tests": 13,
-      "wasm": 13,
+      "tests": 15,
+      "wasm": 15,
       "refused": [
         "shelf",
         "owner",

@@ -10,6 +10,7 @@ fn row(name: &str, v: Vec<u32>) {
 include!(concat!(env!("OUT_DIR"), "/queue_oracle.rs"));
 fn main() {
     queue::traces();
+    two_shelves::traces();
     for i in 0u32..128 {
         let tag = i & 1;
         let saved = (tag ^ ((i >> 1) & 1), (i >> 2) & 1, (i >> 3) & 1);
@@ -108,6 +109,36 @@ fn main() {
                     vec![stride, vertices, indices, size as u32, (size >> 32) as u32],
                 );
             }
+        }
+    }
+}
+
+mod two_shelves {
+    include!(concat!(env!("OUT_DIR"), "/fixture.rs"));
+
+    pub fn traces() {
+        for i in 0..32 {
+            let (mut renderer, sim, view, ready, visits) = rig();
+            let mut v = vec![i];
+            for step in 0..3 {
+                if step == 1 && i & 16 != 0 {
+                    renderer.forget(ViewId(0));
+                }
+                if step != 0 {
+                    for j in 0..2 {
+                        ready[j].set(i & (1 << (2 * step + j - 2)) != 0);
+                    }
+                    if i & 16 != 0 {
+                        renderer.sync(&sim, &[]);
+                    } else {
+                        renderer.sync(&sim, [&view].as_slice());
+                    }
+                }
+                let pending = renderer.pending_scopes(0);
+                assert!(pending.iter().all(|s| *s == Some(ViewId(0))));
+                v.extend([visits.get(), pending.len() as u32]);
+            }
+            super::row("fixture", v);
         }
     }
 }

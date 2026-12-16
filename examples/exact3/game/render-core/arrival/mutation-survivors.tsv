@@ -1,0 +1,7 @@
+file	line	was	became	result	reason
+arrival/waits.lsrk	22	6	5	SURVIVED	The preflight restricts insertions to nodes.len / 6. Raising the internal limit cannot increase the number of insertions.
+arrival/waits.lsrk	23	1	2	SURVIVED	AVL insert ignores the result buffer and reads neither cell.
+arrival/waits.lsrk	25	0	1	SURVIVED	Only the value argument changed. The drain reads keys exclusively. Changing the operation argument at the same line is refused.
+arrival/waits.lsrk	26	tree.code!=0	false	SURVIVED	The preflight grants one complete AVL node per input so insertion cannot exhaust space.
+arrival/waits.lsrk	26	0xffffffff	0xfffffffe	SURVIVED	The preflight grants one complete AVL node per input so insertion cannot exhaust space.
+arrival/scopes.lsrk	9	0xffffffff	0xfffffffe	SURVIVED	Both the scan and the lookup assign the cursor before the first read.

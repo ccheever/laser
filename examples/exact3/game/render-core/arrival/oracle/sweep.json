@@ -1,0 +1,8 @@
+{
+  "inputs": "74e7bd21262089db10462b1e39d67df5e500fe4cd0d56a46fc0b64f66fc340b2",
+  "table": "7223cf8d0380a4acd29a33386edfcf40c503c7c0ff975e04356496ba6dd5e876",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "command": "./check.sh sweep",
+  "seeded": 187,
+  "refused": 181
+}

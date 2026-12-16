@@ -193,3 +193,62 @@ pub fn test_rc_shelf_loans() -> bool:
 	if tree.code!=0 or tree.old!=3 or pool.used!=3 or links[1].next!=3 or pool.free!=0: return false
 	let forged=rc_arrival_snapshot(tag: 2,a: 0,b: 0,key: b"",prior: 2,x: 0,y: 0,saved: b"",at: 0,pose: false)
 	return forged.owner==0xffffffff
+
+// A vacant previous slot can carry the same number in its free link
+// as a live predecessor. Neither that nor a detached head is authority.
+pub fn test_rc_shelf_detached() -> bool:
+	facets no_gc, fuel
+	var links: FixedArray[RcShelfLink,2]=fixed_new()
+	var nodes: FixedArray[u64,6]=fixed_new()
+	var pool=RcShelfPool(used: 0,free: 0)
+	let empty=gd_tree(1)
+	let tree=rc_records_wait_for_ready(tree: empty,edit nodes: nodes.as_mut_slice(),edit pool:,edit links: links.as_mut_slice(),scope: 0,owner: 77)
+	if tree.code!=0: return false
+	let detached=rc_cancel_wait(tree: empty,edit nodes: nodes.as_mut_slice(),edit pool:,edit links: links.as_mut_slice(),scope: 0,previous: 0,id: 1)
+	if detached.code!=1: return false
+	let zero=RcWaiting(owner: 0,scope: 0,shelf: 0,ready: 0)
+	links[1]=RcShelfLink(wait: zero,next: 1,world: 1)
+	let stale=rc_cancel_wait(tree:,edit nodes: nodes.as_mut_slice(),edit pool:,edit links: links.as_mut_slice(),scope: 0,previous: 2,id: 1)
+	if stale.code!=1 or links[1].next!=1: return false
+	let past=rc_cancel_wait(tree:,edit nodes: nodes.as_mut_slice(),edit pool:,edit links: links.as_mut_slice(),scope: 0,previous: 3,id: 1)
+	return past.code==1 and links[0].wait.owner==77 and pool.free==0
+
+fn rc_case_fixture(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let mask=v.read_u32_le(0)
+	var links: FixedArray[RcShelfLink,2]=fixed_new()
+	var nodes: FixedArray[u64,6]=fixed_new()
+	var drain: FixedArray[u64,12]=fixed_new()
+	var ready: FixedArray[u32,2]=fixed_new()
+	var scopes: FixedArray[u64,2]=fixed_new()
+	var pool=RcShelfPool(used: 0,free: 0)
+	var tree=gd_tree(1)
+	for i in 0..<2:
+		tree=rc_records_wait_for_ready(tree:,edit nodes: nodes.as_mut_slice(),edit pool:,edit links: links.as_mut_slice(),scope: 1,owner: 0)
+		if tree.code!=0: return false
+	var visits: u32=0
+	for step in 0..<3:
+		if step!=0:
+			let found=rc_shelf_find(tree:,nodes: nodes.as_slice(),scope: 1,scan: false)
+			var id=as_u32(found.old&0xffffffff)
+			var prev: u32=0
+			var n: u32=0
+			while id!=0:
+				let next=links[id-1].next
+				let bit=2*step+id-3
+				var code: u32=0
+				if mask<16: code=rc_wait_action(ready: ((mask>>bit)&1)!=0,own: false,last: false,retain: false)
+				if code==2:
+					ready[n]=links[id-1].wait.owner
+					n+=1
+				if code==1: prev=id
+				else:
+					tree=rc_cancel_wait(tree:,edit nodes: nodes.as_mut_slice(),edit pool:,edit links: links.as_mut_slice(),scope: 1,previous: prev,id:)
+					if tree.code!=0: return false
+				id=next
+			visits+=rc_wait_drain(edit owners: ready.as_mut_slice().take_mut(n),edit nodes: drain.as_mut_slice())
+		let pending=rc_renderer_pending_scopes(tree:,nodes: nodes.as_slice(),links: links.as_slice(),producer: 0,edit out_scopes: scopes.as_mut_slice())
+		if visits!=v.read_u32_le(4+8*step) or pending!=as_u64(v.read_u32_le(8+8*step)): return false
+		for i in 0..<as_u32(pending):
+			if scopes[i]!=1: return false
+	return true

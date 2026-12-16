@@ -8,9 +8,12 @@ times after three warmups and check every emitted owner via the digest.
 
 ## Interface and ownership
 
-The table includes the planned queue replacement. See coverage.csv for
-the implemented subset. Each Shelves instance holds one K index and one
-K free list. Exclusive loans end before running external code.
+Each Shelves instance holds one K scope index and one K free list.
+The adapter supplies backing and walks K-selected links to call external
+code. It drops each cancelled reference before polling another wait.
+The K loan ends before every callback. A separate waiting list receives
+registrations made by the callback. Retained waits merge into that
+list in scope and insertion order, preserving the new callback on ties.
 
 | Rust in arrival.rs | K counterpart | Owner and publication |
 |---|---|---|
@@ -29,6 +32,32 @@ K free list. Exclusive loans end before running external code.
 | RetainedDraw, Renderer::pending_buffers | RcRetainedDraw, store and pose loans | Caller owns cloned Owner, Record, pose pair and payload snapshot. |
 | Renderer::seed_wait_snapshot | rc_arrival_snapshot | Debug-only ordered lookup requests a pose or draw write through the store. |
 
-The adapter and differential harness under oracle/ are scaffolding.
-The shared plan counts the final empty line in inventory.csv, giving
-2,509 ledger lines for the brief's 2,502 physical lines.
+## Evidence and boundaries
+
+The standalone script uses the lead's production join in GROUPS.tsv
+order and a disposable overlay. It compares both default suites with
+stock and runs the two ignored arrival laws separately. The check
+records the missing-Bun registration failure only if both runs fail
+with that exact diagnostic and Bun is absent. See NOTES.md about
+the inventory mismatch. The ledger uses the brief's physical counts.
+
+Use `./check.sh smoke` for the pinned differential, `./check.sh sweep`
+to regenerate the mutation receipt, and `./check.sh` for the complete
+comparison. The lead invokes the group with RC_JOIN_CHECK=1 and
+supplies its own combined integration. The shelf index is private to
+its owner. Its exported operations expect the matching header, pool
+and complete backing from that session. Nodes cost six u64 words per
+scope. There is no raw pointer or type ID in the K data.
+
+The row remains partial. Rust owns arbitrary captured closures,
+Rc identity and drop, typed Record and Owner loans, dispatch across
+producer calls, snapshot cloning, mirror backing and the panic
+boundary. The registration and lease operations use the shared
+provider adapters. The snapshot selector is used in debug builds.
+
+Scaffolding counts exclude generated bindings and vectors. The
+adapter has 293 Rust lines in oracle/adapter and 56 Python lines
+in prepare.py. The reference, queue oracle and benchmark have 286
+Rust lines. The K replay has 254 lines. The remaining local Python
+drivers have 339 lines and check.sh has 28. No scaffolding counts
+as ported source.

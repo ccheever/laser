@@ -1,4 +1,6 @@
 """Keep the Rust wait decisions, set and update order, replacing the callback sink."""
+from pathlib import Path
+
 def prepare(work,src):
     s=(src/'arrival.rs').read_text()
     def cut(a,b):
@@ -47,5 +49,8 @@ mod queue {
     use std::{rc::Rc,any::Any};
     use crate::poses::{Scope,ScopeKey};
     use exact_game_core::data::KeyMap;
-    '''+declarations+'impl Shelves {\n'+methods+'}\n'+(__import__('pathlib').Path(__file__).parent/'queue.rs').read_text()+'}\n'
+    '''+declarations+'impl Shelves {\n'+methods+'}\n'+(Path(__file__).parent/'queue.rs').read_text()+'}\n'
     (work/'queue_oracle.rs').write_text(module)
+
+    fixture=(src.parent/'tests/shelf_waits.rs').read_text()
+    (work/'fixture.rs').write_text(fixture.replace('//!','//',1))
