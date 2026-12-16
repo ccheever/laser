@@ -40,7 +40,7 @@ The host copies payload bytes into the requested Rust representation.
 Those device lifetimes have no driver evidence here. The mix of ordered and scattered lookups in a real
 queue remains unmeasured. Dense table measurements are in research.md.
 
-At 2eb275736a the parent `./check.sh build` stops before compilation.
+At 2eb275736a and 600692d865 the parent `./check.sh build` stops before compilation.
 
     workers/join.txt omits ['workers/owner/compiler.lsrk', 'workers/owner/compiler_owner.lsrk', 'workers/owner/handoff.lsrk', 'workers/owner/warm_queue.lsrk']
 

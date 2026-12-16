@@ -85,7 +85,36 @@ fn pass_lifecycle(){
             cx.raw.fail.set(failed);
             let edge=[2,sub.pool.id(),sub.pool.capacity() as u64,0,q[1],q[2],0,0];
             cx.raw.calls.borrow_mut().clear();
+            // Capture the held query lease before the pinned finish consumes
+            // it. Compare the granted count to the actual query read below.
+            let (serial,cmd,pool)=(0x1_0000_0001,0x2_0000_0002,0x3_0000_0003);
+            let dedicated=(n%2) as u64;
+            let mut bind=[0u64;34];
+            bind[..8].copy_from_slice(&[serial,0,pool,dedicated,1,0,3,n as u64]);
+            bind[12..20].copy_from_slice(&[3+n as u64,cmd,n as u64,sub.pool.id(),sub.pool.capacity() as u64,
+                sub.passes.len() as u64,sub.overflow.len() as u64,(sub.passes.len()+sub.overflow.len()) as u64]);
+            let mut busy=bind;
+            busy[20..].copy_from_slice(&[1,serial,0,pool,dedicated,1,3,n as u64,cmd,bind[15],bind[16],bind[17],bind[18],0]);
+            let mut ready=compare!(gv_timestamp_bind,bind,busy,0).1;
+            compare!(gv_timestamp_claim,ready,ready,4);
+            ready[5]=1;
+            ready[8..12].copy_from_slice(&[serial,cmd,pool,dedicated]);
+            for i in [0,1,2,3,4,6,7,13,15,16,17,18,19]{
+                let mut stale=ready;
+                stale[i]^=if i==3 || i==4 {1}else{1<<32};
+                compare!(gv_timestamp_claim,stale,stale,4);
+            }
+            let mut refused=bind;refused[4]=0;
+            let mut retained=busy;retained[4]=0;retained[25]=0;
+            let mut lost=compare!(gv_timestamp_bind,refused,retained,0).1;
+            lost[4]=1;lost[5]=1;
+            compare!(gv_timestamp_claim,lost,lost,4);
             let replies=t.finish(&cx,sub);
+            let mut grant=ready;
+            grant[20]=0;
+            grant[33]=cx.raw.calls.borrow()[0][2];
+            let used=compare!(gv_timestamp_claim,ready,grant,0).1;
+            compare!(gv_timestamp_claim,used,used,4);
             let mut answer=edge;answer[7]=cx.raw.calls.borrow()[0][2];
             compare!(gv_timestamp_edge,edge,answer,0);
             let mut after=f;free(&t,&mut after);

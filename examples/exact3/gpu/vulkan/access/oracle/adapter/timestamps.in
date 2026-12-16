@@ -6,8 +6,20 @@ pub(super) const MAX_TIMESTAMP_PASSES: usize = 2048;
 pub(super) struct Submission {
     pool: Pool,
     words: Vec<u64>,
+    ticket: Ticket,
 }
 impl Submission {
+    fn query(&self) -> [u64; 5] {
+        [self.pool.id(), self.pool.capacity() as u64, self.words[1], self.words[2],
+         self.words[7..].len() as u64]
+    }
+    pub(super) fn bind_flight(mut self, header: &[u64]) -> Self {
+        self.ticket.bind(header, self.query());
+        self
+    }
+    pub(super) fn complete_flight(&mut self, header: &[u64]) -> bool {
+        self.ticket.claim(header, self.query())
+    }
     pub(super) fn begin_pass(&mut self, enc: &ffi::Encoder, pass: u32) -> Option<u32> {
         let q = &mut self.words;
         q.push(0);
@@ -76,11 +88,11 @@ impl Timestamps {
         let mut words = Vec::with_capacity(7 + q[10] as usize);
         words.resize(7, 0);
         words[0] = q[11];
-        Ok(Submission { pool, words })
+        Ok(Submission { pool, words, ticket: Ticket([0; 34]) })
     }
     pub(super) fn finish(&mut self, cx: &ffi::Context, sub: Submission) -> Vec<ReplyBody> {
         let w = &sub.words;
-        let data = cx.read_timestamps(&sub.pool, sub.edge(2, 0)[7] as u32).ok();
+        let data = cx.read_timestamps(&sub.pool, sub.ticket.count()).ok();
         let mut q = self.free.to_vec();
         q.extend([
             sub.pool.id(),

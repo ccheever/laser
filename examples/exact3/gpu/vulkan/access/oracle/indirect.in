@@ -85,9 +85,15 @@ macro_rules! access_finish { ($b:ident,$t:ident) => {{
     let mut flight = $t.bind_flight(10,held,true);
     assert_eq!(flight.reads.len(),1);
     let mut rejected = Transfers::default().bind_flight(10,held,false);
+    let mut timer=crate::timed::bind(flight.flight_header());
+    let mut lost=crate::timed::bind(rejected.flight_header());
     assert!(!rejected.complete_flight(10,held));
+    lost.refused(rejected.flight_header());
     assert!(!flight.complete_flight(9,held));
+    timer.refused(flight.flight_header());
     assert!(flight.complete_flight(10,held));
+    lost.refused(flight.flight_header());
+    timer.finish(flight.flight_header());
     assert!(!flight.complete_flight(10,held));
     $b.finish(flight)
 }}; }

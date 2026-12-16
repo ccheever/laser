@@ -4,10 +4,10 @@
   "host": "Linux x86_64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "lean": {
-    "approved": 681,
-    "total": 1270,
-    "residual": 589,
-    "sha256": "52fd0fa77358e8f3237b375538298cdab6e3aa76d1eaf93f3b65a86c94943b3f"
+    "approved": 758,
+    "total": 1351,
+    "residual": 593,
+    "sha256": "610dfd6b7ff141bffc271ac00f915ffa3f90834bf981de65ee6b1f608dcd57dc"
   },
   "native": {
     "cases": [
@@ -97,9 +97,11 @@
       "gv_timestamp_edge",
       "gv_access_legacy",
       "gv_transfer_bind",
-      "gv_transfer_publish"
+      "gv_transfer_publish",
+      "gv_timestamp_bind",
+      "gv_timestamp_claim"
     ],
-    "sha256": "44957928da66063084d34e83aad6dca31590626aa6ca1a999a1b0dbcea5b48b5",
+    "sha256": "04eed3743adc86d4acaec41b875213f40b2a57012c232c0747b92c32f9f62ca9",
     "replacements_refused": [
       "gv_access_scope",
       "gv_access_table",
@@ -134,7 +136,9 @@
       "gv_timestamp_edge",
       "gv_access_legacy",
       "gv_transfer_bind",
-      "gv_transfer_publish"
+      "gv_transfer_publish",
+      "gv_timestamp_bind",
+      "gv_timestamp_claim"
     ],
     "rust_refused": [
       "gv_access_scope",
@@ -170,12 +174,14 @@
       "gv_timestamp_edge",
       "gv_access_legacy",
       "gv_transfer_bind",
-      "gv_transfer_publish"
+      "gv_transfer_publish",
+      "gv_timestamp_bind",
+      "gv_timestamp_claim"
     ]
   },
   "replay": {
-    "vectors": 1458,
-    "tests": 171,
+    "vectors": 1610,
+    "tests": 188,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -183,8 +189,8 @@
     ]
   },
   "wasm": {
-    "passed": 171,
-    "lean": "1763/2435"
+    "passed": 188,
+    "lean": "1946/2633"
   },
   "leases": {
     "passed": 6,
@@ -198,7 +204,7 @@
       "repro/trace.lsrk"
     ],
     "wasm": 6,
-    "lean": "742/1339",
+    "lean": "819/1420",
     "dependencies": {
       "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
       "flight.lsrk": "d2e7cde9492882689c3f9e25aacf6932ab0225486949e4adce37c5e6fe0cf4e5",
@@ -235,6 +241,8 @@
       "gv_transfer_push",
       "gv_transfer_bind",
       "gv_transfer_publish",
+      "gv_timestamp_bind",
+      "gv_timestamp_claim",
       "gv_transfer_replies",
       "gv_access_window"
     ],
@@ -628,6 +636,28 @@
           }
         ],
         "stamp": "48d33a4ed019153925c518f44fe09ef75b96bdbc1f485c8bdbd7b365037372f2"
+      },
+      "timed.lsrk": {
+        "inputs": "8b28119bc42ac706678be8aa47f166511ed4cd5fc76b113af641fb395e9132c6",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "commands": [
+          {
+            "command": "cc -std=c11 -I $S/owner_timed/abi -c $S/owner_timed/sweep.c -o $S/owner_timed/sweep.o",
+            "exit": 0
+          },
+          {
+            "command": "cc -std=c11 -I $S/owner_timed/abi -c $S/owner_timed/fast.c -o $S/owner_timed/fast.o",
+            "exit": 0
+          },
+          {
+            "command": "kmutate $S/owner_timed/timed.lsrk --root $S/owner_timed --jobs 2 --max 40 --timeout 120 --fast if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; { cat prefix; sed '/^from /d' timed.lsrk; cat suffix guards; } > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc fast.o libmut.a -lm -o compare && ./compare --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; { cat prefix; sed '/^from /d' timed.lsrk; cat suffix guards; } > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc sweep.o libmut.a -lm -o compare && ./compare --out $S/timed.tsv",
+            "exit": 0
+          }
+        ],
+        "total": 40,
+        "refused": 40,
+        "survivors": [],
+        "stamp": "c967a7d45910e400203341ce4959a0c049d40365e03e973737e14a6c1d1ac7d7"
       }
     }
   },
@@ -817,6 +847,14 @@
       "exit": 101
     },
     {
+      "command": "GV_BYPASS=gv_timestamp_bind $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_timestamp_claim $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
       "command": "GV_REPLACE=gv_access_scope $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
       "exit": 101
     },
@@ -950,6 +988,14 @@
     },
     {
       "command": "GV_REPLACE=gv_transfer_publish $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_timestamp_bind $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_REPLACE=gv_timestamp_claim $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
       "exit": 101
     },
     {
@@ -1093,6 +1139,14 @@
       "exit": 101
     },
     {
+      "command": "GV_MARK=1 GV_RUST=gv_timestamp_bind $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_MARK=1 GV_RUST=gv_timestamp_claim $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/166a99722a83b778/out/gv_access-166a99722a83b778 --test-threads=1",
+      "exit": 101
+    },
+    {
       "command": "$LASER test $S/replay.lsrk --json",
       "exit": 0
     },
@@ -1145,6 +1199,14 @@
       "exit": 101
     },
     {
+      "command": "GV_SAMPLES=1024 GV_PERIODS=1000000 GV_BYPASS=gv_timestamp_bind $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/462b5090f730a02e/out/access_support-462b5090f730a02e --exact indirect_windows",
+      "exit": 101
+    },
+    {
+      "command": "GV_SAMPLES=1024 GV_PERIODS=1000000 GV_BYPASS=gv_timestamp_claim $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/462b5090f730a02e/out/access_support-462b5090f730a02e --exact indirect_windows",
+      "exit": 101
+    },
+    {
       "command": "GV_SAMPLES=1024 GV_PERIODS=1000000 GV_BYPASS=gv_transfer_replies $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/462b5090f730a02e/out/access_support-462b5090f730a02e --exact indirect_windows",
       "exit": 101
     },
@@ -1162,10 +1224,10 @@
     }
   ],
   "controls": {
-    "exports": 34,
-    "skipped": 34,
-    "replaced": 34,
-    "rust_answers": 34,
+    "exports": 36,
+    "skipped": 36,
+    "replaced": 36,
+    "rust_answers": 36,
     "adapter_entries": [
       "gv_access_dispatch",
       "gv_access_effect",
@@ -1178,6 +1240,8 @@
       "gv_access_table",
       "gv_access_ticks",
       "gv_access_window",
+      "gv_timestamp_bind",
+      "gv_timestamp_claim",
       "gv_timestamp_clear",
       "gv_timestamp_edge",
       "gv_timestamp_finish",
@@ -1209,7 +1273,8 @@
     "owner/staging.lsrk": "fed81cf85967ce5607c3160a61c0c85816387fe9bd9124286b9e26d61000885e",
     "owner/pools.lsrk": "19ba4f973963166d09d1a9320902d296b165139331341997e1832e3195d8d0a9",
     "owner/barriers.lsrk": "1a1871895146ab4fb2f8366da5d93b2c27f9f53e7a5df162532bf318f31d7470",
-    "owner/loans.lsrk": "b7a3773711493ed0a44021df26a7ebb3c677dc78654844c73e8789c04233bbd1"
+    "owner/loans.lsrk": "b7a3773711493ed0a44021df26a7ebb3c677dc78654844c73e8789c04233bbd1",
+    "owner/timed.lsrk": "6c5d892431eb926ae8d579aa62cd8367ae1c0a6ded2daed825b2c3dedbbbe6e4"
   },
   "integration": {
     "traces": {
@@ -1309,6 +1374,8 @@
         "gv_staging_belt_store",
         "gv_submit_error",
         "gv_timestamp_begin",
+        "gv_timestamp_bind",
+        "gv_timestamp_claim",
         "gv_timestamp_clear",
         "gv_timestamp_edge",
         "gv_timestamp_finish",
@@ -1425,6 +1492,8 @@
           "gv_staging_belt_store",
           "gv_submit_error",
           "gv_timestamp_begin",
+          "gv_timestamp_bind",
+          "gv_timestamp_claim",
           "gv_timestamp_clear",
           "gv_timestamp_edge",
           "gv_timestamp_finish",
@@ -1518,6 +1587,8 @@
           "gv_staging_belt_store",
           "gv_submit_error",
           "gv_timestamp_begin",
+          "gv_timestamp_bind",
+          "gv_timestamp_claim",
           "gv_timestamp_clear",
           "gv_timestamp_edge",
           "gv_timestamp_finish",

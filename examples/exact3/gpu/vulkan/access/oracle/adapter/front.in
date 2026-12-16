@@ -11,5 +11,10 @@
         if !front.transfers.complete_flight(q[2],front._encoder.access_identity()) {
             return Err(vk::Result::ERROR_DEVICE_LOST);
         }
+        if let Some(sub)=&mut front.timestamps {
+            if !sub.complete_flight(front.transfers.flight_header()) {
+                return Err(vk::Result::ERROR_DEVICE_LOST);
+            }
+        }
         let f=self.flight.pop_front().unwrap();
         self.completed=q[2];

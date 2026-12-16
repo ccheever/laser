@@ -16,9 +16,17 @@ table. Keep the table through the copy of the last reply. A failed
 queue submit with possible device loss binds an unaccepted loan.
 Completion refuses it and leaves the native owners for teardown.
 
+No additional flight_loans fields are needed for timestamps. Please
+pass the transfer header to the timestamp owner at submission and
+after gv_transfer_publish, before popping the front. The latter is the
+only call site for gv_loan_retire. The retired header is the receipt.
+The query owner retains the original identity and accepted bit. A
+failed claim takes the device loss path with the front still owned,
+without issuing a query read or publishing a transfer reply.
+
 The access production manifests follow PLAN.md again. Read join.txt
 then owner/order.txt relative to their containing directories. At
-2eb275736a the parent build expects the four private workers files in
+2eb275736a and 600692d865 the parent build expects the four private workers files in
 workers/ although they are under workers/owner/. After resolving those
 paths it encounters windows/live.lsrk importing surface_entry.lsrk
 where shared/surface.lsrk provides those declarations. No other group

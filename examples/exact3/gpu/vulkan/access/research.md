@@ -586,3 +586,41 @@ The latest ten alternating 500,000-pair conversion samples took
 4664883232730283245. Peak RSS was 2,184 kB idle, 2,244 kB for Rust
 and 2,264 kB for K. The 24,576-row ordered revisit took 1,451,810 ns.
 These samples do not measure native GPU completion.
+
+## Timestamp retirement on the same flight
+
+The transfer and timestamp payloads share one completion. Calling
+gv_loan_retire twice would make the second claimant lose every valid
+receipt. The transfer owner performs the one retirement. The query
+owner receives the same header before submission ownership moves and
+again after retirement. Its retained busy state covers the original
+serial, encoder, command buffer and pool, dedicated bit, acceptance,
+readback range and query lease. An unaccepted flight cannot be made
+eligible by changing the completion copy. Failure keeps both payloads
+on the queue. The host can pop the front only after both checks pass.
+
+The paired query count comes from the successful K claim. The Rust
+comparison gets its reference count from the read recorded during the
+pinned Timestamps::finish, including a failed query read. Each run
+also compares the actual reply order with overflow and the free pool
+state. The tests exercise zero measured passes, 2,048 measured passes,
+the maximum u32 slot fields, oversized fields, wrong pool and command
+identities, unretired loans, uncertain submission and duplicate claims.
+The fixture test drives the same ticket adapter over real transfer
+headers and injects both timestamp bypasses.
+
+The first sweep allowed a change from > to >= at the u32 limit in
+owner/timed.lsrk. Testing both slot fields at exactly 4,294,967,295
+closed that gap. The second sweep refused all 40 changes. Fixed vectors
+caught 27 and the full comparison caught the other 13. Neither sweep
+reran unchanged files. The check compares all 36 exported statuses,
+edits and answer provenance. The two new operations consume typed
+numeric fields, with no text or byte grammar. The generated float
+campaign still checks one million period and counter inputs per path.
+
+The second joined trial used the same two path aliases at 600692d865.
+All 106 sources from 15 manifests built with 32 shared modules on
+native64 and wasm32. Lean approved 5,122 of 7,888 sites. All 27 native
+cases passed and reproduced 1,610 captured rows byte for byte. All 188
+wasm32 tests passed. The unmodified parent check still stops at the
+workers inventory.

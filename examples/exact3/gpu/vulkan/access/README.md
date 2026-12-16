@@ -20,7 +20,7 @@ recording, and only queue acceptance publishes changes or quota.
 | reserve, prepare, read_chunks, buffer, write | gv_access_reserve, gv_transfer_reserve, gv_transfer_prepare, gv_transfer_reads, gv_access_window | K selects and prepares chunks. Host lends mapped bytes |
 | ffi/buffer Buffer, size, raw, read, write | gv_access_window plus native buffer | K checks mapping, window and trace charge. The host lends the native byte range and retains its allocation |
 | timestamps MAX_TIMESTAMP_PASSES, Timestamps, begin, finish, clear | gv_timestamp_begin, gv_timestamp_loan, gv_timestamp_finish, gv_timestamp_clear | Queue keeps up to three free pools. Each loan stays with one submission |
-| Submission, begin_pass, end_pass, convert_ticks | gv_timestamp_pass, gv_timestamp_edge, gv_access_ticks | Submission owns ordered pass and overflow lists |
+| Submission, begin_pass, end_pass, convert_ticks | gv_timestamp_pass, gv_timestamp_edge, gv_timestamp_bind, gv_timestamp_claim, gv_access_ticks | Submission owns ordered pass and overflow lists |
 | ffi/timestamps QueryPool, capacity, Context::query_pool, read_timestamps, Encoder::reset_query_pool, write_timestamp, Drop | gv_timestamp_query, gv_access_effect | K supplies query parameters. Host dispatches Vulkan and holds the device reference |
 | Context::buffer allocation result, refusal and release | gv_transfer_reserve, gv_transfer_error, gv_access_effect | K selects size and checks the completion. The native allocator belongs to the objects group |
 | Queue completion and loss inputs to transfer and timestamps | gv_access_retire, gv_access_observe, GvFlightLoan, GvReadbackSlot | K determines the releasable prefix, loss transition and idle retention. Queue supplies completion events and native objects |
@@ -78,13 +78,13 @@ reduced run. The group check also runs the small K inputs in repro/
 with the shared-record tests.
 
 The targeted check uses four exports and 494 vectors. The expanded
-linked comparison includes those cases. Its 1,458 rows cover 34
+linked comparison includes those cases. Its 1,610 rows cover 36
 exports, including the private overlay, staging and query operations.
 The group library imports the published modules. Separate lease tests also check them together.
 All test and adapter sources are scaffolding. Excluding generated output
-and the lead's shared runner, the harness has 1,409 Rust lines including the
-benchmark, 655 Python lines, and 717 K guard and import test lines. The
-adapter has 1,089 Rust lines and 160 Python lines including qualification.
+and the lead's shared runner, the harness has 1,464 Rust lines including the
+benchmark, 659 Python lines, and 784 K guard and import test lines. The
+adapter has 1,128 Rust lines and 162 Python lines including qualification.
 
 ## Calling convention
 
@@ -145,3 +145,13 @@ any output. Status 3 means insufficient storage. Status 4 rejects the
 loan or event and leaves all slots and owners intact. The queue can pop
 a flight only after successful validation. Native teardown remains with
 the commands owner.
+
+A timestamp submission lends the same 15-word header to gv_timestamp_bind
+and gv_timestamp_claim. Words 15 through 19 give the query pool handle,
+query capacity, measured count, overflow count and length of the pass
+ID list. K stores the matching flight and busy lease in words 20 through
+32. The claim checks the retired header against that binding and returns
+the native query count in word 33. It consumes the busy state once.
+An unaccepted flight or a mismatch cannot authorize a query read or
+return the pool to the free list. The host checks both results before
+popping the front or materializing either kind of reply.

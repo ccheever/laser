@@ -250,6 +250,9 @@ impl Transfers {
         q[8..12].copy_from_slice(&[serial, cmd, pool, dedicated]);
         laser::gv_transfer_publish(q).unwrap() == 0
     }
+    pub(super) fn flight_header(&self) -> &[u64] {
+        &self.reads.0[..15]
+    }
     pub(super) fn access_chunks(&self) -> u64 {
         (self.chunks.len() / 5) as u64
     }

@@ -254,3 +254,70 @@ pub fn test_gv_transfer_no_slots() -> bool:
 		q[i]=old
 		q[8]=1
 	return gv_transfer_publish(edit q:q.as_mut_slice())==0 and q[5]==1
+pub fn test_gv_timestamp_flight_limits() -> bool:
+	facets fuel
+	var short:FixedArray[u64,33]=fixed_new()
+	if gv_timestamp_bind(edit q:short.as_mut_slice())!=3: return false
+	if gv_timestamp_claim(edit q:short.as_mut_slice())!=3: return false
+	var q:FixedArray[u64,34]=fixed_new()
+	if gv_timestamp_bind(edit q:q.as_mut_slice())!=4: return false
+	q[0]=1
+	q[4]=1
+	q[16]=4096
+	q[17]=2048
+	q[18]=4294967295
+	q[19]=4294969343
+	for i in 1..<21:
+		if i==2 or i==15 or (i>7 and i<15): continue
+		let old=q[i]
+		q[i]=old+1
+		if i==3 or i==6 or i==7: q[i]=4294967296
+		if i==17 or i==18: q[19]=q[19]+1
+		if gv_timestamp_bind(edit q:q.as_mut_slice())!=4 or (q[20]!=0 and i!=20): return false
+		q[i]=old
+		q[19]=4294969343
+	if gv_timestamp_bind(edit q:q.as_mut_slice())!=0: return false
+	if gv_timestamp_bind(edit q:q.as_mut_slice())!=4: return false
+	if gv_timestamp_claim(edit q:q.as_mut_slice())!=4: return false
+	q[5]=1
+	for i in 0..<33:
+		if (i>=8 and i<=12) or i==14: continue
+		let old=q[i]
+		q[i]=old+1
+		if gv_timestamp_claim(edit q:q.as_mut_slice())!=4 or q[33]!=0: return false
+		q[i]=old
+	for i in 17..<19:
+		q[i]=q[i]+1
+		q[i+14]=q[i]
+		q[19]=q[19]+1
+		if gv_timestamp_claim(edit q:q.as_mut_slice())!=4: return false
+		q[i]=q[i]-1
+		q[i+14]=q[i]
+		q[19]=q[19]-1
+	if gv_timestamp_claim(edit q:q.as_mut_slice())!=0 or q[33]!=4096 or q[20]!=0: return false
+	return gv_timestamp_claim(edit q:q.as_mut_slice())==4
+pub fn test_gv_timestamp_empty_flight() -> bool:
+	var q:FixedArray[u64,34]=fixed_new()
+	q[0]=1
+	q[3]=1
+	q[4]=1
+	q[16]=64
+	q[33]=13
+	if gv_timestamp_bind(edit q:q.as_mut_slice())!=0 or q[33]!=0: return false
+	q[5]=1
+	return gv_timestamp_claim(edit q:q.as_mut_slice())==0 and q[33]==0
+pub fn test_gv_timestamp_slot_width() -> bool:
+	facets fuel
+	for i in 6..<8:
+		var q:FixedArray[u64,34]=fixed_new()
+		q[0]=1
+		q[4]=1
+		q[i]=4294967295
+		q[12]=4294967295
+		q[14]=q[7]
+		q[16]=64
+		if gv_timestamp_bind(edit q:q.as_mut_slice())!=0: return false
+		if q[i+20]!=4294967295: return false
+		q[5]=1
+		if gv_timestamp_claim(edit q:q.as_mut_slice())!=0: return false
+	return true

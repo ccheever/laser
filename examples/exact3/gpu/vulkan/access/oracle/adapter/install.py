@@ -53,7 +53,7 @@ fn main(){
     path.write_text(t[:t.index("const CHUNK")]+t[t.index("#[derive(Clone, Copy, PartialEq, Eq)]"):t.index("impl Belt {")]+adapter("transfer"))
     path=src/"timestamps.rs"
     t=path.read_text()
-    path.write_text(adapter("timestamps")+t[t.index("#[cfg(test)]"):])
+    path.write_text(adapter("timestamps")+adapter("ticket")+t[t.index("#[cfg(test)]"):])
     (src/"ffi/legacy_barriers.rs").write_text(adapter("legacy"))
     (src/"ffi/buffer.rs").write_text(adapter("buffer"))
     (src/"ffi/timestamps.rs").write_text(adapter("query"))
@@ -92,7 +92,9 @@ fn main(){
         indent=" "*(8 if accepted else 16)
         start=indent+"self.flight.push_back(Flight {"
         pos=s.index(start, s.index("self.belt.accepted(&transfers);") if accepted else 0)
-        s=s[:pos]+indent+"let transfers=transfers.bind_flight(serial,encoder.access_identity(),"+str(accepted).lower()+");\n"+s[pos:]
+        bind=indent+"let transfers=transfers.bind_flight(serial,encoder.access_identity(),"+str(accepted).lower()+");\n"
+        bind+=indent+"let ts_sub=ts_sub.map(|s|s.bind_flight(transfers.flight_header()));\n"
+        s=s[:pos]+bind+s[pos:]
     path.write_text(s)
     return work
 

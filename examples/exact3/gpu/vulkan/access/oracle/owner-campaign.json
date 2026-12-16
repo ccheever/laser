@@ -233,5 +233,27 @@
       }
     ],
     "stamp": "48d33a4ed019153925c518f44fe09ef75b96bdbc1f485c8bdbd7b365037372f2"
+  },
+  "timed.lsrk": {
+    "inputs": "8b28119bc42ac706678be8aa47f166511ed4cd5fc76b113af641fb395e9132c6",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "commands": [
+      {
+        "command": "cc -std=c11 -I $S/owner_timed/abi -c $S/owner_timed/sweep.c -o $S/owner_timed/sweep.o",
+        "exit": 0
+      },
+      {
+        "command": "cc -std=c11 -I $S/owner_timed/abi -c $S/owner_timed/fast.c -o $S/owner_timed/fast.o",
+        "exit": 0
+      },
+      {
+        "command": "kmutate $S/owner_timed/timed.lsrk --root $S/owner_timed --jobs 2 --max 40 --timeout 120 --fast if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; { cat prefix; sed '/^from /d' timed.lsrk; cat suffix guards; } > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc fast.o libmut.a -lm -o compare && ./compare --run if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; { cat prefix; sed '/^from /d' timed.lsrk; cat suffix guards; } > mutated.lsrk && \"$LASER\" build mutated.lsrk --release --lean --static-lib libmut.a && cc sweep.o libmut.a -lm -o compare && ./compare --out $S/timed.tsv",
+        "exit": 0
+      }
+    ],
+    "total": 40,
+    "refused": 40,
+    "survivors": [],
+    "stamp": "c967a7d45910e400203341ce4959a0c049d40365e03e973737e14a6c1d1ac7d7"
   }
 }

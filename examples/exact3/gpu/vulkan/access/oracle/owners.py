@@ -63,7 +63,7 @@ def trials(S,run,commands,program,force=False):
         if name=="dispatch.lsrk":
             prefix=dispatch_prefix(Path("hazards.lsrk").read_text())
             suffix=""
-        if name in ("retire.lsrk","pools.lsrk","loans.lsrk"):
+        if name in ("retire.lsrk","pools.lsrk","loans.lsrk","timed.lsrk"):
             prefix="\n".join(l for l in body.splitlines() if l.startswith("from "))+"\n"
             suffix=""
         if name=="barriers.lsrk":

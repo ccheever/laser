@@ -18,7 +18,9 @@ now binds full readback IDs and actual command pool identities to a
 GvFlightLoan in K. The shared resolver checks the slot interval and
 serial before the adapter can publish replies. The shared retirement
 function checks one front against the retained encoder and pool.
-No row changed rung.
+Timestamp K binds the query lease at submission and consumes that same
+retirement once. A failed claim keeps the flight for teardown. No row
+changed rung.
 
 ## Earlier audit qualification
 
@@ -39,7 +41,7 @@ See AUDIT-RESPONSE.md for the inputs, controls and host limits.
 | src/ffi/legacy_barriers.rs | Already complete, updated | K binds batches to the encoder, determines local slots, and returns dispatch boundaries |
 
 All nine published sibling modules are imported in the production
-access library. The six kernels and seven owner files use
+access library. The six kernels and eight owner files use
 join.txt followed by owner/order.txt. The native object container, actual device
 calls and result representation remain with the host.
 
@@ -50,11 +52,11 @@ Its exit status covers the differential checks. See `integration.passed`
 in evidence.json for the strict result. `./check.sh integrated` runs the
 Cargo qualification alone and fails on a failed target.
 
-- Lean approved 681 of 1,270 sites with 589 residual in the group library.
+- Lean approved 758 of 1,351 sites with 593 residual in the group library.
 - Of 27 passing comparison cases, 26 reached K and one was a Rust control.
-  All 34 skipped calls, 34 changed statuses and 34 Rust answer
-  substitutions produced differential failures. The 1,458 rows replayed
-  alongside guards in 171 tests. Four shared-record tests and two
+  All 36 skipped calls, 36 changed statuses and 36 Rust answer
+  substitutions produced differential failures. The 1,610 rows replayed
+  alongside guards in 188 tests. Four shared-record tests and two
   device request cases passed. Both suites ran on native O3, ASan/UBSan,
   Pilot and wasm32.
 - The trace comparison matched 7,168 inputs and 29,267 batches across
@@ -64,13 +66,14 @@ Cargo qualification alone and fails on a failed target.
   526,600 known bytes. Twenty counter cases passed with overflow checks
   on and debug assertions off, and again with the two settings reversed.
 - The transfer loan sweep refused 39 of 40 changes. The remaining
-  boundary check is repeated by gv_loan_slot. With twelve unchanged
-  campaigns, 505 of 520 changes were refused and 15 equivalent changes
+  boundary check is repeated by gv_loan_slot. The timestamp loan sweep
+  refused all 40. With twelve unchanged campaigns, 545 of 560 changes
+  were refused and 15 equivalent changes
   are explained in mutation-survivors.tsv.
 - The unmodified parent inventory stops at the workers paths.
   With two in-memory path fixes (BLOCKERS.md) the joint library
-  compiled for native64 and wasm32. All 27 expanded cases, 1,458
-  captured rows and 171 wasm32 tests passed against the joined sources.
+  compiled for native64 and wasm32. All 27 expanded cases, 1,610
+  captured rows and 188 wasm32 tests passed against the joined sources.
 - Stock and adapted Vulkan suites each passed 166, failed one and
   ignored 11. All six original access tests passed through the adapter.
   The adapted surface-tests library passed 118 and ignored 153.
@@ -94,7 +97,7 @@ credit. BLOCKERS.md retains the diagnostics.
 This Linux host cannot confirm native macOS behavior. The shipping
 library excludes macOS. The differential check there still exercises
 the portable fixtures and records the skipped integration commands.
-A real queue must supply the actual generation, encoder pool identity
-and lifetime across uncertain submission. Full-snapshot transport,
+The group overlay obtains the native pool identity from the encoder.
+The shared queue must retain that binding across uncertain submission. Full-snapshot transport,
 arena reconstruction and scattered table lookups remain costs to
 measure under real workloads.
