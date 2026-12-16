@@ -1,14 +1,16 @@
 from "types.lsrk" import CeSpan, CeSsrCollection, CeSsrCollectionRow, CeDevStyleSnapshot
 from "../shared/frames.lsrk" import CeDevFrame, CeFrameBinding, ce_frame_push, ce_frame_get, ce_frame_put, ce_frame_lookup, ce_frame_export
 from "../shared/views.lsrk" import CeMountedView, CeViewToken, CeCollectionLink, CeActiveRegion, ce_view_new, ce_view_tuple, ce_view_get, ce_token_find, ce_token_put, ce_collection_begin, ce_collection_add, ce_collection_next, ce_region_insert, ce_region_lower, ce_snapshot_note
-from "../shared/projection_store.lsrk" import CeDevBuilder, CeSnapshotOwner, CeSnapshotPair, ce_builder_new, ce_snapshot_pair, ce_snapshot_view, ce_snapshot_node, ce_builder_publish
+from "../shared/projection_store.lsrk" import CeDevBuilder, CeSnapshotOwner, CeSnapshotPair, ce_builder_new, ce_snapshot_pair, ce_snapshot_view, ce_snapshot_node, ce_builder_publish, CeDevSlotLink, ce_builder_op, ce_slot_enter, ce_slot_find, ce_slot_caller
 from "snapshot.lsrk" import ce_snapshot_scope_read, ce_dev_style_snapshot_view_site_path
 
 // One session slot per candidate. Each single-instance table or external
 // loan has handle 1 in its own namespace. Zero denotes absence.
-owner CeProjection:
+owner CeSnapshotMount:
 	builders: Arena[CeDevBuilder]=arena_new(0)
 	snapshots: Arena[CeSnapshotOwner]=arena_new(0)
+	slots: Arena[CeDevSlotLink]=arena_new(0)
+	delivered: u32=0
 	ops: Arena[u32]=arena_new(0)
 	frames: Arena[CeDevFrame]=arena_new(0)
 	bindings: Arena[CeFrameBinding]=arena_new(0)
@@ -24,6 +26,42 @@ owner CeProjection:
 		if builders.len!=0: return false
 		let b=ce_builder_new(plan:1,index:1,eval:1,ops:1,views:1,frames:1,tokens:1,collections:1,regions:1,journal:1,keyframes:1)
 		return builders.push(b)
+
+	fn enter(prev, definition, arm, has_arm, leaf, caller, has_caller: u32) -> u32:
+		if builders.len==0 or snapshots.len!=0 or prev>slots.len or leaf>frames.len: return 0
+		if has_arm>1 or has_caller>1: return 0
+		let item=CeDevSlotLink(prev:,definition:,arm:,has_arm:,leaf:,caller:,has_caller:)
+		return ce_slot_enter(edit links:slots,item:)
+
+	fn slot(head, definition: u32, edit dst: Slice[u32]) -> i32:
+		facets fuel
+		if head>slots.len or dst.len<5: return -1
+		let id=ce_slot_find(edit links:slots,head:,definition:)
+		if id==0: return 0
+		let link=ce_slot_caller(edit links:slots,id:)
+		dst[0]=link.prev
+		dst[1]=link.arm
+		dst[2]=link.leaf
+		dst[3]=link.caller
+		dst[4]=link.has_caller
+		return 1
+
+	fn append_op(handle: u32) -> bool:
+		if builders.len==0 or handle==0 or snapshots.len!=0: return false
+		return ce_builder_op(builder:builders.at(0),edit ops:,handle:)
+
+	// The first loan builds the style tree. The second installs live
+	// overrides selected after walking that tree. Never replay a prefix.
+	fn pending() -> u32:
+		return ops.len-delivered
+
+	fn batch(edit dst: Slice[u32]) -> bool:
+		facets fuel
+		if snapshots.len!=0 or dst.len!=ops.len-delivered: return false
+		for i in 0..<dst.len:
+			dst[i]=ops.at(delivered+i)
+		delivered=ops.len
+		return true
 
 	fn push_frame(prev, tag, region, position, value, key_text, key_value, definition, caller: u32) -> u32:
 		if builders.len==0 or snapshots.len!=0: return 0
@@ -193,6 +231,7 @@ owner CeProjection:
 	fn publish(identity, applied: bool) -> bool:
 		facets fuel
 		if builders.len==0 or snapshots.len!=0: return false
+		if delivered!=ops.len or (delivered!=0 and not applied): return false
 		if identity:
 			if pairs.len!=0: return false
 			for i in 0..<views.len:
@@ -201,6 +240,9 @@ owner CeProjection:
 		let result=ce_builder_publish(edit builder:b,edit snapshots:,edit ops:,tree:1,roots:1,pairs:1,reads:1,applied:)
 		if result==0: return false
 		builders[0]=b
+		slots.clear()
+		ops.clear()
+		delivered=0
 		return true
 
 	fn dark() -> bool:

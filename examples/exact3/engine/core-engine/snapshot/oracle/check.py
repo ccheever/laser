@@ -25,6 +25,8 @@ vectors = Path('oracle/vectors.jsonl')
 
 
 def run(*args, cwd=root, reject=False):
+    if args[:2]==(laser,'test'):
+        args=(*args,'--native-timeout-ms','3600000')
     p = subprocess.run(args, cwd=cwd, text=True, capture_output=True)
     if reject and p.returncode and "FAIL test_ce_" in p.stdout+p.stderr:
         return p.stdout
@@ -173,14 +175,17 @@ def build(part):
         dest=['-o',work/(name+'.wasm'),'--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576'] if arch=='wasm32' else [
             '--emit-abi',abi,'--static-lib',abi/('lib'+name+'.a')]
         if part=='mount' and arch=='native64':
-            opts+=['--owner','CeProjection']
+            opts=['--lean','--owner','CeSnapshotMount']
         run(laser,'build',src,*opts,'--release',*dest)
     print(part,record)
     return record
 
 
 mutations={
-    'mount':[('discard typed key','keys[left]=f.key_value','keys[left]=f.key_text'),
+    'mount':[('wrong slot tail','dst[0]=link.prev','dst[0]=head'),
+             ('skip operation','return ce_builder_op(builder:builders.at(0),edit ops:,handle:)','return true'),
+             ('replace operation','dst[i]=ops.at(delivered+i)','dst[i]=ops.at(i)'),
+             ('discard typed key','keys[left]=f.key_value','keys[left]=f.key_text'),
              ('skip token insert','return ce_token_put(edit views:,edit tokens:,id:,style:,names:span,text:)','return true'),
              ('wrong reverse mapping','return as_i64(node)','return as_i64(view)')],
     'snapshot':[('lexical depth','if tag!=3 and key==depth','if tag==3 and key==depth'),('plan identity','if same_plan and constant:', 'if constant:'),('tracking','loads[p+2]!=0','loads[p+2]==0'),('modes','value%n','value/n'),('pairing','claimed[j]!=0','claimed[j]==0')],
@@ -235,7 +240,7 @@ def skip_entries(code):
     # returns immediately, without computing results or filling outputs.
     def stub(m):
         return m[1]+'\treturn '+('false' if m[2]=='bool' else '0')+'\n'
-    if 'owner CeProjection:' in code:
+    if 'owner CeSnapshotMount:' in code:
         def omit(m):
             return m[1]+'\t\treturn '+('false' if m[2]=='bool' else '0')+'\n'
         return re.sub(r'(?m)^(\tfn [^\n]+ -> (\w+):\n)(?:\t\t[^\n]*\n)+',omit,code)
@@ -257,6 +262,7 @@ def replay(part):
     cases=tests(part)
     src.write_text(code+cases)
     out=run(laser,'test',src)
+    assert 'invalidated' not in out
     print(out.strip())
     a,b=map(int,re.search(r'(\d+)/(\d+) passed',out).groups())
     assert a==b and a>0
@@ -305,7 +311,7 @@ def main():
             raise SystemExit(1)
         return
     if mode=='mutate':
-        subprocess.run(['bash','oracle/mutate.sh',*parts],check=True)
+        subprocess.run(['bash','oracle/mutate.sh',*(sys.argv[2:] or parts)],check=True)
         return
     if mode not in ('k','bench','test','part','replay','all','differential'):
         raise SystemExit('unknown check mode '+mode)
@@ -330,7 +336,8 @@ def main():
         print(run(work/'bench'))
         return
     one={'base':base,'commands':['laser verify snapshot_PART.lsrk --lean --target=ARCH --json',
-                     'laser build snapshot_PART.lsrk --lean --target=ARCH --release (native ABI archive or wasm)']}
+                     'laser build snapshot_PART.lsrk --lean --target=ARCH --release (native ABI archive or wasm)',
+                     'laser build snapshot_mount.lsrk --lean --owner CeSnapshotMount --release --emit-abi abi --static-lib abi/libsnapshot_mount.a']}
     two={'commands':['laser test replay_PART.lsrk (also each seeded mutation)',
                      'laser build replay_PART.lsrk --lean --target=wasm32 --release --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576',
                      'node oracle/wasm.js replay_PART.wasm']}

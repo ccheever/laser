@@ -107,7 +107,6 @@ def attach(source):
     text=splice(f.read_text().replace('slots_by_owner.get(&arm)','slots_by_owner.get(arm.0 as usize)'), 'let idx = if matches!(subject' ,'if let Some(arm)', '''let tag = if matches!(subject, Value::Bool(true)) { 1 } else { 2 };
                 let idx = snapshot_abi::builder::ce_snapshot_arm(1,tag).unwrap() as usize;
                 ''')
-    text=splice(text,'                    if let Some(pos) = slot_links.iter().rposition','                        if let Some(slot_arm)',snippet('link'))
     text=splice(text,'let (idx, bound) = match subject','if let Some(arm)', '''let (tag, bound) = match subject {
                     Value::Option(Some(v)) => (3,Some((*v).clone())),
                     Value::Option(None) => (4,None),
@@ -142,7 +141,7 @@ def attach(source):
         if effects&8!=0 { self.ops.push(Op::SetStyle{id,patch:Box::new(style_patch)}); }
 
 ''')
-    f.write_text(mount.builder(text,splice).replace('items.len().min(32)',
+    f.write_text(mount.builder(text,splice,snippet).replace('items.len().min(32)',
         'snapshot_abi::builder::ce_snapshot_list_cap(items.len() as u32).unwrap() as usize'))
 
     f=source/'harness.rs'

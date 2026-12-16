@@ -1,10 +1,30 @@
 ## For the lead
 
-The 1,353-line mod.rs now uses CeProjection in mount.lsrk. It imports
+The 1,353-line mod.rs now uses CeSnapshotMount in mount.lsrk. It imports
 shared/frames, shared/views and shared/projection_store and takes the
 four image and collection records from types.lsrk. For the generated
-native Rust interface select --owner CeProjection on the scratch join.
+native Rust interface select --owner CeSnapshotMount on the scratch join.
 The ordinary engine join resolves the same imports through join.list.
+
+For the combined adapter, oracle/adapter/groups.py already rewrites
+snapshot_abi::mount::host to ce_bindings::host. The ordinary combined
+archive does not emit host. In oracle/check.py keep --target=native64
+for verify. For the combined native build only, when the source contains
+owner CeSnapshotMount, pass --lean --owner CeSnapshotMount in place of
+--lean --target=native64. Keep --release, --emit-abi and --static-lib.
+3214567e refuses --target with --owner. Wasm is unchanged. A preview
+of the 184-file production join built with the owner flag in scratch.
+
+For the 488-line builder, CeDevBuilder now owns the operation sequence
+and CeDevSlotLink owns the lexical caller. The shared operation payload
+is a u32. It still needs the actual StyleOp arena and StyleTree apply
+and query operations. exact-plan-kernel-helpers must supply prop_value,
+icon_source, atom_face_paint, pinned, theme_table_at, set_binding_style
+and KeyframesTable.resolve with ordered errors. exact-kernel-style must
+supply StyleProps and the tuple-scoped theme recorder, including missing
+token reads. Without those providers the bridge still evaluates and
+converts bindings and drives the recursive walk. The omitted conversion
+control cannot establish K ownership yet. Keep builder.rs partial.
 
 The shared tables hold u32 references. They do not provide a retained
 exact-plan Value and Code store, including typed row keys and argument

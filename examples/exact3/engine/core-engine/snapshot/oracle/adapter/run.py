@@ -51,6 +51,9 @@ def supplemental(rust,suite):
 def integrated(rust,work,abi,parts):
     tree=install(rust,work,abi,parts)
     report={'commands':[], 'suites':{}}
+    if 'mount' in parts:
+        from .owner import exercise
+        report['projection_abi']=exercise(work,abi)
     suite=runner(rust,work,tree,report)
     engine='exact-core-engine'
     opts=['--features','development']

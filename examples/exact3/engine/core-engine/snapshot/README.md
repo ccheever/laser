@@ -111,7 +111,11 @@ No separate Rust test file belongs to this assignment.
 | harness.rs | Chooses session requests, errors, clock and dispatch sequencing, navigation causes, routing and window requests, landing eligibility, stalls, opened handle order, writes and journal sequencing. | Rust lends handles, converts typed errors and invokes the other owners' Session, routing, delivery, journal and window operations. A journal request uses the actual events and writes returned by those owners. |
 | mod.rs | Chooses static and committed slot values, pairs views by site and lexical keys, projects paths, reads frames, selects derive caches, filters tracked reads, decodes modes, searches visits and resolves live resource flags, tracked resource opcodes, mutation reads and authored names. | Rust retains the tree, live scope execution, session, route library, projection assembly and style accessors. eval_at in K resolves a frame handle only. Static inputs include results of initialization and route launch. |
 
-The native adapter creates a CeProjection session for each live or static
+The native differential also links the generated host interface directly.
+It replays the harvested scope queries and tree walks through the owner
+and rejects skipped and replaced binding and operation handles.
+
+The native adapter creates a CeSnapshotMount session for each live or static
 snapshot. Its K arenas retain the frame chain and binding payload handles,
 views, tuples, token spans, collection rows, active regions, journal and
 node pairs. Public borrowed collections are converted once from these
@@ -154,7 +158,7 @@ selects a separate output directory when comparing compiler pins. No generated b
 | `./check.sh differential` | Runs the checks through rung 2 and rewrites evidence for just those rungs. |
 | `./check.sh k` | Verifies and builds the eight parts and the joined implementation without reading Rust. |
 | `./check.sh replay` | Adds three-arm and wasm replays plus the targeted fault campaign without Rust. |
-| `./check.sh mutate` | Runs kmutate with 40 seeds on each of the seven implementations. Validates the survivor list, writes mutation-results.tsv to scratch and reports counts. |
+| `./check.sh mutate` | Runs kmutate with 40 seeds on each implementation. Use `./check.sh mutate mount` for just the owner. The transcript combines the new run with validated results for unchanged files. |
 | `./check.sh generated` | Uses the current native archives and stock Rust to run the seeded reader comparisons and growth checks. Run `./check.sh k` first. |
 | `./check.sh harvest` | Replaces the committed vectors from the pinned stock engine. Normal checks compare them byte for byte. |
 | `./check.sh bench` | Prints ten raw optimized paired timings and the writable storage sizes. |

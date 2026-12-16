@@ -53,6 +53,27 @@ plans. No test establishes end-to-end evaluator completeness.
 
 ## Ownership and dependencies
 
+The persistent native path uses a generated CeSnapshotMount session per
+candidate. The owner binds code before evaluating a component argument in
+the parent scope. A value binding exists only on success. A slot resumes
+at its saved leaf and previous link. Storing a missing slot arm masks an
+outer use of the same definition. K assigns preorder view IDs and retains
+the list links even when nested lists interleave. A first operation loan
+builds the tree and a second loan contains only live overrides. Both are
+applied before publication. A refused write restores the caller tuple
+and drops the candidate. Operation arguments remain alive until K confirms
+publication, then the adapter drops the loans.
+
+ce_frame_export currently exports the entire candidate for item, index,
+bound and cut reads. Each such query uses linear scratch, so repeated
+reads during a growing traversal can cost quadratic total work. The
+owner uses ce_frame_lookup directly for bound slots and component code
+and values. Path conversion walks only the requested branch. Node pairing
+and lookup use the shared linear scans. The Rust API needs stable borrowed
+collections and leaf references. The adapter materializes these lazily.
+The only shared identity in a borrowed frame is a K handle. Values, code,
+strings and style operations still have Rust payloads.
+
 The generated scratch join uses one copy of the shared engine types. The
 integer record import update did not remove a duplicate declaration here.
 The builder and evaluation code need dynamic frame chains and access to
