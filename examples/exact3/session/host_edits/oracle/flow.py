@@ -85,6 +85,14 @@ def flow():
         stale.append(f"if ses_host_complete(edit offer:r,done:d{i})!=0: return false")
     stale.append("if r.request.serial!=3 or r.request.op!=1: return false")
     src+=emit("stale",stale)
+    src+=emit("status_limit",[
+        "var r=ses_host_offer(session:8,epoch:7,serial:3,resource:2,payload:1,mode:2)",
+        "let bad=SesCompletion(session:8,epoch:7,serial:3,status:4,resource:2,payload:1,count:0)",
+        "if ses_host_complete(edit offer:r,done:bad)!=0: return false",
+        "if r.request.serial!=3 or r.request.op!=1: return false",
+        "let last=SesCompletion(session:8,epoch:7,serial:3,status:3,resource:2,payload:1,count:0)",
+        "if ses_host_complete(edit offer:r,done:last)!=28: return false",
+        "if r.request.serial!=4 or r.request.op!=28: return false"])
     src+=emit("serial_end",[
         "var r=ses_host_offer(session:8,epoch:7,serial:18446744073709551615,resource:2,payload:1,mode:2)",
         "let d=SesCompletion(session:8,epoch:7,serial:18446744073709551615,status:0,resource:2,payload:1,count:0)",

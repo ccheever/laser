@@ -53,6 +53,8 @@ def generated(dest,run,rounds=1000000):
         for name in names:
             start=text.index(name)
             code.append(text[start:text.index("\n}",start)+2])
+    from reference import reference
+    code.append(reference(root))
     driver.write_text("\n".join(code+[Path("oracle/generated.rs").read_text()]))
     messages=run("cargo","build","--locked","--offline","-p","sha2@0.10.9","--message-format=json",cwd=root)
     libs=[Path(name) for item in map(json.loads,messages.splitlines())

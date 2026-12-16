@@ -27,17 +27,15 @@ def verify(file,out,code):
     assert survivors<=equivalent,survivors-equivalent
 
 
-def sweep(file,dest,wasm=False):
+def sweep(file,dest):
     out=dest.parent/(file+".tsv")
     out.unlink(missing_ok=True)
     command=(f'if [ -f "$LANE_ROOT/lane-env.sh" ]; then source "$LANE_ROOT/lane-env.sh"; fi && '
              f'cat {file}.lsrk tests > entry.lsrk && ')
-    if wasm:
-        command+='"$LASER" build entry.lsrk --lean --release --target=wasm32 -o entry.wasm && node wasm.js entry.wasm'
-    else:
-        command+='"$LASER" test entry.lsrk --json'
-    p=subprocess.run(["kmutate",file+".lsrk","--root",".","--run",command,
-                      "--jobs","1","--out",str(out)],cwd=dest,env={**os.environ,"TMPDIR":str(dest.parent)},
+    native='"$LASER" test entry.lsrk --json'
+    fast=command+'"$LASER" build entry.lsrk --lean --release --target=wasm32 -o entry.wasm && node wasm.js entry.wasm'
+    p=subprocess.run(["kmutate",file+".lsrk","--root",".","--fast",fast,"--run",command+native,
+                      "--max","40","--jobs","1","--out",str(out)],cwd=dest,env={**os.environ,"TMPDIR":str(dest.parent)},
                      stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     print(p.stdout,flush=True)
     count=re.search(r"(\d+) seeded, (\d+) refused, (\d+) timed out, (\d+) SURVIVED",p.stdout)

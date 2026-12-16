@@ -14,3 +14,4 @@ if present and base_compare	if present or base_compare
 or request.serial!=done.serial	or request.serial==done.serial
 if inverse==0 and argument: mark=1	if inverse!=0 and argument: mark=1
 if answer==1 or answer==2: return answer	if answer==1 or answer==2: return 4
+done.status>3	done.status>4
