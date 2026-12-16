@@ -42,6 +42,13 @@ pub fn cl_theme_scan_ident(component, name: u32, root, frames, rows, types: Slic
   var file: FixedArray[u32,7]=fixed_new()
   if not ct_checked_create(edit file: file.as_mut_slice(),generation:,authored: component,expanded: component,types: generation): return CL_NONE
   if not ct_checked_seal(edit file: file.as_mut_slice(),generation:): return CL_NONE
-  let ty=ct_infer_occurrence(file: file.as_slice(),entries: rows.take(0),scopes:,bindings:,types:,generation:,occurrence: 0,scope:,name:)
+  return cl_design_ident_reply(file: file.as_slice(),entries: rows.take(0),scopes:,bindings:,types:,generation:,occurrence: 0,scope:,name:)
+
+// A checked occurrence must agree with the type of its lexical name.
+// Keep this boundary usable by the full checked-file owner.
+fn cl_design_ident_reply(file, entries, scopes, bindings, types: Slice[u32], generation, occurrence, scope, name: u32) -> u32:
+  facets fuel
+  if file.len<7 or scopes.len<7 or types.len<3: return CL_NONE
+  let ty=ct_infer_occurrence(file:,entries:,scopes:,bindings:,types:,generation:,occurrence:,scope:,name:)
   if ty>=4294967293: return CL_NONE
   return ty+1

@@ -8,6 +8,24 @@ unrelated groups. No ABI pointer may escape the call.
 
 ## For the lead
 
+### bind.rs on 2eb275736a
+
+cl_theme_scale_names imports each folded token name in declaration
+order, preserving duplicate names and masking bases. K owns the prefix
+and cl_scale_lookup result. cl_theme_scale_tuples takes each token's
+default then axis slices, with their original byte lengths. One batch
+checks all tuples, publishes the first diagnostic and kind, or returns
+distinct ranges or a column location. The adapter supplies ordinal
+span handles and maps the result back to the original sink. Name and
+tuple packets use little-endian u32 lengths followed by UTF-8.
+
+The Rust LowerCx field is still a compatibility copy for callers in
+other groups. The owner must keep the committed prefix in the live
+generation and lend it to all measure consumers. Currently each call
+rebuilds it. The shared shadow checker still needs the per-job profile
+table for registered colors. Binding also needs the real fold, refusal
+sink and retry state, retained stacks and persistent Plan writes.
+
 ### theme.rs and role reads on 2eb275736a
 
 The only parses call in the original source is for profile candidates
@@ -48,6 +66,12 @@ expanded syntax occurrence, scoped checked expression table, shape
 members and type unification result for each computed operand before
 sealing. Scope also needs a production frame iterator or the original
 directory. Conditional classes, SVG and statement effects remain open.
+
+### Parent join resolved at 6af607bf61
+
+The unmodified production join now builds all 723 inputs with
+45,219 of 73,540 Lean sites certified. The following earlier
+request is closed.
 
 ### Parent join at 9103dc16d5
 

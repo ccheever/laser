@@ -79,6 +79,48 @@ def array(name,values):
 
 def private(case):
     tag,*data=case
+    if tag=='scale_names':
+        names,query,want=data
+        ns=byte_string(b''.join(packed(x) for x in names))
+        prefix=b''.join(le(len(x.encode()))+le(0)+x.encode() for x in names)
+        text='|'.join(want or [])
+        call=f'cl_theme_scale_names(names: {ns},query: {literal(query)},edit data: buf.as_mut_slice(),edit dst: dst.as_mut_slice())'
+        body=['var buf: FixedArray[u8,128]=fixed_new()','var dst: FixedArray[u8,128]=fixed_new()']
+        if names and query=='space.xs':
+            for bad in (call.replace('buf.as_mut_slice()','buf.as_mut_slice().take_mut(1)'),
+                        call.replace('dst.as_mut_slice()','dst.as_mut_slice().take_mut(1)'),
+                        call.replace(ns,'b"x"')):
+                body.append(f'if {bad}!=0xffffffffffffffff: return false')
+        return body+[f'if {call}!=0x{(len(prefix)<<32)+len(text):016x}: return false',
+            f'return buf.as_slice().eq_at(0,{byte_string(prefix)}) and dst.as_slice().eq_at(0,{literal(text)})']
+    if tag=='scale_batch':
+        kind,values,expanded,locations,refused=data
+        packet=byte_string(b''.join(packed(x) for x in values))
+        body=[f'var {k}: FixedArray[u8,{n}]=fixed_new()' for k,n in
+            [('buf',2048),('request',64),('expr',128),('scratch',512),('css',448),('dst',512)]]
+        body+=[f'var {k}: FixedArray[u32,{n}]=fixed_new()' for k,n in [('plan',24),('replies',6),('ranges',32)]]
+        def run(job,key):
+            return f'cl_theme_scale_tuples(job: {job},kind: {kind},packet: {packet},key: {literal(key)},edit data: buf.as_mut_slice(),edit request: request.as_mut_slice(),edit expr: expr.as_mut_slice(),edit scratch: scratch.as_mut_slice(),edit css: css.as_mut_slice(),edit dst: dst.as_mut_slice(),edit plan: plan.as_mut_slice(),edit replies: replies.as_mut_slice(),edit ranges: ranges.as_mut_slice())'
+        message=refused[1] if refused else ''
+        call=run(0,'gap')
+        body.append(f'if {call}!={len(message.encode())}: return false')
+        if refused:
+            code=['','forma-kind','forma-base-expression'].index(refused[0])
+            body.append(f'if ranges[0]!={code} or not dst.as_slice().eq_at(0,{literal(message)}): return false')
+            for k in ('ranges','dst'):
+                bad=call.replace(k+'.as_mut_slice()',k+'.as_mut_slice().take_mut(0)')
+                body.append(f'if {bad}!=CL_NONE: return false')
+        body.append(f'if {run(1,"")}!={len(expanded)}: return false')
+        for i,v in enumerate(expanded):
+            body.append(f'if ranges[{2*i+1}]!=ranges[{2*i}]+{len(v.encode())} or not buf.as_slice().eq_at(ranges[{2*i}],{literal(v)}): return false')
+        for v,place in zip(expanded,locations):
+            body.append(f'if {run(2,v)}!={len((place or "").encode())}: return false')
+            if place: body.append(f'if not dst.as_slice().eq_at(0,{literal(place)}): return false')
+        if values and values[0]=='calc(space.xs + 1px)':
+            for before,after in [('job: 0','job: 3'),('kind: 1','kind: 4'),(packet,'b"x"'),
+                                 ('buf.as_mut_slice()','buf.as_mut_slice().take_mut(1)')]:
+                body.append(f'if {call.replace(before,after)}!=CL_NONE: return false')
+        return body+[f'return {run(2,"absent")}==0']
     if tag=='paint':
         active,text,want=data
         profiles=byte_string(packed('--brand')) if active else 'b""'
@@ -105,6 +147,13 @@ def private(case):
         body+=['var scopes: FixedArray[u32,19]=fixed_new()','var bindings: FixedArray[u32,12]=fixed_new()']
         call=f'cl_theme_scan_ident(component: 1,name: {2 if depth==3 else 0},root: rows.as_slice().take(0),frames: frames.as_slice(),rows: rows.as_slice(),types: types.as_slice(),edit scopes: scopes.as_mut_slice(),edit bindings: bindings.as_mut_slice())'
         if not kind and not depth:
+            # Exercise both internal statuses before the public guard
+            # can mask an invalid frame or a conflicting checked reply.
+            scope=call.replace('cl_theme_scan_ident(component: 1,name: 0,','cl_design_scope(component: 1,')
+            body+=['frames[0]=3',f'if {scope}!=CL_NONE: return false','frames[0]=0',f'if {scope}!=1: return false']
+            body+=array('file',[1,2,1,1,1,1,0])+array('entry',[0,1,1,0,0,1,0,0,0])
+            answer='cl_design_ident_reply(file: file.as_slice(),entries: entry.as_slice(),scopes: scopes.as_slice(),bindings: bindings.as_slice(),types: types.as_slice(),generation: 1,occurrence: 0,scope: 1,name: 0)'
+            body+=[f'if {answer}!=CL_NONE: return false','entry[2]=0',f'if {answer}!=1: return false']
             body+=array('root',[0,1,0,0,0,0,0,0,4294967295,0,4294967295,0])
             raw=call.replace('root: rows.as_slice().take(0)','root: root.as_slice()').replace('frames.as_slice()','frames.as_slice().take(0)').replace('rows: rows.as_slice()','rows: rows.as_slice().take(0)')
             body+=[f'if {raw}!=1: return false']

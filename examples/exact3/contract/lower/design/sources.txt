@@ -20,3 +20,4 @@ scan_fonts.lsrk
 declared.lsrk
 scope_lookup.lsrk
 theme_color.lsrk
+scale_tokens.lsrk

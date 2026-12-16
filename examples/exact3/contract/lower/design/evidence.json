@@ -42,9 +42,15 @@
     "scans.lsrk": "6faf1fd6c1ad35c8778caeb0eb31799f5d34117092c2bfe102f27d0a9b670f02",
     "document.lsrk": "ebeac0330d6ee5e17324938f750e65544f4a77a72691b3cc6301f705c92d86a1",
     "syntax_index.lsrk": "edb1db5565f93f868c101ae3ffa350f8516853a020b865cc7342e1350a9e37b9",
+    "scale_batch.lsrk": "f05561191d0ac5a57a489d7e29d4ba51d1fd4e62738d74ad8549b80e067172df",
     "asset_catalog.lsrk": "129be3b76b1139aeadb404f81f7162aff99a1e3e830ffd7ac991c0f6a1a3d820",
     "source_map.lsrk": "02f368cfb195fe2a842118f5c1cf064ae5cf87f1a6feeb746c9474eea1fe8b1a",
     "role_store.lsrk": "cd3c2bde5a4bf3fcb43803ccc52754c7c08617e3b4fa48b272a2e75b9ccec8e2",
+    "lexical.lsrk": "801a08915bdf96c2efe6d819fd2177ee00d7bc12de39e4b4e03ee72dbbac44a8",
+    "inferred.lsrk": "2f0f571a7116bdd9c57651b766791ec62c4e3848bcf25b55840ba8229ad114fb",
+    "checked.lsrk": "468be759d1619780d1adbc250becaf58a59834749ae2bfe858c6fa7165872845",
+    "component_lookup.lsrk": "7d5a7de1ea68048af531e6bcd6dca20ecf94bcfb42d0a2d59d681b4d143e76af",
+    "scale_ops.lsrk": "362dfe88682e45582899ebe77c4e95ae947f7a286f1bc070835fb9136843ffbc",
     "font_ops.lsrk": "665dd89cb4a5b68a59d4bff142a226b53f3742560df8f2c4707fc32ae941eef4",
     "inherit_ops.lsrk": "bb12ea4abe39896cbb1cbc944050f860025a878069b4297cb53beb9a82e9bd76",
     "scan_ops.lsrk": "a014031fbcc97eb027b1fa2de8ce133f67d8223046e6bd1bf876725f63cf831e",
@@ -65,7 +71,7 @@
     "compiler": "laser --version",
     "parity": "laser test parity.lsrk --json",
     "wasm": "laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_<each design and schema test>",
-    "node": "node oracle/wasm.js 931",
+    "node": "node oracle/wasm.js 1020",
     "compile_debug_yes_overflow_yes": "rustc --edition=2021 -O -C debug-assertions=yes -Coverflow-checks=yes --cfg design_checked modes.rs -Lnative=. -lstatic=design -o modes",
     "debug_yes_overflow_yes": "./modes",
     "compile_debug_yes_overflow_no": "rustc --edition=2021 -O -C debug-assertions=yes -Coverflow-checks=no modes.rs -Lnative=. -lstatic=design -o modes",
@@ -95,27 +101,30 @@
     "mutate_role_rows.lsrk": "recorded kmutate role_rows.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
     "mutate_scan_fonts.lsrk": "recorded kmutate scan_fonts.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
     "mutate_declared.lsrk": "recorded kmutate declared.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "mutate_scope_lookup.lsrk": "recorded kmutate scope_lookup.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "mutate_theme_color.lsrk": "recorded kmutate theme_color.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
+    "mutate_scale_tokens.lsrk": "recorded kmutate scale_tokens.lsrk --root . --seed 1121 --max 4 --out $TRIAL/samples.tsv --run if [ -f \"${LANE_ROOT:-}/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B trial.py",
     "contract-lower": "cargo test --offline --locked --no-fail-fast -p contract-lower",
     "exact-core-eval": "cargo test --offline --locked --no-fail-fast -p exact-core-eval",
     "adapter_public": "cargo run --offline --locked -p contract-lower --example design_harvest",
     "adapter_private": "cargo test --offline --locked -p contract-lower --lib design_ -- --nocapture --test-threads=1"
   },
-  "source_sha256": "5a625d7790a92adcaea9f835778a3ebda62ec424c2b35fa70640f5b4f94c152f",
-  "vectors_sha256": "0e449bf4e7b79ec7bc92a5100effb8122aa33dd845c33cd7d3b836fa0762042e",
+  "source_sha256": "bb28ef5888f3ecadcd772355709a7abae9712a281182e9167771a20cdab523ac",
+  "vectors_sha256": "64c324e9816bed4e0534314034bf976e16c50479b8c6e4fc15e6f139c12f3391",
   "rung1": {
-    "approved": 848,
-    "total": 1530,
-    "residual": 682,
+    "approved": 868,
+    "total": 1564,
+    "residual": 696,
     "linked": {
-      "approved": 1433,
-      "total": 2562,
-      "residual": 1129
+      "approved": 3318,
+      "total": 5464,
+      "residual": 2146
     }
   },
   "rung2": {
-    "vectors": 886,
-    "tests": 931,
-    "wasm": 931,
+    "vectors": 975,
+    "tests": 1020,
+    "wasm": 1020,
     "overflow": {
       "debug_yes_overflow_yes": {
         "compared": 56,
@@ -160,11 +169,14 @@
       "file_input.lsrk": 4,
       "role_rows.lsrk": 4,
       "scan_fonts.lsrk": 4,
-      "declared.lsrk": 4
+      "declared.lsrk": 4,
+      "scope_lookup.lsrk": 4,
+      "theme_color.lsrk": 4,
+      "scale_tokens.lsrk": 4
     },
     "challenge": {
       "command": "laser test challenge.lsrk --json",
-      "refused": 81,
+      "refused": 95,
       "witnesses": {
         "test_cl_mutation_0": "bind.lsrk#1",
         "test_cl_mutation_1": "bind.lsrk#2",
@@ -225,53 +237,47 @@
         "test_cl_mutation_56": "roles.lsrk#2",
         "test_cl_mutation_57": "roles.lsrk#3",
         "test_cl_mutation_58": "roles.lsrk#4",
-        "test_cl_mutation_59": "scan.lsrk#1",
-        "test_cl_mutation_60": "scan.lsrk#2",
-        "test_cl_mutation_61": "scan.lsrk#3",
-        "test_cl_mutation_62": "scan.lsrk#4",
-        "test_cl_mutation_63": "scan_fonts.lsrk#1",
-        "test_cl_mutation_64": "scan_fonts.lsrk#2",
-        "test_cl_mutation_65": "scan_fonts.lsrk#3",
-        "test_cl_mutation_66": "scan_fonts.lsrk#4",
-        "test_cl_mutation_67": "scheme.lsrk#1",
-        "test_cl_mutation_68": "scheme.lsrk#2",
-        "test_cl_mutation_69": "scheme.lsrk#4",
-        "test_cl_mutation_70": "theme.lsrk#1",
-        "test_cl_mutation_71": "theme.lsrk#2",
-        "test_cl_mutation_72": "theme.lsrk#3",
-        "test_cl_mutation_73": "theme.lsrk#4",
-        "test_cl_mutation_74": "visits.lsrk#1",
-        "test_cl_mutation_75": "visits.lsrk#2",
-        "test_cl_mutation_76": "visits.lsrk#3",
-        "test_cl_mutation_77": "visits.lsrk#4",
-        "test_cl_mutation_78": "m1",
-        "test_cl_mutation_79": "m2",
-        "test_cl_mutation_80": "m9"
+        "test_cl_mutation_59": "scale_tokens.lsrk#1",
+        "test_cl_mutation_60": "scale_tokens.lsrk#2",
+        "test_cl_mutation_61": "scale_tokens.lsrk#3",
+        "test_cl_mutation_62": "scale_tokens.lsrk#4",
+        "test_cl_mutation_63": "scan.lsrk#1",
+        "test_cl_mutation_64": "scan.lsrk#2",
+        "test_cl_mutation_65": "scan.lsrk#3",
+        "test_cl_mutation_66": "scan.lsrk#4",
+        "test_cl_mutation_67": "scan_fonts.lsrk#1",
+        "test_cl_mutation_68": "scan_fonts.lsrk#2",
+        "test_cl_mutation_69": "scan_fonts.lsrk#3",
+        "test_cl_mutation_70": "scan_fonts.lsrk#4",
+        "test_cl_mutation_71": "scheme.lsrk#1",
+        "test_cl_mutation_72": "scheme.lsrk#2",
+        "test_cl_mutation_73": "scheme.lsrk#4",
+        "test_cl_mutation_74": "scope_lookup.lsrk#1",
+        "test_cl_mutation_75": "scope_lookup.lsrk#2",
+        "test_cl_mutation_76": "scope_lookup.lsrk#3",
+        "test_cl_mutation_77": "scope_lookup.lsrk#4",
+        "test_cl_mutation_78": "theme.lsrk#1",
+        "test_cl_mutation_79": "theme.lsrk#2",
+        "test_cl_mutation_80": "theme.lsrk#3",
+        "test_cl_mutation_81": "theme.lsrk#4",
+        "test_cl_mutation_82": "theme_color.lsrk#1",
+        "test_cl_mutation_83": "theme_color.lsrk#2",
+        "test_cl_mutation_84": "theme_color.lsrk#3",
+        "test_cl_mutation_85": "theme_color.lsrk#4",
+        "test_cl_mutation_86": "visits.lsrk#1",
+        "test_cl_mutation_87": "visits.lsrk#2",
+        "test_cl_mutation_88": "visits.lsrk#3",
+        "test_cl_mutation_89": "visits.lsrk#4",
+        "test_cl_mutation_90": "invalid_frame",
+        "test_cl_mutation_91": "conflicting_type",
+        "test_cl_mutation_92": "m1",
+        "test_cl_mutation_93": "m2",
+        "test_cl_mutation_94": "m9"
       },
-      "suite_sha256": "6406016468639b51f08b1638e5c4192ad8768e3a2dd8227e7da50c9bbe9f254e"
+      "suite_sha256": "be14ddaedd1ce6bfd2a78228cba32c2daec3ca68f64fac9a7febc630fa137ac2"
     },
     "sampling": {
-      "forest.lsrk": {
-        "execution": "recorded",
-        "compiler_rejected": 1
-      },
       "packages.lsrk": {
-        "execution": "recorded",
-        "compiler_rejected": 0
-      },
-      "file_input.lsrk": {
-        "execution": "recorded",
-        "compiler_rejected": 0
-      },
-      "bind.lsrk": {
-        "execution": "recorded",
-        "compiler_rejected": 0
-      },
-      "index.lsrk": {
-        "execution": "recorded",
-        "compiler_rejected": 0
-      },
-      "messages.lsrk": {
         "execution": "recorded",
         "compiler_rejected": 0
       },
@@ -279,35 +285,23 @@
         "execution": "recorded",
         "compiler_rejected": 0
       },
-      "scheme.lsrk": {
+      "scan.lsrk": {
         "execution": "recorded",
-        "compiler_rejected": 1
+        "compiler_rejected": 0
       },
       "theme.lsrk": {
         "execution": "recorded",
         "compiler_rejected": 0
       },
-      "read.lsrk": {
+      "bind.lsrk": {
         "execution": "recorded",
         "compiler_rejected": 0
       },
-      "scan.lsrk": {
+      "scheme.lsrk": {
         "execution": "recorded",
-        "compiler_rejected": 0
-      },
-      "mentions.lsrk": {
-        "execution": "recorded",
-        "compiler_rejected": 0
-      },
-      "visits.lsrk": {
-        "execution": "recorded",
-        "compiler_rejected": 0
+        "compiler_rejected": 1
       },
       "roles.lsrk": {
-        "execution": "recorded",
-        "compiler_rejected": 0
-      },
-      "conditions.lsrk": {
         "execution": "recorded",
         "compiler_rejected": 0
       },
@@ -315,7 +309,39 @@
         "execution": "recorded",
         "compiler_rejected": 0
       },
+      "index.lsrk": {
+        "execution": "recorded",
+        "compiler_rejected": 0
+      },
+      "read.lsrk": {
+        "execution": "recorded",
+        "compiler_rejected": 0
+      },
       "origins.lsrk": {
+        "execution": "recorded",
+        "compiler_rejected": 0
+      },
+      "messages.lsrk": {
+        "execution": "recorded",
+        "compiler_rejected": 0
+      },
+      "mentions.lsrk": {
+        "execution": "recorded",
+        "compiler_rejected": 0
+      },
+      "conditions.lsrk": {
+        "execution": "recorded",
+        "compiler_rejected": 0
+      },
+      "visits.lsrk": {
+        "execution": "recorded",
+        "compiler_rejected": 0
+      },
+      "forest.lsrk": {
+        "execution": "recorded",
+        "compiler_rejected": 1
+      },
+      "file_input.lsrk": {
         "execution": "recorded",
         "compiler_rejected": 0
       },
@@ -330,9 +356,21 @@
       "declared.lsrk": {
         "execution": "recorded",
         "compiler_rejected": 0
+      },
+      "scope_lookup.lsrk": {
+        "execution": "recorded",
+        "compiler_rejected": 0
+      },
+      "theme_color.lsrk": {
+        "execution": "recorded",
+        "compiler_rejected": 0
+      },
+      "scale_tokens.lsrk": {
+        "execution": "recorded",
+        "compiler_rejected": 0
       }
     },
-    "faults": 51,
+    "faults": 55,
     "loans": {
       "pins": {
         "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -362,7 +400,9 @@
         "imports": {
           "asset_catalog.lsrk": "129be3b76b1139aeadb404f81f7162aff99a1e3e830ffd7ac991c0f6a1a3d820",
           "builder.lsrk": "4120400470599c9bf19431f774b7813fcee9f38fdbecf2c04aa48b84885661d8",
+          "checked.lsrk": "468be759d1619780d1adbc250becaf58a59834749ae2bfe858c6fa7165872845",
           "classes.lsrk": "7fc74bdbc5794655725ef9582351536f13fa903f223fcb4230c8c04374b1203d",
+          "component_lookup.lsrk": "7d5a7de1ea68048af531e6bcd6dca20ecf94bcfb42d0a2d59d681b4d143e76af",
           "design_state.lsrk": "4d80eeb9dcf1ca0b66a3102a3a4e2978f691c0fce03a73412a9537f74211926d",
           "document.lsrk": "ebeac0330d6ee5e17324938f750e65544f4a77a72691b3cc6301f705c92d86a1",
           "expansion.lsrk": "595ae470d552a8a1920c8e82124f687b34e59c2159ab54b6eb344fc6967613dd",
@@ -372,13 +412,17 @@
           "forma_inputs.lsrk": "be5ed9c72dd1e28807e63686dabda60b6d8e1099256879d41cf275eebd638622",
           "forma_parser.lsrk": "fcb4a7132c022a8312e2499e154ada125c7dc734fbcbf40cdd15dfbe847024c5",
           "forma_types.lsrk": "2f508b088b3dc2f4e866c4f87fc9727f650f6bfced32a3fdf3ec84646708ff35",
+          "inferred.lsrk": "2f0f571a7116bdd9c57651b766791ec62c4e3848bcf25b55840ba8229ad114fb",
           "inherit_ops.lsrk": "bb12ea4abe39896cbb1cbc944050f860025a878069b4297cb53beb9a82e9bd76",
+          "lexical.lsrk": "801a08915bdf96c2efe6d819fd2177ee00d7bc12de39e4b4e03ee72dbbac44a8",
           "occurrences.lsrk": "6c1586c4306fbfbee81af9b59f18e5e106c1e59940c9e6b1edc9dcf4efa371fc",
           "origin_ops.lsrk": "278c47e6233ee274a05bc5a917f56e420b2b6b04ecb4003ace43a74d8a187e73",
           "params.lsrk": "288f3ae6b4d61cd08bd4e13af8f2e68f6af9abc112650d519db18018cda68510",
           "records.lsrk": "edccd41388fe3712e96ccc75bbe9d61dfc047dc91a3acd0e4b904272122097fe",
           "role_ops.lsrk": "ad2ad5aa2d30925fefd7bfe45a361da4d88fa5737d1015746f661e1493a75b8a",
           "role_store.lsrk": "cd3c2bde5a4bf3fcb43803ccc52754c7c08617e3b4fa48b272a2e75b9ccec8e2",
+          "scale_batch.lsrk": "f05561191d0ac5a57a489d7e29d4ba51d1fd4e62738d74ad8549b80e067172df",
+          "scale_ops.lsrk": "362dfe88682e45582899ebe77c4e95ae947f7a286f1bc070835fb9136843ffbc",
           "scan_ops.lsrk": "a014031fbcc97eb027b1fa2de8ce133f67d8223046e6bd1bf876725f63cf831e",
           "scans.lsrk": "6faf1fd6c1ad35c8778caeb0eb31799f5d34117092c2bfe102f27d0a9b670f02",
           "source_map.lsrk": "02f368cfb195fe2a842118f5c1cf064ae5cf87f1a6feeb746c9474eea1fe8b1a",
@@ -387,6 +431,23 @@
           "theme_store.lsrk": "08e0803676a453d528dd7dea7b8b299968270f0dc055efc0905b0a8dacae4d32",
           "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
           "views.lsrk": "30f8d8a805e8a2d1330302a16a0c80b83dd139ae2ddd125b4aaee51846c1b781"
+        }
+      },
+      "color": {
+        "pins": {
+          "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+        },
+        "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+        "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+        "tests": [
+          "test_cl_design_color_scope"
+        ],
+        "wasm": 1,
+        "source_sha256": "a5b5397eda731caf69970473bf138e87ca5d57c9b0fdd58782677dac0e2af05b",
+        "imports": {
+          "scale_ops.lsrk": "362dfe88682e45582899ebe77c4e95ae947f7a286f1bc070835fb9136843ffbc",
+          "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638"
         }
       },
       "preview": {
@@ -421,6 +482,7 @@
         "cl_theme_admitted",
         "cl_theme_bind",
         "cl_theme_check_pins",
+        "cl_theme_color_read",
         "cl_theme_design",
         "cl_theme_document",
         "cl_theme_entry_index",
@@ -438,6 +500,8 @@
         "cl_theme_retained_scan",
         "cl_theme_role_named",
         "cl_theme_role_rows",
+        "cl_theme_scale_names",
+        "cl_theme_scale_tuples",
         "cl_theme_scan_dotted_name",
         "cl_theme_scan_literals",
         "cl_theme_scan_read",
@@ -454,7 +518,8 @@
       "calls": [
         "cl_declare_theme",
         "cl_theme_design",
-        "cl_theme_document"
+        "cl_theme_document",
+        "cl_theme_scale_names"
       ]
     },
     "adapted": {
@@ -468,6 +533,7 @@
         "cl_theme_bind",
         "cl_theme_check_pins",
         "cl_theme_class_rows",
+        "cl_theme_color_read",
         "cl_theme_commit_scan",
         "cl_theme_declared_changed",
         "cl_theme_design",
@@ -498,10 +564,13 @@
         "cl_theme_retained_scan",
         "cl_theme_role_named",
         "cl_theme_role_rows",
+        "cl_theme_scale_names",
+        "cl_theme_scale_tuples",
         "cl_theme_scan_dotted_name",
         "cl_theme_scan_expressions",
         "cl_theme_scan_font_row",
         "cl_theme_scan_fonts",
+        "cl_theme_scan_ident",
         "cl_theme_scan_literals",
         "cl_theme_scan_read",
         "cl_theme_scan_words",
@@ -551,8 +620,13 @@
       },
       "cl_theme_class_rows": {
         "suite": "private",
-        "skip": "answer 783",
-        "replace": "answer 783"
+        "skip": "answer 872",
+        "replace": "answer 872"
+      },
+      "cl_theme_color_read": {
+        "suite": "private",
+        "skip": "failed test",
+        "replace": "failed test"
       },
       "cl_theme_commit_scan": {
         "suite": "private",
@@ -642,8 +716,8 @@
       },
       "cl_theme_packages_base": {
         "suite": "private",
-        "skip": "answer 437",
-        "replace": "answer 437"
+        "skip": "answer 459",
+        "replace": "answer 459"
       },
       "cl_theme_packages_merge": {
         "suite": "private",
@@ -657,8 +731,8 @@
       },
       "cl_theme_packages_references": {
         "suite": "private",
-        "skip": "answer 435",
-        "replace": "answer 435"
+        "skip": "answer 457",
+        "replace": "answer 457"
       },
       "cl_theme_packages_span": {
         "suite": "private",
@@ -702,8 +776,18 @@
       },
       "cl_theme_role_rows": {
         "suite": "private",
-        "skip": "answer 726",
-        "replace": "answer 726"
+        "skip": "answer 815",
+        "replace": "answer 815"
+      },
+      "cl_theme_scale_names": {
+        "suite": "private",
+        "skip": "failed test",
+        "replace": "failed test"
+      },
+      "cl_theme_scale_tuples": {
+        "suite": "private",
+        "skip": "answer 654",
+        "replace": "answer 654"
       },
       "cl_theme_scan_dotted_name": {
         "suite": "private",
@@ -717,13 +801,18 @@
       },
       "cl_theme_scan_font_row": {
         "suite": "private",
-        "skip": "answer 697",
-        "replace": "answer 697"
+        "skip": "answer 742",
+        "replace": "answer 742"
       },
       "cl_theme_scan_fonts": {
         "suite": "private",
-        "skip": "answer 697",
-        "replace": "answer 697"
+        "skip": "answer 742",
+        "replace": "answer 742"
+      },
+      "cl_theme_scan_ident": {
+        "suite": "private",
+        "skip": "answer 752",
+        "replace": "answer 752"
       },
       "cl_theme_scan_literals": {
         "suite": "private",
@@ -742,8 +831,8 @@
       },
       "cl_theme_scheme_job": {
         "suite": "private",
-        "skip": "answer 620",
-        "replace": "answer 620"
+        "skip": "answer 665",
+        "replace": "answer 665"
       },
       "cl_theme_set_mode_args": {
         "suite": "private",
