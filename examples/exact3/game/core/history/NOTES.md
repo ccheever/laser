@@ -5,6 +5,16 @@ All history-specific records are private to the ordered join.
 
 ## For the lead
 
+Checkpoints — Root handles now select the saved resource set by slot
+and generation. Queue checks the retained trace window. A checkpoint
+pins the event batch before publishing its copied directory. Factory
+gates authenticate Tally callbacks in the page fixture, with a new
+world on open. The live Rust adapter still requires a provider-owned
+pin table for Store, World and Input that exposes the same generations
+and typed allocations to each callback. The six registered capability
+bodies lack Door, Follow and Stranger, their page costs, and Follow's
+reader release. Preserve unwind completion and the unresolved suffix.
+
 Poison — The retry fixture now retains an independent Touchy row through
 the shared overlay root, closes its ticket and checks restart. The
 fixed orthographic rig projects Brittle's position for the tested ticks.

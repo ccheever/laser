@@ -25,7 +25,7 @@ def check_graph(core, group, work, laser):
     project = runpy.run_path(str(core / 'oracle/shared.py'))['data_module']
     diagnostics.write_text(project(diagnostics, diagnostics.read_text()))
     for script in ('wire_provider.py', 'shape.py', 'save_provider.py', 'mail_provider.py',
-                   'rigslot_provider.py', 'bake_provider.py', 'loadcontent_provider.py', 'maker_provider.py', 'seal_provider.py', 'loadhook_provider.py'):
+                   'roots_provider.py', 'capture_provider.py', 'rigslot_provider.py', 'bake_provider.py', 'loadcontent_provider.py', 'maker_provider.py', 'seal_provider.py', 'loadhook_provider.py'):
         subprocess.run([sys.executable, core / 'oracle/base' / script, core], cwd=work, check=True)
     # Load and Make share the same Work record and resolver. Project
     # their existing Content definitions once for this combined graph.
@@ -58,12 +58,29 @@ def check_graph(core, group, work, laser):
         else:
             text = re.sub(r'^pub fn (?!gd_(?:boundary|describe|inspect|put)\()', 'fn ', text, flags=re.M)
         path.write_text(text)
+    # The published root and resource providers project History itself.
+    # Mail and roots must agree on one Span and Tick in this graph.
+    mail = work / 'mail_ops.lsrk'
+    mail.write_text('from "root_ops.lsrk" import GcTick, GcSpan\n' +
+                    re.sub(r'^pub record Gc(?:Tick|Span):\n(?:\t.*\n)+', '', mail.read_text(), flags=re.M))
+    sender = work / 'mail.lsrk'
+    sender.write_text('from "root_ops.lsrk" import GcTick, GcSpan\n' +
+                      sender.read_text().replace('GcTick, GcEntity, GcSpan,', 'GcEntity,'))
     extra = edge_cases((group / 'oracle/edges.txt').read_text())
     extra += replay((group / 'oracle/vectors.txt').read_text())
     source = production(core, group, extra, graph=True)
     # Resolve the aggregate's duplicate public codec calls against
     # their defining sibling, including the diagnostic in vendor/wire.
     source = re.sub(r'^(?:@export_abi\n)?pub fn gd_(?:describe|put)\(.*\n(?:\t.*\n|\n)*', '', source, flags=re.M)
+    for name in ('root_ops', 'capture_ops'):
+        # Resolve all local users against the same published declarations.
+        provider = (work / (name + '.lsrk')).read_text()
+        names = re.findall(r'^pub (?:record|fn) (\w+)', provider, re.M)
+        for symbol in names:
+            source = re.sub(r'^(?:@export_abi\n)?(?:pub )?(?:record|fn) ' + symbol +
+                            r'\b.*\n(?:\t.*\n|\n)*', '', source, flags=re.M)
+        used = [sym for sym in names if re.search(r'\b' + sym + r'\b', source)]
+        source = f'from "{name}.lsrk" import ' + ', '.join(used) + '\n' + source
     (work / 'graph.lsrk').write_text(source)
     return native.parity(core, work, laser, 'graph.lsrk')
 
