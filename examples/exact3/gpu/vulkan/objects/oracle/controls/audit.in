@@ -65,6 +65,7 @@ fn main(){
     check!("live.retire",live::histories,11,true);
     check!("live.counts",live::histories,11,true);
     check!("storage.get",storage::exercise,18);
+    check!("storage.staged",storage::exercise,18);
     check!("storage.insert",storage::exercise,18);
     check!("storage.publish",storage::exercise,18);
     check!("storage.remove",storage::exercise,18);

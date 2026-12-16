@@ -85,7 +85,9 @@ def extract(src):
     if "gv_objects_storage" in res:
         table=before(res,"#[derive(Default)]\npub(super) struct Objects", "macro_rules! resources")
     else:
-        table="type Objects=std::collections::HashMap<(u32,u32),Object>;"+before(res,"pub(super) struct Resources", "macro_rules! resources")
+        table=("use std::{collections::HashMap,hash::{BuildHasherDefault,Hasher}};"+
+               before(res,"#[derive(Default)]\npub(super) struct FxHasher","pub(super) type FxSet")+
+               before(res,"pub(super) type Objects =", "macro_rules! resources"))
     storage="pub mod storage {use super::gv_objects_bridge;use exact_gpu_device::Kind;type Object=u64;"+table+(control/"storage.in").read_text()+"}"
     mem=(src/"ffi/resources.rs").read_text()
     layout=before(mem,"    pub fn set_layout(","    pub fn descriptor_set(")
@@ -111,13 +113,33 @@ def audit(work,rust,overlay,run,entries,quick=False):
     assert {x.split(".")[0] for x in checks}=={x[2] for x in entries}
     changes={
         "storage": '''match (WHICH.get(),q[0]) {
-            ("storage.get",0)=>q[6]=0,
+            ("storage.get",0) if q[5]==0=>q[6]=0,
+            ("storage.staged",0) if q[5]!=0=>q[6]=0,
             ("storage.insert",1) if q[6]==1=>q[7]=1,
-            ("storage.publish",2)=>q[11]=1,
+            ("storage.publish",2)=>{let pos=q.len()-q[5] as usize-1; q[pos]=1;},
             ("storage.remove",3) if q[6]==1=>q[7]=1,
             _=>{}
         }''',
-        "live": 'match (WHICH.get(),q[0]) {("live.lookup",0) if q[5]!=0=>q[5]^=1, ("live.insert",1)=>{let mut p=7;while p<7+q[4] as usize {if q[p+1]==q[2] {q[p+1]^=1;}p+=6+q[p+5] as usize;}}, ("live.commit",2) if q[4]>0=>{let mut p=7;while p<7+q[4] as usize {q[p+2]=99;p+=6+q[p+5] as usize;}}, ("live.evict",3)|("live.retire",4)=>q[5]=0, ("live.counts",5)=>q[6]^=1,_=>{}}',
+        "live": """match (WHICH.get(),q[0]) {
+            ("live.lookup",0) if q[5]!=0=>q[5]^=1,
+            ("live.insert",1)=>{
+                let mut p=7;
+                while p<7+q[4] as usize {
+                    if q[p+1]==q[2] {q[p+1]^=1;}
+                    p+=6+q[p+5] as usize;
+                }
+            },
+            ("live.commit",2) if q[4]>0=>{
+                let mut p=7;
+                while p<7+q[4] as usize {
+                    q[p+2]=99;
+                    p+=6+q[p+5] as usize;
+                }
+            },
+            ("live.evict",3)|("live.retire",4)=>q[5]=0,
+            ("live.counts",5)=>q[6]^=1,
+            _=>{}
+        }""",
         "minimums":"if q[0]>0 {q[3]^=1;}",
         "hash":"q[0]^=1;",
         "trim":"q[0]=0;",
