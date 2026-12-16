@@ -372,3 +372,57 @@ median is computed from within-pair ratios. It can differ from the
 ratio of the two marginal medians. These shared-machine measurements
 show regressions on both workloads. No adoption or integrated
 performance conclusion follows.
+
+## Update 7 refresh
+
+[observed] The whole check ran again on compiler 3214567e with Rust
+1.100.1 and base snapshot 007. It took 20 minutes 55 seconds on a
+shared, loaded machine. See [evidence.json](evidence.json).
+
+- Lean approved 718 sites, with 638 run-time checks
+  left. Under 9d7587d8 the counts were 701 and 643, for K text that has
+  changed since. The total rose. The check does not compare
+  individual sites.
+- 304 K tests passed on native O3, forced ASan/UBSan and Pilot,
+  and in both the debug and the release Wasm builds. 268 of the tests
+  are Rust vectors. No run exhausted its fuel.
+- The audit-response inputs passed: 1.5 billion bytes of lossy text,
+  2^32+16 bytes of view text and a 239-million-byte scope. The one-million
+  seeded grammar comparison passed again. So did the five paired-output
+  adapter paths.
+- The unmodified Rust suite passed 43 tests both ways, with 3 ignored.
+  38 test threads entered K. The bypass build, with 59 bindings
+  returning early, failed the first header round trip. Removing any one
+  of the 49 required entry markers was detected.
+- kmutate swept again the four files whose text had changed since their
+  last sweep: carrier (40 refused of 40), launch (39 of 40), view (38 of
+  40) and wait (17 of 21). ffi, host and startup kept their 9d7587d8
+  rows, because their text was unchanged. In total 253 faults were
+  refused and 8 were equivalent. Every survivor matches a line in
+  [mutation-survivors.tsv](mutation-survivors.tsv).
+
+[observed] Updates 5 to 7 changed no diagnostic in the eight blocker
+probes (`BLOCKERS.md`, recheck section). Shared records, function
+parameters, borrowed arenas and private `u32` cases all apply within
+one K call graph. What still holds the remaining Rust is an operation
+stored past its call (a carrier completion, a lent clock), a foreign
+object (`AccountDoor`, `CollectionPlan`, a C pointer) and a typed
+one-shot slot (`Start<P>`).
+
+[inferred] The ported K does not need these updates. Its numeric frames
+already cross as slices, and the vendored joins pick private
+declarations, which imports still cannot reach. Rewriting the frame as
+a shared record would make it easier to read, but would move no
+ownership. So I left it unchanged.
+
+[observed] `Request`'s redacting `Debug` was considered for K and
+dropped. Its `id` and `body` follow the caller's `{:x?}` flags, and a
+`Formatter` gives no stable way to read them. So K could not produce
+every output Rust does without handing the integers back.
+
+[observed] The lifecycle tests and their fixtures are now `replayed`.
+32 of the 34 cases entered K. The two that did not,
+`seeded_early_cancel_without_gate_lets_retired_exchange_send` and
+`seeded_pump_at_once_while_in_flight_is_refused`, call only test-local
+laws and the fixture carrier. They have no rung, because rung 3 needs a
+Cargo dependent and none exists at the pin.

@@ -60,6 +60,10 @@ profile including thin LTO. Capture both streams and run
 
 Six source rows have differential evidence for part of their behavior.
 The Rust reexport module and all four test files have no rung. The
+lifecycle tests and their fixtures are `replayed`: 32 of the 34 cases
+entered K in the unmodified integrated suite. The other two are law
+controls that call no crate body. Rung 3 needs a Cargo dependent, and
+there is none at the pin. The
 Rust tests and Apple ABI remain in the scratch overlay. A name in the
 table above reserves the intended interface. Public constants, including
 `SERVICE`, `TOKEN_WAIT`, `RECORD`, `SILENT` and `SESSION`, still exist in
@@ -122,17 +126,21 @@ See the saved counts of original Rust lines still present in the mixed
 overlay. The comparison ignores blank lines, full-line comments and the
 unit test sections and matches remaining stripped lines in order.
 
-The full check runs kmutate for all seven files. Each copy joins the
-implementation with its dependencies, committed Rust answers and private
-tests. It also checks nine fresh changes against the whole replay.
-To repeat just the mutation campaign, run the commands below. The second
-collects measured rows, checks source identity and verifies all survivor
-explanations. Each command writes its own data under CARGO_TARGET_DIR
-or the crate's oracle directory.
+The full check runs kmutate on each K file whose text changed since its
+last sweep. `oracle/measured.json` keeps each file's hash and the
+compiler its sweep ran under. The other files keep their recorded rows,
+as COMPILER.md update 6 asks. Set `AO_KMUTATE_ALL=1` to sweep all seven.
+Each copy joins the implementation with its dependencies, committed Rust
+answers and private tests. The check also runs nine fresh changes
+against the whole replay. To repeat only the mutation campaign, run the
+commands below. The second command merges the measured rows, checks
+source identity and verifies each survivor explanation. Each command
+writes its own data under CARGO_TARGET_DIR or in the crate's oracle
+directory.
 
 ```sh
 ./oracle/mutate.sh carrier ffi host launch startup view wait
-python3 -B oracle/audit.py
+python3 -B oracle/audit.py carrier ffi host launch startup view wait
 ```
 
 The handwritten K implementation is 710 lines. Test scaffolding includes
