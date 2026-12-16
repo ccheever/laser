@@ -96,6 +96,7 @@ pub fn test_web_split_runtime_{i}() -> bool:
 """
     path=work/'replay.lsrk'
     path.write_text(src.read_text()+'\n'+tests)
+    stage['replay_sha256']=hashlib.sha256(path.read_bytes()).hexdigest()
     result=json.loads(run(laser,'test',path,'--json'))
     stage['complete_tests']=complete(result,path)
     print(result['passed'], result['arms'])

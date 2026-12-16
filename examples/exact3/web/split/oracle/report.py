@@ -1,7 +1,7 @@
 """Collect independent lane stages and keep failing suites in the ledger."""
 from pathlib import Path
 from collections import Counter
-import csv, json, os, re
+import csv, hashlib, json, os, re
 import comparison, integrate, prepare, replay, sweep
 from prepare import work
 
@@ -26,7 +26,7 @@ def collect_mutations():
         with (work.parent/'split-audit'/(p.stem+'.tsv')).open() as fp:
             rows=list(csv.DictReader(fp,delimiter='\t'))
         lines=p.read_text().splitlines()
-        assert len(rows)>0
+        assert len(rows)==int(os.environ.get("MUTATIONS","8"))>0, (p,len(rows))
         for row in rows:
             assert row['file']==p.name and row['source'].strip()==lines[int(row['line'])-1].strip()
             assert row['result']=='refused',row
@@ -64,6 +64,12 @@ def combine():
     # A long audit can be run in stages. No passing exit for failed suites.
     ev=json.loads((work/'verified.json').read_text())
     assert ev['compiler_pin']==os.environ['K_PIN'] and ev['rust_pin']==os.environ['EXACT3_PIN']
+    # Staged re-collection must refer to the same compiled production unit.
+    hashes={p.name:hashlib.sha256(p.read_bytes()).hexdigest() for p in Path('.').glob('*.lsrk')}
+    assert hashes==ev['rung1']['implementation_sha256']
+    assert hashlib.sha256((work/'websplit.lsrk').read_bytes()).hexdigest()==ev['rung1']['source_sha256']
+    assert ev['rung2']['complete_tests']==ev['rung2']['passed']==ev['rung2']['wasm_tests']
+    assert hashlib.sha256((work/'replay.lsrk').read_bytes()).hexdigest()==ev['rung2']['replay_sha256']
     data=json.loads((work/'new.json').read_text())
     assert data==replay.vectors()
     vectors(ev,data)
