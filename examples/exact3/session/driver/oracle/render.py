@@ -101,3 +101,24 @@ def decisions():
 	return dst.as_slice().eq_at(0,{want})
 ''')
     return tests
+
+
+def sessions():
+    import json
+    tests=[]
+    for i,line in enumerate(Path("oracle/sessions.jsonl").read_text().splitlines()):
+        row=json.loads(line)
+        if len(row)==2: continue
+        name,title,tags,launch,request,result=row
+        body,v=array(tags)
+        body.append(f"if ses_driver_launch(tags: {v})!={launch}: return false")
+        body.append(f"if ses_driver_requests(tags: {v}.tail({launch}))!={str(request).lower()}: return false")
+        body.append(f"var cmds: FixedArray[u64,{len(tags)*2+1}]=fixed_new()")
+        body.append(f"let n=ses_driver_schedule(tags: {v},edit commands: cmds.as_mut_slice())")
+        body.append("if n<=0: return false")
+        body.append("var opened: u32=0")
+        body.append("for j in 0..<as_u32(n):")
+        body.append("\tif (cmds[j]>>32)==12: opened+=1")
+        body.append("return opened==1")
+        tests.append(f'pub fn test_ses_driver_session_{i}() -> bool:\n\t'+'\n\t'.join(body)+'\n')
+    return tests

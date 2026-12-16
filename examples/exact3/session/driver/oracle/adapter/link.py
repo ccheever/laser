@@ -39,3 +39,25 @@ def install(tree,dest):
     folder=tree/"session/src"
     driver=folder/"test_driver.rs"
     driver.write_text(Path("oracle/adapter/driver.rs").read_text())
+
+
+def skips(run,dest):
+    import json
+    calls=set(re.findall(r'k::(ses_\w+)',Path("oracle/adapter/driver.rs").read_text()))
+    entries=[]
+    def inject(m):
+        name=m[1]
+        if name not in calls: return m[0]
+        entries.append(name)
+        value={"SesRequest":"SesRequest{session:0,epoch:0,serial:0,op:0,resource:0,payload:0,capacity:0}",
+               "SesTestResult":"SesTestResult{assertions:0,failures:0,hits:0,carrier_asks:0}"}.get(m[2],"Default::default()")
+        return m[0]+f'\nif crate::SKIP.load(crate::Ordering::SeqCst)=={len(entries)} {{ return Ok({value}); }}'
+    code=re.sub(r"^pub fn (ses_\w+)\(.*?\) -> Result<(\w+), LaserError> \{",inject,
+                (dest/"session.rs").read_text(),flags=re.M)
+    assert set(entries)==calls and calls
+    (dest/"probes.rs").write_text(code+f"\npub const ENTRIES:&[&str]=&{json.dumps(entries)};\n")
+    shutil.copyfile("oracle/adapter/probe.rs",dest/"probe.rs")
+    run("rustc","--edition=2021","-O","probe.rs","-Lnative=.","-lstatic=session",cwd=dest)
+    refused=run(dest/"probe").stdout.splitlines()
+    assert refused==entries
+    return refused

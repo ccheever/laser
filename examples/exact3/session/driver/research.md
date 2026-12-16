@@ -33,3 +33,13 @@ run includes 897,989 lossy bodies and 554,925 accepted clocks.
 The first targeted faults for gap subtraction and case priority were
 undetected by their individual witnesses. A nonzero successful gap
 and a target that sorts before its case variant distinguish both.
+
+Session commands now come from ses_driver_schedule. An open carries
+the last location, a refusal ends the program, and a request assertion
+anywhere after launch enables a separate window drain before Tap, Type
+and Back. Tests include an empty program and an undersized loan.
+The adapter retains payloads for the duration of each synchronous call.
+A copied generated binding with a success early return at one site
+is compared with the site's non-default output. That detects a missing
+binding. It does not establish that a full application reached every
+error site. Only the unfiltered runs exercise the actual adapter.

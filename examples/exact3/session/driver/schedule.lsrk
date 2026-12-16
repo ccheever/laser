@@ -1,0 +1,65 @@
+// One immutable TestDecl loan lasts until the synchronous reader runs.
+// Commands encode an operation above a zero-based Step index. OPEN alone
+// uses a one-based index for the last location, or zero for "/".
+pub fn ses_driver_schedule(tags: Slice[u32], edit commands: Slice[u64]) -> i64:
+	let launch=ses_driver_launch(tags:)
+	let window=ses_driver_requests(tags: tags.tail(launch))
+	var location: u32=0
+	var n: u32=0
+	for i in 0..<tags.len:
+		if i==launch:
+			if n>=commands.len: return -1
+			commands[n]=(as_u64(12)<<32)|as_u64(location)
+			n+=1
+		let action=ses_driver_line(tag: tags[i],launch: i<launch,requests: window)
+		if action==0: continue
+		if action==1:
+			location=i+1
+			continue
+		if n>=commands.len: return -1
+		commands[n]=(as_u64(action)<<32)|as_u64(i)
+		n+=1
+		if action==4: return as_i64(n)
+		if action==11:
+			if n>=commands.len: return -1
+			commands[n]=(as_u64(10)<<32)|as_u64(i)
+			n+=1
+	if launch==tags.len:
+		if n>=commands.len: return -1
+		commands[n]=(as_u64(12)<<32)|as_u64(location)
+		n+=1
+	return as_i64(n)
+
+// success, and 9 when the next action must settle outstanding calls.
+pub fn ses_driver_answer(op, answer: u32) -> u32:
+	if op==1:
+		if answer==1: return 9
+		if answer==2: return 19
+		return 18
+	if op==2:
+		if answer==1: return 0
+		return 20
+	if op==3:
+		if answer==1: return 0
+		return 17
+	if op==4:
+		if answer==1: return 0
+		return 16
+	if op==5:
+		if answer==1: return 0
+		return 6
+	if op==6:
+		if answer==1: return 0
+		return 21
+	if op==7:
+		if answer==1: return 0
+		return 27
+	return 0xffffffff
+
+pub fn ses_driver_measured(pair: bool, first, other: f64) -> f64:
+	if pair: return first-other
+	return first
+
+pub fn ses_driver_no_requests(count: u32) -> u32:
+	if count==0: return 0
+	return 33

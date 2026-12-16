@@ -9,9 +9,15 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import runpy
+from seeds import refuse
+sys.path.append(str(Path("../oracle").resolve()))
+from replay_result import complete
 from render import replay
 
 mode=sys.argv[1] if len(sys.argv)>1 else "all"
+if mode not in ("all","portable","bench","replay","k-only","seeds","link"):
+    raise SystemExit("expected all, portable, bench, replay, k-only, seeds or link")
 target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
 target.mkdir(exist_ok=True,parents=True)
 work=Path(tempfile.mkdtemp(dir=target,prefix="driver_"))
@@ -44,7 +50,6 @@ def predicate():
     run("rustc","--edition=2021","-O","private.rs",cwd=work)
     result=run(work/"private").stdout
     private=Path("oracle/private.tsv")
-    if mode=="freeze": private.write_text(result)
     assert private.read_text()==result
     report["private_vectors"]=len(result.splitlines())
     body=s[s.index("let (actual, expected)"):s.index("if !holds {")]
@@ -68,8 +73,6 @@ fn reference(pair:bool,n:u32,c:u32,a:f64,b:f64,e:f64,w:f64)->Result<u32,String>{
     run("rustc","--edition=2021","-O","reference.rs",cwd=work)
     v=run(work/"reference").stdout
     frozen=Path("oracle/layout.tsv")
-    if mode=="freeze":
-        frozen.write_text(v)
     assert v==frozen.read_text()
     report["vectors"]=len(v.splitlines())
 
@@ -90,7 +93,6 @@ def main():
     impl=work/"session.lsrk"
     impl.write_text(source)
     if mode=="seeds":
-        from seeds import refuse
         print(len(refuse(run,laser,work,source,replay())))
         return
     if mode!="replay":
@@ -103,7 +105,6 @@ def main():
         run(laser,"build",impl,"--lean","--release","--emit-abi",work,"--static-lib",work/"libsession.a")
         run(laser,"build",impl,"--lean","--release","--target=wasm32","-o",work/"session.wasm")
     if mode=="link":
-        import runpy
         print(runpy.run_path("oracle/adapter/link.py")["link"](run,laser,work))
         return
     phase="rung2"
@@ -130,18 +131,35 @@ def main():
     suite=work/"suite.lsrk"
     tests=replay()
     suite.write_text(source+"\n"+tests)
-    data=json.loads(run(laser,"test",suite,"--json").stdout)
+    data=complete(json.loads(run(laser,"test",suite,"--json").stdout),suite)
     assert data["ok"] and data["passed"]==tests.count("pub fn test_")
     assert set(data["arms"])=={"native-o3","native-asan-ubsan","pilot"}
     report[phase]=dict(passed=data["passed"],arms=data["arms"])
     print(report[phase],flush=True)
     if mode=="replay": return
     run(laser,"build",suite,"--lean","--release","--target=wasm32","-o",work/"suite.wasm")
-    n=int(run("node","../checks/oracle/wasm.js",work/"suite.wasm").stdout)
+    n=int(run("node","oracle/wasm.js",work/"suite.wasm").stdout)
     assert n==data["passed"]
     report[phase]["wasm"]=n
     if mode=="k-only": return
-    Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+    report[phase]["rejected"]=refuse(run,laser,work,source,tests)
+    print(len(report[phase]["rejected"]),"seeded changes refused",flush=True)
+    link=runpy.run_path("oracle/adapter/link.py")
+    dest=link["link"](run,laser,work)
+    report[phase]["skips"]=link["skips"](run,dest)
+    print(len(report[phase]["skips"]),"binding bypasses refused",flush=True)
+    report["source_hashes"]={f:hashlib.sha256(Path(f).read_bytes()).hexdigest()
+        for f in Path("sources.order").read_text().split()+["oracle/adapter/driver.rs","oracle/harvest.rs"]}
+    if mode=="portable":
+        (target/"driver-portable.json").write_text(json.dumps(report,indent=2)+"\n")
+        return
+    from integration import environment, packages, finish
+    environment(target)
+    phase="stock"
+    reference=packages(run,target/"driver_ref",src,None)
+    phase="rung3"
+    actual=packages(run,target/"driver_k",src,dest)
+    finish(report,reference,actual)
 
 
 try:

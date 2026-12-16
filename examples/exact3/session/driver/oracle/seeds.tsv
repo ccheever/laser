@@ -42,3 +42,7 @@ request_0	ses_driver_request	return 36	return 34
 tree_1	ses_driver_tree	if present:	if not present:
 msg_29	ses_driver_message	but no node	but one node
 diagnostics	ses_driver_number	single: false	single: true
+program	ses_driver_schedule	location=i+1	location=i
+answers	ses_driver_answer	answer==2	answer==1
+answers	ses_driver_no_requests	count==0	count!=0
+answers	ses_driver_measured	first-other	first+other

@@ -329,14 +329,24 @@ fn find(client: &Client, target: &str) -> Result<Option<u32>, String> {
         }),
     )? {
         Answer::Answered(Answered::Node(node)) => Ok(node),
-        _ => Err(msg(17, &[&quote(target)])),
+        _ => Err(msg(k::ses_driver_answer(3, 0).unwrap(), &[&quote(target)])),
     }
 }
 fn open(client: &Client, location: &str) -> Result<(), String> {
-    match call(client, Op::Open(location.into()))? {
-        Answer::Opened(Ok(_)) => settle(client),
-        Answer::Opened(Err(why)) => Err(msg(19, &[location, &why.refusal().detail])),
-        _ => Err(msg(18, &[location])),
+    let answer = call(client, Op::Open(location.into()))?;
+    let code = k::ses_driver_answer(
+        1,
+        match &answer {
+            Answer::Opened(Ok(_)) => 1,
+            Answer::Opened(Err(_)) => 2,
+            _ => 0,
+        },
+    )
+    .unwrap();
+    match (code, answer) {
+        (9, _) => settle(client),
+        (19, Answer::Opened(Err(why))) => Err(msg(code, &[location, &why.refusal().detail])),
+        _ => Err(msg(code, &[location])),
     }
 }
 fn resize(client: &Client, w: f64, h: f64) -> Result<(), String> {
@@ -345,15 +355,19 @@ fn resize(client: &Client, w: f64, h: f64) -> Result<(), String> {
         height: h as f32,
         ..exact_engine_api::DEFAULT_VIEWPORT
     };
-    match call(client, Op::Resize(view))? {
-        Answer::Verdict(Verdict::Accepted) => Ok(()),
-        _ => Err(msg(20, &[&number(w), &number(h)])),
+    let accepted = matches!(
+        call(client, Op::Resize(view))?,
+        Answer::Verdict(Verdict::Accepted)
+    );
+    match k::ses_driver_answer(2, u32::from(accepted)).unwrap() {
+        0 => Ok(()),
+        code => Err(msg(code, &[&number(w), &number(h)])),
     }
 }
 pub fn settle(client: &Client) -> Result<(), String> {
     loop {
         let Answer::Calls(calls) = call(client, Op::Calls)? else {
-            return Err(msg(16, &[]));
+            return Err(msg(k::ses_driver_answer(4, 0).unwrap(), &[]));
         };
         let (states, ends) = pack(calls.iter().map(|c| c.settled.as_str()));
         let wait = k::ses_settle(&states, &ends).unwrap();
@@ -495,7 +509,7 @@ fn hint(target: &str, known: &[String]) -> String {
 type Issued = (String, String, Vec<u8>);
 fn take(client: &Client, faults: &Faults, observed: &mut u32) -> Result<Vec<Issued>, String> {
     let Answer::Work(work) = call(client, Op::TakeWork)? else {
-        return Err(msg(6, &[]));
+        return Err(msg(k::ses_driver_answer(5, 0).unwrap(), &[]));
     };
     let mut issued = work
         .into_iter()
@@ -558,7 +572,7 @@ fn layout(client: &Client, step: &Step) -> Result<Option<String>, String> {
         }
     };
     let Answer::Layout(read) = call(client, Op::Layout(measures))? else {
-        return Err(msg(21, &[]));
+        return Err(msg(k::ses_driver_answer(6, 0).unwrap(), &[]));
     };
     let obs = match read {
         Ok(v) => v,
@@ -596,7 +610,7 @@ fn layout(client: &Client, step: &Step) -> Result<Option<String>, String> {
                     &sign,
                     &number(expected),
                     &number(within),
-                    &number(if pair { first - other } else { first }),
+                    &number(k::ses_driver_measured(pair, first, other).unwrap()),
                 ],
             )))
         }
@@ -612,20 +626,26 @@ fn lines(
     assertions: &mut Vec<String>,
 ) -> Result<(), String> {
     let tags = test.steps.iter().map(tag).collect::<Vec<_>>();
-    let n = k::ses_driver_launch(&tags).unwrap() as usize;
-    let requests = k::ses_driver_requests(&tags[n..]).unwrap();
-    let mut location = "/";
+    let mut commands = vec![0; tags.len() * 2 + 1];
+    let count = k::ses_driver_schedule(&tags, &mut commands).unwrap();
     let mut observed = 0;
     let known = std::cell::LazyCell::new(|| ids(app));
-    for i in 0..=test.steps.len() {
-        if i == n {
+    for &cmd in &commands[..count as usize] {
+        let op = (cmd >> 32) as u32;
+        let i = cmd as u32 as usize;
+        if op == 12 {
+            let location = match i {
+                0 => "/",
+                _ => match &test.steps[i - 1] {
+                    Step::At { location, .. } => location,
+                    _ => unreachable!(),
+                },
+            };
             open(client, location)?;
+            continue;
         }
-        let Some(step) = test.steps.get(i) else { break };
-        let op = k::ses_driver_line(tags[i], i < n, requests).unwrap();
+        let step = &test.steps[i];
         match (op, step) {
-            (0, _) => {}
-            (1, Step::At { location: at, .. }) => location = at,
             (2, Step::Size { width, height, .. }) => resize(client, *width, *height)?,
             (3, _) => assert!(faults.lock().arm(step)),
             (4, _) => return Err(msg(7, &[step.kind()])),
@@ -646,7 +666,7 @@ fn lines(
                     let Answer::Answered(Answered::Texts(t)) =
                         call(client, Op::Sync(Question::Text { node }))?
                     else {
-                        return Err(msg(27, &[&quote(target)]));
+                        return Err(msg(k::ses_driver_answer(7, 0).unwrap(), &[&quote(target)]));
                     };
                     let actual = join(t.iter().map(String::as_str), " ", "", "");
                     if !k::ses_driver_equal(actual.as_bytes(), value.as_bytes()).unwrap() {
@@ -661,8 +681,9 @@ fn lines(
             }
             (8, _) => {
                 let issued = take(client, faults, &mut observed)?;
-                if !issued.is_empty() {
-                    assertions.push(msg(33, &[&released(&issued)]))
+                let code = k::ses_driver_no_requests(len(issued.len())).unwrap();
+                if code != 0 {
+                    assertions.push(msg(code, &[&released(&issued)]))
                 }
             }
             (
@@ -693,10 +714,10 @@ fn lines(
                     });
                 }
             }
-            (10 | 11, _) => {
-                if op == 11 {
-                    take(client, faults, &mut observed)?;
-                }
+            (11, _) => {
+                take(client, faults, &mut observed)?;
+            }
+            (10, _) => {
                 if let Err(e) = run_step(client, step) {
                     if k::ses_driver_hintable(tags[i], e.as_bytes()).unwrap() {
                         let (Step::Tap { target, .. } | Step::Type { target, .. }) = step else {

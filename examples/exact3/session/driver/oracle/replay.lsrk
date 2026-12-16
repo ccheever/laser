@@ -138,3 +138,38 @@ pub fn test_ses_driver_diagnostics() -> bool:
 	if ses_driver_message(code: 31,a: b"abc",b: b"d",c: b"",d: b"",e: b"",edit dst: buf.as_mut_slice().take_mut(3))!= -1: return false
 	if ses_driver_message(code: 0,a: b"",b: b"",c: b"",d: b"",e: b"",edit dst: buf.as_mut_slice())!= -2: return false
 	return true
+
+pub fn test_ses_driver_program() -> bool:
+	var tags: FixedArray[u32,7]=fixed_new()
+	tags[0]=5
+	tags[1]=8
+	tags[2]=5
+	tags[3]=2
+	tags[4]=9
+	tags[5]=0
+	tags[6]=44
+	var commands: FixedArray[u64,6]=fixed_new()
+	if ses_driver_schedule(tags: tags.as_slice(),edit commands: commands.as_mut_slice().take_mut(5))!= -1: return false
+	if ses_driver_schedule(tags: tags.as_slice(),edit commands: commands.as_mut_slice())!=6: return false
+	if commands[0]!=0x200000003 or commands[1]!=0x300000004 or commands[2]!=0xc00000003: return false
+	if commands[3]!=0xb00000005 or commands[4]!=0xa00000005 or commands[5]!=0x900000006: return false
+	if ses_driver_schedule(tags: tags.as_slice().take(0),edit commands: commands.as_mut_slice())!=1: return false
+	if commands[0]!=0xc00000000: return false
+	if ses_driver_schedule(tags: tags.as_slice().take(1),edit commands: commands.as_mut_slice().take_mut(0))!= -1: return false
+	if ses_driver_schedule(tags: tags.as_slice().take(1),edit commands: commands.as_mut_slice())!=1: return false
+	if commands[0]!=0xc00000001: return false
+	tags[0]=3
+	if ses_driver_schedule(tags: tags.as_slice(),edit commands: commands.as_mut_slice())!=1: return false
+	return commands[0]==0x400000000
+
+pub fn test_ses_driver_answers() -> bool:
+	if ses_driver_answer(op: 1,answer: 1)!=9 or ses_driver_answer(op: 1,answer: 2)!=19 or ses_driver_answer(op: 1,answer: 0)!=18: return false
+	if ses_driver_answer(op: 2,answer: 0)!=20 or ses_driver_answer(op: 3,answer: 0)!=17: return false
+	if ses_driver_answer(op: 4,answer: 0)!=16 or ses_driver_answer(op: 5,answer: 0)!=6: return false
+	if ses_driver_answer(op: 6,answer: 0)!=21 or ses_driver_answer(op: 7,answer: 0)!=27: return false
+	for i in 2..<8:
+		if ses_driver_answer(op: i,answer: 1)!=0: return false
+	if ses_driver_answer(op: 8,answer: 1)!=0xffffffff: return false
+	if ses_driver_no_requests(count: 0)!=0 or ses_driver_no_requests(count: 1)!=33: return false
+	if ses_driver_measured(pair: true,first: 9.0,other: 4.0)!=5.0: return false
+	return ses_driver_measured(pair: false,first: 9.0,other: 4.0)==9.0
