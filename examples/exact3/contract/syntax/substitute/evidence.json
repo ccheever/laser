@@ -7,18 +7,18 @@
   "rungs": {
     "1": {
       "graph": {
-        "approved": 2238,
-        "total": 4616,
-        "residual": 2378,
+        "approved": 2240,
+        "total": 4622,
+        "residual": 2382,
         "join": [
           "647 unique declarations, 211 resolved cs_ names",
           "Joined 48 sources in lex, tree, members, walk, substitute",
           "Imported 15 of 123 public syntax records"
         ]
       },
-      "approved": 830,
-      "total": 2258,
-      "residual": 1428,
+      "approved": 832,
+      "total": 2264,
+      "residual": 1432,
       "commands": [
         "\"$LASER\" build su.lsrk --release --lean --target=native64 --emit-abi \"$work/abi\" --static-lib \"$work/libsub.a\"",
         "\"$LASER\" build su.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_su_shown --wasm-export laser_cs_su_run",
@@ -74,6 +74,14 @@
     "3": {
       "syntax": 167,
       "validate": 1,
+      "private": {
+        "cases": 7,
+        "skips_refused": [
+          14,
+          4,
+          5
+        ]
+      },
       "trace": {
         "expand_file": 50,
         "resolved_derives": 3028,
@@ -96,6 +104,7 @@
         "13": "inline::tests::calls_without_locals_keep_later_parameters_and_bindings_numbered"
       },
       "commands": [
+        "python3 oracle/private.py",
         "python3 -B oracle/adapter/install.py",
         "python3 -B oracle/trace.py stock or integrated",
         "cargo test --offline --locked -p contract-syntax -p contract-validate",

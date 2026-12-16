@@ -133,3 +133,12 @@ walks can make large or sparse inputs expensive. A document exceeding
 the portable handle or memory limits cannot be staged. Peak memory
 and latency for complete expansions remain unmeasured. The prefix
 benchmark above is the only paired timing result.
+
+The final native run matched 32,177 trace records (93,095,101 bytes).
+All 167 syntax tests and the contract-validate regression passed on
+both copies. All eight skipped operations in the original suite and
+three in the private probe were detected. The group build certified
+832 of 2,264 sites with 1,432 residual. The joined modules certified
+2,240 of 4,622 with 2,382 residual. Both targets built with RUST_TREE
+unset. The extra refusal assertion was replayed separately on the
+same build and reproduced the complete rung 1 and 2 evidence.
