@@ -2,7 +2,7 @@
 
 The 13 groups cover 142 files and 37,373 physical Rust lines. All 41
 source files and all eight examples have integrated K counterparts.
-Eight source files are partial during the shared state migration.
+All three shared operations are adopted. No source file remains partial.
 Of 93 test files, 90 are replayed, one is partial and two are blocked.
 Each Rust path has exactly one writer and one coverage row.
 
@@ -16,13 +16,29 @@ Each Rust path has exactly one writer and one coverage row.
 
 ## Current result
 
-Before the shared state audit, the 13:35 production join passed on compiler 335a4d45. It ran
-360 replay batches on optimized native, checked native,
-Pilot and Wasm. It rejected 1,495 directed changes and 438 native
-early returns. Both targets recorded 4,834 Lean approvals and 3,760
-residual checks. The [joined receipt](evidence.json) records each
-command and the hashes of the twelve child receipts. The later check was interrupted during models. See the shared state
-audit at the end of this report for the reopened source rows.
+All 13 groups completed the joined check on compiler 3214567e.
+The [combined receipt](evidence.json) records the commands and
+hashes of all twelve child receipts. The final run passed 374 replay
+batches on optimized native, checked native, Pilot and Wasm. It caught
+1,544 directed edits, 449 native early returns and nine substitutions
+in the original Rust test programs. Lean approved 4,852 sites and
+retained 3,766 runtime checks on each target.
+
+The [seam ledger](SEAMS.tsv) covers eight distinct source files
+and 4,266 Rust lines. Each row below links to a cumulative check.
+The last three playback files also use the animation work record.
+
+| Shared operation | Affected files | Affected lines | Newly complete files | Newly complete lines |
+|---|---:|---:|---:|---:|
+| [Model accounting](shared/checks/model_work.json) | 4 | 2,568 | 4 | 2,568 |
+| [Animation and socket accounting](shared/checks/animation_work.json) | 4 | 1,698 | 1 | 115 |
+| [Playback lookup and publication](shared/checks/playing_slots.json) | 3 | 1,583 | 3 | 1,583 |
+
+[Imports by group](EXPORTS.md#imports-by-group) cover all assignments.
+[NEEDS.md](NEEDS.md) has no outstanding external type requests.
+The [provider comparison](oracle/provider-refresh.json) reconciles
+the 383 files present at the start of the checks with the current 413.
+All 26 compiled production and replay inputs matched byte for byte.
 
 The unmodified release programs passed 232 3D and five sky tests
 with 31 ignores. Terrain and foliage passed four each. The producer
@@ -1954,3 +1970,17 @@ interrupted foreground monitoring. They continued in the original
 scratch directories. The full receipt names the 12 checked group
 reports by SHA-256. The final native archive has the same digest as
 the one in the separate development receipt.
+
+## Final reconciliation on 3214567e
+
+All 13 assignments have directories and verified implementations.
+There is no remaining open group without a directory. The pre-existing
+eight groups were checked against the frozen inventory, source ledgers,
+K files and new receipts before being marked done again. The final audit
+matched all 142 paths and their physical lengths to the Rust pin. It
+verified all 413 vendor digests, all 12 child receipt hashes, the
+development and release archive hashes and four benchmark receipts.
+
+The repository check at 17:38 passed in 37.73 seconds. Its 22 self-tests
+passed. The reference check covered 337 LLP documents and 2,306
+references, with zero errors and zero unchecked references.

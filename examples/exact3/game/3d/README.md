@@ -47,7 +47,8 @@ physical lines. The shared modules and [schema](types.lsrk) count once.
 
 The [shared interface](EXPORTS.md) covers model submissions, animation
 and socket work, and active playback. The [seam ledger](SEAMS.tsv)
-counts 4,266 distinct Rust lines. The last two entries overlap.
+covers eight completed source rows and 4,266 distinct Rust lines.
+All three operations are adopted. The last two entries overlap.
 [NEEDS.md](NEEDS.md) identifies external owners.
 
 The combined run used 383 provider files. A later merge brought that

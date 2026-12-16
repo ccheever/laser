@@ -13,7 +13,7 @@ The 91 fixed-integer records declare 502 fields. Their imported constructor
 and readback tests catch provider drift. The one schema is frozen by digest.
 Raw binary32 words retain negative zero and NaN payloads across typed calls.
 They also let a record travel between native modules. The module graph constructs a material, applies a finish and validates
-it in another file. On 335a4d45 both material and override encoders
+it in another file. On 3214567e both material and override encoders
 also fill caller-owned buffers across that boundary. The graph checks
 a short buffer and an exact fit for each encoder. All 91 records can
 be edited by a sibling with a separate destination slice. Private
@@ -26,7 +26,7 @@ and separately checks the terrain and foliage receivers. The device,
 renderer, game simulation and typed handles still belong to their
 providers. The adapter lends their inputs and executes the operations
 selected by K. The check compares all 16 shader expansions at six
-capacities apiece. The native early-return probes check that
+capacities apiece. The 449 native early-return probes check that
 independent clients can detect a bypassed export. They do not prove
 every path through each export.
 
@@ -45,6 +45,12 @@ in a separate test copy and requires both to be recomputed. Another
 case rescales one inverse bind, so choosing the world matrix when
 the checksum asks for the palette is observable. The ordinary
 entry runs against the unmodified crowd matrices separately.
+
+The joined library passed 374 replay batches and refused 1,544
+directed edits on 3214567e. The native and Wasm Lean reports each
+recorded 4,852 approvals and 3,766 residual checks. All 179 Laser
+test entries, including the mutation batches, completed. Each original
+client was also checked without a substitution before any seeded run.
 
 ## Three shared operations
 

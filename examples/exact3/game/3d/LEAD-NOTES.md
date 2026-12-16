@@ -3,7 +3,7 @@
 ## Shared interface
 
 The 91 shared records and 502 fields remain frozen. All 91 import
-unchanged on 335a4d45. The caller can pass an edited record and
+unchanged on 3214567e. The caller can pass an edited record and
 a mutable slice together. The native, sanitizer, Pilot and Wasm
 checks cover all 91 mutable loans and both material and override
 encoders. See oracle/modules.py for the staged sibling layout.
@@ -215,3 +215,16 @@ Animation retains the pending integrated checks for model_animated.rs,
 animate_upload.rs and animate.rs. There is no directory-free group to
 claim from the bottom of the list. Rows with a completed implementation
 can return to done after their evidence and ownership checks.
+
+
+## Final assignment check
+
+All three [published operations](SEAMS.tsv) are adopted. No new
+request was present at the 16:53, 17:09 or 17:23 merges. The active
+animation group finished with the playback check. The five groups
+that used the new records closed as their rows passed. The other
+eight already had ports before the staffing handoff. Their ledgers,
+K inputs, current group receipts and source coverage were verified
+before restoring done. Each of the 13 groups has an implementation
+directory. There is no unassigned group left to claim. The remaining
+two test issues are tracked in [BLOCKERS.md](BLOCKERS.md).
