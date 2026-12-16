@@ -236,3 +236,22 @@ and all five Recurring calls. Disabling each of eleven methods in turn
 has to fail the comparison. The count of transitions comes from the
 calls that finished. The million raw-bit key pairs are also embedded in
 up to five alternating option, record and list layers.
+
+## Kept batch migration
+
+The native owner build resolves the published record imports and joins
+the executable helper text from the lead for owner mode. The shared
+portable tests import the exact same providers normally. Wasm arena
+loans reject custom linker arguments. Building this separate suite with
+the parent flags and using its boolean-aware Node runner solved that.
+
+The adapter converts aggregate children in postorder. The plan store
+takes their existing holds on successful construction. This avoids
+routing non-finite numbers through a wire decoder that rejects them.
+The original Rust allocation remains pinned when identity is observable.
+The first abort mutation exposed an untested stack after unpublished
+discard. The new test opens a later generation and publishes again.
+The first generated metadata expectation transposed own and bytes.
+The published CpKept layout and the independent owner test confirmed
+the field order, so the trace now reads key bytes, own, body bytes
+and nested count in order.

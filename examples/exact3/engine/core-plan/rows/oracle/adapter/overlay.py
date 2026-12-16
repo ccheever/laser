@@ -25,6 +25,8 @@ def adapt(src):
     for name in ['readers','index','runs']:
         shutil.copyfile(here/(name+'.rs'),src/'rows'/(name+'.rs'))
     with (src/'rows/runs.rs').open('a') as out:out.write((here/'key.rs').read_text())
+    f=src/'rows/runs.rs'
+    f.write_text(replace(replace(f.read_text(),'&v.key)','&v.key())'),'&v.item,item','&v.item(),item'))
     for path in [src/'rows.rs', *[src/'rows'/(n+'.rs') for n in ('remade','install')]]:
         s=path.read_text()
         # The K interface returns copied positions. Borrow the local copy
@@ -44,7 +46,8 @@ pub(super) mod abi {include!(concat!(env!("OUT_DIR"),"/rows.rs"));}
 '''
         s={'rows.rs':turn,'remade.rs':remade,'install.rs':install}[path.name](s,body,replace)
         from retained import retain
-        path.write_text(retain(s,path.name,replace))
+        import batch
+        path.write_text(batch.apply(retain(s,path.name,replace),path.name,replace))
 
 def install(rust,work):
     dest=work/'overlay'
@@ -60,11 +63,11 @@ def install(rust,work):
     build.write_text(replace(build.read_text(),'fn main() {','''fn main() {
     let dir = env!("CP_ROWS_ABI");
     println!("cargo:rustc-link-search=native={dir}");
-    for name in ["rowstore","cprows","payload","patch"] {
+    for name in ["rowstore","cprows","payload","patch","cohort"] {
         println!("cargo:rustc-link-lib=static={name}");
         println!("cargo:rerun-if-changed={dir}/lib{name}.a");
     }
-    for name in ["rows.rs","store.rs","payload.rs","patch.rs"] {
+    for name in ["rows.rs","store.rs","payload.rs","patch.rs","cohort.rs"] {
         println!("cargo:rerun-if-changed={dir}/{name}");
         std::fs::copy(std::path::Path::new(dir).join(name),
             std::path::Path::new(&std::env::var("OUT_DIR").unwrap()).join(name)).unwrap();

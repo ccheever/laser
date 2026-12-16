@@ -45,3 +45,24 @@ the vendored definitions. If the parent begins selecting all of those
 symbols, replace the projection with the shared plan reader. The book,
 forest, evaluator and region links must agree on the outstanding landing
 and result lifetime.
+
+### Kept batch adoption
+
+The shared kept and value loan modules are now the source of the
+CpKept row, its key and item, and the generation and holder checks.
+For rows.rs, expose a way for the session to lend the same slots and
+cells used by the Rust graph, with identity-preserving conversion of
+HeapStr, List, Record and Some. The scratch adapter builds PlanValues
+in one store per occurrence, with a nonzero generation supplied by the
+bridge, and keeps external Rust allocation pins for those four cases.
+There is no way to borrow the original allocation as a PlanValue today.
+The mounted occurrence call still needs the original mutable Scope and
+Instances<Value> loan. Keep the generation live through that call.
+
+The parent session.oracle.source.shared_declarations does not include
+kept_types, value_loan_types, value_loans or kept. Please add them and the
+PlanValue constructor and access paths imported at the top of cohort.lsrk
+before adding CpRowsBatch to the parent's joined owner list. join.txt
+only accepts group-local sources. The group builds this owner as a
+separate prefixed archive against the published modules. No second
+declaration of a shared record is needed.
