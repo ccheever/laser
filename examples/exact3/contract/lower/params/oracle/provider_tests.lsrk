@@ -74,6 +74,10 @@ pub fn test_cl_params_checked_values() -> bool:
   if cl_params_pick(answers: answers.as_slice(), h: 300, slots: slots.as_slice(), name: b"a", icon: false)!=CL_NONE: return false
   if cl_params_pick(answers: answers.as_slice().take(12), h:, slots: slots.as_slice(), name: b"a", icon: false)!=CL_NONE: return false
   if cl_params_pick(answers: answers.as_slice().take(size-1), h:, slots: slots.as_slice(), name: b"a", icon: false)!=CL_NONE: return false
+  var saved: FixedArray[u8,128]=fixed_new()
+  let size2=cl_motion_names(data: answers.as_slice(), head: h, edit dst: saved.as_mut_slice())
+  if size2==0 or size2>128 or not saved.as_slice().eq_at(8,b"a2ms"): return false
+  if cl_motion_names(data: answers.as_slice(), head: 0, edit dst: saved.as_mut_slice())!=CL_NONE: return false
   var selected: FixedArray[u32,6]=fixed_new()
   var kinds: FixedArray[u32,3]=fixed_new()
   selected[3]=1

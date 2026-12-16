@@ -26,6 +26,8 @@ def required(adapter):
 
 
 altered={
+    "cl_motion_names":"out_ret=0;",
+    "cl_motion_sites":"out_ret=0;",
     "cl_params_callbacks":"out_ret = 0;",
     "cl_params_component":"out_ret = 0;",
     "cl_var_tokens_names":"out_ret = 0;",

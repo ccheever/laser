@@ -37,3 +37,4 @@ written.lsrk
 metadata.lsrk
 token_services.lsrk
 component_visits.lsrk
+site_visits.lsrk

@@ -267,6 +267,8 @@ if __name__=='__main__':
         ('bodies[i]=attr.value', 'bodies[i]=attr.body'),
         ('rows[i+1]=n\n  return count', 'rows[i+1]=0\n  return count'),
         ('parts[i]=2', 'parts[i]=1'),
+        ('sites[4*i+2]=site.component', 'sites[4*i+2]=0'),
+        ('return job.size', 'return 0'),
         ('marks[key]=1\n        owner=CL_NONE', 'marks[key]=0\n        owner=CL_NONE'),
         ('return cl_params_resolver_resolve(data:, slots:, name:, edit meta:, edit dst:)', 'return 1'),
         (' and cl_params_resolver_names_a_param(data:, slots:, name:)', ' and false'),

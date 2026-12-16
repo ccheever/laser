@@ -659,6 +659,14 @@ fn witnesses() {
         let node=Node::Element{tag:"box".into(),attrs:vec![attr(word),attr(binding)],positional:vec![],children:vec![],span,instance:0};
         let Node::Element{attrs,..}=&node else{unreachable!()};
         candidates::check(attrs[0].clone());
+        let mut timing=attr(Expr::Str("app.fast".into(),span));
+        let tokens=[("app.fast".to_string(),"3ms".to_string())];
+        let want=vec![(span,vec!["app.fast".to_string()])];
+        assert_eq!(live::timed(&mut timing,Some("C"),&tokens),want);
+        assert_eq!(timing.value,Expr::Str("app.fast".into(),span));
+        timing.name="animation".into();
+        assert_eq!(live::timed(&mut timing,None,&tokens),want);
+        assert_eq!(timing.value,Expr::Str("3ms".into(),span));
         let mut motion=attrs.clone();
         for a in &mut motion {a.name="animation".into();}
         assert_eq!(live::motion_rows(&motion),[0,1]);

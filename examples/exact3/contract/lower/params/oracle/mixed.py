@@ -91,6 +91,12 @@ def visitor(path):
         (e,result)
     }
     """)
+    if path==lower:
+        parts[-1]=parts[-1].replace('rewrite(&mut e,&tokens,&mut result);',"""
+            let mut a=Attr{name:"animation".into(),value:e,span:Span::default(),written:true};
+            result=live::timed(&mut a,None,&tokens);
+            e=a.value;
+        """)
     params=(path/'params.rs').read_text()
     if path==lower:
         parts += [item(params,'fn probe_'+name) for name in ['stem','plan','tables']]

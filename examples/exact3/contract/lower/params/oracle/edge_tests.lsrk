@@ -127,10 +127,46 @@ pub fn test_cl_params_discard_bad_loans() -> bool:
   ids[0]=7
   if cl_var_tokens_elements(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text:, roots: ids.as_slice(), changes: changes.as_slice().take(7), edit bodies: bodies.as_mut_slice()): return false
   if cl_var_tokens_elements(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text:, roots: ids.as_slice(), changes: changes.as_slice().take(0), edit bodies: bodies.as_mut_slice().take_mut(0)): return false
+  hits[2]=0
+  if cl_var_tokens_own(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text:, hits: hits.as_slice(), edit slots: slots.as_mut_slice(), edit ids: ids.as_mut_slice()): return false
+  hits[2]=1
+  changes[2]=19
+  changes[3]=1
+  changes[7]=1
+  cells[117]=1
+  cells[118]=0
+  // Candidate points at another target instead of a private Attr.
+  changes[2]=6
+  cells[117]=0
+  cells[118]=1
+  changes[7]=3
+  cells[24]=0
+  cells[25]=1
+  if cl_var_tokens_elements(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text:, roots: ids.as_slice(), changes: changes.as_slice(), edit bodies: bodies.as_mut_slice()): return false
   changes[3]=1
   changes[2]=0
   if cl_var_tokens_elements(rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), kinds: kinds.as_slice(), edges: edges.as_slice(), text:, roots: ids.as_slice(), changes: changes.as_slice(), edit bodies: bodies.as_mut_slice()): return false
   var spans: FixedArray[u64,4]=fixed_new()
   var result: FixedArray[u64,1]=fixed_new()
   if cl_params_sites(names: b"x", overrides: slots.as_slice().take(0), params: hits.as_slice(), written: 4, edit spans: spans.as_mut_slice(), edit result: result.as_mut_slice().take_mut(0)): return false
+  return true
+
+pub fn test_cl_params_component_bounds() -> bool:
+  facets fuel
+  var ends: FixedArray[u32,1]=fixed_new()
+  ends[0]=1
+  var hits: FixedArray[u32,5]=fixed_new()
+  var dst: FixedArray[u8,128]=fixed_new()
+  var place: FixedArray[u8,64]=fixed_new()
+  var rows: FixedArray[u32,2]=fixed_new()
+  for i in 0..<5:
+    var count: u32=2
+    var edge: u32=1
+    var cap: u32=128
+    if i==0: count=0
+    if i==1: count=1
+    if i==2: edge=4
+    if i==3: cap=0
+    if i==4: cap=10
+    if cl_params_component(identity: b"f#C", label: b"C", names: b"x", ends: ends.as_slice(), text: b"param.z", flags: 0, edge:, edit hits: hits.as_mut_slice(), edit place: place.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(cap), edit rows: rows.as_mut_slice().take_mut(count))!=CL_NONE: return false
   return true

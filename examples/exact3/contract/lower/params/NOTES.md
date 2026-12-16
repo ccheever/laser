@@ -9,6 +9,19 @@ Use the original numeric sources only once per aggregate.
 
 ## For the lead
 
+### Motion on 2eb275736a
+
+The first tuple names and CSS come from cl_frame_names and
+cl_motion_load. cl_timing_visit and cl_timing_publish now produce
+edits and ordered sites for attributes and read-only component
+arguments. Lowerer keyframe reservation and Plan writes belong to
+the graphics group. This group gets no Plan or graphics name triples
+in motion.rs. Pass the same Plan handle with the checked design,
+live attribute occurrence list and post-variable argument expression.
+The private loans used here retain only the projected attr through
+the synchronous call. Rust still applies bytes to the syntax tree,
+traverses parent lists and retains the helper_literal template path.
+
 ### Component rewrite at 2eb275736a
 
 K projects source callbacks in occurrence order and validates scope,

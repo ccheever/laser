@@ -84,3 +84,5 @@ candidates.rs	cl_var_tokens_candidates
 declarations.rs	cl_var_tokens_names
 component.rs	cl_params_component
 live.rs	cl_params_callbacks
+live.rs	cl_motion_sites
+fold.rs	cl_motion_names

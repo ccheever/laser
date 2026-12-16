@@ -176,6 +176,11 @@ def install(lower,tree,overlay,log=None):
     b=s.index('\n}',a)+2
     s=s[:a]+(adapter/'motion_job.rs').read_text()+'\n'+(adapter/'template.rs').read_text()+s[b:]
     s=s.replace('    if !row(&a.name) || tokens.is_empty() {', '    if tokens.is_empty() {',1)
+    s=s.replace("    let mut sites = Vec::new();\n    rewrite(&mut out.value, tokens, &mut sites);",
+        "    let sites=crate::params::live::timed(&mut out,None,tokens);")
+    s=s.replace("                        let mut found = Vec::new();\n                        rewrite(&mut value, tokens, &mut found);",
+        "                        let mut argument=Attr{value,..a.clone()};\n                        let found=crate::params::live::timed(&mut argument,Some(name),tokens);")
+    assert s.count('::live::timed(')==2
     a=s.index('pub(crate) fn attrs(')
     b=s.index('\n}',a)+2
     s=s[:a]+(adapter/'motion_attrs.rs').read_text()+s[b:]
