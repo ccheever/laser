@@ -1447,3 +1447,12 @@ EDITS.update({
     "design_scan_refuse": ("phase==7 and fact!=0: next=8", "phase==7 and fact==0: next=8"),
     "design_scan_advance": ("if cursor[2]<cursor[3]: next=2", "if cursor[2]<=cursor[3]: next=2"),
 })
+
+EDITS.update({
+    "direct_step_width": ("msg.len!=35 and msg.len!=68", "msg.len!=35 and msg.len!=67"),
+    "direct_step_bound": ("msg[1]>as_u64(last-3)", "msg[1]>=as_u64(last-3)"),
+    "direct_step_retry": ("msg[last]=needed", "msg[last]=needed+1"),
+    "direct_step_clear": ("msg[last]=0\n\tif last==34", "msg[last]=1\n\tif last==34"),
+    "direct_step_depth": ("depth==64 and count!=0", "depth==63 and count!=0"),
+    "direct_step_loan": ("last==34 and depth==31", "last!=34 and depth==31"),
+})

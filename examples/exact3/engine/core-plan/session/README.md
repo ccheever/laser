@@ -884,7 +884,7 @@ and returns byte length followed by little-endian words. A short
 loan returns just the length. Replacing a pending slot and clearing
 the prefix release the corresponding references.
 
-The adapter lends at most 65,536 bytes and 32 levels per call.
+Direct slots accept plan bytes up to the ABI length and depth 64.
 Unrepresentable values, including nonfinite children, keep an opaque
 loan. The host still needs a borrowed public view for slot().
 
@@ -1495,8 +1495,8 @@ The caller lends child references and preserves the original
 source of each top-level loan. The K evaluator tracks up to 256
 requests, including widths and names. The command queue can
 borrow a slice as a list without allocating a temporary Value.
-The typed direct and command paths allow 65,536 bytes per tree
-and fall back to a borrowed view for larger inputs.
+The typed command path allows 65,536 bytes per tree
+and falls back to a borrowed view for larger inputs.
 
 ## Host revision loans
 
@@ -1794,3 +1794,13 @@ field, evaluator and style kind. A lowering or evaluation error ends
 the scan before another lookup. The adapter lends plan cells, executes
 the selected translator or evaluator, and keeps typed update buffers.
 The plan rebuild and binding values still cross Rust.
+
+## Pending value depth and byte capacity
+
+cp_session_pack_value accepts a 35-word command cursor or 68-word
+slot cursor. Its last word holds the required capacity on a short
+output loan. Zero with status 6 means the cursor ran out of frames.
+Op 227 compares the resulting bytes and persistence acceptance at
+depths 0, 31, 32, 63, 64 and 65 and across the 64 KiB boundary.
+The two large fixed arrays in the replay fixture require a larger
+Wasm stack. The trace and turn runners request 256 KiB.

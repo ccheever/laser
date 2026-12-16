@@ -99,7 +99,7 @@ impl Port {
         msg[..3].copy_from_slice(&[slot.0.into(), bits, kind]);
         let mut bytes=Vec::new();
         let mut pooled=false;
-        if kind==0 && pack_loan(Loan::Node(value), &mut bytes, 65536) {
+        if kind==0 && pack_nodes::<65,68>(Loan::Node(value), &mut bytes, u32::MAX as usize) {
             let code=self.0.borrow_mut().send(0,118,&bytes,&[],&mut msg).unwrap();
             match code {
                 0=>pooled=true,
@@ -125,7 +125,7 @@ impl Port {
             words[0]=id.into();
             assert_eq!(self.0.borrow_mut().send(0,119,&[],&[],&mut words).unwrap(),0);
             let len=words[0] as usize;
-            assert!(len>0 && len<=65536);
+            assert!(len>0 && len<=u32::MAX as usize);
             if len>(words.len()-1)*8 {
                 words.resize(1+len.div_ceil(8),0);
                 continue;
@@ -236,10 +236,14 @@ enum Loan<'a> {
     Literal(&'a str),
 }
 
-fn pack_loan<'a>(mut loan:Loan<'a>, dst:&mut Vec<u8>, limit:usize) -> bool {
+fn pack_loan(loan:Loan<'_>, dst:&mut Vec<u8>, limit:usize) -> bool {
+    pack_nodes::<32,35>(loan, dst, limit)
+}
+
+fn pack_nodes<'a,const H:usize,const W:usize>(mut loan:Loan<'a>, dst:&mut Vec<u8>, limit:usize) -> bool {
     use super::Value;
-    let mut parents=[None;32];
-    let mut cursor=[0u64;35];
+    let mut parents=[None;H];
+    let mut cursor=[0u64;W];
     let start=dst.len();
     let mut space=limit.min(64);
     dst.resize(start+space,0);
@@ -274,8 +278,8 @@ fn pack_loan<'a>(mut loan:Loan<'a>, dst:&mut Vec<u8>, limit:usize) -> bool {
                     _=>unreachable!(),
                 });
             }
-            6 if cursor[34]>space as u64 && cursor[34]<=limit as u64=>{
-                space=limit.min((space*2).max(cursor[34] as usize));
+            6 if cursor[W-1]>space as u64 && cursor[W-1]<=limit as u64=>{
+                space=limit.min(space.saturating_mul(2).max(cursor[W-1] as usize));
                 dst.resize(start+space,0);
             }
             _=>{

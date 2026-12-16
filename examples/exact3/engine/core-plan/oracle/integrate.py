@@ -177,6 +177,11 @@ def adapted_session(work, dest, env, records):
     pending = [[0, 0], [0, 0], [1, 1], [0, 0], [2, 0], [1, 1], [0, 2], [2, 0], [0, 2]]
     pending.extend([[2,0],[0,1],[1,2],[3,3],[1,2],[0,1]])
     pending.extend([[0,0]]*8)
+    direct_sizes = [(int(depth),int(size),row[6].split(",")[0]=="1")
+                    for row in (line.split("\t") for line in expected.splitlines() if line.startswith("direct_step_"))
+                    for depth,size in [row[4].split(",")]]
+    assert len(direct_sizes)==9 and sum(ok for _,_,ok in direct_sizes)==8
+    pending.extend([[0,0]]*len(direct_sizes))
     pending.extend([9-i,i] for i in range(10))
     pending.append([9,0])
     prefixes = re.findall(r"^K prefix \[([0-9, ]+)\]$", (work / "adapted-session.log").read_text(), re.M)
@@ -193,9 +198,10 @@ def adapted_session(work, dest, env, records):
         raise RuntimeError(f"mismatched published direct values {payloads}")
     borrowed=[(int(i),bytes(json.loads(data))) for i,data in re.findall(
         r"^K borrowed (\d+) (\[.*?\])$", (work / "adapted-session.log").read_text(), re.M)]
-    if borrowed!=[(3,pooled[0]),*((0,wire) for wire in pooled[1:])]:
+    extended=[(0,b"\x05"*d+b"\x02"+n.to_bytes(4,"little")+bytes(n)) for d,n,ok in direct_sizes if ok]
+    if borrowed!=[(3,pooled[0]),*((0,wire) for wire in pooled[1:]),*extended]:
         raise RuntimeError(f"mismatched borrowed direct values {borrowed}")
-    item.update(direct_batches=len(prefixes), pooled_reads=len(payloads), borrowed_reads=len(borrowed))
+    item.update(extended_direct=len(extended),direct_batches=len(prefixes), pooled_reads=len(payloads), borrowed_reads=len(borrowed))
     if item["direct_writes"] != pending:
         raise RuntimeError(f"unexpected K direct positions {item['direct_writes']}")
     names = re.findall(r"^K name (\d+) result (\d+)$", (work / "adapted-session.log").read_text(), re.M)

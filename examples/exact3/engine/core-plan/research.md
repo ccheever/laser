@@ -2645,3 +2645,11 @@ binding could trigger a lookup. Op 226 checks the sequence of borrowed
 nodes and bindings, lowering, static and dynamic changes and the first
 failure. The K cursor reuses cp_style_replay. Constructing the next
 typed plan still requires the plan crate's private structure parts.
+
+### Direct slot storage beyond the command budget
+
+The previous packer conflated the command fast path budget and the
+persistence depth. K now reports the needed byte capacity independently
+of the parent cursor. In the nine new pinned calls, a depth-65 live
+value survives set_slots_direct but cannot be reloaded by the plan
+persistence reader. This requires a separate live transfer path.

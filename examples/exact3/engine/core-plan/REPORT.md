@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 5,917 production K lines. The index handoff preserves 1,770
+with 5,920 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 31a620780c. The
@@ -2763,3 +2763,27 @@ Native three-arm passed 1,276/1,276 in 111,065 ms. Wasm32 replay passed
 1,276/1,276 after an 84,690 ms build with LEAN 11,413/15,781.
 The adapter compiled with 15 warnings. Integrated tests pending.
 The hooks row remains partial on rung 2.
+
+### Action hook and book integration
+
+The turn suite through op 225 passed 570/570 on native and wasm32
+across 32 units and 55,134 observations. It rejected 268/268 seeds.
+Integration through the hook change before its final private test
+matched all 83,616 observations including failed resource visibility
+and caught 40/40 faults. Both core-plan runs passed 457 with the
+one existing failure app_and_declared_fixture_plans at census.rs:344.
+Both census hashes still start 7158f7fd. Final output was
+“RuntimeError: 2 integration runs failed or diverged. See rung 3.”
+Both cost runs passed 25 with 6 ignored. Adapted first revision
+memory was 154,596 bytes for one row and 81,682,772 for ten thousand,
+8,153 per row. The stock figures were 149,038 and 81,677,684.
+
+### Large direct slot values
+
+Op 227 added 9 cases for 85,583 default and 90 AppKit rows. Focused
+replay passed 10/10 and caught 6/6 seeds. Native three-arm passed
+1,286/1,286 in 110,416 ms. The first wasm32 build failed with
+“stack frame size (132544) exceeds limit (65536)” in the loan trace.
+The 256 KiB test stack build passed in 56,344 ms with LEAN
+11,444/15,831 and Node passed 1,286/1,286. The adapter compiled with
+15 warnings. Integration pending. No rung change.

@@ -45,6 +45,7 @@ CASES = {
     224: ("encode_step", ("encode_step_invalid",)),
     225: ("hook_step", ("hook_step_invalid",)),
     226: ("design_scan", ("design_scan_invalid",)),
+    227: ("direct_step", ("direct_step_invalid",)),
 }
 
 
@@ -125,7 +126,7 @@ def check(run, laser, work, evidence):
         run(2, laser, "test", path.name, operation=op, observations=len(rows))
         if evidence["rungs"]["2"][-1]["passed"] != count:
             raise ValueError(f"{stem} missing tests")
-        run(1, laser, "build", path.name, "--release", "--lean", "--target=wasm32", "-o", stem+".wasm")
+        run(1, laser, "build", path.name, "--release", "--lean", "--target=wasm32", "--wasm-ld-arg=-zstack-size=262144", "-o", stem+".wasm")
         run(2, "node", "wasm.js", stem+".wasm", "--suite", path.name, str(count), target="wasm32")
         for seed, (before, after) in EDITS.items():
             if not seed.startswith(stem + "_"):

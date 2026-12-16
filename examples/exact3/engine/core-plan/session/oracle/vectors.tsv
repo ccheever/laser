@@ -209,6 +209,15 @@ pending_values	31		-	0	0	1,0,0,5
 pending_values	119		-	0	0	113
 pending_values	32		-	-	0	-
 pending_values	119		-	0	0	0
+direct_step_0_65531	227		-	0,65531	0	1,65536,1269
+direct_step_0_65532	227		-	0,65532	0	1,65537,1271
+direct_step_0_65537	227		-	0,65537	0	1,65542,8
+direct_step_31_26	227		-	31,26	0	1,62,3402
+direct_step_32_30	227		-	32,30	0	1,67,3726
+direct_step_63_4	227		-	63,4	0	1,72,10468
+direct_step_64_0	227		-	64,0	0	1,69,10530
+direct_step_65_1	227		-	65,1	0	0,0,0
+direct_step_64_23	227		-	64,23	0	1,92,12048
 marked_snapshot	0		-	0,1,1,4294967295	0	0,1
 marked_snapshot	30		-	9,4637370610052235264	0	-
 marked_snapshot	30		-	8,4637300241308057600	0	-

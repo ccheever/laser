@@ -1182,4 +1182,18 @@ fn pending_values_turn() {
     assert_eq!(s.slot(SlotsId(0)).unwrap().as_str(),Some(long.as_str()));
     record(trace,32,"",&[],&[],0,&[]);
     direct_bytes(trace,0,&[]);
+    // Reuse the same pending index after commit, including a depth
+    // the Rust graph accepts and its persisted plan reader refuses.
+    for (depth,width) in [(0,65531),(0,65532),(0,65537),(31,26),(32,30),(63,4),(64,0),(65,1),(64,23)] {
+        let mut v=Value::str(&"\0".repeat(width));
+        for _ in 0..depth {v=Value::some(v);}
+        let expected=v.to_bytes();
+        s.set_slots_direct(&[(SlotsId(0),v)]);
+        let actual=s.slot(SlotsId(0)).unwrap().to_bytes();
+        assert_eq!(actual,expected);
+        let decoded=Value::from_bytes(&actual).is_ok();
+        let sum=actual.iter().enumerate().map(|(i,&b)|(i as u64+1)*u64::from(b)).sum::<u64>();
+        let result=if decoded {[1,actual.len() as u64,sum]}else{[0,0,0]};
+        record(&format!("direct_step_{depth}_{width}"),227,"",&[],&[depth as u64,width as u64],0,&result);
+    }
 }
