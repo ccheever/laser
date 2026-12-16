@@ -93,3 +93,7 @@ escapeLine	c!=10 and c!=12 and c!=13	c!=10 or c!=12 and c!=13
 hexEnd	if p<s.len and ks_space(s[p]):	if p<=s.len and ks_space(s[p]):
 quotedEnd	if x==c: break	if x!=c: break
 stringScan	while p < s.len:	while false:
+fontTop	top==0 or top>=9	top!=0 or top>=9
+fontAllow	if top==0 or top>=9: return 4	if true: return 4
+tokenKind	t.kind!=256 and t.kind!=257 and (t.kind<258 or t.kind>260)	false
+gridUnit	unit!=2 and unit!=128	unit!=2 or unit!=128

@@ -49,7 +49,7 @@ impl Gen {
 }
 fn main() {
     let mut g = Gen(497053);
-    let mut yes = [0; 4];
+    let mut yes = [0; 5];
     let n = 1_000_000;
     let mut b = vec![];
     let mut dst = vec![0; 128];
@@ -168,5 +168,63 @@ fn main() {
             assert_eq!(bytes, q::wire(&node), "write {i} {b:?}");
         }
     }
+    yes[4] = expressions(n);
     println!("{n} {yes:?}");
+}
+
+// Compare public parse refusals and the complete unrounded canonical
+// tree. Use an independent generator so the existing jobs retain their
+// exact sequence. Keep the segment link explicit for both parsers.
+fn expressions(n: usize) -> usize {
+    exact_kernel_style::link_segments();
+    let mut g = Gen(0x51379);
+    let mut raw = [0; 256];
+    let mut work = [0; 1024];
+    let mut tree = [0; 256];
+    let mut bytes = [0; 1280];
+    let mut accepted = 0;
+    for i in 0..n {
+        let a = g.roll(10001);
+        let x = g.one(&[
+            "px", "px", "%", "rem", "vmin", "cqh", "em", "mm", "", "Q", "pt", "CH", "dvw", "fr",
+        ]);
+        let b = g.roll(500);
+        let y = g.one(&["px", "%", "rem", "vw", "cqmax", "cm", "", "", "em", "lh"]);
+        let op = g.one(&[" + ", " - ", " +", " +/**/ ", " * ", "/", " / ", "*", " + "]);
+        let limit = g.one(&["none", "-0px", "-1rem", "0%", "100px", "1", "pi", "1cqw"]);
+        let inner = format!("{a}.{b}{x}{op}{b}{y}");
+        let s = match i % 10 {
+            0 => format!("min({inner}, {limit})"),
+            1 => format!("clamp({limit}, {inner}, 10%)"),
+            2 => format!("calc(max({inner}, {b}{y}) - {limit})"),
+            3 => format!("calc(2 * ({inner}))"),
+            4 => format!(
+                "calc(env(viewport-segment-right {} {}) + {a}{x})",
+                a % 20,
+                b % 17
+            ),
+            5 => format!("calc({a}{x} / (1 + {b}))"),
+            6 => format!("max({a}{x}, -{b}{y}, {limit})"),
+            7 => format!("calc({a}{x} + var(--exact-safe-area-inset-left))"),
+            8 => format!("calc((2 - 1) * ({inner}))"),
+            _ => format!("calc({inner})"),
+        };
+        let rc = k::ks_calc_parse(s.as_bytes(), 5, true, true, &mut raw).unwrap();
+        assert_eq!(rc as u32 as u64, q::decision(&s), "decision {i}: {s}");
+        let expected = q::parsed(&s);
+        assert_eq!(rc >> 32 != 0, expected.is_some(), "grammar {i}: {s}");
+        if let Some(node) = expected {
+            let count =
+                k::ks_calc_simplify(&raw[..2 * (rc >> 32) as usize], &mut work, &mut tree).unwrap();
+            let size =
+                k::ks_calc_write(&tree[..2 * count as usize], &mut work, &mut bytes).unwrap();
+            assert_eq!(
+                q::wire(&node),
+                &bytes[..size as usize],
+                "canonical {i}: {s}"
+            );
+            accepted += 1;
+        }
+    }
+    accepted
 }

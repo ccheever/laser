@@ -483,3 +483,18 @@ fn test_ks_calc_token_edges() -> bool:
 	if not ks_calc_keyword(s: b"aut\\6f",word: b"auto"): return false
 	let t=ks_calc_token(s: b"'a;!'x",at: 0)
 	return t.kind==261 and t.end==5
+
+@export_abi
+fn test_ks_calc_modes() -> bool:
+	facets fuel
+	var raw: FixedArray[u64,512]=fixed_new()
+	if (ks_calc_parse(s: b"calc(2rem + 1vw)",mode: 2,limited: true,linked: false,edit tree: raw.as_mut_slice())>>32)==0: return false
+	if ks_calc_parse(s: b"3px",mode: 2,limited: true,linked: false,edit tree: raw.as_mut_slice())!=4: return false
+	if ks_calc_parse(s: b"calc(2ch)",mode: 2,limited: true,linked: false,edit tree: raw.as_mut_slice())!=20: return false
+	if ks_calc_parse(s: b"calc(2rem + 1vw)",mode: 1,limited: true,linked: false,edit tree: raw.as_mut_slice())!=19: return false
+	if (ks_calc_parse(s: b"calc(1rem + 2%)",mode: 1,limited: true,linked: false,edit tree: raw.as_mut_slice())>>32)==0: return false
+	if ks_calc_parse(s: b"env(viewport-segment-right 0 1)",mode: 0,limited: true,linked: false,edit tree: raw.as_mut_slice())!=37: return false
+	if ks_calc_parse(s: b"min(env(viewport-segment-right 0 1), 2px)",mode: 0,limited: true,linked: false,edit tree: raw.as_mut_slice())!=37: return false
+	if ks_calc_parse(s: b"calc(2px)",mode: 0,limited: true,linked: false,edit tree: raw.as_mut_slice().take_mut(4))!=0xffffffff: return false
+	let invalid=b"calc(1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + 1 + !)"
+	return ks_calc_parse(s: invalid,mode: 0,limited: true,linked: false,edit tree: raw.as_mut_slice())==3
