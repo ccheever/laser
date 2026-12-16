@@ -50,7 +50,7 @@ mod fixture {
 fn main() {
     let device=Simulator{id:"test device".into()};
     for test in ["testResidentKeyboardReturn","testKeyboardReturn","testTypingBurst","Édit range"] {
-        let output="ignored\r\nx UIKIT FIELD A\r\nUIKIT FIELD B\nUIKIT FIELD\nUIKIT FIELD C\r";
+        let output=if test=="Édit range" {"no matching lines\n"} else {"ignored\r\nx UIKIT FIELD A\r\nUIKIT FIELD B\nUIKIT FIELD\nUIKIT FIELD C\r"};
         for fault in 0..=6 {
             HOST.with_borrow_mut(|h| *h=Host{fault,output:output.into(),..Default::default()});
             let result=fixture::run_field_xctest(&device,test);

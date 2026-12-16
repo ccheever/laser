@@ -64,3 +64,18 @@ For each binary, scripted observations toggle process status and remove the
 required diagnostic independently. Swift compilation and runtime observations
 are separate. The pinned device is never booted. Rust assembles the common
 keyboard prelude, Swift and SDK file lists.
+
+## Walks and diagnostic checks
+
+The harness feeds all 26 Case values plus four seeded schedules into walk
+and records the JSON steps after field-turns is set. K parses those steps
+using the devices reader and emits checkpoint and advance names, followed by
+the terminal name. It determines the three limits for each case. The replay
+does not check a real on-device checkpoint, focus or secure capture.
+
+The trait controls include partial and full inset findings. The field
+observations include null, missing text and unrelated findings as well as
+matching messages. These use the actual failure predicates extracted from
+the Rust tests. The same input after removing the last matching finding
+guards against acceptance of the wrong failure. See sdk.json for the
+separate Swift compilation run.

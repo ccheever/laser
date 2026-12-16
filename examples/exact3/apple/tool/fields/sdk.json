@@ -1,0 +1,27 @@
+{
+  "command": "./check.sh sdk",
+  "compiled": [
+    "slider-0",
+    "slider-42",
+    "ios_keyboard_resize",
+    "ios_keyboard_no_observers",
+    "ios_keyboard_race_seed",
+    "ios_keyboard_stale_hide",
+    "keyboard_partial_width",
+    "keyboard_stale_end",
+    "keyboard_forced_blur",
+    "keyboard_refocus",
+    "keyboard_subtree",
+    "keyboard_retired",
+    "keyboard_local_focus",
+    "keyboard_forwarded",
+    "keyboard_tag",
+    "keyboard_inactive",
+    "keyboard_search_ancestry",
+    "keyboard_duplicate",
+    "keyboard_hidden",
+    "ios_keyboard_no_kb"
+  ],
+  "exit": 0,
+  "executed_on_simulator": false
+}

@@ -14,6 +14,7 @@ def simulator(work,rust,run,libs):
         text=path.read_text()
         if path.name=="fixtures.rs": text+="\n"+Path("oracle/simulator.rs").read_text()
         if path.name=="notes.rs":
+            text+="\n"+Path("oracle/notes.rs").read_text()
             original='    compare_mode(record, expected, true)'
             assert text.count(original)==1
             text=text.replace(original,'''    let r=compare_mode(record,expected,true);
@@ -26,7 +27,7 @@ def simulator(work,rust,run,libs):
     output=run([work/"sim-capture","--nocapture","--test-threads=1","capture_fields",
                 "engine_refusals_and_presenter_failures_are_checked_independently",
                 "notes_delivery_and_cancellation_mutations_are_refused"])
-    assert "3 passed" in output,output[-300:]
+    assert "4 passed" in output,output[-300:]
     return "".join(line.split("VECTOR ",1)[1]+"\n" for line in output.splitlines() if "VECTOR " in line)
 
 if __name__=="__main__":
@@ -93,6 +94,10 @@ pub fn emit(selected:bool,out:&mut String) {
     };
     assert!(
         follows_take(source, field)''')
+    q=q.rstrip()[:-1]+'''    assert!(follows_take(&format!("{guard}{source}"),field));
+    assert!(!follows_take(source,""));
+}
+'''
     body+=q+function((src/"fields/completed.rs").read_text(),"completion_source")
     (work/"plan_tests.inc").write_text(body)
     for path in [rust/"apple/swift/ApplierTake.swift",rust/"apple/swift/Field.swift",src/"fields/completed.contract",
@@ -123,3 +128,47 @@ def probes(work,rust,run,libs):
     rows=run([work/"probes"]).splitlines()
     unique=list(dict.fromkeys(rows))
     return "\n".join(unique)+"\n"
+
+def walks(work,rust,run,libs):
+    src=(rust/"apple/tool/tests/fields/completed.rs").read_text()
+    body=src[src.index("#[derive(Clone, Copy, Debug)]"):src.index("    fs::write(",src.index("fn walk_steps("))]
+    body=body.replace("../../../../scene/tables/scene.json","scene.json")
+    body+="    Ok(Value::Array(steps))\n}\n"
+    names=src.split("enum Case {")[1].split("}")[0]
+    body+="use Case::*;\nconst CASES:&[Case]=&["+names+"];\n"
+    body+="fn limits(case:Case)->(u32,u32,u32) {\n"
+    for key in ("request_bound","turn_bound","count"):
+        start=src.index("let "+key+" = match case")
+        body+=src[start:src.index("};",start)+2]+"\n"
+    body+="(request_bound,turn_bound,count)\n}\n"
+    (work/"walk.inc").write_text(body)
+    shutil.copyfile(rust/"scene/tables/scene.json",work/"scene.json")
+    shutil.copyfile("oracle/walk.rs",work/"walk.rs")
+    run(["rustc","--edition=2021","walk.rs","-o","walk",*libs(("serde_json","exact_scene","exact_apple_tool"))])
+    return run([work/"walk"])
+
+def diagnostics(work,rust,run,libs):
+    src=rust/"apple/tool/tests"
+    a=(src/"simulator/fields.rs").read_text()
+    b=(src/"fields.rs").read_text()
+    def piece(s,begin,end):
+        i=s.index(begin)
+        return s[i:s.index(end,i)]
+    fields=piece(a,"        let errors = record", "\n    }\n    let cases")
+    traits=piece(b,'            if seed == "control"','            eprintln!')
+    table=piece(a,"for (seed, message) in ","] {").split(" in ")[1]+"]"
+    seeds=piece(b,"for seed in ","] {").split(" in ")[1]+"]"
+    (work/"diagnostics.inc").write_text("""
+const FIELD_SEEDS:&[(&str,&str)]=&"""+table+""";
+const TRAIT_SEEDS:&[&str]=&"""+seeds+""";
+fn field_ok(seed:&str,message:&str,record:&Value)->bool {
+    let mut failures=Vec::new();
+"""+fields+"""
+    failures.is_empty()
+}
+fn traits(seed:&str,failures:&[Value]) {
+    let row=json!({"failures":failures});
+"""+traits+"}\n")
+    shutil.copyfile("oracle/diagnostics.rs",work/"diagnostics.rs")
+    run(["rustc","--edition=2021","diagnostics.rs","-o","diagnostics",*libs(("serde_json","exact_apple_tool"))])
+    return run([work/"diagnostics"])

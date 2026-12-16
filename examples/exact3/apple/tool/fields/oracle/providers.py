@@ -32,3 +32,7 @@ def providers(work):
         code=re.sub(r'b"(?:[^"\\]|\\.)*"|//[^\n]*','',blocks[name])
         todo.extend(x for x in re.findall(r'\b\w+\b',code) if x in blocks and x not in used)
     return "\n\n".join(block for name,block in blocks.items() if name in used)+"\n"
+
+def fixture():
+    body=Path("../devices/oracle/observations.lsrk").read_text()
+    return body[body.index("fn at_devices_diagnostic("):body.index("\n}",body.index("fn at_devices_diagnostic("))] if "\n}" in body else body[body.index("fn at_devices_diagnostic("):body.index("\n\n",body.index("fn at_devices_diagnostic("))]+"\n"

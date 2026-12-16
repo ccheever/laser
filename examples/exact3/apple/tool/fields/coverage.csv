@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/tests/fields.rs,269,test,untouched,0,oracle/fields.lsrk ../selection/hints.lsrk,All nine hints and four Swift queue cases plus two resident plans. Product linking and UIKit reports absent.
-apple/tool/tests/fields/completed.rs,1140,test,untouched,0,budget.lsrk,Measured resize limits and all generated plan variants. Live walks and full report assertions outstanding.
+apple/tool/tests/fields.rs,269,test,untouched,0,oracle/fields.lsrk ../selection/hints.lsrk oracle/diagnostics.lsrk,Nine hints and six queue cases plus two resident plans and all trait seeds. Stamped output and UIKit pending.
+apple/tool/tests/fields/completed.rs,1140,test,untouched,0,budget.lsrk oracle/walk.lsrk,26 schedules and four fault variants plus resize limits and generated plans. Missing UIKit observations and full report checks.
 apple/tool/tests/fields/xctest.rs,43,test,replayed,1,oracle/xctest.lsrk,All three caller names plus Unicode. File and xcodebuild completions scripted. Six failure prefixes each. No live XCTest.
 apple/tool/tests/ios_keyboard_resize.rs,1137,test,untouched,0,oracle/probes.lsrk,Control and 16 Swift seeds plus scripted exit and diagnostic checks. Simulator notifications unobserved.
-apple/tool/tests/simulator/fields.rs,132,test,untouched,0,oracle/device.lsrk,Five projected revision states and all eight field launches. UIKit tree and qualification missing.
+apple/tool/tests/simulator/fields.rs,132,test,untouched,0,oracle/device.lsrk,Five revision projections and eight launches and six seed diagnostic families. No live editor or installed fixture qualification.
 apple/tool/tests/simulator/notes.rs,564,test,untouched,0,oracle/notes.lsrk oracle/device.lsrk,All ten quiet comparisons plus step indices and launch requests. Missing live Notes engine and presentation.
 apple/tool/tests/simulator/products.rs,431,test,untouched,0,oracle/schema.lsrk oracle/device.lsrk,62 final revision summaries and timing selection. Awaited list and live receipt and signing pending.
 apple/tool/tests/simulator/schema.rs,1370,test,untouched,0,oracle/schema.lsrk oracle/device.lsrk,207 operation preparations and 464 sample names. Scene producer and live paint and scroll probes pending.

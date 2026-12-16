@@ -18,8 +18,7 @@ def xctest(row):
 
 def simulator_cases(rows):
     cases=[]
-    if not any(r[0]=="operations" for r in rows): return cases
-    ops=next(r[1] for r in rows if r[0]=="operations")
+    ops=next((r[1] for r in rows if r[0]=="operations"),[])
     named=lambda field,action: next(i for i,(f,a,_) in enumerate(ops) if f==field and a==action)
     for i,(field,action,trace) in enumerate(ops):
         assert trace[-1]==i and len(trace)<=2
@@ -125,4 +124,27 @@ return dst.as_slice().eq_at(0,{lit(expected)})""")
         if tag=="keyboard":
             i,success,text,ok=r
             cases.append(f"return at_fields_keyboard(tag: {i}, success: {str(success).lower()}, stdout: {lit(text if not i else '')}, stderr: {lit(text if i else '')})=={str(ok).lower()}")
+    return cases
+
+def walk_cases(rows):
+    cases=[]
+    for tag,*r in rows:
+        if tag!="walk": continue
+        index,name,requests,turns,completed,steps,gates=r
+        raw=json.dumps(steps,separators=(',',':'),ensure_ascii=False)
+        cases.append(f"""if not at_fields_limits(tag: {index}, requests: {requests}, turns: {turns}, completed: {completed}): return false
+return at_fields_checkpoint(filename: b"completed-519.json", steps: {lit(raw)}, expected: {lit(gates)})""")
+    return cases
+
+def diagnostic_cases(rows):
+    cases=[]
+    for tag,*r in rows:
+        if tag=="diagnostic":
+            seed,message,fields,ok=r
+            raw=json.dumps(fields,separators=(',',':'))
+            cases.append(f"return at_devices_diagnostic(s: {lit(raw)}, seed: {lit(seed)}, diagnostic: {lit(message)})=={str(ok).lower()}")
+        if tag=="traits":
+            seed,fields,ok=r
+            raw=json.dumps(fields,separators=(',',':'))
+            cases.append(f"return at_fields_traits(seed: {lit(seed)}, raw: {lit(raw)})=={str(ok).lower()}")
     return cases
