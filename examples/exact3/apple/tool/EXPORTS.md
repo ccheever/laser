@@ -262,3 +262,7 @@ result, including after a successful rename.
 ## Snapshot watch requests
 
 `shared/watch_call.lsrk` exports `AtWatchCall`, `at_watch_begin` and `at_watch_complete`. Op 0 needs no host call. Op 4 requests metadata. Check generation, sequence, path and op before consuming a completion. ENOENT records absence. Other I/O errors close the request in phase 2. Discard the job on a failed storage append.
+
+## Catalogue storage
+
+`shared/catalogue_rows.lsrk` exports `AtCatalogue`, `at_catalogue_new`, `at_catalogue_rows_put`, `at_catalogue_find`, `at_catalogue_entry` and `at_catalogue_read`. Publish checks the input slot and entry range. Find uses the key and platform-specific directory and returns UINT32_MAX on a miss. Read returns 1 for bypass, 2 for directory verification, 3 for snapshot verification 4 for a stale input slot and 0 for success. Entry returns UINT32_MAX for an invalid index or overflow.

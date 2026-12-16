@@ -42,7 +42,7 @@ catalogue_store::Publication	object	apple/tool/src/build/catalogue.rs	1439	adopt
 catalogue_store::restore(build)	callback	apple/tool/src/build/catalogue.rs	1439	adopted
 prebuilt::Building	object	apple/tool/src/build/catalogue.rs	1439	adopted
 catalogue_store::lock(File)	storage	apple/tool/src/build/catalogue.rs	1439	adopted
-catalogue::Catalogue	object	apple/tool/src/build/catalogue.rs	1439	open
+catalogue::Catalogue	object	apple/tool/src/build/catalogue.rs	1439	published
 catalogue::publish(open_store)	callback	apple/tool/src/build/catalogue.rs	1439	open
 catalogue::publish_with_compiler(compile)	callback	apple/tool/src/build/catalogue.rs	1439	open
 catalogue_audit::check_compiler_inputs(covers)	callback	apple/tool/src/build/catalogue.rs	1439	open
