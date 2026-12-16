@@ -262,3 +262,46 @@ fn checked_work_limits() {
         u64::MAX
     );
 }
+
+#[test]
+fn deep_document_literals() {
+    use contract_syntax::{Expr, Span, UnOp};
+    let span = Span::default();
+    for number in [0.0, -0.0, 1.25, f64::INFINITY, f64::NAN] {
+        let mut expr = Expr::Number(number, span);
+        for depth in 0..=1001 {
+            if matches!(depth, 0 | 1 | 999 | 1000 | 1001) {
+                let expected = crate::values::numeric_literal(&expr).unwrap();
+                let actual = crate::collection::numeric_literal(&expr).unwrap();
+                if expected.is_nan() {
+                    assert!(actual.is_nan());
+                } else {
+                    assert_eq!(actual.to_bits(), expected.to_bits(), "depth {depth}");
+                }
+            }
+            expr = Expr::Unary(UnOp::Neg, Box::new(expr), span);
+        }
+        let other = Expr::Unary(UnOp::Not, Box::new(expr), span);
+        assert!(crate::values::numeric_literal(&other).is_none());
+        assert!(crate::collection::numeric_literal(&other).is_none());
+    }
+    // The original generated projection overflowed a normal test thread
+    // stack here. Avoid making recursive Drop part of the test.
+    let mut deep = Expr::Number(-0.0, span);
+    for _ in 0..4096 {
+        deep = Expr::Unary(UnOp::Neg, Box::new(deep), span);
+    }
+    assert_eq!(
+        crate::collection::numeric_literal(&deep).unwrap().to_bits(),
+        crate::values::numeric_literal(&deep).unwrap().to_bits()
+    );
+    while let Expr::Unary(_, inner, _) = deep {
+        deep = *inner;
+    }
+    let mut list = Expr::Number(1.0, span);
+    for _ in 0..1000 {
+        list = Expr::List(vec![list], span);
+    }
+    assert!(crate::values::numeric_literal(&list).is_none());
+    assert!(crate::collection::numeric_literal(&list).is_none());
+}

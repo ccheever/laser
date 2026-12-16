@@ -17,7 +17,7 @@ def install(lower):
     cut('        // Reorder is','        let mut own = attrs.to_vec();',(adapter/'check.inc').read_text())
     cut('    /// `reorderdrop`','    // Component uses','')
     cut('    // Component uses','    /// Main-axis padding',(adapter/'nested.inc').read_text())
-    cut('fn point_margin','fn window_margin',(adapter/'theme.rs').read_text())
+    cut('fn point_margin','fn declarations(',(adapter/'theme.rs').read_text())
     cut('        let (ends, sides) =', '    fn inset_value', '''        for a in attrs {
             let mask=k::cl_col_inset(a.name.as_bytes(),row).unwrap();
             if mask==0 {continue}
@@ -40,12 +40,6 @@ def install(lower):
         err("lower-collection-flow",message(result as u32,horizontal,&a.name,"","",0,0),a.span)
     }
 }''')
-    cut('        if points < 0.0 {','    };\n    if let StyleValue::Number', '''        match k::cl_col_margin(0,points.to_bits()).unwrap(){
-            0=>Ok(WindowMargin::Points(points as f32)),
-            1=>Err("is negative"),
-            2=>Err("is outside the range of layout lengths"),
-            _=>unreachable!()
-        }''')
     cut('                if sides.has(id)', '                let val_span', '''                let side=match id{
                     StyleId::MarginTop=>0,StyleId::MarginRight=>1,StyleId::MarginBottom=>2,StyleId::MarginLeft=>3,_=>unreachable!()
                 };
