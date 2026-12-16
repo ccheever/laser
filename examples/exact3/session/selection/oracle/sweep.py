@@ -9,6 +9,9 @@ with tempfile.TemporaryDirectory(dir=os.environ['CARGO_TARGET_DIR']) as director
     if module=='history':
         shutil.copyfile(Path(os.environ['SES_PARENT'])/'types.lsrk',dest/'types.lsrk')
         tests=history()
+    elif module=='reply':
+        body=Path('vendor/studio/board.lsrk').read_text()+'\n'+body
+        tests=Path('oracle/reply_test.lsrk').read_text()
     elif module=='scene':
         tests=Path('oracle/scan_test.lsrk').read_text()
     else:

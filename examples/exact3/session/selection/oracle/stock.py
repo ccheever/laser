@@ -3,7 +3,7 @@ from pathlib import Path
 
 def prepare(tree,source):
     if tree.exists():
-        shutil.rmtree(tree)
+        raise FileExistsError(tree)
     shutil.copytree(source,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
     root=tree/'session/src'
     fixture=(root/'state_tests/compiled_argument_tests.rs').read_text().split('fn a_held_selection_edits_the_addressed_call()')[1].split('r#"')[1].split('"#;')[0]

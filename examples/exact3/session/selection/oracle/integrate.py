@@ -1,13 +1,39 @@
 """Run original test bodies against stock and a runtime-linked session."""
-import json, os, re, shutil, subprocess, sys
+import json, os, re, subprocess, sys
 from pathlib import Path
 from adapter.install import install, reset
 from adapter.bypass import bypass
-from stock import prepare, probe
 
 sys.path.insert(0,'vendor/session')
 from browser import browser
 from counts import totals
+
+
+def summarize(report):
+    for side in ('stock','linked'):
+        row=report[side]['compiled']
+        summary,=row['summaries']
+        values=re.search(r'(\d+) passed; (\d+) failed; (\d+) ignored;',summary).groups()
+        row.update(zip(('passed','failed','ignored'),map(int,values)))
+        row.pop('unparsed',None)
+        row['cases_failed']=sorted(re.findall(r'^    (state::tests::compiled_argument_tests::\w+)$',row.get('output',''),re.M))
+        assert len(row['cases_failed'])==row['failed']
+        assert len(row['compiled_argument'])==row['passed']
+    before,after=report['stock'],report['linked']
+    report['comparison']={}
+    for name in ('compiled','dependent','assigned','session'):
+        a,b=before[name],after[name]
+        report['comparison'][name]=dict(
+            counts_match=all(a[k]==b[k] for k in ('passed','failed','ignored')),
+            new_failures=sorted(set(b['cases_failed'])-set(a['cases_failed'])),
+            stock_only=sorted(set(a['cases_failed'])-set(b['cases_failed'])))
+    controls=report['bypass']['controls']
+    report['bypass']['passed']=len(controls)==4 and all(
+        {r['mode'] for r in c['results'] if r['called'] and r['rejected']}=={'SES_OMIT','SES_REPLACE'}
+        for c in controls.values())
+    report['passed']=report['bypass']['passed'] and bool(report['observations']) and all(
+        item['exit']==0 and (name=='cli' or item['passed']>0 and not item['failed'])
+        for side in ('stock','linked') for name,item in report[side].items())
 
 
 def compare(tree,work,report):
@@ -68,10 +94,12 @@ def compare(tree,work,report):
         command('cli',['build','-p','exact-cli','--bins'])
         command('assigned',['test','--no-fail-fast','-p','exact-session','--test','held_style_seeds','--test','style_selection','--','--include-ignored','--test-threads=1'])
         command('session',['test','--no-fail-fast','-p','exact-session','--','--test-threads=1'])
-    report['passed']=all(item['exit']==0 and ('passed' not in item or item['passed']>0)
-        for side in ('stock','linked') for item in report[side].values())
+    summarize(report)
+    (target/'selection-integration.json').write_text(json.dumps(report,indent=2)+'\n')
 
 
 if __name__=='__main__':
     target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
-    compare(target/'pick_rust',target/'selection-library',{})
+    report={}
+    compare(target/'pick_rust',target/'selection-library',report)
+    if not report['passed']: raise SystemExit(1)

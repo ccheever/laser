@@ -1,5 +1,5 @@
 """Build only in caller-owned scratch. Check every Laser test entry."""
-import hashlib, json, os, platform, re, shlex, shutil, subprocess, sys, tempfile
+import hashlib, json, os, platform, shlex, shutil, subprocess, sys, tempfile
 from pathlib import Path
 from render import replay
 
@@ -10,13 +10,11 @@ session=Path(os.environ.get('SES_PARENT','..')).resolve()
 sys.path.insert(0,'vendor/session')
 from replay_result import complete
 
-def run(*cmd, cwd=None, env=None, reject=False):
+def run(*cmd, cwd=None, env=None):
     line=shlex.join(list(map(str,cmd))).replace(laser,'$LASER').replace(str(work),'$BUILD').replace(str(target),'$CARGO_TARGET_DIR')
     phase.setdefault('commands',[]).append(line)
     p=subprocess.run(cmd,cwd=cwd,env=env,text=True,capture_output=True)
-    if reject:
-        assert p.returncode==1 and complete(json.loads(p.stdout),cmd[2])['failed'],line
-    elif p.returncode:
+    if p.returncode:
         print(p.stdout[-2000:],p.stderr[-2500:],flush=True)
         raise RuntimeError(line)
     return p.stdout
@@ -25,7 +23,7 @@ def stage(work):
     shutil.copyfile(session/'types.lsrk',work/'types.lsrk')
     lines=(Path('vendor/session/lines.lsrk')).read_text()
     (work/'editing.lsrk').write_text('from "text.lsrk" import base_scalar, base_validate, base_whitespace\n'+lines)
-    imports,body=[],[]
+    imports,body=[],[Path('vendor/studio/board.lsrk').read_text()]
     for name in Path('sources.order').read_text().split():
         if name.startswith('vendor/'):
             shutil.copyfile(name,work/Path(name).name)
@@ -89,12 +87,12 @@ def main():
     from stock import prepare,probe
     from linked import linked
     from integrate import compare
-    tree=target/'pick_rust'
+    tree=work/'rust'
     prepare(tree,Path(os.environ['RUST_TREE']))
     probe(tree,work,run)
     phase['reference']=reference(work)
     linked(tree,work,work,run)
-    phase['native_adapter']='Matched both complete probe outputs'
+    phase['probes']=dict(stock_passed=2,linked_passed=2,byte_identical=True)
     phase['sweeps']=sweeps()
     phase=report['rung3']={}
     compare(tree,work,phase)

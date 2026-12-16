@@ -11,41 +11,224 @@
       "$LASER build $BUILD/pick.lsrk --lean --release --target=wasm32 -o $BUILD/pick.wasm"
     ],
     "native64": {
-      "approved": 29,
-      "residual": 10
+      "approved": 183,
+      "residual": 49
     },
     "wasm32": {
-      "approved": 29,
-      "residual": 10
+      "approved": 183,
+      "residual": 49
     }
   },
   "rung2": {
     "commands": [
       "$LASER test $BUILD/replay.lsrk --json",
       "$LASER build $BUILD/replay.lsrk --lean --release --target=wasm32 -o $BUILD/suite.wasm",
-      "node $SESSION/checks/oracle/wasm.js $BUILD/suite.wasm",
-      "$LASER test $BUILD/mutant0.lsrk --json",
-      "$LASER test $BUILD/mutant1.lsrk --json",
-      "$LASER test $BUILD/mutant2.lsrk --json",
-      "$LASER test $BUILD/mutant3.lsrk --json",
-      "$LASER test $BUILD/mutant4.lsrk --json"
+      "node vendor/session/wasm.js $BUILD/suite.wasm",
+      "cargo test --offline --locked -p exact-session --lib selection_oracle_ -- --test-threads=1"
     ],
-    "passed": 1,
+    "passed": 36,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 1,
-    "sha256": "9ae148064749094b9c56191c131453d54938899805bd928e8585aaff825152d7",
-    "history_vectors": 36,
-    "reference": "rustc private section extraction",
-    "mutations": [
-      "p.serial<serial\tp.serial<=serial",
-      "h^as_u64(b)\th+%as_u64(b)",
-      "if has_graph:\tif not has_graph:",
-      "value=value>>8\tvalue=value>>7",
-      "return rows[count-1]\treturn rows[0]"
-    ]
+    "wasm": 36,
+    "sha256": "72e07fda8173afbf766ae833c52037da476aa2eb395108ddd6bb3d3f4cec830f",
+    "negative": {
+      "command": "$LASER test $BUILD/negative.lsrk --json --native-timeout-ms 3600000",
+      "tests": 88,
+      "failed": [
+        "test_ses_mut_0_test_ses_select_history",
+        "test_ses_mut_1_test_ses_select_history",
+        "test_ses_mut_2_test_ses_select_history",
+        "test_ses_mut_3_test_ses_select_history",
+        "test_ses_mut_4_test_ses_select_history",
+        "test_ses_mut_5_test_ses_select_history",
+        "test_ses_mut_6_test_ses_selection_board_edits",
+        "test_ses_mut_7_test_ses_selection_board_edits",
+        "test_ses_mut_8_test_ses_selection_board_failure_23",
+        "test_ses_mut_9_test_ses_selection_board_replay_21",
+        "test_ses_mut_9_test_ses_selection_board_replay_22",
+        "test_ses_mut_9_test_ses_selection_board_guard",
+        "test_ses_mut_10_test_ses_selection_board_edits",
+        "test_ses_mut_10_test_ses_selection_board_guard",
+        "test_ses_mut_11_test_ses_selection_preorder",
+        "test_ses_mut_11_test_ses_selection_cousins",
+        "test_ses_mut_12_test_ses_selection_scene_12",
+        "test_ses_mut_12_test_ses_selection_preorder",
+        "test_ses_mut_13_test_ses_selection_rebind",
+        "test_ses_mut_14_test_ses_selection_rebind",
+        "test_ses_mut_15_test_ses_selection_guards",
+        "test_ses_mut_16_test_ses_selection_rebind",
+        "test_ses_mut_17_test_ses_selection_guards",
+        "test_ses_mut_18_test_ses_selection_guards",
+        "test_ses_mut_19_test_ses_selection_read_route",
+        "test_ses_mut_20_test_ses_selection_read_route",
+        "test_ses_mut_21_test_ses_selection_rebind",
+        "test_ses_mut_22_test_ses_selection_read_route",
+        "test_ses_mut_23_test_ses_selection_replay_7",
+        "test_ses_mut_23_test_ses_selection_replay_8",
+        "test_ses_mut_23_test_ses_selection_replay_9",
+        "test_ses_mut_24_test_ses_selection_argument_limits",
+        "test_ses_mut_24_test_ses_selection_replay_0",
+        "test_ses_mut_24_test_ses_selection_replay_1",
+        "test_ses_mut_24_test_ses_selection_replay_2",
+        "test_ses_mut_24_test_ses_selection_replay_3",
+        "test_ses_mut_24_test_ses_selection_replay_7",
+        "test_ses_mut_24_test_ses_selection_replay_8",
+        "test_ses_mut_24_test_ses_selection_replay_9",
+        "test_ses_mut_24_test_ses_selection_replay_10",
+        "test_ses_mut_25_test_ses_selection_argument_limits",
+        "test_ses_mut_25_test_ses_selection_style_publish",
+        "test_ses_mut_26_test_ses_selection_style_publish",
+        "test_ses_mut_27_test_ses_selection_style_publish",
+        "test_ses_mut_28_test_ses_selection_style_publish",
+        "test_ses_mut_29_test_ses_selection_style_publish",
+        "test_ses_mut_30_test_ses_selection_style_publish",
+        "test_ses_mut_31_test_ses_selection_refusal",
+        "test_ses_mut_32_test_ses_selection_refusal"
+      ],
+      "rejected": [
+        "p.serial<serial\tp.serial<=serial",
+        "h^as_u64(b)\th+%as_u64(b)",
+        "if has_graph:\tif not has_graph:",
+        "value=value>>8\tvalue=value>>7",
+        "return rows[count-1]\treturn rows[0]",
+        "turns>0xffffffffffffffff\tturns>=0xffffffffffffffff",
+        "if b.generation==0xffffffffffffffff\tif b.generation==12",
+        "if b.kept!=0: next=8\tif b.kept==0: next=8",
+        "if action==26:\tif action==25:",
+        "if kinds[i]!=0: return i+1\tif kinds[i]==0: return i+1",
+        "if action==1:\tif action==2:",
+        "and node.number!=0:\tand node.number==0:",
+        "if found!=0: return -1\tif found==0: return -1",
+        "if not changed and plan\tif changed and plan",
+        "if places[i]==wanted:\tif places[i]!=wanted:",
+        "return both and saved.len\treturn not both and saved.len",
+        "if after[mid]<=serial:\tif after[mid]<serial:",
+        "return expected==presented\treturn expected!=presented",
+        "if query==0: return 1\tif query==0: return 0",
+        "if action==2 and found: return 3\tif action==2 and found: return 4",
+        "if not component: return 1\tif not component: return 2",
+        "if source>=files: return 1\tif source>files: return 1",
+        "if not app: return 3\tif not app: return 2",
+        "dst[n]=239\tdst[n]=238",
+        "if not text.eq_at(start,was):\tif text.eq_at(start,was):",
+        "if entries[i]!=0: return i+1\tif entries[i]==0: return i+1",
+        "if tags[i]==4: return false\tif tags[i]!=4: return false",
+        "if step==2: return 8\tif step==3: return 8",
+        "if tracked==0: return 0\tif tracked==0: return 1",
+        "if argument: return 2\tif argument: return 1",
+        "return captured and original.len\treturn not captured and original.len",
+        "if action==22: return 6\tif action==22: return 2",
+        "dst[n+1]=34\tdst[n+1]=35"
+      ]
+    },
+    "reference": {
+      "state": {
+        "cases": 24,
+        "sha256": "0469e1485dca740097c18d7383629a4f158834abe5faaa6b82ec6011a2fd188a"
+      },
+      "history": {
+        "cases": 36,
+        "sha256": "0c9adb6b3449a4feac127df3048e8f4be6636aaab96416e67b0a8805cf3a46bc"
+      }
+    },
+    "sweeps": {
+      "history": {
+        "seeded": 40,
+        "refused": 39,
+        "command": "kmutate history.lsrk --root . --run 'python3 -B oracle/sweep.py history'"
+      },
+      "scene": {
+        "seeded": 40,
+        "refused": 40,
+        "command": "kmutate scene.lsrk --root . --run 'python3 -B oracle/sweep.py scene'"
+      },
+      "board": {
+        "seeded": 40,
+        "refused": 40,
+        "command": "kmutate board.lsrk --root . --run 'python3 -B oracle/sweep.py board'"
+      },
+      "style": {
+        "seeded": 40,
+        "refused": 39,
+        "command": "kmutate style.lsrk --root . --run 'python3 -B oracle/sweep.py style'"
+      },
+      "reply": {
+        "seeded": 40,
+        "refused": 38,
+        "command": "kmutate reply.lsrk --root . --run 'python3 -B oracle/sweep.py reply'"
+      }
+    },
+    "probes": {
+      "stock_passed": 2
+    }
+  },
+  "rung3": {
+    "browser": "unavailable",
+    "stock": {
+      "compiled": {
+        "command": "cargo test --offline --locked -p exact-session --lib compiled_argument_tests -- --test-threads=1",
+        "exit": 101,
+        "unparsed": true,
+        "summaries": [
+          "test result: FAILED. 13 passed; 2 failed; 0 ignored; 0 measured; 275 filtered out; finished in 4.37s"
+        ],
+        "compiled_argument": [
+          "state::tests::compiled_argument_tests::a_comment_in_a_third_file_rebinds_shared_siblings_with_one_scan",
+          "state::tests::compiled_argument_tests::a_design_only_rebuild_rebinds_the_badge_after_two_labels_inline",
+          "state::tests::compiled_argument_tests::a_held_selection_edits_the_addressed_call",
+          "state::tests::compiled_argument_tests::a_node_added_in_a_third_file_refuses_a_held_argument_edit",
+          "state::tests::compiled_argument_tests::a_rebound_selection_edits_the_literal_in_its_current_caller",
+          "state::tests::compiled_argument_tests::an_explicit_id_replays_a_shared_declaration_edit",
+          "state::tests::compiled_argument_tests::compiled_argument_edits_replay_the_same_source_and_driver_answers",
+          "state::tests::compiled_argument_tests::deleting_the_first_identical_declaration_stales_its_selection",
+          "state::tests::compiled_argument_tests::deleting_the_first_of_three_identical_calls_stales_its_selection",
+          "state::tests::compiled_argument_tests::held_caller_ancestry_survives_token_edits_visibility_and_comments",
+          "state::tests::compiled_argument_tests::reordered_calls_in_the_entry_stale_a_selection_of_an_imported_body",
+          "state::tests::compiled_argument_tests::why_after_a_reopen_cites_mount_turns_by_the_rebuilt_plan",
+          "state::tests::compiled_argument_tests::why_cites_the_turn_that_mounted_the_second_use"
+        ],
+        "output": "\nfailures:\n\n---- state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge stdout ----\n\nthread 'state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge' (1608555) panicked at session/src/state_tests/compiled_argument_tests.rs:600:9:\nthe first badge must be selectable\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call stdout ----\n\nthread 'state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call' (1609390) panicked at session/src/state_tests/compiled_argument_tests.rs:489:13:\nAbsent { reason: Ambiguous }\n\n\nfailures:\n    state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge\n    state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call\n\ntest result: FAILED. 13 passed; 2 failed; 0 ignored; 0 measured; 275 filtered out; finished in 4.37s"
+      },
+      "dependent": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-session-host-engine -- --test-threads=1",
+        "exit": 0,
+        "passed": 14,
+        "failed": 0,
+        "ignored": 0,
+        "cases_failed": [],
+        "summaries": [
+          "test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.14s",
+          "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+        ],
+        "compiled_argument": []
+      },
+      "cli": {
+        "command": "cargo build --offline --locked -p exact-cli --bins",
+        "exit": 0
+      },
+      "assigned": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-session --test held_style_seeds --test style_selection -- --include-ignored --test-threads=1",
+        "exit": 101,
+        "passed": 17,
+        "failed": 4,
+        "ignored": 0,
+        "cases_failed": [
+          "conditional_attribute_selection::corpus_sites_include_each_authored_literal_and_match_mounted_styles",
+          "conditional_attribute_selection::winners_follow_each_mounted_state_property_and_derive",
+          "hourly_selected_declarations_reach_web_by_id_and_number",
+          "omitted_accent_reaches_style_and_why_on_both_readers"
+        ],
+        "summaries": [
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.00s",
+          "test result: FAILED. 16 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.00s"
+        ],
+        "compiled_argument": [],
+        "output": "\nfailures:\n\n---- conditional_attribute_selection::corpus_sites_include_each_authored_literal_and_match_mounted_styles stdout ----\n\nthread 'conditional_attribute_selection::corpus_sites_include_each_authored_literal_and_match_mounted_styles' (1815626) panicked at session/tests/style_selection/conditional_attribute_selection.rs:335:9:\nassertion `left == right` failed: apple-appearance: authored attribute coverage\n  left: {(\"app.contract\", 31, \"opacity\", Opacity)}\n right: {(\"app.contract\", 28, \"opacity\", Opacity)}\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- conditional_attribute_selection::winners_follow_each_mounted_state_property_and_derive stdout ----\n\nthread 'conditional_attribute_selection::winners_follow_each_mounted_state_property_and_derive' (1815690) panicked at session/tests/style_selection/conditional_attribute_selection.rs:14:84:\ncalled `Result::unwrap()` on an `Err` value: CompileError { pass: \"syntax\", id: \"syntax-legacy-boolean-op\", message: \"`not` was retired in Contract Slate v1 (LLP 1248): write `!`\", span: Span { line: 12, col: 35, end_col: 38, source_id: 0 }, file: Some(\"/tmp/exs-painted-state-gap-12346/app.contract\"), related: [] }\n\n---- hourly_selected_declarations_reach_web_by_id_and_number stdout ----\n\nthread 'hourly_selected_declarations_reach_web_by_id_and_number' (1816285) panicked at session/tests/style_selection.rs:191:9:\nassertion `left == right` failed: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#cli.host-unsupported\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for cli.host-unsupported\"}],\"host_fact\":{\"fact\":\"the session holds no host by this name\",\"host\":\"web\"},\"id\":\"cli.host-unsupported\",\"lost\":\"Nothing ran.\",\"message\":\"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"why\":\"Read the rule for cli.host-unsupported\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/\",\"--json\"],\"elapsed_ms\":712,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"\"},\"verb\":\"open\",\"verdict\":\"usage\"}\n  left: String(\"usage\")\n right: \"pass\"\n\n---- omitted_accent_reaches_style_and_why_on_both_readers stdout ----\n\nthread 'omitted_accent_reaches_style_and_why_on_both_readers' (1819076) panicked at session/tests/style_selection.rs:693:13:\nassertion `left == right` failed\n  left: String(\"usage\")\n right: \"pass\"\n\n\nfailures:\n    conditional_attribute_selection::corpus_sites_include_each_authored_literal_and_match_mounted_styles\n    conditional_attribute_selection::winners_follow_each_mounted_state_property_and_derive\n    hourly_selected_declarations_reach_web_by_id_and_number\n    omitted_accent_reaches_style_and_why_on_both_readers\n\ntest result: FAILED. 16 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.00s"
+      }
+    },
+    "passed": false
   }
 }

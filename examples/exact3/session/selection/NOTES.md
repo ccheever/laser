@@ -15,3 +15,9 @@ its base text imports. The base copy is snapshot 007.
 The group check stages its own unmodified copies of the environment,
 test accounting and Wasm helpers and editing/lines.lsrk. The lead's
 isolated directory only stages types.lsrk. No sibling symlink is needed.
+
+The current nine-group k-only runner first stops on transport. Both
+transport and selection provide a zero-argument replay function. Adding
+the two names to the first tuple in cases() covers this combination.
+The private Studio schema for reply.lsrk is already in the archive
+closure. Our standalone build uses the identical studio/api/board.lsrk.

@@ -13,19 +13,22 @@ fn board_error(action: u32, code: &str, message: &str, fix: &str) -> Refused {
     )
     .unwrap();
     text.truncate(n as usize);
-    let code = match action {
-        20 | 23 => Code::EditRefused,
-        22 => Code::NoHost,
-        25 | 26 => Code::NotReproduced,
-        _ => Code::Malformed,
+    let code = match k::ses_studio_refusal(action).unwrap() {
+        8 => Code::EditRefused,
+        6 => Code::NoHost,
+        4 => Code::NotReproduced,
+        2 => Code::Malformed,
+        _ => unreachable!(),
     };
     Refused::new(code, String::from_utf8(text).unwrap())
 }
 
 fn board_response(action: u32, r: exact_studio::api::Refused) -> Refused {
+    let mut code = [0; 16];
+    let len = k::ses_studio_quote(r.code as u32, &mut code).unwrap();
     board_error(
         action,
-        &serde_json::to_string(&r.code).unwrap(),
+        std::str::from_utf8(&code[..len as usize]).unwrap(),
         &r.message,
         &r.fix,
     )

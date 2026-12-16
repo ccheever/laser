@@ -29,3 +29,5 @@ if step==2: return 8	if step==3: return 8
 if tracked==0: return 0	if tracked==0: return 1
 if argument: return 2	if argument: return 1
 return captured and original.len	return not captured and original.len
+if action==22: return 6	if action==22: return 2
+dst[n+1]=34	dst[n+1]=35
