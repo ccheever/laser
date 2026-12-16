@@ -126,3 +126,32 @@ both result types 16 bytes, and the K argument arrays 18 bytes. These
 are type sizes, excluding ABI spills, allocator overhead and code. Neither
 path allocates in the reduction. No process RSS or end-to-end game time
 is inferred. Raw samples are in oracle/bench.csv.
+
+## Mutation campaign
+
+The first pass used kmutate seed 1, its default cap of 40 per
+implementation file, two workers and the committed Wasm replay. The
+small declaration replay uses a development Wasm build. The full replay
+uses release. Both verify with Lean. The seven implementation files
+provided 280 samples. The shared type file provided no candidate.
+[Raw results](oracle/mutations.tsv) preserve the original line numbers
+and input text. Evolve gained ten lines at the float writer after the
+first pass. The campaign sampled branches, not every possible change.
+
+The first pass refused 226, left 53 survivors and timed out once after
+600 seconds. Forcing the walk to enter stage zero on every iteration
+prevents returning from a compound value. The Wasm driver now has a
+30-second Node deadline. The original timeout is reported separately.
+The [rechecks](oracle/rechecked.tsv) apply surviving edits to the widened
+suite. Seed is the one-based row within the original per-file result and
+column is zero-based. Ambiguous repeated operators give 61 checks on 53
+seeds, 58 rejected and 3 [equivalent](mutation-survivors.tsv). Thus 276
+of the original 280 were rejected after adding checks. The final tests
+catch a bad parent before indexing, duplicate look ordering, precedence
+of a bad unit, truncated output and an old string too large for its new
+bound. No credit is taken for the three equivalent edits or the hang.
+
+The reproducible default gate also tests 11 named K changes in isolation
+with laser test. It requires a completed run and a failing test for each.
+The two bridge omission checks require a real Cargo test failure. These
+are independent of the sampled Wasm campaign.
