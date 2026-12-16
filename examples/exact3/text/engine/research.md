@@ -1507,3 +1507,35 @@ boxes and unmatched closes in the timing mix before drawing a wider
 conclusion. A record layout change or unchecked view would break the
 existing contract. The brief excluded independent review. Astra 6.3,
 Fable and Neon remain open.
+
+### Verification and reuse on the inline graph
+
+[observed] A pre-change snapshot completed its full run with 104
+early-return controls. The first inline run reached the isolated
+itemize observer and reported `AssertionError: 0` because it required
+four extensions when only the itemize adapter was linked. I stopped
+that run with exit 143, corrected the probe and reran the combined
+check. The isolated path matched 314 values and made zero K stack
+requests. The hardware and compiler were unchanged. The machine
+reported a one-minute load average of 142.90 at the start of the
+repeated timing run.
+
+Each group regenerated its stock vectors in scratch. All eight
+matched the hashes in their own evidence files. Compared with the
+pre-change integration, flow gained six approvals and four runtime
+checks on each target. The remaining groups had unchanged counts.
+The [shared graph](shared/evidence.json) and the joined build
+produced the same K source digest.
+
+[method] The [targeted ledger](mutation-checks.json) records 73 core
+and 202 group refusals. I obtained the original three-arm results
+from completed isolated runs on this pin. The flow results came from
+the new flow run. Each saved refusal binds the exact submitted K unit,
+including embedded vectors, and the preceding positive suites to the
+test command, verifier, vendor bytes, both pins and host. Changing
+any one of those six identity fields, the positive input, the mutant
+or the failure count disabled reuse. Forced refresh did too. A positive
+suite always runs, as do the linked Rust and ABI fault controls. The
+older kmutate samples are historical. The new [sample manifest](sample-inputs.json)
+checks the 12 inline changes against the exact replay, driver, source,
+vectors and recorded ledger rows.

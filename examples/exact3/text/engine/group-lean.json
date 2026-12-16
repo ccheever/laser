@@ -5,12 +5,12 @@
     "flow": {
       "lean": {
         "native64": {
-          "approved": 119,
-          "residual": 66
+          "approved": 125,
+          "residual": 70
         },
         "wasm32": {
-          "approved": 119,
-          "residual": 66
+          "approved": 125,
+          "residual": 70
         },
         "sibling": {
           "approved": 79,
@@ -58,10 +58,12 @@
         "$LASER build flow_tests.lsrk --target=wasm32 --lean --release -o replay.wasm",
         "node $ENGINE/oracle/wasm.mjs",
         "$LASER build index_cases.lsrk --target=wasm32 --lean --release -o replay.wasm",
+        "node $ENGINE/oracle/wasm.mjs",
+        "$LASER build inline_cases.lsrk --target=wasm32 --lean --release -o replay.wasm",
         "node $ENGINE/oracle/wasm.mjs"
       ],
-      "wasm": 33,
-      "passed_per_arm": 223,
+      "wasm": 58,
+      "passed_per_arm": 248,
       "vector_sha256": {
         "normal": "4193949a28aec3f1f1593b2e5c5609ca2d396c22501f8db78445f1a7e2d1a978",
         "modes": "628a42bbecd6f9529a5601b5590e5da4110fc77a6b6ed38037b13566adad50ce",
@@ -69,6 +71,7 @@
         "cells": "3f3c1260d19e94708b01c4831c672096b453aa7a75ac47c0c6e96a818ad33a11",
         "pushes": "37eb582d3ace051d1f8ccef9cf11e4ca22331644f212cade6d12aeb679d62379",
         "indices": "a957d82044621136e443f53c48347fd3ea0675a54d81c1543bb85f08fe816465",
+        "inline": "c87818d3811e0e3ffbdfe0f23a534f10c5413ef53e819e7915efdfe569ece6e4",
         "paragraph": "a301e68724b81d365b0502afffc2afe0eba458e78a637cccae3ccb1ef6bbca45",
         "publication": "95367500a6a32f2c324dc7eaf46a46e494a6c3623795d7386536f036838e6e0e",
         "views": "3731894546b728853dd6f278f1acd900ec754d197e5026d6e65d8df333ccb85b"

@@ -50,6 +50,11 @@ Gate exceeded its 60-second budget.
 4 check(s) failed in 60.10s.
 ```
 
+The four component commands then ran individually on aa4e82d684
+plus this lane. All seven budget categories, 22 cap tests and issue
+format passed. The reference check scanned 66,355 files, 337 LLP
+documents and 2,371 references, with zero errors and none unchecked.
+
 The first wrapper attempt reached reference validation after passing
 budget, cap and issue checks. Its final diagnostic follows.
 
