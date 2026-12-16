@@ -151,3 +151,10 @@ files account for 1,545 lines. The 138-line test file remains Rust.
 All 12 rows reached rung 3 for the portions in the ledger. A partial
 row indicates remaining Rust work even where a K call was essential
 to passing integrated tests. The evidence makes no crate-wide claim.
+
+The combined Wasm artifact was also instantiated directly in Node.
+The ABI probe issued 2,950 calls across the ten new exports. It checked
+the returned row fields and scalar bits, all dynamic destinations,
+ordered domain requests, both zero policies, patch plans and masks
+against the stock records. This exercises the actual ABI descriptors
+and 64-bit change sets separately from the compiled test functions.

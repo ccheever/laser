@@ -2560,7 +2560,8 @@
   "wasm32": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/ks-build/style.lsrk --lean --target=wasm32 --json",
-      "$LASER build $CARGO_TARGET_DIR/ks-build/style.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/ks-build/style.wasm --json"
+      "$LASER build $CARGO_TARGET_DIR/ks-build/style.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/ks-build/style.wasm --json",
+      "node storage/oracle/wasm.mjs $CARGO_TARGET_DIR/ks-build/style.wasm"
     ],
     "wasm32": {
       "approved": 7174,
@@ -2916,6 +2917,19 @@
         "laser_test_ks_storage_grouped",
         "laser_test_ks_storage_time"
       ]
+    },
+    "sha256": "bdddc708b0b6697ad277a25d284abc51ad2de18a5143729702fa9d839393620b",
+    "storage_calls": {
+      "inherited_style_new": 291,
+      "inherited_style_copy_rows": 291,
+      "inherited_style_changed_mask": 582,
+      "style_props_encode_overlaid": 291,
+      "style_props_encode_patch": 291,
+      "style_props_decode_patch": 291,
+      "style_props_get": 282,
+      "style_props_set_dynamic": 256,
+      "style_props_validate_domain": 55,
+      "storage_basis": 320
     }
   },
   "crate_rung3": false,

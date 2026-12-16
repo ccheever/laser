@@ -26,7 +26,12 @@ def collect():
     assert len(r3['regressions'])==6 and len(r3['dependent']['failed_without'])==5
     assert report['rung2']['generated_inputs']['per_entry']>=1_000_000
     assert sum(report['rung2']['generated_schemas'].values())>=1_000_000
-    assert report['wasm32']['bytes']>0
+    c.stage=report['wasm32']
+    wasm=c.work/'style.wasm'
+    assert c.stage['bytes']==wasm.stat().st_size>0
+    c.stage['sha256']=hashlib.sha256(wasm.read_bytes()).hexdigest()
+    c.stage['storage_calls']=json.loads(c.run('node',here/'oracle/wasm.mjs',wasm))
+    assert len(c.stage['storage_calls'])==10
     assert report['setup']['focused']['facade']['predicates']==768
     for name,key in [('foundations','foundations'),('combined','style'),('focused','storage')]:
         source=c.work/(key+'.lsrk')
