@@ -1,0 +1,29 @@
+// Each step carries the request, all fourteen Rust ledger words,
+// four public query results and the two final entries of the batch.
+fn fh_replay_ledger(rows: Slice[u8]) -> bool:
+	facets fuel
+	var d: FixedArray[u64,14]=fixed_new()
+	var t: FixedArray[u64,2]=fixed_new()
+	if rows.len!=4096: return false
+	for i in 0..<16:
+		let r=rows.tail(i*256)
+		if i==0:
+			if wh_entry(edit totals: t.as_mut_slice(), key: r.read_u32_le(208), value: r.read_u32_le(216))!=0: return false
+			if wh_entry(edit totals: t.as_mut_slice(), key: r.read_u32_le(224), value: 0)!=0: return false
+			if wh_share(bytes: t[0], entries: t[1], extent: r.read_u64_le(232), count: r.read_u64_le(240))!=r.read_u64_le(248): return false
+		let op=r.read_u32_le(0)
+		let added=r.read_u64_le(8)
+		let shared=r.read_u64_le(16)
+		let maintained=r.read_u64_le(24)
+		let held=r.read_u64_le(32)
+		let owes=r.read_u64_le(40)!=0
+		let x=r.read_u64_le(48)
+		let y=r.read_u64_le(56)
+		if wh_debt(edit d: d.as_mut_slice(), op:, seed: 0, added:, shared:, maintained:, held:, owes:, x:, y:)!=0: return false
+		for j in 0..<14:
+			if d[j]!=r.read_u64_le(64+j*8): return false
+		if wh_query(d: d.as_slice(), op: 4, seed: 0, bytes: 0)!=r.read_u64_le(176): return false
+		if wh_query(d: d.as_slice(), op: 5, seed: 0, bytes: 0)!=r.read_u64_le(184): return false
+		if wh_query(d: d.as_slice(), op: 5, seed: 0, bytes: 4096)!=r.read_u64_le(192): return false
+		if wh_query(d: d.as_slice(), op: 5, seed: 0, bytes: 4097)!=r.read_u64_le(200): return false
+	return true

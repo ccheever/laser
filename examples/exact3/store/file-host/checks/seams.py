@@ -55,6 +55,7 @@ def vectors():
         sys.argv.pop()
         data=(group.oracle/'vectors.txt').read_text().splitlines()
         count+=len(data)
+        if name=='store':count+=len((group.oracle/'ledger.txt').read_text().splitlines())
         code+='\n'+group.check_code(data).replace('test_fh_group_',f'test_fh_{name}_vec_')
     return code,count
 

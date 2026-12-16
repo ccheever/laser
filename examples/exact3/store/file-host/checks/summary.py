@@ -76,6 +76,7 @@ def gates():
     tables=csv.DictReader(open('GROUPS.tsv'),delimiter='\t')
     total=Counter()
     changed_answers=0
+    ledger_answers=0
     reused=[]
     print('| Group | K vectors | Generated | Mutations refused | Omitted calls caught | File-host passed | SQLite passed |')
     print('|---|---:|---:|---:|---:|---:|---:|')
@@ -115,6 +116,21 @@ def gates():
             assert functions==set(overlay['rung3']['adapters'][name])
             omitted=len(functions)
             generated=sum(diff['generated'].values())
+        if name=='store':
+            ledger=diff['ledger']
+            direct={'wh_debt','wh_query','wh_entry','wh_share'}
+            assert set(ledger['rejected'])=={prefix+f for prefix in ('skip-','spoil-') for f in direct}
+            assert ledger['steps']==16*ledger['batches']>=1_000_000
+            fixture=Path('store/oracle/ledger.txt').read_bytes()
+            assert ledger['snapshots']==len(fixture.splitlines()) and ledger['snapshots']%16==0
+            assert ledger['sha256']==hashlib.sha256(fixture).hexdigest()
+            assert diff['vectors']==ledger['snapshots']+len(Path('store/oracle/vectors.txt').read_text().splitlines())
+            for trace in (tests,overlay['rung3']):
+                assert {'wh_debt-1','wh_debt-2','wh_debt-4','wh_debt-5','wh_query-5'}<=set(trace['ledger_hits'])
+            assert tests['bound_witness'] in overlay['rung3']['bound_witnesses']
+            generated+=ledger['steps']
+            omitted+=len(direct)
+            ledger_answers+=len(direct)
         numbers=[diff['vectors'],generated,len(diff['rejected']),omitted,
                  tests['exact-store-file-host']['passed'],tests['exact-store-sqlite']['passed']]
         print('| '+name+' | '+' | '.join(f'{n:,}' for n in numbers)+' |')
@@ -123,6 +139,7 @@ def gates():
     publication(join,targets)
     print('Across independent comparisons',list(total.values()))
     print('Changed scalar binding answers rejected',changed_answers)
+    print('Changed ledger answers or edits rejected',ledger_answers)
     print('Reused mutation results',reused)
     print('Shared probes on three arms',targets['shared']['passed'])
     print('Joined wasm32 tests and contract refusals',targets['wasm32']['passed'],targets['wasm32']['contracts'])
@@ -154,6 +171,11 @@ def publication(join,targets):
         assert event['previous_wasm_sha256']==previous
         previous=event['wasm_sha256']
         assert previous!=event['previous_wasm_sha256']
+        if event['rank']=='web-host' and event['module']=='wh_debt':
+            source='vendor/web-host/debt.lsrk'
+            assert event['consumer']=='store/join.txt' and source in join['sources']
+            assert source in Path(event['consumer']).read_text().splitlines()
+            continue
         if event['rank']=='web-host':
             assert event['module']=='wh_rate'
             assert Path('shared/wh_rate.lsrk').read_bytes()==Path('vendor/web-host/rate.lsrk').read_bytes()

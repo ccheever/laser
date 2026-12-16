@@ -16,7 +16,11 @@ def consumer_files(consumer):
     join=root/'join.txt'
     files=[join,root/'oracle/vectors.txt',Path('checks/sample.py'),Path('oracle/clang')]
     files.extend(Path('oracle').glob('*.py'))
-    files.extend(root/name for name in join.read_text().splitlines())
+    files.extend(Path(name) if name.startswith('vendor/') else root/name
+                 for name in join.read_text().splitlines())
+    if consumer=='store':
+        files.extend([Path('vendor/api/store.lsrk'),root/'oracle/ledger.py',
+                      root/'oracle/ledger.txt',root/'oracle/ledger.lsrk'])
     imports=root/'oracle/imports.txt'
     if imports.is_file():
         files.append(imports)

@@ -95,4 +95,4 @@ case('fh_browser_charge',f,body,'self.peak_size,true,self.options.backpressure_b
         };''')
 # This module is included by path in file-host. The unchanged provider
 # tree and the production Rust workspace are never edited.
-change(browser,'BASE + size / PER','crate::fh_calls::fh_browser_charge(size,false,0)')
+change(browser,source(browser),Path('store/oracle/adapter/ledger.rs').read_text())

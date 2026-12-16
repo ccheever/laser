@@ -1361,3 +1361,47 @@ All twelve match their new reports. The independent kmutate
 observations retain their original scope. A build in a fresh target
 with RUST_TREE absent from disk reproduced the shared results,
 proof counts and wasm32 digest.
+
+## Web-host debt from 9103dc16d5
+
+The web-host lane published its debt, pool, worker and session code.
+The store now joins the complete debt module from that provider and
+the unchanged web types file. SwPace is private to the joined source.
+Its type is defined once. The group also reads the API entry-header
+constant from the vendored store source. The existing joined build
+already takes that constant from the same provider. The previous
+wh_rate import works in both hosts. File-host imports web-host only
+for debt. It uses the production seed in both test and release code.
+
+The K ledger uses 14 words per handle. The adapter lends these words
+to wh_debt for open, charge, refusal, range and payment. No loan
+survives the call. The adapter has no code to calculate debt or
+select a worker state. wh_query uses the same words. The share path
+takes the final entries in Batch order, including deletes. The pinned
+Batch constructor limits the entire submitted batch to four MiB,
+so each length fits in u32. The bridge checks that conversion. K
+adds the header and computes both bounds. Rust still owns the web
+handle, its Pace readings, visitor and admission callbacks, pending
+batch, refusal payloads, ledger storage, service cells and dispatch.
+
+The differential compiles the original debt.rs and the file-host
+adapter in the same program. It takes the actual API crate source,
+Pace and its FULL constant from the pin. The Options projection has
+the two fields read by share. The test adds a read-only projection
+of the original private fields. Each case checks both the opaque
+ledger and owed and state at zero, 4096 and 4097 bytes. The original
+and replacement use separate state. The generator includes a key
+overwritten in the batch, a delete, zero and maximum bounds, changes
+in file size and payment at the unit boundary. It includes refused
+work, Busy and file failure. It compares one million transitions
+across 62,500 batches. The first 32 histories supply 512 fixed
+snapshots. Each of four direct bindings is suppressed and separately
+given a wrong result or edited word. The check requires the ordinary
+Rust comparison to identify the discrepancy.
+
+The generator covers the file-host production seed. The web-host
+test-only controls belong to that provider. File-host does not
+expose them. Histories model monotone commit and maintenance counts
+with bounded per-call increments. They do not establish equivalence
+for arbitrary invented counters or overflows outside that domain.
+The earlier admission microbenchmark does not measure this path.
