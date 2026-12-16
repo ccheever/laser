@@ -235,3 +235,22 @@ past the smaller handle limit takes effect before the panic. Each
 case poisons the mutex and leaves no new entry. Host generic callbacks
 and the 715,827,881 usable slots of one slab remain limits on the
 intern port.
+
+## Callback checks
+
+The full and joined checks both run the focused declarations, then
+replay the seven faults in oracle/linked/controls.tsv locally. The
+positive Wasm run and every negative run must expose the same tests.
+A trap, missing test or compilation failure is an error. Each fault
+must change a test result. The sweep receipt covers the complete
+vendor inventory and the entire focused K join. Only declarations
+actually selected from shared files affect that join. A different
+binary at the same pin triggers no reuse of the recorded count.
+
+The original Rust wire receivers are compiled again only for the
+negative audit. For each of the seven wire bindings that build calls
+K, discards the result and supplies the stock Rust receiver's output.
+It must mask the post-call fault and thus fail the same sensitivity
+condition used by the normal build. The adapter writer guard is
+omitted in this negative build so the discarded writer can return
+zero bytes. The real adapter still asserts a nonempty encoding.

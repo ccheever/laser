@@ -76,7 +76,7 @@
       },
       "kernel/style/src/style/calc/wire.rs": {
         "lines": 223,
-        "status": "partial",
+        "status": "complete",
         "rung": 3
       },
       "kernel/style/src/style/intern.rs": {
@@ -91,7 +91,7 @@
     }
   },
   "rung1": {
-    "sha256": "bca84552a1a6fb80116e72f70f0d596d1069f333b17a1b7b7be621ebd5419779",
+    "sha256": "96ca99518aab3424888ae97f63fd1b53c239c8be8f0f1ca1aaa0d71221868c11",
     "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/ks-build/style.lsrk --lean --target=native64 --json",
@@ -99,12 +99,12 @@
       "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/ks-build/abi/style.rs -Lnative=$CARGO_TARGET_DIR/ks-build/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/ks-build/abi"
     ],
     "native64": {
-      "approved": 1058,
-      "residual": 812,
-      "functions": 197,
-      "verified": 75
+      "approved": 1116,
+      "residual": 830,
+      "functions": 225,
+      "verified": 95
     },
-    "native_archive_sha256": "67f9114f1672afd7ac5fbed78fbedffbb76870d21ef699e60e5637acd46d32df"
+    "native_archive_sha256": "579acb2a5ffa4419648cb432bdff22cb0e629436d78ed8634244599e99c29c62"
   },
   "rung2": {
     "commands": [
@@ -112,7 +112,23 @@
       "$LASER test $CARGO_TARGET_DIR/ks-build/actions.lsrk --json",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example calc_generated",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example expressions",
-      "$LASER test $CARGO_TARGET_DIR/ks-build/group_control.lsrk --json"
+      "$LASER test $CARGO_TARGET_DIR/ks-build/group_control.lsrk --json",
+      "$LASER build $CARGO_TARGET_DIR/ks-build/linked_positive.lsrk --target=wasm32 -o $CARGO_TARGET_DIR/ks-build/linked_positive.wasm --json",
+      "node calc/oracle/linked/control.mjs $CARGO_TARGET_DIR/ks-build/linked_positive.wasm",
+      "$LASER build $CARGO_TARGET_DIR/ks-build/linked_author.lsrk --target=wasm32 -o $CARGO_TARGET_DIR/ks-build/linked_author.wasm --json",
+      "node calc/oracle/linked/control.mjs $CARGO_TARGET_DIR/ks-build/linked_author.wasm",
+      "$LASER build $CARGO_TARGET_DIR/ks-build/linked_sample.lsrk --target=wasm32 -o $CARGO_TARGET_DIR/ks-build/linked_sample.wasm --json",
+      "node calc/oracle/linked/control.mjs $CARGO_TARGET_DIR/ks-build/linked_sample.wasm",
+      "$LASER build $CARGO_TARGET_DIR/ks-build/linked_textKey.lsrk --target=wasm32 -o $CARGO_TARGET_DIR/ks-build/linked_textKey.wasm --json",
+      "node calc/oracle/linked/control.mjs $CARGO_TARGET_DIR/ks-build/linked_textKey.wasm",
+      "$LASER build $CARGO_TARGET_DIR/ks-build/linked_canonical.lsrk --target=wasm32 -o $CARGO_TARGET_DIR/ks-build/linked_canonical.wasm --json",
+      "node calc/oracle/linked/control.mjs $CARGO_TARGET_DIR/ks-build/linked_canonical.wasm",
+      "$LASER build $CARGO_TARGET_DIR/ks-build/linked_lease.lsrk --target=wasm32 -o $CARGO_TARGET_DIR/ks-build/linked_lease.wasm --json",
+      "node calc/oracle/linked/control.mjs $CARGO_TARGET_DIR/ks-build/linked_lease.wasm",
+      "$LASER build $CARGO_TARGET_DIR/ks-build/linked_keyboard.lsrk --target=wasm32 -o $CARGO_TARGET_DIR/ks-build/linked_keyboard.wasm --json",
+      "node calc/oracle/linked/control.mjs $CARGO_TARGET_DIR/ks-build/linked_keyboard.wasm",
+      "$LASER build $CARGO_TARGET_DIR/ks-build/linked_narrow.lsrk --target=wasm32 -o $CARGO_TARGET_DIR/ks-build/linked_narrow.wasm --json",
+      "node calc/oracle/linked/control.mjs $CARGO_TARGET_DIR/ks-build/linked_narrow.wasm"
     ],
     "passed": 348,
     "arms": [
@@ -120,13 +136,14 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "actions": 16,
+    "actions": 25,
     "calc_generated": {
       "per_entry": 1000000,
       "seed": "497053",
       "expression_seed": "0x51379",
       "declarations_seed": "0xadc91",
       "entry_seed": "0x4841",
+      "text_seed": "0x7169",
       "accepted": {
         "number": 659032,
         "container": 444886,
@@ -143,10 +160,12 @@
         "substitution": 535187,
         "keyword": 370063,
         "owner_substitutes": 473630,
-        "entry": 431383,
+        "entry": 458368,
         "wire_font": 340834,
         "wire_line": 125000,
-        "from_css": 310431
+        "from_css": 310431,
+        "text_width": 137639,
+        "text_no_percent": 137639
       }
     },
     "float_bits": {
@@ -551,15 +570,200 @@
       "tests": 3
     },
     "historical_action_sweep": {
-      "first_body": "cb6c2d6dab1c65ee21f9aef85264f8f4e7659bc23c172d0e9c08354b2407e176",
-      "first_fixture": "7c96511f15bd108bd28167f89a306824de74686732be121d1d3a1d71a849f2e4",
-      "first_report": "d12ff3e61085cd374116ae066d440d5a6e789921479ab32f150ef63c6f556980",
-      "jobs": 2,
-      "refused": 38,
       "report": "fc52bfb284809506390c6ffeafd90b9531b2b9a921373193ce6c38637d6b59f9",
-      "seed": 1,
-      "seeded": 40,
-      "survived": [
+      "refused": [
+        [
+          "19",
+          "n==0",
+          "true"
+        ],
+        [
+          "23",
+          "not",
+          "(removed)"
+        ],
+        [
+          "46",
+          "(ctx[0]&4)!=0",
+          "false"
+        ],
+        [
+          "50",
+          "and",
+          "or"
+        ],
+        [
+          "50",
+          "!=",
+          "=="
+        ],
+        [
+          "51",
+          ">",
+          ">="
+        ],
+        [
+          "54",
+          "(size&0x7fffffff7fffffff)!=0",
+          "true"
+        ],
+        [
+          "67",
+          "(header&255)==0",
+          "true"
+        ],
+        [
+          "72",
+          "not ks_calc_value(tree: projection.take(tree.len),ctx:,edit stack:)",
+          "true"
+        ],
+        [
+          "86",
+          "ks_calc_nan(b)",
+          "true"
+        ],
+        [
+          "100",
+          "unit==0 or unit==2",
+          "false"
+        ],
+        [
+          "106",
+          ">=",
+          ">"
+        ],
+        [
+          "108",
+          "unit>=17",
+          "false"
+        ],
+        [
+          "125",
+          "tag==0",
+          "true"
+        ],
+        [
+          "126",
+          "tag==2 or tag==3",
+          "false"
+        ],
+        [
+          "126",
+          "==",
+          "!="
+        ],
+        [
+          "134",
+          "ks_calc_nan(bits)",
+          "false"
+        ],
+        [
+          "134",
+          "ks_calc_nan(bits)",
+          "true"
+        ],
+        [
+          "136",
+          "tag>=6 and node.count==1",
+          "true"
+        ],
+        [
+          "137",
+          "tag==8",
+          "false"
+        ],
+        [
+          "138",
+          "tag>=6",
+          "false"
+        ],
+        [
+          "157",
+          "==",
+          "!="
+        ],
+        [
+          "169",
+          "ctx.len<5 or stack.len==0",
+          "true"
+        ],
+        [
+          "172",
+          "==",
+          "!="
+        ],
+        [
+          "172",
+          "tag==9",
+          "true"
+        ],
+        [
+          "173",
+          "==",
+          "!="
+        ],
+        [
+          "181",
+          ">",
+          ">="
+        ],
+        [
+          "183",
+          "ks_calc_resolve(edit tree: projection.take_mut(tree.len),fields:)!=1",
+          "false"
+        ],
+        [
+          "187",
+          "<",
+          "<="
+        ],
+        [
+          "192",
+          "tag<=4",
+          "false"
+        ],
+        [
+          "192",
+          "tag<=4",
+          "true"
+        ],
+        [
+          "193",
+          "==",
+          "!="
+        ],
+        [
+          "226",
+          "!=",
+          "=="
+        ],
+        [
+          "227",
+          "ks_calc_index(edit a:,op: 0,key: 0,id: 0,cursor: 0)==0",
+          "true"
+        ],
+        [
+          "234",
+          "rows>=limit",
+          "true"
+        ],
+        [
+          "234",
+          "rows>=limit",
+          "false"
+        ],
+        [
+          "255",
+          "true",
+          "false"
+        ],
+        [
+          "256",
+          "==",
+          "!="
+        ]
+      ],
+      "survivors": [
         [
           "73",
           "ks_calc_nan(stack[0])",
@@ -579,11 +783,7 @@
       },
       "receipt_sha256": "976fe344e156866ace69c658b983ad015cc29e72f3508009e14b496919b3c981"
     },
-    "value_sweep": {
-      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "compiler": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
-      "body": "bca84552a1a6fb80116e72f70f0d596d1069f333b17a1b7b7be621ebd5419779",
-      "same_binary": true,
+    "historical_value_sweep": {
       "report": "76db11cd3ee99628e77f9d339a65c31acbcaeb07efdaf607534a796015da14d3",
       "refused": [
         [
@@ -788,7 +988,308 @@
         ]
       ],
       "survivors": [],
+      "historical_trial": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "compiler": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+        "body": "bca84552a1a6fb80116e72f70f0d596d1069f333b17a1b7b7be621ebd5419779",
+        "same_binary": true
+      },
       "receipt_sha256": "272dbc3a86fc7e412d3f3f1299757241aa038107f9b181bc5ccd7fc18c17989b"
+    },
+    "linked": {
+      "inputs": {
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "compiler": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+        "body": "96ca99518aab3424888ae97f63fd1b53c239c8be8f0f1ca1aaa0d71221868c11",
+        "replay": "7ceeca61316e6d0e9cb9f65f0973f780cea759c9a8d1e43a31ffcae9fbfbe7ee",
+        "vendor": "ac425195ad4436c4708e5af91b248358acc2cf96c96a451616a0d0175135ae51",
+        "files": {
+          "calc/SOURCES.txt": "972511558c1df13af1b81ad6f08d0d98a2221a63a69add72cace6073c58759e1",
+          "calc/actions.lsrk": "6abec6368bc09b7bad25fc221a9ebe02318d0066a284dad30e3380ad9c58ab52",
+          "calc/admit.lsrk": "8e494f88b47b078a9022b2ab049f6b74f23ee91b9a574e63946d3eda402358f7",
+          "calc/codec.lsrk": "ec21c5ee21eaab01a4955f0432b46084da93f3b44870351e19e1335b80af7817",
+          "calc/dimension.lsrk": "f9a3358785f9aa8ade1192c9fe6327d55f50ab4a83e412d64171dde6cf311696",
+          "calc/fold.lsrk": "de1aa6b8feae57816829823733f90ef41e6f33ba0d2c835ab527fada23425c6d",
+          "calc/index.lsrk": "43c0556b46ab3de84b3bcc48d631ef73ebccadfb0a481c1383278b4bc0ba6be2",
+          "calc/model.lsrk": "ecb198ea2bdabd95517c07e03b4d7258b8fd4b2833aa34085a3cbd14ac54a1f4",
+          "calc/oracle/actions/replay.lsrk": "90ad7ce4aed98d12b01aaf739b44eaa8d5fb910da903155aa0be45a5fc463347",
+          "calc/oracle/actions/sweep.py": "d6edb3334b2999694332d74ff640eb95917701232d59735fd5d73e2305f42647",
+          "calc/oracle/linked/replay.lsrk": "473cb5e68b6921aee156922f725f50ac98777d0afb4415765ec43dab7749a430",
+          "calc/oracle/replay.lsrk": "a4c079032c438e01e6392942a3dc7fe2d2581132c587ec49ffd2df742afcfa99",
+          "calc/oracle/run.py": "20a4c659891699b1b742e14d2edb132b8c437e9e06f3858f957237f3ee605e8f",
+          "calc/oracle/vectors.txt": "7026ea1713780688248091d4b2aa93e42d971d6a3331944d4c774379ba7ee437",
+          "calc/parse.lsrk": "d589add2d64ee903721834859ba66a6fb181a0bffed52034fefe0bc8f382e472",
+          "calc/projection.lsrk": "e7dff58a64ee701fe3361e858a7df46231479e74d27f07995d37a83e4f9fc3e0",
+          "calc/simplify.lsrk": "e5dbd9720dc8393267faa3dd34268e2b9b6d921552c56feea0dc00b3186756be",
+          "calc/substitute.lsrk": "d47ad30d7e48bcf94fc8a112d802f95e5b2e12429f4c5d80749d8d71e8add283",
+          "calc/syntax.lsrk": "bbfb412cb1c28a45182db5dc9a3715e3e6b38e685e7dad64a032e8e6cade04b6",
+          "calc/terms.lsrk": "d34638ae182fc5f0da3966f687267e471dd6daec2f3645ec9af9d0bf69447717",
+          "calc/text.lsrk": "8a7078f52406901d1631cdaadb31a7681bf7121d3ef1cd42957ccdb0e38a680e",
+          "calc/tokens.lsrk": "6165edde132ddc02c86f622e75861e5e027af575282729121e5f1176e6a7738f",
+          "calc/value.lsrk": "01e389e54283977f3178cbf8ce87ff8b7d18d894e9320663bacbb06e2dcc0fd7",
+          "oracle/focus.py": "fef962afa5de10975693f3c056b51c4dda46c1c7fb8a2491e7f925ef2165edb9",
+          "oracle/test_report.py": "19bd8fb61893c432585d07b60ed68b954982f72ebe5df3f07c7525b22f347147",
+          "oracle/wasm.mjs": "39be3286830c01a8e1b6b3eb4420ffa6153d89a03ca99fc44cc195a2da7337a2"
+        }
+      },
+      "controls": {
+        "author": {
+          "failed": [
+            "laser_test_ks_author"
+          ],
+          "sha256": "855fc3d9ef39a1b97a69dd276bbd99a8b113ba951852efdb9683dc9682abf6c0"
+        },
+        "sample": {
+          "failed": [
+            "laser_test_ks_actions_projection",
+            "laser_test_ks_actions_float_words",
+            "laser_test_ks_actions_resolved",
+            "laser_test_ks_linked_sample"
+          ],
+          "sha256": "58e7c9176a7a3e5c734e27be0ebb1e3fe466a1dba49bdb263f1e8d064a4d2779"
+        },
+        "textKey": {
+          "failed": [
+            "laser_test_ks_wire_text"
+          ],
+          "sha256": "14a879b80445cf92356f5dc7c62cfe2fe7165587170c9591277e785fe21c3370"
+        },
+        "canonical": {
+          "failed": [
+            "laser_test_ks_actions_wire"
+          ],
+          "sha256": "4229456eb5b67447b442c21e692eff1ac9958ef12e7d912c25c2d1c024c2a8a8"
+        },
+        "lease": {
+          "failed": [
+            "laser_test_ks_linked_keys"
+          ],
+          "sha256": "4c02c9f84ac3ddb4a8da05fbb2aba14db6299413ca1707c71a165fb4e3066bbd"
+        },
+        "keyboard": {
+          "failed": [
+            "laser_test_ks_bound_owner"
+          ],
+          "sha256": "b2600b31a43f8c012ce1a441c37222786b28739a01c364da328f8ae270739299"
+        },
+        "narrow": {
+          "failed": [
+            "laser_test_ks_calc_narrow_edges"
+          ],
+          "sha256": "b7c7399e48ce59cf4f195cbcd565ed8f7a5fdbf138667591499a3415ea386b7f"
+        }
+      },
+      "fixture": "ce0fdaadb50badab48e428eefa16842da2ecdbcebbe9c441d8095ea2868acfdf",
+      "changed": [],
+      "sweep": {
+        "report": "23032fcbac3927cfc28d9c60af12f1b1fea27b7710dbf7c98e8106a05ea7f36b",
+        "refused": [
+          [
+            "14",
+            "==",
+            "!="
+          ],
+          [
+            "19",
+            "n==0xffffffff",
+            "true"
+          ],
+          [
+            "21",
+            "mode>=7",
+            "false"
+          ],
+          [
+            "24",
+            "not ks_calc_limits(nodes: tree,edit levels:)",
+            "true"
+          ],
+          [
+            "25",
+            "and",
+            "or"
+          ],
+          [
+            "25",
+            "mode==8 and ks_calc_as_dimension(tree).tag!=9",
+            "true"
+          ],
+          [
+            "46",
+            ">=",
+            ">"
+          ],
+          [
+            "51",
+            "!=",
+            "=="
+          ],
+          [
+            "51",
+            "unit!=17 and unit!=18",
+            "false"
+          ],
+          [
+            "62",
+            ">",
+            ">="
+          ],
+          [
+            "62",
+            "ctx.len<5 or tree.len>projection.len or (tree.len&1)!=0",
+            "true"
+          ],
+          [
+            "67",
+            "(header&255)==0",
+            "true"
+          ],
+          [
+            "70",
+            "not",
+            "(removed)"
+          ],
+          [
+            "74",
+            "true",
+            "false"
+          ],
+          [
+            "84",
+            "ks_calc_nan(b)",
+            "true"
+          ],
+          [
+            "89",
+            "and",
+            "or"
+          ],
+          [
+            "98",
+            "or",
+            "and"
+          ],
+          [
+            "101",
+            ">=",
+            ">"
+          ],
+          [
+            "129",
+            "==",
+            "!="
+          ],
+          [
+            "136",
+            "tag>=6",
+            "false"
+          ],
+          [
+            "156",
+            "==",
+            "!="
+          ],
+          [
+            "180",
+            "(ks_calc_dependencies(tree)&0xf00)!=0",
+            "true"
+          ],
+          [
+            "181",
+            "ks_calc_environment_lookup(tree:,fields:,edit projection:)!=1",
+            "true"
+          ],
+          [
+            "193",
+            "not ks_calc_nan(percent)",
+            "true"
+          ],
+          [
+            "194",
+            "tag==4",
+            "false"
+          ],
+          [
+            "194",
+            "==",
+            "!="
+          ],
+          [
+            "198",
+            "==",
+            "!="
+          ],
+          [
+            "205",
+            "(ctx[0]&8)==0",
+            "false"
+          ],
+          [
+            "225",
+            "==",
+            "!="
+          ],
+          [
+            "254",
+            "read==0xffffffff",
+            "false"
+          ],
+          [
+            "299",
+            "<",
+            "<="
+          ],
+          [
+            "300",
+            "true",
+            "false"
+          ],
+          [
+            "312",
+            "action==64",
+            "true"
+          ],
+          [
+            "325",
+            "rc==0xffffffff",
+            "false"
+          ],
+          [
+            "333",
+            "ks_calc_signed(row:,tag: 9,bits: 0,math: top!=0 and top!=9,finite: true,tree: words)!=0",
+            "false"
+          ],
+          [
+            "342",
+            "==",
+            "!="
+          ],
+          [
+            "374",
+            "or",
+            "and"
+          ],
+          [
+            "374",
+            "item.id!=id or item.refs!=1",
+            "true"
+          ],
+          [
+            "375",
+            "ks_intern_release(index:,id:,edit owners:)!=2",
+            "true"
+          ]
+        ],
+        "survivors": [
+          [
+            "117",
+            "and",
+            "or"
+          ]
+        ]
+      },
+      "historical_sweep": null,
+      "receipt": "519bfd25498852bd63af3d5a8ceb1a0a8f12044260deba97b65d73837dc6ad79"
     }
   },
   "rung3": {
@@ -804,7 +1305,8 @@
       "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_exact-svg-file cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-svg-file",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_exact-kernel-style cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace_exact-svg-file cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-svg-file",
-      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace $CARGO_TARGET_DIR/integrated/release/examples/calc"
+      "KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-build/trace $CARGO_TARGET_DIR/integrated/release/examples/calc",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-build/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-build/abi/liblaser_style.rlib' cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example calc"
     ],
     "integrated_vectors": {
       "count": 1679,
@@ -819,6 +1321,15 @@
         "18446744073709551615 calculation handle space 18446744073709551615 true false"
       ],
       "refusals": [
+        "wire identities \"env(titlebar-area-x, 1px)\" [(true, 2), (true, 2)]",
+        "wire identities \" env(titlebar-area-x, 1px) \" [(false, 3), (false, 3)]",
+        "wire identities \"calc(var(--exact-keyboard-inset-bottom))\" [(true, 2), (true, 2)]",
+        "wire identities \"1cqw\" [(false, 3), (false, 3)]",
+        "wire identities \"-1cqw\" [(false, 2), (false, 2)]",
+        "wire identities \"min(2px, 3%)\" [(false, 3), (false, 2)]",
+        "wire identities \"calc(2rem)\" [(false, 3), (false, 3)]",
+        "wire identities \"auto\" [(false, 1), (false, 1)]",
+        "wire identities \"env(unknown)\" [(false, 1), (false, 1)]",
         "transport 4294967294 Some(4294967294)",
         "transport 4294967295 Some(4294967295)",
         "transport 4294967296 None",
@@ -879,19 +1390,22 @@
     },
     "bindings": {
       "exact-kernel-style": [
+        "ks_calc_author",
         "ks_calc_build",
-        "ks_calc_dimension",
+        "ks_calc_drop",
         "ks_calc_entry",
         "ks_calc_execute",
+        "ks_calc_find_key",
         "ks_calc_hold",
         "ks_calc_localize",
-        "ks_calc_lookup",
         "ks_calc_owner_decision",
-        "ks_calc_publish",
-        "ks_calc_retire",
+        "ks_calc_register",
+        "ks_calc_release",
+        "ks_calc_sample",
         "ks_calc_signed",
         "ks_calc_substitute",
         "ks_calc_top",
+        "ks_calc_upgrade",
         "ks_calc_wire_tree",
         "ks_calc_write",
         "ks_comparison_css",
@@ -908,35 +1422,40 @@
       "exact-svg-file": 30
     },
     "example_bindings": [
+      "ks_calc_author",
+      "ks_calc_bound_owner",
       "ks_calc_build",
       "ks_calc_dependencies",
       "ks_calc_dimension",
+      "ks_calc_drop",
       "ks_calc_entry",
       "ks_calc_execute",
       "ks_calc_fallback",
+      "ks_calc_find_key",
       "ks_calc_hold",
       "ks_calc_keyword",
       "ks_calc_limits",
       "ks_calc_literal",
+      "ks_calc_live",
       "ks_calc_local_text",
       "ks_calc_localize",
-      "ks_calc_lookup",
       "ks_calc_number",
       "ks_calc_owner_decision",
-      "ks_calc_owner_mode",
-      "ks_calc_publish",
       "ks_calc_read",
+      "ks_calc_register",
+      "ks_calc_registered",
+      "ks_calc_release",
       "ks_calc_request",
-      "ks_calc_resolve",
       "ks_calc_response",
-      "ks_calc_retire",
+      "ks_calc_sample",
       "ks_calc_signed",
       "ks_calc_simplify",
-      "ks_calc_sub_dimension",
       "ks_calc_substitute",
       "ks_calc_text_accept",
       "ks_calc_top",
       "ks_calc_unit",
+      "ks_calc_upgrade",
+      "ks_calc_wire_text",
       "ks_calc_wire_tree",
       "ks_calc_write",
       "ks_calc_write_text",
@@ -945,6 +1464,14 @@
       "ks_style_calc_parse_nonnegative_row"
     ],
     "skipped_results": {
+      "ks_calc_author": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_calc_bound_owner": {
+        "exit": 0,
+        "output_changed": true
+      },
       "ks_calc_build": {
         "exit": 101,
         "output_changed": true
@@ -954,6 +1481,10 @@
         "output_changed": true
       },
       "ks_calc_dimension": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_calc_drop": {
         "exit": 101,
         "output_changed": true
       },
@@ -967,6 +1498,10 @@
       },
       "ks_calc_fallback": {
         "exit": 0,
+        "output_changed": true
+      },
+      "ks_calc_find_key": {
+        "exit": 101,
         "output_changed": true
       },
       "ks_calc_hold": {
@@ -985,15 +1520,15 @@
         "exit": 0,
         "output_changed": true
       },
+      "ks_calc_live": {
+        "exit": 101,
+        "output_changed": true
+      },
       "ks_calc_local_text": {
         "exit": 0,
         "output_changed": true
       },
       "ks_calc_localize": {
-        "exit": 101,
-        "output_changed": true
-      },
-      "ks_calc_lookup": {
         "exit": 101,
         "output_changed": true
       },
@@ -1005,31 +1540,31 @@
         "exit": 0,
         "output_changed": true
       },
-      "ks_calc_owner_mode": {
-        "exit": 0,
-        "output_changed": true
-      },
-      "ks_calc_publish": {
-        "exit": 101,
-        "output_changed": true
-      },
       "ks_calc_read": {
         "exit": 101,
+        "output_changed": true
+      },
+      "ks_calc_register": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_calc_registered": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_calc_release": {
+        "exit": -6,
         "output_changed": true
       },
       "ks_calc_request": {
         "exit": 0,
         "output_changed": true
       },
-      "ks_calc_resolve": {
-        "exit": 101,
-        "output_changed": true
-      },
       "ks_calc_response": {
         "exit": 0,
         "output_changed": true
       },
-      "ks_calc_retire": {
+      "ks_calc_sample": {
         "exit": 101,
         "output_changed": true
       },
@@ -1041,12 +1576,8 @@
         "exit": 101,
         "output_changed": true
       },
-      "ks_calc_sub_dimension": {
-        "exit": 101,
-        "output_changed": true
-      },
       "ks_calc_substitute": {
-        "exit": 0,
+        "exit": 101,
         "output_changed": true
       },
       "ks_calc_text_accept": {
@@ -1058,6 +1589,14 @@
         "output_changed": true
       },
       "ks_calc_unit": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_calc_upgrade": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_calc_wire_text": {
         "exit": 0,
         "output_changed": true
       },
@@ -1087,35 +1626,40 @@
       }
     },
     "skipped_calls": [
+      "ks_calc_author",
+      "ks_calc_bound_owner",
       "ks_calc_build",
       "ks_calc_dependencies",
       "ks_calc_dimension",
+      "ks_calc_drop",
       "ks_calc_entry",
       "ks_calc_execute",
       "ks_calc_fallback",
+      "ks_calc_find_key",
       "ks_calc_hold",
       "ks_calc_keyword",
       "ks_calc_limits",
       "ks_calc_literal",
+      "ks_calc_live",
       "ks_calc_local_text",
       "ks_calc_localize",
-      "ks_calc_lookup",
       "ks_calc_number",
       "ks_calc_owner_decision",
-      "ks_calc_owner_mode",
-      "ks_calc_publish",
       "ks_calc_read",
+      "ks_calc_register",
+      "ks_calc_registered",
+      "ks_calc_release",
       "ks_calc_request",
-      "ks_calc_resolve",
       "ks_calc_response",
-      "ks_calc_retire",
+      "ks_calc_sample",
       "ks_calc_signed",
       "ks_calc_simplify",
-      "ks_calc_sub_dimension",
       "ks_calc_substitute",
       "ks_calc_text_accept",
       "ks_calc_top",
       "ks_calc_unit",
+      "ks_calc_upgrade",
+      "ks_calc_wire_text",
       "ks_calc_wire_tree",
       "ks_calc_write",
       "ks_calc_write_text",
@@ -1124,6 +1668,14 @@
       "ks_style_calc_parse_nonnegative_row"
     ],
     "replaced_results": {
+      "ks_calc_author": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_calc_bound_owner": {
+        "exit": 0,
+        "output_changed": true
+      },
       "ks_calc_build": {
         "exit": 101,
         "output_changed": true
@@ -1133,6 +1685,10 @@
         "output_changed": true
       },
       "ks_calc_dimension": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_calc_drop": {
         "exit": 101,
         "output_changed": true
       },
@@ -1146,6 +1702,10 @@
       },
       "ks_calc_fallback": {
         "exit": 0,
+        "output_changed": true
+      },
+      "ks_calc_find_key": {
+        "exit": 101,
         "output_changed": true
       },
       "ks_calc_hold": {
@@ -1164,15 +1724,15 @@
         "exit": 0,
         "output_changed": true
       },
+      "ks_calc_live": {
+        "exit": 101,
+        "output_changed": true
+      },
       "ks_calc_local_text": {
         "exit": 0,
         "output_changed": true
       },
       "ks_calc_localize": {
-        "exit": 101,
-        "output_changed": true
-      },
-      "ks_calc_lookup": {
         "exit": 101,
         "output_changed": true
       },
@@ -1184,31 +1744,31 @@
         "exit": 0,
         "output_changed": true
       },
-      "ks_calc_owner_mode": {
-        "exit": 0,
-        "output_changed": true
-      },
-      "ks_calc_publish": {
-        "exit": 101,
-        "output_changed": true
-      },
       "ks_calc_read": {
         "exit": 101,
+        "output_changed": true
+      },
+      "ks_calc_register": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_calc_registered": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_calc_release": {
+        "exit": -6,
         "output_changed": true
       },
       "ks_calc_request": {
         "exit": 0,
         "output_changed": true
       },
-      "ks_calc_resolve": {
-        "exit": 101,
-        "output_changed": true
-      },
       "ks_calc_response": {
         "exit": 0,
         "output_changed": true
       },
-      "ks_calc_retire": {
+      "ks_calc_sample": {
         "exit": 101,
         "output_changed": true
       },
@@ -1220,12 +1780,8 @@
         "exit": 101,
         "output_changed": true
       },
-      "ks_calc_sub_dimension": {
-        "exit": 101,
-        "output_changed": true
-      },
       "ks_calc_substitute": {
-        "exit": 0,
+        "exit": 101,
         "output_changed": true
       },
       "ks_calc_text_accept": {
@@ -1237,6 +1793,14 @@
         "output_changed": true
       },
       "ks_calc_unit": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_calc_upgrade": {
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_calc_wire_text": {
         "exit": 0,
         "output_changed": true
       },
@@ -1266,42 +1830,77 @@
       }
     },
     "replaced_calls": [
+      "ks_calc_author",
+      "ks_calc_bound_owner",
       "ks_calc_build",
       "ks_calc_dependencies",
       "ks_calc_dimension",
+      "ks_calc_drop",
       "ks_calc_entry",
       "ks_calc_execute",
       "ks_calc_fallback",
+      "ks_calc_find_key",
       "ks_calc_hold",
       "ks_calc_keyword",
       "ks_calc_limits",
       "ks_calc_literal",
+      "ks_calc_live",
       "ks_calc_local_text",
       "ks_calc_localize",
-      "ks_calc_lookup",
       "ks_calc_number",
       "ks_calc_owner_decision",
-      "ks_calc_owner_mode",
-      "ks_calc_publish",
       "ks_calc_read",
+      "ks_calc_register",
+      "ks_calc_registered",
+      "ks_calc_release",
       "ks_calc_request",
-      "ks_calc_resolve",
       "ks_calc_response",
-      "ks_calc_retire",
+      "ks_calc_sample",
       "ks_calc_signed",
       "ks_calc_simplify",
-      "ks_calc_sub_dimension",
       "ks_calc_substitute",
       "ks_calc_text_accept",
       "ks_calc_top",
       "ks_calc_unit",
+      "ks_calc_upgrade",
+      "ks_calc_wire_text",
       "ks_calc_wire_tree",
       "ks_calc_write",
       "ks_calc_write_text",
       "ks_comparison_css",
       "ks_style_calc_narrow",
       "ks_style_calc_parse_nonnegative_row"
-    ]
+    ],
+    "stock_wire_controls": {
+      "ks_calc_entry": {
+        "stock_answer": true,
+        "sensitivity_check": "refused"
+      },
+      "ks_calc_limits": {
+        "stock_answer": true,
+        "sensitivity_check": "refused"
+      },
+      "ks_calc_text_accept": {
+        "stock_answer": true,
+        "sensitivity_check": "refused"
+      },
+      "ks_calc_wire_text": {
+        "stock_answer": true,
+        "sensitivity_check": "refused"
+      },
+      "ks_calc_wire_tree": {
+        "stock_answer": true,
+        "sensitivity_check": "refused"
+      },
+      "ks_calc_write": {
+        "stock_answer": true,
+        "sensitivity_check": "refused"
+      },
+      "ks_calc_write_text": {
+        "stock_answer": true,
+        "sensitivity_check": "refused"
+      }
+    }
   },
   "wasm32": {
     "commands": [
@@ -1315,15 +1914,15 @@
       "node oracle/wasm.mjs $CARGO_TARGET_DIR/ks-build/group_control.wasm"
     ],
     "wasm32": {
-      "approved": 1058,
-      "residual": 812,
-      "functions": 197,
-      "verified": 75
+      "approved": 1116,
+      "residual": 830,
+      "functions": 225,
+      "verified": 95
     },
-    "style.wasm": 114270,
-    "style.wasm_sha256": "5eb55d07b1c23d7aab0b335766c115f89d876cef80bbaeaad3a343344b416e2d",
-    "replay.wasm": 373750,
-    "replay.wasm_sha256": "c25d3ef43666d50c74392706f3f57f6559540be563cce2149e916337ca75a9bb",
+    "style.wasm": 126282,
+    "style.wasm_sha256": "a6ced61585958f5d46d301101cbeab000f9fa921ff37d3da944a25925e90c5a2",
+    "replay.wasm": 385754,
+    "replay.wasm_sha256": "db5527669bc9b20e8fa4ab7ecff133194d6645f8f44f2303bb41ba2cf0ac5629",
     "tests": [
       "laser_test_ks_calc_handles",
       "laser_test_ks_calc_workspace",
@@ -1674,8 +2273,8 @@
       "laser_test_ks_calc_1677",
       "laser_test_ks_calc_1678"
     ],
-    "actions.wasm": 130698,
-    "actions.wasm_sha256": "38f9f3ae99a38dbe9f8af5ca44fa9032535a60fe720c8dd1eb1d43ebd9416487",
+    "actions.wasm": 151770,
+    "actions.wasm_sha256": "2ed2ad5b3715b660a0cecddad109eef2a7f1b3c4d5c224d343e6ad8327612faa",
     "actions": [
       "laser_test_ks_actions_parse",
       "laser_test_ks_actions_hold",
@@ -1692,10 +2291,19 @@
       "laser_test_ks_actions_growth",
       "laser_test_ks_calc_narrow_edges",
       "laser_test_ks_calc_value_guards",
-      "laser_test_ks_calc_clamp_position"
+      "laser_test_ks_calc_clamp_position",
+      "laser_test_ks_author",
+      "laser_test_ks_linked_sample",
+      "laser_test_ks_linked_value",
+      "laser_test_ks_linked_live",
+      "laser_test_ks_wire_text",
+      "laser_test_ks_linked_keys",
+      "laser_test_ks_bound_owner",
+      "laser_test_ks_linked_basis",
+      "laser_test_ks_linked_retry"
     ],
-    "group_control.wasm": 116254,
-    "group_control.wasm_sha256": "bf81b6209a5df145598ba3dcacb481377f83139c18eb6e24257f221989f9d6a8",
+    "group_control.wasm": 128258,
+    "group_control.wasm_sha256": "28ff4c2f722ad98f588372858222c059e9ae35bd019340aa51b0e5d5ed89bb33",
     "boundaries": [
       "laser_test_ks_calc_candidate_cursor",
       "laser_test_ks_calc_unpublished_capacity",
