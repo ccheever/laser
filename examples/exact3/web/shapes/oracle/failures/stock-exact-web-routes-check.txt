@@ -4,14 +4,14 @@ running 5 tests
 test awaited::seeded_routes_awaited_stale_missing_and_wrong_reason ... FAILED
 test keyboard::seeded_keyboard_hostless_comparison ... FAILED
 test routes_publication_awaits_named_lowering ... FAILED
-test tabs::routes_tabs_script_cost ... FAILED
 test declared_split::declared_split_byte_record ... FAILED
+test tabs::routes_tabs_script_cost ... FAILED
 
 failures:
 
 ---- awaited::seeded_routes_awaited_stale_missing_and_wrong_reason stdout ----
 
-thread 'awaited::seeded_routes_awaited_stale_missing_and_wrong_reason' (1064968284) panicked at web/tests/routes/awaited.rs:12:85:
+thread 'awaited::seeded_routes_awaited_stale_missing_and_wrong_reason' (1073910564) panicked at web/tests/routes/awaited.rs:12:85:
 missing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder
 missing record for known key regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js; run its recorder
 missing record for known key regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js; run its recorder
@@ -35,12 +35,12 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- keyboard::seeded_keyboard_hostless_comparison stdout ----
 
-thread 'keyboard::seeded_keyboard_hostless_comparison' (1064968775) panicked at web/tests/routes/keyboard.rs:193:13:
+thread 'keyboard::seeded_keyboard_hostless_comparison' (1073910687) panicked at web/tests/routes/keyboard.rs:193:13:
 seed not-focusable needs "{tag:'button',key:'n2'+k,attrs:{type:\"button\","
 
 ---- routes_publication_awaits_named_lowering stdout ----
 
-thread 'routes_publication_awaits_named_lowering' (1064969818) panicked at web/tests/routes/awaited.rs:12:85:
+thread 'routes_publication_awaits_named_lowering' (1073911875) panicked at web/tests/routes/awaited.rs:12:85:
 missing record for known key regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js; run its recorder
 missing record for known key regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js; run its recorder
 missing record for known key regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js; run its recorder
@@ -61,17 +61,17 @@ record for unknown key regions/w5BBXT84wEEsZunkaNjCY7-6BR_CXcybJdT4wd1U0Sc.js; r
 "regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js" brotli: 5594; record what the growth buys beside its ceiling
 "routes/1.html" raw: 9228; record what the growth buys beside its ceiling
 
+---- declared_split::declared_split_byte_record stdout ----
+
+thread 'declared_split::declared_split_byte_record' (1073910565) panicked at web/tests/routes/declared_split.rs:92:5:
+paired split byte delta differs in ["release"]
+
 ---- tabs::routes_tabs_script_cost stdout ----
 tabs release script: 624 raw, 354 Brotli; documents: [{"brotli":891,"file":"404.html","raw":3491},{"brotli":883,"file":"cart/index.html","raw":3351},{"brotli":881,"file":"index.html","raw":3351},{"brotli":8908,"file":"regions/bOR1PxQATGK1Mrem_BbMssE-iaKRSOIKOjAx1CrUcRg.js","raw":31413},{"brotli":4921,"file":"regions/oCueegI0vgUdHcD7YSgnZIfL0xXHnAAdvcTCt1AUtCw.js","raw":14672},{"brotli":4073,"file":"regions/yZ2HAMu3VcxD9-OxG3UcDHgEq8WU4TdyRZRpsESSfCU.js","raw":12485},{"brotli":133,"file":"routes.json","raw":444},{"brotli":886,"file":"routes/1.html","raw":3471},{"brotli":3553,"file":"routes/2.html","raw":11169},{"brotli":883,"file":"search/index.html","raw":3355}]
 routes source: 5944 lines
 
-thread 'tabs::routes_tabs_script_cost' (1064970044) panicked at web/tests/routes/tabs.rs:415:5:
+thread 'tabs::routes_tabs_script_cost' (1073912143) panicked at web/tests/routes/tabs.rs:415:5:
 assertion failed: source <= limits["routes_source"]["lines"].as_integer().unwrap() as usize
-
----- declared_split::declared_split_byte_record stdout ----
-
-thread 'declared_split::declared_split_byte_record' (1064968285) panicked at web/tests/routes/declared_split.rs:92:5:
-paired split byte delta differs in ["release"]
 
 
 failures:
@@ -81,7 +81,7 @@ failures:
     routes_publication_awaits_named_lowering
     tabs::routes_tabs_script_cost
 
-test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 107 filtered out; finished in 1.47s
+test result: FAILED. 0 passed; 5 failed; 0 ignored; 0 measured; 107 filtered out; finished in 1.88s
 
 error: test failed, to rerun pass `-p exact-web-routes-check --test routes`
 error: 1 target failed:
