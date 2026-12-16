@@ -1,1 +1,8 @@
 s.len!=7 and s.len!=9	s.len!=7 or s.len!=9
+kind==3: return s.len!=0	kind==3: return s.len==0
+if subtract: return f64_to_bits(0.0-n)	if subtract: return f64_to_bits(n)
+state[0]=link	state[0]=0
+n<=6.0	n<6.0
+if forward: return 2	if forward: return 1
+if fit: candidate[6]=-1	if fit: candidate[6]=0
+word[0]==35 and not native	word[0]==35 and native

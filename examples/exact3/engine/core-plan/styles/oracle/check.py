@@ -61,8 +61,13 @@ def implementation():
     text+="".join(l+"\n" for l in src.splitlines() if l.startswith(("const BASE_FLAGS:", "const BASE_PAGES:")))
     text+=src[src.index("fn base_flags("):src.index("@export_abi\npub fn base_alphabetic(")]
     text+=src[src.index("@export_abi\npub fn base_whitespace("):src.index("@export_abi\npub fn base_control(")]
+    for p in ["vendor/num/records.lsrk","vendor/bound_types.lsrk","vendor/bound.lsrk"]:
+        text+="\n"+re.sub(r"^from .*\n","",Path(p).read_text(),flags=re.M)
     for file in Path("join.txt").read_text().splitlines():
-        text+="\n"+Path(file).read_text()+"\n"
+        if file=="vendor/num/selected.lsrk":
+            text+="\n"+Path("vendor/num/decimal.lsrk").read_text()+"\n"+Path("vendor/num/lib.lsrk").read_text()+"\n"
+        else:
+            text+="\n"+re.sub(r"^from .*\n","",Path(file).read_text(),flags=re.M)+"\n"
     return text
 
 
@@ -77,31 +82,7 @@ def rustc():
     return args+sorted({f"-Ldependency={p}" for p in search})
 
 
-def literal(b):
-    return 'b"'+''.join('\\x%02x'%i for i in b)+'"'
-
-
-def replay(data):
-    tests=[]
-    for i,line in enumerate(data.splitlines()):
-        tag,value,kind,name,answer=line.split("\t")
-        assert tag=="colour"
-        raw=bytes.fromhex(value)
-        end=len(raw)+4
-        want=0xffffffff if answer=="-" else end<<32|4
-        assert answer=="-" or value==answer
-        tests.append(f"""
-@export_abi
-pub fn test_cp_styles_{i}() -> bool:
-    var rows:FixedArray[u32,8]=fixed_new()
-    rows[1]=4
-    rows[2]=4
-    rows[3]={end}
-    rows[6]={kind}
-    return cp_colour(pool:{literal(b'none'+raw)},rows:rows.as_slice(),name:b"{name}")=={want}
-""")
-    return "".join(tests).replace("    ","\t")+Path("oracle/refusals.lsrk").read_text()
-
+from replay import replay
 
 def suite(src,tests,seed=None):
     if seed:
@@ -132,6 +113,12 @@ def main():
     if mode=="build": return
     report.update(rustc=run(0,"rustc","--version").strip(),exact3=os.environ["EXACT3_PIN"])
     assert report["rustc"].split()[1]=="1.100.1"
+    if mode=="integration":
+        from integration import integrate
+        integrate(rust,work,target,report)
+        Path("integration.json").write_text(json.dumps(report,indent=2)+"\n")
+        print(work)
+        sys.exit(0 if report["integration_ok"] else 1)
     args=rustc()
     os.environ["CP_ABI"]=str(work/"abi")
     if mode!="harvest":
@@ -139,7 +126,9 @@ def main():
     if mode=="bench":
         from bench import bench
         return bench(work, report)
-    run(2,*args,root/"oracle/oracle.rs","-o","reference")
+    from reference import reference
+    reference(rust,target,work)
+    run(2,*args,"reference.rs","-o","reference")
     data=run(2,"./reference")
     if mode=="harvest":
         vectors.write_text(data)

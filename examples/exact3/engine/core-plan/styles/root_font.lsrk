@@ -1,0 +1,50 @@
+@export_abi
+pub fn cp_styles_readers(styles,named,selected,used:bool) -> u32:
+	if not styles: return 0
+	if named: return 1
+	if selected and used: return 2
+	return 0
+
+// Font words are size tag, fixed f32 bits or share f64 bits, host f32
+// bits. Resolve a candidate before replacing the pending preference.
+@export_abi
+pub fn cp_styles_effective(tag:u32, payload:u64, host:u32) -> u64:
+	if tag==0: return as_u64(host)
+	var points=f32_from_bits(as_u32(payload))
+	if tag==2:
+		points=f64_to_f32(f32_to_f64(f32_from_bits(host))*f64_from_bits(payload))
+	else if tag!=1 or payload>0xffffffff: return 0x100000000
+	if core_range_font_size(f64_to_bits(f32_to_f64(points)))==CORE_FONT_REFUSED: return 0x200000000
+	if f32_to_f64(points)<=0.0: return 0x100000000
+	return as_u64(f32_to_bits(points))
+
+@export_abi
+pub fn cp_styles_stage(number:bool, bits:u64, text:Slice[u8], host:u32, forward:bool, edit pending:Slice[u64]) -> u32:
+	if pending.len<3: return 3
+	var tag:u32=0
+	var payload:u64=0
+	if number:
+		tag=1
+		payload=as_u64(f32_to_bits(f64_to_f32(f64_from_bits(bits))))
+	else if text.len!=6 or not text.eq_at(0,b"medium"):
+		let share=num_css_percent(text)
+		if share.status!=0: return 0
+		tag=2
+		payload=share.bits
+	let body=cp_styles_effective(tag:,payload:,host:)
+	if body>0xffffffff: return 0
+	pending[0]=as_u64(tag)
+	pending[1]=payload
+	pending[2]=body
+	if forward: return 2
+	return 1
+
+@export_abi
+pub fn cp_session_root_font_preference(enabled,mounted,with_font,has_font:bool) -> bool:
+	return enabled and mounted and with_font and has_font
+
+@export_abi
+pub fn cp_styles_resized(selected,accepted,present:bool, host:u32, edit font:Slice[u64]) -> bool:
+	if not selected or not accepted or not present or font.len!=3: return false
+	font[2]=as_u64(host)
+	return true

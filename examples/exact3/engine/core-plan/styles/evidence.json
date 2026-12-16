@@ -5,14 +5,14 @@
       {
         "command": "$LASER build styles.lsrk --release --lean --emit-abi abi --static-lib abi/libstyles.a",
         "exit": 0,
-        "approved": 43,
-        "residual": 24
+        "approved": 321,
+        "residual": 270
       },
       {
         "command": "$LASER build suite.lsrk --release --lean --target=wasm32 -o suite.wasm",
         "exit": 0,
-        "approved": 433,
-        "residual": 24
+        "approved": 1087,
+        "residual": 270
       }
     ],
     "2": [
@@ -25,7 +25,7 @@
         "exit": 0
       },
       {
-        "command": "rustc --edition=2024 -O -Cpanic=abort $EXTERNS $SEARCH $GROUP/oracle/oracle.rs -o reference",
+        "command": "rustc --edition=2024 -O -Cpanic=abort $EXTERNS $SEARCH reference.rs -o reference",
         "exit": 0
       },
       {
@@ -39,7 +39,7 @@
       {
         "command": "$LASER test suite.lsrk --json",
         "exit": 0,
-        "passed": 73,
+        "passed": 190,
         "failed": 0
       },
       {
@@ -49,11 +49,81 @@
       {
         "command": "$LASER test suite.lsrk --json",
         "exit": 1,
-        "passed": 67,
-        "failed": 6,
+        "passed": 182,
+        "failed": 8,
         "mutation": [
           "s.len!=7 and s.len!=9",
           "s.len!=7 or s.len!=9"
+        ]
+      },
+      {
+        "command": "$LASER test suite.lsrk --json",
+        "exit": 1,
+        "passed": 188,
+        "failed": 2,
+        "mutation": [
+          "kind==3: return s.len!=0",
+          "kind==3: return s.len==0"
+        ]
+      },
+      {
+        "command": "$LASER test suite.lsrk --json",
+        "exit": 1,
+        "passed": 180,
+        "failed": 10,
+        "mutation": [
+          "if subtract: return f64_to_bits(0.0-n)",
+          "if subtract: return f64_to_bits(n)"
+        ]
+      },
+      {
+        "command": "$LASER test suite.lsrk --json",
+        "exit": 1,
+        "passed": 189,
+        "failed": 1,
+        "mutation": [
+          "state[0]=link",
+          "state[0]=0"
+        ]
+      },
+      {
+        "command": "$LASER test suite.lsrk --json",
+        "exit": 1,
+        "passed": 188,
+        "failed": 2,
+        "mutation": [
+          "n<=6.0",
+          "n<6.0"
+        ]
+      },
+      {
+        "command": "$LASER test suite.lsrk --json",
+        "exit": 1,
+        "passed": 189,
+        "failed": 1,
+        "mutation": [
+          "if forward: return 2",
+          "if forward: return 1"
+        ]
+      },
+      {
+        "command": "$LASER test suite.lsrk --json",
+        "exit": 1,
+        "passed": 189,
+        "failed": 1,
+        "mutation": [
+          "if fit: candidate[6]=-1",
+          "if fit: candidate[6]=0"
+        ]
+      },
+      {
+        "command": "$LASER test suite.lsrk --json",
+        "exit": 1,
+        "passed": 188,
+        "failed": 2,
+        "mutation": [
+          "word[0]==35 and not native",
+          "word[0]==35 and native"
         ]
       }
     ],
@@ -67,6 +137,6 @@
     "colour": 1000000,
     "accepted": 519459
   },
-  "vectors": 72,
-  "wasm": 73
+  "vectors": 184,
+  "wasm": 190
 }

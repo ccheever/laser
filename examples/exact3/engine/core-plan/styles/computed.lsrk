@@ -1,0 +1,51 @@
+from "bound_types.lsrk" import CpStyleCall
+from "bound.lsrk" import cp_style_start, cp_style_answer, cp_style_publish
+
+// CSS numbers are finite. A NaN bit pattern represents absence.
+const CP_STYLES_NO_NUMBER:u64=0x7ff8000000000000
+
+@export_abi
+pub fn cp_math_px(value, prefix, suffix:Slice[u8], subtract:bool) -> u64:
+	if prefix.len>value.len or suffix.len>value.len-prefix.len: return CP_STYLES_NO_NUMBER
+	let end=value.len-suffix.len
+	if not value.eq_at(0,prefix) or not value.eq_at(end,suffix): return CP_STYLES_NO_NUMBER
+	if base_validate(value)!=as_u64(value.len): return CP_STYLES_NO_NUMBER
+	let head=value.take(end)
+	let parsed=num_css_f64(head.tail(prefix.len))
+	if parsed.status!=0: return CP_STYLES_NO_NUMBER
+	let n=f64_from_bits(parsed.bits)
+	if subtract: return f64_to_bits(0.0-n)
+	return f64_to_bits(n+0.0)
+
+@export_abi
+pub fn cp_bind_selected_style(binding,kind:u32, enabled,literal,linked,prepared:bool) -> u32:
+	if kind>2: return 8
+	var call=cp_style_start(binding:,kind:,enabled:,literal:,linked:)
+	let request=call.request
+	if request==1 or request==2:
+		if not cp_style_answer(edit call:,request:,prepared:): return 9
+	return call.request
+
+@export_abi
+pub fn cp_bound_style_publish(mounted,kind,request,binding:u32, enabled,present:bool) -> u32:
+	if kind>2: return 10
+	let call=CpStyleCall(binding:mounted,kind:,request:)
+	return cp_style_publish(call:,binding:,enabled:,present:)
+
+// For a given key the last successful parse replaces the older choice.
+// A key is (class, identity), with raw bits for numbers and interned UTF-8
+// ids for strings. The declaration id is kept distinct from the key.
+@export_abi
+pub fn cp_styles_choice(choices:Slice[u64], kind:u32, key:u64) -> u64:
+	if choices.len%3!=0 or kind>2: return 0xffffffffffffffff
+	var pos=choices.len
+	for i in 0..<choices.len/3:
+		pos-=3
+		if choices[pos]==as_u64(kind) and (kind==2 or choices[pos+1]==key): return choices[pos+2]
+	return 0xffffffffffffffff
+
+@export_abi
+pub fn cp_styles_environment(inset,math,font,has_insets,has_font:bool) -> u32:
+	if inset and not has_insets: return 1
+	if math and font and (not has_font or not has_insets): return 2
+	return 0
