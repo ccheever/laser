@@ -115,6 +115,7 @@ os.environ["SEGMENT_HELPERS"]=str(out/"segment.rs")
 macro=(game/crate/"src/interpolation.rs").read_text()
 (out/"interpolation.rs").write_text(macro[macro.index("macro_rules!"):])
 os.environ["INTERPOLATION"]=str(out/"interpolation.rs")
+exec((here/"oracle/measure.py").read_text())
 rustc("generated.rs","generated","-C","link-arg="+str(out/"native.o"))
 total,springs,comparisons=map(int,run(out/"generated").stdout.split())
 assert total>=1_000_000 and comparisons>0

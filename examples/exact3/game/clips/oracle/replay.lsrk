@@ -12,6 +12,7 @@ fn gcx_replay_names(data: Slice[u8]) -> bool:
 fn gcx_replay_cursor(data: Slice[u8]) -> bool:
 	facets fuel
 	if not gcx_wide_limits(): return false
+	if not gcx_reader_cases(): return false
 	var i: u32=0
 	while i<data.len:
 		let d=data.tail(i)
@@ -914,4 +915,38 @@ fn gcx_draft_cases() -> bool:
 		if (i==5 or i==6) and r.key!=1: return false
 		if (i==3 or i==4) and r.channel!=1: return false
 		if i==11 and r.key!=3: return false
+	return true
+
+fn gcx_reader_cases() -> bool:
+	facets fuel
+	var channels: FixedArray[GcxChannel, 2]=fixed_new()
+	var keys: FixedArray[GcxKey, 3]=fixed_new()
+	channels[0]=GcxChannel(start: 0, size: 1, kind: 0, first: 0, count: 1)
+	var a=GcxKey(tick: 0, tag: 2, x: 2.0, y: 0.0, z: 0.0, w: 0.0, ox: 2.0, oy: 1.0, oz: 2.0, ow: 3.0, ix: 0.0, iy: 0.0, iz: 0.0, iw: 0.0)
+	keys[1]=a
+	a.tick=2
+	a.tag=0
+	a.x=4.0
+	keys[2]=a
+	for i in 0..<11:
+		var c=GcxChannel(start: 1, size: 1, kind: 4, first: 1, count: 2)
+		if i==1: c.size=0
+		if i==2: c.start=0
+		if i==3: c.start=3
+		if i==4: c.size=2
+		if i==5: c.first=4
+		if i==6: c.count=3
+		if i==7: c.count=0
+		channels[1]=c
+		var tick: u64=1
+		if i==8: tick=0
+		if i==9: tick=2
+		if i==10: tick=3
+		let v=gcx_named_sample(length: 3, start: 0, now: tick, phase: 0.0, rate: 65536, mode: 0, channels: channels.as_slice(), names: b"xy", name: b"y", keys: keys.as_slice())
+		if v.ok!=(i==0 or i>=8): return false
+		if i==0:
+			if f32_to_bits(v.x)!=0x40600000 or f32_to_bits(v.y)!=0x3e800000: return false
+			if f32_to_bits(v.z)!=0x3f000000 or f32_to_bits(v.w)!=0x3f400000: return false
+		if i==8 and f32_to_bits(v.x)!=0x40000000: return false
+		if i>=9 and (not v.steps or f32_to_bits(v.x)!=0x40800000): return false
 	return true

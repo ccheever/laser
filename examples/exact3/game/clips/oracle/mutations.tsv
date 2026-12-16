@@ -62,3 +62,4 @@ series_terms	for n in 1..<13:	for n in 1..<11:
 split_unit	gcx_abs(part)>1.0	gcx_abs(part)>=1.0
 turn_product	if exponent>947:	if exponent>948:
 skip_equal	gcx_abs(cross)<=1.0e-12*trace	gcx_abs(cross)<1.0e-12*trace
+named_seek	pos: cursor.pos)	pos: 0)

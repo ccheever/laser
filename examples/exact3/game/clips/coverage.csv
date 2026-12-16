@@ -14,7 +14,7 @@ game/clips/src/library.rs,377,src,partial,2,library.lsrk named.lsrk directory.ls
 game/clips/src/motion.rs,255,src,partial,3,motion.lsrk wide.lsrk,"K constructs, checks, evaluates and retargets springs. Canonical byte replay is independent. The adapter retains generic Data reflection and typed diagnostics."
 game/clips/src/play.rs,442,src,partial,2,play.lsrk,"Run folding, phase, marker order and refusal on short buffers. Rust retains root motion and world queries."
 game/clips/src/refusal.rs,170,src,partial,2,refusal.lsrk,45 typed delivery signatures and ordered arguments including nested bodies and float bits. Rust still formats and raises errors.
-game/clips/src/sample.rs,151,src,partial,2,sample.lsrk wide.lsrk,Clamped sample and exact two-limb cursor. Rust owns Sampled views and dispatch.
+game/clips/src/sample.rs,151,src,partial,2,sample.lsrk wide.lsrk reader.lsrk draft_rows.lsrk,K now seeks and samples resident named channels from typed rows with the two-limb cursor. Rust holds borrowed Sampled views over multiple owned clips.
 game/clips/tests/alloc.rs,118,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
 game/clips/tests/blends.rs,409,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
 game/clips/tests/bounds.rs,301,test,untouched,0,,Rust suite retained. No independent replay of every input in this file.
