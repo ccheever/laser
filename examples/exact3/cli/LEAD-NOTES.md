@@ -102,7 +102,9 @@ accumulator, module, format and buffer consumers adopted. That leaves
 the compilation, link and missing-count results open with Contract
 and the link providers. Keep the graph, codec and formatter requests
 in NEEDS.md. With the new catalog join, base_toml_position verifies
-on both targets at 3214567e.
+on both targets at 3214567e. The root adapter now calls the
+admission installer in reference.py, which includes loan.rs before
+fmt.rs. The new paired run exercised that formatter.
 
 For object and sequence failures import `XcliBufferError` alongside
 `XcliParseFailure` from cli_transfers.lsrk. Use it before indexing any

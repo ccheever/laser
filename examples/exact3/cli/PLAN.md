@@ -108,8 +108,9 @@ The downstream process check uses exact-session-verify's cli test via
 EXACT_VERIFY_TEST_BINARY. No Cargo package depends directly on exact-cli.
 
 The supplemental transfer file now has 21 records and 86 fields.
-The three admission result records are additive. The original 13
-types and all previously published transfers keep their layouts.
+XcliTransferPage and XcliBufferError extend the prior set of 19.
+The original 13 types and all previously published transfers keep
+their layouts.
 See EXPORTS.md for the ownership and lifetime of each result.
 
 ## Combined check

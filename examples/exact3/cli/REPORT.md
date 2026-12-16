@@ -2,7 +2,7 @@
 
 ## Handoff on December 16, 2026
 
-**Keep shipping Rust.** The December 15 adapter run matched all
+**Keep shipping Rust.** The December 16 adapter run matched all
 200 named Cargo outcomes at the pin. Both builds failed three unmodified tests.
 The CLI has no direct Cargo dependent. Its real process client is
 exact-session-verify. No independent review took place because the
@@ -19,77 +19,52 @@ when K replaces only some functions.
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 2 | 471 | One incomplete platform replay and one failing fixture replay |
-| 1 | 1 | 343 | Partial build script |
+| 0 | 1 | 233 | The Windows argument case still needs a Windows runner |
+| 1 | 2 | 581 | Partial build script and catalog fixture input replay |
 | 2 | 61 | 18,245 | Twenty-six complete sources, thirteen partial sources and twenty-two passing test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
 
-## Combined build on December 16
+## Integration at 2eb275736a on December 16
 
-The fleet reported `unknown check mode` at 9103dc16d5. The CLI root
-now accepts `./check.sh build`. I cloned the local integration branch
-at 31a620780c, checked out only examples/exact3/cli and fast-forwarded
-that scratch branch to the lane commits. The coordinator still needs
-to merge those commits upstream. Both clean runs started with empty
-compiler caches. At script entry RUST_TREE, CARGO_TARGET_DIR, K_PIN
-and EXACT3_PIN were unset. A launcher refused Cargo, rustc and any
-Laser command except build. Each ran exactly two release builds with
-Lean and left a clean checkout. No tests ran in this mode.
+The shared branch advanced after the first clean-clone checks at
+31a620780c. It brought in catalog, admission and release work.
+The first build failed with LSR0102 at lines 13814 and 20164 of the
+joined source. Dev and release both exported xcli_ios. Dev now
+exports xcli_dev_ios. Release retains its existing name.
 
-| Lane commit | Wall seconds | Groups | Sources | Lean approved / residual per target |
-|---|---:|---:|---:|---:|
-| 31e2bb7405 | 31.98 | 10 | 249 | 11,905 / 6,244 |
-| f30e5c7df2 | 44.14 | 10 | 249 | 11,905 / 6,244 |
+I verified a local fast-forward from 2eb275736a and cloned the
+result at cbb4c4de9f. With a fresh cache, no RUST_TREE or
+CARGO_TARGET_DIR and a launcher refusing Rust and all Laser commands
+except build, `./check.sh build` completed in 30.71 seconds. It made
+two release builds with Lean. The checkout stayed clean.
+The next integration tip, 6af607bf61, changed only the separate
+feedback crate. The compiler pin and the three shared input
+documents were unchanged.
 
-The second run also checked for a nonempty archive and Wasm module.
-A separate local driver substituted failed commands, false success
-flags, omitted inputs, missing Lean verification and missing outputs
-for each target. The build refused all ten cases and two malformed
-trees with an absent group and a repeated group. The K sources and
-vectors did not change, so no mutation sweep was due.
+Catalog now guards absent optional fields. Removing the temporary
+default left the joined source byte-identical. Catalog combines three
+TOML modules. The standalone release check failed in stage.py line 12
+because it still expected diagnostic.lsrk. The combined driver checks
+the concatenation against all three originals and stages the split
+inputs in a private copy for release. I checked that restoration
+also works across an interruption. The [release note](LEAD-NOTES.md#release)
+asks its writer to accept the catalog layout directly.
 
-### Full integration clone
-
-The CLI tree at both 9103dc16d5 and 31a620780c was e2ff6a49dd.
-I reproduced exit 1 and `unknown check mode` on that tree. In a
-scratch copy of port/exact3 I merged lane commit 8cefb6e589 and
-cloned the merge result with a full checkout. The cold build took
-40.34 seconds, invoked only the native and Wasm Lean builds and
-left the checkout clean.
-
-I also removed `diagnostic.lsrk` from `process/join.list` in a scratch
-copy. The other 248 sources still built. The host calls
-`xcli_dev_diagnostic` directly, leaving no unresolved K reference.
-Commit 67f9dab960 checks each group's top-level K exports against
-the assembled source list. The same omission now exits 1 before
-compilation with `CLI export missing from join: process/diagnostic.lsrk`.
-All twelve earlier refusal cases still passed.
-
-I merged the guard into the scratch integration branch and made a
-second full clone. With a fresh compiler cache, `./check.sh build`
-took 45.69 seconds and exited 0. It joined 249 sources from ten
-groups, including all 123 top-level files. Of those, 116 declare
-287 exports. Both targets approved 11,905 sites with 6,244 residual
-checks. The launcher recorded exactly two Laser builds and the full
-checkout remained clean. The shared integration branch still awaits
-the coordinator's merge.
-
-The scope check matched all 64 files to their nearest Cargo package,
-excluding the separate op and governs packages. All 43 seams remain
-in descending order of affected lines. Twenty-four have consumers
-and nineteen are published. The current import decisions are in
-[LEAD-NOTES.md](LEAD-NOTES.md).
+The ledger keeps the strongest independent replay for every path.
+Catalog's 44 command inputs for 33 fixture IDs earn rung 1 even
+though the original fixture assertion fails. All seven admission
+and seven release entries now use the group results plus any
+stronger whole-crate replay. Of 45 [shared interfaces](SEAMS.tsv),
+39 have consumers and six remain published. The new page and
+buffer error records specify the handoff. The producer still owns
+the stream or invalid input until the consumer finishes.
 
 ## Current checks
 
 Compiler 3214567e49a7 and Exact3 fa6a2bcc0b30 on macOS arm64.
-The two December 16 group replays with `./check.sh k` passed in
-500.72 and 540.33 seconds. Each group produced the counts below.
-The earlier clean clone ran `./check.sh join` in 78.57 seconds.
-The final scratch integration merge ran it in 136.48 seconds and
-reproduced `joined-targets.json` byte for byte.
+The combined K replay passed in 458.07 seconds at this merge.
 The columns count test executions in each of optimized native, sanitized native and
 Pilot, and calls in the release Wasm checks. Some groups exercise
 common code. These are not distinct Rust cases.
@@ -97,25 +72,47 @@ common code. These are not distinct Rust cases.
 | Group | Per backend | Wasm calls |
 |---|---:|---:|
 | parse | 262 | 1,137 |
-| catalog | 448 | 1,826 |
+| catalog | 494 | 2,387 |
 | fix | 671 | 18,622 |
-| admission | 3,577 | 19,690 |
+| admission | 3,587 | 19,696 |
 | dev | 1,140 | 3,317 |
 | feedback | 1,653 | 5,677 |
-| release | 2,799 | 20,525 |
+| release | 3,274 | 23,064 |
 | launch | 129 | 1,797 |
 | process | 96 | 5,301 |
 | manual | 108 | 273 |
-| Total | 10,883 | 78,165 |
+| Total | 11,414 | 81,271 |
 
-The [target check](joined-targets.json) joined all 249 sources.
-Each target verified 11,905 sites and kept 6,244 residual checks.
-The 13 original shared records have 67 fields and the 19 additional
-records have 75 fields. Both two-consumer probes and the 55 tests
-in 19 shared modules passed per backend. See [EXPORTS.md](EXPORTS.md)
-for the three new admission transfers and their provider lifetimes.
+The [target check](joined-targets.json) joined all 262 sources.
+Each target verified 12,684 sites and kept 6,437 residual checks.
+Both consumers checked the 13 original records with 67 fields
+and the 21 additional records with 86 fields. The 55 tests in
+19 shared modules passed per backend. [EXPORTS.md](EXPORTS.md)
+gives the conventions for XcliTransferPage and XcliBufferError.
+The types-only module had zero mutation candidates.
 
-The [dev comparison](dev/evidence.json) refused all 193 directed
+The [renamed runner](dev/oracle/runner-sweep.json) matched 618
+Rust cases using the joined native archive. The 39 runner tests
+refused 35 of 40 seeded faults. The complete dev check refused
+the other five. Its independent rerun with the input hashes
+enabled passed 1,140 tests per backend and 3,317 Wasm calls.
+
+### Paired Rust check
+
+The first installation failed at cli/src/ops/fmt.rs line 79 with
+E0433 for the type Loan. The lead now calls the admission install
+function so the formatter receives the same decoder as its own
+comparison. Both generated operation tables matched the Rust
+captures, 126,177 and 126,323 bytes. A new comparison of the
+unmodified suites had 200 matching named outcomes including the
+three stock failures and seven ignored cases. The check returned
+nonzero. The [root evidence](evidence.json) updates the integrated
+Lean result and paired suites. The manual vectors, adapter bypass
+checks, mutation tables and benchmarks retain their earlier runs.
+
+### Earlier evidence
+
+Before the ABI rename the [dev comparison](dev/evidence.json) refused 193 directed
 faults. Its 3,310 Wasm calls preceded seven extra spelling probes
 in the full group replay. The [web handoff](dev/web-peer.json)
 passed four tests per backend and four Wasm calls. The [root
@@ -150,12 +147,12 @@ full sweep.
   manifest error forms and the formatter. Release still requires
   typed receipt and session operations, provider builds and toolchain
   replies. See [NEEDS.md](NEEDS.md) for the consumer requests.
-* **Repository gate.** The first December 16 `npm run check` timed out
-  during cap tests with “4 check(s) failed in 60.03s.” The retry
-  passed seven budget categories, all 22 cap tests and issue format,
-  then timed out on the LLP scan with “2 check(s) failed in 60.01s.”
-  The separate scan passed 337 LLP documents with 2,475 references
-  in 74,642 files. The December 15 notes record the earlier attempts.
+* **Repository gate.** At 2eb275736a, `npm run check` passed the
+  seven budget categories, all 22 cap tests and issue format.
+  The wrapper reached the 60-second deadline during the reference
+  scan and reported “2 check(s) failed in 60.01s.” The standalone
+  scan passed 337 LLP documents and 2,549 references across 82,978
+  files with zero errors or unchecked links.
 * **Adoption.** Device ranking, simulated runner plans and HTTP
   response writes regressed. Watch timings are inconclusive.
   [Research](research.md) and [dev measurements](dev/research.md)

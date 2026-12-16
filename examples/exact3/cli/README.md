@@ -165,7 +165,7 @@ Rust in its adapter subdirectory, including probes.
 
 | Directory | Harness lines | Adapter lines |
 |---|---:|---:|
-| Root | 1,946 | 319 |
+| Root | 1,944 | 319 |
 | parse | 1,495 | 352 |
 | catalog | 2,223 | 352 |
 | fix | 4,244 | 1,256 |
