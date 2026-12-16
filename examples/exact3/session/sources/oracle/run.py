@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shlex
 import shutil
 import subprocess
@@ -19,7 +20,11 @@ laser=os.environ["LASER"]
 target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
 mode=sys.argv[1] if len(sys.argv)>1 else "all"
 vectors=Path("oracle/vectors.jsonl")
-report=dict(host=platform.platform(),compiler_pin=os.environ["K_PIN"],rust_pin=os.environ["EXACT3_PIN"],
+version=subprocess.check_output([laser,"--version"],text=True).strip()
+pin=re.search(r"git=([a-f0-9]+)",version)[1]
+assert pin==os.environ.get("K_PIN",pin)
+target.mkdir(parents=True,exist_ok=True)
+report=dict(host=platform.platform(),compiler_pin=pin,laser=version,rust_pin=os.environ["EXACT3_PIN"],
             rustc=subprocess.check_output(["rustc","--version"],text=True).strip())
 phase="rung1"
 
@@ -70,7 +75,14 @@ def main():
         run(laser,"build",impl,"--lean","--release","--emit-abi",dest,"--static-lib",dest/"libsources.a")
         run(laser,"build",impl,"--lean","--release","--target=wasm32","-o",dest/"sources.wasm")
     phase="rung2"
-    if mode in ("all","bench"):
+    if mode=="integrate":
+        from integration import integration
+        phase="rung3"
+        integration(run,target,dest,report.setdefault(phase,{}))
+        (target/"integration.json").write_text(json.dumps(report,indent=2)+"\n")
+        assert report[phase]["matched"]
+        return
+    if mode in ("all","bench","slice","compare"):
         tree=reference()
     if mode=="bench":
         phase="bench"
@@ -82,11 +94,12 @@ def main():
         report[phase].update(result)
         Path("bench.json").write_text(json.dumps(report,indent=2)+"\n")
         return
-    if mode=="all":
+    if mode in ("all","compare"):
         from paths import sample
         report.setdefault(phase,{})["path_operations"]=sample(dest,run)
         from differential import compare
         report.setdefault(phase,{}).update(compare(run,tree,target,dest))
+    if mode=="compare": return
     tests=replay()
     suite=dest/"replay.lsrk"
     suite.write_text(source+"\n"+tests)
@@ -106,6 +119,7 @@ def main():
     rejected=[]
     mutants=[]
     for i,seed in enumerate(Path("oracle/seeds.tsv").read_text().splitlines()):
+        if mode=="slice" and i<45: continue
         old,new=seed.split("\t")
         assert old in source,old
         path=dest/f"mutant_{i}.lsrk"
@@ -122,7 +136,13 @@ def main():
             rejected.append(seed)
             print("refused",i+1,seed.split("\t")[0],flush=True)
     report[phase]["rejected"]=rejected
+    if mode=="all":
+        from integration import integration
+        phase="rung3"
+        integration(run,target,dest,report.setdefault(phase,{}))
     Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
+    if mode=="all":
+        assert report["rung3"]["matched"],"stock and linked packages differ"
 
 
 with tempfile.TemporaryDirectory(prefix="src_",dir=target) as scratch:

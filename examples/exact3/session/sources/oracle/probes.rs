@@ -50,6 +50,8 @@ fn verify(dir: &Path, engine: &CoreEngine) {
     let shift = stock::Shift::new(file, before, &after, range);
     let moved =
         a::Shift::new(file, before, &after, range).with_graph(Some(("one".into(), "two".into())));
+    let moved = moved.with_held(Some((id.clone(), Some(String::from("held")))));
+    assert!(moved.held() == Some(&(id.clone(), Some(String::from("held")))));
     let reference = crate::private::Shift::new(file, before, &after, range)
         .with_graph(Some(("one".into(), "two".into())));
     for label in ["one", "other", ""] {
@@ -62,6 +64,19 @@ fn verify(dir: &Path, engine: &CoreEngine) {
     shift.revert(&mut id).unwrap();
     moved.revert(&mut candidate).unwrap();
     assert!(id == candidate);
+    assert!(moved.held().unwrap().0 == id);
+    for graph in [
+        None,
+        Some(("".into(), "".into())),
+        Some(("one".into(), "one".into())),
+    ] {
+        let candidate = a::Shift::new(file, before, &after, range).with_graph(graph.clone());
+        let reference = crate::private::Shift::new(file, before, &after, range).with_graph(graph);
+        assert!(candidate.held().is_none());
+        for text in ["", "one", "two"] {
+            assert_eq!(candidate.advance_graph(text), reference.advance_graph(text));
+        }
+    }
     std::fs::write(&path, &after).unwrap();
     assert_eq!(r.check_files_except(None), k.check_files_except(None));
     assert_eq!(

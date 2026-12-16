@@ -15,7 +15,7 @@ def stage(dest,mode,report):
             print(f.name,"matches base",snap.name,flush=True)
         shutil.copyfile(f,dest/f.name)
     shutil.copyfile("../types.lsrk",dest/"types.lsrk")
-    for name in ("source_path.lsrk","source_index.lsrk"):
+    for name in ("source_path.lsrk","source_index.lsrk","shift_capture.lsrk"):
         shutil.copyfile(Path("../shared",name),dest/name)
     # Keep HOST_HEX, host_hash, host_digest and host_revision verbatim.
     src=host.read_text()

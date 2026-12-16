@@ -49,9 +49,7 @@ def authored(src):
     src=cut(src,"    fn unique_slice(","    pub(crate) fn slice(")
     src=cut(src,"    pub fn resolve(","fn is_contract(","}\n\n")
     src=cut(src,"fn source_name(","/// A checked single literal")
-    src=cut(src,"    pub fn range(","    pub(crate) fn with_graph")
-    src=cut(src,"    pub(crate) fn advance_graph","    pub fn apply(")
-    src=src[:src.index("    fn shift(")]+"}\n"
+    src=src[:src.index("pub struct Shift {")]
     return src+Path("oracle/adapter/index.rs").read_text()+Path("oracle/adapter/shift.rs").read_text()+Path("oracle/adapter/anchors.rs").read_text()+Path("oracle/adapter/names.rs").read_text()
 
 
