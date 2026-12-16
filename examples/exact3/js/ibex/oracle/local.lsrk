@@ -1,17 +1,21 @@
 @export_abi
 pub fn test_ibx_local_storage() -> bool:
 	facets no_gc, fuel
-	var ids: FixedArray[u64,3]=fixed_new()
-	ids[2]=9
+	var ids: FixedArray[u64,2]=fixed_new()
+	var rows: FixedArray[IbxPending,1]=fixed_new()
+	rows[0]=IbxPending(id: 9,live: 1)
 	ids[1]=1
 	ids[0]=9
-	if ibx_local_ticket(edit ids: ids.as_mut_slice(),complete: false,id: 0)!=4294967293 or ids[0]!=9: return false
+	if ibx_local_ticket(edit ids: ids.as_mut_slice(),edit rows: rows.as_mut_slice(),complete: false,wrap: false,id: 0)!=4294967293 or ids[0]!=9: return false
 	if ibx_local_wait(ids: ids.as_slice(),unsettled: false): return false
 	ids[0]=18446744073709551615
-	ids[2]=0
-	if ibx_local_ticket(edit ids: ids.as_mut_slice(),complete: false,id: 0)!=4294967294: return false
+	rows[0]=IbxPending(id: 0,live: 0)
+	ids[1]=0
+	if ibx_local_ticket(edit ids: ids.as_mut_slice(),edit rows: rows.as_mut_slice(),complete: false,wrap: false,id: 0)!=4294967294: return false
 	var buf: FixedArray[u8,24]=fixed_new()
-	if ibx_local_reply(id: 0,ok: false,text: b"x",edit dst: buf.as_mut_slice())!=0: return false
+	if ibx_local_reply(id: 0,ok: false,text: b"x",edit dst: buf.as_mut_slice())!=4: return false
+	if not buf.as_slice().eq_at(0,b"0:-x"): return false
+	if ibx_local_reply(id: 0,ok: false,text: b"\xff",edit dst: buf.as_mut_slice())!=0: return false
 	if ibx_local_reply(id: 10,ok: false,text: b"bad",edit dst: buf.as_mut_slice())!=7: return false
 	if not ibx_local_error(buf.as_slice()): return false
 	if ibx_local_reply(id: 18446744073709551615,ok: true,text: b"abc",edit dst: buf.as_mut_slice())!=0: return false
@@ -31,8 +35,42 @@ pub fn test_ibx_local_bad_request() -> bool:
 	if ibx_local_op(op: b"m#\xff", text: b"{}", known: true, options: false)!=2: return false
 	var bad: FixedArray[u64, 1]=fixed_new()
 	var header: FixedArray[u64, 2]=fixed_new()
-	var table: FixedArray[u64, 3]=fixed_new()
-	if ibx_local_ticket(edit ids: bad.as_mut_slice(), complete: false, id: 0)!=4294967295: return false
-	if ibx_local_ticket(edit ids: header.as_mut_slice(), complete: false, id: 0)!=4294967293: return false
-	if ibx_local_ticket(edit ids: table.as_mut_slice(), complete: true, id: 0)!=4294967295: return false
-	return table[0]==0 and table[1]==0 and table[2]==0
+	var table: FixedArray[u64, 2]=fixed_new()
+	var rows: FixedArray[IbxPending,1]=fixed_new()
+	rows[0]=IbxPending(id: 2,live: 1)
+	if ibx_local_ticket(edit ids: bad.as_mut_slice(),edit rows: rows.as_mut_slice(),complete: false,wrap: false, id: 0)!=4294967295: return false
+	if ibx_local_ticket(edit ids: header.as_mut_slice(),edit rows: rows.as_mut_slice(),complete: false,wrap: false, id: 0)!=4294967293: return false
+	if ibx_local_ticket(edit ids: table.as_mut_slice(),edit rows: rows.as_mut_slice(),complete: true,wrap: false, id: 0)!=4294967295: return false
+	return table[0]==0 and table[1]==0 and rows[0].id==2 and rows[0].live==1
+
+@export_abi
+pub fn test_ibx_zero_ticket() -> bool:
+	facets no_gc, fuel
+	var ids: FixedArray[u64,2]=fixed_new()
+	var rows: FixedArray[IbxPending,3]=fixed_new()
+	ids[0]=18446744073709551614
+	if ibx_local_ticket(edit ids: ids.as_mut_slice(),edit rows: rows.as_mut_slice(),complete: false,wrap: false,id: 0)!=0: return false
+	if rows[0].id!=18446744073709551615 or rows[0].live!=1: return false
+	if ibx_local_ticket(edit ids: ids.as_mut_slice(),edit rows: rows.as_mut_slice(),complete: false,wrap: false,id: 0)!=4294967294: return false
+	if ids[0]!=18446744073709551615 or ids[1]!=1 or rows[1].live!=0: return false
+	if ibx_local_ticket(edit ids: ids.as_mut_slice(),edit rows: rows.as_mut_slice(),complete: false,wrap: true,id: 0)!=1: return false
+	if ids[0]!=0 or ids[1]!=2 or rows[1].id!=0 or rows[1].live!=1: return false
+	if ibx_local_ticket(edit ids: ids.as_mut_slice(),edit rows: rows.as_mut_slice(),complete: true,wrap: false,id: 0)!=1: return false
+	if rows[1].live!=0 or ids[1]!=1: return false
+	if ibx_local_ticket(edit ids: ids.as_mut_slice(),edit rows: rows.as_mut_slice(),complete: true,wrap: false,id: 0)!=4294967295: return false
+	ids[0]=18446744073709551614
+	if ibx_local_ticket(edit ids: ids.as_mut_slice(),edit rows: rows.as_mut_slice(),complete: false,wrap: false,id: 0)!=0: return false
+	return ids[0]==18446744073709551615 and ids[1]==1 and rows[0].live==1 and rows[1].live==0
+
+@export_abi
+pub fn test_ibx_local_boundaries() -> bool:
+	facets no_gc, fuel
+	if ibx_local_allowed(package: b"local",op: b"x",send: true): return false
+	if not ibx_local_allowed(package: b"local/",op: b"x",send: true): return false
+	if not ibx_local_allowed(package: b"local/a",op: b"x",send: true): return false
+	if ibx_local_op(op: b"x",text: b"{}",known: true,options: false)!=3: return false
+	if ibx_local_op(op: b"#x",text: b"{}",known: true,options: false)!=6: return false
+	if ibx_local_op(op: b"x#",text: b"{}",known: true,options: false)!=6: return false
+	var extra: FixedArray[u64,3]=fixed_new()
+	var rows: FixedArray[IbxPending,1]=fixed_new()
+	return ibx_local_ticket(edit ids: extra.as_mut_slice(),edit rows: rows.as_mut_slice(),complete: false,wrap: false,id: 0)==4294967295 and rows[0].live==0

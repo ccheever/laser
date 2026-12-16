@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+pool.lsrk	26	1	!=	==	refused	27	if unit.read_u32_le(i*4)!=0: return false
+pool.lsrk	49	1	slots.len<=i	false	refused	25	if slots.len<=i:
+pool.lsrk	113	1	(tag==4 and wh_has(numbers: finished, number:)) or ((tag==2 or tag==3) and not wh_has(numbers: needed, number:))	false	refused	30	if (tag==4 and wh_has(numbers: finished, number:)) or ((tag==2 or tag==3) and not wh_has(numbers: needed, number:)):
+pool.lsrk	210	1	j[0]==3 or j[0]==4	true	refused	21	if j[0]==3 or j[0]==4: wh_moved(edit c:, i:)
+pool.lsrk	223	1	j[0]!=0 and j[0]!=6	true	refused	18	else if j[0]!=0 and j[0]!=6:
+pool.lsrk	276	1	j[0]==6	true	refused	26	if j[0]==6:

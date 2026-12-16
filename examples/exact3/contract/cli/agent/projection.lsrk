@@ -1,5 +1,8 @@
+from "shared.lsrk" import CliToolEntry
+from "manifest_tools.lsrk" import CliToolBatch, cli_tools_begin
+from "tool_entry.lsrk" import cli_tool_extract
 from "values.lsrk" import cli_put, cli_value, cli_finish_value
-from "manifest_value.lsrk" import cli_item, cli_same, cli_member
+from "manifest_value.lsrk" import cli_item, cli_same, cli_member, cli_field
 from "text.lsrk" import base_scalar, base_whitespace
 
 fn cli_has_door(src: Slice[u32], data: Slice[u8], doors: u32, name: Slice[u8]) -> bool:
@@ -20,20 +23,20 @@ fn cli_description(s: Slice[u8]) -> bool:
 	return false
 
 // 0 web, 1 Apple intents, 2 Android AppFunctions.
-pub fn cli_eligible(mode: u32, src: Slice[u32], data: Slice[u8], tool: u32) -> bool:
+pub fn cli_eligible(mode: u32, src: Slice[u32], data: Slice[u8], tool: CliToolEntry) -> bool:
 	facets no_gc, fuel
-	let doors=cli_item(src:, record_at: tool, index: 13)
+	let doors=tool.doors
 	if mode==1: return cli_has_door(src:, data:, doors:, name: b"apple")
-	let effect=cli_item(src:, record_at: tool, index: 3)
+	let effect=tool.consequence
 	if cli_same(src:, data:, at: effect, s: b"destroys"): return false
 	if mode==2: return cli_has_door(src:, data:, doors:, name: b"android")
 	if not cli_has_door(src:, data:, doors:, name: b"web"): return false
-	let name=tool+6
+	let name=tool.name
 	var count: u32=0
 	for i in src[name+3]..<src[name+4]:
 		if (data[i] & 192)!=128: count+=1
 	if count>128: return false
-	let desc=cli_item(src:, record_at: tool, index: 2)
+	let desc=tool.description
 	return cli_description(data.tail(src[desc+3]).take(src[desc+4]-src[desc+3]))
 
 fn cli_identifier(mode: u32, src: Slice[u32], data: Slice[u8], app, name: u32, edit dst: Slice[u8]) -> i64:
@@ -58,35 +61,38 @@ pub fn cli_project(mode: u32, src: Slice[u32], data: Slice[u8], edit used: Slice
 	let app=cli_item(src:, record_at: 0, index: 1)
 	let tools=cli_item(src:, record_at: 0, index: 6)
 	let list=cli_value(tag: 7, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+	var entries: Arena[CliToolEntry]=arena_new(0)
+	var batch=cli_tools_begin(entries)
 	var t=tools+6
 	while t<src[tools+5]:
-		let tool=t
-		t=src[tool+5]
+		if not cli_tool_extract(edit tools: entries, edit batch:, rows: src, start: t): return -2
+		let tool=entries.at(batch.count-1)
+		t=src[t+5]
 		if not cli_eligible(mode:, src:, data:, tool:): continue
 		let entry=cli_value(tag: 8, key: b"", s: b"", edit used:, edit rows:, edit buf:)
-		let ann=cli_item(src:, record_at: tool, index: 12)
+		let ann=tool.annotations
 		var parent=entry
 		if mode==0:
 			parent=cli_value(tag: 8, key: b"tool", s: b"", edit used:, edit rows:, edit buf:)
 		else:
-			let n=cli_identifier(mode:, src:, data:, app:, name: tool+6, edit dst: tmp)
+			let n=cli_identifier(mode:, src:, data:, app:, name: tool.name, edit dst: tmp)
 			if n<0: return n
 			if mode==1:
 				let id=cli_value(tag: 6, key: b"identifier", s: tmp.take(as_u32(n)), edit used:, edit rows:, edit buf:)
 			else:
 				let id=cli_value(tag: 6, key: b"functionId", s: tmp.take(as_u32(n)), edit used:, edit rows:, edit buf:)
-		if not cli_member(src:, data:, obj: tool, index: 0, key: b"name", edit used:, edit rows:, edit buf:): return -1
-		if mode!=2 and not cli_member(src:, data:, obj: tool, index: 1, key: b"title", edit used:, edit rows:, edit buf:): return -1
-		if not cli_member(src:, data:, obj: tool, index: 2, key: b"description", edit used:, edit rows:, edit buf:): return -1
+		if not cli_field(src:, data:, at: tool.name, key: b"name", edit used:, edit rows:, edit buf:): return -1
+		if mode!=2 and not cli_field(src:, data:, at: tool.title, key: b"title", edit used:, edit rows:, edit buf:): return -1
+		if not cli_field(src:, data:, at: tool.description, key: b"description", edit used:, edit rows:, edit buf:): return -1
 		if mode==1:
-			if not cli_member(src:, data:, obj: tool, index: 3, key: b"consequence", edit used:, edit rows:, edit buf:): return -1
+			if not cli_field(src:, data:, at: tool.consequence, key: b"consequence", edit used:, edit rows:, edit buf:): return -1
 			if not cli_member(src:, data:, obj: ann, index: 1, key: b"requiresConfirmation", edit used:, edit rows:, edit buf:): return -1
-			if not cli_member(src:, data:, obj: tool, index: 9, key: b"parameters", edit used:, edit rows:, edit buf:): return -1
+			if not cli_field(src:, data:, at: tool.input_schema, key: b"parameters", edit used:, edit rows:, edit buf:): return -1
 		else:
-			if not cli_member(src:, data:, obj: tool, index: 9, key: b"inputSchema", edit used:, edit rows:, edit buf:): return -1
+			if not cli_field(src:, data:, at: tool.input_schema, key: b"inputSchema", edit used:, edit rows:, edit buf:): return -1
 		if mode==2 and not cli_member(src:, data:, obj: ann, index: 0, key: b"isReadOnly", edit used:, edit rows:, edit buf:): return -1
-		if mode!=0 and not cli_member(src:, data:, obj: tool, index: 10, key: b"parameterEntities", edit used:, edit rows:, edit buf:): return -1
-		if not cli_member(src:, data:, obj: tool, index: 11, key: b"outputSchema", edit used:, edit rows:, edit buf:): return -1
+		if mode!=0 and not cli_field(src:, data:, at: tool.parameter_entities, key: b"parameterEntities", edit used:, edit rows:, edit buf:): return -1
+		if not cli_field(src:, data:, at: tool.output_schema, key: b"outputSchema", edit used:, edit rows:, edit buf:): return -1
 		if mode==0:
 			let hints=cli_value(tag: 8, key: b"annotations", s: b"", edit used:, edit rows:, edit buf:)
 			if not cli_member(src:, data:, obj: ann, index: 0, key: b"readOnlyHint", edit used:, edit rows:, edit buf:): return -1
@@ -94,7 +100,9 @@ pub fn cli_project(mode: u32, src: Slice[u32], data: Slice[u8], edit used: Slice
 			if not cli_member(src:, data:, obj: ann, index: 2, key: b"untrustedContentHint", edit used:, edit rows:, edit buf:): return -1
 			if not cli_finish_value(at: hints, used:, edit rows:): return -1
 			if not cli_finish_value(at: parent, used:, edit rows:): return -1
-		if not cli_member(src:, data:, obj: tool, index: 14, key: b"faceDigest", edit used:, edit rows:, edit buf:): return -1
+		if tool.face_digest==4294967295:
+			let none=cli_value(tag: 0, key: b"faceDigest", s: b"", edit used:, edit rows:, edit buf:)
+		else if not cli_field(src:, data:, at: tool.face_digest, key: b"faceDigest", edit used:, edit rows:, edit buf:): return -1
 		if not cli_finish_value(at: entry, used:, edit rows:): return -1
 	if not cli_finish_value(at: list, used:, edit rows:): return -1
 	return as_i64(used[0])

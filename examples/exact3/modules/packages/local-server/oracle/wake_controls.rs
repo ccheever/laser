@@ -121,3 +121,91 @@ fn poll_retries_only_interruption() {
         }
     }
 }
+
+#[test]
+fn wake_branches() {
+    use crate::k::sweep;
+    use std::os::fd::AsRawFd;
+    sweep("unix", unix_pair_sets_nonblocking);
+    sweep("tcp", tcp_retries_foreign_peer);
+    sweep("tcp_error", tcp_propagates_bind_error);
+    sweep("unsupported", unsupported_pair_reports_reason);
+    sweep("unsupported_wait", || {
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        assert_eq!(WakeReceiver(()).unsupported_wait(&l).unwrap_err().kind(), io::ErrorKind::Unsupported);
+    });
+    sweep("windows_pair", || {
+        let l = TcpListener::bind("127.0.0.1:0").unwrap();
+        let _pair = windows_pair(&l).unwrap();
+        let flags = unsafe { libc::fcntl(l.as_raw_fd(), libc::F_GETFL) };
+        assert!(flags >= 0 && flags & libc::O_NONBLOCK != 0);
+    });
+    for windows in [false, true] {
+        for event in 0..6 {
+            sweep(&format!("poll_{windows}_{event}"), || {
+                let mut calls = 0;
+                let result = wait_for(windows, |timeout| {
+                    assert_eq!(timeout, -1);
+                    calls += 1;
+                    assert!(calls <= 2);
+                    if calls == 2 { return Ok((false, true)); }
+                    match event {
+                        4 => Err(io::ErrorKind::Interrupted.into()),
+                        5 => Err(io::ErrorKind::Other.into()),
+                        _ => Ok((event & 1 != 0, event & 2 != 0)),
+                    }
+                });
+                match event {
+                    4 if windows => assert_eq!(result.unwrap_err().kind(), io::ErrorKind::Interrupted),
+                    5 => assert_eq!(result.unwrap_err().kind(), io::ErrorKind::Other),
+                    1 => assert_eq!(result.unwrap(), Ready::Listener),
+                    _ => assert_eq!(result.unwrap(), Ready::Woken),
+                }
+                assert_eq!(calls, if event == 0 || (event == 4 && !windows) { 2 } else { 1 });
+            });
+        }
+    }
+    struct Output(Cell<u32>, bool);
+    impl Write for &Output {
+        fn write(&mut self, bytes: &[u8]) -> io::Result<usize> {
+            assert_eq!(bytes, [1]);
+            assert_eq!(self.0.replace(1), 0);
+            if self.1 { Err(io::ErrorKind::BrokenPipe.into()) } else { Ok(1) }
+        }
+        fn flush(&mut self) -> io::Result<()> { Ok(()) }
+    }
+    impl HalfClose for Output {
+        fn shutdown_write(&self) -> io::Result<()> {
+            self.0.set(self.0.get()+2);
+            Ok(())
+        }
+    }
+    for (label, byte, fail) in [("write",true,false),("broken",true,true),("half",false,false)] {
+        sweep(label, || {
+            let s=WakeSender(Output(Cell::new(0),fail));
+            s.signal(byte);
+            assert_eq!(s.0.0.get(), if byte {3} else {2});
+        });
+    }
+}
+
+thread_local! { static FAIL_PHASE: Cell<u32> = const { Cell::new(0) }; }
+fn fail_phase(phase: u32) -> bool {
+    if FAIL_PHASE.get() != phase { return false; }
+    FAIL_PHASE.set(0);
+    true
+}
+
+#[test]
+fn wake_failures() {
+    for (tcp, phases) in [(false,&[1,8][..]),(true,&[2,3,4,5,6,7,8][..])] {
+        for &phase in phases {
+            crate::k::sweep(&format!("error_{tcp}_{phase}"), || {
+                let l = TcpListener::bind("127.0.0.1:0").unwrap();
+                FAIL_PHASE.set(phase);
+                let err = if tcp { tcp_pair(&l).err() } else { pair(&l).err() };
+                assert_eq!(err.unwrap().kind(), io::ErrorKind::PermissionDenied);
+            });
+        }
+    }
+}

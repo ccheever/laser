@@ -1,0 +1,36 @@
+@export_abi
+pub fn test_jc_frame_failures() -> bool:
+	var w: FixedArray[u8,32]=fixed_new()
+	var outbuf: FixedArray[u8,3]=fixed_new()
+	var meta: FixedArray[u64,4]=fixed_new()
+	var short: FixedArray[u64,3]=fixed_new()
+	var big: FixedArray[u64,5]=fixed_new()
+	if jc_frame(kind: 1,key: 3,split: 0,data: b"",edit wire: w.as_mut_slice(),edit outbuf: outbuf.as_mut_slice(),edit meta: short.as_mut_slice())!=4: return false
+	if jc_frame(kind: 1,key: 3,split: 0,data: b"",edit wire: w.as_mut_slice(),edit outbuf: outbuf.as_mut_slice(),edit meta: big.as_mut_slice())!=4: return false
+	if jc_frame(kind: 1,key: 3,split: 1,data: b"",edit wire: w.as_mut_slice(),edit outbuf: outbuf.as_mut_slice(),edit meta: meta.as_mut_slice())!=4: return false
+	if jc_frame(kind: 1,key: 3,split: 2,data: b"ab1234",edit wire: w.as_mut_slice(),edit outbuf: outbuf.as_mut_slice(),edit meta: meta.as_mut_slice())!=1: return false
+	if meta[0]!=14 or meta[1]!=33 or meta[2]!=32: return false
+	if jc_frame(kind: 1,key: 3,split: 1,data: b"\xff",edit wire: w.as_mut_slice(),edit outbuf: outbuf.as_mut_slice(),edit meta: meta.as_mut_slice())!=1: return false
+	if meta[0]!=13 or meta[1]!=0 or meta[2]!=0: return false
+	if jc_frame(kind: 1,key: 3,split: 1,data: b"ab123",edit wire: w.as_mut_slice(),edit outbuf: outbuf.as_mut_slice(),edit meta: meta.as_mut_slice())!=2: return false
+	return meta[0]==14 and meta[1]==5 and meta[2]==0
+
+fn jc_check_frame(kind: u32, key, grant: u64, split: u32, packed, encoded: Slice[u8]) -> bool:
+	var bytes: FixedArray[u8,512]=fixed_new()
+	var output: FixedArray[u8,512]=fixed_new()
+	var slots: FixedArray[u64,4]=fixed_new()
+	let code=jc_frame(kind:,key:,split:,data: packed,edit wire: bytes.as_mut_slice(),edit outbuf: output.as_mut_slice(),edit meta: slots.as_mut_slice())
+	if code!=0 or slots[0]!=key or slots[1]!=grant: return false
+	if slots[2]!=as_u64(split) or slots[3]!=((as_u64(split)<<32)|as_u64(packed.len-split)): return false
+	return bytes.as_slice().eq_at(0,encoded) and output.as_slice().eq_at(0,packed)
+
+// Sandbox text stops at 1024 bytes. The carrier uses the default budget.
+@export_abi
+pub fn test_jc_frame_normal_budget() -> bool:
+	var name: FixedArray[u8,1025]=fixed_new()
+	var wire: FixedArray[u8,1052]=fixed_new()
+	var outbuf: FixedArray[u8,1025]=fixed_new()
+	var meta: FixedArray[u64,4]=fixed_new()
+	name[1024]=97
+	let ok=jc_frame(kind: 1,key: 5,split: 1025,data: name.as_slice(),edit wire: wire.as_mut_slice(),edit outbuf: outbuf.as_mut_slice(),edit meta: meta.as_mut_slice())
+	return ok==0 and meta[2]==1025 and outbuf[1024]==97

@@ -1,7 +1,11 @@
+from "shared.lsrk" import LcNode
+from "nodes.lsrk" import lc_node_new, lc_node_text, lc_node_append, lc_node_link, lc_node_find
+
 @export_abi
 pub fn lc_observe_disagreements(label: Slice[u8], index, row: u32, a, b: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
 	if row>=72: return -2
+	if base_validate(label)!=as_u64(label.len) or base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return -5
 	if lc_computed_agree(a:, b:): return 0
 	var pos: FixedArray[u32, 2]=fixed_new()
 	var buf: FixedArray[u8, 32]=fixed_new()
@@ -27,3 +31,74 @@ pub fn lc_observe_threshold(excess: i32, cross: bool) -> u32:
 		width=5568+%excess
 		height=4160
 	return (as_u32(width)&65535)|(as_u32(height)<<16)
+
+// The caller serializes the borrowed tree in breadth-first order. The
+// adjacency list, text ranges and preorder continuation belong to K.
+@export_abi
+pub fn lc_observe_engine_rows(children, lengths: Slice[u32], text: Slice[u8], edit work: Slice[u32], edit order: Slice[u32]) -> i64:
+	facets fuel
+	let count=children.len
+	if count==0 or lengths.len!=count: return -2
+	if work.len<count or order.len/2<count: return -1
+	if count>0xffffffff/44: return -1
+	var rows: Arena[LcNode]=arena_new(count*44)
+	var edges: Arena[u32]=arena_new(count*4)
+	var next: u32=1
+	var at: u32=0
+	for i in 0..<count:
+		if i>=next or children[i]>count-next: return -2
+		var node=lc_node_new(id: i, element: 0)
+		if not lc_node_text(edit node:, first: at, n: lengths[i], available: text.len): return -2
+		if base_validate(text.tail(at).take(lengths[i]))!=as_u64(lengths[i]): return -5
+		at+=lengths[i]
+		if lc_node_append(edit rows:, edit edges:, value: node, children: children[i])!=i: return -1
+		next+=children[i]
+	if at!=text.len: return -2
+	next=1
+	for i in 0..<count:
+		for j in 0..<children[i]:
+			if not lc_node_link(edit rows:, edit edges:, parent: i, slot: j, child: next): return -2
+			work[next]=i
+			next+=1
+	work[0]=0xffffffff
+	var stack: Arena[u32]=arena_new(count*4)
+	if not stack.push(lc_node_find(edit rows:, id: 0)): return -1
+	var used: u32=0
+	while stack.len>0:
+		let id=stack.at(stack.len-1)
+		let _=stack.pop()
+		let row=rows.at(id)
+		order[used*2]=row.reduction_id
+		order[used*2+1]=work[id]
+		used+=1
+		for j in 0..<row.child_count:
+			if not stack.push(edges.at(row.child_first+row.child_count-1-j)): return -1
+	return as_i64(used)
+
+// End offsets describe one value per ROWS entry. As with zip, only the
+// common document prefix contributes diagnostics.
+@export_abi
+pub fn lc_observe_compare(label, engine, browser: Slice[u8], left, right: Slice[u32], edit ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if left.len%72!=0 or right.len%72!=0: return -2
+	if base_validate(label)!=as_u64(label.len): return -5
+	var count=left.len
+	if right.len<count: count=right.len
+	var a: u32=0
+	var b: u32=0
+	var used: u32=0
+	var n: u32=0
+	for i in 0..<count:
+		let e=left[i]
+		let f=right[i]
+		if e<a or e>engine.len or f<b or f>browser.len: return -2
+		let size=lc_observe_disagreements(label:, index: i/72, row: i%72, a: engine.tail(a).take(e-a), b: browser.tail(b).take(f-b), edit dst: dst.tail_mut(used))
+		if size<0: return size
+		if size>0:
+			if n>=ends.len: return -1
+			used+=as_u32(size)
+			ends[n]=used
+			n+=1
+		a=e
+		b=f
+	return as_i64(n)

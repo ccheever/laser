@@ -1,0 +1,9 @@
+pub record Owner:
+	path: Slice[u8]
+	owner: Slice[u8]
+	prose: u32
+
+@export_abi
+pub fn borrowed(rows: Slice[Owner], i: u32) -> Owner:
+	requires i<rows.len
+	return rows[i]

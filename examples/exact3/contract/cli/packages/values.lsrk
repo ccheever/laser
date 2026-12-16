@@ -1,0 +1,63 @@
+// A caller lends one (tag, payload) pair per preorder event and
+// concatenates the original strings. OP 5 is a key and 6 is a string.
+// OPs 2 and 4 close the pending array and object. No JSON escaping or
+// sorting is required from the caller.
+fn cli_pkg_value(events: Slice[u64], strings: Slice[u8], edit d: Slice[u64], edit b: Slice[u8]) -> u32:
+	facets fuel
+	requires d.len>=8
+	d[0]=8
+	d[1]=0
+	d[2]=0
+	d[3]=0
+	if events.len%2!=0: return CLI_M_NONE
+	var frames: Arena[CliValueFrame]=arena_new(0)
+	var pos: u32=0
+	var root=CLI_M_NONE
+	for i in 0..<events.len/2:
+		if d[3]!=0: return CLI_M_NONE
+		if events[2*i]>12: return CLI_M_NONE
+		let tag=as_u32(events[2*i])
+		let payload=events[2*i+1]
+		if tag==2 or tag==4:
+			if frames.len==0: return CLI_M_NONE
+			let frame=frames[frames.len-1]
+			if tag!=frame.kind+1 or frame.key!=CLI_M_NONE: return CLI_M_NONE
+			if tag==4: cli_m_order(edit d:, b:, obj: frame.id)
+			frames.pop()
+			continue
+		var value=CLI_M_NONE
+		if tag==5 or tag==6:
+			if payload>as_u64(strings.len-pos): return CLI_M_NONE
+			let text=strings.tail(pos).take(as_u32(payload))
+			if base_validate(text)!=payload: return CLI_M_NONE
+			pos+=as_u32(payload)
+			value=cli_m_text(edit d:, edit b:, word: text)
+			if tag==5:
+				if frames.len==0: return CLI_M_NONE
+				let frame=frames[frames.len-1]
+				if frame.kind!=3 or frame.key!=CLI_M_NONE: return CLI_M_NONE
+				frames[frames.len-1]=CliValueFrame(id: frame.id, kind: 3, key: value)
+				continue
+		else if tag>=9 and tag<=11:
+			if tag==11 and ((payload>>52)&2047)==2047: return CLI_M_NONE
+			value=cli_m_jnum(edit d:, event: tag, bits: payload)
+		else if tag==1 or tag==3 or tag==7 or tag==8 or tag==12:
+			value=cli_m_json(edit d:, event: tag)
+		else: return CLI_M_NONE
+		if frames.len==0:
+			if root!=CLI_M_NONE: return CLI_M_NONE
+			root=value
+		else:
+			let frame=frames[frames.len-1]
+			if frame.kind==1:
+				cli_m_push(edit d:, id: frame.id, value:)
+			else:
+				if frame.key==CLI_M_NONE: return CLI_M_NONE
+				cli_m_insert(edit d:, obj: frame.id, key: frame.key, value:)
+				frames[frames.len-1]=CliValueFrame(id: frame.id, kind: 3, key: CLI_M_NONE)
+		if tag==1 or tag==3:
+			if not frames.push(CliValueFrame(id: value, kind: tag, key: CLI_M_NONE)):
+				d[3]=2
+				return CLI_M_NONE
+	if frames.len!=0 or strings.len!=pos: return CLI_M_NONE
+	return root

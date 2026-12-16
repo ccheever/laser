@@ -2,11 +2,11 @@
   "command": "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test authored_data --test browser_fixture --test dimensions --test draft --test duo_lab_publication -- --exact snapshot_constant_data_preserves_delivery every_browser_fixture_script_parses_without_a_browser counter_closure_ratchet plain_lengths_match_the_complete_prior_publications regressions::unwritten_child_lengths_keep_their_publications draft_is_emitted_before_publication a_literal_popover_fits_its_byte_ceiling",
   "exit": 101,
   "summaries": [
-    "test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 13 filtered out; finished in 6.00s",
-    "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.05s",
-    "test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.27s",
-    "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.10s",
-    "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.09s"
+    "test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 13 filtered out; finished in 46.38s",
+    "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 5.62s",
+    "test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 18 filtered out; finished in 5.69s",
+    "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.27s",
+    "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 6.47s"
   ],
   "failures": [
     "snapshot_constant_data_preserves_delivery",

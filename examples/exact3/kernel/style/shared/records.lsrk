@@ -111,3 +111,9 @@ pub record KsClipCommand:
 	letter: u32
 	first: u32
 	count: u32
+
+// The document's root font survives replacing the page environment.
+// The display scale is independent of the viewport and segment grid.
+pub record KsTreeSettings:
+	rootFontBits: u32
+	displayScaleBits: u32

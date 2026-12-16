@@ -21,8 +21,8 @@ def patch(src):
     replace('particles','let (mut remaining, mut rings','for held in &mut scope.rows {','let mut credit=[self.budget,self.ring_budget,1];')
     replace('particles','fits &= slots','for held in &mut scope.rows[at..end]','let fits=crate::g2::g2_admit(&mut credit,slots,entries).unwrap();')
     replace('particle_report','let time = Time','out.each_many','''
-        let time=Time{ tick:Tick(crate::g2::g2_display_tick(tick.0,phase.to_bits()).unwrap()),
-            phase:crate::g2::g2_display_phase(tick.0,phase.to_bits()).unwrap() as u8 };''')
+        let stamp=crate::g2::g2_display(tick.0,phase.to_bits()).unwrap();
+        let time=Time{tick:Tick(stamp.tick),phase:stamp.phase as u8};''')
     replace('layers','let inside = |at: u32','    }\n\n    fn report','''
         let mut a=[0;6];
         let flips=flip[0] as u32 | (flip[1] as u32)<<1;
@@ -106,8 +106,12 @@ def patch(src):
         let same=crate::g2::g2_reuse(rewrite,key,style.sort,prior[0],words[0],prior[1],words[1],
             old.map(|b|&b[..]).unwrap_or_default(),&bytes).unwrap();''')
     replace('sync','self.slots\n            .iter()\n            .flat_map','    }\n}', '''
-        self.slots.iter().fold(0,|h,(_,bytes)|crate::g2::g2_cache_hash(h,bytes).unwrap())''')
+        crate::g2::g2_cache_hash(0,self.rows.as_flattened()).unwrap()''')
     from pathlib import Path
+    replace('sync','    pub(crate) slots: Vec<(PayloadId, [u8; PAYLOAD])>,','\n}',"""
+    pub(crate) slots: Vec<(PayloadId, ())>,
+    rows: Vec<[u8; PAYLOAD]>,""")
+    replace('sync','self.slots.capacity() + self.indexed.capacity()', '\n    }','self.rows.capacity() + self.indexed.capacity()')
     replace('sync','impl GlyphCache {','    #[cfg(debug_assertions)]\n    pub(crate) fn allocated',Path(__file__).with_name('cache.rs').read_text()+'impl GlyphCache {')
     replace('late','// Freed holes','\n    }\n    fn sync(&self, pictures',Path(__file__).with_name('wait.rs').read_text())
     replace('late','if !self.shelf.ready() {','    #[cfg(debug_assertions)]\n    fn seed_scan',Path(__file__).with_name('drain.rs').read_text())

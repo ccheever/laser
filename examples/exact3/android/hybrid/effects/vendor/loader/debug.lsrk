@@ -1,0 +1,68 @@
+// Alternating interval boundaries from the toolchain's string Debug implementation.
+fn loader_escape(c: u32) -> bool:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=LOADER_DEBUG_TRANSITIONS.len/4
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if LOADER_DEBUG_TRANSITIONS.read_u32_le(mid*4)<=c:
+			lo=mid+1
+		else:
+			hi=mid
+	return (lo&1)!=0
+
+fn loader_escape_code(c, start: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if c==0: return loader_copy(edit dst:, at: start, s: b"\\0")
+	if c==9: return loader_copy(edit dst:, at: start, s: b"\\t")
+	if c==10: return loader_copy(edit dst:, at: start, s: b"\\n")
+	if c==13: return loader_copy(edit dst:, at: start, s: b"\\r")
+	if c==34: return loader_copy(edit dst:, at: start, s: b"\\\"")
+	if c==92: return loader_copy(edit dst:, at: start, s: b"\\\\")
+	var pos=loader_copy(edit dst:, at: start, s: b"\\u{")
+	let digits=b"0123456789abcdef"
+	var divisor: u32=1
+	while divisor<=c/16: divisor=divisor*16
+	while divisor!=0:
+		if pos>=dst.len: return 4294967295
+		dst[pos]=digits[(c/divisor)%16]
+		pos+=1
+		divisor=divisor/16
+	return loader_copy(edit dst:, at: pos, s: b"}")
+
+@export_abi
+pub fn loader_debug(text: Slice[u8], start: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var pos=loader_copy(edit dst:, at: start, s: b"\"")
+	var i: u32=0
+	while i<text.len:
+		let pair=base_scalar(s: text, at: i)
+		let c=as_u32(pair)
+		if c==4294967295: return 4294967295
+		let end=as_u32(pair>>32)
+		if loader_escape(c):
+			pos=loader_escape_code(c:, start: pos, edit dst:)
+		else:
+			pos=loader_copy(edit dst:, at: pos, s: text.take(end).tail(i))
+		if pos==4294967295: return pos
+		i=end
+	return loader_copy(edit dst:, at: pos, s: b"\"")
+
+@export_abi
+pub fn loader_debug_headers(text: Slice[u8], fields: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if fields.len%4!=0: return 4294967295
+	var pos=loader_copy(edit dst:, at: 0, s: b"[")
+	let count=fields.len/4
+	for i in 0..<count:
+		if i!=0: pos=loader_copy(edit dst:, at: pos, s: b", ")
+		pos=loader_copy(edit dst:, at: pos, s: b"(")
+		for j in 0..<2:
+			if j!=0: pos=loader_copy(edit dst:, at: pos, s: b", ")
+			let p=4*i+2*j
+			if pos>dst.len or fields[p]>fields[p+1] or fields[p+1]>text.len: return 4294967295
+			let n=loader_debug(text: text.take(fields[p+1]).tail(fields[p]), start: pos, edit dst:)
+			if n==4294967295: return n
+			pos=n
+		pos=loader_copy(edit dst:, at: pos, s: b")")
+	return loader_copy(edit dst:, at: pos, s: b"]")

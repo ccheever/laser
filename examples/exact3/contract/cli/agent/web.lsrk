@@ -1,4 +1,8 @@
-from "manifest_value.lsrk" import cli_item, cli_same
+from "shared.lsrk" import CliToolEntry
+from "manifest_tools.lsrk" import CliToolBatch, cli_tools_begin
+from "tool_entry.lsrk" import cli_tool_extract
+from "values.lsrk" import cli_value, cli_finish_value
+from "manifest_value.lsrk" import cli_item, cli_same, cli_field, cli_member
 from "projection.lsrk" import cli_eligible
 
 fn cli_property(src: Slice[u32], data: Slice[u8], obj: u32, key: Slice[u8]) -> u32:
@@ -37,9 +41,7 @@ fn cli_references(src: Slice[u32], data: Slice[u8], shapes, schema, pending: u32
 			count+=1
 	return count
 
-// K returns the ordered source indices of the tools and shapes to
-// publish. The caller projects those exact records from its input and
-// supplies the resulting manifest to the shared K digest entry.
+// IDs are ordered within each source list. Tools precede shapes in ids.
 @export_abi
 pub fn cli_public_web(src: Slice[u32], data: Slice[u8], edit keep: Slice[u8], edit queue: Slice[u32], edit ids: Slice[u32], edit counts: Slice[u32]) -> i64:
 	facets no_gc, fuel
@@ -50,16 +52,20 @@ pub fn cli_public_web(src: Slice[u32], data: Slice[u8], edit keep: Slice[u8], ed
 		keep[i]=0
 	let shapes=cli_item(src:, record_at: 0, index: 5)
 	let tools=cli_item(src:, record_at: 0, index: 6)
+	var entries: Arena[CliToolEntry]=arena_new(0)
+	var batch=cli_tools_begin(entries)
 	var i=tools+6
 	var index: u32=0
 	var n: u32=0
 	var pending: u32=0
 	while i<src[tools+5]:
-		if cli_eligible(mode: 0, src:, data:, tool: i):
+		if not cli_tool_extract(edit tools: entries, edit batch:, rows: src, start: i): return -2
+		let tool=entries.at(index)
+		if cli_eligible(mode: 0, src:, data:, tool:):
 			ids[n]=index
 			n+=1
-			let input=cli_item(src:, record_at: i, index: 9)
-			let output=cli_item(src:, record_at: i, index: 11)
+			let input=tool.input_schema
+			let output=tool.output_schema
 			pending=cli_references(src:, data:, shapes:, schema: input, pending:, edit keep:, edit queue:)
 			pending=cli_references(src:, data:, shapes:, schema: output, pending:, edit keep:, edit queue:)
 		index+=1
@@ -82,3 +88,41 @@ pub fn cli_public_web(src: Slice[u32], data: Slice[u8], edit keep: Slice[u8], ed
 		i=src[i+5]
 	counts[1]=n-counts[0]
 	return as_i64(n)
+
+// Walk once in source order. Rebase child offsets into the new tree.
+fn cli_web_list(src: Slice[u32], data: Slice[u8], list: u32, selected: Slice[u32], edit used: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let start=cli_value(tag: 7, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+	var pos=list+6
+	var ordinal: u32=0
+	for j in 0..<selected.len:
+		while ordinal<selected[j]:
+			pos=src[pos+5]
+			ordinal+=1
+		if not cli_field(src:, data:, at: pos, key: b"", edit used:, edit rows:, edit buf:): return false
+	return cli_finish_value(at: start, used:, edit rows:)
+
+// Build the same seven-field tuple as the plan writer. Leave the digest
+// empty until the domain-separated body has been hashed.
+@export_abi
+pub fn cli_web_manifest(src: Slice[u32], data: Slice[u8], edit keep: Slice[u8], edit queue: Slice[u32], edit ids: Slice[u32], edit used: Slice[u32], edit rows: Slice[u32], edit buf: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if used.len<3: return -2
+	var counts: FixedArray[u32, 2]=fixed_new()
+	let n=cli_public_web(src:, data:, edit keep:, edit queue:, edit ids:, edit counts: counts.as_mut_slice())
+	if n<0: return n
+	used[0]=0
+	used[1]=0
+	used[2]=0
+	let root=cli_value(tag: 7, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+	if not cli_member(src:, data:, obj: 0, index: 0, key: b"", edit used:, edit rows:, edit buf:): return -1
+	if not cli_member(src:, data:, obj: 0, index: 1, key: b"", edit used:, edit rows:, edit buf:): return -1
+	let blank=cli_value(tag: 6, key: b"", s: b"", edit used:, edit rows:, edit buf:)
+	if not cli_member(src:, data:, obj: 0, index: 3, key: b"", edit used:, edit rows:, edit buf:): return -1
+	if not cli_member(src:, data:, obj: 0, index: 4, key: b"", edit used:, edit rows:, edit buf:): return -1
+	let shapes=cli_item(src:, record_at: 0, index: 5)
+	let tools=src[shapes+5]
+	if not cli_web_list(src:, data:, list: shapes, selected: ids.tail(counts[0]).take(counts[1]), edit used:, edit rows:, edit buf:): return -1
+	if not cli_web_list(src:, data:, list: tools, selected: ids.take(counts[0]), edit used:, edit rows:, edit buf:): return -1
+	if not cli_finish_value(at: root, used:, edit rows:): return -1
+	return as_i64(used[0])

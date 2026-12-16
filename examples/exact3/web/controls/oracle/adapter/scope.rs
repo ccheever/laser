@@ -212,13 +212,13 @@ impl ColdS0<'_> {
                 }
                 request @ (5 | 6) => {
                     if request == 5 {
-                        mem.resize(mem.len().checked_mul(2)?, 0)
+                        mem.resize(super::grown(mem.len())?, 0)
                     } else {
-                        heap.resize(heap.len().checked_mul(2)?, 0);
-                        tmp.resize(tmp.len().checked_mul(2)?, 0);
-                        aux.resize(aux.len().checked_mul(2)?, 0);
-                        text.resize(text.len().checked_mul(2)?, 0);
-                        schema.resize(schema.len().checked_mul(2)?, 0);
+                        heap.resize(super::grown(heap.len())?, 0);
+                        tmp.resize(super::grown(tmp.len())?, 0);
+                        aux.resize(super::grown(aux.len())?, 0);
+                        text.resize(super::grown(text.len())?, 0);
+                        schema.resize(super::grown(schema.len())?, 0);
                     }
                     state = before;
                     assert!(ce::ce_rebase(&mut state, &saved, &mut mem).unwrap());

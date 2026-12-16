@@ -8,6 +8,11 @@ def install(src,here):
         b=s.index(end,a)
         s=s[:a]+new+s[b:]
     section('    cancelled: Vec<Ticket>,','    output: String,','    ended: Tickets,\n')
+    section('        self.work.extend(', '        let cancelled =', '''        for w in s.engine()?.take_work() {
+            assert!(self.ended.0.get_mut().issue(0,&dev_info(&w.capability.info())).unwrap());
+            self.work.push(w);
+        }
+''')
     section('        self.ended.extend(', '        let record = self.record.take()', '        assert!(self.ended.0.get_mut().cancellations(0, &cancelled).unwrap());\n')
     for old,new in [
         ('!self.ended.contains(&w.capability.info().ticket)', 'self.ended.0.get_mut().outstanding(0, w.capability.info().ticket).unwrap()'),

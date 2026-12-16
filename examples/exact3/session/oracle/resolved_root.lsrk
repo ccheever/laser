@@ -1,0 +1,6 @@
+// Origin already has a resolved pair. Both complete paths fit in one
+// page, and there is no second canonicalization on a mismatch.
+pub fn ses_origin_resolved_root(root, dir: Slice[u8]) -> bool:
+	facets fuel
+	var scan=SesTransportRoot(left: ses_transport_cursor(),right: ses_transport_cursor(),pending: 0,retried: 1)
+	return ses_under_root(edit scan:,root:,dir:,root_end: true,dir_end: true,available: true)==1

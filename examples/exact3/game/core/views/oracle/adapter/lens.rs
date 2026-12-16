@@ -12,4 +12,10 @@
             5=>("shift.y",shift.y,"a finite shift.y offset"),
             _=>unreachable!(),
         };
+        #[cfg(all(target_arch = "wasm32", not(debug_assertions)))]
+        {
+            let _ = (name, value, repair);
+            panic!("E0001");
+        }
+        #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
         panic!("lens {name}={value}: use {repair}");

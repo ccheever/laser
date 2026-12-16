@@ -1,0 +1,133 @@
+// Recognize entry.name == route in either order, after removing only
+// the precise hold guard emitted for settled route conditions.
+fn cs_in_route_arm_match(edit a: Slice[u64], cond: u32) -> u32:
+  var x=cond
+  if cs_norm_tag(a:, x:)!=13: return 0
+  if cs_in_first(a:, x:)==11:
+    let tail=cs_norm_get(a:, x:, i: 2)
+    let hold=cs_in_second(a:, x: tail)
+    if cs_norm_tag(a:, x: tail)!=12 or cs_in_first(a:, x: tail)!=1 or cs_norm_tag(a:, x: hold)!=7 or not cs_norm_word(a:, x: cs_in_first(a:, x: hold), s: CS_ROUTE_HOLD_SLOT): return 0
+    x=cs_in_second(a:, x:)
+  if cs_norm_tag(a:, x:)!=13 or cs_in_first(a:, x:)!=5: return 0
+  var member=cs_in_second(a:, x:)
+  var name=cs_norm_get(a:, x:, i: 2)
+  if cs_norm_tag(a:, x: member)==1:
+    name=member
+    member=cs_norm_get(a:, x:, i: 2)
+  if cs_norm_tag(a:, x: name)!=1 or cs_norm_tag(a:, x: member)!=8 or not cs_norm_word(a:, x: cs_in_second(a:, x: member), s: b"name"): return 0
+  let base=cs_in_first(a:, x: member)
+  if cs_norm_tag(a:, x: base)!=7: return 0
+  let entry=cs_in_first(a:, x: base)
+  if not cs_norm_word(a:, x: entry, s: CS_ROUTE_ENTRY_VAR):
+    if cs_norm_len(a:, x: entry)<3 or cs_norm_get(a:, x: entry, i: 0)!=64 or cs_norm_get(a:, x: entry, i: 1)!=101 or cs_norm_get(a:, x: entry, i: 2)!=35: return 0
+  return cs_norm_row2(edit a:, k: 197, t: 0, f0: cs_in_first(a:, x: name), f1: entry)
+
+fn cs_in_route_visits(edit a: Slice[u64], file, routes, name, sp: u32) -> u32:
+  let slot=cs_in_first(a:, x: routes)
+  var entries: u32=0
+  if cs_in_tabbed(a:, rows: cs_norm_get(a:, x: routes, i: 2)):
+    let tabs=cs_in_member(edit a:, base: cs_norm_row2(edit a:, k: 58, t: 7, f0: slot, f1: sp), key: b"tabs", sp:)
+    let stack=cs_in_member(edit a:, base: cs_in_id(edit a:, name: b"@rt", sp:), key: b"stack", sp:)
+    let arrow=cs_norm_row3(edit a:, k: 58, t: 21, f0: cs_norm_ls1(edit a:, f0: cs_norm_text(edit a:, s: b"@rt")), f1: stack, f2: sp)
+    let mapped=cs_in_call(edit a:, name: b"map", args: cs_norm_ls2(edit a:, f0: tabs, f1: arrow), sp:)
+    entries=cs_in_call(edit a:, name: b"flat", args: cs_norm_ls1(edit a:, f0: mapped), sp:)
+  else: entries=cs_in_stack(edit a:, slot:, sp:)
+  let key=cs_in_member(edit a:, base: cs_in_id(edit a:, name: b"@re", sp:), key: b"name", sp:)
+  var cond=cs_in_binary(edit a:, op: 5, l: key, r: cs_norm_row2(edit a:, k: 58, t: 1, f0: name, f1: sp), sp:)
+  if cs_has_settled_route_guards(edit a:, file:): cond=cs_in_binary(edit a:, op: 11, l: cs_in_not_hold(edit a:, sp:), r: cond, sp:)
+  let predicate=cs_norm_row3(edit a:, k: 58, t: 21, f0: cs_norm_ls1(edit a:, f0: cs_norm_text(edit a:, s: b"@re")), f1: cond, f2: sp)
+  return cs_in_call(edit a:, name: b"filter", args: cs_norm_ls2(edit a:, f0: entries, f1: predicate), sp:)
+
+fn cs_in_lookup(edit a: Slice[u64], visits, lifted, visit, fallback, sp: u32) -> u32:
+  let indexed=cs_norm_ls2(edit a:, f0: cs_norm_row2(edit a:, k: 58, t: 7, f0: lifted, f1: sp), f1: cs_in_id(edit a:, name: b"@ri", sp:))
+  let at_item=cs_in_call(edit a:, name: b"at", args: indexed, sp:)
+  let yes=cs_norm_row2(edit a:, k: 58, t: 5, f0: cs_norm_ls1(edit a:, f0: cs_in_id(edit a:, name: b"@val", sp:)), f1: sp)
+  let none=cs_norm_row2(edit a:, k: 58, t: 5, f0: cs_norm_ls0(edit a:), f1: sp)
+  let some=cs_norm_row5(edit a:, k: 58, t: 15, f0: at_item, f1: cs_norm_text(edit a:, s: b"@val"), f2: yes, f3: none, f4: sp)
+  let key=cs_in_member(edit a:, base: cs_in_id(edit a:, name: b"@rv", sp:), key: b"id", sp:)
+  let cond=cs_in_binary(edit a:, op: 5, l: key, r: visit, sp:)
+  let body=cs_norm_row4(edit a:, k: 58, t: 14, f0: cond, f1: some, f2: none, f3: sp)
+  let map_fn=cs_norm_row3(edit a:, k: 58, t: 21, f0: cs_norm_ls2(edit a:, f0: cs_norm_text(edit a:, s: b"@rv"), f1: cs_norm_text(edit a:, s: b"@ri")), f1: body, f2: sp)
+  let mapped=cs_in_call(edit a:, name: b"map", args: cs_norm_ls2(edit a:, f0: visits, f1: map_fn), sp:)
+  let flat=cs_in_call(edit a:, name: b"flat", args: cs_norm_ls1(edit a:, f0: mapped), sp:)
+  let first=cs_in_call(edit a:, name: b"first", args: cs_norm_ls1(edit a:, f0: flat), sp:)
+  return cs_norm_row5(edit a:, k: 58, t: 15, f0: first, f1: cs_norm_text(edit a:, s: b"@hit"), f2: cs_in_id(edit a:, name: b"@hit", sp:), f3: fallback, f4: sp)
+
+fn cs_in_zero_fields(edit a: Slice[u64], fields, args, shape, frame, sp, overrides, work: u32) -> unit:
+  for i in 0..<cs_norm_len(a:, x: fields):
+    let f=cs_norm_get(a:, x: fields, i:)
+    var dst=args
+    var slot=i
+    cs_norm_push(edit a:, x: args, value: 0)
+    if shape!=0:
+      let key=cs_in_first(a:, x: f)
+      dst=cs_norm_row3(edit a:, k: 58, t: 11, f0: key, f1: 0, f2: sp)
+      cs_norm_set(edit a:, x: args, i:, v: dst)
+      slot=1
+      if cs_norm_get(a:, x: frame, i: 3)!=0:
+        for j in 0..<cs_norm_len(a:, x: overrides):
+          let item=cs_norm_get(a:, x: overrides, i: j)
+          if cs_norm_tag(a:, x: item)==11 and cs_norm_eq(a:, x: cs_in_first(a:, x: item), y: key):
+            cs_norm_set(edit a:, x: dst, i: slot, v: cs_in_second(a:, x: item))
+            break
+        if cs_in_second(a:, x: dst)!=0: continue
+    cs_norm_push(edit a:, x: work, value: cs_norm_row4(edit a:, k: 0, t: 0, f0: cs_in_second(a:, x: f), f1: dst, f2: slot, f3: 0))
+  return
+
+// Each pending field carries its destination row and cell. A leave
+// marker pops the active shape after all fields have been initialized.
+// Overrides apply only to direct fields of the original shape.
+fn cs_in_zero(edit a: Slice[u64], ty, placeholder, file, sp: u32) -> u32:
+  facets fuel
+  let root=cs_norm_ls1(edit a:, f0: 0)
+  let active=cs_norm_ls0(edit a:)
+  let work=cs_norm_ls1(edit a:, f0: cs_norm_row4(edit a:, k: 0, t: 0, f0: ty, f1: root, f2: 0, f3: 1))
+  var overrides: u32=0
+  if cs_norm_word(a:, x: cs_in_first(a:, x: placeholder), s: b"empty"): overrides=cs_in_second(a:, x: placeholder)
+  while cs_norm_len(a:, x: work)>0 and a[0]!=0:
+    let frame=cs_norm_pop(edit a:, x: work)
+    if frame==0:
+      let _=cs_norm_pop(edit a:, x: active)
+      continue
+    let type_id=cs_in_first(a:, x: frame)
+    let tag=cs_norm_tag(a:, x: type_id)
+    let name=cs_in_first(a:, x: type_id)
+    var value: u32=0
+    if tag==2:
+      if cs_norm_word(a:, x: name, s: b"number"): value=cs_norm_row2(edit a:, k: 58, t: 0, f0: 0, f1: sp)
+      else if cs_norm_word(a:, x: name, s: b"bool"): value=cs_norm_row2(edit a:, k: 58, t: 3, f0: 0, f1: sp)
+      else if cs_norm_word(a:, x: name, s: b"string"): value=cs_in_string(edit a:, value: b"", sp:)
+      else:
+        let shape=cs_norm_find(a:, xs: cs_norm_get(a:, x: file, i: 5), name:, reverse: false)
+        let decl=cs_norm_find(a:, xs: cs_norm_get(a:, x: file, i: 6), name:, reverse: false)
+        let first=cs_in_first(a:, x: cs_in_second(a:, x: decl))
+        if cs_norm_has(a:, xs: active, name:): value=cs_in_id(edit a:, name: b"?", sp:)
+        else if shape==0 and first==0: value=cs_in_string(edit a:, value: b"", sp:)
+        else:
+          cs_norm_push(edit a:, x: active, value: name)
+          cs_norm_push(edit a:, x: work, value: 0)
+          var fields=cs_in_second(a:, x: shape)
+          let args=cs_norm_ls0(edit a:)
+          if shape!=0: value=cs_norm_row3(edit a:, k: 58, t: 10, f0: cs_in_first(a:, x: shape), f1: args, f2: sp)
+          else:
+            fields=cs_in_second(a:, x: first)
+            value=cs_norm_row4(edit a:, k: 58, t: 17, f0: cs_in_first(a:, x: decl), f1: cs_in_first(a:, x: first), f2: args, f3: sp)
+          cs_in_zero_fields(edit a:, fields:, args:, shape:, frame:, sp:, overrides:, work:)
+    else if tag==0:
+      var text=cs_in_first(a:, x: name)
+      if text==0: text=cs_norm_text(edit a:, s: b"")
+      value=cs_norm_row2(edit a:, k: 58, t: 1, f0: text, f1: sp)
+    else if tag==1:
+      let carrier=cs_in_second(a:, x: type_id)
+      var expr: u32=0
+      if carrier==1: expr=cs_norm_row2(edit a:, k: 58, t: 0, f0: 0, f1: sp)
+      else: expr=cs_in_string(edit a:, value: b"", sp:)
+      value=cs_norm_row4(edit a:, k: 58, t: 16, f0: name, f1: carrier, f2: expr, f3: sp)
+    else if tag==3 or tag==4 or tag==5:
+      var expr: u32=0
+      if tag==3: expr=cs_norm_row1(edit a:, k: 58, t: 4, f0: sp)
+      else: expr=cs_norm_row2(edit a:, k: 58, t: 5, f0: cs_norm_ls0(edit a:), f1: sp)
+      value=cs_norm_row3(edit a:, k: 58, t: 23, f0: expr, f1: type_id, f2: sp)
+    else: value=cs_norm_row1(edit a:, k: 58, t: 4, f0: sp)
+    cs_norm_set(edit a:, x: cs_in_second(a:, x: frame), i: cs_norm_get(a:, x: frame, i: 2), v: value)
+  return cs_in_first(a:, x: root)

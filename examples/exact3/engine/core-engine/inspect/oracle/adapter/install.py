@@ -1,3 +1,4 @@
+from .shell import shell
 from .locations import locations
 from .selection import selection, compile_app
 from .publication import publication
@@ -19,6 +20,7 @@ def patch(src):
     return src
 
 def install(rust,tree,abi):
+    shell(rust,tree)
     dep=tree/pkg/'inspect-k'
     os.environ['INSPECT_ABI']=str(abi)
     write(dep/'Cargo.toml','[package]\nname="inspect-k"\nversion="0.1.0"\nedition="2021"\n[lib]\npath="lib.rs"\n')

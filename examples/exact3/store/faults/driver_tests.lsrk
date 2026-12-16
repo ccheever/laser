@@ -208,7 +208,8 @@ fn sf_test_path(edit r: Slice[u8], pos: u32, path: Slice[u8]) -> u32:
 		r[pos+17+i]=path[i]
 	return p
 
-// Malformed paths Rust's resolve refuses, and one with a plus sign it accepts
+// Malformed paths Rust's resolve refuses (a NUL with a valid history after it
+// is not a separator), and one with a plus sign it accepts
 // (oracle/adapter/limits.rs k_paths_and_disk_edges_match_rust).
 pub fn test_sf_resolve_malformed() -> bool:
 	facets no_gc, fuel
@@ -220,15 +221,16 @@ pub fn test_sf_resolve_malformed() -> bool:
 	p=sf_test_path(edit r: r.as_mut_slice(), pos: p, path: b"5")
 	p=sf_test_path(edit r: r.as_mut_slice(), pos: p, path: b":1")
 	p=sf_test_path(edit r: r.as_mut_slice(), pos: p, path: b"0:1\x00")
+	p=sf_test_path(edit r: r.as_mut_slice(), pos: p, path: b"0:1\x000:1")
 	p=sf_test_path(edit r: r.as_mut_slice(), pos: p, path: b"0")
 	p=sf_test_path(edit r: r.as_mut_slice(), pos: p, path: b"-0:1")
 	p=sf_test_path(edit r: r.as_mut_slice(), pos: p, path: b"0:")
 	p=sf_test_path(edit r: r.as_mut_slice(), pos: p, path: b"+0:1")
 	let n=sf_session(input: r.as_slice().take(p), edit output: answer.as_mut_slice())
-	if n==SF_NONE or n<10 or answer[0]!=0 or answer[1]!=0: return false
-	for i in 2..<9:
+	if n==SF_NONE or n<11 or answer[0]!=0 or answer[1]!=0: return false
+	for i in 2..<10:
 		if answer[i]!=1: return false
-	return answer[9]==0
+	return answer[10]==0
 
 // An empty write reaches only the file lookup at any offset; a read past
 // 16 MiB is a short read; a NoSpace fault on a write within one sector keeps

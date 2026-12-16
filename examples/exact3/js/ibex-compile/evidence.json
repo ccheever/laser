@@ -4,20 +4,153 @@
     "$LASER --version",
     "$LASER build jic.lsrk --release --lean --emit-abi abi --static-lib libjic.a --json",
     "rustc --version",
-    "cargo build --offline --locked -p exact-js-ibex-compile --message-format=json (saved Cargo output)",
-    "rustc --edition=2021 $CRATE/oracle/reference.rs --extern exact_js_ibex_compile=$CARGO_TARGET_DIR/debug/libexact_js_ibex_compile.rlib --extern exact_js_api=$CARGO_TARGET_DIR/debug/build/exact-js-api/586a735fcf4780ae/out/libexact_js_api-586a735fcf4780ae.rlib [Cargo dependency paths] -o reference",
+    "cargo build --offline --locked -p exact-js-ibex-compile --message-format=json",
+    "rustc --edition=2021 -O --crate-name exact_js_admit --crate-type=rlib $RUST_TREE/js/admit/src/lib.rs [Cargo dependency paths] -o $WORK/libexact_js_admit.rlib",
+    "rustc --edition=2021 -O --crate-name exact_js_prelude --crate-type=rlib $RUST_TREE/js/prelude/src/lib.rs --extern exact_js_admit=$WORK/libexact_js_admit.rlib --extern exact_js_api=$CARGO_TARGET_DIR/debug/build/exact-js-api/586a735fcf4780ae/out/libexact_js_api-586a735fcf4780ae.rlib [Cargo dependency paths] -o $WORK/libexact_js_prelude.rlib",
+    "rustc --edition=2021 -O --crate-name exact_js_ibex_compile --crate-type=rlib $RUST_TREE/js/ibex-compile/src/lib.rs --extern exact_js_prelude=$WORK/libexact_js_prelude.rlib --extern exact_js_api=$CARGO_TARGET_DIR/debug/build/exact-js-api/586a735fcf4780ae/out/libexact_js_api-586a735fcf4780ae.rlib --extern ibex_compile=$CARGO_TARGET_DIR/debug/build/ibex-compile/3bf555df8066767b/out/libibex_compile-3bf555df8066767b.rlib [Cargo dependency paths] -o $WORK/libexact_js_ibex_compile.rlib",
+    "rustc --edition=2021 -O $CRATE/oracle/measure.rs --extern exact_js_ibex_compile=$WORK/libexact_js_ibex_compile.rlib --extern exact_js_api=$CARGO_TARGET_DIR/debug/build/exact-js-api/586a735fcf4780ae/out/libexact_js_api-586a735fcf4780ae.rlib -L native=. -l static=jic [Cargo dependency paths] -o measure",
+    "rustc --edition=2021 -O $CRATE/oracle/reference.rs --extern exact_js_ibex_compile=$WORK/libexact_js_ibex_compile.rlib --extern exact_js_api=$CARGO_TARGET_DIR/debug/build/exact-js-api/586a735fcf4780ae/out/libexact_js_api-586a735fcf4780ae.rlib [Cargo dependency paths] -o reference",
     "./reference",
-    "$LASER test replay.lsrk --json"
+    "$LASER test replay.lsrk --json",
+    "$LASER build suite.lsrk --target=wasm32 --release --lean --wasm-ld-arg=-zstack-size=1048576 -o suite.wasm --json",
+    "node $CRATE/oracle/wasm.js",
+    "oracle/seeds.py mutations via laser build --lean --dev and cc -ffp-contract=off",
+    "kmutate FILE.lsrk --root . --run 'python3 -B oracle/mutate.py' --out TSV (archived samples)",
+    "oracle/survivors.py recheck via laser build --lean --dev and cc -ffp-contract=off",
+    "./measure generated",
+    "python3 -B $CRATE/oracle/integrate.py",
+    "oracle/controls.py compare ./probe, each Rust substitution and each SKIP_JIC call",
+    "rustc --edition=2021 -O $WORK/probe.rs --extern exact_js_ibex_compile=$WORK/libexact_js_ibex_compile.rlib --extern exact_js_api=$CARGO_TARGET_DIR/debug/build/exact-js-api/586a735fcf4780ae/out/libexact_js_api-586a735fcf4780ae.rlib -L native=. -A unreachable_code [Cargo dependency paths] -o probe",
+    "rustc --edition=2021 -O $WORK/probe.rs --extern exact_js_ibex_compile=$WORK/libexact_js_ibex_compile.rlib --extern exact_js_api=$CARGO_TARGET_DIR/debug/build/exact-js-api/586a735fcf4780ae/out/libexact_js_api-586a735fcf4780ae.rlib -L native=. -A unreachable_code [Cargo dependency paths] -o probe",
+    "rustc --edition=2021 -O $WORK/probe.rs --extern exact_js_ibex_compile=$WORK/libexact_js_ibex_compile.rlib --extern exact_js_api=$CARGO_TARGET_DIR/debug/build/exact-js-api/586a735fcf4780ae/out/libexact_js_api-586a735fcf4780ae.rlib -L native=. -A unreachable_code [Cargo dependency paths] -o probe",
+    "rustc --edition=2021 -O $WORK/probe.rs --extern exact_js_ibex_compile=$WORK/libexact_js_ibex_compile.rlib --extern exact_js_api=$CARGO_TARGET_DIR/debug/build/exact-js-api/586a735fcf4780ae/out/libexact_js_api-586a735fcf4780ae.rlib -L native=. -A unreachable_code [Cargo dependency paths] -o probe",
+    "rustc --edition=2021 -O $WORK/probe.rs --extern exact_js_ibex_compile=$WORK/libexact_js_ibex_compile.rlib --extern exact_js_api=$CARGO_TARGET_DIR/debug/build/exact-js-api/586a735fcf4780ae/out/libexact_js_api-586a735fcf4780ae.rlib -L native=. -A unreachable_code [Cargo dependency paths] -o probe"
   ],
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "base_snapshot": "007",
   "rung1": {
-    "approved": 708,
-    "residual": 341
+    "approved": 1124,
+    "residual": 756
   },
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "source_sha256": "cf9cb39f4cb477190dd9ae18ffacb75392af20547d85b129422572505e6237e8",
-  "three_arm_tests": 10
+  "vectors": 138,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "three_arm_tests": 239,
+  "wasm_lean_approved": 1737,
+  "wasm_tests": 239,
+  "refused_seeds": [
+    "prelude",
+    "clause",
+    "local",
+    "range",
+    "suffix",
+    "namespace",
+    "budget",
+    "resolver",
+    "debug",
+    "short_entry",
+    "overrun_entry",
+    "diagnostic",
+    "format",
+    "integer",
+    "atom",
+    "packed",
+    "factor",
+    "sum",
+    "capture",
+    "shape",
+    "metadata"
+  ],
+  "sweeps": {
+    "function": {
+      "sampled": 40,
+      "initially_refused": 39,
+      "rechecked": 0,
+      "equivalent": 1
+    },
+    "ibc-last": {
+      "sampled": 40,
+      "initially_refused": 38,
+      "rechecked": 1,
+      "equivalent": 1
+    },
+    "ibc-new": {
+      "sampled": 40,
+      "initially_refused": 37,
+      "rechecked": 3,
+      "equivalent": 0
+    },
+    "ibc": {
+      "sampled": 40,
+      "initially_refused": 37,
+      "rechecked": 3,
+      "equivalent": 0
+    },
+    "lib-wide": {
+      "sampled": 40,
+      "initially_refused": 37,
+      "rechecked": 2,
+      "equivalent": 1
+    },
+    "prelude-wide": {
+      "sampled": 40,
+      "initially_refused": 39,
+      "rechecked": 0,
+      "equivalent": 1
+    },
+    "template-last": {
+      "sampled": 40,
+      "initially_refused": 35,
+      "rechecked": 5,
+      "equivalent": 0
+    }
+  },
+  "generated": {
+    "per_public_method": 1000000,
+    "admitted": 116955,
+    "byte_comparisons": 2000
+  },
+  "rung3": {
+    "exact-js-ibex-compile": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-js-ibex-compile -- --test-threads=1",
+      "exit": 0,
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
+    "exact-android-session": {
+      "command": "cargo test --offline --locked --no-fail-fast -p exact-android-session --features ibex-carrier -- --test-threads=1",
+      "exit": 0,
+      "passed": 34,
+      "failed": 0,
+      "ignored": 1
+    }
+  },
+  "refused_bypasses": {
+    "adapter_entries": 4,
+    "refused": 4,
+    "rust_substitutions": [
+      "admit",
+      "compile_module",
+      "compile_bundle",
+      "compile_module_graph"
+    ],
+    "skipped_calls": [
+      "jic_admit",
+      "jic_compile_bundle",
+      "jic_compile_module",
+      "jic_compile_module_graph",
+      "jic_finish",
+      "jic_lower",
+      "jic_missing_entry",
+      "jic_resolve"
+    ]
+  }
 }

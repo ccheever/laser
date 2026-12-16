@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+scope_reads.lsrk	10	1	>=	>	SURVIVED	28	requires scopes.len>=7
+scope_reads.lsrk	17	1	>=	>	refused	24	if tag>=8 and tag<=10:
+scope_reads.lsrk	17	1	<=	<	refused	16	if tag>=8 and tag<=10:
+scope_reads.lsrk	18	1	!=	==	refused	28	if index!=distance: continue
+scope_reads.lsrk	18	1	index!=distance	true	refused	31	if index!=distance: continue
+scope_reads.lsrk	21	1	not ct_scope_edit(edit scopes:,edit bindings:,generation:,scope:,position:,name: i,kind: tag-1,index:,ty: visible[3*i+2])	true	refused	9	if not ct_scope_edit(edit scopes:,edit bindings:,generation:,scope:,position:,name: i,kind: tag-1,index:,ty: visible[3*i+2]): return false
+scope_reads.lsrk	21	1	not ct_scope_edit(edit scopes:,edit bindings:,generation:,scope:,position:,name: i,kind: tag-1,index:,ty: visible[3*i+2])	false	refused	15	if not ct_scope_edit(edit scopes:,edit bindings:,generation:,scope:,position:,name: i,kind: tag-1,index:,ty: visible[3*i+2]): return false
+scope_reads.lsrk	23	1	true	false	refused	23	return true
+scope_reads.lsrk	27	1	>=	>	SURVIVED	7	requires scopes.len>=7
+scope_reads.lsrk	29	1	<	<=	refused	7	for j in 0..<visible.len/3:
+scope_reads.lsrk	31	1	and	or	refused	19	if tag>=8 and tag<=10 and visible[3*j+1]>depth: return CL_NONE
+scope_reads.lsrk	31	1	and	or	refused	10	if tag>=8 and tag<=10 and visible[3*j+1]>depth: return CL_NONE
+scope_reads.lsrk	31	1	tag>=8 and tag<=10 and visible[3*j+1]>depth	false	refused	21	if tag>=8 and tag<=10 and visible[3*j+1]>depth: return CL_NONE
+scope_reads.lsrk	31	1	>=	>	refused	25	if tag>=8 and tag<=10 and visible[3*j+1]>depth: return CL_NONE
+scope_reads.lsrk	33	1	<	<=	refused	2	for level in 0..<(depth+1):
+scope_reads.lsrk	36	1	not cl_sharing_level(generation:,scope:,distance: depth-level,visible:,edit scopes:,edit bindings:)	true	refused	10	if not cl_sharing_level(generation:,scope:,distance: depth-level,visible:,edit scopes:,edit bindings:): return CL_NONE
+scope_reads.lsrk	36	1	not cl_sharing_level(generation:,scope:,distance: depth-level,visible:,edit scopes:,edit bindings:)	false	refused	19	if not cl_sharing_level(generation:,scope:,distance: depth-level,visible:,edit scopes:,edit bindings:): return CL_NONE
+scope_reads.lsrk	45	1	!=	==	refused	25	if generation==0 or generation==CL_NONE or visible.len%3!=0 or events.len%3!=0: return CL_NONE
+scope_reads.lsrk	45	1	generation==0 or generation==CL_NONE or visible.len%3!=0 or events.len%3!=0	false	refused	24	if generation==0 or generation==CL_NONE or visible.len%3!=0 or events.len%3!=0: return CL_NONE
+scope_reads.lsrk	45	1	or	and	refused	7	if generation==0 or generation==CL_NONE or visible.len%3!=0 or events.len%3!=0: return CL_NONE
+scope_reads.lsrk	46	1	>	>=	refused	12	if scopes.len<11 or depth>(scopes.len-11)/4: return CL_NONE
+scope_reads.lsrk	46	1	scopes.len<11 or depth>(scopes.len-11)/4	false	refused	16	if scopes.len<11 or depth>(scopes.len-11)/4: return CL_NONE
+scope_reads.lsrk	48	1	current==CL_NONE	false	refused	12	if current==CL_NONE: return CL_NONE
+scope_reads.lsrk	56	1	<	<=	refused	0	for i in 0..<events.len/3:
+scope_reads.lsrk	59	1	==	!=	refused	9	if op==2:
+scope_reads.lsrk	60	1	==	!=	refused	7	if frame==CL_NONE: return CL_NONE
+scope_reads.lsrk	61	1	not cl_walk_step(edit walk:,edit stack:,edit scopes:,edit bindings:,op: 2,pairs: events.take(0))	false	refused	18	if not cl_walk_step(edit walk:,edit stack:,edit scopes:,edit bindings:,op: 2,pairs: events.take(0)): return CL_NONE
+scope_reads.lsrk	64	1	name>=visible.len/3	false	refused	21	if name>=visible.len/3: return CL_NONE
+scope_reads.lsrk	64	1	name>=visible.len/3	true	refused	19	if name>=visible.len/3: return CL_NONE
+scope_reads.lsrk	65	1	op==1	false	refused	18	if op==1:
+scope_reads.lsrk	67	1	not	(removed)	refused	10	if not cl_walk_step(edit walk:,edit stack:,edit scopes:,edit bindings:,op: 68,pairs:): return CL_NONE
+scope_reads.lsrk	69	1	frame!=CL_NONE	true	refused	17	if frame!=CL_NONE: base=frames.at(frame).locals
+scope_reads.lsrk	73	1	op!=0	false	refused	14	if op!=0: return CL_NONE
+scope_reads.lsrk	73	1	!=	==	refused	15	if op!=0: return CL_NONE
+scope_reads.lsrk	74	1	cl_locals_find(frames:,names:,generation: as_u64(generation),frame:,name:)!=CL_NONE	false	refused	28	if cl_locals_find(frames:,names:,generation: as_u64(generation),frame:,name:)!=CL_NONE: continue
+scope_reads.lsrk	78	1	owner and dst[p+1]!=name	false	refused	8	if owner and dst[p+1]!=name: return CL_NONE
+scope_reads.lsrk	84	1	==	!=	refused	13	if hit.status==2:
+scope_reads.lsrk	84	1	hit.status==2	false	refused	14	if hit.status==2:
+scope_reads.lsrk	88	1	frame!=CL_NONE	true	refused	19	if frame!=CL_NONE: return CL_NONE
+scope_reads.lsrk	88	1	frame!=CL_NONE	false	refused	21	if frame!=CL_NONE: return CL_NONE

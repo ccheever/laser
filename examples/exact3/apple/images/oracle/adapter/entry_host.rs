@@ -143,7 +143,7 @@ pub(super) unsafe fn field(
                 Ok(t) => text = Some(t),
                 Err(e) => error = Some(e),
             },
-            2 => flag = admission::same(s.shown, shown),
+            2 => flag = admission::same(s.pending.shown(), shown),
             3 => flag = s.accepts_shown_target(target),
             4 => match s.base.engine() {
                 Ok(e) => verdict = e.post(Event::Submit { target }),

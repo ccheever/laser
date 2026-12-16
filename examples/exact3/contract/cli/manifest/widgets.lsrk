@@ -1,0 +1,355 @@
+from "entry.lsrk" import plan_entry_identifier
+
+// On a refusal restart at byte zero. No previous row is published.
+fn cli_mf_path(t: Arena[CliMfNode], b: Slice[u8], id: u32, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var path: FixedArray[u32,128]=fixed_new()
+	var depth: u32=0
+	var i=id
+	while i>1:
+		path[depth]=i
+		depth+=1
+		i=t.at(i).parent
+	var n: u32=0
+	n=cli_mf_put(s: b"!", p: n, edit d:)
+	while depth!=0:
+		depth-=1
+		let at=path[depth]
+		if t.at(t.at(at).parent).tag==1:
+			n=cli_mf_put(s: b"[", p: n, edit d:)
+			n=cli_mf_num(x: as_u64(t.at(at).index), p: n, edit d:)
+			n=cli_mf_put(s: b"]", p: n, edit d:)
+		else:
+			if n!=1:
+				n=cli_mf_put(s: b".", p: n, edit d:)
+			n=cli_mf_put(s: b.tail(t.at(at).k).take(t.at(at).v-t.at(at).k), p: n, edit d:)
+	return n
+
+fn cli_mf_error(t: Arena[CliMfNode], b: Slice[u8], id: u32, field, why: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n=cli_mf_path(t:, b:, id:, edit d:)
+	if field.len!=0:
+		n=cli_mf_put(s: b".", p: n, edit d:)
+		n=cli_mf_put(s: field, p: n, edit d:)
+	n=cli_mf_put(s: why, p: n, edit d:)
+	return n
+
+fn cli_mf_unknown(t: Arena[CliMfNode], b: Slice[u8], id: u32, keys: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var i=t.at(id).first
+	while i!=0:
+		if not cli_mf_one(s: b.tail(t.at(i).k).take(t.at(i).v-t.at(i).k), names: keys): return i
+		i=t.at(i).next
+	return 0
+
+fn cli_mf_label(s: Slice[u8], swift: bool) -> bool:
+	facets no_gc, fuel
+	var at: u32=0
+	var visible=false
+	while at<s.len:
+		let step=base_scalar(s:, at:)
+		let c=as_u32(step)
+		if base_control(c) or (swift and (c==8232 or c==8233)): return false
+		if not base_whitespace(c): visible=true
+		at=as_u32(step>>32)
+	return visible
+
+// Slot zero means success. Names are required, labels optional.
+fn cli_mf_field(t: Arena[CliMfNode], b: Slice[u8], id: u32, key: Slice[u8], label: bool, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let i=cli_mf_get(t:, b:, obj: id, key:)
+	if label:
+		if i==0 or cli_mf_label(s: b.tail(t.at(i).v).take(t.at(i).size), swift: true): return 0
+		return cli_mf_error(t:, b:, id:, field: key, why: b" must be a non-empty string without control characters", edit d:)
+	if plan_entry_identifier(b.tail(t.at(i).v).take(t.at(i).size)): return 0
+	return cli_mf_error(t:, b:, id:, field: key, why: b" must be an identifier", edit d:)
+
+fn cli_mf_seen(t: Arena[CliMfNode], b: Slice[u8], list, stop: u32, key, value: Slice[u8], fold: bool) -> bool:
+	facets no_gc, fuel
+	var i=t.at(list).first
+	while i!=0 and i!=stop:
+		var j=i
+		if key.len!=0: j=cli_mf_get(t:, b:, obj: i, key:)
+		if fold:
+			if cli_mf_fold(a: b.tail(t.at(j).v).take(t.at(j).size), z: value): return true
+		else:
+			if cli_mf_eq(a: b.tail(t.at(j).v).take(t.at(j).size), z: value): return true
+		i=t.at(i).next
+	return false
+
+fn cli_mf_repeats(t: Arena[CliMfNode], b: Slice[u8], id: u32, field, value, why: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n=cli_mf_path(t:, b:, id:, edit d:)
+	n=cli_mf_put(s: b".", p: n, edit d:)
+	n=cli_mf_put(s: field, p: n, edit d:)
+	n=cli_mf_put(s: b" repeats ", p: n, edit d:)
+	n=cli_mf_put(s: value, p: n, edit d:)
+	n=cli_mf_put(s: why, p: n, edit d:)
+	return n
+
+fn cli_mf_kind(t: Arena[CliMfNode], b: Slice[u8], id: u32, activity: bool, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let bad=cli_mf_field(t:, b:, id:, key: b"kind", label: false, edit d:)
+	if bad!=0: return bad
+	let kind=cli_mf_get(t:, b:, obj: id, key: b"kind")
+	let value=b.tail(t.at(kind).v).take(t.at(kind).size)
+	let widgets=cli_mf_get(t:, b:, obj: 1, key: b"widgets")
+	var duplicate=cli_mf_seen(t:, b:, list: widgets, stop: id, key: b"kind", value:, fold: true)
+	if activity:
+		if duplicate or cli_mf_seen(t:, b:, list: t.at(id).parent, stop: id, key: b"kind", value:, fold: true):
+			return cli_mf_repeats(t:, b:, id:, field: b"kind", value:, why: b"; give each widget and activity a unique kind", edit d:)
+	else:
+		if duplicate: return cli_mf_repeats(t:, b:, id:, field: b"kind", value:, why: b"; give each widget a unique kind", edit d:)
+	return 0
+
+fn cli_mf_accessory(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return cli_mf_one(s:, names: b"accessoryCircular accessoryRectangular accessoryInline accessoryCorner")
+
+fn cli_mf_families(t: Arena[CliMfNode], b: Slice[u8], id: u32, key: Slice[u8], watch: bool, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let list=cli_mf_get(t:, b:, obj: id, key:)
+	if watch and list==0: return 0
+	if t.at(list).tag!=1 or t.at(list).count==0:
+		return cli_mf_error(t:, b:, id:, field: key, why: b" must be a nonempty array", edit d:)
+	var i=t.at(list).first
+	while i!=0:
+		let value=b.tail(t.at(i).v).take(t.at(i).size)
+		if not cli_mf_accessory(value):
+			if watch: return cli_mf_error(t:, b:, id:, field: key, why: b": use an accessory family name", edit d:)
+			if not cli_mf_one(s: value, names: b"systemSmall systemMedium systemLarge systemExtraLarge"):
+				return cli_mf_error(t:, b:, id:, field: key, why: b": use a WidgetKit family name", edit d:)
+		if cli_mf_seen(t:, b:, list:, stop: i, key: b"", value:, fold: false):
+			return cli_mf_repeats(t:, b:, id:, field: key, value:, why: b"; remove the duplicate", edit d:)
+		i=t.at(i).next
+	return 0
+
+fn cli_mf_camel(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len==0 or s[0]<97 or s[0]>122: return false
+	for i in 1..<s.len:
+		let c=s[i]
+		if c>=48 and c<=57: continue
+		if c>=65 and c<=90: continue
+		if c<97 or c>122: return false
+	return true
+
+fn cli_mf_shape(t: Arena[CliMfNode], b: Slice[u8], id: u32, keys: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if t.at(id).tag!=3: return cli_mf_error(t:, b:, id:, field: b"", why: b" must be an object", edit d:)
+	let extra=cli_mf_unknown(t:, b:, id:, keys:)
+	if extra!=0: return cli_mf_error(t:, b:, id: extra, field: b"", why: b" is unknown; remove it", edit d:)
+	return 0
+
+fn cli_mf_title(t: Arena[CliMfNode], b: Slice[u8], id: u32, why: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if cli_mf_get(t:, b:, obj: id, key: b"title")==0: return cli_mf_error(t:, b:, id:, field: b"title", why:, edit d:)
+	return cli_mf_field(t:, b:, id:, key: b"title", label: true, edit d:)
+
+fn cli_mf_parameter(t: Arena[CliMfNode], b: Slice[u8], id: u32, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let shape=cli_mf_shape(t:, b:, id:, keys: b"name title type values default", edit d:)
+	if shape!=0: return shape
+	let kind=cli_mf_get(t:, b:, obj: id, key: b"type")
+	if not cli_mf_eq(a: b.tail(t.at(kind).v).take(t.at(kind).size), z: b"enum"):
+		return cli_mf_error(t:, b:, id:, field: b"type", why: b" must be `enum`: a fixed list of values", edit d:)
+	let name=cli_mf_get(t:, b:, obj: id, key: b"name")
+	if not cli_mf_camel(b.tail(t.at(name).v).take(t.at(name).size)):
+		return cli_mf_error(t:, b:, id:, field: b"name", why: b" must be a lowerCamelCase identifier, a field of the configuration shape", edit d:)
+	if cli_mf_seen(t:, b:, list: t.at(id).parent, stop: id, key: b"name", value: b.tail(t.at(name).v).take(t.at(name).size), fold: false):
+		return cli_mf_repeats(t:, b:, id:, field: b"name", value: b.tail(t.at(name).v).take(t.at(name).size), why: b"; give each parameter a unique name", edit d:)
+	let title=cli_mf_title(t:, b:, id:, why: b" is required: the row's label in the sheet", edit d:)
+	if title!=0: return title
+	let values=cli_mf_get(t:, b:, obj: id, key: b"values")
+	if t.at(values).tag!=1 or t.at(values).count==0:
+		return cli_mf_error(t:, b:, id:, field: b"values", why: b" must be a nonempty array of {\"value\", \"title\"}", edit d:)
+	var i=t.at(values).first
+	while i!=0:
+		if t.at(i).tag!=3 or cli_mf_unknown(t:, b:, id: i, keys: b"value title")!=0:
+			return cli_mf_error(t:, b:, id: i, field: b"", why: b" must be {\"value\", \"title\"}", edit d:)
+		let value=cli_mf_get(t:, b:, obj: i, key: b"value")
+		if not cli_mf_label(s: b.tail(t.at(value).v).take(t.at(value).size), swift: true):
+			return cli_mf_error(t:, b:, id: i, field: b"value", why: b" must be a non-empty string without control characters", edit d:)
+		if cli_mf_seen(t:, b:, list: values, stop: i, key: b"value", value: b.tail(t.at(value).v).take(t.at(value).size), fold: false):
+			return cli_mf_repeats(t:, b:, id: i, field: b"value", value: b.tail(t.at(value).v).take(t.at(value).size), why: b"; remove the duplicate", edit d:)
+		let choice=cli_mf_title(t:, b:, id: i, why: b" is required: the choice's label in the sheet", edit d:)
+		if choice!=0: return choice
+		i=t.at(i).next
+	let selected=cli_mf_get(t:, b:, obj: id, key: b"default")
+	if selected!=0 and not cli_mf_seen(t:, b:, list: values, stop: 0, key: b"value", value: b.tail(t.at(selected).v).take(t.at(selected).size), fold: false):
+		return cli_mf_error(t:, b:, id:, field: b"default", why: b" must be one of its values", edit d:)
+	return 0
+
+fn cli_mf_configuration(t: Arena[CliMfNode], b: Slice[u8], id: u32, watch: bool, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if id==0: return 0
+	if t.at(id).tag!=3: return cli_mf_error(t:, b:, id:, field: b"", why: b" must be an object with `title` and `parameters`", edit d:)
+	let shape=cli_mf_shape(t:, b:, id:, keys: b"title description parameters", edit d:)
+	if shape!=0: return shape
+	let title=cli_mf_title(t:, b:, id:, why: b" is required: the intent's title", edit d:)
+	if title!=0: return title
+	let desc=cli_mf_field(t:, b:, id:, key: b"description", label: true, edit d:)
+	if desc!=0: return desc
+	let params=cli_mf_get(t:, b:, obj: id, key: b"parameters")
+	if t.at(params).tag!=1 or t.at(params).count==0:
+		return cli_mf_error(t:, b:, id:, field: b"parameters", why: b" must be a nonempty array", edit d:)
+	var product: u64=1
+	var i=t.at(params).first
+	while i!=0:
+		let error=cli_mf_parameter(t:, b:, id: i, edit d:)
+		if error!=0: return error
+		let values=cli_mf_get(t:, b:, obj: i, key: b"values")
+		if product<=64: product=product*as_u64(t.at(values).count)
+		i=t.at(i).next
+	if watch and product>64:
+		return cli_mf_error(t:, b:, id:, field: b"", why: b" allows at most 64 watch recommendations (the product of parameter value counts); reduce the values or parameters", edit d:)
+	return 0
+
+// Configuration::json uses the sorted keys of serde_json::Value.
+fn cli_configuration_json(t: Arena[CliMfNode], b: Slice[u8], id, p: u32, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n=p
+	if id==0:
+		n=cli_mf_put(s: b"null", p: n, edit d:)
+		return n
+	let desc=cli_mf_get(t:, b:, obj: id, key: b"description")
+	let params=cli_mf_get(t:, b:, obj: id, key: b"parameters")
+	let title=cli_mf_get(t:, b:, obj: id, key: b"title")
+	n=cli_mf_put(s: b"{\"description\":", p: n, edit d:)
+	n=cli_mf_value(t:, b:, id: desc, p: n, edit d:)
+	n=cli_mf_put(s: b",\"parameters\":[", p: n, edit d:)
+	var i=t.at(params).first
+	while i!=0:
+		let values=cli_mf_get(t:, b:, obj: i, key: b"values")
+		let name=cli_mf_get(t:, b:, obj: i, key: b"name")
+		let label=cli_mf_get(t:, b:, obj: i, key: b"title")
+		var selected=cli_mf_get(t:, b:, obj: i, key: b"default")
+		if selected==0:
+			let first=t.at(values).first
+			selected=cli_mf_get(t:, b:, obj: first, key: b"value")
+		if i!=t.at(params).first:
+			n=cli_mf_put(s: b",", p: n, edit d:)
+		n=cli_mf_put(s: b"{\"default\":", p: n, edit d:)
+		n=cli_mf_value(t:, b:, id: selected, p: n, edit d:)
+		n=cli_mf_put(s: b",\"name\":", p: n, edit d:)
+		n=cli_mf_value(t:, b:, id: name, p: n, edit d:)
+		n=cli_mf_put(s: b",\"title\":", p: n, edit d:)
+		n=cli_mf_value(t:, b:, id: label, p: n, edit d:)
+		n=cli_mf_put(s: b",\"type\":\"enum\",\"values\":", p: n, edit d:)
+		n=cli_mf_value(t:, b:, id: values, p: n, edit d:)
+		n=cli_mf_put(s: b"}", p: n, edit d:)
+		i=t.at(i).next
+	n=cli_mf_put(s: b"],\"title\":", p: n, edit d:)
+	n=cli_mf_value(t:, b:, id: title, p: n, edit d:)
+	n=cli_mf_put(s: b"}", p: n, edit d:)
+	return n
+
+fn cli_mf_has_watch(t: Arena[CliMfNode], b: Slice[u8], id: u32) -> bool:
+	facets no_gc, fuel
+	if cli_mf_get(t:, b:, obj: id, key: b"watchFamilies")!=0: return true
+	let families=cli_mf_get(t:, b:, obj: id, key: b"families")
+	var i=t.at(families).first
+	while i!=0:
+		if cli_mf_accessory(b.tail(t.at(i).v).take(t.at(i).size)): return true
+		i=t.at(i).next
+	return false
+
+fn cli_mf_widget(t: Arena[CliMfNode], b: Slice[u8], id: u32, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let shape=cli_mf_shape(t:, b:, id:, keys: b"kind title description families watchFamilies component props refresh requiresSecrets preview configuration", edit d:)
+	if shape!=0: return shape
+	let kind=cli_mf_kind(t:, b:, id:, activity: false, edit d:)
+	if kind!=0: return kind
+	let families=cli_mf_families(t:, b:, id:, key: b"families", watch: false, edit d:)
+	if families!=0: return families
+	let watch=cli_mf_families(t:, b:, id:, key: b"watchFamilies", watch: true, edit d:)
+	if watch!=0: return watch
+	let preview=cli_mf_get(t:, b:, obj: id, key: b"preview")
+	if t.at(preview).tag!=3: return cli_mf_error(t:, b:, id:, field: b"preview", why: b" must be an object of props", edit d:)
+	let config=cli_mf_configuration(t:, b:, id: cli_mf_get(t:, b:, obj: id, key: b"configuration"), watch: cli_mf_has_watch(t:, b:, id:), edit d:)
+	if config!=0: return config
+	let check_title=cli_mf_field(t:, b:, id:, key: b"title", label: true, edit d:)
+	if check_title!=0: return check_title
+	let check_description=cli_mf_field(t:, b:, id:, key: b"description", label: true, edit d:)
+	if check_description!=0: return check_description
+	let check_component=cli_mf_field(t:, b:, id:, key: b"component", label: false, edit d:)
+	if check_component!=0: return check_component
+	let check_props=cli_mf_field(t:, b:, id:, key: b"props", label: false, edit d:)
+	if check_props!=0: return check_props
+	let check_refresh=cli_mf_field(t:, b:, id:, key: b"refresh", label: false, edit d:)
+	if check_refresh!=0: return check_refresh
+	let flag=t.at(cli_mf_get(t:, b:, obj: id, key: b"requiresSecrets")).tag
+	if flag!=0 and flag!=8 and flag!=12:
+		return cli_mf_error(t:, b:, id:, field: b"requiresSecrets", why: b" must be a boolean", edit d:)
+	return 0
+
+fn cli_mf_flag(t: Arena[CliMfNode], b: Slice[u8], id, p: u32, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if t.at(id).tag==8: return cli_mf_put(s: b"true", p:, edit d:)
+	return cli_mf_put(s: b"false", p:, edit d:)
+
+// The transport follows the shared CliWidget field order. Suppress
+// writes when validating a prerequisite for another entry.
+fn cli_manifest_widgets(t: Arena[CliMfNode], b: Slice[u8], emit: bool, edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let list=cli_mf_get(t:, b:, obj: 1, key: b"widgets")
+	if list!=0 and t.at(list).tag!=1: return cli_mf_error(t:, b:, id: list, field: b"", why: b" must be an array", edit d:)
+	var n: u32=0
+	if emit:
+		n=cli_mf_put(s: b"[", p: n, edit d:)
+	var id=t.at(list).first
+	while id!=0:
+		let problem=cli_mf_widget(t:, b:, id:, edit d:)
+		if problem!=0: return problem
+		if emit:
+			if id!=t.at(list).first:
+				n=cli_mf_put(s: b",", p: n, edit d:)
+			let kind=cli_mf_get(t:, b:, obj: id, key: b"kind")
+			let title=cli_mf_get(t:, b:, obj: id, key: b"title")
+			let desc=cli_mf_get(t:, b:, obj: id, key: b"description")
+			let families=cli_mf_get(t:, b:, obj: id, key: b"families")
+			let watch=cli_mf_get(t:, b:, obj: id, key: b"watchFamilies")
+			n=cli_mf_put(s: b"[", p: n, edit d:)
+			n=cli_mf_value(t:, b:, id: kind, p: n, edit d:)
+			n=cli_mf_put(s: b",", p: n, edit d:)
+			n=cli_mf_value(t:, b:, id: title, p: n, edit d:)
+			n=cli_mf_put(s: b",", p: n, edit d:)
+			n=cli_mf_value(t:, b:, id: desc, p: n, edit d:)
+			n=cli_mf_put(s: b",", p: n, edit d:)
+			n=cli_mf_value(t:, b:, id: families, p: n, edit d:)
+			n=cli_mf_put(s: b",", p: n, edit d:)
+			if watch!=0:
+				n=cli_mf_value(t:, b:, id: watch, p: n, edit d:)
+			else:
+				n=cli_mf_put(s: b"[", p: n, edit d:)
+				var wrote=false
+				var i=t.at(families).first
+				while i!=0:
+					if cli_mf_accessory(b.tail(t.at(i).v).take(t.at(i).size)):
+						if wrote:
+							n=cli_mf_put(s: b",", p: n, edit d:)
+						n=cli_mf_value(t:, b:, id: i, p: n, edit d:)
+						wrote=true
+					i=t.at(i).next
+				n=cli_mf_put(s: b"]", p: n, edit d:)
+			let component=cli_mf_get(t:, b:, obj: id, key: b"component")
+			let props=cli_mf_get(t:, b:, obj: id, key: b"props")
+			let refresh=cli_mf_get(t:, b:, obj: id, key: b"refresh")
+			let preview=cli_mf_get(t:, b:, obj: id, key: b"preview")
+			n=cli_mf_put(s: b",", p: n, edit d:)
+			n=cli_mf_value(t:, b:, id: component, p: n, edit d:)
+			n=cli_mf_put(s: b",", p: n, edit d:)
+			n=cli_mf_value(t:, b:, id: props, p: n, edit d:)
+			n=cli_mf_put(s: b",", p: n, edit d:)
+			n=cli_mf_value(t:, b:, id: refresh, p: n, edit d:)
+			n=cli_mf_put(s: b",", p: n, edit d:)
+			n=cli_mf_flag(t:, b:, id: cli_mf_get(t:, b:, obj: id, key: b"requiresSecrets"), p: n, edit d:)
+			n=cli_mf_put(s: b",", p: n, edit d:)
+			n=cli_mf_value(t:, b:, id: preview, p: n, edit d:)
+			n=cli_mf_put(s: b",", p: n, edit d:)
+			n=cli_configuration_json(t:, b:, id: cli_mf_get(t:, b:, obj: id, key: b"configuration"), p: n, edit d:)
+			n=cli_mf_put(s: b"]", p: n, edit d:)
+		id=t.at(id).next
+	if emit:
+		n=cli_mf_put(s: b"]", p: n, edit d:)
+	return n

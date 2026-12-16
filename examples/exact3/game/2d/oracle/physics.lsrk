@@ -43,7 +43,8 @@ fn g2_check_generation(s: Slice[u8]) -> bool:
 fn g2_check_clock(s: Slice[u8]) -> bool:
 	let tick=g2_wide(s:, i: 0)
 	let phase=g2_w(s:, i: 2)
-	return g2_display_tick(tick:, phase:)==g2_wide(s:, i: 3) and g2_display_phase(tick:, phase:)==g2_w(s:, i: 5)
+	let time=g2_display(tick:, phase:)
+	return time.tick==g2_wide(s:, i: 3) and time.phase==g2_w(s:, i: 5)
 
 fn g2_check_pixel(s: Slice[u8]) -> bool:
 	var table: FixedArray[u32, 4]=fixed_new()

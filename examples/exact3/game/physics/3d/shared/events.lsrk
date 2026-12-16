@@ -1,0 +1,36 @@
+// The event refers to a sweep slot for this iteration only.
+// Tags follow the frozen P3Event order. Equal times keep the first.
+pub record P3SweepEvent:
+	tag: u32
+	sweep: u32
+	advances: u32
+	at: f32
+	nx: f32
+	ny: f32
+	nz: f32
+	ax: f32
+	ay: f32
+	az: f32
+	bx: f32
+	by: f32
+	bz: f32
+	vn: f32
+	k: f32
+
+pub fn p3_event_miss() -> P3SweepEvent:
+	return P3SweepEvent(tag: 0, sweep: 0xffffffff, advances: 0, at: f32_from_bits(0x7f800000), nx: 0.0, ny: 0.0, nz: 0.0, ax: 0.0, ay: 0.0, az: 0.0, bx: 0.0, by: 0.0, bz: 0.0, vn: 0.0, k: 0.0)
+
+pub fn p3_event_clamp(sweep, advances: u32, at, nx, ny, nz: f32) -> P3SweepEvent:
+	requires sweep<0xffffffff
+	return P3SweepEvent(tag: 2, sweep:, advances:, at:, nx:, ny:, nz:, ax: 0.0, ay: 0.0, az: 0.0, bx: 0.0, by: 0.0, bz: 0.0, vn: 0.0, k: 0.0)
+
+pub fn p3_event_impact(sweep, advances: u32, at, nx, ny, nz, ax, ay, az, bx, by, bz, vn, k: f32) -> P3SweepEvent:
+	requires sweep<0xffffffff
+	return P3SweepEvent(tag: 1, sweep:, advances:, at:, nx:, ny:, nz:, ax:, ay:, az:, bx:, by:, bz:, vn:, k:)
+
+pub fn p3_event_offer(edit first: P3SweepEvent, event: P3SweepEvent, writable: bool, remaining: f32) -> bool:
+	requires first.tag<=2 and event.tag<=2
+	if event.tag==0 or (not writable and event.at>=remaining): return false
+	if first.tag!=0 and not (event.at<first.at): return false
+	first=event
+	return true

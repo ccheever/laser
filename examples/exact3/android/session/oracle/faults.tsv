@@ -1,0 +1,42 @@
+module	decision	original	replacement
+boot	capability admission	not data and not fetches	not data or not fetches
+boot	one diagnostic	if pending: return 1	if pending: return 0
+boot	scalar count	(text[i]&192)!=128	(text[i]&192)==128
+boot	line rounding	f32_to_bits(size*h)	f32_to_bits(size+h)
+control	ticket order	p:,v:lo)	p:,v:hi)
+control	length encoding	v>>(i*8)	v>>(i*7)
+control	unrun sequence	pos,v:unrun[i]	pos,v:0
+delivery	batch refusal	if failed: return 8589934592	if failed: return 0
+delivery	manifest error	edit dst:id): return 1	edit dst:id): return 2
+delivery	blob error	edit dst:digest): return 2	edit dst:digest): return 1
+delivery	wall clock	seconds>0	seconds>=0
+delivery	dropped reply	return stage+2	return stage+1
+delivery	worker startup	if ok: return 1	if ok: return 0
+gestures	haptic code	if kind==2: return 2	if kind==2: return 3
+gestures	monotone sample	if t>now: return t	if t>now: return now
+gestures	drain once	if op==0: return 0	if op==0: return count
+gestures	detach	nodes[i]==node	nodes[i]!=node
+gestures	seed skip	(observed&(1<<p))==0	(observed&(1<<p))!=0
+handles	thread affinity	(shared or same)	(shared and same)
+jni	commit ceiling	count>715827882	count>=715827882
+jni	buffer ceiling	len<=2147483647	len<2147483647
+jni	lost capture	phase>4	phase>=4
+jni	drain retry	if not success: return 0	if not success: return 3
+ranges	header extent	return 48	return 44
+ranges	row count	return count*	return (count+1)*
+scrub	partition	x<pointer	x<=pointer
+scrub	equal distance	a<=b	a<b
+scrub	right endpoint	return n-1	return n
+session	settlement reserve	return 65	return 64
+session	density	width/density	width*density
+session	closed handle	if not open: return 2	if not open: return 0
+session	live loan	if live: return 1	if live: return 2
+session	key mix	state.low^revision	state.low+revision
+session	stale generation	generation!=epoch	generation==epoch
+session	failed post	if not success: return false	if not success: return true
+session	recovery release	else if whole: state.recovery=0	else if not whole: state.recovery=0
+session	close barrier	if close: closed[0]=1	if close: closed[0]=0
+session	stale node	if not found: return false	if not found: return true
+targets	signed zero	return ~bits	return bits
+targets	stable tie	src[a].point<=src[b].point	src[a].point<src[b].point
+targets	integer ceiling	value[0]>4294967295	value[0]>=4294967295

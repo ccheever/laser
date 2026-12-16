@@ -1,3 +1,114 @@
+# Transaction group response to the fourth independent audit
+
+The reviewer checked integration 03cc742837, with txn at 43c9f6368b.
+The four complete examples and two replayed tests hold. All three
+source rows stay partial. The reviewer found no incorrect answer in
+28 additional cases. N2 and M1 through M7 were refused. The new
+overflow comparison below exposed a separate state difference.
+
+## C. The jobs export join failed at integration
+
+I reproduced the 14 undefined names in a clean archive of 03cc742837.
+The jobs exports now need driver, lifecycle, storage, view, text frame
+and nested frame consumers. Commit d265b5a443 already brought those
+in through jobs/CONSUMERS, installed the corresponding producer and
+view bridges and qualified the unrelated private lists constructor in
+the disposable join. loans.check_names still checks every reference
+and import. A missing definition stops the gate before compilation.
+
+The clean run uses an archive of the API and base snapshots with the
+pinned reference supplied through EXACT3_BASE and no lane variable.
+RUST_TREE takes precedence when set. A separate copy of layout/api
+built both K targets without either Rust variable or any checkout
+outside that copy. Both forms of the check require all nine API base
+inputs to match the newest snapshot by content. All match 007.
+
+## D. An equality assertion hid a discarded root decision
+
+In the disposable revalidation adapter I seeded the reviewer's two
+fallbacks. They call K, compute membership with Rust any and the
+index with position, assert equality and return Rust's result. On the
+previous branch both Cargo suites passed, 87 skips were refused and
+all 134 result substitutions earned witnesses. The assertion itself
+was the only reason the changed finder failed.
+
+Commit 3b22680de5 adds a newly mounted child with a dirty parent.
+The stock job must issue one receipt and select Block over a second
+matching entry with Flex. The prefix contains stale generations of
+the same key. Runs with 0, 1, 255, 256 and 257 stale entries exercise
+matches on both sides of a block boundary. The admission and solve
+calls are perturbed separately. A miss at either call must finish
+with no receipt. Selecting the next match must finish with Flex.
+None of the three accepts a panic. With both fallbacks restored in
+scratch, 115 layout tests and 65 grid tests still passed. The gate
+then failed with `discarded successful K answer` for precisely
+`la_txn_find_root`, `root_admission` and `root_missing`.
+
+For the other entries a nonzero exit by itself no longer counts.
+The checker requires a changed normal observation or a new panic at
+the consumer recorded in oracle/adapter/consumers.tsv for that fault.
+It matches the Rust source operation at the reported file, line and
+column and removes panics already observed in the intact run. These
+include explicit contract checks for invalid commands or refused
+writes. They establish dependence on the sampled operation only.
+
+The traced bindings also return the intact scalar in place of each
+fault and repeat with an equality assertion before returning it.
+Both controls must lose the witness. Root controls use a separate
+Rust search. Other bindings save the pre-substitution value because
+their internal commands have no corresponding stock Rust ABI.
+The independent Rust job supplies the expected end observations.
+
+## Follow-up on limits and arithmetic
+
+The K poll cursor, root count, dirty count and queue count are now
+u64. The bridge combines first matches from bounded 256-key loans
+in input order. The replay steps across 2^32 and reaches u64::MAX
+without overflowing. I did not allocate a 2^32-element root vector.
+A further native differential matched 65,536 root lookups, 65,536
+chain batches and 65,536 debits.
+
+For a same-parent move to usize::MAX with checks disabled the old
+adapter panicked too early. Rust recorded a wrapped end of zero and
+an undo entry before reaching the tree's index assertion. Commit
+dc3a1267ea passes the overflow setting into K. The same setting
+selects rustc's arithmetic, independent of debug assertions. The
+fixture now compares both panic messages and the bookmark bounds,
+journal length, parent and turn after catch_unwind. It covers MAX-1
+and MAX with checks off and debug assertions on, then vice versa.
+The K replay also checks a short loan, either argument at MAX, equal
+indices and different parents. Checked overflow preserves the loan.
+
+## Mutation results and coverage
+
+The two changed implementations have new 40-fault kmutate sweeps
+on 3214567e. All publication faults failed. Control exposed a
+missing negative legacy-tag case and a missing combination of parent
+attachment and root acceptance. The new tests reject both. The
+remaining control change swaps equal indices. Its proof is in
+mutation-survivors.tsv. The other 18 sweeps retain their original
+compiler identities and input hashes. Of 324 samples across 20
+files, 311 were refused and 13 are equivalent, with no timeout.
+
+The live job still holds typed edits, general CalcValue insertion,
+the undo stack and reattachment and ancestor repair state. The tree
+directory and removal loan need paging. The async review retains
+marks, heap storage, graph holds, checkpoints and solver and scene
+continuations in Rust. See coverage.csv and NOTES.md for each row.
+
+## Clean run on 3214567e
+
+The full check on the dc3a1267ea archive passed in 557.46 seconds.
+Each target approved 8,028 of 14,232 sites with 6,204 residual.
+All 294 replay cases passed on three arms and Wasm. Both Cargo
+overlays passed 115 layout and 65 grid tests and matched five
+example outputs each. The combined job matched 49 private rows,
+three example panics, four crossed-profile observations and 219
+polls in 100 mixed turns. It rejected 87 skips, 136 changes after
+successful calls and 89 pairs of bypass controls. Of the 136 changes,
+29 produced different normal observations and 107 failed at the
+specified consumer. The snapshot check passed in the worktree.
+
 # Transaction group response to the third independent audit
 
 The reviewer tested 0b618a2e6 with transaction commit 00bb87652 and
@@ -60,10 +171,9 @@ K now searches projected root keys in input order, determines patch
 batch sizes and completion, debits counts and selects eviction with
 or without a patch. Rust still owns the Vec and map writes and the
 job and tree operations listed in `coverage.csv`. All three source
-rows remain partial. The group has no vendored base copy. The check
-reports the lead table and lengths math at snapshot 006 and the two
-peer-owned text files at 001/002. Their owners have the refresh request
-in `NOTES.md`.
+rows remain partial. The group has no private base copy. The old peer
+text inputs were subsequently refreshed. See the fourth audit above
+for the current comparison against snapshot 007.
 
 ## Clean rerun on update 5
 

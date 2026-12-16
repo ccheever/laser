@@ -1,0 +1,198 @@
+from "rows.lsrk" import CoOwner, CoHitRow, CoAuditRow, CoGridRow, CoSearch, CoDiagnostic, CoTransition
+
+// An empty slot must differ from every generation, including UINT32_MAX.
+@export_abi
+pub fn co_marked(rows: Slice[CoOwner],slot: u32) -> u64:
+	if slot>=rows.len: return 0x100000000
+	let old=rows[slot]
+	if old.live==0: return 0x100000000
+	return as_u64(old.generation)
+
+@export_abi
+pub fn co_update(edit rows: Slice[CoOwner],slot,generation: u32,alive,collider,pose,marked,matrix: bool,seeds: u32) -> u32:
+	requires slot<rows.len
+	let old=rows[slot]
+	let previous=old.live!=0 and old.generation==generation
+	if not alive:
+		if previous: rows[slot]=CoOwner(live: 0,generation: 0)
+		return 0
+	let action=co_derive(collider:,pose:,marked:,previous:,matrix:,seeds:)
+	rows[slot]=CoOwner(live: action&1,generation:)
+	return action
+
+// Compare as Hit::order, retaining input order on exact ties. Move the
+// complete payload, including signed zeros and NaN payloads, without casts.
+fn co_precedes(a,b: CoHitRow) -> bool:
+	let cmp=co_order(x: a.distance,y: b.distance,a: a.entity,b: b.entity,has_a: a.has_part!=0,has_b: b.has_part!=0,i: a.part,j: b.part)
+	return cmp==0 or (cmp==1 and a.ordinal<b.ordinal)
+
+fn co_sink(edit rows: Slice[CoHitRow],start,n: u32) -> bool:
+	requires start<n
+	requires n<=rows.len
+	facets no_gc, fuel
+	let top=rows[start]
+	var root=start
+	while root<n/2:
+		var child=root*2+1
+		if child+1<n and co_precedes(a: rows[child],b: rows[child+1]): child+=1
+		if not co_precedes(a: top,b: rows[child]): break
+		rows[root]=rows[child]
+		root=child
+	rows[root]=top
+	return true
+
+@export_abi
+pub fn co_sort_hits(edit rows: Slice[CoHitRow]) -> bool:
+	facets no_gc, fuel
+	let n=rows.len
+	for i in 0..<n:
+		var item=rows[i]
+		item.ordinal=i
+		rows[i]=item
+	for i in 0..<n/2:
+		let built=co_sink(edit rows:,start: n/2-1-i,n:)
+	for rank in 1..<n:
+		let last=n-rank
+		let tmp=rows[last]
+		rows[last]=rows[0]
+		rows[0]=tmp
+		let fixed=co_sink(edit rows:,start: 0,n: last)
+	return true
+
+@export_abi
+pub fn co_observe(edit rows: Slice[CoAuditRow],slot: u32,digest: u64) -> u32:
+	requires slot<rows.len
+	let old=rows[slot]
+	let code=co_audit_result(present: old.seen!=0,prior: old.digest,digest:)
+	if code==1: rows[slot]=CoAuditRow(digest:,seen: 1)
+	return code
+
+fn co_grid_words(row: CoGridRow,edit words: Slice[u32]) -> bool:
+	requires words.len==8
+	words[0]=row.x
+	words[1]=row.y
+	words[2]=row.z
+	words[3]=row.spacing
+	words[4]=row.left
+	words[5]=row.low
+	words[6]=row.right
+	words[7]=row.high
+	return true
+
+@export_abi
+pub fn co_compare_grid(old,now: Slice[CoGridRow],present: bool,seeds: u32,seen: bool) -> u32:
+	requires now.len==1
+	requires old.len==1
+	var prev: FixedArray[u32,8]=fixed_new()
+	var next: FixedArray[u32,8]=fixed_new()
+	var version: u64=0
+	var width: u32=0
+	if present:
+		width=8
+		let saved=co_grid_words(row: old[0],edit words: prev.as_mut_slice())
+		version=old[0].version
+	let packed=co_grid_words(row: now[0],edit words: next.as_mut_slice())
+	return co_grid(prev: prev.as_slice().take(width),now: next.as_slice(),old_version: version,version: now[0].version,seeds:,seen:)
+
+// Search a host-owned Overlap list without allocating a second copy.
+// Code 0 requests one key, 1 inserts at the returned slot, 2 keeps a duplicate.
+@export_abi
+pub fn co_overlap_step(lo,hi,key,found: u64,ready: bool) -> CoSearch:
+	requires lo<=hi
+	var left=lo
+	var right=hi
+	if ready and lo<hi:
+		let mid=lo+(hi-lo)/2
+		if found==key: return CoSearch(lo:,hi:,at: mid,code: 2)
+		if found<key: left=mid+1
+		else: right=mid
+	if left==right: return CoSearch(lo: left,hi: right,at: left,code: 1)
+	return CoSearch(lo: left,hi: right,at: left+(right-left)/2,code: 0)
+
+// Only individually formatted binary32 tokens cross this interface.
+@export_abi
+pub fn co_debug_value(kind: u32,args: Slice[u8],ends: Slice[u32],edit dst: Slice[u8]) -> u32:
+	if kind<3: return co_message(code: 302+kind,args:,ends:,edit dst:)
+	if kind==3: return co_fill(pattern: b"Vec3 { x: \x10, y: \x11, z: \x12 }",args:,ends:,edit dst:)
+	if kind==4: return co_fill(pattern: b"Pose { translation: Vec3 { x: \x10, y: \x11, z: \x12 }, rotation: Quat { x: \x13, y: \x14, z: \x15, w: \x16 }, scale: Vec3 { x: \x17, y: \x18, z: \x19 } }",args:,ends:,edit dst:)
+	return GD_NONE
+
+// Names are the macro identifiers supplied by the delivery boundary.
+fn co_slot_by_name(name: Slice[u8]) -> u32:
+	if name.len==14 and name.eq_at(0,b"batch_mismatch"): return 0
+	if name.len==23 and name.eq_at(0,b"collider_unplaced_inner"): return 1
+	if name.len==14 and name.eq_at(0,b"contact_repeat"): return 2
+	if name.len==12 and name.eq_at(0,b"contact_self"): return 3
+	if name.len==21 and name.eq_at(0,b"heights_changed_inner"): return 4
+	if name.len==20 and name.eq_at(0,b"query_unplaced_inner"): return 5
+	if name.len==13 and name.eq_at(0,b"ray_direction"): return 6
+	if name.len==7 and name.eq_at(0,b"ray_max"): return 7
+	if name.len==10 and name.eq_at(0,b"ray_origin"): return 8
+	if name.len==9 and name.eq_at(0,b"shape_box"): return 9
+	if name.len==13 and name.eq_at(0,b"shape_capsule"): return 10
+	if name.len==12 and name.eq_at(0,b"shape_sphere"): return 11
+	if name.len==11 and name.eq_at(0,b"shear_inner"): return 12
+	if name.len==12 and name.eq_at(0,b"sweep_motion"): return 13
+	if name.len==15 and name.eq_at(0,b"unplaced_offset"): return 14
+	if name.len==13 and name.eq_at(0,b"unplaced_pose"): return 15
+	if name.len==13 and name.eq_at(0,b"unplaced_size"): return 16
+	if name.len==18 and name.eq_at(0,b"unplaced_stretched"): return 17
+	return 0xffffffff
+
+@export_abi
+pub fn co_resolve(name: Slice[u8],arity: u32) -> CoDiagnostic:
+	let slot=co_slot_by_name(name)
+	let code=co_diagnostic(slot:,arity:)
+	return CoDiagnostic(code:,debug: co_debug_mask(code))
+
+// Keep one element per event across the ABI. The temporary high bits in
+// phase preserve the original order even when the pair occurs many times.
+fn co_after_row(a,b: CoTransition,phase: bool) -> bool:
+	return co_later(a: a.low,b: a.high,phase: a.phase,c: b.low,d: b.high,next: b.phase,by_phase: phase)
+
+fn co_sift_rows(edit events: Slice[CoTransition],start,size: u32) -> bool:
+	requires start<size
+	requires size<=events.len
+	facets no_gc, fuel
+	let saved=events[start]
+	var root=start
+	while root<size/2:
+		var child=root*2+1
+		if child+1<size and co_after_row(a: events[child+1],b: events[child],phase: true): child+=1
+		if not co_after_row(a: events[child],b: saved,phase: true): break
+		events[root]=events[child]
+		root=child
+	events[root]=saved
+	return true
+
+@export_abi
+pub fn co_transitions(edit events: Slice[CoTransition],sort,by_phase: bool) -> u32:
+	facets no_gc, fuel
+	let size=events.len
+	if sort:
+		if not by_phase:
+			for rank in 0..<size:
+				var item=events[rank]
+				item.phase=(as_u64(rank)<<1)|item.phase
+				events[rank]=item
+		for rank in 0..<size/2:
+			let ok=co_sift_rows(edit events:,start: size/2-1-rank,size:)
+		for rank in 1..<size:
+			let last=size-rank
+			let head=events[0]
+			events[0]=events[last]
+			events[last]=head
+			let ok=co_sift_rows(edit events:,start: 0,size: last)
+		if not by_phase:
+			for rank in 0..<size:
+				var item=events[rank]
+				item.phase=item.phase&1
+				events[rank]=item
+	for rank in 0..<size:
+		let row=events[rank]
+		if not sort and row.low>=row.high: return rank+1
+		if rank==0: continue
+		let prev=events[rank-1]
+		if prev.low==row.low and prev.high==row.high and prev.phase==row.phase: return rank+1
+		if not sort and co_after_row(a: prev,b: row,phase: false): return rank+1
+	return 0

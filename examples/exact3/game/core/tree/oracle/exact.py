@@ -1,5 +1,5 @@
 """Rebuild the faults of a kmutate sweep at their exact offsets (kmutate names
-the line, not the column) and write each accepted one as a whole mutated file.
+the line, not the column) and write each accepted or timed-out one as a whole mutated file.
 
     python3 oracle/exact.py "$(command -v kmutate)" <tree> <sweep.tsv> <out-dir> [seed] [max]
 
@@ -28,7 +28,7 @@ assert len(made) == len(rows), (len(made), len(rows))
 os.makedirs(out, exist_ok=True)
 for (ln, i, cls, s, e, rep), row in zip(made, rows):
     assert str(ln) == row["line"] and src[s:e].strip() == row["was"], (ln, row)
-    if row["result"] != "SURVIVED": continue
+    if row["result"] not in ("SURVIVED", "timeout"): continue
     text = src[:s] + rep + src[e:]
     name = f"{rel.replace('/','_')}.{ln}.{i}"
     open(os.path.join(out, name), "w").write(text)

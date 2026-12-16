@@ -41,7 +41,7 @@ separately from this interface.
 ## Joining and calling
 
 Use the lead's `oracle/join.py` with `lex tree members cursor steps`.
-The group manifest lists 15 production files, 2,664 K lines.
+The group manifest lists 15 production files, 2,673 K lines.
 The shared tree schema supplies type 163 for the 47 Step variants.
 The reader uses type 179 for optional doubles, 198 through 200 for
 optional failure and integer values, and 178 for a weight range.
@@ -66,15 +66,20 @@ Status CS_STACK_FULL restores the parser and leaves the document and
 log counts unchanged. Retry the whole production with larger slices.
 The caller discards the whole generation after a trap.
 
-`cs_steps_parse` is the single-call ABI. Operations 0 through 5 are step,
+`cs_steps_parse` accepts raw bytes. The Rust adapter uses
+`cs_steps_parse_utf8` with immutable UTF-8 source and context strings
+and text packed from lexer strings. The caller guarantees the encoding
+for the lifetime of those loans. This avoids scanning all source and
+token bytes on every top-level declaration. Both entries share the
+same parser. Operations 0 through 5 are step,
 test, font, sound, labelled string and labelled number. State words are
 next token, side record count, message bytes, row count, cell count,
-range count, edge count and text bytes. The ABI checks encoding, stream
+range count, edge count and text bytes. The raw entry checks encoding, stream
 shape and occurrence capacity. It trusts the individual lexer rows.
 The launch predicates accept shared tag ordinals, UTF-8 selector and
 method bytes, and explicit method presence bits.
 
-The ABI checks state capacity before stream shape, then UTF-8 before
+The raw entry checks state capacity before stream shape, then UTF-8 before
 dispatch. An invalid operation gives CS_OVERFLOW. Expression IDs occupy
 1 through 4,294,967,295. Only an allocation beyond the last ID gives
 CS_OVERFLOW on a valid operation. The adapter reproduces Rust's
@@ -90,18 +95,24 @@ joined module and the version that imports 15 records, for native64
 and wasm32. The full command also needs RUST_TREE, EXACT3_PIN and K_PIN
 or LASER_PIN. It prints a fresh directory under CARGO_TARGET_DIR and
 writes evidence.json there. Existing checkout evidence stays untouched.
-The lead stages a fresh copy without evidence and gets a second copy
-there for the group collector. To publish a new run, copy the file
-from the printed directory after success. `./check.sh bench` measures
-the five-step workload.
+The lead collects from that fresh directory. To publish a new run,
+copy evidence.json from the printed directory after success.
+`./check.sh bench` measures the five-step workload and the scaling
+of 2,500 to 20,000 top-level tests.
 
-The default check verifies the recorded mutation trials against the K
-sources, replay scripts and vectors. See oracle/sweep.json for the pin,
-seed and trials by file. `./check.sh mutate` also runs kmutate on every
-file again. The mutation trials rebuild from the changed copy and run
-the original frozen Wasm comparisons. The two revised files also run
-the expression and loan limits. The additional grammar corpus runs
-separately so the original mutation inputs remain reproducible.
+The full check verifies each of the two Lean reports. It compares
+the standalone native build with its Wasm equivalent and with the
+standalone verification. It sums the graph's individual ABI reports
+and checks both graph targets against that total. The graph verification
+must also match the entry module's own report.
+
+The default check matches the pinned mutation results to the compiler,
+K sources, vendored bytes, replay scripts and vectors. See
+oracle/sweep.json for the seed and per-file trials. `./check.sh mutate`
+also runs kmutate on every file. Each trial builds a fresh copy,
+compares both frozen Wasm corpora and checks refusal precedence and
+capacity boundaries. The full check directly injects the three audit
+faults and the quoted-failure fault on every run.
 
 After a full run, `./oracle/reach.sh OUTPUT_DIRECTORY` instruments a
 disposable copy of the compiler's C output, relinks the native adapter
@@ -115,8 +126,15 @@ passes stay Rust in this integration. The launch vocabulary is a constant
 at the adapter boundary. The parser logic and AST construction in K
 build independently of Rust. The other groups own their coverage.
 
-The oracle directory contains 1,360 lines of test and build code outside
-the adapter and 791 lines under adapter, including test-only tracing,
+The differential build counts completed calls inside a scratch copy of
+the generated bindings. Its nine skip controls and nine altered-reply
+controls test calls and use of their results. Nine separate negative
+builds substitute the corresponding Rust implementation one entry at
+a time and require the specific missing-call diagnostic. The Cargo
+integration and timing paths use untouched generated bindings.
+
+The oracle directory contains 1,589 lines of test and build code outside
+the adapter and 901 lines under adapter, including test-only tracing,
 skip controls and installation scripts. Neither total counts as K port
 coverage. The harness links stock Rust for public comparisons. A second
 scratch copy exposes private methods for cursor observations. The byte
