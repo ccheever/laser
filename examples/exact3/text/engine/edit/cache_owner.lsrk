@@ -178,3 +178,7 @@ owner TeEditCache:
 	fn snapshot(edit dst: Slice[u8]) -> bool:
 		facets no_gc, fuel
 		return te_edit_snapshot(bytes:, edit dst:)
+
+	fn place(edit data: Slice[u32], source,flat: u64, block: i32) -> bool:
+		facets no_gc, fuel
+		return te_edit_place(edit data:, source:, flat:, block:)

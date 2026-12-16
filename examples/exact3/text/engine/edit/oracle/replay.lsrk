@@ -407,6 +407,14 @@ fn test_te_edit_bounds() -> bool:
 			if job.window!=5 or job.limit!=6 or job.dirty!=1: return false
 			if not te_edit_retry(rows:, saved:, edit job:) or job.window!=10 or job.limit!=11: return false
 		else if job.window!=10: return false
+	for i in 0..<3:
+		let change=TeEditReceipt(start: 6, end: 7, new_text: 1, epoch: 1+as_u64(i))
+		let ok=te_paragraph_state_apply_in_environment(state:, receipt: change, rows:, saved:, size: 10, length: 1, left: i*4, right: 7, revision: 5, excluded: true, local: true, cap: 4, wrap: false, plaintext: false, edit job:)
+		if ok!=(i!=0): return false
+		if i==1 and job.begin!=3: return false
+		if i==2 and job.begin!=5: return false
+	job.source=job.start+1
+	if te_edit_limit(rows:, saved:, edit job:): return false
 	return te_edit_balance(wrap: true, excluded: false) and not te_edit_balance(wrap: false, excluded: false)
 
 @export_abi
@@ -447,3 +455,114 @@ fn test_te_edit_profile_limits() -> bool:
 	for i in 2..<6:
 		if not te_edit_letter(slots:, i:): return false
 	return not te_edit_letter(slots:, i: 0)
+
+@export_abi
+fn test_te_edit_rollback() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[TeEditAnchor]=arena_new(0)
+	var saved: Arena[TeSavedLine]=arena_new(0)
+	var small: Arena[TeEditAnchor]=arena_new(16)
+	var none: Arena[TeEditAnchor]=arena_new(1)
+	var next_rows: Arena[TeEditAnchor]=arena_new(0)
+	var next_saved: Arena[TeSavedLine]=arena_new(0)
+	var leases: Arena[TeCoreLease]=arena_new(0)
+	var released: Arena[TeEditIndex]=arena_new(0)
+	var key=TeRestartKey(bidi: 0, breaker: 0, lookahead: 0, script: 0, next: 0, previous: 0, boxes: 0)
+	let point=TeEditAnchor(start: 0, end: 1, flat: 0, block: 0)
+	var job=TeEditPlan(begin: 0, window: 0, stop: 0, start: 0, finish: 0, dirty: 0, size: 0, source: 0, flat: 0, block: 0, limit: 0, delta: 0, flat_delta: 0, block_delta: 0, rebuild: 1, staged: 1, balanced: 0, plaintext: 0, bands: 0, epoch: 0)
+	if not te_core_publish(edit rows: leases, core: 0): return false
+	if te_edit_hold(edit leases:, edit saved:, edit rows: none, core: 0, epoch: 1, start: 0, end: 1, point:, valid: true, key:): return false
+	if saved.len!=0 or leases.at(0).refs!=1: return false
+	key.breaker=0xffffffff
+	if te_edit_hold(edit leases:, edit saved:, edit rows:, core: 0, epoch: 1, start: 0, end: 1, point:, valid: true, key:): return false
+	key.breaker=0
+	job.begin=1
+	if te_edit_reserve(edit rows:, edit saved:, edit next_rows:, edit next_saved:, edit released:, job:): return false
+	if te_edit_publish(edit rows:, edit saved:, edit next_rows:, edit next_saved:, edit leases:, edit released:, job:, core: 0): return false
+	job.begin=0
+	for i in 0..<3:
+		if not te_edit_hold(edit leases:, edit saved: next_saved, edit rows: next_rows, core: 0, epoch: 1, start: i, end: i+1, point:, valid: true, key:): return false
+	if te_edit_publish(edit rows: small, edit saved:, edit next_rows:, edit next_saved:, edit leases:, edit released:, job:, core: 0): return false
+	if saved.len!=0 or small.len!=0 or released.len!=0 or leases.at(0).refs!=4: return false
+	if not te_edit_publish(edit rows:, edit saved:, edit next_rows:, edit next_saved:, edit leases:, edit released:, job:, core: 0): return false
+	if rows.len!=3 or saved.len!=3 or leases.at(0).refs!=3: return false
+	if te_edit_reserve(edit rows:, edit saved:, edit next_rows: none, edit next_saved:, edit released:, job:): return false
+	return true
+
+@export_abi
+fn test_te_edit_storage() -> bool:
+	facets no_gc, fuel
+	var bytes: Arena[u8]=arena_new(4)
+	var dst: FixedArray[u8,2]=fixed_new()
+	if not te_edit_store(edit bytes:, text: b"xyz"): return false
+	if not te_edit_store(edit bytes:, text: b"ab"): return false
+	if te_edit_store(edit bytes:, text: b"12345"): return false
+	if te_edit_snapshot(bytes:, edit dst: dst.as_mut_slice().take_mut(1)): return false
+	if not te_edit_snapshot(bytes:, edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=97 or dst[1]!=98: return false
+	var fields: FixedArray[u32,8]=fixed_new()
+	var pieces: Arena[TeSourcePiece]=arena_new(0)
+	var boxes: Arena[TeEditBox]=arena_new(0)
+	var cells: Arena[TeAtomicCell]=arena_new(0)
+	for i in 0..<5:
+		if i==3: continue
+		if te_edit_item(edit rows: pieces, edit boxes:, edit cells:, text: b"", flat: b"", a: 2, b: 3, style: 0, kind: i, fields: fields.as_slice())!=1: return false
+	return pieces.len==0 and boxes.len==0 and cells.len==0
+
+@export_abi
+fn test_te_edit_place() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u32,24]=fixed_new()
+	row[0]=10
+	row[1]=20
+	row[2]=30
+	row[3]=40
+	row[4]=2147483645
+	row[5]=34
+	row[6]=11
+	row[7]=19
+	for i in 0..<4:
+		let at=8+4*i
+		row[at]=i
+		row[at+1]=12+i
+		row[at+2]=13+i
+		row[at+3]=32+i
+	if not te_edit_place(edit data: row.as_mut_slice(), source: 0xfffffffffffffffe, flat: 5, block: 10): return false
+	if row[0]!=8 or row[1]!=18 or row[2]!=35 or row[3]!=45 or row[4]!=2147483647: return false
+	if row[5]!=39 or row[6]!=9 or row[7]!=17: return false
+	for i in 0..<4:
+		let at=8+4*i
+		if row[at+1]!=10+i or row[at+2]!=11+i: return false
+		var b=32+i
+		if i==0 or i==3: b+=5
+		if row[at+3]!=b: return false
+	row[5]=0xffffffff
+	row[6]=0xffffffff
+	row[7]=0
+	if not te_edit_place(edit data: row.as_mut_slice().take_mut(8), source: 1, flat: 1, block: 0): return false
+	if row[5]!=0xffffffff or row[6]!=0xffffffff or row[7]!=0: return false
+	if te_edit_place(edit data: row.as_mut_slice().take_mut(7), source: 0, flat: 0, block: 0): return false
+	if te_edit_place(edit data: row.as_mut_slice().take_mut(9), source: 0, flat: 0, block: 0): return false
+	row[8]=4
+	if te_edit_place(edit data: row.as_mut_slice(), source: 0, flat: 0, block: 0): return false
+	row[8]=3
+	row[9]=999
+	if te_edit_place(edit data: row.as_mut_slice(), source: 0, flat: 0, block: 0): return false
+	row[9]=1
+	row[11]=0xffffffff
+	if te_edit_place(edit data: row.as_mut_slice(), source: 0, flat: 1, block: 0): return false
+	row[11]=0
+	row[9]=0
+	if te_edit_place(edit data: row.as_mut_slice(), source: 0xffffffffffffffff, flat: 0, block: 0): return false
+	row[0]=50
+	if te_edit_place(edit data: row.as_mut_slice(), source: 0, flat: 0, block: 0): return false
+	row[0]=1
+	row[2]=99
+	if te_edit_place(edit data: row.as_mut_slice(), source: 0, flat: 0, block: 0): return false
+	row[2]=2
+	row[5]=0
+	if te_edit_place(edit data: row.as_mut_slice(), source: 0, flat: 0xfffffffffffffffd, block: 0): return false
+	row[5]=0
+	if te_edit_place(edit data: row.as_mut_slice(), source: 0, flat: 0xffffffffffffffff, block: 0): return false
+	row[6]=0
+	return not te_edit_place(edit data: row.as_mut_slice(), source: 0xffffffffffffffff, flat: 0, block: 0)

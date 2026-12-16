@@ -381,7 +381,13 @@ impl ParagraphState {
                 };
                 let bytes = line.bytes.clone();
                 let end = bytes.end;
-                place(&mut line, source as isize, flat as isize, LayoutUnit::ZERO);
+                place(
+                    self.session.get_mut(),
+                    &mut line,
+                    source as isize,
+                    flat as isize,
+                    LayoutUnit::ZERO,
+                );
                 let r = if bytes.start == 0 {
                     seed.clone()
                 } else {
@@ -436,6 +442,7 @@ impl ParagraphState {
             let span = begin as usize..stop as usize;
             for l in &mut self.lines[span.end..] {
                 place(
+                    self.session.get_mut(),
                     l,
                     delta as isize,
                     flat as isize,

@@ -3,3 +3,4 @@ pieces.lsrk
 profile.lsrk
 driver.lsrk
 storage.lsrk
+placement.lsrk

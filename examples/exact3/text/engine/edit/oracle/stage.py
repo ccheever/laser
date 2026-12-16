@@ -49,14 +49,8 @@ def stage(engine):
     headers=s[:s.index("impl Restart {")].replace("next_script: UcdScript,","next_script: u32,")
     headers=headers.replace("use exact_text_tables::{bidi_class, script, BidiClass, Script as UcdScript};","")
     headers=headers.replace("    shaping,","")
-    shift="""fn shifted(n:usize,delta:isize)->usize{
-    let mut out=[0u64;1];
-    assert!(engine_k::te_edit_shift(n as u64,delta as u64,&mut out).unwrap(),"mapped paragraph offset");
-    out[0] as usize
-}
-"""
-    projection=s[s.index("fn shift_range"):s.index("impl ParagraphState")]
-    p.write_text(headers+(folder/"adapter/profile.rs").read_text()+shift+projection+
+    projection=(folder/"adapter/place.rs").read_text()
+    p.write_text(headers+(folder/"adapter/profile.rs").read_text()+projection+
                  (folder/"adapter/cache.rs").read_text()+s[s.index("struct CountShapes"):])
 
 mutations=[
@@ -107,7 +101,7 @@ probes["profile"]="edit.rs"
 
 
 driver_support=["vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk",
-    "shared/cache_rows.lsrk","shared/prepared_refs.lsrk","edit/index.lsrk","edit/driver.lsrk","edit/storage.lsrk"]
+    "shared/cache_rows.lsrk","shared/prepared_refs.lsrk","edit/index.lsrk","edit/driver.lsrk","edit/storage.lsrk","shared/placements.lsrk","edit/placement.lsrk"]
 support+=[p for p in driver_support if p not in profile_support]
 bypassed+=["Restart search and joining run expansion","Window choice, cache retention, retry, convergence, metrics and release"]
 
@@ -123,3 +117,14 @@ def driver_trace(s):
         assert s.count(line)==1
         s=s.replace(line,"TE_DRIVER.with_borrow_mut(|v|v.extend(["+words+"]));\n"+line)
     return s+"\nstd::thread_local! {static TE_DRIVER:std::cell::RefCell<Vec<u32>>=Default::default();}\n"
+mutations += [
+    ("window_limit","job.finish<=job.limit","job.finish>job.limit"),
+    ("bands","job.bands!=0 and old.block!=block","job.bands==0 and old.block!=block"),
+    ("retire","if code!=2: released.pop()","if code==2: released.pop()"),
+    ("stale","if receipt.epoch<=state.epoch","if receipt.epoch<state.epoch"),
+    ("edge","if left: pos=k-1","if left: pos=k"),
+    ("ancestor","while l!=r:","while l==r and l!=r:"),
+    ("storage","bytes[i]=text[i]","bytes[i]=0"),
+]
+mutations.append(("placement","if row.tag==0 or row.tag==3","if row.tag==0 and row.tag==3"))
+bypassed.append("Line, selection, discretionary, atomic, text range and glyph placement")
