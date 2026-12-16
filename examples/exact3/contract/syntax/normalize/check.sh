@@ -13,10 +13,28 @@ if [[ ${1:-} != build ]]; then
   export RUST_TREE=$(cd "$RUST_TREE" && pwd)
 fi
 cd "$here"
-python3 "$group/../oracle/join.py" . lex tree members walk normalize
-"$LASER" verify graph.lsrk --lean > verify.log
-grep "LEAN CHECKED" verify.log
-if [[ ${1:-} == build ]]; then exit; fi
-"$LASER" build graph.lsrk --release --lean --emit-abi "$here/abi" --static-lib "$here/libnorm.a" >native.log
-rustc --edition 2024 --crate-name norm_ffi --crate-type rlib abi/graph.rs -O -L "$here" -l static=norm -o libnorm_ffi.rlib
+source "$group/oracle/build.sh"
+if [[ ${1:-} == build ]]; then exit 0; fi
 source "$group/oracle/stock.sh"
+if [[ ${1:-} == bench ]]; then exit 0; fi
+python3 -B "$group/oracle/replay.py"
+cmp hashes.txt "$group/oracle/hashes.txt"
+python3 -B - <<'VERIFY'
+from pathlib import Path
+import lzma,os
+with lzma.open(Path(os.environ["group"])/"oracle/vectors.xz") as vectors, open("loans.bin","rb") as loans:
+    while True:
+        data=loans.read(65536)
+        assert vectors.read(65536)==data
+        if not data:break
+VERIFY
+python3 -B "$group/oracle/limits.py"
+node "$group/oracle/wasm.js" | tee wasm-run.log
+if [[ $(ulimit -s) != unlimited && $(ulimit -s) -lt 32768 ]]; then ulimit -s 32768; fi
+python3 -B "$group/oracle/parity.py"
+(bash "$group/oracle/mutate.sh") |& tee mutation-run.log
+python3 -B "$group/oracle/audit.py"
+source "$group/oracle/adapter/run.sh"
+python3 -B "$group/oracle/evidence.py"
+cp evidence.json "$group/evidence.json"
+cat evidence.json

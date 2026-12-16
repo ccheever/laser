@@ -1,0 +1,2 @@
+file	line	was	became	reason
+sections.lsrk	39	cs_norm_tag(a:, x: value)==0	true	Only Number has binary64 bits in expression cell zero. For every other Expr it holds a u32 handle, tag or boolean. None can match the positive integral binary64 bit patterns from 1 through 64, so the same columns error follows.
