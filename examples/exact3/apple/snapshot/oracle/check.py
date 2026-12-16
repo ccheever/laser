@@ -1,7 +1,7 @@
 """Regenerate, check and link the snapshot consumer against the pinned workspace."""
 import json, os, platform, shutil, subprocess, sys, time
 from pathlib import Path
-import branches, extra, sweeps, document, full, fixtures, program, replay, overlay, re, faults, bypass
+import branches, extra, render, points, sweeps, document, full, fixtures, program, replay, overlay, re, faults, bypass
 
 here=Path.cwd()
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
@@ -31,6 +31,9 @@ def run(args,cwd=work,negative=False):
         raise RuntimeError(f'{work}/{key}.log')
     return p.stdout
 
+def observed_source():
+    return 'from "probe.lsrk" import AppleProbe\n'+program.source()+'\n'+Path('render.lsrk').read_text()
+
 def build():
     record['rustc']=run(['rustc','--version']).strip()
     version=run([laser,'--version'])
@@ -39,7 +42,8 @@ def build():
     record['base']=program.verify_providers()
     print("Base snapshot",record['base'],flush=True)
     program.stage(work)
-    (work/'shot.lsrk').write_text(program.source()+'\n'+Path('pixel.lsrk').read_text()+'\n'+Path('response.lsrk').read_text())
+    shutil.copyfile(here/'probe.lsrk',work/'probe.lsrk')
+    (work/'shot.lsrk').write_text(observed_source()+'\n'+Path('pixel.lsrk').read_text()+'\n'+Path('response.lsrk').read_text())
     out=json.loads(run([laser,'build','shot.lsrk','--release','--lean','--static-lib','./libshot.a',
                         '--emit-abi','./abi','--symbol-prefix','appleshot_','--json']))
     assert out['ok'] and out['verification_mode']=='lean4'
@@ -91,6 +95,12 @@ def generated():
     count=4096 if mode==['adapter'] else 1000000
     branches.floats(work,src,here,run,count,record)
     branches.overflow(work,src,here,run,record)
+    (work/'abi/points.rs').write_text(points.driver(here/'oracle',src))
+    run(['rustc','--edition=2021','-O','-Awarnings','abi/points.rs','-L','.','-lstatic=shot','-o','points'])
+    probes,hits=map(int,run(['./points',str(count)]).split())
+    assert probes==count and 0<hits<count
+    record['observations']=dict(frames=count,coordinate_words=count*82,hits=hits,misses=count-hits)
+    print(record['observations'],flush=True)
     path=tree/'apple/examples/shot_offsets.rs'
     path.write_text(f'#[path="{work}/abi/shot.rs"] mod shot;\n'+(here/'oracle/offsets.rs').read_text().replace('1_000_000',str(count)))
     run(['cargo','build','--offline','--locked','-p','exact-apple-session','--features','gestures','--example','shot_offsets'],tree)
@@ -104,7 +114,7 @@ def exercise():
     path=here/'oracle/vectors.txt'
     owner=extra.branches()
     imports,core=owner.split('// The arena',1)
-    text=imports.splitlines()[1]+'\n'+program.source()+'\n'+extra.pixel(join=False)+'\n// The arena'+core+'\n'+extra.response().split('\n',1)[1]+'\n'+replay.tests(path)+'\n'+program.private()+'\n'+document.tests(path)
+    text=imports.splitlines()[1]+'\n'+observed_source()+'\n'+extra.pixel(join=False)+'\n// The arena'+core+'\n'+extra.response().split('\n',1)[1]+'\n'+replay.tests(path)+'\n'+program.private()+'\n'+document.tests(path)+'\n'+render.tests()
     (work/'exercise.lsrk').write_text(text)
     native=json.loads(run([laser,'test','exercise.lsrk','--pilot-fuel','200000000','--native-timeout-ms','3600000','--json']))
     assert native['ok'] and native['passed']==text.count('pub fn test_apple_')

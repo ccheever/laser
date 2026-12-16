@@ -13,7 +13,11 @@ def inputs(name):
     files=[Path(name+'.lsrk'),Path('../oracle/wasm.js'),Path('../types.lsrk'),
            *Path('vendor').glob('*/*.lsrk')]
     files.extend(Path('../shared/'+n+'.lsrk') for n in ['hooks','reorder','revisions'])
-    if name in extras:
+    if name=='render':
+        files.extend(Path('oracle')/n for n in ['renderquick.py','render.py','program.py','vectors.txt','document.py'])
+        files.extend(Path(n+'.lsrk') for n in ['probe','row','admission','forest','geometry','observation','visitor',
+            'hit','offsets','held','handoff','visibility','paint','document'])
+    elif name in extras:
         files.extend([Path('oracle/quick.py'),Path('oracle/extra.py')])
         if name=='branches': files.append(Path('branch.lsrk'))
     else:
@@ -39,7 +43,7 @@ def update(names):
 
 def verify():
     records=json.loads(manifest.read_text())
-    names={p.stem for p in Path('.').glob('*.lsrk') if p.stem!='branch'}
+    names={p.stem for p in Path('.').glob('*.lsrk') if p.stem not in ('branch','probe')}
     assert names==set(records),names^set(records)
     with table.open() as f: trials=list(csv.DictReader(f,delimiter='\t'))
     for name,item in records.items():

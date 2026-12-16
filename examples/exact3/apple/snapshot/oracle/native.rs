@@ -26,6 +26,7 @@ fn main() {
         let mut counts=[0;2];
         assert!(exact_snapshot_apply_measured(held,rev,counts.as_mut_ptr()));
         let mut n=0;
+        println!("{}",exact_snapshot_inert(held,2));
         let order=exact_snapshot_order(held,&mut n);
         println!("{counts:?} {:?}",slice::from_raw_parts(order,n));
         let title=exact_snapshot_title(held,&mut n);

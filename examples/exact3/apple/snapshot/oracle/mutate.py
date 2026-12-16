@@ -14,18 +14,18 @@ def key(r): return tuple(r[k] for k in ['file','line','was','became'])
 with open('mutation-survivors.tsv') as f:
     equivalent={key(r) for r in csv.DictReader(f,delimiter='\t')}
 failed=[]
-names=sys.argv[1:] or ['admission','forest','geometry','observation','row','visitor','held','visibility','handoff','offsets','hit','document','paint',*sorted(sweeps.extras)]
+names=sys.argv[1:] or ['admission','forest','geometry','observation','row','visitor','held','visibility','handoff','offsets','hit','document','paint','render',*sorted(sweeps.extras)]
 for name in names:
     out=work/(name+'.tsv')
     out.unlink(missing_ok=True)
     replay='python3 -B oracle/mutant.py '+name
     fast=[]
-    if name in sweeps.extras:
-        replay='python3 -B oracle/quick.py '+name
+    if name in sweeps.extras or name=='render':
+        replay='python3 -B oracle/renderquick.py' if name=='render' else 'python3 -B oracle/quick.py '+name
         fast=['--fast',replay]
         replay+=' full'
     cmd=['kmutate',name+'.lsrk','--root','.', '--run',replay,*fast,
-        '--max','12','--seed','1','--timeout','300','--jobs','1','--out',str(out)]
+        '--max','12','--seed','1','--timeout','600','--jobs','1','--out',str(out)]
     result=subprocess.run(cmd,cwd=stage)
     if result.returncode not in (0,1) or not out.exists(): raise RuntimeError(name)
     with out.open() as f: rows=list(csv.DictReader(f,delimiter='\t'))

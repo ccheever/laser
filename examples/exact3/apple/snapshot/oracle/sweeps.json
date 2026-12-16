@@ -89,6 +89,12 @@
     "result": "9239106a5c08955a251fbe99a369d4748ba8fa02a7afe6577d635e1a62ebf431",
     "trials": 12
   },
+  "render": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "49f7b2473381cc7512e3efd6c2f25ebdc5d20337b560dcbbe640ea23dbd187c8",
+    "result": "6186315fe543e91979c470b296d336d2772f35d4f29e0e855bf325cf61c90299",
+    "trials": 12
+  },
   "response": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "inputs": "a5c1adc297788ded36d06f1b7f30445905776a3cbffc47d668e740322a977f0c",

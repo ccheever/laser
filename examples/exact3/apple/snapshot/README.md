@@ -24,12 +24,15 @@ The table gives the interface plan. The ledger records the tested subset.
 | node_table_mask, title, admits_canvas | mask, title, admits_canvas | Catalogue supplies eligibility, title borrows scene bytes |
 | scroll_extent | extent | Reader lends path scratch and receives f32 words |
 | visit_reorders | next, visit_reorders, visit, finish | One pending request per synchronous row and full string loan |
-| observe | view, offsets, observe, paint, hit, document, publish | Observer owns scratch until complete JSON fits the output loan |
+| observe | AppleProbe, render, view, offsets, observe, paint, hit, document, publish | Observer owns scratch until complete JSON fits the output loan |
 
 ## What runs in K
 
 The K stage builds candidate structural rows and geometry, validates
-presentation, retains modal roles and handles grid changes. K selects
+presentation, formats refusals, retains modal roles and handles grid
+changes. AppleBranches owns a sorted AppleBranch arena for the current
+revision. K writes child spans, grid coordinates and a counted forest
+into the same loans that back the C reader and the grid update. K selects
 parents, children, preorder, place, scroll extents and table masks. The
 shared AppleHeld record controls cache lookup, the required capacity
 and publication of lazy lists. K validates the physical revision loan
@@ -43,8 +46,11 @@ completion before advancing. Failure also consumes the matching ticket.
 
 Observation matches the AppleHeld scene handle, roots and revision
 identity against the typed header. It derives a separate preorder without
-changing either cache. K parses offsets with base 007, stably sorts
-siblings by paint rank, filters accessibility and streams each frame
+changing either cache. AppleProbe carries four borrowed spans plus raw
+effect, clip, slop and paint fields. K resolves labels in an arena from
+authored labels or live content. It applies native interaction flags,
+parses offsets with the vendored base reader and stably sorts
+siblings by paint rank. It filters accessibility and streams each frame
 and clip probe and hit directly into a byte arena before copying it. A short destination stays unchanged.
 The adapter lends the generated Sides JSON as one field.
 
@@ -52,9 +58,10 @@ The adapter lends the generated Sides JSON as one field.
 
 Rust still owns the typed scene, provider validation and diagnostics,
 fixture deserialization, whole revision production, drawing update,
-side records and string storage, title bytes, role and name resolution,
-native effect flags, target eligibility, the canvas link symbol and final
-pointers. It backs the retained arrays and performs the foreign callback.
+side records and string storage, title bytes, the catalogue and the
+independent C name accessor, raw effect fields, target eligibility,
+the canvas link symbol and final pointers. It backs the retained arrays
+and performs the foreign callback.
 K does not replace the whole opaque consumer. The private order_ready and
 all_ready booleans mirror AppleHeld for the unchanged Rust assertions.
 The original observation expects valid JSON. The K offsets function
@@ -69,21 +76,21 @@ environment. In a lane RUST_TREE defaults to the local Rust copy.
 The default gate compares the stock and adapted tests of exact-apple-session
 and exact-apple-origin by name, keeps both stock contract failures
 visible, compares the stock and adapted traces, runs one million generated
-offset cases, and checks native O3, ASan/UBSan, Pilot, Wasm and focused
-faults. A matched red suite still leaves rung 3 open.
+cases each for offsets, extents, pixel rectangles and observed frames,
+and checks native O3, ASan/UBSan, Pilot, Wasm and focused faults. A matched red suite still leaves rung 3 open.
 
 Run `./check.sh native` for all eight original snapshot tests, the lazy
 title and session tests, and exact-apple-images' reorder ABI. This uses
 exact_native, exact_typography and exact_scene_admission. The Apple root
 check separately pairs the snapshot and gesture K adapters. The group
 check alone uses the original gesture consumer. Run `./check.sh build`
-for the release archive alone, `./check.sh bench` for paired place lookup
+for the release archives alone, `./check.sh bench` for paired place lookup
 samples and `./check.sh mutate branches` to refresh one seed-1 sample.
 The default gate verifies per-file digests and compiler pins in oracle/sweeps.json.
 Historical entries also record the original source revision and input digest.
 Use `./check.sh adapter` for reduced 4,096-input iterations. All staging
-is under the caller's target directory. The lead receives the archive
-path through APPLE_LIBRARIES when set.
+is under the caller's target directory. The lead receives both archive
+paths through APPLE_LIBRARIES when set.
 
 The check stages types.lsrk unchanged beside imports from shared/revisions,
 shared/reorder and shared/hooks. The local row helper imports the canonical
@@ -99,10 +106,10 @@ None of these lines count toward Rust coverage.
 
 | Files under oracle | Lines | Purpose |
 |---|---:|---|
-| adapter.rs, adapter/document.rs, adapter/held.rs, adapter/visit.rs, adapter/wrong.rs, observe_inputs.rs, projection.rs | 256 | ABI, staging, projection and typed side loans |
-| vectors.rs, document.rs, native.rs, offsets.rs, bench.rs, floats.rs, overflow.rs, fallback.rs | 507 | Harvest, comparison, negative controls and timing |
+| adapter.rs, adapter/document.rs, adapter/held.rs, adapter/visit.rs, adapter/wrong.rs, observe_inputs.rs, projection.rs | 255 | ABI, staging, projection and typed side loans |
+| vectors.rs, document.rs, native.rs, offsets.rs, bench.rs, floats.rs, overflow.rs, fallback.rs, points.rs | 601 | Harvest, comparison, negative controls and timing |
 | overlay.py | 83 | Install the adapter in scratch only |
-| Other Python scripts | 979 | Stage sources, derive cases, run suites and seed faults |
+| Other Python scripts | 1055 | Stage sources, derive cases, run suites and seed faults |
 | private.lsrk | 280 | Check private state, invalid loans and resource limits |
 
 [Default evidence](evidence.json) includes both pin identities, the Lean

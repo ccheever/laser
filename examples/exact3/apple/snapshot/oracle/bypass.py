@@ -3,7 +3,7 @@ import re, subprocess, os
 from pathlib import Path
 
 # The native-only producer, measured path and grid run with the image profile.
-native={'apple_snapshot_'+s for s in ('title','next','visit','visit_reorders','finish','base','measure')}
+native={'apple_snapshot_'+s for s in ('inert','title','next','visit','visit_reorders','finish','base','measure')}
 native.update(('scene_sparse_update','apple_snapshot_pixels'))
 
 def instrument(work, tree, profile=False):

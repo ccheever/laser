@@ -250,3 +250,43 @@ and 270,248 refused offset inputs. Lean approved 1,068 sites with 1,084
 residual in the main library and 31 with 41 residual in the owner.
 The 16-file ledger contains 181 refusals and four equivalent edits in
 185 trials. Twelve unchanged files retain historical records.
+
+## Typed observation records
+
+Each projected item uses AppleProbe, declared once in probe.lsrk with
+four AppleSpan fields from the shared declarations. The host lends
+source bytes and generated scene facts by physical slot. The K render
+entry validates the scene and revision, derives preorder, parses JSON
+offsets, resolves names, builds the physical clip, slop and hit columns,
+computes paint order and emits the document. A parent with an authored
+empty label keeps that empty name. Without a label, content roles join
+only live Text rows in subtree order. The separator depends on row
+presence, including a Text row whose value is empty.
+
+Rust supplies the generated Sides field as one JSON value, the role
+catalogue's from_content attribute, target tier, source row loans and
+storage for editable scratch slices. Snapshot::name remains in Rust
+for the independent C name accessor. The observer no longer calls it.
+
+The typed replay uses the captured two-node document, writes the exact
+byte length and exercises short and mismatched loans. The float driver
+extracts the original frame, probe loops, takes and hit_in code from
+Exact3. Its two-node test scene has a scrolling parent and an interactive
+child. The JSON macro retains raw coordinates so NaN and signed zero
+cannot collapse during serialization. Hit comparison checks the original
+scene routine separately, including the lower edge of a nonempty clip.
+
+On 3214567e the final full gate passed 275 cases on each backend with
+no entry errors or fuel exhaustion, 253 stock traces and 17 focused
+faults. The three control modes caught all 15 default and ten native
+entries. The million generated observation cases matched 82 million
+coordinate words, 62,561 hits and 937,439 misses. The million extents,
+million pixel rectangles and million offset inputs also matched. Offset
+parsing accepted 729,752 and refused 270,248. The full Rust comparison
+again matched 77 session and 29 origin passes plus the two pre-existing
+Swift failures. Both profiles passed seven focused default tests or
+eleven native tests plus the image ABI as applicable. The main library
+reported 1,110 Lean approvals and 1,121 residual sites. The branch
+owner reported 31 approvals and 41 residual sites. The render sweep
+rejected all 12 faults at the Wasm stage. The combined 17-file ledger
+contains 193 refused and four equivalent changes in 197 trials.

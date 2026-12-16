@@ -143,6 +143,18 @@ pixel.lsrk	25	1	i>=2	true	refused	3	if i>=2: edge+=local[i]
 pixel.lsrk	25	1	i>=2	false	refused	4	if i>=2: edge+=local[i]
 pixel.lsrk	27	1	(bits&0x7fffffffffffffff)>=0x7ff0000000000000	false	refused	4	if (bits&0x7fffffffffffffff)>=0x7ff0000000000000: dst[i]=apple_pixel_word(bits)
 pixel.lsrk	28	1	true	false	refused	1	return true
+render.lsrk	5	1	span.start>text.len or span.len>text.len-span.start	false	refused	6	if span.start>text.len or span.len>text.len-span.start: return false
+render.lsrk	22	1	!=	==	refused	12	if (visible[slot]&1)!=0: continue
+render.lsrk	40	1	false	true	refused	4	if probes.len!=n or visible.len<n or ranks.len<n or info.len/11<n or inputs.len/10<n: return false
+render.lsrk	40	1	<	<=	refused	11	if probes.len!=n or visible.len<n or ranks.len<n or info.len/11<n or inputs.len/10<n: return false
+render.lsrk	40	1	!=	==	refused	9	if probes.len!=n or visible.len<n or ranks.len<n or info.len/11<n or inputs.len/10<n: return false
+render.lsrk	43	1	==	!=	refused	8	if p==0: return false
+render.lsrk	51	1	not apple_probe_name(edit data:, text:, probes:, rows:, visible:, order:, i:, p:)	true	refused	11	if not apple_probe_name(edit data:, text:, probes:, rows:, visible:, order:, i:, p:): return false
+render.lsrk	53	1	not	(removed)	refused	4	if not apple_probe_field(edit data:, text:, span: probe.text, edit info:, j: j+5): return false
+render.lsrk	54	1	not	(removed)	refused	6	if not apple_probe_field(edit data:, text:, span: probe.role, edit info:, j: j+7): return false
+render.lsrk	59	1	probe.interactive==0	false	refused	12	if probe.interactive==0: inputs[k]=1
+render.lsrk	69	1	true	false	refused	3	return true
+render.lsrk	75	1	apple_snapshot_offsets(src: source, ids: order, edit dst: offsets)!=0	false	refused	13	if apple_snapshot_offsets(src: source, ids: order, edit dst: offsets)!=0: return -1
 response.lsrk	4	1	and	or	SURVIVED	19	requires at<=dst.len and src.len<=dst.len-at
 response.lsrk	4	1	<=	<	SURVIVED	17	requires at<=dst.len and src.len<=dst.len-at
 response.lsrk	12	1	scene	false	refused	3	if scene:
