@@ -19,6 +19,10 @@ if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
         done
     fi
 fi
+# The fleet builds only the production graph, without an Exact3 checkout.
+if [[ ${1:-} == build ]]; then
+    exec python3 oracle/combined.py build
+fi
 python3 oracle/inventory.py
 case "${1:-check}" in
     check)
