@@ -1,0 +1,9 @@
+// images/bytes.rs must compile the control contract before linking.
+// The image line is replaced but the next height attribute survives.
+@export_abi
+pub fn test_at_sources_image_height() -> bool:
+	let control=b"view width=40 height=40\n              height=80"
+	var attributes: u32=0
+	for i in 0..<control.len:
+		if control.len-i>=7 and control.eq_at(i,b"height="): attributes+=1
+	return attributes==2
