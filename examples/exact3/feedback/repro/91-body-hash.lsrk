@@ -1,0 +1,4 @@
+@export_abi
+pub fn limit(x: u32) -> u32:
+	if x>40: return 40
+	return x
