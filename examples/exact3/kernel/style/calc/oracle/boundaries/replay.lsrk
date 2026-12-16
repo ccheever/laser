@@ -13,6 +13,7 @@ fn test_ks_calc_candidate_cursor() -> bool:
 fn test_ks_calc_unpublished_capacity() -> bool:
 	var a: FixedArray[u64,18]=fixed_new()
 	if ks_calc_index(edit a: a.as_mut_slice().take_mut(12),op: 0,key: 0,id: 0,cursor: 0)!=1: return false
+	if ks_calc_index(edit a: a.as_mut_slice().take_mut(12),op: 0,key: 0,id: 0,cursor: 0)!=0: return false
 	// The larger backing is visible before op 0 publishes the growth.
 	if ks_calc_index(edit a: a.as_mut_slice(),op: 3,key: 0,id: 1,cursor: 0)!=0: return false
 	if ks_calc_index(edit a: a.as_mut_slice(),op: 5,key: 0,id: 0,cursor: 0)!=0: return false
