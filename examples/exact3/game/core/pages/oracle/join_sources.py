@@ -8,7 +8,7 @@ def join(root, manifest):
 
 def prelude(group):
     core = group.parent
-    if not (core / 'base/join').exists():
+    if 'KMUTATE_ROOT' in os.environ:
         # kmutate copies only this group. The prelude stays read-only.
         core = Path(os.environ['PAGES_CORE'])
     return join(core, 'base/join')
