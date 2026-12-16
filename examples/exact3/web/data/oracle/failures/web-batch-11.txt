@@ -6,6 +6,12 @@ warning: unused import: `exact_plan::bytecode::instructions`
   |
   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
 
+warning: unused imports: `active` and `plan as web_plan`
+ --> web/src/app_data_rust_plan.rs:4:13
+  |
+4 | use crate::{active, plan as web_plan};
+  |             ^^^^^^  ^^^^^^^^^^^^^^^^
+
 warning: unused imports: `Opcode` and `Stdlib`
  --> web/src/app_data_rust_plan.rs:6:40
   |
@@ -56,8 +62,8 @@ warning: function `mark` is never used
 43 | pub(crate) fn mark(b: &mut PlanBuilder, selected: &[bool]) -> Vec<(usize, Code)> {
    |               ^^^^
 
-warning: `exact-static-web` (lib) generated 9 warnings (run `cargo fix --lib -p exact-static-web` to apply 4 suggestions)
-    Finished `test` profile [unoptimized] target(s) in 12.39s
+warning: `exact-static-web` (lib) generated 10 warnings (run `cargo fix --lib -p exact-static-web` to apply 5 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 2m 14s
      Running tests/paint_edits.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/e1668891f2da31df/out/paint_edits-e1668891f2da31df)
 
 running 14 tests
@@ -67,7 +73,7 @@ failures:
 
 ---- accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation stdout ----
 
-thread 'accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation' (3846558) panicked at web/tests/paint_edits/accepted.rs:207:5:
+thread 'accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation' (2356571) panicked at web/tests/paint_edits/accepted.rs:207:5:
 assertion `left == right` failed
   left: String("opacity:0;")
  right: "opacity:-0;"
@@ -77,14 +83,14 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation
 
-test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 20.56s
+test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.20s
 
 error: test failed, to rerun pass `-p exact-static-web --test paint_edits`
      Running tests/pinned_modules.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/f590a1f5db9841ca/out/pinned_modules-f590a1f5db9841ca)
 
 running 2 tests
 
-test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.81s
+test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.21s
 
      Running tests/products.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/5d74fa4b8280fbd6/out/products-5d74fa4b8280fbd6)
 
@@ -96,13 +102,13 @@ failures:
 
 ---- products_documents_are_snapshots_without_script stdout ----
 
-thread 'products_documents_are_snapshots_without_script' (3848595) panicked at web/tests/products.rs:152:9:
+thread 'products_documents_are_snapshots_without_script' (2359356) panicked at web/tests/products.rs:152:9:
 products.brotli = 300
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- seeded_products_zero_ceiling stdout ----
 
-thread 'seeded_products_zero_ceiling' (3850949) panicked at web/tests/products.rs:152:9:
+thread 'seeded_products_zero_ceiling' (2361829) panicked at web/tests/products.rs:152:9:
 products.brotli = 300
 
 
@@ -110,7 +116,7 @@ failures:
     products_documents_are_snapshots_without_script
     seeded_products_zero_ceiling
 
-test result: FAILED. 8 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 17.96s
+test result: FAILED. 8 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 23.44s
 
 error: test failed, to rerun pass `-p exact-static-web --test products`
      Running tests/refusals.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/fb6ed135bf2dd3d3/out/refusals-fb6ed135bf2dd3d3)
@@ -141,29 +147,29 @@ failures:
 
 ---- refused_reply_and_failure_settle_their_work stdout ----
 
-thread 'refused_reply_and_failure_settle_their_work' (3852420) panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpx3TRR3/resource-both-refused/app.contract"), related: [] }
+thread 'refused_reply_and_failure_settle_their_work' (2362912) panicked at web/tests/support/refusals.rs:799:85:
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpJqoEP8/resource-both-refused/app.contract"), related: [] }
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- refused_turns_hostless_product stdout ----
 
-thread 'refused_turns_hostless_product' (3855307) panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmptJHia7/resource-both-refused/app.contract"), related: [] }
+thread 'refused_turns_hostless_product' (2365603) panicked at web/tests/support/refusals.rs:799:85:
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpgKHCk6/resource-both-refused/app.contract"), related: [] }
 
 ---- release_refuses_navigation_with_a_windowed_row_without_a_site stdout ----
 
-thread 'release_refuses_navigation_with_a_windowed_row_without_a_site' (3856463) panicked at web/tests/refusals.rs:189:28:
+thread 'release_refuses_navigation_with_a_windowed_row_without_a_site' (2366444) panicked at web/tests/refusals.rs:189:28:
 missing windowed list refusal: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "property navigationKey needs its structural projection", range: Some(Range { file: "app/app.contract", start: 118, end: 131, line: 8, column: 10 }), lost: Some("No site is published."), expected: None, actual: Some("prop `navigationKey` (binding:1)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
 
 ---- seeded_carrier_without_the_startup_script_refuses_the_routed_case stdout ----
 
-thread 'seeded_carrier_without_the_startup_script_refuses_the_routed_case' (3856490) panicked at web/tests/refusals.rs:71:5:
+thread 'seeded_carrier_without_the_startup_script_refuses_the_routed_case' (2366489) panicked at web/tests/refusals.rs:71:5:
 assertion failed: differences(&refusals::hostless(&payloads)).is_empty()
 
 ---- seeded_short_resource_recovery_leaves_the_reply_pending stdout ----
 
-thread 'seeded_short_resource_recovery_leaves_the_reply_pending' (3856721) panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpD3E1Wd/resource-both-refused/app.contract"), related: [] }
+thread 'seeded_short_resource_recovery_leaves_the_reply_pending' (2366720) panicked at web/tests/support/refusals.rs:799:85:
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpwSWh1l/resource-both-refused/app.contract"), related: [] }
 
 
 failures:
@@ -173,7 +179,7 @@ failures:
     seeded_carrier_without_the_startup_script_refuses_the_routed_case
     seeded_short_resource_recovery_leaves_the_reply_pending
 
-test result: FAILED. 7 passed; 5 failed; 2 ignored; 0 measured; 0 filtered out; finished in 38.02s
+test result: FAILED. 7 passed; 5 failed; 2 ignored; 0 measured; 0 filtered out; finished in 13.17s
 
 error: test failed, to rerun pass `-p exact-static-web --test refusals`
 error: 3 targets failed:

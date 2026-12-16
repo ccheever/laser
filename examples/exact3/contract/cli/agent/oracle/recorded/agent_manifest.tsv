@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+agent_manifest.lsrk	23	1	n>err.len	true	refused	6	if n>err.len: return -1
+agent_manifest.lsrk	31	1	<	<=	refused	8	if plan.len<8 or plan[7]!=plan.len or used.len<5 or meta.len<2: return -2
+agent_manifest.lsrk	31	1	plan.len<8 or plan[7]!=plan.len or used.len<5 or meta.len<2	true	refused	7	if plan.len<8 or plan[7]!=plan.len or used.len<5 or meta.len<2: return -2
+agent_manifest.lsrk	31	1	or	and	refused	5	if plan.len<8 or plan[7]!=plan.len or used.len<5 or meta.len<2: return -2
+agent_manifest.lsrk	33	1	index>=(plan[7]-plan[6])/11	true	refused	6	if index>=(plan[7]-plan[6])/11: return -2
+agent_manifest.lsrk	41	1	raw.len==0	true	refused	5	if raw.len==0: return 0
+agent_manifest.lsrk	43	1	n<=-10	false	refused	7	if n<=-10:
+agent_manifest.lsrk	45	1	n<0	false	refused	6	if n<0: return n
+agent_manifest.lsrk	45	1	n<0	true	refused	7	if n<0: return n
+agent_manifest.lsrk	50	1	<	<=	SURVIVED	5	if ns<0: return ns
+agent_manifest.lsrk	52	1	<	<=	SURVIVED	6	if nd<0: return nd
+agent_manifest.lsrk	55	1	!=	==	refused	8	if face[tag]!=6:
+agent_manifest.lsrk	58	1	or	and	refused	8	if stamp.len!=64 or not stamp.eq_at(0,digest.take(64)):
+agent_manifest.lsrk	58	1	!=	==	refused	8	if stamp.len!=64 or not stamp.eq_at(0,digest.take(64)):
+agent_manifest.lsrk	65	1	>	>=	refused	8	if face.len>0:
+agent_manifest.lsrk	65	1	face.len>0	true	refused	6	if face.len>0:
+agent_manifest.lsrk	67	1	<	<=	refused	5	if doors<face.len and face[doors]==7:
+agent_manifest.lsrk	67	1	doors<face.len and face[doors]==7	false	refused	9	if doors<face.len and face[doors]==7:
+agent_manifest.lsrk	69	1	i<face[doors+5]	false	refused	5	while i<face[doors+5]:
+agent_manifest.lsrk	75	1	not	(removed)	refused	6	if not destroys:
+agent_manifest.lsrk	78	1	not	(removed)	refused	6	if not cli_finish_value(at: list, used:, edit rows:): return false
+agent_manifest.lsrk	106	1	id==4294967295	false	SURVIVED	8	if id==4294967295: return -2
+agent_manifest.lsrk	108	1	(entry.face_digest!=4294967295)!=has_face	false	refused	5	if (entry.face_digest!=4294967295)!=has_face: return -2
+agent_manifest.lsrk	113	1	plan.len<8 or plan[7]!=plan.len or used[4]>=(plan[7]-plan[6])/11	false	refused	5	if plan.len<8 or plan[7]!=plan.len or used[4]>=(plan[7]-plan[6])/11: return -2
+agent_manifest.lsrk	114	1	(face.len==0 and digest.len!=0) or (face.len!=0 and digest.len!=64)	false	refused	4	if (face.len==0 and digest.len!=0) or (face.len!=0 and digest.len!=64): return -2
+agent_manifest.lsrk	114	1	or	and	refused	6	if (face.len==0 and digest.len!=0) or (face.len!=0 and digest.len!=64): return -2
+agent_manifest.lsrk	114	1	(face.len==0 and digest.len!=0) or (face.len!=0 and digest.len!=64)	true	refused	6	if (face.len==0 and digest.len!=0) or (face.len!=0 and digest.len!=64): return -2
+agent_manifest.lsrk	117	1	==	!=	refused	5	let sends=effect==1
+agent_manifest.lsrk	122	1	title<face.len	false	refused	7	if title<face.len:
+agent_manifest.lsrk	123	1	not cli_field(src: face, data:, at: title, key: b"", edit used:, edit rows:, edit buf:)	true	refused	9	if not cli_field(src: face, data:, at: title, key: b"", edit used:, edit rows:, edit buf:): return -1
+agent_manifest.lsrk	123	1	not	(removed)	refused	6	if not cli_field(src: face, data:, at: title, key: b"", edit used:, edit rows:, edit buf:): return -1
+agent_manifest.lsrk	130	1	==	!=	refused	5	let destroys=consequence.len==8 and consequence.eq_at(0,b"destroys")
+agent_manifest.lsrk	133	1	==	!=	refused	6	let consequential=destroys or (writes and (plan[t+2]==0 or plan[t+4]==0))
+agent_manifest.lsrk	133	1	or	and	refused	7	let consequential=destroys or (writes and (plan[t+2]==0 or plan[t+4]==0))
+agent_manifest.lsrk	134	1	<	<=	refused	0	for i in 0..<3:
+agent_manifest.lsrk	135	1	!=	==	refused	7	let modifier=cli_bool(key: b"", yes: plan[t+2+i]!=0, edit used:, edit rows:, edit buf:)
+agent_manifest.lsrk	141	1	plan[t+7]!=CLI_NO_DERIVE	false	refused	8	if plan[t+7]!=CLI_NO_DERIVE: ty=plan[plan[5]+plan[t+7]]
+agent_manifest.lsrk	152	1	not	(removed)	refused	8	if not cli_finish_value(at: tool, used:, edit rows:): return -1
+agent_manifest.lsrk	159	1	not cli_finish_value(at: used[3], used:, edit rows:)	false	refused	5	if not cli_finish_value(at: used[3], used:, edit rows:): return -1
+agent_manifest.lsrk	160	1	not cli_finish_value(at: 0, used:, edit rows:)	false	refused	5	if not cli_finish_value(at: 0, used:, edit rows:): return -1

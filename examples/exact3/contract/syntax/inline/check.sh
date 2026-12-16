@@ -16,11 +16,10 @@ cd "$here"
 python3 "$group/../oracle/join.py" . lex tree members walk normalize inline
 "$LASER" verify graph.lsrk --lean >graph.log
 grep 'LEAN CHECKED' graph.log
-cat "$group/../shared.lsrk" >lib.lsrk
-while read -r name; do cat "$group/$name" >>lib.lsrk; done <"$group/sources.txt"
+source "$group/oracle/join.sh"
 "$LASER" verify lib.lsrk --lean >verify.log
 "$LASER" build lib.lsrk --release --lean --target=native64 --emit-abi "$here/abi" --static-lib "$here/libinline.a" >native.log
-"$LASER" build lib.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_lifted --wasm-export laser_cs_hoisted -o lib.wasm >wasm.log
+"$LASER" build lib.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_lifted --wasm-export laser_cs_hoisted --wasm-export laser_cs_in_query -o lib.wasm >wasm.log
 if [[ ${1:-} == build ]]; then exit; fi
 rustc --edition 2024 --crate-name inline_ffi --crate-type rlib abi/lib.rs -O -L "$here" -l static=inline -o libinline_ffi.rlib
 export mode=${1:-check}
@@ -31,8 +30,10 @@ if [[ $mode == bench ]]; then
   exit
 fi
 cmp names.txt "$group/oracle/names.txt"
-node "$group/oracle/wasm.js" >wasm.count
 python3 "$group/oracle/replay.py" >vectors.lsrk
+cmp hashes.txt "$group/oracle/hashes.txt"
+node "$group/oracle/wasm.js" >wasm.count
 cat lib.lsrk vectors.lsrk >cases.lsrk
-"$LASER" test cases.lsrk --json >parity.json
+"$LASER" test cases.lsrk --pilot-fuel 200000000 --json >parity.json
+source "$group/oracle/adapter/run.sh"
 python3 "$group/oracle/evidence.py"

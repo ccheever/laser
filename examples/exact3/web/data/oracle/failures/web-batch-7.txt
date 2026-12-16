@@ -6,6 +6,12 @@ warning: unused import: `exact_plan::bytecode::instructions`
   |
   = note: `#[warn(unused_imports)]` (part of `#[warn(unused)]`) on by default
 
+warning: unused imports: `active` and `plan as web_plan`
+ --> web/src/app_data_rust_plan.rs:4:13
+  |
+4 | use crate::{active, plan as web_plan};
+  |             ^^^^^^  ^^^^^^^^^^^^^^^^
+
 warning: unused imports: `Opcode` and `Stdlib`
  --> web/src/app_data_rust_plan.rs:6:40
   |
@@ -56,8 +62,8 @@ warning: function `mark` is never used
 43 | pub(crate) fn mark(b: &mut PlanBuilder, selected: &[bool]) -> Vec<(usize, Code)> {
    |               ^^^^
 
-warning: `exact-static-web` (lib) generated 9 warnings (run `cargo fix --lib -p exact-static-web` to apply 4 suggestions)
-    Finished `test` profile [unoptimized] target(s) in 18.58s
+warning: `exact-static-web` (lib) generated 10 warnings (run `cargo fix --lib -p exact-static-web` to apply 5 suggestions)
+    Finished `test` profile [unoptimized] target(s) in 57.81s
      Running tests/keyed-stack.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/c57b62476715ff90/out/keyed_stack-c57b62476715ff90)
 
 running 1 test
@@ -75,7 +81,7 @@ failures:
 
 ---- control_publication_matches_main_bytes stdout ----
 
-thread 'control_publication_matches_main_bytes' (3816622) panicked at web/tests/list_decl.rs:521:5:
+thread 'control_publication_matches_main_bytes' (2287293) panicked at web/tests/list_decl.rs:521:5:
 assertion `left == right` failed: control variant release publication differs from main's recorded SHA-256 digests
   left: "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265  286  404.html\n16c230f61c42b6422fa01e58d6b7c398bdaeb58eba15c4c18b0e486e57ecaa0b  27184  index.html\n"
  right: "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265  286  404.html\n0cac56ac1788c8846e6a4fef8dd573558a9c5d518ba46776a4c4b5dd740e8933  29720  index.html\n"
@@ -83,12 +89,12 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- long_list_fixture_writes_both_declarations_and_zero_extra_script_logic stdout ----
 
-thread 'long_list_fixture_writes_both_declarations_and_zero_extra_script_logic' (3816671) panicked at web/tests/list_decl.rs:112:73:
+thread 'long_list_fixture_writes_both_declarations_and_zero_extra_script_logic' (2287314) panicked at web/tests/list_decl.rs:112:73:
 called `Result::unwrap()` on an `Err` value: "expected 1 occurrence of style:\"color:unset;\"+\"height:36px;\", got 0"
 
 ---- static_long_list_emits_declarations_and_zero_script stdout ----
 
-thread 'static_long_list_emits_declarations_and_zero_script' (3816864) panicked at web/tests/list_decl.rs:159:5:
+thread 'static_long_list_emits_declarations_and_zero_script' (2287457) panicked at web/tests/list_decl.rs:159:5:
 assertion `left == right` failed
   left: 1
  right: 250
@@ -99,7 +105,7 @@ failures:
     long_list_fixture_writes_both_declarations_and_zero_extra_script_logic
     static_long_list_emits_declarations_and_zero_script
 
-test result: FAILED. 7 passed; 3 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.64s
+test result: FAILED. 7 passed; 3 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.87s
 
 error: test failed, to rerun pass `-p exact-static-web --test list_decl`
      Running tests/llp1184_regressions.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/8c18e1153e00ee22/out/llp1184_regressions-8c18e1153e00ee22)
@@ -111,7 +117,7 @@ failures:
 
 ---- r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors stdout ----
 
-thread 'r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors' (3817796) panicked at web/tests/llp1184_regressions.rs:25:5:
+thread 'r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors' (2287926) panicked at web/tests/llp1184_regressions.rs:25:5:
 110 |     return /*mounted-caller{*/hostMountedSite(entry,this.mounted([+node.dataset.site],[node])[0].use_id)/*}else{*/{file:entry.file,site:entry.site}/*}mounted-caller*/;
                                                                                                                         ^
 error: Expected ";" but found "{"
@@ -140,14 +146,14 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors
 
-test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.16s
+test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.62s
 
 error: test failed, to rerun pass `-p exact-static-web --test llp1184_regressions`
      Running tests/llp1184_web_p1.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/2b693ea46456930f/out/llp1184_web_p1-2b693ea46456930f)
 
 running 7 tests
 
-test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 10.01s
+test result: ok. 7 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.39s
 
 error: 2 targets failed:
     `-p exact-static-web --test list_decl`

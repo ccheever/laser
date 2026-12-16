@@ -3,6 +3,16 @@ import re
 
 # Function, old source, replacement, test, optional replay helper.
 seeds=[
+    ('sharing_reach','return distance+1','return distance','owner_chain',''),
+    ('sharing_publish','return status','return 0','thunk_commits',''),
+    ('sharing_dispatch','return job.action','return 0','region_commits',''),
+    ('svg','if definition!=CL_NONE: count=0','if definition==CL_NONE: count=0','svg_definition',''),
+    ('fold','if tag==8','if tag==7','fold_loan',''),
+    ('plan_def','end-first','end','definition_range',''),
+    ('plan_use','dst[5]=item.args.len','dst[5]=item.args.start','use_loan',''),
+    ('named','own:,edit dst:', 'own: own.take(0),edit dst:', 'named_styles',''),
+    ('measures','return row.count+1','return row.count','family_tokens',''),
+    ('fonts','return font.stack+1','return font.stack','family_members',''),
     ('sharing_scope','dst[q]=hit.kind+1','dst[q]=hit.kind','scope_arms',''),
     ('document','flags=4','flags=1','fragment',''),
     ('type_table','flags=flags&6','flags=flags|6','checked_values',''),
@@ -11,7 +21,7 @@ seeds=[
     ('diagnostic','if code>5','if code>=5','message',''),
     ('class_rows','ordinal: used-1','ordinal: used','class_sources',''),
     ('frame_visits','original!=id','original==id','frame_names',''),
-    ('sharing_subject','return bodies.at(body).code_id','return 0','subject_guard',''),
+    ('sharing_subject','return code_id','return 0','subject_guard',''),
     ('sharing_thunks','prior[i]=CL_NONE','prior[i]=0','thunk_chain',''),
     ('visits','if hidden and not derives','if hidden and derives','visit_tree',''),
     ('places','sites[p]=head','sites[p]=i','place_rows',''),

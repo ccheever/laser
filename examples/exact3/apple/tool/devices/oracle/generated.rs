@@ -12,14 +12,45 @@ include!("private.inc");
 include!("files.inc");
 mod k {
     include!(env!("DEVICE_ABI"));
-    #[link(name = "devices", kind = "static")]
+    #[link(name = "generated", kind = "static")]
     unsafe extern "C" {}
 }
 
 use k as device_ffi;
+use std::sync::atomic::{AtomicUsize, Ordering};
+static RANK_CALLS: AtomicUsize = AtomicUsize::new(0);
+mod fixtures {
+    include!("generated_fixtures.inc");
+}
 mod adapter {
     use super::{k as device_ffi, *};
     include!("rows.inc");
+    pub fn capacity() {
+        let mut calls = 0;
+        let failed = inventory_rows(0, |d| {
+            calls += 1;
+            assert_eq!(d.len(), 256);
+            Ok(u64::MAX)
+        });
+        assert!(failed.is_err() && calls == 1);
+        let mut sizes = Vec::new();
+        let failed = inventory_rows(0, |d| {
+            sizes.push(d.len());
+            Ok((3u64 << 32) | (d.len() + 1) as u64)
+        });
+        assert!(failed.is_err());
+        assert_eq!(sizes, [256, 257]);
+        let devices = vec![json!({"name":"iPhone","udid":"a"}); 64];
+        let input =
+            json!({"devices":{(format!("SimRuntime.iOS-17-2-1-{}", "a".repeat(256))):devices}})
+                .to_string();
+        let result = parse_available_simulators(&input, &BTreeSet::new()).unwrap();
+        assert_eq!(result.len(), 64);
+        assert_eq!(
+            result,
+            super::parse_available_simulators(&input, &BTreeSet::new()).unwrap()
+        );
+    }
 }
 include!("value.inc");
 fn check(raw: &str, actual: u64, out: &[u8], tag: u64, text: &str) {
@@ -32,6 +63,7 @@ fn check(raw: &str, actual: u64, out: &[u8], tag: u64, text: &str) {
 }
 
 fn main() {
+    adapter::capacity();
     let mut seed = 0xf14dd38au32;
     let pin = exact_apple_tool::simulator::SimulatorPin {
         runtime: "R",
@@ -54,6 +86,7 @@ fn main() {
     for i in 0..1_000_000 {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
         let x = seed;
+        fixtures::run(x, &mut out);
         let byte = (i % 256) as u8;
         let ch = char::from(byte);
         let value = match i % 10 {
@@ -83,7 +116,9 @@ fn main() {
             "SimRuntime.iOS-{}-{}-{}",
             x % 30,
             x >> 8,
-            match i % 5 {
+            match i % 7 {
+                5 => "1".to_owned(),
+                6 => "0".to_owned(),
                 0 => format!("{ch}{x}"),
                 1 => format!("{x}-tail"),
                 2 => format!("{x}0"),
@@ -105,7 +140,11 @@ fn main() {
             } else {
                 value.clone()
             },
-            name: format!("{}{}", if x & 1 == 0 { "iPhone" } else { "" }, ch),
+            name: if i % 11 == 0 {
+                "iPhone".into()
+            } else {
+                format!("{}{}", if x & 1 == 0 { "iPhone" } else { "" }, ch)
+            },
             device_type: if x & 2 == 0 {
                 "xxiPhone".into()
             } else {
@@ -157,9 +196,19 @@ fn main() {
             "{sims:?} {remembered:?}"
         );
         assert_eq!(
+            RANK_CALLS.load(Ordering::Relaxed),
+            2 * i + 1,
+            "sort skipped K on {sims:?}"
+        );
+        assert_eq!(
             adapter::select_simulator(sims, query, &installed, remembered),
             select_simulator(sims, query, &installed, remembered),
             "{sims:?} {query:?} {installed:?} {remembered:?}"
+        );
+        assert_eq!(
+            RANK_CALLS.load(Ordering::Relaxed),
+            2 * i + 2,
+            "selection skipped K on {sims:?}"
         );
         let raw = match i % 17 {
             0 => format!(
@@ -292,7 +341,8 @@ fn main() {
             Err(e) => (2, e.to_string()),
         };
         check(&raw, actual, &out, tag, &text);
-        let event = match i % 7 {
+        let event = match i % 8 {
+            7 => json!({"eventMessage":"Exact refused"}).to_string(),
             0 => json!({"eventMessage":format!("Exact refused {value}")}).to_string(),
             1 => json!({"eventMessage":format!("{value}alertItem")}).to_string(),
             2 => raw.clone(),
@@ -338,7 +388,7 @@ fn main() {
     }
     println!(
         "{}",
-        json!({"nested_leases":nested_leases(),"per_entry":counts[4],"invalid_utf8":counts[3],"pin_tags":&counts[..3],"seed":"f14dd38a","entries":["parse_launch_pid","start","parse_ios_version","is_booted","is_iphone","os_label","log_predicate","validate","parse_available_simulators","validate_booted","next","native_value","sort_candidates","select_simulator","available_rows","read_pool_udids","read_remembered","simctl_output","lease_json"]})
+        json!({"rank_calls":RANK_CALLS.load(Ordering::Relaxed),"nested_leases":nested_leases(),"per_entry":counts[4],"invalid_utf8":counts[3],"pin_tags":&counts[..3],"seed":"f14dd38a","entries":["parse_launch_pid","start","parse_ios_version","is_booted","is_iphone","os_label","log_predicate","validate","parse_available_simulators","validate_booted","next","native_value","sort_candidates","select_simulator","available_rows","read_pool_udids","read_remembered","simctl_output","lease_json","shown_presses","qualify_with"]})
     );
 }
 

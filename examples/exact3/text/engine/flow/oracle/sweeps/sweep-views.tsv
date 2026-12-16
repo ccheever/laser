@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+views.lsrk	21	1	or	and	refused	9	if row.tag==7 or row.tag==8: return row.item
+views.lsrk	25	1	row.tag==0	true	refused	8	if row.tag==0: return TeItemKind(tag: 0, payload: 0)
+views.lsrk	26	1	row.tag==1	true	refused	8	if row.tag==1: return TeItemKind(tag: 5, payload: 0)
+views.lsrk	27	1	==	!=	refused	7	if row.tag==2: return TeItemKind(tag: 6, payload: 0)
+views.lsrk	27	1	row.tag==2	false	refused	9	if row.tag==2: return TeItemKind(tag: 6, payload: 0)
+views.lsrk	27	1	row.tag==2	true	refused	8	if row.tag==2: return TeItemKind(tag: 6, payload: 0)
+views.lsrk	28	1	row.tag==3	false	refused	7	if row.tag==3: return TeItemKind(tag: 7, payload: 0)
+views.lsrk	28	1	==	!=	refused	9	if row.tag==3: return TeItemKind(tag: 7, payload: 0)
+views.lsrk	29	1	row.tag==4	true	refused	8	if row.tag==4: return TeItemKind(tag: 3, payload: 0)
+views.lsrk	31	1	row.tag==6	true	refused	7	if row.tag==6: return TeItemKind(tag: 8, payload: row.cp)
+views.lsrk	41	1	==	!=	refused	8	if pos<byte or (inclusive and pos==byte): lo=mid+1
+views.lsrk	48	1	true	false	refused	7	let end=te_flow_edge_bound(edges:, byte:, inclusive: true)
+views.lsrk	53	1	edge.kind!=1	false	refused	9	if edge.kind!=1: return -1
+views.lsrk	60	1	<	<=	refused	1	for i in 0..<span.count:
+views.lsrk	61	1	te_flow_opening_decoration(edges.at(span.start+i))>=0	false	refused	7	if te_flow_opening_decoration(edges.at(span.start+i))>=0: return true
+views.lsrk	61	1	te_flow_opening_decoration(edges.at(span.start+i))>=0	true	refused	8	if te_flow_opening_decoration(edges.at(span.start+i))>=0: return true
+views.lsrk	67	1	and	or	refused	8	return span.count!=0 and not te_flow_opens_inline_at(edges:, byte:)
+views.lsrk	71	1	left.style!=right.style	true	refused	8	if left.style!=right.style: return false
+views.lsrk	71	1	!=	==	refused	8	if left.style!=right.style: return false
+views.lsrk	71	1	left.style!=right.style	false	refused	8	if left.style!=right.style: return false
+views.lsrk	72	1	true	false	refused	7	let next=te_flow_edge_bound(edges:, byte: left.byte, inclusive: true)
+views.lsrk	73	1	==	!=	refused	6	return next==edges.len or edges.at(next).at>right.byte
+views.lsrk	73	1	>	>=	refused	7	return next==edges.len or edges.at(next).at>right.byte
+views.lsrk	80	1	<	<=	refused	0	for i in 0..<j.written:
+views.lsrk	82	1	row.lo!=row.byte or row.hi!=te_flow_byte(rows:, j:, index: i+1)	false	refused	7	if row.lo!=row.byte or row.hi!=te_flow_byte(rows:, j:, index: i+1): bits=bits|1
+views.lsrk	82	1	!=	==	refused	8	if row.lo!=row.byte or row.hi!=te_flow_byte(rows:, j:, index: i+1): bits=bits|1
+views.lsrk	82	1	row.lo!=row.byte or row.hi!=te_flow_byte(rows:, j:, index: i+1)	true	refused	6	if row.lo!=row.byte or row.hi!=te_flow_byte(rows:, j:, index: i+1): bits=bits|1
+views.lsrk	83	1	!=	==	refused	7	if row.style!=0: bits=bits|2
+views.lsrk	83	1	row.style!=0	false	refused	7	if row.style!=0: bits=bits|2
+views.lsrk	84	1	or	and	refused	7	if row.tag==4 or row.tag==5 or row.tag==8: bits=bits|4
+views.lsrk	85	1	==	!=	refused	7	if row.tag==8: bits=bits|8
+views.lsrk	86	1	te_flow_needs_indices(length: j.bytes, count: j.written)	true	refused	7	if te_flow_needs_indices(length: j.bytes, count: j.written): bits=bits|16
+views.lsrk	95	1	false	true	SURVIVED	7	if not rows.push(copy): return false
+views.lsrk	95	1	not rows.push(copy)	true	refused	7	if not rows.push(copy): return false
+views.lsrk	104	1	j.phase!=10 or start>j.written or dst.len%7!=0	true	refused	7	if j.phase!=10 or start>j.written or dst.len%7!=0: return false
+views.lsrk	104	1	!=	==	refused	7	if j.phase!=10 or start>j.written or dst.len%7!=0: return false
+views.lsrk	104	1	!=	==	refused	7	if j.phase!=10 or start>j.written or dst.len%7!=0: return false
+views.lsrk	106	1	>	>=	refused	9	if n>j.written-start: return false
+views.lsrk	118	1	==	!=	refused	8	if v.tag==2 or v.tag==3: dst[p+6]=index
+views.lsrk	118	1	v.tag==2 or v.tag==3	false	refused	8	if v.tag==2 or v.tag==3: dst[p+6]=index

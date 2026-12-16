@@ -1,0 +1,17 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "seed": 1879,
+  "sha256": "0e8f36631bd5d262cb960a473088f1a1673626d165ead1633c91e2c011329dbd",
+  "harness": "47adc354fccfd8875ac6acc55f2f5fe477612884fb626e5911c3746e9bb32c65",
+  "cases": 1000000,
+  "selected": 546337,
+  "refused": [
+    "skip",
+    "substitute"
+  ],
+  "commands": [
+    "cargo build --offline --locked -p exact-plan --message-format=json",
+    "rustc --edition=2021 -O $TMPDIR/release.rs -L $TMPDIR -lstatic=viewport --extern exact_plan=$VP_STOCK_TARGET/debug/libexact_plan.rlib -o $TMPDIR/release -L dependency=$VP_STOCK_TARGET/debug -L dependency=$VP_STOCK_TARGET/debug/build/arcstr/cb56bce7fa180a05/out -L dependency=$VP_STOCK_TARGET/debug/build/block-buffer/585dfa08dc8d80a2/out -L dependency=$VP_STOCK_TARGET/debug/build/cfg-if/c37350e984d613f1/out -L dependency=$VP_STOCK_TARGET/debug/build/cpufeatures/5cec12179ea8d740/out -L dependency=$VP_STOCK_TARGET/debug/build/crypto-common/8e2aaed750d3abea/out -L dependency=$VP_STOCK_TARGET/debug/build/digest/6e96c37313b8fe6e/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-num/9b66be6bf7ed4ec3/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-plan/8958b5386fdfd64b/out -L dependency=$VP_STOCK_TARGET/debug/build/exact-plan/ddfdf460a256e875/out -L dependency=$VP_STOCK_TARGET/debug/build/form_urlencoded/ab50ef7a94159f11/out -L dependency=$VP_STOCK_TARGET/debug/build/generic-array/419a3ec81963c29a/out -L dependency=$VP_STOCK_TARGET/debug/build/generic-array/d0d22575839be67b/out -L dependency=$VP_STOCK_TARGET/debug/build/itoa/0a0fffd7550b2abe/out -L dependency=$VP_STOCK_TARGET/debug/build/libc/c6b52f6c872eee40/out -L dependency=$VP_STOCK_TARGET/debug/build/libc/f70b57cdde8e5fda/out -L dependency=$VP_STOCK_TARGET/debug/build/memchr/1025884ed6d0fea6/out -L dependency=$VP_STOCK_TARGET/debug/build/percent-encoding/ffe252b1f16a96f8/out -L dependency=$VP_STOCK_TARGET/debug/build/proc-macro2/40216a6be18e72b6/out -L dependency=$VP_STOCK_TARGET/debug/build/proc-macro2/6647d75b4e2fd865/out -L dependency=$VP_STOCK_TARGET/debug/build/quote/82235fb5667676a0/out -L dependency=$VP_STOCK_TARGET/debug/build/quote/f6c731029d8bb056/out -L dependency=$VP_STOCK_TARGET/debug/build/serde/07b9da1a82d2e566/out -L dependency=$VP_STOCK_TARGET/debug/build/serde/e9ac23178b088e63/out -L dependency=$VP_STOCK_TARGET/debug/build/serde_core/b0984f54cf88ef4a/out -L dependency=$VP_STOCK_TARGET/debug/build/serde_core/fad0ca72405b9215/out -L dependency=$VP_STOCK_TARGET/debug/build/serde_derive/ec02851f1bf1316c/out -L dependency=$VP_STOCK_TARGET/debug/build/serde_json/50766fe352423f45/out -L dependency=$VP_STOCK_TARGET/debug/build/serde_json/777b75828d3c302e/out -L dependency=$VP_STOCK_TARGET/debug/build/sha2/9d882593ce0fbf49/out -L dependency=$VP_STOCK_TARGET/debug/build/syn/d8d02a6534484ad6/out -L dependency=$VP_STOCK_TARGET/debug/build/triomphe/0b076be9f5c701a9/out -L dependency=$VP_STOCK_TARGET/debug/build/typenum/db96385ad435e764/out -L dependency=$VP_STOCK_TARGET/debug/build/unicode-ident/620b7e86fa30cb0b/out -L dependency=$VP_STOCK_TARGET/debug/build/version_check/f5fb12853a76b407/out -L dependency=$VP_STOCK_TARGET/debug/build/zmij/7d0b4f3d166a4a8e/out -L dependency=$VP_STOCK_TARGET/debug/build/zmij/96de15ccd7448996/out"
+  ]
+}

@@ -1,0 +1,46 @@
+// The Forma role index consumes a system byte followed by a
+// length-prefixed name. Contract obtains these rows in schema order.
+fn ses_edit_roles(edit roles: Slice[u8]) -> u32:
+	facets fuel
+	let colors=sc_group(b"colors")
+	var n: u32=0
+	for i in 0..<sc_len(colors):
+		let row=sc_child(p: colors,i:)
+		let field=sc_child(p: row,i: 0)
+		let name=SC_ROM.tail(field+5).take(sc_len(field))
+		if roles.len-n<5 or name.len>roles.len-n-5: return FORMA_SHORT
+		roles[n]=0
+		if ks_role_css(name): roles[n]=1
+		n=forma_string(edit dst: roles,pos: n+1,s: name)
+	return n
+
+// A successful lookup borrows the exact authored value in the grammar
+// packet. Zero denotes absence. Requests 1 through 4 grow the parser
+// scratch, packet, role rows and name index respectively. Invalid and
+// ambiguous declarations never expose a partial spelling.
+@export_abi
+pub fn ses_edit_restore(design, name: Slice[u8], edit lines, edit words, edit heads, edit rows: Slice[u32], edit tmp, edit tape, edit roles, edit error: Slice[u8]) -> u64:
+	facets fuel
+	if not num_utf8(name): return 0
+	let count=forma_lines(src: design,edit rows: lines)
+	if count==18446744073709551615: return 0
+	if count>as_u64(lines.len/6) or words.len<=design.len or tmp.len<design.len or tmp.len<48: return 1
+	let result=forma_parse(src: design,edit lines:,edit words:,edit tmp:,edit dst: tape)
+	if (result>>32)==2: return 2
+	if (result>>32)!=0: return 0
+	let n=ses_edit_roles(edit roles:)
+	if n==FORMA_SHORT: return 3
+	let data=tape.take(as_u32(result))
+	let table=roles.take(n)
+	let size=forma_edit_names(t: data,roles: table,edit heads:,edit rows:)
+	if size==FORMA_SHORT: return 4
+	let index=forma_edit_resolve(t: data,roles: table,name:,heads:,rows: rows.take(8*size),edit err: error)
+	if (index>>32)==2: return 5
+	if index>=as_u64(size): return 0
+	let at=8*as_u32(index)
+	let kind=forma_edit_next(t: data,i: rows[at])
+	var value=kind+8
+	if not forma_edit_is_dial(kind: rows[at+3]) and data.read_u32_le(kind)!=FORMA_SHORT:
+		value=forma_edit_next(t: data,i: kind)+4
+	let length=data.read_u32_le(value)
+	return (as_u64(value+4)<<32)|as_u64(length)

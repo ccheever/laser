@@ -1,0 +1,15 @@
+{
+  "name": "audit_projection",
+  "cwd": "$WORK/faults/projection",
+  "command": "kmutate projection.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/projection-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 arena_wasm.py projection'",
+  "exit": 0,
+  "inputs_sha256": "36e376046e56316d48141ab07e00fbd3fd2d5344ee0d389fdb57d0cf490bba9c",
+  "table_sha256": "c02dc17719147b56df3d59f509a672283164b0ac16b7ca67feb12c2af88a2882",
+  "possible": 356,
+  "seeded": 40,
+  "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "retained_at": "02b30ad3273141a224d5244ce212922b1fe192e5",
+  "changed_imports": [],
+  "verified_record": "1533982b426967a62f601d733ebb42809b22a831",
+  "replay_sha256": "c5a0b21e4efa0062cca5d6f160168343fa3f623bbb6ed940962c9c29e7db001d"
+}

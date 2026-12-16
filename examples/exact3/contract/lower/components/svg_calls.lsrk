@@ -1,0 +1,15 @@
+from "publication.lsrk" import cl_publication_svg
+
+// A specialized body sees an empty arm registry. Its caller still owns
+// the complete expansion and thunk tables. The registry's high water
+// mark remains available for metering and is never an arm.
+@export_abi
+pub fn cl_components_svg(definition, instance: u32, text: Slice[u8], nodes, owners, table, replies: Slice[u32], hoist: bool, edit order, edit registry, edit stack, edit folded, edit dst: Slice[u32]) -> u32:
+  facets fuel
+  if nodes.len%6!=0 or replies.len!=nodes.len/6: return 5
+  if (definition==CL_NONE)!=(instance==CL_NONE): return 5
+  var count=owners.len
+  if definition!=CL_NONE: count=0
+  for i in 0..<replies.len:
+    if replies[i]>6 or (replies[i]!=0 and nodes[6*i]!=2): return 5
+  return cl_publication_svg(text:,nodes:,owners: owners.take(count),table:,replies:,hoist:,edit order:,edit registry:,edit stack:,edit folded:,edit dst:)

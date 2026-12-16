@@ -1,0 +1,139 @@
+// A resource is absent or owns one claim. Hold captures in the same
+// pool. Only the handle survives compaction, never a borrowed offset.
+pub record GcPayload:
+	kind: u64
+	slot: u32
+	generation: u32
+
+pub record GcPayloadCell:
+	kind: u64
+	claims: u64
+	generation: u32
+	start: u32
+	size: u32
+
+pub record GcPayloadPool:
+	used: u32
+	limit: u32
+
+pub fn gc_payload_pool(limit: u32) -> GcPayloadPool:
+	return GcPayloadPool(used: 0, limit:)
+
+pub fn gc_payload_empty(kind: u64) -> GcPayload:
+	return GcPayload(kind:, slot: 0, generation: 0)
+
+pub fn gc_payload_find(edit cells: Arena[GcPayloadCell], root: GcPayload) -> GcPayloadCell:
+	if root.slot<cells.len:
+		let cell=cells.at(root.slot)
+		if cell.claims!=0 and cell.kind==root.kind and cell.generation==root.generation: return cell
+	return GcPayloadCell(kind: 0, claims: 0, generation: 0, start: 0, size: 0)
+
+// Only spare capacity can change before the last reservation succeeds.
+// Keep live bytes in one dense prefix and reuse released header slots.
+fn gc_payload_reserve(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit root: GcPayload, size: u32) -> bool:
+	facets no_gc, fuel
+	requires pool.used<=pool.limit
+	requires pool.used<=bytes.len
+	if size>pool.limit-pool.used: return false
+	let end=pool.used+size
+	for i in bytes.len..<end:
+		if not bytes.push(0): return false
+	var slot=cells.len
+	var cell=GcPayloadCell(kind: root.kind, claims: 1, generation: 1, start: pool.used, size:)
+	for i in 0..<cells.len:
+		let old=cells.at(i)
+		if old.claims==0 and old.generation!=4294967295:
+			slot=i
+			cell.generation=old.generation+1
+			break
+	if slot==cells.len:
+		if not cells.push(cell): return false
+	else:
+		cells[slot]=cell
+	pool.used=end
+	root.slot=slot
+	root.generation=cell.generation
+	return true
+
+pub fn gc_payload_put(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit root: GcPayload, value: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	requires pool.used<=pool.limit
+	requires pool.used<=bytes.len
+	if root.generation!=0: return false
+	let start=pool.used
+	if not gc_payload_reserve(edit pool:, edit cells:, edit bytes:, edit root:, size: value.len): return false
+	for i in 0..<value.len: bytes[start+i]=value[i]
+	return true
+
+pub fn gc_payload_read(edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], root: GcPayload, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let cell=gc_payload_find(edit cells:, root:)
+	if cell.claims==0 or dst.len!=cell.size: return false
+	for i in 0..<cell.size: dst[i]=bytes.at(cell.start+i)
+	return true
+
+// An empty source denotes the absence of a resource. Validate its
+// declared type even when there are no bytes or claims to copy.
+pub fn gc_payload_share(edit cells: Arena[GcPayloadCell], source: GcPayload, edit dst: GcPayload) -> bool:
+	if dst.generation!=0 or dst.kind!=source.kind: return false
+	if source.generation==0: return true
+	var cell=gc_payload_find(edit cells:, root: source)
+	if cell.claims==0 or cell.claims==18446744073709551615: return false
+	cell.claims+=1
+	cells[source.slot]=cell
+	dst=source
+	return true
+
+// Take the first mutable dereference after the caller marks the slot.
+// The write can be byte-for-byte identical and still requires detaching.
+pub fn gc_payload_write(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit root: GcPayload, index: u32, value: u8) -> bool:
+	facets no_gc, fuel
+	requires pool.used<=pool.limit
+	requires pool.used<=bytes.len
+	var cell=gc_payload_find(edit cells:, root:)
+	if cell.claims==0 or index>=cell.size: return false
+	var start=cell.start
+	if cell.claims>1:
+		start=pool.used
+		let old=root.slot
+		if not gc_payload_reserve(edit pool:, edit cells:, edit bytes:, edit root:, size: cell.size): return false
+		for i in 0..<cell.size:
+			let byte=bytes.at(cell.start+i)
+			bytes[start+i]=byte
+		cell.claims-=1
+		cells[old]=cell
+	bytes[start+index]=value
+	return true
+
+// Return 1 when unchanged, 2 when replaced, 0 on invalid input or
+// exhaustion. Drop held only after the caller installs every slot.
+pub fn gc_payload_restore(edit cells: Arena[GcPayloadCell], capture: GcPayload, edit live: GcPayload, edit held: GcPayload) -> u32:
+	if live.kind!=capture.kind or held.kind!=live.kind or held.generation!=0: return 0
+	if live.generation!=0 and gc_payload_find(edit cells:, root: live).claims==0: return 0
+	if live.slot==capture.slot and live.generation==capture.generation: return 1
+	var next=gc_payload_empty(live.kind)
+	if not gc_payload_share(edit cells:, source: capture, edit dst: next): return 0
+	held=live
+	live=next
+	return 2
+
+pub fn gc_payload_release(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], edit root: GcPayload) -> bool:
+	facets no_gc, fuel
+	requires pool.used<=bytes.len
+	if root.generation==0: return true
+	var cell=gc_payload_find(edit cells:, root:)
+	if cell.claims==0: return false
+	cell.claims-=1
+	cells[root.slot]=cell
+	root=gc_payload_empty(root.kind)
+	if cell.claims==0 and cell.size>0:
+		pool.used-=cell.size
+		for i in cell.start..<pool.used:
+			let byte=bytes.at(i+cell.size)
+			bytes[i]=byte
+		for i in 0..<cells.len:
+			var later=cells.at(i)
+			if later.claims!=0 and later.start>cell.start:
+				later.start-=cell.size
+				cells[i]=later
+	return true

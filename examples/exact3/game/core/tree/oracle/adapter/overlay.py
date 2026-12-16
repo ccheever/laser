@@ -35,6 +35,53 @@ h=h.replace("use std::iter::successors;", "")
 h=between(h,"/// Changes an entity's links","fn local(",(here/"links.rs").read_text())
 h=between(h,"fn ancestors(","/// An entity's world now","")
 h=h.replace("detach(w, e);","splice(w,e,None);")
+# K writes the saved bytes of each Links row (gc_tree_encode). The derive
+# stays on a private mirror of the same name and fields, which keeps the
+# Cursor-planned decode, skip, shape and about in Rust (row partial).
+h=h.replace('''#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Data)]
+#[data(name = "exact.links")]
+pub(crate) struct Links {''','''#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub(crate) struct Links {''',1)
+h=h.replace("/// An entity the hierarchy places:",'''#[derive(Clone, Copy, Default, Data)]
+#[data(name = "exact.links")]
+struct LinksWire {
+    parent: Option<Entity>,
+    prev: Option<Entity>,
+    next: Option<Entity>,
+    first: Option<Entity>,
+    last: Option<Entity>,
+}
+
+impl crate::data::Data for Links {
+    fn encode(&self, w: &mut crate::data::Writer) {
+        let mut row=[0u8;45];
+        let n=k::gc_tree_encode(bits(self.parent),bits(self.prev),bits(self.next),bits(self.first),bits(self.last),presence(*self),&mut row).unwrap();
+        w.raw(&row[..n as usize]);
+    }
+    fn decode(r: &mut crate::data::Reader) -> Result<Self, crate::data::DecodeError> {
+        <LinksWire as crate::data::Data>::decode(r).map(|l| Links{parent:l.parent,prev:l.prev,next:l.next,first:l.first,last:l.last})
+    }
+    fn shape() -> crate::data::Shape {
+        <LinksWire as crate::data::Data>::shape()
+    }
+    fn skip(r: &mut crate::data::Reader) -> Result<(), crate::data::DecodeError> {
+        <LinksWire as crate::data::Data>::skip(r)
+    }
+    fn about() -> crate::data::About {
+        <LinksWire as crate::data::Data>::about()
+    }
+}
+
+impl crate::data::Named for Links {
+    const NAME: &'static str = <LinksWire as crate::data::Named>::NAME;
+}
+
+impl crate::data::SavedField for Links {
+    const INLINE: bool = <LinksWire as crate::data::SavedField>::INLINE;
+}
+
+/// An entity the hierarchy places:''',1)
+assert "struct LinksWire" in h and "Eq, Data)]\n#[data(name = \"exact.links\")]\npub(crate) struct Links" not in h
 a=(original/"hier/api.rs").read_text()
 a=between(a,"#[cfg(debug_assertions)]","use crate::pose", """use super::{bits,opt,some,after,frame_now,links,splice,HierFault,Links,ParentRefused,ROOT,k};""")
 a=body(a,"    fn reparent(",(here/"reparent.rs").read_text())
@@ -47,8 +94,9 @@ a=body(a,"pub fn children(",'''        let row=links(self,e);
 a=body(a,"pub fn forge_links(",'''        let [parent,prev,next,first,last]=l;
         super::publish(self,e,links(self,e),Links{parent,prev,next,first,last});''')
 a=body(a,"pub fn pose_epoch(",'''        self.tree_observe(3,e);
-        let i=e.index as usize;
-        k::gc_read_pose_epoch(self.world.alive(e),self.epochs.at.get(i..i+1).unwrap_or(&[])).unwrap()''')
+        let s=k::gc_read_epoch_slot(self.world.alive(e),e.index,self.epochs.at.len() as u64).unwrap();
+        let i=s.at as usize;
+        k::gc_read_pose_epoch(if s.some!=0 {&self.epochs.at[i..i+1]} else {&[]}).unwrap()''')
 a=body(a,"pub fn epochs_start_over(",'''        self.tree_observe(4,Entity::default());
         k::gc_read_epochs_start_over(since.0,self.epochs.started.0).unwrap()''')
 a=a.replace("self.row::<Links>(e);","self.tree_observe(0,e);").replace("self.column::<Links>();","self.tree_observe(1,e);",1).replace("self.column::<Links>();","self.tree_observe(2,e);")
@@ -97,7 +145,12 @@ h=body(h,"pub fn start_over(","""        let r=k::gc_tree_start_over(self.serial
         if r.clear!=0 {self.at.clear();}
         self.serial=r.serial;
         self.started=at;""")
-h=h.replace("self.at[i] = serial;", "assert!(k::gc_tree_epoch(&mut self.at[i..i+1],serial).unwrap());")
+h=body(h,"fn set(&mut self, e: Entity, serial: u32)","""        let s=k::gc_tree_epoch_slot(e.index,self.at.len() as u64).unwrap();
+        if s.some!=0 {
+            self.at.resize(s.len as usize,0);
+            let i=s.at as usize;
+            assert!(k::gc_tree_epoch(&mut self.at[i..i+1],serial).unwrap());
+        }""")
 h=body(h,"pub(crate) fn fault(","        k::gc_tree_fault(flags(self),_fault as u32).unwrap()")
 h=body(h,"pub fn inject(","        self.faults.set(k::gc_tree_inject(flags(self),fault as u32).unwrap());")
 h=body(h,"pub fn resume(","""        let sizes=k::gc_tree_resume().unwrap();

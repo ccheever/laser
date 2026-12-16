@@ -9,7 +9,7 @@ def policy(code,body):
     code=body(code,'fn preflight(',(here/'preflight.rs').read_text())
     code=body(code,'fn save_load<G:',(here/'transfer.rs').read_text())
     code=body(code,'fn view_index(','''
-        let ids=self.specs.iter().map(|s|s.id).collect::<Vec<_>>();
+        let ids=self.specs.iter().map(|s|s.data.id).collect::<Vec<_>>();
         let index=scenario_k::sc_view_index(&ids,id).unwrap();
         (index!=u32::MAX).then_some(index as usize)''')
     code=body(code,'fn camera_refusals(','''

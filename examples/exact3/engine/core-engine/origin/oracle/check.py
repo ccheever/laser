@@ -30,7 +30,12 @@ def join():
     # The standalone archive can use the full unedited plan module.
     # Only the combined graph needs to avoid the data group's constants.
     parts=[P("vendor/plan/sources.lsrk") if p==P("support/sources.lsrk") else p for p in parts]
-    joined="\n".join(re.sub(r'^from "[^"]*" import .*',"",p.read_text(),flags=re.M) for p in parts)+"\n"
+    # Follow the lead's services join, using the current state provider.
+    publication=subprocess.check_output([sys.executable,"-B","-c",
+        "import sys;sys.path.insert(0,'oracle');import publication_link;print(publication_link.source())"],
+        cwd=root,text=True)
+    bodies=[publication+"\n"+p.read_text() if p==root/"shared/services.lsrk" else p.read_text() for p in parts]
+    joined="\n".join(re.sub(r'^from "[^"]*" import .*',"",body,flags=re.M) for body in bodies)+"\n"
 
     # Match the lead join. Borrowed arena operations remain graph-internal.
     return re.sub(r"^pub fn (?=.*Arena\[)", "fn ",joined,flags=re.M)
@@ -124,6 +129,12 @@ def replay():
                  ("entry.meta=meta","entry.meta=source[0].meta"),("return fields[base+8]","return fields[base]"),
                  ("if row.number==number:","if row.number!=number:"),("stage.target=1","stage.target=0"),("stage.published=1","stage.published=0"),
                  ("dst[end+i]=suffix[i]","dst[end+i]=0"),("ce_origin_literal(name:b\"hideWindow\"","ce_origin_literal(name:b\"hideWinDow\""),
+                 ("handles[i]=rows.at(i)-drop","handles[i]=rows.at(i)"),
+                 ("let handle=store.count+1","let handle=store.count+2"),
+                 ("queues+=2","queues+=1"),("engine.view!=0 and available","engine.view==0 and available"),
+                 ("if prior==5: success=projected","if prior==5: success=ok"),
+                 ("if closed: release=1","if closed: release=0"),
+                 ("if data: enabled=1","if data: enabled=0"),
                  ("visits=0","visits=1"),("candidate.eq_at(0,sought)","not candidate.eq_at(0,sought)")]:
         assert source.count(a)==1,a
         mutant=work/"mutant.lsrk"

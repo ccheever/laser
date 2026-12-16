@@ -356,7 +356,7 @@ pub(crate) fn typed(v: &Expr, typing: &Typing) -> Option<Ty> {
             (4, _) => {
                 let a = types[left].take()?;
                 let b = types[right].take()?;
-                types[i + 1] = Some(a.unify(&b).unwrap_or(Ty::Unknown));
+                types[i + 1] = Some(row_types::merge(&a, &b));
             }
             (6, Expr::Let { .. }) => {
                 types[hits[start] as usize].as_ref()?;

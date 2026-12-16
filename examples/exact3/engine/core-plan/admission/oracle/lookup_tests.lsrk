@@ -1,0 +1,27 @@
+fn cp_admission_lookup_trace(key: Slice[u8], host, i:u32) -> u32:
+  let flags=i/10
+  var select:u32=0
+  if (i&1)!=0: select=4294967295
+  var mask:u32=0
+  if (flags&4)!=0: mask=4294967295
+  let scene=host==1 or (host==0 and (flags&1)!=0)
+  var trace:u32=0
+  var last:u32=0
+  for step in 0..<6:
+    last=cp_admission_lookup(key:,host:,select:,mask:,uikit:scene,pages:true,terminal:(flags&2)!=0,last:,rule:(i/2)%5)
+    trace=trace*10+last
+    if last==0 or last==2 or last==3: return trace
+  return 4294967295
+
+@export_abi
+pub fn test_cp_admission_hosts() -> u32:
+  if cp_admission_host(native:false,current:1,table:3)!=3: return 1
+  if cp_admission_host(native:true,current:1,table:3)!=1: return 2
+  if cp_admission_host(native:false,current:1,table:4)!=1: return 3
+  if cp_admission_binding_site(tag:3,primary:1,secondary:2)!=0: return 4
+  if cp_admission_binding_site(tag:4,primary:0,secondary:2)!=4294967296: return 5
+  if cp_admission_binding_site(tag:5,primary:1,secondary:2)!=4294967298: return 6
+  if cp_admission_binding_site(tag:6,primary:1,secondary:2)!=0: return 7
+  if cp_admission_lookup(key:b"",host:4,select:0,mask:0,uikit:false,pages:false,terminal:false,last:0,rule:0)!=0: return 8
+  if cp_admission_lookup(key:b"",host:3,select:0,mask:0,uikit:false,pages:false,terminal:false,last:8,rule:0)!=0: return 9
+  return 0

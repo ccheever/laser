@@ -24,17 +24,19 @@ fn apply(errors:&mut [SyntaxError],spans:&[u32]){
 }
 type Rewrite=fn(&[u8],&mut [u8],&mut [u32],&mut [u32],&mut [u32],&mut [u32])->Result<k::CsResult,k::LaserError>;
 fn pass(src:&str,f:Rewrite,log:bool)->(String,Vec<u32>){
-    let mut n=src.len()+16;
+    let limit=u32::MAX as usize;
+    let mut n=(src.len()+16).min(limit);
     loop{
-        let mut dst=vec![0;2*n];
-        let mut marks=vec![0;if log{6*n}else{0}];
-        let r=f(src.as_bytes(),&mut dst,&mut marks,&mut vec![0;5*n],&mut vec![0;n],&mut vec![0;n]).unwrap();
+        let mut dst=vec![0;(2*n).min(limit)];
+        let mut marks=vec![0;if log{(6*n).min(limit)}else{0}];
+        let r=f(src.as_bytes(),&mut dst,&mut marks,&mut vec![0;(5*n).min(limit)],&mut vec![0;n],&mut vec![0;n]).unwrap();
         if r.status!=u32::MAX{
             marks.truncate(2*r.status as usize);
             dst.truncate(r.value as usize);
             return (String::from_utf8(dst).unwrap(),marks)
         }
-        n=n.checked_mul(2).unwrap();
+        assert!(n<limit);
+        n=(2*n).min(limit);
     }
 }
 pub(crate) fn rewrite_legacy(src:&str)->String{

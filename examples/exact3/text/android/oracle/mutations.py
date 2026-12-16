@@ -86,3 +86,22 @@ def semantic(out,laser):
         assert control(out,laser,src.replace(old,new)),name
         print('Rejected',name,flush=True)
     return [name for name,_,_ in controls]
+
+def inputs(file,pin):
+    # Hash the inputs to the per-file replay, independently of timings in
+    # the sample. Every receipt also depends on all vendored source bytes.
+    import hashlib
+    tests={
+        'codec':['oracle/replay.lsrk','oracle/clusters.jsonl','oracle/fixtures.jsonl'],
+        'wasm':['oracle/private.lsrk','oracle/audit.lsrk','oracle/sessions.lsrk',
+                'oracle/sessions.txt','oracle/wasm.mjs'],
+        'session':['oracle/private.lsrk','oracle/sessions.lsrk','oracle/sessions.txt','oracle/recovery.lsrk'],
+        'jni':['oracle/jni_replay.lsrk','oracle/jni.jsonl'],
+    }
+    group='jni' if file.startswith('jni/') else 'session' if file=='session.lsrk' else (
+        'codec' if file in ('clusters.lsrk','codec.lsrk') else 'wasm')
+    paths=[Path(file),*map(Path,tests[group]),*Path('vendor').glob('*/*.lsrk')]
+    digest=hashlib.sha256(pin.encode())
+    for p in sorted(paths):
+        digest.update(str(p).encode()+b'\0'+hashlib.sha256(p.read_bytes()).digest())
+    return digest.hexdigest()

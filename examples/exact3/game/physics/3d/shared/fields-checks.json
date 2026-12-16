@@ -1,0 +1,67 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "commands": [
+    {
+      "command": "rustc -vV",
+      "exit": 0
+    },
+    {
+      "command": "rustc --print sysroot",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test check_fields.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify check_fields.lsrk --lean --target=native64 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify check_fields.lsrk --lean --target=wasm32 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build check_fields.lsrk --target=wasm32 --release --lean -o suite.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/wasm.mjs",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/guards.mjs fields",
+      "exit": 0
+    }
+  ],
+  "modules": {
+    "fields": {
+      "files": {
+        "shared/check_fields.lsrk": "871dd4424d9c47a402189aed630344f72cdae47eca334562f7012d657703ccf1",
+        "shared/fields.lsrk": "9940f0b1894d32ac81a372f0856c6e4b0486989d5c40b94386d9ed0a16113696"
+      },
+      "tests": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native64": {
+        "approved": 14,
+        "residual": 1
+      },
+      "wasm32": {
+        "approved": 14,
+        "residual": 1
+      },
+      "refused_preconditions": [
+        "fields_pair",
+        "fields_exposed",
+        "fields_name"
+      ]
+    }
+  }
+}
