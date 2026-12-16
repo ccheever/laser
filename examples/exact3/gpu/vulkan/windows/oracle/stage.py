@@ -25,6 +25,9 @@ def stage(crate):
     prefix=""
     body=body.replace("// ENUMERATE",swap[swap.index("fn enumerate<"):swap.index("#[cfg(test)]\nmod pre_transform_tests")])
     if "// ORIGINAL CHAIN" in body:
+        ffi=(src.parent/"ffi.rs").read_text()
+        body=body.replace("// OBSERVE ONCE",ffi[ffi.index("    pub fn observe("):ffi.index("    fn inject(",ffi.index("    pub fn observe("))])
+        body=body.replace("// SELECT MODES",swap[swap.index("    fn selects_modes("):swap.index("    pub fn new(")])
         sync=swap[swap.index("    pub fn binary("):swap.index("    pub fn fixed_fifo(")].rsplit("#[cfg",1)[0]
         body=body.replace("// SYNC METHODS",sync)
         bound=next(l.split("const ",1)[1] for l in (src.parent/"present.rs").read_text().splitlines() if "const BOUND:" in l)

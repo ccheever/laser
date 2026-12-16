@@ -11,3 +11,4 @@ live.lsrk
 parts.lsrk
 boundary.lsrk
 flight.lsrk
+wsi.lsrk

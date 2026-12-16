@@ -35,7 +35,7 @@ shutil.copyfile('../oracle/compare.in', shared / 'compare.in')
 units = Path('join.txt').read_text().splitlines()
 files = {p: Path(p).read_bytes() for p in units}
 imports = {}
-for name in ['shared', 'shared/view_lease','shared/encoder']:
+for name in ['shared', 'shared/view_lease','shared/native_result','shared/context','shared/encoder']:
     path = Path('..', name + '.lsrk')
     imports[path.name] = path.read_bytes()
     (scratch / path.name).write_bytes(path.read_bytes())
@@ -58,6 +58,8 @@ def campaigns(old):
         deps = {'surface.lsrk':['windows.lsrk'],'window.lsrk':['effects.lsrk'],'draw.lsrk':['effects.lsrk'],'xlib.lsrk':['effects.lsrk']}.get(unit,[])
         inputs = {k:files[k] for k in [unit,*deps]}
         inputs.update({p:v for p,v in imports.items() if p.encode() in b''.join(inputs.values())})
+        if 'native_result.lsrk' in inputs:
+            inputs['shared.lsrk']=imports['shared.lsrk']
         inputs['tests'] = faults.test_exports(tests)
         inputs['wasm.cjs'] = Path('../oracle/wasm.cjs').read_bytes()
         cmds = faults.commands("cat " + " ".join([*deps,unit] if unit in ("window.lsrk","draw.lsrk","xlib.lsrk") else [unit,*deps]) + " tests > mutated.lsrk && ")
@@ -93,7 +95,7 @@ g.commands = []
 for name in ['stage.py','config.in','lifetime.in','timing.in']:
     shutil.copyfile('oracle/'+name, oracle/name)
 (oracle/'guards.lsrk').write_bytes(Path('oracle/guards.lsrk').read_bytes()+Path('oracle/extra.lsrk').read_bytes())
-sources = ['config','extra','chain','sync','drawer','draw','xlib','fixtures','parts']
+sources = ['config','wsi','extra','chain','sync','drawer','draw','xlib','fixtures','parts']
 adapter,controls=challenges.instrument((root/'oracle/adapter/rotation.in').read_text())
 adapter=adapter.replace('// FIXTURE CONSTANTS',(root/'oracle/challenges.in').read_text())
 (oracle/'config.in').write_bytes(b''.join(Path('oracle',name+'.in').read_bytes() for name in sources).replace(b'// HISTORY',Path('oracle/history.in').read_bytes())+adapter.encode())

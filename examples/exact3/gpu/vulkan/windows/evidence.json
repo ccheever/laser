@@ -73,10 +73,10 @@
   ],
   "extended": {
     "lean": {
-      "approved": 663,
-      "total": 998,
-      "residual": 335,
-      "sha256": "d3bc3b0e893ddb4386d9c4e2dc9ba5f2b556aa4786167e121349730543c05116"
+      "approved": 692,
+      "total": 1031,
+      "residual": 339,
+      "sha256": "2f22189c95c9acf83d8b4afc8d05b1fb5a844da3ef45745efa06f03a8c7f7952"
     },
     "native": {
       "cases": [
@@ -106,6 +106,7 @@
         "windows::selection",
         "windows::sticky_turn",
         "windows::sync::calls",
+        "windows::wsi::observations",
         "windows::x_calls::xlib_protocol"
       ],
       "bypasses_refused": [
@@ -125,9 +126,10 @@
         "gv_windows_wait",
         "gv_windows_release",
         "gv_windows_arm",
-        "gv_windows_flight"
+        "gv_windows_flight",
+        "gv_windows_context"
       ],
-      "sha256": "b8bee4b3fa6926feb72517a1217e462f73f2e02a56419aa861d08e8352fa3739",
+      "sha256": "36496f85c2609daa60850b7092590b4497696127af05efb88e548393e43d2983",
       "rust_substitutions_refused": [
         "pre_transform",
         "from_transform",
@@ -140,8 +142,8 @@
       ]
     },
     "replay": {
-      "vectors": 1273,
-      "tests": 154,
+      "vectors": 1287,
+      "tests": 158,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -149,10 +151,10 @@
       ]
     },
     "wasm": {
-      "tests": 154,
-      "approved": 1799,
-      "total": 2204,
-      "residual": 405
+      "tests": 158,
+      "approved": 1854,
+      "total": 2265,
+      "residual": 411
     },
     "integration": {
       "rung": 3,
@@ -624,6 +626,104 @@
             "source": "if row.held!=1 or encoder.held!=1: return 4"
           }
         ]
+      },
+      "wsi.lsrk": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "files": {
+          "context.lsrk": "9a46bc21140c3d48f8b1a5043fc64e00044efb0d6019ca81c7e7c352e99c0a35",
+          "native_result.lsrk": "c84eb625c2918fbeb478943f08d0f340a02ec6e0f593b61195a945449fbfc08a",
+          "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
+          "tests": "76c1939b55856cee769f7f510b1a96b299ba08c0915693ae166ea00919a16da8",
+          "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3",
+          "wsi.lsrk": "f008ebcf915084b832ee56c7cb29b9d81c1a16bdc022abdc424e26837ad6cfa0"
+        },
+        "command": [
+          "kmutate",
+          "wsi.lsrk",
+          "--root",
+          ".",
+          "--jobs",
+          "2",
+          "--max",
+          "40",
+          "--seed",
+          "1",
+          "--timeout",
+          "60",
+          "--fast",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat wsi.lsrk tests > mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+          "--run",
+          "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; cat wsi.lsrk tests > mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+          "--out",
+          "../mutants.tsv"
+        ],
+        "inputs_sha256": "dd4eba7d4b609111968b88677fce393e50595a73ef189028498694e7ae91784e",
+        "seeded": 40,
+        "refused": 34,
+        "fast_refused": 34,
+        "full_runs": 6,
+        "equivalent": [
+          {
+            "file": "wsi.lsrk",
+            "line": "8",
+            "class": "1",
+            "was": "and",
+            "became": "or",
+            "result": "SURVIVED",
+            "seconds": "1",
+            "source": "requires pending.len==1 and site<40"
+          },
+          {
+            "file": "wsi.lsrk",
+            "line": "8",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "1",
+            "source": "requires pending.len==1 and site<40"
+          },
+          {
+            "file": "wsi.lsrk",
+            "line": "9",
+            "class": "3",
+            "was": "0",
+            "became": "1",
+            "result": "SURVIVED",
+            "seconds": "1",
+            "source": "let failure=gv_native_error(kind: 2, native:, a: 0, b: 0)"
+          },
+          {
+            "file": "wsi.lsrk",
+            "line": "17",
+            "class": "3",
+            "was": "0",
+            "became": "1",
+            "result": "SURVIVED",
+            "seconds": "1",
+            "source": "var state=GvContextLease(generation: as_u32(q[0]), instance: 0, physical: 0, device: 0, queue: 0, family: 0, profile: 0, properties: 0, compiler: 0, memory: 0, idle: as_u32(q[2]), lost: as_u32(q[1]))"
+          },
+          {
+            "file": "wsi.lsrk",
+            "line": "17",
+            "class": "3",
+            "was": "0",
+            "became": "1",
+            "result": "SURVIVED",
+            "seconds": "1",
+            "source": "var state=GvContextLease(generation: as_u32(q[0]), instance: 0, physical: 0, device: 0, queue: 0, family: 0, profile: 0, properties: 0, compiler: 0, memory: 0, idle: as_u32(q[2]), lost: as_u32(q[1]))"
+          },
+          {
+            "file": "wsi.lsrk",
+            "line": "17",
+            "class": "3",
+            "was": "0",
+            "became": "1",
+            "result": "SURVIVED",
+            "seconds": "1",
+            "source": "var state=GvContextLease(generation: as_u32(q[0]), instance: 0, physical: 0, device: 0, queue: 0, family: 0, profile: 0, properties: 0, compiler: 0, memory: 0, idle: as_u32(q[2]), lost: as_u32(q[1]))"
+          }
+        ]
       }
     },
     "commands": [
@@ -709,6 +809,10 @@
       },
       {
         "command": "GV_BYPASS=gv_windows_flight $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/08abdb6a92d3661f/out/gv_windows-08abdb6a92d3661f --test-threads=1",
+        "exit": 101
+      },
+      {
+        "command": "GV_BYPASS=gv_windows_context $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/08abdb6a92d3661f/out/gv_windows-08abdb6a92d3661f --test-threads=1",
         "exit": 101
       },
       {
