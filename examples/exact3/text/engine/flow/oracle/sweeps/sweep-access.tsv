@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-access.lsrk	7	1	cp<128	false	refused	7	if cp<128: return 1
-access.lsrk	7	1	cp<128	true	refused	9	if cp<128: return 1
-access.lsrk	8	1	cp<2048	false	refused	8	if cp<2048: return 2
-access.lsrk	8	1	cp<2048	true	refused	5	if cp<2048: return 2
-access.lsrk	8	1	<	<=	SURVIVED	7	if cp<2048: return 2
-access.lsrk	9	1	<	<=	SURVIVED	6	if cp<65536: return 3
-access.lsrk	21	1	tag==0	true	refused	7	if tag==0: return TeItemKind(tag: 0, payload: 0)
-access.lsrk	22	1	<	<=	refused	7	if tag<4: return TeItemKind(tag: tag+4, payload: 0)
-access.lsrk	24	1	tag==6	false	refused	7	if tag==6: return TeItemKind(tag: 8, payload: te_cell_ch(word))
-access.lsrk	24	1	tag==6	true	refused	7	if tag==6: return TeItemKind(tag: 8, payload: te_cell_ch(word))
-access.lsrk	31	1	or	and	refused	8	if kind==1 or kind==2 or kind>8 or flag>1: return 0xffffffffffffffff
+access.lsrk	7	1	cp<128	false	refused	5	if cp<128: return 1
+access.lsrk	7	1	cp<128	true	refused	7	if cp<128: return 1
+access.lsrk	8	1	cp<2048	false	refused	7	if cp<2048: return 2
+access.lsrk	8	1	cp<2048	true	refused	6	if cp<2048: return 2
+access.lsrk	8	1	<	<=	refused	13	if cp<2048: return 2
+access.lsrk	9	1	<	<=	refused	12	if cp<65536: return 3
+access.lsrk	21	1	tag==0	true	refused	6	if tag==0: return TeItemKind(tag: 0, payload: 0)
+access.lsrk	22	1	<	<=	refused	6	if tag<4: return TeItemKind(tag: tag+4, payload: 0)
+access.lsrk	24	1	tag==6	false	refused	6	if tag==6: return TeItemKind(tag: 8, payload: te_cell_ch(word))
+access.lsrk	24	1	tag==6	true	refused	6	if tag==6: return TeItemKind(tag: 8, payload: te_cell_ch(word))
 access.lsrk	31	1	or	and	refused	7	if kind==1 or kind==2 or kind>8 or flag>1: return 0xffffffffffffffff
-access.lsrk	31	1	kind==1 or kind==2 or kind>8 or flag>1	true	refused	6	if kind==1 or kind==2 or kind>8 or flag>1: return 0xffffffffffffffff
-access.lsrk	32	1	>=	>	refused	8	if cp>0x10ffff or (cp>=0xd800 and cp<=0xdfff): return 0xffffffffffffffff
-access.lsrk	32	1	or	and	refused	7	if cp>0x10ffff or (cp>=0xd800 and cp<=0xdfff): return 0xffffffffffffffff
-access.lsrk	32	1	and	or	refused	8	if cp>0x10ffff or (cp>=0xd800 and cp<=0xdfff): return 0xffffffffffffffff
+access.lsrk	31	1	or	and	refused	5	if kind==1 or kind==2 or kind>8 or flag>1: return 0xffffffffffffffff
+access.lsrk	31	1	kind==1 or kind==2 or kind>8 or flag>1	true	refused	7	if kind==1 or kind==2 or kind>8 or flag>1: return 0xffffffffffffffff
+access.lsrk	32	1	>=	>	refused	7	if cp>0x10ffff or (cp>=0xd800 and cp<=0xdfff): return 0xffffffffffffffff
+access.lsrk	32	1	or	and	refused	6	if cp>0x10ffff or (cp>=0xd800 and cp<=0xdfff): return 0xffffffffffffffff
+access.lsrk	32	1	and	or	refused	6	if cp>0x10ffff or (cp>=0xd800 and cp<=0xdfff): return 0xffffffffffffffff
 access.lsrk	32	1	>	>=	refused	6	if cp>0x10ffff or (cp>=0xd800 and cp<=0xdfff): return 0xffffffffffffffff
-access.lsrk	32	1	<=	<	SURVIVED	5	if cp>0x10ffff or (cp>=0xd800 and cp<=0xdfff): return 0xffffffffffffffff
-access.lsrk	34	1	>	>=	refused	5	if byte>0xffffffff-width: return 0xffffffffffffffff
-access.lsrk	36	1	==	!=	refused	8	if kind==3: tag=4+flag
-access.lsrk	36	1	kind==3	false	refused	6	if kind==3: tag=4+flag
-access.lsrk	37	1	==	!=	refused	7	else if kind==4: tag=7+flag
-access.lsrk	38	1	kind==8	true	refused	6	else if kind==8: tag=6
-access.lsrk	39	1	kind>=5	false	refused	8	else if kind>=5: tag=kind-4
-access.lsrk	42	1	start!=byte or end!=byte+width	false	refused	9	if start!=byte or end!=byte+width: bits=1
+access.lsrk	32	1	<=	<	refused	11	if cp>0x10ffff or (cp>=0xd800 and cp<=0xdfff): return 0xffffffffffffffff
+access.lsrk	34	1	>	>=	refused	6	if byte>0xffffffff-width: return 0xffffffffffffffff
+access.lsrk	36	1	==	!=	refused	7	if kind==3: tag=4+flag
+access.lsrk	36	1	kind==3	false	refused	7	if kind==3: tag=4+flag
+access.lsrk	37	1	==	!=	refused	6	else if kind==4: tag=7+flag
+access.lsrk	38	1	kind==8	true	refused	7	else if kind==8: tag=6
+access.lsrk	39	1	kind>=5	false	refused	6	else if kind>=5: tag=kind-4
+access.lsrk	42	1	start!=byte or end!=byte+width	false	refused	6	if start!=byte or end!=byte+width: bits=1
 access.lsrk	42	1	start!=byte or end!=byte+width	true	refused	7	if start!=byte or end!=byte+width: bits=1
-access.lsrk	42	1	or	and	refused	7	if start!=byte or end!=byte+width: bits=1
-access.lsrk	44	1	te_cell_is_outside_line_breaking(word)	true	refused	9	if te_cell_is_outside_line_breaking(word): bits=bits|4
-access.lsrk	45	1	te_cell_is_place(word)	false	refused	5	if te_cell_is_place(word): bits=bits|8
-access.lsrk	55	1	lo<hi	false	refused	8	while lo<hi:
-access.lsrk	58	1	==	!=	refused	8	if key<byte or (upper and key==byte): lo=mid+1
-access.lsrk	58	1	key<byte or (upper and key==byte)	true	refused	7	if key<byte or (upper and key==byte): lo=mid+1
-access.lsrk	65	1	false	true	refused	6	let start=te_flow_bound(keys:, byte:, upper: false)
-access.lsrk	66	1	true	false	refused	8	let stop=te_flow_bound(keys:, byte:, upper: true)
-access.lsrk	73	1	==	!=	refused	8	if pos==keys.len or keys[pos]!=index: return -1
-access.lsrk	73	1	pos==keys.len or keys[pos]!=index	false	refused	7	if pos==keys.len or keys[pos]!=index: return -1
-access.lsrk	79	1	style_left!=style_right	false	refused	9	if style_left!=style_right: return false
-access.lsrk	79	1	!=	==	refused	9	if style_left!=style_right: return false
-access.lsrk	85	1	kind!=1	false	refused	7	if kind!=1: return -1
-access.lsrk	86	1	not	(removed)	refused	7	return as_i32(as_u32(not paint_only))
+access.lsrk	42	1	or	and	refused	8	if start!=byte or end!=byte+width: bits=1
+access.lsrk	44	1	te_cell_is_outside_line_breaking(word)	true	refused	6	if te_cell_is_outside_line_breaking(word): bits=bits|4
+access.lsrk	45	1	te_cell_is_place(word)	false	refused	7	if te_cell_is_place(word): bits=bits|8
+access.lsrk	55	1	lo<hi	false	refused	7	while lo<hi:
+access.lsrk	58	1	==	!=	refused	6	if key<byte or (upper and key==byte): lo=mid+1
+access.lsrk	58	1	key<byte or (upper and key==byte)	true	refused	6	if key<byte or (upper and key==byte): lo=mid+1
+access.lsrk	65	1	false	true	refused	7	let start=te_flow_bound(keys:, byte:, upper: false)
+access.lsrk	66	1	true	false	refused	6	let stop=te_flow_bound(keys:, byte:, upper: true)
+access.lsrk	73	1	==	!=	refused	5	if pos==keys.len or keys[pos]!=index: return -1
+access.lsrk	73	1	pos==keys.len or keys[pos]!=index	false	refused	6	if pos==keys.len or keys[pos]!=index: return -1
+access.lsrk	79	1	style_left!=style_right	false	refused	7	if style_left!=style_right: return false
+access.lsrk	79	1	!=	==	refused	6	if style_left!=style_right: return false
+access.lsrk	85	1	kind!=1	false	refused	6	if kind!=1: return -1
+access.lsrk	86	1	not	(removed)	refused	5	return as_i32(as_u32(not paint_only))
