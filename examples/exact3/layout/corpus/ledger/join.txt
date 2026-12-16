@@ -20,3 +20,4 @@ report.lsrk
 tree_plan.lsrk
 browser_session.lsrk
 ledger_batch.lsrk
+witness_context.lsrk

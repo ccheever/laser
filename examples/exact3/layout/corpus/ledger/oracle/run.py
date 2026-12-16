@@ -68,6 +68,7 @@ def extra():
     return stats
 
 faults={
+    'context':('if display==14: context=parent','if display==13: context=parent'),
     'notice':('b"read clusters: "', 'b"read cluster: "'),
     'observe':('row[2]=bits', 'row[2]=0'),
     'mask':('projected[p+13]=as_i32(row.piece_first)','projected[p+13]=frames[p+13]'),

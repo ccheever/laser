@@ -4,7 +4,7 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
-  "source_sha256": "0a5e5df8c1028fa0a1c1093a617604c35e287c9fbcc1aca3a957a209b740fc8f",
+  "source_sha256": "96c6282e6dc0b71644fd50dafd83430b5d854fa48e453ff6bc63ae41e608f438",
   "records": 392,
   "commands": [
     "cargo test --target-dir $CARGO_TARGET_DIR/layout-corpus-oracle --no-run --bin exact-layout-corpus --release --locked --offline -p exact-layout-corpus --message-format=json",
@@ -72,6 +72,7 @@
     "$TMPDIR/ledger_guard binding",
     "$TMPDIR/ledger_guard verify_clusters",
     "$TMPDIR/ledger_guard publish",
+    "$TMPDIR/ledger_guard target",
     "$TMPDIR/ledger_guard reduction",
     "$TMPDIR/ledger_guard measure"
   ],
@@ -82,20 +83,20 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 494,
+    "passed": 497,
     "failed": 0
   },
   "native": {
-    "approved": 2681,
-    "total": 3951,
-    "residual": 1270
+    "approved": 2711,
+    "total": 3995,
+    "residual": 1284
   },
   "wasm32": {
-    "approved": 3608,
-    "total": 4941,
-    "residual": 1333
+    "approved": 3734,
+    "total": 5081,
+    "residual": 1347
   },
-  "wasm_tests": 494,
+  "wasm_tests": 497,
   "differential": {
     "bad_good_cli": [
       750511,
@@ -149,9 +150,16 @@
       282515,
       717485
     ],
+    "witness_contexts": 19000,
     "bypass_refused": true
   },
   "mutations": {
+    "context": {
+      "was": "if display==14: context=parent",
+      "became": "if display==13: context=parent",
+      "failed": 1,
+      "tests": 3
+    },
     "notice": {
       "was": "b\"read clusters: \"",
       "became": "b\"read cluster: \"",
@@ -595,6 +603,11 @@
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "sampled": 40,
       "refused": 38
+    },
+    "witness_context": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sampled": 40,
+      "refused": 40
     }
   },
   "offline": [
@@ -698,9 +711,9 @@
           "lc_reduce_assess",
           "lc_reduce_binding",
           "lc_reduce_candidate",
-          "lc_reduce_change",
           "lc_reduce_order",
           "lc_reduce_plan",
+          "lc_reduce_target",
           "lc_reduce_verify_clusters",
           "lc_representatives_declarations",
           "lc_representatives_fields",
@@ -783,16 +796,16 @@
       "captures",
       "ledger"
     ],
-    "sha256": "54eb2a5e95e9fe8ede3722f6cc1d9d4617e19fdac0c962628558daff3ffd1ad2",
+    "sha256": "074e7daaf06fb75cdc5b8e57a98a70fa3bf5b0604ac445149199d4cf7318a099",
     "native": {
-      "approved": 4863,
-      "total": 7099,
-      "residual": 2236
+      "approved": 4893,
+      "total": 7143,
+      "residual": 2250
     },
     "wasm32": {
-      "approved": 4863,
-      "total": 7099,
-      "residual": 2236
+      "approved": 4893,
+      "total": 7143,
+      "residual": 2250
     }
   },
   "process": {
@@ -824,7 +837,7 @@
   },
   "rung3_passed": false,
   "adapter_controls": {
-    "entries": 26,
+    "entries": 27,
     "refused": [
       "observe",
       "notice",
@@ -850,6 +863,7 @@
       "binding",
       "verify_clusters",
       "publish",
+      "target",
       "reduction",
       "measure"
     ]

@@ -70,3 +70,36 @@ pub(crate) fn compare_reading(expected: &Frames, reading: &Reading) -> (i32, Opt
     assert!(code >= 0);
     (code, difference_from_words(&result))
 }
+
+pub fn target(doc: &document::Node, d: Difference) -> [i64; 5] {
+    fn ids(n: &document::Node, output: &mut Vec<u32>) {
+        output.push(n.reduction_id.try_into().unwrap());
+        for child in &n.children {
+            ids(child, output);
+        }
+    }
+    let mut keys = Vec::new();
+    ids(doc, &mut keys);
+    let mut t = Tree::default();
+    t.push(doc, 0);
+    let mut result = [0; 5];
+    let diff = [
+        d.node.try_into().unwrap(),
+        edge_id(d.edge) as i32,
+        d.expected.is_some() as i32 + 2 * d.actual.is_some() as i32,
+        d.expected.unwrap_or_default(),
+        d.actual.unwrap_or_default(),
+    ];
+    assert_eq!(
+        k::lc_reduce_target(&t.nodes, &t.props, &keys, &diff, &mut result).unwrap(),
+        0
+    );
+    result
+}
+pub(crate) fn display(tag: i64) -> exact_layout::Display {
+    let property::Property::Display(d) = convert::unpack(0, tag.try_into().unwrap(), 0, 0, &[])
+    else {
+        unreachable!()
+    };
+    d
+}

@@ -137,3 +137,10 @@ read fails, K discards that corpus's tentative diagnostics and keeps
 earlier corpora. The generated differential compares offsets, payloads
 and flags with Rust across all 19,000 trees. The Rust carrier still
 retains the accumulated backing vectors between calls into read_for.
+
+K now finds the witness in preorder using a stack of effective parent
+displays. A contents ancestor forwards its own parent context. The
+selected node keeps its persistent ID. One call constructs the typed
+difference and returns the witness fields, including the signed delta.
+The differential compares them against the original visitor over
+19,000 trees. A trailing partial node row now has a refusal test.

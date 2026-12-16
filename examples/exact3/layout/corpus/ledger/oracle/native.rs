@@ -59,6 +59,14 @@ fn main() {
             expected: (next() % 4 != 0).then(|| next() as i32),
             actual: (next() % 4 != 0).then(|| next() as i32),
         };
+        let mut tree = n.clone();
+        let mut start = seed as usize + 123;
+        reduce::assign(&mut tree, &mut start);
+        assert_eq!(
+            adapter::target(&tree, d),
+            reduce::target_words(tree, d),
+            "witness {seed}"
+        );
         assert_eq!(
             shape::key(&n, d),
             adapter::shape(&n, 2, Some(d)),
@@ -211,6 +219,6 @@ fn main() {
     assert!(counts.iter().all(|&n| n > 0));
     println!(
         "{}",
-        serde_json::json!({"cluster_rows":reduce::outputs(),"declarations": ranges::CORPORA.iter().copied().map(representatives::compare_table).collect::<Vec<_>>(), "html_cluster_rejected_accepted":grammar(1000000),"trees":19000,"observations":19000,"candidate_sets":405,"text_edits":1000000,"runs_floors_verdicts":65536,"unchanged_changed":counts[..2],"bad_good_fields":counts[2..4],"bad_good_cli":counts[4..6],"invalid_valid_utf8":counts[6..8],"floor_invalid_valid":counts[8..]})
+        serde_json::json!({"cluster_rows":reduce::outputs(),"declarations": ranges::CORPORA.iter().copied().map(representatives::compare_table).collect::<Vec<_>>(), "html_cluster_rejected_accepted":grammar(1000000),"trees":19000,"observations":19000,"witness_contexts":19000,"candidate_sets":405,"text_edits":1000000,"runs_floors_verdicts":65536,"unchanged_changed":counts[..2],"bad_good_fields":counts[2..4],"bad_good_cli":counts[4..6],"invalid_valid_utf8":counts[6..8],"floor_invalid_valid":counts[8..]})
     );
 }

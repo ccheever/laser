@@ -117,6 +117,16 @@ def install(src,original):
     i=s.index('        let (actual, difference) = match')
     s=s[:i]+'''        let Some((actual,difference))=crate::lc_ledger::measure(&expected,read(&document)?) else {return Ok(None)};
 '''+s[s.index('        Ok(Some(Self {',i):]
+    i=s.index('    fn witness(')
+    s=s[:i]+'''    fn witness(&self) -> Witness {
+        let d=self.difference;
+        let [id, display, parent, _, delta]=crate::lc_ledger::target(&self.document,d);
+        Witness { id:id.try_into().unwrap(), display:crate::lc_ledger::display(display),
+            parent:crate::lc_ledger::display(parent), edge:d.edge,
+            change:if delta==0x100000000 {Change::Presence(d.expected,d.actual)} else {Change::Delta(delta)} }
+    }
+'''+s[s.index('    fn output(',i):]
+    s=s[:s.index('fn visit_with_parent')]+s[s.index('fn alignment_in_scope'):]
     i=s.index('    fn output(')
     s=s[:i]+'''    fn output(&self,count:usize,seed:u64,shape:&str,rules:&str)->String{
         crate::lc_ledger::reduction(count,seed,shape,&self.difference.to_string(),rules,&self.document.html(),&render_frames(&self.expected),&render_frames(&self.actual))

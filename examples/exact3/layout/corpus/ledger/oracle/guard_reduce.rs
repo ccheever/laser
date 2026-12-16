@@ -40,6 +40,12 @@ pub fn guard_checks() {
     let row = Reduced::measure(Node::default(), want.clone(), &|_| Ok(read()))
         .unwrap()
         .unwrap();
+    check(
+        "target",
+        "reduce_target",
+        target_words(row.document.clone(), row.difference),
+        || adapter::target(&row.document, row.difference),
+    );
     let expected = row.output("").replace('\t', "\n");
     check("reduction", "reduce_row", expected, || {
         adapter::reduction(
