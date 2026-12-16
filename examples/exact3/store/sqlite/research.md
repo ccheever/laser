@@ -218,3 +218,36 @@ retained 126 runtime checks. All six unchanged schema cases passed
 on CPU 76 in 800.04 seconds. The command list, test counts, ten
 million generated comparisons and both sets of 34 runtime witnesses
 matched the fourth update.
+
+## Typed transaction and cursor state
+
+The unchanged check on 335a4d45 passed 296 cases per native arm,
+81 explicit mutations and all six schema cases in 734.00 seconds.
+The paired placement medians in oracle/paired-335a4d45.csv were
+2.273 ms for Rust and 3.242 ms for K. Both allocated zero bytes.
+
+On 3214567e the ABI exposes SqHandle, SqCursor, SqEdit and SqCommit
+from transactions.lsrk. No second production K file names those records.
+The joined test code uses the same declarations as the generated Rust
+bindings. The open result must have 16 words before sq_attached runs.
+K records a durability change only after a successful PRAGMA. It latches
+an uncertain batch outcome after rollback, keeps the prior setting on
+failure and resets the lookup index after validation. The adapter hands
+back the original Refusal when K requests it. It holds a single path
+while following parent sync requests and no longer caches SQL strings.
+
+The reserve probe borrows lengths from at most the first 33 final entries
+of a stock Batch. Its four MiB construction limit bounds both u32 lengths.
+K widens them before addition. The million-case comparison calls the
+original small_edit on the same batch, including overwrites, deletes,
+and values around the entry and byte limits. The new vectors check the
+exact stage, path and failure bytes. The publication test runs on both
+the stock and integrated stores. It catches a shortened successful
+message even with no lease to release during unwinding.
+
+The unchanged K files retain their seed 5 sample and pin. The two
+40-edit samples on 3214567e used seed 7. Both unchanged baselines passed
+and all 80 edits failed. The per-file pins and the old transaction
+sample are recorded in oracle/kmutate-pins.tsv. Of the 240 current
+edits, 239 were rejected and one was equivalent. Its explanation is
+in mutation-survivors.tsv.
