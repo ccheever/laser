@@ -77,7 +77,8 @@ fn skip(name: &str) -> bool {
         proc = subprocess.run(['./probe',name], cwd=WORK, text=True, capture_output=True)
         if not proc.returncode or f'skipped {name}' not in proc.stderr or 'panicked' not in proc.stderr:
             missed.append(name)
-    evidence['rungs']['2'].append(dict(command='./probe <entry>', entries=names, accepted=missed,
+    evidence['rungs']['2'].append(dict(command='./probe <entry>', mutation='adapter early return',
+                                        tried=len(names), entries=names, accepted=missed,
                                         refused=len(names)-len(missed)))
     if missed:
         raise ValueError(f'unobserved adapter bypasses {missed}')

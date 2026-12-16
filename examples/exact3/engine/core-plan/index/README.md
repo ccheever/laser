@@ -37,7 +37,7 @@ u32. Rust can represent larger inputs. See [NOTES.md](NOTES.md).
 The lead supplies 1,305 lines of Rust vectors, 679 lines of probes,
 a 624-line adapter and a 58-line benchmark. The group adds 59 lines
 of Rust vector collection, 25 lines of native probe cases, 247 lines
-of K tests and 697 lines of Python including the overlay generator.
+of K tests and 712 lines of Python including the overlay generator.
 It derives a 627-line Rust adapter under the build directory. The
 overlay removes both private Rust modules, replaces geometry and
 preserves its inline test verbatim. No harness lines count as coverage.
@@ -289,9 +289,11 @@ the key and emits all bytes, including embedded zeroes.
 ## Anchor callbacks
 
 For ops 31 and 32 word 8 reports whether Rust would call the supplied
-resolver. Use cp_index_resolve_row before borrowing the host callback.
-Pass the original row, follow-end bit and the new viewport. For retarget
-use a zero viewport. A missing row, a followed end and a refused viewport
+resolver. For the group bridge call cp_index_ticket with the six anchor words
+and viewport. A missing ticket suppresses the callback. Otherwise pass
+the matching old row and resolver result to cp_index_reply once. The
+original lead join uses cp_index_resolve_row with the original row,
+follow-end bit and viewport. For retarget use a zero viewport. A missing row, a followed end and a refused viewport
 all suppress the callback. A resolver that actually ran can still return
 a missing position. Send that result or the missing sentinel to the owner.
 

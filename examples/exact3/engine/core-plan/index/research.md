@@ -38,3 +38,134 @@ in this commit's baseline.json. The full lifecycle median K/Rust ratio
 was 4.29 with a 95% bootstrap interval of 2.32 to 5.23. The common
 checksum was 15449189655762315116. The repeated Rust control varied
 widely on this shared host. Keep Rust.
+
+## Admission, storage and rollback
+
+[observed] Rust sets the bottom of the scroll range to the negation of
+leading. For zero leading and a viewport of one on the empty tree,
+the reference produces 0x8000000000000000 in debug and optimized
+builds on this host. Subtracting leading from positive zero lost the
+sign in K. Setting the sign bit of the nonnegative inset and keeping
+the available value on equality passed the 28 new offset vectors.
+The original failing test was test_cp_index_construct. NaN is an input
+in this fixture. Its answer is a finite lower bound. Cross-host tie
+behavior has not been measured.
+
+[observed] Three budget tests initially returned 4, 5 and 6 in
+test_cp_index_journal_budget, test_cp_index_growth_refusal and
+test_cp_index_partial_path. The first failed at a one-slot journal,
+the second after tree growth followed by a short key arena and the
+third after a partially saved leaf path. Recording the path mark
+before the hash link now permits an immediate different edit. The
+failed candidate's work survives truncating the speculative stores.
+A failed journal reservation restores the previous rollback charge.
+An extent refusal still charges the recorded row as Rust does.
+The earlier unmeasured prefix was also missing from a failed splice
+key append. The separate budget test checks that prefix and the
+surviving middle row, then retries with a shorter key.
+
+[observed] The group joins the lead's record and executable modules
+in the slot of the local capacity function, before any call to it.
+The native index-only adapter uses the host width. The Wasm build
+uses the 32-bit isize bound. The combined lead join still uses the
+local base calculation and the original adapter. A second replay
+builds the original lead join. Its mutation templates must still
+match once each. Checks against the lead join found an initial
+signature change to cp_index_save_path and a missing overflow seed.
+Keeping a separate cp_index_save_edit for optional hash links and
+saving the prior rollback charge fixed both.
+
+[inferred] Keep the arena operations and the language unchanged.
+A small K helper could pair a mark with conditional truncation for
+other owners. It must leave the existing prefix intact, charge failed
+attempts and handle more than one related arena. Separate generic
+scope-exit syntax would add little evidence here. The next useful
+compiler work is completing existing owner imports and correcting
+the native owner length guard. There is no proposed new language
+construct or ratification. The lane forbids outside review.
+
+## Boundaries of the experiment
+
+[observed] The native generated owner rejects a slice longer than
+i32::MAX. The lane blocker contains the single-method reproducer.
+For representable lengths, K owns the tree, minimum epochs, zero
+pruning, previews, reordering, membership, checkpoint, raw fingerprint
+and all charge arithmetic. The adapter retains a Rust-owned borrowable
+snapshot for shared_key and order. It preserves UTF-8 data but loses
+caller Rc identity. Rust still spells Debug values, performs supplied
+callbacks, binds the counter storage to a thread and provides the
+host signature. The generated binding's arena allocation and the
+reference Vec abort paths cannot be compared by an ordinary return.
+A fixed arena budget exercises real push failures and retry. It does
+not measure a system allocator abort.
+
+[observed] The parent UTF-8 validator is a projection of the lead's
+unchanged vendor/base/text.lsrk. The group check compares the complete
+file to the newest base snapshot before replay. No other external
+dependency is used in these paths. K uses a private hash index with
+byte comparison, a sparse preview tree and an iterative positive
+range walk. No new dependency stand-ins are needed.
+
+## Differential and fault evidence
+
+[observed] The live [vectors](../oracle/vectors.tsv) contain 2,490
+operations in 35 traces and 54 scalar cases. The group adds 34
+[constructor and offset cases](oracle/charges.tsv), nine operations
+in a [measurement trace](oracle/boundary.tsv), private budget tests
+and typed loan tests. All 53 cases passed on all three K arms and
+on wasm32. Lean certified 999 of 1,714 sites, leaving 715 residual.
+The parent join passed 40 of 40 with 674 of 1,359 sites certified.
+The native test probe initially failed to compile with E0308 when
+its signature matcher read the return type of a FnOnce parameter.
+Consuming the complete argument list before classifying the result
+fixed the probe. There is one instrumented binary and a separate
+execution per entry. The faults return early with a default, error
+or empty value, including on the release path. They test omitted
+adapter work. They cannot distinguish a second implementation
+returning an identical result.
+
+[observed] All 176 named [seeds](oracle/faults.json) were refused.
+The per-file sample, four edits on each of eleven source files, first
+refused 40 of 44. Three survivors exposed missing cases. The K budget
+tests force copy-out of a live key after its dead prefix is reclaimed.
+The new Rust trace checks an empty and a past-last measurement and
+denoising before measurement and after an epoch change. Testing
+partial node allocation through the caller hid a defect because that
+caller also truncated the candidate. Testing the private operation
+at the point of failure observes its own cleanup. See
+[the remaining equivalent comparison](mutation-survivors.tsv).
+This sample does not exhaust all edits or allocation points.
+
+## Paired cost
+
+[observed] The [paired measurements](baseline.json) use opt-level 3
+on the pinned Rust implementation and release K in the same executable.
+Each arm runs in a separate process. There are 11 measured pairs per
+workload, 16,384 rows and 200,000 queries per process. The two arms
+and the repeat control produced digest 15449189655762315116. Times
+and peak RSS are medians. Ratios are medians of within-pair ratios.
+The intervals use 5,000 bootstrap resamples of those pairs.
+
+| Workload | Rust ms | K ms | K/Rust, 95% interval | Repeat/Rust, 95% interval | Rust / K peak RSS bytes |
+|---|---:|---:|---|---|---:|
+| Prefix | 3.798 | 18.812 | 4.80 [4.47, 5.34] | 1.00 [0.91, 1.09] | 7,274,496 / 8,241,152 |
+| Construct through drop | 5.704 | 22.351 | 3.92 [3.35, 4.82] | 0.91 [0.86, 1.04] | 7,356,416 / 8,208,384 |
+
+[inferred] Both intervals exclude parity in the slower direction.
+This is an index comparison including the host bridge. It does not
+isolate tree cost or predict application cost. In a separate profiling
+pass, compare per-call prefix against a same-owner loop that consumes
+the same sequence of ends and returns every prefix bit pattern and
+work delta. That isolates boundary crossings without dropping the
+index invariants. Compare integrated memory again after that pass.
+Keep Rust in production.
+
+[observed] A separate native probe retained a caller clone of the key
+"row" through replace_keys. The ordered key values compared equal.
+Rc::ptr_eq against the caller returned true for Rust and false through
+the adapter. Calling the original SumTree::capacity with 1,073,741,825
+leaves, without allocating, returned 4,294,967,296 on this 64-bit host.
+That exceeds the maximum count of a K node arena. The small test
+of unchanged Rc strong counts during pushes does not prove identity.
+These observations constrain the coverage claim independently of
+the test census.

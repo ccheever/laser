@@ -18,6 +18,7 @@ from trace import join
 from sources import body, tests
 from adapter.controls import probes
 import integration
+from combined import is_mutation, mutation_totals
 import sweep
 
 
@@ -121,24 +122,37 @@ def mutations():
     }
     for name,(old,new) in followups.items():
         assert candidate.count(old)==1 and sweep.replay(candidate.replace(old,new)+extra,name)=='refused', name
-    evidence['rungs']['2'].append(dict(command='Wasm boundary regressions', refused=list(followups)))
+    # Three followups retest the same edits as kmutate. Count them
+    # once, under their original file. Only the other two are new.
+    additional = set(followups)
     refused = 0
     for row in rows:
         regression = {
-            ('storage.lsrk','297'): followups['compaction'],
-            ('updates.lsrk','20'): ('>=','>'),
-            ('updates.lsrk','68'): ('row.measured!=epoch','false')
+            ('storage.lsrk','297'): ('compaction', *followups['compaction']),
+            ('updates.lsrk','20'): ('past_last','>=','>'),
+            ('updates.lsrk','68'): ('epoch_noise','row.measured!=epoch','false')
         }.get((row['file'],row['line']))
-        if row['result']=='refused' or (row['result'].lower()=='survived'
-                and (row['was'],row['became']) == regression):
+        if row['result']=='refused':
+            refused+=1
+        elif (regression and row['result'].lower()=='survived'
+              and (row['was'],row['became']) == regression[1:]):
+            additional.remove(regression[0])
             refused+=1
         else:
             key = tuple(row[f] for f in ('file','line','was','became'))
             if row['result'].lower()!='survived' or not reasons.pop(key,None):
                 raise ValueError(row)
     assert not reasons
-    evidence['rungs']['2'].append(dict(command=report['command'], sha256=report['sha256'],
-        seeded_refused=len(seeds), kmutate=len(rows), refused=refused, equivalent=len(rows)-refused))
+    results = evidence['rungs']['2']
+    results.append(dict(command='Wasm boundary regressions', mutation='budget faults',
+                        cases=sorted(additional), retests=sorted(set(followups)-additional),
+                        tried=len(additional), refused=len(additional)))
+    results.append(dict(command=report['command'], sha256=report['sha256'],
+                        mutation='named K edits', tried=len(seeds), refused=len(seeds)))
+    results.append(dict(command=report['command'], sha256=report['sha256'],
+                        mutation='kmutate with regressions', tried=len(rows),
+                        refused=refused, equivalent=len(rows)-refused))
+    evidence['fault_totals'] = mutation_totals([r for r in results if is_mutation(r)])
 
 
 def main():
