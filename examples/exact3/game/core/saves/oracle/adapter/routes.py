@@ -13,19 +13,23 @@ def routes(s):
         String::from_utf8(dst[..n as usize].to_vec()).unwrap()
     }''')
     s += '''
-fn path_ids(m: &Migrations) -> Vec<u64> {
-    m.paths.iter().flat_map(|(id,_)|[id.logic,id.content]).collect()
-}
+fn path_ids(m:&Migrations)->&[u64] {&m.pairs}
 fn chain_ids(r: crate::ks::GcSavesRoute) -> (Identity,Identity) {
     (Identity{logic:r.from_logic,content:r.from_content},
      Identity{logic:r.to_logic,content:r.to_content})
 }
 '''
-    s=replace(s,'        if !(current == migrations.current','        migrations.paths.push((old, steps))','''
-        let status = crate::ks::gc_saves_direct(&path_ids(&migrations),old.logic,old.content,
-            current.logic,current.content,migrations.current.logic,migrations.current.content).unwrap();
-        if status != 0 { migrations.invalid.get_or_insert((old,current)); }
-''')
+    s=replace(s,'#[derive(Clone)]\npub(crate) struct Migrations', '#[derive(Clone)]\npub(crate) struct LoadHook',
+              Path(__file__).with_name('registration.rs').read_text())
+    for _ in range(2):
+        s=replace(s,'            .unwrap_or(Migrations {','            });',
+                  '            .unwrap_or_else(|| { Migrations::new(current)\n')
+    s=replace(s,'        if !(current == migrations.current','        self.install_migrations(migrations)',"""
+        migrations.append(old,current,steps);
+""")
+    s=s.replace('migrations.paths.push((*start_from, flattened));','migrations.append(*start_from,current,flattened);')
+    s=s.replace('migrations.invalid_chain = err;', 'migrations.registry.hook.invalid_chain=err.is_some(); migrations.invalid_chain=err;')
+    s=s.replace('m.fault = fault as u8 + 1;', 'm.registry.hook.fault=fault as u32+1;')
     s=replace(s,'        if current != migrations.current','                // Verify consecutive typed','''
         let words:Vec<u64>=edges.iter().flat_map(|(a,b,_)|[a.logic,a.content,b.logic,b.content]).collect();
         let validation=crate::ks::gc_saves_routes(&path_ids(&migrations),&words,current.logic,current.content,
@@ -65,15 +69,15 @@ fn chain_ids(r: crate::ks::GcSavesRoute) -> (Identity,Identity) {
                 }
 ''')
     s=replace(s,'        saved == current','    }\n    /// The earlier identities','''
-        let def=self.load_hook.as_ref().map(|m|m.definition());
-        crate::ks::gc_saves_accept_hook(&load_hook(def),&def.map(path_ids).unwrap_or_default(),
-            saved.logic,saved.content,current.logic,current.content).unwrap()
+        decision(self.load_hook.as_ref().map(|m|m.definition()),saved,current).accepted
+''')
+    s=replace(s,'        self.load_hook\n            .iter()','    }\n    /// The build identity','''
+        self.load_hook.iter().flat_map(|m|m.definition().listed()).map(as_identity)
 ''')
     s=replace(s,'        self.load_hook\n            .as_ref()\n            .map(|m| m.definition())\n            .filter','    }\n    /// Breaks migration','''
         let m=self.load_hook.as_ref()?.definition();
-        let index=crate::ks::gc_saves_target(&path_ids(m),saved.logic,saved.content,
-            m.invalid.is_some() || m.invalid_chain.is_some()).unwrap();
-        (index!=0).then_some(m.current)
+        let reply=decision(Some(m),saved,m.current);
+        reply.continued.then(||as_identity(reply.target))
 ''')
     s=replace(s,'type PrepareLoad = fn(', 'macro_rules! refusals',Path(__file__).with_name('continuation.rs').read_text())
     s=replace(s,'type Prepare =','#[derive(Clone)]','')
@@ -84,7 +88,8 @@ fn chain_ids(r: crate::ks::GcSavesRoute) -> (Identity,Identity) {
     s=s.replace('if let Some((old, current)) = m.invalid {','''
                 let code=crate::ks::gc_saves_check_hook(&load_hook(Some(m))).unwrap();
                 if code==138 {
-                    let (old,current)=m.invalid.unwrap();''')
+                    let old=Identity{logic:m.registry.bad_logic,content:m.registry.bad_content};
+                    let current=Identity{logic:m.registry.target_logic,content:m.registry.target_content};''')
     s=s.replace('if let Some((from, to)) = m.invalid_chain {','''if code==139 {
                     let (from,to)=m.invalid_chain.unwrap();''')
     s=s.replace('    fault: u8,\n) -> Result<Vec<u8>, LoadError>', '''    fault: u8,

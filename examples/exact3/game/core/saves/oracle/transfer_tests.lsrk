@@ -1,0 +1,39 @@
+pub fn test_gc_saves_transfer() -> bool:
+	var p=gc_saves_start(gc_saves_head(src: b""))
+	p.logic=3
+	p.content=4
+	var rec: FixedArray[u64,12]=fixed_new()
+	var field: FixedArray[u64,10]=fixed_new()
+	var dst: FixedArray[u64,22]=fixed_new()
+	rec[0]=17
+	rec[1]=5
+	rec[6]=11
+	field[0]=11
+	field[1]=9
+	field[5]=12
+	field[6]=7
+	let live=GcIdentity(logic: 3, content: 4)
+	let desc=b"xy"
+	for i in 0..<10:
+		if i==1: p.code=0
+		if i==3: rec[10]=7
+		if i==4:
+			rec[10]=0
+			field[8]=21
+		if i==5: field[8]=0
+		let now=GcIdentity(logic: 3, content: 4+as_u64(i==2))
+		let ticket: u64=13*as_u64(i!=9)
+		let r=gc_saves_transfer(p:, now:, live:, ticket:, tick: 9, seed: 1, saved: b"x", current: desc.take(1+as_u32(i==5 or i==6)), records: rec.as_slice().take(12-as_u32(i==7)), fields: field.as_slice().take(10-as_u32(i==8)), edit changes: dst.as_mut_slice().take_mut(22-22*as_u32(i==1)-as_u32(i==6)))
+		if i==0 or i>=6:
+			if r.action!=9 or r.ticket!=0 or r.records!=0 or r.fields!=0: return false
+			continue
+		if r.ticket!=13: return false
+		if i==1:
+			if r.action!=5 or r.records!=0 or r.fields!=0: return false
+			continue
+		if r.action!=6 or r.records!=2 or r.fields!=2: return false
+		for j in 0..<12:
+			if rec[j]!=dst[j]: return false
+		for j in 0..<10:
+			if field[j]!=dst[12+j]: return false
+	return true

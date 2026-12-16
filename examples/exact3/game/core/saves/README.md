@@ -18,45 +18,45 @@ publish the candidate and release the old capture.
 | Rust surface | K counterpart | Boundary |
 |---|---|---|
 | LoadError, From DecodeError, Display, Error | GcSavesParsed status, position, reason and detail | message formats wire errors and save-specific payloads. Other errors delegate to the registration, content and Data providers. |
-| Entry, shape, Parsed, read, read_registered | catalog, materialize | For a single-slice input K owns wire order, tags, ranges, compact validation, section reads, registered content lookup, work and refusal. Rust materializes typed Shape and Cow values and reads larger frames as described below. |
+| Entry, shape, Parsed, read, read_registered | catalog, materialize, stream | For a single-slice input K owns wire order, tags, ranges, compact validation, section reads, registered content lookup, work and refusal. Rust materializes typed Shape and Cow values and reads larger frames as described below. |
 | SaveHeader (identity, content, description, tick, seed, arguments) | GcSavesParsed and entry table | K returns ranges. Rust projects the public header and typed description. |
 | Registration and expected argument shape | registered | K matches the retained list summaries, rate and page size to the compiled layout and emits its wire shape. Rust owns open registrations, typed members and build metadata. |
 | Primitive Args | scalar, scalar_bytes | Unit, bool, u32, u64, f32 and f64 use the concrete scalar codec. Typed Rust doors bind it by type. The adapter translates decoded words and error labels. |
-| Pending events and held moves and contacts | events, anchors | K decodes and copies the two active directories with batch-local payload spans. Events validates the input. K frames primary and held contacts in order. Rust projects private pending fields and installs the typed result. |
+| Pending events and held moves and contacts | events, anchors, arguments | K decodes and copies the two active directories with batch-local payload spans. Events validates the input. The ordered argument rows retain ticks and offsets into that batch. K frames primary and held contacts in order. Rust projects private pending fields and installs the typed result. |
 | Detached InHierarchy column | members | K selects parented entities from the Links pass in order. Rust installs those rows. Tree still owns pose and matrix frames and game code handles other callbacks. |
 | Current and setup Args, pending arguments | words, queue | K owns little-endian words, ordered insertion, pause extraction and the live queue prefix for fixed layouts through eight bytes. Rust materializes game values and handles wider or evolving layouts. |
 | Packed ordinary resources | value, unpack, resource | K stages owned bytes, presence and sequence length. Rust lends fixed record or byte sequence data, materializes typed values and installs the detached world. Table, Seen and Blob use shared decode and clone operations. |
-| Content maker and sealed roots | root | K checks a supplied Blob from its immutable source after resolution and reads the sealed digest after releasing the live claim. The closed maker also runs with explicit setup arguments in tests. Rust retains open resolvers, computed closures and installation. |
+| Content maker and sealed roots | root, content | K prepares the supplied Blob table with its pending rows and checks the Blob from its immutable source after resolution and reads the sealed digest after releasing the live claim. The closed maker also runs with explicit setup arguments in tests. Rust retains open resolvers, computed closures and installation. |
 | ResourceEntry.shape and about | registered_shape | K returns registered shape bytes and short names for the three closed bodies. Rust projects a Shape with the original field names. |
-| Capability save, load and checkpoint | hooks, loaded | K visits the six closed bodies by name, omits stateless bodies and restores each accepted word to its registration slot. Rust lends and materializes private states through the game callbacks. |
+| Capability save, load and checkpoint | hooks, loaded, claim | K checks the registered slot and word loan for six closed bodies, omits stateless bodies and restores each accepted word to its registration slot. Rust lends and materializes private states through the game callbacks. |
 | Boundary after load | observe | A fresh probe and tick arena run after rebuild with the store frozen. The Rust hook owns any private log, write attempt or panic. |
 | Column encoding and decoding | column | The shared kind provider sets the scalar page layout. K stages each contiguous part of a run in a private byte page, installs scalar rows, pins the directory and reads the restored version. Store retains the allocator, typed page and final installation. |
 | Wire, Plan::finish and row conversion | wire, convert | K declares the current record separately from the saved graph, returns skip fields and converts flat records with up to eight integer or boolean fields. Rust applies typed defaults, game steps and compound conversions. |
 | Data resource values | typed | K walks paired reader and writer cursors on fixed-width field events. Game callbacks supply and materialize the typed values. |
 | AdoptRefusal from decode or content | fragment | K retains a typed diagnostic and its backing bytes through projection. Rust lends the content sentence, converts the final reason to String and keeps nested content and wide offsets. |
-| Sim::identity_of | head | K reads only the first 28 bytes. |
+| Sim::identity_of | identify, head | K reads only the first 28 bytes. |
 | Sim::inspect, inspect_capsule | catalog, input | K selects sections and validates input policy via Events. The public inspector consumes K error details directly. Typed loads still materialize Pending through Rust. |
 | Sim::hash, hash_uncached | digest | K folds roots, pending bytes, held moves and capabilities in canonical order. Store and resources still provide cached or uncached roots. |
-| Sim::save, save_uncompressed, save_retained | write | Within the single-slice limit K stages all sections, tags, packing, omissions and capability frames. The game encodes typed values. Delivery owns the block codec. |
+| Sim::save, save_uncompressed, save_retained | write, emit | Within the single-slice limit K stages all sections, tags, packing, omissions and capability frames. The game encodes typed values. Delivery owns the block codec. |
 | Sim::load, load_with, load_calls | select, catalog, classes, input, rate, slot, restore, bind, content_digest | K admits the frame, binds named capabilities to payloads, applies the computed-content exemption and requests detached restore operations in order. Rust invokes game-specific hooks, reconstructs the world, checks links, settles wider or evolving queued values and rebuilds. |
 | Sim::load_seeded, load_hier_seeded | same admission steps | World and Tree still supply the Rust fault providers. |
 | assemble_autosave, compact_save | gc_assemble_autosave and gc_compact_save reserved by Archives | No local implementation of Archive functions. |
 | AutosaveDelta, AutosaveError, AutosaveStats, AutosaveTracker, FrozenSnapshot, BackgroundSaver, SaverStatus | Archives group reexports | Archives owns durable roots, queue and pins. |
-| LoadHook, Registration::continues, continues_chain | direct, routes, flatten, hops, diagnostic, check_hook, select, prepared | K checks conflicts, cycles and missing hops, selects paths and report mode, publishes the prepared identity and renders registration errors. Rust stores declarations and evaluates shape evolution. |
-| Registration::accepts_identity, continued_identities, continuation_target | accept_hook, target and ordered paths | Registration retains path storage and exposes the Rust iterator. |
+| LoadHook, Registration::continues, continues_chain | register, routes, flatten, hops, diagnostic, check_hook, select, prepared | K checks conflicts, cycles and missing hops, selects paths and report mode, publishes the prepared identity and renders registration errors. K commits identity pairs and operation ranges. Rust retains the typed callbacks and handles open shape evolution. |
+| Registration::accepts_identity, continued_identities, continuation_target | decide, listed | K lists even invalid declarations in order. Rust lends pair storage and exposes the iterator. |
 | Registration::migration_seeded | prepare fault selector | Rust retains registration and fault injection for typed steps. |
-| Sim::identity_acceptance, accepts_identity | accept_hook | Rust exposes the optional function and forwards registered queries. |
-| Sim::load_migration_work, load_reported, load_reported_with | registered, plan, prepare, rewrite, change, field, nested, removed, defaulted, arrange, write | K checks the active closed layout, selects steps and resource slots, orders and frames the actual payloads with Data gd_sort, accumulates counts and writes the new frame. Rust supplies typed transforms, shape evolution, column rewrite, recursive traversal and construction. |
+| Sim::identity_acceptance, accepts_identity | decide | Rust exposes the optional function and forwards registered queries. |
+| Sim::load_migration_work, load_reported, load_reported_with | registered, plan, begin, argument, finish, prepare, rewrite, change, field, nested, removed, defaulted, arrange, write | K prepares scalar current, setup and queued values on closed paths, selects steps and resource slots, orders and frames the actual payloads with Data gd_sort, accumulates counts and writes the new frame. Rust supplies typed transforms, shape evolution, column rewrite, recursive traversal and construction. |
 | AdoptRefusal (reason, saved_identity, identity_changed), Display | step, adopt, refusal | K selects the borrowed error or formats identity rejection and sets both identity flags. Display writes the selected reason verbatim. |
 | AdoptOutcome (Continued, Restored, Restarted), as_str, refusal, report | outcome, label, payload | K selects the result tag and payload loan. Each as_str call runs label. Rust maps the returned bytes to a static string without retaining a cache. Const callers remain unsupported. |
-| Sim::adopt_save | candidate, step, adopt, outcome, description | K retains the parsed identity and orders inspect, register, load, describe and selects the terminal result. K constructs Data nodes and encodes the saved and current descriptions. Rust lends declaration and report rows and holds the candidate until K accepts or refuses. |
+| Sim::adopt_save | candidate, transfer, step, adopt, outcome, description | K retains the parsed identity and orders inspect, register, load, describe and selects the terminal result. K constructs Data nodes and encodes the saved and current descriptions. K takes a single detached simulation ticket and publishes retained changes. Rust owns the live object behind that ticket. The richer authoring metadata is absent from both Sim descriptions. |
 | LoadWork (order, removed, scan_order, scan_removed) | parse, removed | K performs and counts comparisons, including both seeded scans. Test cells store counts. |
 
 The adapter checks host counts through `gc_saves_fits` before conversion
 and preserves the Rust length panic on writes. Identity lookup lends K at most the
 first 28 bytes at every size. A complete save can exceed u32::MAX
-even though each length field fits. The adapter passes the remainder
-of such frames through the stock segmented reader and pending validator.
+even though each length field fits. K reads length-prefixed bodies across two loans at a u64 position.
+Rust reads wide metadata and validates the wide pending batch.
 K owns the header in both paths. The generated binding checks every
 slice length before the ABI call. The writer also requires the output
 buffer and its scratch loans to fit that limit. Public decoder offsets
@@ -122,6 +122,13 @@ installation described by the Rust tree's packageManager pin.
   separately from the full three-arm comparison.
 - `./check.sh bench` prints raw paired identity-reader times and peak RSS.
 
+The [loan and transfer sample](mutation-loans.tsv) covers stream,
+claims, register, prepared and transfer. It adds 191 mutations to the
+earlier results. For these five files the [test selector](oracle/reduced.py)
+keeps the transitive source of each isolated mutation test. The complete
+replay also exercises the original listing, description and adoption
+provider fixtures.
+
 The [published provider sample](mutation-published.tsv) covers catalog,
 roots, columns, continuation and candidate. Its column results replace
 the earlier column sample. The other four detached samples remain active.
@@ -166,9 +173,9 @@ kmutate arrange.lsrk --root . --max 40 --jobs 2 \
 
 The [group plan](../PLAN.md) determines the production order. The shared
 providers, base, reader, Events, Tree index and History Data wire helpers precede
-[join](join). The group has 1,780 K lines including the two Data
+[join](join). The group has 1,976 K lines including the two Data
 record projections, plus 217 unchanged
-vendored Data lines. The oracle has 4,526 lines of scripts, Rust and K tests,
-excluding generated tables. The adapter has 2,385 lines of code. Neither count
+vendored Data lines. The oracle has 4,962 lines of scripts, Rust and K tests,
+excluding generated tables. The adapter has 2,611 lines of code. Neither count
 contributes to the K port. See [research](research.md) for failure history,
 the mutation sample and the performance baseline.

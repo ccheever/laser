@@ -10,12 +10,12 @@
   "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "lean_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
   "sha256": {
-    "saves.lsrk": "65d1ea8aa10a0ef0bea559e602de180a5d3d07422b0dc7638dc68fd087df0ee8",
-    "libsaves.a": "a6dab52f4c87932a4b60535ea1b34c9869e3c72213cb3696cb17a2a2ff4b909a",
-    "abi/saves.rs": "5a9f3d55fbbe9288fc512e5114f8d53a46e9e6d2666feaa5cd92d0ad91abb1e1",
+    "saves.lsrk": "78d2b8fe50929cc4953a1a80c6eb679b9218b27d599cc7bdfad178a49060db28",
+    "libsaves.a": "98dfe31fdf14ade2045de3e9e63de54ebcf40ec3954e0df38e49de77f1c7ef98",
+    "abi/saves.rs": "e0350ee0d5c41edf455935e783373db2f08a5f8ed89822171a4b705c4ab9d604",
     "routes.tsv": "8681a5442c9c8dbb17be7cb7bcc7bf556f8d50d279f546475c42e77b2b0aeb72",
-    "saves.wasm": "b77695d0fd26d249f8f20e41ba6c21445dd9473ed078adfe81c0b0316b691eff",
-    "vectors.lsrk": "301dda2d40c4b2ffc6a4864be4fb495564da8844790265a21bb10ea346cad336"
+    "saves.wasm": "8cbe5601dcc8cac996efb6fc8f6ef2090402d3ac0f8ce0d5b6619a6981ee30d2",
+    "vectors.lsrk": "0e3aae7b4389aae6c289811d1b05708585b25a456c7beea08f6d147dfc638fdf"
   },
   "rung1": {
     "commands": [
@@ -24,12 +24,12 @@
       "laser build saves.lsrk --release --lean --target=wasm32 -o saves.wasm"
     ],
     "native64": {
-      "approved": 2901,
-      "residual": 2358
+      "approved": 3565,
+      "residual": 2913
     },
     "wasm32": {
-      "approved": 2901,
-      "residual": 2358
+      "approved": 3565,
+      "residual": 2913
     }
   },
   "rung2": {
@@ -70,6 +70,36 @@
         "inputs": 1000000,
         "accepted": 643111,
         "refused": 356889
+      },
+      "stream": {
+        "inputs": 1000000,
+        "accepted": 666321,
+        "refused": 333679
+      },
+      "emit": {
+        "inputs": 1000000,
+        "accepted": 666321,
+        "refused": 333679
+      },
+      "arguments": {
+        "inputs": 1000000,
+        "accepted": 666321,
+        "refused": 333679
+      },
+      "claim": {
+        "inputs": 1000000,
+        "accepted": 666321,
+        "refused": 333679
+      },
+      "content": {
+        "inputs": 1000000,
+        "accepted": 749826,
+        "refused": 250174
+      },
+      "prepare": {
+        "inputs": 1000000,
+        "accepted": 524343,
+        "refused": 475657
       },
       "candidate": {
         "inputs": 1000000,
@@ -227,8 +257,8 @@
         "refused": 0
       }
     },
-    "generator_sha256": "6af7cbd5d2d0b8d2ce1ec039a76b54f512e5b04867102a7250755e678763b91c",
-    "loans_sha256": "a4b4f0efed04722ef5c93b4934061b14295fd640a002116dabad5b2eedb731d3",
+    "generator_sha256": "1673d2911b1a56fec07cfa5cf0150a165a9560bddad45cd8f4a93f5f516997b3",
+    "loans_sha256": "f1dd1771000f10e1a65f5328e7695aa25a9b1e472e7c0d303066d443350bf47b",
     "declaration_sha256": "16ce7d22330bc5e60532098ee6f0da7687557a367c1f5cae333343e5811aa6f1",
     "display_sha256": "9f838d384d250c7f975daaeab6f8dab27d9afaeb5214f9ee8b5f933988d80aec",
     "tables": {
@@ -277,7 +307,7 @@
     },
     "imported_native_and_wasm": 5,
     "imported_sha256": "c26cd50bc4162fe02831534f68c3397f7fd279557ce4c981f1328b69e4e63c15",
-    "passed": 256,
+    "passed": 271,
     "wasm": {
       "heads": 70,
       "cases": 92,
@@ -343,6 +373,7 @@
     "message_tests": 26
   },
   "rung3": {
+    "handoff_sha256": "9460db649b90060debbe3dc6610a7d8ca49e0ae6053656bd9ece691f41c8ae5c",
     "published_sha256": "197033215b318a1961c42b5eae6dcead46aa31aaf0e52482d7c7a23c08eb346f",
     "decision_results": {
       "catalog_inspect": "inspect 6 2",
@@ -369,6 +400,10 @@
       "gc_saves_write",
       "gc_saves_rate",
       "gc_saves_input",
+      "gc_saves_content",
+      "gc_saves_stream",
+      "gc_saves_arguments",
+      "gc_saves_emit",
       "gc_saves_prepared",
       "gc_saves_registered_shape",
       "gc_saves_anchors",
@@ -376,11 +411,11 @@
       "gc_saves_root",
       "gc_events_pending",
       "gc_saves_materialize",
-      "gc_saves_accept_hook",
+      "gc_saves_decide",
       "gc_saves_change",
       "gc_saves_defaulted",
       "gc_saves_diagnostic",
-      "gc_saves_direct",
+      "gc_saves_register",
       "gc_saves_field",
       "gc_saves_flatten",
       "gc_saves_message",
@@ -389,7 +424,11 @@
       "gc_saves_routes",
       "gc_saves_slot",
       "gc_saves_candidate",
-      "gc_saves_target",
+      "gc_saves_transfer",
+      "gc_saves_listed",
+      "gc_saves_begin",
+      "gc_saves_argument",
+      "gc_saves_finish",
       "gd_added",
       "gd_change",
       "gd_field_change",
@@ -405,6 +444,7 @@
       "gc_saves_prepare",
       "gc_saves_fragment",
       "gc_saves_convert",
+      "gc_saves_claim",
       "gc_saves_hooks",
       "gc_saves_loaded",
       "gc_saves_observe",
@@ -436,8 +476,8 @@
       }
     },
     "page_sha256": "8ba95e3dfc620d3daccf983f6be43f8839d623634c2ee8fa0bae9284a2a1738f",
-    "provider_rows": 6,
-    "provider_sha256": "f8df0425540dbb31f5788905e955b67d4d7bccc5f639e89f32fa4ac9501aff5b",
+    "provider_rows": 7,
+    "provider_sha256": "e5cc3245af87ac7eb520fa60d35929f0b729784638977891dd294b1a90ff46c5",
     "closed_rows": 3,
     "closed_sha256": "0f6d3e5b8a0799eaef1b23df9d1e56183d2a35dbca873419fd0a222927419192",
     "wide_rows": 21,
@@ -462,21 +502,25 @@
     },
     "message_rows": 25,
     "extra_save_check_files": 11,
-    "bypasses_refused": 65,
+    "bypasses_refused": 74,
     "bypass_cases": {
       "gc_events_hash_moves": [
-        "probe_integrated",
+        "handoff_integrated",
         "main"
       ],
       "gc_events_pending": [
-        "probe_integrated",
-        "main"
-      ],
-      "gc_saves_accept_hook": [
-        "probe_integrated",
+        "handoff_integrated",
         "main"
       ],
       "gc_saves_anchors": [
+        "pages_integrated",
+        "main"
+      ],
+      "gc_saves_argument": [
+        "handoff_integrated",
+        "main"
+      ],
+      "gc_saves_arguments": [
         "pages_integrated",
         "main"
       ],
@@ -484,12 +528,16 @@
         "published_integrated",
         "main"
       ],
+      "gc_saves_begin": [
+        "handoff_integrated",
+        "main"
+      ],
       "gc_saves_bind": [
         "suite",
         "save_loading::an_earlier_capability_registration_order_still_loads"
       ],
       "gc_saves_candidate": [
-        "probe_integrated",
+        "handoff_integrated",
         "main"
       ],
       "gc_saves_catalog": [
@@ -501,8 +549,12 @@
         "main"
       ],
       "gc_saves_check_hook": [
-        "messages_integrated",
+        "handoff_integrated",
         "main"
+      ],
+      "gc_saves_claim": [
+        "suite",
+        "boundary::the_hook_runs_once_at_each_boundary_after_the_tick_number"
       ],
       "gc_saves_classes": [
         "pages_integrated",
@@ -510,6 +562,10 @@
       ],
       "gc_saves_column": [
         "pages_integrated",
+        "main"
+      ],
+      "gc_saves_content": [
+        "published_integrated",
         "main"
       ],
       "gc_saves_content_digest": [
@@ -520,12 +576,16 @@
         "providers_integrated",
         "main"
       ],
+      "gc_saves_decide": [
+        "handoff_integrated",
+        "main"
+      ],
       "gc_saves_defaulted": [
-        "saves_adoption",
+        "providers_integrated",
         "main"
       ],
       "gc_saves_description": [
-        "probe_integrated",
+        "handoff_integrated",
         "main"
       ],
       "gc_saves_diagnostic": [
@@ -533,11 +593,11 @@
         "main"
       ],
       "gc_saves_digest": [
-        "probe_integrated",
+        "handoff_integrated",
         "main"
       ],
-      "gc_saves_direct": [
-        "messages_integrated",
+      "gc_saves_emit": [
+        "pages_integrated",
         "main"
       ],
       "gc_saves_events": [
@@ -545,7 +605,11 @@
         "main"
       ],
       "gc_saves_field": [
-        "saves_adoption",
+        "providers_integrated",
+        "main"
+      ],
+      "gc_saves_finish": [
+        "handoff_integrated",
         "main"
       ],
       "gc_saves_fits": [
@@ -560,10 +624,6 @@
         "probe_integrated",
         "main"
       ],
-      "gc_saves_head": [
-        "suite",
-        "inspect::a_saves_identity_is_read_alone_and_refused_as_the_reader_refuses"
-      ],
       "gc_saves_hooks": [
         "suite",
         "boundary::the_hook_runs_once_at_each_boundary_after_the_tick_number"
@@ -572,12 +632,20 @@
         "saves_adoption",
         "main"
       ],
+      "gc_saves_identify": [
+        "handoff_integrated",
+        "main"
+      ],
       "gc_saves_input": [
         "pages_integrated",
         "main"
       ],
       "gc_saves_label": [
-        "probe_integrated",
+        "handoff_integrated",
+        "main"
+      ],
+      "gc_saves_listed": [
+        "saves_adoption",
         "main"
       ],
       "gc_saves_loaded": [
@@ -621,7 +689,7 @@
         "main"
       ],
       "gc_saves_queue": [
-        "providers_integrated",
+        "handoff_integrated",
         "main"
       ],
       "gc_saves_rate": [
@@ -630,6 +698,10 @@
       ],
       "gc_saves_refusal": [
         "probe_integrated",
+        "main"
+      ],
+      "gc_saves_register": [
+        "handoff_integrated",
         "main"
       ],
       "gc_saves_registered": [
@@ -680,8 +752,12 @@
         "pages_integrated",
         "main"
       ],
-      "gc_saves_target": [
-        "saves_adoption",
+      "gc_saves_stream": [
+        "pages_integrated",
+        "main"
+      ],
+      "gc_saves_transfer": [
+        "handoff_integrated",
         "main"
       ],
       "gc_saves_typed": [
@@ -713,7 +789,7 @@
         "main"
       ],
       "gd_added": [
-        "saves_adoption",
+        "providers_integrated",
         "main"
       ],
       "gd_change": [
@@ -721,7 +797,7 @@
         "main"
       ],
       "gd_field_change": [
-        "saves_adoption",
+        "providers_integrated",
         "main"
       ]
     },
@@ -737,6 +813,6 @@
     },
     "registration_and_adoption_rows": 122,
     "candidate_results": 6,
-    "scope": "K adoption requests and partial save and migration paths. Rust retains typed game hooks, segmented reads beyond the K slice width, world construction and publication."
+    "scope": "K transfers a detached simulation ticket and report and handles partial save and migration paths. Rust retains typed game hooks, wide section metadata, world construction and publication."
   }
 }

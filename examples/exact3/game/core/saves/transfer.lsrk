@@ -1,0 +1,28 @@
+// The reported loader lends one detached Sim by a nonzero index.
+// No index is returned on refusal. A continued Sim carries no report.
+pub record GcSavesTransfer:
+	action: u32
+	ticket: u64
+	records: u32
+	fields: u32
+
+@export_abi
+pub fn gc_saves_transfer(p: GcSavesParsed, now, live: GcIdentity, ticket, tick, seed: u64, saved, current: Slice[u8], records, fields: Slice[u64], edit changes: Slice[u64]) -> GcSavesTransfer:
+	let bad=GcSavesTransfer(action: 9, ticket: 0, records: 0, fields: 0)
+	let old=GcIdentity(logic: p.logic, content: p.content)
+	var slot=gc_adopt_start(inspected: p.code==0, saved: old, current: now)
+	// Only called after registration accepted and load_reported succeeded.
+	if not gc_adopt_register(edit slot:, accepted: true): return bad
+	var state=gc_history_blank(clock: GcClock(seed:, tick:), identity: live)
+	state.history.stamp=ticket
+	var candidate=gc_history_over(state:, presentation: GcLifetime(stamp: 0))
+	var bank: Arena[u64]=arena_new(0)
+	if not gc_adopt_load(edit slot:, ok: true, edit candidate:, saved:, current:, records:, fields:, edit bank:, limit: changes.len): return bad
+	let action=slot.stage.action
+	var dst=gc_history_vacant()
+	if not gc_adopt_take(edit slot:, edit dst:): return bad
+	for i in 0..<slot.records:
+		if not gc_adopt_change(slot:, edit bank:, field: false, index: i, edit dst: changes.tail_mut(i*6)): return bad
+	for i in 0..<slot.fields:
+		if not gc_adopt_change(slot:, edit bank:, field: true, index: i, edit dst: changes.tail_mut(slot.records*6+i*5)): return bad
+	return GcSavesTransfer(action:, ticket: dst.state.history.stamp, records: slot.records, fields: slot.fields)

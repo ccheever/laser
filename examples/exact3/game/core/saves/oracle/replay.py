@@ -67,6 +67,12 @@ if __name__ == '__main__':
     if group in ('all','catalog','claims'):
         raw=Path(__file__).with_name('published.tsv').read_text().splitlines()[0]
         print('const GC_SAVES_PUBLISHED: Slice[u8]='+literal(bytes.fromhex(raw[1:-1].replace(',',''))))
-    for name in ('catalog','roots','continuation','candidate','stream','claims'):
+    for name in ('catalog','roots','continuation','candidate','stream','claims','register','prepared','transfer'):
         if group in ('all',name):
             print(Path(__file__).with_name(name+'_tests.lsrk').read_text())
+    if group=='all':
+        # The richer authoring metadata is absent from sim::Description.
+        # Exercise its actual registered fixtures without inventing fields.
+        for provider in ('describe','listing','adopted'):
+            path=Path(__file__).resolve().parents[2]/'shared'/(provider+'_test.lsrk')
+            print('\n'.join(line for line in path.read_text().splitlines() if not line.startswith('from ')))

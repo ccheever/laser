@@ -872,3 +872,79 @@ EXACT3_BASE unset produced the same four build outputs. The joined
 The [report](REPORT.md) records each suite count. All 20 assigned
 tests ran unchanged. The status and K paths matched both group
 ledger modes for seven files. No source was promoted to complete.
+
+## December 16 segmented reads, preparation and transfer
+
+The five production files in this round consume ten shared interfaces.
+The [lead requests](NOTES.md) distinguish the closed operations from
+the open game callbacks still needed by the adapter.
+
+### Frame size and state
+
+[Stream](stream.lsrk) passes the cursor its original u64 offset and
+two adjacent loans. A section body fits in u32 bytes. Together with
+its four-byte prefix it can require four more bytes than a single
+loan. The host keeps the original allocation pinned. K decides how
+much to consume and whether a refusal belongs at the prefix or the
+end of the input. The writer emits a column prefix separately from
+its body. Large writes still need a segmented sink and wide entry
+metadata still uses the host reader.
+
+The pending directory borrows the actual payload boundaries. Its
+first pass can return the necessary capacity and a second pass lends
+ticks and offsets for the argument events. The live Pending owner
+still performs the private typed install. [Claims](claims.lsrk)
+binds the capability state loan to its declared slot and list and
+retains a prepared table for supplied Blob content and pending edits.
+The resolver runs before that projection. The closed table cannot
+recover arbitrary game callbacks or their diagnostic text.
+
+### Registered operations
+
+[Registration](register.lsrk) stores ordered source pairs, appends
+empty and nonempty spans and retains the first invalid pair while
+listing all declarations. The adapter lends a contiguous array of
+opaque operations. [Preparation](prepared.lsrk) accepts only concrete
+descriptors. The public Rust Migration interface exposes an Rc
+callback indirectly through rewrite. Two callbacks with identical
+source and destination schemas can disagree on every row. The
+adapter therefore uses closed scalar plans without opaque operations
+and leaves custom calls with their registered game.
+
+[The handoff fixture](oracle/handoff.rs) drives an empty continuation
+with a current and queued argument. The checks compare reported and
+adopted identities and hashes with stock Rust, then perturb each of
+the three preparation answers independently. The independent generator
+also compares declared widening and checked narrowing against actual
+Rust Migration::rewrite with exact, truncated and trailing input. Of
+one million inputs, 524,343 succeeded and 475,657 were refused.
+
+### Detached simulation
+
+[Transfer](transfer.lsrk) uses gc_adopt_start and gc_adopt_register
+after successful admission. The adapter lends the live clock, identity
+and a private one-based ticket. gc_adopt_load retains a report only
+for restoration. After gc_adopt_take, gc_adopt_change copies out the
+six-word records and five-word fields. Only the returned ticket selects
+the live object. The adapter reconstructs the public report from the
+returned rows. Replacing the first returned record id changes exactly
+one of the six adoption traces. The refusal path preserves the
+inspection or load site. A changed identity still bypasses describe.
+
+The provider tests run against the original listing, description and
+adoption fixtures. Their authoring metadata cannot be recovered from
+sim::types::Description. A saved column exposes a stable id and Shape
+but no listing path, tool role or probe function. The save comparison
+continues to use canonical ordered wire shapes and excludes tool data.
+
+### Mutation review
+
+The [five samples](mutation-loans.tsv) have 191 mutations, 181 refusals,
+ten [equivalences](mutation-survivors.tsv) and no timeouts. Initial
+survivors led to tests for short prefixes, malformed argument batches,
+unchanged destinations, duplicate content, exact range capacity,
+invalid path selection and a path with no continued identity. Each
+affected file was sampled again. The isolated test selector preserves
+the reachable declarations verbatim. Full parity uses the whole join.
+The [manifest](mutation-inputs.json) retains earlier sample inputs and
+checks 1,196 active edits across 32 files.

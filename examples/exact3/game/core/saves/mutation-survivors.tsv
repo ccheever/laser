@@ -30,3 +30,13 @@ continuation.lsrk	28	256	255	Each accepted declaration starts an empty graph wit
 continuation.lsrk	28	256	257	Each accepted declaration starts an empty graph with at most 19 wire bytes and zero retired pairs. The shared placement check needs at most 164 words, below both capacities.
 continuation.lsrk	29	128	129	The three closed resource declarations need at most 47 bytes for the names and types streams combined, with no defaults. Nothing outside that prefix reaches the result.
 continuation.lsrk	29	128	127	The three closed resource declarations need at most 47 bytes for the names and types streams combined, with no defaults. Nothing outside that prefix reaches the result.
+stream.lsrk	7	part.code==1	true	A terminal reader returns its existing code immediately on the next loan and leaves the cursor unchanged.
+stream.lsrk	16	part.code==1	true	A terminal writer returns before copying anything or advancing the cursor, including on an empty body.
+stream.lsrk	39	4294967295	4294967294	Every append has index equal to the used count below the loan limit, tag four and a positive validated offset. The error return is unreachable.
+stream.lsrk	50	1	0	An unbound empty directory falls back to the same header reader that supplies the identity probe. The public result includes no binding.
+stream.lsrk	52	not decision.known	true	The empty provider reads the same version and identity via gc_saves_head. The fallback already supplies every error.
+register.lsrk	19	1	2	Both local nonzero bindings admit the same directory. Listing returns only its identity rows.
+register.lsrk	23	4294967295	4294967294	A successful bind has already committed all rows and the list loop stays within its immutable count.
+register.lsrk	30	1	2	Selection checks only that this local binding is nonzero. Its decision omits the token.
+prepared.lsrk	20	i+1==path	true	Only the selected path is read. A different selected index invalidates the request before any result can be committed. Path zero reads no range.
+transfer.lsrk	18	0	1	The loan transfers the history ticket. Presentation remains in the detached host object and its placeholder is neither inspected nor exported.
