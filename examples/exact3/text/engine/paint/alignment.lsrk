@@ -1,13 +1,13 @@
 // The first pair holds the group's extent. The second pair is its child.
 // Include a shifted child, or meet a top or bottom group's required height.
 @export_abi
-pub fn te_extent(edit row: Slice[f64], op: u32, down: f64) -> bool:
+pub fn te_extent(arm: bool, edit row: Slice[f64], op: u32, down: f64) -> bool:
 	if row.len<4 or op>2: return false
 	if op==0:
 		let above=row[2]-down
 		let below=row[3]+down
-		if above>row[0] or row[0]!=row[0]: row[0]=above
-		if below>row[1] or row[1]!=row[1]: row[1]=below
+		row[0]=te_paint_max(a: row[0], b: above, arm:)
+		row[1]=te_paint_max(a: row[1], b: below, arm:)
 		return true
 	let required=row[2]+row[3]
 	if required>row[0]+row[1]:
@@ -131,14 +131,14 @@ fn te_paint_relative(parent: TePaintGroupInput, m: TePaintMeasure) -> f64:
 	if m.align==9: return -lu_pixels(te_paint_unit(px: m.value*m.height, mode: LU_TRUNC))
 	return 0.0
 
-fn te_paint_adjust(g: TePaintGroup, above, below, down: f64, op: u32) -> TePaintGroup:
+fn te_paint_adjust(arm: bool, g: TePaintGroup, above, below, down: f64, op: u32) -> TePaintGroup:
 	var changed=g
 	var pair: FixedArray[f64,4]=fixed_new()
 	pair[0]=g.data.metrics.above
 	pair[1]=g.data.metrics.below
 	pair[2]=above
 	pair[3]=below
-	if te_extent(edit row: pair.as_mut_slice(), op:, down:):
+	if te_extent(arm:, edit row: pair.as_mut_slice(), op:, down:):
 		var m=g.data.metrics
 		m.above=pair[0]
 		m.below=pair[1]
@@ -147,7 +147,7 @@ fn te_paint_adjust(g: TePaintGroup, above, below, down: f64, op: u32) -> TePaint
 		changed.data=data
 	return changed
 
-fn te_paint_attach(edit groups: Slice[TePaintGroup], parent: u32, m: TePaintMeasure) -> TeAttachment:
+fn te_paint_attach(arm: bool, edit groups: Slice[TePaintGroup], parent: u32, m: TePaintMeasure) -> TeAttachment:
 	requires parent<groups.len
 	let g=groups[parent]
 	if m.align==3 or m.align==6:
@@ -160,13 +160,13 @@ fn te_paint_attach(edit groups: Slice[TePaintGroup], parent: u32, m: TePaintMeas
 		if m.align==3: return te_paint_attachment(group: g.anchor, side: 3, value: m.above)
 		return te_paint_attachment(group: g.anchor, side: 6, value: m.below)
 	let down=te_paint_relative(parent: g.data, m:)
-	groups[parent]=te_paint_adjust(g:, above: m.above, below: m.below, down:, op: 0)
+	groups[parent]=te_paint_adjust(arm:, g:, above: m.above, below: m.below, down:, op: 0)
 	return te_paint_attachment(group: parent, side: 0, value: down)
 
 // 0 advances, 1 completes, 2 publishes a slot attachment, 3 requests
 // more storage and 4 refuses a broken parent path. Resolve is top down.
 @export_abi
-pub fn te_alignment_step(edit s: TePaintAlignment, edit groups: Slice[TePaintGroup], edit opening: Slice[u32], context, parent: u32, box: TePaintGroupInput, measured: bool, slot: TePaintMeasure, edit result: TeAttachment) -> u32:
+pub fn te_alignment_step(arm: bool, edit s: TePaintAlignment, edit groups: Slice[TePaintGroup], edit opening: Slice[u32], context, parent: u32, box: TePaintGroupInput, measured: bool, slot: TePaintMeasure, edit result: TeAttachment) -> u32:
 	facets no_gc, fuel
 	if s.active>=s.count or s.count>groups.len or s.depth>opening.len or s.cell>s.end: return 4
 	let i=s.active
@@ -176,13 +176,13 @@ pub fn te_alignment_step(edit s: TePaintAlignment, edit groups: Slice[TePaintGro
 			if g.side!=0:
 				var op: u32=1
 				if g.side==6: op=2
-				g=te_paint_adjust(g:, above: g.required, below: 0.0, down: 0.0, op:)
+				g=te_paint_adjust(arm:, g:, above: g.required, below: 0.0, down: 0.0, op:)
 			if i==0:
 				s.phase=3
 				s.target=1
 			else:
 				if g.data.metrics.align!=0: s.shifted=1
-				g.attachment=te_paint_attach(edit groups:, parent: g.parent, m: g.data.metrics)
+				g.attachment=te_paint_attach(arm:, edit groups:, parent: g.parent, m: g.data.metrics)
 				s.active=g.parent
 			groups[i]=g
 		else if context!=g.box_id:
@@ -192,7 +192,7 @@ pub fn te_alignment_step(edit s: TePaintAlignment, edit groups: Slice[TePaintGro
 			s.cell+=1
 			if measured:
 				if slot.align!=0: s.shifted=1
-				let at=te_paint_attach(edit groups:, parent: i, m: slot)
+				let at=te_paint_attach(arm:, edit groups:, parent: i, m: slot)
 				result.group=at.group
 				result.relative=at.relative
 				result.offset_bits=at.offset_bits
@@ -221,3 +221,38 @@ pub fn te_alignment_step(edit s: TePaintAlignment, edit groups: Slice[TePaintGro
 		s.target+=1
 	else: return 4
 	return 0
+
+pub record TePaintRequest:
+	tag: u32
+	index: u32
+	groups: u32
+	opening: u32
+
+// Name the input to borrow and the exact backing needed for this poll.
+@export_abi
+pub fn te_alignment_request(s: TePaintAlignment, groups: Slice[TePaintGroup], opening: Slice[u32]) -> TePaintRequest:
+	requires s.depth<=opening.len and s.active<s.count and s.count<=groups.len
+	var q=TePaintRequest(tag: 0, index: 0, groups: s.count, opening: s.depth)
+	if s.phase==0 and s.cell<s.end and (s.active==0 or s.cell<groups[s.active].data.end):
+		q.tag=1
+		q.index=s.cell
+	else if s.phase==1 and s.target!=TE_PAINT_NONE and s.target!=groups[s.active].box_id:
+		q.tag=2
+		q.index=s.target
+		q.opening+=1
+	else if s.phase==2 and s.depth>0:
+		q.tag=3
+		q.index=opening[s.depth-1]
+		q.groups+=1
+	return q
+
+// walk.rs consumes numeric fields directly. TeExtent stores wire bits.
+pub record TePaintExtent:
+	above: f64
+	below: f64
+
+@export_abi
+pub fn te_alignment_extent(groups: Slice[TePaintGroup]) -> TePaintExtent:
+	requires groups.len>0
+	let m=groups[0].data.metrics
+	return TePaintExtent(above: m.above, below: m.below)

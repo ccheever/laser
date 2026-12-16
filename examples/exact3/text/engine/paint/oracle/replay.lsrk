@@ -10,7 +10,7 @@ fn te_check_align(row: Slice[u8]) -> bool:
 	var e: FixedArray[f64,4]=fixed_new()
 	for i in 0..<4:
 		e[i]=f64_from_bits(row.read_u64_le(4+i*8))
-	if not te_extent(edit row: e.as_mut_slice(), op: row.read_u32_le(0), down: f64_from_bits(row.read_u64_le(36))): return false
+	if not te_extent(arm: false, edit row: e.as_mut_slice(), op: row.read_u32_le(0), down: f64_from_bits(row.read_u64_le(36))): return false
 	return f64_to_bits(e[0])==row.read_u64_le(44) and f64_to_bits(e[1])==row.read_u64_le(52)
 
 fn te_check_glyphs(row: Slice[u8]) -> bool:
@@ -100,7 +100,7 @@ fn test_te_end_cursor_contract() -> bool:
 fn test_te_paint_limits() -> bool:
 	var short: FixedArray[f64,1]=fixed_new()
 	var q: FixedArray[u32,9]=fixed_new()
-	if te_extent(edit row: short.as_mut_slice(), op: 0, down: 0.0): return false
+	if te_extent(arm: false, edit row: short.as_mut_slice(), op: 0, down: 0.0): return false
 	if te_piece_place(edit row: short.as_mut_slice(), first: false, last: false): return false
 	if te_fragment(edit row: short.as_mut_slice(), first: false, last: false, before: false, after: false, visual: 1, next: 0)!=0xffffffffffffffff: return false
 	if te_font_extent(ascent: f32_from_bits(0), descent: f32_from_bits(0), gap: f32_from_bits(0), specified: false, height: 0.0, edit extent: short.as_mut_slice()): return false
@@ -135,6 +135,15 @@ fn te_check_groups_walk(row: Slice[u8]) -> bool:
 	var first=at
 	var n: u32=0
 	while n<row.read_u32_le(8):
+		let q=te_alignment_request(s:, groups: groups.as_slice(), opening: pending.as_slice())
+		var tag_needed: u32=0
+		if s.phase==0 and s.cell<2: tag_needed=1
+		if s.phase==1 and s.target!=TE_PAINT_NONE: tag_needed=2
+		if s.phase==2 and s.depth>0: tag_needed=3
+		if q.tag!=tag_needed: return false
+		if q.tag==1 and q.index!=s.cell: return false
+		if q.tag==2 and (q.index!=s.target or q.opening!=s.depth+1): return false
+		if q.tag==3 and (q.index!=pending[s.depth-1] or q.groups!=s.count+1): return false
 		var data=te_paint_test_font(row:, pos: 72, tag: row.read_u32_le(0))
 		if s.depth==1: data=te_paint_test_font(row:, pos: 128, tag: 1)
 		var parent=TE_PAINT_NONE
@@ -142,12 +151,12 @@ fn te_check_groups_walk(row: Slice[u8]) -> bool:
 		if s.cell==1:
 			m.above=2.0
 			m.below=9.0
-		let code=te_alignment_step(edit s:, edit groups: groups.as_mut_slice(), edit opening: pending.as_mut_slice(), context: 1, parent:, box: data, measured: true, slot: m, edit result: at)
+		let code=te_alignment_step(arm: false, edit s:, edit groups: groups.as_mut_slice(), edit opening: pending.as_mut_slice(), context: 1, parent:, box: data, measured: true, slot: m, edit result: at)
 		n+=1
 		if code>2 or (code==1)!=(n==row.read_u32_le(8)): return false
 		if code==2 and s.cell==1: first=at
 	if s.shifted!=row.read_u32_le(12): return false
-	let metrics=groups[0].data.metrics
+	let metrics=te_alignment_extent(groups: groups.as_slice())
 	if f64_to_bits(metrics.above)!=row.read_u64_le(184) or f64_to_bits(metrics.below)!=row.read_u64_le(192): return false
 	if f64_to_bits(te_alignment_box(groups: groups.as_slice(), box_id: 0))!=row.read_u64_le(200): return false
 	if f64_to_bits(te_alignment_box(groups: groups.as_slice(), box_id: 1))!=row.read_u64_le(208): return false
@@ -314,15 +323,15 @@ fn test_te_paint_alignment_capacity() -> bool:
 		if i==1: bad.active=1
 		if i==2: bad.depth=2
 		if i==3: bad.cell=3
-		if te_alignment_step(edit s: bad, edit groups: groups.as_mut_slice(), edit opening: opening.as_mut_slice(), context: TE_PAINT_NONE, parent: TE_PAINT_NONE, box: root, measured: true, slot: m, edit result: at)!=4: return false
-	if te_alignment_step(edit s:, edit groups: groups.as_mut_slice(), edit opening: opening.as_mut_slice(), context: TE_PAINT_NONE, parent: TE_PAINT_NONE, box: root, measured: true, slot: m, edit result: at)!=2: return false
+		if te_alignment_step(arm: false, edit s: bad, edit groups: groups.as_mut_slice(), edit opening: opening.as_mut_slice(), context: TE_PAINT_NONE, parent: TE_PAINT_NONE, box: root, measured: true, slot: m, edit result: at)!=4: return false
+	if te_alignment_step(arm: false, edit s:, edit groups: groups.as_mut_slice(), edit opening: opening.as_mut_slice(), context: TE_PAINT_NONE, parent: TE_PAINT_NONE, box: root, measured: true, slot: m, edit result: at)!=2: return false
 	if s.shifted!=0: return false
 	m.align=1
-	if te_alignment_step(edit s:, edit groups: groups.as_mut_slice(), edit opening: opening.as_mut_slice(), context: TE_PAINT_NONE, parent: TE_PAINT_NONE, box: root, measured: true, slot: m, edit result: at)!=2: return false
+	if te_alignment_step(arm: false, edit s:, edit groups: groups.as_mut_slice(), edit opening: opening.as_mut_slice(), context: TE_PAINT_NONE, parent: TE_PAINT_NONE, box: root, measured: true, slot: m, edit result: at)!=2: return false
 	if s.shifted!=1 or s.cell!=2: return false
 	s.phase=2
 	s.depth=1
-	if te_alignment_step(edit s:, edit groups: groups.as_mut_slice(), edit opening: opening.as_mut_slice(), context: TE_PAINT_NONE, parent: TE_PAINT_NONE, box: root, measured: false, slot: m, edit result: at)!=3: return false
+	if te_alignment_step(arm: false, edit s:, edit groups: groups.as_mut_slice(), edit opening: opening.as_mut_slice(), context: TE_PAINT_NONE, parent: TE_PAINT_NONE, box: root, measured: false, slot: m, edit result: at)!=3: return false
 	return s.depth==1 and s.active==0 and s.count==1
 
 @export_abi

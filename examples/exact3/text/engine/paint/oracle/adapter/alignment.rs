@@ -1,3 +1,4 @@
+pub(in crate::lines) type Extent = engine_k::TePaintExtent;
 pub(super) type Attachment = engine_k::TeAttachment;
 #[cfg(test)]
 #[derive(Clone, Copy)]
@@ -106,8 +107,15 @@ impl Alignment {
         let mut data = engine_k::TePaintGroupInput::default();
         let mut measured = false;
         let mut metrics = engine_k::TePaintMeasure::default();
-        match s.phase {
-            0 if s.cell < s.end => {
+        let q = engine_k::te_alignment_request(s, &self.groups, &self.opening).unwrap();
+        if self.groups.len() < q.groups as usize {
+            self.groups.resize(q.groups as usize, Default::default());
+        }
+        if self.opening.len() < q.opening as usize {
+            self.opening.resize(q.opening as usize, 0);
+        }
+        match q.tag {
+            1 => {
                 context = p.itemization.context(cell).map_or(u32::MAX, |i| i as u32);
                 let slot = &slots[cell - start];
                 measured = slot.measured;
@@ -115,21 +123,22 @@ impl Alignment {
                     metrics = measure(p, slot.extent, slot.align, slot.line_height);
                 }
             }
-            1 if s.target != u32::MAX => {
-                parent = p.itemization.boxes[s.target as usize]
+            2 => {
+                parent = p.itemization.boxes[q.index as usize]
                     .parent
                     .map_or(u32::MAX, |i| i as u32);
             }
-            2 if s.depth > 0 => {
-                let i = self.opening[s.depth as usize - 1] as usize;
+            3 => {
+                let i = q.index as usize;
                 let b = &p.itemization.boxes[i];
                 data = input(p, p.box_fonts()[i], b.style, b.align, b.cells.end);
             }
             _ => {}
         }
         let mut at = Attachment::default();
-        loop {
+        {
             let status = engine_k::te_alignment_step(
+                cfg!(target_arch = "aarch64"),
                 s,
                 &mut self.groups,
                 &mut self.opening,
@@ -141,14 +150,6 @@ impl Alignment {
                 &mut at,
             )
             .unwrap();
-            if status == 3 {
-                match s.phase {
-                    1 => self.opening.push(0),
-                    2 => self.groups.push(Default::default()),
-                    _ => unreachable!(),
-                }
-                continue;
-            }
             assert!(status < 3);
             if status == 2 {
                 slots[cell - start].attachment = at;
@@ -166,11 +167,7 @@ impl Alignment {
         }
     }
     pub fn extent(&self) -> Extent {
-        let m = self.groups[0].data.metrics;
-        Extent {
-            above: m.above,
-            below: m.below,
-        }
+        engine_k::te_alignment_extent(&self.groups).unwrap()
     }
     pub fn offset(&self, at: Attachment) -> f64 {
         engine_k::te_alignment_offset(&self.groups, at).unwrap()

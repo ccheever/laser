@@ -61,3 +61,5 @@ te_ink_select
 te_ink_pop
 te_paint_width_open
 te_simple_span
+te_alignment_request
+te_alignment_extent

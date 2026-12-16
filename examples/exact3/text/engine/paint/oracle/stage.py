@@ -75,7 +75,7 @@ impl Cell {
     pieces.write_text(raw[:raw.index("#[derive(Clone, Copy)]")]+(adapter/"pieces.rs").read_text())
     alignment=base/"paint/alignment.rs"
     raw=alignment.read_text()
-    alignment.write_text(raw[:raw.index("impl Extent {")]+(adapter/"alignment.rs").read_text()+
+    alignment.write_text(raw[:raw.index("#[derive(Clone, Copy, Default)]")]+(adapter/"alignment.rs").read_text()+
                          raw[raw.index("#[cfg(test)]\nmod tests"):raw.index("pub(super) struct Alignment {")])
     edit("paint","    let leading = s.used_line_height()", "pub(super) const STEPS_PER_CHARGE", """    let mut out=[0.;2];
     let h=s.used_line_height();

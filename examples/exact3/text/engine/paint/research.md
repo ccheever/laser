@@ -206,3 +206,7 @@ chain followed by another append and a bad index case.
 ## Cached lines after Update 7
 
 A typed TePaintPair replaces each pair of packed words, so the ABI can address one row per glyph. TePaintCache owns its first span inline. Extra spans still use caller backing. Both directions passed 4,096 generated comparisons and all eight paint tests.
+
+## Alignment after Update 7
+
+The K request names the cell, ancestor or box and the exact backing required. This removes the Rust retry loop and stack indexing. The initial shared TeExtent alias failed with E0609 in walk.rs because its fields are bits. TePaintExtent supplies the numeric fields the unchanged walker consumes. All eight paint tests, 31 portable tests and 4,096 generated extent comparisons passed.
