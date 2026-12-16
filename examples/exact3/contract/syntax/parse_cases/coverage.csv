@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/syntax/src/ast/extent_tests.rs,329,test,untouched,0,,Awaiting replay
-contract/syntax/src/parser/collections_tests.rs,125,test,untouched,0,,Awaiting replay
+contract/syntax/src/parser/collections_tests.rs,125,test,partial,1,parse_cases/oracle/census.lsrk,Four vocabulary rows only
 contract/syntax/tests/extents.rs,74,test,untouched,0,,Awaiting replay
 contract/syntax/tests/it/main.rs,6,test,untouched,0,,Awaiting replay
 contract/syntax/tests/it/parse.rs,1196,test,untouched,0,,Awaiting replay
