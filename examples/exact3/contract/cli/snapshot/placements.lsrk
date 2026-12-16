@@ -18,12 +18,12 @@ fn cli_placement_name(index: u32, offsets: Slice[u32], text: Slice[u8], fallback
 	return cli_placement_lookup(offsets:, text:, key: b"expanded.bottom", fallback:)
 
 // 0xffffffff represents no string. A near-full pool can still reuse IDs.
-pub fn cli_placement_can_append(next: u32) -> bool:
-	return next!=4294967295
-
-// -4 carries the snapshot-placement refusal. Size errors cannot mask it.
 @export_abi
 pub fn cli_activity_placements(nodes, offsets: Slice[u32], text: Slice[u8], edit dst: Slice[u32]) -> i64:
+	return cli_placement_rows(nodes:, offsets:, text:, limit: 4294967295, edit dst:)
+
+// -4 carries the snapshot-placement refusal. Size errors cannot mask it.
+pub fn cli_placement_rows(nodes, offsets: Slice[u32], text: Slice[u8], limit: u32, edit dst: Slice[u32]) -> i64:
 	if nodes.len%2!=0 or offsets.len==0: return -2
 	if offsets[0]!=0 or offsets[offsets.len-1]!=text.len: return -2
 	for i in 1..<offsets.len:
@@ -41,7 +41,7 @@ pub fn cli_activity_placements(nodes, offsets: Slice[u32], text: Slice[u8], edit
 	for i in 0..<8:
 		let id=cli_placement_name(index: i, offsets:, text:, fallback: next)
 		if id==next:
-			if not cli_placement_can_append(next): return -3
+			if next>=limit: return -3
 			next+=1
 		dst[2*i]=id
 		dst[2*i+1]=roots[i]

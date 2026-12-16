@@ -11,10 +11,7 @@ def placements(replay,vectors):
     rustc('placements','slots',deps=('exact_plan','contract_syntax','serde_json'))
     data=run(2,'slots',['./slots'])
     vectors('placements/slots',data)
-    body='from "placements.lsrk" import cli_activity_placements, cli_placement_can_append\n'
-    body+="""pub fn test_cli_placement_limit() -> bool:
-	return cli_placement_can_append(4294967294) and not cli_placement_can_append(4294967295)
-"""
+    body='from "placements.lsrk" import cli_activity_placements, cli_placement_rows\n'
     for i,row in enumerate(data.splitlines()):
         nodes,offsets,text,answer=row.split('\t')
         body+=f'pub fn test_cli_slots_{i}() -> bool:\n'
@@ -29,6 +26,10 @@ def placements(replay,vectors):
         if answer=='-4':
             body+=f'\treturn cli_activity_placements({args})==-4 and dst[1]==0\n'
             continue
+        if offsets=='0':
+            for n,expected in [(7,-3),(8,8)]:
+                limited=args.replace('edit dst:',f'limit: {n}, edit dst:')
+                body+=f'\tif cli_placement_rows({limited})!={expected}: return false\n'
         if not i:
             for key,n,status in [('nodes',1,-2),('offsets',0,-2),('offsets',1,-2),('dst',15,-1)]:
                 part=key+('.as_mut_slice()' if key=='dst' else '.as_slice()')
