@@ -218,6 +218,43 @@ run(*cmd[:7],'-o',work/'parts' ,*cmd[9:],work/'parts.rs')
 cases=compare(work/'parts')
 if mode in ('harvest','vectors'): Path('oracle/parts.vec').write_text(cases)
 assert cases==Path('oracle/parts.vec').read_text(), 'private oracle drift'
+if mode=='overflow':
+    # Release Rust wraps on integer overflow and the Cargo test profile
+    # panics. The oracle above is built at -O (wrapping) for the verbatim
+    # bodies and links the crate built by Cargo's dev profile (checked).
+    # Rebuild with overflow checks on everywhere in the verbatim bodies, and
+    # with them off in the crate, and require the same answers, so no
+    # answer compared with K depends on the setting.
+    checked=work/'parts-checked'
+    run(*cmd[:7],'-C','overflow-checks=on','-o',checked,*cmd[9:],work/'parts.rs')
+    on=subprocess.run([checked],text=True,capture_output=True)
+    assert on.returncode==0 and on.stdout==cases,(on.returncode,on.stderr[-2000:])
+    counts=lambda text:sorted(l for l in text.splitlines() if l.startswith('COUNT'))
+    unchecked_env=dict(os.environ,CARGO_PROFILE_DEV_OVERFLOW_CHECKS='false',CARGO_TARGET_DIR=str(work/'wrapping'))
+    wrapping=[json.loads(x) for x in subprocess.run(cargo,cwd=tree,env=unchecked_env,check=True,capture_output=True,text=True).stdout.splitlines()]
+    # Same libraries, rebuilt: every -L and --extern path moves to the new
+    # target directory, matched by file name.
+    rebuilt={Path(f).name:f for o in wrapping if o['reason']=='compiler-artifact' for f in o['filenames']}
+    pairs=list(zip(cmd[9::2],cmd[10::2]))
+    assert all(flag in ('-L','--extern') for flag,_ in pairs),pairs
+    externs=[]
+    for flag,value in pairs:
+        if flag=='-L': continue
+        name,path=value.split('=',1)
+        externs+=['--extern',name+'='+rebuilt[Path(path).name]]
+    externs+=[a for d in sorted({str(Path(f).parent) for f in rebuilt.values() if f.endswith(('.rlib','.dylib','.so'))}) for a in ('-L','dependency='+d)]
+    off_bin=work/'parts-wrapping'
+    run(*cmd[:7],'-C','overflow-checks=off','-o',off_bin,*externs,work/'parts.rs')
+    off=subprocess.run([off_bin],text=True,capture_output=True)
+    assert off.returncode==0 and off.stdout==cases,(off.returncode,off.stderr[-2000:])
+    result=dict(compiler=env['K_PIN'],rustc=run('rustc','--version').strip(),cases=len(cases.splitlines()),
+        checked=dict(flags='-O -C overflow-checks=on, crate dev profile (checked)',same_answers=True,counts=counts(on.stderr)),
+        wrapping=dict(flags='-O -C overflow-checks=off, crate dev profile with CARGO_PROFILE_DEV_OVERFLOW_CHECKS=false',same_answers=True,counts=counts(off.stderr)))
+    assert result['checked']['counts']==result['wrapping']['counts'] and result['checked']['counts']
+    assert all(measured[l.split()[1]]==int(l.split()[2]) for l in result['checked']['counts'])
+    Path('oracle/overflow.json').write_text(json.dumps(result,indent=1)+'\n')
+    print(result)
+    sys.exit()
 if mode=='vectors': sys.exit()
 if mode=='wiring':
     trace=work/'trace.txt'
@@ -248,7 +285,7 @@ assert wasm_count==replayed['passed']
 seeds=[('world_table.lsrk','first+11','first+10'),
     ('world_table.lsrk','if multiple: status=3','if multiple: status=4'),
     ('verify.lsrk','if directory<32 or directory>data.len','if directory<32 and directory>data.len'),
-    ('verify.lsrk','size>local.len-start','start+size>local.len'),
+    ('verify.lsrk','as_u64(size)>available-as_u64(start)','as_u64(start+size)>available'),
     ('manifest.lsrk','if counts[j]!=1','if counts[j]==1'),
     ('symbols.lsrk','mask==511','mask==510'),
     ('verify.lsrk','align<16384','align<=16384'),
