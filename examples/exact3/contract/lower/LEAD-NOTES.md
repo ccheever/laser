@@ -1846,3 +1846,16 @@ For vocab.rs pass a checked style bit to cl_roles_words and read
 the Exact list before the CSS list. For part_colors.rs resolve a
 named role through cl_theme_role_named and use cl_roles_find for its
 override. The component color parser still owns value validation.
+
+## Package and inline source locations
+
+### design
+
+Import ClThemeOrigin and [ClSourceMap](shared/source_map.lsrk).
+Use cl_source_map_open for the application origin and package_sources
+loan in theme.rs. Encode each line through cl_source_map_line in
+theme/packages.rs. Resolve through cl_source_map_span in scan and
+scheme before emitting a diagnostic. Parameter and inline results
+preserve the authored span ID, including its parser occurrence.
+Use cl_package_unband for diagnostic text. The [wire format](EXPORTS.md#package-and-inline-source-locations)
+uses your existing package, origin and bind decisions directly.

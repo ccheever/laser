@@ -695,3 +695,24 @@ canonical names use the same resolver.
 * For a checked StyleId call cl_roles_words once for Exact and once
   for CSS. Each returns a byte count of NUL-terminated schema names,
   zero for an ineligible row, or all ones for a short buffer.
+
+## Package and inline source locations
+
+Import ClThemeOrigin from types and ClSourceMap, cl_source_map_open,
+cl_source_map_line and cl_source_map_span from source_map.lsrk.
+oracle/shared.py stage_source_map selects the design group's real
+packages, origins and bind declarations as origin_ops.lsrk.
+
+Open a map with the job generation, File (0) or Inline (1), the
+source or span range ID and exact counts of package sources,
+parameter defaults and inline spans. Keep these loans unchanged.
+Each saved span row has six words, the original ID followed by source,
+line, column, end column and expression. For a merged line, encode
+with cl_source_map_line. A missing band or spill returns 0xffffffff.
+
+cl_source_map_span writes the five words for cl_messages_add.
+Its high word is 0 for default, 1 for a file point, 2 for a parameter
+default and 3 for an inline span. The low word retains the original
+span ID for 2 and 3. For 0 and 1 allocate the new point in the job's
+span store. All ones refuses the request without writing to dst.
+For line references in a message call cl_package_unband from origin_ops.

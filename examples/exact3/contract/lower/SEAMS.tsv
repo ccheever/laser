@@ -32,7 +32,7 @@ LowerCx design scan and retained rows	storage	contract/lower/src/theme.rs,contra
 Lowerer expression and statement scope walk	callback	contract/lower/src/expr.rs,contract/lower/src/match_view.rs,contract/lower/src/sharing.rs,contract/lower/src/warnings/counts.rs	3470	published
 Lowerer anatomy chain and control projections	payload	contract/lower/src/anatomy.rs,contract/lower/src/anatomy/library.rs,contract/lower/src/anatomy/platform.rs,contract/lower/src/anatomy/slot.rs	3197	published
 LowerCx role and vocabulary lookup	map	contract/lower/src/part_colors.rs,contract/lower/src/theme.rs,contract/lower/src/theme/scan.rs,contract/lower/src/vocab.rs	3148	published
-LowerCx package bands and source remapping	map	contract/lower/src/theme.rs,contract/lower/src/theme/packages.rs,contract/lower/src/theme/scan.rs,contract/lower/src/theme/scheme.rs	3113	open
+LowerCx package bands and source remapping	map	contract/lower/src/theme.rs,contract/lower/src/theme/packages.rs,contract/lower/src/theme/scan.rs,contract/lower/src/theme/scheme.rs	3113	published
 Lowerer region, SVG and thunk publication	callback	contract/lower/src/components.rs,contract/lower/src/match_view.rs,contract/lower/src/sharing.rs	3092	open
 Lowerer.fns and expression body lookup	map	contract/lower/src/collection.rs,contract/lower/src/expr.rs,contract/lower/src/states.rs	3071	published
 Lowerer row diagnostic and font checks	callback	contract/lower/src/fonts.rs,contract/lower/src/theme/rows.rs,contract/lower/src/theme/scan.rs	3040	open
