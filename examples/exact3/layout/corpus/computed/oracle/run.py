@@ -4,7 +4,10 @@ from source import *
 def suite(data):
     src=[(folder/'replay.lsrk').read_text()]
     for i,(tag,*args) in enumerate(data):
-        if tag=='agree':
+        if tag=='decimal':
+            (lo,hi,exp),answer=args
+            call=f'lcm_decimal_test(lo: {lo}, hi: {hi}, exp: {exp}, ok: {str(answer is not None).lower()}, expected: {raw(answer or "")})'
+        elif tag=='agree':
             a,b,ok=args
             call=f'lc_computed_agree(a: {raw(a)}, b: {raw(b)})=={str(ok).lower()}'
         elif tag=='threshold':
@@ -45,6 +48,7 @@ def extra():
     return result
 
 faults={
+    'precision':('exponent< -19','exponent< -18'),
     'row order':('b"grid-auto-flow"','b"grid-auto-rows"'),
     'units':('if base_compare(a: a.tail(i), b: b.tail(j))!=0','if base_compare(a: a.tail(i), b: b.tail(j))==0'),
     'tolerance':('0.000005*scale','0.000004*scale'),

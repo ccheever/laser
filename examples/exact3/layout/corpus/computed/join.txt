@@ -5,3 +5,5 @@ vendor/base/text.lsrk
 names.lsrk
 computed.lsrk
 observe.lsrk
+vendor/base/libm/integral.lsrk
+decimal.lsrk

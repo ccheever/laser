@@ -12,4 +12,5 @@ export TMPDIR="${CARGO_TARGET_DIR:?}/layout-corpus${LC_GATE_SLOT:+-slot-${LC_GAT
 mkdir -p "$TMPDIR"
 ulimit -c 0
 export PYTHONPATH="$PWD/oracle"
+if [[ ${1:-} == harvest ]]; then exec python3 -B computed/oracle/harvest.py; fi
 exec python3 -B computed/oracle/run.py "$@"

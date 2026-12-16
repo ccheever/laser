@@ -23,3 +23,10 @@ pub fn test_lc_computed_limits() -> bool:
 	if lc_computed_border_index(22)!=72 or lc_computed_border_index(25)!=75: return false
 	if lc_computed_border_index(21)!=0xffffffff or lc_computed_border_index(26)!=0xffffffff: return false
 	return not lc_computed_agree(a: b"\xff", b: b"\xff")
+
+fn lcm_decimal_test(lo, hi, exp: u32, ok: bool, expected: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 48]=fixed_new()
+	let n=lc_computed_decimal(lo:, hi:, exponent: as_i32(exp), edit dst: dst.as_mut_slice())
+	if not ok: return n== -7
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0, expected)

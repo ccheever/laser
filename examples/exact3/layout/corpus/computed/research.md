@@ -30,3 +30,16 @@ The joined native and Wasm builds linked 58 distinct sources with 28
 shared record imports. A separate smoke run of the three original
 computed test bodies against the overlay passed. The root gate runs
 these same cases in their original crate together with the consumer.
+
+## Authored percentage
+
+Rust parses a fixed decimal at each precision up to 17. Its parser
+eliminates trailing zeroes. A nonzero normalized coefficient therefore
+has a unique shortest spelling, and a coefficient divisible by ten
+cannot be reconstructed. K compares that spelling with the exact
+scaled significand at the required precision, including a half-unit
+tie. The comparison uses the base snapshot's multiword operations and
+integer power. The three-arm replay accepted 668 cases after adding
+24 Rust observations including unreachable spellings. The decimal
+words are transported by named Debug fields since the reference hides
+their representation. A refused spelling returns -7.

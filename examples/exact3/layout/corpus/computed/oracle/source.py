@@ -8,4 +8,4 @@ def observe(s):
     j=s.index('\n}',i)+2
     return s+'\n'+s[i:j].replace('fn disagreements(browser: &mut Browser','fn recorded(browser: &mut Fixture')+'\n'+read('observe')
 
-modules={'computed.rs':read('record'),'observe.rs':observe}
+modules={'computed.rs':read('fields')+read('record'),'observe.rs':observe}
