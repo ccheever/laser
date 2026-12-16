@@ -87,7 +87,21 @@ fn placements() {
             let _ = menus::check_menu_keys(&[a("-exact-menu-keys", k, 2)], root);
         }
     }
+    for key in (0..=40).chain([99, 100, 123, 350, 399, 400, 999]) {
+        for mods in ["Meta", "Meta+Alt", "Control+Shift"] {
+            let _ = menus::check_menu_keys(
+                &[a(
+                    "-exact-menu-keys",
+                    &format!("close-window={mods}+F{key}"),
+                    3,
+                )],
+                true,
+            );
+        }
+    }
     for chord in [
+        "Meta+Alt+Space",
+        "Meta+Shift+Space",
         "Meta+A",
         "Meta+Meta+B",
         "Control+F",

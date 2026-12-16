@@ -174,12 +174,29 @@ fn batch(r: &mut Rng, range: std::ops::Range<usize>) {
             r.pick(&["Meta+", "Meta+", "Control+", "Alt+", ""]),
             r.pick(&["", "Shift+", "Meta+", "Control+", "Alt+"]),
             r.pick(&[
-                "W", "B", ";", "/", "F01", "F35", "F36", "Space", "Escape", "Tab", "none", "+",
-                "3", "`", "]", x
+                "W", "B", ";", "/", "F01", "F35", "F36", "F100", "F123", "F350", "F399", "Space",
+                "Escape", "Tab", "none", "+", "3", "`", "]", x
             ]),
             r.pick(&["", "", "", " close-window=none", ws])
         );
         let _ = menus::check_menu_keys(&[attr("-exact-menu-keys", &keys, 2)], i % 17 != 0);
+        let ty = r.pick(&[
+            "text", "email", "password", "search", "tel", "url", "number", "range", "date",
+            "EMAIL", "NUMBER", x,
+        ]);
+        let mut field = vec![attr(
+            "type",
+            &format!("{ty}{}", r.pick(&["", "", "x", ws])),
+            2,
+        )];
+        if i % 2 == 0 {
+            field.push(attr(
+                "appearance",
+                r.pick(&["none", "auto", "textfield", x]),
+                3,
+            ));
+        }
+        let _ = l.field_appearance("input", &field, span, &mut vec![]);
         let level = format!(
             "{}{}{}{}",
             r.pick(&["", "+", ws, "-"]),
@@ -194,6 +211,9 @@ fn batch(r: &mut Rng, range: std::ops::Range<usize>) {
                 "0.1",
                 "NaN",
                 "Inf",
+                "3.5",
+                "3.0000000000000004",
+                "3.9999999999999996",
                 "3.9999999999999999",
                 x
             ]),
@@ -268,7 +288,7 @@ pub fn run() {
     assert!(windows >= SAMPLES);
     println!("segmented_lists={windows}");
     println!("segmented_media={windows}");
-    for op in [1, 2, 3, 11, 17, 27, 35, 39, 40] {
+    for op in [1, 2, 3, 11, 17, 26, 27, 35, 39, 40] {
         let count = COUNTS[op].load(Relaxed);
         println!("op{op}={count}");
         assert!(count >= SAMPLES);
