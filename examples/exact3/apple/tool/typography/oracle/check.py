@@ -1,5 +1,5 @@
 """Regenerate vectors from the pinned test inputs. All products stay in scratch."""
-import resource, hashlib, json, os, platform, re, subprocess, sys
+import functools, hashlib, json, os, platform, re, subprocess, sys
 from pathlib import Path
 
 root = Path.cwd()
@@ -36,6 +36,7 @@ def sources():
     return providers()+"\n".join(Path(line).read_text() for line in Path("order").read_text().splitlines())
 
 cargo = ["cargo","test","--offline","--locked","-p","exact-apple-tool","--test","text_styles"]
+@functools.lru_cache(maxsize=1)
 def libraries():
     messages=run(cargo+["--no-run","--message-format=json"],rust)
     files={}
@@ -89,19 +90,29 @@ def verify(source,rows):
     return dict(command="laser "+" ".join(cmd),passed=report["passed"],arms=report["arms"])
 
 def benchmark(rows):
-    (work/"pairs.bin").write_bytes(b"".join(bytes.fromhex(r[1]) for r in rows if r[0]=="geometry"))
+    from replay import lit
+    data=[r for r in rows if r[0]=="geometry"]
+    cases=["["+','.join(lit(x) for x in r[1:6])+"]" for r in data]
+    (work/"bench_rows.inc").write_text("&["+",\n".join(cases)+"]")
     (work/"bench.rs").write_bytes(Path("oracle/bench.rs").read_bytes())
     run(["rustc","--edition=2024","-O","bench.rs","-L",".","-lstatic=typography","-o","bench"])
-    proc=subprocess.Popen(["./bench"],cwd=work,stdout=subprocess.PIPE,text=True)
-    text=proc.stdout.read()
-    _,status,usage=os.wait4(proc.pid,0)
-    proc.returncode=os.waitstatus_to_exitcode(status)
-    assert proc.returncode==0
-    result=dict(workload="projected geometry",columns=["calls","rust_ns","k_ns","checksum"],
-                samples=[list(map(int,line.split())) for line in text.splitlines()],
-                combined_peak_bytes=usage.ru_maxrss*(1 if sys.platform=="darwin" else 1024),
-                host=platform.platform(),compiler=os.environ["K_PIN"],rustc=run(["rustc","--version"]).strip())
-    print(json.dumps(result,indent=2))
+    samples=[]
+    for i in range(9):
+        sample={}
+        for arm in (["rust","k"] if i%2==0 else ["k","rust"]):
+            proc=subprocess.Popen(["./bench",arm],cwd=work,stdout=subprocess.PIPE,text=True)
+            text=proc.stdout.read()
+            _,status,usage=os.wait4(proc.pid,0)
+            proc.returncode=os.waitstatus_to_exitcode(status)
+            assert proc.returncode==0
+            calls,ns,checksum=map(int,text.split())
+            assert calls==len(data)*4096 and checksum==sum(r[-1] for r in data)*4096
+            sample[arm]=dict(ns=ns,peak_bytes=usage.ru_maxrss*(1 if sys.platform=="darwin" else 1024))
+        print(sample,flush=True)
+        samples.append(sample)
+    result=dict(workload="projected geometry with exact value loans",calls=calls,checksum=checksum,
+                samples=samples,host=platform.platform(),compiler=os.environ["K_PIN"],
+                rustc=run(["rustc","--version"]).strip(),load=run(["uptime"]).strip())
     Path("oracle/baseline.json").write_text(json.dumps(result,indent=2)+"\n")
 
 def wasm(result):
@@ -113,6 +124,8 @@ def wasm(result):
 
 def main():
     mode=sys.argv[1:]
+    if mode not in ([],["full"],["differential"],["harvest"],["replay"],["build"],["bench"]):
+        raise SystemExit("unknown typography check mode")
     source=sources()
     (work/"typography.lsrk").write_text(source)
     lean=build(["typography.lsrk","--release","--lean","--static-lib","libtypography.a","--emit-abi","abi"])
@@ -154,6 +167,12 @@ def main():
     if not mode or mode==["full"]:
         from sweeps import survey
         evidence["differential"]["survey"]=survey(work)
+    import report
+    evidence["inventory"]=report.inventory(rust)
+    evidence["stock"]=report.stock(rust,run,cargo)
+    evidence["rung3"],failures=report.host(mode,work)
+    evidence["benchmark"]=dict(command="./check.sh bench",raw="oracle/baseline.json")
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
+    if failures: raise SystemExit("host checks failed: "+str(failures))
 if __name__=="__main__": main()

@@ -1,0 +1,33 @@
+{
+  "groups": [
+    "controls",
+    "diagnostics",
+    "symbols",
+    "ordering",
+    "selection",
+    "seeds",
+    "catalogue_inputs",
+    "world",
+    "packages",
+    "haptics",
+    "devices",
+    "canvas",
+    "admission",
+    "catalogue",
+    "typography"
+  ],
+  "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
+  "sha256": "6e91ae2fd40e459080dd719704e7a8b63889f6a00d59cd6f8bf57358c933cb43",
+  "approved": 16765,
+  "residual": 9570,
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "paths": 507,
+  "local": [
+    "typography/geometry.lsrk",
+    "typography/readback.lsrk",
+    "typography/reference.lsrk",
+    "typography/support.lsrk",
+    "typography/probes.lsrk",
+    "typography/runner.lsrk"
+  ]
+}

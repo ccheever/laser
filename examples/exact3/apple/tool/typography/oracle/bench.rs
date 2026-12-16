@@ -1,14 +1,14 @@
 use std::{hint::black_box, time::Instant};
 
-fn batch(k: bool, rows: &[Vec<u8>]) -> u32 {
+fn batch(k: bool, rows: &[[&[u8];5]]) -> u32 {
     let mut sum = 0;
     for _ in 0..4096 {
         for row in rows {
-            let r = black_box(row.as_slice());
+            let [r,a,b,c,d] = *black_box(row);
             let value = if k {
-                ffi::at_typography_geometry(r, b"[23,55,87]", b"[23,55,87]", b"ink", b"ink").unwrap()
+                ffi::at_typography_geometry(r,a,b,c,d).unwrap()
             } else {
-                native(r, b"[23,55,87]", b"[23,55,87]", b"ink", b"ink")
+                native(r,a,b,c,d)
             };
             sum += black_box(value);
         }
@@ -32,17 +32,12 @@ fn native(pairs: &[u8], a: &[u8], b: &[u8], c: &[u8], d: &[u8]) -> u32 {
 
 include!("abi/typography.rs");
 fn main() {
-    let rows: Vec<_>=include_bytes!("pairs.bin").chunks_exact(96).map(Vec::from).collect();
-    let warm=batch(false,&rows);
-    assert_eq!(warm,batch(true,&rows));
-    for round in 0..9 {
-        let mut sample=[0;2];
-        for k in [round%2==1,round%2==0] {
-            let start=Instant::now();
-            let sum=batch(k,&rows);
-            sample[k as usize]=start.elapsed().as_nanos();
-            assert_eq!(sum,warm);
-        }
-        println!("{} {} {} {}",rows.len()*4096,sample[0],sample[1],warm);
-    }
+    let rows: &[[&[u8];5]]=include!("bench_rows.inc");
+    let k=std::env::args().nth(1).unwrap()=="k";
+    let warm=batch(k,rows);
+    let start=Instant::now();
+    let sum=batch(k,rows);
+    let ns=start.elapsed().as_nanos();
+    assert_eq!(sum,warm);
+    println!("{} {} {}",rows.len()*4096,ns,sum);
 }

@@ -1,5 +1,5 @@
 """The compact continuation has its own vectors and mutation budget."""
-import json, os, shutil, tempfile
+import csv, json, os, shutil, tempfile
 from pathlib import Path
 from collections import Counter
 import sweep, runner_sweep
@@ -34,6 +34,12 @@ def survey(work):
     rows=[row for report in (result,runner) for group in report["files"].values() for row in group]
     assert set(result["files"])==set(files) and all(result["files"].values())
     counts=Counter(r["result"] for r in rows)
+    def key(row):
+        return tuple(row[k] for k in ("file","line","was","became"))
+    reasons=list(csv.DictReader(Path("mutation-survivors.tsv").open(),delimiter="\t"))
+    assert all(r["reason"] for r in reasons)
+    assert {key(r) for r in rows if r["result"]!="refused"}=={key(r) for r in reasons}
+    assert all(r["result"] in ("refused","SURVIVED") for r in rows)
     print("kmutate",dict(counts),flush=True)
     return dict(command="./check.sh sweep",files=len(files)+1,counts=dict(counts),
                 inputs=[result["identity"],runner["identity"]])

@@ -70,6 +70,242 @@
       "probe flags": "build_351",
       "stop on failed read": "runner_7",
       "child cleanup": "runner_0"
+    },
+    "survey": {
+      "command": "./check.sh sweep",
+      "files": 6,
+      "counts": {
+        "refused": 239,
+        "SURVIVED": 1
+      },
+      "inputs": [
+        {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "sha256": "02e9f21f72ade02c20f4bd6e2148cda3c4e867355a9c7fe7965688d32564ccf1"
+        },
+        {
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "sha256": "c31f671ae02d04ac39e4a2ecd8cc257ea627209e7a861b98e9ef5f7054695b0a"
+        }
+      ]
     }
+  },
+  "inventory": {
+    "apple/tool/tests/typography/ink.rs": {
+      "lines": 177,
+      "sha256": "b91100f267d3d376a40d9fb317a74237a95c97353c096332becf8d73efa3b73c",
+      "tests": 3,
+      "ignored": 1
+    },
+    "apple/tool/tests/typography/line_height.rs": {
+      "lines": 210,
+      "sha256": "33a92a6806f90b1533457f8425ed15868ff26ea1fae5a932f0575fd3c21d3290",
+      "tests": 4,
+      "ignored": 2
+    },
+    "apple/tool/tests/typography/multiline.rs": {
+      "lines": 1164,
+      "sha256": "8e8aef8eb79811e521492d3a825dcf9fcd718809539d722bd5347232f24f0052",
+      "tests": 2,
+      "ignored": 2
+    },
+    "apple/tool/tests/typography/paragraph.rs": {
+      "lines": 238,
+      "sha256": "43e12b6e81f307f68e7e13f1078a9f174a999472b03e0678217ceb90cececf3b",
+      "tests": 3,
+      "ignored": 1
+    },
+    "apple/tool/tests/typography/recycled_label.rs": {
+      "lines": 733,
+      "sha256": "5a8cdd4aedd33f6d3985123bfb94e220861af393904d45072df257c1f315b478",
+      "tests": 1,
+      "ignored": 1
+    },
+    "apple/tool/tests/typography/spacing.rs": {
+      "lines": 100,
+      "sha256": "9708ee4da17dae6db6139b87467c60e7d60d5a1e826893d008281395db7cf8c6",
+      "tests": 4,
+      "ignored": 1
+    },
+    "apple/tool/tests/typography/support.rs": {
+      "lines": 113,
+      "sha256": "4d3107c1b4a31a321416c271e08f7164eb65fcaaa2e8f4a31f75b1115bd70abe",
+      "tests": 0,
+      "ignored": 0
+    }
+  },
+  "stock": {
+    "command": "cargo test --offline --locked -p exact-apple-tool --test text_styles -- --test-threads=1 typography:: ink:: paragraph:: spacing:: multiline:: recycled_label::",
+    "passed": 9,
+    "failed": 0,
+    "ignored": 8,
+    "cases": [
+      "ink::ink_fixture_compiles",
+      "ink::ink_styles_are_admitted_for_every_interface_value",
+      "paragraph::paragraph_fixture_compiles",
+      "paragraph::paragraph_styles_are_admitted_for_every_css_whitespace_mode",
+      "spacing::letter_spacing_admits_numeric_pixels_and_names_other_forms",
+      "spacing::spacing_fixture_compiles",
+      "spacing::spacing_frontend_refuses_normal_by_name",
+      "typography::line_height_fixture_compiles",
+      "typography::line_height_readback_refuses_measure_only_and_draw_only_seeds"
+    ]
+  },
+  "rung3": {
+    "claimed": false,
+    "command": "./check.sh full",
+    "ran_this_check": false,
+    "join": {
+      "groups": [
+        "controls",
+        "diagnostics",
+        "symbols",
+        "ordering",
+        "selection",
+        "seeds",
+        "catalogue_inputs",
+        "world",
+        "packages",
+        "haptics",
+        "devices",
+        "canvas",
+        "admission",
+        "catalogue",
+        "typography"
+      ],
+      "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
+      "sha256": "6e91ae2fd40e459080dd719704e7a8b63889f6a00d59cd6f8bf57358c933cb43",
+      "approved": 16765,
+      "residual": 9570,
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "paths": 507,
+      "local": [
+        "typography/geometry.lsrk",
+        "typography/readback.lsrk",
+        "typography/reference.lsrk",
+        "typography/support.lsrk",
+        "typography/probes.lsrk",
+        "typography/runner.lsrk"
+      ]
+    },
+    "swift": {
+      "sdk": "iPhoneSimulator27.2.sdk",
+      "command": "xcrun swiftc -j 1 -parse-as-library -sdk SDK -target ARCH-apple-ios16.0-simulator -swift-version 5 [defines] [files] -o BINARY",
+      "compiled": 23,
+      "failed": 0
+    },
+    "integration": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+      "provider_sha256": "399b229229d1522e8cb9f27e71764208116e2ee2ac2cacbda17968b2a7a66f72",
+      "adapter": "selection/oracle/integration.py install",
+      "build": "laser build selection.lsrk --release --lean --static-lib libselection.a --emit-abi abi",
+      "fixture": {
+        "command": "cargo test --offline --locked -p exact-apple-tool --test text_styles -- --test-threads=1 --nocapture",
+        "exit": 0,
+        "suites": 1,
+        "calls": {
+          "style_rows": 23,
+          "typography": 0
+        },
+        "passed": 13,
+        "failed": 0,
+        "ignored": 10
+      },
+      "dependent": {
+        "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1 --nocapture",
+        "exit": 101,
+        "suites": 14,
+        "calls": {
+          "style_rows": 0,
+          "typography": 359
+        },
+        "passed": 127,
+        "failed": 1,
+        "ignored": 77,
+        "failure": [
+          "thread 'appkit_navigation_scroll_keeps_native_range_and_indicator_clearance' (44100748) panicked at host/macos/tests/navigation_insets.rs:60:5:",
+          "main/main.swift:2895: Precondition failed: only the resting offset is due",
+          "error: test failed, to rerun pass `-p exact-macos --test navigation_insets`",
+          "error: 1 target failed:"
+        ]
+      },
+      "repeat": {
+        "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1 --nocapture",
+        "exit": 101,
+        "suites": 14,
+        "calls": {
+          "style_rows": 0,
+          "typography": 359
+        },
+        "passed": 127,
+        "failed": 1,
+        "ignored": 77,
+        "failure": [
+          "thread 'appkit_navigation_scroll_keeps_native_range_and_indicator_clearance' (44161672) panicked at host/macos/tests/navigation_insets.rs:60:5:",
+          "main/main.swift:2895: Precondition failed: only the resting offset is due",
+          "error: test failed, to rerun pass `-p exact-macos --test navigation_insets`",
+          "error: 1 target failed:"
+        ]
+      },
+      "stock": {
+        "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1 --nocapture",
+        "exit": 0,
+        "suites": 14,
+        "calls": {
+          "style_rows": 0,
+          "typography": 0
+        },
+        "passed": 128,
+        "failed": 0,
+        "ignored": 77
+      },
+      "linked_after_control": {
+        "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1 --nocapture",
+        "exit": 101,
+        "suites": 14,
+        "calls": {
+          "style_rows": 0,
+          "typography": 359
+        },
+        "passed": 127,
+        "failed": 1,
+        "ignored": 77,
+        "failure": [
+          "thread 'appkit_navigation_scroll_keeps_native_range_and_indicator_clearance' (44290519) panicked at host/macos/tests/navigation_insets.rs:60:5:",
+          "main/main.swift:2895: Precondition failed: only the resting offset is due",
+          "error: test failed, to rerun pass `-p exact-macos --test navigation_insets`",
+          "error: 1 target failed:"
+        ]
+      }
+    },
+    "isolation": [
+      {
+        "side": "linked-after-control",
+        "binary_sha256": "c3a6f634bdaca2c33a62ca6039757c9e952cf9c69e4e308fb60e6ca50cd9d82f",
+        "case": "appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
+        "exit": 101,
+        "k_calls": 0,
+        "diagnostics": [
+          "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 12.66s",
+          "main/main.swift:2895: Precondition failed: only the resting offset is due"
+        ]
+      },
+      {
+        "side": "stock",
+        "binary_sha256": "6ce7089af6e1b76a8f241e8f1b50b5d63bd0c45986f531bba164c09c8045e9e4",
+        "case": "appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
+        "exit": 101,
+        "k_calls": 0,
+        "diagnostics": [
+          "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 5 filtered out; finished in 11.06s",
+          "main/main.swift:2895: Precondition failed: only the resting offset is due"
+        ]
+      }
+    ]
+  },
+  "benchmark": {
+    "command": "./check.sh bench",
+    "raw": "oracle/baseline.json"
   }
 }

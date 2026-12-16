@@ -7,7 +7,7 @@ tool=group.parent
 work=Path(os.environ["TMPDIR"])/"linked"
 os.environ.update(AT_WORK=str(work),CARGO_TARGET_DIR=str(work/"target"),
                   CARGO_PROFILE_DEV_DEBUG="0", CARGO_PROFILE_TEST_DEBUG="0",
-                  CARGO_NET_OFFLINE="true",AT_TEST_TMPDIR=str(work.parent.parent.parent))
+                  CARGO_NET_OFFLINE="true",AT_TEST_TMPDIR=os.getenv("AT_TEST_TMPDIR",str(work.parent.parent.parent)))
 folder=work/"selection"
 folder.mkdir(parents=True,exist_ok=True)
 os.chdir(tool)
@@ -98,7 +98,8 @@ def main():
     (group/"oracle/integration.json").write_text(json.dumps(result,indent=2)+"\n")
     control(result)
     assert result["fixture"]["calls"]["style_rows"] and result["dependent"]["calls"]["typography"]
-    assert not result["fixture"]["exit"] and not result["dependent"]["exit"]
+    if any(row["exit"] for row in result.values() if isinstance(row,dict) and "exit" in row):
+        raise SystemExit("linked or control suite failed, see oracle/integration.json")
 
 if __name__=="__main__":
     if sys.argv[1:]==["confirm"]:
