@@ -906,3 +906,35 @@ and write the spent impulse with `p3_roll_spent`. Send the same
 path loan to ground and the selected walk before clearing it.
 `p3_paths_send` specializes the callback for ordinary and indexed
 walks. A full loan leaves the old prefix untouched.
+
+## Shapes3D.hulls and TriMesh3D.nodes
+
+### bodies
+
+In `src/authored.rs` (273), import `shared/shape_spans.lsrk` and
+use `p3_shape_find` with kind 1 for authored hull references.
+
+### broad
+
+In `src/broadphase.rs` (1,092), check the same hull lookup against
+the table revision before replacing a cached proxy.
+
+### geometry
+
+In `src/geometry/mod.rs` (755) and `src/geometry/query_shapes.rs`
+(109), read the sealed hull from its kind 1 span. For a mesh,
+use `shared/mesh_view.lsrk` to locate the cluster root. Step by
+eight words per node and skip to the exclusive end on rejection.
+
+### mesh
+
+In `src/geometry/mesh.rs` (1,155), keep the immutable node range
+of `P3MeshView` beside the sealed bytes. Use `p3_mesh_cluster_root`
+only on successful views. Compare the returned position to the
+backing store length before reading.
+
+### terrain
+
+In `src/geometry/source_mesh.rs` (157), start source enumeration
+at the same cluster root and restrict every subtree end to the
+validated node count.

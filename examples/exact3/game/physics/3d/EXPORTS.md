@@ -367,3 +367,9 @@ seven-word loan in the format of `shared/changed_paths.lsrk`.
 | `p3_roll_spent(edit rows, slot, x, y, z)` | Write the new spent vector to an existing slot. Return whether its numeric value changed. |
 | `p3_roll_clear(edit rows)` | Clear the entries and return the old count. |
 | `p3_paths_send(paths, indexed, keep, edit dst)` | Require whole paths and an existing prefix that fits. Skip inactive receivers. Otherwise append in order or return 0xffffffff before writing. Return the total path count on success. |
+
+The `Shapes3D.hulls` directory uses `P3ShapeSpan` kind 1. The
+`TriMesh3D.nodes` range in `P3MeshView` starts at `node_at` and
+contains `nodes` live preorder entries of eight words each.
+The first six words are the bounds, followed by exclusive subtree
+end and triangle id. A missing triangle uses 0xffffffff.

@@ -776,3 +776,11 @@ The direct module passed 3 tests on all three arms and the Wasm replay.
 Both targets approved 16 sites and retained 4.
 Wasm rejected 3 invalid calls. Waiting counts overlap.
 No row was promoted by publication alone.
+
+## Reuse of the shape and mesh directories
+
+Shapes3D.hulls (2,229 lines) and TriMesh3D.nodes (2,176 lines)
+use the published shape spans and sealed mesh views. The hashes
+of the implementations and direct clients match the recorded
+three-arm, Wasm and verification results. No new layout or
+coverage promotion was needed.

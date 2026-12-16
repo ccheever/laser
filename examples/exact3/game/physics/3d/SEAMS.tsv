@@ -27,8 +27,8 @@ Derived.children	map	game/physics/3d/src/broadphase.rs,game/physics/3d/src/commi
 Derived.joints	map	game/physics/3d/src/broadphase.rs,game/physics/3d/src/commit.rs,game/physics/3d/src/step.rs	2508	published
 SolverScratch.rolls	storage	game/physics/3d/src/solver.rs,game/physics/3d/src/step.rs	2261	published
 SolverScratch.solve.paths	callback	game/physics/3d/src/solver.rs,game/physics/3d/src/step.rs	2261	published
-Shapes3D.hulls	storage	game/physics/3d/src/authored.rs,game/physics/3d/src/broadphase.rs,game/physics/3d/src/geometry/mod.rs,game/physics/3d/src/geometry/query_shapes.rs	2229	open
-TriMesh3D.nodes	storage	game/physics/3d/src/geometry/mesh.rs,game/physics/3d/src/geometry/mod.rs,game/physics/3d/src/geometry/query_shapes.rs,game/physics/3d/src/geometry/source_mesh.rs	2176	open
+Shapes3D.hulls	storage	game/physics/3d/src/authored.rs,game/physics/3d/src/broadphase.rs,game/physics/3d/src/geometry/mod.rs,game/physics/3d/src/geometry/query_shapes.rs	2229	published
+TriMesh3D.nodes	storage	game/physics/3d/src/geometry/mesh.rs,game/physics/3d/src/geometry/mod.rs,game/physics/3d/src/geometry/query_shapes.rs,game/physics/3d/src/geometry/source_mesh.rs	2176	published
 Derived.holds	storage	game/physics/3d/src/broadphase.rs,game/physics/3d/src/step.rs	2155	open
 Derived.movers	storage	game/physics/3d/src/broadphase.rs,game/physics/3d/src/step.rs	2155	open
 Derived.neighbors.include	callback	game/physics/3d/src/broadphase.rs,game/physics/3d/src/step.rs	2155	open
