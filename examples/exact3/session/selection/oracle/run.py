@@ -23,6 +23,8 @@ def run(*cmd, cwd=None, env=None, reject=False):
 
 def stage(work):
     shutil.copyfile(session/'types.lsrk',work/'types.lsrk')
+    lines=(session/'editing/lines.lsrk').read_text()
+    (work/'editing.lsrk').write_text('from "text.lsrk" import base_scalar, base_validate, base_whitespace\n'+lines)
     imports,body=[],[]
     for name in Path('sources.order').read_text().split():
         if name.startswith('vendor/'):
@@ -46,6 +48,16 @@ def main():
             phase[arch]=dict(approved=n,residual=v['lean_total_sites']-n)
         run(laser,'build',impl,'--lean','--release','--emit-abi',work,'--static-lib',work/'libpick.a')
         run(laser,'build',impl,'--lean','--release','--target=wasm32','-o',work/'pick.wasm')
+    if mode=='bench':
+        shutil.copyfile('oracle/bench.rs',work/'bench.rs')
+        run('rustc','--edition=2021','-Awarnings','-O',work/'bench.rs','-L',work,'-lstatic=pick','-o',work/'bench')
+        raw=run(work/'bench')
+        print(raw)
+        report['workload']='65536 lower bounds over 256 edits'
+        report['columns']=['rust_ns','k_ns','control_rust_ns','row_bytes','checksum']
+        report['samples']=[list(map(int,s.split(','))) for s in raw.splitlines()]
+        Path('bench.json').write_text(json.dumps(report,indent=2)+'\n')
+        return
     phase=report['rung2']={}
     tests=replay()
     suite=work/'replay.lsrk'
@@ -59,7 +71,12 @@ def main():
     n=int(run('node',session/'checks/oracle/wasm.js',work/'suite.wasm'))
     assert n==stats['passed']
     phase.update(passed=n,arms=stats['arms'],wasm=n,sha256=hashlib.sha256((source+tests).encode()).hexdigest())
-    if mode=='k-only': return
+    if mode=='k-only':
+        print(report['rung1'],flush=True)
+        return
+    if mode=='initial':
+        Path('portable.json').write_text(json.dumps(report,indent=2).replace(str(session),'$SESSION')+'\n')
+        return
     from bootstrap import bootstrap
     assert bootstrap(work,Path(os.environ['RUST_TREE']))==Path('oracle/history.jsonl').read_text()
     phase['history_vectors']=len(Path('oracle/history.jsonl').read_text().splitlines())

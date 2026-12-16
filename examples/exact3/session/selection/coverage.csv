@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/src/board.rs,95,src,untouched,0,,Pending
-session/src/selection.rs,575,src,partial,1,history.lsrk,History and prefix digest pass Lean. Full crate comparison pending
-session/src/state/style.rs,171,src,untouched,0,,Pending
+session/src/board.rs,95,src,partial,1,board.lsrk,Board transitions and replay routing. Studio callback stays external
+session/src/selection.rs,575,src,partial,1,history.lsrk scene.lsrk,Scene scan and history and prefix digest pass Lean. Full crate comparison pending
+session/src/state/style.rs,171,src,partial,1,style.lsrk,Opening bytes and replay splice and tracking. Compiler and rebuild external
 session/src/state_tests/compiled_argument_tests.rs,1066,test,untouched,0,,Pending
 session/tests/held_style_seeds.rs,154,test,untouched,0,,Pending
 session/tests/style_selection.rs,747,test,untouched,0,,Pending

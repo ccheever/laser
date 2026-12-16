@@ -53,4 +53,4 @@ pub fn test_ses_select_history() -> bool:
 
 
 def replay():
-    return history()
+    return history()+Path("oracle/scan_test.lsrk").read_text()+Path("oracle/board_test.lsrk").read_text()
