@@ -1,0 +1,88 @@
+// Copyable metadata from Engine::info. Only the engine can issue authority.
+// Ticket and OwnerId are u64. Neither is an Apple notification number.
+pub record ModelCapabilityInfo:
+	ticket: u64
+	session: u64
+	generation: u64
+	owner: u64
+	kind: u32
+	recovery: u32
+
+// All four u64 fields have their full range. Reject noncanonical tags
+// before replacing the previous observation.
+pub fn model_info_set(edit info: ModelCapabilityInfo, ticket, session, generation, owner: u64, kind, recovery: u32) -> bool:
+	if kind>2 or recovery>1: return false
+	if kind!=2 and recovery!=0: return false
+	info=ModelCapabilityInfo(ticket:, session:, generation:, owner:, kind:, recovery:)
+	return true
+
+pub fn model_info_durable(info: ModelCapabilityInfo) -> bool:
+	return info.kind==2
+
+// Look up an observation in a borrowed list. A miss returns rows.len.
+// Callers can retain that index only as long as the list stays unchanged.
+pub fn model_info_find(rows: Slice[ModelCapabilityInfo], session, ticket: u64) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		if rows[i].session==session and rows[i].ticket==ticket: return i
+	return rows.len
+
+// Verdict is a u32 in exact_model::Verdict::ALL order. K imports
+// functions across files, so clients can name the tags without literals.
+pub fn model_verdict_valid(verdict: u32) -> bool:
+	return verdict<22
+
+pub fn model_verdict_delivered(verdict: u32) -> bool:
+	return verdict==model_verdict_accepted() or verdict==model_verdict_commit_refused() or verdict==model_verdict_reply_refused()
+
+pub fn model_verdict_accepted() -> u32:
+	return 0
+pub fn model_verdict_queued() -> u32:
+	return 1
+pub fn model_verdict_idle() -> u32:
+	return 2
+pub fn model_verdict_delayed() -> u32:
+	return 3
+pub fn model_verdict_dropped() -> u32:
+	return 4
+pub fn model_verdict_wrong_session() -> u32:
+	return 5
+pub fn model_verdict_stale_generation() -> u32:
+	return 6
+pub fn model_verdict_suspended() -> u32:
+	return 7
+pub fn model_verdict_owner_gone() -> u32:
+	return 8
+pub fn model_verdict_owner_paused() -> u32:
+	return 9
+pub fn model_verdict_owner_inactive() -> u32:
+	return 10
+pub fn model_verdict_unknown_capability() -> u32:
+	return 11
+pub fn model_verdict_consumed() -> u32:
+	return 12
+pub fn model_verdict_out_of_order() -> u32:
+	return 13
+pub fn model_verdict_cancelled() -> u32:
+	return 14
+pub fn model_verdict_commit_refused() -> u32:
+	return 15
+pub fn model_verdict_app_refused() -> u32:
+	return 16
+pub fn model_verdict_ended() -> u32:
+	return 17
+pub fn model_verdict_not_ended() -> u32:
+	return 18
+pub fn model_verdict_invalid_owner() -> u32:
+	return 19
+pub fn model_verdict_queue_full() -> u32:
+	return 20
+pub fn model_verdict_reply_refused() -> u32:
+	return 21
+
+// The current epoch can differ from the issue epoch of a retained ticket.
+// Before the first step there is no verdict. Its tag is then 0xffffffff.
+pub record ModelTurn:
+	session: u64
+	generation: u64
+	verdict: u32

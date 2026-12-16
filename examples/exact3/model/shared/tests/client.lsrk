@@ -1,0 +1,193 @@
+from "model_protocol.lsrk" import model_verdict_accepted, model_verdict_queued, model_verdict_idle, model_verdict_delayed, model_verdict_dropped, model_verdict_wrong_session, model_verdict_stale_generation, model_verdict_suspended, model_verdict_owner_gone, model_verdict_owner_paused, model_verdict_owner_inactive, model_verdict_unknown_capability, model_verdict_consumed, model_verdict_out_of_order, model_verdict_cancelled, model_verdict_commit_refused, model_verdict_app_refused, model_verdict_ended, model_verdict_not_ended, model_verdict_invalid_owner, model_verdict_queue_full, model_verdict_reply_refused
+from "model_protocol.lsrk" import ModelCapabilityInfo, model_info_set, model_info_durable, model_info_find, model_verdict_valid, model_verdict_delivered
+from "model_protocol.lsrk" import ModelTurn
+from "model_session_view.lsrk" import model_current_turn, model_issued_info
+
+fn blank_info() -> ModelCapabilityInfo:
+	return ModelCapabilityInfo(ticket: 7, session: 8, generation: 9, owner: 10, kind: 1, recovery: 0)
+
+fn unchanged(info: ModelCapabilityInfo) -> bool:
+	return info.ticket==7 and info.session==8 and info.generation==9 and info.owner==10 and info.kind==1 and info.recovery==0
+
+pub fn test_shared_identity() -> bool:
+	var info=blank_info()
+	for kind in 0..<4:
+		for recovery in 0..<3:
+			info=blank_info()
+			let ok=model_info_set(edit info:, ticket: 0, session: 18446744073709551615, generation: 4294967297, owner: 90, kind:, recovery:)
+			let valid=(kind==2 and recovery<=1) or (kind<2 and recovery==0)
+			if ok!=valid: return false
+			if ok:
+				if info.ticket!=0 or info.session!=18446744073709551615 or info.generation!=4294967297 or info.owner!=90: return false
+				if info.kind!=kind or info.recovery!=recovery or model_info_durable(info:)!=(kind==2): return false
+			else:
+				if not unchanged(info:): return false
+	return true
+
+pub fn test_shared_lookup() -> bool:
+	var items: FixedArray[ModelCapabilityInfo,3]=fixed_new()
+	items[0]=blank_info()
+	items[1]=ModelCapabilityInfo(ticket: 7, session: 0, generation: 55, owner: 3, kind: 0, recovery: 0)
+	items[2]=ModelCapabilityInfo(ticket: 0, session: 0, generation: 2, owner: 4, kind: 2, recovery: 1)
+	let rows=items.as_slice()
+	if model_info_find(rows:, session: 8, ticket: 7)!=0: return false
+	if model_info_find(rows:, session: 0, ticket: 7)!=1: return false
+	if model_info_find(rows:, session: 0, ticket: 0)!=2: return false
+	if model_info_find(rows:, session: 7, ticket: 7)!=3: return false
+	return model_info_find(rows:, session: 0, ticket: 55)==3
+
+pub fn test_shared_verdicts() -> bool:
+	for v in 0..<23:
+		if model_verdict_valid(verdict: v)!=(v<=21): return false
+		let spent=v==0 or v==15 or v==21
+		if model_verdict_delivered(verdict: v)!=spent: return false
+	if model_verdict_valid(verdict: 0xffffffff) or model_verdict_delivered(verdict: 0xffffffff): return false
+	return true
+
+// A private test entry reads actual K model sessions for the Rust oracle.
+@export_abi
+pub fn read_model_view(live: Slice[u64], ticket: u64, edit dst: Slice[u64]) -> u32:
+	facets fuel
+	if dst.len<10: return 0
+	var turn=ModelTurn(session: 0, generation: 0, verdict: 0)
+	if not model_current_turn(live:, edit turn:): return 0
+	dst[0]=turn.session
+	dst[1]=turn.generation
+	dst[2]=as_u64(turn.verdict)
+	var info=blank_info()
+	if not model_issued_info(live:, ticket:, edit info:): return 1
+	dst[3]=info.ticket
+	dst[4]=info.session
+	dst[5]=info.generation
+	dst[6]=info.owner
+	dst[7]=as_u64(info.kind)
+	dst[8]=as_u64(info.recovery)
+	dst[9]=0
+	if model_info_durable(info:): dst[9]=1
+	return 2
+
+pub fn test_shared_tags() -> bool:
+	if model_verdict_accepted()!=0: return false
+	if model_verdict_queued()!=1: return false
+	if model_verdict_idle()!=2: return false
+	if model_verdict_delayed()!=3: return false
+	if model_verdict_dropped()!=4: return false
+	if model_verdict_wrong_session()!=5: return false
+	if model_verdict_stale_generation()!=6: return false
+	if model_verdict_suspended()!=7: return false
+	if model_verdict_owner_gone()!=8: return false
+	if model_verdict_owner_paused()!=9: return false
+	if model_verdict_owner_inactive()!=10: return false
+	if model_verdict_unknown_capability()!=11: return false
+	if model_verdict_consumed()!=12: return false
+	if model_verdict_out_of_order()!=13: return false
+	if model_verdict_cancelled()!=14: return false
+	if model_verdict_commit_refused()!=15: return false
+	if model_verdict_app_refused()!=16: return false
+	if model_verdict_ended()!=17: return false
+	if model_verdict_not_ended()!=18: return false
+	if model_verdict_invalid_owner()!=19: return false
+	if model_verdict_queue_full()!=20: return false
+	if model_verdict_reply_refused()!=21: return false
+	return true
+
+pub fn test_shared_turn() -> bool:
+	var buf: FixedArray[u64,70]=fixed_new()
+	let live: MutSlice[u64]=buf.as_mut_slice()
+	var turn=ModelTurn(session: 5, generation: 6, verdict: 7)
+	live[0]=64
+	if model_current_turn(live:, edit turn:): return false
+	if turn.session!=5 or turn.generation!=6 or turn.verdict!=7: return false
+	live[51]=0x4558414354330001
+	live[18]=0xffffffffffffffff
+	live[19]=4294967297
+	if not model_current_turn(live:, edit turn:): return false
+	if turn.session!=0xffffffffffffffff or turn.generation!=4294967297 or turn.verdict!=0xffffffff: return false
+	live[0]=70
+	live[52]=64
+	live[69]=21
+	if not model_current_turn(live:, edit turn:) or turn.verdict!=21: return false
+	live[69]=22
+	if model_current_turn(live:, edit turn:): return false
+	live[69]=4294967296
+	if model_current_turn(live:, edit turn:): return false
+	live[69]=0
+	live[52]=63
+	if model_current_turn(live:, edit turn:): return false
+	live[52]=65
+	if model_current_turn(live:, edit turn:): return false
+	live[52]=0
+	live[0]=71
+	if model_current_turn(live:, edit turn:): return false
+	live[0]=63
+	if model_current_turn(live:, edit turn:): return false
+	return turn.verdict==21
+
+pub fn test_shared_work() -> bool:
+	var buf: FixedArray[u64,90]=fixed_new()
+	let live: MutSlice[u64]=buf.as_mut_slice()
+	var info=blank_info()
+	live[0]=90
+	live[51]=0x4558414354330001
+	live[18]=42
+	live[19]=4
+	live[26]=64
+	live[64]=81
+	live[65]=0
+	live[66]=41
+	live[67]=5
+	live[72]=73
+	live[73]=12
+	live[74]=3
+	live[82]=0xffffffffffffffff
+	live[83]=42
+	live[84]=3
+	live[89]=75
+	live[75]=78
+	live[76]=2
+	if not model_issued_info(live:, ticket: 0, edit info:): return false
+	if info.ticket!=0 or info.owner!=12 or info.session!=41 or info.generation!=5 or info.kind!=2 or info.recovery!=1: return false
+	if not model_issued_info(live:, ticket: 0xffffffffffffffff, edit info:): return false
+	if info.ticket!=0xffffffffffffffff or info.owner!=78 or info.session!=42 or info.generation!=3 or info.kind!=2 or info.recovery!=0: return false
+	info=blank_info()
+	live[81]=64
+	if model_issued_info(live:, ticket: 7, edit info:): return false
+	live[74]=4
+	if model_issued_info(live:, ticket: 0, edit info:): return false
+	live[74]=0
+	live[72]=63
+	if model_issued_info(live:, ticket: 0, edit info:): return false
+	live[72]=89
+	if model_issued_info(live:, ticket: 0, edit info:): return false
+	live[26]=63
+	if model_issued_info(live:, ticket: 0, edit info:): return false
+	live[26]=82
+	if model_issued_info(live:, ticket: 0, edit info:): return false
+	live[26]=64
+	live[72]=73
+	live[51]=0
+	if model_issued_info(live:, ticket: 0, edit info:): return false
+	return unchanged(info:)
+
+pub fn test_shared_limits() -> bool:
+	var short: FixedArray[u64,1]=fixed_new()
+	var exact: FixedArray[u64,64]=fixed_new()
+	exact[0]=64
+	exact[51]=0x4558414354330001
+	var full: FixedArray[u64,75]=fixed_new()
+	var turn=ModelTurn(session: 0, generation: 0, verdict: 0)
+	var info=blank_info()
+	if not model_current_turn(live: exact.as_slice(), edit turn:): return false
+	if model_current_turn(live: short.as_slice(), edit turn:): return false
+	if model_issued_info(live: short.as_slice(), ticket: 0, edit info:): return false
+	let live: MutSlice[u64]=full.as_mut_slice()
+	live[51]=0x4558414354330001
+	live[0]=75
+	live[26]=64
+	live[72]=73
+	live[74]=1
+	if not model_issued_info(live:, ticket: 0, edit info:) or info.kind!=1: return false
+	live[26]=66
+	live[74]=64
+	live[65]=0
+	return model_issued_info(live:, ticket: 0, edit info:) and info.kind==0

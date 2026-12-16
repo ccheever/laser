@@ -453,3 +453,55 @@ against char::is_whitespace for every scalar from the pinned toolchain.
 The independent build ran without RUST_TREE. The Wasm file agreed byte
 for byte with the full build. No vendored base copy or external Exact3
 implementation is present.
+
+## Shared model values for Apple
+
+The engine API reexports three model types used across six Apple files.
+Those files total 2,796 lines once, even though each type has a row in
+[SEAMS.tsv](SEAMS.tsv). The Apple notice id is a separate counter. In
+app_modules.rs the Start callback takes both that id and the session,
+generation and owner from the engine's CapabilityInfo. In the same
+file a local Ticket alias means the engine capability. A model Ticket
+is only its u64 number. Keeping that distinction lets an importer copy
+metadata without manufacturing a credential or replacing the original
+capability in a pending call.
+
+The private EaCapabilityInfo record in the engine API has the same six
+fields as ModelCapabilityInfo. They are separate declarations. An
+importer can copy fields with model_info_set and keep its original
+engine capability. Both public records are defined once in
+[model_protocol.lsrk](shared/model_protocol.lsrk). A separate scratch
+consumer imported just that file with RUST_TREE unset. Its Notice
+stored id 438 and ticket 1, preserved the engine fields and distinguished
+CommitRefused from Accepted. It passed the three test builds. This
+smoke test is outside the committed test count.
+
+The [native comparison](oracle/shared.rs) opens all ten fixtures at
+three session numbers and both press modes. For each setup step and
+each command in the subsequent reload, suspension, end and restore
+sequence, it compares five ticket lookups with Rust. The 3,480 views
+included 468 hits across all four kind and recovery combinations.
+Of those hits, 162 had an earlier session and 216 had an earlier
+generation. These counts can overlap. Replacing the issuing fields
+with the latest observation would silently change retained metadata.
+The read functions require the matching private session layout. The
+seal alone cannot validate untrusted bytes. No Apple adoption or
+additional Rust coverage follows from this publication.
+
+The first protocol sweep caught 40 of 40. The first session view sweep
+caught 38 of 40. Skipping the minimum length check survived because the
+63-word case could still read the seal. The new test uses a one-word
+buffer and also accepts an exact 64-word header. The second survivor
+changed a greater-than comparison with u32::MAX to greater-than-or-equal.
+Both versions rejected that value in the subsequent tag check. The
+reader now compares the wide word directly with the last verdict before
+narrowing. Both final 40-fault samples were refused by the Wasm stage,
+with no timeout. The [manifest](shared/sweeps.json) records the compiler,
+inputs and raw result digests. The importing client with both modules
+has 86 of 109 sites approved by Lean on native and Wasm. Its 23 remaining
+checks run at runtime. This count includes the tests and is separate
+from the joined model library.
+
+The public visitor reproducer still fails with LSR0105 on 3214567e.
+Publishing concrete observations leaves the open serializer, visitor
+and provider problem unchanged.

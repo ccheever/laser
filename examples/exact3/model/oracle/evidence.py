@@ -91,6 +91,29 @@ assert [(e['path'],e['status']) for e in spend['entries']]==[(str(s/'spend.lsrk'
 assert spend['entries'][0]['tests']==[{'name':'test_model_spent','status':'failed'}]
 assert 'laser_model_fault_session(' in log('faultabi/faults.h')
 assert 'laser_model_session(' not in log('faultabi/faults.h')+log('packabi/packed.h')
+shared_tests=arm('shared/test.log',s/'shared/client.lsrk')
+assert f'wasm matched {shared_tests} shared tests and 22 Rust verdicts' in log('shared/wasm-run.log')
+shared_approved,shared_total=map(int,re.search(r'LEAN (\d+)/(\d+)',log('shared/native.log')).groups())
+assert f'LEAN {shared_approved}/{shared_total}' in log('shared/wasm.log')
+view_counts=list(map(int,re.findall(r'\d+',log('shared/native-run.log'))))
+assert len(view_counts)==5 and all(view_counts)
+header=log('shared/abi/model_protocol.h')
+for name,size,fields in [('ModelCapabilityInfo',40,'ticket session generation owner kind recovery'),
+                         ('ModelTurn',24,'session generation verdict')]:
+    assert f'sizeof({name}) == {size}u' in header and f'_Alignof({name}) == 8u' in header
+    for field,offset in zip(fields.split(),[0,8,16,24,32,36]):
+        assert f'offsetof({name}, {field}) == {offset}u' in header
+        assert ('uint32_t' if field in ('kind','recovery','verdict') else 'uint64_t')+' '+field+';' in header
+shared=json.loads(Path('shared/sweeps.json').read_text())
+assert shared['compiler_pin']==json.loads(log('start.json'))['compiler_pin']
+for path,sha in shared['sha256'].items():
+    assert hashlib.sha256(Path(path).read_bytes()).hexdigest()==sha, path
+assert set(shared['samples'])=={str(p) for p in Path('shared').glob('*.lsrk')}
+for sample in shared['samples'].values():
+    assert sample['seeded']==sample['refused']+sample['equivalent']==40
+shared.update(dict(zip(['sessions','views','issued','older_sessions','older_generations'],view_counts)))
+shared.update(three_arm_tests=shared_tests,wasm_tests=shared_tests,wasm_verdicts=22,
+              client_lean_approved=shared_approved,client_lean_residual=shared_total-shared_approved)
 result={
  **json.loads(log('start.json')),
  'host':platform.platform(),
@@ -101,11 +124,11 @@ result={
   '1':{'commands':['python3 oracle/identity.py','bash oracle/join.sh','laser verify model.lsrk --lean --target=native64 --json',
                    'bash oracle/native.sh vectors codec loans search cap protocol adapter/growth adapter/methods','laser build model.lsrk --release --lean --target=wasm32 -o model.wasm'],
        'lean_approved':approved,'lean_residual':total-approved,'verified':verified['lean_certify_ok'],'verified_fns':verified['verified_fns'],'total_fns':verified['total_fns'],'targets':['native64','wasm32']},
-  '2':{'commands':['python3 oracle/sweeps.py','rustc --edition=2024 -O oracle/whitespace.rs -o $S/whitespace','$S/whitespace','cmp oracle/whitespace.txt $S/whitespace.txt','bash oracle/reference.sh','python3 oracle/harvest.py','bash oracle/json.sh','bash oracle/generated.sh','TRIAL_DIR=$S/control bash oracle/fast.sh','TRIAL_DIR=$S/control bash oracle/fast.sh replay','python3 oracle/typed.py','laser test repro/closed.lsrk --json','bash oracle/slice.sh','bash oracle/echo.sh','vectors','codec','loans',
+  '2':{'commands':['python3 oracle/sweeps.py','bash oracle/shared.sh','rustc --edition=2024 -O oracle/whitespace.rs -o $S/whitespace','$S/whitespace','cmp oracle/whitespace.txt $S/whitespace.txt','bash oracle/reference.sh','python3 oracle/harvest.py','bash oracle/json.sh','bash oracle/generated.sh','TRIAL_DIR=$S/control bash oracle/fast.sh','TRIAL_DIR=$S/control bash oracle/fast.sh replay','python3 oracle/typed.py','laser test repro/closed.lsrk --json','bash oracle/slice.sh','bash oracle/echo.sh','vectors','codec','loans',
                    'python3 oracle/cases.py turns json codec audit','node oracle/wasm.js','laser test loans.lsrk --json',
                    'laser test v{0,1,2}.lsrk --json (separately)','search','python3 oracle/mutate.py','bash oracle/adapter/run.sh'],
        'reference_tests':tests('tests.log'),'prefixes':int(first(r'harvested (\d+)','harvest.log')),
-       'three_arm_vectors':counts,'three_arm_groups':groups,'echo_app_vectors':echo,'three_arm_total':echo+sum(groups)+arm('loantest.log',s/'loans.lsrk')+arm('slice.log',s/'verdict.lsrk')+arm('closed.log','repro/closed.lsrk'),
+       'three_arm_vectors':counts,'three_arm_groups':groups,'echo_app_vectors':echo,'shared':shared,'three_arm_total':shared_tests+echo+sum(groups)+arm('loantest.log',s/'loans.lsrk')+arm('slice.log',s/'verdict.lsrk')+arm('closed.log','repro/closed.lsrk'),
        'wasm_vectors':wasm+echo,'incremental_sessions':sessions,'incremental_steps':steps,'native_codec_cases':int(first(r'matched (\d+)','codec.log')),
        'mutation_samples':json.loads(log('sweeps.json')),
        'unicode_scalars':scalars,'unicode_whitespace':whitespace,
