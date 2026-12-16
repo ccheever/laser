@@ -131,3 +131,52 @@ not establish parity. Keep shipping Rust. An owner that keeps the
 projection next to the prepared glyphs could avoid both repacking and
 per-span allocations. Measure its retained bytes across edit epochs
 before treating that as a win.
+
+## Ownership and evidence limits
+
+[observed] In the [group run](evidence.json) the 1,062 records cover
+ten probes. The 29 replay tests also check invalid spans, attachment
+order, coverage of cached glyphs and all 24 whitespace and break-kind
+pairs. The package tests cover the eight original paint cases. The
+probes do not serialize every provider object or all intermediate
+states from those eight tests. Their full inputs run through the
+staged adapter. The private K session adds three tests for charged
+reads, exhaustion, failed replies, cancellation, double release and
+four-span publication. It is isolated from the Rust runtime. Its
+placement payload IDs require caller-owned arenas and the correct
+arena for each tag. A sealed span cannot establish the validity of
+an external glyph object.
+
+[observed] All 45 targeted faults failed the replay. A separate
+deterministic kmutate sample tried ten faults per implementation file.
+Five earlier survivors in the emission and width branches required
+tests. A test of kind zero alone still let the alternative kind
+change, so the final test covers all 24 pairs. An invalid placement
+tag also needed a guard test. Of the final 60, 59 were refused.
+The only survivor compares a visual level to 256. Both forms reject
+256 because the low bit must be one. See [the equivalence](mutation-survivors.tsv).
+These bounded samples cannot establish exhaustive branch coverage.
+The instrumented adapter also refused each of 54 skipped calls and
+a zero cost substituted after a successful trim step. This demonstrates
+use of those entries, with no claim about unported Rust operations.
+
+[observed] The [joined build](joined.json) added the other groups and
+one more dependent. Both targets passed Lean certification with zero
+counterexamples. Residual checks still execute at runtime. The lead's
+base 007 copy matched the published snapshot. For 90 floor inputs the
+platform and libm 0.2.16 gave identical extent bits. K uses the
+vendored base implementation. Local numeric index trees and stable
+linked merges replace the Rust map, deduplication and sorting helpers.
+The lead supplies layout units, whitespace, shared types and flow.
+
+## Authoring and review
+
+The four private storage seams are tracked in [BLOCKERS.md](BLOCKERS.md).
+Numeric row edits make the poll boundary explicit. Keeping the
+one writer per step is useful. Without temporary immutable reborrows
+it was easier to pass a copied parent row to the offset helper.
+The internal session shows that ownership and release can stay in K
+within a single invocation. Linking an existing owner and the layout
+resolver is the next experiment. No syntax change is proposed here.
+The lane brief forbids reviewers and remote commands. Astra 6.3,
+Fable and Neon seats remain open, with no substitutes or rung 4 claim.

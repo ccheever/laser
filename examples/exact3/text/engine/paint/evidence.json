@@ -17,7 +17,7 @@
           "residual": 210
         }
       },
-      "wasm": 28,
+      "wasm": 29,
       "commands": [
         "$LASER verify engine.lsrk --target=native64 --lean --json",
         "$LASER build engine.lsrk --target=native64 --lean --release --emit-abi native",
@@ -75,9 +75,10 @@
         "$LASER test observed_newline.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test leaf_boundary.lsrk --target=native64 --native-timeout-ms 3600000 --json",
         "$LASER test soft_level.lsrk --target=native64 --native-timeout-ms 3600000 --json",
-        "$LASER test continuation.lsrk --target=native64 --native-timeout-ms 3600000 --json"
+        "$LASER test continuation.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test excess_kind.lsrk --target=native64 --native-timeout-ms 3600000 --json"
       ],
-      "passed_per_arm": 28,
+      "passed_per_arm": 29,
       "mutations_refused": {
         "align_spare": 1,
         "align_share": 1,
@@ -118,11 +119,12 @@
         "cleanup": 1,
         "cursor": 1,
         "release": 1,
-        "excess": 1,
+        "excess": 2,
         "observed_newline": 1,
         "leaf_boundary": 1,
         "soft_level": 1,
-        "continuation": 1
+        "continuation": 1,
+        "excess_kind": 1
       },
       "vectors": {
         "trace": 5,
@@ -430,5 +432,109 @@
         "Cache admission, span selection, logical advance, range and glyph placement"
       ]
     }
+  },
+  "internal_session": {
+    "lean": {
+      "native64": {
+        "approved": 523,
+        "residual": 209
+      },
+      "wasm32": {
+        "approved": 523,
+        "residual": 209
+      }
+    },
+    "passed_per_arm": 3,
+    "wasm": 3,
+    "commands": [
+      "$LASER test exercise.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+      "$LASER verify session.lsrk --lean --target=native64 --json",
+      "$LASER verify session.lsrk --lean --target=wasm32 --json",
+      "$LASER build exercise.lsrk --target=wasm32 --release --lean -o replay.wasm",
+      "node $ENGINE/oracle/wasm.mjs"
+    ]
+  },
+  "sample": {
+    "command": "python3 oracle/sweep.py verify",
+    "seed": 1,
+    "per_file": 10,
+    "portable_refused": 49,
+    "equivalent": 1,
+    "session_refused": 10,
+    "records": [
+      "mutation-cache.json",
+      "session-sample.json",
+      "mutation-survivors.tsv"
+    ]
+  },
+  "base": {
+    "libm/integral.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
+    "libm/libm-LICENSE.txt": [
+      "005",
+      "006",
+      "007"
+    ],
+    "libm/remainder.lsrk": [
+      "005",
+      "006",
+      "007"
+    ],
+    "text.lsrk": [
+      "005",
+      "006",
+      "007"
+    ]
+  },
+  "source_sha256": {
+    "alignment.lsrk": "e061330d223b5437928ae4c812321b75efebb34ff7acb2700fb1576fb7eb93fc",
+    "check.sh": "b198a4580f77476bd9d474daf59dc6d786d26259aaee54e64a2a423c316cfb3d",
+    "ends.lsrk": "dae3c07df44697f50f2fb19fa571173b152928e339f8cc48315df4c944da2361",
+    "fast.lsrk": "7a1cfba5958668ac8f58d4e7a1b1b33a143d387315bec03caddd3c0a18479bd9",
+    "join.txt": "16c4bbd3a294a080d5423dd2944730d4b0a560b2fe3ff1fbbed644f0c0350bfc",
+    "native.txt": "e44003312b2f6f105643bdb1f8a39ff0df567c0a8ba522cce5ce943d310f5414",
+    "oracle/adapter/alignment.rs": "ead211db2f44aafb200b6302ab8024db0665d1dff3e2de03828202c0e0992bb5",
+    "oracle/adapter/emit.rs": "26f3e2609f9788edc5d8b68946ce66780356de1d9c6c34b9f86db3e2642328c8",
+    "oracle/adapter/ends.rs": "60dfee329295b5926facfd2f149d80a8150b1bc76c94bec35e1f9b13ae145d3b",
+    "oracle/adapter/fast.rs": "3183cc54bd1d9eb636ea39fdd542cb5a2e02e07de802e09c07868cc9573c997f",
+    "oracle/adapter/leaf.rs": "b3c28b15553bf9cd07b82cc75533bf91fa890761ae115a7c34323c2b64cb5482",
+    "oracle/adapter/level.rs": "228d531cdb71536036f916ff506152a94edf550c6089ed065dcf1ee21d5bf467",
+    "oracle/adapter/pieces.rs": "9246694a025d8d12f6cb7adae8e7482211a4d7f0d6574c218064cc12630a0b00",
+    "oracle/adapter/soft.rs": "4e9da0c7d699f082c4bcb785ac6b1ae591a98688ef7c20d1545c8434f5dfaba9",
+    "oracle/adapter/spaces.rs": "f08ba154200a8ac5a3ca1672a1f374731669de2beeb371e3e5e58e81146c237f",
+    "oracle/adapter/step.rs": "ae5e0b69c89d002bea97a648d14af4a354c0edd433b9c994c37c353a0595af09",
+    "oracle/adapter/visual.rs": "40d7e34149c1b981aef5e839b37df472615d423fcc0440e0809837217fa4cefe",
+    "oracle/adapter/width.rs": "d7972d5111bbddebfabc3afdf0a578d56806c8a696d0e390438fd87928624941",
+    "oracle/align.rs": "d3bb21843548ef0fe28d360c82af515eac95063d38597f19275e6fdd32bc5b42",
+    "oracle/bench.py": "14e7aa92a8a4b919cf15679e27a009f9a92dd360f9cfe4835db682ece0a2e13e",
+    "oracle/bench.rs": "8858083b2ab775f8ba31915c5a66def007c9702031a3f26bdc59a54ef5012e7c",
+    "oracle/cached.rs": "fb3f39e18527a5220b6f764889fe154e6c257312870fa7d3a0e0d05ab44eeb47",
+    "oracle/driver.py": "8de8db46b9cbd6d71139592eb56b395f96a2555e6bfd386e8cbb6a9eee0ff44a",
+    "oracle/ends.rs": "417897a60c401eca813bbe7ce1a9e046a22fe40df06f1318419f25d9907ccf4c",
+    "oracle/faults.py": "434aef95710cfe4ac78f692b1bd099bdcce78ad8b56a6b9ed45aa12af567730b",
+    "oracle/finish.py": "4dbcbe39e559db23b23624107fef73984939b0a203c45709c8bc7465e5b9075e",
+    "oracle/glyphs.rs": "4274e853930ae518beead8c56ab1d374d3c357f4371eeadfe67bd038dfaf2d0e",
+    "oracle/groups_walk.rs": "59ed1833065422c89f9e4a7c9ea6456ee0788718598dafc028386710a0e4eebc",
+    "oracle/join.py": "0dd24285d8fb76ee121e0ca05fb4cb22abe062be4c15047fa4a6d3110c89163f",
+    "oracle/layout.py": "7aa88360e6f6b60f4442357791ac9ae9941666f88836861a2bf163c827222dce",
+    "oracle/layout.rs": "abfc8f43265f3eb3aea17e1eef1e29b9f5fab38b1ff2f4417476c089a3e6a923",
+    "oracle/metrics.rs": "df71e33f865d505572c0d809f011e22796b5af0d273808df8b0dffcc600dea10",
+    "oracle/native.txt": "5e397df1bd8aaf5821b7f144c5adb8611664adc17420d1ecee2d315f245eb9b9",
+    "oracle/pieces.rs": "0b3238bc067bd2cb1642b09acc7f6ac5036654273d0b601aa24e66a256a7e445",
+    "oracle/rectangles.rs": "3848ed52a447f5425b663b1ff8e233644abac4c97f865951859fd01984b257a0",
+    "oracle/replay.lsrk": "7c92d185b140dbb9833dd035af27d43210c79fbfc66806fa53e4453aa0f2b0f3",
+    "oracle/session.py": "c558c1925f5722240c4ddd6ee903d5fdf377c850e94dae3fce208acffe1aa41e",
+    "oracle/session_sample.py": "9fdc82077e4c132ff25c152df23e87b206a1d89f8d556e506b24ed17c2b99799",
+    "oracle/session_test.lsrk": "6471d9770e009cf6bca898db19d3fd7c92cf6c69f500cd5d6a004dd60e9ff1f6",
+    "oracle/stage.py": "7a2c48f4b403a5c9c7365be1bd000b717688df682bff2974622ba55b29c7b2d6",
+    "oracle/sweep.py": "5ea67ddbab5677808f7bbdd31bd8c7f1debb9861d0ce6de9e29f3971efd308d9",
+    "oracle/trace.rs": "dad42c6f5e06fe7e7a683a9e1aca69a6aefcd1ecd2b7716a5c9d78c779060d33",
+    "oracle/visual.rs": "11f311af719584e86405812b2f0f004f0d5649e9f0ddba352c40685c286a6771",
+    "paint.lsrk": "0800a65a2df8cd03f4ce7417033f8f539a1810a710e39b2ba2bd863bf5f250c2",
+    "pieces.lsrk": "b881630ea61d25b185129b309bcd46e79ff30bcb1478c09d80cfba81d155597f",
+    "session.lsrk": "5294390ab15af8ea034f48ff25e06c81c5bf44dacbafb8542c186f8bb0f640c8"
   }
 }
