@@ -210,6 +210,10 @@ for target in ['native64','wasm32']:
 exports=[]
 for name in re.findall(r'^pub fn (test_\w+)\(',suite,re.M):
     exports.extend(['--wasm-export','laser_'+name])
+# Clang 18 otherwise emits an unresolved memmove for nested row copies.
+if env.get('LASER_WASM_CC'): env.setdefault('LA_WASM_CLANG',env['LASER_WASM_CC'])
+env['LASER_WASM_CC']=str(oracle/'wasm-cc.sh')
+evidence['commands'].append('LASER_WASM_CC=oracle/wasm-cc.sh (Clang -mbulk-memory)')
 run(laser,'build','test.lsrk','--target=wasm32','--release','--lean','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=4194304',*exports,'-o','test.wasm')
 evidence['wasm_tests']=int(run('node',oracle/'run.mjs'))
 assert evidence['wasm_tests']==evidence['three_arm_tests']
