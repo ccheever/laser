@@ -227,9 +227,15 @@ def group_result(name, code, evidence):
     info = dict(command=f'cd {name} && bash check.sh', exit=code, passed=False)
     try:
         report = json.loads(evidence.read_text())
-        if not isinstance(report, dict) or not isinstance(report.get('rungs'), dict):
-            raise ValueError(f'{name} evidence has no rung results')
+        if not isinstance(report, dict):
+            raise ValueError(f'{name} evidence is not an object')
+        # Keep the original diagnostics from older ledgers even if their
+        # result shape cannot certify a passing run.
         info['evidence'] = report
+        if not isinstance(report.get('rungs'), dict):
+            reason = report.get('rung3')
+            detail = f' ({reason})' if isinstance(reason, str) else ''
+            raise ValueError(f'{name} evidence has no rung results{detail}')
         failed = report.get('passed') is False or any(
             isinstance(r, dict) and r.get('passed') is False for r in report['rungs'].values())
         info['passed'] = code == 0 and not failed

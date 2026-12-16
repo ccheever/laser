@@ -980,3 +980,32 @@ other crates remain listed in NEEDS.md.
   A paint/check.sh can consume the existing root paint probes and
   should emit paint/evidence.json. Keep group-specific changes inside
   paint/ and report integration needs in paint/NOTES.md.
+
+## Data header imports at 3214567e
+
+The unchanged data/header_batch.lsrk now builds as its own file.
+Stage types.lsrk and header_rows.lsrk as in data/oracle/rows.py,
+including its support suffix. Copy header_batch.lsrk beside them.
+The three-module release builds with Lean on native64 and wasm32
+each have 54 approved and 50 residual sites. This exercises the
+actual FixedArray[CeSpan,16] without the old client substitution.
+
+For the sibling test module, add these direct imports before the
+three tests in data/oracle/headers_tests.lsrk and export the tests
+for the Wasm runner.
+
+```text
+from "types.lsrk" import CeSpan
+from "header_rows.lsrk" import ce_data_header_spans
+from "header_batch.lsrk" import ce_data_headers
+```
+
+All three tests passed on the three arms and Wasm. Importing only
+ce_data_headers fails LSR0101 and LSR0102 in test_ce_data_header_bad,
+which uses CeSpan and ce_data_header_spans directly. This removes
+the old local array constraint. The typed host update callback and
+live session still need providers.
+
+The aggregate retains the data group's complete report even when its
+rung3 string reports blocked and its rungs object is absent. Emit the
+usual rungs object with an explicit false for rung 3 while blocked.
