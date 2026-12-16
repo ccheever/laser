@@ -1185,3 +1185,7 @@ Published `catalogue_inputs::Inputs::shared_watch` for the same 1,487-line catal
 ## Canonical exempt roots
 
 Published `catalogue_inputs::Inputs::exempt` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 43 mutations refused. The combined `./check.sh targets` joined 387 files on native and wasm32, with 14002 Lean approvals and 7873 residuals on each. Five joined Wasm calls passed. Added end-of-buffer loans, including an empty span, after three initial survivors. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Loader path capture
+
+Published `catalogue_inputs::Inputs::loader` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 40 mutations refused. The combined `./check.sh targets` joined 388 files on native and wasm32, with 14010 Lean approvals and 7874 residuals on each. Five joined Wasm calls passed. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.

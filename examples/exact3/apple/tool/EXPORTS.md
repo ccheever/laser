@@ -246,3 +246,7 @@ result, including after a successful rename.
 ## Canonical exempt roots
 
 `shared/exempt_roots.lsrk` exports `AtExemptRoot`, `at_exempt_new`, `at_exempt_include` and `at_exempt_find`. A failed canonicalization is omitted on insert. A hit requires two component prefixes under the same root. The first matching index wins. Failure to resolve or a miss returns UINT32_MAX.
+
+## Loader path capture
+
+`shared/loader_paths.lsrk` exports `at_loader_capture` and `at_loader_find` over `AtPathList` rows. A retained path needs a valid ID. Order, repetitions and empty paths are significant. Mismatched lengths and nonbinary masks fail before publication. A missing or invalid range returns UINT32_MAX.

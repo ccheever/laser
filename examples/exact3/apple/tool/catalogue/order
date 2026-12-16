@@ -52,3 +52,4 @@ stream.lsrk
 ../shared/lock_identities.lsrk
 ../shared/watch_list.lsrk
 ../shared/exempt_roots.lsrk
+../shared/loader_paths.lsrk
