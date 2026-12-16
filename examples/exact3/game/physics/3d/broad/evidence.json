@@ -611,6 +611,86 @@
     {
       "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_2_probe_broad",
       "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_3_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_4_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_5_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_6_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_7_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_8_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_9_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_10_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_11_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build mutant.lsrk --lean --target=wasm32 --dev -o mutant.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_probe_broad",
+      "exit": 0
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_0_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_1_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_2_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_3_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_4_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_5_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_6_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_7_probe_broad",
+      "exit": 1
+    },
+    {
+      "command": "node $CRATE/oracle/group.mjs mutant.wasm $CRATE/broad/oracle/vectors.txt p3_fault_8_probe_broad",
+      "exit": 1
     }
   ],
   "vectors": {
@@ -621,17 +701,17 @@
     "slots": 40,
     "material": 56
   },
-  "sha256": "91fd9b8270b75e6b377eae84a01a5da3584611efe2c2464a12a8c5176960edee",
+  "sha256": "6a3c21b7f71be7a8b496dbb8dea6e5a4073bcd6e575c443500734bb6727ce931",
   "vectors_sha256": "8506978547f7fc91497dec420182a6773617ec99ad3116a0c803509a6cebc067",
   "wasm_vectors": 484,
   "three_arm_tests": 484,
   "native64": {
-    "approved": 3229,
-    "residual": 1292
+    "approved": 3242,
+    "residual": 1296
   },
   "wasm32": {
-    "approved": 3229,
-    "residual": 1292
+    "approved": 3242,
+    "residual": 1296
   },
   "rust_vectors": 484,
   "native_adapter": {
@@ -753,6 +833,24 @@
     "incidence_action",
     "incidence_room",
     "incidence_part",
-    "incidence_gen"
+    "incidence_gen",
+    "slot_failed_count",
+    "slot_failed_extent",
+    "slot_presence",
+    "slot_present",
+    "node_two",
+    "node_four",
+    "node_stop",
+    "node_exhaust",
+    "node_finish",
+    "pair_first",
+    "pair_second",
+    "pair_slot",
+    "pair_replay_short",
+    "pair_skip",
+    "pair_output",
+    "pair_other",
+    "pair_cursor",
+    "pair_retain"
   ]
 }

@@ -996,3 +996,24 @@ Wasm loops at ledger line 123 and adjacent line 33 after more
 than 120 seconds. The sweep driver reported these two as refused.
 I count all four as timeouts. The initial summary writer stopped on
 the timeout records with `AssertionError`.
+
+## Overlap projection and boundary controls
+
+Broad accepted 484 vectors on Wasm, on all three test arms and
+through the native projection. Both Lean targets approved 3,242
+sites with 1,296 residuals. All 117 targeted edits were refused
+including `pair_skip`, and all 15 adapter bypasses changed the output.
+
+Automatic checks initially refused 46 of 51 slot edits and 39 of
+47 node edits. The targeted rerun refused four slot edits and five
+node edits. Three equivalent node guards are documented in
+broad/mutation-survivors.tsv. The remaining slot edit changes
+the highest valid root index. A one-slot test can reach that root
+without a large allocation.
+
+The first compound-body observer stopped on
+`Capacity { field: "max_entity_slots", required: 1, limit: 0 }`.
+The observer now sets the same entity limit as tests/common/mod.rs.
+Stock Rust recorded 496 vectors including the twelve new families.
+Their Wasm replay passed. The prior integration file covers the
+earlier projection until its replacement finishes.

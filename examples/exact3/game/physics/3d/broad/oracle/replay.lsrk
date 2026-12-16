@@ -98,10 +98,18 @@ fn p3_tb_list(d: Slice[u8], i, end: u32, t: P3Tree, s: Slice[u32], edit moves: S
 	let short=p3_tree_list(tree: t, bound:, s:, edit moves:, edit pairs:, edit stack: stack.as_mut_slice().take_mut(511))
 	if short.mode!=3: return bad
 	var state=p3_tree_list(tree: t, bound:, s:, edit moves:, edit pairs: pairs.take_mut(size), edit stack: stack.as_mut_slice())
+	if state.mode==1 and state.t.pairs>0:
+		let refused=p3_tree_next(state:, s:, edit pairs: pairs.take_mut(0), edit stack: stack.as_mut_slice(), edit output: hits.as_mut_slice())
+		if refused.mode!=3 or refused.count!=0: return bad
 	var pos=i
 	while state.mode!=0:
 		if state.mode>2: return bad
+		let prior=state.skip
+		let cached=state.mode==1
 		state=p3_tree_next(state:, s:, edit pairs: pairs.take_mut(size), edit stack: stack.as_mut_slice(), edit output: hits.as_mut_slice())
+		if state.mode>2 or state.count>3: return bad
+		if cached and (state.skip!=prior+state.count or state.skip>state.t.pairs): return bad
+		if state.mode!=0 and state.count==0: return bad
 		let n=2*state.count
 		if pos+n>end: return bad
 		for j in 0..<n:
@@ -236,6 +244,12 @@ fn p3_tb_slots(d: Slice[u8]) -> u32:
 	loan[0]=P3DerivedSlot(occupied: 1, proxy:)
 	if p3_slot_scan(loan: loan.as_slice(), count: 1, limit:, edit ids: ids.as_mut_slice()).status!=1: return 226
 	if ids[0]!=77: return 227
+	let failure=p3_slot_scan(loan: loan.as_slice(), count: 1, limit:, edit ids: ids.as_mut_slice())
+	if failure.status!=1 or failure.count!=0 or failure.extent!=0: return 234
+	proxy.present=1
+	loan[0]=P3DerivedSlot(occupied: 1, proxy:)
+	let solid=p3_slot_scan(loan: loan.as_slice(), count: 1, limit: 1, edit ids: ids.as_mut_slice())
+	if solid.status!=0 or solid.count!=1 or ids[0]!=0: return 235
 	proxy.present=0
 	for i in 0..<count:
 		proxy.key=as_u64(0xffffffff-i)*4294967296+as_u64(i)
@@ -267,6 +281,17 @@ pub fn p3_probe_broad(d: Slice[u8]) -> u32:
 	var empty=p3_tree_begin(p3_tree_empty())
 	let refused=p3_tree_node_batch(count: 1, walk: empty, words: words.as_slice().take(0), bound: a, edit ids: moves.as_mut_slice())
 	if refused.count!=0xffffffff or refused.at!=empty.at: return 231
+	let done=p3_tree_node_batch(count: 0, walk: empty, words: words.as_slice().take(0), bound: a, edit ids: moves.as_mut_slice())
+	if done.count!=0 or done.at!=0xffffffff: return 236
+	let ended=p3_tree_node_batch(count: 1, walk: empty, words: words.as_slice().take(25), bound: a, edit ids: moves.as_mut_slice())
+	if ended.count!=0 or ended.at!=0xffffffff: return 237
+	empty.at=0xfffffffe
+	let past=p3_tree_node_batch(count: 1, walk: empty, words: words.as_slice().take(25), bound: a, edit ids: moves.as_mut_slice())
+	if past.count!=0xffffffff: return 238
+	empty.at=0
+	// A malformed self-parent must exhaust the traversal budget.
+	let cycle=p3_tree_node_batch(count: 1, walk: empty, words: words.as_slice().take(25), bound: a, edit ids: moves.as_mut_slice())
+	if cycle.count!=0xffffffff or cycle.visits!=3: return 239
 	empty.at=2
 	let wrong=p3_tree_node_batch(count: 2, walk: empty, words: words.as_slice().take(25), bound: a, edit ids: moves.as_mut_slice())
 	if wrong.count!=0xffffffff: return 232

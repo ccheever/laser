@@ -53,3 +53,16 @@ rolling enabled and disabled, with and without a collider. Failure order
 is observable for NaN, infinity, a negative subnormal and an arm on an
 empty root. The sparse tree traces exercise two newly inserted leaves
 while a previous listing is still active.
+
+The retained path and the simultaneous descent both use
+`p3_overlap_emit`. A batch of new hits accumulates in a private
+`Arena[P3Overlap]` up to one entry beyond the cache limit. K writes
+the batch to the persistent loan only after the extent check. Even
+after overflow it delivers every hit. A short loan returns mode 3
+with no batch for the caller to deliver. The replay checks that
+each nonterminal callback batch advances its cursor.
+
+Two size limits remain. The packed node store uses 25 words per
+entity slot and the pair loan two words per pair. Their word counts
+must fit a single K slice. The projection still holds the backing
+vectors between calls. The source row stays partial.
