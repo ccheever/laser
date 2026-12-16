@@ -115,6 +115,14 @@ def harvest(rust,work,flags,stage,record):
     tree=work/'tree'
     restore(rust,tree)
     run_tests(tree,work,flags,stage,'stock_native',[engine,'--test','audit_p2p3_regressions','--test','scroll_speed_1250','--test','multi_window_1212'])
+    module=tree/pkg/'src/input.rs'
+    source=module.read_text()
+    try:
+        write(module,source+P('oracle/control_probe.rs').read_text())
+        run_tests(tree,work,flags,stage,'stock_control',[engine,'--lib','--','ce_control_range_delivery'])
+        assert not stage['stock_control']['exit'] and stage['stock_control']['passed']==1
+    finally:
+        write(module,source)
     capture(tree)
     trace=work/'traces.tsv'
     trace.unlink(missing_ok=True)
@@ -161,7 +169,11 @@ def bypass(work,flags,stage):
     tree=work/'tree'
     path=tree/pkg/'input-k/lib.rs'
     code=path.read_text()
+    input_module=tree/pkg/'src/input.rs'
+    installed=input_module.read_text()
     probes=[
+        ('ce_input_control','0','ce_control_range_delivery'),
+        ('ce_input_text_control','15','secure_field_sites_mask'),
         ('ce_parse_core_gesture_commit','0','gesture_commit_core_parser'),
         ('ce_input_height_release_allowed','false','named_height_releases'),
         ('r#acquire','3','publication_visits_only_the_compositions_held'),
@@ -174,7 +186,7 @@ def bypass(work,flags,stage):
         ('ce_input_scroll_call','0','native_scroll_range_keeps_adjusted_end'),
         ('ce_collect_host_commands','0','reveal_spacing_follows'),
         ('ce_input_host_project','false','reveal_spacing_follows'),
-        ('ce_input_password','false','secure_field_sites_mask'),
+        ('ce_input_secure_slot','false','secure_field_sites_mask'),
         ('ce_dispatch','4','local_card_drop'),
         ('ce_input_delivery_batch','0','local_card_drop'),
         ('ce_input_navigable','false','local_preview_reaims'),
@@ -189,6 +201,7 @@ def bypass(work,flags,stage):
          '--lib','--test','audit_p2p3_regressions','--test','scroll_speed_1250']
     info=stage['bypass']=dict(command=' '.join(map(str,cmd)).replace(str(work)+'/',''),refused=[])
     try:
+        write(input_module,installed+P('oracle/control_probe.rs').read_text())
         write(path,text)
         p=subprocess.run(cmd,cwd=tree,env=dict(os.environ,RUSTFLAGS=flags),stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
         (work/'negative.log').write_text(p.stdout)
@@ -210,3 +223,4 @@ def bypass(work,flags,stage):
             print('rejected',name,flush=True)
     finally:
         write(path,code)
+        write(input_module,installed)
