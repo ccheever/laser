@@ -222,6 +222,14 @@
     {
       "command": "$LASER test public.lsrk --json",
       "exit": 0
+    },
+    {
+      "command": "cd $TMPDIR/slots && $LASER test slots.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "cd $TMPDIR/slots && $LASER build gm_surface_slots.lsrk --release --lean --emit-abi abi --static-lib libslots.a",
+      "exit": 0
     }
   ],
   "rung1": {
@@ -230,6 +238,10 @@
     "view_graph": {
       "approved": 32,
       "residual": 29
+    },
+    "slots_graph": {
+      "approved": 234,
+      "residual": 66
     }
   },
   "rung2": {
@@ -290,145 +302,116 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 88,
+    "passed": 97,
     "failed": 0,
+    "slot_tests": 9,
+    "slot_controls": {
+      "probes": [
+        "loan 0 0 Ok(0)",
+        "loan 600 599 Ok(1)",
+        "loan 1 600 Err(ContractViolation)",
+        "loan 601 0 Err(ContractViolation)",
+        "loan 4294967295 1 Err(ContractViolation)"
+      ],
+      "refused": [
+        "<",
+        "and"
+      ],
+      "equivalent": [
+        "if gm_surfaces_window(upgraded:,completed: false,failed: true)!=1: return false"
+      ],
+      "commands": [
+        {
+          "command": "cd $TMPDIR/loan-controls && $LASER build gm_surface_slots.lsrk --release --lean --emit-abi abi --static-lib libslots.a",
+          "exit": 0
+        },
+        {
+          "command": "cd $TMPDIR/loan-controls && rustc --edition=2024 -O slot_bounds.rs -L . -lstatic=slots -o bounds",
+          "exit": 0
+        },
+        {
+          "command": "cd $TMPDIR/loan-controls && ./bounds",
+          "exit": 0
+        },
+        {
+          "command": "cd $TMPDIR/loan-controls && $LASER build gm_surface_slots.lsrk --release --lean --emit-abi abi --static-lib libslots.a",
+          "exit": 0
+        },
+        {
+          "command": "cd $TMPDIR/loan-controls && rustc --edition=2024 -O slot_bounds.rs -L . -lstatic=slots -o bounds",
+          "exit": 0
+        },
+        {
+          "command": "cd $TMPDIR/loan-controls && ./bounds",
+          "exit": 101
+        },
+        {
+          "command": "cd $TMPDIR/loan-controls && $LASER build gm_surface_slots.lsrk --release --lean --emit-abi abi --static-lib libslots.a",
+          "exit": 0
+        },
+        {
+          "command": "cd $TMPDIR/loan-controls && rustc --edition=2024 -O slot_bounds.rs -L . -lstatic=slots -o bounds",
+          "exit": 0
+        },
+        {
+          "command": "cd $TMPDIR/loan-controls && ./bounds",
+          "exit": 101
+        },
+        {
+          "command": "cd $TMPDIR/loan-controls && $LASER test slots.lsrk --json",
+          "exit": 1
+        },
+        {
+          "command": "cd $TMPDIR/loan-controls && $LASER test slots.lsrk --json",
+          "exit": 0
+        },
+        {
+          "command": "cd $TMPDIR/loan-controls && $LASER test slots.lsrk --json",
+          "exit": 1
+        }
+      ]
+    },
     "kmutate": {
       "surfaces": {
         "sha256": "6c8932a872607015224a05559d482c679bcbc88d26a2c948bfabe09d3b4dee46",
         "refused": 40,
-        "seed": 1
+        "seed": 1,
+        "historical_driver": {
+          "revision": "03cc742837",
+          "sha256": "27ed7e4cb9e01bd42718c38818f0a9237b51b4143119592af1411cf00227e41d"
+        }
       },
       "view": {
         "sha256": "037b53fd4c6eb54edfd669d8f072cfb73a585e72231052d4845598be93efcac9",
         "refused": 40,
         "seed": 1
+      },
+      "surface_slots": {
+        "sha256": "083029c342c3be4feb832121c2c98294204fcf4c0a86afa0dc8462f8ac03b9da",
+        "refused": 37,
+        "seed": 1,
+        "initial_survivors": 3,
+        "refused_on_replay": 2,
+        "equivalent": 1
       }
     }
   },
   "rung3": {
-    "graph": {
-      "approved": 601,
-      "residual": 486,
-      "modules": [
-        "shared",
-        "rows",
-        "arena_ops",
-        "counter",
-        "digest",
-        "duration",
-        "feedback",
-        "gm_resources",
-        "gm_directory",
-        "memory",
-        "gm_accounting",
-        "gm_archive",
-        "native_host",
-        "native_present",
-        "gm_callbacks",
-        "gm_counts",
-        "gm_executor",
-        "gm_keys",
-        "gm_layers",
-        "gm_link_archive",
-        "gm_link_executor",
-        "native_draw",
-        "native_errors",
-        "native_encoding",
-        "native_limits",
-        "gm_link_native",
-        "gm_pacing",
-        "gm_link_pacing",
-        "gm_passes",
-        "gm_link_passes",
-        "gm_queue",
-        "gm_link_queue",
-        "probe",
-        "integral",
-        "ticks",
-        "sampling",
-        "gm_link_reports",
-        "gm_link_resources",
-        "gm_surfaces",
-        "gm_view",
-        "gm_link_surfaces",
-        "gm_transfers",
-        "gm_link_transfers",
-        "gm_validation",
-        "gm_link_validation",
-        "gm_objects",
-        "gm_order",
-        "gm_owners",
-        "gm_visitors",
-        "gm_surface",
-        "gm_shared_link",
-        "metal_joined"
-      ],
-      "exports": 200,
-      "wasm32": {
-        "size": 51934,
-        "approved": 601,
-        "residual": 486
-      }
-    },
-    "wasm": {
-      "joined": true,
-      "thread_products": 17
-    },
-    "source_controls": {
-      "entries": 43,
-      "helpers": [
-        "surface.view_config",
-        "surface.drive",
-        "host.reservation"
-      ],
-      "stock_substitutions_rejected": [
-        "host.attach_host_layer",
-        "host.attach_view",
-        "host.claim",
-        "host.drop",
-        "host.new",
-        "host.release",
-        "surface.acquire",
-        "surface.apply",
-        "surface.attach_layer",
-        "surface.check_extent",
-        "surface.check_present_texture",
-        "surface.check_size",
-        "surface.configure_raw_layer",
-        "surface.configure_view_layer",
-        "surface.drawable_known_missing",
-        "surface.drop",
-        "surface.enable_timeout",
-        "surface.fits_pending",
-        "surface.is_offscreen_probe",
-        "surface.layer_change",
-        "surface.next_drawable",
-        "surface.present",
-        "surface.publish",
-        "surface.resize_metal_layer",
-        "surface.set_pixel_size",
-        "surface.set_surface_visible",
-        "surface.settle",
-        "surface.size_view_layer",
-        "surface.stop_link",
-        "surface.submitted",
-        "surface.supply_next_drawable",
-        "surface.visible",
-        "window.acquire_drawable",
-        "window.attach_window",
-        "window.check",
-        "window.from_window",
-        "window.holds_drawable",
-        "window.request",
-        "window.same",
-        "window.unseen"
-      ]
-    },
-    "public_observations": 68,
-    "origin": "Results parsed from this build's command logs after the first windowed process exited nonzero. The full window command was repeated without changing the executable.",
     "commands": [
       {
+        "command": "$LASER check $GM_WORK/graph/shared.lsrk",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build $GM_WORK/graph/schema_test.lsrk --release --lean --static-lib $GM_WORK/graph/libschema.a",
+        "exit": 0
+      },
+      {
         "command": "$LASER build $GM_WORK/graph/metal_joined.lsrk --release --lean --emit-abi $GM_WORK/graph/abi --static-lib $GM_WORK/libgm_joined.a",
+        "exit": 0
+      },
+      {
+        "command": "nm -g $GM_WORK/libgm_joined.a",
         "exit": 0
       },
       {
@@ -465,66 +448,227 @@
       },
       {
         "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
-        "exit": "nonzero"
-      },
-      {
-        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
-        "exit": "nonzero"
-      },
-      {
-        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
-        "exit": "nonzero"
-      },
-      {
-        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
-        "exit": "nonzero"
-      },
-      {
-        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
-        "exit": "nonzero"
-      },
-      {
-        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface unrelated_writes_and_known_missing_drawables_take_no_snapshot",
-        "exit": "nonzero"
-      },
-      {
-        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib another_host_device_is_refused_before_claiming_its_layer",
-        "exit": "nonzero"
+        "exit": 101
       },
       {
         "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib a_session_off_the_console_or_asleep_is_named_and_one_that_can_be_seen_is_not",
-        "exit": "nonzero"
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib another_host_device_is_refused_before_claiming_its_layer",
+        "exit": 101
       },
       {
         "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
-        "exit": "nonzero"
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface unrelated_writes_and_known_missing_drawables_take_no_snapshot",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib another_host_device_is_refused_before_claiming_its_layer",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib a_session_off_the_console_or_asleep_is_named_and_one_that_can_be_seen_is_not",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
+        "exit": 101
       },
       {
         "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface scaled_present_preserves_layer_drawable_size_and_refuses_oversized",
-        "exit": "nonzero"
+        "exit": 101
       },
       {
         "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
-        "exit": "nonzero"
+        "exit": 101
       },
       {
         "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test surface layer_presents_on_the_frame_command_buffer",
-        "exit": "nonzero"
-      },
-      {
-        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test pacing -- --ignored",
-        "exit": "nonzero"
+        "exit": 101
       },
       {
         "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test pacing -- --ignored",
         "exit": 1
       }
     ],
+    "graph": {
+      "order": [
+        "reports",
+        "archive",
+        "validation",
+        "native",
+        "pacing",
+        "surfaces",
+        "resources",
+        "passes",
+        "transfers",
+        "queue",
+        "executor"
+      ],
+      "modules": [
+        "gm_accounting",
+        "gm_callbacks",
+        "gm_counts",
+        "gm_directory",
+        "gm_keys",
+        "gm_layers",
+        "gm_objects",
+        "gm_order",
+        "gm_owners",
+        "gm_surface",
+        "gm_visitors",
+        "ticks",
+        "duration",
+        "feedback",
+        "memory",
+        "sampling",
+        "counter",
+        "probe",
+        "requests",
+        "gm_archive",
+        "gm_validation",
+        "native_limits",
+        "native_encoding",
+        "native_errors",
+        "native_present",
+        "native_host",
+        "native_draw",
+        "gm_pacing",
+        "gm_surfaces",
+        "gm_view",
+        "gm_surface_slots",
+        "gm_resources",
+        "gm_passes",
+        "gm_transfers",
+        "gm_queue",
+        "gm_executor"
+      ],
+      "exports": 216,
+      "approved": 640,
+      "residual": 489,
+      "schema": {
+        "records": 50,
+        "fields": 261,
+        "sha256": "5070707f3ed5734825a2fd2d97bd985b833090ef31d2173e4e6a314fdebd7b47"
+      },
+      "wasm32": {
+        "approved": 640,
+        "residual": 489,
+        "size": 57940
+      }
+    },
+    "wasm": {
+      "joined": true,
+      "thread_products": 17
+    },
+    "source_controls": {
+      "entries": 44,
+      "helpers": [
+        "surface.view_config",
+        "surface.drive",
+        "host.reservation"
+      ],
+      "stock_substitutions_rejected": [
+        "host.attach_host_layer",
+        "host.attach_view",
+        "host.claim",
+        "host.drop",
+        "host.new",
+        "host.release",
+        "surface.acquire",
+        "surface.apply",
+        "surface.attach_layer",
+        "surface.check_extent",
+        "surface.check_present_texture",
+        "surface.check_size",
+        "surface.configure_raw_layer",
+        "surface.configure_view_layer",
+        "surface.drawable_known_missing",
+        "surface.drop",
+        "surface.enable",
+        "surface.enable_timeout",
+        "surface.fits_pending",
+        "surface.is_offscreen_probe",
+        "surface.layer_change",
+        "surface.next_drawable",
+        "surface.present",
+        "surface.publish",
+        "surface.resize_metal_layer",
+        "surface.set_pixel_size",
+        "surface.set_surface_visible",
+        "surface.settle",
+        "surface.size_view_layer",
+        "surface.stop_link",
+        "surface.submitted",
+        "surface.supply_next_drawable",
+        "surface.visible",
+        "window.acquire_drawable",
+        "window.attach_window",
+        "window.check",
+        "window.from_window",
+        "window.holds_drawable",
+        "window.request",
+        "window.same",
+        "window.unseen"
+      ]
+    },
+    "public_observations": 68,
+    "measurement": {
+      "passed": 1,
+      "failed": 0,
+      "ignored": 0
+    },
     "metal": {
       "passed": 247,
       "failed": 0,
       "ignored": 5
     },
+    "surface_cases": [
+      "host::another_host_device_is_refused_before_claiming_its_layer",
+      "window_change_tests::a_failed_command_buffer_replies_its_fault_then_the_lost_device",
+      "window_change_tests::seeded_a_resize_that_presents_the_drawable_held_before_it_is_refused",
+      "window_change_tests::a_drawable_held_across_a_resize_is_not_presented",
+      "window_change_tests::seeded_a_second_answer_or_one_of_another_frame_is_refused",
+      "window_change_tests::a_snapshot_serves_only_a_source_of_its_own_format",
+      "window_change_tests::seeded_a_snapshot_serving_another_format_is_refused",
+      "window_tests::a_session_off_the_console_or_asleep_is_named_and_one_that_can_be_seen_is_not",
+      "window_tests::a_picture_no_conversion_reaches_is_refused",
+      "window_tests::an_rgba_picture_reaches_a_bgra_layer_as_its_colours",
+      "window_tests::scaled_present_upsamples_into_existing_drawable_pixels",
+      "window_tests::seeded_a_sleeping_display_left_unread_is_refused",
+      "window_tests::seeded_a_present_that_skips_the_conversion_is_refused",
+      "window_tests::seeded_every_screen_named_unseen_is_refused",
+      "window_tests::seeded_a_window_read_before_the_picture_is_in_it_is_refused",
+      "window_change_tests::an_acquire_after_a_stopped_link_let_go_takes_next_drawable",
+      "window_tests::this_session_is_read",
+      "window_change_tests::seeded_an_acquire_that_leaves_the_state_stopping_is_refused",
+      "double_present_and_detached_surface_are_refused",
+      "missing_drawable_commits_the_offscreen_pass",
+      "drawable_acquisition_follows_both_offscreen_passes",
+      "scaled_present_preserves_layer_drawable_size_and_refuses_oversized",
+      "unrelated_writes_and_known_missing_drawables_take_no_snapshot",
+      "layer_presents_on_the_frame_command_buffer"
+    ],
     "painter": {
       "passed": 60,
       "failed": 0,
@@ -535,130 +679,94 @@
       "failed": 0,
       "ignored": 0
     },
-    "conversion": {
-      "passed": 1,
-      "failed": 0,
-      "ignored": 0
-    },
-    "surface_cases": {
+    "wrong_answers": [
+      {
+        "file": "surface.rs",
+        "call": "gm_surfaces_texture",
+        "refused": "layer_presents_on_the_frame_command_buffer"
+      },
+      {
+        "file": "window.rs",
+        "call": "gm_surfaces_session",
+        "refused": "a_session_off_the_console_or_asleep_is_named_and_one_that_can_be_seen_is_not"
+      },
+      {
+        "file": "host.rs",
+        "call": "gm_surfaces_reserve",
+        "refused": "another_host_device_is_refused_before_claiming_its_layer"
+      }
+    ],
+    "runtime_controls": [
+      "layers: layer_presents_on_the_frame_command_buffer",
+      "layers: layer_presents_on_the_frame_command_buffer",
+      "layers: layer_presents_on_the_frame_command_buffer",
+      "surface-state: layer_presents_on_the_frame_command_buffer",
+      "surface-state: layer_presents_on_the_frame_command_buffer",
+      "surface-state: unrelated_writes_and_known_missing_drawables_take_no_snapshot",
+      "surfaces: another_host_device_is_refused_before_claiming_its_layer",
+      "surfaces: a_session_off_the_console_or_asleep_is_named_and_one_that_can_be_seen_is_not",
+      "surfaces: layer_presents_on_the_frame_command_buffer",
+      "surfaces: scaled_present_preserves_layer_drawable_size_and_refuses_oversized",
+      "surfaces: layer_presents_on_the_frame_command_buffer",
+      "surfaces: layer_presents_on_the_frame_command_buffer"
+    ],
+    "window_failure": [
+      "host layer lifecycle: passed",
+      "live resize: 1/61 pictures skipped",
+      "FAIL pacing: the windowed link delivered no update for frame 15",
+      "FAIL power: Metal layer is not paced; fix: call pace_metal_layer",
+      "cycles resize away and back: 200; threads 7 after the first, 7 at the end; device bytes 1982464, 2768896",
+      "cycles rate change: 200; threads 8 after the first, 7 at the end; device bytes 2768896, 2768896",
+      "cycles occlusion: 200; threads 8 after the first, 9 at the end; device bytes 2768896, 3031040",
+      "cycles suspension and return: 200; threads 10 after the first, 9 at the end; device bytes 3031040, 3031040",
+      "cycles lost device: 200; threads 9 after the first, 10 at the end; device bytes 2768896, 2768896",
+      "cycles seeded rate setter that sets nothing: 4; threads 11 after the first, 8 at the end; device bytes 3031040, 3031040",
+      "cycles seeded resize that skips every present: 4; threads 9 after the first, 8 at the end; device bytes 2736128, 1982464",
+      "cycles seed rate setter: refused: seeded rate setter that sets nothing cycle 0: updates at 120.0 Hz after setting 30",
+      "cycles seed resize: refused: seeded resize that skips every present cycle 0: drawableSize changed outside the executor; fix: disable automatic drawable resizing and reattach the layer",
+      "FAIL events: resize away and back cycle 0: no update came",
+      "FAIL events: rate change cycle 1: updates at 20.0 Hz after setting 60",
+      "FAIL events: rate change cycle 5: updates at 30.0 Hz after setting 60",
+      "FAIL events: rate change cycle 6: updates at 15.0 Hz after setting 30",
+      "FAIL events: occlusion cycle 42: no update came",
+      "FAIL events: occlusion cycle 48: no update came",
+      "FAIL events: occlusion cycle 191: no update came",
+      "teardown first update after the stop: 200 cycles; threads back to the first cycle's 7 after 49.84225ms",
+      "teardown a device lost at once: 200 cycles; threads back to the first cycle's 5 after 5.87905525s",
+      "FAIL teardown: a layer that stays suspended: threads never came back to the first cycle's 5: 6 at the fewest over 30 s",
+      "pacing: 10 failures"
+    ],
+    "scoped_counts": {
       "src/host.rs": 1,
       "src/window_change_tests.rs": 9,
       "src/window_tests.rs": 9,
       "tests/surface.rs": 6
     },
-    "runtime_controls": [
-      {
-        "log": "layers-skip-0.log",
-        "refused": "layer_presents_on_the_frame_command_buffer"
-      },
-      {
-        "log": "layers-skip-1.log",
-        "refused": "layer_presents_on_the_frame_command_buffer"
-      },
-      {
-        "log": "layers-skip-2.log",
-        "refused": "layer_presents_on_the_frame_command_buffer"
-      },
-      {
-        "log": "surface-state-skip-0.log",
-        "refused": "layer_presents_on_the_frame_command_buffer"
-      },
-      {
-        "log": "surface-state-skip-1.log",
-        "refused": "layer_presents_on_the_frame_command_buffer"
-      },
-      {
-        "log": "surface-state-skip-2.log",
-        "refused": "unrelated_writes_and_known_missing_drawables_take_no_snapshot"
-      },
-      {
-        "log": "surfaces-skip-0.log",
-        "refused": "another_host_device_is_refused_before_claiming_its_layer"
-      },
-      {
-        "log": "surfaces-skip-1.log",
-        "refused": "a_session_off_the_console_or_asleep_is_named_and_one_that_can_be_seen_is_not"
-      },
-      {
-        "log": "surfaces-skip-2.log",
-        "refused": "layer_presents_on_the_frame_command_buffer"
-      },
-      {
-        "log": "surfaces-skip-3.log",
-        "refused": "scaled_present_preserves_layer_drawable_size_and_refuses_oversized"
-      },
-      {
-        "log": "surfaces-skip-4.log",
-        "refused": "layer_presents_on_the_frame_command_buffer"
-      },
-      {
-        "log": "surfaces-skip-5.log",
-        "refused": "layer_presents_on_the_frame_command_buffer"
-      }
-    ],
-    "window_failure": [
-      "host layer lifecycle: passed",
-      "live resize: 1/61 pictures skipped",
-      "cycles resize away and back: 200; threads 9 after the first, 8 at the end; device bytes 2768896, 2768896",
-      "cycles rate change: 200; threads 9 after the first, 8 at the end; device bytes 2768896, 2506752",
-      "cycles occlusion: 200; threads 9 after the first, 10 at the end; device bytes 2768896, 3031040",
-      "cycles suspension and return: 200; threads 11 after the first, 9 at the end; device bytes 3031040, 2768896",
-      "cycles lost device: 200; threads 9 after the first, 13 at the end; device bytes 2768896, 2768896",
-      "cycles seeded rate setter that sets nothing: 4; threads 14 after the first, 13 at the end; device bytes 3031040, 2768896",
-      "cycles seeded resize that skips every present: 4; threads 12 after the first, 8 at the end; device bytes 2211840, 1982464",
-      "cycles seed rate setter: refused: seeded rate setter that sets nothing cycle 0: updates at 120.0 Hz after setting 30",
-      "cycles seed resize: refused: seeded resize that skips every present cycle 0: drawableSize changed outside the executor; fix: disable automatic drawable resizing and reattach the layer",
-      "FAIL events: lost device: 4 threads outlived their cycles",
-      "teardown first update after the stop: 200 cycles; threads back to the first cycle's 8 after 9.356708ms",
-      "teardown a layer that stays suspended: 200 cycles; threads back to the first cycle's 8 after 5.000197375s",
-      "teardown a device lost at once: 200 cycles; threads back to the first cycle's 6 after 5.751678292s",
-      "pacing: 1 failures"
-    ],
-    "windowed": [
-      "host layer lifecycle: passed",
-      "live resize: 1/61 pictures skipped",
-      "cycles resize away and back: 200; threads 9 after the first, 8 at the end; device bytes 2768896, 2768896",
-      "cycles rate change: 200; threads 9 after the first, 8 at the end; device bytes 2768896, 2506752",
-      "cycles occlusion: 200; threads 9 after the first, 10 at the end; device bytes 2768896, 3031040",
-      "cycles suspension and return: 200; threads 11 after the first, 10 at the end; device bytes 3031040, 2768896",
-      "cycles lost device: 200; threads 9 after the first, 11 at the end; device bytes 2768896, 2768896",
-      "cycles seeded rate setter that sets nothing: 4; threads 12 after the first, 11 at the end; device bytes 3031040, 2768896",
-      "cycles seeded resize that skips every present: 4; threads 10 after the first, 8 at the end; device bytes 2211840, 1982464",
-      "cycles seed rate setter: refused: seeded rate setter that sets nothing cycle 0: updates at 120.0 Hz after setting 30",
-      "cycles seed resize: refused: seeded resize that skips every present cycle 0: drawableSize changed outside the executor; fix: disable automatic drawable resizing and reattach the layer",
-      "teardown first update after the stop: 200 cycles; threads back to the first cycle's 6 after 4.1929055s",
-      "teardown a device lost at once: 200 cycles; threads back to the first cycle's 7 after 18.991833ms",
-      "FAIL teardown: a layer that stays suspended: threads never came back to the first cycle's 6: 7 at the fewest over 30 s",
-      "pacing: 1 failures"
-    ],
-    "teardown_controls": {
-      "stock_full": {
-        "command": "cargo test --offline --locked --manifest-path $RUST_TREE/gpu/Cargo.toml -p exact-gpu-metal --test pacing -- --ignored",
+    "isolated_after_window_failure": {
+      "pacing": {
+        "command": "$JOINED_PACING --ignored --only pacing",
+        "exit": 0,
         "output": [
           "host layer lifecycle: passed",
-          "teardown first update after the stop: 200 cycles; threads back to the first cycle's 7 after 101.341292ms",
-          "teardown a layer that stays suspended: 200 cycles; threads back to the first cycle's 6 after 4.227541ms",
-          "teardown a device lost at once: 200 cycles; threads back to the first cycle's 6 after 2.051732834s",
+          "window on a screen of Some(120) frames a second",
+          "pacing fallback at the Full cadence of a 120 Hz display: 600 frames over 4.990 s, period 8.33 ms: missed 5, doubled 2, late 42",
+          "pacing display link at the Full cadence of a 120 Hz display: 600 frames over 7.717 s, period 8.33 ms: missed 7, doubled 11, late 5",
+          "pacing seed swap of two valid updates at the Full cadence of a 120 Hz display: refused: [\"frame 10 presented drawable 611; its update handed 610\", \"frame 11 presented drawable 610; its update handed 611\"]",
+          "pacing seed dropped presented handler at the Full cadence of a 120 Hz display: refused: [\"frame 20: no presented handler ran\"]",
+          "pacing fallback at the Half cadence of a 120 Hz display: 600 frames over 9.983 s, period 16.67 ms: missed 0, doubled 2, late 0",
+          "pacing display link at the Half cadence of a 120 Hz display: 600 frames over 9.983 s, period 16.67 ms: missed 0, doubled 0, late 0",
+          "pacing seed swap of two valid updates at the Half cadence of a 120 Hz display: refused: [\"frame 10 presented drawable 1816; its update handed 1815\", \"frame 11 presented drawable 1815; its update handed 1816\"]",
+          "pacing seed dropped presented handler at the Half cadence of a 120 Hz display: refused: [\"frame 20: no presented handler ran\"]",
           "pacing: 0 failures"
         ]
       },
-      "stock_teardown": {
-        "command": "cargo test --offline --locked --manifest-path $RUST_TREE/gpu/Cargo.toml -p exact-gpu-metal --test pacing -- --ignored --only teardown",
+      "power": {
+        "command": "$JOINED_PACING --ignored --only power",
+        "exit": 0,
         "output": [
           "host layer lifecycle: passed",
-          "teardown first update after the stop: 200 cycles; threads back to the first cycle's 9 after 5.070709ms",
-          "teardown a layer that stays suspended: 200 cycles; threads back to the first cycle's 7 after 5.2477105s",
-          "teardown a device lost at once: 200 cycles; threads back to the first cycle's 5 after 5.034686s",
-          "pacing: 0 failures"
-        ]
-      },
-      "joined_teardown": {
-        "command": "$GM_WORK/pacing --ignored --only teardown",
-        "output": [
-          "host layer lifecycle: passed",
-          "teardown first update after the stop: 200 cycles; threads back to the first cycle's 9 after 5.915708ms",
-          "teardown a layer that stays suspended: 200 cycles; threads back to the first cycle's 8 after 5.446333ms",
-          "teardown a device lost at once: 200 cycles; threads back to the first cycle's 8 after 5.265463834s",
+          "window on a screen of Some(120) frames a second",
+          "power: paused true after 200 ms idle; updates in the next second 0; process CPU 0:00.22 -> 0:00.22",
           "pacing: 0 failures"
         ]
       }

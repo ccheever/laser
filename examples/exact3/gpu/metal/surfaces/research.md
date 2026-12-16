@@ -276,3 +276,33 @@ outcomes because the request is incomplete. See mutation-survivors.tsv.
 Thus 37 original refusals plus two targeted refusals and one equivalent
 account for the entire sample. The full sample was not repeated after
 adding the native probe. The check rebuilds the five targeted mutations.
+
+## Window run after the shared handoff
+
+All 12 compiled early returns failed their named tests. The full window
+command then exited 1. The host lifecycle passed, as did live resize with
+one skipped picture of 61. The weak pacing probes reported no retained
+objects. The failures below include missing updates, rate mismatches
+and the suspended teardown thread count. The earlier stock full run
+passed under different load. These unpaired runs cannot establish the
+cause of the difference. No test deadlines or limits were changed.
+
+```
+FAIL pacing: the windowed link delivered no update for frame 15
+FAIL power: Metal layer is not paced; fix: call pace_metal_layer
+FAIL events: resize away and back cycle 0: no update came
+FAIL events: rate change cycle 1: updates at 20.0 Hz after setting 60
+FAIL events: rate change cycle 5: updates at 30.0 Hz after setting 60
+FAIL events: rate change cycle 6: updates at 15.0 Hz after setting 30
+FAIL events: occlusion cycle 42: no update came
+FAIL events: occlusion cycle 48: no update came
+FAIL events: occlusion cycle 191: no update came
+FAIL teardown: a layer that stays suspended: threads never came back to the first cycle's 5: 6 at the fewest over 30 s
+pacing: 10 failures
+```
+
+The same joined pacing executable then passed `--ignored --only pacing`
+and `--ignored --only power`. Both printed `pacing: 0 failures`. The
+isolated link delivered 600 frames in 7.717 s at full cadence and in
+9.983 s at half cadence. The idle probe observed zero updates in the next
+second. No isolated result replaces the full window failure.
