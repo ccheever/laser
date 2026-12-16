@@ -28,8 +28,8 @@ impl Drop for Snapshot {
     }
 }
 impl Snapshot {
-    pub fn write(&mut self, cell: usize, key: &str, value: u64) {
-        assert_eq!(self.owner.borrow_mut().change(0,self.token,cell.try_into().unwrap(),key.as_bytes(),value).unwrap(),0);
+    pub fn write(&mut self, cell: usize, key: &str, value: Option<u64>) {
+        assert_eq!(self.owner.borrow_mut().change(0,self.token,cell.try_into().unwrap(),key.as_bytes(),value.unwrap_or_default(),value.is_some()).unwrap(),0);
     }
     pub fn count(&self, cell: usize) -> usize {
         self.owner.borrow_mut().count(0,self.token,cell.try_into().unwrap()).unwrap() as usize
@@ -41,9 +41,11 @@ impl PositionMap {
     #[cfg(debug_assertions)]
     pub(super) fn len(&self) -> usize { self.0.count(0) }
     pub(super) fn get(&self, key: &str) -> Option<usize> {
-        self.0.owner.borrow_mut().position(0,self.0.token,key.as_bytes()).unwrap().checked_sub(1).map(|p| p as usize)
+        let mut out=[0];
+        self.0.owner.borrow_mut().position(0,self.0.token,key.as_bytes(),&mut out).unwrap()
+            .then(|| usize::try_from(out[0]).unwrap())
     }
     pub(super) fn indexed(&self,key:&str) -> usize {self.get(key).expect("indexed occurrence")}
-    pub(super) fn insert(&mut self, key: &str, value: usize) { self.0.write(0,key,value as u64+1); }
-    pub(super) fn remove(&mut self, key: &str) {self.0.write(0,key,0);}
+    pub(super) fn insert(&mut self, key: &str, value: usize) { self.0.write(0,key,Some(value as u64)); }
+    pub(super) fn remove(&mut self, key: &str) {self.0.write(0,key,None);}
 }

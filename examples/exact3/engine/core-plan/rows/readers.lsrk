@@ -1,26 +1,43 @@
-fn cp_rows_count(tree: CoreOrdered, nodes: Arena[CoreOrderedNode], cell: u32) -> u32:
+fn cp_rows_count(tree: CoreOrdered, nodes: Arena[CoreOrderedNode], cell: u64) -> u32:
 	facets no_gc, fuel
-	let entry=core_ordered_get(tree:, nodes:, key: as_u64(cell))
-	return as_u32(entry.value>>32)
+	return as_u32(cp_rows_directory(tree:, nodes:, cell:)>>32)
 
-// One-based next cell. The upper endpoint can be 2^32.
-fn cp_rows_cell(tree: CoreOrdered, nodes: Arena[CoreOrderedNode], start: u64) -> u64:
+fn cp_rows_lower(tree: CoreOrdered, nodes: Arena[CoreOrderedNode], start: u64) -> u32:
 	facets no_gc, fuel
 	var stack: FixedArray[u32,64]=fixed_new()
 	let iter=core_ordered_range_from(tree:, nodes:, edit stack: stack.as_mut_slice(), start:)
 	if iter.top==0: return 0
-	let item=nodes.at(stack[iter.top-1]-1)
-	if item.key>4294967295: return 0
-	return item.key+1
+	return stack[iter.top-1]
+
+// The first directory prefix can have all its cells below start.
+// Retry at the next high word. No endpoint doubles as a sentinel.
+fn cp_rows_cell(tree: CoreOrdered, nodes: Arena[CoreOrderedNode], start: u64) -> CoreColumnRead:
+	facets no_gc, fuel
+	var upper=start>>32
+	while upper<=4294967295:
+		let at=cp_rows_lower(tree:, nodes:, start: upper)
+		if at==0: break
+		let high=nodes.at(at-1)
+		if high.key>4294967295: break
+		let prefix=as_u32(high.value)
+		var lower: u32=0
+		if high.key==(start>>32): lower=as_u32(start)
+		let next=cp_rows_lower(tree:, nodes:, start: cp_rows_pair(hi: prefix, lo: lower))
+		if next!=0:
+			let low=nodes.at(next-1)
+			if as_u32(low.key>>32)==prefix:
+				return CoreColumnRead(value: cp_rows_pair(hi: as_u32(high.key), lo: as_u32(low.key)), present: true)
+		upper=high.key+1
+	return CoreColumnRead(value: 0, present: false)
 
 // Select by rank, skipping subtrees by count. Write only available
 // bytes and return the full length plus one for retry with a larger loan.
-fn cp_rows_reader(tree: CoreOrdered, nodes: Arena[CoreOrderedNode], cell, rank: u32, edit dst: Slice[u8]) -> u64:
+fn cp_rows_reader(tree: CoreOrdered, nodes: Arena[CoreOrderedNode], cell: u64, rank: u32, edit dst: Slice[u8]) -> u64:
 	facets no_gc, fuel
-	let entry=core_ordered_get(tree:, nodes:, key: as_u64(cell))
-	if rank>=as_u32(entry.value>>32): return 0
+	let entry=cp_rows_directory(tree:, nodes:, cell:)
+	if rank>=as_u32(entry>>32): return 0
 	var skip=rank
-	var prefix=as_u32(entry.value)
+	var prefix=as_u32(entry)
 	var stack: FixedArray[u32,64]=fixed_new()
 	var n: u32=0
 	while true:

@@ -78,7 +78,7 @@ seeds={
     'retained':('before>meta.body','before>=meta.body'),
     'roots':('root.epoch=slot.epoch+1','root.epoch=slot.epoch+2'),
     'readers':('if skip<size:', 'if skip<=size:'),
-    'index':('return last.value','return last.value+1'),
+    'index':('return last\n','return absent\n'),
     'owner':('return cp_rows_count(tree: root.tree, nodes:, cell:)','return 0'),
     'runs':('cursor[3]=length-added-1','cursor[3]=length-added'),
     'install':('capacity>=length','capacity>length'),

@@ -21,11 +21,11 @@ def exercise(work):
         index=intercept(index,fn,'index',early+';')
     (state/'index.rs').write_text(index)
     readers=Path('oracle/adapter/readers.rs').read_text()
-    for fn,early in [('count','return 0'),('contains','return false'),('add','return'),('change','return')]:
+    for fn,early in [('member','return false'),('count','return 0'),('contains','return false'),('add','return'),('change','return')]:
         readers=intercept(readers,fn,'readers',early+';')
     # The opaque iterator result needs the same concrete type on both paths.
     for fn,old,new in [('ids','0..self.count(cell)','0..if bypass {0}else{self.count(cell)}'),
-                       ('cells','start=self.0.owner','if bypass {return None;} start=self.0.owner')]:
+                       ('cells','let mut cell=[0];','if bypass {return None;} let mut cell=[0];')]:
         key='readers.'+fn
         cases.append(key)
         start=readers.index('{',readers.index('fn '+fn+'('))+1
@@ -43,6 +43,13 @@ def exercise(work):
         drop(s);
         assert_eq!(observer.borrow_mut().fork(0,token).unwrap(),0);
         let mut extra=Readers::default();
+        extra.add(0,"x");
+        assert!(extra.member("x"));
+        extra.add(usize::MAX,"max");
+        assert_eq!(extra.cells().collect::<Vec<_>>(),[0,usize::MAX]);
+        positions.insert("max",usize::MAX);
+        assert_eq!(positions.get("max"),Some(usize::MAX));
+        positions.remove("max");
         let long="λ".repeat(100);
         extra.add(5,&long);
         let snapshot=extra.clone();
@@ -64,4 +71,4 @@ def exercise(work):
 if __name__=='__main__':
     from check import identity,work
     result=exercise(work)
-    Path('oracle/adapter-evidence.json').write_text(json.dumps({**identity,**result},indent=2)+'\n')
+    (work/'adapter-evidence.json').write_text(json.dumps({**identity,**result},indent=2)+'\n')
