@@ -93,17 +93,23 @@ def install(pkg, oracle):
     src = pkg/"src"
     def adapter(name):
         return (oracle/"adapter"/(name+".rs")).read_text()
+    (src/"ah_effect_loans.rs").write_text(adapter("loans"))
+    with (src/"lib.rs").open("a") as out:
+        out.write("\nmod ah_effect_loans;\n")
     p=src/"clipboard.rs"
     content=p.read_text()
     p.write_text(content[content.index("#[derive"):content.index("#[derive(Default)]")]+
                  adapter("clipboard")+content[content.index("#[cfg(test)]"):])
     p=src/"http.rs"
     content=p.read_text()
+    for unused in ("exact_plan::launch_set::LaunchSet","exact_plan::Plan","std::collections::BTreeMap"):
+        content=content.replace("use "+unused+";\n","")
     p.write_text(content[:content.index("pub(crate) struct QueueTransport")]+adapter("http"))
     (src/"ah_marshal.rs").write_text((oracle/"marshal.rs").read_text())
     p=src/"lib.rs"
     p.write_text(p.read_text().replace("std::mem::take(&mut self.transport.started)","self.transport.take()")
                  .replace("std::mem::take(&mut self.transport.aborted)", "self.transport.take_aborts()")
+                 .replace("let mut d = deadlines::DeadlineState::default();","let d = deadlines::DeadlineState::default();")
                  .replace("d.live_installed = true;", "d.clock.edit(|st|crate::ah_k::ah_deadlines_install_live_clock(st,true).unwrap());")
                  .replace("self.transport.exchanges.remove(&id)","self.transport.retire(id,false)")+"\nmod ah_marshal;\n")
     p=src/"deadlines.rs"
@@ -112,6 +118,7 @@ def install(pkg, oracle):
                  content[content.index("/// Snapshot returned"):content.index("impl Session {")]+adapter("deadlines"))
     p=src/"local_calls.rs"
     content=p.read_text()
+    content=content.replace("use std::collections::BTreeMap;\n","")
     p.write_text(content[:content.index("#[derive(Default)]")]+
                  adapter("local_calls")+adapter("value"))
     import os
@@ -171,11 +178,11 @@ CHANGES=[
     ("if phase!=2: return false","if phase==2: return false"),
     ("if admitted[i]!=0: continue","if admitted[i]==0: continue"),
     ("released[0]=st[at+1]","released[0]=0"),
-    ("if script!=0: return 3","if script==0: return 3"),
+    ("if phase==2 and reply<=1: return 1","if phase==2 and reply<1: return 1"),
     ("if op==4 and value==0:", "if op==4 and value==1:"),
     ("if cursor[1]==cursor[2]: cursor[0]=3","if cursor[1]!=cursor[2]: cursor[0]=3"),
-    ("scripts[n+1]=id","scripts[n+1]=0"),
-    ("if n+1==scripts.len:", "if n+1!=scripts.len:"),
+    ("if resume:\n\t\tif data: return 3","if not resume:\n\t\tif data: return 3"),
+    ("if reply==0: s.op=4", "if reply!=0: s.op=4"),
 ]
 
 def extra(pkg,oracle,capture=False):
@@ -190,8 +197,20 @@ fn ah_local_script_serial() {
 """)
     deadlines = pkg/"tests/deadlines.rs"
     if not capture:
+        # Bring the value decoder under the same generated-binding bypass
+        # controls as the main library. Only the test package uses switch.rs.
+        from pathlib import Path
+        import os
+        work=Path(os.environ["TMPDIR"])
+        lib=pkg/"src/lib.rs"
+        decl=next(line for line in lib.read_text().splitlines() if "mod values_k " in line)
+        lib.write_text(lib.read_text().replace(decl, "pub(crate) use ah_k::values_k;"))
+        with (work/"abi/hybrid.rs").open("a") as out:
+            out.write("\n#[allow(unsafe_code, unused_imports)] pub(crate) mod values_k {\n")
+            out.write((work/"effects-providers/values.rs").read_text())
+            out.write("\n}\n")
         with (pkg/"src/local_calls.rs").open("a") as out:
-            out.write((oracle/"slots.rs").read_text())
+            out.write((oracle/"slots.rs").read_text() + (oracle/"samples.rs").read_text())
     if capture:
         with deadlines.open("a") as out:
             out.write("\n"+(oracle/"extra.rs").read_text())
@@ -200,7 +219,7 @@ fn ah_local_script_serial() {
         (pkg/"tests/ah_probes.rs").write_text(preamble+(oracle/"extra.rs").read_text())
 
 for name,default in [
-    ("named","-1"),("prune","-1"),("activate","false"),("route","0"),("issue","0"),("drain","false"),
+    ("named","-1"),("activate","false"),("route","0"),("issue","0"),("drain","false"),
     ("calls_take_local_calls","0"),("calls_publish_local_sample","false"),
 ]:
     FAULTS["ah_local_"+name]=(default,"native_views","local_stream_preserves")
@@ -211,7 +230,12 @@ FAULTS["ah_local_next"]=("0","exact_android","ah_local_script_serial")
 
 FAULTS["ah_local_result"]=("0","native_views","local_presentation_activation")
 FAULTS["ah_local_failure"]=("0","exact_android","ah_carrier_loans")
-FAULTS["ah_local_script"]=("-1","ah_promises","ah_simultaneous_requests")
+for entry in ("ah_call_reserve","ah_call_output","ah_sample_next"):
+    FAULTS[entry]=("0","native_views","local_stream_preserves")
+for entry in ("ah_slot_find","ah_slot_change","ah_local_resume"):
+    FAULTS[entry]=("0","ah_promises","ah_simultaneous_requests")
+FAULTS["plan_values_decode_abi"]=("0","native_views","local_stream_preserves")
+FAULTS["ah_script_prune"]=("0","exact_android","ah_carrier_loans")
 FAULTS["ah_local_batch"]=("6","native_views","local_stream_preserves")
 FAULTS["ah_local_advance"]=("0","ah_promises","ah_simultaneous_requests")
 

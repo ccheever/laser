@@ -24,6 +24,8 @@ fn ah_effects_issue(x,want: Slice[u8]) -> bool:
 	t[0]=scene_wide(b: x,i: 0)
 	let m=x.read_u32_le(16)
 	let n=x.read_u32_le(24)
+	let reserve=ah_call_reserve(st: t.as_slice(),package: m,name: n,args: x.len-32-m-n)
+	if reserve!=(0xd00000000|as_u64(want.len)): return false
 	let r=ah_local_issue(edit st: t.as_mut_slice(),edit frames: f.as_mut_slice().take_mut(want.len),cap: 88,activation: scene_wide(b: x,i: 8),mutation: true,live: false,package: x.tail(32).take(m),name: x.tail(32+m).take(n),args: x.tail(32+m+n),script: 0,request: 0)
 	return r==1 and t[1]==1 and t[2]==as_u64(want.len) and f.as_slice().eq_at(0,want)
 
@@ -42,6 +44,7 @@ fn ah_effects_local(tag: u32,x,want: Slice[u8]) -> bool:
 		var frame: FixedArray[u8,8192]=fixed_new()
 		let data=x.tail(8*n)
 		let size=as_u32(t[2])
+		if ah_call_output(st: t.as_slice(),admitted: data.tail(size))!=as_u64(want.len): return false
 		let r=ah_local_calls_take_local_calls(edit st: t.as_mut_slice(),frames: data.take(size),admitted: data.tail(size),edit dst: frame.as_mut_slice().take_mut(want.len),edit keep: keep.as_mut_slice())
 		return r==as_i64(want.len) and frame.as_slice().eq_at(0,want)
 	let id=scene_wide(b: x,i: 0)
@@ -58,7 +61,11 @@ fn ah_effects_local(tag: u32,x,want: Slice[u8]) -> bool:
 	if done!=1 or ah_local_find(st: t.as_slice(),id:)!=0: return false
 	for i in 0..<3:
 		if released[i]!=scene_wide(b: want,i: i*8): return false
-	return true
+	var pair: FixedArray[u64,2]=fixed_new()
+	let resume=ah_local_resume(released: released.as_slice(),data: true,edit dst: pair.as_mut_slice())
+	if pair[0]!=scene_wide(b: want,i: 8) or pair[1]!=scene_wide(b: want,i: 16): return false
+	if pair[0]==0: return resume==1
+	return resume==3
 
 fn ah_effects_queue(tag: u32,x,want: Slice[u8]) -> bool:
 	facets fuel
@@ -540,39 +547,43 @@ pub fn test_ah_effects_names() -> bool:
 
 @export_abi
 pub fn test_ah_effects_scripts() -> bool:
-	var s: FixedArray[u64,4]=fixed_new()
-	var k: FixedArray[u32,3]=fixed_new()
-	if ah_local_script(edit scripts: s.as_mut_slice().take_mut(0),id: 1,retain: true)!=-2: return false
-	if ah_local_script(edit scripts: s.as_mut_slice(),id: 0,retain: true)!=-2: return false
+	var st: FixedArray[u32,1]=fixed_new()
+	var ids: FixedArray[u64,3]=fixed_new()
+	var retired: FixedArray[u64,3]=fixed_new()
+	if ah_slot_change(edit st: st.as_mut_slice().take_mut(0),edit ids: ids.as_mut_slice(),id: 1,insert: true)!=0xffffffffffffffff: return false
 	for i in 0..<3:
-		if ah_local_script(edit scripts: s.as_mut_slice(),id: 10+as_u64(i),retain: true)!=as_i64(i): return false
-	if ah_local_script(edit scripts: s.as_mut_slice(),id: 11,retain: true)!=-2: return false
-	if ah_local_script(edit scripts: s.as_mut_slice(),id: 15,retain: true)!=-1: return false
-	if ah_local_script(edit scripts: s.as_mut_slice(),id: 15,retain: false)!=-3: return false
-	if ah_local_prune(edit scripts: s.as_mut_slice(),admitted: b"\x00\x01",edit keep: k.as_mut_slice())!=-2: return false
-	if ah_local_prune(edit scripts: s.as_mut_slice(),admitted: b"\x00\x01\x01",edit keep: k.as_mut_slice().take_mut(2))!=-1: return false
-	if ah_local_prune(edit scripts: s.as_mut_slice(),admitted: b"\x00\x01\x01",edit keep: k.as_mut_slice())!=2: return false
-	if k[0]!=1 or k[1]!=2 or s[0]!=2 or s[1]!=11 or s[2]!=12: return false
-	if ah_local_script(edit scripts: s.as_mut_slice(),id: 11,retain: false)!=0 or s[0]!=1 or s[1]!=12: return false
-	if ah_local_script(edit scripts: s.as_mut_slice(),id: 12,retain: false)!=0 or s[0]!=0: return false
-	s[0]=4
-	if ah_local_script(edit scripts: s.as_mut_slice(),id: 1,retain: false)!=-2: return false
-	return ah_local_prune(edit scripts: s.as_mut_slice(),admitted: b"abcd",edit keep: k.as_mut_slice())==-2
+		if ah_slot_change(edit st: st.as_mut_slice(),edit ids: ids.as_mut_slice(),id: 10+as_u64(i),insert: true)!=1+as_u64(i): return false
+	if ah_slot_change(edit st: st.as_mut_slice(),edit ids: ids.as_mut_slice(),id: 11,insert: true)!=0x100000002: return false
+	if ah_slot_change(edit st: st.as_mut_slice(),edit ids: ids.as_mut_slice(),id: 15,insert: true)!=0x400000000: return false
+	if ah_slot_change(edit st: st.as_mut_slice(),edit ids: ids.as_mut_slice(),id: 15,insert: false)!=0: return false
+	if ah_script_prune(ids: ids.as_slice().take(1),admitted: b"\x00\x01",edit dst: retired.as_mut_slice())!=0xffffffffffffffff: return false
+	if ah_script_prune(ids: ids.as_slice(),admitted: b"\x00\x01\x01",edit dst: retired.as_mut_slice().take_mut(2))!=0xffffffffffffffff: return false
+	if ah_script_prune(ids: ids.as_slice(),admitted: b"\x00\x01\x01",edit dst: retired.as_mut_slice())!=1 or retired[0]!=10: return false
+	for i in 0..<3:
+		if ah_slot_find(st: st.as_slice(),ids: ids.as_slice(),id: 10+as_u64(i))!=1: return false
+		if ah_slot_change(edit st: st.as_mut_slice(),edit ids: ids.as_mut_slice(),id: 10+as_u64(i),insert: false)!=1: return false
+	if st[0]!=0: return false
+	st[0]=4
+	return ah_slot_change(edit st: st.as_mut_slice(),edit ids: ids.as_mut_slice(),id: 1,insert: false)==0xffffffffffffffff
 
 @export_abi
 pub fn test_ah_effects_replies() -> bool:
 	var message: FixedArray[u8,31]=fixed_new()
 	if ah_local_failure(edit dst: message.as_mut_slice().take_mut(30))!=-1: return false
 	if ah_local_failure(edit dst: message.as_mut_slice())!=31 or not message.as_slice().eq_at(0,b"Android module operation failed"): return false
-	if ah_local_result(phase: 0,accepted: false,bytes: true,script: 1)!=0: return false
-	if ah_local_result(phase: 0,accepted: true,bytes: true,script: 1)!=3: return false
-	if ah_local_result(phase: 0,accepted: true,bytes: true,script: 0)!=1: return false
-	if ah_local_result(phase: 0,accepted: true,bytes: false,script: 0)!=2: return false
-	if ah_local_result(phase: 1,accepted: true,bytes: false,script: 0)!=3: return false
-	if ah_local_result(phase: 1,accepted: false,bytes: true,script: 1)!=2: return false
-	if ah_local_result(phase: 2,accepted: true,bytes: false,script: 0)!=1: return false
-	if ah_local_result(phase: 2,accepted: false,bytes: false,script: 0)!=0: return false
-	return ah_local_result(phase: 3,accepted: true,bytes: false,script: 0)==0
+	var release: FixedArray[u64,3]=fixed_new()
+	var pair: FixedArray[u64,2]=fixed_new()
+	if ah_local_resume(released: release.as_slice().take(2),data: true,edit dst: pair.as_mut_slice())!=0: return false
+	if ah_local_resume(released: release.as_slice(),data: true,edit dst: pair.as_mut_slice())!=1: return false
+	if ah_local_resume(released: release.as_slice(),data: false,edit dst: pair.as_mut_slice())!=2: return false
+	release[1]=7
+	release[2]=15
+	if ah_local_resume(released: release.as_slice(),data: true,edit dst: pair.as_mut_slice())!=3: return false
+	if ah_local_resume(released: release.as_slice(),data: false,edit dst: pair.as_mut_slice())!=4 or pair[0]!=7 or pair[1]!=15: return false
+	if ah_local_result(phase: 1,reply: 1)!=3 or ah_local_result(phase: 1,reply: 0)!=2: return false
+	if ah_local_result(phase: 2,reply: 0)!=1 or ah_local_result(phase: 2,reply: 1)!=1: return false
+	if ah_local_result(phase: 2,reply: 2)!=0 or ah_local_result(phase: 3,reply: 0)!=0: return false
+	return ah_sample_next(op: 1,reply: 0)==3 and ah_sample_next(op: 2,reply: 0)==4
 
 @export_abi
 pub fn test_ah_effects_retire_distinct_slots() -> bool:

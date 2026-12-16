@@ -1,21 +1,20 @@
+use crate::ah_effect_loans::Loans;
 use crate::ah_k as k;
 pub(crate) struct LocalCalls {
     state: Vec<u64>,
     frames: Vec<u8>,
-    loans: Vec<Capability>,
+    loans: Loans<Capability>,
     #[cfg(feature = "ibex-carrier")]
-    scripts: Vec<(Capability, LocalCall)>,
-    directory: Vec<u64>,
+    scripts: Loans<(Capability, LocalCall)>,
 }
 impl Default for LocalCalls {
     fn default() -> Self {
         Self {
             state: vec![0; 5],
             frames: vec![],
-            loans: Vec::new(),
+            loans: Loans::default(),
             #[cfg(feature = "ibex-carrier")]
-            scripts: Vec::new(),
-            directory: vec![0],
+            scripts: Loans::default(),
         }
     }
 }
@@ -37,9 +36,16 @@ impl LocalCalls {
         script: u64,
         request: u64,
     ) {
-        self.state.resize(13 + 8 * self.loans.len(), 0);
-        let end = self.state[2] as usize + 24 + package.len() + name.len() + args.len();
-        self.frames.resize(end, 0);
+        let sizes = k::ah_call_reserve(
+            &self.state,
+            package.len().try_into().unwrap(),
+            name.len().try_into().unwrap(),
+            args.len().try_into().unwrap(),
+        )
+        .unwrap();
+        assert_ne!(sizes, u64::MAX);
+        self.state.resize((sizes >> 32) as usize, 0);
+        self.frames.resize(sizes as u32 as usize, 0);
         let status = k::ah_local_issue(
             &mut self.state,
             &mut self.frames,
@@ -55,7 +61,7 @@ impl LocalCalls {
         )
         .unwrap();
         assert_eq!(status, 1, "call serial exhausted");
-        self.loans.push(cap);
+        self.loans.insert(self.state[0], cap);
     }
     #[cfg(feature = "ibex-carrier")]
     fn advance(
@@ -91,10 +97,7 @@ impl LocalCalls {
             op = k::ah_local_advance(&mut cursor, 0).unwrap();
         }
         assert_eq!(op, 3);
-        self.directory.resize(self.scripts.len() + 2, 0);
-        let index = k::ah_local_script(&mut self.directory, id, true).unwrap();
-        assert_eq!(index as usize, self.scripts.len());
-        self.scripts.push((cap.clone(), call));
+        self.scripts.insert(id, (cap.clone(), call));
         None
     }
 }
@@ -119,13 +122,6 @@ fn named<'a>(names: impl Iterator<Item = &'a str>, name: &str) -> Option<usize> 
     }
     usize::try_from(k::ah_local_named(&data, &ends, name.as_bytes()).unwrap()).ok()
 }
-fn keep_loans<T>(loans: &mut Vec<T>, indices: &[u32]) {
-    for (dst, src) in indices.iter().enumerate() {
-        loans.swap(dst, *src as usize)
-    }
-    loans.truncate(indices.len());
-}
-
 impl Session {
     pub(crate) fn pump_after_activation(&mut self, verdict: Verdict, now: u64) {
         assert!(
@@ -230,10 +226,13 @@ impl Session {
         let c = &mut self.local_calls;
         let admitted = c
             .loans
+            .objects
             .iter()
             .map(|cap| self.engine.check_reply_admitted(cap).is_ok() as u8)
             .collect::<Vec<_>>();
-        let mut dst = vec![0; c.frames.len() + 12 * admitted.len()];
+        let need = k::ah_call_output(&c.state, &admitted).unwrap();
+        assert_ne!(need, u64::MAX);
+        let mut dst = vec![0; need as usize];
         let mut keep = vec![0; admitted.len()];
         let n = k::ah_local_calls_take_local_calls(
             &mut c.state,
@@ -244,17 +243,17 @@ impl Session {
         )
         .unwrap();
         dst.truncate(usize::try_from(n).unwrap());
-        keep_loans(&mut c.loans, &keep[..c.state[1] as usize]);
+        c.loans.prune(&admitted);
+        assert_eq!(c.loans.count[0] as u64, c.state[1]);
         #[cfg(feature = "ibex-carrier")]
         {
             let admitted = c
                 .scripts
+                .objects
                 .iter()
                 .map(|(cap, _)| self.engine.check_reply_admitted(cap).is_ok() as u8)
                 .collect::<Vec<_>>();
-            keep.resize(admitted.len(), 0);
-            let n = k::ah_local_prune(&mut c.directory, &admitted, &mut keep).unwrap();
-            keep_loans(&mut c.scripts, &keep[..usize::try_from(n).unwrap()]);
+            c.scripts.prune(&admitted);
         }
         dst
     }
@@ -263,24 +262,27 @@ impl Session {
         self.engine.sync_auth_fence();
         let c = &mut self.local_calls;
         let mut slot = [0];
-        if !k::ah_local_calls_publish_local_sample(&mut c.state, id, sequence, 0, &mut slot)
-            .unwrap()
-        {
+        let candidate =
+            k::ah_local_calls_publish_local_sample(&mut c.state, id, sequence, 0, &mut slot)
+                .unwrap();
+        let mut op = k::ah_sample_next(0, candidate as u32).unwrap();
+        if op == 0 {
             return false;
         }
-        let accepted = sample(bytes).is_some_and(|value| {
-            self.engine
-                .publish_module_value(&c.loans[slot[0] as usize], sequence, value)
-                == Verdict::Accepted
-        });
-        k::ah_local_calls_publish_local_sample(
-            &mut c.state,
-            id,
-            sequence,
-            1 + accepted as u32,
-            &mut slot,
-        )
-        .unwrap()
+        assert_eq!(op, 1);
+        let value = sample(bytes);
+        op = k::ah_sample_next(op, value.is_some() as u32).unwrap();
+        if op == 2 {
+            let v = self.engine.publish_module_value(
+                &c.loans.objects[slot[0] as usize],
+                sequence,
+                value.unwrap(),
+            );
+            op = k::ah_sample_next(op, v as u32).unwrap();
+        }
+        assert!(matches!(op, 3 | 4));
+        k::ah_local_calls_publish_local_sample(&mut c.state, id, sequence, op - 2, &mut slot)
+            .unwrap()
     }
     pub fn complete_local_call(&mut self, id: u64, bytes: Option<Vec<u8>>, now: u64) -> bool {
         let c = &mut self.local_calls;
@@ -288,27 +290,31 @@ impl Session {
         if k::ah_local_calls_complete_local_call(&mut c.state, id, &mut released).unwrap() != 1 {
             return false;
         }
-        let cap = c.loans.remove(released[3] as usize);
+        let cap = c.loans.remove(id).unwrap();
         assert_eq!(cap.ticket(), released[0]);
         self.engine.sync_auth_fence();
-        let admitted = self.engine.check_reply_admitted(&cap).is_ok();
-        let reply = match k::ah_local_result(0, admitted, bytes.is_some(), released[1]).unwrap() {
-            0 => return false,
+        if self.engine.check_reply_admitted(&cap).is_err() {
+            return false;
+        }
+        let mut pair = [0; 2];
+        let route = k::ah_local_resume(&released, bytes.is_some(), &mut pair).unwrap();
+        let reply = match route {
             1 => Reply::Called(Ok(bytes.unwrap())),
             2 => unavailable(),
             #[cfg(feature = "ibex-carrier")]
-            3 => {
-                let slot = k::ah_local_script(&mut c.directory, released[1], false).unwrap();
-                let Ok(index) = usize::try_from(slot) else {
+            3 | 4 => {
+                let Some((_, mut job)) = c.scripts.remove(pair[0]) else {
                     return false;
                 };
-                let (_, mut job) = c.scripts.remove(index);
-                let ok = job
-                    .complete(released[2], bytes.ok_or_else(failure_message))
-                    .is_ok();
-                match k::ah_local_result(1, ok, false, released[1]).unwrap() {
+                let response = if route == 3 {
+                    Ok(bytes.unwrap())
+                } else {
+                    Err(failure_message())
+                };
+                let ok = job.complete(pair[1], response).is_ok();
+                match k::ah_local_result(1, ok as u32).unwrap() {
                     2 => unavailable(),
-                    3 => match c.advance(released[1], &cap, job, 0, false) {
+                    3 => match c.advance(pair[0], &cap, job, 0, false) {
                         Some(reply) => reply,
                         None => return true,
                     },
@@ -319,13 +325,6 @@ impl Session {
         };
         let verdict = self.engine.deliver(&cap, reply);
         self.pump_loader(now);
-        k::ah_local_result(
-            2,
-            matches!(verdict, Verdict::Queued | Verdict::Accepted),
-            false,
-            0,
-        )
-        .unwrap()
-            == 1
+        k::ah_local_result(2, verdict as u32).unwrap() == 1
     }
 }

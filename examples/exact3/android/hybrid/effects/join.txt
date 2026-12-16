@@ -1,3 +1,13 @@
+../shared/pending.lsrk
+../shared/pending_api.lsrk
+../shared/active.lsrk
+../shared/active_api.lsrk
+../shared/continuations.lsrk
+../shared/continuations_api.lsrk
+../shared/scripts.lsrk
+../shared/scripts_api.lsrk
+../shared/sequences.lsrk
+../shared/sequences_api.lsrk
 ../shared/error_api.lsrk
 vendor/schema/wire.lsrk
 vendor/clipboard/identity.lsrk
