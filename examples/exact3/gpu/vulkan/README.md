@@ -30,8 +30,8 @@ and indexes the additional adapter reports separately.
 The lead's core group covers four Rust source files and one test file,
 816 lines in total. See [evidence](evidence.json) and the
 [calling convention](PLAN.md#core-calls-available-now).
-The [workers group](workers/README.md) adds five source files, two of
-them partial, and two replayed test files. Each subsequent group records
+The [workers group](workers/README.md) adds five complete source files
+and two replayed test files. Each subsequent group records
 the Rust items reached through K, the native calls still outstanding and
 its own reproducer. See [the report](REPORT.md) for totals and
 [combined evidence](combined-evidence.json) for the joined build.
@@ -126,14 +126,14 @@ SDK 26 when SDKROOT is unset. Run the commands sequentially in this directory.
 | ./check.sh bench | Print seven alternating pairs of elapsed nanoseconds, checksums and peak process RSS for mixed image usage. |
 | ./check.sh record | Deliberately refresh oracle/vectors from the Rust reference. Review any change before committing. |
 
-The full checker retains each writer's exit status. If access or
-admission fails after a complete native replay, the root verifies
-the fresh replay logs and continues with the independent target and
-archive checks. The final status still fails. On Darwin the disposable
-Rust copies expose the pin's existing rustix, web fixture and manifest
-dependencies to the three host-independent harnesses. The worker
-checker verifies committed sweep keys when its private cache is absent.
-See [the current failures](LEAD-NOTES.md) before interpreting totals.
+The full checker retains each writer's exit status. If a native
+qualification step fails after portable replay, the root checks newly
+created reports against the corresponding K tests. It runs independent
+Wasm and archive comparisons and returns a failure. The worker, access
+and admission checkers now stage their own host fixtures. Workers and
+admission receive the published base snapshot directory when running
+in scratch. See [the group decisions](LEAD-NOTES.md) and the
+[verification results](REPORT.md) for platform limits.
 
 Linux additionally runs the gpu-census workspace tests and requires a
 completed K selection call. This needs the qualification driver, validator

@@ -535,9 +535,9 @@ end overflow, duplicate completion and unaccepted loss. See
 [the lifetime rules](EXPORTS.md#validation_view).
 
 The original worker checker looked up six new sweeps in a private cache.
-In the disposable copy, the [adapter](oracle/worker_proofs.py) asks
+At 8b1d68e0fc the disposable copy used a lead adapter that asked
 the writer's own key function to hash the current staged inputs and
-compares that key, compiler, successful command and refusal counts with
+compared that key, compiler, successful command and refusal counts with
 its committed evidence. The four historical cases retain the original
 lookup and provider checks. No raw fault log is reconstructed. A changed
 key requires the writer to supply a new campaign. The lead ran only

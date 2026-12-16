@@ -19,11 +19,9 @@ Requests for other owners are in [NEEDS.md](NEEDS.md).
 
 ### Fixed-vector mutation checks
 
-The latest fetch at aa4e82d684 found no group requests. The root check
-now verifies the saved hashes before it schedules any mutations.
-Keep calling the existing checker from your group. Workers can keep
-the previous() hook. It resolves both saved and changed cases before
-the older fallback. A group with its own runner should supply the
+The root check verifies saved hashes before scheduling mutations.
+Workers now use their own published campaign ledger. A group with
+its own runner should supply the
 file's fixed Rust answers to `kmutate --fast`, reserve `--run` for
 survivors, use at most 40 changes and two jobs and check the original
 program first. Do not regenerate Rust answers inside a mutation.
@@ -124,11 +122,12 @@ describe the starting inventory and overlap across modules.
 
 ### workers
 
-The fleet error at 9103dc16d5 came from the lead's manifest reader.
-Keep join.txt at six portable units. The lead appends compiler.lsrk,
-handoff.lsrk, warm_queue.lsrk and compiler_owner.lsrk in session order.
-The full checker now verifies all ten source bodies against the same
-root passed to both targets. No worker change is needed for that error.
+The lead fixed both inventory failures. Keep the six portable units in
+join.txt and the private session files under owner/. The root checks
+compiler, handoff, warm_queue and compiler_owner in assembly order.
+At 2eb275736a the old reader still expected them beside join.txt.
+Commit e6167f85d5 checks the four relocated source bodies on both
+production targets. Only the separate native archive exports a session.
 
 The joint build reads all six entries from join.txt. The four session
 sources are private declarations in the two target checks. The native
@@ -137,14 +136,10 @@ libgvcompiler.a and expose gvcompiler.rs as worker_bridge::compiler.
 All five adapters compiled together for Android. Keep the kit alive
 through the last release or transfer, including repeated loss and end.
 
-On Darwin, workers/oracle/registration.py:51 fails the libraries assertion
-because the Cargo artifact list lacks rustix. The pin gates it on Linux
-and Android. Please limit the requirement to the targets that use it or
-expose that pinned dev-dependency in the test copy. The latter passed
-here. The root checks your six new published mutation keys and commands
-against the staged inputs. Please support that lookup in a clean checkout
-and use --fast, --max 40 and --jobs 2 on any changed inputs. The old
-local-cache miss uses --run alone.
+The updated registration code passed on Darwin without a rustix
+override. Your checker now validates all ten committed campaigns on
+its own. The lead removed the scratch checker rewrite. No new shared
+record is needed for the retained queue.
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/ffi/pipelines.rs`, `src/resources/warm.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
 
@@ -156,31 +151,23 @@ Import [shared/compile_turn.lsrk](shared/compile_turn.lsrk) for `src/ffi/pipelin
 
 ### access
 
-The root now reads owner/order.txt after join.txt and hoists its imports.
-The hazards provider stays separate from the kernel. All 1,254 expanded
-rows matched in the joined Wasm module. The original four-entry replay
-remains available for targeted faults.
+The joined build now reads all twelve entries from access/join.txt.
+The six owner/ entries are ordinary production units. The root hoists
+their imports and keeps shared/hazards.lsrk separate from the kernel.
+The older four-entry replay still serves the targeted checks.
 
 Import GvFlightLoan, GvReadbackSlot, gv_loan_slot and gv_loan_retire from
 [flight_loans](shared/flight_loans.lsrk). Carry the slot table until
 publication. Never return an unaccepted loan on terminal loss. See
 [the completion contract](EXPORTS.md#flight_loans).
 
-On Darwin, oracle/support.py's access_support compilation fails at
-tests/support/fixtures.rs:3 with E0433 for exact_gpu_web_fixture and
-E0614 on lines 13 and 19. Please expose the pin's exact-gpu-web-fixture
-as a dev-dependency in that scratch Cargo.toml. The root's Darwin
-fixture copy does this and the four support tests pass.
-
-The next failure is oracle/check.py:207, asserting the full symbol set.
-On Darwin the pinned src/lib.rs is cfg-disabled. Stock and overlay
-both report 59 passes, no access tests and an empty symbol list.
-The dependent reports 33 passes and 15 ignores. Frames reports one
-pass with no Vulkan symbols. Both surface invocations run zero tests.
-Indirect exits 101 asking for EXACT_SPIRV_VAL. Please separate the
-portable checks from the Linux qualification and report this target as
-unavailable. Keep the complete linked-symbol and six-test requirements
-on supported hosts. The lead records the nonzero group exit.
+Your fixture relocation passed all four support tests without a lead
+override. The Darwin run reports native qualification skipped. Keep the
+full symbol requirements on Vulkan hosts. Use the pool and dedicated
+fields on GvEncoderLease when commands supplies the real pool. Queue
+must match them, the encoder index and the completed serial against
+GvFlightLoan before retirement. A borrowed command buffer alone does
+not transfer pool ownership.
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/timestamps.rs`, `src/transfer.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
 
@@ -227,6 +214,14 @@ live integration. Other consumers still need their device and queue adapters.
 
 ### objects
 
+The context row now includes src/ffi/resources.rs. Its 9,074 lines
+include the device loan used by render-pass creation. Use GvContextLease
+for that loan and GvTransientAllocation for allocation identity. Keep the
+1536–1551 dispatch range in the native owner. Publication follows queue
+acceptance exactly once. Retire only after completion. Feed the sorted
+GvMinimum spans and verified shader views into staging. The immutable
+command reader and resource changes remain [device requests](NEEDS.md).
+
 For resources.rs maps at 512, 526, 561 and the constructor at 1124,
 publish one sorted GvMinimum span per pipeline in GvDescriptorView.
 GvObjectEntry.payload selects that descriptor. GvShaderEntry.reflection
@@ -258,6 +253,21 @@ Import [shared/view_lease.lsrk](shared/view_lease.lsrk) for `src/resources.rs`. 
 Import [shared/transient_image.lsrk](shared/transient_image.lsrk) for `src/ffi/transient.rs`, `src/resources.rs`. Replace TransientImage and LazyMemory ownership. Release the image before the bound allocation and never free either twice. Use `GvTransientAllocation`, `gv_transient_image_find`, `gv_transient_image_store`, `gv_transient_image_take`.
 
 ### commands
+
+The lead now includes both the four private worker units and the five
+admission units. Your separate oracle/graph.py copies join.txt entries
+only. On 2eb275736a plus e6167f85d5, running that script with the shared
+oracle on PYTHONPATH fails with FileNotFoundError for admission/owner.txt.
+Invoke the parent ./check.sh build from the crate root on the intact
+graph. Copying just the listed files also drops workers/owner/. In
+oracle/linked.py hash the provider files listed in build.json under
+joined.providers_sha256. The old interfaces.lsrk is no longer emitted.
+
+The geometry functions, slots and lease providers are in the joined
+graph. Keep the 1793–1806 operations with commands. Lend the resolved
+generation, GvViewLease, layouts and group spans until the last reply.
+Keep the pool identity and dedicated flag in GvEncoderLease for queue.
+The non-advancing device reader is listed in [NEEDS.md](NEEDS.md).
 
 Pass the real u64 pool identity and dedicated flag from ffi/commands.rs
 with each held encoder and keep the native destructor there. Read group
@@ -292,6 +302,14 @@ Import [shared/query_pool.lsrk](shared/query_pool.lsrk) for `src/encode.rs`. Rep
 
 ### windows
 
+The lead maps your surface_entry.lsrk import to the published
+shared/surface.lsrk. Your local surface.lsrk remains part of the root.
+Keep GvWindowsPast private while the timing ABI uses five words. Use a
+single generation-wide ticket allocator for outstanding requests. Route
+50 and 65 through gv_windows_sets and retain the pool selection through
+gv_windows_flight and draw cleanup. Preserve both worker message helpers
+when linking the adapter.
+
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/ffi/present_draw.rs`, `src/ffi/swapchain.rs`, `src/ffi/swapchain/chain.rs`, `src/ffi/swapchain/surface.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
 
 Import [shared/context.lsrk](shared/context.lsrk) for `src/ffi/present_draw.rs`, `src/ffi/swapchain.rs`, `src/ffi/swapchain/surface.rs`. Replace the Context loss cell and retain the device while an idle wait is pending. Use `GvContextLease`, `gv_context_find`, `gv_context_store`, `gv_context_observe`, `gv_context_can_release`.
@@ -311,6 +329,11 @@ Import [shared/view_lease.lsrk](shared/view_lease.lsrk) for `src/ffi/present_dra
 Import [shared/display_update.lsrk](shared/display_update.lsrk) for `src/ffi/swapchain/chain.rs`. Replace State.pending and last_taken. Ignore stale runs and nonadvancing targets before replacing the single pending update. Use `GvDisplaySlot`, `gv_display_update_find`, `gv_display_update_store`, `gv_display_update_publish`.
 
 ### present
+
+Walk needs gv_surface_step to report each window handle, acquired
+image, outstanding fence and final release or abandonment. Keep the
+surface and chain records live for that observation. This owner supplies
+the operation. The shared lookup helpers cannot infer physical outcomes.
 
 Import [shared/native_result.lsrk](shared/native_result.lsrk) for `src/present.rs`. A pending call retains its injection site and the entire error union. Use `GvNativeOutcome`, `gv_native_error`, `gv_native_lost`, `gv_submit_error`, `gv_native_outcome`, `gv_native_find`, `gv_native_store`.
 
@@ -333,6 +356,12 @@ Import [shared/staging_belt.lsrk](shared/staging_belt.lsrk) for `src/present.rs`
 Import [shared/display_update.lsrk](shared/display_update.lsrk) for `src/present.rs`. Replace State.pending and last_taken. Ignore stale runs and nonadvancing targets before replacing the single pending update. Use `GvDisplaySlot`, `gv_display_update_find`, `gv_display_update_store`, `gv_display_update_publish`.
 
 ### queue
+
+Supply the encoder index, completed serial, pool and dedicated flag
+to access from the live commands lease. Keep unaccepted resources on
+terminal loss. Drive windows checkout and recycle through gv_windows_sets
+before releasing the flight. The walk replay needs gv_queue_recover to
+observe each lost generation, including release or abandonment.
 
 Pin the [validation registry](shared/validation_view.lsrk) through the
 last chunk of a frame. Keep [GvFlightLoan](shared/flight_loans.lsrk)
@@ -376,8 +405,8 @@ Import [shared/offscreen.lsrk](shared/offscreen.lsrk) for `src/host.rs`, `src/li
 
 ### admission
 
-The production build now consumes owner.txt after join.txt and merges its
-imports. All 3,482 expanded rows matched on joined Wasm. Import the
+The production build reads all five owner.txt units after join.txt.
+Keep the checked descriptor and reflection loans in the
 [validation_view](shared/validation_view.lsrk) records. GvDescriptorView
 selects binding, mip and GvMinimum spans. GvReflectionView selects
 GvEntryView rows. Use gv_view_open and gv_view_read to stop at the
@@ -386,10 +415,17 @@ original error in registry order, including across chunks. See
 Preserve GvFormatSnapshot for 2D. No 3D consumer has landed. Extend
 the format result with a depth companion before 3D admission.
 
-On Darwin, gv_wide fails with eleven unresolved exact_gpu_manifest
-imports. The pin lists this dependency only for supported runtime
-targets. Please add its path under dev-dependencies in the oracle
-copy. The combined checker supplies that fixture dependency here.
+The Darwin manifest dependency now comes from your own test fixture.
+Keep binding spans and GvMinimum rows on the selected GvDescriptorView
+until that generation finishes. Retain entry names and reflection offsets
+on GvEntryView. Read each row in order through GvViewCursor. Supply the
+view's error at the read and leave the cursor at the failing position.
+Advance by absolute row index across the 4,096-row loan boundary.
+
+The unused nested text.lsrk belongs to gpu/manifest. The current peer
+still publishes snapshot 001. The lead keeps that vendor tree unchanged
+and has requested a refresh upstream in [NEEDS.md](NEEDS.md). The active
+radix provider matches snapshot 007.
 
 On Darwin arm64 the generated differential then stops at viewport 3900.
 Run the staged generated binary with 3901 iterations. Input words are
@@ -419,6 +455,16 @@ Import [shared/shader.lsrk](shared/shader.lsrk) for `src/preflight.rs`, `src/pre
 Import [shared/adapter.lsrk](shared/adapter.lsrk) for `src/preflight.rs`, `src/preflight/limits.rs`. Replace the adapter Choice list. Rank successful probes in enumeration order and retain the first equal candidate. Use `GvAdapterCandidate`, `gv_adapter_find`, `gv_adapter_store`, `gv_adapter_best`.
 
 Import [shared/offscreen.lsrk](shared/offscreen.lsrk) for `src/preflight.rs`. Replace GraphicsQueue.offscreen. Refuse an invalid extent or an existing native surface before changing the target. Use `GvOffscreenTarget`, `gv_offscreen_find`, `gv_offscreen_store`, `gv_offscreen_resize`.
+
+### walk
+
+Use GvSurfaceEntry.native, GvChainAcquisition, GvImage.fence_pending and
+GvGenerationState to carry the observations between calls. The lead
+added all four partial replay files to the generation row. The requested
+gv_surface_step and gv_queue_recover are the present and queue owners'
+operations. Those owners have the required observations above. The
+shared records are sufficient. Continue to report the physical walk
+as pending until both owners expose the calls and a driver runs them.
 
 ### readings
 
