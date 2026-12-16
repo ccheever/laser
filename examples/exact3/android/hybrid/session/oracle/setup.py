@@ -127,11 +127,25 @@ def engine(s,capture):
         if flags&32!=0{engine.install_key_receiver();engine.install_hover_receiver();}
         """
     s=s[:a]+t+s[b:]
-    if not capture:
-        a=s.index("    #[cfg(all(not(exact_core_product), not(all(exact_native, exact_layout_motion))))]")
-        b=s.index("    #[cfg(",a+8)
-        s=s[:a]+"""    crate::session_loan::admit(3,&[16*cfg!(exact_layout_motion) as u32,16*exact_core_plan::presentation::uses_layout_motion(plan) as u32,0])?;
+    a=s.index("{",s.index("fn from_plan("))+1
+    b=s.index("    let host = HostInputs",a)
+    if capture:
+        s=s[:a]+"""
+    let result: Result<(),String>=(|| {
+"""+s[a:b]+"""
+        Ok(())
+    })();
+    crate::session_loan::plan_result(plan,&result);
+    result?;
 """+s[b:]
+    else:
+        s=s[:a]+"\n    crate::session_loan::admit_plan(plan)?;\n"+s[b:]
+        a=s.index("{",s.index("pub(crate) fn refuse_unlinked_ibc("))+1
+        b=s.index("\n}",a)
+        s=s[:a]+"\n    crate::session_loan::admit(2,&crate::session_loan::carrier(engine,&ibc)).map(|_|())"+s[b:]
+        for name in ("images","video","dialogs","native_views"):
+            at=s.index("fn refuse_unlinked_"+name+"(")
+            s=s[:s.rindex("\n\n",0,at)]+s[s.index("\n}",at)+2:]
     return s
 
 def patch(pkg,oracle,capture):
@@ -139,7 +153,20 @@ def patch(pkg,oracle,capture):
     core=pkg/"src/core_engine.rs"
     f=oracle/"trace.rs" if capture else oracle/"adapter/session.rs"
     s=library(lib.read_text(),capture)
-    if not capture:
+    if capture:
+        s=swap(s,"quiet_interval",lambda b:b.replace("(lo as f32, hi as f32)",
+            "{let result=(lo as f32,hi as f32);session_loan::quiet((lo,hi),result);result}"))
+    else:
+        import runpy
+        s=runpy.run_path(str(oracle/"banks.py"))["install"](pkg,oracle,s)
+        s=swap(s,"finish_boot",(oracle/"adapter/open.rs").read_text())
+        s=swap(s,"quiet_interval",lambda b:b.replace("(lo as f32, hi as f32)",
+            "{let pair=ah_k::ah_lib_quiet_interval(lo.to_bits(),hi.to_bits()).unwrap();(f32::from_bits(pair as u32),f32::from_bits((pair>>32) as u32))}"))
+        constants=re.findall(r"^const AH_LIB_(\w+): u32=(\d+)$",(oracle.parent/"input.lsrk").read_text(),re.M)
+        assert len(constants)==18
+        for name,value in constants:
+            s,n=re.subn(r"(const "+name+r": (?:u32|usize) = )[^;]+;",r"\g<1>"+value+";",s)
+            assert n==1,name
         a,_,b=section(s,"pump_loader")
         s=a[:a.rindex("    pub(crate) fn pump_loader")]+b[len("\n    }"):]
         s=s.replace("pub struct Session {","pub struct Session {\n    ah_pump: [u64; 8],")
@@ -184,12 +211,16 @@ def install_library(s):
     for name in ("complete_http","fail_http_with"):
         s=swap(s,name,lambda b:b[:b.index("self.pump_loader(now_ms);")]+"self.ah_finish(9,verdict,now_ms)")
     s=swap(s,"set_surface_record","let v=self.engine.set_surface_record(name,Some(json));self.ah_finish(8,v,0)")
-    s=swap(s,"finish_boot",lambda b:b.replace("if insets != SafeAreaInsets::default()","let options=session_loan::route(8,session_loan::open(insets,kept));if options&1!=0").replace("match kept.filter(|b| !b.is_empty())","match kept.filter(|_| options&2!=0)"))
     return s.replace("self.dialogs.last_now_ms = self.dialogs.last_now_ms.max(now_ms);","self.dialogs.last_now_ms=session_loan::route(9,[self.dialogs.last_now_ms,now_ms,0,0,0]);")
 
 def install(pkg,oracle):
     patch(pkg,oracle,False)
     return {
+        "ah_core_engine_boot":("1","session","boots_preloads_delivers"),
+        "ah_lib_boot_with_kept_and_ibc":("0","session","boots_preloads_delivers"),
+        "ah_lib_quiet_interval":("0","session","boots_preloads_delivers"),
+        "ah_index_reset":("false","session","boots_preloads_delivers"),
+        "ah_retained_update":("0","session","boots_preloads_delivers"),
         "ah_lib_pump_loader":("0","session","boots_preloads_delivers"),
         "ah_session_admit":("0","dynamic_colours","check_colour_boot_admission_covers"),
         "ah_session_route":("258","exact_android","dark_mode_switches"),
@@ -207,6 +238,11 @@ OP_BYPASSES={
 }
 
 CHANGES=[
+    ("x[1]&127", "x[1]&111"),
+    ('packages.eq_at(start,b"local/")','packages.eq_at(start,b"Local/")'),
+    ("if previous==4: return 5", "if previous==4: return 6"),
+    ("f64_from_bits(hi)", "f64_from_bits(lo)"),
+    ("AH_LIB_FLAG_AX_LIVE_OFF: u32=402653184","AH_LIB_FLAG_AX_LIVE_OFF: u32=0"),
     ("reply.count!=0 or reply.handle!=0","reply.count!=0 and reply.handle!=0"),
     ("done<AH_SE_ROUNDS:", "done<15:"),
     ("if reply.status==5: h[7]=5","if reply.status==5: h[7]=2"),
@@ -240,7 +276,10 @@ def scripted(pkg,oracle):
     start=src.index("    const MAX_PUMP_ROUNDS:")
     body=src[start:src.index("\n}",start)]
     signature="fn stock(engine:&mut Engine,loader:&mut Loader,transport:&mut (),ibex:&mut Option<Carrier>,now_ms:u64){\n"
-    (work/"pump.rs").write_text((oracle/"pump.rs").read_text()+
+    first=src.index("pub(crate) fn refuse_unlinked_ibc(")
+    unlinked=src[first:src.index("\n}",first)+2]
+    pump=(oracle/"pump.rs").read_text().replace("fn main() {","fn main() { unlinked_cases();")
+    (work/"pump.rs").write_text(pump+(oracle/"unlinked.rs").read_text()+unlinked+"\n"+
         (pkg/"src/ah_trace.rs").read_text()+signature+body+"\n}\n")
     subprocess.run(["rustc","--edition=2021","-O","pump.rs"],cwd=work,check=True)
     subprocess.run([work/"pump"],cwd=work,check=True,

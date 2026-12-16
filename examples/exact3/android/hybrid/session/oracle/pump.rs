@@ -32,16 +32,23 @@ fn main() {
     for live in [false, true] {
         for rounds in 0..=16 {
             let mask = (1 << rounds) - 1;
-            for (calls, fences) in [(mask, 0), (0, mask), (mask, mask), (mask & 0x5555, mask & 0xaaaa)] {
+            for (calls, fences) in [
+                (mask, 0),
+                (0, mask),
+                (mask, mask),
+                (mask & 0x5555, mask & 0xaaaa),
+            ] {
                 let mut e = Engine(RefCell::new(Vec::new()));
                 let mut ibex = live.then_some(Carrier(calls, fences));
                 stock(&mut e, &mut Loader, &mut (), &mut ibex, u64::MAX);
-                let mut x = vec![if live {6} else {2}];
+                let mut x = vec![if live { 6 } else { 2 }];
                 x.extend(calls.to_le_bytes());
                 x.extend(fences.to_le_bytes());
                 emit(30, &x, &e.0.into_inner());
             }
-            if !live { break; }
+            if !live {
+                break;
+            }
         }
     }
 }

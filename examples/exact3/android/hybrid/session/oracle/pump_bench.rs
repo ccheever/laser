@@ -45,14 +45,18 @@ fn main() {
                 } else {
                     stock(&mut engine, &mut Loader, &mut (), &mut carrier, u64::MAX);
                 }
-                for &op in black_box(engine.0.get_mut()) .iter() {
+                for &op in black_box(engine.0.get_mut()).iter() {
                     checksum = checksum.wrapping_mul(31).wrapping_add(op as u64);
                 }
             }
             let ns = start.elapsed().as_nanos();
-            if i == 0 && j == 0 { control = checksum; }
+            if i == 0 && j == 0 {
+                control = checksum;
+            }
             assert_eq!(checksum, control);
-            if i != 0 { out += &format!("{i}\t{arm}\t{ns}\t{checksum}\n"); }
+            if i != 0 {
+                out += &format!("{i}\t{arm}\t{ns}\t{checksum}\n");
+            }
         }
     }
     print!("{out}");

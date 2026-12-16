@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-android/hybrid/src/core_engine.rs,280,src,partial,2,boot.lsrk input.lsrk pump.lsrk,Colour admission and carrier selection with install flags. Plan decoding and engine construction remain Rust.
-android/hybrid/src/lib.rs,861,src,partial,2,input.lsrk pump.lsrk ../shared/error.lsrk ../shared/error_api.lsrk,Input checks and drain and activation and loader cursor. Rust owns platform objects and the loader and transports. K owns the joined session diagnostic.
-android/hybrid/tests/apps.rs,1151,test,partial,0,,Runtime cases reach K. Source and asset contracts do not.
-android/hybrid/tests/session.rs,671,test,partial,0,,Runtime session decisions replay. Build script and class checks have no K input.
-android/hybrid/tests/ibex_carrier.rs,535,test,partial,0,,K chooses presence and emptiness errors. Rust executes bytecode and the direct engine cases.
+android/hybrid/src/core_engine.rs,280,src,partial,2,boot.lsrk input.lsrk pump.lsrk,Feature and colour refusal order and carrier selection plus installation policy and fenced rounds. Provider still decodes plans and constructs engines and executes scripts.
+android/hybrid/src/lib.rs,861,src,partial,2,boot.lsrk input.lsrk pump.lsrk ../shared/rows_store.lsrk ../shared/rows_api.lsrk ../shared/retained_api.lsrk ../shared/visits.lsrk ../shared/visits_api.lsrk ../shared/error.lsrk ../shared/error_api.lsrk,Input routing and loader control plus ordered roots and retained generations and children and quiet interval and scroll directories and popped visits. Rust holds engine and snapshot and other caches.
+android/hybrid/tests/apps.rs,1151,test,partial,0,,Live Notes and Shop sessions reach K. Product and Android source checks have no session operation.
+android/hybrid/tests/session.rs,671,test,partial,0,,Runtime sessions reach K. APK argument and build script and host class cases bypass the library.
+android/hybrid/tests/ibex_carrier.rs,535,test,partial,0,,K admits carriers and drives bounded rounds. Sibling auth test constructs CoreEngine directly. Kotlin source checks bypass the session.

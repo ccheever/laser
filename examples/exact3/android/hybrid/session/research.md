@@ -60,3 +60,53 @@ run in oracle/bench.tsv rotates Rust, K on prepacked words and K with
 the live snapshot conversion. Cargo optimizes exact-android alone in
 this test profile. The external scene dependency can remain unoptimized.
 This is a boundary diagnostic and cannot establish shipping parity.
+
+## Boot and retained state
+
+[observed] The boot loan carries the provider feature predicates,
+binding words and module packages. ah_core_engine_boot checks feature
+bits 0 through 6 before colour, then native views, then local packages.
+This order matters for the first public error. ah_lib_boot_with_kept_and_ibc
+uses the admitted carrier, inset and kept facts. The first rejected
+provider operation ends the sequence. Rust still formats engine
+errors, holds the platform callback and owns construction and drop.
+The old provider functions for platform refusals are absent from the
+scratch adapter. The unlinked carrier cases use the stock refusal
+body with a doubled plan query. The loader benchmark and its doubles
+are independent of these extra cases.
+
+[observed] The root, generation, children, quiet and scroll stores
+now use the shared row directory. The directory takes 1 + 2n words
+for n live IDs plus a packed word bank. Scroll rows have zero width,
+generations one and quiet pairs two. The popped list uses a u32 count
+and u64 entries. On short capacity the shim grows to K's requested
+length and retries. The owner publishes a prefix only on success.
+Empty child lists and duplicate visits remain representable. The
+integrated test validates the visible deltas. Private tests check
+insufficient space and unchanged publication. The allocator and
+the typed scene object remain host resources. Copying suffixes on
+insertion or removal can be linear. There is no measured parity claim
+for this change.
+
+[observed] The larger replay includes 399 vectors. The first boot
+sweep accepted the following edits.
+
+```text
+session/boot.lsrk:55  < -> <=   if x.len<5: return AH_SE_SHORT
+session/boot.lsrk:64  (x[0]&256)==0 -> true
+session/boot.lsrk:68  < -> <=   if end<start or end>packages.len
+```
+
+[observed] The new package boundary test passes an exact five-word
+header, an empty name and a five-byte prefix. It supplies an unusable
+package loan when local calls are linked. The latter distinguishes
+skipping the scan from running it and suppressing its final refusal.
+
+[inferred] The fixed-width header and caller-supplied word banks are
+adequate for this API. No language change or sub-RFC is proposed.
+Cross-file calls use the frozen type declarations. The private scene
+helpers and the parent release recipe still require one joined body.
+The vendored scene reader and the core-link predicates are unchanged.
+The package-prefix scan and feature ordering are local Android logic.
+The K loader, text and flight work already published by the other
+groups is used through their release manifests and adapters.

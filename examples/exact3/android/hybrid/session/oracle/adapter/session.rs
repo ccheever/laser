@@ -27,3 +27,14 @@ impl Session {
         action & 1 != 0
     }
 }
+
+pub(crate) fn admit_plan(plan: &exact_plan::Plan) -> Result<(), String> {
+    let (x, ends, packages) = plan_features(plan);
+    let mut dst = [0; 160];
+    let n = k::ah_core_engine_boot(&x, &ends, &packages, &mut dst).unwrap();
+    match n {
+        0 => Ok(()),
+        u32::MAX => Err("invalid plan projection".into()),
+        len => Err(String::from_utf8(dst[..len as usize].to_vec()).unwrap()),
+    }
+}

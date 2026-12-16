@@ -45,3 +45,44 @@ pub fn ah_session_admit(tag: u32,x: Slice[u32],edit dst: Slice[u8]) -> u32:
 	if (missing&128)!=0: return ah_se_error(s:b"plan uses node.NativeView, which requires --cfg exact_native --cfg exact_native_views on android/hybrid",edit dst:)
 	if (missing&256)!=0: return ah_se_error(s:b"Android app-owned operations require exact_local_calls",edit dst:)
 	return 0
+
+// The first two words are supported and used feature masks, followed
+// by the same colour loan as tag 1. Package names come from UTF-8
+// strings in the decoded plan. Colour errors precede native views.
+@export_abi
+pub fn ah_core_engine_boot(x: Slice[u32],ends: Slice[u32],packages: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if x.len<5: return AH_SE_SHORT
+	var features: FixedArray[u32,3]=fixed_new()
+	features[0]=x[0]
+	features[1]=x[1]&127
+	let first=ah_session_admit(tag:3,x:features.as_slice(),edit dst:)
+	if first!=0: return first
+	let colour=ah_session_admit(tag:1,x:x.tail(2),edit dst:)
+	if colour!=0: return colour
+	features[1]=x[1]&128
+	if (x[0]&256)==0:
+		var start: u32=0
+		for i in 0..<ends.len:
+			let end=ends[i]
+			if end<start or end>packages.len: return AH_SE_SHORT
+			if end-start>=6 and packages.eq_at(start,b"local/"): features[1]=features[1]|256
+			start=end
+		if start!=packages.len: return AH_SE_SHORT
+	return ah_session_admit(tag:3,x:features.as_slice(),edit dst:)
+
+// Only the platform operation is performed by the driver. The first
+// refusal drops the unpublished engine and carrier through their owners.
+// 1 resize, 2 open "/", 3 open kept, 4 construct, 5 pump, 6 publish.
+@export_abi
+pub fn ah_lib_boot_with_kept_and_ibc(previous: u32,options: Slice[u64],ok: bool) -> u32:
+	if not ok or options.len<5: return 0
+	if previous==0 or previous==1:
+		let flags=ah_session_route(op:8,x:options)
+		if previous==0 and (flags&1)!=0: return 1
+		if (flags&2)!=0: return 3
+		return 2
+	if previous==2 or previous==3: return 4
+	if previous==4: return 5
+	if previous==5: return 6
+	return 0

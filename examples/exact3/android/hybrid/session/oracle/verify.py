@@ -27,3 +27,16 @@ if g.mode=="check":
     report["mechanical"]["reproduce"]="./check.sh sweep"
     report["laser_version"]=version
     p.write_text(json.dumps(report,indent=2)+"\n")
+    import matrix
+    import hashlib
+    source=Path(os.environ["RUST_TREE"])
+    report["sources"]={str(path.relative_to(source)):hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in [source/row.split(",")[0] for row in
+                     (g.root/"coverage.csv").read_text().splitlines()[1:]]}
+    report["rustflags"]=g.c.FLAGS
+    report["commands"].append("rustc --edition=2021 -O pump.rs && ./pump")
+    report["variants"]=matrix.variants(g)
+    report["joined"]=matrix.joined(g)
+    report["rung3"]={"claimed":False,"dependents":0,
+                     "reason":"The Exact3 pin has no Cargo dependent of exact-android."}
+    p.write_text(json.dumps(report,indent=2)+"\n")
