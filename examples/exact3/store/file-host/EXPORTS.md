@@ -268,3 +268,9 @@ Use rows_apply for ordered inserts, replacements and deletes. Use rows_equal for
 [`shared/numbered.lsrk`](shared/numbered.lsrk) exports `numbered_find`, `numbered_insert`, `numbered_remove`, `numbered_resize`.
 
 Use numbered_insert, numbered_find and numbered_remove for Legacy.numbers. Apply numbered_resize only after a successful length change.
+
+### guest command and receipt
+
+[`shared/guest.lsrk`](shared/guest.lsrk) exports `GuestCommand`, `guest_open`, `guest_draw`, `guest_receipt`.
+
+Use guest_open to bind the decoded command and guest_draw to advance its seed. Drive guest_receipt once per write, flush and recorder reply.
