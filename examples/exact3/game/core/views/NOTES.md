@@ -48,6 +48,19 @@ single non-rewinding issuer.
   sentinel uses birth zero, so we pass the outgoing nonzero birth to
   gc_overlay_event before forgetting that row.
 
+### Presentation through 2eb275736a
+
+GcProofStream now captures physical rows, dependency records, breaks
+and group turns in separate bounded loans. No further change to
+scopeloans is needed for that transport. The remaining producer needs
+the real Read and game Calls for both proof passes, lossless open
+Erased values and their fallible clone and release, and the sparse
+scope-to-stage mapping with typed lists. The supplied snapshot header
+represents absent settings and zero faults. The application still
+needs typed scope storage, LookRows and bake on every branch. The
+read root and registration requests for View above also apply to
+Sim::visit.
+
 The following requests concern general game support beyond the
 closed contracts in [SEAMS.tsv](../SEAMS.tsv).
 
@@ -162,10 +175,7 @@ the following operations.
   history. A numeric slot alone cannot implement that callback.
 * Supply the real game Read, producer, open values and bake loans
   on each branch. The current tag 4 only handles resize. See the
-  [scope probe](repro/presentation.lsrk). Please also expose a
-  segmented capture API. The native owner ABI currently requires
-  each input loan to fit i32::MAX elements before capture, even
-  though a consumer can resume a page at a time.
+  [scope probe](repro/presentation.lsrk).
 
 ### Instance, typed read and Scene providers through 03cc742837
 

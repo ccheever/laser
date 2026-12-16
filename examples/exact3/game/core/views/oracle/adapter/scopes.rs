@@ -1,9 +1,9 @@
 // The caller lends four words per dependency. Keep the concrete keys,
 // PreparedMap, typed staging and game callbacks in their native projection.
-fn views_save_reads(d: &Dependencies, words: &mut Vec<u64>) {
-    words.extend([d.first, d.own.len() as u64, d.other.len() as u64, 0]);
+fn views_save_reads(d: &Dependencies, words: &mut crate::looks::ViewsRecords<4>) {
+    words.push([d.first, d.own.len() as u64, d.other.len() as u64, 0]);
     for &mask in &d.own {
-        words.extend([mask, 0, 0, 0]);
+        words.push([mask, 0, 0, 0]);
     }
     for &dep in &d.other {
         let (tag, a, b) = match dep {
@@ -20,11 +20,11 @@ fn views_save_reads(d: &Dependencies, words: &mut Vec<u64>) {
             Dep::Reset => (10, 0, 0),
             Dep::Before((a, b)) => (11, u64::from(a), u64::from(b)),
         };
-        words.extend([tag, a, b, 0]);
+        words.push([tag, a, b, 0]);
     }
 }
 
-fn views_load_reads(rows: &mut std::slice::ChunksExact<'_, u64>) -> Dependencies {
+fn views_load_reads<'a>(rows: &mut impl Iterator<Item=&'a [u64;4]>) -> Dependencies {
     let head = rows.next().unwrap();
     let mut d = Dependencies {
         first: head[0],
@@ -55,9 +55,9 @@ fn views_load_reads(rows: &mut std::slice::ChunksExact<'_, u64>) -> Dependencies
     d
 }
 
-fn views_group(g: &Group, words: &mut Vec<u64>) -> Group {
-    let start = words.len();
-    words.extend([g.component, u64::from(g.initialized), 0, 0]);
+fn views_group(g: &Group, words: &mut crate::looks::ViewsRecords<4>, turns:&mut crate::looks::ViewsRecords<2>) -> Group {
+    turns.push([g.component,u64::from(g.initialized)]);
+    let start=words.push([0;4]);
     let mut projected = Group {
         at: g.at,
         component: 0,
@@ -69,8 +69,8 @@ fn views_group(g: &Group, words: &mut Vec<u64>) -> Group {
         kinds: g.kinds.clone(),
     };
     let mut save = |index: u32, s: &Scope| {
-        words[start + 2] += 1;
-        words.extend([u64::from(index), s.stage as u64, s.epoch, 0]);
+        words.at_mut(start)[2] += 1;
+        words.push([u64::from(index), s.stage as u64, s.epoch, 0]);
         views_save_reads(&s.reads, words);
         Scope {
             rows: s.rows.clone(),
@@ -91,33 +91,38 @@ fn views_group(g: &Group, words: &mut Vec<u64>) -> Group {
 }
 
 impl Scopes {
-    pub(crate) fn views_detach(&self) -> (Self, Vec<u64>) {
-        let mut words = vec![
+    pub(crate) fn views_detach(&self) -> (Self, (crate::looks::ViewsRecords<4>,crate::looks::ViewsRecords<2>)) {
+        let mut words=crate::looks::ViewsRecords::default();
+        let mut turns=crate::looks::ViewsRecords::default();
+        words.push([
             self.epoch,
             self.since.0,
             self.reset.0,
             self.tick.0,
+        ]);
+        words.push([
             self.stale as u64,
             self.unfinished as u64,
             self.sequence_published as u64,
             0,
-        ];
+        ]);
         views_save_reads(&self.outside, &mut words);
         views_save_reads(&self.outside_staging, &mut words);
         let projection = Self {
             // PROJECTION
         };
-        (projection, words)
+        (projection, (words,turns))
     }
 
-    pub(crate) fn views_restore(&mut self, words: &[u64], header: [u64; 2]) {
+    pub(crate) fn views_restore(&mut self, words: &crate::looks::ViewsRecords<4>, turns:&crate::looks::ViewsRecords<2>, header: [u64; 2]) {
         self.settings = match header[0] {
             32 => None,
             _ => panic!("invalid proof settings"),
         };
         #[cfg(debug_assertions)]
         self.faults.set(header[1]);
-        let mut rows = words.chunks_exact(4);
+        let mut rows=words.iter();
+        let mut turns=turns.iter();
         let clocks = rows.next().unwrap();
         self.epoch = clocks[0];
         self.since = Revision(clocks[1]);
@@ -131,8 +136,9 @@ impl Scopes {
         self.outside_staging = views_load_reads(&mut rows);
         for g in &mut self.groups {
             let meta = rows.next().unwrap();
-            g.component = meta[0];
-            g.initialized = meta[1] != 0;
+            let turn=turns.next().unwrap();
+            g.component = turn[0];
+            g.initialized = turn[1] != 0;
             for _ in 0..meta[2] {
                 let info = rows.next().unwrap();
                 let scope = g.scope_mut(info[0] as u32);
@@ -141,6 +147,6 @@ impl Scopes {
                 scope.reads = views_load_reads(&mut rows);
             }
         }
-        assert!(rows.next().is_none());
+        assert!(rows.next().is_none() && turns.next().is_none());
     }
 }

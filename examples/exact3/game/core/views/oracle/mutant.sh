@@ -7,7 +7,7 @@ op=${MUTANT%.lsrk}
 replay_args=()
 case "$op" in
     layer|snapshot|scene|directory|pending|reading)
-        cp "$LOOK_SHARED"/{look_buffer,boxes,equality,declaration,typed,payload,instance,arguments,calls,presentation,proof,owner,simread,change,overlayroot}.lsrk "$d/"
+        cp "$LOOK_SHARED"/{look_buffer,boxes,equality,declaration,typed,payload,instance,arguments,calls,presentation,proof,scopeloans,owner,simread,change,overlayroot}.lsrk "$d/"
         if [[ $op == directory ]]; then
             cp "$LOOK_SHARED/held.lsrk" "$d/"
             (cd "$d" && python3 "$LOOK_SHARED/../oracle/base/shape.py" "$LOOK_SHARED/..")
