@@ -211,3 +211,51 @@ fn cs_source_mutation(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edi
     if not cs_ex_log(edit x:, edit side:, kind: 2, a: decl[next+4], b: decl[next+3], c: 0): return CS_NONE
     action=cs_source_pair(tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, decl:, pair: next)
   return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 46, tag: 0, n: 6, a: name, b: ty, c: decl[id+5], d: refreshes, e: action, g: span)
+
+// A members file contributes to eight independent declaration lists.
+// Capture the insertion points before reading any subsequent member.
+fn cs_source_members_line(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit msg: Slice[u8], counts: Slice[u64]) -> u32:
+  let head=p.pos
+  let kw=cs_p_next(edit p:, tokens:)
+  if cs_p_peek_kind(p:, tokens:)!=CS_T_STR:
+    let n=cs_bytes(edit dst: msg, pos: 0, src: b"expected the members file's path in quotes, like \x60members \x22./composer.contract\x22\x60")
+    if n==CS_NONE: return cs_ex_full(edit x:)
+    return cs_source_view_message(edit x:, edit msg:, site: cs_ex_token_span(tokens:, i: p.pos), prefix: b"syntax-expected-path|", n:)
+  let path=cs_p_next(edit p:, tokens:)
+  let line=cs_p_newline(edit p:, tokens:)
+  if line.status!=0:
+    let n=cs_p_newline_message(tokens:, text:, id: line.value, edit dst: msg)
+    return cs_ex_fail(edit x:, code: CS_VIEW_LINE, at: cs_ex_token_span(tokens:, i: line.value), n:)
+  var t=x.tree
+  let splice=cs_tree_put(edit t:, edit rows:, edit cells:, ranges:, edges:, kinds:, kind: 133, tag: 0, payload: counts)
+  if splice==CS_NONE: return cs_ex_full(edit x:)
+  x.tree=t
+  let file=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: head+1)
+  let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: kw.span)
+  return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 132, tag: 0, n: 3, a: file, b: splice, c: span, d: 0, e: 0, g: 0)
+
+fn cs_source_component_section(p: CsParser, tokens: Slice[u32], text: Slice[u8], block: bool, edit x: CsEx, edit msg: Slice[u8], edit sections: Slice[u32]) -> bool:
+  let t=cs_p_peek(p:, tokens:)
+  if t.kind!=CS_T_IDENT: return true
+  let word=text.tail(t.text.start).take(t.text.end-t.text.start)
+  let section=cs_table_index(table: CS_DECL_SECTIONS, word:)
+  if section==11 and cs_p_peek2(p:, tokens:)==CS_T_IDENT: return true
+  let once=section>=8 and section<=14
+  if block and (once or section==22):
+    var n=cs_bytes(edit dst: msg, pos: 0, src: b"a \x60members\x60 block holds \x60state\x60, \x60derive\x60, \x60resource\x60, \x60mutation\x60, \x60action\x60, \x60task\x60 and \x60sequence\x60; write \x60")
+    n=cs_bytes(edit dst: msg, pos: n, src: word)
+    n=cs_bytes(edit dst: msg, pos: n, src: b"\x60 in the component's own body (LLP 1091.002 D3)")
+    if n==CS_NONE:
+      let full=cs_ex_full(edit x:)
+      return false
+    let bad=cs_source_view_message(edit x:, edit msg:, site: t.span, prefix: b"syntax-members-section|", n:)
+    return false
+  if not once: return true
+  let prior=sections[section-8]
+  if prior==0:
+    sections[section-8]=p.pos
+    return true
+  let first=cs_ex_token_span(tokens:, i: prior)
+  let n=cs_p_duplicate(what: b"component section", name: word, first:, edit dst: msg)
+  let error=cs_ex_fail(edit x:, code: 101, at: t.span, n:)
+  return false

@@ -479,8 +479,15 @@ adapter, fixture or host parsing callback enters the module.
   NameSpans field 3 carries the original text
   of margin, margin-top and margin-bottom expressions. The reader resolves free calls and
   method syntax against functions, types and actions after
-  discarding disabled members. Some types, members-file call deferral,
-  other declarations and multi-error recovery remain open.
+  discarding disabled members. Component field 19 holds the type
+  134 members record. Each type 132 path in its first list contains
+  a type 133 splice with the eight counts before that line. File
+  field 27 is an optional members block. Field 28 lists deferred
+  calls, free calls first and methods second, in encounter order
+  within each group. Each type 135 row retains the name, if_action,
+  in_block and the original diagnostic for the loader. No file is
+  opened by this reader. Some types, other declarations and
+  multi-error recovery remain open.
   A status 4 reply is never a successful partial parse.
 
 ## expanded.lsrk and calls.lsrk

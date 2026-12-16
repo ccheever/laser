@@ -38,8 +38,9 @@ fn cs_source_repeated(edit items: Arena[CsSourceItem], tokens, rows: Slice[u32],
       return cs_p_duplicate(what: b"launch line", name: label.as_slice().take(n), first:, edit dst: msg)
     let a=cs_ex_cell(rows:, cells:, id: item.row, field: 0)
     let b=cs_ex_cell(rows:, cells:, id: result, field: 0)
-    if cs_ex_same(ranges:, buf:, a:, b:):
+    if field==27 or cs_ex_same(ranges:, buf:, a:, b:):
       let r=cs_tree_range(id: b, ranges:)
+      if field==27: return cs_p_duplicate(what: b"members block", name: buf.tail(r.start).take(r.end-r.start), first:, edit dst: msg)
       if field==12: return cs_p_duplicate(what: b"keyframes", name: buf.tail(r.start).take(r.end-r.start), first:, edit dst: msg)
       if field==14: return cs_p_duplicate(what: b"color-profile", name: buf.tail(r.start).take(r.end-r.start), first:, edit dst: msg)
       if field==CS_SOURCE_DATA: return cs_p_duplicate(what: b"data", name: buf.tail(r.start).take(r.end-r.start), first:, edit dst: msg)

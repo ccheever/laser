@@ -459,24 +459,32 @@ fn cs_source_view_rest(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u3
     p.view_depth=depth+extra
   return CS_NONE
 
-fn cs_source_component(edit items: Arena[CsSourceItem], disabled: bool, edit chrome, edit slots: u32, edit decl, edit q: Slice[u32], edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8]) -> u32:
+fn cs_source_component(block: bool, edit items: Arena[CsSourceItem], disabled: bool, edit chrome, edit slots: u32, edit decl, edit q: Slice[u32], edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8]) -> u32:
   let at=p.pos
   let head=cs_p_next(edit p:, tokens:)
   let ident=cs_p_ident(edit p:, tokens:, text:)
-  if ident.status!=0: return CS_NONE
+  if ident.status!=0:
+    let n=cs_p_name_message(tokens:, text:, id: p.pos, edit dst: msg)
+    return cs_ex_fail(edit x:, code: CS_VIEW_NAME, at: cs_ex_token_span(tokens:, i: p.pos), n:)
   let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: ident.value)
   if not cs_ex_log(edit x:, edit side:, kind: 2, a: at, b: ident.value, c: 0): return CS_NONE
   var bindings: Arena[CsSourceItem]=arena_new(0)
-  if cs_p_eat_punct(edit p:, tokens:, text:, word: b"("):
+  if not block and cs_p_eat_punct(edit p:, tokens:, text:, word: b"("):
     if not cs_source_inputs(component: name, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit decl:, edit bindings:, field: 1, inline: true, discard: false): return CS_NONE
   let line=cs_p_eat_block_colon_newline(edit p:, tokens:, text:)
-  if line.status!=0 or cs_p_peek_kind(p:, tokens:)!=CS_T_INDENT: return CS_NONE
+  if line.status!=0:
+    let n=cs_p_newline_message(tokens:, text:, id: p.pos, edit dst: msg)
+    return cs_ex_fail(edit x:, code: CS_VIEW_LINE, at: cs_ex_token_span(tokens:, i: p.pos), n:)
+  if cs_p_peek_kind(p:, tokens:)!=CS_T_INDENT:
+    let n=cs_bytes(edit dst: msg, pos: 0, src: b"a component needs a body")
+    if n==CS_NONE: return cs_ex_full(edit x:)
+    return cs_source_view_message(edit x:, edit msg:, site: cs_ex_token_span(tokens:, i: p.pos), prefix: b"syntax-empty-component|", n:)
   p.pos=p.pos+1
   let empty=cs_ex_ids(edit x:, edit ranges:, edit kinds:, edit edges:, ids: stack.take(0))
   var view=empty
-  var seen=false
   var slot=false
-  var sections: FixedArray[u32,4]=fixed_new()
+  var sections: FixedArray[u32,7]=fixed_new()
+  var counts: FixedArray[u64,8]=fixed_new()
   while cs_p_block_more(edit p:, tokens:):
     if cs_p_eat_punct(edit p:, tokens:, text:, word: b";"): continue
     let saved=p
@@ -484,6 +492,17 @@ fn cs_source_component(edit items: Arena[CsSourceItem], disabled: bool, edit chr
     while cs_p_eat_punct(edit p:, tokens:, text:, word: b"/-"):
       let ignored=cs_p_skip_newlines(edit p:, tokens:)
     let discard=saved.pos!=p.pos
+    if not discard and not cs_source_component_section(p:, tokens:, text:, block:, edit x:, edit msg:, edit sections: sections.as_mut_slice()): return CS_NONE
+    if cs_p_at_ident(p:, tokens:, text:, word: b"members"):
+      if discard:
+        let start=p.pos
+        let skipped=cs_p_skip_member(edit p:, tokens:, start:)
+        continue
+      let start=p.pos
+      let entry=cs_source_members_line(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit msg:, counts: counts.as_slice())
+      if entry==CS_NONE: return CS_NONE
+      if not bindings.push(CsSourceItem(field: 19, row: entry, head: start)): return cs_ex_full(edit x:)
+      continue
     // Unlike a disabled File declaration, a disabled view, slot or
     // provide section is skipped without reading its expressions.
     if discard and (cs_p_at_ident(p:, tokens:, text:, word: b"view") or cs_p_at_ident(p:, tokens:, text:, word: b"slot") or cs_p_at_ident(p:, tokens:, text:, word: b"provide")):
@@ -506,15 +525,12 @@ fn cs_source_component(edit items: Arena[CsSourceItem], disabled: bool, edit chr
     if cs_p_at_ident(p:, tokens:, text:, word: b"inject"): field=2
     if cs_p_at_ident(p:, tokens:, text:, word: b"provide"): field=3
     if field!=0:
-      if not discard and sections[field]!=0: return CS_NONE
       if not cs_source_inputs(component: name, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit decl:, edit bindings:, field:, inline: false, discard:): return CS_NONE
       if discard:
         let pos=p.pos
         p=saved
         p.pos=pos
         x=before
-      else:
-        sections[field]=1
       continue
     if cs_p_at_ident(p:, tokens:, text:, word: b"state"): field=5
     if cs_p_at_ident(p:, tokens:, text:, word: b"derive"): field=7
@@ -542,6 +558,8 @@ fn cs_source_component(edit items: Arena[CsSourceItem], disabled: bool, edit chr
         p.pos=end
         x=before
         continue
+      counts[field-5]+=1
+      if persist!=CS_NONE: counts[1]+=1
       if not bindings.push(CsSourceItem(field:, row: id, head: saved.pos)): return cs_ex_full(edit x:)
       if persist!=CS_NONE and not bindings.push(CsSourceItem(field: 6, row: persist, head: saved.pos)): return cs_ex_full(edit x:)
       continue
@@ -558,17 +576,20 @@ fn cs_source_component(edit items: Arena[CsSourceItem], disabled: bool, edit chr
       let close=cs_p_newline(edit p:, tokens:)
       if close.status!=0: return CS_NONE
       continue
-    if seen or not cs_p_at_ident(p:, tokens:, text:, word: b"view"): return CS_NONE
+    if not cs_p_at_ident(p:, tokens:, text:, word: b"view"): return CS_NONE
     p.pos=p.pos+1
     let end=cs_p_eat_block_colon_newline(edit p:, tokens:, text:)
     if end.status!=0: return CS_NONE
     view=cs_source_view(edit decl:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, empty:)
     if view==CS_NONE: return CS_NONE
-    seen=true
   let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: head.span)
   let params=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 141, tag: 0, n: 4, a: CS_NONE, b: CS_NONE, c: CS_NONE, d: empty, e: 0, g: 0)
   let anatomy=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 13, tag: 0, n: 2, a: empty, b: empty, c: 0, d: 0, e: 0, g: 0)
-  let members=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 134, tag: 0, n: 3, a: empty, b: empty, c: empty, d: 0, e: 0, g: 0)
+  for i in 0..<bindings.len:
+    let binding=bindings.at(i)
+    if binding.field==19 and not cs_ex_push(edit x:, edit stk: stack, id: binding.row): return CS_NONE
+  let lines=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: 0)
+  let members=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 134, tag: 0, n: 3, a: lines, b: empty, c: empty, d: 0, e: 0, g: 0)
   if x.status!=0: return CS_NONE
   var fields: FixedArray[u64,21]=fixed_new()
   for i in 1..<16: fields[i]=as_u64(empty)

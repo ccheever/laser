@@ -2887,3 +2887,12 @@ before a decoration row instead produces syntax-expected-attr. All
 36 new Rust checks passed after correcting this distinction. The
 52 tests passed on all three engines. All 2421 native responses
 matched Wasm.
+
+Members paths store a snapshot of all eight splice counts at the
+declaration. Call resolution ignores actions declared inside a
+members block when deciding file-wide shadowing. It preserves the
+diagnostic on a deferred row, with the original call's block flag.
+The reader compares paths, splice counts, member counts and the
+deferred names, flags, full messages and sites. The 61 added inputs
+matched Rust. All 54 three-arm tests passed and the 2482 native
+responses were identical to Wasm.

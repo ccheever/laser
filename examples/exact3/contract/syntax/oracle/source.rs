@@ -173,6 +173,45 @@ fn extensions(add: &mut impl FnMut(u32), file: &contract_syntax::File) {
             }
         }
     }
+    for component in &file.components {
+        for line in &component.members.lines {
+            add(132);
+            word(add, &component.name);
+            word(add, &line.path);
+            add(line.span.line);
+            add(line.span.col);
+            let at = line.at;
+            for n in [
+                at.states, at.persist, at.derives, at.resources, at.mutations, at.actions,
+                at.tasks, at.sequences,
+            ] {
+                add(n as u32);
+            }
+        }
+    }
+    if let Some(block) = &file.members {
+        add(134);
+        word(add, &block.name);
+        add(block.span.line);
+        for n in [
+            block.states.len(), block.persist.len(), block.derives.len(), block.resources.len(),
+            block.mutations.len(), block.actions.len(), block.tasks.len(), block.sequences.len(),
+        ] {
+            add(n as u32);
+        }
+    }
+    for entry in &file.deferred {
+        add(135);
+        word(add, &entry.name);
+        add(u32::from(entry.if_action));
+        add(u32::from(entry.in_block));
+        word(add, entry.error.id);
+        word(add, &entry.error.message);
+        let at = entry.error.span;
+        for n in [at.line, at.col, at.end_col, at.source_id] {
+            add(n);
+        }
+    }
     fn tag(ty: &TypeExpr) -> u32 {
         match ty {
             TypeExpr::Enum(..) => 0,

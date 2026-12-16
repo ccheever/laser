@@ -180,12 +180,21 @@ fn cs_source_lengths(x: CsEx, edit lengths: Slice[u32], root, errors: u32) -> u3
   if root==CS_NONE: return 2
   return 0
 
-fn cs_source_resolve(src: Slice[u8], edit lines: Slice[u32], tokens, side: Slice[u32], text: Slice[u8], edit decl: Slice[u32], edit items: Arena[CsSourceItem], source_id: u32, edit x: CsEx, edit stack, edit prior: Slice[u32], edit msg: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit lengths: Slice[u32]) -> u32:
+fn cs_source_resolve(block: CsRange, src: Slice[u8], edit lines: Slice[u32], tokens, side: Slice[u32], text: Slice[u8], edit decl: Slice[u32], edit items: Arena[CsSourceItem], source_id: u32, edit x: CsEx, edit stack, edit prior: Slice[u32], edit msg: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit lengths: Slice[u32]) -> u32:
   if msg.len<6: return 2
   let logs=x.logs
-  let size=cs_source_keys(tokens:, text:, side:, logs:, edit keys: decl)
+  var host=false
+  for i in 0..<items.len:
+    let item=items.at(i)
+    if item.field!=26: continue
+    let members=cs_ex_cell(rows:, cells:, id: item.row, field: 19)
+    let list=cs_tree_range(id: cs_ex_cell(rows:, cells:, id: members, field: 0), ranges:)
+    if list.start!=list.end:
+      host=true
+      break
+  let size=cs_source_keys(block:, tokens:, text:, side:, logs:, edit keys: decl)
   if size==CS_NONE: return 2
-  var count=cs_source_calls(tokens:, text:, side:, keys: decl.take(size), methods: false, begin: 0, edit x:, edit prior:, edit msg:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:)
+  var count=cs_source_calls(block:, host:, edit items:, tokens:, text:, side:, keys: decl.take(size), methods: false, begin: 0, edit x:, edit prior:, edit msg:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:)
   if count==CS_NONE: return 2
   for i in 0..<logs:
     if side[4*i]!=7: continue
@@ -201,7 +210,7 @@ fn cs_source_resolve(src: Slice[u8], edit lines: Slice[u32], tokens, side: Slice
     if id==CS_NONE: return 2
     prior[count]=id
     count+=1
-  var errors=cs_source_calls(tokens:, text:, side:, keys: decl.take(size), methods: true, begin: count, edit x:, edit prior:, edit msg:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:)
+  var errors=cs_source_calls(block:, host:, edit items:, tokens:, text:, side:, keys: decl.take(size), methods: true, begin: count, edit x:, edit prior:, edit msg:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:)
   if errors==CS_NONE: return 2
   var components: u32=0
   var properties: u32=0
@@ -265,6 +274,7 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
   p.source=src.len
   var timelines: u32=0
   var theme=CS_NONE
+  var block=CsRange(start: 0, end: 0)
   var app=CS_NONE
   var routes=false
   var events: FixedArray[u32,1]=fixed_new()
@@ -282,7 +292,7 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
     let before=x
     if child.status==0:
       if op==CS_D_END:
-        return cs_source_resolve(src:, edit lines:, tokens:, side:, text:, edit decl:, edit items:, source_id:, edit x:, edit stack:, edit prior:, edit msg:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit lengths:)
+        return cs_source_resolve(block:, src:, edit lines:, tokens:, side:, text:, edit decl:, edit items:, source_id:, edit x:, edit stack:, edit prior:, edit msg:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit lengths:)
       if op==CS_D_SEPARATOR:
         p.pos=p.pos+1
         continue
@@ -401,13 +411,15 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
         result=cs_source_property(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit msg:, edit a: decl, edit q: lines)
         if result==CS_NONE:
           return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
-      else if op==CS_D_COMPONENT:
+      else if op==CS_D_COMPONENT or op==CS_D_MEMBERS:
         slot=26
+        if op==CS_D_MEMBERS: slot=27
         var chrome=CS_NONE
         var slots=CS_NONE
-        result=cs_source_component(edit items:, disabled: discard, edit chrome:, edit slots:, edit decl:, edit q: lines, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit msg:)
+        result=cs_source_component(block: op==CS_D_MEMBERS, edit items:, disabled: discard, edit chrome:, edit slots:, edit decl:, edit q: lines, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit msg:)
         if result==CS_NONE:
           return cs_source_failure(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, msg:, edit prior:, edit lengths:)
+        if not discard and op==CS_D_MEMBERS: block=CsRange(start: head, end: p.pos)
         if not discard and slots!=CS_NONE:
           if not items.push(CsSourceItem(field: CS_SOURCE_NAMED_SLOTS, row: slots, head:)): return 2
         if not discard and chrome!=CS_NONE:
@@ -432,7 +444,7 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
           child=CsResult(status: CS_P_DECLARATION, value: p.pos)
       else:
         return 4
-      if child.status==0 and not discard and (slot==CS_SOURCE_DATA or slot==12 or slot==14 or slot==21 or slot==25 or slot==26):
+      if child.status==0 and not discard and (slot==CS_SOURCE_DATA or slot==12 or slot==14 or slot==21 or slot==25 or slot==26 or slot==27):
         n=cs_source_repeated(edit items:, tokens:, rows:, cells:, ranges:, buf:, field: slot, result:, edit msg:)
         if n!=0: child=CsResult(status: CS_P_DUPLICATE, value: head)
     if child.status!=0:
