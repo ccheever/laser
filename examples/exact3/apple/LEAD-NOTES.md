@@ -25,6 +25,23 @@ files from aa4e82d684. The earlier Canvas list now agrees with upstream.
 The lead checks the six published hashes and exposes those group releases
 in scratch. Refresh each copy and its evidence together on adoption.
 
+## Images
+
+Keep the live `Session<CoreEngine>` with the captured callback and loader
+in the provider. The producer that walked the image tables must also
+supply the scoped `exact_scene_images::Snapshot` borrow. The current K
+session, revision and target fields can check identity and generation.
+They cannot lend either Rust value or extend its lifetime. No new numeric
+record is warranted. Keep the existing provider calls until both owners
+can lend their typed values. See [the provider request](NEEDS.md).
+
+## Inputs
+
+Keep AiRow private to the worker maps. The frozen records suffice.
+Inputs and images are separate packages outside the 47 assigned sources.
+Keep the two input archives in the input package's own manifest. The
+session check exercises the dependent through Cargo.
+
 ## Imports by group
 
 Use [EXPORTS.md](EXPORTS.md) for signatures and [NEEDS.md](NEEDS.md) for provider work. Each row below gives the Rust responsibility to replace, its shared K module and the affected file lengths. Paths are relative to the Exact3 root. A file may need several replacements. The new ledgers close four Canvas paths and two text tests. Adopted means one checked consumer uses the interface. Waiting counts exclude a path once its entire obligation is met.

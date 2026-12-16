@@ -11,6 +11,14 @@ hash. The window slot decision is in K. The canvas worker's local token
 identifies its outstanding operation. Only the issuing engine can supply
 the actual draw capability used at settlement.
 
+The dependent [image package](images/NOTES.md) also needs a scoped
+borrow of the original `Session<CoreEngine>` from the session and loader
+owners with the captured callback intact. The image scene owner must
+lend `exact_scene_images::Snapshot` from the same producer that supplied
+the table walk. A target ID alone cannot recover either value. These
+requests share the existing loader and scene boundaries. Image package
+lines are outside this ledger.
+
 ## Requests by owning crate
 
 | Owner | Type or interface | K operation still needed | Waiting paths and Rust lines | Total |
