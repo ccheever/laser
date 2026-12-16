@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+agent.lsrk	5	1	>	>=	refused	4	while i>0:
+agent.lsrk	34	1	<	<=	refused	0	for i in 0..<n:
+agent.lsrk	49	1	fp.len<24 or digest.len!=32	true	refused	5	if fp.len<24 or digest.len!=32: return 19
+agent.lsrk	66	1	ev[0]==5	false	refused	4	if ev[0]==5: let field=op_number(edit s:, v: ev[2], width: 4)
+agent.lsrk	94	1	not found	false	refused	3	if not found:
+agent.lsrk	97	1	false	true	refused	4	return false
+agent.lsrk	106	1	policy[1]==0	false	refused	4	if policy[1]==0:
+agent.lsrk	116	1	not op_valid(data:, v:)	true	refused	4	if not op_valid(data:, v:): return 20
+agent.lsrk	119	1	rows.len%2!=0	true	refused	5	if rows.len%2!=0: return 20
+agent.lsrk	121	1	not op_rows(data:, rows:)	true	refused	4	if not op_rows(data:, rows:): return 20
+agent.lsrk	137	1	>	>=	refused	4	if mode>4 or policy[1]>1 or policy[3]>2 or policy[6]>1: return 20
+agent.lsrk	137	1	>	>=	refused	4	if mode>4 or policy[1]>1 or policy[3]>2 or policy[6]>1: return 20
+agent.lsrk	137	1	or	and	refused	5	if mode>4 or policy[1]>1 or policy[3]>2 or policy[6]>1: return 20
+agent.lsrk	139	1	==	!=	refused	4	if mode==3 and expected.len!=32: return 20
+agent.lsrk	139	1	!=	==	refused	4	if mode==3 and expected.len!=32: return 20
+agent.lsrk	144	1	not op_allowed(fp: fp.as_slice(), policy:, edit ev:)	false	refused	4	if not op_allowed(fp: fp.as_slice(), policy:, edit ev:): return 0
+agent.lsrk	144	1	not op_allowed(fp: fp.as_slice(), policy:, edit ev:)	true	refused	4	if not op_allowed(fp: fp.as_slice(), policy:, edit ev:): return 0
+agent.lsrk	145	1	==	!=	refused	4	if mode==4 and fp[0]!=0:
+agent.lsrk	145	1	!=	==	refused	4	if mode==4 and fp[0]!=0:
+agent.lsrk	146	1	policy[3]==0	true	refused	4	if policy[3]==0:
+agent.lsrk	146	1	==	!=	refused	4	if policy[3]==0:
+agent.lsrk	149	1	==	!=	refused	4	if policy[3]==1 and expected.len==0:
+agent.lsrk	149	1	==	!=	refused	4	if policy[3]==1 and expected.len==0:
+agent.lsrk	154	1	status!=0	true	refused	4	if status!=0: return status
+agent.lsrk	155	1	(mode==3 or mode==4) and expected.len==32	true	refused	4	if (mode==3 or mode==4) and expected.len==32:
+agent.lsrk	155	1	==	!=	refused	5	if (mode==3 or mode==4) and expected.len==32:
+agent.lsrk	156	1	<	<=	refused	0	for i in 0..<32:
+agent.lsrk	163	1	>	>=	refused	5	if ev[5]>policy[5]:
+agent.lsrk	166	1	ev[10]!=0	true	refused	5	if ev[10]!=0:
+agent.lsrk	178	1	ev.len<452 or receipt.len!=32	true	refused	4	if ev.len<452 or receipt.len!=32: return 19
+agent.lsrk	198	1	policy[0]!=1 and policy[0]!=2	true	refused	4	if policy[0]!=1 and policy[0]!=2: return 20
+agent.lsrk	204	1	requests	false	refused	4	if requests:
+agent.lsrk	205	1	<	<=	refused	4	if progress.len<4 or capacity<1: return 19
+agent.lsrk	205	1	or	and	refused	4	if progress.len<4 or capacity<1: return 19
+agent.lsrk	205	1	progress.len<4 or capacity<1	true	refused	4	if progress.len<4 or capacity<1: return 19
+agent.lsrk	210	1	start==capacity or start==progress[2]	true	refused	6	if start==capacity or start==progress[2]: return 0
+agent.lsrk	216	1	n>capacity	false	refused	5	if n>capacity: n=capacity
+agent.lsrk	234	1	requests	true	refused	5	if requests:
+agent.lsrk	242	1	!=	==	refused	4	if status!=0: return status
+agent.lsrk	256	1	ev[0]<2	false	refused	4	if ev[0]<2: receipts[i*32+j]=digest[j]

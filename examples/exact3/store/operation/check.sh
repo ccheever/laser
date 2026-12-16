@@ -34,7 +34,7 @@ cat "$S/focus.lsrk" "$S/wasm_cases.lsrk" > "$S/wasm_focus.lsrk"
 "$LASER" build "$S/wasm_focus.lsrk" --target=wasm32 --release --lean -o "$S/all.wasm" > "$S/wasm.log"
 node oracle/wasm.js "$S/all.wasm" > "$S/wasm.json"
 python3 oracle/batches.py > "$S/full.log"
-python3 oracle/mutate.py > "$S/mutation.log"
+OP_JOBS=2 python3 oracle/mutate.py > "$S/mutation.log"
 python3 oracle/table.py
 bash oracle/adapter/run.sh
 python3 oracle/evidence.py
