@@ -28,7 +28,10 @@ def overlay(tree,rust,abi,bindings):
           regions + adapter("selection"))
     (src/"regions.rs").write_text(text)
     text=(original/"links.rs").read_text()
-    text=text[:text.index("impl IntoPlan for PlanRef")] + adapter("plan") + text[text.index("/// The source book"):]
+    holders=trace.instrument((here/"holders.rs").read_text(),trace.holders)
+    text=(text[:text.index("/// Shared plan reference")] + holders +
+          text[text.index("/// The plan a session"):text.index("impl IntoPlan for PlanRef")] +
+          adapter("plan") + text[text.index("/// The source book"):])
     text=text.replace("pub struct SourceLinks {","pub struct SourceLinks {\n    selector: u16,")
     text=text[:text.index("impl SourceLinks {")] + sources + adapter("sources") + text[text.index("/// Capabilities of generated entries"):]
     for start,end in [("pub fn needs_layout(","pub type LaunchRoute"),("impl RouteLinks {","/// Scroll ports"),
@@ -52,6 +55,8 @@ def overlay(tree,rust,abi,bindings):
     (tree/rel/"build.rs").write_text(build.replace("fn main() {",'''fn main() {
         println!("cargo:rustc-link-search=native={}",env!("CP_ABI"));
         println!("cargo:rustc-link-lib=static=links");
+        println!("cargo:rustc-link-lib=static=plans");
+        println!("cargo:rerun-if-changed={}/libplans.a",env!("CP_ABI"));
         println!("cargo:rerun-if-changed={}/liblinks.a",env!("CP_ABI"));'''))
     assert (src/"columns_tests.rs").read_bytes()==(original/"columns_tests.rs").read_bytes()
 
@@ -158,7 +163,7 @@ def check_holders(c,mode,tree,abi):
     args=["rustc","--edition=2024","--test"]
     if mode=="adapted":
         env.update(CARGO_TARGET_DIR=str(c.work/"adapted-target"),CP_ABI=str(abi))
-        args+=["-Lnative=abi","-lstatic=links"]
+        args+=["--cfg","cp_adapted","-Lnative=abi","-lstatic=links","-lstatic=plans"]
     build=c.run(3,"cargo","test",*c.cargo,"-p","exact-core-plan","--no-run",
                 "--message-format=json",cwd=tree,extra_env=env,holder_probe=mode)
     libs=[Path(f) for line in build.splitlines() for f in json.loads(line).get("filenames",[])
@@ -175,4 +180,15 @@ def check_holders(c,mode,tree,abi):
     events=sorted(p.name for p in audit.iterdir())
     c.rungs["3"][-1].update(cases=cases,early_returns_refused=events)
     if mode=="adapted":
-        assert events==sorted(["acquire","kept_rows","forest_request"]+[f"into_plan{i}" for i in range(1,7)]),events
+        required={"acquire","kept_rows","forest_request",*trace.holders}
+        required.update(f"into_plan{i}" for i in range(1,7))
+        assert required.issubset(events),required-set(events)
+        for fault,reason in [("skip","adapter strong_count skipped K"),
+                             ("replace","shared count mismatch")]:
+            cmd=["./"+binary,"--exact","independent_holders_outlive_the_session_handle"]
+            result=subprocess.run(cmd,cwd=c.work,env=dict(os.environ,CP_HOLDER_FAULT=fault),
+                                  capture_output=True,text=True)
+            refused=result.returncode!=0 and reason in result.stdout+result.stderr
+            c.rungs["3"].append(dict(command=cmd,exit=result.returncode,holder_fault=fault,
+                                      refused=refused,diagnostic=reason if refused else result.stdout[-600:]))
+            assert refused,(fault,result.stdout,result.stderr)

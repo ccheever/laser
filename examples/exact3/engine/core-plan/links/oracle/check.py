@@ -143,11 +143,15 @@ def main():
     snapshots=snapshots.replace(str(root)+os.sep,"")
     print(snapshots,flush=True,end="")
     evidence["base_snapshots"]=dict(line.split("\t") for line in snapshots.splitlines() if "\t" in line)
+    import holders
+    context=sys.modules[__name__]
     if args[:1]==["replay"]:
-        suite(*args[1:])
+        if args[1:]!=["plan_store"]: suite(*args[1:])
+        if args[1:] in ([],["plan_store"]): holders.replay(context,False)
         return
     source=implementation(types)
     build(source)
+    holders.build(context)
     if args==["build"]: return
     pins=identify()
     if pins["rustc"].split()[1]!="1.100.1":
@@ -159,6 +163,7 @@ def main():
     if platform.system()=="Darwin":
         evidence["darwin_native_linker"]="CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld"
     evidence["schema_sha256"]=hashlib.sha256(types.read_bytes()).hexdigest()
+    holders.replay(context,True)
     from gates import check
     check(args,source,sys.modules[__name__])
 

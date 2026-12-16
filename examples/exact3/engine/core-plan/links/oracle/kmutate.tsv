@@ -159,3 +159,43 @@ regions.lsrk	163	1	and	or	refused	2	else if decision==3 and rule==8 and extra<4:
 regions.lsrk	163	1	decision==3 and rule==8 and extra<4	false	refused	2	else if decision==3 and rule==8 and extra<4:
 regions.lsrk	183	1	replace_rows	true	refused	2	if replace_rows:
 regions.lsrk	193	1	==	!=	refused	2	return image_nodes or (surface.len==8 and surface.eq_at(0,b"terminal"))
+plan_store.lsrk	16	3	0	1	refused	2	free: u32=0
+plan_store.lsrk	17	3	0	1	refused	2	next: Arena[u64]=arena_new(0)
+plan_store.lsrk	20	1	==	!=	refused	3	if free==0:
+plan_store.lsrk	20	1	free==0	true	refused	7	if free==0:
+plan_store.lsrk	20	1	free==0	false	refused	7	if free==0:
+plan_store.lsrk	21	1	not	(removed)	refused	2	if not next.push(0x100000000): return 0
+plan_store.lsrk	21	1	not next.push(0x100000000)	false	refused	2	if not next.push(0x100000000): return 0
+plan_store.lsrk	21	1	not next.push(0x100000000)	true	refused	3	if not next.push(0x100000000): return 0
+plan_store.lsrk	24	2	-	+	refused	4	free=as_u32(next.at(id-1))
+plan_store.lsrk	24	3	1	0	refused	2	free=as_u32(next.at(id-1))
+plan_store.lsrk	25	2	-	+	refused	6	next[id-1]=0x100000000
+plan_store.lsrk	25	3	0x100000000	0x100000001	refused	2	next[id-1]=0x100000000
+plan_store.lsrk	25	3	1	2	refused	2	next[id-1]=0x100000000
+plan_store.lsrk	29	1	false	true	refused	2	if id==0 or id>next.len: return false
+plan_store.lsrk	29	1	==	!=	refused	3	if id==0 or id>next.len: return false
+plan_store.lsrk	29	1	>	>=	refused	2	if id==0 or id>next.len: return false
+plan_store.lsrk	29	1	id==0 or id>next.len	false	refused	2	if id==0 or id>next.len: return false
+plan_store.lsrk	29	1	or	and	refused	4	if id==0 or id>next.len: return false
+plan_store.lsrk	29	1	id==0 or id>next.len	true	refused	6	if id==0 or id>next.len: return false
+plan_store.lsrk	30	1	next.at(id-1)!=0x100000000	false	refused	4	if next.at(id-1)!=0x100000000: return false
+plan_store.lsrk	30	1	false	true	refused	5	if next.at(id-1)!=0x100000000: return false
+plan_store.lsrk	30	1	next.at(id-1)!=0x100000000	true	refused	11	if next.at(id-1)!=0x100000000: return false
+plan_store.lsrk	30	1	!=	==	refused	7	if next.at(id-1)!=0x100000000: return false
+plan_store.lsrk	30	2	-	+	refused	7	if next.at(id-1)!=0x100000000: return false
+plan_store.lsrk	30	3	0x100000000	0xffffffff	refused	2	if next.at(id-1)!=0x100000000: return false
+plan_store.lsrk	31	2	-	+	refused	6	next[id-1]=as_u64(free)
+plan_store.lsrk	33	1	true	false	refused	2	return true
+plan_store.lsrk	43	1	dropped.len==0	false	refused	2	if dropped.len==0: return false
+plan_store.lsrk	43	1	dropped.len==0	true	refused	2	if dropped.len==0: return false
+plan_store.lsrk	43	1	false	true	refused	2	if dropped.len==0: return false
+plan_store.lsrk	43	1	==	!=	refused	7	if dropped.len==0: return false
+plan_store.lsrk	43	3	0	1	refused	2	if dropped.len==0: return false
+plan_store.lsrk	50	1	handle==0 or handle>slots.len	true	refused	2	if handle==0 or handle>slots.len: return 0
+plan_store.lsrk	50	1	handle==0 or handle>slots.len	false	refused	2	if handle==0 or handle>slots.len: return 0
+plan_store.lsrk	50	1	>	>=	refused	7	if handle==0 or handle>slots.len: return 0
+plan_store.lsrk	50	1	==	!=	refused	6	if handle==0 or handle>slots.len: return 0
+plan_store.lsrk	50	1	or	and	refused	6	if handle==0 or handle>slots.len: return 0
+plan_store.lsrk	50	3	0	1	refused	2	if handle==0 or handle>slots.len: return 0
+plan_store.lsrk	51	2	-	+	refused	7	return slots.at(handle-1).strong
+plan_store.lsrk	51	3	1	0	refused	2	return slots.at(handle-1).strong
