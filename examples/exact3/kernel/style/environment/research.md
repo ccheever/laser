@@ -58,3 +58,12 @@ whether to retain a percentage or supplies the two sample values.
 The global Arc interner still belongs to the calc work. Public
 COLUMN, ROW and the three static error strings are projected from
 the same K constants that the replay compares with stock Rust.
+
+## Current-pin control
+
+[observed] The inherited evidence used base 006, a different compiler
+and a smaller set of modules. With the Linux lane environment, the
+stock example reproduced all 3,881 records and the focused laser test
+ran 53 tests on native O3, ASan/UBSan and Pilot. The standalone driver
+uses the parent join and Cargo workspace, isolates the environment
+overlay, and records the group workload on Linux as well as macOS.
