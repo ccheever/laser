@@ -1,5 +1,5 @@
 from pathlib import Path
-from join import root, library, check_snapshots, stage_services
+from join import root, library, check_snapshots, stage_services, test_source
 import os, platform, subprocess, re, sys, json, hashlib, collections, shutil
 
 env = os.environ
@@ -64,7 +64,7 @@ def replay(raw,template=None):
         assert len(labels)==len(vals)
         args=', '.join(k.lstrip('_')+': '+(v if k.startswith('_') else lit(v)) for k,v in zip(labels,vals))
         cases[tag].append('  if not cl_params_test_'+tag+'('+args+'): return false\n')
-    body=template if template is not None else (oracle/'replay.lsrk').read_text()
+    body=template if template is not None else test_source()
     for tag,group in cases.items():
         for i in range(0,len(group),8):
             body+=f'\npub fn test_cl_params_{tag}_{i}() -> bool:\n  facets no_gc, fuel\n'
@@ -184,7 +184,7 @@ if __name__=='__main__':
             for path in sorted(modules.glob('*.lsrk'))})
     cmds=rust_commands
     evidence['generated']=run_generated()
-    template=(oracle/'replay.lsrk').read_text()
+    template=test_source()
     evidence['replay_sha256']=digest(template)
     tests,counts=replay(raw,template)
     passed,total=parity('parity',source+tests)
@@ -258,6 +258,7 @@ if __name__=='__main__':
         ('if kind==2: return 1\n  if base_find(s: value', 'if kind==1: return 1\n  if base_find(s: value'),
     ])
     for before,after in [
+        ('params[n+1]=param.index','params[n+1]=0'),
         ('plan[index+2]=i','plan[index+2]=0'),
         ('job[5]=as_u32(row.designed)','job[5]=0'),
         ('style: style==1, mentions:', 'style: style==0, mentions:'),

@@ -18,6 +18,7 @@ mod names {
     use super::*;
     use contract_syntax::File;
     use params::{ParamToken, design_tokens};
+    include!(concat!(env!("CL_ADAPTER"), "/file.rs"));
     include!(concat!(env!("CL_ADAPTER"), "/names.rs"));
     include!(concat!(env!("CL_ADAPTER"), "/resolve.rs"));
     include!(concat!(env!("CL_ADAPTER"), "/entries.rs"));

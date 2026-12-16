@@ -7,6 +7,15 @@ Use the original numeric sources only once per aggregate.
 
 ## For the lead
 
+### Live documents at 03cc742837
+
+* params.rs now consumes the published File, Component and Params
+  rows through document.lsrk. The file operations here are reads.
+  K returns parameter ordinals and original design IDs in file order.
+  The projection elides unobserved fields. To finish, supply a Forma
+  metadata converter for design_tokens, checked override materialization
+  and tuple folding. File IDs alone cannot answer these queries.
+
 On 3214567e the params installer is callable with
 `runpy.run_path(str(adapter / "run.py"))["install"](lower, tree, overlay)`.
 It returns the required receipt map and ABI helper text. Replace the

@@ -17,7 +17,8 @@ names.rs	cl_params_collisions	contract-lower
 names.rs	cl_params_number
 names.rs	cl_params_range	contract-lower
 names.rs	cl_params_declared
-names.rs	cl_params_identities	contract-lower	exact-core-eval
+file.rs	cl_params_file	contract-lower	exact-core-eval
+file.rs	cl_params_identities	contract-lower	exact-core-eval
 names.rs	cl_params_tokens	contract-lower	exact-core-eval
 names.rs	cl_params_folds	contract-lower
 owner.rs	cl_params_source	contract-lower	exact-core-eval

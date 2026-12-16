@@ -48,7 +48,7 @@ def install(lower,tree,overlay,log=None):
         let probe = |at: &[(usize, &exact_forma::At<String>)]| {
             let mut probe=probe_tables(design,at,&stem);
     """+text[b:]
-    path.write_text(text.replace('#[cfg(test)]',(adapter/'probe.rs').read_text()+'\n#[cfg(test)]',1))
+    path.write_text(text.replace('#[cfg(test)]',(adapter/'file.rs').read_text()+'\n'+(adapter/'probe.rs').read_text()+'\n#[cfg(test)]',1))
     replaced.append('params::written_ranges probe tables')
     replace('params/rewrite','word')
     replace('params/rewrite','owner')
