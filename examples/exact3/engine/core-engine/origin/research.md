@@ -430,3 +430,13 @@ on 3214567e49a7. Overall 318 of 320 were refused with no timeout. The
 older staging survivor also remains equivalent. All 320 recorded source
 lines match the current text. The 38 separately targeted changes each
 produced a failing K test.
+
+### Whole check after adoption
+
+The live bridge matched the 65 captured inputs and 11 boundary lines
+and passed the new turn and no-data tests. The native observation ran
+on both copies. All 57 stock substitutions and 30 wrong returns failed
+the controls. Thirteen additional successful binding returns were
+required across the fixtures. The 94 library, 159 integration and 177
+dependent cases passed with eight ignored overall. The two contract
+builds failed with the same E0063 as before. No row gained a rung.
