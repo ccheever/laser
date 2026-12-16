@@ -111,7 +111,9 @@ def finish():
         elif row['fast']:
             guard='python3 -B oracle/index_limit.py && ' if stem=='scripts' else ''
             row['first']=guard+'python3 -B oracle/fast.py '+stem
-    evidence['mutations']=dict(command="kmutate FILE --jobs 2 --fast FIRST --root . --max 40 --run './check.sh replay' --out FILE.tsv",
+        row['run']=('python3 -B oracle/capacity.py && ' if stem=='storage' else '')+'./check.sh replay'
+    evidence['mutations']=dict(command='./check.sh audit',max_faults=40,worker_limit=2,
+                                manifest='oracle/mutations/inputs.json',
                                 files=samples,equivalence='mutation-survivors.tsv',
                                 storage_guard='python3 -B oracle/capacity.py',driver='oracle/mutate.py')
     evidence['integration']=suites.collect()

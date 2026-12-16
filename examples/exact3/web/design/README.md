@@ -142,9 +142,9 @@ contract, compiler reproducer, per-entry return controls and separate
 Cargo site traces. The native owner and the batch fold index file names.
 The packed streaming adapter scans the borrowed log.
 
-There are 1,353 lines of production K here, excluding vendor copies.
-The adapter has 868 lines of Rust and 329 of Python. The rest of the
-oracle has 2,099 lines of Rust, 1,523 of Python, 1,015 of K test fixtures,
+There are 1,358 lines of production K here, excluding vendor copies.
+The adapter has 1,572 lines of Rust and 339 of Python. The rest of the
+oracle has 2,294 lines of Rust, 1,684 of Python, 1,132 of K test fixtures,
 14 of JavaScript and a seven-line shell driver. Sibling scaffolding
 includes edits' 56-line range adapter in the broad build. The extended
 build uses its full 1,067 lines of Rust and Forma's 438 adapter lines.

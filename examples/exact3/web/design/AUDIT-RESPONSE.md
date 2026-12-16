@@ -76,6 +76,29 @@ floats, nulls and subtrees at depth 120 remain Rust leaves. The
 [payload survivor](mutation-survivors.tsv) compares two offsets
 computed by the same escape grammar. It remains classified by inspection.
 
+### Current-pin sweep and clean checkout
+
+[The manifest](oracle/mutations/inputs.json) now covers all 13
+implementations at 3214567e. The eight old-pin files and scripts and
+range were sampled again. Lookup, storage and payload retained their
+verified current-pin receipts. Of 520 sampled changes, 519 were refused
+and one is the equivalent JSON change above. The first samples also
+identified missing checks for fresh revisions, dot-prefixed path
+components, exact import room, style row and byte budgets, unknown
+style tags, dump dimensions, partially paired sheets, verdict loans
+and overlapping diagnostic codes. The focused tests now cover those
+branches.
+
+During development the replay rejected an incorrect one-byte arena
+budget for a 12-byte style row. No faults were counted against that
+baseline. The corrected test permits the first row and denies a second.
+The clean Rust vector harness also exposed a missing script page include.
+The local fault injector initially matched both byte-subtraction sites.
+It now targets only the portable branch. On the corrected sparse
+checkout the release build succeeded without RUST_TREE, all 292 tests
+passed on four arms, and the five named negative controls failed as
+expected. Both base directories matched snapshot 007 byte for byte.
+
 ## First audit record
 
 The following sections describe the earlier revision and its counts.
