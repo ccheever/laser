@@ -83,6 +83,7 @@ fn xtc_record_rejects_bad_fields() -> bool:
 
 pub fn test_xtc_transport_private() -> bool:
 	facets no_gc, fuel
+	if not xtc_pem_guards(): return false
 	if not xtc_parent_faults() or not xtc_record_rejects_bad_fields(): return false
 	var left: FixedArray[u64,3]=fixed_new()
 	left[2]=99
@@ -108,7 +109,7 @@ pub fn test_xtc_transport_private() -> bool:
 	if xtc_transport_route(action: 1,kind: 3,remote: true,exact: false,amount: 31,edit label: label.as_mut_slice(),edit job: job.as_mut_slice(),reply: back.as_slice())!=0: return false
 	var invalid: FixedArray[u8,2]=fixed_new()
 	if xtc_transport_name(kind: 7,value: b"x",edit dst: invalid.as_mut_slice())!=0: return false
-	if not xtc_binding_trial(): return false
+	if not xtc_route_guards(): return false
 	if not xtc_archive_pinned_request(): return false
 	var file: FixedArray[u64,2]=fixed_new()
 	file[0]=0xfffffffe
@@ -847,8 +848,26 @@ fn xtc_archive_guard_reply(usage,parts: u32,edit job: Slice[u64]) -> u32:
 	r[0]=job[1]
 	return xtc_release_archives_step(action: 1,usage:,parts:,expected: b"",actual: b"",key: b"",found: b"",edit job:,reply: r.as_slice())
 
+// An unchecked serde pin still reaches the foreign unpacker. No typed
+// archive was attached, so completion cannot release a checked pin.
+fn xtc_archive_unchecked() -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u64,14]=fixed_new()
+	var r: FixedArray[u64,4]=fixed_new()
+	if xtc_release_archives_step(action: 0,usage: 7,parts: 0,expected: b"",actual: b"",key: b"",found: b"",edit job: job.as_mut_slice(),reply: r.as_slice())!=7: return false
+	r[0]=job[1]
+	if xtc_release_archives_step(action: 3,usage: 7,parts: 0,expected: b"",actual: b"",key: b"",found: b"",edit job: job.as_mut_slice(),reply: r.as_slice())!=255: return false
+	if xtc_release_archives_step(action: 1,usage: 7,parts: 0,expected: b"",actual: b"",key: b"",found: b"",edit job: job.as_mut_slice(),reply: r.as_slice().take(3))!=255: return false
+	if xtc_archive_guard_reply(usage: 7,parts: 0,edit job: job.as_mut_slice())!=2: return false
+	if job[13]!=0: return false
+	if xtc_archive_guard_reply(usage: 7,parts: 0,edit job: job.as_mut_slice())!=3: return false
+	if xtc_archive_guard_reply(usage: 7,parts: 0,edit job: job.as_mut_slice())!=4: return false
+	if xtc_archive_guard_reply(usage: 7,parts: 0,edit job: job.as_mut_slice())!=6: return false
+	return xtc_archive_guard_reply(usage: 7,parts: 0,edit job: job.as_mut_slice())==0 and job[2]==0
+
 fn xtc_archive_pinned_request() -> bool:
 	facets no_gc, fuel
+	if not xtc_archive_unchecked(): return false
 	var job: FixedArray[u64,14]=fixed_new()
 	var r: FixedArray[u64,4]=fixed_new()
 	if xtc_archive_guard_reply(usage: 0,parts: 0,edit job: job.as_mut_slice())!=255: return false
@@ -859,11 +878,14 @@ fn xtc_archive_pinned_request() -> bool:
 	job[0]=8
 	if xtc_release_archives_step(action: 2,usage: 7,parts: 2,expected: b"",actual: b"",key: b"",found: b"",edit job: job.as_mut_slice(),reply: r.as_slice())!=255: return false
 	if xtc_archive_guard_reply(usage: 7,parts: 2,edit job: job.as_mut_slice())!=255: return false
+	job[0]=7
+	if xtc_release_archives_step(action: 1,usage: 7,parts: 2,expected: b"",actual: b"",key: b"",found: b"",edit job: job.as_mut_slice(),reply: r.as_slice())!=255: return false
 	job[0]=1
 	r[0]=job[1]
 	if xtc_release_archives_step(action: 1,usage: 7,parts: 2,expected: b"unknown-archive",actual: b"",key: b"",found: b"",edit job: job.as_mut_slice(),reply: r.as_slice())!=255: return false
 	job[0]=7
 	if xtc_archive_guard_reply(usage: 7,parts: 2,edit job: job.as_mut_slice())!=2: return false
+	if job[13]!=0: return false
 	job[10]=2
 	if xtc_archive_guard_reply(usage: 7,parts: 2,edit job: job.as_mut_slice())!=255: return false
 	job[10]=1
@@ -872,7 +894,19 @@ fn xtc_archive_pinned_request() -> bool:
 	job[9]=0
 	if xtc_archive_guard_reply(usage: 7,parts: 2,edit job: job.as_mut_slice())!=255: return false
 	job[9]=1
-	return xtc_archive_guard_reply(usage: 7,parts: 2,edit job: job.as_mut_slice())==3
+	if xtc_archive_guard_reply(usage: 7,parts: 2,edit job: job.as_mut_slice())!=3: return false
+	job[11]=2
+	if xtc_archive_guard_reply(usage: 7,parts: 2,edit job: job.as_mut_slice())!=255: return false
+	job[11]=1
+	if xtc_archive_guard_reply(usage: 7,parts: 2,edit job: job.as_mut_slice())!=4: return false
+	job[12]=2
+	if xtc_archive_guard_reply(usage: 7,parts: 2,edit job: job.as_mut_slice())!=255: return false
+	job[12]=1
+	job[9]=2
+	if xtc_archive_guard_reply(usage: 7,parts: 2,edit job: job.as_mut_slice())!=255: return false
+	job[9]=3
+	job[0]=6
+	return xtc_archive_guard_reply(usage: 7,parts: 2,edit job: job.as_mut_slice())==255
 
 fn xtc_parent_trial(source: u32, path, expected: Slice[u8], op: u32, limit: u64) -> bool:
 	facets no_gc, fuel
@@ -931,3 +965,48 @@ fn xtc_binding_trial() -> bool:
 	if row[0]!=2 or row[3]!=1 or row[4]!=0 or row[5]!=1: return false
 	if xtc_transport_binding(action: 1,input: remote,edit job: row.as_mut_slice())!=0: return false
 	return xtc_transport_binding(action: 2,input: remote,edit job: row.as_mut_slice())==0 and row[0]==0 and row[5]==0
+
+fn xtc_pem_guards() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[XtcSpan,1]=fixed_new()
+	var info: FixedArray[u64,3]=fixed_new()
+	var buf: FixedArray[u8,64]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	// Recognized non-certificate sections must leave the backing untouched.
+	dst[0]=211
+	if xtc_pem_decode(s: b"YQ==",keep: false,edit dst: dst.as_mut_slice(),edit info: info.as_mut_slice())!=0: return false
+	if dst[0]!=211 or info[1]!=0: return false
+	let raw: Slice[u8]=b"-----BEGIN CERTIFICATE-----\n-----END CERTIFICATE-----"
+	if xtc_pem_certificates(s: raw,edit scratch: buf.as_mut_slice().take_mut(52),edit dst: dst.as_mut_slice(),edit rows: rows.as_mut_slice(),edit info: info.as_mut_slice())!=255: return false
+	if xtc_pem_certificates(s: raw,edit scratch: buf.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(52),edit rows: rows.as_mut_slice(),edit info: info.as_mut_slice())!=255: return false
+	if xtc_pem_certificates(s: raw,edit scratch: buf.as_mut_slice(),edit dst: dst.as_mut_slice(),edit rows: rows.as_mut_slice(),edit info: info.as_mut_slice().take_mut(2))!=255: return false
+	if xtc_pem_certificates(s: raw,edit scratch: buf.as_mut_slice(),edit dst: dst.as_mut_slice(),edit rows: rows.as_mut_slice(),edit info: info.as_mut_slice())!=0: return false
+	if info[0]!=1 or rows[0].length!=0: return false
+	info[1]=54
+	if xtc_pem_error(tag: 1,s: raw,info: info.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	info[1]=53
+	info[2]=1
+	return xtc_pem_error(tag: 2,s: raw,info: info.as_slice(),edit dst: dst.as_mut_slice())==0
+
+fn xtc_route_guards() -> bool:
+	facets no_gc, fuel
+	if not xtc_binding_trial(): return false
+	var row: FixedArray[u64,8]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	let local: Slice[u8]=b"\x04\x00\x00\x00"
+	let remote: Slice[u8]=b"\x04\x01\x01\x01"
+	if xtc_transport_binding(action: 0,input: local.take(3),edit job: row.as_mut_slice())!=255: return false
+	if xtc_transport_binding(action: 0,input: local,edit job: row.as_mut_slice().take_mut(7))!=255: return false
+	if xtc_transport_binding(action: 0,input: b"\x04\x02\x00\x00",edit job: row.as_mut_slice())!=255: return false
+	if xtc_transport_binding(action: 0,input: b"\x04\x01\x02\x00",edit job: row.as_mut_slice())!=255: return false
+	if xtc_transport_binding(action: 0,input: b"\x04\x01\x00\x02",edit job: row.as_mut_slice())!=255: return false
+	if xtc_transport_binding(action: 0,input: remote,edit job: row.as_mut_slice())!=0: return false
+	row[3]=0
+	if xtc_transport_binding(action: 1,input: remote,edit job: row.as_mut_slice())!=255: return false
+	row[3]=1
+	row[4]=2
+	if xtc_transport_binding(action: 1,input: remote,edit job: row.as_mut_slice())!=255: return false
+	if xtc_transport_name(kind: 2,value: b"abc",edit dst: dst.as_mut_slice().take_mut(2))!=10: return false
+	if xtc_source_path(path: b"abc",edit dst: dst.as_mut_slice().take_mut(2))!=255: return false
+	if xtc_source_path(path: b"abc",edit dst: dst.as_mut_slice().take_mut(3))!=0: return false
+	return xtc_transport_ca(probe: 0,enabled: true,present: false,edit key: dst.as_mut_slice())==255

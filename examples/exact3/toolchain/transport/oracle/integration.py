@@ -79,12 +79,16 @@ def joined(root, target, report, run, sha):
                 item['output'+side] = details or [log[-1500:]]
         if crate == 'exact-toolchain':
             item['unreached'] = sorted(exports - symbols.keys())
+            third['joined_unreached'] = row['unreached']
+            third['joined_reached'] = len(row['symbols'])
             third['fetch_test'] = row['fetch_test']
             third['binding_controls'] = row['binding_controls']
             if 'archive_case_error' in row:
                 item['case_error'] = row['archive_case_error']
         print(crate, row['passed'], 'passed,', row['failed'], 'failed,',
               sum(symbols.values()), 'transport calls', flush=True)
+    third['matches_stock'] = all(third.get(c,{}).get('matches_stock',False)
+                                 for c in ('exact-toolchain','exact-cli'))
     if result.returncode:
         raise RuntimeError('joined audit failed\n'+result.stderr[-1300:])
     assert not third['exact-toolchain']['unreached']

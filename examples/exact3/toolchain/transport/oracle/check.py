@@ -8,6 +8,7 @@ oracle=src/'oracle'
 sys.path.insert(0,str(root/'oracle'))
 from assembly import assemble
 from focus import families, reachable
+import receipts
 from sdk import sdk
 target=Path(os.environ['CARGO_TARGET_DIR']).resolve()
 work=target/'xtc/transport'
@@ -60,13 +61,16 @@ def harvest():
         from transport_impact import instrument
         names=instrument(work/'xtc.rs',src)
     report['rustc']=run(2,['rustc','--version']).strip()
-    run(2,['cargo','rustc','--offline','--locked','--release','--','-L',work,'-l','static=transport'])
+    if mode=='controls':
+        run(2,['cargo','rustc','--lib','--offline','--locked','--release'])
+    else:
+        run(2,['cargo','rustc','--offline','--locked','--release','--','-L',work,'-l','static=transport'])
     exe=target/'release/xtc-transport-oracle'
     if mode=='controls':
         from transport_impact import controls
         raw=(oracle/'vectors.jsonl').read_bytes()
-        assert run(2,[exe]).encode()==raw
-        outcomes=controls(exe,work,names,raw)
+        outcomes=controls(work,target,names,raw)
+        report['rungs']['2']['adapter_entries']=names
         return outcomes
     if mode=='bench':
         from label_bench import pairs
@@ -90,6 +94,9 @@ def harvest():
 
 def trial(rows,only=None,selected=None):
     tests=[(1,'test_xtc_transport_private')] if selected is None and only in (None,1) else []
+    if selected:
+        guards={'route':'xtc_route_guards','archives':'xtc_archive_pinned_request','pem':'xtc_pem_guards'}
+        tests.extend((1,guard) for kind,guard in guards.items() if kind in selected)
     body='\n'+(oracle/'replay.lsrk').read_text()
     for i,row in enumerate(rows):
         if only is not None and only!=i+2:continue
@@ -115,6 +122,8 @@ if(failed)throw Error('transport assertion '+failed)
     run(2,['node','run.js'],refuse,directory,record)
 
 def check():
+    if mode in ('full','differential','integration'):
+        report['vendor']=receipts.vendor()
     if mode=='integration':
         from integration import joined
         joined(root,target,report,run,sha)
@@ -160,9 +169,13 @@ def check():
         control=json.loads(proof)
         assert control['passed']
         assert all(control[k]==report[k] for k in ('host','compiler','rust','modules','source_sha256','laser','rustc'))
-        count=len(control['rungs']['2']['impact'])
+        proof2=control['rungs']['2']
+        names=proof2['adapter_entries']
+        assert names and set(proof2['impact'])=={mode+' '+name for name in names for mode in ('change','skip','probe','stock')}
+        count=len(proof2['impact'])
+        report['rungs']['2'].update(adapter_entries=len(names),stock_substitutions_refused=len(names))
         report['rungs']['2'].update(impact_sha256=sha(proof),controls=count)
-        print('transport omitted and changed answers detected',count,flush=True)
+        print('transport entries',len(names),'controls',count,'including stock returns',len(names),flush=True)
     raw=(oracle/'vectors.jsonl').read_bytes()
     rows=[json.loads(line) for line in raw.splitlines()]
     if mode=='fast':
@@ -195,8 +208,44 @@ def check():
     from mutations import compare_seeds
     from integration import joined
     def mutations():
-        compare_seeds(oracle, work, source, raw, body,
-                      lambda n: trial(rows, only=n), wasm, report['rungs'])
+        # The targeted rejection command runs only its witness. Reuse
+        # successful runs solely with a matching program and tooling.
+        inputs=receipts.dependencies()
+        inputs['inputs'].update(receipts.hashes([root/'oracle/mutations.py',oracle/'seeds.json',oracle/'witnesses.json']))
+        inputs.update(source=report['source_sha256'],replay=sha(body.encode()),host=report['host'])
+        cache=oracle/'seed-receipt.json'
+        old=json.loads(cache.read_text()) if cache.exists() else {}
+        if old.get('inputs')==inputs:
+            seeds=json.loads((oracle/'seeds.json').read_bytes())
+            witnesses=json.loads((oracle/'witnesses.json').read_bytes())
+            ids={sha(row):i for i,row in enumerate(raw.splitlines(),2)}
+            ids['private']=1
+            expected=[]
+            for i,seed in enumerate(seeds):
+                key=sha(json.dumps(seed,separators=(',',':')).encode())
+                witness=witnesses[key]
+                expected.append(dict(seed=i,witness=witness,expected=f'transport assertion {ids[witness]}'))
+            assert old['results']==expected and old['counts']['refused']==len(expected)
+            commands=old['commands']
+            assert len(commands)==len(expected)
+            for result,cmd in zip(expected,commands):
+                assert cmd['exit'] and all(cmd[k]==v for k,v in result.items())
+                counts['commands'].append(dict(cmd,cached=True))
+            counts.update(old['counts'])
+            counts['cached_seed_sha256']=sha(cache.read_bytes())
+        else:
+            def witness(code,*args):
+                wasm(reachable(code,work),*args)
+            compare_seeds(oracle, work, source, raw, body,
+                          lambda n: trial(rows, only=n), witness, report['rungs'])
+            fields=('refused','seeds_sha256','witnesses_sha256','targeted_assertions')
+            record=dict(inputs=inputs,counts={k:counts[k] for k in fields})
+            record['results']=[dict(seed=e['seed'],witness=e['witness'],expected=e['expected'])
+                               for e in counts['commands'] if 'seed' in e and 'witness' in e]
+            assert len(record['results'])==counts['refused']
+            record['commands']=[e for e in counts['commands'] if 'seed' in e]
+            cache.write_text(json.dumps(record,indent=2,sort_keys=True)+'\n')
+        counts['sweeps']=receipts.verify()
         counts['passed']=True
         print('transport refused',counts['refused'],'mutations',flush=True)
     # The audit has a separate work tree and only writes rung 3.
