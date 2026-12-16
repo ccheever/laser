@@ -66,10 +66,10 @@ transaction journal services for a text edit and one-credit restore
 during an interrupted scan. See oracle/limits.py for the source list.
 The stock Rust suites still need the same session owner to service both
 the high-level job writes and the rollback path. The current Rust adapter
-lends typed views and formats BoxStyle and TextStyle through Debug.
+lends typed views and provides Debug bytes for unsupported fields.
 See BLOCKERS.md for the lifetime and formatting constraints.
 
-## For the lead — session handoff
+## Session handoff
 
 The remaining request is a job service that resolves a tree token in
 the same active session for writes, snapshots, rollback and retirement.
@@ -95,7 +95,7 @@ current loan before indexing it. The scratch report for this group
 is layout-tree/evidence.json under CARGO_TARGET_DIR. For a combined
 check the lead can still collect a fresh file in its disposable copy.
 
-## For the lead — audit follow-up
+## Earlier audit follow-up
 
 The existing vendor/base/002/text.lsrk path now contains the bytes of
 snapshot 007. Keep it at that path for the leaf and graph consumers.

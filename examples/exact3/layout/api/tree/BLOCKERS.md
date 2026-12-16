@@ -337,3 +337,13 @@ The remaining parent build error is the assertion at
 The generated preamble and published sibling claim the same name.
 See NOTES.md for the requested change. The tree check stages only
 the published sibling and keeps the preamble in the entry.
+
+### Freestanding ancestor and node journal bindings
+
+The generated C of the linked adapter now uses LaserArena. With
+only -DLASER_FREESTANDING the generated header hides its definitions
+and clang reports `owner.c:2504:97: error: unknown type name 'LaserArena'`.
+The K Wasm build passed independently. Compiling the binding objects
+with -DLASER_WASM_STORAGE as well made the same generated runtime
+available to the Rust workspace. A generated ABI build recipe could
+supply that flag whenever the entry uses an arena.

@@ -987,3 +987,23 @@ rewind block of the two-child fixture. That missed the early write
 to the key list at word 76. The final assertion follows the actual
 list offset in word 27, checks the offset and retains the original
 rewind-block check.
+
+### Final verification on fea82fd4dc
+
+The clean run used an archive of examples/exact3/layout/api and
+examples/exact3/base/snapshot with output outside the archive. The
+before and after manifests of 1,157 regular files matched. The answers
+matched oracle/answers.txt byte for byte. The compiler certified 3,501
+of 5,604 sites on each target. All 181 main and 29 limit cases passed
+on the three test arms. Native reach recorded all 414 production and
+24 adapter functions. The two unmodified Rust release suites passed
+112 and 67 tests with no ignored cases. The controls rejected 34 method
+omissions, 86 binding bypasses, 16 corrupt replies and 36 directed
+mutations. The latest random samples on all six edited production files
+were rejected. See oracle/audit.tsv and REPORT.md for the ledger.
+
+The clean comparison and the independent sweep briefly overlapped
+at the transition to the parallel fault phase of the earlier
+ebc3adf179 run. I paused that comparison until the independent
+workers finished. The final clean comparison ran its own fault
+workers and Cargo without a concurrent random sweep.
