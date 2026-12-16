@@ -152,3 +152,19 @@ span multiple key pages and the turn scans have no 64-turn limit.
   accumulator explicitly on this branch. I want a returned argument to
   retain its bits without guard reordering. Both probes now pass on the
   lane host. Other architectures have not been compared for NaN payloads.
+
+### session/tests/support/mod.rs (937 lines, untouched)
+
+The missing capability for full replay is a real Apple simulator host.
+The test at handles_ios.rs:39 uses Scratch and exact_binary to run the
+Notes and Hello opens, then measures an actual handle deadline and
+checks the host lease. This machine is Linux x86-64 without xcrun.
+Run `./repro/handles.sh` for the [minimal portable part](repro/handles.lsrk).
+It stages the real K options module in scratch. The three engine,
+blocking iOS and handled iOS choices pass. This does not start a device.
+
+The group plan keeps the test fixture in Rust. UnixListener::bind,
+UnixStream::connect, std::thread::spawn and the Engine stub also serve
+tests that make no command call. For example engine_client.rs:436 takes
+a revision twice through Client. The transport group reports separate
+coverage for that test. The commands group cannot claim those calls.
