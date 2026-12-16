@@ -291,7 +291,10 @@ signature. It uses xorshift32 with seed 0x7d1a96b5, applying one to
 three inserts, removals or replacements per input. The alphabet includes
 invalid UTF-8. Both implementations accepted 6,693. Of 993,307 refusals,
 960,472 had identical bytes and 32,835 had different messages or error
-positions. There were no differing decisions. This is a different stream
+positions. There were no differing decisions. [Observed, 2026-12-16, compiler
+3214567e] After the ignored-field and legacy-array fixes found by the
+mutation sweep, the same stream gives 980,317 identical refusals and
+12,990 different messages, still with no differing decision. This is a different stream
 from the reviewer's 38,122 mismatches. The full check records the first
 difference and fails on diagnostic disagreements. These inputs are
 excluded from the strict table above.

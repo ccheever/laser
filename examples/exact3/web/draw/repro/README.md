@@ -31,8 +31,9 @@ Lines 17–34, 36–42, 368–372 and 455–456 cover 32/524 lines (6.1%).
 The audit found integer range, unknown variant, syntax, surrogate and
 position errors. The specific new regression vectors and the previous
 short-record witness now agree. The independent edit stream in
-oracle/bulk.rs still finds 32,835 different messages per 1,000,000
-inputs with zero decision differences. In repro/drawing_layout.lsrk
+oracle/bulk.rs still finds 12,990 different messages per 1,000,000
+inputs with zero decision differences (32,835 before the ignored-field
+and legacy-array fixes of 2026-12-16; compiler 3214567e). In repro/drawing_layout.lsrk
 the args sequence lacks its opening bracket. Rust reports the map at
 column 20 and K reports it at 21. The upstream mapped
 Contract compiler and source-map query remain Rust calls at 389–390

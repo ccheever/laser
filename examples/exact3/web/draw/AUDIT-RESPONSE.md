@@ -7,6 +7,30 @@ The rows stay where the auditor put the true ones: three sources
 row was raised. Every count below was made again under compiler
 `3214567e` (`$K_PIN`) and rustc 1.100.1; see [evidence](evidence.json).
 
+### The full check at 3214567e (fe69a115ef)
+
+One `./check.sh` run, 1,692 s, exit 1 by design (F4 below):
+
+- Rung 1: both targets build and verify with Lean, 1,820 approved sites
+  and 779 residual checks each; base snapshot 007; 157 declarations.
+- Rung 2: 985 Rust rows regenerated from the locked tree and equal to
+  the committed ones; 1,015 replay tests pass on native -O3,
+  ASan/UBSan and Pilot; wasm32 answers 1,782 calls including short
+  buffers; 10,202,010 strict generated comparisons agree (turn 1M,
+  layout, module and selection 1,400,670 each, signature 1M, the module
+  grammar 1M, manifests, inserts and publications 1M each); 25 seeded
+  edits and the 50-fault kmutate sample are refused except
+  difference.lsrk:135, which is recorded; the Rust cases replay 113
+  distinct pairs from 435 calls, 143 passes per arm, and 226 wasm calls.
+- Rung 3: the 21 focused cases and the 7 dependent tests pass; each of
+  the 21 K entries, skipped alone, fails a passing case. The web suite
+  gives 1,033 passed, 51 failed, 250 ignored over 86 targets: the 50
+  stock failures and every_browser_fixture_script_parses_without_a_browser,
+  which the check reran on the unmodified tree, where it fails the same
+  way (bun's rolldown has no native binding on this machine).
+- Edited signatures: 12,990 of 1,000,000 get a different serde_json
+  text; no decision differs.
+
 ### F1. The reader refused valid drawer modules (drawing_module.rs)
 
 Cause [observed]: `web_draw_types` accepted only a bare `0x60` function
@@ -133,7 +157,8 @@ diagnostic; that needs memory exhaustion and is disclosed, not changed.
 tools and trees come from `LASER`, `LASER_LEAN_CHECK`, `RUST_TREE`,
 `CARGO_TARGET_DIR`, `LASER_CACHE_DIR`, `K_PIN` and `EXACT3_PIN`. All K,
 the vectors and the tests are committed; `./check.sh k` with `RUST_TREE`
-unset built both targets with Lean and passed 633 of 633 on three arms.
+unset built both targets with Lean and passed 1,015 of 1,015 on three
+arms (rerun at fe69a115ef).
 
 ### Update 6
 
@@ -146,7 +171,8 @@ parameters do not move any of these, so no row changed for them.
 ### Not changed
 
 - F3 (signature diagnostic texts) stays disclosed in the two rows; the
-  full check still counts it as a failure.
+  full check still counts it as a failure. The million-input edit study
+  now finds 12,990 different texts (32,835 before), no decision differs.
 - F4: the full `./check.sh` still exits 1 by design while the stock web
   suite fails and signature texts differ; each stage asserts on its own.
 - `web_draw_selected` still maps a `false` from the verifier to −1. That
