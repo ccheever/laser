@@ -1933,3 +1933,27 @@ comparisons and the 690 group answers. The latest local merge remained
 at aa4e82d684 with the same compiler, checker, delivery and filesystem
 contracts. The path audit still covers all 186 files and the ledger
 retains seven owner requests.
+
+## Joining the checked builder and the asset projections
+
+The first flattened 612-source check still marked ClCliBuild public
+after hiding PlanError, which it contains by value. The static build
+and verification both reported LSR0203 at line 13266. The verifier
+reported 124 function cutpoint failures and a fail-closed count of
+32,749/54,680. Its sibling and record cases had passed. In the
+[flat join](oracle/join.py) the record now has the same private
+visibility as PlanError. This removes one `pub` from the generated
+source. The [public sibling](shared/cli_result.lsrk) is unchanged.
+The fixed independent static build reached 34,404 of 54,680 sites.
+
+The first Rust adapter using this archive had eight unresolved
+references in the asset projections. I stopped its dependent
+compilation after the lower compilation failed. The [combined
+installer](oracle/adapter/group_projections.py) now copies
+[the group's document adapter](assets/oracle/document.rs) just as
+its own driver does. This and the module declaration in lib.rs
+account for the entire overlay change. The input audit compared
+105 inline tests and 282 external files. The retry uses the same
+source, tool, ABI and archive hashes. The separate shared rerun and
+the adapter build both produced combined.lsrk with SHA-256
+`b7270a0d3827e0df88d6e61ef302f1f7de34305a4a133d0d73d8d2312e815b97`.

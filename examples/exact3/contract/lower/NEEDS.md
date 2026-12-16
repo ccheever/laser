@@ -20,9 +20,11 @@ Counts use the group ledgers and overlap across requests.
 The [Plan builder](../../plan/EXPORTS.md) now publishes assembly,
 code interning, string and type reservations, binding ranges and
 finalized plan admission and encoding. Lower consumes code and binding
-admission in [shared/admission.lsrk](shared/admission.lsrk). Final
-writer integration and site publication still need their live job.
-The collection-specific frontier remains with Plan.
+admission in [shared/admission.lsrk](shared/admission.lsrk). The
+[CLI result](shared/cli_result.lsrk) admits and encodes the builder and
+publishes the [mapped sites](shared/cli_sites.lsrk) for an accepted job.
+The entry and elements groups still need the live declaration and view
+writers. The collection-specific operation remains with Plan.
 
 [Forma](../../forma/EXPORTS.md) publishes parsing, package merge, aliases,
 override selection and materialization. Lower exercises these in the
