@@ -1824,3 +1824,15 @@ Generation two uses the same installation with fresh handles and
 commits both creations. Neither operation needs source arena space.
 All three native arms and Wasm passed. This is a new composition
 test. It changes neither sampled K body nor the fixed sweep inputs.
+
+### Fresh GPU captures on the expanded join
+
+The separate GPU run used the 105-unit overlay and the unchanged
+Rust tests on both sides. Two stock and four overlay render-core
+cases and two 2D cases per arm passed. The six captures matched
+the fixture hashes byte for byte. The [new readback record](oracle/adapter/readbacks.json)
+uses the same archive as [the packet check](device/stream/results.json).
+The recorded-frame test ran again against the newly emitted Rust
+packets. The ten frames, four shader commands and eight refusal
+checks per target matched the earlier run. The applications still
+submit their commands through the original device.

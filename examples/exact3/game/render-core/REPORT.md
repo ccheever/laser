@@ -33,7 +33,11 @@ used six stock packets from the prior GPU comparison. Four source
 commands with 45,998 bytes of shader text were removed and reissued
 through K. Both linked targets reproduced the ten frames in recording
 and live modes and rejected eight short calls each. The 161 surrounding
-commands came from the Rust device. This used saved inputs.
+commands came from the Rust device. The first replay used saved inputs.
+An independent rerun of [the GPU comparison](oracle/adapter/readbacks.json)
+then exercised the expanded archive. All ten selected tests passed,
+including stock and adapted runs. Its six captures matched the earlier
+hashes and the new replay reproduced both encodings again.
 
 The expanded graph is undergoing its full combined run. The earlier
 101-unit result below remains the last published combined evidence.
@@ -53,7 +57,7 @@ of the original loans probe through the wrapper passed on Clang 22
 with 98 copies, 484 fields and 196 short loans per target. The Linux
 Clang 18 audit still needs a rerun on that machine.
 
-## Current result on compiler 3214567e
+## Earlier 101-unit result on compiler 3214567e
 
 Merge e7f71a1808 took the integration versions of both conflicting
 files, keys/evidence.json and values/evidence.json. A second fetch
