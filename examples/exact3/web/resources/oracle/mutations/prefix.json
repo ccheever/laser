@@ -1,0 +1,13 @@
+{
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "sha256": {
+    "style/prefix.lsrk": "c662db63a67c6058d31be82911d6253ef019d9d5fdca4c6a5fc42adebf197657",
+    "style/tests/cases.lsrk": "a58b51fe93cc14afed44c37db2fcf965296b5908476e2746907014d01968cc5f",
+    "../shared/style_parts.lsrk": "34e5d40d140108d0dce1e86c139333e81e4dd7b51ef039af73c186e8f1419a33",
+    "../shared/file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
+    "oracle/styles.py": "3afb13529be6a944ebd834dfc7f2018d85fb53cdfe79316d4f4b1b4e5a7ac7df",
+    "oracle/pilot.py": "f71551798a6522b02e3111797e02b09e22f84e6a544c0147e66d7166242bac95",
+    "oracle/pilot.rs": "1f6d13b1d6ee846eb9cab0ebe5b0168c7ac943dce99bba7b20f7c3594d2214db",
+    "oracle/mutations/prefix.tsv": "90ae734142c1e7a498a3797368f35480486552e5a40dd355df0604f5afdbe26b"
+  }
+}

@@ -1,0 +1,36 @@
+pub fn test_web_resources_css_rows() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,33]=fixed_new()
+	var count: FixedArray[u32,1]=fixed_new()
+	for bits in 0..<8:
+		let optionsa=b"\"\"\"a\""
+		let a=optionsa.tail(2*((bits>>0)&1)).take(2+((bits>>0)&1))
+		let optionsb=b"\"\"\"b\""
+		let b=optionsb.tail(2*((bits>>1)&1)).take(2+((bits>>1)&1))
+		let optionsc=b"\"\"\"c\""
+		let c=optionsc.tail(2*((bits>>2)&1)).take(2+((bits>>2)&1))
+		count[0]=9
+		let got=web_resource_style_prefix(defaults: a, base: b, image: c, edit count: count.as_mut_slice(), edit dst: dst.as_mut_slice())
+		var n: u32=0
+		for i in 0..<3:
+			if (bits&(as_u32(1)<<i))==0: continue
+			if dst.as_slice().read_u32_le(n)!=65536 or dst.as_slice().read_u32_le(n+4)!=3: return false
+			if dst[n+8]!=34 or dst[n+9]!=as_u8(97+i) or dst[n+10]!=34: return false
+			n+=11
+		if got!=as_i64(n) or count[0]!=n/11: return false
+	return true
+
+pub fn test_web_resources_css_limits() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,10]=fixed_new()
+	var count: FixedArray[u32,1]=fixed_new()
+	let empty=b"\"\""
+	let one=b"\"a\""
+	count[0]=9
+	if web_resource_style_prefix(defaults: one, base: empty, image: empty, edit count: count.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=-3: return false
+	if web_resource_style_prefix(defaults: one, base: empty, image: empty, edit count: count.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1 or count[0]!=9: return false
+	var css: Arena[WebStyleCss]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(1)
+	if web_resources_style_store(edit css:, edit bytes:, defaults: one, base: empty, image: empty, edit count: count.as_mut_slice(), edit dst: dst.as_mut_slice())!=-5: return false
+	if web_resources_prefix(edit css:, edit bytes:, defaults: empty, base: one, image: empty): return false
+	return not web_resources_prefix(edit css:, edit bytes:, defaults: empty, base: empty, image: one)

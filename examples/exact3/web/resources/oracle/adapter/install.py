@@ -17,13 +17,14 @@ def prepare():
     web=tree/'web'
     src=web/'src'
     original=rust/'web/src'
+    shutil.copy(here.parents[2]/'shared/adapter/style_parts.rs',src/'resource_css.rs')
     shutil.copy(here/'resource_heading.rs',src)
     shutil.copy(here/'closure.rs',src/'resource_closure.rs')
     shutil.copy(here.parents[2]/'shared/adapter/plan_view.rs',src)
     shutil.copy(original/'resource_heading.rs',src/'resource_original.rs')
     shutil.copy(here/'seams.rs',src/'resource_seams.rs')
     lib=(original/'lib.rs').read_text()
-    (src/'lib.rs').write_text(lib+'\nextern crate resources_abi;\nmod plan_view;\nmod resource_closure;\n#[cfg(test)] mod resource_original;\n#[cfg(test)] mod resource_seams;\n')
+    (src/'lib.rs').write_text(lib+'\nextern crate resources_abi;\nextern crate resource_styles;\nmod resource_css;\nmod plan_view;\nmod resource_closure;\n#[cfg(test)] mod resource_original;\n#[cfg(test)] mod resource_seams;\n')
     build=(rust/'web/build.rs').read_text()
     (web/'build.rs').write_text(build.replace('fn main() {','''fn main() {
     println!("cargo:rustc-link-search={}",env!("WEB_RESOURCES"));
@@ -32,6 +33,24 @@ def prepare():
     for name in ['quote','shadow_binding','key_expr','each_runtime','repeat_keys_qualified']:
         start=body.index('pub(crate) fn '+name+'(')
         body=body[:start]+body[body.index('\n}',start)+2:]
+    for name in ['default_css','base','img_auto']:
+        i=body.index('        if !'+name+'.is_empty() {',body.index('let default_css ='))
+        j=body.index('\n        }',i)+10
+        assert 'style_parts.static_css.push(quote(' in body[i:j]
+        body=body[:i]+body[j:]
+    body=body.replace('let style_prefix_len = style_parts.static_css.len();',"""
+        let defaults=quote(default_css);
+        let reset=quote(&base);
+        let auto=quote(img_auto);
+        let mut prefix=[0;1];
+        let mut stored=vec![0;defaults.len()+reset.len()+auto.len()+24];
+        let written=crate::resource_styles::web_resource_style_prefix(defaults.as_bytes(),reset.as_bytes(),
+            auto.as_bytes(),&mut prefix,&mut stored).map_err(|e|format!("{e:?}"))?;
+        stored.truncate(usize::try_from(written).map_err(|_|format!("resource style ABI {written}"))?);
+        let (static_css,_,_)=crate::resource_css::split(crate::resource_css::unflat(&stored));
+        style_parts.static_css=static_css;
+        let style_prefix_len=prefix[0] as usize;
+    """)
     body=patch(body,'    rows.sort_by_key(', '    let mut initializers', '''
     let root = parent.is_none() && arm.is_none();
     let mut order=Vec::with_capacity(rows.len());
@@ -87,7 +106,7 @@ def prepare():
         body=body[:start]+body[body.index('\n}',start)+2:]
     start=body.index("pub(crate) fn slots<'a>")
     body=body[:start]+body[body.index('\n}',start)+2:]
-    from script import install
+    from adapter.script import install
     body=install(body,patch)
     import views
     body=views.install(body,patch)
@@ -170,6 +189,8 @@ def integrate(mode):
     stock=results['rust-bar']
     assert set(stock['unobserved'])==expected and stock['counts']==[len(expected),0,0]
     assert not covers_bar(stock,expected)
+    import styles
+    results['styles']=styles.prove()
     prepare()
     for name,args in suites.items(): record(name,*args)
     if mode=='integrate':

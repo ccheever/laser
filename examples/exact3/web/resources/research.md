@@ -326,3 +326,26 @@ Cargo too. The final run used a frozen scratch copy and the lead's
 providers from the checkout. The checked implementation and harness
 match the committed files. oracle/record.py subsequently adds the
 separately measured audit and integration receipts.
+
+## Independent review, compiler 3214567e
+
+The regular replay now contains 391 reference rows and 37 private
+checks. An eighth empty field is a stronger region test than a stray
+byte because the common expression parser accepts any whole field.
+For the closure guard, combine an invalid selector with insufficient
+range scratch. The selector wins before the range builder is called.
+One invalid selector alone was insufficient because the active walk
+also validates its mode.
+
+Children now sort a K-owned permutation by position and input order.
+The adapter retains copied tails and lets the K writer issue their
+references in output order. JSON pieces carry a trailing dash count.
+Hook windows carry the hit bit and leave an unexamined suffix for the
+next call. The native string comparison includes these transport paths.
+
+The shared style module arrived in the December 16 lead merge.
+style/prefix.lsrk builds the three static CSS entries in the shared
+arenas. The isolated adapter hands them to the unported binding site
+through shared/adapter/style_parts.rs. Later live styles and layout
+defaults still depend on sibling work. See AUDIT-RESPONSE.md for the
+checks and remaining limits. Earlier measurements above are historical.

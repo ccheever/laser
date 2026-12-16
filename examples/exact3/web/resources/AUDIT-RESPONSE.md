@@ -59,7 +59,7 @@ common vectors and the file's boundary cases. Both must pass on the
 unchanged copy. The normal replay requires native O3, sanitizers and
 Pilot. The receipts in oracle/mutations/pins.json fingerprint the source,
 expanded tests and vectors, compiler pin, staged dependencies, harness
-and result tables. See mutation-survivors.tsv for equivalent edits.
+and result tables. The independent CSS prefix uses prefix.json alongside the nine main receipts. See mutation-survivors.tsv for equivalent edits.
 
 ## 6. Ordering, failure and large fields
 
@@ -90,3 +90,14 @@ skip and replacement controls.
 Recursive view orchestration, census updates, expression lowering,
 finite-value iteration, caches, sibling inputs and host storage remain
 in Rust. See coverage.csv and NOTES.md for the remaining interfaces.
+
+## Published style storage
+
+The new style/prefix.lsrk passes two local arenas to the lead's
+web_style_add_static and web_style_static_count, then serializes the
+prefix for the existing Site::binding callback. The three quoted CSS
+sources retain declaration order. All eight presence patterns, a short
+destination, an absent count slot and failed arena pushes are tested.
+The module is included in order for the shared join and verified and
+built separately in isolation. The binding callback and the rest of the
+Parts fields still belong to Rust.
