@@ -1578,3 +1578,45 @@ debug_sink definition from lists/oracle/adapter/private.rs in the
 generated lib.rs in graph/oracle/adapter/peers.py alongside list_wire.
 The Update 6 isolated trial above describes exactly what to copy.
 Please keep both call sites and repeat the full adapter gate.
+
+## LayoutJob queued writes
+
+### jobs
+
+Include shared/writes.lsrk with the named operation in the job entry.
+Use la_write_owner and an Arena[LaQueuedWrite] to replace the boxed
+FnOnce directory. la_write_save returns exactly the handle to enqueue
+with la_layout_job_write. Use la_write_discard if read-only and keep
+the id on LA_JOB_MORE. Invoke la_write_with once on each eligible head.
+Use the disposition and count from the existing scheduler. See
+oracle/storage/writes_tests.lsrk for a protected 65-write batch with
+a 66th write arriving after the snapshot. Its second turn exercises
+frame_stack and jobs queue semantics without a Rust closure store.
+
+### tree
+
+The provider operation receives the original m, h and removed loans
+and a private capture state loan. Begin the turn only on the scheduler's
+begin_turn flag. The example uses la_simple_tree_set_epoch and reads
+the result through la_layout_tree_epoch. Preflight any growable loans
+before dispatch. Once invoked the operation owns the capture.
+
+### scene
+
+On e95c480ded the Wasm run reaches case 308, base 367, root 368,
+cost 2. scene/oracle/wasm.mjs line 62 reports `0 !== 1` for
+scene_poll. scene/oracle/check.py line 101 exits before the K replay
+and adapter. The fixed 1,024-word page pool in diff is insufficient.
+
+Size that argument from the rows as scene/oracle/replay.py page_words
+does. Begin at 257. For each 26-word record, take the low eight bits
+of its first word with BigInt, grow cap from 1 by doubling until cap
+is strictly greater than that byte, and add 2*cap+1. Use the same
+262144-word cap as the replay for this fixture. Case 308 requests
+48,509 words with that calculation. The per-row rule also works
+without compacting the Wasm inputs.
+
+With only this sizing change in a scratch copy of wasm.mjs, the same
+scene.wasm and wasm-input.json passed all 308 applicable cases out of
+509 entries. Preserve the cost, budget and byte assertions. Rerun the
+complete group gate including the native adapter before updating evidence.
