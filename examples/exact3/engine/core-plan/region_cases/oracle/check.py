@@ -14,7 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PLAN = ROOT.parent
 sys.path.extend([str(PLAN), str(PLAN/'oracle')])
 import parity_report
-from replay import division
+from replay import division, nan
 
 LASER = os.environ['LASER']
 TARGET = Path(os.environ['CARGO_TARGET_DIR']).resolve()
@@ -39,6 +39,8 @@ def clean(text):
 
 def run(rung, *args, cwd=WORK, seed=None, env=None):
     command = clean(shlex.join(list(map(str,args))))
+    if command.startswith('rustc ') and '-Ldependency=' in command:
+        command = re.sub(r'(-Ldependency=\S+ )+', '$CARGO_LIBRARY_PATHS ',command)
     row = dict(command=command, cwd=clean(str(cwd)))
     if seed:
         row.update(seed=seed)
@@ -112,25 +114,54 @@ def suite(stem, source, seeds):
         run(2,*parity_report.command(LASER,fault),seed=seed)
 
 
+def benchmark(flags):
+    source = nan((ROOT/'oracle/nan.tsv').read_text()).split('fn cp_region_cases_nan(')[0]
+    (WORK/'held.lsrk').write_text(source)
+    run(1,LASER,'build','held.lsrk','--release','--lean','--emit-abi','abi','--static-lib','abi/libheld.a')
+    shutil.copy(ROOT/'oracle/nan.rs',WORK)
+    run(2,'rustc','--edition=2024','-O',*flags,'--cfg','bench','nan.rs','-L','abi','-lstatic=held','-o','bench')
+    data = run(2,'./bench')
+    print('retained number bits: pair words buffer_bytes_per_arm rust_ns k_ns')
+    print(data)
+    evidence['benchmark'] = dict(workload='retained number bits',units='ns',
+        columns=['pair','words','buffer_bytes_per_arm','rust_ns','k_ns'],
+        samples=[list(map(int,line.split())) for line in data.splitlines()])
+    assert len(evidence['benchmark']['samples'])==9
+
+
 def main(mode):
     expected = ROOT/'oracle/division.tsv'
+    numbers = ROOT/'oracle/nan.tsv'
     if mode != 'build':
         assert os.environ['RUST_TREE'] and evidence['exact3'] and evidence['rustc'].startswith('rustc 1.100.1 ')
-        data = harvest(artifacts())
+        flags = artifacts()
+        if mode == 'bench':
+            return benchmark(flags)
+        data = harvest(flags)
         if data != expected.read_text():
             raise ValueError('division vectors changed')
+        shutil.copy(ROOT/'oracle/nan.rs',WORK)
+        run(2,'rustc','--edition=2024','-O',*flags,'nan.rs','-o','nan')
+        if run(2,'./nan') != numbers.read_text():
+            raise ValueError('number vectors changed')
     data = expected.read_text()
     evidence['division_turns'] = len(data.splitlines())-1
+    evidence['retained_numbers'] = len(numbers.read_text().splitlines())
     suite('division',division(data), [
         ('accept_nonfinite','if not cp_session_finite(result):','if false:'),
         ('skip_commit','if derived!=0: return derived','if derived!=0: return derived\n\tif derived==0: return 0'),
         ('skip_action','let result=cp_session_derive_turn','let result:u32=0 // cp_session_derive_turn'),
     ])
 
+    suite('nan',nan(numbers.read_text()),[
+        ('wrong_boundary','(bits&CE_ABS)>CE_INF','(bits&CE_ABS)>=CE_INF'),
+        ('lose_sign','return bits','return bits&CE_ABS'),
+    ])
+
 
 if __name__ == '__main__':
     mode, = sys.argv[1:] or ['check']
-    assert mode in ('check','build')
+    assert mode in ('check','build','bench')
     try:
         main(mode)
     except Exception as error:
@@ -140,5 +171,5 @@ if __name__ == '__main__':
     else:
         shutil.rmtree(WORK)
     finally:
-        output = 'evidence.json' if mode=='check' else 'build-evidence.json'
+        output = 'evidence.json' if mode=='check' else mode+'-evidence.json'
         (ROOT/output).write_text(json.dumps(evidence,indent=2)+'\n')

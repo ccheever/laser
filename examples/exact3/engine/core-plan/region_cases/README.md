@@ -33,3 +33,9 @@ The first slice has 60 lines of Rust harness in oracle/division.rs and
 no local Rust adapter. The K test calls cp_session_derive_turn, the
 implementation of session operation 25. The session group owns the
 transaction and both root rows.
+
+The retained-number vector generator and timing harness share the 84
+lines in oracle/nan.rs. The scalar rule is the lead's vendored evaluator
+function ce_held_bits. The K batch wrapper only measures and tests that
+provider. [Baseline pairs](baseline.tsv) use alternating order after
+warmup. The first measured pair starts with K.

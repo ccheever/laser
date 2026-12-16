@@ -46,3 +46,11 @@ def division(tsv):
         data.extend(bytes.fromhex(code))
     base = select(implementation(), ['cp_session_roots', 'cp_session_derive_turn'])
     return base + (HERE/'division.lsrk').read_text() + test('division', data)
+
+
+def nan(tsv):
+    words = [int(x,16) for x in tsv.split()]
+    assert len(words)==512
+    source = (HERE.parents[1]/'vendor/engine/core-eval/numbers.lsrk').read_text()
+    base = select(source,['ce_held_bits'])
+    return base + (HERE/'nan.lsrk').read_text() + test('nan',struct.pack('<512Q',*words))
