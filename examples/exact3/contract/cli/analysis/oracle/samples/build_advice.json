@@ -1,0 +1,41 @@
+{
+  "inputs": {
+    "build_advice_test.lsrk": "df2aabf885af1ab8cb0c7fc570def45f09fa504372d2b00d113e05a3e20f8190",
+    "build_advice.lsrk": "3833a7e142f8b85380647fa2767ca44455ea477ab868eaef9ba76889dc83c7f9",
+    "diagnostics.lsrk": "2449940aaaaf9a14f59c9bfbc93c0f00b2157954c99db0bc85a17f4790a48a77",
+    "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+    "compile_call.lsrk": "a5facfdb5328c3140d3df91c2d4aa83315d50f8ac405ec28d17a2047b38f637f",
+    "build_advice/cases.tsv": "a128e1b7ea56302a6363d26f673c5cd92f8038268a6f909f457557676685537b",
+    "build_advice/orders.tsv": "1b3dd5879d42f7bf9e950cacadc9bf2faf2ca31800c1b4700d164a25cddec6aa",
+    "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+  },
+  "table": "badbd799f55044f2e180e4b79389a733bb8fecc91e1ead496e798d5531d72610",
+  "fast": false,
+  "step": {
+    "name": "audit_build_advice",
+    "cwd": "$WORK/audit",
+    "command": "kmutate build_advice.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/build_advice-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test build_advice_test.lsrk'",
+    "exit": 1,
+    "reused": true,
+    "inputs_sha256": "1168b08805e5d7aa510d22608fc52678b62b20f7928b98194a0f5274672abb25",
+    "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "possible": 237,
+    "seeded": 40,
+    "refused": 39,
+    "survivors": [
+      {
+        "file": "build_advice.lsrk",
+        "line": "71",
+        "class": "1",
+        "was": "true",
+        "became": "false",
+        "result": "SURVIVED",
+        "seconds": "3",
+        "source": "var turn=cli_compile_begin(kind: 6,path: 0,source: 0,mapped: true)"
+      }
+    ],
+    "timeouts": []
+  }
+}

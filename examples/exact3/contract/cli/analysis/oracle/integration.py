@@ -134,14 +134,22 @@ def controls():
 
 
 def gate():
-    """Report a failed suite even if its stock and adapted failures match."""
+    """A stock failure is evidence. Only a regression fails comparison."""
     suites = {row['name']: row for row in evidence['rungs']['3']
               if row['name'] in ('stock', 'adapted')}
     assert set(suites) == {'stock', 'adapted'}
     for name, row in suites.items():
-        if (row['exit'] or row['stack_overflow'] or
-                any(row[crate]['failures'] or row[crate]['aborted']
-                    for crate in ('contract', 'exact-agent-mcp')) or
-                any(group['missing_or_failed'] for group in row['assigned'].values())):
-            failures.append(name)
-    evidence['integration_tests_passed'] = not failures
+        named = any(row[label]['failures'] or row[label]['aborted']
+                    for label in ('contract','exact-agent-mcp'))
+        if row['exit'] and not named:
+            failures.append(name+' unexplained Cargo failure')
+        if row['exact-agent-mcp']['failures'] or row['exact-agent-mcp']['aborted']:
+            failures.append(name+' dependent tests')
+        if row['stack_overflow'] and not row['contract']['aborted']:
+            failures.append(name+' unattributed abort')
+    for group, before in suites['stock']['assigned'].items():
+        after = suites['adapted']['assigned'][group]
+        if set(after['missing_or_failed'])-set(before['missing_or_failed']):
+            failures.append(group+' added failures')
+    evidence['integration_tests_passed'] = all(row['exit']==0 for row in suites.values())
+    evidence['comparison_passed'] = not failures

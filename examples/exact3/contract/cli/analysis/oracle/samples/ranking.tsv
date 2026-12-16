@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+ranking.lsrk	9	1	ends.len%2!=0	false	refused	1	if ends.len%2!=0: return -2
+ranking.lsrk	9	1	!=	==	refused	1	if ends.len%2!=0: return -2
+ranking.lsrk	9	1	ends.len%2!=0	true	refused	1	if ends.len%2!=0: return -2
+ranking.lsrk	9	2	-	+	refused	0	if ends.len%2!=0: return -2
+ranking.lsrk	9	3	0	1	refused	1	if ends.len%2!=0: return -2
+ranking.lsrk	9	3	2	1	refused	1	if ends.len%2!=0: return -2
+ranking.lsrk	9	3	2	1	refused	1	if ends.len%2!=0: return -2
+ranking.lsrk	10	3	2	3	refused	1	let count=ends.len/2
+ranking.lsrk	10	3	2	1	refused	1	let count=ends.len/2
+ranking.lsrk	11	1	count>ranks.len	false	refused	1	if count>ranks.len: return -1
+ranking.lsrk	11	1	count>ranks.len	true	refused	1	if count>ranks.len: return -1
+ranking.lsrk	11	1	>	>=	refused	1	if count>ranks.len: return -1
+ranking.lsrk	11	2	-	+	refused	0	if count>ranks.len: return -1
+ranking.lsrk	11	3	1	2	refused	1	if count>ranks.len: return -1
+ranking.lsrk	11	3	1	0	refused	1	if count>ranks.len: return -1
+ranking.lsrk	12	3	0	1	refused	1	var first: u32=0
+ranking.lsrk	13	1	<	<=	refused	0	for i in 0..<count:
+ranking.lsrk	14	3	2	1	refused	1	let mid=ends[2*i]
+ranking.lsrk	15	2	+	-	refused	1	let last=ends[2*i+1]
+ranking.lsrk	15	3	1	0	refused	1	let last=ends[2*i+1]
+ranking.lsrk	15	3	1	2	refused	1	let last=ends[2*i+1]
+ranking.lsrk	15	3	2	1	refused	1	let last=ends[2*i+1]
+ranking.lsrk	16	1	>	>=	refused	1	if first>mid or mid>last or last>data.len: return -2
+ranking.lsrk	16	1	or	and	refused	1	if first>mid or mid>last or last>data.len: return -2
+ranking.lsrk	16	1	first>mid or mid>last or last>data.len	false	refused	1	if first>mid or mid>last or last>data.len: return -2
+ranking.lsrk	16	1	>	>=	refused	1	if first>mid or mid>last or last>data.len: return -2
+ranking.lsrk	16	1	first>mid or mid>last or last>data.len	true	refused	1	if first>mid or mid>last or last>data.len: return -2
+ranking.lsrk	16	1	or	and	refused	1	if first>mid or mid>last or last>data.len: return -2
+ranking.lsrk	16	1	>	>=	refused	1	if first>mid or mid>last or last>data.len: return -2
+ranking.lsrk	16	2	-	+	refused	0	if first>mid or mid>last or last>data.len: return -2
+ranking.lsrk	16	3	2	3	refused	1	if first>mid or mid>last or last>data.len: return -2
+ranking.lsrk	20	1	value>3	false	refused	1	if value>3: return -2
+ranking.lsrk	20	1	value>3	true	refused	1	if value>3: return -2
+ranking.lsrk	20	1	>	>=	refused	1	if value>3: return -2
+ranking.lsrk	20	2	-	+	refused	0	if value>3: return -2
+ranking.lsrk	23	1	first!=data.len	false	refused	1	if first!=data.len: return -2
+ranking.lsrk	23	1	!=	==	refused	1	if first!=data.len: return -2
+ranking.lsrk	23	1	first!=data.len	true	refused	1	if first!=data.len: return -2
+ranking.lsrk	23	2	-	+	refused	0	if first!=data.len: return -2
+ranking.lsrk	23	3	2	3	refused	1	if first!=data.len: return -2

@@ -5,9 +5,8 @@ import json
 import os
 from pathlib import Path
 import re
-import shlex
 import shutil
-from group_runner import work, run, evidence, failures, oracle, repo, clean
+from group_runner import work, run, evidence, failures, oracle, repo
 from audit_gate import before_audit
 
 saved = oracle/'samples'

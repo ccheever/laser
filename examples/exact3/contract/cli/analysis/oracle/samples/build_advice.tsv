@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+build_advice.lsrk	12	1	kind>3	false	refused	3	if kind>3: return 3
+build_advice.lsrk	13	1	>=	>	refused	5	if kind>=2: return 22
+build_advice.lsrk	30	1	or	and	refused	3	if kind>3 or op<21 or op>33: return 3
+build_advice.lsrk	30	1	kind>3 or op<21 or op>33	true	refused	4	if kind>3 or op<21 or op>33: return 3
+build_advice.lsrk	30	1	kind>3 or op<21 or op>33	false	refused	8	if kind>3 or op<21 or op>33: return 3
+build_advice.lsrk	31	1	failed==2 and op==25	true	refused	3	if failed==2 and op==25: return 2
+build_advice.lsrk	31	1	and	or	refused	4	if failed==2 and op==25: return 2
+build_advice.lsrk	33	1	and	or	refused	7	if failed==1 and (op<=27 or kind>=2): return 1
+build_advice.lsrk	33	1	or	and	refused	3	if failed==1 and (op<=27 or kind>=2): return 1
+build_advice.lsrk	34	1	op==21	false	refused	4	if op==21:
+build_advice.lsrk	34	1	op==21	true	refused	3	if op==21:
+build_advice.lsrk	36	1	==	!=	refused	4	if kind==1: return 23
+build_advice.lsrk	38	1	==	!=	refused	3	if op==22:
+build_advice.lsrk	39	1	kind>=2	true	refused	3	if kind>=2: return 21
+build_advice.lsrk	39	1	>=	>	refused	3	if kind>=2: return 21
+build_advice.lsrk	41	1	op==23	true	refused	5	if op==23: return 25
+build_advice.lsrk	43	1	op==27	false	refused	3	if op==27:
+build_advice.lsrk	44	1	==	!=	refused	3	if kind==2: return 28
+build_advice.lsrk	46	1	or	and	refused	3	if op==24 or op==25:
+build_advice.lsrk	46	1	==	!=	refused	5	if op==24 or op==25:
+build_advice.lsrk	47	1	collection	true	refused	3	if collection: return 32
+build_advice.lsrk	47	1	collection	false	refused	3	if collection: return 32
+build_advice.lsrk	48	1	syntax	false	refused	3	if syntax: return 33
+build_advice.lsrk	50	1	>=	>	refused	3	if kind>=2: return 0
+build_advice.lsrk	50	1	kind>=2	true	refused	5	if kind>=2: return 0
+build_advice.lsrk	51	1	op==28	false	refused	3	if op==28: return 29
+build_advice.lsrk	52	1	op==31	true	refused	3	if op==31: return 0
+build_advice.lsrk	53	1	not	(removed)	refused	3	if terminal and not collection and op!=30: return 30
+build_advice.lsrk	53	1	and	or	refused	5	if terminal and not collection and op!=30: return 30
+build_advice.lsrk	53	1	terminal and not collection and op!=30	true	refused	3	if terminal and not collection and op!=30: return 30
+build_advice.lsrk	62	1	not syntax and ids.len<ranks.len	true	refused	5	if not syntax and ids.len<ranks.len: return 2
+build_advice.lsrk	62	1	<	<=	refused	4	if not syntax and ids.len<ranks.len: return 2
+build_advice.lsrk	67	1	<	<=	refused	0	for i in 0..<ranks.len:
+build_advice.lsrk	69	1	not	(removed)	refused	4	if not cli_diagnostic_push(edit rows: errors,batch:,row:): return 2
+build_advice.lsrk	69	1	not cli_diagnostic_push(edit rows: errors,batch:,row:)	true	refused	0	if not cli_diagnostic_push(edit rows: errors,batch:,row:): return 2
+build_advice.lsrk	70	1	not rows.push(CliRankedWarning(row: errors.at(i),rank: as_u32(ranks[i])))	true	refused	5	if not rows.push(CliRankedWarning(row: errors.at(i),rank: as_u32(ranks[i]))): return 2
+build_advice.lsrk	71	1	true	false	SURVIVED	3	var turn=cli_compile_begin(kind: 6,path: 0,source: 0,mapped: true)
+build_advice.lsrk	73	1	not cli_compile_warnings(turn:,edit rows:,first: 0,syntax_errors: syntax)	false	refused	0	if not cli_compile_warnings(turn:,edit rows:,first: 0,syntax_errors: syntax): return 3
+build_advice.lsrk	73	1	not	(removed)	refused	3	if not cli_compile_warnings(turn:,edit rows:,first: 0,syntax_errors: syntax): return 3
+build_advice.lsrk	74	1	<	<=	refused	0	for i in 0..<rows.len: ids[i]=rows.at(i).row.id

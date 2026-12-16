@@ -2,3 +2,6 @@ file	line	was	became	reason
 termination.lsrk	16	>	>=	Writing an equal finite maximum leaves the step total unchanged.
 termination.lsrk	19	>	>=	Writing an equal row count leaves the maximum unchanged.
 build_advice.lsrk	71	true	false	The sorter reads only stage and warned. Kind 6 always collects warnings and stage is set to zero before the sort. Mapping cannot affect either.
+holes.lsrk	11	<	<=	This return runs only when the source IDs differ. Equality is unreachable.
+holes.lsrk	12	<	<=	This return runs only when the line numbers differ. Equality is unreachable.
+holes.lsrk	13	<	<=	This return runs only when the columns differ. Equality is unreachable.

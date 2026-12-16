@@ -7,10 +7,12 @@ import shutil
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]/'oracle'))
-from group_runner import (audit, evidence, finish, laser, oracle, repo, run,
+from group_runner import (evidence, finish, laser, oracle, repo, run,
                           rust, wasm_replay, work)
 
-modules = ['termination','collection','build_advice','lowered','placement']
+from stages import stage, modules
+from audits import audit
+from reference import vectors, generate_native
 
 
 def boundaries():
@@ -127,7 +129,9 @@ def main():
     assert evidence['rustc_version'].split()[1] in (rust/'rust-toolchain.toml').read_text()
     for path in [repo.parent/'shared/shared.lsrk',repo.parent/'shared/compile_call.lsrk',repo.parent/'shared/diagnostics.lsrk',*repo.glob('*.lsrk')]:
         shutil.copyfile(path,work/path.name)
+    stage()
     summary_tests(boundaries()+compile_oracle())
+    vectors()
     import orders
     orders.replay()
     for m in modules:
@@ -136,29 +140,24 @@ def main():
         if counts:=re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean',report):
             evidence['rungs']['1'][-1].update(approved=int(counts[1]),residual=int(counts[2])-int(counts[1]))
         root=m+'_test.lsrk'
-        run(2,'test_'+m,[laser,'test',root])
+        result=run(2,'test_'+m,[laser,'test',root,'--json'])
+        data=json.loads(result)
+        assert data['ok'] and [item['path'] for item in data['entries']]==[root]
+        assert all(item['status']=='complete' for item in data['entries'])
+        evidence['rungs']['2'][-1].update(tests=len(data['entries'][0]['tests']),passed=data['passed'])
         assert evidence['rungs']['2'][-1]['passed']==(work/root).read_text().count('pub fn test_cli_')>0
     wasm_replay('analysis_replay',modules)
+    shutil.copyfile(oracle/'extent.c',work/'extent.c')
+    run(2,'build_extent',['cc','-O3','-ffp-contract=off','-Iabi','extent.c','libplacement.a','-o','extent_probe'])
+    run(2,'extent',['./extent_probe'])
+    evidence['rungs']['2'][-1]['cases']=2
     for m in modules:
-        if m=='placement':
-            from extent import audit_placement
-            audit_placement()
-            continue
-        # The shared runner can reuse older pins. Require this pin and dependency closure.
-        cached=work/(m+'-audit.json')
-        if cached.exists():
-            previous=json.loads(cached.read_text())
-            if previous['compiler_pin']!=evidence['compiler_pin']:
-                cached.unlink()
-            else:
-                # Disable the runner's weaker replay-only cache key.
-                previous.pop('replay',None)
-                cached.write_text(json.dumps(previous))
         audit(m)
     if sys.argv[1:]!=['--differential']:
         from integration import integrate, controls, gate
         integrate(modules)
         controls()
+        generate_native()
         from consumer import consumers
         consumers()
         gate()

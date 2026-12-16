@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+placement.lsrk	19	1	not warnings	false	refused	4	if not warnings: return 0
+placement.lsrk	19	1	not	(removed)	refused	2	if not warnings: return 0
+placement.lsrk	20	1	not	(removed)	refused	2	if not mapped: return 4
+placement.lsrk	20	1	not mapped	true	refused	4	if not mapped: return 4
+placement.lsrk	20	1	not mapped	false	refused	2	if not mapped: return 4
+placement.lsrk	21	1	!=	==	refused	2	if expected.len!=actual.len or not actual.eq_at(0,expected): return 1
+placement.lsrk	21	1	expected.len!=actual.len or not actual.eq_at(0,expected)	false	refused	3	if expected.len!=actual.len or not actual.eq_at(0,expected): return 1
+placement.lsrk	21	1	not	(removed)	refused	2	if expected.len!=actual.len or not actual.eq_at(0,expected): return 1
+placement.lsrk	21	1	or	and	refused	2	if expected.len!=actual.len or not actual.eq_at(0,expected): return 1
+placement.lsrk	28	1	or	and	refused	2	if id.len!=target.len or not id.eq_at(0,target): return 0
+placement.lsrk	28	1	not	(removed)	refused	2	if id.len!=target.len or not id.eq_at(0,target): return 0
+placement.lsrk	28	1	!=	==	refused	5	if id.len!=target.len or not id.eq_at(0,target): return 0
+placement.lsrk	29	1	root	true	refused	2	if root: return 3
+placement.lsrk	29	1	root	false	refused	5	if root: return 3
+placement.lsrk	37	1	first>tags.len	false	refused	2	if first>tags.len: return 3
+placement.lsrk	37	1	>	>=	refused	2	if first>tags.len: return 3
+placement.lsrk	37	1	first>tags.len	true	refused	2	if first>tags.len: return 3
+placement.lsrk	38	1	mapped or not success	false	refused	2	if mapped or not success: return 0
+placement.lsrk	38	1	not	(removed)	refused	2	if mapped or not success: return 0
+placement.lsrk	40	1	tags[i]==3	true	refused	2	if tags[i]==3: return 4
+placement.lsrk	40	1	tags[i]==3	false	refused	2	if tags[i]==3: return 4
+placement.lsrk	40	1	==	!=	refused	2	if tags[i]==3: return 4
+placement.lsrk	46	1	<=	<	refused	2	return original<=4294967295-added
+placement.lsrk	53	1	first>old.len	true	refused	2	if first>old.len: return -2
+placement.lsrk	54	1	not cli_termination_extent(original: old.len,added: retry.len)	false	refused	3	if not cli_termination_extent(original: old.len,added: retry.len): return -3
+placement.lsrk	54	1	not	(removed)	refused	2	if not cli_termination_extent(original: old.len,added: retry.len): return -3
+placement.lsrk	54	1	not cli_termination_extent(original: old.len,added: retry.len)	true	refused	2	if not cli_termination_extent(original: old.len,added: retry.len): return -3
+placement.lsrk	56	1	<	<=	refused	0	for i in 0..<old.len:
+placement.lsrk	57	1	<	<=	refused	2	if i<first or old[i]==0:
+placement.lsrk	57	1	or	and	refused	2	if i<first or old[i]==0:
+placement.lsrk	57	1	i<first or old[i]==0	true	refused	2	if i<first or old[i]==0:
+placement.lsrk	57	1	==	!=	refused	2	if i<first or old[i]==0:
+placement.lsrk	57	1	i<first or old[i]==0	false	refused	2	if i<first or old[i]==0:
+placement.lsrk	58	1	n>=ids.len	true	refused	2	if n>=ids.len: return -1
+placement.lsrk	58	1	n>=ids.len	false	refused	2	if n>=ids.len: return -1
+placement.lsrk	58	1	>=	>	refused	2	if n>=ids.len: return -1
+placement.lsrk	61	1	<	<=	refused	0	for i in 0..<retry.len:
+placement.lsrk	62	1	retry[i]!=0	false	refused	2	if retry[i]!=0:
+placement.lsrk	63	1	n>=ids.len	false	refused	2	if n>=ids.len: return -1
+placement.lsrk	63	1	n>=ids.len	true	refused	1	if n>=ids.len: return -1

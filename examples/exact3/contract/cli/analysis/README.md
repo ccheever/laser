@@ -57,40 +57,52 @@ publish a plan. Preserve independent diagnostics and completed charges.
   `shared/compile_call.lsrk` from the parent unchanged. Build
   `termination`, `collection`, `build_advice`, `lowered` and
   `placement` separately, then join their tests. These modules depend
-  only on K. The original Rust tree supplies the oracle and suite.
+  only on K. Stage `holes`, `entries`, `ranking` and `reply` with
+  `oracle/stages.py`. It checks the base snapshot and the types and lower
+  sources byte for byte before assembling the nine roots. The original
+  Rust tree supplies the oracle and suite.
 * `./check.sh --differential` runs the oracle, Lean builds, all three
   native arms, the joined Wasm replay and the mutation audit.
   `./check.sh` adds the complete stock and adapter suites, recovery,
   generated comparisons and negative controls. Run `./check.sh bench`
   for the prepared termination workload, or `./check.sh bench-joined`
   for the report path over the real Check and Plan objects. Recompute
-  the ratios from both archived samples with `python3 oracle/ratios.py`.
+  all archived ratios with `python3 oracle/ratios.py`.
   Check logs are under
   `$CARGO_TARGET_DIR/cli-analysis`. Each run rebuilds evidence for
-  the selected gates. The full check returns
-  failure if either Cargo suite fails, even for matching failure sets.
-  See the names and Cargo exit codes in evidence.json.
+  the selected gates. The full comparison fails on added failures,
+  missing assigned calls or unexplained aborts. The two Cargo exits and
+  `integration_tests_passed` remain independent of `comparison_passed`.
+  With RUST_TREE exported, run `python3 oracle/cost.py` after the full
+  check for the four added
+  sections and `python3 repro/check.py` to inspect missing providers.
 * The installed adapter changes only the four modules in a scratch
   tree. It links the emitted Rust bindings as a private library to
   preserve Contract's unsafe-code restriction. It keeps in-module
   assertions and compares integration test and dependent sources
   byte for byte. Tests retain their Rust inputs. The trace identifies
   calls by test name. Child cases get a separate process and log.
-  The trace establishes reach. Each observed binding also gets a
-  corrupted return after calling K, then a separate early return in
-  a second build. The same Rust case must pass with the fault disabled
-  and fail with it enabled. Hidden producer state remains unverified.
+  The trace establishes reach. A second build tests each adapter entry
+  under normal execution, a corrupted result, a skip and substitution
+  of the stock body. The latter makes the original Rust assertion
+  insensitive to the poisoned return, which the check must detect.
+  Two public omission modes require extra cases in the probe build.
+  Hidden producer state remains unverified.
   The placement audit requires a 64-bit host with anonymous mappings.
 
 ## Boundaries
 
 | K file | Owns | Still supplied by Rust |
 |---|---|---|
-| termination | Validates site columns and aggregates list and render work. Publishes eight CliTermination cells | Check, coverage, source and warning objects, manifest walk and entry strings |
-| placement | Chooses capture and retry, checks encoded plan equality, classifies IDs and merges a private suffix | Map lookup, encoded bytes, applied moves and refusal messages |
+| termination | Validates site columns and aggregates list and render work. Publishes eight CliTermination cells | Check, coverage, source and warning objects, manifest walk and report payloads |
+| placement | Chooses capture and retry, checks encoded plan equality, classifies IDs and merges a private suffix | Map lookup, encoded bytes, applied moves and original errors |
 | collection | Chooses publication parameters, requests the directory only on a collection, builds the private row store, writes the missing-collection diagnostic | Context, compile and filesystem completions, payload leases, Rust enum and diagnostic materialization |
-| build_advice | Selects independent passes and ranks the warning IDs through the lead's sorter | Surface declarations, clock and terminal producers, load and warning rank |
+| build_advice | Selects independent passes and ranks the warning IDs through the lead's sorter | Surface declarations, clock and terminal producers, load and locations |
 | lowered | Chooses path and manifest policy, typing mode, assertion and lowering calls, view order, route and envelope branches | Actual graph, check, AST rewrites, retention state, error handling, plan assembly, encoding, map and admission providers |
+| holes | Orders spans, replaces duplicate keys and searches the resulting index | Graph leases, input columns and HoleInfo values |
+| entries | Orders reports and refusal IDs, writes main source and placement messages | Manifest callback, maps, checked payloads and inspector errors |
+| ranking | Checks ranges and calls the vendored lower warning classifier | Packs ID and message bytes and moves the records |
+| reply | Chooses map failure, error prefix, required collection refusal and directory request | Compile and directory completions, payloads and public conversion |
 
 The public table describes the intended interface. Some operations
 produce only the first request. A scalar resume call is synchronous
@@ -103,7 +115,7 @@ returned status determines which slots may be read.
 
 ## Scaffolding
 
-The oracle, comparisons and benchmarks contain 607 Rust lines,
-549 Python lines and a 31-line C boundary probe. The adapter has 474
-Rust lines and 180 Python lines, including its observer and installer.
+The oracle, comparisons and benchmarks contain 944 Rust lines,
+789 Python lines and a 31-line C boundary probe. The adapter has 628
+Rust lines and 299 Python lines, including its observer and installer.
 Generated bindings and test roots are scratch artifacts. No harness or bridge lines count toward production coverage.

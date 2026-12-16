@@ -1,0 +1,49 @@
+{
+  "inputs": {
+    "termination_test.lsrk": "d788e4ad82916f951b9b8505b4f92d554a484abc51f24042048d1f7764923336",
+    "termination.lsrk": "22505024a3807df63b09e5d15061f4bfaf872b9eb5931a5b8dfadbba84c2a453",
+    "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+    "edges.tsv": "13e3305caa81f9514a1904a6d4b37152e43bc114d8ae5b5f6c80dfcdaf403339",
+    "termination.tsv": "34178faf06114fd25bcc5bababe3371fc8016d02676a3ede1b42e63a212901e4",
+    "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
+  },
+  "table": "7f1657beb9a706835124d8a8d09c3497aacda4a0043b1590ecfe3b656bc831a5",
+  "fast": false,
+  "step": {
+    "name": "audit_termination",
+    "cwd": "$WORK/audit",
+    "command": "kmutate termination.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/termination-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test termination_test.lsrk'",
+    "exit": 1,
+    "reused": true,
+    "inputs_sha256": "8afc48a97cbeda1fba2d0d0d8fd285108368278f1ac4fa8463bb433e21213991",
+    "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "possible": 89,
+    "seeded": 40,
+    "refused": 38,
+    "survivors": [
+      {
+        "file": "termination.lsrk",
+        "line": "16",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "SURVIVED",
+        "seconds": "6",
+        "source": "if (bits&1)==0 and n<=65536 and n>report.max_list_steps: report.max_list_steps=n"
+      },
+      {
+        "file": "termination.lsrk",
+        "line": "19",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "SURVIVED",
+        "seconds": "5",
+        "source": "if (bits&2)==0 and instances[i]>report.max_render_rows: report.max_render_rows=instances[i]"
+      }
+    ],
+    "timeouts": []
+  }
+}

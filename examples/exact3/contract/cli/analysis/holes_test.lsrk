@@ -1,5 +1,19 @@
 from "holes.lsrk" import cli_hole_index, cli_hole_find
 
+pub fn test_cli_hole_storage() -> bool:
+	var a: FixedArray[u32,1]=fixed_new()
+	var buffer: FixedArray[u32,1]=fixed_new()
+	let v=a.as_slice()
+	let empty=v.take(0)
+	if cli_hole_index(sources: empty,lines: empty,columns: empty,ends: empty,edit order: buffer.as_mut_slice())!=0: return false
+	if cli_hole_index(sources: v,lines: empty,columns: v,ends: v,edit order: buffer.as_mut_slice())!=-2: return false
+	if cli_hole_index(sources: v,lines: v,columns: empty,ends: v,edit order: buffer.as_mut_slice())!=-2: return false
+	if cli_hole_index(sources: v,lines: v,columns: v,ends: empty,edit order: buffer.as_mut_slice())!=-2: return false
+	if cli_hole_find(sources: v,lines: empty,columns: v,ends: v,order: v,source: 0,line: 0,col: 0,end_col: 0)!=-2: return false
+	if cli_hole_find(sources: v,lines: v,columns: empty,ends: v,order: v,source: 0,line: 0,col: 0,end_col: 0)!=-2: return false
+	if cli_hole_find(sources: v,lines: v,columns: v,ends: empty,order: v,source: 0,line: 0,col: 0,end_col: 0)!=-2: return false
+	return cli_hole_find(sources: empty,lines: empty,columns: empty,ends: empty,order: empty,source: 0,line: 0,col: 0,end_col: 0)==-1
+
 pub fn test_cli_hole_order() -> bool:
 	var s: FixedArray[u32,8]=fixed_new()
 	var l: FixedArray[u32,8]=fixed_new()
@@ -26,17 +40,3 @@ pub fn test_cli_hole_order() -> bool:
 	buffer[0]=8
 	if cli_hole_find(sources: s.as_slice(),lines: l.as_slice(),columns: c.as_slice(),ends: e.as_slice(),order: buffer.as_slice().take(1),source: 0,line: 0,col: 0,end_col: 0)!=-2: return false
 	return cli_hole_index(sources: s.as_slice(),lines: l.as_slice(),columns: c.as_slice(),ends: e.as_slice(),edit order: buffer.as_mut_slice().take_mut(6))==-1 and buffer[0]==8
-
-pub fn test_cli_hole_storage() -> bool:
-	var a: FixedArray[u32,1]=fixed_new()
-	var buffer: FixedArray[u32,1]=fixed_new()
-	let v=a.as_slice()
-	let empty=v.take(0)
-	if cli_hole_index(sources: empty,lines: empty,columns: empty,ends: empty,edit order: buffer.as_mut_slice())!=0: return false
-	if cli_hole_index(sources: v,lines: empty,columns: v,ends: v,edit order: buffer.as_mut_slice())!=-2: return false
-	if cli_hole_index(sources: v,lines: v,columns: empty,ends: v,edit order: buffer.as_mut_slice())!=-2: return false
-	if cli_hole_index(sources: v,lines: v,columns: v,ends: empty,edit order: buffer.as_mut_slice())!=-2: return false
-	if cli_hole_find(sources: v,lines: empty,columns: v,ends: v,order: v,source: 0,line: 0,col: 0,end_col: 0)!=-2: return false
-	if cli_hole_find(sources: v,lines: v,columns: empty,ends: v,order: v,source: 0,line: 0,col: 0,end_col: 0)!=-2: return false
-	if cli_hole_find(sources: v,lines: v,columns: v,ends: empty,order: v,source: 0,line: 0,col: 0,end_col: 0)!=-2: return false
-	return cli_hole_find(sources: empty,lines: empty,columns: empty,ends: empty,order: empty,source: 0,line: 0,col: 0,end_col: 0)==-1
