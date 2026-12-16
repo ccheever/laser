@@ -26,3 +26,24 @@ for x in [-0.,1.,8.,1e18]{
  }
  }
 }
+for (text, bidi, direction) in [
+    ("\u{200f}xx", UnicodeBidi::Plaintext, Direction::Ltr),
+    ("xx", UnicodeBidi::Plaintext, Direction::Rtl),
+    ("\u{200f}xx", UnicodeBidi::Isolate, Direction::Ltr),
+    ("xx", UnicodeBidi::Isolate, Direction::Rtl),
+    ("xx\n\u{5d0}x", UnicodeBidi::Plaintext, Direction::Ltr),
+] {
+    let style = TextStyle { unicode_bidi: bidi, white_space: WhiteSpace::PreLine, ..Default::default() };
+    let mut host = DeterministicShaper { em: 1. };
+    let p = Prepared::new(&Items::plain(text), &[style], Settings {
+        direction, width: LayoutUnit::from_raw(64*64), ..Default::default()
+    }, &mut host).unwrap();
+    for mut line in p.layout(&mut host, None) {
+        for byte in [line.bytes.start, p.flow.text.len()] {
+            line.bytes.start = byte;
+            let i = p.flow.index(byte);
+            emit(&[3, i as u32, p.flow.cells.len() as u32, p.base_at(i) as u32,
+                (direction==Direction::Rtl) as u32, (p.line_direction(&line)==Direction::Rtl) as u32]);
+        }
+    }
+}

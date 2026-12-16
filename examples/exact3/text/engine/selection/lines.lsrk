@@ -34,3 +34,8 @@ pub fn te_offer(row: Slice[f64], soft, hyphen: bool) -> f64:
 		let extended=row[0]-row[1]+(row[3]-row[2])+row[9]
 		if extended>used or used!=used: return extended
 	return used
+
+@export_abi
+pub fn te_line_direction(index, cells, base: u32, fallback_rtl: bool) -> bool:
+	if index>=cells: return fallback_rtl
+	return base==1

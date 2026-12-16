@@ -1,10 +1,10 @@
 {
   "ok": true,
   "group": "selection",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "host": "macOS-27.3-arm64-arm-64bit",
   "rungs": {
     "1": {
       "lean": {
@@ -31,27 +31,29 @@
       "commands": [
         "rustc --version",
         "(cd $TMPDIR/recording && cargo test --locked --offline --target-dir $TMPDIR/probe_target -p exact-text --lib te_record_)",
-        "$LASER test plain.lsrk --target=native64 --json",
-        "$LASER test cases.lsrk --target=native64 --json",
-        "$LASER test tab.lsrk --target=native64 --json",
-        "$LASER test stop.lsrk --target=native64 --json",
-        "$LASER test hang.lsrk --target=native64 --json",
-        "$LASER test force.lsrk --target=native64 --json",
-        "$LASER test settled.lsrk --target=native64 --json",
-        "$LASER test soft.lsrk --target=native64 --json",
-        "$LASER test extend.lsrk --target=native64 --json",
-        "$LASER test length.lsrk --target=native64 --json",
-        "$LASER test order.lsrk --target=native64 --json",
-        "$LASER test final.lsrk --target=native64 --json",
-        "$LASER test greedy.lsrk --target=native64 --json",
-        "$LASER test prefix.lsrk --target=native64 --json",
-        "$LASER test trailing.lsrk --target=native64 --json",
-        "$LASER test hanging.lsrk --target=native64 --json",
-        "$LASER test visibility.lsrk --target=native64 --json",
-        "$LASER test displace.lsrk --target=native64 --json"
+        "$LASER test plain.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test cases.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test direction.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test tab.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test stop.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test hang.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test force.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test settled.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test soft.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test extend.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test length.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test order.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test final.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test greedy.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test prefix.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test trailing.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test hanging.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test visibility.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test displace.lsrk --target=native64 --native-timeout-ms 3600000 --json"
       ],
       "passed_per_arm": 37,
       "mutations_refused": {
+        "direction": 1,
         "tab": 3,
         "stop": 1,
         "hang": 1,
@@ -70,12 +72,12 @@
         "displace": 1
       },
       "vectors": {
-        "offers": 448,
+        "offers": 460,
         "choices": 6836,
         "hyphens": 100
       },
       "sha256": {
-        "offers": "46bf241b808bc2be582c71879e3fa28fc5a0e6c4fa9acab30342de4207f28a88",
+        "offers": "bf4e0a81a05e848d04a95d26edba1c99897090808f4af259d3e4a0babe66bd42",
         "choices": "de1e4f8ca6a405629cd33a69244c7483acc6481c76d9fc7191d694dbe75301a6",
         "hyphens": "b3c5547fd117b74e062af8b98fded02ef1a002c057a56c9b810d5efbde7676b6"
       },
@@ -96,6 +98,7 @@
           "te_candidate",
           "te_displace",
           "te_following",
+          "te_line_direction",
           "te_offer",
           "te_shows",
           "te_tab_advance"
@@ -106,6 +109,7 @@
           "te_candidate",
           "te_displace",
           "te_following",
+          "te_line_direction",
           "te_offer",
           "te_shows",
           "te_tab_advance"
@@ -131,7 +135,7 @@
         }
       },
       "bypassed": [
-        "Tab advance, candidate action, settled width with edge and discretionary contributions",
+        "Paragraph direction, tab advance, candidate action, settled width with edge and discretionary contributions",
         "Balance admission, forced prefixes and choice validation",
         "Soft hyphen following class, visibility and displacement"
       ]

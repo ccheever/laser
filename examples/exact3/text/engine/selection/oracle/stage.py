@@ -3,7 +3,7 @@ import struct
 folder=Path(__file__).parent
 support=["vendor/base/007/libm/remainder.lsrk","vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk"]
 probes={"offers":"lines.rs","choices":"lines/balance.rs","hyphens":"lines/hyphen.rs"}
-bypassed=["Tab advance, candidate action, settled width with edge and discretionary contributions","Balance admission, forced prefixes and choice validation","Soft hyphen following class, visibility and displacement"]
+bypassed=["Paragraph direction, tab advance, candidate action, settled width with edge and discretionary contributions","Balance admission, forced prefixes and choice validation","Soft hyphen following class, visibility and displacement"]
 mutations=[]
 def observe(engine):
     p=engine/"lines.rs"
@@ -62,6 +62,11 @@ def stage(engine):
         s=p.read_text()
         i=s.index(a,s.index(anchor))
         p.write_text(s[:i]+source+s[s.index(b,i):])
+    edit("lines","        if self.flow.cells.is_empty()", "\n    }", """        let i = self.flow.index(line.bytes.start);
+        if engine_k::te_line_direction(i.try_into().unwrap(),self.flow.cells.len().try_into().unwrap(),
+            self.base_at(i) as u32,self.settings.direction==Direction::Rtl).unwrap() {
+            Direction::Rtl
+        } else { Direction::Ltr }""", "pub fn line_direction")
     edit("lines","        let at = unit(x,", "    }\n}", "        engine_k::te_tab_advance(x,self.interval,self.minimum).unwrap()\n","impl TabStop")
     edit("lines","    if !fits_line && has_any","}\n\nimpl Measure",(adapter/"candidate.rs").read_text())
     edit("lines","        let edges = edge_prefix","    }\n}",(adapter/"offer.rs").read_text())
@@ -84,6 +89,7 @@ def stage(engine):
     engine_k::te_displace(more,more&&p.flow.opens_inline_at(p.flow.byte(end)),word,extra,available).unwrap()""","fn decoration_displaces")
 
 mutations=[
+ ("direction","index>=cells","index>cells"),
  ("tab","distance<minimum","distance<=minimum"),
  ("stop","if not fits and any","if not fits or any"),
  ("hang","if not fits and hang","if fits and hang"),

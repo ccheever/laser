@@ -7,6 +7,8 @@ fn te_check_offers(row: Slice[u8]) -> bool:
 		let minimum=f64_from_bits(row.read_u64_le(20))
 		return f64_to_bits(te_tab_advance(x:, interval:, minimum:))==row.read_u64_le(28)
 	let a=row.read_u32_le(4)
+	if op==3:
+		return te_line_direction(index: a, cells: row.read_u32_le(8), base: row.read_u32_le(12), fallback_rtl: row.read_u32_le(16)!=0)==(row.read_u32_le(20)!=0)
 	if op==1:
 		let f=row.read_u32_le(8)
 		return te_candidate(kind: a, any: (f&1)!=0, fits: (f&2)!=0, hang: (f&4)!=0, wrap: (f&8)!=0)==row.read_u32_le(12)

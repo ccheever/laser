@@ -6,3 +6,4 @@ te_following
 te_offer
 te_shows
 te_tab_advance
+te_line_direction
