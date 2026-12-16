@@ -387,46 +387,46 @@ rows.lsrk	50	1	or	and	refused	7	if at>dst.len or text.len>dst.len-at: return 0xf
 rows.lsrk	50	1	>	>=	refused	7	if at>dst.len or text.len>dst.len-at: return 0xffffffff	3214567e49a7c269f30b969994aa3e2fde1541a2	66024bf5654f8aa673738e4eea1978eaa2182c92800c6504aa1cd875b42d1ad1
 rows.lsrk	50	1	at>dst.len or text.len>dst.len-at	true	refused	6	if at>dst.len or text.len>dst.len-at: return 0xffffffff	3214567e49a7c269f30b969994aa3e2fde1541a2	66024bf5654f8aa673738e4eea1978eaa2182c92800c6504aa1cd875b42d1ad1
 rows.lsrk	51	1	<	<=	refused	0	for i in 0..<text.len: dst[at+i]=text[i]	3214567e49a7c269f30b969994aa3e2fde1541a2	66024bf5654f8aa673738e4eea1978eaa2182c92800c6504aa1cd875b42d1ad1
-served.lsrk	24	1	event==1	false	refused	3	if event==1:	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	30	1	event==2	false	refused	3	if event==2:	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	34	1	event==3	true	refused	3	if event==3:	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	34	1	event==3	false	refused	3	if event==3:	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	35	1	state.status==1	true	refused	4	if state.status==1:	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	41	1	event==4	true	refused	4	if event==4:	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	41	1	==	!=	refused	5	if event==4:	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	41	1	event==4	false	refused	6	if event==4:	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	45	1	event==5	true	refused	4	if event==5:	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	45	1	==	!=	refused	3	if event==5:	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	46	1	or	and	refused	4	if value!=state.ticket or state.status==0: return 1	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	46	1	value!=state.ticket or state.status==0	false	refused	6	if value!=state.ticket or state.status==0: return 1	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	48	1	state.status==3	true	refused	3	if state.status==3: return 5	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	50	1	event==6	true	refused	6	if event==6:	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	50	1	==	!=	refused	3	if event==6:	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	53	1	==	!=	refused	5	if event==7:	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	53	1	event==7	false	refused	4	if event==7:	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	56	1	event==8 and state.staged!=0	true	refused	3	if event==8 and state.staged!=0:	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	56	1	!=	==	refused	4	if event==8 and state.staged!=0:	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	56	1	event==8 and state.staged!=0	false	refused	3	if event==8 and state.staged!=0:	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	62	1	and	or	refused	3	if event==9 and state.outstanding!=0:	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	62	1	!=	==	refused	6	if event==9 and state.outstanding!=0:	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	77	1	>=	>	refused	4	return status>=200 and status<300	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	85	1	previous==0	false	refused	3	if previous==0:	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	87	1	not	(removed)	refused	4	if not http: return 1	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	88	1	paged	true	refused	4	if paged: return 3	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	90	1	previous==1	true	refused	4	if previous==1: return 7	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	91	1	==	!=	refused	4	if previous==2 or previous==3:	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	91	1	previous==2 or previous==3	false	refused	4	if previous==2 or previous==3:	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	92	1	success	false	refused	3	if success:	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	105	1	previous==3	false	refused	3	if previous==3:	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	108	1	not present	false	refused	3	if not present: return 3	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	108	1	not	(removed)	refused	3	if not present: return 3	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	109	1	ranked	false	refused	3	if ranked: return 6	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	109	1	ranked	true	refused	3	if ranked: return 6	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	120	1	true	false	refused	3	return true	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	126	1	field==0	false	refused	4	if field==0: return false	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	126	1	==	!=	refused	3	if field==0: return false	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	127	1	==	!=	refused	3	return field-1==key or field-1==second	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
-served.lsrk	127	1	or	and	refused	4	return field-1==key or field-1==second	3214567e49a7c269f30b969994aa3e2fde1541a2	e68e9d94fad0a1020eac603a25252e5e338882dd28c163cbf37f0bb92f59ba7f
+served.lsrk	24	1	event==1	true	refused	1	if event==1:	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	24	1	event==1	false	refused	1	if event==1:	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	30	1	event==2	false	refused	1	if event==2:	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	35	1	state.status==1	false	refused	1	if state.status==1:	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	35	1	state.status==1	true	refused	1	if state.status==1:	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	39	1	paged	false	refused	1	if paged: state.staged=0	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	39	1	paged	true	refused	1	if paged: state.staged=0	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	41	1	==	!=	refused	1	if event==4:	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	45	1	==	!=	refused	1	if event==5:	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	46	1	value!=state.ticket or state.status==0	true	refused	1	if value!=state.ticket or state.status==0: return 1	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	50	1	event==6	false	refused	1	if event==6:	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	50	1	==	!=	refused	1	if event==6:	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	50	1	event==6	true	refused	1	if event==6:	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	53	1	==	!=	refused	1	if event==7:	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	53	1	event==7	true	refused	1	if event==7:	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	56	1	!=	==	refused	1	if event==8 and state.staged!=0:	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	56	1	and	or	refused	1	if event==8 and state.staged!=0:	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	62	1	!=	==	refused	1	if event==9 and state.outstanding!=0:	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	73	1	or	and	refused	1	return n< -9007199254740991 or n>9007199254740991	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	73	1	>	>=	refused	1	return n< -9007199254740991 or n>9007199254740991	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	77	1	and	or	refused	1	return status>=200 and status<300	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	77	1	>=	>	refused	1	return status>=200 and status<300	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	85	1	previous==0	false	refused	1	if previous==0:	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	88	1	paged	true	refused	1	if paged: return 3	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	90	1	previous==1	false	refused	1	if previous==1: return 7	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	91	1	or	and	refused	1	if previous==2 or previous==3:	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	91	1	previous==2 or previous==3	false	refused	1	if previous==2 or previous==3:	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	91	1	==	!=	refused	1	if previous==2 or previous==3:	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	91	1	previous==2 or previous==3	true	refused	1	if previous==2 or previous==3:	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	102	1	previous==0	true	refused	1	if previous==0:	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	103	1	mapped	false	refused	1	if mapped: return 1	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	106	1	detail and shape	true	refused	1	if detail and shape: return 4	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	106	1	detail and shape	false	refused	1	if detail and shape: return 4	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	109	1	ranked	true	refused	1	if ranked: return 6	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	130	1	or	and	refused	1	if id<first or id-first>=count: return 0xffffffff	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	130	1	id<first or id-first>=count	true	refused	1	if id<first or id-first>=count: return 0xffffffff	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	140	1	field==0	false	refused	1	if field==0: return false	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	140	1	==	!=	refused	2	if field==0: return false	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	141	1	==	!=	refused	1	return field-1==slots.primary or field-1==slots.second	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
+served.lsrk	141	1	or	and	refused	1	return field-1==slots.primary or field-1==slots.second	3214567e49a7c269f30b969994aa3e2fde1541a2	21477cccb4cc154f32a18b73578c7a225782ae9d85262e5670ae200359c37199
 session.lsrk	6	1	pair.len<2	true	refused	6	if pair.len<2: return false	3214567e49a7c269f30b969994aa3e2fde1541a2	7338515b93f414402f2609f9df553d2228e24c4c7003b57a577926a512f2ebe7
 session.lsrk	6	1	<	<=	refused	6	if pair.len<2: return false	3214567e49a7c269f30b969994aa3e2fde1541a2	7338515b93f414402f2609f9df553d2228e24c4c7003b57a577926a512f2ebe7
 session.lsrk	7	1	action==1	true	refused	8	if action==1:	3214567e49a7c269f30b969994aa3e2fde1541a2	7338515b93f414402f2609f9df553d2228e24c4c7003b57a577926a512f2ebe7

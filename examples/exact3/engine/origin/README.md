@@ -16,7 +16,7 @@ Names in grouped method rows map in order to the same spelling with the
 `eo_` prefix unless another name appears. Each session has its own door,
 pending selection, hook and optional source. The caller lends immutable
 plan facts and returns host operation results. The session releases its
-storage on drop. Indices and lengths use u32, tickets, clock identities,
+storage on drop. Slot offsets use u32. Styled site counts, tickets, clock identities,
 byte counts and operation numbers use u64. A failed admission leaves the
 ticket live. A superseded read consumes it. Only an accepted publication
 releases the backup. Discard unpublished work on a trap.
@@ -63,10 +63,10 @@ process-wide state is shared between sessions.
 |---|---|
 | catalog | eo_field_kind, eo_layout, eo_position, eo_descriptor, eo_catalog, eo_part_fits and eo_shape_id operate on an admitted schema. K hashes and lays out the 14-word header, projections and field triples. Rust supplies typed plan facts and the static Rust view |
 | links, clock, opening | eo_with preserves builder order. eo_bind resolves EoBindings from the product word. eo_reader and eo_envelope choose dependency decoders. eo_resources and eo_elapsed scan byte projections. eo_bits, eo_unbits and eo_clocks encode clock choices. Rust binds selected slots, reads admitted instructions and queries never_wakes. Exported functions cannot run during Rust const evaluation |
-| lib, rows | eo_drive, eo_write, eo_field_number, eo_set_places, eo_turn, eo_window, eo_row, eo_signed, eo_measure and eo_run drive delivery, select point fields and reads, generate code, convert rows and prepare text. Rust owns live core operations and typed values |
+| lib, rows | eo_slots, eo_drive, eo_write, eo_field_number, eo_set_places, eo_turn, eo_window, eo_row, eo_signed, eo_measure and eo_run drive delivery, select point fields and reads, generate code, convert rows and prepare text. Rust owns live core operations and typed values |
 | door | EoDoor and EoIssued define the issuer and every slot. eo_reservation, eo_mint, eo_read, eo_admit and eo_settle select a 256-ticket page and check the full ticket. Rust lends the page, checks ReplyEpoch and asks whether the origin state accepts the answer |
 | session | eo_debt, eo_publish, eo_launch and eo_scroll own pending causes, fallback and log requests, sample checks and scroll effects. The core calls back while Rust holds the live backup |
-| served | eo_source, eo_unstored_replies, eo_delivery, eo_decode, eo_account, eo_inexact, eo_key_error and eo_http_ok decide flight, refusal precedence, retry and cost. Rust retains typed requests, source conversion, formatting and dependency calls |
+| served | EoSlots carries primary, secondary and projected positions from opening. eo_source, eo_unstored_replies, eo_delivery, eo_decode, eo_account, eo_inexact, eo_key_error and eo_http_ok decide flight, refusal precedence, retry and cost. Rust retains typed requests, source conversion, formatting and dependency calls |
 | paged | eo_first, eo_next, eo_page_result, eo_recover, eo_hash, eo_bins, eo_index, eo_candidate, eo_cursor, eo_store_cursor and eo_page control cursor history, routing, counters, commit and settlement. The linked build calls eo_authority before core-fetch normalization. K chains and rehashes EoCursor rows. Rust lends initialized storage and per-token frames |
 | hook | eo_prepare, eo_executable, eo_place, eo_override and eo_capture index EoRange values into EoSite rows, order lowering and capture, select indices, report malformed PCs and govern write publication. Rust lends typed Step and Scope values to nested dependency operations |
 | development, styled | eo_development, eo_record, eo_running, eo_style_open and eo_style_host choose every host request and completion. Rust supplies native trait objects and carries the requested values. A second Rust build selects native dialogs and canvas images |
@@ -103,8 +103,10 @@ The checked-in copies record the last verified run.
   and mutations with the committed evidence.
 * `./check.sh generate` runs the seeded byte and scalar differential alone.
   The normal check also runs it, compares endpoint outputs and requires
-  each direct adapter entry to fail a real test when skipped. Twenty-six
-  challenges also replace a successful result after K runs. Every command
+  each direct adapter entry to fail a real test when skipped. Twenty-seven
+  challenges also change successful results. A separate two-key
+  endpoint challenges each of 23 words for catalog and descriptor
+  and checks a renamed schema loan with the Rust plan unchanged. Every command
   verifies all shared base files against the latest published snapshot.
 * `./check.sh linked` runs a separate combined build with the vendored
   K core-eval, origin-state and core-fetch adapters. This uses a second
@@ -113,7 +115,7 @@ The checked-in copies record the last verified run.
   compares both sides of the URL limit. The old cleaned-path limit now passes.
   The cleaned empty port and authority cases also agree. See [the reproducer](repro/paged.rs).
 * `./check.sh replay` uses the committed corpus without a Rust checkout.
-  This includes 549 origin checks and four additional Plan cases.
+  This includes 553 origin checks and four additional Plan cases.
 * `./check.sh plan` runs the Plan replay and three negative controls.
   The full suite also regenerates these candidate inputs from the three
   original Rust tests that return before any origin entry runs.
@@ -136,14 +138,15 @@ forwarding layer records each successful K entry once per test thread.
 The ordinary mixed results cover only the slices above. The compile-fail
 doctest, manifest checks and clients of Core alone cannot report K calls.
 
-The checked field-number API treats zero as overflow. Debug callers
-panic with the original Rust message. Optimized callers receive the
-wrapped value. The clock clamp maps NaN input to positive zero. No
+The field-number API uses zero to signal overflow. Callers with overflow
+checks on panic with the original Rust message. Callers with checks off
+receive zero. The suite exercises both settings independently of debug
+assertions. The clock clamp maps NaN input to positive zero. No
 floating operation under test produces NaN. The text protocol copies
 raw font and width bits, including any NaN payload, without arithmetic.
 
-The 1,171 local K lines exclude scaffolding. The adapter, wire projection,
-call recorder, probes and linked installer occupy 1,554 lines.
-The remaining oracle code and private checks occupy 2,435 lines.
+The 1,185 local K lines exclude scaffolding. The adapter, wire projection,
+call recorder, probes and linked installer occupy 1,643 lines.
+The remaining oracle code and private checks occupy 2,603 lines.
 The launcher, diagnostic reproducers, generated bindings and data are
 separate. The 645 vendored inputs include 4,642 lines of Python and Rust.

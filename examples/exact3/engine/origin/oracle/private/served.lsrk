@@ -62,10 +62,11 @@ pub fn test_eo_decode_costs() -> bool:
 	for i in 0..<2:
 		if not eo_account(edit totals: full, bytes: 1, numbers: 2, reread: 3, converted: 4, inspections: 5): return false
 	if full.bytes!=2 or full.numbers!=4 or full.reread!=6 or full.converted!=8 or full.inspections!=10: return false
-	if eo_key_error(field: 0, key: 0, second: 0xffffffff): return false
-	if not eo_key_error(field: 1, key: 0, second: 3): return false
-	if not eo_key_error(field: 4, key: 0, second: 3): return false
-	return not eo_key_error(field: 3, key: 0, second: 3)
+	let slots=eo_slots(first: 7, count: 4, key: 7, second: 10, projected: 9)
+	if eo_key_error(field: 0, slots:): return false
+	if not eo_key_error(field: 1, slots:): return false
+	if not eo_key_error(field: 4, slots:): return false
+	return not eo_key_error(field: 3, slots:)
 
 @export_abi
 pub fn test_eo_empty_replies() -> bool:
@@ -82,3 +83,14 @@ pub fn test_eo_rollover() -> bool:
 	if a.bytes!=0 or a.numbers!=1 or a.reread!=2 or a.converted!=3 or a.inspections!=4: return false
 	if eo_source(edit state: a, event: 1, value: 7, paged: true)!=7 or a.requests!=0: return false
 	return eo_source(edit state: a, event: 8, value: 2, paged: true)==1 and a.outstanding==0 and a.replaces==0 and a.replaced_rows==1
+
+@export_abi
+pub fn test_eo_admitted_offsets() -> bool:
+	let s=eo_slots(first: 7, count: 4, key: 7, second: 10, projected: 9)
+	if s.primary!=0 or s.second!=3 or s.projected!=2: return false
+	let absent=eo_slots(first: 7, count: 4, key: 6, second: 11, projected: 0xffffffff)
+	if absent.primary!=0xffffffff or absent.second!=0xffffffff or absent.projected!=0xffffffff: return false
+	let big=eo_slots(first: 0xfffffffd, count: 2, key: 0xfffffffe, second: 0xffffffff, projected: 0xfffffffd)
+	if big.primary!=1 or big.second!=0xffffffff or big.projected!=0: return false
+	if eo_key_error(field: 1, slots: big) or eo_key_error(field: 0xffffffff, slots: big): return false
+	return eo_key_error(field: 2, slots: big)

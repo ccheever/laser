@@ -28,7 +28,7 @@ fn freeze(parts:Parts)->Result<Descriptor<'static>,String>{
 
 pub(crate) struct Parts {
     shape: u32,
-    id: u32,
+    pub(crate) id: u32,
     version: u32,
     fields: Vec<records::Field>,
     primary: Vec<u32>,
