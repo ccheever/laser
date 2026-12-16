@@ -337,6 +337,10 @@ fn main() {
         let tag = grammar.case(i);
         check(&tag, "a2", "a10", 3, false);
     }
+    let mut key_seed = 0x7d09e0a1;
+    for _ in 0..KEY_CASES {
+        check(&key_case(&mut key_seed), "a2", "a10", 3, false);
+    }
     for n in [65536, 65537, 131075] {
         let tag = format!("{}🦀", "a".repeat(n - 4));
         check(&tag, "a", "b", 3, false);

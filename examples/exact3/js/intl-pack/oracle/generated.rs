@@ -45,14 +45,17 @@ fn main() {
     let mut checked = 0;
     let mut extra_seed = 0xedc0ffee;
     let mut grammar = Grammar(0x1dea5eedc0ffee);
-    for i in 0..2_000_000 + BCP_CASES {
+    let mut key_seed = 0x7d09e0a1;
+    for i in 0..2_000_000 + BCP_CASES + KEY_CASES {
         checked += 1;
         let tag = if i < 1_000_000 {
             tag_case(i, &mut seed)
         } else if i < 2_000_000 {
             extension_case(&mut extra_seed)
-        } else {
+        } else if i < 2_000_000 + BCP_CASES {
             grammar.case(i - 2_000_000)
+        } else {
+            key_case(&mut key_seed)
         };
         let reference = tag
             .parse::<icu_locale_core::Locale>()
