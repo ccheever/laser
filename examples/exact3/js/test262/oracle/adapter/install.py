@@ -49,6 +49,7 @@ fn main() {
     replace('suite','let ok = |t: &str|', '    let read =',
             'let ok=|t:&str| crate::ffi::t262_fits(t.as_bytes()).unwrap();')
     replace('totals','use sha2::','use std::collections','')
+    replace('totals','use std::fmt::Write;', '/// Counts of each state','')
     replace('totals','pub fn directory',None,adapter('totals'))
     replace('cli','fn flat(', 'struct Worker',adapter('cli'))
     replace('cli','        let state = match w.lines.recv_timeout','        states.lock()',adapter('worker'))

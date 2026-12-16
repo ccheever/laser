@@ -53,6 +53,8 @@ def overlay(name):
     manifest=(src/'Cargo.toml').read_text()
     for rel in ['../../plan','../value']:
         manifest=manifest.replace('"'+rel+'"','"'+str((src/rel).resolve())+'"')
+    manifest+='\n[profile.release.package.exact-js-test262]\noverflow-checks=false\n'
+    env['T262_CHECKED']='no'
     (d/'Cargo.toml').write_text(manifest)
     return d
 
@@ -86,6 +88,18 @@ def main():
     shutil.copytree('oracle/adapter',aux/'adapter')
     run('cargo','rustc','--offline','--locked','--release','--example','harvest','--','-L',work,'-lstatic=t262',cwd=d)
     exe=base.parent/'release/examples/harvest'
+    profiles={}
+    if not focus_module or focus_module=='totals':
+        probe=overlay('probe')
+        install(probe,work)
+        shutil.copyfile(probe/'src/totals.rs',aux/'installed.rs')
+        shutil.copyfile('oracle/arithmetic.rs',d/'examples/arithmetic.rs')
+        for checks,debug in [('yes','no'),('no','yes')]:
+            env['T262_CHECKED']=checks
+            flags=['-C','overflow-checks='+checks,'-C','debug-assertions='+debug]
+            run('cargo','rustc','--release','--locked','--offline','--example','arithmetic','--',
+                *flags,'-L',work,'-lstatic=t262',cwd=d)
+            profiles[' '.join(flags)]=int(run(base.parent/'release/examples/arithmetic'))
     if focus_module:
         print(replay(code))
         run(exe,'vectors')
@@ -134,6 +148,7 @@ def main():
         vectors=['harvest','harvest vectors','harvest diff'],arms=['optimized','sanitizer','Pilot'],
         faults='laser test faults.lsrk --json',mutations_refused=1)
     evidence['rung2']['committed_cases']={name:Path('oracle/'+name+'.txt').read_text().count('pub fn test_') for name in ['engine','vectors','private']}
+    evidence['rung2']['arithmetic_profiles']=profiles
     evidence['rung2']['generated_per_entry']=int(run(exe,'diff'))
     evidence['rung2']['faults_rejected']=faults.check(laser,work,code)
     profile=base.parent/'release'

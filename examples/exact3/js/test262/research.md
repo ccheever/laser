@@ -270,3 +270,25 @@ exports, repetitions, unknowns, controls and Unicode, plus closed load,
 detach and snapshot refusals. The focused run passed six K tests, 4,096
 generated cases per operation and all 14 realm tests. The foreign value
 and Arc lifetime, user-defined Host and JsRealm bodies are still Rust.
+
+## Totals and ledger
+
+[Observed] K owns normalized ledger fields, duplicate replacement,
+directory matching, ranking, row output and arithmetic. The checked
+profile validates a row increment after the passing name becomes
+visible. Two cargo rustc examples compile the original totals module
+and its replacement together, with overflow checks and debug assertions
+set oppositely. Both passed five scenarios including caught panics.
+The release overlays explicitly set the package overflow mode, as does
+the K binding. Table tests include wrapped totals, including percentages
+above the range of u64. The inputs are integers and the result is text.
+There is no public floating parameter here.
+
+[Observed] The first edit inserted a generated ledger comparison outside
+its loop (E0425 on i, stock and replay). Moving it into the generated
+loop restored the build. Focus passed 25 report cases, 4,096 generated
+comparisons and the 14 rules tests. Three additional assertions in a
+single test then refused the zero digit, digest tag and percentage
+mutations that survived the first sweep. The fourth survivor cannot
+execute with a 32-byte digest output. See both receipts and
+mutation-survivors.tsv. Public mutable BTreeMaps remain in Rust.

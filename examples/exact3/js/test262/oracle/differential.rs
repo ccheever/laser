@@ -74,6 +74,8 @@ fn differential(root: &Path, paths: &[String], limit: usize) {
         "noStrict",
     ];
     let mut count = 0;
+    let stock = exact_js_test262::totals::Totals::default();
+    let replay = report::Totals::default();
     for i in 0..limit {
         let mut s = String::new();
         if i % 3 == 0 {
@@ -85,6 +87,29 @@ fn differential(root: &Path, paths: &[String], limit: usize) {
         if i % 3 == 0 {
             s.push_str("\n---*/");
         }
+        let v = (i as u64).wrapping_mul(1442695040888963407) as usize;
+        let v = v.wrapping_mul(4294967311);
+        let c = match i % 3 {
+            0 => [v, 0, 1usize.wrapping_sub(v), 0, 0, 0, 0],
+            1 => [v, v, 0, 0, 0, 0, v],
+            _ => [v, 1, 2, 3, 4, v, usize::MAX],
+        };
+        let rows = std::collections::BTreeMap::from([("k".to_string(), c)]);
+        assert_eq!(
+            report::Totals::table(&rows),
+            reference::Totals::table(&rows),
+            "{c:?}"
+        );
+        let ledger = match i % 4 {
+            0 => format!("#ignore\r\nb 1\na 2\nb {s}"),
+            1 => format!("dir\t{s}\ndir 4 5"),
+            _ => s.clone(),
+        };
+        assert_eq!(
+            replay.compare(&ledger),
+            stock.compare(&ledger),
+            "{ledger:?}"
+        );
         check_text(&s);
         diff_suite(&s, i);
         check_wire(&s, i);
