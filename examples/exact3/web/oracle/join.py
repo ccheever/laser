@@ -106,6 +106,56 @@ def peers(groups, log):
     return groups
 
 
+def helpers_and(local, groups):
+    helpers = record_helpers() if 'records' in groups else []
+    return helpers+[(p, p.read_text()) for p in local]
+
+
+def private_names(contents, modules, log):
+    """Keep a joined module's private declarations private to it.
+
+    A vendored file that is joined whole because it imports a joined
+    dependency (routing's copy of route imports text.lsrk, which bindings
+    joins) is a module of its own in its group's check: nothing outside it
+    can name its private declarations. Another copy of the same dependency
+    may be joined at a different version (bindings joins engine's
+    core-eval, whose vendored route is older), so the same private name can
+    have two bodies in one unit. Rename such a private declaration inside
+    that one module, with every private declaration of the module that
+    reaches it, under a tag of the module's bytes. Identical modules get
+    the same tag and still share one copy. A public name with two bodies
+    stays a conflict."""
+    decls = {}
+    for path, content in contents:
+        decls[path] = declarations(content, path, defaultdict(dict))
+    bodies = defaultdict(set)
+    for path, blocks in decls.items():
+        for sym, block in blocks:
+            if sym is not None:
+                bodies[sym].add(normal(block))
+    out = []
+    for path, content in contents:
+        if path not in modules:
+            out.append((path, content))
+            continue
+        private = {sym: block for sym, block in decls[path] if sym is not None and not re.search(
+            r'(?m)^(?:pub |@export_abi)', block)}
+        rename = {sym for sym, block in private.items() if len(bodies[sym]) > 1}
+        while True:
+            more = {sym for sym, block in private.items() if sym not in rename and rename and
+                    re.search(r'\b(?:'+'|'.join(map(re.escape, rename))+r')\b', block)}
+            if not more:
+                break
+            rename |= more
+        if rename:
+            tag = 'm'+hashlib.sha256(normal(content).encode()).hexdigest()[:8]
+            content = re.sub(r'\b('+'|'.join(map(re.escape, sorted(rename)))+r')\b',
+                             lambda m: m[1]+'_'+tag, content)
+            log.setdefault('module_private_renames', {})[str(path)] = sorted(rename)
+        out.append((path, content))
+    return out
+
+
 def assemble(groups, dest, log):
     groups = peers(groups, log)
     local = inputs(groups,[path for group in groups for path in sources(group)])
@@ -134,6 +184,7 @@ def assemble(groups, dest, log):
         joined.append(path)
     local = joined
     staged = {path.name for path in local}
+    modules = []
     while True:
         importers = []
         for name, files in vendors.items():
@@ -147,17 +198,18 @@ def assemble(groups, dest, log):
         if not importers:
             break
         staged.update(path.name for path in importers)
+        modules.extend(importers)
         local = importers+local
+    contents = private_names(helpers_and(local, groups), modules, log)
     origin = {}
     imports = defaultdict(dict)
     chunks = []
     # Detect even duplicate private constants before the compiler can silently
     # select the wrong one. Generated tests live outside the production unit.
-    helpers = record_helpers() if 'records' in groups else []
     texts = {}
     conflicts = []
     dropped = log.setdefault('identical_vendor_declarations', 0)
-    for path, content in helpers+[(p,p.read_text()) for p in local]:
+    for path, content in contents:
         body = []
         for sym, block in declarations(content, path, imports):
             if sym is not None:
@@ -218,7 +270,7 @@ def assemble(groups, dest, log):
     src = dest/'webjoined.lsrk'
     body = '\n'.join(header+chunks)+'\n'
     src.write_text(re.sub(r'^\t+',lambda m:'  '*len(m[0]),body,flags=re.M))
-    log['sources'] = list(dict.fromkeys(str(p) for p in [*(h[0] for h in helpers), *local]))
+    log['sources'] = list(dict.fromkeys(str(p) for p, _ in contents))
     log['sha256'] = {p.name: hashlib.sha256(p.read_bytes()).hexdigest()
                      for p in sorted(dest.glob('*.lsrk'))}
     return src
