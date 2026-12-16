@@ -1,0 +1,54 @@
+input	sha256	compiler	command	exit	first line	wall s
+87-late-utf8	9f4e6c304a4f	3214567e	laser lower-k 87-late-utf8.lsrk	0	accepted (Beam on stdout)	0.0
+87-late-utf8	9f4e6c304a4f	5c29b7f1	laser lower-k 87-late-utf8.lsrk	1	87-late-utf8.lsrk: [LSR0102] unknown K function `validate_utf8_range`	0.0
+87-late-utf8	9f4e6c304a4f	5c29b7f1	laser lower-k 87-late-utf8.lsrk --join-beam=std.lsr	0	accepted (Beam on stdout)	0.1
+87-late-utf8	9f4e6c304a4f	5c29b7f1	laser test 87-late-utf8.lsrk --join-beam=std.lsr	2	--join-beam: expected lower-k or build FILE.lsrk --join-beam=FILE.lsr	0.0
+87-late-utf8	9f4e6c304a4f	5c29b7f1	laser build 87-late-utf8.lsrk --join-beam=std.lsr --release --lean --target=native64 --emit-abi abi --static-lib lib.a	0	built 87-late-utf8 (-O3, compiled, … ms, elided=34, emitted=0, cache=39 KiB)	32.7
+87-late-utf8	9f4e6c304a4f	5c29b7f1	laser build 87-late-utf8.lsrk --join-beam=std.lsr --release --lean --target=wasm32 -o a.wasm	0	built 87-late-utf8 (wasm32 freestanding, -O3, 2195 bytes, … ms, elided=34, emitted=0, LEAN 46/46)	18.6
+87-late-provider	85df4e53212c	3214567e	laser lower-k 87-late-provider.lsrk	0	accepted (Beam on stdout)	0.0
+87-late-provider	85df4e53212c	5c29b7f1	laser lower-k 87-late-provider.lsrk	1	87-late-provider.lsrk: [LSR0102] unknown K function `sha256_digest`	0.0
+87-late-provider	85df4e53212c	5c29b7f1	laser lower-k 87-late-provider.lsrk --join-beam=std.lsr	0	accepted (Beam on stdout)	0.1
+87-late-provider	85df4e53212c	5c29b7f1	laser test 87-late-provider.lsrk --join-beam=std.lsr	2	--join-beam: expected lower-k or build FILE.lsrk --join-beam=FILE.lsr	0.0
+87-late-provider	85df4e53212c	5c29b7f1	laser build 87-late-provider.lsrk --join-beam=std.lsr --release --lean --target=native64 --emit-abi abi --static-lib lib.a	0	built 87-late-provider (-O3, compiled, … ms, elided=96, emitted=0, cache=117 KiB)	32.7
+87-late-provider	85df4e53212c	5c29b7f1	laser build 87-late-provider.lsrk --join-beam=std.lsr --release --lean --target=wasm32 -o a.wasm	0	built 87-late-provider (wasm32 freestanding, -O3, 2499 bytes, … ms, elided=96, emitted=0, LEAN 123/123)	17.2
+87-late-compress	db2a4b177cb1	3214567e	laser lower-k 87-late-compress.lsrk	0	accepted (Beam on stdout)	0.0
+87-late-compress	db2a4b177cb1	5c29b7f1	laser lower-k 87-late-compress.lsrk	1	87-late-compress.lsrk: [LSR0102] unknown K function `sha256_compress`	0.0
+87-late-compress	db2a4b177cb1	5c29b7f1	laser lower-k 87-late-compress.lsrk --join-beam=std.lsr	0	accepted (Beam on stdout)	0.1
+87-late-compress	db2a4b177cb1	5c29b7f1	laser test 87-late-compress.lsrk --join-beam=std.lsr	2	--join-beam: expected lower-k or build FILE.lsrk --join-beam=FILE.lsr	0.0
+87-late-compress	db2a4b177cb1	5c29b7f1	laser build 87-late-compress.lsrk --join-beam=std.lsr --release --lean --target=native64 --emit-abi abi --static-lib lib.a	0	built 87-late-compress (-O3, compiled, … ms, elided=95, emitted=0, cache=116 KiB)	32.8
+87-late-compress	db2a4b177cb1	5c29b7f1	laser build 87-late-compress.lsrk --join-beam=std.lsr --release --lean --target=wasm32 -o a.wasm	0	built 87-late-compress (wasm32 freestanding, -O3, 1664 bytes, … ms, elided=95, emitted=0, LEAN 122/122)	16.1
+delivery-undefined-call	89d2a814b035	3214567e	laser lower-k delivery-undefined-call.lsrk	0	accepted (Beam on stdout)	0.0
+delivery-undefined-call	89d2a814b035	5c29b7f1	laser lower-k delivery-undefined-call.lsrk	1	delivery-undefined-call.lsrk: [LSR0102] unknown K function `missing_initializer`	0.0
+delivery-undefined-call	89d2a814b035	5c29b7f1	laser lower-k delivery-undefined-call.lsrk --join-beam=std.lsr	1	delivery-undefined-call.lsrk:7: [LSR0102] unknown K function `missing_initializer`	0.0
+delivery-undefined-call	89d2a814b035	5c29b7f1	laser test delivery-undefined-call.lsrk --join-beam=std.lsr	2	--join-beam: expected lower-k or build FILE.lsrk --join-beam=FILE.lsr	0.0
+delivery-undefined-call	89d2a814b035	5c29b7f1	laser build delivery-undefined-call.lsrk --join-beam=std.lsr --release --lean --target=native64 --emit-abi abi --static-lib lib.a	1	delivery-undefined-call.lsrk:7: [LSR0102] unknown K function `missing_initializer`	0.0
+delivery-undefined-call	89d2a814b035	5c29b7f1	laser build delivery-undefined-call.lsrk --join-beam=std.lsr --release --lean --target=wasm32 -o a.wasm	1	delivery-undefined-call.lsrk:7: [LSR0102] unknown K function `missing_initializer`	0.0
+crypto	d034c354dc11	3214567e	laser lower-k crypto.lsrk	0	accepted (Beam on stdout)	0.0
+crypto	d034c354dc11	5c29b7f1	laser lower-k crypto.lsrk	1	crypto.lsrk: [LSR0102] unknown K function `validate_utf8_range`	0.0
+crypto	d034c354dc11	5c29b7f1	laser lower-k crypto.lsrk --join-beam=std.lsr	1	formatted Beam differs from checked K. Use laser build with --join-beam directly	0.1
+crypto	d034c354dc11	5c29b7f1	laser test crypto.lsrk --join-beam=std.lsr	2	--join-beam: expected lower-k or build FILE.lsrk --join-beam=FILE.lsr	0.0
+crypto	d034c354dc11	5c29b7f1	laser build crypto.lsrk --join-beam=std.lsr --release --lean --target=native64 --emit-abi abi --static-lib lib.a	0	built crypto (-O3, compiled, … ms, elided=308, emitted=62, cache=1006 KiB)	7.3
+crypto	d034c354dc11	5c29b7f1	laser build crypto.lsrk --join-beam=std.lsr --release --lean --target=wasm32 -o a.wasm	0	built crypto (wasm32 freestanding, -O3, 84304 bytes, … ms, elided=308, emitted=62, LEAN 689/751)	52.0
+web_output	4c4bf12ca1c4	3214567e	laser lower-k web_output.lsrk	0	accepted (Beam on stdout)	0.0
+web_output	4c4bf12ca1c4	5c29b7f1	laser lower-k web_output.lsrk	1	web_output.lsrk: [LSR0102] unknown K function `sha256_digest`	0.0
+web_output	4c4bf12ca1c4	5c29b7f1	laser lower-k web_output.lsrk --join-beam=std.lsr	1	formatted Beam differs from checked K. Use laser build with --join-beam directly	0.1
+web_output	4c4bf12ca1c4	5c29b7f1	laser test web_output.lsrk --join-beam=std.lsr	2	--join-beam: expected lower-k or build FILE.lsrk --join-beam=FILE.lsr	0.0
+web_output	4c4bf12ca1c4	5c29b7f1	laser build web_output.lsrk --join-beam=std.lsr --release --lean --target=native64 --emit-abi abi --static-lib lib.a	0	built web_output (-O3, compiled, … ms, elided=616, emitted=398, cache=1380 KiB)	11.4
+web_output	4c4bf12ca1c4	5c29b7f1	laser build web_output.lsrk --join-beam=std.lsr --release --lean --target=wasm32 -o a.wasm	0	built web_output (wasm32 freestanding, -O3, 60931 bytes, … ms, elided=616, emitted=398, LEAN 973/1371)	35.8
+del_transfer	f073ff1466d3	3214567e	laser lower-k del_transfer.lsrk	0	accepted (Beam on stdout)	0.0
+del_transfer	f073ff1466d3	5c29b7f1	laser lower-k del_transfer.lsrk	1	del_transfer.lsrk: [LSR0102] unknown K function `sha256_compress`	0.0
+del_transfer	f073ff1466d3	5c29b7f1	laser lower-k del_transfer.lsrk --join-beam=std.lsr	1	formatted Beam differs from checked K. Use laser build with --join-beam directly	0.0
+del_transfer	f073ff1466d3	5c29b7f1	laser test del_transfer.lsrk --join-beam=std.lsr	2	--join-beam: expected lower-k or build FILE.lsrk --join-beam=FILE.lsr	0.0
+del_transfer	f073ff1466d3	5c29b7f1	laser build del_transfer.lsrk --join-beam=std.lsr --release --lean --target=native64 --emit-abi abi --static-lib lib.a	0	built del_transfer (-O3, compiled, … ms, elided=156, emitted=49, cache=248 KiB)	6.7
+del_transfer	f073ff1466d3	5c29b7f1	laser build del_transfer.lsrk --join-beam=std.lsr --release --lean --target=wasm32 -o a.wasm	0	built del_transfer (wasm32 freestanding, -O3, 9293 bytes, … ms, elided=156, emitted=49, LEAN 206/255)	9.3
+del_trust	ec7de24a356f	3214567e	laser lower-k del_trust.lsrk	0	accepted (Beam on stdout)	0.0
+del_trust	ec7de24a356f	5c29b7f1	laser lower-k del_trust.lsrk	1	del_trust.lsrk: [LSR0102] unknown K function `sha256_compress`	0.0
+del_trust	ec7de24a356f	5c29b7f1	laser lower-k del_trust.lsrk --join-beam=std.lsr	1	formatted Beam differs from checked K. Use laser build with --join-beam directly	0.4
+del_trust	ec7de24a356f	5c29b7f1	laser test del_trust.lsrk --join-beam=std.lsr	2	--join-beam: expected lower-k or build FILE.lsrk --join-beam=FILE.lsr	0.0
+del_trust	ec7de24a356f	5c29b7f1	laser build del_trust.lsrk --join-beam=std.lsr --release --lean --target=native64 --emit-abi abi --static-lib lib.a	0	built del_trust (-O3, compiled, … ms, elided=635, emitted=418, cache=1426 KiB)	4.5
+del_trust	ec7de24a356f	5c29b7f1	laser build del_trust.lsrk --join-beam=std.lsr --release --lean --target=wasm32 -o a.wasm	0	built del_trust (wasm32 freestanding, -O3, 64240 bytes, … ms, elided=635, emitted=418, LEAN 1008/1426)	98.1
+trust	86b54e80d08a	3214567e	laser lower-k trust.lsrk	0	accepted (Beam on stdout)	57.2
+trust	86b54e80d08a	5c29b7f1	laser lower-k trust.lsrk	1	trust.lsrk: [LSR0102] unknown K function `sha256_digest`	2.1
+trust	86b54e80d08a	5c29b7f1	laser lower-k trust.lsrk --join-beam=std.lsr	1	formatted Beam differs from checked K. Use laser build with --join-beam directly	69.5
+trust	86b54e80d08a	5c29b7f1	laser test trust.lsrk --join-beam=std.lsr	2	--join-beam: expected lower-k or build FILE.lsrk --join-beam=FILE.lsr	0.0
+trust	86b54e80d08a	5c29b7f1	laser build trust.lsrk --join-beam=std.lsr --release --lean --target=native64 --emit-abi abi --static-lib lib.a	0	built trust (-O3, compiled, … ms, elided=753, emitted=504, cache=23863 KiB)	236.8

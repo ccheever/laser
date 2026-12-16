@@ -1,6 +1,23 @@
 # Laser K compiler requests from the Exact3 port
 
-[Compiler trial](#trial-on-compiler-ea114b5a) · [Seam census](#rust-seams-and-waiting-source-lines) · [Open requests by cost](#still-open-most-wanted-first) · [Commands](#reproduce-the-results) · [Additional cases](#additional-requests) · [Workarounds](workarounds.md)
+[Second trial](#trial-on-compiler-5c29b7f1) · [First trial](#trial-on-compiler-ea114b5a) · [Seam census](#rust-seams-and-waiting-source-lines) · [Open requests by cost](#still-open-most-wanted-first) · [Commands](#reproduce-the-results) · [Additional cases](#additional-requests) · [Workarounds](workarounds.md)
+
+## Trial on compiler 5c29b7f1
+
+[observed] The [second trial](UPDATE9-TRIAL.md) runs
+`5c29b7f1bc7648521f20e47ea259720b8582a46b` against the same pin.
+
+**87. The four ports still stop before lowering.** `lower-k` on a K
+join that calls `validate_utf8_range`, `sha256_digest` or
+`sha256_compress` gives, for example,
+``crypto.lsrk: [LSR0102] unknown K function `validate_utf8_range` ``.
+The new `--join-beam=std.lsr` builds all five port joins on native64
+and wasm32. `laser test` refuses the flag with
+`--join-beam: expected lower-k or build FILE.lsrk --join-beam=FILE.lsr`.
+`lower-k --join-beam` on the port joins gives
+`formatted Beam differs from checked K. Use laser build with --join-beam directly`.
+The ports' three-arm replays have no route. The genuinely missing
+callee is still refused. See [the lowering break](UPDATE9-TRIAL.md#1-the-lowering-break-request-87).
 
 ## Trial on compiler ea114b5a
 
@@ -914,6 +931,12 @@ Both runs now return byte 7 with the same status and result.
 two missing streaming digest routines and checks for undefined calls
 in [the join](../delivery/oracle/check.py). Its one directory and lane
 count only the lowered path. Direct K diagnostics are covered in 02.
+
+On `5c29b7f1` `lower-k` refuses the unresolved call, with its line on
+the joined route. It also refuses the standard functions the four
+ports join after lowering. Run a joined test with the K file and a
+Beam fragment, for example
+`laser test app.lsrk --join-beam=std.lsr --json`, on all three arms.
 
 ### 88. Match Rust float min and max on each target
 
