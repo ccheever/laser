@@ -6,9 +6,8 @@ def native(work,report):
     import shutil
     shutil.copy('oracle/fuzz.rs',work)
     shutil.copy('oracle/map_cases.rs',work)
-    link=work/'file_map.rs'
-    link.unlink(missing_ok=True)
-    os.symlink(P('../shared/adapter/file_map.rs').resolve(strict=True),link)
+    shared=P('../shared/adapter/file_map.rs').resolve(strict=True)
+    (work/'host_map.rs').write_text('#[path="'+str(shared)+'"] mod file_map;\n')
     rust=(P(os.environ['RUST_TREE'])/'web/src/output.rs').read_text()
     start=rust.index('    let mut assets: BTreeMap')
     stop=rust.index('    let mut keys = BTreeMap::new();',start)
@@ -25,7 +24,7 @@ def verify_trace(report):
     web=report['integrated']['exact-static-web']
     required=['web_build_with_agent_manifest','web_output_agent_attach','web_output_agent_packet','web_output_write','web_output_inventory','web_output_publication','web_output_result','web_output_summary','web_output_digest',
               'web_measure_brotli_parallel','web_output_step','web_output_collect','web_local_delivery_check','web_output_revision',
-              'web_check_document_assets','web_open_document','web_output_folded','web_delivery_prepare','web_output_delivery_order','web_output_delivery_entry']
+              'web_check_document_assets','web_open_document','web_output_folded','web_delivery_prepare','web_output_delivery_map','web_output_delivery_order','web_output_delivery_entry']
     required+=['web_append_scheme','web_brotli_bytes','web_covering_css','web_covering_script_if',
                'web_delivery_prepare_for_build','web_document_sheet','web_is_tabpanel','web_output_config',
                'web_output_conflict','web_plan_has_tabpanel']

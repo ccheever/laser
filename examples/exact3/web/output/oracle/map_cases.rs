@@ -1,6 +1,6 @@
 // Use the lead's host converter and the pinned publisher's path union.
 // The same file can have both a body and a retained fingerprint.
-#[path="file_map.rs"] mod file_map;
+include!("host_map.rs");
 #[derive(Clone)]
 struct Fingerprint { published_path:String, id:u32 }
 fn publication_maps(seed:&mut u64)->usize {

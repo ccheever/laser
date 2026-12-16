@@ -17,6 +17,13 @@ file handles they need. All three consumers need a checked way to carry
 maps larger than a u32 flat slice and report pool exhaustion separately
 from malformed input. Replaced bodies stay in the append-only byte pool.
 
+For delivery.rs use web_output_delivery_map on flat(files) plus canonical
+bytes. K replaces both reserved keys and splices a module tag before
+the last closing body of each eligible document. Return unflat on success.
+This handles attach_prepared. prepare still needs the typed DeliveryBootstrap
+decoder with field diagnostics and origin URL checks. prepare_for_build
+needs a shared incremental SHA-256 state for the enclosing build.
+
 The default lexical order works. Include sanitize to
 provide web_escape_inline_style. The five-group join of chunks, sanitize,
 images, records and output passes laser check. Use one copy each of the
@@ -67,7 +74,7 @@ web_output_collect validates that each first occurrence has exactly one
 job, then expands codec counts back into input file order. RawOnly has no
 jobs. Rust converts the returned sizes to the public test map if needed.
 
-web_output_delivery_order validates the caller's sorted UTF-8 names
+In the test cross-check web_output_delivery_order validates the caller's sorted UTF-8 names
 and merges delivery.js and delivery.json. Its tags 0 and 1 select
 the configuration and script. Other tags are input row indexes plus
 two. Pass the selected source loan to web_output_delivery_entry. The

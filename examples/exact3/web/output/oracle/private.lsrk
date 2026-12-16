@@ -326,3 +326,24 @@ pub fn test_web_output_published_refusals() -> bool:
 	ends[0]=1
 	if web_output_publication(flat: b"", paths: b"", ends: ends.as_slice(), edit order: rows.as_mut_slice(), edit flags: flags.as_mut_slice(), edit dst: dst.as_mut_slice())!=-3: return false
 	return web_output_publication(flat: b"", paths: b"\xff", ends: ends.as_slice(), edit order: rows.as_mut_slice(), edit flags: flags.as_mut_slice(), edit dst: dst.as_mut_slice())==-2
+
+pub fn test_web_output_signed_map() -> bool:
+	var dst: Arena[u8]=arena_new(60000)
+	for i in 0..<60000:
+		if not dst.push(0): return false
+	let flat=b"\x08\x00\x00\x00a/b.html\x0e\x00\x00\x00</body></body>"
+	let tag=b"</body><script type=\"module\" src=\"../delivery.js\" data-exact-delivery=\"../delivery.json\"></script></body>"
+	let n=web_output_delivery_map(flat:, canonical: b"{}", edit dst: dst.as_mut_slice())
+	let off=16+tag.len
+	if n!=as_i64(off+19+WEB_OUTPUT_JS.len+23): return false
+	if not dst.as_slice().eq_at(16,tag): return false
+	if not dst.as_slice().eq_at(off+4,b"delivery.js"): return false
+	if not dst.as_slice().eq_at(off+19,WEB_OUTPUT_JS): return false
+	return dst.as_slice().eq_at(as_u32(n)-19,b"delivery.json\x02\x00\x00\x00{}")
+
+pub fn test_web_output_signed_bad_inputs() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	if web_output_delivery_map(flat: b"x", canonical: b"", edit dst: dst.as_mut_slice())!=-3: return false
+	if web_output_delivery_map(flat: b"", canonical: b"\xff", edit dst: dst.as_mut_slice())!=-2: return false
+	if web_output_delivery_map(flat: b"\x01\x00\x00\x00\xff\x00\x00\x00\x00", canonical: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	return web_output_delivery_map(flat: b"", canonical: b"", edit dst: dst.as_mut_slice())==-1

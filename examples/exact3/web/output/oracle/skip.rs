@@ -4,6 +4,8 @@
 use k::*;
 fn main() {
     let mut dst=[0;1024];
+    let mut whole=vec![0;65536];
+    assert_eq!(web_output_delivery_map(b"",b"{}",&mut whole).unwrap(),59260);
     let mut key=[0;13];
     assert_eq!(web_build_with_agent_manifest(false,&mut dst).unwrap(),5);
     assert_eq!(web_build_recorded_with_agent_manifest(true,true,&mut dst).unwrap(),51);
