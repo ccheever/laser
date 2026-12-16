@@ -101,6 +101,7 @@ def install(d):
             path=Path("../shared/adapter",module+".rs").resolve()
             f.write(f'\n#[path = "{path}"] mod {module};\n')
         f.write("\n"+(adapter/"bridge.rs").read_text())
+        f.write("\n"+(adapter/"pages.rs").read_text())
     patch("regions/name_guards.rs","#[derive(Default)]","pub(super) fn direct_name_guard",(adapter/"guards.rs").read_text())
     patch("region_cold.rs","    let body = page","    Ok((\n        script,",'''
     let ids=resource::slots(&cold_plan).iter().map(|id|resource::slots(plan).binary_search(id).unwrap() as u32).collect::<Vec<_>>();
