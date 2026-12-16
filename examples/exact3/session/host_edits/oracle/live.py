@@ -1,5 +1,6 @@
 """Compare stock and linked probes and collect the Rust test outcomes."""
 import json
+from collections import Counter
 import os
 from pathlib import Path
 import shutil
@@ -16,6 +17,22 @@ def reset(tree):
         shutil.copyfile(original/path,tree/path)
     if (tree/"session/ses_bindings").exists():
         shutil.rmtree(tree/"session/ses_bindings")
+
+
+def assess(report):
+    stock,linked=(report[method] for method in ("stock","linked"))
+    names={}
+    for key in ("session","dependent"):
+        original,adapted=(Counter(row[key]["cases_failed"]) for row in (stock,linked))
+        names[key]=dict(linked_only=sorted((adapted-original).elements()),
+                        stock_only=sorted((original-adapted).elements()),
+                        common=sum((original & adapted).values()))
+    report["failure_comparison"]=names
+    # A missing filter or failed tool build must never give credit.
+    expected={"assigned":16,"chromium":9,"dependent":14,"session":1}
+    report["passed"]=all(row["cli"]["exit"]==0 and
+        all(row[key]["exit"]==0 and row[key]["passed"]>=minimum
+            for key,minimum in expected.items()) for row in (stock,linked))
 
 
 def live(target,dest,run,report,save,steps):
@@ -48,8 +65,7 @@ def live(target,dest,run,report,save,steps):
             report["fault_command"]="$TARGET/host_k/unit <case> --test-threads=1 with the indicated binding override"
             save()
     if all("session" in report.get(name,{}) for name in ("stock","linked")) and "packages" in steps:
-        report["passed"]=all(not report[m][key]["exit"] and report[m][key].get("passed",0)>0
-                             for key in ["assigned","chromium","session","dependent"] for m in ["stock","linked"])
+        assess(report)
         save()
     if "bypass" in report:
         assert all(row[-1] for row in report["bypass"])

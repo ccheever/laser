@@ -107,7 +107,7 @@ def main():
     if mode=="differential":
         return
     from live import live
-    phase=report["rung3"]={}
+    phase=report["rung3"]={"archive_sha256":hashlib.sha256((dest/"libsession.a").read_bytes()).hexdigest()}
     live(target,dest,run,phase,save,["clean","stock","linked","probe","packages","faults"])
     if not phase["passed"]:
         raise SystemExit("Integrated failures. See rung3 in evidence.json.")

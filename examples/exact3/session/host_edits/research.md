@@ -165,3 +165,37 @@ The numeric record view lacks a prefix operation, so the K lookup takes
 a checked count. The fixed row array suffices for the fixture prefixes.
 Constructing the projected completion in Rust field order first failed
 because K constructor labels must follow declaration order.
+
+## Full package restrictions
+
+The initial linked package attempt reached the original integration
+fixtures using hard-coded paths below the system temporary directory.
+I stopped it and its pending comparison. Before interruption, complete
+target summaries accounted for 291 passes, eight failures and 22
+ignored. None are included in the final totals. A reporting path tried
+to compare an absent stock row at this point. The comparison now waits
+for both session summaries.
+
+On Darwin the unfiltered rerun uses a Cargo test runner that denies
+writes outside the lane and device streams. The stock test support
+code uses absolute paths in state_tests.rs, tests/support/mod.rs and
+tests/leases.rs, bypassing TMPDIR. Those writes fail. The same profile
+prevents the session host's lease reader from running the system ps.
+This affects even style tests that pass with the focused filter.
+No test source, path literal or assertion was adjusted. A copy of ps
+without its elevated mode could not run either and was discarded.
+
+The first restricted run exposed a counting assumption. A filtered
+child in hosts_cli can itself print another failed filtered child.
+Counting failure names from enclosing output then double counts them.
+The local counter now pairs each libtest summary with its own final
+failure list, checks the length and separates nonzero-filter summaries
+from the unfiltered totals. A repeated linked run confirmed 248 passed,
+195 failed and 76 ignored. The ten nested failures are separate.
+
+The tests linked by name and the dependent do not use those absolute
+fixture paths. Both stock and linked passed 16 enabled cases in the
+assigned files and 14 in exact-session-host-engine. The nine explicitly
+requested ignored undo cases failed on both sides with the same Bun
+launch error. This leaves integration below rung 3 even independently
+of the sandbox restrictions.

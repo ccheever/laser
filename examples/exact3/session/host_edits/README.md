@@ -54,9 +54,20 @@ two assigned implementation bodies. Both original test files stay intact.
 The [evidence](evidence.json) includes partial results from separately
 run phases. The linked archive was byte-identical to the differential
 build. The K group contains 326 implementation lines, excluding vendors.
-The oracle contains 1,440 lines of Rust, Python and K harness code outside
+The oracle contains 1,488 lines of Rust, Python and K harness code outside
 oracle/adapter and 407 lines of adapter and injection code inside it.
 These counts exclude recorded data, generated bindings and check.sh.
 
 See [research](research.md) for the limits of the evidence and
 [notes for the lead](NOTES.md) for assembly.
+
+### Darwin test environment
+
+The unfiltered package includes fixtures that use absolute temporary
+paths. With LANE_ROOT set on Darwin the Cargo runner for this target
+restricts file writes to the lane and device streams. This also blocks
+the privileged system ps used to inspect lease owners. Expect fixture
+creation and lease failures on this machine. The focused filters and
+the dependent avoid those hard-coded fixture paths and run directly.
+The browser tests require Bun, the pinned Playwright package and the
+resident Chromium carrier. The harness does not install them.

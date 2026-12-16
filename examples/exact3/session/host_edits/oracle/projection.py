@@ -10,8 +10,33 @@ import subprocess
 import sys
 
 from measure import measure
-sys.path.append("../checks/oracle")
-from counts import totals
+
+
+def totals(text):
+    # A failed fixture can print a failed child and grandchild inside
+    # its own failure. Pair each summary with the adjacent list of names.
+    def counts():
+        return dict(passed=0,failed=0,ignored=0,cases_failed=[])
+    parent,nested=counts(),counts()
+    summaries=re.findall(r"^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored; "
+                         r"\d+ measured; (\d+) filtered out;",text,re.M)
+    for passed,failed,ignored,filtered in summaries:
+        dest=nested if int(filtered) else parent
+        dest["passed"]+=int(passed)
+        dest["failed"]+=int(failed)
+        dest["ignored"]+=int(ignored)
+    lists=re.findall(r"^failures:\n((?:    [^\n]+\n)+)\ntest result: FAILED\. \d+ passed; "
+                     r"(\d+) failed; \d+ ignored; \d+ measured; (\d+) filtered out;",text,re.M)
+    for cases,failed,filtered in lists:
+        dest=nested if int(filtered) else parent
+        assert len(cases.splitlines())==int(failed)
+        dest["cases_failed"].extend(name.strip() for name in cases.splitlines())
+    for dest in (parent,nested):
+        assert len(dest["cases_failed"])==dest["failed"]
+        dest["cases_failed"].sort()
+    if nested["passed"] or nested["failed"]:
+        parent["nested"]=nested
+    return parent
 
 
 def scratch(tree):
@@ -34,13 +59,11 @@ def select_env(target):
     os.environ.update(TMPDIR=str(temp),CARGO_NET_OFFLINE="true",CARGO_PROFILE_DEV_DEBUG="0",
                       CARGO_PROFILE_TEST_DEBUG="0")
     # Some package fixtures hard-code a global temporary directory.
-    # The lane permits transient files only inside the lane, even there.
+    # Restrict the unfiltered tests to the lane even for those paths.
     if sys.platform=="darwin" and lane and Path(lane) in target.parents:
         runner=target/"host_k"/"tests.sb"
         runner.write_text('(version 1)(allow default)(deny file-write* (require-not '
             '(require-any (subpath '+json.dumps(str(Path(lane).resolve()))+') (subpath "/dev"))))')
-        arch={"arm64":"AARCH64","x86_64":"X86_64"}[platform.machine()]
-        os.environ[f"CARGO_TARGET_{arch}_APPLE_DARWIN_RUNNER"]="sandbox-exec -f "+str(runner)
     os.environ.pop("RUST_TEST_THREADS",None)
     os.environ.pop("EXACT_VERIFY_TEST_BINARY",None)
     os.environ.pop("EXACT_SESSION_TEST_PREBUILT",None)
@@ -49,10 +72,18 @@ def select_env(target):
 
 def cargo(tree,report,label,*args,filtered=False):
     cmd=["cargo",args[0],"--offline","--locked",*args[1:]]
-    p=subprocess.run(cmd,cwd=tree,text=True,capture_output=True)
+    env=os.environ.copy()
+    runner=tree.parent/"host_k"/"tests.sb"
+    # Only the unfiltered package includes the hard-coded /tmp fixtures.
+    # sandbox-exec also prevents the host lease check from invoking ps.
+    fenced=label=="session" and sys.platform=="darwin" and runner.exists()
+    if fenced:
+        arch={"arm64":"AARCH64","x86_64":"X86_64"}[platform.machine()]
+        env[f"CARGO_TARGET_{arch}_APPLE_DARWIN_RUNNER"]="sandbox-exec -f "+str(runner)
+    p=subprocess.run(cmd,cwd=tree,text=True,capture_output=True,env=env)
     (tree.parent/"host_k"/(label+".log")).write_text(p.stdout+p.stderr)
     row={"command":" ".join(cmd),"exit":p.returncode}
-    if args[0]=="test" and any(v.endswith("host_k/tests.sb") for v in os.environ.values()):
+    if fenced:
         row["runner"]="sandbox-exec -f $TARGET/host_k/tests.sb (lane writes only)"
     report[label]=row
     if args[0]=="test":
@@ -65,9 +96,10 @@ def cargo(tree,report,label,*args,filtered=False):
         else:
             row.update(totals(p.stdout))
     if p.returncode:
-        parts=re.findall(r"\nfailures:\n.*?test result: FAILED[^\n]*",p.stdout,re.S)
+        parts=re.findall(r"\nfailures:\n.*?test result: FAILED[^\n]*; 0 filtered out;[^\n]*",p.stdout,re.S)
         out="\n".join(parts) or (p.stdout+p.stderr)[-4000:]
-        row["output"]=out.replace(str(tree),"$TREE").replace(str(tree.parent),"$TARGET").replace(os.environ["TMPDIR"],"$TMP")
+        row["output"]=out.replace(str(tree),"$TREE").replace(str(tree.parent),"$TARGET").replace(
+            os.environ["TMPDIR"],"$TMP").replace(str(Path.home()),"$HOME")
     print(label,p.returncode,row.get("passed"),row.get("failed"),flush=True)
     if p.returncode and not row.get("failed"):
         print(row["output"][-2500:],flush=True)
