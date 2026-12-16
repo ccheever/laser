@@ -33,13 +33,19 @@ def run(*args, cwd=here, negative=False, env=None):
         env=dict(os.environ if env is None else env)
         prior=env.get('CCC_OVERRIDE_OPTIONS','#')
         env['CCC_OVERRIDE_OPTIONS']=prior+' x-fuse-ld=lld'
-    p=subprocess.run(cmd,cwd=cwd,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    alter=env and env.get("PT_ALTER")
+    p=subprocess.run(cmd,cwd=cwd,env=env,text=True,stdout=subprocess.PIPE,
+                     stderr=subprocess.STDOUT,timeout=60 if alter else None)
     entry=dict(cmd=clean(' '.join(cmd)),cwd=clean(str(cwd)),status=p.returncode)
     if apple_link:
         entry['clang_override']='x-fuse-ld=lld'
     if env and 'PT_SKIP' in env:
         entry['skip']=env['PT_SKIP']
     report['commands'].append(entry)
+    if alter:
+        entry["alter"]=alter
+        assert p.returncode==0 or (p.returncode==101 and "test result: FAILED" in p.stdout),entry
+        return p.stdout
     if cmd==[str(work/'generated')] and p.returncode:
         print(p.stdout,flush=True)
     if (p.returncode!=0)!=negative:
@@ -194,7 +200,8 @@ def integrated():
     binding=work/'abi/pt.rs'
     code=re.sub(r'(?m)^pub fn ((?:base|pt|idp|gr|gd)_\w+)\(.*?\{\s*$',
                 lambda m:m[0]+'\n    if crate::trace("'+m[1]+'") { return Err(LaserError::Fail(u32::MAX)); }',binding.read_text())
-    binding.write_text(code+"""
+    from outputs import instrument
+    binding.write_text(instrument(code)+"""
 fn trace(name:&'static str) -> bool {
     use std::io::Write;
     thread_local! {
@@ -216,6 +223,7 @@ fn trace(name:&'static str) -> bool {
     counts={}
     rejected={}
     env.pop("PT_SKIP",None)
+    env.pop("PT_ALTER",None)
     for crate in ['exact-game-playtest','exact-game-drift']:
         env["PT_TRACE"]=str(work/(crate+'.calls'))
         result=run('cargo','test','--offline','--locked','-p',crate,cwd=copy,env=env)
@@ -253,7 +261,8 @@ fn trace(name:&'static str) -> bool {
             runtime={c:sorted(set(reached[c])) for c in sorted(cases)})
     report['skip_rejected']=rejected
     from cases import compare
-    traces,report['quote_bypass']=compare(run,work,game,copy,env,report["rungs"][3]["exact-game-playtest"]["runtime"],rejected,artifacts)
+    traces,report['quote_bypass'],report['output_rejected']=compare(run,work,game,copy,env,report["rungs"][3]["exact-game-playtest"]["runtime"],rejected,artifacts)
+    report['provider']=traces.pop('provider_reset_and_sync')
     report['supplemental']=traces.pop('supplemental_wire_cases')
     report["traces"]=traces
     print("traced calls",sum(r["calls"] for r in traces.values()),flush=True)
@@ -409,6 +418,7 @@ def mutations(body,replay,groups,total,wasm):
     killed=[]
     for line in Path('oracle/mutations.tsv').read_text().splitlines():
         family,old,new=line.split('\t')
+        old,new=(v.replace(r'\n\t','\n\t') for v in (old,new))
         assert body.count(old)==1,old
         mutant=work/'mutant.lsrk'
         mutant.write_text(focus(body.replace(old,new)+replay+groups[family],family))

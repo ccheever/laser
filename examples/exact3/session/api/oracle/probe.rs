@@ -59,6 +59,13 @@ fn unknown_field() {
 // satisfy this one's native call requirements.
 fn entry(op: &str) {
     match op {
+        "checkpoint" => println!("{}", checkpoint(12, 0xdead)),
+        "parse_checkpoint" => println!("{:?}", parse_checkpoint("+12.+DeAd")),
+        "parse_reject" => println!("{:?}", parse_checkpoint("1.g")),
+        "refused" => {
+            let item = Refused::new(Code::EditRefused, "failure 1");
+            println!("{:?} {}", item.code, item.message);
+        }
         "receive" => {
             let input = br#"{"seq":1,"op":{"wait":[{"settled":0},10]}}"#;
             let item = receive::<Request>(&mut &input[..]).unwrap().unwrap();

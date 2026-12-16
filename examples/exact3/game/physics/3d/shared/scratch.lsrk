@@ -1,0 +1,59 @@
+// A contact workspace is leased to one operation at a time. The clip
+// and alternate buffer hold triples of binary32 words, a witness eight.
+// A failed allocation leaves only disposable temporary arenas.
+pub record P3ContactScratch:
+	key: u64
+	capacity: u32
+	limit: u32
+	nodes: u64
+	triangles: u64
+	regions: u64
+
+pub fn p3_scratch_create(key: u64, limit: u32) -> P3ContactScratch:
+	requires limit<=536870911
+	return P3ContactScratch(key:, capacity: 0, limit:, nodes: 0, triangles: 0, regions: 0)
+
+pub fn p3_scratch_find(rows: Arena[P3ContactScratch], key: u64) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.key==key: return i
+	return rows.len
+
+pub fn p3_scratch_store(edit rows: Arena[P3ContactScratch], row: P3ContactScratch) -> bool:
+	facets fuel
+	requires row.capacity<=row.limit
+	requires row.limit<=536870911
+	let slot=p3_scratch_find(rows:, key: row.key)
+	if slot==rows.len: return rows.push(row)
+	rows[slot]=row
+	return true
+
+pub fn p3_scratch_charge(edit row: P3ContactScratch, nodes, triangles, regions: u32) -> bool:
+	let n=as_u64(nodes)
+	let t=as_u64(triangles)
+	let r=as_u64(regions)
+	if row.nodes>0xffffffffffffffff-n: return false
+	if row.triangles>0xffffffffffffffff-t: return false
+	if row.regions>0xffffffffffffffff-r: return false
+	row.nodes=row.nodes+n
+	row.triangles=row.triangles+t
+	row.regions=row.regions+r
+	return true
+
+pub fn p3_scratch_grow(edit row: P3ContactScratch, edit poly: Arena[u32], edit buffer: Arena[u32], edit hits: Arena[u32]) -> bool:
+	facets fuel
+	requires row.capacity<=row.limit
+	requires row.limit<=536870911
+	if row.capacity==row.limit: return false
+	var next=row.capacity*2
+	if next<8: next=8
+	if next>row.limit: next=row.limit
+	poly.clear()
+	buffer.clear()
+	hits.clear()
+	if not poly.fill(next*3,0): return false
+	if not buffer.fill(next*3,0): return false
+	if not hits.fill(next*8,0): return false
+	row.capacity=next
+	return true

@@ -104,11 +104,20 @@ def test(src, reject=False):
     path = work/"replay.lsrk"
     tests = replay()
     path.write_text(src+"\n"+tests)
-    t = json.loads(run(laser, "test", path, "--json", "--pilot-fuel", "200000000", reject=reject))
+    t = json.loads(run(laser, "test", path, "--json", "--pilot-fuel", "200000000",
+                       "--native-timeout-ms", "3600000", reject=reject))
     if reject:
         assert t["failed"] > 0
     else:
         assert t["ok"] and t["passed"] == tests.count("pub fn test_web_")
+        assert t["test_report_version"] == 2 and not t["entry_errors"]
+        entry, = t["entries"]
+        assert P(entry["path"]) == path and entry["status"] == "complete"
+        expected = re.findall(r"pub fn (test_web_\w+)\(", tests)
+        assert sorted(row["name"] for row in entry["tests"]) == sorted(expected)
+        assert all(row["status"] == "passed" for row in entry["tests"])
+        stage["test_report_version"] = t["test_report_version"]
+        stage["complete_entries"] = [path.name]
         assert t["arms"] == ["native-o3", "native-asan-ubsan", "pilot"]
         stage.update(passed=t["passed"], arms=t["arms"])
         print(t["passed"],t["arms"],flush=True)
@@ -144,6 +153,7 @@ findings=audit.audit(stage,work,replay())
 assert not [row for rows in findings.values() for row in rows if row["result"]=="SURVIVED"]
 if mode=="audit":
     sys.exit()
+(work/"audit/evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 out=P("evidence.json")
 out.write_text(json.dumps(evidence,indent=2)+"\n")
 if mode in ("check","scoped"):

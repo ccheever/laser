@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+inputs.lsrk	5	1	i>=ends.len or ends.len-i<2	true	refused	2	if i>=ends.len or ends.len-i<2: return 2
+inputs.lsrk	5	1	<	<=	refused	1	if i>=ends.len or ends.len-i<2: return 2
+inputs.lsrk	8	1	b<a or b>text.len	false	refused	2	if b<a or b>text.len: return 2
+inputs.lsrk	8	1	>	>=	refused	2	if b<a or b>text.len: return 2
+inputs.lsrk	12	1	<	<=	refused	2	if text[a+j]<word[j]: return -1
+inputs.lsrk	12	1	text[a+j]<word[j]	false	refused	2	if text[a+j]<word[j]: return -1
+inputs.lsrk	13	1	text[a+j]>word[j]	false	refused	2	if text[a+j]>word[j]: return 1
+inputs.lsrk	13	1	text[a+j]>word[j]	true	refused	1	if text[a+j]>word[j]: return 1
+inputs.lsrk	14	1	<	<=	refused	1	if size<word.len: return -1
+inputs.lsrk	14	1	size<word.len	true	refused	2	if size<word.len: return -1
+inputs.lsrk	24	1	<	<=	refused	26	while lo<hi:
+inputs.lsrk	27	1	cmp==2	true	refused	2	if cmp==2: return 0
+inputs.lsrk	28	1	cmp==0	true	refused	2	if cmp==0: return as_u64(mid)
+inputs.lsrk	29	1	cmp<0	false	refused	1	if cmp<0:
+inputs.lsrk	38	1	result>4294967295	true	refused	1	if result>4294967295: return 0
+inputs.lsrk	44	1	or	and	refused	2	if ends.len==0 or ends[0]!=0 or ends[ends.len-1]!=text.len: return 2
+inputs.lsrk	44	1	or	and	refused	2	if ends.len==0 or ends[0]!=0 or ends[ends.len-1]!=text.len: return 2
+inputs.lsrk	44	1	!=	==	refused	2	if ends.len==0 or ends[0]!=0 or ends[ends.len-1]!=text.len: return 2
+inputs.lsrk	44	1	!=	==	refused	1	if ends.len==0 or ends[0]!=0 or ends[ends.len-1]!=text.len: return 2
+inputs.lsrk	45	1	<	<=	refused	2	if order.len<ends.len: return 1
+inputs.lsrk	45	1	order.len<ends.len	true	refused	1	if order.len<ends.len: return 1
+inputs.lsrk	51	1	a>b or b>text.len	true	refused	1	if a>b or b>text.len: return 2
+inputs.lsrk	51	1	or	and	refused	2	if a>b or b>text.len: return 2
+inputs.lsrk	53	1	==	!=	refused	2	if at==0: return 2
+inputs.lsrk	54	1	at<=4294967295	true	refused	1	if at<=4294967295: continue
+inputs.lsrk	54	1	at<=4294967295	false	refused	1	if at<=4294967295: continue
+inputs.lsrk	57	1	>	>=	SURVIVED	1	while j>pos:
+inputs.lsrk	71	1	paired and dark	true	refused	1	if paired and dark: return 4294967296+as_u64(night)
+inputs.lsrk	72	1	paired or colour	true	refused	1	if paired or colour: return 4294967296+as_u64(light)
+inputs.lsrk	72	1	or	and	refused	1	if paired or colour: return 4294967296+as_u64(light)
+inputs.lsrk	72	1	paired or colour	false	refused	2	if paired or colour: return 4294967296+as_u64(light)
+inputs.lsrk	78	1	not prop or id!=space or code.len!=6	false	refused	2	if not prop or id!=space or code.len!=6: return 0
+inputs.lsrk	78	1	!=	==	refused	2	if not prop or id!=space or code.len!=6: return 0
+inputs.lsrk	78	1	not prop or id!=space or code.len!=6	true	refused	2	if not prop or id!=space or code.len!=6: return 0
+inputs.lsrk	79	1	code[0]!=2 or code[5]!=40	false	refused	2	if code[0]!=2 or code[5]!=40: return 0
+inputs.lsrk	79	1	or	and	refused	2	if code[0]!=2 or code[5]!=40: return 0
+inputs.lsrk	79	1	!=	==	refused	1	if code[0]!=2 or code[5]!=40: return 0
+inputs.lsrk	79	1	code[0]!=2 or code[5]!=40	true	refused	2	if code[0]!=2 or code[5]!=40: return 0
+inputs.lsrk	79	1	!=	==	refused	1	if code[0]!=2 or code[5]!=40: return 0
+inputs.lsrk	84	1	==	!=	refused	2	return name.len==10 and name.eq_at(0,b"display-p3")

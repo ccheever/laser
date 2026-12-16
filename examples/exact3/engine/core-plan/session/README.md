@@ -1,6 +1,7 @@
 # Session group
 
-CpSession is the exclusive native writer. The K helper receives the
+CpSession is the native session writer. It delegates timer storage
+to a private CpTimerStore when a mounted session first requests it. The K helper receives the
 same stores synchronously in the test build. Drop the generated session
 to release all of its arenas. Use `./check.sh` here for this group's
 differential checks. The unmodified linked Rust plan, core, linker
@@ -984,3 +985,81 @@ a callback that reads a scope and can trap at pc 41. Missing links
 trap at pc 0 without calling it. Three further calls use the live
 marked-action fixture. The mounted check validates every initial
 target and fallback against the nested reply order.
+
+## Timer table
+
+Ops 129 through 136 use the timer store. CpSession checks the
+mounted state and returns request 137 to the adapter. This is a
+dispatch response and cannot appear as a timer status. The adapter
+passes the same borrowed slices to the timer owner and returns its
+status. Both owners are dropped with the final session loan. A plan
+without timers never allocates the store. On wasm32 the same two
+entry points borrow local state for the lifetime of a replay.
+ Word 0 gives the
+count for reset (129), slot for in-place adjustment (130), committed
+read (131) or staging (133), and edit count for publish (135).
+Adjustment and staging borrow seven clock words in args. Staging
+takes the UTF-8 key in key. Read returns those seven words, a byte
+count and the packed key. Supply at least eight words. Retry status
+6 with enough room for the key. Op 132 begins a batch, 134 seals it
+and returns its count, and 136 discards it. See ../EXPORTS.md for
+the owner contract.
+
+The differential harness compiles the original timer keys, slots,
+updates and apply body. It visits all 32 subsets of five timers.
+It checks each committed row before and after each publication or
+discard. In the live adapter the clock provider still validates
+keys and computes each edit. Rust lends lowered code and projects
+armed and next_ms for existing readers. The K table owns all
+committed and staged words and key bytes.
+
+## Computed style callbacks
+
+The style session entry points take the original binding id, link
+mask, provider availability, field kind and code. K calls the
+bytecode group's literal scan through a named function, chooses
+the binder and accepts one result. Preserve the resulting 64-bit
+token with the prepared declaration. Its high word identifies
+the binding. The low bytes retain the provider and request.
+K validates the token at mount and on each subsequent application.
+The design-edit path uses cp_style_replay. The host supplies the
+typed style and paint providers, parse function and turn.
+
+Trace opcode 137 exercises all 64 selection and provider combinations
+on literal and computed expressions, with missing and refusing
+callbacks. This trace number is independent of the internal timer
+reply 137, which is a return status from a different operation.
+
+## Mounted region handles
+
+Opcode 138 registers the per-session links, live instances, position,
+reader set, renderer and optional row provider after placement. For
+139 pass a member and selection. The result uses the member order in
+EXPORTS.md. For 140 pass the kind of outer change and the presence
+of the candidate row provider. The session accepts a patch only
+while rows are present. For 141 offer a nested instance set. The
+session returns the selected live or nested handle. Registration
+and selection require a mounted session.
+
+The adapter holds erased renderer and row loans from the provider.
+The callback table for kept rows comes from the region links.
+The unmodified row tests also remove a loan to simulate a missing
+provider. A missing loan cannot be dereferenced even with a valid
+handle. Only a whole change replaces a row loan.
+
+## Committed live-time images
+
+The adapter loads an optional CpLiveStore for each LiveTimes
+version. Op 0 seals the compact provider output. Op 1 returns the
+three lengths. Op 2 lends the prior rows, text, key and context
+for one stage. Op 3 reads the earliest due time and op 4 looks up
+the text flag for a slot and generation. Status 3 on these reads
+means absent. Op 0 can succeed only once. The adapter retains the
+original public TimeContext to support host updates and rollback.
+
+Session replay operation 142 drives the same owner logic in a
+local loan. Its reference runs the original due and has_text
+methods. A separate public countdown goes through set_time_context
+and due. The fault probes skip a deadline query and replace its
+result. They run in the session harness, separate from the
+unmodified package tests.

@@ -26,15 +26,14 @@ fn change(text:&str,component:&str,name:&str,p:Option<&ParamLine>)->Result<Strin
             spans.extend([1,param.span.line,param.name.len().try_into().unwrap()]);
         }
     }
-    let mut attrs=Vec::new();
-    let (kind,default)=match p{
-        Some(p)=>{
-            for (k,v) in &p.attrs {put(&mut attrs,k);put(&mut attrs,v)}
-            (p.kind.as_bytes(),p.default.as_bytes())
-        }
-        None=>(&[][..],&[][..]),
+    let bytes=if let Some(p)=p {
+        let mut data=Vec::new();
+        for field in [&p.component,&p.name,&p.kind,&p.default] {put(&mut data,field)}
+        for (k,v) in &p.attrs {put(&mut data,k);put(&mut data,v)}
+        crate::fe_packet::try_write(text.len(),|dst|crate::fe::cli_fe_add_line(text.as_bytes(),&names,&spans,&data,dst))?
+    } else {
+        crate::fe_packet::try_write(text.len(),|dst|crate::fe::cli_param_change(text.as_bytes(),&names,&spans,component.as_bytes(),name.as_bytes(),&[],&[],&[],false,dst))?
     };
-    let bytes=crate::fe_packet::try_write(text.len(),|dst|crate::fe::cli_param_change(text.as_bytes(),&names,&spans,component.as_bytes(),name.as_bytes(),kind,default,&attrs,p.is_some(),dst))?;
     match Reader::result(&bytes) {
         Ok(r)=>Ok(String::from_utf8(r.0.to_vec()).unwrap()),
         Err(e)=>Err(e["message"].as_str().unwrap().to_owned())

@@ -1,0 +1,31 @@
+from "cargo_metadata.lsrk" import AtCargoRange, at_cargo_range
+from "cargo_package.lsrk" import AtCargoPackage, at_cargo_package_new, at_cargo_package_local, at_cargo_package_append, at_cargo_package_find
+
+@export_abi
+pub fn test_at_cargo_local_root() -> bool:
+	facets fuel
+	var rows: Arena[AtCargoPackage]=arena_new(0)
+	let targets=at_cargo_range(first: 5, count: 2)
+	var pkg=at_cargo_package_new(id: 4294967294, name: 9, version: 2, source: 4294967295, manifest_path: 0, targets:)
+	if pkg.id!=4294967294 or pkg.name!=9 or pkg.version!=2 or pkg.manifest_path!=0: return false
+	if pkg.targets.first!=5 or pkg.targets.count!=2 or not at_cargo_package_local(row: pkg): return false
+	if at_cargo_package_append(edit rows:, row: pkg, targets: 6): return false
+	if not at_cargo_package_append(edit rows:, row: pkg, targets: 7): return false
+	pkg.source=0
+	if at_cargo_package_local(row: pkg) or not at_cargo_package_append(edit rows:, row: pkg, targets: 8): return false
+	pkg.id=3
+	pkg.source=4294967294
+	if at_cargo_package_local(row: pkg) or not at_cargo_package_append(edit rows:, row: pkg, targets: 7): return false
+	pkg.id=4
+	pkg.source=4294967295
+	if not at_cargo_package_append(edit rows:, row: pkg, targets: 7): return false
+	pkg.id=5
+	if not at_cargo_package_append(edit rows:, row: pkg, targets: 7): return false
+	let packages=at_cargo_range(first: 1, count: 4)
+	if at_cargo_package_find(rows:, packages:, key: 9, by_name: true)!=3: return false
+	if at_cargo_package_find(rows:, packages:, key: 4, by_name: true)!=4294967295: return false
+	if at_cargo_package_find(rows:, packages:, key: 9, by_name: false)!=4294967295: return false
+	if at_cargo_package_find(rows:, packages:, key: 4294967294, by_name: false)!=1: return false
+	if at_cargo_package_find(rows:, packages:, key: 5, by_name: false)!=4: return false
+	if at_cargo_package_find(rows:, packages: at_cargo_range(first: 1, count: 2), key: 9, by_name: true)!=4294967295: return false
+	return at_cargo_package_find(rows:, packages: at_cargo_range(first: 1, count: 5), key: 3, by_name: false)==4294967295

@@ -27,6 +27,12 @@ pub fn sf_driver(input: Slice[u8], edit output: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	let direct=sf_view(input: input,edit output: output)
 	if direct!=SF_NONE: return direct
+	return sf_drive(input: input,edit output: output)
+
+// Every request stream through the mutable disk. sf_view answers the
+// streams it accepts as this does (driver_tests.lsrk test_sf_view_matches_drive).
+fn sf_drive(input: Slice[u8], edit output: Slice[u8]) -> u32:
+	facets no_gc, fuel
 	var b: Arena[u8]=arena_new(0)
 	if not b.fill(input.len,0): return SF_NONE
 	for j in 0..<input.len:

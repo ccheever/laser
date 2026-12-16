@@ -135,11 +135,14 @@ pub fn lo_catalog_unit_valid(u: LoCatalogUnit, text, labels, numbers: u32) -> bo
 	return u.platform<=1 or u.platform==0xffffffff
 
 // Validate the projection before building any row. Return 0, or one plus the
-// first refused word. Text must already be validated UTF-8.
+// first refused word. Text must already be validated UTF-8. A catalog holds
+// at most 65535 units, packages and copies and 1048575 labels and numbers,
+// which keeps every offset in u32. When an arena refuses a row, the arenas
+// hold the rows stored before it and the refused word is returned.
 pub fn lo_catalog_load(w: Slice[u64], text: Slice[u8], edit units: Arena[LoCatalogUnit], edit packages: Arena[LoCatalogPackage], edit copies: Arena[LoCatalogCopy], edit labels: Arena[LoSpan], edit numbers: Arena[u64]) -> u64:
 	facets fuel
 	if w.len<5: return 1
-	if w[0]>0xffff or w[1]>0xffff or w[2]>0xffff or w[3]>0xffffff or w[4]>0xffffff: return 1
+	if w[0]>0xffff or w[1]>0xffff or w[2]>0xffff or w[3]>0xfffff or w[4]>0xfffff: return 1
 	let nu=as_u32(w[0])
 	let np=as_u32(w[1])
 	let nc=as_u32(w[2])
@@ -160,12 +163,12 @@ pub fn lo_catalog_load(w: Slice[u64], text: Slice[u8], edit units: Arena[LoCatal
 		if not lo_catalog_unit_valid(u: lo_catalog_unit_at(w:, at:), text: text.len, labels: nl, numbers: nn): return as_u64(at)+1
 	for i in 0..<np:
 		let at=pp+i*4
-		let p=LoCatalogPackage(name: lo_catalog_span(w[at]), directory: lo_catalog_span(w[at+1]), dependencies: lo_catalog_span(w[at+2]), member: as_u32(w[at+3]))
-		if not lo_catalog_fits(s: p.name, limit: text.len, optional: false): return as_u64(at)+1
-		if not lo_catalog_fits(s: p.directory, limit: text.len, optional: false): return as_u64(at)+2
-		if not lo_catalog_fits(s: p.dependencies, limit: nl, optional: false): return as_u64(at)+3
+		let name=lo_catalog_span(w[at])
+		if not lo_catalog_fits(s: name, limit: text.len, optional: false): return as_u64(at)+1
+		if not lo_catalog_fits(s: lo_catalog_span(w[at+1]), limit: text.len, optional: false): return as_u64(at)+2
+		if not lo_catalog_fits(s: lo_catalog_span(w[at+2]), limit: nl, optional: false): return as_u64(at)+3
 		if w[at+3]>1: return as_u64(at)+4
-		if i>0 and lo_catalog_compare(text:, a: lo_catalog_span(w[at-4]), b: p.name)!=0: return as_u64(at)+1
+		if i>0 and lo_catalog_compare(text:, a: lo_catalog_span(w[at-4]), b: name)!=0: return as_u64(at)+1
 	for i in 0..<nc:
 		let at=cp+i*5
 		if not lo_catalog_fits(s: lo_catalog_span(w[at]), limit: text.len, optional: false): return as_u64(at)+1
