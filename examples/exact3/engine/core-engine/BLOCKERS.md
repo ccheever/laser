@@ -388,3 +388,21 @@ take work and deliver replies, the route provider to launch URLs,
 the evaluator to execute code, and the style and head providers to
 supply rows and apply a tree. The 2,295 consumer lines are recorded
 separately. No web source row receives coverage from this publication.
+
+## AppKit and the iOS sheet regression
+
+With development, exact_native, exact_typography, exact_canvas_images
+and exact_host_appkit, audit_p2p3_regressions.rs:925:56 unwraps an
+admission error for dialog_sheet_heights_and_grabber_follow_closed_bindings.
+Stock, observed and adapted runs all return Cargo exit 101 with
+`implement missing format-7 constructs: {"prop.navigationDetent": 1, "prop.navigationGrabber": 1}`.
+The standard native configuration passes the same iOS sheet case.
+The AppKit configuration passes both additional padded list cases.
+
+### Lean cutpoints in the scroll oracle
+
+A refresh site comparison with a nested binding scan and emission
+loop passed all 14 K tests but lost the entire function mask in Lean.
+Extracting the two loops as ce_refresh_errors and ce_refresh_emits
+certified both targets. A failing loop location would help distinguish
+an unproved loop entry from a rejected back edge.

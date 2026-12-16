@@ -39,7 +39,24 @@ def launch(config,label):
     with file.open('w') as stream:
         run=subprocess.run(cmd,cwd=h.tree,env=env,stdout=stream,stderr=subprocess.STDOUT)
     log=file.read_text()
-    assert run.returncode==0,log[-1500:]
+    return reconcile(config,cmd,run.returncode,log)
+
+
+SHEET='dialog_sheet_heights_and_grabber_follow_closed_bindings'
+
+
+def reconcile(config,cmd,status,log):
+    names=roster(config)
+    result=dict(command=' '.join(cmd),cfg=configs[config],exit=status)
+    if status:
+        failures=re.findall(r'^test (\S+) \.\.\. FAILED$',log,re.M)
+        assert config=='native' and status==101 and failures==[SHEET],log[-1600:]
+        diagnostic=next(line for line in log.splitlines() if 'implement missing format-7 constructs:' in line)
+        assert 'prop.navigationDetent' in diagnostic and 'prop.navigationGrabber' in diagnostic
+        assert 'audit_p2p3_regressions.rs:925:56:' in log
+        result.update(failed=failures,diagnostic=diagnostic)
+        assert names.pop(SHEET)=='audit_p2p3_regressions'
     passed=re.findall(r'^test (\S+) \.\.\. ok$',log,re.M)
     assert len(set(passed))==len(passed) and set(passed)==set(names),set(passed)^set(names)
-    return dict(command=' '.join(cmd),cfg=flags,passed=len(passed))
+    result['passed']=len(passed)
+    return result

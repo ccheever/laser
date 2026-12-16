@@ -35,3 +35,28 @@ bound and keeps each input packet immutable. Absolute allocator
 counts, pointer reuse and snapshot installation are Rust assertions.
 The evidence carries the measured Rust allocation counts. The
 committed comparison uses the bound outcomes for reproducibility.
+
+Three more tests finish in the lowerer or linker without opening an
+engine. The direct driver reuses the plan selector from geometry.
+The six invalid declarations reach the schema's sc_scroll_edge and
+sc_bits with the original attribute values. The reference refuses
+each at lower-attr-value. Eight admitted or rejected sources,
+including the hello application, supply real node tables, handlers,
+binding spans and bytecode. The core-link predicate selects the
+ordered handler and binding sites. A small local check covers wrong
+owners and the four tested presenter choices. General source
+compilation and platform code generation remain Rust. Swapping the
+refresh event comparison failed three vectors. Allowing a logical
+automatic edge beside a styled physical side failed one.
+
+The combined refresh check initially failed the Lean cutpoint
+check even though all 14 cases ran. Separating the wrong-owner
+scan and presenter selection into functions let the checker certify
+the same tests. See [the evidence](evidence.json) for residuals.
+
+The AppKit selection rejects the iOS dialog plan before post or
+take_revision. The three Cargo runs all report the same diagnostic
+at audit_p2p3_regressions.rs line 925. The runner compares that
+negative result and requires the same case in the standard native
+dispatch stream. It also checks the two AppKit-only cases. A
+differential pass here leaves the AppKit Cargo failure visible.
