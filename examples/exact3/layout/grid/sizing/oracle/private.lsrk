@@ -987,7 +987,19 @@ pub fn test_gd_sz_group_order() -> bool:
 		if s.key!=0 or s.node!=0: return false
 		if not gd_sz_begin(edit s:, slots:): return false
 		if s.phase==GD_SZ_INTRINSIC: return false
-	return true
+	// Without singles the length-0 spans come first.
+	var none=slots[1]
+	none.first=GD_SZ_NIL
+	none.last=GD_SZ_NIL
+	slots[1]=none
+	var e=gd_axis_sizing_new(first: 0, count: 3, gap: 0, definite: true, basis: 50, lower: 0, upper: LU_MAX, min_content: false, align: 0)
+	e.flags=1
+	e.empty_first=7
+	e.empty_last=7
+	if not gd_sz_begin(edit s: e, slots:): return false
+	if e.key!=1 or not e.empty_group or e.node!=7 or e.serial!=1: return false
+	if not gd_sz_begin(edit s: e, slots:): return false
+	return e.key==2 and not e.empty_group and e.node==2
 
 // Each stage runs for the track kinds Rust's stage_has_work names: bit 0 an
 // auto, 1 a min-content and 2 a max-content minimum, 3 a min-content and 4
