@@ -34,6 +34,7 @@ CASES = {
     209: ("point_result", ("resize_reply_invalid",)),
     210: ("split_store", ("split_store_invalid",)),
     215: ("layout_step", ("layout_step_invalid",)),
+    216: ("event_step", ("event_step_invalid",)),
 }
 
 

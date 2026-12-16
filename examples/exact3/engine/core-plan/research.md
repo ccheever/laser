@@ -2497,3 +2497,16 @@ uses the pinned public methods and a recording core turn. It counts
 iterator pulls, including the final empty reply, and verifies that
 even the empty batch opens exactly one turn. Slot generations and
 explicitly absent measurements survive the projection.
+
+## Dispatch argument and refusal order
+
+The Rust fixture extracts the pinned dispatch methods and clock
+sampling wrapper and lends them a recording handler resolver and
+action sink. The comparison records the argument sequence and
+whether the handler saw the optional value. Each failure point
+includes an argument trap and a distinct ordinary error. Only
+dispatch unwraps an event argument error. The fixture also asserts
+the sampled time on return. The existing public session tests
+exercise the same calls with compiled handlers, including the
+AppKit pointer paths. The adapter now holds one typed argument
+iterator and a single result loan across all five paths.

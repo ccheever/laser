@@ -1672,3 +1672,16 @@ relative to the corresponding slice. A return of 0 ends the turn
 and 7 propagates the provider fault. An invalid reply returns 8.
 A failed edit never requests the next measurement. Op 215 compares
 the pull count, ordered slot and generation pairs, flags and faults.
+
+## Event delivery
+
+cp_session_event_step runs inside a sampled turn. Modes 0 through
+2 append extras, control values and reorder data respectively.
+Modes 3 and 4 lend the optional value to the event handler. Reply
+one denotes success, two an argument trap and three another error.
+Start with a zero cursor and reply zero. Request 1 resolves the
+handler with no payload and request 2 supplies the optional value.
+Request 3 invokes the action with the selected prefix of extras in
+cursor word one. Result 4 returns the changed root slots, 5 returns
+the error intact and 6 unwraps the argument trap for dispatch.
+Invalid replies return 8. Op 216 compares all five public methods.

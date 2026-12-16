@@ -1,0 +1,37 @@
+// The caller lends a sampled session, handler result and typed extras.
+// Modes 0..2 append extra arguments, control data or a reorder record.
+// Modes 3 and 4 pass the optional value to the handler. Only dispatch
+// (4) unwraps an EventError::Argument into the action trap.
+pub fn cp_session_event_step(mode, kind: u32, bound, declared, offered: u64, reply: u32, edit cursor: Slice[u64]) -> u32:
+	facets no_gc
+	if cursor.len!=2 or mode>4 or kind>255: return 8
+	let phase=cursor[0]
+	if phase==0:
+		if reply!=0: return 8
+		if mode==1 and offered!=2: return 8
+		if mode==2 and (offered!=3 or kind!=17): return 8
+		if mode>=3 and offered!=0: return 8
+		cursor[0]=1
+		if mode>=3: cursor[0]=2
+		cursor[1]=0
+		return as_u32(cursor[0])
+	if phase>3 or reply==0 or reply>3: return 8
+	if phase!=3 and (phase==2)!=(mode>=3): return 8
+	if reply!=1:
+		cursor[0]=4
+		if mode==4 and reply==2: return 6
+		return 5
+	if phase==3:
+		cursor[0]=4
+		return 4
+	if phase==1:
+		var words: FixedArray[u64,5]=fixed_new()
+		words[0]=as_u64(mode)
+		words[1]=as_u64(kind)
+		words[2]=bound
+		words[3]=declared
+		words[4]=offered
+		if cp_session_payload(edit msg: words.as_mut_slice())!=0: return 8
+		cursor[1]=words[0]
+	cursor[0]=3
+	return 3

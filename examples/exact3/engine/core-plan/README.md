@@ -193,8 +193,8 @@ continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
 root oracle has 5,216 lines and the index Rust adapter has 624. The
-session oracle has 17,900 lines and its adapter has 4,800 lines of Rust
-and 2,221 lines of Python. The unchanged regions fixture adds 134 lines
+session oracle has 18,051 lines and its adapter has 4,838 lines of Rust
+and 2,227 lines of Python. The unchanged regions fixture adds 134 lines
 of Rust and 10 lines of Python. The unchanged route table adapter adds
 171 Rust lines. The upstream host view is 72 Rust lines. The
 session receipt bridge adds 49 Rust lines and the compiler
@@ -934,11 +934,11 @@ earn no source coverage.
 | `Session::handler` | `cp_session_handler` | session |
 | `Session::handler_row` | `cp_session_site mode 3 and cp_session_handler` | session |
 | `Session::node_site` | `cp_session_site mode 0` | session |
-| `Session::dispatch` | `cp_session_forward` for component action resolution and caller selection, Rust for evaluation | session |
-| `Session::dispatch_at` | `cp_session_dispatch_at` | session |
-| `Session::dispatch_at_args` | `cp_session_dispatch_at_args` | session |
-| `Session::dispatch_control_event` | `cp_session_dispatch_control_event` | session |
-| `Session::dispatch_reorder_drop` | `cp_session_dispatch_reorder_drop` | session |
+| `Session::dispatch` | `cp_session_event_step`, `cp_session_payload` and `cp_session_forward` with typed evaluator loans | session |
+| `Session::dispatch_at` | `cp_session_event_step`, `cp_session_payload` and `cp_session_forward` with typed evaluator loans | session |
+| `Session::dispatch_at_args` | `cp_session_event_step`, `cp_session_payload` and `cp_session_forward` with typed evaluator loans | session |
+| `Session::dispatch_control_event` | `cp_session_event_step`, `cp_session_payload` and `cp_session_forward` with typed evaluator loans | session |
+| `Session::dispatch_reorder_drop` | `cp_session_event_step`, `cp_session_payload` and `cp_session_forward` with typed evaluator loans | session |
 | `Session::now` | `CpSession.send` 1 | session |
 | `Session::set_change_key` | `CpSession.send` 36 | session |
 | `Session::reschedule_live_due` | `CpSession.send` 53 and `cp_reschedule_live` | session |

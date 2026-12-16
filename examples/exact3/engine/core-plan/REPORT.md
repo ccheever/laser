@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 5,490 production K lines. The index handoff preserves 1,770
+with 5,527 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 31a620780c. The
@@ -2571,3 +2571,11 @@ of 21,702 joined sites and left 9,037 residual. Ten native owners
 built and linked. The focused run through 8440e24294 passed
 216/216 tests on each target across 22 units with 21,027
 observations and 183/183 refused mutations.
+
+## Dispatch controller
+
+The default probe added 1,260 observations and reproduced all
+prior vectors, giving 50,679 default and 90 AppKit. Focused native
+tests passed 10/10 and caught 9/9 edits. The adapter compiled with
+15 warnings. The native and wasm32 traces passed 915/915 each.
+LEAN approved 10,620/14,780 wasm32 sites. Integration is pending.

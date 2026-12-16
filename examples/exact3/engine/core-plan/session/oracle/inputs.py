@@ -789,6 +789,10 @@ use exact_core_plan::AdmissionSite;
         methods.append(state[start:state.index("\n    }",start)+6])
     (work/"original_layout_step.rs").write_text("impl Session {\n"+"\n".join(methods)+"\n}")
     shutil.copy(Path(__file__).with_name("layout_step.rs"),work)
+    start=state.index("    pub fn dispatch(")
+    end=state.index("    fn invocation(",start)
+    (work/"original_event_step.rs").write_text("impl Session {\n"+state[start:end]+"\n}")
+    shutil.copy(Path(__file__).with_name("event_step.rs"),work)
     edits=[]
     for name in ("resize_sample_using","resize_env_sample"):
         pos=turns.index("    pub fn "+name+"(")

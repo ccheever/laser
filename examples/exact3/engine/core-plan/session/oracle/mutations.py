@@ -1320,3 +1320,15 @@ EDITS.update({
     "layout_step_index": ("at=0\n\tif at<entering:", "at=1\n\tif at<entering:"),
     "layout_step_end": ("if phase>4 or (reply!=1 and reply!=3)", "if phase>5 or (reply!=1 and reply!=3)"),
 })
+
+EDITS.update({
+    "event_step_handler": ("if mode>=3: cursor[0]=2", "if mode>3: cursor[0]=2"),
+    "event_step_argument": ("if mode==4 and reply==2: return 6", "if mode==3 and reply==2: return 6"),
+    "event_step_other": ("if mode==4 and reply==2: return 6", "if mode==4 and reply==3: return 6"),
+    "event_step_status": ("if reply!=1:\n\t\tcursor[0]=4", "if reply==1:\n\t\tcursor[0]=4"),
+    "event_step_finish": ("if phase==3:\n\t\tcursor[0]=4\n\t\treturn 4", "if phase==3:\n\t\tcursor[0]=4\n\t\treturn 5"),
+    "event_step_bound": ("words[2]=bound\n\t\twords[3]=declared", "words[2]=0\n\t\twords[3]=declared"),
+    "event_step_declared": ("words[2]=bound\n\t\twords[3]=declared", "words[2]=bound\n\t\twords[3]=0"),
+    "event_step_take": ("cursor[1]=words[0]\n\tcursor[0]=3", "cursor[1]=offered\n\tcursor[0]=3"),
+    "event_step_drop": ("if mode>=3 and offered!=0: return 8", "if mode>=3 and offered==0: return 8"),
+})

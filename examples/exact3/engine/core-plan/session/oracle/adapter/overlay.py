@@ -472,16 +472,22 @@ def install_sites(state, hooks):
 
 
 def install_payload(state):
-    end = "            s.invoke(action, &args, context, |_, _| Ok(()))"
-    replace(state, "            let pointer = matches!(", end, """            let take = s.port.payload(0, kind, args.len(), s.plan.action(action).params.len, extra_args.len());
-            args.extend_from_slice(&extra_args[..take]);
-""")
-    replace(state, "            args.push(item);\n            args.push(before);", end, """            let take = s.port.payload(2, EventKind::Reorderdrop, args.len(), s.plan.action(action).params.len, 3);
-            args.extend([item, before, record].into_iter().take(take));
-""")
-    replace(state, "            let declared = s.plan.action(action).params.len as usize;", end, """            let take = s.port.payload(1, kind, args.len(), s.plan.action(action).params.len, 2);
-            args.extend([payload, input_record].into_iter().take(take));
-""")
+    shutil.copyfile(Path(__file__).with_name("event_bridge.rs"), state.parent / "event_bridge.rs")
+    text = state.read_text()
+    for name, body in [
+        ("dispatch", "4, target, kind, payload, core::iter::empty(), None"),
+        ("dispatch_at", "3, target, kind, payload, core::iter::empty(), now"),
+        ("dispatch_at_args", "0, target, kind, None, extra_args.iter().cloned(), now"),
+        ("dispatch_control_event", "1, target, kind, None, [payload, input_record].into_iter(), now"),
+        ("dispatch_reorder_drop", "2, target, EventKind::Reorderdrop, None, [item, before, record].into_iter(), now"),
+    ]:
+        start = text.index(" {\n", text.index("    pub fn " + name + "(")) + 3
+        end = text.index("\n    }", start)
+        call = "        self.deliver(" + body + ")"
+        if name == "dispatch":
+            call += ".map(drop)"
+        text = text[:start] + call + text[end:]
+    state.write_text(text + '\ninclude!("event_bridge.rs");\n')
 
 
 def install_canonical(hooks):
