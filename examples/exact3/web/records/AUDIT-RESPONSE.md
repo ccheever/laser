@@ -129,7 +129,42 @@ and the check asserts it equals a fresh join.
 
 ## Mutation sweeps
 
-SWEEPS
+Only the two K files whose text changed were swept again, each with
+`kmutate --max 40 --jobs 2 --fast` (the file's own replay group on Wasm)
+and `--run` (the whole replay on the three native and Pilot arms), on
+compiler `3214567e` ([sweep.py](oracle/sweep.py)).
+
+- First pass: `diagnostic.lsrk` 37 of 40 refused, `build_fields.lsrk`
+  39 of 40. The new survivors were real gaps:
+  - `diagnostic.lsrk:145`, either `or` made `and` in the UTF-8 guard of
+    `web_records_compiler_refusal`. The replay had no call with exactly
+    one malformed field. `test_web_records_compiler_utf` now sends a
+    malformed pass, then a malformed id outside the app pass (where the
+    writer never sees the id, so only the guard refuses it), then a
+    malformed message, each with the other two valid, and the all-valid
+    call. Both mutants fail it.
+  - `build_fields.lsrk:71`, `diff==0` made `true` in the ordered merge
+    of prior inputs. The only vector with several keys sorted to the
+    same result. `test_web_records_fields_prior` now also loads two
+    distinct keys out of order (`c`, then `a`) and checks the count,
+    each kind and the pool bytes. The mutant drops `c` and fails.
+- Second pass, after those tests: `diagnostic.lsrk` 39 of 40 refused,
+  `build_fields.lsrk` 40 of 40. The one survivor,
+  `diagnostic.lsrk:104` `n<0` to `n<=0`, keeps its line in
+  [mutation-survivors.tsv](mutation-survivors.tsv) (a catalogue name is
+  never empty).
+- `mutations.json` stores, per swept file, the compiler pin and an
+  `inputs_sha256` over every K file of the group, the shared and
+  vendored K, the vectors and every script the sweep runs
+  ([sweep_inputs.py](oracle/sweep_inputs.py)). `check.sh` checks those
+  hashes instead of sweeping again, and fails if a swept file's inputs
+  changed. The other 17 files keep their recorded sweeps and the pins
+  they ran under, since their text did not change.
+- Three reasons left `mutation-survivors.tsv` (`diagnostic.lsrk` 118 and
+  163, `build_fields.lsrk` 138), because the new sample of 40 did not
+  draw those faults. The summary refuses a reason with no survivor.
+- Totals over the 19 files: 712 seeded, 702 refused, 10 survived, all
+  explained.
 
 ## Check run
 

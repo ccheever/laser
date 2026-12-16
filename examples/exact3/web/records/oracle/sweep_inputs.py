@@ -5,12 +5,15 @@ from join import modules
 
 
 def fingerprint():
-    files = [*Path('.').glob('*.lsrk'), Path('../types.lsrk'), *modules().values(),
-             *Path('vendor').rglob('*.lsrk'), *Path('repro').glob('*.lsrk')]
-    files.extend(Path('oracle') / f for f in (
+    # Keys name each file relative to the group, so the identity is the
+    # same in every checkout; the shared modules may be staged elsewhere.
+    files = {str(f): f for f in [*Path('.').glob('*.lsrk'), Path('../types.lsrk'),
+             *Path('vendor').rglob('*.lsrk'), *Path('repro').glob('*.lsrk')]}
+    files.update(('../shared/' + name, path) for name, path in modules().items())
+    files.update((str(Path('oracle') / f), Path('oracle') / f) for f in (
         'sweep.py', 'mutate.py', 'laser_test.py', 'join.py', 'replay.py',
         'replay.lsrk', 'vectors.json', 'wasm.js', 'sweep_inputs.py'))
-    hashes = {str(f): hashlib.sha256(f.read_bytes()).hexdigest() for f in files}
+    hashes = {key: hashlib.sha256(f.read_bytes()).hexdigest() for key, f in files.items()}
     hashes['compiler'] = os.environ['LASER_PIN']
     return hashlib.sha256(json.dumps(hashes, sort_keys=True).encode()).hexdigest()
 
