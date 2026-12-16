@@ -74,7 +74,7 @@ game/store::Work / PresentWork	object	game/core/src/present.rs,game/core/src/pre
 paged::typed block bindings	storage	game/core/src/diff.rs,game/core/src/paged.rs,game/core/src/paged_index.rs	1656	published
 sim::Calls.look_bake	callback	game/core/src/authoring.rs,game/core/src/look_read.rs,game/core/src/sim.rs	1642	published
 content::ContentOps.Load / Prepare	callback	game/core/src/content.rs,game/core/src/save.rs	1628	published
-game_core::Registration, EngineKey, Capability	callback	game/physics/3d/src/lib.rs,game/physics/3d/src/mesh_windows.rs,game/physics/3d/src/step.rs	1580	open
+game_core::Registration, EngineKey, Capability	callback	game/physics/3d/src/lib.rs,game/physics/3d/src/mesh_windows.rs,game/physics/3d/src/step.rs	1580	published
 staged::saved row decoder	callback	game/core/src/registry.rs,game/core/src/staged.rs,game/core/src/world.rs	1545	published
 content::Initialised	callback	game/core/src/content.rs,game/core/src/sim.rs	1540	published
 content::SuppliedOps.CheckSource	callback	game/core/src/content.rs,game/core/src/sim.rs	1540	published

@@ -36,3 +36,17 @@ activity.lsrk	fn gc_activity_carry(marks: GcPhysicsMarks, edit rows: Arena[GcPhy
 activity.lsrk	fn gc_activity_mark(marks: GcPhysicsMarks, edit rows: Arena[GcPhysicsEdit], ticket, revision: u64, index, generation: u32, alive, present, edited, targeted: bool) -> bool
 activity.lsrk	fn gc_activity_next(marks: GcPhysicsMarks, rows: Arena[GcPhysicsEdit], edit cursor: GcPhysicsCursor, edit result: GcPhysicsEdit) -> u32
 activity.lsrk	fn gc_activity_finish(edit marks: GcPhysicsMarks, ticket, revision: u64, accepted: bool) -> bool
+enginework.lsrk	record GcEngineKey world: u64, list: u64, owns: bool
+enginework.lsrk	record GcPhysicsWorkspace derived: u64, buffers: u64, solver: u64, windows: u64, extra: u32, rebuild: bool
+enginework.lsrk	record GcPhysicsRegistration columns: u32, resources: u32, spatial: GcEngineKey, mesh: GcEngineKey, rolling: bool, registered: bool, issued: u64, busy: bool, accepted: u64, work: GcPhysicsWorkspace
+enginework.lsrk	record GcPhysicsLoan world: u64, ticket: u64, rolling: bool, work: GcPhysicsWorkspace
+enginework.lsrk	fn gc_enginework_new() -> GcPhysicsRegistration
+enginework.lsrk	fn gc_enginework_list() -> u64
+enginework.lsrk	fn gc_enginework_register(edit reg: GcPhysicsRegistration, world, list: u64, rolling: bool, edit work: GcPhysicsWorkspace) -> bool
+enginework.lsrk	fn gc_enginework_owns(key: GcEngineKey, world, list: u64) -> bool
+enginework.lsrk	fn gc_enginework_name(reg: GcPhysicsRegistration, mesh: bool) -> u64
+enginework.lsrk	fn gc_enginework_idle() -> GcPhysicsLoan
+enginework.lsrk	fn gc_enginework_take(edit reg: GcPhysicsRegistration, world: u64, initialized: bool, edit loan: GcPhysicsLoan) -> bool
+enginework.lsrk	fn gc_enginework_live(reg: GcPhysicsRegistration, loan: GcPhysicsLoan) -> bool
+enginework.lsrk	fn gc_enginework_return(edit reg: GcPhysicsRegistration, edit loan: GcPhysicsLoan, accepted: bool, revision: u64) -> bool
+enginework.lsrk	fn gc_enginework_retire(edit reg: GcPhysicsRegistration, world: u64, edit work: GcPhysicsWorkspace) -> bool

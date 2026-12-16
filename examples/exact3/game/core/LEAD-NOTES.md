@@ -4418,3 +4418,11 @@ and targeted rows. Reopening takes the repaired store baseline.
 Reapply saved edits separately. A failed attempt retains them for
 the next ticket. [Marks](EXPORTS.md#revision-and-enginemarks-for-gamephysics3d)
 lists the cursor, identity and release rules.
+
+### Physics 3D registration
+
+Use shared/enginework.lsrk for the spatial and optional window
+capabilities. A successful take empties the registration until
+return. Include the return in each failure continuation. The
+physics code owns the solver and window arenas, their contents,
+and destruction after retirement.

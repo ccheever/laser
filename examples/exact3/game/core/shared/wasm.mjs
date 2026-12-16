@@ -1431,3 +1431,21 @@ if (name === 'activity') {
   assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16384, 240)], values)
   console.log('Wasm matched', values.length, 'Rust activity observations')
 }
+
+if (name === 'enginework') {
+  const input = readFileSync(new URL('../oracle/base/enginework-input.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  const values = readFileSync(new URL('../oracle/base/enginework.txt', import.meta.url), 'utf8').trim().split(/\s+/).map(BigInt)
+  assert.equal(input.length, 12)
+  assert.equal(values.length, 96)
+  const view = new DataView(k.memory.buffer)
+  view.setUint32(ret + 8, ret + 32, true)
+  view.setUint32(ret + 12, 12, true)
+  view.setUint32(ret + 16, ret + 16384, true)
+  view.setUint32(ret + 20, 96, true)
+  new BigUint64Array(k.memory.buffer, ret + 32, 12).set(input)
+  new Uint8Array(k.memory.buffer, ret + 16384, 96 * 8).fill(0xff)
+  assert.equal(k.laser_gc_enginework_trace(ret + 8, ret + 16, ret), 0)
+  assert.equal(new DataView(k.memory.buffer).getUint8(ret), 1)
+  assert.deepEqual([...new BigUint64Array(k.memory.buffer, ret + 16384, 96)], values)
+  console.log('Wasm matched', values.length, 'Rust enginework observations')
+}

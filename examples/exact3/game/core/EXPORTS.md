@@ -2102,3 +2102,26 @@ a changed store lifetime on fork or load. Supply the saved Owed
 set with gc_activity_carry during the next scan. A failed repair
 sets rebuild. The game owns type-specific unchanged tests, joint
 expansion and the initial full index build.
+
+## Registration, EngineKey and Capability for game/physics/3d
+
+Vendor [enginework.lsrk](shared/enginework.lsrk) alone. Allocate
+the derived index, body buffers and solver roots in K and supply
+nonzero handles in GcPhysicsWorkspace. A nonzero windows handle
+adds the mesh-window capability. Use a fresh nonzero World lifetime
+for each registration. Do not reuse a retired identity. Initialize
+with gc_enginework_new and call gc_enginework_register with the
+spatial list from gc_enginework_list, the rolling flag and the
+workspace. Success moves the roots into the registration. Use
+gc_enginework_owns for column access. The mesh key owns no list.
+
+Start with gc_enginework_idle. gc_enginework_take requires an
+initialized kernel and moves the workspace out for one step. Do
+not copy the resulting loan. Test the World and ticket with
+gc_enginework_live. Pair every successful take with exactly one
+gc_enginework_return, including refusal, cancellation and unwind
+paths. Return false in the accepted argument on failure. This keeps
+the workspace for a rebuild and preserves the accepted revision.
+After the last step use gc_enginework_retire with an empty workspace
+and release the returned roots in their owning arenas. Core never
+dereferences a physics solver root.

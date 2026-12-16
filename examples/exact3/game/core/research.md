@@ -4187,3 +4187,18 @@ The skip and replace controls failed as intended. The first
 sweep rejected 36 of 40 faults. Additional invalid carry, stale
 ticket and retry checks raised this to 39 of 40. Assigning the
 current extent to itself at equality has no effect.
+
+## Physics workspace retention
+
+The reference game registers ordinary, rolling and both mesh
+window variants through exact-game-physics-3d. Each runs before
+initialization and three times after it. The comparison observes
+the actual spatial list, column and resource counts, capability
+name, step status and capability identity across all four calls.
+K checks the retained arena handles for the identity observation.
+The direct tests add foreign and stale tickets, duplicate take
+and return, refusal after take, retirement and serial exhaustion.
+
+Two tests passed on all three native arms and Wasm. Each target
+matched 96 Rust observations. Lean approved 23 of 36 sites.
+Both bypass controls and all 40 seeded faults were rejected.
