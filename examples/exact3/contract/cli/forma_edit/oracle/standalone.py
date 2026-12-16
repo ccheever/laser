@@ -30,7 +30,7 @@ def run(rung,args):
 for p in Path('vendor/base').glob('*.lsrk'): shutil.copy(p,directory)
 vendor.stage_syntax(directory)
 source='\n'.join(Path(file).read_text() for file in Path('sources.txt').read_text().splitlines())
-tests=replay.selected('quote ops small param split history row state request selection comments plan')+(here/'guards.lsrk').read_text()
+tests=replay.selected('quote ops small param split history row state request selection comments plan')+replay.seam_tests()+(here/'guards.lsrk').read_text()
 expected=count=tests.count('pub fn test_cli_')
 (directory/'forma_edit.lsrk').write_text(source)
 (directory/'replay.lsrk').write_text(source+'\n'+tests)

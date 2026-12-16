@@ -1,0 +1,47 @@
+// The caller lends UTF-8 bytes and spans in declaration or save order.
+// An absent capability loads an empty payload. Never publish a partial
+// binding table when a name is missing.
+pub record GcSavesName:
+	first: u32
+	count: u32
+
+fn gc_saves_names_fit(names: Slice[GcSavesName], size: u32) -> bool:
+	for i in 0..<names.len:
+		let row=names[i]
+		if row.first>size or row.count>size-row.first: return false
+	return true
+
+// Return the first unknown saved name, or saved.len on success.
+// The saved parser rejects duplicate names. Equal hook names, if any,
+// all receive the same payload. GD_NONE denotes a malformed loan.
+@export_abi
+pub fn gc_saves_bind(saved: Slice[GcSavesName], keys: Slice[u8], hooks: Slice[GcSavesName], labels: Slice[u8], edit slots: Slice[u32]) -> u32:
+	if slots.len<hooks.len: return GD_NONE
+	if not gc_saves_names_fit(names: saved, size: keys.len): return GD_NONE
+	if not gc_saves_names_fit(names: hooks, size: labels.len): return GD_NONE
+	for j in 0..<hooks.len: slots[j]=saved.len
+	for i in 0..<saved.len:
+		let s=saved[i]
+		let key=keys.tail(s.first)
+		var known=false
+		for j in 0..<hooks.len:
+			let h=hooks[j]
+			let label=labels.tail(h.first)
+			if gc_saves_name(saved: key.take(s.count), current: label.take(h.count)):
+				known=true
+				if slots[j]==saved.len: slots[j]=i
+		if not known: return i
+	return saved.len
+
+pub record GcSavesInitialiser:
+	id: u64
+	supplied: u32
+
+@export_abi
+pub fn gc_saves_content_digest(saved, current, id: u64, skip, continued: bool, rows: Slice[GcSavesInitialiser]) -> bool:
+	var computed=false
+	for i in 0..<rows.len:
+		if rows[i].id==id and rows[i].supplied==0:
+			computed=true
+			break
+	return gc_saves_check_digest(saved:, current:, skip:, continued:, computed:)

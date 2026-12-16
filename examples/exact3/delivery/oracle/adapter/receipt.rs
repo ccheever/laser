@@ -53,14 +53,61 @@ fn receipt(
     }
 }
 
+#[derive(Default)]
+struct Installed {
+    names: Vec<u8>,
+    ends: Vec<u32>,
+    rows: Vec<Blob>,
+    wide: Vec<(String, Blob)>,
+}
+impl Installed {
+    fn new(assets:BTreeMap<String,Blob>,limit:usize)->Self {
+        let mut table=Self::default();
+        let size=assets.keys().try_fold(0usize, |n,key| n.checked_add(key.len()));
+        if size.map_or(true,|n| n>limit) || assets.len()>limit {
+            table.wide=assets.into_iter().collect();
+        } else {
+            for (name,row) in assets {
+                table.names.extend(name.as_bytes());
+                table.ends.push(table.names.len() as u32);
+                table.rows.push(row);
+            }
+        }
+        table
+    }
+
+    fn lookup(&self,name:&[u8],window:usize)->Option<Blob> {
+        if self.wide.is_empty() && name.len()<=u32::MAX as usize {
+            let at=protocol::del_asset_lookup(&self.names,&self.ends,name).unwrap();
+            return self.rows.get(at as usize).copied();
+        }
+        let count=self.wide.len() as u64;
+        let mut state=[0;4];
+        let mut action=protocol::del_wide_lookup(&mut state,true,count,&[],&[],false).unwrap();
+        loop {
+            match action {
+                0=>return None,
+                2=>return Some(self.wide[state[2] as usize].1),
+                1=>{
+                    let at=state[3] as usize;
+                    let a=&self.wide[state[2] as usize].0.as_bytes()[at..];
+                    let b=&name[at..];
+                    action=protocol::del_wide_lookup(&mut state,false,count,
+                        &a[..a.len().min(window)],&b[..b.len().min(window)],
+                        a.len()>window || b.len()>window).unwrap();
+                }
+                _=>unreachable!(),
+            }
+        }
+    }
+}
+
 pub struct Generation {
     handle: u32,
     directory: PathBuf,
     provider: Option<Arc<dyn EmbeddedAssets>>,
     _pin: Option<record::Lock>,
-    names: Vec<u8>,
-    ends: Vec<u32>,
-    rows: Vec<Blob>,
+    table: Installed,
 }
 pub struct Asset {
     data: Vec<u8>,
@@ -73,9 +120,7 @@ impl Generation {
             directory,
             provider: Some(assets),
             _pin: None,
-            names: vec![],
-            ends: vec![],
-            rows: vec![],
+            table: Installed::default(),
         }
     }
     pub(crate) fn installed(
@@ -83,22 +128,12 @@ impl Generation {
         assets: BTreeMap<String, Blob>,
         pin: record::Lock,
     ) -> Self {
-        let mut names = Vec::new();
-        let mut ends = Vec::new();
-        let mut rows = Vec::new();
-        for (name, row) in assets {
-            names.extend(name.as_bytes());
-            ends.push(names.len().try_into().unwrap());
-            rows.push(row);
-        }
         Self {
             handle: protocol::del_source_handle(false).unwrap(),
             directory: root.into(),
             provider: None,
             _pin: Some(pin),
-            names,
-            ends,
-            rows,
+            table: Installed::new(assets,u32::MAX as usize),
         }
     }
     pub fn open_asset(&self, name: &str) -> Result<Asset> {
@@ -133,10 +168,7 @@ impl Generation {
                         present = blob.is_some();
                     }
                     2 => {
-                        let row =
-                            protocol::del_asset_lookup(&self.names, &self.ends, name.as_bytes())
-                                .unwrap();
-                        blob = self.rows.get(row as usize).copied();
+                        blob=self.table.lookup(name.as_bytes(),16*1024*1024);
                         present = blob.is_some();
                     }
                     3 => check_asset_path(name)?,

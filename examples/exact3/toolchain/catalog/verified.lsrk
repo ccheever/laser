@@ -1,0 +1,18 @@
+from "types.lsrk" import XtcVerifiedCatalog
+from "xtc_verified.lsrk" import xtc_verified_new, xtc_verified_bind, xtc_verified_order
+
+@export_abi
+pub fn xtc_catalog_verified(older: Slice[u8], ends: Slice[u32], seq: Slice[u64], edit order: Slice[u32], edit tmp: Slice[u32], edit meta: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if older.len==0 or older.len>1024 or older.len!=ends.len: return false
+	if meta.len!=6 or order.len!=seq.len or tmp.len!=seq.len: return false
+	var row=xtc_verified_new()
+	if not xtc_verified_bind(edit row:,root: meta[0],head: meta[1],issued: meta[2],expires: meta[3],older:): return false
+	if not xtc_verified_order(row:,ends:,seq:,edit order:,edit tmp:): return false
+	meta[0]=row.root_version
+	meta[1]=row.head_sequence
+	meta[2]=row.issued_at
+	meta[3]=row.expires_at
+	meta[4]=as_u64(row.pages_fetched)
+	meta[5]=as_u64(row.has_more_pages)
+	return true

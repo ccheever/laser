@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+staging.lsrk	14	1	<=	<	refused
+staging.lsrk	15	1	==	!=	refused
+staging.lsrk	15	1	or	and	refused
+staging.lsrk	15	1	or	and	refused
+staging.lsrk	15	1	!=	==	refused
+staging.lsrk	15	1	epoch==0 or decl.prepared or decl.value.token!=0 or decl.hint.spare.token!=0	false	refused
+staging.lsrk	15	1	epoch==0 or decl.prepared or decl.value.token!=0 or decl.hint.spare.token!=0	true	refused
+staging.lsrk	15	1	!=	==	refused
+staging.lsrk	18	1	>	>=	refused
+staging.lsrk	20	1	>	>=	SURVIVED
+staging.lsrk	20	1	and	or	refused
+staging.lsrk	20	1	>=	>	refused
+staging.lsrk	27	1	false	true	refused
+staging.lsrk	29	1	true	false	refused
+staging.lsrk	29	1	not slots.push(GcLookSlot(owner: decl.owner, born: 0, changed: 0, busy: true, current: empty, before: empty))	false	refused
+staging.lsrk	30	1	true	false	refused
+staging.lsrk	38	1	or	and	SURVIVED
+staging.lsrk	38	1	!=	==	refused
+staging.lsrk	38	1	decl.prepared or decl.value.token!=0 or decl.hint.spare.token!=0	true	refused
+staging.lsrk	38	1	decl.prepared or decl.value.token!=0 or decl.hint.spare.token!=0	false	refused
+staging.lsrk	41	1	==	!=	refused
+staging.lsrk	41	1	probe.slot==slots.len	true	refused
+staging.lsrk	43	1	old.busy	true	refused
+staging.lsrk	47	1	token==0	false	refused
+staging.lsrk	50	1	false	true	SURVIVED
+staging.lsrk	53	1	!=	==	refused
+staging.lsrk	54	1	!=	==	refused
+staging.lsrk	54	1	same>1 or after.value!=bits	true	refused
+staging.lsrk	55	1	==	!=	refused
+staging.lsrk	55	1	false	true	refused
+staging.lsrk	56	1	true	false	refused
+staging.lsrk	58	1	true	false	refused
+staging.lsrk	65	1	false	true	refused
+staging.lsrk	66	1	at==bank.len	false	refused
+staging.lsrk	68	1	!=	==	refused
+staging.lsrk	68	1	saved.prepared or saved.value.token!=0 or saved.hint.spare.token!=0	true	refused
+staging.lsrk	68	1	or	and	SURVIVED
+staging.lsrk	69	1	!=	==	refused
+staging.lsrk	69	1	or	and	refused
+staging.lsrk	69	1	saved.owner!=owner or saved.value.look!=look	false	refused

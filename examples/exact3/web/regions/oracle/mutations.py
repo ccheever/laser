@@ -1,6 +1,7 @@
 """Seed independent faults and demand a runtime witness for each one."""
 import csv,json,os,re,subprocess as sp
 from pathlib import Path
+from laser_report import complete
 
 # Use small witnesses for turnaround. The normal replay checks every
 # witness before any mutant runs, including on wasm32.
@@ -125,9 +126,9 @@ def check(src,d,cases):
             chosen=[chosen[0].replace(anchor,change)]
         f=d/f"mutant{idx}.lsrk"
         f.write_text(src.replace(anchor,change)+"\n"+"\n".join(chosen))
-        r=sp.run([os.environ["LASER"],"test",f,"--json"],stdout=sp.PIPE,text=True)
-        data=json.loads(r.stdout)
-        assert r.returncode and data["failed"] and not data["fuel_exhausted"],(group,r.stdout[:500])
+        r=sp.run([os.environ["LASER"],"test",f,"--json","--native-timeout-ms","3600000"],stdout=sp.PIPE,text=True)
+        data=complete(json.loads(r.stdout),f)
+        assert r.returncode==1 and not data["ok"] and data["failed"] and not data["fuel_exhausted"],(group,r.stdout[:500])
         result=dict(site=anchor.splitlines()[0],mutation=change.splitlines()[0],witness=data["failures"][0]["test"])
         print("refused",idx,group,flush=True)
         return result

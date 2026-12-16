@@ -16,6 +16,7 @@ fn names(r: &mut Rng) -> (Vec<&'static str>, Vec<k::GcSavesName>, Vec<u8>) {
 }
 
 pub fn compare() {
+    staging();
     descriptions();
     arrange();
     let mut r = Rng(super::SEED + 2);
@@ -166,4 +167,98 @@ fn descriptions() {
         trials+=1;
     }
     println!("description {trials} {trials} 0");
+}
+
+fn staging() {
+    use exact_game_core::data::{Reader,Writer};
+    let mut r=Rng(super::SEED+5);
+    let mut counts=[0usize;4];
+    for _ in 0..1_000_000 {
+        let seed=r.0;
+        let width=r.pick(9) as usize;
+        let current=r.next().to_le_bytes();
+        let setup=r.next().to_le_bytes();
+        let first=&current[..width];
+        let second=&setup[..if r.pick(2)==0 {0} else {width}];
+        let mut dst=[0;17];
+        let n=first.len()+second.len();
+        let short=r.pick(5)==0;
+        let size=n+usize::from(short);
+        let ok=k::gc_saves_words(first,second,&mut dst[..size]).unwrap();
+        assert_eq!(ok,!short,"words {seed}");
+        if ok {
+            assert_eq!(&dst[..n], [first,second].concat(),"words {seed}");
+            counts[0]+=1;
+        }
+
+        let n=r.pick(6) as usize;
+        let pause=r.pick(width as u32+1) as usize;
+        let mut ticks=[0;5];
+        let mut due=[0;5];
+        let mut raw=[0;40];
+        let mut values=[0;40];
+        let mut flags=[0;5];
+        let mut valid=true;
+        let mut last=2;
+        for i in 0..n {
+            ticks[i]=if r.pick(5)==0 {r.next()%6} else {last+r.next()%3};
+            valid &= ticks[i]>=last;
+            last=ticks[i];
+            let bytes=&mut raw[i*width..(i+1)*width];
+            bytes.copy_from_slice(&r.next().to_le_bytes()[..width]);
+            if pause<width {
+                bytes[pause]=if r.pick(7)==0 {2} else {r.pick(2) as u8};
+                valid &= Reader::new(&bytes[pause..]).bool().is_ok();
+            }
+        }
+        let ok=k::gc_saves_queue(2,width as u32,pause as u32,&ticks[..n],&raw[..width*n],
+            &mut due[..n],&mut values[..width*n],&mut flags[..n]).unwrap();
+        assert_eq!(ok,valid,"queue {seed}");
+        assert_eq!(due,if ok {ticks} else {[0;5]},"due {seed}");
+        assert_eq!(values,if ok {raw} else {[0;40]},"rows {seed}");
+        if ok {
+            counts[1]+=1;
+            for i in 0..n {
+                assert_eq!(flags[i],if pause<width {raw[i*width+pause]} else {0},"pause {seed}");
+            }
+        } else {assert_eq!(flags,[0;5],"refused {seed}");}
+
+        let kind=r.next();
+        let sequence=r.pick(2)==0;
+        let present=r.pick(3)!=0;
+        let body=if present {first} else {&[]};
+        let mut w=Writer::new();
+        w.bool(present);
+        if sequence && present {w.bytes(body);} else {w.raw(body);}
+        let mut bytes=w.into_bytes();
+        let bad=r.pick(8)==0;
+        let size=bytes.len()+usize::from(bad);
+        let ok=k::gc_saves_value(kind,present,sequence,body,&mut dst[..size]).unwrap();
+        assert_eq!(ok,!bad,"value {seed}");
+        if ok {counts[2]+=1;assert_eq!(&dst[..size],bytes,"bytes {seed}");}
+        match r.pick(7) {
+            0=>bytes.clear(),
+            1=>bytes[0]=255,
+            2=>bytes.push(1),
+            3 if bytes.len()>1=>{bytes.pop();},
+            _=>{}
+        }
+        let mut reader=Reader::new(&bytes);
+        let code=match reader.bool() {
+            Err(_) if bytes.is_empty()=>2,
+            Err(_)=>3,
+            Ok(false)=>if reader.finish().is_ok() {0} else {4},
+            Ok(true) if sequence && (reader.bytes().is_err() || reader.finish().is_err())=>5,
+            Ok(true)=>1,
+        };
+        dst.fill(99);
+        assert_eq!(k::gc_saves_unpack(kind,sequence,&bytes,&mut dst[..bytes.len()]).unwrap(),code,"unpack {seed}");
+        if code<2 {
+            counts[3]+=1;
+            assert_eq!(&dst[..bytes.len()],bytes,"claim {seed}");
+        } else {assert_eq!(dst,[99;17],"failed claim {seed}");}
+    }
+    for (name,ok) in ["words","queue","value","unpack"].into_iter().zip(counts) {
+        println!("{name} 1000000 {ok} {}",1_000_000-ok);
+    }
 }

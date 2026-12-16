@@ -39,6 +39,7 @@ fn xtc_client_test_cache(flags: u32,lens: Slice[u8],d,i,p,j: u64,same: bool,log:
 
 pub fn test_xtc_client_private() -> bool:
 	facets no_gc, fuel
+	if not xtc_app_private(): return false
 	if not xtc_state_private_load(): return false
 	var d: FixedArray[u64,3]=fixed_new()
 	if xtc_update_age(now: 7,signed: 3,current: false,prior: b"",core: b"",edit delta: d.as_mut_slice())!=255: return false
@@ -154,3 +155,28 @@ fn xtc_state_private_load() -> bool:
 	if xtc_state_load(event: 0,edit job: job.as_mut_slice(),edit text: text.as_mut_slice())!=1: return false
 	if xtc_state_load(event: 0,edit job: job.as_mut_slice(),edit text: text.as_mut_slice())!=255: return false
 	return xtc_state_load(event: 4,edit job: job.as_mut_slice(),edit text: text.as_mut_slice())==255
+
+fn xtc_app_private() -> bool:
+	facets no_gc, fuel
+	let s=b"{\"toolchain\":\"sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\"}"
+	let want=b"{\n  \"toolchain\": \"sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\n  \"toolchainTrustMigrated\": true\n}\n"
+	var state: FixedArray[u32,4]=fixed_new()
+	var text: FixedArray[u8,64]=fixed_new()
+	var dst: FixedArray[u8,192]=fixed_new()
+	var raw: FixedArray[u8,192]=fixed_new()
+	var tape: FixedArray[u32,192]=fixed_new()
+	if xtc_enroll_app(s:,edit state: state.as_mut_slice().take_mut(3),edit text: text.as_mut_slice())!=255: return false
+	if xtc_enroll_app(s:,edit state: state.as_mut_slice(),edit text: text.as_mut_slice().take_mut(63))!=255: return false
+	if xtc_enroll_app(s: b"!",edit state: state.as_mut_slice(),edit text: text.as_mut_slice())%256!=2: return false
+	if xtc_enroll_app(s: b"{}",edit state: state.as_mut_slice(),edit text: text.as_mut_slice())%256!=3: return false
+	if xtc_enroll_app(s: b"{\"toolchain\":\"sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef\",\"toolchainTrustMigrated\":[]}",edit state: state.as_mut_slice(),edit text: text.as_mut_slice())%256!=4: return false
+	if xtc_enroll_app(s:,edit state: state.as_mut_slice(),edit text: text.as_mut_slice())!=0: return false
+	if state[0]!=s.len or state[1]!=s.len-1 or state[2]!=13 or state[3]!=0: return false
+	if xtc_enroll_stamp(s:,state: state.as_slice(),edit raw: raw.as_mut_slice(),edit tape: tape.as_mut_slice(),edit dst: dst.as_mut_slice())!=as_i64(want.len): return false
+	if not dst.as_slice().eq_at(0,want): return false
+	if xtc_enroll_stamp(s:,state: state.as_slice(),edit raw: raw.as_mut_slice().take_mut(s.len+31),edit tape: tape.as_mut_slice(),edit dst: dst.as_mut_slice())!=-1: return false
+	if xtc_enroll_stamp(s:,state: state.as_slice(),edit raw: raw.as_mut_slice(),edit tape: tape.as_mut_slice().take_mut(191),edit dst: dst.as_mut_slice())!=-1: return false
+	if xtc_enroll_stamp(s:,state: state.as_slice(),edit raw: raw.as_mut_slice(),edit tape: tape.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(12))!=-1: return false
+	if xtc_enroll_app(s: want,edit state: state.as_mut_slice(),edit text: text.as_mut_slice())!=1: return false
+	if state[3]!=1: return false
+	return xtc_enroll_stamp(s: want,state: state.as_slice(),edit raw: raw.as_mut_slice(),edit tape: tape.as_mut_slice(),edit dst: dst.as_mut_slice()) == -2

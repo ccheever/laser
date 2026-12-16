@@ -44,7 +44,25 @@ stage = report
 def sha(p):
     return hashlib.sha256(p.read_bytes()).hexdigest()
 
+def completed_test(output, path, cwd, reject):
+    # A compile error or timeout is never evidence against a mutant.
+    # Each caller requests exactly one file, even for a negative test.
+    result=json.loads(output)
+    assert result["test_report_version"]==2 and result["entry_errors"]==0
+    entry,=result["entries"]
+    assert (cwd/entry["path"]).resolve()==(cwd/path).resolve(),entry["path"]
+    assert entry["status"]=="complete",entry.get("error")
+    tests=entry["tests"]
+    assert tests and all(t["status"] in ("passed","failed") for t in tests)
+    passed=sum(t["status"]=="passed" for t in tests)
+    assert (passed,len(tests)-passed)==(result["passed"],result["failed"])
+    assert result["ok"]==(not reject) and (passed!=len(tests))==reject
+
 def run(*args, cwd=work, reject=False):
+    is_test=args[:2]==(laser,"test")
+    if is_test:
+        assert len(args)==4 and args[3]=="--json",args
+        args=(*args,"--native-timeout-ms","3600000")
     cmd = shlex.join(list(map(str, args)))
     info = (f"(cd {cwd} && {cmd})").replace(str(work), "$WORK").replace(laser,"$LASER")
     for path, key in [(root, "."), (rust, "$RUST_TREE"), (target.parent, "$CARGO_TARGET_DIR")]:
@@ -55,6 +73,12 @@ def run(*args, cwd=work, reject=False):
         (work/"failure.log").write_text(info+"\n"+p.stdout)
         print(cmd[:130], p.stdout[-1350:])
         raise RuntimeError(f"unexpected exit {p.returncode}")
+    if is_test:
+        try:
+            completed_test(p.stdout,Path(args[2]),Path(cwd),reject)
+        except Exception:
+            (work/"failure.log").write_text(info+"\n"+p.stdout)
+            raise
     return p.stdout
 
 REFERENCE=("contract-types","contract-syntax","exact-plan","exact-num","exact-route","exact-stdlib")
@@ -152,6 +176,20 @@ def build_only():
     build_native()
     assembly.join(sys.modules[__name__])
 
+def stage_test(test):
+    # The shared handle schema lives at the crate root. Stage the
+    # exact file beside its new readers without creating a second copy
+    # in the checkout or changing the original import layout.
+    directory=work/"siblings"
+    if not directory.exists():
+        shutil.copytree(root/"shared",directory)
+        shutil.copy(root/"shared.lsrk",directory)
+        for filename in ("document.lsrk","occurrences.lsrk"):
+            path=root/"vendor/contract/syntax/shared"/filename
+            shutil.copy(path,directory/filename)
+            report.setdefault("syntax_inputs",{})[str(path.relative_to(root))]=sha(path)
+    return directory/test.name
+
 def check(joined_only=False):
     ctx=sys.modules[__name__]
     report["inventory"]={p:sha(Path(p)) for p in ("inventory.tsv","GROUPS.tsv","coverage.csv")}
@@ -166,7 +204,7 @@ def check(joined_only=False):
     for test in sorted(Path("shared").glob("test_*.lsrk")):
         checks=step(test.stem)
         checks["sha256"]=sha(test)
-        path=root/test
+        path=stage_test(test)
         native=json.loads(run(laser,"test",path,"--json"))
         assert native["ok"] and native["passed"]>0
         assert set(native["arms"])=={"native-o3","native-asan-ubsan","pilot"}
@@ -176,6 +214,10 @@ def check(joined_only=False):
         run(laser,"build",path,"--lean","--release","--target=wasm32","-o",test.stem+".wasm")
         assert int(run("node",root/"oracle/wasm.js",test.stem+".wasm"))==native["passed"]
         print(test.stem,"both targets",native["passed"])
+    import short_loan
+    loans=step("short_loans")
+    for module in short_loan.PROBES:
+        loans[module]=short_loan.check(ctx,module)
     import type_faults
     type_faults.check(ctx)
     probe=step("schema_imports")
@@ -311,6 +353,7 @@ def bench():
     import frame_check
     frame_check.harvest(src,work)
     link = ["--extern",f"ct_ffi={work}/libct_ffi.rlib"]
+    link.extend(["--extern",external("contract_syntax")])
     compile_rust("bench",*link)
     summarize("mixed-url-admission",run("./bench"))
     summarize("frame-find-64",run("./bench","frame"))

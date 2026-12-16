@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-tokens.lsrk	10	1	!=	==	refused	7	while slots.at(j)!=CL_NONE:
-tokens.lsrk	18	1	!=	==	refused	7	return id<hit.len and hit[id]!=0
-tokens.lsrk	45	1	or	and	refused	8	if flags>15 or end<style or end>styles.len or to<pos or to>keys.len: return CL_NONE
-tokens.lsrk	45	1	<	<=	refused	8	if flags>15 or end<style or end>styles.len or to<pos or to>keys.len: return CL_NONE
-tokens.lsrk	70	1	or	and	refused	8	if roots>ends.len or pairs>(ends.len-roots)/2 or meta.len%3!=0: return CL_NONE
-tokens.lsrk	107	1	tag>=2	true	refused	8	if tag>=2:
-tokens.lsrk	107	1	tag>=2	false	refused	8	if tag>=2:
-tokens.lsrk	117	1	!=	==	refused	7	if input[p]!=0 or input[p+1]!=2: return as_u64(n)
+tokens.lsrk	16	1	cl_same(a: word,b: text.tail(k.start).take(k.length))	true	refused	12	if cl_same(a: word,b: text.tail(k.start).take(k.length)): return j
+tokens.lsrk	61	1	n>=dst.len	true	refused	10	if n>=dst.len: return CL_NONE
+tokens.lsrk	88	1	or	and	refused	10	if input.len==0 or input.len%4!=0 or nodes.len!=input.len: return 18446744073709551615
+tokens.lsrk	112	1	<	<=	refused	1	for i in 0..<prefix*2+1:
+tokens.lsrk	139	1	end<=start or end>ids.len	false	refused	10	if end<=start or end>ids.len: return CL_NONE
+tokens.lsrk	152	1	!=	==	refused	11	if roots>prefix or prefix>ends.len or meta.len%3!=0: return CL_NONE
+tokens.lsrk	153	1	or	and	refused	11	if prefix>2147483647 or prefix>ids.len or prefix>hit.len: return CL_NONE
+tokens.lsrk	156	1	not cl_dr_names(text:,ends:,prefix:,edit ids:,edit keys:,edit slots:)	true	refused	10	if not cl_dr_names(text:,ends:,prefix:,edit ids:,edit keys:,edit slots:): return CL_NONE
