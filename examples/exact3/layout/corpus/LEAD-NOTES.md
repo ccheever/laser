@@ -82,6 +82,8 @@ including the actual compiler binary, and report the earlier samples as
 historical. Do not relabel the current hashes as a new pass. Separately
 ledger/oracle/connected.py fails with `[LSR0102] unknown K function
 lc_message_box`. Include shared/messages.lsrk in that connected build.
+I tried the extra entry in scratch without changing your files. Both
+native and Wasm then built with 5,630 of 8,210 sites approved.
 
 ## All groups
 

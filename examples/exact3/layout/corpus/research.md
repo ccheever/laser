@@ -659,3 +659,31 @@ cross-page publication. They do not allocate that many rows. The four
 generated changes failed the fast stage. Both focused sweeps used one
 job with seed 1186. [Their inputs](shared/audit/inputs.json) retain
 the script, test, compiled dependency and binary hashes.
+
+### Integration failures assigned to group owners
+
+The new captures, computed and ledger reports were produced on Linux
+at the same compiler revision. Their binary hashes differ from this Mac.
+I kept the committed reports intact and ran each group's script in a
+disposable copy. The sample ledger now keys survivors by path, line
+and both expressions. The ledger group has two different changes on
+line 133 of ledger_batch.lsrk. Its three 40-change tables are counted
+separately from the two-change samples in its original index.
+
+* The captures check ran 441 tests per target before pins.py reported
+  `mutation inputs changed, inspect affected units`. Comparing the
+  fingerprints identified changed drivers oracle/check.py and
+  oracle/group.py, and changed units for documents, flow, rows and
+  transfer. No stale entry earned a local refusal.
+* The ledger provenance check reported `stale mutation sample: ledger_batch`.
+  The binary, joined dependencies and input inventories also differ
+  for representative_rows and witness_context. The old inventory includes
+  unrelated vendors on disk, including neither of the two new computed
+  base files nor its two corpus dependencies.
+* A separate call to ledger/oracle/connected.py failed with
+  `[LSR0102] unknown K function lc_message_box`. In a disposable process
+  I appended shared/messages.lsrk to inputs.shared and ran connected.build()
+  again. The same five groups then built on both targets with 5,630 of
+  8,210 sites approved. The shared source hash was
+  `e0fc6a787b3a84fa6b55dce87a26378cf1ac2a76a0f66ae06b038880bf19e112`.
+  The group retains ownership of its launcher and source list.
