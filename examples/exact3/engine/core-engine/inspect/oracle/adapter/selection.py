@@ -15,17 +15,6 @@ def selection(src):
             rows[..n].iter().filter_map(|&i|{
                     let s=&self.plan.slots[i as usize];
 ''')
-    src=src.replace('let (mut out,mut todo)=(BTreeSet::new(),vec!', 'let (mut out,mut todo)=(Vec::new(),vec!')
-    src=src.replace('    out.into_iter().collect()\n\n}', '''    let mut text=Vec::new();
-    let ends:Vec<_>=out.iter().map(|s|{
-        text.extend_from_slice(s.as_bytes());
-        u32::try_from(text.len()).unwrap()
-    }).collect();
-    let mut rows=vec![0;ends.len()];
-    let n=usize::try_from(k::ce_inspect_paths(&text,&ends,&mut rows).unwrap()).unwrap();
-    rows[..n].iter().map(|&i|std::mem::take(&mut out[i as usize])).collect()
-}''')
-    assert 'ce_inspect_paths' in src
     return src
 
 def compile_app(src,replace):

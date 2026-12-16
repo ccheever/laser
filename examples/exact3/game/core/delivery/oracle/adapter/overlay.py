@@ -4,10 +4,23 @@ import os
 import sys
 import subprocess
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from owner import build
+
 root = Path(sys.argv[1]) / 'integrated'
 src = root / 'game/core/src'
 subprocess.run([sys.executable, Path(__file__).with_name('reader.py'), sys.argv[1]], check=True)
 (src / 'save/lz.rs').write_bytes(Path(__file__).with_name('lz.rs').read_bytes())
+binding = build(root.parent)
+with (src / 'lib.rs').open('a') as lib:
+    lib.write(f'''
+#[allow(unsafe_code, unused_imports, dead_code)]
+mod pending {{
+    #[link(name = "pending", kind = "static")]
+    extern "C" {{}}
+    include!(r#"{binding}"#);
+}}
+''')
 file = src / 'outbox.rs'
 original = file.read_text()
 head = original[:original.index('/// What a tick emitted')]
@@ -28,6 +41,7 @@ for name in ['save.rs', 'save/autosave.rs', 'why.rs', 'sim.rs']:
         s = s.replace('use crate::outbox::{Cue, Message};', '')
     s = s.replace('outbox.messages.', 'outbox.messages().').replace('outbox.cues.', 'outbox.cues().')
     s = s.replace('outbox.borrow().cues.clone()', 'outbox.borrow().cues()')
+    s = s.replace('outbox.digest', 'outbox.digest()').replace('outbox.borrow().digest', 'outbox.borrow().digest()')
     path.write_text(s)
 for package in ['game/core', 'game/fixtures/drift']:
     for test in (root / package / 'tests').rglob('*.rs'):

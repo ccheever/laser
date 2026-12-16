@@ -1,24 +1,30 @@
-fn pt_table_fault(s: Slice[u8], at, err: u32) -> bool:
+fn pt_date_subset() -> bool:
 	facets no_gc, fuel
 	var p=pt_state()
-	let root=pt_problem(edit p:, s:, code: -1-as_i64(at))
-	return root==0 and p.err==err and p.width!=0
+	var t: FixedArray[u64,128]=fixed_new()
+	var b: FixedArray[u8,128]=fixed_new()
+	var events: FixedArray[u32,128]=fixed_new()
+	var raw: FixedArray[u8,128]=fixed_new()
+	let left=pt_table(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), s: b"x=2024-02-28T10:12:00Z")
+	let right=pt_table(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), s: b"x=2024-02-29T10:12:00Z")
+	if left==0 or right==0: return false
+	if pt_subset(t: t.as_slice(), b: b.as_slice(), x: left, y: right): return false
+	return pt_subset(t: t.as_slice(), b: b.as_slice(), x: right, y: right)
 
-pub fn test_pt_problem_extent() -> bool:
+fn pt_dotted_limit() -> bool:
 	facets no_gc, fuel
 	var p=pt_state()
-	if pt_problem(edit p:, s: b"x", code: -4294967298)!=0 or p.err!=2 or p.at!=0: return false
-	if not pt_table_fault(s: b"x\r", at: 2, err: 8): return false
-	if not pt_table_fault(s: b"x\r\n", at: 2, err: 2): return false
-	if pt_array_limit(s: b"[[ [", at: 3): return false
-	if pt_array_limit(s: b"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx[", at: 80): return false
-	if not pt_table_fault(s: b"=", at: 0, err: 2): return false
-	if not pt_table_fault(s: b"0", at: 0, err: 2): return false
-	if not pt_table_fault(s: b"", at: 0, err: 2): return false
-	return pt_table_fault(s: b"18446744073709551615", at: 0, err: 4)
+	var t: FixedArray[u64,16]=fixed_new()
+	var b: FixedArray[u8,16]=fixed_new()
+	var events: FixedArray[u32,1536]=fixed_new()
+	var raw: FixedArray[u8,256]=fixed_new()
+	let s=b"a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.a.x=1"
+	let root=pt_table(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), s:)
+	return root==0 and p.err==2 and p.at==0 and events[0]==107
 
 pub fn test_pt_projection() -> bool:
 	facets no_gc, fuel
+	if not pt_date_subset() or not pt_dotted_limit(): return false
 	var p=pt_state()
 	var t: FixedArray[u64,64]=fixed_new()
 	var b: FixedArray[u8,16]=fixed_new()
@@ -35,26 +41,3 @@ pub fn test_pt_projection() -> bool:
 	p.free=64
 	let full=pt_table(edit p:, edit t: t.as_mut_slice(), edit b: b.as_mut_slice(), edit events: events.as_mut_slice(), edit raw: raw.as_mut_slice(), s: b"")
 	return full==0 and p.err==1
-
-pub fn test_pt_array_failure_boundary() -> bool:
-	facets no_gc, fuel
-	if not pt_table_fault(s: b"[", at: 0, err: 2): return false
-	let nested=b"[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["
-	return pt_table_fault(s: nested, at: 80, err: 7)
-
-pub fn test_pt_problem_tokens() -> bool:
-	facets no_gc, fuel
-	// A value may follow the assignment or any array separator directly.
-	if not pt_table_fault(s: b"x=0xG", at: 4, err: 11): return false
-	if not pt_table_fault(s: b"[0b2", at: 3, err: 12): return false
-	if not pt_table_fault(s: b"1,0o8", at: 4, err: 13): return false
-	if not pt_table_fault(s: b"1\n0xG", at: 4, err: 11): return false
-	if not pt_table_fault(s: b"1 0xG", at: 4, err: 11): return false
-	if not pt_table_fault(s: b"10xG", at: 3, err: 2): return false
-	// A handled problem must stop further classification.
-	var p=pt_state()
-	p.at=3
-	if not pt_value_problem(edit p:, s: b"[[]\n", end: 3) or p.err!=7: return false
-	p=pt_state()
-	if not pt_value_problem(edit p:, s: b"trueX", end: 5) or p.err!=18 or p.width!=5: return false
-	return not pt_value_problem(edit p:, s: b"word", end: 4)

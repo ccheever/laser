@@ -1,0 +1,45 @@
+from "tree_hits.lsrk" import p3_hit_id, p3_hit_pair
+
+pub fn test_hit_collect() -> bool:
+	var ids: FixedArray[u32, 3]=fixed_new()
+	if p3_hit_id(other: 0xffffffff, slot: 0, edit ids: ids.as_mut_slice())!=1: return false
+	if p3_hit_id(other: 7, slot: 1, edit ids: ids.as_mut_slice())!=2: return false
+	if p3_hit_id(other: 7, slot: 2, edit ids: ids.as_mut_slice())!=3: return false
+	if p3_hit_id(other: 4, slot: 3, edit ids: ids.as_mut_slice())!=0xffffffff: return false
+	return ids[0]==0xffffffff and ids[1]==7 and ids[2]==7
+
+pub fn test_hit_pair() -> bool:
+	var p: FixedArray[u32, 5]=fixed_new()
+	p[4]=123
+	if p3_hit_pair(id: 7, other: 7, moved: false, kept: 0, bound: 1, edit pairs: p.as_mut_slice())!=0: return false
+	if p3_hit_pair(id: 7, other: 7, moved: true, kept: 0, bound: 1, edit pairs: p.as_mut_slice())!=0: return false
+	if p3_hit_pair(id: 7, other: 4, moved: true, kept: 0, bound: 1, edit pairs: p.as_mut_slice())!=0: return false
+	if p3_hit_pair(id: 7, other: 4, moved: false, kept: 0, bound: 1, edit pairs: p.as_mut_slice())!=1: return false
+	if p3_hit_pair(id: 7, other: 9, moved: true, kept: 1, bound: 1, edit pairs: p.as_mut_slice())!=2: return false
+	if p3_hit_pair(id: 9, other: 1, moved: false, kept: 2, bound: 1, edit pairs: p.as_mut_slice())!=2: return false
+	return p[0]==7 and p[1]==4 and p[2]==7 and p[3]==9 and p[4]==123
+
+pub fn test_hit_short() -> bool:
+	var p: FixedArray[u32, 3]=fixed_new()
+	p[2]=2
+	if p3_hit_pair(id: 9, other: 10, moved: false, kept: 0, bound: 0, edit pairs: p.as_mut_slice())!=1: return false
+	if p3_hit_pair(id: 9, other: 12, moved: false, kept: 1, bound: 1, edit pairs: p.as_mut_slice())!=0xffffffff: return false
+	if p3_hit_pair(id: 9, other: 9, moved: false, kept: 1, bound: 1, edit pairs: p.as_mut_slice())!=1: return false
+	return p[0]==9 and p[1]==10 and p[2]==2
+
+@export_abi
+pub fn p3_replay() -> u32:
+	if not test_hit_collect(): return 1
+	if not test_hit_pair(): return 2
+	if not test_hit_short(): return 3
+	return 0
+
+@export_abi
+pub fn p3_guard_hit_id(slot: u32) -> u32:
+	var ids: FixedArray[u32, 1]=fixed_new()
+	return p3_hit_id(other: 6, slot:, edit ids: ids.as_mut_slice())
+
+@export_abi
+pub fn p3_guard_hit_pair(kept: u32) -> u32:
+	var p: FixedArray[u32, 3]=fixed_new()
+	return p3_hit_pair(id: 2, other: 4, moved: false, kept:, bound: 0, edit pairs: p.as_mut_slice())

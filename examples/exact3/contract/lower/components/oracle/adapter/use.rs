@@ -9,6 +9,7 @@
         let (keys,names)=ids.split_at(component.props.len());
         let mut props=Vec::new();
         let id=def.id;
+        let ci=def.ci;
         for (i,&key) in keys.iter().enumerate(){
             props.extend([key,u32::from(def.props[i].is_some())+2*u32::from(def.action_props[i].is_some())]);
         }
@@ -28,7 +29,15 @@
                 return component_error(job[0]+1,name,prop,span);
             };
             if job[0]==1 {
-                codes.push(self.expr_code(&arg.value,scope,locals)?);
+                let (body,actual)=self.typed_code(&arg.value,scope,locals)?;
+                let expected=&self.types.components[ci].props[job[1] as usize];
+                let (facts,types)=checked_values([&actual,expected]);
+                // The pinned component builder takes the original body for
+                // either valid carrier. Failed or missing checks cannot bind.
+                let result=cl_ffi::ffi::cl_components_checked(1,ci as u32,self.components.active_instance.unwrap_or(0),
+                    0,job[1],job[2],facts[0][0],facts[1][0],&types).unwrap();
+                assert!(result<=1);
+                codes.push(body);
                 continue;
             }
             let Some((action,curried))=crate::components_frames::split_action_arg(&arg.value) else{

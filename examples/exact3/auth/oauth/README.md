@@ -15,20 +15,20 @@ A request pauses the machine until the host supplies the completion.
 | Rust item | K counterpart | Ownership |
 |---|---|---|
 | account_key | account_key, hash | K hashes both framed UTF-8 identities and writes lowercase hex |
-| AuthConfig { issuer, authorization_endpoint, token_endpoint, client_id, scopes, callback_uri, access_secret }, validate | open, config, endpoints, piece, config_room, http, field, pairs, help | K checks fields in order and serializes URLs and scopes. Rust lends buffers and interns K diagnostics |
-| callback_scheme | url with role 3 | K validates the callback and returns its lowercase scheme |
+| AuthConfig { issuer, authorization_endpoint, token_endpoint, client_id, scopes, callback_uri, access_secret }, validate | open, config, endpoints, validation_room, validate_url, piece, config_room, http, field, pairs, help | K checks each field, sizes URL scratch and serializes endpoints. Rust lends buffers and maps K diagnostics to static references |
+| callback_scheme | validation_room, url with role 3 | K validates the callback and returns its lowercase scheme |
 | AuthError, From<SecretError>, Display, Error | error, secret_error, again | K chooses labels, status text, redaction and retryability. Rust maps tags and static references |
 | AuthOutcome { ok, code, message, retryable }, From<AuthError> | success, error | Rust presents K's published values |
 | TokenResponse, from_json, expires_in, received_at, refusal | token, answer, refusal, stamp, receive | K validates the body, extracts fields and computes deadlines. Rust carries the bytes and K receipt words |
 | TokenTransport::exchange, LoopbackHttpTransport, HttpsTokenTransport | post_plan, http_request, http_result | K chooses target, authority, headers, limits and response policy. Host executes direct HTTP or TLS |
 | AccountState { SignedOut, SignedIn, Locked, Unavailable }, AccountSnapshot { state, subject, issuer, account_key, generation, error } | project, snapshot, load_error | K publishes state and identity. Rust materializes a borrowed view |
-| PendingAuthRequest { authorize_url, state, nonce_generation } | begin, authorize | K retains verifier, state, revision and nonce. Host fills entropy |
+| PendingAuthRequest { authorize_url, state, nonce_generation } | begin, authorize, scope_part, url_window | K retains verifier, state, revision and nonce. Host fills entropy |
 | committed_revision | revision, record | Host reads leased metadata. K validates the record and extracts its revision |
-| AuthSessionController::new, snapshot, committed, turn | config, save, project, live record | A zeroed frame starts signed out. K manages committed data, pending data and generation |
+| AuthSessionController::new, snapshot, committed, turn | config, save, project, scope_room, scope_part, live record | A zeroed frame starts signed out. K manages committed data, pending data and generation |
 | load_initial, try_follow_store, retry_unlock | restore (1, 2, 3) | K orders reads, checks bindings, and publishes recovery or load errors |
-| begin_sign_in, cancel_sign_in, complete_callback | start, browser, callback, install (4, 11, 5) | K handles PKCE, state comparison, cancellation, retry, staging, expiry and rollback |
+| begin_sign_in, cancel_sign_in, complete_callback | input_loan, start, browser, callback, install (4, 11, 5) | K handles PKCE, state comparison, cancellation, retry, staging, expiry and rollback |
 | sign_out | sign_out, cleanup (6) | K owns the tombstone, fence and remaining slot deletions |
-| read_secret_for_header, try_read_secret_for_header | header (7, 8) | K checks revision and expiry. Host holds a blocking or nonblocking lease |
+| read_secret_for_header, try_read_secret_for_header | input_loan, header (7, 8) | K checks revision and expiry. Host holds a blocking or nonblocking lease |
 | refresh, begin_refresh, complete_refresh, refresh_access | detach, prepare (9), refresh_step (10), route | K selects fresh or retained work, delay, commit and reload. Rust holds the pending flight guard |
 | Refresh, revision, turn, run | detach, live record, route | K copies a login, client and endpoint into an independent bank |
 | Prepared { Send, Done }, RefreshRequest::send | prepare, request, send, route | K requests one form exchange. Rust moves the flight with the completion |
@@ -47,6 +47,15 @@ It invokes K inside the backend's conditional installation callback.
 A trap discards private work. A previous durable write can remain visible
 and require a reload. The internal ABI assumes a valid frame and sufficient
 disjoint buffers. It is not a public untrusted-input interface.
+
+[session_buffers.lsrk](session_buffers.lsrk) declares both public K
+records used by the generated bindings. OaInputLoan decides whether the
+frame needs the incoming bytes and how far to grow it. OaScopeStream
+counts encoded bytes across windows. K encodes the scope suffix once,
+then publishes it after the base URL on each sign-in. The host retains
+its opaque backing vector separately from the working bank. K validation
+uses [config_windows.lsrk](config_windows.lsrk) to size each URL from its
+scheme, authority and query. A long path adds no validation scratch.
 
 The host provides entropy, time, sleep, platform trust, socket I/O and
 the caller's credential backend. It constructs the Rust Url required by
@@ -81,7 +90,9 @@ may include newer compiler sources than the installed executable.
 
 The gate regenerates vectors from unchanged Rust, checks all K tests on
 optimized native, ASan/UBSan, Pilot and Wasm, and rejects the explicit
-seeds in `oracle/mutations.tsv`. Six generated grammars compare one million
+seeds in `oracle/mutations.tsv`. The driver checks completion, names,
+statuses and fuel in version 2 of the test report for each run. Seven
+generated grammars compare one million
 inputs each in release mode. Cargo runs offline and locked in a scratch
 workspace containing the five reachable packages. Both native suites
 must match by name and count before the negative controls run. Each
@@ -95,7 +106,7 @@ unavailable Swift tests by name.
 `./check.sh build` uses the committed K and needs no Rust tree.
 `./check.sh replay` runs the committed vectors without regenerating them.
 [order](order) lists the join order. The build selects whole declarations
-from unchanged grants sources. The snapshots also include base 006 and
+from unchanged grants sources. The snapshots also include base 007 and
 secrets. [The manifest](oracle/vendor.json) names each origin and
 pins its SHA-256. A full checkout compares all nine base files to the
 newest published snapshot. A standalone export uses the pinned hashes.
@@ -115,17 +126,21 @@ for f in *.lsrk; do
     export OA_FOCUS="${f%.lsrk}"
     kmutate "$f" --root . --jobs 1 --run 'python3 -B oracle/focused.py "$OA_FOCUS"' --out "$TMPDIR/$OA_FOCUS.tsv"
 done
-python3 -B oracle/recheck.py browser config error flow frame install lib record refresh session transport
+python3 -B oracle/recheck.py browser config config_windows error flow frame install lib record refresh session session_buffers transport
 ```
 
-The second command reads the committed sweep reports in scratch and updates
+The second command reads the committed sweep reports, tests scratch copies and updates
 the corresponding `.recheck.tsv` logs in [oracle/sweeps](oracle/sweeps).
 It tries every matching operator when the report omits the column.
 Session, flow, refresh and install survivors get the full replay,
 including all 82 journal traces. The other groups use the selected tests
 and their transitive definitions. Frame runs the complete suite.
 [mutation-survivors.tsv](mutation-survivors.tsv) explains the equivalent
-edits. A test count on a partial row covers only the cases enabled on the
+edits. The 11 original modules retain their results from compiler
+`9d7587d8ff26367b49c573e7b913cfbdd79e2d64`. The two added modules
+`session_buffers` and `config_windows` use compiler
+`3214567e49a7c269f30b969994aa3e2fde1541a2`.
+A test count on a partial row covers only the cases enabled on the
 recorded host.
 
 ## Scaffolding
@@ -134,9 +149,9 @@ Physical lines exclude generated ABI bindings and build output.
 
 | Files | Lines |
 |---|---:|
-| Rust adapter including build.rs | 1,193 |
-| Rust oracle, generators, benchmark and host probe | 1,319 |
-| Python drivers, Wasm runner and shell entry | 482 |
-| K test host, private tests and probes | 919 |
+| Rust adapter including build.rs | 1,248 |
+| Rust oracle, generators, benchmark and host probe | 1,433 |
+| Python drivers, Wasm runner and shell entry | 520 |
+| K test host, private tests and probes | 1,042 |
 | Generated K vectors and traces | 1,888 |
-| OAuth K implementation excluding vendor and tests | 2,285 |
+| OAuth K implementation excluding vendor and tests | 2,390 |

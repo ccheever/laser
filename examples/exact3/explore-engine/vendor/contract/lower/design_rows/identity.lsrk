@@ -1,0 +1,85 @@
+// A payload is a stream of (tag, word) cells. Tag 0 is an exact word,
+// 1 a number in an expression compared structurally, 2 a printed number
+// in a literal or font context. Byte strings carry their length. Offsets
+// are exclusive cell ends. The ID is the first equal input ordinal.
+fn cl_dr_number(tag,bits: u64) -> u64:
+  if tag==0: return bits
+  let magnitude=bits&9223372036854775807
+  if tag==1 and magnitude==0: return 0
+  if tag==2 and magnitude>9218868437227405312: return 9221120237041090560
+  return bits
+
+fn cl_dr_cell_equal(data: Slice[u64],a,b: ClRange) -> bool:
+  if a.length!=b.length: return false
+  for i in 0..<a.length:
+    let p=(a.start+i)*2
+    let q=(b.start+i)*2
+    let t=data[p]
+    if t!=data[q]: return false
+    let x=data[p+1]
+    if t==1 and (x&9223372036854775807)>9218868437227405312: return false
+    if cl_dr_number(tag: t,bits: x)!=cl_dr_number(tag: t,bits: data[q+1]): return false
+  return true
+
+fn cl_dr_hash_range(cells: Slice[u64],r: ClRange) -> u32:
+  var h: u32=2166136261
+  for j in 0..<r.length:
+    let p=(r.start+j)*2
+    let bits=cl_dr_number(tag: cells[p],bits: cells[p+1])
+    h=(h*%16777619)^as_u32(bits&4294967295)
+    h=(h*%16777619)^as_u32(bits>>32)
+  return h
+
+@export_abi
+pub fn cl_rows_identify(cells: Slice[u64],ends: Slice[u32],edit dst: Slice[u32]) -> u32:
+  if cells.len%2!=0 or dst.len<ends.len or ends.len>2147483647: return CL_NONE
+  for i in 0..<cells.len/2:
+    if cells[i*2]>2: return CL_NONE
+  let size=ends.len*2+1
+  var slots: Arena[u32]=arena_new(0)
+  var rows: Arena[ClRange]=arena_new(0)
+  for i in 0..<size:
+    if not slots.push(CL_NONE): return CL_NONE
+  var start: u32=0
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<start or end>cells.len/2: return CL_NONE
+    let row=ClRange(start:,length: end-start)
+    if not rows.push(row): return CL_NONE
+    var slot=cl_dr_hash_range(cells:,r: row)%size
+    while true:
+      let old=slots.at(slot)
+      if old==CL_NONE:
+        slots[slot]=i
+        dst[i]=i
+        break
+      if cl_dr_cell_equal(data: cells,a: rows.at(old),b: row):
+        dst[i]=old
+        break
+      slot=(slot+1)%size
+    start=end
+  if start!=cells.len/2: return CL_NONE
+  return ends.len
+
+// Convert occurrence-local payload ordinals to representatives before
+// grouping. The two span ordinals (authored and value) share a table.
+fn cl_dr_fill_key(labels,sites,ids: Slice[u32],p: u32,edit keys: Slice[u32]) -> bool:
+  requires p+6<=labels.len and p+6<=keys.len
+  for i in 0..<6:
+    let v=labels[p+i]
+    if i==3: keys[p+i]=v
+    else if i==4:
+      if v>=sites.len: return false
+      keys[p+i]=sites[v]
+    else:
+      if v>=ids.len: return false
+      keys[p+i]=ids[v]
+  return true
+
+@export_abi
+pub fn cl_rows_capture(cells: Slice[u64],ends,sites,labels,offers: Slice[u32],edit payload: Slice[u32],edit keys: Slice[u32],edit groups: Slice[u32],edit rows: Slice[u32],edit places: Slice[u32]) -> u32:
+  if labels.len%6!=0 or keys.len!=labels.len or payload.len!=ends.len: return CL_NONE
+  if cl_rows_identify(cells:,ends:,edit dst: payload)==CL_NONE: return CL_NONE
+  for i in 0..<labels.len/6:
+    if not cl_dr_fill_key(labels:,sites:,ids: payload,p: i*6,edit keys:): return CL_NONE
+  return cl_rows_materialize(keys:,offers:,edit ids: groups,edit rows:,edit places:)
