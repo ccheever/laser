@@ -332,3 +332,14 @@ The build script tests execute /bin/sh at lines 441, 493 and 594 in
 the pin. The fixture repro/session_build.lsrk describes the missing
 host operation. The original tests must still inspect the actual
 APK inputs. This row remains partial.
+
+### Ibex sibling-window test
+
+[observed] The five carrier-enabled tests include a sibling-window
+case that drives two CoreEngine instances directly. It made no
+observed call into the measured session exports. The provider's
+ce_sync_auth_fence compares input epochs. The caller still has to
+get the current epoch from the app behind a window key. The fixture
+repro/ibex_auth.lsrk uses the real CeEngine declaration to show the
+boundary. The stub-isolation test separately boots a session and
+reads Kotlin and shell files. Only the boot reaches this port.
