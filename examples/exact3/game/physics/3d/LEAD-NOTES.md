@@ -837,6 +837,9 @@ the stored local vertex id and the current incident position.
 
 ## Tree.overlapping.hit and Tree.overlaps
 
+Broad now uses both operations in `broad/list.lsrk`. The persistent loan
+is passed between calls. The batch arena belongs to the current K call.
+
 Import the ordered pair record and operations in `shared/overlaps.lsrk`.
 
 ### broad

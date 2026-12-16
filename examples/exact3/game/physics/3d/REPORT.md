@@ -1017,3 +1017,10 @@ The observer now sets the same entity limit as tests/common/mod.rs.
 Stock Rust recorded 496 vectors including the twelve new families.
 Their Wasm replay passed. The prior integration file covers the
 earlier projection until its replacement finishes.
+
+The replacement Broad integration matches the new production and
+adapter digests. The original tree tests passed 11 of 11, refresh
+10 of 10 and topology 10 of 10, including ignored cases. Hulls
+passed four tests with one ignored. The pair callback and retained
+overlap interfaces are adopted. This brings the total to 14 adopted
+and 58 published. The two Broad source rows remain partial.
