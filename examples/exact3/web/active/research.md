@@ -510,3 +510,52 @@ includes the failed zero-error assertion. To repeat it, follow the
 theme probe steps with active_paint_probe as the test and file stem.
 This isolates a wrong-color path in the stock dependency. The Cargo
 failure did not capture plan identities, so its cause remains open.
+
+### Second full comparison
+
+Stock and linked results matched for all 46 web failures and all six
+dependent failures. Both the matrix and paint cases passed. The
+[second run](oracle/second-check/evidence.json) still exited 1. In
+the stock caltrain-home test, a fixture build wrote "   Compiling"
+before "test drawing_regressions::loop_drawer_uses_the_element_type_at_each_checked_list_maximum ... ok"
+on the same line. The second parser missed this one test marker in the
+1,334 web entries. Both aggregate counts remained correct. The final
+parser recognizes the marker after progress output, still compares
+the full target, name and ignored status, and still requires an exact
+match to the number of reported results. Replaying the original logs
+matched 1,334 entries in web and 112 in the dependent. A renamed test
+behind that same prefix still fails the guard.
+
+[The second native](oracle/second-check/baseline.json) and
+[Wasm](oracle/second-check/wasm-baseline.json) reader intervals both
+included zero. For 1,000 [paginated scripts](oracle/second-check/publication-baseline.json)
+the median times were 5.093 ms in Rust and 124.275 ms in K. The
+paired gap was +119.318 ms with bounds +105.944 to +138.614 ms.
+The [index](oracle/second-check/store-baseline.json) at 256 keys took
+1.350 ms in Rust and 7.668 ms in K for 40 batches. Isolated peak RSS
+at 2,048 keys was 3,555,328 Rust and 3,850,240 K bytes. The Wasm memory
+cost and module sizes were unchanged.
+
+### Third full comparison
+
+The final parser [accepted the second run's logs](oracle/second-check/replay.json).
+A third [clean export](evidence.json) then exited 1 on an actual
+difference. The [comparison](controls.json) found no inventory error.
+The dependent results matched. In web, the same 46 failures remained
+and each side had one additional failure. Stock Rust lost one publication
+to [BadColor](oracle/stock-matrix-update7.txt). The linked matrix
+passed. The linked library alone failed the unbound theme test from
+paint_edits/proof_plans.rs at line 94. After the red case succeeded,
+the test expected two changed styles on the next token and saw zero.
+[Isolated runs](oracle/unbound-case.json) passed 50 times on each side.
+These runs did not capture the cache identity at failure. The stock
+defect therefore remains a candidate explanation. Keep the discrepancy
+open and the gate red. Both 384-publication probes passed. The original
+failures and actual commands remain in [the Cargo output](integration.json).
+
+The [final samples](REPORT.md) again favor Rust for pagination and
+the larger page indexes. They favor K for plain scripts and Wasm in
+this run. The resize and smallest index intervals include zero. None
+of these isolates establishes whole-publisher parity. After the merge
+of 9103dc16d5 the [combined join](oracle/merged.json) grew from 166
+to 169 files. All seven staged unit hashes still match the third run.

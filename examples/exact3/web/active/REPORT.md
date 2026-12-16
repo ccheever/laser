@@ -1,127 +1,164 @@
-# Web active lane
+# Web active audit follow-up
 
-The shipping publisher stays in Rust. The experiment moved both
-outstanding files forward. Neither has enough evidence to change rungs.
-The [ledger](coverage.csv) covers all nine paths and 2597 original lines.
+Keep shipping Rust. The [coverage ledger](coverage.csv) covers all nine
+assigned paths and 2,597 Rust lines. The independent verdict belongs to
+the coordinator. [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) maps each
+finding to a change, a check or an outstanding cost.
 
 | Rung | Paths | Rust lines | Scope |
 |---|---:|---:|---|
-| 0 | 4 | 1019 | All assigned Rust tests replayed through the adapter |
+| 0 | 4 | 1,019 | All assigned Rust tests replayed through the adapter |
 | 1 | 0 | 0 | |
-| 2 | 5 | 1578 | Three complete rows and two differential subsets |
-| 3 | 0 | 0 | Full web and dependent suites remain red |
+| 2 | 5 | 1,578 | Three complete files, 366 lines, and two partial files, 1,212 lines |
+| 3 | 0 | 0 | Both unmodified full suites still fail |
 | 4 | 0 | 0 | No adoption |
 
-## What changed
+## Checks on 3214567e
 
-* **active.rs, 1029 lines, partial.** WebActiveStore owns the five
-  ordered page collections, dependency ranges, reachable slots, control
-  literals and ordered projections. K selects which handlers affect
-  each binding and writes the control setup, statements, finite checks
-  and diagnostic labels. Rust lends lowered objects, collects plan
-  roots and invokes the lowering, hook and census providers.
-* **live_replies.rs, 183 lines, partial.** WebReplyStore owns the
-  reader sites and input keys, typed stream table and clone contents.
-  K resolves optional callbacks, checks errors in source order and
-  schedules rendering in resource order. Rust still lends Contract
-  and plan facts and calls Census::action_expression in turn scope.
-* **auth.rs, complete at rung 2.** Removed the Rust diagnostic cache.
-  The runtime K decision maps to one of four immutable strings for
-  the static Rust return type. The build and reader rows also remain
-  complete at rung 2. No source row was promoted.
+The [full run](evidence.json) used Exact3 fa6a2bcc, Rust 1.100.1 and
+macOS arm64. The third run started from a fresh source export of
+50ce8b7001 with a warm, isolated build directory. The [standalone run](oracle/standalone.json)
+built the K units and replayed the vectors with RUST_TREE and LANE_ROOT
+unset. The vendored base matches snapshot 007. The
+[seven-group join](oracle/merged.json) passed on 166 files and on 169
+after the merge of 9103dc16d5. All seven tested units were byte-identical.
 
-## Checks on 335a4d45
+* Optimized native, ASan/UBSan and Pilot each passed 102 publication
+  and 116 reader tests. Node checked 42 publication vectors in 83 calls
+  and 95 reader vectors. Both native64 and wasm32 had 1,147 Lean
+  approvals and 352 residual checks for publication and 1,352 approvals
+  and 1,894 residual checks for the reader.
+* Original Rust supplied 23 additional account transcripts, including
+  lowering, activation bytes and partial edits on error. Four compiler
+  command vectors, four exact spawn or exit panic messages and both
+  missing-variable errors matched. The linked page contained the
+  expected K reader module. The 511, 512 and 513 piece cases checked
+  bytes on acceptance and refusal beyond the limit.
+* Eight original Rust substitutions for auth, eight post-call changes,
+  three reader shim substitutions and the stock build control all
+  exposed the expected missing calls or changed answers. Four focused
+  bypass checks cover parts of the two partial rows.
+* All 26 targeted mutations failed. The [sample receipts](sweep.json)
+  cover 104 changes across 13 implementation files. Of those, 103
+  failed and [one was equivalent](mutation-survivors.tsv). Four files
+  account for 32 samples under 3214567e. The other 72 retain their
+  335a4d45 results. The literal template file has no sample sites.
+* Three million generated comparisons matched Rust. The reader
+  accepted 550,075 and refused 449,925. Bytecode accepted 123,336 and
+  refused 876,664, decoding 2,806,109 instructions. One million reply
+  operations covered selections, lookups, statuses and template bytes.
+  Both implementations also agreed on 48 pages traversed twice and
+  48 reply manifests, 19 accepted and 29 refused.
+* All 19 assigned cases passed on each side, including 4 auth, 12 account
+  admission, 2 reply mount and 1 request retirement. Both sides passed
+  384 additional design-mode publications.
 
-The unchanged check is preserved at commit 9f0c0277a. It passed 61
-publication and 112 reader tests on each arm, 15 targeted and 72 sampled
-faults, all 19 assigned cases and the million-input reader comparison.
-Its web suite passed 1038 cases, failed 46 and ignored 250. The dependent
-passed 85, failed 6 and ignored 21. All 52 failures matched stock by
-name and panic location.
+## Full suites
 
-The [revised receipt](evidence.json) uses Rust fa6a2bcc and the same
-compiler. Both full checks exited nonzero. The revised run used the
-isolated build copy. Its implementation, adapters, generated vectors and
-test inputs match the committed version. One trailing blank line in
-the Python vector generator was removed from the checkout.
+The [first run](oracle/first-check/evidence.json) exited 1. Stock web
+passed 1,038, failed 46 and ignored 250. Linked web passed 1,037,
+failed 47 and ignored 250. Both dependent runs passed 85, failed six
+and ignored 21. An interleaved line of subprocess output confused the
+first inventory parser. Replaying with the corrected parser still
+rejected the additional paint failure at corpus.rs line 710. The case
+then passed [50 times per side](oracle/first-check/paint-case.json).
+All [six original library runs](oracle/first-check/paired-lib.json)
+passed 455 and ignored 117 each.
 
-* Optimized native, sanitizer and Pilot each passed 70 publication and
-  112 reader tests, with no fuel exhaustion. Node ran 42 publication
-  vectors in 83 calls and 91 reader vectors. The seven-group join checked
-  149 files. Native64 and wasm32 each had 1117 Lean approvals and 341
-  residual checks for publication and 1349 approvals and 1897 residuals
-  for the reader.
-* The generated comparisons matched original Rust on 48 pages with two
-  traversals each, 48 reply manifest variants (19 accepted, 29 refused)
-  and three sets of one million inputs each. The reader accepted 550073
-  and refused 449927. Bytecode decoding accepted 123336 and refused
-  876664 with 2806109 decoded instructions. The third set compared
-  reader selections, lookups, statuses and template bytes in replies.
-* All four substitutions preserved the answer and changed the required
-  call trace. The named tests rejected 21 targeted changes. All 104 sampled
-  changes were rejected. The [sample receipts](sweep.json) carry the
-  compiler pin and source, vector and result digests. The five changed
-  or new implementation files contributed 40 fresh samples. The other
-  64 were retained from the unchanged run.
-* All 19 assigned Rust cases passed, including the opt-in publisher.
-  Auth contributed 4, account admission 12, reply mount 2 and request
-  retirement 1. The original Rust test sources were untouched.
+The [second run](oracle/second-check/evidence.json) exited 1 even
+though all 46 web and six dependent failures matched by name and
+panic location. The paint and matrix cases passed on both sides. The
+only remaining error came from Cargo printing "Compiling" immediately
+before the test marker for a drawing regression in caltrain-home.
+The parser missed that name in the stock log. Replaying the same
+logs with [the correction](oracle/comparison.py) matched all 1,334 web
+and 112 dependent entries, including ignored tests. The parser tests
+also reject a changed name after the prefix.
 
-| Revised Cargo suite | Passed | Failed | Ignored | Exit |
+The [corrected parser and receipt](oracle/second-check/replay.json)
+accepted the second run's saved logs. All three full invocations
+exited 1. The third run rejected a real difference with identical totals.
+
+| Third run | Passed | Failed | Ignored | Cargo exit |
 |---|---:|---:|---:|---:|
-| exact-static-web | 1037 | 47 | 250 | 101 |
-| exact-web-routes-check | 85 | 6 | 21 | 101 |
+| Original exact-static-web | 1,037 | 47 | 250 | 101 |
+| Linked exact-static-web | 1,037 | 47 | 250 | 101 |
+| Original exact-web-routes-check | 85 | 6 | 21 | 101 |
+| Linked exact-web-routes-check | 85 | 6 | 21 | 101 |
 
-The [failure output](integration.json) and [stock comparison](controls.json)
-show 46 web and all six dependent failures at matching panic sites.
-Four additional tests failed only in the stock control. The extra web
-failure in every_mechanism_and_pair_publishes reported BadColor on
-head+design-mode. It accepted 2693 inputs, one short of the expected
-2694 after the seven declared refusals. The isolated case passed on both adapters. With all ten tests,
-the revised binary failed at head+design-mode and dynamic-property+design-mode
-using either one or two threads. Stock Rust and the earlier adapter each
-passed all ten. The [follow-up output](oracle/matrix-reruns.json) also
-records 384 smaller publications passing on each of stock and revised.
-A diagnostic build did not reproduce the refusal. Its cause is unresolved.
-Treat it as a regression risk.
+[The comparison](controls.json) matched 46 web failures and all six
+dependent failures by name and panic location. Stock alone failed
+[the matrix](oracle/stock-matrix-update7.txt) with BadColor on
+match-region+design-token. Only the linked library failed
+seeded_unbound_theme_misses_a_published_shadow_reader. At line 94 in
+proof_plans.rs the test saw zero changed styles where it expected two.
+[Isolated runs](oracle/unbound-case.json) passed 50 times on each side.
+The [full output](integration.json) retains the failure. Neither this
+paint failure nor the earlier one has a confirmed cause.
 
-After the integration merge at 549c1a092f, the [151-file join](oracle/merged.json)
-and all 182 tests per K arm passed again. The tested production units,
-types and owner declarations matched the full-run bytes. The vendored
-base files still match snapshot 007.
+## Paired comparison with optimized Rust
 
-## Blockers
+Times are milliseconds per batch. Each column uses the median of
+eleven samples. The difference is K minus Rust within each pair.
+The bounds are the second and tenth ordered differences.
 
-* Lowering still holds the typed expression graph and its helper
-  accumulator. [The retained-operation probe](repro/lowering.lsrk)
-  illustrates the host loan limit. Of the original binding, handler,
-  keep and script region, 265 nonblank lines still match the Rust
-  implementation. The numeric handles are instance-local.
-* [The callback probe](repro/turn.lsrk) illustrates the missing mutable
-  census call at seven lines in the stream writer. A private K operation
-  requires a K target. The joined census provider cannot render this
-  body today. The requested interfaces are in [NOTES.md](NOTES.md).
-* The suite failures, remaining host work, limited guard coverage
-  and performance gaps rule out adoption. The lane brief excludes
-  review panels, so no independent reviews were run.
+| Batch | Rust | K | Paired difference | Bounds |
+|---|---:|---:|---:|---:|
+| 14,000 reader resizes | 0.395 | 0.368 | -0.011 | -0.133 to +0.058 |
+| Wasm reader, 4 × 95 inputs | 14.305 | 11.338 | -3.016 | -5.115 to -1.324 |
+| 1,000 plain scripts | 0.275 | 0.158 | -0.116 | -0.132 to -0.033 |
+| 1,000 paginated scripts | 5.243 | 114.046 | +108.802 | +105.118 to +112.904 |
+| Page index, 500 × 8 keys | 0.488 | 0.643 | +0.150 | -0.069 to +0.374 |
+| Page index, 40 × 256 keys | 1.325 | 7.789 | +6.407 | +5.080 to +7.225 |
+| Page index, 3 × 1,024 keys | 0.676 | 7.182 | +6.486 | +6.093 to +6.907 |
 
-## Timings and memory
+[Native reader](baseline.json) bounds span zero. The [Wasm reader](wasm-baseline.json)
+favored K in this run, with an inconclusive second run. The
+[account comparison](publication-baseline.json) favored K for plain
+output. Pagination and the larger [page indexes](store-baseline.json)
+were slower in K in all three runs. The index uses an equivalent Rust
+model and excludes lowering and JavaScript. The next performance step
+is to profile publication end to end.
 
-[Paired page index samples](store-baseline.json) favor equivalent
-optimized Rust at 8, 256 and 1024 keys. At 256 keys, 40 pages took a
-median 1.63 ms for Rust and 8.51 ms for K. At 2048 keys, peak process
-RSS was 3653632 and 3719168 bytes respectively. The model excludes
-lowering and script execution. The [account benchmark](publication-baseline.json)
-favored K for plain scripts. For 1000 paginated calls the medians were
-5.04 ms for Rust and 133.60 ms for K. The [resize](baseline.json)
-and [Wasm reader](wasm-baseline.json) intervals span zero. K used
-17170432 bytes of Wasm linear memory versus 1441792 in Rust. These
-results leave integrated parity unresolved. See [research.md](research.md)
-for assumptions, uncertainty and the next profiling pass.
+Rust used 1,114,112 bytes of initial linear memory and 1,441,792 after
+the workload. K used 17,170,432 bytes throughout. The Wasm modules
+were 174,269 bytes for Rust and 219,846 for K before embedding. At
+2,048 keys peak process RSS was 3,522,560 bytes in Rust and 3,686,400
+in K. The script benchmark lent K 32,768 bytes. See [research.md](research.md)
+for the earlier runs, reproductions and measurement limits.
+
+## What still blocks adoption
+
+* **active.rs, 1,029 lines.** K owns the ordered page collections,
+  reachability, delivery selection and script fragments. Rust retains
+  lowered Expr and Stage objects behind handles, collects plan roots
+  and helpers and calls control and census providers. The [retained
+  operation probe](repro/lowering.lsrk) still fails on the field.
+* **live_replies.rs, 183 lines.** K owns reader and stream storage,
+  ordered rendering jobs and callback validation. Rust supplies
+  Contract, SourceMap and plan facts and invokes Census::action_expression
+  in turn scope. The [callback probe](repro/turn.lsrk) still requires
+  a private function with a concrete target. See [NOTES.md](NOTES.md)
+  for the provider requests.
+* The original suites remain red. The earlier design-mode failure
+  and both intermittent paint failures have no conclusive attribution.
+  Stock plan/kernel-helpers keys the theme cache by reusable buffer
+  identities. Separate stock probes found [4,995 wrong names](oracle/theme-reuse.json)
+  and [4,999 wrong colors](oracle/paint-reuse.json) in 10,000 lookups
+  each. Fresh equal clones recovered every wrong answer. Fixing the
+  dependency is outside this lane.
+* The reader still reserves 16 MiB of scratch per page instance.
+  Auth no longer concatenates the entire plan string table, but the
+  ABI still uses u32 lengths for individual strings and drafts.
+  Multi-gigabyte values were not tested. Integrated performance parity
+  remains unproved. The lane brief excluded additional reviewers.
 
 ## Repository checks
 
-The combined npm gate exceeded its 60-second budget. All four components
-passed separately. Seven budget categories passed, 22 of 22 budget tests
-passed, issue format passed and the LLP check found zero errors or
-unchecked references among 2233 references in 328 documents.
+The combined npm command exceeded its 60-second budget during the
+LLP reference check. All four components passed separately after the
+integration merge. Budgets passed in seven categories, 22 of 22 tests
+passed and issue format passed. The reference check covered 337 LLP
+documents and 2,475 references in 74,383 files, with zero errors and
+zero unchecked references. All nine coverage paths occur exactly once
+in the port. All 14 artifact digests per run matched the saved files.

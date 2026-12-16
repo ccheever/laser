@@ -115,3 +115,28 @@ newest published snapshot by content. The test runner checks the
 Update 7 report version, success, entries, statuses and individual
 tests. Reused samples keep their original compiler pins. The sweep
 fingerprints include vendored files, test inputs and the recorded pin.
+
+## Update 7 results
+
+The [first run](oracle/first-check/evidence.json) exited 1 with a new
+paint failure and an inventory error. A fixture wrote between a test
+name and its status. The [second run](oracle/second-check/evidence.json)
+also exited 1. The 52 failures matched stock, but a Cargo progress
+message joined the beginning of a stock test line. Both forms are now
+in the parser tests alongside negative cases. The [second log replay](oracle/second-check/replay.json)
+passed the corrected comparison and receipt checks on the same results.
+It preserves the original failed receipt and records the hashes of the
+replayed inputs. This is a replay of the gate alone.
+
+The [third stock matrix](oracle/stock-matrix-update7.txt) failed with
+BadColor for match-region+design-token. The linked matrix passed. The
+audited head+design-mode failure did not recur in these three full runs.
+The third linked library failed a different paint test at proof_plans.rs
+line 94. It found zero changed styles instead of two. The [isolated case](oracle/unbound-case.json)
+passed 50 times per side. The [paint probe](oracle/active_paint_probe.rs)
+demonstrates a related problem in stock plan helpers. With the exact
+token and colors from the first failure the stock cache delivered
+[4,999 wrong styles](oracle/paint-reuse.json) in 10,000. It did not trace
+the keys used by either failed test. No paint or matrix failure is
+exempt from comparison. [REPORT.md](REPORT.md) gives the final counts
+and outstanding blockers.
