@@ -113,11 +113,18 @@ See EXPORTS.md for the ownership and lifetime of each result.
 The root check reads GROUPS.tsv in dependency order. Each landed group's
 check runs sequentially in a private workspace. The manual runs through
 the root driver even after a group failure. A failure remains nonzero.
-Use ./check.sh join to exercise shared records and the native and Wasm
-builds without Cargo. For the single binding file, give the group a
+Run `./check.sh build` for the two release builds alone. The driver
+reads each group in table order, stages its imports and joins the
+implementations in a temporary directory. Both the native archive
+and wasm32 module must build with Lean. Missing groups and failed
+verification stop the build. This path runs no probes, tests or
+Cargo commands and leaves the evidence files unchanged.
+
+Use `./check.sh join` to add the shared record and module tests and
+refresh `joined-targets.json`. For the single binding file, give the group a
 join.list of relative K paths in dependency order. Use imports to list
 one provider filename followed by its imported symbols per line. Direct
 imports in K also work for the staged shared and base modules. Absent
 a manifest, the driver tries the top-level K implementation files in
-name order. Keep independent providers in their own modules. The joined
-build records its actual list and pending directories in joined.json.
+name order. Keep independent providers in their own modules. The full
+check records source paths and group results in joined.json.

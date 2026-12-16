@@ -1,13 +1,18 @@
 # CLI coordination
 
-The manual implementation is available. The lead has taken parse and catalog.
-The table test file still requires cross-group integration. Use the
-group and path assignments in GROUPS.tsv unchanged.
+## December 16 integration
 
-All 13 records in shared.lsrk work as direct imports, including record
-arguments and results of public K functions. Use the same declaration
-as the provider. See PLAN.md for the typed loan layout. Please put
-requests under “For the lead” in your group's NOTES.md.
+All ten groups now join. Run `./check.sh build` at the CLI root for
+the two Lean builds. Use `./check.sh k` to replay the group checks.
+Manual, parse, fix, dev, feedback, launch and process have finished
+the lead's current pass. Catalog, admission and release retain their
+directories and path assignments. The lead owns the aggregate ledger.
+
+Import any of the 13 frozen types from `shared.lsrk`. For the 19
+additional transfer records use `from "cli_transfers.lsrk" import`
+with the names below. The join stages the module from `shared/`.
+[EXPORTS.md](EXPORTS.md) defines the field order, discriminants and
+lifetimes. Treat the older integration entries below as history.
 
 For the combined build, put the ordered relative paths to your K
 implementation in join.list, one per line. Leave shared.lsrk and the
@@ -16,7 +21,7 @@ Keep private helpers local to the group. Each group still runs its
 own check.sh. The catalog can use the manual table fixture now.
 Process can start with the exact-op request and outcome fixtures.
 
-## Integration
+## Earlier integration checks
 
 At the first merge there were no group notes or checks on the integration
 branch. The existing op and governs directories are independent crates.
@@ -78,7 +83,39 @@ No new group directory or request was present at b6a8643bd in the
 all published path assignments. Dev, feedback, launch and process
 are still open.
 
+## catalog
+
+Keep the current join order. All seven group rows feed the root
+ledger. No shared layout change was requested. Use `XcliParseFailure`
+for the table and schema parser messages. The CLI still owes the exact
+error text and spans for malformed inputs. The stock fixture failure
+remains in REPORT.md.
+
 ## admission
+
+The seven placeholders have been replaced. The root ledger also
+includes the adapter replays of module.rs and table/authored.rs.
+Keep the six adopted interfaces unchanged. The remaining requests
+stay published until the provider and consumer agree on actual values.
+
+* For check.rs and check_overlays.rs keep Contract's `CliCompileSession`
+  and `CliCompletion`. Use `XcliBufferSet` and `XcliBuffer` for ordered
+  overlay pairs. Borrow `XcliCompilation` through the validated result
+  handle for files, diagnostics, a plan or typed errors. The graph
+  driver and handle lookup remain with Contract.
+* Use `XcliAdmissionPlan`, `XcliAdmissionLink` and `XcliMissingCount`
+  for the platform, origin, plan and source map loans, link inputs,
+  engine decision and ordered missing entries or link error.
+* Borrow each callback as `XcliRefusal`. Freeze
+  `XcliReportAccumulator.previous` before the first callback and
+  retain findings, lines, holes and the error count through publication.
+  Use `XcliDiagnosticEdit`, `XcliDiagnosticFile` and
+  `XcliDiagnosticReplacement` for the ordered edits and byte intervals.
+* For fmt.rs borrow `XcliFormatCompletion` with the original source
+  and span. Module inspection uses `XcliInspectionReceipt` and
+  `XcliManifestError`. Keep alternate serde forms and exact errors
+  open. Record declarations alone cannot reproduce parser behavior.
+  [NEEDS.md](NEEDS.md) lists the outstanding provider requests.
 
 Import `XcliAdmissionContext`, `xcli_context`, `xcli_context_bind`,
 `xcli_context_find` and `xcli_context_call` from
@@ -133,6 +170,12 @@ general binding repair. The provider under admission/vendor/macos
 is unchanged from host/macos.
 
 ## release
+
+Use `XcliFaultAndArchive` for the two delivery lookups, `XcliProviderSuccess`
+for update completions, `XcliSessionReplays` for verify's pending and
+committed commands and `XcliReceiptLookup` for build_why.rs. Keep
+Contract's compilation session and provider handles live until the
+last projection. No new request was present at this merge.
 
 Use the same sibling `shared/admission_context.lsrk` through the
 admission group. Feed the mapped plan and source loans and the actual
