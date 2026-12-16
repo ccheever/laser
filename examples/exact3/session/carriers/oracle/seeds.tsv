@@ -17,4 +17,4 @@ truncated source	h[q+3]=as_u64(source.len)	h[q+3]=as_u64(source.len)-1
 lost build refusal	result:, ok:): return 0	result:, ok: true): return 0
 launch without a factory	available: launch.factory!=0	available: true
 wrong command epoch	epoch: h[SES_C_EPOCH])	epoch: 2)
-unconsumed completion	if not ses_launch_finish(edit launch:, epoch:): return false	if epoch==0: return false
+unconsumed spawn refusal	if not ses_launch_finish(edit launch:, epoch:): return false	if ok and not ses_launch_finish(edit launch:, epoch:): return false

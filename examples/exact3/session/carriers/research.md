@@ -230,3 +230,9 @@ of 73,434,250 ns for Rust and 104,704,875 ns for K. The seven pairs
 are highly variable. The 88-byte Rust Wake includes the queue headers
 and callback. The 4-byte K flags exclude those resources. The two
 numbers cannot establish an allocation advantage. Keep shipping Rust.
+
+The first directed completion mutation skipped the only reference to
+ses_launch_finish. Update 7 reported LSR0202, unused import, with zero
+executed tests. The check rejected that evidence. The replacement
+skips completion on a failed spawn only. It compiled and both the
+original Rust trace 1 and the epoch case rejected it in every arm.
