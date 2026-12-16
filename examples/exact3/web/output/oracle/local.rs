@@ -56,6 +56,16 @@ fn audit_vectors(names:&[&str]) {
         "/*x*/ /land/","'a\\'land'","//x\nland","//x\rland",
         "\u{feff}carry","\u{85}carry","\u{2028}carry","\u{301}carry","\u{345}carry",
         "\u{2167}carry","\u{200c}carry","\u{200d}carry","\u{10ffff}carry","\0carry",
+        // Sweep on 3214567e: string, comment, template, operator, scalar and closer boundaries.
+        "'x carry'","\"x send\"","\x60x carry\x60","x = /x carry/","/*  carry */","/*xxsend*/","/**/ carry",
+        "\x60a\x60 } carry","{ \x60a\x60 } carry","\x60a\x60 }\x60 carry","\x60\x24{a}\x60 } carry",
+        "a++ function","a-- function","a++ /carry/","a + + function","a - - function","...","a ...","a... function",
+        "\u{1}","\u{1f} carry","\u{7f}","\u{80} carry; carry","\u{84}","\u{82} send; send","\u{a0}carry",
+        ")","}","]",") carry","]}) var carry; carry","}} function","{)} function","(}",
+        // Names longer than eleven bytes are skipped incrementally by web_local_delivery_part.
+        "abcdefghijkcarry","abcdefghijklcarry","abcdefghijklm carry","abcdefghijklmnopqrstuvwxyz0123456789 carry",
+        "carry_abcdefghijklmnop send","\u{3bb}\u{3bb}\u{3bb}\u{3bb}\u{3bb}\u{3bb}\u{3bb}\u{3bb}\u{3bb}\u{3bb}\u{3bb}\u{3bb} carry",
+        "abcdefghijkl\u{200d}carry","abcdefghijklmnopqrstuvwxyz/carry/","var abcdefghijklmnopq, carry; carry",
     ].into_iter().map(String::from).collect::<Vec<_>>();
     for name in names {
         for prefix in ["var ","let ","const ","function "] {
