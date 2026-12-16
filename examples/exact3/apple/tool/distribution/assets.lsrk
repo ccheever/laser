@@ -1,0 +1,40 @@
+fn at_distribution_asset(edit w: AtDistributionWriter, edit dst: Slice[u8], name, data: Slice[u8]) -> bool:
+	if w.n>1:
+		let comma=at_distribution_put(edit w:, edit dst:, b: 44)
+	let key=at_distribution_quote(edit w:, edit dst:, s: name)
+	let start=at_distribution_bytes(edit w:, edit dst:, s: b":{\"sha256\":[")
+	var hash: FixedArray[u8,32]=fixed_new()
+	let size=base_sha256(s: data, edit dst: hash.as_mut_slice())
+	for i in 0..<32:
+		if i!=0:
+			let sep=at_distribution_put(edit w:, edit dst:, b: 44)
+		let digit=at_distribution_decimal(edit w:, edit dst:, x: as_u64(hash[i]))
+	let length=at_distribution_bytes(edit w:, edit dst:, s: b"],\"bytes\":")
+	let count=at_distribution_decimal(edit w:, edit dst:, x: as_u64(data.len))
+	return at_distribution_put(edit w:, edit dst:, b: 125)
+
+// Insert the arbitrary plan name into the two ordered optional keys.
+// Equal keys are replaced by the later insertion, exactly as in BTreeMap.
+@export_abi
+pub fn at_delivery_record(enabled, carrier, launch: bool, name, plan, ibc, exls: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if not enabled: return 0
+	if base_validate(name)!=as_u64(name.len): return -1
+	let a=base_compare(a: name, b: b"app.ibc")
+	let b=base_compare(a: name, b: b"launch.exls")
+	for pass in 0..<2:
+		var w=AtDistributionWriter(n: 0, emit: as_u8(pass))
+		let open=at_distribution_put(edit w:, edit dst:, b: 123)
+		if carrier and a>0:
+			let first=at_distribution_asset(edit w:, edit dst:, name: b"app.ibc", data: ibc)
+		if launch and b>0:
+			let second=at_distribution_asset(edit w:, edit dst:, name: b"launch.exls", data: exls)
+		if not ((carrier and a==0) or (launch and b==0)):
+			let primary=at_distribution_asset(edit w:, edit dst:, name:, data: plan)
+		if carrier and a<=0:
+			let third=at_distribution_asset(edit w:, edit dst:, name: b"app.ibc", data: ibc)
+		if launch and b<=0:
+			let fourth=at_distribution_asset(edit w:, edit dst:, name: b"launch.exls", data: exls)
+		let close=at_distribution_put(edit w:, edit dst:, b: 125)
+		if w.n>as_u64(dst.len): return -as_i64(w.n)
+		if pass==1: return as_i64(w.n)
+	return -1

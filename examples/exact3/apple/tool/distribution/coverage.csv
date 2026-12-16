@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 apple/tool/src/build/auth.rs,154,src,untouched,0,,Interface only
-apple/tool/src/build/delivery.rs,346,src,untouched,0,,Interface only
+apple/tool/src/build/delivery.rs,346,src,partial,1,writer.lsrk assets.lsrk,Sorted digest map verified against Rust. Effect dispatch pending.
 apple/tool/tests/delivery_simulator.rs,870,test,untouched,0,,Two ignored simulator journeys
 apple/tool/tests/sign_in.rs,313,test,untouched,0,,Two host cases and one ignored simulator case
