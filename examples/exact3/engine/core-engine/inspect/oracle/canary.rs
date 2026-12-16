@@ -11,7 +11,7 @@ fn main(){
     let mut expected=e.canonical(options);
     match std::env::var("CE_INSPECT_ALTER").unwrap().as_str(){
         "ce_canonical"=>expected.bytes[0]^=0x40,
-        "ce_inspect_plan_options"=>expected.bytes[37]^=1,
+        "ce_inspect_plan_options"=>expected.bytes[37]^=8,
         "ce_inspect_chunk"=>for i in [0,24,25,37,38] {expected.bytes[i]^=0x40},
         "ce_inspect_work_start"=>expected.work_items+=1,
         _=>unreachable!(),

@@ -8,7 +8,7 @@ from pathlib import Path as P
 # unchanged and is refused below and in bypass.py.
 edits={
     'ce_canonical':'frame[0]^=0x40;',
-    'ce_inspect_plan_options':'if opened {out_ret^=1;}',
+    'ce_inspect_plan_options':'if opened {out_ret^=8;}',
     'ce_inspect_chunk':'if !dst.is_empty() {dst[0]^=0x40;}',
     'ce_inspect_work_start':'out_ret+=1;',
 }
