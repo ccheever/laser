@@ -18,7 +18,7 @@
     "rustc --version"
   ],
   "rung1": {
-    "library": "1568/2524 CheckIr sites approved by Lean, 956 residual",
+    "library": "1565/2519 CheckIr sites approved by Lean, 954 residual",
     "commands": [
       "$LASER build $OUT_DIR/waits.lsrk --release --lean --emit-abi $OUT_DIR --static-lib $OUT_DIR/libwaits.a"
     ]
@@ -26,8 +26,8 @@
   "rung2": {
     "portable": {
       "lean": {
-        "approved": 3853,
-        "residual": 972
+        "approved": 3871,
+        "residual": 971
       },
       "tests": {
         "arms": [
@@ -35,16 +35,16 @@
           "native-asan-ubsan",
           "pilot"
         ],
-        "passed": 149,
+        "passed": 152,
         "failed": 0,
         "fuel_exhausted": 0,
         "test_report_version": 2,
         "entry_errors": 0,
-        "wasm32": 149,
+        "wasm32": 152,
         "entry": {
           "path": "suite.lsrk",
           "status": "complete",
-          "tests": 149
+          "tests": 152
         },
         "ios_argv_checks": 4
       },
@@ -60,7 +60,7 @@
         "$LASER verify $OUT_DIR/suite.lsrk --lean --json",
         "$LASER test $OUT_DIR/suite.lsrk --json",
         "$LASER build $OUT_DIR/suite.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o $OUT_DIR/suite.wasm",
-        "node oracle/wasm.js $OUT_DIR/suite.wasm 149",
+        "node oracle/wasm.js $OUT_DIR/suite.wasm 152",
         "$LASER build repro/ios.lsrk --release --lean --target=wasm32 -o $OUT_DIR/ios.wasm",
         "node oracle/ios.js $OUT_DIR/ios.wasm"
       ]
@@ -212,6 +212,71 @@
           }
         }
       },
+      "result_controls": {
+        "compile": {
+          "binding": "ses_wait_source",
+          "alterations": 18,
+          "discarded": 18,
+          "changed": true,
+          "restored": true
+        },
+        "compile_checked": {
+          "binding": "ses_wait_source",
+          "alterations": 19,
+          "discarded": 19,
+          "changed": true,
+          "restored": true
+        },
+        "values": {
+          "binding": "ses_values",
+          "alterations": 1,
+          "discarded": 5,
+          "changed": true,
+          "restored": true
+        },
+        "observation": {
+          "binding": "ses_observation",
+          "alterations": 3,
+          "discarded": 11,
+          "changed": true,
+          "restored": true
+        },
+        "presented": {
+          "binding": "ses_wait_revisions",
+          "alterations": 11,
+          "discarded": 18,
+          "changed": true,
+          "restored": true
+        },
+        "evaluate": {
+          "binding": "ses_evaluate",
+          "alterations": 1,
+          "discarded": 5,
+          "changed": true,
+          "restored": true
+        },
+        "paths": {
+          "binding": "ses_wait_paths",
+          "alterations": 9,
+          "discarded": 25,
+          "changed": true,
+          "restored": true
+        },
+        "paths_table": {
+          "binding": "ses_wait_paths",
+          "alterations": 15,
+          "discarded": 40,
+          "changed": true,
+          "restored": true
+        },
+        "observed": {
+          "binding": "ses_observed",
+          "alterations": 21,
+          "discarded": 27,
+          "changed": true,
+          "restored": true
+        }
+      },
       "dependencies": {
         "ce": "2445/3999 CheckIr sites approved by Lean, 1554 residual",
         "redirect": "3624/4215 CheckIr sites approved by Lean, 591 residual",
@@ -298,6 +363,24 @@
         "cd $OUT_DIR/workspace && RUST_WAIT=observed $OUT_DIR/skipped",
         "cd $OUT_DIR/workspace && RUST_WAIT=paths,observed $OUT_DIR/skipped",
         "cd $OUT_DIR/workspace && RUST_WAIT=paths,paths_table,observed $OUT_DIR/skipped",
+        "cd $OUT_DIR/workspace && CHANGE_WAIT=compile $OUT_DIR/skipped",
+        "cd $OUT_DIR/workspace && DROP_WAIT=compile CHANGE_WAIT=compile $OUT_DIR/skipped",
+        "cd $OUT_DIR/workspace && CHANGE_WAIT=compile_checked $OUT_DIR/skipped",
+        "cd $OUT_DIR/workspace && DROP_WAIT=compile_checked CHANGE_WAIT=compile_checked $OUT_DIR/skipped",
+        "cd $OUT_DIR/workspace && CHANGE_WAIT=values $OUT_DIR/skipped",
+        "cd $OUT_DIR/workspace && DROP_WAIT=values CHANGE_WAIT=values $OUT_DIR/skipped",
+        "cd $OUT_DIR/workspace && CHANGE_WAIT=observation $OUT_DIR/skipped",
+        "cd $OUT_DIR/workspace && DROP_WAIT=observation CHANGE_WAIT=observation $OUT_DIR/skipped",
+        "cd $OUT_DIR/workspace && CHANGE_WAIT=presented $OUT_DIR/skipped",
+        "cd $OUT_DIR/workspace && DROP_WAIT=presented CHANGE_WAIT=presented $OUT_DIR/skipped",
+        "cd $OUT_DIR/workspace && CHANGE_WAIT=evaluate $OUT_DIR/skipped",
+        "cd $OUT_DIR/workspace && DROP_WAIT=evaluate CHANGE_WAIT=evaluate $OUT_DIR/skipped",
+        "cd $OUT_DIR/workspace && CHANGE_WAIT=paths $OUT_DIR/skipped",
+        "cd $OUT_DIR/workspace && DROP_WAIT=paths CHANGE_WAIT=paths $OUT_DIR/skipped",
+        "cd $OUT_DIR/workspace && CHANGE_WAIT=paths_table $OUT_DIR/skipped",
+        "cd $OUT_DIR/workspace && DROP_WAIT=paths_table CHANGE_WAIT=paths_table $OUT_DIR/skipped",
+        "cd $OUT_DIR/workspace && CHANGE_WAIT=observed $OUT_DIR/skipped",
+        "cd $OUT_DIR/workspace && DROP_WAIT=observed CHANGE_WAIT=observed $OUT_DIR/skipped",
         "cd $OUT_DIR/workspace && WAIT_TRIALS=1000000 $OUT_DIR/adapter"
       ]
     },
@@ -311,17 +394,17 @@
         "condition.lsrk": {
           "seeded": 40,
           "refused": 40,
-          "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be"
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
         },
         "observed.lsrk": {
-          "seeded": 96,
-          "refused": 95,
-          "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be"
+          "seeded": 40,
+          "refused": 39,
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
         },
         "schedule.lsrk": {
-          "seeded": 77,
-          "refused": 76,
-          "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be"
+          "seeded": 40,
+          "refused": 39,
+          "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
         },
         "snapshot.lsrk": {
           "seeded": 40,
@@ -329,7 +412,16 @@
           "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
         }
       },
-      "seed": 41,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "shared": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2",
+        "vendor": "f039a3bdd973506f3e7bcd283ff5fff1c836616ab72bcc810c0c64c116cd1ff8",
+        "scripts": "d7dd4bac01739e10144031d3415a8ef82d6ba437e5131da5de7b85561a6cea06",
+        "vectors": "485cdedf1affd5efb95ae28e1de1f5419b7c14dea54ee3598a10fd7a0f650bee",
+        "joined": "99100c94bb92c78c27274b54256035442f17169e1cb5cbeb0c5982691b2d4ec6",
+        "seed": 41,
+        "limit": 40
+      },
       "audit_refused": [
         "M01",
         "M02",
@@ -344,14 +436,42 @@
         "M11",
         "M12",
         "M13",
-        "M14"
+        "M14",
+        "A01",
+        "A02",
+        "A03",
+        "A04",
+        "A05",
+        "A06",
+        "A07",
+        "A08",
+        "A10",
+        "A11",
+        "A12",
+        "A13",
+        "A14"
       ],
-      "audit_compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "audit_compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "audit_equivalent": [
+        "A09",
+        "E01",
+        "E02"
+      ],
       "swept": [
-        "compile.lsrk"
+        "compile.lsrk",
+        "condition.lsrk",
+        "observed.lsrk",
+        "schedule.lsrk",
+        "snapshot.lsrk"
       ],
+      "ledger": "2ec31adbc80f3ec2e5af6b8092eaea91fad75e05a64d64dc09864413a198410f",
       "commands": [
-        "kmutate compile.lsrk --root . --run 'python3 oracle/mutate.py' --seed 41 --max 40 --jobs 2 --out $OUT_DIR/mutations/compile.tsv"
+        "kmutate compile.lsrk --root . --fast 'python3 oracle/mutate.py --fast compile.lsrk' --run 'python3 oracle/mutate.py' --seed 41 --max 40 --jobs 2 --out $OUT_DIR/mutations/compile.tsv",
+        "kmutate condition.lsrk --root . --fast 'python3 oracle/mutate.py --fast condition.lsrk' --run 'python3 oracle/mutate.py' --seed 41 --max 40 --jobs 2 --out $OUT_DIR/mutations/condition.tsv",
+        "kmutate observed.lsrk --root . --fast 'python3 oracle/mutate.py --fast observed.lsrk' --run 'python3 oracle/mutate.py' --seed 41 --max 40 --jobs 2 --out $OUT_DIR/mutations/observed.tsv",
+        "kmutate schedule.lsrk --root . --fast 'python3 oracle/mutate.py --fast schedule.lsrk' --run 'python3 oracle/mutate.py' --seed 41 --max 40 --jobs 2 --out $OUT_DIR/mutations/schedule.tsv",
+        "kmutate snapshot.lsrk --root . --fast 'python3 oracle/mutate.py --fast snapshot.lsrk' --run 'python3 oracle/mutate.py' --seed 41 --max 40 --jobs 2 --out $OUT_DIR/mutations/snapshot.tsv",
+        "python3 oracle/audit.py"
       ]
     }
   },
@@ -639,6 +759,15 @@
       "cd $OUT_DIR/workspace && cargo test --offline --locked --no-fail-fast -p exact-session -p exact-session-host-engine -- --test-threads=1",
       "cd $OUT_DIR/workspace && cargo test --offline --locked -p exact-session --test wait_conditions -- --ignored hourly_web --test-threads=1"
     ],
+    "comparator_refused": [
+      "renamed_failure",
+      "missing_target",
+      "extra_failure",
+      "aborted",
+      "missing_unit",
+      "missing_web"
+    ],
+    "matches_stock": true,
     "failure_output": {
       "every_session_id_is_produced_by_its_fixture": "verify.incomplete: exact produces\n{\n\"actual\": \"termination: app.contract:10:3: main entry `app`: Carried state `items` can change the list-step work in timer `poll`. The compiler cannot establish that it stays within 65,536 steps. Cap each list before iterating, for example `items.slice(0, 1)`. Or declare a bounded list type on the state slot, for example `state items: Item[256] = ...`.\",\n\"class\":",
       "notes_cli": "assertion `left == right` failed\nleft: Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\":\\\"none\\\",\\\"title\\\"",
@@ -649,7 +778,7 @@
       "state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge": "the first badge must be selectable",
       "state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call": "Absent { reason: Ambiguous }",
       "test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes": "assertion `left == right` failed\nleft: \"4 tests, 0 failed\"\nright: \"3 tests, 0 failed\"\nfailures:",
-      "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine": "web token edit: \"kept\"\nweb CLI walk: 50 commands, 7.898s; Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\"",
+      "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine": "web token edit: \"kept\"\nweb CLI walk: 50 commands, 2.844s; Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\"",
       "verifying_accepts_a_concrete_launcher_in_an_arc": "called `Result::unwrap()` on an `Err` value: Refused { code: Missed, message: \"not within the bound; last seen: no node has test id module-failed\" }"
     },
     "stock_control": "oracle/stock.json",

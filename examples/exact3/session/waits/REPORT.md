@@ -16,25 +16,24 @@ research.md describe ownership, projections, dependencies and commands.
 
 ## Checks
 
-K 3214567e and Rust 1.100.1 ran against Exact3 fa6a2bcc. Before
-any source edits the full check, with the original mutation sample
-retained, returned 1 for the same eleven failures as the fresh control.
-All 143 portable tests passed on four targets. Lean approved 1,545 of
-2,476 library sites and 3,764 of 4,697 suite sites. These counts
-increased by two each. No dependency lost approvals.
+K 3214567e and Rust 1.100.1 ran against Exact3 fa6a2bcc. The
+[second audit](AUDIT-RESPONSE.md) found three gaps in the checks.
+The new controls verify mutation inputs, the effect of successful K
+answers and the exact match with an unmodified control.
 
 The iOS wrapper in wait_conditions.rs remains partial. Four wasm32 ABI
 checks verify the exact argument bytes and one-byte-short buffer for
 each of open and wait. They cannot exercise a running simulator.
-In condition.rs K now receives raw file bytes, reports invalid UTF-8,
+In condition.rs K retains a typed SesRequest, validates the matching
+completion against its capacity, receives file bytes, reports invalid UTF-8,
 stores the operand ranges in a typed SesWaitDraft, selects the insertion
 line, produces a packed name table and resolves the derive kind. Rust
 still supplies the Contract frontend. No coverage row changed rung.
 
-* All 149 tests passed on native O3, ASan and UBSan, Pilot and wasm32.
+* All 152 tests passed on native O3, ASan and UBSan, Pilot and wasm32.
   The version 2 report listed the expected file and all test names,
-  with zero entry errors or fuel exhaustion. The library approved 1,568
-  sites with 956 residual. The replay approved 3,853 sites with 972
+  with zero entry errors or fuel exhaustion. The library approved 1,565
+  sites with 954 residual. The replay approved 3,871 sites with 971
   residual. The K-only build also passed without RUST_TREE.
 * The 106 recorded cases and 18 presentation decisions agree. Eight
   additional filesystem refusals compare public errors and their order.
@@ -49,21 +48,24 @@ still supplies the Contract frontend. No coverage row changed rung.
   Replacing the compile entry reduced the completed K calls for reading,
   draft creation, augmentation, type resolution and publication. Replacing
   both path entries and observed left the same answer bytes but reduced
-  the K path and binding counts from 40 and 27 to zero.
+  the K path and binding counts from 40 and 27 to zero. A separate
+  trial changes the returned path count or live slot bindings while
+  preserving the K success code. Each public answer must change.
+  Discarding the altered result and returning the Rust answer restores
+  the reference bytes at the original call count.
 * Nine paired samples of 20,000 presentation decisions gave medians
-  of 3.923 ms for Rust and 4.601 ms through K. Per batch the measured
+  of 7.193 ms for Rust and 8.062 ms through K. Per batch the measured
   allocation requests were 30,000 totaling 3,680,000 bytes for Rust
   and 24,948 totaling 3,826,688 bytes through K.
-* On 3214567e all 40 snapshot mutations were refused. The first
-  compile sweep refused 37 of 40. Additional tests of punctuation,
-  the string diagnostic and the largest u32 count brought this to
-  40 of 40. The unchanged condition, observed and schedule samples
-  and 14 reviewer mutations retain their 91ed8193 pin. Overall 291
-  of 293 mutations were refused, with zero timeouts. See the
-  [two equivalent changes](mutation-survivors.tsv) and the
-  [input hashes](oracle/mutation-pins.json).
+* On 3214567e the five samples rejected 198 of 200 changes without
+  timeouts. Each used 40 faults, seed 41 and at most two jobs.
+  The fast stage runs direct tests and the fallback runs the whole
+  small replay. The audit replay has M01–M14, A01–A14 and two
+  explicit repeats of equivalent edits. It rejected 27 changes and
+  confirmed three equivalents. See the [explanations](mutation-survivors.tsv)
+  and [input hashes](oracle/mutation-pins.json).
 
-## Joined session build
+## Earlier joined session build
 
 At 03cc742837 the lead's joined build passed for native64 and wasm32,
 including 49 record round trips. I ran it in a scratch copy of session
@@ -95,10 +97,11 @@ All four condition and six observed tests passed. Three engine CLI
 cases and both separately selected hourly browser cases passed. The
 dependent exact-session-host-engine passed all 14 cases. The sixth
 CLI case was ignored with the message `requires a dedicated iOS
-simulator`. The unfiltered run returned Cargo status 101. The evidence
-writer returns failure for this result even though the same failures
-occur in the control. The full check runs the generator and
-integration serially, alongside the mutation samples.
+simulator`. The unfiltered run returned Cargo status 101. The full check exited 0 on an exact stock
+match. The evidence records `matches_stock=true` and `passed_gate=false`. Six negative
+controls check that a changed failure set, incomplete run or missing
+wait coverage still fails. The mutation, differential and integration
+stages run in sequence.
 
 The repository gate passed all four checks including 22 caps cases.
 Before integration an earlier `git diff --check` reported
