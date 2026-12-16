@@ -72,3 +72,4 @@ scratchrun.lsrk	32	and	or	The immediately prior successful push stored the curre
 scratchrun.lsrk	39	false	true	A successful form 2 take supplies the live ticket and a matching scalar row. Index zero and set accept every scalar value. No other loan or edit intervenes before return, so this failure branch is unreachable.
 adopted.lsrk	42	true	false	gc_saves_step uses ok only to process an inspect, registration or load. Action 4 has already completed these. It compares description and report and ignores ok.
 worldbatch.lsrk	36	>=	>	When start equals pages.len, part is unsigned and at least pages.len minus start (zero). The second test rejects every such placement.
+resourceedit.lsrk	88	or	and	The entry contract bounds pool.used by pool.limit and bytes.len. A successful payload write either keeps both bounds or allocates its whole cell within them. Both comparisons stay false at every iteration.

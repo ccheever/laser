@@ -4154,3 +4154,11 @@ indices. Each physical column has a contiguous run of Store
 pages. The owner supplies those pages and the run starts. K
 reserves and publishes the pose breaks with the entities. See
 [the ownership rules](EXPORTS.md#publishing-handles-rows-and-hierarchy-breaks).
+
+### World, History, Saves and Integration
+
+Use gc_edit_begin, gc_edit_assign and gc_edit_end in
+shared/resourceedit.lsrk on the live rows of shared/capture.lsrk.
+The ordinary Table, Blob and Seen bindings use the resourcewire
+body numbers. The loan protects the World slot while the first
+write detaches a retained value. See [the ownership rules](EXPORTS.md#editing-retained-resources).

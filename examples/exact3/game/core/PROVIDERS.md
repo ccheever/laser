@@ -80,7 +80,7 @@ group ledger for actual use in the runtime and remaining Rust work.
 | `registry::ResourceEntry.shape / about` | content, saves, schema | [`gc_resource_shape`](shared/resourceinfo.lsrk) [`gc_resource_about`](shared/resourceinfo.lsrk) |
 | `resources::AnyResource::clone_rc / encode` | history, saves, world | [`gc_resource_clone_rc`](shared/resourcewire.lsrk) [`gc_resource_encode`](shared/resourcewire.lsrk) |
 | `resources::ResourceCapture` | content, history, schema, world | [`gc_captured_hold`](shared/capture.lsrk) |
-| `resources::Slot.value / AnyResource` | content, history, saves, schema, world | [`gc_payload_put`](shared/payload.lsrk) |
+| `resources::Slot.value / AnyResource` | content, history, saves, schema, world | [`gc_payload_put`](shared/payload.lsrk) [`gc_edit_begin`](shared/resourceedit.lsrk) [`gc_edit_assign`](shared/resourceedit.lsrk) |
 | `save::adopt candidate and report` | saves | [`gc_adopt_load`](shared/adopted.lsrk) [`gc_adopt_take`](shared/adopted.lsrk) |
 | `save::migration::LoadHook` | history, saves | [`gc_load_select`](shared/loadhook.lsrk) |
 | `save::migration::Migrations / Plan` | saves | [`gc_paths_plan`](shared/paths.lsrk) |

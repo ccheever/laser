@@ -271,6 +271,10 @@ changes['src/staged.rs'] = (
     notes.replace('Rust still decodes arbitrary saved rows.',
                   'The aggregate check combines two declared shapes with detached Store pages, entity reuse and break publication. '
                   'The running adapter still uses Rust to decode arbitrary saved rows.'))
+paths, notes = changes['src/resources.rs']
+changes['src/resources.rs'] = (
+    paths + ' ../shared/resourceedit.lsrk ../shared/capture.lsrk ../shared/resourcewire.lsrk ../shared/payload.lsrk',
+    notes + ' The aggregate check edits Table, Blob and Seen elements across checkpoint restores.')
 if proof['2'].get('ordinary', {}).get('native_refused') == ['skip', 'replace']:
     paths, notes = changes['tests/dense/twins.rs']
     changes['tests/dense/twins.rs'] = (paths + ' ../shared/look_buffer.lsrk',

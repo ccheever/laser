@@ -4029,3 +4029,33 @@ sweep missed a past-handle guard and a cancellation refusal.
 After adding an inconsistent page directory and a shifted
 journal prefix, the fixed vectors refused 39 mutations. The
 remaining edit leaves an equivalent unsigned bounds check.
+
+## Detached writes to live resource slots
+
+The Rust driver registers Table, Blob and Seen as ordinary resources.
+It retains a checkpoint and opens it for direct comparison. The
+first edit obtains a mutable guard and only reads. Subsequent
+edits replace two floats, two blob elements and one byte. The
+first pass writes the same values. Every third pass restores
+the checkpoint. For each of 49 states, the oracle reports the
+encoded size, both encoding folds, Rc identity as observed by
+pointer equality through the typed references, and a raw element
+per resource. A noncanonical NaN exercises the difference between
+a stored value and its wire encoding.
+
+K starts from the three Rust encodings and the assignment operands.
+Its only claim on the old value besides the live row is the retained
+capture. The comparison reads that capture directly. Rust opens the
+checkpoint to inspect it. The K checks also inspect exact claim
+counts, first-write stamps, invalidated caches and returned pool
+space. One shared byte is kept through forced allocation exhaustion.
+After failure the old value is still visible, the same writer
+cannot claim it, and a new writer can detach after capacity returns.
+
+Three tests passed on three native arms and Wasm. The full
+comparison matched 735 observations and rejected the skip and
+replacement controls. Lean approved 250 of 390 sites per target.
+The first sweep exposed missing initial-state and end-index
+checks in the driver. After adding them, 39 mutations were
+refused. The remaining edit tests two invariants already ensured
+by the pool contract and each successful payload write.

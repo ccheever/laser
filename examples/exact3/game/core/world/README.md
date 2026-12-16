@@ -50,7 +50,7 @@ postorder for a whole subtree. K scans free slots in index order and permanently
 retires the terminal generation.
 
 Run ./check.sh with the same environment as the [crate check](../README.md#reproduction).
-Its 19,085 lines of oracle code include the Rust observers, K replay driver,
+Its 19,089 lines of oracle code include the Rust observers, K replay driver,
 mutation runner and evidence writer. The two unchanged game/data files
 under oracle/vendor are test dependencies from c1d03708. The retained
 vectors and test dependencies are excluded from that count. The current runtime
@@ -1197,3 +1197,12 @@ It checks both generations, a page transition, a cancelled batch,
 commit order and the full row readback. The comparison runs in
 the aggregate check. Custom game decoders and the live Rust
 entity store still depend on the adapter.
+
+## Retained resource edits
+
+The aggregate [resource editor](../shared/resourceedit.lsrk)
+combines the World guard and first-write rules, K-owned payloads
+and History captures. Its comparison uses original Table, Blob and
+Seen declarations, checkpoint restoration, raw float bits and
+canonical encodings. It covers element assignment in fixed-length
+values. Arbitrary games still supply their own resource behavior.
