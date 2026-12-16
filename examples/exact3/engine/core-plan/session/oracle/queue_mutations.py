@@ -16,3 +16,12 @@ QUEUE_EDITS.update({
     "codec_step_f64": ("edit w:, raw: bits): return 6", "edit w:, raw: 0): return 6"),
     "codec_step_word": ("edit w:, u: as_u32(bits)): return 6", "edit w:, u: 1): return 6"),
 })
+
+QUEUE_EDITS.update({
+    "header_step_start": ("flags>7 or start>count or router", "flags>7 or start>=count or router"),
+    "header_step_limit": ("flags>7 or start>count or router", "flags>8 or start>count or router"),
+    "header_step_skip": ("if router!=as_u64(i)+1", "if router!=as_u64(i)"),
+    "header_step_omit": ("i!=0 or (flags&2)==0", "i!=0 or (flags&1)==0"),
+    "header_step_end": ("start=as_u32(ends[i-1])", "start=as_u32(ends[i])"),
+    "header_step_hash": ("bits: as_u64(stop-start), width: 8", "bits: as_u64(stop), width: 8"),
+})

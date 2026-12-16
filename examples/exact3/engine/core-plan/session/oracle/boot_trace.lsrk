@@ -1223,3 +1223,49 @@ pub fn test_cp_codec_step_invalid() -> bool:
 	if cp_session_restore(data: b"\x02\x01\x00\x00\x00\xff"): return false
 	if cp_session_restore(data: b"\x07\x01\x00\x00\x00"): return false
 	return not cp_session_restore(data: b"\xff")
+
+fn cp_header_step_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let count=as_u32(msg[0])
+	let router=msg[1]
+	let flags=msg[2]
+	if count>14: return 8
+	var ends: FixedArray[u64,14]=fixed_new()
+	var bytes: FixedArray[u8,28]=fixed_new()
+	var words: FixedArray[u64,34]=fixed_new()
+	var seen: u64=0
+	var used: u32=0
+	var start: u32=0
+	for step in 0..<count+1:
+		let pick=cp_session_next_slot(count:, start:, router:, flags:)
+		if pick==0: break
+		if pick<=as_u64(start) or pick>as_u64(count): return 8
+		seen=seen*16+pick
+		let index=as_u32(pick)-1
+		for i in start..<index: ends[i]=as_u64(used)
+		bytes[used]=1
+		if index%2==0: bytes[used+1]=1
+		used+=2
+		ends[index]=as_u64(used)
+		start=index+1
+	for i in start..<count: ends[i]=as_u64(used)
+	var s=cp_session_empty()
+	s.mounted=true
+	words[2]=flags
+	words[3]=router
+	if cp_session_canonical(s:, bytes: bytes.as_slice().take(used), ends: ends.as_slice().take(count), edit msg: words.as_mut_slice())!=0: return 8
+	msg[0]=words[1]
+	msg[1]=seen
+	msg[2]=words[0]-21
+	msg[3]=0
+	for i in 21..<as_u32(words[0]):
+		let byte=(words[3+i/8]>>((i%8)*8))&255
+		msg[3]=(msg[3]*%131)^byte
+	return 0
+
+pub fn test_cp_header_step_invalid() -> bool:
+	facets no_gc, fuel
+	if cp_session_next_slot(count: 0, start: 1, router: 0, flags: 0)!=0xffffffffffffffff: return false
+	if cp_session_next_slot(count: 1, start: 0, router: 2, flags: 0)!=0xffffffffffffffff: return false
+	if cp_session_next_slot(count: 1, start: 0, router: 0, flags: 8)!=0xffffffffffffffff: return false
+	return cp_session_next_slot(count: 0xffffffff, start: 0xfffffffe, router: 0, flags: 7)==0xffffffff

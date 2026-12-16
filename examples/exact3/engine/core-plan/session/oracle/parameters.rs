@@ -166,6 +166,7 @@ mod encode_step;
 mod hook_step;
 mod design_scan;
 mod batch_step;
+mod header_step;
 use design_turn::field;
 use exact_core_plan::lists;
 mod route_gate;
@@ -195,6 +196,7 @@ fn fold_cases() {
     hook_step::cases();
     design_scan::cases();
     batch_step::cases();
+    header_step::cases();
     route_gate::cases();
     let source = r#"component App:
   state first = 5

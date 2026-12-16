@@ -50,6 +50,7 @@ CASES = {
     229: ("batch_step", ("batch_step_invalid",)),
     230: ("cmdpool_step", ("cmdpool_step_invalid",)),
     231: ("codec_step", ("codec_step_invalid",)),
+    232: ("header_step", ("header_step_invalid",)),
 }
 
 

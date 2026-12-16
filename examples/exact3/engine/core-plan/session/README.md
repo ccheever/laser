@@ -1857,3 +1857,12 @@ Arguments, staged candidates, aggregate comparisons, send validation
 and canonical encoding now use cp_session_pack_live for value bytes.
 Op 231 checks the encoding and the strict result on complete, short,
 trailing and deep trees.
+
+## Canonical graph prefix
+
+cp_session_next_slot takes a count, zero-based scan start, one-based
+router slot or zero, and op 58 flags. It returns the next one-based
+slot or zero for end. Invalid bounds return u64::MAX. Reuse a match
+as the next scan start. For an omitted slot, repeat the previous
+byte end in the op 58 input. The prefix emitter uses the same slot
+order. Work still includes omitted slots and the seeded rescan.

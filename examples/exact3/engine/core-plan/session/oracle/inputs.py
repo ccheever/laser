@@ -895,6 +895,10 @@ use exact_core_plan::AdmissionSite;
     method=hooks[start:hooks.index("\n    }",start)+6]
     (work/"original_batch_step.rs").write_text("impl Session {\n"+method+"\n}")
     shutil.copy(Path(__file__).with_name("batch_step.rs"),work)
+    start=hooks.index("                let slot_count = p.slots.len();",hooks.index("    pub fn canonical_encode("))
+    end=hooks.index("                if let (Some(routes), Some(r_slot))",start)
+    (work/"original_header_step.rs").write_text("{\n"+hooks[start:end]+"}\n")
+    shutil.copy(Path(__file__).with_name("header_step.rs"),work)
     splits = (pin / "engine/core-plan/src/state/splits.rs").read_text()
     start=splits.index("    fn apply(")
     apply=splits[start:splits.index("\n    }",start)+6].replace("Turn<'_>", "Turn")

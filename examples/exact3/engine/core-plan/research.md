@@ -2688,3 +2688,12 @@ computed action stores. The plan reader still decides whether to
 admit a computed result. Reusing the live view only after that check
 preserves the fallback. The adapter now has no Value::from_bytes or
 Value::to_bytes calls. The pinned Rust oracle still uses both.
+
+### Omitted slot reads
+
+The emitter skipped a seeded first slot but the adapter previously
+fetched it anyway. K now enumerates the requested graph values before
+serializing. Op 232 extracts the original slot loop and observes
+indexing on the borrowed table separately from output bytes and work.
+It covers empty tables and each possible router position through
+fourteen slots for every flag combination.
