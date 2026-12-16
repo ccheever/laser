@@ -96,18 +96,27 @@ def main():
     newest=sorted(base.glob('[0-9][0-9][0-9]'))[-1]
     print('base',newest.name)
     evidence['base']=newest.name
-    for name in ('text.lsrk','number.lsrk','fields.lsrk'):
+    for name in ('text.lsrk','number.lsrk','fields.lsrk','json.lsrk','pull.lsrk','digest.lsrk','codec.lsrk','radix.lsrk'):
         vendor=repo.parent/'vendor/base'/name
         assert vendor.read_bytes()==(newest/name).read_bytes()
         shutil.copyfile(vendor,work/name)
+    from images import images
+    build('images')
+    images(replay,vectors)
     build('payload')
     payload(replay,vectors)
+    from schema import schema
+    schema(build,replay,vectors)
+    sweep('activity_schema')
     sweep('payload')
     sweep('admission')
     sweep('tree')
     sweep('entry')
     sweep('refresh')
     sweep('inline')
+    sweep('images')
+    from suites import suites
+    suites(['admission','entry','tree','inline','refresh','payload','images'])
 
 if sys.argv[1:]==['bench']:
     main()

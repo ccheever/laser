@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/snapshot.rs,329,src,partial,2,admission.lsrk,Style and prop columns only. Rust owns AST checks.
-contract/cli/src/snapshot/activities.rs,428,src,partial,2,payload.lsrk,K envelope bound and refusal charge. Rust owns schema and activity compilation.
+contract/cli/src/snapshot.rs,329,src,partial,2,admission.lsrk images.lsrk,Style and prop columns and local image rules. Rust owns AST checks.
+contract/cli/src/snapshot/activities.rs,428,src,partial,2,payload.lsrk activity_schema.lsrk,K envelope bound and refusal charge. Schema under audit. Rust owns activity compilation.
 contract/cli/src/snapshot/activity_tests.rs,467,test,untouched,0,,snapshot
 contract/cli/src/snapshot/entry.rs,1191,src,partial,2,entry.lsrk,K computes reachable components. Rust owns projection and compile pipeline.
 contract/cli/src/snapshot/inline.rs,69,src,partial,2,inline.lsrk,K proposals and leaf policy. Rust owns boot and stack and error rendering.
