@@ -1,14 +1,14 @@
 # Toolchain storage
 
 [Coverage](coverage.csv) lists all seven storage files. Run `./check.sh` here
-to refresh [evidence](evidence.json). The joined Unix runs also appear in
-the parent report.
+to refresh [evidence](evidence.json). The integration section records the stock and
+adapted Cargo results separately.
 
-The first slice owns Unix confined opens, bounded reads, acquisition
+K owns Unix confined opens, bounded reads, acquisition
 of cache locks, identity checks, scheme recognition and cache comparison
 primitives. The record declarations are imported from ../types.lsrk.
 The Rust driver performs individual host calls. It retains a descriptor
-table, the OS metadata value required by the Rust interface and a byte
+pair of cells, the OS metadata value required by the Rust interface and a byte
 loan. Never dereference a directory input in place of a held parent.
 
 ## Storage step
@@ -53,8 +53,8 @@ use unchanged private bodies and derives extracted from the reference
 into scratch. The harness also seeds changes in the K implementation
 and requires Wasm comparisons to fail.
 
-The native overlay runs only on Unix. Windows handles,
-Windows file transport and archive Manifest validation still need K bodies. The two
+The native overlay runs only on Unix. The native Windows driver and
+archive Manifest decoding remain open. The two
 Windows test files and their junction helper have no execution credit.
 
 ## Publication of checked paths
@@ -113,13 +113,19 @@ Rust's iterator, with a synthetic missing response at each call.
 
 ## Completion markers
 
-The read side uses the shared pull reader and unquoter, preserves source
+K binds XtcComplete directly from shared/complete. The read side uses the shared pull reader and unquoter, preserves source
 order for struct fields and rejects duplicate known fields. Unknown
 fields go through the shared ignored-value reader. The visitor accepts
 the map and sequence forms of Complete and Stamp, signed timestamp pairs
-and an optional manifest digest. File keys are sorted by decoded UTF-8
+and an optional manifest digest. For up to 32 keys, a shared XtcPathIndex replaces previous
+equal keys. Above that threshold a heap orders keys by decoded UTF-8
 then input index. K selects the last value per equal key. The host
 translates the resulting ten-word rows into the original public map.
+The live walk appends relative bytes using XtcPathBuffer. After a grow
+reply K commits the key, size, mode, time pairs and raw identity, and
+orders the rows after closing all iterators. For each comparison the
+two device/inode pairs select one or two identity slots. XtcStamp and
+XtcStampNanos compare seconds and fractions independently.
 The writer uses declaration order for the structs and key order for
 the file map. The generated comparison uses the original two derives
 only on the reference side. The disposable cache overlay strips them.
@@ -137,7 +143,12 @@ failure messages, including a root marker precisely eight MiB long.
 
 ## Windows boundary
 
-The Windows job distinguishes borrowed directories, working roots,
+The Windows job takes a parent kind and slot. The shared XtcParent
+recognizes (0,0) as WorkingDirectory and (1,nonzero) as held. Preserve
+both on resume. Words 28 through 31 hold the same leases as Unix.
+Word 24 selects the pending generation. Windows writes retain the
+root lease in words 26 and 27. The 32-word Windows job distinguishes
+borrowed directories, working roots,
 confined files, cache locks and marker reads. It defers publication until
 cleanup and preserves the borrowed parent. The host must supply raw error
 presence, not-found and not-directory observations. Discard a canceled
@@ -145,6 +156,9 @@ result. The directory visitor oracle runs the unedited Windows visit
 body on modeled regular files and supplied tick counts. The error
 oracle runs the original open_error body using std::io errors available
 on Unix. These are portable decision tests only.
+
+xtc_win_complete accepts the exact byte count of a successful bounded
+read and decodes the same Complete loans as Unix.
 
 The filesystem port still lists NT identity, confined opens, lock
 streams, private directories and private files as untouched. An actual
@@ -204,7 +218,7 @@ changes to the same three directories with two descriptors held open.
 
 ## Windows write requests
 
-Pass a zeroed sixteen-word job and the ordered input count to
+Pass a zeroed 32-word job and the ordered input count to
 xtc_winwrite_step. The root handle is cloned for each input. Each
 directory component is opened before requesting private creation on
 a NotFound reply. A child replaces the previous handle and K orders
@@ -249,7 +263,7 @@ Windows rows describe the intended interface where no live driver exists.
 | local_windows::WorkingDirectory, CWD, Parent::held, root | xtc_win_root_allowed, xtc_win_step | Borrowed directory or working root with OS absolute conversion |
 | local_windows::directory, open_optional, regular | xtc_win_step 0, 1, 2 | K requests parent opens and metadata, then transfers or closes |
 | local_windows::identity, entered | xtc_win_entered_step | K orders identity observations and child descent |
-| cache_windows::lock_existing, read_marker | xtc_win_step 4, 5 | K orders lock transfer and bounded read |
+| cache_windows::lock_existing, read_marker | xtc_win_step 4, 5 and xtc_win_complete | K orders lock transfer and bounded read |
 | cache_windows::create_private_dir, write_private, write_files | xtc_winwrite_step and planned private open requests | K orders child opens and short writes. Host provides private NT operations |
 | cache_windows::stamps | xtc_cache_walk, xtc_win_stamp | K converts mode and times. Native enumeration remains open |
 | tests/support/junction::create | Rust fixture only | cmd.exe owns junction creation |
@@ -265,14 +279,15 @@ a noise control. Treat results as a baseline only.
 
 Words 28 and 29 of the confined job hold opaque tokens and words 30 and
 31 hold packed generation and role pairs. Word 3 gives the generation of
-the requested token or transferred descriptor. The two slots permit
+the requested token or transferred descriptor. Words 16 and 17 choose the new and existing descriptor cells. Word 25
+selects a working or borrowed root. The two slots permit
 parent replacement while the old descriptor is still live. Completion
 tickets disambiguate delayed replies. Never reuse a token before close.
 The cache lock takes the same path to transfer.
 
 ## Windows path identity
 
-Pass an eleven-word job, the raw path, the byte length of its native
+Pass a 32-word job, the raw path, the byte length of its native
 root and an initially empty identity loan to xtc_win_entered_step.
 Use single mode for identity of one complete path. Ops 1 through 5
 open the root, inspect identity, open a child, close and grow to the
@@ -308,18 +323,29 @@ three K builds and Wasm, seeds changes and runs both stock and adapted
 Cargo suites in an indexed scratch copy. The separate boundary suite
 tests exact-fit buffers and the link limit. The mutation sweep tries
 six additional seeded edits per implementation file using kmutate.
-It omits the unchanged shared module in vendor. Explanations of
+Shared modules are tested by their owners. Explanations of
 equivalent edits belong in mutation-survivors.tsv.
+
+To verify the combined K graph from the parent while sibling staging
+is pending, use the following commands. The wrapper stages published
+modules in scratch and preserves the parent join order.
+
+```sh
+python3 -B storage/oracle/graph.py "$CARGO_TARGET_DIR/xtc/storage-join"
+(cd "$CARGO_TARGET_DIR/xtc/storage-join" && "$LASER" verify xtc.lsrk --lean)
+```
 
 The Unix adapter replaces storage bodies only. Fingerprinted logs come
 from generated bindings after successful K calls. The single-omission
 controls exercise each binding independently and the all-skipped
 control suppresses all 33. The test audit reports uncalled entries
-explicitly. The known CLI fixture failure with matching messages in both legs is
+explicitly. The separate answers probe checks early returns and changed
+answers on fourteen native calls, including the five Windows calls.
+Each must fail the corresponding assertion. The known CLI fixture failure with matching messages in both legs is
 recorded as a blocker. The differential can pass while the integrated
 suites are unqualified. See rungs.3.qualified in evidence.json.
 
-The parent oracle/lines.py convention counts 1,454 handwritten adapter
-lines and 3,537 harness lines under storage/oracle. These include the
+The parent oracle/lines.py convention counts 1,460 handwritten adapter
+lines and 3,755 harness lines under storage/oracle. These include the
 K protocol tests and Python orchestration. No generated bindings,
 vectors, lock files or oracle code earn source credit.

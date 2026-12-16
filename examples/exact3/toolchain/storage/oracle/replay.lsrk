@@ -171,7 +171,12 @@ fn xtc_storage_edges() -> bool:
 	places[2]=17
 	places[15]=1
 	ids[0]=21
+	ids[1]=18
+	if xtc_local_overlap(places: places.as_slice(),ids: ids.as_slice(),outer_ok: 0,inner_ok: 0)!=0: return false
+	ids[0]=22
 	ids[1]=17
+	if xtc_local_overlap(places: places.as_slice(),ids: ids.as_slice(),outer_ok: 0,inner_ok: 0)!=0: return false
+	ids[0]=21
 	if xtc_local_overlap(places: places.as_slice(),ids: ids.as_slice(),outer_ok: 0,inner_ok: 0)!=2: return false
 	if xtc_local_overlap(places: places.as_slice(),ids: ids.as_slice(),outer_ok: 0,inner_ok: 1)!=0: return false
 	var a: FixedArray[u64, 8]=fixed_new()

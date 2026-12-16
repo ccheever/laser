@@ -124,3 +124,48 @@ printed `issues: spawnSync .../node ETIMEDOUT` and both printed
 in 60.07 s and 2 in 60.03 s. Running the individual checks gave seven
 budgets within limits, 22/22 cap tests, `Issue format passed.` and
 `337 LLP docs, 2305 refs in 60875 files, 0 errors, 0 unchecked`.
+
+## Adoption of shared records
+
+The new storage imports use the published sibling modules directly.
+The local Complete copy has been removed. In the scratch join,
+storage/oracle/graph.py calls the parent assembler, stages the three
+new modules next to the consumer and prepends storage/imports.lsrk.
+It leaves the parent sources untouched. The full join verified with
+3,531 of 5,154 sites approved on this graph. Until the lead stages
+these imports, use this wrapper for the full join as well.
+
+The first local build lost the import used by the installer's separate
+error map and reported `error[E0433]: cannot find type BTreeMap in this
+scope` in installer.rs. Restoring the import kept the two file cells
+independent of the error map. The first standalone Complete import
+reported `LSR0202 unused import xtc_complete_find`. The public
+xtc_marker_slot now supports lookup on the bound result and the
+replay compares every returned position. The initial native write
+harness supplied 16 words and failed at winwrite.rs:148 with
+`left: (255, 0)` and `right: (1, 0)`. A 32-word loan covers the
+three live descriptors. The stock traces are unchanged.
+
+The stamp index replaces earlier duplicate keys on insertion up to
+32 rows. Above that size the existing K heap order breaks ties by
+source position. The boundary test uses the same duplicate keys at
+32 and 33 rows. Unix walks transfer a row only after the driver
+grows the initialized loans and returns the matching ticket. A short
+key loan leaves both progress and the ticket unchanged.
+
+Fourteen calls at the native boundary use independent successful
+observations. For each the harness compiles a binding which can skip
+the call or invert the result after a successful call. Each altered
+run must fail the named assertion. The Windows probes only exercise
+the ABI with modeled observations.
+
+The first result substitution at xtc_parent_held removed the only call,
+and laser reported `LSR0202 unused import xtc_parent_held`. Both the
+parent and Complete lookup substitutions now mask the returned slot to
+zero after the real call. A successful build and a failing runtime
+assertion are required for each seeded refusal. The source sweep also
+exposed missing direct checks for the empty suffix of an identity loan,
+the two cap diagnostics, the record prefix limit and early rejection
+of a short timestamp pair inside the stamp visitor. The outer decoder
+can reject trailing tokens after a defective visitor reports success.
+The extra test therefore checks the private return value directly.

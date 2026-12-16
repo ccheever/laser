@@ -9,8 +9,8 @@ The join in oracle/source.py stages paths.lsrk and lease.lsrk only for
 publish. Stage those same two files for isolated storage as well.
 Add xtc_complete.lsrk to the allowed sibling imports and copy
 shared/complete/xtc_complete.lsrk to work/xtc_complete.lsrk for storage.
-Until that change the order file can include an unmodified local copy
-of the complete module. No types.lsrk edits are required.
+Use the direct imports in storage/imports.lsrk. No types.lsrk edits
+are required.
 
 The frozen parent audit allows exactly 33 storage bindings. New lease,
 path and marker binding calls run inside the existing K entries. No

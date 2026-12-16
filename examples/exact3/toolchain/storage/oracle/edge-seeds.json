@@ -1,4 +1,8 @@
 [
+ ["edit dst: row.tail_mut(2*field)): return false","edit dst: row.tail_mut(2*field)): return true"],
+ ["if kind==9: j[19]=65536","if false: j[19]=65536"],
+ ["if off>as_u64(ids.len) or n>","if off>=as_u64(ids.len) or n>"],
+ ["if tag==6: at=xtc_storage_put","if true: at=xtc_storage_put"],
  ["j[18]>=7 or op==8", "j[18]>7 or op==8"],
  ["if op!=8 or result>job[9]", "if op!=8 and result>job[9]"],
  ["result>job[9] or job[7]", "result>job[9] and job[7]"],

@@ -56,6 +56,8 @@ if failed:
     assert 'failed the compatibility check' in messages[0][0]
     assert 'failed the persisted-state compatibility check' in messages[0][1]
     assert not integration['qualified']
+from answers import controls
+report["answer_controls"] = controls(work)
 report['compiler_version'] = version
 report['boundary_probes'] = edges
 main.write_text(json.dumps(report,indent=2)+'\n')
