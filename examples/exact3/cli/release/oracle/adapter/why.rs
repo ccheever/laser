@@ -97,7 +97,7 @@ fn finish(subject: &str, answer: Result<Vec<u8>, String>) -> Outcome {
     }
 }
 
-fn build_data(answer: exact_session_api::Why) -> Vec<u8> {
+fn build_data(loan: &k::XcliReceiptLookup, answer: exact_session_api::Why) -> Vec<u8> {
     let exact_session_api::Why::Build(r) = answer else {
         unreachable!()
     };
@@ -121,80 +121,116 @@ fn build_data(answer: exact_session_api::Why) -> Vec<u8> {
             _ => unreachable!(),
         }
     };
-    append(
-        0,
-        &r.target,
-        &r.key,
-        r.previous_key.as_deref().unwrap_or_default(),
-        r.previous_key.is_some() as u32,
-        [0; 4],
-    );
-    for step in &r.steps {
-        append(1, &step.name, "", "", step.status as u32, [0; 4]);
-        for input in &step.inputs {
-            append(
-                2,
-                &input.file,
-                "",
-                "",
-                input.range.is_some() as u32,
-                input.range.unwrap_or_default().map(u64::from),
-            );
-        }
-        #[cfg(not(target_os = "ios"))]
-        append(
-            3,
-            step.reason.as_deref().unwrap_or_default(),
-            "",
-            "",
-            step.reason.is_some() as u32 | ((step.elapsed_ms.is_some() as u32) << 1),
-            [step.elapsed_ms.unwrap_or_default(), 0, 0, 0],
-        );
-        #[cfg(target_os = "ios")]
-        append(3, "", "", "", 0, [0; 4]);
-    }
+    let steps = u32::try_from(r.steps.len()).unwrap();
     #[cfg(not(target_os = "ios"))]
     let publication = r.publication.as_ref();
     #[cfg(not(target_os = "ios"))]
-    if let Some(p) = publication {
-        append(4, "", "", "", 0, [0; 4]);
-        for (key, value) in &p.selection {
-            append(5, key, value, "", 0, [0; 4]);
-        }
-        let flags = p.open_reused.is_some() as u32
-            | ((p.open_reused.unwrap_or_default() as u32) << 1)
-            | ((p.reinstalled as u32) << 2);
-        append(
-            6,
-            &p.cache_key,
-            "",
-            "",
-            flags,
-            [p.executable_bytes, p.bundle_bytes, 0, 0],
-        );
-        if let Some(input) = &p.plan_replaced_in_place {
-            append(
-                7,
-                &input.file,
-                "",
-                "",
-                input.range.is_some() as u32,
-                input.range.unwrap_or_default().map(u64::from),
-            );
-        }
-        append(
-            8,
-            "",
-            "",
-            "",
-            1 + p.live_plan_revision.is_some() as u32,
-            [p.live_plan_revision.unwrap_or_default(), 0, 0, 0],
-        );
-    } else {
-        append(8, "", "", "", 0, [0; 4]);
-    }
+    let mut selection = publication.map(|p| p.selection.iter());
+    #[cfg(not(target_os = "ios"))]
+    let (parts, present, replaced, revision) = publication.map_or((0, false, false, None), |p| {
+        (
+            u32::try_from(p.selection.len()).unwrap(),
+            true,
+            p.plan_replaced_in_place.is_some(),
+            p.live_plan_revision,
+        )
+    });
     #[cfg(target_os = "ios")]
-    append(8, "", "", "", 0, [0; 4]);
+    let (parts, present, replaced, revision) = (0, false, false, None);
+    let mut cursor = [0; 5];
+    loop {
+        let inputs = r
+            .steps
+            .get(cursor[1] as usize)
+            .map_or(0, |s| u32::try_from(s.inputs.len()).unwrap());
+        let op = k::xcli_receipt_field(
+            loan,
+            steps,
+            inputs,
+            parts,
+            present,
+            replaced,
+            revision.is_some(),
+            &mut cursor,
+        )
+        .unwrap();
+        let step = || &r.steps[cursor[1] as usize];
+        match op {
+            0 => append(
+                op,
+                &r.target,
+                &r.key,
+                r.previous_key.as_deref().unwrap_or_default(),
+                r.previous_key.is_some() as u32,
+                [0; 4],
+            ),
+            1 => append(op, &step().name, "", "", step().status as u32, [0; 4]),
+            2 | 7 => {
+                let input = match op {
+                    2 => &step().inputs[(cursor[2] - 1) as usize],
+                    #[cfg(not(target_os = "ios"))]
+                    7 => publication
+                        .unwrap()
+                        .plan_replaced_in_place
+                        .as_ref()
+                        .unwrap(),
+                    _ => unreachable!(),
+                };
+                append(
+                    op,
+                    &input.file,
+                    "",
+                    "",
+                    input.range.is_some() as u32,
+                    input.range.unwrap_or_default().map(u64::from),
+                );
+            }
+            #[cfg(not(target_os = "ios"))]
+            3 => append(
+                op,
+                step().reason.as_deref().unwrap_or_default(),
+                "",
+                "",
+                step().reason.is_some() as u32 | ((step().elapsed_ms.is_some() as u32) << 1),
+                [step().elapsed_ms.unwrap_or_default(), 0, 0, 0],
+            ),
+            #[cfg(target_os = "ios")]
+            3 => append(op, "", "", "", 0, [0; 4]),
+            4 => append(op, "", "", "", 0, [0; 4]),
+            #[cfg(not(target_os = "ios"))]
+            5 => {
+                let (key, value) = selection.as_mut().unwrap().next().unwrap();
+                append(op, key, value, "", 0, [0; 4]);
+            }
+            #[cfg(not(target_os = "ios"))]
+            6 => {
+                let p = publication.unwrap();
+                let flags = p.open_reused.is_some() as u32
+                    | ((p.open_reused.unwrap_or_default() as u32) << 1)
+                    | ((p.reinstalled as u32) << 2);
+                append(
+                    op,
+                    &p.cache_key,
+                    "",
+                    "",
+                    flags,
+                    [p.executable_bytes, p.bundle_bytes, 0, 0],
+                );
+            }
+            8 => {
+                append(
+                    op,
+                    "",
+                    "",
+                    "",
+                    cursor[4],
+                    [revision.unwrap_or_default(), 0, 0, 0],
+                );
+                break;
+            }
+            _ => unreachable!(),
+        }
+    }
     dst.truncate(state[0] as usize);
     dst
 }
@@ -219,7 +255,7 @@ fn receipt(
         _ => unreachable!(),
     };
     match k::xcli_lookup(&mut loan, app, reply.is_err(), 16).unwrap() {
-        2 => finish(subject, Ok(build_data(reply.unwrap()))),
+        2 => finish(subject, Ok(build_data(&loan, reply.unwrap()))),
         3 => finish(subject, Err(reply.unwrap_err())),
         _ => unreachable!(),
     }

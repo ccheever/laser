@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+session_next.lsrk	10	1	==	!=	refused	1	requires position.len==2
+session_next.lsrk	13	1	or	and	refused	1	if end<8 or end>packet.len or rows.pending!=end or rows.valid!=1 or rows.fact!=4: return false
+session_next.lsrk	13	1	!=	==	refused	1	if end<8 or end>packet.len or rows.pending!=end or rows.valid!=1 or rows.fact!=4: return false
+session_next.lsrk	13	1	or	and	refused	1	if end<8 or end>packet.len or rows.pending!=end or rows.valid!=1 or rows.fact!=4: return false
+session_next.lsrk	13	1	or	and	refused	1	if end<8 or end>packet.len or rows.pending!=end or rows.valid!=1 or rows.fact!=4: return false
+session_next.lsrk	13	1	!=	==	refused	1	if end<8 or end>packet.len or rows.pending!=end or rows.valid!=1 or rows.fact!=4: return false
+session_next.lsrk	13	1	false	true	refused	1	if end<8 or end>packet.len or rows.pending!=end or rows.valid!=1 or rows.fact!=4: return false
+session_next.lsrk	13	1	<	<=	SURVIVED	3	if end<8 or end>packet.len or rows.pending!=end or rows.valid!=1 or rows.fact!=4: return false
+session_next.lsrk	13	1	end<8 or end>packet.len or rows.pending!=end or rows.valid!=1 or rows.fact!=4	false	refused	1	if end<8 or end>packet.len or rows.pending!=end or rows.valid!=1 or rows.fact!=4: return false
+session_next.lsrk	13	1	>	>=	refused	1	if end<8 or end>packet.len or rows.pending!=end or rows.valid!=1 or rows.fact!=4: return false
+session_next.lsrk	13	1	end<8 or end>packet.len or rows.pending!=end or rows.valid!=1 or rows.fact!=4	true	refused	1	if end<8 or end>packet.len or rows.pending!=end or rows.valid!=1 or rows.fact!=4: return false
+session_next.lsrk	15	1	>	>=	SURVIVED	2	if length>end-8: return false
+session_next.lsrk	15	1	length>end-8	true	refused	1	if length>end-8: return false
+session_next.lsrk	20	1	==	!=	refused	1	if at==0:
+session_next.lsrk	20	1	at==0	false	refused	1	if at==0:
+session_next.lsrk	20	1	at==0	true	refused	2	if at==0:
+session_next.lsrk	21	1	!=	==	refused	1	if remaining!=0: return false
+session_next.lsrk	21	1	remaining!=0	false	refused	1	if remaining!=0: return false
+session_next.lsrk	21	1	remaining!=0	true	refused	1	if remaining!=0: return false
+session_next.lsrk	24	1	or	and	refused	1	else if at<=first or remaining>=count: return false
+session_next.lsrk	24	1	at<=first or remaining>=count	false	refused	1	else if at<=first or remaining>=count: return false
+session_next.lsrk	24	1	false	true	refused	2	else if at<=first or remaining>=count: return false
+session_next.lsrk	24	1	>=	>	refused	1	else if at<=first or remaining>=count: return false
+session_next.lsrk	25	1	>	>=	SURVIVED	2	if remaining==0 or at>end-4: return false
+session_next.lsrk	25	1	==	!=	refused	1	if remaining==0 or at>end-4: return false
+session_next.lsrk	25	1	false	true	refused	1	if remaining==0 or at>end-4: return false
+session_next.lsrk	25	1	remaining==0 or at>end-4	false	refused	1	if remaining==0 or at>end-4: return false
+session_next.lsrk	28	1	false	true	refused	1	if argc==0: return false
+session_next.lsrk	28	1	argc==0	true	refused	1	if argc==0: return false
+session_next.lsrk	31	1	false	true	refused	1	if at>end-4: return false
+session_next.lsrk	31	1	at>end-4	true	refused	1	if at>end-4: return false
+session_next.lsrk	31	1	at>end-4	false	refused	1	if at>end-4: return false
+session_next.lsrk	31	1	>	>=	refused	1	if at>end-4: return false
+session_next.lsrk	34	1	>	>=	refused	1	if bytes>end-at: return false
+session_next.lsrk	36	1	==	!=	refused	1	if (remaining==1)!=(at==end): return false
+session_next.lsrk	36	1	(remaining==1)!=(at==end)	false	refused	1	if (remaining==1)!=(at==end): return false
+session_next.lsrk	36	1	false	true	refused	1	if (remaining==1)!=(at==end): return false
+session_next.lsrk	36	1	!=	==	refused	1	if (remaining==1)!=(at==end): return false
+session_next.lsrk	40	1	remaining==1	false	refused	1	if remaining==1:
+session_next.lsrk	40	1	remaining==1	true	refused	1	if remaining==1:

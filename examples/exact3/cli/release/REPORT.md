@@ -15,6 +15,10 @@ original case. See [coverage.csv](coverage.csv) for their K paths and
 
 The 1,429 source lines are partial. The 344 test lines are replayed.
 No source row is complete. This is the release group of exact-cli.
+All 17 requested interfaces have release consumers. The Contract
+session constructor sets up the migration walk, but the provider
+still compiles and rewrites each file. The remaining requests are
+listed [for the lead](NOTES.md#for-the-lead).
 
 ## Reproduction
 
@@ -28,25 +32,26 @@ run is `./check.sh bench`. The base files matched snapshot 007.
 
 ## Checks
 
-* Lean approved 8,449 sites with 4,611 residuals on each of native and
-  Wasm. All 3,275 tests passed on native O3, native ASan/UBSan and
-  Pilot. The Wasm replay made 23,070 calls.
+* Lean approved 8,520 sites with 4,615 residuals on each of native and
+  Wasm. All 3,370 tests passed on native O3, native ASan/UBSan and
+  Pilot. The Wasm replay made 23,689 calls.
 * Nine generated comparisons used a million inputs apiece for
   verification commands, offline updates, revision paths, build
   options, builder stderr, push, symbols, verified catalogs and build
   records. The verifier also checked 32,259 documents. There were
-  34 typed build records and 152 build-why comparisons.
+  34 typed build records, 62,500 additional generated records with
+  varying nested collections and 152 build-why comparisons.
 * Rust and K agreed on 48 iOS scenarios with 234 steps and 65 macOS
   scenarios with 116 steps. These use controlled provider responses.
   The Update writer matched 21 Rust results. The 104 update handler
   comparisons and four original local requests also passed.
 * Changing K replies affected exactly 15 iOS, 20 macOS, six update
-  success, ten catalog and 24 update selection cases. Returning the
-  Rust answer after calling K suppressed every change.
-* The controls discovered 43 distinct adapter bindings. All 43 skips
-  and all 43 wrong returns caused a comparison failure or changed
+  success, ten catalog, 16 publication and 24 update selection cases.
+  Returning the Rust answer after calling K suppressed every change.
+* The controls discovered 46 distinct adapter bindings. All 46 skips
+  and all 46 wrong returns caused a comparison failure or changed
   output. Separate tests detected Rust-answer substitution for all
-  43 entries, including the five above. For each of the other 38,
+  46 entries, including the six above. For each of the other 40,
   the same altered operand or result was visible through the public
   operation until the driver substituted its stock Rust answer.
   These tests select one entry per process using private probe
@@ -54,16 +59,16 @@ run is `./check.sh bench`. The base files matched snapshot 007.
 * All 238 targeted K mutations were refused across eight groups.
   The harness verified the compiler, reachable declarations, scripts,
   imported files and test hashes before reusing their results.
-* The five transfer consumers refused 185 of 185 kmutate variants using
-  the fast stage. The three earlier sweeps are unchanged. All 40 iOS,
-  39 macOS and 38 update publication changes were refused. The
-  [three survivors](mutation-survivors.tsv) have equivalent behavior
+* The transfer sweeps refused 300 of 305 kmutate variants using
+  the fast stage. The other three sweeps refused 40 of 40 iOS,
+  39 of 40 macOS and 38 of 40 update publication changes. The
+  [8 survivors](mutation-survivors.tsv) have equivalent behavior
   on the documented inputs. Historical sweeps in inherited files
   describe earlier builds. Only the checks in evidence.json are
   claimed for this build.
 
 The combined `./check.sh` finished with exit 0. `npm run check`
-passed all four stages, including 22 budget tests and 2,475 references
+passed all four stages, including 22 budget tests and 2,549 references
 with no errors or unchecked references. The separate Cargo exits
 below are part of the stock comparison.
 
@@ -120,8 +125,8 @@ called `Option::unwrap()` on a `None` value
 
 | Rust source | K owns | Next dependency |
 |---|---|---|
-| build_why.rs | Unix revision choice and hashing, routing, lookup state, BuildRecord JSON, display and failure | Session why, build_record::why, OS paths and a streaming executable digest |
-| ops/verify.rs | Collection and field selection, positional validation and atomic replay groups for verify and wait | Session calls and a segmented Next transfer. Rust borrows Value fields and constructs Next in the destination. |
+| build_why.rs | Unix revision choice and hashing, routing, lookup state, nested field traversal, BuildRecord JSON, display and failure | Session why, build_record::why, OS paths and a streaming executable digest |
+| ops/verify.rs | Collection and field selection, positional validation, rollback and command publication for verify and wait | Session calls and pages for a single large group or collection. Rust borrows Value fields and constructs Next in the destination. |
 | ops/update.rs | Flags, anchor, provider choice, errors, age warnings and both Update and VerifiedCatalog publication | Toolchain calls and a paged result transfer for very large responses |
 | ops/release.rs | Setup, host and profile decisions, iOS and macOS workflows, signing requests, Android staging, web measurement, receipt choice, admission checks, fault and archive phases, key and location columns, symbolication, macOS admission ranges, migration ordering and session setup | SDK and build services, Apple classification and stamping, macOS packaging, typed Delivery and module-schema decoders and the Contract migration provider |
 
@@ -157,6 +162,61 @@ ValueError: substring not found
 The control now locates the session borrow. Skipping or replacing
 selection still affected exactly six of the 48 results.
 
+The provider publication comparison detected all 16 affected cases.
+The focused adapter build initially reported Rust E0308 at update.rs:178.
+The generated binding accepts XcliProviderSuccess by value. Removing
+the extra borrow fixed the call. All 104 cases and 5,000 generated
+catalogs then matched. Both boundary survivors in provider_commit
+return false before publishing either field.
+
+The full check after ops/release.rs recorded 3,275 tests,
+23,070 Wasm calls and 43 adapter controls. Both targets reported
+8,449 approvals and 4,611 residual sites.
+
+The full check after ops/update.rs recorded 3,283 tests,
+23,214 Wasm calls and 44 adapter controls. Both targets reported
+8,466 approvals and 4,611 residual sites.
+
+The verifier now reuses the buffer after each committed claim.
+The Rust caller borrows the explanation and argument spans selected
+by xcli_session_next. Ten malformed inputs added to the tests raised
+the fast sweep from 31 to 37 refusals out of 40. All three remaining
+boundary changes reject the same packets before any publication.
+
+The full check after ops/verify.rs recorded 3,335 tests,
+23,355 Wasm calls and 45 adapter controls. Both targets reported
+8,489 approvals and 4,612 residual sites.
+
+A completed XcliReceiptLookup now drives the traversal of a typed
+build record in K. Rust provides the requested field on each call.
+The sweep refused all 40 seeded changes. The provider still owns
+the underlying web receipt and session call.
+
+The full check after build_why.rs recorded 3,370 tests,
+23,689 Wasm calls and 46 adapter controls. Both targets reported
+8,520 approvals and 4,615 residual sites.
+
+## Joint build
+
+The release check excludes the dev runner. The first all-group
+build found a collision in the shared export namespace.
+
+```text
+joined.lsrk: K line 20164: [LSR0102] duplicate function `xcli_ios`
+joined.lsrk: K line 13814: [LSR0102] first declaration of function `xcli_ios`
+```
+
+The release adapter and replay drivers now use xcli_ios_build.
+The dev runner retains xcli_ios. I ran the unmodified CLI join
+driver in a private copy to keep the lead's output files intact.
+It compiled 266 input files with no pending groups, 12,759 Lean
+approvals and 6,441 residual sites on each target. The 13 shared
+record checks and 55 shared module cases passed on all three arms.
+All 266 source files matched the checkout byte for byte. The full
+release check after the rename retained the build_why.rs counts.
+All 16 targeted iOS faults and all 40 iOS sweep variants failed.
+The stock and adapted suites again matched on all 200 statuses.
+
 ## Timing and memory
 
 The initial 18 rotating triples measured the full conversion boundary.
@@ -173,6 +233,17 @@ RSS was 5,226,496 and 5,242,880 bytes. K was still slower. The new
 argv medians were 1.199 and 1.472 ms. See the [new samples](oracle/typed-verify-timing.json).
 The two runs were on a shared machine at different times.
 
+The [per-claim run](oracle/seam-verify-timing.json) measured 0.704 ms
+in Rust and 0.952 ms through K per 1,680 claims. Peak RSS was
+5,226,496 bytes for both. The argv medians were 1.087 and 1.413 ms,
+with 5,095,424 and 5,128,192 bytes peak RSS. These comparisons
+include conversion. Both K paths were slower in this run.
+
+The [receipt run](oracle/seam-why-timing.json) measured 4,352 answers
+in 8.447 ms for Rust and 46.408 ms through K. Peak RSS was 5,439,488
+and 5,799,936 bytes respectively. This includes record conversion,
+display and returning the result to Rust. The cost is substantial.
+
 ## Earlier failures and fixes
 
 The original joined build failed on the imported base validator.
@@ -184,8 +255,7 @@ Lean certify gate failed on `position` (7 residual site(s)): base_toml_position 
 ```
 
 Staging the certified definitions together and trimming the unused
-imports fixed both. The root driver needs the same staging if it
-encounters this error. The lane BLOCKERS.md contains the reproducer.
+imports fixed both. The root driver now provides this staging. The lane BLOCKERS.md contains the reproducer.
 
 An intermediate adapter build picked up a source edit after binding
 generation. Rebuilding both together resolved the errors.
@@ -200,8 +270,8 @@ error: flags: No such file or directory`. All helpers now use the
 same scratch directory. The focused macOS test needed XcliSignBundle
 in its import after LSR0203. A first control assumed all nonempty
 macOS text came from K. It observed 20 changes where 23 were
-expected. Cases 4, 20 and 36 have tag 8 and receive the Rust
-admission mapper's text. The check now compares the exact selected
+expected. Cases 4, 20 and 36 have tag 8 and receive the admission
+mapper's text. The mapper now uses the shared K query. The check now compares the exact selected
 success rows and verifies that the other rows stay unchanged.
 A redundant full run was stopped during a duplicate macOS mutation
 sweep after its Cargo comparisons. The final run includes the new
@@ -217,8 +287,8 @@ The unmodified lead join of all landed groups also failed on the
 position contract. A first retry in the same directory failed the
 `dg_reader.lsrk` byte comparison. Retrying in fresh scratch with the
 release diagnostic staging joined 194 inputs on both targets with
-9,419 approvals and 5,014 residuals each. The lead driver still needs
-that change. The group did not edit it.
+9,419 approvals and 5,014 residuals each. The lead has since integrated
+that change.
 
 ## Update 7 rerun history
 
@@ -260,7 +330,7 @@ called `Option::unwrap()` on a `None` value
 * A scratch signing control used the wrong relative parser location
   and failed with `FileNotFoundError(2, 'No such file or directory')`.
   Running from the original CLI layout resolved it.
-* The lead driver still fails the imported position contract. In
+* The earlier lead driver failed the imported position contract. In
   fresh scratch the release staging joined all 198 inputs on both
   targets with 9,692 approvals and 5,034 residuals each.
 

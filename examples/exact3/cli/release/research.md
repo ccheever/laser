@@ -983,3 +983,87 @@ new manifest also pins the reached declarations, imports, all vendor
 inputs, scripts, vectors and recorded results. A changed dependency
 invalidates reuse. The macOS packaging sweep still selects its
 original dependency subset independently of the new admission tests.
+
+## Provider completion
+
+[ownership] The adapter formerly retained a Rust Outcome through a
+second K call and copied the head warning bit itself. The writers now
+lend the completed packet and their XcliProviderSuccess to K.
+xcli_provider_commit verifies the pending step, both lengths and the
+warning domain. It sets both completion words and the three offsets
+only on success. The original caller receives an Outcome once after
+K selects a warning or an ordinary return. OS environment inputs are
+presence bits, so length narrowing cannot turn a nonempty path into
+an empty one.
+
+[observed] The focused comparison matched 104 requests and 5,000
+catalogs. Changing the committed text affected the six successful
+updates and ten successful catalog requests. Returning the original
+Rust outcome after K suppressed all 16. The fast sweep refused 38 of
+40 variants. With exactly four bytes after the first offset the
+second length cannot fit. With zero bytes the first cannot fit.
+Those equalities explain both survivors in mutation-survivors.tsv.
+
+## Draining committed counterexamples
+
+[ownership] xcli_session_next consumes XcliSessionReplays directly.
+It checks the explanation, command count, argv header, argument
+extents and last-command boundary before advancing. An invalid span
+leaves the publication cursor unchanged. The final command releases
+the whole claim. The provider lends input fields and the adapter
+copies each selected range into the caller's Next type. It no longer
+iterates an independently decoded command count or clones a temporary
+explanation. The destination still requires one owned string per Next.
+
+[observed] The focused run matched 196 original cases, 15,500 commands
+and 500 documents. The first sweep refused 31 of 40. Ten malformed
+inputs caught six more variants. The three remaining equalities cannot
+leave enough bytes for a nonempty argv. See mutation-survivors.tsv.
+The Wasm harness concatenates the individually drained claims and
+compares the result with the existing Rust packet.
+
+[measurement] The same 18 alternating triples measured the clean
+bindings. For claims the paired median change was +32.3% with a
+bootstrap interval of +19.5% to +41.1%. The second Rust run was
+5.0% faster than the first at the median. This noisy shared host
+does not isolate the cost of a single call. The small samples
+do not exercise the reduction in buffer size for large documents.
+
+## Nested build receipt loans
+
+[ownership] The successful XcliReceiptLookup feeds xcli_receipt_field.
+K checks the required lookup slots before requesting the header.
+It owns step, input and selection counts, optional plan replacement
+and the final live revision tag. Rust lends the selected field and
+advances the provider's sorted map iterator only on request 5.
+A resize repeats the write without consuming a second field.
+
+[observed] The focused driver matched all 152 operation examples.
+It also compared 5,000 generated BuildRecords and 313 additional
+records with independent step, input and selection sizes. The full
+driver retains the original million records and exercises the varied
+shape every sixteenth iteration. The expected bytes always come
+from serde_json on the original BuildRecord. Wasm checks the event
+sequence and publication tag before comparing the encoded document.
+The new field selector refused all 40 fast mutations.
+
+[measurement] In 18 rotating triples of 4,352 answers, the paired
+median increase was 442.7% with a bootstrap interval of 417.5% to
+472.9%. The Rust control interval included zero. This is a regression
+for the full conversion path. The samples do not separate K traversal,
+serialization, JSON decoding and the final display work.
+
+## All-group export check
+
+[observed] The dev runner and release packaging controller exported
+different signatures under xcli_ios. The isolated release suite
+could not expose this collision. With the release export renamed to
+xcli_ios_build, the lead's unchanged oracle/join.py join compiled
+both native and Wasm. The private copy kept joined-targets.json
+outside the lead's directory. The controller logic and inputs were
+unchanged. Its symbol changed in the K tests, adapter, Wasm driver
+and substitution controls. The iOS mutation inputs therefore changed
+and both the targeted and kmutate runs were repeated. The two
+eight-case targeted batches rejected all 16 faults. The focused
+sweep refused 40 of 40 changes with zero timeouts. The other
+seven targeted batches still match their saved dependencies.

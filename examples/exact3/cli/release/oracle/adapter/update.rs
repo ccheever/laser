@@ -37,7 +37,7 @@ fn diagnostic(r: &mut Reader, old: bool) -> Diagnostic {
     finding
 }
 
-fn update_result(op: usize, u: ::exact_toolchain::Update) -> (Outcome, u32) {
+fn update_result(op: usize, u: ::exact_toolchain::Update) -> (Vec<u8>, k::XcliProviderSuccess) {
     let mut buf = vec![0; 512];
     let mut reply = k::XcliProviderSuccess::default();
     let status = match u.status {
@@ -67,17 +67,12 @@ fn update_result(op: usize, u: ::exact_toolchain::Update) -> (Outcome, u32) {
             continue;
         }
         assert_eq!(op, reply.step as usize);
-        let mut r = Reader(&buf[reply.result as usize..usize::try_from(n).unwrap()]);
-        let len = r.num();
-        let result = serde_json::from_slice(r.take(len)).unwrap();
-        assert_eq!(reply.text as usize, reply.result as usize + len + 4);
-        let value = Outcome::new(result, r.text());
-        assert!(r.0.is_empty());
-        return (value, reply.head_age_warning);
+        buf.truncate(n.try_into().unwrap());
+        return (buf, reply);
     }
 }
 
-fn catalog_result(step: usize, c: &::exact_toolchain::catalog::VerifiedCatalog) -> Outcome {
+fn catalog_result(step: usize, c: &::exact_toolchain::catalog::VerifiedCatalog) -> (Vec<u8>, k::XcliProviderSuccess) {
     let mut state = [0u32; 7];
     let mut packet = vec![0; 256];
     let mut text = vec![0; 128];
@@ -173,12 +168,19 @@ fn catalog_result(step: usize, c: &::exact_toolchain::catalog::VerifiedCatalog) 
     }
     append(3, 0, false, false, "", "", "", "", [0; 5]);
     assert_eq!(reply.step as usize, step);
-    let mut r = Reader(&packet[reply.result as usize..state[0] as usize]);
-    let n = r.num();
-    let result = serde_json::from_slice(r.take(n)).unwrap();
-    let value = Outcome::new(result, r.text());
-    assert!(r.0.is_empty());
-    value
+    packet.truncate(state[0] as usize);
+    (packet, reply)
+}
+
+fn commit_provider(step: usize, reply: k::XcliProviderSuccess, packet: &[u8], info: &mut [u32]) -> [u32; 3] {
+    let mut span = [0; 3];
+    assert!(k::xcli_provider_commit(step.try_into().unwrap(), reply, packet, info, &mut span).unwrap());
+    span
+}
+
+fn published(packet: Vec<u8>, [first, end, text]: [u32; 3]) -> Outcome {
+    let result = serde_json::from_slice(&packet[first as usize..end as usize]).unwrap();
+    Outcome::new(result, std::str::from_utf8(&packet[text as usize..]).unwrap())
 }
 
 pub fn run(request: &Request) -> Outcome {
@@ -190,13 +192,14 @@ pub fn run(request: &Request) -> Outcome {
         request.flag("releases") as u32,
         request.flag("all-pages") as u32,
         root.is_some() as u32,
-        env.as_os_str().len() as u32,
-        origin.as_os_str().len() as u32,
+        (!env.as_os_str().is_empty()) as u32,
+        (!origin.as_os_str().is_empty()) as u32,
         0,
         0,
         0,
     ];
-    let mut result = None;
+    let mut payload = Vec::new();
+    let mut span = [0; 3];
     let mut error = Refusal::new("", "");
     let mut packet = vec![0; 512];
     loop {
@@ -220,7 +223,7 @@ pub fn run(request: &Request) -> Outcome {
             return Outcome::refused(vec![diagnostic(&mut r, false)]);
         }
         if op == 13 || op == 14 {
-            let mut out: Outcome = result.unwrap();
+            let mut out = published(payload, span);
             if op == 14 {
                 out.findings.push(diagnostic(&mut r, true));
             }
@@ -228,11 +231,7 @@ pub fn run(request: &Request) -> Outcome {
         }
         assert_eq!(info[6], 0);
         let completed = match op {
-            5 | 6 => exact_toolchain::update(&request.cwd, &origin, op == 5).map(|u| {
-                let (outcome, age) = update_result(op, u);
-                info[7] = age;
-                outcome
-            }),
+            5 | 6 => exact_toolchain::update(&request.cwd, &origin, op == 5).map(|u| update_result(op, u)),
             7..=12 => {
                 let anchor = match op {
                     7 | 10 => &request.cwd,
@@ -246,9 +245,9 @@ pub fn run(request: &Request) -> Outcome {
             _ => unreachable!(),
         };
         match completed {
-            Ok(value) => {
-                result = Some(value);
-                info[6] = 1;
+            Ok((value, reply)) => {
+                span = commit_provider(op, reply, &value, &mut info);
+                payload = value;
             }
             Err(e) => {
                 error = e;

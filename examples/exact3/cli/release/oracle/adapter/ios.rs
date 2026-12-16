@@ -22,7 +22,7 @@ fn build_ios(request: &Request, profile: DistributionProfile, release: bool) -> 
     loop {
         let (code, message) = error.as_ref().map_or(("", ""), |(c, m)| (*c, m.as_str()));
         let name = sdk.map(SdkTarget::as_str).or(raw).unwrap_or_default();
-        let n = k::xcli_ios(
+        let n = k::xcli_ios_build(
             &info,
             name.as_bytes(),
             profile.as_str().as_bytes(),

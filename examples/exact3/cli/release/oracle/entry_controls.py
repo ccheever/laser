@@ -25,6 +25,8 @@ DRIVERS = {
 # For calls that mutate state, perturb the observed record as well as
 # the return value. No alternate call may request more space forever.
 FAULT = {
+    'xcli_receipt_field': 'return Ok(99);',
+    'xcli_provider_commit': 'return Ok(false);',
     'xcli_migration_open': 'walk[0]=0; return Ok(false);',
     'xcli_files_begin': 'return Ok(XcliMigrationFiles{count:0,used:1});',
     'xcli_files_select': 'return Ok(Default::default());',
@@ -34,6 +36,7 @@ FAULT = {
     'xcli_android_reply': 's.step=99; return Ok(true);',
     'xcli_android_stderr': 'return Ok(0);',
     'xcli_archive_advance': 'return Ok(false);',
+    'xcli_session_next': 'return Ok(false);',
     'xcli_session_step': 'rows.committed=0; return Ok(0);',
     'xcli_replay': 'return Ok(0);',
     'xcli_why': 'return Ok(0);',

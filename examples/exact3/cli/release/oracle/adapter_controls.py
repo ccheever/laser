@@ -40,6 +40,9 @@ def update(run, w, oracle, entry):
     if entry == 'xcli_catalog_append':
         marker = 'assert_eq!(reply.step as usize, step);'
         src = once(src, marker, marker + ' packet[reply.text as usize + 4] ^= 1;')
+    elif entry == 'xcli_provider_commit':
+        marker = 'payload = value;'
+        src = once(src, marker, marker + ' payload[span[2] as usize] ^= 1;')
     elif entry == 'xcli_update_success':
         marker = 'assert_eq!(op, reply.step as usize);'
         src = once(src, marker, marker + '''
@@ -78,12 +81,13 @@ def check(run, oracle, w):
             if name == 'update':
                 driver, expected = update(run, w, oracle, entry)
             else:
-                assert entry == 'xcli_' + name
+                assert entry == {'ios':'xcli_ios_build', 'macos':'xcli_macos'}[name]
                 family, tag = ('ios', 8) if name == 'ios' else ('mac', 6)
                 driver, expected, selected = apple(w, oracle, family, tag)
             if name == 'update':
                 selected = [i for i, row in enumerate(expected)
-                            if ('catalog' if entry=='xcli_catalog_append' else 'update') in (row[2] or {}) and
+                            if (entry=='xcli_provider_commit' or
+                                ('catalog' if entry=='xcli_catalog_append' else 'update') in (row[2] or {})) and
                             (entry == 'xcli_update' or row[3] is not None)]
             assert selected
             path = w / 'probe.rs'

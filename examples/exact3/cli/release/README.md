@@ -8,11 +8,11 @@ repeat an external effect.
 
 | Rust boundary | K entry points | Owner and transfer |
 |---|---|---|
-| verify::verify and wait | xcli_verify and xcli_wait | The session provider owns its result. K owns the replay list and publishes each counterexample only after validating all its inputs. |
-| build_why::revision and why | xcli_revision and xcli_why | K selects archive, source or executable digest and routes the subject. The host supplies environment, executable bytes and file tests. |
-| update::run | xcli_update and xcli_release_step | K validates flags and selects the anchor, catalog or update request, refusal and warning. Toolchain owns the actual update. |
+| verify::verify and wait | xcli_session_step and xcli_session_next for typed callers, xcli_verify and xcli_wait for JSON | The session provider owns its result. K owns the replay list and publishes each counterexample only after validating all its inputs. |
+| build_why::revision and why | xcli_revision, xcli_why, xcli_lookup, xcli_receipt_field, xcli_record_append and xcli_why_result | K selects archive, source or executable digest and routes the subject. The host supplies environment, executable bytes and file tests. |
+| update::run | xcli_update, xcli_release_step, xcli_update_success, xcli_catalog_append and xcli_provider_commit | K validates flags and selects the anchor, catalog or update request, refusal and warning. Toolchain owns the actual update. |
 | release::setup and signing_unavailable | xcli_setup and xcli_signing_unavailable | K owns setup selection, repair text and the result. |
-| release::build and push | xcli_build and xcli_push | K owns platform and profile choice, staging order and cleanup. Platform providers retain the plan and file handles until completion. |
+| release::build and push | xcli_build, xcli_ios_build, xcli_macos and xcli_push | K owns platform and profile choice, staging order and cleanup. Platform providers retain the plan and file handles until completion. |
 | release::symbolicate and migrate | xcli_symbolicate and xcli_migrate | K selects the operation, coordinates foreign results and owns publication. |
 
 Each source file is partial. The [group ledger](coverage.csv) records
@@ -26,9 +26,16 @@ borrowed fields by collection, claim and input ordinal. It visits
 claims before properties and accepts a counterexample only if every
 command can be issued. XcliSessionReplays holds the committed and
 pending extents, fact offset and validity. A bad input rolls the
-cursor back to the committed boundary. Only committed bytes reach
-the Next constructor. The compact JSON entries xcli_verify and
-xcli_wait remain available for callers with serialized documents. A packet is a sequence of length-prefixed explanations, each
+cursor back to the committed boundary. After each successful claim,
+xcli_session_next reads the committed count, validates the argument
+lengths and returns half-open offsets for one command and the shared
+explanation. The explanation starts at byte 4. A two-word cursor holds
+the next offset and remaining count. K clears that cursor and the
+record on the last command. The caller can reuse the bytes immediately
+after copying the last Next. Only one claim has to fit in the buffer.
+
+The compact JSON entries xcli_verify and xcli_wait remain available
+for serialized documents. A packet is a sequence of length-prefixed explanations, each
 followed by a count and a list of argument vectors. Counts and byte
 lengths are little-endian u32. A negative length of −1 requests space.
 Zero means no commands. The caller drops all bytes on a short result.
@@ -234,22 +241,22 @@ on the combined path bytes.
 
 The table above covers all ten public functions. The inherited private
 xcli_release_step selects update actions only. The new iOS boundary
-xcli_ios drives build_ios after xcli_build admits the host and profile.
+xcli_ios_build drives build_ios after xcli_build admits the host and profile.
 K owns request order, refusal precedence, destination selection and the
 result packet. The host holds the borrowed SDK, development metadata,
 classification, resolved pack and product until the last call. Apple
 stamp owns its classification and publication. A retry on a short loan
 keeps the same completion. No signing or publication runs twice.
 
-The oracle has 7,084 lines of Rust, Python and JS outside adapter/,
-619 lines of K test helpers and 2,137 lines of Rust adapters. These
+The oracle has 7,291 lines of Rust, Python and JS outside adapter/,
+681 lines of K test helpers and 2,173 lines of Rust adapters. These
 are scaffolding. The ledger counts only the original Rust paths.
 Run from this directory with RUST_TREE set to the pinned workspace and
 the compiler and scratch variables described in PORTING.md.
 
 ### iOS requests
 
-The eight words in xcli_ios carry the previous operation (initially 0),
+The eight words in xcli_ios_build carry the previous operation (initially 0),
 release, plan, unsigned, Apple host, explicit output, explicit SDK and
 allow-unpinned. The other loans carry SDK, admitted profile, destination,
 error code and text, classification and stamped product. A failed
@@ -298,6 +305,11 @@ each displayed hash to twelve Unicode scalar values. It publishes
 JSON and display offsets through the same record for steps 7 to 12.
 Short calls keep the committed cursors intact for retry.
 
+provider_commit.lsrk checks both length prefixes and the matching
+request step. It publishes offsets into the borrowed packet and
+sets the completion and warning together. The adapter constructs
+the destination Outcome once after the last K decision.
+
 ### Borrowed symbol locations
 
 The symbol driver uses the shared XcliFaultAndArchive record. Slots
@@ -321,9 +333,25 @@ optional app root is 8, the revision response is 12 and the web
 provider result is 16. Errors retain the failing slot. Return 1
 requests the lookup, 2 selects build projection, 3 selects refusal
 and 0 rejects an invalid or repeated completion. The request keeps
-the borrowed paths and record alive. xcli_record_append consumes
-the header, each step and input, optional publication and selection
-rows, replacement input and final revision. K writes the BuildRecord
+the borrowed paths and record alive. On a successful lookup,
+xcli_receipt_field borrows the same completed record. It asks for
+one of the following fields on each call.
+
+| Operation | Field |
+|---|---|
+| 0 | Header |
+| 1, 2, 3 | Step, input, end of step |
+| 4, 5, 6 | Publication, selection entry, publication details |
+| 7 | Replaced plan input |
+| 8 | End with optional live revision |
+| 99 | Missing lookup, failed lookup or invalid phase |
+
+The five cursor words hold phase, zero-based step, inputs consumed,
+selection entries consumed and final publication tag. The caller
+lends the current step's input count before each call. A step advance
+returns its header first. Rust borrows each requested value and
+xcli_record_append consumes it, retrying the same event after a
+buffer resize. K writes the BuildRecord
 JSON used by the unchanged host and session API display providers.
 
 ### Focused checks

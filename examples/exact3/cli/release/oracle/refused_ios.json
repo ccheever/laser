@@ -1,5 +1,5 @@
 {
-  "sha256": "99eb9752de079509d10d2e62890b5d89293501849eaf5f81af90491ccdd49f4a",
+  "sha256": "fd09ee00202cd26eb84e21615fec14c430172bf169707b4d739c41660aa42e79",
   "refused": [
     "default sdk",
     "release skips metadata",

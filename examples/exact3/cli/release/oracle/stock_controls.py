@@ -33,7 +33,7 @@ INPUT = {
     'admit_finding':'host=&b"other"[..]',
     'replay':'input=&[][..]', 'revision':'root=&b"other"[..]', 'why':'host=true',
     'why_result':'subject=&b"other"[..]', 'record_append':'a=&b"other"[..]',
-    'lookup':'has_app=false', 'setup_probe':'found=!found', 'setup':'check=!check',
+    'receipt_field':'steps=0', 'lookup':'has_app=false', 'setup_probe':'found=!found', 'setup':'check=!check',
     'signing_unavailable':'host=&b"other"[..]', 'build':'tag=&b"other"[..]',
     'build_sdk':'found=true', 'sign_action':'reply=if reply==0 {0} else {1}',
     'step_line':'step=&b"other"[..]', 'android_stderr':'raw=&b"other"[..]',
@@ -47,6 +47,7 @@ OUTPUT = {
     'admit_ranges':'return Ok(0);',
     'admit_display':'return Ok(0);',
     'web_measure':'return Ok(2);', 'step_finish':'state.field=8; return Ok(8);',
+    'session_next':'span[0]=4; return Ok(out_ret);',
     'session_step':'rows.committed=0; return Ok(0);',
     'files_begin':'return Ok(XcliMigrationFiles{count:0,used:1});',
     'files_select':'let mut span=out_ret; span.end=span.first; return Ok(span);',
@@ -57,7 +58,7 @@ OUTPUT = {
 def alternate(fn, test):
     key=fn.removeprefix('xcli_')
     if key not in INPUT and key not in OUTPUT:
-        assert key in ('ios','macos','update','update_success','catalog_append'),key
+        assert key in ('ios_build','macos','update','update_success','catalog_append','provider_commit'),key
         return '',''
     pre='let alt='+test.removeprefix('if ')+' && std::env::var_os("XCLI_ALT").is_some() && crate::ACTIVE.load(std::sync::atomic::Ordering::Relaxed);'
     if key in INPUT:

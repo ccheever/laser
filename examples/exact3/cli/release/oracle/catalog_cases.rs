@@ -101,7 +101,12 @@ fn generated() {
                 r.version = Some(String::new());
             }
         }
-        let value = catalog_result(7 + i % 6, &c);
+        let step = 7 + i % 6;
+        let (packet, reply) = catalog_result(step, &c);
+        let mut info = [0; 9];
+        let span = commit_provider(step, reply, &packet, &mut info);
+        assert_eq!(&info[6..8], &[1, 0]);
+        let value = published(packet, span);
         assert_eq!(value.text, c.text());
         assert_eq!(value.result, json!(c));
     }

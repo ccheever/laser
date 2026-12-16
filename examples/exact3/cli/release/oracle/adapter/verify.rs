@@ -61,26 +61,27 @@ fn append_replays(value: &Value, target: &mut Vec<Next>) {
             &mut out,
         )
         .unwrap();
-        match status {
-            0 => break,
-            1 => continue,
-            -1 => {
-                let cap = out.len().saturating_mul(2).min(u32::MAX as usize);
-                assert!(cap > out.len());
-                out.resize(cap, 0);
-            }
-            _ => unreachable!(),
+        if status == -1 {
+            let cap = out.len().saturating_mul(2).min(u32::MAX as usize);
+            assert!(cap > out.len());
+            out.resize(cap, 0);
+            continue;
         }
-    }
-    let mut r = Reader(&out[..rows.committed as usize]);
-    while !r.0.is_empty() {
-        let why = r.text();
-        for _ in 0..r.num() {
+        assert!(matches!(status, 0 | 1));
+        let mut position = [0; 2];
+        while rows.committed != 0 {
+            let mut span = [0; 3];
+            assert!(k::xcli_session_next(&mut rows, &out, &mut position, &mut span).unwrap());
+            let mut r = Reader(&out[span[1] as usize..span[2] as usize]);
             target.push(Next {
                 argv: argv(&mut r),
-                why: why.clone(),
+                why: std::str::from_utf8(&out[4..span[0] as usize]).unwrap().to_owned(),
                 applicability: Applicability::None,
             });
+            assert!(r.0.is_empty());
+        }
+        if status == 0 {
+            break;
         }
     }
 }

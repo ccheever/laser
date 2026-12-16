@@ -1,0 +1,7 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "sha256": "350126f94222bfabfae4f6597a384d15828442e8faf60c8694da9f4ece0b05a5",
+  "fast": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; head -1 receipt_fields.lsrk > check.lsrk && cat prefix >> check.lsrk && tail -n +2 receipt_fields.lsrk >> check.lsrk && cat fast >> check.lsrk && \"$LASER\" test check.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+  "command": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; head -1 receipt_fields.lsrk > check.lsrk && cat prefix >> check.lsrk && tail -n +2 receipt_fields.lsrk >> check.lsrk && cat vectors >> check.lsrk && \"$LASER\" test check.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+  "table": "5954163f3acaf5ae786fbd1aa4e43106570b3c0a2b83372d28927f94d8a834cd"
+}
