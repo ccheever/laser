@@ -32,7 +32,18 @@ fn clocks()->usize{
                 assert_eq!(k::ce_data_due_around_reply(at,now,2).unwrap(),at<=now);
                 let scheduled=(at<=now).then_some(at);
                 let stale=scheduled!=Some(sample);
-                assert_eq!(k::ce_data_replay_clock(false,0,true,true,at,now,sample).unwrap(),if stale {6}else{0});
+                assert_eq!(k::ce_data_replay_clock(true,true,at,now,sample).unwrap(),if stale {6}else{0});
+                for (n,live) in [(0,false),(0,true),(1,true),(2,true),(3,true)] {
+                    let samples=&[now,at,sample][..n];
+                    let want=if !live {Some([now;3])}else if let [start,..,end]=samples {
+                        Some([at,*start,*end])
+                    }else{None};
+                    let mut times=[0;3];
+                    let status=k::ce_data_replay_times(&mut times,live,n as u64,now.to_bits(),at.to_bits(),
+                        samples.first().map_or(0,|x|x.to_bits()),samples.last().map_or(0,|x|x.to_bits())).unwrap();
+                    assert_eq!(status,if want.is_some(){0}else{6});
+                    assert_eq!(times.map(f64::from_bits).map(bits),want.unwrap_or_default().map(bits));
+                }
                 count+=1;
             }
         }

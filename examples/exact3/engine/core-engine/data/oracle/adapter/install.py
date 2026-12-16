@@ -76,8 +76,7 @@ def install(package):
     code=code.replace('if current_key != expected_key {','if !ce_bindings::ce_data_revalidate(resource? as u64,cond_res as u64,&current_key,&expected_key).unwrap() {')
     code=code.replace('if forbids_keep {','''let policy=ce_bindings::ce_data_keep_commit(http,value.is_some(),receipt.answer_committed,true,forbids_keep,resolved_from_304.is_some(),resolved_from_304.is_some_and(|(i,_)|i==res_idx)).unwrap();
                 if policy==1 {''').replace('if cond_res == res_idx {','if policy==2 {')
-    splice('            let extra = if self.calls.keep_finished', '            self.calls.settled.set', '''            self.calls.ticket_visits.set(ce_bindings::ce_data_call_visits(self.calls.ticket_visits.get() as u64,self.calls.settled.get() as u64,self.calls.keep_finished.get()).unwrap().try_into().unwrap());
-''')
+    splice('            let extra = if self.calls.keep_finished', '\n        }\n        use exact_core_plan::{WorkFailure, WorkTarget};', (here/'metrics.rs').read_text().rstrip())
     splice('                return empty(match error {','            }\n            Err(error) => {','''                let suspended=matches!(error,ActionError::Core(CoreVerdict::Door(DoorVerdict::Suspended)));
                 let door=matches!(error,ActionError::Core(CoreVerdict::Door(_)));
                 return empty(Verdict::ALL[ce_bindings::ce_data_receipt(true,suspended,door,invalid).unwrap() as usize]);
@@ -112,8 +111,20 @@ def install(package):
     splice('        self.apply_window_commit(any_routed, any_reset, due_opened);','\n    }\n\n    #[cfg(not(exact_core_no_std))]', '''        self.apply_window_commit(batch[2]!=0,batch[3]!=0,due_opened);
         let result=ce_bindings::ce_data_due_finish(&batch,completed).unwrap();
         (Verdict::ALL[(result&255) as usize],result&256!=0)''')
-    splice('        if scheduled.map(|(at, _)| at) != step.scheduled_ms {', '        let advance_by =', '''        let check=ce_bindings::ce_data_replay_clock(live,firing.live.as_ref().map_or(0,|l|l.samples.len() as u32),scheduled.is_some(),step.scheduled_ms.is_some(),scheduled.map_or(0.,|s|s.0),cutoff,step.scheduled_ms.unwrap_or_default()).unwrap();
+    splice('        let (cutoff, start_now, end_now) = match &firing.live', '        let advance_by =', '''        let samples=firing.live.as_ref().map_or(&[][..],|info|info.samples.as_slice());
+        let mut times=[0;3];
+        let status=ce_bindings::ce_data_replay_times(&mut times,live,samples.len() as u64,
+            firing.now_ms.to_bits(),firing.live.as_ref().map_or(0,|info|info.cutoff_ms.to_bits()),
+            samples.first().map_or(0,|v|v.to_bits()),samples.last().map_or(0,|v|v.to_bits())).unwrap();
+        if status!=0{return Verdict::ALL[status as usize];}
+        let [cutoff,start_now,end_now]=times.map(f64::from_bits);
+        self.sync_geometry_frames();
+        let session=self.session.as_mut().expect("open session");
+        let head=session.due();
+        let check=ce_bindings::ce_data_replay_clock(head.is_some(),step.scheduled_ms.is_some(),
+            head.map_or(0.,|s|s.0),cutoff,step.scheduled_ms.unwrap_or_default()).unwrap();
         if check!=0{return Verdict::ALL[check as usize];}
+        let scheduled=step.scheduled_ms.and(head);
 ''')
     # Keep the borrowed transaction and journal projection. The visitor and
     # both post-visit lists live in the K frame for the whole batch.

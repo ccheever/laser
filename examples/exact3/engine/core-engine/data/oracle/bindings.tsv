@@ -9,7 +9,7 @@ ce_clock_due_armed	4.,3.,true,false	4.0_f64.min(3.)
 ce_data_accept_live	false,false,2,2.,3.	true
 ce_data_advance	4.,3.	(4.0_f64-3.).max(0.)
 ce_data_call_answer	true,true,true	0
-ce_data_call_visits	2,3,true	6
+ce_data_call_visits	&mut [2,3],true,true	0
 ce_data_call_write	false,true,true,false,true	2
 ce_data_conditional_new		CeConditionalMap{store:CeKeptStore{image:1,conditional:1,dirty:0},count:0}
 ce_data_delivery_step	&mut [],0,0,0,0	255
@@ -35,7 +35,8 @@ ce_data_path_deliver_reply_unlanded	&mut [0;7],1	5
 ce_data_path_released_http	true,true	true
 ce_data_path_replay_delivered	&mut [0;7],1,2,3	4
 ce_data_receipt	true,true,true,false	7
-ce_data_replay_clock	true,1,false,false,0.,0.,0.	6
+ce_data_replay_clock	true,false,0.,0.,0.	6
+ce_data_replay_times	&mut [0;3],true,1,1,2,3,4	6
 ce_data_revalidate	1,1,&[1;32],&[1;32]	true
 ce_data_routed	true,true,true	true
 ce_data_sample_reply	1,1,0	true

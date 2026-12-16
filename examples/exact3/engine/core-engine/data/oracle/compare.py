@@ -33,6 +33,7 @@ def compare(tmp,rust,run,report):
     assert report['generated']['clock_inputs']>=1000 and report['generated']['visits']>=812
     assert report['generated']['invalid_utf8']>0
     sparse(tmp,run,report)
+    metrics(data,tmp,run,report)
     state=(root/'core-engine/src/state.rs').read_text()
     program=Path('oracle/seams.rs').read_text()
     for tag,source,method in [('NEXT_INDEX',state,'pub(super) fn next_index('),
@@ -59,3 +60,16 @@ def sparse(tmp,run,report):
     (tmp/'adapter.rs').write_bytes(Path('oracle/adapter/subscriptions.rs').read_bytes())
     run('rustc','--edition=2021','-O','sparse.rs','-L','.','-lstatic=data','-o','sparse')
     report['sparse']=json.loads(run('./sparse'))
+
+def metrics(data,tmp,run,report):
+    first=data.index('let extra = if self.calls.keep_finished')
+    stock=data[first:data.index('\n        }',first)]
+    body=Path('oracle/metrics.rs').read_text().replace('// STOCK',stock)
+    (tmp/'metrics.rs').write_text(body.replace('// ADAPTER',Path('oracle/adapter/metrics.rs').read_text()))
+    outcomes=report['overflow']={}
+    for checks,debug in [('yes','no'),('no','yes')]:
+        run('rustc','--edition=2021','-O','-C','overflow-checks='+checks,'-C','debug-assertions='+debug,
+            'metrics.rs','-L','.','-lstatic=data','-o','metrics')
+        row=json.loads(run('./metrics'))
+        assert row['inputs'] and (row['panics']>0)==(checks=='yes')
+        outcomes['overflow-checks='+checks+' debug-assertions='+debug]=row
