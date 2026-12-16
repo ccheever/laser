@@ -9,7 +9,7 @@ game/replay/src/keeper.rs,60,src,complete,3,types.lsrk keeper.lsrk,K owns pins a
 game/replay/src/lib.rs,87,src,partial,2,lib.lsrk modules,Fault dispatch and public limits in K. Root reexports depend on remaining owners
 game/replay/src/recorder.rs,545,src,partial,2,types.lsrk recorder.lsrk,K cursor and publication and core lease actions and charge decisions. Rust retains the live Sim lifetime and trace guard
 game/replay/src/refusal.rs,141,src,complete,3,types.lsrk refusal.lsrk,K selects and writes 119 delivery records and renders development text. Host transports Fragment
-game/replay/src/replay.rs,620,src,partial,2,types.lsrk replay.lsrk,K drives ticks and seek and shape checks and recovery decisions. Rust constructs and reopens worlds
+game/replay/src/replay.rs,620,src,partial,2,types.lsrk replay.lsrk catalog.lsrk,"K matches ordered declarations by id, tag and fingerprint, and drives seek, ticks and recovery. Rust constructs registered games and reopens live worlds"
 game/replay/src/rollback.rs,520,src,partial,2,types.lsrk rollback.lsrk,K owns tick indices and loan retirement plus admission and staged catch-up. Rust holds typed frames and Sim checkpoints
 game/replay/src/rule.rs,222,src,complete,3,types.lsrk rule.lsrk,K policy and claim state and queue retry and supply cursor. Host supplies Sim and event handles
 game/replay/src/search.rs,242,src,complete,3,types.lsrk search.lsrk,K owns Probe requests and sorted frame cursors. External Probe and core first_difference supply answers

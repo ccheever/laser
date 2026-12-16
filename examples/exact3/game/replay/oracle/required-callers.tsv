@@ -124,6 +124,8 @@ refusal.rs	fragment	gr_receipt	1
 refusal.rs	fragment	gr_refusal	1
 replay.rs	bounds	gr_replay_request	1
 replay.rs	changed	gr_compatible	1
+replay.rs	changed	gr_first_key	1
+replay.rs	changed	gr_match_key	1
 replay.rs	open_options	gr_checkpoint_contract	1
 replay.rs	open_options	gr_open_mode	1
 replay.rs	open_options	gr_replay_contract	2

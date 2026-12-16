@@ -371,3 +371,11 @@ record GrBatch:
 	code: u32
 	ty: u64
 	tag: u32
+
+pub record GrVariantKey:
+	tag: u32
+	fingerprint: u64
+
+pub record GrMatch:
+	position: u32
+	by_print: u32

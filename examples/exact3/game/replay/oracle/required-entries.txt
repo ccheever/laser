@@ -46,6 +46,7 @@ gr_fault
 gr_feed
 gr_find
 gr_fingerprint
+gr_first_key
 gr_folded
 gr_frame_bytes
 gr_frame_count
@@ -77,6 +78,7 @@ gr_line
 gr_log
 gr_lookup
 gr_lookup_answer
+gr_match_key
 gr_measure
 gr_metadata_minimum
 gr_metadata_printed

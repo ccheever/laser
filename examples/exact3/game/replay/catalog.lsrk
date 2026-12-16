@@ -1,0 +1,15 @@
+// Each positional answer is an index into the caller's immutable loan.
+// A duplicate id, tag or fingerprint selects the first declaration.
+@export_abi
+pub fn gr_first_key(keys: Slice[u64], key: u64) -> u32:
+	for i in 0..<keys.len:
+		if keys[i]==key: return i
+	return keys.len
+
+@export_abi
+pub fn gr_match_key(rows: Slice[GrVariantKey], tag: u32, fingerprint: u64) -> GrMatch:
+	var q=GrMatch(position: rows.len, by_print: rows.len)
+	for i in 0..<rows.len:
+		if q.position==rows.len and rows[i].tag==tag: q.position=i
+		if q.by_print==rows.len and rows[i].fingerprint==fingerprint: q.by_print=i
+	return q

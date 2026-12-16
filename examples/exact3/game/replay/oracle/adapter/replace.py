@@ -620,3 +620,15 @@ def apply(src):
         }
         Ok(step.unwrap())''')
     swap('rollback','assert!(window > 0,','assert!(grbindings::ffi::gr_window_valid(window).unwrap(),')
+
+    region('replay', '    for (id, variants) in &saved.enums {', '        let mut after = None;', '''    let ids:Vec<_>=now.enums.iter().map(|(id,_)|*id).collect();
+    for (id, variants) in &saved.enums {
+        let group=grbindings::ffi::gr_first_key(&ids,*id).unwrap();
+        let declared=now.enums.get(group as usize).map_or(&[][..],|(_,rows)|rows.as_slice());
+        let keys:Vec<_>=declared.iter().map(|v|grbindings::ffi::GrVariantKey{tag:v.tag,fingerprint:v.print}).collect();
+''')
+    swap('replay','let Some(at) = declared.iter().position(|n| n.tag == v.tag) else {','''let key=grbindings::ffi::gr_match_key(&keys,v.tag,v.print).unwrap();
+            let at=key.position as usize;
+            let Some(n)=declared.get(at) else {''')
+    swap('replay','            let n = &declared[at];','')
+    swap('replay','let by_print = declared.iter().find(|d| d.print == v.print);','let by_print=declared.get(key.by_print as usize);')

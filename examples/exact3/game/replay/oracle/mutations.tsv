@@ -142,3 +142,6 @@ payload	row.a=as_u64(src.read_u32_le(p))	row.a=as_u64(src.read_u32_le(p+4))
 payload	if state.left==0: break	if state.left<=1: break
 payload	if q.code==6: q.ty=230576590181802929	if q.code==5: q.ty=230576590181802929
 payload	state.left=state.left-1	state.left=state.left-0
+catalog	rows[i].tag==tag	rows[i].tag!=tag
+catalog	q.by_print==rows.len and rows[i].fingerprint==fingerprint	rows[i].fingerprint==fingerprint
+catalog	keys[i]==key: return i	keys[i]!=key: return i
