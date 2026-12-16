@@ -1,80 +1,104 @@
 # Session jobs
 
-Branch `lane/session-g-jobs` owns five Rust paths with 1,554 lines.
-The shared integrations are in 7656d6df72 for handles and 1d359e6ac4
-for paint. 9a1f8b7376 updates the stock comparison and measurements.
-No complete rows gained. Keep shipping Rust.
+Keep shipping Rust. Neither source qualifies as complete. No row
+changed rung in this pass. The five rows cover 1,554 Rust lines on
+lane/session-g-jobs. The baseline at de39458262 and the two ownership
+runs used compiler 3214567e49a7c269f30b969994aa3e2fde1541a2.
 
-| Rung | Files | Rust lines |
-|---|---:|---:|
-| 0 | 1 | 186 |
-| 1 | 0 | 0 |
-| 2 | 4 | 1,368 |
-| 3 and 4 | 0 | 0 |
+| Rung | Files | Rust lines | Status |
+|---|---:|---:|---|
+| 0 | 1 | 186 | One untouched iOS test file |
+| 1 | 0 | 0 | |
+| 2 | 4 | 1,368 | Two partial sources and two replayed test files |
+| 3 | 0 | 0 | |
+| 4 | 0 | 0 | |
 
-* The worker registry imports Work, Wait.tell, Verifier and Worker.open.
-  The 386-line source is partial. K owns admission, completion, wait
-  rights, worker transitions and bounds. Rust still retains directory,
-  stage and verdict payloads and projects work metadata and diagnostics.
-* Paint imports SourcePath, Queue.design and Permit. The 355-line
-  source is partial. The index now comes from Forma in K. The host
-  retains typed edit conversion, valid_offer, manifest discovery
-  and role projection. The Contract path selector takes an already
-  decoded named path. It cannot read app.json on its own.
-* Host operations still require clocks, filesystem, threads, channels,
-  panic capture and locks. Large loans and aggregate tables still need
-  a segmented representation. See BLOCKERS.md and jobs/NOTES.md.
-* The 477-line handles and 150-line web tests retain replay status.
-  The 186-line iOS test creates and deletes simulators outside the lane.
+## What moved and what remains
 
-## Recorded comparisons
+* In 3dd5a2671b K takes over the worker payload record, key and
+  host references, directory formatting and byte ranges, URL, stage
+  and elapsed time, verdict text and optional string checkpoint.
+  The 386 lines in handles.rs still need a lossless session API owner
+  for arbitrary JSON results and diagnostics. Clocks, stage file I/O,
+  thread operations, panic capture and channel sends stay on the host.
+* In f51e728215 K selects the SetStyle and SetToken fields from
+  borrowed Value children, validates shape, reads app.json, selects
+  the design path and emits the 44 Forma role rows. K controls the
+  retained design slot. The 355 lines in paint_requests.rs still call
+  Rust edit::valid_offer for style property and literal validation.
+  The editing provider needs dynamic writes and platform metrics.
+  The host still reads files, checks metadata, locks and posts messages.
+* The 477-line handles and 150-line web test files remain replayed.
+  The 186-line handles_ios.rs test creates and deletes simulators
+  outside the lane. The small launch request at d1fc37d06f reaches
+  the host boundary without a verdict. It does not replay that test.
 
-The group matched 68 stock rows. All 80 cases passed on optimized and
-sanitized native, Pilot and Wasm. The generator compared one million
-host names and one million offers, 1,000,000 Forma resolutions including
-500,078 hits and 33,310 additional refused designs. The direct probe
-caught 35 skipped exports and 35 changed returns. All 28 historical
-faults failed. The four edited K files rejected 153 of 160 sampled
-mutations. Seven equivalences are in mutation-survivors.tsv.
+See the lane's BLOCKERS.md, jobs/repro and jobs/NOTES.md for the three
+reproducers and provider requests. Single u32 loans still limit the
+primary key and predecessor tables, manifest and Forma inputs. Worker
+metadata can span multiple loans. Very large inputs and deep structures
+remain unresolved. No jobs ABI entry takes floating arguments.
 
-The lead's full joined and k-only checks stop in the checks vendor.
-In scratch, jobs and shared build together on both targets. The lead's
-custom Wasm stack conflicts with arena imports. With the default linker,
-80 jobs and 48 shared cases passed on each arm.
+## Final group check
 
-Seven pairs of one million host component checks gave K/Rust from
-0.286 to 0.443 with median 0.345. Rust/Rust ranged from 0.789 to 1.336.
-Peak RSS was 2,588,672 bytes in K and 2,572,288 in Rust. No integrated
-parity claim. The lane brief prohibits reviewers.
+The whole check ran unchanged before edits and once for each source
+change. The final jobs/check.sh exited zero for matched results and
+controls. jobs/evidence.json records rung3.passed as false. It includes
+the names and failure output for both Cargo runs, which exited 101 for
+each of the first two suites. No extra failures appeared through K.
 
-## Integration results
+| Suite, per implementation | Passed | Failed | Ignored | Stock seconds | Linked seconds |
+|---|---:|---:|---:|---:|---:|
+| exact-session | 432 | 11 | 76 | 426.188 | 485.473 |
+| exact-session-verify | 114 | 6 | 16 | 162.298 | 207.042 |
+| handles_web hourly | 1 | 0 | 0 | 35.528 | 19.932 |
 
-The final jobs/check.sh returned zero for matched stock results and
-all controls. jobs/evidence.json records rung3.passed as false.
-It contains the failure output and test names. See scratch/all3.log
-and scratch/target/{stock,linked}-*.log for raw results.
+All six default jobs cases passed on each implementation. Counts
+exclude nested libtest children. See scratch/paint6/full.log and
+scratch/target/{stock,linked}-*.log for the commands' output.
 
-| Suite | Passed | Failed | Ignored |
-|---|---:|---:|---:|
-| exact-session, each arm | 432 | 11 | 76 |
-| exact-session-verify, each arm | 114 | 6 | 16 |
-| handles_web hourly, each arm | 1 | 0 | 0 |
+* Lean approved 196 sites with 140 residual on each target. All
+  68 stock vectors matched. All 89 jobs cases passed on native-o3,
+  native-asan-ubsan, Pilot and wasm32.
+* Six million generated comparisons covered one million each of
+  host names, offers, worker payloads, Forma lookups, host records
+  and manifests. Forma had 500,078 hits and 33,310 additional
+  rejected designs. The visitor returned 119,987 styles, 105,822
+  tokens and 774,191 refusals. Path discovery found 755,373 paths
+  and reported 244,627 missing. The oracle also compared 48 actual
+  filesystem fixtures and every one of the 750 role bytes.
+* Direct tests caught 84 of 84 faults on 42 exports. The adapter
+  rejected 123 of 123 controls on 41 live bindings. One instrumented
+  build selects each skip, corrupted return and stock substitution
+  in a separate process. The stock controls use observed Rust results
+  and projections for private representations. The parser control
+  covers the status word, preserving its private tape length. The
+  scalar ses_paint_publish is consumed directly by host_edits.
+* All 28 fixed seeds were rejected. Eight samples rejected 296 of
+  311 mutations. The 15 equivalents have individual explanations
+  in mutation-survivors.tsv. Unchanged samples retain their pins.
+* The full lead joined and k-only checks both stop before jobs at
+  the stale checks copy of vendor/contract/syntax/members/test_steps.lsrk.
+  It has 3,338 bytes against the provider's 3,790. With only jobs
+  and shared, the archives built on both targets. The default Wasm
+  linker avoids the custom stack conflict with cross-module arenas.
+  That subset passed 137 cases per arm, including 48 shared cases.
+  See scratch/paint6/{joined,k-only,subset}.log.
 
-The six default jobs cases passed on each arm. Both failure sets
-matched exactly. The two runtime probes matched the Rust answers.
-Each of the 34 live bindings rejected both a skip and a changed
-return, 68 of 68. A hidden substitution of a correct stock answer
-was not injected per internal helper. The generated parser cases
-use the default vocabulary. Deep and very large inputs are unresolved.
+## Cost and adoption
 
-Lean approved 159 sites with 126 residual sites per target. The lead
-join remains blocked outside this group. The 455.678 s stock and
-767.618 s linked Cargo session commands include build time. They do
-not establish integrated performance or memory parity.
+Seven alternating pairs for one million Unix host component checks
+gave a median K/Rust ratio of 0.318, spanning 0.105 to 0.885.
+Rust/Rust ranged from 0.488 to 1.015. Peak RSS reached 2,605,056
+bytes for K and 2,588,672 for Rust. The timings above include debug
+builds. The predicate benchmark excludes integrated runtime and
+memory. Measure registry prefix copying, retained payloads and cold
+and cached paint paths together before adoption. No panel was run
+under the lane's restriction on reviewers.
 
 ## Repository gate
 
-The final npm run check passed in 32.49 seconds, including 22 budget
-tests and 2,475 references in 337 LLP documents with no errors and
-no unchecked references. Earlier attempts reached the 60-second
-limit. The lane log retains both failures and the successful retry.
+npm run check passed in 37.65 seconds. All 22 budget tests and
+issue format passed. The reference check covered 337 LLP documents
+and 2,475 references with zero errors and zero unchecked. See
+scratch/paint6/npm1.log.
