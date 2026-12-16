@@ -1,63 +1,84 @@
 # Origin group
 
+## Remaining source rows on 3214567e49a7
+
+Each count is the size of the Rust file whose completion is blocked.
+Some of the work in each file already runs in K. The counts do not
+estimate the size of the remaining algorithm. For each of the following
+three examples run this from the group directory, setting file to the
+indicated path.
+
+```sh
+"$LASER" build "$file" --lean --release --target=wasm32 -o "$TMPDIR/min.wasm"
+```
+
+### origin_hooks.rs, 716 lines
+
+A retained host callback needs a way to register and invoke a runtime
+operation with captured state across engine calls. The simplest exported
+sampler in `repro/origin_hooks.lsrk` fails before capture or storage.
+
+```
+[LSR0105] function parameters require a private function. Export a wrapper with a concrete target
+```
+
+A closed visitor works. The traversal selects one of two named private
+operations and allocates its stack and visited set locally. The live
+FnMut clock and the session ActionHook are open to caller implementations.
+Rust still holds those values and provides the session, typed events
+and reader epoch. The one-shot fallback uses a request and response.
+
+### terminal_companion.rs, 684 lines
+
+A typed scene snapshot needs to retain its text across publication to
+the terminal host. `repro/terminal_companion.lsrk` tries a public row
+with one text slice.
+
+```
+repro/terminal_companion.lsrk: K line 2: public record fields require a fixed-width integer, float, bool or shared record
+```
+
+K can publish numeric spans in a caller buffer. The catalogue already
+does this, including ordering, deduplication and copying UTF-8 bytes.
+Without a shared owner for that buffer and the scene columns, Rust
+must still lend the reader and materialize the returned String and
+BTreeMap values. The reproducer isolates the proposed borrow form.
+An equivalent shared provider with explicit epoch retention could
+also solve this ownership boundary.
+
+### terminal_reload.rs, 150 lines
+
+A live sibling session needs a loan valid across the build, boot and
+projection calls. `repro/terminal_reload.lsrk` reduces that loan to a
+single candidate in a portable mutable arena.
+
+```
+error: terminal_reload.stage: Wasm Arena, Pool and Handle values must stay inside a call. Export a function that operates on caller slices.
+```
+
+A native owner alone does not provide the portable engine interface.
+The caller-owned CeOriginReload carries the phase and candidate indices.
+Rust still holds the actual two engines, core-plan carry, boot values
+and provider errors. A numeric slot alone cannot implement build_shell,
+extract_terminal_carry or boot_terminal_with_carry. See NOTES.md for
+the provider requests. These examples document limits of the attempted
+interfaces. Other designs may work.
+
 ## Friction
 
-The action hook and the one-shot fallback are Rust closures with captured
-state. Workaround 17 applies to stored operations. Use a K request and resume
-with a typed result. A borrowed callback for an opaque session would avoid
-the repeated Rust matches. No compiler modification requested.
-
-## Joining the shared journal
-
-For origin_hooks.rs call_turns, a joined export of a borrowed arena gave
-`error: origin.ce_turn_append: Wasm Arena, Pool and Handle values must stay inside a call. Export a function that operates on caller slices.`
-A minimal example of the shape is
-
-```
-pub fn append(edit rows:Arena[u32],x:u32) -> bool:
-    return rows.push(x)
-```
-
-As in the lead join, strip pub on internal loans and export the slice-free
-ce_turn_suffix result. The public Rust ABI needs no arena handle here.
-
-## Exported clock callback
-
-For the sampler in origin_hooks.rs lend_uncaptured_clock, the following
-is a smaller example for `laser check callback.lsrk` with 3214567e49a7.
-
-```
-pub fn with_clock(sample:fn() -> f64) -> f64:
-    return sample()
-```
-
-`[LSR0105] Error line 1:1 (0..45): function parameters require a private function. Export a wrapper with a concrete target`
-
-The desired interface would let the engine record and invoke an erased
-host callback later. The same issue applies to the captured write fallback
-and ActionHook. The bridge keeps the captured values alive and answers
-K requests for their results. Private K functions alone do not retain
-arbitrary Rust closures across calls.
-
-## Shared engine providers
-
-* origin_hooks.rs needs core-plan Session and ActionHook, reader epochs
-  and numbers, typed Value transactions, event and observation payloads
-  and the calls owner's live log. The lead supplies descriptors and a
-  journal suffix. Those do not supply borrowed Rust payloads.
-* terminal_companion.rs needs scene rows and their carried columns,
-  reader and projection state, typed window commands, action dispatch
-  and the published TerminalCompanion map. The adapter still constructs
-  the returned strings, map and command payloads.
-* terminal_reload.rs needs core-plan TerminalCarry, CarryReport, PlanRef,
-  typed boot initializers, route projection and the engine's sibling
-  constructor with real host and window loans. The adapter still holds
-  the two candidates and their failure text.
-
-The group cannot change those providers or the lead's adapter. Replacing
-their values with dummy handles would break the original API. Each
-affected source row remains partial. The declaration and staging
-instructions for integration are in origin/NOTES.md.
+* I tried to lend an arena of u64 keys as a mutable slice. Running
+  `laser check repro/arena_word.lsrk` gives
+  LSR0107 at line 4 for the unknown Arena method `as_mut_slice`.
+  I now use push, at and pop, with a separate caller output slice.
+  I wanted a mutable view of the initialized prefix.
+* I tried take on a record slice for an empty queue probe and got
+  LSR0107. The K test now searches for an absent key, and the engine
+  probe supplies a real empty slice. A record slice window would let
+  the K test use a zero-length prefix directly.
+* A joined borrowed journal arena export triggered the same Wasm
+  boundary as the reload example. The join keeps these helpers private
+  and exports the numeric ce_turn_suffix result. An internal cross-file
+  function should remain callable without exporting its arena to the host.
 
 ## Stock contract
 
@@ -75,7 +96,7 @@ error[E0063]: missing field `clipboard` in initializer of `Links`
 The fixture belongs to core-link. Fixing or skipping it in the adapter
 would change the oracle. Rung 3 requires a passing full suite.
 
-### Additional friction from the adapter and join
+## Additional friction from the adapter and join
 
 * K takes a CeEngine record by value. For `ce_session`, `ce_is_open`
   and `ce_plan` the generated Rust ABI reported
@@ -94,4 +115,16 @@ would change the oracle. Rung 3 requires a passing full suite.
   I selected the source predicate and its dependencies verbatim into
   support/sources.lsrk. I wanted to import just plan_host_owned_source
   into the joined library without exposing unrelated private constants.
-  The combined check now passes with all 189 inputs.
+  The initial 189-input combined check then passed.
+
+## Whole engine join
+
+At integration commit 03cc742837 the full manifest stops before checking K.
+
+```
+ValueError: CeProjection declared in types.lsrk and snapshot/mount.lsrk
+```
+
+The latter is an owner. The former is a shared record. Both belong
+outside origin. The 195 inputs for origin and its declared transitive
+dependencies passed laser check with zero diagnostics.

@@ -65,3 +65,12 @@ booting with that loan and releasing both typed candidates across calls
 to route projection. The local CeOriginReload owns the two candidate
 positions, phase, URL choice and publication decision. The provider
 retains the actual sessions and Value rows.
+
+### Aggregate assembly at 03cc742837
+
+The lead assembler reports duplicate CeProjection definitions in types.lsrk
+and snapshot/mount.lsrk. The 13 groups required by origin, including
+origin itself, pass together. The shell installer followed by install_source
+on scratch sources produces one ce_shell_open and one ce_shell_exchange_closed
+in terminal_reload and uses self.shell in the origin accessors. The aggregate
+Rust installation still needs the lead to select this transform.
