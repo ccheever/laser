@@ -49,11 +49,17 @@ def build():
     rs=P("oracle")/(name+".rs")
     exe=work/"compare"
     run("rustc","--edition=2021","-O","-C","overflow-checks=yes","--cfg","linked",rs,"-L","native="+str(work),"-l","static="+name,"-o",exe)
-    count=int(run(exe))
+    rows=run(exe).splitlines()
+    count=int(rows.pop())
+    if name=="window":
+        generated="\n".join(rows)+"\n"
+        vectors=P("oracle/attach.lsrk")
+        if "record" in sys.argv and not vectors.exists(): vectors.write_text(generated)
+        assert generated==vectors.read_text()
     assert count==int(env["N"])
     if mutating or limited: return
     tests=work/"cases.lsrk"
-    tests.write_text(src+"\n"+P("oracle/"+name+".lsrk").read_text())
+    tests.write_text(src+("\n"+generated if name=="window" else "")+"\n"+P("oracle/"+name+".lsrk").read_text())
     wasm=work/"cases.wasm"
     run(laser,"build",tests,"--release","--lean","--target=wasm32","-o",wasm)
     total=int(run("node","../../web/store/oracle/replay.mjs",wasm))
