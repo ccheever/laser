@@ -155,6 +155,7 @@ condition and arithmetic fault and 30 constants.
   with a row in `mutation-survivors.tsv` (`oracle/rechecked.tsv`).
   `oracle/kmutate/inputs.tsv` records this, with the SHA-256 of the
   final inputs. The rows that moved with their lines keep their reasons.
+
 ### Rows
 
 `buffer.rs` stays `complete` at rung 2, and `lib.rs` stays `partial` at
