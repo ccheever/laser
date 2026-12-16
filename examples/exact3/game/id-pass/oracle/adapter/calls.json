@@ -93,16 +93,14 @@
     "idp_view_error"
   ],
   "seeded_invalid_geometry_refused_and_gpu_frame_validates_cleanly": [
-    "idp_draw",
-    "idp_finish",
     "idp_frame_begin",
     "idp_geometry_id_selection",
     "idp_geometry_id_vertex_layouts",
     "idp_header",
     "idp_index",
     "idp_index_credit",
+    "idp_layout",
     "idp_pick",
-    "idp_prepare",
     "idp_readback",
     "idp_reply_error",
     "idp_result",

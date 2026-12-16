@@ -307,3 +307,15 @@ windows.lsrk	21	3	1073741823	1073741824	refused	2	if count>1073741823: count=107
 windows.lsrk	21	3	1073741823	1073741822	SURVIVED	3	if count>1073741823: count=1073741823	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
 windows.lsrk	21	3	1073741823	1073741822	refused	2	if count>1073741823: count=1073741823	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
 windows.lsrk	22	2	+	-	refused	3	return IdpWindow(offset: as_u64(y)*as_u64(width)+as_u64(x), x:, y:, count:)	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+layout.lsrk	7	1	==	!=	refused	1	requires initial.prepared==0	3214567e49a7c269f30b969994aa3e2fde1541a2
+layout.lsrk	7	3	0	1	refused	1	requires initial.prepared==0	3214567e49a7c269f30b969994aa3e2fde1541a2
+layout.lsrk	9	1	<	<=	refused	0	for i in 0..<meshes.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
+layout.lsrk	11	1	!=	==	refused	1	let draw=idp_draw(first: state.next, vertices: row.vertices, indices: row.indices, masked: row.alpha!=0)	3214567e49a7c269f30b969994aa3e2fde1541a2
+layout.lsrk	11	3	0	1	refused	1	let draw=idp_draw(first: state.next, vertices: row.vertices, indices: row.indices, masked: row.alpha!=0)	3214567e49a7c269f30b969994aa3e2fde1541a2
+layout.lsrk	13	1	next.status!=0	true	refused	1	if next.status!=0: return next	3214567e49a7c269f30b969994aa3e2fde1541a2
+layout.lsrk	13	1	next.status!=0	false	SURVIVED	1	if next.status!=0: return next	3214567e49a7c269f30b969994aa3e2fde1541a2
+layout.lsrk	13	1	!=	==	refused	1	if next.status!=0: return next	3214567e49a7c269f30b969994aa3e2fde1541a2
+layout.lsrk	13	3	0	1	refused	1	if next.status!=0: return next	3214567e49a7c269f30b969994aa3e2fde1541a2
+layout.lsrk	14	1	next.prepared!=state.prepared	true	refused	1	if next.prepared!=state.prepared:	3214567e49a7c269f30b969994aa3e2fde1541a2
+layout.lsrk	14	1	!=	==	refused	1	if next.prepared!=state.prepared:	3214567e49a7c269f30b969994aa3e2fde1541a2
+layout.lsrk	14	1	next.prepared!=state.prepared	false	refused	1	if next.prepared!=state.prepared:	3214567e49a7c269f30b969994aa3e2fde1541a2

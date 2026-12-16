@@ -14,6 +14,11 @@ fn cpu_frame() {
 #[test]
 fn abi_helpers() {
     use laser_k::*;
+    let mut ops=[0;32];
+    let initial=idp_frame_begin(3,false,true,&mut ops,&mut [0;11]).unwrap();
+    let draw=idp_draw(initial.next,3,3,false).unwrap();
+    let prepared=idp_prepare(&initial,&draw,0,&mut ops).unwrap();
+    assert_eq!(idp_finish(&prepared,&mut ops).unwrap().commands,29);
     assert_eq!(idp_registration(0,1).unwrap().tag,9);
     let mut text=[0;64];
     let n=idp_geometry_message(9,&mut text).unwrap();

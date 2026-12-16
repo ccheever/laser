@@ -23,14 +23,14 @@ record IdpMask:
 	h: u32
 	cutoff: u32
 
-record IdpFrame:
+pub record IdpFrame:
 	next: u32
 	offset: u32
 	commands: u32
 	prepared: u32
 	status: u32
 
-record IdpDraw:
+pub record IdpDraw:
 	uniform: u32
 	vertex: u32
 	index: u32
@@ -102,3 +102,12 @@ record IdpUpload:
 	mw: u32
 	mh: u32
 	length: u32
+
+pub record IdpMesh:
+	vertices: u32
+	indices: u32
+	alpha: u32
+	source: u32
+	at: u32
+	end: u32
+	draw: IdpDraw

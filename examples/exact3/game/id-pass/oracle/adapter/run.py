@@ -41,7 +41,7 @@ pub use port::*;
     }
 }
 """
-faults={'idp_decode_id': 'v^1', 'idp_encode_id': 'v^1', 'idp_build_id_readback_frame': 'v-1'}
+faults={'idp_layout':'IdpFrame{status:2,..v}', 'idp_decode_id': 'v^1', 'idp_encode_id': 'v^1', 'idp_build_id_readback_frame': 'v-1'}
 for fn,args,ret in re.findall(r'^pub fn (\w+)\(([^)]*)\) -> (Result<[^\n]+>) \{', (ffi/'port.rs').read_text(),re.M):
     if not fn.startswith(('idp_','kin_','ply_','game_music_')): continue
     names=','.join(a.split(':')[0].strip() for a in args.split(',') if a)
@@ -156,6 +156,7 @@ control=target/'tests/audit_controls.rs'
 code=Path('oracle/adapter/controls.rs').read_text()
 frame=re.search(r'idp_frame_order\(draws: b"[^"]+", expected: (b"[^"]+")',vectors)[1]
 code+='const EXPECTED_FRAME:&[u8]='+frame+';'
+challenge('idp_layout','geometry',geometry)
 challenge('idp_encode_id','id_pass','id_encoding_picking_and_coverage')
 control.write_text(code)
 try:

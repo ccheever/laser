@@ -7,3 +7,4 @@ windows.lsrk	12	>=	>	At y equal to height, clipping gives zero rows. The done gu
 windows.lsrk	20	>	>=	At count equal to the caller limit the additional assignment writes that same count.
 windows.lsrk	21	>	>=	At count equal to the pixel limit the additional assignment writes the same unsigned value.
 windows.lsrk	21	1073741823	1073741822	Only the guard changes. The extra case assigns 1073741823 to an already equal count. A span of 1073741824 is separately tested.
+layout.lsrk	13	next.status!=0	false	Once a failure is latched idp_prepare returns the same state, no further row can be published, and idp_finish returns the same failure. The early return only saves visits.
