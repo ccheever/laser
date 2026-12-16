@@ -532,3 +532,15 @@ Import `P3RowOrder`, `P3BatchSpan`, `P3VelocitySlot` and
 | `p3_order_append(edit order, words, index)` | Read a comparison row from the twelve-word comparison buffer, undo the sign-bit flip and retain the source row. Check extent, joint presence and source index before appending. |
 | `p3_batch_range_append(edit ranges, span, rows)` | Append a contiguous nonempty range returned by core's pc_batch_range. Reject gaps, overlaps and ends beyond rows. |
 | `p3_batch_complete(ranges, rows)` | Check that the last range ends at rows or both lengths are zero. |
+
+## Impact and retained-face delivery
+
+Import `P3ImpactEntry` and `P3FaceKeep` from `shared/publication.lsrk`.
+Pass comparison keys with index in the high word.
+
+| Operation | Contract |
+|---|---|
+| `p3_impact_append(edit rows, row)` | Retain impact input in submission order. |
+| `p3_impact_words(rows, start, edit dst)` | Export all remaining entries in the twelve-word input layout of pc_impacts. Start can equal length. Return count or 0xffffffff if the output would be short. |
+| `p3_face_test(persistent, front, prior_dot, initial_height)` | Test persistence, starting face and initial placement against the signed prior dot. |
+| `p3_face_keep(edit rows, row, high_face, height, covers)` | For a covered final face with negative height, append the logical key and orient the normal. Return 0 skipped, 1 appended or 2 refused. |

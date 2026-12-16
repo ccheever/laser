@@ -1133,3 +1133,19 @@ Pass comparison keys from `p3_order_rows` before discarding the
 scratch. Retain the sequence for counting sort. Core's PcBatches
 owns the colouring and held-byte accounting. Publish the ranges
 only when `p3_batch_complete` succeeds.
+
+## Impact staging and retained faces
+
+### drift
+
+In `src/ccd.rs` (740), append each impact before publication
+using `shared/publication.lsrk`. Check low then high for retained
+faces. Only after the initial predicate passes compute the new
+height and footprint. Supply the final front before reversing it.
+
+### commit
+
+In `src/commit.rs` (353), consume retained faces in order and
+skip existing map keys. Submit the full impact batch to core's
+`pc_impacts` before the publication limit. Keep the scratch
+private until that call succeeds.

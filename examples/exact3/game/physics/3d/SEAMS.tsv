@@ -56,8 +56,8 @@ SolverScratch.order	storage	game/physics/3d/src/solver.rs	1198	published
 SolverScratch.poses	storage	game/physics/3d/src/solver.rs	1198	published
 SolverScratch.vels	storage	game/physics/3d/src/solver.rs	1198	published
 shadow_axes.visit	callback	game/physics/3d/src/geometry/mesh.rs	1155	published
-Drift.impacts	storage	game/physics/3d/src/ccd.rs,game/physics/3d/src/commit.rs	1093	open
-Drift.retained_faces	callback	game/physics/3d/src/ccd.rs,game/physics/3d/src/commit.rs	1093	open
+Drift.impacts	storage	game/physics/3d/src/ccd.rs,game/physics/3d/src/commit.rs	1093	published
+Drift.retained_faces	callback	game/physics/3d/src/ccd.rs,game/physics/3d/src/commit.rs	1093	published
 Derived.known	map	game/physics/3d/src/broadphase.rs	1092	open
 SweepCache	object	game/physics/3d/src/ccd/search.rs,game/physics/3d/src/ccd/trajectory.rs	1074	open
 turning_advance.end_at	callback	game/physics/3d/src/ccd/search.rs,game/physics/3d/src/ccd/trajectory.rs	1074	open
