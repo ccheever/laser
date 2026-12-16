@@ -1,3 +1,4 @@
+from "../shared/covered_slots.lsrk" import CeCoveredSlots, ce_headers_clear, ce_headers_contains, ce_headers_edit, ce_headers_replace
 from "vendor/base/007/order.lsrk" import base_sort64
 from "../types.lsrk" import CePublicationState, CeProjection, CeSpan, CeStaged, CeRowPairConfig, CeReceiver, CeHostCommand, CeRoutesVisit, CeEntries
 from "../shared/epochs.lsrk" import CeProjectionLoan, CeBuilt, ce_built_begin, ce_projection_offer, ce_projection_finish, ce_projection_active
@@ -177,13 +178,9 @@ fn ce_publish_finish(present, receipt, scene, native, hosted, submit, captured, 
 	held[2]=visits
 	return effects<<8
 
-// Resolve aliases before testing for changes. Inputs are in projection
-// order, which need not be SlotId order. Only the prefix of length
-// counts[2] is live. Previous is the last ordered set from the view.
-@export_abi
-fn ce_publish_headers(previous, resolved: Slice[u64], edit ordered: Slice[u64], edit leaving: Slice[u32], edit entering: Slice[u32], edit counts: Slice[u32]) -> bool:
-	if ordered.len<resolved.len or counts.len<3: return false
-	if leaving.len<previous.len or entering.len<resolved.len: return false
+// Resolve aliases before handing the strict prefix to the shared store.
+fn ce_publish_header_order(resolved: Slice[u64], edit ordered: Slice[u64], edit entering: Slice[u32], edit counts: Slice[u32]) -> bool:
+	if ordered.len<resolved.len or entering.len<resolved.len or counts.len<3: return false
 	// The wire key holds generation high. SlotId compares the slot first.
 	// Monotone inputs need no permutation. Otherwise use the entering
 	// loan as temporary index space until the set difference overwrites it.
@@ -209,6 +206,14 @@ fn ce_publish_headers(previous, resolved: Slice[u64], edit ordered: Slice[u64], 
 		ordered[n]=key
 		n+=1
 	counts[2]=n
+	return true
+
+// The aggregate engine adapter uses this stateless index interface.
+@export_abi
+fn ce_publish_headers(previous, resolved: Slice[u64], edit ordered: Slice[u64], edit leaving: Slice[u32], edit entering: Slice[u32], edit counts: Slice[u32]) -> bool:
+	if leaving.len<previous.len: return false
+	if not ce_publish_header_order(resolved:,edit ordered:,edit entering:,edit counts:): return false
+	let n=counts[2]
 	return ce_publish_covered(previous:,next:ordered.take(n),edit leaving:,edit entering:,edit counts:)
 
 // Source for a pair lookup. 1 uses the projection's own row positions,
@@ -285,6 +290,51 @@ owner CePublishView:
 	commands: Arena[CeCommandQueue]=arena_new(0)
 	rows: Arena[CeHostCommand]=arena_new(0)
 	dialog: CeCommandFlight=CeCommandFlight(session:0,generation:0,revision:0,count:0)
+
+	// Only the prefix named by headers is live. Arena[u64] cannot loan
+	// a Slice[u64] on this pin, so the ABI lends temporary work space.
+	headers: CeCoveredSlots=CeCoveredSlots(count:0,leaving:0,entering:0)
+	header_keys: Arena[u64]=arena_new(0)
+
+	fn header_count() -> u32:
+		return headers.count
+
+	fn header_clear() -> bool:
+		headers=ce_headers_clear()
+		return headers.count==0
+
+	fn header_has(key:u64, edit slots:Slice[u64]) -> bool:
+		if slots.len<headers.count: return false
+		for i in 0..<headers.count:
+			slots[i]=header_keys.at(i)
+		return ce_headers_contains(set:headers,edit slots:,key:)
+
+	fn header_remove(key:u64, edit slots:Slice[u64]) -> bool:
+		if slots.len<headers.count: return false
+		for i in 0..<headers.count:
+			slots[i]=header_keys.at(i)
+		if not ce_headers_edit(edit set:headers,edit slots:,key:,insert:false): return false
+		for i in 0..<headers.count:
+			header_keys[i]=slots[i]
+		return true
+
+	// Refusal, unchanged, changed. Capacity growth never changes the
+	// live count. Commit the new keys only after all grants are admitted.
+	fn header_update(resolved: Slice[u64], edit ordered: Slice[u64], edit indices: Slice[u32], edit slots: Slice[u64], edit left: Slice[u64], edit joined: Slice[u64], edit counts: Slice[u32]) -> u32:
+		if not ce_publish_header_order(resolved:,edit ordered:,edit entering:indices,edit counts:): return 0
+		let n=counts[2]
+		if slots.len<headers.count or slots.len<n or left.len<headers.count or joined.len<n: return 0
+		for i in header_keys.len..<n:
+			if not header_keys.push(0): return 0
+		for i in 0..<headers.count:
+			slots[i]=header_keys.at(i)
+		if not ce_headers_replace(edit set:headers,edit slots:,next:ordered.take(n),edit left:,edit joined:): return 0
+		counts[0]=headers.leaving
+		counts[1]=headers.entering
+		if headers.leaving==0 and headers.entering==0: return 1
+		for i in 0..<headers.count:
+			header_keys[i]=slots[i]
+		return 2
 
 	fn open(generation: u32) -> bool:
 		if views.len!=0: return false

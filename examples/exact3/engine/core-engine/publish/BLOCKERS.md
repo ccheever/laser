@@ -28,6 +28,13 @@ failed to resolve base_integer and ce_state_geometry. It now reads the
 transitive operations from the original providers. The production join
 uses their normal imports.
 
+With the shared covered_slots provider in scope, the method in
+repro/arena_header.lsrk fails with LSR0107, unknown Arena method
+`as_mut_slice`. The owner keeps the authoritative u64 arena and
+lends a working prefix through temporary slice arguments. A scoped
+mutable loan of initialized u64 words would eliminate the copy.
+Run `./repro/headers.sh` to reproduce the diagnostic.
+
 ## Unmodified Rust contract target
 
 cargo test --offline --locked -p exact-core-engine --no-fail-fast
@@ -83,7 +90,7 @@ and supply a typed invocation loan for an arbitrary registered body.
 
 The projection bridge has landed. It still borrows Rust tables and
 reader state. The publication adapter also retains the engine's
-typed installation closures, native producer, covered header set,
+typed installation closures, native producer,
 foreign command payloads and session effects. K holds descriptors,
 refusal history, covered cache and flight state. The current projection
 loan arena retains one descriptor per offer. A bounded reuse protocol
@@ -159,11 +166,12 @@ The K queue now accepts malformed typed spans, preserving their
 offsets for ordered application. There is still no wide loan for
 an aggregate packet beyond u32. A segmented interface must keep
 the revision and offset identities intact across chunks, including
-a UTF-8 scalar split across two chunks. The covered-header adapter
-still materializes a Rust set. The original K insertion loop moved a quadratic
-number of words for descending keys. The header pass now scans
-monotone input in order and uses the shared heap sort otherwise.
-The adapter still has to rebuild the typed set.
+a UTF-8 scalar split across two chunks.
+
+The original K insertion loop moved a quadratic number of words for
+descending keys. The header pass now scans monotone input in order
+and uses the shared heap sort otherwise. The live header set moved
+to CePublishView with the shared CeCoveredSlots record.
 
 The scan-count test originally failed the Lean cutpoint check.
 Factoring the direct scan and pair comparison into private test

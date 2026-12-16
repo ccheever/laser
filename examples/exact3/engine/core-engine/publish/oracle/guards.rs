@@ -23,3 +23,22 @@ fn acknowledged_batch_is_delivered_once() {
     assert_eq!(h.engine.take_acknowledged_host_commands(ack),[HostCommand::Blur]);
     assert!(h.engine.take_acknowledged_host_commands(ack).is_empty());
 }
+
+#[test]
+fn published_headers_survive_scroll_and_reset() {
+    let mut headers=crate::state::HeaderStore::default();
+    let slot=|slot,generation|exact_core::SlotId{slot,generation};
+    let next=1u64<<32;
+    assert!(headers.is_empty());
+    assert_eq!(headers.publish_headers(&[1,0,next,1]),Some((vec![],vec![0,next,1])));
+    assert_eq!(headers.publish_headers(&[next,1,0]),None);
+    assert!(headers.contains(&slot(0,1)));
+    assert!(!headers.contains(&slot(1,1)));
+    assert!(headers.remove(&slot(0,1)));
+    assert!(!headers.remove(&slot(0,1)));
+    assert!(!headers.contains(&slot(0,1)));
+    assert_eq!(headers.publish_headers(&[next+1,0]),Some((vec![1],vec![next+1])));
+    headers.clear();
+    assert!(headers.is_empty());
+    assert_eq!(headers.publish_headers(&[0]),Some((vec![],vec![0])));
+}

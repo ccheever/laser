@@ -1,8 +1,13 @@
 """Bind engine-owned slots only in the test overlay. Leave test sources intact."""
+import os
 from .install import part, section, replace
 
 def patch_loan(name,s):
     if name=='state':
+        if not os.environ.get('CE_ABI'):
+            field='covered_headers: alloc::collections::BTreeSet<exact_core::SlotId>'
+            assert s.count(field)==1
+            s=s.replace(field,'covered_headers: HeaderStore')+'\n'+part('headers')
         s=s.replace('    pub(super) row_pairs: Option<RowPairConfig>,','    pub(super) loans: Loans,')
         s=s.replace('    #[cfg(not(target_os = "android"))]\n    pub(super) loans:', '    pub(super) loans:')
         s=s.replace('            #[cfg(not(target_os = "android"))]\n            row_pairs: None,','            loans: Loans::new(generation),')

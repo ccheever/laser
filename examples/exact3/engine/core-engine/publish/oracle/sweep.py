@@ -9,7 +9,10 @@ def digest(data):
 def inputs():
     source=run.source_code()
     files=sorted([*P('.').glob('*.lsrk'),*P('vendor').rglob('*.lsrk'),
-                  *P('oracle').glob('*.txt'),*P('oracle').glob('*.lsrk'),P('oracle/standalone.list')])
+                  *P('oracle').glob('*.txt'),*P('oracle').glob('*.lsrk'),P('oracle/standalone.list'),
+                  P('check.sh'),P('oracle/matcher.jsonl'),
+                  *(P('oracle')/(f+'.py') for f in
+                    ['run','sweep','controller','pairs','geometry','mutations','deltas'])])
     # Hash the generated program too. This covers imported siblings and
     # generators without tying the stamp to unrelated changes to Cargo.
     program=(source+P('oracle/inspect.lsrk').read_text()+mutations.allocation_probes(source)
@@ -22,4 +25,11 @@ def inputs():
     return data
 
 if __name__=='__main__':
-    print(json.dumps(inputs(),indent=2))
+    import sys
+    current=inputs()
+    if 'verify' in sys.argv:
+        saved=json.loads(P('oracle/mutation/slots-inputs.json').read_text())
+        assert current==saved, 'controller sweep inputs changed'
+        print('controller sweep inputs verified',current['key'],flush=True)
+    else:
+        print(json.dumps(current,indent=2))

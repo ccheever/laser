@@ -203,10 +203,6 @@
       "if k::ce_publish_stage(true,true,true,structural,false,false,!structural && self.view.sites.keeps_stacking(core,last,&change.updated)).unwrap()==3 =>"
     ],
     [
-      "ce_publish_headers",
-      "assert!(k::ce_publish_headers(&previous,&resolved,&mut ordered,&mut gone,&mut added,&mut counts).unwrap());"
-    ],
-    [
       "ce_publish_base",
       "if k::ce_publish_base(self.view.last.is_some(),self.view.scene.based(), self.view.scene.acknowledged_tables().is_some()).unwrap()==1 {"
     ],
@@ -262,6 +258,26 @@
     ]
   ],
   "state": [
+    [
+      "view_header_count",
+      "self.0.header_count(0).unwrap() as usize"
+    ],
+    [
+      "view_header_clear",
+      "assert!(self.0.header_clear(0).unwrap());"
+    ],
+    [
+      "view_header_has",
+      "self.0.header_has(0,Self::key(id),&mut slots).unwrap()"
+    ],
+    [
+      "view_header_remove",
+      "self.0.header_remove(0,Self::key(id),&mut slots).unwrap()"
+    ],
+    [
+      "view_header_update",
+      "match self.0.header_update(0,resolved,&mut ordered,&mut indices,&mut slots, &mut left,&mut joined,&mut counts).unwrap() {"
+    ],
     [
       "view_open",
       "assert!(k.open(0,generation).unwrap());"

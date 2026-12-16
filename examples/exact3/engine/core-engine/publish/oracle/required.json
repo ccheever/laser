@@ -624,6 +624,13 @@
       "view_freeze",
       "view_matches",
       "view_take"
+    ],
+    "publication_guards::published_headers_survive_scroll_and_reset": [
+      "view_header_clear",
+      "view_header_count",
+      "view_header_has",
+      "view_header_remove",
+      "view_header_update"
     ]
   },
   "comparison": {
