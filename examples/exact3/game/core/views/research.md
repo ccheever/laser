@@ -607,3 +607,27 @@ native library, Rust binding, wasm binary and each of the three
 owner sources, libraries and bindings. The 243-source aggregate at
 03cc742837 with the Views changes checked with zero diagnostics.
 The repository npm run check also passed.
+
+## Clean check at 98adbbd1a2
+
+The isolated Git export passed with the compiler and Lean checker
+pinned at 3214567e. The source hashes matched before and after.
+The 166-row Core ledger accepted the individual receipt with
+--groups --newlines. Only documentation and mutation records
+changed after export, before copying the generated evidence.
+
+The flat library retained 475 of 812 approvals on each target.
+The native integrated library approved 2,598 of 4,603 sites with
+2,005 residual. All 829 vectors, 186 tests on each execution path,
+the separate 1/7/8/3 anchor, layer, proof and Scene tests and
+eleven million generated comparisons passed. The 1,024 generated
+frames matched byte for byte. All 39 sites returned. The refusal
+probes caught 36 entry skips, five individual site skips, nine
+corrupted results and both Rust extent substitutions.
+
+The clean run passed 887 Core cases in ten suites with 19 ignored
+and 147 Camera cases in fourteen suites with none ignored. All 15
+render cases reached K, three through Tree alone. The projected
+workspace still warns about unused dependencies and Scopes::since.
+The K-only build and these tests establish the operations listed
+in coverage.csv. Neither partial source is promoted.
