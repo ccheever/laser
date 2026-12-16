@@ -235,6 +235,7 @@ pub fn test_la_tree_calculation_owner() -> u32:
 	var answer: FixedArray[i32, 2]=fixed_new()
 	var value: FixedArray[u64, 4]=fixed_new()
 	src[1]=f64_to_bits(2.0)
+	if la_tree_calculation(edit header: header.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(6), session: 9, src: src.as_slice().take(5), mode: 0, edit result: result.as_mut_slice()): return 15
 	for i in 0..<2:
 		if not la_tree_calculation(edit header: header.as_mut_slice(), edit rows: rows.as_mut_slice(), session: 9, src: src.as_slice().take(5), mode: i, edit result: result.as_mut_slice()): return 1
 		if result[0]!=0 or header[1]!=1: return 2
