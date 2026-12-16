@@ -1,0 +1,12 @@
+pub record NsMessage:
+	generation: u64
+	rate: u32
+	channels: u32
+	kind: u32
+	link: u32
+
+pub record NsQueue:
+	first: u32
+	last: u32
+	free: u32
+	used: u32

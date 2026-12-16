@@ -29,4 +29,6 @@ The full check runs the fixed edits in oracle/mutations.json. The separate kmuta
 | system.lsrk | 18 | 18 | 0 |
 | device.lsrk | 33 | 32 | 1 |
 | worker.lsrk | 40 | 40 | 0 |
-The original mutation observations used Laser 3214567e49a7c269f30b969994aa3e2fde1541a2.
+fifo.lsrk had 40 refusals in 40 attempts. The original mutation observations used Laser 3214567e49a7c269f30b969994aa3e2fde1541a2.
+
+Both arms passed 37 sound tests and 22 guide tests with one device test ignored. Generated comparisons covered 1,000,000 headers, 8,192 queue events and 8,192 mix inputs including signed zeros, infinities, NaNs and a subnormal. Compare by bits except for NaN payloads, which are compared by class. The sweep checks invalid entry contracts separately from the 52 passing K and wasm tests. Successful ABI entries are observed during the integrated run. Missing an entire entry is detectable, although this cannot prove that each call site uses its result.

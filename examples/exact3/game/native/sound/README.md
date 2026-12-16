@@ -29,4 +29,6 @@ Load the pinned port environment and export RUST_TREE pointing at the Exact3 roo
 | `./check.sh harvest` | Refresh committed vectors from Rust and run the checks. |
 | `./check.sh bench` | Print seven paired measurements and refresh baseline.json. |
 
-The harness has 365 lines of Rust, Python and JavaScript, including 113 Rust lines. The adapter has 182 additional lines including its installation scripts. The committed vectors occupy 785 lines. All of these counts exclude generated bindings. None count as ported code.
+The harness has 494 lines of Rust, Python and JavaScript, including 191 Rust lines. The adapter has 230 additional lines including its installation scripts. The committed vectors and contract probes occupy 799 lines. All of these counts exclude generated bindings. None count as ported code.
+
+NsQueue and NsMessage in fields.lsrk describe pending opens and notifications. K owns order, allocation from the free list and publication. Rust grows the backing slices and keeps the Make closures and owned diagnostic strings in indexed slots.

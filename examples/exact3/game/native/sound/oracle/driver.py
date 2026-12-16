@@ -41,6 +41,9 @@ def link():
     }""")
 def install():
     link()
+    shutil.copy(oracle/'constants.rs',work)
+    run('rustc','--edition=2021','constants.rs','-L','.','-lstatic=port','-o','constants')
+    (crate/'title.txt').write_text(run('./constants'))
     exec((oracle/'adapter/install.py').read_text(),globals())
     lib.write_text(lib.read_text().replace('#![forbid(unsafe_code)]','#![deny(unsafe_code)]')+
         '\n#[allow(unsafe_code)] pub mod k {include!("../port.rs");}\n')
@@ -53,10 +56,12 @@ def integrated():
     stock=cargo(*args,baseline=True)
     control=held()
     install()
+    observe()
     candidate=cargo(*args,baseline=True)
     sample=held()
     assert sample==control and sample.strip()
     e["held"]=sample.strip()
+    require_calls('ns_push ns_pop ns_send ns_recv ns_begin ns_complete ns_worker ns_launch ns_mix ns_record ns_call ns_commands ns_sent ns_silenced ns_finish')
     e['adapter']=dict(reference=stock['passed'],passed=candidate['passed'],dependent=dep or None,failed=candidate['failed'])
     assert candidate['passed'] and candidate['passed']==stock['passed'] and sorted(stock['failures'])==sorted(candidate['failures'])
     exec((oracle/'adapter/skip.py').read_text(),globals())
@@ -104,8 +109,9 @@ def differential():
     lib.write_text(original.replace('#![forbid(unsafe_code)]','#![deny(unsafe_code)]')+
         '\n#[cfg(test)] mod generated;\n#[allow(unsafe_code)] mod k {include!("../port.rs");}\n')
     link()
-    assert cargo('--lib','generated::generated_')['passed']==1
-    e['generated_cases']=int(re.search(r'0\.\.([0-9_]+)',(oracle/'generated.rs').read_text())[1])
+    for case in ('header','queue','mix'): (work/(case+'-count')).unlink(missing_ok=True)
+    assert cargo('--lib','generated::generated_')['passed']==3
+    e['generated_cases']={case:int((work/(case+'-count')).read_text()) for case in ('header','queue','mix')}
     lib.write_text(original)
     (crate/'build.rs').unlink()
 def held():

@@ -44,6 +44,23 @@ d=replace(d,'        if tape.pausable','        if let Some(callback)', '''     
         if op==0{return}
         if op!=3{return tape.paused=op==1}
 ''')
+d=d.replace('use std::collections::VecDeque;',(oracle/'adapter/fifo.rs').read_text())
+d=d.replace('opening: VecDeque<(u64, Format, Make)>','opening: Pending<Make>').replace('told: VecDeque<(u64, Told)>','told: Pending<String>')
+d=d.replace('tape.opening.push_back((generation, format, make));','tape.opening.push(generation,1,format,Some(make));')
+d=d.replace('while let Some((generation, format, make)) = tape.opening.pop_front() {','while let Some((generation,_,format,make))=tape.opening.pop(){let make=make.unwrap();')
+d=d.replace('self.told.push_back((generation, told));','''let empty=Format{rate:0,channels:0};
+        match told{
+            Told::Lost=>self.told.push(generation,1,empty,None),
+            Told::Opened(Ok(f))=>self.told.push(generation,2,f,None),
+            Told::Opened(Err(e))=>self.told.push(generation,3,empty,Some(e))
+        }''')
+d=d.replace('self.tape().told.pop_front()', '''let (generation,tag,f,error)=self.tape().told.pop()?;
+        Some((generation,match tag{
+            1=>Told::Lost,
+            2=>Told::Opened(Ok(f)),
+            3=>Told::Opened(Err(error.unwrap())),
+            _=>unreachable!()
+        }))''')
 p.write_text(d)
 p,t=module('system')
 t=replace(t,'            if opening &&','            let _ = thread.join','''            match crate::k::ns_system(opening,cfg!(debug_assertions)&&self.seed==Some(Seed::Joins)).unwrap(){

@@ -259,3 +259,43 @@ worker.lsrk	36	1	!=	==	refused	1	else if last!=3 and last!=4 and last!=6 and las
 worker.lsrk	36	1	last!=3 and last!=4 and last!=6 and last!=7	false	refused	1	else if last!=3 and last!=4 and last!=6 and last!=7:
 worker.lsrk	36	1	and	or	refused	1	else if last!=3 and last!=4 and last!=6 and last!=7:
 worker.lsrk	36	1	and	or	refused	1	else if last!=3 and last!=4 and last!=6 and last!=7:
+fifo.lsrk	7	1	<=	<	refused	1	requires q.used<=rows.len and q.last<=q.used and q.free<=q.used
+fifo.lsrk	7	1	and	or	refused	1	requires q.used<=rows.len and q.last<=q.used and q.free<=q.used
+fifo.lsrk	7	1	<=	<	refused	1	requires q.used<=rows.len and q.last<=q.used and q.free<=q.used
+fifo.lsrk	7	1	and	or	refused	1	requires q.used<=rows.len and q.last<=q.used and q.free<=q.used
+fifo.lsrk	7	1	<=	<	refused	1	requires q.used<=rows.len and q.last<=q.used and q.free<=q.used
+fifo.lsrk	9	1	slot==0	true	refused	1	if slot==0:
+fifo.lsrk	9	1	==	!=	refused	1	if slot==0:
+fifo.lsrk	9	1	slot==0	false	refused	1	if slot==0:
+fifo.lsrk	10	1	q.used==rows.len	false	refused	1	if q.used==rows.len: return 0
+fifo.lsrk	10	1	==	!=	refused	1	if q.used==rows.len: return 0
+fifo.lsrk	10	1	q.used==rows.len	true	refused	1	if q.used==rows.len: return 0
+fifo.lsrk	10	3	0	1	refused	1	if q.used==rows.len: return 0
+fifo.lsrk	11	2	+	-	refused	1	slot=q.used+1
+fifo.lsrk	11	3	1	2	refused	1	slot=q.used+1
+fifo.lsrk	14	2	-	+	refused	1	q.free=rows[slot-1].link
+fifo.lsrk	14	3	1	2	refused	1	q.free=rows[slot-1].link
+fifo.lsrk	14	3	1	0	refused	1	q.free=rows[slot-1].link
+fifo.lsrk	15	2	-	+	refused	1	rows[slot-1]=NsMessage(generation:,rate:,channels:,kind:,link:0)
+fifo.lsrk	16	1	q.last==0	false	refused	1	if q.last==0:
+fifo.lsrk	16	1	q.last==0	true	refused	1	if q.last==0:
+fifo.lsrk	16	1	==	!=	refused	1	if q.last==0:
+fifo.lsrk	16	3	0	1	refused	1	if q.last==0:
+fifo.lsrk	19	2	-	+	refused	1	var old=rows[q.last-1]
+fifo.lsrk	19	3	1	0	refused	1	var old=rows[q.last-1]
+fifo.lsrk	19	3	1	2	refused	1	var old=rows[q.last-1]
+fifo.lsrk	21	2	-	+	refused	1	rows[q.last-1]=old
+fifo.lsrk	26	1	<=	<	refused	2	requires q.first<=rows.len
+fifo.lsrk	28	1	slot==0	true	refused	1	if slot==0: return 0
+fifo.lsrk	28	1	==	!=	refused	1	if slot==0: return 0
+fifo.lsrk	28	1	slot==0	false	refused	1	if slot==0: return 0
+fifo.lsrk	28	3	0	1	refused	1	if slot==0: return 0
+fifo.lsrk	29	2	-	+	refused	1	let row=rows[slot-1]
+fifo.lsrk	34	3	0	1	refused	1	result.link=0
+fifo.lsrk	36	1	q.first==0	false	refused	1	if q.first==0: q.last=0
+fifo.lsrk	36	1	q.first==0	true	refused	1	if q.first==0: q.last=0
+fifo.lsrk	36	1	==	!=	refused	1	if q.first==0: q.last=0
+fifo.lsrk	36	3	0	1	refused	1	if q.first==0: q.last=0
+fifo.lsrk	37	2	-	+	refused	1	rows[slot-1]=NsMessage(generation:0,rate:0,channels:0,kind:0,link:q.free)
+fifo.lsrk	37	3	0	1	refused	1	rows[slot-1]=NsMessage(generation:0,rate:0,channels:0,kind:0,link:q.free)
+fifo.lsrk	37	3	1	2	refused	1	rows[slot-1]=NsMessage(generation:0,rate:0,channels:0,kind:0,link:q.free)
