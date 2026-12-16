@@ -10,7 +10,11 @@ else
     python3 replay.py "$group" > "$tmp/vectors.lsrk"
 fi
 cd ..
-if [[ $1 == head ]]; then
+if [[ $1 == columns && -z ${SAVES_PILOT:-} ]]; then
+    # Match the standalone import stage, using the mutated group file.
+    cp "$SAVES_CORE"/shared/{page_layout,columnkind,kind,versions,detached,slot}.lsrk "$tmp/"
+    cat oracle/columns_imports.lsrk columns.lsrk > "$tmp/src.lsrk"
+elif [[ $1 == head ]]; then
     cp head.lsrk "$tmp/src.lsrk"
 elif [[ $1 == errors ]]; then
     (cd "$SAVES_CORE"; xargs cat < base/join; xargs cat < base/data.join; cat history/vendor/game/data/wire.lsrk) > "$tmp/src.lsrk"

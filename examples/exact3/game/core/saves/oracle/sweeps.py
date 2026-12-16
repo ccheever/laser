@@ -29,6 +29,8 @@ def inputs(root):
     for path in ('oracle/mutant.sh','oracle/mutate.sh','oracle/imports.sh','oracle/pilot.rs',
                  'oracle/pilot.sh','oracle/link.py','oracle/join.py','oracle/replay.py',
                  'oracle/routes.py','oracle/limits.py','oracle/writers.py','oracle/messages.py',
+                 '../oracle/base/maker_provider.py','../oracle/base/seal_provider.py',
+                 '../content/content.lsrk','../content/command_value.lsrk','../content/look_rows.lsrk',
                  '../oracle/shared.py','../oracle/base/shape.py','../oracle/base/wire_provider.py',
                  '../history/vendor/game/data/wire.lsrk','../tree/index_types.lsrk',
                  '../tree/vendor/game/data/index.lsrk','../vendor/game/data/text.lsrk',
@@ -60,6 +62,15 @@ def check(pin):
         assert fingerprint(historical,meta['pin'])==meta['fingerprint']
         for line in Path(table).read_text().splitlines()[1:]:
             path,num,_,old,new,result,_,src=line.split('\t',7)
+            replacement=meta.get('superseded',{}).get(path)
+            if replacement:
+                # The original table remains immutable and hash-checked.
+                # Require the entire replacement sample, not a combination.
+                assert replacement!=table and replacement in record['samples']
+                fresh=Path(replacement).read_text().splitlines()[1:]
+                assert sum(row.split('\t')[0]==path for row in fresh)==40
+                assert path not in record['samples'][replacement].get('superseded',{})
+                continue
             assert historical[path]==current[path],path
             assert Path(path).read_text().splitlines()[int(num)-1].strip()==src,(path,num)
             assert result in ('refused','SURVIVED')
