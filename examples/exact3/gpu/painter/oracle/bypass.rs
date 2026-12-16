@@ -4,6 +4,64 @@ fn main() {
     if let Some(depth) = std::env::args().nth(1) {
         return clip_growth(depth.parse().unwrap());
     }
+    // Give each probe a result the caller must consume, even when a
+    // different fixture would already be refused for another reason.
+    use exact_gpu_device::{Frame, Handle, ShaderKey, SubmissionId};
+    struct CachedOnly;
+    impl GlyphRasterizer for CachedOnly {
+        fn rasterize(&mut self, _: u32, _: u16, _: u32) -> Option<GlyphBitmap> {
+            panic!("resident key was rasterized again")
+        }
+    }
+    let mut resident = GlyphAtlasCache::new(32);
+    let warm = GlyphKey {
+        face_index: 0,
+        gid: 9,
+        size_bits: 10f32.to_bits(),
+    };
+    let image = GlyphBitmap {
+        width: 1,
+        height: 1,
+        bearing_x: 0,
+        bearing_y: 0,
+        format: GlyphFormat::Alpha8,
+        pixels: vec![127],
+    };
+    let _ = resident.place(warm, &image, 1, &[]);
+    assert_eq!(resident.take_uploads().len(), 1);
+    assert!(
+        resident
+            .insert_with(warm, &mut CachedOnly, 2, &[])
+            .is_some()
+    );
+    assert_eq!(resources::pipeline(0), 0);
+    let r = resources::Resources {
+        base: 16,
+        generation: 1,
+    };
+    assert!(!r.destroy(1, false, false, false).commands.is_empty());
+    assert_eq!(gaussian_weights(0.09).0, 1);
+    let shape = Path::rect(0., 0., 4., 4.);
+    assert!(blur_samples(&shape, 1., 8, 8).unwrap() > 0);
+    let list = PaintList(vec![PainterCommand::Blurred {
+        path: shape.into(),
+        rule: FillRule::NonZero,
+        ink: Ink::Solid([1.; 4]),
+        sigma: 1.,
+    }]);
+    let mut replay = Replay::new(Handle::new(1, 1), Handle::new(1, 1), 8, 8, &list);
+    let mut painter = Painter::new(ShaderKey([0; 32]), 16, SubmissionId(1));
+    let mut frame = Frame {
+        bytes: vec![],
+        commands: vec![],
+    };
+    assert!(
+        painter
+            .encode_step(1, &mut replay, &mut frame)
+            .unwrap()
+            .1
+            .is_some()
+    );
     compare_atlas();
     compare_refusals();
     let red = Color {
@@ -156,6 +214,24 @@ fn main() {
     let _ = atlas.place(key, &g.bitmap, 1, &[]);
     assert!(atlas.insert_with(key, &mut Empty, 2, &[]).is_some());
     let mut raster_cache = std::collections::HashMap::from([(key, Some(g.bitmap.clone()))]);
+    let marked = ExglDoc {
+        lines: vec![ExglLine {
+            runs: vec![ExglRun {
+                size_bits: 10f32.to_bits(),
+                decorations: EXGL_DECO_UNDERLINE,
+                glyphs: vec![ExglGlyph {
+                    advance: 4.,
+                    ..Default::default()
+                }],
+                ..Default::default()
+            }],
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    let (_, marks) =
+        glyph::prepare_doc([0., 0.], &marked, red, &mut Empty, &mut Default::default());
+    assert_eq!(marks.len(), 1);
     let (placed, decos) = glyph::prepare_doc([0., 0.], &doc, red, &mut Empty, &mut raster_cache);
     assert!(placed.is_empty() && decos.is_empty());
     assert_eq!(

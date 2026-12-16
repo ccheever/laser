@@ -1,5 +1,5 @@
 """Require successful FFI calls even when the Rust fallback answers correctly."""
-import adapter, artifacts, re, shutil
+import adapter, artifacts, perturb, re, shutil
 from pathlib import Path
 
 def verify(s,r,run,e):
@@ -11,17 +11,7 @@ def verify(s,r,run,e):
                               ('gp_driver','driver_abi/driver','driver')]:
         code=(s/(file+'.rs')).read_text()
         # Instrument the successful status return in a test-only binding.
-        def traced(match):
-            return '#[track_caller]\n'+match[0]+"""
-    static SEEN: std::sync::Mutex<std::collections::BTreeSet<(&str,u32,u32)>> =
-        std::sync::Mutex::new(std::collections::BTreeSet::new());
-    let site=std::panic::Location::caller();
-    if SEEN.lock().unwrap().insert((site.file(),site.line(),site.column())) {
-        println!("called """+match[1]+""" {}:{}:{}",
-            std::path::Path::new(site.file()).file_name().unwrap().to_string_lossy(),
-            site.line(),site.column());
-    }"""
-        code=re.sub(r'pub fn (gp_\w+)\([^{}]+?\) -> [^{]+\{(?:(?!\npub fn ).)*?LaserError::from_status\(st\)\?;',traced,code,flags=re.S)
+        code=re.sub(r'pub fn (gp_\w+)\([^{}]+?\) -> [^{]+\{(?:(?!\npub fn ).)*?LaserError::from_status\(st\)\?;',perturb.instrument,code,flags=re.S)
         if name=='gp_k':
             # Flip a successful K result only after the comparison has finished.
             at=code.index('    Ok(out_ret)',code.index('pub fn gp_lookup_byte('))
@@ -77,7 +67,7 @@ def verify(s,r,run,e):
                 shutil.copyfile(r/'src'/(name+'.rs'),src/(name+'.rs'))
         with (src/'lib.rs').open('a') as f:
             f.write('\n'+Path('oracle/bypass.rs').read_text()+Path('oracle/clip_growth.rs').read_text())
-        exe=work/'probe'
+        exe=work/(variant+'_probe')
         run('rustc','--edition=2024','--crate-name=exact_gpu_painter',src/'lib.rs',
             '--extern','exact_gpu_device='+str(artifacts.device()),'-L','dependency='+str(artifacts.device().parent),
             *links,'-o',exe)
@@ -140,6 +130,8 @@ def verify(s,r,run,e):
     required_sites=set(Path('oracle/required-sites.txt').read_text().splitlines())
     assert targets==required_sites,('Adapter call sites changed',required_sites-targets,targets-required_sites)
     assert targets==observed,('Unexercised adapter sites',targets-observed,observed-targets)
+    e['perturbations']=perturb.verify(work,probe,output,targets,
+        lambda text: refusal_rows(text)!=messages or cache_rows(text)!=reference)
     e['bypass']['sites']=sorted(observed)
     e['bypass']['distinct_bindings']=len({x.split()[0] for x in observed})
 
