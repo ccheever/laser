@@ -54,9 +54,28 @@ pub fn cli_package_project(op: u32, events: Slice[u64], strings, arg: Slice[u8],
 		let message=cli_perm_check(edit d:, edit b:, items: obj)
 		if message==CLI_M_NONE: id=obj
 		else: d[4]=as_u64(message)
+	else if op==16 and tag==1:
+		id=cli_package_names(edit d:, b:, items: obj)
+		if d[3]==0 and id==CLI_M_NONE: return -2
 	else:
 		return -2
 	if d[3]!=0: return -1
 	if id==CLI_M_NONE: return as_i64(d[6])
 	d[4]=as_u64(id)
 	return 0
+
+// Materialize the sorted, distinct names of a placement walk. Keys
+// and values use the same text loan. Compaction retains one ID per tag.
+fn cli_package_names(edit d: Slice[u64], b: Slice[u8], items: u32) -> u32:
+	facets fuel
+	let table=cli_m_json(edit d:, event: 3)
+	for i in 0..<cli_m_len(d:, id: items):
+		let key=cli_m_get(d:, id: items, i:)
+		if cli_m_tag(d:, id: key)!=0: return CLI_M_NONE
+		cli_m_insert(edit d:, obj: table, key:, value: key)
+	cli_m_order(edit d:, b:, obj: table)
+	let names=cli_m_list(edit d:)
+	for i in 0..<cli_m_len(d:, id: table):
+		let pair=cli_m_get(d:, id: table, i:)
+		cli_m_push(edit d:, id: names, value: cli_m_get(d:, id: pair, i: 0))
+	return names

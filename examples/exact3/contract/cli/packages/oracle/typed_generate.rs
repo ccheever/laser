@@ -35,7 +35,13 @@ pub fn extra(i: u32, ty: &str, name: &str, other: &str) {
         declaration::ref_bytes(&spec, &interface),
         "carries {i} {spec}"
     );
-    let _ = other;
+    let input = [other, name, ty, name, "", other];
+    let expected = input.into_iter().collect::<std::collections::BTreeSet<_>>();
+    assert_eq!(
+        generated_shapes::ordered(input.into_iter()),
+        expected.into_iter().collect::<Vec<_>>(),
+        "tag set {i}"
+    );
 }
 
 fn encode_type(mut ty: &contract_syntax::TypeExpr) -> Vec<u8> {

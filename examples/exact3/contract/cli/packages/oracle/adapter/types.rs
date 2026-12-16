@@ -95,7 +95,9 @@ pub(crate) fn shapes(src: &[u8], span: Span) -> Result<Vec<ShapeDecl>, String> {
             bytes: &bytes,
             span,
         };
-        if status != -1 { crate::pkg_trace::record("shapes", 1); }
+        if status != -1 {
+            crate::pkg_trace::record("shapes", 1);
+        }
         match status {
             -1 if size < u32::MAX as usize => size = size.saturating_mul(2).min(u32::MAX as usize),
             0 => {
@@ -219,7 +221,9 @@ impl Tape {
                 bytes: &bytes,
                 span,
             };
-            if status != -1 { crate::pkg_trace::record("typed", 1); }
+            if status != -1 && (op != 16 || self.events.len() > 4) {
+                crate::pkg_trace::record("typed", 1);
+            }
             match status {
                 -1 if size < u32::MAX as usize => {
                     size = size.saturating_mul(2).min(u32::MAX as usize)
@@ -322,4 +326,20 @@ pub(crate) fn acyclic(items: &[Value]) -> Result<(), String> {
     let mut data = Tape::default();
     data.array(items);
     data.project(15, "", Span::default(), |_, _| ())
+}
+
+pub(crate) fn ordered<'a>(tags: impl Iterator<Item = &'a str>) -> Vec<String> {
+    let mut data = Tape::default();
+    data.item(1, 0);
+    for tag in tags {
+        data.text(6, tag);
+    }
+    data.item(2, 0);
+    data.project(16, "", Span::default(), |doc, id| {
+        doc.data(id, 0, 2)
+            .iter()
+            .map(|&item| doc.text(item))
+            .collect()
+    })
+    .unwrap()
 }

@@ -16,9 +16,11 @@ def stage(work,oracle,modules):
     fixture=plan[plan.index('    let property='):plan.index('    let found=')]
     (work/'probe_plan.rs').write_text('''{use exact_kernel_style::PropId;
         use exact_plan::BindingKind;
-    '''+fixture+'''    compare("cli_placed",super::views::placed(&plan),||placed(&plan));}''')
+    '''+fixture+'''    compare("cli_placed",super::views::placed(&plan),||placed(&plan));
+        compare("cli_package_project_16",super::views::placed(&plan),||placed(&plan));}''')
     for old,new in [('file_k','files'),('json_k','json_types'),('reader_k','reader'),('placed_k','placed')]:
         body+=f'\nuse {old} as {new};'
+    body+='\nuse generated_shapes as pkg_types;'
     entries=set()
     callers='\n'.join(p.read_text() for p in (oracle/'adapter').glob('*.rs'))
     callers+='\n'+(oracle/'adapter/install.py').read_text()

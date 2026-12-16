@@ -55,6 +55,10 @@ pub fn test_cli_project_{op}_{len(lines)}() -> bool:
     for op,src,arg,status,value,meta in map(json.loads,(oracle/'signature.tsv').read_text().split('\n')[:-1]):
         if not status and op in (10,11):value=bytes(value)
         case(op,src,arg,status,value,meta)
+    for tags in [[], ["x"], ["a","a"], ["z","b","a"], ["é","a","a","","b","π","a","é","a"]]:
+        case(16,tags,expected=sorted(set(tags)))
+    case(16,[None],status=-2)
+    case(16,{},status=-2)
     for words,data in [([],b''),([6,1],b''),([6,1],b'\xff'),([6,0],b'x'),([6,1<<32],b''),
                        ([7,0,7,0],b''),([4,0],b''),([3,0,2,0],b''),([3,0,5,0,4,0],b''),
                        ([3,0,6,0,4,0],b''),([1,0,5,0,2,0],b''),([5,0],b''),([1,0],b''),

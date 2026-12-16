@@ -90,7 +90,7 @@ def measure(work):
         def visit(m):
             name=m[1]
             if name in ('cli_package_query','cli_package_project'):
-                ids=range(10) if name=='cli_package_query' else [0,1,4,5,7,8,9,10,11,12,13,14,15]
+                ids=range(10) if name=='cli_package_query' else [0,1,4,5,7,8,9,10,11,12,13,14,15,16]
                 arms=[]
                 for op in ids:
                     arms.append(f'{op}=>{len(keys)}')

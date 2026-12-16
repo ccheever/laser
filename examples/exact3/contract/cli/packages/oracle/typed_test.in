@@ -30,7 +30,7 @@ fn cli_project_compare(d: Slice[u64], b: Slice[u8], op: u32, status: i64, expect
 	if status!=0: return cli_project_text(d:, b:, id: root, text: expect)
 	if d[5]!=meta: return false
 	if op==13 or op==15: return true
-	if op==4 or op==12:
+	if op==4 or op==12 or op==16:
 		let at=d.len-(root+1)*5
 		let n=as_u32(d[at+3])
 		var pos: u32=0
