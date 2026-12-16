@@ -19,6 +19,18 @@ a short buffer and an exact fit for each encoder. All 91 records can
 be edited by a sibling with a separate destination slice. Private
 provider declarations and the tests that reach them still share a unit.
 
+## Why the Wasm link differed across machines
+
+The joined program needs overlapping row copies. A toolchain targeting
+the original Wasm instruction set may emit a call to `memmove`. There
+is no libc in this link. The wrapper enables bulk memory on Wasm alone.
+The production unit and request 59 both reproduced the failure with
+Clang 20's MVP target, then linked with the flag added. Each clean
+output had zero imports and all 449 expected ABI functions. Off the
+build path, I checked both 72-byte copies and the intervening flag for
+256 rows. See [the controls](oracle/wasm-build.json) and
+[the reproduction commands](BLOCKERS.md#friction).
+
 ## What the integrated evidence establishes
 
 The combined release run covers the original 3D and sky programs

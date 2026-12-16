@@ -20,6 +20,11 @@ registration files are blocked by the installed Bun version. See
 [the diagnostics](BLOCKERS.md) and [the unfiltered development run](oracle/development.json).
 No compiler or shipping Rust changes are required to inspect the port.
 
+The [clean build comparison](oracle/wasm-build.json) records both targets
+and a link control for older Wasm toolchains. The Wasm target requires
+bulk memory. Set `LASER_WASM_CC` to choose the Clang executable.
+The wrapper adds `-mbulk-memory` only to Wasm compilations.
+
 ## Where to find each implementation
 
 The values group uses the root ledger and check. Every other group
@@ -198,7 +203,7 @@ the installed SDK 26 unless the caller already supplied SDKROOT.
 |---|---|
 | `./check.sh` | Run landed checks, audit ledgers and the frozen layout, regenerate stock answers in scratch, compare committed vectors, verify and test K, refuse mutations, run the renderer and dependent overlays and write evidence.json only on success |
 | `./shared/check.sh` | Compile each shared module with its own caller and check native, sanitizer, Pilot and Wasm results, including raw Wasm preconditions |
-| `./check.sh build` | Build and verify native and Wasm from K and vendor alone, exercise the cross-file graph |
+| `./check.sh build` | Verify and link all production groups for native and freestanding Wasm with Lean, without tests or Rust |
 | `./check.sh replay` | Run the Wasm replay on committed vectors, used by kmutate |
 | `./check.sh harvest` | Deliberately refresh vectors from stock Rust and rerun the differential |
 | `./check.sh integrate` | Run just the build and disposable integration |
@@ -272,6 +277,6 @@ and unchanged provider copies. None contributes to the ported totals.
 
 | Component | Rust | Python | K | JavaScript | Shell |
 |---|---:|---:|---:|---:|---:|
-| Oracles and replay clients | 8,317 | 3,665 | 6,038 | 181 | 0 |
+| Oracles and replay clients | 8,317 | 3,682 | 6,038 | 181 | 0 |
 | Adapters, templates and observers | 7,081 | 1,642 | 0 | 0 | 0 |
-| Fourteen check scripts | 0 | 0 | 0 | 0 | 106 |
+| Fourteen check scripts | 0 | 0 | 0 | 0 | 111 |

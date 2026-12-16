@@ -1,5 +1,16 @@
 # Game 3D group integration
 
+## Joined build on aa4e82d684f
+
+The lead fixed the freestanding link in f9cf9aea46. No group needs to
+change its K or a shared layout. Keep using the root entry point for
+each group so its staged copy inherits the bulk-memory setting.
+All 13 published rows remain done. No new group request or unassigned
+row was present at the 19:43 merge. The [clean build receipt](oracle/wasm-build.json)
+covers the integration revision with just the three build files changed
+and the full lane checkout. Run `./check.sh` for the import tests and
+Rust comparison. The build-only command does neither.
+
 ## Shared interface
 
 The 91 shared records and 502 fields remain frozen. All 91 import

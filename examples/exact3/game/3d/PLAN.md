@@ -86,6 +86,12 @@ See [NEEDS.md](NEEDS.md) for the external ownership boundary.
 
 ## Combined gate
 
+For the fleet build, run `./check.sh build`. This composes all published
+groups, checks the join against GROUPS.tsv, verifies native64 and wasm32
+with Lean, then produces `libg3.a` and `g3.wasm` in scratch. Freestanding
+Wasm requires bulk memory for overlapping copies. The build stops before
+assembling test inputs, exercising sibling imports or running Cargo.
+
 Use the root check.sh. It runs each landed check in the published order,
 then builds and verifies one native and one Wasm production unit.
 Each group lists implementation files in sources.order and any K units
