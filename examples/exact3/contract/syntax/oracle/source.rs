@@ -504,6 +504,25 @@ fn main() {
                             word(&mut add, name);
                         }
                     }
+                    assert!(exp.root.members.lines.is_empty());
+                    assert!(exp.root.members.props.is_empty());
+                    assert!(exp.root.members.outer.is_empty());
+                    for marker in &exp.root.persist {
+                        add(40);
+                        word(&mut add, &marker.name);
+                        add(marker.span.line);
+                    }
+                    for resource in &exp.root.resources {
+                        add(42);
+                        word(&mut add, &resource.name);
+                        word(&mut add, &resource.source);
+                        add(resource.span.line);
+                        add(resource.span.col);
+                    }
+                    for task in &exp.root.tasks {
+                        add(52);
+                        add(task.span.line);
+                    }
                     println!("{} {} {hash}", exp.instances.len(), exp.thunks.len());
                     continue;
                 }

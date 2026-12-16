@@ -579,8 +579,16 @@ preserves the original document IDs.
   suffix #N with the same serial as argument thunks. Read the
   corresponding cs_expanded_owner by field 5 and index. Initializers
   see every state of the instance, even a later declaration. A retained
-  use contributes no lifted state. Persistence still needs a separate
-  lifting rule.
+  use contributes no lifted state. Persist markers and tasks keep
+  only the root declarations. The expanded component starts with
+  empty members tables. The original component retains its paths.
+* Before expanding uses, checked expansion appends one ungated
+  exactViewport or exactPage resource per child declaration to
+  root field 8, including declarations in unused components.
+  The name is resource@component. Each instance reads that same
+  resource. Arguments, placeholders, each, pages or a gate exclude
+  a resource from sharing. Other child resources still require
+  per-instance or route expansion.
 * Value injects use the nearest enclosing provider. Bind each value
   in the declaring component's environment before entering child
   views. In typed mode the injected value keeps its ascription.

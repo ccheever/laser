@@ -1543,10 +1543,38 @@ fn cs_probe_thunks(view: CsExpandedView, lease: CsAstLease, edit entries: Arena[
     h=cs_probe_optional_expr(hash: h, id:, edit right: entries, payload: cells)
     let expr=entries.at(id)
     if expr.tag==7: h=cs_probe_word(hash: h, id: as_u32(cells[expr.start]), spans: ranges, bytes: text)
+  let cleared=cs_probe_root_lists(hash: h, root:, edit entries:, cells:, ranges:, edges:, text:, edit summary:)
+  if not cleared: return 59
   summary[0]=view.instances
   summary[1]=view.thunks
-  summary[2]=h
   return 52
+
+fn cs_probe_root_lists(hash: u32, root: CsAstEntry, edit entries: Arena[CsAstEntry], cells: Slice[u64], ranges, edges: Slice[u32], text: Slice[u8], edit summary: Slice[u32]) -> bool:
+  var h=hash
+  let members=entries.at(as_u32(cells[root.start+19]))
+  for i in 0..<3:
+    let refs=as_u32(cells[members.start+i])
+    if ranges[refs*2]!=ranges[refs*2+1]: return false
+  let persist=as_u32(cells[root.start+6])
+  for i in ranges[2*persist]..<ranges[2*persist+1]:
+    let marker=entries.at(edges[i])
+    h=cs_probe_word(hash: h*%257+%40, id: as_u32(cells[marker.start]), spans: ranges, bytes: text)
+    let site=entries.at(marker.site)
+    h=h*%257+%as_u32(cells[site.start])
+  let resources=as_u32(cells[root.start+8])
+  for i in ranges[2*resources]..<ranges[2*resources+1]:
+    let resource=entries.at(edges[i])
+    h=cs_probe_word(hash: h*%257+%42, id: as_u32(cells[resource.start]), spans: ranges, bytes: text)
+    h=cs_probe_word(hash: h, id: as_u32(cells[resource.start+1]), spans: ranges, bytes: text)
+    let site=entries.at(resource.site)
+    h=(h*%257+%as_u32(cells[site.start]))*%257+%as_u32(cells[site.start+1])
+  let tasks=as_u32(cells[root.start+11])
+  for i in ranges[2*tasks]..<ranges[2*tasks+1]:
+    let task=entries.at(edges[i])
+    let site=entries.at(task.site)
+    h=(h*%257+%52)*%257+%as_u32(cells[site.start])
+  summary[2]=h
+  return true
 
 fn test_cs_argument_thunk() -> bool:
   var scratch: FixedArray[u64,4096]=fixed_new()
@@ -1675,3 +1703,18 @@ fn test_cs_read_splices() -> bool:
 fn test_cs_read_deferred() -> bool:
   if not cs_probe_view_fields(src: b"members A:\n  derive y = trim(x.trim())\n", digest: 2457552409): return false
   return cs_probe_view_fields(src: b"component A:\n  members \x22m\x22\n  derive y = x.length + length(x)\n", digest: 1150043557)
+
+fn test_cs_device_hoist() -> bool:
+  var scratch: FixedArray[u64,4096]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component App:\n  members \x22part\x22\n  view:\n    Panel()\ncomponent Panel:\n  resource viewport = exactViewport() as shape Viewport\n  resource page = exactPage() as shape Page\n  state initial = viewport\n  view:\n    text page\n"
+  let status=cs_probe_small(src:, mode: 38, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==52 and s[0]==2 and s[1]==0 and s[2]==2886136610
+
+fn test_cs_no_shared_gated_device() -> bool:
+  var scratch: FixedArray[u64,4096]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component App:\n  view:\n    Panel()\ncomponent Panel:\n  resource viewport = exactViewport() as shape Viewport when visible\n  view:\n    text viewport\n"
+  return cs_probe_small(src:, mode: 38, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())==4

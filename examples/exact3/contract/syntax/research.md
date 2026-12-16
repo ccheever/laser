@@ -2896,3 +2896,14 @@ The reader compares paths, splice counts, member counts and the
 deferred names, flags, full messages and sites. The 61 added inputs
 matched Rust. All 54 three-arm tests passed and the 2482 native
 responses were identical to Wasm.
+
+The checked walker reserves device names once per component before
+the first use. These names precede the per-instance state suffix in
+the lift arena. Root persistence and tasks remain unchanged. The
+first expansion with a members line referenced a later row and the
+lease refused the append. Constructing the cleared record before the
+root fixed all three modes. Lean rejected the combined table probe
+at cs_probe_thunks. Moving the root list checks to cs_probe_root_lists
+kept all comparisons. All 56 tests passed on three engines and both
+release targets certified. All 2524 native responses matched Wasm,
+including 180 instance and thunk tables.

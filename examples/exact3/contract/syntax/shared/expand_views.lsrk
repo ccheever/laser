@@ -114,11 +114,11 @@ fn cs_v_find(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Are
     if cs_v_same(a: name, b: as_u32(cells[row.start]), ranges:, text:): return edge.child
   return CS_V_NONE
 
-// Reject a child that requires lifting or an injection environment. A pending
-// pass leaves the original lease readable and no expanded view sealed.
+// Child persistence and tasks are local metadata. Only root
+// persistence and tasks are copied to the expanded component.
 fn cs_v_plain(collect: bool, row: CsAstEntry, cells: Slice[u64], ranges: Slice[u32]) -> bool:
-  for i in 4..<16:
-    if i==4 or (collect and (i==5 or i==7)): continue
+  for i in 5..<11:
+    if i==6 or i==8 or (collect and (i==5 or i==7)): continue
     let range=as_u32(cells[row.start+i])
     if ranges[range*2]!=ranges[range*2+1]: return false
   return true
@@ -239,6 +239,10 @@ fn cs_v_walk(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Ar
   var stack: Arena[CsExpandFrame]=arena_new(0)
   var nodes: Arena[u32]=arena_new(0)
   var providers: Arena[CsVProvider]=arena_new(0)
+  let devices=cs_v_devices(lease:, edit entries:, edit links:, edit work:, edit rows:, edit cells:, edit ranges:, edit kinds:, edges:, text:, edit lifts:)
+  if devices!=0: return devices
+  if lifts.len!=0 and not recover: return 4
+  let shared=lifts.len
   let initial=cs_v_provide(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env:, edit providers:, edit frame:, list: as_u32(cells[root.start+3]))
   if initial!=0: return initial
   var top: u32=0
@@ -344,6 +348,10 @@ fn cs_v_walk(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Ar
         if injected!=0: return injected
         serial+=1
         if recover: child.serial=serial
+        let resources=as_u32(cells[component.start+8])
+        if ranges[2*resources]!=ranges[2*resources+1]:
+          let device=cs_v_device_bind(edit work:, edit rows:, edit cells:, edit env:, edit lifts:, shared:, component: as_u32(cells[component.start]), span: item.site, count: ranges[2*resources+1]-ranges[2*resources])
+          if device!=0: return device
         if collect:
           if not cs_v_prop_thunks(edit waiting:, edit entries:, edit env:, rows:, cells:, ranges:, edges:, component:, frame:, lo: child.lo, instance: view.instances, serial:): return 2
           let lifted=cs_v_lift(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env:, edit lifts:, edit locals:, edit plan:, edit faults:, edit waiting:, lease:, component: target, frame: child, list: as_u32(cells[component.start+5]), span: item.site, instance: view.instances, serial:)
@@ -390,10 +398,28 @@ fn cs_v_walk(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Ar
     frame=child
   let body=cs_v_list(edit work:, edit nodes:, first: 0, edit ranges:, edit kinds:, edit edges:)
   if body==CS_V_NONE: return 2
+  // The merged root no longer carries loader splice metadata.
+  var clear=as_u32(cells[root.start+19])
+  let members=entries.at(clear)
+  for i in 0..<3:
+    let refs=as_u32(cells[members.start+i])
+    if ranges[refs*2]==ranges[refs*2+1]: continue
+    let empty=cs_v_list(edit work:, edit nodes:, first: 0, edit ranges:, edit kinds:, edit edges:)
+    if empty==CS_V_NONE: return 2
+    var fields: FixedArray[u32,3]=fixed_new()
+    for j in 0..<3: fields[j]=empty
+    clear=cs_v_row(edit work:, edit rows:, edit cells:, kind: 134, tag: 0, values: fields.as_slice())
+    if clear==CS_V_NONE: return 2
+    break
   let expanded=cs_v_copy(edit work:, edit rows:, edit cells:, source: root, field: 16, value: body, instance: 0)
   if expanded==CS_V_NONE: return 2
-  if lifts.len!=0:
-    let states=cs_v_state_list(edit work:, edit nodes:, edit lifts:, edit ranges:, edit kinds:, edit edges:, original: as_u32(cells[root.start+5]))
+  cells[rows[4*expanded+2]+19]=as_u64(clear)
+  if shared!=0:
+    let resources=cs_v_lift_list(first: 0, end: shared, edit work:, edit nodes:, edit lifts:, edit ranges:, edit kinds:, edit edges:, original: as_u32(cells[root.start+8]))
+    if resources==CS_V_NONE: return 2
+    cells[rows[4*expanded+2]+8]=as_u64(resources)
+  if lifts.len!=shared:
+    let states=cs_v_lift_list(first: shared, end: lifts.len, edit work:, edit nodes:, edit lifts:, edit ranges:, edit kinds:, edit edges:, original: as_u32(cells[root.start+5]))
     if states==CS_V_NONE: return 2
     cells[rows[4*expanded+2]+5]=as_u64(states)
   expanded_root=expanded
@@ -1174,6 +1200,7 @@ fn cs_v_prop_thunks(edit waiting: Arena[CsVThunk], edit entries: Arena[CsAstEntr
 // Reserve all names in the unpublished suffix before substituting
 // initializers, including references to later states in the same use.
 record CsVLift:
+  device: u32
   name: u32
   serial: u32
   key: u32
@@ -1220,14 +1247,13 @@ fn cs_v_lift(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entries: A
     let node=cs_v_copy(edit work:, edit rows:, edit cells:, source: binding, field: 0, value: key, instance: 0)
     if node==CS_V_NONE: return 2
     cells[rows[4*node+2]+1]=as_u64(expr)
-    if not lifts.push(CsVLift(name:, serial:, key:, node:, instance:, region: frame.region, arm:)): return 2
+    if not lifts.push(CsVLift(device: CS_V_NONE, name:, serial:, key:, node:, instance:, region: frame.region, arm:)): return 2
   return 0
 
-fn cs_v_state_list(edit work: CsExpandLengths, edit nodes: Arena[u32], edit lifts: Arena[CsVLift], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], original: u32) -> u32:
+fn cs_v_lift_list(first, end: u32, edit work: CsExpandLengths, edit nodes: Arena[u32], edit lifts: Arena[CsVLift], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], original: u32) -> u32:
   for i in ranges[2*original]..<ranges[2*original+1]:
     if not cs_v_push(edit work:, edit nodes:, node: edges[i]): return CS_V_NONE
-  let n=lifts.len
-  for i in 0..<n:
+  for i in first..<end:
     let item=lifts.at(i)
     if not cs_v_push(edit work:, edit nodes:, node: item.node): return CS_V_NONE
   return cs_v_list(edit work:, edit nodes:, first: 0, edit ranges:, edit kinds:, edit edges:)
@@ -1242,10 +1268,19 @@ fn cs_v_lift_names(edit lifts: Arena[CsVLift], edit ranges: Slice[u32], edit tex
     if end>text.len or n>text.len-end: return CS_V_NONE
     ranges[2*item.key]=end
     for j in 0..<n: text[end+j]=text[start+j]
-    let mid=cs_v_append(edit text:, pos: end+n, word: b"#")
-    if mid==CS_V_NONE: return CS_V_NONE
-    end=cs_v_serial(edit text:, mid:, serial: item.serial)
-    if end==CS_V_NONE: return CS_V_NONE
+    if item.device!=CS_V_NONE:
+      let mid=cs_v_append(edit text:, pos: end+n, word: b"@")
+      if mid==CS_V_NONE: return CS_V_NONE
+      let lo=ranges[2*item.device]
+      let size=ranges[2*item.device+1]-lo
+      if size>text.len-mid: return CS_V_NONE
+      for j in 0..<size: text[mid+j]=text[lo+j]
+      end=mid+size
+    else:
+      let mid=cs_v_append(edit text:, pos: end+n, word: b"#")
+      if mid==CS_V_NONE: return CS_V_NONE
+      end=cs_v_serial(edit text:, mid:, serial: item.serial)
+      if end==CS_V_NONE: return CS_V_NONE
     ranges[2*item.key+1]=end
   return end
 
@@ -1253,6 +1288,7 @@ fn cs_v_lift_owners(edit view: CsExpandedView, lease: CsAstLease, edit entries: 
   let count=lifts.len
   for i in 0..<count:
     let lift=lifts.at(i)
+    if lift.device!=CS_V_NONE: continue
     var kind: u32=1
     if lift.region!=0: kind=2
     let owner=cs_owner(kind:, tag: lift.region, arm: lift.arm)
@@ -1477,4 +1513,60 @@ fn cs_v_view_scope(edit work: CsExpandLengths, edit nodes: Arena[u32], edit entr
     let status=cs_v_substitute(edit work:, edit nodes:, edit entries:, edit links:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, text:, edit env:, frame: child, id: as_u32(cells[source+1]), edit result: key)
     if status!=0: return status
     child.key=key
+  return 0
+
+// An ungated device fact has one declaration for the component,
+// including when every use is retained or the component is unused.
+fn cs_v_device(row: CsAstEntry, cells: Slice[u64], ranges: Slice[u32], text: Slice[u8]) -> bool:
+  let id=as_u32(cells[row.start+1])
+  let start=ranges[id*2]
+  let size=ranges[id*2+1]-start
+  if not ((size==13 and text.eq_at(start,b"exactViewport")) or (size==9 and text.eq_at(start,b"exactPage"))): return false
+  let args=as_u32(cells[row.start+2])
+  if ranges[args*2]!=ranges[args*2+1]: return false
+  for i in 5..<8:
+    if cells[row.start+i]!=4294967295: return false
+  return cells[row.start+10]==4294967295
+
+fn cs_v_devices(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit work: CsExpandLengths, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edges: Slice[u32], text: Slice[u8], edit lifts: Arena[CsVLift]) -> u32:
+  let file=entries.at(lease.root)
+  var root=true
+  for i in 0..<file.count:
+    let edge=links.at(file.first+i)
+    if edge.field!=26: continue
+    if root:
+      root=false
+      continue
+    let component=entries.at(edge.child)
+    let device=as_u32(cells[component.start])
+    let list=as_u32(cells[component.start+8])
+    let lo=ranges[list*2]
+    let hi=ranges[list*2+1]
+    for j in lo..<hi:
+      let row=entries.at(edges[j])
+      if not cs_v_device(row:, cells:, ranges:, text:): continue
+      let name=as_u32(cells[row.start])
+      let key=work.ranges
+      if key>=ranges.len/2 or key>=kinds.len: return 2
+      work.ranges=key+1
+      kinds[key]=0
+      ranges[2*key]=0
+      ranges[2*key+1]=0
+      let node=cs_v_copy(edit work:, edit rows:, edit cells:, source: row, field: 0, value: key, instance: 0)
+      if node==CS_V_NONE: return 2
+      if not lifts.push(CsVLift(device:, name:, serial: 0, key:, node:, instance: 0, region: 0, arm: 0)): return 2
+  return 0
+
+fn cs_v_device_bind(edit work: CsExpandLengths, edit rows: Slice[u32], edit cells: Slice[u64], edit env: Arena[CsVBinding], edit lifts: Arena[CsVLift], shared, component, span, count: u32) -> u32:
+  var bound: u32=0
+  for i in 0..<shared:
+    let item=lifts.at(i)
+    if item.device!=component: continue
+    var ids: FixedArray[u32,2]=fixed_new()
+    ids[0]=item.key
+    ids[1]=span
+    let value=cs_v_row(edit work:, edit rows:, edit cells:, kind: 58, tag: 7, values: ids.as_slice())
+    if value==CS_V_NONE or not env.push(CsVBinding(name: item.name, value:)): return 2
+    bound+=1
+  if bound!=count: return 4
   return 0

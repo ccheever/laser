@@ -910,6 +910,17 @@ for(const value of ['name','"text"','fullName(user)','flag ? a : b','a+b']) {
 tableCases.push('component App:\n  provide:\n    title = get(name)\n  view:\n    Box():\n      Label()\ncomponent Box:\n  slot\n  provide:\n    title = lower(user)\n  view:\n    Label()\n    children\n'+injectedLeaf,
   'component App:\n  view:\n    Box(n=2+3)\ncomponent Box(n: number):\n  provide:\n    title = n\n  view:\n    Label()\n'+injectedLeaf)
 tableCases.push('component App:\n  view:\n    match chosen:\n      some(x):\n        Card(x=x+1)\n      none:\n        Card(x=b+2)\n'+tableLeaf)
+const deviceLeaf='component Panel:\n  resource viewport = exactViewport() as shape Viewport\n  resource page = exactPage() as shape Page\n  state initial = viewport\n  view:\n    text page\n'
+for (const body of ['div','Panel()','Panel()\n    Panel()','if open:\n      Panel()']) {
+  tableCases.push('component App:\n  view:\n    '+body+'\n'+deviceLeaf,
+    'component App:\n  resource site = fetch() as shape Item\n  state a = 1 persist\n  view:\n    '+body+'\n'+deviceLeaf)
+}
+tableCases.push('component App:\n  members "part"\n  view:\n    Panel()\n'+deviceLeaf,
+  'component App:\n  view:\n    Panel()\n    Other()\n'+deviceLeaf+deviceLeaf.replace('Panel','Other'),
+  'component App:\n  view:\n    Panel()\ncomponent Panel:\n  state a = 1 persist\n  view:\n    text a\n',
+  'component App:\n  state a = 1 persist\n  view:\n    Panel()\n    Panel()\ncomponent Panel:\n  state n = 1 persist\n  view:\n    text n\n')
+tableCases.push('component App:\n  view:\n    Panel()\ncomponent Panel:\n  task timer mount:\n    every(1000, tick)\n  view:\n    div\n',
+  'component App:\n  task timer mount:\n    every(1000, tick)\n  view:\n    Panel()\n'+deviceLeaf)
 let tables=0
 let retries=0
 for(const [mode,kind] of [[38,"tables"],[39,"typed_tables"],[40,"selective_tables"]]) {
