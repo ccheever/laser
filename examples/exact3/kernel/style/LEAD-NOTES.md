@@ -572,3 +572,29 @@ before another projection. Retain child equality and payload owners in
 the host until all 20 borrowed children, including FontMath comparisons,
 support typed compare and release. The shared table stores references
 only. Keep the schema facade for the owner requests in NEEDS.md.
+
+## Rust overlay at 38c6a9cebf
+
+### environment
+
+The clean stock tests passed. The integrated cargo test for
+exact-kernel-style failed with E0061 in src/style/env.rs:659 and
+src/style/cells.rs:70. At environment/oracle/env.rs:219 replace
+`super::calc::bridge::flattened(n, None)` with
+`super::calc::bridge::flattened(n)`. At environment/oracle/cells.rs:51
+the old `flattened(node, Some(env))` requires sampled environment
+leaves. Use the same call to `cell_tree(node, env)` as in the
+[combined adapter](oracle/adapter/cell_tree.rs) once calc exports
+it. Dropping the environment argument there would retain zero
+payloads for defined insets. Until the writers update their adapters,
+the root join binds the old call sites in the scratch crate.
+
+### calc
+
+The flattened function in calc/oracle/bridge.rs:115 accepts only a
+node, which is correct for a dependency scan. Please export
+`pub(crate) fn cell_tree(n: &Node, env: &Env) -> Vec<u64>` beside
+it for the cell reader. The [root adapter](oracle/adapter/cell_tree.rs)
+borrows fields selected by ks_calc_dependencies and passes them to
+ks_calc_resolve. Preserve the missing-operand marker on status 2.
+Let the environment writer know when both functions are available.

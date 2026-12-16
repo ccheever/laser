@@ -17,6 +17,28 @@ def entries():
             folder=Path(row["group"])/"oracle"
             if (folder/"run.py").is_file(): yield folder
 
+def join_cell_tree(dest):
+    """Adapt the two old environment calls in the disposable joined crate."""
+    style=dest/"kernel/style/src/style"
+    bridge=style/"calc/bridge.rs"
+    if not bridge.exists() or "fn flattened(n: &Node) -> Vec<u64>" not in bridge.read_text():
+        return
+    env=style/"env.rs"
+    body=env.read_text()
+    old="super::calc::bridge::flattened(n, None)"
+    if old in body:
+        assert body.count(old)==1
+        env.write_text(body.replace(old,"super::calc::bridge::flattened(n)"))
+    cells=style/"cells.rs"
+    body=cells.read_text()
+    old='super::calc::bridge::flattened(\n                c.node().expect("resolved comparison tree"),\n                Some(env),\n            )'
+    if old in body:
+        assert body.count(old)==1
+        if "fn cell_tree(" not in bridge.read_text():
+            with bridge.open("a") as out:
+                out.write(Path("oracle/adapter/cell_tree.rs").read_text())
+        cells.write_text(body.replace(old,old.replace("flattened","cell_tree").replace("Some(env)","env")))
+
 def install(dest,integrated=False):
     root=dest/"kernel/style"
     for folder in entries():
@@ -34,6 +56,7 @@ def install(dest,integrated=False):
         shutil.copy(folder/"examples.rs", root/"examples"/(folder.parent.name+".rs"))
 
     if integrated:
+        join_cell_tree(dest)
         # Late binding for storage after the unit provider has been installed.
         path = root/"src/style/k_relative.rs"
         text = path.read_text()

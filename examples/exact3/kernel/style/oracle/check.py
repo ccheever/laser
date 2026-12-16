@@ -63,6 +63,21 @@ def cargo(folder, action, *args, env=None):
                "--manifest-path", work/folder/"Cargo.toml", "--target-dir", Path(os.environ["CARGO_TARGET_DIR"])/folder, *args, env=env)
 
 
+def stock_suites():
+    # Cargo test also builds every example. Only the harness created
+    # these files, and their stock answers have already been checked.
+    examples=work/"stock/kernel/style/examples"
+    original=rust/"kernel/style/examples"
+    if original.exists() or not examples.is_dir():
+        return suites(cargo,"stock",None,{})
+    saved=work/"harvested_examples"
+    examples.rename(saved)
+    try:
+        return suites(cargo,"stock",None,{})
+    finally:
+        saved.rename(examples)
+
+
 def harvest():
     w = workspace("stock")
     prepare_generator(w)
@@ -337,7 +352,7 @@ def check():
         benchmark(work,cargo,env,report)
     else:
         stage["files"] = ["src/generated.rs (SafeArea::bits, patch, clear, copy and changed rows)","src/error.rs (From, Debug, Display and equality)","build.rs (input, generate, requests)","build/validate.rs","build/codec.rs","build/rare.rs","build/cold.rs","src/position_try.rs","src/ratio.rs","src/style/viewport.rs","src/style.rs (parse_pixel_length)"]
-        stage["stock"]=suites(cargo,"stock",None,{})
+        stage["stock"]=stock_suites()
         stage["parse_calls"]={}
         stage["row_calls"]={}
         stage["overlay"]=suites(cargo,"integrated",env,stage["parse_calls"],stage["row_calls"])

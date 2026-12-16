@@ -1855,3 +1855,20 @@ the infinity into a value in an otherwise valid animation returns
 status 24 and fails finiteness. This follows the validation order in
 the vendored motion functions. These import tests exercise the shared
 API. The group adapters still determine the per-path rung.
+
+## Clean validation at 292e5ee115
+
+[observed] The archive passed 2,187 tests on each native arm and in
+Node. Lean approved 8,474 sites on each production target and retained
+3,870. The root detected 235 targeted changes. The stock suites passed
+153 style and 30 SVG tests. The integrated compile then failed E0061
+at the two environment calls to calc::bridge::flattened. The K-only
+build cannot see that Rust error. See the [integration requests](LEAD-NOTES.md).
+
+The stock scratch crate accumulated generated examples during input
+collection. The pinned style crate has no examples directory. Cargo
+test rebuilt the generated examples after removing the temporary
+stock accessors. The next check moves that scratch directory aside
+during the stock tests only. Four staging probes covered both normal
+return and an exception, with and without a pinned examples directory.
+The original command and test filters are unchanged.
