@@ -132,3 +132,37 @@ implementations. No private fork of an external provider is shipped.
 Tests use host-native builds and Node's wasm32 runtime. A second CPU
 architecture, no_std host linkage, allocator exhaustion throughout
 the session and full callback cancellation remain unverified.
+
+## Upstream integration gate
+
+The default catalogue is tests/census.tsv. Its header has 81 apps,
+101 plans and 16 fixtures. The generated header has 83 apps, 103
+plans and 16 fixtures. The added plan keys are (frame, app) and
+(web-fixture/routes/appearance, app). Each side writes its own
+candidate outside the source tree. Cargo reports the following on
+the pin and on the overlay.
+
+    test app_and_declared_fixture_plans ... FAILED
+    census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger
+    error: test failed, to rerun pass `-p exact-core-plan --test census`
+
+The comparison follows the shared stock-control rule. Both results
+are retained in the rung 3 section of evidence.json, including errors
+and SHA-256 of the generated tables. The overlay changes production
+methods in a disposable copy. It preserves the private generation
+test's literal Rust containers only for importing and exporting its
+fixture. The assertions and test files stay unchanged. All other
+Cargo test cases still use the Rust providers described in NOTES.md.
+
+## Authoring friction
+
+A combined ten-loop test decoder exceeded the Lean cutpoint check
+in cp_windows_case. Splitting the node, style, budget and dirty row
+decoders kept every vector and removed the failure. Owner builds use
+separate joined projections because the rows and index algorithms
+need shared record types and executable helpers. Each native owner
+gets its own symbol prefix. The byte vector decoder uses a small local
+array to borrow each key. Production receives the whole byte slice.
+The temporary mutation selector for fast movement originally matched
+two expressions and stopped with AssertionError. Qualifying it by its
+binding selects exactly one fault.
