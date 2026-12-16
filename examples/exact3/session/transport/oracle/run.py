@@ -14,6 +14,7 @@ from render import replay
 root=Path.cwd()
 target=Path(os.environ["CARGO_TARGET_DIR"]).resolve()
 dest=target/"transport_k"
+if "replay-calls" in sys.argv: dest=target/"transport_frozen"
 if "replay" in sys.argv: dest=target/os.environ.get("SES_REPLAY_DEST","transport_mutation")
 dest.mkdir(exist_ok=True)
 laser=os.environ["LASER"]
@@ -80,6 +81,14 @@ def main():
     source=stage()
     impl=dest/"transport.lsrk"
     impl.write_text(source)
+    if mode=="replay-calls":
+        from harvest import replay_capture
+        rows=[json.loads(line) for line in Path("oracle/calls.jsonl").read_text().splitlines()]
+        (dest/"harvest.json").write_text(json.dumps(rows))
+        (dest/"suite.lsrk").write_text(source+replay())
+        report["rung2"]={"capture_replay":replay_capture(run,dest,laser)}
+        store(dest/"replay.json")
+        return
     if mode!="replay":
         for arch in ("native64","wasm32"):
             v=json.loads(run(laser,"verify",impl,"--lean","--target="+arch,"--json").stdout)
@@ -152,7 +161,10 @@ def integrate():
             section=report.setdefault(phase,{})
             integration(run,work,dest,section,phase=="rung3")
             store(dest/"integration.json")
-    return compare(report)
+        from registry import build_registry,check_registry
+        build_registry(run,dest,laser)
+        registry_ok=check_registry(run,work,dest,report["rung3"])
+    return compare(report) and registry_ok
 
 
 

@@ -52,7 +52,7 @@ def integration(run,work,dest,section,adapted):
         out=p.stdout
         log=dest/(("linked_" if adapted else "stock_")+label+".log")
         log.write_text(out+"\n"+p.stderr)
-        stats=totals(out)
+        stats=totals(out,selected="--ignored" in flags)
         stats["exit"]=p.returncode
         if p.returncode:
             detail="\n".join(re.findall(r"\nfailures:\n.*?test result: FAILED[^\n]*",out,re.S))

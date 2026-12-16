@@ -34,7 +34,7 @@ no parity conclusion from shared-machine samples.
 
 ## Calls and data
 
-Stage the three files from vendor/base alongside the unchanged session
+Stage text, checksum and radix from vendor/base alongside the unchanged session
 types.lsrk. The session build combines directories.lsrk and client.lsrk
 in sources.order and moves imports to the top. No Rust source is
 needed for the library or the frozen replay.
@@ -76,6 +76,8 @@ Unix socket paths. No browser package is fetched. On Linux the runner
 can link the exact cached TypeScript tools into scratch.
 
 - `./check.sh replay` runs the frozen tests on all three Laser arms.
+- `./check.sh replay-calls` adds the frozen 443 call observations and
+  wasm32 execution. It also runs without an Exact3 source tree.
 - `./check.sh k-only` adds both Lean builds, wasm32 execution and
   targeted mutations.
 - `./check.sh differential` also compares optimized directory code
@@ -87,6 +89,8 @@ can link the exact cached TypeScript tools into scratch.
 - `./check.sh` includes the controls, the installed adapter, the five
   test binaries and the explicitly ignored browser lease. It writes
   evidence.json and exits nonzero if either unfiltered suite fails.
+  The additional registry run compiles the original leases.rs with
+  the K registry from session/host and runs all four cases.
 
 The harness copies original sources and adds fixture targets only in
 scratch. It removes its temporary capture target before the unfiltered
@@ -102,5 +106,10 @@ The two implementation files total 337 lines of K. The Rust adapter
 has 573 lines across two files. The oracle's other Rust sources,
 including the binding probe and benchmark, total 520 lines. These
 counts exclude generated bindings, the unchanged base snapshot and
-Rust fixtures. All adapters, runners, probes and vectors are scaffolding
+Rust fixtures. Test helpers use 252 K lines, 703 Python lines, 15
+JavaScript lines and 43 shell lines including the entry points.
+The supplementary registry test vendors the host group's unchanged
+354-line installer and 195-line Rust lease adapter. It uses only the
+installer's lease transform. Five more snapshot 007 providers support
+the registry. All adapters, runners, probes and vectors are scaffolding
 and receive no source credit.
