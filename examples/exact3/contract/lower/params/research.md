@@ -983,3 +983,68 @@ rung 3 for the two partial rows. All five remain partial.
 The final repository check passed in 21.80 seconds after the coverage
 and harness updates. Each of the five assigned Rust paths appeared
 exactly once in the Exact3 coverage ledgers.
+
+## Live syntax and checked handles after 03cc742837
+
+I read the lead's File, Expr, Attr and Checked transfer rules and used
+the published syntax document, syntax_index and facts services. The
+group imports their declarations. The standalone join takes the
+lead's actual modules, including the checked types dependencies. The
+direct consumer stages the original sibling modules. These paths
+exercise the same production functions.
+
+### Four row commits in source-size order
+
+* At a82eb667f1 the File path reads component and parameter rows, keeps
+  explicit empty identities distinct from missing ones and returns
+  the app design before package designs. Rust packs the fields needed
+  for this operation. It translates the selected ordinals and design
+  IDs to the caller's payloads. Reading a File does not rebuild a
+  checked Forma design.
+* At b84f72880a the variable pass indexes literals by occurrence. The
+  checked case uses an authored File ID and a separate expanded root.
+  K seals and matches the loan, reads the authored identity and
+  releases the loan. Slot zero identifies the caller's opaque type
+  table for this call. No type inference is claimed. K propagates
+  value and initializer flags, skips ordinary computation and
+  condition data, and checks template text separately from holes.
+  Rust still supplies element lists, attribute style flags, operand
+  lists, role and kind information, spans and materialized proposals.
+* At 5a90b02452 the image path visitor computes branch, data, symbol
+  and URL actions in K. It skips the rest of a whole callback subtree
+  using the exclusive end of the indexed use. The first operand of
+  addition and the first part of a template determine whether the
+  source begins with a symbol prefix. The host performs the scoped
+  naming callback. Style changes share one publication batch.
+* At 170bdc323c the motion pass selects parent-local ordinals in K.
+  It preserves repeated attribute names. The pass batches proposals
+  across styles, keyframes and element rows. A component use reports
+  sites without editing the caller's arguments. Rust still supplies
+  the enclosing view traversal, design merge, checked folds, token
+  payloads and component use sites.
+
+Each projection lives for a single synchronous call. The adapter
+assigns IDs as it copies observed fields and keeps the original
+objects alive until the answer returns. Unobserved lists are empty.
+Expression variants outside the observed set use an operand list.
+For typed expressions the inner expression matters and the type is
+opaque. A projected root cannot be used as the full checked File.
+The adapter supplies equality and refusal bits and holds candidate
+payloads. K indexes the original document, matches each parent and
+ordinal, stages accepted value replacements against original IDs,
+commits once and builds a fresh index. It checks source IDs and spans
+again before returning body handles. The adapter consumes the result
+only on success and looks up each returned body. A checked root
+writer, mutable naming service and the Forma and kernel inputs in
+BLOCKERS.md are still needed. None of the five files is complete.
+
+### Additional controls
+
+The first helper fixture needed a declared return type. It now returns
+a boolean and every consumer checks it. The sibling module exercises
+seven new document tests. The generated driver separately checks five
+new ABI results, including duplicate names, changed bodies and
+branch decisions. These witnesses run before the existing million
+iteration groups. They do not extend the random input counts for
+these exports. The direct comparisons and ABI controls alone cannot
+establish rung 3. Only overlapping traces from passing suites count.

@@ -42,8 +42,9 @@ build stages the sibling imports and runs 20 consumer tests.
 
 Scaffolding is excluded from implementation counts. The four Rust
 drivers have 2,745 lines and the adapter Rust files 1,947. The two
-adapter Python scripts have 451 lines, the other Python scripts 745.
-The K replay has 1,720 lines, five reproducers 44, the shell scripts 26
+adapter Python scripts have 451 lines, the other Python scripts 746.
+The K replay has 1,720 lines, the extra mutation fixture 37, five
+reproducers 44, the shell scripts 26
 and the Wasm runner 13. There are 780 fixed vector records. The build
 writes generated checks, joined sources and ABI files to CARGO_TARGET_DIR.
 
@@ -123,7 +124,8 @@ sign of zero.
   one-shot display output at 2,000, 20,000 and 100,000 names.
 * `./oracle/mutations.sh` samples 40 changes per group file with
   seed 1245. Each trial builds against the lead's same foundation.
-  Each copy executes the K tests with laser run. The 15-second deadline
+  Each copy executes the K tests and the additional invalid-document
+  guards in oracle/document_bounds.lsrk with laser run. The 15-second deadline
   classifies nontermination separately from a refused mutation.
   Reports under CARGO_TARGET_DIR/cl_params_mutations are separate from the
   behavior-specific mutations in check.sh. The latest incremental
