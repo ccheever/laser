@@ -15,6 +15,16 @@ then reach Rust for common product generation. Admission, boot,
 kernel style parsing, driver attachment and general math evaluation
 are incomplete. The overlay exists only in the test build.
 
+## Shared K callers
+
+[EXPORTS.md](EXPORTS.md) lists the frozen sibling modules, ownership
+and request order for Apple, semantics/difftest and the CLI. The first
+two use a common column-bound product. The CLI uses the same selection
+and retains plan, target and source identities across adviser calls.
+Compile the importing clients without a Rust tree using
+`python3 oracle/peers.py test` with the compiler, pin and target
+environment below. The default check also runs the native differential.
+
 ## Interface and ownership
 
 Entries marked planned give the intended boundary. The caller lends a validated plan for a synchronous operation. IDs,
@@ -27,15 +37,15 @@ plan. No borrowed pointer may survive a yield.
 |---|---|---|
 | `emit_collection` | `cl_emit_collection` | K selects and writes links from six Rust collection facts. |
 | `DYNAMIC` | `cl_DYNAMIC` (planned) | Link selection owns flags and output. Core plan owns sessions. |
-| `dynamic` | `cl_dynamic` (planned) | Link selection owns flags and output. Core plan owns sessions. |
-| `dynamic_images` | `cl_dynamic_images` (planned) | Link selection owns flags and output. Core plan owns sessions. |
+| `dynamic` | `cl_dynamic` | K builds a column-specific CpLinks, style and sources with bound paint. Providers own the typed callbacks. |
+| `dynamic_images` | `cl_dynamic_images` | K selects image paint independently of the region and property masks. |
 | `terminal` | `cl_terminal` (planned) | Link selection owns flags and output. Core plan owns sessions. |
 | `admit` | `cl_admit` (planned) | Link selection owns flags and output. Core plan owns sessions. |
 | `admit_ios` | `cl_admit_ios` (planned) | Link selection owns flags and output. Core plan owns sessions. |
 | `translate` | `cl_translate` (planned) | Link selection owns flags and output. Core plan owns sessions. |
 | `boot` | `cl_boot` (planned) | Link selection owns flags and output. Core plan owns sessions. |
 | `boot_at` | `cl_boot_at` (planned) | Link selection owns flags and output. Core plan owns sessions. |
-| `boot_at_with_facts` | `cl_boot_at_with_facts` (planned) | Link selection owns flags and output. Core plan owns sessions. |
+| `boot_at_with_facts` | `cl_boot_at_with_facts`, `cl_boot_answer` | K selects the text column, controls, product and facts. The core-plan provider owns linked admission, support checks, session construction and error strings. |
 | `layout_link` | `cl_layout_link` | Link selection owns flags and output. Core plan owns sessions. |
 | `emit` | `cl_emit_profile` | K selects flags. Rust still composes the common product. |
 | `emit_images` | `cl_emit_profile` | K selects flags. Rust still composes the common product. |
@@ -230,8 +240,9 @@ Wasm suite. The native generated comparisons run on the original
 library. The gate separately seeds nine named regressions every time.
 See [research](research.md) for the mixed boundary and measurements.
 
-Scaffolding totals 7,610 physical lines, including 6,083 in the test
-harness and check script, 332 in shared projections and 1,195 in
+Scaffolding totals 8,248 physical lines, including 6,686 in the test
+harness and check script, 332 in shared projections and 1,230 in
 `oracle/adapter`. Unchanged vendor Rust helpers add 290 lines. These
 counts exclude vectors, result tables, generated bindings and vendored
-K. The 33 local implementations and one shared record file contain 1,978 K lines.
+K. The 33 local implementations and one shared record file contain 1,978 K lines. The three
+shared implementations add 254 K lines.

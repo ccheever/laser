@@ -7,9 +7,11 @@ def prepare_audit(root,rust,work,run):
     from private import access
     from challenge import instrument
     access(dest/'engine/core-link/src',mixed=True)
-    (work/'abi/audited.rs').write_text(instrument((work/'abi/cl.rs').read_text()))
+    from peers import build
+    peer=build(root,work,run,2,True)
+    (work/'abi/audited.rs').write_text(instrument((work/'abi/cl.rs').read_text())+peer)
     run(2,'rustc','--edition=2021','--crate-type=rlib','--crate-name=cl_abi','-O','abi/audited.rs',
-        '-Lnative=abi','-lstatic=cl','-o','abi/libcl_abi.rlib')
+        '-Lnative=abi','-lstatic=cl','-lstatic=peer','-o','abi/libcl_abi.rlib')
     run(2,'rustc','--edition=2021','@benchdeps','-O','--crate-name=cl_mixed','--crate-type=rlib',
         '--extern=cl_abi=abi/libcl_abi.rlib','-Ldependency=abi',
         dest/'engine/core-link/src/lib.rs','-o','libcl_mixed.rlib')
@@ -19,6 +21,8 @@ def prepare_audit(root,rust,work,run):
         '--extern=cl_abi=abi/libcl_abi.rlib',root/'oracle/box_check.rs','-o','box-check')
 def audit(root,rust,work,run,evidence):
     prepare_audit(root,rust,work,run)
+    from peers import tests
+    tests(root,work,run,evidence)
     output=run(2,'./box-check')
     print(output,end='')
     evidence['rungs']['2'][-1].update({k:int(n) for k,n in re.findall(r'(\w+)=(\d+)',output)})

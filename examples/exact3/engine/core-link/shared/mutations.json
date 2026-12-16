@@ -1,0 +1,1112 @@
+{
+  "product": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "2a970df5c63d9726d1d1b2d73cbbf869c682d8b60a0a048b47d98a9dcb7cb9e9",
+    "command": "kmutate cl_product.lsrk --root . --jobs 2 --max 40 --seed 1 --fast 'python3 check_fault.py product' --run 'python3 check_fault.py' --out $WORK/product.tsv",
+    "seeded": 40,
+    "refused": 34,
+    "cases": [
+      {
+        "file": "cl_product.lsrk",
+        "line": "17",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "source": "return column<6"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "return cp_links_selection(mask: l.property_mask, styles: l.styles!=~0, bind: s.bind!=~0, paint: s.paint!=~0, paint_bind: true, baked: s.baked!=~0, borders: s.borders!=~0, run: l.run!=~0, columns: l.columns!=~0, schedule: p.sources.schedule!=0)"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "return cp_links_selection(mask: l.property_mask, styles: l.styles!=~0, bind: s.bind!=~0, paint: s.paint!=~0, paint_bind: true, baked: s.baked!=~0, borders: s.borders!=~0, run: l.run!=~0, columns: l.columns!=~0, schedule: p.sources.schedule!=0)"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "return cp_links_selection(mask: l.property_mask, styles: l.styles!=~0, bind: s.bind!=~0, paint: s.paint!=~0, paint_bind: true, baked: s.baked!=~0, borders: s.borders!=~0, run: l.run!=~0, columns: l.columns!=~0, schedule: p.sources.schedule!=0)"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "return cp_links_selection(mask: l.property_mask, styles: l.styles!=~0, bind: s.bind!=~0, paint: s.paint!=~0, paint_bind: true, baked: s.baked!=~0, borders: s.borders!=~0, run: l.run!=~0, columns: l.columns!=~0, schedule: p.sources.schedule!=0)"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "true",
+        "became": "false",
+        "result": "refused",
+        "source": "return cp_links_selection(mask: l.property_mask, styles: l.styles!=~0, bind: s.bind!=~0, paint: s.paint!=~0, paint_bind: true, baked: s.baked!=~0, borders: s.borders!=~0, run: l.run!=~0, columns: l.columns!=~0, schedule: p.sources.schedule!=0)"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "return cp_links_selection(mask: l.property_mask, styles: l.styles!=~0, bind: s.bind!=~0, paint: s.paint!=~0, paint_bind: true, baked: s.baked!=~0, borders: s.borders!=~0, run: l.run!=~0, columns: l.columns!=~0, schedule: p.sources.schedule!=0)"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "return cp_links_selection(mask: l.property_mask, styles: l.styles!=~0, bind: s.bind!=~0, paint: s.paint!=~0, paint_bind: true, baked: s.baked!=~0, borders: s.borders!=~0, run: l.run!=~0, columns: l.columns!=~0, schedule: p.sources.schedule!=0)"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "return cp_links_selection(mask: l.property_mask, styles: l.styles!=~0, bind: s.bind!=~0, paint: s.paint!=~0, paint_bind: true, baked: s.baked!=~0, borders: s.borders!=~0, run: l.run!=~0, columns: l.columns!=~0, schedule: p.sources.schedule!=0)"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "return cp_links_selection(mask: l.property_mask, styles: l.styles!=~0, bind: s.bind!=~0, paint: s.paint!=~0, paint_bind: true, baked: s.baked!=~0, borders: s.borders!=~0, run: l.run!=~0, columns: l.columns!=~0, schedule: p.sources.schedule!=0)"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "22",
+        "class": "3",
+        "was": "0",
+        "became": "1",
+        "result": "refused",
+        "source": "return cp_links_selection(mask: l.property_mask, styles: l.styles!=~0, bind: s.bind!=~0, paint: s.paint!=~0, paint_bind: true, baked: s.baked!=~0, borders: s.borders!=~0, run: l.run!=~0, columns: l.columns!=~0, schedule: p.sources.schedule!=0)"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "25",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "SURVIVED",
+        "source": "requires column<6"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "30",
+        "class": "1",
+        "was": "images",
+        "became": "true",
+        "result": "refused",
+        "source": "if images:"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "30",
+        "class": "1",
+        "was": "images",
+        "became": "false",
+        "result": "refused",
+        "source": "if images:"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "31",
+        "class": "2",
+        "was": "|",
+        "became": "&",
+        "result": "refused",
+        "source": "rows=rows|0x20000"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "33",
+        "class": "2",
+        "was": "+",
+        "became": "-",
+        "result": "refused",
+        "source": "let style=CpStyleUnit(borders: 1, block: 1, display_scope: 1, grid: 1, offsets: 1, math: 1, font_math: 1, typography: 1, insets: 1, named: 1, metric: 1, baked: 1, paint:, parse: column+1, bind: 1)"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "33",
+        "class": "3",
+        "was": "1",
+        "became": "2",
+        "result": "refused",
+        "source": "let style=CpStyleUnit(borders: 1, block: 1, display_scope: 1, grid: 1, offsets: 1, math: 1, font_math: 1, typography: 1, insets: 1, named: 1, metric: 1, baked: 1, paint:, parse: column+1, bind: 1)"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "33",
+        "class": "3",
+        "was": "1",
+        "became": "0",
+        "result": "refused",
+        "source": "let style=CpStyleUnit(borders: 1, block: 1, display_scope: 1, grid: 1, offsets: 1, math: 1, font_math: 1, typography: 1, insets: 1, named: 1, metric: 1, baked: 1, paint:, parse: column+1, bind: 1)"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "33",
+        "class": "3",
+        "was": "1",
+        "became": "0",
+        "result": "refused",
+        "source": "let style=CpStyleUnit(borders: 1, block: 1, display_scope: 1, grid: 1, offsets: 1, math: 1, font_math: 1, typography: 1, insets: 1, named: 1, metric: 1, baked: 1, paint:, parse: column+1, bind: 1)"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "33",
+        "class": "3",
+        "was": "1",
+        "became": "2",
+        "result": "refused",
+        "source": "let style=CpStyleUnit(borders: 1, block: 1, display_scope: 1, grid: 1, offsets: 1, math: 1, font_math: 1, typography: 1, insets: 1, named: 1, metric: 1, baked: 1, paint:, parse: column+1, bind: 1)"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "33",
+        "class": "3",
+        "was": "1",
+        "became": "0",
+        "result": "refused",
+        "source": "let style=CpStyleUnit(borders: 1, block: 1, display_scope: 1, grid: 1, offsets: 1, math: 1, font_math: 1, typography: 1, insets: 1, named: 1, metric: 1, baked: 1, paint:, parse: column+1, bind: 1)"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "34",
+        "class": "2",
+        "was": "+",
+        "became": "-",
+        "result": "refused",
+        "source": "let links=CpLinks(product: ~0, clipboard: 1, style_column: column, property_mask: 0xffdfff82, body: 1, opcodes: 1, layout: 1, run: 1, styles: column+1+6*(paint-1), routes: 1, regions: 1, clips: 1, data: 1, fetches: 1, theme: 1, columns: 1, native: 1)"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "34",
+        "class": "2",
+        "was": "+",
+        "became": "-",
+        "result": "refused",
+        "source": "let links=CpLinks(product: ~0, clipboard: 1, style_column: column, property_mask: 0xffdfff82, body: 1, opcodes: 1, layout: 1, run: 1, styles: column+1+6*(paint-1), routes: 1, regions: 1, clips: 1, data: 1, fetches: 1, theme: 1, columns: 1, native: 1)"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "34",
+        "class": "2",
+        "was": "-",
+        "became": "+",
+        "result": "refused",
+        "source": "let links=CpLinks(product: ~0, clipboard: 1, style_column: column, property_mask: 0xffdfff82, body: 1, opcodes: 1, layout: 1, run: 1, styles: column+1+6*(paint-1), routes: 1, regions: 1, clips: 1, data: 1, fetches: 1, theme: 1, columns: 1, native: 1)"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "34",
+        "class": "3",
+        "was": "1",
+        "became": "0",
+        "result": "refused",
+        "source": "let links=CpLinks(product: ~0, clipboard: 1, style_column: column, property_mask: 0xffdfff82, body: 1, opcodes: 1, layout: 1, run: 1, styles: column+1+6*(paint-1), routes: 1, regions: 1, clips: 1, data: 1, fetches: 1, theme: 1, columns: 1, native: 1)"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "34",
+        "class": "3",
+        "was": "0xffdfff82",
+        "became": "0xffdfff81",
+        "result": "refused",
+        "source": "let links=CpLinks(product: ~0, clipboard: 1, style_column: column, property_mask: 0xffdfff82, body: 1, opcodes: 1, layout: 1, run: 1, styles: column+1+6*(paint-1), routes: 1, regions: 1, clips: 1, data: 1, fetches: 1, theme: 1, columns: 1, native: 1)"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "34",
+        "class": "3",
+        "was": "1",
+        "became": "2",
+        "result": "refused",
+        "source": "let links=CpLinks(product: ~0, clipboard: 1, style_column: column, property_mask: 0xffdfff82, body: 1, opcodes: 1, layout: 1, run: 1, styles: column+1+6*(paint-1), routes: 1, regions: 1, clips: 1, data: 1, fetches: 1, theme: 1, columns: 1, native: 1)"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "34",
+        "class": "3",
+        "was": "1",
+        "became": "0",
+        "result": "refused",
+        "source": "let links=CpLinks(product: ~0, clipboard: 1, style_column: column, property_mask: 0xffdfff82, body: 1, opcodes: 1, layout: 1, run: 1, styles: column+1+6*(paint-1), routes: 1, regions: 1, clips: 1, data: 1, fetches: 1, theme: 1, columns: 1, native: 1)"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "34",
+        "class": "3",
+        "was": "1",
+        "became": "2",
+        "result": "refused",
+        "source": "let links=CpLinks(product: ~0, clipboard: 1, style_column: column, property_mask: 0xffdfff82, body: 1, opcodes: 1, layout: 1, run: 1, styles: column+1+6*(paint-1), routes: 1, regions: 1, clips: 1, data: 1, fetches: 1, theme: 1, columns: 1, native: 1)"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "36",
+        "class": "3",
+        "was": "1",
+        "became": "0",
+        "result": "refused",
+        "source": "let sources=CpSourceLinks(viewport: 0, terminal_surface: ~0, host_facts: 2, page: 1, accounts: 0, members: 1, paginated: 1, lower: 15, sends: 1, calls: 1, schedule: 1)"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "36",
+        "class": "3",
+        "was": "1",
+        "became": "2",
+        "result": "refused",
+        "source": "let sources=CpSourceLinks(viewport: 0, terminal_surface: ~0, host_facts: 2, page: 1, accounts: 0, members: 1, paginated: 1, lower: 15, sends: 1, calls: 1, schedule: 1)"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "36",
+        "class": "3",
+        "was": "1",
+        "became": "2",
+        "result": "refused",
+        "source": "let sources=CpSourceLinks(viewport: 0, terminal_surface: ~0, host_facts: 2, page: 1, accounts: 0, members: 1, paginated: 1, lower: 15, sends: 1, calls: 1, schedule: 1)"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "37",
+        "class": "3",
+        "was": "0",
+        "became": "1",
+        "result": "SURVIVED",
+        "source": "var p=ClProduct(links:, style:, sources:, paint_rows: rows, region_rows: 0x0c128600, style_choices: 0x03008000, selection: 0)"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "42",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "SURVIVED",
+        "source": "requires column<6"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "43",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "source": "return cl_dynamic_for(column:, images: false)"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "46",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "SURVIVED",
+        "source": "requires column<6"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "46",
+        "class": "3",
+        "was": "6",
+        "became": "5",
+        "result": "refused",
+        "source": "requires column<6"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "47",
+        "class": "1",
+        "was": "true",
+        "became": "false",
+        "result": "refused",
+        "source": "return cl_dynamic_for(column:, images: true)"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "50",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "SURVIVED",
+        "source": "requires column<6"
+      },
+      {
+        "file": "cl_product.lsrk",
+        "line": "50",
+        "class": "3",
+        "was": "6",
+        "became": "7",
+        "result": "SURVIVED",
+        "source": "requires column<6"
+      }
+    ],
+    "results_sha256": "9b4d64a138bfc610811d51805d99a7d6d0a074d41e72d4d7e3078439888cbd4f"
+  },
+  "boot": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "df1680294691d143f314a014400d4055bb6df4b9a2a259b9abc7ad1fc588218e",
+    "command": "kmutate cl_boot.lsrk --root . --jobs 2 --max 40 --seed 1 --fast 'python3 check_fault.py boot' --run 'python3 check_fault.py' --out $WORK/boot.tsv",
+    "seeded": 40,
+    "refused": 37,
+    "cases": [
+      {
+        "file": "cl_boot.lsrk",
+        "line": "25",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "requires plan!=0 and location!=0"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "25",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "SURVIVED",
+        "source": "requires plan!=0 and location!=0"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "25",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "requires plan!=0 and location!=0"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "28",
+        "class": "1",
+        "was": "not cl_style_column(column)",
+        "became": "true",
+        "result": "refused",
+        "source": "if not cl_style_column(column):"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "28",
+        "class": "1",
+        "was": "not",
+        "became": "(removed)",
+        "result": "refused",
+        "source": "if not cl_style_column(column):"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "28",
+        "class": "1",
+        "was": "not cl_style_column(column)",
+        "became": "false",
+        "result": "refused",
+        "source": "if not cl_style_column(column):"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "32",
+        "class": "1",
+        "was": "index>3",
+        "became": "false",
+        "result": "refused",
+        "source": "if index>3: index=0"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "32",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "source": "if index>3: index=0"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "43",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "requires plan!=0 and root!=0 and facts!=0"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "43",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "SURVIVED",
+        "source": "requires plan!=0 and root!=0 and facts!=0"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "43",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "SURVIVED",
+        "source": "requires plan!=0 and root!=0 and facts!=0"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "50",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "source": "if reply!=boot.request or reply<1 or reply>4: return 8"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "50",
+        "class": "1",
+        "was": ">",
+        "became": ">=",
+        "result": "refused",
+        "source": "if reply!=boot.request or reply<1 or reply>4: return 8"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "50",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "if reply!=boot.request or reply<1 or reply>4: return 8"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "50",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "source": "if reply!=boot.request or reply<1 or reply>4: return 8"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "50",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "source": "if reply!=boot.request or reply<1 or reply>4: return 8"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "51",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if (result==0)==(diagnostic==0): return 8"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "51",
+        "class": "1",
+        "was": "(result==0)==(diagnostic==0)",
+        "became": "false",
+        "result": "refused",
+        "source": "if (result==0)==(diagnostic==0): return 8"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "51",
+        "class": "1",
+        "was": "(result==0)==(diagnostic==0)",
+        "became": "true",
+        "result": "refused",
+        "source": "if (result==0)==(diagnostic==0): return 8"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "51",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if (result==0)==(diagnostic==0): return 8"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "51",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if (result==0)==(diagnostic==0): return 8"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "53",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "source": "if reply<4:"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "53",
+        "class": "1",
+        "was": "reply<4",
+        "became": "false",
+        "result": "refused",
+        "source": "if reply<4:"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "53",
+        "class": "1",
+        "was": "reply<4",
+        "became": "true",
+        "result": "refused",
+        "source": "if reply<4:"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "55",
+        "class": "1",
+        "was": "next==8",
+        "became": "false",
+        "result": "refused",
+        "source": "if next==8: return 8"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "55",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if next==8: return 8"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "58",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "if diagnostic!=0:"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "58",
+        "class": "1",
+        "was": "diagnostic!=0",
+        "became": "true",
+        "result": "refused",
+        "source": "if diagnostic!=0:"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "58",
+        "class": "1",
+        "was": "diagnostic!=0",
+        "became": "false",
+        "result": "refused",
+        "source": "if diagnostic!=0:"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "62",
+        "class": "1",
+        "was": "reply==4",
+        "became": "true",
+        "result": "refused",
+        "source": "else if reply==4:"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "62",
+        "class": "1",
+        "was": "reply==4",
+        "became": "false",
+        "result": "refused",
+        "source": "else if reply==4:"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "68",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "if boot.request!=4: return 0"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "68",
+        "class": "1",
+        "was": "boot.request!=4",
+        "became": "false",
+        "result": "refused",
+        "source": "if boot.request!=4: return 0"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "68",
+        "class": "1",
+        "was": "boot.request!=4",
+        "became": "true",
+        "result": "refused",
+        "source": "if boot.request!=4: return 0"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "69",
+        "class": "1",
+        "was": "cp_admitted_boot(boot: boot.admission, entry: 1, offered: 1)!=1",
+        "became": "true",
+        "result": "refused",
+        "source": "if cp_admitted_boot(boot: boot.admission, entry: 1, offered: 1)!=1: return 0"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "69",
+        "class": "1",
+        "was": "cp_admitted_boot(boot: boot.admission, entry: 1, offered: 1)!=1",
+        "became": "false",
+        "result": "refused",
+        "source": "if cp_admitted_boot(boot: boot.admission, entry: 1, offered: 1)!=1: return 0"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "69",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "if cp_admitted_boot(boot: boot.admission, entry: 1, offered: 1)!=1: return 0"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "75",
+        "class": "1",
+        "was": "dst.len<message.len",
+        "became": "true",
+        "result": "refused",
+        "source": "if dst.len<message.len: return ~0"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "75",
+        "class": "1",
+        "was": "dst.len<message.len",
+        "became": "false",
+        "result": "refused",
+        "source": "if dst.len<message.len: return ~0"
+      },
+      {
+        "file": "cl_boot.lsrk",
+        "line": "76",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "source": "for i in 0..<message.len:"
+      }
+    ],
+    "results_sha256": "d23e3b2f153376a3a8948773bda3dd512283fe2bd18a8ab31c09407e41914c67"
+  },
+  "check": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": "7969b810edfe0c03bbdcd082e14ddae36f15aa891fda294e0f935eb7a95d85e3",
+    "command": "kmutate cl_check.lsrk --root . --jobs 2 --max 40 --seed 1 --fast 'python3 check_fault.py check' --run 'python3 check_fault.py' --out $WORK/check.tsv",
+    "seeded": 40,
+    "refused": 39,
+    "cases": [
+      {
+        "file": "cl_check.lsrk",
+        "line": "10",
+        "class": "1",
+        "was": "name.len==3 and name.eq_at(0,b\"ios\")",
+        "became": "false",
+        "result": "refused",
+        "source": "if name.len==3 and name.eq_at(0,b\"ios\"): return 2"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "name.len==5 and name.eq_at(0,b\"macos\")",
+        "became": "false",
+        "result": "refused",
+        "source": "if name.len==5 and name.eq_at(0,b\"macos\"): return 3"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "11",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "source": "if name.len==5 and name.eq_at(0,b\"macos\"): return 3"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "12",
+        "class": "1",
+        "was": "name.len==7 and name.eq_at(0,b\"android\")",
+        "became": "true",
+        "result": "refused",
+        "source": "if name.len==7 and name.eq_at(0,b\"android\"): return 4"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "12",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "source": "if name.len==7 and name.eq_at(0,b\"android\"): return 4"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "34",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if platform==2: return 3"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "35",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if platform==3: return 4"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "35",
+        "class": "1",
+        "was": "platform==3",
+        "became": "false",
+        "result": "refused",
+        "source": "if platform==3: return 4"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "43",
+        "class": "1",
+        "was": "platform==2",
+        "became": "true",
+        "result": "refused",
+        "source": "if platform==2: column=1"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "44",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "source": "if platform>=2 and platform<=4: host=platform-1"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "44",
+        "class": "1",
+        "was": "platform>=2 and platform<=4",
+        "became": "false",
+        "result": "refused",
+        "source": "if platform>=2 and platform<=4: host=platform-1"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "44",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "source": "if platform>=2 and platform<=4: host=platform-1"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "44",
+        "class": "1",
+        "was": "<=",
+        "became": "<",
+        "result": "refused",
+        "source": "if platform>=2 and platform<=4: host=platform-1"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "47",
+        "class": "1",
+        "was": "preview",
+        "became": "false",
+        "result": "refused",
+        "source": "if preview:"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "47",
+        "class": "1",
+        "was": "preview",
+        "became": "true",
+        "result": "refused",
+        "source": "if preview:"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "50",
+        "class": "1",
+        "was": "origin",
+        "became": "false",
+        "result": "refused",
+        "source": "else if origin:"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "57",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if platform==0 or host>3 or plan==0 or target==0 or source==0 or (preview and platform!=5): request=0"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "57",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "if platform==0 or host>3 or plan==0 or target==0 or source==0 or (preview and platform!=5): request=0"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "57",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "if platform==0 or host>3 or plan==0 or target==0 or source==0 or (preview and platform!=5): request=0"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "57",
+        "class": "1",
+        "was": "platform==0 or host>3 or plan==0 or target==0 or source==0 or (preview and platform!=5)",
+        "became": "true",
+        "result": "refused",
+        "source": "if platform==0 or host>3 or plan==0 or target==0 or source==0 or (preview and platform!=5): request=0"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "58",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "source": "return ClCheck(product:, plan:, target:, source:, platform:, host:, preview:, origin:, accounts: preview and origin and classify, request:, engine_admitted: not prior_errors)"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "62",
+        "class": "1",
+        "was": "check.request!=1",
+        "became": "true",
+        "result": "refused",
+        "source": "if check.request!=1: return false"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "62",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "source": "if check.request!=1: return false"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "79",
+        "class": "1",
+        "was": "true",
+        "became": "false",
+        "result": "refused",
+        "source": "return true"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "84",
+        "class": "1",
+        "was": "!=",
+        "became": "==",
+        "result": "refused",
+        "source": "if reply!=check.request or reply<2 or reply>5: return false"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "84",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "source": "if reply!=check.request or reply<2 or reply>5: return false"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "84",
+        "class": "1",
+        "was": "reply!=check.request or reply<2 or reply>5",
+        "became": "false",
+        "result": "refused",
+        "source": "if reply!=check.request or reply<2 or reply>5: return false"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "86",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "source": "check.engine_admitted=check.engine_admitted and not errors"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "110",
+        "class": "1",
+        "was": "<=",
+        "became": "<",
+        "result": "refused",
+        "source": "requires check.request>=2 and check.request<=5"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "110",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "SURVIVED",
+        "source": "requires check.request>=2 and check.request<=5"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "110",
+        "class": "1",
+        "was": ">=",
+        "became": ">",
+        "result": "refused",
+        "source": "requires check.request>=2 and check.request<=5"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "111",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "source": "let missing=check.request==2 and message==0"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "111",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
+        "result": "refused",
+        "source": "let missing=check.request==2 and message==0"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "112",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "source": "let special=missing and key.len==17 and key.eq_at(0,b\"regions.container\") and has_ranges and not row.listed"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "112",
+        "class": "1",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "source": "let special=missing and key.len==17 and key.eq_at(0,b\"regions.container\") and has_ranges and not row.listed"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "113",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "source": "let skip=not missing or check.preview or special"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "113",
+        "class": "1",
+        "was": "or",
+        "became": "and",
+        "result": "refused",
+        "source": "let skip=not missing or check.preview or special"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "118",
+        "class": "1",
+        "was": "g.request!=1",
+        "became": "false",
+        "result": "refused",
+        "source": "if g.request!=1: return false"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "119",
+        "class": "1",
+        "was": "not xcli_guidance_complete(edit s: g, packet:)",
+        "became": "true",
+        "result": "refused",
+        "source": "if not xcli_guidance_complete(edit s: g, packet:): return false"
+      },
+      {
+        "file": "cl_check.lsrk",
+        "line": "119",
+        "class": "1",
+        "was": "not xcli_guidance_complete(edit s: g, packet:)",
+        "became": "false",
+        "result": "refused",
+        "source": "if not xcli_guidance_complete(edit s: g, packet:): return false"
+      }
+    ],
+    "results_sha256": "4e479e329de774cd2823ea5cc92918064bf7fad28a15e1437fe74259801795ba"
+  }
+}

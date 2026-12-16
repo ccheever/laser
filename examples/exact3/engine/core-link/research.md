@@ -238,10 +238,44 @@ angle bits. The host still asks Rust for the planar style projection.
 The two role probes in the lane report show why absence of accent
 is insufficient to establish the literal-colour policy.
 
+## Shared callers
+
+[observed] Apple uses the active column differently from the parser's
+specialization. Both dynamic variants already advertise IMAGES in
+their property mask. The extra paint bit is independent of that mask.
+The [published records](EXPORTS.md) distinguish the paint, region and
+style masks. The Apple differential compares both choices on every
+combination of the six original and six rebound columns. The mixed
+Rust const functions still construct typed function pointers. A K
+client receives dispatch table slots and owns a copy of its selectors.
+
+[observed] The difftest observer uses session 1, the root location,
+default constraints, Web and a launch snapshot. The K boot cursor
+retains each provider handle and the exact bits of the supplied clock.
+It only publishes after support checking and boot succeed. The mixed
+adapter now obtains its text column, parser, property mask, paint rows
+and facts selection from that K constructor. Core-plan's Rust
+Admitted::new performs transfer, admission and support checking in a
+single call. It and boot_with_facts still own the real provider work.
+The explicit K cursor exposes each substep to independent K callers.
+
+[observed] A basic text plan and a tabbed plan alone never exposed
+host facts. A third contract with an exactTime resource yielded 12
+observable snapshots. The test compares both the bitwise session
+clock and the retained host facts or the complete provider error.
+The CLI comparison covers native targets, preview, origin, clipboard
+and account flags. The K client also exercises sparse and explicitly
+empty refusal sites, source identities, malformed guidance packets
+and the SVG repair. The host tools retain platform admission, source
+range mapping and presentation. No consumer was edited here.
+
 ## Sources and local helpers
 
-[observed] All 48 vendored files compare byte for byte with the
-merged shared tree. Base comes from base/snapshot/007. The plan
+[observed] The 48 library dependencies and six shared-module dependencies
+match their provider copies. The five core-eval files match
+engine/core-plan/vendor/engine/core-eval as a set for the bytecode join.
+The newer standalone core-eval adds a routed field to private CeFrame.
+The joined source declares CeFrame but never constructs or reads it. Base comes from base/snapshot/007. The plan
 layout comes from engine/core-plan/display/vendor/plan. The engine
 and kernel paths mirror the corresponding lane directories. The
 join skips the second base_compare and strips schema self-tests.

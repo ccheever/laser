@@ -1,0 +1,10 @@
+file	line	was	became	reason
+cl_product.lsrk	25	<	<=	The internal constructor receives a validated column 0..5 from one of its two public callers.
+cl_product.lsrk	37	0	1	The initial selection is overwritten by cl_select_product before return. That function reads no selection field.
+cl_product.lsrk	42	<	<=	Relaxing the cl_dynamic precondition adds only column 6 outside the six-value enum. The internal constructor still requires column < 6.
+cl_product.lsrk	46	<	<=	Relaxing the cl_dynamic_images precondition adds only column 6 outside the six-value enum. The internal constructor still requires column < 6.
+cl_product.lsrk	50	<	<=	The caller validates the host column with cl_style_column. All six legal columns satisfy both bounds.
+cl_product.lsrk	50	6	7	The caller validates the host column with cl_style_column. All six legal columns satisfy both bounds.
+cl_boot.lsrk	25	and	or	Plan and location are nonzero provider handles. The relaxed precondition changes no call with both required loans.
+cl_boot.lsrk	43	and	or	Both ways to weaken this chain accept more invalid handles only. Valid observe boots always have a plan, root string and explicit facts.
+cl_check.lsrk	110	and	or	A refusal can only be submitted for a pending engine or platform batch, numbered 2..5. The weaker precondition admits extra calls outside the protocol.
