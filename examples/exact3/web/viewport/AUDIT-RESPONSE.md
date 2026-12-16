@@ -46,10 +46,12 @@ unrecognised arm64e.x1 target explains how to select a compatible SDK.
 
 ## F3 · Private dependencies
 
-The sanitizer, plan analysis viewport reader, evaluator, shapes and
-windows code now match the integration sources. The expanded shape
-dependency set includes its bridge. oracle/snapshot.py verifies the 64
-manifest entries, including the two local order files by digest. Both
+The sanitizer, plan analysis viewport reader, evaluator and windows
+code now match the integration sources. After the first clean run
+started, integration advanced again. The harness now reads the shapes
+and timer writers and their Rust adapters directly from the owning
+groups. This removes 19 private copies. oracle/snapshot.py verifies
+the remaining 45 entries, including two local order files by digest. Both
 check modes also compare the seven base and twelve libm files byte for
 byte with the newest snapshot (007 here). The lead's shared types,
 plan view, walk and version ordering still come from the checkout.

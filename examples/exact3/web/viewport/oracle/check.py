@@ -152,6 +152,8 @@ def main():
     stage['bypass']=native(work,run,rows)
     if mode=='vectors': return
     from integration import stock,capture,integrated,ignored,repeated
+    from release import check as release
+    stage['release']=release(work)
     stage['stock']=stock(work)
     from concurrent.futures import ThreadPoolExecutor
     from stock_failures import compare as stock_web

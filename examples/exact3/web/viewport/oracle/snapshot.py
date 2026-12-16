@@ -9,7 +9,6 @@ def upstream(name):
     if name.endswith('/order'): return None
     for root,source in [('vendor/analysis/','../../plan/analysis/'),
                         ('vendor/eval/','../../engine/core-eval/'),
-                        ('oracle/vendor/web/shapes/bridge.rs','../shapes/oracle/adapter/bridge.rs'),
                         ('oracle/vendor/web/','../')]:
         if name.startswith(root): return Path(source+name[len(root):]).read_bytes()
     if name=='oracle/vendor/plan/kernel.rs':

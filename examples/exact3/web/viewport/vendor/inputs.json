@@ -1,5 +1,5 @@
 {
-  "integration": "03cc74283750b2001a8b4a514b5df1dc0ce1eae3",
+  "integration": "aa4e82d684f3c2e1ef9e4f829c033dfd7fc66653",
   "sha256": {
     "vendor/analysis/code.lsrk": "2dcecd1a57f31328959a5ff5e8a8cf398f8887dd12db697f1085c9804b1062ca",
     "vendor/analysis/common.lsrk": "4afbd43ed0272308b799e96def39f5a11e16678015124ea01f652992ee632c03",
@@ -43,27 +43,8 @@
     "vendor/eval/vendor/route/location.lsrk": "18715a200f6acf1a7c993ef44af521b5c2dd935bb07aae1cd101a030bb12de2d",
     "vendor/eval/vendor/route/values.lsrk": "28772971df82dcea6edae6fb74b283c2754dc3e1d9d5821974f33ac1e0beefb0",
     "vendor/eval/wire.lsrk": "f9a002dbd61b6a6e9c49baecd15ec3539fb95ae9be63fd9f8dba769c8423dbfd",
-    "oracle/vendor/web/shapes/arms.lsrk": "5b18cb13f28ab7a8fc1d09fd949474d7505493eaee6e4e889d7afcf907c75f5e",
-    "oracle/vendor/web/shapes/bindings.lsrk": "822a000d48a129dbac9bfb207413fdf578a9ad9a3c40419bbef28cabd52e26b9",
-    "oracle/vendor/web/shapes/environment.lsrk": "599364901c3b8eaf563e87812a03bd6d63d537600ac87ef2c4dadffdd76e7c8d",
-    "oracle/vendor/web/shapes/factories.lsrk": "22235225e330fcd276bb4648181e32458db1f477301e890ba52df59fbd91ccc4",
-    "oracle/vendor/web/shapes/links.lsrk": "c20b0f6df24ad72a9fd454596faa47c5f6b9ad43a7254d4f72e84797f9e7b197",
-    "oracle/vendor/web/shapes/markup.lsrk": "b7021e96ee8bed90563408b31a50a9596806405383ff4471b0f3408d13ea329e",
-    "oracle/vendor/web/shapes/metrics.lsrk": "4cdc4c5c9213384a1753f52e1076dd237cc1f601b668728118a1c5771bdf9235",
-    "oracle/vendor/web/shapes/rows.lsrk": "6cb9d5fc4243c6650a663eebec8b84022031519e2373f22dcece0fce0d8b93db",
-    "oracle/vendor/web/shapes/shapes.lsrk": "07fef4f207ee54047d117c99a944e5d7b2455161eddd9aafc1682f2547b0965a",
-    "oracle/vendor/web/shapes/views.lsrk": "a76944b5db66caab672ca934b032b44f4a8b1a3feae09c67d63dd92bee589db0",
-    "oracle/vendor/web/shapes/writer.lsrk": "240e9e2f15499e1bed5acf585457075dd440c60e1b7b478f601eeb1436811cd2",
-    "oracle/vendor/web/timers/wall_time.lsrk": "0b87d5e3a73336784cb1f99438efd062c39d1b417c697a33e83a1c7753aa2f45",
-    "oracle/vendor/web/timers/writer.lsrk": "6ca27d666f18d95954fe6bd2397eb4fd2f2dfe160bd1d0d6182ffd227c1bf6d4",
     "oracle/vendor/web/windows/selection.lsrk": "5c0655a6070e1336672eb48ccefb68718d75ed504415dfc16c6af88cd2bc36d9",
     "oracle/vendor/web/sanitize/sanitize.lsrk": "863d0f526988697d6c01fc673adec3f0809b5eeaa83a79d1f16d6fd01511cf16",
-    "oracle/vendor/web/shapes/bridge.rs": "0ae50c365337346e780fa2e56cf011928fdf78aa58cd28f5dbb1ba0ed2b3d794",
-    "oracle/vendor/plan/kernel.rs": "55eb8fcd15657015dd8f7a4cec7ba443bb9c8645cce4903f89aa101f3493d595",
-    "oracle/vendor/web/shapes/sites.lsrk": "058a94d4e5d24f25f95e45befaf7f25297100aea4fb98c07c07e239f172d935f",
-    "oracle/vendor/web/shapes/bake.lsrk": "09e77dac2fb2dd813f6a4cbc437f56c48ce121e5456d96c94427f319cf729849",
-    "oracle/vendor/web/shapes/cache.lsrk": "512aa35911357d6d8655412a671fd8818c52e4043227b48f82919b50a85c0fa9",
-    "oracle/vendor/web/shapes/column.lsrk": "000d0591e98afdd15915558dc52168d768a24eaffb8b5b97b0b0b48ffe5cdbba",
-    "oracle/vendor/web/shapes/kept.lsrk": "17bc1b4387e58ade3dd257ec366fc9c861c4908d6af91c0703bc9314e6ea5497"
+    "oracle/vendor/plan/kernel.rs": "55eb8fcd15657015dd8f7a4cec7ba443bb9c8645cce4903f89aa101f3493d595"
   }
 }

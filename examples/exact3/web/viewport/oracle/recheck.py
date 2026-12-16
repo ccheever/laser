@@ -11,14 +11,11 @@ def table(path):
 def key(row):
     return tuple(row[k] for k in ('file','line','was','became'))
 
-def tests(initial=False):
+def tests():
     base='\n'.join(Path(p).read_text() for p in [
         'oracle/parts_tests.lsrk','oracle/seam_tests.lsrk','oracle/audit_limits.lsrk','oracle/private.lsrk','oracle/limits.lsrk',
         'repro/list_inputs.lsrk','repro/row_inputs.lsrk','repro/pointer_style.lsrk'])
 
-    # Default kmutate trials include every regression. The old transcript
-    # records the input set before these cases were added.
-    if initial: return base
     return base+'\n'+Path('oracle/round2_regressions.lsrk').read_text()
 
 def replay(work,files):
@@ -31,7 +28,7 @@ def replay(work,files):
     from pressure import limited
     from fingerprint import digest
     base=Path('oracle/audit/round2')
-    inputs=digest(work,tests(initial=True))
+    inputs=digest(work,tests())
     assert inputs==(base/'inputs.sha256').read_text().strip(),inputs
     boundary=tests()+'\n'
     def extra_for(parts):

@@ -34,7 +34,7 @@ def install(work,root,capture):
         analysis_module(write)
         bridge=bridge.replace('viewport_reads::{Reads,Constant}', 'viewport_reads::Constant')
         bridge+='\npub mod analysis;\npub use analysis::viewport_reads::Reads;\n'
-    shape=Path('oracle/vendor/web/shapes/bridge.rs').read_text()
+    shape=Path('../shapes/oracle/adapter/bridge.rs').read_text()
     write('src/vp/shape.rs','use super::k::producers as k;\n'+shape[shape.index('fn indirect('):])
     bridge+='\npub mod shape;\n'
     if not capture:

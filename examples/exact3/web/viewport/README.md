@@ -63,12 +63,13 @@ and shell together, and 1,294 of oracle K. Count root K, oracle/adapter
 Rust, oracle top-level files and check.sh. These counts exclude generated
 files, evidence, reproductions, vectors and dependency code.
 
-The 64 entries in vendor/inputs.json record the analysis and evaluator
-units, sibling implementations, bridge, extracted kernel and order files.
+The 45 entries in vendor/inputs.json record the analysis and evaluator
+units, sanitizer, window predicates, extracted kernel and order files.
 Run `python3 -B oracle/snapshot.py` to compare them to their sources.
 Use the refresh argument to update the copies after changes in the
 integration branch. The check also compares 19 base files to the newest
-numbered snapshot by content. The shared view, active walk and version
+numbered snapshot by content. Shapes and timers are staged directly from their owners. The shared
+view, active walk and version
 ordering function come from the checkout. See oracle/stage.py and NOTES.md
 for how to stage their modules. The comparison hashes these imports and
 verifies them against a fresh staging.
@@ -106,15 +107,15 @@ to a compatible SDK if ld64.lld rejects arm64e.x1 in the default SDK.
   also changes individual rejection tags in scratch under oracle/refusals.py.
   See oracle/refusal-faults.json for source, line, tags and outcome.
 * `./check.sh audit` runs the default kmutate sweep on the three changed
-  implementations with the final tests. The original trial inputs
-  preceded oracle/round2_regressions.lsrk. `./check.sh recheck` verifies
-  that original fingerprint and retries every recorded survivor with the
-  added tests. It also runs the boundary cases and three reproducers on
+  implementations with the final tests. The initial trials
+  under oracle/audit/round2/initial preceded the regression tests.
+  `./check.sh recheck` verifies the final fingerprint and retries every
+  remaining survivor. It also runs the boundary cases and three reproducers on
   optimized, sanitizer, Pilot and Wasm builds. See oracle/audit/round2.
   Earlier transcripts under current and seams retain their original pins.
 * `./check.sh release` uses the current viewport archive and Cargo's
-  exact-plan artifacts to compare a million derive graphs. Run it after
-  the main check. It also seeds a skip and a stock-result substitution.
+  exact-plan artifacts to compare a million derive graphs. The main
+  check includes this step. It also seeds a skip and a stock-result substitution.
 * `./check.sh stock-failures` reruns the full stock web suite and returns
   Cargo's exit status. `./check.sh compare` compares the saved stock and
   linked results and checks current and historical mutation records.
