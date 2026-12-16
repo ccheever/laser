@@ -106,6 +106,8 @@ and Range conversions remain outside K. Both source rows stay partial.
 
 Use the pinned port environment and set `RUST_TREE` to the Exact3 root.
 The lane environment also permits the local rust directory by default.
+The driver defaults to CARGO_TARGET_DIR/census. Set WEB_CENSUS_WORK to
+isolate a run and its follow-up probes in a separate scratch directory.
 On macOS the driver respects SDKROOT. If unset it looks beside the
 active SDK for an installed macOS 26 SDK compatible with the linker.
 
@@ -150,8 +152,9 @@ The mutation driver rebuilds a copy with each change. It selects all
 replay functions that transitively call the changed declaration and
 uses their committed vector bytes. An unchanged input runs first for
 each file. Trial reuse requires the same mutated source, emitted unit,
-vendored files, compiler pin, driver and Wasm runner. The two unchanged
-diagnostic files have separately recorded samples and dependency hashes.
+vendored files, compiler pin, driver and Wasm runner. The saved sweeps
+in oracle/prior-mutations.json have separate pins and dependency hashes.
+A change to a reachable declaration, vector or test invalidates that entry.
 The unmodified full comparison always uses the complete replay.
 
 The integration gate checks required bindings, target execution, test

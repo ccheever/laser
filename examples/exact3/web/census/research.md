@@ -258,7 +258,15 @@ are not measurements of this version.
 [Observed] The [revised repository gate](oracle/failures/repository-revised.txt)
 again timed out after the budgets passed. Its [four individual commands](oracle/failures/repository-revised-parts.txt)
 all exited zero, including 22 caps cases and 2,371 references in 66,351
-files with zero errors.
+files with zero errors. The complete [repository check](oracle/repository-check.txt)
+then passed within the time limit in 31.66 seconds, including 2,371
+references in 66,354 files.
+
+[Observed] The [superseded assigned run](oracle/failures/first-assigned.txt)
+completed the library and three assigned targets. Its driver was stopped
+after the assigned batch and the failed mutation sweep. The revised full
+check uses its own scratch directory. The [joint build](oracle/joined-audit.json)
+with records, facts and modes resolves 88 sources in three modules.
 
 ## Earlier integrated experiment on 335a4d45
 
