@@ -1,0 +1,193 @@
+from "metal_device.lsrk" import LaMetalHandle, LaMetalSpan, LaMetalBinding, LaMetalVertex, LaMetalDeviceRow, la_metal_blank, la_metal_last, la_metal_binding, la_metal_mips, la_metal_vertex, la_metal_at
+
+fn la_test_device(edit w: Slice[u32], kind: u32) -> void:
+	w[0]=256
+	w[1]=128
+	w[128]=130
+	w[130]=1
+	w[131]=135
+	w[135]=kind
+	w[136]=140
+	w[137]=145
+	w[140]=7
+	w[141]=0xfffffffe
+	w[16]=1
+	w[21]=1
+	w[45]=1
+
+pub fn test_la_metal_texture() -> bool:
+	var w: FixedArray[u32, 256]=fixed_new()
+	la_test_device(edit w: w.as_mut_slice(), kind: 1)
+	w[145]=151
+	w[146]=2
+	w[147]=16
+	w[148]=4
+	w[149]=8
+	w[151]=1920
+	w[152]=1080
+	var row=la_metal_blank()
+	if not la_metal_last(w: w.as_slice(), edit row:): return false
+	if row.kind!=1 or row.handle.index!=7 or row.handle.generation!=0xfffffffe or row.width!=1920 or row.height!=1080 or row.format!=2 or row.usage!=16 or row.samples!=4 or row.layers!=8 or row.mip_count!=1: return false
+	for i in 0..<153:
+		w[0]=i
+		if la_metal_last(w: w.as_slice(), edit row:): return false
+	w[0]=256
+	w[135]=26
+	w[138]=9
+	if not la_metal_last(w: w.as_slice(), edit row:) or row.mip_count!=9: return false
+	w[135]=2
+	if not la_metal_last(w: w.as_slice(), edit row:) or row.texture.index!=151 or row.texture.generation!=2 or row.width!=0 or row.mip_count!=0: return false
+	w[58]=7
+	w[59]=0xfffffffe
+	w[60]=255
+	if la_metal_mips(w: w.as_slice(), edit row:): return false
+	w[60]=145
+	w[61]=0
+	w[62]=9
+	if not la_metal_mips(w: w.as_slice(), edit row:) or row.mip_count!=9 or row.base_mip!=0: return false
+	w[135]=39
+	w[138]=3
+	w[139]=6
+	if not la_metal_last(w: w.as_slice(), edit row:) or row.mip_count!=6 or row.base_mip!=3: return false
+	for i in 0..<4:
+		let at=58+i
+		var cell=at
+		if i>=2: cell=145+i-2
+		let old=w[cell]
+		w[cell]=0
+		if la_metal_mips(w: w.as_slice(), edit row:): return false
+		w[cell]=old
+	w[61]=4
+	w[62]=5
+	if not la_metal_mips(w: w.as_slice(), edit row:): return false
+	return row.base_mip==4 and row.mip_count==5
+
+pub fn test_la_metal_render() -> bool:
+	var w: FixedArray[u32, 256]=fixed_new()
+	la_test_device(edit w: w.as_mut_slice(), kind: 8)
+	w[145]=157
+	w[146]=159
+	w[147]=161
+	w[148]=163
+	w[149]=166
+	w[150]=168
+	w[151]=169
+	w[152]=3
+	w[153]=176
+	w[154]=4
+	w[155]=2
+	w[156]=1
+	for i in 0..<6: w[157+i]=i+7
+	w[163]=164
+	w[164]=22
+	w[165]=33
+	w[166]=1
+	w[167]=177
+	w[169]=170
+	w[177]=180
+	w[178]=1
+	w[179]=182
+	w[180]=5
+	w[181]=10
+	w[182]=1
+	w[183]=185
+	var row=la_metal_blank()
+	if not la_metal_last(w: w.as_slice(), edit row:): return false
+	if row.kind!=8 or row.layout.index!=7 or row.layout.generation!=8 or row.shader.index!=9 or row.shader.generation!=10 or row.entry.offset!=11 or row.entry.length!=12: return false
+	if not row.has_fragment or row.fragment.offset!=22 or row.fragment.length!=33 or row.vertices!=166 or row.targets!=168 or row.depth!=170 or row.topology!=3 or row.samples!=4 or row.cull!=2 or row.front!=1 or not row.has_index or row.index_format!=0: return false
+	var vertex=LaMetalVertex(stride: 0, step: 0, attributes: 0)
+	if not la_metal_vertex(w: w.as_slice(), vector: row.vertices, index: 0, edit row: vertex): return false
+	if vertex.stride!=0xa00000005 or vertex.step!=1 or la_metal_at(w: w.as_slice(), vector: vertex.attributes, index: 0)!=185: return false
+	if la_metal_vertex(w: w.as_slice(), vector: row.vertices, index: 1, edit row: vertex): return false
+	for i in 0..<177:
+		w[0]=i
+		if la_metal_last(w: w.as_slice(), edit row:): return false
+	w[0]=256
+	w[163]=255
+	if la_metal_last(w: w.as_slice(), edit row:) or row.fragment.offset!=22: return false
+	w[148]=0
+	w[151]=0
+	w[153]=0
+	if not la_metal_last(w: w.as_slice(), edit row:) or row.has_fragment or row.has_index or row.depth!=0: return false
+	w[135]=31
+	w[148]=255
+	if not la_metal_last(w: w.as_slice(), edit row:) or row.kind!=31 or row.vertices!=0 or row.samples!=0 or row.entry.length!=12 or row.layout.generation!=8: return false
+	w[135]=12
+	w[136]=145
+	w[145]=166
+	w[146]=169
+	w[147]=182
+	w[148]=29
+	if not la_metal_last(w: w.as_slice(), edit row:): return false
+	return row.pass_id==29 and row.targets==166 and row.reads==182 and row.depth==170 and row.handle.index==0
+
+pub fn test_la_metal_resources() -> bool:
+	var w: FixedArray[u32, 256]=fixed_new()
+	la_test_device(edit w: w.as_mut_slice(), kind: 6)
+	w[138]=150
+	w[145]=1
+	w[146]=12
+	w[150]=1
+	w[151]=152
+	w[152]=41
+	w[153]=154
+	w[155]=158
+	w[156]=160
+	w[157]=162
+	w[158]=17
+	w[159]=5
+	w[160]=8
+	w[161]=1
+	w[162]=7
+	w[163]=0x80000000
+	var row=la_metal_blank()
+	if not la_metal_last(w: w.as_slice(), edit row:) or row.layout.index!=1 or row.layout.generation!=12 or row.bindings!=150: return false
+	var bind=LaMetalBinding(binding: 0, resource: 0, handle: row.layout, offset: 0, size: 0)
+	for i in 0..<3:
+		w[154]=i
+		if not la_metal_binding(w: w.as_slice(), vector: row.bindings, index: 0, edit row: bind): return false
+		if bind.binding!=41 or bind.resource!=i or bind.handle.index!=17 or bind.handle.generation!=5: return false
+		if i==0 and (bind.offset!=0x100000008 or bind.size!=0x8000000000000007): return false
+		if i!=0 and (bind.offset!=0 or bind.size!=0): return false
+	w[154]=0
+	for i in 0..<164:
+		w[0]=i
+		if la_metal_binding(w: w.as_slice(), vector: row.bindings, index: 0, edit row: bind): return false
+	w[0]=256
+	w[137]=255
+	if la_metal_last(w: w.as_slice(), edit row:): return false
+	w[137]=145
+	w[138]=255
+	w[255]=1
+	if la_metal_last(w: w.as_slice(), edit row:): return false
+	w[154]=3
+	if la_metal_binding(w: w.as_slice(), vector: row.bindings, index: 0, edit row: bind) or bind.resource!=2: return false
+	w[135]=16
+	w[137]=1
+	w[138]=160
+	w[139]=162
+	if not la_metal_last(w: w.as_slice(), edit row:): return false
+	if not row.has_index or row.index_format!=1 or row.offset!=0x100000008 or row.size!=0x8000000000000007: return false
+	if la_metal_mips(w: w.as_slice(), edit row:): return false
+	for i in 0..<7:
+		var at: u32=45
+		if i==1: at=16
+		if i==2: at=21
+		if i==3: at=1
+		if i==4: at=130
+		if i==5: at=131
+		if i==6: at=135
+		let old=w[at]
+		w[at]=0
+		if la_metal_last(w: w.as_slice(), edit row:): return false
+		w[at]=old
+	w[15]=1
+	if la_metal_last(w: w.as_slice(), edit row:): return false
+	w[15]=0
+	if la_metal_last(w: w.as_slice().take(127), edit row:) or la_metal_last(w: w.as_slice().take(255), edit row:): return false
+	for i in 0..<164:
+		w[0]=i
+		if la_metal_last(w: w.as_slice(), edit row:): return false
+	w[0]=164
+	if not la_metal_last(w: w.as_slice(), edit row:): return false
+	return row.kind==16 and row.size==0x8000000000000007
