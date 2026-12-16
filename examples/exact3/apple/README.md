@@ -237,8 +237,13 @@ reference. No installed Rust file is edited.
   in turn and requires the live session case to fail. The catalogue
   check compares both scene schemas with their Rust providers. Logs
   for these commands are in CARGO_TARGET_DIR/apple-joined/native.
-* `./check.sh mutate` reruns the slower kmutate sample, seed 1, at most
-  40 faults per implementation. Add a file stem to select just one.
+* `./check.sh mutate` samples at most 40 faults per implementation
+  with seed 1 and two jobs. Add a file stem to select just one. A
+  portable fault first runs the matching Wasm replay. Only survivors
+  need the native replay. The persistent cursor uses its native owner.
+  Reuse requires the same compiler, file and dependency hashes, test
+  scripts, vectors and raw result in the local scratch directory.
+  The ordinary check lists verified local digests in its evidence.
   The sample and its resolutions are in [mutations.tsv](oracle/mutations.tsv)
   and [mutation-survivors.tsv](mutation-survivors.tsv).
 * `./check.sh bench` prints nine alternating pairs for one million calls

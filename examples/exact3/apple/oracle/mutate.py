@@ -1,5 +1,5 @@
 """Re-run from apple/, with kmutate on PATH. Limit concurrent heavy builds."""
-import csv, os, sys, shutil, subprocess
+import csv, os, sys, shutil, subprocess, samples
 from pathlib import Path
 tmp=Path(os.environ['TMPDIR'])
 stage=tmp/'mutation_source'
@@ -15,15 +15,22 @@ for target in [*Path('.').glob('*.lsrk'),Path('oracle'),Path('vendor'),Path('sha
         shutil.copytree(target,stage/target,dirs_exist_ok=True)
     else:
         shutil.copyfile(target,stage/target)
-for name in sys.argv[1:] or ['accessibility','revision','link_table','links','seek','identifiers','cursor','identifier_io','admission','registry','diagnostics']:
+for name in sys.argv[1:] or samples.names:
+    if name not in samples.names: raise ValueError(name)
     out=tmp/(name+'.tsv')
-    out.unlink(missing_ok=True)
-    args=['kmutate',name+'.lsrk','--root','.', '--run','python3 -B oracle/mutant.py '+name,
-          '--max','40','--seed','1','--timeout','600','--jobs','2','--out',str(out)]
-    print(' '.join(args),flush=True)
-    result=subprocess.run(args,cwd=stage)
-    if result.returncode not in (0,1) or not out.exists():
-        raise RuntimeError(f'kmutate could not exercise {name}')
+    if samples.lookup(name,stage,tmp):
+        print('Matching local sweep',name,flush=True)
+    else:
+        out.unlink(missing_ok=True)
+        cmd='python3 -B oracle/mutant.py '+name
+        args=['kmutate',name+'.lsrk','--root','.', '--run',cmd,
+              '--max','40','--seed','1','--timeout','3600','--jobs','2','--out',str(out)]
+        # Only the persistent cursor requires a native owner driver.
+        if name!='cursor': args.extend(['--fast',cmd+' fast'])
+        print(' '.join(args),flush=True)
+        result=subprocess.run(args,cwd=stage)
+        if result.returncode not in (0,1) or not out.exists():
+            raise RuntimeError(f'kmutate could not exercise {name}')
     with out.open() as stream:
         rows=list(csv.DictReader(stream,delimiter='\t'))
     if not rows:
@@ -32,4 +39,5 @@ for name in sys.argv[1:] or ['accessibility','revision','link_table','links','se
         if row['result']=='refused': continue
         if row['result']=='SURVIVED' and key(row) in equivalent: continue
         raise RuntimeError(row)
+    samples.save(name,stage,tmp)
     print(name, len(rows), 'faults accounted for',flush=True)

@@ -605,3 +605,15 @@ returned to its seven stock diagnostics and the input suite ran 138
 passing, two failing and two ignored tests. The lead now refreshes that
 single package under the suite lock before a warm gesture check. The
 native nine-adapter profile already refreshes it in a separate target.
+
+### Fast mutation stage
+
+All ten portable file drivers passed their unchanged fixed-vector Wasm
+replay. The persistent cursor has only the native owner driver. In a
+smoke sweep the fast stage rejected all three accessibility mutations,
+so no mutated program needed a native replay. An immediate repeat reused
+the local result. Changing the compiler pin, implementation, frozen type
+file, shared hooks, vendored text, Python replay or vector file in scratch
+each invalidated that result. The receipt stores SHA-256 values alongside
+the local TSV. The ordinary check reports matching local digests only.
+Earlier TSV counts remain historical measurements.

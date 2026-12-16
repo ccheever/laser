@@ -2,7 +2,7 @@
 import json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
 from test_reports import checked
-import fields, build, overlay, fixtures, integration, suite, recheck, runpy, apple_units
+import fields, build, overlay, fixtures, integration, suite, recheck, runpy, apple_units, samples
 
 root = Path.cwd()
 work = Path(os.environ['TMPDIR']).resolve()
@@ -134,6 +134,7 @@ def main():
         return
     if mode=='bench': return bench()
     record['rustc']=run(['rustc','--version']).strip()
+    record['verified_local_sweeps']={n:h for n in samples.names if (h:=samples.lookup(n,root,work))}
     data=oracle()
     record['diagnostic_vectors']=fields.harvest(root,tree,work,run,mode=='refresh')
     suite.execute(root,work,laser,run,record,data)

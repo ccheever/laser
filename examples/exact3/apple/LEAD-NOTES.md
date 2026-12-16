@@ -8,7 +8,7 @@ that group's implementation or report.
 
 ## Current handoff
 
-Use the sections below for the merged tree at 03cc742837 and compiler
+Use the sections below for the merged tree at aa4e82d684 and compiler
 3214567e. The session controller, registry and gesture store consume
 nine interfaces in [SEAMS.tsv](SEAMS.tsv). The waiting counts retain a
 partial path until its whole obligation is covered.
