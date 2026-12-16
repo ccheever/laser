@@ -61,14 +61,16 @@ downloads are attempted. Only unfiltered parent test binaries receive
   public trace. The integrated flag also requires both suites to pass.
 - `./check.sh pipe` repeats the supplemental isolated comparison using the
   debug serde and serde_json artifacts from the session build. It uses
-  projected engine values. See oracle/pipe-initial.txt and pipe-repeat.txt.
+  projected engine values. `./check.sh pipe-opt` adds optimization to
+  both Rust projections and retains debug assertions and overflow checks.
+  See oracle/pipe-shared.txt and oracle/pipe-shared-opt.txt.
 - `./check.sh bench` prints seven raw pairs for the wake workload.
 
 ## Size
 
 The four implementation files total 607 lines, excluding the unchanged
 base text provider. Scaffolding includes 711 lines of Rust oracle code,
-770 of Rust adapter code, 254 of Python harness code, 533 of Python
+770 of Rust adapter code, 255 of Python harness code, 536 of Python
 adapter and probe code, 448 of K test helpers and 15 of JavaScript.
 Generated ABI bindings, frozen data, scripts and scaffolding earn no
 ported lines.

@@ -2,5 +2,5 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 session/src/calls_tests.rs,543,test,untouched,0,,Resident and hostless calls
 session/src/captured_calls_tests.rs,154,test,untouched,0,,Resident clock and journal
 session/src/carried.rs,634,src,partial,1,wake.lsrk channel.lsrk startup.lsrk factory.lsrk,K owns startup and module submissions and notice handles and shared observer counts. Rust holds callbacks and opaque replies and executes I/O. Linked comparison pending.
-session/src/carried_tests.rs,358,test,partial,1,channel.lsrk wake.lsrk factory.lsrk startup.lsrk,Isolated tests passed after matching seeded admission order. Earlier deadline failures retained in research.md.
+session/src/carried_tests.rs,358,test,replayed,1,channel.lsrk wake.lsrk factory.lsrk startup.lsrk,All seven unmodified tests ran through K and passed with optimized pipe projections. The stock deadline failed. No integrated claim.
 session/tests/calls_cli.rs,418,test,untouched,0,,CLI and process tests

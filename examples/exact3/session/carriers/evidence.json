@@ -189,5 +189,76 @@
       "ses_carrier_spawned"
     ],
     "callback_events": 44
+  },
+  "isolated": {
+    "pipe": {
+      "command": "./check.sh pipe",
+      "log": "oracle/pipe-shared.txt",
+      "test_sha256": "2027246c0128b11ab079545e9a339d3e2cec5b90566f3b210b46c08dc8858fc7",
+      "stock": {
+        "passed": 7,
+        "failed": 1,
+        "carrier_passed": [
+          "a_broken_input_keeps_the_answer_already_written",
+          "a_cancelled_answer_is_discarded_on_the_live_pipe",
+          "carried_work_visits_only_the_touched_keys_and_fails_each_pending_call_once",
+          "process_loss_fails_only_pending_calls_and_the_next_ask_restarts",
+          "retired_notices_cannot_answer_a_ticket_reused_by_the_next_process",
+          "the_wake_callback_can_lock_the_mailbox"
+        ],
+        "failed_names": [
+          "tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns"
+        ]
+      },
+      "linked": {
+        "passed": 7,
+        "failed": 1,
+        "carrier_passed": [
+          "a_broken_input_keeps_the_answer_already_written",
+          "a_cancelled_answer_is_discarded_on_the_live_pipe",
+          "carried_work_visits_only_the_touched_keys_and_fails_each_pending_call_once",
+          "process_loss_fails_only_pending_calls_and_the_next_ask_restarts",
+          "retired_notices_cannot_answer_a_ticket_reused_by_the_next_process",
+          "the_wake_callback_can_lock_the_mailbox"
+        ],
+        "failed_names": [
+          "tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns"
+        ]
+      }
+    },
+    "pipe-opt": {
+      "command": "./check.sh pipe-opt",
+      "log": "oracle/pipe-shared-opt.txt",
+      "test_sha256": "2027246c0128b11ab079545e9a339d3e2cec5b90566f3b210b46c08dc8858fc7",
+      "stock": {
+        "passed": 7,
+        "failed": 1,
+        "carrier_passed": [
+          "a_broken_input_keeps_the_answer_already_written",
+          "a_cancelled_answer_is_discarded_on_the_live_pipe",
+          "carried_work_visits_only_the_touched_keys_and_fails_each_pending_call_once",
+          "process_loss_fails_only_pending_calls_and_the_next_ask_restarts",
+          "retired_notices_cannot_answer_a_ticket_reused_by_the_next_process",
+          "the_wake_callback_can_lock_the_mailbox"
+        ],
+        "failed_names": [
+          "tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns"
+        ]
+      },
+      "linked": {
+        "passed": 8,
+        "failed": 0,
+        "carrier_passed": [
+          "a_broken_input_keeps_the_answer_already_written",
+          "a_cancelled_answer_is_discarded_on_the_live_pipe",
+          "carried_work_visits_only_the_touched_keys_and_fails_each_pending_call_once",
+          "process_loss_fails_only_pending_calls_and_the_next_ask_restarts",
+          "repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns",
+          "retired_notices_cannot_answer_a_ticket_reused_by_the_next_process",
+          "the_wake_callback_can_lock_the_mailbox"
+        ],
+        "failed_names": []
+      }
+    }
   }
 }

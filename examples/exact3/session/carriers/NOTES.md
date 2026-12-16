@@ -80,3 +80,7 @@ parser could not reconcile every FAILED line with a test name. The
 revised counter uses the failure list immediately preceding each
 summary. It checks the name count against the failed total separately
 for parent targets and filtered children.
+
+The joined library built natively and for Wasm. Root k-only stopped
+with "transport has no joined vector renderer". As transport suggests,
+include transport in the oracle/render.py tuple in oracle/suite.py cases().

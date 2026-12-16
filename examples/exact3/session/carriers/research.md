@@ -303,3 +303,12 @@ and 125.58 ms in K. See oracle/timing-shared.txt. This measures the wake
 operation only, including the K boundary. The 4-byte flags exclude the
 host and queue. The Rust Wake is 88 bytes. The machine was heavily loaded,
 the variance was large and these results cannot establish parity.
+
+The supplemental ./check.sh pipe-opt run kept debug assertions and
+overflow checks on both sides. All seven unchanged carrier cases and
+one process input test passed in the linked binary. Stock again missed
+the repeated-answer guard. The command returned 1. See
+oracle/pipe-shared-opt.txt. The full set of carrier test inputs ran
+through K, including both pending sizes and the seeded admissions.
+This supports replay at rung 1. The different deadline results do not
+establish differential or integrated success.

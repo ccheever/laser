@@ -120,8 +120,9 @@ def suite():
 
 if __name__=="__main__":
     compile_k()
-    if sys.argv[1:] not in (["build"],["pipe"]): suite()
-    if not sys.argv[1:] or sys.argv[1:]==["pipe"]:
+    pipe = sys.argv[1:] in (["pipe"], ["pipe-opt"])
+    if not pipe and sys.argv[1:]!=["build"]: suite()
+    if not sys.argv[1:] or pipe:
         from adapter.integration import integrated
         # The test-only unmatched seed lives outside the product module.
         overlay=build/"adapter"
@@ -133,6 +134,6 @@ if __name__=="__main__":
         run(laser,"build","channel.lsrk","--lean","--release","--emit-abi",".","--static-lib","libcarrier.a",cwd=overlay)
         if sys.argv[1:]:
             from adapter.pipe import run as run_pipe
-            run_pipe(tree,overlay,build.parent)
+            run_pipe(tree,overlay,build.parent,optimize=sys.argv[1:]==["pipe-opt"])
         elif not integrated(tree,overlay,evidence):
             raise SystemExit(1)
