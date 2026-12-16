@@ -20,8 +20,8 @@ driver calls, descriptor and object lifetimes, full frame validation,
 command execution, presentation and typed reply delivery still require
 the providers in [NEEDS](../NEEDS.md) and a supported platform.
 
-Local scaffolding comprises 1,272 Rust template lines, 51 Rust benchmark
-lines, 525 Python lines, 423 K test lines and a 25-line shell runner. This excludes generated
+Local scaffolding comprises 1,363 Rust template lines, 51 Rust benchmark
+lines, 565 Python lines, 447 K test lines and a 25-line shell runner. This excludes generated
 bindings, staged Rust sources, the lead's runner and data. There are zero
 shipping Rust adapter lines. No scaffolding contributes to coverage.
 

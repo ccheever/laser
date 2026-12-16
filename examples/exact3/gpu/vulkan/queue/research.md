@@ -191,3 +191,22 @@ Other unchanged campaigns retained their compiler pins. Group totals
 at this checkpoint were 1,352 vectors, 194 replay tests, six composition
 tests, 397 of 400 mutations refused and 2,182 of 3,683 Lean sites approved
 across the differential builds.
+
+## Update 7 follow-up for generation.rs
+
+[observed] The loss journal uses shared fault rows, spans into the
+generation's reason bytes and an ordered output loan. It handles the
+oldest flight, commands at u32::MAX, an absent command and recovery
+suffixes. The first staging attempt failed on a crate-root pub(super)
+and an omitted Seed import. The first native run trapped on a short
+eq_at. Checking both the separator and prefix lengths fixed the trap.
+A surviving separator edit exposed a missing empty final cause after
+a removed fix clause. The final campaign refused 36 changes and left
+four equivalent under the unpublished-output contract.
+
+The full run compared one million additional generated journal inputs
+and 48 fixed cases against the original record_loss and publish_faults.
+Totals reached 1,400 vectors, 243 K replay tests, 21 negative controls
+of each kind and 433 refusals in 440 seeded mutations. Lean approved
+2,222 of 3,777 sites across the differential builds. Pacing flush,
+native abandonment and replacement lifetimes still need live owners.

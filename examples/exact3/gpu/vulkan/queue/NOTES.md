@@ -173,3 +173,18 @@ Counter word 31 is optional. Zero or absent enables wrapping updates,
 one enables checked updates, and two disables debug counters. Code 5
 indicates the Rust panic boundary. A checked subtraction can fail after
 an increment has already taken effect.
+
+## Loss journal
+
+Stage owner/journal.lsrk with shared.lsrk, shared/device_fault.lsrk and
+the byte functions from vendor/manifest/bytes.lsrk as in oracle/extend.py.
+Pass generation, oldest-present flag, oldest submission, loss byte count,
+then submission, command and reason length per fault. Use 2^32 for
+an absent command. Text contains the loss then the queued reasons in
+order, all already valid Rust strings. K publishes optional oldest fault,
+queued faults, then loss. Before reading the final loss, deliver any
+pacing replies from the clock owner. Decode a reply as little-endian
+generation (4), submission (8), kind (1), command or generation (8),
+byte count (4) and reason. The return value is a published byte count,
+2^32 for invalid metadata or 2^33 for a short destination. Discard
+unpublished bytes. Retain the loss input with the generation.

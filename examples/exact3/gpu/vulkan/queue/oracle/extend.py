@@ -20,6 +20,36 @@ only=sys.argv[2] if len(sys.argv)>2 else None
 trials=2048 if only else 1_000_000
 siblings={}
 
+def prepare_journal(crate):
+    gen=(crate/"src/generation.rs").read_text()
+    reply=gen[gen.index("    pub(super) fn reply"):gen.index("    /// The one path")]
+    loss=gen[gen.index("    fn record_loss"):gen.index("    /// Turns a failure")]
+    publish=gen[gen.index("    pub(super) fn publish_faults"):gen.index("\n}\n\n/// Retries")]
+    body=Path("oracle/journal.in").read_text().replace("// METHODS",reply+loss+publish)
+    return Path("oracle/octets.in").read_text()+body.replace("GENERATED",str(trials))
+
+def byte_tests(unit,rows):
+    code=Path("oracle",unit+"_guards.lsrk").read_text()
+    for i,(entry,q,text,answer) in enumerate(rows):
+        n=len(answer)
+        raw=literal(b"".join(word.to_bytes(8,"little") for word in q))
+        code+=f"""
+pub fn test_{entry}_{i}() -> bool:
+    facets fuel
+    let words={raw}
+    let text={literal(text)}
+    var q: FixedArray[u64, {len(q)}]=fixed_new()
+    var dst: FixedArray[u8, {max(1,n)}]=fixed_new()
+    for j in 0..<q.len:
+        q[j]=words.read_u64_le(j*8)
+"""
+        if n:
+            code+=f"    if {entry}(q: q.as_slice(), text:, edit dst: dst.as_mut_slice().take_mut({n-1}))!=GM_SPACE: return false\n"
+        code+=f"""    if {entry}(q: q.as_slice(), text:, edit dst: dst.as_mut_slice())!={n}: return false
+    return dst.as_slice().eq_at(0,{literal(answer)})
+"""
+    return code.replace("    ","\t")
+
 def prepare_drain(crate):
     poll=prepare_poll(crate).split("    fn snapshot(")[0]+"}\n"
     poll=poll.replace("struct Log(u64);","struct Log(u64,Vec<u64>);").replace(
@@ -211,7 +241,9 @@ def sweep(unit,source,prefix,tests):
     files={name:source.read_bytes(),"prefix":prefix.encode(),"tests":faults.test_exports(tests.encode()),
            "wasm.cjs":(root/"../oracle/wasm.cjs").read_bytes()}
     files.update(siblings)
-    cmds=faults.commands(f"cat prefix {name} tests > mutated.lsrk && ")
+    extra="bytes " if unit in binary else ""
+    if extra: files["bytes"]=helpers.encode()
+    cmds=faults.commands(f"cat prefix {name} {extra}tests > mutated.lsrk && ")
     cache=work/(unit+".json")
     for saved in [archived.get(unit),json.loads(cache.read_text()) if cache.exists() else None]:
         if faults.matches(key,saved,files,cmds):
@@ -261,6 +293,7 @@ def owner(unit,source,prefix,prepare):
     controls.checked.clear()
     for key,body in siblings.items(): (folder/key).write_bytes(body)
     src=prefix+source.read_text()+"\n"
+    if unit in binary:src+=helpers
     lean,entries=build(src)
     ws=folder/"gpu"
     if ws.exists(): shutil.rmtree(ws)
@@ -289,8 +322,11 @@ def owner(unit,source,prefix,prepare):
     rows=[json.loads(line) for line in saved.read_text().splitlines()]
     generated=list(map(int,re.findall(r"generated (\d+)",log)))
     if unit in ("projection","drain"):assert generated==[trials]
-    if unit in ("bundle","projection"):
-        if unit=="bundle":
+    if unit in ("bundle","projection") or unit in binary:
+        if unit in binary:
+            assert len(generated)==len(entries) and all(n==trials for n in generated)
+            tests=byte_tests(unit,rows)
+        elif unit=="bundle":
             assert generated==[trials]
             tests=bundle_tests(rows)
         else:
@@ -333,6 +369,10 @@ fn {call}_trace(edit q: Slice[u64]) -> u32:
     print(unit,replay,flush=True)
 
 imports={"drain":["../shared.lsrk","../shared/flight.lsrk","../shared/device_fault.lsrk"]}
+helpers=Path("../vendor/manifest/bytes.lsrk").read_text().split("fn gm_eq")[0]
+binary={"journal"}
+imports["journal"]=["../shared.lsrk","../shared/device_fault.lsrk"]
+owner("journal",Path("owner/journal.lsrk"),"",prepare_journal)
 owner("drain",Path("owner/drain.lsrk"),"",prepare_drain)
 owner("projection",Path("bundle/projection.lsrk"),bundle_prefix(),prepare_projection)
 owner("register",Path("register.lsrk"),Path("generation.lsrk").read_text().split("// Recover drains")[0],prepare_register)
