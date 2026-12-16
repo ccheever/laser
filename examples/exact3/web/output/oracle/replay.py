@@ -28,6 +28,7 @@ def tests(report):
         if kind=='local_panic':
             yield f"""pub fn test_web_output_{i}() -> bool:
 	var dst: FixedArray[u8,128]=fixed_new()
+	if web_output_replay_parts(script: {a}, edit dst: dst.as_mut_slice())!={-3-int(expected)}: return false
 	return web_local_delivery_check(script: {a}, edit dst: dst.as_mut_slice())=={-3-int(expected)}
 """
             continue
@@ -70,6 +71,10 @@ def tests(report):
         elif kind=='html':call=f'web_delivery_attach_prepared(name: {a}, data: {literal(args[1])}'
         else: raise ValueError(kind)
         n=len(expected)//2
+        if kind in ('local','local_case'):
+            prefix=f"""	var small: FixedArray[u8,{max(1,n)}]=fixed_new()
+	if web_output_replay_parts(script: {a}, edit dst: small.as_mut_slice())!={n} or not small.as_slice().eq_at(0,{literal(expected)}): return false
+"""
         yield f'''pub fn test_web_output_{i}() -> bool:
 {prefix}	var dst: FixedArray[u8,{max(1,n)}]=fixed_new()
 	let n={call}, edit dst: dst.as_mut_slice())

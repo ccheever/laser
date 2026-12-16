@@ -18,7 +18,7 @@ def run(*cmd,cwd=None):
     print(line,flush=True)
     r=subprocess.run(cmd,cwd=cwd,text=True,stdout=subprocess.PIPE)
     if r.returncode:
-        print(r.stdout[-2000:])
+        print(r.stdout[:1500],r.stdout[-2000:])
         r.check_returncode()
     return r.stdout
 report['rustc']=run('rustc','--version').strip()
