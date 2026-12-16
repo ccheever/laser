@@ -133,3 +133,7 @@ s=patch(s,'    let game_target = match target {','    bake_captured(spec.name,',
     };
 ''')
 lib.write_text(s)
+s=s.replace('let table=captured.table.encode();','let table=encode_table(&captured.table);')
+s=s.replace('ShaderKeys::decode(bundle)','decode_table(bundle)')
+s=s.replace('Row::new(key, &decl.wgsl)','Row{key,text:k::rc_text_digest(decl.wgsl.as_bytes()).unwrap()}')
+lib.write_text(s+'\n'+(oracle/'adapter/table.rs').read_text())

@@ -8,3 +8,7 @@ verify.lsrk
 private.lsrk
 pipeline.lsrk
 storage.lsrk
+vendor/data/text.lsrk
+vendor/data/digest.lsrk
+vendor/data/codec.lsrk
+vendor/render-core/keys.lsrk

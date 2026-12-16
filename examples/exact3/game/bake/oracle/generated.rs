@@ -23,3 +23,23 @@ fn generated_names(){
         }
     }
 }
+
+#[test]
+fn generated_table(){
+    use crate::{k,ShaderKey,ShaderKeys,Selection,Row};
+    let mut keys=ShaderKeys::default();
+    let mut bytes=[0;512];
+    let mut at=k::rc_bundle_begin(3,&mut bytes).unwrap() as usize;
+    for (name,words,source) in [("a",vec![255],"x"),("a",vec![256],"y"),("🌌",vec![],"")]{
+        let row=Row::new(ShaderKey([at as u8;32]),source);
+        assert_eq!(k::rc_text_digest(source.as_bytes()).unwrap(),row.text);
+        at+=k::rc_bundle_append(name.as_bytes(),&words,&row.key.0,row.text,&mut bytes[at..]).unwrap() as usize;
+        keys.0.insert(Selection{name:name.into(),words},row);
+    }
+    assert_eq!(&bytes[..at],keys.encode());
+    for end in 0..=at+1 {
+        let s=&bytes[..end];
+        let tail=ShaderKeys::decode(s).ok().map_or(0,|(_,tail)|end-tail.len());
+        assert_eq!(k::rc_bundle_end(s).unwrap() as usize,tail);
+    }
+}

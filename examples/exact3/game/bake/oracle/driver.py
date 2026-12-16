@@ -101,7 +101,7 @@ def differential():
     lib.write_text(original.replace('#![forbid(unsafe_code)]','#![deny(unsafe_code)]')+
         '\n#[cfg(test)] mod generated;\n#[allow(unsafe_code)] mod k {include!("../port.rs");}\n')
     link()
-    assert cargo('--lib','generated::generated_')['passed']==1
+    assert cargo('--lib','generated::generated_')['passed']==2
     e['generated_cases']=int(re.search(r'0\.\.([0-9_]+)',(oracle/'generated.rs').read_text())[1])
     lib.write_text(original)
     (crate/'build.rs').unlink()
