@@ -413,4 +413,4 @@ pub fn test_scalar_progress() -> bool:
 	var dst: FixedArray[u8, 1]=fixed_new()
 	if sa_value_bytes(s: b"]", tape: tape.as_slice(), edit dst: dst.as_mut_slice())!=-2: return false
 	if sa_value_bytes(s: b"0", tape: tape.as_slice(), edit dst: dst.as_mut_slice())!=1: return false
-	return dst.as_slice()[0]==48
+	return dst.as_slice().eq_at(0, b"0")
