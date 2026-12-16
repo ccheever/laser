@@ -1,0 +1,45 @@
+fn rc_test_update(index,x: u32) -> RcSpatialUpdate:
+	let b=RcBox3(lo_x: x,lo_y: 0,lo_z: 1,hi_x: 2,hi_y: 3,hi_z: 4)
+	return RcSpatialUpdate(index:,local: b)
+
+pub fn test_rc_spatial_write() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[RcSpatialMesh,2]=fixed_new()
+	var one: FixedArray[RcSpatialUpdate,1]=fixed_new()
+	one[0]=rc_test_update(index: 1,x: 9)
+	var pair: FixedArray[RcSpatialUpdate,2]=fixed_new()
+	pair[0]=rc_test_update(index: 0,x: 0x80000000)
+	pair[1]=rc_test_update(index: 2,x: 7)
+	var last=RcSpatialMesh(local: rc_test_update(index: 2,x: 0).local,stamp: 9)
+	if rc_spatial_publish(edit rows: rows.as_mut_slice(),edit last:,extra: false,changes: pair.as_slice(),page_kind: 1,epoch: 3)!=0: return false
+	if rows[0].stamp!=0 or last.stamp!=9: return false
+	if rc_spatial_publish(edit rows: rows.as_mut_slice(),edit last:,extra: true,changes: pair.as_slice(),page_kind: 0,epoch: 3)!=0: return false
+	if rc_spatial_publish(edit rows: rows.as_mut_slice(),edit last:,extra: true,changes: pair.as_slice(),page_kind: 3,epoch: 3)!=0: return false
+	if rc_spatial_publish(edit rows: rows.as_mut_slice(),edit last:,extra: true,changes: pair.as_slice(),page_kind: 2,epoch: 0)!=0: return false
+	pair[1]=rc_test_update(index: 3,x: 8)
+	if rc_spatial_publish(edit rows: rows.as_mut_slice(),edit last:,extra: true,changes: pair.as_slice(),page_kind: 1,epoch: 3)!=0: return false
+	if rows[0].stamp!=0 or last.stamp!=9: return false
+	pair[1]=rc_test_update(index: 2,x: 7)
+	if rc_spatial_publish(edit rows: rows.as_mut_slice(),edit last:,extra: true,changes: pair.as_slice(),page_kind: 1,epoch: 3)!=0x100000004: return false
+	let first=rows[0]
+	if first.stamp!=4 or first.local.lo_x!=0x80000000 or last.stamp!=4 or last.local.lo_x!=7: return false
+	var ids: FixedArray[u32,4]=fixed_new()
+	ids[0]=0xffffffff
+	ids[1]=2
+	ids[2]=1
+	if rc_spatial_match_page(rows: rows.as_slice(),last:,extra: true,ids: ids.as_slice(),at: 5,epoch: 4)!=0: return false
+	if rc_spatial_match_page(rows: rows.as_slice(),last:,extra: true,ids: ids.as_slice(),at: 0,epoch: 0)!=0: return false
+	if rc_spatial_match_page(rows: rows.as_slice(),last:,extra: true,ids: ids.as_slice(),at: 0,epoch: 4)!=0x100000001: return false
+	if rc_spatial_match_page(rows: rows.as_slice(),last:,extra: false,ids: ids.as_slice(),at: 0,epoch: 4)!=0x100000003: return false
+	if rc_spatial_match_page(rows: rows.as_slice(),last:,extra: true,ids: ids.as_slice(),at: 4,epoch: 4)!=0x100000004: return false
+	if rc_spatial_match_page(rows: rows.as_slice(),last:,extra: true,ids: ids.as_slice(),at: 0,epoch: 3)!=0x100000004: return false
+	pair[0]=rc_test_update(index: 1,x: 9)
+	pair[1]=rc_test_update(index: 1,x: 11)
+	if rc_spatial_publish(edit rows: rows.as_mut_slice(),edit last:,extra: true,changes: pair.as_slice(),page_kind: 1,epoch: 0xffffffff)!=0x100000001: return false
+	let second=rows[1]
+	if rows[0].stamp!=0 or last.stamp!=0 or second.stamp!=1 or second.local.lo_x!=11: return false
+	if rc_spatial_publish(edit rows: rows.as_mut_slice(),edit last:,extra: false,changes: pair.as_slice(),page_kind: 2,epoch: 17)!=0x100000011: return false
+	if rows[1].stamp!=17: return false
+	if rc_spatial_publish(edit rows: rows.as_mut_slice(),edit last:,extra: false,changes: one.as_slice(),page_kind: 0,epoch: 17)!=0x100000011: return false
+	let single=rows[1]
+	return single.stamp==0 and single.local.lo_x==9

@@ -8,6 +8,11 @@ import subprocess
 # Only the diagnostic binding compiled by overlay.prepare uses this table.
 # Always corrupt the result AFTER the call, preserving a successful status.
 faults = {
+    'rc_spatial_registered':'out_ret.index=u32::MAX;',
+    'rc_spatial_batches':'out_ret.count=u32::MAX;',
+    'rc_spatial_reassign':'out_ret=4;',
+    'rc_spatial_match_page':'out_ret=0;',
+    'rc_spatial_publish':'out_ret=0;',
     'rc_band_key':'out_ret=0;',
     'rc_box_union':'out_ret.hi_x=0x7fc00000;',
     'rc_box_valid':'out_ret=!out_ret;',

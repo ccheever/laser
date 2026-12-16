@@ -14,6 +14,7 @@ fn main() {
         }
     }
     // These exports now run inside the K observer.
+    assert_eq!(k::rc_rebind(u32::MAX, 1).unwrap(),3);
     assert_eq!(k::rc_spatial_touch(0,1,4,false).unwrap(),0x300000004);
     assert_eq!(k::rc_spatial_refit(0,0,1,false,false).unwrap(),0x100000001);
     assert_eq!(k::rc_spatial_plan(&mut [0;7],0,2,0,1,0).unwrap(),2);

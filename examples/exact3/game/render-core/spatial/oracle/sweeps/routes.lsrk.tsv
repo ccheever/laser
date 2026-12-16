@@ -1,0 +1,15 @@
+file	line	class	was	became	result	seconds	source
+routes.lsrk	15	1	installed and not keep	false	refused	1	if installed and not keep: return plan
+routes.lsrk	15	1	not	(removed)	refused	1	if installed and not keep: return plan
+routes.lsrk	15	1	installed and not keep	true	refused	2	if installed and not keep: return plan
+routes.lsrk	15	1	and	or	refused	1	if installed and not keep: return plan
+routes.lsrk	16	3	0	1	refused	1	return RcPlan(producer: plan.producer,batches: plan.batches,count: 0)
+routes.lsrk	22	1	at>=ids.len	true	refused	1	if at>=ids.len: return 4
+routes.lsrk	22	1	at>=ids.len	false	refused	1	if at>=ids.len: return 4
+routes.lsrk	22	1	>=	>	refused	1	if at>=ids.len: return 4
+routes.lsrk	22	3	4	3	refused	1	if at>=ids.len: return 4
+routes.lsrk	22	3	4	5	refused	1	if at>=ids.len: return 4
+routes.lsrk	24	1	edge!=0	true	SURVIVED	3	if edge!=0: ids[at]=id
+routes.lsrk	24	1	edge!=0	false	refused	1	if edge!=0: ids[at]=id
+routes.lsrk	24	1	!=	==	refused	2	if edge!=0: ids[at]=id
+routes.lsrk	24	3	0	1	refused	1	if edge!=0: ids[at]=id

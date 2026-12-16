@@ -1,0 +1,25 @@
+from "registered.lsrk" import RcRegistrationState
+from "types.lsrk" import RcBoundId, RcPlan
+from "bounds.lsrk" import rc_spatial_bound
+from "store.lsrk" import rc_rebind
+
+// A registrar holds the live registration. Flags never enter the id.
+@export_abi
+pub fn rc_spatial_registered(header: RcRegistrationState, index: u32) -> RcBoundId:
+	return rc_spatial_bound(renderer: header.renderer,owner: header.owner,index:)
+
+// Every batch in the range must be filtered, including non-drawing
+// batches. The frame's later draw predicate has different semantics.
+@export_abi
+pub fn rc_spatial_batches(plan: RcPlan, installed,keep: bool) -> RcPlan:
+	if installed and not keep: return plan
+	return RcPlan(producer: plan.producer,batches: plan.batches,count: 0)
+
+// The returned edge requests an invalidate and optionally a subscription
+// edit. Publish the new id before exposing the request to the live store.
+@export_abi
+pub fn rc_spatial_reassign(edit ids: Slice[u32], at,id: u32) -> u32:
+	if at>=ids.len: return 4
+	let edge=rc_rebind(old: ids[at],id:)
+	if edge!=0: ids[at]=id
+	return edge

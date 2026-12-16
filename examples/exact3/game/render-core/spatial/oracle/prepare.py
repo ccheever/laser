@@ -48,4 +48,6 @@ def install(src):
     s=s.replace('self.store.subscribe_bound(i, bound.is_some());','self.store.subscribe_bound(i,edge==3);')
     s=s.replace('(sort & !u64::from(u32::MAX)) | u64::from(key as u32)',
                 'k::rc_spatial_sort(sort,key as u32).unwrap()')
+    s=runpy.run_path(str(Path(__file__).with_name('catalog.py')))['adapter'](s)
+    s=runpy.run_path(str(Path(__file__).with_name('routes.py')))['install'](s)
     path.write_text(s+'\nuse crate::rc_native as k;\n')

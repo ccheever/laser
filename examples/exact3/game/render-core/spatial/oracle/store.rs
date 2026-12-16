@@ -1,26 +1,25 @@
     pub(crate) fn replace_bound(&mut self, id: u32, b: Box3) {
-        self.spatial_mut().unwrap().bounds[id as usize] = b;
-        self.reclassify(id, &[], 3);
+        self.spatial_mut().unwrap().replace_mesh(id,b);
+        self.reclassify(Some(id));
     }
 
     pub(crate) fn arriving_bounds(
         &mut self,
         bounds: &[(crate::BoundId, exact_game_core::math::Vec3, exact_game_core::math::Vec3)],
     ) {
-        let table = self.spatial_mut().unwrap();
-        let mut arrived = vec![0; table.bounds.len()];
-        for &(id, lo, hi) in bounds {
-            table.bounds[id.index()] = Box3 { lo, hi };
-            arrived[id.index()] = 1;
-        }
-        self.reclassify(0, &arrived, 4);
+        self.spatial_mut().unwrap().publish_mesh(bounds);
+        self.reclassify(None);
     }
 
-    fn reclassify(&mut self, id: u32, flags: &[u8], kind: u32) {
+    fn reclassify(&mut self, id: Option<u32>) {
         let mut at = 0;
         loop {
-            let ids = &self.spatial().unwrap().ids[..self.rows.len()];
-            let next = k::rc_spatial_observe(ids, at, id, kind, flags, false).unwrap();
+            let table = self.spatial().unwrap();
+            let ids = &table.ids[..self.rows.len()];
+            let next = match id {
+                Some(id) => k::rc_spatial_observe(ids, at, id, 3, &[], false).unwrap(),
+                None => table.next_mesh(ids,at),
+            };
             assert_ne!(next, 0);
             let i = next as u32;
             if i as usize == ids.len() { break; }

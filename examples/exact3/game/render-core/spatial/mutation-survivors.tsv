@@ -5,3 +5,4 @@ spatial/cell.lsrk	112	false	true	SURVIVED	The switch changes only the sign of ti
 spatial/cell.lsrk	113	false	true	SURVIVED	The second union has the same property. Only tied zero signs can differ, rc_peak takes the absolute value, and each coordinate is expanded by a strictly positive pad before it is returned.
 spatial/bands.lsrk	78	<	<=	SURVIVED	The additional visibility evaluation is pure on the validated plane slice. For an empty intersection rc_span_step returns the same open run before inspecting visible.
 spatial/planes.lsrk	56	>	>=	SURVIVED	Equal absolute magnitudes have identical bits including a cleared sign. A NaN never compares equal, so the NaN branch is unchanged.
+spatial/routes.lsrk	24	edge!=0	true	SURVIVED	A zero edge means the old id is the new id. The extra write stores that identical word under an exclusive loan and returns the same edge.

@@ -55,7 +55,8 @@ def mutation(text, entry):
 
 
 if __name__=='__main__':
-    raw = sweep.text()
+    import linked
+    raw = linked.supplied(sweep.text())
     count = run(raw)
     if "edges" in sys.argv: sys.exit(0)
     subprocess.run([laser,'build','edges.lsrk','--release','--lean','--target=wasm32',
@@ -63,7 +64,7 @@ if __name__=='__main__':
     wasm=int(subprocess.check_output(['node',group.parent/'oracle/schedule/wasm.js'],cwd=work))
     assert wasm==count
     stats = {}
-    checks={'bands.lsrk':'full_rows.rs','planes.lsrk':'full_planes.rs'}
+    checks={'bands.lsrk':'full_rows.rs','planes.lsrk':'full_planes.rs','arrivals.lsrk':'full_arrivals.rs'}
     for test in checks.values(): boundary(raw,test)
     seen=set()
     summary=['file\tline\twas\tbecame\tresult\treason']

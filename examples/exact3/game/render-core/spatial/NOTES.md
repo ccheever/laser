@@ -46,3 +46,40 @@ when integrating this branch. rc_span_step, rc_spatial_plan,
 rc_spatial_touch and rc_spatial_refit now execute within K. Direct
 controls for those ABI exports stay in the spatial probe. The lead
 owns required.tsv and the aggregate survivor ledger.
+
+### Spatial at integration 2eb275736a
+
+* Registered and Registrar. routes.lsrk imports RcRegistrationState
+  from shared/registered.lsrk. Registrar::bound passes the actual
+  Registered.header to rc_spatial_registered. This consumes renderer
+  and owner directly, regardless of flags. Records::bound uses the two
+  words granted by its own loan. rc_registration_find expects a
+  registration arena, while a registrar already has the selected row.
+  RcRegistrar in types.lsrk holds producer and epoch. Its declaration
+  operations validate pipelines. Please expose the Initial.spatial
+  construction loan and publication of OptionalRecords, including
+  duplicate installation and its disposal. No epoch is supplied by
+  the host Registrar for that operation.
+* Plan. routes.lsrk imports RcPlan from types.lsrk, the target of
+  shared/contracts/types.lsrk. rc_spatial_batches selects the batch
+  range to filter. rc_plan_draws would skip batches of fewer than
+  three elements, which Rust filters too. rc_plan_push publishes
+  batches before this pass. Please expose a mutable span prefix per
+  CheckedBatch, including replacement of its length, plus a pass
+  operation that can replay Pass::count_batches and its filters.
+  The current RcPlan only locates a range in the frame owner's table.
+* Store in spatial.rs. rc_spatial_reassign writes the id under an
+  exclusive loan and issues the edge. Store::find still needs
+  (Scope, Owner, part) lookup including the entity chain. Neither
+  RcPayloadLease nor rc_index_read (one u32 key) grants this access.
+  RcInstanceLook describes (instance, look) claims. It cannot resolve
+  entities or retained part owners. No payload run is allocated by
+  spatial code.
+* The standalone group recipe omits registered.lsrk for spatial.
+  oracle/linked.py supplies the lead's linked_source for it in memory.
+  The normal production join already includes it. When updating
+  required.tsv, replace the rc_rebind entry by rc_spatial_reassign
+  in addition to the rc_span_step change above. Both helpers are
+  still covered by the direct probe. Avoid the parameter name
+  mode in exported functions until the witness selector has a
+  distinct name.

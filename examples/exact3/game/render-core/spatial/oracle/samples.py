@@ -8,6 +8,7 @@ import sys
 import tempfile
 import sweep
 import rowcheck
+import linked
 
 root=Path.cwd().parent
 here=Path('oracle')
@@ -39,13 +40,16 @@ def proof(name):
     else:
         files.extend([here/'rowcheck.py',here/(name[:-5]+'_tests.lsrk')])
         vectors=rowcheck.vectors() if name=='bands.lsrk' else []
+    if name=='routes.lsrk':
+        files.extend([here/'routecheck.py',here/'linked.py',root/'shared/registered.lsrk',
+                      root/'oracle/join.py',Path('store.lsrk'),Path('bounds.lsrk')])
     return dict(compiler=pin,math=digest(sweep.pose_math(True).encode()),
                 vectors=digest('\n'.join(vectors).encode()),
                 files={str(p.resolve().relative_to(root)):digest(p.read_bytes()) for p in files})
 
 
 def main():
-    assert sweep.text()==sweep.source(Path.cwd())
+    assert linked.supplied(sweep.text())==linked.source(Path.cwd())
     for name in files:
         if sys.argv[1:] and name not in sys.argv[1:]: continue
         proof_key=proof(name)
@@ -57,8 +61,11 @@ def main():
         if name=='planes.lsrk':
             fast=source+'python3 oracle/planecheck.py fast'
             confirm=source+'python3 oracle/planecheck.py native'
+        elif name=='routes.lsrk':
+            fast=source+'python3 oracle/routecheck.py fast'
+            confirm=source+'python3 oracle/routecheck.py native'
         elif name in original:
-            fast=source+'python3 oracle/sweep.py replay'
+            fast=source+'python3 oracle/linked.py replay'
             confirm=source+'python3 oracle/verify_sweeps.py edges'
         else:
             fast=source+'python3 oracle/rowcheck.py fast '+name

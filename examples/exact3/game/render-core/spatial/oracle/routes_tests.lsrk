@@ -1,0 +1,26 @@
+pub fn test_rc_registration_identity() -> bool:
+	let header=RcRegistrationState(renderer: 0x8000000100000002,owner: 3,flags: 255)
+	let id=rc_spatial_registered(header:,index: 0xffffffff)
+	return id.renderer==header.renderer and id.owner==3 and id.index==0xffffffff
+
+pub fn test_rc_filter_range() -> bool:
+	let plan=RcPlan(producer: 7,batches: 15,count: 9)
+	let result=rc_spatial_batches(plan:,installed: true,keep: false)
+	if result.count!=9 or result.batches!=15 or result.producer!=7: return false
+	let missing=rc_spatial_batches(plan:,installed: false,keep: false)
+	if missing.count!=0 or missing.batches!=15 or missing.producer!=7: return false
+	let kept=rc_spatial_batches(plan:,installed: true,keep: true)
+	if kept.count!=0 or kept.batches!=15 or kept.producer!=7: return false
+	let empty=rc_spatial_batches(plan:,installed: false,keep: true)
+	return empty.count==0 and empty.batches==15 and empty.producer==7
+
+pub fn test_rc_reassign() -> bool:
+	facets no_gc, fuel
+	var ids: FixedArray[u32,2]=fixed_new()
+	ids[1]=0xffffffff
+	if rc_spatial_reassign(edit ids: ids.as_mut_slice(),at: 2,id: 4)!=4: return false
+	if rc_spatial_reassign(edit ids: ids.as_mut_slice(),at: 1,id: 7)!=3 or ids[1]!=7: return false
+	if rc_spatial_reassign(edit ids: ids.as_mut_slice(),at: 1,id: 7)!=0 or ids[1]!=7: return false
+	if rc_spatial_reassign(edit ids: ids.as_mut_slice(),at: 1,id: 0)!=1 or ids[1]!=0: return false
+	if rc_spatial_reassign(edit ids: ids.as_mut_slice(),at: 1,id: 0xffffffff)!=2: return false
+	return ids[0]==0 and ids[1]==0xffffffff

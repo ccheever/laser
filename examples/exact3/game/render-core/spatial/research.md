@@ -264,3 +264,66 @@ fixed scratch initialization, disjoint row layout and request cursor
 remain costs to profile separately. The end-column trial is archived
 at 544993f72b. No new language change is justified. A checked
 fixed-extent loan remains the existing proposal.
+
+## Joined registration, plans and incoming bounds
+
+[observed] The registration header published at integration 2eb275736a
+is sufficient to issue BoundId during registration. A registrar borrows
+that exact row. The later Records loan already supplies the two identity
+words. The frame hands each producer's plan to K as a batch range. The
+selection is independent of the triangle count, so using rc_plan_draws
+as the filter predicate would lose calls. The original spatial code
+runs even on a batch whose geometry cannot yet issue a triangle.
+The new reassign operation edits the observer's id and returns the
+required subscription edge under the same loan. A repeated assignment
+can store the identical u32 without changing the returned action.
+
+[observed] RcSpatialMesh holds a 24-byte box and a four-byte stamp.
+A single replacement invalidates its old stamp. Batch arrivals issue
+a new nonzero stamp and can continue it across 64-update loans.
+Repeated handles keep the last box. Wrap clears all retained stamps
+before reusing 1. The renderer validates the entire batch before the
+first edit, including a foreign handle after a valid one. The native
+boundary regression keeps the spare row untouched on wrap and checks
+the additional slot used for a directory containing all 2^32 ids.
+A debug-only projection exposes the exact K box to the unchanged unit
+test that directly examines table.bounds. No production path reads it.
+
+[observed] The [post-fix placement](paired-typed.csv) and
+[observer](paths-typed.csv) repeats gave +114.3% [113.6, 115.3]
+against the shipping placement and +83.6% [83.1, 85.0] against flat
+Rust. Seek cost +454.0% [336.3, 555.4] and refit cost +59.3%
+[35.5, 76.9]. After connecting registration, the corresponding
+[placement](paired-seams.csv) and [observer](paths-seams.csv) results
+were +115.1% [113.9, 116.2], +83.1% [81.6, 84.3], +552.0%
+[408.5, 710.5] and +73.1% [42.8, 74.4]. The seek and refit A/A
+medians were +0.13% and +0.06%.
+
+[observed] The arrival experiment calls the original Store methods
+against the same downstream event recorder as the adapted methods.
+The original allocates 4,096 temporary Boolean flags each call.
+The stamp table retains 114,688 bytes for 4,096 bounds versus 98,304
+bytes originally, plus an epoch and 1,792 bytes of local update rows.
+The equivalent Rust implementation uses the same stamped layout.
+Common id and event vectors and allocator overhead are excluded.
+The timed loop changes 1, 65 or 512 bounds among 4,096 slots with
+one in eight retired, cycling 32 input lists over 256 updates. Arms
+rotate after each sample. Three warmups precede 21 paired samples.
+The intervals use 10,000 resamples of paired percentage differences.
+The original code and the two adapters must agree on callbacks,
+the rolling digest and the final box words.
+
+| Updates | K vs original, % | K vs equivalent Rust, % | Original A/A, % |
+|---|---:|---:|---:|
+| 1 | −32.2 [−35.0, −16.1] | +0.5 [−10.2, +1.4] | −0.14 [−0.93, +0.18] |
+| 65 | −13.0 [−14.4, −11.3] | −5.0 [−6.4, −1.8] | −0.14 [−0.32, +0.27] |
+| 512 | +23.1 [+20.8, +24.3] | +34.9 [+33.5, +48.6] | −0.37 [−0.90, +0.26] |
+
+[inferred] The [stamped samples](arrivals-seams.csv) vary materially
+from the [first](arrivals.csv) and [second](arrivals-repeat.csv)
+runs. In particular the one-update advantage disappears in one run.
+None of these observations establishes adoption parity. The fixture
+covers the store path through callback dispatch. It excludes the
+live list implementations, the frame and GPU. A future profiling
+pass should separate row conversion, lookup, copying, list callbacks
+and native boundary cost before selecting a storage layout.

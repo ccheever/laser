@@ -36,7 +36,7 @@ def run(*cmd, cwd=work, label=None, mode=None, fail=False):
 
 def main():
     import hashlib
-    from group import source
+    from linked import source
     source_hash=hashlib.sha256(source(group).encode()).hexdigest()
     with (root/'GROUPS.tsv').open() as f:
         groups = list(csv.DictReader(f, delimiter='\t'))
@@ -84,12 +84,20 @@ def main():
     for name in (group/'sources.order').read_text().splitlines():
         exports.update(re.findall(r'@export_abi\npub fn (rc_\w+)', (group/name).read_text()))
     assert active|exports==controls.faults.keys(),(active|exports)^controls.faults.keys()
+    adapted = exercise(game, work, 'adapted')
+    assert adapted==stock,(adapted,stock)
+    via_public={'rc_spatial_bound','rc_spatial_publish','rc_spatial_match_page'}
     import observed
     assert observed.focused<=active
     signals=observed.compare(work,game,rust/'game')
-    refused,replaced,shadows=controls.witnesses(run,work,log,stock_log,game,rust/'game',active-observed.focused)
+    refused,replaced,shadows=controls.witnesses(run,work,log,stock_log,game,rust/'game',active-observed.focused-via_public)
     for name in observed.focused:
         replaced[name]=refused[name]=shadows[name]='oracle/adapter/observed.rs'
+    for name in sorted(via_public):
+        assert 'BYPASSED '+name in run(work/'adapted',mode=name,fail=True)
+        assert 'REPLACED '+name in run(work/'adapted',mode='replace_'+name,fail=True)
+        assert 'retry ok' in run(work/'stock',mode='replace_'+name)
+        replaced[name]=refused[name]=shadows[name]='oracle/adapter/retirement.rs'
     assert active==shadows.keys()
     missing = exports - refused.keys()
     assert exports
@@ -104,8 +112,6 @@ def main():
         assert 'BYPASSED '+name in run(exe, mode=name, fail=True), name
         assert 'REPLACED '+name in run(exe, mode='replace_'+name,fail=True),name
         replaced[name]=refused[name]='oracle/adapter/probe.rs'
-    adapted = exercise(game, work, 'adapted')
-    assert adapted==stock,(adapted,stock)
     report = dict(retirement=stock.splitlines(),command=cmd, archive_sha256=digest, programs=programs,
                   packages=packages, cases=cases, refused_bypasses=refused,
                   adapter_entries=sorted(active),refused_replacements=replaced,

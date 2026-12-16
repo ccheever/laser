@@ -357,3 +357,57 @@ spatial/bands.lsrk	80	as_u32(step)!=0	true	refused	-
 spatial/bands.lsrk	85	run!=0	false	refused	-
 spatial/bands.lsrk	85	run!=0	true	refused	-
 spatial/bands.lsrk	85	!=	==	refused	-
+spatial/arrivals.lsrk	19	>	>=	refused	-
+spatial/arrivals.lsrk	19	page_kind>2 or changes.len==0	false	refused	-
+spatial/arrivals.lsrk	19	==	!=	refused	-
+spatial/arrivals.lsrk	19	or	and	refused	-
+spatial/arrivals.lsrk	20	and	or	refused	-
+spatial/arrivals.lsrk	20	page_kind==0 and changes.len!=1	false	refused	-
+spatial/arrivals.lsrk	20	page_kind==0 and changes.len!=1	true	refused	-
+spatial/arrivals.lsrk	20	!=	==	refused	-
+spatial/arrivals.lsrk	21	==	!=	refused	-
+spatial/arrivals.lsrk	21	and	or	refused	-
+spatial/arrivals.lsrk	21	==	!=	refused	-
+spatial/arrivals.lsrk	21	page_kind==2 and epoch==0	true	refused	-
+spatial/arrivals.lsrk	24	index>rows.len or (index==rows.len and not extra)	false	refused	-
+spatial/arrivals.lsrk	24	index>rows.len or (index==rows.len and not extra)	true	refused	-
+spatial/arrivals.lsrk	24	>	>=	refused	-
+spatial/arrivals.lsrk	26	==	!=	refused	-
+spatial/arrivals.lsrk	26	page_kind==1	true	refused	-
+spatial/arrivals.lsrk	26	page_kind==1	false	refused	-
+spatial/arrivals.lsrk	28	next==0	false	refused	-
+spatial/arrivals.lsrk	29	<	<=	refused	-
+spatial/arrivals.lsrk	31	extra	true	refused	-
+spatial/arrivals.lsrk	31	extra	false	refused	-
+spatial/arrivals.lsrk	34	page_kind==0	true	refused	-
+spatial/arrivals.lsrk	34	page_kind==0	false	refused	-
+spatial/arrivals.lsrk	35	<	<=	refused	-
+spatial/arrivals.lsrk	39	index<rows.len	true	refused	-
+spatial/arrivals.lsrk	51	epoch==0 or at>ids.len	true	refused	-
+spatial/arrivals.lsrk	51	epoch==0 or at>ids.len	false	refused	-
+spatial/arrivals.lsrk	51	>	>=	refused	-
+spatial/arrivals.lsrk	51	or	and	refused	-
+spatial/arrivals.lsrk	52	<	<=	refused	-
+spatial/arrivals.lsrk	54	<	<=	refused	-
+spatial/arrivals.lsrk	56	==	!=	refused	-
+spatial/arrivals.lsrk	56	row.stamp==epoch	true	refused	-
+spatial/arrivals.lsrk	57	and	or	refused	-
+spatial/arrivals.lsrk	57	extra and index==rows.len and last.stamp==epoch	false	refused	-
+spatial/arrivals.lsrk	57	extra and index==rows.len and last.stamp==epoch	true	refused	-
+spatial/arrivals.lsrk	57	==	!=	refused	-
+spatial/arrivals.lsrk	57	==	!=	refused	-
+spatial/arrivals.lsrk	57	and	or	refused	-
+spatial/routes.lsrk	15	installed and not keep	false	refused	-
+spatial/routes.lsrk	15	not	(removed)	refused	-
+spatial/routes.lsrk	15	installed and not keep	true	refused	-
+spatial/routes.lsrk	15	and	or	refused	-
+spatial/routes.lsrk	16	0	1	refused	-
+spatial/routes.lsrk	22	at>=ids.len	true	refused	-
+spatial/routes.lsrk	22	at>=ids.len	false	refused	-
+spatial/routes.lsrk	22	>=	>	refused	-
+spatial/routes.lsrk	22	4	3	refused	-
+spatial/routes.lsrk	22	4	5	refused	-
+spatial/routes.lsrk	24	edge!=0	true	SURVIVED	A zero edge means the old id is the new id. The extra write stores that identical word under an exclusive loan and returns the same edge.
+spatial/routes.lsrk	24	edge!=0	false	refused	-
+spatial/routes.lsrk	24	!=	==	refused	-
+spatial/routes.lsrk	24	0	1	refused	-

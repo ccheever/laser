@@ -5,6 +5,8 @@ mod cell;
 mod k { include!("abi/unit.rs"); }
 use geometry::{Box3,Planes,morton,world};
 include!("stock.rs");
+include!("arrivals.rs");
+include!("routes.rs");
 
 fn bits(b: Box3) -> [u32;6] {
     [b.lo.x,b.lo.y,b.lo.z,b.hi.x,b.hi.y,b.hi.z].map(f32::to_bits)
@@ -130,6 +132,8 @@ fn compare(i:u32,seed:u32,x:[u32;50]) {
     let bytes=seed.to_le_bytes();
     assert_eq!(u32::from_le_bytes(bytes),k::rc_spatial_entry(0,0,0,&bytes).unwrap().slot);
     rows(i,seed,&m,&planes);
+    arrival(i,seed,b,other);
+    routing::compare(seed,i,b);
 }
 fn main() {
     let count:u32=std::env::args().nth(1).unwrap().parse().unwrap();
@@ -163,5 +167,5 @@ fn main() {
         }
         done+=1;
     }
-    println!("{{\"placement\":{done},\"contains\":{done},\"key\":{done},\"morton\":{done},\"world\":{done},\"union\":{done},\"planes\":{done},\"outside\":{done},\"mirror_le\":{done},\"observer\":{done}}}");
+    println!("{{\"placement\":{done},\"contains\":{done},\"key\":{done},\"morton\":{done},\"world\":{done},\"union\":{done},\"planes\":{done},\"outside\":{done},\"mirror_le\":{done},\"observer\":{done},\"arrival\":{done},\"routing\":{done}}}");
 }

@@ -13,14 +13,15 @@ mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export TMPDIR="$CARGO_TARGET_DIR"
 mode=${1:-check}
 case "$mode" in
-    bench) exec python3 oracle/bench.py ;;
-    smoke|record|build) exec python3 ../oracle/group.py "$mode" ;;
+    bench) python3 oracle/bench.py && exec python3 oracle/compare.py bench ;;
+    smoke|record|build) exec python3 oracle/linked.py "$mode" ;;
     check) ;;
     *) echo 'usage: ./check.sh [build|smoke|check|bench|record]' >&2; exit 2 ;;
 esac
-python3 ../oracle/group.py check
-python3 oracle/rowcheck.py check bands.lsrk
+python3 oracle/linked.py check
+python3 oracle/rowcheck.py check bands.lsrk arrivals.lsrk
 python3 oracle/planecheck.py check
+python3 oracle/routecheck.py check
 python3 oracle/compare.py
 python3 oracle/samples.py
 python3 oracle/verify_sweeps.py

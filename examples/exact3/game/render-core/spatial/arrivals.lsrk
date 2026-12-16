@@ -1,0 +1,59 @@
+from "types.lsrk" import RcBox3
+
+// One arrival stamp per retained local bound. The optional final slot
+// permits all 2^32 indices while slice lengths stop at u32::MAX.
+pub record RcSpatialMesh:
+	local: RcBox3
+	stamp: u32
+
+pub record RcSpatialUpdate:
+	index: u32
+	local: RcBox3
+
+// Mode 0 replaces one bound. Mode 1 begins an arrival and page_kind 2
+// continues it across input pages. The caller validates every handle
+// before the first page. Check the full page before changing any slot.
+@export_abi
+pub fn rc_spatial_publish(edit rows: Slice[RcSpatialMesh], edit last: RcSpatialMesh, extra: bool, changes: Slice[RcSpatialUpdate], page_kind,epoch: u32) -> u64:
+	facets no_gc, fuel
+	if page_kind>2 or changes.len==0: return 0
+	if page_kind==0 and changes.len!=1: return 0
+	if page_kind==2 and epoch==0: return 0
+	for i in 0..<changes.len:
+		let index=changes[i].index
+		if index>rows.len or (index==rows.len and not extra): return 0
+	var next=epoch
+	if page_kind==1:
+		next=epoch+%1
+		if next==0:
+			for i in 0..<rows.len:
+				rows[i].stamp=0
+			if extra: last.stamp=0
+			next=1
+	var stamp=next
+	if page_kind==0: stamp=0
+	for i in 0..<changes.len:
+		let update=changes[i]
+		let index=update.index
+		let item=RcSpatialMesh(local: update.local,stamp:)
+		if index<rows.len:
+			rows[index]=item
+		else:
+			last.local=update.local
+			last.stamp=stamp
+	return 0x100000000|as_u64(next)
+
+// The store lends only its live address range. A returned index still
+// needs a live owner lookup before issuing the pose or order callback.
+@export_abi
+pub fn rc_spatial_match_page(rows: Slice[RcSpatialMesh], last: RcSpatialMesh, extra: bool, ids: Slice[u32], at,epoch: u32) -> u64:
+	facets no_gc, fuel
+	if epoch==0 or at>ids.len: return 0
+	for i in at..<ids.len:
+		let index=ids[i]
+		if index<rows.len:
+			let row=rows[index]
+			if row.stamp==epoch: return 0x100000000|as_u64(i)
+		else if extra and index==rows.len and last.stamp==epoch:
+			return 0x100000000|as_u64(i)
+	return 0x100000000|as_u64(ids.len)

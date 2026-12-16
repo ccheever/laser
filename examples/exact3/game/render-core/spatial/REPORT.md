@@ -19,84 +19,97 @@ partial, six test files are replayed and none are untouched.
 | Total | 10 | 2,087 | 2,097 |
 
 PLAN and the lead validator count one final empty row per path.
-The 586 lines of production K exclude tests, bindings and adapters.
-The new operations cover the changed and settle queues, observer
-transitions, binary search, clipped spans, band refit actions, rekey
-and bucket reacquisition, revision and work accounting, id checks,
-batch membership, keep and camera decisions. The port keeps the
-lead's pose math, endpoints and shared records. No new vendor copy
-or private dependency is required.
+The 759 lines of production K exclude tests, bindings and adapters.
+No row changed status or rung. Spatial now uses the live registration
+header to issue bound handles, selects the plan range and writes the
+binding in K. K owns typed chunk headers, band compaction, visibility,
+mesh updates and the stamped arrival table. The Rust adapter lends
+the storage. See NOTES.md for the specific missing operations.
 
-## Results
+## Checks at integration 2eb275736a
 
-* Both targets verified 105 group functions. Lean approved 491 of
-  536 sites with 45 residuals per target. The production join verified
-  394 functions and approved 2,330 of 3,107 sites, leaving 777 per
-  target. Residual checks remain enabled.
-* Ran the group and integration stages of check.sh separately.
-  RC_JOIN_CHECK=1 ./check.sh and ./check.sh smoke passed. The pin
-  reproduced 2,508 vectors. Optimized native, ASan/UBSan and Pilot
-  passed 40 replay tests each. Wasm passed 40. Four additional tests
-  passed on every arm. All 38 directed changes were refused.
-* Ran kmutate on all eight units. Of 318 changes, 305 were caught by
-  the replay and six by additional tests. Seven equivalent changes
-  at six distinct line and replacement combinations are documented.
-  Zero timeouts. The fresh check matched all eight cached sweep hashes
-  and retested the actionable survivors.
-* Stock Rust and the full joined adapter each passed 736 tests in
-  38 result groups. Render-core passed 500 with eight ignored.
-  Exact-game-2d passed 236 with two ignored. All 746 outcomes matched
-  by name and multiplicity after removing source line numbers from
-  doctest labels. The adapters moved four doctest locations. Ignored
-  tests remain ignored. The 21 spatial cases include six Metal tests
-  on Apple M5 Ultra with six adapter messages and zero skip messages.
-  The frame fixture runs under the work test. The lead overlay
-  confirmed the original test files byte for byte.
-* The integration driver refused all 31 native entry bypasses, 30
-  through original cases and rc_arrived via the direct probe. The
-  public producer probe reproduced the earlier adapter failure at
-  spatial/store.rs:67, `index out of bounds: the len is 2 but the index is 2`.
-  Limiting the id scan to the store length fixed it. The final adapter
-  matched stock on both keys, both rejection reasons and retry.
-* Both ./check.sh bench and the RC_SPATIAL_TRIAL=1 repeat passed the
-  digest and exact span checks. The standard repeat cost 116.1% more
-  than shipping Rust for placement, 92.2% more than checked flat Rust,
-  180.1% more for narrow seek and 142.0% more for refit and filtering.
-  Both observer paths retained 24,912 bytes. The extra column cost
-  2,144 bytes and missed the timing rule. See research.md and the raw
-  CSVs for paired intervals, noise controls and experiment limits.
-  These measurements exclude the complete frame and GPU.
-* The repository wrapper reported `ETIMEDOUT` and
-  `Gate exceeded its 60-second budget.` Per COMPILER.md the four
-  individual commands then passed. Budgets checked seven categories,
-  caps tests passed 22/22, issue format passed and ref-check checked
-  337 LLP documents and 2,475 references, zero errors or unchecked.
+* The baseline rerun reproduced the previous evidence byte for byte.
+  The lead's shared contract check passed nine tests per target and
+  checked the inventory of 239 recorded edits.
+* Native64 and Wasm each verified 114 standalone functions.
+  Lean approved 521 of 580 sites,
+  leaving 59 checked at runtime per target. The full join verified
+  404 functions and approved 2,425 of 3,227 sites, leaving
+  802 per target.
+* The original 2,508 vectors reproduced exactly. Each of the three
+  native configurations and Wasm passed 40 replay tests, 37 typed
+  table and routing tests, 48 plane tests and four boundary tests.
+  These suites reuse vectors. All 38 directed faults were refused.
+* Each of 12 comparisons ran on a million generated inputs per
+  build, with overflow checks on and debug assertions off and vice
+  versa. The paths share input tuples. They include the original
+  Store, observer, binding and plan methods with callback recorders.
+  Stored floats compare by bits. Computed NaNs compare by class.
+  Signed zeros, subnormals, infinities and NaNs exercise each of the
+  50 generated float fields. All runs here were on arm64 macOS.
+* The check verified 11 pinned samples. Of 412 changes,
+  389 failed the first checks and 15 more failed the additional
+  regressions. The remaining 8 are equivalent and documented in
+  mutation-survivors.tsv. No timeout counted as a refusal.
+* Stock and joined adapters each passed 736 tests in 38 result
+  groups. Render-core passed 500 with eight ignored and exact-game-2d
+  passed 236 with two ignored. All 746 outcomes matched by test name
+  and multiplicity after stripping doctest line numbers. The spatial
+  subset has 21 cases including six GPU cases. The lead checks that
+  the original test files are byte-identical.
+* Every one of the 34 adapter entries and 6 direct helper probes
+  caught both a skipped call and a substituted result after a
+  successful call. The stock executions provide the comparison on the
+  same witnesses. The producer probe checks replacement after trailing
+  removals, foreign handles, retry, duplicate ids and a 65-item batch.
+* The repository wrapper reported ETIMEDOUT and exceeded 60 seconds.
+  All four checks passed separately. Seven budgets, 22 of 22 caps tests,
+  issue format and ref-check passed. The last checked 337 LLP documents
+  and 2,549 references with zero errors or unchecked entries.
 
-## Blockers and disposition
+## Limits and disposition
 
-1. In spatial.rs Rust still allocates and destroys the observer vectors,
-   retains live owner maps and installs renderer callbacks. Tests and
-   records access those fields directly. A native owner cannot cross
-   the ordinary joined ABI. The reproducer in BLOCKERS.md fails with
-   LSR0101 and LSR0107. The lead needs to publish a retained store
-   usable by both targets.
-2. In spatial/store.rs the canonical owner, scope, pose subscription
-   list, bound writes and live order bucket access depend on that
-   store and its providers. Per LEAD-NOTES these stay in Rust until
-   the providers publish them. NOTES.md specifies the loan required.
-3. The shared manifest stopped with
-   `AssertionError: game/render-core/src/faults.rs` at join.py:42.
-   Inventory has 238 lines and the values group has 237. This is
-   outside the lane. The driver validates the ten spatial assignments
-   and inventory counts, then runs the unmodified lead production join
-   in GROUPS.tsv order and the lead overlay. Reconcile the other
-   ledgers and aggregate survivor list before the whole-crate audit.
-4. Performance does not qualify for adoption. No independent review
-   ran because the brief excludes reviewers and remote commands.
-   Astra 6.3, Fable and Neon remain open. The fixed extent RFC stays
-   a draft. The coordinator owns full-frame comparison and rung 4.
+1. spatial.rs (542 physical lines) needs a retained observer shared
+   by records, registrar and frame. The registration header supplies
+   identity. The registrar still lacks the Initial.spatial loan and
+   the frame still owns mutable batch spans and Pass::count_batches.
+   See repro/observer.lsrk for LSR0101 and LSR0107.
+2. spatial/store.rs (146 physical lines) needs a live store callback
+   with canonical owner and scope, pose subscription delivery and
+   reacquisition of an order bucket after rekey. Payload leases
+   cannot perform these operations. See repro/subscription.lsrk
+   for LSR0105.
+3. The aggregate manifest failed on game/render-core/src/faults.rs
+   at join.py:42. Inventory has 238 and values has 237. The local
+   driver checks all ten assignments and inventory counts, then
+   builds the unmodified lead join and overlay in GROUPS.tsv order.
+   The lead also needs to refresh required.tsv and the survivor list.
+4. Keep shipping Rust. The joined registration run of ./check.sh bench
+   measured +115.1% for placement versus shipping Rust and +83.1%
+   versus flat Rust. Seek cost +552.0% and refit +73.1%. The dense
+   directory held 24,720 bytes versus 24,912. The mesh table adds
+   four bytes per bound. See research.md for the arrival comparisons,
+   paired intervals, controls and memory limits. No full frame or GPU
+   timings or adoption claim. The brief excludes reviewers and remote
+   commands. Astra 6.3, Fable and Neon remain open.
 
 ## Failed attempts and corrections
+
+* The first generated clip failure occurred at step 5,700 with
+  seed 4196069831. Rust rejected the box and K kept it. The maximum
+  now selects the finite operand when the first magnitude is NaN.
+* The original suite alone missed rc_band_key, rc_box_union,
+  rc_spatial_entry and rc_spatial_keep result changes. Focused
+  comparisons of the corresponding method outputs caught them.
+* The former equal-capacity assertion failed after the typed directory
+  saved 192 bytes. The benchmark now checks the difference from
+  measured element sizes and capacities.
+* A steering interruption stopped one run. Editing the benchmark
+  command during another run yielded "py: command not found" at
+  check.sh:26. The resumed integration exposed E0308 because the
+  witness mode shadowed the u32 argument. Renaming it page_kind,
+  repeating the affected sample and running the entire check again
+  resolved these failures. See BLOCKERS.md for the typed loan issues.
 
 * Stock suite registration failed with `Bun 1.4.2 is older than the pinned Bun 1.4.5`.
   Used the existing pinned binary and reran successfully.

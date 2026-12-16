@@ -103,3 +103,22 @@ the input filename. Neither requires the renderer dependencies.
 The comparison `if action>>33!=0` produced LSR0010. The explicit
 `if (action>>33)!=0` works. A diagnostic suggesting parentheses
 around the shift would locate the intended expression.
+
+### Published records at 2eb275736a
+
+The live registration header and plan range now cross by value. The
+two capabilities above still block the same 542 and 146 physical
+lines. In particular RcRegistrar lacks the Initial.spatial storage
+loan. RcPayloadLease has only generation and length. It cannot look
+up an owner or deliver a subscription. See NOTES.md for the exact
+producer interfaces requested. Reproducers are under repro/.
+
+### More friction
+
+The typed slice in the test did not accept pair.as_slice().take(1)
+(LSR0107). FixedArray lengths must be positive (LSR0102). Use a
+separate one-element array and exercise an empty change set at the
+native ABI. A typed prefix operation could cover both tests. The
+instrumented Rust wrapper declared a local mode of type u8, hiding
+an argument of type u32 (E0308). Naming that argument page_kind
+works. The ordinary binding has no such collision.

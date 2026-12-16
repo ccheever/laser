@@ -24,7 +24,7 @@ def summary(path):
 
 
 if __name__=='__main__':
-    raw = subprocess.check_output([sys.executable,'../oracle/group.py','bench'],text=True)
+    raw = subprocess.check_output([sys.executable,'oracle/linked.py','bench'],text=True)
     print(raw,end='')
     folder = next(s[len('Logs in '):] for s in raw.splitlines() if s.startswith('Logs in '))
     summary(Path(folder)/'paths.csv')

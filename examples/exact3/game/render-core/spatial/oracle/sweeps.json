@@ -1,4 +1,23 @@
 {
+  "arrivals.lsrk": [
+    {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "files": {
+        "oracle/providers.py": "d3536a10a45ed2cdb7ec2c162cc092c0e46d003130a497fb1f3f66e94cd9b9c7",
+        "oracle/schedule/wasm.js": "aa196b4682ce65bccae80ff6a04291886f92dda602d3cba98bc94655f1174690",
+        "oracle/test_report.py": "db9796e2964995770006e1bb915a91125ba6b48ae29e30cf19f4693bdcd7bf14",
+        "spatial/arrivals.lsrk": "a05683c57bff7ab58714392a2ad6b58e438c93dc187258aef3bb3579bba7c47a",
+        "spatial/oracle/arrivals_tests.lsrk": "4e0c81aaf916403ea7d1d4a707f552eb43ffc8cde00b28b72b6b6109a002867e",
+        "spatial/oracle/rowcheck.py": "b69adcb0a5ba99ce69a827fb39d7b36e4d72f755f206fee6bd22edbe07da18ac",
+        "spatial/oracle/sweep.py": "da3baa2bd16094c1ad48b41fb77e0872a02b7d6aa39202b8e99bcdfaaf140a74",
+        "storage/endpoints.lsrk": "8ebc027fdf670a00c4333dc15fa29bdab2d0a73f55d69cdc276ff48f6f731e2d",
+        "types.lsrk": "aa03b4811e6f1109d80c5d7819b3ab17f24d35cdf233d6c7fa98db75ad318de8"
+      },
+      "math": "2c81a31e16eeb8bfced6610f5e8b91893014669deacee37e4853ff4954a75247",
+      "vectors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "60d4de8bbe6dfbf4391733be05d48bc08525d24731a8244aafb15b730c5937ba"
+  ],
   "bands.lsrk": [
     {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -137,6 +156,31 @@
       "vectors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
     },
     "28d9173e056c2f8cf7e01bac4e11f346e863192c9af75510f22c2c30fed56556"
+  ],
+  "routes.lsrk": [
+    {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "files": {
+        "oracle/join.py": "e3b76c8736555313e330c12b3bb8e83ecda9fc09b5aede84735bb7018604a40c",
+        "oracle/providers.py": "d3536a10a45ed2cdb7ec2c162cc092c0e46d003130a497fb1f3f66e94cd9b9c7",
+        "oracle/schedule/wasm.js": "aa196b4682ce65bccae80ff6a04291886f92dda602d3cba98bc94655f1174690",
+        "oracle/test_report.py": "db9796e2964995770006e1bb915a91125ba6b48ae29e30cf19f4693bdcd7bf14",
+        "shared/registered.lsrk": "0a59ce7d1d4051334214e1a3c10cda2a5d6eb63775f62ba93cdc15aff62de381",
+        "spatial/bounds.lsrk": "5403d00485e4c049eceb3e99a6fdc330e22bf901ed48db39dc0bf36245e4f7e7",
+        "spatial/oracle/linked.py": "33b63248873386d157f152fccc88154cbf889c1b623fbda0e80d76c7fefa5175",
+        "spatial/oracle/routecheck.py": "013e7f75e9a08b2580d8c12ee329163b82d8979a0e03b6ac243de86fe4e44c3b",
+        "spatial/oracle/routes_tests.lsrk": "399d9ad70679342227f093622dd554eecbadfd5a52cbd8ca8bc4951f285645c2",
+        "spatial/oracle/rowcheck.py": "b69adcb0a5ba99ce69a827fb39d7b36e4d72f755f206fee6bd22edbe07da18ac",
+        "spatial/oracle/sweep.py": "da3baa2bd16094c1ad48b41fb77e0872a02b7d6aa39202b8e99bcdfaaf140a74",
+        "spatial/routes.lsrk": "bf2536260e3ff407af7c05ec6989f1928b5e5bfeac4595c1fb7c218993839729",
+        "spatial/store.lsrk": "430048fe76d877eeea78b77c704c810b1181d406b584424dc268f023d336d513",
+        "storage/endpoints.lsrk": "8ebc027fdf670a00c4333dc15fa29bdab2d0a73f55d69cdc276ff48f6f731e2d",
+        "types.lsrk": "aa03b4811e6f1109d80c5d7819b3ab17f24d35cdf233d6c7fa98db75ad318de8"
+      },
+      "math": "2c81a31e16eeb8bfced6610f5e8b91893014669deacee37e4853ff4954a75247",
+      "vectors": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    "685268cf90357b20c6c0a7d4127a4e669b8891c89466e9b3827354ee1ad07c28"
   ],
   "store.lsrk": [
     {

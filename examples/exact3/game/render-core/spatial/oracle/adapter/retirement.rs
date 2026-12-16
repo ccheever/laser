@@ -72,6 +72,9 @@ fn main() {
     }
     r.set_bounds(&[]);
     r.set_bounds(&[local, local]);
+    let mut batch = [local; 65];
+    batch[64] = (id, -Vec3::ONE * 2., Vec3::ONE * 2.);
+    r.set_bounds(&batch);
     r.keep_all(true);
     r.keep_all(true);
     r.keep_all(false);
