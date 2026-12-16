@@ -2412,6 +2412,7 @@ machine. They measure the compile command only.
 missing Lean verification, invalid site totals, absent files and
 bad headers each stopped both targets. The Wasm branch also rejected
 a different target and an incorrect byte count. The driver wrote no
-success report in any of the 14 cases. Two further controls caught
+success report in any of the [14 cases](oracle/test_build.py).
+Two further controls caught
 a missing frame source and a duplicated names source. The ordinary
 combined path still runs the 30 record checks and 16 layout job cases.

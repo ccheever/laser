@@ -75,6 +75,9 @@ grid.wasm under the printed scratch directory. Its build.json records
 the source hash, owners and Lean counts. The join includes the seven
 owner declarations. Host session bindings need rustc, so the full
 check generates them when building the Rust overlay.
+Run `python3 oracle/test_build.py` separately to exercise the two
+compiler calls, failed builds and source inventory with simulated
+compiler results.
 
 The [base check](oracle/base_snapshot.py) verifies all three files in
 `vendor/base/007` against the published SHA-256 values. In a full checkout
@@ -213,7 +216,7 @@ seven lines of C and the owner probes add 30. No scaffolding counts as ported co
 
 | Directory | Rust harness | Python | K harness | JS | Rust adapters |
 |---|---|---|---|---|---|
-| oracle | 1353 | 3882 | 271 | 41 | 335 |
+| oracle | 1353 | 3973 | 271 | 41 | 335 |
 | geometry/oracle | 1911 | 582 | 783 | 71 | 1295 |
 | tracks/oracle | 1330 | 679 | 543 | 15 | 455 |
 | place/oracle | 2193 | 866 | 394 | 59 | 470 |
