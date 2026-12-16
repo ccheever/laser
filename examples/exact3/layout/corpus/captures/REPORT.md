@@ -90,7 +90,9 @@ The repository gate passed all seven budget categories, 22 regression
 tests, issue formatting and 2,305 references with zero errors. During
 the first npm run, its default update notifier made one registry GET
 for npm version metadata. This violated the network restriction. No
-package was installed. The repeat uses npm offline mode with the
-update notifier disabled. During a brief overlap of two Cargo builds
-and the mutation sweep, five compiler jobs were active. The peer build
-was paused until the sweep ended.
+package was installed. The repeat passed in npm offline mode with
+the update notifier disabled and zero HTTP fetches in the log.
+
+During a brief overlap of two Cargo builds and the mutation sweep, five
+compiler jobs were active. The peer build was paused until the sweep
+ended.
