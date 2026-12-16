@@ -1,0 +1,23 @@
+// The caller lends the complete UTF-8 command output and one cursor.
+// Slots are next byte, accepted start and accepted end. An incomplete
+// or invalid line does not hide a later valid JSON value. The accepted
+// slice remains the original spelling for base_pull's numeric bits.
+@export_abi
+pub fn at_cargo_row(output: Slice[u8], edit cursor: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if cursor.len<3 or cursor[0]>output.len: return 0
+	var start=cursor[0]
+	for i in start..<output.len:
+		let lf=output[i]==10
+		if not lf and i+1<output.len: continue
+		var end=i+1
+		if lf:
+			end=i
+			if end>start and output[end-1]==13: end-=1
+		cursor[0]=i+1
+		if base_accept(s: output.tail(start).take(end-start)):
+			cursor[1]=start
+			cursor[2]=end
+			return 2
+		start=i+1
+	return 1

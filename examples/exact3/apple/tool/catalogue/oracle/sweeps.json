@@ -890,5 +890,27 @@
     "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
     "tests_sha256": "d0d32ce2112138c8b5891d263af5d8ad06356783005dc888cf655190301bcd6a",
     "comparisons": 50
+  },
+  "cargo_rows.lsrk": {
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": 0,
+    "source_sha256": "6b17e5dc74f77e01884fb130745f782effc4103079da15cf32b45d8c68fa2624",
+    "providers": {
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+      "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "oracle/cargo_rows_tests.py": "c7f76b6c7d0025ffbfa3ab980b2b69b169bea7e46dbbc5f9e2a9d29f6ec6cce7",
+      "oracle/cargo_rows_once.py": "e7b1cfd5c47b6d8bcf11249dba4f8c18dbf0822add1749c2cad025f2b8460a08",
+      "oracle/cargo_rows_vectors.jsonl": "c9aba0b252aae34d4aae96019e268e56e3a68da606d1ccb79d492724ad7b74dd"
+    },
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "tests_sha256": "515189b5378f4ec61b384053d57ddc82dc9b416aa34ba183619e03ca5c1d74c5",
+    "comparisons": 27
   }
 }

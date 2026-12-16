@@ -667,3 +667,7 @@ The target lookup runs after canonicalization. Escaped object names and the fina
 ### Borrowed arguments and loader paths
 
 Empty arguments can share the same raw offset. A borrowed configuration of length zero may therefore be represented by the empty suffix of its predecessor. The adapter returns the exact slice from the selected offset. Command probes observed the real Command environment with no paths, an empty path, mixed empty segments, non-UTF-8 data, NUL and a colon. The OS operation is lent the resulting bytes only after K has validated every offset.
+
+### Cargo values for Rust callers
+
+A formatted JSON round trip can change a floating-point value. The K reader lends original accepted ranges and supplies the type and bits of each number. The unchanged device wrapper test consumes the resulting artifact object through its existing Rust API. The standalone tests also cover negative zero, exponents, overflow, escaped surrogates, duplicate keys, bad rows and deep input.

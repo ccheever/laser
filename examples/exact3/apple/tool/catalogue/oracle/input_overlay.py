@@ -16,6 +16,7 @@ import tier_overlay
 import compile_overlay
 import wrapper_overlay
 import resident_overlay
+import cargo_rows_overlay
 import runtime_overlay
 import metadata_overlay
 import host_build_overlay
@@ -32,6 +33,7 @@ entries = {
     **compile_overlay.entries,
     **wrapper_overlay.entries,
     **resident_overlay.entries,
+    **cargo_rows_overlay.entries,
     **runtime_overlay.entries,
     **metadata_overlay.entries,
     **host_build_overlay.entries,
@@ -116,6 +118,11 @@ def install(tool, kinds, adapters, probes=False):
         target=build/"catalogue.rs"
         assert target.read_bytes()==(original/target.name).read_bytes()
         changed[target]=runtime_overlay.install(changed.get(target,target.read_text()),adapters,probes)
+    if set(kinds).intersection(cargo_rows_overlay.entries):
+        assert set(cargo_rows_overlay.entries) <= set(kinds)
+        target=build/"catalogue.rs"
+        assert target.read_bytes()==(original/target.name).read_bytes()
+        changed[target]=cargo_rows_overlay.install(changed.get(target,target.read_text()),adapters,probes)
     if "resident" in kinds:
         assert {"wrapper","configuration","fresh"} <= set(kinds)
         target=build/"catalogue.rs"
@@ -130,7 +137,7 @@ def install(tool, kinds, adapters, probes=False):
         assert target.read_bytes()==(original/target.name).read_bytes()
         changed[target]=compile_overlay.install(changed.get(target,target.read_text()),adapters,probes)
     for kind in kinds:
-        if kind in tier_overlay.entries or kind in compile_overlay.entries or kind in wrapper_overlay.entries or kind in chain_overlay.entries or kind in home_overlay.entries or kind in watch_overlay.entries or kind in select_overlay.entries or kind in destinations_overlay.entries or kind in publisher_overlay.entries or kind in host_build_overlay.entries or kind in metadata_overlay.entries or kind in runtime_overlay.entries or kind in resident_overlay.entries or kind in read_overlay.entries:
+        if kind in tier_overlay.entries or kind in compile_overlay.entries or kind in wrapper_overlay.entries or kind in chain_overlay.entries or kind in home_overlay.entries or kind in watch_overlay.entries or kind in select_overlay.entries or kind in destinations_overlay.entries or kind in publisher_overlay.entries or kind in host_build_overlay.entries or kind in metadata_overlay.entries or kind in runtime_overlay.entries or kind in cargo_rows_overlay.entries or kind in resident_overlay.entries or kind in read_overlay.entries:
             continue
         target = build / ("catalogue_audit.rs" if kind in ("plan", "audit", "rule", "record", "normalize", "visit", "read") else "catalogue.rs")
         assert target.read_bytes() == (original / target.name).read_bytes()
@@ -315,7 +322,9 @@ def check(folder, kinds, adapters, info=None, *, probes=True):
                     for op in ("SKIP", "REPLACE")]
         baseline = run(kind, {})
         if not probes:
-            results[name] = dict(test=test,case=case,sha256=hashlib.sha256(original.read_bytes()).hexdigest(),exit=baseline)
+            result_key = "ReadFiles::read" if kind=="cfg_read" and "routing" in kinds else name
+            assert result_key not in results, (kind,result_key)
+            results[result_key] = dict(test=test,case=case,sha256=hashlib.sha256(original.read_bytes()).hexdigest(),exit=baseline)
             continue
         refused = {c: run(c, {c: "1"}) for c in controls}
         stock = run(kind + "-rust", {}, fallback=True)
