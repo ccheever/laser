@@ -25,23 +25,55 @@ looks names up. K constructs the qualification object in wire order from
 13 encoded values and an elapsed time. The stepper publishes a fixed
 verdict projection and releases the requested handles in order.
 
-The adapter still stores paths, strings, the candidate, findings,
-ordered rows, clocks and the nested Rust result. It owns initialized
-storage loans, converts process results to completion tags and runs
-per-file schema, policy, union and replay callbacks. It still interprets
-some errors, including an empty change list and the merge process exit,
-and deduplicates replay errors. The Rust wrappers, derives, nested
-serde_json encoding, named temporary file, handle implementations and
-Git executable remain. K policy supplies Owners and pieces. The extra
-joined run uses K process for Lease. Gate, tree difference, checks, units
-schema, hourly timing conflicts, command execution and interrupt handling
-still use the pinned callbacks. These are integration gaps.
+K also interprets the merge process result, selects the concurrent
+timing check, deduplicates replay errors and tracks the three ordered
+lists of refusals, authorized labels and denied labels. It converts
+elapsed clock readings into a phase map and writes JSON for its own
+strings, lists and phases. The gate still supplies encoded BudgetMiss,
+Cost and GateReport values through Rust.
 
-The [order](order) file lists the eight private fragments. Stage
-types.lsrk separately. The standalone builder joins the imported base
-text, number, fields and TOML modules and uses the shared tree digest
-with the vendored digest. K builds from committed data. The Unicode table
-is cross-checked with the Rust pin.
+Rust lends initialized storage, retains paths, handles and Git command
+results, invokes callbacks, and converts the final result into the
+borrowed crate's public QueueVerdict. QueueVerdict and Cleanup retain
+their Rust serde derives. Rust still runs per-file schema, policy,
+union and replay loops. It still interprets some conditions such as
+a change list being empty, and owns Instant, tempfile, filesystem
+and signal operations. K policy supplies Owners and pieces. The joined
+archive uses K process for Lease. Gate, tree difference, checks, units
+schema, hourly timing conflicts, command execution and interrupt handling
+still depend on the pinned callbacks.
+
+The [order](order) file lists nine fragments. Stage types.lsrk separately.
+The joined graph imports base_quote from process.lsrk. The standalone
+builder stages its JSON, radix and pull fragments from snapshot 007 and
+imports base_display from the common base module. The Unicode table is
+checked with the Rust pin. No Rust source is needed to build K.
+
+## Queue payloads
+
+The queue owns the written prefix of a byte pool and the row layout in
+a separate u64 loan. The first ten words hold the row count, byte count,
+refusal mask, denial count, phase presence bits and five binary64 bit
+patterns in phase order. Each later pair holds the tag and packed LoSpan
+of a LoQueueItem. All spans are relative to the byte pool. K appends and
+reads the rows. The adapter grows initialized storage on request with
+the old prefix intact. The two buffers live until verdict conversion.
+An individual contiguous field or pool above the u32 limit still needs
+a streaming interface.
+
+* lo_queue_add takes an ordinary failure, allowed row, denied row, replay
+  error or end-of-authorization event. It reserves rows before promoting
+  all denied labels. Unless overridden, these become refusals at that
+  point in order. Rows 0, 1, 2 and 3 denote ordinary, authorized, denied
+  and promoted items. Return 0 accepts, 1 requests row capacity, 2
+  requests byte capacity and 3 signals a malformed projection.
+* lo_queue_next emits one normalized error or allowed label at a time.
+  A short destination leaves the cursor on the same item. The adapter
+  converts the final row stream into the public Vec values.
+* lo_queue_stamp accepts Duration seconds and nanoseconds. A nested
+  FixedArray of five LoQueueItem records orders the phase keys for
+  JSON. lo_queue_json encodes these values and the queue-owned fields
+  of the qualification. The scalar ABI exchanges float bits unchanged.
 
 ## Calling lo_queue_step
 
@@ -110,14 +142,19 @@ complete ownership and a real dependent.
   Rust tests. `bash check.sh capture` refreshes the literal and union
   vectors before attempting the full check. Regenerate the mutation
   results if any hashed input changes.
-* `python3 -B oracle/sweep.py` runs kmutate on every implementation
-  file. The group check validates the stored sweep against input hashes,
-  compiler and the documented survivors. The full sweep is separate.
+* `bash check.sh iterate` uses 4,096 generated cases in each of the
+  manifest and payload comparisons. The normal check uses a million.
+* `python3 -B oracle/sweep.py payload.lsrk` runs kmutate on that file.
+  It tries the payload-only Wasm replay first, with the complete Wasm
+  replay for survivors. The group check verifies hashes of both the
+  new sweep and the original eight files with their archived order
+  and check driver. See mutation-survivors.tsv for equivalences.
 * `bash check.sh bench` writes paired refusal classification timings and
   peak process RSS under oracle. It excludes Git and the gate.
 
-Scaffolding comprises 1,336 lines in oracle's top-level Python, Rust,
-JavaScript and K test files, 710 Rust lines in oracle/adapter and the
-10-line shell entry point. Generated bindings, generated tests, fixture data,
+Scaffolding comprises 1,875 lines in oracle's top-level Python, Rust,
+JavaScript and K test files, 822 Rust lines in oracle/adapter and the
+10-line shell entry point. The archived sweep driver adds 175 lines.
+Generated bindings, generated tests, fixture data,
 vendored modules and borrowed sibling adapters are excluded. None of
 the scaffolding counts toward the port.

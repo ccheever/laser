@@ -70,9 +70,8 @@ fn verify(gate: &GateReport, view: &Path, tree: &str, timeout: u64) -> Result<()
     matched={}
     for name in ['runs','gates']:
         actual=(dest/name).read_text().splitlines()
-        # The observer runs the library first, serially, then the CLI cases.
-        expected=(work/'observe'/name).read_text().splitlines()[:len(actual)]
-        assert len(actual)==dict(runs=46,gates=32)[name] and actual==expected,(name,[(a,b) for a,b in zip(actual,expected) if a!=b][:2])
+        expected=(work/'observe'/('lib-'+name)).read_text().splitlines()
+        assert actual and actual==expected,(name,[(a,b) for a,b in zip(actual,expected) if a!=b][:2])
         matched[name]=len(actual)
     return dict(passed=len(cases),matched=matched,cases={s:sorted(g) for s,g in sorted(hits.items())},
                 command='cargo '+' '.join(cargo[1:]+targets['lib']),archive='combined.lsrk',approved=cc['lean_approved'],

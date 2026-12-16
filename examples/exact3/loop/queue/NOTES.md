@@ -24,3 +24,13 @@ budget misses, costs and ordered diagnostic tables to continuation 33.
 The queue uses the pinned callback at 32 while that producer is absent.
 See README.md for the current host-owned projection. No second shared
 record definition or new request number is needed.
+
+The new queue payload uses base_quote through process.lsrk in the
+joined build. Its numeric writer comes from base.lsrk. The local
+LoQueueItem wraps the lead's LoSpan. No ABI layout has changed.
+For the gate handoff please expose lo_gate_step with the PLAN.md
+signature, operation 4, plus the table owners for LoGateReport,
+LoBudgetMiss and LoCost and their serialized forms. The queue must
+retain them through the final qualification write and result transfer.
+The original Cargo unit and receipt controls still need the host's
+Bun executable to reach the successful CLI path.

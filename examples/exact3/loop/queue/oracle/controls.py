@@ -36,6 +36,14 @@ def controls(work,root):
     def binary(key):
         line=re.search(r'Running .* \((.*)\)',(work/f'adapter-{key}.log').read_text()).group(1)
         return dest/line
+    extra='queue_return_controls::concurrent_union'
+    key='lo_queue_timing_conflict'
+    start=(base/'entered').stat().st_size
+    subprocess.run([binary('lib'),'--exact',extra],cwd=dest/'loop',check=True)
+    with (base/'entered').open() as log:
+        log.seek(start)
+        assert (extra+' '+key) in log.read().splitlines()
+    entries.setdefault(key,extra)
     seen={}
     try:
         for key in sorted(used):

@@ -52,6 +52,8 @@ def install():
         println!("cargo:rerun-if-changed={path}/lib{name}.a");
     }'''))
     for f in files: assert (tree/f).read_bytes()==(dest/f).read_bytes()
+    import returns
+    returns.install(lib,(tree/"loop/src/queue.rs").read_text())
     return dest
 
 def suite(mode):
@@ -75,6 +77,9 @@ def suite(mode):
         log=work/(mode+'-'+key+'.log')
         with log.open('w') as fp:
             p=subprocess.run(cmd,cwd=dest,env=env,stdout=fp,stderr=subprocess.STDOUT)
+        if mode=='observe' and key=='lib':
+            for name in ['runs','gates']:
+                shutil.copy(dest/name,dest/('lib-'+name))
         data=log.read_text()
         cases=dict(re.findall(r'^test (\S+) \.\.\. (ok|FAILED)',data,re.M))
         expected=set()

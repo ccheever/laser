@@ -16,7 +16,7 @@
     "./probes",
     "node oracle/wasm.js $WORK/build/queue.wasm",
     "cargo rustc --locked --offline -p exact-loop --release --example queue_fuzz --message-format=json -- -L $WORK/build -lstatic=queue",
-    "$CARGO_TARGET_DIR/release/examples/queue_fuzz",
+    "$CARGO_TARGET_DIR/release/examples/queue_fuzz 1000000",
     "rustc -O $GROUP/oracle/escapes.rs -o escapes",
     "./escapes",
     "laser build combined.lsrk --release --lean --json --static-lib libloop.a",
@@ -32,6 +32,8 @@
     "adapter cargo test -p exact-loop --locked --offline --lib queue:: -- --test-threads=1 --skip queue::tests::growth:: --skip queue::owner_coverage::",
     "adapter cargo test -p exact-loop --locked --offline --test queue_receipts -- --test-threads=1",
     "per entry: adapter test binary --exact CASE with a disabled queue binding",
+    "adapter test binary --exact queue_return_controls::concurrent_union",
+    "per entry: adapter test binary --exact queue_return_controls::ENTRY with publication marker and Rust replacement",
     "laser build combined.lsrk --release --lean --json --static-lib libloop.a --emit-abi abi",
     "cargo test -p exact-loop --locked --offline --lib queue:: -- --test-threads=1 --skip queue::tests::growth:: --skip queue::owner_coverage::",
     "combined cargo test -p exact-loop --locked --offline --test queue_receipts -- --test-threads=1",
@@ -39,22 +41,23 @@
   ],
   "rung1": {
     "native": {
-      "approved": 1393,
-      "residual": 831
+      "approved": 1735,
+      "residual": 1066
     },
     "wasm32": {
-      "approved": 1393,
-      "residual": 831
+      "approved": 1735,
+      "residual": 1066
     }
   },
   "rung2": {
     "vectors": 61,
-    "three_arm_tests": 116,
+    "three_arm_tests": 123,
     "seeded_per_function": 1000000,
     "wasm_vectors": 61,
     "fixture_projections": 40,
     "gate_projections": 12,
     "manifest_and_git_cases": 1000000,
+    "payload_cases": 1000000,
     "mutations": {
       "text_ops.lsrk": {
         "total": 12,
@@ -87,10 +90,17 @@
       "qualification.lsrk": {
         "total": 12,
         "refused": 11
+      },
+      "payload.lsrk": {
+        "total": 40,
+        "refused": 39
       }
     },
     "sweep": "python3 -B oracle/sweep.py",
-    "sweep_hashes": "oracle/sweep/hashes.json",
+    "sweep_hashes": [
+      "oracle/sweep/hashes.json",
+      "oracle/sweep/payload.lsrk.json"
+    ],
     "equivalent": "mutation-survivors.tsv"
   },
   "rung3": {
@@ -231,17 +241,22 @@
       ]
     },
     "disabled": {
+      "lo_queue_add": "queue::merge_cases::squash_uses_configured_operator_identity",
       "lo_queue_checked_out": "queue::merge_cases::squash_uses_configured_operator_identity",
       "lo_queue_directory": "queue::merge_cases::squash_uses_configured_operator_identity",
-      "lo_queue_kind": "queue::tests::a_gate_pass_without_revision_checks_cannot_land",
+      "lo_queue_json": "queue::merge_cases::squash_uses_configured_operator_identity",
+      "lo_queue_kind": "preview::queue_reports_schema_with_ownership_and_union_refusals",
       "lo_queue_manifest": "queue::tests::admission_preview_shows_the_qualified_processor_verdict_for_the_same_tree",
+      "lo_queue_merge_result": "queue::merge_cases::squash_uses_configured_operator_identity",
+      "lo_queue_next": "queue::merge_cases::squash_uses_configured_operator_identity",
       "lo_queue_package": "queue::tests::admission_preview_shows_the_qualified_processor_verdict_for_the_same_tree",
       "lo_queue_record": "queue::merge_cases::squash_uses_configured_operator_identity",
       "lo_queue_render": "queue::merge_cases::squash_uses_configured_operator_identity",
       "lo_queue_row": "queue::merge_cases::squash_uses_configured_operator_identity",
+      "lo_queue_stamp": "queue::merge_cases::squash_uses_configured_operator_identity",
       "lo_queue_step": "queue::merge_cases::squash_uses_configured_operator_identity",
       "lo_queue_summary": "queue::merge_cases::squash_uses_configured_operator_identity",
-      "lo_queue_tree": "queue::merge_cases::squash_uses_configured_operator_identity",
+      "lo_queue_timing_conflict": "queue_return_controls::concurrent_union",
       "lo_queue_trim": "queue::merge_cases::squash_uses_configured_operator_identity",
       "lo_queue_union": "preview::queue_reports_schema_with_ownership_and_union_refusals",
       "lo_queue_verify": "queue::merge_cases::squash_uses_configured_operator_identity",
@@ -257,6 +272,22 @@
     ],
     "claimed": false,
     "reason": "No dependent crate. Gate callback still runs the reference. See the stock failures.",
+    "concurrent_union": "queue_return_controls::concurrent_union",
+    "replacement": {
+      "entries": [
+        "submit",
+        "check",
+        "check_admission",
+        "submit_with"
+      ],
+      "refused": [
+        "submit",
+        "check",
+        "check_admission",
+        "submit_with"
+      ],
+      "checks_per_entry": 3
+    },
     "combined_library": {
       "passed": 34,
       "matched": {
@@ -424,8 +455,8 @@
       },
       "command": "cargo test -p exact-loop --locked --offline --lib queue:: -- --test-threads=1 --skip queue::tests::growth:: --skip queue::owner_coverage::",
       "archive": "combined.lsrk",
-      "approved": 6897,
-      "residual": 6471
+      "approved": 6973,
+      "residual": 6522
     },
     "combined_receipts": {
       "passed": 13,
@@ -470,12 +501,17 @@
       "gates": true
     },
     "all_originals_passed": false,
-    "status": "blocked"
+    "status": "blocked",
+    "disabled_count": 20,
+    "replacement_count": 4
   },
   "vendor": {
     "digest.lsrk": "../../base/snapshot/007/digest.lsrk",
     "fields.lsrk": "../../base/snapshot/007/fields.lsrk",
+    "json.lsrk": "../../base/snapshot/007/json.lsrk",
     "number.lsrk": "../../base/snapshot/007/number.lsrk",
+    "pull.lsrk": "../../base/snapshot/007/pull.lsrk",
+    "radix.lsrk": "../../base/snapshot/007/radix.lsrk",
     "text.lsrk": "../../base/snapshot/007/text.lsrk",
     "diagnostic.lsrk": "../../base/toml/diagnostic.lsrk",
     "position.lsrk": "../../base/snapshot/007/toml/position.lsrk",
@@ -495,12 +531,12 @@
       "queue"
     ],
     "native": {
-      "approved": 6897,
-      "residual": 6471
+      "approved": 6973,
+      "residual": 6522
     },
     "wasm32": {
-      "approved": 6897,
-      "residual": 6471
+      "approved": 6973,
+      "residual": 6522
     },
     "test": {
       "passed": 1,

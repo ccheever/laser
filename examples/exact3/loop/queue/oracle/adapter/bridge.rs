@@ -51,15 +51,6 @@ fn invoke(root: &Path, code: u32, fields: &[&str]) -> Result<String, String> {
     git(root, &words.iter().map(String::as_str).collect::<Vec<_>>())
 }
 
-fn summary(reasons: &[String]) -> Option<String> {
-    let mut mask = 0;
-    for s in reasons {
-        mask |= k::lo_queue_kind(s.as_bytes()).unwrap().max(1);
-    }
-    let value = text(|dst| k::lo_queue_summary(mask, dst));
-    (!value.is_empty()).then_some(value)
-}
-
 fn options_input(o: &SubmitOptions, tip: bool) -> Vec<u8> {
     use std::os::unix::ffi::OsStrExt;
     let fields = [
@@ -120,7 +111,7 @@ fn union(
     root: &Path,
     list: &str,
     revisions: [&str; 4],
-    refusals: &mut Vec<String>,
+    refusals: &mut Payload,
 ) -> Result<(), String> {
     let mut words = args(50, &[revisions[1]])?;
     words.extend(paths(2, list).map(|(_, p, _)| p.to_owned()));
@@ -148,7 +139,14 @@ fn union(
         let reason = text(|dst| k::lo_queue_union(pool.as_bytes(), a, b, c, dst));
         if !reason.is_empty() {
             refusals.push(render(76, &[path, &reason]));
-        } else if kind == 2 && base != main && base != tip {
+        } else if k::lo_queue_timing_conflict(
+            kind,
+            base.as_bytes(),
+            main.as_bytes(),
+            tip.as_bytes(),
+        )
+        .unwrap()
+        {
             for reason in
                 crate::hourly::timings::concurrent_conflicts(base, main, tip, output, path)
             {
@@ -160,7 +158,7 @@ fn union(
 }
 
 fn interrupted(e: &str) -> bool {
-    k::lo_queue_row(true, false, e.as_bytes(), &[], &[]).unwrap() == 3
+    k::lo_queue_kind(e.as_bytes()).unwrap() == 2
 }
 
 #[derive(Default)]
@@ -209,7 +207,7 @@ impl Packages {
     }
 }
 
-fn manifests(root: &Path, rev: &str, refusals: &mut Vec<String>) -> Result<Packages, String> {
+fn manifests(root: &Path, rev: &str, refusals: &mut Payload) -> Result<Packages, String> {
     let mut map = Packages::default();
     let listing = invoke(root, 53, &[rev])?;
     for (_, file, n) in paths(4, &listing) {
@@ -237,9 +235,7 @@ fn authorize(
     tree: &str,
     tip: &str,
     owner: &str,
-    authorized: &mut Vec<String>,
-    denied: &mut Vec<String>,
-    refusals: &mut Vec<String>,
+    refusals: &mut Payload,
 ) -> Result<(), String> {
     let changed = invoke(root, 14, &[main, tree])?;
     let mut units = false;
@@ -304,8 +300,8 @@ fn authorize(
             )
             .unwrap()
             {
-                0 => authorized.push(label),
-                1 => denied.push(render(69, &[&label, owner])),
+                0 => refusals.add(1, &label, false),
+                1 => refusals.add(2, &render(69, &[&label, owner]), false),
                 2 => refusals.push(label),
                 3 => return Err(label),
                 _ => unreachable!(),
@@ -313,4 +309,135 @@ fn authorize(
         }
     }
     Ok(())
+}
+// The backing stays initialized between effects. All row and byte counts,
+// classification, ordering, timing and writes are owned by K.
+struct Payload {
+    rows: Vec<u64>,
+    pool: Vec<u8>,
+}
+
+fn grow<T: Copy + Default>(dst: &mut Vec<T>) {
+    let next = dst.len().saturating_mul(2).max(256).min(u32::MAX as usize);
+    assert!(next > dst.len(), "queue projection exhausted");
+    dst.resize(next, T::default());
+}
+
+impl Payload {
+    fn new() -> Self {
+        Self {
+            rows: vec![0; 16],
+            pool: Vec::new(),
+        }
+    }
+
+    fn add(&mut self, kind: u32, value: &str, overridden: bool) {
+        loop {
+            match k::lo_queue_add(
+                kind,
+                overridden,
+                value.as_bytes(),
+                &mut self.rows,
+                &mut self.pool,
+            )
+            .unwrap()
+            {
+                0 => return,
+                1 => grow(&mut self.rows),
+                2 => grow(&mut self.pool),
+                _ => panic!("invalid payload projection"),
+            }
+        }
+    }
+
+    fn push(&mut self, reason: String) {
+        self.add(0, &reason, false);
+    }
+
+    fn summary(&self) -> Option<String> {
+        let s = text(|dst| k::lo_queue_summary(self.rows[2] as u32, dst));
+        (!s.is_empty()).then_some(s)
+    }
+
+    fn items(&self, kind: u32) -> impl Iterator<Item = String> + '_ {
+        let mut cursor = [0u32];
+        std::iter::from_fn(move || {
+            let mut dst = vec![0; 256];
+            loop {
+                let n =
+                    k::lo_queue_next(kind, &self.rows, &self.pool, &mut cursor, &mut dst).unwrap();
+                if n == u64::MAX {
+                    return None;
+                }
+                assert!(n <= u32::MAX as u64);
+                if n <= dst.len() as u64 {
+                    dst.truncate(n as usize);
+                    return Some(String::from_utf8(dst).unwrap());
+                }
+                dst.resize(n as usize, 0);
+            }
+        })
+    }
+
+    fn json(&self, code: u32, value: &str) -> Vec<u8> {
+        let mut dst = vec![0; 256];
+        loop {
+            let n =
+                k::lo_queue_json(code, &self.rows, &self.pool, value.as_bytes(), &mut dst).unwrap();
+            if n <= dst.len() as u64 {
+                dst.truncate(n as usize);
+                return dst;
+            }
+            assert!(n <= 1u64 << 32);
+            grow(&mut dst);
+        }
+    }
+
+    fn stamp(&mut self, phase: &mut Instant, tag: u32) {
+        let elapsed = phase.elapsed();
+        assert!(k::lo_queue_stamp(
+            tag,
+            elapsed.as_secs(),
+            elapsed.subsec_nanos(),
+            &mut self.rows
+        )
+        .unwrap());
+        *phase = Instant::now();
+    }
+
+    fn qualification(
+        &self,
+        o: &SubmitOptions,
+        v: &QueueVerdict,
+        main: &str,
+        candidate: &str,
+        submitted: &str,
+        wall: u64,
+    ) -> Result<String, String> {
+        // Gate-owned report, costs and misses still cross the missing gate codec.
+        let fields = [
+            self.json(1, ""),
+            serde_json::to_vec(&serde_json::json!(v.budget_misses)).map_err(|e| e.to_string())?,
+            serde_json::to_vec(&serde_json::json!(v.cost)).map_err(|e| e.to_string())?,
+            serde_json::to_vec(&serde_json::json!(v.gate)).map_err(|e| e.to_string())?,
+            self.json(4, std::env::consts::ARCH),
+            self.json(4, std::env::consts::OS),
+            self.json(2, ""),
+            self.json(4, &o.owner),
+            o.owner_override
+                .as_deref()
+                .map_or_else(|| self.json(5, ""), |s| self.json(4, s)),
+            self.json(4, main),
+            self.json(3, ""),
+            self.json(4, candidate),
+            self.json(4, submitted),
+        ];
+        let mut values = Vec::new();
+        let spans = fields.map(|field| {
+            let word = ((values.len() as u64) << 32) | field.len() as u64;
+            values.extend_from_slice(&field);
+            word
+        });
+        Ok(text(|dst| k::lo_queue_record(&values, &spans, wall, dst)))
+    }
 }

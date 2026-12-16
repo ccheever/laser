@@ -71,6 +71,12 @@ def stage(dest):
     modules=['base/fields','base/number','base/text','toml/reader','toml/position','toml/diagnostic']
     joined='\n'.join(x for m in modules for x in Path('vendor/'+m+'.lsrk').read_text().splitlines() if not x.startswith('from "'))
     (dest/'base.lsrk').write_text(joined+'\n')
+    # In the joined graph process provides base_quote. Build its three
+    # byte-identical snapshot fragments without process effects here.
+    json_code=['from "base.lsrk" import BaseJsonStep, base_validate, base_scalar, base_encode_scalar, base_display']
+    for name in ['radix','pull','json']:
+        json_code.extend(x for x in Path('vendor/base/'+name+'.lsrk').read_text().splitlines() if not x.startswith('from "'))
+    (dest/'process.lsrk').write_text('\n'.join(json_code)+'\n')
     imports={}
     for line in body:
         if line.startswith('from "'):
@@ -83,6 +89,8 @@ def stage(dest):
     tests,n=replay()
     from fixtures import observed
     tests+=traces()+observed()[0]
+    payload=Path('oracle/payload.lsrk').read_text()
+    tests=payload if args==['payload-fast'] else tests+payload
     (dest/'tests.lsrk').write_text(src+'\n'+tests)
     return n
 
@@ -90,6 +98,9 @@ def test(dest):
     r=json.loads(run([laser,'test','tests.lsrk','--json'],dest))
     assert r['ok'] and r['passed'] and r['failed']==r['entry_errors']==0
     assert len(r['entries'])==1 and r['entries'][0]['status']=='complete'
+    assert len(r['arms'])==3 and r['entries'][0]['path'].split('/')[-1]=='tests.lsrk'
+    assert len(r['entries'][0]['tests'])==r['passed']
+    assert all(t['status']=='passed' for t in r['entries'][0]['tests'])
     return r['passed']
 
 def build(dest):
@@ -128,7 +139,14 @@ def probes(dest):
 
 def main():
     if not __debug__: raise RuntimeError('Enable Python assertions')
-    if args==['fault']:
+    if args==['iterate']:
+        import fuzz
+        dest=work/'build'
+        stage(dest)
+        print(build(dest),test(dest))
+        print(fuzz.generated(4096))
+        return
+    if args in (['fault'],['payload-fast']):
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
             dest=Path(tmp)

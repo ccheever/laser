@@ -24,7 +24,7 @@ fn main() {
         let actual=k::lo_queue_tree(s.as_bytes()).unwrap();
         assert_eq!(actual,s.lines().next().map_or(u32::MAX,|l|l.len() as u32),"{s:?}");
         assert_eq!(k::lo_queue_checked_out(s.as_bytes()).unwrap(),s.lines().any(|l|l=="branch refs/heads/main"),"{s:?}");
-        let mode=i%5;
+        let mode=(i%5) as u32;
         let mut cursor=[0;5];
         let mut fields=s.split_terminator('\0');
         let mut seen=[false;3];

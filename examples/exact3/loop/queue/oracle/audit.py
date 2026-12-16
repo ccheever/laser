@@ -31,7 +31,7 @@ def extended(ev):
     diff['wasm_vectors']=int(run(['node','oracle/wasm.js',dest/'queue.wasm']))
     assert diff['wasm_vectors']==diff['vectors']
     diff['fixture_projections'],diff['gate_projections']=observed()[1:]
-    diff['manifest_and_git_cases']=fuzz.generated()
+    diff['manifest_and_git_cases'],diff['payload_cases']=fuzz.generated()
     assert diff['manifest_and_git_cases']>=1_000_000
     ev['vendor']=verify_vendor()
     if 'quick' in args: return
@@ -40,6 +40,11 @@ def extended(ev):
     import graph
     ev['joined']=graph.graph()
     ev['rung3']=suite.audit()
+    ev['rung3']['concurrent_union']='queue_return_controls::concurrent_union'
+    commands.append('adapter test binary --exact queue_return_controls::concurrent_union')
+    import returns
+    ev['rung3']['replacement']=returns.audit(work,tree)
+    commands.append('per entry: adapter test binary --exact queue_return_controls::ENTRY with publication marker and Rust replacement')
     import joint
     ev['rung3']['combined_library']=joint.joint()
     ev['rung3']['combined_receipts']=joint.receipts()
@@ -47,6 +52,8 @@ def extended(ev):
     ev['definition']='passed means all differential checks passed and the observed and adapted failure sets equal stock'
     ev['rung3']['all_originals_passed']=all(not t['failed'] for t in ev['rung3']['adapter'].values())
     ev['rung3']['status']='blocked'
-    ev['rung2']['sweep_hashes']='oracle/sweep/hashes.json'
+    ev['rung2']['sweep_hashes']=['oracle/sweep/hashes.json','oracle/sweep/payload.lsrk.json']
+    ev['rung3']['disabled_count']=len(ev['rung3']['disabled'])
+    ev['rung3']['replacement_count']=len(ev['rung3']['replacement']['refused'])
     ev['rung2']['equivalent']='mutation-survivors.tsv'
     ev['passed']=ev['rung3']['stock']==ev['rung3']['adapter']

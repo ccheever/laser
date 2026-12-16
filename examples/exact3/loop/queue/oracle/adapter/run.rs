@@ -1,9 +1,3 @@
-fn timing(phase: &mut Instant, v: &mut QueueVerdict, tag: u32) {
-    v.phase_seconds
-        .insert(render(tag, &[]), phase.elapsed().as_secs_f64());
-    *phase = Instant::now();
-}
-
 fn verify(gate: &GateReport, view: &Path, tree: &str, timeout: u64) -> Result<(), String> {
     let v = &gate.verdict;
     let interruption = gate.interruption().unwrap_or_default();
@@ -64,8 +58,7 @@ fn run(
     let mut reply = [0u64; 6];
     let mut action = 0;
     let mut v = QueueVerdict::default();
-    let mut refusals = vec![];
-    let mut denied = vec![];
+    let mut refusals = Payload::new();
     let mut error = String::new();
     let mut interrupts = None;
     let mut lease = None;
@@ -122,9 +115,11 @@ fn run(
                         if k::lo_queue_trim(message.as_bytes()).unwrap() as u32 == 0 {
                             refusals.push(render(62, &[]));
                         } else {
-                            refusals.extend(
-                                crate::checks::submission_message(&message, deny.as_deref()).err(),
-                            );
+                            if let Err(e) =
+                                crate::checks::submission_message(&message, deny.as_deref())
+                            {
+                                refusals.push(e);
+                            }
                         }
                     }
                 }
@@ -163,19 +158,26 @@ fn run(
                         .env(render(89, &[]), &main)
                         .args(args(pc, &[&main, &submitted])?);
                     let merged = crate::process::run_until(git, || false, false)?;
-                    if merged.code == Some(1) {
-                        result = 1;
-                        refusals.push(render(65, &[trimmed(&merged.log, true)]));
-                        v.checks_not_run = args(84, &[])?;
-                        timing(&mut phase, &mut v, 90);
-                    } else if !merged.success {
-                        return Err(render(66, &[trimmed(&merged.log, true)]));
-                    } else {
-                        let n = k::lo_queue_tree(merged.log.as_bytes()).unwrap();
-                        if n == u32::MAX {
-                            return Err(render(67, &[]));
+                    let mut tag = 0;
+                    let value = text(|dst| {
+                        let reply = k::lo_queue_merge_result(
+                            merged.code.unwrap_or(-1) as u32,
+                            merged.success,
+                            merged.log.as_bytes(),
+                            dst,
+                        )?;
+                        tag = reply >> 32;
+                        Ok(reply as u32 as u64)
+                    });
+                    match tag {
+                        0 => tree = value,
+                        65 => {
+                            result = 1;
+                            refusals.push(value);
+                            v.checks_not_run = args(84, &[])?;
+                            refusals.stamp(&mut phase, 90);
                         }
-                        tree = merged.log[..n as usize].into();
+                        _ => return Err(value),
                     }
                 }
                 16 => union(
@@ -189,12 +191,10 @@ fn run(
                         let bound =
                             REPLAY_PATHS.in_revision(&root, &tree, true, &Default::default(), None);
                         if let Err(e) = bound.and_then(|(path, s)| replay_bounds(path, &s)) {
-                            if !refusals.contains(&e) {
-                                refusals.push(e);
-                            }
+                            refusals.add(3, &e, false);
                         }
                     }
-                    timing(&mut phase, &mut v, 90);
+                    refusals.stamp(&mut phase, 90);
                 }
                 18 => authorize(
                     &root,
@@ -202,18 +202,14 @@ fn run(
                     &tree,
                     &submitted,
                     &options.owner,
-                    &mut v.authorized_rows,
-                    &mut denied,
                     &mut refusals,
                 )?,
                 19 | 36 | 40 | 42 => interrupts.as_ref().unwrap().check()?,
                 20 => {
-                    if state[30] == 0 {
-                        refusals.extend(denied.iter().map(|d| render(68, &[d])));
-                    }
+                    refusals.add(4, "", state[30] != 0);
                 }
                 21 => {
-                    timing(&mut phase, &mut v, 91);
+                    refusals.stamp(&mut phase, 91);
                     candidate = invoke(&root, pc, &[&tree, &main, &message])?;
                     phase = Instant::now();
                 }
@@ -249,7 +245,7 @@ fn run(
                     )?;
                 }
                 32 => {
-                    timing(&mut phase, &mut v, 92);
+                    refusals.stamp(&mut phase, 92);
                     let o = GateOptions {
                         root: view.clone(),
                         base: main.clone(),
@@ -265,10 +261,10 @@ fn run(
                         &o,
                         &submitted,
                         state[16] != 1,
-                        summary(&refusals).as_deref(),
+                        refusals.summary().as_deref(),
                         state[16] == 3,
                     );
-                    timing(&mut phase, &mut v, 93);
+                    refusals.stamp(&mut phase, 93);
                     v.budget_misses = gate.verdict.budget_misses.clone();
                     v.cost = gate.verdict.cost.clone();
                     v.gate = Some(gate);
@@ -285,30 +281,14 @@ fn run(
                 }
                 39 => {
                     use std::io::Write;
-                    let fields = serde_json::json!([
-                        v.authorized_rows,
-                        v.budget_misses,
-                        v.cost,
-                        v.gate,
-                        std::env::consts::ARCH,
-                        std::env::consts::OS,
-                        denied,
-                        options.owner,
-                        options.owner_override,
-                        main,
-                        v.phase_seconds,
-                        candidate,
-                        submitted
-                    ]);
-                    let mut values = Vec::new();
-                    let mut spans = vec![];
-                    for field in fields.as_array().unwrap() {
-                        let at = values.len();
-                        serde_json::to_writer(&mut values, field).map_err(|e| e.to_string())?;
-                        spans.push(((at as u64) << 32) | (values.len() - at) as u64);
-                    }
-                    let wall = start.elapsed().as_millis() as u64;
-                    let body = text(|dst| k::lo_queue_record(&values, &spans, wall, dst));
+                    let body = refusals.qualification(
+                        options,
+                        &v,
+                        &main,
+                        &candidate,
+                        &submitted,
+                        start.elapsed().as_millis() as u64,
+                    )?;
                     let mut file = tempfile::NamedTempFile::new_in(record.parent().unwrap())
                         .map_err(|e| e.to_string())?;
                     file.write_all(body.as_bytes()).map_err(|e| e.to_string())?;
@@ -329,7 +309,7 @@ fn run(
                             &[trimmed(&String::from_utf8_lossy(&output.stderr), true)],
                         ));
                     }
-                    timing(&mut phase, &mut v, 94);
+                    refusals.stamp(&mut phase, 94);
                 }
                 43 => {
                     let _ = fs::remove_file(&record);
@@ -355,7 +335,7 @@ fn run(
         }
         reply = [
             state[1],
-            result | ((!refusals.is_empty() as u64) << 8),
+            result | (((refusals.rows[2] != 0) as u64) << 8),
             failed as u64,
             state[2],
             state[3],
@@ -374,19 +354,24 @@ fn run(
         v.qualification = Some(record.to_string_lossy().into());
     }
     if row(10) == 0 {
-        v.gate_not_run = summary(&refusals);
+        v.gate_not_run = refusals.summary();
+    }
+    v.authorized_rows = refusals.items(1).collect();
+    for i in 0..5 {
+        if refusals.rows[4] & (1 << i) != 0 {
+            v.phase_seconds.insert(
+                render(90 + i as u32, &[]),
+                f64::from_bits(refusals.rows[5 + i]),
+            );
+        }
     }
     v.failures = refusals
-        .into_iter()
+        .items(0)
         .map(|reason| Finding {
             unit: render(87, &[]),
             append: None,
             command: render(80 + operation, &[&options.branch, &options.owner]),
-            reason: if k::lo_queue_kind(reason.as_bytes()).unwrap() != 0 {
-                reason
-            } else {
-                render(80, &[&reason])
-            },
+            reason,
         })
         .collect();
     v.wall_ms = started.elapsed().as_millis() as u64;

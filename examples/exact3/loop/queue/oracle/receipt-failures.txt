@@ -57,7 +57,7 @@ truncated_provenance_does_not_bounce  loop/tests/queue_receipts.rs:492:9:
     sh: bun: command not found
 unreadable_provenance_does_not_bounce  loop/tests/queue_receipts.rs:492:9:
     sh: bun: command not found
-test result: FAILED. 13 passed; 27 failed; 0 ignored; 0 measured; 0 filtered out; finished in 110.15s
+test result: FAILED. 13 passed; 27 failed; 0 ignored; 0 measured; 0 filtered out; finished in 105.41s
 error: test failed, to rerun pass `-p exact-loop --test queue_receipts`
 
 observe
@@ -117,7 +117,7 @@ truncated_provenance_does_not_bounce  loop/tests/queue_receipts.rs:492:9:
     sh: bun: command not found
 unreadable_provenance_does_not_bounce  loop/tests/queue_receipts.rs:492:9:
     sh: bun: command not found
-test result: FAILED. 13 passed; 27 failed; 0 ignored; 0 measured; 0 filtered out; finished in 78.90s
+test result: FAILED. 13 passed; 27 failed; 0 ignored; 0 measured; 0 filtered out; finished in 111.36s
 error: test failed, to rerun pass `-p exact-loop --test queue_receipts`
 
 adapter
@@ -177,7 +177,7 @@ truncated_provenance_does_not_bounce  loop/tests/queue_receipts.rs:492:9:
     sh: bun: command not found
 unreadable_provenance_does_not_bounce  loop/tests/queue_receipts.rs:492:9:
     sh: bun: command not found
-test result: FAILED. 13 passed; 27 failed; 0 ignored; 0 measured; 0 filtered out; finished in 83.43s
+test result: FAILED. 13 passed; 27 failed; 0 ignored; 0 measured; 0 filtered out; finished in 115.56s
 error: test failed, to rerun pass `-p exact-loop --test queue_receipts`
 
 joint
@@ -237,5 +237,5 @@ truncated_provenance_does_not_bounce  loop/tests/queue_receipts.rs:492:9:
     sh: bun: command not found
 unreadable_provenance_does_not_bounce  loop/tests/queue_receipts.rs:492:9:
     sh: bun: command not found
-test result: FAILED. 13 passed; 27 failed; 0 ignored; 0 measured; 0 filtered out; finished in 80.72s
+test result: FAILED. 13 passed; 27 failed; 0 ignored; 0 measured; 0 filtered out; finished in 113.43s
 error: test failed, to rerun pass `-p exact-loop --test queue_receipts`
