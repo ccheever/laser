@@ -1139,3 +1139,24 @@ Full document and formatting replies remain an integration boundary.
 
 The staged check retains all nine Rust suites. Their inventory status
 is replayed, separate from completed source files.
+
+### inline
+
+shared/guard-vendor.py exports the guard traversal on the original
+document. Its private object index is the first allocation made by
+cs_norm_read. Keep that relationship when changing the reader. The
+public result contains declaration text IDs in predicate order after
+sorting and deduplication. No normalizer offset escapes.
+
+### view
+
+cs_source_preview resumes the existing preview parser with the
+ordinary view body reader after indentation. Its disabled providers
+do not contribute bindings or side-map entries. The lexical style
+frame does not reserve an extent of its own.
+
+### decl
+
+cs_source_publish_type walks the parser's circular action parameter
+list in source order. The completed type's temporary depth and parent
+slots are reused only after cs_p_type_expr returns.

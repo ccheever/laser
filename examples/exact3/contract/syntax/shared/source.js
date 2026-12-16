@@ -2,6 +2,34 @@ const assert = require("node:assert/strict")
 const fs = require("node:fs")
 const {execFileSync} = require("node:child_process")
 const cases = [
+  "component C(p: action):\n  view:\n    div\n",
+  "component C(p: action()):\n  view:\n    div\n",
+  "component C(p: action(string)):\n  view:\n    div\n",
+  "component C(p: action(number, string, bool)):\n  view:\n    div\n",
+  "component C(p: action(name: string, value: number)):\n  view:\n    div\n",
+  "component C(p: action(action(number), action(), number[3])):\n  view:\n    div\n",
+  "component C(p: action(option<string>, string?, number[], Id<Key>)):\n  view:\n    div\n",
+  "component C(p: action(enum<\"a\", \"b\">, action(number, action(bool)))):\n  view:\n    div\n",
+  "preview \"Panel\":\n  text 1\n",
+  "preview \"Panel\":\n  provide:\n    x = 1\n    y = true\n  text 1\n",
+  "preview \"Panel\":\n  provide:\n    /- x = 1\n    x = 2\n  text 1\n",
+  "preview \"Panel\"():\n  text 1\n",
+  "preview \"Panel\"():\n  provide:\n    x = 1\n    y = true\n  text 1\n",
+  "preview \"Panel\"():\n  provide:\n    /- x = 1\n    x = 2\n  text 1\n",
+  "preview \"Panel\"(width=80, height=40):\n  text 1\n",
+  "preview \"Panel\"(width=80, height=40):\n  provide:\n    x = 1\n    y = true\n  text 1\n",
+  "preview \"Panel\"(width=80, height=40):\n  provide:\n    /- x = 1\n    x = 2\n  text 1\n",
+  "preview \"Panel\"(scheme=\"dark\", text-scale=1.5):\n  text 1\n",
+  "preview \"Panel\"(scheme=\"dark\", text-scale=1.5):\n  provide:\n    x = 1\n    y = true\n  text 1\n",
+  "preview \"Panel\"(scheme=\"dark\", text-scale=1.5):\n  provide:\n    /- x = 1\n    x = 2\n  text 1\n",
+  "preview \"Title\":\n",
+  "preview \"Bad\":\n  provide:\n    x = 1\n    x = 2\n  div\n",
+  "preview name:\n  div\n",
+  "preview \"Empty\" {}\n",
+  "preview \"Small\":\n  div\npreview \"Big\":\n  text 2\n",
+  "component A:\n  view:\n    with style():\n      text \"child\"\n",
+  "component A:\n  view:\n    with style(color=\"red\"):\n      text \"child\"\n",
+  "component A:\n  view:\n    with style(color=\"#FFF\", color-scheme=\"dark\"):\n      text \"child\"\n",
   'component Foo:\n  view:\n    let x = 1\n    text x\n',
   'component Foo:\n  view:\n    let end = 2\n',
   'component Foo:\n  view:\n    text "before"\n    let one = 1\n    let two = one + 1\n    text two\n',
@@ -516,13 +544,10 @@ const fixtures=fs.readdirSync(contract,{recursive:true}).filter(p=>p.endsWith(".
 assert.ok(fixtures.length>=210)
 for(const file of fixtures) cases.push(fs.readFileSync(file,"utf8"))
 console.log(fixtures.length,"pinned Contract files in source suite")
-// The outside corpus has four known gaps. Check each stopping point
+// The outside corpus has one known gap. Check each stopping point
 // separately and keep those inputs out of the Rust parity total.
 const unfinished=new Map([
-  ["apps/caltrain/widget.contract","4 380 9"],
   ["apps/shop/app.contract","4 339 7"],
-  ["apps/shop/parts.contract","4 544 21"],
-  ["apps/shop/product.contract","4 94 21"],
 ])
 const outside=[]
 for(const dir of ["android","apple","apps","diag","engine","explore-engine","host","js",
@@ -586,6 +611,7 @@ function run(input,mode=0) {
     Buffer.from(data.subarray(heap+4096,heap+4096+4096)))
   const s=new Uint32Array(api.memory.buffer,heap+256,36)
   const word=(i,n)=>data.toString("utf8",heap+4096+i,heap+4096+i+n)
+  if(status===47) return s[0]+" "+word(0,s[1])
   if(status===46) return [...s.slice(2,s[0]),word(0,s[1])].join(" ")
   if(status===45) return [...Array.from({length:11},(_,i)=>word(i?s[i-1]:0,s[i]-(i?s[i-1]:0))),s[11],s[12]].join(" ")
   if(status===44) return [...s.slice(0,7),word(0,s[7]),word(s[7],s[8])].join(" ")
@@ -683,4 +709,20 @@ const regions=execFileSync("./oracle",["regions"],{input:regionCases.join("\0")+
 assert.equal(regions.length,regionCases.length)
 for(const [i,input] of regionCases.entries()) assert.equal(run(input,22),regions[i],input)
 console.log(regions.length,"expanded region visits, operands and instances matched Rust")
+const guardHead=expr=>'routes nav:\n  home "/" Home\n    when '+expr+' else redirect login\n  login "/login"\n'
+const guardRoot='component App:\n  resource zed = fetch() as shape Item\n  resource alpha = fetch() as shape Item\n  derive first = zed\n  derive second = first && alpha\n  derive cycle = other\n  derive other = cycle || zed\n  view:\n    div\n'
+const guards=['zed','first','second','cycle','other && alpha','missing','zed && zed',
+  'zed.active && alpha.ok','enabled(alpha, zed)','alpha(zed)','flag ? second : alpha',
+  '[zed,alpha].find(alpha => alpha)','items.find(zed => zed || alpha)',
+  'items.find(alpha => items.find(alpha => alpha)) || zed','!zed','some(alpha)','true',
+  'flag && !first || second','discarded','zed == alpha'].map(x=>guardHead(x)+guardRoot)
+guards.push(guardHead('alpha'),guardHead('alpha')+'component App:\n  view:\n    div\n',
+  guardHead('extra')+guardRoot+'component Elsewhere:\n  resource extra = fetch() as shape Item\n  view:\n    div\n')
+const guardAnswers=execFileSync("./oracle",["guards"],{input:guards.join("\0")+"\0",encoding:"utf8"}).split("\n")
+assert.equal(guardAnswers.pop(),"")
+assert.equal(guardAnswers.length,guards.length)
+for(const answer of guardAnswers) assert.match(answer,/^\d+ [a-z,]*$/)
+for(const [i,input] of guards.entries()) assert.equal(run(input,31),guardAnswers[i],input)
+for(const [i,mode] of [32,33,34,35,36,37].entries()) assert.equal(run(guards[2],mode).split(" ")[0],i===3||i===4?"2":"3")
+console.log(guards.length,"guard resource name lists matched Rust, 6 invalid input or capacity checks passed")
 fs.writeFileSync("source.trace",Buffer.concat(trace))

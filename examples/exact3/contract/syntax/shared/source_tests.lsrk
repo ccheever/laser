@@ -1,5 +1,6 @@
 from "document.lsrk" import CsVisitStep, CsFileVisit, CsAstLease, CsAstEntry, CsAstEdge, CsAstSpan, CsParseDiagnostic, cs_file_declaration, cs_component_view, cs_ast_empty, cs_ast_field, cs_ast_span, cs_ast_text, cs_file_diagnostic, cs_ast_child
 from "source.lsrk" import CsSourceReply, cs_source_read, cs_source_normalize
+from "guard.lsrk" import CsGuardResources, cs_guard_root_resources
 from "equality.lsrk" import cs_file_cleared_equal
 
 from "expanded.lsrk" import cs_expanded_visit, cs_expanded_next, CsExpandedView, CsInstanceView, CsOwnedView, CsOwnerView, CsRetainedCall, cs_expanded_begin, cs_expanded_instance, cs_expanded_call, cs_expanded_error, cs_expanded_owner
@@ -68,6 +69,8 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
     if b.generation!=0: return 12
     return normalized.status
   if b.generation!=2 or b.errors!=0 or b.root>=b.rows: return 13
+  if mode>=31 and mode<=37:
+    return cs_probe_guard(b:, mode:, edit right:, edit lb:, dst:, payload:, spans:, items:, types:, bytes:, edit scratch:, edit stack:, edit summary:, edit output:)
   if mode>=4 and mode<=28:
     var instances: Arena[CsInstanceView]=arena_new(0)
     var owners: Arena[CsOwnedView]=arena_new(0)
@@ -1146,6 +1149,23 @@ fn cs_probe_route_screens(b: CsAstLease, edit right: Arena[CsAstEntry], payload:
 fn cs_probe_extensions(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
   let names=right.at(as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 0)))
   var h=cs_probe_route_screens(b:, edit right:, payload:, spans:, items:, bytes:)
+  let components=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 26))
+  for k in spans[2*components]..<spans[2*components+1]:
+    let component=right.at(items[k])
+    let props=as_u32(payload[component.start+1])
+    for i in spans[2*props]..<spans[2*props+1]:
+      let prop=right.at(items[i])
+      if payload[prop.start+1]==4294967295: continue
+      let action=right.at(as_u32(payload[prop.start+1]))
+      if action.tag!=6 or payload[action.start]==4294967295: continue
+      let site=right.at(as_u32(payload[action.start+1]))
+      h=(h*%257+%38)*%257+%as_u32(payload[site.start])
+      h=cs_probe_word(hash: h, id: as_u32(payload[prop.start]), spans:, bytes:)
+      let args=as_u32(payload[action.start])
+      h=h*%257+%(spans[2*args+1]-spans[2*args])
+      for j in spans[2*args]..<spans[2*args+1]:
+        let ty=right.at(items[j])
+        h=h*%257+%ty.tag
   if payload[names.start+6]==4294967295: return h
   let v=right.at(as_u32(payload[names.start+6]))
   let checks=as_u32(payload[v.start+6])
@@ -1155,6 +1175,20 @@ fn cs_probe_extensions(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Sl
     h=(h*%257+%94)*%257+%as_u32(payload[site.start])
     h=cs_probe_optional_expr(hash: h, id: as_u32(payload[test.start]), edit right:, payload:)
     h=cs_probe_optional_expr(hash: h, id: as_u32(payload[test.start+1]), edit right:, payload:)
+  let previews=as_u32(payload[v.start+8])
+  for i in spans[2*previews]..<spans[2*previews+1]:
+    let preview=right.at(items[i])
+    let site=right.at(as_u32(payload[preview.start+4]))
+    h=(h*%257+%97)*%257+%as_u32(payload[site.start])
+    h=cs_probe_word(hash: h, id: as_u32(payload[preview.start]), spans:, bytes:)
+    for k in 1..<4:
+      let list=as_u32(payload[preview.start+k])
+      h=h*%257+%(spans[2*list+1]-spans[2*list])
+      if k==3: continue
+      for j in spans[2*list]..<spans[2*list+1]:
+        let pair=right.at(items[j])
+        h=cs_probe_word(hash: h, id: as_u32(payload[pair.start]), spans:, bytes:)
+        h=cs_probe_optional_expr(hash: h, id: as_u32(payload[pair.start+1]), edit right:, payload:)
   let data=as_u32(payload[v.start+13])
   for i in spans[2*data]..<spans[2*data+1]:
     let entry=right.at(items[i])
@@ -1179,3 +1213,51 @@ fn test_cs_read_inline_data() -> bool:
 
 fn test_cs_read_file_data() -> bool:
   return cs_probe_view_fields(src: b"data name: string from \x22./name.txt\x22\n", digest: 2804428704)
+
+fn cs_probe_guard(b: CsAstLease, mode: u32, edit right: Arena[CsAstEntry], edit lb: Arena[CsAstEdge], dst: Slice[u32], payload: Slice[u64], spans, items: Slice[u32], types, bytes: Slice[u8], edit scratch: Slice[u64], edit stack, edit summary: Slice[u32], edit output: Slice[u8]) -> u32:
+  let routes=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: b.root, field: 1))
+  let route=cs_ast_child(lease: b, edit entries: right, edit links: lb, node: routes, field: 2, index: 0)
+  let guard=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: route, field: 10))
+  var cond=as_u32(cs_ast_field(lease: b, edit entries: right, cells: payload, node: guard, field: 0))
+  var gen=b.generation
+  var revision=b.revision
+  var words=scratch.len
+  var count=stack.len
+  var nr=dst.len
+  if mode==32: gen=1
+  if mode==33: revision=1
+  if mode==34: cond=guard
+  if mode==35: words=3
+  if mode==36: count=0
+  if mode==37: nr=1
+  let found=cs_guard_root_resources(lease: b, generation: gen, revision:, cond:, rows: dst.take(nr), cells: payload, ranges: spans, edges: items, text: bytes, edit scratch: scratch.take_mut(words), edit names: stack.take_mut(count))
+  if found.status!=0:
+    if found.count!=0 or found.generation!=0: return 48
+    return found.status
+  if found.generation!=2 or found.revision!=b.revision: return 49
+  var used: u32=0
+  for i in 0..<found.count:
+    if used>=output.len: return 50
+    if i>0:
+      output[used]=44
+      used+=1
+    let n=cs_ast_text(lease: b, id: stack[i], ranges: spans, kinds: types, text: bytes, edit dst: output.tail_mut(used))
+    if n==4294967295: return 51
+    used+=n
+  summary[0]=found.count
+  summary[1]=used
+  return 47
+
+fn test_cs_read_action_arguments() -> bool:
+  return cs_probe_view_fields(src: b"component C(p: action(number, string, bool)):\n  view:\n    div\n", digest: 2170134623)
+
+fn test_cs_read_preview() -> bool:
+  return cs_probe_view_fields(src: b"preview \x22Panel\x22(width=80, height=40):\n  provide:\n    x = 1\n    y = true\n  text 1\n", digest: 4246064188)
+
+fn test_cs_guard_derived_resource() -> bool:
+  var scratch: FixedArray[u64,4096]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"routes nav:\n  home \x22/\x22 Home\n    when active else redirect login\n  login \x22/login\x22\ncomponent App:\n  resource r = fetch() as shape Item\n  derive active = r\n  view:\n    div\n"
+  let status=cs_probe_small(src:, mode: 31, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==47 and s[0]==1 and s[1]==1 and sink[0]==114

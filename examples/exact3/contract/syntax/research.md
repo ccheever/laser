@@ -2670,3 +2670,30 @@ field. The shared attribute reader now supplies separate positional
 and named sequences. Two forward cursors recover the corresponding
 token IDs in linear time. The declaration owner rejects a second
 screen and noncomponent positionals.
+
+## Original guard predicates, action signatures and previews
+
+The guard query reads the authored prefix using cs_norm_read and calls
+the same scoped traversal as inline operation 6. The first object in
+the fresh workspace maps authored rows to expression objects. After
+the walk, mapping each name back to its first resource declaration
+preserves the original lease. This costs a fresh decode per distinct
+predicate. The consumer can intern its predicates and reuse each name
+list while the generation and revision stay fixed.
+
+The source projection now checks preview names, argument names, value
+kinds and sites, provider bindings and body sizes, plus the names,
+sites, arity and argument types of action props. A first pass gave an
+extra extent to each WithStyle. Omitting that extent before descending
+matched the reference. The guard checks require a successful Rust list
+before comparing. An initial fixture without an external source shape
+and one with an unsupported method produced diagnostics on both sides.
+The corrected 23 cases include empty roots, cycles, direct and indirect
+reads, lexical shadowing, duplicates and sorted multi-resource results.
+Six further Wasm cases check stale handles, a non-expression row, short
+input and output loans and scratch exhaustion. The projection matched
+1774 inputs, with one additional API file still returning status 4.
+All 34 three-arm tests and 1870 byte-for-byte native comparisons
+passed. The native source probe certified 10002 of 16125 sites.
+The guard adapter passed a standalone Lean check with two of 13 sites
+certified and the remaining checks retained.

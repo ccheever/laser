@@ -173,17 +173,8 @@ fn extensions(add: &mut impl FnMut(u32), file: &contract_syntax::File) {
             }
         }
     }
-    for test in file.asserts() {
-        add(94);
-        add(test.span.line);
-        optional_expr(add, Some(&test.lhs));
-        optional_expr(add, test.rhs.as_ref());
-    }
-    for data in file.data_decls() {
-        add(87);
-        add(data.span.line);
-        word(add, &data.name);
-        add(match data.ty {
+    fn tag(ty: &TypeExpr) -> u32 {
+        match ty {
             TypeExpr::Enum(..) => 0,
             TypeExpr::Id(..) => 1,
             TypeExpr::Named(..) => 2,
@@ -192,7 +183,48 @@ fn extensions(add: &mut impl FnMut(u32), file: &contract_syntax::File) {
             TypeExpr::BoundedList(..) => 5,
             TypeExpr::Action(..) => 6,
             TypeExpr::Infer(..) => 7,
-        });
+        }
+    }
+    for component in &file.components {
+        for prop in &component.props {
+            if let Some(TypeExpr::Action(Some(args), span)) = &prop.ty {
+                add(38);
+                add(span.line);
+                word(add, &prop.name);
+                add(args.len() as u32);
+                for arg in args {
+                    add(tag(arg));
+                }
+            }
+        }
+    }
+    for test in file.asserts() {
+        add(94);
+        add(test.span.line);
+        optional_expr(add, Some(&test.lhs));
+        optional_expr(add, test.rhs.as_ref());
+    }
+    for preview in file.previews() {
+        add(97);
+        add(preview.span.line);
+        word(add, &preview.name);
+        add(preview.options.len() as u32);
+        for attr in &preview.options {
+            word(add, &attr.name);
+            optional_expr(add, Some(&attr.value));
+        }
+        add(preview.provides.len() as u32);
+        for binding in &preview.provides {
+            word(add, &binding.name);
+            optional_expr(add, Some(&binding.expr));
+        }
+        add(preview.body.len() as u32);
+    }
+    for data in file.data_decls() {
+        add(87);
+        add(data.span.line);
+        word(add, &data.name);
+        add(tag(&data.ty));
         word(add, &data.path);
         optional_expr(add, data.inline_expr.as_ref());
         add(data.path_span.line);
@@ -247,6 +279,12 @@ fn main() {
         match contract_syntax::parse_source(src, 47) {
             Ok(f) if mode.is_some() => {
                 use contract_syntax::{Expr, Node, inline};
+                if mode.as_deref() == Some("guards") {
+                    let guard = f.routes.as_ref().unwrap().rows[0].guard.as_ref().unwrap();
+                    let names = inline::routes::guard_root_resources(&f, &guard.condition);
+                    println!("{} {}", names.len(), names.join(","));
+                    continue;
+                }
                 if matches!(mode.as_deref(), Some("actions" | "hygienic")) {
                     use contract_syntax::{Expr, Stmt};
                     let (exp, errors) = if mode.as_deref() == Some("hygienic") {

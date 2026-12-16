@@ -4,6 +4,45 @@ Import the following stable interfaces from the named file in
 [shared](shared/). Each parser entry owns a separate session. Do
 not share a live token loan or document IDs between files.
 
+## Cross-crate requests
+
+All paths below are relative to shared/. Counts overlap. An operation
+marked partial can still refuse work with status 4.
+
+| Consumer | Lines waiting | Stable K entry and vendor files | State |
+|---|---:|---|---|
+| contract/cli File | 13012 | cs_source_read and cs_source_normalize via source-vendor.py, cs_file_cleared_equal in equality.lsrk and document.lsrk | Partial grammar, cleared comparison available |
+| contract/lower Expanded, Instance and Thunk | 9563 | cs_expand_checked_regions in expand_views.lsrk, CsExpandedView, CsInstanceView and CsThunkView in expanded.lsrk, plus document.lsrk and calls.lsrk | Tables published, automatic population partial |
+| cli check_admit, check and release | 1999 | cs_ast_span and cs_ast_spelling in document.lsrk, ordered keys in locations.lsrk | Published |
+| contract/types checked expansion and hygiene | 1497 | cs_expand_checked and cs_expand_actions in expand_views.lsrk, plus expanded.lsrk, document.lsrk and calls.lsrk | Partial |
+| contract/lower route guard | 1327 | cs_guard_root_resources in guard.lsrk via guard-vendor.py | Published |
+| contract/analyze expanded expressions | 900 | cs_expanded_call, cs_scoped_operand, cs_operand_binding and cs_expanded_owner in expanded.lsrk and document.lsrk, expansion as for lower | Readers published, expansion partial |
+| contract/analyze Module | 232 | cs_expanded_module in expanded.lsrk and document.lsrk | Published |
+
+## guard.lsrk
+
+Run `python3 -B shared/guard-vendor.py DEST` from this crate. Vendor
+guard.lsrk, guard_kernel.lsrk and document.lsrk from DEST. The generated
+kernel links the production inline/routes.lsrk walk and the normalizer
+object reader. No compiler, Rust or Python callback runs at query time.
+
+Call cs_guard_root_resources once per interned predicate. Pass the
+published lease, the predicate's generation and revision, the original
+Expr row from RouteGuardDecl field 0, the file's rows, cells, ranges,
+edges and text, a separate editable u64 scratch loan and an editable
+u32 names loan. Row IDs and pools must come from the same checked file.
+Use the original predicate even when committed bodies have changed.
+
+CsGuardResources has four u32 fields in order, generation, revision,
+status and count. Status 0 returns the unchanged identity. Read the
+first count entries as original ResourceDecl name range IDs using
+cs_ast_text. Names are sorted by UTF-8 bytes and unique. The walk
+follows first-component derives, stops at resource names and breaks
+cycles. It excludes locally bound reads. An empty list is successful.
+Status 2 requires a larger scratch or names loan. Status 3 rejects
+stale handles, a missing File or Expr, or short input pools. Discard
+both outputs on failure. The query borrows all source pools read-only.
+
 ## session.lsrk
 
 * CsParseSession holds nine u32 fields in order. The source_id
@@ -315,7 +354,8 @@ shared/source_members.lsrk, shared/source_nodes.lsrk, shared/source_states.lsrk,
 shared/source_matches.lsrk, shared/source_headings.lsrk, shared/source_routes.lsrk,
 shared/source_resources.lsrk, shared/source_endpoints.lsrk, shared/source_tasks.lsrk,
 shared/source_writes.lsrk, shared/source_collections.lsrk,
-shared/attribute.lsrk, shared/source_keyframes.lsrk, shared/source_styles.lsrk and
+shared/attribute.lsrk, shared/source_keyframes.lsrk, shared/source_styles.lsrk,
+shared/source_properties.lsrk, shared/source_colours.lsrk, shared/source_vnext.lsrk and
 shared/source_kernel.lsrk. No Rust
 adapter, fixture or host parsing callback enters the module.
 
@@ -412,6 +452,10 @@ adapter, fixture or host parsing callback enters the module.
   body. Each type 82 arm retains its pattern, body and arm span.
   The source reader borrows 30 declaration scratch words per nested
   match while parsing its children.
+  Action types distinguish no signature, an empty argument list and
+  ordered nested arguments. Previews in VNextSyntax field 8 carry the
+  name, options, provider bindings, view body and declaration span.
+  The lexical style frame has Node tag 10 until normalization.
   NameSpans field 3 carries the original text
   of margin, margin-top and margin-bottom expressions. The reader resolves free calls and
   method syntax against functions, types and actions after

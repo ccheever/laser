@@ -138,13 +138,15 @@ def shared_consumers():
         ("equality",1,{"comparisons":(19,r"(\d+) Wasm cleared-file and expression comparisons matched")}),
         ("expanded",1,{"handles":(5,r"(\d+) Wasm expansion handle, scope and ambiguous call checks matched")}),
         ("parser",7,{"requests":(15,r"(\d+) Wasm parser and child requests matched")}),
-        ("source",31,{
-            "parsed":(1743,r"(\d+) Wasm source projections matched pinned Rust"),
+        ("source",34,{
+            "parsed":(1774,r"(\d+) Wasm source projections matched pinned Rust"),
             "limits":(17,r"(\d+) refusal and component checks passed"),
             "views":(6,r"(\d+) source-to-expansion checks passed"),
             "operands":(14,r"(\d+) expanded operand paths, spellings and spans matched Rust"),
             "errors":(6,r"(\d+) ordered expansion refusals matched Rust"),
             "actions":(16,r"(\d+) expanded calls, parameters, locals and reads matched Rust"),
+            "guards":(23,r"(\d+) guard resource name lists matched Rust"),
+            "guard_limits":(6,r"(\d+) invalid input or capacity checks passed"),
             "regions":(7,r"(\d+) expanded region visits, operands and instances matched Rust"),
         }),
     ]:
@@ -163,7 +165,7 @@ def shared_consumers():
     result["source"]["pinned_files"]=files
     extra,=numbers("source.log",r"(\d+) additional pinned files in Rust comparison")
     unfinished,=numbers("source.log",r"(\d+) unfinished files stopped at the expected declaration")
-    assert extra>=929 and extra+unfinished>=933 and unfinished<=4
+    assert extra>=932 and extra+unfinished>=933 and unfinished<=1
     result["source"]["additional_files"]=extra
     result["source"]["unfinished_files"]=unfinished
     native,=numbers("source.log",r"(\d+) native source and expansion results matched Wasm byte for byte")

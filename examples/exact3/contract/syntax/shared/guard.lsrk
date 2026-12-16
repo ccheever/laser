@@ -1,0 +1,21 @@
+from "document.lsrk" import CsAstLease
+from "guard_kernel.lsrk" import cs_guard_query
+
+pub record CsGuardResources:
+  generation: u32
+  revision: u32
+  status: u32
+  count: u32
+
+// cond is the original Expr row of one interned predicate. Never follow
+// expansion redirects or change the file. Only status zero publishes a
+// prefix of names, in byte order with duplicate declarations collapsed.
+pub fn cs_guard_root_resources(lease: CsAstLease, generation, revision, cond: u32, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32], text: Slice[u8], edit scratch: Slice[u64], edit names: Slice[u32]) -> CsGuardResources:
+  let bad=CsGuardResources(generation: 0, revision: 0, status: 3, count: 0)
+  if generation==0 or generation!=lease.generation or revision!=lease.revision or lease.errors!=0: return bad
+  if lease.root>=lease.rows or cond>=lease.root: return bad
+  if lease.rows>rows.len/4 or lease.cells>cells.len or lease.ranges>ranges.len/2 or lease.edges>edges.len or lease.bytes>text.len: return bad
+  if rows[4*lease.root]!=20 or rows[4*cond]!=58: return bad
+  let n=cs_guard_query(root: lease.root, cond:, rows: rows.take(lease.rows*4), cells: cells.take(lease.cells), ranges: ranges.take(lease.ranges*2), edges: edges.take(lease.edges), text: text.take(lease.bytes), edit a: scratch, edit names:)
+  if n==4294967295: return CsGuardResources(generation: 0, revision: 0, status: 2, count: 0)
+  return CsGuardResources(generation:, revision:, status: 0, count: n)

@@ -1,0 +1,32 @@
+// Read the authored prefix only. The first object allocated by
+// cs_norm_read is the row-to-object index. Its entries expire on return.
+fn cs_guard_query(root, cond: u32, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32], text: Slice[u8], edit a: Slice[u64], edit names: Slice[u32]) -> u32:
+  if a.len<2: return CS_NONE
+  a[0]=2
+  a[1]=0
+  let ids=as_u32(a[0])
+  let file=cs_norm_read(edit a:, root:, rows:, cells:, ranges:, edges:, buf: text)
+  if file==0 or a[0]==0: return CS_NONE
+  let expr=cs_norm_get(a:, x: ids, i: cond)
+  let found=cs_guard_root_resources(edit a:, file:, cond: expr)
+  if a[0]==0: return CS_NONE
+  let n=cs_norm_len(a:, x: found)
+  if n==0: return 0
+  if n>names.len: return CS_NONE
+  // Return the original resource declaration's range, even if the
+  // identifier that caused the read came from a different source.
+  let components=as_u32(cells[rows[4*root+2]+26])
+  let first=edges[ranges[2*components]]
+  let list=as_u32(cells[rows[4*first+2]+8])
+  for i in 0..<n:
+    let name=cs_norm_get(a:, x: found, i:)
+    var range=CS_NONE
+    for j in ranges[2*list]..<ranges[2*list+1]:
+      let id=edges[j]
+      let resource=cs_norm_get(a:, x: ids, i: id)
+      if cs_norm_eq(a:, x: name, y: cs_in_first(a:, x: resource)):
+        range=as_u32(cells[rows[4*id+2]])
+        break
+    if range==CS_NONE: return CS_NONE
+    names[i]=range
+  return n
