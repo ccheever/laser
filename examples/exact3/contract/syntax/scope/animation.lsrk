@@ -1,4 +1,4 @@
-fn cs_sc_literal_clock(slot,span: u32,edit cells: Slice[u64],table: Slice[u32],edit ranges: Slice[u32],edit buf: Slice[u8],edit p: CsScopePass,edit log: Slice[u32]) -> bool:
+fn cs_sc_literal_clock(slot,span: u32,edit cells: Slice[u64],table: Arena[CsScopeSlot],edit ranges: Slice[u32],edit buf: Slice[u8],edit p: CsScopePass,edit log: Slice[u32]) -> bool:
   let id=as_u32(cells[slot])
   let start=ranges[id*2]
   let trim=cs_sc_trim(buf.tail(start).take(cs_walk_len(id:,ranges:)))
@@ -16,7 +16,7 @@ fn cs_sc_literal_clock(slot,span: u32,edit cells: Slice[u64],table: Slice[u32],e
     cells[slot]=as_u64(name)
   return true
 
-fn cs_sc_timeline(id: u32,bound: Arena[u64],rows: Slice[u32],edit cells: Slice[u64],table: Slice[u32],edit ranges: Slice[u32],edges: Slice[u32],edit buf: Slice[u8],edit p: CsScopePass,edit log: Slice[u32]) -> bool:
+fn cs_sc_timeline(id: u32,bound: Arena[u64],rows: Slice[u32],edit cells: Slice[u64],table: Arena[CsScopeSlot],edit ranges: Slice[u32],edges: Slice[u32],edit buf: Slice[u8],edit p: CsScopePass,edit log: Slice[u32]) -> bool:
   let tag=cs_walk_tag(id:,rows:)
   if tag!=1 and tag!=2 and tag!=7: return true
   var slot=cs_walk_start(id:,rows:)
@@ -33,7 +33,7 @@ fn cs_sc_timeline(id: u32,bound: Arena[u64],rows: Slice[u32],edit cells: Slice[u
     slot=cs_walk_start(id:part,rows:)
   return cs_sc_literal_clock(slot:,span:,edit cells:,table:,edit ranges:,edit buf:,edit p:,edit log:)
 
-fn cs_sc_ambiguous(t: CsScopeToken,span: u32,table: Slice[u32],edit ranges: Slice[u32],edit buf: Slice[u8],edit p: CsScopePass,edit log: Slice[u32]) -> bool:
+fn cs_sc_ambiguous(t: CsScopeToken,span: u32,table: Arena[CsScopeSlot],edit ranges: Slice[u32],edit buf: Slice[u8],edit p: CsScopePass,edit log: Slice[u32]) -> bool:
   facets fuel
   var a=t.start
   var b=t.end
@@ -50,7 +50,7 @@ fn cs_sc_ambiguous(t: CsScopeToken,span: u32,table: Slice[u32],edit ranges: Slic
   p.status=3
   return cs_sc_event(edit p:,edit log:,op:13,a:msg,b:span,c:0)
 
-fn cs_sc_animation_decl(start,end,span: u32,short: bool,table: Slice[u32],edit ranges: Slice[u32],edit buf: Slice[u8],edit p: CsScopePass,edit log: Slice[u32],edit changes: Arena[CsScopeJob]) -> bool:
+fn cs_sc_animation_decl(start,end,span: u32,short: bool,table: Arena[CsScopeSlot],edit ranges: Slice[u32],edit buf: Slice[u8],edit p: CsScopePass,edit log: Slice[u32],edit changes: Arena[CsScopeJob]) -> bool:
   var tokens: Arena[CsScopeToken]=arena_new(0)
   if not cs_sc_tokens(start:,end:,buf:,edit tokens:): return false
   if short: cs_scope_roles(edit tokens:,buf:)
@@ -79,7 +79,7 @@ fn cs_sc_animation_decl(start,end,span: u32,short: bool,table: Slice[u32],edit r
       if not changes.push(CsScopeJob(op:a,id:b,aux:to)): return false
   return true
 
-fn cs_sc_animation(id: u32,short: bool,rows: Slice[u32],edit cells: Slice[u64],table: Slice[u32],edit ranges: Slice[u32],edges: Slice[u32],edit buf: Slice[u8],edit p: CsScopePass,edit log: Slice[u32]) -> bool:
+fn cs_sc_animation(id: u32,short: bool,rows: Slice[u32],edit cells: Slice[u64],table: Arena[CsScopeSlot],edit ranges: Slice[u32],edges: Slice[u32],edit buf: Slice[u8],edit p: CsScopePass,edit log: Slice[u32]) -> bool:
   facets fuel
   let tag=cs_walk_tag(id:,rows:)
   if tag!=1 and tag!=2: return true

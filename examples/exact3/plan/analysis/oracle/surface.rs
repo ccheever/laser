@@ -72,6 +72,12 @@ pub fn harvest() {
     cases.push(&at_limit);
     let nested = format!("{}{{}}{}", "[".repeat(32), "]".repeat(32));
     cases.push(&nested);
+    // Sorted insertion visits eight links at key 256 and nine at 257.
+    let wide = [255, 256, 257].map(|n| {
+        let keys = (0..n).map(|i| format!(r#""k{i:03}":0"#)).collect::<Vec<_>>();
+        format!("{{{}}}", keys.join(","))
+    });
+    cases.extend(wide.iter().map(String::as_str));
     for text in cases {
         for op in [1, 2] {
             let mut s = wire::pack(&p, 6);

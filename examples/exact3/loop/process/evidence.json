@@ -1,16 +1,41 @@
 {
-  "passed": false,
+  "passed": true,
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "laser": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "base": "007",
-  "source_sha256": "14ad8ec6f2ddf94b53e6a98e4f93e45251708c321d450f675e3b638d62f4652c",
-  "vector_sha256": "90a3d7fdcb1fd618b9ef98423c6f21ed580b67d9fcd1d1f121be2700a4f07fc9",
+  "source_sha256": "70706a88a454b5e2764d49cf330b64a2146ed5f86efebc8ac41ae5eb400036d3",
+  "vector_sha256": "8ea184609a33cdc647ecdc624559ca589e72a2bb74867d31c3b840382a43b6c7",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "debug_table_sha256": "b3698cd314db0ff85a599ec76ec6a75373fff543cc8eb81b90c31bd70a533d3f",
+  "sweeps": [
+    {
+      "sweep": "oracle/update7",
+      "k_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "swept": [
+        "host.lsrk",
+        "lease.lsrk",
+        "reap.lsrk",
+        "run.lsrk",
+        "step.lsrk"
+      ],
+      "pin_current": true,
+      "changed_inputs": [
+        "oracle/check.py",
+        "oracle/review_tests.lsrk",
+        "oracle/run_tests.lsrk",
+        "oracle/vectors.json"
+      ],
+      "current": false,
+      "survivors_rechecked": 18,
+      "recheck_changed_inputs": [],
+      "recheck_current": true,
+      "swept_k_unchanged": true
+    }
+  ],
   "oracle": {
     "command": "cargo test --offline --locked -p exact-loop --lib -- process::lo_process_vectors process::lo_entry_witness --exact --test-threads=1",
-    "vectors": 435,
+    "vectors": 486,
     "cases": [
       "process::lo_entry_witness",
       "process::lo_process_vectors"
@@ -19,13 +44,13 @@
   "rung1": {
     "native": {
       "command": "laser build process.lsrk --release --lean --emit-abi abi --static-lib libprocess.a --json",
-      "approved": 2063,
-      "residual": 1552
+      "approved": 2116,
+      "residual": 1583
     },
     "wasm": {
       "command": "laser build process.lsrk --release --lean --target=wasm32 -o process.wasm --json",
-      "approved": 2063,
-      "residual": 1552
+      "approved": 2116,
+      "residual": 1583
     },
     "digest": {
       "command": "laser build digest.lsrk --release --lean --emit-abi digest_abi --static-lib libdigest.a --json",
@@ -38,14 +63,36 @@
       "residual": 21
     }
   },
+  "overflow": [
+    {
+      "command": "rustc --edition=2021 -O probe.rs -L . -lstatic=process -C overflow-checks=on -C debug-assertions=off && ./probe",
+      "cases": 10,
+      "panics": 7
+    },
+    {
+      "command": "rustc --edition=2021 -O probe.rs -L . -lstatic=process -C overflow-checks=on -C debug-assertions=on && ./probe",
+      "cases": 10,
+      "panics": 7
+    },
+    {
+      "command": "rustc --edition=2021 -O probe.rs -L . -lstatic=process -C overflow-checks=off -C debug-assertions=off && ./probe",
+      "cases": 10,
+      "panics": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O probe.rs -L . -lstatic=process -C overflow-checks=off -C debug-assertions=on && ./probe",
+      "cases": 10,
+      "panics": 0
+    }
+  ],
   "wasm": {
     "command": "node oracle/wasm.js process.wasm oracle/vectors.json",
-    "comparisons": 278
+    "comparisons": 286
   },
   "rung2": {
     "replay": {
       "command": "laser test replay.lsrk --json",
-      "passed": 72,
+      "passed": 86,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -158,6 +205,42 @@
         "if input.len!=16 or input.read_u64_le(8)>1000000000:"
       ],
       [
+        ">=1000000000 or input.read_u64_le(16)>4294967295:",
+        ">=1000000000 or input.read_u64_le(16)>=4294967295:"
+      ],
+      [
+        "(width==2 and path[parent+1]==46)",
+        "(width==2)"
+      ],
+      [
+        "input.read_u64_le(8)>1:",
+        "input.read_u64_le(8)>2:"
+      ],
+      [
+        "if i==0 and c==43: continue",
+        "if c==43: continue"
+      ],
+      [
+        "if src[extra]==93:",
+        "if src[extra]==94:"
+      ],
+      [
+        "var pos=base_skip_ws(s: src, at: state[0])",
+        "var pos=state[0]"
+      ],
+      [
+        "if state[7]==19 and incomplete_number:",
+        "if state[7]==18 and incomplete_number:"
+      ],
+      [
+        "if state[7]==32:",
+        "if state[7]==33:"
+      ],
+      [
+        "for k in j..<j+6: copy[k]=32",
+        "for k in j..<j+6: copy[k]=src[k]"
+      ],
+      [
         "visits+=2",
         "visits+=3"
       ]
@@ -166,6 +249,7 @@
       "m1": [
         {
           "test": "test_lo_process_rows_216",
+          "path": "replay.lsrk",
           "pilot": "Ok(233)",
           "native-o3": "test_lo_process_rows_216 0 233",
           "native-asan-ubsan": "test_lo_process_rows_216 0 233",
@@ -174,6 +258,7 @@
         },
         {
           "test": "test_lo_process_rows_240",
+          "path": "replay.lsrk",
           "pilot": "Ok(242)",
           "native-o3": "test_lo_process_rows_240 0 242",
           "native-asan-ubsan": "test_lo_process_rows_240 0 242",
@@ -184,6 +269,7 @@
       "m2": [
         {
           "test": "test_lo_process_rows_72",
+          "path": "replay.lsrk",
           "pilot": "Ok(86)",
           "native-o3": "test_lo_process_rows_72 0 86",
           "native-asan-ubsan": "test_lo_process_rows_72 0 86",
@@ -194,6 +280,7 @@
       "m3": [
         {
           "test": "test_lo_process_rows_192",
+          "path": "replay.lsrk",
           "pilot": "Ok(210)",
           "native-o3": "test_lo_process_rows_192 0 210",
           "native-asan-ubsan": "test_lo_process_rows_192 0 210",
@@ -204,6 +291,7 @@
       "m4": [
         {
           "test": "test_lo_process_rows_264",
+          "path": "replay.lsrk",
           "pilot": "Ok(283)",
           "native-o3": "test_lo_process_rows_264 0 283",
           "native-asan-ubsan": "test_lo_process_rows_264 0 283",
@@ -212,9 +300,19 @@
         },
         {
           "test": "test_lo_process_rows_288",
+          "path": "replay.lsrk",
           "pilot": "Ok(306)",
           "native-o3": "test_lo_process_rows_288 0 306",
           "native-asan-ubsan": "test_lo_process_rows_288 0 306",
+          "o3_success": true,
+          "checked_success": true
+        },
+        {
+          "test": "test_lo_process_rows_480",
+          "path": "replay.lsrk",
+          "pilot": "Ok(484)",
+          "native-o3": "test_lo_process_rows_480 0 484",
+          "native-asan-ubsan": "test_lo_process_rows_480 0 484",
           "o3_success": true,
           "checked_success": true
         }
@@ -222,6 +320,7 @@
       "m5": [
         {
           "test": "test_lo_process_expiry_threshold",
+          "path": "replay.lsrk",
           "pilot": "Ok(4)",
           "native-o3": "test_lo_process_expiry_threshold 0 4",
           "native-asan-ubsan": "test_lo_process_expiry_threshold 0 4",
@@ -230,6 +329,7 @@
         },
         {
           "test": "test_lo_process_rows_288",
+          "path": "replay.lsrk",
           "pilot": "Ok(306)",
           "native-o3": "test_lo_process_rows_288 0 306",
           "native-asan-ubsan": "test_lo_process_rows_288 0 306",
@@ -240,9 +340,19 @@
       "m6": [
         {
           "test": "test_lo_process_lease_boundary",
+          "path": "replay.lsrk",
           "pilot": "Ok(4)",
           "native-o3": "test_lo_process_lease_boundary 0 4",
           "native-asan-ubsan": "test_lo_process_lease_boundary 0 4",
+          "o3_success": true,
+          "checked_success": true
+        },
+        {
+          "test": "test_lo_process_rows_432",
+          "path": "replay.lsrk",
+          "pilot": "Ok(440)",
+          "native-o3": "test_lo_process_rows_432 0 440",
+          "native-asan-ubsan": "test_lo_process_rows_432 0 440",
           "o3_success": true,
           "checked_success": true
         }
@@ -250,6 +360,7 @@
       "m7": [
         {
           "test": "test_lo_process_rows_264",
+          "path": "replay.lsrk",
           "pilot": "Ok(273)",
           "native-o3": "test_lo_process_rows_264 0 273",
           "native-asan-ubsan": "test_lo_process_rows_264 0 273",
@@ -260,6 +371,7 @@
       "m8": [
         {
           "test": "test_lo_process_last_whole_second",
+          "path": "replay.lsrk",
           "pilot": "Ok(0)",
           "native-o3": "test_lo_process_last_whole_second 0 0",
           "native-asan-ubsan": "test_lo_process_last_whole_second 0 0",
@@ -270,9 +382,136 @@
       "m9": [
         {
           "test": "test_lo_process_step_reentry",
+          "path": "replay.lsrk",
           "pilot": "Ok(1)",
           "native-o3": "test_lo_process_step_reentry 0 1",
           "native-asan-ubsan": "test_lo_process_step_reentry 0 1",
+          "o3_success": true,
+          "checked_success": true
+        }
+      ],
+      "a2": [
+        {
+          "test": "test_lo_process_lease_pid_limit",
+          "path": "replay.lsrk",
+          "pilot": "Ok(2)",
+          "native-o3": "test_lo_process_lease_pid_limit 0 2",
+          "native-asan-ubsan": "test_lo_process_lease_pid_limit 0 2",
+          "o3_success": true,
+          "checked_success": true
+        }
+      ],
+      "a3": [
+        {
+          "test": "test_lo_process_rows_480",
+          "path": "replay.lsrk",
+          "pilot": "Ok(484)",
+          "native-o3": "test_lo_process_rows_480 0 484",
+          "native-asan-ubsan": "test_lo_process_rows_480 0 484",
+          "o3_success": true,
+          "checked_success": true
+        }
+      ],
+      "a7": [
+        {
+          "test": "test_lo_process_lossy_flag_limit",
+          "path": "replay.lsrk",
+          "pilot": "Ok(3)",
+          "native-o3": "test_lo_process_lossy_flag_limit 0 3",
+          "native-asan-ubsan": "test_lo_process_lossy_flag_limit 0 3",
+          "o3_success": true,
+          "checked_success": true
+        }
+      ],
+      "a9": [
+        {
+          "test": "test_lo_process_rows_456",
+          "path": "replay.lsrk",
+          "pilot": "Ok(476)",
+          "native-o3": "test_lo_process_rows_456 0 476",
+          "native-asan-ubsan": "test_lo_process_rows_456 0 476",
+          "o3_success": true,
+          "checked_success": true
+        },
+        {
+          "test": "test_lo_process_rows_480",
+          "path": "replay.lsrk",
+          "pilot": "Ok(478)",
+          "native-o3": "test_lo_process_rows_480 0 478",
+          "native-asan-ubsan": "test_lo_process_rows_480 0 478",
+          "o3_success": true,
+          "checked_success": true
+        }
+      ],
+      "sequence": [
+        {
+          "test": "test_lo_process_rows_432",
+          "path": "replay.lsrk",
+          "pilot": "Ok(437)",
+          "native-o3": "test_lo_process_rows_432 0 437",
+          "native-asan-ubsan": "test_lo_process_rows_432 0 437",
+          "o3_success": true,
+          "checked_success": true
+        }
+      ],
+      "duplicate": [
+        {
+          "test": "test_lo_process_rows_432",
+          "path": "replay.lsrk",
+          "pilot": "Ok(439)",
+          "native-o3": "test_lo_process_rows_432 0 439",
+          "native-asan-ubsan": "test_lo_process_rows_432 0 439",
+          "o3_success": true,
+          "checked_success": true
+        }
+      ],
+      "ignored_number": [
+        {
+          "test": "test_lo_process_rows_432",
+          "path": "replay.lsrk",
+          "pilot": "Ok(441)",
+          "native-o3": "test_lo_process_rows_432 0 441",
+          "native-asan-ubsan": "test_lo_process_rows_432 0 441",
+          "o3_success": true,
+          "checked_success": true
+        },
+        {
+          "test": "test_lo_process_rows_456",
+          "path": "replay.lsrk",
+          "pilot": "Ok(454)",
+          "native-o3": "test_lo_process_rows_456 0 454",
+          "native-asan-ubsan": "test_lo_process_rows_456 0 454",
+          "o3_success": true,
+          "checked_success": true
+        }
+      ],
+      "ignored_comma": [
+        {
+          "test": "test_lo_process_rows_432",
+          "path": "replay.lsrk",
+          "pilot": "Ok(444)",
+          "native-o3": "test_lo_process_rows_432 0 444",
+          "native-asan-ubsan": "test_lo_process_rows_432 0 444",
+          "o3_success": true,
+          "checked_success": true
+        }
+      ],
+      "ignored_escape": [
+        {
+          "test": "test_lo_process_rows_432",
+          "path": "replay.lsrk",
+          "pilot": "Ok(446)",
+          "native-o3": "test_lo_process_rows_432 0 446",
+          "native-asan-ubsan": "test_lo_process_rows_432 0 446",
+          "o3_success": true,
+          "checked_success": true
+        },
+        {
+          "test": "test_lo_process_rows_456",
+          "path": "replay.lsrk",
+          "pilot": "Ok(457)",
+          "native-o3": "test_lo_process_rows_456 0 457",
+          "native-asan-ubsan": "test_lo_process_rows_456 0 457",
           "o3_success": true,
           "checked_success": true
         }
@@ -281,18 +520,22 @@
   },
   "generated": {
     "passed": true,
+    "comparisons": 24029288,
     "command": "cargo test --offline --locked -p exact-loop --lib -- lo_generated_ --test-threads=1",
     "tests": 2,
     "results": {
       "holder": {
-        "accepted": 288552,
+        "accepted": 229643,
         "classes": {},
+        "documents": 2029288,
+        "exhaustive_edits": 29288,
         "first_difference": null,
+        "fuzzed": 1029288,
         "message_differences": 0,
         "messages": 1000000,
         "no_parent": 23436,
         "paths": 1000000,
-        "refused": 711448
+        "refused": 1799645
       },
       "process": {
         "checks": {
@@ -312,6 +555,7 @@
           "resolve": 1000000,
           "scrub": 1000000,
           "shell": 1000000,
+          "split_log": 1000000,
           "tail": 1000000,
           "tool": 1000000,
           "usage": 1000000
@@ -326,7 +570,7 @@
           "home": 83334,
           "identity": 650000,
           "includes": 312854,
-          "pid": 714495,
+          "pid": 799803,
           "plain_channel": 754890,
           "resolve": 494950,
           "shell": 13273
@@ -337,6 +581,8 @@
   "bypass": {
     "command": "cargo test --offline --locked -p exact-loop --lib --no-run --message-format=json",
     "witness": "process::lo_entry_witness --exact --nocapture",
+    "entries": 33,
+    "refused_count": 33,
     "refused": [
       "scrubbed",
       "reason",
@@ -344,6 +590,7 @@
       "read_holder",
       "holder_error",
       "lease_failure",
+      "log_prefix",
       "lossy",
       "pid",
       "identity",
@@ -363,6 +610,7 @@
       "pin_file",
       "home",
       "usage",
+      "usage_overflow",
       "includes",
       "channel",
       "config_error",
@@ -395,7 +643,7 @@
         "failed": [
           "process::tests::leader_matches_reads_wide_ps_output_under_80_columns"
         ],
-        "output": "failures:\n\n---- process::tests::leader_matches_reads_wide_ps_output_under_80_columns stdout ----\n\nthread 'process::tests::leader_matches_reads_wide_ps_output_under_80_columns' (thread) panicked at loop/src/process_tests.rs:314:5:\nassertion `left == right` failed: leader_matches truncated args at 80 columns\n  left: Some(false)\n right: Some(true)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    process::tests::leader_matches_reads_wide_ps_output_under_80_columns\n\ntest result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 493 filtered out; finished in 59.78s\n\nerror: test failed, to rerun pass `-p exact-loop --lib`\n"
+        "output": "failures:\n\n---- process::tests::leader_matches_reads_wide_ps_output_under_80_columns stdout ----\n\nthread 'process::tests::leader_matches_reads_wide_ps_output_under_80_columns' (thread) panicked at loop/src/process_tests.rs:314:5:\nassertion `left == right` failed: leader_matches truncated args at 80 columns\n  left: Some(false)\n right: Some(true)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    process::tests::leader_matches_reads_wide_ps_output_under_80_columns\n\ntest result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 493 filtered out; finished in 53.24s\n\nerror: test failed, to rerun pass `-p exact-loop --lib`\n"
       },
       "stock": {
         "cases": {
@@ -418,12 +666,12 @@
         "failed": [
           "process::tests::leader_matches_reads_wide_ps_output_under_80_columns"
         ],
-        "output": "failures:\n\n---- process::tests::leader_matches_reads_wide_ps_output_under_80_columns stdout ----\n\nthread 'process::tests::leader_matches_reads_wide_ps_output_under_80_columns' (thread) panicked at loop/src/process_tests.rs:314:5:\nassertion `left == right` failed: leader_matches truncated args at 80 columns\n  left: Some(false)\n right: Some(true)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    process::tests::leader_matches_reads_wide_ps_output_under_80_columns\n\ntest result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 493 filtered out; finished in 55.56s\n\nerror: test failed, to rerun pass `-p exact-loop --lib`\n"
+        "output": "failures:\n\n---- process::tests::leader_matches_reads_wide_ps_output_under_80_columns stdout ----\n\nthread 'process::tests::leader_matches_reads_wide_ps_output_under_80_columns' (thread) panicked at loop/src/process_tests.rs:314:5:\nassertion `left == right` failed: leader_matches truncated args at 80 columns\n  left: Some(false)\n right: Some(true)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    process::tests::leader_matches_reads_wide_ps_output_under_80_columns\n\ntest result: FAILED. 12 passed; 1 failed; 0 ignored; 0 measured; 493 filtered out; finished in 58.98s\n\nerror: test failed, to rerun pass `-p exact-loop --lib`\n"
       }
     },
+    "matched_stock": true,
     "established": false,
     "metadata": "cargo metadata --offline --locked --no-deps --format-version 1",
-    "dependents": [],
-    "matched_stock": true
+    "dependents": []
   }
 }

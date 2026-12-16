@@ -54,6 +54,8 @@ for row in groups:
     if name=="cursor":
         modules=[src/"shared"/line for line in (src/"shared/sources.txt").read_text().splitlines() if line]
         files.extend(modules)
+    if name=="inline" and not re.search(r"^fn cs_norm_row7\(", (src/"normalize/objects.lsrk").read_text(), re.M):
+        files.append(src/"shared/inline_rows.lsrk")
     manifest = group/"sources.txt"
     if manifest.is_file():
         paths = [group/s.strip() for s in manifest.read_text().splitlines()

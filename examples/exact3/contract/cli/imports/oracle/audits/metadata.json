@@ -1,0 +1,439 @@
+{
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "inputs": {
+    "metadata.lsrk": "d1b43d33d4fb685aefb1dbe47d19f8e3112e43da706fe2856a14b13d4b47ef9b",
+    "metadata_test.lsrk": "d5137849df5403a11ae5f08b16a9a66a0d2cec33182609bbf1c67e0dfab15a46",
+    "meta.py": "99652b03549f9a3500cdcb9c26625f1ce21868118f2f77a862e374ca9733bbe8",
+    "meta_test.rs": "addc79055f690531830d63b2fe3192f0609156845ccbcb22b7fb31c74fe5911a",
+    "metadata.rs": "a6f1dc0f7f70613f3181a1e0f4e736890dccc2ce9b4167ab7fac834445207ff5",
+    "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a"
+  },
+  "mutations": [
+    {
+      "file": "metadata.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "9",
+      "source": "if fields.len<5 or buf.len<src.len: return -1"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if fields.len<5 or buf.len<src.len: return -1"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "6",
+      "source": "if fields.len<5 or buf.len<src.len: return -1"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "fields.len<5 or buf.len<src.len",
+      "became": "true",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if fields.len<5 or buf.len<src.len: return -1"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "fields.len<5 or buf.len<src.len",
+      "became": "false",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if fields.len<5 or buf.len<src.len: return -1"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "22",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 0..<src.len:"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "24",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "SURVIVED",
+      "seconds": "21",
+      "source": "if tag>=16: return -2"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "24",
+      "class": "1",
+      "was": "tag>=16",
+      "became": "false",
+      "result": "SURVIVED",
+      "seconds": "15",
+      "source": "if tag>=16: return -2"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "25",
+      "class": "1",
+      "was": "tag==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "6",
+      "source": "if tag==0: return as_i64(used)"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "25",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "9",
+      "source": "if tag==0: return as_i64(used)"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "25",
+      "class": "1",
+      "was": "tag==0",
+      "became": "false",
+      "result": "SURVIVED",
+      "seconds": "21",
+      "source": "if tag==0: return as_i64(used)"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "8",
+      "source": "if tag==5 and state[1]==1:"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "tag==5 and state[1]==1",
+      "became": "false",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if tag==5 and state[1]==1:"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if tag==5 and state[1]==1:"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "10",
+      "source": "if tag==5 and state[1]==1:"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "28",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "18",
+      "source": "if n<0: return n"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "n==4 and buf.eq_at(used,b\"name\")",
+      "became": "true",
+      "result": "refused",
+      "seconds": "6",
+      "source": "if n==4 and buf.eq_at(used,b\"name\"): want=0"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "n==4 and buf.eq_at(used,b\"name\")",
+      "became": "false",
+      "result": "refused",
+      "seconds": "8",
+      "source": "if n==4 and buf.eq_at(used,b\"name\"): want=0"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "10",
+      "source": "if n==4 and buf.eq_at(used,b\"name\"): want=0"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if n==4 and buf.eq_at(used,b\"name\"): want=0"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "n==7 and buf.eq_at(used,b\"version\")",
+      "became": "true",
+      "result": "refused",
+      "seconds": "6",
+      "source": "if n==7 and buf.eq_at(used,b\"version\"): want=2"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "15",
+      "source": "if n==7 and buf.eq_at(used,b\"version\"): want=2"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "n==7 and buf.eq_at(used,b\"version\")",
+      "became": "false",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if n==7 and buf.eq_at(used,b\"version\"): want=2"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "10",
+      "source": "if n==7 and buf.eq_at(used,b\"private\"): want=4"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "n==7 and buf.eq_at(used,b\"private\")",
+      "became": "false",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if n==7 and buf.eq_at(used,b\"private\"): want=4"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if n==7 and buf.eq_at(used,b\"private\"): want=4"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "8",
+      "source": "if want<4:"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "want<4",
+      "became": "false",
+      "result": "refused",
+      "seconds": "6",
+      "source": "if want<4:"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "want<4",
+      "became": "true",
+      "result": "refused",
+      "seconds": "6",
+      "source": "if want<4:"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "37",
+      "class": "1",
+      "was": "tag==6",
+      "became": "true",
+      "result": "refused",
+      "seconds": "9",
+      "source": "if tag==6:"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "37",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "10",
+      "source": "if tag==6:"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "39",
+      "class": "1",
+      "was": "n<0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if n<0: return n"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "39",
+      "class": "1",
+      "was": "n<0",
+      "became": "false",
+      "result": "SURVIVED",
+      "seconds": "20",
+      "source": "if n<0: return n"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "want==4",
+      "became": "false",
+      "result": "refused",
+      "seconds": "7",
+      "source": "else if want==4:"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "want==4",
+      "became": "true",
+      "result": "refused",
+      "seconds": "9",
+      "source": "else if want==4:"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "45",
+      "class": "1",
+      "was": "tag==8",
+      "became": "false",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if tag==8: fields[4]=1"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "45",
+      "class": "1",
+      "was": "tag==8",
+      "became": "true",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if tag==8: fields[4]=1"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "47",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "8",
+      "source": "if base_pull(s: src,edit state: state.as_mut_slice())==0: return as_i64(used)"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "47",
+      "class": "1",
+      "was": "base_pull(s: src,edit state: state.as_mut_slice())==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "10",
+      "source": "if base_pull(s: src,edit state: state.as_mut_slice())==0: return as_i64(used)"
+    },
+    {
+      "file": "metadata.lsrk",
+      "line": "47",
+      "class": "1",
+      "was": "base_pull(s: src,edit state: state.as_mut_slice())==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "7",
+      "source": "if base_pull(s: src,edit state: state.as_mut_slice())==0: return as_i64(used)"
+    }
+  ],
+  "command": [
+    "kmutate",
+    "metadata.lsrk",
+    "--root",
+    ".",
+    "--jobs",
+    "2",
+    "--max",
+    "40",
+    "--seed",
+    "1",
+    "--timeout",
+    "240",
+    "--out",
+    "$WORK/metadata-audit.tsv",
+    "--fast",
+    "if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat metadata.lsrk metadata_test.lsrk > fast.lsrk && \"$LASER\" test fast.lsrk",
+    "--run",
+    "if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; cat metadata.lsrk metadata_test.lsrk > fast.lsrk && \"$LASER\" test fast.lsrk && \"$LASER\" build metadata.lsrk --release --lean --emit-abi abi --static-lib libmetadata.a && rustc @meta.args && ./meta_test 15000"
+  ],
+  "exit": 1
+}

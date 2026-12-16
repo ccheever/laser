@@ -46,8 +46,60 @@ mod runtime_observations {
         assert_eq!(
             published(Refusal::Full),
             Refusal::HostFailure(
-                "the store's name is published and the store may be found on reopen: out of space".into()
+                "the store's name is published and the store may be found on reopen: out of space"
+                    .into()
             )
         );
+    }
+
+    #[test]
+    fn raw_directory_names() {
+        #[cfg(not(unix))]
+        println!("raw_names=unsupported");
+        #[cfg(unix)]
+        {
+            use exact_store_api::StoreKind;
+            use std::{ffi::OsStr, os::unix::ffi::OsStrExt};
+
+            let temp = tempfile::tempdir().unwrap();
+            let root = temp.path();
+            let mut name = [b'a'; 32];
+            name[31] = 0xff;
+            let bad = root.join(OsStr::from_bytes(&name));
+            if let Err(e) = fs::create_dir(&bad) {
+                if matches!(e.raw_os_error(), Some(libc::EILSEQ | libc::EINVAL)) {
+                    println!("raw_names=unsupported");
+                    return;
+                }
+                panic!("creating raw directory entry: {e}");
+            }
+            // The same version 3 log under an ASCII incarnation is a marker.
+            let log = b"ExBS\r\n\x1a\0\x03\0\x02\0\xf7\x8c\xa9\x1b";
+            fs::write(bad.join("l0"), log).unwrap();
+            assert!(
+                fs::read_dir(root)
+                    .unwrap()
+                    .next()
+                    .unwrap()
+                    .unwrap()
+                    .file_name()
+                    .to_str()
+                    .is_none()
+            );
+            assert_eq!(kind::before_sqlite(root), Ok(()));
+            let good = root.join("a".repeat(32));
+            fs::create_dir(&good).unwrap();
+            let invalid_log = good.join(OsStr::from_bytes(b"l\xff"));
+            fs::write(&invalid_log, log).unwrap();
+            assert_eq!(kind::before_sqlite(root), Ok(()));
+            fs::rename(invalid_log, good.join("l0")).unwrap();
+            assert_eq!(
+                kind::before_sqlite(root),
+                Err(Refusal::DifferentStoreKind {
+                    found: StoreKind::NativeFileDirectory
+                })
+            );
+            println!("raw_names=outer,inner,valid");
+        }
     }
 }

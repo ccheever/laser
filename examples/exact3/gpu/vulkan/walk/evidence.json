@@ -1,9 +1,19 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "host": "Darwin arm64",
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "owner": "present",
+  "rung2": {
+    "partial": {
+      "files": 4,
+      "lines": 2003
+    },
+    "replayed": {
+      "files": 2,
+      "lines": 1061
+    }
+  },
   "lean": {
     "approved": 38,
     "total": 44,
@@ -61,7 +71,179 @@
     "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
     "inputs_sha256": "ae452df73c482a42bccdc0e89cafe880b0f84d6a3de52046e0c468ce02ef9228"
   },
+  "driver": {
+    "original": "idle_alone_cannot_release_a_chain_with_a_given_fence",
+    "probe": "walk_idle",
+    "refused": "gv_present_queued",
+    "vector": [
+      "gv_present_queued",
+      [
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        1,
+        0
+      ],
+      0
+    ]
+  },
+  "model": {
+    "lean": {
+      "approved": 181,
+      "total": 246,
+      "residual": 65
+    },
+    "rust_control": "walk_model::seeded_simulated_signal_is_no_native_destruction_evidence",
+    "profiles": [
+      {
+        "fenced": true,
+        "images": 3,
+        "first": 280,
+        "prefixes": 70154,
+        "states": 699,
+        "compound": 512,
+        "abandonments": 1090,
+        "witnesses": 5
+      },
+      {
+        "fenced": false,
+        "images": 3,
+        "first": 266,
+        "prefixes": 60760,
+        "states": 707,
+        "compound": 418,
+        "abandonments": 414,
+        "witnesses": 5
+      },
+      {
+        "fenced": true,
+        "images": 2,
+        "first": 275,
+        "prefixes": 65452,
+        "states": 752,
+        "compound": 483,
+        "abandonments": 1046,
+        "witnesses": 5
+      },
+      {
+        "fenced": true,
+        "images": 64,
+        "first": 1012,
+        "prefixes": 1012,
+        "states": 48,
+        "compound": 0,
+        "abandonments": 5,
+        "witnesses": 5
+      }
+    ],
+    "checks": 883076,
+    "refused": [
+      "gv_present_queued",
+      "gv_queue_faults",
+      "gv_queue_reap",
+      "gv_walk_gate",
+      "gv_walk_install",
+      "gv_walk_result"
+    ],
+    "trace_sha256": "88dedcfeaf7f5b2490121d954f22fe7f71900a46684edd4e2a70d99981031481",
+    "replay": {
+      "vectors": 437,
+      "tests": 44,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    }
+  },
+  "idle": {
+    "calls": 2,
+    "steps": 7,
+    "bypass": "gv_submit_next"
+  },
+  "portable_overlay": {
+    "tests": [
+      "a_closed_diagnostic_pipe_preserves_the_unfinished_generation",
+      "a_turned_surface_is_refused_by_name_until_the_identity",
+      "a_window_resized_before_loss_can_be_repaired_after_recovery",
+      "another_images_memory_error_keeps_the_previous_fence",
+      "blocking_presentation_sample",
+      "every_three_image_order_closes_each_given_fence",
+      "ffi::idle_alone_cannot_release_a_chain_with_a_given_fence",
+      "seeded_turn_the_executor_cannot_see_is_not_refused - should panic",
+      "timing::tests::a_zero_actual_present_time_is_not_reported",
+      "timing::tests::seeded_unbounded_timing_queue_is_refused - should panic",
+      "timing::tests::seeded_zero_actual_present_time_is_a_shown_time - should panic",
+      "timing::tests::the_eleventh_picture_evicts_the_oldest"
+    ],
+    "limits": [
+      "slots::walk_limit_slots",
+      "walk_limit_faults",
+      "walk_limit_recovery"
+    ],
+    "calls": {
+      "gv_present_acquire": 9026,
+      "gv_present_extent": 4295,
+      "gv_present_queued": 3218,
+      "gv_queue_faults": 3847,
+      "gv_walk_gate": 579
+    },
+    "corruptions_refused": [
+      "gv_present_acquire",
+      "gv_present_extent",
+      "gv_present_queued",
+      "gv_queue_faults",
+      "gv_walk_gate"
+    ],
+    "fallbacks_refused": [
+      "gv_present_acquire",
+      "gv_present_extent",
+      "gv_present_queued",
+      "gv_queue_faults",
+      "gv_walk_gate"
+    ],
+    "physical_discovered": 0
+  },
+  "wasm": {
+    "tests": 44,
+    "loans": 48,
+    "controls": "oracle/owner-faults.json",
+    "lean": {
+      "approved": 374,
+      "total": 453,
+      "residual": 79
+    },
+    "refused": {
+      "generation": "laser_test_gv_walk_gate_5_0",
+      "context": "laser_test_gv_walk_gate_5_0",
+      "loss": "laser_test_gv_walk_result_6_0",
+      "native": "laser_test_gv_walk_result_6_24",
+      "surface": "laser_test_gv_walk_install_5_0",
+      "queue_reap": "laser_test_gv_queue_reap_14_0",
+      "queue_faults": "laser_test_gv_queue_faults_6_0",
+      "present": "laser_test_gv_present_queued_5_0",
+      "idle": "laser_test_gv_walk_idle"
+    }
+  },
+  "row_mutations": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "seeded": 40,
+    "refused": 39,
+    "equivalent": 1,
+    "inputs_sha256": "ca3206d8db9d0e0b5a63ba0e32aae5af892fe349a8fc194b545ce9ff92177171"
+  },
   "commands": [
+    {
+      "command": "$LASER --version",
+      "exit": 0
+    },
     {
       "command": "rustc --version",
       "exit": 0
@@ -79,31 +261,207 @@
       "exit": 0
     },
     {
-      "command": "GV_CAPTURE=$S/vectors GV_CALLED=$S/called $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/787c3cc8b9021ebf/out/gv_present-787c3cc8b9021ebf --test-threads=1",
+      "command": "GV_CAPTURE=$S/vectors GV_CALLED=$S/called $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/gv_present-$BUILD_ID --test-threads=1",
       "exit": 0
     },
     {
-      "command": "GV_BYPASS=gv_present_queued $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/787c3cc8b9021ebf/out/gv_present-787c3cc8b9021ebf --test-threads=1 --exact present::result_classes",
+      "command": "GV_BYPASS=gv_present_queued $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/gv_present-$BUILD_ID --test-threads=1 --exact present::result_classes",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_present_acquire $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/787c3cc8b9021ebf/out/gv_present-787c3cc8b9021ebf --test-threads=1 --exact acquire_cases::acquire_sequences",
+      "command": "GV_BYPASS=gv_present_acquire $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/gv_present-$BUILD_ID --test-threads=1 --exact acquire_cases::acquire_sequences",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_present_extent $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/787c3cc8b9021ebf/out/gv_present-787c3cc8b9021ebf --test-threads=1 --exact present::result_classes",
+      "command": "GV_BYPASS=gv_present_extent $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/gv_present-$BUILD_ID --test-threads=1 --exact present::result_classes",
       "exit": 101
     },
     {
-      "command": "GV_BYPASS=gv_present_queued GV_FATAL_DIFF=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/787c3cc8b9021ebf/out/gv_present-787c3cc8b9021ebf --exact blocking_presentation_sample --test-threads=1 --nocapture",
+      "command": "GV_BYPASS=gv_present_queued GV_FATAL_DIFF=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/gv_present-$BUILD_ID --exact blocking_presentation_sample --test-threads=1 --nocapture",
       "exit": 85
     },
     {
-      "command": "GV_BYPASS=gv_present_extent GV_FATAL_DIFF=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/787c3cc8b9021ebf/out/gv_present-787c3cc8b9021ebf --exact blocking_presentation_sample --test-threads=1 --nocapture",
+      "command": "GV_BYPASS=gv_present_extent GV_FATAL_DIFF=1 $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/gv_present-$BUILD_ID --exact blocking_presentation_sample --test-threads=1 --nocapture",
       "exit": 85
     },
     {
       "command": "$LASER test $S/replay.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test gv_driver --message-format=json -- --extern bridge=$S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/gv_driver-$BUILD_ID --test-threads=1 ffi:: --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "GV_BYPASS=gv_present_queued $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/gv_driver-$BUILD_ID --test-threads=1 ffi::",
+      "exit": 101
+    },
+    {
+      "command": "$LASER build $S/unit.lsrk --release --lean --emit-abi $S/abi --static-lib $S/libunit.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --crate-type=rlib --crate-name bridge $S/bridge.rs -L native=$S -lstatic=unit -o $S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test gv_model --message-format=json -- --extern bridge=$S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/gv_model-$BUILD_ID --ignored --exact walk_model::seeded_simulated_signal_is_no_native_destruction_evidence",
+      "exit": 0
+    },
+    {
+      "command": "GV_TRACE=$S/trace GV_ROWS=$S/rows $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/gv_model-$BUILD_ID --exact walk_model::prefixes --nocapture --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_TRACE=$S/skip-trace GV_ROWS=$S/rows GV_BYPASS=gv_present_queued $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/gv_model-$BUILD_ID --exact walk_model::prefixes --nocapture --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_TRACE=$S/skip-trace GV_ROWS=$S/rows GV_BYPASS=gv_queue_faults $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/gv_model-$BUILD_ID --exact walk_model::prefixes --nocapture --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_TRACE=$S/skip-trace GV_ROWS=$S/rows GV_BYPASS=gv_queue_reap $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/gv_model-$BUILD_ID --exact walk_model::prefixes --nocapture --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_TRACE=$S/skip-trace GV_ROWS=$S/rows GV_BYPASS=gv_walk_gate $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/gv_model-$BUILD_ID --exact walk_model::prefixes --nocapture --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_TRACE=$S/skip-trace GV_ROWS=$S/rows GV_BYPASS=gv_walk_install $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/gv_model-$BUILD_ID --exact walk_model::prefixes --nocapture --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "GV_TRACE=$S/skip-trace GV_ROWS=$S/rows GV_BYPASS=gv_walk_result $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/gv_model-$BUILD_ID --exact walk_model::prefixes --nocapture --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "$LASER test $S/replay.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --features surface-tests --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test gv_idle --message-format=json -- --extern bridge=$S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "GV_FLOW=$S/idle-trace $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/gv_idle-$BUILD_ID --exact withheld --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_FLOW=$S/idle-skip GV_BYPASS=gv_submit_next $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/gv_idle-$BUILD_ID --exact withheld --test-threads=1",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --release --manifest-path $RUST_TREE/gpu/Cargo.toml -p exact-gpu-vulkan --test presentation -- --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked --release --manifest-path $RUST_TREE/gpu/Cargo.toml -p exact-gpu-vulkan --lib --features surface-tests -- --list",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test gv_limits --message-format=json -- --extern bridge=$S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/gv_limits-$BUILD_ID walk_limit_ --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test gv_limits --message-format=json -- --extern bridge=$S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/gv_limits-$BUILD_ID walk_limit_ --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test presentation --message-format=json -- --extern bridge=$S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "GV_WALK_CALLS=$S/overlay-calls $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/presentation-$BUILD_ID --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_WALK_WRONG=gv_present_acquire $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/presentation-$BUILD_ID --exact blocking_presentation_sample --nocapture",
+      "exit": 101
+    },
+    {
+      "command": "GV_WALK_WRONG=gv_present_extent $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/presentation-$BUILD_ID --exact blocking_presentation_sample --nocapture",
+      "exit": 101
+    },
+    {
+      "command": "GV_WALK_WRONG=gv_present_queued $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/presentation-$BUILD_ID --exact blocking_presentation_sample --nocapture",
+      "exit": 101
+    },
+    {
+      "command": "GV_WALK_WRONG=gv_queue_faults $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/presentation-$BUILD_ID --exact blocking_presentation_sample --nocapture",
+      "exit": 101
+    },
+    {
+      "command": "GV_WALK_WRONG=gv_walk_gate $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/presentation-$BUILD_ID --exact blocking_presentation_sample --nocapture",
+      "exit": 101
+    },
+    {
+      "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test presentation --message-format=json -- --extern bridge=$S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "GV_WALK_CALLS=$S/fallback-calls $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/presentation-$BUILD_ID --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test presentation --message-format=json -- --extern bridge=$S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "GV_WALK_CALLS=$S/fallback-calls $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/presentation-$BUILD_ID --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test presentation --message-format=json -- --extern bridge=$S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "GV_WALK_CALLS=$S/fallback-calls $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/presentation-$BUILD_ID --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test presentation --message-format=json -- --extern bridge=$S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "GV_WALK_CALLS=$S/fallback-calls $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/presentation-$BUILD_ID --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test presentation --message-format=json -- --extern bridge=$S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "GV_WALK_CALLS=$S/fallback-calls $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/$BUILD_ID/out/presentation-$BUILD_ID --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/fault/clean/probe.lsrk --target=wasm32 --release --lean",
+      "exit": 0
+    },
+    {
+      "command": "node $S/fault/clean/wasm.cjs $S/fault/clean/probe.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/loans.cjs $S/fault/clean/probe.wasm",
       "exit": 0
     }
   ]

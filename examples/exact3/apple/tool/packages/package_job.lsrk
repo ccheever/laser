@@ -1,0 +1,189 @@
+from "types.lsrk" import AtSpan, AtPackages, AtPackageBuild
+from "../shared/input_names.lsrk" import AtInputName, at_input_name_put
+from "../shared/package_purposes.lsrk" import at_package_purposes
+from "../shared/package_routes.lsrk" import at_package_routes
+from "../shared/package_callbacks.lsrk" import at_package_callbacks
+from "../shared/package_rows.lsrk" import at_package_begin, at_package_column, at_package_finish, at_package_find, at_package_release
+from "../shared/package_build.lsrk" import at_package_build_add, at_package_build_find
+from "../shared/discovery_bytes.lsrk" import AtDiscoveryBytes, at_discovery_bytes_new, at_discovery_bytes_add, at_discovery_bytes_release
+
+// The two table loans project the package column. The plan supplies
+// its original strings in module order followed by view order.
+fn at_packages_initial(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let split=ms_end(s:, p: 0)
+	if split==0: return AT_PACKAGES_INVALID
+	var modules=plan_rows_new(PLAN_LAYOUT_MODULES)
+	var views=plan_rows_new(PLAN_LAYOUT_VIEWS)
+	var cells: Arena[u64]=arena_new(0)
+	var names: Arena[PlanText]=arena_new(0)
+	var owned: Arena[u8]=arena_new(0)
+	var p: u32=4
+	while p<s.len:
+		let end=ms_text(s:, p:)
+		if end==0 or (p<split and end>split): return AT_PACKAGES_INVALID
+		var width=views.width
+		if p<split:
+			width=modules.width
+			modules.rows+=1
+		else: views.rows+=1
+		for i in 0..<width:
+			var slot: u64=0
+			if i==2: slot=as_u64(names.len)
+			if not cells.push(slot): return AT_PACKAGES_INVALID
+		if not names.push(PlanText(offset: p+4, len: end-p-4, lent: true)): return AT_PACKAGES_INVALID
+		p=end
+	views.first=modules.rows*modules.width
+	let plan=AtPackagePlan(modules:, views:)
+	if dst.len==0: return -1
+	dst[0]=as_u8(at_package_plan_flags(plan:, cells:, data: s, spans: names, owned:))
+	return 1
+
+// Validate the subscription before requesting the caller's JSON command
+// metadata. A live stream never enters command or operation dispatch.
+fn at_packages_member(s: Slice[u8], live: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let p=ms_text(s:, p: 0)
+	if p==0: return AT_PACKAGES_INVALID
+	let schema=s.tail(p)
+	if not ms_rows(s: schema) or schema[4]!=27: return AT_PACKAGES_INVALID
+	let name=s.tail(4).take(p-4)
+	if not at_package_subscription(schema:, name:, live:):
+		return at_packages_parts(a: b" has an incompatible subscription mode", b: b"", c: b"", edit dst:)
+	if live: return 0
+	for i in 0..<name.len:
+		if name[i]==46: return at_packages_parts(a: b".", b: b"", c: b"", edit dst:)
+	if at_package_declaration(schema:, column: 0, name:)!=MS_NONE: return 0
+	if at_package_declaration(schema:, column: 1, name:)!=MS_NONE: return 0
+	return at_packages_parts(a: b" does not provide ", b: name, c: b"", edit dst:)
+
+// Six fields and the clipboard bit in AtPackageBuild order. Carry
+// compiler flags through the final selection of the application flags.
+fn at_packages_build(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var job=at_discovery_bytes_new(1)
+	var bytes: Arena[u8]=arena_new(0)
+	for i in 0..<s.len:
+		if not bytes.push(0): return AT_PACKAGES_INVALID
+	var spans: FixedArray[AtSpan,6]=fixed_new()
+	var ids: FixedArray[u32,6]=fixed_new()
+	var p: u32=0
+	for i in 0..<6:
+		let end=ms_end(s:, p:)
+		if end==0: return AT_PACKAGES_INVALID
+		ids[i]=at_discovery_bytes_add(edit job:, generation: 1, edit rows: spans.as_mut_slice(), edit bytes: bytes.as_mut_slice(), value: s.tail(p+4).take(end-p-4))
+		p=end
+	if at_packages_fields(s:, start: p)==MS_NONE: return AT_PACKAGES_INVALID
+	var builds: Arena[AtPackageBuild]=arena_new(0)
+	if not at_package_build_add(edit rows: builds, job:, generation: 1, spans: spans.as_slice(), bytes: bytes.as_slice(), handles: ids.as_slice(), clipboard: (mode&1)!=0): return AT_PACKAGES_INVALID
+	let index=at_package_build_find(rows: builds, output: ids[0])
+	if index==MS_NONE: return AT_PACKAGES_INVALID
+	let build=builds.at(index)
+	let mac=base_compare(a: bytes.as_slice().tail(spans[build.sdk_name].start).take(spans[build.sdk_name].length), b: b"macosx")==0
+	if not at_discovery_bytes_release(edit job:, generation: 1): return AT_PACKAGES_INVALID
+	var head: FixedArray[u8,2]=fixed_new()
+	if mac: head[0]=1
+	head[1]=build.clipboard
+	if mac and (mode&2)!=0: return at_packages_parts(a: head.as_slice(), b: b"\x06\x00\x00\x00-Onone", c: b"", edit dst:)
+	return at_packages_parts(a: head.as_slice(), b: s.tail(p), c: b"", edit dst:)
+
+// The consumer supplies one ordered sequence of additions per column.
+// Slot offsets name original values in the same immutable byte table.
+fn at_packages_map(kind: u32, span: AtSpan, s: Slice[u8], bytes: Arena[u8], edit rows: Arena[AtInputName]) -> bool:
+	facets fuel
+	var p=span.start
+	let stop=p+span.length
+	while p<stop:
+		let v=ms_text(s:, p:)
+		if v==0 or v>stop: return false
+		let key=AtSpan(start: p+4, length: v-p-4)
+		if kind==7:
+			var keys: FixedArray[AtSpan,1]=fixed_new()
+			keys[0]=key
+			if not at_package_callbacks(edit rows:, bytes:, schemes: keys.as_slice()): return false
+			p=v
+		else:
+			let end=ms_text(s:, p: v)
+			if end==0 or end>stop: return false
+			let entry=AtInputName(key:, value: v)
+			if kind==5:
+				var additions: FixedArray[AtInputName,1]=fixed_new()
+				additions[0]=entry
+				if not at_package_purposes(edit rows:, bytes:, additions: additions.as_slice(), values: s.len): return false
+			else:
+				if not at_input_name_put(edit rows:, bytes:, entry:, values: s.len): return false
+			p=end
+	return true
+
+fn at_packages_map_write(s: Slice[u8], rows: Arena[AtInputName], set: bool, edit dst: Slice[u8], edit n: u64) -> bool:
+	facets fuel
+	let start=n
+	n+=4
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		let _=at_packages_piece(edit dst:, edit n:, v: s.tail(row.key.start).take(row.key.length))
+		if not set:
+			let _=at_packages_append(edit dst:, edit n:, v: s.tail(row.value).take(s.read_u32_le(row.value)+4))
+	if n>as_u64(dst.len): return true
+	return at_packages_close_field(pos: as_u32(start), n: as_u32(n), edit dst:)
+
+fn at_packages_snapshot(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var job=at_discovery_bytes_new(1)
+	var bytes: Arena[u8]=arena_new(0)
+	for i in 0..<s.len:
+		if not bytes.push(0): return AT_PACKAGES_INVALID
+	var spans: FixedArray[AtSpan,12]=fixed_new()
+	var columns: Arena[AtSpan]=arena_new(0)
+	var owner=at_package_begin(generation: 1, spans: columns)
+	var p: u32=0
+	for i in 0..<12:
+		let end=ms_end(s:, p:)
+		if end==0: return AT_PACKAGES_INVALID
+		let slot=at_discovery_bytes_add(edit job:, generation: 1, edit rows: spans.as_mut_slice(), edit bytes: bytes.as_mut_slice(), value: s.tail(p+4).take(end-p-4))
+		if slot!=i: return AT_PACKAGES_INVALID
+		if i<8 and not at_package_column(owner:, edit spans: columns, range: spans[i], capacity: job.used): return AT_PACKAGES_INVALID
+		p=end
+	if p!=s.len: return AT_PACKAGES_INVALID
+	var receipt=MS_NONE
+	if (mode&4)!=0: receipt=9
+	var legacy_root=MS_NONE
+	if (mode&8)!=0: legacy_root=11
+	var packages: Arena[AtPackages]=arena_new(0)
+	if not at_package_finish(edit owner:, generation: 1, spans: columns, lock: 8, receipt:, graph: 10, legacy_root:, views: (mode&2)!=0, calls: (mode&1)!=0, edit rows: packages): return AT_PACKAGES_INVALID
+	let found=at_package_find(owner:, generation: 1, rows: packages)
+	if found==MS_NONE: return AT_PACKAGES_INVALID
+	let row=packages.at(found)
+	var purposes: Arena[AtInputName]=arena_new(0)
+	var routes: Arena[AtInputName]=arena_new(0)
+	var callbacks: Arena[AtInputName]=arena_new(0)
+	var kept: Arena[AtInputName]=arena_new(0)
+	if not at_packages_map(kind: 5, span: columns.at(row.purposes), s: bytes.as_slice(), bytes:, edit rows: purposes): return AT_PACKAGES_INVALID
+	if not at_packages_map(kind: 6, span: columns.at(row.routes), s: bytes.as_slice(), bytes:, edit rows: routes): return AT_PACKAGES_INVALID
+	if not at_packages_map(kind: 7, span: columns.at(row.callbacks), s: bytes.as_slice(), bytes:, edit rows: callbacks): return AT_PACKAGES_INVALID
+	if not at_package_routes(routes:, callbacks:, bytes:, edit kept:): return AT_PACKAGES_INVALID
+	var n: u64=2
+	for pass in 0..<2:
+		n=2
+		var stop: u32=0
+		if pass==1: stop=dst.len
+		let _=at_packages_map_write(s: bytes.as_slice(), rows: purposes, set: false, edit dst: dst.take_mut(stop), edit n:)
+		let _=at_packages_map_write(s: bytes.as_slice(), rows: kept, set: false, edit dst: dst.take_mut(stop), edit n:)
+		let _=at_packages_map_write(s: bytes.as_slice(), rows: callbacks, set: true, edit dst: dst.take_mut(stop), edit n:)
+		if row.receipt!=MS_NONE:
+			let _=at_packages_piece(edit dst: dst.take_mut(stop), edit n:, v: bytes.as_slice().tail(spans[row.receipt].start).take(spans[row.receipt].length))
+		if n>as_u64(dst.len): return -as_i64(n)
+	dst[0]=row.calls
+	dst[1]=row.views
+	if not at_package_release(edit owner:, generation: 1): return AT_PACKAGES_INVALID
+	if not at_discovery_bytes_release(edit job:, generation: 1): return AT_PACKAGES_INVALID
+	return as_i64(n)
+
+@export_abi
+pub fn at_packages_job(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if mode==0: return at_packages_initial(s:, edit dst:)
+	if mode==1 or mode==2: return at_packages_member(s:, live: mode==2, edit dst:)
+	if mode>=4 and mode<=7: return at_packages_build(mode:, s:, edit dst:)
+	if mode>=16 and mode<32: return at_packages_snapshot(mode:, s:, edit dst:)
+	return AT_PACKAGES_INVALID

@@ -1,5 +1,85 @@
 # Response to the independent piece-table audit
 
+## Round 4 at compiler 3214567e
+
+The audited tree was aa4e82d684. Commit d3099c2ebc lowered the library
+row during the work. Commit 6b134b535c added the two missing witnesses.
+Both refused the corresponding auditor mutations in isolated native
+tests. Commit e867f3008d implements the new indexes and size checks.
+
+### PT-1. Growth and path indexing
+
+`pt_index` in rows.lsrk stably merges runs of length 1, 2, 4 and so on.
+It links through slot 15 in the existing nodes. An equal right-hand
+key marks the later entry in slot 11. Row parsing checks those marks
+in original order after validating that row. This preserves the first
+invalid path, malformed row or duplicate. Growth keys order by integer
+bits, then by the normalized reason. Their original input order remains
+available for retention tests. Both indexes take O(n log n) comparisons.
+One lookup still walks the sorted path list.
+
+The first implementation traversed the original growth chain starting
+at the smallest sorted key. Vector 295 exposed the missed duplicate
+before that key. The corrected check traverses the index links. Vectors
+295–318 also exercise equal dates and strings, partial runs, reversed
+paths, competing duplicates and malformed later rows. The release
+harness in oracle/large.rs compares complete Rust and K-backed maps for
+20,000 and 100,000 permuted rows and 20,000 equal-delta growths with
+different reasons. It checks the full refusal after adding a duplicate.
+The 100,000-row case now completes. See research.md for timings.
+
+### PT-2. A table in place of an array of tables
+
+Vector 287 passes `[piece]\npath = 'a'\n` to Rust validate and to K.
+Both report `pieces.toml#piece[unknown]: use [[piece]] rows`. Named
+mutation piece_table accepts tag 4 as if it were an array. The vector
+refuses that change on the returned text.
+
+### PT-3. Lower signed 128-bit boundary
+
+Vector 288 uses `k = -170141183460469231731687303715884105728` in
+piece a. It compares the entire Rust diagnostic including line 4,
+column 5 and the i128 invalid-type reason. Named mutation min_i128
+reduces the accepted magnitude by one. The resulting integer overflow
+message fails the test. Vectors 289–294 cover both neighbours and
+the unsigned 64-bit and 128-bit maxima and successors. The shared
+diagnostic implementation itself needed no change.
+
+### Other review checks
+
+The mutation driver now selects the actual pt witness for each named
+fault and requires exactly that compiled test to fail. This removes
+the previous diagnostic prefix error. The adapter records the runtime
+substitution mask. Scratch growth clamps each slice at its representable
+size, including the last whole 16-word event. The stale list predates
+snapshot 007 here. Refreshed copies matched and the check now compares
+every vendored file against the newest snapshot. The existing comparison
+of individual stock and adapted test outcomes remains in force.
+
+### Round 4 verification
+
+The clean archive passed 340 tests per native arm and on Wasm. It
+refused all 25 named faults. Both stock and adapted integrations passed
+45 tests and failed the same three governance checks. The parent check
+returned 2 for those matched failures and the rows stay at rung 2.
+
+Sampling covered the changed row code and the shared diagnostic formatter
+whose vectors changed. Of 80 faults, 66 failed the original fast or full
+Wasm replay. The other 14 received individual follow-up tests. The row
+case inserts a growth before an equal tail. Retention must be true while
+exact equality must be false. The TOML cases compare complete diagnostics
+from Rust for dates, offsets, times, assignments, tables and radix or
+overflow errors. A private guard test also calls the large-number
+formatter with an out-of-base digit that the normal lexer would reject.
+
+The extra K cases and the original Rust error extractor are in
+oracle/round4. The follow-up runner uses the same committed pt_replay
+helper and records each failed test name. The check verifies hashes of
+the code, compiler pin, vendor files, replay inputs, samples and extra
+cases, then runs the additional tests on the unmodified port. To repeat
+the survivor checks, run `python3 oracle/sweep.py --record` in a disposable
+copy with the compiler environment and TMPDIR set.
+
 ## Round 3 at compiler 9d7587d8
 
 ### PT-A. TOML conversion order and diagnostics

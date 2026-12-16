@@ -1,13 +1,13 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/forma_answers.rs,56,src,partial,2,temporary.lsrk,K owns temporary name recognition. Rust owns other answers.
-contract/cli/src/forma_base.rs,719,src,untouched,0,,forma_view
-contract/cli/src/forma_explain.rs,291,src,untouched,0,,forma_view
-contract/cli/src/forma_packages.rs,531,src,untouched,0,,forma_view
-contract/cli/tests/it/forma_base_expression.rs,508,test,untouched,0,,forma_view
-contract/cli/tests/it/forma_base_scale.rs,256,test,untouched,0,,forma_view
-contract/cli/tests/it/forma_base_shadow.rs,556,test,untouched,0,,forma_view
-contract/cli/tests/it/forma_describe_library.rs,224,test,untouched,0,,forma_view
-contract/cli/tests/it/forma_scheme.rs,262,test,untouched,0,,forma_view
-contract/cli/tests/it/forma_serve_explain.rs,325,test,untouched,0,,forma_view
-contract/cli/tests/it/forma_serve_packages.rs,987,test,untouched,0,,forma_view
-contract/cli/tests/it/forma_var.rs,301,test,untouched,0,,forma_view
+contract/cli/src/forma_answers.rs,56,src,partial,2,temporary.lsrk answers.lsrk writer.lsrk relocation/relocate.lsrk,K owns all six answer operations including diagnostic relocation. Rust supplies loaded rows and converts JSON to Value. The loan cannot span multiple u32 buffers.
+contract/cli/src/forma_base.rs,719,src,partial,2,base.lsrk reach.lsrk tuple_rows.lsrk tuple_index.lsrk tuples.lsrk server.lsrk shadow.lsrk pairs.lsrk vendor/style/scale.lsrk,K projects base rows and length columns and selects branches and traverses base dependencies. K selects tuple reads and walks indexed traces and writes both sides with modes. K projects pixel bits and folds shadows and writes pairs and metadata and explanation fields and checks batches. Rust supplies typed folds and provenance and resolves other tuples.
+contract/cli/src/forma_explain.rs,291,src,partial,2,explain.lsrk icons.lsrk uses/query.lsrk writer.lsrk,K selects parameter default spans and settings and writes target maps. K selects icon and param rows and traverses aliases and formats site outcomes. Rust supplies targets and compiles and maps sites.
+contract/cli/src/forma_packages.rs,531,src,partial,2,packages.lsrk overrides.lsrk watch.lsrk assets/rows.lsrk assets/plan.lsrk writer.lsrk vendor/forma/core/grammar.lsrk,K hashes packages and selects owners and overrides including icon and when rows. K plans sequential edit overrides and orders watch paths and hashes SVG reads. K parses designs and orders SVG owners and selects reads. Rust calls read_confined and still judges package directories.
+contract/cli/tests/it/forma_base_expression.rs,508,test,replayed,1,base.lsrk reach.lsrk vendor/forma/core/grammar.lsrk vendor/style/scale.lsrk,11 cases. K parsed designs in 8 and looked up scale names in 11. Direct views in 0. 11 passed on both builds.
+contract/cli/tests/it/forma_base_scale.rs,256,test,replayed,1,vendor/forma/core/grammar.lsrk vendor/style/scale.lsrk,7 cases. K parsed designs in 5 and looked up scale names in 7. Direct views in 0. 7 passed on both builds.
+contract/cli/tests/it/forma_base_shadow.rs,556,test,replayed,1,vendor/forma/core/grammar.lsrk vendor/style/scale.lsrk,10 cases. K parsed designs in 10 and looked up scale names in 10. Direct views in 0. 10 passed on both builds.
+contract/cli/tests/it/forma_describe_library.rs,224,test,replayed,1,server.lsrk base.lsrk vendor/forma/core/grammar.lsrk vendor/style/scale.lsrk,3 cases. K parsed designs in 3 and looked up scale names in 3. Direct views in 3. 3 passed on both builds.
+contract/cli/tests/it/forma_scheme.rs,262,test,replayed,1,vendor/forma/core/grammar.lsrk vendor/style/scale.lsrk,11 cases. K parsed designs in 11 and looked up scale names in 11. Direct views in 0. 11 passed on both builds.
+contract/cli/tests/it/forma_serve_explain.rs,325,test,replayed,1,explain.lsrk server.lsrk vendor/forma/core/grammar.lsrk vendor/style/scale.lsrk,9 cases. K parsed designs in 9 and looked up scale names in 9. Direct views in 9. 9 passed on both builds.
+contract/cli/tests/it/forma_serve_packages.rs,987,test,replayed,1,packages.lsrk overrides.lsrk vendor/forma/core/grammar.lsrk vendor/style/scale.lsrk,26 cases. K parsed designs in 26 and looked up scale names in 26. Direct views in 22. 26 passed on both builds.
+contract/cli/tests/it/forma_var.rs,301,test,replayed,1,vendor/forma/core/grammar.lsrk vendor/style/scale.lsrk,8 cases. K parsed designs in 8 and looked up scale names in 8. Direct views in 0. 7 passed on both builds.

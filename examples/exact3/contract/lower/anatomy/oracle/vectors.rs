@@ -89,6 +89,7 @@ fn main() {
     policy::class_cases();
     viewport_cases();
     view_cases();
+    membership_cases();
     #[cfg(bench_run)]
     bench(&f);
 }

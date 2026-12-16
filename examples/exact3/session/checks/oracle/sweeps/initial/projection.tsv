@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+checks/projection.lsrk	10	1	fields.len<6	false	refused	9	if fields.len<6: return false
+checks/projection.lsrk	14	1	row.tag>=5 and row.count!=0	true	refused	10	if row.tag>=5 and row.count!=0:
+checks/projection.lsrk	15	1	!=	==	refused	9	if ses_body_member(t:, pos:, index: 0)!=row.first: return false
+checks/projection.lsrk	15	1	ses_body_member(t:, pos:, index: 0)!=row.first	true	refused	1	if ses_body_member(t:, pos:, index: 0)!=row.first: return false
+checks/projection.lsrk	37	1	!=	==	refused	7	if tag!=1 and tag!=2: return -2
+checks/projection.lsrk	46	1	current>=limit	true	refused	11	if current>=limit: return 0
+checks/projection.lsrk	46	1	current>=limit	false	refused	8	if current>=limit: return 0
+checks/projection.lsrk	48	1	>	>=	SURVIVED	11	if next>as_u64(limit): return limit

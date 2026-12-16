@@ -222,6 +222,45 @@ def named_faults():
     print('Named provider faults refused',len(cases),flush=True)
 
 
+def provider_inputs():
+    from selection import select
+    from sweep import hashes
+    # A TOML reader change need not invalidate the provider trials.
+    # Follow the complete dependency graph of all public schema entries.
+    names=re.findall(r'(?m)^pub fn (schema_\w+)\(',body)
+    provider=select(re.sub(r'\bschema_', 'ms_apple_schema_',body),
+                    ['apple_'+k for k in names])
+    rows=[v for v in vectors if v[0] in ('source_files','mac_framework_alias')
+          or v[0]=='materialize' and v[1][0]==32]
+    return dict(compiler_pin=os.environ['K_PIN'],
+                reachable_sha256=hashlib.sha256(provider.encode()).hexdigest(),
+                vectors_sha256=hashlib.sha256(json.dumps(rows).encode()).hexdigest(),
+                sources=hashes([f for f in files if f.startswith(('vendor/','shared/'))]),
+                harness=hashes(['oracle/'+f for f in ['order','provider-order','provider-mutations',
+                    'provider-fixtures.jsonl','provider_tests.lsrk','provider_pipeline.lsrk',
+                    'providers.py','replay.py','selection.py','faults.sh']]))
+
+
+def provider_trials():
+    from sweep import stamp
+    inputs=provider_inputs()
+    path=Path('oracle/provider-trials.json')
+    saved=json.loads(path.read_text()) if path.exists() else {}
+    reuse=saved.get('inputs')==inputs
+    if reuse:
+        ledger['named_refusals']=saved['named_refusals']
+        ledger['kmutate']=saved['kmutate']
+        assert set(ledger['kmutate'])==set(Path('oracle/provider-order').read_text().splitlines())
+        assert all(r['failed']>0 for r in ledger['kmutate'].values())
+        assert len(ledger['named_refusals'])==len(Path('oracle/provider-mutations').read_text().splitlines())
+    else:
+        named_faults()
+        ledger['kmutate']=samples()
+        saved=dict(inputs=inputs,named_refusals=ledger['named_refusals'],kmutate=ledger['kmutate'])
+    ledger.update(trials_reused=reuse,trial_inputs_sha256=stamp(inputs))
+    (scratch/'provider-trials.json').write_text(json.dumps(saved,indent=2)+'\n')
+
+
 def verify():
     run(laser,'build','library.lsrk','--target=native64','--release','--lean',
         '--emit-abi','.','--static-lib','libprovider.a')
@@ -256,8 +295,7 @@ if __name__=='__main__':
     ledger['arms']=test(names)
     ledger['passed_per_arm']=names
     wasm(names)
-    named_faults()
+    provider_trials()
     ledger['wasm_passed']=names
-    ledger['kmutate']=samples()
     verify()
     (scratch/'provider-evidence.json').write_text(json.dumps(ledger,indent=2)+'\n')

@@ -39,11 +39,12 @@ fn scene_rows(sim: &Sim, ids: [Entity; 5]) -> [[Option<Entity>; 5]; 5] {
     rows
 }
 
-/// The derive Links has in hier.rs (crate-private there), on the same
-/// fields: Rust's saved bytes of a row, which K's gc_tree_encode writes.
+/// The derive Links had in hier.rs (crate-private there), on the same
+/// fields and Rust name: stock Rust's Data for a row, which K's codec
+/// (tree/codec.lsrk) now provides in its place.
 #[derive(Clone, Copy, Data)]
 #[data(name = "exact.links")]
-struct LinksBytes {
+struct Links {
     parent: Option<Entity>,
     prev: Option<Entity>,
     next: Option<Entity>,
@@ -108,7 +109,7 @@ fn forged_reads() {
     // Each distinct row of those scenes: its handles, presence and bytes.
     for row in distinct {
         let [parent, prev, next, first, last] = row;
-        let bytes = data::encode(&LinksBytes { parent, prev, next, first, last });
+        let bytes = data::encode(&Links { parent, prev, next, first, last });
         let present = row.iter().enumerate().fold(0, |m, (j, x)| m | (x.is_some() as u32) << j);
         let hex: String = bytes.iter().map(|b| format!("{b:02x}")).collect();
         let words: Vec<String> = row.iter().map(|x| word(*x).to_string()).collect();

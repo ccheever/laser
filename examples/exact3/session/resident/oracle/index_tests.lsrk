@@ -65,6 +65,8 @@ pub fn test_ses_resident_append_failure() -> bool:
 	var list: FixedArray[u64,2]=fixed_new()
 	list[0]=22
 	list[1]=33
+	if ses_resident_append(edit pending: small, tickets: list.as_slice(), available: 1): return false
+	if small.len!=0: return false
 	if not small.push(11): return false
 	if ses_resident_append(edit pending: small, tickets: list.as_slice(), available: 1): return false
 	if small.len!=1: return false
@@ -72,3 +74,34 @@ pub fn test_ses_resident_append_failure() -> bool:
 	if small.len!=1 or small.at(0)!=11: return false
 	if not ses_resident_append(edit pending: small, tickets: list.as_slice().take(1), available: 1): return false
 	return small.len==2 and small.at(1)==22
+
+pub fn test_ses_resident_full_depth() -> bool:
+	var t: SesResidentIndex=SesResidentIndex()
+	if t.put(ticket: 0)!=4294967297: return false
+	var bit: u64=9223372036854775808
+	for i in 0..<64:
+		if t.put(ticket: bit)!=4294967298+as_u64(i): return false
+		bit=bit>>1
+	if t.size()!=65 or t.lookup(ticket: 0)!=1: return false
+	bit=1
+	for i in 0..<64:
+		if t.key(rank: i+1)!=bit or t.slot(rank: i+1)!=65-i: return false
+		if t.lookup(ticket: bit)!=65-i: return false
+		bit=bit<<1
+	bit=1
+	for i in 0..<64:
+		if t.erase(ticket: bit)!=65-i or t.lookup(ticket: bit)!=0: return false
+		if t.key(rank: 0)!=0 or t.slot(rank: 0)!=1: return false
+		bit=bit<<1
+	if t.erase(ticket: 0)!=1 or t.size()!=0: return false
+	if t.put(ticket: 33)!=4294967297 or t.put(ticket: 2)!=4294967298: return false
+	if t.put(ticket: 55)!=4294967299 or t.put(ticket: 0)!=4294967300: return false
+	return t.key(rank: 2)==33 and t.key(rank: 3)==55 and t.lookup(ticket: 2)==2
+
+pub fn test_ses_resident_index_limit() -> bool:
+	var rows: Arena[SesResidentIndexRow]=arena_new(40)
+	if ses_resident_grow(edit rows:, count: 4294967295, ticket: 7)!=0 or rows.len!=0: return false
+	if ses_resident_grow(edit rows:, count: 4294967294, ticket: 9)!=4294967295: return false
+	if ses_resident_grow(edit rows:, count: 1, ticket: 1)!=0: return false
+	let row=rows.at(0)
+	return rows.len==1 and row.ticket==9

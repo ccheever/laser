@@ -1,0 +1,30 @@
+fn gv_objects_fixture_module(stage, start, count, ordinal: u32) -> GvObjectsModule:
+	return GvObjectsModule(stage:, name: GvSpan(start:, count:), code: GvSpan(start: ordinal, count: 1), native: 4294967300+as_u64(ordinal), x: 8, y: 4, z: 2)
+
+@export_abi
+pub fn gv_objects_reflection_trace(edit q: Slice[u64]) -> u32:
+	facets fuel
+	var registry: Arena[GvShaderEntry]=arena_new(0)
+	var modules: Arena[GvObjectsModule]=arena_new(0)
+	var names: Arena[u8]=arena_new(0)
+	var words: Arena[u32]=arena_new(0)
+	var entries: FixedArray[GvObjectsModule, 5]=fixed_new()
+	entries[0]=gv_objects_fixture_module(stage: 0, start: 0, count: 4, ordinal: 0)
+	entries[1]=gv_objects_fixture_module(stage: 1, start: 0, count: 4, ordinal: 1)
+	entries[2]=gv_objects_fixture_module(stage: 0, start: 0, count: 5, ordinal: 2)
+	entries[3]=gv_objects_fixture_module(stage: 3, start: 5, count: 3, ordinal: 3)
+	entries[4]=gv_objects_fixture_module(stage: 1, start: 8, count: 0, ordinal: 4)
+	var code: FixedArray[u32, 5]=fixed_new()
+	for i in 0..<5: code[i]=17+i
+	let status=gv_objects_register(edit registry:, edit modules:, edit names:, edit words:, key: 9, generation: 3, capabilities: 42, entries: entries.as_slice(), text: b"main2\xce\xb1\x0a", code: code.as_slice())
+	if status!=0: return status
+	var frame: FixedArray[u8, 24]=fixed_new()
+	for i in 0..<24: frame[i]=as_u8(q[6+i])
+	var idx: u32=0
+	let span=GvSpan(start: as_u32(q[1]), count: as_u32(q[2]))
+	let found=gv_objects_entry(registry:, modules:, names:, key: 9, generation: 3, stage: as_u32(q[0]), frame: frame.as_slice().take(as_u32(q[3])), request: span, edit selected: idx)
+	if found==0:
+		let row=modules.at(idx)
+		q[4]=row.native
+		q[5]=as_u64(words.at(row.code.start))
+	return found

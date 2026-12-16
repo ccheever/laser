@@ -1,0 +1,102 @@
+// Operation 6 gives process the script before requesting a spawn.
+// Process retains the child and streams until the completion. A second
+// request drains nested groups whether or not the first one succeeded.
+fn lo_artifacts_shell(action: u32,input: Slice[u8],edit state: Slice[u64],edit bytes: Slice[u8],reply: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if action==2:
+		state[18]=1
+		return 0
+	if state[16]==0:
+		if base_validate(input)!=as_u64(input.len): return lo_artifacts_complete(edit state:,status: 1,code: 7,start: 0,n: 0)
+		let size=lo_process_shell(script: input,edit dst: bytes)
+		if (size>>63)!=0: return lo_artifacts_complete(edit state:,status: 1,code: 8,start: 0,n: 0)
+		if size>as_u64(bytes.len):
+			state[6]=size
+			return lo_artifacts_complete(edit state:,status: 3,code: 0,start: 0,n: 0)
+		return lo_artifacts_request(edit state:,phase: 60,op: 12,start: 0,n: as_u32(size),output: 0,capacity: bytes.len)
+	if state[16]==60:
+		state[17]=reply[2]
+		state[5]=reply[1]
+		return lo_artifacts_request(edit state:,phase: 61,op: 20,start: 0,n: 0,output: 0,capacity: bytes.len)
+	// Preserve the first cause internally. Rust propagates cleanup first.
+	var reported=state[17]
+	if reply[2]!=0: reported=reply[2]
+	if state[17]==0: state[17]=reply[2]
+	var status: u32=0
+	if state[17]!=0: status=1
+	if state[18]!=0: status=2
+	return lo_artifacts_complete(edit state:,status:,code: as_u32(reported),start: 0,n: 0)
+
+// Guard::finish marks reaped before calling process. Drop must not retry
+// a refused reap. Duplicate and stale completions cannot retire a lease.
+fn lo_artifacts_release(action: u32,edit state: Slice[u64],reply: Slice[u64]) -> u32:
+	if action==2:
+		state[18]=1
+		return 0
+	if state[16]==0:
+		state[17]=1
+		return lo_artifacts_request(edit state:,phase: 40,op: 20,start: 0,n: 0,output: 0,capacity: 0)
+	var status: u32=0
+	if reply[2]!=0: status=1
+	if state[18]!=0: status=2
+	return lo_artifacts_complete(edit state:,status:,code: as_u32(reply[2]),start: 0,n: 0)
+
+@export_abi
+pub fn lo_artifacts_counts(log: Slice[u8],edit counts: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if counts.len<2: return false
+	counts[0]=0
+	counts[1]=0
+	if base_validate(log)!=as_u64(log.len): return true
+	var at: u32=0
+	while at<log.len:
+		let rest=log.tail(at)
+		var n=lo_artifacts_find(s: rest,pat: b"\n")
+		at+=n
+		if at<log.len:
+			at+=1
+			if n>0 and rest[n-1]==13: n-=1
+		let line=rest.take(n)
+		if lo_artifacts_eq(a: line,b: b"build"): counts[0]+=1
+		if lo_artifacts_eq(a: line,b: b"denied"): counts[1]+=1
+	return true
+
+// Successful doc logs exclude compiler JSON, including its newlines.
+// Passing the original failing log through preserves diagnostic bytes.
+@export_abi
+pub fn lo_artifacts_documentation(log: Slice[u8],success: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not success: return lo_artifacts_put(edit dst:,at: 0,s: log)
+	var pos: u32=0
+	var used: u32=0
+	while pos<log.len:
+		let rest=log.tail(pos)
+		var n=lo_artifacts_find(s: rest,pat: b"\n")
+		pos+=n
+		if pos<log.len:
+			pos+=1
+			if n>0 and rest[n-1]==13: n-=1
+		if n>0 and rest[0]==123: continue
+		used=lo_artifacts_put(edit dst:,at: used,s: rest.take(n))
+		if used>=dst.len: return LO_ARTIFACTS_NONE
+		dst[used]=10
+		used+=1
+	return used
+
+// Row zero is the accumulated Output. Retain one six-word LoOutput per
+// completed run, even if the checked sum overflows and the host retries.
+@export_abi
+pub fn lo_artifacts_accumulate(edit w: Slice[u64],part: u32,docs,checked: bool) -> u32:
+	if w.len%6!=0 or part==0 or part>=w.len/6: return 2
+	let p=part*6
+	if w[0]>1 or w[1]>1 or w[p]>1 or w[p+1]>1: return 2
+	if w[2]>0xffffffff or w[p+2]>0xffffffff or w[3]>0xffffffff or w[p+3]>0xffffffff: return 2
+	if w[1]!=0: return 1
+	let result=lo_output_fold(edit w:,total: 0,part:,timed: not docs)
+	if result!=2 or checked or docs: return result
+	// The shared fold refuses time overflow without changing either row.
+	// Cargo release builds with checks disabled wrap both additions.
+	w[4]=w[4]+%w[p+4]
+	w[5]=w[5]+%w[p+5]
+	w[1]=w[p+1]
+	return lo_output_fold(edit w:,total: 0,part:,timed: false)

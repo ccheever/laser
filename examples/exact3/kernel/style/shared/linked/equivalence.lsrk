@@ -1,0 +1,76 @@
+pub fn ks_typed_fields_valid(words: Slice[u64]) -> bool:
+	if words.len==0 or (words.len&1)!=0: return false
+	for i in 0..<words.len/2:
+		let tag=words[2*i]
+		let raw=words[2*i+1]
+		if tag>3: return false
+		if tag==1 and (raw>>32)!=0: return false
+		if tag==3 and raw==0: return false
+	return true
+
+fn ks_typed_single(a,b: u64) -> bool:
+	return f32_from_bits(as_u32(a))==f32_from_bits(as_u32(b))
+
+// 0 different, 1 equal, 2 malformed. Values remain borrowed through
+// the comparison. Equal source column numbers are never proof of equality.
+// Composite fields are in declaration order. Include discriminants and
+// lengths, then the contents of active arms only. Field tags are 0 exact,
+// 1 binary32, 2 binary64, 3 retained comparison identity.
+pub fn ks_style_props_typed_equality(left,right: KsRowValue,a,b: Slice[u64]) -> u32:
+	if left.tag>36 or right.tag>36: return 2
+	if left.tag!=right.tag: return 0
+	if left.tag==29:
+		if f64_from_bits(left.bits)==f64_from_bits(right.bits): return 1
+		return 0
+	if left.tag==31:
+		if not ks_typed_single(a: left.bits,b: right.bits): return 0
+		if not ks_typed_single(a: left.bits>>32,b: right.bits>>32): return 0
+		return 1
+	if left.tag==32:
+		if left.bits==right.bits: return 1
+		return 0
+	if not ks_typed_fields_valid(a) or not ks_typed_fields_valid(b): return 2
+	if a.len!=b.len: return 0
+	for i in 0..<a.len/2:
+		let p=2*i
+		if a[p]!=b[p]: return 0
+		let x=a[p+1]
+		let y=b[p+1]
+		if a[p]==1:
+			if not ks_typed_single(a: x,b: y): return 0
+		else if a[p]==2:
+			if f64_from_bits(x)!=f64_from_bits(y): return 0
+		else if x!=y: return 0
+	return 1
+
+fn ks_typed_loan(row: KsRows,cap: u32) -> bool:
+	return row.refs!=0 and row.first<=cap and row.count<=cap-row.first
+
+// The two KsRows arrays use the same compact positions as the inherited
+// views. Each active composite points into its own pool of field words.
+// Scalar and enum slots borrow no fields. An invalid loan fails the
+// entire comparison without publishing any bits.
+pub fn ks_inherited_typed_delta(view: KsInheritedStyle,left,right: Slice[KsRowValue],a,b: Slice[KsRows],lhs,rhs: Slice[u64]) -> u64:
+	facets fuel
+	let bad: u64=0xffffffffffffffff
+	let at=view.first
+	if view.count!=63 or at>left.len or at>right.len: return bad
+	if left.len-at<63 or right.len-at<63: return bad
+	if a.len<63 or b.len<63: return bad
+	var children: u64=0
+	for i in 0..<63:
+		let x=left[at+i]
+		let y=right[at+i]
+		if x.tag>36 or y.tag>36: return bad
+		if x.tag!=y.tag or x.tag==29 or x.tag==32: continue
+		let u=a[i]
+		let v=b[i]
+		if not ks_typed_loan(row: u,cap: lhs.len) or not ks_typed_loan(row: v,cap: rhs.len): return bad
+		let result=ks_style_props_typed_equality(left: x,right: y,a: lhs.tail(u.first).take(u.count),b: rhs.tail(v.first).take(v.count))
+		if result==2: return bad
+		if result==0: children=children|(as_u64(1)<<i)
+	return ks_storage_delta(view:,a: left,b: right,children:)
+
+pub fn ks_typed_inherited_id(index: u32) -> u32:
+	if index>=63: return 0xffffffff
+	return ks_storage_inherited_id(i: index)

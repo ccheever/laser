@@ -1,0 +1,74 @@
+// The completed product handles are supplied as NUL-terminated identifiers
+// in build order. Each handle can serve multiple profiles.
+fn at_forms_quoted(text: Slice[u8], edit d: Slice[u8], p: u32) -> u32:
+	facets fuel
+	if p>d.len: return at_devices_bad
+	let n=base_quote(s: text, edit dst: d.tail_mut(p))
+	if n<0: return at_devices_bad
+	return p+as_u32(n)
+
+fn at_forms_publish_profiles(names,identifier: Slice[u8], first: bool, edit d: Slice[u8], start: u32) -> u32:
+	facets fuel
+	var p=start
+	var at: u32=0
+	for i in 0..<names.len:
+		if names[i]!=0: continue
+		if not first or at!=0: p=at_devices_put(edit d:, p:, s: b",")
+		p=at_devices_put(edit d:, p:, s: b"{\"identifier\":")
+		p=at_forms_quoted(text: identifier, edit d:, p:)
+		p=at_devices_put(edit d:, p:, s: b",\"name\":")
+		p=at_forms_quoted(text: names.take(i).tail(at), edit d:, p:)
+		p=at_devices_put(edit d:, p:, s: b"}")
+		at=i+1
+	return p
+
+@export_abi
+pub fn at_forms_journey(scenario: u32, root,id,dir,identifiers: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if scenario==2 or scenario>=7 or not at_forms_valid(root) or not at_forms_valid(id) or not at_forms_valid(dir): return at_devices_bad
+	var p=at_devices_args(pattern: b"\x01/apple/tool/tests/navigation_forms/replies.mjs\x00\x01/apps/navigation-forms\x00[", a: root, b: b"", c: b"", e: b"", edit d:)
+	// Largest list is the 8-row development case plus five input and
+	// stack seeds. A capacity error cannot publish a partial server argv.
+	var names: FixedArray[u8,768]=fixed_new()
+	var slot: u32=0
+	var at: u32=0
+	for i in 0..<identifiers.len:
+		if identifiers[i]!=0: continue
+		let ident=identifiers.take(i).tail(at)
+		if not at_forms_valid(ident): return at_devices_bad
+		let n=at_forms_profile(scenario:, slot:, edit d: names.as_mut_slice())
+		if n==at_devices_bad: return at_devices_bad
+		p=at_forms_publish_profiles(names: names.as_slice().take(n), identifier: ident, first: slot==0, edit d:, start: p)
+		at=i+1
+		slot+=1
+	if at!=identifiers.len or slot!=at_forms_products(scenario): return at_devices_bad
+	p=at_devices_put(edit d:, p:, s: b"]\x00")
+	p=at_devices_put(edit d:, p:, s: root)
+	p=at_devices_put(edit d:, p:, s: b"/apple/awaited.toml\x00")
+	p=at_devices_put(edit d:, p:, s: id)
+	p=at_devices_put(edit d:, p:, s: b"\x00")
+	p=at_devices_put(edit d:, p:, s: dir)
+	return at_devices_put(edit d:, p:, s: b"\x00")
+
+@export_abi
+pub fn at_forms_frames(scenario: u32, root,dir: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if scenario==2 or scenario>=7: return at_devices_bad
+	if scenario==0 or scenario==5: return 0
+	if not at_forms_valid(root) or not at_forms_valid(dir): return at_devices_bad
+	return at_devices_args(pattern: b"swiftc\x00-parse-as-library\x00\x01/apple/tool/tests/navigation_forms/BackFrames.swift\x00-o\x00\x02/BackFrames\x00", a: root, b: dir, c: b"", e: b"", edit d:)
+
+@export_abi
+pub fn at_forms_observe(id,dir: Slice[u8], build: bool, edit d: Slice[u8]) -> u32:
+	facets fuel
+	if not at_forms_valid(id) or not at_forms_valid(dir): return at_devices_bad
+	let p=at_devices_args(pattern: b"-project\x00\x01/Observe.xcodeproj\x00-scheme\x00Observe\x00-derivedDataPath\x00\x01/build\x00-jobs\x008\x00-parallel-testing-enabled\x00NO\x00ARCHS=arm64\x00CODE_SIGNING_ALLOWED=NO\x00-destination\x00id=\x02\x00", a: dir, b: id, c: b"", e: b"", edit d:)
+	if build: return at_devices_put(edit d:, p:, s: b"-quiet\x00build-for-testing\x00")
+	return at_devices_put(edit d:, p:, s: b"test-without-building\x00")
+
+@export_abi
+pub fn at_forms_device(id,value: Slice[u8], install: bool, edit d: Slice[u8]) -> u32:
+	facets fuel
+	if not at_forms_valid(id) or not at_forms_valid(value): return at_devices_bad
+	if install: return at_simulator_install(id:, path: value, edit d:)
+	return at_simulator_documents(id:, identifier: value, edit d:)

@@ -1,0 +1,142 @@
+// The dimension builder registered every axis before making its
+// scope. A Pencil conjunction holds a list of elementary scopes.
+fn forma_dp_scheme(s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var layer=s.read_u32_le(FORMA_DT_LAYERS+4)
+	while layer!=0:
+		var item=s.read_u32_le(s.read_u32_le(layer+4)+4)
+		while item!=0:
+			let scope=s.read_u32_le(item+4)
+			let tag=s.read_u32_le(scope)
+			if tag==1: return true
+			if tag==3:
+				var inner=s.read_u32_le(s.read_u32_le(scope+4)+4)
+				while inner!=0:
+					if s.read_u32_le(s.read_u32_le(inner+4))==1: return true
+					inner=s.read_u32_le(inner)
+			item=s.read_u32_le(item)
+		layer=s.read_u32_le(layer)
+	return false
+
+fn forma_dp_many(edit err: Slice[u8]) -> u32:
+	let h=forma_diag_open(edit dst: err,pos: 0,line: 1,col: 1,id: b"forma-import-tuples")
+	return forma_string(edit dst: err,pos: h,s: b"the proposed axes would take the design past 64 tuples")
+
+fn forma_dp_product(n,m: u32) -> u32:
+	if m==0: return 0
+	if n>FORMA_TUPLES/m: return FORMA_TUPLES+1
+	return n*m
+
+fn forma_dp_other_axes(s,design: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=forma_count(s: design,field: 4)
+	var total: u32=1
+	for i in 0..<n:
+		let axis=forma_entry(s: design,field: 4,i:)
+		let name=design.read_u32_le(axis)
+		let len=design.read_u32_le(name)
+		var dim=s.read_u32_le(FORMA_DT_DIMS+4)
+		while dim!=0:
+			let key=s.read_u32_le(dim+4)
+			if s.read_u32_le(key)==len and design.eq_at(name+4,s.tail(key+4).take(len)): break
+			dim=s.read_u32_le(dim)
+		if dim==0: total=forma_dp_product(n: total,m: forma_count(s: design,field: axis+16))
+	return total
+
+// Header: dimension count, combinations per side, scheme flag, total
+// tuples, definition count and first free word. After the reserved
+// words, each axis has its spelling, radix, stride and value offset.
+const FORMA_DP_AXES: u32=16
+@export_abi
+pub fn forma_dtcg_modes(s,design: Slice[u8],edit tab: Slice[u32],edit err: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let bound=forma_dp_bounds(s:,edit err:)
+	if bound!=0: return bound
+	let why=forma_dp_spellings(s:,edit err:)
+	if why!=0: return why
+	let n=s.read_u32_le(FORMA_DT_DIMS)
+	if tab.len<FORMA_DP_AXES or n>(tab.len-FORMA_DP_AXES)/4: return FORMA_SHORT
+	tab[0]=n
+	tab[2]=0
+	if forma_dp_scheme(s:): tab[2]=1
+	tab[4]=s.read_u32_le(FORMA_DT_DEFS)
+	var total=forma_dp_other_axes(s:,design:)
+	var p=FORMA_DP_AXES+4*n
+	var base=FORMA_DP_AXES
+	var link=s.read_u32_le(FORMA_DT_DIMS+4)
+	while link!=0:
+		let label=s.read_u32_le(link+4)
+		let name=s.tail(label+4).take(s.read_u32_le(label))
+		let have=forma_dp_host_axis(design:,name:)
+		var mode=s.read_u32_le(link+12)
+		let bad=forma_dp_traits(s:,design:,name:,first: s.read_u32_le(mode+4),have:,edit err:)
+		if bad!=0: return bad
+		var cnt: u32=0
+		if have!=0: cnt=forma_count(s: design,field: have+16)
+		tab[base]=label
+		tab[base+1]=s.read_u32_le(link+8)
+		tab[base+3]=p
+		while mode!=0:
+			if p>=tab.len: return FORMA_SHORT
+			let v=s.read_u32_le(mode+4)
+			tab[p]=v
+			p+=1
+			if have==0 or not forma_dp_present(design:,axis: have,value: s.tail(v+4).take(s.read_u32_le(v))): cnt+=1
+			mode=s.read_u32_le(mode)
+		total=forma_dp_product(n: total,m: cnt)
+		base+=4
+		link=s.read_u32_le(link)
+	if total>FORMA_TUPLES: return forma_dp_many(edit err:)
+	var stride: u32=1
+	while base>FORMA_DP_AXES:
+		base-=4
+		tab[base+2]=stride
+		stride=stride*tab[base+1]
+	tab[1]=stride
+	tab[3]=stride*(1+tab[2])
+	tab[5]=p
+	return 0
+
+fn forma_dp_pick(tab: Slice[u32],base,tuple: u32) -> u32:
+	return tab[tab[base+3]+(tuple/tab[base+2])%tab[base+1]]
+
+fn forma_dp_holds(s: Slice[u8],tab: Slice[u32],scope,tuple: u32) -> bool:
+	facets no_gc, fuel
+	let tag=s.read_u32_le(scope)
+	if tag==0: return true
+	if tag==1: return s.read_u32_le(scope+4)==tuple/tab[1]
+	for i in 0..<tab[0]:
+		let h=FORMA_DP_AXES+4*i
+		if forma_dt_cmp(s:,a: tab[h],b: s.read_u32_le(scope+4))==1:
+			return forma_dt_cmp(s:,a: forma_dp_pick(tab:,base: h,tuple:),b: s.read_u32_le(scope+8))==1
+	return false
+
+fn forma_dp_active(s: Slice[u8],tab: Slice[u32],list,tuple: u32) -> bool:
+	facets no_gc, fuel
+	var cur=s.read_u32_le(list+4)
+	while cur!=0:
+		let scope=s.read_u32_le(cur+4)
+		if s.read_u32_le(scope)==3:
+			var part=s.read_u32_le(s.read_u32_le(scope+4)+4)
+			while part!=0:
+				if not forma_dp_holds(s:,tab:,scope: s.read_u32_le(part+4),tuple:): break
+				part=s.read_u32_le(part)
+			if part==0: return true
+		else if forma_dp_holds(s:,tab:,scope:,tuple:): return true
+		cur=s.read_u32_le(cur)
+	return false
+
+fn forma_dp_label(s: Slice[u8],tab: Slice[u32],tuple,pos: u32,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	if tab[2]!=0:
+		if tuple>=tab[1]: p=forma_add(edit dst:,pos: p,s: b"dark")
+		else: p=forma_add(edit dst:,pos: p,s: b"light")
+	for i in 0..<tab[0]:
+		let h=FORMA_DP_AXES+4*i
+		if p!=pos: p=forma_add(edit dst:,pos: p,s: b", ")
+		p=forma_dp_add(s:,field: tab[h],pos: p,edit dst:)
+		p=forma_add(edit dst:,pos: p,s: b"=")
+		p=forma_dp_add(s:,field: forma_dp_pick(tab:,base: h,tuple:),pos: p,edit dst:)
+	if p==pos: return forma_add(edit dst:,pos:,s: b"the base")
+	return p

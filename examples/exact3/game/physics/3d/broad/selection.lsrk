@@ -1,0 +1,33 @@
+// A query of an accepted index needs edited rows, including targets.
+// A stale index requires all live rigid bodies and colliders. A
+// rebuild after a failed step also owes the pending retry set.
+@export_abi
+fn p3_selection_mode(accepted, current, rebuild: bool, digest, previous: u64) -> u32:
+	if rebuild: return 3
+	if not accepted or not current: return 0
+	if digest!=previous: return 2
+	return 1
+
+// Mode 0 uses two live columns, mode 1 two edit lists. Mode 2
+// also adds shape references, mode 3 adds the retry snapshot.
+@export_abi
+fn p3_selection_names(mode: u32, first, second, extra: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets fuel
+	if mode>3: return 0xffffffff
+	var need=as_u64(first.len)+as_u64(second.len)
+	if mode>=2: need+=as_u64(extra.len)
+	if need>as_u64(dst.len): return 0xffffffff
+	for i in 0..<first.len: dst[i]=first[i]
+	var n=first.len
+	for j in 0..<second.len:
+		dst[n]=second[j]
+		n+=1
+	if mode>=2:
+		for k in 0..<extra.len:
+			dst[n]=extra[k]
+			n+=1
+	return p3_tree_unique(edit s: dst, n:)
+
+@export_abi
+fn p3_selection_live(present, rigid, collider: bool) -> bool:
+	return present and (rigid or collider)

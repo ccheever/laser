@@ -10,15 +10,15 @@
         "command": "$LASER verify division.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 300,
-        "lean_residual": 403
+        "lean_approved": 644,
+        "lean_residual": 836
       },
       {
         "command": "$LASER build division.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o division.wasm",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 300,
-        "lean_residual": 403
+        "lean_approved": 644,
+        "lean_residual": 836
       },
       {
         "command": "$LASER verify nan.lsrk --lean",
@@ -35,32 +35,46 @@
         "lean_residual": 5
       },
       {
+        "command": "$LASER verify pages.lsrk --lean",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 51,
+        "lean_residual": 21
+      },
+      {
+        "command": "$LASER build pages.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o pages.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 51,
+        "lean_residual": 21
+      },
+      {
         "command": "$LASER verify steps.lsrk --lean",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 90,
-        "lean_residual": 49
+        "lean_approved": 92,
+        "lean_residual": 51
       },
       {
         "command": "$LASER build steps.lsrk --release --lean --target=wasm32 --wasm-ld-arg -zstack-size=1048576 -o steps.wasm",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 90,
-        "lean_residual": 49
+        "lean_approved": 92,
+        "lean_residual": 51
       },
       {
         "command": "$LASER build ce.lsrk --release --lean --symbol-prefix cp_ce_ --emit-abi out --static-lib out/libce.a",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 2491,
-        "lean_residual": 1556
+        "lean_approved": 2550,
+        "lean_residual": 1593
       },
       {
         "command": "$LASER build redirect.lsrk --release --lean --symbol-prefix cp_redirect_ --emit-abi out --static-lib out/libredirect.a",
         "cwd": "$BUILD",
         "exit": 0,
-        "lean_approved": 2217,
-        "lean_residual": 338
+        "lean_approved": 2569,
+        "lean_residual": 457
       },
       {
         "command": "$LASER build idx.lsrk --release --lean --owner CpSizeIndex --symbol-prefix cpi_ --emit-abi abi --static-lib abi/libcpindex.a",
@@ -107,8 +121,8 @@
         "command": "$LASER test division.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 0,
-        "passed": 12,
-        "tests": 12,
+        "passed": 25,
+        "tests": 25,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -116,18 +130,70 @@
         ]
       },
       {
-        "command": "node $PLAN/oracle/wasm.js division.wasm --suite division.lsrk 12",
+        "command": "node $PLAN/oracle/wasm.js division.wasm --suite division.lsrk 25",
         "cwd": "$BUILD",
         "exit": 0,
-        "passed": 12
+        "passed": 25
+      },
+      {
+        "command": "$LASER test division_empty_roots.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "seed": "empty_roots",
+        "exit": 1,
+        "passed": 13,
+        "tests": 25,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation_refused": true,
+        "failed": [
+          "test_cp_region_cases_pending",
+          "test_cp_region_cases_pending_bad_4",
+          "test_cp_region_cases_pending_bad_8",
+          "test_cp_region_cases_pending_bad_12",
+          "test_cp_region_cases_pending_bad_16",
+          "test_cp_region_cases_pending_bad_20",
+          "test_cp_region_cases_pending_bad_28",
+          "test_cp_region_cases_pending_bad_36",
+          "test_cp_region_cases_pending_bad_37",
+          "test_cp_region_cases_pending_bad_45",
+          "test_cp_region_cases_pending_bad_49",
+          "test_cp_region_cases_pending_bad_53"
+        ]
+      },
+      {
+        "command": "$LASER test division_accept_pending.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "seed": "accept_pending",
+        "exit": 1,
+        "passed": 17,
+        "tests": 25,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation_refused": true,
+        "failed": [
+          "test_cp_region_cases_pending",
+          "test_cp_region_cases_pending_bad_20",
+          "test_cp_region_cases_pending_bad_28",
+          "test_cp_region_cases_pending_bad_36",
+          "test_cp_region_cases_pending_bad_37",
+          "test_cp_region_cases_pending_bad_45",
+          "test_cp_region_cases_pending_bad_49",
+          "test_cp_region_cases_pending_bad_53"
+        ]
       },
       {
         "command": "$LASER test division_accept_nonfinite.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "seed": "accept_nonfinite",
         "exit": 1,
-        "passed": 5,
-        "tests": 12,
+        "passed": 18,
+        "tests": 25,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -149,8 +215,8 @@
         "cwd": "$BUILD",
         "seed": "skip_commit",
         "exit": 1,
-        "passed": 11,
-        "tests": 12,
+        "passed": 24,
+        "tests": 25,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -166,8 +232,8 @@
         "cwd": "$BUILD",
         "seed": "skip_action",
         "exit": 1,
-        "passed": 2,
-        "tests": 12,
+        "passed": 15,
+        "tests": 25,
         "arms": [
           "native-o3",
           "native-asan-ubsan",
@@ -240,6 +306,41 @@
         ]
       },
       {
+        "command": "$LASER test pages.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "passed": 2,
+        "tests": 2,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ]
+      },
+      {
+        "command": "node $PLAN/oracle/wasm.js pages.wasm --suite pages.lsrk 2",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "passed": 2
+      },
+      {
+        "command": "$LASER test pages_allow_self.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "seed": "allow_self",
+        "exit": 1,
+        "passed": 1,
+        "tests": 2,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation_refused": true,
+        "failed": [
+          "test_cp_region_cases_search"
+        ]
+      },
+      {
         "command": "$LASER test steps.lsrk --json --native-timeout-ms 3600000",
         "cwd": "$BUILD",
         "exit": 0,
@@ -256,6 +357,23 @@
         "cwd": "$BUILD",
         "exit": 0,
         "passed": 10
+      },
+      {
+        "command": "$LASER test steps_inside_operand.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "seed": "inside_operand",
+        "exit": 1,
+        "passed": 9,
+        "tests": 10,
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "mutation_refused": true,
+        "failed": [
+          "test_cp_region_cases_lower_limits"
+        ]
       },
       {
         "command": "$LASER test steps_wrong_pc.lsrk --json --native-timeout-ms 3600000",
@@ -360,6 +478,32 @@
   },
   "division_turns": 18,
   "retained_numbers": 256,
+  "mutations": {
+    "division": {
+      "attempted": 40,
+      "refused": 40,
+      "survived": 0,
+      "joined_tests_sha256": "dd875e053be414ea59be367baf45459f83c384309b91be499d7e3af3fba1463c"
+    },
+    "nan": {
+      "attempted": 4,
+      "refused": 4,
+      "survived": 0,
+      "joined_tests_sha256": "61d2389d13da20c8f26adac39ce471aca38efc294ab45e436567ecc22c3e186c"
+    },
+    "pages": {
+      "attempted": 40,
+      "refused": 39,
+      "survived": 1,
+      "joined_tests_sha256": "ef6ee2cbdb29ccff73f0f0188a6274823bf6e82e9ef52ddbd638af1f0035ec80"
+    },
+    "steps": {
+      "attempted": 40,
+      "refused": 39,
+      "survived": 1,
+      "joined_tests_sha256": "c20249684c5ba27cf2e28e19cd19cdab797db7c16e0d4273ff2ee25ed917e554"
+    }
+  },
   "lowering": {
     "distinct": 282,
     "instructions": 2275

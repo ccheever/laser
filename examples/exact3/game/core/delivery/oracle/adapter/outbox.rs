@@ -104,15 +104,58 @@ impl Stream {
     }
 }
 
-// Short-lived exchange buffers for the portable K entry points. The
-// session owns all live state, including the row index and cue cache.
-struct Image {
+// One K session retains separate live and detached arenas and the
+// host supplies its unique identity. These buffers only transport rows.
+struct Transfer {
     s: gc::GcOutbox,
     m: Stream,
     c: Stream,
 }
 
-pub(crate) struct Outbox(std::cell::RefCell<crate::pending::host::Session>);
+type Live = crate::pending::host::Session;
+
+pub(crate) struct Outbox {
+    live: std::cell::RefCell<Live>,
+    history: u64,
+}
+
+fn live(history: u64) -> Live {
+    let mut session = Live::new(1).unwrap();
+    session.create(0).unwrap();
+    assert!(session.r#start(0).unwrap());
+    assert!(session.r#mail_start(0, history).unwrap());
+    session
+}
+
+impl Transfer {
+    fn read(&mut self, mail: &mut Live, prefix: bool) {
+        let mut read = |cue, dst: &mut Stream| {
+            let mut info = [0; 3];
+            assert!(mail
+                .r#mail_read(0, cue, prefix, &mut dst.data, &mut dst.rows, &mut info)
+                .unwrap());
+            info
+        };
+        let [digest, messages, m] = read(false, &mut self.m);
+        let [same, cues, c] = read(true, &mut self.c);
+        assert_eq!(digest, same);
+        self.s.digest = digest;
+        self.s.messages = messages.try_into().unwrap();
+        self.s.cues = cues.try_into().unwrap();
+        self.s.message_end = m.try_into().unwrap();
+        self.s.cue_end = c.try_into().unwrap();
+    }
+
+    fn values(&self) -> (Vec<Message>, Vec<Cue>) {
+        (
+            project_messages(
+                &self.m.bytes(self.s.messages, self.s.message_end),
+                self.s.messages,
+            ),
+            project_cues(&self.c.bytes(self.s.cues, self.s.cue_end), self.s.cues),
+        )
+    }
+}
 
 impl std::fmt::Debug for Outbox {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -126,10 +169,15 @@ impl std::fmt::Debug for Outbox {
 
 impl Default for Outbox {
     fn default() -> Self {
-        let mut session = crate::pending::host::Session::new(1).unwrap();
-        session.create(0).unwrap();
-        assert!(session.r#start(0).unwrap());
-        Self(std::cell::RefCell::new(session))
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT: AtomicU64 = AtomicU64::new(1);
+        let history = NEXT
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
+            .expect("outbox identities exhausted");
+        Self {
+            live: live(history).into(),
+            history,
+        }
     }
 }
 
@@ -137,7 +185,13 @@ impl Clone for Outbox {
     fn clone(&self) -> Self {
         let mut image = self.image();
         image.s = gc::gc_outbox_snapshot(&image.s).unwrap();
-        Self::from_image(image)
+        let mut copy = Self::default();
+        copy.install(image);
+        copy
+    }
+
+    fn clone_from(&mut self, source: &Self) {
+        self.restore(source.image());
     }
 }
 
@@ -152,11 +206,11 @@ impl Eq for Outbox {}
 
 impl Outbox {
     pub fn digest(&self) -> u64 {
-        self.0.borrow_mut().r#digest(0).unwrap()
+        self.live.borrow_mut().r#digest(0).unwrap()
     }
 
-    fn image(&self) -> Image {
-        let mut host = self.0.borrow_mut();
+    fn export(&self) -> Transfer {
+        let mut host = self.live.borrow_mut();
         let mut words = [0; 5];
         assert!(host.r#describe(0, &mut words).unwrap());
         let mut s = gc::gc_outbox_new().unwrap();
@@ -171,15 +225,71 @@ impl Outbox {
             assert!(host.r#read(0, cue, &mut data, &mut rows).unwrap());
             Stream { data, rows }
         };
-        Image {
+        Transfer {
             s,
             m: read(false, s.messages as usize, s.message_end as usize),
             c: read(true, s.cues as usize, s.cue_end as usize),
         }
     }
 
-    fn install(&mut self, Image { s, m, c }: Image) {
-        let host = self.0.get_mut();
+    // The input buffers can be reused as soon as K has captured both
+    // streams. A prefix read and the remaining rows use the same loan.
+    fn transfer(
+        &self,
+        mut buffers: Transfer,
+        cut: Option<u64>,
+        take: bool,
+    ) -> (Transfer, Option<(Vec<Message>, Vec<Cue>)>) {
+        let mut mail = self.live.borrow_mut();
+        let Transfer { s, m, c } = &buffers;
+        assert!(mail
+            .r#capture(
+                0,
+                self.history,
+                s.digest,
+                &m.data[..s.message_end as usize],
+                &c.data[..s.cue_end as usize],
+                &m.rows[..s.messages as usize],
+                &c.rows[..s.cues as usize],
+                cut.is_some(),
+                cut.unwrap_or_default()
+            )
+            .unwrap());
+        let prefix = take.then(|| {
+            buffers.read(&mut mail, true);
+            buffers.values()
+        });
+        buffers.read(&mut mail, false);
+        assert!(mail.r#finish(0, self.history).unwrap());
+        (buffers, prefix)
+    }
+
+    fn image(&self) -> Transfer {
+        self.transfer(self.export(), None, false).0
+    }
+
+    pub(crate) fn checkpoint(&self) -> (Vec<u8>, Vec<u8>, u64) {
+        let Transfer { s, m, c } = self.image();
+        (
+            m.bytes(s.messages, s.message_end),
+            c.bytes(s.cues, s.cue_end),
+            s.digest,
+        )
+    }
+
+    fn restore(&mut self, image: Transfer) {
+        // Clear the cue index even if the incoming list has the same
+        // length. Keep the live allocation and detached loan generation.
+        assert!(self
+            .live
+            .get_mut()
+            .r#install(0, true, &[], &[], image.s.digest)
+            .unwrap());
+        self.install(image);
+    }
+
+    fn install(&mut self, Transfer { s, m, c }: Transfer) {
+        let host = self.live.get_mut();
         assert!(host
             .r#install(
                 0,
@@ -200,15 +310,9 @@ impl Outbox {
             .unwrap());
     }
 
-    fn from_image(image: Image) -> Self {
-        let mut out = Self::default();
-        out.install(image);
-        out
-    }
-
     pub fn message(&mut self, message: Message) {
         assert!(self
-            .0
+            .live
             .get_mut()
             .r#message(
                 0,
@@ -228,7 +332,7 @@ impl Outbox {
         let entity = source.unwrap_or_default();
         let mut reply = [0; 2];
         assert!(self
-            .0
+            .live
             .get_mut()
             .r#cue(
                 0,
@@ -253,49 +357,13 @@ impl Outbox {
         }
     }
     pub fn take(&mut self, confirmed: u64) -> (Vec<Message>, Vec<Cue>) {
-        let mut image = self.image();
-        let cut = gc::gc_outbox_confirmed(
-            &image.s,
-            &image.m.data,
-            &image.c.data,
-            &image.m.rows,
-            &image.c.rows,
-            confirmed,
-            false,
-        )
-        .unwrap();
-        let mut m = vec![0; cut.message_bytes as usize + 4];
-        let mut c = vec![0; cut.cue_bytes as usize + 4];
-        image.s = gc::gc_outbox_take(
-            &image.s,
-            &mut image.m.data,
-            &mut image.c.data,
-            &mut image.m.rows,
-            &mut image.c.rows,
-            confirmed,
-            &mut m,
-            &mut c,
-        )
-        .unwrap();
-        assert_eq!(image.s.status, 0);
-        self.install(image);
-        (
-            project_messages(&m, cut.messages),
-            project_cues(&c, cut.cues),
-        )
+        let (remaining, prefix) = self.transfer(self.export(), Some(confirmed), true);
+        self.install(remaining);
+        prefix.unwrap()
     }
     pub fn discard(&mut self, confirmed: u64) {
-        let mut image = self.image();
-        image.s = gc::gc_outbox_discard(
-            &image.s,
-            &mut image.m.data,
-            &mut image.c.data,
-            &mut image.m.rows,
-            &mut image.c.rows,
-            confirmed,
-        )
-        .unwrap();
-        self.install(image);
+        let (remaining, _) = self.transfer(self.export(), Some(confirmed), false);
+        self.install(remaining);
     }
     pub fn messages(&self) -> Vec<Message> {
         let image = self.image();
@@ -313,7 +381,10 @@ impl Outbox {
         let (c, cr) = Stream::open(cues, true)?;
         let s = gc::gc_outbox_open(&mr, &cr, digest).unwrap();
         assert_eq!(s.status, 0);
-        *self = Self::from_image(Image { s, m, c });
+        let (verified, _) = self.transfer(Transfer { s, m, c }, None, false);
+        // Reset the live numbering cache even for an equal-length restore.
+        // Preserve the identity, generation and arenas of this image owner.
+        self.restore(verified);
         Ok(())
     }
 }

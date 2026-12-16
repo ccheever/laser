@@ -1,0 +1,122 @@
+fn gc_detached_bytes(cue: bool, start, n: u32, m, c, bytes: Slice[u8]) -> bool:
+	facets fuel
+	for k in 0..<n:
+		if cue:
+			if bytes[k]!=c[start+k]: return false
+		else if bytes[k]!=m[start+k]: return false
+	return true
+
+// Two confirmed messages, one confirmed cue. The last row in each
+// stream is older than the first unconfirmed one and must stay put.
+pub fn test_gc_detached_split() -> bool:
+	facets fuel
+	var box: GcDetached=GcDetached()
+	if not box.mail_start(history: 19) or box.mail_start(history: 20): return false
+	var m: FixedArray[u8,64]=fixed_new()
+	var c: FixedArray[u8,83]=fixed_new()
+	var mr: FixedArray[u32,4]=fixed_new()
+	var cr: FixedArray[u32,3]=fixed_new()
+	mr[1]=16
+	mr[2]=32
+	mr[3]=48
+	cr[1]=25
+	cr[2]=58
+	m[0]=1
+	m[16]=2
+	m[32]=3
+	c[0]=2
+	c[25]=3
+	c[41]=1
+	c[42]=13
+	var bytes: FixedArray[u8,83]=fixed_new()
+	var rows: FixedArray[u32,4]=fixed_new()
+	var info: FixedArray[u64,3]=fixed_new()
+	for i in 0..<3:
+		let d=as_u64(i)+91
+		let split=i!=1
+		if not box.capture(history: 19, digest: d, m: m.as_slice(), c: c.as_slice(), mr: mr.as_slice(), cr: cr.as_slice(), split:, confirmed: 3): return false
+		if box.capture(history: 19, digest: 0, m: m.as_slice(), c: c.as_slice(), mr: mr.as_slice(), cr: cr.as_slice(), split:, confirmed: 4): return false
+		if box.finish(history: 18): return false
+		for j in 0..<4:
+			let cue=j>=2
+			let prefix=j%2==0
+			var count: u64=0
+			var n: u64=0
+			if split and prefix:
+				count=2
+				n=32
+				if cue:
+					count=1
+					n=25
+			if not prefix:
+				count=4
+				n=64
+				if cue:
+					count=3
+					n=83
+				if split:
+					count=2
+					n=32
+					if cue: n=58
+			if n>0:
+				if box.mail_read(cue:, prefix:, edit dst: bytes.as_mut_slice().take_mut(as_u32(n)-1), edit rows: rows.as_mut_slice(), edit info: info.as_mut_slice()): return false
+				if box.mail_read(cue:, prefix:, edit dst: bytes.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(as_u32(count)-1), edit info: info.as_mut_slice()): return false
+			if not box.mail_read(cue:, prefix:, edit dst: bytes.as_mut_slice(), edit rows: rows.as_mut_slice(), edit info: info.as_mut_slice()): return false
+			if info[0]!=d or info[1]!=count or info[2]!=n: return false
+			var start: u32=0
+			if split and not prefix:
+				start=32
+				if cue: start=25
+			if not gc_detached_bytes(cue:, start:, n: as_u32(n), m: m.as_slice(), c: c.as_slice(), bytes: bytes.as_slice()): return false
+			if count!=0 and rows[0]!=0: return false
+			if not cue and count>=2 and rows[1]!=16: return false
+			if cue and count==2 and rows[1]!=33: return false
+			if cue and count==3 and (rows[1]!=25 or rows[2]!=58): return false
+		if not box.finish(history: 19) or box.finish(history: 19): return false
+		if box.mail_read(cue: true, prefix: false, edit dst: bytes.as_mut_slice(), edit rows: rows.as_mut_slice(), edit info: info.as_mut_slice()): return false
+	return true
+
+pub fn test_gc_detached_retry() -> bool:
+	facets fuel
+	var box: GcDetached=GcDetached()
+	var m: FixedArray[u8,17]=fixed_new()
+	var c: FixedArray[u8,25]=fixed_new()
+	var mr: FixedArray[u32,1]=fixed_new()
+	var cr: FixedArray[u32,1]=fixed_new()
+	var info: FixedArray[u64,3]=fixed_new()
+	if box.finish(history: 2): return false
+	if box.mail_read(cue: false, prefix: false, edit dst: m.as_mut_slice(), edit rows: mr.as_mut_slice(), edit info: info.as_mut_slice()): return false
+	if box.capture(history: 2, digest: 0, m: b"", c: b"", mr: mr.as_slice().take(0), cr: cr.as_slice().take(0), split: false, confirmed: 0): return false
+	if not box.mail_start(history: 2): return false
+	if box.capture(history: 3, digest: 0, m: b"", c: b"", mr: mr.as_slice().take(0), cr: cr.as_slice().take(0), split: false, confirmed: 0): return false
+	for i in 0..<8: m[i]=255
+	m[8]=1
+	m[12]=255
+	if box.capture(history: 2, digest: 0, m: m.as_slice(), c: c.as_slice(), mr: mr.as_slice(), cr: cr.as_slice(), split: false, confirmed: 0): return false
+	m[12]=97
+	c[16]=2
+	if box.capture(history: 2, digest: 0, m: m.as_slice(), c: c.as_slice(), mr: mr.as_slice(), cr: cr.as_slice(), split: true, confirmed: 0): return false
+	c[16]=0
+	if not box.capture(history: 2, digest: 18446744073709551615, m: m.as_slice(), c: c.as_slice(), mr: mr.as_slice(), cr: cr.as_slice(), split: true, confirmed: 18446744073709551615): return false
+	m[12]=0
+	if box.mail_read(cue: false, prefix: false, edit dst: m.as_mut_slice(), edit rows: mr.as_mut_slice(), edit info: info.as_mut_slice().take_mut(2)): return false
+	if not box.mail_read(cue: false, prefix: false, edit dst: m.as_mut_slice(), edit rows: mr.as_mut_slice(), edit info: info.as_mut_slice()): return false
+	if m[12]!=97 or info[0]!=18446744073709551615 or info[1]!=1 or info[2]!=17: return false
+	if not box.finish(history: 2): return false
+	if not box.capture(history: 2, digest: 5, m: b"", c: b"", mr: mr.as_slice().take(0), cr: cr.as_slice().take(0), split: false, confirmed: 0): return false
+	if not box.mail_read(cue: true, prefix: false, edit dst: c.as_mut_slice(), edit rows: cr.as_mut_slice(), edit info: info.as_mut_slice()): return false
+	if info[0]!=5 or info[1]!=0 or info[2]!=0: return false
+	return box.finish(history: 2)
+
+fn gc_detached_failure(history: u64) -> bool:
+	facets fuel
+	var rows: FixedArray[u32,1]=fixed_new()
+	var box: GcFailedMail=GcFailedMail()
+	if not box.mail_start(history:): return false
+	let ok=box.capture(history:, digest: 4, m: b"", c: b"", mr: rows.as_slice().take(0), cr: rows.as_slice().take(0), split: true, confirmed: 1)
+	if ok!=(history==13): return false
+	return not box.finish(history:)
+
+pub fn test_gc_detached_failures() -> bool:
+	facets fuel
+	return gc_detached_failure(11) and gc_detached_failure(12) and gc_detached_failure(13)

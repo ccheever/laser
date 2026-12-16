@@ -6,7 +6,7 @@ const result = api.__heap_base.value
 api.memory.grow(1)
 const test = Object.keys(api).filter(name=>name.startsWith('laser_test_model_'))
 const expected = ['retry','invalid_utf8','session_rollback','scan_limits','ignored_limits',
-  'allocation_limits','status_order','failed_adoption','typed_restore','session_headers','recovery_rows','consume_once','ledger_bounds','ledger_proposal']
+  'allocation_limits','status_order','failed_adoption','typed_restore','session_headers','byte_edges','recovery_rows','consume_once','ledger_bounds','ledger_proposal']
 assert.deepEqual(test.sort(),expected.map(t=>'laser_test_model_'+t).sort())
 for(const name of test) {
   assert.equal(api[name](result),0,name+' trap')

@@ -7,6 +7,6 @@ fi
 : "${RUST_TREE:?}" "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
 cd "$(dirname "$0")"
 export PYTHONDONTWRITEBYTECODE=1 CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_RELEASE_LTO=false
-python3 ../oracle/snapshot.py
+if [ "${1:-}" = bench ]; then python3 oracle/base_snapshot.py; fi
 if [ "$#" -eq 1 ] && [ "$1" = bench ]; then exec python3 -u oracle/bench.py; fi
 exec python3 -u oracle/check.py "$@"

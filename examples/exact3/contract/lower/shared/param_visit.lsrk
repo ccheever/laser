@@ -1,0 +1,159 @@
+from "document.lsrk" import CsAstLease, CsAstEntry
+from "syntax_index.lsrk" import ClSyntaxUse, cl_syntax_find
+from "rewrite_ops.lsrk" import cl_params_found, cl_params_token_name, cl_params_scoped, cl_put, cl_text
+
+// Map the actions from cl_params_parts to immutable occurrence ranges.
+// A shared syntax body can be visited with distinct contexts at each use.
+pub record ClParamPart:
+  generation: u32
+  revision: u32
+  root: u32
+  first: u32
+  end: u32
+  value: bool
+
+pub fn cl_param_source_parts(lease: CsAstLease, entries: Arena[CsAstEntry], uses: Arena[ClSyntaxUse], start: u32, actions: Slice[u32], everything: bool, edit parts: Arena[ClParamPart]) -> bool:
+  facets fuel
+  requires start<4294967295
+  let none: u32=4294967295
+  if parts.len!=0 or cl_syntax_find(lease:, uses:, id: start)==none: return false
+  let end=uses.at(start).end
+  if end<=start or end>uses.len: return false
+  var id=start
+  for i in 0..<actions.len:
+    if id>=end or cl_syntax_find(lease:, uses:, id:)==none: break
+    let row=uses.at(id)
+    if row.attr or row.end<=id or row.end>end or row.body>=entries.len: break
+    let action=actions[i]
+    if action>3: break
+    let data=id!=start and row.parent==id-1
+    if data!=(action==0): break
+    let tag=entries.at(row.body).tag
+    if not data and (action==3)!=(tag==14 or tag==15 or tag==22): break
+    if action==3:
+      if row.end==id+1: break
+      id+=1
+      continue
+    // Rewriting the view skips URL leaves. The all-reads walk includes
+    // them as data. Both walks skip all descendants of each callback.
+    if action!=1 or everything:
+      let part=ClParamPart(generation: lease.generation, revision: lease.revision, root: lease.root, first: id, end: row.end, value: action==2)
+      if not parts.push(part): break
+    id=row.end
+    if id==end and i+1==actions.len: return true
+  while parts.len!=0: parts.pop()
+  return false
+
+pub record ClParamAt:
+  generation: u32
+  component: u32
+  node: u32
+  span: u32
+  flags: u32
+  value: bool
+  quoted: bool
+
+// Edge bits are from cl_params_visits. A computation cannot turn into
+// a value again. Flags retain the two glued sides and initial quote.
+pub fn cl_param_at(lease: CsAstLease, uses: Arena[ClSyntaxUse], part: ClParamPart, component, id, edge, flags: u32) -> ClParamAt:
+  var at=ClParamAt(generation: 0, component:, node: 4294967295, span: 4294967295, flags:, value: false, quoted: false)
+  if part.generation!=lease.generation or part.revision!=lease.revision or part.root!=lease.root: return at
+  if id<part.first or id>=part.end or edge>3 or cl_syntax_find(lease:, uses:, id:)==4294967295: return at
+  let row=uses.at(id)
+  if row.attr: return at
+  at.generation=lease.generation
+  at.node=row.node
+  at.span=row.span
+  at.value=part.value and (edge&1)!=0
+  at.quoted=(edge&2)!=0
+  return at
+
+// start and end address the original text, omitting the param. prefix.
+// Publish the component's unknown names before the scope errors.
+pub record ClParamIssue:
+  at: ClParamAt
+  start: u32
+  end: u32
+
+fn cl_param_declarations(names: Slice[u8], ends: Slice[u32]) -> bool:
+  facets fuel
+  var pos: u32=0
+  for i in 0..<ends.len:
+    let stop=ends[i]
+    if stop<pos or stop>names.len or not cl_text(data: names.take(stop).tail(pos)): return false
+    pos=stop
+  return pos==names.len
+
+fn cl_param_declared(names: Slice[u8], ends: Slice[u32], word: Slice[u8]) -> bool:
+  facets fuel
+  var pos: u32=0
+  for i in 0..<ends.len:
+    if ends[i]-pos==word.len and names.eq_at(pos,word): return true
+    pos=ends[i]
+  return false
+
+// Use the explicit identity, including an empty one, or the component
+// name when no identity was supplied. Keep the output private on failure.
+pub fn cl_param_visit(at: ClParamAt, generation, component: u32, identity, names: Slice[u8], ends: Slice[u32], text: Slice[u8], edit hits: Slice[u32], edit dst: Slice[u8], edit issues: Arena[ClParamIssue]) -> u32:
+  facets fuel
+  let none: u32=4294967295
+  if generation==0 or generation!=at.generation or component!=at.component: return none
+  if not cl_param_declarations(names:, ends:) or not cl_text(data: identity) or not cl_text(data: text): return none
+  if at.quoted: return cl_put(edit dst:, pos: 0, part: text)
+  let count=cl_params_found(text:, flags: at.flags, edit hits:)
+  if count==none: return none
+  let old=issues.len
+  var pos: u32=0
+  var from_byte: u32=0
+  for i in 0..<count:
+    let begin=hits[1+2*i]
+    let end=hits[2+2*i]
+    let word=text.take(end).tail(begin+6)
+    if at.value and cl_param_declared(names:, ends:, word:):
+      pos=cl_put(edit dst:, pos:, part: text.take(begin).tail(from_byte))
+      if pos==none: break
+      let length=cl_params_token_name(identity:, param: word, edit dst: dst.tail_mut(pos))
+      if length==none:
+        pos=none
+        break
+      pos+=length
+      from_byte=end
+    else:
+      if not issues.push(ClParamIssue(at:, start: begin+6, end:)):
+        pos=none
+        break
+  if pos!=none: pos=cl_put(edit dst:, pos:, part: text.tail(from_byte))
+  if pos==none:
+    while issues.len>old: issues.pop()
+  return pos
+
+// Supply the original spelling, not the rewritten buffer. The component
+// name in diagnostics can differ from its qualified token identity.
+pub fn cl_param_message(issue: ClParamIssue, generation, component: u32, text, label, names: Slice[u8], ends: Slice[u32], edit place: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  let none: u32=4294967295
+  if generation==0 or generation!=issue.at.generation or component!=issue.at.component: return none
+  if issue.start>=issue.end or issue.end>text.len or not cl_text(data: label): return none
+  let word=text.take(issue.end).tail(issue.start)
+  if not cl_text(data: word) or not cl_param_declarations(names:, ends:): return none
+  if not issue.at.value:
+    var p=cl_put(edit dst: place, pos: 0, part: b"a computation in a row of `")
+    p=cl_put(edit dst: place, pos: p, part: label)
+    p=cl_put(edit dst: place, pos: p, part: b"`")
+    if p==none: return none
+    return cl_params_scoped(name: word, place: place.take(p), fix: b"a param is a row's value, written as a string, a template, a `?:` branch, a `match` arm or a `+`; what a function, a condition or a comparison computes from it is data its value never reaches", edit dst:)
+  var n=cl_put(edit dst:, pos: 0, part: b"`param.")
+  n=cl_put(edit dst:, pos: n, part: word)
+  n=cl_put(edit dst:, pos: n, part: b"`: `")
+  n=cl_put(edit dst:, pos: n, part: label)
+  n=cl_put(edit dst:, pos: n, part: b"` declares no param `")
+  n=cl_put(edit dst:, pos: n, part: word)
+  n=cl_put(edit dst:, pos: n, part: b"`")
+  if ends.len==0: return n
+  n=cl_put(edit dst:, pos: n, part: b" (its params: ")
+  var start: u32=0
+  for i in 0..<ends.len:
+    if i!=0: n=cl_put(edit dst:, pos: n, part: b", ")
+    n=cl_put(edit dst:, pos: n, part: names.take(ends[i]).tail(start))
+    start=ends[i]
+  return cl_put(edit dst:, pos: n, part: b")")

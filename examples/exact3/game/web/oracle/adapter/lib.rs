@@ -20,6 +20,9 @@ mod holding;
 mod reload;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod schema;
+#[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
+#[doc(hidden)]
+pub mod wide;
 pub use bridge::{bridge_holding, bridge_messages, Bridge, HostRecord};
 #[cfg(any(target_arch = "wasm32", test))]
 #[doc(hidden)]
@@ -49,7 +52,7 @@ pub trait WebGame: Game {
 
 type DeferredApply =
     fn(&mut exact_game_session::Session<()>, Box<dyn std::any::Any>) -> Result<(), Refusal>;
-type Deferred = Box<dyn FnOnce(&mut exact_game_session::Session<()>) -> Result<(), Refusal>>;
+type Deferred = (DeferredApply, Box<dyn std::any::Any>);
 pub struct Session {
     pub bytes: Vec<u8>,
     pub output: Vec<u8>,
@@ -129,16 +132,12 @@ impl Session {
 
     #[doc(hidden)]
     pub fn enqueue_deferred<T: 'static>(&mut self, at_ms: f64, data: T, apply: DeferredApply) {
-        self.defer(at_ms, Box::new(move |sh| apply(sh, Box::new(data))));
-    }
-
-    fn defer(&mut self, at_ms: f64, apply: Deferred) {
         self.queue(
             at_ms,
             Default::default(),
             Default::default(),
             vec![],
-            Some(apply),
+            Some((apply, Box::new(data))),
         );
     }
 
@@ -205,7 +204,10 @@ impl Session {
                     rows[i].device,
                     slots[i].take().unwrap().0,
                 ),
-                4 => (slots[i].take().unwrap().1.unwrap())(&mut self.session),
+                4 => {
+                    let (apply, data) = slots[i].take().unwrap().1.unwrap();
+                    apply(&mut self.session, data)
+                }
                 _ => unreachable!(),
             };
             if let Err(why) = done {

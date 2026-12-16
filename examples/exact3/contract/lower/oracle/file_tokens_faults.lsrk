@@ -1,0 +1,84 @@
+from "types.lsrk" import ClFileTokens, ClTokens, ClNoted
+from "design.lsrk" import ClDesignState, cl_design_note, cl_design_prepare
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstSpan
+from "forma_types.lsrk" import FormaDesign
+from "file_tokens.lsrk" import ClTokenFile, cl_file_tokens_new, cl_file_tokens_names, cl_file_tokens_read, cl_file_token_kinds, cl_file_tokens_own, cl_file_literal_find
+
+@export_abi
+pub fn cl_file_tokens_guard(op, value: u32) -> bool:
+  let file=cl_file_tokens_new(generation: 1, file: value, carried_rows: op)
+  return file.source.file==value
+
+fn cl_token_short(generation: u64, declarations, kinds: Slice[u8]) -> bool:
+  var designs: Arena[FormaDesign]=arena_new(0)
+  var cache: Arena[ClTokens]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  var buf: FixedArray[u8,32]=fixed_new()
+  var rows: FixedArray[u32,2]=fixed_new()
+  if not data.push(88): return false
+  var state=cl_design_note(generation:, design: 4294967295, packages: 0, theme: 4294967295)
+  if not cl_design_prepare(edit state:, generation:, designs:, parsed: 4294967295, merged: 4294967295, has_params: false): return false
+  var file=cl_file_tokens_new(generation:, file: 1, carried_rows: 0)
+  if cl_file_tokens_names(edit file:, generation:, edit design: state, declarations:, kinds:, edit selected: rows.as_mut_slice(), edit dst: buf.as_mut_slice(), edit cache:, edit data:): return false
+  return cache.len==0 and data.len==1 and data.at(0)==88 and state.phase==2 and file.source.tokens==4294967295
+
+@export_abi
+pub fn cl_file_tokens_capacity() -> bool:
+  facets fuel
+  let decl=b"\x03\x00\x00\x00\x00\x00\x00\x00gap"
+  if not cl_token_short(generation: 41, declarations: decl, kinds: b"\x01"): return false
+  if not cl_token_short(generation: 42, declarations: decl, kinds: b"\x00"): return false
+  if not cl_token_short(generation: 5, declarations: decl, kinds: b"\x09"): return false
+  if not cl_token_short(generation: 6, declarations: decl.take(10), kinds: b""): return false
+  var designs: Arena[FormaDesign]=arena_new(0)
+  var cache: Arena[ClTokens]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  var buf: FixedArray[u8,17]=fixed_new()
+  var short: FixedArray[u8,16]=fixed_new()
+  var rows: FixedArray[u32,2]=fixed_new()
+  var state=cl_design_note(generation: 8, design: 4294967295, packages: 0, theme: 4294967295)
+  if not cl_design_prepare(edit state:, generation: 8, designs:, parsed: 4294967295, merged: 4294967295, has_params: false): return false
+  var file=cl_file_tokens_new(generation: 8, file: 1, carried_rows: 0)
+  if cl_file_tokens_names(edit file:, generation: 8, edit design: state, declarations: decl, kinds: b"\x01", edit selected: rows.as_mut_slice(), edit dst: short.as_mut_slice(), edit cache:, edit data:): return false
+  if state.phase!=2 or cache.len!=0 or data.len!=0: return false
+  if not cl_file_tokens_names(edit file:, generation: 8, edit design: state, declarations: decl, kinds: b"\x01", edit selected: rows.as_mut_slice(), edit dst: buf.as_mut_slice(), edit cache:, edit data:): return false
+  if cl_file_tokens_read(file:, generation: 8, cache:, data:, edit dst: short.as_mut_slice())!=4294967295: return false
+  if cl_file_tokens_read(file:, generation: 8, cache:, data:, edit dst: buf.as_mut_slice())!=17: return false
+  if cl_file_token_kinds(attr: b"padding", text: b"", nodes: rows.as_slice(), edit dst: buf.as_mut_slice())!=4294967295: return false
+  if cl_file_token_kinds(attr: b"animation", text: b"", nodes: rows.as_slice(), edit dst: buf.as_mut_slice())!=4294967295: return false
+  if file.source.own!=4294967295: return false
+  var empty=cl_file_tokens_new(generation: 8, file: 2, carried_rows: 0)
+  var blank=cl_design_note(generation: 8, design: 4294967295, packages: 4294967295, theme: 4294967295)
+  if not cl_design_prepare(edit state: blank, generation: 8, designs:, parsed: 4294967295, merged: 4294967295, has_params: false): return false
+  if not cl_file_tokens_names(edit file: empty, generation: 8, edit design: blank, declarations: b"", kinds: b"", edit selected: rows.as_mut_slice(), edit dst: buf.as_mut_slice(), edit cache:, edit data:): return false
+  if cache.len!=2 or cache.at(1).names!=data.len or cache.at(1).designed!=0: return false
+  if cl_file_tokens_read(file: empty, generation: 8, cache:, data:, edit dst: buf.as_mut_slice())!=0: return false
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var cells: FixedArray[u64,5]=fixed_new()
+  var hits: FixedArray[u32,3]=fixed_new()
+  var small: FixedArray[u32,1]=fixed_new()
+  if not entries.push(CsAstEntry(kind: 2, tag: 0, start: 0, end: 5, first: 0, count: 0, site: 0, body: 0, staged: 0)): return false
+  if not entries.push(CsAstEntry(kind: 20, tag: 0, start: 5, end: 5, first: 0, count: 0, site: 0, body: 0, staged: 0)): return false
+  var lease=CsAstLease(generation: 8, revision: 3, root: 1, rows: 2, cells: 5, ranges: 0, edges: 0, bytes: 0, first_error: 0, errors: 0)
+  hits[2]=1
+  if cl_file_tokens_own(edit file:, lease:, edit entries:, cells: cells.as_slice(), hits: hits.as_slice(), edit slots: small.as_mut_slice()): return false
+  if cl_file_tokens_own(edit file:, lease:, edit entries:, cells: cells.as_slice(), hits: hits.as_slice().take(2), edit slots: rows.as_mut_slice()): return false
+  lease.generation=9
+  if cl_file_tokens_own(edit file:, lease:, edit entries:, cells: cells.as_slice(), hits: hits.as_slice(), edit slots: rows.as_mut_slice()): return false
+  lease.generation=8
+  hits[1]=lease.rows
+  if cl_file_tokens_own(edit file:, lease:, edit entries:, cells: cells.as_slice(), hits: hits.as_slice(), edit slots: rows.as_mut_slice()): return false
+  hits[1]=0
+  lease.cells=4
+  if cl_file_tokens_own(edit file:, lease:, edit entries:, cells: cells.as_slice(), hits: hits.as_slice(), edit slots: rows.as_mut_slice()): return false
+  lease.cells=5
+  hits[1]=1
+  if cl_file_tokens_own(edit file:, lease:, edit entries:, cells: cells.as_slice(), hits: hits.as_slice(), edit slots: rows.as_mut_slice()): return false
+  hits[1]=0
+  hits[2]=2
+  if cl_file_tokens_own(edit file:, lease:, edit entries:, cells: cells.as_slice(), hits: hits.as_slice(), edit slots: rows.as_mut_slice()): return false
+  hits[2]=1
+  if not cl_file_tokens_own(edit file:, lease:, edit entries:, cells: cells.as_slice(), hits: hits.as_slice(), edit slots: rows.as_mut_slice()): return false
+  let span=CsAstSpan(line: 0, col: 0, end_col: 0, source_id: 0, occurrence: 1)
+  if cl_file_literal_find(file:, lease:, edit entries:, cells: cells.as_slice(), slots: small.as_slice(), span:)!=4294967295: return false
+  return cl_file_literal_find(file:, lease:, edit entries:, cells: cells.as_slice(), slots: rows.as_slice(), span:)==0

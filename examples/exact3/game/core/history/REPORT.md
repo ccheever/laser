@@ -23,7 +23,25 @@ backlog after a caught overflow. The native adapter now commits K's
 returned state before raising that error. See AUDIT-RESPONSE.md for
 each regression and the limits of host testing.
 
-## Seven shared providers
+## Typed providers for three rows
+
+The three requested paths remain partial. Each uses the published
+K types in the group replay. Delivery also calls K at the native
+Sim boundary. The original Rust tests still run unchanged.
+
+| Path | Added in K | Outstanding |
+|---|---|---|
+| tests/edges.rs | Bell action state, buffered taps, message and cue bytes, ordered resource lookup, compact and ordinary Blob decode and clone | Full Drift and Bell schemas and interpolation, custom migration, asymmetric codecs and Ledger destructor |
+| src/sim.rs | Native delivery cuts and ordering, computed and supplied Blob initialization, sealed edit admission and LoadHook selection | Producer-owned typed queues, allocation-free discard, arbitrary resolvers, migration transformations and registered callbacks |
+| src/checkpoints.rs | Shared live and pending Blob claims, Seen copy on write, open and restore with revision checks and rollback | Arbitrary resource bodies, queued token ownership, capability costs and unwinding clone and drop |
+
+The native delivery bridge uses a u32 count for each encoded stream
+and ordering array. It holds the original typed values and private
+cue cache in Rust. The K checkpoint fixture covers a single registered
+schema and a tick-zero edit. The grouped replay does not install its
+specialized content store into arbitrary native games.
+
+## Earlier shared providers
 
 Each of the five requested rows gained coverage. All remain partial.
 The native adapter now calls K for Content selection and passes all
@@ -45,40 +63,37 @@ values. See NOTES.md under “For the lead” for the missing operations.
 - The unchanged Update 6 run on 335a4d45 is archived in
   oracle/update6-baseline.json. The current Linux run used compiler
   3214567e and rustc 1.100.1. The default check rebuilt native64 and
-  wasm32 with Lean. Both targets have 919 approved and 534 residual
+  wasm32 with Lean. Both targets have 1,266 approved and 822 residual
   sites. See evidence.json for hashes and the exact pin.
-- 180 frozen observations, 54 private tests and 35 supplemental cases
+- 196 frozen observations, 57 private tests and 45 supplemental cases
   passed on optimized native, forced ASan/UBSan, Pilot and freestanding
-  Wasm. The import graph passed all 269 on three arms using the
+  Wasm. The import graph passed all 298 on three arms using the
   published modules and the lead's private diagnostic prefixing.
-  All 52 primary and 8 edge mutations failed named tests.
+  All 58 primary and 11 edge mutations failed named tests.
 - The seeded differential checked one million inputs each for Identity
   read, Identity write, Signed float decoding, Double section loading,
-  Content fragments, diagnostic formatting and twelve scalar codec
+  Content fragments, delivery plans, diagnostic formatting and twelve scalar codec
   entries. It also checked the exact refusal
   text for each scalar type. All four overflow and debug combinations
   matched on 24 rows apiece. A 4 GiB PressLimit action produced
   identical streams of 4,294,967,382 bytes.
   The production Wasm and native example each matched 26 Rust hashes.
   The release Wasm Content comparison invoked K and returned E0494.
-- The audit rejected 24 bypasses, covering each of the 23 source
+- The audit rejected 25 bypasses, covering each of the 24 source
   bindings and the example export. The actual suites used production
   bindings without the audit controls. Core passed 887 and ignored 19,
   including 24 passing edge cases and 14 passing poison cases. Drift
   passed 16 and ignored 0.
-- The new sweep covered sections, hooks, interruptions, versions,
-  fragments and types. Of 477 mutations, 454 were rejected and 23
-  had equivalent behavior. None timed out. See mutation-survivors.tsv
-  and oracle/seams-sweep.json. The ten unchanged implementations
-  retain the earlier sweep records in research.md.
-- The Core provider comparison failed as described in the check
-  history. Running the lead's oracle/build.sh separately on the same
-  snapshot joined 279 files. Lean approved 8,854 of 16,077 sites with
-  7,223 residual on both targets and Wasm exported all 904 public
-  functions. Rebuilding History from a tracked Core archive without
-  a Rust tree or existing cache produced identical K. Repository
-  checks passed, including 22 budget tests, issue formatting and
-  the LLP reference scan.
+- The sweep on incoming, mailbox, initial and retained rejected
+  224 of 232 mutations. Eight have equivalent behavior. None timed
+  out. See mutation-survivors.tsv and oracle/ship-sweep.json. The
+  sixteen unchanged implementations retain their prior receipts.
+- The combined Core preflight found mismatched providers and stale
+  evidence as detailed below. Independent compilation of joined.lsrk
+  used 314 sources. Lean approved 9,535 of 17,273 sites with 7,738
+  residual on each target. Wasm exported all 934 public functions.
+  The isolated History archive built without Rust or a preexisting
+  compiler cache and produced identical K. Repository checks passed.
 - The lead ledger with --groups --newlines accepted 166 unique rows.
   The six assigned paths match their newline counts and K source files.
   The Python 3.9 grammar probe ran on Linux. No Python 3.9
@@ -402,3 +417,45 @@ The restarted default group check passed and wrote evidence.json.
 The independent adapter run and the repeated production suites had
 identical totals. The separate joined build passed with the published
 Core modules. The aggregate provider check remains blocked upstream.
+
+
+## Typed provider check history
+
+The recorder first reported E0277 for Shape and E0308 for the
+header slice. Using Shape::encode with its writer fixed the fixture.
+The initial Blob comparison failed at test_gc_history_edges_15.
+The resource body includes a presence byte before the value. K now
+checks it before decoding. The manual generated comparison first hit
+E0463 for exact_game_core. Passing the full Cargo JSON dependency
+paths fixed the link.
+
+The input, save and migration graph exposed these diagnostics.
+
+```text
+LSR0002 expected binding name, found out
+LSR0102 duplicate function gc_history_observe
+LSR0203 duplicate native export base_scalar, base_validate, gc_lz_decompress
+LSR0101 unknown type GcSavesHead
+```
+
+The revised sources use private names, one public export per function,
+and an explicit import for the head record. The first two mutation
+passes stopped at Unexpected survivors. See research.md for changes
+and the repeated sweep.
+
+The Rust recorder rejected an unsorted directory at byte 424 with
+“resources in increasing id order”. This uncovered the K parser mode
+difference. An initial compression probe reported 0 instead of 2 for
+the storage tag because the payload was smaller than the threshold.
+At 512 bytes the existing helper then reported 2 instead of 1 because
+the default save was already compact. The new comparison starts with
+save_uncompressed and checks both the direct save and compact_save.
+
+The records mismatch from aa4e82d684 cleared. At 9103dc16d5 the
+combined preflight stopped at “shared/lerp.lsrk differs from its
+provider”. A manual invocation without compiler-pin reported
+FileNotFoundError. With both pins and the compiler receipt, the
+independent build script stopped at “Stale sweep for resourcewire:
+['shared/data_codec.lsrk']”. The independent compiler and Wasm
+export checks above use the production join directly. They do
+not clear the failed preflight or shared sweep.

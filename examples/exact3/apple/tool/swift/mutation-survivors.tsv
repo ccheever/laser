@@ -1,0 +1,4 @@
+file	line	was	became	reason
+composite.lsrk	43	false	true	The audit argument is read only in the marks branch of at_swift_launch. The list helper always disables marks. Both audit values with marks off already have identical Rust vectors.
+windows.lsrk	376	mode==2	false	The image fixture emits via at_emit_image_loader_hooks, which sets images itself. The changed scratch defaults only enable list and scroll. None of the four fragment writers consult list or images and every scroll branch also requires development, viewport or an owner, all false here.
+requests.lsrk	28	<	<=	The bridge emitter always writes a four-byte header length, even with all options disabled. Its successful length is at least four and a short buffer returns a strictly negative length. Zero is unreachable.

@@ -17,11 +17,8 @@ impl Clone for Items {
             copy.attach_releases(arena.clone());
         }
         for row in self.iter() {
-            if row.kind == ItemKind::Text {
-                copy.push_text(&self.text[row.bytes.clone()], row.source.start, row.style);
-            } else {
-                copy.push(row.kind.clone(), row.source.clone(), row.style);
-            }
+            copy.store_row(row.kind.clone(), row.source.clone(), row.style,
+                           &self.text.as_bytes()[row.bytes.clone()]);
         }
         copy
     }

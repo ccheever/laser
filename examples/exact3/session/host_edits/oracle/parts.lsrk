@@ -1,0 +1,59 @@
+pub fn test_ses_host_paged_scan() -> bool:
+	if ses_host_scan(a:b"abc",b:b"abq",reverse:false,line:false)!=2: return false
+	if ses_host_scan(a:b"abc",b:b"dbc",reverse:true,line:false)!=2: return false
+	if ses_host_scan(a:b"abc",b:b"abc",reverse:true,line:false)!=3: return false
+	if ses_host_scan(a:b"abc",b:b"ab",reverse:false,line:false)!=0: return false
+	if ses_host_scan(a:b"a\nbb",b:b"",reverse:false,line:true)!=1: return false
+	if ses_host_scan(a:b"a\nbb",b:b"",reverse:true,line:true)!=2: return false
+	return ses_host_scan(a:b"ab",b:b"",reverse:false,line:true)==2
+
+pub fn test_ses_host_paged_write() -> bool:
+	var bytes: FixedArray[u8,6]=fixed_new()
+	if ses_host_write(data:b"a\nb",sign:43,continued:false,finish:true,edit dst:bytes.as_mut_slice())!=6: return false
+	if not bytes.as_slice().eq_at(0,b"+a\n+b\n"): return false
+	for n in 0..<6:
+		if ses_host_write(data:b"a\nb",sign:43,continued:false,finish:true,edit dst:bytes.as_mut_slice().take_mut(n))!=-1: return false
+	if ses_host_write(data:b"x\n",sign:45,continued:true,finish:true,edit dst:bytes.as_mut_slice())!=2: return false
+	if not bytes.as_slice().eq_at(0,b"x\n"): return false
+	if ses_host_write(data:b"a",sign:45,continued:false,finish:false,edit dst:bytes.as_mut_slice())!=2: return false
+	if not bytes.as_slice().eq_at(0,b"-a"): return false
+	if ses_host_write(data:b"",sign:43,continued:true,finish:true,edit dst:bytes.as_mut_slice())!=1: return false
+	if bytes[0]!=10: return false
+	if ses_host_write(data:b"ab",sign:0,continued:false,finish:true,edit dst:bytes.as_mut_slice())!=2: return false
+	return bytes.as_slice().eq_at(0,b"ab")
+
+pub fn test_ses_host_wide_ranges() -> bool:
+	for i in 0..<7:
+		let r=ses_host_window(part:i,size:4294967310,start:4294967295,end:4294967298,first:4294967294,last:4294967301,saved:4294967320)
+		if r.finish!=(i==3 or i==6): return false
+		if i<3 and r.sign!=0: return false
+		if i==3 and r.sign!=45: return false
+		if i>3 and r.sign!=43: return false
+		if i==1 or i==5:
+			if r.source!=1 or r.start!=0 or r.stop!=4294967320: return false
+		else:
+			if r.source!=0: return false
+			if i==0 and (r.start!=0 or r.stop!=4294967295): return false
+			if i==2 and (r.start!=4294967298 or r.stop!=4294967310): return false
+			if i==3 and (r.start!=4294967294 or r.stop!=4294967301): return false
+			if i==4 and (r.start!=4294967294 or r.stop!=4294967295): return false
+			if i==6 and (r.start!=4294967298 or r.stop!=4294967301): return false
+	return true
+
+pub fn test_ses_host_paged_hash() -> bool:
+	var state: FixedArray[u32,8]=fixed_new()
+	var digest: FixedArray[u8,64]=fixed_new()
+	let block=b"0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+	if ses_host_hash(data:b"a",before:0,last:false,edit state:state.as_mut_slice(),edit dst:digest.as_mut_slice()): return false
+	if ses_host_hash(data:b"a",before:1,last:true,edit state:state.as_mut_slice(),edit dst:digest.as_mut_slice()): return false
+	if ses_host_hash(data:block,before:18446744073709551552,last:true,edit state:state.as_mut_slice(),edit dst:digest.as_mut_slice()): return false
+	if ses_host_hash(data:block,before:0,last:true,edit state:state.as_mut_slice().take_mut(7),edit dst:digest.as_mut_slice()): return false
+	if ses_host_hash(data:block,before:0,last:true,edit state:state.as_mut_slice(),edit dst:digest.as_mut_slice().take_mut(63)): return false
+	if not ses_host_hash(data:block,before:0,last:false,edit state:state.as_mut_slice(),edit dst:digest.as_mut_slice()): return false
+	if digest[0]!=0: return false
+	if not ses_host_hash(data:b"abc",before:64,last:true,edit state:state.as_mut_slice(),edit dst:digest.as_mut_slice()): return false
+	if not digest.as_slice().eq_at(0,b"91f66ca50e6cd4b33f217b02dbf63a6a96388940da39ca2d5fe76e1b18efe839"): return false
+	if not ses_host_hash(data:block.take(56),before:0,last:true,edit state:state.as_mut_slice(),edit dst:digest.as_mut_slice()): return false
+	if not digest.as_slice().eq_at(0,b"67e4026bfbe6f1cd3f40518f324bcdf4426ae00faf5a0cddeae67a0e60ecf665"): return false
+	if not ses_host_hash(data:b"",before:0,last:true,edit state:state.as_mut_slice(),edit dst:digest.as_mut_slice()): return false
+	return digest.as_slice().eq_at(0,b"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855")

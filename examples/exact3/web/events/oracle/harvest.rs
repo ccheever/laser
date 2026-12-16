@@ -70,6 +70,14 @@ fn harvest_web_events() {
             crate::projection::props::destructive::stylesheet(scheme)
         ]));
     }
+    // Only these results depend on the compile-time audit option.
+    if option_env!("EXACT_CONTROL_AUDIT").is_some() {
+        rows.retain(|row| match row[0].as_str() {
+            Some("argument") => matches!(row[1][0].as_u64(), Some(1..=4)),
+            Some("runtime") => row[1][0].as_array().unwrap().iter().any(|k| k == 37),
+            _ => false,
+        });
+    }
     std::fs::write(
         std::env::var("EVENT_VECTORS").unwrap(),
         rows.iter()

@@ -8,16 +8,16 @@ export W=$(mktemp -d "$CARGO_TARGET_DIR/post.XXXXXX")
 export TMPDIR=$W PYTHONDONTWRITEBYTECODE=1 CARGO_PROFILE_RELEASE_LTO=false
 echo "$W"
 for file in vendor/base/libm/*; do cmp "$file" "../../base/snapshot/007/libm/${file##*/}"; done
-for file in vendor/game/{core,data,render-core}/*.lsrk vendor/game/render-core/schedule/*.lsrk; do
+for file in vendor/game/{core,data,render-core}/*.lsrk vendor/game/render-core/{schedule,keys}/*.lsrk; do
     cmp "$file" "../${file#vendor/game/}"
 done
 echo "libm snapshot 007"
-cat vendor/base/libm/*.lsrk $(cat modules) >"$W/post.lsrk"
+bash oracle/join.sh >"$W/post.lsrk"
 "$LASER" verify "$W/post.lsrk" --lean --json >"$W/lean"
 "$LASER" build "$W/post.lsrk" --release --lean --emit-abi "$W/abi" --static-lib "$W/libgp.a"
 "$LASER" build "$W/post.lsrk" --release --lean --target=wasm32 -o "$W/post.wasm"
 bash oracle/store.sh
-for f in number fields; do cmp "vendor/base/$f.lsrk" "../../base/snapshot/007/$f.lsrk"; done
+for f in number fields text; do cmp "vendor/base/$f.lsrk" "../../base/snapshot/007/$f.lsrk"; done
 bash oracle/stage.sh
 if [[ ${1:-} == build ]]; then exit; fi
 : "${RUST_TREE:?}" "${EXACT3_PIN:?}"
@@ -38,8 +38,11 @@ node oracle/wasm.mjs "$W/post.wasm" | tee "$W/wasm.json"
 bash oracle/adapter/constants.sh
 bash oracle/adapter/compare.sh
 bash oracle/direct.sh
+bash oracle/plans.sh
+bash oracle/renderer.sh
 bash oracle/adapter/skip.sh
 bash oracle/trials.sh
+bash oracle/refusals.sh
 python3 oracle/evidence.py
 if [[ ${1:-} != differential ]]; then
     status=0

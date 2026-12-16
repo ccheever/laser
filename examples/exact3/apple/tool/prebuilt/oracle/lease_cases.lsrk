@@ -1,0 +1,45 @@
+fn at_prebuilt_trace(sequence, replies: Slice[u8], outcome: u64) -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64,6]=fixed_new()
+	if sequence.len!=replies.len: return false
+	for i in 0..<sequence.len:
+		let op=as_u32(sequence[i])
+		var delay: u64=200000000
+		if op==4 and i+1<sequence.len and sequence[i+1]==19: delay=0
+		if j[0]!=as_u64(op): return false
+		let next=at_prebuilt_lease(edit j: j.as_mut_slice(),action: op,status: as_u32(replies[i]),remaining: delay)
+		if next==21: return false
+		if op==4 and delay!=0 and j[5]!=100000000: return false
+	return j[0]==20 and j[2]==0 and j[3]==0 and j[4]==outcome
+
+pub fn test_prebuilt_running() -> bool:
+	facets no_gc, fuel
+	if at_prebuilt_running(code: 1,raw: b"",process: b"x")!=0: return false
+	if at_prebuilt_running(code: -1,raw: b"S x",process: b"x")!=2: return false
+	if at_prebuilt_running(code: 0,raw: b"S \xff",process: b"x")!=2: return false
+	if at_prebuilt_running(code: 0,raw: b"S ",process: b"x")!=2: return false
+	if at_prebuilt_running(code: 0,raw: b"Z+ x",process: b"x")!=0: return false
+	if at_prebuilt_running(code: 0,raw: b"S new",process: b"old")!=0: return false
+	return at_prebuilt_running(code: 0,raw: b"  S+\tMon  4 \n",process: b"Mon  4")==1
+
+pub fn test_prebuilt_workspace() -> bool:
+	facets no_gc, fuel
+	for i in 0..<3:
+		if at_prebuilt_workspace(step: i,ok: true)!=(i+1)%3: return false
+		if i==0:
+			if at_prebuilt_workspace(step: i,ok: false)!=3: return false
+		else if at_prebuilt_workspace(step: i,ok: false)!=4: return false
+	return at_prebuilt_workspace(step: 3,ok: true)==5
+
+pub fn test_prebuilt_refuse_short_state() -> bool:
+	facets no_gc, fuel
+	var j: FixedArray[u64,6]=fixed_new()
+	if at_prebuilt_lease(edit j: j.as_mut_slice().take_mut(5),action: 0,status: 0,remaining: 0)!=21: return false
+	return at_prebuilt_lease(edit j: j.as_mut_slice(),action: 1,status: 0,remaining: 0)==21
+
+pub fn test_prebuilt_empty_holder() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,22]=fixed_new()
+	if at_prebuilt_holder(pid: 0,process: b"",edit dst: dst.as_mut_slice().take_mut(21))!=-1: return false
+	if at_prebuilt_holder(pid: 0,process: b"",edit dst: dst.as_mut_slice())!=22: return false
+	return dst.as_slice().eq_at(0,b"{\"pid\":0,\"process\":\"\"}")

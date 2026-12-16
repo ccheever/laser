@@ -1,7 +1,10 @@
 // The first six words name the requested edit. The following prefix
 // is the current list in EntityKey, EntityKey, part, part order.
+fn p3_adjacent_fits(length, start: u32) -> bool:
+	if start>length: return false
+	return length-start>=6
+
 fn p3_adjacent_read(owner: u32, words: Slice[u32], start: u32) -> P3IncidentRow:
-	requires start<=words.len and words.len-start>=6
 	let a=pc_entity_key(index: words[start], generation: words[start+1])
 	let b=pc_entity_key(index: words[start+2], generation: words[start+3])
 	return p3_incident_row(owner:, a:, b:, low: words[start+4], high: words[start+5])
@@ -21,8 +24,12 @@ fn p3_adjacent_extent(current, a, b: u32, live: bool) -> u32:
 @export_abi
 fn p3_adjacent_update(owner, count: u32, live: bool, words: Slice[u32], edit dst: Slice[u32]) -> u32:
 	facets fuel
-	if words.len<6 or count>(words.len-6)/6: return 0xffffffff
 	var rows: Arena[P3IncidentRow]=arena_new(0)
+	return p3_adjacent_stage(owner:, count:, live:, words:, edit dst:, edit rows:)
+
+fn p3_adjacent_stage(owner, count: u32, live: bool, words: Slice[u32], edit dst: Slice[u32], edit rows: Arena[P3IncidentRow]) -> u32:
+	facets fuel
+	if count>words.len/6 or not p3_adjacent_fits(length: words.len, start: count*6): return 0xffffffff
 	if words[0]!=owner and words[2]!=owner: return 0xffffffff
 	let change=p3_adjacent_read(owner:, words:, start: 0)
 	for i in 0..<count:

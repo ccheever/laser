@@ -38,6 +38,7 @@ seeds=[
     ('order','not scan and previous>id','not scan and previous<id'),
     ('content','storage==1 and n!=0','storage==1 and n==0'),
     ('pending','if status!=0: return gc_saves_input_error(p:, src: pending','if status==0: return gc_saves_input_error(p:, src: pending'),
+    ('cataloggate','if status!=0: return gc_saves_input_error(p:, src: pending','if false: return gc_saves_input_error(p:, src: pending'),
     ('route','if invalid or paths.len%2!=0','if not invalid or paths.len%2!=0'),
     ('refusal','held save identity ','bad save identity '),
     ('outcome','if counters[i]!=0','if counters[i]==0'),
@@ -64,7 +65,7 @@ seeds=[
 ]
 # Select one or more tests known to exercise each decision.
 cases=dict(fragmenttext=['fragment'],transfer=['convert'],savehook=['hooks'],loadhook=['hooks'],probetick=['hooks'],journal=['column'],wireplan=['wire'],typednumber=['wire'],gamehz=['registered'],membership=['members'],scalarbits=['scalar'],tickword=['directories'],heldview=['directory_errors'],currentword=['words'],queuedpause=['queue'],liveempty=['value'],badmarker=['unpack'],description=['description'],orderpart=['arrange'],binding=['bind'],computed=['initialisers'],omitbyte=['omitted_resource'],overflow=['restore_limit'],wrapping=['restore_limit'],head=['head_50'],storage=['case_0'],order=['case_0','case_19','case_20'],
-           content=['case_30','case_31','case_32'],pending=['case_0'],route=['route_0'],
+           content=['case_30','case_31','case_32'],pending=['case_0'],cataloggate=['catalog_pending'],route=['route_0'],
            refusal=['refusal_102'],outcome=['outcome_counters'],writer=['write_0'],
            hash=['digest_0'],plan=['plan_steps'],classes=['resource_classes'],legacy=['legacy_input'],
            frame=['case_17'],wire=['legacy_input'],normalize=['legacy_input'],conflict=['conflicting_target'],
@@ -73,8 +74,11 @@ cases=dict(fragmenttext=['fragment'],transfer=['convert'],savehook=['hooks'],loa
            change=['plan_modes'],policy=['resource_classes'],slot=['slots'],rate=['slots'])
 blocks={m[1]:m[0] for m in re.finditer(r'^(?:pub )?fn (\w+)\(.*\n(?:\t.*\n|\n)*',text,re.M)}
 program=[text]
+# Inspection and catalog both validate pending input independently.
+targets={'pending':'gc_saves_inspect','cataloggate':'gc_saves_catalog'}
 for key,before,after in seeds:
-    fn,=[name for name,src in blocks.items() if before in src and not name.startswith('test_')]
+    fn,=[name for name,src in blocks.items() if before in src and not name.startswith('test_')
+         and targets.get(key,name)==name]
     renamed={fn:'gc_saves_bad_'+key+'_'+fn}
     seen=set()
     def copy(name):

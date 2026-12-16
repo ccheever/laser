@@ -1,0 +1,222 @@
+// The transaction journal's undo log as every writer reads it
+// (engine/core/src/journal.rs, TxnJournal), published by the crate's lead.
+// See ../SEAMS.tsv and ../EXPORTS.md.
+//
+// Inside a turn each writer records the inverse of a change before it
+// makes it. If the turn is refused, the session replays the records newest
+// first. K keeps the log: the stamp of the turn and of its nested scope,
+// the heads and keyed marks, and each record's tag, key, image and the
+// mark it displaced. A writer keeps its own typed preimages (a ticket, a
+// keyed collection, a layout row) in its own stack beside the record; the
+// image word holds a small value the record needs, or zero.
+//
+// A host that keeps the log in its own buffers uses these words:
+//   a touch stamp   3 words: turn (low, high), watermark
+//   the journal     9 words: the stamp, the heads mark, the keyed mark
+//   a record        7 words: tag, key (low, high), image, previous stamp
+//
+// Marks. A first touch within a stamp records the mark it displaces as
+// the record's previous stamp, and replaying the record puts the mark
+// back. Heads and keyed use the journal's own marks. Meta, node and
+// layout use the slot's mark in the writer's column, three words the host
+// passes. Demand and layout_k carry the mark their writer keeps. The other
+// tags have none. The record names and layouts below are fixed: a change
+// is a new record.
+
+const CORE_UNDO_TICKET: u32=0
+const CORE_UNDO_KEYED: u32=1
+const CORE_UNDO_BINDING: u32=2
+const CORE_UNDO_DEMAND: u32=3
+const CORE_UNDO_LAYOUT: u32=4
+const CORE_UNDO_LAYOUT_PAGE: u32=5
+const CORE_UNDO_BODY: u32=6
+const CORE_UNDO_NAMED: u32=7
+const CORE_UNDO_INSETS: u32=8
+const CORE_UNDO_ENV: u32=9
+const CORE_UNDO_FONT: u32=10
+const CORE_UNDO_READER: u32=11
+const CORE_UNDO_STYLE: u32=12
+const CORE_UNDO_HEADS: u32=13
+const CORE_UNDO_META_PAGE: u32=14
+const CORE_UNDO_META: u32=15
+const CORE_UNDO_NODE_PAGE: u32=16
+const CORE_UNDO_NODE: u32=17
+// A K layout row's state before the turn first touched it (the layout
+// group's rows).
+const CORE_UNDO_LAYOUT_K: u32=18
+const CORE_UNDO_LAST: u32=18
+
+// A tag's mark: none, the journal's own, the slot's column, carried by
+// its writer, or not a tag.
+const CORE_MARK_NONE: u32=0
+const CORE_MARK_JOURNAL: u32=1
+const CORE_MARK_COLUMN: u32=2
+const CORE_MARK_CARRIED: u32=3
+const CORE_MARK_INVALID: u32=4
+
+// core_journal_undo's answer for a record whose tag is not one.
+const CORE_UNDO_INVALID: u32=4294967295
+
+pub record CoreDedupStamp:
+	value: u64
+
+// A turn's dedup stamp and the record count where its innermost scope began.
+pub record CoreTouchStamp:
+	turn: CoreDedupStamp
+	watermark: u32
+
+// One record: what to undo (tag), where (key: a slot, cell or binding key),
+// the image word, and the mark the record displaced.
+pub record CoreUndo:
+	tag: u32
+	key: u64
+	image: u32
+	previous: CoreTouchStamp
+
+// The journal's stamp and its own two marks. limit bounds the records a
+// K arena takes (the host bounds its own buffer).
+pub record CoreTxnJournal:
+	stamp: CoreTouchStamp
+	head_mark: CoreTouchStamp
+	keyed_mark: CoreTouchStamp
+	limit: u32
+
+pub fn core_journal_stamp(turn: u64, watermark: u32) -> CoreTouchStamp:
+	return CoreTouchStamp(turn: CoreDedupStamp(value: turn), watermark:)
+
+// TxnJournal::default() after begin(turn).
+pub fn core_journal_new(turn: u64) -> CoreTxnJournal:
+	let empty=core_journal_stamp(turn: 0, watermark: 0)
+	return CoreTxnJournal(stamp: core_journal_stamp(turn:, watermark: 0), head_mark: empty, keyed_mark: empty, limit: 4294967295)
+
+// Whether a stored mark differs from the stamp: a first touch.
+@export_abi
+pub fn core_journal_first(turn, mark, stored_turn, stored_mark: u64) -> bool:
+	return turn!=stored_turn or mark!=stored_mark
+
+pub fn core_journal_fresh(a, b: CoreTouchStamp) -> bool:
+	return core_journal_first(turn: a.turn.value, mark: as_u64(a.watermark), stored_turn: b.turn.value, stored_mark: as_u64(b.watermark))
+
+// The records a replay step takes: all past start, at most budget; the
+// largest u64 when start is past the end.
+@export_abi
+pub fn core_journal_work(length, start, budget: u64) -> u64:
+	if start>length: return 18446744073709551615
+	let remaining=length-start
+	if budget<remaining: return budget
+	return remaining
+
+pub fn core_journal_class(tag: u32) -> u32:
+	if tag==CORE_UNDO_HEADS or tag==CORE_UNDO_KEYED: return CORE_MARK_JOURNAL
+	if tag==CORE_UNDO_META or tag==CORE_UNDO_NODE or tag==CORE_UNDO_LAYOUT: return CORE_MARK_COLUMN
+	if tag==CORE_UNDO_DEMAND or tag==CORE_UNDO_LAYOUT_K: return CORE_MARK_CARRIED
+	if tag>CORE_UNDO_LAST: return CORE_MARK_INVALID
+	return CORE_MARK_NONE
+
+pub fn core_journal_read_stamp(words: Slice[u32], at: u32) -> CoreTouchStamp:
+	requires at<=4294967292 and at+3<=words.len
+	return core_journal_stamp(turn: as_u64(words[at]) | (as_u64(words[at+1])<<32), watermark: words[at+2])
+
+pub fn core_journal_write_stamp(edit words: Slice[u32], at: u32, s: CoreTouchStamp) -> bool:
+	requires at<=4294967292 and at+3<=words.len
+	words[at]=as_u32(s.turn.value)
+	words[at+1]=as_u32(s.turn.value>>32)
+	words[at+2]=s.watermark
+	return true
+
+// The journal a host's nine words hold; its K limit is the largest.
+pub fn core_journal_read(state: Slice[u32]) -> CoreTxnJournal:
+	requires state.len>=9
+	return CoreTxnJournal(stamp: core_journal_read_stamp(words: state, at: 0), head_mark: core_journal_read_stamp(words: state, at: 3), keyed_mark: core_journal_read_stamp(words: state, at: 6), limit: 4294967295)
+
+pub fn core_journal_write(edit state: Slice[u32], j: CoreTxnJournal) -> bool:
+	requires state.len>=9
+	let a=core_journal_write_stamp(edit words: state, at: 0, s: j.stamp)
+	let b=core_journal_write_stamp(edit words: state, at: 3, s: j.head_mark)
+	return a and b and core_journal_write_stamp(edit words: state, at: 6, s: j.keyed_mark)
+
+pub fn core_journal_record(words: Slice[u32]) -> CoreUndo:
+	requires words.len>=7
+	return CoreUndo(tag: words[0], key: as_u64(words[1]) | (as_u64(words[2])<<32), image: words[3], previous: core_journal_read_stamp(words:, at: 4))
+
+pub fn core_journal_write_record(edit words: Slice[u32], u: CoreUndo) -> bool:
+	requires words.len>=7
+	words[0]=u.tag
+	words[1]=as_u32(u.key)
+	words[2]=as_u32(u.key>>32)
+	words[3]=u.image
+	return core_journal_write_stamp(edit words:, at: 4, s: u.previous)
+
+// TxnJournal::begin: a new turn's stamp at the outermost scope. The marks
+// stay: a mark from an earlier turn differs from every later stamp.
+@export_abi
+pub fn core_journal_begin(edit state: Slice[u32], turn: u64) -> bool:
+	requires state.len>=9
+	return core_journal_write_stamp(edit words: state, at: 0, s: core_journal_stamp(turn:, watermark: 0))
+
+// Open or close a nested scope: the stamp's watermark becomes the given
+// record count, and the one it replaces is returned for the close.
+@export_abi
+pub fn core_journal_scope(edit state: Slice[u32], watermark: u32) -> u32:
+	requires state.len>=9
+	let previous=state[2]
+	state[2]=watermark
+	return previous
+
+// Whether a change to tag's state is its first within the stamp, so the
+// writer must record it: the tag's mark differs from the stamp. A tag with
+// no mark of K's records every change.
+@export_abi
+pub fn core_journal_first_touch(state: Slice[u32], mark: Slice[u32], tag: u32) -> bool:
+	requires state.len>=9 and mark.len>=3
+	let class=core_journal_class(tag:)
+	if class==CORE_MARK_INVALID: return false
+	let stamp=core_journal_read_stamp(words: state, at: 0)
+	if class==CORE_MARK_COLUMN: return core_journal_fresh(a: stamp, b: core_journal_read_stamp(words: mark, at: 0))
+	if tag==CORE_UNDO_HEADS: return core_journal_fresh(a: stamp, b: core_journal_read_stamp(words: state, at: 3))
+	if tag==CORE_UNDO_KEYED: return core_journal_fresh(a: stamp, b: core_journal_read_stamp(words: state, at: 6))
+	return true
+
+// Write the record of a change into the host's seven words: the record
+// keeps the tag's mark as its previous stamp, and a journal or column mark
+// becomes the stamp. False, and nothing written, for a tag that is not one.
+@export_abi
+pub fn core_journal_note(edit state: Slice[u32], edit mark: Slice[u32], tag: u32, key: u64, image: u32, edit record: Slice[u32]) -> bool:
+	requires state.len>=9 and mark.len>=3 and record.len>=7
+	let class=core_journal_class(tag:)
+	if class==CORE_MARK_INVALID: return false
+	let stamp=core_journal_read_stamp(words: state, at: 0)
+	var at: u32=0
+	if tag==CORE_UNDO_HEADS: at=3
+	if tag==CORE_UNDO_KEYED: at=6
+	var previous=core_journal_stamp(turn: 0, watermark: 0)
+	if at>0: previous=core_journal_read_stamp(words: state, at:)
+	if class==CORE_MARK_COLUMN or class==CORE_MARK_CARRIED: previous=core_journal_read_stamp(words: mark, at: 0)
+	let written=core_journal_write_record(edit words: record, u: CoreUndo(tag:, key:, image:, previous:))
+	if at>0: return written and core_journal_write_stamp(edit words: state, at:, s: stamp)
+	if class==CORE_MARK_COLUMN: return written and core_journal_write_stamp(edit words: mark, at: 0, s: stamp)
+	return written
+
+// Undo a record's marks before its writer undoes its change: a journal
+// mark is restored here, and a column or carried mark is written into the
+// host's three words for the writer's column. Returns the record's tag,
+// or CORE_UNDO_INVALID and changes nothing.
+@export_abi
+pub fn core_journal_undo(edit state: Slice[u32], record: Slice[u32], edit mark: Slice[u32]) -> u32:
+	requires state.len>=9 and record.len>=7 and mark.len>=3
+	let u=core_journal_record(words: record)
+	let class=core_journal_class(tag: u.tag)
+	if class==CORE_MARK_INVALID: return CORE_UNDO_INVALID
+	if u.tag==CORE_UNDO_HEADS:
+		if not core_journal_write_stamp(edit words: state, at: 3, s: u.previous): return CORE_UNDO_INVALID
+	if u.tag==CORE_UNDO_KEYED:
+		if not core_journal_write_stamp(edit words: state, at: 6, s: u.previous): return CORE_UNDO_INVALID
+	if class==CORE_MARK_COLUMN or class==CORE_MARK_CARRIED:
+		if not core_journal_write_stamp(edit words: mark, at: 0, s: u.previous): return CORE_UNDO_INVALID
+	return u.tag
+
+// TxnJournal::node_touched: the mark is from this turn, in any scope.
+@export_abi
+pub fn core_journal_touched(state: Slice[u32], mark: Slice[u32]) -> bool:
+	requires state.len>=9 and mark.len>=3
+	return state[0]==mark[0] and state[1]==mark[1]

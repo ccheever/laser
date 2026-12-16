@@ -1,33 +1,41 @@
 file	line	class	was	became	result	seconds	source
-media/publish.lsrk	9	1	not	(removed)	refused	3	if not whole:
-media/publish.lsrk	12	1	j==n	false	refused	3	if j==n: return SC_NONE
-media/publish.lsrk	17	1	==	!=	refused	2	if j==n: continue
-media/publish.lsrk	19	1	vector	true	refused	2	if vector:
-media/publish.lsrk	20	1	false	true	refused	2	let root=ah_svg_ancestor(x:,start:j,scheme:false)
-media/publish.lsrk	21	1	!=	==	refused	3	if root<n and x[12+18*root+7]!=0: work[root]=3
-media/publish.lsrk	21	1	root<n and x[12+18*root+7]!=0	false	refused	2	if root<n and x[12+18*root+7]!=0: work[root]=3
-media/publish.lsrk	22	1	!=	==	refused	3	else if x[p+7]!=0:
-media/publish.lsrk	35	1	<	<=	refused	2	if root<n and x[12+18*root+7]!=0: work[root]=3
-media/publish.lsrk	35	1	root<n and x[12+18*root+7]!=0	false	refused	2	if root<n and x[12+18*root+7]!=0: work[root]=3
-media/publish.lsrk	35	1	root<n and x[12+18*root+7]!=0	true	refused	3	if root<n and x[12+18*root+7]!=0: work[root]=3
-media/publish.lsrk	39	1	<	<=	refused	0	for i in 0..<x[10]:
-media/publish.lsrk	41	1	j==n or (work[j]&2)!=0	false	refused	3	if j==n or (work[j]&2)!=0: continue
-media/publish.lsrk	45	1	transform	true	refused	3	if transform:
-media/publish.lsrk	47	1	x[p+1]==x[3]	true	refused	3	else if x[p+1]==x[3]:
-media/publish.lsrk	48	1	or	and	refused	2	if work[j]!=1 or (vector and (mask&2)!=0): work[j]=3
-media/publish.lsrk	55	1	(work[i]&2)==0	false	refused	3	if (work[i]&2)==0: continue
-media/publish.lsrk	55	1	==	!=	refused	2	if (work[i]&2)==0: continue
-media/publish.lsrk	55	1	(work[i]&2)==0	true	refused	3	if (work[i]&2)==0: continue
-media/publish.lsrk	63	1	or	and	refused	2	if lo>src.len or len>src.len-lo: return SC_NONE
-media/publish.lsrk	64	1	dst.len-at<13 or len>dst.len-at-13	false	refused	3	if dst.len-at<13 or len>dst.len-at-13: return SC_SHORT
-media/publish.lsrk	64	1	<	<=	refused	3	if dst.len-at<13 or len>dst.len-at-13: return SC_SHORT
-media/publish.lsrk	73	1	<	<=	refused	3	if dst.len-at<24: return SC_SHORT
-media/publish.lsrk	78	1	dst.len-at<4	true	refused	2	if dst.len-at<4: return SC_SHORT
-media/publish.lsrk	85	1	or	and	refused	2	if x.len<12 or x[0]>1 or x[1]>1: return SC_NONE
-media/publish.lsrk	85	1	<	<=	refused	2	if x.len<12 or x[0]>1 or x[1]>1: return SC_NONE
-media/publish.lsrk	85	1	>	>=	refused	3	if x.len<12 or x[0]>1 or x[1]>1: return SC_NONE
-media/publish.lsrk	89	1	rows+events+as_u64(x[11])!=as_u64(x.len)	true	refused	3	if rows+events+as_u64(x[11])!=as_u64(x.len): return SC_NONE
-media/publish.lsrk	107	1	transform and (ah_media_angle(x:,p:12+18*i)&0x7fffffff)!=0	false	refused	3	if transform and (ah_media_angle(x:,p:12+18*i)&0x7fffffff)!=0: flags=flags|2
-media/publish.lsrk	108	1	and	or	refused	2	if added==0 and removed==0: return 0
-media/publish.lsrk	109	1	<	<=	refused	2	if dst.len<13+4*removed: return SC_SHORT
-media/publish.lsrk	109	1	dst.len<13+4*removed	false	refused	3	if dst.len<13+4*removed: return SC_SHORT
+media/publish.lsrk	21	1	root<n and x[12+18*root+7]!=0	false	refused	3	if root<n and x[12+18*root+7]!=0: work[root]=3
+media/publish.lsrk	24	1	not	(removed)	refused	3	if transform and not ah_media_visible(x:,p:): work[j]=2
+media/publish.lsrk	28	1	!=	==	refused	3	if table!=x[4] and table!=x[5]: continue
+media/publish.lsrk	31	1	(work[j]&1)!=0 and x[12+18*j+7]==0	false	refused	2	if (work[j]&1)!=0 and x[12+18*j+7]==0:
+media/publish.lsrk	31	1	!=	==	refused	3	if (work[j]&1)!=0 and x[12+18*j+7]==0:
+media/publish.lsrk	33	1	vector and table==x[4]	false	refused	3	else if vector and table==x[4]:
+media/publish.lsrk	35	1	root<n and x[12+18*root+7]!=0	false	refused	3	if root<n and x[12+18*root+7]!=0: work[root]=3
+media/publish.lsrk	42	1	or	and	refused	3	if j==n or (work[j]&2)!=0: continue
+media/publish.lsrk	46	1	transform	false	refused	3	if transform:
+media/publish.lsrk	47	1	and	or	refused	3	if (mask==255 or work[j]!=1) and ah_media_visible(x:,p:): work[j]=3
+media/publish.lsrk	47	1	!=	==	refused	3	if (mask==255 or work[j]!=1) and ah_media_visible(x:,p:): work[j]=3
+media/publish.lsrk	49	1	!=	==	refused	3	if work[j]!=1 or (vector and (mask&2)!=0): work[j]=3
+media/publish.lsrk	49	1	!=	==	refused	3	if work[j]!=1 or (vector and (mask&2)!=0): work[j]=3
+media/publish.lsrk	56	1	==	!=	refused	2	if (work[i]&2)==0: continue
+media/publish.lsrk	60	1	>=	>	refused	3	if at>=SC_SHORT: return at
+media/publish.lsrk	64	1	dst.len-at<13 or len>dst.len-at-13	true	refused	3	if dst.len-at<13 or len>dst.len-at-13: return SC_SHORT
+media/publish.lsrk	64	1	>	>=	refused	3	if dst.len-at<13 or len>dst.len-at-13: return SC_SHORT
+media/publish.lsrk	77	1	>=	>	refused	3	if flags>=2:
+media/publish.lsrk	85	1	x.len<12 or x[0]>1 or x[1]>1 or x[2]>1	true	refused	2	if x.len<12 or x[0]>1 or x[1]>1 or x[2]>1: return SC_NONE
+media/publish.lsrk	89	1	rows+events+as_u64(x[11])!=as_u64(x.len)	false	refused	3	if rows+events+as_u64(x[11])!=as_u64(x.len): return SC_NONE
+media/publish.lsrk	90	1	<	<=	refused	2	if as_u64(work.len)<as_u64(n)*4+as_u64(x[11])+1: return SC_SHORT
+media/publish.lsrk	90	1	as_u64(work.len)<as_u64(n)*4+as_u64(x[11])+1	false	refused	3	if as_u64(work.len)<as_u64(n)*4+as_u64(x[11])+1: return SC_SHORT
+media/publish.lsrk	91	1	==	!=	refused	3	let video=magic==AH_VIDEO_TAIL_MAGIC
+media/publish.lsrk	93	1	==	!=	refused	5	let transform=magic==AH_TRANSFORM_TAIL_MAGIC
+media/publish.lsrk	97	1	!=	==	refused	3	if i!=0 and x[p]<=x[p-18]: return SC_NONE
+media/publish.lsrk	97	1	i!=0 and x[p]<=x[p-18]	true	refused	2	if i!=0 and x[p]<=x[p-18]: return SC_NONE
+media/publish.lsrk	97	1	<=	<	refused	3	if i!=0 and x[p]<=x[p-18]: return SC_NONE
+media/publish.lsrk	98	1	x[p+2]>1 or x[p+7]>1	false	refused	3	if x[p+2]>1 or x[p+7]>1: return SC_NONE
+media/publish.lsrk	103	1	not num_utf8(src.tail(lo).take(len))	false	refused	3	if not num_utf8(src.tail(lo).take(len)): return SC_NONE
+media/publish.lsrk	106	1	ah_media_mark(x:,n:,rows:,whole:,transform:,vector:,edit work:)==SC_NONE	false	refused	3	if ah_media_mark(x:,n:,rows:,whole:,transform:,vector:,edit work:)==SC_NONE: return SC_NONE
+media/publish.lsrk	106	1	ah_media_mark(x:,n:,rows:,whole:,transform:,vector:,edit work:)==SC_NONE	true	refused	3	if ah_media_mark(x:,n:,rows:,whole:,transform:,vector:,edit work:)==SC_NONE: return SC_NONE
+media/publish.lsrk	111	1	==	!=	refused	3	if work[i]==4: removed+=1
+media/publish.lsrk	112	1	(work[i]&2)!=0	true	refused	4	if (work[i]&2)!=0:
+media/publish.lsrk	115	1	added==0 and removed==0	false	refused	3	if added==0 and removed==0: return 0
+media/publish.lsrk	115	1	==	!=	refused	2	if added==0 and removed==0: return 0
+media/publish.lsrk	116	1	dst.len<13+4*removed	true	refused	3	if dst.len<13+4*removed: return SC_SHORT
+media/publish.lsrk	122	1	==	!=	refused	2	if work[i]==4:
+media/publish.lsrk	149	1	==	!=	refused	3	if tag==1: return 3+n/2
+media/publish.lsrk	150	1	tag==2	false	refused	4	if tag==2:
+media/publish.lsrk	158	1	==	!=	refused	5	if n==0xffffffff: return 0

@@ -4,7 +4,7 @@ Sections follow the order of implementation. Early checkpoints record the bounda
 
 ## World names
 
-The comparison covers the private Cargo name predicate through the public world_stem entry. K trims Unicode scalars with base snapshot 006, validates every byte, strips the prefix once and returns offsets into the immutable caller input. Rust still materializes owned results and formats errors. No allocation or release crosses this call. Caller-local storage follows the reserve-before-publish pattern of directory.lsrk and layout_graph.lsrk. No example source was copied.
+The comparison covers the private Cargo name predicate through the public world_stem entry. K trims Unicode scalars with base snapshot 007 (text unchanged since 006), validates every byte, strips the prefix once and returns offsets into the immutable caller input. Rust still materializes owned results and formats errors. No allocation or release crosses this call. Caller-local storage follows the reserve-before-publish pattern of directory.lsrk and layout_graph.lsrk. No example source was copied.
 
 [Paired samples](oracle/bench.json) include Rust result allocation and formatting on both sides. Each arm ran 330,000 calls per sample. K was slower on all six pairs. Process high-water RSS includes the executable, startup and allocator, so this comparison cannot isolate a per-call allocation cost. It says nothing about integrated APK performance. No optimization was attempted.
 
@@ -12,7 +12,7 @@ The short prefix check first trapped on a one-byte name. The revised guard and t
 
 ## Dependencies
 
-base/text.lsrk is unchanged from snapshot 006. No local substitute is needed for the world name algorithm. App JSON, workspace TOML, package discovery, generation and file effects remain Rust at this checkpoint.
+base/text.lsrk equals snapshot 007 byte for byte (unchanged since 006). No local substitute is needed for the world name algorithm. App JSON, workspace TOML, package discovery, generation and file effects remain Rust at this checkpoint.
 
 ## APK isolation
 
@@ -38,7 +38,7 @@ Forty-two DEX vectors and one million deterministic single-byte mutations compar
 
 K checks launchable badging, manifest attribute spans, signature schemes, export lists, driver and Naga symbols, dynamic palette presence and raw WGSL markers. The adapter reads the SDK reports, renders errors and still extracts some diagnostic text. The joined module includes the unchanged schema Android manifest merger and plan node predicates. Rust lowers the plan nodes and module records to their input arrays. The dependent implementations are called at run time. The caller still decodes the plan and selects modules.
 
-The app.json reader uses the snapshot 006 pull scanner, key comparison and unquoting. It selects only a root worlds field, respects last-wins duplicates including escaped keys, and checks the sole surface rule before publishing offsets. The original errors include sorted object keys or JSON values, so Rust still renders them on failure. The portable comparison records status and output bytes. Native additionally compares a million generated JSON inputs to serde_json and parse_worlds_value. Depth, extreme numbers and the entire invalid JSON language have not been qualified. Vendoring the four shared type and schema inputs requires joining modules with types and functions together. No types were forked.
+The app.json reader uses the snapshot 007 pull scanner (unchanged since 006), key comparison and unquoting. It selects only a root worlds field, respects last-wins duplicates including escaped keys, and checks the sole surface rule before publishing offsets. The original errors include sorted object keys or JSON values, so Rust still renders them on failure. The portable comparison records status and output bytes. Native additionally compares a million generated JSON inputs to serde_json and parse_worlds_value. Depth, extreme numbers and the entire invalid JSON language have not been qualified. Vendoring the four shared type and schema inputs requires joining modules with types and functions together. No types were forked.
 
 ## Build driver and vectors
 
@@ -66,7 +66,7 @@ A late sample on the added SDK version reader found that a valid version followe
 
 ## Ledger TOML boundary
 
-The joined reader and position code come unchanged from base snapshot 006. Its event stride is 13 words. The current shared TOML README describes another layout. A closed ledger in the supported table representation contains 52 nodes, including the root. K requires the count, looks up all named children, admits nonnegative integer nodes, then checks the 21 ceiling steps and measured values. Rust constructs typed rows from the output and renders errors. For syntax and type refusals it still consults the original deserializer to obtain the source excerpt. A schema accepted by Rust outside the supported table representation would be a mismatch. No claim is made for arbitrary TOML documents. During development an invalid-field vector exposed a missing deny_unknown_fields attribute in the isolated oracle copy of Sizes. The harness now keeps that restriction. The original crate was unchanged.
+The joined reader and position code are base snapshot 007, byte for byte. Its event stride is 16 words (006 used 13; words 8 and 9 still hold an integer's low and high halves). The second audit found the vendored reader still at 006 after 007 was published, which stopped `check.sh` at the integration revision (G1). It was re-vendored and `ledger.lsrk` now requires 52 × 16 = 832 event words. A closed ledger in the supported table representation contains 52 nodes, including the root. K requires the count, looks up all named children, admits nonnegative integer nodes, then checks the 21 ceiling steps and measured values. Rust constructs typed rows from the output and renders errors. For syntax and type refusals it still consults the original deserializer to obtain the source excerpt. A schema accepted by Rust outside the supported table representation would be a mismatch. No claim is made for arbitrary TOML documents. During development an invalid-field vector exposed a missing deny_unknown_fields attribute in the isolated oracle copy of Sizes. The harness now keeps that restriction. The original crate was unchanged.
 
 The signed APK, delivery, ledger and SDK expansion uses the following supporting files. Of 469 vendored K files, nine come from base and 460 are unchanged dependency inputs. No local replacement for a shared schema, plan decoder, bootstrap validator or Ibex verifier was used. Helpers specific to this crate include at_trim, at_eq, at_prefix, at_end, at_decimal, the DEX index, the vector index and the ZIP cursor. A complete port would still need the remaining shared entry points and host policies listed in the README. No ABI that could replace all those callers was exercised.
 

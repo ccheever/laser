@@ -1,0 +1,68 @@
+// Private index acquisition. Handles are sweep lock (1), listing (2),
+// candidate live file (3), temporary directory (4) and new live file (5).
+// The held set in word 16 changes only after the matching completion.
+// Only a successful terminal step transfers slots 4 and 5 to Snapshot.
+fn lo_gate_release(edit s: Slice[u64]) -> u32:
+	let held=s[16]
+	if s[18]!=0:
+		if (held&32)!=0: return lo_gate_request(edit s:, op: 5, handle: 5)
+		if (held&16)!=0: return lo_gate_request(edit s:, op: 5, handle: 4)
+	if (held&8)!=0: return lo_gate_request(edit s:, op: 5, handle: 3)
+	if (held&4)!=0: return lo_gate_request(edit s:, op: 5, handle: 2)
+	if (held&2)!=0: return lo_gate_request(edit s:, op: 5, handle: 1)
+	s[0]=0
+	s[11]=s[18]
+	return 0
+
+fn lo_gate_index_next(edit s: Slice[u64]) -> u32:
+	if (s[16]&8)!=0: return lo_gate_request(edit s:, op: 5, handle: 3)
+	s[17]+=1
+	return lo_gate_request(edit s:, op: 34, handle: 2)
+
+// Result 1 means an absent candidate live file on open, a busy lock
+// on try_lock, a directory on stat or a new entry on iterator advance.
+// Error code zero includes an already removed abandoned directory.
+@export_abi
+pub fn lo_gate_index(action: u32, name: Slice[u8], edit state: Slice[u64], reply: Slice[u64]) -> u32:
+	if state.len<21: return 0
+	if action==0 and state[1]==0: return lo_gate_request(edit s: state, op: 18, handle: 0)
+	let op=as_u32(state[0])
+	if op==0: return 0
+	if action==2:
+		state[18]=2
+		return op
+	if action!=1 or reply.len!=6: return op
+	let h=state[2]
+	if reply[0]!=state[1] or reply[3]!=h or reply[4]!=state[3]: return op
+	let bit=as_u64(1)<<as_u32(h)
+	if op==5: state[16]=state[16]&(~bit)
+	if reply[2]!=0:
+		if state[15]==0: state[15]=reply[2]
+		state[18]=1
+	else if op==7 or op==35 or (op==2 and reply[1]==0):
+		state[16]=state[16]|bit
+	if state[18]!=0 or state[19]!=0: return lo_gate_release(edit s: state)
+	if op==18: return lo_gate_request(edit s: state, op: 2, handle: 1)
+	if op==2:
+		if h==3 and reply[1]==1: return lo_gate_request(edit s: state, op: 9, handle: 3)
+		return lo_gate_request(edit s: state, op: 11, handle: as_u32(h))
+	if op==11:
+		if h==1:
+			if reply[1]==0: return lo_gate_request(edit s: state, op: 7, handle: 2)
+			let sleep=lo_gate_request(edit s: state, op: 33, handle: 1)
+			state[6]=reply[5]
+			if state[6]>20000000: state[6]=20000000
+			return sleep
+		if h==3:
+			if reply[1]==0: return lo_gate_request(edit s: state, op: 9, handle: 3)
+			return lo_gate_index_next(edit s: state)
+		state[19]=1
+		return lo_gate_release(edit s: state)
+	if op==33: return lo_gate_request(edit s: state, op: 11, handle: 1)
+	if op==34:
+		if reply[1]==0: return lo_gate_request(edit s: state, op: 5, handle: 2)
+		if lo_gate_prefix(s: name, p: b"run-"): return lo_gate_request(edit s: state, op: 6, handle: 3)
+	if op==6 and reply[1]==1: return lo_gate_request(edit s: state, op: 2, handle: 3)
+	if op==5 and h==2: return lo_gate_request(edit s: state, op: 35, handle: 4)
+	if op==35: return lo_gate_request(edit s: state, op: 2, handle: 5)
+	return lo_gate_index_next(edit s: state)
