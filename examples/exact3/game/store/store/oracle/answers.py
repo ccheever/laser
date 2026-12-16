@@ -104,7 +104,15 @@ def check(here, rust, work):
             print('SURVIVED',fn,bad.returncode,bad.stdout[-350:],flush=True)
     print(len(controls),'controls,',len(rejected),'wrong answers refused',flush=True)
     assert len(rejected)==len(choices)
-    report=dict(commands=[' '.join(cmd),'STORE_TEST_PROBE=wrong:ENTRY TEST CASE --exact --nocapture'],
+    schema_entries=set(re.findall(r'^\s*fn (gs_schema_\w+)\(', (here/'schema_owner.lsrk').read_text(),re.M))
+    assert schema_entries
+    args=[programs['store'],query,'--exact','--nocapture']
+    for name in sorted(schema_entries):
+        for mode,label in [('skip','SKIPPED'),('wrong','REPLACED')]:
+            bad=run(mode+':'+name)
+            assert bad.returncode and label+' '+name in bad.stdout and 'test result: FAILED' in bad.stdout,(name, mode, bad.stdout[-500:])
+    print(len(schema_entries),'schema entries refused both bypass and wrong value')
+    report=dict(schema_controls=sorted(schema_entries), commands=[' '.join(cmd),'STORE_TEST_PROBE=wrong:ENTRY TEST CASE --exact --nocapture'],
                 controls=len(controls),rejected=rejected)
     (here/'answers.json').write_text(json.dumps(report,indent=2)+'\n')
     return report

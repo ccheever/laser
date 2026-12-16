@@ -68,3 +68,4 @@ def install(src, stock, replace, body):
     import runpy
     from pathlib import Path
     runpy.run_path(str(Path(__file__).with_name('adapter')/'column.py'))['install'](src, replace, body)
+    runpy.run_path(str(Path(__file__).with_name('schema.py')))['install'](src, replace)
