@@ -29,7 +29,9 @@ surface.resize_metal_layer drive gm_surface_resize gm_surfaces_keep
 surface.supply_next_drawable gm_surfaces_supply
 surface.check_present_texture gm_surfaces_texture gm_surfaces_present
 surface.drive gm_surfaces_begin gm_surfaces_step gm_surfaces_rollback
-window.from_window gm_surfaces_remove surface::drive
+window.from_window gm_surfaces_window_error gm_surfaces_install surface::drive gm_surfaces_window_error
+window.drop gm_surfaces_remove_view
+window.convert_presents gm_surfaces_conversion
 window.same gm_surfaces_same
 window.request gm_on_main gm_surfaces_issue gm_surfaces_complete
 window.check gm_surfaces_failure

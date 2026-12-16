@@ -1,6 +1,6 @@
 from "shared.lsrk" import GmPresented
 from "gm_callbacks.lsrk" import GmSignal
-from "gm_surface_actions.lsrk" import GmSurfacesSettings, gm_surfaces_settings, gm_surfaces_batch, gm_surfaces_register, gm_surfaces_record, gm_surfaces_mismatch, gm_surfaces_rollback
+from "gm_surface_actions.lsrk" import GmSurfacesWindow, gm_surfaces_install, gm_surfaces_remove_view, gm_surfaces_window_error, gm_surfaces_conversion, GmSurfacesSettings, gm_surfaces_settings, gm_surfaces_batch, gm_surfaces_register, gm_surfaces_record, gm_surfaces_mismatch, gm_surfaces_rollback
 
 pub fn test_gm_surfaces_payloads() -> bool:
 	facets fuel
@@ -78,3 +78,42 @@ pub fn test_gm_surfaces_restore_parts() -> bool:
 	let end=b"; fix: replace the layer"
 	if gm_surfaces_rollback(part: 3,edit dst: dst.as_mut_slice())!=end.len+2 or not dst.as_slice().eq_at(0,end): return false
 	return gm_surfaces_rollback(part: 4,edit dst: dst.as_mut_slice())==0
+
+pub fn test_gm_surfaces_installer() -> bool:
+	facets fuel
+	for i in 0..<4:
+		var owner=GmSurfacesWindow(installed: 19)
+		let preexisting=(i&1)!=0
+		let main=(i&2)!=0
+		let installed=gm_surfaces_install(edit owner:,preexisting:)
+		if installed!=owner.installed or installed!=1-(i&1): return false
+		var route: u32=0
+		if not preexisting:
+			route=2
+			if main: route=1
+		if gm_surfaces_remove_view(edit owner:,main:)!=route: return false
+		if gm_surfaces_remove_view(edit owner:,main:)!=0 or owner.installed!=0: return false
+	return gm_surfaces_conversion(false) and not gm_surfaces_conversion(true)
+
+pub fn test_gm_surfaces_window_text() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,96]=fixed_new()
+	for i in 0..<2:
+		let missing=i==1
+		let n=gm_surfaces_window_error(missing:,part: 0,edit dst: dst.as_mut_slice())
+		if missing:
+			let before=b"the window gives no handle ("
+			if n!=before.len+2 or not dst.as_slice().eq_at(0,before): return false
+		else:
+			let prefix=b"a window of "
+			if n!=prefix.len+2 or not dst.as_slice().eq_at(0,prefix): return false
+		if gm_surfaces_window_error(missing:,part: 1,edit dst: dst.as_mut_slice())!=1: return false
+		let m=gm_surfaces_window_error(missing:,part: 2,edit dst: dst.as_mut_slice())
+		if missing:
+			let suffix=b"); fix: make its layer while it is open"
+			if m!=suffix.len+2 or not dst.as_slice().eq_at(0,suffix): return false
+		else:
+			let tail=b" has no Metal layer here; fix: open an AppKit window"
+			if m!=tail.len+2 or not dst.as_slice().eq_at(0,tail): return false
+		if gm_surfaces_window_error(missing:,part: 3,edit dst: dst.as_mut_slice())!=0: return false
+	return true

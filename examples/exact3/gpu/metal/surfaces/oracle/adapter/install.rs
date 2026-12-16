@@ -8,6 +8,6 @@
                     }
                     Ok(0)
                 }).inspect_err(|_| {
-                    if let Some(host)=host.take() {drop(WindowLayer{host,installed});}
+                    if let Some(host)=host.take() {drop(WindowLayer{host,owner});}
                 })?;
-                Ok(WindowLayer{host:host.unwrap(),installed})
+                Ok(WindowLayer{host:host.unwrap(),owner})

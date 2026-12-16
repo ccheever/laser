@@ -154,7 +154,33 @@ def overlay(tree):
     replace(p,"if let Some(raw) = self.layer.raw()\n            && !self.state.timeout\n        {",
             """if gm_view::gm_surfaces_enable_timeout(self.layer.raw().is_some(),self.state.timeout).unwrap() {
             let raw=self.layer.raw().unwrap();""")
-    replace(w,"let installed = !layer.pre_existing();","let installed=gm_view::gm_surfaces_remove(layer.pre_existing()).unwrap();")
+    w.write_text(w.read_text()+binding("surface_actions"))
+    replace(w,"    installed: bool,", "    owner: gm_surface_actions::GmSurfacesWindow,")
+    replace(w,"let installed = !layer.pre_existing();","""let mut owner=gm_surface_actions::GmSurfacesWindow::default();
+                let installed=gm_surface_actions::gm_surfaces_install(&mut owner,layer.pre_existing()).unwrap();""")
+    section(w,"        if self.installed {","/// A game's requested","""
+        let main=objc2::MainThreadMarker::new();
+        let action=gm_surface_actions::gm_surfaces_remove_view(&mut self.owner,main.is_some()).unwrap();
+        if action==0 {return}
+        let layer=self.host.layer.clone();
+        let remove=move |main| {
+            let _=ffi::native("remove the window's layer",||ffi::remove_from_view(layer.on_main(main)));
+        };
+        match action {
+            1=>remove(main.unwrap()),
+            2=>ffi::on_main(remove),
+            _=>unreachable!(),
+        }
+    }
+}
+""")
+    replace(w,"if self.conversion.is_none() {","if gm_surface_actions::gm_surfaces_conversion(self.conversion.is_some()).unwrap() {")
+    section(w,"        let handle = window.window_handle()", "        match handle.as_raw()", """
+        let handle=window.window_handle().map_err(|e|surface::parts(&e.to_string(),"",
+            |i,out|gm_surface_actions::gm_surfaces_window_error(true,i,out)))?;""")
+    section(w,"            other => Err(format!(", "        }\n    }", """
+            other=>Err(surface::parts(&format!("{other:?}"),"",
+                |i,out|gm_surface_actions::gm_surfaces_window_error(false,i,out))),""")
 
 
 def bypass(tree,cargo,run):

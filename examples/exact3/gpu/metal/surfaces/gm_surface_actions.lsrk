@@ -1,8 +1,8 @@
 from "shared.lsrk" import GmPresented
-from "gm_callbacks.lsrk" import GmSignal
+from "gm_callbacks.lsrk" import GmSignal, gm_on_main
 from "gm_surface_slots.lsrk" import gm_surfaces_listen, gm_surfaces_deliver
 from "gm_surfaces.lsrk" import gm_surfaces_presenting
-from "gm_view.lsrk" import gm_surfaces_writes
+from "gm_view.lsrk" import gm_surfaces_writes, gm_surfaces_remove
 
 // The SDK owns the colour space retain and device. K owns the numeric
 // settings, including those displaced before a partially failed write.
@@ -105,3 +105,38 @@ pub fn gm_surfaces_rollback(part: u32, edit dst: Slice[u8]) -> u32:
 	if part==2: return 2
 	if part==3: return 2+gm_surfaces_put(text: b"; fix: replace the layer",offset: 0,edit dst:)
 	return 0
+
+pub record GmSurfacesWindow:
+	installed: u32
+
+@export_abi
+pub fn gm_surfaces_install(edit owner: GmSurfacesWindow, preexisting: bool) -> u32:
+	owner.installed=0
+	if gm_surfaces_remove(preexisting:): owner.installed=1
+	return owner.installed
+
+@export_abi
+pub fn gm_surfaces_remove_view(edit owner: GmSurfacesWindow, main: bool) -> u32:
+	if owner.installed==0: return 0
+	owner.installed=0
+	return gm_on_main(main_thread: main)
+
+// Raw handle Display and Debug representations come from the external
+// provider. The enclosing diagnostic and its placement belong here.
+@export_abi
+pub fn gm_surfaces_window_error(missing: bool, part: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if part==1: return 1
+	if part==0:
+		if missing: return 2+gm_surfaces_put(text: b"the window gives no handle (",offset: 0,edit dst:)
+		return 2+gm_surfaces_put(text: b"a window of ",offset: 0,edit dst:)
+	if part==2:
+		if missing: return 2+gm_surfaces_put(text: b"); fix: make its layer while it is open",offset: 0,edit dst:)
+		return 2+gm_surfaces_put(text: b" has no Metal layer here; fix: open an AppKit window",offset: 0,edit dst:)
+	return 0
+
+// A missing converter is retried on the next call. A retained one is
+// reused until the owning device changes.
+@export_abi
+pub fn gm_surfaces_conversion(present: bool) -> bool:
+	return not present
