@@ -3709,3 +3709,22 @@ native builds and Wasm. Lean approved 270 of 775 checks on each
 target. The sweep rejected 39 of 40 faults. The remaining defensive
 branch checks a binding refusal excluded by the reservation and
 valid path contract. See shared/mutation-survivors.tsv.
+
+## Operand order is observable
+
+The observer wraps the original Labelled order and runs the
+private Rust Index. It records a count and an ordered fold of
+both operands for every comparison, plus the old slot, retained
+label and final slot. It performs 143 operations including splits,
+tail shortcuts, equal insertions with new labels, redirects,
+removals and lookup misses. K retains key rows separately from
+the path. The probe swaps the operands for a tail comparison and
+normalizes the returned order exactly once.
+
+Two K tests and 715 Rust observations matched on all three
+native arms and Wasm. Lean approved 238 of 731 checks on each
+target. The two original survivors now fail on an empty key arena
+and an empty first search. All 40 faults were rejected. Forcing
+the reversal at line 58 took 182 seconds across both stages, so
+I also rebuilt that mutant alone and confirmed a wrong Wasm
+answer in under three seconds.

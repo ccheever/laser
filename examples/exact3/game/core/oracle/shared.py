@@ -124,6 +124,7 @@ def joined(*, history=False, views=False, frames=False, delivery=False, events=F
     if not pages:
         excluded.add("blockbind.lsrk")
         excluded.add("tickets.lsrk")
+        excluded.add("ordkeys.lsrk")
     if not pages or not world:
         excluded.add("pagehash.lsrk")
     if not loadhooks or not wire:

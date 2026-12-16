@@ -1534,3 +1534,23 @@ prior value, 1 supplies the stored key and old slot, 2 requests
 more space and 3 refuses. Discard paths on refusal. Only a
 successful insertion or removal changes a ticket binding. The
 result's counters report the actual directory writes and copies.
+
+## Paged key comparisons
+
+Use shared/ordkeys.lsrk with tickets and blockbind. Start
+gc_ord_begin with a private 40-word path. Keep the same index
+root, binding root, path and immutable query until the operation
+finishes. Modes 0 through 5 mean point, edit, first, inclusive
+range, strictly after and pop. Code 2 requests left.cmp(right).
+Use gc_ord_number for u32 or i32, gc_ord_labelled for Labelled
+keys, or the registered game comparator for that type. For
+Labelled the key word selects a retained GcLabelled in values.
+The stored representation includes the label.
+
+Pass 1 for less, 2 equal or 3 greater to gc_ord_resume without
+reversing the result. It handles the direction of the last-key
+shortcut. Abort on a failed comparator. Do not commit the edit.
+Keep the existing map poison rule around a failed mutation.
+Codes 0 and 1 return a miss or the stored ticket and slot. Code
+3 refuses. For edit or pop only, commit a successful search with
+gc_ticket_commit before releasing the exclusive loan.

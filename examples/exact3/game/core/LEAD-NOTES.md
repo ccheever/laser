@@ -3927,3 +3927,14 @@ both pools. Searches and updates use the existing Pages seek and
 commit operations. The 64-row binding tree detaches on rebind
 and stores the free link in the vacant cell. See EXPORTS.md for
 retry, release and the game value lifetime.
+
+## Ord requests over retained keys
+
+### Pages
+
+Use shared/ordkeys.lsrk at the comparison in Index::seek. The
+request holds the exact operand order. Preserve the query between
+requests and use the registered operation. gc_ord_labelled handles
+the Labelled fixture in paged_comparison.rs with distinct labels
+that order equally. Keep a game's other Ord implementations as named
+operations and preserve unwinding and poison behavior at the caller.
