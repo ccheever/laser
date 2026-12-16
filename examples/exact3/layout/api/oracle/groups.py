@@ -127,6 +127,11 @@ def link(sources,folder):
             # remain available to the independent shared replay.
             text,reference=text.split("// Parent reference loops.")
             assert reference.count("\nfn ")==2
+        if path=="txn/restore.lsrk" and "tree/journal.lsrk" in sources:
+            # The journal implementation takes the caller's editable
+            # heap, unlike the read-only reference loop in the flat join.
+            text=text.replace("la_simple_tree_restore_children(edit m:, h:,",
+                              "la_simple_tree_restore_children(edit m:, edit h:,")
         # Disambiguate only the private helper in the generated entry.
         if path=="lists/child_list.lsrk":
             text=re.sub(r"\bla_child_empty\b","la_list_empty_placement",text)
