@@ -65,7 +65,7 @@ same 116 failed test names as stock. A first mutation sweep missed
 overflow, invalid tags, refusal prefixes and three propagation paths
 on short output. Direct helper inputs, private-state tests and more
 Rust examples now exercise those paths.
-## Final differential corpus
+## Original differential corpus
 
 The two assigned modules supplied 1,500 observations across 16 call
 sites. They include 143 provider turns, 127 source operation collections,
@@ -239,3 +239,28 @@ The package projection publishes lease numbers into an immutable
 string list. Equal spellings may share a lease. An old vector with a
 nonempty result also runs through this indexed projection. Path
 component bytes are hex encoded in K for the existing order comparison.
+
+## Requirement projection
+
+The Rust oracle decodes the original module and interface types and
+projects the resulting values independently of the adapter. K builds
+CliModuleRequirements and an arena of CliModuleOperation rows. Local
+stream, published value and view operations follow ordinary operations
+in that order. The same grant decoder handles capability, URL origin
+and path prefix grants in both operation and target rows. K validates\nprovider config and then discards its projected keys. The adapter
+materializes Rust return objects for unported callers. It borrows
+arbitrary required JSON by the exact platform and setting keys.
+
+Generated comparisons also cover package membership, target host
+selection, declaration issues, manifest refusal, JSON diagnostic fields
+and CompileError projection. The oracle compiles the original Rust methods
+from the pinned tree. The private roster helper takes a Manifest fixture with
+the one JSON field that it reads.
+
+The first sample exposed an untested branch in optional missing text.
+The revised generator covers absent, null, present and invalid fields.
+Adding the provider case exposed a surviving frame-validation mutation.
+The fixed set now includes five malformed frames across all three entry
+points. A zero-length projection hands invalid or unsupported raw shapes back
+to the Rust type decoder. This tests the routing of refusals without
+claiming K owns serde's diagnostic text. There are no float parameters.

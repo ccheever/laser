@@ -153,3 +153,14 @@ def package_loan_vectors():
             out.extend(count.to_bytes(4,'little'))
             for _ in range(count): loan()
         yield f'package_loans\t{packet.hex()}\t\t{out.hex()}\n'
+
+
+def metadata():
+    src=(c.cli/'src/preflight.rs').read_text()
+    return '\n'.join([common(),(c.oracle/'metadata.rs').read_text(),
+        section(src,'#[derive(Clone, Deserialize)]','pub(crate) fn declaration_issues('),
+        section(src,'#[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]','/// Check the app'),
+        section(src,'pub(crate) fn declaration_issues(', '#[derive(Clone)]\npub(crate) struct PackageUse'),
+        section(src,'pub(crate) struct Issues', "    pub(crate) fn unknown<'b>"), '}',
+        function(src,'segment'),function(src,'nonempty'),
+        function((c.cli/'src/sources/preflight.rs').read_text(),'has_manifest_refusal')])

@@ -2,7 +2,7 @@
   "files": {
     "module_targets.rs": "a40d99a2dee71452624d70ca1d39567dce73f1b025eec29943c7392a3836307e",
     "sources/preflight.rs": "e89dd2ef4dc5ab15e515205f4c5a97eb0bae2dcf693244b789e5e3f7bdee7101",
-    "preflight.rs": "a0c20f1484a828880c5533c1f93b21b9a4e5721c6b3688eae26bcb0ddb74a7d6",
+    "preflight.rs": "cb157d8f048bd38513706455d1f9033fa15d15d264213e3739dfccfc3c8734cb",
     "lib.rs": "1f08f2d810a0a3c9a5687f9de35ecbbb46bcce7e5d33110faf8c95246902feed"
   },
   "link": "c9d47da10820e4adb2f320845830e72919557041426e0711d4de41e7d0cb6371",
@@ -33,7 +33,9 @@
     "sources/preflight.rs packages cli_targets_package_loans": "a0f5ec2678101e514b35f9c4986bdc7fb1e61c728ff67750ddf71a72a07d2a67",
     "preflight.rs to_json cli_preflight_diagnostic_to_json": "bcacbc5edcf47c26a135b08fe20704fae264090df73d31cc8d36a4eabbb92b8c",
     "preflight.rs compile_error cli_preflight_compile_error": "bc24525171ee019d4a71309142abc95d2e0b830b3d47b495edcea805986162c9",
-    "preflight.rs interface cli_requirements_interface": "bc11a9135732888c10c1754515ca8cc09fba466a763ba2fde392ced592af7c2c",
+    "preflight.rs interface cli_targets_interface_rows": "af4d00b516f84eae60c9db8157064c568a2b56394c951b38e380303eb55d6111",
+    "preflight.rs provider cli_targets_provider_rows": "512a64636cca266ae48025fd1089e3a60cb1722f02187f559d5e5b26f2da9118",
+    "preflight.rs read cli_targets_metadata": "20ef4fc341ecead4a0f37337bdb87018c96cdded2b3c01c82583280e49bbb9ce",
     "preflight.rs declaration_issues cli_declaration_issues": "ad6ad710a428710eb274138adb1b9fddb692e3af4289d1a49cd68b94a625bb26",
     "preflight.rs lists_package cli_preflight_lists": "f0def9ccb3758215774b292a29bdf2678fe74f8373c7dc9b6e0ec08f6a87a4c7",
     "preflight.rs selected_targets cli_preflight_targets": "2384533f0cf69bfe7ff1ed668be58b11fb1e44ed70fcaef0c3ccfeac1605089f",

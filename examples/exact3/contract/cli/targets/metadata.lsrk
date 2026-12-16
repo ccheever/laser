@@ -1,0 +1,173 @@
+// Typed projections of admitted metadata. Empty output asks the owner of
+// the raw document for its original serde refusal. No valid row is omitted.
+fn cli_meta_list(s: Slice[u8],p: u32) -> bool:
+	return p==MS_NONE or cli_pf_tag(s,p)==6
+
+fn cli_meta_map(s: Slice[u8],p: u32) -> bool:
+	return p==MS_NONE or cli_pf_tag(s,p)==7
+
+fn cli_meta_count(s: Slice[u8],p: u32) -> u32:
+	var item=cli_pf_first(s,p)
+	var count: u32=0
+	while item!=MS_NONE:
+		count+=1
+		item=cli_pf_next(s:,list: p,item:)
+	return count
+
+fn cli_meta_grant(s: Slice[u8],p: u32) -> u32:
+	let kind=cli_pf_key(s:,obj: p,key: b"kind")
+	if ms_is(s:,p: kind,text: b"capability"): return 9
+	if ms_is(s:,p: kind,text: b"url-origin"): return 10
+	if ms_is(s:,p: kind,text: b"path-prefix"): return 11
+	return 0
+
+fn cli_meta_grants(s: Slice[u8],p: u32,edit dst: Slice[u8],edit n: u32) -> i32:
+	if not cli_meta_list(s,p): return 0
+	if not cli_targets_word(edit dst:,edit n:,value: cli_meta_count(s,p)): return -1
+	var row=cli_pf_first(s,p)
+	while row!=MS_NONE:
+		let tag=cli_meta_grant(s,row)
+		if tag==0: return 0
+		if not cli_targets_word(edit dst:,edit n:,value: tag): return -1
+		if tag==9:
+			let name=cli_pf_key(s:,obj: row,key: b"name")
+			if cli_pf_tag(s,name)!=1: return 0
+			if not cli_pf_write(edit dst:,edit n:,s:,p: name): return -1
+		else:
+			let cap=cli_pf_key(s:,obj: row,key: b"capability")
+			let arg=cli_pf_key(s:,obj: row,key: b"arg")
+			if cli_pf_tag(s,cap)!=1 or cli_pf_tag(s,arg)!=1: return 0
+			if not cli_pf_write(edit dst:,edit n:,s:,p: cap): return -1
+			if not cli_pf_write(edit dst:,edit n:,s:,p: arg): return -1
+		row=cli_pf_next(s:,list: p,item: row)
+	return 1
+
+fn cli_meta_strings(s: Slice[u8],p: u32,pairs: bool,edit dst: Slice[u8],edit n: u32) -> i32:
+	if pairs and not cli_meta_map(s,p): return 0
+	if not pairs and not cli_meta_list(s,p): return 0
+	if not cli_targets_word(edit dst:,edit n:,value: cli_meta_count(s,p)): return -1
+	var row=cli_pf_first(s,p)
+	while row!=MS_NONE:
+		var value=row
+		if pairs:
+			if not cli_pf_write(edit dst:,edit n:,s:,p: cli_pf_first(s,row)): return -1
+			value=cli_pf_second(s,row)
+		if cli_pf_tag(s,value)!=1: return 0
+		if not cli_pf_write(edit dst:,edit n:,s:,p: value): return -1
+		row=cli_pf_next(s:,list: p,item: row)
+	return 1
+
+fn cli_meta_requirements(s: Slice[u8],p: u32,edit dst: Slice[u8],edit n: u32) -> i32:
+	if not cli_meta_map(s,p): return 0
+	if not cli_targets_word(edit dst:,edit n:,value: cli_meta_count(s,p)): return -1
+	var pair=cli_pf_first(s,p)
+	while pair!=MS_NONE:
+		let row=cli_pf_second(s,pair)
+		if cli_pf_tag(s,row)!=7: return 0
+		if not cli_pf_write(edit dst:,edit n:,s:,p: cli_pf_first(s,pair)): return -1
+		var rc=cli_meta_grants(s:,p: cli_pf_key(s:,obj: row,key: b"grants"),edit dst:,edit n:)
+		if rc!=1: return rc
+		rc=cli_meta_strings(s:,p: cli_pf_key(s:,obj: row,key: b"requiredConfigKeys"),pairs: false,edit dst:,edit n:)
+		if rc!=1: return rc
+		rc=cli_meta_strings(s:,p: cli_pf_key(s:,obj: row,key: b"usageDescriptions"),pairs: false,edit dst:,edit n:)
+		if rc!=1: return rc
+		rc=cli_meta_strings(s:,p: cli_pf_key(s:,obj: row,key: b"androidPermissions"),pairs: false,edit dst:,edit n:)
+		if rc!=1: return rc
+		rc=cli_meta_strings(s:,p: cli_pf_key(s:,obj: row,key: b"targetRefusals"),pairs: true,edit dst:,edit n:)
+		if rc!=1: return rc
+		pair=cli_pf_next(s:,list: p,item: pair)
+	return 1
+
+fn cli_meta_config(s: Slice[u8],p: u32,edit dst: Slice[u8],edit n: u32) -> i32:
+	if not cli_meta_map(s,p): return 0
+	if not cli_targets_word(edit dst:,edit n:,value: cli_meta_count(s,p)): return -1
+	var outer=cli_pf_first(s,p)
+	while outer!=MS_NONE:
+		let fields=cli_pf_second(s,outer)
+		if cli_pf_tag(s,fields)!=7: return 0
+		if not cli_pf_write(edit dst:,edit n:,s:,p: cli_pf_first(s,outer)): return -1
+		if not cli_targets_word(edit dst:,edit n:,value: cli_meta_count(s,fields)): return -1
+		var pair=cli_pf_first(s,fields)
+		while pair!=MS_NONE:
+			let obj=cli_pf_second(s,pair)
+			let kind=cli_pf_key(s:,obj:,key: b"type")
+			let missing=cli_pf_key(s:,obj:,key: b"missing")
+			if cli_pf_tag(s,kind)!=1 or (missing!=MS_NONE and cli_pf_tag(s,missing)>1): return 0
+			if not cli_pf_write(edit dst:,edit n:,s:,p: cli_pf_first(s,pair)): return -1
+			if not cli_pf_write(edit dst:,edit n:,s:,p: kind): return -1
+			if cli_pf_tag(s,missing)==1:
+				if not cli_targets_word(edit dst:,edit n:,value: 1): return -1
+				if not cli_pf_write(edit dst:,edit n:,s:,p: missing): return -1
+			else if not cli_targets_word(edit dst:,edit n:,value: 0): return -1
+			pair=cli_pf_next(s:,list: fields,item: pair)
+		outer=cli_pf_next(s:,list: p,item: outer)
+	return 1
+
+fn cli_meta_operations(s: Slice[u8],p: u32,local: bool,edit rows: Arena[CliModuleOperation]) -> bool:
+	if local and cli_pf_tag(s,p)!=7: return true
+	var item=cli_pf_first(s,p)
+	while item!=MS_NONE:
+		var row=item
+		if local: row=cli_pf_second(s,item)
+		let slice_id=cli_pf_key(s:,obj: row,key: b"slice")
+		let op=CliModuleOperation(operation: row,slice: slice_id)
+		if not rows.push(op): return false
+		item=cli_pf_next(s:,list: p,item:)
+	return true
+
+fn cli_meta_decode(s: Slice[u8],module,provider: bool,edit dst: Slice[u8]) -> i64:
+	if not cli_pf_valid(s): return -2
+	let obj=cli_pf_first(s,0)
+	if cli_pf_tag(s,obj)!=7: return 0
+	let data=CliModuleRequirements(operations: cli_pf_key(s:,obj:,key: b"operations"),config: cli_pf_key(s:,obj:,key: b"config"),slices: cli_pf_key(s:,obj:,key: b"slices"),target_refusals: cli_pf_key(s:,obj:,key: b"targetRefusals"),target_requirements: cli_pf_key(s:,obj:,key: b"targetRequirements"))
+	if not cli_meta_list(s,data.operations): return 0
+	if module and (data.operations==MS_NONE or data.slices==MS_NONE or data.target_refusals==MS_NONE): return 0
+	var rows: Arena[CliModuleOperation]=arena_new(0)
+	if not cli_meta_operations(s:,p: data.operations,local: false,edit rows:): return -3
+	if module and cli_pf_local(s,cli_pf_key(s:,obj:,key: b"name")):
+		if not cli_meta_operations(s:,p: cli_pf_key(s:,obj:,key: b"streams"),local: true,edit rows:): return -3
+		if not cli_meta_operations(s:,p: cli_pf_key(s:,obj:,key: b"publishedValues"),local: true,edit rows:): return -3
+		if not cli_meta_operations(s:,p: cli_pf_key(s:,obj:,key: b"views"),local: true,edit rows:): return -3
+	var n: u32=0
+	if not cli_targets_word(edit dst:,edit n:,value: rows.len): return -1
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		let name=cli_pf_key(s:,obj: row.operation,key: b"name")
+		if cli_pf_tag(s,name)!=1 or (module and cli_pf_tag(s,row.slice)!=1): return 0
+		if not cli_pf_write(edit dst:,edit n:,s:,p: name): return -1
+		let grants=cli_pf_key(s:,obj: row.operation,key: b"grants")
+		let rc=cli_meta_grants(s:,p: grants,edit dst:,edit n:)
+		if rc!=1: return as_i64(rc)
+		if module and not cli_pf_write(edit dst:,edit n:,s:,p: row.slice): return -1
+	let config_start=n
+	var status=cli_meta_config(s:,p: data.config,edit dst:,edit n:)
+	if status!=1: return as_i64(status)
+	// Provider settings are supplied by the interface. Decode them to
+	// preserve the same invalid-input behavior, then publish an empty map.
+	if provider:
+		n=config_start
+		if not cli_targets_word(edit dst:,edit n:,value: 0): return -1
+	if module:
+		status=cli_meta_requirements(s:,p: data.slices,edit dst:,edit n:)
+		if status!=1: return as_i64(status)
+		status=cli_meta_strings(s:,p: data.target_refusals,pairs: true,edit dst:,edit n:)
+		if status!=1: return as_i64(status)
+		status=cli_meta_requirements(s:,p: data.target_requirements,edit dst:,edit n:)
+		if status!=1: return as_i64(status)
+	else:
+		let appended=cli_requirements_interface(s:,edit dst: dst.tail_mut(n))
+		if appended<0: return appended
+		n+=as_u32(appended)
+	return as_i64(n)
+
+@export_abi
+pub fn cli_targets_metadata(s: Slice[u8],edit dst: Slice[u8]) -> i64:
+	return cli_meta_decode(s:,module: true,provider: false,edit dst:)
+
+@export_abi
+pub fn cli_targets_interface_rows(s: Slice[u8],edit dst: Slice[u8]) -> i64:
+	return cli_meta_decode(s:,module: false,provider: false,edit dst:)
+
+@export_abi
+pub fn cli_targets_provider_rows(s: Slice[u8],edit dst: Slice[u8]) -> i64:
+	return cli_meta_decode(s:,module: false,provider: true,edit dst:)

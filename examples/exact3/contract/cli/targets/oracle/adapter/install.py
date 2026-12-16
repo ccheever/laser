@@ -215,7 +215,7 @@ def projection(pf, trace):
         crate::targets_trace::record("interface",&transport::interface(declaration),&output);
 '''
         return pf[:start]+observed+pf[end:]
-    pf = pf[:start]+(oracle/'adapter/interface.rs').read_text()+pf[end:]
+    pf = metadata(pf)
     start = pf.index('    pub fn to_json(')
     end = pf.index('\n}',start)
     return pf[:start]+(oracle/'adapter/diagnostic.rs').read_text()+pf[end:]
@@ -444,3 +444,35 @@ def tags(source):
         end=source.index('\n    }',start)
         source=source[:start]+'\n'+code+source[end:]
     return source
+def metadata(source):
+    for method,symbol in [('interface','cli_targets_interface_rows'),('provider','cli_targets_provider_rows')]:
+        start=source.index('{',source.index('pub(crate) fn '+method+'('))+1
+        end=source.index('\n    }',start)
+        fallback=source[start:end]
+        source=source[:start]+'''
+        let packet = transport::interface(declaration);
+        let data = crate::targets_binding::write(&packet,cli_k::'''+symbol+''');
+        if !data.is_empty() {
+            return Ok(Self::Interface(crate::targets_binding::Fields(&data).target_interface(declaration)));
+        }
+        // The unported serde branch supplies the original error text.
+'''+fallback+source[end:]
+    start=source.index('        let refuse = |error| format!("repair the module-schema')
+    end=source.index('\n    }',start)
+    source=source[:start]+'''
+        let packet = transport::interface(value);
+        let data = crate::targets_binding::write(&packet,cli_k::cli_targets_metadata);
+        if data.is_empty() {
+'''+source[start:end].replace('        Ok(metadata)','        return Ok(metadata);')+'''
+        }
+        let mut fields = crate::targets_binding::Fields(&data);
+        let operations = (0..fields.word()).map(|_| ModuleOperation {
+            operation: fields.target_operation(), slice: fields.read()
+        }).collect();
+        let config = fields.target_config(value);
+        let slices = fields.target_requirements();
+        let target_refusals = fields.target_refusals();
+        let target_requirements = fields.target_requirements();
+        assert!(fields.0.is_empty());
+        Ok(Self {operations, config, slices, target_refusals, target_requirements})'''+source[end:]
+    return source+'\n'+(oracle/'adapter/metadata.rs').read_text()

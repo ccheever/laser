@@ -63,6 +63,10 @@ def cases(name):
         a,b,v=map(bytes.fromhex,(x,y,answer))
         ident=f'test_cli_targets_{kind}_generated_{i}'
         src+=f'\n@export_abi\npub fn {ident}() -> bool:\n'
+        if kind in ('bad_metadata','bad_interface_rows','bad_provider_rows'):
+            src+='  var dst: FixedArray[u8,64]=fixed_new()\n'
+            src+=f'  return cli_targets_{kind[4:]}(s: {c.literal(a)},edit dst: dst.as_mut_slice())== -2\n'
+            continue
         if kind=='bad_admission':
             src+='  var dst: FixedArray[u8,2048]=fixed_new()\n'
             src+=f'  return cli_targets_admission(s: {c.literal(a)},plan: {c.literal(b)},edit dst: dst.as_mut_slice())== -2\n'

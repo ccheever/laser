@@ -18,6 +18,7 @@ lead ledger includes a final empty segment for each Rust file.
 ## Current comparison
 
 The full check used K 3214567e and the pinned Rust tree.
+
 | Run | Contract passed | Failed | Ignored | Cargo exit |
 |---|---:|---:|---:|---:|
 | Stock | 2,275 | 116 | 4 | 101 |
@@ -31,16 +32,17 @@ matched by name and multiplicity.
 |---|---:|---:|---:|
 | admission.lsrk | 1,000,000 | 171 | 12/12 |
 | tags.lsrk | 1,000,000 | 152 | 12/12 |
+| metadata.lsrk | 1,000,000 | 111 | 12/12 |
 
 The 1,500 calls include 1,062 from child processes.
 The 11 additional Rust tests passed. The original trace and path
-corpus has 609 comparisons. Across all joins 937 tests passed
-on optimized native, ASan/UBSan and Pilot, and 937 passed on wasm32.
-Lean approved 2,238 library sites with 824 residual
-and 3,470 Wasm test sites with 875 residual.
+corpus has 609 comparisons. Across all joins 1,048 tests passed
+on optimized native, ASan/UBSan and Pilot, and 1,048 passed on wasm32.
+Lean approved 2,385 library sites with 827 residual
+and 3,839 Wasm test sites with 878 residual.
 The prior 116 recorded mutations passed input validation.
-The compiler wrapper rejected 64 source controls across
-32 adapter entries before invoking rustc.
+The compiler wrapper rejected 68 source controls across
+34 adapter entries before invoking rustc.
 
 The admission round compares plan suffixes, portable and relative paths,
 scoped names, stable numeric ranges, pointer escaping, declaration calls
@@ -57,6 +59,28 @@ diagnostics and spans, completeness and path component spelling.
 The loader stand-in supplies the same scope and syntax loans to the
 original method and the adapter. Rust still walks the syntax tree.
 
+The metadata rounds compare module, interface and provider projections.
+Empty output on invalid typed inputs tests rejection routing. The
+original serde decoder supplies the error text. Arbitrary JSON config
+payloads remain borrowed through their platform and setting keys.
+
+## Changes by source file
+
+* module_targets.rs now uses K for initial saved sidecar encoding,
+  SHA-256, operation and event filtering, declaration membership,
+  provider reply selection and Unix path components. The missing
+  package lookup and declaration lease touches 705 lines.
+* sources/preflight.rs now uses K for local tag errors, completeness,
+  operation and package lease selection, and path component spelling.
+  The live graph loader and observation lease touches 706 lines.
+* preflight.rs now uses K for module, interface and provider rows,
+  grants, appended local operations, config metadata and requirements.
+  The inspected manifest and error loan touches 185 lines.
+
+The counts describe the mixed spans listed in [BLOCKERS.md](BLOCKERS.md).
+They are not counts of translated lines. All three source rows remain
+partial. Both assigned Rust test rows remain replayed.
+
 ## Earlier measurements
 
 * The [benchmark](oracle/bench.txt) compared 39 paths over seven
@@ -65,8 +89,8 @@ original method and the adapter. Rust still walks the syntax tree.
   respectively. These samples include allocation and foreign calls.
   They exclude whole-process memory and other admission work.
 
-The staged repository check passed all four groups including 22
-budget tests and 2,373 references in 66,406 tracked files.
+The original staged repository check passed all four groups including
+22 budget tests and 2,373 references in 66,406 tracked files.
 
 ## Earlier integration failures
 

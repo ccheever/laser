@@ -1,6 +1,16 @@
 # Contract CLI targets
 
-## Integration
+## Current integration
+
+All three follow-up comparisons matched the stock failure list by
+name. The final run on 3214567e passed 2,275 Contract tests, failed
+116 and ignored four on both sides. All assigned and dependent tests
+passed. The earlier intermittent failures below did not recur in
+these runs. The current stock and integration logs live under
+scratch/target/cli-targets. The source dependencies and their
+affected ranges are listed below the earlier runs.
+
+## Earlier integration
 
 Stock `cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2`
 exited 101. Contract passed 2,275 tests, failed 116 and ignored four.
@@ -146,6 +156,21 @@ contract_syntax::scope, resolves spans and observes paths.
 source loan. Stage shared.lsrk beside it. This is a dependency example,
 not a compiler rejection.
 
+## Inspected manifest dependency
+
+The missing capability for src/preflight.rs is an inspected manifest
+loan with raw declaration values, typed document errors and resolved
+file identities. This affects lines 52–66, 68–136 and 154–254,
+or 185 physical lines including mixed declarations and methods.
+The tool-entry batch in shared/manifest_tools handles tool membership.
+It cannot recover an inspection's original failures from a Value root.
+[manifest.lsrk](repro/manifest.lsrk) illustrates this distinction with
+the frozen CliManifest. Stage shared.lsrk beside it. Rust still calls
+Path::canonicalize and can deserialize ModuleRequirements, Requirements,
+InterfaceRequirements, ModuleOperation, Operation, GrantSpec and
+LegacySetting when K asks for the original decoder. The fallback also removes
+provider settings in Rust.
+
 ## Friction
 
 [arena_view.lsrk](repro/arena_view.lsrk) produces LSR0107 on 3214567e
@@ -153,8 +178,6 @@ at rows.as_slice(). The K sidecar writer passes Arena[CliSavedPackage]
 to its private helper. I would like to borrow a Slice[CliSavedPackage]
 from that arena without copying it. This workaround holds back zero
 lines.
-
-
 
 The joined spelling dependency uses two spaces per level. The schema
 uses tabs. Combining the originals failed with `K line 430: mixed

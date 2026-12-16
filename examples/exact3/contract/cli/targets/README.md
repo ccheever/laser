@@ -24,9 +24,9 @@ what is live. A name here reserves a call site and does not imply parity.
 |---|---|---|
 | PreflightDiagnostic, to_json, compile_error | CliPreflightDiagnostic, cli_preflight_diagnostic_to_json, cli_preflight_compile_error | Diagnostic store owns fields, writers borrow them |
 | preflight, source_diagnostic | cli_preflight, cli_source_diagnostic | Admission owns attempt and refusal batch |
-| ModuleRequirements, read | CliModuleRequirements, cli_module_requirements_read | Declaration holds validated module rows |
+| ModuleRequirements, read | CliModuleRequirements, cli_targets_metadata | Declaration holds validated module rows |
 | ModuleOperation, Operation, InterfaceRequirements, LegacySetting | CliModuleOperation, CliOperation, CliInterfaceRequirements, CliLegacySetting | Requirement store owns child lists |
-| PackageRequirements, interface, provider, operations | CliPackageRequirements, cli_requirements_interface, cli_requirements_provider, cli_requirements_operations | Admission projects interface grants and provider config |
+| PackageRequirements, interface, provider, operations | CliPackageRequirements, cli_targets_interface_rows, cli_targets_provider_rows, cli_requirements_operations | Admission projects interface grants and provider config |
 | declaration_issues | cli_declaration_issues | Admission owns shape and operation findings |
 | lists_package, selected_targets | cli_lists_package, cli_selected_targets | Borrow manifest and optional target |
 | PackageUse, check_packages | CliPackageUse, cli_check_packages | Admission combines source and saved uses with borrowed requirements |
@@ -64,7 +64,9 @@ integration contract, request codes and the missing dependencies.
   membership. Given the compiled calls, events, views and clipboard
   result, it filters the package rows and writes the complete compact
   sidecar with the plan digest. The entry and app writers share this pass.
-* K checks a previously decoded manifest and package uses. It selects
+* K checks a previously decoded manifest and package uses. It decodes
+  module and interface rows from borrowed Value trees, including local
+  operations, config metadata and all three grant kinds. It selects
   target hosts, checks the roster and config, decodes interface grant
   inheritance, applies module and slice requirements and formats
   findings. It checks declared slice references, formats JSON values
