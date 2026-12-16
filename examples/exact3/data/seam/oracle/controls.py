@@ -35,6 +35,10 @@ def suite(records,driver):
 
 def exercise(root, cmds, case, env, expect, method):
     cmd=list(map(str,cmds[case]))
+    # Keep a reproducible command for each selection without recording
+    # unrelated host environment variables or checkout-specific paths.
+    settings=[k+'='+env[k] for k in ('SEAM_RESULT_FAULT','SEAM_STOCK_ENTRY','SEAM_STOCK_MARK','SEAM_TRACE') if k in env]
+    log.append(('cd '+shlex.quote(str(root/'data/seam'))+' && '+shlex.join(['env',*settings,*cmd])).replace(str(d),'$TMPDIR'))
     p=subprocess.run(cmd,cwd=root/'data/seam',env=env,capture_output=True,timeout=120)
     if p.returncode:
         assert p.returncode==101 and (b'panicked at' in p.stderr or b'test result: FAILED' in p.stdout), (method,p.returncode,p.stderr[-300:])
@@ -107,7 +111,10 @@ def main():
     results=sweep(methods,normal,negative,expected)
     refused=sum(row['stock_refused'] for row in results.values())
     print('Rust fallbacks refused',refused,'of',len(methods))
+    groups={key:sum(entry['observed']==key for entry in results.values())
+            for key in sorted({entry['observed'] for entry in results.values()})}
     evidence['rung3']['result_controls']=dict(installed=len(methods),refused=refused,results=results,
+        outcomes=groups,stock_family=[m for m in methods if m.startswith('retirement/')],
         selectors_sha256=hashlib.sha256(Path('oracle/controls.tsv').read_bytes()).hexdigest())
     evidence['commands'].extend(log)
     out.write_text(json.dumps(evidence,indent=2)+'\n')

@@ -11,7 +11,7 @@ def run(*args):
     log.append(shlex.join(cmd).replace(str(d), '$TMPDIR').replace(laser, '$LASER'))
     return subprocess.check_output(cmd, text=True)
 
-def stock():
+def stock(name="shared"):
     messages = run('cargo','build','--offline','--locked','--release','--message-format=json',
                    '--target-dir',d/'stock-target','--manifest-path',d/'stock/Cargo.toml','-p','exact-data-seam')
     artifacts = [j for j in map(json.loads, messages.splitlines()) if j.get('reason')=='compiler-artifact']
@@ -20,8 +20,8 @@ def stock():
                    if f.endswith(('.rlib','.so','.dylib'))})
     search = [flag for directory in dirs for flag in ('-L','dependency='+directory)]
     run('rustc','--edition=2021','-O','-Clto=thin','-Ccodegen-units=1','-Cpanic=abort',*search,'--extern','exact_data_seam='+lib,
-        'oracle/shared.rs','-o',d/'shared-reference')
-    return run(d/'shared-reference')
+        f'oracle/{name}.rs','-o',d/f'{name}-reference')
+    return run(d/f'{name}-reference')
 
 def main(root, mode):
     vectors = Path('oracle/shared-vectors.txt').read_text()
