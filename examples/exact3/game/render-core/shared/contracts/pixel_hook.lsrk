@@ -1,0 +1,40 @@
+from "types.lsrk" import RcPixelView
+
+// A hook survives device loss. The cached clear and vertex uniform do not.
+pub record RcPixelHook:
+	producer: u32
+	integer: bool
+	snapping: bool
+	uniform: bool
+	binding: u32
+	bytes: u64
+	buffer: u64
+	clear: u64
+
+pub fn rc_pixel_rebuild(edit hook: RcPixelHook) -> bool:
+	let had=hook.buffer!=0 or hook.clear!=0
+	hook.buffer=0
+	hook.clear=0
+	return had
+
+// 0 no command, 1 declare a vertex uniform, 2 bind the prepared buffer.
+pub fn rc_pixel_uniform(hook: RcPixelHook, producer: u32, declare: bool) -> u32:
+	if not hook.uniform or producer!=hook.producer: return 0
+	if declare: return 1
+	if hook.buffer==0: return 0
+	return 2
+
+pub fn rc_pixel_options(hook: RcPixelHook, value: RcPixelView) -> RcPixelView:
+	var chosen=value
+	if not hook.integer: chosen.integer_scale=0
+	if not hook.snapping: chosen.snapping=0
+	return chosen
+
+// Apply the fitted result only after rc_pixel_options and check_extent.
+// 0 invalid virtual size, 1 failed fit, 2 unchanged, 3 publish.
+pub fn rc_pixel_publish(edit row: RcPixelView, present: bool, value: RcPixelView, fits: bool) -> u32:
+	if value.width==0 or value.height==0: return 0
+	if not fits: return 1
+	if present and row.width==value.width and row.height==value.height and row.integer_scale==value.integer_scale and row.bars==value.bars and row.snapping==value.snapping: return 2
+	row=value
+	return 3

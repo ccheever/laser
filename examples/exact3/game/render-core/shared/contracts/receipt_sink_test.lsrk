@@ -1,0 +1,44 @@
+from "types.lsrk" import RcRefusal, RcArgument
+from "receipt_sink.lsrk" import RcLastReceipt, RcReceiptCursor, rc_receipt_ready, rc_receipt_slice, rc_receipt_store
+
+pub fn test_rc_wire_boundaries() -> bool:
+	var args: FixedArray[RcArgument,2]=fixed_new()
+	var refusal=RcRefusal(code: 0,first: 1,count: 1)
+	if rc_receipt_ready(value: refusal,args: args.as_slice()): return false
+	refusal.code=1
+	if not rc_receipt_ready(value: refusal,args: args.as_slice()): return false
+	refusal.first=0xffffffff
+	if rc_receipt_ready(value: refusal,args: args.as_slice()): return false
+	var cursor=RcReceiptCursor(next: 0,done: false)
+	let empty: u64=0x500000005
+	if rc_receipt_slice(edit cursor:,plan: empty,accepted: true)!=1: return false
+	if rc_receipt_slice(edit cursor:,plan: empty,accepted: true)!=0x100000005 or cursor.done: return false
+	if rc_receipt_slice(edit cursor:,plan: empty,accepted: true)!=0x500000005 or not cursor.done: return false
+	if rc_receipt_slice(edit cursor:,plan: empty,accepted: true)!=0xffffffffffffffff: return false
+	cursor=RcReceiptCursor(next: 0,done: false)
+	if rc_receipt_slice(edit cursor:,plan: 9,accepted: true)!=1: return false
+	if rc_receipt_slice(edit cursor:,plan: 9,accepted: true)!=0x100000009 or not cursor.done: return false
+	cursor=RcReceiptCursor(next: 1,done: false)
+	if rc_receipt_slice(edit cursor:,plan: 9,accepted: false)!=0xffffffffffffffff or not cursor.done: return false
+	cursor=RcReceiptCursor(next: 0,done: false)
+	if rc_receipt_slice(edit cursor:,plan: 0,accepted: true)!=0xffffffffffffffff: return false
+	cursor=RcReceiptCursor(next: 0,done: false)
+	if rc_receipt_slice(edit cursor:,plan: 0x200000005,accepted: true)!=0xffffffffffffffff: return false
+	cursor=RcReceiptCursor(next: 10,done: false)
+	if rc_receipt_slice(edit cursor:,plan: 9,accepted: true)!=0xffffffffffffffff: return false
+	cursor=RcReceiptCursor(next: 0,done: false)
+	return rc_receipt_slice(edit cursor:,plan: 0x500000004,accepted: true)==0xffffffffffffffff and cursor.done
+
+pub fn test_rc_abort_slot() -> bool:
+	var bytes: FixedArray[u8,1024]=fixed_new()
+	var slot=RcLastReceipt(used: 1025,stopped: false)
+	if rc_receipt_store(edit slot:,edit bytes: bytes.as_mut_slice(),chunk: b"a"): return false
+	slot.used=1021
+	if rc_receipt_store(edit slot:,edit bytes: bytes.as_mut_slice().take_mut(1023),chunk: b"a"): return false
+	if not rc_receipt_store(edit slot:,edit bytes: bytes.as_mut_slice(),chunk: b"abc"): return false
+	if bytes[1021]!=97 or bytes[1023]!=99 or slot.used!=1024 or slot.stopped: return false
+	if rc_receipt_store(edit slot:,edit bytes: bytes.as_mut_slice(),chunk: b"d"): return false
+	if not slot.stopped or slot.used!=5 or bytes[0]!=69 or bytes[4]!=50: return false
+	for i in 1..<4:
+		if bytes[i]!=48: return false
+	return not rc_receipt_store(edit slot:,edit bytes: bytes.as_mut_slice(),chunk: b"e") and slot.used==5

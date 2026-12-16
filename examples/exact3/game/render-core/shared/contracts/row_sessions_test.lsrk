@@ -1,0 +1,39 @@
+from "types.lsrk" import RcLookRow, RcRecord
+from "row_sessions.lsrk" import RcStoreRow, RcRestartCursor, rc_change_order, rc_change_read, rc_watch, rc_enqueue_view, rc_row_moved, rc_restart_record, rc_restart_since
+
+pub fn test_rc_change_order() -> bool:
+	let a=RcLookRow(known: 0,owner: 42,look: 4294967296,value: 7)
+	var b=a
+	if rc_change_order(left: a,right: b,owners: 2)!=2: return false
+	if rc_change_read(row: a,search: true)!=2 or rc_change_read(row: a,search: false)!=1: return false
+	b.known=1
+	if rc_change_read(row: b,search: true)!=0 or rc_change_read(row: b,search: false)!=0: return false
+	if rc_change_order(left: a,right: b,owners: 2)!=1 or rc_change_order(left: b,right: a,owners: 2)!=3: return false
+	b.look=4
+	if rc_change_order(left: a,right: b,owners: 2)!=3 or rc_change_order(left: b,right: a,owners: 2)!=1: return false
+	return rc_change_order(left: a,right: b,owners: 1)==1 and rc_change_order(left: b,right: a,owners: 3)==3 and rc_change_order(left: a,right: b,owners: 0)==0
+
+pub fn test_rc_row_moved() -> bool:
+	let value=RcRecord(pose: 1,flags: 0,payload: 0,words0: 0,words1: 0,poses: 0,sort: 7,clip: 0,count: 1)
+	var row=RcStoreRow(scope: 1,owner: 3,part: 8,value:,ordered: false,told: false,pending: false,watched: false,born: 12,next: 0xffffffff)
+	if rc_watch(edit row:) or row.watched: return false
+	if rc_row_moved(edit row:,serial: 14,view: false)!=0: return false
+	row.ordered=true
+	if rc_row_moved(edit row:,serial: 14,view: false)!=2: return false
+	if not rc_watch(edit row:) or not row.watched: return false
+	if rc_row_moved(edit row:,serial: 14,view: true)!=0: return false
+	if not rc_enqueue_view(edit row:) or rc_enqueue_view(edit row:): return false
+	if rc_row_moved(edit row:,serial: 12,view: false)!=1 or not row.pending: return false
+	if rc_row_moved(edit row:,serial: 14,view: true)!=3 or row.pending: return false
+	return rc_row_moved(edit row:,serial: 14,view: true)==0
+
+pub fn test_rc_cursor_replace() -> bool:
+	var cursor=RcRestartCursor(valid: false,lifetime: 0,serial: 0)
+	var serial: u64=4
+	if rc_restart_since(cursor:,equal: true,edit serial:) or serial!=4: return false
+	let first=rc_restart_record(edit cursor:,lifetime: 55,serial: 0)
+	if first.valid or rc_restart_since(cursor:,equal: false,edit serial:) or serial!=4: return false
+	if not rc_restart_since(cursor:,equal: true,edit serial:) or serial!=0: return false
+	let old=rc_restart_record(edit cursor:,lifetime: 88,serial: 0xffffffffffffffff)
+	if not old.valid or old.lifetime!=55 or old.serial!=0 or cursor.lifetime!=88: return false
+	return rc_restart_since(cursor:,equal: true,edit serial:) and serial==0xffffffffffffffff

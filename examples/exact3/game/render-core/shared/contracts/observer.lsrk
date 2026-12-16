@@ -1,0 +1,47 @@
+from "types.lsrk" import RcOrderEntry
+
+// The owner order comes from the provider. Slot is a value and
+// never breaks a tie. 1, 2 and 3 mean less, equal and greater.
+pub fn rc_entry_order(left,right: RcOrderEntry, owners: u32) -> u32:
+	if left.sort<right.sort: return 1
+	if left.sort>right.sort: return 3
+	if owners!=2: return owners
+	if left.part<right.part: return 1
+	if left.part>right.part: return 3
+	return 2
+
+// A set of nonzero rows belongs to a renderer with spatial observation.
+// The unit observer leaves the hook table absent.
+pub record RcSpatialHooks:
+	write_run: u32
+	plan: u32
+	report: u32
+	sort: u32
+	sync: u32
+
+pub fn rc_observer_install(hooks: RcSpatialHooks) -> bool:
+	return hooks.write_run!=0 and hooks.plan!=0 and hooks.report!=0 and hooks.sort!=0 and hooks.sync!=0
+
+pub fn rc_observer_touch(entries: Slice[RcOrderEntry], used: u32) -> u32:
+	if used==0 or used>entries.len: return 0xffffffff
+	return entries[0].slot
+
+// Queue, extend all four columns, reset the id. No sparse extension.
+pub fn rc_observer_changed(index,count: u32, fresh: bool) -> u32:
+	if index>count or index==0xffffffff: return 0
+	var action=1
+	if index==count: action+=2
+	if fresh: action+=4
+	return action
+
+pub fn rc_observer_moved(index: u32, cell,inside: bool) -> bool:
+	if index==0xffffffff: return false
+	return not cell or not inside
+
+// Evaluate the registered order with the borrowed pose first.
+// Max is reserved, even on an eager check. Only rekey a changed row
+// during deferred evaluation, after dropping superseded moves.
+pub fn rc_pose_result(before,after: u64, eager: bool) -> u32:
+	if after==0xffffffffffffffff: return 0
+	if eager or before==after: return 1
+	return 2

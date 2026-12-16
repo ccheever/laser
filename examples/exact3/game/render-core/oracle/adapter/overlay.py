@@ -108,7 +108,7 @@ def prepare(run, work, rust, target, laser, trace=False):
         runpy.run_path(str(here.parents[1] / 'records/oracle/payload_adapter.py'))['install'](overlay/'game/render-core/src')
         runpy.run_path(str(here.parents[1] / 'sync/oracle/slot_adapter.py'))['install'](overlay/'game/render-core/src')
         runpy.run_path(str(here.parents[1] / 'device/oracle/epoch_adapter.py'))['install'](overlay/'game/render-core/src')
-    for crate in ['render-core','2d','post']:
+    for crate in ['render-core','2d','post','3d']:
         for path in (rust/'game'/crate/'tests').rglob('*'):
             if path.is_file():
                 assert path.read_bytes()==(overlay/path.relative_to(rust)).read_bytes()
@@ -314,8 +314,15 @@ def integrate(run, work, rust, target, laser):
         assert tested['measure'] and set(tested['measure'])==set(re.findall(r'test (\w+) \.\.\. ignored',program('measure')))
         assert 'cell=all,' in measures and 'cell=y/y' in measures,measures[-1000:]
     import bypass
-    witnesses=bypass.check(work,overlay,log)
-    return dict(files=files,refused_bypasses=witnesses,refused_replacements=sorted(bypass.replacements),group_cases=groups,dependent='exact-game-2d',
+    # 3D lamps are the original caller of FrameData::retained_pair.
+    lamps=['clusters::lights_admit_only_a_changed_endpoint',
+           'clusters::seeded_readmitting_every_light_exceeds_the_bound']
+    cache=run('cargo','test','--offline','--locked','-p','exact-game-3d','--test','suite',
+              '--','--exact',*lamps,'--show-output','--test-threads=1',cwd=overlay/'game',label='lamps.log')
+    assert sorted(successes(cache))==sorted(lamps)
+    exe,=re.findall(r'Running tests/suite.rs \((.*)\)',cache)
+    witnesses=bypass.check(work,overlay,log,exe,lamps[0])
+    return dict(files=files,exact_game_3d_selected=lamps,refused_bypasses=witnesses,refused_replacements=sorted(bypass.replacements),group_cases=groups,dependent='exact-game-2d',
                 lit_scheduled=seen,post_baseline_readback=base_count,pose_ends_readback=end_count,skipped_readbacks=skipped,order_queries=spans,storage_cases=storage_cases,exact_game_post_selected=1,packages=by_package,
                 passed=sum(int(x) for x,y in results),ignored=sum(int(y) for x,y in results),
                 programs=len(results),archive_sha256=digest)

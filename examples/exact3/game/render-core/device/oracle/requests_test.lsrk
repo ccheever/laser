@@ -1,0 +1,29 @@
+from "device_requests.lsrk" import rc_pipe_requests, rc_prepare_layout, rc_prepare_extent, rc_prepare_slot, rc_prepare_upload
+
+pub fn test_rc_resource_queue() -> bool:
+	for mask in 0..<64:
+		var q=rc_pipe_requests(images: (mask&1)!=0,layers: (mask&2)!=0,samplers: (mask&4)!=0,pixel: (mask&8)!=0,geometry: (mask&16)!=0,buffers: (mask&32)!=0)
+		for i in 0..<6:
+			if (mask&(1<<i))==0: continue
+			if (q&15)!=i+1: return false
+			q=q>>4
+		if q!=0: return false
+	return true
+
+pub fn test_rc_prepare_bindings() -> bool:
+	if rc_prepare_layout(ready: false,now: 0)!=0x154231: return false
+	if rc_prepare_layout(ready: true,now: 0)!=0x54231: return false
+	if rc_prepare_layout(ready: false,now: 1)!=0x154321: return false
+	if rc_prepare_layout(ready: true,now: 1)!=0x54321: return false
+	if rc_prepare_layout(ready: false,now: 2)!=0: return false
+	if rc_prepare_upload(instances: 256,per_row: true)!=0x10000000002: return false
+	if rc_prepare_upload(instances: 128,per_row: false)!=0x8000000001: return false
+	if rc_prepare_extent(required: 2,entities: 3)!=3: return false
+	return rc_prepare_extent(required: 4,entities: 3)==4
+
+pub fn test_rc_slot_queue() -> bool:
+	if rc_prepare_slot(index: 1,made: 0,geometry: false)!=0: return false
+	if rc_prepare_slot(index: 1,made: 1,geometry: true)!=0x654321: return false
+	if rc_prepare_slot(index: 1,made: 1,geometry: false)!=0x54321: return false
+	if rc_prepare_slot(index: 1,made: 2,geometry: true)!=0x65432: return false
+	return rc_prepare_slot(index: 1,made: 2,geometry: false)==0x5432

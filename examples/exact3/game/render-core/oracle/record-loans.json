@@ -1,8 +1,8 @@
 {
-  "compiler": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "command": "node oracle/record-loans.js \"$WORK\"",
-  "wasm_sha256": "5c9351aae0e5de81e608248edb577f9081131658da10d5de0f602650a0020cf7",
+  "command": "python3 oracle/imports.py \"$WORK\" check",
+  "wasm_sha256": "2d473304dc7132ebbeefaf6cd695db57c213bc27a96b5af64183b8bfe5f44c4b",
   "schema_sha256": "aa03b4811e6f1109d80c5d7819b3ab17f24d35cdf233d6c7fa98db75ad318de8",
   "native": {
     "native_imports": 98,
@@ -14,5 +14,15 @@
     "copies": 98,
     "fields": 484,
     "short": 196
+  },
+  "sibling": {
+    "native": 98,
+    "wasm": {
+      "copies": 98,
+      "fields": 484,
+      "short": 196
+    },
+    "modules": 3,
+    "wasm_sha256": "7417c4f6275b56ffadaf7a80af477f19da7b04332c0e98f59b5122e9415e5975"
   }
 }

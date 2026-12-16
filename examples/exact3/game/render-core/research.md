@@ -966,3 +966,873 @@ the end of the array exercises equality in the prefix guard.
 All 120 revised edits failed in Wasm. The three sibling builds
 approved 11/16, 12/26, 11/20 sites. No Rust implementation
 is displaced by this standalone publication.
+
+## Multisampling, array storage and pixel state
+
+[observed] The five consumer interfaces passed 5 additional cases
+on each arm and refused 120 sampled mutations. Releasing by a texture's
+index would match an old acquisition after a device replacement.
+The stale-token case keeps the index and changes only the high word.
+The compact prefix moves the retired pair to its first unused row
+so the caller can destroy the view before the texture. A layer row
+uses the stride of one producer borrow. An array with nine layers
+of 160 bytes rejects a 1,440-byte borrow. A pixel grid that fails
+the fit leaves its old row intact.
+
+[inferred] These modules provide inputs to group work. Timing them
+as a substitute for a renderer would omit the owner's storage and
+the cost of publishing changes. No adoption or speed claim follows
+until the consumers run the integrated comparisons. Astra 6.3,
+Fable and Neon remain open under the lane restriction.
+
+## Zero-base instance fallback on 3214567e
+
+[observed] The simulation target enables the fallback by default.
+A rebuild keeps the opt-in and drops resources. At each frame start
+rc_zero_begin retires the live prefix, including on a transition to
+disabled. A first-occurrence pass picks unique nonzero spans before
+the order bytes are borrowed. Each range has its own 256-byte-aligned
+start. K chooses whether to keep or replace the power-of-two buffer.
+The tests compare the five bindings in order with both pose rotations.
+The host owns typed handles and the backing allocations. It flattens
+an input span to 12 bytes. A live K group occupies 40 bytes compared
+with 24 for Rust's lookup entry. Rust also stages offsets separately
+during preparation. K retains them with the group. The K header takes
+24 bytes in addition to the host vector. The span and data vectors
+are temporary. Each append including its padding is one u32 loan.
+
+The [lookup samples](oracle/integrated/seam13/zero_section.csv)
+exercise 131,072 queries in a 64-entry table with hits and misses.
+K was 57.09% slower than the extracted Rust lookup (95% interval
+−16.47% to +143.13%) and 47.13% slower than optimized Rust over
+the K layout (+12.49% to +83.71%). The first interval crosses zero.
+The first run of the integrated scene failed in stock Rust with
+`the view has no camera`. The benchmark now installs the same
+orthographic camera on both sides. The producer emits two bands.
+The timed comparison checks the initial packet digest, draw spans,
+frame bytes and checksum. A timing sample never substitutes for the
+original device readbacks.
+
+[observed] The [integrated run](oracle/integrated/seam13/) rotated
+shipping Rust, the uninstrumented adapter and a second Rust process
+in 21 triples after three warmups. Intervals bound the middle 95%
+of 10,000 bootstrapped paired medians. Positive changes mean slower.
+[Repeats](oracle/integrated/seam13/repeat/) used the same executables.
+Peak RSS is the median in bytes for the first comparison.
+
+| Scene | K change [95% interval] | Repeat [95% interval] | Rust RSS | K RSS |
+|---|---:|---:|---:|---:|
+| Ordinary frame | +48.17% [−13.40, +79.33] | +22.61% [+1.17, +86.46] | 3,522,560 | 3,620,864 |
+| Displayed time | +47.18% [+31.32, +74.34] | +87.95% [+11.25, +180.73] | 3,555,328 | 3,604,480 |
+| Deadline | +52.76% [+42.47, +62.98] | +52.37% [+0.66, +66.79] | 3,538,944 | 3,637,248 |
+| Payload | −19.95% [−35.75, +4.39] | −23.88% [−53.74, −7.87] | 4,521,984 | 4,702,208 |
+| Device | +27.21% [+16.53, +37.89] | +38.84% [+32.33, +385.34] | 2,686,976 | 2,719,744 |
+| Zero base | +53.54% [+9.86, +139.81] | +31.97% [+12.29, +67.91] | 3,686,400 | 3,719,168 |
+
+The second Rust process on zero base showed −0.17% [−24.76, +18.19].
+The ordinary [profile](oracle/integrated/seam13/profile.csv) saw
+190,226 boundary calls across 70 of 315 entry points, including
+one initialization and 1,011 preparations with no scratch group.
+It cannot tell us what an enabled draw costs.
+
+[inferred] Keep Rust. The adapter invokes a frame transition even
+with no fallback and no retained groups. Profile that empty path,
+then measure a batched lookup with a view-local index against both
+controls. Preserve stale-token checks and first-use order. The
+[split loan proposal](device/research.md#rfc-candidate-for-disjoint-subranges)
+also applies to in-place span compaction. Review seats for Astra 6.3,
+Fable and Neon remain open under the lane restriction.
+
+## Instance and row interfaces
+
+[observed] The instance store treats one call as one use. A fresh slot
+must survive a second acquire, and releasing the last use has to report
+the untagged index before any reuse. The range tests vary each identity
+field independently. The cursor accepts a zero serial and a maximum
+serial, preserving the output on a lifetime miss. A pending view move
+and a world move do not consume one another. The five new tests in
+[shared/contracts](shared/contracts/) exercised each rule on native
+and Wasm. Both modules rejected their 40 sampled edits.
+
+[inferred] Counted map rows and explicit transfer of the previous
+cursor make lifetime boundaries visible. The constructor rejection
+shows the cost of writing named fields in declaration order. A
+language change allowing arbitrary field order would need to specify
+evaluation order for edits. No new production timing follows from a
+declaration or a standalone test. The ledger remains experimental.
+
+## Provider handoff at aa4e82d684
+
+[observed] Imports are sibling-relative. The GPU consumer also needs
+the upstream wrapper generator to exercise the declared surface.
+A flat directory of all providers risks collisions on records and
+test filenames. The [shared snapshot](shared/vendor/sources.json)
+retains the package paths and pins each file. The producer test inputs
+are unchanged. Each test entry is compiled and run separately.
+
+[inferred] Give the renderer one live owner pool and borrow its
+simulation read through each producer phase. Remapping a claim to a
+per-call number would lose generation identity when the pool reuses a
+slot. Issue handles in a device transaction and test abort after partial
+command writes before migrating the whole frame. No file or benchmark
+claim follows from the upstream imports.
+
+## Clipped emission on 3214567e
+
+[observed] The command sink first lends the availability of the requested
+variant and each optional binding. K orders the commands and decides
+when to restore the core group. It advances the clip and draw cursors
+and requests rectangle lookup only on the clips needing one.
+The unchanged Rust emitter ran against recording handles in 256
+cases. Traces include the command order, scissor callbacks, final
+clip, draw counts and zero-base lookups. No command or callback was
+dropped from the comparison.
+
+The [loop comparison](oracle/integrated/seam14/emit_section.csv)
+visits 4,096 batches with 64 spans and zero to 64 clips. Every
+seventh ignores clipping. Clip 3 has no rectangle. The three arms
+share the same command sink and final state digest. Relative to
+optimized pinned Rust the paired K median was +239.64% (95% interval
++211.60% to +417.53%). Relative to Rust implementing the same cursor
+it was +234.33% (+216.96% to +472.97%). K and the equivalent control
+each use a 40-byte cursor. Current clip and draw count sum to ten
+bytes in the pinned version, excluding its iterators and padding.
+These are value sizes, not stack high-water measurements.
+
+[observed] The [integrated samples](oracle/integrated/seam14/) use
+the previous section's 21 rotated triples and 10,000 paired bootstrap
+medians after three warmups. The second run reused the executables.
+Percentages are increases over shipping Rust. RSS columns are median
+peak bytes for the initial comparison.
+
+| Scene | Integrated change [95% interval] | Repeat [95% interval] | Rust RSS | K RSS |
+|---|---:|---:|---:|---:|
+| frame | +45.95% [+33.12, +58.16] | +83.74% [+58.42, +91.43] | 3,522,560 | 3,620,864 |
+| timed | +52.03% [+30.21, +100.46] | +46.38% [+25.67, +58.28] | 3,538,944 | 3,653,632 |
+| deadline | +32.60% [+14.32, +72.68] | +46.55% [+30.98, +73.62] | 3,522,560 | 3,620,864 |
+| payload | -26.48% [-38.22, -17.06] | -26.80% [-37.23, -13.56] | 4,685,824 | 4,669,440 |
+| device | +31.25% [+14.88, +37.44] | +34.48% [+28.79, +46.76] | 2,686,976 | 2,719,744 |
+| zero | +34.28% [+1.93, +56.56] | +41.46% [+27.31, +51.33] | 3,686,400 | 3,751,936 |
+
+The [ordinary frame profile](oracle/integrated/seam14/profile.csv)
+reached 70 of 322 functions in 190,226 calls over setup and 1,011
+frames. This scene made zero emitter calls. It provides a control
+for timing drift, not an estimate of emitter cost. The fallback
+scene issues draws. The section test isolates the clipped loop.
+Concurrent machine load and the second Rust process's variance
+limit conclusions about small differences. Keep shipping Rust.
+
+[inferred] The repeated calls per span are a plausible cost to test.
+Have K fill a bounded command buffer and stop at each unresolved
+scissor or full buffer. Resume at the same span after the callback.
+A bulk test needs to check visible callback order and branch on
+zero capacity without consuming the next command.
+
+### RFC candidate for resumable command writes
+
+Allow a borrowed output prefix and consumed input count to be
+returned together with a typed stop reason. A caller may consume
+only the initialized prefix. Prove that resumption cannot repeat a
+successful write or skip a failed one. Compare with the same protocol
+expressed using today's records before proposing new syntax. The
+ABI call count, generated copies and residual guards all matter.
+Astra 6.3, Fable and Neon remain unavailable under the lane rules.
+
+## View buffers and multisampling on 3214567e
+
+[observed] A declaration uses up to 30 u64 words, three per binding.
+The per-view prefix holds 13 words per row, including ten inline
+buffer tokens. RcViewSweep returns each retired row to the issuer
+before overwriting it, then chooses the surviving or new row.
+A payload change rebuilds the group while preserving the buffers.
+The pinned pose reader supplied 40 traces, varying one byte at a time
+across nine reads. The renderer must reuse admitted endpoints when
+the two encoded keys have not changed. The 3D lighting case with
+64 lights and one mover admits one endpoint and none at the next
+phase. Losing this cache would change work even with identical pixels.
+
+The [pose comparison](oracle/integrated/seam16/cache_section.csv)
+does 65,536 paired reads and demands 8,193 admissions. The K path
+retains 80 key bytes and an optional pair. With synthetic 44-byte
+poses the reader takes 172 bytes in K and the same-layout control,
+176 bytes in pinned Rust. The K path took 126.54% longer than
+pinned Rust (+126.23% to +127.32%) and 138.91% longer than the Rust
+control (+137.22% to +139.08%). Both comparisons use optimized Rust.
+The control and K both encode the two full keys on every call.
+
+[observed] The sample cache keys each size by two u32 dimensions and
+each owner by view. Six AVL words per allocated node keep generation
+tokens independent of moves during deletion. Returning the detached
+payload slot to the free node preserves references to the other rows.
+A held acquisition takes 24 bytes compared with Rust's 20. A target
+takes 24 bytes. These figures exclude the vector and tree backing.
+The 128 traces of the pinned release compare both the destruction
+sequence and the retained order across sizes, depth and leak seeds.
+
+The [retirement comparison](oracle/integrated/seam16/msaa_section.csv)
+cycles 16,384 times over six acquisitions and three sizes or the whole
+view. Each arm constructs the row and folds the retained and destroyed
+tokens. The K compaction path took 12.63% less time than the pinned
+partition (−13.33% to −12.13%) and 68.19% more time than optimized
+Rust compacting the same layout (+62.66% to +68.48%). The latter
+control separates the data structure change from the boundary cost.
+
+The [integrated samples](oracle/integrated/seam16/) use 21 rotated
+triples after three warmups. The repeats use the same binaries.
+The intervals are the middle 95% of 10,000 resampled paired medians.
+Percentages measure changes from shipping Rust. Peak RSS is in bytes
+for the first comparison. The buffer scene alternates views and checks
+direct and retained pairs for equality. The MSAA scene uses the same
+two bands as the fallback with four samples enabled. Both verify
+packet digests before measuring 1,000 frames.
+
+| Scene | Integrated change [95% interval] | Repeat [95% interval] | Rust RSS | K RSS |
+|---|---:|---:|---:|---:|
+| frame | +19.30% [-30.65, +62.24] | +50.07% [+12.84, +89.78] | 3,538,944 | 3,620,864 |
+| timed | +40.64% [-14.09, +84.38] | +68.06% [+46.86, +74.48] | 3,538,944 | 3,670,016 |
+| deadline | +57.27% [+10.24, +366.48] | +28.76% [+15.74, +57.15] | 3,538,944 | 3,620,864 |
+| payload | -42.07% [-54.29, -5.73] | -33.06% [-58.44, +4.17] | 4,653,056 | 4,505,600 |
+| device | +32.49% [+8.76, +43.40] | +31.40% [+29.24, +61.56] | 2,686,976 | 2,719,744 |
+| zero | +35.83% [+8.01, +185.28] | +39.01% [+10.32, +109.36] | 3,686,400 | 3,768,320 |
+| buffers | +37.02% [+5.27, +96.62] | +33.58% [+14.20, +63.85] | 3,325,952 | 3,407,872 |
+| msaa | +32.62% [-10.32, +43.01] | +35.38% [+18.35, +50.20] | 3,653,632 | 3,768,320 |
+
+The [ordinary frame profile](oracle/integrated/seam16/profile.csv)
+counts 190,226 calls across 70 of 353 entry points. It covers neither
+the retained reader nor multisample retirement. Frame medians vary
+substantially on this shared host. The repeat intervals for both new
+workloads exclude parity. Keep shipping Rust.
+
+### RFC candidate for selected rows in two borrowed tables
+
+[inferred] A release touches a compact acquisition prefix and a bucket
+in a separate table. Express a checked split of the held row and its
+destination under a single owner. Make the selected size row a second
+independent loan. Return an initialized prefix of destruction tokens,
+plus a resume position on exhaustion. Require the same first failure,
+token order, visit counts and stale-generation behavior before timing.
+Compare with a handwritten pair of explicit slices in K and Rust.
+Test whether one call per view reduces the overhead before adding new
+syntax. A separate profile should drive both active paths. No review
+was convened under the lane restriction. Astra 6.3, Fable and Neon
+remain open.
+
+## Frame and order handoff
+
+The renderer takes the blended draw callback for a single draw and
+must restore that same id. A second take is refused. A wrapped
+revision can affect orders in every view, so check expiry across
+the retained set before lowering high watermarks. The tests cover
+equal revisions, a lower revision, a missing slot and a foreign
+producer id. The order comparator accepts provider owner order
+separately from interned owner identity. A slot move preserves the
+comparison key. None of these standalone tests earns integration
+credit before the consumers switch over.
+
+### Read-only record prefix proposal
+
+Support the checked read-only prefix of a record slice, including
+zero length. Preserve the original owner and end the derived loan
+before a mutable edit. Reject an oversized prefix before accessing
+any element. Compare with the explicit used count in observer.lsrk
+and a Rust slice on equal lengths and the same unsuccessful requests.
+
+## Target, issuer and generation handoff
+
+These contracts give the frame and sync consumers the same loan
+semantics without copying the device tables. A texture's generation
+participates in view reuse, even if the surface id and extent match.
+The key registry compares the selected producer's name before words.
+The word table can be shared across selections and must stay borrowed
+until comparison ends. Pose growth uses the selected logical bank and
+publishes the new length only after allocation succeeds.
+
+The first rotation test rejected 39 of 40 sampled changes. It checked
+a valid physical generation zero after reallocation but tested generation
+one only with invalid ids. A successful generation-one reallocation
+using a new directory makes the upper bound observable. All 40 failed
+on repeat. No new production coverage is claimed by this handoff.
+
+## Geometry membership and order loans
+
+A view can draw the same world geometry in multiple passes. The
+merge accepts one sorted distinct row per view so the view acquires
+one membership. The view set exists only while at least two views
+hold that geometry, except under the keep seed. The tests cover
+both merge directions, one empty side at termination, stable rows
+and forced rebuilds. A scoped pose or payload count refuses both
+underflow and overflow before publication.
+
+Order loan tests use a partially filled directory, a recycled id
+and the highest physical id accepted by the mirror. The next
+logical prefix must be one wider than a u32, even when all the
+stored prefix keys fit in a u32. Sync replay tests include a
+removed look that is added again. The producer sees the removed
+key before replay. Erasing every removed key unconditionally at
+the end would lose the later addition.
+
+## Named targets on 3214567e
+
+Each view owns an ordered row of static names and a separate resource
+index for sampling inputs. K orders names by UTF-8 bytes. The Rust bridge
+lends the bytes of the selected entry and returns the typed payload or
+the insertion point. A group survives only while all its sampled view
+handles match in order. At retirement K selects whether to release
+shared depth, private depth and each group. Replacing an image of the
+same extent must still invalidate bindings to its old view.
+
+The [isolated comparison](oracle/integrated/seam17/name_section.csv)
+uses 64 views with eight names per view, plus an absent view and name.
+Each arm performs 131,072 lookups after populating its tables. The
+shipping control uses KeyMap and OrderedMap. The second Rust control
+walks the same AVL links and binary search range as K. Over 21 paired
+rounds K took 24.22% less time than shipping Rust (bootstrap 95%
+interval −29.42% to −14.43%) and 8.48% more than the equivalent
+control (+1.19% to +15.13%). The view header grew from 112 to 120
+bytes. Each name table header fell from 112 to 24 bytes. The probe
+takes eight bytes. These counts exclude backing allocations.
+
+The integrated scene uses the original Invert producer. It checks
+128 encoded frames across 64 views and refuses any new bind group on
+the second visit. It then times 1,000 frames. These are paired changes
+relative to shipping Rust. RSS is the median number of bytes for each
+process on the first run. The repeat reuses the two executables.
+
+| Scene | Integrated change [95% interval] | Repeat [95% interval] | Rust RSS | K RSS |
+|---|---:|---:|---:|---:|
+| frame | +55.39% [+25.84, +71.17] | +34.42% [+19.72, +67.87] | 3,538,944 | 3,653,632 |
+| timed | +53.65% [+37.23, +70.41] | +65.79% [+29.79, +95.56] | 3,588,096 | 3,686,400 |
+| deadline | +83.44% [+63.16, +100.79] | +53.69% [+44.04, +70.95] | 3,538,944 | 3,653,632 |
+| payload | -29.03% [-38.27, -12.89] | -35.86% [-45.77, -3.32] | 4,915,200 | 4,866,048 |
+| device | +34.71% [+22.16, +47.94] | +43.92% [+23.63, +53.07] | 2,686,976 | 2,719,744 |
+| zero | +25.61% [+20.90, +32.88] | +30.24% [+22.69, +47.21] | 3,670,016 | 3,735,552 |
+| buffers | +33.88% [+18.61, +39.92] | +31.74% [+29.28, +36.11] | 3,342,336 | 3,375,104 |
+| msaa | +26.26% [+22.55, +46.89] | +30.25% [+11.59, +49.49] | 3,670,016 | 3,751,936 |
+| named | +19.53% [-6.39, +22.70] | +40.21% [+1.41, +55.34] | 4,014,080 | 4,096,000 |
+
+The integrated comparison against shipping Rust includes every earlier
+change. Neither the lookup result nor the interval crossing zero on the
+first integrated run supports adoption. The separate [profile](oracle/integrated/seam17/profile.csv)
+counts 234,728 entries across 77 of 363 functions on the ordinary frame
+scene with setup. Finding a view took 8,090 entries. Probing a name
+and advancing the search together took 30,339 more. The scene never
+reaches the sampling equality check. Future work should measure the
+named workload separately before attributing its regression to lookup.
+
+### RFC candidate for borrowed name lookup
+
+A borrowed table of byte spans could let one call search every candidate
+without a host round trip per comparison. Validate lengths against one
+immutable byte owner and bind the row result to the lifetime of that
+owner. Compare against Rust on identical contiguous storage. Account
+for packing time and retained name bytes, particularly for one-entry
+views, before proposing a compiler change. Keep the existing lifetime
+and refusal checks. The lane excludes external review. Astra 6.3,
+Fable and Neon remain open.
+
+## Partial writes and callback ownership
+
+The row budget is saturating because an oversized first block
+may consume more than the frame's allowance. Account for all
+accepted bytes and retain the partial row cursor. Exhausting a
+counter must leave both the cursor and the accounting unchanged.
+The last clip's generation occupies word 379. Word 384 remains
+the aggregate reference count, outside all 64 rectangle records.
+
+A shelf can be shared by two producers and one producer can wait
+on two shelves. Coalescing uses both ids within one scope. Moving
+a callback on a duplicate would leak or release a live claim.
+Cancellation preserves order and clears the old tail. The tests
+check both wildcard directions, capacity retry and suppression of
+a duplicate even at capacity.
+
+## Producer transition checks
+
+The change read keeps duplicate rows in declaration order. A lost
+view outranks the world restart, which outranks a local history.
+Handoff of payload rows charges the full count times stride in u64
+and empties the two registration handles. A producer can register
+only an observer. That transfer charges zero bytes.
+
+Sparse step writes exercise an offset table with dirty backing
+storage. A hole must return default requirements. Variant search
+returns the first match even if the id is zero or the largest u32.
+Dirty rows coalesce across changes while each settle bank owns its
+own bit. Draining one bank cannot drop the other's notification.
+
+## Immutable image and pipeline loans
+
+Registration distinguishes a one-level mip chain from an ordinary
+texture. The former validates level sizes. The latter retains the
+original bytes without checking for a tightly packed chain. The
+loan test keeps this distinction and checks that a stale byte owner
+cannot create a resource. Alternate pipeline tables are lazily cloned
+and never share mutable ids with other variants.
+
+## Draw order and membership
+
+The clip split tests cut a run of 64s at an input span boundary,
+then return to zero. Emitting the unchanged span list when all
+slots are zero avoids expanding unclipped spans. The moved queue
+tests insert in provider order, which need not follow interned id
+order. A bound edit does not enter the sync queue for a spatial
+observer. Counted membership preserves survivor order across a
+removal. Draw ties ignore physical allocation and compare the
+full part width, even when only bit 16 differs.
+
+## Registration boundaries and inspection
+
+The shelf loan carries session and epoch but no device lifetime
+capabilities. A rejected shader key leaves publisher state untouched.
+Tests cover stale owners, a second post producer, registration
+after sync and simultaneous frame validation failures.
+
+An outstanding callback must keep a stable shelf identity alive.
+The last release clears its id. A snapshot can contain multiple
+records for an owner. The wait-time seed selects the first.
+Report placement preserves edge coordinates and signed zero. Using
+width and height as extents would shift the right and bottom edges.
+
+## Selection and installation
+
+Comparing the serialized little-endian bytes would order 256
+before 255. The selection tests cover this case, equal prefixes
+of different lengths and equal keys with different text digests.
+A missing pixel key or a short result vector leaves the destination
+unchanged. Multiple registrations may use a single table entry.
+The slot count therefore describes the resolved vector.
+
+## Reuse across consumers
+
+A contiguous request for one element still activates run allocation.
+Only a successful conversion transfers ownership. A dirty chunk
+keeps its last representative, including absence. Filling the dirty
+queue must stop a new insertion without preventing an edit to an
+already queued chunk.
+
+The pass plan tests enumerate all 16 combinations of prior presence,
+nonempty batch input, forced rebuild and reuse eligibility. A failed
+read restores the previous presentation id and invalidates the serial.
+The same loan cannot be committed a second time.
+
+## Wire boundaries and range lookups
+
+A text argument has three callback ranges even if its bytes
+are empty. The cursor distinguishes an empty final range from
+the end sentinel. The abort slot test accepts the last three
+bytes at offset 1021, rejects the next byte and checks all five
+bytes visible after overflow. The ordinary refusal sink is
+fallible and can fail before this limit.
+
+Counted range iteration advances past a zero count. A stale
+position or a position equal to the end would otherwise move
+the cursor backwards or into an adjacent batch. The pixel view
+tests separate insertion from replacing a previously valid grid.
+
+## Public imports and baked builds
+
+A runtime boolean cannot remove evaluation of an argument at
+the call site. Separate constructors let a generated baked caller
+omit the expression. No K procedure can remove an argument already
+evaluated in Rust. Keeping the existing Rust macro preserves that
+guarantee for downstream packages. Checked snippets must agree
+with the shape's declaration order. The interchange tests cover
+a nonzero field offset, a short record and a mismatched name.
+
+## Pipeline and image preparation on 3214567e
+
+K keeps the pending layout and shader tokens, variant selection,
+sample and descriptor decisions, mip cursor, presentation identity,
+depth owner and buffer growth policy. A producer lends each dense
+row by itself. The host retains the backing allocations, type-specific
+GPU handles, descriptors and callback entry points. Per-producer
+request words drive creation and upload order. Pending entries
+are consumed only on the corresponding draw. Hints are read-only.
+
+### Controls and memory
+
+The [lazy workload](oracle/integrated/seam19/lazy_section.csv)
+uses 512 blocks of 256 queries into 65 pending rows. The first
+query consumes slot 32. The rest must miss even though 64 other
+entries are still waiting. Shipping Rust runs the pinned method.
+Equivalent Rust takes the matching tagged row from a dense vector.
+All three arms check the recorded commands and outstanding count.
+Both row layouts use 24 bytes per cell, or 1,560 bytes before
+vector overhead. K stores two further u64 counters. The equivalent
+arm shares that 16-byte table. All three arms use a recording sink
+and start the clock after allocating the row storage.
+
+The [image workload](oracle/integrated/seam19/allocation_section.csv)
+records ten levels for each of 16,384 image chains. The width
+varies from 512 through 638 and the height from 1 through 5. Each
+arm reuses a 240-byte sink. The K and matched Rust cursors each
+take 24 bytes. The pinned loop has an eight-byte span and three
+u32 scalars before padding. This comparison isolates the level
+walk. It excludes texture allocation and submission.
+
+The controls compile with rustc -O, one codegen unit and overflow
+checks. The K arm includes entry guards. The generated bridge and
+row loans remain part of its cost. Three warmups precede 21 rotated
+triplets. The intervals below resample paired ratios. No section
+time estimates a whole frame by itself.
+
+| Operation | Shipping median ns | Equivalent median ns | K median ns | K vs shipping [95% interval] | K vs equivalent [95% interval] |
+|---|---:|---:|---:|---:|---:|
+| Lazy queries | 177,375 | 171,083 | 675,958 | +258.79% [+231.94, +280.64] | +267.43% [+224.80, +285.72] |
+| Level walk | 981,875 | 1,005,958 | 1,170,916 | +21.41% [+16.21, +25.51] | +21.10% [+16.67, +22.88] |
+
+The paired ratios differ from ratios of column medians. The
+repeated miss path crosses the foreign interface twice per query
+while the Rust controls can inline both operations. That makes
+the boundary an optimization candidate. The measurements alone
+cannot separate the boundary cost from row access or guard checks.
+
+### Integrated controls
+
+The waiting producer has 64 unused entries. Both renderers encode
+the same hints twice before timing, leaving the unused entries
+pending during repeated frames. The allocation scene registers
+a ten-level chain on the two-band producer. It rotates four
+surfaces, supplies a fresh texture on each frame and rebuilds
+every eighth frame over 512 frames. The first 16 and last eight
+frames are encoded. Each checked rebuild must issue exactly nine
+non-base mip writes. Process RSS includes the rest of the renderer.
+It cannot isolate heap cost per pipeline.
+
+| Scene | Integrated change [95% interval] | Repeat [95% interval] | Rust RSS | K RSS |
+|---|---:|---:|---:|---:|
+| frame | +26.06% [+9.00, +90.15] | +61.33% [+36.19, +80.05] | 3,522,560 | 3,653,632 |
+| timed | +10.48% [-26.54, +54.69] | +64.28% [+42.20, +83.59] | 3,555,328 | 3,653,632 |
+| deadline | +61.95% [+26.75, +104.72] | +57.43% [+42.66, +73.09] | 3,555,328 | 3,653,632 |
+| payload | -31.53% [-59.03, +5.98] | -33.25% [-40.59, -23.08] | 4,784,128 | 4,603,904 |
+| device | +46.02% [+32.87, +64.04] | +44.30% [+24.13, +63.83] | 2,670,592 | 2,703,360 |
+| zero | +30.60% [-18.92, +37.26] | +51.77% [+27.81, +57.43] | 3,670,016 | 3,751,936 |
+| buffers | +38.98% [+30.86, +75.29] | +54.84% [+24.88, +60.49] | 3,325,952 | 3,407,872 |
+| msaa | +44.68% [+25.51, +83.68] | +55.81% [+41.36, +63.11] | 3,686,400 | 3,817,472 |
+| named | +36.83% [+16.97, +60.68] | +19.64% [-4.17, +30.94] | 4,046,848 | 4,128,768 |
+| lazy | +34.13% [+22.96, +67.48] | +38.38% [+9.95, +53.17] | 3,768,320 | 3,850,240 |
+| allocation | +26.44% [+16.85, +43.17] | +22.28% [+6.30, +49.75] | 3,915,776 | 4,030,464 |
+
+### Separate optimization trial
+
+The [release comparison](oracle/integrated/seam19/delivery.csv)
+rechecked 33,280 fault decisions. It then measured 25 rotated
+rounds, comparing a release gate at the call site against making
+the normal K query, an equivalent Rust query and shipping Rust.
+The gate still executes K whenever the seed is enabled. It reduced
+time by 13.37% against the integrated arm [−20.22, −1.39] but
+remained 57.29% slower than shipping [+33.36, +63.21]. Against the
+Rust query in the otherwise identical adapter the change was
+−0.35% [−15.86, +12.73]. The second shipping control differed by
++6.21% [−4.87, +16.87]. Median peak RSS was 3,670,016 bytes gated,
+3,653,632 with either ungated query and 3,538,944 for the first
+shipping control. The baseline remains ungated. An advantage over
+one slower arm under load cannot establish adoption parity.
+
+### Call profile and follow-up
+
+The [profile](oracle/integrated/seam19/profile.csv) counts 251,938
+calls to 94 of the 390 instrumented functions during setup and
+1,011 frames. It measures frequency, not time. There are 55,646
+fault queries, 15,172 name probes, 15,167 name comparisons and
+8,090 name index lookups. The resource path makes 3,033 mirror
+decisions and 2,022 layout calls. This scene does not exercise
+pending pipeline consumption. Its result cannot establish a lazy
+pipeline speedup.
+
+### RFC candidate for a checked row window
+
+Permit a bounded mutable window on an existing record slice. Check
+the start and length before forming the loan and keep the allocation
+and layout identity of the parent. Reject overlap, escape and
+mutation of the parent while the window is live. Test the final
+empty range, a caller-provided end beyond the allocation and a
+window into the middle of the pending vector. Compare a two-row
+lookup against separate row calls in K and a Rust slice split on
+the same layout. A useful result saves host transitions and checks
+without lengthening the lifetime of the pending handles.
+
+In a separate optimization trial, batch invariant fault and layout
+queries per frame and compare identical K and Rust layouts under
+the same model seeds. Keep the negative tests and report the
+additional temporary bytes. Preserve shipping Rust until the
+integrated and isolated gaps close. The lane excludes outside
+review. Astra 6.3, Fable and Neon remain open.
+
+## Values and keys in the device build on 3214567e
+
+The keys and values handoffs keep their own evidence archives.
+The aggregate uses the same pinned join and group drivers that
+the keys sweep hashed. The aggregate first checks a disposable
+copy of the four-column inventory against all ledgers and the
+Rust files. Only line units change in this copy. The production
+build reads the original K. Device-only test dependencies stay
+in the separate [device driver](oracle/device_group.py). The
+shared import check compares all three base units with snapshot
+007, including the two formatters that the values lane vendors.
+
+K now chooses the producer for a hint request and the order of
+the two passes. Reading a pending cell leaves it available to
+another hint or to the next draw. K decides which overrides
+survive device loss. A new registration uses the target default.
+Both upper and lower GPU debug words use the same fault lookup as
+the renderer. The Rust bridge still lends storage for typed device
+handles, resolves callbacks, materializes descriptors and submits
+the commands.
+
+### Isolated measurements
+
+The [hint walk](oracle/integrated/handoffs/hint_section.csv)
+uses four producers with 65 cells each. Cell 32 has already
+been drawn. Each arm makes 4,096 requests including 1,024 misses
+and alternates the preferred entry. The original method and the
+equivalent Rust control share the K arm's ordered output format.
+All runs checked counts and an order-sensitive digest. Descriptor
+generation and submission are outside this measurement.
+
+The pinned optional tuple and both tagged cells each take 24 bytes.
+A single table uses 6,240 bytes of row storage. A full result
+uses another 1,024 bytes of occupied output cells before capacity
+rounding. The host benchmark constructs both representations before
+the timer. These byte counts are per representation.
+
+After three warmups the runner rotated three optimized arms for
+21 rounds. Percentages are medians of paired ratios. Intervals
+are 95% paired bootstrap estimates. The controls retain overflow
+checks. The K times include its generated entry checks.
+
+| Work | Shipping ns | Equivalent ns | K ns | K vs shipping | K vs equivalent |
+|---|---:|---:|---:|---:|---:|
+| Hint walk | 1,732,375 | 1,745,709 | 2,065,167 | +18.20% [+9.33, +19.35] | +17.96% [+6.83, +19.42] |
+| Repeated lazy lookup | 140,083 | 145,083 | 538,750 | +284.47% [+270.60, +284.90] | +271.88% [+270.53, +272.96] |
+| Level walk | 936,167 | 933,167 | 1,154,042 | +23.15% [+22.97, +23.38] | +23.67% [+23.53, +23.75] |
+
+### Integrated measurements
+
+The [first run](oracle/integrated/handoffs) and
+[repeat](oracle/integrated/handoffs/repeat) used the same binaries.
+Each has 21 measured rounds after three warmups. The third arm
+runs shipping Rust again to measure noise. Integrated hint timing
+includes 1,024 real requests and 256 misses. The test encodes
+the first and last eight results and checks the pending hints
+again after timing. All three arms must agree on counts, hashes
+and packet lengths. Median process peak RSS is in bytes from the
+first run. It includes unrelated renderer state.
+
+| Scene | K vs shipping | Repeat | Rust RSS | K RSS |
+|---|---:|---:|---:|---:|
+| frame | +50.33% [+25.26, +88.89] | +45.75% [+27.81, +62.56] | 3,522,560 | 3,653,632 |
+| device | +39.41% [+25.45, +54.59] | +44.31% [+30.57, +82.93] | 2,686,976 | 2,768,896 |
+| lazy | +32.72% [+24.25, +63.63] | +36.72% [+11.31, +53.89] | 3,751,936 | 3,850,240 |
+| allocation | +29.65% [-6.87, +62.82] | -1.29% [-46.13, +58.30] | 3,915,776 | 4,079,616 |
+| hints | +42.69% [+19.55, +58.42] | +27.53% [-15.20, +53.65] | 3,932,160 | 4,046,848 |
+
+The [instrumented profile](oracle/integrated/handoffs/profile.csv)
+recorded 262,056 calls to 96 of 410 instrumented entries in setup
+and 1,011 frames. Fault selection accounted for 65,762 calls.
+A separate [release experiment](oracle/integrated/handoffs/delivery.csv)
+checked 33,280 tag, mask and mode combinations before measuring
+25 rounds. Gating the renderer call changed the integrated time
+by −11.66% [−15.41, +16.36]. The gated arm still took 41.36%
+longer than shipping Rust [+26.76, +68.89]. Replacing the fault
+lookup alone with equivalent Rust in the same integration gave
+a difference below 0.01% [−9.42, +16.98]. None of these controls
+isolates the entire renderer boundary. A full equivalent Rust
+port of all the joined representations is still missing.
+
+### RFC candidate for a checked batch of immutable loans
+
+A hint currently rechecks the same pending entries once per pass.
+Allow a generated entry to take a readonly byte buffer, validated
+ranges for the entry names and one scratch output for ordered indices.
+Reject an overlapping output or a stale allocation before writing.
+Preserve both the original ordering of ties and the empty result
+for a producer miss. Compare one call per row against the existing
+two passes and against equivalent Rust over identical row and range
+layouts. Charge name packing, scratch growth, empty rows and misses
+to each arm. A batch that needs new persistent name copies could
+increase both latency and memory.
+
+Keep shipping Rust. The isolated comparisons and the full frame
+regressions preclude adoption. The intervals for allocation and the
+repeat hint run also leave parity unresolved. The lane excludes
+outside review. Astra 6.3, Fable and Neon remain unfilled.
+
+## Independent provider recheck at 31a620780c
+
+All 28 files match the integration revision byte for byte. The
+new field offset logic carries the missing-width sentinel forward.
+The stable sort now reports a failed fill or destination operation
+before publishing success. The handoff also includes the expanded
+handle and shader-key tests. The [provider run](shared/providers.json)
+passed 35 tests on each of native O3, ASan with UBSan, Pilot and
+Wasm. These providers stay outside the renderer measurements until
+the corresponding consumers take ownership of the loans.
+
+## Shared row imports on 3214567e
+
+The ABI copy test only imported declarations. To measure the actual
+module boundary, oracle/loans.py now builds three modules. The outer
+entry calls an imported function per type with one read slice and one
+mutable slice. Both import the same frozen declaration. The unchanged
+native and Wasm clients accepted 98 copies and checked 484 fields and
+196 short calls on each target. Lean approved all 392 sites. These
+functions need no concatenation. Keep the tests separate from the
+production join. No performance or coverage claim changes.
+
+## Registration loans and shader installation
+
+The earlier shared table tested ids. keys/prepared.lsrk publishes a
+canonical byte prefix and a suffix in registration order. The new
+[session](shared/contracts/key_sessions.lsrk) reuses that validator
+and keeps exactly one resident copy. The slot and pixel keys are
+loans on that copy. The prefix is T bytes and N slots add 32N bytes.
+The immutable prepared image and the destination coexist during
+installation. With exact capacity the two buffers use 2(T + 32N)
+bytes. The live GPU and Rust producer storage have not switched.
+Keep the published state and the existing Rust comparison.
+
+The tests install two keys and one optional pixel key, then a shorter
+table without that key. Eleven classes of malformed and stale calls
+include a foreign renderer whose own prepared stamp matches its route
+table. The output must retain the entire old installation on refusal.
+The initial mutation sweep missed a span beginning exactly at the
+end of the store and a lookup in spare capacity one slot after the
+last producer. The second sweep refused all 40 changes in the fast
+stage. Rerun with `python3 oracle/key_contract.py "$NEW_WORK"` after
+changing these K files or vectors. The normal check compares the
+receipt, including the staged key codec, against the current sources.
+A stale-vector control failed as expected. No shared declarations
+changed. This handoff does not change production performance claims.
+
+## Shader module command stream
+
+The shader publication experiment uses the actual joined archive
+and Wasm. It links the GPU provider's typed command writer, shader
+key and handle table unchanged. K allocates the handle, selects
+source or baked commands, stages a command of up to 48 bytes,
+checks the destination and inserts the handle before publishing.
+A text copy does not count as a buffer upload. Cancellation drops
+the command and byte prefixes and the pending rows. Consumed
+indices stay consumed. The Rust host still supplies the other
+commands in the live renderer. This experiment does not replace it.
+
+### Correctness and ownership
+
+[The driver](device/stream/check.py) builds exact-gpu-device from
+the pinned GPU workspace with Cargo locked and offline. Its Rust
+client uses the real Frame encoder and live encoder. Each of 120
+cases constructs a fresh table at generation 91 and index 17. They
+cross five command counts including zero, four base text lengths,
+three key modes and two encodings. Both linked targets matched
+1,146,408 bytes across 1,776 commands. The native client also
+compares committed handle rows with an independent Rust model.
+The smaller 72 packets replay under the three-arm K test runner and
+Wasm. Four more tests cover short loans, refusals without edits,
+zero capacity, pre-finish commit, forced text, cancellation and
+publication. [The receipt](device/stream/results.json) gives the
+two Lean counts. There is no extra rung claim.
+
+The first mutation pass missed two changes to capacity checks
+and one change to an unreachable cancellation failure. The first
+comparison for command capacity was redundant since every command
+is nonempty. Replace both arithmetic conditions with widened bounds,
+exercise true zero capacity and use the provider's cancellation
+result directly. Subsequent passes before and after the copy change
+rejected 39 of 40 faults. The [survivor](mutation-survivors.tsv)
+skips the error return from a fresh open encoder with exactly
+48 available bytes and no command longer than 48. Keep the check
+for future provider changes. Neither spelling can reach the branch
+today. The sweep uses one job and stops at the first refusal.
+
+### Comparison and separate profile
+
+[Raw observations](device/stream/comparison.json) include both
+implementations of the K copy. Apply [the initial patch](device/stream/initial.patch)
+to module.lsrk in scratch to reconstruct the slower source. Each
+measurement handles 64 modules and finishes a frame. Thirty paired
+rounds follow three warmups. The six execution orders rotate.
+Each sample averages 350 frames or 50 for the largest payload.
+Intervals resample paired percentage changes 5,000 times and take
+the central 95 percent of medians. They do not describe other machines.
+
+| Workload | Initial K ns | Revised K ns | Matched Rust ns | Rust device ns | K vs matched, 95% | K vs device, 95% |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Baked keys, recording | 7,856 | 6,707 | 3,093 | 4,124 | +107.42% [+37.63, +108.10] | +57.37% [+52.59, +122.09] |
+| Source, 4 KiB, live | 106,604 | 14,626 | 11,600 | 14,862 | +25.48% [+24.01, +26.44] | −1.63% [−2.79, −0.92] |
+| Mixed, recording | 19,726 | 17,483 | 12,802 | 16,443 | +21.90% [+8.14, +22.13] | +4.95% [+3.36, +25.09] |
+
+The first four times are medians of each arm. The paired median
+need not equal the ratio of these medians. The K and matched Rust
+arms reuse fixed backing buffers and a staged handle table. Rust
+can inline the matched operation. K crosses the generated ABI for
+each producer. The device control constructs the corresponding Rust
+commands and fresh vectors and calls the shipping wire encoder. It
+omits the handle transaction. It measures encoding, not a full game
+or submission. This distinction matters for both memory and timing.
+
+| Workload | K and matched storage B | Rust device storage B | Output B |
+| --- | ---: | ---: | ---: |
+| Baked | 7,696 | 12,360 | 3,104 |
+| Source | 529,164 | 796,454 | 263,838 |
+| Mixed | 27,818 | 37,877 | 13,165 |
+
+These are retained capacities including container headers and output.
+They exclude inputs, temporary allocations, allocator metadata, code
+and stacks. They are not a peak RSS measurement. The local command
+uses up to another 48 bytes of stack storage before compiler reuse.
+
+A separate profile times issue, encoding and commit. For the live
+case their initial medians were 109,500, 6,375 and 42 ns. Copying
+through a bounded suffix reduced them to 8,708, 6,166 and 42 ns.
+The final program passed the same packets. See [the offset copy
+proposal](offset-copy.rfc.md). The measured cost still exceeds
+matched optimized Rust on every primary case. Keep Rust. Integrated
+measurements of the shipping renderer remain separate.
+
+Astra 6.3, Fable and Neon remain unfilled review seats. The lane
+brief prohibits reviewers and remote commands. No substitute
+review or external model was used.
+
+### Shader commands from the renderer's own tests
+
+The six existing stock captures contain ten frames. The two particle
+measurements each include three length prefixes, accounting for
+24 bytes of their combined 64,236 bytes. The frame data total
+64,212 bytes. In four frames the first four commands occupy 152
+bytes before a source shader. The arena is empty at that point.
+The replay borrows the original text, stages the command in that
+position and supplies the other command bodies from Rust. The K
+frame encoder then emits all ten frames in both modes on both
+targets. The first attempt with a short command loan and the second
+with a short arena preserve all lent storage. The next call using
+the exact input sizes succeeds.
+
+These fixtures exercise the real nonzero command cursor. None has
+a nonzero source offset or a baked key. The synthetic cases remain
+necessary for those conditions. The [packet receipt](device/stream/recorded.json)
+ties this trial to the saved input hashes and the expanded archive.
+
+### Installation and device loss
+
+A fifth ownership test links the shared session and the GPU command
+publisher as siblings. The caller prepares a canonical table with
+a pixel-clear row and one slot answer. After installation the test
+zeros the entire preparation buffer, emits both keys and compares
+all 64 encoded key bytes against the inputs. Generation one cancels.
+Generation two uses the same installation with fresh handles and
+commits both creations. Neither operation needs source arena space.
+All three native arms and Wasm passed. This is a new composition
+test. It changes neither sampled K body nor the fixed sweep inputs.
+
+### Fresh GPU captures on the expanded join
+
+The separate GPU run used the 105-unit overlay and the unchanged
+Rust tests on both sides. Two stock and four overlay render-core
+cases and two 2D cases per arm passed. The six captures matched
+the fixture hashes byte for byte. The [new readback record](oracle/adapter/readbacks.json)
+uses the same archive as [the packet check](device/stream/results.json).
+The recorded-frame test ran again against the newly emitted Rust
+packets. The ten frames, four shader commands and eight refusal
+checks per target matched the earlier run. The applications still
+submit their commands through the original device.

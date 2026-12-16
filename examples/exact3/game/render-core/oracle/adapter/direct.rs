@@ -22,6 +22,37 @@ fn rows(src: &str, name: &str) -> Vec<Vec<u32>> {
     data
 }
 fn main() {
+    for v in rows(include_str!("../../device/oracle/vectors.txt"),"cache") {
+        let mut keys=[0;80];
+        let mut prev=[0;2];
+        let mut serial=0;
+        for pair in v[1..].chunks_exact(5) {
+            let mut a=[0;40];
+            let mut b=[0;40];
+            a[v[0] as usize]=pair[0] as u8;
+            b[v[0] as usize]=pair[1] as u8;
+            let plan=k::rc_view_cached(&mut keys,serial!=0,&a,&b).unwrap();
+            let mut value=|n|match n {
+                0=>{serial+=1;serial},
+                1|2=>prev[n as usize-1],
+                _=>unreachable!(),
+            };
+            let left=value(plan&3);
+            let right=match plan>>2 {3=>left,n=>value(n)};
+            assert_eq!([left,right,serial],&pair[2..]);
+            prev=[left,right];
+        }
+    }
+    let mut views=[0u64;26];
+    for i in 0..2 {
+        assert!(k::rc_view_commit(&mut views[13*i..13*i+13],i as u32,4+i as u64,7).unwrap());
+    }
+    assert_eq!(k::rc_view_forget(&mut views,0).unwrap(),1);
+    let mut cursor=k::rc_view_begin(1,false).unwrap();
+    assert_eq!(k::rc_view_sweep(&mut cursor,&mut views,7).unwrap(),0);
+    assert_eq!(cursor.release,0);
+    assert_eq!(k::rc_view_sweep(&mut cursor,&mut views,7).unwrap(),3);
+    assert_eq!(k::rc_view_pick(&views[..13],1).unwrap(),5);
     let mut table = k::rc_slots_new(42).unwrap();
     let mut routes = [k::RcSlotRoute::default(); 65];
     let mut expected = std::collections::BTreeMap::new();

@@ -8,4 +8,4 @@ export CARGO_NET_OFFLINE=true PYTHONDONTWRITEBYTECODE=1 PATH="$HOME/.bun-1.4.5/b
 if [[ "${1:-check}" == check && "${RC_JOIN_CHECK:-}" != 1 ]]; then
     exec ../check.sh
 fi
-python3 ../oracle/group.py "${1:-check}"
+python3 ../oracle/device_group.py "${1:-check}"

@@ -1,0 +1,41 @@
+from "types.lsrk" import RcWaiting
+
+// Keep the shelf id and callback distinct. When a producer re-registers
+// during a drain, keep the new callback and drop the older retained one.
+pub record RcWaitTicket:
+	row: RcWaiting
+	callback: u32
+
+pub record RcWaits:
+	scope: u32
+	used: u32
+
+// Per-scope loans. 0 invalid, 1 already held, 2 inserted, 3 needs room.
+// Reserve storage before moving a callback into the queue.
+pub fn rc_wait_publish(edit queue: RcWaits, edit slots: Slice[RcWaitTicket], ticket: RcWaitTicket) -> u32:
+	if ticket.row.scope!=queue.scope or ticket.callback==0 or queue.used>slots.len: return 0
+	for i in 0..<queue.used:
+		if slots[i].row.owner==ticket.row.owner and slots[i].row.shelf==ticket.row.shelf: return 1
+	if queue.used==slots.len: return 3
+	slots[queue.used]=ticket
+	queue.used+=1
+	return 2
+
+// Remove one claim at a time. The caller releases the returned callback
+// before another query. The released cell cannot be borrowed again.
+pub fn rc_wait_cancel_one(edit queue: RcWaits, edit slots: Slice[RcWaitTicket], owner,shelf: u32, all_owners,all_shelves: bool) -> u32:
+	if queue.used>slots.len: return 0
+	var result=0
+	for i in 0..<queue.used:
+		if result!=0:
+			slots[i-1]=slots[i]
+		else:
+			if not all_owners and slots[i].row.owner!=owner: continue
+			if not all_shelves and slots[i].row.shelf!=shelf: continue
+			result=slots[i].callback
+	if result!=0:
+		queue.used-=1
+		var tail=slots[queue.used]
+		tail.callback=0
+		slots[queue.used]=tail
+	return result

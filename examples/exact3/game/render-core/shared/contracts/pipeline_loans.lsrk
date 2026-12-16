@@ -1,0 +1,40 @@
+from "types.lsrk" import RcStepPipelines, RcStepPipeline
+
+// Call rc_post_variant on the first matching variant and then
+// rc_pipeline_target on the selected row. No match is a valid input.
+pub record RcTargetFilter:
+	first: u32
+	count: u32
+	encoded_only: bool
+	linear: bool
+
+pub record RcVariantPair:
+	encoded: u32
+	linear: u32
+
+pub fn rc_find_variant(filter: RcTargetFilter, pairs: Slice[RcVariantPair], id: u32) -> u64:
+	if as_u64(filter.first)+as_u64(filter.count)>as_u64(pairs.len): return 0x100000001
+	for i in 0..<filter.count:
+		let pair=pairs[filter.first+i]
+		if pair.encoded==id: return as_u64(pair.linear)
+	return 0x100000000
+
+pub fn rc_default_step() -> RcStepPipeline:
+	return RcStepPipeline(color_only: 0,has_filter: 0,filter_binding: 0)
+
+pub fn rc_step_get(table: RcStepPipelines, rows: Slice[RcStepPipeline], id: u32) -> RcStepPipeline:
+	if as_u64(table.first)+as_u64(table.count)>as_u64(rows.len): return rc_default_step()
+	if id>=table.count: return rc_default_step()
+	return rows[table.first+id]
+
+// The caller loans the reserved prefix including any unused cells.
+// No growth or overwrite may cross into another producer's range.
+pub fn rc_step_insert(edit table: RcStepPipelines, edit rows: Slice[RcStepPipeline], id: u32, step: RcStepPipeline) -> bool:
+	if as_u64(table.first)+as_u64(table.count)>as_u64(rows.len): return false
+	if id>=rows.len-table.first: return false
+	if id>=table.count:
+		for k in table.count..<id:
+			rows[table.first+k]=rc_default_step()
+		table.count=id+1
+	rows[table.first+id]=step
+	return true

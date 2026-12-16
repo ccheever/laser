@@ -1,0 +1,36 @@
+from "types.lsrk" import RcRetainedDraw, RcReported, RcPosed, RcPlaced
+from "retained_loans.lsrk" import RcShelfRef, rc_shelf_share, rc_snapshot_find, rc_pose_loan, rc_report_place
+
+pub fn test_rc_last_shelf() -> bool:
+	var shelf=RcShelfRef(id: 2,refs: 1)
+	if rc_shelf_share(edit shelf:,id: 1,add: true)!=0: return false
+	if rc_shelf_share(edit shelf:,id: 2,add: true)!=1 or shelf.refs!=2: return false
+	if rc_shelf_share(edit shelf:,id: 2,add: false)!=1 or shelf.refs!=1: return false
+	if rc_shelf_share(edit shelf:,id: 2,add: false)!=2 or shelf.refs!=0 or shelf.id!=0: return false
+	if rc_shelf_share(edit shelf:,id: 0,add: false)!=0: return false
+	shelf.id=3
+	if rc_shelf_share(edit shelf:,id: 3,add: true)!=0: return false
+	shelf.refs=0xffffffff
+	return rc_shelf_share(edit shelf:,id: 3,add: true)==0 and shelf.refs==0xffffffff
+
+pub fn test_rc_retained_borrow() -> bool:
+	var rows: FixedArray[RcRetainedDraw,3]=fixed_new()
+	rows[0]=RcRetainedDraw(owner: 9,record: 6,pair: 5)
+	rows[1]=RcRetainedDraw(owner: 8,record: 7,pair: 4)
+	rows[2]=RcRetainedDraw(owner: 9,record: 8,pair: 3)
+	if rc_snapshot_find(rows: rows.as_slice(),owner: 9)!=0: return false
+	if rc_snapshot_find(rows: rows.as_slice(),owner: 8)!=1: return false
+	if rc_snapshot_find(rows: rows.as_slice(),owner: 7)!=0x100000000: return false
+	let report=RcReported(scope: 2,producer: 1,tick: 55,phase: 0x3f000000,report: 5)
+	let posed=rc_pose_loan(report:,row: rows[1],payload: 12,pose: 9,pair: 23)
+	if posed.owner!=8 or posed.record!=7 or posed.payload!=12 or posed.pose!=9: return false
+	if posed.endpoints!=4 or posed.pair!=23 or posed.phase!=0x3f000000: return false
+	let item=rc_report_place(left: 0x80000000,top: 10,right: 11,bottom: 15,depth: 0x3f800000)
+	if item.x!=0x80000000 or item.y!=10 or item.width!=11 or item.height!=15: return false
+	return item.layer==0 and item.tint==0xffffffff and item.depth==0x3f800000
+
+pub fn test_rc_shelf_one() -> bool:
+	var shelf=RcShelfRef(id: 1,refs: 1)
+	if rc_shelf_share(edit shelf:,id: 1,add: true)!=1 or shelf.refs!=2: return false
+	var invalid=RcShelfRef(id: 0,refs: 1)
+	return rc_shelf_share(edit shelf: invalid,id: 0,add: true)==0 and invalid.refs==1

@@ -1,13 +1,42 @@
 # Render core integration notes
 
-The lead owns root files, shared/ and device. Schedule is done.
-All eleven open groups have ready implementations and tests. Use
+The lead owns root files, shared/ and device. Schedule and values are done.
+The keys and values handoffs landed in 9103dc16d5. Use
 GROUPS.tsv for assignments. Keep prior coverage and evidence when
 adding a slice. The original sync
 group split at arrival.rs. Arrival owns the shelf model and readiness
 tests. Schedule includes post_baseline.rs and its three replayed cases.
 Sync owns the renderer, pose map and world transactions. See
 [GROUPS.tsv](GROUPS.tsv) for the complete partition.
+
+## keys
+
+Accepted the registration loan and the atomic publication request in
+keys/NOTES.md. Use shared/contracts/key_sessions.lsrk with the exact validator
+in prepared.lsrk. Import RcShaderRegistration and rc_shader_read
+to borrow a committed producer. Use RcKeySession, rc_key_session,
+rc_key_install and rc_key_at for the resident image. The staging
+recipe and the lifetimes are in [EXPORTS.md](EXPORTS.md#resident-shader-keys). A slot's selection may exist with zero words. Keep
+the individual timing bit on RcRegistrationState. The device checks
+made_any at preparation and the renderer checks identity and the live
+slot count at commit. Do not use the earlier token-only rc_keys_ready
+for an encoded image.
+
+Both line conventions are supported. In keys/oracle/integrate.py import
+manifest from aggregate alongside import join and call manifest() for
+the group list. Keep the local comparison against the Rust files. No
+change to the pinned group.py or join.py is required.
+
+## values
+
+Accepted the physical counts, the snapshot copies, both completed rows
+and the equivalent edit. The root audit verifies the snapshots, excludes
+the two base units from renderer mutations and includes the survivor.
+Keep local corruption checks and receipts in values. The root publishes
+combined evidence separately. In values/oracle/integration.py use
+`from aggregate import manifest` and `join.join(manifest()[0])`.
+An already normalized staged ledger and the other group's original
+physical counts can coexist. The frozen file partition is unchanged.
 
 ## All groups
 
@@ -376,3 +405,205 @@ common production join. Report new imports in NOTES.md.
 For device, gpu/emit.rs and zero_base.rs consume the same checked
 batch rows. The frame writer forwards the device's own resource
 handles. Keep ownership with the issuing device.
+
+## Attachment, layer, record and pixel consumers
+
+* Frame and passes can probe a sample row in attachments.lsrk before
+  requesting a new view. Device maintains the reference count and
+  consumes the retired pair. Never retain the index across a release.
+* Producer and assets pass one layer to resources.lsrk. The stride
+  includes every mip in that layer. The producer owns the bytes.
+* Producer, records, arrival and sync use RcRecordLoan for the current
+  callback. Report the first refusal before reading reference counts.
+* Passes and frame use pixel_hook.lsrk to apply options and publish
+  only fitted grids. Device uses the same hook to declare a vertex
+  uniform for its owner and forget the prepared resources on rebuild.
+
+The frame adapter and emitter now use the device fallback directly.
+Pass producer and half-open instance bounds to rc_zero_lookup before
+issuing a nonzero draw. Discard the temporary binding after the draw.
+The frame exposes no retained loan of mapped order bytes.
+
+## Poses, change readers and record rows
+
+Storage supplies the lowest free index to instance_slots.lsrk. Records
+and producer can check a pose loan with the same module. Sync and
+producer share the order and lifetime rules in row_sessions.lsrk.
+Records, storage and spatial can forward the movement bits without
+re-reading the store. The slot table retains keys while occupied.
+Readers borrow the change payload only during the callback.
+
+## Provider arrivals at 31a620780c
+
+Use [the tested provider snapshots](EXPORTS.md#upstream-interfaces-at-31a620780c)
+for new work. Storage, records, producer and sync share one owner pool.
+Sync, passes and frame borrow current simulation and camera state.
+Producer uses the same change loans as sync. Keys uses reflected
+fields and shader modules. Storage and spatial reuse sort buffers.
+Values gets the listed Place witness from the simulation's registered
+schema. Frame and device share the handle transaction and command
+stream. Keep the original Rust control until the consumer has an
+independent replay and the full join has passed.
+
+## Per-view buffers and multisampling
+
+Use one RcViewSweep per producer and view. Lend the 13-word rows to
+rc_view_sweep until a final action. Consume each retirement before
+lending the updated prefix again. After an allocation or replacement,
+commit the issued handles before invoking the producer. Copy both
+encoded pose keys into the cache in one rc_view_cached call.
+
+The attachment owner pairs RcSampleMode with two GDTree roots.
+Acquire only after a miss in this view. During release read the
+token before compaction. A depth leak seed removes the acquisition
+without decrementing the reference. A size retirement may invalidate
+an old mark. Never match the index without the generation.
+
+## Frame, phases, order and spatial
+
+Frame and layers share rc_frame_hook. Producer and renderer use a
+fresh RcAdmit cursor per registration. The renderer owns RcBlendPhase
+and its revision high watermarks. Finish every rc_blend_expired
+query before updating any watermark. Spatial owns RcSpatialHooks.
+Order passes the first occupied slot of a touched chunk. Keep owner
+comparison in the provider's order even if the slot number changes.
+Records validates pose-order output before the eager check returns.
+See [the interfaces](EXPORTS.md#frame-dispatch-and-ordering).
+
+## Resource and generation loans
+
+Frame, phases and device use the presentation loan and target
+dispatch rows in target_loans.lsrk. Check the complete texture token.
+For producer and records, issuer.lsrk checks the held run after the
+renderer and producer checks. Keys supplies the byte ordering of
+the names before comparing the recorded shader words. Renderer,
+storage and sync share pose_banks.lsrk. The instance bit selects the
+vector. Keep the fresh directory when swapping pending and unsettled.
+See [the loan conventions](EXPORTS.md#targets-tokens-and-pose-banks).
+
+## Geometry updates, ordered chunks and sync
+
+Give the geometry merge sorted, distinct pairs after filtering out
+non-emitting, procedural and view-local batches. Order owns the
+physical chunk ids. Consumers use a list's physical spans, even
+when the logical chunk order differs. Sync preserves removed keys
+through the callback, then replays changes in original order.
+See [the handoff](EXPORTS.md#geometry-users-order-and-change-delivery).
+
+## Frame queues and shelf callbacks
+
+One partially written layer can span frames. Preserve its row.
+Always validate a borrowed clip id against its current generation.
+During shelf sync, register fresh callbacks in a separate queue
+and discard duplicates from the old queue during the merge.
+See [the handoff](EXPORTS.md#layer-writes-clip-slots-subscription-changes-and-waiting-shelves).
+
+## Producer and culling state
+
+Move initial payloads and spatial storage once at registration.
+Pipeline ids can leave gaps in the per-step table. Unregistered
+steps use default requirements. A culling row can be both dirty
+and scheduled for a later rotation.
+See [the handoff](EXPORTS.md#change-reads-registration-storage-step-requirements-and-pending-bounds).
+
+## Immutable and pending resources
+
+Keep immutable image bytes for device rebuilds. Discard alternate
+pipeline tables with the device. A stale generation cannot borrow
+a pending pipeline in a replacement table.
+See [the handoff](EXPORTS.md#immutable-images-variant-tables-and-pending-pipelines).
+
+## Clip and pose callbacks
+
+Keep original spans when no live clip occurs. A pose change
+can update bounds without reordering or notifying the producer.
+Compare semantic owner and part only when a spatial draw ties
+on both depth and deferred batch.
+See [the handoff](EXPORTS.md#clip-splitting-pose-users-and-semantic-draw-order).
+
+## Registration and inspection
+
+Check keys before publishing a new registration. Reject an
+unsynchronized world before inspecting the view. Preserve
+retained endpoint pairs independently of later pose rotation.
+See [the handoff](EXPORTS.md#registration-frame-validation-and-report-loans).
+
+## Key preparation
+
+Compare numeric words after comparing producer names. Keep the
+first provenance even on an identical duplicate. Check registration
+count and identity at commit as well as at preparation.
+See [the handoff](EXPORTS.md#shader-key-table-and-staged-installs).
+
+## Run allocation, culling and order reuse
+
+Converting a singleton pool is one-way. Preserve the last
+representative of a dirty chunk even when it changes twice
+before refitting. Sweep wrapped revisions across views before
+looking up an order in one view.
+See [the handoff](EXPORTS.md#allocation-hooks-culling-work-and-pass-reuse).
+
+## Pixel registration and refusal delivery
+
+A rebuild drops GPU state while retaining each view's grid.
+A count of zero is a hit. A refusal writer stops on the first
+failed callback. An overflow replaces the full receipt with
+the five-byte overflow code.
+See [the handoff](EXPORTS.md#pixel-view-map-counted-ranges-and-receipt-sink).
+
+## Registering a shader
+
+Use the provider's formats and the registry's own name ids.
+Choose the source or baked entry at generation time. A baked
+caller should have no expression computing a shader string.
+See [the handoff](EXPORTS.md#public-names-shader-snippets-and-baked-registration).
+
+
+## Keys and values integration
+
+Both directories retain the integration branch's complete contents,
+including standalone evidence and their physical line counts.
+The combined run checks the inventory against the reference and
+stages every group check under the build target. Root evidence
+carries the new archive and reruns. The lead does not publish into
+another writer's directory.
+
+The keys mutation receipt pins oracle/group.py and oracle/join.py.
+Both match the receipt. Use oracle/aggregate.py for the combined
+manifest. It calls the pinned validator over a disposable copy of
+the ledgers and uses the original production files for the build. Device-specific test assembly and the two
+multiline edits live in oracle/device_group.py. The keys run supplies
+its own checked evidence path. The root reads that fresh file.
+The values numeric formatters are compared byte for byte with
+the latest base snapshot before staging the join. The aggregate
+survivor list includes both handoffs.
+
+The combined entry point is the root check.sh. Use
+`from aggregate import manifest` from a lead script under oracle/
+to validate both line conventions. The pinned join.manifest on
+its own expects every group ledger in inventory units. A group script
+staging just its own ledger can still encounter a physical count in
+the other group. Use the combined entry point for that integration
+until both group scripts can adopt the aggregate manifest.
+
+## Typed submission across frame and device
+
+The frame owner still lends Writer.commands and Writer.bytes.
+The device group can select the typed actions but cannot retire the
+Rust command storage until the frame writer, the submitter and all
+producers agree on which owner publishes the finished packet.
+Keep the byte arena live while command descriptors reference ranges
+within it. A cancelled frame must cancel its handle changes too.
+See the [current provider entry points](EXPORTS.md#upstream-interfaces-at-31a620780c).
+
+## frame
+
+The device now has a K shader command path for source, keyed and
+forced-text creation. Import GdStream, GdHandles and GdHandleSlot
+from the upstream modules named in
+[EXPORTS.md](EXPORTS.md#staging-shader-commands), and rc_module_push,
+rc_module_frame and rc_module_decide from device/stream/module.lsrk.
+Use one stream per frame for all producers. Do not finish the frame
+at a shader boundary. A refused submit cancels handle staging with
+byte and command publication. Keep the Rust path until every producer
+can write into this stream.

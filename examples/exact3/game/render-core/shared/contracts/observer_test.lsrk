@@ -1,0 +1,44 @@
+from "types.lsrk" import RcOrderEntry
+from "observer.lsrk" import RcSpatialHooks, rc_entry_order, rc_observer_install, rc_observer_touch, rc_observer_changed, rc_observer_moved, rc_pose_result
+
+pub fn test_rc_entry_order() -> bool:
+	var rows: FixedArray[RcOrderEntry,2]=fixed_new()
+	let a=RcOrderEntry(sort: 17,owner: 5,part: 2,slot: 9)
+	var b=a
+	b.slot=6
+	rows[0]=a
+	rows[1]=b
+	if rc_observer_touch(entries: rows.as_slice(),used: 0)!=0xffffffff: return false
+	if rc_observer_touch(entries: rows.as_slice(),used: 3)!=0xffffffff: return false
+	if rc_observer_touch(entries: rows.as_slice(),used: 1)!=9: return false
+	if rc_observer_touch(entries: rows.as_slice(),used: 2)!=9: return false
+	if rc_entry_order(left: a,right: b,owners: 2)!=2: return false
+	b.part=3
+	if rc_entry_order(left: a,right: b,owners: 2)!=1 or rc_entry_order(left: b,right: a,owners: 2)!=3: return false
+	if rc_entry_order(left: a,right: b,owners: 3)!=3 or rc_entry_order(left: b,right: a,owners: 1)!=1: return false
+	b.sort=16
+	if rc_entry_order(left: a,right: b,owners: 1)!=3 or rc_entry_order(left: b,right: a,owners: 3)!=1: return false
+	return true
+
+pub fn test_rc_observer_events() -> bool:
+	for i in 0..<32:
+		let hooks=RcSpatialHooks(write_run: i&1,plan: i&2,report: i&4,sort: i&8,sync: i&16)
+		if rc_observer_install(hooks:)!=(i==31): return false
+		let cell=(i&1)!=0
+		let inside=(i&2)!=0
+		if rc_observer_moved(index: 0,cell:,inside:)!=(i%4!=3): return false
+		if rc_observer_moved(index: 0xffffffff,cell:,inside:): return false
+		var expected=1
+		if cell: expected=5
+		if i==9: expected=7
+		if i>9: expected=0
+		if rc_observer_changed(index: i,count: 9,fresh: cell)!=expected: return false
+		if rc_observer_changed(index: 9,count: 9,fresh: false)!=3: return false
+	return rc_observer_changed(index: 0xffffffff,count: 0xffffffff,fresh: false)==0
+
+pub fn test_rc_pose_result() -> bool:
+	if rc_pose_result(before: 19,after: 0xffffffffffffffff,eager: true)!=0: return false
+	if rc_pose_result(before: 19,after: 0xffffffffffffffff,eager: false)!=0: return false
+	if rc_pose_result(before: 19,after: 18,eager: true)!=1: return false
+	if rc_pose_result(before: 19,after: 19,eager: false)!=1: return false
+	return rc_pose_result(before: 19,after: 18,eager: false)==2

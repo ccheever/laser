@@ -1,0 +1,25 @@
+from "runtime_books.lsrk" import RcPixelRuntime, RcCounts, rc_pixel_commit, rc_pixel_remove, rc_counts_consume
+
+pub fn test_rc_pixel_slots() -> bool:
+	var state=RcPixelRuntime(views: 0,count: 0,probes: 0,hook: 7)
+	if rc_pixel_commit(edit state:,present: false,action: 3): return false
+	state.views=1
+	for i in 0..<3:
+		if rc_pixel_commit(edit state:,present: false,action: i): return false
+	if not rc_pixel_commit(edit state:,present: false,action: 3) or state.count!=1: return false
+	if not rc_pixel_commit(edit state:,present: true,action: 3) or state.count!=1: return false
+	if rc_pixel_remove(edit state:,found: false) or state.count!=1: return false
+	if not rc_pixel_remove(edit state:,found: true) or state.count!=0: return false
+	if rc_pixel_remove(edit state:,found: true): return false
+	state.count=0xffffffff
+	return not rc_pixel_commit(edit state:,present: false,action: 3) and state.count==0xffffffff
+
+pub fn test_rc_count_cursor() -> bool:
+	var read=RcCounts(index: 7,at: 2,end: 8)
+	if rc_counts_consume(edit read:,found: true,old: 0x100000006)!=0xffffffffffffffff: return false
+	if rc_counts_consume(edit read:,found: true,old: 0x200000000)!=0 or read.at!=3: return false
+	if rc_counts_consume(edit read:,found: true,old: 0x800000002)!=0xffffffffffffffff or read.at!=3: return false
+	if rc_counts_consume(edit read:,found: true,old: 0x5ffffffff)!=0xffffffff or read.at!=6: return false
+	if rc_counts_consume(edit read:,found: false,old: 7)!=0x100000000 or read.at!=8: return false
+	read.end=0xffffffff
+	return rc_counts_consume(edit read:,found: true,old: 0xfffffffe00000002)==2 and read.at==0xffffffff

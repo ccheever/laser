@@ -1,0 +1,59 @@
+from "geometry_users.lsrk" import RcGeometryViews, RcWorldUsers, rc_geometry_change, rc_world_insert, rc_world_remove, rc_scope_use
+
+pub fn test_rc_geometry_difference() -> bool:
+	var left: FixedArray[u64,3]=fixed_new()
+	var right: FixedArray[u64,3]=fixed_new()
+	left[0]=1
+	left[1]=9
+	left[2]=0x200000000
+	right[0]=0
+	right[1]=9
+	right[2]=0x100000001
+	for n in 0..<4:
+		let rebuild=n>=2
+		var cursor=RcGeometryViews(old: 0,current: 0,visits: 0,key: 0)
+		if rc_geometry_change(edit cursor:,old: left.as_slice(),current: right.as_slice(),tracking: false,rebuild:)!=0 or cursor.visits!=0: return false
+		for i in 0..<5:
+			var result=0
+			if n%2==0: result=rc_geometry_change(edit cursor:,old: left.as_slice(),current: right.as_slice(),tracking: true,rebuild:)
+			else: result=rc_geometry_change(edit cursor:,old: right.as_slice(),current: left.as_slice(),tracking: true,rebuild:)
+			var action=2
+			if i==1 or i==4: action=1
+			if n%2!=0: action=3-action
+			if i==2:
+				action=3
+				if rebuild: action=4
+			if action!=result: return false
+			if i==0 and cursor.key!=0: return false
+			if i==1 and cursor.key!=1: return false
+			if i==2 and cursor.key!=9: return false
+			if i==3 and cursor.key!=0x100000001: return false
+			if i==4 and cursor.key!=0x200000000: return false
+		if rc_geometry_change(edit cursor:,old: left.as_slice(),current: right.as_slice(),tracking: true,rebuild:)!=0: return false
+		if cursor.old!=3 or cursor.current!=3 or cursor.visits!=5: return false
+	return true
+
+pub fn test_rc_geometry_users() -> bool:
+	var state=RcWorldUsers(state: 0,one: 8)
+	if rc_world_remove(edit users: state,view: 8,remaining: 0,first: 0,keep: false) or state.one!=8: return false
+	if rc_world_insert(edit users: state,view: 4)!=0 or state.state!=1 or state.one!=4: return false
+	if rc_world_remove(edit users: state,view: 3,remaining: 0,first: 0,keep: false) or state.state!=1: return false
+	if rc_world_insert(edit users: state,view: 4)!=0 or state.state!=1: return false
+	if rc_world_insert(edit users: state,view: 7)!=2 or state.state!=2 or state.one!=4: return false
+	if rc_world_insert(edit users: state,view: 5)!=1: return false
+	if rc_world_remove(edit users: state,view: 7,remaining: 2,first: 4,keep: false) or state.state!=2: return false
+	if rc_world_remove(edit users: state,view: 4,remaining: 1,first: 5,keep: true) or state.state!=2: return false
+	if not rc_world_remove(edit users: state,view: 4,remaining: 1,first: 5,keep: false): return false
+	if state.state!=1 or state.one!=5: return false
+	if rc_world_remove(edit users: state,view: 5,remaining: 0,first: 0,keep: true): return false
+	return state.state==0 and state.one==0
+
+pub fn test_rc_uses() -> bool:
+	var count=0
+	if rc_scope_use(edit count:,add: false)!=0 or count!=0: return false
+	if rc_scope_use(edit count:,add: true)!=1 or count!=1: return false
+	if rc_scope_use(edit count:,add: true)!=1 or count!=2: return false
+	if rc_scope_use(edit count:,add: false)!=1 or count!=1: return false
+	if rc_scope_use(edit count:,add: false)!=2 or count!=0: return false
+	count=0xffffffff
+	return rc_scope_use(edit count:,add: true)==0 and count==0xffffffff

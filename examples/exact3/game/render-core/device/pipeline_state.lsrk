@@ -1,0 +1,66 @@
+// Selection codes 0..3 index the alternate table. 4 requests the
+// default pipeline.
+@export_abi
+pub fn rc_pipe_select(single,no_depth,same: bool) -> u32:
+	if same and not no_depth: return 4
+	var table=0
+	if no_depth: table=2
+	if not single: table+=1
+	return table
+
+// Bit zero creates the producer row, bit one clones the default table,
+// bit two builds the sampling layout, bit three omits depth.
+// Zero means the selected variant is already present.
+@export_abi
+pub fn rc_pipe_variant(producer,table,alternate,inputs,no_depth,multi,colour: bool) -> u32:
+	if producer and table and alternate: return 0
+	var plan=16
+	if not producer: plan+=1
+	if not producer or not table: plan+=2
+	if inputs: plan+=4
+	if no_depth or (multi and colour): plan+=8
+	return plan
+
+// Producer layout decisions. The filter sampler is shared by all
+// sampling pipelines registered by this producer.
+@export_abi
+pub fn rc_pipe_inputs(reads,multi,filter,ready: bool) -> u32:
+	if not reads: return 0
+	if not multi or not filter: return 1
+	if ready: return 3
+	return 7
+
+@export_abi
+pub fn rc_pipe_sampler(anisotropy: u32, compare: bool) -> u32:
+	var flags=0
+	if anisotropy>1: flags=1
+	if compare: flags+=2
+	return flags
+
+// Byte count in the low 63 bits. Bit 63 requests a 16-bit index.
+@export_abi
+pub fn rc_pipe_indices(stride: u64, elements: u32) -> u64:
+	if stride==2: return 0x8000000000000000|(as_u64(elements)*2)
+	return as_u64(elements)*4
+
+// Bit zero selects a vertex layout. Bits 1 and 2 select display or
+// linear colour. Bit 3 enables depth and bit 4 unconditionally passes.
+@export_abi
+pub fn rc_pipe_layout(procedural,depth_role,linear,colour_only,untested: bool) -> u32:
+	var flags=0
+	if not procedural: flags=1
+	if not depth_role:
+		if linear: flags+=4
+		else: flags+=2
+	if not colour_only:
+		flags+=8
+		if untested: flags+=16
+	return flags
+
+@export_abi
+pub fn rc_pipe_attribute(edit stride: Slice[u64], bytes: u64) -> u64:
+	if stride.len==0: return 0xffffffffffffffff
+	let offset=stride[0]
+	if bytes>0xffffffffffffffff-offset: return 0xffffffffffffffff
+	stride[0]=offset+bytes
+	return offset

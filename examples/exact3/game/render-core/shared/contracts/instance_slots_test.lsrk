@@ -1,0 +1,42 @@
+from "types.lsrk" import RcPoseRange
+from "instance_slots.lsrk" import RcInstanceSlot, RcRunClock, rc_instance_take, rc_instance_give, rc_pose_issue, rc_pose_matches
+
+pub fn test_rc_instance_slots() -> bool:
+	for i in 0..<2:
+		var row=RcInstanceSlot(slot: 0,uses: 0)
+		if rc_instance_give(edit row:)!=0xffffffff: return false
+		if rc_instance_take(edit row:,index: 0x80000000,collide: false)!=0: return false
+		if rc_instance_take(edit row:,index: 71,collide: i==1)!=2: return false
+		if row.uses!=1: return false
+		if i==0 and row.slot!=0x80000047: return false
+		if i==1 and row.slot!=71: return false
+		if rc_instance_take(edit row:,index: 0xffffffff,collide: false)!=1 or row.uses!=2: return false
+		if rc_instance_give(edit row:)!=0xffffffff or row.uses!=1: return false
+		if rc_instance_give(edit row:)!=71 or row.uses!=0: return false
+		if rc_instance_take(edit row:,index: 0x7fffffff,collide: false)!=2: return false
+		if row.slot!=0xffffffff: return false
+		row.uses=0xffffffff
+		if rc_instance_take(edit row:,index: 0,collide: false)!=0 or row.uses!=0xffffffff: return false
+	return true
+
+pub fn test_rc_instance_lease() -> bool:
+	var clock=RcRunClock(next: 0xfffffffe)
+	var dst=RcPoseRange(first: 2,owner: 7,renderer: 8,len: 3,generation: 4)
+	let old=dst
+	if rc_pose_issue(edit clock:,edit dst:,index: 0x80000000,len: 0,owner: 4,renderer: 5): return false
+	if rc_pose_issue(edit clock:,edit dst:,index: 0x7ffffffe,len: 3,owner: 4,renderer: 5): return false
+	if not rc_pose_matches(held: old,query: dst): return false
+	if not rc_pose_issue(edit clock:,edit dst:,index: 0x7ffffffe,len: 2,owner: 4,renderer: 4294967297): return false
+	let held=RcPoseRange(first: 0xfffffffe,owner: 4,renderer: 4294967297,len: 2,generation: 0xfffffffe)
+	if clock.next!=0xffffffff or not rc_pose_matches(held:,query: dst): return false
+	if rc_pose_issue(edit clock:,edit dst:,index: 0,len: 1,owner: 4,renderer: 6): return false
+	if not rc_pose_matches(held:,query: dst): return false
+	for i in 0..<5:
+		var query=held
+		if i==0: query.first=6
+		if i==1: query.len=3
+		if i==2: query.owner=5
+		if i==3: query.renderer=1
+		if i==4: query.generation=4
+		if rc_pose_matches(held:,query:): return false
+	return true

@@ -1,0 +1,115 @@
+// The device owns the opaque resource tokens. Its allocator starts at
+// 2^20. Zero therefore never denotes a live buffer or group.
+pub record RcZeroBase:
+	enabled: u32
+	live: u32
+	scratch: u64
+	capacity: u64
+
+pub record RcZeroGroup:
+	producer: u32
+	first: u32
+	end: u32
+	offset: u64
+	size: u64
+	token: u64
+
+pub record RcZeroBinding:
+	buffer: u64
+	offset: u64
+	size: u64
+
+pub record RcZeroInputs:
+	globals: u64
+	globals_bytes: u64
+	pose0: u64
+	pose1: u64
+	first: u32
+	second: u32
+	records: u64
+	record_count: u32
+
+@export_abi
+pub fn rc_zero_new(enabled: bool) -> RcZeroBase:
+	var flag=0
+	if enabled: flag=1
+	return RcZeroBase(enabled: flag,live: 0,scratch: 0,capacity: 0)
+
+@export_abi
+pub fn rc_zero_enable(edit state: RcZeroBase, enabled: bool) -> u32:
+	state.enabled=0
+	if enabled: state.enabled=1
+	return state.enabled
+
+// A new frame retires the old prefix, even if the fallback was switched
+// off. The high word selects preparation. Release in publication order.
+@export_abi
+pub fn rc_zero_begin(edit state: RcZeroBase) -> u64:
+	requires state.enabled<=1
+	let old=state.live
+	state.live=0
+	return (as_u64(state.enabled)<<32)|as_u64(old)
+
+@export_abi
+pub fn rc_zero_lookup(state: RcZeroBase, rows: Slice[RcZeroGroup], producer, first, end: u32) -> u64:
+	requires state.live<=rows.len
+	if state.enabled==0: return 0
+	for i in 0..<state.live:
+		let row=rows[i]
+		if row.producer==producer and row.first==first and row.end==end: return row.token
+	return 0
+
+// Borrow just this append, including padding. The absolute offset can be
+// wider than either borrowed slice. A failed check leaves both loans alone.
+@export_abi
+pub fn rc_zero_pack(edit row: RcZeroGroup, producer, first, end: u32, base, offset: u64, src: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if first==0 or end<=first: return false
+	if offset<base or offset-base>255 or offset%256!=0: return false
+	let pad=as_u32(offset-base)
+	if pad>dst.len or src.len!=dst.len-pad: return false
+	if as_u64(src.len)>18446744073709551615-offset: return false
+	for i in 0..<pad: dst[i]=0
+	for i in 0..<src.len: dst[pad+i]=src[i]
+	row=RcZeroGroup(producer:,first:,end:,offset:,size: as_u64(src.len),token: 0)
+	return true
+
+// Request 0 reuses, 1 creates, 2 destroys then creates. A request from
+// rc_zero_capacity with no representable power of two cannot be published.
+@export_abi
+pub fn rc_zero_storage(state: RcZeroBase, wanted: u64) -> u32:
+	if wanted==0: return 3
+	if state.scratch==0: return 1
+	if state.capacity>=wanted: return 0
+	return 2
+
+@export_abi
+pub fn rc_zero_install(edit state: RcZeroBase, wanted, token: u64) -> bool:
+	if token==0 or wanted==0 or wanted<=state.capacity: return false
+	state.scratch=token
+	state.capacity=wanted
+	return true
+
+// Each entry describes one BindGroup buffer in binding order. The host
+// turns the five opaque tokens into typed device resources.
+@export_abi
+pub fn rc_zero_publish(edit state: RcZeroBase, edit row: RcZeroGroup, group: u64, inputs: RcZeroInputs, now: u32, edit bindings: Slice[RcZeroBinding]) -> bool:
+	requires now<=1
+	requires bindings.len>=5
+	if state.enabled==0 or state.live==0xffffffff or state.scratch==0: return false
+	if group==0 or row.token!=0: return false
+	if row.offset>state.capacity or row.size>state.capacity-row.offset: return false
+	let pose_bytes=(as_u64(inputs.first)+as_u64(inputs.second))*40
+	var before=inputs.pose1
+	var current=inputs.pose0
+	if now==1:
+		before=inputs.pose0
+		current=inputs.pose1
+	bindings[0]=RcZeroBinding(buffer: inputs.globals,offset: 0,size: inputs.globals_bytes)
+	bindings[1]=RcZeroBinding(buffer: before,offset: 0,size: pose_bytes)
+	bindings[2]=RcZeroBinding(buffer: current,offset: 0,size: pose_bytes)
+	bindings[3]=RcZeroBinding(buffer: inputs.records,offset: 0,size: as_u64(inputs.record_count)*20)
+	bindings[4]=RcZeroBinding(buffer: state.scratch,offset: row.offset,size: row.size)
+	row.token=group
+	state.live+=1
+	return true

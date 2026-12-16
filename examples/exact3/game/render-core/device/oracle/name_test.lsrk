@@ -1,0 +1,45 @@
+pub fn test_rc_named_views() -> bool:
+	var t=rc_index_new()
+	var nodes: FixedArray[u64,42]=fixed_new()
+	if rc_name_find(t:,nodes: nodes.as_slice(),key: 0,linear: true)!=0xffffffff: return false
+	if rc_name_after(t:,nodes: nodes.as_slice(),first: true,key: 0)!=0xffffffffffffffff: return false
+	for i in 0..<7:
+		t=rc_device_slot(t:,edit nodes: nodes.as_mut_slice(),key: as_u64(i*2+1),insert: true)
+		if t.code!=0: return false
+	let rows=nodes.as_slice()
+	if rc_name_find(t:,nodes: rows.take(41),key: 7,linear: false)!=0xffffffff: return false
+	if rc_name_after(t:,nodes: rows.take(41),first: false,key: 7)!=0xffffffffffffffff: return false
+	for i in 0..<7:
+		let key=i*2+1
+		let found=rc_name_find(t:,nodes: rows,key:,linear: false)
+		var cost=3
+		if i%2==1: cost=2
+		if i==3: cost=1
+		if as_u32(found)!=i or as_u32(found>>32)!=cost: return false
+		let scan=rc_name_find(t:,nodes: rows,key:,linear: true)
+		if as_u32(scan)!=i or as_u32(scan>>32)!=i+1: return false
+		let step=rc_name_after(t:,nodes: rows,first: i==0,key: key-1)
+		if as_u32(step)!=i or as_u32(step>>32)!=key: return false
+	if rc_name_after(t:,nodes: rows,first: true,key: 13)!=4294967296: return false
+	if rc_name_after(t:,nodes: rows,first: false,key: 13)!=0xffffffffffffffff: return false
+	if rc_name_find(t:,nodes: rows,key: 0,linear: true)!=34359738367: return false
+	if rc_name_find(t:,nodes: rows,key: 0,linear: false)!=17179869183: return false
+	return true
+
+pub fn test_rc_name_probe() -> bool:
+	var probe=RcNameProbe(lo: 1,end: 10)
+	if rc_name_probe(probe:)!=5: return false
+	if rc_name_step(edit probe:,at: 6,have: b"ab",want: b"a")!=3: return false
+	if rc_name_step(edit probe:,at: 5,have: b"ab",want: b"ab")!=1: return false
+	if rc_name_step(edit probe:,at: 5,have: b"ab",want: b"aa")!=0: return false
+	if probe.end!=5 or probe.lo!=1 or rc_name_probe(probe:)!=3: return false
+	if rc_name_step(edit probe:,at: 3,have: b"ab",want: b"ac")!=2: return false
+	if probe.lo!=4 or probe.end!=5: return false
+	if rc_name_step(edit probe:,at: 4,have: b"ab",want: b"a")!=0: return false
+	if probe.end!=4 or rc_name_probe(probe:)!=4294967300: return false
+	if rc_name_step(edit probe:,at: 4,have: b"",want: b"a")!=3: return false
+	probe=RcNameProbe(lo: 7,end: 8)
+	if rc_name_step(edit probe:,at: 7,have: b"a",want: b"ab")!=2: return false
+	if probe.lo!=8 or probe.end!=8: return false
+	probe=RcNameProbe(lo: 0xffffffff,end: 0)
+	return rc_name_probe(probe:)==8589934591

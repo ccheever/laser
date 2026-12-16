@@ -1,0 +1,40 @@
+// The pixel map survives a rebuild, while its uniform and cached
+// clear resources live only until the next device generation.
+pub record RcPixelRuntime:
+	views: u32
+	count: u32
+	probes: u64
+	hook: u32
+
+// Actions are the rc_pixel_publish result. A new view gets a
+// slot only on successful publication.
+pub fn rc_pixel_commit(edit state: RcPixelRuntime, present: bool, action: u32) -> bool:
+	if action!=3 or state.views==0: return false
+	if not present:
+		if state.count==0xffffffff: return false
+		state.count+=1
+	return true
+
+pub fn rc_pixel_remove(edit state: RcPixelRuntime, found: bool) -> bool:
+	if not found or state.count==0: return false
+	state.count-=1
+	return true
+
+// The ordered index is built once for a batch. Keep a half-open
+// interval for each span. Every hit consumes the index even when
+// it has a zero count. Never use count zero as the miss sentinel.
+pub record RcCounts:
+	index: u32
+	at: u32
+	end: u32
+
+// Feed found and old from records/counted.lsrk rc_count_next.
+// 2^32 denotes exhaustion. A stale or out-of-order loan fails.
+pub fn rc_counts_consume(edit read: RcCounts, found: bool, old: u64) -> u64:
+	if not found:
+		read.at=read.end
+		return 0x100000000
+	let position=as_u32(old>>32)
+	if position<read.at or position>=read.end: return 0xffffffffffffffff
+	read.at=position+1
+	return old&0xffffffff

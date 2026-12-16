@@ -1,0 +1,59 @@
+from "frame_hooks.lsrk" import RcPlainFrame, RcAdmit, RcBlendPhase, rc_frame_hook, rc_admit_next, rc_blend_take, rc_blend_restore, rc_blend_expired, rc_blend_rebase, rc_blend_forget
+
+pub fn test_rc_frame_dispatch() -> bool:
+	let plain=RcPlainFrame(draw: 1,upload: 2)
+	let post=RcPlainFrame(draw: 3,upload: 4)
+	for i in 0..<8:
+		let tag=rc_frame_hook(plain:,post:,installed: (i&2)!=0,upload: i%2==1,writing: i>=4)
+		if i==1 or i==3:
+			if tag!=0: return false
+		else if tag!=i%4+1: return false
+	return true
+
+pub fn test_rc_admission_order() -> bool:
+	for mask in 0..<8:
+		var hooks=RcAdmit(first: 0,second: 0,third: 0,next: 0)
+		if (mask&1)!=0: hooks.first=31
+		if (mask&2)!=0: hooks.second=28
+		if (mask&4)!=0: hooks.third=25
+		for i in 0..<3:
+			if (mask&(1<<i))==0: continue
+			if rc_admit_next(edit hooks:)!=31-i*3 or hooks.next!=i+1: return false
+		if rc_admit_next(edit hooks:)!=0 or hooks.next!=3: return false
+		if rc_admit_next(edit hooks:)!=0 or hooks.next!=3: return false
+	return true
+
+pub fn test_rc_blend_dispatch() -> bool:
+	var phase=RcBlendPhase(draw: 7,count: 3,forget: 1,work: 5,taken: false)
+	if rc_blend_restore(edit phase:,draw: 7): return false
+	if rc_blend_take(edit phase:)!=7 or not phase.taken: return false
+	if rc_blend_take(edit phase:)!=0: return false
+	if rc_blend_restore(edit phase:,draw: 3) or not phase.taken: return false
+	if not rc_blend_restore(edit phase:,draw: 7) or phase.taken: return false
+	phase.draw=0
+	if rc_blend_take(edit phase:)!=0 or phase.taken: return false
+	if rc_blend_forget(removed: 3,visited: 7,walk: false)!=3: return false
+	if rc_blend_forget(removed: 3,visited: 7,walk: true)!=7: return false
+	return rc_blend_forget(removed: 3,visited: 1,walk: true)==3
+
+pub fn test_rc_blend_revisions() -> bool:
+	var high: FixedArray[u64,4]=fixed_new()
+	var rev: FixedArray[u64,3]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	high[0]=8
+	high[1]=9
+	high[2]=21
+	high[3]=1
+	rev[0]=8
+	rev[1]=10
+	rev[2]=20
+	ids[1]=1
+	if rc_blend_expired(high: high.as_slice(),revisions: rev.as_slice(),producers: ids.as_slice()): return false
+	for i in 2..<5:
+		ids[1]=i
+		if not rc_blend_expired(high: high.as_slice(),revisions: rev.as_slice(),producers: ids.as_slice()): return false
+	if not rc_blend_rebase(edit high: high.as_mut_slice(),revisions: rev.as_slice()): return false
+	if rc_blend_rebase(edit high: high.as_mut_slice(),revisions: rev.as_slice()): return false
+	if high[0]!=8 or high[1]!=9 or high[2]!=20 or high[3]!=0: return false
+	ids[1]=3
+	return not rc_blend_expired(high: high.as_slice(),revisions: rev.as_slice(),producers: ids.as_slice())

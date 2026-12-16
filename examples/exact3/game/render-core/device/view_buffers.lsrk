@@ -1,0 +1,138 @@
+// One packed declaration owns a prefix of (binding,bytes,stages) triples.
+// Registration calls rc_frame_declare before appending.
+@export_abi
+pub fn rc_frame_push(edit words: Slice[u64], used, binding: u32, bytes: u64, stage: u32) -> u32:
+	if used>27 or used%3!=0 or words.len<30: return 0
+	words[used]=as_u64(binding)
+	words[used+1]=bytes
+	words[used+2]=as_u64(stage)
+	return used+3
+
+@export_abi
+pub fn rc_frame_conflict(words: Slice[u64], pixel: bool, other: u32) -> bool:
+	if pixel and words.len!=0: return true
+	for i in 0..<words.len/3:
+		if words[3*i]==as_u64(other): return true
+	return false
+
+// Each view has one key (2^32 for retired), group, payload and up to
+// ten buffer tokens. The live length includes pending destruction until
+// the next submitted frame. Reusing a view id must never revive its row.
+@export_abi
+pub fn rc_view_forget(edit rows: Slice[u64], view: u32) -> u32:
+	requires rows.len%13==0
+	var count: u32=0
+	for i in 0..<rows.len/13:
+		if rows[13*i]==as_u64(view):
+			rows[13*i]=4294967296
+			count+=1
+	return count
+
+@export_abi
+pub fn rc_view_pick(rows: Slice[u64], view: u32) -> u64:
+	requires rows.len%13==0
+	for i in 0..<rows.len/13:
+		if rows[13*i]==as_u64(view): return rows[13*i+1]
+	return 0
+
+pub record RcViewSweep:
+	key: u32
+	at: u32
+	kept: u32
+	selected: u32
+	release: u32
+
+@export_abi
+pub fn rc_view_begin(view: u32, shared: bool) -> RcViewSweep:
+	var key=view
+	if shared: key=1
+	return RcViewSweep(key:,at: 0,kept: 0,selected: 0xffffffff,release: 0xffffffff)
+
+// Suspend before overwriting a retired row. 0 releases its resources,
+// 1 appends, 2 replaces a group, 3 reuses the entire prepared view.
+@export_abi
+pub fn rc_view_sweep(edit cursor: RcViewSweep, edit rows: Slice[u64], payload: u64) -> u32:
+	requires rows.len%13==0
+	requires cursor.at<=rows.len/13
+	requires cursor.kept<=cursor.at
+	requires cursor.selected==0xffffffff or cursor.selected<cursor.kept
+	while cursor.at<rows.len/13:
+		let i=cursor.at
+		cursor.at+=1
+		if rows[13*i]==4294967296:
+			cursor.release=i
+			return 0
+		let pos=cursor.kept
+		if rows[13*i]==as_u64(cursor.key) and cursor.selected==0xffffffff: cursor.selected=pos
+		if pos!=i:
+			for j in 0..<13: rows[13*pos+j]=rows[13*i+j]
+		cursor.kept+=1
+	if cursor.selected==0xffffffff:
+		cursor.selected=cursor.kept
+		cursor.kept+=1
+		return 1
+	if rows[13*cursor.selected+2]!=payload: return 2
+	return 3
+
+@export_abi
+pub fn rc_view_commit(edit row: Slice[u64], key: u32, group,payload: u64) -> bool:
+	if row.len!=13 or group==0 or payload==0: return false
+	row[0]=as_u64(key)
+	row[1]=group
+	row[2]=payload
+	return true
+
+@export_abi
+pub fn rc_view_bytes(stride: u64, count: u32) -> u64:
+	requires count==0 or stride<=0xffffffffffffffff/as_u64(count)
+	return stride*as_u64(count)
+
+@export_abi
+pub fn rc_view_motion(previous,moving,ignored: bool) -> bool:
+	return previous or (moving and not ignored)
+
+// 0 absent, 1 raw (debug seed), 2 admitted, 3 admitted now twice.
+// Retained reads cache raw encoded uploads and admit only a miss.
+@export_abi
+pub fn rc_view_pair(found,retained,raw,now_only: bool) -> u32:
+	if not found: return 0
+	if raw and not retained: return 1
+	if now_only: return 3
+	return 2
+
+fn rc_cached_end(keys: Slice[u8], start: u32, bits: Slice[u8]) -> bool:
+	requires bits.len==40
+	requires start<=keys.len
+	requires 40<=keys.len-start
+	for i in 0..<40:
+		if keys[start+i]!=bits[i]: return false
+	return true
+
+// The host lends the previous two decoded poses while K chooses both
+// sources. Slot 0 requests admission and 3 reuses this pair's first pose.
+@export_abi
+pub fn rc_view_cached(edit keys: Slice[u8], valid: bool, before, now: Slice[u8]) -> u32:
+	requires keys.len==80
+	requires before.len==40
+	requires now.len==40
+	var a: u32=0
+	var b: u32=0
+	if valid:
+		var aa=true
+		var ab=true
+		var ba=true
+		var bb=true
+		for i in 0..<40:
+			if keys[i]!=before[i]: aa=false
+			if keys[40+i]!=before[i]: ab=false
+			if keys[i]!=now[i]: ba=false
+			if keys[40+i]!=now[i]: bb=false
+		if ab: a=2
+		if aa: a=1
+		if bb: b=2
+		if ba: b=1
+	if rc_cached_end(keys: before,start: 0,bits: now): b=3
+	for i in 0..<40:
+		keys[i]=before[i]
+		keys[40+i]=now[i]
+	return a+b*4

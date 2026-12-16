@@ -4,26 +4,18 @@ These are the contracts needed by the partial rows at the Update 6
 inventory. Paths below are relative to game/render-core/src. A row
 can wait on several owners. The line totals overlap.
 
-The vendor tree already supplies the AVL operations, scalar math,
-shader hashes, layout checks, block rows and receipt encoders used
-by the joined build. Those operations alone do not supply these live
-owners. No replacement type is declared here.
+## Provider status
 
-At integration e8e8008207 the game/core argument, box, declaration,
-equality, look buffer and payload modules describe closed values or
-borrowed data. A live Owner needs shared identity across frames and
-release after the last user. The game/store slot and byte loans also
-lack the Component::LISTED witness. None of these modules supplies
-the requested simulation, camera or look-change lifetime contract.
+All ten contracts below have a published provider at 31a620780c.
+[Staging and use](EXPORTS.md#upstream-interfaces-at-31a620780c) lists
+the modules. The [snapshot](shared/vendor/sources.json) includes
+the upstream checks. Its 35 tests passed on all four arms.
+Original consumer requirements and weights follow. The provider
+delivers code and types. Integrating the live owner pool, typed
+change loans and device stream still belongs to their consumers.
+No contract is marked adopted merely for arrival.
 
 ## game/core · Owner
-
-Integration 03cc742837 supplies GcInstanceKey for the instance
-branch. The published instance rows use the unchanged instance and
-payload providers. They retain, compare and release real claims.
-Still needed are the common entity and instance discriminant,
-entity generation and comparison, and a loan of the live pool
-across a renderer call. A token alone cannot keep an Owner alive.
 
 A stable value with entity generation or instance identity. Equality, total ordering, clone, release and access to its live scope key must agree across jobs.
 

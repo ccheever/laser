@@ -1,0 +1,20 @@
+--- module.lsrk
++++ module.lsrk
+@@ -5,7 +4,0 @@
+-
+-fn rc_module_copy(edit dst: Slice[u8], src: Slice[u8]) -> u32:
+-	requires dst.len>=src.len
+-	facets no_gc, fuel
+-	for i in 0..<src.len:
+-		dst[i]=src[i]
+-	return src.len
+@@ -40,3 +33,6 @@
+-	stream.used+=rc_module_copy(edit dst: commands.tail_mut(stream.used),src: command.as_slice().take(staged.used))
+-	if not baked:
+-		stream.arena+=rc_module_copy(edit dst: bytes.tail_mut(stream.arena),src: text)
++	for i in 0..<staged.used:
++		commands[stream.used+i]=command[i]
++	for i in 0..<size:
++		bytes[stream.arena+i]=text[i]
++	stream.used+=staged.used
++	stream.arena+=size

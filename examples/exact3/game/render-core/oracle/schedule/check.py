@@ -147,6 +147,13 @@ def frame_bench():
     interfaces.compile_pair(*args,'deadline',interfaces.deadline(template))
     interfaces.compile_pair(*args,'payload',interfaces.payload(rust))
     interfaces.compile_pair(*args,'device',interfaces.device())
+    interfaces.compile_pair(*args,'zero',interfaces.zero(rust))
+    interfaces.compile_pair(*args,'buffers',interfaces.buffers(rust))
+    interfaces.compile_pair(*args,'msaa',interfaces.msaa(rust))
+    interfaces.compile_pair(*args,'named',interfaces.named(rust))
+    interfaces.compile_pair(*args,'lazy',interfaces.lazy(rust))
+    interfaces.compile_pair(*args,'allocation',interfaces.allocation(rust))
+    interfaces.compile_pair(*args,'hints',interfaces.hints(rust))
     from delivery import compare
     compare(run, compile_frame, oracle, work, overlay)
 

@@ -7,7 +7,23 @@ fn row(name: &str, v: Vec<u32>) {
     }
     println!()
 }
+mod target_reference;
+mod lazy_reference;
+mod allocation_reference;
+use allocation_reference::producer;
 fn main() {
+    for i in 0..128 {row("allocation",allocation_reference::trace(i));}
+    for i in 0..128 {row("lazy_trace",lazy_reference::trace(i));}
+    for i in 0..128 {row("targets",target_reference::trace(i));}
+    for i in 0..128 {row("retire",retire_trace::trace(i));}
+    for i in 0..40 {row("cache",cache_trace::trace(i));}
+    for i in 0..256 {
+        row("emission", if i%2==0 { emission_trace::trace::<false>(i) }
+                        else { emission_trace::trace::<true>(i) });
+    }
+    for n in [1,2,63,64,65,127] {
+        for now in 0..2 { row("zero_trace", zero_trace::trace(n,now)); }
+    }
     for i in 0..128u32 {
         let b = |n: u32| i & (1 << n) != 0;
         let mut users = Row {

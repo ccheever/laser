@@ -1,0 +1,27 @@
+from "target_loans.lsrk" import RcTargetLoan, RcNamedTargets, RcMsaaOps, rc_target_loan, rc_target_read, rc_named_enable, rc_named_detach, rc_msaa_hook
+
+pub fn test_rc_target_loan() -> bool:
+	let loan=rc_target_loan(texture: 0x100000009,view: 0x200000003,width: 71,height: 40)
+	if rc_target_read(loan:,texture: 9,width: 71,height: 40)!=0: return false
+	if rc_target_read(loan:,texture: 0x100000009,width: 71,height: 39)!=0: return false
+	if rc_target_read(loan:,texture: 0x100000009,width: 70,height: 40)!=0: return false
+	return rc_target_read(loan:,texture: 0x100000009,width: 71,height: 40)==0x200000003
+
+pub fn test_rc_named_detach() -> bool:
+	var targets=RcNamedTargets(root: 0,release: 4)
+	if rc_named_detach(targets:)!=0: return false
+	if rc_named_enable(edit targets:,release: 3) or targets.release!=4: return false
+	targets.root=2
+	if rc_named_enable(edit targets:,release: 0) or targets.release!=4: return false
+	if not rc_named_enable(edit targets:,release: 5): return false
+	return rc_named_detach(targets:)==5 and targets.root==2
+
+pub fn test_rc_msaa_hooks() -> bool:
+	let ops=RcMsaaOps(attach: 21,release: 22,retired: 23,post_depth: 24,renew: 25)
+	for n in 0..<7:
+		var expected=20+n
+		if n==0 or n==6: expected=0
+		if rc_msaa_hook(ops:,request: n,post: true)!=expected: return false
+		if n==4: expected=0
+		if rc_msaa_hook(ops:,request: n,post: false)!=expected: return false
+	return true

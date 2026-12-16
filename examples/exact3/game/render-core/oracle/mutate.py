@@ -11,7 +11,10 @@ test=Path(sys.argv[2])
 root=Path.cwd()
 if group not in ('schedule','storage'):
     sys.path.insert(0,str(root/'oracle'))
-    from group import source
+    if group=="device":
+        from device_group import source
+    else:
+        from group import source
     names=[]
     production='unit.lsrk'
 elif group=='storage':

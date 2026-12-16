@@ -1,0 +1,98 @@
+from "handle.lsrk" import GdHandle, GdHandles, GdHandleSlot, gd_handles_new, gd_handle_check
+from "command.lsrk" import GdStream, gd_stream_new
+from "module.lsrk" import rc_module_push, rc_module_frame, rc_module_decide
+
+const RC_MODULE_KEY: Slice[u8]=b"12345678ABCDEFGHabcdefgh87654321"
+
+pub fn test_rc_module_recording() -> bool:
+	facets no_gc, fuel
+	var handles=gd_handles_new(generation: 9,first: 42)
+	var stream=gd_stream_new()
+	var rows: FixedArray[GdHandleSlot,5]=fixed_new()
+	var commands: FixedArray[u8,96]=fixed_new()
+	var bytes: FixedArray[u8,7]=fixed_new()
+	var frame: FixedArray[u8,135]=fixed_new()
+	var shader=GdHandle(kind: 0,index: 0,generation: 0)
+	if rc_module_push(edit handles:,edit rows: rows.as_mut_slice(),edit stream:,edit commands: commands.as_mut_slice(),edit bytes: bytes.as_mut_slice(),text: b"abc",key: b"",force_text: false,edit shader:)!=0: return false
+	if shader.kind!=4 or shader.index!=42 or shader.generation!=9: return false
+	if gd_handle_check(t: handles,rows: rows.as_slice(),h: shader)!=0: return false
+	if rc_module_push(edit handles:,edit rows: rows.as_mut_slice(),edit stream:,edit commands: commands.as_mut_slice(),edit bytes: bytes.as_mut_slice(),text: b"a long shader",key: RC_MODULE_KEY,force_text: false,edit shader:)!=0: return false
+	if shader.index!=43 or commands[24]!=28 or stream.used!=72 or stream.arena!=3: return false
+	for i in 0..<32:
+		if commands[36+i]!=RC_MODULE_KEY[i]: return false
+	if rc_module_push(edit handles:,edit rows: rows.as_mut_slice(),edit stream:,edit commands: commands.as_mut_slice(),edit bytes: bytes.as_mut_slice(),text: b"defg",key: RC_MODULE_KEY,force_text: true,edit shader:)!=0: return false
+	if stream.used!=96 or stream.arena!=7 or stream.commands!=3 or stream.written!=0: return false
+	if handles.next!=45 or handles.used!=3 or handles.staged!=3 or shader.index!=44: return false
+	if commands[0]!=4 or commands[4]!=42 or commands[8]!=9 or commands[12]!=0 or commands[16]!=3: return false
+	if commands[72]!=4 or commands[76]!=44 or commands[84]!=3 or commands[88]!=4: return false
+	if not bytes.as_slice().eq_at(0,b"abcdefg"): return false
+	if rc_module_decide(edit handles:,edit rows: rows.as_mut_slice(),edit stream:,accepted: true): return false
+	if rc_module_frame(edit stream:,commands: commands.as_slice(),bytes: bytes.as_slice(),edit frame: frame.as_mut_slice().take_mut(134),live: false)!=112: return false
+	if stream.finished!=0 or handles.staged!=3: return false
+	if rc_module_frame(edit stream:,commands: commands.as_slice(),bytes: bytes.as_slice(),edit frame: frame.as_mut_slice(),live: true)!=0: return false
+	if frame[7]!=128 or frame[8]!=3 or frame[112]!=7 or frame[120]!=97 or frame[126]!=103: return false
+	if not rc_module_decide(edit handles:,edit rows: rows.as_mut_slice(),edit stream:,accepted: true): return false
+	return handles.staged==0 and handles.used==3 and gd_handle_check(t: handles,rows: rows.as_slice(),h: shader)==0
+
+pub fn test_rc_module_rollback() -> bool:
+	facets no_gc, fuel
+	var handles=gd_handles_new(generation: 9,first: 42)
+	var rows: FixedArray[GdHandleSlot,1]=fixed_new()
+	var stream=gd_stream_new()
+	var commands: FixedArray[u8,48]=fixed_new()
+	var bytes: FixedArray[u8,3]=fixed_new()
+	var shader=GdHandle(kind: 1,index: 7,generation: 8)
+	if rc_module_push(edit handles:,edit rows: rows.as_mut_slice(),edit stream:,edit commands: commands.as_mut_slice(),edit bytes: bytes.as_mut_slice().take_mut(0),text: b"",key: b"",force_text: true,edit shader:)!=0: return false
+	if stream.used!=24 or stream.arena!=0 or stream.commands!=1: return false
+	if rc_module_push(edit handles:,edit rows: rows.as_mut_slice(),edit stream:,edit commands: commands.as_mut_slice(),edit bytes: bytes.as_mut_slice(),text: b"abc",key: b"",force_text: false,edit shader:)!=112: return false
+	if commands[24]!=0 or bytes[0]!=0 or handles.next!=43 or shader.index!=42: return false
+	if not rc_module_decide(edit handles:,edit rows: rows.as_mut_slice(),edit stream:,accepted: false): return false
+	if stream.used!=0 or stream.commands!=0 or handles.staged!=0 or handles.used!=0: return false
+	if gd_handle_check(t: handles,rows: rows.as_slice(),h: shader)==0: return false
+	return handles.next==43 and rows[0].state==0
+
+pub fn test_rc_module_refused() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[GdHandleSlot,3]=fixed_new()
+	var commands: FixedArray[u8,48]=fixed_new()
+	var bytes: FixedArray[u8,3]=fixed_new()
+	for i in 0..<9:
+		var t=gd_handles_new(generation: 9,first: 42)
+		var s=gd_stream_new()
+		var shader=GdHandle(kind: 1,index: 7,generation: 8)
+		var cap: u32=48
+		var n: u32=0
+		var expected: u32=114
+		if i==0: s.finished=1
+		if i==0: expected=115
+		if i==1: n=31
+		if i==2: s.commands=0xffffffffffffffff
+		if i==3: t.next=0xffffffff
+		if i==4: s.arena=4
+		if i==5: s.arena=1
+		if i==4 or i==5: expected=113
+		if i==6: cap=23
+		if i==7: s.used=49
+		if i==8: s.used=1
+		if i==8: n=32
+		if i>=6: expected=112
+		let before=s
+		let start=t.next
+		let code=rc_module_push(edit handles: t,edit rows: rows.as_mut_slice(),edit stream: s,edit commands: commands.as_mut_slice().take_mut(cap),edit bytes: bytes.as_mut_slice(),text: b"abc",key: RC_MODULE_KEY.take(n),force_text: false,edit shader:)
+		if code!=expected or t.next!=start or t.used!=0 or t.staged!=0 or shader.index!=7: return false
+		if s.commands!=before.commands or s.arena!=before.arena or s.used!=before.used or s.finished!=before.finished: return false
+		if commands[0]!=0 or bytes[0]!=0: return false
+	return true
+
+pub fn test_rc_module_key_only() -> bool:
+	facets no_gc, fuel
+	var t=gd_handles_new(generation: 1,first: 0)
+	var rows: FixedArray[GdHandleSlot,1]=fixed_new()
+	var s=gd_stream_new()
+	var cmd: FixedArray[u8,48]=fixed_new()
+	var buf: FixedArray[u8,1]=fixed_new()
+	var shader=GdHandle(kind: 1,index: 3,generation: 4)
+	if rc_module_push(edit handles: t,edit rows: rows.as_mut_slice(),edit stream: s,edit commands: cmd.as_mut_slice(),edit bytes: buf.as_mut_slice().take_mut(0),text: b"no text",key: RC_MODULE_KEY,force_text: false,edit shader:)!=0: return false
+	if s.used!=48 or s.arena!=0 or s.commands!=1 or cmd[0]!=28 or cmd[4]!=0 or cmd[8]!=1 or shader.kind!=4 or shader.index!=0: return false
+	if not rc_module_decide(edit handles: t,edit rows: rows.as_mut_slice(),edit stream: s,accepted: false): return false
+	return s.commands==0 and t.used==0 and t.next==1

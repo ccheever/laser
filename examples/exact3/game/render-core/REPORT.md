@@ -1,8 +1,8 @@
 # Render core lead integration
 
 The 13 groups cover the 128 paths at the pin. **Keep shipping
-Rust.** Of 53 source files, 11 are fully implemented in K and
-42 still depend on Rust for some of their behavior. See the
+Rust.** Of 53 source files, 18 are fully implemented in K,
+34 are partial and baked.rs remains in Rust. See the
 [group boundaries](README.md#ownership-by-group) and the
 [reproducers](BLOCKERS.md). A rung measures the checks on the
 claimed behavior. It does not measure how much of a file moved.
@@ -11,62 +11,142 @@ The shared types were frozen in 5e03c9cd and the original plan
 landed in 55adc112. Later sections below retain earlier attempts,
 including failures that changed the test strategy.
 
-## Current result on compiler 3214567e
+## Expanded device join on 3214567e
 
-The [ranked list](SEAMS.tsv) covers all 43 source rows that were
-partial at the start of Update 6. The five highest-weight changes
-published registration, producer subscriptions, payload leases,
-producer lookup and device generations. Four narrower dependencies
-now use their K implementations throughout. At that join the 108 entries comprised
-six published, four adopted and 98 open dependencies. Weights count
-overlapping consumers. Only [time.rs](producer/coverage.csv) moved
-from partial to complete, removing 53 lines from the partial total.
-The 11 complete rows cover 2,225 lines. The 42 partial rows cover
-16,025 lines. See [exports](EXPORTS.md), [consumer instructions](LEAD-NOTES.md)
-and [foreign contracts](NEEDS.md).
+The 105-unit production graph includes the GPU handle, command and
+shader-key modules and device/stream/module.lsrk. The root build
+passed on native and Wasm. Each verified 495 functions, approved
+2,886 of 3,906 sites with Lean and retained 1,020 runtime checks.
 
-The final [joined run](evidence.json) verified 366 functions on
-each target. Lean approved 1,826 of 2,330 checks per target. The
-other 504 checks remain at runtime. The 98 import probes covered
-484 fields. The 241 differential tests used 14,082 input rows.
-They and the 11 shared tests passed on native O3, native ASan and
-UBSan, Pilot and Wasm. All 471 directed faults were refused.
-The cumulative sample caught 2,662 of 2,760 edits. The
-[98 survivors](mutation-survivors.tsv) include equivalent changes
-and gaps in the sampled tests. Only edited units were resampled.
+The [stream check](device/stream/results.json) passed 72 packet
+replays and five ownership tests on three native configurations
+and Wasm. Both linked targets matched all 120 Rust frame encodings,
+1,776 commands and 1,146,408 bytes. The revised copy lowered the
+live source median from 106.6 to 14.6 microseconds. Matched Rust
+took 11.6 microseconds. The [study](research.md#shader-module-command-stream)
+records the paired intervals, memory costs and 39 of 40 sampled
+faults refused. The surviving change removes a check on a fresh
+scratch command that always fits. Rust still owns live submission.
 
-The unmodified suites passed 508 render-core and 238 exact-game-2d
-tests, including eight and two normally ignored cases respectively,
-plus the selected post test. The 18 allocation tests are included.
-The [six frame packets](oracle/adapter/readbacks.json) matched
-the stock renderer byte for byte across 64,236 bytes. No device
-readback was skipped. A [separate mutation](oracle/adapter/model-mutation.json)
-removed the seeded model-limit branch. As expected the seed test
-failed and the real draw and limit test still passed.
+A separate [recorded-frame replay](device/stream/recorded.json)
+used six stock packets from the prior GPU comparison. Four source
+commands with 45,998 bytes of shader text were removed and reissued
+through K. Both linked targets reproduced the ten frames in recording
+and live modes and rejected eight short calls each. The 161 surrounding
+commands came from the Rust device. The first replay used saved inputs.
+An independent rerun of [the GPU comparison](oracle/adapter/readbacks.json)
+then exercised the expanded archive. All ten selected tests passed,
+including stock and adapted runs. Its six captures matched the earlier
+hashes and the new replay reproduced both encodings again.
 
-Original tests rejected 283 skipped calls and 14 substituted answers.
-The generated-binding probe rejected 19 skipped calls. The two
-sets overlap. Original traces reached K in 50 of 51 unit cases and
-411 of 415 suite cases. The host-only set below is unchanged.
-The one remaining rung-zero test checks Cargo and Bun registration.
+The expanded graph is undergoing its full combined run. The earlier
+101-unit result below remains the last published combined evidence.
+Keep all coverage claims unchanged pending that run.
 
-The [paired samples](research.md#integrated-release-measurements-on-3214567e)
-show a 43.11% ordinary frame regression on the repeat (95% interval
-+30.11% to +61.60%). The first comparison was inconclusive. The
-payload result also needs more evidence. Keep shipping Rust.
-Reviews by Astra 6.3, Fable and Neon remain open under the lane's
-restriction on reviewers and remote execution.
+## Fleet build on compiler 3214567e
 
-The repository check passed all seven budgets, 22 cap tests,
-issue format and 2,288 references across 337 LLP documents. The
-first invocation was interrupted during the reference check. The
-complete repeat finished in 43.22 seconds with zero errors and
-zero unchecked references.
+The clean Linux audit of 9103dc16d5 failed in four seconds on
+`wasm-ld-18: undefined symbol: memmove` in the record-loan test.
+Commit 375366c4b6 separates the production join from the test suite
+and enables bulk memory for Wasm on Linux. A fresh archive of the
+commit built 101 production units for both targets in 12 seconds
+with cargo, rustc and node blocked and no Rust checkout supplied.
+Both builds checked 432 functions and approved 2,367 of 3,242 sites
+with Lean. The other 875 retain their checks. An independent run
+of the original loans probe through the wrapper passed on Clang 22
+with 98 copies, 484 fields and 196 short loans per target. The Linux
+Clang 18 audit still needs a rerun on that machine.
+
+## Earlier 101-unit result on compiler 3214567e
+
+Merge e7f71a1808 took the integration versions of both conflicting
+files, keys/evidence.json and values/evidence.json. A second fetch
+and merge of 9103dc16d5 reported “Already up to date.” Both group
+directories match that commit. The compiler pin is unchanged.
+
+The merged ledgers record 3,732 complete and 14,485 partial source
+lines. Rung 3 covers 52 sources and 74 test files, or 41,364 lines
+in the original inventory units. Rung 0 holds baked.rs and
+tests/suite/registered.rs, or 52 lines. Rungs 1, 2 and 4 are empty.
+The [combined rerun](evidence.json) passed on the merged sources.
+The subsequent merge of 31a620780c changed no render-core files.
+All 101 production files match the tested copy. The original group
+reports remain in keys/ and values/. The combined check publishes
+the group reruns at the root and updates only the lead's own device
+report in a group directory.
+
+* Native and Wasm each verified 432 functions. Lean approved 2,367
+  of 3,242 sites and left 875 runtime checks. The 98 import probes
+  covered 484 fields.
+* The differential suite passed 304 tests covering 15,082 rows,
+  plus 11 shared tests. The four configurations were native O3,
+  ASan with UBSan, Pilot and Wasm. The suite refused all 618
+  directed changes. The sampled runs rejected 3,525 of 3,629 edits.
+  The [survivor ledger](mutation-survivors.tsv) explains the 104
+  exceptions. Separate contracts passed 86 tests per target with
+  records of 1,460 rejected changes. The new sibling copy checks
+  and contracts ran separately against the same schema. The first
+  key-session sweep missed two edits to inclusive bounds. The
+  corrected vectors refused all 40 edits in the fast stage.
+* The original default suites passed 500 render-core and 236
+  exact-game-2d tests. Separate runs passed all eight and two
+  normally ignored cases, one selected post case and two selected
+  3D cases. The longer shelf law checked 3,266,103 complete frames
+  and reports and 56,458,680 state invariants.
+* The [six GPU readbacks](oracle/adapter/readbacks.json) matched
+  across 64,236 bytes. The [model guard mutation](oracle/adapter/model-mutation.json)
+  failed the negative case and left the positive draw intact.
+* Unmodified tests rejected 370 early returns and 42 wrong answers.
+  The direct probe rejected 25 early returns, some overlapping.
+  Of 100 device entries, 99 have an original positive witness.
+  rc_view_forget has a direct invalidation probe only.
+
+The [paired measurements](research.md#values-and-keys-in-the-device-build-on-3214567e)
+used the same native archive and Wasm build. The repeat frame
+regressed 45.75% with a 95% interval from 27.81% to 62.56%.
+Keep shipping Rust. The lane excludes reviewers and remote
+commands. Astra 6.3, Fable and Neon remain open.
+
+## Before the keys and values handoffs
+
+The 16 complete sources cover 3,535 lines and the 37 partial
+sources cover 14,715. Rung 3 includes all 53 sources and 74
+test files, totaling 41,397 lines. The 19-line Cargo and Bun registration
+test remains at rung zero. No files are at rungs 1, 2 or 4.
+[SEAMS.tsv](SEAMS.tsv) has 96 published interfaces, 12 in use
+throughout their consumers and 0 still open. Those counts include
+external dependencies and overlap in source lines.
+
+The earlier joined run verified 398 functions on each target.
+Lean approved 1,918 of 2,504 sites with 586 runtime checks.
+The 98 import probes covered 484 fields. All 267 differential tests
+(14,646 rows) and 11 shared tests passed on native O3, native ASan
+and UBSan, Pilot and Wasm. Standalone handoffs passed 82 tests per
+target and rejected 1420 sampled edits. All 534 directed faults were
+refused. The cumulative sample rejected 3,012 of 3,112 changes.
+The earlier sample left 100 exceptions.
+
+Unmodified suites passed 508 render-core and 238 exact-game-2d cases
+including eight and two normally ignored tests, plus the selected post
+test. The [six packets](oracle/adapter/readbacks.json) matched all
+64,236 bytes. The [model mutation](oracle/adapter/model-mutation.json)
+was rejected while the positive draw test passed. Original tests
+rejected 332 skipped calls and 31 wrong answers. A direct probe
+rejected 25 skipped calls, some also covered by original cases.
+
+The [named target study](research.md#named-targets-on-3214567e)
+measured a 24.22% lookup win over shipping Rust and an 8.48% loss
+against the equivalent control. The integrated repeat regressed
+40.21% with a 95% interval from 1.41% to 55.34%.
+
+Keep shipping Rust. The lane excludes reviewers and remote commands.
+The Astra 6.3, Fable and Neon seats are open.
 
 ## Group assignments
 
 Commit 239b30c937 opened eleven ready groups. Schedule is done and
-the lead retains device. Every open group has a source directory,
+the lead retains device. Keys and values subsequently landed through
+the integration branch. Every open group has a source directory,
 test harness and coverage ledger. The first new handoffs cover
 frame::Writer and renderer::Seat. External types stay with their
 owning crates.
@@ -743,3 +823,342 @@ suite now passes nine cases per target and rejects 239 sampled edits.
 The frozen schema has a single import path under shared/contracts.
 The handoff table in LEAD-NOTES.md identifies the remaining host
 work for every open group.
+
+Five more shared contracts cover multisample rows (2,870 waiting
+lines), array declarations (2,831), depth attachments and record
+loans (2,718 each), and pixel hooks (2,715). Each weight counts
+all consumers at the original inventory. The standalone suite passed
+14 tests on three native builds and Wasm, rejecting 359 sampled
+edits in total. This publication advances no integrated file status.
+
+## Zero-base resource experiment
+
+The combined run exercised all eleven zero-base entries and moved
+the 141-line file to complete. The group passed
+26 device tests per target and rejected 38 directed faults. The
+unchanged default suites passed 736 cases. The supplemental GPU
+comparison matched six packets totaling 64,236 bytes. The model
+mutation also failed in the expected case. Keep Rust for the
+[measured regression](research.md#zero-base-instance-fallback-on-3214567e).
+
+The first recorder invocation stopped at a missing rc_case_zero_trace.
+After adding the consumer, a mixed shift and comparison returned LSR0010.
+Explicit grouping fixed it. The first independent sample refused 36
+of 40 faults. Tests for the last aligned page and for excess padding
+caught all 40 on repeat. The first stock benchmark stopped with
+`the view has no camera`. Both arms now supply the same camera.
+
+## Instance and row handoffs
+
+The shared slot, range, look, record and cursor contracts independently
+rejected 80 sampled edits. The first slot test failed with LSR0109
+because the range constructor fields were out of declaration order.
+The first row Wasm probe returned `no replay exports` because it lacked
+the runner's test_rc_ prefix. The corrected entry points passed on all
+four arms. No consumer earned source credit from publication alone.
+
+## External contracts
+
+All ten original upstream requests now have frozen providers. The
+[provider run](shared/providers.json) passed 32 tests per arm.
+The first GPU harness returned LSR0202 for unused command imports.
+The provider's own driver generates wrappers for all commands. Its
+consumer passed unchanged. The separate snapshot has no effect on
+integrated coverage until those loans cross each consumer boundary.
+
+## Batch emitter experiment
+
+The pinned emitter supplied 256 additional command traces. The device
+group passed 31 tests per target and rejected 49 directed faults.
+The first test command passed an unsupported `--lean` to `laser test`.
+Verification and builds now take that option separately. The first
+sample caught 39 of 40 changes. A checked invalid-mask sentinel and
+a direct test of it raised that to 40 of 40. A focused run of the
+unmodified zero-base test rejected each of three substituted batch,
+cursor and draw decisions. The combined check exercised all ten emitter
+entries and moved the 215-line file to complete. Each of 21 wrong
+answers failed in the expected original test.
+
+## View-buffer and sample-cache experiments
+
+The revised archive passed the combined suite. Its contract check
+and audit replace the earlier emitter comparison. The two 3D
+lighting tests passed. Substituting a wrong pose cache result in
+`clusters::lights_admit_only_a_changed_endpoint` failed with
+`right: [[0, 1], [0, 1]]`. The original tests did not witness
+`rc_view_forget` on the no-writer path. The direct probe checked
+that invalidation separately and rejected its bypass. All 28
+wrong-answer substitutions failed in the expected tests.
+
+The expanded device oracle includes 40
+pose reader and 128 retirement traces. The [section and frame
+experiments](research.md#view-buffers-and-multisampling-on-3214567e)
+used the same joined source and archive as the new run.
+
+The first isolated suite invocation passed 414 of 415. Its registration
+test could not see the sibling binaries. A direct probe with incomplete
+traces also missed emitter calls. Building all test targets and running
+the render, 2D and 3D traces gave 415 suite successes, six screen
+cases and the retained-pose lighting test. The direct probe then
+rejected 25 bypasses. The combined check includes the sibling builds.
+
+The first multisampling run crashed in the tracing harness with
+SIGSEGV on the clear-only retirement case. Its local mode shadowed
+the mutable parameter. After reserving the tracing names, nine of
+33 cases failed. The device reported `ungranted SampleCountTwo`.
+Passing the Four enum discriminant had requested two samples.
+Explicit physical counts fixed all 33 cases. Three incorrect answers
+independently failed the visit and final retirement tests.
+
+The first resource index sweep rejected 28 of 40 changes. Removing
+redundant guards and checking malformed input raised that to 38.
+An exhausted backing loan still concealed the free-slot guard.
+Exercising a detached slot with room available caught the final two.
+The 32 sample-mode results needed a header before aggregation. The
+ledger now includes the first mutation and matches the raw run.
+The replay initially returned LSR0010 twice on mixed bitwise and
+comparison operators. Explicit grouping fixed it.
+
+The repository gate reported `Gate exceeded its 60-second budget`
+after the budgets passed. The cap tests timed out and the remaining
+checks inherited the expired timer. No timeout was changed.
+
+The four constituent checks passed individually. All seven budgets
+and 22 cap tests passed, as did issue formatting. The reference
+checker verified 2,372 references in 337 LLP documents across
+66,498 files with zero errors and zero unchecked references.
+
+The expanded device group passed 42 tests per arm and rejected all
+80 directed faults. The archived benchmark, profile and combined
+run share source 10244761ed66 and archive 009086f96723.
+
+The first strict baked-shader run for the buffer changes failed
+with `error: unused import: crate::rc_native as k` at buffers.rs
+line 7. The adapter generator had already qualified each function.
+The buffer bridge now uses fully qualified calls throughout.
+Two attempts to reuse the scratch directory stopped at
+`FileExistsError` for overlay and baked-deps. I moved those prior
+build products aside and restarted the schedule and integration checks.
+
+The first blended revision test rejected a misindented block. The
+spatial observer replay hit LSR0107 on a record prefix and LSR0102
+on a zero-length array. Passing the used count explicitly fixed the
+empty-prefix test. All seven additional callback and order tests
+passed on four configurations and refused all 80 sampled changes.
+The seven interfaces are published for adoption.
+
+The mid-run audit stopped at `buffers.rs, device/view_buffers.lsrk`.
+The emitter archive predates this new source. Auditing the same
+published contracts on their recorded 2ecfcde0ae production baseline
+passed with 43 published, seven adopted and 58 open interfaces.
+The newer device code needs its own completed run before promotion.
+
+Seven more interfaces cover target loans, multisampling callbacks,
+payload identity, selection order and the two pose banks. The
+generation-one reallocation case caught the sole initial survivor.
+The final three samples rejected 120 of 120 changes.
+
+## Named target tests
+
+The first adapter compile reported a missing borrow on a pipeline
+index. Correcting it allowed the 49 focused tests to pass. The
+original retirement call had moved behind another K export. To keep
+its direct runtime check, the new scan reports which view matched
+and rc_named_retire consumes that result. The two trials approved
+1,919 of 2,505 sites and 1,918 of 2,504 respectively, each with
+586 residuals. Removing the unused OrderedMap import also keeps
+the strict shader build clean.
+
+All 47 device tests passed per arm, including 128 original ordered
+map traces. All 92 directed faults failed. Of 80 new sampled
+mutations 78 failed. Two changes to the prefix length comparison
+are equivalent after the preceding equality checks. Both are
+listed in the survivor ledger.
+
+## Frame queues and waits
+
+The first layer sample rejected 39 changes. Changing the strict
+row limit to an inclusive one made no difference because the
+next check rejected every positive advance at the boundary.
+The revised check uses one widened end position. The first
+callback test failed with `invalid assignment target` on a
+field inside a mutable slice. Clearing the callback in a local
+row and storing it back passed the native tests.
+Both revised modules passed on all four configurations and
+rejected all 80 sampled edits.
+
+The combined named-target run rejected all ten new bypasses
+and all three new wrong answers. The joined archive ba0acf462306
+matched the profile and paired runs. All six GPU packets matched.
+Removing the seeded model-limit branch still failed the negative
+case while the positive case passed.
+
+The change reader first failed with LSR0002 on the reserved
+name `out`. Calling the returned row `selected` fixed it.
+The first sample caught 34 of 35 edits. Rejecting a start at the
+end of the slice was redundant because no element is addressable
+there. The helper now checks the entire loan with a widened sum.
+The pipeline table sample caught 31 of 38 changes. Six edits
+altered preconditions that callers satisfied in the tests. One
+missed the first contiguous insertion. Explicit guards now validate
+the full range before reading or writing. The new test inserts
+at the current count and rejects an oversized table with a
+valid first element.
+
+The revised producer, pipeline table, spatial and GPU resource
+handoffs passed nine tests on all four configurations. The final
+samples rejected all 153 changes. The combined audit passed.
+
+The first report loan test failed with LSR0203 for RcPosed
+and RcPlaced. Importing both return types directly from the
+frozen schema resolved the layout check.
+The first registration sample caught 38 of 40 mutations. The
+test only registered a lit post producer with arrival support.
+An unlit post producer without that support exercises both
+negative options on successful insertion.
+The shelf sample caught 39 of 40 changes. A zero-id check
+mutated to reject one. The new test accepts a live id of one
+and independently rejects the zero id with a nonempty count.
+
+The first selection sample caught 39 of 40 changes. The lower
+word in the test was on the shorter side, so the length fallback
+masked a missing comparison. The new test puts the smaller word
+on the longer side.
+
+The three batches of shared interfaces added 17 tests per
+configuration. The revised samples rejected all 229 changes,
+including the earlier missed flag and ordering changes.
+
+The run-hook constructor hit LSR0013 on the reserved field
+`give`. Its release entry is now called `release_id`.
+An edit slice of chunk records returned LSR1003 for a boolean
+field. The two stored flags now use numeric words.
+The first order-cache sample rejected 39 changes. The tests
+searched a partly used vector. The revised test also searches
+through the final cell when the vector is completely full.
+
+The final eleven interfaces added 11 tests per target and
+199 rejected mutations. All 108 shared interfaces now have
+published definitions. Adoption is tracked separately.
+
+The repository check passed its budget scan but exceeded the
+60-second limit. The last lines reported
+
+```
+caps tests: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
+issues: spawnSync /opt/homebrew/Cellar/node@24/24.21.0_1/bin/node ETIMEDOUT
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+4 check(s) failed in 60.08s.
+```
+
+The four checks passed independently. The budget scan passed,
+all 22 cap tests passed and issue format passed. The reference
+checker verified 2,372 references across 66,618 files and 337
+LLP documents with zero errors and zero unchecked references.
+
+## Pipeline and allocation tests
+
+The lazy pipeline replay first stopped at LSR0002 for a reserved
+identifier and LSR0107 on a mutable subrange of record rows. The first
+allocation reference failed with Rust E0433 for the producer module.
+Re-exporting the extracted original module fixed it. The first cursor
+test returned LSR0109 on pitch, offset and length. The replay now
+uses declaration order.
+
+A deliberately wrong pipeline selection passed the visit counter
+test. A colour-only multisampled pass caught the depth mismatch.
+The first mip and retirement substitutions passed their selected
+tests too. The recorded-frame replay caught the wrong texture byte
+layout. The shared-depth test caught the missing destruction.
+
+The first isolated samples caught 33 of 40 presentation mutations
+and 32 of 40 preparation mutations. One presentation comparison
+at equality was redundant. The revised sum checks wrap and then
+the table limit. A 3 by 5 image test checks both sides down to 1
+and the arena cursor. The capacity tests exercise exact fits,
+replacement of only one range and the largest representable product.
+All 80 sampled changes failed on the revised files.
+
+The full group run passed 64 tests in each configuration and
+rejected all 142 directed edits. The expanded sample caught 199
+of 200 mutations. Changing the extent comparison from strict to
+inclusive returned the same high water mark at equality. The
+survivor ledger retains it. The focused Rust suite passed 107
+cases and caught all nine final wrong answers.
+
+The host paused the starts of new executables between approximately
+20:09 and 20:17 Pacific during the device, buffer and named-target
+checks. The same jobs resumed. No missing evidence was inferred
+from the interruption.
+
+Before the merge the wider pipeline and allocation run passed
+284 differential tests with 14,902 rows. It rejected 584 directed
+edits, 359 skipped calls and 40 successful but incorrect answers.
+The next run was interrupted in storage. It supplies no evidence.
+
+The adapter now asks K to select the producer and order of hint
+passes, restore device policy and test the debug fault mask. A probe
+that reversed all hints also enabled an unrelated producer. It
+failed first at lazy_pipelines.rs line 78. The revised probe only
+reverses a nonempty request. The combined run rejected both the wrong reset policy and the
+reversed order. All 66 device tests passed and the group rejected
+147 directed faults. The new lifecycle sweep refused all 31
+changes. The repeated lazy sweep refused all 40.
+
+## Combined handoff checks
+
+The first combined attempt passed 26 values tests and 25 keys
+tests on each target. The keys audit then reported
+
+```
+AssertionError: review mutation receipts for ../oracle/join.py
+```
+
+I stopped that failed attempt during the storage replay. A diff
+against the pinned join showed two changes, one to accept both
+line conventions and one to collect the nested evidence path.
+Both now live in oracle/aggregate.py. The pinned group and join
+drivers match their original hashes. A new run started from the
+merged sources in a fresh build directory.
+
+The isolated keys rerun passed all 25 tests per target, two
+additional boundary tests per target and the sibling import check.
+All 41 directed faults were caught. The 40 pinned inputs match,
+including both shared drivers. The fresh receipt records 453 refused
+mutations in 460 and the ten files total 2,403 physical lines.
+The combined source, native archive and Wasm binary are byte-for-byte
+identical to those used in the paired measurements.
+
+After the repair the repository check passed the budget, 22 cap tests
+and issue format before timing out.
+
+```
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+2 check(s) failed in 60.01s.
+```
+
+The same four commands passed individually. The reference check
+read 337 LLP documents and 2,476 references in 74,736 files, with
+zero errors and zero unchecked references.
+
+The upstream provider recheck at 31a620780c passed 35 tests on
+each target. Six files changed relative to the prior provider
+snapshot. These cover field offsets, sort failures, handle
+transitions and shader key tests. The 101 production units and
+the generated adapter inputs are unchanged. The published provider
+tests are separate from the combined counts.
+
+The full branch diff check found two trailing blank lines in the
+unchanged provider copies. Both match the upstream Git blobs.
+The command `git diff --check origin/port/exact3..HEAD -- .` returned
+the following output.
+
+```
+examples/exact3/game/render-core/shared/vendor/game/data/shared/fields.lsrk:170: new blank line at EOF.
+examples/exact3/game/render-core/shared/vendor/game/data/shared/shapes.lsrk:1578: new blank line at EOF.
+```
+
+The same check excluding shared/vendor passes. Removing either
+blank line would break the provider identity check.

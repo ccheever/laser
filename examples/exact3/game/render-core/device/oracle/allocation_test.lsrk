@@ -1,0 +1,125 @@
+pub fn test_rc_presentation_owners() -> bool:
+	if rc_present_key(index: 0xffffffff,surface: true)!=0xffffffff: return false
+	if rc_present_key(index: 0xffffffff,surface: false)!=0x1ffffffff: return false
+	let held=rc_present_store(texture: 0x100000002,view: 0x200000003,width: 7,height: 11)
+	if held.width!=7 or held.height!=11 or held.texture!=0x100000002 or held.view!=0x200000003: return false
+	var pair=RcDepthPair(texture: 0,view: 0)
+	let first=rc_present_depth(edit pair:,texture: 5,view: 0,release: false)
+	if first.texture!=0 or pair.texture!=0: return false
+	let failed=rc_present_depth(edit pair:,texture: 0,view: 9,release: false)
+	if failed.view!=0 or pair.view!=0: return false
+	let fresh=rc_present_depth(edit pair:,texture: 3,view: 7,release: false)
+	if fresh.view!=0 or pair.texture!=3 or pair.view!=7: return false
+	let stable=rc_present_depth(edit pair:,texture: 4,view: 8,release: false)
+	if stable.texture!=3 or stable.view!=7 or pair.texture!=3 or pair.view!=7: return false
+	let gone=rc_present_depth(edit pair:,texture: 0,view: 0,release: true)
+	if gone.texture!=3 or gone.view!=7 or pair.texture!=0 or pair.view!=0: return false
+	if rc_present_array(images: 5,index: 7,limit: 13)!=12: return false
+	if rc_present_array(images: 5,index: 8,limit: 13)!=0xffffffffffffffff: return false
+	return rc_present_array(images: 13,index: 0,limit: 13)==0xffffffffffffffff
+
+pub fn test_rc_invalid_levels() -> bool:
+	if rc_present_levels(mips: false,levels: 8)!=1: return false
+	if rc_present_levels(mips: true,levels: 0)!=0: return false
+	var cursor=RcImageLevel(width: 3,height: 7,pitch: 0,offset: 9,length: 83,level: 0)
+	for i in 0..<7:
+		if i==1: cursor.width=0
+		if i==2:
+			cursor.width=1
+			cursor.height=0
+		if i==3:
+			cursor.height=1
+			cursor.width=0x40000000
+		if i==4:
+			cursor.width=1
+			cursor.offset=0xffffffad
+		if i==5:
+			cursor.offset=0
+			cursor.level=0xffffffff
+		if i==6:
+			cursor.level=1
+			cursor.width=0x3fffffff
+			cursor.height=2
+		let prev=cursor
+		let bad=rc_present_level(edit cursor:,mips: true)
+		if bad.pitch!=0 or bad.width!=0 or bad.height!=0 or bad.length!=0: return false
+		if cursor.width!=prev.width or cursor.height!=prev.height or cursor.length!=prev.length or cursor.offset!=prev.offset or cursor.level!=prev.level: return false
+	cursor.width=1
+	cursor.height=1
+	cursor.length=4
+	cursor.offset=0xfffffffb
+	let last=rc_present_level(edit cursor:,mips: true)
+	return last.length==4 and cursor.offset==0xffffffff and cursor.length==0 and cursor.level==2
+
+pub fn test_rc_prepare_decisions() -> bool:
+	for i in 0..<128:
+		let grown=(i&1)!=0
+		let regrown=(i&2)!=0
+		let held=(i&4)!=0
+		let extra=(i&8)!=0
+		let groups=rc_prepare_groups(grown:,regrown:,held:,extra:)
+		if i%4==0:
+			if groups!=0: return false
+		else:
+			if (groups&1)==0 or ((groups&2)!=0)!=held or ((groups&4)==0)!=extra: return false
+		if rc_prepare_keyed(available: grown,text: regrown)!=(i%4==1): return false
+		let size=rc_prepare_widen(short: grown,stride: i%7,elements: 127)
+		if i%7==4 and grown:
+			if size!=509: return false
+		else if size!=0: return false
+		var have=64
+		if not held: have=0
+		var want=64
+		if grown: want=65
+		let plan=rc_prepare_mirror(have:,want:,rounded: 128,stride: 12,payload: regrown,retain: extra,whole: (i&16)!=0,skip: (i&32)!=0)
+		if plan.bytes!=as_u64(plan.capacity)*12: return false
+		if ((plan.actions&16)!=0)!=(regrown and held and (i&32)!=0): return false
+		if grown or not held:
+			if plan.capacity!=128 or (plan.actions&9)!=9: return false
+			if ((plan.actions&2)!=0)!=held or ((plan.actions&4)==0)!=extra: return false
+		else:
+			if plan.capacity!=64 or (plan.actions&7)!=0 or ((plan.actions&8)!=0)!=((i&16)!=0): return false
+	return true
+
+pub fn test_rc_growth_bounds() -> bool:
+	if rc_prepare_bindings(textures: 3,samplers: 8,extra: 2)!=14: return false
+	if rc_prepare_bindings(textures: 3,samplers: 0xfffffffffffffffc,extra: 0)!=0: return false
+	if rc_prepare_bindings(textures: 3,samplers: 0xfffffffffffffffb,extra: 1)!=0: return false
+	let huge=rc_prepare_pose(current: 1,tail: 1,required: 0,suffix: 0,ready: false,stride: 0x8000000000000000)
+	if huge.bytes!=0 or not huge.replace: return false
+	for i in 0..<4:
+		var stride: u64=4
+		var want=65
+		var rounded=64
+		if i==1:
+			want=0
+			rounded=0
+		if i>1:
+			rounded=128
+			stride=0
+		if i==3: stride=0x200000000000000
+		let bad=rc_prepare_mirror(have: 0,want:,rounded:,stride:,payload: false,retain: true,whole: false,skip: false)
+		if bad.capacity!=0 or bad.actions!=0 or bad.bytes!=0: return false
+	return true
+
+pub fn test_rc_mip_chain() -> bool:
+	if rc_present_array(images: 1,index: 0,limit: 4)!=1: return false
+	if rc_present_array(images: 5,index: 0,limit: 4)!=0xffffffffffffffff: return false
+	if rc_present_array(images: 0xfffffffffffffffd,index: 9,limit: 8)!=0xffffffffffffffff: return false
+	var cursor=RcImageLevel(width: 3,height: 5,pitch: 0,offset: 8,length: 72,level: 0)
+	let first=rc_present_level(edit cursor:,mips: true)
+	if first.width!=3 or first.height!=5 or first.length!=60 or first.offset!=8 or first.pitch!=12: return false
+	let second=rc_present_level(edit cursor:,mips: true)
+	if second.width!=1 or second.height!=2 or second.length!=8 or second.offset!=68 or second.pitch!=4: return false
+	let last=rc_present_level(edit cursor:,mips: true)
+	if last.level!=2 or last.offset!=76 or last.length!=4 or last.pitch!=4: return false
+	return cursor.level==3 and cursor.width==1 and cursor.height==1 and cursor.offset==80 and cursor.length==0
+
+pub fn test_rc_exact_capacity() -> bool:
+	let stable=rc_prepare_pose(current: 64,tail: 64,required: 64,suffix: 64,ready: true,stride: 48)
+	if stable.replace or stable.bytes!=6144: return false
+	let large=rc_prepare_pose(current: 0,tail: 0,required: 1,suffix: 1,ready: true,stride: 0x7fffffffffffffff)
+	if not large.replace or large.entities!=1 or large.instances!=1 or large.bytes!=0xfffffffffffffffe: return false
+	let first=rc_prepare_mirror(have: 0,want: 64,rounded: 64,stride: 0x3ffffffffffffff,payload: false,retain: false,whole: false,skip: false)
+	if first.capacity!=64 or first.bytes!=0xffffffffffffffc0 or first.actions!=13: return false
+	return rc_prepare_bindings(textures: 3,samplers: 0xfffffffffffffffa,extra: 1)==0xffffffffffffffff

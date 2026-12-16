@@ -1,0 +1,35 @@
+from "types.lsrk" import RcShaderSnippet, RcSnippetField, RcShader
+from "public_api.lsrk" import RcRenderDefaults, rc_render_defaults, rc_snippet_baked, rc_snippet_text, rc_snippet_shape, rc_shader_baked_or, rc_registrar_shader_baked
+
+pub fn test_rc_defaults() -> bool:
+	let d=rc_render_defaults(rgba8: 3,rgba16f: 5)
+	if d.max_clips!=64 or d.reads!=4 or d.base!=1048576: return false
+	if d.target!=3 or d.linear!=5 or d.producer_group!=1 or d.input_group!=2: return false
+	return f32_from_bits(d.depth)==1000.0
+
+pub fn test_rc_field_order() -> bool:
+	var layout: FixedArray[RcSnippetField,3]=fixed_new()
+	var names: FixedArray[u32,2]=fixed_new()
+	layout[1]=RcSnippetField(name: 9,blend: 1)
+	layout[2]=RcSnippetField(name: 7,blend: 0)
+	names[0]=9
+	names[1]=7
+	let baked=rc_snippet_baked(digest: 0x100000000,fields: 1,count: 2)
+	let text=rc_snippet_text(name: 8,source: 1,digest: 0x100000000,fields: 1,count: 2)
+	if baked.source!=0 or baked.name!=0 or baked.digest!=0x100000000: return false
+	if text.name!=8 or text.source!=1 or text.digest!=baked.digest: return false
+	if rc_snippet_shape(snippet: text,layout: layout.as_slice(),names: names.as_slice(),record_shape: true)!=0: return false
+	if rc_snippet_shape(snippet: baked,layout: layout.as_slice(),names: names.as_slice(),record_shape: false)!=1: return false
+	if rc_snippet_shape(snippet: baked,layout: layout.as_slice(),names: names.as_slice().take(1),record_shape: true)!=2: return false
+	var bad=baked
+	bad.fields=2
+	if rc_snippet_shape(snippet: bad,layout: layout.as_slice(),names: names.as_slice(),record_shape: true)!=3: return false
+	names[1]=9
+	return rc_snippet_shape(snippet: baked,layout: layout.as_slice(),names: names.as_slice(),record_shape: true)==2
+
+pub fn test_rc_shader_install() -> bool:
+	var shader=rc_registrar_shader_baked(name: 6)
+	if shader.text!=0 or shader.name!=6: return false
+	if rc_shader_baked_or(edit shader:,text: 5)!=0: return false
+	if rc_shader_baked_or(edit shader:,text: 9)!=5: return false
+	return shader.name==6 and shader.text==9

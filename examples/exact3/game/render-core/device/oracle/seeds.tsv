@@ -14,7 +14,7 @@ base	if not indexed: delta=as_u64(base)	if indexed: delta=as_u64(base)
 reset	if start==0 and state[3]!=0	if start==1 and state[3]!=0
 empty	if clip!=0 and not visible	if clip!=0 and visible
 span	if a!=0 and a<b	if a!=0 and a<=b
-dedup	if not found:	if found:
+dedup	if not found:\n	if found:\n
 offset	(n+255)&0xffffffffffffff00	(n+256)&0xffffffffffffff00
 capacity	var room: u64=256	var room: u64=128
 reuse	fmt==f	fmt!=f
@@ -27,3 +27,121 @@ release	w==width and h==height	w==width or h==height
 samples	not disabled and lit	not disabled or lit
 blend	if alpha: return 3	if alpha: return 2
 lazy	not eager and left!=0	not eager or left!=0
+zero_mode	state.enabled=1	state.enabled=0
+zero_old	let old=state.live	let old=0
+zero_match	row.first==first	row.first!=first
+zero_data	dst[pad+i]=src[i]	dst[pad+i]=0
+zero_reuse	state.capacity>=wanted	state.capacity>wanted
+zero_publish	state.capacity=wanted	state.capacity=0
+zero_previous	before=inputs.pose0	before=inputs.pose1
+zero_records	as_u64(inputs.record_count)*20	as_u64(inputs.record_count)*16
+zero_scratch	offset: row.offset,size: row.size	offset: 0,size: row.size
+emit_pipeline	return requested and available	return requested or available
+emit_inputs	if not fixed and inputs: q=q*16+5	if inputs: q=q*16+5
+emit_groups	q=q*256+50	q=q*256+35
+emit_pick	if extra: q=q*16+1	if not extra: q=q*16+1
+emit_empty	if spans!=0: bind=1	if clips!=0: bind=1
+emit_zip	if clips<limit: limit=clips	if clips>limit: limit=clips
+emit_next	batch.at+=1	batch.at+=2
+emit_scissor	return batch.ignore==0 and clip!=0	return batch.ignore==0 or clip!=0
+emit_current	if action==3: batch.current=clip	if action==3: batch.current=0
+emit_count	batch.draws+=1	batch.draws+=2
+emit_token	if first!=0: tag+=4	if first==0: tag+=4
+declared_bytes	words[used+1]=bytes	words[used+1]=0
+frame_overlap	if pixel and words.len!=0	if pixel or words.len!=0
+view_erase	rows[13*i]=4294967296	rows[13*i]=0
+view_pick	return rows[13*i+1]	return rows[13*i+2]
+view_route	if shared: key=1	if shared: key=2
+view_compact	rows[13*pos+j]=rows[13*i+j]	rows[13*pos+j]=0
+view_release	cursor.release=i	cursor.release=0
+view_replace	rows[13*cursor.selected+2]!=payload	rows[13*cursor.selected+2]==payload
+view_publish	row[2]=payload	row[2]=group
+view_length	return stride*as_u64(count)	return stride
+view_motion	moving and not ignored	moving and ignored
+view_raw	if raw and not retained	if raw or not retained
+view_first	if aa: a=1	if aa: a=2
+view_second	if bb: b=2	if bb: b=1
+view_retain	keys[40+i]=now[i]	keys[40+i]=before[i]
+resource_read	return as_u32(nodes[at+1])	return as_u32(nodes[at])
+resource_lookup	state.old=as_u64(at)	state.old=0
+resource_reuse	slot=nodes[free+1]	slot=0
+resource_remove	nodes[state.free+1]=state.old	nodes[state.free+1]=0
+msaa_size	(as_u64(width)<<32)|as_u64(height)	(as_u64(height)<<32)|as_u64(width)
+msaa_probe	if index<size.live: visits+=1	if index<=size.live: visits+=1
+msaa_lookup	rows[i].texture==texture: return i	rows[i].texture!=texture: return i
+msaa_charge	(as_u64(i+1)<<1)|1	(as_u64(i)<<1)|1
+msaa_held	if owner==view:	if owner!=view:
+msaa_mark	width:,height:,format:,texture:)	width: height,height: width,format:,texture:)
+msaa_depth	if depth_seed and depth: return 1	if depth_seed or depth: return 1
+msaa_stale	if not alive: return 1	if alive: return 1
+msaa_shift	held[used]=held[pos]	held[pos]=held[used]
+msaa_reset	count==2 or count==4	count==2 and count==4
+msaa_visits	mode.visits+=touched	mode.visits+=0
+msaa_revisit	if not used: action+=2	if used: action+=2
+name_cost	cost=tree.comparisons	cost=tree.comparisons+1
+name_seek	if k==as_u64(key): break	if k!=as_u64(key): break
+name_first	if first: p=gd_first(nodes:,root: tree.root)	if not first: p=gd_first(nodes:,root: tree.root)
+name_guard	if as_u64(at)!=rc_name_probe(probe:): return 3	if as_u64(at)==rc_name_probe(probe:): return 3
+name_high	if want[i]>have[i]:	if want[i]<have[i]:
+name_prefix	if want.len==have.len: return 1	if want.len!=have.len: return 1
+sampler_skip	return exists and count==held	return exists or count==held
+sampler_compare	return held[pos]==token	return held[pos]!=token
+sampler_pin	if held[i]==view: return 1	if held[i]!=view: return 1
+sampler_filter	if multi and filter: action=1	if multi or filter: action=1
+named_depth	if wanted and attached: return 1	if wanted or attached: return 1
+named_private	if attached and not shared: action=1	if attached or not shared: action=1
+lazy_limit	index>=row.len or table.waiting==0xffffffffffffffff	index>=row.len or table.waiting==0
+lazy_shader	layout==0 or shader==0	layout==0 and shader==0
+lazy_count	table.waiting+=1	table.waiting+=2
+lazy_scan	if own and i==index: break	if own or i==index: break
+lazy_taken	table.waiting-=1	table.waiting-=0
+lazy_retire	row[index]=empty	row[index]=taken
+lazy_hint	if row.tag==0: return false	if row.tag!=0: return false
+lazy_spelling	preferred[i]!=entry[i]	preferred[i]==entry[i]
+pipe_base	if same and not no_depth: return 4	if same or not no_depth: return 4
+pipe_slot	if no_depth: table=2	if no_depth: table=1
+pipe_ready	if producer and table and alternate: return 0	if producer and table: return 0
+pipe_layout	if inputs: plan+=4	if not inputs: plan+=4
+pipe_sampler	if anisotropy>1: flags=1	if anisotropy>2: flags=1
+pipe_indices	if stride==2: return 0x8000000000000000	if stride==4: return 0x8000000000000000
+pipe_filter	if ready: return 3	if not ready: return 3
+pipe_linear	if linear: flags+=4	if linear: flags+=2
+pipe_vertex	if not procedural: flags=1	if procedural: flags=1
+pipe_stride	stride[0]=offset+bytes	stride[0]=offset
+surface_identity	if surface: return as_u64(index)	if not surface: return as_u64(index)
+shared_texture_tag	0x100000000|as_u64(index)	0x200000000|as_u64(index)
+depth_previous	return previous\n\n// Reserved images	return pair\n\n// Reserved images
+depth_hold	pair.view==0 and texture!=0	pair.view!=0 and texture!=0
+image_limit	chosen>=limit	chosen>limit
+ordinary_levels	if not mips: return 1	if mips: return 1
+pitch_extent	row.pitch=row.width*4	row.pitch=row.width*3
+mip_extent	if n>as_u64(row.length)	if n>=as_u64(row.length)
+mip_offset	cursor.offset+=row.length	cursor.offset+=1
+mip_level	cursor.level+=1	cursor.level+=0
+pose_prefix	if required>entities: entities=required	if required<entities: entities=required
+pose_suffix	if suffix>instances: instances=suffix	if suffix<instances: instances=suffix
+pose_replace	not ready or entities!=current	not ready and entities!=current
+pose_width	bytes=stride*total	bytes=stride+total
+mirror_grow	have==0 or have<want	have==0 or have<=want
+mirror_retain	not retain: actions+=4	retain: actions+=4
+mirror_tail	payload and have!=0 and skip	payload and have==0 and skip
+mirror_rearm	else if whole: actions=8	else if not whole: actions=8
+group_retire	if held: actions+=2	if not held: actions+=2
+group_defer	not grown and not regrown	not grown or not regrown
+group_owner	not extra: actions+=4	extra: actions+=4
+index_bytes	as_u64(elements)*4+1	as_u64(elements)*4+2
+binding_sum	textures+samplers+1	textures+samplers+2
+baked_selection	return available and not text	return available and text
+make_order	if buffers: queue=6	if buffers: queue=5
+make_textures	if images: queue=queue*16+1	if not images: queue=queue*16+1
+make_layout	var layout=0x54231	var layout=0x54321
+make_base	not ready: layout+=0x100000	ready: layout+=0x100000
+make_extent	if entities>required: return entities	if entities<required: return entities
+make_dense	if index>made: return 0	if index>=made: return 0
+make_mirrors	var queue=0x5432	var queue=0x5442
+make_seed	if per_row: command=2	if not per_row: command=2
+hint_priority	return 0x21	return 0x12
+hint_producer	if owner[i]!=producer[i]	if owner[i]==producer[i]
+reset_eager	if eager: flags=1	if eager: flags=2
+reset_zero	if zero_base: flags+=2	if zero_base: flags+=1
+reset_target	if simulator: return 2	if not simulator: return 2

@@ -4,16 +4,19 @@ def splice(s,start,end,body):
     return s[:i]+body+s[s.index(end,i):]
 
 def gpu(s):
+    from pathlib import Path
+    s+='\n'+Path(__file__).with_name('resource_map.rs').read_text()
+    s+='\n'+Path(__file__).with_name('name_rows.rs').read_text()
+    s=s.replace("KeyMap<u32, OrderedMap<&'static str, Named>>",'ViewMap<NameRows>')
+    s=s.replace('KeyMap<u32, KeyMap<u32, Inputs>>','ViewMap<ResourceIndex<Inputs>>')
+    s=s.replace('type Inputs = (Handle<BindGroup>, Vec<Handle<TextureView>>);','type Inputs = (Handle<BindGroup>, Vec<u64>);')
+    set_mode='gpu.zero_base.prepare = self.zero_base.prepare;'
+    assert s.count(set_mode)==1
+    s=s.replace(set_mode,'gpu.zero_base.set_enabled(self.zero_base.state.enabled != 0);')
     s=splice(s,'        let limit = (u32::MAX','\n    }','''        k::rc_gpu_fits(offset as u64,length as u64,isize::MAX as u64).unwrap()''')
     s=splice(s,'        let handle = Handle::new(self.next','\n    }','''        let h=k::rc_gpu_handle(std::slice::from_mut(&mut self.next),self.generation).unwrap();
         assert_ne!(h,u64::MAX);
         Handle::new(h as u32,(h>>32) as u32)''')
-    s=splice(s,'        if let Some(target) = known.filter','        let old = self.targets.remove','''        let size=known.map_or([0,0],|t|t.pixels);
-        let plan=k::rc_gpu_target(known.is_some(),known.is_some_and(|t|t.texture==texture),
-            size[0],size[1],pixels[0],pixels[1]).unwrap();
-        if plan==0{return known.unwrap().view;}
-''')
-    s=s.replace('old.as_ref().is_none_or(|old| old.pixels != pixels)','plan==2')
     s=s.replace('users: [usize; 2]','users: [u64; 2]')
     s=s.replace('        let at = usize::from(named);','').replace('row.users[at] += 1;', 'assert_eq!(k::rc_gpu_users(&mut row.users,named,true,false).unwrap(),1);')
     s=s.replace('users[at] = 1;', 'assert_eq!(k::rc_gpu_users(&mut users,named,true,false).unwrap(),1);')
@@ -24,72 +27,30 @@ def gpu(s):
 ''')
 
 def buffers(s):
-    s=splice(s,'        let mut counts','        d.rows.push','''        let mut words=[0;30];
-        if !k::rc_frame_declare(pack(&d.rows,&mut words),binding,bytes,stage_code(stage)).unwrap(){
-            crate::refusal::frame_buffer();
-        }
-''')
-    s=splice(s,'        let row = self.rows','        self.writer.write','''        let mut words=[0;30];
-        let action=k::rc_frame_data_write(pack(self.rows,&mut words),binding,offset,bytes.len() as u64).unwrap();
-        if action==0{crate::refusal::frame_write();}
-        let n=action as usize-1;
-''')
-    return s+'''
-fn stage_code(s:Stages)->u32{match s{Stages::Vertex=>1,Stages::Fragment=>2,_=>3}}
-// At most three vertex-only and seven fragment-only declarations can be live.
-fn pack<'a>(rows:&[(u32,u64,Stages)],words:&'a mut [u64;30])->&'a [u64]{
-    for (out,&(binding,n,stage)) in words.chunks_exact_mut(3).zip(rows){
-        out.copy_from_slice(&[binding as u64,n,stage_code(stage) as u64]);
-    }
-    &words[..rows.len()*3]
-}
-'''
+    from pathlib import Path
+    assert 'pub struct FrameData' in s and 'fn step(' in s
+    return Path(__file__).with_name('buffers.rs').read_text()
 
 def emit(s):
     s=s.replace('bound: (false, None, None),\n            bound_zero: false,','bound: [0;4],')
     s=s.replace('bound: (bool, Option<u32>, Option<u32>),\n    bound_zero: bool,','bound: [u32;4],')
-    s=s.replace('if !self.bound.0 {','''let actions=k::rc_emit_bind(&mut self.bound,pipeline,geometry).unwrap();
-        assert!(actions<8);
-        if actions&1!=0 {''').replace('if self.bound.1 != Some(pipeline) {','if actions&2!=0 {')
-    s=s.replace('if geometry != u32::MAX && self.bound.2 != Some(geometry) {','if actions&4!=0 {')
-    s=splice(s,'        self.bound = (','        core\n','')
-    s=splice(s,'        let instances = if span_start','    /// Draws `range`','''        let scratch=if span_start!=0 {self.zero_base.find(self.producer,span_start,span_end)}else{None};
-        let mut dst=[0;4];
-        match k::rc_emit_draw(&mut self.bound,indexed,first,count,base as u32,span_start,span_end,scratch.is_some(),&mut dst).unwrap(){
-            0=>(),1=>self.w.push(Command::SetBindGroup(0,scratch.unwrap())),
-            2=>self.w.push(Command::SetBindGroup(0,core[self.now])),_=>unreachable!()
-        }
-        let elements=Span{start:dst[0],end:dst[1]};
-        let instances=Span{start:dst[2],end:dst[3]};
-        self.w.commands.push(if indexed{Command::DrawIndexed(elements,base,instances)}else{Command::Draw(elements,instances)});
-    }
-
+    from pathlib import Path
+    s=splice(s,'        let pipelines = variant','        Emit {','''        let table = variant.and_then(|t| self.variant(i)?.tables[t].as_deref());
+        let pipelines = if k::rc_emit_variant(variant.is_some(), table.is_some()).unwrap() {
+            table.unwrap()
+        } else { &made.pipelines };
 ''')
-    return splice(s,'            if !ignore_clip {','            self.draw_span(core, indexed, range, span);','''            let rect=if !ignore_clip && clip!=0{scissor(clip)}else{None};
-            match k::rc_emit_clip(*current_clip as u32,clip as u32,ignore_clip,rect.is_some()).unwrap(){
-                0=>continue,1=>(),2=>{self.w.push(Command::SetScissor(full.clone()));*current_clip=0;}
-                3=>{self.w.push(Command::SetScissor(rect.unwrap()));*current_clip=clip;}
-                _=>unreachable!()
-            }
-''')
+    return s[:s.index("impl Emit<'_> {")]+Path(__file__).with_name('emission.rs').read_text()
 
 def zero(s):
-    s=s.replace('const ALIGN: usize = 256;','')
-    s=splice(s,'        let mut needed:','        if needed.is_empty()', '''        let mut needed=Vec::new();
-        for plan in planned.iter().flatten(){
-            for batch in &plan.batches{
-                for &(start,end) in &batch.spans{needed.extend([plan.producer as u32,start,end]);}
-            }
-        }
-        let unique=k::rc_zero_spans(&mut needed).unwrap() as usize;
-        assert!(unique<=needed.len()/3);
-        needed.truncate(3*unique);
-''')
-    s=s.replace('Vec::with_capacity(needed.len());','Vec::with_capacity(unique);').replace(
-        'for (producer, start, end) in needed {','''for row in needed.chunks_exact(3){
-            let (producer,start,end)=(row[0] as usize,row[1],row[2]);''')
-    s=s.replace('(data.len() + (ALIGN - 1)) & !(ALIGN - 1)','k::rc_zero_offset(data.len() as u64).unwrap() as usize')
-    return s.replace('(data.len().max(ALIGN)).next_power_of_two() as u64','k::rc_zero_capacity(data.len() as u64).unwrap()')
+    from pathlib import Path
+    assert 'type PrepareFn =' in s and 'pub(crate) fn prepare_zero_base(' in s
+    return (Path(__file__).with_name('zero.rs')).read_text()
+
+def zero_frame(s):
+    return splice(s, '        if let Some(prepare) = self.gpu.zero_base.prepare {',
+                  '        // Each texture a pass of this frame drew',
+                  '        self.gpu.prepare_zero_base(&mut w, &self.slots, &planned, now);\n')
 
 def named(s):
     s=splice(s,'        let needs_attachment =','        let (view, mut attachment)','''        let old=self.named_target(view_id,name);
@@ -101,19 +62,63 @@ def named(s):
     s=s.replace('if colour {\n                self.add_size','if plan&4!=0 {\n                self.add_size')
     s=s.replace('if needs_attachment && attachment.is_none()', 'if plan&2!=0')
     s=s.replace('(named.format == Format::Depth32Float) == (kind == Sampled::Depth)','k::rc_named_sample(named.format==Format::Depth32Float,kind==Sampled::Depth).unwrap()')
-    return splice(s,'                    let held = views.contains','                    if held {','''                    let held=k::rc_named_retire(views.contains(&old.view),old.attachment.is_some(),
-                        old.attachment.is_some_and(|(_,depth)|views.contains(&depth))).unwrap();
+    s=s.replace('OrderedMap::new()', 'NameRows::default()')
+    s=s.replace('groups.get(pipeline)', 'groups.get(u64::from(pipeline))')
+    s=splice(s,'        let depth = if colour {','        (view, depth)', '''        let depth=match k::rc_named_depth(colour,needs_depth,attachment.is_some()).unwrap(){
+            2=>Some(view),1=>Some(attachment.unwrap().1),_=>None,
+        };
+''')
+    s=splice(s,'        if old.is_some_and','        let mut views =','''        if k::rc_sampling_reuse(samples.len() as u64,old.map_or(0,|v|v.1.len() as u64),old.is_some()).unwrap(){
+            let held=&old.unwrap().1;
+            if samples.iter().enumerate().all(|(at,&(_,texture,kind))|{
+                let token=sample_token(resolve(texture,kind));
+                k::rc_sampling_equal(held,at.try_into().unwrap(),token).unwrap()
+            }){return}
+        }
+''')
+    s=s.replace('views.push(view);','views.push(sample_token(view));')
+    s=splice(s,'        if let Some((old, _))','        w.push(Command::CreateBindGroup','''        let filter=if MULTI{crate::StepPipelines::get(slot.producer.step_pipelines(),p).filter_binding}else{None};
+        let action=k::rc_sampling_group(MULTI,filter.is_some(),old.is_some()).unwrap();
+        if action&2!=0{w.destroy(Kind::BindGroup,old.unwrap().0);}
+        let group=self.handle();
+        let layout=self.made[i].pipelines[p as usize].inputs.expect("a sampling pipeline");
+        if action&1!=0{
+            entries.push(Binding{binding:filter.unwrap(),resource:BindingResource::Sampler(
+                self.made[i].input_sampler.expect("registered input sampler"))});
+        }
+''')
+    s=s.replace('rows.set(view, KeyMap::new());','rows.set(view,ResourceIndex::default());')
+    s=s.replace('.insert(p, (group, views));','.put(u64::from(p),(group,views));')
+    s=splice(s,'                groups.retain(', '        w.destroy(Kind::TextureView, old.view);','''                groups.retire_groups(w,&old);
+                if groups.tree.len==0{rows.remove(owner);}
+            }
+        }
+''')
+    return splice(s,'        if let Some((texture, depth)) = old','            self.release_size(w, old.size, Some(owner));','''        let action=k::rc_named_drop(old.attachment.is_some(),self.fault(RenderFault::SharedDepth),old.format!=Format::Depth32Float).unwrap();
+        if action&1!=0{
+            let (texture,depth)=old.attachment.unwrap();
+            w.destroy(Kind::TextureView,depth);
+            w.destroy(Kind::Texture,texture);
+        }
+        if action&2!=0{
 ''')
 
 def msaa(s):
-    s=s.replace('row[at.expect("the attachment found or made")].views += 1;', '''let views=&mut row[at.expect("the attachment found or made")].views;
-    *views=u32::try_from(k::rc_msaa_views(*views,true).unwrap()).unwrap();''')
-    s=s.replace('row[at].views -= 1;', 'row[at].views=u32::try_from(k::rc_msaa_views(row[at].views,false).unwrap()).unwrap();')
-    s=s.replace('at.is_none_or(|at| at == *size)','k::rc_msaa_release(at.is_none(),at.unwrap_or_default()[0],at.unwrap_or_default()[1],size[0],size[1]).unwrap()')
-    return splice(s,'        Some((size, format)) == drawing','    };\n    held.iter()','''        k::rc_msaa_keep(Some((size,format))==drawing,format==Format::Depth32Float,
-            format==gpu.target_format,presented(size),named.is_some_and(|targets|
-            targets.values().any(|t|t.size==size && t.format==format))).unwrap()
-''')
+    from pathlib import Path
+    body=Path(__file__).with_name('multisample.rs').read_text()
+    s=splice(s,'/// A multisampled attachment,','/// Releases what a view acquired','')
+    s=s.replace('KeyMap<[u32; 2], Vec<Sampled>>','ResourceIndex<Bucket>')
+    s=s.replace('KeyMap<u32, Vec<Acquired>>','ResourceIndex<Acquisitions>')
+    s=s.replace('KeyMap::new()', 'ResourceIndex::default()')
+    s=s.replace('Msaa::new(msaa.samples, msaa.ops)','Msaa::new(k::rc_sample_mode(msaa.mode.count).unwrap(),msaa.ops)')
+    s=s.replace('samples: SampleCount,', 'mode: k::RcSampleMode,')
+    s=s.replace('            samples,','            mode,')
+    s=splice(s,'    /// Attachments and acquisitions examined,','\n}', '')
+    s=s.replace('            #[cfg(debug_assertions)]\n            visits: 0,','')
+    s=s.replace('self.msaa = (samples != SampleCount::One).then(|| Msaa::new(samples, &OPS));',
+                'let mode=k::rc_sample_mode(match samples { SampleCount::One=>1, SampleCount::Four=>4, #[cfg(not(target_arch="wasm32"))] SampleCount::Two=>2 }).unwrap(); self.msaa=(mode.count!=0).then(||Msaa::new(mode,&OPS));')
+    s=s.replace('|m| m.samples)', '|m| samples(&m.mode))').replace('|msaa| msaa.visits)', '|msaa| msaa.mode.visits)')
+    return splice(s,'    fn holds(&self,','impl Gpu {','}\n'+body+'\n')
 
 def pipelines(s):
     s=splice(s,'        if pipeline.role == Role::DepthOnly','            SampleCount::One','''        if k::rc_single_sample(pipeline.role==Role::DepthOnly,registered.name=="post",Self::NO_POST,
@@ -133,6 +138,26 @@ def pipelines(s):
 
 def install(src):
     for file,adapt in [('gpu',gpu),('gpu/emit',emit),('gpu/msaa',msaa),('gpu/named',named),
-                       ('gpu/pipelines',pipelines),('buffers',buffers),('zero_base',zero)]:
+                       ('gpu/pipelines',pipelines),('buffers',buffers),('frame',zero_frame),('zero_base',zero)]:
         p=src/(file+'.rs')
-        p.write_text(adapt(p.read_text()).replace('k::rc_','crate::rc_native::rc_'))
+        text=adapt(p.read_text())
+        if file in ('gpu','gpu/pipelines'):
+            from pathlib import Path
+            import runpy
+            adapter=runpy.run_path(str(Path(__file__).with_name('pipe_adapter.py')))
+            text=adapter['gpu' if file=='gpu' else 'install'](text)
+        if file=='gpu':
+            text=runpy.run_path(str(Path(__file__).with_name('gpu_adapter.py')))['install'](text)
+        if file in ('gpu','gpu/pipelines'):
+            requests=runpy.run_path(str(Path(__file__).with_name('request_adapter.py')))
+            text=requests['gpu' if file=='gpu' else 'pipelines'](text)
+        if file=='gpu/named':
+            text=text.replace('.and_then(|size| size.depth)', '.and_then(Attachments::loan)')
+        p.write_text(text.replace('k::rc_','crate::rc_native::rc_'))
+    # Both consumers now take K mip plans. Remove the obsolete helper
+    # only in the overlay where the registrar has already been adapted.
+    producer=src/'producer.rs'
+    if 'super::next_mip(' not in (src/'producer/registrar.rs').read_text():
+        helper='pub(crate) fn next_mip(size: [u32; 2]) -> [u32; 2] {\n    size.map(|side| (side / 2).max(1))\n}'
+        assert producer.read_text().count(helper)==1
+        producer.write_text(producer.read_text().replace(helper,''))

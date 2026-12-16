@@ -1,0 +1,30 @@
+from "types.lsrk" import RcRow, RcTableBuilder, RcShaderKeys, RcPreparedKeys
+
+// Independent word loans need no repacking into the shared word pool
+// used by rc_selection_order. After the name byte comparison, compare
+// numerically in registration order. Shorter matching prefixes sort first.
+pub fn rc_selection_cmp(names: u32, left,right: Slice[u32]) -> u32:
+	if names!=2: return names
+	for i in 0..<left.len:
+		if i==right.len: return 3
+		if left[i]<right[i]: return 1
+		if left[i]>right[i]: return 3
+	if left.len==right.len: return 2
+	return 1
+
+// Table and provenance are paired and live until the builder is
+// consumed. The key id is interned by the full bytes of the key.
+pub fn rc_table_entry(builder: RcTableBuilder, held,next: RcRow, present: bool) -> u32:
+	if builder.root==0 or builder.provenance==0: return 0
+	if not present: return 1
+	if held.key!=next.key or held.text!=next.text: return 3
+	return 2
+
+// Stamp a fully resolved table. The caller retains ownership on
+// any failed preparation. An empty producer set needs no found list.
+pub fn rc_keys_ready(edit dest: RcPreparedKeys, table: RcShaderKeys, renderer: u64, slots,found,count,pixel: u32, needs_pixel: bool) -> bool:
+	if table.root==0 or count!=slots: return false
+	if count!=0 and found==0: return false
+	if needs_pixel!=(pixel!=0): return false
+	dest=RcPreparedKeys(renderer:,slots:,keys: table.root,found:,pixel:)
+	return true

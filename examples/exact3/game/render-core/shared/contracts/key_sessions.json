@@ -1,0 +1,16 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "jobs": 1,
+  "limit": 40,
+  "inputs": {
+    "key_codec.lsrk": "ff5381726e8e3047e69312be94ecced918eadb6f4122688dcf7ac2905f1b803e",
+    "key_contract.py": "5c6e483fa645ce6dcb3920961e0d2b36cde4717d498ed4fa60d70001e6176c65",
+    "key_sessions.lsrk": "1905b9a6fd5d566ed8e905159f7e2e20f79373266713b8203de05664009efbfe",
+    "key_sessions.tsv": "a9d8c12603ea5d6f402f920cf1fbfa13522f0ac35b2934746acd0158419cb518",
+    "key_sessions_test.lsrk": "45bf44b1c5ff82c0f035b156a0d619a0956e1f33129f789d08201b176e10dcc2",
+    "registered.lsrk": "0a59ce7d1d4051334214e1a3c10cda2a5d6eb63775f62ba93cdc15aff62de381",
+    "slots.lsrk": "7d30106fc91d7417652643272ec006da4506cab715c01048870dcf3f678caba1",
+    "types.lsrk": "aa03b4811e6f1109d80c5d7819b3ab17f24d35cdf233d6c7fa98db75ad318de8",
+    "wasm.js": "aa196b4682ce65bccae80ff6a04291886f92dda602d3cba98bc94655f1174690"
+  }
+}

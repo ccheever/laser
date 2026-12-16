@@ -1,0 +1,49 @@
+// The producer owns the dense pipeline row. Destroying the device
+// discards every unpublished handle with it. Tag zero is a hole.
+pub record RcLazy:
+	layout: u64
+	shader: u64
+	tag: u32
+
+pub record RcLazyTable:
+	waiting: u64
+	visits: u64
+
+@export_abi
+pub fn rc_lazy_register(edit table: RcLazyTable, edit row: Slice[RcLazy], index: u32, layout,shader: u64, plain: bool) -> bool:
+	if index>=row.len or table.waiting==0xffffffffffffffff: return false
+	if row[index].tag!=0 or layout==0 or shader==0: return false
+	var tag=1
+	if plain: tag=2
+	row[index]=RcLazy(layout:,shader:,tag:)
+	table.waiting+=1
+	return true
+
+// The scan seed visits all populated cells up to the requested
+// pipeline. Normal work charges one lookup, even on a miss.
+@export_abi
+pub fn rc_lazy_take(edit table: RcLazyTable, edit row: Slice[RcLazy], own: bool, index: u32, scan,track: bool) -> RcLazy:
+	let empty=RcLazy(layout: 0,shader: 0,tag: 0)
+	if table.waiting==0: return empty
+	if scan:
+		for i in 0..<row.len:
+			if row[i].tag==0: continue
+			if track: table.visits+=1
+			if own and i==index: break
+	else:
+		if track: table.visits+=1
+	if not own or index>=row.len or row[index].tag==0: return empty
+	let taken=row[index]
+	row[index]=empty
+	table.waiting-=1
+	return taken
+
+// Hints borrow a live descriptor and cannot take its pending handle.
+// True selects the requested entry point. False selects the remainder.
+@export_abi
+pub fn rc_lazy_hint(row: RcLazy, preferred,entry: Slice[u8], priority: bool) -> bool:
+	if row.tag==0: return false
+	if preferred.len!=entry.len: return not priority
+	for i in 0..<entry.len:
+		if preferred[i]!=entry[i]: return not priority
+	return priority

@@ -2,11 +2,101 @@
 
 ## Friction
 
+### Freestanding Wasm row copies
+
+The Linux audit of 9103dc16d5 failed with
+`wasm-ld-18: error: undefined symbol: memmove` building together.lsrk.
+Reproduce the exact input with `python3 oracle/imports.py "$work" check`
+in a new scratch directory. oracle/loans.py generates the K source.
+The underlying operation is a whole record assignment through a loan.
+The desired source remains the same. The Wasm compiler needs to lower
+the copy without libc. Use oracle/wasm-cc.sh for Clang 18 with bulk
+memory enabled, as in workaround 59. Verified locally with Clang 22.
+The normal check still runs this probe. The fleet build links only
+the actual production graph.
+
 * macOS ar rejected the library archive step with
   `ar: illegal option -- D` and `ar rcsD failed (exit status: 1)`.
   The scratch bin directory selects the existing llvm-ar. K is unchanged.
 * The Rust development suite requires Bun 1.4.5 and the other test
   programs built together. See REPORT.md for the original failures.
+
+### Imported return types in generated tests
+
+The stream packet test initially omitted the explicit types of the
+locals inferred from imported constructors. The following is the
+relevant reduction using the unchanged GPU provider.
+
+```text
+from "handle.lsrk" import gd_handles_new
+pub fn test_rc_creation() -> bool:
+	let t=gd_handles_new(generation: 9,first: 0)
+	return t.next==0
+```
+
+LSR0203 reported a missing GdHandles and an inconsistent imported
+layout. Name GdHandles directly in the import even if the local has
+no type annotation. The same applies to GdStream. The production
+test in device/stream/vectors.lsrk does both.
+
+### Current boundaries on 3214567e
+
+The earlier plain record import and edit errors are resolved.
+The following independent files still fail with
+`laser build FILE.lsrk --target=wasm32 --lean --release -o out.wasm`.
+
+```text
+// option.lsrk
+pub sum Key:
+	Missing
+	Found(at: u32)
+
+pub fn id(k: Key) -> Key:
+	return k
+```
+
+LSR0105 requires a private payload sum. Keep a match and its private
+sum together or pass checked numeric tags across a public boundary.
+
+```text
+// flags.lsrk
+pub record Flag:
+	flag: bool
+
+pub fn first(rows: Slice[Flag]) -> bool:
+	if rows.len==0: return false
+	return rows[0].flag
+```
+
+LSR1003 requires fixed-width numeric rows. Joining alone cannot
+solve that. Use u8 and check the tag or pass one Flag at a time.
+
+```text
+// loan.lsrk
+pub fn size(edit slots: Arena[u32]) -> u32:
+	return slots.len
+```
+
+A Wasm root cannot export an arena. Keep this function in a sibling
+or remove pub in the scratch join. The host lends rows to the entry.
+The renderer still joins private helpers called from other files.
+A reduction of that dependency is below.
+
+```text
+// storage.lsrk
+fn offset(p: u32) -> u32:
+	return p
+
+// stage.lsrk
+from "storage.lsrk" import offset
+pub fn end(p: u32) -> u32:
+	return offset(p)
+```
+
+LSR0203 reports no public symbol and LSR0102 reports an unknown
+function. The production example is rc_key_offset in keys/keys.lsrk, used by
+keys/prepared.lsrk. Keep the private helper and its users together
+until the provider publishes a public entry.
 
 ### Shared arguments on dc92ac9
 
@@ -654,16 +744,16 @@ The live contract is listed in NEEDS.md.
 
 ## Remaining owners after the shared changes
 
-The largest unmet external need is the live game/core Owner. The
-new immutable look buffer is for one-word closed values. Typed look
-boxes, staged look declarations and resource byte loans do not supply
-the shared instance identity, ordering, lifetime and clone/drop
-contract of an Owner. The game/store loans likewise describe
-ranges of bytes without the Component::LISTED type witness.
-See NEEDS.md for the consumers and line counts. No local replica
-of an externally owned type was introduced.
+The provider gap reported at 03cc742837 has closed. At 31a620780c
+all ten contracts have checked snapshots. See NEEDS.md for consumer
+weights and shared/providers.json for the independent tests. Producer
+and sync still need a shared pool of actual owners, a live simulation
+loan and a type registry supplied by the caller. The provider cannot
+keep a Rust-owned payload alive unless the caller transfers its claim.
+The renderer also needs to commit and cancel the command stream across
+the whole frame before the Rust command queue can be removed.
 
-The next internal owner, frame::Writer, crosses gpu/device on every
+The frame::Writer contract crosses gpu/device on every
 command. In frame.rs Writer::write submits Command::WriteBuffer
 with a typed handle and a ByteRange into the final frame. The byte
 copy is in K. A Slice[u8] or an arena scoped to a Wasm call cannot
@@ -714,3 +804,121 @@ Building reloan.lsrk with --lean --release --emit-abi abi returned
 The working binder scans backwards in K before shifting the suffix.
 A [call-scoped read](readonly.rfc.md) would let it share the ordered
 search with the lookup operation and then resume writing.
+
+### Updating the reference count of a sampled attachment
+
+On 3214567e, assigning `rows[0].views=0xffffffff` on a local
+`FixedArray[RcSampleTarget,2]` returned `use a simple index and
+bind the new field value before assignment`. Tests now assign the
+whole row. Production code binds a local row, adjusts views and
+writes the row back. A direct field update at a constant in-bounds
+index would make the affected field explicit. The test also needed
+an explicit RcAttachmentSize import despite inferring the variable
+from rc_size_new. An omitted return type was refused on the pixel
+reset, and `out` was reserved. The reset now reports whether it
+released cached state. The shared checks passed after these edits.
+
+### Grouped bit operations
+
+In a new guard `action>>32!=1` returned LSR0010. Writing
+`(action>>32)!=1` made the grouping explicit. No compiler change
+is needed. One scratch append, including padding, must fit a single
+u32 byte loan. The final frame itself uses u32 byte ranges.
+
+### View and multisample integration on 3214567e
+
+The native and wasm32 join at 10244761ed66 has 1,900 of 2,476 sites
+approved. Against the emitter join all previously residual counts were
+unchanged. The 54 new checks remain live. Six are in resource_map.lsrk
+(rc_device_slot four, rc_device_row two). Two more are in the
+accounting guard in rc_sample_account. The main remaining costs include
+16 sites in rc_view_sweep and eight in rc_sample_drop. See
+device/resource_map.lsrk and device/oracle/resource_test.lsrk for the
+exact test. A valid AVL tree bounds the returned node position, but
+the caller sees only the scalar offset after lookup. A checked slot
+loan would carry that bound into the payload access.
+
+The initial standalone map build showed 1,907 approvals from 2,475
+sites before changing the map checks and adding sample-mode tests.
+The graph changed between builds. The lower count is recorded here
+as a source comparison. Rebuild with ./check.sh build to see the
+remaining guards in the current graph.
+
+In the release replay, comparing a masked value with zero without
+parentheses produced LSR0010. Grouping the arithmetic alone failed
+again. Parenthesizing each bitwise result fixed the replay. The Rust
+witness used a local mode value that shadowed the generated mutable
+parameter of the same name. A scalar-to-pointer cast then compiled
+and crashed with SIGSEGV. The harness now reserves its internal names
+and rejects a collision before compiling. This was a harness defect.
+
+### Spatial observer prefix on 3214567e
+
+A record array's read loan rejected `rows.as_slice().take(0)` with
+LSR0107. An empty fixed array returned LSR0102 because the length
+must be positive. The observer takes (entries, used) and checks
+used against the backing length, including the empty case. A
+read-only prefix operation for record rows, with the same lifetime
+as the backing slice, would avoid carrying an extra live count.
+
+### Chunk flags in a mutable slice
+
+A single record can hold a bool. LSR1003 rejected the same
+representation when a culling edit borrowed a slice of records.
+
+```lsrk
+pub record RcChunkBox:
+	row: u32
+	present: bool
+	dirty: bool
+
+pub fn flag(edit rows: Slice[RcChunkBox]) -> bool:
+	return rows.len!=0 and rows[0].dirty
+```
+
+The failing handoff used `edit rows: Slice[RcChunkBox]`.
+I wanted a boolean field with the same load and store checks as
+a single record. I used two u32 flags instead.
+
+The standalone release Wasm build reproduced LSR1003 for
+`RcChunkBox.present` on 3214567e. This matches the restriction
+in compiler Update 7.
+
+### Fixed records in a borrowed subrange
+
+The lazy pipeline replay needs to give a producer one mutable row,
+then give a second producer a different row from the same table.
+Passing a fixed record array through a mutable subrange failed with
+LSR0107. A helper returning the subrange also failed. The working
+replay uses separate fixed rows for the two producers, matching how
+the renderer actually lends its jagged table.
+
+The expression I wanted was
+`rows.as_mut_slice().tail_mut(start).take_mut(length)`.
+Keep a record slice loan through both bounds checks and end the loan
+when the callee returns. Reject a second overlapping mutable loan.
+The host must still validate the range and count the live entries.
+The first test used the reserved name `out` and hit LSR0002.
+The upload replay then hit LSR0109 because constructor fields must
+follow declaration order. Moving pitch before offset fixed the replay.
+No syntax or compiler source changed.
+
+The second failure reduces to this shape
+
+```lsrk
+pub record LoanRow:
+	value: u32
+
+pub fn rc_loan_head(edit rows: Slice[LoanRow], start: u32) -> u32:
+	requires start<rows.len
+	let local=rows.tail_mut(start)
+	let one=local.take_mut(1)
+	return one[0].value
+```
+
+The same subrange operations work for primitive words in the
+view-buffer replay. The failure involved a slice of records.
+
+The standalone release Wasm build reproduced LSR0107 on
+`tail_mut` and `take_mut`, followed by the unresolved `at`
+operation on the result. Update 7 documents this restriction.

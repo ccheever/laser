@@ -1,0 +1,65 @@
+// Optional observer and counted rows share one store. The storage
+// id names a retained vector even when no index is currently counted.
+pub record RcSeamRecords:
+	observer: u32
+	storage: u32
+	used: u32
+
+// Given the previous and next presence of a repetition count, add
+// once on entry and stably compact every matching slot on exit.
+pub fn rc_counted_change(edit book: RcSeamRecords, edit rows: Slice[u32], index: u32, before,after: bool) -> bool:
+	if book.used>rows.len: return false
+	if before==after: return true
+	if after:
+		if book.used==rows.len: return false
+		rows[book.used]=index
+		book.used+=1
+		return true
+	var kept=0
+	for i in 0..<book.used:
+		if rows[i]==index: continue
+		rows[kept]=rows[i]
+		kept+=1
+	book.used=kept
+	return true
+
+// A row is in exactly one scope. Its part is a full-width key.
+pub record RcRecordKey:
+	scope: u32
+	owner: u32
+	part: u32
+
+pub record RcOrderHooks:
+	set: u32
+	remove: u32
+	reorder: u32
+	spatial: bool
+
+pub fn rc_order_action(hooks: RcOrderHooks, operation: u32, installed: bool) -> u32:
+	if hooks.spatial and not installed: return 0
+	if operation==1: return hooks.set
+	if operation==2: return hooks.remove
+	if operation==3: return hooks.reorder
+	return 0
+
+// In the spatial draw sort the depth key and deferred batch come
+// first. Only request semantic comparison within a spatial tie.
+// Never read the physical slot as a tie-breaker.
+pub record RcSpatialDraw:
+	depth: u32
+	deferred: u32
+	instance: u32
+
+pub fn rc_spatial_order(a,b: RcSpatialDraw, spatial,by_storage: bool) -> u32:
+	if a.depth<b.depth: return 1
+	if a.depth>b.depth: return 3
+	if a.deferred<b.deferred: return 1
+	if a.deferred>b.deferred: return 3
+	if spatial and not by_storage: return 4
+	return 2
+
+pub fn rc_semantic_order(a,b: RcRecordKey, owners: u32) -> u32:
+	if owners!=2: return owners
+	if a.part<b.part: return 1
+	if a.part>b.part: return 3
+	return 2

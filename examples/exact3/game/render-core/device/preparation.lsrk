@@ -1,0 +1,68 @@
+// The two generations share one capacity. Both must be replaced if
+// either the entity prefix or the instance suffix outgrows its loan.
+pub record RcPoseGrowth:
+	entities: u32
+	instances: u32
+	bytes: u64
+	replace: bool
+
+@export_abi
+pub fn rc_prepare_pose(current,tail,required,suffix: u32, ready: bool, stride: u64) -> RcPoseGrowth:
+	var entities=current
+	var instances=tail
+	if required>entities: entities=required
+	if suffix>instances: instances=suffix
+	let total=as_u64(entities)+as_u64(instances)
+	let replace=not ready or entities!=current or instances!=tail
+	var bytes: u64=0
+	if total!=0 and stride<=0xffffffffffffffff/total: bytes=stride*total
+	return RcPoseGrowth(entities:,instances:,bytes:,replace:)
+
+pub record RcMirrorGrowth:
+	capacity: u32
+	bytes: u64
+	actions: u32
+
+// Actions create, destroy, truncate, mark all, and discard a seeded
+// payload upload, in that order of bit significance.
+@export_abi
+pub fn rc_prepare_mirror(have,want,rounded: u32, stride: u64, payload,retain,whole,skip: bool) -> RcMirrorGrowth:
+	let invalid=RcMirrorGrowth(capacity: 0,bytes: 0,actions: 0)
+	var capacity=have
+	var actions=0
+	if have==0 or have<want:
+		if rounded<want or rounded==0: return invalid
+		capacity=rounded
+		actions=9
+		if have!=0: actions+=2
+		if not retain: actions+=4
+	else if whole: actions=8
+	if payload and have!=0 and skip: actions+=16
+	if stride==0 or stride>0xffffffffffffffff/as_u64(capacity): return invalid
+	return RcMirrorGrowth(capacity:,bytes: stride*as_u64(capacity),actions:)
+
+// Bit zero rebuilds both generation groups. Bit one retires old
+// groups. Bit two gives the producer a persistent group of its own.
+@export_abi
+pub fn rc_prepare_groups(grown,regrown,held,extra: bool) -> u32:
+	if not grown and not regrown: return 0
+	var actions=1
+	if held: actions+=2
+	if not extra: actions+=4
+	return actions
+
+@export_abi
+pub fn rc_prepare_widen(short: bool, stride,elements: u32) -> u64:
+	if short and stride==4: return as_u64(elements)*4+1
+	return 0
+
+@export_abi
+pub fn rc_prepare_bindings(textures,samplers,extra: u64) -> u64:
+	if textures>=0xffffffffffffffff-samplers: return 0
+	let count=textures+samplers+1
+	if extra>0xffffffffffffffff-count: return 0
+	return count+extra
+
+@export_abi
+pub fn rc_prepare_keyed(available,text: bool) -> bool:
+	return available and not text

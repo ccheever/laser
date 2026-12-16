@@ -1,0 +1,56 @@
+from "types.lsrk" import RcImage
+
+// An immutable image owns its bytes across generations. The byte
+// span stays attached to the registration when device handles expire.
+pub record RcImageLoan:
+	image: RcImage
+	bytes: u32
+	make: u32
+	mips: bool
+
+// Supply the RcImage's retained byte owner and its extent. A zero
+// result refuses the loan. Only mip registrations validate the chain.
+pub fn rc_image_make(loan: RcImageLoan, owner,length: u32) -> u32:
+	if owner==0 or loan.image.rgba!=owner or loan.bytes!=length: return 0
+	if not loan.mips: return loan.make
+	if loan.image.levels==0 or loan.image.width==0 or loan.image.height==0: return 0
+	let pixels=as_u64(loan.image.width)*as_u64(loan.image.height)
+	if pixels>as_u64(length/4): return 0
+	return loan.make
+
+// An alternate table is copied at most once for each producer and
+// device generation. The four ids index distinct mutable tables.
+pub record RcPipelineVariants:
+	shader: u64
+	plain: u64
+	single: u32
+	multi: u32
+	single_colour: u32
+	multi_colour: u32
+
+pub fn rc_variant_loan(tables: RcPipelineVariants, index: u32) -> u32:
+	if index==0: return tables.single
+	if index==1: return tables.multi
+	if index==2: return tables.single_colour
+	if index==3: return tables.multi_colour
+	return 0
+
+pub fn rc_variant_publish(edit tables: RcPipelineVariants, index,id: u32) -> bool:
+	if index>3 or id==0 or rc_variant_loan(tables:,index:)!=0: return false
+	for i in 0..<4:
+		if rc_variant_loan(tables:,index: i)==id: return false
+	if index==0: tables.single=id
+	if index==1: tables.multi=id
+	if index==2: tables.single_colour=id
+	if index==3: tables.multi_colour=id
+	return true
+
+// A slot address borrows the producer's pending row until the
+// next rebuild. Consuming the entry requires an exclusive loan.
+pub record RcPendingSlot:
+	generation: u32
+	producer: u32
+	index: u32
+
+pub fn rc_pending_loan(slot: RcPendingSlot, generation,producer,length: u32) -> bool:
+	return generation==slot.generation and producer==slot.producer and slot.index<length

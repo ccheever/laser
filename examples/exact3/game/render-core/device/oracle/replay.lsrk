@@ -146,3 +146,319 @@ fn rc_case_mixed(v: Slice[u8]) -> bool:
 		rows[3*i+2]=1
 		if i>=a: rows[3*i+2]=2
 	return rc_frame_declare(rows: rows.as_slice().take(n*3),binding: 11,bytes: 4,stages: v.read_u32_le(8))==(v.read_u32_le(12)!=0)
+
+// Reconstruct each transition of the three-frame Rust command trace.
+// Rows contain retirements, allocation, group, five bindings and upload.
+fn rc_case_zero_trace(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let n=v.read_u32_le(0)
+	let now=v.read_u32_le(4)
+	if n>127 or now>1: return false
+	var at: u32=8
+	var state=rc_zero_new(enabled: false)
+	if rc_zero_enable(edit state:,enabled: true)!=1: return false
+	var next: u32=1048576
+	let inputs=RcZeroInputs(globals: 10,globals_bytes: 336,pose0: 11,pose1: 12,first: 7,second: 2,records: 13,record_count: 9)
+	var bindings: FixedArray[RcZeroBinding,5]=fixed_new()
+	var src: FixedArray[u8,508]=fixed_new()
+	var dst: FixedArray[u8,508]=fixed_new()
+	var rows: FixedArray[RcZeroGroup,1]=fixed_new()
+	for i in 0..<508: src[i]=as_u8((i+4)&255)
+	for frame in 0..<3:
+		if at>v.len or v.len-at<88: return false
+		let action=rc_zero_begin(edit state:)
+		if (action>>32)!=1: return false
+		var retired=as_u32(action&0xffffffff)
+		if retired!=0 and as_u64(v.read_u32_le(at+4))!=rows[0].token: return false
+		var size: u32=4
+		if frame==2: size=4*n
+		var row=rc_zero_blank()
+		let end=1+size/4
+		if not rc_zero_pack(edit row:,producer: 0,first: 1,end:,base: 0,offset: 0,src: src.as_slice().take(size),edit dst: dst.as_mut_slice().take_mut(size)): return false
+		let wanted=rc_zero_capacity(n: as_u64(size))
+		let change=rc_zero_storage(state:,wanted:)
+		if change>2: return false
+		if change==2:
+			if as_u64(v.read_u32_le(at+8))!=state.scratch: return false
+			retired+=1
+		var created: u64=0
+		if change!=0:
+			if not rc_zero_install(edit state:,wanted:,token: as_u64(next)): return false
+			next+=1
+			created=wanted
+		if v.read_u32_le(at)!=retired or as_u64(v.read_u32_le(at+12))!=state.scratch: return false
+		if created!=as_u64(v.read_u32_le(at+16)): return false
+		if not rc_zero_publish(edit state:,edit row:,group: as_u64(next),inputs:,now:,edit bindings: bindings.as_mut_slice()): return false
+		rows[0]=row
+		next+=1
+		if rc_zero_lookup(state:,rows: rows.as_slice(),producer: 0,first: 1,end:)!=as_u64(v.read_u32_le(at+20)): return false
+		for i in 0..<5:
+			let pos=at+24+(i*12)
+			let b=bindings[i]
+			if b.buffer!=as_u64(v.read_u32_le(pos)) or b.offset!=as_u64(v.read_u32_le(pos+4)) or b.size!=as_u64(v.read_u32_le(pos+8)): return false
+		if v.read_u32_le(at+84)!=size: return false
+		at+=88
+		if size>v.len-at: return false
+		for i in 0..<size:
+			if v[at+i]!=dst[i]: return false
+		at+=size
+	if rc_zero_enable(edit state:,enabled: false)!=0: return false
+	if rc_zero_lookup(state:,rows: rows.as_slice(),producer: 0,first: 1,end: n+1)!=0: return false
+	return rc_zero_begin(edit state:)==1 and state.live==0 and v.len-at==4 and rows[0].token==as_u64(v.read_u32_le(at))
+
+fn rc_case_emission(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let bits=v.read_u32_le(0)
+	let fixed=(bits&1)!=0
+	let extra=(bits&2)!=0
+	let mesh=(bits&4)!=0
+	let scratch=(bits&8)!=0
+	let alternate=rc_emit_variant(requested: (bits&32)!=0,available: (bits&16)!=0)
+	var table=20
+	if alternate: table=30
+	let count=4+2*((bits>>6)&1)
+	let ignore=(bits&128)!=0
+	var state: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u32,4]=fixed_new()
+	var at: u32=20
+	var picks=0
+	var calls=0
+	for b in 0..<4:
+		var n: u64=1
+		var limit: u64=1
+		if b==0:
+			n=6
+			limit=as_u64(count)
+		if b==1:
+			n=0
+			limit=0
+		var cursor=rc_emit_batch(spans: n,clips: limit,current: 2,ignore:)
+		if cursor.bind==0: continue
+		var pipeline: u32=0
+		var geometry: u32=0
+		var indexed=mesh
+		if b==2:
+			pipeline=1
+			geometry=0xffffffff
+			indexed=false
+		let mask=rc_emit_bind(edit state: state.as_mut_slice(),pipeline:,geometry:)
+		var q=rc_emit_queue(mask:,fixed:,extra:,inputs: pipeline==0,indices: mesh)
+		var own=12
+		while q!=0:
+			let step=q&15
+			q=q>>4
+			if step==1:
+				picks+=1
+				own=13
+				continue
+			var word=0
+			if step==2: word=210+bits%2
+			if step==3: word=300+own
+			if step==4: word=500+table+pipeline
+			if step==5: word=415
+			if step==6: word=600
+			if step==7: word=700
+			if word==0 or v.read_u32_le(at)!=word: return false
+			at+=4
+		while cursor.at<cursor.limit:
+			let j=rc_emit_pull(edit batch: cursor)
+			var start=0
+			var end=3
+			var first=2
+			var base=1
+			if b==3:
+				start=2
+				end=6
+			if b==0:
+				first=5
+				base=0xfffffffe
+				var clip=0
+				if j==0 or j==1: clip=1
+				if j==2: clip=3
+				if j==5: clip=2
+				let resolve=rc_emit_scissor(batch: cursor,clip:)
+				if resolve: calls+=1
+				let action=rc_emit_clip(current: cursor.current,clip:,ignore: cursor.ignore!=0,visible: resolve and clip!=3)
+				if not rc_emit_submit(edit batch: cursor,action:,clip:): continue
+				if action>1:
+					if v.read_u32_le(at)!=100+cursor.current: return false
+					at+=4
+				if j==0:
+					start=4
+					end=7
+				if j==1:
+					start=5
+					end=9
+				if j==2: end=1
+				if j==3: end=2
+				if j==4:
+					start=7
+					end=11
+			let request=rc_emit_request(first: start,indexed:)
+			let change=rc_emit_draw(edit state: state.as_mut_slice(),indexed:,first:,count: 4,base:,start:,end:,scratch: (request&4)!=0 and scratch,edit dst: dst.as_mut_slice())
+			if change!=0:
+				var binding=219
+				if change==2: binding=210+bits%2
+				if v.read_u32_le(at)!=binding: return false
+				at+=4
+			var tag=800
+			if (request&3)==3: tag=900
+			if not indexed: base=0
+			if v.read_u32_le(at)!=tag or v.read_u32_le(at+12)!=base: return false
+			if v.read_u32_le(at+4)!=dst[0] or v.read_u32_le(at+8)!=dst[1]: return false
+			if v.read_u32_le(at+16)!=dst[2] or v.read_u32_le(at+20)!=dst[3]: return false
+			at+=24
+		if rc_emit_pull(edit batch: cursor)!=0xffffffffffffffff: return false
+		if b==0 and (cursor.draws!=as_u64(v.read_u32_le(4)) or cursor.current!=v.read_u32_le(8)): return false
+	return at==v.len and calls==v.read_u32_le(12) and picks==v.read_u32_le(16)
+
+fn rc_case_cache(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u8,80]=fixed_new()
+	var a: FixedArray[u8,40]=fixed_new()
+	var b: FixedArray[u8,40]=fixed_new()
+	var old: FixedArray[u32,2]=fixed_new()
+	let i=v.read_u32_le(0)
+	var serial: u32=0
+	for j in 0..<9:
+		let at=4+20*j
+		a[i]=as_u8(v.read_u32_le(at))
+		b[i]=as_u8(v.read_u32_le(at+4))
+		let plan=rc_view_cached(edit keys: keys.as_mut_slice(),valid: j!=0,before: a.as_slice(),now: b.as_slice())
+		let first=plan&3
+		let second=plan>>2
+		var left: u32=0
+		if first==0:
+			serial+=1
+			left=serial
+		else:
+			left=old[first-1]
+		var right=left
+		if second==0:
+			serial+=1
+			right=serial
+		else:
+			if second!=3: right=old[second-1]
+		if left!=v.read_u32_le(at+8) or right!=v.read_u32_le(at+12) or serial!=v.read_u32_le(at+16): return false
+		old[0]=left
+		old[1]=right
+	return true
+
+fn rc_case_retire(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var held: FixedArray[RcAcquisition,7]=fixed_new()
+	let mask=v.read_u32_le(0)
+	let n=mask>>4
+	let at=mask&3
+	var released: u32=0
+	var used: u32=0
+	for i in 0..<n:
+		let texture=4294967296+as_u64(i)
+		if not rc_msaa_append(edit held: held.as_mut_slice(),used: i,width: i%3,height: 45,format: i%2,texture:): return false
+	for i in 0..<n:
+		let row=held[i]
+		let action=rc_msaa_action(retiring: true,all: (mask&4)!=0,depth_seed: (mask&8)!=0,depth: row.format==1,matched: at==3 or at==row.width,alive: true,targeted: true)
+		let result=rc_msaa_compact(edit held: held.as_mut_slice(),pos: i,used:,action:)
+		used=as_u32(result>>1)
+		if (result&1)!=0:
+			if as_u32(row.texture)!=v.read_u32_le(8+(released*4)): return false
+			released+=1
+	if released!=v.read_u32_le(4) or used!=v.read_u32_le(8+(released*4)): return false
+	for i in 0..<used:
+		if as_u32(held[i].texture)!=v.read_u32_le(12+((released+i)*4)): return false
+	return true
+
+fn rc_case_targets(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let mask=v.read_u32_le(0)
+	let bytes=b"aababcbz\xc3\xa9"
+	var ends: FixedArray[u32,8]=fixed_new()
+	ends[2]=1
+	ends[3]=3
+	ends[4]=6
+	ends[5]=7
+	ends[6]=8
+	ends[7]=10
+	var keys: FixedArray[u32,7]=fixed_new()
+	var len: u32=0
+	for i in 0..<7:
+		if (mask&(1<<i))!=0:
+			keys[len]=i
+			len+=1
+	for i in 0..<7:
+		let want=bytes.tail(ends[i]).take(ends[i+1]-ends[i])
+		var probe=RcNameProbe(lo: 0,end: len)
+		var found: u32=0xffffffff
+		for j in 0..<4:
+			let q=rc_name_probe(probe:)
+			if q>0xffffffff: break
+			let at=as_u32(q)
+			let k=keys[at]
+			let have=bytes.tail(ends[k]).take(ends[k+1]-ends[k])
+			let step=rc_name_step(edit probe:,at:,have:,want:)
+			if step==1:
+				found=11+k
+				break
+		if found!=v.read_u32_le(4+4*i): return false
+	for i in 0..<len:
+		let k=keys[i]
+		if v.read_u32_le(32+8*i)!=ends[k+1]-ends[k] or v.read_u32_le(36+8*i)!=11+k: return false
+	return v.len==32+8*len
+
+fn rc_case_lazy_trace(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let mask=v.read_u32_le(0)
+	let scan=(mask&64)!=0
+	var low: FixedArray[RcLazy,3]=fixed_new()
+	var high: FixedArray[RcLazy,3]=fixed_new()
+	var table=RcLazyTable(waiting: 0,visits: 0)
+	for j in 0..<6:
+		if (mask&(1<<j))!=0:
+			if j<3:
+				if not rc_lazy_register(edit table:,edit row: low.as_mut_slice(),index: j,layout: 11+as_u64(j),shader: 22+as_u64(j),plain: j%2==1): return false
+			else:
+				if not rc_lazy_register(edit table:,edit row: high.as_mut_slice(),index: j-3,layout: 11+as_u64(j),shader: 22+as_u64(j),plain: j%2==1): return false
+	var request: FixedArray[u32,8]=fixed_new()
+	request[0]=4
+	request[1]=1
+	request[2]=4
+	request[3]=3
+	request[4]=2
+	request[6]=5
+	request[7]=2
+	for i in 0..<8:
+		let j=request[i]
+		let index=j%3
+		let owner=j/3
+		var pending=RcLazy(layout: 0,shader: 0,tag: 0)
+		if rc_pipeline_lazy(lazy: true,eager: false,left: table.waiting):
+			for p in 0..<2:
+				if p!=owner and not scan: continue
+				if p==0:
+					pending=rc_lazy_take(edit table:,edit row: low.as_mut_slice(),own: owner==0,index:,scan:,track: true)
+				else:
+					pending=rc_lazy_take(edit table:,edit row: high.as_mut_slice(),own: owner==1,index:,scan:,track: true)
+				if pending.tag!=0: break
+		let at=4+20*i
+		if pending.layout!=as_u64(v.read_u32_le(at)) or pending.shader!=as_u64(v.read_u32_le(at+4)): return false
+		if (pending.tag==2)!=(v.read_u32_le(at+8)==1): return false
+		if table.waiting!=as_u64(v.read_u32_le(at+12)) or table.visits!=as_u64(v.read_u32_le(at+16)): return false
+	return true
+
+fn rc_case_allocation(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if v.len<64: return false
+	let mips=v.read_u32_le(20)==1
+	let plan=rc_prepare_pose(current: v.read_u32_le(24),tail: v.read_u32_le(28),required: v.read_u32_le(40),suffix: v.read_u32_le(44),ready: v.read_u32_le(32)!=0,stride: as_u64(v.read_u32_le(36)))
+	if plan.entities!=v.read_u32_le(48) or plan.instances!=v.read_u32_le(52): return false
+	if plan.bytes!=as_u64(v.read_u32_le(56)) or plan.replace!=(v.read_u32_le(60)!=0): return false
+	var cursor=RcImageLevel(width: v.read_u32_le(0),height: v.read_u32_le(4),pitch: 0,offset: v.read_u32_le(12),length: v.read_u32_le(16),level: 0)
+	let n=rc_present_levels(mips:,levels: v.read_u32_le(8))
+	if n>32 or v.len!=64+n*24: return false
+	for i in 0..<n:
+		let row=rc_present_level(edit cursor:,mips:)
+		let at=64+i*24
+		if row.width!=v.read_u32_le(at) or row.height!=v.read_u32_le(at+4): return false
+		if row.offset!=v.read_u32_le(at+8) or row.length!=v.read_u32_le(at+12): return false
+		if row.pitch!=v.read_u32_le(at+16) or row.level!=v.read_u32_le(at+20): return false
+	return cursor.level==n

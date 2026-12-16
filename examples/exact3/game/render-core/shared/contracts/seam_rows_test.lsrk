@@ -1,0 +1,43 @@
+from "seam_rows.lsrk" import RcSeamRecords, RcRecordKey, RcOrderHooks, RcSpatialDraw, rc_counted_change, rc_order_action, rc_spatial_order, rc_semantic_order
+
+pub fn test_rc_seam_counted() -> bool:
+	var book=RcSeamRecords(observer: 0,storage: 1,used: 0)
+	var rows: FixedArray[u32,3]=fixed_new()
+	for i in 0..<3:
+		if not rc_counted_change(edit book:,edit rows: rows.as_mut_slice(),index: i,before: false,after: true): return false
+	if rc_counted_change(edit book:,edit rows: rows.as_mut_slice(),index: 5,before: false,after: true): return false
+	if not rc_counted_change(edit book:,edit rows: rows.as_mut_slice(),index: 1,before: true,after: true): return false
+	if not rc_counted_change(edit book:,edit rows: rows.as_mut_slice(),index: 2,before: false,after: false): return false
+	if book.used!=3 or rows[1]!=1: return false
+	if not rc_counted_change(edit book:,edit rows: rows.as_mut_slice(),index: 1,before: true,after: false): return false
+	if book.used!=2 or rows[0]!=0 or rows[1]!=2: return false
+	book.used=4
+	return not rc_counted_change(edit book:,edit rows: rows.as_mut_slice(),index: 1,before: false,after: false)
+
+pub fn test_rc_order_dispatch() -> bool:
+	var hooks=RcOrderHooks(set: 5,remove: 6,reorder: 7,spatial: true)
+	for i in 1..<4:
+		if rc_order_action(hooks:,operation: i,installed: true)!=i+4: return false
+		if rc_order_action(hooks:,operation: i,installed: false)!=0: return false
+	hooks.spatial=false
+	if rc_order_action(hooks:,operation: 2,installed: false)!=6: return false
+	return rc_order_action(hooks:,operation: 0,installed: true)==0
+
+pub fn test_rc_draw_ties() -> bool:
+	let a=RcSpatialDraw(depth: 3,deferred: 9,instance: 72)
+	var b=RcSpatialDraw(depth: 4,deferred: 8,instance: 18)
+	if rc_spatial_order(a:,b:,spatial: true,by_storage: false)!=1: return false
+	if rc_spatial_order(a: b,b: a,spatial: true,by_storage: false)!=3: return false
+	b.depth=3
+	if rc_spatial_order(a:,b:,spatial: true,by_storage: false)!=3: return false
+	if rc_spatial_order(a: b,b: a,spatial: true,by_storage: false)!=1: return false
+	b.deferred=9
+	if rc_spatial_order(a:,b:,spatial: false,by_storage: false)!=2: return false
+	if rc_spatial_order(a:,b:,spatial: true,by_storage: true)!=2: return false
+	if rc_spatial_order(a:,b:,spatial: true,by_storage: false)!=4: return false
+	let x=RcRecordKey(scope: 1,owner: 9,part: 0)
+	let y=RcRecordKey(scope: 4,owner: 9,part: 65536)
+	if rc_semantic_order(a: x,b: y,owners: 3)!=3: return false
+	if rc_semantic_order(a: x,b: y,owners: 2)!=1: return false
+	if rc_semantic_order(a: y,b: x,owners: 2)!=3: return false
+	return rc_semantic_order(a: y,b: y,owners: 2)==2

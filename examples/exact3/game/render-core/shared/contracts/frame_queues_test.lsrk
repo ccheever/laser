@@ -1,0 +1,56 @@
+from "types.lsrk" import RcLayerWrite, RcClipId
+from "frame_queues.lsrk" import RcLayerBatch, RcClipTable, rc_layer_commit, rc_clip_loan, rc_subscription_requests
+
+pub fn test_rc_block_commit() -> bool:
+	var batch=RcLayerBatch(room: 192,written: 17,done: 1,advance: false)
+	var row=RcLayerWrite(slot: 1,array: 2,layer: 3,mip: 0,x: 0,y: 0,width: 32,height: 8,row: 1)
+	if rc_layer_commit(edit batch:,edit request: row,total: 0,rows: 1,bytes: 1,still: false): return false
+	if rc_layer_commit(edit batch:,edit request: row,total: 4,rows: 0,bytes: 1,still: false): return false
+	if rc_layer_commit(edit batch:,edit request: row,total: 4,rows: 4,bytes: 1,still: false): return false
+	if row.row!=1 or batch.written!=17 or batch.room!=192 or batch.done!=1 or batch.advance: return false
+	if not rc_layer_commit(edit batch:,edit request: row,total: 4,rows: 1,bytes: 128,still: false): return false
+	if row.row!=2 or batch.room!=64 or batch.written!=145 or batch.done!=1 or not batch.advance: return false
+	if not rc_layer_commit(edit batch:,edit request: row,total: 4,rows: 2,bytes: 256,still: true): return false
+	if row.row!=4 or batch.room!=0 or batch.written!=401 or batch.done!=2 or batch.advance: return false
+	batch.done=0xffffffff
+	if rc_layer_commit(edit batch:,edit request: row,total: 5,rows: 1,bytes: 1,still: false): return false
+	batch.written=0xfffffffffffffffe
+	if rc_layer_commit(edit batch:,edit request: row,total: 6,rows: 1,bytes: 2,still: false): return false
+	if not rc_layer_commit(edit batch:,edit request: row,total: 6,rows: 1,bytes: 1,still: false): return false
+	return row.row==5 and batch.written==0xffffffffffffffff
+
+pub fn test_rc_clip_slot_loan() -> bool:
+	var table=RcClipTable(renderer: 88,producer: 7,words: 385)
+	var clip=RcClipId(slot: 1,owner: 7,renderer: 88,generation: 6)
+	if rc_clip_loan(table:,clip:)!=1: return false
+	clip.slot=64
+	if rc_clip_loan(table:,clip:)!=379: return false
+	clip.slot=65
+	if rc_clip_loan(table:,clip:)!=0: return false
+	clip.slot=0
+	if rc_clip_loan(table:,clip:)!=0: return false
+	clip.slot=2
+	table.words=384
+	if rc_clip_loan(table:,clip:)!=0: return false
+	table.words=385
+	clip.owner=6
+	if rc_clip_loan(table:,clip:)!=0: return false
+	clip.owner=7
+	clip.renderer=77
+	return rc_clip_loan(table:,clip:)==0
+
+pub fn test_rc_subscribe_queue() -> bool:
+	for i in 0..<16:
+		let removing=(i&1)!=0
+		let tracked=(i&2)!=0
+		let was=(i&4)!=0
+		let told=(i&8)!=0
+		let q=rc_subscription_requests(removing:,tracked:,was:,told:)
+		if removing:
+			if tracked!=((q&15)==1): return false
+			if was!=((q&15)==2 or (q>>4)==2): return false
+		else:
+			if was==told and q!=0: return false
+			if was and not told and q!=2: return false
+			if not was and told and q!=3: return false
+	return true

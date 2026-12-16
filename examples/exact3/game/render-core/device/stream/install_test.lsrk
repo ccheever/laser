@@ -1,0 +1,49 @@
+from "handle.lsrk" import GdHandle, GdHandleSlot, GdHandles, gd_handles_new
+from "command.lsrk" import GdStream, gd_stream_new
+from "module.lsrk" import rc_module_push, rc_module_frame, rc_module_decide
+from "types.lsrk" import RcPreparedKeys
+from "slots.lsrk" import RcSlotTable, rc_slots_new, rc_slot_commit
+from "registered.lsrk" import RcRegistrationState, rc_registration_new
+from "key_codec.lsrk" import rc_renderer_prepare_shader_keys
+from "key_sessions.lsrk" import RcKeySession, rc_key_session, rc_key_install, rc_key_at
+
+// Installation is durable across device generations. A rejected submit
+// erases its handle and stream edits, while the renderer keeps the keys.
+pub fn test_rc_resident_key_handoff() -> bool:
+	facets no_gc, fuel
+	let table=b"EXGSKEY1\x01\x00\x00\x00\x0b\x00\x00\x00pixel-clear\x00\x00\x00\x00abcdefgh12345678ABCDEFGH8765432112345678"
+	let answers=b"\x00\x00\x00\x00abcdefghijklmnopqrstuvwxyz123456"
+	var routes=rc_slots_new(renderer: 91)
+	if not rc_slot_commit(edit table: routes,header: rc_registration_new(renderer: 91,owner: 0)): return false
+	var session=rc_key_session(renderer: 91,made_any: false,eager: true,pixel: true)
+	var prepared=RcPreparedKeys(renderer: 0,slots: 0,keys: 0,found: 0,pixel: 0)
+	var image: FixedArray[u8,103]=fixed_new()
+	var resident: FixedArray[u8,103]=fixed_new()
+	if rc_renderer_prepare_shader_keys(renderer: 91,slots: 1,table:,answers:,edit state: prepared,edit dst: image.as_mut_slice())!=103: return false
+	if not rc_key_install(routes:,prepared:,image: image.as_slice(),edit session:,edit resident: resident.as_mut_slice()): return false
+	let slot=rc_key_at(session:,slot: 0,used: 103)
+	if slot!=71 or session.pixel_key!=31: return false
+	// Reusing the preparation buffer must not affect either resident key.
+	for i in 0..<103:
+		image[i]=0
+	for pass in 0..<2:
+		var handles=gd_handles_new(generation: pass+1,first: 1048576)
+		var rows: FixedArray[GdHandleSlot,4]=fixed_new()
+		var stream=gd_stream_new()
+		var cmd: FixedArray[u8,96]=fixed_new()
+		var bytes: FixedArray[u8,1]=fixed_new()
+		var packet: FixedArray[u8,128]=fixed_new()
+		var shader=GdHandle(kind: 0,index: 0,generation: 0)
+		for i in 0..<2:
+			var at=slot
+			if i==1: at=session.pixel_key
+			if rc_module_push(edit handles:,edit rows: rows.as_mut_slice(),edit stream:,edit commands: cmd.as_mut_slice(),edit bytes: bytes.as_mut_slice().take_mut(0),text: b"must not reach arena",key: resident.as_slice().tail(at).take(32),force_text: false,edit shader:)!=0: return false
+			if shader.index!=1048576+i or shader.generation!=pass+1: return false
+		if stream.commands!=2 or stream.used!=96 or stream.arena!=0 or stream.written!=0: return false
+		if rc_module_frame(edit stream:,commands: cmd.as_slice(),bytes: bytes.as_slice(),edit frame: packet.as_mut_slice(),live: false)!=0: return false
+		if packet[16]!=28 or packet[64]!=28 or as_u32(packet[24])!=pass+1 or as_u32(packet[72])!=pass+1: return false
+		for i in 0..<32:
+			if packet[28+i]!=answers[4+i] or packet[76+i]!=table[31+i]: return false
+		if not rc_module_decide(edit handles:,edit rows: rows.as_mut_slice(),edit stream:,accepted: pass==1): return false
+		if handles.staged!=0 or handles.next!=1048578 or handles.used!=2*pass: return false
+	return session.eager and session.pixel and session.slots==1 and session.pixel_key==31

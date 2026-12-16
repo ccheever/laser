@@ -1,0 +1,56 @@
+from "types.lsrk" import RcLayerWrite, RcClipId
+
+// Consume complete block rows from the head only after the writer
+// accepted their bytes. Only completed requests leave the queue.
+pub record RcLayerBatch:
+	room: u32
+	written: u64
+	done: u32
+	advance: bool
+
+pub fn rc_layer_commit(edit batch: RcLayerBatch, edit request: RcLayerWrite, total,rows,bytes: u32, still: bool) -> bool:
+	let end=as_u64(request.row)+as_u64(rows)
+	if rows==0 or end>as_u64(total): return false
+	if batch.written>0xffffffffffffffff-as_u64(bytes): return false
+	if end==as_u64(total) and batch.done==0xffffffff: return false
+	if bytes>=batch.room: batch.room=0
+	else: batch.room-=bytes
+	batch.written+=as_u64(bytes)
+	request.row=as_u32(end)
+	if request.row==total: batch.done+=1
+	batch.advance=not still
+	return true
+
+// A live table lends one generation per active slot. Zero is reserved
+// for an unclipped draw. The table survives device loss with its producer.
+pub record RcClipTable:
+	renderer: u64
+	producer: u32
+	words: u32
+
+pub fn rc_clip_loan(table: RcClipTable, clip: RcClipId) -> u32:
+	if table.words<385 or clip.renderer!=table.renderer or clip.owner!=table.producer: return 0
+	if clip.slot==0 or clip.slot>64: return 0
+	return (clip.slot-1)*6+1
+
+// A subscription request binds the record to a pose within a scope.
+// Actions distinguish a break notification from a spatial bound.
+pub record RcPoseSubscription:
+	scope: u32
+	owner: u32
+	pose: u32
+	index: u32
+	bound: bool
+	add: bool
+
+// Drain an old spatial binding before removing a told pose. On a
+// replacement emit a break change only when the told flag changed.
+pub fn rc_subscription_requests(removing,tracked,was,told: bool) -> u32:
+	if not removing:
+		if was==told: return 0
+		if told: return 3
+		return 2
+	var queue=0
+	if was: queue=2
+	if tracked: queue=queue*16+1
+	return queue

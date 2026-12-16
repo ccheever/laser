@@ -1,7 +1,9 @@
 # Render core group handoff
 
-Schedule is done. The lead is porting device. The eleven other
-groups are open for assignment. Each has an existing implementation
+Schedule is done. The lead is porting device. Keys and values
+have independent writers. Their results landed through the
+integration branch. Check the coordinator assignment before
+taking a group listed as open. Every group has an implementation
 and test harness. Continue from the committed coverage ledger.
 The original schema froze in 5e03c9cd.
 Assign one writer per group. The lead owns all root files, types.lsrk,
@@ -13,7 +15,10 @@ under `## For the lead` in `<group>/NOTES.md`. Read LEAD-NOTES.md
 at each merge. Each file gets a single coverage claim. The lead keeps schedule
 claims in the root coverage.csv. Each other group keeps its own ledger.
 The complete 128-path manifest and line counts are in inventory.csv.
-Use BRIEF.md counts, which include the terminal empty row for each file.
+The frozen inventory uses BRIEF.md counts and includes the terminal
+empty row. Keys and values count physical lines. The combined check
+verifies the difference against the reference. See LEAD-NOTES.md
+for the aggregate manifest and test staging rules.
 The frame writer owns the Rust lib.rs
 facade and suite wiring. Cross-module impls belong to the writer of the
 Rust file that defines the method. Leave all Rust originals in place.
@@ -33,12 +38,12 @@ generation before indexing the owner's live storage. Fault injection is
 development-only. The typed refusal code is the decimal part of Edddd,
 with a span of arguments in wire order.
 
-At compiler dc92ac9, stage types.lsrk unchanged beside native consumers
+At compiler 3214567e, stage types.lsrk unchanged beside native consumers
 and use e.g. `from "types.lsrk" import RcExtent, RcTile`. The lead exercised
 all 98 names and 484 fields from the unchanged file using a native Lean
 library build and three-arm tests. Use imports for native work, including
-record-only test dependencies. No selective schema generation is needed. Public
-integer fields permit native imports. Use u32 raw binary32 payloads,
+record-only test dependencies. No selective schema generation is needed. Public numeric, boolean and nested record fields can cross modules.
+Import every named record directly from its defining file. Use u32 raw binary32 payloads,
 u8 flags 0 or 1 and explicit tag plus payload for shared alternatives.
 Reject unknown tags. Use direct f32 arithmetic inside a function, with
 gradual underflow and contraction disabled. Do not send NaNs through
@@ -50,21 +55,29 @@ presence fields where optional. A matrix spans 16 words in column order.
 An owner id indexes the full canonical game owner, including instance key
 bytes. Retain no borrowed slice, pointer, or host type id.
 
-Use SlabView[RcOrderEntry] to read record rows and edit Slice[RcOrderEntry]
-to write them through an exported native ABI. All 98 record layouts passed
-this experiment. Do not pass the SlabView to a sibling K module. Its
-function import fails LSR0203, so join these operations with their callers.
-Native scalar and scalar slice calls can stay separate. A function taking or
-returning a record, an edit loan of owner state, nested records, native
-sums and arena access still require the same source. For these joins
-and explicit --target=native64 or --target=wasm32 builds, stage the needed dependency files,
-types.lsrk once, then group bodies in the order below and the test suffix.
-Strip resolved local imports from the scratch join only. Vendor game/core,
-game/data, game/math, gpu/device and gpu/manifest unchanged. Include only used units.
+For K siblings, use Slice[RcOrderEntry] to read numeric rows and
+edit Slice[RcOrderEntry] to write them. Import the functions from the
+provider and the types from types.lsrk. The normal check imports all
+98 copy functions in a third module and replays every field on native
+and Wasm. The direct SlabView ABI variant also runs. Record arguments,
+return values, edits and borrowed arenas work across these edges.
+Local fixed arrays of imported numeric records fit up to 4,096 bytes
+in the function. A boolean record can travel as a value. Use numeric
+flags in a shared row array. Keep payload sums and private helpers
+in their defining module. Keep arena borrowers internal to the graph.
+
+Use ./check.sh build for the production native library and wasm32 module.
+The production graph still includes private helper calls across files
+without public imports. For example, keys/prepared.lsrk needs rc_key_offset
+from keys/keys.lsrk and gd_copy from the data provider. Join those closures
+in scratch. Stage types.lsrk once, then shared/sources.order, then
+the groups below in order. Resolve imports against the resulting symbol
+table and strip them only in scratch. Keep the comparison programs and
+test suffixes for ./check.sh. Vendor game/core, game/data, game/math,
+gpu/device and gpu/manifest unchanged. Include only used units.
 The storage join already includes the game-data tree through gd_op
 and the math closure for gm_admitted and gm_pose_lerp. Use their
-existing names. Keep unrelated namespaces separate. Private provider records containing
-floats, sums or booleans require their provider's own join. Document any
+existing names. Keep unrelated namespaces separate. Keep private provider records in their provider module. Document any
 temporary local dependency in research.md. See [LLP 0040.001.000](../../../../llp/0040.001.000-native-record-imports.rfc.md#what-can-cross-a-file-boundary).
 
 ## Ownership and commit points

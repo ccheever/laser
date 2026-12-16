@@ -1,0 +1,59 @@
+pub fn test_gd_stream_frame() -> bool:
+	facets fuel
+	var cmds: FixedArray[u8, 80]=fixed_new()
+	var short: FixedArray[u8, 60]=fixed_new()
+	var bytes: FixedArray[u8, 8]=fixed_new()
+	var frame: FixedArray[u8, 128]=fixed_new()
+	var s=gd_stream_new()
+	let buffer=gd_handle_new(kind: 0,index: 1,generation: 2)
+	if gd_cmd_create_buffer(edit s:,edit cmds: cmds.as_mut_slice(),h: buffer,desc: GdBufferDesc(size: 16,usage: 18))!=0: return false
+	if s.used!=24 or s.commands!=1: return false
+	if gd_stream_write(edit s:,edit cmds: cmds.as_mut_slice(),edit bytes: bytes.as_mut_slice(),buffer:,offset: 4,data: b"abcd")!=0: return false
+	if s.used!=52 or s.arena!=4 or s.written!=4 or s.commands!=2: return false
+	if gd_stream_write(edit s:,edit cmds: cmds.as_mut_slice(),edit bytes: bytes.as_mut_slice(),buffer:,offset: 4,data: b"")!=0 or s.commands!=2: return false
+	// The arena is short, then the commands are: nothing changes.
+	if gd_stream_write(edit s:,edit cmds: cmds.as_mut_slice(),edit bytes: bytes.as_mut_slice(),buffer:,offset: 0,data: b"efghi")!=113: return false
+	if gd_cmd_create_buffer(edit s:,edit cmds: short.as_mut_slice(),h: buffer,desc: GdBufferDesc(size: 4,usage: 0))!=112: return false
+	if s.used!=52 or s.arena!=4 or s.commands!=2: return false
+	let mark=s
+	if gd_cmd_end_render_pass(edit s:,edit cmds: cmds.as_mut_slice())!=0 or s.used!=56: return false
+	if not gd_stream_rewind(edit s:,mark:): return false
+	if s.used!=52 or s.commands!=2: return false
+	if gd_stream_size(s:)!=as_u64(88): return false
+	var tight: FixedArray[u8, 87]=fixed_new()
+	if gd_stream_finish(edit s:,cmds: cmds.as_slice(),bytes: bytes.as_slice(),edit frame: tight.as_mut_slice(),live: false)!=112: return false
+	if gd_stream_finish(edit s:,cmds: cmds.as_slice(),bytes: bytes.as_slice(),edit frame: frame.as_mut_slice(),live: false)!=0: return false
+	if frame[0]!=69 or frame[4]!=5 or frame[8]!=2 or frame[16]!=0 or frame[68]!=4 or frame[76]!=97: return false
+	if gd_cmd_end_render_pass(edit s:,edit cmds: cmds.as_mut_slice())!=115: return false
+	if gd_stream_rewind(edit s:,mark:): return false
+	if not gd_stream_cancel(edit s:): return false
+	return s.used==0 and s.commands==0 and s.finished==0
+
+pub fn test_gd_stream_rows_refused() -> bool:
+	facets fuel
+	var cmds: FixedArray[u8, 256]=fixed_new()
+	var s=gd_stream_new()
+	var groups: FixedArray[GdHandle, 2]=fixed_new()
+	groups[0]=gd_handle_new(kind: 5,index: 1,generation: 0)
+	groups[1]=gd_handle_new(kind: 6,index: 1,generation: 0)
+	let layout=gd_handle_new(kind: 7,index: 0,generation: 0)
+	if gd_cmd_create_pipeline_layout(edit s:,edit cmds: cmds.as_mut_slice(),h: layout,groups: groups.as_slice())!=114 or s.used!=0: return false
+	groups[1]=groups[0]
+	if gd_cmd_create_pipeline_layout(edit s:,edit cmds: cmds.as_mut_slice(),h: layout,groups: groups.as_slice())!=0 or s.used!=36: return false
+	var entries: FixedArray[GdBindingLayout, 1]=fixed_new()
+	entries[0]=GdBindingLayout(binding: 0,visibility: 4,kind: 0)
+	if gd_cmd_create_bind_group_layout(edit s:,edit cmds: cmds.as_mut_slice(),h: groups[0],entries: entries.as_slice())!=114: return false
+	entries[0]=GdBindingLayout(binding: 0,visibility: 3,kind: 12)
+	if gd_cmd_create_bind_group_layout(edit s:,edit cmds: cmds.as_mut_slice(),h: groups[0],entries: entries.as_slice())!=0: return false
+	var binds: FixedArray[GdBinding, 1]=fixed_new()
+	binds[0]=GdBinding(binding: 0,resource: 1,handle: gd_handle_new(kind: 1,index: 0,generation: 0),offset: 0,size: 0)
+	let group=gd_handle_new(kind: 6,index: 0,generation: 0)
+	if gd_cmd_create_bind_group(edit s:,edit cmds: cmds.as_mut_slice(),h: group,layout: groups[0],entries: binds.as_slice())!=114: return false
+	binds[0]=GdBinding(binding: 0,resource: 3,handle: gd_handle_new(kind: 2,index: 0,generation: 0),offset: 0,size: 0)
+	if gd_cmd_create_bind_group(edit s:,edit cmds: cmds.as_mut_slice(),h: group,layout: groups[0],entries: binds.as_slice())!=114: return false
+	binds[0]=GdBinding(binding: 0,resource: 1,handle: gd_handle_new(kind: 2,index: 0,generation: 0),offset: 0,size: 0)
+	if gd_cmd_create_bind_group(edit s:,edit cmds: cmds.as_mut_slice(),h: group,layout: groups[0],entries: binds.as_slice())!=0: return false
+	var reads: FixedArray[GdHandle, 1]=fixed_new()
+	reads[0]=group
+	if gd_cmd_begin_compute_pass(edit s:,edit cmds: cmds.as_mut_slice(),reads: reads.as_slice(),writes: reads.as_slice(),pass: 0)!=114: return false
+	return s.commands==3

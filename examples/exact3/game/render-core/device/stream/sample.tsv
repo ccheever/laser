@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+module.lsrk	9	1	<	<=	refused	0	for i in 0..<src.len:
+module.lsrk	17	1	!=	==	refused	3	if stream.finished!=0: return 115
+module.lsrk	17	1	stream.finished!=0	true	refused	2	if stream.finished!=0: return 115
+module.lsrk	17	1	stream.finished!=0	false	refused	5	if stream.finished!=0: return 115
+module.lsrk	18	1	key.len!=0 and key.len!=32	false	refused	4	if key.len!=0 and key.len!=32: return 114
+module.lsrk	18	1	!=	==	refused	3	if key.len!=0 and key.len!=32: return 114
+module.lsrk	18	1	key.len!=0 and key.len!=32	true	refused	3	if key.len!=0 and key.len!=32: return 114
+module.lsrk	18	1	and	or	refused	3	if key.len!=0 and key.len!=32: return 114
+module.lsrk	19	1	stream.commands==0xffffffffffffffff	true	refused	4	if stream.commands==0xffffffffffffffff: return 114
+module.lsrk	19	1	stream.commands==0xffffffffffffffff	false	refused	8	if stream.commands==0xffffffffffffffff: return 114
+module.lsrk	19	1	==	!=	refused	3	if stream.commands==0xffffffffffffffff: return 114
+module.lsrk	20	1	==	!=	refused	5	let baked=rc_prepare_keyed(available: key.len==32,text: force_text)
+module.lsrk	22	1	baked	true	refused	2	if baked: size=0
+module.lsrk	22	1	baked	false	refused	5	if baked: size=0
+module.lsrk	23	1	as_u64(stream.arena)+as_u64(size)>as_u64(bytes.len)	true	refused	3	if as_u64(stream.arena)+as_u64(size)>as_u64(bytes.len): return 113
+module.lsrk	23	1	>	>=	refused	2	if as_u64(stream.arena)+as_u64(size)>as_u64(bytes.len): return 113
+module.lsrk	23	1	as_u64(stream.arena)+as_u64(size)>as_u64(bytes.len)	false	refused	4	if as_u64(stream.arena)+as_u64(size)>as_u64(bytes.len): return 113
+module.lsrk	26	1	not gd_handle_take(edit t:,kind: 4,edit h:)	true	refused	0	if not gd_handle_take(edit t:,kind: 4,edit h:): return 114
+module.lsrk	26	1	not	(removed)	refused	4	if not gd_handle_take(edit t:,kind: 4,edit h:): return 114
+module.lsrk	26	1	not gd_handle_take(edit t:,kind: 4,edit h:)	false	refused	0	if not gd_handle_take(edit t:,kind: 4,edit h:): return 114
+module.lsrk	30	1	baked	true	refused	3	if baked:
+module.lsrk	30	1	baked	false	refused	7	if baked:
+module.lsrk	36	1	!=	==	refused	4	if result!=0: return result
+module.lsrk	36	1	result!=0	false	SURVIVED	22	if result!=0: return result
+module.lsrk	36	1	result!=0	true	refused	2	if result!=0: return result
+module.lsrk	37	1	>	>=	refused	3	if as_u64(stream.used)+as_u64(staged.used)>as_u64(commands.len): return 112
+module.lsrk	37	1	as_u64(stream.used)+as_u64(staged.used)>as_u64(commands.len)	false	refused	5	if as_u64(stream.used)+as_u64(staged.used)>as_u64(commands.len): return 112
+module.lsrk	37	1	as_u64(stream.used)+as_u64(staged.used)>as_u64(commands.len)	true	refused	8	if as_u64(stream.used)+as_u64(staged.used)>as_u64(commands.len): return 112
+module.lsrk	39	1	code!=0	true	refused	4	if code!=0: return code
+module.lsrk	39	1	!=	==	refused	4	if code!=0: return code
+module.lsrk	41	1	not	(removed)	refused	3	if not baked:
+module.lsrk	41	1	not baked	false	refused	3	if not baked:
+module.lsrk	41	1	not baked	true	refused	2	if not baked:
+module.lsrk	54	1	accepted	false	refused	8	if accepted:
+module.lsrk	54	1	accepted	true	refused	3	if accepted:
+module.lsrk	55	1	stream.finished!=1	false	refused	4	if stream.finished!=1: return false
+module.lsrk	55	1	stream.finished!=1	true	refused	3	if stream.finished!=1: return false
+module.lsrk	55	1	!=	==	refused	3	if stream.finished!=1: return false
+module.lsrk	55	1	false	true	refused	3	if stream.finished!=1: return false
+module.lsrk	57	1	and	or	refused	10	return gd_handles_cancel(edit t: handles,edit rows:) and gd_stream_cancel(edit s: stream)

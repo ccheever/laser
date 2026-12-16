@@ -1,0 +1,49 @@
+// Frames retain the full generation-bearing handles across the
+// view and depth loans. Retiring a presentation releases just its
+// own view and size. A borrowed surface texture stays with the host.
+pub record RcTargetLoan:
+	texture: u64
+	view: u64
+	width: u32
+	height: u32
+
+pub fn rc_target_loan(texture,view: u64, width,height: u32) -> RcTargetLoan:
+	return RcTargetLoan(texture:,view:,width:,height:)
+
+// The surface key can survive an image replacement. Compare the whole
+// texture token before reusing a cached view.
+pub fn rc_target_read(loan: RcTargetLoan, texture: u64, width,height: u32) -> u64:
+	if loan.texture!=texture or loan.width!=width or loan.height!=height: return 0
+	return loan.view
+
+// The renderer owns a table of view roots. Only the scheduled path
+// installs the release callback. Detaching a view does not deinstall it.
+pub record RcNamedTargets:
+	root: u32
+	release: u32
+
+pub fn rc_named_enable(edit targets: RcNamedTargets, release: u32) -> bool:
+	if targets.root==0 or release==0: return false
+	targets.release=release
+	return true
+
+pub fn rc_named_detach(targets: RcNamedTargets) -> u32:
+	if targets.root==0: return 0
+	return targets.release
+
+// Table entries are dispatch indices. The page without a post
+// producer keeps the pass's declared depth and links no resolver.
+pub record RcMsaaOps:
+	attach: u32
+	release: u32
+	retired: u32
+	post_depth: u32
+	renew: u32
+
+pub fn rc_msaa_hook(ops: RcMsaaOps, request: u32, post: bool) -> u32:
+	if request==1: return ops.attach
+	if request==2: return ops.release
+	if request==3: return ops.retired
+	if request==4 and post: return ops.post_depth
+	if request==5: return ops.renew
+	return 0

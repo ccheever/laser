@@ -1,0 +1,72 @@
+// Resolve the optional variant before selecting the pipeline array.
+// A missing table, including one not built yet, falls back to the base.
+@export_abi
+pub fn rc_emit_variant(requested: bool, available: bool) -> bool:
+	return requested and available
+
+// Little-endian nibbles are commands, not bits. A view hook runs even
+// for an unchanged binding. A fixed pipeline never fetches input groups.
+@export_abi
+pub fn rc_emit_queue(mask: u32, fixed, extra, inputs, indices: bool) -> u32:
+	if mask>=8: return 0xffffffff
+	var q: u32=0
+	if (mask&4)!=0:
+		if indices: q=7
+		q=q*16+6
+	if (mask&2)!=0:
+		if not fixed and inputs: q=q*16+5
+		q=q*16+4
+	if (mask&1)!=0: q=q*256+50
+	if extra: q=q*16+1
+	return q
+
+pub record RcEmitCursor:
+	bind: u32
+	at: u64
+	limit: u64
+	draws: u64
+	current: u32
+	ignore: u32
+
+// Zip ends at the shorter input. A nonempty batch binds even when a
+// clipped batch has no clip ids. Plain batches pass spans for both counts.
+@export_abi
+pub fn rc_emit_batch(spans, clips: u64, current: u32, ignore: bool) -> RcEmitCursor:
+	var limit=spans
+	if clips<limit: limit=clips
+	var bind=0
+	if spans!=0: bind=1
+	var skip=0
+	if ignore: skip=1
+	return RcEmitCursor(bind:,at: 0,limit:,draws: 0,current:,ignore: skip)
+
+// All real indices are strictly below the count, even at u64::MAX.
+@export_abi
+pub fn rc_emit_pull(edit batch: RcEmitCursor) -> u64:
+	if batch.at>=batch.limit: return 0xffffffffffffffff
+	let i=batch.at
+	batch.at+=1
+	return i
+
+@export_abi
+pub fn rc_emit_scissor(batch: RcEmitCursor, clip: u32) -> bool:
+	return batch.ignore==0 and clip!=0
+
+// rc_emit_clip supplies the action. Count only submitted spans. A
+// rejected intersection must never evict the last applied scissor.
+@export_abi
+pub fn rc_emit_submit(edit batch: RcEmitCursor, action, clip: u32) -> bool:
+	if action==0 or action>3 or batch.draws>=batch.at: return false
+	if action==2: batch.current=0
+	if action==3: batch.current=clip
+	batch.draws+=1
+	return true
+
+// Bit 2 requests scratch lookup. The low bits 2/3 submit an
+// ordinary/indexed draw. Zero-start instances restore through rc_emit_draw.
+@export_abi
+pub fn rc_emit_request(first: u32, indexed: bool) -> u32:
+	var tag: u32=2
+	if indexed: tag=3
+	if first!=0: tag+=4
+	return tag

@@ -1,0 +1,71 @@
+// The size map owns one row per (width,height). The operator keeps one
+// compact prefix of multisample attachments per row. Texture and view
+// are opaque generation-bearing tokens supplied by the issuing device.
+pub record RcSampleTarget:
+	format: u32
+	views: u32
+	texture: u64
+	view: u64
+
+pub record RcAttachmentSize:
+	live: u32
+	depth_texture: u64
+	depth_view: u64
+
+pub fn rc_size_new() -> RcAttachmentSize:
+	return RcAttachmentSize(live: 0,depth_texture: 0,depth_view: 0)
+
+pub fn rc_sample_find(size: RcAttachmentSize, rows: Slice[RcSampleTarget], format: u32) -> u32:
+	requires size.live<=rows.len
+	for i in 0..<size.live:
+		if rows[i].format==format: return i
+	return size.live
+
+pub fn rc_sample_pin(edit size: RcAttachmentSize, edit rows: Slice[RcSampleTarget], format: u32, texture, view: u64) -> bool:
+	requires size.live<=rows.len
+	if texture==0 or view==0: return false
+	for i in 0..<size.live:
+		if rows[i].format==format:
+			if rows[i].texture!=texture or rows[i].view!=view or rows[i].views==0xffffffff: return false
+			var changed=rows[i]
+			changed.views+=1
+			rows[i]=changed
+			return true
+		if rows[i].texture==texture or rows[i].view==view: return false
+	if size.live==rows.len: return false
+	rows[size.live]=RcSampleTarget(format:,views: 1,texture:,view:)
+	size.live+=1
+	return true
+
+// Old acquisitions can survive a size retirement. Match the entire
+// texture token before dropping a reference. The last release moves
+// its retired pair to the first unused slot for destruction in order.
+pub fn rc_sample_drop(edit size: RcAttachmentSize, edit rows: Slice[RcSampleTarget], texture: u64) -> u32:
+	requires size.live<=rows.len
+	for i in 0..<size.live:
+		if rows[i].texture!=texture: continue
+		if rows[i].views==0: return 0
+		var changed=rows[i]
+		changed.views-=1
+		rows[i]=changed
+		if rows[i].views>0: return 1
+		let old=rows[i]
+		size.live-=1
+		rows[i]=rows[size.live]
+		rows[size.live]=old
+		return 2
+	return 0
+
+pub fn rc_depth_publish(edit size: RcAttachmentSize, texture, view: u64) -> bool:
+	if texture==0 or view==0 or size.depth_view!=0: return false
+	size.depth_texture=texture
+	size.depth_view=view
+	return true
+
+// rc_gpu_users returns 2 to release depth and 3 to erase the size.
+pub fn rc_depth_release(edit size: RcAttachmentSize, action: u32) -> bool:
+	if action!=2 and action!=3: return false
+	if size.depth_view==0: return false
+	size.depth_texture=0
+	size.depth_view=0
+	return true

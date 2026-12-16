@@ -1,0 +1,34 @@
+from "types.lsrk" import RcOrder
+from "order_cache.lsrk" import RcSeated, rc_order_find, rc_order_plan, rc_seated_end
+
+pub fn test_rc_keep_pass() -> bool:
+	var orders: FixedArray[RcOrder,3]=fixed_new()
+	orders[0]=RcOrder(pass_id: 8,matrix: 1,batches: 2,count: 3,moving: 0,drawn: 4)
+	orders[1]=RcOrder(pass_id: 6,matrix: 2,batches: 5,count: 4,moving: 1,drawn: 6)
+	if rc_order_find(orders: orders.as_slice(),used: 3,pass_id: 0)!=2: return false
+	if rc_order_find(orders: orders.as_slice(),used: 2,pass_id: 0)!=0x100000000: return false
+	if rc_order_find(orders: orders.as_slice(),used: 2,pass_id: 8)!=0: return false
+	if rc_order_find(orders: orders.as_slice(),used: 2,pass_id: 6)!=1: return false
+	for i in 0..<16:
+		let found=(i&1)!=0
+		let any=(i&2)!=0
+		let again=(i&4)!=0
+		let holds=(i&8)!=0
+		let plan=rc_order_plan(found:,any:,again:,holds:)
+		if not any and plan!=(i&1): return false
+		if any and not found and plan!=2: return false
+		if any and found and not again and holds and plan!=4: return false
+		if any and found and (again or not holds) and plan!=3: return false
+	return true
+
+pub fn test_rc_seat_unwind() -> bool:
+	for action in 0..<3:
+		var read=RcSeated(previous: 9,current: 14,has_serial: true,open: true)
+		if rc_seated_end(edit read:,action: 3) or not read.open: return false
+		if not rc_seated_end(edit read:,action:) or read.open or read.previous!=0: return false
+		if action==1:
+			if read.current!=14 or not read.has_serial: return false
+		else:
+			if read.current!=9 or read.has_serial: return false
+		if rc_seated_end(edit read:,action:): return false
+	return true

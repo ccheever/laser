@@ -23,31 +23,41 @@ and uniform encoding now read the K registration state.
 
 The renderer holds the shared registration header, the deadline
 chain and the ordered producer lookup table. Each Store holds its
-payload leases. The renderer's device owns its generation and id
-cursor. The Rust adapter lends row storage and keeps external
+payload leases. The renderer's device owns its generation, id
+cursor, zero-base mode and scratch group prefix. The Rust adapter lends row storage and keeps external
 producer objects, live owner references, device handles and the
 typed command queue. See [the final checks](REPORT.md#current-result-on-compiler-3214567e)
 for the boundaries exercised in unmodified tests.
+
+The [shader stream trial](device/README.md#shader-command-stream)
+links three unchanged GPU modules and compares each finished frame
+against the Rust device encoder. The full suite includes the comparison.
+Use `./check.sh bench` to repeat the three paired timing workloads.
 
 ## Ownership by group
 
 | Group | Sources fully in K | Sources partially in K | Test files in scope |
 |---|---:|---:|---:|
 | [schedule](coverage.csv) | 2 | 0 | 2 |
-| [values](values/coverage.csv) | 2 | 2 | 4 |
-| [keys](keys/coverage.csv) | 1 | 4 | 5 |
+| [values](values/coverage.csv) | 4 | 0 | 4 |
+| [keys](keys/coverage.csv) | 1 | 3 | 5 |
 | [storage](storage/coverage.csv) | 1 | 2 | 6 |
 | [spatial](spatial/coverage.csv) | 2 | 2 | 6 |
 | [assets](assets/coverage.csv) | 1 | 2 | 3 |
 | [records](records/coverage.csv) | 0 | 4 | 6 |
 | [producer](producer/coverage.csv) | 1 | 5 | 6 |
-| [device](device/coverage.csv) | 0 | 7 | 6 |
+| [device](device/coverage.csv) | 5 | 2 | 6 |
 | [arrival](arrival/coverage.csv) | 0 | 1 | 6 |
 | [sync](sync/coverage.csv) | 0 | 4 | 8 |
 | [passes](passes/coverage.csv) | 1 | 4 | 4 |
 | [frame](frame/coverage.csv) | 0 | 5 | 13 |
 
-The counts are by file. For each partial row, read the notes for
+The counts are by file. The keys group also has one untouched
+source, baked.rs. Its two macros remain in Rust. The inventory
+includes the terminal row. The keys and values ledgers use physical
+line counts. The combined check verifies both against the same pin
+and totals the inventory units once per path.
+ For each partial row, read the notes for
 the remaining host state and algorithms. The table below under
 Public interface contract describes the design. The exported K
 entry points actually in this build are the functions marked
@@ -134,10 +144,10 @@ and the raw matrices is a byte-preservation test.
 
 | Command | Work |
 |---|---|
-| `./check.sh build` | Independent native modules with shared imports, joined release library and Wasm, no Rust tree needed |
+| `./check.sh build` | Production join only, native release library and wasm32 with Lean, no tests or Rust tree needed |
 | `./check.sh` | Check all 98 native imports, build the production join, run every landed group check, replay the schedule vectors, seed mutations and run the joined adapter suites. Write evidence.json on success |
 | `./check.sh profile` | Count calls via instrumented bindings in a separate build of the hostless frame |
-| `./check.sh bench` | Print raw rotated samples, equal-output checks and paired bootstrap intervals for builders, projection, fit, frame, deadline, payload and device workloads, five shared sections and storage |
+| `./check.sh bench` | Print raw rotated samples, equal-output checks and paired bootstrap intervals for builders, projection, fit, frame, deadline, payload, zero base and device workloads, five shared sections and storage |
 
 The public oracle links the stock crate. Private oracles use
 source excerpts from the pin with small carriers for the inputs.
@@ -149,6 +159,9 @@ A trace then records successful calls in unmodified test binaries.
 Fresh processes return early at individual entries and must fail.
 See [the required entry witnesses](oracle/adapter/required.tsv).
 The combined evidence records group cases and the archive identity.
+A group keeps its standalone evidence. The root evidence contains
+the reruns under joined.rechecks and the results under each group
+name. Only the lead's own device report is also refreshed locally.
 The [binding probe](oracle/adapter/direct.rs) checks entries without
 an original positive witness and the constant constructor. It runs
 once for the answers and once per suppressed call. These checks
@@ -178,20 +191,20 @@ copies and generated build outputs earn no ownership credit.
 
 | Group | Rust oracle and bench | Adapter | K replay | Other drivers |
 |---|---:|---:|---:|---:|
-| root | 1,414 | 1,178 | 659 | 1,902 |
-| values | 234 | 189 | 213 | 10 |
-| keys | 340 | 158 | 197 | 57 |
+| root | 2,148 | 1,288 | 2,965 | 2,486 |
+| values | 537 | 406 | 367 | 361 |
+| keys | 650 | 372 | 479 | 518 |
 | storage | 470 | 1,293 | 1,065 | 469 |
 | spatial | 634 | 48 | 86 | 11 |
 | assets | 511 | 103 | 143 | 96 |
 | records | 409 | 114 | 182 | 50 |
 | producer | 313 | 277 | 132 | 94 |
-| device | 282 | 176 | 148 | 99 |
+| device | 648 | 1,251 | 1,172 | 134 |
 | arrival | 138 | 55 | 51 | 46 |
 | sync | 159 | 148 | 88 | 57 |
 | passes | 277 | 109 | 102 | 56 |
 | frame | 201 | 139 | 93 | 53 |
-| Total | 5,382 | 3,987 | 3,159 | 3,000 |
+| Total | 7,095 | 5,603 | 6,925 | 4,431 |
 
 ## Public interface contract
 

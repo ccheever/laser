@@ -1,0 +1,44 @@
+from "types.lsrk" import RcPayloadId, RcSelection
+from "issuer.lsrk" import rc_payload_held, rc_selection_order
+
+pub fn test_rc_issued_payload() -> bool:
+	var token=RcPayloadId(index: 5,len: 4,owner: 33,renderer: 11,generation: 7)
+	if not rc_payload_held(token:,index: 5,length: 4,generation: 7): return false
+	if rc_payload_held(token:,index: 6,length: 4,generation: 7): return false
+	if rc_payload_held(token:,index: 5,length: 3,generation: 7): return false
+	if rc_payload_held(token:,index: 5,length: 4,generation: 8): return false
+	token.len=0
+	return not rc_payload_held(token:,index: 5,length: 0,generation: 7)
+
+pub fn test_rc_selections() -> bool:
+	var keys: FixedArray[u32,6]=fixed_new()
+	keys[0]=4
+	keys[1]=5
+	keys[2]=6
+	keys[3]=4
+	keys[4]=5
+	keys[5]=7
+	let a=RcSelection(name: 2,words: 0,count: 3)
+	var b=RcSelection(name: 2,words: 3,count: 3)
+	if rc_selection_order(left: a,right: b,names: 2,words: keys.as_slice())!=1: return false
+	if rc_selection_order(left: b,right: a,names: 2,words: keys.as_slice())!=3: return false
+	if rc_selection_order(left: a,right: b,names: 3,words: keys.as_slice())!=3: return false
+	if rc_selection_order(left: b,right: a,names: 1,words: keys.as_slice())!=1: return false
+	keys[5]=6
+	if rc_selection_order(left: a,right: b,names: 2,words: keys.as_slice())!=2: return false
+	b.count=2
+	if rc_selection_order(left: a,right: b,names: 2,words: keys.as_slice())!=3: return false
+	if rc_selection_order(left: b,right: a,names: 2,words: keys.as_slice())!=1: return false
+	b.words=6
+	b.count=0
+	if rc_selection_order(left: a,right: b,names: 2,words: keys.as_slice())!=3: return false
+	if rc_selection_order(left: b,right: a,names: 2,words: keys.as_slice())!=1: return false
+	for i in 0..<3:
+		if i==0: b.words=7
+		if i==1:
+			b.words=3
+			b.count=4
+		if i==2: b.count=0xffffffff
+		if rc_selection_order(left: a,right: b,names: 2,words: keys.as_slice())!=0: return false
+		if rc_selection_order(left: b,right: a,names: 2,words: keys.as_slice())!=0: return false
+	return true

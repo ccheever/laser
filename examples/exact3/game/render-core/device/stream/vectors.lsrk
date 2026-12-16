@@ -1,0 +1,31 @@
+from "handle.lsrk" import GdHandle, GdHandles, GdHandleSlot, gd_handles_new
+from "command.lsrk" import GdStream, gd_stream_new
+from "module.lsrk" import rc_module_push, rc_module_frame, rc_module_decide
+
+// The expected wire image comes from the pinned device's Rust encoder.
+// Larger cases are checked byte for byte via both release ABIs.
+fn rc_replay_packet(n,width,mode: u32, live: bool, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if n>7 or width>255: return false
+	var handles=gd_handles_new(generation: 91,first: 17)
+	var rows: FixedArray[GdHandleSlot,10]=fixed_new()
+	var stream=gd_stream_new()
+	var commands: FixedArray[u8,336]=fixed_new()
+	var bytes: FixedArray[u8,1820]=fixed_new()
+	var frame: FixedArray[u8,2200]=fixed_new()
+	var text: FixedArray[u8,260]=fixed_new()
+	var key: FixedArray[u8,32]=fixed_new()
+	var shader=GdHandle(kind: 0,index: 0,generation: 0)
+	for i in 0..<n:
+		let size=width+i%5
+		for j in 0..<size:
+			text[j]=as_u8(65+(i+j)%26)
+		for j in 0..<32:
+			key[j]=as_u8((i*73+j*151)&255)
+		var k: u32=32
+		if mode==0 or (mode==2 and i%3==0): k=0
+		if rc_module_push(edit handles:,edit rows: rows.as_mut_slice(),edit stream:,edit commands: commands.as_mut_slice(),edit bytes: bytes.as_mut_slice(),text: text.as_slice().take(size),key: key.as_slice().take(k),force_text: mode==2 and i%3==2,edit shader:)!=0: return false
+	if 32+stream.used+stream.arena!=expected.len: return false
+	if rc_module_frame(edit stream:,commands: commands.as_slice(),bytes: bytes.as_slice(),edit frame: frame.as_mut_slice(),live:)!=0: return false
+	if not frame.as_slice().eq_at(0,expected): return false
+	return rc_module_decide(edit handles:,edit rows: rows.as_mut_slice(),edit stream:,accepted: true)

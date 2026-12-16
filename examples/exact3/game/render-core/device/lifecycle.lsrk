@@ -1,0 +1,22 @@
+// Start a new device with only the policies which survive loss.
+// Neither a pending shader nor an eager setting belongs to a new
+// registration. A rebuild keeps the two explicit user overrides.
+@export_abi
+pub fn rc_device_policy(rebuild,eager,zero_base,simulator: bool) -> u32:
+	if not rebuild:
+		if simulator: return 2
+		return 0
+	var flags=0
+	if eager: flags=1
+	if zero_base: flags+=2
+	return flags
+
+// Zero skips the loan. Otherwise consume low nibbles first. Code 1
+// visits the preferred vertex entry, code 2 visits all other entries.
+// Both walks preserve pipeline registration order and lend the same row.
+@export_abi
+pub fn rc_hint_order(owner,producer: Slice[u8], count: u32) -> u32:
+	if count==0 or owner.len!=producer.len: return 0
+	for i in 0..<owner.len:
+		if owner[i]!=producer[i]: return 0
+	return 0x21

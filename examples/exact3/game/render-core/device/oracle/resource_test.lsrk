@@ -1,0 +1,38 @@
+pub fn test_rc_device_slots() -> bool:
+	var t=rc_index_new()
+	var nodes: FixedArray[u64,42]=fixed_new()
+	var keys: FixedArray[u64,7]=fixed_new()
+	for i in 0..<7:
+		let key=(as_u64((3+5*i)%7)<<32)|1
+		keys[i]=key
+		let short=rc_device_slot(t:,edit nodes: nodes.as_mut_slice().take_mut(i*6),key:,insert: true)
+		if short.code!=12 or short.len!=i or short.old!=t.old: return false
+		t=rc_device_slot(t:,edit nodes: nodes.as_mut_slice(),key:,insert: true)
+		if t.code!=0 or t.len!=i+1 or t.old!=as_u64(i): return false
+		t=rc_device_slot(t:,edit nodes: nodes.as_mut_slice(),key:,insert: true)
+		if t.code!=0 or not t.found or t.len!=i+1 or t.old!=as_u64(i): return false
+		if rc_device_row(t:,nodes: nodes.as_slice(),key:)!=i: return false
+	if rc_device_row(t:,nodes: nodes.as_slice(),key: 0)!=0xffffffff: return false
+	if rc_device_row(t:,nodes: nodes.as_slice().take(41),key: keys[2])!=0xffffffff: return false
+	var malformed=t
+	malformed.free=37
+	malformed.len=6
+	let stale=rc_device_slot(t: malformed,edit nodes: nodes.as_mut_slice(),key: 42,insert: true)
+	if stale.code!=12 or stale.len!=6: return false
+	malformed=t
+	malformed.used=41
+	let invalid=rc_device_slot(t: malformed,edit nodes: nodes.as_mut_slice(),key: 42,insert: true)
+	if invalid.code!=12 or invalid.len!=7: return false
+	let bad=rc_device_slot(t:,edit nodes: nodes.as_mut_slice().take_mut(41),key: keys[3],insert: false)
+	if bad.code!=12 or bad.len!=7: return false
+	for i in 0..<7:
+		t=rc_device_slot(t:,edit nodes: nodes.as_mut_slice(),key: keys[i],insert: false)
+		if t.code!=0 or not t.found or t.old!=as_u64(i) or t.len!=6: return false
+		t=rc_device_slot(t:,edit nodes: nodes.as_mut_slice(),key: keys[i],insert: false)
+		if t.code!=0 or t.found or t.len!=6: return false
+		keys[i]+=1
+		t=rc_device_slot(t:,edit nodes: nodes.as_mut_slice(),key: keys[i],insert: true)
+		if t.code!=0 or t.old!=as_u64(i) or t.len!=7: return false
+		for j in 0..<7:
+			if rc_device_row(t:,nodes: nodes.as_slice(),key: keys[j])!=j: return false
+	return true

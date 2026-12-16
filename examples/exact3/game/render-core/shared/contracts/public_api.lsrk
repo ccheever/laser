@@ -1,0 +1,46 @@
+from "types.lsrk" import RcShaderSnippet, RcSnippetField, RcShader
+
+// Supply the two format values from the active device provider.
+// The orthographic depth is the bit representation of 1000.0f.
+pub record RcRenderDefaults:
+	max_clips: u32
+	base: u32
+	target: u32
+	linear: u32
+	reads: u32
+	producer_group: u32
+	input_group: u32
+	depth: u32
+
+pub fn rc_render_defaults(rgba8,rgba16f: u32) -> RcRenderDefaults:
+	return RcRenderDefaults(max_clips: 64,base: 0x100000,target: rgba8,linear: rgba16f,reads: 4,producer_group: 1,input_group: 2,depth: 0x447a0000)
+
+// The registration generator uses the baked constructor without
+// evaluating a source expression or linking its text into the binary.
+pub fn rc_snippet_baked(digest: u64, fields,count: u32) -> RcShaderSnippet:
+	return RcShaderSnippet(name: 0,source: 0,digest:,fields:,count:)
+
+pub fn rc_snippet_text(name,source: u32, digest: u64, fields,count: u32) -> RcShaderSnippet:
+	return RcShaderSnippet(name:,source:,digest:,fields:,count:)
+
+// Validate a record's field names in declaration order. Intern all
+// names against one registry before passing their ids. The release
+// Wasm build omits this debug comparison.
+pub fn rc_snippet_shape(snippet: RcShaderSnippet, layout: Slice[RcSnippetField], names: Slice[u32], record_shape: bool) -> u32:
+	if not record_shape: return 1
+	if snippet.count!=names.len: return 2
+	if as_u64(snippet.fields)+as_u64(snippet.count)>as_u64(layout.len): return 3
+	for i in 0..<snippet.count:
+		if layout[snippet.fields+i].name!=names[i]: return 2
+	return 0
+
+// In source builds the registrar takes the new text owner and
+// returns the old one for release. A baked call site never passes
+// a source expression, even as an unused argument.
+pub fn rc_shader_baked_or(edit shader: RcShader, text: u32) -> u32:
+	let previous=shader.text
+	shader.text=text
+	return previous
+
+pub fn rc_registrar_shader_baked(name: u32) -> RcShader:
+	return RcShader(name:,text: 0)

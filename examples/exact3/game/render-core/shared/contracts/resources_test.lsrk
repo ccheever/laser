@@ -1,0 +1,48 @@
+from "types.lsrk" import RcRecords, RcPayloadId, RcPoseRange, RcLayerWrite
+from "resources.lsrk" import RcLayerArray, RcRecordLoan, rc_record_payload_size, rc_record_payload, rc_record_poses, rc_array_offset, rc_array_bytes
+
+pub fn test_rc_array_head() -> bool:
+	var rows: FixedArray[RcLayerArray,1]=fixed_new()
+	rows[0]=RcLayerArray(producer: 2,binding: 7,name: 3,width: 8,height: 4,layers: 9,format: 0,levels: 2,stride: 160)
+	if rc_array_bytes(row: rows[0],bytes: 1440) or not rc_array_bytes(row: rows[0],bytes: 160): return false
+	let empty=RcLayerArray(producer: 2,binding: 7,name: 3,width: 8,height: 4,layers: 9,format: 0,levels: 2,stride: 0)
+	if rc_array_bytes(row: empty,bytes: 0): return false
+	for i in 0..<7:
+		var write=RcLayerWrite(slot: 2,array: 0,layer: 8,mip: 1,x: 0,y: 0,width: 4,height: 2,row: 0)
+		var mip_base: u64=128
+		var bytes: u64=160
+		if i==1: write.array=1
+		if i==2: write.slot=1
+		if i==3: write.layer=9
+		if i==4: write.mip=2
+		if i==5: mip_base=160
+		if i==6: bytes=159
+		let at=rc_array_offset(rows: rows.as_slice(),write:,mip_base:,bytes:)
+		if i==0 and at!=128: return false
+		if i!=0 and at!=0xffffffffffffffff: return false
+	return true
+
+pub fn test_rc_record_checks() -> bool:
+	var loan=RcRecordLoan(session: RcRecords(producer: 7,scope: 9,epoch: 1),renderer: 4294967298,owner: 1,payload: 128)
+	if not rc_record_payload_size(loan:,bytes: 128) or rc_record_payload_size(loan:,bytes: 129): return false
+	loan.payload=0
+	if rc_record_payload_size(loan:,bytes: 0): return false
+	for i in 0..<16:
+		var owner: u32=1
+		var renderer: u64=4294967298
+		let held=(i&4)!=0
+		let unchecked=(i&8)!=0
+		var result=0
+		if not held: result=3
+		if (i&2)!=0:
+			owner=2
+			result=2
+		if (i&1)!=0:
+			renderer=2
+			result=1
+		if unchecked: result=0
+		let payload=RcPayloadId(index: 2,len: 1,owner:,renderer:,generation: 14)
+		let poses=RcPoseRange(first: 3,owner:,renderer:,len: 2,generation: 2)
+		if rc_record_payload(loan:,token: payload,held:,unchecked:)!=result: return false
+		if rc_record_poses(loan:,token: poses,held:,unchecked:)!=result: return false
+	return true

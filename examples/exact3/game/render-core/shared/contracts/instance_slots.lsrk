@@ -1,0 +1,42 @@
+from "types.lsrk" import RcPoseRange
+
+// One cell per (scope, owner) in the ordered map. Reserve the lowest
+// free index only on a miss. The high bit separates instances from entities.
+pub record RcInstanceSlot:
+	slot: u32
+	uses: u32
+
+// 0 refuse, 1 existing, 2 newly taken (mark fresh and publish key once).
+pub fn rc_instance_take(edit row: RcInstanceSlot, index: u32, collide: bool) -> u32:
+	if row.uses==0xffffffff: return 0
+	if row.uses!=0:
+		row.uses+=1
+		return 1
+	if index>=0x80000000: return 0
+	var slot=index
+	if not collide: slot=slot|0x80000000
+	row=RcInstanceSlot(slot:,uses: 1)
+	return 2
+
+// Report a freed index or the no-release sentinel. Drop the generation
+// at the original tagged address before the index is reused.
+pub fn rc_instance_give(edit row: RcInstanceSlot) -> u32:
+	if row.uses==0: return 0xffffffff
+	row.uses-=1
+	if row.uses!=0: return 0xffffffff
+	return row.slot&0x7fffffff
+
+pub record RcRunClock:
+	next: u32
+
+// The caller supplies the lowest free extent. Failure leaves both
+// clock and destination unchanged.
+pub fn rc_pose_issue(edit clock: RcRunClock, edit dst: RcPoseRange, index,len,owner: u32, renderer: u64) -> bool:
+	if clock.next==0xffffffff or index>=0x80000000: return false
+	if len>0x80000000-index: return false
+	dst=RcPoseRange(first: index|0x80000000,owner:,renderer:,len:,generation: clock.next)
+	clock.next+=1
+	return true
+
+pub fn rc_pose_matches(held,query: RcPoseRange) -> bool:
+	return held.first==query.first and held.len==query.len and held.owner==query.owner and held.renderer==query.renderer and held.generation==query.generation

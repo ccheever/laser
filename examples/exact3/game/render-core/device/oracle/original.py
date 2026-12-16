@@ -1,4 +1,6 @@
 """Compile render-core decisions from the pin against a recording command sink."""
+from pathlib import Path
+
 def prepare(work,src):
     def read(name):return (src/(name+'.rs')).read_text()
     def cut(s,a,b):
@@ -85,4 +87,37 @@ let presented=|_|present;
 '''
     original+=cut(m,'        Some((size, format)) == drawing','            || named.is_some_and').replace('gpu.target_format','target')
     original+=' || matching}\n'
+    frame=read('frame')
+    whole=cut(frame,'pub(crate) fn whole(', 'pub(crate) fn extent(')
+    (work/'zero_body.rs').write_text(whole+z[z.index('const ALIGN:'):])
+    for file,unit,symbol in [('pose','poses','POSE_BYTES'),('record','records','RECORD_BYTES')]:
+        line,=[s for s in read(unit).splitlines() if f'const {symbol}:' in s]
+        (work/(file+'_stride.rs')).write_text(line)
+    (work/'zero_reference.rs').write_bytes((Path(__file__).with_name('zero_reference.rs')).read_bytes())
+    original+='mod zero_trace { include!(concat!(env!("OUT_DIR"),"/zero_reference.rs")); }\n'
+    (work/'emission_body.rs').write_text(e[e.index('impl Gpu {'):].replace('Handle<BindGroup>', 'u32'))
+    (work/'emission_reference.rs').write_bytes(Path(__file__).with_name('emission_reference.rs').read_bytes())
+    original+='mod emission_trace { include!(concat!(env!("OUT_DIR"),"/emission_reference.rs")); }\n'
+    pair=cut(b,'#[derive(Default)]\npub struct FramePosePair', "/// A producer's view-local")
+    (work/'pinned_pair.rs').write_text(pair.replace('crate::poses::','poses::'))
+    (work/'pair_reference.rs').write_bytes(Path(__file__).with_name('pair_reference.rs').read_bytes())
+    original+='mod cache_trace { include!(concat!(env!("OUT_DIR"),"/pair_reference.rs")); }\n'
+    (work/'release_body.rs').write_text(cut(m,'fn release(', '/// Lets go of the colour'))
+    (work/'release_reference.rs').write_bytes(Path(__file__).with_name('release_reference.rs').read_bytes())
+    original+='mod retire_trace { include!(concat!(env!("OUT_DIR"),"/release_reference.rs")); }\n'
+    lazy=cut(p,'    pub fn ensure_pipeline(', '    fn write_pipeline(')+cut(p,'    fn scan_lazy(', '\n}\n\nimpl crate::Renderer')
+    # Keep the original visit counter observable in optimized oracle builds.
+    lazy=lazy.replace('#[cfg(debug_assertions)]','')
+    (work/'lazy_body.rs').write_text('impl Gpu {\n'+lazy+'\n}\n')
     (work/'original.rs').write_text(original)
+    # Capture the immutable texture loop verbatim. Replace only the writer,
+    # keeping the pin's mip traversal and the arena offsets in its output.
+    mip=cut(read('producer'),'pub(crate) fn next_mip(', '\n}')+'\n}'
+    cap=cut(read('mirror'),'pub(crate) fn capacity(', '\n}')+'\n}'
+    pose=cut(g,'        let want = (','        let pose = if regrown')
+    uploads=cut(g,'        for mip in 0..levels {','        (texture, view)\n    }')
+    (work/'allocation_body.rs').write_text(
+        'pub(crate) mod producer { '+mip+' }\nmod mirror { '+cap+' }\n'
+        +'fn upload<const MIPS:bool>(mut width:u32,mut height:u32,levels:u32,mut bytes:Span,w:&mut Sink){let texture=();\n'
+        +uploads+'}\nfn growth(base:Base,entities:u32,instances:u32,old:Option<()>)->Vec<u32>{\n'
+        +pose+'vec![mirror::capacity(entities),mirror::capacity(instances),want.0,want.1,pose_bytes as u32,regrown as u32]}\n')

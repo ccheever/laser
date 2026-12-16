@@ -1,0 +1,47 @@
+pub fn test_rc_pipe_plans() -> bool:
+	for i in 0..<128:
+		let a=(i&1)!=0
+		let b=(i&2)!=0
+		let c=(i&4)!=0
+		let d=(i&8)!=0
+		let e=(i&16)!=0
+		let f=(i&32)!=0
+		let g=(i&64)!=0
+		let sel=rc_pipe_select(single: a,no_depth: b,same: c)
+		if i%8==4 or i%8==5:
+			if sel!=4: return false
+		else:
+			if sel!=((i%4)^1): return false
+		let plan=rc_pipe_variant(producer: a,table: b,alternate: c,inputs: d,no_depth: e,multi: f,colour: g)
+		if i%8==7:
+			if plan!=0: return false
+		else:
+			if (plan&16)==0: return false
+			if ((plan&1)==0)!=a: return false
+			if ((plan&2)==0)!=(i%4==3): return false
+			if ((plan&4)!=0)!=d: return false
+			if ((plan&8)!=0)!=(e or i>=96): return false
+		let inputs=rc_pipe_inputs(reads: a,multi: b,filter: c,ready: d)
+		if not a and inputs!=0: return false
+		if a and i%8!=7 and inputs!=1: return false
+		if i%16==7 and inputs!=7: return false
+		if i%16==15 and inputs!=3: return false
+		let layout=rc_pipe_layout(procedural: a,depth_role: b,linear: c,colour_only: d,untested: e)
+		if ((layout&1)==0)!=a: return false
+		if ((layout&6)==0)!=b: return false
+		if not b and ((layout&4)!=0)!=c: return false
+		if not b and ((layout&2)==0)!=c: return false
+		if ((layout&8)==0)!=d or ((layout&16)!=0)!=(i%32>=16 and i%32<24): return false
+		let flags=rc_pipe_sampler(anisotropy: i%4,compare: c)
+		if flags!=((i%8)/2): return false
+	return true
+
+pub fn test_rc_pipe_dimensions() -> bool:
+	if rc_pipe_indices(stride: 2,elements: 0xffffffff)!=0x80000001fffffffe: return false
+	if rc_pipe_indices(stride: 4,elements: 0xffffffff)!=0x3fffffffc: return false
+	var stride: FixedArray[u64,1]=fixed_new()
+	if rc_pipe_attribute(edit stride: stride.as_mut_slice().take_mut(0),bytes: 7)!=0xffffffffffffffff: return false
+	if rc_pipe_attribute(edit stride: stride.as_mut_slice(),bytes: 8)!=0 or stride[0]!=8: return false
+	if rc_pipe_attribute(edit stride: stride.as_mut_slice(),bytes: 12)!=8 or stride[0]!=20: return false
+	if rc_pipe_attribute(edit stride: stride.as_mut_slice(),bytes: 0xffffffffffffffec)!=0xffffffffffffffff or stride[0]!=20: return false
+	return rc_pipe_attribute(edit stride: stride.as_mut_slice(),bytes: 0xffffffffffffffeb)==20 and stride[0]==0xffffffffffffffff

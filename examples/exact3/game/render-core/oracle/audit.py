@@ -6,14 +6,20 @@ import hashlib
 import re
 from pathlib import Path
 
-from join import manifest
+from aggregate import manifest
+from foreign import inventory as verify_snapshot
+
+GPU_MODULES = {'shared/vendor/gpu/device/shared/'+name+'.lsrk'
+               for name in ('handle','shader_key','command')}
 
 
 def audit_seams(rows, combined, joined):
     by_path = {r['rust_path']: r for r in rows if r['kind']=='src'}
     with Path('SEAMS.tsv').open() as stream:
         entries = list(csv.DictReader(stream, delimiter='\t'))
-    prior = sum(int(r['rust_lines']) for r in by_path.values())
+    with Path('inventory.csv').open() as stream:
+        inventory = {r['rust_path']:int(r['rust_lines']) for r in csv.DictReader(stream)}
+    prior = sum(inventory[path] for path in by_path)
     seen, waiting = set(), set()
     for entry in entries:
         name = entry['seam']
@@ -23,11 +29,29 @@ def audit_seams(rows, combined, joined):
         assert entry['state'] in {'open','published','adopted'}
         paths = entry['rows waiting'].split(',')
         assert len(paths)==len(set(paths))
-        count = sum(int(by_path[path]['rust_lines']) for path in paths)
+        assert set(paths)<=by_path.keys()
+        count = sum(inventory[path] for path in paths)
         assert prior >= count == int(entry['lines waiting']), name
         prior = count
         waiting.update(paths)
     assert {k for k,v in by_path.items() if v['status']=='partial'} <= waiting
+    handoff = joined['contracts']
+    from contracts import inventory
+    assert handoff['sampled']==inventory()
+    lib=Path('shared/contracts')
+    assert (lib/'types.lsrk').read_bytes()==Path('types.lsrk').read_bytes()
+    from key_contract import modules
+    hashes={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
+        for folder in (lib,Path('vendor/game/core/shared')) for p in folder.glob('*.lsrk')}
+    hashes.update({key:hashlib.sha256(data).hexdigest() for key,data in modules().items()})
+    assert handoff['sources']==hashes
+    assert set(handoff['tests'])=={p.name for p in lib.glob('*_test.lsrk')}
+    for result in handoff['tests'].values():
+        assert result['native']==result['wasm']>0 and result['native_arms']==3
+    for file in lib.glob('*.lsrk'):
+        if file.stem.endswith('_test'):continue
+        for symbol in re.findall(r'^pub (?:fn|record) (\w+)',file.read_text(),re.M):
+            assert symbol in Path('EXPORTS.md').read_text(),symbol
     proof = joined['shared']
     assert proof['native'] == proof['wasm'] and proof['native']>0
     assert proof['native_arms']==3
@@ -40,9 +64,22 @@ def audit_seams(rows, combined, joined):
     # the original programs register at most one in a renderer.
     public=Path('EXPORTS.md').read_text()
     exercised=set(combined['refused_bypasses']) | set(combined['direct_probes']['refused'])
+    verify_snapshot()
+    assert GPU_MODULES <= set(joined['sources'])
+    stream = joined['shader_stream']
+    assert stream['archive_sha256']==combined['archive_sha256']
+    assert stream['frames']==dict(frames=120,commands=1776,size=1146408)
+    assert stream['refused']==39
+    assert stream['wire_sha256']==json.loads(Path('device/stream/results.json').read_text())['wire_sha256']
+    for name,n in [('module_test.lsrk',4),('packet_test.lsrk',72),('install_test.lsrk',1)]:
+        result=stream['tests'][name]
+        assert result['native']==result['wasm']==n and result['arms']==3
     for name in Path('shared/sources.order').read_text().split():
         path=Path('shared')/name
         assert str(path) in joined['sources'] and str(path) in public, path
+        # Upstream public declarations and their tests are pinned by
+        # shared/vendor/sources.json and verified above.
+        if str(path) in GPU_MODULES: continue
         source=path.read_text()
         for symbol in re.findall(r'^pub (?:fn|record) (\w+)',source,re.M):
             assert symbol in public, symbol
@@ -69,6 +106,28 @@ def audit_seams(rows, combined, joined):
         assert calls <= combined['refused_bypasses'].keys()
         assert calls <= set(combined['refused_replacements'])
         assert 'time.rs' in combined['files']
+    calls={name for file in Path('device').glob('zero*.lsrk')
+           for name in re.findall(r'@export_abi\npub fn (rc_zero_\w+)',file.read_text())}
+    assert len(calls)==11 and calls<=combined['refused_bypasses'].keys()
+    assert {'rc_zero_enable','rc_zero_lookup','rc_zero_begin','rc_zero_publish'} <= combined['diagnostics'].keys()
+    assert 'zero_base.rs' in combined['files']
+    calls={name for file in Path('device').glob('emi*.lsrk')
+           for name in re.findall(r'@export_abi\npub fn (rc_emit_\w+)',file.read_text())}
+    assert len(calls)==10 and calls<=combined['refused_bypasses'].keys()
+    assert {'rc_emit_batch','rc_emit_pull','rc_emit_request'} <= combined['diagnostics'].keys()
+    assert 'gpu/emit.rs' in combined['files']
+    calls=set(re.findall(r'@export_abi\npub fn (rc_\w+)',Path('device/view_buffers.lsrk').read_text()))
+    assert len(calls)==11 and calls<=exercised
+    assert {'rc_view_begin','rc_view_pair','rc_view_motion','rc_view_cached'} <= combined['diagnostics'].keys()
+    assert 'buffers.rs' in combined['files']
+    assert {'rc_sampling_release','rc_name_find','rc_sampling_equal'} <= combined['diagnostics'].keys()
+    assert {'rc_pipe_requests','rc_prepare_layout'} <= combined['diagnostics'].keys()
+    assert {'rc_prepare_pose','rc_prepare_mirror','rc_present_level','rc_present_depth'} <= combined['diagnostics'].keys()
+    assert {'rc_lazy_take','rc_lazy_hint','rc_pipe_select','rc_device_policy','rc_hint_order'} <= combined['diagnostics'].keys()
+    for unit in ['resource_map','multisample','sampling','name_index','named','pipeline_state','lazy','preparation','presentation','device_requests','lifecycle']:
+        calls=set(re.findall(r'@export_abi\npub fn (rc_\w+)',Path('device',unit+'.lsrk').read_text()))
+        assert calls and calls<=combined['refused_bypasses'].keys()
+    assert {'rc_msaa_action','rc_msaa_seen','rc_msaa_target'} <= combined['diagnostics'].keys()
     print('Seams',dict(Counter(e['state'] for e in entries)))
 
 
@@ -77,6 +136,7 @@ def summary():
     root = json.loads(Path('evidence.json').read_text())
     joined = root['joined']
     assert set(joined['group_checks']) == set(groups) - {'schedule'}
+    assert set(joined['rechecks']) == set(groups) - {'schedule','device'}
     assert joined['coverage_by_rung'] == {str(k): v for k,v in counts.items()}
     combined = root['rungs']['3']
     assert not combined['skipped_readbacks'], combined['skipped_readbacks']
@@ -92,6 +152,10 @@ def summary():
             data = root
         else:
             data = json.loads((folder/'evidence.json').read_text())
+            if group != 'device':
+                for key in ('exact3','compiler','rustc'):
+                    assert data[key] == root[key], (group,key)
+                data = dict(joined['rechecks'][group],rungs=root[group])
             assert root[group] == data['rungs'], group
             assert data['rungs']['3']['archive_sha256'] == combined['archive_sha256']
         for field in ['exact3','compiler','rustc']:
@@ -137,7 +201,9 @@ def summary():
                     assert edit['reason'] and edit['reason'] != '-'
                     survivors[tuple(edit.values())] += 1
     # Records and the committed prelude have no executable fault sites.
-    assert set(sites) == set(joined['sources'])-{'types.lsrk','keys/prelude.lsrk'}
+    assert set(sites) == set(joined['sources'])-GPU_MODULES-{
+        'types.lsrk','keys/prelude.lsrk','values/vendor/base/fields.lsrk',
+        'values/vendor/base/number.lsrk'}
     with Path('mutation-survivors.tsv').open() as f:
         assert survivors == Counter(tuple(x.values()) for x in csv.DictReader(f,delimiter='\t'))
     print('Status', dict(statuses))

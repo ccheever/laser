@@ -1,0 +1,31 @@
+// RcLookRow borrows its value until this dispatch finishes. Zero
+// means the changes were irrelevant. One queues a Place owner,
+// two queues a producer row, three refuses an invalid producer id.
+pub record RcRows:
+	producers: u32
+	placed: u32
+
+pub fn rc_route_look(edit rows: RcRows, producer: u32, mapped,place: bool) -> u32:
+	if not mapped:
+		if not place: return 0
+		if rows.placed==0xffffffff: return 3
+		rows.placed+=1
+		return 1
+	if producer==0xffffffff: return 3
+	if producer>=rows.producers: rows.producers=producer+1
+	return 2
+
+// Kinds are added, removed, changed. A removal stays visible until
+// the producer has consumed it. Replay ordered edits after a normal
+// return when this dispatch contained removals.
+pub record RcKnownPass:
+	removed: bool
+
+// Actions none, insert, erase. Only call on a mapped change or Place.
+pub fn rc_known_edit(edit pass: RcKnownPass, kind: u32, replay: bool) -> u32:
+	if replay and not pass.removed: return 0
+	if kind==1: return 1
+	if kind!=2: return 0
+	if replay: return 2
+	pass.removed=true
+	return 0

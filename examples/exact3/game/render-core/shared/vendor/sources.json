@@ -1,0 +1,33 @@
+{
+  "revision": "31a620780c4b0c06eb3d764921f419b799b909e1",
+  "sha256": {
+    "game/core/shared/payload.lsrk": "1ef58638be35e798a3a48a2960d994a198fae78427f61943268d1fa69a63ee90",
+    "game/core/shared/instance.lsrk": "3407c613cbf6936c1aa61831eb0e0a538b1b0b9c499d1abadeb73cbcee09aa23",
+    "game/core/shared/owner.lsrk": "d5c13964b0873b218f65d9585e591d4d1eae543e245fb9a7d22ba1ac8dfb8e70",
+    "game/core/shared/camera.lsrk": "dbb282f4d9bf9d15fec268fe324916ee796b52bb1b2d9c89e585f30fb2aba490",
+    "game/core/shared/simread.lsrk": "375ef089c4b03343db4b9b1cfa5b6cadeb7370f0b622d73144f03b85ac11e73b",
+    "game/core/shared/look_buffer.lsrk": "d5b2bc12efda7bace5f94204674231fa3aae55d0a2976240a2939807f51b8372",
+    "game/core/shared/boxes.lsrk": "ad02c6a03a9ba66b82073d70a89c787d14d9c6b2a228f242c26f2dbd2aac3f00",
+    "game/core/shared/typed.lsrk": "2a94ff08fa72c22ea9844eebb3768c0f15cafa3eca718356243056619d01352c",
+    "game/core/shared/change.lsrk": "8546f9e24ccaddb69e66ad9737904e7bce9b36e8f8f48726befba4b10685bc87",
+    "game/core/shared/owner_test.lsrk": "8f064dc5a29faa27b40a03cb09c66d3142dfd5cbdbe3855306377a795b64d77d",
+    "game/core/shared/camera_test.lsrk": "46a0673089cd308ebfee128516eb535029d085383697bf9ef1faca445223b620",
+    "game/core/shared/simread_test.lsrk": "b0e06f8c8f5ae461404f1ce36973886d7590c5a4721d8e497eee52056cce0f0f",
+    "game/core/shared/change_test.lsrk": "d7cc910561ae1e43b764a4e11e993ee00e330a90459329b1920858c9c86054c1",
+    "game/data/shared/records.lsrk": "041ccd79c34a464a4f3ee0b0533d44fc0b6a870a6d0a979f06c0a152b856f408",
+    "game/data/shared/shapes.lsrk": "a8b67a107d00be9ddaef64a6bf4b96bb3ca52b5b629d02ca8996130cfa954e3d",
+    "game/data/shared/fields.lsrk": "e94c6254cd221ac54577c93beaeecd277b2778581d114572fc01929c2d781038",
+    "game/data/shared/sort.lsrk": "b76f28bf6b29616ffff9abf4b01eb9c272eafcf321796d8965ced61059d7b15c",
+    "game/data/shared/fields_test.lsrk": "6f2e61739a07781d6960b3a8824c014693bf13b252523fd400068fb9862ae42f",
+    "game/data/shared/sort_test.lsrk": "fbd0a3d19493ce564cfa663beffa04c4307c896db8b29cd5744e0a508c34d4af",
+    "game/store/shared/listed.lsrk": "3cc1623b9891b69efe5dde00149ff08ec3834cd08efddd8f9c3ca404dc030fc1",
+    "game/store/shared/listed_test.lsrk": "67344658c33d7fd0c3c8462ebb2f00978b03995c089f3fbc03cea6d9af6c56a4",
+    "gpu/device/shared/handle.lsrk": "d0f450c3a078ddb27528c1effa40e6cc4111cf5c976c2980b5f6f1f6d2f40e26",
+    "gpu/device/shared/shader_key.lsrk": "c38adaeac5c35fb3455c6e9749e05e5b4af644baa1841b83d271b7b4e0bb46d5",
+    "gpu/device/shared/command.lsrk": "e51002b3c1ab75a2d7863320011bde770d64bc74d4e188c337301d2e597c5448",
+    "gpu/device/shared/tests/handle.lsrk": "35d0afba9b77fe511a8c768779019ad218d349b1c90310d0c2cc048781f66694",
+    "gpu/device/shared/tests/shader_key.lsrk": "7e5d72d499f254bfc48999332c4d1c2495088bc9bedeeb6508a3de45c5f4d4fe",
+    "gpu/device/shared/tests/command.lsrk": "b5453bece5921927889c87f681d0f72e978afa9eace8682bb53fda6f51654392",
+    "gpu/device/shared/check.py": "2ad5c6ab806f60f6b082d066b8f7a212e714ef5827fa74c3b5394f140ca1523c"
+  }
+}

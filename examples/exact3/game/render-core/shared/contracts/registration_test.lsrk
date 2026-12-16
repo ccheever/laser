@@ -1,0 +1,50 @@
+from "types.lsrk" import RcAdding, RcRegistered, RcFacts
+from "registration.lsrk" import RcRegistration, rc_register_begin, rc_register_publish, rc_frame_read
+
+pub fn test_rc_shelf_loan() -> bool:
+	var loan=RcAdding(session: 3,epoch: 5)
+	var state=RcRegistration(loan:,renderer: 22,slots: 0,used: false,post: false,arrival: false,lit: false)
+	var row=RcRegistered(renderer: 22,owner: 0,name: 1,declarations: 2)
+	loan.epoch=4
+	if rc_register_begin(state:,loan:)!=1: return false
+	loan.epoch=5
+	loan.session=1
+	if rc_register_publish(edit state:,loan:,row:,accepted: true,post: true,filter: true,arrival: true): return false
+	loan.session=3
+	if rc_register_publish(edit state:,loan:,row:,accepted: false,post: true,filter: true,arrival: true): return false
+	if state.slots!=0 or state.post or state.lit or state.arrival: return false
+	row.renderer=21
+	if rc_register_publish(edit state:,loan:,row:,accepted: true,post: false,filter: false,arrival: false): return false
+	row.renderer=22
+	if not rc_register_publish(edit state:,loan:,row:,accepted: true,post: true,filter: true,arrival: true): return false
+	if state.slots!=1 or not state.post or not state.lit or not state.arrival: return false
+	if rc_register_publish(edit state:,loan:,row:,accepted: true,post: false,filter: false,arrival: false): return false
+	row.owner=1
+	if rc_register_publish(edit state:,loan:,row:,accepted: true,post: true,filter: false,arrival: false): return false
+	if not rc_register_publish(edit state:,loan:,row:,accepted: true,post: false,filter: false,arrival: false): return false
+	if state.slots!=2 or not state.post or not state.lit or not state.arrival: return false
+	state.used=true
+	if rc_register_begin(state:,loan:)!=2: return false
+	state.used=false
+	state.slots=0xffffffff
+	return rc_register_begin(state:,loan:)==3
+
+pub fn test_rc_frame_facts() -> bool:
+	var facts=RcFacts(width: 0,height: 0,scale: 0x3f800000,pixel: 0,camera: 0,before: 0)
+	if rc_frame_read(facts:,world: false,view: false)!=1: return false
+	if rc_frame_read(facts:,world: true,view: false)!=2: return false
+	if rc_frame_read(facts:,world: true,view: true)!=3: return false
+	facts.camera=1
+	facts.height=1
+	if rc_frame_read(facts:,world: true,view: true)!=4: return false
+	facts.width=1
+	if rc_frame_read(facts:,world: true,view: true)!=0: return false
+	facts.height=0
+	return rc_frame_read(facts:,world: true,view: true)==4
+
+pub fn test_rc_unlit_post() -> bool:
+	let loan=RcAdding(session: 1,epoch: 3)
+	var state=RcRegistration(loan:,renderer: 7,slots: 0,used: false,post: false,arrival: false,lit: false)
+	let row=RcRegistered(renderer: 7,owner: 0,name: 2,declarations: 1)
+	if not rc_register_publish(edit state:,loan:,row:,accepted: true,post: true,filter: false,arrival: false): return false
+	return state.slots==1 and state.post and not state.arrival and not state.lit

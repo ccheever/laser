@@ -1,0 +1,37 @@
+from "types.lsrk" import RcPixelView
+from "pixel_hook.lsrk" import RcPixelHook, rc_pixel_rebuild, rc_pixel_uniform, rc_pixel_options, rc_pixel_publish
+
+pub fn test_rc_grid_hook() -> bool:
+	let original=RcPixelView(width: 32,height: 16,integer_scale: 1,bars: 0xffc09300,snapping: 1)
+	for i in 0..<4:
+		var hook=RcPixelHook(producer: 3,integer: (i&1)!=0,snapping: i>=2,uniform: true,binding: 7,bytes: 64,buffer: 4294967296,clear: 9)
+		let chosen=rc_pixel_options(hook:,value: original)
+		if as_u32(chosen.integer_scale)!=i%2 or as_u32(chosen.snapping)!=i/2 or chosen.bars!=original.bars: return false
+		if rc_pixel_uniform(hook:,producer: 3,declare: true)!=1 or rc_pixel_uniform(hook:,producer: 3,declare: false)!=2: return false
+		if rc_pixel_uniform(hook:,producer: 4,declare: true)!=0 or rc_pixel_uniform(hook:,producer: 4,declare: false)!=0: return false
+		if i==1: hook.clear=0
+		if i==2: hook.buffer=0
+		if not rc_pixel_rebuild(edit hook:) or rc_pixel_rebuild(edit hook:): return false
+		if hook.buffer!=0 or hook.clear!=0 or hook.bytes!=64 or hook.binding!=7: return false
+		if rc_pixel_uniform(hook:,producer: 3,declare: false)!=0 or rc_pixel_uniform(hook:,producer: 3,declare: true)!=1: return false
+		hook.uniform=false
+		if rc_pixel_uniform(hook:,producer: 3,declare: true)!=0: return false
+	for i in 0..<7:
+		var row=original
+		var value=original
+		if i==0: value.width=0
+		if i==1: value.height=0
+		if i==2: value.integer_scale=0
+		if i==3: value.snapping=0
+		if i==4: value.width=33
+		if i==5: value.height=17
+		if i==6: value.bars=0
+		let failed=rc_pixel_publish(edit row:,present: true,value:,fits: false)
+		if i<2 and failed!=0: return false
+		if i>=2 and failed!=1: return false
+		if rc_pixel_publish(edit row:,present: true,value: original,fits: true)!=2: return false
+		if i<2: continue
+		if rc_pixel_publish(edit row:,present: true,value:,fits: true)!=3: return false
+		if rc_pixel_publish(edit row:,present: true,value:,fits: true)!=2: return false
+		if rc_pixel_publish(edit row:,present: false,value:,fits: true)!=3: return false
+	return true

@@ -1,0 +1,67 @@
+// Geometry keys are producer in the upper word, geometry below.
+// Both loans are sorted and deduplicated before this merge begins.
+pub record RcGeometryViews:
+	old: u32
+	current: u32
+	visits: u64
+	key: u64
+
+// 0 finished, 1 remove, 2 add, 3 stable, 4 remove and add (seed).
+// When tracking is off publish current directly. No set operation
+// and no visit should be charged.
+pub fn rc_geometry_change(edit cursor: RcGeometryViews, old,current: Slice[u64], tracking,rebuild: bool) -> u32:
+	if not tracking: return 0
+	let a=cursor.old
+	let b=cursor.current
+	if a>=old.len and b>=current.len: return 0
+	cursor.visits+=1
+	if a<old.len and (b>=current.len or old[a]<current[b]):
+		cursor.key=old[a]
+		cursor.old+=1
+		return 1
+	cursor.key=current[b]
+	cursor.current+=1
+	if a>=old.len or old[a]!=cursor.key: return 2
+	cursor.old+=1
+	if rebuild: return 4
+	return 3
+
+// State 0 empty, 1 one inline view, 2 a view set. The owner executes
+// insertion and removal on its own set. Downgrade using the remainder.
+pub record RcWorldUsers:
+	state: u32
+	one: u32
+
+// Return the number of set operations. On promotion copy the old
+// inline view and the incoming view into the new set.
+pub fn rc_world_insert(edit users: RcWorldUsers, view: u32) -> u32:
+	if users.state==0:
+		users=RcWorldUsers(state: 1,one: view)
+		return 0
+	if users.state==2: return 1
+	if users.one==view: return 0
+	users.state=2
+	return 2
+
+// Pass the remaining set length and its first key after a set removal.
+// True asks the owner to release the old set.
+pub fn rc_world_remove(edit users: RcWorldUsers, view,remaining,first: u32, keep: bool) -> bool:
+	if users.state==2:
+		if keep or remaining>=2: return false
+		users=RcWorldUsers(state: remaining,one: first)
+		return true
+	if users.state==1 and users.one==view:
+		users=RcWorldUsers(state: 0,one: 0)
+	return false
+
+// A payload or pose run owns a count for each scope. 0 refuses
+// overflow or underflow, 1 stores the count, 2 erases this scope.
+pub fn rc_scope_use(edit count: u32, add: bool) -> u32:
+	if add:
+		if count==0xffffffff: return 0
+		count+=1
+		return 1
+	if count==0: return 0
+	count-=1
+	if count==0: return 2
+	return 1
