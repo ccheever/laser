@@ -69,11 +69,11 @@ restores the test source before either full run.
 | `./check.sh proof` | Run the same proof through the binding probes, writing resident/proof.json under the target. |
 | `./check.sh k-only` | Verify, build and replay frozen data without the Rust checkout. |
 | `./check.sh replay` | Run optimized, sanitizer and Pilot tests against frozen data. |
-| `./check.sh joined` | Build the lead's published group list plus resident on both targets, using scratch and writing joined.json. |
+| `./check.sh joined` | Link the published groups plus resident, verify both targets and replay the resident suite in the joined library. Write joined.json. |
 | `./oracle/sweep.sh` | Run kmutate on each implementation and write the individual results in mutations/. Equivalent survivors are listed in mutation-survivors.tsv. |
 | `./check.sh bench` | Print seven alternating pairs and save bench.json. |
 
-The harness has 1,161 lines including 590 K test lines, plus 453 lines
+The harness has 1,185 lines including 590 K test lines, plus 453 lines
 under oracle/adapter and a 15-line check.sh. This excludes frozen data,
 vendored providers and generated bindings. None of the scaffolding
 counts as ported Rust.

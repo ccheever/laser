@@ -20,7 +20,10 @@
     "$LASER verify session.lsrk --lean --target=native64 --json",
     "$LASER verify session.lsrk --lean --target=wasm32 --json",
     "$LASER build session.lsrk --lean --release --emit-abi . --static-lib libsession.a",
-    "$LASER build session.lsrk --lean --release --target=wasm32 -o session.wasm"
+    "$LASER build session.lsrk --lean --release --target=wasm32 -o session.wasm",
+    "$LASER test session.lsrk --json --pilot-fuel 300000000",
+    "$LASER build session.lsrk --lean --release --target=wasm32 -o joined.wasm",
+    "node $GROUP/oracle/wasm.js joined.wasm"
   ],
   "ok": true,
   "shared": {
@@ -387,5 +390,14 @@
   "artifacts": {
     "libsession.a": 471376,
     "session.wasm": 379020
+  },
+  "resident": {
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "passed": 161,
+    "wasm": 161
   }
 }
