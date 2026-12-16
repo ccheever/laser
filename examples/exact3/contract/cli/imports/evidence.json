@@ -8,15 +8,17 @@
         "name": "build",
         "cwd": "$WORK",
         "command": "$LASER build imports.lsrk --release --lean --emit-abi abi --static-lib libimports.a",
-        "exit": 0
+        "exit": 0,
+        "approved": 254,
+        "residual": 93
       },
       {
         "name": "verify",
         "cwd": "$WORK",
         "command": "$LASER verify imports.lsrk --lean",
         "exit": 0,
-        "approved": 5,
-        "residual": 0
+        "approved": 191,
+        "residual": 52
       }
     ],
     "2": [
@@ -40,11 +42,30 @@
         "comparisons": 75
       },
       {
+        "name": "cargo",
+        "cwd": "$RUST_TREE",
+        "command": "cargo test --offline --locked -p contract --test it --no-run --message-format=json",
+        "exit": 0
+      },
+      {
+        "name": "compare_build",
+        "cwd": "$WORK",
+        "command": "rustc @recovery.args",
+        "exit": 0
+      },
+      {
+        "name": "recovery",
+        "cwd": "$WORK",
+        "command": "./recovery",
+        "exit": 0,
+        "vectors": 332
+      },
+      {
         "name": "replay",
         "cwd": "$WORK",
         "command": "$LASER test replay.lsrk --json",
         "exit": 0,
-        "passed": 1
+        "passed": 31
       },
       {
         "name": "mutation",

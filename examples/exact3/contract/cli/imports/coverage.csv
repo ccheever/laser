@@ -5,7 +5,7 @@ contract/cli/src/sources/home.rs,104,src,untouched,0,,imports
 contract/cli/src/sources/library.rs,185,src,untouched,0,,imports
 contract/cli/src/sources/members.rs,354,src,partial,1,members.lsrk,Lexical admission only. Rust resolves and links.
 contract/cli/src/sources/packages.rs,261,src,untouched,0,,imports
-contract/cli/src/sources/refused.rs,170,src,untouched,0,,imports
+contract/cli/src/sources/refused.rs,170,src,partial,1,refused.lsrk,K filters and joins. Rust interns strings and paths and marshals payloads.
 contract/cli/src/sources/uses.rs,1116,src,untouched,0,,imports
 contract/cli/tests/it/library_rules.rs,790,test,untouched,0,,imports
 contract/cli/tests/it/members.rs,567,test,untouched,0,,imports

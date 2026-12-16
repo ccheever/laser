@@ -41,12 +41,20 @@ def replay():
 def main():
     evidence['rustc_version']=run(2,'rustc',['rustc','--version']).strip()
     cases = capture()
-    source = (repo/'members.lsrk').read_text()
+    from stage import stage
+    source = stage(repo,work)
     (work/'imports.lsrk').write_text(source)
     (work/'replay.lsrk').write_text(source+'\n'+cases)
     run(1,'build',[laser,'build','imports.lsrk','--release','--lean',
                    '--emit-abi','abi','--static-lib','libimports.a'])
     run(1,"verify",[laser,"verify","imports.lsrk","--lean"])
+    from recovery import observe
+    cases += observe()
+    cases += (repo/"recovery_test.lsrk").read_text()
+    if "bench" in sys.argv:
+        print(run(2,"bench",["./recovery","bench"]))
+        return
+    (work/"replay.lsrk").write_text(source+"\n"+cases)
     replay()
     (work/'fault.lsrk').write_text(source.replace('b"../"','b"xx/"')+'\n'+cases)
     fault=json.loads(run(2,'mutation',[laser,'test','fault.lsrk','--json'],exits=(1,)))
