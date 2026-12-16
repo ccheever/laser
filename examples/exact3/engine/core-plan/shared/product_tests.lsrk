@@ -1,0 +1,68 @@
+from "types.lsrk" import CpLinks, CpAdmitted
+from "admission_types.lsrk" import CpBootCursor
+from "product_types.lsrk" import CpProductKey, CpEngineProduct, CpStyleColumn
+from "plan_ref_types.lsrk" import CpPlanAllocation
+from "product.lsrk" import cp_product_same, cp_style_column, cp_product_in_column, cp_product_new, cp_product_take, cp_product_answer, cp_product_lend, cp_product_pairs, cp_product_close
+
+fn sample_product_links(mask: u32) -> CpLinks:
+	facets no_gc
+	return CpLinks(product: 17, clipboard: 0, style_column: ~0, property_mask: mask, body: 1, opcodes: 2, layout: 3, run: 0, styles: 4, routes: 5, regions: 6, clips: 7, data: 0, fetches: 8, theme: 9, columns: 0, native: 10)
+
+pub fn test_cp_product_columns() -> bool:
+	facets no_gc, fuel
+	let key=CpProductKey(engine: 0, generation: 1, image: 0)
+	let links=sample_product_links(mask: 0x90002)
+	for i in 0..<6:
+		let chosen=cp_product_in_column(links:, column: cp_style_column(tag: i))
+		for j in 0..<6:
+			let host=cp_style_column(tag: j)
+			let a=cp_product_new(key:, table: 1, links: chosen, host:, generic: false, style_flags: 22, schedule: true)
+			if a.links.style_column!=i or a.host_column!=j or a.features!=0x9007f or a.selection!=a.features: return false
+			if a.tables!=0x0fffffffffffffff or a.links.product!=17 or a.data_enabled!=1: return false
+			let b=cp_product_new(key:, table: 1, links:, host:, generic: true, style_flags: 0, schedule: false)
+			if b.links.style_column!=j or b.selection!=~0 or b.features!=0x9000d: return false
+	return links.style_column==~0
+
+pub fn test_cp_product_admission() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[CpPlanAllocation]=arena_new(0)
+	let key=CpProductKey(engine: 0xffffffffffffffff, generation: 1, image: 4)
+	var stale=key
+	stale.generation=0
+	let links=sample_product_links(mask: 65536)
+	var p=cp_product_new(key:, table: 7, links:, host: cp_style_column(tag: 0), generic: false, style_flags: 0, schedule: false)
+	if cp_product_take(edit product: p, key: stale, edit slots:, source: 0, borrowed: false, handle: 0, payload: 23)!=0 or slots.len!=0: return false
+	if cp_product_take(edit product: p, key:, edit slots:, source: 0, borrowed: false, handle: 0, payload: 23)!=1: return false
+	if cp_product_pairs(edit product: p, key:, dynamic: false, has_list: false, matcher: 3): return false
+	if cp_product_answer(edit product: p, key:, reply: 2, counts: 99)!=3: return false
+	if cp_product_answer(edit product: p, key:, reply: 3, counts: 98)!=8: return false
+	if cp_product_lend(product: p, key:, member: 1)!=0: return false
+	if cp_product_answer(edit product: p, key:, reply: 3, counts: 99)!=4: return false
+	if cp_product_lend(product: p, key:, member: 2)!=7 or cp_product_lend(product: p, key:, member: 3)!=99: return false
+	if not cp_product_pairs(edit product: p, key:, dynamic: false, has_list: false, matcher: 3) or p.row_pairs!=3: return false
+	if not cp_product_pairs(edit product: p, key:, dynamic: true, has_list: false, matcher: 3) or p.row_pairs!=0: return false
+	stale=key
+	stale.image=5
+	if cp_product_lend(product: p, key: stale, member: 1)!=0: return false
+	stale=key
+	stale.engine=1
+	return not cp_product_same(a: key, b: stale)
+
+pub fn test_cp_product_release() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[CpPlanAllocation]=arena_new(0)
+	var released: FixedArray[u32,2]=fixed_new()
+	let key=CpProductKey(engine: 1, generation: 2, image: 3)
+	var links=sample_product_links(mask: 0)
+	links.data=~0
+	var a=cp_product_new(key:, table: 2, links:, host: cp_style_column(tag: 4), generic: false, style_flags: 0, schedule: true)
+	if a.data_enabled!=0 or (a.selection&2)!=0: return false
+	var b=a
+	let id=cp_product_take(edit product: a, key:, edit slots:, source: 0, borrowed: true, handle: 0, payload: 37)
+	if id==0 or cp_product_take(edit product: b, key:, edit slots:, source: 1, borrowed: true, handle: id, payload: 0)!=id: return false
+	if cp_product_answer(edit product: a, key:, reply: 2, counts: 0)!=5: return false
+	if cp_product_close(edit product: a, key:, edit slots:, edit released: released.as_mut_slice().take_mut(1)): return false
+	if not cp_product_close(edit product: a, key:, edit slots:, edit released: released.as_mut_slice()) or released[0]!=0: return false
+	if cp_product_close(edit product: a, key:, edit slots:, edit released: released.as_mut_slice()): return false
+	if not cp_product_close(edit product: b, key:, edit slots:, edit released: released.as_mut_slice()): return false
+	return released[0]==37 and released[1]==0 and slots.at(id-1).strong==0

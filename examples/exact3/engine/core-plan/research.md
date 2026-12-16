@@ -2803,3 +2803,62 @@ and repeated names. The bridge borrows only the selected literals.
 The probe compares 5,488 combinations of semantic tags, style
 bindings, ids, dynamic values and node boundaries. Duplicate
 entries are checked before the session applies its normal show rule.
+
+### Initial root derives
+
+The root projection and direct instruction return different encodings.
+Keep the optional resource offset until cp_rows_alias and preserve slot
+zero as a valid destination. The replay compares the original derive
+closure with K requests, including the point where journal effects become
+visible even if graph source creation fails.
+
+### Launch setup
+
+The actual launch can supply a layout environment without an inset
+link. That path skips both inset callbacks. Keep the environment
+choice inside the inset gate and exercise all link combinations.
+Use the same admission K for session detection and driver selection
+as the admission writer. The adapter retains the typed layout engine.
+
+### Work observed during rollback
+
+A rollback takes the journal before it walks the reverse stream. The
+pinned push-back example sets a leading inset and leaves exactly one
+read available. Checked failure in the next read must leave the new
+inset visible. The new loan distinguishes one atomic clone from several
+unit reads and makes failure sticky through the last pop. Separate
+wide references avoid expanding any previously published record.
+
+### Avoiding incorrect page lengths
+
+A forward LoadDerive must remain a wait. A length call at the end of
+an enclosing map measures the map result. Use the rows decoder's
+nested end positions and its field bias. The launch comparison checks
+a direct resource and its flattened field in one body, then changes
+ownership, settlement and the derived element type independently.
+
+### Compiled products
+
+Apple selects link metrics before overriding host typography on iOS.
+Keep the full Column variant independent of the metric ramp index.
+The latter collapses Material and Terminal into Web. Generic Android
+and Apple builds can also admit a different set of features from the
+generic engine selection. Preserve the actual masks and compiled key
+through support, row matching and lifetime checks. A separate holder
+survives the admission cursor clearing its private fields on refusal.
+
+### RootSettings snapshots
+
+The host installs its Arc on the admission. A mounted session keeps
+its own reference. The test replaces the admission reference between
+mounts and verifies the previous store still serves slot zero, rejects
+a reply from the new provider, suppresses failed saves and releases
+the two references separately.
+
+### Carried resource selection
+
+The stock iterator stops at the first key match before testing the
+payload. The comparison uses the extracted match_carried_resource and
+records the four callback counts as well as the chosen row. Include
+signed zero, NaN payloads, unequal UTF-8 bytes and names that are
+prefixes, absent rows and repeated matching keys.

@@ -160,3 +160,37 @@ QUEUE_EDITS.update({
     "modal_step_duplicates": ("ids[i]=cp_session_modal_id(names:, ends:, text:)", "ids[i]=i"),
     "modal_step_dynamic": ("if picked==CP_DATA_NONE: dynamic=true", "if picked!=CP_DATA_NONE: dynamic=true"),
 })
+
+QUEUE_EDITS.update({
+    "rootderive_step_skip": ("if unsettled: return 0\n\t\treturn 1", "if not unsettled: return 0\n\t\treturn 1"),
+    "rootderive_step_direct": ("let alias=cp_direct(code:, load: 6)", "let alias=cp_direct(code:, load: 7)"),
+    "rootderive_step_page": ("if paginated: return 2\n\t\telse:", "if not paginated: return 2\n\t\telse:"),
+    "rootderive_step_cell": ("resource: as_u32(reply-1), projected: true", "resource: as_u32(reply), projected: true"),
+    "rootderive_step_scope": ("cp_session_binding_scope(target: 2, ordered:, data:, id: index)", "cp_session_binding_scope(target: 2, ordered: false, data:, id: index)"),
+    "rootderive_step_owned": ("if reply==0: return 17\n\t\treturn 5", "if reply!=0: return 17\n\t\treturn 5"),
+    "rootderive_step_typed": ("if reply!=0: return 14+reply", "if reply!=0: return 14"),
+    "rootderive_step_lengths": ("if phase==6 and (not data or not paginated)", "if phase==6 and not paginated"),
+    "rootderive_step_install": ("if phase==5: return 13\n\tif phase==6", "if phase==5: return 12\n\tif phase==6"),
+    "rootderive_step_abort": ("if reply!=0: return 14\n\tif phase==5:", "if reply!=0: return 13\n\tif phase==5:"),
+})
+
+QUEUE_EDITS.update({
+    "setup_step_borders": ("borders and (selection&CP_LINKS_BORDERS)!=0: return 1", "borders and (selection&CP_LINKS_BORDERS)==0: return 1"),
+    "setup_step_insets": ("if phase<2 and insets:", "if phase<2 and not insets:"),
+    "setup_step_env": ("if environment: return 2\n\t\treturn 3", "if not environment: return 2\n\t\treturn 3"),
+    "setup_step_math": ("if phase<4 and math: return 4", "if phase<4 and not math: return 4"),
+    "setup_step_driver": ("if phase<5: return 5\n\tif phase<6 and (selection", "if phase<4: return 5\n\tif phase<6 and (selection"),
+    "setup_step_baked": ("(selection&CP_LINKS_MOUNTED_STYLE)!=0: return 6", "(selection&CP_LINKS_MOUNTED_STYLE)==0: return 6"),
+    "setup_step_name": ("if kinds[i]==0: return true", "if kinds[i]!=0: return true"),
+})
+
+QUEUE_EDITS.update({
+    "resource_step_width": ("same_count: argc==width", "same_count: argc!=width"),
+    "resource_step_source": ("query.eq_at(0,source)", "not query.eq_at(0,source)"),
+    "resource_step_equal": ("ce_equal(a: left, b: right, bits: true)==1", "ce_equal(a: left, b: right, bits: false)==1"),
+    "resource_step_types": ("compatible: phase!=3 or reply", "compatible: phase!=3 or not reply"),
+    "resource_step_first": ("if matched==2: return 0", "if matched==1: return 0"),
+    "resource_step_args": ("if cursor[2]<argc:", "if cursor[2]<=argc:"),
+    "resource_step_empty": ("if not present or rows==0:", "if not present and rows==0:"),
+    "resource_step_advance": ("cursor[1]+=1\n\tcursor[2]=0\n\tif cursor[1]==rows", "cursor[1]+=1\n\tcursor[2]=1\n\tif cursor[1]==rows"),
+})

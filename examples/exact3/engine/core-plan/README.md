@@ -18,9 +18,9 @@ K code selected by links. External modules retain their own storage.
 Host driver results, settings I/O and external completions enter through
 tagged requests. Rust remains the reference and owns all untouched rows.
 
-The lead owns session. The [root ledger](coverage.csv) covers the original
-index implementation until the index writer supplies all three rows in
-`index/coverage.csv`. Each other landed group has its own ledger. With RUST_TREE set,
+The lead owns session. The [index ledger](index/coverage.csv) supersedes
+the three original rows in the [historical ledger](coverage.csv).
+Each landed group has its own ledger. With RUST_TREE set,
 run `python3 -B oracle/ledger.py --all` for the whole crate. This checks
 each claim and reports files without a claim as untouched. The brief reports 57,513 lines by
 including a final empty split in each of 115 files. The ledger uses
@@ -192,9 +192,9 @@ It exposes the subset used by this workspace's tests. The stock crate
 continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
-root oracle has 5,249 lines and the index Rust adapter has 624. The
-session oracle has 21,956 lines and its adapter has 5,924 lines of Rust
-and 2,186 lines of Python. The unchanged regions fixture adds 134 lines
+root oracle has 5,290 lines and the index Rust adapter has 624. The
+session oracle has 22,475 lines and its adapter has 6,046 lines of Rust
+and 2,234 lines of Python. The unchanged regions fixture adds 134 lines
 of Rust and 10 lines of Python. The unchanged route table adapter adds
 171 Rust lines. The upstream host view is 72 Rust lines. The
 session receipt bridge adds 49 Rust lines and the compiler

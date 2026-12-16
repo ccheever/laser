@@ -887,3 +887,172 @@ rows and write declarations share a segment after the delivered
 commands and attachments. A suspended scene walk or active agenda
 follows that segment. Do not retain offsets across a call. Derived
 cell ids and guard resource ids remain full width.
+
+### Wide index references and rollback
+
+Use shared/index_limits.lsrk alongside index_types and index_views.
+Existing compact readers do not change. The new reservations check
+logical addresses only. The index writer owns allocation, storage,
+checkpoint generations and their release.
+
+* cp_index_wide_reserve accepts an exclusive limit and returns
+  CpIndexWideReserve. A zero base means refusal. Use u64 for offsets
+  into the logical tree. The largest power of two that fits both
+  8-byte arrays separately on native is 2^58. On wasm32 it is 2^26.
+* cp_index_node_ref maps a logical index to a CpIndexNodeRef with
+  28 offset bits. The maximum segment is reserved for absence.
+  cp_index_node_index rejects it and noncanonical offsets with u64::MAX.
+  Use the same addressing for live nodes, level starts, child links,
+  preview entries and saved paths. Each address is scoped to its bank.
+* CpIndexUndoRef holds the wide row and a payload address in the
+  journal. Use tags 0 through 7 for Row, PushBack, PushFront, PopBack,
+  PopFront, Tree, Whole and Membership in Rust order. Preserve the
+  original sequence. Take the journal before the first pop and call
+  cp_index_undo_next with the remaining entry count. Reply 0 supplies
+  the next address. Reply 1 permits scalar restoration. Reply 2 stops
+  without restoring the remaining entries or the armed scalars.
+* Lend CpIndexWorkLoan with the current thread total, overflow setting
+  and failed=false at entry. Call cp_index_charge once per count(n),
+  before applying the effect guarded by that read or copy. Abort on
+  false and publish the successful prefix even after refusal. A bulk
+  copy is atomic. Separate reads can fail between updates. Unchecked
+  counters wrap. Apply no subsequent word 9 increment to this loan.
+
+## Cross-crate consumers
+
+CLI can use the AdmissionSite and ordered refusals section above
+for check_admit.rs, check.rs and release.rs. Vendor types.lsrk,
+shared/refusal_types.lsrk and shared/refusals.lsrk. The zero-based
+handler id indexes the plan handler table. Iterate keys with cp_refusal_next
+even when the site count is zero. Preserve row.listed independently.
+
+### Product image and selected links for Apple, core-engine and Android
+
+Vendor types.lsrk, shared/{product_types,product,admission_types,
+admission,plan_ref_types,plan_ref}.lsrk, links/links.lsrk, vendor/base/text.lsrk
+and admission/links.lsrk. Place the last file as product_mask.lsrk next
+to the others. See shared/product_tests.lsrk for imports in dependency
+order. Reuse one plan allocation arena across products.
+
+* CpProductKey identifies engine id, construction generation and compiled
+  image id. Never reuse that triple for another construction. CpLinks
+  is the original descriptor. Optional provider indices and style column
+  use u32::MAX for absence. A table handle is nonzero and belongs to the
+  same product. Keep the table, image and counts alive until close.
+* cp_style_column tags Web, Ios, Mac, Neutral, Material and Terminal as
+  0 through 5 in declaration order. cp_product_in_column copies the links
+  with an explicit style. Apple supplies the original column there before
+  switching host typography to Ios. Android supplies Web as the host.
+* cp_product_new takes that key, table handle, links, host, generic mode,
+  style flags and scheduling availability. Style bits 0 through 4 mean
+  bind, paint, paint.bind, baked and borders. The result retains explicit
+  metrics, fills missing metrics from the host, computes admitted Format 7
+  tables and features, and keeps SELECT and DATA separately. Generic mode
+  enables all selection bits and DATA. Use the actual compiled mode.
+* cp_product_take performs IntoPlan via cp_links_into_plan and cp_plan_take.
+  Source 0 is Plan, 1 is PlanRef, 2 is a foreign Rc. Supply a distinct
+  cloned provider payload when conversion needs a copy. Nonzero return is
+  the strong plan id. Issue cp_product_answer for admission (2) and support
+  (3) with the same counts id. Zero counts refuses the requested step.
+  Only status 4 publishes. Use cp_product_lend for plan, links, counts
+  and settings (members 1 through 4). A stale key sees zero.
+* cp_product_pairs installs a matching Apple row-pair handle. Generated
+  builds use WINDOWS, dynamic builds use actual list presence. Zero clears.
+  cp_product_close takes two output words for the final payload to drop
+  and installed settings reference to release. Close after failure too.
+  Release each nonzero result exactly once. Discard the closed binding.
+
+### Engine-scoped RootSettings for Apple and core-engine
+
+Add shared/{settings_types,settings,host_settings_types,host_settings}.lsrk
+to the product files above. Import the original CpRootSettings and
+CpHostSettings from their type modules. No second store table is needed.
+
+1. cp_product_settings installs a retained store id on an admitted key,
+   or detaches it with zero. On success release the previous nonzero id
+   in released[0] even when the new id is equal. On failure retain the
+   original ownership. cp_product_close returns the last id in word 1.
+2. cp_host_settings captures a session's plan and cursor.store. If plan
+   is zero the key was rejected. Retain the nonzero host reference for
+   this session before the admission can change. Keep the plan alive.
+3. cp_host_batch starts load or save. Supply the actual commit result
+   on save. cp_host_request uses the ordered root rows described under
+   Root settings. Requests 1 and 2 call load(plan, slot) or save(plan,
+   slot, value) for cursor.store and cursor.slot. Return the plan,
+   store, slot, presence and schema conformance to cp_host_answer.
+   The original reply codes apply. Request 3 rejects an invalid loan.
+4. cp_host_release returns the session reference in word 0 exactly once.
+   Finish a pending callback first. Deallocate only on final provider drop.
+
+### Live session requests for core-engine and difftest
+
+Vendor shared/{engine_types,engine}.lsrk, session/clock.lsrk and the
+admitted product dependencies above under their original basenames.
+Keep the admitted product, settings and plan references alive across
+the session. One CpEngineSession belongs to one CpProductKey. Use a
+fresh mutable owner per boot. Serialize its calls.
+
+* cp_engine_boot checks selection, options and time. Phase 0 refuses
+  locally. Phase 1 issues mount with sequence 1 and the supplied inputs.
+  cp_engine_loan copies the current CpSessionRoot for that outstanding
+  request only. The provider owns the candidate storage.
+* cp_engine_send issues one operation on an idle root. A zero sequence
+  refuses. Operations 2 through 9 are work, layout, action, measure,
+  settle, reveal, shown base and reader. Operations 10 through 19 are
+  run due, defer, reschedule, ticket, host facts, intrinsic image batch,
+  journal, supply, completions and transaction. input is a provider loan.
+* cp_engine_return takes a matching CpTurnReceipt and candidate. On
+  success the root changes and the receipt holds ordered changed slots,
+  journal, route, surface and result loans. On failure pass only the
+  diagnostic handle. A rejected reply leaves the request outstanding.
+  cp_engine_drain transfers the receipt once to the caller. A failed
+  mount leaves no session. Release borrowed provider results after use.
+* cp_engine_step advances an idle clock. cp_engine_close hands the
+  idle root back once for teardown. These calls govern publication and
+  lifetime. Each operation still needs its owning implementation.
+
+### Decoded plan and slot holders
+
+Vendor shared/{slot_types,slot_values,value_loan_types,value_loans,
+plan_ref_types,plan_ref}.lsrk with exact-plan's shared/{records,rows,
+tables,values,plan}.lsrk. Use each original basename in one directory.
+
+* cp_slots_open takes the tables from plan_open and a strong PlanRef
+  handle for that plan. It retains the handle and initializes one absent
+  CpValueLoan per SlotsId. Zero holder means failure. Keep the source
+  bytes, spans, owned strings and table cells fixed until final drop.
+* cp_slot_row reads PlanSlotsRow by u32 SlotsId. cp_slot_named resolves
+  both owned and lent names, skipping component definitions. All ones
+  denotes absence. cp_slot_set retains a live PlanValue before replacing
+  its predecessor. cp_slot_get borrows until mutation or close.
+* cp_slots_fork creates a second session with a distinct empty destination
+  arena and the same plan and value pools. A partial failure rolls back
+  its references. cp_slots_close drops each value and the plan reference.
+  Release the backing plan only for a nonzero dropped[0]. Do not copy
+  CpPlanSlots to create a second owner.
+
+### Scope, steps, demand and read sites
+
+Add shared/{scope,value_tags,image_types,image,step_types,steps,
+step_eval,demands}.lsrk, the decoded slot modules, base/order.lsrk and
+core-eval/shared/{eval_types,eval,redirect}.lsrk using the original names.
+
+* Use cp_steps_lower for the retained three-word step table. Run
+  ce_eval_job and ce_eval_resume on its words. Each job keeps a private
+  23-word state, scratch and heap until its CeOutcome completes.
+* For request 106, cp_scope_slot accepts the graph metadata, committed
+  arena and the selected local, staged or pending loan with its ordinal.
+  A zero high word gives the reply length in the low word. Retry high
+  0xfffffffd with more byte capacity or 0xfffffff8 with more read keys.
+  Other high words are cp_image_source errors. Local reads do not subscribe.
+  Keep the graph key independent of the u32 plan slot index.
+* cp_scope_save and cp_scope_restore preserve the entire sorted read set
+  around a nested evaluation. Use one empty scratch arena per nesting
+  level. cp_scope_enter passes the parent's work counters and cut. On
+  success ce_leave restores the counters. On a trap cp_scope_error writes
+  the four-word leaf and returns CeTrapInfo. Use ce_at and ce_asking for
+  site and question metadata. Use the provider's ce_chain row layout for
+  formatting names. Preserve full-width PCs and indices.
+* Demand tags 0 through 4 denote Observe, More, Retry, MoreOrRetry and
+  Refresh. cp_demand_map merges each resource with ce_merge in key order.
+  Keep data and allowed-action checks at the Image call boundary.

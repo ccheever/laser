@@ -1972,3 +1972,37 @@ the name boundaries and passes canonical ids to cp_data_modals.
 A matched id survives unrelated literals on the same node. A dialog
 whose id cannot be matched can retain the complete list. Op 244
 compares the ordered result with the original terminal reload filter.
+
+## Select root aliases and computed derives in K
+
+Op 245 selects a direct slot before considering a page projection.
+The computed path requests scoped lowering, evaluation, type checking,
+journal append, graph insertion and subscription. An owned alias
+fails before derivation. The adapter lends typed values and executes
+the selected graph operations. The page recognizer still uses plan
+bytecode and append lengths still use the rows provider.
+
+## Select launch setup and static names in K
+
+Op 246 requests borders, environment or raw insets, font math,
+driver selection and baked style operands. The static path tests
+the binding kinds of each node before publishing its name. Reuse
+the admission group's selection bridge with the session ABI path
+in the scratch overlay.
+
+## Reuse the page decoder and length annotations
+
+The paginated mount uses the rows writer's Plan projection and
+cp_rows_projections for the requested root or for all lowered aliases.
+cp_rows_lengths decides which step, slot and field to annotate. The
+adapter borrows the writer's projection and Step setter. These calls
+still materialize temporary row, code and type tables per request.
+The root alias and field binding use one definition of each K helper.
+
+## Match carried resources in K
+
+Op 247 requests names, argument loans, type compatibility and value
+validation in encounter order. The first equivalent key consumes the
+lookup even if the corresponding type or value cannot be carried.
+The existing evaluator compares numeric bits and nested value tags.
+The adapter supplies the selected typed object to the mounted graph.

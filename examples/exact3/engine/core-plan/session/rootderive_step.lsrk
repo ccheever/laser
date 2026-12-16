@@ -1,0 +1,41 @@
+// A direct root slot has priority over the optional page projection.
+// Request 3 carries the selected slot. Request 6 carries the derive
+// scope. Both use the upper word so slot zero remains representable.
+// A projection reply is the resource index plus one, or zero.
+pub fn cp_session_rootderive_step(selection: u32, data, unsettled, ordered: bool, index, slots, phase: u32, reply: u64, code: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if phase>12: return 19
+	if phase==0:
+		if reply!=0: return 19
+		if unsettled: return 0
+		return 1
+	if unsettled: return 19
+	let paginated=(selection&CP_LINKS_PAGINATED)!=0
+	if phase==1 or phase==2:
+		if phase==1:
+			if reply!=0: return 19
+			let alias=cp_direct(code:, load: 6)
+			if alias!=0: return (alias<<32)|3
+			if paginated: return 2
+		else:
+			if not paginated or reply>0x100000000: return 19
+			if reply!=0:
+				let cell=cp_rows_alias(slots:, resource: as_u32(reply-1), projected: true)
+				if cell!=0: return ((cell-1)<<32)|3
+		let scope=cp_session_binding_scope(target: 2, ordered:, data:, id: index)
+		return (scope<<32)|6
+	if phase==9:
+		if reply>2: return 19
+		if reply!=0: return 14+reply
+		return 10
+	if reply>1: return 19
+	if phase==4:
+		if reply==0: return 17
+		return 5
+	if phase==7 or phase==10 or phase==12:
+		if reply!=0: return 19
+		return as_u64(phase+1)
+	if reply!=0: return 14
+	if phase==5: return 13
+	if phase==6 and (not data or not paginated): return 8
+	return as_u64(phase+1)

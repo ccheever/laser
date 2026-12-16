@@ -11,12 +11,12 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 6,475 production K lines. The index handoff preserves 1,770
+with 6,581 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
-group is ready. Shared modules contain 2,585 production lines.
-Eighteen collaborator directories have landed through 31a620780c. The
+group is ready. Shared modules contain 2,845 production lines.
+Eighteen collaborator directories have landed through 6af607bf61. The
 lead answered their notes without changing the shared layout. All
-517 vendored K files and four bridge files match upstream. All
+521 vendored K files and four bridge files match upstream. All
 55 group base copies match snapshot 007. See LEAD-NOTES.md.
 
 | Highest rung | Files | Physical Rust lines | Status |
@@ -3045,3 +3045,104 @@ Focused replay passed 29/29 and caught 8/8 faults. Native three-arm
 passed 1,590/1,590 in 127,773 ms. Wasm32 replay passed 1,590/1,590
 after a 68,678 ms build with LEAN 12,245/16,939. Adapter metadata
 passed with 17 warnings. Integration is running.
+
+### Root derive selection
+
+Op 245 added 4,128 rows for 133,122 default and 90 AppKit cases.
+Focused parity passed 17/17 and killed 10/10 seeded faults. Native
+three-arm replay passed 1,607/1,607 in 175,694 ms. Wasm32 replay
+passed 1,607/1,607 after a 104,046 ms build with LEAN 12,293/17,017.
+Adapter metadata passed with 18 warnings. The preceding npm run check
+passed 22/22 over 74,544 files, 337 LLP documents and 2,475 references
+in 20.97 seconds. No coverage promotion.
+
+### Provider refresh through 6af607bf61
+
+521 K files and four adapter files verified byte for byte. The first
+ledger check failed with AssertionError on clocks/vendor/engine/core-eval/traps.lsrk.
+The shared vendor path now resolves with precedence for any private
+copy. The aggregate contains 115 unique paths and the same rung totals
+after retiring the index fallback. Compiler and compiler notes unchanged.
+
+### Launch setup
+
+Op 246 added 2,304 cases for 135,426 default and 90 AppKit rows.
+Focused parity passed 17/17 and killed 7/7 seeded faults. Native
+three-arm passed 1,624/1,624 in 198,186 ms. Wasm32 replay passed
+1,624/1,624 after a 93,991 ms build with LEAN 12,324/17,066.
+The adapter metadata check passed with 18 warnings on the original
+and refreshed providers. The refreshed replay runs separately.
+
+### Index limits
+
+The new loan and address tests passed 4/4 in native three-arm parity
+and 4/4 in Node on wasm32, LEAN 14/20. These are interface tests.
+The index writer still needs to connect segmented storage and the
+ordered undo stream. The caught-overflow difference in rollback_limit.rs
+remains open. The ledger stays unchanged.
+
+### Integrated through 01d6887d45 and refreshed setup
+
+Stock and overlay passed 457/458 core-plan tests. Both failed only
+app_and_declared_fixture_plans at tests/census.rs:344 with
+"census differs at line 1" and identical 7158f7fd9ec1 census hashes.
+Both passed 25/25 cost tests with six ignored and 8,153 bytes per row.
+The overlay matched all 129,084 stock observations and caught 40/40
+faults. The driver returned "2 integration runs failed or diverged"
+for the two census exits. Rung 3 remains blocked.
+
+The provider refresh through 6af607bf61 passed 1,624/1,624 on native
+three-arm in 161,077 ms and 1,624/1,624 on wasm32 after a 107,592 ms
+build, LEAN 12,327/17,077. The new clocks formatter duplicated the
+writer_timer seed literal. Scoping that edit to the original ce_put
+argument restored 1,210 unique seed locations. The focused timer trace
+passed 1/1 and caught the original case change, 0/1 on the mutant.
+
+### Joined map signature correction
+
+The first joined build through 6af607bf61 failed LSR0106 on six
+arguments to seven-argument cp_rows_change and LSR0105 on CoreColumnRead
+where windows expected u64. The parent now passes presence on insert
+and removal and reads presence for membership. The 28 original zero
+set operations and initial store checks passed 2/2 on native three-arm
+and 2/2 on wasm32, LEAN 149/263. The complete join is being rerun.
+
+### Page projection at launch
+
+The page test passed 1/1 and caught all five faults. Native three-arm
+passed 1,625/1,625 in 212,044 ms. Wasm32 replay passed 1,625/1,625
+after a 135,383 ms build with LEAN 12,442/17,259. Metadata passed with
+19 warnings including the unused Rust lengths function. The adapter
+still allocates projections. The integrated comparison is running.
+
+### CLI handoff
+
+The existing AdmissionSite and refusal interface covers the 1,999
+requested CLI lines. Added the vendor index to EXPORTS.md. Rechecked
+4/4 native three-arm and 4/4 wasm32 tests, LEAN 55/102. The earlier
+joined and integrated checks were interrupted before completion.
+The integrated retry now includes resource matching.
+
+### Product binding
+
+Published the Apple (1,646 lines) and Android (1,194 lines) product
+interface with the existing IntoPlan and selection providers. Native
+three-arm passed 3/3 and Node on wasm32 passed 3/3, LEAN 177/257.
+This covers 36 column combinations, refusal, stale identity and shared
+plan release. CLI Handler IDs refer to the plan handler table, verified
+at check_admit.rs. Downstream adoption has not been measured.
+
+### Engine-scoped settings
+
+Native three-arm and wasm32 each passed 1/1 engine/store lifetime
+scenario, LEAN 183/267. This publishes the requested 1,424-line
+Apple settings interface. Host callbacks and reference destruction
+remain provider operations.
+
+### Carried resource selection
+
+Op 247 added 4,128 rows for 139,554 default and 90 AppKit observations.
+Focused tests passed 18/18 and killed 8/8 seeded faults. Native
+three-arm passed 1,643/1,643 in 200,755 ms and wasm32 passed
+1,643/1,643 after a 125,120 ms build, LEAN 12,520/17,354.
+Adapter metadata passed with 20 warnings. Integration is running.

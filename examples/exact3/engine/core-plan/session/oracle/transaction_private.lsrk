@@ -518,3 +518,51 @@ pub fn test_cp_install_order() -> bool:
 			pos+=1
 		if pos!=n: return false
 	return cp_session_install_order(selection: 0, data: false, lines: false, commands: false, timers: false, work: false, region: false, live: false, edit dst: dst.as_mut_slice().take_mut(8))==0
+
+pub fn test_cp_value_space() -> bool:
+	facets no_gc
+	if cp_session_value_space(size: 1149)!=0 or cp_session_value_space(size: 1150)!=4610: return false
+	if cp_session_value_space(size: 1073740668)!=2147483646: return false
+	if cp_session_value_space(size: 1073740669)!=0xffffffff: return false
+	return cp_session_value_space(size: 0xffffffffffffffff)==0xffffffff
+
+pub fn test_cp_value_loan() -> bool:
+	facets no_gc, fuel
+	var msg: FixedArray[u64,7]=fixed_new()
+	var rows: FixedArray[u64,4]=fixed_new()
+	var dest: FixedArray[u8,3072]=fixed_new()
+	var heap: FixedArray[u8,4096]=fixed_new()
+	var stores: FixedArray[u64,3]=fixed_new()
+	var text: FixedArray[u8,2705]=fixed_new()
+	text[0]=2
+	text[1]=0x8c
+	text[2]=10
+	for i in 5..<2705: text[i]=97
+	for i in 1..<6: msg[i]=1
+	rows[1]=0x900000000
+	rows[2]=2705
+	let code=b"\x09\x00\x00\x22\x00\x00\x00\x00\x28"
+	for i in 0..<4:
+		var size: u32=2711
+		if i==0: size=5
+		if i==1: size=2710
+		var bytes: u32=2705
+		if i==2: bytes=2704
+		let status=cp_session_value_loan(code:, loans: text.as_slice(), rows: rows.as_slice().take(3), edit msg: msg.as_mut_slice(), edit stores: stores.as_mut_slice(), edit output: dest.as_mut_slice().take_mut(bytes), edit heap: heap.as_mut_slice().take_mut(size))
+		if i<3 and status!=6: return false
+		if i==3 and status!=0: return false
+	if msg[0]!=1 or msg[1]!=2705 or msg[6]!=1 or stores[2]!=3 or not dest.as_slice().eq_at(0,text.as_slice()): return false
+	let command=b"\x09\x00\x00\x23\x00\x00\x00\x00\x01\x00\x28"
+	msg[0]=0
+	msg[1]=1
+	msg[5]=0
+	rows[0]=0x900000000
+	rows[1]=1805
+	rows[2]=0x2300000000
+	rows[3]=1
+	text[1]=8
+	text[2]=7
+	if cp_session_value_loan(code: command, loans: text.as_slice().take(1805), rows: rows.as_slice(), edit msg: msg.as_mut_slice(), edit stores: stores.as_mut_slice(), edit output: dest.as_mut_slice(), edit heap: heap.as_mut_slice())!=0: return false
+	if msg[0]!=1 or msg[1]!=1810 or msg[6]!=0: return false
+	if stores[0]!=0x8000000000000001 or stores[1]!=1810 or stores[2]!=3: return false
+	return dest.as_slice().eq_at(0,b"\x06\x01\x00\x00\x00") and dest.as_slice().eq_at(5,text.as_slice().take(1805))

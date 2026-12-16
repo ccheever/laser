@@ -1,0 +1,7 @@
+from "product_types.lsrk" import CpProductKey
+from "settings_types.lsrk" import CpRootSettings
+
+pub record CpHostSettings:
+	key: CpProductKey
+	plan: u32
+	cursor: CpRootSettings

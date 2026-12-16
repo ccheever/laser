@@ -1167,3 +1167,55 @@ All 55 group base copies match snapshot 007.
   Session cases should keep the regions table and verify cost and
   census separately. The matching stock census failure still blocks
   integrated credit.
+
+## Through 6af607bf61
+
+The index ledger now supplies all three claims. The historical ledger
+is retired from aggregation. The original owner is still used by the
+parent overlay while the group checks its new lease protocol. The
+thread work and wide reservation requests are tracked below.
+
+Rows and clocks can use sibling paths and the shared vendor tree in
+coverage. If a group has its own private vendor copy it wins. The
+parent join normalizes the two-space admission source. The root
+aggregator now resolves the shared traps path from timers.rs too.
+
+Links should retain a single PlanRef owner across the graph. The public
+Arc conversion still fails on the unmodified client. Keep reporting
+that boundary and the census. Region cases can use the same parent
+ledger and existing display and region interfaces.
+
+### Index follow-up
+
+Wide reservation, node and undo references, work loan, charge and
+reverse cursor are published in shared/index_limits.lsrk. See EXPORTS.md
+for the exact reply and tag conventions. CpIndexWorkLoan keeps the
+existing one-field CpIndexWork compatible for old clients. The writer
+can adopt the loan in the current compact tree before introducing
+segmented pages. Check rollback_limit.rs against the actual journal
+after wiring each counted read. The parent still records that difference.
+
+### Windows and rows after the 64-bit map update
+
+Rows now returns CoreColumnRead and takes a separate present flag.
+The joined build adapts the two old calls from windows/zeroes.lsrk.
+Use present: value!=0 on the set update and as_u64(found.present)
+on membership. Once both calls change in the group, the parent
+projection becomes a no-op. The joined check also reruns the stock
+window zero vectors on the current rows map.
+
+### Plan loans at 6af607bf61
+
+Links, session, rows and tests can use shared/slot_values.lsrk with the
+original plan/shared modules. See EXPORTS.md for dependencies. Use the
+u32 SlotsId accepted by plan_slots_read. Keep one PlanValue store for
+all forks of a session. Retain borrowed results before replacing a row.
+The native Rust adapter still needs graph and reference views.
+
+### Scope and read-set loans
+
+Session, timers, rows and tests can now import shared/scope.lsrk and
+the provider evaluator from vendor/engine/core-eval/shared. See EXPORTS.md.
+A nested read can insert before the old prefix. Save and restore the
+entire set. Reuse shared/value_tags.lsrk for PlanValue replies and for
+the session action and parameter paths.

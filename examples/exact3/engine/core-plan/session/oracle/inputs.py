@@ -444,8 +444,32 @@ impl Session {
     code=mount_pin[first:mount_pin.index("    let changes = BTreeMap::new();",first)]
     (work/"original_seed_step.rs").write_text("{let mut state=State{"+code.replace("crate::","")+"Ok(state)}")
     reload_pin=(Path(os.environ["RUST_TREE"])/"engine/core-plan/src/state/terminal_reload.rs").read_text()
+    first=reload_pin.index("pub(super) fn match_carried_resource")
+    (work/"original_resource.rs").write_text(reload_pin[first:reload_pin.index("\n}",first)+2])
+    shutil.copy(Path(__file__).with_name("resource_step.rs"),work)
     first=reload_pin.index("pub(super) fn filter_open_modals(")
     (work/"original_modal_step.rs").write_text(reload_pin[first:reload_pin.index("\n}",first)+2].replace("crate::literal_value","literal_value"))
+    selection_pin=(Path(os.environ["RUST_TREE"])/"engine/core-plan/src/state/selection.rs").read_text()
+    first=selection_pin.index("pub fn direct(")
+    (work/"original_direct.rs").write_text(selection_pin[first:selection_pin.index("\n}",first)+2])
+    first=mount_pin.index("        let row = &p.derives[index];")
+    code=mount_pin[first:mount_pin.index("\n    };",first)]
+    (work/"original_rootderive.rs").write_text("{"+code.replace("crate::PAGINATED","PAGINATED")+"}")
+    first=selection_pin.index("pub fn needs_session(")
+    (work/"original_setup_selection.rs").write_text(selection_pin[first:selection_pin.index("\n}",first)+2].replace("crate::Counts","Counts"))
+    first=mount_pin.index("            if SELECT & crate::BORDERS != 0 {")
+    border=mount_pin[first:mount_pin.index(",\n            root_font::readers",first)]
+    first=mount_pin.index("    let core = &mut session.core;")
+    callbacks=mount_pin[first:mount_pin.index("    let driver = selection::build_layout_driver",first)]
+    first=mount_pin.index("    let stateful_flag = needs_session(")
+    operands=mount_pin[first:mount_pin.index("    let layout = translate::scene",first)]
+    first=mount_pin.index("                p.node(order[i])")
+    named=mount_pin[first:mount_pin.index("\n            })",first)]
+    code="{let borders="+border+";"+callbacks+"core.mark(5);"+operands+"let named="+named+";"+(
+        "[borders.is_some().into(),core.0,session.styles.map_or(0,|v|1+u64::from(v)),named.into()]}")
+    (work/"original_setup.rs").write_text(code.replace("crate::",""))
+    shutil.copy(Path(__file__).with_name("setup_step.rs"),work)
+    shutil.copy(Path(__file__).with_name("rootderive_step.rs"),work)
     shutil.copy(Path(__file__).with_name("modal_step.rs"),work)
     shutil.copy(Path(__file__).with_name("seed_step.rs"),work)
     shutil.copy(Path(__file__).with_name("sourcegate_step.rs"),work)

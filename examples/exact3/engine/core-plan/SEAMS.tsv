@@ -1,6 +1,8 @@
 seam	kind	rows waiting	lines waiting	state
+Decoded Plan, SlotsId and cross-session Value holders	storage	engine/core-plan/src/links.rs,engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/boot.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs	5484	adopted
 Image source selection and read set	map	engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs,engine/core-plan/src/state/timers.rs	5282	adopted
 RunLink evaluator dispatch	callback	engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs,engine/core-plan/src/state/timers.rs	5282	adopted
+Scope, Step, Demand, ReadSite and nested trap loans	callback	engine/core-plan/src/state.rs,engine/core-plan/src/state/actions.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs,engine/core-plan/src/state/timers.rs	5282	adopted
 TimerSlot and pending TimerUpdate table	storage	engine/core-plan/src/state.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs,engine/core-plan/src/state/timers.rs	5164	adopted
 RootSettings load and save	callback	engine/core-plan/src/state.rs,engine/core-plan/src/state/boot.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs	4818	adopted
 BoundStyle application	callback	engine/core-plan/src/state.rs,engine/core-plan/src/state/hooks.rs,engine/core-plan/src/state/mount.rs,engine/core-plan/src/state/settlement.rs	4649	adopted
@@ -25,8 +27,14 @@ Turn before_settlement callback	callback	engine/core-plan/src/state.rs,engine/co
 Prepared candidate and effect storage	storage	engine/core-plan/src/state.rs,engine/core-plan/src/state/settlement.rs	2427	published
 RegionChange rows and reader set	payload	engine/core-plan/src/state.rs,engine/core-plan/src/state/settlement.rs	2427	published
 CLI exact-plan loans and AdmissionSite refusal iteration	object	cli/src/ops/check_admit.rs,cli/src/ops/check.rs,cli/src/ops/release.rs	1999	published
+Apple product Links StyleColumn IntoPlan and row pairs	object	apple/src/core_product.rs,apple/src/lib.rs,apple/src/mac_text.rs,apple/tests/core_product.rs	1646	published
 SizeIndex allocation refusal accounting	storage	engine/core-plan/src/lists/index/geometry.rs,engine/core-plan/src/lists/index/sum_tree.rs,engine/core-plan/src/lists/index/work.rs	1639	published
+Checked index work loan during undo	storage	engine/core-plan/src/lists/index/geometry.rs,engine/core-plan/src/lists/index/sum_tree.rs,engine/core-plan/src/lists/index/work.rs	1639	published
+SizeIndex wide nodes and undo references	storage	engine/core-plan/src/lists/index/geometry.rs,engine/core-plan/src/lists/index/sum_tree.rs,engine/core-plan/src/lists/index/work.rs	1639	published
+Apple RootSettings installation and release	callback	apple/src/core_product.rs,apple/src/lib.rs,apple/src/settings.rs,apple/src/settings/tests.rs	1424	published
+Core-engine admitted session loans and turn receipts	object	engine/core-engine/src/lib.rs	1374	published
 Admitted links and construct counts	object	engine/core-plan/src/state/boot.rs,engine/core-plan/src/state/mount.rs	1222	adopted
+Android boot image Links and StyleColumn	object	android/hybrid/src/core_engine.rs,android/hybrid/src/window.rs	1194	published
 Anchor survivor and resolve callbacks	callback	engine/core-plan/src/lists/index/geometry.rs	1177	published
 SizeIndex Debug view	object	engine/core-plan/src/lists/index/geometry.rs	1177	published
 SizeIndex borrowed ordered keys	payload	engine/core-plan/src/lists/index/geometry.rs	1177	published

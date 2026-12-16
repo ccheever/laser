@@ -1,0 +1,20 @@
+// Named requests in launch order. Layout environment installation
+// replaces the raw insets callback only when that callback is linked.
+// The baked style decision applies to both static and stateful plans.
+pub fn cp_session_setup_step(selection: u32, borders, insets, environment, math: bool, phase: u32) -> u32:
+	facets no_gc
+	if phase>6: return 9
+	if phase==0 and borders and (selection&CP_LINKS_BORDERS)!=0: return 1
+	if phase<2 and insets:
+		if environment: return 2
+		return 3
+	if phase<4 and math: return 4
+	if phase<5: return 5
+	if phase<6 and (selection&CP_LINKS_MOUNTED_STYLE)!=0: return 6
+	return 0
+
+pub fn cp_session_setup_name(kinds: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<kinds.len:
+		if kinds[i]==0: return true
+	return false

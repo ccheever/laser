@@ -906,7 +906,7 @@ EDITS.update({
     'writer_parameters': ('else: cursor[2]=cursor[2]+1', 'else: cursor[2]=cursor[2]+2'),
     'writer_reset': ('dst[0]=as_u64(batch.lists.did_reset)', 'dst[0]=0'),
     'writer_intents': ('(as_u64(row.kind)<<32)|as_u64(row.payload)', '(as_u64(row.kind)<<32)|as_u64(row.payload+1)'),
-    'writer_timer': ('b"timer boot: Trap("', 'b"timer boot: trap("'),
+    'writer_timer': ('s: b"timer boot: Trap("', 's: b"timer boot: trap("'),
     'writer_boundary': ('if typed: status=2', 'if not typed: status=2'),
     'writer_role': ('let role=call[0]==6', 'let role=call[0]!=6'),
 })
@@ -1482,3 +1482,18 @@ EDITS.update({
 
 from queue_mutations import QUEUE_EDITS
 EDITS.update(QUEUE_EDITS)
+
+EDITS.update({
+    'page_mount_owner': ('rows[index*5+2]!=PLAN_NONE', 'rows[index*5+2]==PLAN_NONE'),
+    'page_mount_flat': ('flat[2*i]=view.resource', 'flat[2*i]=CP_ROWS_NONE'),
+    'page_mount_end': ('if ends.at(j)==pc: nested=true', 'if ends.at(j)==pc: nested=false'),
+    'page_mount_scope': ('if id>deriving or id>=flats.len/2', 'if id>=deriving or id>=flats.len/2'),
+    'page_mount_index': ('cd_length_index(has_field: op==7', 'cd_length_index(has_field: op==8'),
+})
+
+EDITS.update({
+    'loan_heap_space': ('var writer=ce_writer(as_u64(heap.len))', 'var writer=ce_writer(2310)'),
+    'loan_heap_limit': ('if size>(0x7fffffff-2310)/2', 'if size>=(0x7fffffff-2310)/2'),
+    'loan_heap_small': ('if size<=1149: return 0', 'if size<1149: return 0'),
+    'loan_heap_copy': ('return 2310+2*as_u32(size)', 'return 2310+as_u32(size)'),
+})

@@ -109,7 +109,7 @@ pub(super) fn dispatch_action<const DATA: bool>(
                 if done {0} else {2}
             }
             2 => {
-                let done = value_action(plan, state, id, params, &mut scope.writes, &mut scope.commands);
+                let done = value_action(plan, state, id, params, scope);
                 if done {0} else {2}
             }
             3 => {

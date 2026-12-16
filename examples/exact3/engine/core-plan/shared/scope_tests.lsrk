@@ -1,0 +1,104 @@
+from "eval_types.lsrk" import CeOutcome, CeTrapInfo
+from "eval.lsrk" import ce_eval_lower, ce_eval_job, ce_eval_resume, ce_leave, ce_at, ce_asking
+from "records.lsrk" import PlanBytes, PlanTable, PlanValue, PlanValuesSlot
+from "tables.lsrk" import plan_slots_new
+from "values.lsrk" import plan_value_number, plan_value_unit, plan_value_list, plan_value_release
+from "value_loan_types.lsrk" import CpValueLoan
+from "slot_types.lsrk" import CpPlanSlots
+from "image_types.lsrk" import CpImageSlot, CpImageReads
+from "scope.lsrk" import cp_scope_slot, cp_scope_enter, cp_scope_error, cp_scope_save, cp_scope_restore
+
+pub fn test_cp_scope_resume() -> bool:
+	var steps: FixedArray[u64,12]=fixed_new()
+	if ce_eval_lower(code: b"\x06\x00\x00\x00\x00\x28", edit steps: steps.as_mut_slice())!=2: return false
+	var plan: FixedArray[u8,24]=fixed_new()
+	plan[4]=1
+	var state: FixedArray[u64,23]=fixed_new()
+	var mem: FixedArray[u32,64]=fixed_new()
+	var h: FixedArray[u8,256]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var aux: FixedArray[u32,16]=fixed_new()
+	var text: FixedArray[u8,16]=fixed_new()
+	var schema: FixedArray[u8,16]=fixed_new()
+	if not ce_eval_job(edit state: state.as_mut_slice(), n: 2, depth: 0): return false
+	let request=ce_eval_resume(steps: steps.as_slice(), plan: plan.as_slice(), reply: b"", edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())
+	if request.status!=106 or request.operand!=0: return false
+	var t=plan_slots_new()
+	t.rows=1
+	let root=CpPlanSlots(holder: 1, schema: t)
+	var committed: Arena[CpValueLoan]=arena_new(0)
+	var overrides: Arena[CpValueLoan]=arena_new(0)
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var items: Arena[PlanValue]=arena_new(0)
+	if not items.push(plan_value_unit()): return false
+	let v=plan_value_list(edit slots:, edit cells:, src: items)
+	if not committed.push(CpValueLoan(slot: 0, present: true, value: v)): return false
+	if not overrides.push(CpValueLoan(slot: 0, present: true, value: plan_value_number(bits: f64_to_bits(2.5)))): return false
+	var slot=CpImageSlot(id: 0x100000005, local: false, owned: false, readable: true, staged: false, pending: false)
+	var keys: FixedArray[u64,2]=fixed_new()
+	keys[0]=0x100000010
+	var reads=CpImageReads(size: 1)
+	var reply: FixedArray[u8,32]=fixed_new()
+	reply[0]=34
+	if cp_scope_slot(request:, root:, committed:, overrides:, ordinal: 0, slot:, slots:, cells:, edit reads:, edit keys: keys.as_mut_slice(), edit reply: reply.as_mut_slice().take_mut(5))!=0xfffffffd00000006: return false
+	if cp_scope_slot(request:, root:, committed:, overrides:, ordinal: 0, slot:, slots:, cells:, edit reads:, edit keys: keys.as_mut_slice().take_mut(1), edit reply: reply.as_mut_slice())!=0xfffffff800000000: return false
+	if reply[0]!=34 or reads.size!=1: return false
+	for i in 0..<2:
+		if cp_scope_slot(request:, root:, committed:, overrides:, ordinal: 0, slot:, slots:, cells:, edit reads:, edit keys: keys.as_mut_slice(), edit reply: reply.as_mut_slice())!=6: return false
+	if reply[0]!=14 or reply[1]!=1 or reply[5]!=4 or reads.size!=2 or keys[0]!=slot.id or keys[1]!=0x100000010: return false
+	slot.local=true
+	slot.id=2
+	if cp_scope_slot(request:, root:, committed:, overrides:, ordinal: 0, slot:, slots:, cells:, edit reads:, edit keys: keys.as_mut_slice(), edit reply: reply.as_mut_slice())!=0x1300000000: return false
+	slot.owned=true
+	if cp_scope_slot(request:, root:, committed:, overrides:, ordinal: 0, slot:, slots:, cells:, edit reads:, edit keys: keys.as_mut_slice(), edit reply: reply.as_mut_slice())!=9 or reads.size!=2: return false
+	let got=ce_eval_resume(steps: steps.as_slice(), plan: plan.as_slice(), reply: reply.as_slice().take(9), edit state: state.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())
+	if got.status!=0 or got.end!=got.start+9 or h.as_slice().read_u64_le(got.start+1)!=f64_to_bits(2.5): return false
+	return plan_value_release(edit slots:, cells:, v:)
+
+pub fn test_cp_scope_child() -> bool:
+	var parent: FixedArray[u64,23]=fixed_new()
+	var child: FixedArray[u64,23]=fixed_new()
+	parent[0]=1
+	parent[2]=64
+	if cp_scope_enter(parent: parent.as_slice(), cut: 4, steps: 4, edit child: child.as_mut_slice())!=11: return false
+	parent[2]=3
+	parent[14]=2
+	parent[15]=78
+	if cp_scope_enter(parent: parent.as_slice(), cut: 1, steps: 4, edit child: child.as_mut_slice())!=7: return false
+	if cp_scope_enter(parent: parent.as_slice(), cut: 4, steps: 4, edit child: child.as_mut_slice())!=0: return false
+	if child[1]!=4 or child[2]!=4 or child[15]!=79: return false
+	var steps: FixedArray[u64,12]=fixed_new()
+	if ce_eval_lower(code: b"\x03\x03\x0f\x28", edit steps: steps.as_mut_slice())!=4: return false
+	steps[10]=0x100000080
+	let plan: FixedArray[u8,24]=fixed_new()
+	var mem: FixedArray[u32,64]=fixed_new()
+	var h: FixedArray[u8,256]=fixed_new()
+	var tmp: FixedArray[u8,64]=fixed_new()
+	var aux: FixedArray[u32,16]=fixed_new()
+	var text: FixedArray[u8,16]=fixed_new()
+	var schema: FixedArray[u8,16]=fixed_new()
+	let result=ce_eval_resume(steps: steps.as_slice(), plan: plan.as_slice(), reply: b"", edit state: child.as_mut_slice(), edit mem: mem.as_mut_slice(), edit h: h.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit aux: aux.as_mut_slice(), edit text: text.as_mut_slice(), edit schema: schema.as_mut_slice())
+	if result.status!=4 or ce_leave(edit parent: parent.as_mut_slice(), child: child.as_slice()): return false
+	var chain: FixedArray[u64,8]=fixed_new()
+	let err=cp_scope_error(result:, state: child.as_slice(), edit chain: chain.as_mut_slice())
+	if err.code!=4 or err.pc!=0x100000080 or err.op!=15 or err.refused: return false
+	if not ce_at(edit err: chain.as_mut_slice(), reader: 1, id: 0x100000001): return false
+	if not ce_asking(edit err: chain.as_mut_slice(), question: 3, arg: 0x100000002): return false
+	return chain[0]==4 and chain[1]==err.pc and chain[2]==15 and chain[5]==0x100000001 and chain[7]==0x100000002
+
+pub fn test_cp_scope_read_restore() -> bool:
+	facets no_gc, fuel
+	var keys: FixedArray[u64,3]=fixed_new()
+	keys[0]=4
+	keys[1]=0x100000004
+	var reads=CpImageReads(size: 2)
+	var saved: Arena[u64]=arena_new(0)
+	if not cp_scope_save(reads:, keys: keys.as_slice(), edit saved:): return false
+	reads.size=3
+	keys[2]=keys[1]
+	keys[1]=6
+	if cp_scope_restore(edit reads:, edit keys: keys.as_mut_slice().take_mut(1), edit saved:): return false
+	if reads.size!=3 or saved.len!=2: return false
+	if not cp_scope_restore(edit reads:, edit keys: keys.as_mut_slice(), edit saved:): return false
+	return reads.size==2 and keys[0]==4 and keys[1]==0x100000004 and saved.len==0

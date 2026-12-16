@@ -1,0 +1,95 @@
+from "types.lsrk" import CpLinks, CpAdmitted
+from "admission_types.lsrk" import CpBootCursor
+from "product_types.lsrk" import CpProductKey, CpEngineProduct, CpStyleColumn
+from "admission.lsrk" import cp_admitted_new, cp_admitted_answer, cp_admitted_member
+from "product_mask.lsrk" import cp_links_selection, cp_links_admitted_tables_mask
+from "links.lsrk" import cp_links_into_plan
+from "plan_ref_types.lsrk" import CpPlanAllocation
+from "plan_ref.lsrk" import cp_plan_take, cp_plan_release
+
+pub fn cp_product_same(a, b: CpProductKey) -> bool:
+	facets no_gc
+	return a.engine==b.engine and a.generation==b.generation and a.image==b.image
+
+pub fn cp_style_column(tag: u32) -> CpStyleColumn:
+	facets no_gc
+	requires tag<6
+	return CpStyleColumn(tag:)
+
+pub fn cp_product_in_column(links: CpLinks, column: CpStyleColumn) -> CpLinks:
+	facets no_gc
+	requires column.tag<6
+	var result=links
+	result.style_column=column.tag
+	return result
+
+// Host typography and product metrics can differ. The high property
+// bits are properties of the actual links in either engine mode.
+// style flags in order are bind, paint, paint.bind, baked and borders.
+pub fn cp_product_new(key: CpProductKey, table: u32, links: CpLinks, host: CpStyleColumn, generic: bool, style_flags: u32, schedule: bool) -> CpEngineProduct:
+	facets no_gc
+	requires table!=0 and host.tag<6
+	requires links.style_column==0xffffffff or links.style_column<6
+	var bound=links
+	if bound.style_column==~0: bound.style_column=host.tag
+	let data=links.data!=~0
+	let features=cp_links_selection(mask: links.property_mask, styles: links.styles!=~0, bind: (style_flags&1)!=0, paint: (style_flags&2)!=0, paint_bind: (style_flags&4)!=0, baked: (style_flags&8)!=0, borders: (style_flags&16)!=0, run: links.run!=~0, columns: links.columns!=~0, schedule: data and schedule)
+	var selection=features
+	if generic: selection=0xffffffff
+	let tables=cp_links_admitted_tables_mask(mask: links.property_mask)
+	let boot=cp_admitted_new(links: table)
+	return CpEngineProduct(key:, links: bound, boot:, host_column: host.tag, features:, selection:, tables:, data_enabled: as_u8(generic or data), row_pairs: 0, plan_holder: 0)
+
+// IntoPlan only consumes the input after the key and phase checks.
+// An owned payload or provider clone uses handle zero.
+pub fn cp_product_take(edit product: CpEngineProduct, key: CpProductKey, edit slots: Arena[CpPlanAllocation], source: u32, borrowed: bool, handle, payload: u32) -> u32:
+	facets no_gc, fuel
+	if not cp_product_same(a: product.key, b: key) or product.boot.step!=1: return 0
+	let conversion=cp_links_into_plan(source:, borrowed:)
+	let id=cp_plan_take(edit slots:, conversion:, handle:, payload:)
+	if id==0: return 0
+	var boot=product.boot
+	if cp_admitted_answer(edit boot:, reply: 1, handle: id)!=2: return 0
+	product.plan_holder=id
+	product.boot=boot
+	return id
+
+pub fn cp_product_answer(edit product: CpEngineProduct, key: CpProductKey, reply, counts: u32) -> u32:
+	facets no_gc
+	if not cp_product_same(a: product.key, b: key) or reply<2: return 8
+	var boot=product.boot
+	let status=cp_admitted_answer(edit boot:, reply:, handle: counts)
+	product.boot=boot
+	return status
+
+pub fn cp_product_lend(product: CpEngineProduct, key: CpProductKey, member: u32) -> u32:
+	facets no_gc
+	if not cp_product_same(a: product.key, b: key): return 0
+	return cp_admitted_member(boot: product.boot, member:)
+
+// Apple generated products use WINDOWS. Dynamic products inspect
+// this plan. A zero matcher explicitly clears the previous choice.
+pub fn cp_product_pairs(edit product: CpEngineProduct, key: CpProductKey, dynamic, has_list: bool, matcher: u32) -> bool:
+	facets no_gc
+	if cp_product_lend(product:, key:, member: 1)==0: return false
+	var enabled=(product.features&65536)!=0
+	if dynamic: enabled=has_list
+	product.row_pairs=0
+	if enabled: product.row_pairs=matcher
+	return true
+
+// Keep the holder until explicit close even when support refused
+// and cleared the unpublished admission. Return the final payload
+// and the installed host reference to their respective providers.
+pub fn cp_product_close(edit product: CpEngineProduct, key: CpProductKey, edit slots: Arena[CpPlanAllocation], edit released: Slice[u32]) -> bool:
+	facets no_gc
+	if released.len<2 or product.boot.step==6: return false
+	if not cp_product_same(a: product.key, b: key): return false
+	if product.plan_holder!=0:
+		if not cp_plan_release(edit slots:, handle: product.plan_holder, weak: false, edit dropped: released): return false
+	else: released[0]=0
+	released[1]=product.boot.entry.settings
+	product.boot=CpBootCursor(entry: CpAdmitted(plan: 0, links: 0, used: 0, settings: 0), step: 6)
+	product.plan_holder=0
+	product.row_pairs=0
+	return true

@@ -439,6 +439,54 @@ impl Session {
             "\n", "    let command = source_flags&8!=0;")
     replace(mount, "        data: if source_flags&1==0 {", "    let changes = BTreeMap::new();",
             Path(__file__).with_name("seed_bridge.rs").read_text())
+    replace(mount, "        let row = &p.derives[index];", "        let port = state.session_port.as_ref().unwrap();",
+            Path(__file__).with_name("rootderive_bridge.rs").read_text())
+    # Use the rows writer's borrowed table encoder and step setter in
+    # the mount module. Keep the rest of the rows adapter independent.
+    rows = Path(__file__).resolve().parents[3] / "rows/oracle/adapter"
+    append = (rows / "append.rs").read_text()
+    views = append[append.index("fn projections("):append.index("pub(super) fn alias(")]
+    lengths = append[append.index("pub(super) fn lengths("):append.index("pub(super) fn committed")]
+    project = (rows / "project.rs").read_text()
+    calls = (views + lengths).replace("abi::", "port::native::ffi::")
+    mount.write_text(mount.read_text() + "\n" + project + "\n" + calls)
+    selection = Path(__file__).resolve().parents[3] / "admission/oracle/adapter/selection.rs"
+    (directory / "selection.rs").write_text(selection.read_text().replace(
+        "crate::admission_abi::ffi", "super::port::native::ffi"))
+    replace(mount, "    let port = port::Port::new();", "    let mut session = Session {",
+            Path(__file__).with_name("setup_bridge.rs").read_text())
+    replace(mount, "            if SELECT & crate::BORDERS != 0 {", "            root_font::readers::<SELECT>",
+            "            borders,\n")
+    replace(mount, "    if let Some(enable) = links.styles.and_then(|unit| unit.insets)", "    let driver = selection::build_layout_driver",
+            """    while setup!=5 {
+        match setup {
+            2=>exact_core::layout_seam::enable_layout_env(core,initial_env.unwrap()),
+            3=>(links.styles.unwrap().insets.unwrap())(core,insets),
+            4=>core.link_font_calculations(links.styles.unwrap().font_math.unwrap(),viewport_sample.points),
+            _=>panic!("invalid layout setup {setup}"),
+        }
+        setup=request(setup);
+    }
+""")
+    replace(mount, "    if SELECT & crate::MOUNTED_STYLE != 0 {", "    let layout = translate::scene",
+            """    if request(5)==6 {
+        session.styles=crate::baked::mount_operands(&session.plan,links,stateful_flag);
+    }
+""")
+    replace(mount, "                p.node(order[i])", "            })\n            .map_err(crate::boot_refused)?;",
+            """                let node=p.node(order[i]);
+                let mut local=[0u8;32];
+                let mut extra;
+                let n=node.bindings.len as usize;
+                let kinds=if n<=local.len() {&mut local[..n]}else{
+                    extra=vec![0;n];
+                    &mut extra[..]
+                };
+                for (id,kind) in node.bindings.iter().zip(kinds.iter_mut()) {
+                    *kind=p.binding(id).kind as u8;
+                }
+                port::native::ffi::cp_session_setup_name(kinds).unwrap()
+""")
     replace(mount, "            let Some(field) = crate::rule_of(&b,", "        }\n        fields.push(bindings);",
             Path(__file__).with_name("fieldboot_bridge.rs").read_text())
     from .pane_overlay import install_panes

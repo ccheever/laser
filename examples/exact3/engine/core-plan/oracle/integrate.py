@@ -716,6 +716,12 @@ def adapted_session(work, dest, env, records):
     oversized = re.findall(r"^K oversized start\n(.*?)^K oversized finish$", log, re.M | re.S)
     if len(oversized)!=1 or oversized[0].count("K access 2 0\n")!=1:
         raise RuntimeError("missing oversized command callback")
+    emitted = re.findall(r"^K value 0 2 1 (\[.*?\])$", oversized[0], re.M)
+    text = "雪".encode() * 900
+    expected_command = bytes([6,1,0,0,0,2]) + len(text).to_bytes(4,"little") + text
+    if len(emitted)!=1 or bytes(json.loads(emitted[0]))!=expected_command:
+        raise RuntimeError("oversized command did not run in K")
+    item["oversized_command_bytes"] = len(expected_command)
     repeated = re.findall(r"^K repeated start\n(.*?)^K repeated finish$", log, re.M | re.S)
     if len(repeated)!=1 or re.findall(r"^K value 0 40 1 (\[.*?\])$", repeated[0], re.M)!=[str([0,0,0,0,0,0,0,94,64])]:
         raise RuntimeError("missing 40-read K value action or incorrect 120.0 result")

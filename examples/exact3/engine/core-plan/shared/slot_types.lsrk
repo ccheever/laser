@@ -1,0 +1,7 @@
+from "records.lsrk" import PlanBytes, PlanTable
+
+// A session retains a strong plan holder. Its value rows run in
+// SlotsId order in a separate Arena[CpValueLoan] per session.
+pub record CpPlanSlots:
+	holder: u32
+	schema: PlanTable

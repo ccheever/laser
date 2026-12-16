@@ -214,7 +214,7 @@ def shared_declarations():
     # Executable imports cannot be used by --owner. Preserve the same
     # bodies that ordinary clients import from the shared modules.
     folder = Path(__file__).resolve().parents[2] / "shared"
-    for filename in ("pane_types.lsrk", "panes.lsrk", "step_types.lsrk", "steps.lsrk", "settings_types.lsrk", "settings.lsrk", "admission_types.lsrk", "admission.lsrk",
+    for filename in ("value_tags.lsrk", "pane_types.lsrk", "panes.lsrk", "step_types.lsrk", "steps.lsrk", "settings_types.lsrk", "settings.lsrk", "admission_types.lsrk", "admission.lsrk",
                      "image_types.lsrk", "image.lsrk", "guard_types.lsrk", "guards.lsrk", "run_types.lsrk", "run.lsrk", "hook_types.lsrk", "hooks.lsrk",
                      "derive_types.lsrk", "derives.lsrk", "demands.lsrk", "view_types.lsrk", "views.lsrk", "before_types.lsrk", "before.lsrk", "prepared_types.lsrk", "prepared.lsrk",
                      "timer_types.lsrk", "timer_table.lsrk", "boot_error.lsrk", "bound_types.lsrk", "bound.lsrk", "mounted.lsrk", "region_dispatch.lsrk",
@@ -243,7 +243,7 @@ def shared_declarations():
             source = source.replace("pub fn cp_timer_", "fn cp_timer_")
         if filename == "live.lsrk":
             source = source.replace("pub fn cp_live_", "fn cp_live_")
-        if filename in ("panes.lsrk", "steps.lsrk", "guards.lsrk", "prepared.lsrk", "intents.lsrk", "writes.lsrk", "mounted_state.lsrk", "hooks.lsrk", "derives.lsrk"):
+        if filename in ("value_tags.lsrk", "panes.lsrk", "steps.lsrk", "guards.lsrk", "prepared.lsrk", "intents.lsrk", "writes.lsrk", "mounted_state.lsrk", "hooks.lsrk", "derives.lsrk"):
             source = source.replace("pub fn ", "fn ")
         yield "shared/" + filename, source
 
@@ -288,7 +288,7 @@ def implementation():
     chunks.append(order[:order.index("@export_abi\npub fn base_lower32")])
     chunks.append(order[order.index("fn base_less64("):order.index("@export_abi\npub fn base_lower64")])
     links = (root.parent / "links/links.lsrk").read_text().splitlines()
-    for flag in ["CP_LINKS_STATEFUL", "CP_LINKS_ROOT_FONT", "CP_LINKS_BOUND_STYLE", "CP_LINKS_PAGINATED", "CP_LINKS_SCHEDULED", "CP_LINKS_WINDOWS", "CP_LINKS_TIMERS", "CP_LINKS_NONE", "CP_LINKS_PROPERTY_WORDS", "CP_LINKS_LISTS", "CP_LINKS_IMAGES", "CP_LINKS_CONTROLS"]:
+    for flag in ["CP_LINKS_STATEFUL", "CP_LINKS_ROOT_FONT", "CP_LINKS_BOUND_STYLE", "CP_LINKS_PAGINATED", "CP_LINKS_SCHEDULED", "CP_LINKS_WINDOWS", "CP_LINKS_TIMERS", "CP_LINKS_MOUNTED_STYLE", "CP_LINKS_BORDERS", "CP_LINKS_NONE", "CP_LINKS_PROPERTY_WORDS", "CP_LINKS_LISTS", "CP_LINKS_IMAGES", "CP_LINKS_CONTROLS"]:
         line, = [v for v in links if v.startswith("const " + flag + ":")]
         chunks.append(line)
     # The full join already contains the lists helpers. The session
@@ -312,7 +312,7 @@ def implementation():
     # The full join contains the data group. The session ABI needs
     # only its carry eligibility and structural type declarations.
     reload = (root.parent / "data/terminal_reload.lsrk").read_text()
-    for name in ("CP_DATA_NONE", "cp_data_types_compatible", "cp_session_data_snapshot", "cp_data_modals"):
+    for name in ("CP_DATA_NONE", "cp_data_types_compatible", "cp_session_data_snapshot", "cp_data_modals", "cp_data_match_resource"):
         block, = re.findall(r"^(?:pub )?(?:fn|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", reload, re.M)
         chunks.append(block)
     # The complete graph already links the styles group. Session
@@ -321,6 +321,15 @@ def implementation():
         ("vendor/engine/core/fonts/range", "CORE_FONT_SIZE_END CORE_FONT_REFUSED core_range_font_size"),
         ("vendor/num/lib", "num_is_css_number num_css num_css_f64 num_css_percent"),
         ("styles/resolve", "cp_styles_exact"),
+        ("admission/direct", "cp_direct"),
+        ("admission/selection", "cp_needs_session cp_admission_usage cp_admission_driver"),
+        ("rows/append", "cp_rows_alias cp_rows_has cp_rows_lengths"),
+        ("rows/page_views", "cp_rows_projections"),
+        ("rows/runs", "CP_ROWS_NONE"),
+        ("vendor/engine/core-data/projection", "cd_length_index"),
+        ("vendor/plan/code/unsettled", "plan_code_derive"),
+        ("vendor/plan/code/layout", "PLAN_CODE_LAYOUT"),
+        ("vendor/plan/types", "plan_code_fit"),
         ("admission/support", "cp_needs_data cp_uses_data"),
         ("admission/links", "cp_sets_root_font"),
         ("data/delivered", "CP_DATA_DELIVERED"),
@@ -332,6 +341,7 @@ def implementation():
         for name in names.split():
             block, = re.findall(r"^(?:pub )?(?:fn|const) " + name + r"\b[^\n]*(?:\n[\t ]+[^\n]*)*", source, re.M)
             chunks.append(block)
+    chunks.append((root.parent / "rows/vendor/plan/rows_page.lsrk").read_text())
     chunks.append((root.parent / "vendor/num/decimal.lsrk").read_text())
     geometry = (root / "../vendor/route/geometry.lsrk").read_text()
     hinge = geometry[geometry.index("pub fn route_hinge"):geometry.index("pub fn test_route_crease")]
@@ -356,7 +366,7 @@ def implementation():
 def private_tests():
     sample = Path("../shared/mounted_state_tests.lsrk").read_text()
     helper = sample[sample.index("fn cp_sample_state("):sample.index("pub fn test_cp_state_products(")]
-    return helper + "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "transaction_private.lsrk", "command_private.lsrk", "setting_private.lsrk", "boot_private.lsrk", "image_trace.lsrk", "run_trace.lsrk", "boot_trace.lsrk", "program_trace.lsrk", "timer_private.lsrk", "style_trace.lsrk", "region_private.lsrk", "clock_trace.lsrk", "write_private.lsrk", "state_trace.lsrk"))
+    return helper + "\n".join(Path("oracle", name).read_text() for name in ("private.lsrk", "transaction_private.lsrk", "command_private.lsrk", "setting_private.lsrk", "boot_private.lsrk", "image_trace.lsrk", "run_trace.lsrk", "boot_trace.lsrk", "program_trace.lsrk", "page_mount.lsrk", "timer_private.lsrk", "style_trace.lsrk", "region_private.lsrk", "clock_trace.lsrk", "write_private.lsrk", "state_trace.lsrk"))
 
 
 def tests(data):
