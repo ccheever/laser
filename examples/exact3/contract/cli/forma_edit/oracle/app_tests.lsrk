@@ -1,0 +1,40 @@
+pub fn test_cli_fe_app_load() -> bool:
+	var dst: FixedArray[u32,10]=fixed_new()
+	for i in 0..<4:
+		if cli_fe_app(path: 7,status: i,inline_bit: 1,edit dst: dst.as_mut_slice())!=10: return false
+		for j in 0..<10:
+			var expected: u32=0
+			if i==0 and j!=5 and j!=9: expected=1
+			if i>=2 and j==5: expected=1
+			if i==3 and j==8: expected=1
+			if dst[j]!=expected: return false
+	if cli_fe_app(path: 0,status: 4,inline_bit: 0,edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_fe_app(path: CLI_FE_NONE,status: 0,inline_bit: 0,edit dst: dst.as_mut_slice())!=-2: return false
+	if cli_fe_app(path: 0,status: 0,inline_bit: 2,edit dst: dst.as_mut_slice())!=-2: return false
+	if not cli_fe_member(parts: 1,identity: false,listed: false) or not cli_fe_member(parts: 0,identity: true,listed: true): return false
+	if cli_fe_member(parts: 0,identity: true,listed: false): return false
+	if not cli_fe_fold(identity: b"d.forma#C",file: b"d.forma",packaged: false): return false
+	return not cli_fe_fold(identity: b"d.forma#C",file: b"d.forma",packaged: true)
+
+pub fn test_cli_fe_app_cache() -> bool:
+	let data=b"\x07\x00\x00\x00\x01\x00\x00\x00param.aA\x08\x00\x00\x00\x01\x00\x00\x00param.abB"
+	var slots: FixedArray[u32,25]=fixed_new()
+	var lens: FixedArray[u32,2]=fixed_new()
+	var d: FixedArray[u8,32]=fixed_new()
+	if cli_fe_index(data:,edit slots: slots.as_mut_slice(),edit lengths: lens.as_mut_slice())!=3: return false
+	if lens[0]!=8 or lens[1]!=7: return false
+	if cli_fe_shown(message: b"param.ab param.a param.z",data:,slots: slots.as_slice(),lengths: lens.as_slice(),edit dst: d.as_mut_slice())!=11: return false
+	if not cli_fe_same(a: d.as_slice().take(11),b: b"B A param.z"): return false
+	if cli_fe_shown(message: b"param.a",data:,slots: slots.as_slice(),lengths: lens.as_slice(),edit dst: d.as_mut_slice())!=1 or d[0]!=65: return false
+	return cli_fe_index(data: data.take(6),edit slots: slots.as_mut_slice(),edit lengths: lens.as_mut_slice())==-2
+
+pub fn test_cli_fe_app_resolver() -> bool:
+	let data=b"\x05\x00\x00\x00\x01\x00\x00\x00a#C.xt\x03\x00\x00\x00\xff\xff\xff\xffb#C"
+	var slots: FixedArray[u32,65]=fixed_new()
+	var meta: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u8,240]=fixed_new()
+	if cli_fe_resolver(data:,edit slots: slots.as_mut_slice())!=1: return false
+	if cli_fe_resolve(data:,slots: slots.as_slice(),name: b"a#C.x",edit meta: meta.as_mut_slice(),edit dst: dst.as_mut_slice())!=1 or meta[0]!=0: return false
+	if cli_fe_resolve(data:,slots: slots.as_slice(),name: b"C.x",edit meta: meta.as_mut_slice(),edit dst: dst.as_mut_slice())!=4: return false
+	if cli_fe_resolve(data:,slots: slots.as_slice(),name: b"C.none",edit meta: meta.as_mut_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	return cli_fe_resolver(data: data.take(1),edit slots: slots.as_mut_slice())==6

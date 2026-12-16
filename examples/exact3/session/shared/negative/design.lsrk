@@ -1,0 +1,10 @@
+from "source_path.lsrk" import SesSourcePath
+from "design.lsrk" import SesDesign, ses_design_empty, ses_design_bind
+pub fn test_no_design_host() -> bool:
+	var a=ses_design_empty()
+	var b: FixedArray[u8,1]=fixed_new()
+	return ses_design_bind(edit design: a,host: 0,names: 1,path: b"d",edit pool: b.as_mut_slice())
+pub fn test_no_design_names() -> bool:
+	var a=ses_design_empty()
+	var b: FixedArray[u8,1]=fixed_new()
+	return ses_design_bind(edit design: a,host: 1,names: 0,path: b"d",edit pool: b.as_mut_slice())

@@ -74,6 +74,12 @@ def join():
         shutil.copyfile(f,work/f.name)
     imports+='from "loc_rows.lsrk" import CliLocStep, CliLocSequence, CliLocBinding, CliLocPart, CliLocSpan, CliLocMember\nfrom "loc_members.lsrk" import cli_loc_member\n'
     imports+='from "loc_store.lsrk" import cli_loc_span_id, cli_loc_step_id, cli_loc_walk_id, cli_loc_add_part\n'
+    lead=Path("support/lead.imports").read_text()
+    for name in re.findall(r'^from "([^"]+)"',lead,re.M):
+        cli=Path(env.get('LOC_SHARED_ROOT',here.parent))
+        directory=cli if name=='shared.lsrk' else cli/'shared'
+        shutil.copyfile(directory/name,work/name)
+    imports+=lead
     # Forma grammar and lexer share private helpers. Keep the published
     # files unchanged and hoist the imports only in the temporary join.
     forma=Path('vendor/forma')
@@ -159,6 +165,11 @@ faults += [('if parent>=i: return -2','if parent>i: return -2'),
 faults += [('dst[0]=node\n','dst[0]=CLI_LOC_NONE\n')]
 faults += [('dst[rows.len+i]=omitted[i]','dst[rows.len+i]=0'), ('records[pos+14]=declarations[2*d+1]','records[pos+14]=0'),
            ('let legacy=rows.len!=0 or tokens.len!=0 or omitted.len!=0','let legacy=false')]
+faults += [('if id>=first: rewritten[i]=id-first','if id>=first: rewritten[i]=CLI_LOC_NONE'),
+           ('dst[3]=as_u32(row.replay)','dst[3]=0'),
+           ('phase: i,id: i,message: i','phase: i,id: 0,message: i'),
+           ('dst[i]=n+i','dst[i]=n'),
+           ('var keep=omissions and i==app','var keep=false')]
 for a,b in faults:
     assert source.count(a)==1, a
     test(cases.replace(a,b,1),True)
