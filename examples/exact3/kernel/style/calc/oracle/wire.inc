@@ -36,7 +36,7 @@ pub(super) fn decode(r: &mut Reader<'_>, row: StyleId) -> Result<Comparison, Dec
 
 pub(super) fn checked_tree(r: &mut Reader<'_>) -> Result<Node, DecodeError> {
     let n = super::bridge::scan(r).ok_or(DecodeError::InvalidComparison)?;
-    let pairs = super::bridge::flattened(&n, None);
+    let pairs = super::bridge::flattened(&n);
     let mut cap = pairs.len() * 4 + 128;
     loop {
         let result = laser_style::ks_calc_checked(

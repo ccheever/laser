@@ -52,17 +52,36 @@ fn rect(r: &env::Rect) -> [u32; 4] {
     [r.x, r.y, r.width, r.height].map(f32::to_bits)
 }
 
-fn resolve(tree: &mut [u64], env: &Env) -> bool {
-    let mask = k::ks_calc_dependencies(tree).unwrap();
-    if mask & 16 == 0 {
-        return true;
+// The host lends the backing for one immutable K pool. Only the
+// public node() borrow needs a stable Rust view of those words.
+#[derive(Clone, Debug, PartialEq)]
+pub(super) struct Held {
+    node: Node,
+    data: Box<[u64]>,
+    first: usize,
+    pub(super) flags: u32,
+}
+impl Held {
+    pub(super) fn new(node: Node) -> Self {
+        let pairs = flattened(&node);
+        let mut data = vec![0; pairs.len()+2].into_boxed_slice();
+        let view = k::ks_calc_hold(&pairs, &mut data).unwrap();
+        assert_ne!(view,0);
+        Self { node, data, first:(view>>32) as usize, flags:view as u32 }
     }
+
+    pub(super) fn node(&self) -> &Node { &self.node }
+    pub(super) fn words(&self) -> &[u64] { &self.data[self.first..] }
+}
+
+fn fields(env: &Env, mask: u32, read_local: bool) -> Vec<u32> {
+    if mask & 16 == 0 { return vec![]; }
     let mut fields = vec![0; 36];
     fields[..4].copy_from_slice(&[env.top, env.right, env.bottom, env.left].map(f32::to_bits));
     fields[4] = env.cols.into();
     fields[5] = env.rows.into();
     for (i, e) in Edge::ALL.into_iter().enumerate() {
-        if mask & (256 << i) != 0 {
+        if read_local && mask & (256 << i) != 0 {
             fields[8 + i] = env.local_inset(e).to_bits();
         }
     }
@@ -79,10 +98,10 @@ fn resolve(tree: &mut [u64], env: &Env) -> bool {
     for r in &env.segments {
         fields.extend(rect(r));
     }
-    k::ks_calc_resolve(tree, &fields).unwrap() == 1
+    fields
 }
 
-pub(crate) fn flattened(n: &Node, env: Option<&Env>) -> Vec<u64> {
+pub(crate) fn flattened(n: &Node) -> Vec<u64> {
     fn append(n: &Node, v: &mut Vec<u64>) {
         v.push(tag(n));
         v.push(if let Node::Value(x, _) = n {
@@ -96,21 +115,12 @@ pub(crate) fn flattened(n: &Node, env: Option<&Env>) -> Vec<u64> {
     }
     let mut v = vec![];
     append(n, &mut v);
-    if let Some(env) = env {
-        resolve(&mut v, env);
-    }
     v
 }
 
-pub(super) fn undefined(n: &Node, env: &Env) -> bool {
-    // Checking for missing terms must never request the strict local inset.
-    let mut tree = flattened(n, None);
-    if k::ks_calc_dependencies(&tree).unwrap() & 16 == 0 {
-        return false;
-    }
-    let mut e = env.clone();
-    e.local = Some([0.; 4]);
-    !resolve(&mut tree, &e)
+pub(super) fn undefined(n: &Held, env: &Env) -> bool {
+    let source = fields(env, n.flags, false);
+    !source.is_empty() && k::ks_calc_resolve(&mut n.words().to_vec(), &source).unwrap() != 1
 }
 
 pub(super) fn convert(row: StyleId, text: String) -> Option<Dimension> {
@@ -137,32 +147,26 @@ pub(super) fn convert(row: StyleId, text: String) -> Option<Dimension> {
 }
 
 pub(super) fn value(n: &Node, env: &Env, basis: Option<f64>) -> Option<f64> {
-    project(0, n, env, basis)
+    let words = flattened(n);
+    project(&words, k::ks_calc_dependencies(&words).unwrap(), env, basis)
 }
 
-pub(super) fn project(key: u64, n: &Node, env: &Env, basis: Option<f64>) -> Option<f64> {
+pub(super) fn project(tree: &[u64], mask: u32, env: &Env, basis: Option<f64>) -> Option<f64> {
     let xy = |x: f32, y: f32| x.to_bits() as u64 | ((y.to_bits() as u64) << 32);
     let ctx = [
-        u64::from(basis.is_some()) + 2 * u64::from(env.screen.is_some()),
+        u64::from(basis.is_some()) + 2 * u64::from(env.screen.is_some()) + 4 * u64::from(cfg!(target_arch="aarch64")),
         basis.unwrap_or_default().to_bits(),
         xy(env.viewport_width, env.viewport_height),
         env.screen.map_or(0, |(x, y)| xy(x, y)),
         env.root_font_size.to_bits() as u64,
     ];
-    let tree = flattened(n, Some(env));
-    let mut stack = vec![0; tree.len() / 2];
-    if key != 0 {
-        return k::ks_calc_snapshot(key, &tree, &ctx, &mut vec![0; tree.len() + 2], &mut stack)
-            .unwrap()
-            .then(|| f64::from_bits(stack[0]));
-    }
-    k::ks_calc_value(&tree, &ctx, &mut stack)
-        .unwrap()
-        .then(|| f64::from_bits(stack[0]))
+    let mut stack = vec![0; tree.len()/2];
+    k::ks_calc_execute(tree, &ctx, &fields(env,mask,true), &mut vec![0;tree.len()], &mut stack)
+        .unwrap().then(||f64::from_bits(stack[0]))
 }
 
 pub(super) fn simplify(n: &Node) -> Node {
-    reduce(&flattened(n, None))
+    reduce(&flattened(n))
 }
 fn reduce(tree: &[u64]) -> Node {
     let mut capacity = 4 + 4 * tree.len();
@@ -181,7 +185,7 @@ fn reduce(tree: &[u64]) -> Node {
 }
 
 pub(super) fn limits(n: &Node) -> bool {
-    let tree = flattened(n, None);
+    let tree = flattened(n);
     k::ks_calc_limits(&tree, &mut vec![0; tree.len() / 2]).unwrap()
 }
 
@@ -189,7 +193,7 @@ pub(super) fn encode(entry: &Entry, w: &mut Writer) {
     let mut bytes = vec![];
     let len = match entry {
         Entry::Tree(n) => {
-            let tree = flattened(n, None);
+            let tree = n.words();
             bytes.resize(10 * (tree.len() / 2), 0);
             k::ks_calc_write(&tree, &mut vec![0; tree.len() / 2 + 1], &mut bytes).unwrap()
         }
@@ -268,7 +272,9 @@ pub(super) fn scan(r: &mut Reader<'_>) -> Option<Node> {
 }
 
 pub(super) fn css(n: &Node, out: &mut String) {
-    let tree = flattened(n, None);
+    print_words(&flattened(n), out)
+}
+pub(super) fn print_words(tree: &[u64], out:&mut String) {
     let mut frames = vec![0; tree.len() / 2 + 1];
     let mut bytes = vec![0; 128];
     let mut count = k::ks_comparison_css(&tree, &mut frames, &mut bytes).unwrap() as usize;
@@ -306,7 +312,7 @@ pub(super) fn parsed(text: &str, mode: u32) -> Result<Node, u32> {
 
 pub(super) fn compact(tree: Node) -> Dimension {
     let mut out = [0; 2];
-    let tag = k::ks_calc_dimension(&flattened(&tree, None), &mut out).unwrap();
+    let tag = k::ks_calc_dimension(&flattened(&tree), &mut out).unwrap();
     let x = f32::from_bits(out[0]);
     let v = out[1] as usize;
     match tag {
@@ -327,11 +333,11 @@ pub(super) fn compact(tree: Node) -> Dimension {
     }
 }
 pub(super) fn flags(n: &Node) -> u32 {
-    k::ks_calc_dependencies(&flattened(n, None)).unwrap()
+    k::ks_calc_dependencies(&flattened(n)).unwrap()
 }
-pub(super) fn localized(n: &Node, env: &Env) -> Option<Dimension> {
-    let mut tree = flattened(n, None);
-    let edges = flags(n) >> 8;
+pub(super) fn localized(n: &Held, env: &Env) -> Option<Dimension> {
+    let mut tree = n.words().to_vec();
+    let edges = n.flags >> 8;
     let points = Edge::ALL.map(|e| {
         if edges & (1 << e as u32) != 0 {
             env.local_inset(e).to_bits()

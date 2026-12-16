@@ -543,6 +543,9 @@ fn substitution_cases() {
     }
 }
 fn entry_cases() {
+    assert!(!q::missing("env(safe-area-inset-top)"));
+    assert!(q::missing("env(viewport-segment-right 2 0)"));
+    assert!(q::missing("env(titlebar-area-x)"));
     for s in [
         "env(safe-area-inset-left)",
         "env(titlebar-area-y)",

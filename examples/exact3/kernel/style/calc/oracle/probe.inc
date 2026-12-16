@@ -238,3 +238,6 @@ pub fn resolve(text: &str) -> u64 {
         _=>4
     }
 }
+pub fn missing(text: &str) -> bool {
+    Comparison::intern(parsed(text).unwrap()).undefined(&Env::new(0.,0.,0.,0.))
+}

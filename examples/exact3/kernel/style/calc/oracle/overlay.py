@@ -24,27 +24,33 @@ def apply(dest):
     s=body(s,'pub fn parse(name:', '''        let unit=laser_style::ks_calc_unit(name.as_bytes()).unwrap();
         Self::ALL.get(unit.checked_sub(13)? as usize).copied()''')
     s=body(s,'pub fn value(&self, env: &Env, basis: Option<f64>', '        bridge::value(self,env,basis)')
-    s=s.replace("self.tree(|t| t.value(env, basis))","self.tree(|t| bridge::project(self.identity() as u64,t,env,basis))")
+    s=s.replace("    Tree(Node),","    Tree(bridge::Held),")
+    s=s.replace("Entry::Tree(tree))","Entry::Tree(bridge::Held::new(tree)))")
+    s=s.replace("fn tree<T>(&self, f: impl FnOnce(&Node)", "fn tree<T>(&self, f: impl FnOnce(&bridge::Held)")
+    s=s.replace("Entry::Tree(t) => Some(t),","Entry::Tree(t) => Some(t.node()),")
+    s=s.replace("Entry::Tree(t) => text::math_function(t, out)", "Entry::Tree(t) => bridge::print_words(t.words(), out)")
+    s=s.replace("self.tree(|t| t.value(env, basis))","self.tree(|t| bridge::project(t.words(),t.flags,env,basis))")
+    s=body(s,'pub fn from_css(', '        bridge::parsed(text,8).ok().map(Self::intern)')
     s=body(s,'pub fn narrow(v:', '    f32::from_bits(laser_style::ks_style_calc_narrow(v.to_bits()).unwrap())')
     s=s[:s.index('/// A simplified tree as the dimension')]+"""pub(crate) fn dimension(tree: Node)->Dimension {bridge::compact(tree)}
 
 """+s[s.index('/// A bare `env()`'):]
     s=body(s,'fn font_operands(','''        let flags=bridge::flags(self);
         flags&24==0 && (id!=StyleId::LineHeight || flags&1==0)''')
-    s=body(s,'pub(crate) fn is_length_percentage(', '        self.tree(|n|bridge::flags(n)&28==0).unwrap_or(false)')
+    s=body(s,'pub(crate) fn is_length_percentage(', '        self.tree(|n|n.flags&28==0).unwrap_or(false)')
     s=body(s,'pub fn reads_local(','''        self.with(|e|match e{
-            Entry::Tree(n)=>bridge::flags(n)&0xf00!=0,
+            Entry::Tree(n)=>n.flags&0xf00!=0,
             Entry::Text{text,..}=>laser_style::ks_calc_local_text(text.as_bytes(),4).unwrap(),
         })''')
     s=body(s,'pub fn reads_local_edge(','''        self.with(|e|match e{
-            Entry::Tree(n)=>bridge::flags(n)&(256<<edge as u32)!=0,
+            Entry::Tree(n)=>n.flags&(256<<edge as u32)!=0,
             Entry::Text{text,..}=>laser_style::ks_calc_local_text(text.as_bytes(),edge as u32).unwrap(),
         })''')
     s=body(s,'pub fn localized(', '        self.tree(|n|bridge::localized(n,env)).flatten()')
-    s=body(s,'pub fn reads_rem(', '        self.tree(|n|bridge::flags(n)&2!=0).unwrap_or(false)')
-    s=body(s,'pub fn has_percent(', '        self.tree(|n|bridge::flags(n)&1!=0).unwrap_or(false)')
+    s=body(s,'pub fn reads_rem(', '        self.tree(|n|n.flags&2!=0).unwrap_or(false)')
+    s=body(s,'pub fn has_percent(', '        self.tree(|n|n.flags&1!=0).unwrap_or(false)')
     a=s.index('        self.tree(|t| {',s.index('pub fn reads('))
-    s=s[:a]+'        self.tree(|t|bridge::flags(t)&(4096<<edge as u32)!=0)\n'+s[s.index('        .unwrap_or_else',a):]
+    s=s[:a]+'        self.tree(|t|t.flags&(4096<<edge as u32)!=0)\n'+s[s.index('        .unwrap_or_else',a):]
     a=s.index("                let value = match parse::is_keyword")
     b=s.index("\n            }",a)
     s=s[:a]+"                bridge::convert(row,text)"+s[b:]

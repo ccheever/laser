@@ -14,3 +14,17 @@ def generated(cargo,ex,stage,env):
     assert n>=1000000 and len(good)==len(names) and all(0<x<n for x in good)
     stage['calc_generated']=dict(per_entry=n,seed='497053',expression_seed='0x51379',declarations_seed='0xadc91',entry_seed='0x4841',accepted=dict(zip(names,good)))
     print('calc',n,good,flush=True)
+
+def numbers(cargo,ex,stage,env):
+    p=ex/'expressions.rs'
+    shutil.copy(Path(__file__).parents[1]/'extra/expressions.rs',p)
+    try:
+        data=cargo("stock","run","-p","exact-kernel-style","--example",p.stem,env=env)
+    finally:
+        p.unlink(missing_ok=True)
+    words=data.split()
+    count,defined=int(words[0]),int(words[2])
+    assert count>=1000000 and 0<defined<count
+    stage['float_bits']=dict(seed=58121077,expressions=count,defined=defined,
+                             literals=count,narrowings=count)
+    print(data.strip(),flush=True)

@@ -72,7 +72,7 @@ pub(crate) fn signed(
         Dimension::Viewport(_, v) => (8, v.to_bits()),
         Dimension::Compare(c) => {
             if let Some(n) = c.node() {
-                tree = super::bridge::flattened(n, None)
+                tree = super::bridge::flattened(n)
             }
             (9, 0)
         }

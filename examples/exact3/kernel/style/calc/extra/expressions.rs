@@ -18,7 +18,19 @@ impl Gen {
             2 => f64::NAN.to_bits(),
             3 => f64::INFINITY.to_bits(),
             4 => f64::NEG_INFINITY.to_bits(),
+            5 => 1,
             _ => self.bits(),
+        }
+    }
+    fn single(&mut self) -> f32 {
+        match self.bits() % 20 {
+            0 => 0.,
+            1 => -0.,
+            2 => f32::NAN,
+            3 => f32::INFINITY,
+            4 => f32::NEG_INFINITY,
+            5 => f32::from_bits(1),
+            _ => f32::from_bits(self.bits() as u32),
         }
     }
     fn val(&mut self, tree: &mut Vec<u8>) {
@@ -55,7 +67,23 @@ impl Gen {
         }
     }
 }
+fn tie_rules() {
+    // Probe the platform operation on variable inputs and check both
+    // viewport and container units through the production evaluator.
+    for x in std::hint::black_box([0f32,-0.]) {
+        for y in std::hint::black_box([0f32,-0.]) {
+            for (unit, expected) in [(5,x.min(y)),(6,x.max(y)),(17,x.min(y)),(18,x.max(y))] {
+                let tree=[unit*256,1f64.to_bits()];
+                let ctx=[4*u64::from(cfg!(target_arch="aarch64")),0,u64::from(x.to_bits()) | (u64::from(y.to_bits())<<32),0,0];
+                let mut out=[0];
+                assert!(k::ks_calc_execute(&tree,&ctx,&[],&mut [0;2],&mut out).unwrap());
+                assert_eq!(out[0],f64::from(expected).to_bits(),"{x:?}, {y:?}, unit {unit}");
+            }
+        }
+    }
+}
 fn main() {
+    tie_rules();
     let mut g = Gen(58121077);
     let mut wire = vec![];
     let mut nodes = vec![];
@@ -64,30 +92,32 @@ fn main() {
     let mut env = Env::new(0., 0., 0., 0.);
     let mut text = [0; 384];
     let xy = |x: f32, y: f32| x.to_bits() as u64 | ((y.to_bits() as u64) << 32);
-    for i in 0..1_000_000 {
+    let trials=1_000_000;
+    for i in 0..trials {
         wire.clear();
         g.expr(i % 5, &mut wire);
         let n = q::scan(&wire).1.unwrap();
-        env.viewport_width = f32::from_bits(g.number() as u32);
-        env.viewport_height = f32::from_bits(g.number() as u32);
-        env.root_font_size = f32::from_bits(g.number() as u32);
-        env.screen = (i % 3 == 1).then_some((223., 198.));
+        env.viewport_width = g.single();
+        env.viewport_height = g.single();
+        env.root_font_size = g.single();
+        let screen = (g.single(),g.single());
+        env.screen = (i % 3 == 1).then_some(screen);
         let basis = (i % 4 != 1).then(|| f64::from_bits(g.number()));
         let ctx = [
-            u64::from(basis.is_some()) + 2 * u64::from(env.screen.is_some()),
+            u64::from(basis.is_some()) + 2 * u64::from(env.screen.is_some())+4*u64::from(cfg!(target_arch="aarch64")),
             basis.unwrap_or_default().to_bits(),
             xy(env.viewport_width, env.viewport_height),
-            xy(223., 198.),
+            xy(screen.0,screen.1),
             env.root_font_size.to_bits() as u64,
         ];
         nodes.resize(2 * wire.len(), 0);
         let count = (k::ks_calc_read(&wire, &mut nodes).unwrap() >> 32) as usize;
         slots.resize(count, 0);
-        let actual = k::ks_calc_value(&nodes[..count * 2], &ctx, &mut slots)
+        let actual = k::ks_calc_execute(&nodes[..count * 2], &ctx, &[], &mut vec![0;count*2], &mut slots)
             .unwrap()
             .then(|| f64::from_bits(slots[0]));
         let expected = n.value(&env, basis);
-        if !(actual.is_some_and(f64::is_nan) && expected.is_some_and(f64::is_nan)) {
+        {
             assert_eq!(
                 actual.map(f64::to_bits),
                 expected.map(f64::to_bits),
@@ -110,5 +140,5 @@ fn main() {
             x.to_bits()
         );
     }
-    println!("1000000 expressions {yes} defined plus narrowing and literals");
+    println!("{trials} expressions {yes} defined plus narrowing and literals");
 }
