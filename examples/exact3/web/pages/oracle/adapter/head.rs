@@ -28,7 +28,12 @@ pub(crate) fn helper(plan: &Plan, census: &Census) -> String {
     let on = enabled(plan);
     let title = crate::resource::quote(&census.title);
     let split = crate::routes::split::selected(plan);
-    text(|dst| k::web_head_emit(on, census.fragment.is_some(), split, title.as_bytes(), dst))
+    let result = text(|dst| k::web_head_emit(on, census.fragment.is_some(), split, title.as_bytes(), dst));
+    if std::env::var_os("PAGES_HELPERS").is_some() {
+        use crate::pages_bridge::{hex, record};
+        record(format!("helper {on} {} {split} {} {}", census.fragment.is_some(), hex(&title), hex(&result)));
+    }
+    result
 }
 pub(crate) fn patch_end(plan: &Plan, census: &Census) -> &'static str {
     if k::web_pages_patch_end(enabled(plan), census.fragment.is_some()).unwrap() {
