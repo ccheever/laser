@@ -946,3 +946,20 @@ one loan for make_mut before changing the plan. A local count
 misses direct Arc clones in exact-core-engine, including app,
 publication and style_snapshot. Those callers must participate
 in the serialized table. The five paths span 4,346 lines.
+
+## ActionIntents batch
+
+### session
+
+Import CpActionIntents from types.lsrk and the two records in
+shared/intent_types.lsrk. In state.rs replace the five vectors
+or maps and head with a private CpIntentBatch and an arena of
+CpIntentRow. Call cp_intent_begin and cp_intent_push from
+shared/intents.lsrk in state/actions.rs, state/hooks.rs and
+state/turns.rs for the producers. Keep plan values and sends as
+typed provider loans. On callback success in state/settlement.rs
+call cp_intent_publish with did_reset. For each category, take
+cp_intent_first and follow cp_intent_row.next before the value
+checks and last-write fold. Use cp_intent_discard on refusal.
+This covers 4,317 lines. The merged demands, sending provider and
+full value ownership still need separate work.

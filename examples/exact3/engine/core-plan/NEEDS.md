@@ -40,3 +40,11 @@ lib.rs, publication.rs and style_snapshot must use the same
 table for Arc clones, edits and drops. Their current direct Arc
 operations bypass this crate. This affects links.rs, state.rs,
 state/actions.rs, state/hooks.rs and state/mount.rs (4,346 lines).
+
+For the 4,317 lines in state.rs, state/actions.rs, state/hooks.rs,
+state/settlement.rs and state/turns.rs, exact-core-data owns Send.
+It needs to lend the pc, mutation index, source and argument values,
+check the arguments after the full evaluator body, and consume
+the send only on settlement. A CpIntentRow stores a loan to this
+payload. The plan Value requirement above also applies to the
+write and command loans in these files.

@@ -267,3 +267,27 @@ provider owns the payloads and issues distinct nonzero ids.
   zero for the clone on 1 and 3. Replace the caller's holder
   only when the answer returns a nonzero id. On refusal release
   any temporary clone at the provider. The old holder remains.
+
+## Action batches
+
+Import CpActionIntents directly from `types.lsrk`, then CpIntentRow
+and CpIntentBatch from `shared/intent_types.lsrk`. Operations
+are in `shared/intents.lsrk`. The two records require that direct
+import of CpActionIntents in the client.
+
+- Use `cp_intent_begin` with an empty private Arena of CpIntentRow.
+  Each `cp_intent_push` accepts a kind, key and payload. The six
+  kinds are write (0), journal (1), demand (2), send (3), command
+  (4) and optional queue head (5). Slot ids fit u32. Resource,
+  mutation and queue indices use u64. Journal and command keys are
+  zero. Payloads are nonzero typed loans except for a demand tag
+  (0 through 4) and the queue head (zero). A second head fails.
+- `cp_intent_publish` records the reset bit and reverses the lists
+  in place exactly once. Until publication `cp_intent_first`
+  returns zero. Afterwards follow each one-based id through
+  `cp_intent_row` and its next field to zero. This preserves
+  duplicates and submission order within each kind.
+- Drop or reuse the batch with `cp_intent_discard` after consumption
+  or a callback refusal. Never change its private arena directly.
+  Keep each typed loan alive until the consumer or its provider
+  releases it.

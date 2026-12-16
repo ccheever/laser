@@ -1427,3 +1427,14 @@ control passed. Skipping the query returned None and substituting
 1,000 ms. This adopts LiveTimes publication across five files
 spanning 4,641 lines. Turn, Names and host context still cross
 the Rust boundary. No additional complete file.
+
+The PlanRef sweep refused 229/229 mutations, no timeouts.
+
+### ActionIntents
+
+Published CpIntentBatch and CpIntentRow over the frozen
+CpActionIntents. This is a private arena with ordered lists,
+a singleton queue head and a reset bit. Two direct tests passed
+on both targets, with ten more contract calls on wasm32. The
+five overlapping paths span 4,317 lines. Consumer adoption,
+the sweep and joined verification are pending.
