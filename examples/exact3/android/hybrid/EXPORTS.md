@@ -273,3 +273,18 @@ a parent with a zero-length value.
 The sent generation directory uses node IDs and one word per
 value. Generation zero and the maximum u32 are both valid.
 Read the number of retained IDs with `ah_index_count`.
+
+## Popped visits
+
+[shared/visits.lsrk](shared/visits.lsrk) defines
+`AhPoppedVisits(count: u32)`. `ah_visits_create` initializes a
+new snapshot, `ah_visits_replace` publishes an ordered sequence
+of u64 visits and `ah_visits_find` returns the number of visits
+from an offset to the end. The bits belong to the route provider.
+
+The [ABI](shared/visits_api.lsrk) exposes `ah_popped_publish` on
+one header word and a separate u64 bank. Pass the empty sequence
+to clear. Zero reports success. A positive size requests that
+many u64 entries. `ah_popped_view` returns the remaining count
+for a start index. Both operations return all ones on a bad
+header. Growth leaves the original prefix intact.

@@ -581,3 +581,23 @@ generations with `ah_index_reset` alongside the child directory.
 Import `shared/rows_store.lsrk` for lib.rs. Keep one word per
 ID for generations in an independent directory. A generation
 of zero is present.
+
+## Popped visits
+
+### Flight
+
+Import `shared/visits_api.lsrk` for flight.rs. On operation 25
+lend the returned engine visits to `ah_popped_publish`. On 26
+publish an empty list. Keep the provider's order and every bit
+of each opaque ID.
+
+### Session
+
+Import `shared/visits.lsrk` for lib.rs. Store the visit bank
+with its `AhPoppedVisits` header and release them at teardown.
+
+### Delta
+
+Import `shared/visits_api.lsrk` for delta.rs. Lend the
+`ah_popped_view` prefix to the entries encoder. The provider
+owns column geometry and the visit placeholder interpretation.

@@ -1198,3 +1198,18 @@ directory. Its fixture covers zero and maximum generation,
 replacement, retirement and invalidation. The isolated adapter
 passed 55 tests with one ignored. A zero count and a skipped
 reset each failed the fixture. K sources are unchanged.
+
+## Isolated trial for visits — Popped visit snapshot
+
+The flight state machine requests the engine's ordered visit
+snapshot. The K store copies opaque u64 values in that order.
+A fixture compares duplicate IDs, zero, all ones and the high
+bit before and after a shorter replacement and a clear. The
+adapter passed 59 tests with two ignored. Omitting either
+publication or readback failed the fixture.
+
+Two shared tests ran on all three arms and wasm32. A million
+native comparisons included three growths, 52,319 clears and
+522,814 invalid offsets. The sweep rejected 37 of 38 changes.
+Replacing an empty list through the general path has the same
+effect as constructing a fresh header.

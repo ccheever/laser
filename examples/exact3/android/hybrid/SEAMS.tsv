@@ -16,7 +16,7 @@ Session prev_quiet	map	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,
 Session roots	storage	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2711	published
 Session sent_children	map	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2711	published
 Session sent_nodes	map	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2711	published
-Session snapshot_back_popped	payload	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2711	open
+Session snapshot_back_popped	payload	android/hybrid/src/delta.rs,android/hybrid/src/flight.rs,android/hybrid/src/lib.rs	2711	published
 JNI string and array loans	payload	android/hybrid/src/jni.rs,android/hybrid/src/jni/gestures.rs,android/hybrid/src/jni/layout.rs,android/hybrid/src/jni/raw.rs,android/hybrid/src/jni/window.rs	2699	open
 LocalCalls pending	payload	android/hybrid/src/jni.rs,android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	2571	open
 DeadlineState arm	storage	android/hybrid/src/deadlines.rs,android/hybrid/src/jni.rs,android/hybrid/src/lib.rs	2562	open
