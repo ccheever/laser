@@ -82,7 +82,7 @@ def identity(body):
 
 def main():
     if mode==["capture"]: return harvest()
-    assert mode[0] in ("all","controls","focus","products","probe","bench","build","adapter","syntax","replay","differential","sweep")
+    assert mode[0] in ("all","paths","controls","focus","products","probe","bench","build","adapter","syntax","replay","differential","sweep")
     stamp=Path("vendor/stamp/plist.lsrk").read_text()
     projected=Path("minimum.lsrk").read_text().split("\n",1)[1].replace("at_link_stamp_","ast_")
     assert projected in stamp
@@ -100,9 +100,9 @@ def main():
         return products.compare(body)
     (work/"link.lsrk").write_text(body)
     if mode==["sweep"]:
-        import units,faults
+        import units,faults,equivalence
         results=faults.sweep(work,os.environ["K_PIN"],units.units())
-        if any(row.split("\t")[5]!="refused" for v in results.values() for row in v["rows"][1:]): sys.exit(1)
+        if not equivalence.accepted(equivalence.summarize(results)): sys.exit(1)
         return
     if mode==["syntax"]: return print(run(laser,"check","link.lsrk"))
     tests="\n".join(test_cases())+Path("oracle/private.lsrk").read_text()
@@ -110,7 +110,8 @@ def main():
     tests+=Path("oracle/minimum.lsrk").read_text()+Path("oracle/host_refusal.lsrk").read_text()
     tests+=Path("oracle/progress.lsrk").read_text()
     focus=Path("oracle/decisions.lsrk").read_text()+Path("oracle/tables.lsrk").read_text()+Path("oracle/arguments.lsrk").read_text()
-    tests+=focus
+    stream=Path("oracle/stream.lsrk").read_text()
+    tests+=focus+stream
     if mode==["replay"]:
         return print(replay(body+tests,"wide"))
     (work/"link.lsrk").write_text(body)
@@ -120,6 +121,11 @@ def main():
     if mode==["controls"]:
         import controls
         return print(controls.controls(work,run))
+    if mode==["paths"]:
+        import sdk_cases
+        if not (Path(os.environ["CARGO_TARGET_DIR"])/"debug").exists(): harvest()
+        print(replay(body+stream+"\n".join(test_cases(["archive","link","source","fixtures","fold"])),"path_cases"))
+        return print(sdk_cases.sdk_cases(work,run,4096))
     if mode==["focus"]:
         import owned
         print(replay(body+focus,"focus"))
@@ -149,6 +155,8 @@ def main():
     run("rustc","--edition=2021","-O","generated.rs","-L",".","-lstatic=link","-o","generated")
     import owned
     more=owned.run_owned(work,run,1_000_000)
+    import sdk_cases
+    more.update(sdk_cases.sdk_cases(work,run,1_000_000))
     generated=int(run("./generated"))
     assert generated==1_000_000
     # The three authored plans exercise flags. No product is needed to
@@ -161,12 +169,9 @@ def main():
     rejected=replay(flipped+"\n".join(guard_tests),"back_guard_flip",True)
     assert rejected==len(guard_tests)
     evidence=identity(body)
-    import units,faults
+    import units,faults,equivalence
     results=faults.sweep(work,evidence["compiler_pin"],units.units())
-    sweep={}
-    for key,value in results.items():
-        rows=[s.split("\t") for s in value["rows"][1:]]
-        sweep[key]={"refused":sum(row[5]=="refused" for row in rows),"sampled":len(rows)}
+    sweep=equivalence.summarize(results)
     evidence.update(rung1=dict(approved=ok,residual=total-ok),
         rung2=dict(passed_per_arm=count,wasm=count,native_version_comparisons=generated,generated=more,crate_vectors=len(list(test_cases())),projected_vectors=reduced,
                    private=count-len(list(test_cases()))-reduced,guard_flip_rejected=rejected,sweep=sweep,arms=["native-o3","native-asan-ubsan","pilot"],
@@ -182,10 +187,10 @@ def main():
         del evidence["rung3"]
         Path("differential.json").write_text(json.dumps(evidence,indent=2)+"\n")
         print(json.dumps(evidence["rung2"]))
-        if any(row["refused"]!=row["sampled"] for row in sweep.values()): sys.exit(1)
+        if not equivalence.accepted(sweep): sys.exit(1)
         return
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
     if not evidence["rung3"]["matched"] or not evidence["rung3"]["bundles"]: sys.exit(1)
-    if any(row["refused"]!=row["sampled"] for row in sweep.values()): sys.exit(1)
+    if not equivalence.accepted(sweep): sys.exit(1)
 
 if __name__=="__main__": main()

@@ -90,13 +90,22 @@ fn path_args(root: &str, out: &str, sdk: &str, k: bool) -> Vec<String> {
     let mut args = Vec::new();
     if k {
         let mut buf = [0; 512];
-        let n = at_link_source_paths(root.as_bytes(), out.as_bytes(), sdk.as_bytes(), &mut buf)
-            .unwrap();
-        args.extend(
-            buf[..n as usize]
-                .split(|c| *c == 0)
-                .map(|s| String::from_utf8(s.to_vec()).unwrap()),
-        );
+        let mut ends = [0; 14];
+        let n = at_link_path_args(
+            false,
+            root.as_bytes(),
+            out.as_bytes(),
+            sdk.as_bytes(),
+            &mut ends,
+            &mut buf,
+        )
+        .unwrap();
+        assert_eq!(n, i64::from(ends[13]));
+        let mut pos = 0;
+        for end in ends {
+            args.push(String::from_utf8(buf[pos..end as usize].to_vec()).unwrap());
+            pos = end as usize + 1;
+        }
     } else {
         for (from, to) in [
             (root.to_owned(), "exact3"),

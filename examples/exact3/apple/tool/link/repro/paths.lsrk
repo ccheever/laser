@@ -1,0 +1,4 @@
+// The borrowed settings decoder takes one contiguous byte slice.
+// A file with 2^32 bytes cannot reach the parser as a single loan.
+pub fn at_link_large_settings(data: Slice[u8]) -> bool:
+	return as_u64(data.len)>=4294967296

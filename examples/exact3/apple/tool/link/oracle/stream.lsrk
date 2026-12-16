@@ -1,0 +1,46 @@
+pub fn test_link_ignored_control() -> bool:
+	facets fuel
+	var scratch: FixedArray[u8,48]=fixed_new()
+	var st: FixedArray[u32,135]=fixed_new()
+	let code=at_link_settings(s: b"{\"k\":\"a\x11b\"}", edit st: st.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+	if code!=29 or st[0]!=7: return false
+	var fresh: FixedArray[u32,135]=fixed_new()
+	let actual=at_link_settings(s: b"{\"Version\":\"a\x11b\"}", edit st: fresh.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+	return actual==29 and fresh[0]==14
+
+pub fn test_link_path_ends() -> bool:
+	facets fuel
+	var ends: FixedArray[u32,14]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	let n=at_link_path_args(link: false, root: b"a\x00b", output: b"", sdk: b"", edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n<=0 or ends[0]!=16 or ends[1]!=27 or ends[13]!=as_u32(n): return false
+	if not dst.as_slice().eq_at(17,b"a\x00b=exact3"): return false
+	if at_link_path_args(link: true, root: b"/", output: b"", sdk: b"", edit ends: ends.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if at_link_path_args(link: false, root: b"", output: b"", sdk: b"", edit ends: ends.as_mut_slice().take_mut(13), edit dst: dst.as_mut_slice())!=0: return false
+	if at_link_environment(path: b"file", detail: b"error", edit dst: dst.as_mut_slice())!=11: return false
+	return dst.as_slice().eq_at(0,b"file: error")
+
+pub fn test_link_stream_parts() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,64]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if at_link_fixture_part(request: 1, first: true, last: false, body: b"A", edit scratch: buf.as_mut_slice(), edit dst: dst.as_mut_slice())!=11: return false
+	if not dst.as_slice().eq_at(0,b"[{\"body\":\"A"): return false
+	if at_link_fixture_part(request: 2, first: false, last: false, body: b"\n", edit scratch: buf.as_mut_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if not dst.as_slice().eq_at(0,b"\\n"): return false
+	if at_link_fixture_part(request: 5, first: false, last: true, body: b"", edit scratch: buf.as_mut_slice(), edit dst: dst.as_mut_slice())<=0: return false
+	if not dst.as_slice().eq_at(0,b"\",\"method\":\"GET\",\"prefix\":\"https://list.example/search/\"}]"): return false
+	if at_link_fixture_part(request: 0, first: true, last: true, body: b"", edit scratch: buf.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if at_link_fixture_part(request: 6, first: true, last: true, body: b"", edit scratch: buf.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	return at_link_fixture_part(request: 1, first: true, last: true, body: b"\xff", edit scratch: buf.as_mut_slice(), edit dst: dst.as_mut_slice())==0
+
+pub fn test_link_sequence_end() -> bool:
+	facets fuel
+	var scratch: FixedArray[u8,64]=fixed_new()
+	var st: FixedArray[u32,135]=fixed_new()
+	let code=at_link_settings(s: b"[\"\":\"1535800315\"}", edit st: st.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+	if code!=33 or st[0]!=4: return false
+	var more: FixedArray[u32,135]=fixed_new()
+	if at_link_settings(s: b"[\"1\",  ]", edit st: more.as_mut_slice(), edit scratch: scratch.as_mut_slice())!=32 or more[0]!=8: return false
+	var bad: FixedArray[u32,135]=fixed_new()
+	return at_link_settings(s: b"{\"x\":[1, ]}", edit st: bad.as_mut_slice(), edit scratch: scratch.as_mut_slice())==24 and bad[0]==10

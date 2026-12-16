@@ -24,31 +24,59 @@ pub fn at_link_catalogue_archive(store, directory, piece: Slice[u8], simulator: 
 	if not at_link_add(edit b:, s: piece) or not at_link_add(edit b:, s: b".a"): return 0
 	return at_ordering_publish(s: b.as_slice(), edit dst:)
 
-fn at_link_mapping(edit b: Arena[u8], path, suffix: Slice[u8]) -> bool:
-	if not at_link_text_ok(path): return false
-	if not at_link_add(edit b:, s: b"-file-prefix-map\x00"): return false
-	if not at_link_add(edit b:, s: path) or not at_link_add(edit b:, s: suffix): return false
-	if not at_link_add(edit b:, s: b"-debug-prefix-map\x00"): return false
-	return at_link_add(edit b:, s: path) and at_link_add(edit b:, s: suffix)
+// Ends exclude separators. The ABI transports arbitrary path bytes,
+// including embedded NULs, without looking for delimiters in them.
+fn at_link_arg(edit b: Arena[u8], edit ends: Slice[u32], i: u32, value, suffix: Slice[u8]) -> bool:
+	if i>=ends.len: return false
+	if i!=0 and not b.push(0): return false
+	if not at_link_add(edit b:, s: value) or not at_link_add(edit b:, s: suffix): return false
+	ends[i]=b.len
+	return true
 
-// Fixed arity. The caller knows the three path lengths, including embedded zeros.
+fn at_link_mapping(edit b: Arena[u8], edit ends: Slice[u32], start: u32, path, suffix: Slice[u8]) -> bool:
+	if not at_link_text_ok(path): return false
+	if not at_link_arg(edit b:, edit ends:, i: start, value: b"-file-prefix-map", suffix: b""): return false
+	if not at_link_arg(edit b:, edit ends:, i: start+1, value: path, suffix:): return false
+	if not at_link_arg(edit b:, edit ends:, i: start+2, value: b"-debug-prefix-map", suffix: b""): return false
+	return at_link_arg(edit b:, edit ends:, i: start+3, value: path, suffix:)
+
+@export_abi
+pub fn at_link_path_args(link: bool, root, output, sdk: Slice[u8], edit ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var b: Arena[u8]=arena_new(0)
+	if link:
+		if ends.len!=4 or not at_link_text_ok(root): return 0
+		if not at_link_arg(edit b:, edit ends:, i: 0, value: b"-Xlinker", suffix: b""): return 0
+		if not at_link_arg(edit b:, edit ends:, i: 1, value: b"-oso_prefix", suffix: b""): return 0
+		if not at_link_arg(edit b:, edit ends:, i: 2, value: b"-Xlinker", suffix: b""): return 0
+		if not at_link_arg(edit b:, edit ends:, i: 3, value: root, suffix: b"/"): return 0
+	else:
+		if ends.len!=14: return 0
+		if not at_link_mapping(edit b:, edit ends:, start: 0, path: root, suffix: b"=exact3"): return 0
+		if not at_link_mapping(edit b:, edit ends:, start: 4, path: output, suffix: b"=exact3/generated/apple"): return 0
+		if not at_link_mapping(edit b:, edit ends:, start: 8, path: sdk, suffix: b"=sdk"): return 0
+		if not at_link_arg(edit b:, edit ends:, i: 12, value: b"-file-compilation-dir", suffix: b""): return 0
+		if not at_link_arg(edit b:, edit ends:, i: 13, value: b"exact3", suffix: b""): return 0
+	return at_ordering_publish(s: b.as_slice(), edit dst:)
+
 @export_abi
 pub fn at_link_source_paths(root, output, sdk: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
-	var b: Arena[u8]=arena_new(0)
-	if not at_link_mapping(edit b:, path: root, suffix: b"=exact3\x00"): return 0
-	if not at_link_mapping(edit b:, path: output, suffix: b"=exact3/generated/apple\x00"): return 0
-	if not at_link_mapping(edit b:, path: sdk, suffix: b"=sdk\x00"): return 0
-	if not at_link_add(edit b:, s: b"-file-compilation-dir\x00exact3"): return 0
-	return at_ordering_publish(s: b.as_slice(), edit dst:)
+	var ends: FixedArray[u32,14]=fixed_new()
+	return at_link_path_args(link: false, root:, output:, sdk:, edit ends: ends.as_mut_slice(), edit dst:)
 
 @export_abi
 pub fn at_link_paths(root: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
+	var ends: FixedArray[u32,4]=fixed_new()
+	return at_link_path_args(link: true, root:, output: b"", sdk: b"", edit ends: ends.as_mut_slice(), edit dst:)
+
+@export_abi
+pub fn at_link_environment(path, detail: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
 	var b: Arena[u8]=arena_new(0)
-	if not at_link_text_ok(root): return 0
-	if not at_link_add(edit b:, s: b"-Xlinker\x00-oso_prefix\x00-Xlinker\x00"): return 0
-	if not at_link_add(edit b:, s: root) or not b.push(47): return 0
+	if not at_link_add(edit b:, s: path) or not at_link_add(edit b:, s: b": "): return 0
+	if not at_link_add(edit b:, s: detail): return 0
 	return at_ordering_publish(s: b.as_slice(), edit dst:)
 
 // Steps 0..4 issue one read each. Step 5 requests SDK metadata.
@@ -62,30 +90,41 @@ pub fn at_link_fixture_path(step: u32, edit dst: Slice[u8]) -> i64:
 	if step==5: return at_ordering_publish(s: b"SDKSettings.json", edit dst:)
 	return 0
 
-fn at_link_fixture(edit b: Arena[u8], body: Slice[u8], index: u32, edit scratch: Slice[u8]) -> bool:
+fn at_link_fixture(edit b: Arena[u8], body: Slice[u8], index: u32, first, last: bool, edit scratch: Slice[u8]) -> bool:
 	facets fuel
+	if index>=5: return false
 	let n=base_quote(s: body, edit dst: scratch)
-	if n<0: return false
-	if index>0 and not b.push(44): return false
-	if not at_link_add(edit b:, s: b"{\"body\":"): return false
-	for i in 0..<as_u32(n):
+	if n<2: return false
+	if first:
+		if index==0:
+			if not b.push(91): return false
+		else if not b.push(44): return false
+		if not at_link_add(edit b:, s: b"{\"body\":\""): return false
+	for i in 1..<(as_u32(n)-1):
 		if not b.push(scratch[i]): return false
-	if not at_link_add(edit b:, s: b",\"method\":\"GET\",\"prefix\":\"https://list.example/"): return false
-	if index==4: return at_link_add(edit b:, s: b"search/\"}")
+	if not last: return true
+	if not at_link_add(edit b:, s: b"\",\"method\":\"GET\",\"prefix\":\"https://list.example/"): return false
+	if index==4: return at_link_add(edit b:, s: b"search/\"}]")
 	if not at_link_add(edit b:, s: b"rows/") or not b.push(as_u8(49+index)): return false
 	return at_link_add(edit b:, s: b"\"}")
+
+@export_abi
+pub fn at_link_fixture_part(request: u32, first, last: bool, body: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if request==0 or request>5: return 0
+	var b: Arena[u8]=arena_new(0)
+	if not at_link_fixture(edit b:, body:, index: request-1, first:, last:, edit scratch:): return 0
+	return at_ordering_publish(s: b.as_slice(), edit dst:)
 
 @export_abi
 pub fn at_link_fixtures(a, c, d, e, search: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
 	var b: Arena[u8]=arena_new(0)
-	if not b.push(91): return 0
-	if not at_link_fixture(edit b:, body: a, index: 0, edit scratch:): return 0
-	if not at_link_fixture(edit b:, body: c, index: 1, edit scratch:): return 0
-	if not at_link_fixture(edit b:, body: d, index: 2, edit scratch:): return 0
-	if not at_link_fixture(edit b:, body: e, index: 3, edit scratch:): return 0
-	if not at_link_fixture(edit b:, body: search, index: 4, edit scratch:): return 0
-	if not b.push(93): return 0
+	if not at_link_fixture(edit b:, body: a, index: 0, first: true, last: true, edit scratch:): return 0
+	if not at_link_fixture(edit b:, body: c, index: 1, first: true, last: true, edit scratch:): return 0
+	if not at_link_fixture(edit b:, body: d, index: 2, first: true, last: true, edit scratch:): return 0
+	if not at_link_fixture(edit b:, body: e, index: 3, first: true, last: true, edit scratch:): return 0
+	if not at_link_fixture(edit b:, body: search, index: 4, first: true, last: true, edit scratch:): return 0
 	return at_ordering_publish(s: b.as_slice(), edit dst:)
 
 // Options in declaration order, two build toggles and BuildAction tag.

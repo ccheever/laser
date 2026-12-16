@@ -70,25 +70,43 @@
     ]
   },
   "paths.lsrk": {
-    "sha256": "fa66e44c97b13ec936d2d2452d06da638e099aefbfdcfaa849f7cb120a21fb2b",
+    "sha256": "4072824f7bf7989f01e158350f4d636cd441bca4ae6ba3af94af2929d9f6047a",
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "command": "kmutate FILE --root . --jobs 2 --max 12 --seed 1 --out $WORK/FILE.tsv --fast 'python3 -B faults.py FILE' --run 'python3 -B survey.py FILE'",
     "rows": [
       "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
-      "paths.lsrk\t73\t1\tfalse\ttrue\trefused\t7\tif not at_link_add(edit b:, s: b\",\\\"method\\\":\\\"GET\\\",\\\"prefix\\\":\\\"https://list.example/\"): return false",
-      "paths.lsrk\t82\t1\tnot b.push(91)\tfalse\trefused\t8\tif not b.push(91): return 0",
-      "paths.lsrk\t82\t1\tnot b.push(91)\ttrue\trefused\t7\tif not b.push(91): return 0",
-      "paths.lsrk\t115\t1\tor\tand\trefused\t7\tif job.len!=3 or job[2]!=0 or job[0]>5: return 0"
+      "paths.lsrk\t39\t1\tnot\t(removed)\trefused\t4\tif not at_link_arg(edit b:, edit ends:, i: start+1, value: path, suffix:): return false",
+      "paths.lsrk\t40\t1\tnot at_link_arg(edit b:, edit ends:, i: start+2, value: b\"-debug-prefix-map\", suffix: b\"\")\ttrue\trefused\t4\tif not at_link_arg(edit b:, edit ends:, i: start+2, value: b\"-debug-prefix-map\", suffix: b\"\"): return false",
+      "paths.lsrk\t48\t1\t!=\t==\trefused\t3\tif ends.len!=4 or not at_link_text_ok(root): return 0",
+      "paths.lsrk\t55\t1\tnot at_link_mapping(edit b:, edit ends:, start: 0, path: root, suffix: b\"=exact3\")\tfalse\trefused\t4\tif not at_link_mapping(edit b:, edit ends:, start: 0, path: root, suffix: b\"=exact3\"): return 0",
+      "paths.lsrk\t58\t1\tnot at_link_arg(edit b:, edit ends:, i: 12, value: b\"-file-compilation-dir\", suffix: b\"\")\tfalse\trefused\t3\tif not at_link_arg(edit b:, edit ends:, i: 12, value: b\"-file-compilation-dir\", suffix: b\"\"): return 0",
+      "paths.lsrk\t66\t1\tfalse\ttrue\trefused\t4\treturn at_link_path_args(link: false, root:, output:, sdk:, edit ends: ends.as_mut_slice(), edit dst:)",
+      "paths.lsrk\t98\t1\tfirst\tfalse\trefused\t4\tif first:",
+      "paths.lsrk\t99\t1\tindex==0\tfalse\trefused\t3\tif index==0:",
+      "paths.lsrk\t106\t1\tnot at_link_add(edit b:, s: b\"\\\",\\\"method\\\":\\\"GET\\\",\\\"prefix\\\":\\\"https://list.example/\")\ttrue\trefused\t4\tif not at_link_add(edit b:, s: b\"\\\",\\\"method\\\":\\\"GET\\\",\\\"prefix\\\":\\\"https://list.example/\"): return false",
+      "paths.lsrk\t123\t1\tnot at_link_fixture(edit b:, body: a, index: 0, first: true, last: true, edit scratch:)\tfalse\trefused\t3\tif not at_link_fixture(edit b:, body: a, index: 0, first: true, last: true, edit scratch:): return 0",
+      "paths.lsrk\t124\t1\tnot at_link_fixture(edit b:, body: c, index: 1, first: true, last: true, edit scratch:)\ttrue\trefused\t4\tif not at_link_fixture(edit b:, body: c, index: 1, first: true, last: true, edit scratch:): return 0",
+      "paths.lsrk\t161\t1\trequest<5\ttrue\trefused\t4\tif request<5: return 1"
     ]
   },
   "sdk.lsrk": {
-    "sha256": "ef753091ea330ad65e1f7e154ea59d9701d04a6061d4076e3c340b8bfcbeca0e",
+    "sha256": "0f973d2be200874753d2aea0932f114dbee20003b3c6b5b9dc0a3a8bc3f75076",
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "command": "kmutate FILE --root . --jobs 2 --max 12 --seed 1 --out $WORK/FILE.tsv --fast 'python3 -B faults.py FILE' --run 'python3 -B survey.py FILE'",
     "rows": [
       "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
-      "sdk.lsrk\t85\t1\t==\t!=\trefused\t8\tif code==16: return at_link_add(edit b:, s: b\"EOF while parsing a list\")",
-      "sdk.lsrk\t106\t1\tcode==45\tfalse\trefused\t10\tif code==45: return at_link_add(edit b:, s: b\"duplicate field \\x60Version\\x60\")",
-      "sdk.lsrk\t141\t1\tfalse\ttrue\trefused\t10\tif not at_link_float(bits:, edit b:) or not b.push(96): return false",
-      "sdk.lsrk\t150\t1\tnot\t(removed)\trefused\t10\tif not at_link_add(edit b:, s: b\"null\"): return false"
+      "sdk.lsrk\t12\t1\tor\tand\trefused\t4\tif x<48 or x>57: return -2",
+      "sdk.lsrk\t115\t1\t==\t!=\trefused\t4\tif code==34: return at_link_add(edit b:, s: b\"unexpected end of hex escape\")",
+      "sdk.lsrk\t154\t1\tnot at_link_float(bits:, edit b:) or not b.push(96)\tfalse\trefused\t3\tif not at_link_float(bits:, edit b:) or not b.push(96): return false",
+      "sdk.lsrk\t162\t1\traw[0]==110\ttrue\trefused\t4\telse if raw[0]==110:",
+      "sdk.lsrk\t163\t1\tnot at_link_add(edit b:, s: b\"null\")\tfalse\trefused\t4\tif not at_link_add(edit b:, s: b\"null\"): return false",
+      "sdk.lsrk\t165\t1\tnot\t(removed)\trefused\t4\tif not at_link_add(edit b:, s: b\"map\"): return false",
+      "sdk.lsrk\t169\t1\t==\t!=\trefused\t4\tif raw[0]==116 or raw[0]==102:",
+      "sdk.lsrk\t174\t1\tor\tand\trefused\t4\tif code==48 or code==51:",
+      "sdk.lsrk\t179\t1\tnot\t(removed)\trefused\t3\tif not at_link_sdk_reason(code:, edit b:): return false",
+      "sdk.lsrk\t183\t1\ts[i]==10\ttrue\trefused\t4\tif s[i]==10:",
+      "sdk.lsrk\t183\t1\t==\t!=\trefused\t4\tif s[i]==10:",
+      "sdk.lsrk\t208\t1\t>\t>=\tSURVIVED\t9\tif n>0: status[0]=code"
     ]
   },
   "hooks.lsrk": {
