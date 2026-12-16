@@ -1,0 +1,3 @@
+record GdrDeadline:
+	tick: u64
+	present: u32

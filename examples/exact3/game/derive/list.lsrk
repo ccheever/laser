@@ -1,0 +1,11 @@
+// An overflowed Track::deadline is None even if other tracks end later.
+// Keep the presence bit separate so u64::MAX remains a real deadline.
+@export_abi
+pub fn gdr_deadline(ends: Slice[u64], finite: Slice[u8]) -> GdrDeadline:
+	let none=GdrDeadline(tick: 0, present: 0)
+	if ends.len!=finite.len or ends.len==0: return none
+	var latest: u64=0
+	for i in 0..<ends.len:
+		if finite[i]==0: return none
+		if ends[i]>latest: latest=ends[i]
+	return GdrDeadline(tick: latest, present: 1)
