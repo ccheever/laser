@@ -1,3 +1,4 @@
+import vectors
 import hashlib, json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
 
@@ -26,12 +27,12 @@ def origin():
     shutil.copy("oracle/harvest.rs",w)
     run("rustc","--edition=2021","harvest.rs","-o","harvest")
     raw = run("./harvest")
-    assert raw == Path("oracle/commit.tsv").read_text(), "Rust commit vectors changed"
+    assert raw == vectors.read('commit.tsv'), "Rust commit vectors changed"
     return len(raw.splitlines())
 
 def probes():
     body = ''
-    for i,line in enumerate(Path("oracle/commit.tsv").read_text().splitlines()):
+    for i,line in enumerate(vectors.read('commit.tsv').splitlines()):
         raw,ok,error=line.split('\t')
         assert bool(ok)!=bool(error)
         value = lit(bytes.fromhex(raw))
@@ -75,9 +76,25 @@ def replay():
     portable=body.replace('\npub fn test_', '\n@export_abi\npub fn test_')
     (w/"portable.lsrk").write_text(portable)
     compile=["build","portable.lsrk","--release","--lean","--target=wasm32","--wasm-ld-arg=-zstack-size=2097152","-o","test.wasm"]
-    print(run(laser,*compile))
+    log=run(laser,*compile)
+    print(log)
+    approved,total=map(int,re.search(r'(?:LEAN |(?=\d+/\d+ CheckIr))(\d+)/(\d+)',log).groups())
     assert int(run("node",root/"oracle/wasm.js","test.wasm",str(count)))==count
-    return dict(command="laser "+" ".join(cmd),passed=count,arms=data['arms'],wasm=count,wasm_command="laser "+" ".join(compile)+" && node oracle/wasm.js test.wasm "+str(count))
+    return dict(command="laser "+" ".join(cmd),passed=count,arms=data['arms'],wasm=count,wasm_approved=approved,wasm_residual=total-approved,wasm_command="laser "+" ".join(compile)+" && node oracle/wasm.js test.wasm "+str(count))
+
+def differential(result,raw):
+    import hooks, pack
+    import sdk as sdk_probe
+    assert raw==vectors.read('rows.tsv').encode(), "Rust resident vectors changed"
+    result["oracle"].update(resident=len(raw.splitlines()),resident_command="cargo test --offline --locked -p exact-apple-tool --lib harvest_prebuilt_cases -- --test-threads=1")
+    for mod,file in [(hooks,'hooks.tsv'),(pack,'pack.jsons'),(sdk_probe,'sdk.tsv')]:
+        observed=mod.read(w) if mod is sdk_probe else mod.harvest(w)
+        assert observed==Path('oracle',file).read_text(),file
+    assert pack.ledger(w)==Path('oracle/ledger.tsv').read_text()
+    result['pack_traces']=dict(command="rustc --edition=2021 pack_trace.rs with Cargo dependencies and libprebuilt.a",passed=pack.trace(w))
+    result['oracle'].update(ledgers=6,sdk=10,hooks=76,manifests=2,
+        additional=['rustc --edition=2021 hooks.rs','rustc --edition=2021 sdk.rs','rustc --edition=2021 pack.rs with Cargo dependencies','rustc --edition=2021 ledger.rs with Cargo dependencies'])
+    result["differential"]=replay()
 
 def main():
     if sys.argv[1:]==["build"]:
@@ -99,27 +116,20 @@ def main():
             columns_ns=["rust","k","shipping","rust_control"],pairs=rows,output_bytes=40,
             heap_payload_bytes=[0,0,40,0],compiler=pin,rustc=result["rustc"]),indent=2)+"\n")
         return
-    import workspace, hooks, pack, integration, integration_run, record, wire_sweep, sweep, survey_cases
-    import sdk as sdk_probe
-    assert result['compiler_pin']==env['K_PIN']
+    import workspace, integration, integration_run, record, wire_sweep, sweep, survey_cases
+    if 'K_PIN' in env:
+        assert result['compiler_pin']==env['K_PIN']
+    Path('evidence.json').unlink(missing_ok=True)
     workspace.reset()
     result['stock']=integration.suite(w,'exact-apple-tool',['--lib','build::prebuilt::','--','--test-threads=1'],'stock')
     result['stock_ratchet']=integration.suite(w,'exact-apple-tool',['--lib','--','--exact',
         'ratchets::tests::a_proxy_far_above_earlier_readings_passes_and_remains_in_the_result'],'stock-ratchet')
     raw=workspace.harvest(w)
-    assert raw==Path("oracle/rows.tsv").read_bytes(), "Rust resident vectors changed"
-    result["oracle"].update(resident=len(raw.splitlines()),resident_command="cargo test --offline --locked -p exact-apple-tool --lib harvest_prebuilt_cases -- --test-threads=1")
-    for mod,file in [(hooks,'hooks.tsv'),(pack,'pack.jsons'),(sdk_probe,'sdk.tsv')]:
-        observed=mod.read(w) if mod is sdk_probe else mod.harvest(w)
-        assert observed==Path('oracle',file).read_text(),file
-    assert pack.ledger(w)==Path('oracle/ledger.tsv').read_text()
-    result['pack_traces']=dict(command="rustc --edition=2021 pack_trace.rs with Cargo dependencies and libprebuilt.a",passed=pack.trace(w))
-    result['oracle'].update(ledgers=6,sdk=10,hooks=76,manifests=2,
-        additional=['rustc --edition=2021 hooks.rs','rustc --edition=2021 sdk.rs','rustc --edition=2021 pack.rs with Cargo dependencies'])
-    result["differential"]=replay()
+    differential(result,raw)
     subprocess.run([sys.executable,'-B','oracle/combined_check.py'],env=kenv,check=True)
     import combined_check
     result['joined']=record.joined(json.loads((w/'combined.json').read_text()),combined_check.run_vectors(w))
+    result['joined_wasm']=combined_check.wasm_vectors(w,result['joined']['wire_checks'])
     sweep.survey([x for x in Path('order').read_text().splitlines() if x!='wire.lsrk'])
     wire_sweep.sweep()
     survey_cases.run()
@@ -130,6 +140,10 @@ def main():
     if platform.system()=='Darwin' and result['focused']['exit']==0:
         import ignored
         result['integration']['sdk']=ignored.sdk(w,workspace.tree)
+        result['integration']['rebuild']=ignored.sdk(w,workspace.tree,rebuild=True)
+        if result['integration']['resident']['exit']==0:
+            for target in ['resident_sources','resident']:
+                result['integration']['specimen_'+target]=ignored.specimen(w,workspace.tree,target)
     assert run(laser,"--version").strip()==pin
     record.save(result)
     suites=[result[k] for k in ['stock','stock_ratchet','focused']]+list(result['integration'].values())

@@ -15,6 +15,7 @@ def survey(files):
     results={}
     for name in files:
         dest=check.w/(name+'.tsv')
+        dest.unlink(missing_ok=True)
         command=['kmutate',name,'--root','.','--max','2','--seed','17','--out',str(dest),'--run',
             'TMPDIR="$PWD" python3 -B oracle/sweep.py probe']
         result=subprocess.run(command,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,

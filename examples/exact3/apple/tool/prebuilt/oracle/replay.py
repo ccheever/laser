@@ -1,9 +1,10 @@
+import vectors
 from pathlib import Path
 from itertools import accumulate
 
 def cases(lit):
     result=[Path('oracle/stages.lsrk').read_text()]
-    for i,row in enumerate(Path('oracle/rows.tsv').read_text().splitlines()):
+    for i,row in enumerate(vectors.read('rows.tsv').splitlines()):
         op,arg,raw,answer=row.split('\t')
         b=bytes.fromhex(raw)
         expected=bytes.fromhex(answer)

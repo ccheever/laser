@@ -18,6 +18,7 @@ def probe():
     combined_check.run_vectors(trial)
 
 def sweep():
+    (check.w/'wire.lsrk.tsv').unlink(missing_ok=True)
     cmd=['kmutate','wire.lsrk','--root','.','--max','2','--seed','17','--out',str(check.w/'wire.lsrk.tsv'),
          '--run','python3 -B oracle/wire_sweep.py probe']
     subprocess.run(cmd,env=dict(os.environ,PREBUILT_LEAD=str(Path('..').resolve())),check=True)

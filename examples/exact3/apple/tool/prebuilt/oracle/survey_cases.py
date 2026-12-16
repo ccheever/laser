@@ -2,6 +2,7 @@ from pathlib import Path
 import check,subprocess,os,sys
 def run():
     dest=check.w/'stages.lsrk.tsv'
+    dest.unlink(missing_ok=True)
     cmd=['kmutate','oracle/stages.lsrk','--root','.','--max','12','--seed','17','--out',str(dest),'--run',
          'TMPDIR="$PWD" python3 -B oracle/survey_cases.py probe']
     proc=subprocess.run(cmd,env=dict(os.environ,PREBUILT_LEAD=str(Path('..').resolve())))
