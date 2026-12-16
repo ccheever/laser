@@ -23,6 +23,26 @@ fn main() {
     for seed in 0..19000 {
         let n = generate::generate(seed);
         assert_eq!(ledger::strata(&n), adapter::strata(&n), "strata {seed}");
+        let a = ledger::shape(&n, true);
+        let b = ledger::shape(&n, false);
+        let name = seed.to_string();
+        let pos = seed as u32;
+        let begin = pos + name.len() as u32;
+        let mid = begin + a.len() as u32;
+        let end = mid + b.len() as u32;
+        let why = if seed % 2 == 0 { "λ" } else { "" };
+        let outcome = ledger::Outcome::Refused(why.into());
+        let bits = ledger::strata(&n)
+            .into_iter()
+            .enumerate()
+            .fold(0, |mask, (i, x)| mask | ((x as u32) << i));
+        assert_eq!(
+            adapter::observe(&n, &name, Some(&outcome), pos),
+            (
+                [3, 0, bits, pos, begin, mid, end, end + why.len() as u32],
+                format!("{name}{a}{b}{why}").into_bytes()
+            )
+        );
         if seed % 47 == 0 {
             reduce::candidates_against(n.clone(), seed as usize);
         }
@@ -191,6 +211,6 @@ fn main() {
     assert!(counts.iter().all(|&n| n > 0));
     println!(
         "{}",
-        serde_json::json!({"cluster_rows":reduce::outputs(),"declarations": ranges::CORPORA.iter().copied().map(representatives::compare_table).collect::<Vec<_>>(), "html_cluster_rejected_accepted":grammar(1000000),"trees":19000,"candidate_sets":405,"text_edits":1000000,"runs_floors_verdicts":65536,"unchanged_changed":counts[..2],"bad_good_fields":counts[2..4],"bad_good_cli":counts[4..6],"invalid_valid_utf8":counts[6..8],"floor_invalid_valid":counts[8..]})
+        serde_json::json!({"cluster_rows":reduce::outputs(),"declarations": ranges::CORPORA.iter().copied().map(representatives::compare_table).collect::<Vec<_>>(), "html_cluster_rejected_accepted":grammar(1000000),"trees":19000,"observations":19000,"candidate_sets":405,"text_edits":1000000,"runs_floors_verdicts":65536,"unchanged_changed":counts[..2],"bad_good_fields":counts[2..4],"bad_good_cli":counts[4..6],"invalid_valid_utf8":counts[6..8],"floor_invalid_valid":counts[8..]})
     );
 }

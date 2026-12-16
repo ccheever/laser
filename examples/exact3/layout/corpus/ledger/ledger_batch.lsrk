@@ -1,0 +1,84 @@
+from "shared.lsrk" import LcOutcome, LcSpan
+from "strata.lsrk" import lc_ledger_strata
+from "shape.lsrk" import lc_shape_key
+
+// Each published row borrows four consecutive byte spans. Store absolute
+// offsets so the whole set can be passed directly to lc_ledger_summary.
+fn lc_ledger_publish_observation(outcome: LcOutcome, bits, first: u32, parts: Slice[LcSpan], edit row: Slice[u32]) -> unit:
+	requires parts.len==3 and row.len>=8
+	row[0]=outcome.tag
+	row[1]=outcome.unpublished
+	row[2]=bits
+	row[3]=first+parts[0].first
+	row[4]=first+parts[1].first
+	row[5]=first+parts[2].first
+	row[6]=first+outcome.message_first
+	row[7]=row[6]+outcome.message_count
+
+@export_abi
+pub fn lc_ledger_observe(nodes, p, x: Slice[i32], tag, unpublished, first: u32, digest, reason: Slice[u8], edit row: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if row.len<8: return -1
+	if tag>5 or base_validate(digest)!=as_u64(digest.len) or base_validate(reason)!=as_u64(reason.len): return -2
+	let bits=lc_ledger_strata(nodes:, p:, x:)
+	if bits>127: return -2
+	var parts: FixedArray[LcSpan, 3]=fixed_new()
+	if lc_ranges_copy(s: digest, edit dst:)<0: return -1
+	parts[0]=LcSpan(first: 0, count: digest.len)
+	var at=digest.len
+	for i in 0..<2:
+		let size=lc_shape_key(nodes:, p:, x:, mode: 1-i, node: 0, edge: b"", both: false, expected: 0, actual: 0, edit dst: dst.tail_mut(at))
+		if size<0: return size
+		parts[i+1]=LcSpan(first: at, count: as_u32(size))
+		at+=as_u32(size)
+	if lc_ranges_copy(s: reason, edit dst: dst.tail_mut(at))<0: return -1
+	let size=at+reason.len
+	if first>0xffffffff-size: return -2
+	let outcome=LcOutcome(tag:, unpublished:, difference: 0xffffffff, message_first: at, message_count: reason.len)
+	lc_ledger_publish_observation(outcome:, bits:, first:, parts: parts.as_slice(), edit row:)
+	return as_i64(size)
+
+// state = committed bytes, first byte for this corpus, number of
+// diagnostics, number before this corpus. A failed read supersedes
+// earlier checks for this corpus only. Empty errors still count.
+@export_abi
+pub fn lc_ledger_notice(op, set_id: u32, failed: bool, message: Slice[u8], edit state: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if state.len<4 or state[0]>dst.len: return -1
+	if op==0 or op>7 or set_id>1 or state[1]>state[0] or state[3]>state[2]: return -2
+	if base_validate(message)!=as_u64(message.len): return -2
+	var start=state[1]
+	var before=state[3]
+	if op==1:
+		start=state[0]
+		before=state[2]
+	var used=state[0]
+	var count=state[2]
+	if failed:
+		if op==2 or op==5:
+			used=start
+			count=before
+		if count==0xffffffff: return -2
+		var header: FixedArray[u8, 32]=fixed_new()
+		var pos: FixedArray[u32, 2]=fixed_new()
+		if count!=0:
+			let _=lcl_add(s: b"\n", edit dst: header.as_mut_slice(), edit pos: pos.as_mut_slice())
+		if op==2:
+			let _=lcl_add(s: b"read ledger: ", edit dst: header.as_mut_slice(), edit pos: pos.as_mut_slice())
+		if op==5:
+			let _=lcl_add(s: b"read clusters: ", edit dst: header.as_mut_slice(), edit pos: pos.as_mut_slice())
+		if op==4:
+			let n=lc_ranges_set_name(set_id:, edit dst: header.as_mut_slice().tail_mut(pos[0]))
+			pos[0]+=as_u32(n)
+			let _=lcl_add(s: b" ledger changed\n", edit dst: header.as_mut_slice(), edit pos: pos.as_mut_slice())
+		if as_u64(used)+as_u64(pos[0])+as_u64(message.len)>as_u64(dst.len): return -1
+		let _=lc_ranges_copy(s: header.as_slice().take(pos[0]), edit dst: dst.tail_mut(used))
+		used+=pos[0]
+		let _=lc_ranges_copy(s: message, edit dst: dst.tail_mut(used))
+		used+=message.len
+		count+=1
+	state[0]=used
+	state[1]=start
+	state[2]=count
+	state[3]=before
+	return as_i64(used)

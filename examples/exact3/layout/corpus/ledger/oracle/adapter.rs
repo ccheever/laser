@@ -169,3 +169,55 @@ pub(crate) fn grow(old: usize) -> usize {
     assert!(n > old);
     n
 }
+
+pub fn observe(
+    doc: &document::Node,
+    digest: &str,
+    outcome: Option<&Outcome>,
+    first: u32,
+) -> ([u32; 8], Vec<u8>) {
+    let (tag, result, reason) = outcome.map(details).unwrap_or((5, [0; 8], ""));
+    let mut t = Tree::default();
+    t.push(doc, 0);
+    let mut row = [0; 8];
+    let bytes = text(256, |dst| {
+        k::lc_ledger_observe(
+            &t.nodes,
+            &t.props,
+            &t.extra,
+            tag,
+            result[5] as u32,
+            first,
+            digest.as_bytes(),
+            reason.as_bytes(),
+            &mut row,
+            dst,
+        )
+        .unwrap()
+    });
+    (row, bytes.into_bytes())
+}
+
+pub fn notice(
+    op: i32,
+    set: Set,
+    error: Option<&str>,
+    state: &mut [u32; 4],
+    bytes: &mut Vec<u8>,
+) -> usize {
+    loop {
+        let n = k::lc_ledger_notice(
+            op.try_into().unwrap(),
+            set as u32,
+            error.is_some(),
+            error.unwrap_or_default().as_bytes(),
+            state,
+            bytes,
+        )
+        .unwrap();
+        if n != -1 {
+            return n.try_into().unwrap();
+        }
+        bytes.resize(grow(bytes.len().max(64)), 0);
+    }
+}

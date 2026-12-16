@@ -4,7 +4,8 @@ pub fn verify() -> Result<(), String> {
     let mut live = None;
     let mut stored = String::new();
     let mut clusters = String::new();
-    let mut first = 0;
+    let mut notes = [0; 4];
+    let mut used = 0;
     let mut failed = false;
     loop {
         let sequence = state[0];
@@ -13,20 +14,20 @@ pub fn verify() -> Result<(), String> {
             return if state[4] == 0 {
                 Ok(())
             } else {
-                Err(failures.join("\n"))
+                failures.truncate(used);
+                Err(String::from_utf8(failures).unwrap())
             };
         }
         let corpus = CORPORA[state[2] as usize];
         let set = Set::BOTH[state[3] as usize];
         let result = match op {
             1 => {
-                first = failures.len();
                 live = None;
                 run(corpus).map(|v| live = Some(v))
             }
             2 => fs::read_to_string(data_path(&corpus.file(path(set))))
                 .map(|s| stored = s)
-                .map_err(|e| format!("read ledger: {e}")),
+                .map_err(|e| e.to_string()),
             3 => matched_seeds(corpus, set, &stored).and_then(|before| {
                 check_floor(
                     set,
@@ -36,23 +37,24 @@ pub fn verify() -> Result<(), String> {
                 )
             }),
             4 => match ledger_difference(&stored, &live.as_ref().unwrap()[set as usize].ledger) {
-                Some(diff) => Err(format!("{} ledger changed\n{diff}", set.name())),
+                Some(diff) => Err(diff),
                 None => Ok(()),
             },
             5 => fs::read_to_string(data_path(&corpus.file("development-clusters.tsv")))
                 .map(|s| clusters = s)
-                .map_err(|e| format!("read clusters: {e}")),
+                .map_err(|e| e.to_string()),
             6 => crate::reduce::verify_clusters(corpus, &clusters, &stored),
             7 => crate::representatives::verify(corpus, &clusters).map(drop),
             _ => panic!("invalid verify action {op}"),
         };
         failed = result.is_err();
-        if let Err(e) = result {
-            if matches!(op, 1 | 2 | 5) {
-                failures.truncate(first);
-            }
-            failures.push(e);
-        }
+        used = crate::lc_ledger::notice(
+            op,
+            set,
+            result.as_ref().err().map(String::as_str),
+            &mut notes,
+            &mut failures,
+        );
     }
 }
 

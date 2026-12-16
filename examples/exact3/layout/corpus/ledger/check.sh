@@ -13,6 +13,7 @@ export TMPDIR="${CARGO_TARGET_DIR:?}/layout-corpus${LC_GATE_SLOT:+-slot-${LC_GAT
 mkdir -p "$TMPDIR"
 ulimit -c 0
 export PYTHONPATH="$PWD/oracle"
+if [[ ${1:-} == quick ]]; then exec python3 -B ledger/oracle/quick.py "${2:?module}"; fi
 if [[ ${1:-} == integration ]]; then exec python3 -B ledger/oracle/integration.py; fi
 if [[ ${1:-} == bench ]]; then exec python3 -B ledger/oracle/bench.py; fi
 if [[ ${1:-} == harvest ]]; then exec python3 -B ledger/oracle/harvest.py; fi

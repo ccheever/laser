@@ -45,6 +45,27 @@ fn check<T: std::fmt::Debug + PartialEq + Clone + 'static>(
 }
 fn main() {
     let doc = Node::default();
+    let bits = ledger::strata(&doc)
+        .into_iter()
+        .enumerate()
+        .fold(0, |bits, (i, x)| bits | ((x as u32) << i));
+    let kinds = ledger::shape(&doc, true);
+    let topology = ledger::shape(&doc, false);
+    let split = 1 + kinds.len() as u32;
+    let end = split + topology.len() as u32;
+    check(
+        "observe",
+        "ledger_observe",
+        (
+            [0, 0, bits, 0, 1, split, end, end],
+            format!("d{kinds}{topology}").into_bytes(),
+        ),
+        || adapter::observe(&doc, "d", Some(&Outcome::Matched), 0),
+    );
+    let why = ledger::observed("a", "b").unwrap();
+    check("notice", "ledger_notice", why.len(), || {
+        adapter::notice(3, Set::Development, Some(&why), &mut [0; 4], &mut vec![])
+    });
     let seeds = BTreeSet::from([1, 2, 7]);
     let empty = BTreeSet::new();
     let c = CORPORA[1];

@@ -7,6 +7,7 @@ from inputs import imports
 def flag(x): return str(bool(x)).lower()
 def suite(data):
     src=[(folder/'replay.lsrk').read_text()]
+    src.extend(path.read_text() for path in sorted(folder.glob('*_checks.lsrk')))
     for i,(tag,*args) in enumerate(data):
         calls=[]
         if tag=='recover':
@@ -58,7 +59,7 @@ def suite(data):
     return '\n'.join(src)
 
 def extra():
-    adapter=read('adapter').replace('let mut t = Tree::default();','if std::env::args().len()>1{return String::new()}let mut t = Tree::default();')
+    adapter=read('adapter').replace('let mut t = Tree::default();','if std::env::args().len()>1{return String::new()}let mut t = Tree::default();',1)
     assert 'args().len()' in adapter
     exe=compile_oracle('ledger_native',dry()+'use adapter as lc_ledger; mod adapter {'+adapter+pack.replace('fn pack(', 'pub(super) fn pack(')+bridge()+read('report')+'}\n'+read('native')+read('grammar'),native_modules,['ledger'])
     stats=json.loads(run(exe))
@@ -67,6 +68,8 @@ def extra():
     return stats
 
 faults={
+    'notice':('b"read clusters: "', 'b"read cluster: "'),
+    'observe':('row[2]=bits', 'row[2]=0'),
     'mask':('projected[p+13]=as_i32(row.piece_first)','projected[p+13]=frames[p+13]'),
     'session':('count!=r.count','count==r.count'),
     'plan':('info[i*2+1]=child.child_count','info[i*2+1]=0'),
@@ -136,5 +139,7 @@ else:
         report['mutations']=challenge()
         from vendor import check_base
         report['base']=check_base()
+        from provenance import verify as checked_sweeps
+        report['sweeps']=checked_sweeps()
         report['commands']=COMMANDS
         path.write_text(json.dumps(report,indent=2)+'\n')

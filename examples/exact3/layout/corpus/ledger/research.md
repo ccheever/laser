@@ -109,3 +109,31 @@ parameters internal on Wasm. A second scratch array avoids a shared
 borrow conflict across branches. The mutable argument group syntax
 requires an explicit edit per slice. The lane blocker log has the exact
 diagnostics and the requests for the compiler and lead.
+
+## Update 7 rerun
+
+The full check before edits reproduced commit 2576b813ba byte for byte
+with the compiler selected by the environment. The historical two-fault
+sample remains in oracle/mutation-sample.tsv. Its companion JSON records
+the pin and baseline hashes reconstructed from that revision. Those
+old results are excluded from the new counts.
+
+Each changed implementation has its own fixed tests in a separate
+*_checks.lsrk module. The fast sweep first tests the reachable cases
+for the changed function. The fallback runs the whole module's cases.
+The two workers have separate compiler workspaces. The default check
+compares the recorded hashes of the compiler, scripts, fixed inputs,
+joined shared code, implementation dependencies and vendor files,
+and reruns the private tests on all backends. It never schedules a
+new kmutate sweep itself. With a full error buffer a successful read
+can still advance. The first ledger_batch sweep missed this boundary.
+A focused test now distinguishes equality from overflow.
+
+K takes one packed document and an observation and writes the digest,
+shape, topology and reason spans with the stratum bits. It publishes
+the row after checking the final byte offset. The verification cursor
+tracks the byte prefix and error count at entry to each corpus. If a
+read fails, K discards that corpus's tentative diagnostics and keeps
+earlier corpora. The generated differential compares offsets, payloads
+and flags with Rust across all 19,000 trees. The Rust carrier still
+retains the accumulated backing vectors between calls into read_for.

@@ -5,21 +5,14 @@ struct Summary {
 }
 impl Summary {
     fn push(&mut self, document: &Node, digest: &str, outcome: Option<&Outcome>) {
-        let (tag, row, reason) = outcome
-            .map(crate::lc_ledger::details)
-            .unwrap_or((5, [0; 8], ""));
-        let bits = crate::lc_ledger::bits(document);
-        self.rows.extend([tag, row[5] as u32, bits]);
-        for s in [
+        let (row, keys) = crate::lc_ledger::observe(
+            document,
             digest,
-            &shape(document, true),
-            &shape(document, false),
-            reason,
-        ] {
-            self.rows.push(self.bytes.len().try_into().unwrap());
-            self.bytes.extend_from_slice(s.as_bytes());
-        }
-        self.rows.push(self.bytes.len().try_into().unwrap());
+            outcome,
+            self.bytes.len().try_into().unwrap(),
+        );
+        self.rows.extend(row);
+        self.bytes.extend(keys);
     }
     fn output(&self, corpus: Corpus, set: Set, admission: bool) -> String {
         let id = CORPORA.iter().position(|&c| c == corpus).unwrap();
