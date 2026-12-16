@@ -341,3 +341,27 @@ patch 0. Omitting ks_len_encode hit the nonempty prefix assertion.
 Omitting ks_len_register hit the successful registration assertion.
 All five negative processes returned -6. This separate experiment
 does not increase the count of distinct skip checks in evidence.json.
+
+## Final lengths check at integration 6af607bf61
+
+[observed] Stock and overlay matched all 6,092 records. The replay
+passed 279 tests and the additional boundary suite passed five on
+all three native arms and Wasm. Native and Wasm each had 2,004
+Lean approvals and 1,324 residual sites. All 166 targeted faults
+and six boundary variants were refused. The generated examples
+ran inside the same command, including the public patch stream.
+The stock and integrated suites both passed 153 style and 30 SVG
+tests. The style suite reached 72 distinct bindings and the SVG
+suite reached 13. In the vector executable, 61 of 61 individual
+skips were refused. The skip count is limited to the lengths and
+property calls and three selected shared entries. The calculation
+and dependent groups maintain their own controls.
+
+[design] The wire row is complete for its own borrowed-stream
+interface. Its encoder emits bytes from the K prefix writer and its
+decoder publishes only on K's instruction. A font comparison is
+carried between two cursor calls, with the original reader advanced
+by the calculation provider. The surrounding live property snapshot
+is owned outside wire.rs. Ownership of that snapshot and the four
+other partial paths remains open as described in NOTES.md. These
+group results do not set the crate-wide rung.

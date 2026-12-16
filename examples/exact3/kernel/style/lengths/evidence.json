@@ -5,6 +5,8 @@
     "commands": [
       "git rev-parse --verify '3214567e49a7c269f30b969994aa3e2fde1541a2^{commit}'",
       "$LASER --version",
+      "$LASER check $CARGO_TARGET_DIR/lengths-run/api.lsrk --json",
+      "$LASER check $CARGO_TARGET_DIR/lengths-run/joined.lsrk --json",
       "rustc --version",
       "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/lengths-run/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example lengths"
     ],
@@ -45,49 +47,1054 @@
         "vector.lsrk": "c34048a48be86b695fb114e2f7d3dc3f0c598147befe4b224f17a297e0092523"
       }
     },
+    "linked": {
+      "imports": {
+        "lengths/metrics.lsrk": [
+          "KsMetricColumn",
+          "KsPaintRow",
+          "ks_paint_row",
+          "ks_metrics_override",
+          "ks_color_pack"
+        ],
+        "lengths/relative.lsrk": [
+          "KsRelativeEntry",
+          "KsLineHeight",
+          "KsStyleValue",
+          "KsPreparedLength",
+          "KsComparisonPool",
+          "ks_relative_unit_px",
+          "ks_comparison_insert",
+          "ks_calc_expression_lookup",
+          "ks_calc_parsed_dimension",
+          "ks_style_value_new",
+          "ks_style_value_store",
+          "ks_style_value_read",
+          "ks_style_props_pixels"
+        ],
+        "lengths/wire.lsrk": [
+          "KsReader",
+          "KsWriter",
+          "KsRelativeEntry"
+        ],
+        "lengths/typeface.lsrk": [
+          "KsTypeParts",
+          "KsStyleValue",
+          "ks_typeface_key",
+          "ks_typeface_stack_lookup",
+          "ks_typeface_entry",
+          "ks_style_value_new",
+          "ks_style_value_store"
+        ],
+        "lengths/scale.lsrk": [
+          "KsScaleOrigin",
+          "KsMetricColumn",
+          "ks_scale_substitute",
+          "ks_scale_lookup",
+          "ks_calc_parse_dimension",
+          "ks_calc_parsed_dimension",
+          "ks_theme_scan",
+          "ks_theme_insert"
+        ],
+        "lengths/theme.lsrk": [
+          "KsThemeEntry",
+          "KsThemeScope",
+          "KsThemeContext",
+          "KsThemeBinding",
+          "ks_theme_table",
+          "ks_theme_put",
+          "ks_theme_bind",
+          "ks_theme_restore",
+          "ks_theme_find",
+          "ks_theme_recorded",
+          "ks_theme_measurement",
+          "ks_theme_reads",
+          "ks_theme_admits"
+        ]
+      },
+      "modules": [
+        "relative",
+        "calculation",
+        "value",
+        "dimension",
+        "projection",
+        "theme",
+        "scale",
+        "insets",
+        "variables",
+        "resolve",
+        "paint",
+        "grammar_ops",
+        "family",
+        "box_controls"
+      ],
+      "sha256": {
+        "api": "9cac97449801d3f913c9711af883a40be5dc35f1f0ad3752f0a66e7b4bcc1915",
+        "joined": "6db8c5196ac07503c4fab60125b390183cadf7ea7be55ebdbbd498086811b230"
+      }
+    },
     "vectors": {
-      "count": 5847,
-      "sha256": "f9de17fb108343c0915ea2abd5addbfd7c108bae9406797e2cda0af4177b2d17"
+      "count": 6092,
+      "sha256": "655872c0f9e1b2f952aa8c8702906e87e26e98f0e37b642b87f629620fc44bb6"
     }
   },
   "rung1": {
-    "sha256": "72193dff8f8fc348438829f90d653c270d5928dd1766961b6f100c82a21387a9",
+    "sha256": "a9f4616ce21b4bd1489eaca46e53c7ecde853027dba68dda20534728bf6ac752",
     "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/lengths-run/style.lsrk --lean --target=native64 --json",
       "$LASER build $CARGO_TARGET_DIR/lengths-run/style.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/lengths-run/abi --static-lib $CARGO_TARGET_DIR/lengths-run/abi/libstyle.a --json"
     ],
     "native64": {
-      "approved": 1683,
-      "residual": 1136,
-      "functions": 336,
-      "verified": 148
+      "approved": 2004,
+      "residual": 1324,
+      "functions": 401,
+      "verified": 181
     }
   },
   "rung2": {
     "vectors": {
-      "count": 5847,
-      "sha256": "f9de17fb108343c0915ea2abd5addbfd7c108bae9406797e2cda0af4177b2d17"
+      "count": 6092,
+      "sha256": "655872c0f9e1b2f952aa8c8702906e87e26e98f0e37b642b87f629620fc44bb6"
     },
     "commands": [
       "$LASER test $CARGO_TARGET_DIR/lengths-run/replay.lsrk --json",
       "$LASER build $CARGO_TARGET_DIR/lengths-run/replay.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/lengths-run/replay.wasm --json",
-      "node oracle/wasm.mjs $CARGO_TARGET_DIR/lengths-run/replay.wasm"
+      "node oracle/wasm.mjs $CARGO_TARGET_DIR/lengths-run/replay.wasm",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/lengths-run/abi --extern=laser_style=$CARGO_TARGET_DIR/lengths-run/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/lengths-run/abi --extern=laser_style=$CARGO_TARGET_DIR/lengths-run/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/lengths-run/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example lengths_generated",
+      "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/lengths-run/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example lengths_patches -- stock $CARGO_TARGET_DIR/lengths-run/patches.bin",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/lengths-run/abi --extern=laser_style=$CARGO_TARGET_DIR/lengths-run/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/lengths-run/abi --extern=laser_style=$CARGO_TARGET_DIR/lengths-run/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/lengths-run/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example lengths_patches -- integrated $CARGO_TARGET_DIR/lengths-run/patches.bin",
+      "$LASER test $CARGO_TARGET_DIR/lengths-run/lengths-boundaries/control.lsrk --json",
+      "$LASER build $CARGO_TARGET_DIR/lengths-run/lengths-boundaries/control.lsrk --lean --target=wasm32 -o $CARGO_TARGET_DIR/lengths-run/lengths-boundaries/control.wasm --json",
+      "node oracle/wasm.mjs $CARGO_TARGET_DIR/lengths-run/lengths-boundaries/control.wasm",
+      "$LASER test $CARGO_TARGET_DIR/lengths-run/lengths-boundaries/negative.lsrk --json"
     ],
-    "passed": 254,
+    "passed": 279,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
-    ]
+    ],
+    "lengths_generated": {
+      "per_entry": 1000000,
+      "additional_comparisons": [
+        "typeface_part",
+        "typeface_entry",
+        "family_key_of",
+        "scale_substitute",
+        "wire_cursor",
+        "number_in"
+      ],
+      "seed": "789153",
+      "accepted": {
+        "parse": 412132,
+        "named_length": 72960,
+        "text_style": 161335,
+        "relative_of": 38685,
+        "metric": 183781,
+        "parts": 331898,
+        "family": 123384,
+        "members": 97432,
+        "scale_row": 125146,
+        "scale_item": 534530,
+        "named_in": 559952,
+        "substitute": 885791,
+        "math": 103824,
+        "fold_lengths": 768180,
+        "relative_wire": 46287,
+        "pixels": 1618,
+        "as_written": 193463,
+        "names": 619047,
+        "declared": 325737,
+        "resolved": 20865,
+        "measured": 77429
+      }
+    },
+    "patches": {
+      "seed": 390317,
+      "accepted": 304002,
+      "rejected": 335832,
+      "partial": 360166
+    },
+    "refused": [
+      "column",
+      "neutral",
+      "named",
+      "number",
+      "length",
+      "written",
+      "omitted",
+      "auto",
+      "percent",
+      "grouped",
+      "separator",
+      "pitch",
+      "normal",
+      "device",
+      "rem",
+      "em",
+      "style",
+      "ramp",
+      "viewport",
+      "fontMath",
+      "basis",
+      "maximum",
+      "capped",
+      "role",
+      "alias",
+      "hairline",
+      "lengthRamp",
+      "min",
+      "swap",
+      "capPx",
+      "mode",
+      "vp",
+      "remSuffix",
+      "stroke",
+      "pxOnly",
+      "relative",
+      "font",
+      "width",
+      "dimension",
+      "negative",
+      "plain",
+      "zero",
+      "pxNegative",
+      "route",
+      "cellRoute",
+      "pixelRoute",
+      "unitless",
+      "extra",
+      "wireCount",
+      "encodeIndex",
+      "encodeBits",
+      "encodeRow",
+      "short",
+      "wireFinite",
+      "wireOne",
+      "wireCap",
+      "wireText",
+      "wireRamp",
+      "mask",
+      "ordered",
+      "missing",
+      "wireExpression",
+      "wireUnit",
+      "wireEOF",
+      "weight",
+      "typeStyle",
+      "typeWeight",
+      "leading",
+      "familyHash",
+      "quote",
+      "familyComma",
+      "generic",
+      "system",
+      "keyComma",
+      "lower",
+      "baseName",
+      "web",
+      "shipped",
+      "full",
+      "cells",
+      "item",
+      "mathTail",
+      "seen",
+      "function",
+      "units",
+      "depth",
+      "group",
+      "bit",
+      "kind",
+      "roleCase",
+      "synthetic",
+      "nested",
+      "depthLimit",
+      "self",
+      "aliasMath",
+      "shadows",
+      "color",
+      "numberRows",
+      "typeRows",
+      "fallback",
+      "shadowPrecision",
+      "remOnly",
+      "projectWeight",
+      "projectNumber",
+      "stackRequest",
+      "stackHash",
+      "memberText",
+      "emptyStack",
+      "metricSelect",
+      "metricRole",
+      "varying",
+      "projectTrim",
+      "terminal",
+      "stretch",
+      "foldLimit",
+      "foldKind",
+      "advance",
+      "pending",
+      "ready",
+      "fontPixel",
+      "initialRoot",
+      "afterRead",
+      "fontZero",
+      "noteBits",
+      "noteClear",
+      "noteRetry",
+      "noteRole",
+      "scopeRestore",
+      "scopeThread",
+      "replyMissing",
+      "stepRetry",
+      "stepToken",
+      "wireState",
+      "wireOr",
+      "wireLimit",
+      "wireLate",
+      "scaleNames",
+      "queryDepth",
+      "queryRetry",
+      "queryAlias",
+      "wireFirstOr",
+      "identity",
+      "projection",
+      "heightTag",
+      "nameOrder",
+      "references",
+      "shadowText",
+      "emptyStart",
+      "emptyBytes",
+      "replyBytes",
+      "terminalUnit",
+      "maxKind",
+      "maxFlags",
+      "readBounds",
+      "queryOr",
+      "queryUtf8",
+      "storeBytes",
+      "storeCount",
+      "storeLimit",
+      "measureEntry",
+      "measureDepth",
+      "readChild",
+      "probe",
+      "probeTag",
+      "typedWeight",
+      "keyInput"
+    ],
+    "wasm_mutations": [
+      {
+        "sha256": "24b4bcb7f4fed841891acf79b88118f6c4f25e5ca320a7bb63e4f916322626b7",
+        "results": {
+          "control": "pass",
+          "column": "mismatch",
+          "neutral": "mismatch",
+          "named": "mismatch",
+          "number": "mismatch",
+          "length": "mismatch",
+          "written": "mismatch",
+          "omitted": "mismatch",
+          "auto": "mismatch",
+          "percent": "mismatch",
+          "grouped": "mismatch",
+          "separator": "mismatch",
+          "pitch": "mismatch",
+          "normal": "mismatch",
+          "device": "mismatch",
+          "rem": "mismatch",
+          "em": "mismatch"
+        },
+        "commands": [
+          "$LASER build $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch0.lsrk --lean --target=wasm32 -o $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch0.wasm --json",
+          "node lengths/oracle/faults.mjs $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch0.wasm"
+        ]
+      },
+      {
+        "sha256": "7fb480ea7b6ddbb7e6b671a21ba625d0d254e4f95415213df24b005d1fe2a9f2",
+        "results": {
+          "control": "pass",
+          "style": "mismatch",
+          "ramp": "mismatch",
+          "viewport": "mismatch",
+          "fontMath": "mismatch",
+          "basis": "mismatch",
+          "maximum": "mismatch",
+          "capped": "mismatch",
+          "role": "mismatch",
+          "alias": "mismatch",
+          "hairline": "mismatch",
+          "lengthRamp": "mismatch",
+          "min": "mismatch",
+          "swap": "mismatch",
+          "capPx": "mismatch",
+          "mode": "mismatch",
+          "vp": "mismatch"
+        },
+        "commands": [
+          "$LASER build $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch16.lsrk --lean --target=wasm32 -o $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch16.wasm --json",
+          "node lengths/oracle/faults.mjs $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch16.wasm"
+        ]
+      },
+      {
+        "sha256": "dc52efe0f283edd1886a4af347a163fa59fb54444c7f043eaaa4830fe32fb412",
+        "results": {
+          "control": "pass",
+          "remSuffix": "mismatch",
+          "stroke": "mismatch",
+          "pxOnly": "mismatch",
+          "relative": "mismatch",
+          "font": "mismatch",
+          "width": "mismatch",
+          "dimension": "mismatch",
+          "negative": "mismatch",
+          "plain": "mismatch",
+          "zero": "mismatch",
+          "pxNegative": "mismatch",
+          "route": "mismatch",
+          "cellRoute": "mismatch",
+          "pixelRoute": "mismatch",
+          "unitless": "mismatch",
+          "extra": "mismatch"
+        },
+        "commands": [
+          "$LASER build $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch32.lsrk --lean --target=wasm32 -o $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch32.wasm --json",
+          "node lengths/oracle/faults.mjs $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch32.wasm"
+        ]
+      },
+      {
+        "sha256": "40aa3401a54d6e7c1855e99c34a4c21e2128ab35e9998365bec2bfda47e5f1f5",
+        "results": {
+          "control": "pass",
+          "wireCount": "mismatch",
+          "encodeIndex": "mismatch",
+          "encodeBits": "mismatch",
+          "encodeRow": "mismatch",
+          "short": "mismatch",
+          "wireFinite": "mismatch",
+          "wireOne": "mismatch",
+          "wireCap": "mismatch",
+          "wireText": "mismatch",
+          "wireRamp": "mismatch",
+          "mask": "mismatch",
+          "ordered": "mismatch",
+          "missing": "mismatch",
+          "wireExpression": "mismatch",
+          "wireUnit": "mismatch",
+          "wireEOF": "mismatch"
+        },
+        "commands": [
+          "$LASER build $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch48.lsrk --lean --target=wasm32 -o $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch48.wasm --json",
+          "node lengths/oracle/faults.mjs $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch48.wasm"
+        ]
+      },
+      {
+        "sha256": "45d0bfcb0c5c0a15a651a147bae65f4d8d4ab7ec20172bbc4ba40b86dd665554",
+        "results": {
+          "control": "pass",
+          "weight": "mismatch",
+          "typeStyle": "mismatch",
+          "typeWeight": "mismatch",
+          "leading": "mismatch",
+          "familyHash": "mismatch",
+          "quote": "mismatch",
+          "familyComma": "mismatch",
+          "generic": "mismatch",
+          "system": "mismatch",
+          "keyComma": "mismatch",
+          "lower": "mismatch",
+          "baseName": "mismatch",
+          "web": "mismatch",
+          "shipped": "mismatch",
+          "full": "mismatch",
+          "cells": "mismatch"
+        },
+        "commands": [
+          "$LASER build $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch64.lsrk --lean --target=wasm32 -o $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch64.wasm --json",
+          "node lengths/oracle/faults.mjs $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch64.wasm"
+        ]
+      },
+      {
+        "sha256": "9533370ea17654641b122389a78d8f33cc0c4a319b61f30270062156816532d4",
+        "results": {
+          "control": "pass",
+          "item": "mismatch",
+          "mathTail": "mismatch",
+          "seen": "mismatch",
+          "function": "mismatch",
+          "units": "mismatch",
+          "depth": "mismatch",
+          "group": "mismatch",
+          "bit": "mismatch",
+          "kind": "mismatch",
+          "roleCase": "mismatch",
+          "synthetic": "mismatch",
+          "nested": "mismatch",
+          "depthLimit": "mismatch",
+          "self": "mismatch",
+          "aliasMath": "mismatch",
+          "shadows": "mismatch"
+        },
+        "commands": [
+          "$LASER build $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch80.lsrk --lean --target=wasm32 -o $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch80.wasm --json",
+          "node lengths/oracle/faults.mjs $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch80.wasm"
+        ]
+      },
+      {
+        "sha256": "f9d7777dd132b06ad2f41f41b7c84f5cfe62054dafebaef21ba7ec70b4ac8aa7",
+        "results": {
+          "control": "pass",
+          "color": "mismatch",
+          "numberRows": "mismatch",
+          "typeRows": "mismatch",
+          "fallback": "mismatch",
+          "shadowPrecision": "mismatch",
+          "remOnly": "mismatch",
+          "projectWeight": "mismatch",
+          "projectNumber": "mismatch",
+          "stackRequest": "mismatch",
+          "stackHash": "mismatch",
+          "memberText": "mismatch",
+          "emptyStack": "mismatch",
+          "metricSelect": "mismatch",
+          "metricRole": "mismatch",
+          "varying": "mismatch",
+          "projectTrim": "mismatch"
+        },
+        "commands": [
+          "$LASER build $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch96.lsrk --lean --target=wasm32 -o $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch96.wasm --json",
+          "node lengths/oracle/faults.mjs $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch96.wasm"
+        ]
+      },
+      {
+        "sha256": "f31e98bcddda76cad39b764985edd22e385fab41232c9321de5fe29e7f8218ff",
+        "results": {
+          "control": "pass",
+          "terminal": "mismatch",
+          "stretch": "mismatch",
+          "foldLimit": "mismatch",
+          "foldKind": "mismatch",
+          "advance": "trap 2",
+          "pending": "mismatch",
+          "ready": "mismatch",
+          "fontPixel": "mismatch",
+          "initialRoot": "mismatch",
+          "afterRead": "mismatch",
+          "fontZero": "mismatch",
+          "noteBits": "mismatch",
+          "noteClear": "mismatch",
+          "noteRetry": "mismatch",
+          "noteRole": "mismatch",
+          "scopeRestore": "mismatch"
+        },
+        "commands": [
+          "$LASER build $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch112.lsrk --lean --target=wasm32 -o $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch112.wasm --json",
+          "node lengths/oracle/faults.mjs $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch112.wasm"
+        ]
+      },
+      {
+        "sha256": "8e999001ac52409c7b56c4843b349e494ff426078193255fd5888e0f37a31f95",
+        "results": {
+          "control": "pass",
+          "scopeThread": "mismatch",
+          "replyMissing": "mismatch",
+          "stepRetry": "mismatch",
+          "stepToken": "mismatch",
+          "wireState": "mismatch",
+          "wireOr": "mismatch",
+          "wireLimit": "mismatch",
+          "wireLate": "mismatch",
+          "scaleNames": "mismatch",
+          "queryDepth": "mismatch",
+          "queryRetry": "mismatch",
+          "queryAlias": "mismatch",
+          "wireFirstOr": "mismatch",
+          "identity": "mismatch",
+          "projection": "mismatch",
+          "heightTag": "mismatch"
+        },
+        "commands": [
+          "$LASER build $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch128.lsrk --lean --target=wasm32 -o $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch128.wasm --json",
+          "node lengths/oracle/faults.mjs $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch128.wasm"
+        ]
+      },
+      {
+        "sha256": "d8226889b7cd1bfd95cde89aa218cf03300d77c6e7314af625d1f4b719c3c46e",
+        "results": {
+          "control": "pass",
+          "nameOrder": "mismatch",
+          "references": "trap 1",
+          "shadowText": "mismatch",
+          "emptyStart": "mismatch",
+          "emptyBytes": "mismatch",
+          "replyBytes": "mismatch",
+          "terminalUnit": "mismatch",
+          "maxKind": "mismatch",
+          "maxFlags": "mismatch",
+          "readBounds": "mismatch",
+          "queryOr": "mismatch",
+          "queryUtf8": "mismatch",
+          "storeBytes": "mismatch",
+          "storeCount": "mismatch",
+          "storeLimit": "mismatch",
+          "measureEntry": "mismatch"
+        },
+        "commands": [
+          "$LASER build $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch144.lsrk --lean --target=wasm32 -o $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch144.wasm --json",
+          "node lengths/oracle/faults.mjs $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch144.wasm"
+        ]
+      },
+      {
+        "sha256": "e0d3f8913db91c999a70a7589009ee94193cd7cfe14346f84bfd66e570eb7c36",
+        "results": {
+          "control": "pass",
+          "measureDepth": "mismatch",
+          "readChild": "mismatch",
+          "probe": "mismatch",
+          "probeTag": "mismatch",
+          "typedWeight": "mismatch",
+          "keyInput": "mismatch"
+        },
+        "commands": [
+          "$LASER build $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch160.lsrk --lean --target=wasm32 -o $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch160.wasm --json",
+          "node lengths/oracle/faults.mjs $CARGO_TARGET_DIR/lengths-run/lengths-faults/batch160.wasm"
+        ]
+      }
+    ],
+    "boundary_tests": {
+      "passed": 5,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "wasm": [
+        "laser_test_ks_len_resume_at_end",
+        "laser_test_ks_len_short_record",
+        "laser_test_ks_len_numeric_kind",
+        "laser_test_ks_len_background_role",
+        "laser_test_ks_len_reference_end"
+      ],
+      "refused": [
+        {
+          "file": "theme.lsrk",
+          "line": "93",
+          "original": "start>rows.len/6",
+          "change": "start>=rows.len/6"
+        },
+        {
+          "file": "theme.lsrk",
+          "line": "93",
+          "original": "mode>4 or not num_utf8(query)",
+          "change": "mode>=4 or not num_utf8(query)"
+        },
+        {
+          "file": "theme.lsrk",
+          "line": "229",
+          "original": "saved.len<3 or state.len<3",
+          "change": "saved.len<3 and state.len<3"
+        },
+        {
+          "file": "metrics.lsrk",
+          "line": "19",
+          "original": "if number: return sc_number_in",
+          "change": "if false: return sc_number_in"
+        },
+        {
+          "file": "metrics.lsrk",
+          "line": "131",
+          "original": "if choice==1: return ks_role",
+          "change": "if false: return ks_role"
+        },
+        {
+          "file": "scale.lsrk",
+          "line": "244",
+          "original": "if used<=dst.len:",
+          "change": "if used<dst.len:"
+        }
+      ]
+    },
+    "sweeps": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+      "replay": "b6479e63d11e73cfea1824c357e62fb372ee486b3ca00cbdce8117c552d869d8",
+      "original_context": {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "replay": "42691e0248c1ec10a96aa4932e224bbcfbb68ccd859eaff3fe1482431179bcdb",
+        "scale_sha256": "a4f3de9f1a4961f7a0f823ebf693a3de0864fd2c8f3f84b1c5cd563bb04972ba",
+        "revision": "b1cac5f745",
+        "applies_to": "all sampled files except scale.lsrk"
+      },
+      "cases": 72,
+      "equivalent": 0,
+      "fixed": 4,
+      "command": "kmutate lengths/FILE.lsrk --root . --max 12 --jobs JOBS --timeout 120 --run 'python3 -B lengths/oracle/fast.py'",
+      "jobs": {
+        "metrics.lsrk": 2,
+        "relative.lsrk": 2,
+        "wire.lsrk": 2,
+        "typeface.lsrk": 2,
+        "scale.lsrk": 1,
+        "theme.lsrk": 2
+      }
+    }
   },
   "rung3": {
     "commands": [
-      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/lengths-run/abi --extern=laser_style=$CARGO_TARGET_DIR/lengths-run/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/lengths-run/abi --extern=laser_style=$CARGO_TARGET_DIR/lengths-run/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/lengths-run/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example lengths"
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/lengths-run/abi --extern=laser_style=$CARGO_TARGET_DIR/lengths-run/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/lengths-run/abi --extern=laser_style=$CARGO_TARGET_DIR/lengths-run/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/lengths-run/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example lengths",
+      "cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/lengths-run/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style -- --nocapture",
+      "cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/lengths-run/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-svg-file -- --nocapture",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/lengths-run/abi --extern=laser_style=$CARGO_TARGET_DIR/lengths-run/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/lengths-run/abi --extern=laser_style=$CARGO_TARGET_DIR/lengths-run/abi/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/lengths-run/trace_exact-kernel-style cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/lengths-run/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style -- --nocapture",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/lengths-run/abi --extern=laser_style=$CARGO_TARGET_DIR/lengths-run/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/lengths-run/abi --extern=laser_style=$CARGO_TARGET_DIR/lengths-run/abi/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/lengths-run/trace_exact-svg-file cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/lengths-run/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-svg-file -- --nocapture"
     ],
     "vectors": {
-      "count": 5847,
-      "sha256": "f9de17fb108343c0915ea2abd5addbfd7c108bae9406797e2cda0af4177b2d17"
+      "count": 6092,
+      "sha256": "655872c0f9e1b2f952aa8c8702906e87e26e98f0e37b642b87f629620fc44bb6"
+    },
+    "stock": {
+      "exact-kernel-style": 153,
+      "exact-svg-file": 30
+    },
+    "suite_bindings": {
+      "exact-kernel-style": [
+        "ks_calc_build",
+        "ks_calc_dimension",
+        "ks_calc_entry",
+        "ks_calc_execute",
+        "ks_calc_hold",
+        "ks_calc_localize",
+        "ks_calc_lookup",
+        "ks_calc_owner_decision",
+        "ks_calc_publish",
+        "ks_calc_retire",
+        "ks_calc_signed",
+        "ks_calc_substitute",
+        "ks_calc_top",
+        "ks_calc_wire_tree",
+        "ks_calc_write",
+        "ks_comparison_css",
+        "ks_len_accept",
+        "ks_len_advance",
+        "ks_len_basis",
+        "ks_len_capped",
+        "ks_len_cell",
+        "ks_len_column",
+        "ks_len_css",
+        "ks_len_encode",
+        "ks_len_entry",
+        "ks_len_fallback",
+        "ks_len_family_key",
+        "ks_len_finish",
+        "ks_len_fold",
+        "ks_len_height",
+        "ks_len_item",
+        "ks_len_longhand",
+        "ks_len_measure",
+        "ks_len_member",
+        "ks_len_member_text",
+        "ks_len_metric",
+        "ks_len_named",
+        "ks_len_names",
+        "ks_len_note",
+        "ks_len_parse",
+        "ks_len_parts",
+        "ks_len_pixel",
+        "ks_len_plain",
+        "ks_len_policy",
+        "ks_len_prepared",
+        "ks_len_probe",
+        "ks_len_px",
+        "ks_len_query",
+        "ks_len_record",
+        "ks_len_references",
+        "ks_len_register",
+        "ks_len_route",
+        "ks_len_row",
+        "ks_len_scale",
+        "ks_len_scope",
+        "ks_len_seek",
+        "ks_len_select",
+        "ks_len_shadow",
+        "ks_len_source",
+        "ks_len_step",
+        "ks_len_store",
+        "ks_len_substitute",
+        "ks_len_takes",
+        "ks_len_target",
+        "ks_len_written",
+        "ks_pt_position",
+        "ks_pt_update",
+        "ks_relative_copy",
+        "ks_style_calc_narrow",
+        "ks_style_calc_parse_nonnegative_row",
+        "ks_style_props_pixels",
+        "ks_style_props_set_resolved"
+      ],
+      "exact-svg-file": [
+        "ks_calc_signed",
+        "ks_len_fallback",
+        "ks_len_finish",
+        "ks_len_named",
+        "ks_len_parse",
+        "ks_len_plain",
+        "ks_len_query",
+        "ks_len_route",
+        "ks_len_step",
+        "ks_len_takes",
+        "ks_pt_update",
+        "ks_relative_copy",
+        "ks_style_calc_parse_nonnegative_row"
+      ]
+    },
+    "overlay": {
+      "exact-kernel-style": 153,
+      "exact-svg-file": 30
+    },
+    "skipped_calls": {
+      "ks_len_accept": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_len_admits": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_advance": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_basis": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_bit": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_len_capped": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_cell": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_len_column": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_css": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_len_encode": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_len_entry": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_fallback": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_len_family": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_family_key": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_len_finish": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_len_fold": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_len_height": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_item": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_key": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_len_kind": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_longhand": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_measure": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_member": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_len_member_text": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_len_metric": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_named": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_len_names": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_len_note": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_len_parse": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_len_parts": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_pixel": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_plain": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_policy": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_prepared": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_probe": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_px": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_query": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_len_record": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_len_references": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_register": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_len_role_answer": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_route": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_len_row": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_len_scale": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_len_scope": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_len_seek": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_len_select": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_shadow": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_len_source": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_step": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_len_store": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_len_substitute": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_len_take": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_len_takes": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_target": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_len_written": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_pt_position": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_pt_update": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_relative_copy": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_style_props_pixels": {
+        "exit": 101,
+        "output_changed": true
+      },
+      "ks_style_props_set_resolved": {
+        "exit": 101,
+        "output_changed": true
+      }
     }
   },
   "wasm32": {
@@ -97,10 +1104,10 @@
       "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/lengths-run/abi/style.rs -Lnative=$CARGO_TARGET_DIR/lengths-run/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/lengths-run/abi"
     ],
     "wasm32": {
-      "approved": 1683,
-      "residual": 1136,
-      "functions": 336,
-      "verified": 148
+      "approved": 2004,
+      "residual": 1324,
+      "functions": 401,
+      "verified": 181
     },
     "tests": [
       "laser_test_ks_len_private_bounds",
@@ -113,6 +1120,21 @@
       "laser_test_ks_len_projection_admission",
       "laser_test_ks_len_selection",
       "laser_test_ks_len_scale_absent",
+      "laser_test_ks_len_font_zero",
+      "laser_test_ks_len_note_retry",
+      "laser_test_ks_len_bind_restore",
+      "laser_test_ks_len_step_retry",
+      "laser_test_ks_len_wire_limits",
+      "laser_test_ks_len_query_order",
+      "laser_test_ks_len_comparison_key",
+      "laser_test_ks_len_prepared_slot",
+      "laser_test_ks_len_scale_capacity",
+      "laser_test_ks_len_step_admission",
+      "laser_test_ks_len_theme_limits",
+      "laser_test_ks_len_store_capacity",
+      "laser_test_ks_len_measure_bound",
+      "laser_test_ks_len_overrides",
+      "laser_test_ks_len_stack_registry",
       "laser_test_ks_lengths_0",
       "laser_test_ks_lengths_24",
       "laser_test_ks_lengths_48",
@@ -356,7 +1378,17 @@
       "laser_test_ks_lengths_5760",
       "laser_test_ks_lengths_5784",
       "laser_test_ks_lengths_5808",
-      "laser_test_ks_lengths_5832"
+      "laser_test_ks_lengths_5832",
+      "laser_test_ks_lengths_5856",
+      "laser_test_ks_lengths_5880",
+      "laser_test_ks_lengths_5904",
+      "laser_test_ks_lengths_5928",
+      "laser_test_ks_lengths_5952",
+      "laser_test_ks_lengths_5976",
+      "laser_test_ks_lengths_6000",
+      "laser_test_ks_lengths_6024",
+      "laser_test_ks_lengths_6048",
+      "laser_test_ks_lengths_6072"
     ]
   },
   "crate_rung3": false,
