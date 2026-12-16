@@ -195,3 +195,22 @@ values and the binary64 pairs. The portable tests exercise malformed
 spans, output lengths, cursor states and retry. Allocation failure in
 the underlying arena has no injectable test hook. Structured keys in
 the adapter are encoded on demand and can cost more than pointer equality.
+
+### Page append
+
+The projection ABI passes derive bodies, page IDs, type rows, resources
+and fields in core-data's existing layout. The adapter uses the same
+argument conversion as core-data/oracle/adapter/project.rs. The
+standalone join selects the required definitions from unchanged copies
+of the parent plan provider. cp_rows_projections checks their results
+against Rust page_derive for the validated fixtures in the trace.
+The bytecode generator varies the instructions consuming those
+projections. It does not generate a million independent plan tables.
+
+The landing protocol selects the provider request, distinguishes a
+miss from a fresh render and charges only the chosen answer. The first
+boundary test used an empty body as an invalid key. The original own
+predicate accepts an empty instruction sequence, so the invalid vector
+now supplies a truncated instruction. The K tests cover a missing
+landing, suffix win, suffix miss, fresh render, overflow and bad reply.
+The provider still holds the actual cache and write authority.

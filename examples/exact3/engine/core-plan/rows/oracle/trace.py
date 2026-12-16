@@ -26,7 +26,7 @@ def prepare(src,work):
     private+='fn original_groups(&self,patch:&Patch,sites:&[String],expected:Vec<String>,nested:Vec<(String,usize,Vec<String>)>)->Result<bool,Failure>{'
     private+=remade[remade.index('        let under = |address:'):remade.index('        if !own.is_empty()')]
     private+='for (_,_,sub) in &mut inner {sub.dedup();} Ok(own==expected && inner==nested)}}'
-    private+=Path('oracle/groups.rs').read_text()
+    private+=Path('oracle/groups.rs').read_text()+Path('oracle/adapter/project.rs').read_text()
     private+=Path('oracle/adapter/key.rs').read_text()+Path('oracle/patch.rs').read_text()
     (work/'private.rs').write_text(private.replace('pub(super) fn','fn'))
     (work/'stage.rs').write_text(stage[stage.index('struct Order'):stage.index('impl Patch {')]+

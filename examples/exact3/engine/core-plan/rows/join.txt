@@ -23,3 +23,4 @@ patch_types.lsrk
 patch_store.lsrk
 patch.lsrk
 key.lsrk
+page_views.lsrk

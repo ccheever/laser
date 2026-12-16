@@ -19,6 +19,9 @@ def main(name,seed=None):
             _,types,helper=next(unit for unit in owners.units.values() if unit[2]==name)
             s=Path(types+'.lsrk').read_text()+'\n'+owners.inline(Path(helper+'.lsrk').read_text())
             tests=Path('oracle',name+'.lsrk').read_text()
+        elif name=='page_views':
+            s=s[:s.index('record CpRowsChain:')]+''.join(Path(p).read_text() for p in ['vendor/data/projection.lsrk','vendor/regions/delivered.lsrk','append.lsrk','page_views.lsrk'])
+            tests=Path('oracle/page_views.lsrk').read_text()
         elif name=='key':
             s=s[:s.index('record CpRowsChain:')]+Path('key.lsrk').read_text()
             tests=Path('oracle/key.lsrk').read_text()
@@ -63,6 +66,7 @@ def main(name,seed=None):
 
 
 seeds={
+    'page_views':('if action==1: return 2','if action==1: return 3'),
     'key':('bits: true)==1','bits: false)==1'),
     'patch':('if found!=0: return found','if found==0: return found'),
     'patch_store':('if end<start','if end>start'),

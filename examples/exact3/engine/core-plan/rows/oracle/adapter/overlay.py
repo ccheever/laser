@@ -21,6 +21,7 @@ def body(s,fn,text):
 def adapt(src):
     from turn import turn,install,remade
     shutil.copyfile(here/'append.rs',src/'append.rs')
+    with (src/'append.rs').open('a') as out:out.write((here/'project.rs').read_text())
     for name in ['readers','index','runs']:
         shutil.copyfile(here/(name+'.rs'),src/'rows'/(name+'.rs'))
     with (src/'rows/runs.rs').open('a') as out:out.write((here/'key.rs').read_text())

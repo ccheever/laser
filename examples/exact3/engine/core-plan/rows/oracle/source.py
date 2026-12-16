@@ -9,6 +9,18 @@ def select(file,names):
         result+=block+'\n'
     return result
 
+def pages():
+    src=''
+    src+=select('vendor/plan/code/page.lsrk','plan_bytecode_page_derive plan_code_invalid_page plan_bytecode_page_projection plan_code_no_page')
+    src+=select('vendor/plan/shared/rows.lsrk','PLAN_NONE')
+    src+=select('vendor/plan/types.lsrk','PlanPageProjection PLAN_OK PlanReader PlanError PlanCodeError plan_code_error_at PLAN_BAD_CODE PLAN_CODE_BAD_INDEX PLAN_CODE_BAD_ENUM PLAN_CODE_NON_FINITE PLAN_TRUNCATED plan_error PLAN_CODE_UNKNOWN_OPCODE PLAN_CODE_TRUNCATED PlanInstruction plan_code_fit PlanCode')
+    src+=select('vendor/plan/reader.lsrk','plan_sticky_failed plan_reader_word plan_reader_bytes plan_reader_remaining plan_reader_u8 plan_reader_is_empty plan_reader_new')
+    src+=select('vendor/plan/code/decode.lsrk','plan_bytecode_instructions plan_bytecode_decode plan_code_step plan_code_operand plan_code_error PLAN_CODE_PAGES plan_code_paged PLAN_CODE_STRINGS plan_code_width')
+    src+=select('vendor/plan/code/layout.lsrk','PLAN_CODE_LAYOUT')
+    src+=select('vendor/plan/shared/records.lsrk','PlanBytes')
+    src+=select('vendor/plan/code/unsettled.lsrk','plan_code_derive')
+    return src
+
 def source():
     text=Path('vendor/base/007/text.lsrk').read_text()
     if Path('../vendor/base/text.lsrk').exists():
@@ -20,7 +32,7 @@ def source():
     base+=select('vendor/eval/expressions.lsrk','ce_compare ce_equal')
     base+=select('vendor/eval/wire.lsrk','CE_WIDTH ce_instruction')
     base+=select('vendor/data/lib.lsrk','CD_PAGE_CELLS cd_cell')
-    return base+'\n'.join(owners.inline(Path(p).read_text()) for p in Path('join.txt').read_text().splitlines() if p!='owner.lsrk' and Path(p).stem not in owners.units)
+    return base+pages()+'\n'.join(owners.inline(Path(p).read_text()) for p in Path('join.txt').read_text().splitlines() if p!='owner.lsrk' and Path(p).stem not in owners.units)
 
 
 def check_base():

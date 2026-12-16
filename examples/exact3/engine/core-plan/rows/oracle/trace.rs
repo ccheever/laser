@@ -114,9 +114,12 @@ fn scan(p:&Plan,code:&[u8],deriving:u32,n:usize,print:bool){
     let changes:Vec<u32>=steps.iter().enumerate().filter(|(_,s)|s.operand!=u64::MAX)
         .flat_map(|(i,s)|[i as u32,(s.operand>>32) as u32,s.operand as u32]).collect();
     let mut actual=vec![0;3*n];
-    let flats:Vec<_>=(0..p.derives.len()).flat_map(|i|exact_plan::bytecode::page_derive(p,i)
+    let want:Vec<_>=(0..p.derives.len()).flat_map(|i|exact_plan::bytecode::page_derive(p,i)
         .map_or([u32::MAX,0],|v|[v.resource as u32,v.field as u32])).collect();
-    let pages:Vec<_>=p.resource_pages.iter().map(|r|r.resource.0).collect();
+    let (rows,pool,pages,resources,types,fields)=cd_projection(p);
+    let mut flats=vec![0;want.len()];
+    assert!(native::cp_rows_projections(&rows,&pool,&pages,&resources,&types,&fields,0,&mut flats).unwrap());
+    assert_eq!(flats,want);
     let count=native::cp_rows_lengths(code,p.slots.len() as u32,deriving,n as u32,&pages,&flats,&mut actual).unwrap();
     assert_eq!(changes,&actual[..3*count as usize],"{code:?}");
     let mut reader=exact_plan::bytes::Reader::new(code);

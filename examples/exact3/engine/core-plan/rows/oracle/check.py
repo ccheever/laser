@@ -105,6 +105,10 @@ def main():
         assert generated>=1000000
         evidence['rungs']['2'][-1].update(generated=generated)
     suite=source+replay()+maps.suite(literal)+trace.suite(literal)+Path('oracle/decisions.lsrk').read_text()+Path('oracle/walk.lsrk').read_text()+owners.tests()+Path("oracle/sequence.lsrk").read_text()+Path("oracle/grouping.lsrk").read_text()+Path("oracle/moves.lsrk").read_text()+Path("oracle/key.lsrk").read_text()+Path("oracle/run_edges.lsrk").read_text()
+    from source import select
+    suite+=Path('oracle/page_views.lsrk').read_text()
+    suite+=select('../types.lsrk','CpMountedRegion CpRegionChange')
+    suite+=owners.inline(Path('../shared/mounted.lsrk').read_text())+Path('oracle/mounted.lsrk').read_text()
     total=suite.count('pub fn test_cp_rows')
     (work/'suite.lsrk').write_text(suite)
     run(1,laser,'verify','suite.lsrk','--lean')

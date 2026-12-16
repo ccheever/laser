@@ -99,3 +99,18 @@ cannot publish or retire the provider's values from a K record.
 
 A graph owner offering commit/retire by shared handle would avoid
 embedding the loan. The scratch vectors transport those moves for now.
+
+### append.rs — 128 lines
+
+The missing capability is a borrowed provider for a page landing.
+The Book, mutable key ledger and Forest::appended hook must stay
+valid across a call with the original dyn Scope. K decides each
+request, including read subscription and key charge. Rust still
+calls the linked provider and publishes the answer. A reduced
+runtime table in `$LASER check repro/landing.lsrk` reports
+
+    K line 3: expected one typed field per line
+
+Private named functions work for static choices. A shared provider
+handle with a lifetime covering the request and its reply would also
+allow the caller to dispense with the runtime function field.

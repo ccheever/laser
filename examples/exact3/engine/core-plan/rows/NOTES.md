@@ -28,3 +28,16 @@ CpRowsPayload and CpRowsPatch are private owners. The latter holds
 survivor spans, insertion descriptors and the complete insertion text
 pool and needs no shared patch storage. The existing typed candidate
 loans are sufficient to return str views to Rust.
+
+The mounted-region change is exercised by oracle/mounted.lsrk against
+the lead's shared/mounted.lsrk. The session bridge supplies member 2
+for kept and member 7 for positions at the state and settlement
+callers. FNS receives that selection as a typed loan. A patch
+preserves the provider, whole changes replace rows and live together
+and the callback table stays on the original links. This group does
+not construct another mounted region in the product adapter.
+
+The append path now expects plan_bytecode_page_derive from the parent
+plan snapshot. The standalone build uses the same source definitions
+in vendor/plan. The book, forest, evaluator and region links must
+agree on the outstanding landing and result lifetime.
