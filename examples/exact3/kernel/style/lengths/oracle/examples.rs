@@ -800,6 +800,8 @@ fn moves() {
     }
 }
 fn main() {
+    reads();
+    streams();
     scale_extensions();
     selections();
     moves();
@@ -891,4 +893,78 @@ fn scale_extensions() {
         "calc(2px+4px)","calc(100% - 100% + 1px)","calc(1in / 2)","calc(4px + )"] {
         words(25,text,"",&[scale::fold(text).map_or(u32::MAX,f32::to_bits)]);
     }
+}
+
+fn stream(bytes:&[u8]) {
+    let mut style=StyleProps::default();
+    for row in [StyleId::Width,StyleId::FontSize,StyleId::LineHeight,StyleId::LetterSpacing] {
+        style.mask.set(row);
+    }
+    let mut reader=Reader::new(bytes);
+    let status=match r::wire::decode(&mut style,&mut reader) {
+        Ok(())=>1,
+        Err(DecodeError::InvalidRelativeLength)=>0,
+        Err(DecodeError::InvalidComparison)=>3,
+        Err(DecodeError::Truncated{needed,available})=>4 | ((needed as u32)<<8) | ((available as u32)<<16),
+        x=>panic!("{x:?}"),
+    };
+    let mut w=Writer::new();
+    r::wire::encode(&style.relative,&mut w);
+    emit(26,bytes,w.as_slice(),&[status,reader.position() as u32]);
+}
+fn streams() {
+    for s in ["1rem","2em","min(-exact-body, 31px)","min(1rem, clamp(12px, 3vw, 22px))","calc(1rem + 2px)"] {
+        let mut style=StyleProps::default();
+        for (row,value) in [(StyleId::Width,"2em"),(StyleId::FontSize,s),(StyleId::LetterSpacing,"-1.25em")] {
+            style.set_dynamic(row,&StyleValue::Text(value.into())).unwrap();
+        }
+        let mut writer=Writer::new();
+        r::wire::encode(&style.relative,&mut writer);
+        let b=writer.into_vec();
+        for n in 0..=b.len() {stream(&b[..n])}
+        let mut bad=b.clone();
+        let last=bad.len()-9;
+        for row in [0u8,63,64,65,255] {
+            bad[last]=row;
+            stream(&bad);
+        }
+    }
+    for text in ["calc(3px)","calc(-1px)","calc(1rem + 2px)","min(2vw, 12px)"] {
+        let result=r::prepare(StyleId::FontSize,&StyleValue::Text(text.into())).unwrap();
+        let v=match result.1.unwrap(){StyleValue::Number(n)=>n as f32,_=>unreachable!()};
+        words(27,text,"",&[result.0.is_some() as u32,v.to_bits()]);
+    }
+}
+
+fn reads() {
+    theme::take_named();
+    assert!(!theme::bound());
+    let _scope=theme::declarations([("A","red",true),("B","blue",false),("犬","green",false)]);
+    assert!(theme::bound());
+    let mut previous=0;
+    for keys in ["A","aAB犬BA","犬B犬A","BBB",""] {
+        let (bits,names)=theme::recorded(||{
+            for c in keys.chars() {theme::resolved(&c.to_string(),|_|()).unwrap()}
+            theme::take_named()
+        });
+        let mut w=vec![];
+        pair(&mut w,bits);
+        pair(&mut w,previous);
+        let mut all=String::new();
+        for n in names {all.push_str(&n); w.push(all.len() as u32)}
+        words(28,keys,&all,&w);
+        theme::resolved("B",|_|()).unwrap();
+        previous=theme::name_bit("B");
+    }
+    assert_eq!(theme::take_named(),previous);
+    assert_eq!(theme::take_named(),0);
+    {
+        let _inner=theme::declarations([]);
+        assert!(!theme::bound());
+    }
+    assert!(theme::bound());
+    let _names=theme::bind(&theme::kinded([
+        ("x","red",false,Kind::Color,false),("x","14px",false,Kind::Length,true),
+        ("x","24px",false,Kind::Length,false)]));
+    assert_eq!(theme::measure("x",|_,varies|!varies).unwrap().1.as_ref(),"24px");
 }

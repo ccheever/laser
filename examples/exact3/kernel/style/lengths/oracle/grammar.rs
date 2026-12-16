@@ -1,6 +1,12 @@
 include!("lengths_reference.inc");
 mod c {
     include!("lengths_bridge.inc");
+pub fn read(s: &[u8], mask: &[u64], header: bool, prev: u32) -> (u32, [u32; 6]) {
+    let mut data = [0; 6];
+    let status = k::ks_len_read(s, mask, header, prev, &mut data).unwrap();
+    (status, data)
+}
+
 }
 use laser_style as k;
 struct G(u64);
@@ -245,6 +251,11 @@ fn main() {
         };
         let a = ty::parts(&v);
         assert_eq!(a, c::parts(&v), "type {i} {v:?}");
+        let row=[StyleId::FontStyle,StyleId::FontWeight,StyleId::FontSize,StyleId::LineHeight,StyleId::FontFamily][i%5];
+        assert_eq!(ty::part(row,&v),c::project(5,row,&v),"projection {i} {v:?}");
+        let stack=|s:&str| (!s.is_empty()).then_some(s.len() as u16);
+        let kind=if i%2==0{Kind::Type}else{Kind::Family};
+        assert_eq!(ty::entry(kind,&v,stack),c::entry(kind as u32,&v,stack),"entry {i} {v:?}");
         counts[5] += a.is_some() as usize;
         let family = ty::family(&v).map_or(u32::MAX, |z| {
             if let StyleValue::Number(n) = z {

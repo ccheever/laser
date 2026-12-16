@@ -70,3 +70,71 @@ fn ks_len_fallback(defined: bool,text: Slice[u8]) -> bool:
 fn ks_len_takes(kind,id: u32,varies,inherited: bool) -> bool:
 	if not ks_len_admits(kind:,id:): return false
 	return not varies or not inherited or kind==5 or kind==6
+
+// A bound table owns six words per declaration. Spans borrow the
+// immutable text pool only through the lifetime of that binding.
+@export_abi
+fn ks_len_declare(edit rows: Slice[u32],pool: Slice[u8],at,name,size,length,kind: u32,role,varies: bool) -> bool:
+	if name>pool.len or size>pool.len-name: return false
+	var table=ks_theme_table(0)
+	table.count=at
+	let flags=sc_flag(on: role,mask: 1)|sc_flag(on: varies,mask: 2)
+	return ks_theme_put(edit table:,edit rows:,pool:,at:,name:,size:,value: name+size,length:,kind:,flags:)
+
+// Index in the low word. Bit 32 records an exact declaration even if
+// its kind is refused. Resume a callback search after that index.
+@export_abi
+fn ks_len_seek(rows: Slice[u32],pool,query: Slice[u8],mode,start: u32,inside: bool) -> u64:
+	facets fuel
+	if rows.len%6!=0 or start>rows.len/6 or mode>4 or not num_utf8(query): return ~as_u64(0)
+	if mode==4: return as_u64(rows.len/6)
+	var bounds=ScSpan(a: 0,b: query.len)
+	if mode!=0: bounds=sc_trim(query)
+	let text=query.take(bounds.b).tail(bounds.a)
+	var found: u64=0
+	let n=rows.len/6
+	for i in start..<n:
+		let p=i*6
+		let at=rows[p]
+		let size=rows[p+1]
+		if not ks_theme_span(pool:,at:,n: size) or rows[p+4]>6 or rows[p+5]>3: return ~as_u64(0)
+		let name=pool.tail(at).take(size)
+		if sc_eq(a: name,b: text): found=0x100000000
+		if ks_len_match(mode:,kind: rows[p+4],role: (rows[p+5]&1)!=0,inside:,name:,text:): return found|as_u64(i)
+	return found|0xffffffff
+
+// The recording table owns ordered UTF-8 bytes and end offsets.
+// Callers reserve space for one name. A duplicate spends no space.
+// state = named bits, count, byte length.
+@export_abi
+fn ks_len_note(s: Slice[u8],recording: bool,edit state: Slice[u64],edit ends: Slice[u32],edit pool: Slice[u8]) -> u32:
+	facets fuel
+	if state.len<3 or not num_utf8(s): return 2
+	let bits=state[0]|ks_len_bit(s)
+	if recording:
+		if state[1]>as_u64(ends.len) or state[2]>as_u64(pool.len): return 2
+		let n=as_u32(state[1])
+		let used=as_u32(state[2])
+		var first: u32=0
+		for i in 0..<n:
+			let end=ends[i]
+			if end<first or end>used: return 2
+			if end-first==s.len and pool.eq_at(first,s):
+				state[0]=bits
+				return 0
+			first=end
+		if first!=used: return 2
+		if n==ends.len or s.len>pool.len-used: return 1
+		for i in 0..<s.len: pool[used+i]=s[i]
+		ends[n]=used+s.len
+		state[1]=as_u64(n+1)
+		state[2]=as_u64(used+s.len)
+	state[0]=bits
+	return 0
+
+@export_abi
+fn ks_len_take(edit state: Slice[u64]) -> u64:
+	if state.len==0: return 0
+	let named=state[0]
+	state[0]=0
+	return named

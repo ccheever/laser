@@ -209,11 +209,6 @@ pub fn prefix(row: u32, tag: u32, id: u32, n: f32) -> Vec<u8> {
     assert_ne!(end, 0);
     data[..end as usize].to_vec()
 }
-pub fn read(s: &[u8], mask: &[u64], header: bool, prev: u32) -> (u32, [u32; 6]) {
-    let mut data = [0; 6];
-    let status = k::ks_len_read(s, mask, header, prev, &mut data).unwrap();
-    (status, data)
-}
 pub fn failure(needed: u32, available: usize) -> DecodeError {
     if needed == 0 {
         DecodeError::InvalidRelativeLength

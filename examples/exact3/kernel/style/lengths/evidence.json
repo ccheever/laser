@@ -46,35 +46,35 @@
       }
     },
     "vectors": {
-      "count": 4295,
-      "sha256": "545e7f581893a864b938c883cd4bdf3c146d8635b1a326b232d7e87359ce71bd"
+      "count": 5847,
+      "sha256": "f9de17fb108343c0915ea2abd5addbfd7c108bae9406797e2cda0af4177b2d17"
     }
   },
   "rung1": {
-    "sha256": "899a6a92151a25902418dd83a879a49cb46e27393cd4c72365684acfb9eece9a",
+    "sha256": "72193dff8f8fc348438829f90d653c270d5928dd1766961b6f100c82a21387a9",
     "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/lengths-run/style.lsrk --lean --target=native64 --json",
       "$LASER build $CARGO_TARGET_DIR/lengths-run/style.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/lengths-run/abi --static-lib $CARGO_TARGET_DIR/lengths-run/abi/libstyle.a --json"
     ],
     "native64": {
-      "approved": 750,
-      "residual": 460,
-      "functions": 167,
-      "verified": 77
+      "approved": 1683,
+      "residual": 1136,
+      "functions": 336,
+      "verified": 148
     }
   },
   "rung2": {
     "vectors": {
-      "count": 4295,
-      "sha256": "545e7f581893a864b938c883cd4bdf3c146d8635b1a326b232d7e87359ce71bd"
+      "count": 5847,
+      "sha256": "f9de17fb108343c0915ea2abd5addbfd7c108bae9406797e2cda0af4177b2d17"
     },
     "commands": [
       "$LASER test $CARGO_TARGET_DIR/lengths-run/replay.lsrk --json",
       "$LASER build $CARGO_TARGET_DIR/lengths-run/replay.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/lengths-run/replay.wasm --json",
       "node oracle/wasm.mjs $CARGO_TARGET_DIR/lengths-run/replay.wasm"
     ],
-    "passed": 186,
+    "passed": 254,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -86,8 +86,8 @@
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/lengths-run/abi --extern=laser_style=$CARGO_TARGET_DIR/lengths-run/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/lengths-run/abi --extern=laser_style=$CARGO_TARGET_DIR/lengths-run/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/lengths-run/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example lengths"
     ],
     "vectors": {
-      "count": 4295,
-      "sha256": "545e7f581893a864b938c883cd4bdf3c146d8635b1a326b232d7e87359ce71bd"
+      "count": 5847,
+      "sha256": "f9de17fb108343c0915ea2abd5addbfd7c108bae9406797e2cda0af4177b2d17"
     }
   },
   "wasm32": {
@@ -97,10 +97,10 @@
       "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/lengths-run/abi/style.rs -Lnative=$CARGO_TARGET_DIR/lengths-run/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/lengths-run/abi"
     ],
     "wasm32": {
-      "approved": 750,
-      "residual": 460,
-      "functions": 167,
-      "verified": 77
+      "approved": 1683,
+      "residual": 1136,
+      "functions": 336,
+      "verified": 148
     },
     "tests": [
       "laser_test_ks_len_private_bounds",
@@ -110,6 +110,9 @@
       "laser_test_ks_len_size_bounds",
       "laser_test_ks_len_shadow_requests",
       "laser_test_ks_len_short_type",
+      "laser_test_ks_len_projection_admission",
+      "laser_test_ks_len_selection",
+      "laser_test_ks_len_scale_absent",
       "laser_test_ks_lengths_0",
       "laser_test_ks_lengths_24",
       "laser_test_ks_lengths_48",
@@ -288,7 +291,72 @@
       "laser_test_ks_lengths_4200",
       "laser_test_ks_lengths_4224",
       "laser_test_ks_lengths_4248",
-      "laser_test_ks_lengths_4272"
+      "laser_test_ks_lengths_4272",
+      "laser_test_ks_lengths_4296",
+      "laser_test_ks_lengths_4320",
+      "laser_test_ks_lengths_4344",
+      "laser_test_ks_lengths_4368",
+      "laser_test_ks_lengths_4392",
+      "laser_test_ks_lengths_4416",
+      "laser_test_ks_lengths_4440",
+      "laser_test_ks_lengths_4464",
+      "laser_test_ks_lengths_4488",
+      "laser_test_ks_lengths_4512",
+      "laser_test_ks_lengths_4536",
+      "laser_test_ks_lengths_4560",
+      "laser_test_ks_lengths_4584",
+      "laser_test_ks_lengths_4608",
+      "laser_test_ks_lengths_4632",
+      "laser_test_ks_lengths_4656",
+      "laser_test_ks_lengths_4680",
+      "laser_test_ks_lengths_4704",
+      "laser_test_ks_lengths_4728",
+      "laser_test_ks_lengths_4752",
+      "laser_test_ks_lengths_4776",
+      "laser_test_ks_lengths_4800",
+      "laser_test_ks_lengths_4824",
+      "laser_test_ks_lengths_4848",
+      "laser_test_ks_lengths_4872",
+      "laser_test_ks_lengths_4896",
+      "laser_test_ks_lengths_4920",
+      "laser_test_ks_lengths_4944",
+      "laser_test_ks_lengths_4968",
+      "laser_test_ks_lengths_4992",
+      "laser_test_ks_lengths_5016",
+      "laser_test_ks_lengths_5040",
+      "laser_test_ks_lengths_5064",
+      "laser_test_ks_lengths_5088",
+      "laser_test_ks_lengths_5112",
+      "laser_test_ks_lengths_5136",
+      "laser_test_ks_lengths_5160",
+      "laser_test_ks_lengths_5184",
+      "laser_test_ks_lengths_5208",
+      "laser_test_ks_lengths_5232",
+      "laser_test_ks_lengths_5256",
+      "laser_test_ks_lengths_5280",
+      "laser_test_ks_lengths_5304",
+      "laser_test_ks_lengths_5328",
+      "laser_test_ks_lengths_5352",
+      "laser_test_ks_lengths_5376",
+      "laser_test_ks_lengths_5400",
+      "laser_test_ks_lengths_5424",
+      "laser_test_ks_lengths_5448",
+      "laser_test_ks_lengths_5472",
+      "laser_test_ks_lengths_5496",
+      "laser_test_ks_lengths_5520",
+      "laser_test_ks_lengths_5544",
+      "laser_test_ks_lengths_5568",
+      "laser_test_ks_lengths_5592",
+      "laser_test_ks_lengths_5616",
+      "laser_test_ks_lengths_5640",
+      "laser_test_ks_lengths_5664",
+      "laser_test_ks_lengths_5688",
+      "laser_test_ks_lengths_5712",
+      "laser_test_ks_lengths_5736",
+      "laser_test_ks_lengths_5760",
+      "laser_test_ks_lengths_5784",
+      "laser_test_ks_lengths_5808",
+      "laser_test_ks_lengths_5832"
     ]
   },
   "crate_rung3": false,

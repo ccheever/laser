@@ -149,3 +149,26 @@ fn ks_len_route(id: u32,text: Slice[u8],attempted: bool) -> u32:
 	if c==120: return 3
 	if c==46 or sc_digit(c): return 4
 	return 0
+
+// Initial layout samples the default environment only for dependent
+// units. Pixel literals from a font expression use the calc narrowing
+// rule before the nonnegative clamp. All other expressions are held.
+@export_abi
+fn ks_len_initial(tag,index: u32,n,sample: f32) -> f32:
+	let basis=ks_len_basis(tag:,id: index,root: 16.0,reference: 16.0,device: 1.0,sample:)
+	return ks_len_px(tag:,basis:,n:)
+
+@export_abi
+fn ks_len_font(literal: bool,number: f64) -> u32:
+	if not literal: return SC_NONE
+	let bits=ks_style_calc_narrow(f64_to_bits(number))
+	if (bits>>31)!=0: return 0
+	return bits
+
+// After a relative lookup, retain it or issue the fallback indicated
+// by the last character. The unitless case needs no relative read.
+@export_abi
+fn ks_len_finish(route: u32,found: bool) -> u32:
+	if found: return 1
+	if route==2 or route==3: return route
+	return 0

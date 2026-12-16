@@ -80,3 +80,37 @@ fn ks_len_read(s: Slice[u8],mask: Slice[u64],header: bool,prev: u32,edit dst: Sl
 	dst[4]=bits
 	if not ks_len_valid(row:,tag:,id: index,bits:): return 0
 	return 2
+
+// State is the remaining row count (SC_NONE before the header),
+// previous accepted row and pending font row. Never move past a font
+// until its provider publishes a validated comparison.
+@export_abi
+fn ks_len_advance(s: Slice[u8],mask: Slice[u64],fontReady: bool,edit state: Slice[u32],edit dst: Slice[u32]) -> u32:
+	if state.len<3 or dst.len<6 or mask.len!=4: return 5
+	let remaining=state[0]
+	if remaining==0:
+		dst[0]=0
+		return 6
+	if remaining!=SC_NONE and remaining>256: return 5
+	if state[2]!=SC_NONE:
+		if remaining==SC_NONE or not fontReady: return 5
+		dst[0]=0
+		dst[1]=state[2]
+		dst[2]=7
+		dst[3]=0
+		dst[4]=0x3f800000
+		state[2]=SC_NONE
+	else:
+		if fontReady: return 5
+		let status=ks_len_read(s:,mask:,header: remaining==SC_NONE,prev: state[1],edit dst:)
+		if status==1:
+			state[0]=dst[1]
+			state[1]=SC_NONE
+			return 1
+		if status==3:
+			state[2]=dst[1]
+			return 3
+		if status!=2: return status
+	state[1]=dst[1]
+	state[0]=remaining-1
+	return 2

@@ -186,3 +186,21 @@ or a saturated point value. These 77 additional records passed Wasm.
 The operation depends on the calc group's parser and schema provider.
 The group overlay now installs that provider for comparison and font
 wire operations too. No extra copy enters the joined manifest.
+
+## Wire progress and theme recordings
+
+[observed] The 5,847-record overlay with the calc provider matched
+stock. The expanded Wasm replay passes 6,092 records, including the
+byte prefixes of multi-row patches. K decides when to read, request
+a font tree, publish or stop. The provider decodes and interns a
+comparison before acknowledging the pending row. The focused
+overlay retains the lead's relative copy and set_resolved calls.
+The host supplies the original row codec and owns each borrowed
+Rust comparison reference.
+
+[observed] The first repeated typeface sweep refused 40 of 40 faults.
+The metric sweep missed a comparison at sample zero on the external
+font path. A private test now supplies negative zero to require the
+positive-zero default. A K recording uses a pair of writable slices
+with explicit retry. The callback still runs in Rust, which also
+holds the boxed public return values and thread-local bindings.

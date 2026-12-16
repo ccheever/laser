@@ -176,7 +176,8 @@ def validate(ex,env):
     assert c.stage['stock']==c.stage['overlay']
     c.stage['skipped_calls']=skipped()
     c.stage=report['rung2']
-    c.stage.update(c.writers.mutation_pass(here,body,fixture,c.run,c.laser,c.arms,work))
+    import faults
+    c.stage.update(faults.verify(c,body,fixture))
     print(c.stage['passed'],len(c.stage['refused']),'faults refused',flush=True)
 
 def check():

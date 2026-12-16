@@ -114,3 +114,14 @@ terminal	if col==4: return 1	if col==4: return 0
 stretch	b"stretch of "	b"stretch "
 foldLimit	(value.aBits&0x7fffffff)>=0x4c000000	(value.aBits&0x7fffffff)>0x4c000000
 foldKind	if value.tag!=2 or (value.aBits	if value.tag==2 or (value.aBits
+advance	state[0]=remaining-1	state[0]=remaining-2
+pending	state[2]=dst[1]	state[2]=SC_NONE
+ready	dst[4]=0x3f800000	dst[4]=0
+fontPixel	if (bits>>31)!=0: return 0	if (bits>>31)==0: return 0
+initialRoot	tag:,id: index,root: 16.0	tag:,id: index,root: 17.0
+afterRead	if route==2 or route==3: return route	if route==2 or route==3: return 0
+fontZero	if tag==7 and sample>0.0: return sample	if tag==7 and sample>=0.0: return sample
+noteBits	state[0]|ks_len_bit(s)	state[0]^ks_len_bit(s)
+noteClear	state[0]=0	state[0]=1
+noteRetry	s.len>pool.len-used	s.len>=pool.len-used
+noteRole	role: (rows[p+5]&1)!=0	role: (rows[p+5]&1)==0

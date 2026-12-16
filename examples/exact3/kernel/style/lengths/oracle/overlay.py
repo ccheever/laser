@@ -66,15 +66,46 @@ def apply(dest):
     let (kind,word)=measure(text,|kind,varies|laser_style::ks_len_takes(kind as u32,id.bit(),varies,id.inherited()).unwrap())?;
     crate::ln::project(kind as u32,id,&word)''')
     s=body(s,'admits(', 'laser_style::ks_len_admits(kind as u32,id.bit()).unwrap()')
-    s=s.replace('*e.name == *text || e.role && e.name.eq_ignore_ascii_case(text)','laser_style::ks_len_match(0,e.kind as u32,e.role,false,e.name.as_bytes(),text.as_bytes()).unwrap()')
-    s=s.replace('.find(|e| *e.name == *text.trim())','.find(|e|laser_style::ks_len_match(1,e.kind as u32,e.role,false,e.name.as_bytes(),text.trim().as_bytes()).unwrap())')
-    a=s.index('    if INSIDE.with',s.index('pub fn resolved<T>'))
+    s=s.replace('RefCell<Option<Table>>','RefCell<Option<Arc<Bound>>>')
+    s=s.replace('previous: Option<Table>', 'previous: Option<Arc<Bound>>')
+    s=s.replace('Some(table.clone())','Some(Bound::new(table))')
+    a=s.index('    static NAMED:')
+    b=s.index('\n}',a)
+    s=s[:a]+'    static READS: RefCell<Log> = RefCell::new(Log::default());'+s[b:]
+    s=body(s,'note(', 'READS.with(|r|r.borrow_mut().push(name));')
+    s=body(s,'take_named(', 'READS.with(|r|laser_style::ks_len_take(&mut r.borrow_mut().state).unwrap())')
+    s=body(s,'recorded<','''let old=READS.with(|r|{
+        let state=r.borrow().state[0];
+        r.replace(Log{state:[state,0,0],active:true,..Default::default()})
+    });
+    let out=f();
+    (out,READS.with(|r|r.replace(old).names()))''')
+    s=body(s,'names(', 'lookup(0,text).is_some()')
+    s=body(s,'bound(', 'ENTRIES.with(|e|e.borrow().as_ref().is_some_and(|t|t.seek(4,"",0,false)!=0))')
+    s=body(s,'declared(','''let (table,i)=lookup(1,text)?;
+    Some(table.values[i].value.clone())''')
+    a=s.index('    let text = text.trim();',s.index('pub fn resolved<T>'))
     b=s.index('    note(name);',a)
-    s=s[:a]+'''    let inside=INSIDE.with(|i|i.get());
-    let table=ENTRIES.with(|e|e.borrow().clone())?;
-    let Entry{name,value,..}=table.iter().find(|e|laser_style::ks_len_match(2,e.kind as u32,e.role,inside,e.name.as_bytes(),text.as_bytes()).unwrap())?;
+    s=s[:a]+'''    let (table,i)=lookup(2,text)?;
+    let Entry{name,value,..}=&table.values[i];
 '''+s[b:]
-    s=s.replace('e.kind != Kind::Color && *e.name == *text && takes(e.kind, e.varies)','laser_style::ks_len_match(3,e.kind as u32,e.role,false,e.name.as_bytes(),text.as_bytes()).unwrap() && takes(e.kind,e.varies)')
+    a=s.index('        let found = table',s.index('fn measure_at('))
+    b=s.index('\n    });',a)
+    s=s[:a]+'''        let mut start=0;
+        let mut defined=false;
+        loop {
+            let v=table.seek(3,text,start,false);
+            defined |= v>>32!=0;
+            let index=v as u32;
+            if index==u32::MAX {return (None,defined)}
+            assert!(index>=start);
+            let e=&table.values[index as usize];
+            if takes(e.kind,e.varies) {
+                return (Some((e.kind,e.name.clone(),e.value.clone())),defined);
+            }
+            start=index+1;
+        }'''+s[b:]
+    s+='\n'+(here/'theme.inc').read_text()
     a=s.index('        if kind == Kind::Length && super::scale::is_base(alias)')
     b=s.index('            let length = |k:',a)
     s=s[:a]+'''        let action=laser_style::ks_len_action(kind as u32,depth as u32,name.as_bytes(),alias.as_bytes()).unwrap();
@@ -129,6 +160,13 @@ def apply(dest):
         ('of(', 'if let StyleValue::Text(t)=value{crate::ln::relative(id,t)}else{Ok(None)}'),
         ('pixels_text(', 'if let StyleValue::Text(t)=value{crate::ln::plain(id,t,false)}else{Ok(None)}'),
         ('unitless_zero(', 'if let StyleValue::Text(t)=value{crate::ln::plain(id,t,true).unwrap()}else{None}'),
+        ('provisional(','''let (tag,index)=crate::ln::components(unit);
+    let sample=match unit {
+        Unit::Viewport(v)=>v.basis(&crate::Env::default()),
+        Unit::FontMath(c)=>c.value(&crate::Env::default(),Some(MEDIUM)).unwrap_or_default(),
+        _=>0.,
+    };
+    pixels(id,laser_style::ks_len_initial(tag,index,*n,sample).unwrap())'''),
         ('prepare(', (here/'prepare.inc').read_text().strip())
     ]:s=body(s,name,forward)
     (home/'k_relative.rs').write_text(s)
