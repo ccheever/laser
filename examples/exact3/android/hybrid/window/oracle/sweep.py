@@ -11,8 +11,16 @@ group = root / "window"
 for stem in sys.argv[1:]:
     with tempfile.TemporaryDirectory(dir=os.environ["TMPDIR"]) as d:
         box = Path(d)
-        for part in ("vendor", "oracle", "shared", "window"):
-            shutil.copytree(root/part, box/part)
+        shutil.copytree(group, box/"window")
+        for path in list((root/"oracle").glob("*.*")) + [
+                root/"vendor/scene/bytes.lsrk", root/"vendor/model/tags.lsrk",
+                root/"vendor/location/store.lsrk", root/"vendor/location/study.lsrk",
+                root/"shared/oracle/labels.py",
+                *[root/"shared"/(name+suffix+".lsrk")
+                  for name in ("hook","appslot","error") for suffix in ("","_api")]]:
+            dest=box/path.relative_to(root)
+            dest.parent.mkdir(exist_ok=True,parents=True)
+            shutil.copyfile(path,dest)
         for name in ("GROUPS.tsv", "types.lsrk"):
             shutil.copyfile(root/name, box/name)
         out = group/"oracle"/(stem+".tsv")

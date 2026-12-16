@@ -3,3 +3,6 @@ geometry.lsrk
 naming.lsrk
 ../shared/appslot_api.lsrk
 registration.lsrk
+../shared/hook_api.lsrk
+open.lsrk
+refusal.lsrk
