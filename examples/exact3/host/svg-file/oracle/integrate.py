@@ -25,4 +25,5 @@ def adapt(svg,d):
     path=src/"lib.rs"
     path.write_text(path.read_text().replace("mod css;", "#[cfg(test)]\nmod css;"))
     with (src/"lib.rs").open("a") as f:
+        f.write("\n"+Path("oracle/adapter/pages.rs").read_text())
         f.write('\ninclude!("bindings.rs");\n')
