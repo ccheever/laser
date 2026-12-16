@@ -26,13 +26,18 @@ def setup():
     return env
 
 
-if __name__=="__main__":
+def test(target,name):
     env=setup()
-    name="test_identifiers_fixture_compiles_for_ios_in_development_and_release"
-    with (work/"bar-fixture.log").open("w") as log:
+    path=work/(target+"-test.log")
+    with path.open("w") as log:
         status=subprocess.call(["cargo","test","--offline","--locked","--jobs","1","-p","exact-apple-tool",
-                                "--test","native_bar_identifiers","--","--test-threads=1","--exact",name],
+                                "--test",target,"--","--test-threads=1","--exact",name],
                                env=env,cwd=tree,stdout=log,stderr=subprocess.STDOUT)
-    text=(work/"bar-fixture.log").read_text()
+    text=path.read_text()
     print(status,text[-1150:],flush=True)
-    assert status==0 and "test result: ok. 1 passed" in text
+    assert status==0 and "test result: ok. 1 passed" in text and name+" ... ok" in text
+
+
+if __name__=="__main__":
+    test("native_bar_identifiers","test_identifiers_fixture_compiles_for_ios_in_development_and_release")
+    test("navigation_phase","field_turn::rotation_route_selects_its_authored_publisher")

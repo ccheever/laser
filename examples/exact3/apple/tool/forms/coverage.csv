@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/tests/native_bar_identifiers.rs,985,test,untouched,0,bars.lsrk,All 17 Swift inputs compiled using K commands. Compared 17 spawn requests and two product options. Fixture compile test pending.
-apple/tool/tests/navigation/field_lifetime.rs,1388,test,untouched,0,,Original cases: 7. Input replay pending.
-apple/tool/tests/navigation/field_turn.rs,1472,test,untouched,0,,Original cases: 10. Input replay pending.
-apple/tool/tests/navigation/secure_completions.rs,287,test,untouched,0,,Shared test helper. Input replay pending.
-apple/tool/tests/navigation_forms/commands.rs,731,test,untouched,0,,Original cases: 7. Input replay pending.
-apple/tool/tests/navigation_forms/journey.rs,137,test,untouched,0,,Shared test helper. Input replay pending.
-apple/tool/tests/navigation_forms/observer.rs,64,test,untouched,0,,Shared test helper. Input replay pending.
-apple/tool/tests/navigation_forms/products.rs,186,test,untouched,0,,Shared test helper. Input replay pending.
+apple/tool/tests/native_bar_identifiers.rs,985,test,replayed,2,bars.lsrk,All four case inputs. 17 Swift builds from K commands and 17 spawn requests. The stock development and release compile test passed. Simulator outcomes unobserved.
+apple/tool/tests/navigation/field_lifetime.rs,1388,test,replayed,1,walk.lsrk,Seven original cases supplied 89 editor walks. K matched their JSON and checkpoints. No simulator observations.
+apple/tool/tests/navigation/field_turn.rs,1472,test,replayed,1,walk.lsrk ../selection/native.lsrk ../selection/queries.lsrk ../selection/hints.lsrk,Ten case inputs including the keyboard tests and all three rotation helpers. K matched 55 predicates on 11 plans. No live UI evidence.
+apple/tool/tests/navigation/secure_completions.rs,287,test,replayed,1,walk.lsrk,Replayed the unmarked return and readonly and same-turn completion inputs. No observed disclosure or acceptance results.
+apple/tool/tests/navigation_forms/commands.rs,731,test,replayed,2,profiles.lsrk journey.lsrk,Seven original case inputs. Six sent 87 profiles. K matched the seventh fixture's missing anchor error. No device assertions.
+apple/tool/tests/navigation_forms/journey.rs,137,test,replayed,2,journey.lsrk,Six reply requests with profile JSON and four Swift frame tool commands. Server and UI observations untested.
+apple/tool/tests/navigation_forms/observer.rs,64,test,replayed,2,journey.lsrk,Twelve XCTest and 78 simulator requests compared. No live observers run.
+apple/tool/tests/navigation_forms/products.rs,186,test,replayed,2,products.lsrk replace.lsrk,30 product inputs including five supplemental calls. Compared 25 edits including source refusals. Product handles supplied by recorder.

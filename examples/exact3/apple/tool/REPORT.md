@@ -1923,3 +1923,50 @@ faults. The two unchanged outcomes match symbols/mutation-survivors.tsv.
 The decimal buffer covers every u64. The reserved group name is outside
 the classifier's output set. Its first insertion is independent of the
 replace flag. The fresh integration receipt is still outstanding.
+
+## Forms inputs
+
+The original identifier fixture compiled in development and release in
+92.54 seconds. The other three cases supplied 17 distinct Swift inputs,
+all compiled from K requests. The 36 command and product comparisons
+and 37 controls passed on all three native modes and Wasm.
+
+All seven navigation forms cases reached the request recorder. Six
+produced a total of 87 profiles and twelve XCTest commands. The image
+dialog case stopped before creating products. Its seed still expects
+a bare view line where the current fixture has a colon. Three separate
+helper calls on the stock source also failed to find their anchors.
+K reproduced the refusals. The latest run passed 180 comparisons and
+83 boundary checks per arm. It did not run a reply server, lease a
+device or check UIKit observations.
+
+Selection verify ran its separate drawing audit with a maximum of
+1,000. It finished all 186 trials before I could stop it. This exceeded
+the current 40 per file limit. The combined checker now caps that
+invocation and the two uncapped drivers in seeds and haptics in their
+disposable copies. I applied the limits to the upcoming seeds and haptics
+stages in the existing scratch run too, retaining both original scripts
+and before and after hashes. Group source files remain unchanged.
+
+The five forms sweeps covered 200 mutations. Four equivalent results
+are listed in forms/mutation-survivors.tsv. The other 196 were rejected.
+The field input recorder compiled and ran all 17 input loops. The original
+rotation_route_selects_its_authored_publisher test passed with 41 other
+tests filtered out.
+
+## Field input parity
+
+Fresh Rust input construction reproduced all 17 cases, including
+257 walks with 2,582 steps. K emitted the original JSON, launch words
+and checkpoint paths. The ABI comparison covered 657 requests and
+the independent suites checked 415 unique ones plus 27 controls.
+The 11 field and rotation plans passed all 55 selection predicates.
+The four forms suites passed 789 checks per native mode and Wasm.
+No simulator was leased.
+
+A fault removed the early failure exit during a maximum-count walk.
+Two Rust child builds briefly ran two workers apiece while that trial
+was active, for a possible fifth heavy process at 23:52 Pacific. I
+paused the trial and stopped its own process tree by verified PID.
+The unfinished sweep is excluded. K now rejects a count larger than
+the entire output capacity before processing the list.
