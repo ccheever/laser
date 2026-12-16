@@ -21,7 +21,9 @@ The pinned table starts at 81 apps and 101 plans. Both runs emitted
 83 apps and 103 plans. The two outputs have identical bytes with SHA-256
 `7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904`.
 Rung 3 requires a passing crate suite. Updating the ledger or skipping
-the test would change the reference.
+the test would change the reference. The check can pass at rung 2
+when the exact stock failure is reproduced. Both exits remain in
+evidence.json.
 
 ## Inputs still served by Rust
 
@@ -30,11 +32,11 @@ production owners shared by the following cases.
 
 | Module | Blocked inputs |
 |---|---|
-| revealed_tests | Slot exchange, measured feedback, seek and quiet intervals need the mounted windows owner. |
-| work_tests | Row charge limits including overflow, reader work and slot reuse need the row and window producers. |
-| ordered_turns_tests | Ordered publication, rollback and cancellation need the row and window transactions in session. |
-| page_tests | Ticket disposition, cursor, suffix and committed answers need the data and page operations. Five cases do not issue a geometry or plan query. |
-| streaming_tests | Dirty row subscriptions, render counts, invalidation and scroll follow need the live graph and mounted window operations. |
+| revealed_tests | K computes leads and edge feedback. Rust stages measurements, updates retained typed windows and settles layout and event dispatch. |
+| work_tests | K checks row charges including overflow. Host measurements, typed payloads, reader identity and slot publication still need shared loans. |
+| ordered_turns_tests | K selects the turn route. Session still needs typed row and nested render loans for publication and rollback. |
+| page_tests | K selects delivery and suffix paths. The Rust book and graph keep the ticket and typed answer through retry and publication. Five cases have no geometry or plan query. |
+| streaming_tests | K chooses selective invalidation. Rust applies graph subscriptions and row revivals, renders dirty rows and settles scroll follow. |
 
 The lead's plan reserves these bodies for their implementing groups.
 See NOTES.md for the requested entry points. Replacing them here with
@@ -56,16 +58,22 @@ runner now resolves it at the call. Rust inferred signed elements
 for the generated segment arrays and rejected a slice cast with
 E0605. An explicit tuple type now supplies the unsigned slice context.
 
-## Archive rerun
+During the audit repair, linking the windows and index libraries
+initially failed with `duplicate symbol: laser_base_scalar` and
+`duplicate symbol: laser_base_validate`. The two bindings now have
+distinct prefixes. The data and rows archives also have separate
+prefixes. The combined page tests then passed. A new overflow self-test
+initially failed (22/23) because incremental tree updates did not
+validate the root. The fixture checks the final root after the edits.
+Both incremental and full-rebuild overflow controls now pass.
 
-The full command reached the comparisons and exited 1 with the message
+## Limits of this evidence
 
-```text
-Integration failed. See evidence.json and the complete logs in $CARGO_TARGET_DIR/window_cases.
-```
+The Linux host cannot establish native macOS behavior. The parent
+K index bounds physical capacity at 2^30 rows. The Rust limit is
+larger on a 64-bit host. The largest positive test here has 1,001,000
+rows. This group owns only the test projection. No production index,
+CSS parser or table limit is claimed as a port here.
 
-All default and AppKit comparisons matched. The Linux host cannot
-establish native macOS behavior. The five survivors of the supplemental
-test-driver sweep are described individually in mutation-survivors.tsv.
-The sweep exited 1 with 35 refused and five surviving edits. The
-previously surviving skipped rebuild now fails the overflow check.
+The sampled fixture sweep exited 1 with 37 refused, no timeouts and
+three surviving edits. See mutation-survivors.tsv for each reason.

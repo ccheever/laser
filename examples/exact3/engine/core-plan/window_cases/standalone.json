@@ -44,6 +44,62 @@
         "command": "rustc --edition=2021 --crate-name regions_k --crate-type rlib regions_abi/regions.rs -L regions_abi -lstatic=regions -o regions_abi/libregions_k.rlib",
         "cwd": "$BUILD",
         "exit": 0
+      },
+      {
+        "command": "$LASER build window_lib/windows.lsrk --symbol-prefix cpw_windows_ --release --lean --emit-abi window_abi --static-lib window_abi/libwindows.a",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 210,
+        "lean_residual": 87
+      },
+      {
+        "command": "$LASER build window_lib/mount.lsrk --owner CpWindowsMounts --symbol-prefix cp_CpWindowsMounts_ --release --lean --emit-abi window_abi --static-lib window_abi/libmount.a",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build window_lib/zero.lsrk --owner CpWindowsZeroes --symbol-prefix cp_CpWindowsZeroes_ --release --lean --emit-abi window_abi --static-lib window_abi/libzero.a",
+        "cwd": "$BUILD",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build cohort.lsrk --release --lean --owner CpRowsBatch --symbol-prefix cp_CpRowsBatch_ --emit-abi abi --static-lib abi/libcohort.a",
+        "cwd": "$BUILD/rows_lib",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build patch.lsrk --release --lean --owner CpRowsPatch --symbol-prefix cp_CpRowsPatch_ --emit-abi abi --static-lib abi/libpatch.a",
+        "cwd": "$BUILD/rows_lib",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build payload.lsrk --release --lean --owner CpRowsPayload --symbol-prefix cp_CpRowsPayload_ --emit-abi abi --static-lib abi/libpayload.a",
+        "cwd": "$BUILD/rows_lib",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build store.lsrk --release --lean --owner CpRowsIndex --symbol-prefix cp_CpRowsIndex_ --emit-abi abi --static-lib abi/librowstore.a",
+        "cwd": "$BUILD/rows_lib",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build rows.lsrk --release --lean --symbol-prefix cpw_rows_ --emit-abi abi --static-lib abi/libcprows.a",
+        "cwd": "$BUILD/rows_lib",
+        "exit": 0,
+        "lean_approved": 533,
+        "lean_residual": 589
+      },
+      {
+        "command": "$LASER build journal.lsrk --release --lean --owner CpDataJournal --symbol-prefix cp_data_journal_ --emit-abi journal --static-lib journal/libjournal.a",
+        "cwd": "$BUILD/data_lib",
+        "exit": 0
+      },
+      {
+        "command": "$LASER build cpdata.lsrk --release --lean --symbol-prefix cpw_data_ --emit-abi abi --static-lib abi/libcpdata.a",
+        "cwd": "$BUILD/data_lib",
+        "exit": 0,
+        "lean_approved": 245,
+        "lean_residual": 134
       }
     ],
     "2": [],
@@ -78,6 +134,9 @@
     "vendor/base/vector.lsrk": "007",
     "lists/vendor/base/006/fields.lsrk": "007",
     "lists/vendor/base/006/number.lsrk": "007",
-    "lists/vendor/base/006/text.lsrk": "007"
-  }
+    "lists/vendor/base/006/text.lsrk": "007",
+    "rows/vendor/base/007/text.lsrk": "007",
+    "data/vendor/base/007/text.lsrk": "007"
+  },
+  "gate_controls": 21
 }
