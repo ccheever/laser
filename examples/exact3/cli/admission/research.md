@@ -711,3 +711,12 @@ The original full run and Cargo control used bindings built before
 the capacity export. I interrupted them during native compilation and
 the stock Rust build, respectively. Those attempts yielded no test
 verdict. Both commands were restarted against the updated join.
+
+## Joined Wasm replay
+
+The [joined run](sample-comparison.json) completed 19,696 calls on
+wasm32 with 5,520 approved and 3,349 residual sites. The focused
+three-arm replay passed the growth boundary, shared client and
+17-event stream tests. The latter keeps the original ordered
+triple projection and uses the shared K map after every event.
+This establishes neither a full Cargo result nor a rung 3 row.

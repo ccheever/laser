@@ -276,3 +276,9 @@ Run python3 -B admission/oracle/growth.py from the CLI directory
 to check the mutation record. The script checks the compiler pin,
 standalone K file, tests, script, equivalence reasons and result
 digest. It reruns the isolated sweep on any change.
+
+Run ./check.sh sample to build the full group Wasm replay and rerun
+the three focused K tests without Cargo. It records the actual Laser
+version and checks the capacity sweep digest. See sample-comparison.json.
+The focused evidence covers only the named calls. The full group check
+writes evidence.json when all stages finish.
