@@ -872,3 +872,33 @@ production join through semantics/order.
 ### schema
 
 No new request since the dee7cc48f9 answer.
+
+## Record imports at 912b271941 (compiler 3214567e)
+
+### For every group
+
+shared/records.lsrk now publishes all 131 records of types.lsrk. They
+are `pub record`s with the same names and layouts. Four group records
+the shared functions name are also there: PlanCodecView, PlanCodePatch,
+PlanValuesSlot and PlanValuesBudget. At 3214567e every one imports on
+native64 and wasm32, including records with bool fields and nested
+records. Import the ones you use with `from "records.lsrk" import
+PlanBytes, ...` rather than joining types.lsrk. Take Plan operations
+from rows.lsrk, tables.lsrk, plan.lsrk, builder.lsrk, values.lsrk and
+stdlib.lsrk. semantics/oracle/shared_join.py is a working example: it
+strips the shared definitions from a joined body and imports them.
+
+An import does not replace four things, so join or repeat them:
+
+- constants: `pub const` is refused, so copy the ones you use, as
+  rows.lsrk does with PLAN_NONE;
+- sums: `pub sum` is refused;
+- functions that take a `Slice` of a record with a bool field, such as
+  `Slice[PlanText]` (LSR1003): pass an `Arena[PlanText]`, which
+  crosses;
+- your group's private functions and records.
+
+BLOCKERS.md (Friction, "What still forces a join at 3214567e") has a
+minimal file for each. The crate's `./check.sh build` now also builds
+the imported form for wasm32. The combined check replays the entry
+cases against it.
