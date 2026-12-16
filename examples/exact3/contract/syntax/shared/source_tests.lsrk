@@ -1516,6 +1516,7 @@ fn cs_probe_extensions(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Sl
         h=h*%257+%ty.tag
   if payload[names.start+6]==4294967295: return h
   let v=right.at(as_u32(payload[names.start+6]))
+  h=cs_probe_vocabs(start: h, v:, edit right:, payload:, spans:, items:, bytes:)
   h=cs_probe_app(start: h, v:, edit right:, payload:, spans:, items:, bytes:)
   h=cs_probe_refinements(start: h, v:, edit right:, payload:, spans:, items:, bytes:)
   h=cs_probe_defaults(start: h, v:, edit right:, payload:, spans:, items:, bytes:)
@@ -2124,3 +2125,41 @@ fn test_cs_lift_derived_capture() -> bool:
   let src=b"component App:\n  view:\n    Editor(title=name)\ncomponent Editor(title: string):\n  state saved = \"\"\n  derive label = title + saved\n  action store:\n    saved = label\n  view:\n    div\n"
   let status=cs_probe_small(src:, mode: 79, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   return status==52 and s[0]==1 and s[1]==3267527378 and s[2]==3267527378
+
+fn cs_probe_vocabs(start: u32, v: CsAstEntry, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var h=start
+  let vocabs=as_u32(payload[v.start+1])
+  for i in spans[2*vocabs]..<spans[2*vocabs+1]:
+    let pair=right.at(items[i])
+    let vocab=right.at(as_u32(payload[pair.start+1]))
+    let values=as_u32(payload[vocab.start])
+    let selected=as_u32(payload[vocab.start+1])
+    let site=right.at(vocab.site)
+    h=cs_probe_word(hash: h*%257+%88, id: as_u32(payload[pair.start]), spans:, bytes:)
+    h=(h*%257+%as_u32(payload[site.start]))*%257+%as_u32(payload[site.start+1])
+    h=h*%257+%(spans[2*values+1]-spans[2*values])
+    for j in spans[2*values]..<spans[2*values+1]:
+      h=cs_probe_word(hash: h, id: items[j], spans:, bytes:)
+    h=h*%257
+    if selected!=4294967295: h=cs_probe_word(hash: h+%1, id: selected, spans:, bytes:)
+  return h
+
+fn test_cs_read_vocabulary() -> bool:
+  if not cs_probe_view_fields(src: b"enum Sort = \"one\" | *\"two\" | \"bl\xc3\xa5\"\n", digest: 23545394): return false
+  return cs_probe_view_fields(src: b"enum A = \"a\"\nenum A = \"b\"\n", digest: 2059781375)
+
+fn test_cs_reject_vocabulary() -> bool:
+  var scratch: FixedArray[u64,4096]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let status=cs_probe_small(src: b"enum Sort = \"one\" | \"one\"\n", mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==1 and s[0]==1 and s[1]==21 and s[2]==26 and sink.as_slice().eq_at(0,b"syntax-enumduplicate enum member \x60one\x60")
+
+fn test_cs_reject_component_sections() -> bool:
+  var scratch: FixedArray[u64,4096]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let legacy=cs_probe_small(src: b"component A:\n  view {}\n", mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  if legacy!=1 or s[0]!=2 or s[1]!=8 or s[2]!=9 or not sink.as_slice().eq_at(0,b"syntax-legacy-brace-block"): return false
+  let typo=cs_probe_small(src: b"component A:\n  actions:\n", mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return typo==1 and s[0]==2 and s[1]==3 and s[2]==10 and sink.as_slice().eq_at(0,b"syntax-unknown-sectionunknown section \x60actions\x60: did you mean \x60action\x60?")

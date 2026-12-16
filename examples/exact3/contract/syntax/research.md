@@ -3016,3 +3016,12 @@ the use site's argument. The second substitution therefore starts
 from the plan's bindings, with the lifted state map and hidden
 parameters. The action graph probes include a repeated use, a
 derived alias, a branch, a shadowed name and an unused derive.
+
+String enums use the expression parser's vocabulary stream and
+field 1 of VNextSyntax. Payload enums continue to use File field 6.
+Two map entries with the same name retain the later declaration.
+Component section refusals reuse the declaration parser's templates,
+including spelling and timer hints. Unknown disabled members skip
+one member and an absent name after slashdash is an error. The
+section success check now finds each section by its source string.
+The previous numeric indices drifted as cases were prepended.

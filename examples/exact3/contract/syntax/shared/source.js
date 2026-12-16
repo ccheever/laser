@@ -9,6 +9,33 @@ const sections = ['@header:\n      text "Title"', '@header', '@header:', '@heade
   '@error when fail:\n      text error', '@sticky:\n      div\n    @sticky:\n      div',
   '@header {\n      div\n    }'].map(body=>'component Foo:\n  view:\n    '+body+'\n')
 const cases = [
+  ...['"red"', '*"red"', '"red" | "green"', '*"red" | "green"', '"red" | *"green"',
+      '"red" | "" | *"blå"', '"a" | "x|y" | "z"', '"one" | "two" | "three" | *"four"'
+  ].flatMap(values=>['','component App:\n  view:\n    div\n', 'type Card = {shade: Colour}\n',
+      'enum Alpha = "a" | *"b"\n','enum Colour = "replacement"\n'].map(
+        rest=>'enum Colour = '+values+'\n'+rest)),
+  ...['*', '*No', '"a" |', '"a" | 1', '"a" | "a"', '*"a" | *"b"', '"a" "b"',
+      '"a" | *"a"', '*"x" | *"x"', '42', '"z" | A', 'false | "x"'
+  ].map(values=>'enum Sort = '+values+'\n'),
+  '/- enum Sort = *"x" | "y"\nenum Sort = "z"\n',
+  'enum Sort = "x" | "y"\n/- enum Sort = "z"\n',
+  'enum Sort = "x" | "y"\ncomponent App:\n  state order: Sort = "x"\n',
+  'enum Sort = "x" | "y"\ncomponent App(order: Sort):\n  view:\n    text order\n',
+  'enum Sort = "x" | "y"\nfn test(x: Sort) -> Sort = x\n',
+  'component App {}\n','component App(title: string) {\n  view {}\n}\n',
+  'component App:\n  view {\n    div\n  }\n',
+  ...['stat count = 0','states','actions:', 'resources:', 'derives', 'mutations', 'views',
+      'timers', 'interval 30', 'timer every=500 when=on action=save', 'timer', 'contract:',
+      'propses:', 'prop name: string','weird', 'then','foo: value','écran','"member"', '34',
+      'view extra', 'view: extra','slot "name"','slot header extra','slot let','/-','/- 1',
+      '/- /- view:', '/-\n  view:\n    div', '/- weird:\n    not a member\n  state value = 2',
+      '/- contract:\n    not a member\n  view:\n    div',
+      '/- members "unused"\n  view:\n    text 3',
+      '/- provide:\n    bad syntax\n  view:\n    div',
+      '/- always test:\n    ???\n  state x = 1',
+      ...['else empty()', 'as shape Item','then noop()', 'refreshes result', '+ other', 'or b',
+          'and c', 'whatever'].map(tail=>'state a = b\n    '+tail)
+  ].map(body=>'component App:\n  '+body+'\n'),
   ...['reads','writes additive','destroys closed','writes closed additive idempotent'].flatMap(
     flags=>['', ' returns total', ' fails when broken', ' available when ready',
       ' returns count + 1 fails when empty available when ready',
@@ -847,7 +874,11 @@ assert.match(run(Buffer.from([0xff])),/^3 /)
 assert.equal(run('component Foo:\n  view:\n    div\n'), "0 1 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 4163037119 0 0 1 0 0 0 0 - 0 0 -")
 assert.equal(run('component Foo:\n  view:\n    match state:\n      div\n'), "1 4 7 10 47 syntax-expected a `match` case is `some(x)` or `none`, found `div`: `match` takes an option; to choose by a value, compare it: `if x == \"a\"` in a view or an action, `x == \"a\" ? a : b` in an expression")
 assert.match(run('component Foo:\n  view:\n    @header:\n      text "Title"\n'),/^0 /)
-for(let i=0;i<sections.length-1;i++) assert.match(expected[i],/^0 /,sections[i])
+for(const input of sections.slice(0,-1)) {
+  const i=cases.indexOf(input)
+  assert.ok(i>=0,input)
+  assert.match(expected[i],/^0 /,input)
+}
 assert.match(run('timeline t',1),/^2 /)
 assert.match(run('timeline t',2),/^2 /)
 assert.match(run('timeline t',3),/^3 /)

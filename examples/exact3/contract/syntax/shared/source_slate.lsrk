@@ -55,3 +55,30 @@ fn cs_source_slate(discard: bool, edit items: Arena[CsSourceItem], edit p: CsPar
   var kind: u32=33
   if variants: kind=34
   return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind:, tag: 0, n: 3, a: name, b: list, c: span, d: 0, e: 0, g: 0)
+
+// A string vocabulary is a VNext map entry. Its member list preserves
+// source order even when the enclosing map sorts or replaces a key.
+const CS_SOURCE_VOCAB: u32=30
+
+fn cs_source_vocab(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit q: Slice[u32], edit msg: Slice[u8]) -> u32:
+  if q.len<32: return cs_ex_full(edit x:)
+  for i in 0..<32: q[i]=0
+  var h=cs_ex_load(q:)
+  let head=p.pos
+  let op=cs_ex_declaration(edit p:, tokens:, text:, edit x:, edit msg:, edit h:, keyword: b"enum")
+  if x.status!=0 or op!=1: return CS_NONE
+  if not cs_ex_log(edit x:, edit side:, kind: 2, a: head, b: h.name, c: 0): return CS_NONE
+  let result=cs_p_parse_enum_vocab(edit p:, tokens:, text:, edit x:, edit msg:, edit h:, edit q:)
+  if x.status!=0 or result!=20: return CS_NONE
+  if h.count>stack.len: return cs_ex_full(edit x:)
+  var selected=CS_NONE
+  for i in 0..<h.count:
+    let at=q[32+i]
+    let value=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: at)
+    stack[i]=value
+    if at==h.key: selected=value
+  let values=cs_ex_ids(edit x:, edit ranges:, edit kinds:, edit edges:, ids: stack.take(h.count))
+  let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: head))
+  let row=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 88, tag: 0, n: 3, a: values, b: selected, c: span, d: 0, e: 0, g: 0)
+  let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: h.name)
+  return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 188, tag: 0, n: 2, a: name, b: row, c: 0, d: 0, e: 0, g: 0)

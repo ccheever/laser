@@ -380,7 +380,7 @@ adapter, fixture or host parsing callback enters the module.
   (including groups), routes, constant and dynamic styles, themes, color profiles,
   keyframes, timeline, sound, font,
   test, properties, launch lines,
-  Slate record types, payload enums, typed functions, source declarations
+  Slate record types, payload enums, quoted vocabularies, typed functions, source declarations
   with typed parameters, shape or remote profile and word lines, and components
   with inline parameters, props, inject, provide,
   state, derive, resource, mutation, action, task and view members.
@@ -497,6 +497,10 @@ adapter, fixture or host parsing callback enters the module.
   and views. A hole node uses tag 8.
   Directional in and event members contribute type 48 parameters
   to Component field 1. Events use type 38 action signatures.
+  VNextSyntax field 1 holds the sorted vocabulary map. Each type
+  188 pair links the name to a type 88 row. Its fields store the
+  ordered strings, optional default string and declaration span.
+  A later vocabulary with the same name replaces the prior value.
   VNextSyntax field 2 lists type 90 refinements in source order.
   A target of type 89 identifies a shape field, prop, state, function
   parameter, function result, action parameter or data declaration.

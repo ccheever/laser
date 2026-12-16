@@ -356,6 +356,20 @@ fn extensions(add: &mut impl FnMut(u32), file: &contract_syntax::File) {
         }
     }
     if let Some(v) = file.vnext() {
+        for (name, vocab) in &v.enum_vocabs {
+            add(88);
+            word(add, name);
+            add(vocab.span.line);
+            add(vocab.span.col);
+            add(vocab.values.len() as u32);
+            for value in &vocab.values {
+                word(add, value);
+            }
+            add(u32::from(vocab.default.is_some()));
+            if let Some(value) = &vocab.default {
+                word(add, value);
+            }
+        }
         if let Some(app) = &v.app {
             use contract_syntax::AppCapability::*;
             add(98);

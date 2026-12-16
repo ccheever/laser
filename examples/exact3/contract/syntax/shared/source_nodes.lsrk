@@ -471,6 +471,8 @@ fn cs_source_component(block: bool, edit items: Arena[CsSourceItem], disabled: b
   var bindings: Arena[CsSourceItem]=arena_new(0)
   if not block and cs_p_eat_punct(edit p:, tokens:, text:, word: b"("):
     if not cs_source_inputs(component: name, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit decl:, edit bindings:, field: 1, inline: true, discard: false): return CS_NONE
+  if cs_p_at_punct(p:, tokens:, text:, word: b"{"):
+    return cs_ex_error(edit x:, edit msg:, code: 400, at: cs_ex_token_span(tokens:, i: p.pos), why: b"syntax-legacy-brace-block|braced `{ ... }` component bodies were retired in Contract Slate v1 (LLP 1248): write `component Name:` with an indented body")
   let line=cs_p_eat_block_colon_newline(edit p:, tokens:, text:)
   if line.status!=0:
     let n=cs_p_newline_message(tokens:, text:, id: p.pos, edit dst: msg)
@@ -491,15 +493,20 @@ fn cs_source_component(block: bool, edit items: Arena[CsSourceItem], disabled: b
     if cs_p_eat_punct(edit p:, tokens:, text:, word: b";"): continue
     let saved=p
     let before=x
-    while cs_p_eat_punct(edit p:, tokens:, text:, word: b"/-"):
-      let ignored=cs_p_skip_newlines(edit p:, tokens:)
-    let discard=saved.pos!=p.pos
-    if not discard and not cs_source_component_section(p:, tokens:, text:, block:, edit x:, edit msg:, edit sections: sections.as_mut_slice()): return CS_NONE
-    if cs_p_at_ident(p:, tokens:, text:, word: b"parts") or cs_p_at_ident(p:, tokens:, text:, word: b"params"):
-      if discard:
+    let discard=cs_p_eat_punct(edit p:, tokens:, text:, word: b"/-")
+    if discard:
+      if cs_p_peek_kind(p:, tokens:)!=CS_T_IDENT:
+        return cs_ex_error(edit x:, edit msg:, code: 400, at: cs_ex_token_span(tokens:, i: p.pos), why: b"syntax-expected-section|expected a component member after `/-`")
+      // Only declarations with a discarded parse in component.rs
+      // consume their children. Skip every other member as a unit.
+      let section=cs_decl_index(tokens:, text:, id: p.pos, table: CS_DECL_SECTIONS)
+      if section>9 and (section<15 or section>21):
         let start=p.pos
         let skipped=cs_p_skip_member(edit p:, tokens:, start:)
-      else if cs_p_at_ident(p:, tokens:, text:, word: b"parts"):
+        continue
+    if not discard and not cs_source_component_section(p:, tokens:, text:, block:, edit x:, edit msg:, edit sections: sections.as_mut_slice()): return CS_NONE
+    if cs_p_at_ident(p:, tokens:, text:, word: b"parts") or cs_p_at_ident(p:, tokens:, text:, word: b"params"):
+      if cs_p_at_ident(p:, tokens:, text:, word: b"parts"):
         parts=cs_source_parts(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit events:, edit decl:, edit msg:)
         if parts==CS_NONE: return CS_NONE
       else:
@@ -507,20 +514,10 @@ fn cs_source_component(block: bool, edit items: Arena[CsSourceItem], disabled: b
         if parameters==CS_NONE: return CS_NONE
       continue
     if cs_p_at_ident(p:, tokens:, text:, word: b"members"):
-      if discard:
-        let start=p.pos
-        let skipped=cs_p_skip_member(edit p:, tokens:, start:)
-        continue
       let start=p.pos
       let entry=cs_source_members_line(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit msg:, counts: counts.as_slice())
       if entry==CS_NONE: return CS_NONE
       if not bindings.push(CsSourceItem(field: 19, row: entry, head: start)): return cs_ex_full(edit x:)
-      continue
-    // Unlike a disabled File declaration, a disabled view, slot or
-    // provide section is skipped without reading its expressions.
-    if discard and (cs_p_at_ident(p:, tokens:, text:, word: b"view") or cs_p_at_ident(p:, tokens:, text:, word: b"slot") or cs_p_at_ident(p:, tokens:, text:, word: b"provide")):
-      let start=p.pos
-      let skipped=cs_p_skip_member(edit p:, tokens:, start:)
       continue
     if cs_p_at_ident(p:, tokens:, text:, word: b"in") or cs_p_at_ident(p:, tokens:, text:, word: b"event") or cs_p_at_ident(p:, tokens:, text:, word: b"out") or cs_p_at_ident(p:, tokens:, text:, word: b"in-out"):
       let param=cs_source_directional(component: name, discard:, edit bindings:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit decl:, edit msg:)
@@ -577,10 +574,6 @@ fn cs_source_component(block: bool, edit items: Arena[CsSourceItem], disabled: b
     if cs_p_at_ident(p:, tokens:, text:, word: b"tool"): field=13
     if cs_p_at_ident(p:, tokens:, text:, word: b"requires"): field=14
     if cs_p_at_ident(p:, tokens:, text:, word: b"always") or cs_p_at_ident(p:, tokens:, text:, word: b"after") or cs_p_at_ident(p:, tokens:, text:, word: b"never"): field=15
-    if discard and field>=14:
-      let start=p.pos
-      let skipped=cs_p_skip_member(edit p:, tokens:, start:)
-      continue
     if field!=0:
       var id=CS_NONE
       var persist=CS_NONE
@@ -616,19 +609,25 @@ fn cs_source_component(block: bool, edit items: Arena[CsSourceItem], disabled: b
       p.pos=p.pos+1
       if cs_p_peek_kind(p:, tokens:)==CS_T_IDENT:
         let key=cs_p_ident(edit p:, tokens:, text:)
-        if key.status!=0: return CS_NONE
+        if key.status!=0: return cs_source_decl_failure(tokens:, text:, edit x:, a: decl, r: key, edit msg:)
         let label=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: key.value)
         if label==CS_NONE or not bindings.push(CsSourceItem(field: CS_SOURCE_NAMED_SLOTS, row: label, head: key.value)): return cs_ex_full(edit x:)
       else:
         if slot: return CS_NONE
         slot=true
       let close=cs_p_newline(edit p:, tokens:)
-      if close.status!=0: return CS_NONE
+      if close.status!=0: return cs_source_decl_failure(tokens:, text:, edit x:, a: decl, r: close, edit msg:)
       continue
-    if not cs_p_at_ident(p:, tokens:, text:, word: b"view"): return CS_NONE
+    if not cs_p_at_ident(p:, tokens:, text:, word: b"view"):
+      if decl.len<12: return cs_ex_full(edit x:)
+      decl[0]=12
+      let bad=cs_decl_section_error(edit p:, tokens:, text:, edit a: decl, replies: q.take(0))
+      return cs_source_decl_failure(tokens:, text:, edit x:, a: decl, r: bad, edit msg:)
     p.pos=p.pos+1
+    if cs_p_at_punct(p:, tokens:, text:, word: b"{"):
+      return cs_ex_error(edit x:, edit msg:, code: 400, at: cs_ex_token_span(tokens:, i: p.pos), why: b"syntax-legacy-brace-block|braced `view { ... }` was retired in Contract Slate v1 (LLP 1248): write `view:` with an indented body")
     let end=cs_p_eat_block_colon_newline(edit p:, tokens:, text:)
-    if end.status!=0: return CS_NONE
+    if end.status!=0: return cs_source_decl_failure(tokens:, text:, edit x:, a: decl, r: end, edit msg:)
     view=cs_source_view(edit decl:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, empty:)
     if view==CS_NONE: return CS_NONE
   let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: head.span)
