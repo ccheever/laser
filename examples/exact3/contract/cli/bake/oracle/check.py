@@ -80,6 +80,7 @@ def harness(bench=False):
     staging=work/'bake'
     shutil.copytree(src/'bake',staging,dirs_exist_ok=True)
     pre+=f'#[path="{oracle}/adapter/dimension_loan.rs"] mod dimension_loan;\n'
+    pre+=f'#[path="{oracle}/adapter/computed_loan.rs"] mod computed_loan;\n'
     with (staging/'layout.rs').open('a') as f: f.write((oracle/'probe_dimension.rs').read_text())
     with (staging/'layout.rs').open('a') as f: f.write((oracle/'probe_measure.rs').read_text())
     pre+=f'#[path="{oracle}/adapter/fragment_loan.rs"] mod fragment_loan;\n'
@@ -143,7 +144,7 @@ def harness(bench=False):
         (work/'sample_lint.rs').write_text(sample)
         shutil.copyfile(oracle/'generate.rs',work/'generate.rs')
         pre+='mod sample_lint; mod generate;\n'
-    if not bench: (work/'harvest.rs').write_text(pre+(oracle/'harvest.rs').read_text())
+    if not bench: (work/'harvest.rs').write_text(pre+(oracle/'harvest.rs').read_text()+(oracle/'probe_computed.rs').read_text())
     flags=['--edition=2024','-O','harvest.rs','-o','harvest']
     for name in ['contract','exact_plan','exact_plan_analysis','exact_data_seam','exact_kernel_style','exact_core_eval','exact_core_route','exact_plan_kernel_helpers','exact_layout','exact_layout_grid','exact_layout_block','exact_layout_flex','exact_num']:
         flags+=['--extern',name+'='+str(crates[name])]
@@ -198,6 +199,10 @@ def replay(vectors):
             cap=max(len(s)//2-48,1)
             scratch=f'\tvar marks: FixedArray[u8,{cap}]=fixed_new()\n\tvar glyphs: FixedArray[f32,{cap}]=fixed_new()\n'
             args=', edit marks: marks.as_mut_slice(), edit glyphs: glyphs.as_mut_slice()'
+        elif kind=="computed":
+            count=len(s)//80
+            scratch=f'\tvar nodes: FixedArray[u64,{2*count}]=fixed_new()\n\tvar rows: FixedArray[u32,{4*count}]=fixed_new()\n'
+            args=', edit nodes: nodes.as_mut_slice(), edit rows: rows.as_mut_slice()'
         elif kind=="batch":
             count=len(s)//64
             words=len(s)//8
@@ -220,6 +225,9 @@ def replay(vectors):
 def main():
     if sys.argv[1:] not in ([],["capture"],["bench"],["group"]): raise SystemExit("use check.sh [capture|bench|group]")
     ev['rustc_version']=run(1,'rustc',['rustc','--version']).strip()
+    if sys.argv[1:] not in (['bench'],['capture']):
+        from records import verify
+        ev['mutation_records']=verify(ev['compiler_pin'])
     snapshots=sorted((root.parents[2]/'base/snapshot').iterdir())
     ev['base']={}
     for path in (root/'vendor/base').glob('*.lsrk'):
@@ -267,7 +275,7 @@ def main():
         else:
             assert source.count(before)==1,before
             body=source.replace(before,after)
-        groups={"nan_edge":["lint"],"negative_zero":["lint"],"bare_cr":["facts"],"catalog":["catalog"],"fragments":["fragments"],"members":["members"],"memo":["memo"],"text_leaf":["text_leaf"],"turn":["turn"],"live":["live"],"projection":["projection"],"batch":["batch"],"flags":["flags"],"leases":["leases"],"leaf":["leaf"],"slot":["slot"],"clock_back":["clock"],"clock_local":["clock"],"half_point":["lint"],"fraction":["lint"],
+        groups={"computed":["computed"],"nan_edge":["lint"],"negative_zero":["lint"],"bare_cr":["facts"],"catalog":["catalog"],"fragments":["fragments"],"members":["members"],"memo":["memo"],"text_leaf":["text_leaf"],"turn":["turn"],"live":["live"],"projection":["projection"],"batch":["batch"],"flags":["flags"],"leases":["leases"],"leaf":["leaf"],"slot":["slot"],"clock_back":["clock"],"clock_local":["clock"],"half_point":["lint"],"fraction":["lint"],
                 "list_lint":["lint"],"field_wrap":[],"font_scale":["facts"],"resource":["resource"],"scope":["scope"],"calc_infinite":["dimension"],"dimension":["dimension"],"frames":["frames"],"preorder":["preorder"],"request":["request"],"finite":["finite"],"schedule":["schedule"],"closure":["closure"],"ratio":["measure"],"order_tie":["tree"],"scroll":["lint"],"zero":["lint"],"midi_grant":["facts"],"viewport":["facts"],"page":["page"],"surface":["facts"],"activity_token":["activities"],"sent":["midi"],"page_key":["clock","store","ready"],"clock_seed":["clock"],"readiness":["ready"]}[name]
         path='fault_'+name+'.lsrk'
         (stage_dir/path).write_text(body+replay('\n'.join(x for x in vectors.splitlines() if x.split('\t')[0] in groups)))

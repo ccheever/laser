@@ -24,6 +24,8 @@ pub static RAW:std::sync::Mutex<Option<(usize,i64,Vec<u8>)>>=std::sync::Mutex::n
 '''
 for i,name in enumerate(names,1):
     scratch=',&mut vec![0;s.len()],&mut vec![0.;s.len()]' if name=='cli_layout_text' else ''
+    if name=='cli_layout_computed':
+        scratch=',&mut vec![0;s.len()/40*2],&mut vec![0;s.len()/40*4]'
     if name=='cli_bake_batch':
         scratch=''.join(',&mut vec![0;'+n+']' for n in ('s.len()/32*8','s.len()/4','s.len()/32*2','s.len()/32*2','s.len()/4','s.len()/32','s.len()/32'))
     source+=f'''

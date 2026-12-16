@@ -107,6 +107,7 @@ fn main() {
         return;
     }
     midi_cases();
+    for i in 0..128 { computed_case(i, 0xabcdef12 ^ i); }
     frames::cases();
     for tag in [0, 1, 2, 3, 5, 7, 10, 11, 12] {
         for flags in 0..16 {

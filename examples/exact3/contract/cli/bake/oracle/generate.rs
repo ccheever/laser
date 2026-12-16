@@ -491,6 +491,7 @@ pub fn run(count: usize) {
             .collect();
         vector("ready", &b, &ready);
         settle(&flow);
+        computed_case(x, y);
         bake::layout::leaf_case(x as u8, y as u8);
         bake::slot_case(y % 6, x, (y >> 7) % 12);
         let kind = [RegionKind::When, RegionKind::Match, RegionKind::Each][i % 3];

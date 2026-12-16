@@ -44,3 +44,4 @@ flags	d[4*key+column]=value	d[4*key+column]=0
 nan_edge	if edge>extent: extent=edge	if not (edge<=extent): extent=edge
 negative_zero	if bits>=2147483648: q=cli_bake_add	if bits>2147483648: q=cli_bake_add
 bare_cr	if cp==10:	if cp==10 or cp==13:
+computed	if slot<n: parent=slot+1	if slot<n: parent=0

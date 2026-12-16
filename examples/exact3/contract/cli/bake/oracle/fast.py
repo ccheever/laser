@@ -8,19 +8,23 @@ name=sys.argv[1]
 cases={'plan':'midi activities facts page','deps':'clock store ready','clock':'clock',
        'surface':'facts','facts':'facts page','tree':'tree','layout':'measure',
        'settle':'schedule closure finite','walk':'preorder request','session':'turn',
-       'publication':'flags','view_index':'preorder fragments'}
+       'publication':'flags catalog','view_index':'preorder fragments'}
 groups=cases.get(name,name).split()
 exports=['cli_'+WRITERS[k] for k in groups]
 source=subprocess.check_output(['python3','join.py'],text=True)
-if name in ('lint','facts'):
-    # These two closures use only the shared text module.
+if name in ('lint','facts','computed'):
+    # These closures each borrow a single K module.
     parts={m[1]:m[0] for m in re.finditer(r'^(?:@export_abi\n)?(?:pub )?(?:fn|record|const) (\w+).*?(?=\n[^\t]|\Z)',source,re.M|re.S)}
     needed=set(exports)
     while True:
         extra={word for k in needed for word in re.findall(r'\b\w+\b',parts[k]) if word in parts}
         if extra<=needed: break
         needed.update(extra)
-    source=('from "text.lsrk" import base_validate'+(', base_scalar' if name=='facts' else ''))+'\n'+'\n\n'.join(v for k,v in parts.items() if k in needed)+'\n'
+    prefix='from "text.lsrk" import base_validate'+(', base_scalar' if name=='facts' else '')
+    if name=='computed':
+        shutil.copyfile('vendor/style_api.lsrk','style_tree.lsrk')
+        prefix='from "style_tree.lsrk" import KsTreeBatch, ks_style_tree_new, ks_style_node_ref_value, ks_style_node_ref_set, ks_style_node_ref_lend, ks_style_node_ref_computed_row'
+    source=prefix+'\n'+'\n\n'.join(v for k,v in parts.items() if k in needed)+'\n'
 else:
     stage(Path.cwd(),Path.cwd())
 shutil.copyfile('vendor/base/text.lsrk','text.lsrk')
