@@ -44,3 +44,25 @@ pub fn test_web_design_route_index() -> bool:
 		if web_design_scripts(text: keys, spans: spans.as_slice(), split: 16, compare: as_u8(k), related: 1, edit work: w.as_mut_slice())!=0: return false
 		if w[0]!=16 or w[3]!=16 or w[6]!=1: return false
 	return v.work()==64
+
+pub fn test_web_design_capacity_limits() -> bool:
+	if web_design_index_size(0)!=8 or web_design_index_size(8)!=16: return false
+	if web_design_index_size(0x7fffffff)!=0xfffffffe: return false
+	return web_design_index_size(0x80000000)==0xffffffff and web_design_index_size(0xffffffff)==0xffffffff
+
+pub fn test_web_design_bucket_wrap() -> bool:
+	// A and T share bucket seven. c and k share bucket six.
+	var w: FixedArray[u64, 8]=fixed_new()
+	var f: FixedArray[u32, 28]=fixed_new()
+	var s: WebDesignLog=WebDesignLog()
+	let names=b"ATck"
+	for i in 0..<4:
+		f[7*i]=1
+		if s.store(text: names.tail(i).take(1), fields: f.as_slice().take(7))!=0: return false
+	for i in 0..<4:
+		if s.compare(text: names.tail(i).take(1), fields: f.as_slice().take(7))!=1: return false
+	if web_design_scripts(text: b"ATTA", spans: f.as_slice(), split: 2, compare: 0, related: 1, edit work: w.as_mut_slice())!=0 or w[6]!=1: return false
+	if web_design_scripts(text: b"ckkc", spans: f.as_slice(), split: 2, compare: 1, related: 1, edit work: w.as_mut_slice())!=0 or w[6]!=1: return false
+	if w[7]!=0: return false
+	if web_design_scripts(text: b"", spans: f.as_slice().take(0), split: 0, compare: 1, related: 1, edit work: w.as_mut_slice())!=0: return false
+	return w[7]==0 and w[6]==1

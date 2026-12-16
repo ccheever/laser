@@ -22,6 +22,9 @@ fn web_design_log_find(data: Arena[u8], rows: Arena[WebDesignRoute], slots: Aren
 fn web_design_log_row(fields: Slice[u32]) -> WebDesignRoute:
 	return WebDesignRoute(hash: 0, start: 0, file: fields[0], a: fields[1], b: fields[2], c: fields[3], d: fields[4], e: fields[5], policy: as_u8(fields[6]), same: 0)
 
+fn web_design_log_room(used, old, incoming: u32) -> bool:
+	return incoming<=0xffffffff-(used-old)
+
 owner WebDesignLog:
 	data: Arena[u8]=arena_new(0)
 	rows: Arena[WebDesignRoute]=arena_new(0)
@@ -55,12 +58,13 @@ owner WebDesignLog:
 			let row=rows.at(slot)
 			old=row.file+as_u32(web_design_parts(row))
 			item.start=row.start
-		if text.len>0xffffffff-(used-old): return 1
+		if not web_design_log_room(used:, old:, incoming: text.len): return 1
 		let size=used-old+text.len
 		// Retain the high water mark of live bytes. Move the suffix only
 		// for size changes, and in reverse when expanding a middle row.
-		while data.len<size:
-			if not data.push(0): return 1
+		if data.len<size:
+			for unused in data.len..<size:
+				if not data.push(0): return 1
 		if slot<rows.len:
 			if old!=text.len:
 				let tail=used-item.start-old
@@ -107,7 +111,7 @@ owner WebDesignLog:
 		if cost>0xffffffffffffffff-bytes: return 1
 		let slot=web_design_log_find(data:, rows:, slots:, key:)
 		if slot==rows.len:
-			if key.len>0xffffffff-data.len: return 1
+			if not web_design_log_room(used: data.len, old: 0, incoming: key.len): return 1
 			let item=WebDesignRoute(hash: web_design_hash(key), start: data.len, file: key.len, a: 0, b: 0, c: 0, d: 0, e: 0, policy: 0, same:)
 			for i in 0..<key.len:
 				if not data.push(key[i]): return 1

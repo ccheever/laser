@@ -53,13 +53,15 @@ fn web_design_link(edit slots: Arena[u32], hash, index: u32) -> unit:
 		pos+=1
 		if pos==slots.len: pos=0
 
+fn web_design_index_size(n: u32) -> u32:
+	if n==0: return 8
+	if n>0x7fffffff: return 0xffffffff
+	return n*2
+
 fn web_design_append(edit slots: Arena[u32], edit rows: Arena[WebDesignRoute], item: WebDesignRoute) -> bool:
 	facets fuel
 	if rows.len>=slots.len/2 and slots.len<0xffffffff:
-		var size: u32=8
-		if slots.len>0:
-			size=0xffffffff
-			if slots.len<=0x7fffffff: size=slots.len*2
+		let size=web_design_index_size(slots.len)
 		for unused in slots.len..<size:
 			if not slots.push(0): return false
 		for j in 0..<size: slots[j]=0
