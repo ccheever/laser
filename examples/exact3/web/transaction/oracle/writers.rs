@@ -19,7 +19,7 @@ struct Mutation {mode:exact_plan::MutationMode}
 #[derive(Default)]
 struct Plan {
     mutation_refreshes:Vec<exact_plan::Refresh>,full:String, routes:Vec<Route>,handlers:Vec<Handler>,fetches:Vec<()>,expanded:bool,
-    facts:Facts, visit:bool,nodes:Vec<()>,mutations:Vec<Mutation>,timers:Vec<()>,
+    facts:Facts, visit:bool, window:bool,nodes:Vec<()>,mutations:Vec<Mutation>,timers:Vec<()>,
     resources:Vec<()>,module_events:Vec<()>,tools:Vec<()>,sequences:Vec<()>
 }
 struct Route {name:&'static str,pattern:&'static str,parent:Option<u32>,notfound:bool}
@@ -32,7 +32,7 @@ mod routes {
     pub(super) fn session(p:&super::Plan,_:bool,_:bool,_:bool,_:(bool,bool))->Result<String,String>{Ok(p.full.clone())}
     pub(super) fn expanded(p:&super::Plan)->bool{p.expanded}
     pub(super) fn visit_state(p:&super::Plan)->bool{p.visit}}
-mod window_mode {pub(super) fn enabled(_:&super::Plan)->bool{false}}
+mod window_mode {pub(super) fn enabled(p:&super::Plan)->bool{p.window}}
 mod control {
     pub struct Hooks;
     impl Hooks {pub fn finish_adoption(&self,_:&mut String,_:bool,_:&str){}}
@@ -125,7 +125,11 @@ fn writer_vectors(){
     for s in ["","<p data-k=\"n0\">","<p data-k=\"n9\" data-k=\"n12\" data-k=\"n\" data-k=\"n2",
         "é<div title=' data-k=\"n12\"' data-k=\"n1\"> data-k=\"n2\"",
         "<x data-k=\"n123x\" data-k=\"n09\"><i data-k=\"n12\">","<x data-k=\"n3",
-        &format!("a{EARLY_RECORDER_HEAD}x{EARLY_RECORDER_TAIL}b"),EARLY_RECORDER_HEAD]{
+        &format!("a{EARLY_RECORDER_HEAD}x{EARLY_RECORDER_TAIL}b"),EARLY_RECORDER_HEAD,
+        &format!("{EARLY_RECORDER_TAIL}{EARLY_RECORDER_HEAD}"),
+        &format!("{EARLY_RECORDER_TAIL}{EARLY_RECORDER_HEAD}x{EARLY_RECORDER_TAIL}after"),
+        &format!("{EARLY_RECORDER_TAIL}!{EARLY_RECORDER_HEAD}"),
+        &format!("{EARLY_RECORDER_HEAD}{EARLY_RECORDER_TAIL}{EARLY_RECORDER_HEAD}{EARLY_RECORDER_TAIL}")]{
         println!("{}",serde_json::json!(["prefix",s,[],strip_cold_data_k(&strip_early_recorder(s)),"","",""]));
     }
     let plan=Plan::default();
