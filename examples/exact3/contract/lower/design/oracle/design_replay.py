@@ -79,6 +79,33 @@ def array(name,values):
 
 def private(case):
     tag,*data=case
+    if tag=='scope_ident':
+        kind,depth,want=data
+        index=[9,4,5,2,1,3,6,0,0,0,8][kind]
+        keys=[0,kind,index,0,0,10,1,1]
+        frames=[0,8]
+        types=[1,2,0,3,0,0,0,5,0,0,0]
+        if depth: frames.extend([1,8])
+        if depth==2:
+            frames.extend([1,12])
+            keys.extend([0,9,0,2])
+            types[1]=3
+            types.extend([4,0,0,0])
+        body=array('types',types)+array('frames',frames)+array('rows',keys)
+        body+=['var scopes: FixedArray[u32,19]=fixed_new()','var bindings: FixedArray[u32,12]=fixed_new()']
+        call=f'cl_theme_scan_ident(component: 1,name: {2 if depth==3 else 0},root: rows.as_slice().take(0),frames: frames.as_slice(),rows: rows.as_slice(),types: types.as_slice(),edit scopes: scopes.as_mut_slice(),edit bindings: bindings.as_mut_slice())'
+        if not kind and not depth:
+            body+=array('root',[0,1,0,0,0,0,0,0,4294967295,0,4294967295,0])
+            raw=call.replace('root: rows.as_slice().take(0)','root: root.as_slice()').replace('frames.as_slice()','frames.as_slice().take(0)').replace('rows: rows.as_slice()','rows: rows.as_slice().take(0)')
+            body+=[f'if {raw}!=1: return false']
+            for bad in [raw.replace('root.as_slice()','root.as_slice().take(9)'), raw.replace('root.as_slice()','root.as_slice().take(11)'),
+                        call.replace('scopes.as_mut_slice()','scopes.as_mut_slice().take_mut(7)'),call.replace('types.as_slice()','types.as_slice().take(2)'),
+                        call.replace('bindings.as_mut_slice()','bindings.as_mut_slice().take_mut(7)'),call.replace('frames.as_slice()','frames.as_slice().take(1)'),
+                        call.replace('component: 1','component: CL_NONE'),call.replace('name: 0','name: CL_NONE')]:
+                body.append(f'if {bad}!=CL_NONE: return false')
+            for key,value,restore in [('frames[1]',4,8),('frames[1]',9,8),('frames[0]',3,0),('rows[3]',2,0),('types[0]',4294967295,1)]:
+                body.extend([f'{key}={value}',f'if {call}!=CL_NONE: return false',f'{key}={restore}'])
+        return body+[f'return {call}=={want}']
     if tag=='declared':
         old,names,records,faces,past,current,reused=data
         n=len(records)//3

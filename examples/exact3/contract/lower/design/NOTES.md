@@ -8,6 +8,25 @@ unrelated groups. No ABI pointer may escape the call.
 
 ## For the lead
 
+### scan.rs on 2eb275736a
+
+The five typing sites now use cl_theme_scan_ident for direct identifiers.
+The scratch adapter exposes an iterator over private Scope frames in
+a disposable contract-types source copy. Existing elaborated frames
+go through ct_component_child in push order. K selects visible bindings,
+rejects props, actions and action parameters and calls ct_infer_occurrence
+on the exact frame. A separate root packet supports ct_component_scope
+and ct_component_find for a producer with the original six declaration
+counts and synthetic pairs. The adapter has already elaborated frames.
+
+A single-name request has one local occurrence with no precomputed
+expression entries. It cannot identify the original expression of a
+template, member, ternary or nested let. The live caller must lend the
+expanded syntax occurrence, scoped checked expression table, shape
+members and type unification result for each computed operand before
+sealing. Scope also needs a production frame iterator or the original
+directory. Conditional classes, SVG and statement effects remain open.
+
 ### Parent join at 9103dc16d5
 
 The unmodified 638-source groups.assemble output has eight LSR0102
