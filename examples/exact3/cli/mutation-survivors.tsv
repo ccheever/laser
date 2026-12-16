@@ -33,3 +33,5 @@ shared/step_output.lsrk	31	8	9	Legal calls stop before field 8. These relaxation
 release/step.lsrk	12	6	7	At most five fields precede the line request. That request always returns from the function by iteration six.
 shared/android_staging.lsrk	22	and	or	Valid completion steps are 1 through 8 inclusive. Both predicates hold on every legal call. The change only weakens requires outside that domain.
 release/android.lsrk	17	and	or	Valid completion steps are 1 through 8 inclusive. Both predicates hold on every legal call. The change only weakens requires outside that domain.
+shared/admission_sites.lsrk	29	<	<=	The enclosing if requires the row field to differ from tag. The two comparisons agree for every such input.
+shared/admission_sites.lsrk	32	<	<=	The enclosing if requires the row field to differ from a. The two comparisons agree for every such input.

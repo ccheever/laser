@@ -116,6 +116,14 @@ xcli_session_buffer and submit accepted rows via cli_overlay_put. The
 adapter hands the finished pairs to the Rust compiler. Keep the graph
 driver request open for these callers and release.rs (1,156).
 
+Import shared/admission_sites.lsrk in admission/site_map.lsrk for
+check.rs and check_admit.rs (843 lines combined). Replace the
+admit_on BTreeMap entry and BTreeSet insert with xcli_site_add.
+Pass its packed key prefix to xcli_admit_next and retrieve the
+ordinal's ordered triples via xcli_site_ids. An explicit empty set
+must remain distinct from a missing key. Release still receives
+its own borrowed site set from the host.
+
 ## release
 
 Use the same sibling `shared/admission_context.lsrk` through the

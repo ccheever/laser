@@ -532,3 +532,52 @@ was 9,404,416 and 10,993,664. Invalid batches measured 5.811 and
 and 9,879,552. The Rust control medians moved −3.49% and +42.39%.
 The adapter adds copying, path resolution and a second representation.
 Profile these separately after the graph driver lands. Keep Rust.
+
+## Admission site collection
+
+[observed] On 3214567e, [15,625 maps](site_map-comparison.json)
+matched the BTreeMap of BTreeSets after 1,000,000 insertions. The
+inputs exercise all seven variants, equal and repeated keys, empty
+sets, long and non-ASCII names, embedded NUL, duplicate IDs and
+maximum u32 values. Skipping collection or replacing the returned
+IDs changed 32 of 32 maps each. The 130 streams, 308 site cases,
+264 compiled cases and eight earlier controls also passed. Existing
+vectors were unchanged. Only the two test fixtures that constructed
+the old alias have separate typed input constructors.
+
+[correctness] New keys first reserve bytes and a row, then publish
+the ordinal. Sets use binary search and a backwards shift in the
+same buffer. A duplicate detected at full capacity succeeds. Explicit
+empty keys still suppress fallback searches. The first shared sweep
+missed insertion of an empty key at capacity and collection from an
+exactly full column. Both tests now run. The seeded loop with an
+inclusive upper bound is rejected by the native time limit. The
+rerun rejected 38 of 40. Both survivors require equality under an
+outer inequality. See ../mutation-survivors.tsv. A client change
+rejected empty collections under the strict precondition. The
+combined snapshot preceded the seven new zero-capacity queries.
+All three mutations failed on the revised client sweep.
+
+[ergonomics] LSR0203 rejects a public precondition comparing the
+row count with rows.len/4 when imported. Local checking accepts it.
+The public bound is now the word count, and both exported operations
+validate stride capacity before indexing the backing store. A
+precondition supporting stride would express the actual invariant.
+The compiler log is in scratch/sitemap/require.log.
+
+[performance] The [18 balanced triples](oracle/site_map-timing.json)
+per row each measure 24,576 inputs and full enumeration into the
+same shape. Max RSS includes the whole process. Small batches have
+12 entries and up to four keys. Spread and repeated batches have
+256 entries with up to 64 keys or one key. The K comparison sorts
+its key enumeration in the test to compare against Rust key order.
+The handler requests keys in missing-map order.
+
+| Shape | Rust ms | K ms | Paired median and 95% interval | Rust control and interval | RSS Rust / K bytes |
+|---|---:|---:|---|---|---|
+| Small | 1.268 | 0.999 | −12.02% [−27.00, +15.82] | −25.24% [−46.14, −1.91] | 2,736,128 / 2,703,360 |
+| Spread | 2.801 | 7.270 | +157.37% [+59.73, +283.37] | +63.44% [−32.40, +218.79] | 2,899,968 / 2,981,888 |
+| Repeated | 0.466 | 2.391 | +374.73% [+290.82, +588.19] | +4.51% [−0.60, +69.72] | 2,752,512 / 2,916,352 |
+
+Measure scan, shift and ABI costs on an integrated check. The larger
+cases regress and the small comparison remains unresolved. Keep Rust.

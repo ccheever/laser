@@ -706,3 +706,10 @@ See [release/research.md](release/research.md) for all 48 commands,
 the controls and mutation rerun. The new storage interval belongs
 to the command. WorkspacePolicy and CompileSession remain with
 contract. The inventory regression persists outside the file walk.
+
+## Admission site map
+
+See [the admission study](admission/research.md) for the map controls,
+generated collections, retained precondition checks and the two
+regressions. The 16:25 Pacific sync found the same compiler, host
+protocols and group assignments. No new shared request was present.

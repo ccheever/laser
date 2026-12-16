@@ -63,3 +63,7 @@ sweep against ./release/check.sh sample at the CLI root.
 Use migration_files_tests.lsrk for append and lookup. Run
 ./release/check.sh sample at the CLI root for the Wasm client.
 Both zero-capacity and exact-capacity loans are legal.
+
+Use admission_sites_tests.lsrk to check insertion, capacities,
+ordering, lookup, duplicates and empty sets. Run ./admission/check.sh
+sample to mutate admission/site_map.lsrk with the Wasm client.

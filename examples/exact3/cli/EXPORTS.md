@@ -149,3 +149,19 @@ must cover the current prefix. False means no change. Grow and retry
 the same input. xcli_migration_at(files:,ends:,index:) returns the
 half-open byte interval for that zero-based index. Absent and empty
 entries have distinct results. Retain both loans for the walk.
+
+## shared/admission_sites.lsrk
+
+XcliAdmissionSites holds keys, bytes and rows (u32). Start with
+xcli_sites_empty. Use xcli_sites_put(edit s:,edit names:,edit rows:,
+key:,tag:,a:,b:) to register a borrowed key and zero or one borrowed
+AdmissionSite. Tags 0 through 6 follow the owner's declaration order.
+Tag 7 declares a key with no additional member. Four words per
+member hold the one-based key ordinal and the provider triple.
+Keep the current prefixes when growing a loan. Retry a short append
+with room for one more key and row. Duplicate members succeed even
+at capacity. xcli_sites_find returns the ordinal or zero. Call
+xcli_sites_collect with that ordinal for ordered triples. The return
+counts words, −1 asks for growth and −2 indicates an invalid ordinal
+or insufficient backing for existing rows. Keep both loans together
+for the duration of one admission.

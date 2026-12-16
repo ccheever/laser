@@ -513,4 +513,48 @@ import {contextCalls} from "./context_wasm.mjs"
         }
     }
 }
+// Check two explicitly empty sets, all seven tags, repeated sites,
+// and a name that crosses the single-byte length boundary.
+{
+    const s=at(10)
+    call(k.laser_xcli_site_new(s))
+    assert.deepEqual(mem.subarray(s,s+12),Buffer.alloc(12))
+    const names=['','n','nn','λ'.repeat(150),'node.text','x','\0']
+    const sets=names.map(()=>new Map())
+    const put=(name,tag,a,b,n,r)=>{
+        call(k.laser_xcli_site_add(s,slice(1,n),slice(2,r),loan(0,name),tag,a,b,base+128))
+        return mem[base+128]
+    }
+    let count=0,used=0
+    for(const name of names){
+        const stop=used+4+Buffer.byteLength(name)
+        assert.equal(put(name,7,0,0,stop-1,0),0)
+        assert.equal(put(name,7,0,0,stop,0),1)
+        assert.equal(mem.readUInt32LE(at(1)+used),stop-used-4)
+        assert.equal(mem.subarray(at(1)+used+4,at(1)+stop).toString(),name)
+        used=stop
+    }
+    for(let j=0;j<names.length;j++)
+        assert.equal(call(k.laser_xcli_site_ids(s,slice(2,0),j+1,slice(3,0),base+128)),0)
+    for(let j=0;j<125;j++){
+        const group=j%5,tag=(7-j%7)%7
+        const a=j%3===0?0xffffffff:3-j%3,b=tag===1||tag===5?j%4:0
+        const id=[tag,a,b]
+        const rows=sets[group]
+        if(!rows.has(String(id))){
+            assert.equal(put(names[group],tag,a,b,used,count*4),0)
+            count++
+        }
+        assert.equal(put(names[group],tag,a,b,used,count*4),1)
+        rows.set(String(id),id)
+        assert.equal(mem.readUInt32LE(s+8),count)
+    }
+    for(let j=0;j<sets.length;j++){
+        const expected=Array.from(sets[j].values()).sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]).flat()
+        const query=n=>call(k.laser_xcli_site_ids(s,slice(2,count*4),j+1,slice(3,n),base+128))
+        if(expected.length)assert.equal(query(expected.length-1),-1)
+        assert.equal(query(expected.length),expected.length)
+        expected.forEach((word,i)=>assert.equal(mem.readUInt32LE(at(3)+4*i),word))
+    }
+}
 console.log(calls+await contextCalls())

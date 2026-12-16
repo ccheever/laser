@@ -32,6 +32,9 @@ def install(oracle,target,with_sites=False):
     if not with_sites: return
     admit=target.with_name('check_admit.rs')
     text=admit.read_text()
+    alias='pub(super) type Sites = BTreeMap<String, BTreeSet<AdmissionSite>>;'
+    assert text.count(alias)==1
+    text=text.replace(alias,(adapter/'site_map.rs').read_text())
     a=text.index('/// A target may supply')
     b=text.index('\n}',text.index('fn prop_id_by_key(',a))+2
     projection=(oracle.parent/'vendor/bytecode/tables.rs').read_text()
@@ -39,6 +42,9 @@ def install(oracle,target,with_sites=False):
     admit.write_text(text[:a]+'mod cli_projection {\nextern crate alloc;\n'+projection+'}\n'+bodies+text[b:])
     install_report(oracle,target)
     source=target.read_text()
+    a=source.index('                admission_sites\n')
+    b=source.index('                    .insert(id);',a)+len('                    .insert(id);')
+    source=source[:a]+'                admission_sites.add(&key, Some(id));'+source[b:]
     source=source.replace('Some(text) => session.check_path_source(&path, &text),','''Some(text) => check_provider("",true,|op,flags|{
                 assert_eq!((op,flags),(34,0));
                 let report=session.check_path_source(&path,&text);

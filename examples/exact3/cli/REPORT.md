@@ -207,6 +207,15 @@ On 3214567e the combined check passed 7,148 tests per arm,
 53,521 Wasm calls, 13 layout cases and 30 shared tests.
 Native approved 6,921 checks and retained 3,909.
 Wasm approved 6,921 and retained 3,909.
+The admission map matched 15,625 generated maps and 1,000,000
+insertions. Each control changed 32 collections. The final sweeps
+rejected 38 of 40 shared changes and three of three client changes.
+Two tests of equality under inequality were equivalent. Larger maps
+regressed. The combined snapshot preceded seven more Wasm queries.
+On 3214567e the combined check passed 7,149 tests per arm,
+53,927 Wasm calls, 13 layout cases and 33 shared tests.
+Native approved 6,954 checks and retained 3,957.
+Wasm approved 6,954 and retained 3,957.
 See k-only.json. The full Rust comparison runs separately.
 
 The module study uses 335a4d45. Earlier figures below use Update 5. This section uses the last completed

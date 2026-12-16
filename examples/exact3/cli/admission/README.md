@@ -211,3 +211,12 @@ live until the last pair is transferred. Do not publish a rejected
 set. Run ./admission/check.sh k for the request and storage checks,
 and ./admission/check.sh for the public differential and its two
 controls. See [the study](research.md).
+
+## Admission site collections
+
+The link callback lends one site at a time. K owns the key bytes,
+stable key ordinals, ordering of each set, duplicate suppression and
+selection. The Rust adapter only converts the provider's seven
+variants, sizes backing buffers and passes the K result to the range
+consumer. The original release refusal signature still accepts an
+immutable provider set. See site_map-comparison.json.
