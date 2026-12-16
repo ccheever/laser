@@ -117,3 +117,13 @@ The Tree report probe now supplies a boolean current-node flag.
 The adapter traces gc_tree_tick and gc_tree_report. Tree still owns
 propagation. Views owns the proof order, the audit cursor and both
 finding payloads, and decides whether each visit steps a rig.
+
+## For the lead on instance key limits
+
+The native owner binding emits a per-slice i32::MAX check on the key
+and the returned canonical bytes. The shared GcInstanceKey also uses
+one u32-indexed GcPayloadPool. To accept a larger key or a larger
+aggregate live set, please expose a paged key claim and an operation
+to compare and read its pieces. The scope, key and ordinal must still
+have one identity across pieces. Independent chunk interning would
+change the order and could alias different complete keys.

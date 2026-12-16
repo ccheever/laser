@@ -97,6 +97,11 @@ ends of the run. The Rust revision comes from exact3-pin or EXACT3_PIN.
 Use the pinned Rust toolchain, Python 3.9 or later and Node. The Rust checks read the
 Bun pin from the supplied tree's package.json. Set BUN explicitly
 or use the versioned installation described in game/GUIDE.md or PATH.
+With the wasm32-unknown-unknown standard library installed, the check
+also builds the original and adapted Lens validators for wasm32 with
+debug assertions on and off. Node compares the caught panic messages.
+The receipt records a missing Rust target explicitly. The K wasm
+checks are unconditional.
 The workspace pin module rejects an old Bun before compilation. Each command prints
 a fresh output directory under CARGO_TARGET_DIR. Receipts, benchmark
 data and recordings stay in that directory.
@@ -120,10 +125,10 @@ a candidate vectors file in scratch. Review any changes before copying
 data into the checkout. The default check compares the recording with
 oracle/vectors and never rewrites it.
 
-The harness outside oracle/adapter has 5,826 physical lines in
-oracle/ (2,430 driver and recorder lines, 1,871 K test lines and
-1,525 data lines). The adapter directory adds 1,510 lines including
-the probes and site contract. The top-level check.sh adds 41 lines.
+The harness outside oracle/adapter has 6,024 physical lines in
+oracle/ (2,615 driver and recorder lines, 1,876 K test lines and
+1,533 data lines). The adapter directory adds 1,606 lines including
+the probes and site contract. The top-level check.sh adds 42 lines.
 These counts use wc -l on tracked files. All are excluded from port
 coverage.
 
@@ -309,7 +314,7 @@ still run in Rust. See [the provider requests](NOTES.md).
 ## What the gates observe
 
 The byte differential seeds one million cases per operation for anchor
-admission and lookup, save equality, ordered instance keys and proof
+admission and lookup, save equality, ordered instance keys, ordinal decoding and proof
 names. It checks both anchor layouts, success, refusal and output
 bytes. One million generated inputs each also exercise safe extents,
 pixels, lens fields and repeated live projection. The oracle links
@@ -329,9 +334,9 @@ The generated game compares 1,024 frames with the unmodified crate.
 Two views interleave additions, substitutions, reuse, reordering and
 removal. Every frame also runs present_all. The trace compares reports,
 serials, owners, present and previous values and the proof outcome.
-The check suppresses each integrated owner operation separately.
-It also corrupts the results of those operations and the ordered
-ordinal decoder after the actual calls return.
+The check suppresses each adapter entry separately. It also changes
+each result after the native operation returns, preserving edits to
+the cursor or session.
 
 The [site contract](oracle/adapter/sites.tsv) pins each expected
 entry and its number of call sites per file. The baseline uses Rust
@@ -341,6 +346,13 @@ The skip processes disable recording and suppress one entry apiece.
 Five more skips cover each repeated site on its own, leaving the other
 calls to that same binding active.
 A skip must fail a behavioral assertion or produce an unexpected panic.
+Only registered call sites are faulted. Direct binding assertions
+run in the baseline alone. The stock source of each provider is
+checked against its required entry before compilation. A separate
+Cargo build keeps the native pixel call and returns the original Rust
+expression. Its probe must pass at mask zero and then expose the
+discarded answer by accepting a pixel skip. The check restores
+the source, rebuilds and requires that same skip to fail.
 See the [audit response](AUDIT-RESPONSE.md) for the observed results. No instrumentation
 is enabled during the unmodified suites. A separate driver then runs
 each render body in its own process with recording on. The receipt
@@ -352,5 +364,8 @@ For mutation checks, set TMPDIR to an empty scratch directory and run
 `source oracle/around_mutate.sh` for the advance implementation or
 `source oracle/mutate.sh view.lsrk` for the optional broader sample.
 [Per-file pins](oracle/mutation-pins.tsv) distinguish retained samples
-from new sweeps. The regular check also refuses named faults on all four execution
+from new sweeps. [The advance input receipt](oracle/mutation-inputs.tsv)
+hashes the complete generated test program and its raw vector rows.
+The combined SHA-256 covers the ASCII compiler pin without a newline,
+then the joined program, then the vector bytes. The regular check also refuses named faults on all four execution
 paths. See [research.md](research.md) for counts and remaining limits.
