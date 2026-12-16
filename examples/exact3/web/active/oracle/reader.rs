@@ -72,6 +72,15 @@ fn parse() {
         }
         texts.push(line.into_bytes());
     }
+    for (count, sample) in [
+        (512, "**a** ".repeat(256)),
+        (513, "___[^1]: n\n".repeat(256)),
+        (511, "___[^1]: n\n".repeat(255)),
+    ] {
+        assert_eq!(exact_markdown::pieces(&sample).len(), count, "{count}");
+        texts.push(sample.into_bytes());
+    }
+    texts.push(vec![b'\n'; 12000]);
     for text in texts {
         let ptr = reader::prepare(text.len());
         unsafe {
