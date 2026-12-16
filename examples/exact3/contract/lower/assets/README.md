@@ -41,7 +41,9 @@ The standalone join reads the shared files beside this group.
   native arms and Node Wasm, refuses seeded faults and runs the two
   Cargo suites in a scratch workspace. The generated wrappers record
   successful returns for the adapter calls required by `oracle/required.json`.
-  An injected early return must fail each observing executable. A public API driver
+  An injected early return must fail each observing executable.
+  Four more probes corrupt successful results and check downstream
+  assertions or plan bytes. A public API driver
   compares plan bytes, diagnostics and target decisions on stock and adapted
   builds. A separate test binary compares private observations. The
   seeded [generator](oracle/generated.rs) exercises one million cases per
@@ -58,6 +60,11 @@ The standalone join reads the shared files beside this group.
   changed file, all replays that call it and their transitive dependencies.
   Each unchanged copy must pass. Timeouts and unexplained survivors fail. The default
   check uses the reproducible edits in [faults.py](oracle/faults.py).
+* On a 64-bit Unix host with `cc`, run `python3 -B oracle/wide.py`
+  after `./check.sh k-only` with the same target and `RUST_TREE`.
+  It maps zero-filled pages, touches only the headers and compares
+  the real Rust and K adapters on six wide fonts and six wide WAVs.
+  It also compares nine multi-block SHA-256 results with `hashlib`.
 * `./check.sh bench` emits alternating pairs of elapsed nanoseconds and
   process memory from the platform time utility. The columns always read
   Rust then K. The separate [index workload](oracle/index_bench.rs)
@@ -80,7 +87,7 @@ index or an invalid or short projection. Never publish speculative bytes
 after a failed call. A trap discards the job with unknown charge.
 
 * `cl_assets_sources` walks four-word syntax rows and an edge list with
-  an explicit two-word stack. `cl_assets_visit` checks seven-word source
+  a K arena of visits and a stack of visit handles. `cl_assets_visit` checks seven-word source
   observations, filters repeated locations and requests eligible SVG reads.
   The host lends inlined syntax, template constants and filesystem bytes.
   K validates file text and constructs malformed UTF-8 diagnostics.
@@ -97,26 +104,38 @@ after a failed call. A trap discards the job with unknown charge.
   `cl_assets_symbol_role` indexes the schema's static strings.
 * `cl_assets_icon_commit` publishes the refusal and export ordinals only
   after validating the whole batch. The context owns paths from unsuccessful
-  reads as well as successful ones. Design supplies source roots, spans,
+  reads as well as successful ones. `cl_icons_kept` indexes used names
+  in two local K arenas and returns matching ordinals in declaration order.
+  `cl_icon_svg_read` first uses six local work arrays. Status 2 asks the
+  host to lend larger arrays and returns their element count in `meta[0]`. Design supplies source roots, spans,
   Apple role and export callbacks. The job drops its tables at clear or exit.
 * `cl_assets_font_step` drives canonicalization, probe, read and metadata.
   `cl_declare_fonts` merges nine-word face rows in place. The cache uses
   NUL-prefixed list keys. `cl_assets_stack_step` asks for each member or
   publishes a cached, single or composite stack. The host projects syntax
   and applies edits to borrowed expressions. Theme supplies leaves and
-  token values. The plan builder owns returned family and stack IDs.
+  token values. K selects the tuple slots in the shared theme store.
+  The plan builder owns returned family and stack IDs.
 * `cl_assets_sound_step` requests root and file resolution and the read,
   skips duplicates, then returns a diagnostic or WAV fields and SHA-256.
   K indexes declaration keys and source locations in open-addressed
   tables. See [assembly notes](NOTES.md) for slot and window lifetimes.
-  Profile output gives source, intent and ordered error ordinals.
+  WAV status 10 requests another loan at the u64 offset in `state[0]`.
+  A declaration uses 15 words, including SHA-256 state. After parsing,
+  K rewinds and hashes full blocks with final padding at the logical end.
+* Profile output gives one-based source and intent ordinals across
+  128-attribute pages. Error ordinals are local to the current page.
+  K selects template fragments. Caller text is inserted after splitting
+  the template so embedded NULs remain intact. Image validation uses
+  128-name pages and 64 expression visits per call. The first cursor
+  word counts pending children and the second counts visits.
   The surrounding lowering job appends plan rows and holds the kernel's
   declaration scope. Image hints retain the test observer for work counts.
 
 The Rust scaffolding adapts existing job, builder, filesystem and AST
-interfaces. `oracle/adapter` has 1,742 Rust lines. Harness sources directly
-in `oracle` have 2,796 lines excluding vectors, measurements and logs.
-The SVG provider contributes another 790 bridge lines and 28 staging
+interfaces. `oracle/adapter` has 1,833 Rust lines. Harness sources directly
+in `oracle` have 3,288 lines excluding vectors, measurements and logs.
+The SVG provider contributes another 779 bridge lines and 28 staging
 lines under `vendor/svg/oracle`. Generated bindings live only in scratch.
 None of these lines count toward coverage.
 

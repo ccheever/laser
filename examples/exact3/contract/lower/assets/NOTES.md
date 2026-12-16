@@ -4,11 +4,25 @@ Use `base.txt` and `sources.txt` in the lead join. The group uses
 `cl_text`, `cl_put`, `cl_same` and `cl_decimal` from foundation. Its
 standalone build reads foundation/bytes once. Plan semantics sources,
 number UTF-8 and style words now resolve to the shared vendor files.
-The eleven base modules agree byte for byte with snapshot 006.
+The eleven base modules agree byte for byte with snapshot 007.
 The earlier parent-manifest and duplicate-ledger findings are resolved.
 The group writes only its own coverage rows.
 
+The group now consumes `shared/occurrences.lsrk` for bundled, profile,
+image and font visits. `shared/theme.lsrk` uses `vendor/forma/types.lsrk`.
+The standalone join applies the same private visibility to shared
+functions as the lead join. A visit arena is local to the call. A
+profile or image cursor carries the generation across pages. K owns
+the pending stack in `cl_assets_sources` and the transient hash chains
+in `cl_icons_kept`. Their callers lend only input and result arrays.
+
 ## For the lead
+
+At integration revision `e8e8008207`, `groups.assemble()` refuses
+`controls/vendor/color/common.lsrk` versus `vendor/color/common.lsrk`.
+Please reconcile those copies or review the exact alias in
+`oracle/vendor-aliases.tsv`. Assets has no private color copy.
+
 
 The local synchronous ABI supplies zero-filled u32 slots with room for
 twice the count plus one at these boundaries.
@@ -24,6 +38,13 @@ selected table. Result 5 requests another loan at the offset and size in
 the first two words. At `cl_assets_font_step` the corresponding command is
 15 and the range is in words 5 and 6 of the face. The confined-read byte
 count was already u64. None of these changes modifies shared records.
+
+For `cl_assets_sound_step` pass the logical file length and a zeroed
+15-word u64 state per source. Status 10 requests a loan starting at
+`state[0]`. A nonfinal loan of 64 KiB works for parser and hash stages.
+Use a fresh state for the next source. `cl_sounds_parse` alone needs
+six words. The private scratch arrays for small SVGs require no loan.
+On retry use the size in `meta[0]` for each of the six buffers.
 
 Two issues remain for a full K job.
 
