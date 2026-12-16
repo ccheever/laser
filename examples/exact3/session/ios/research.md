@@ -442,3 +442,19 @@ The first new writer sample reported
 The short loan was exercised on directory start, where at_leases also
 rejects the short job. A short loan at command admission now checks
 the iOS guard independently. No earlier witness was dropped.
+
+The new command-entry witness rejected the surviving short-job mutation
+when rerun on 3214567e. All six current main faults were refused. The
+final sample is oracle/main-writer.tsv. This replaces the preceding
+main-device sample. Current module samples still total 59 refusals and
+one PlanText equivalence among 60 changes.
+
+The separate builder retry used the private home and completed its
+Rust and Swift compilations, but a later workspace refresh overlapped it.
+It stopped at resident_tests.rs:690 with
+`development host input $WORK/workspace/Cargo.lock changed during rebuild; retry open ios`.
+The copied Cargo.lock still compared byte for byte with the reference.
+The Apple snapshot is sensitive to file replacement during a build.
+Leave the active workspace alone for the full Cargo run. The cache
+marker certifying inputs was absent after the refusal. No marker was
+added by the harness.
