@@ -12,6 +12,9 @@ pub fn cases() {
         ("missing",Some("recovered")), ("original/exact.json",Some("changed")),
         ("original/exact.jsom",Some("near")), ("original/exact.jsonx",Some("")),
         ("missing",Some("new")), ("",Some("")), ("é",Some("π")), ("",None),
+        ("original//./exact.json/",None), ("./missing",Some("dot")),
+        ("././missing/",None), ("missing/.",None), (".",Some("current")),
+        ("/",Some("root")), ("//.",None), ("../missing",Some("parent")),
     ] {
         let result=store.capture(Path::new(key),|| {
             opens+=1;

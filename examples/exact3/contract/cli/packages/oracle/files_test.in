@@ -18,6 +18,8 @@ pub fn test_cli_capture_short() -> bool:
 	let rows=r.as_mut_slice()
 	let bytes=b.as_mut_slice()
 	if cli_capture_begin(edit rows: rows.take_mut(4))!=2: return false
+	if cli_capture_read_at(edit rows: rows.take_mut(4))!=2: return false
+	if cli_capture_read(key: b"", edit rows: rows.take_mut(4), edit bytes:)!=2: return false
 	if cli_capture_begin(edit rows:)!=0: return false
 	if cli_capture_read_at(edit rows: rows.take_mut(5))!=4: return false
 	if cli_capture_canonical(root: b"/", key: b"/", ok: true, edit rows: rows.take_mut(5), edit bytes:)!=2: return false
@@ -36,6 +38,7 @@ pub fn test_cli_capture_short() -> bool:
 	if cli_capture_complete(attempt: 1, ok: true, text: b"x", edit rows:, edit bytes:)!=2: return false
 	if cli_capture_complete(attempt: 1, ok: true, text: b"", edit rows:, edit bytes:)!=0: return false
 	if cli_capture_read(key: b"new", edit rows:, edit bytes:)!=2: return false
+	if cli_capture_read(key: b"", edit rows:, edit bytes:)!=2: return false
 	if cli_capture_read(key: b"/a/xy", edit rows:, edit bytes:)!=0: return false
 	if cli_capture_begin(edit rows:)!=0: return false
 	if cli_capture_read(key: b"\xff", edit rows:, edit bytes:)!=4: return false
