@@ -32,31 +32,98 @@ shipping or integrated speed claim.
 
 ## Module and batch
 
-The runtime uses no wasmi or wasmparser. The K decoder scans binary
-sections, loads bounded memories and tables, indexes block ends, and
-executes the guest with explicit stacks. The stack and frame arenas
-expire on every return. The Rust adapter supplies zeroed backing
-storage and keeps a copy of the first input and answer until K asks to
-replay or replace them. The program index costs 16 bytes per artifact
-byte plus 64 bytes. The backing buffers may reserve the declared maximum
-memory and up to 16 MiB per reply. These are significant costs.
-The decoder and exact-one check use the unchanged plan value owner.
+The engine is K throughout; the adapter links no wasmi or wasmparser.
+Module::compile runs wasmparser 0.228's reader and validator with the
+feature set wasmi 2.0.5 enables, then wasmi's own module checks, in
+the same order, so the first refusal and its text and offset are the
+ones Rust prints. body.lsrk validates each function body and, in the
+same pass, models wasmi's translator: which code is reachable, which
+operands are constants, where blocks fold, the fuel each instruction
+group costs and the frame size. exec.lsrk runs the result with wasmi's
+traps, fuel (translation fuel charged before a lazy compile, execution
+fuel per group), the 1,000,000-byte value stack (125,000 cells, a
+callee frame starting at the caller's first argument) and the call
+depth. The host lends five buffers: the program bytes, a u32 index
+(wb_words), an engine table (wb_engine), instance state (wb_storage)
+and memory (wb_capacity). The batch keeps the first request and reply
+until K asks to replay or replace them.
 
-The differential includes each forbidden feature and all four bodies
-from refusals.rs. The native adapter also passed both corresponding tests
-unchanged. The real 50,743-byte fixture ran twice through K, fresh then
-retained, returning number 2 for countOtherLetters("bb"). The module
-implementation is partial. It lacks the full wasmparser and wasmi
-validation rules, extended reference and table forms, multi-value blocks,
-several float instructions and exact invalid-module diagnostics.
-An instruction budget with a direct self-loop exhaustion rule does
-not reproduce wasmi's translated block costs. These differences matter
-even when these particular tests agree. Do not run untrusted modules.
+What wasmi does that had to be found by probing, with the stock crate
+linked beside K (oracle/wasm_inputs.rs):
 
-The first 40 refusal mutations left four survivors. Added invalid UTF-8
-and exact-fit string tests. A zero length cannot be a successful
-base_quote and reserving an extra byte before the two-byte escape still
-leaves too little room for the closing quote in either case.
+* NaN results on x86-64. One NaN operand returns that operand quieted,
+  sign kept. An invalid operation (and sqrt of a negative) returns the
+  default NaN 0xffc00000 / 0xfff8000000000000. demote and promote keep
+  the sign and shift the payload. With two NaN operands the winner
+  depends on how wasmi's translator emitted the instruction (register
+  or immediate operands, or a constant fold) and on how that handler
+  was compiled: sub and div take the left; min and max the right except
+  when folded; add and mul the right when folded or with a right
+  immediate, otherwise the left. K encodes the form in the instruction
+  (num.lsrk, wb_nan_pick). oracle/nan.lsrk holds the stock crate's
+  answer for all twelve operators in all four forms. A first table,
+  taken from a hand probe, had f32 add and mul wrong. The million
+  generated modules never exposed it, because no generated module
+  stored the result of two NaNs meeting in those forms; these vectors
+  did. The generator now has a NaN probe and a NaN helper function
+  (both operands as parameters, or one parameter and an immediate), and
+  rejects the old table within 200,000 modules.
+  The probe also found what K does not model: wasmi 2.0.5 keeps the
+  latest value of each type in an accumulator register and sorts
+  commutative operands register, slot, immediate, so a NaN coming from
+  the previous instruction (a select, say) can win where a local would
+  lose. Those cases compare by class (BLOCKERS.md). The whole rule is a
+  property of the compiled wasmi binary on this host; another rustc or
+  LLVM version could choose the other operand. R4 applies: off x86-64
+  the generator does not expose NaN bits and the check skips
+  oracle/nan.lsrk by name.
+* Frame size: twice the local count plus the largest operand height
+  over reachable code. More than 30,000 locals, or a frame over 65,535
+  slots, fails translation. Translation fuel is charged first; after a
+  failure every later call to the function gives the lazy-compilation
+  error, not the original one.
+* wasmparser reports "invalid result arity" for a typed select at the
+  reader's buffer position, relative to the body in code and to the
+  section contents in constant expressions. A five-byte s33 heap type
+  is not sign-extended. "unknown binary version" pads with {:#10x}.
+
+Evidence: 76 three-arm tests in the vm group (the stock refusals.rs
+modules, fuel-boundary vectors from vectors.rs where the exact fuel at
+which a module stops is searched against wasmi, execution texts,
+traps, limits), six seeded faults, and the generator below.
+
+The R11 generator builds type-directed random modules (control flow,
+calls, call_indirect, memory, bulk memory, tables, references, every
+numeric and conversion operator, traps, fuel exhaustion, large frames,
+deep recursion) and byte-mutates a fifth of them. For each it compares
+Module::compile against wb_compile, a full Batch (fresh evaluation,
+retained replays, finish) against K driven the same way, and wasmi's
+fuel after every evaluation against K's. One million seeded modules
+run inside the check; the first difference fails it and prints the
+module in hex. While it was being written it found: a folded float
+operation that lost its operand form, a NaN payload rule for demote,
+the f32 two-NaN rule above,
+the reply buffer cap, the frame formula (operand height counted on
+unreachable code), the 30,000-local and 65,535-slot limits and the lazy
+failure state. evidence.json records the counts.
+
+Residuals, none reached by a generated or fixed input:
+
+* The element-segment fit error prints wasmi's store id, a counter of
+  every Store the process has created. K cannot know it and writes
+  `?`; the generator replaces the number by `?` on both sides and
+  counts how often (BLOCKERS.md).
+* wasmi rewrites branch offsets after translation and can then need
+  extra constant slots, enlarging a frame. An offset beyond i32 cannot
+  occur under the 16 MiB artifact limit, but the fallback constants for
+  very large functions near the 65,535-slot limit are not modeled and
+  not tested.
+* Host costs: the index takes eight u32 words (32 bytes) per artifact
+  byte plus 16 KiB, so a 16 MiB artifact lends 512 MiB; the engine
+  table one byte per function; instance state a u64 word per global and
+  table slot; memory up to the declared maximum (64 MiB at most) and a
+  reply up to 16 MiB. wasmi itself allocates on demand. These are the
+  largest costs of the port and are not optimized.
 
 ## Selection and publication
 
@@ -170,12 +237,9 @@ The gate does not establish semantic equivalence or termination.
 
 ## Regression probes
 
-* A two-result function was refused as malformed. Signatures now
-  record the count for internal numeric results and returns slide the
-  full result window over saved locals. Both a standalone declaration
-  and an executed call returning an i32 address and i64 value are in
-  the module vectors. Block signatures with a type index, full operand
-  validation and the original engine's limits remain open.
+* A two-result function was refused as malformed by the earlier K VM.
+  The present engine validates multi-value blocks and functions as
+  wasmparser does; the generator emits them.
 * A raw string query pattern was classified as a fallback. The selector
   now extracts the interior span and preserves its spelling in output.
   The seeded projection generator compares this with the pinned syn
