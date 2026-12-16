@@ -112,3 +112,39 @@ same replacement character Rust would print. Operation matching uses
 the generated constant grammar. The host holds the actual function
 pointers. There is one extra raw copy on Unix. Benchmark that cost with
 the lifecycle before considering adoption.
+
+## Invocation
+
+The [argument sample](oracle/arguments-timing.json) measures 2,400
+calls on fix, two flags and an invalid final byte. The Rust control
+calls the original private decoder. K also produces the command line,
+switches and operation index, work that Rust performs separately.
+The [dispatch sample](oracle/dispatch-timing.json) measures 24 calls
+of run_os on a strict unknown verb through the returned Envelope.
+Both callers use the same Rust parser for this isolated comparison.
+The integration suite replaces that parser too. The test for feedback
+counts calls in the isolated comparison. No feedback is due on the
+timed refusal.
+
+| Input | Rust µs | Adapter µs | Change % [95% interval] | Control % [95% interval] | Rust / adapter peak RSS bytes |
+|---|---:|---:|---|---|---|
+| Invalid word | 1.02 | 2.75 | +101.25 [+18.02, +199.70] | +4.23 [−40.46, +142.47] | 8,470,528 / 8,421,376 |
+| Refused command | 17.66 | 45.53 | +118.03 [−8.93, +442.56] | −15.59 [−79.43, +13.54] | 8,962,048 / 9,289,728 |
+
+Both medians are slower. The controls show substantial interference.
+Keep Rust in place. Measure the full process separately. The direct
+comparison includes the raw copy, command reconstruction and the
+exact-op projection. The decision projection avoids copying the
+handler's text, result, receipt input and artifacts. It still converts
+diagnostics into JSON, indexes it and parses the ordered commands
+again. Profile that work separately from startup and the effects.
+
+A local session of two words suffices to check request identity. K
+owns the order of effects and decides which failures advance. The 10
+schedules cover process, OS, text and panic entry points, including
+cwd failure, invalid bytes, rejected words, successful dispatch and
+panic exit. All 40 seeded changes to the continuation were refused.
+The direct ABI tests also try short state, stale replies and repeated
+completions. Reusing the parser's counted text reader lets Rust move
+typed data without a second parser. Reusing the op provider costs a
+second transfer. No language change is needed to express this protocol.

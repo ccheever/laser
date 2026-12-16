@@ -115,6 +115,16 @@ impl Loan {
             }
         }
     }
+    fn commands(&mut self, findings: &[Diagnostic], next: &[exact_op::Next]) {
+        self.at(20);
+        self.list(findings, Self::diagnostic);
+        self.at(24);
+        self.list(next, |w, n| {
+            w.argv(&n.argv);
+            w.string(&n.why);
+            w.word(n.applicability as u32);
+        });
+    }
     fn envelope(e: &Envelope) -> Self {
         let mut w = Self(vec![0; 48]);
         w.0[0..4].copy_from_slice(&(e.verdict as u32).to_le_bytes());
@@ -122,14 +132,7 @@ impl Loan {
         w.0[8..16].copy_from_slice(&e.receipt.elapsed_ms.to_le_bytes());
         w.at(16);
         w.string(&e.text);
-        w.at(20);
-        w.list(&e.findings, Self::diagnostic);
-        w.at(24);
-        w.list(&e.next, |w, n| {
-            w.argv(&n.argv);
-            w.string(&n.why);
-            w.word(n.applicability as u32);
-        });
+        w.commands(&e.findings, &e.next);
         w.at(28);
         w.list(&e.artifacts, |w, a| {
             w.string(&a.path);

@@ -31,7 +31,7 @@ pub fn emit(envelope: &Envelope, json: bool, out: &mut dyn Write, err: &mut dyn 
                         let size = k::xcli_emit_detail(state[4] == 2, detail.as_bytes(), &mut buf)
                             .unwrap();
                         let message = std::str::from_utf8(&buf[..size as usize]).unwrap();
-                        let failed = Envelope::new(
+                        let failed = render::finish(
                             envelope.verb.as_deref().and_then(operation).map(|o| o.verb),
                             Outcome::refused(vec![output_failed(name, message)]),
                             envelope.receipt.clone(),

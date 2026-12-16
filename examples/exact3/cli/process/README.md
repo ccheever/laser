@@ -55,3 +55,35 @@ xcli_emit_detail provides the zero-progress write message.
 |---|---|---|
 | operation | xcli_operation | One-based row in the frozen grammar or zero. |
 | decode, run_os, main flags | xcli_os_args | Borrow counted Unix byte strings. Return flags, guessed row, lossy argv and all encoding diagnostics. |
+
+## Invocation
+
+| Rust entry | K entry | Boundary |
+|---|---|---|
+| VERSION, grammar | XCLI_GRAMMAR and xcli_version | Build metadata and immutable table views are borrowed. K identifies the row and the adapter lends its handler. |
+| run, run_os, main | xcli_invoke | K orders hook setup, cwd, clock, parse, handler, receipt, exit recording, output and exit. |
+| receipt, Request::input | xcli_receipt_input, op_input | The host reads elapsed milliseconds and transfers the typed request. K projects args, flags, host and target and reads strict. |
+| Envelope::new | xcli_finish, op_verdict, op_commands | Borrow only findings and commands. Move result, text, artifacts and receipt through untouched. |
+| build_signing_unavailable | release signing provider | Forward directly to the existing group. |
+
+The second session word is the outstanding request. Echo it with
+completion 1 or failure 2. An invalid completion returns zero. Only
+the host holds a clock handle, panic callback or handler pointer.
+Commands 1–3 install the hook, read cwd or supply the dot fallback.
+4 starts the OS clock and decodes. 5 starts the normal command clock.
+6 parses, 7 calls the handler and 8 finalizes. 9 finalizes a refusal.
+10 records feedback, 11 emits, 12 returns and 13–14 handle panic and
+exit. A failed decode sets the verb ordinal to zero. A failed parse
+preserves the first non-flag spelling. Neither reaches feedback.
+
+The receipt input transfer uses the tuple convention from the
+[unchanged request provider](vendor/op/request.lsrk). Remaining op
+sources come from fix/vendor/op. The result of the input projection
+is a sequence of base pull events and primitive fields. Verdict,
+exit code and command count precede the suggested commands. The
+adapter allocates matching Rust types. The scratch buffers can be
+released after that call.
+
+The separate command python3 -B process/oracle/governs.py exercises
+the direct exact-governs calls in the original CLI render tests with
+that crate's own adapter. It takes the same isolated integration lock.

@@ -2,7 +2,7 @@
 from pathlib import Path
 import json,os,shutil,struct,sys
 sys.path[:0]=['oracle','fix/oracle']
-import run,join,process_records,output,arguments
+import run,join,process_records,output,arguments,invocation
 from replay import lit
 
 def cases(oracle):
@@ -60,12 +60,14 @@ def main():
         records=process_records.replay(oracle)
         pretty=output.replay(oracle)
         argv=arguments.replay(oracle)
-        report['tests']=run.replay(body,tests+records+pretty+argv+(oracle/'stream.lsrk').read_text())
+        lifecycle=invocation.replay(oracle)
+        report['tests']=run.replay(body,tests+records+pretty+argv+lifecycle+(oracle/'stream.lsrk').read_text())
         print(report['lean'],report['tests']['passed'],flush=True)
     if mode!='bench':
         (w/'manual.lsrk').write_text(body+'\n'+(oracle/'probes.lsrk').read_text())
         info=json.loads(run.run(run.laser,'build','manual.lsrk','--target=wasm32','--release','--lean',
-                                '--wasm-export','laser_xcli_os_args','--wasm-export','laser_xcli_emit','--wasm-export','laser_xcli_process_json','--wasm-export','laser_xcli_emit_detail',
+                                '--wasm-export','laser_xcli_receipt_input','--wasm-export','laser_xcli_finish','--wasm-export','laser_xcli_invoke',
+          '--wasm-export','laser_xcli_os_args','--wasm-export','laser_xcli_emit','--wasm-export','laser_xcli_process_json','--wasm-export','laser_xcli_emit_detail',
           '--wasm-export','laser_xp_private_checks','--wasm-export','laser_xr_private_checks','--wasm-export','laser_xcli_render','--wasm-export','laser_xcli_render_field',
                                 '--wasm-export','laser_xcli_process_record','--wasm-export','laser_xcli_public_location','--json'))
         assert info['ok'] and info['verification_mode']=='lean4'
@@ -73,23 +75,27 @@ def main():
                               calls=int(run.run('node',oracle/'wasm.mjs')))
         print(report['wasm32'],flush=True)
     if mode in ('bench','all'):
+        os.environ.pop('EXACT3_FEEDBACK_SESSION',None)
+        os.environ['EXACT3_FEEDBACK_AUTO_SEND']='0'
+        os.environ['EXACT3_FEEDBACK_CONFIG_DIR']=str(w/'cfg')
         os.environ['XCLI_BINDINGS']=str(w/'abi/manual.rs')
-        for src in [oracle/'cases.rs',oracle/'streams.rs',oracle/'adapter/emit.rs',oracle/'adapter/loan.rs',oracle/'adapter/render.rs']:
+        for src in [oracle/'cases.rs',oracle/'provider_cases.rs',oracle/'adapter/invoke.rs',oracle/'streams.rs',oracle/'adapter/emit.rs',oracle/'adapter/provider.rs',oracle/'adapter/loan.rs',oracle/'adapter/render.rs']:
             shutil.copy(src,w)
         report['rustc']=run.run('rustc','--version').strip()
+        arguments.compare(run,oracle,w)
         run.link(w/'cases.rs','cases','-L','.','-lstatic=manual')
         report['compared']=int(run.run(w/'cases'))
         assert report['compared']==100 and (w/'render.bin').read_bytes()==(oracle/'render.bin').read_bytes()
         assert (w/'pretty.bin').read_bytes()==(oracle/'pretty.bin').read_bytes()
-        report.update(streams=800,pretty=100)
+        assert (w/'projection.bin').read_bytes()==(oracle/'projection.bin').read_bytes()
+        report.update(streams=800,pretty=100,decisions=64,receipts=100,invocations=15)
         process_records.compare(run,oracle,w)
-        arguments.compare(run,oracle,w)
         print('Rust comparisons',report['compared'],flush=True)
     if mode=='bench':
         from measure import measure
         measure(w,oracle,report)
     if mode=='all':
-        report['mutations']=mutations(body,tests)+process_records.mutations(run,body,records)+output.mutations(run,body,pretty)+arguments.mutations(run,body,argv)
+        report['mutations']=mutations(body,tests)+process_records.mutations(run,body,records)+output.mutations(run,body,pretty)+arguments.mutations(run,body,argv)+invocation.mutations(run,body,lifecycle)
         (oracle.parent/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     shutil.rmtree(w)
 

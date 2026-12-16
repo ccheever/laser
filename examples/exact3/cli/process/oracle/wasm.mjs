@@ -297,4 +297,53 @@ while(cursor<argumentsData.length){
     assert.equal(read(want.length,right),want.length)
     assert.deepEqual(mem.subarray(addrs[5],addrs[5]+want.length),want)
 }
+const projected=fs.readFileSync(new URL('projection.bin',import.meta.url))
+cursor=0
+function bytes(){
+    const n=projected.readUInt32LE(cursor)
+    cursor+=4+n
+    return projected.subarray(cursor-n,cursor)
+}
+while(cursor<projected.length){
+    const kind=projected.readUInt32LE(cursor)
+    cursor+=4
+    const g=bytes(),want=bytes()
+    g.copy(mem,addrs[0])
+    function read(n,tmp=4096,b=4096,t=4096,seen=128){
+        const call=kind===0?k.laser_xcli_receipt_input:k.laser_xcli_finish
+        const args=[view(0,g.length)]
+        if(kind!==0)args.push(kind-1)
+        mem[addrs[5]+n]=235
+        assert.equal(call(...args,view(1,tmp),view(2,b),view(3,t),view(4,seen),view(5,n),base+64),0)
+        calls++
+        assert.equal(mem[addrs[5]+n],235)
+        return Number(mem.readBigInt64LE(base+64))
+    }
+    assert.equal(read(want.length),want.length)
+    assert.deepEqual(mem.subarray(addrs[5],addrs[5]+want.length),want)
+    for(let cap=0;cap<want.length;cap++)assert.equal(read(cap),-1)
+    for(const short of [[0],[4096,0],[4096,4096,0]])assert.equal(read(want.length,...short),-1)
+}
+for(let mode=0;mode<=4;mode++){
+    for(let req=0;req<=15;req++){
+        for(let reply=0;reply<=3;reply++){
+            function step(size=2,pending=req,entry=mode){
+                mem.writeUInt32LE(entry,addrs[4])
+                mem.writeUInt32LE(pending,addrs[4]+4)
+                assert.equal(k.laser_xcli_invoke(mode,req,reply,view(4,size),base+64),0)
+                calls++
+                const value=mem.readUInt32LE(base+64)
+                assert.equal(mem.readUInt32LE(addrs[4]+4),value||pending)
+                return value
+            }
+            const normal=[0,2,4,4,5,6,7,8,10,mode?12:11,mode?12:11,mode===3?14:12,0,11,0,0]
+            const next=req===0?(reply===0?[1,4,5,13,0][mode]:0):
+                reply===1?normal[req]:reply===2?({2:3,4:9,6:9}[req]||0):0
+            assert.equal(step(),next)
+            assert.equal(step(1),0)
+            assert.equal(step(2,req+1),0)
+            if(req)assert.equal(step(2,req,mode+1),0)
+        }
+    }
+}
 console.log(calls)

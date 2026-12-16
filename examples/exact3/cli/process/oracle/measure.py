@@ -1,11 +1,11 @@
 """Time the envelope API including the adapter. Alternate the two Rust controls."""
 import random,json,os,statistics,sys
 
-def measure(w,oracle,report,tasks=('terminal','diagnostics','records','json','emit')):
+def measure(w,oracle,report,tasks=('terminal','diagnostics','records','json','emit','dispatch','arguments')):
     results={k:report[k] for k in ('host','compiler','rustc','exact3')}
     rng=random.Random(20261215)
     for name in tasks:
-        count=2400 if name=='records' else 24
+        count=2400 if name in ('records','arguments') else 24
         task=results[name]={'samples':[],'calls':count}
         for i in range(15):
             row={}
@@ -13,7 +13,7 @@ def measure(w,oracle,report,tasks=('terminal','diagnostics','records','json','em
             if i%2:variants.reverse()
             for key in variants:
                 arg=('adapter' if key=='adapter' else 'rust')+'-'+name
-                program=str(w/('records' if name=='records' else 'cases'))
+                program=str(w/(name if name in ('records','arguments') else 'cases'))
                 with (w/'cost').open('w') as f:
                     pid=os.posix_spawn(program,[program,arg],os.environ,file_actions=[(os.POSIX_SPAWN_DUP2,f.fileno(),1)])
                     _,rc,usage=os.wait4(pid,0)

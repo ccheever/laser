@@ -108,6 +108,24 @@ fn verify(args: &[OsString], output: Option<&mut Bytes>) {
     }
 }
 fn main() {
+    if let Some(task) = std::env::args().nth(1) {
+        let args: Vec<OsString> = vec![
+            "fix".into(),
+            "--strict".into(),
+            "--json".into(),
+            OsString::from_vec(vec![255]),
+        ];
+        let start = std::time::Instant::now();
+        for _ in 0..2400 {
+            if task.starts_with("rust") {
+                let _ = std::hint::black_box(stock::decode(&args));
+            } else {
+                std::hint::black_box(args::arguments(&args));
+            }
+        }
+        println!("{} 2400", start.elapsed().as_nanos());
+        return;
+    }
     for (i, op) in table::OPERATIONS.iter().enumerate() {
         assert_eq!(
             bridge::library::xcli_operation(op.verb.as_bytes()).unwrap() as usize,

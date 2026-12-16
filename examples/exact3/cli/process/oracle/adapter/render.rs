@@ -47,3 +47,4 @@ pub(crate) fn json(e: &Envelope) -> Vec<u8> {
         dst.resize(dst.len() * 2, 0);
     }
 }
+include!("provider.rs");

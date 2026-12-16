@@ -91,16 +91,23 @@ def install(oracle, work, dest):
     process=oracle.parent/'process/oracle/adapter'
     main=src/'lib.rs'
     text=main.read_text()
-    start=text.index('/// A source location')
-    stop=text.index('/// The record emitted when code signing',start)
-    text=text[:start]+"mod process_records;\npub use process_records::{public_location,internal,output_failed,panic_record};\n"+text[stop:]
-    text=text[:text.index('/// The record of output')]+text[text.index('/// Arguments the OS gave'):]
-    text=text[:text.index('/// Prints an envelope')]+"mod process_emit;\npub use process_emit::emit;\n"+text[text.index('fn emit_std('):]
+    text=text[:text.index("use std::ffi::OsString;")]+text[text.index('pub const VERSION:'):text.index('/// The row for a verb.')]
+    main.write_text(text+"""mod bridge;
+mod args;
+mod invoke;
+mod process_records;
+mod process_emit;
+pub use process_records::{public_location,internal,output_failed,panic_record};
+pub use process_emit::emit;
+pub use invoke::{operation,run,run_os,main};
+pub fn build_signing_unavailable(host: &str) -> exact_diag::Diagnostic {
+    ops::release::signing_unavailable(host)
+}
+""")
+    for name in ['args','invoke','provider','render','loan']:
+        shutil.copy(process/(name+'.rs'),src)
     shutil.copy(process/'emit.rs',src/'process_emit.rs')
-    main.write_text(text)
     shutil.copy(process/'panic.rs',src/'process_records.rs')
-    shutil.copy(process/'render.rs',src/'render.rs')
-    shutil.copy(process/'loan.rs',src/'loan.rs')
     parser=oracle.parent/'parse/oracle/adapter'
     original=(src/'parse.rs').read_text()
     # Keep the embedded Rust tests verbatim.
