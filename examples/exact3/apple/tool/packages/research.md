@@ -570,3 +570,59 @@ and the SDK argument publication. The earlier interface vectors
 exercise failed and interrupted operations. Three compiler_job
 mutants failed. The remaining one changed a parameter ignored at
 phase zero. See mutation-survivors.tsv and oracle/compiler_job.tsv.
+
+[observed] All five original Swift tests passed through the updated
+compiler jobs on 3214567e. See swift-steer.json. The successful traces
+check ordering and arguments. They cannot measure the cost of a Swift
+build. No K syntax or lifetime change was needed.
+
+## SDK publication and SwiftPM
+
+[observed] K now names all three SDK collections with one record of
+offsets. A graph insertion returns a successor after validating the
+name and the insertion position. The caller consumes the success
+byte before replacing the prior graph. The duplicate diagnostic
+uses the spelling of the incoming stem and both display paths. The
+adapter holds one opaque buffer between requests. Another operation
+chooses lock actions and writes SwiftPM arguments, search roots,
+archive and directory names and ordered resource destination pairs.
+
+[observed] One million store requests and one million command or
+path requests matched the Rust reference. The reference extracts
+unique, SwiftPM argv, destination, archive and search statements
+from sdk.rs. It records lock effects and uses literal path examples
+for constant subpaths. See oracle/ownership.py and oracle/sdk_jobs.rs.
+The first sample accepted changing required==0 to false. The original
+examples never selected the invalid UTF-8 stem. Extending the replay
+to those input indices caught it. See oracle/sdk_store-initial.tsv.
+
+## Cost of building the SDK graph
+
+[observed] The section benchmark builds the three collections in
+interleaved order with unique paths. The same shipping Rust unique
+function and Graph layout perform the equivalent inserts. Both
+implementations receive borrowed paths. K uses the real adapter
+without return tracing. Check all three resulting path sequences
+before measuring. Each size uses two warmups and 17 rotated batches,
+with 12,000 inserts per batch. Intervals resample paired median ratios
+4,000 times. See sdk-baseline.json.
+
+| Inputs | K / Rust time (95% interval) | Retained heap K / Rust | Peak heap K / Rust |
+| ---: | ---: | ---: | ---: |
+| 3 | 2.92 (2.90–2.96) | 128 / 1,754 | 473 / 1,754 |
+| 12 | 5.95 (5.84–6.22) | 476 / 2,120 | 1,865 / 2,120 |
+| 48 | 7.92 (7.82–14.09) | 1,868 / 7,136 | 7,433 / 7,136 |
+
+Heap measurements count requested bytes via the Rust allocator in
+a separate executable. They exclude the borrowed inputs, allocator
+overhead, any private Laser runtime allocations and the inline graph
+(24 bytes for the K buffer handle and 72 for Rust). Timings include
+dropping the graph. All Rust repeat median ratios round to 1.00.
+The 48-input upper bound is particularly noisy on the shared machine.
+
+[inferred] The current adapter copies the previous store to frame
+the input, sizes and fills the successor, then copies the payload
+again. A job that accepts a batch of paths could amortize the ABI
+crossings. Profile those copies against folded-stem search in the
+integrated build before changing the representation. Retain Rust.
+The section result leaves end-to-end time and peak memory open.
