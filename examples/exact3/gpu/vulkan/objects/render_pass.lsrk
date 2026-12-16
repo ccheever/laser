@@ -1,0 +1,23 @@
+// The loan is one preflighted graphics subpass. Keep the compact v1
+// representation until dispatch. V2 initializes flags and reference aspects
+// to zero and copies the eight other attachment fields unchanged.
+@export_abi
+pub fn gv_objects_render_pass(edit q: Slice[u64]) -> u32:
+	if q.len<6: return 3
+	let n=q[2]
+	let colors=q[3]
+	let resolves=q[4]
+	let depth=q[5]
+	if depth>1 or (resolves!=0 and resolves!=colors): return 2
+	if n>as_u64((q.len-6)/9): return 3
+	let end=6+as_u32(n)*9
+	let room=as_u64((q.len-end)/2)
+	if colors>room or colors+resolves+depth>room: return 3
+	if q[0]!=0:
+		q[0]=1
+		if q[1]!=0: q[0]=2
+		for i in 0..<as_u32(n):
+			q[6+9*i]=0
+	// One graphics subpass, no dependencies, no optional extensions.
+	q[1]=1
+	return 0

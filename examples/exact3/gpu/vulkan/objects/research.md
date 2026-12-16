@@ -17,3 +17,12 @@ the entire word loan, including input fields, and checks bypasses.
 [Raw pairs](oracle/keys.csv) gave 22.99 ms Rust and 22.87 ms K, 12 MiB
 process high water on both. The paired differences change sign. RSS includes
 launch overhead. There is no speed or allocation advantage established.
+
+## Render passes
+
+The Rust fixture gives the unmodified Context::render_pass two recording
+dispatchers and inspects the borrowed ash records while live. The 30 loans
+include differing profile and extension availability. A first mutation
+survived subtraction of the resolve count from the required capacity.
+A two-reference loan with room for one now rejects it. All 40 seeds failed.
+The injected call and ownership of the returned native handle are separate.

@@ -1,0 +1,98 @@
+"""Use the lead's harness on each implementation with its direct providers."""
+import json
+import os
+import re
+import shutil
+import sys
+from pathlib import Path
+
+root = Path.cwd()
+sys.path.insert(0,str(root.parent/"oracle"))
+import group
+import fault_run as faults
+
+scratch = group.S
+original = root/"evidence.json"
+mode = group.mode
+
+
+def unit(name):
+    # Keep one graph per feature. No test-only export enters join.txt.
+    work = scratch/name
+    work.mkdir(exist_ok=True)
+    group.S = work
+    folder = work/"objects"
+    oracle = folder/"oracle"
+    oracle.mkdir(parents=True,exist_ok=True)
+    (work/"oracle").mkdir(exist_ok=True)
+    shutil.copyfile(root.parent/"oracle/compare.in",work/"oracle/compare.in")
+    source = (root/(name+".lsrk")).read_text()
+    prefix = ""
+    modules = {}
+    for provider in re.findall(r'^// provider (.+)$',source,re.M):
+        prefix += (root/provider).read_text().replace("@export_abi\n","")+"\n"
+    for dep in re.findall(r'^from "(.+?)" import',source,re.M):
+        path = root.parent/"shared"/dep
+        if dep=="shared.lsrk": path = root.parent/dep
+        modules[dep] = path.read_bytes()
+        (work/dep).write_bytes(modules[dep])
+    adapter = root/"oracle"/(name+"_driver.lsrk")
+    tail = adapter.read_text() if adapter.is_file() else ""
+    if tail:
+        source = source.replace("@export_abi\n","")
+    (folder/"objects.lsrk").write_text(prefix+source+"\n"+tail)
+    fixture = root/"oracle"/(name+".in")
+    (oracle/"case.in").write_bytes(fixture.read_bytes())
+    (oracle/"stage.py").write_text((root/"oracle/extra_stage.py").read_text())
+    guards = root/"oracle"/(name+"_tests.lsrk")
+    (oracle/"guards.lsrk").write_bytes(guards.read_bytes())
+    vectors = root/"oracle"/(name+".vectors")
+    if mode!="record": shutil.copyfile(vectors,oracle/"vectors")
+    os.chdir(folder)
+    group.commands.clear()
+    lean, entries = group.build()
+    native = group.native(entries)
+    replay = group.replay(entries)
+    if mode=="record": shutil.copyfile(oracle/"vectors",vectors)
+    os.chdir(root)
+    tests = faults.test_exports((work/"tests").read_bytes())
+    filename = name+".lsrk"
+    files = {**modules, filename:(root/filename).read_bytes(), "prefix":prefix.encode(),
+             "tests":b"\n"+tail.encode()+b"\n"+tests,
+             "wasm.cjs":(root.parent/"oracle/wasm.cjs").read_bytes()}
+    # Keep the actual implementation byte-for-byte in the mutation input.
+    cmds = faults.commands("cat prefix "+filename+" tests > mutated.lsrk && ")
+    check = work/"mutated.lsrk"
+    check.write_bytes(files["prefix"]+files[filename]+files["tests"])
+    wasm = work/"mutated.wasm"
+    group.run([group.laser,"build",check,"--target=wasm32","--dev","--lean","-o",wasm],"wasm")
+    assert int(group.run(["node",Path("../oracle/wasm.cjs"),wasm],"wasm-tests")) == replay["tests"]
+    data = dict(lean=lean,native=native,replay=replay,commands=group.commands.copy())
+    if mode=="test": return data
+    key = "objects/"+name
+    saved = root/"oracle"/(name+".sweep.json")
+    old = json.loads(saved.read_text()) if saved.exists() else None
+    if faults.matches(key,old,files,cmds):
+        faults.reuse(key,old)
+    else:
+        old,bad = faults.campaign(key,filename,files,cmds)
+        assert not bad,bad
+        old["equivalent"] = []
+        saved.write_text(json.dumps(old,indent=2)+"\n")
+    data["mutations"] = old
+    return data
+
+
+def main():
+    data = json.loads(original.read_text())
+    data["units"] = {}
+    for filename in (root/"join.txt").read_text().splitlines()[1:]:
+        name = Path(filename).stem
+        print("Checking", name,flush=True)
+        data["units"][name] = unit(name)
+    if mode!="test":
+        original.write_text(json.dumps(data,indent=2)+"\n")
+
+
+if __name__=="__main__":
+    main()
