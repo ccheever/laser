@@ -97,10 +97,12 @@ also exercise exact yank capacity and byte movement in undo history.
 
 ## Results at the pin
 
-At compiler 335a4d45 the three native arms and Wasm each passed
-840 tests. All 15 seeded mutations failed parity. The
-adapter matched 822 reference vectors. The main K unit has
-460 sites approved by Lean and 380 residual sites.
+At compiler 3214567e the three native arms and Wasm each passed
+1400 tests. All 15 seeded mutations failed parity. The
+adapter matched 1381 reference vectors. All 27,333 adapter invocations
+in the probe were answered by K. The main K unit has 481 sites approved
+by Lean and 395 residual sites (460 and 380 under 335a4d45, before this
+round's `vim_drop`, `vim_succ` and camera changes).
 
 The paired timings below were measured at compiler 2f0700f0 and were not
 repeated in this round.

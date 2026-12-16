@@ -79,19 +79,43 @@ The probe files are byte-identical in the four crates, and caltrain/data's
 - every invocation of every `calls.tsv` entry must see a return from one
   of its own K functions, or the check fails (`K_MISSING`);
 - each entry is run again with every K return inside it replaced by
-  another answer K gave in the same run, and the adapter must answer
-  differently.
+  another answer K gave in the same run that fits the call. How the
+  adapter reacts must equal the entry's row in the committed
+  `oracle/dependence.tsv`. That table is a ratchet: an adapter that calls
+  K and then returns another answer stops reacting, its class changes,
+  and the check fails.
 
 Covered by: `./check.sh` stage "observed ... invocations, each answered by
-K; ... refused N of N entries" (`adapter_calls.invocations` and
-`adapter_calls.perturbed` in `evidence.json`). Each trial records how it
-was refused:
-- `answer`: the vectors changed or a suite test failed;
-- `panic`: the adapter panicked or stalled on the other answer;
-- `alter`: K's only answer was a constant, so its bytes were altered.
+K; ... refused N of N entries and branches ..., as oracle/dependence.tsv
+records" (`adapter_calls` in `evidence.json`).
 
-Here: {VIM_INV} invocations, all answered by K, and {VIM_REF} of {VIM_REF}
-entries refused, {VIM_ANS} of them by another answer from K.
+Here: 27,333 invocations, all answered by K; 1 Rust substitute caught on
+every invocation; and 31 of 31 entries and branches refused, with these
+classes:
+- `swap:answer`, 27: another K answer changed the answers.
+  `buffer.rs::backspace`, `buffer.rs::clamp_pos`,
+  `buffer.rs::delete_char`, `buffer.rs::delete_range`,
+  `buffer.rs::from_text`, `buffer.rs::insert_text`,
+  `buffer.rs::next_search_hit`, `buffer.rs::open_file`,
+  `buffer.rs::open_line_above`, `buffer.rs::open_line_below`,
+  `buffer.rs::paste`, `buffer.rs::redo`, `buffer.rs::refresh_search`,
+  `buffer.rs::replace_char`, `buffer.rs::save`, `buffer.rs::set_search`,
+  `buffer.rs::text`, `buffer.rs::undo_retained_bytes`,
+  `buffer.rs::yank_range`, `lib.rs::build_frame`, `lib.rs::call`,
+  `lib.rs::cursor_override`, `lib.rs::new`, `lib.rs::on_resize`,
+  `lib.rs::open_file`, `lib.rs::process_key`, `lib.rs::with_module`.
+- `swap:panic;one:answer`, 1: every return swapped crashes the adapter;
+  one return swapped alone changed the answers. `buffer.rs::undo`.
+- `swap:panic`, 3: the adapter crashes on another answer, and none of
+  the first four returns swapped alone changed the answers.
+  `buffer.rs::insert_newline`, `buffer.rs::line`,
+  `buffer.rs::line_char_len`.
+
+The weak entries are `buffer.rs::insert_newline`, `buffer.rs::line`,
+`buffer.rs::line_char_len`. A crash or an altered byte shows that the
+adapter reads K's answer. It cannot show that the adapter returns it: an
+adapter that decodes K's answer and then returns another one would react
+in the same way. The lane report lists them.
 
 ### R12: loans that double
 
