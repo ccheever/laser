@@ -1,5 +1,4 @@
 te_bit_safe
-te_hidden
 te_joining
 te_pack_safe
 te_script_finish
@@ -15,3 +14,9 @@ te_cluster_start
 te_safe_at
 te_clear_safety
 te_cached_run_on_line
+te_runs_glyph_equal
+te_itemize_shape_new
+te_empty_run
+te_itemize_deliver
+te_itemize_cancel_shape
+te_isolated_steps

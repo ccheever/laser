@@ -22,3 +22,18 @@ optional heapsort and deduplication, packed safety and endpoint checks.
 The adapter lends the cluster result buffer and transports typed glyphs.
 The 120 added vectors include unordered public inputs, both directions
 and capability masks. Link mode witnessed all 17 adapter entries.
+
+## Isolated shaping
+
+136 traces compare each transition, request paragraph and range, font
+substitution and publication. Invalid replies include non-finite fields,
+wrong direction and a byte inside a scalar. Equality vectors retain raw
+NaN payloads and signed zeros. One native audit refused the unexercised
+ellipsis and hidden wrappers. A separate public probe now compares those
+two calls on stock and linked builds. Rust transports the Shaper and
+CollectShapes calls and holds the ABI loans for output bytes and glyphs.
+
+The six RTL pairs in bench.json include the Rust layout conversion. For
+50 builds of 32,768 glyphs the linked run took 38.4–44.7 ms and the stock
+run took 9.2–27.4 ms. Peak process RSS was 3,840 and 3,072 KiB respectively.
+This includes the harness and allocator. No speed or heap parity is inferred.

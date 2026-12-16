@@ -1,9 +1,9 @@
 from pathlib import Path
 import re
 folder=Path(__file__).parent
-support=["vendor/tables/"+p+".lsrk" for p in ("gen_bidi","gen_lb","gen_script","gen_grapheme","trie","bidi","lb","script")]
-probes={"clusters":"shaping.rs","advance":"itemize.rs","scripts":"itemize.rs","safe":"shaping.rs"}
-bypassed=["Cluster indexing, normalization, queries and glyph intervals","Inline edge advance","Script set intersection, bracket stack, commitment and unwind", "Fallback window selection and oversized grapheme refusal", "Joining and hidden characters, safe bit storage and line cache decision"]
+support=["vendor/base/007/text.lsrk","shared.lsrk"]+["vendor/tables/"+p+".lsrk" for p in ("gen_bidi","gen_lb","gen_script","gen_grapheme","trie","bidi","lb","script")]
+probes={"shape":"shaping.rs","clusters":"shaping.rs","advance":"itemize.rs","scripts":"itemize.rs","safe":"shaping.rs"}
+bypassed=["Ellipsis, raw glyph equality, isolated requests, retry, validation and projection","Cluster indexing, normalization, queries and glyph intervals","Inline edge advance","Script set intersection, bracket stack, commitment and unwind", "Fallback window selection and oversized grapheme refusal", "Joining and hidden characters, safe bit storage and line cache decision"]
 mutations=[]
 def observe(engine):
     # Extract the exact expression in fallback_runs for small boundary fixtures.
@@ -29,6 +29,19 @@ def stage(engine):
     p.write_text(s[:i]+(adapter/"window.rs").read_text()+s[s.index("        if work.can_wait_for_shaping",i):])
     p=engine/"shaping.rs"
     s=p.read_text()
+    s=s[:s.index('    let text = "…";')]+(adapter/"requests.rs").read_text()+s[s.index("#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]"):]
+    s=s[:s.index("    a.font == b.font")]+"""
+    let rows=|s:&ShapedRun|s.glyphs.iter().map(|g|wire_glyph(Some(g))).collect::<Vec<_>>();
+    engine_k::te_runs_glyph_equal(a.font.0,a.font.size().to_bits(),a.glyphs.len().try_into().unwrap(),b.font.0,b.font.size().to_bits(),b.glyphs.len().try_into().unwrap(),&rows(a),&rows(b)).unwrap()
+}
+"""+s[s.index("pub fn joining_run"):]
+    s=s[:s.index("    // Fast synchronous")]+s[s.index("    let mut shape = IsolatedShape::new"):]
+    s=s[:s.index("enum ShapeStage")]+(adapter/"isolated.rs").read_text()+s[s.index("    pub(crate) fn step("):s.index("    fn advance(")]+s[s.index("    fn finish(mut self"):]
+    i=s.index("    ShapedRun {",s.index("pub(crate) fn empty_run"))
+    s=s[:i]+"""    let row=engine_k::te_empty_run(font.0,font.size().to_bits()).unwrap();
+    ShapedRun {
+        font:FontId(row.reply_font).at_size(f32::from_bits(row.reply_size)),
+"""+s[s.index("        glyphs: Box::default()",i):]
     s=s[:s.index("    use exact_text_tables::Script::*;")]+"""    engine_k::te_joining(run.script as u32).unwrap()
 }
 pub fn hidden(c:char)->bool{engine_k::te_hidden(c as u32).unwrap()}
@@ -41,6 +54,15 @@ pub fn hidden(c:char)->bool{engine_k::te_hidden(c as u32).unwrap()}
     p.write_text(s[:i]+(adapter/"line.rs").read_text()+s[s.index("pub(crate) enum LineSource",i):])
 
 mutations=[
+    ("range","job.start>job.end","job.start>=job.end"),
+    ("substitute","job.attempt==0 and","job.attempt==1 and"),
+    ("glyph_order","byte>job.previous","byte<job.previous"),
+    ("glyph_finite","te_itemize_finite(glyph.x)","te_itemize_finite(glyph.y)"),
+    ("soft_hyphen","cp=0x2010","cp=0x2011"),
+    ("project","source<job.last","source<=job.last"),
+    ("ticket","job.attempt!=attempt","job.attempt==attempt"),
+    ("ellipsis","x: 0x2026","x: 0x2027"),
+    ("equal","left.x!=right.x","left.x==right.x"),
     ("strict","cluster<=previous","cluster<previous"),
     ("reverse","job.index-=1","job.index=0"),
     ("normalize","if not sorted:","if sorted:"),
