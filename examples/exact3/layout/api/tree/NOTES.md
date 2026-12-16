@@ -1,6 +1,6 @@
-## For the lead
+## Child cursor and buffer layout
 
-No shared changes needed. The tree child cursor uses a u32 slice with
+The tree child cursor uses a u32 slice with
 two header words and three per frame. Use a five-word inline array for
 measured walks. Keep a nine-word u64 text checkpoint only for raw walks.
 A request returns 0 for done, 5 for own text or 6 for child lookup, and
@@ -55,8 +55,7 @@ Once slots are gone, send LA_LEAF_RETIRE until the saved stack is empty.
 Return drained=true at that point. All loans can then be released.
 
 The combined build receives its text module from the text group.
-Keep it ahead of tree and include it once in the join. No new shared
-records are requested.
+Keep it ahead of tree and include it once in the join.
 
 ## Integrated test handoff
 
@@ -66,7 +65,7 @@ transaction journal services for a text edit and one-credit restore
 during an interrupted scan. See oracle/limits.py for the source list.
 The stock Rust suites still need the same session owner to service both
 the high-level job writes and the rollback path. The current Rust adapter
-lends slots for reads and order edits and provides nested Debug values.
+lends typed views and formats BoxStyle and TextStyle through Debug.
 See BLOCKERS.md for the lifetime and formatting constraints.
 
 ## For the lead — session handoff
@@ -78,8 +77,8 @@ tree identity, slot generation and a held payload ID across suspension.
 On capture, acquire the payloads and the leaf undo entry before returning
 the log entry. On restore, supply the old contribution before returning
 the leaf hold, then restore the row and drain the ancestor walk. On
-commit or cancellation discard the saved payloads once. No new shared
-record is required. The Rust provider currently owns these lifetimes.
+commit or cancellation discard the saved payloads once. The integrated
+job stores K tickets and keeps typed views until their last hold ends.
 The observation service in observation.lsrk and the txn tree journal
 both remain necessary for live job writes.
 
@@ -98,10 +97,10 @@ check the lead can still collect a fresh file in its disposable copy.
 ## For the lead — audit follow-up
 
 The existing vendor/base/002/text.lsrk path now contains the bytes of
-snapshot 006. Keep it at that path for the leaf and graph consumers.
+snapshot 007. Keep it at that path for the leaf and graph consumers.
 The root build at 57a646087 reported an old text group copy. The
 merge at 8962c013c1 brought in the group's refresh. Both text files
-now match 006.
+match both 006 and 007.
 The tree check validates its own text file, the parent table and the
 lengths math files against BASE_SNAPSHOTS or the published snapshots
 in a full checkout. The full parent join uses the text group's copy.

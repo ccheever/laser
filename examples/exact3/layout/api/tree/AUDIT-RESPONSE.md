@@ -1,8 +1,9 @@
 # Layout API tree audit response
 
-This response covers both independent reports. The numbered references
-below use AUDIT.md for the Darwin review and AUDIT-2.md for the Linux
-review. The reference is Exact3 fa6a2bcc with Rust 1.100.1.
+The current findings and their reproduction steps appear under
+[Third audit](#third-audit). Earlier sections cover the preceding
+Darwin and Linux reviews using their original report numbers.
+The reference is Exact3 fa6a2bcc with Rust 1.100.1.
 
 ## Bitmap edits and rollback timing
 

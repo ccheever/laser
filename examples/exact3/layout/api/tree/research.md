@@ -675,3 +675,43 @@ K callee now check. Without the named caller the callback probe gave
 LSR0105. The void finalizer and stored slice still fail as described
 in BLOCKERS.md. The reviewer used Darwin. The Linux native linker
 dry run checked the Clang override without an Apple SDK.
+
+The aggregate diagnostic used the parent's unmodified
+`groups.combined(report,check_groups=False)` directly after the pin
+check stopped its entry point. The current compiler built both targets.
+The combined source SHA-256 was
+`da0f395338e5f37903cbebe70d170ab34f90df5e88a0627334b4192e23bcb11d`.
+Lean approved 7,808 of 13,777 sites on each target, with 5,969 checked
+at runtime. The published modules approved 2,200 of 3,452 each. The
+Wasm product probe ran 66,112 operations with zero imports. The accepted
+root replay matched, and the shared checks passed 51 tests and 822
+page operations. This is diagnostic evidence. The parent command's
+recorded-pin assertion remains a separate failure.
+
+I ran a one-case K program with the proposed Darwin linker setting
+on Linux. The compiler reported a complete entry and all three arms
+passed. This checks argument handling only. The macOS toolchain was
+unavailable.
+
+The new sample in oracle/samples-3214567e.csv uses the release archive
+from 29a3e2aa4b. Medians for 2,000 calls over 16,386 bytes were 43.33 ms
+for Rust, 47.79 ms for K and 43.96 ms for the second Rust sample. The
+control ranged from 35.80 to 85.31 ms under load. This is a timing
+baseline only. The integrated scanner keeps the same nine checkpoint
+words and borrows each 16 KiB page without allocation. The job directory
+now uses 56 u64 words per provisioned slot in addition to its 24-word
+header and the typed views. A style ticket uses nine words. Each saved
+leaf member uses four words plus a reference count and the host's
+optional source view. Block costs are unchanged. The job still bears
+the cost of its typed views, and the estimates exclude allocator overhead.
+
+The separate mutation record retains the 91ed8193 results for unchanged
+files and the 3214567e results for ten new or edited implementations.
+Each run used seed 5 and two generated changes per file. The state
+resample refused the length mutant as well as the stage comparison.
+The only new equivalent change, in scan.lsrk, writes the existing class
+back on a tie. The other survivor was already documented for heap.lsrk.
+The earlier audit passed all 27 limits tests and reached 382 of 382
+measured functions at 75231b7cae. Its build and full check left all
+60,632 source files unchanged. The new implementation has a different
+function count.
