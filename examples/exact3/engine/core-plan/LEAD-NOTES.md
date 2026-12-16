@@ -980,7 +980,7 @@ tag 4 requests evaluation. Submit the error or accepted intents
 only once to cp_write_answer. An error must still reach the caller
 as its original ActionError. These five files overlap 4,317 lines.
 
-### data and scheduling
+### data
 
 An empty callback selects 0. For a due queue item use tag 1 with
 the complete index, including zero. Poll refreshes use tag 2.

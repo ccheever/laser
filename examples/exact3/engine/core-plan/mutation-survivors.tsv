@@ -61,3 +61,5 @@ session/live_store.lsrk	10	mid divisor 2 to 3	For every nonempty half-open inter
 session/live_store.lsrk	26	due capacity 1 to 2	cp_live_times_due requires at least one word and writes the result at index 0. Only due[0] is read.
 session/live_store.lsrk	32	return 2 to 1	cp_live_sizes can only return false for an unready image. The previous guard returns 2 for that case and the metadata length is already four.
 session/live_store.lsrk	32	return 2 to 3	cp_live_sizes can only return false for an unready image. The previous guard returns 2 for that case and the metadata length is already four.
+shared/intents.lsrk	74	list count 6 to 5	Kind 5 is the queue head. Push rejects a second head, so reversing or skipping this empty or singleton chain preserves the only link.
+shared/intents.lsrk	74	list count 6 to 7	The private tag selector maps the extra kind to the same queue head. A second reversal of its empty or singleton chain preserves the only link.

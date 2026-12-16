@@ -165,7 +165,7 @@ def joined(landed):
         fragments.extend(value_declarations())
         fragments.extend(frame_declarations())
         fragments.extend(location_declarations())
-        fragments.append(provider("base/order", "base_less32 base_sift32 base_sort32"))
+        fragments.append(provider("base/order", "base_less32 base_sift32 base_sort32 base_less64 base_sift64 base_sort64"))
     if "clocks" in landed:
         for rel in ("base/libm/integral", "base/libm/remainder",
                     "num/records", "num/writer", "num/date"):

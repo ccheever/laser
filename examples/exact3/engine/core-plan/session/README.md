@@ -1063,3 +1063,21 @@ methods. A separate public countdown goes through set_time_context
 and due. The fault probes skip a deadline query and replace its
 result. They run in the session harness, separate from the
 unmodified package tests.
+
+## Local settlement writers
+
+Operation 143 replays the producer tag and line count with a slice
+of keys. Tag 0 is empty, 1 supplies one queue index, 2 takes resource
+indices and 3 takes slot ids. The first output word is a pair count.
+For refreshes the pairs are unique full-width resources in ascending
+order and their demand tags. For slots they are the submitted slots
+and one-based value loans, followed by one pair per journal loan.
+The caller validates every submitted value before the last-write
+fold. The writer handles repeated keys and preserves journal order.
+
+The original constructors come from state.rs, state/hooks.rs,
+state/scheduled.rs and state/turns.rs in the pinned workspace.
+The disposable adapter uses the K producers for explicit writes,
+router replacement and host refreshes. Rust still retains the
+typed values and performs the outer turn callback. The evaluator
+request and response are tested separately in shared/writes_tests.

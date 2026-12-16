@@ -1485,3 +1485,10 @@ generic top-level contract and link artifacts pointed at the
 default configuration. Selecting the matching AppKit artifacts
 from the same locked build reproduced all 90 rows. The mounted
 checks for these writers and the mutation sweeps are pending.
+
+The action batch sweep refused 132/134 mutations. The other
+two omit or repeat reversal of the singleton queue head. The
+first insertion records a null next link and every subsequent
+insertion into this list fails. Both changes preserve every link.
+The combined stock rerun reproduced the census failure, 457 other
+passes and 25 cost passes with six ignored.

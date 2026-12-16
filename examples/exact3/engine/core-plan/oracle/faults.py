@@ -170,3 +170,38 @@ def live_faults(work, env, records):
         print(entry, flush=True)
         if not ok:
             raise RuntimeError(f"deadline probe {variant} failed\n{result.stderr[-700:]}")
+
+
+def write_faults(work, dest, env, records):
+    exercise(work, dest, env, records,
+             "state::settings_tests::root_settings_arrive_before_initializers_and_follow_accepted_changes",
+             "CP_WRITE_FAULT", dict(skip="assertion failed: s.write_slots", reply="assertion failed: s.write_slots"))
+
+
+def check_write_calls(log, item):
+    """Compare every slot, line and refresh loan used by the adapter."""
+    import json
+    roots = lines = refresh = 0
+    for line in log.splitlines():
+        if not line.startswith("K local writer "):
+            continue
+        match = re.fullmatch(r"K local writer (\d+) (\d+) (\[.*?\]) (\[.*\])", line)
+        if not match:
+            raise RuntimeError(f"unreadable writer {line}")
+        producer, count = map(int, match.groups()[:2])
+        keys, output = map(json.loads, match.groups()[2:])
+        if producer == 2:
+            pairs = [(r, 4) for r in sorted(set(keys))]
+            refresh += len(pairs)
+        elif producer == 3:
+            pairs = [(k, i+1) for i,k in enumerate(keys)]
+            pairs.extend((0, i+1) for i in range(count))
+            roots += len(keys)
+            lines += count
+        else:
+            raise RuntimeError(f"unexpected writer {line}")
+        if output != [len(pairs), *(n for pair in pairs for n in pair)]:
+            raise RuntimeError(f"wrong write callback {line}")
+    if not roots or not lines:
+        raise RuntimeError(f"missing write callback, saw {roots} slots and {lines} journal lines")
+    item.update(local_slots=roots, local_journal=lines, local_refresh=refresh)

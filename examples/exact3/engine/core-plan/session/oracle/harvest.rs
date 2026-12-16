@@ -7,6 +7,7 @@ mod timer_reference;
 mod style_reference;
 mod mounted_reference;
 mod clock_reference;
+mod write_reference;
 use exact_core::SlotId;
 use exact_core_plan::{ActionError, Session, StyleColumn};
 use exact_plan::Plan;
@@ -248,6 +249,7 @@ fn main() {
     timer_reference::cases(&stateful);
     style_reference::cases();
     clock_reference::cases();
+    write_reference::cases();
     mounted_reference::cases(&stateful);
     setting_candidates();
     boot_reference::cases(&stateful);
