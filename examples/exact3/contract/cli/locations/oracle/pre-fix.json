@@ -1,0 +1,58 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "revision": "fc34b4a902",
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "failed": 5,
+  "passed": 1,
+  "failures": [
+    {
+      "test": "test_cli_loc_e03",
+      "path": "old.lsrk",
+      "pilot": "Ok(0)",
+      "native-o3": "test_cli_loc_e03 0 0",
+      "native-asan-ubsan": "test_cli_loc_e03 0 0",
+      "o3_success": true,
+      "checked_success": true
+    },
+    {
+      "test": "test_cli_loc_e04",
+      "path": "old.lsrk",
+      "pilot": "Ok(0)",
+      "native-o3": "test_cli_loc_e04 0 0",
+      "native-asan-ubsan": "test_cli_loc_e04 0 0",
+      "o3_success": true,
+      "checked_success": true
+    },
+    {
+      "test": "test_cli_loc_e03",
+      "path": "m3.lsrk",
+      "pilot": "Ok(0)",
+      "native-o3": "test_cli_loc_e03 0 0",
+      "native-asan-ubsan": "test_cli_loc_e03 0 0",
+      "o3_success": true,
+      "checked_success": true
+    },
+    {
+      "test": "test_cli_loc_e04",
+      "path": "m3.lsrk",
+      "pilot": "Ok(0)",
+      "native-o3": "test_cli_loc_e04 0 0",
+      "native-asan-ubsan": "test_cli_loc_e04 0 0",
+      "o3_success": true,
+      "checked_success": true
+    },
+    {
+      "test": "test_cli_loc_same_offset",
+      "path": "m3.lsrk",
+      "pilot": "Ok(0)",
+      "native-o3": "test_cli_loc_same_offset 0 0",
+      "native-asan-ubsan": "test_cli_loc_same_offset 0 0",
+      "o3_success": true,
+      "checked_success": true
+    }
+  ]
+}

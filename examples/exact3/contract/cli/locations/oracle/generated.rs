@@ -1,4 +1,5 @@
 //! Generated public-API differential. Rust is linked from the untouched workspace.
+mod cost_cases;
 use contract::SourceMap;
 use sha2::{Digest, Sha256};
 #[allow(dead_code, unused_imports)]
@@ -124,6 +125,10 @@ fn read(bytes: &[u8], plan: &[u8], query: &str, line: u32, col: u32) -> i64 {
 }
 thread_local! {static INPUT:std::cell::RefCell<Vec<u8>>=const {std::cell::RefCell::new(Vec::new())};}
 fn main() {
+    if std::env::args().nth(1).as_deref() == Some("scale") {
+        return cost_cases::scale();
+    }
+    let multi = cost_cases::run(1_000_000);
     let seed = 0x69bb7c4195d8ef03u64;
     use std::sync::atomic::{AtomicU32, Ordering};
     static CASE: AtomicU32 = AtomicU32::new(0);
@@ -200,7 +205,7 @@ fn main() {
         let packed = (u64::from(span.len) << 32) | u64::from(span.offset);
         let n = k::cli_source_map_component_code_costs(
             b"Hello",
-            &[0, 5, u32::MAX],
+            &[0, 5, 0, 0],
             &[0],
             &[1 << 32, 0, u32::MAX as u64],
             &[packed],
@@ -384,6 +389,6 @@ fn main() {
         done += 1;
     }
     println!(
-        "{{\"seed\":\"{seed:016x}\",\"per_entry\":{done},\"component_costs\":{done},\"table_ok\":{accepted},\"table_corrupt\":{corrupt},\"digest_mismatch\":{wrong},\"valid_paths\":{paths},\"tag_cases\":{special}}}"
+        "{{\"seed\":\"{seed:016x}\",\"per_entry\":{done},\"component_costs\":{done},\"table_ok\":{accepted},\"table_corrupt\":{corrupt},\"digest_mismatch\":{wrong},\"valid_paths\":{paths},\"tag_cases\":{special},\"multi\":{multi}}}"
     );
 }

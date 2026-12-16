@@ -16,7 +16,8 @@ impl SourceMap {
             instances.extend([
                 names.len() as u32,
                 i.component.len() as u32,
-                i.parent.unwrap_or(u32::MAX),
+                i.parent.unwrap_or_default(),
+                u32::from(i.parent.is_some()),
             ]);
             names.extend(i.component.as_bytes());
         }
