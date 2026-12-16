@@ -22,3 +22,4 @@ registry.lsrk	15	>	>=	An assignment of an equal bucket size leaves the maximum u
 visits.lsrk	78	head!=id	false	Every place has the same owner and absent expression in a fresh index. A successful add is the head for that target and span.
 thunks.lsrk	38	bucket>=tails.len	false	The bucket equals the position or an earlier head. Each new position pushes one tail before this guard and duplicate positions already have one.
 thunks.lsrk	38	>=	>	A successful add or lookup returns at most the last populated tail index. No external handle can supply an out-of-range bucket.
+subjects.lsrk	10	or	and	Joining the two length guards with and defers both checks. An empty projection has no occurrence for cl_typed_emit. A trailing partial row fails the identical modulus check in cl_typed_dispatch before any code is written.
