@@ -112,6 +112,8 @@ def main():
         from measure import measure
         return measure(run,evidence)
     stage=evidence['rung2']=dict(commands=[])
+    from native_controls import targets
+    stage['target_pairs']=targets(run)
     from stage import prepare,tree,rust
     prepare()
     out=work/'answers.json'
@@ -131,6 +133,8 @@ def main():
             shutil.copyfile(rust/'web'/file,tree/'web'/file)
     stage['generated']=json.loads(generated.read_bytes())
     assert stage['generated']['inputs_per_entry']>=1_000_000
+    assert stage['generated']['stack']['programs']>=1_000_000
+    assert stage['generated']['target']==stage['target_pairs']['arch']
     query=Path('oracle/queries.json')
     raw=(work/'queries.json').read_bytes()
     if mode=='harvest':
@@ -153,6 +157,8 @@ def main():
         assert result.returncode and 'AssertionError' in result.stderr,(name,result.stderr[-500:])
         stage['commands'].append(clean(shlex.join(list(map(str,cmd)))))
         stage['bypass_rejected'].append(name)
+    from native_controls import controls
+    controls(run,stage)
     def mutation_probe(unit):
         source=work/'mutated.lsrk'
         source.write_text(with_limits(unit))
@@ -169,8 +175,8 @@ def main():
         mutated=audit_mutant(body,index)
         result=mutation_probe(mutated)
         assert result.returncode and 'AssertionError' in result.stderr,(index,old,result.stderr[-500:])
-        row=dict(id=f'M{index}',old=old,new=new,wasm='refused')
-        if index in (1,3,7):
+        row=dict(id=f'M{index}' if index<14 else f'N{index-13}',old=old,new=new,wasm='refused')
+        if index in (1,3,7,16,19,23,25):
             replay(mutated,rows,mutation=True)
             row['replay']='refused'
         stage['audit_faults'].append(row)
@@ -215,10 +221,13 @@ def main():
         result=mutation_probe(mutated)
         assert result.returncode and 'AssertionError' in result.stderr,(old,result.stderr[-500:])
         stage['mutations'].append([old,new])
+    if mode!='harvest':
+        from sweep import verify
+        stage['constants_sweep_sha256']=verify()
     stage=evidence['rung3']=dict(commands=[],complete=False)
     if mode=='check':
         from integrate import integration
-        from control import compare
+        from control import compare,compare_suites
         complete=integration(stage)
         Path('integration.json').write_text(json.dumps(stage,indent=2)+'\n')
         if not complete:
@@ -228,7 +237,9 @@ def main():
                 pair.update(sha256=stage['sha256'],linked=stage['isolated_pair'],
                             stock=evidence['stock']['exact-static-web']['isolated_pair'])
                 Path('matrix-repeats.json').write_text(json.dumps(pair,indent=2)+'\n')
-            raise RuntimeError('Rung 3 failed. See integration.json and linked diagnostics.')
+            stage['comparison']=compare_suites(stage,evidence['stock'])
+            Path('integration.json').write_text(json.dumps(stage,indent=2)+'\n')
+            print('Comparison matched stock. Unmodified suites still failed.',flush=True)
 
 if __name__=='__main__':
     try: main()

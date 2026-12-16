@@ -8,7 +8,7 @@
   ],
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "provider": "../expressions/frames.lsrk",
-  "sha256": "dd7a6d67c38a6d641bb8d8ed5fc768d9854668b59fa62e0949a459dadf29f5ed",
+  "sha256": "f97ce869151173c12d3bdf86e46568fcf05d6d90a3d89c8b1ef4fabb19efd003",
   "native64": {
     "approved": 4123,
     "residual": 2297
