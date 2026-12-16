@@ -21,3 +21,7 @@ linked/scale.lsrk	76	n<2 becomes false	The private reducer has a left operand be
 linked/variables.lsrk	9	< becomes <=	At the end, ks_len_scan on the empty tail returns SC_NONE. Appending zero bytes returns the same position without a write.
 linked/variables.lsrk	16	tag==SC_NONE becomes false	Mode zero of ks_len_scan returns only an exact schema row. Columns are checked before scanning. All nine names in all five columns have a value in the pinned schema and are covered by the combined-name vectors.
 linked/variables.lsrk	18	> becomes >=	None of the 45 schema values renders to 48 bytes. The longest is 9999px. Each value is rendered individually into this buffer.
+linked/wire_mask.lsrk	2	id 0 becomes 1	Mode 5 reads the reserved bits. sc_mask consults id only for mode 9 singleton masks.
+linked/wire_mask.lsrk	15	auto false becomes true	ks_wire_decode returns from the fixed-width word branch for op 8. Only the dimension branch inspects auto.
+linked/wire_mask.lsrk	15	linked false becomes true	Op 8 never invokes the dimension parser that inspects linked.
+linked/wire_mask.lsrk	15	id 0 becomes 1	The four mask words have fixed widths independent of the dimension row id.

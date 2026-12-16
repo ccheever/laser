@@ -922,3 +922,17 @@ with `ks_theme_record_end(saved:,edit state: reads)` to restore the saved
 bits and length. The result packs first index low and count high, or
 all ones on invalid nesting. Copy out the returned u64 spans before the
 next write. Each packs start low and size high in the shared pool.
+
+## Reserved patch bits
+
+Select `wire_mask`. Fill a four-word u64 buffer once with
+`ks_patch_reserved`, which reads mode 5 of the vendored schema mask.
+After decoding four words, call `ks_wire_patch_reserved_bits` with
+the decoded words and that reserved mask. Code 0 admits the words,
+13 means ReservedMaskBits and 12 means a wrong slice length.
+
+Alternatively call `ks_wire_patch_mask` on the unread input with the
+same reserved mask and the wire decoder's seven-word scratch buffer.
+Slot 0 gives bytes consumed, slot 1 gives the width on short input,
+and slots 3 through 6 hold complete little-endian words. Code 1
+reports the first short word. Code 13 consumes all 32 bytes.

@@ -1974,3 +1974,17 @@ an unrelated row. Both final sweeps reject 37 changes with no timeout.
 The three equivalent changes per file are in shared/mutation-survivors.tsv.
 The Rust scope and storage remain live until the lengths group replaces
 those call sites. Publishing the operations changes no coverage row.
+
+## Wire mask handoff
+
+The pinned schema uses all 256 bits. The Rust reserved-mask test
+therefore exits early. The shared consumer verifies mode 5 against
+the all-ones mask and then marks each position reserved separately.
+It checks both intersecting and disjoint values. The wire path uses
+the landed op 8 decoder for the complete and 32 truncated prefixes.
+All three client tests passed on each arm and Wasm. A forced success
+on intersection failed two. The first sweep showed that invalid
+mask storage needed a short input case to distinguish a late check.
+That case now asserts the cursor remains unchanged. The final sweep
+rejected 36 mutations. The other four modify parameters unused by
+these operation codes and are recorded in the survivor ledger.

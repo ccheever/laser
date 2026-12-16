@@ -508,6 +508,7 @@ The group's coverage ledger records which Rust calls still need an adapter.
 - From `calculation` import `ks_calc_expression_lookup` for `calc::expression_lookup`.
 - From `insets` import `ks_env_hooks` for `Env::Hooks`.
 - From `validation` import `ks_wire_motion_validation` for `wire::motion_validation`.
+- From `wire_mask` import `ks_wire_patch_reserved_bits` for `wire::patch_reserved_bits`.
 
 ## Decisions at 9103dc16d5 on compiler 3214567e
 

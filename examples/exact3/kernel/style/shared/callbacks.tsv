@@ -31,3 +31,4 @@ gradient::interpolated_with	gradient_ramp	ks_gradient_interpolated_with
 scale::substitute	variables	ks_scale_substitute
 theme::measurement	variables	ks_theme_measurement
 theme::recorded	variables	ks_theme_recorded
+wire::patch_reserved_bits	wire_mask	ks_wire_patch_reserved_bits

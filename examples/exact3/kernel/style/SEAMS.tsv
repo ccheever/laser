@@ -90,7 +90,7 @@ AnimationDeclaration	storage	kernel/style/src/generated.rs,kernel/style/src/styl
 exact_schema::FontFeatures	payload	kernel/style/src/style.rs,kernel/style/src/style/features.rs	1091	open
 exact_schema::FontVariations	payload	kernel/style/src/style.rs,kernel/style/src/style/variations.rs	1091	open
 InheritedStyle	payload	kernel/style/src/generated.rs,kernel/style/src/style_tree.rs	1083	published
-wire::patch_reserved_bits	callback	kernel/style/src/wire/codec.rs	1080	open
+wire::patch_reserved_bits	callback	kernel/style/src/wire/codec.rs	1080	published
 StyleNodeRef	payload	kernel/style/src/style_tree.rs	1052	published
 StyleNodeRef::child_nodes	object	kernel/style/src/style_tree.rs	1052	published
 StyleOp	payload	kernel/style/src/style_tree.rs	1052	published
