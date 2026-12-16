@@ -460,3 +460,160 @@ and compares the bytes to the K selector plus md_request. It covers reading,
 reveal, bold, link, heading and unknown command. The fixed inputs fit in an
 8,192-word request. Wide-bank handling and live platform ownership remain
 outside those seven test cases. No provider test earns a coverage promotion.
+
+## Compiler 3214567e and the open groups
+
+The staffing change exposed a coupling in the integration runner. The
+runner previously chose a landed adapter by reading its staffing state.
+Opening a group would therefore have removed that adapter from the live
+test. It now discovers the implementation by its unit file, checks the
+group in a disposable copy and preserves observations under the combined
+report. An open group's own evidence still describes that writer's run.
+
+All root test invocations and the six common group runners require Laser
+report version 2. For each named path, check complete execution, a nonempty
+case list and the individual statuses against the aggregate count. A
+seed must actually fail a case. Rejection or invalidation cannot satisfy
+that check. The per-executable limit is one hour on the shared machine.
+The portable and admission units ran 313 and 59 cases respectively.
+Neither previously depended on ignoring a second file.
+
+### Revision loans
+
+An ordinal below Replaces need not exist in every scene schema. The
+previous request word did not express this distinction. The provider now
+lends a descriptor list in catalogue order. K clears the two result words
+before looking up the requested slot, verifies a complete pair and returns
+the original exposed address and element count. Reserved entries have
+address zero. Empty vectors have valid addresses even when the count is
+zero. The K tests cover those cases, a short destination without a write,
+an incomplete final pair, a full-width address and a count beyond u32.
+Pointer exposure and reconstruction use Rust's provenance APIs. The host
+retains no additional ownership of a scene vector.
+
+A direct native comparison against both scene libraries checked 66 core
+and 68 image requests, including the first unknown ordinal and u32 maximum.
+The fixture contains three child IDs and a multibyte UTF-8 slab. Compare
+each returned pointer before release. The public C ABI still requires
+a live revision and exactly one release. The projection visits every
+descriptor per request and may cost more than the Rust match. The
+revision and registry samples each rejected 40 edits.
+
+### Registry and rejection text
+
+The projection reads all caller-editable fields on entry. A private test
+exercises all 1,024 combinations and guards both sides of the eight-byte
+write. K requests row pairs and settings using the shared callback tags.
+The caller stores function pointers and executes installation in K order.
+The plain, image, Android and product declarations have different physical
+fields and export rules. The Apple host is the tested platform.
+
+The existing plan provider implements both the Debug templates and the
+Unicode quoting used by PlanError. The Apple bridge resolves numeric
+table and field IDs in K and supplies the provider's eight-word display
+input. The frozen label data in diagnostic_fields.lsrk is audited against
+Format 7 in the Rust comparison. Regeneration uses oracle/fields.py only
+when updating the pin. Builds without a Rust checkout consume committed
+K. The provider's Rust error adapter now serves only the reference driver,
+which produced 47 strings covering all 35 plan tags, the eight nested
+code tags, string and ordinary table indices, the directory and header,
+and both italic values. The decoder replay also compares complete error
+text on the original byte fixtures.
+
+The first diagnostics sample stopped on one survivor. Forcing the
+BadIndex branch during label preparation adds an unused lookup for
+other variants. Only BadIndex and BadEnum read the third argument in
+the provider templates. BadEnum already fills that argument in the
+preceding branch. The lookup bounds the ID and has an unknown fallback.
+The result and writes are identical. See mutation-survivors.tsv.
+
+### Update 7 integration audit
+
+The checked-in gesture evidence described 12 edits per file at seed 19.
+The merged driver instead selects 24 at seed 43. The first joined run
+refused that evidence before linking gestures and linked only 11 archives.
+I ran the group's current driver in a fresh copy. It matched all 191
+Rust observations but accepted seven of 144 changes. The other 137
+were rejected. The [additional tests](oracle/gesture_boundaries.lsrk)
+run only in the disposable client. They preserve the implementation,
+original replay cases and producer vectors. The cache lookup checks the
+compiler pin as well as the runner's fingerprint, seed and limit.
+
+Two survivors rejected an exactly full queue. A third consumed a
+successful reply without publishing its length. Two accepted malformed
+viewport input. One accepted an incomplete nine-field row. The last
+claimed success when an arena push failed. Ordinary inputs with a small
+byte limit exercise a different refusal that precedes the push.
+
+The [allocation test](oracle/gesture_memory.mjs) lends 65,537 bytes
+from two host pages. First the ordinary module must accept this payload.
+Then a second instance has a maximum of one allocator page beyond the
+host loan. The test changes only the memory section in a buffer copy,
+preserving all code and data sections. It requires a failed append
+followed by one successful byte on the same node and checks that byte
+and its node. The runtime can reuse the space allocated by the failed
+request. Applying the limit with a linker argument was refused for
+cross-module arena loans.
+
+The adapted example now observes host releases and row-pair installation
+as well as the 351 output rows. Each of 26 entries is exercised normally,
+skipped, changed after completion, and changed with its original answer
+restored. The last run must restore the stock observations, host effects
+and call sequence. Each changed answer has to alter a visible outcome or
+the exit code. This tests whether the adapter consumes the result even
+if a call is present. It uses runtime switches in one instrumented binary
+and restores the original K answer verified at the public boundary. It
+does not compile a separate Rust implementation of each internal K step.
+
+The outer comparison checks the default failing test names, diagnostics
+and per-target totals. In the native profile it checks compiler error
+codes, text and source positions. In the gesture profile it also checks
+the independent input suite and stock source contracts. Both Cargo
+exit codes and failures remain visible when they agree. A stock failure
+blocks rung 3.
+
+The [paired samples](oracle/gesture-sample.tsv) compare the same 144
+edits in the same per-file order on compiler 3214567e and seed 43.
+I checked the raw TSV digests against the two sweep manifests before
+pairing the file, line, class, replacement and source text. All 144
+were refused with the additional checks. No test timed out. Both
+comparisons at queues.lsrk line 60 appear separately because the two
+operators on that line were changed independently.
+
+The isolated Update 7 link caught two duplicate symbols for the shared
+settings and row-pair helpers. The gesture owner uses the full hook
+module and the registry needs two bodies. The registry join now makes
+those two local definitions private. Their bodies and the shared module
+are unchanged. All 13 archives then linked with every object forced in.
+
+Stopping the obsolete joined run during snapshot preparation left
+shot_vectors.rs and two include files under the disposable Apple
+examples directory. Cargo discovered that example in the next default
+suite, without the gestures feature, and emitted six E0422/E0425 errors.
+Both sides ran zero cases, so those results do not establish parity.
+The lead restore step now removes those generated files and any interrupted
+wire generator only when they are absent from stock. A scratch check
+inserted all four leftovers, reran preparation and verified their removal
+and the exact bytes of apple_vectors.rs.
+
+A warm run of the separate gesture profile reported E0463 for
+exact_core_plan, exact_core_engine and exact_motion. Its wrapper supplies
+laser_motion directly to rustc, outside Cargo's dependency graph. I
+cleaned only exact-motion in the gesture scratch target and repeated
+the original profile. The image consumer passed, the full image build
+returned to its seven stock diagnostics and the input suite ran 138
+passing, two failing and two ignored tests. The lead now refreshes that
+single package under the suite lock before a warm gesture check. The
+native nine-adapter profile already refreshes it in a separate target.
+
+### Fast mutation stage
+
+All ten portable file drivers passed their unchanged fixed-vector Wasm
+replay. The persistent cursor has only the native owner driver. In a
+smoke sweep the fast stage rejected all three accessibility mutations,
+so no mutated program needed a native replay. An immediate repeat reused
+the local result. Changing the compiler pin, implementation, frozen type
+file, shared hooks, vendored text, Python replay or vector file in scratch
+each invalidated that result. The receipt stores SHA-256 values alongside
+the local TSV. The ordinary check reports matching local digests only.
+Earlier TSV counts remain historical measurements.

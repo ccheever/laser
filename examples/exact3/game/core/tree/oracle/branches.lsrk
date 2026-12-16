@@ -279,3 +279,143 @@ pub fn test_gc_tree_load_limits() -> bool:
 	let headers=b"\x02\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\x00\x00\x00\x00\x01\x00\x00\x00"
 	let full=gc_tree_relation(bytes: headers, edit indices: seen.as_mut_slice())
 	return full.status==1 and full.code==3 and full.offset==12 and seen[0]==123
+
+// Audit mutant b5: an attach under a parent that has a last child lends
+// that child as the new prev, present by its bit and not by its value. A
+// forged all-ones last is present too; with no last the prev is absent.
+pub fn test_gc_tree_attach_prev() -> bool:
+	let none=GC_TREE_NONE
+	let after=gc_tree_patch(i: 5, child: 2, old: none, prev: none, next: none, parent: 4, last: 5, some: 24, keep_last: false)
+	if after.entity!=2 or after.field!=5 or after.value!=4 or after.prev!=5 or after.some!=7: return false
+	let forged=gc_tree_patch(i: 5, child: 2, old: none, prev: none, next: none, parent: 4, last: none, some: 24, keep_last: false)
+	if forged.prev!=none or forged.some!=7: return false
+	let only=gc_tree_patch(i: 5, child: 2, old: none, prev: none, next: none, parent: 4, last: none, some: 8, keep_last: false)
+	if only.entity!=2 or only.field!=5 or only.value!=4 or only.some!=3: return false
+	// The row that receives it records the prev as present.
+	let row=gc_tree_links(parent: none, prev: none, next: none, first: none, last: none, some: 0, field: after.field, value: after.value, before: after.prev, given: after.some>>1)
+	return row.parent==4 and row.prev==5 and row.some==3
+
+// Audit mutant b6: a present previous whose handle is the all-ones value
+// (a forged child) is still pushed and remembered, as Rust's walk pushes
+// Some(e). An absent previous is not.
+pub fn test_gc_tree_root_forged_previous() -> bool:
+	var state: FixedArray[u64, 6]=fixed_new()
+	var nodes: FixedArray[u64, 12]=fixed_new()
+	var path: FixedArray[u64, 4]=fixed_new()
+	var set: FixedArray[u32, 1]=fixed_new()
+	set[0]=1
+	let none=GC_TREE_NONE
+	if not gc_tree_begin(edit state: state.as_mut_slice(), faults: 0): return false
+	let absent=gc_tree_root(set: set.as_slice(), edit state: state.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit path: path.as_mut_slice(), previous: none, parent: none, some: 0, has_local: true, posed: true, faults: 0)
+	if absent.status!=0 or absent.above!=none or state[1]!=0 or state[4]!=0: return false
+	let forged=gc_tree_root(set: set.as_slice(), edit state: state.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit path: path.as_mut_slice(), previous: none, parent: none, some: 1, has_local: true, posed: true, faults: 0)
+	if forged.status!=0 or state[1]!=1 or state[4]!=1 or state[2]!=0: return false
+	// The memo now answers for slot u32::MAX without a new charge.
+	let again=gc_tree_root(set: set.as_slice(), edit state: state.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit path: path.as_mut_slice(), previous: none, parent: 0xffffffff, some: 2, has_local: false, posed: true, faults: 0)
+	return again.status==0 and state[1]==1 and state[3]==1
+
+// Audit b3: Children::next ends both ends only when front equals a present
+// back. A present front equal to the bits of an absent back advances to
+// next, which K is given. (Integrated, a forged front has no row and next
+// is absent, so the two read the same there.)
+pub fn test_gc_tree_next_absent_back() -> bool:
+	let none=GC_TREE_NONE
+	let step=gc_tree_next(front: none, back: none, next: 5, some: 5)
+	if step.value!=none or step.front!=5 or step.back!=none or step.some!=5: return false
+	let ends=gc_tree_next(front: none, back: none, next: 5, some: 7)
+	if ends.front!=none or ends.some!=4: return false
+	let back=gc_tree_next_back(front: none, back: none, prev: 7, some: 6)
+	return back.value==none and back.back==7 and back.some==6
+
+// gc_tree_encode needs 5 bytes plus 8 per present field and writes
+// nothing into a shorter buffer.
+pub fn test_gc_tree_encode_room() -> bool:
+	var short: FixedArray[u8, 44]=fixed_new()
+	for i in 0..<44: short[i]=7
+	if gc_tree_encode(parent: 0, prev: 0, next: 0, first: 0, last: 0, some: 31, edit dst: short.as_mut_slice())!=0: return false
+	for i in 0..<44:
+		if short[i]!=7: return false
+	if true:
+		let part=short.as_mut_slice()
+		if gc_tree_encode(parent: 0, prev: 0, next: 0, first: 0, last: 0, some: 0, edit dst: part.take_mut(4))!=0: return false
+	var room: FixedArray[u8, 5]=fixed_new()
+	if gc_tree_encode(parent: 1, prev: 1, next: 1, first: 1, last: 1, some: 0, edit dst: room.as_mut_slice())!=5: return false
+	for i in 0..<5:
+		if room[i]!=0: return false
+	return true
+
+// gc_tree_links field by field (re-sweep survivors api 210 and 215). A
+// detach (0) clears the sibling triple; an attach (5) sets parent and prev
+// and keeps next, as Rust's attach leaves a root's forged next; a sibling
+// edit (2) touches next alone.
+pub fn test_gc_tree_link_fields() -> bool:
+	let none=GC_TREE_NONE
+	let off=gc_tree_links(parent: 1, prev: 2, next: 3, first: 4, last: 5, some: 31, field: 0, value: none, before: none, given: 0)
+	if off.parent!=none or off.prev!=none or off.next!=none or off.first!=4 or off.last!=5 or off.some!=24: return false
+	let on=gc_tree_links(parent: none, prev: none, next: 9, first: none, last: none, some: 4, field: 5, value: 6, before: 7, given: 3)
+	if on.parent!=6 or on.prev!=7 or on.next!=9 or on.some!=7: return false
+	let lone=gc_tree_links(parent: none, prev: none, next: none, first: none, last: none, some: 0, field: 5, value: 6, before: none, given: 1)
+	if lone.parent!=6 or lone.prev!=none or lone.some!=1: return false
+	let sib=gc_tree_links(parent: 1, prev: 2, next: 3, first: 4, last: 5, some: 31, field: 2, value: 8, before: none, given: 1)
+	if sib.parent!=1 or sib.prev!=2 or sib.next!=8 or sib.first!=4 or sib.last!=5 or sib.some!=31: return false
+	let cut=gc_tree_links(parent: 1, prev: 2, next: 3, first: 4, last: 5, some: 31, field: 2, value: none, before: none, given: 0)
+	return cut.next==none and cut.parent==1 and cut.some==27
+
+// Rust's update compares whole Links: the same presence with another
+// handle is a change (re-sweep survivor api 232).
+pub fn test_gc_tree_forge_moves() -> bool:
+	var a: FixedArray[u64, 5]=fixed_new()
+	var b: FixedArray[u64, 5]=fixed_new()
+	for i in 0..<5:
+		a[i]=GC_TREE_NONE
+		b[i]=GC_TREE_NONE
+	a[2]=3
+	b[2]=4
+	let moved=gc_world_forge_links(old: a.as_slice(), fresh: b.as_slice(), before: 4, after: 4)
+	let kept=gc_world_forge_links(old: a.as_slice(), fresh: a.as_slice(), before: 4, after: 4)
+	return moved==2 and kept==0
+
+// Re-sweep survivors in hier.lsrk. The walk refuses a depth past its stack
+// instead of reading beyond it; a parented entity with no local pose
+// writes nothing under fault bit 20 (PoseOutlivesTransform) and
+// otherwise removes its pose and matrix; a report at done 2 selects the
+// first root and a report past 5 asks for nothing.
+pub fn test_gc_tree_hier_edges() -> bool:
+	var stack: FixedArray[u64, 2]=fixed_new()
+	stack[0]=4
+	stack[1]=5
+	if gc_tree_walk(edit stack: stack.as_mut_slice(), depth: 3, entity: 6, parent: 5)!=0: return false
+	if stack[0]!=4 or stack[1]!=5: return false
+	if gc_tree_walk(edit stack: stack.as_mut_slice(), depth: 2, entity: 6, parent: 4)!=2 or stack[1]!=6: return false
+	if gc_tree_write(parented: true, local: false, matrix: false, owns_pose: true, owns_matrix: true, faults: as_u64(1)<<20)!=0: return false
+	if gc_tree_write(parented: true, local: false, matrix: false, owns_pose: true, owns_matrix: true, faults: as_u64(1)<<21)!=5: return false
+	let first=gc_tree_report(done: 2, at: 0, serial: 5, pending: 1, roots: 2, current: false, faults: 0)
+	if first.op!=3 or first.at!=0 or first.serial!=5: return false
+	let none=gc_tree_report(done: 2, at: 2, serial: 5, pending: 1, roots: 2, current: false, faults: 0)
+	if none.op!=0 or none.at!=2: return false
+	let past=gc_tree_report(done: 6, at: 0, serial: 5, pending: 1, roots: 2, current: true, faults: 0)
+	return past.op==0 and past.at==0 and past.serial==5
+
+// An epoch write inside the table keeps its length (Epochs::set resizes
+// only to cover the index).
+pub fn test_gc_tree_epoch_inside() -> bool:
+	let s=gc_tree_epoch_slot(index: 1, len: 3)
+	if s.len!=3 or s.at!=1 or s.some!=1: return false
+	let edge=gc_tree_epoch_slot(index: 0, len: 0)
+	return edge.len==1 and edge.at==0
+
+// Seed-2 survivors in api.lsrk. A keep-world move that passes every
+// refusal asks for the two current frames (code 8); a plain one is
+// accepted (0). forge_links refuses a row of the wrong length on either
+// side.
+pub fn test_gc_tree_api_edges() -> bool:
+	let none=GC_TREE_NONE
+	let keep=gc_world_set_parent(child: 1, parent: 2, old: none, ancestor: none, some: 1, child_live: true, parent_live: true, keep: true, skip_cycle: false)
+	let plain=gc_world_set_parent(child: 1, parent: 2, old: none, ancestor: none, some: 1, child_live: true, parent_live: true, keep: false, skip_cycle: false)
+	if keep.code!=8 or plain.code!=0: return false
+	var five: FixedArray[u64, 5]=fixed_new()
+	var four: FixedArray[u64, 4]=fixed_new()
+	var six: FixedArray[u64, 6]=fixed_new()
+	if gc_world_forge_links(old: five.as_slice(), fresh: four.as_slice(), before: 0, after: 0)!=3: return false
+	if gc_world_forge_links(old: six.as_slice(), fresh: five.as_slice(), before: 0, after: 0)!=3: return false
+	return gc_world_forge_links(old: five.as_slice(), fresh: five.as_slice(), before: 0, after: 0)==0

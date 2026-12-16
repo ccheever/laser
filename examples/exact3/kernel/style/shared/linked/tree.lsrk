@@ -89,3 +89,9 @@ pub fn ks_style_tree_root(tree: KsTreeBatch,roots: Slice[u32],at: u32) -> u64:
 pub fn ks_style_tree_error(tree: KsTreeBatch,edit dst: Slice[u8]) -> u64:
 	if tree.status!=6 and tree.status!=7: return 0
 	return ks_tree_error(code: tree.status,id: tree.id,edit dst:)
+
+// Enumerate only the control template, excluding headers, parent
+// roles and named text. A zero tag ends the enumeration.
+pub fn ks_style_control_start(column,kind,appearance,control: u32,role: Slice[u8],pos: u32) -> KsRowValue:
+	let state=ks_tree_start(column:,kind:,appearance:,control:,semantic: b"",role:,navigation: false)
+	return ks_tree_initial(slot: state>>8,pos:,weight: 0,hasLeading: false,leading: 0)

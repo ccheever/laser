@@ -1,0 +1,226 @@
+from "types.lsrk" import LoOutput
+from "process_output.lsrk" import lo_output_none, lo_output_finish, lo_output_budget, lo_output_stopped, lo_output_get, lo_output_put, lo_output_check, lo_output_trim, lo_output_tail, lo_output_failure, lo_output_missing, lo_output_fold
+
+// Host entries for the Wasm replay.
+@export_abi
+pub fn lo_output_finish_abi(timed_out, status, log: u32, elapsed_ms, cpu_ms: u64, edit w: Slice[u64]) -> u32:
+	requires w.len>=6
+	return lo_output_put(o: lo_output_finish(timed_out: timed_out!=0, status:, log:, elapsed_ms:, cpu_ms:), edit w:, row: 0)
+
+// 1 with the budget stop's row written, or 0 with nothing written.
+@export_abi
+pub fn lo_output_stop_abi(error: Slice[u8], log: u32, edit w: Slice[u64]) -> u32:
+	requires w.len>=6
+	if not lo_output_budget(error:): return 0
+	return lo_output_put(o: lo_output_stopped(log:), edit w:, row: 0)
+
+// Copies row row of w into the six words of copy, through lo_output_get.
+@export_abi
+pub fn lo_output_get_abi(w: Slice[u64], row: u32, edit copy: Slice[u64]) -> u32:
+	requires copy.len>=6
+	return lo_output_put(o: lo_output_get(w:, row:), edit w: copy, row: 0)
+
+@export_abi
+pub fn lo_output_check_abi(w: Slice[u64], logs: Slice[u64], bytes: Slice[u8]) -> u64:
+	return lo_output_check(w:, logs:, bytes:)
+
+@export_abi
+pub fn lo_output_trim_abi(s: Slice[u8]) -> u64:
+	return lo_output_trim(s:)
+
+@export_abi
+pub fn lo_output_tail_abi(s: Slice[u8], limit: u64) -> u32:
+	return lo_output_tail(s:, limit:)
+
+// The failure and fold entries rely on the preconditions of the module
+// functions, which the replay drives with rows outside the words.
+@export_abi
+pub fn lo_output_failure_abi(w: Slice[u64], logs: Slice[u64], bytes: Slice[u8], row: u32, limit: u64) -> u64:
+	return lo_output_failure(w:, logs:, bytes:, row:, limit:)
+
+@export_abi
+pub fn lo_output_missing_abi(commands: Slice[u64], text: Slice[u8], w: Slice[u64], logs: Slice[u64], bytes: Slice[u8], limit: u64, edit message: Slice[u8]) -> u64:
+	return lo_output_missing(commands:, text:, w:, logs:, bytes:, limit:, edit message:)
+
+@export_abi
+pub fn lo_output_fold_abi(edit w: Slice[u64], total, part, timed: u32) -> u32:
+	return lo_output_fold(edit w:, total:, part:, timed: timed!=0)
+
+fn lo_output_t_span(start, count: u32) -> u64:
+	return as_u64(start)<<32|as_u64(count)
+
+fn lo_output_t_same(a, b: LoOutput) -> bool:
+	return a.success==b.success and a.timed_out==b.timed_out and a.code==b.code and a.log==b.log and a.elapsed_ms==b.elapsed_ms and a.cpu_ms==b.cpu_ms
+
+// A run that exits 0 succeeds; another code, a signal or a timeout fails,
+// and a timeout keeps no code. Times and the log index are kept.
+pub fn test_lo_output_finish() -> bool:
+	if not lo_output_t_same(a: lo_output_finish(timed_out: false, status: 0, log: 2, elapsed_ms: 5, cpu_ms: 7), b: LoOutput(success: 1, timed_out: 0, code: 0, log: 2, elapsed_ms: 5, cpu_ms: 7)): return false
+	if not lo_output_t_same(a: lo_output_finish(timed_out: false, status: 3, log: 0, elapsed_ms: 1, cpu_ms: 0), b: LoOutput(success: 0, timed_out: 0, code: 3, log: 0, elapsed_ms: 1, cpu_ms: 0)): return false
+	if not lo_output_t_same(a: lo_output_finish(timed_out: false, status: lo_output_none(), log: 1, elapsed_ms: 9, cpu_ms: 8), b: LoOutput(success: 0, timed_out: 0, code: 0xffffffff, log: 1, elapsed_ms: 9, cpu_ms: 8)): return false
+	if not lo_output_t_same(a: lo_output_finish(timed_out: true, status: 0, log: 4, elapsed_ms: 60000, cpu_ms: 3), b: LoOutput(success: 0, timed_out: 1, code: 0xffffffff, log: 4, elapsed_ms: 60000, cpu_ms: 3)): return false
+	return lo_output_t_same(a: lo_output_finish(timed_out: true, status: 2, log: 0, elapsed_ms: 0, cpu_ms: 0), b: LoOutput(success: 0, timed_out: 1, code: 0xffffffff, log: 0, elapsed_ms: 0, cpu_ms: 0))
+
+// Only text that starts with budget-exceeded is a budget stop.
+pub fn test_lo_output_budget() -> bool:
+	if not lo_output_budget(error: b"budget-exceeded: check took 4 s"): return false
+	if not lo_output_budget(error: b"budget-exceeded"): return false
+	if lo_output_budget(error: b"budget-exceede") or lo_output_budget(error: b"") or lo_output_budget(error: b"Budget-exceeded") or lo_output_budget(error: b" budget-exceeded"): return false
+	return lo_output_t_same(a: lo_output_stopped(log: 6), b: LoOutput(success: 0, timed_out: 1, code: 0xffffffff, log: 6, elapsed_ms: 0, cpu_ms: 0))
+
+// Rows round-trip through the words; the check refuses each bad word.
+pub fn test_lo_output_words() -> bool:
+	var w: FixedArray[u64,12]=fixed_new()
+	var logs: FixedArray[u64,2]=fixed_new()
+	let a=LoOutput(success: 1, timed_out: 0, code: 0, log: 1, elapsed_ms: 0xffffffffffffffff, cpu_ms: 2)
+	let b=LoOutput(success: 0, timed_out: 1, code: 0xffffffff, log: 0, elapsed_ms: 3, cpu_ms: 4)
+	if lo_output_put(o: a, edit w: w.as_mut_slice(), row: 0)!=1 or lo_output_put(o: b, edit w: w.as_mut_slice(), row: 1)!=2: return false
+	if not lo_output_t_same(a: lo_output_get(w: w.as_slice(), row: 0), b: a) or not lo_output_t_same(a: lo_output_get(w: w.as_slice(), row: 1), b: b): return false
+	logs[0]=lo_output_t_span(start: 0, count: 4)
+	logs[1]=lo_output_t_span(start: 4, count: 1)
+	let text=b"ab\xc3\xa9x"
+	if lo_output_check(w: w.as_slice(), logs: logs.as_slice(), bytes: text)!=0: return false
+	if lo_output_check(w: w.as_slice().take(5), logs: logs.as_slice(), bytes: text)!=1: return false
+	if lo_output_check(w: w.as_slice().take(0), logs: logs.as_slice().take(0), bytes: text)!=0: return false
+	// A span that cuts a scalar, one that starts inside one, and one past
+	// the bytes.
+	logs[0]=lo_output_t_span(start: 0, count: 3)
+	if lo_output_check(w: w.as_slice(), logs: logs.as_slice(), bytes: text)!=13: return false
+	logs[0]=lo_output_t_span(start: 0, count: 4)
+	logs[1]=lo_output_t_span(start: 3, count: 2)
+	if lo_output_check(w: w.as_slice(), logs: logs.as_slice(), bytes: text)!=14: return false
+	logs[1]=lo_output_t_span(start: 3, count: 3)
+	if lo_output_check(w: w.as_slice(), logs: logs.as_slice(), bytes: text)!=14: return false
+	logs[1]=lo_output_t_span(start: 5, count: 0)
+	if lo_output_check(w: w.as_slice(), logs: logs.as_slice(), bytes: text)!=0: return false
+	w[6]=2
+	if lo_output_check(w: w.as_slice(), logs: logs.as_slice(), bytes: text)!=7: return false
+	w[6]=0
+	w[7]=2
+	if lo_output_check(w: w.as_slice(), logs: logs.as_slice(), bytes: text)!=8: return false
+	w[7]=1
+	w[8]=0x100000000
+	if lo_output_check(w: w.as_slice(), logs: logs.as_slice(), bytes: text)!=9: return false
+	w[8]=0xffffffff
+	w[9]=2
+	if lo_output_check(w: w.as_slice(), logs: logs.as_slice(), bytes: text)!=10: return false
+	return lo_output_check(w: w.as_slice(), logs: logs.as_slice().take(1), bytes: text)==4
+
+// str::trim drops Unicode White_Space at both ends and nothing else;
+// process::tail keeps whole scalars.
+pub fn test_lo_output_trim() -> bool:
+	if lo_output_trim(s: b"  a b \n")!=lo_output_t_span(start: 2, count: 3): return false
+	if lo_output_trim(s: b"")!=0: return false
+	if as_u32(lo_output_trim(s: b" \t\r\n\x0b\x0c"))!=0: return false
+	// U+3000 x U+00A0, then U+0085 and U+2028 around U+200B, which stays.
+	if lo_output_trim(s: b"\xe3\x80\x80x\xc2\xa0")!=lo_output_t_span(start: 3, count: 1): return false
+	if lo_output_trim(s: b"\xc2\x85\xe2\x80\x8b\xe2\x80\xa8")!=lo_output_t_span(start: 2, count: 3): return false
+	// U+001F and U+FEFF are not White_Space; U+2000 through U+200A are.
+	if lo_output_trim(s: b"\x1fa\xef\xbb\xbf")!=lo_output_t_span(start: 0, count: 5): return false
+	if lo_output_trim(s: b"\xe2\x80\x80\xe2\x80\x8a\xf0\x9d\x84\x9e\xe2\x80\x8a")!=lo_output_t_span(start: 6, count: 4): return false
+	if lo_output_tail(s: b"abc", limit: 2)!=1 or lo_output_tail(s: b"abc", limit: 0)!=3 or lo_output_tail(s: b"abc", limit: 9)!=0: return false
+	return lo_output_tail(s: b"a\xc3\xa9\xf0\x9d\x84\x9e", limit: 2)==1 and lo_output_tail(s: b"a\xc3\xa9\xf0\x9d\x84\x9e", limit: 1)==3
+
+// The failure text is the tail of the trimmed log, as a span of the bytes.
+pub fn test_lo_output_failure() -> bool:
+	var w: FixedArray[u64,18]=fixed_new()
+	var logs: FixedArray[u64,3]=fixed_new()
+	let bytes=b"ok  error: x\n\xc3\xa9\xc3\xa9"
+	logs[0]=lo_output_t_span(start: 0, count: 2)
+	logs[1]=lo_output_t_span(start: 2, count: 11)
+	logs[2]=lo_output_t_span(start: 13, count: 4)
+	if lo_output_put(o: lo_output_finish(timed_out: false, status: 0, log: 0, elapsed_ms: 1, cpu_ms: 1), edit w: w.as_mut_slice(), row: 0)!=1: return false
+	if lo_output_put(o: lo_output_finish(timed_out: false, status: 1, log: 1, elapsed_ms: 1, cpu_ms: 1), edit w: w.as_mut_slice(), row: 1)!=2: return false
+	if lo_output_put(o: lo_output_stopped(log: 2), edit w: w.as_mut_slice(), row: 2)!=3: return false
+	if lo_output_failure(w: w.as_slice(), logs: logs.as_slice(), bytes:, row: 0, limit: 2000)!=0xffffffffffffffff: return false
+	if lo_output_failure(w: w.as_slice(), logs: logs.as_slice(), bytes:, row: 1, limit: 2000)!=lo_output_t_span(start: 4, count: 8): return false
+	if lo_output_failure(w: w.as_slice(), logs: logs.as_slice(), bytes:, row: 1, limit: 3)!=lo_output_t_span(start: 9, count: 3): return false
+	if lo_output_failure(w: w.as_slice(), logs: logs.as_slice(), bytes:, row: 2, limit: 1)!=lo_output_t_span(start: 15, count: 2): return false
+	// A refused row or log.
+	w[13]=3
+	if lo_output_failure(w: w.as_slice(), logs: logs.as_slice(), bytes:, row: 2, limit: 1)!=0xfffffffffffffffe: return false
+	w[13]=1
+	logs[2]=lo_output_t_span(start: 14, count: 3)
+	return lo_output_failure(w: w.as_slice(), logs: logs.as_slice(), bytes:, row: 2, limit: 1)==0xfffffffffffffffe
+
+// Unit::missing_requirements over three requirement runs.
+pub fn test_lo_output_missing() -> bool:
+	var w: FixedArray[u64,18]=fixed_new()
+	var logs: FixedArray[u64,3]=fixed_new()
+	var commands: FixedArray[u64,3]=fixed_new()
+	var message: FixedArray[u8,64]=fixed_new()
+	let text=b"has gitfalse"
+	let bytes=b"yes\n gone \n"
+	commands[0]=lo_output_t_span(start: 0, count: 7)
+	commands[1]=lo_output_t_span(start: 7, count: 5)
+	commands[2]=lo_output_t_span(start: 4, count: 3)
+	logs[0]=lo_output_t_span(start: 0, count: 4)
+	logs[1]=lo_output_t_span(start: 4, count: 7)
+	logs[2]=lo_output_t_span(start: 11, count: 0)
+	if lo_output_put(o: lo_output_finish(timed_out: false, status: 0, log: 0, elapsed_ms: 1, cpu_ms: 1), edit w: w.as_mut_slice(), row: 0)!=1: return false
+	if lo_output_put(o: lo_output_finish(timed_out: false, status: 1, log: 1, elapsed_ms: 1, cpu_ms: 1), edit w: w.as_mut_slice(), row: 1)!=2: return false
+	if lo_output_put(o: lo_output_finish(timed_out: false, status: 0, log: 2, elapsed_ms: 1, cpu_ms: 1), edit w: w.as_mut_slice(), row: 2)!=3: return false
+	if lo_output_missing(commands: commands.as_slice(), text:, w: w.as_slice(), logs: logs.as_slice(), bytes:, limit: 2000, edit message: message.as_mut_slice())!=33: return false
+	if not message.as_slice().take(33).eq_at(0, b"missing requirements: false: gone"): return false
+	if lo_output_put(o: lo_output_finish(timed_out: true, status: 0, log: 2, elapsed_ms: 1, cpu_ms: 1), edit w: w.as_mut_slice(), row: 2)!=3: return false
+	if lo_output_missing(commands: commands.as_slice(), text:, w: w.as_slice(), logs: logs.as_slice(), bytes:, limit: 2, edit message: message.as_mut_slice())!=38: return false
+	if not message.as_slice().take(38).eq_at(0, b"missing requirements: false: ne, git: "): return false
+	// A short message is untouched; no failure writes nothing.
+	var short: FixedArray[u8,37]=fixed_new()
+	for i in 0..<short.len:
+		short[i]=9
+	if lo_output_missing(commands: commands.as_slice(), text:, w: w.as_slice(), logs: logs.as_slice(), bytes:, limit: 2, edit message: short.as_mut_slice())!=38: return false
+	for i in 0..<short.len:
+		if short[i]!=9: return false
+	for i in 0..<message.len:
+		message[i]=9
+	if lo_output_missing(commands: commands.as_slice().take(1), text:, w: w.as_slice().take(6), logs: logs.as_slice(), bytes:, limit: 2, edit message: message.as_mut_slice())!=0 or message[0]!=9: return false
+	if lo_output_missing(commands: commands.as_slice().take(0), text:, w: w.as_slice().take(0), logs: logs.as_slice().take(0), bytes:, limit: 2, edit message: message.as_mut_slice())!=0: return false
+	// Refusals.
+	if lo_output_missing(commands: commands.as_slice().take(2), text:, w: w.as_slice(), logs: logs.as_slice(), bytes:, limit: 2, edit message: message.as_mut_slice())!=0x8000000000000000: return false
+	commands[1]=lo_output_t_span(start: 8, count: 5)
+	if lo_output_missing(commands: commands.as_slice(), text:, w: w.as_slice(), logs: logs.as_slice(), bytes:, limit: 2, edit message: message.as_mut_slice())!=0xc000000000000002: return false
+	commands[1]=lo_output_t_span(start: 7, count: 5)
+	w[7]=5
+	if lo_output_missing(commands: commands.as_slice(), text:, w: w.as_slice(), logs: logs.as_slice(), bytes:, limit: 2, edit message: message.as_mut_slice())!=0x8000000000000008: return false
+	return message[0]==9
+
+// The artifacts total: times add, a failed run's code stays until another
+// failure, and a timeout stops the fold. The documentation run folds
+// success and code only.
+pub fn test_lo_output_fold() -> bool:
+	var w: FixedArray[u64,30]=fixed_new()
+	if lo_output_put(o: LoOutput(success: 1, timed_out: 0, code: 0, log: 0, elapsed_ms: 0, cpu_ms: 0), edit w: w.as_mut_slice(), row: 0)!=1: return false
+	if lo_output_put(o: lo_output_finish(timed_out: false, status: 0, log: 1, elapsed_ms: 5, cpu_ms: 7), edit w: w.as_mut_slice(), row: 1)!=2: return false
+	if lo_output_put(o: lo_output_finish(timed_out: false, status: 3, log: 2, elapsed_ms: 1, cpu_ms: 1), edit w: w.as_mut_slice(), row: 2)!=3: return false
+	if lo_output_put(o: lo_output_finish(timed_out: true, status: 0, log: 3, elapsed_ms: 10, cpu_ms: 2), edit w: w.as_mut_slice(), row: 3)!=4: return false
+	if lo_output_put(o: LoOutput(success: 0, timed_out: 0, code: 101, log: 4, elapsed_ms: 0xffffffffffffffff, cpu_ms: 0), edit w: w.as_mut_slice(), row: 4)!=5: return false
+	if lo_output_fold(edit w: w.as_mut_slice(), total: 0, part: 1, timed: true)!=0: return false
+	if not lo_output_t_same(a: lo_output_get(w: w.as_slice(), row: 0), b: LoOutput(success: 1, timed_out: 0, code: 0, log: 0, elapsed_ms: 5, cpu_ms: 7)): return false
+	if lo_output_fold(edit w: w.as_mut_slice(), total: 0, part: 2, timed: true)!=0: return false
+	if lo_output_fold(edit w: w.as_mut_slice(), total: 0, part: 1, timed: true)!=0: return false
+	if not lo_output_t_same(a: lo_output_get(w: w.as_slice(), row: 0), b: LoOutput(success: 0, timed_out: 0, code: 3, log: 0, elapsed_ms: 11, cpu_ms: 15)): return false
+	// The documentation run: no time, no timeout.
+	if lo_output_fold(edit w: w.as_mut_slice(), total: 0, part: 3, timed: false)!=0: return false
+	if not lo_output_t_same(a: lo_output_get(w: w.as_slice(), row: 0), b: LoOutput(success: 0, timed_out: 0, code: 0xffffffff, log: 0, elapsed_ms: 11, cpu_ms: 15)): return false
+	// A time past u64 and a bad flag edit nothing.
+	if lo_output_fold(edit w: w.as_mut_slice(), total: 0, part: 4, timed: true)!=2: return false
+	w[25]=2
+	if lo_output_fold(edit w: w.as_mut_slice(), total: 0, part: 4, timed: false)!=2: return false
+	w[25]=0
+	if not lo_output_t_same(a: lo_output_get(w: w.as_slice(), row: 0), b: LoOutput(success: 0, timed_out: 0, code: 0xffffffff, log: 0, elapsed_ms: 11, cpu_ms: 15)): return false
+	if lo_output_fold(edit w: w.as_mut_slice(), total: 0, part: 4, timed: false)!=0 or w[2]!=101: return false
+	if lo_output_fold(edit w: w.as_mut_slice(), total: 0, part: 3, timed: true)!=1: return false
+	return lo_output_t_same(a: lo_output_get(w: w.as_slice(), row: 0), b: LoOutput(success: 0, timed_out: 1, code: 0xffffffff, log: 0, elapsed_ms: 21, cpu_ms: 17))
+
+// The Wasm replay calls every test through this entry: zero or the failed test.
+@export_abi
+pub fn lo_output_selftest() -> u32:
+	if not test_lo_output_finish(): return 1
+	if not test_lo_output_budget(): return 2
+	if not test_lo_output_words(): return 3
+	if not test_lo_output_trim(): return 4
+	if not test_lo_output_failure(): return 5
+	if not test_lo_output_missing(): return 6
+	if not test_lo_output_fold(): return 7
+	return 0

@@ -1,0 +1,120 @@
+from "types.lsrk" import AppleFrame, AppleRowInfo, AppleWake, AppleRevision, AppleSession
+from "frames.lsrk" import AppleFrameRow, apple_shared_frame_begin, apple_shared_frame_append, apple_shared_frame_find
+from "wakes.lsrk" import apple_shared_wake_open, apple_shared_wake_hold, apple_shared_wake_signal, apple_shared_wake_drop
+from "revisions.lsrk" import apple_shared_revision_lend, apple_shared_revision_live, apple_shared_revision_drop
+from "sessions.lsrk" import apple_shared_session_open, apple_shared_session_find, apple_shared_session_turn, apple_shared_session_take
+
+// The host lends opaque engine and drawing handles after boot. Failure
+// leaves the handles with the caller. Target zero is a valid address.
+fn apple_canvas_create(edit sessions: Arena[AppleSession], session: AppleSession) -> bool:
+	facets fuel
+	if session.engine==0 or session.drawing==0: return false
+	return apple_shared_session_open(edit rows: sessions, item: session)
+
+fn apple_canvas_turn(edit sessions: Arena[AppleSession], identity, generation: u64, action: u32) -> bool:
+	facets fuel
+	return apple_shared_session_turn(edit rows: sessions, identity:, generation:, action:)
+
+fn apple_canvas_close(edit sessions: Arena[AppleSession], identity, generation: u64, edit detached: AppleSession) -> bool:
+	facets fuel
+	return apple_shared_session_take(edit rows: sessions, identity:, generation:, edit detached:)
+
+fn apple_canvas_take(sessions: Arena[AppleSession], edit loans: Arena[AppleRevision], rows: Arena[AppleFrameRow], revision: AppleRevision, whole, only: bool, edit frame: AppleFrame) -> bool:
+	facets fuel
+	if apple_shared_session_find(rows: sessions, identity: revision.session, generation: revision.generation)==sessions.len: return false
+	if not apple_shared_revision_lend(edit rows: loans, item: revision): return false
+	frame=apple_shared_frame_begin(rows:, scene: revision.handle, whole:, only:)
+	return true
+
+fn apple_canvas_scene(loans: Arena[AppleRevision], revision: AppleRevision, frame: AppleFrame) -> bool:
+	facets fuel
+	return frame.scene==revision.handle and apple_shared_revision_live(rows: loans, item: revision)
+
+fn apple_canvas_free(edit loans: Arena[AppleRevision], revision: AppleRevision, edit frame: AppleFrame) -> bool:
+	facets fuel
+	if frame.scene!=revision.handle or not apple_shared_revision_drop(edit rows: loans, item: revision): return false
+	frame.scene=0
+	frame.count=0
+	return true
+
+// Error is a one-based index in the frame's diagnostic slab. Even a
+// partially lowered drawing loses every staged command on refusal.
+fn apple_canvas_row(edit frame: AppleFrame, edit rows: Arena[AppleFrameRow], edit commands: Arena[AppleDrawCommand], meta: AppleRowInfo, bytes: Slice[u8], lengths: Slice[u32], failure: u32, edit error: Slice[u8]) -> i64:
+	facets fuel
+	if frame.scene==0: return -258
+	let first=commands.len
+	var n: i64=0
+	var code=failure
+	if failure==0:
+		n=apple_canvas_stage(bytes:, lengths:, edit commands:, edit error:)
+		if n<0:
+			for i in first..<commands.len: commands.pop()
+			if n < -256: return n
+			code=rows.len+1
+	if not apple_shared_frame_append(edit frame:, edit rows:, commands:, meta:, first:, error: code):
+		for i in first..<commands.len: commands.pop()
+		return -257
+	if n<0: return n
+	return as_i64(commands.len-first)
+
+fn apple_canvas_row_error(frame: AppleFrame, rows: Arena[AppleFrameRow], node, generation: u32) -> u32:
+	facets fuel
+	let i=apple_shared_frame_find(frame:, rows:, node:, generation:)
+	if i>=rows.len: return 0
+	return rows.at(i).error
+
+@export_abi
+pub fn apple_canvas_wake_open(handle: u64) -> AppleWake:
+	return apple_shared_wake_open(handle:, notify: true, release: true)
+
+@export_abi
+pub fn apple_canvas_signal(edit wake: AppleWake) -> u32:
+	if not apple_shared_wake_hold(edit wake:): return 0
+	return apple_shared_wake_signal(wake:)
+
+@export_abi
+pub fn apple_canvas_release(edit wake: AppleWake) -> u32:
+	return apple_shared_wake_drop(edit wake:)
+
+// The remaining calls project outcomes from the selected engine.
+@export_abi
+pub fn apple_canvas_appearance(failed, changed: bool) -> bool:
+	return failed or changed
+
+@export_abi
+pub fn apple_canvas_test_node(id: Slice[u8], found: u32) -> u32:
+	facets fuel
+	if base_validate(id)!=as_u64(id.len): return 0
+	return found
+
+@export_abi
+pub fn apple_canvas_apply_drawing(before, after: u64) -> u64:
+	return after-before
+
+@export_abi
+pub fn apple_canvas_waiting_on_mount(loaded, waiting: bool) -> bool:
+	return loaded and waiting
+
+// Zero rows succeed without dereferencing any of the three pointers.
+// Return 1 to issue the provider call and 2 to record a missing loan.
+@export_abi
+pub fn apple_canvas_image_sizes(count: u64, snapshot, rows, arena: bool, bytes: u64) -> u32:
+	if count==0: return 0
+	if not snapshot or not rows or (not arena and bytes!=0): return 2
+	return 1
+
+@export_abi
+pub fn apple_canvas_image_reply(verdict: u32) -> bool:
+	return verdict==0 or verdict==4 or verdict==5
+
+@export_abi
+pub fn apple_canvas_shown_identity_same(session, generation, other_session, other_generation: u64, same_stamp: bool) -> bool:
+	return same_stamp and session==other_session and generation==other_generation
+
+@export_abi
+pub fn apple_canvas_field_edit_queued(node, generation: u32) -> u64:
+	return (as_u64(node)<<32)|as_u64(generation)
+
+@export_abi
+pub fn apple_canvas_drawing_only(whole, only: bool) -> bool:
+	return not whole and only

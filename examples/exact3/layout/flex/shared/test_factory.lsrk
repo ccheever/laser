@@ -1,0 +1,21 @@
+from "factory.lsrk" import fx_children_open
+
+@export_abi
+fn fx_check_factory() -> u32:
+	facets no_gc
+	var walk: FixedArray[u32, 6]=fixed_new()
+	walk[5]=909
+	if not fx_children_open(mode: 0, index: 123, generation: 456, edit walk: walk.as_mut_slice()): return 1
+	if walk[0]!=1 or walk[1]!=1 or walk[2]!=123 or walk[3]!=456 or walk[4]!=4294967295 or walk[5]!=909: return 2
+	if not fx_children_open(mode: 1, index: 999, generation: 1, edit walk: walk.as_mut_slice()): return 3
+	if walk[0]!=0 or walk[1]!=1 or walk[2]!=999 or walk[3]!=1 or walk[4]!=0 or walk[5]!=909: return 4
+	return 0
+
+fn test_factory() -> u32:
+	facets no_gc
+	return fx_check_factory()
+
+@export_abi
+fn fx_factory_guard(mode: u32, edit walk: Slice[u32]) -> bool:
+	facets no_gc
+	return fx_children_open(mode:, index: 17, generation: 4, edit walk:)

@@ -1,27 +1,115 @@
 # Independent audit response
 
-The audit refuted grouped/shadow.rs and confirmed the other twelve
-files. Commit ce556a2d85 marked shadow partial and saved 156 additional
-Rust answers before the K fix. The corrected group claims 13 files and
-3,203 Rust lines at rung 3. The coordinator's re-audit is pending.
+## Round two
 
-## F1 · Returning Rust after calling K
+The reviewer confirmed all 13 files and 3,203 Rust lines at rung 3.
+The audit found two gaps in the checks. No confirmed row needs new
+K logic or a coverage change. No assigned file remains partial.
 
-A successful FFI trace could hide a discarded result. The comparison
-build changes one successful K reply on one thread and calls the same
-installed Rust function again. The accessory classifier and 26 predicate
-operations must change their public result. This runs on the installed
-functions in contract-lower, including the two-stage list probe.
+### F1′ · Installed answers and Rust fallbacks
 
-The default check then restores the Rust answers in four disposable
-bodies while preserving their native calls. It requires the exact
-failure `discarded K replies [1, 4, 6, 42]` for cells::sectioned,
-row_look::look, disabled_look::styled and grouped::row_separator.
-The unmodified production build has no inversion hook. It checks the
-16 installed source hashes in oracle/installed.sha256, including the
-bridge and both edit modules. The semantic, trace, wire, result poison
-and binding bypass checks still run. See oracle/runtime.py and
-oracle/adapter/dependence.rs.
+The original check covered the accessory entry and 26 predicates. A
+trace and a regenerated source hash both passed when the adapter called
+K and returned a Rust answer. The two new checks examine the answer
+at the Rust function boundary.
+
+* The differential build tests 33 entries and then reinstates ten real
+  Rust bodies immediately after their K calls in a disposable build.
+  The required failure is `discarded K replies [1, 4, 5, 6, 9, 22, 42, 45, 46, 49]`.
+  This includes the auditor's yielded, input_type and said faults,
+  the four prior faults and three grouped edits. A compilation error,
+  a missing native call or a shorter failure list cannot pass.
+* The integration stage now runs oracle/entries.py before checking
+  installed.sha256. It expands the adapter registrations and their
+  flag combinations, adds the hand-written accessory, row, section and
+  symbol entries and checks exact membership against the replay corpus.
+  These are operations 0 through 86 excluding the unused number 53.
+  Operations 78–81 run through row, 82–85 through sections and 77
+  through the actual Lowerer method on a fresh compilation state.
+* The test crate contains the installed functions and a private copy
+  of the original Rust modules. The only reference changes are a
+  private name for the second class_with_sides method and a path to
+  the original row_look module. Both sides use the same witness source.
+  The comparison observes materialized return values and in-place
+  changes. It checks normal equality, changes the selected reply only
+  after a successful native call, checks the hook ran and requires the
+  public result to change. Edits receive decodable alternatives such
+  as keeping the original expression or omitting the sheet.
+* Each operation gets its own const-generic specialization that
+  discards the installed result and invokes the original Rust function
+  on the same input. The 86 positive and 86 faulty variants share one
+  compiled test binary. A second Cargo invocation explicitly selects
+  the negative tests. Every one must fail with its own discard
+  diagnostic. A trap or an unrelated panic fails the gate.
+  evidence.json records the names, ids, counts and refusal set under
+  installed_entries. The production suites use a fresh installation
+  without the reference copy or challenge switch.
+
+This checks one witness per operation for dependence on the result.
+The full differential and generated comparisons still check correctness
+on the larger corpus. The receipt hashes are an additional drift check.
+
+### F5′ · Simultaneous scope exits
+
+I first rebuilt D2 with the old corpus. Changing the pop loop to an
+if passed all 18,885 ABI vectors. The Rust harvest now includes
+`[a => b => 0, a]` and `f(a => b => c => c, a, c)`, a single
+scope, shadowing, reads on both sides and enclosing live binders.
+The 84 extra projections comprise 56 styled and 28 free_reads cases.
+D2 produced eight styled mismatches on the new cases and dropped
+the five-byte encoded read of a. The committed K passed unchanged.
+
+The default regression stage builds the mutant and requires both
+operation 6 and operation 7 to fail. It still requires M3, M5, M8
+and the original two regressions to fail. The changed disabled.lsrk
+corpus was resampled with kmutate on 3214567e. Both sampled faults
+were refused. The other 17 files retain their previous campaign
+records and pins as instructed. Those are historical samples.
+
+### N1 and N2 · Scratch storage and compiler checks
+
+The 4,096-byte restriction in update 7 applies to arrays of records.
+The two shadow buffers are fixed arrays of scalar f64. Both paths
+ran on optimized native, sanitizer, Pilot and Wasm. The previous
+transition, animation and growth fixes were confirmed by the audit.
+The missing heading noted in N2 has no code dependency. The check
+uses the current compiler guidance and Rust rules R1–R13. All 17
+base inputs match snapshot 007 by content, including the nine local
+libm files. No stale-base entry names this group.
+
+### Clean checkout verification
+
+The full `./check.sh` ran from a git archive of 4716328933 on macOS
+arm64 with Laser 3214567e and pinned Rust 1.100.1. All 125 group
+files retained their original hashes. A separate `./check.sh k`
+passed with RUST_TREE unset. Linux was not exercised here.
+
+| Check | Result |
+| --- | --- |
+| Lean | 4,696 certified, 3,035 retained checks |
+| Native optimized, sanitizer, Pilot and Wasm | 1,085 passes on each |
+| ABI | 18,969 matches on 85 operations, 2,766 exact and short checks |
+| Reference corpus | 18,370 Rust projections and 34 separate accessory cases |
+| Edit plans and complete answers | 599 plans reproduced, 656 complete response hashes matched |
+| Generated comparisons | 7,000,000 matches including 473,976 invalid wire inputs and 326,005 animation refusals |
+| Installed results | 86 normal comparisons passed, 86 Rust fallbacks detected |
+| Other controls | 10 body restorations, 86 poisoned results, 9 binding bypasses and 85 skipped results detected |
+| Regression mutants | All six refused, including D2 on both operations 6 and 7 |
+| Unmodified contract-lower | 205 passed, 3 upstream ignores |
+| Unmodified exact-core-eval | 25 passed |
+| Live fixtures | 14 passed, 3,151 replies across 76 operations, zero extra projections |
+
+The combined trace includes all 86 operation IDs. The lower suite
+alone exercised 33 and its dependent exercised nine. The wider set
+includes the differential and live fixtures. The optimized accessory
+benchmark in baseline.txt measured a median K/Rust time ratio of 3.71.
+Keep shipping Rust in place.
+
+## Round one
+
+The first audit refuted grouped/shadow.rs. Commit ce556a2d85 marked
+it partial and saved 156 additional Rust answers before the K fix.
+The initial F1 check is superseded by the per-entry controls above.
 
 ## F2 and F3 · Oversized linear timings
 
@@ -112,16 +200,3 @@ K owns the decisions, lexical state, style selection, parsing, edits
 and failure selection. Rust supplies syntax projections, class and
 function providers, and materializes the selected Rust representations.
 The host remains Rust pending integrated performance evidence.
-
-## Clean run
-
-The default check passed in a git archive of 3486367096 on Apple
-arm64 with compiler 3214567e. All 121 group file hashes were unchanged.
-The replay passed 1,080 tests on each backend, 18,885 ABI vectors,
-656 semantic comparisons and 3,088 live replies. The unmodified
-contract-lower suite passed 205 tests with three existing ignores.
-Its dependent exact-core-eval passed 25. The default check rejected
-nine binding bypasses, 85 missing operation results, 86 poisoned
-results and all five targeted regressions. See evidence.json for
-counts and compiler hashes, baseline.txt for the separate optimized
-measurement and NOTES.md for the stock parent join blockers.

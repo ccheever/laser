@@ -1,0 +1,24 @@
+// Private test of the replies used by colour, motion and quantity
+// expressions. The staged scope below returns a short reply on demand.
+pub fn forma_probe_operand_limits() -> bool:
+	if forma_pr_named(mode: 10,kind: 3,tag: 1)!=5: return false
+	if forma_pr_named(mode: 10,kind: 4,tag: 1)!=5: return false
+	if forma_pr_named(mode: 6,kind: 6,tag: 1)!=3: return false
+	if forma_pr_named(mode: 3,kind: 0,tag: 1)!=10: return false
+	var words: FixedArray[u32,1]=fixed_new()
+	var g: FixedArray[u32,1]=fixed_new()
+	var err: FixedArray[u8,16]=fixed_new()
+	var tmp: FixedArray[u8,16]=fixed_new()
+	let short=forma_pr_scope(s: b"",key: b"test.exhausted",tab: words.as_slice(),vals: b"",tuple: 0,f: 0,mode: 7,kind: 7,edit g: g.as_mut_slice(),edit dst: tmp.as_mut_slice(),edit err: err.as_mut_slice())
+	if short!=FORMA_PR_SHORT: return false
+	var empty: FixedArray[u8,16]=fixed_new()
+	if forma_pr_layer(parts: empty.as_slice(),start: 0,n: 1,pos: 0,edit view: tmp.as_mut_slice().take_mut(7))!=FORMA_PR_SHORT: return false
+	if forma_pr_shadow_item(data: empty.as_slice(),index: 0,edit dst: tmp.as_mut_slice())!=FORMA_SHORT: return false
+	// One encoded part overflows the 16 KiB layer view by a byte.
+	var parts: Arena[u8]=arena_new(0)
+	if not forma_pr_space(edit a: parts,n: 16385): return false
+	forma_pr_put(edit dst: parts.as_mut_slice(),i: 0,v: 1)
+	forma_pr_put(edit dst: parts.as_mut_slice(),i: 8,v: 1)
+	forma_pr_put(edit dst: parts.as_mut_slice(),i: 16,v: 2)
+	forma_pr_put(edit dst: parts.as_mut_slice(),i: 20,v: 16361)
+	return forma_pr_shadow_render(kind: 3,parts: parts.as_slice(),colors: b"",edit dst: tmp.as_mut_slice())==FORMA_PR_SHORT

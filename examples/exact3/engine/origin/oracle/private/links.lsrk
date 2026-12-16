@@ -39,3 +39,18 @@ pub fn test_eo_plan_headers() -> bool:
 	if eo_envelope(b"wxyz\x4b\x96\x3e\x02\xbb\x7d\xf7\xe9!")!=2: return false
 	if eo_envelope(b"0123456789ab")!=0: return false
 	return eo_envelope(b"abcd\x0c\xdd\x76\xd4\xe2\x0e\xad")==0
+
+@export_abi
+pub fn test_eo_binding_slots() -> bool:
+	let flat=eo_bind(EO_FLAT)
+	if flat.mapped!=0 or flat.window!=0 or flat.ranked!=0 or flat.projected!=0 or flat.paging!=0: return false
+	let book=eo_bind(EO_NOTEBOOK)
+	if book.projected!=2 or book.paging!=0: return false
+	let ordinary=eo_bind(8)
+	if ordinary.projected!=1: return false
+	let all=eo_bind(87)
+	if all.mapped!=1 or all.window!=1 or all.ranked!=1 or all.paging!=2: return false
+	let late=eo_bind(17)
+	if late.paging!=1 or late.mapped!=1: return false
+	let stale=eo_bind(96)
+	return stale.projected==0 and stale.paging==0

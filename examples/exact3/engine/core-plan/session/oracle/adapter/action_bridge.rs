@@ -39,11 +39,8 @@ pub(super) fn scalar_action(
     for (i, value) in params.iter().enumerate() {
         (tags[n+i], args[i]) = project(value);
     }
-    let mut used = params.len();
-    for i in action.writes.iter() {
-        args[used] = plan.write(i).slot.0.into();
-        used += 1;
-    }
+    let used = params.len() + action.writes.len as usize;
+    state.session_port.as_ref().unwrap().declaration_page(id, &mut args[params.len()..used]);
     let mut msg = [
         id.0.into(),
         plan.actions.len() as u64,
@@ -72,7 +69,7 @@ pub(super) fn scalar_action(
             t => panic!("scalar tag {t}"),
         };
         writes.push((slot, value));
-        port.store_pc(slot, row[2] as u32);
+        port.store_pc(slot, row[2]);
     }
     if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
         if mixed {
@@ -261,9 +258,7 @@ pub(super) fn value_action(
     let mut keys=[0u64;320];
     let mut used=row.writes.len as usize;
     if used>256 {return false;}
-    for (dst,write) in keys.iter_mut().zip(row.writes.iter()) {
-        *dst=u64::from(plan.write(write).slot.0);
-    }
+    state.session_port.as_ref().unwrap().declaration_page(id, &mut keys[..used]);
     let mut input=Vec::new();
     let mut stores=[0;768];
     let mut output=[0;2310];
@@ -342,7 +337,7 @@ pub(super) fn value_action(
                 assert_eq!(items.len(),entry[0] as u16 as usize);
                 emitted.push((plan.strings[name as usize].to_string(),items.iter().cloned().collect()));
             } else {
-                staged.push((SlotsId(entry[0] as u32),value,entry[2] as u32));
+                staged.push((SlotsId(entry[0] as u32),value,entry[2]));
             }
             begin=end;
         }

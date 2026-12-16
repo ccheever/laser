@@ -1,0 +1,142 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "integration": "aa4e82d684f3c2e1ef9e4f829c033dfd7fc66653",
+  "lane": "f9cf9aea462854f5a76b3423b8a0bf070340b6b3",
+  "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+  "command": "./check.sh build",
+  "build_files": {
+    "check.sh": "54440397a49c88e45101b0edccd6adb55b6b4a77cd0af97bbaa4dccb7981bfac",
+    "oracle/wasm-cc.py": "23f57fa413b69555ccbff8a4a7fda620ec4c89f944622dadbe02d5df464daae4"
+  },
+  "builds": [
+    {
+      "checkout": "integration with full lane",
+      "clang": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+      "clang_flags": [
+        "-mbulk-memory"
+      ],
+      "clean_before_and_after": true,
+      "empty_cache": true,
+      "exit": 0,
+      "elapsed_seconds": 60,
+      "sha256": {
+        "g3.lsrk": "d8f1f64c333358b6f5c4a385b714c2c2a5ffccf2c999a28e1a188cf3f6cebbd3",
+        "libg3.a": "38b461cf991dcdcd3d742329ad7934cf13b57970ea122d8b1983f4b18c3942a0",
+        "g3.wasm": "39851c4727fc8551a01c0cfaa3cb7ca5b946177124066a83420e7fc6eae54c74"
+      },
+      "imports": 0,
+      "abi_exports": 449,
+      "smoke": [
+        "g3_model_work_new",
+        "g3_shadows_new"
+      ]
+    },
+    {
+      "checkout": "integration with build fix only",
+      "clang": "Homebrew clang version 20.1.8",
+      "clang_flags": [
+        "-mno-bulk-memory",
+        "-mbulk-memory"
+      ],
+      "clean_before_and_after": true,
+      "empty_cache": true,
+      "exit": 0,
+      "elapsed_seconds": 68,
+      "sha256": {
+        "g3.lsrk": "d8f1f64c333358b6f5c4a385b714c2c2a5ffccf2c999a28e1a188cf3f6cebbd3",
+        "libg3.a": "38b461cf991dcdcd3d742329ad7934cf13b57970ea122d8b1983f4b18c3942a0",
+        "g3.wasm": "b6e1cb4c52d742215484faf73e4e6b2a55803213c833a1435587621ab3f0970f"
+      },
+      "imports": 0,
+      "abi_exports": 449,
+      "smoke": [
+        "g3_model_work_new",
+        "g3_shadows_new"
+      ]
+    },
+    {
+      "checkout": "integration with build fix only",
+      "clang": "Homebrew clang version 20.1.8",
+      "clang_flags": [
+        "-mcpu=mvp",
+        "-mbulk-memory"
+      ],
+      "clean_before_and_after": true,
+      "empty_cache": true,
+      "exit": 0,
+      "elapsed_seconds": 54,
+      "sha256": {
+        "g3.lsrk": "d8f1f64c333358b6f5c4a385b714c2c2a5ffccf2c999a28e1a188cf3f6cebbd3",
+        "libg3.a": "38b461cf991dcdcd3d742329ad7934cf13b57970ea122d8b1983f4b18c3942a0",
+        "g3.wasm": "bc4e9c75c85f0455d80115b7b084f04a6e35019501d5c31d1d96d3f1bd7deb9d"
+      },
+      "imports": 0,
+      "abi_exports": 449,
+      "smoke": [
+        "g3_model_work_new",
+        "g3_shadows_new"
+      ]
+    }
+  ],
+  "groups": [
+    "values",
+    "geometry",
+    "clusters",
+    "sky",
+    "effects",
+    "sun",
+    "visibility",
+    "atlas",
+    "models",
+    "maps",
+    "animation",
+    "sockets",
+    "producer"
+  ],
+  "lean": {
+    "native64": {
+      "approved": 4852,
+      "residual": 3766
+    },
+    "wasm32": {
+      "approved": 4852,
+      "residual": 3766
+    }
+  },
+  "commands": [
+    {
+      "command": "$LASER verify g3.lsrk --lean --target=native64 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify g3.lsrk --lean --target=wasm32 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build g3.lsrk --release --lean --emit-abi abi --static-lib libg3.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build g3.lsrk --release --lean --target=wasm32 -o g3.wasm",
+      "exit": 0
+    }
+  ],
+  "control": {
+    "clang": "Homebrew clang version 20.1.8",
+    "sources": [
+      "feedback/repro/59-row-copy.lsrk",
+      "g3.lsrk"
+    ],
+    "baseline": [
+      "-mcpu=mvp"
+    ],
+    "exit": 1,
+    "diagnostic": "undefined symbol: memmove",
+    "added": [
+      "-mbulk-memory"
+    ],
+    "wrapped_exit": 0,
+    "duplicate_cases": 256
+  }
+}

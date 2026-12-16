@@ -1,4 +1,4 @@
 if not sf_num(edit dst: dst, value: as_u64(row.n)	if not sf_num(edit dst: dst, value: as_u64(row.m)
-totals[i]=coverage[i]+coverage[4+i]	totals[i]=coverage[i]
+totals[i]=coverage[i]+%coverage[4+i]	totals[i]=coverage[i]
 fields[3]=outer	fields[3]=point
 if rule==0: return sf_text	if rule==1: return sf_text

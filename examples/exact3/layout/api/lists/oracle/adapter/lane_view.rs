@@ -14,8 +14,8 @@ pub struct LaneItemList {
     state: [u64; 2],
 }
 fn grow(mem: &mut Vec<u64>) {
-    let n = lists_k::abi_trace::grow(mem.len(), mem.len().max(128).checked_mul(2).unwrap());
-    assert!(n <= u32::MAX as usize);
+    let n = lists_k::abi_trace::grow(mem.len(), (mem.len().max(128) * 2).min(u32::MAX as usize));
+    assert!(n > mem.len() && n <= u32::MAX as usize);
     mem.resize(n, 0);
 }
 impl LaneItemList {

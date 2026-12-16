@@ -1,0 +1,60 @@
+from "data.lsrk" import cli_graph_ts_candidate, cli_graph_import_kind, cli_graph_binding_flags, cli_graph_data_sources_from, cli_graph_names_module
+
+fn cli_graph_choose(base: Slice[u8], present: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	for index in 0..<11:
+		let n=cli_graph_ts_candidate(base:,index:,edit dst: dst.as_mut_slice())
+		if n== -4: return expected.len==0
+		if n<0: return false
+		if (present&(1<<index))!=0:
+			return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+	return false
+
+pub fn test_cli_graph_candidates() -> bool:
+	var short: FixedArray[u8,3]=fixed_new()
+	if cli_graph_ts_candidate(base: b".js",index: 8,edit dst: short.as_mut_slice())!=3: return false
+	if cli_graph_ts_candidate(base: b".mjs",index: 8,edit dst: short.as_mut_slice())!=3: return false
+	if cli_graph_ts_candidate(base: b"app",index: 1,edit dst: short.as_mut_slice())!= -1: return false
+	if cli_graph_ts_candidate(base: b"long",index: 0,edit dst: short.as_mut_slice())!= -1: return false
+	if cli_graph_ts_candidate(base: b"ab",index: 8,edit dst: short.as_mut_slice())!= -4: return false
+	return cli_graph_ts_candidate(base: b"\xff",index: 0,edit dst: short.as_mut_slice())== -2
+
+pub fn test_cli_graph_alias_cycle() -> bool:
+	var rows: FixedArray[u32,12]=fixed_new()
+	rows[1]=4
+	rows[2]=1
+	rows[3]=5
+	rows[4]=1
+	rows[5]=5
+	rows[7]=4
+	rows[8]=1
+	rows[9]=5
+	rows[10]=4294967295
+	if cli_graph_names_module(rows: rows.as_slice(),unit: 0,name: 4)!=1: return false
+	if cli_graph_names_module(rows: rows.as_slice().take(8),unit: 0,name: 4)!=0: return false
+	var refs: FixedArray[u32,8]=fixed_new()
+	refs[1]=7
+	refs[3]=4
+	refs[5]=1
+	refs[7]=7
+	var names: FixedArray[u32,2]=fixed_new()
+	if cli_graph_data_sources_from(rows: rows.as_slice(),refs: refs.as_slice(),edit names: names.as_mut_slice())!=2: return false
+	if names[0]!=1 or names[1]!=7: return false
+	if cli_graph_data_sources_from(rows: rows.as_slice().take(7),refs: refs.as_slice(),edit names: names.as_mut_slice())!= -2: return false
+	if cli_graph_data_sources_from(rows: rows.as_slice(),refs: refs.as_slice().take(1),edit names: names.as_mut_slice())!= -2: return false
+	var tiny: FixedArray[u32,1]=fixed_new()
+	return cli_graph_data_sources_from(rows: rows.as_slice(),refs: refs.as_slice(),edit names: tiny.as_mut_slice())== -1
+
+pub fn test_cli_graph_bindings() -> bool:
+	if cli_graph_import_kind(local: false,type_only: true,namespace: true,values: false,empty: true)!=0: return false
+	if cli_graph_import_kind(local: true,type_only: true,namespace: true,values: false,empty: true)!=1: return false
+	if cli_graph_import_kind(local: false,type_only: false,namespace: true,values: false,empty: false)!=2: return false
+	if cli_graph_import_kind(local: false,type_only: false,namespace: false,values: false,empty: false)!=0: return false
+	if cli_graph_import_kind(local: false,type_only: false,namespace: false,values: true,empty: false)!=1: return false
+	if cli_graph_import_kind(local: false,type_only: false,namespace: false,values: false,empty: true)!=1: return false
+	if cli_graph_binding_flags(prior: false,view_only: false,linked: false,local: true,dotted: true,all: true,named: true,fresh_view: true)!=2: return false
+	if cli_graph_binding_flags(prior: true,view_only: true,linked: false,local: true,dotted: true,all: false,named: false,fresh_view: false)!=3: return false
+	if cli_graph_binding_flags(prior: false,view_only: false,linked: true,local: true,dotted: true,all: false,named: true,fresh_view: false)!=1: return false
+	if cli_graph_binding_flags(prior: false,view_only: false,linked: false,local: false,dotted: true,all: true,named: false,fresh_view: false)!=1: return false
+	return cli_graph_binding_flags(prior: false,view_only: false,linked: false,local: true,dotted: false,all: false,named: true,fresh_view: true)==3

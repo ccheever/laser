@@ -1,0 +1,21 @@
+{
+  "sha256": "48234fbb5079585f4174a9307e4144b1060d8cf3d85da5b70cba684af9212aaf",
+  "cases": {
+    "queue_settle": {
+      "case": "publisher::tests::deltas_behind_fold_into_the_change_they_make",
+      "when": "matches!(pair as u32, 1 | 2)",
+      "substitute": 3,
+      "control_exit": 0,
+      "mutant_exit": 101,
+      "observed_replacement": true
+    },
+    "view_finish": {
+      "case": "kept_tests::generated::a_move_with_an_insertion_and_reused_numbers_equal_the_comparison",
+      "when": "pair as u32 == 2",
+      "substitute": 1,
+      "control_exit": 0,
+      "mutant_exit": 101,
+      "observed_replacement": true
+    }
+  }
+}

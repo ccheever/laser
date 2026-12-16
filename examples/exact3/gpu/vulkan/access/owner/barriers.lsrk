@@ -1,0 +1,47 @@
+from "encoder.lsrk" import GvEncoderLease, gv_encoder_find, gv_encoder_store
+from "hazards.lsrk" import GvHazardEntry, gv_hazards_find, gv_hazards_store
+
+// The final three words are the borrowed command buffer, buffer barrier
+// count and dispatch target. The regular batch prefix carries descriptor
+// indices. After stable lowering, row[4] is the local descriptor slot
+// and row[5] is twice the exclusive batch end plus the image flag.
+@export_abi
+pub fn gv_access_legacy(edit q:Slice[u64]) -> u32:
+	facets fuel
+	if q.len<5 or q[0]>as_u64((q.len-5)/6): return 3
+	let tail=q.len-3
+	let count=as_u32(q[0])
+	let buffers=q[tail+1]
+	if buffers>q[0]: return 4
+	var encoders:Arena[GvEncoderLease]=arena_new(0)
+	let lease=GvEncoderLease(buffer:q[tail],device:0,pool:0,serial:0,dedicated:0,held:1)
+	if not gv_encoder_store(edit rows:encoders,item:lease): return 3
+	var scopes:Arena[GvHazardEntry]=arena_new(0)
+	for i in 0..<count:
+		let p=2+i*6
+		if q[p+4]!=as_u64(i): return 4
+		var space:u32=0
+		var slot=i
+		if as_u64(i)>=buffers:
+			space=1
+			slot=i-as_u32(buffers)
+		// Track by input row. Multiple barriers for the same native
+		// image can cover different mips, layers or transitions.
+		let item=GvHazardEntry(space:,resource:i,mip:0,layer:0,layout:0,write_stages:0,write_access:0,available:0,reads:0,visible:slot,undefined:0)
+		if not gv_hazards_store(edit rows:scopes,item:): return 3
+	let status=gv_access_batches(edit q:)
+	if status!=0: return status
+	let encoder=encoders.at(gv_encoder_find(rows:encoders,buffer:q[tail]))
+	q[tail+2]=encoder.buffer
+	var end=count
+	for k in 0..<count:
+		let i=count-1-k
+		let p=2+i*6
+		let id=as_u32(q[p+4])
+		let row=scopes.at(id)
+		let pos=gv_hazards_find(rows:scopes,space:row.space,resource:id,mip:0,layer:0)
+		let boundary=q[p+5]
+		q[p+4]=as_u64(scopes.at(pos).visible)
+		q[p+5]=as_u64(2*end+row.space)
+		if boundary!=0: end=i
+	return 0

@@ -1,0 +1,25 @@
+// Session operations 20, 25 and 23, with a single root arena across retries.
+fn cp_region_cases_division(data: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var roots: Arena[CpSessionNumber]=arena_new(0)
+	var initial: FixedArray[u64,2]=fixed_new()
+	initial[0]=data.read_u64_le(0)
+	initial[1]=data.read_u64_le(8)
+	if cp_session_roots(edit roots:, initial: initial.as_slice())!=0: return 1
+	var msg: FixedArray[u64,6]=fixed_new()
+	var writes: FixedArray[u64,1]=fixed_new()
+	var pos: u32=16
+	while pos<data.len:
+		let record=data.tail(pos)
+		let size=record.read_u32_le(0)
+		for i in 0..<6: msg[i]=record.read_u64_le(4+8*i)
+		writes[0]=record.read_u64_le(52)
+		let result=cp_session_derive_turn(edit roots:, code: record.tail(108).take(size), args: writes.as_slice(), edit msg: msg.as_mut_slice())
+		if as_u64(result)!=record.read_u64_le(60): return 2
+		if msg[0]!=record.read_u64_le(68): return 3
+		for i in 0..<2:
+			let row=roots.at(i)
+			if cp_session_snapshot(row)!=record.read_u64_le(76+i*16): return 4
+			if row.last_pc!=record.read_u64_le(84+i*16): return 5
+		pos+=108+size
+	return 0

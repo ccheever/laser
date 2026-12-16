@@ -73,14 +73,10 @@ pub fn pw_park(stop, occupied, accepts, rest: bool) -> bool:
 	return not (occupied and accepts)
 
 @export_abi
-pub fn pw_wake(state: u32, pumped: bool) -> u32:
-	if state==2: return 2
+pub fn pw_wake(state: u32, pumped, rejected: bool) -> u32:
+	if state==2 or rejected: return 2
 	if pumped: return 0
 	return 1
-
-@export_abi
-pub fn pw_report(rejected: bool) -> bool:
-	return not rejected
 
 // Select the close owner while the lock is held. Late callers either
 // observe the first close or hear Ended outside the lock.
@@ -108,13 +104,17 @@ pub fn pw_terminal(admitting, notify: bool) -> u32:
 	return 0
 
 @export_abi
-pub fn pw_discarded(held, waiting: u64) -> u64:
-	return held+waiting
+pub fn pw_discarded(q: Slice[u32], held: u64) -> u64:
+	// pw_cancel stored the number of unserved posts before releasing the lock.
+	return held+%as_u64(q[17])
 
+// Linux and Darwin accept a rooted byte path. Empty paths supply zero.
 @export_abi
-pub fn pw_start(absolute: bool) -> bool:
-	return absolute
+pub fn pw_start(first: u32) -> bool:
+	return first==47
 
+// 0..5 hand off this slot, 6 run without a post, 7 terminate.
 @export_abi
-pub fn pw_run(stop: bool) -> bool:
-	return not stop
+pub fn pw_run(q: Slice[u32], first: bool) -> u32:
+	if pw_stopping(q): return 7
+	return pw_next(q:,first:)

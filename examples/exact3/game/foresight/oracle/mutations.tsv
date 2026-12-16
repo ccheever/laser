@@ -54,3 +54,5 @@ other.len!=used.len or count>keys.len or count>ticks.len	other.len!=used.len and
 other.len!=used.len or count>keys.len or count>ticks.len	other.len!=used.len or count>keys.len and count>ticks.len
 if n==0xffffffff: return n	if true: return n
 if n==0xffffffff: return n	if n!=0xffffffff: return n
+samples+=row.samples	samples+=row.pages
+if first==count: first=0	if first!=count: first=0

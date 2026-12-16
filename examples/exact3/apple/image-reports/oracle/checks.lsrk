@@ -1,0 +1,8 @@
+fn ir_case(raw, session, target, offset, maximum: u64, completed, reply, expected: bool) -> bool:
+	var r: FixedArray[u64,6]=fixed_new()
+	if not ir_scrolled(raw:,session:,target:,offset:,maximum:,completed:,edit request:r.as_mut_slice()): return false
+	return r[0]==raw and r[1]==session and r[2]==target and r[3]==offset and r[4]==maximum and (r[5]==1)==completed and ir_return(reply)==expected
+
+pub fn test_ir_short() -> bool:
+	var r: FixedArray[u64,5]=fixed_new()
+	return not ir_scrolled(raw:1,session:2,target:3,offset:4,maximum:5,completed:true,edit request:r.as_mut_slice()) and r[0]==0

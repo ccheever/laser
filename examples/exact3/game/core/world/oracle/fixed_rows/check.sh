@@ -44,4 +44,4 @@ done
 "$LASER" test tests.lsrk --target=native64 | tee tests.log
 "$LASER" build driver.lsrk --release --lean --target=wasm32 -o driver.wasm
 node "$here/wasm.mjs" | tee wasm.log
-python3 "$here/mutate.py" | tee mutations.log
+python3 "$here/../sweep.py" "$here/mutate.py" -- tests.lsrk "$here/check.sh" | tee mutations.log

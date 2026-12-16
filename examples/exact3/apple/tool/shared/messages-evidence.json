@@ -1,0 +1,30 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "native_key": "4d25c20c340644d1a81cf658c4518d6cad5ec119b3cd9367dfd2988ec2f8615e",
+  "native_reused": false,
+  "native_sha256": "7dcf2342e7366d6a5778141ebcbe8f166dc850eb1914298a57a6f9bd645b8db6",
+  "files": {
+    "types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+    "shared/cargo_messages.lsrk": "26a116ccad9c905550e7c48d7f2479423fc2515e4f869a3ab4753b8d06394a4b",
+    "shared/../vendor/base/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "shared/../vendor/base/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "shared/../vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "shared/../vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "shared/../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "shared/../vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "shared/messages_tests.lsrk": "de3d944567ed24162e55c662cdc4ca707c4e65ccb50c6f5a69829fad93a0bade"
+  },
+  "native": 3,
+  "wasm": 3,
+  "wasm_lean": {
+    "approved": 489,
+    "residual": 374
+  },
+  "kmutate": {
+    "seeded": 73,
+    "refused": 72,
+    "equivalent": 1
+  }
+}

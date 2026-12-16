@@ -1,4 +1,6 @@
-from "shared/snapshot_rows.lsrk" import AtWatchedInput, at_snapshot_watch, at_snapshot_find, at_snapshot_present, at_snapshot_first_change
+from "shared/snapshot_rows.lsrk" import AtWatchedInput
+from "shared/snapshot_slice.lsrk" import at_snapshot_slice_watch, at_snapshot_slice_find, at_snapshot_slice_present, at_snapshot_slice_first_change
+
 
 // The sorted index moves only these spans. Paths and observations keep
 // their insertion offsets even when an earlier pathname is discovered.
@@ -46,27 +48,12 @@ fn at_ci_path_order(left, right: Slice[u8]) -> u32:
 		return 0
 	return 1
 
-// Borrow exactly the candidate selected by the path index. The
-// shared arena is invocation-local, the slot in files is stable.
-fn at_ci_recorded(row: AtWatchedInput, path: u32, edit page: Arena[AtWatchedInput]) -> bool:
-	facets fuel
-	requires page.len==0
-	if not page.push(row): return false
-	return at_snapshot_find(files: page,path:)==0
-
-fn at_ci_present(row: AtWatchedInput) -> bool:
-	facets fuel
-	var page: Arena[AtWatchedInput]=arena_new(0)
-	if not page.push(row): return false
-	return at_snapshot_present(files: page,slot: 0)
-
 // A hit returns the one-based index. A negative result requests the
 // first OS observation at the encoded insertion point. Zero is invalid.
 @export_abi
 pub fn at_catalogue_lookup(path, names: Slice[u8], rows: Slice[AtCiWatchRow], files: Slice[AtWatchedInput]) -> i64:
 	facets fuel
 	if rows.len!=files.len: return 0
-	var page: Arena[AtWatchedInput]=arena_new(0)
 	var lo: u32=0
 	var hi=rows.len
 	while lo<hi:
@@ -76,7 +63,7 @@ pub fn at_catalogue_lookup(path, names: Slice[u8], rows: Slice[AtCiWatchRow], fi
 		let direction=at_ci_path_order(left: path,right: names.tail(r.start).take(r.stop-r.start))
 		if direction==1:
 			if r.slot>=files.len: return 0
-			if not at_ci_recorded(row: files[r.slot],path: r.slot,edit page:): return 0
+			if at_snapshot_slice_find(files:,path: r.slot)!=r.slot: return 0
 			return as_i64(mid)+1
 		if direction==0:
 			hi=mid
@@ -107,8 +94,7 @@ pub fn at_catalogue_watch(ticket: i64, path: Slice[u8], observation: Slice[u64],
 	var state=values.len-width
 	let offset=state
 	if width==0: state=4294967295
-	var page: Arena[AtWatchedInput]=arena_new(0)
-	if not at_snapshot_watch(edit files: page,path: count,state:): return 0
+	if not at_snapshot_slice_watch(edit files:,slot: count,state:): return 0
 	for i in 0..<path.len: names[start+i]=path[i]
 	for i in 0..<width: values[offset+i]=observation[i]
 	var cursor=count
@@ -116,7 +102,6 @@ pub fn at_catalogue_watch(ticket: i64, path: Slice[u8], observation: Slice[u64],
 		let row=rows[cursor-1]
 		rows[cursor]=row
 		cursor=cursor-1
-	files[count]=page.at(0)
 	rows[index]=AtCiWatchRow(start:,stop: names.len,slot: count,width:)
 	return 1
 
@@ -126,7 +111,7 @@ pub fn at_catalogue_watch_next(rows: Slice[AtCiWatchRow], files: Slice[AtWatched
 	for i in start..<rows.len:
 		let slot=rows[i].slot
 		if slot>=files.len: return 0
-		if not present or at_ci_present(row: files[slot]): return i+1
+		if not present or at_snapshot_slice_present(files:,slot:): return i+1
 	return 0
 
 // Compare one OS observation at a time so a later I/O failure never
@@ -137,8 +122,6 @@ pub fn at_catalogue_changed(slot: u32, files: Slice[AtWatchedInput], before, aft
 	if slot>=files.len: return 0
 	let row=files[slot]
 	if row.path!=slot: return 0
-	var page: Arena[AtWatchedInput]=arena_new(0)
-	if not page.push(row): return 0
 	var order: FixedArray[u32,1]=fixed_new()
 	var ids: FixedArray[u32,1]=fixed_new()
 	var next=row.state
@@ -148,5 +131,8 @@ pub fn at_catalogue_changed(slot: u32, files: Slice[AtWatchedInput], before, aft
 			if before.len==0: next=0
 			else: next+=before.len
 	ids[0]=next
-	if at_snapshot_first_change(files: page,order: order.as_slice(),after: ids.as_slice())==4294967295: return 1
+	order[0]=slot
+	let change=at_snapshot_slice_first_change(files:,order: order.as_slice(),after: ids.as_slice())
+	if change<0: return 0
+	if change==4294967295: return 1
 	return 2

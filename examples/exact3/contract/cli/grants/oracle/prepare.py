@@ -24,5 +24,5 @@ for name in ['literals','keys','decode_grant']:
     adapter,n=re.subn(pattern,r'\1\n    if crate::skip("'+name+'") {return None}',adapter)
     assert n==1
 Path('reader.rs').write_text('use crate::cli_k;\n'+adapter)
-for file in ['adapter/reader_link.rs','reader_cases.rs']:
+for file in ['adapter/reader_link.rs','reader_cases.rs','collect_cases.rs']:
     shutil.copyfile(here/file,Path(file).name)

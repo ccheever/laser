@@ -80,7 +80,7 @@ pub fn test_web_active_build_failure() -> bool:
 	facets fuel
 	var req: FixedArray[u64,6]=fixed_new()
 	var reply: FixedArray[u64,7]=fixed_new()
-	for i in 0..<3:
+	for i in 0..<4:
 		var state: FixedArray[u32,3]=fixed_new()
 		state[0]=2
 		if web_active_build(mode: 1, event: 0, epoch: 2, reply: reply.as_slice(), edit state: state.as_mut_slice(), edit request: req.as_mut_slice())!=2: return false
@@ -95,7 +95,7 @@ pub fn test_web_active_build_failure() -> bool:
 		let result=web_active_build(mode: 1, event: 1, epoch: 2, reply: reply.as_slice(), edit state: state.as_mut_slice(), edit request: req.as_mut_slice())
 		if i==0 and result!=-3: return false
 		if i==1 and result!=-12: return false
-		if i==2 and result!=-22: return false
+		if i>=2 and result!=-22: return false
 	return true
 
 pub fn test_web_active_walk_closure() -> bool:
@@ -163,8 +163,9 @@ pub fn test_web_active_runtime_order() -> bool:
 	var script: FixedArray[u8,16384]=fixed_new()
 	var tmp: FixedArray[u8,16384]=fixed_new()
 	var dst: FixedArray[u8,16384]=fixed_new()
+	var progress: FixedArray[u32,1]=fixed_new()
 	let input=b"credentials:'omit' const session=crypto.randomUUID() options.cache=forced?'reload':'default'; if(success)row.value=answer.value; const result=turn(apply(decodeReply(entry,reply)));(accountValid(v),(accountLeave(),function turn("
-	let n=web_active_auth_runtime(web: 1, pages: 1, gates: gates.as_slice(), rows: rows.as_slice(), fetches: ids.as_slice(), app: b"one", issuer: b"two", session: b"three", activation: input, edit script: script.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())
+	let n=web_active_auth_runtime(web: 1, pages: 1, gates: gates.as_slice(), rows: rows.as_slice(), fetches: ids.as_slice(), app: b"one", issuer: b"two", session: b"three", activation: input, edit script: script.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice(), edit progress: progress.as_mut_slice())
 	if n<=0: return false
 	if base_find(s: dst.as_slice().take(as_u32(n)), needle: b"accountRows=[0,1],accountScoped=[2,3],accountSignIn=1,accountSignOut=2;", start: 0)<0: return false
 	if base_find(s: dst.as_slice().take(as_u32(n)), needle: b"row.gate=p0=>gate.call(row,p0)&&!accountHold;", start: 0)<0: return false
@@ -182,7 +183,7 @@ pub fn test_web_active_runtime_order() -> bool:
 		if j==6: cut=as_u32(base_find(s: input, needle: b"(accountValid(v),", start: 0))
 		if j==7: cut=as_u32(base_find(s: input, needle: b"(accountLeave(),", start: 0))
 		if j==8: cut=as_u32(base_find(s: input, needle: b"function turn(", start: 0))
-		let code=web_active_auth_runtime(web:, pages: 0, gates: gates.as_slice(), rows: rows.as_slice(), fetches: ids.as_slice(), app: b"", issuer: b"", session: b"", activation: input.take(cut), edit script: script.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice())
+		let code=web_active_auth_runtime(web:, pages: 0, gates: gates.as_slice(), rows: rows.as_slice(), fetches: ids.as_slice(), app: b"", issuer: b"", session: b"", activation: input.take(cut), edit script: script.as_mut_slice(), edit tmp: tmp.as_mut_slice(), edit dst: dst.as_mut_slice(), edit progress: progress.as_mut_slice())
 		if code!=-10-as_i64(j): return false
 		let size=web_active_auth_error(code:, edit dst: dst.as_mut_slice())
 		if size<=0: return false
@@ -228,13 +229,13 @@ pub fn test_web_active_stream_emission() -> bool:
 
 pub fn test_web_active_build_diagnostics() -> bool:
 	facets fuel
-	var d: FixedArray[u8,64]=fixed_new()
+	var d: FixedArray[u8,512]=fixed_new()
 	let a=b"Install the workspace wasm32-unknown-unknown target"
-	let b=b"compile reader did not succeed"
+	let b=b"assertion failed: compile().args([\"--crate-type=cdylib\", \"src/live_reader.rs\",\n                                    \"--extern\"]).arg(format!(\"exact_markdown={}\",\n                            library.display())).arg(\"-o\").arg(out.join(\"reader.wasm\")).status().expect(\"compile reader\").success()"
 	let c=b"reader build failed"
-	if web_active_build_error(code: -22, edit dst: d.as_mut_slice())!=as_i64(a.len) or not d.as_slice().eq_at(0,a): return false
-	if web_active_build_error(code: -23, edit dst: d.as_mut_slice())!=as_i64(b.len) or not d.as_slice().eq_at(0,b): return false
-	return web_active_build_error(code: -20, edit dst: d.as_mut_slice())==as_i64(c.len) and d.as_slice().eq_at(0,c)
+	if web_active_build_error(code: -22, io: b"", edit dst: d.as_mut_slice())!=as_i64(a.len) or not d.as_slice().eq_at(0,a): return false
+	if web_active_build_error(code: -23, io: b"", edit dst: d.as_mut_slice())!=as_i64(b.len) or not d.as_slice().eq_at(0,b): return false
+	return web_active_build_error(code: -20, io: b"", edit dst: d.as_mut_slice())==as_i64(c.len) and d.as_slice().eq_at(0,c)
 
 pub fn test_web_active_stream_names() -> bool:
 	facets fuel

@@ -43,9 +43,20 @@ fn main() {
             v[end..].copy_from_slice(&h.to_le_bytes());
         }
         let job = k::gm_decode_quad(&v, &mut storage).unwrap();
+        let mut state = [0; 112];
+        k::gm_wire_start(v.len() as u64, &mut state).unwrap();
+        for page in v.chunks(1 + (i % 73)) {
+            k::gm_wire_page(page, &mut state).unwrap();
+        }
+        let streamed = k::gm_wire_finish(&state, true).unwrap();
         match decode(&v) {
             Ok(f) => {
                 accepted += 1;
+                assert_eq!(
+                    (streamed.action, streamed.left),
+                    (1, job.left),
+                    "case {i} {v:?}"
+                );
                 assert_eq!(job.action, 1, "case {i} {v:?}");
                 assert_eq!(
                     job.left,
@@ -56,9 +67,14 @@ fn main() {
                     "case {i} {v:?}"
                 );
             }
-            Err(_) => {
+            Err(error) => {
                 refused += 1;
+                assert!(streamed.action > 100, "case {i} {v:?}");
                 assert!(job.action > 100 && job.action != 110, "case {i} {v:?}");
+                assert_eq!(streamed.action, job.action, "case {i} {v:?}");
+                let mut message = [0; 128];
+                let n = k::gm_wire_reason(streamed.action, &mut message).unwrap() as usize;
+                assert_eq!(&message[..n], error.0.as_bytes(), "case {i} {v:?}");
             }
         }
     }

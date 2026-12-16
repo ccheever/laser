@@ -14,6 +14,55 @@ fn publish_entry_observations() {
     assert_eq!(fs::read(&output).ok().as_deref(), Some(&b"first"[..]));
     crate::publish_plan_output(&output, Some(b"second"), std::iter::empty()).unwrap();
     assert_eq!(fs::read(&output).ok().as_deref(), Some(&b"second"[..]));
+    // Exercise both a sibling and an external slot, then replay a
+    // interrupted journal from a prior invocation under the output locks.
+    let other = dir.join("logic/sidecar");
+    crate::publish_plan(&output, b"second", [(other.as_path(), Some(&b"side"[..]))]).unwrap();
+    assert_eq!(fs::read(&other).unwrap(), b"side");
+    let stage = dir.join(".output.exact-publication");
+    assert!(!stage.exists());
+    fs::create_dir(&stage).unwrap();
+    let prior = other.canonicalize().unwrap();
+    let journal = serde_json::json!([{"path":prior,"had_file":false,"replace":true,"slot":".exact-publication-test-0"}]);
+    fs::write(
+        stage.join("journal"),
+        format!("exact-publication-journal 1\n{journal}"),
+    )
+    .unwrap();
+    fs::write(stage.join("owned-0"), b"").unwrap();
+    let external = dir.join("logic/.exact-publication-test-0");
+    fs::create_dir(&external).unwrap();
+    fs::hard_link(&other, external.join("new")).unwrap();
+    fs::write(stage.join("ready"), b"").unwrap();
+    crate::publish_plan_output(&output, None, std::iter::empty()).unwrap();
+    assert!(!other.exists() && !stage.exists() && !external.exists());
+    assert_eq!(fs::read(&output).unwrap(), b"second");
+    // Reject malformed, noncanonical and foreign records before effects.
+    fs::create_dir(&stage).unwrap();
+    let bad_slot = serde_json::json!([{"path":output.canonicalize().unwrap(),"had_file":true,"replace":false,"slot":"invalid"}]);
+    for (body, reason) in [
+        ("[{}]".to_owned(), "missing field `path` at line 1 column 3"),
+        (
+            r#"[{"path":"relative","had_file":false,"replace":true}]"#.to_owned(),
+            "publication journal must name canonical outputs",
+        ),
+        (
+            bad_slot.to_string(),
+            "publication journal names slot `invalid`, which no publication writes",
+        ),
+    ] {
+        fs::write(
+            stage.join("journal"),
+            format!("exact-publication-journal 1\n{body}"),
+        )
+        .unwrap();
+        let bad = crate::publish_plan_output(&output, None, std::iter::empty()).unwrap_err();
+        assert_eq!(bad.message, reason);
+        assert_eq!(bad.file.as_deref(), Some(output.as_path()));
+        assert_eq!(fs::read(&output).unwrap(), b"second");
+        assert!(stage.join("journal").is_file());
+    }
+    fs::remove_dir_all(&stage).unwrap();
     let duplicate = dir.join("dup");
     let error = crate::publish_plan(
         &output,

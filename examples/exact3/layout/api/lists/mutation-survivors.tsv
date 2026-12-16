@@ -1,14 +1,376 @@
 file	line	was	became	reason
-store.lsrk	5	capacity<base	capacity<=base	At equality there is no space for a two-word prefix. The final room check returns false even for a zero-word request.
-store.lsrk	5	words>capacity-base	words>=capacity-base	At equality the payload would consume all available words. The final prefix check already rejects it.
-store.lsrk	44	next<p	next<=p	The slot being freed is live and cannot already be in the sorted list of holes.
-store.lsrk	50	link>1	link>=1	With link equal to one the second condition compares the allocation frontier a[0] with the start of a live block strictly below it.
-space.lsrk	242	a.len<LA_INTERN_BASE	a.len<=LA_INTERN_BASE	A valid loan of exactly 195 words contains only a header. No payload can be live and the normal ID lookup also returns zero.
-child_list.lsrk	53	65535	65534	M9 changes only the low-word reservation hint. Growth copies this hint but capacity comes from the chunk count. Release reads only the high word.
-child_list.lsrk	476	n==4	true	After the inline transition each newly allocated chunk has length zero. Copying the eight directory words writes only unused positions. Each push overwrites both words of its position before the position is observable. The directory always reserves at least eight words.
-child_list.lsrk	508	retain: false	retain: true	The unheld iterator passes a private one-word event scratch. Both calls fit, publish the same list and return only the status. The extra request and its count are discarded before any consumer can see them.
-space.lsrk	233	la_intern_equal(a:, p: hot, hash:, data:)	false	The same slot is always in the full bucket chain. Skipping this read-only cache probe changes lookup cost alone.
-space.lsrk	403	found.ok	true	A failed lookup yields slot zero. The repeated lookup finds the same slot and la_intern_hold rejects zero without a write, preserving the false result.
-space.lsrk	230	a.len<LA_INTERN_BASE	a.len<=LA_INTERN_BASE	At 195 words a valid loan has no room for even an empty key. Lookup by value returns zero with either guard.
-space.lsrk	447	index<value.rects.count	index<=value.rects.count	This weakens a private accessor precondition only. Every caller passes a valid rectangle index and executes the same loads. It does not admit another input at a public boundary.
-lanes.lsrk	221	a.len<3	a.len<=3	Exactly three words hold only the empty lane table header. Its table pointer must be zero and both paths return zero.
+child_list.lsrk	58	<	<=	Equivalent: a directory asked for 8 links is set to 8 either way.
+child_list.lsrk	58	8	9	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	58	8	7	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	64	>	>=	Equivalent: op 1 clamps the hint to 65535 before this call, so the clamp here never runs; Rust never exposes the hint.
+child_list.lsrk	64	hint>65535	false	Equivalent: op 1 clamps the hint to 65535 before this call, so the clamp here never runs; Rust never exposes the hint.
+child_list.lsrk	64	65535	65536	Equivalent: op 1 clamps the hint to 65535 before this call, so the clamp here never runs; Rust never exposes the hint.
+child_list.lsrk	64	65535	65534	Equivalent: op 1 clamps the hint to 65535 before this call, so the clamp here never runs; Rust never exposes the hint.
+child_list.lsrk	64	2	3	Equivalent: op 1 clamps the hint to 65535 before this call, so the clamp here never runs; Rust never exposes the hint.
+child_list.lsrk	64	2	1	Equivalent: op 1 clamps the hint to 65535 before this call, so the clamp here never runs; Rust never exposes the hint.
+child_list.lsrk	64	65535	65536	Equivalent: op 1 clamps the hint to 65535 before this call, so the clamp here never runs; Rust never exposes the hint.
+child_list.lsrk	64	65535	65534	Equivalent: op 1 clamps the hint to 65535 before this call, so the clamp here never runs; Rust never exposes the hint.
+child_list.lsrk	66	8	9	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	66	4	5	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	103	8	7	Equivalent: la_child_directory raises any capacity below 8 to 8.
+child_list.lsrk	104	0	1	Equivalent: on a full memory the mutant returns directory 0, which every later call treats as an unallocated default list; only the unobservable hint is lost.
+child_list.lsrk	108	0	1	Equivalent: every caller discards the value of a missing child (ok false).
+child_list.lsrk	127	>	>=	Equivalent: a list has fewer stored children than its length only after clone_prefix at a multiple of 32 above 32, so the one-chunk fast path and the per-chunk path agree for every count from 0 to 63 and this threshold anywhere in that range gives the same answer.
+child_list.lsrk	127	32	33	Equivalent: a list has fewer stored children than its length only after clone_prefix at a multiple of 32 above 32, so the one-chunk fast path and the per-chunk path agree for every count from 0 to 63 and this threshold anywhere in that range gives the same answer.
+child_list.lsrk	127	32	31	Equivalent: a list has fewer stored children than its length only after clone_prefix at a multiple of 32 above 32, so the one-chunk fast path and the per-chunk path agree for every count from 0 to 63 and this threshold anywhere in that range gives the same answer.
+child_list.lsrk	135	<=	<	Equivalent: a list has fewer stored children than its length only after clone_prefix at a multiple of 32 above 32, so the one-chunk fast path and the per-chunk path agree for every count from 0 to 63 and this threshold anywhere in that range gives the same answer.
+child_list.lsrk	135	list.count<=32	false	Equivalent: a list has fewer stored children than its length only after clone_prefix at a multiple of 32 above 32, so the one-chunk fast path and the per-chunk path agree for every count from 0 to 63 and this threshold anywhere in that range gives the same answer.
+child_list.lsrk	135	32	33	Equivalent: a list has fewer stored children than its length only after clone_prefix at a multiple of 32 above 32, so the one-chunk fast path and the per-chunk path agree for every count from 0 to 63 and this threshold anywhere in that range gives the same answer.
+child_list.lsrk	135	32	31	Equivalent: a list has fewer stored children than its length only after clone_prefix at a multiple of 32 above 32, so the one-chunk fast path and the per-chunk path agree for every count from 0 to 63 and this threshold anywhere in that range gives the same answer.
+child_list.lsrk	144	<=	<	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	144	32	33	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	144	32	31	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	150	true	false	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	152	false	true	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	156	<=	<	Equivalent: a list has fewer stored children than its length only after clone_prefix at a multiple of 32 above 32, so the one-chunk fast path and the per-chunk path agree for every count from 0 to 63 and this threshold anywhere in that range gives the same answer.
+child_list.lsrk	156	32	33	Equivalent: a list has fewer stored children than its length only after clone_prefix at a multiple of 32 above 32, so the one-chunk fast path and the per-chunk path agree for every count from 0 to 63 and this threshold anywhere in that range gives the same answer.
+child_list.lsrk	156	32	31	Equivalent: a list has fewer stored children than its length only after clone_prefix at a multiple of 32 above 32, so the one-chunk fast path and the per-chunk path agree for every count from 0 to 63 and this threshold anywhere in that range gives the same answer.
+child_list.lsrk	173	32	31	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	182	>=	>	Equivalent: both ABI callers (child_abi.lsrk op 14 and 16) refuse input>=count with status 4 before calling this function.
+child_list.lsrk	182	index>=list.count	false	Equivalent: both ABI callers (child_abi.lsrk op 14 and 16) refuse input>=count with status 4 before calling this function.
+child_list.lsrk	182	4	5	Equivalent: both ABI callers (child_abi.lsrk op 14 and 16) refuse input>=count with status 4 before calling this function.
+child_list.lsrk	182	4	3	Equivalent: both ABI callers (child_abi.lsrk op 14 and 16) refuse input>=count with status 4 before calling this function.
+child_list.lsrk	183	6	7	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	183	6	5	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	187	>=	>	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	187	index%32>=as_u32(a[chunk+3])	false	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	187	3	4	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	187	8	9	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	187	8	7	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	199	4	5	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	201	0	1	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	213	>=	>	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	213	>=	>	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	213	or	and	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	225	<=	<	Equivalent: a list has fewer stored children than its length only after clone_prefix at a multiple of 32 above 32, so the one-chunk fast path and the per-chunk path agree for every count from 0 to 63 and this threshold anywhere in that range gives the same answer.
+child_list.lsrk	225	n<=32	true	Equivalent: a list has fewer stored children than its length only after clone_prefix at a multiple of 32 above 32, so the one-chunk fast path and the per-chunk path agree for every count from 0 to 63 and this threshold anywhere in that range gives the same answer.
+child_list.lsrk	225	32	33	Equivalent: a list has fewer stored children than its length only after clone_prefix at a multiple of 32 above 32, so the one-chunk fast path and the per-chunk path agree for every count from 0 to 63 and this threshold anywhere in that range gives the same answer.
+child_list.lsrk	225	32	31	Equivalent: a list has fewer stored children than its length only after clone_prefix at a multiple of 32 above 32, so the one-chunk fast path and the per-chunk path agree for every count from 0 to 63 and this threshold anywhere in that range gives the same answer.
+child_list.lsrk	239	false	true	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	239	m!=as_u32(b[q+3])	false	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	265	2	3	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	269	2	3	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	269	2	1	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	277	0	1	Equivalent: the ABI maps a failed copy to status 1 from directory LA_LISTS_NONE alone; the count of the failed handle is never read.
+child_list.lsrk	283	0	1	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	285	8	9	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	288	>=	>	Equivalent: unreachable without 2^32 references to one chunk (a u32 count of clones).
+child_list.lsrk	288	a[old]>=0xffffffff	false	Equivalent: unreachable without 2^32 references to one chunk (a u32 count of clones).
+child_list.lsrk	288	0xffffffff	0x100000000	Equivalent: unreachable without 2^32 references to one chunk (a u32 count of clones).
+child_list.lsrk	288	0xffffffff	0xfffffffe	Equivalent: unreachable without 2^32 references to one chunk (a u32 count of clones).
+child_list.lsrk	293	32	33	Equivalent: this partial count is read only by la_child_forget on the overflow path, which needs 2^32 references to one chunk.
+child_list.lsrk	293	32	31	Equivalent: this partial count is read only by la_child_forget on the overflow path, which needs 2^32 references to one chunk.
+child_list.lsrk	293	5	6	Equivalent: this partial count is read only by la_child_forget on the overflow path, which needs 2^32 references to one chunk.
+child_list.lsrk	293	5	4	Equivalent: this partial count is read only by la_child_forget on the overflow path, which needs 2^32 references to one chunk.
+child_list.lsrk	322	+	-	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	322	a[p+1]==0	true	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	322	1	2	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	348	or	and	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	348	not bind and (a[dir]==2 or (strict and a[dir+1]!=arena))	false	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	348	2	3	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	348	3	4	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	348	3	2	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	352	-	+	Equivalent under this adapter: it lends events, hash and text buffers larger than any bound this line computes (3*len+4 events, 2+4*len hash words), so the shortage branch never runs and a small change to the bound changes no reply.
+child_list.lsrk	359	bind	true	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	366	1	2	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	368	1	2	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	371	1	2	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	371	1	0	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	371	1	2	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	389	1	2	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	396	1	2	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	396	1	0	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	416	true	false	K-only wrapper: no ABI entry reaches this function (the adapter calls the inner function with the build's debug flag), and the private tests do not distinguish the change.
+child_list.lsrk	416	0	1	K-only wrapper: no ABI entry reaches this function (the adapter calls the inner function with the build's debug flag), and the private tests do not distinguish the change.
+child_list.lsrk	438	input==0	false	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	446	32	31	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	447	<	<=	Equivalent under this adapter: it lends events, hash and text buffers larger than any bound this line computes (3*len+4 events, 2+4*len hash words), so the shortage branch never runs and a small change to the bound changes no reply.
+child_list.lsrk	447	events.len<2	false	Equivalent under this adapter: it lends events, hash and text buffers larger than any bound this line computes (3*len+4 events, 2+4*len hash words), so the shortage branch never runs and a small change to the bound changes no reply.
+child_list.lsrk	447	2	3	Equivalent under this adapter: it lends events, hash and text buffers larger than any bound this line computes (3*len+4 events, 2+4*len hash words), so the shortage branch never runs and a small change to the bound changes no reply.
+child_list.lsrk	447	2	1	Equivalent under this adapter: it lends events, hash and text buffers larger than any bound this line computes (3*len+4 events, 2+4*len hash words), so the shortage branch never runs and a small change to the bound changes no reply.
+child_list.lsrk	447	1	2	Equivalent under this adapter: it lends events, hash and text buffers larger than any bound this line computes (3*len+4 events, 2+4*len hash words), so the shortage branch never runs and a small change to the bound changes no reply.
+child_list.lsrk	447	1	0	Equivalent under this adapter: it lends events, hash and text buffers larger than any bound this line computes (3*len+4 events, 2+4*len hash words), so the shortage branch never runs and a small change to the bound changes no reply.
+child_list.lsrk	447	0	1	Equivalent under this adapter: it lends events, hash and text buffers larger than any bound this line computes (3*len+4 events, 2+4*len hash words), so the shortage branch never runs and a small change to the bound changes no reply.
+child_list.lsrk	456	whole==0 and tail==0	false	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	456	0	1	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	461	fresh==0	false	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	461	0	1	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	461	1	2	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	461	1	0	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	461	0	1	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	462	1	2	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	462	1	0	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	465	fresh!=0	true	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	465	0	1	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	466	0	1	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	483	0	1	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	488	true	false	K-only wrapper: no ABI entry reaches this function (the adapter calls the inner function with the build's debug flag), and the private tests do not distinguish the change.
+child_list.lsrk	489	>=	>	K-only wrapper: no ABI entry reaches this function (the adapter calls the inner function with the build's debug flag), and the private tests do not distinguish the change.
+child_list.lsrk	489	7	8	K-only wrapper: no ABI entry reaches this function (the adapter calls the inner function with the build's debug flag), and the private tests do not distinguish the change.
+child_list.lsrk	489	7	6	K-only wrapper: no ABI entry reaches this function (the adapter calls the inner function with the build's debug flag), and the private tests do not distinguish the change.
+child_list.lsrk	502	<	<=	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	502	input<as_u64(n)	true	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	527	>	>=	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	527	n>32	true	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	527	32	31	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	529	>=	>	Equivalent under this adapter: it lends events, hash and text buffers larger than any bound this line computes (3*len+4 events, 2+4*len hash words), so the shortage branch never runs and a small change to the bound changes no reply.
+child_list.lsrk	529	2	3	Equivalent under this adapter: it lends events, hash and text buffers larger than any bound this line computes (3*len+4 events, 2+4*len hash words), so the shortage branch never runs and a small change to the bound changes no reply.
+child_list.lsrk	529	2	1	Equivalent under this adapter: it lends events, hash and text buffers larger than any bound this line computes (3*len+4 events, 2+4*len hash words), so the shortage branch never runs and a small change to the bound changes no reply.
+child_list.lsrk	550	true	false	K-only wrapper: no ABI entry reaches this function (the adapter calls the inner function with the build's debug flag), and the private tests do not distinguish the change.
+child_list.lsrk	563	>	>=	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	563	+	-	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	563	+	-	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	563	32	33	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	563	32	31	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	568	<=	<	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	568	32	33	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	568	32	31	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	574	>=	>	Equivalent under this adapter: it lends events, hash and text buffers larger than any bound this line computes (3*len+4 events, 2+4*len hash words), so the shortage branch never runs and a small change to the bound changes no reply.
+child_list.lsrk	574	-	+	Equivalent under this adapter: it lends events, hash and text buffers larger than any bound this line computes (3*len+4 events, 2+4*len hash words), so the shortage branch never runs and a small change to the bound changes no reply.
+child_list.lsrk	574	events.len-r.events>=2	true	Equivalent under this adapter: it lends events, hash and text buffers larger than any bound this line computes (3*len+4 events, 2+4*len hash words), so the shortage branch never runs and a small change to the bound changes no reply.
+child_list.lsrk	574	2	3	Equivalent under this adapter: it lends events, hash and text buffers larger than any bound this line computes (3*len+4 events, 2+4*len hash words), so the shortage branch never runs and a small change to the bound changes no reply.
+child_list.lsrk	574	2	1	Equivalent under this adapter: it lends events, hash and text buffers larger than any bound this line computes (3*len+4 events, 2+4*len hash words), so the shortage branch never runs and a small change to the bound changes no reply.
+child_list.lsrk	576	3	2	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	603	>	>=	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	603	32	33	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	603	32	31	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	612	retain	false	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	612	1	0	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	613	events.len<extra	false	Equivalent under this adapter: it lends events, hash and text buffers larger than any bound this line computes (3*len+4 events, 2+4*len hash words), so the shortage branch never runs and a small change to the bound changes no reply.
+child_list.lsrk	613	1	2	Equivalent under this adapter: it lends events, hash and text buffers larger than any bound this line computes (3*len+4 events, 2+4*len hash words), so the shortage branch never runs and a small change to the bound changes no reply.
+child_list.lsrk	613	1	0	Equivalent under this adapter: it lends events, hash and text buffers larger than any bound this line computes (3*len+4 events, 2+4*len hash words), so the shortage branch never runs and a small change to the bound changes no reply.
+child_list.lsrk	616	8	7	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	622	>	>=	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	622	4	5	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	622	4	3	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	625	32	31	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	627	+	-	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	627	2	3	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	627	2	1	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	631	1	2	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	632	2	3	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	632	2	1	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	638	8	9	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	660	true	false	K-only wrapper: no ABI entry reaches this function (the adapter calls the inner function with the build's debug flag), and the private tests do not distinguish the change.
+child_list.lsrk	668	false	true	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	668	list.directory!=0 and a[list.directory]!=0	false	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	669	1	2	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	670	true	false	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	670	false	true	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	670	0	1	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	676	values.len%2!=0	false	Equivalent: the adapter always passes two words per child, so values.len is even.
+child_list.lsrk	676	2	1	Equivalent: the adapter always passes two words per child, so values.len is even.
+child_list.lsrk	676	0	1	Equivalent: the adapter always passes two words per child, so values.len is even.
+child_list.lsrk	682	0	1	Equivalent: the ABI maps a failed from_vec to a retry from directory LA_LISTS_NONE alone; the count of the failed handle is never read.
+child_list.lsrk	692	4	5	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	721	true	false	K-only wrapper: no ABI entry reaches this function (the adapter calls the inner function with the build's debug flag), and the private tests do not distinguish the change.
+child_list.lsrk	722	step.status!=0	false	K-only wrapper: no ABI entry reaches this function (the adapter calls the inner function with the build's debug flag), and the private tests do not distinguish the change.
+child_list.lsrk	729	0	1	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	729	0	1	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	730	or	and	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	730	length==0 or dir==0	false	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	730	0	1	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	730	0	1	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	749	length<m and strict	false	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	751	12	13	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	751	12	11	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	766	dir==0	false	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	766	0	1	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	768	0	1	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	779	cursor.directory==0	false	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	779	0	1	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	779	0	1	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	787	2	1	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	787	0xffffffff	0xfffffffe	Open: not refused by the current vectors and not shown equivalent.
+child_list.lsrk	801	>	>=	Equivalent: a list of 5 to 32 children has one chunk, so groups is 1 on either side of the threshold.
+child_list.lsrk	801	32	31	Equivalent: a list of 5 to 32 children has one chunk, so groups is 1 on either side of the threshold.
+child_list.lsrk	803	1	0	Equivalent under this adapter: it lends events, hash and text buffers larger than any bound this line computes (3*len+4 events, 2+4*len hash words), so the shortage branch never runs and a small change to the bound changes no reply.
+child_list.lsrk	834	4	5	K-only wrapper: no ABI entry reaches this function (the adapter calls the inner function with the build's debug flag), and the private tests do not distinguish the change.
+child_list.lsrk	840	+	-	Open in vectors: the change shows only with a width or the + flag, which the trace never formats. The rung 3 flags comparison (oracle/flags.rs: widths 5 and 85, explicit +) covers these inputs, but kmutate ran only the vectors stage.
+child_list.lsrk	840	16	17	Open in vectors: the change shows only with a width or the + flag, which the trace never formats. The rung 3 flags comparison (oracle/flags.rs: widths 5 and 85, explicit +) covers these inputs, but kmutate ran only the vectors stage.
+child_list.lsrk	840	16	15	Open in vectors: the change shows only with a width or the + flag, which the trace never formats. The rung 3 flags comparison (oracle/flags.rs: widths 5 and 85, explicit +) covers these inputs, but kmutate ran only the vectors stage.
+child_list.lsrk	840	16	17	Open in vectors: the change shows only with a width or the + flag, which the trace never formats. The rung 3 flags comparison (oracle/flags.rs: widths 5 and 85, explicit +) covers these inputs, but kmutate ran only the vectors stage.
+child_list.lsrk	840	16	15	Open in vectors: the change shows only with a width or the + flag, which the trace never formats. The rung 3 flags comparison (oracle/flags.rs: widths 5 and 85, explicit +) covers these inputs, but kmutate ran only the vectors stage.
+child_list.lsrk	841	4	5	Open in vectors: the change shows only with a width or the + flag, which the trace never formats. The rung 3 flags comparison (oracle/flags.rs: widths 5 and 85, explicit +) covers these inputs, but kmutate ran only the vectors stage.
+lanes.lsrk	1	32	33	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	1	32	31	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	2	64	63	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	11	1	0	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	18	0	1	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	40	+	-	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	41	0	1	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	43	other.directory==LA_LISTS_NONE	false	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	61	2	3	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	80	0	1	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	87	2	3	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	88	dir==0	false	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	88	0	1	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	90	false	true	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	107	64	63	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	108	>=	>	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	121	64	65	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	121	64	63	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	147	1	2	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	147	1	0	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	147	2	3	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	147	2	1	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	147	3	2	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	151	10	11	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	151	11	12	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	151	11	10	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	152	12	11	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	153	16	17	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	154	20	19	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	156	+	-	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	156	+	-	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	156	5	6	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	156	6	5	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	156	8	9	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	165	<=	<	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	173	33	34	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	173	33	32	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	179	>	>=	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	179	>	>=	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	179	or	and	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	179	false	true	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	179	row[33]>0xffffffff or row[34]>0xffffffff	false	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	179	33	34	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	179	0xffffffff	0x100000000	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	179	0xffffffff	0xfffffffe	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	179	34	33	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	179	0xffffffff	0x100000000	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	179	0xffffffff	0xfffffffe	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	185	>=	>	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	190	>	>=	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	195	4	3	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	211	2	1	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	221	<	<=	Equivalent: Exactly three words hold only the empty lane table header. Its table pointer must be zero and both paths return zero.
+lanes.lsrk	221	or	and	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	221	a.len<3 or a[2]==0	false	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	221	3	4	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	221	3	2	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	221	2	3	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	221	0	1	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	233	3	4	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	233	3	2	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	258	<<	>>	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	258	next!=0	true	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	258	0	1	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	258	32	33	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	264	<	<=	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	264	3	4	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	269	0xffffffff	0xfffffffe	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	282	<	<=	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	282	3	4	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	288	old!=0	true	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	288	0	1	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	291	1	2	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	330	1	2	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	399	4	5	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	403	>	>=	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	422	32	33	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	425	zero	false	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	436	+	-	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	436	16	17	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	436	16	15	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	436	16	17	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	436	16	15	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	437	4	5	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	451	64	65	Open: not refused by the current vectors and not shown equivalent.
+lanes.lsrk	469	64	65	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	9	0	1	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	14	0	1	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	21	0	1	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	21	0	1	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	38	v.present	true	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	84	7	8	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	85	10	11	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	85	12	13	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	90	25	26	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	95	29	30	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	99	37	38	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	100	37	38	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	111	or	and	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	111	20	21	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	111	21	22	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	111	21	20	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	111	25	26	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	111	27	28	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	111	29	30	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	111	32	33	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	118	4	5	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	118	7	8	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	121	10	11	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	121	12	13	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	154	37	38	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	155	20	21	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	155	20	19	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	179	0	1	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	205	1	2	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	205	4	5	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	209	4	5	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	209	4	3	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	210	1	2	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	214	0	1	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	224	old!=0	false	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	230	<	<=	Equivalent: At 195 words a valid loan has no room for even an empty key. Lookup by value returns zero with either guard.
+space.lsrk	231	15	16	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	231	15	14	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	232	+	-	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	232	131	132	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	232	131	130	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	233	la_intern_equal(a:, p: hot, hash:, data:)	false	Equivalent: The same slot is always in the full bucket chain. Skipping this read-only cache probe changes lookup cost alone.
+space.lsrk	242	<	<=	Equivalent: A valid loan of exactly 195 words contains only a header. No payload can be live and the normal ID lookup also returns zero.
+space.lsrk	283	8	7	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	304	0xffffffff	0xfffffffe	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	353	193	194	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	353	193	192	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	364	0	1	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	371	0xffffffff	0xfffffffe	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	394	37	38	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	395	0	1	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	395	2	3	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	395	2	1	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	396	2	3	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	396	2	1	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	396	2	3	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	396	2	1	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	403	found.ok	true	Equivalent: A failed lookup yields slot zero. The repeated lookup finds the same slot and la_intern_hold rejects zero without a write, preserving the false result.
+space.lsrk	405	0xffffffff	0xfffffffe	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	428	4	5	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	428	4	3	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	431	5	6	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	434	0xffffffffffffffff	0xfffffffffffffffe	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	443	p==0	false	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	443	0	1	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	443	0	1	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	443	0	1	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	447	<	<=	Equivalent: This weakens a private accessor precondition only. Every caller passes a valid rectangle index and executes the same loads. It does not admit another input at a public boundary.
+space.lsrk	449	+	-	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	449	+	-	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	449	+	-	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	449	1	2	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	449	1	0	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	449	2	3	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	449	2	1	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	449	3	4	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	449	3	2	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	455	0xffffffffffffffff	0xfffffffffffffffe	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	475	0xffffffffffffffff	0xfffffffffffffffe	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	484	p==0	false	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	484	0	1	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	484	0	1	Open: not refused by the current vectors and not shown equivalent.
+space.lsrk	484	0	1	Open: not refused by the current vectors and not shown equivalent.
+store.lsrk	5	<	<=	Equivalent: At equality there is no space for a two-word prefix. The final room check returns false even for a zero-word request.
+store.lsrk	5	>	>=	Equivalent: At equality the payload would consume all available words. The final prefix check already rejects it.
+store.lsrk	17	2	3	Open: not refused by the current vectors and not shown equivalent.
+store.lsrk	25	1	2	Open: not refused by the current vectors and not shown equivalent.
+store.lsrk	44	<	<=	Equivalent: The slot being freed is live and cannot already be in the sorted list of holes.
+store.lsrk	50	>	>=	Equivalent: With link equal to one the second condition compares the allocation frontier a[0] with the start of a live block strictly below it.
+store.lsrk	50	1	2	Open: not refused by the current vectors and not shown equivalent.
+store.lsrk	50	1	0	Open: not refused by the current vectors and not shown equivalent.

@@ -1,0 +1,138 @@
+fn ks_env_measure_case(tag,kind,edge,x,y,link,result: u32) -> bool:
+	var w: FixedArray[u32,51]=fixed_new()
+	var dst: FixedArray[u64,1]=fixed_new()
+	var e=ks_env_new(top: 0x3f800000,right: 0x40000000,bottom: 0x40400000,left: 0x40800000)
+	e.cols=2
+	e.regions=0
+	for i in 0..<20:
+		let side=i%4+1
+		w[i]=ks_snap_bits(side*side)
+	for i in 0..<8:
+		w[43+i]=ks_snap_bits(5+i%4)
+	var d=ks_dimension_new()
+	d.tag=tag
+	d.kind=kind
+	d.x=x
+	d.y=y
+	d.edge=edge
+	d.aBits=0x40000000
+	let status=ks_env_measure(e:,words: w.as_slice(),d:,linked: link==1,wide: false,edit dst: dst.as_mut_slice())
+	if result==0xffffffff: return status==1
+	if status!=0 or dst[0]!=as_u64(result): return false
+	if ks_env_measure(e:,words: w.as_slice(),d:,linked: link==1,wide: true,edit dst: dst.as_mut_slice())!=0: return false
+	return f64_from_bits(dst[0])+2.0==f32_to_f64(f32_from_bits(result))
+
+fn ks_env_font_case(mask,slot,present,id,weight,style,size: u32,name: Slice[u8]) -> bool:
+	var w: FixedArray[u32,43]=fixed_new()
+	var fields: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	var family: FixedArray[u8,4]=fixed_new()
+	var e=ks_env_new(top: 0,right: 0,bottom: 0,left: 0)
+	e.controlTextStyles=35
+	e.buttonFonts=38
+	for j in 0..<7:
+		w[35+j]=ks_snap_bits(j+1)
+	w[42]=mask
+	family[0]=229
+	family[1]=173
+	family[2]=151
+	family[3]=as_u8(49+slot)
+	let n=ks_env_copy_font(e:,words: w.as_slice(),slot:,id: 65534-slot,weight: 602+slot,style: 1,family: family.as_slice(),edit dst: dst.as_mut_slice(),edit fields: fields.as_mut_slice())
+	if present==0: return n==1
+	return n==6 and dst.as_slice().eq_at(0,name) and fields[0]==id and fields[1]==weight and fields[2]==style and fields[3]==size
+
+fn ks_env_resolve_replay(data: Slice[u8]) -> bool:
+	facets fuel
+	var i: u32=0
+	while i<data.len:
+		let tag=data.read_u32_le(i)
+		let m=data.read_u32_le(i+8)
+		let a=data.read_u32_le(i+12)
+		let b=data.read_u32_le(i+16)
+		let c=data.read_u32_le(i+20)
+		let d=data.read_u32_le(i+24)
+		let e=data.read_u32_le(i+28)
+		let f=data.read_u32_le(i+32)
+		let g=data.read_u32_le(i+36)
+		i+=52
+		if tag==21:
+			if not ks_env_font_case(mask: a,slot: b,present: c,id: d,weight: e,style: f,size: g,name: data.tail(i).take(m)): return false
+		else if not ks_env_measure_case(tag: a,kind: b,edge: c,x: d,y: e,link: f,result: g): return false
+		i+=m
+	return true
+
+@export_abi
+fn test_ks_env_measure_bounds() -> bool:
+	var w: FixedArray[u32,43]=fixed_new()
+	var fields: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u8,1]=fixed_new()
+	var wide: FixedArray[u64,1]=fixed_new()
+	var e=ks_env_new(top: 1,right: 2,bottom: 3,left: 4)
+	var d=ks_dimension_new()
+	if ks_env_measure(e:,words: w.as_slice(),d:,linked: true,wide: true,edit dst: wide.as_mut_slice())!=2: return false
+	d.tag=5
+	e.topBits=0xffffffff
+	if ks_env_measure(e:,words: w.as_slice(),d:,linked: true,wide: false,edit dst: wide.as_mut_slice())!=0 or wide[0]!=0: return false
+	if ks_env_measure(e:,words: w.as_slice(),d:,linked: true,wide: true,edit dst: wide.as_mut_slice().take_mut(0))!=3: return false
+	d.edge=4
+	if ks_env_measure(e:,words: w.as_slice(),d:,linked: true,wide: true,edit dst: wide.as_mut_slice())!=3: return false
+	d.tag=6
+	d.kind=5
+	d.edge=0
+	if ks_env_measure(e:,words: w.as_slice(),d:,linked: true,wide: true,edit dst: wide.as_mut_slice())!=3: return false
+	d.kind=0xfffffffd
+	if ks_env_measure(e:,words: w.as_slice(),d:,linked: true,wide: true,edit dst: wide.as_mut_slice())!=3: return false
+	d.kind=5
+	d.tag=7
+	if ks_env_measure(e:,words: w.as_slice(),d:,linked: true,wide: false,edit dst: wide.as_mut_slice())!=1: return false
+	if ks_env_measure(e:,words: w.as_slice().take(42),d:,linked: true,wide: false,edit dst: wide.as_mut_slice())!=3: return false
+	d.kind=6
+	if ks_env_measure(e:,words: w.as_slice(),d:,linked: true,wide: true,edit dst: wide.as_mut_slice())!=3: return false
+	w[42]=15
+	if ks_env_copy_font(e:,words: w.as_slice(),slot: 6,id: 0,weight: 0,style: 0,family: b"",edit dst: dst.as_mut_slice(),edit fields: fields.as_mut_slice())!=1: return false
+	for i in 0..<11:
+		e.controlTextStyles=35
+		var slot: u32=0
+		var id: u32=65535
+		var weight: u32=65535
+		var style: u32=1
+		var count: u32=4
+		var len: u32=43
+		if i==0: slot=7
+		if i==1: count=3
+		if i==2: id=65536
+		if i==3: weight=65536
+		if i==4: style=2
+		if i==5: len=42
+		if i==6: e.controlTextStyles=43
+		if i==7: e.controlTextStyles=44
+		if i==8: e.controlTextStyles=42
+		if i==9: slot=2
+		let reply=ks_env_copy_font(e:,words: w.as_slice().take(len),slot:,id:,weight:,style:,family: b"ab",edit dst: dst.as_mut_slice(),edit fields: fields.as_mut_slice().take_mut(count))
+		if i<8 and reply!=0: return false
+		if i>=8 and reply!=4: return false
+		if dst[0]!=0 or fields[0]!=0: return false
+	return ks_env_copy_font(e:,words: w.as_slice(),slot: 0,id: 0,weight: 0,style: 0,family: b"\xff",edit dst: dst.as_mut_slice(),edit fields: fields.as_mut_slice())==0
+
+@export_abi
+fn test_ks_env_term_projection() -> bool:
+	for i in 0..<6:
+		let absent=ks_env_term(value: i,required: false)
+		if absent.tag!=0xffffffff or absent.region!=i: return false
+		let needed=ks_env_term(value: i,required: true)
+		if i==0 and needed.region!=4: return false
+		if i!=0 and needed.region!=i: return false
+	for i in 0..<7:
+		let a=ks_env_term(value: 0x05000000|(i<<8),required: true)
+		if i<4 and (a.tag!=0 or a.edge!=i): return false
+		if i>=4 and a.tag!=0xffffffff: return false
+		let b=ks_env_term(value: 0x06000300|(i<<16),required: false)
+		if i<5 and (b.tag!=2 or b.region!=i or b.edge!=3): return false
+		if i>=5 and b.tag!=0xffffffff: return false
+		let c=ks_env_term(value: 0x07000f0a|(i<<16),required: false)
+		if i<6 and (c.tag!=1 or c.variable!=i or c.x!=10 or c.y!=15): return false
+		if i>=6 and c.tag!=0xffffffff: return false
+		let d=ks_env_term(value: 0x09000000|(i<<16),required: true)
+		if i<4 and (d.tag!=3 or d.variable!=i): return false
+		if i>=4 and d.tag!=0xffffffff: return false
+	return ks_env_term(value: 0x08000000,required: true).tag==0xffffffff

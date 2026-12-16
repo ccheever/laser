@@ -146,3 +146,5 @@ grants	while lo<hi and url[lo]<=32:	while lo<hi and url[lo]==32:
 grants	while hi>lo and url[hi-1]<=32:	while hi>lo and url[hi-1]==32:
 grants	number+=1	number+=2
 encoding	if nodes[id+3]!=0: return false	if nodes[id+3]==0: return false
+auth	for i in u.host..<u.path:	for i in u.host+1..<u.path:
+encoding	if depth!=1: continue	if depth>1: continue

@@ -1,0 +1,6 @@
+record Paragraph:
+	handle: u64
+	next_line: fn(u64) -> u32
+
+fn take(p: Paragraph) -> u32:
+	return p.next_line(p.handle)

@@ -56,8 +56,8 @@ and Wasm counts come from separate replays. Missing wasm-ld on Linux
 is recorded as a skip. New evidence stays under CARGO_TARGET_DIR.
 The measured run was on macOS arm64. Linux was not rerun here.
 
-[Evidence](evidence.json) records 11 tests on all three K arms,
-21 refused mutations, 7 integration passes and 0 ignored.
+[Evidence](evidence.json) records 14 tests on all three K arms,
+25 refused mutations, 7 integration passes and 0 ignored.
 Both targets passed Lean verification and both Wasm traces ran.
 
 ## Round 2
@@ -99,3 +99,56 @@ I reran the edits that passed after adding the new tests. Of 105 seeds,
 1 equivalent edit. The
 30-second sweep timeout is separate from the check's seeded tests. The
 three timeouts removed an arena push from its growth loop.
+
+## Round 3
+
+**C2 and N3.** The check regenerates the hashes and counts from the
+joined source under K_PIN, checks every requested test entry for
+completion and compares the new report to the committed evidence.
+Stale pins, joins, proof totals or required counts cause a nonzero exit
+after all stages. The fresh report stays in the build directory.
+The host and optional suites are recorded separately.
+
+**C4.** The [adapter probes](oracle/adapter/generated.rs) link the
+staged adapter beside the original crate. A separate instrumented build
+counts calls inside the emitted K entries. Each probe first supplies
+the correct Rust answer without calling K and requires rejection.
+It then requires equal results and a call to the named entry during
+the operation. The test also checks that every declared K entry was
+probed. The normal Cargo tests and native and Wasm replays use the
+unmodified build. The seeded generator prints the first differing
+case and input. See rungs.3.adapter in [evidence](evidence.json).
+
+**C1.** The 2 MiB Wasm stack left seven bytes beyond the large-copy
+arrays. The build now reserves 4 MiB for this crate. It still compiles
+the original test and runs the full native and Wasm replay. No large
+fixture was reduced. The separate K-only UTF-8 survivor now fails
+test_sapi_scalar_edges on C1 BF. C2 80 is accepted. The regular check
+seeds utf8-overlong2.
+
+**C5.** The old Debug derive printed a Frozen backing address. Batch's
+formatter now takes keys, tombstones and values from the K iterator
+and streams them into the host formatter. The side-by-side probe
+checks the reported put and delete, the empty map, pretty output and
+both hexadecimal modes. Rust owns the standard formatting machinery.
+The six generated comparisons per iteration cover key validation,
+both EmptyStore reads, range, visit and refusal text.
+
+The previous 378c10b8 sweep of native/backing.lsrk stands. On 3214567e
+the 40-edit sample of store.lsrk failed every edit. The ABI sample is
+listed below. At round 3 the joined module had 167/325 sites approved on both
+targets. The two extra checks in the unchanged shrinking copy in
+sapi_resize are reported in the lane's BLOCKERS.md. One other check in
+sapi_entry was discharged. Two new UTF-8 test calls retain their checks.
+
+Of 40 ABI edits, 39 failed and one flipped the unused iteration
+direction during range validation. It remains in mutation-survivors.tsv.
+
+## Refusal v1 follow-up
+
+The shared record adds three import tests and three regular mutations
+for AccessDenied, the highest kind and preservation of the reason code.
+A separate kmutate sweep on 3214567e exercised all 27 generated edits
+in shared/refusal.lsrk against the joined tests and frozen Rust vectors.
+All 27 were refused and none timed out. The current full module has
+169/327 sites approved on each target.
