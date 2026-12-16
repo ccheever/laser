@@ -55,8 +55,13 @@ base=join(core,core/'base/join')
 data=(core/'base/data.join').read_text().splitlines()
 from base import wire_provider
 lib=base+join(core,core/'base/data.join')+wire_provider.source(core,False)
-lib+=shared.joined(looks=True,meter=True)
-lib+=''.join(join(core/name,core/name/'join',data) for name in ('delivery','schema','motion','world','content','looks'))
+lib+=shared.joined(looks=True,meter=True,reads=True)
+# Content and World now call the shared save parser and the live recorder.
+for name in ('tree/api.lsrk','saves/head.lsrk','saves/parse.lsrk','shared/parsed.lsrk'):
+    lib+=shared.internal(core/name)+'\n'
+plan=(core/'saves/plan.lsrk').read_text()
+lib+=plan[plan.index('pub fn gc_saves_name('):].split('\n\n',1)[0]+'\n'
+lib+=''.join(join(core/name,core/name/'join',data) for name in ('delivery','schema','motion','world','reads','content','looks'))
 declared=re.findall(r'^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',lib,re.M)
 assert len(declared)==len(set(declared))
 missing=set(re.findall(r'\b((?:gd|gc)_\w+)\(',lib))-set(declared)
@@ -163,7 +168,7 @@ def test(body):
     (work/'testlooks.lsrk').write_text(body+replay)
     return parity.check(laser,work,'testlooks.lsrk')
 # ProbeScene additionally exercises the frame owner and its dependency recorder.
-replay_lib=base+link.provider()+scalar.providers()+scalar.dispatch()+scalar.index()+scalar.codec()+(core/'motion/sampling.lsrk').read_text()+'\n'+join(group,group/'join')
+replay_lib=base+scalar.extensions()+link.provider()+scalar.providers()+scalar.dispatch()+scalar.index()+scalar.codec()+(core/'motion/sampling.lsrk').read_text()+'\n'+join(group,group/'join')
 replay_lib+=(core/"reads/recorder.lsrk").read_text()+"\n"
 replay_lib+="".join((core/"frames"/name).read_text()+"\n" for name in (core/"frames/join").read_text().splitlines() if name!="keys.lsrk")
 (work/'replay_lib.lsrk').write_text(replay_lib)

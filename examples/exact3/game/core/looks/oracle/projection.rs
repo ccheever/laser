@@ -44,7 +44,9 @@ fn trace(looks: &Looks) {
     }
     println!();
 }
+mod loans;
 fn main() {
+    loans::check();
     let mut game = Sim::new::<Board>((), 1, Identity::default()).unwrap();
     let mut history = Vec::new();
     for i in 0..64 {

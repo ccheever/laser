@@ -11,6 +11,7 @@ tests=raw[len(lib):]
 cases='\n'.join(fixtures.cases((group/'oracle/messages.txt').read_text(),(group/'oracle/private.txt').read_text()))
 extra=(group/'oracle/fixtures.lsrk').read_text()+'\n'+cases+'\n'
 modules={
+    'segmented':'segmented',
     'link':'link', 'projection':'projection', 'codec':'codec', 'dispatch':'dispatch', 'scalar':'scalar', 'lifecycle':'lifecycle', 'declaration':'declaration',
     'restarts':'observer summary', 'name_work':'names', 'limit':'limit', 'tracks':'track',
     'decisions':'ordinal', 'log_window':'serial', 'directory':'names', 'spare_index':'spare',
@@ -18,6 +19,9 @@ modules={
     'proof':'proof abort retirement', 'publish':'projection',
 }
 def join(file):
+    if file=='segmented':
+        import scalar
+        return scalar.internal(group.parent/'shared/pieces.lsrk')+'\n'+(group/'oracle/edges_segmented.lsrk').read_text()
     if file=='projection':
         import link
         return link.dependencies()+(group/'link.lsrk').read_text()+'\n'+(group/'oracle/edges_projection.lsrk').read_text()
@@ -29,7 +33,13 @@ def join(file):
         return scalar.codec(isolated=True)+(group/'oracle/edges_codec.lsrk').read_text()
     if file=='dispatch':
         import scalar
-        return scalar.providers()+scalar.dispatch()+(group/'oracle/edges_dispatch.lsrk').read_text()
+        from base import track_provider
+        # The mix operation is already in the file under test.
+        ops=track_provider.source(group.parent).split('pub fn gc_looks_mix(')[0]
+        track='\n'.join(l for l in ops.splitlines() if not l.startswith('from '))+'\n'
+        track+=scalar.internal(group.parent/'shared/track.lsrk')+'\n'
+        track+=(group.parent/'motion/sampling.lsrk').read_text()+'\n'
+        return scalar.providers()+scalar.dispatch()+track+(group/'oracle/edges_dispatch.lsrk').read_text()
     if file=='scalar':
         import scalar
         return scalar.providers()+scalar.index()+scalar.replay()
