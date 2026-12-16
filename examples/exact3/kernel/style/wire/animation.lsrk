@@ -45,6 +45,7 @@ fn ks_wire_bad(code: u32,v: u8,edit d: Slice[u64]) -> u32:
 	return code
 
 fn ks_wire_curve(s: Slice[u8],animation: bool,edit d: Slice[u64]) -> u32:
+	d[6]+=8
 	let pos=as_u32(d[0])
 	if not ks_wire_get(s:,n: 1,edit d:): return 1
 	let tag=ks_wire_motion(field: 11,v: s[pos])
@@ -63,6 +64,7 @@ fn ks_wire_curve(s: Slice[u8],animation: bool,edit d: Slice[u64]) -> u32:
 		let stops=ks_wire_motion(field: 10,v: s[pos+1])
 		if stops==MOTION_NONE: return ks_wire_bad(code: 18,v: s[pos+1],edit d:)
 		count=2*stops
+		d[6]+=as_u64(count)
 	for i in 0..<count:
 		if not ks_wire_get(s:,n: 4,edit d:): return 1
 	if animation and tag==7: return 13
@@ -79,6 +81,7 @@ fn ks_wire_frame(s: Slice[u8],edit d: Slice[u64]) -> u32:
 	if not ks_wire_get(s:,n: 1,edit d:): return 1
 	let n=ks_wire_motion(field: 4,v: s[as_u32(d[0])-1])
 	if n==MOTION_NONE: return 13
+	d[6]+=5+as_u64(n)*6
 	for i in 0..<n:
 		if not ks_wire_get(s:,n: 1,edit d:): return 1
 		let descriptor=ks_wire_motion(field: 5,v: s[as_u32(d[0])-1])
@@ -90,6 +93,7 @@ fn ks_wire_frame(s: Slice[u8],edit d: Slice[u64]) -> u32:
 			let dark=ks_wire_motion(field: 6,v: s[as_u32(d[0])-1])
 			if dark==MOTION_NONE: return 13
 			if dark==1:
+				d[6]+=6
 				for j in 0..<4:
 					if not ks_wire_get(s:,n: 4,edit d:): return 1
 	return 0
@@ -99,12 +103,17 @@ fn ks_wire_sequence(mode: u32,s: Slice[u8],edit d: Slice[u64]) -> u32:
 	facets fuel
 	if d.len<7 or mode>2: return 12
 	for i in 0..<7: d[i]=0
-	if mode==2: return ks_wire_curve(s:,animation: false,edit d:)
+	// Preflight space for the complete unpublished table in lanes.
+	d[6]=1
+	if mode==2:
+		d[6]+=11
+		return ks_wire_curve(s:,animation: false,edit d:)
 	if not ks_wire_get(s:,n: 1,edit d:): return 1
 	let count=as_u32(s[0])
 	if mode==0 and ks_wire_motion(field: 7,v: s[0])==MOTION_NONE: return ks_wire_bad(code: 14,v: s[0],edit d:)
 	if mode==1 and ks_wire_motion(field: 0,v: s[0])==MOTION_NONE: return 13
 	for i in 0..<count:
+		d[6]+=11
 		let start=as_u32(d[0])
 		if mode==0:
 			if not ks_wire_get(s:,n: 1,edit d:): return 1
