@@ -14,6 +14,7 @@ def literal(data):
 
 def tests(rows):
     parts = [limited_reader(),typed_receipt(rows),invalid_fields(rows),Path('oracle/replay.lsrk').read_text(),stage_bounds(),selection_bounds(),record_bounds()]
+    parts.extend(src.read_text() for src in sorted(Path('repro').glob('*.lsrk')))
     for i, (tag,*args) in enumerate(rows):
         lines = ['@export_abi', f'pub fn test_web_records_{tag}_{i}() -> bool:', '\tfacets no_gc, fuel']
         def check(condition):
@@ -26,7 +27,18 @@ def tests(rows):
         if tag!='lines':
             lines.append('\tvar buf: FixedArray[u8,4096]=fixed_new()')
         q=literal
-        if tag=='key':
+        if tag=='filename':
+            name,expected=args
+            compare(f'web_records_filename(key: {q(name)},'+dst,expected)
+        elif tag=='inline':
+            html,expected=args
+            call=f'web_records_inline(html: {q(html)},'+dst
+            if expected is None: check(call+'!=-3')
+            else: compare(call,expected)
+        elif tag=='ceiling':
+            file,brotli,found,value,limit,expected=args
+            compare(f'web_records_ceiling(file: {q(file)},brotli: {bool_literal(brotli)},found: {bool_literal(found)},value: {value},limit: {limit},'+dst,expected)
+        elif tag=='key':
             raw,expected=args
             compare(f'web_records_key(path: {q(raw)}, windows: false, '+dst,expected)
         elif tag=='lines':
@@ -104,7 +116,7 @@ def tests(rows):
             if s==-2**63: s='as_i64(as_u64(1)<<63)'
             if n==-2**63: n='as_i64(as_u64(1)<<63)'
             compare(f'web_records_sidecar(dev: {dev},ino: {ino},seconds: {s},nanos: {n},'+dst,expected)
-        elif tag in ('why','receipt'):
+        elif tag in ('why','receipt','receipt_raw'):
             lines.append('\tvar st: FixedArray[u32,1]=fixed_new()')
             if tag=='why':
                 data,element,expected=args
@@ -114,7 +126,7 @@ def tests(rows):
                     expected={k:expected[k] for k in ['file','start','end','line','column']}
             else:
                 data,expected=args
-                raw='{' if data is None else compact(data)
+                raw='{' if data is None else data if tag=='receipt_raw' else compact(data)
                 call=f'web_build_record_why(s: {q(raw)},toolchain: b"tool",app: b"app",target: b"dest",app_mode: 1,dev: 0,ino: 1,seconds: -1,nanos: 2,'
             success=isinstance(expected,dict)
             compare(call+'edit status: st.as_mut_slice(),'+dst,compact(expected) if success else expected)
@@ -209,7 +221,10 @@ def typed_receipt(rows):
     parts=[]
     for i,(tag,*args) in enumerate(rows):
         if tag!='receipt' or not isinstance(args[1],dict): continue
-        data,b=args
+        raw,b=args
+        data=raw
+        if isinstance(raw,list):
+            data=dict(zip(('toolchain','app','directory','build','inputs','app_data_wasm_sha256','enumerated_urls'),raw))
         st=b['steps'][0]
         values=[b['target'],b['key'],b['previous_key'],st['name'],st['status'],st.get('reason'),st.get('elapsed_ms'),len(st['inputs'])]
         for change in st['inputs']:
@@ -240,7 +255,7 @@ def typed_receipt(rows):
             else: cells.extend([9,int(v)])
         lines=['@export_abi',f'pub fn test_web_records_fields_{i}() -> bool:', '\tfacets no_gc, fuel',
                f'\tvar c: FixedArray[u64,{len(cells)}]=fixed_new()',
-               f'\tvar b: FixedArray[u8,{len(pool)}]=fixed_new()',f'\tlet data={literal(compact(data))}']
+               f'\tvar b: FixedArray[u8,{len(pool)}]=fixed_new()',f'\tlet data={literal(compact(raw))}']
         lines.append(f'\tif web_records_build_fields(s: data,edit cells: c.as_mut_slice(),edit pool: b.as_mut_slice())!={len(cells)}: return false')
         for j,n in enumerate(cells):
             lines.append(f'\tif c[{j}]!=((as_u64({n>>32})<<32)|{n&0xffffffff}): return false')

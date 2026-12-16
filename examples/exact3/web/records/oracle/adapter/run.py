@@ -149,7 +149,7 @@ def integration(work,rust,run,full=True):
     text=invoke('differential',['cargo','run','--offline','--locked','-p','exact-static-web','--example','web_records_diff'],env)
     matches=re.findall(r'^compared (\[.*?\])$',text,re.M)
     diff=summary['differential']
-    fields=['key','why','build_record_why','compiler_refusal','refusal','usage']
+    fields=['key','why','build_record_why','compiler_refusal','refusal','usage','filename','inline','ceiling']
     assert diff['exit']==0 and len(matches)==1,diff
     counts=json.loads(matches[0])
     assert counts==[1000000]*len(fields) and re.findall(r'^grid (\d+)$',text,re.M)==['2800'],counts

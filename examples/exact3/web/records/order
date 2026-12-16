@@ -10,6 +10,7 @@ build_record.lsrk
 carrier.lsrk
 diagnostic.lsrk
 effects.lsrk
+fixtures.lsrk
 input_error.lsrk
 inputs.lsrk
 names.lsrk

@@ -334,7 +334,8 @@ pub fn test_web_records_why_sequences() -> bool:
 	let s=b"[1,\"\",{\"x\":[\"a\",0,2,1,1]}]"
 	if web_why(s:,element: b"x",read_ok: true,edit status: st.as_mut_slice(),edit dst: b.as_mut_slice())<=0 or st[0]!=0: return false
 	if not b.as_slice().eq_at(0,b"{\"file\":\"a\",\"start\":0,\"end\":2,\"line\":1,\"column\":1}"): return false
-	if web_why(s: b"[1,\"\",{},1]",element: b"x",read_ok: true,edit status: st.as_mut_slice(),edit dst: b.as_mut_slice())!=-3: return false
+	if web_why(s: b"[1,\"\",{},1]",element: b"x",read_ok: true,edit status: st.as_mut_slice(),edit dst: b.as_mut_slice())!=39 or st[0]!=5: return false
+	if not b.as_slice().eq_at(0,b"trailing characters at line 1 column 10"): return false
 	return web_why(s: b"[1,\"\",{\"x\":[\"a\",0,2,1]}]",element: b"x",read_ok: true,edit status: st.as_mut_slice(),edit dst: b.as_mut_slice())==-3
 
 @export_abi
@@ -407,3 +408,15 @@ pub fn test_web_records_diagnostic_capacity() -> bool:
 	if web_records_catalog(tag: 0,title: false,edit dst: buf.as_mut_slice().take_mut(19))!=19: return false
 	if not buf.as_slice().eq_at(0,b"web.static-required"): return false
 	return web_records_catalog(tag: 0,title: false,edit dst: buf.as_mut_slice())==19
+
+@export_abi
+pub fn test_web_records_fixture_guards() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,16]=fixed_new()
+	if web_records_filename(key: b"\xff", edit dst: buf.as_mut_slice())!=-2: return false
+	if web_records_inline(html: b"\xff", edit dst: buf.as_mut_slice())!=-2: return false
+	if web_records_ceiling(file: b"\xff",brotli: false,found: false,value: 0,limit: 0,edit dst: buf.as_mut_slice())!=-2: return false
+	if web_records_filename(key: b"/", edit dst: buf.as_mut_slice().take_mut(7))!=-1: return false
+	if web_records_filename(key: b"/", edit dst: buf.as_mut_slice().take_mut(8))!=8: return false
+	if web_records_inline(html: b"<script>a</script>",edit dst: buf.as_mut_slice().take_mut(0))!=-1: return false
+	return web_records_ceiling(file: b"x",brotli: true,found: false,value: 0,limit: 0,edit dst: buf.as_mut_slice())==-1

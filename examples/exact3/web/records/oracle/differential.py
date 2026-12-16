@@ -8,6 +8,7 @@ def example(tree, rust):
         i=s.index(start)
         return s[i:s.index('\n}',i)+2]+'\n'
     s=Path('oracle/differential.rs').read_text()
+    s+=Path('oracle/fixtures.rs').read_text()
     s+=leaf(p,'#[derive(Clone, Debug')
     s+=leaf(p,'pub(crate) fn key')
     s+='fn rust_why(bytes:&[u8], element:&str)->Result<Range,String>{\n'+leaf(p,'    let table: Provenance')
