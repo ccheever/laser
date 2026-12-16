@@ -9,17 +9,19 @@ helpers=text[text.index('fn crc32'):text.index('fn adler32')]+text[text.index('f
 p.write_text(text[:text.index('fn crc32')]+Path('oracle/adapter/moment.rs').read_text()+'\n#[cfg(test)]\n'+helpers.replace('fn append_chunk','#[cfg(test)]\nfn append_chunk')+text[text.index('#[cfg(test)]'):])
 p=src/'carry.rs'
 t=p.read_text()
-t=t.replace('capacity: usize,','capacity: usize,\n    ticks: Vec<u64>,').replace('capacity: capacity.max(1),','capacity: port_ffi::fs_window_capacity(capacity as u64).unwrap() as usize, ticks: Vec::new(),')
+t=t.replace('entries: Vec<(Tick, Checkpoint)>,','''entries: Vec<Checkpoint>,
+    ring: port_ffi::FsRing,
+    ticks: Vec<u64>,''').replace('capacity: capacity.max(1),','''capacity: port_ffi::fs_window_capacity(capacity as u64).unwrap() as usize,
+            ring: Default::default(), ticks: Vec::new(),''')
 t=body(t,'pub fn capture(','''let tick=sim.tick();
 let ckpt=sim.checkpoint();
-let count=self.entries.len();
-self.ticks.resize(count+1,0);
-let slot=port_ffi::fs_capture(&mut self.ticks,count.try_into().unwrap(),self.capacity as u64,tick.0).unwrap() as usize;
-self.ticks.truncate(slot+1);
-if slot<count { self.entries.remove(0); }
-self.entries.push((tick,ckpt));''')
-t=body(t,'pub fn at_or_before(','''let i=port_ffi::fs_at_or_before(&self.ticks,target_tick.0).unwrap();
-self.entries.get(i as usize).map(|(tick,c)|(*tick,c))''')
+self.ticks.resize((self.entries.len()+1).min(self.capacity),0);
+self.ring=port_ffi::fs_ring_write(&mut self.ticks,self.ring.head,self.ring.count,self.capacity as u64,tick.0).unwrap();
+let slot=self.ring.slot as usize;
+if slot==self.entries.len() {self.entries.push(ckpt);}
+else {self.entries[slot]=ckpt;}''')
+t=body(t,'pub fn at_or_before(','''let r=port_ffi::fs_ring_find(&self.ticks,self.ring.head,target_tick.0).unwrap();
+self.entries.get(r.slot as usize).map(|c|(Tick(self.ticks[r.slot as usize]),c))''')
 p.write_text(t)
 p=src/'lib.rs'
 t=body(p.read_text(),'fn default() -> Self','''let b=port_ffi::fs_budget_default().unwrap();
@@ -69,17 +71,18 @@ match r.request{
 }''')
 t=body(t,'pub fn len(','port_ffi::fs_window_len(&self.ticks).unwrap() as usize')
 t=body(t,'pub fn is_empty(','port_ffi::fs_window_empty(&self.ticks).unwrap()')
-t=body(t,'pub fn land_with_carry(','''let r=port_ffi::fs_carry_start(2,0,target_tick.0,&self.ticks).unwrap();
+t=body(t,'pub fn land_with_carry(','''let r=port_ffi::fs_ring_find(&self.ticks,self.ring.head,target_tick.0).unwrap();
 match r.request{
     8=>Err(carry_reason(8,target_tick.0,0,"")),
     3=>{
-        let (tick,checkpoint)=&self.entries[r.slot as usize];
+        let tick=Tick(self.ticks[r.slot as usize]);
+        let checkpoint=&self.entries[r.slot as usize];
         let mut sim=checkpoint.open();
         let next=port_ffi::fs_carry_complete(r.request,true).unwrap();
         assert_eq!(next,4);
         let sent=sim.send(topic,carry);
         match port_ffi::fs_carry_complete(next,sent.is_ok()).unwrap(){
-            5=>Ok((*tick,sim)),9=>Err(carry_reason(9,0,0,&sent.err().unwrap().to_string())),_=>unreachable!()
+            5=>Ok((tick,sim)),9=>Err(carry_reason(9,0,0,&sent.err().unwrap().to_string())),_=>unreachable!()
         }
     }
     _=>unreachable!()
