@@ -2,7 +2,7 @@ import csv,json,os,sys,re,subprocess,tempfile
 from pathlib import Path
 from replay import tests
 work=Path(os.environ['TMPDIR'])
-def replay(stem,fault=None):
+def program(stem,fault=None):
     parts=[Path(stem+'.lsrk')]
     base=Path('vendor/base')
     if stem in ['targets','boot']:
@@ -22,6 +22,10 @@ def replay(stem,fault=None):
     source+='\n'+dict(zip(blocks[1::2],blocks[2::2])).get(stem,'')
     kinds=dict(boot=['measure'],jni=['signed'],handles=['kind','borrow'],session=['viewport','input','settle'],scrub=['scrub'],ranges=['range'],targets=['targets'],control=['control'],delivery=['hex','release'],gestures=['haptic','slop'])
     if stem in kinds:source+='\n'+'\n'.join(tests(kinds[stem]))
+    return source.expandtabs(2)
+
+def replay(stem,fault=None):
+    source=program(stem,fault)
     with tempfile.TemporaryDirectory(dir=work) as directory:
         p=Path(directory)/'mutation.lsrk'
         p.write_text(source.expandtabs(2))
@@ -33,11 +37,12 @@ def replay(stem,fault=None):
         if result.returncode:print(result.stdout[-550:],result.stderr[-550:]);sys.exit(1)
         data=json.loads(result.stdout)
         assert data['ok'] and data['passed']>0
-def focused():
+def focused(only=None):
     counts={}
     with Path('oracle/faults.tsv').open() as f:
         for row in csv.DictReader(f,delimiter='\t'):
             stem=row['module']
+            if only and stem!=only:continue
             if stem not in counts:
                 replay(stem)
                 counts[stem]=0
@@ -46,21 +51,59 @@ def focused():
             print(stem,row['decision'],'refused',flush=True)
     return counts
 
-def sweep(run):
-    result={}
-    for source in sorted(Path('.').glob('*.lsrk'))+[Path('native/app.lsrk')]:
+def fingerprint(source,compiler,vendor):
+    import hashlib
+    h=hashlib.sha256()
+    def add(key,data):
+        h.update(key.encode()+b'\0'+hashlib.sha256(data).digest())
+    add('pin',compiler.encode())
+    add('vendor',vendor)
+    add(str(source),source.read_bytes())
+    stem=source.stem
+    if source.parent==Path('native'):
+        files=['oracle/owner.py','oracle/owner.rs','oracle/limited.rs'] if stem=='app' else [
+            'native/fields.lsrk','oracle/persistent.py','oracle/'+stem+'.rs']
+        for path in files:add(path,Path(path).read_bytes())
+    else:
+        add('compiled replay',program(stem).encode())
+        for line in Path('oracle/faults.tsv').read_bytes().splitlines():
+            if line.split(b'\t')[0]==stem.encode():add('fault',line)
+    return h.hexdigest()
+
+def inputs(compiler):
+    import hashlib
+    h=hashlib.sha256()
+    for p in sorted(Path('vendor').rglob('*')):
+        if p.is_file():h.update(str(p).encode()+b'\0'+hashlib.sha256(p.read_bytes()).digest())
+    files=sorted(Path('.').glob('*.lsrk'))+sorted(p for p in Path('native').glob('*.lsrk') if p.stem!='fields')
+    return {str(p):fingerprint(p,compiler,h.digest()) for p in files}
+
+def sweep(run,compiler):
+    cache=Path('oracle/mutation-cache.json')
+    previous=json.loads(cache.read_text()) if cache.exists() else {}
+    records={}
+    for path,digest in inputs(compiler).items():
+        old=previous.get(path,{})
+        if old.get('sha256')==digest and old['compiler']==compiler and old['refused']==6:
+            print('reuse',path,digest,flush=True)
+            records[path]=old
+            continue
+        source=Path(path)
         stem=source.stem
-        runner='python3 -B oracle/owner.py' if stem=='app' else 'python3 -B oracle/mutations.py replay '+stem
+        runner='python3 -B oracle/mutations.py replay '+stem
+        if source.parent==Path('native'):
+            runner='python3 -B oracle/owner.py' if stem=='app' else 'python3 -B oracle/persistent.py '+stem
         report=work/(stem+'.tsv')
         run('kmutate',source,'--root','.','--run',runner,'--seed','1','--max','6','--out',report)
-        with report.open() as f:
-            rows=list(csv.DictReader(f,delimiter='\t'))
+        with report.open() as f:rows=list(csv.DictReader(f,delimiter='\t'))
         assert len(rows)==6 and all(x['result']=='refused' for x in rows),rows
-        result[str(source)]=len(rows)
-    return result
+        records[path]=dict(sha256=digest,compiler=compiler,refused=len(rows),focused=focused(stem).get(stem,0))
+    cache.write_text(json.dumps(records,indent=2)+'\n')
+    return ({k:v['refused'] for k,v in records.items()},
+            {Path(k).stem:v['focused'] for k,v in records.items() if v['focused']})
 
 if __name__=='__main__':
     if sys.argv[1]=='replay':replay(sys.argv[2])
     elif sys.argv[1]=='focused':
         print(json.dumps(focused()))
-    else:print(sweep(lambda *cmd:subprocess.run(cmd,check=True)))
+    else:raise ValueError(sys.argv)

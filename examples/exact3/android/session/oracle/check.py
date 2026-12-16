@@ -5,7 +5,7 @@ from replay import tests
 from prepare import prepare,generated
 from owner import owner
 from mutations import sweep
-import motion,delivery_host,plan
+import motion,delivery_host,plan,persistent
 from adapter.install import install
 env=os.environ
 work=Path(env['TMPDIR'])
@@ -97,6 +97,12 @@ def check():
     a=proof['lean_approved_sites']
     proofs['owner']=dict(approved=a,residual=proof['lean_total_sites']-a,
                          tests=['native lifecycle','quota refusal and retry'])
+    for name in ['registry']:
+        stats=persistent.build(run,work,name,1000000 if mode=='all' else 2048)
+        proof=json.loads(run(laser,'verify','native/'+name+'.lsrk','--lean','--json'))
+        assert proof['ok'] and proof['lean_certify_ok']
+        a=proof['lean_approved_sites']
+        proofs[name]=dict(approved=a,residual=proof['lean_total_sites']-a,generated=stats)
     if mode not in ('k','integrate'): setup()
     program=work/'replay.lsrk'
     report=replay(program)
@@ -128,8 +134,7 @@ def check():
             for f in files: assert f.read_bytes()==(tree/f.relative_to(rust)).read_bytes()
         result['integration']={p:suite(p) for p in ['exact-android-session','exact-sdui-server']}
     if mode!='all':return
-    result['mutations_refused']=sweep(run)
-    result['targeted_refused']=json.loads(run('python3','-B','oracle/mutations.py','focused').splitlines()[-1])
+    result['mutations_refused'],result['targeted_refused']=sweep(run,pin)
     Path('evidence.json').write_text(json.dumps(result,indent=2)+'\n')
     for p,r in result['integration'].items():print(p,r['passed'],'passed',r['ignored'],'ignored')
 

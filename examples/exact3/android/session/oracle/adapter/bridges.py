@@ -73,7 +73,21 @@ def bridges(read,save,chunk,code):
     s=read('jni.rs')
     s=chunk(s,'    commits\n        .checked_mul','\n}\n\n/// Export the Android', '''    let n=crate::ffi::and_commits(commits as u64).unwrap();
     if n<0 { Err("gesture commit array exceeds Java array bounds".into()) } else {Ok(n)}''')
-    s=s.replace('jint::try_from(bytes.len())','crate::ffi::and_buffer(bytes.len() as u64).unwrap().then_some(bytes.len() as jint).ok_or(())')
+    s=s.replace('sessions: Vec<*mut Shell<Presentation>>','sessions: registry::host::Session')
+    s=s.replace('sessions: Vec::new()', 'sessions: registry()')
+    s=s.replace('pub drain: Option<Drain>', 'drain: registry::host::Session').replace('drain: None','drain: registry()')
+    s=s.replace('self.sessions.push(shell);','''if !self.sessions.issue(0,shell as u64).unwrap() {
+            drop(unsafe {Box::from_raw(shell)});
+            panic!("session allocation failed");
+        }''')
+    s=s.replace('for shell in self.sessions.drain(..) {','''loop {
+            let address=self.sessions.release_next(0).unwrap();
+            if address==0 {break}
+            let shell=address as *mut Shell<Presentation>;''')
+    s=chunk(s,'pub fn control_buffer(', '    let direct = env',code('registry.rs'))
+    s=s.replace('unsafe { std::ptr::copy_nonoverlapping(bytes.as_ptr(), address, bytes.len()) };',
+                '''let dst=unsafe {std::slice::from_raw_parts_mut(address,length as usize)};
+    assert!(owner.write(0,dst).unwrap());''')
     s=s.replace('runnable.is_null() || palette.len(env)? != 24','!$crate::ffi::and_create(!runnable.is_null(),if runnable.is_null(){0}else{palette.len(env)? as u64}).unwrap()')
     s=s.replace('match scroller_axes {','match $crate::ffi::and_axes(scroller_axes).unwrap() {').replace('match phase {','match $crate::ffi::and_phase(phase).unwrap() {')
     s=chunk(s,'    let mut code: jint = 0;', '\n}\n\nimpl Application', '''    let mut code=0;
@@ -88,19 +102,11 @@ def bridges(read,save,chunk,code):
         code=crate::ffi::and_lifecycle(code,tag).unwrap();
     }
     code as jint''')
-    s=chunk(s,'                if state.drain.is_none()', '            });',"""                if $crate::ffi::and_drain(state.drain.is_some(),false,false).unwrap()==1 {
-                    state.drain=Some(reported(env,session_drain(&mut state.session))?);
-                }
-                let result=control_buffer(env,state.drain.as_ref().unwrap());
-                if $crate::ffi::and_drain(true,true,result.is_ok()).unwrap()==3 {
-                    state.drain=None;
-                }
-                result
-""")
+    s=chunk(s,'                if state.drain.is_none()', '            });',"                state.drain_buffer(env)\n")
     s=s.replace('out6.len(env)?.min(vals.len())','$crate::ffi::and_output(out6.len(env)? as u64,false).unwrap() as usize')
     s=s.replace('out2.len(env)? >= 2','$crate::ffi::and_output(out2.len(env)? as u64,true).unwrap()==2')
     save('jni.rs',s)
-    s=read('jni/delivery_entries.rs')
+    s=read('jni/delivery_entries.rs').replace('sessions: Vec::new()', 'sessions: super::registry()')
     s=s.replace('u64::try_from(val).map_err(|_|','crate::ffi::and_signed(val,false).unwrap().then_some(val as u64).ok_or_else(||')
     s=s.replace('u64::try_from(val)\n        .ok()\n        .filter(|&secs| secs > 0)','crate::ffi::and_signed(val,true).unwrap().then_some(val as u64)')
     s=s.replace('exact_delivery::host::HostSession::active_release_json(next).into_bytes()',"""{

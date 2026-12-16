@@ -33,20 +33,7 @@
     "$LASER build $BUILD/plan/image.lsrk --lean --release --emit-abi $BUILD/plan/imageabi --static-lib $BUILD/plan/libimage.a",
     "(cd $BUILD/plan && python3 -B $CRATE/vendor/plan/codec/oracle/adapter/overlay.py)",
     "(cd $BUILD/workspace && cargo test --offline --locked -p exact-android-session --all-features)",
-    "(cd $BUILD/workspace && cargo test --offline --locked -p exact-sdui-server)",
-    "kmutate boot.lsrk --root . --run python3 -B oracle/mutations.py replay boot --seed 1 --max 6 --out $BUILD/boot.tsv",
-    "kmutate control.lsrk --root . --run python3 -B oracle/mutations.py replay control --seed 1 --max 6 --out $BUILD/control.tsv",
-    "kmutate delivery.lsrk --root . --run python3 -B oracle/mutations.py replay delivery --seed 1 --max 6 --out $BUILD/delivery.tsv",
-    "kmutate gestures.lsrk --root . --run python3 -B oracle/mutations.py replay gestures --seed 1 --max 6 --out $BUILD/gestures.tsv",
-    "kmutate handles.lsrk --root . --run python3 -B oracle/mutations.py replay handles --seed 1 --max 6 --out $BUILD/handles.tsv",
-    "kmutate jni.lsrk --root . --run python3 -B oracle/mutations.py replay jni --seed 1 --max 6 --out $BUILD/jni.tsv",
-    "kmutate messages.lsrk --root . --run python3 -B oracle/mutations.py replay messages --seed 1 --max 6 --out $BUILD/messages.tsv",
-    "kmutate ranges.lsrk --root . --run python3 -B oracle/mutations.py replay ranges --seed 1 --max 6 --out $BUILD/ranges.tsv",
-    "kmutate scrub.lsrk --root . --run python3 -B oracle/mutations.py replay scrub --seed 1 --max 6 --out $BUILD/scrub.tsv",
-    "kmutate session.lsrk --root . --run python3 -B oracle/mutations.py replay session --seed 1 --max 6 --out $BUILD/session.tsv",
-    "kmutate targets.lsrk --root . --run python3 -B oracle/mutations.py replay targets --seed 1 --max 6 --out $BUILD/targets.tsv",
-    "kmutate native/app.lsrk --root . --run python3 -B oracle/owner.py --seed 1 --max 6 --out $BUILD/app.tsv",
-    "python3 -B oracle/mutations.py focused"
+    "(cd $BUILD/workspace && cargo test --offline --locked -p exact-sdui-server)"
   ],
   "snapshot": "007",
   "rung1": {
@@ -229,5 +216,6 @@
     "scrub": 3,
     "session": 10,
     "targets": 3
-  }
+  },
+  "mutations_origin": "9fdb286c86"
 }

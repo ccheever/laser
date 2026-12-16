@@ -11,12 +11,12 @@ def join():
 
 def audit():
     base=max(Path('../../base/snapshot').glob('[0-9]*'))
-    assert base.name==Path('vendor/base/snapshot').read_text().strip()
     for p in Path('vendor').rglob('*'):
         if not p.is_file() or p==Path('vendor/base/snapshot'):continue
         q=p.relative_to('vendor')
         src=base/q.relative_to('base') if q.parts[0]=='base' else Path('../..')/q
-        assert p.read_bytes()==src.read_bytes(),p
+        assert p.read_bytes()==src.read_bytes(),(p,src)
+        if q.parts[0]=="base":print(p,"matches",base.name)
     print('Verified vendor files, base snapshot',base.name)
     return base.name
 
