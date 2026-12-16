@@ -107,7 +107,11 @@ def replay(k,seed=False):
         body=body.replace('name: b"work", yes: (flags&1)!=0','name: b"work", yes: (flags&1)==0')
     from limits import cursor_cases
     t.write_text(body+'\n'+'\n'.join(tests)+'\n'+Path('oracle/private.lsrk').read_text()+cursor_cases())
-    r=json.loads(run(laser,'test',t,'--json',fail=seed))
+    r=json.loads(run(laser,'test',t,'--native-timeout-ms','3600000','--json',fail=seed))
+    entry,=r['entries']
+    assert Path(entry['path']).resolve()==t.resolve() and entry['status']=='complete',entry.get('error')
+    assert not r['entry_errors'] and all(c['status'] in ('passed','failed') for c in entry['tests'])
+    assert len(entry['tests'])==r['passed']+r['failed']
     if seed:
         assert not r['ok'] and r['failed']
         stage['combined_seed_failed_tests']=r['failed']

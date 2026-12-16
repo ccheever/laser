@@ -27,16 +27,21 @@ Routing borrows the six-word instruction projection and calls web_stores_live
 twice only for a block that can store the router. The lead already includes
 history. No extra copy is needed in the integrated source.
 
-The two unresolved calls under repro/ come from the mutation interface.
-Routing needs web_mutation_request on first use of a source and
-web_mutation_emit before modal and navigation helpers on stateful pages.
-The proposed handle layouts are provisional. The selected plan, page
-and census owner must return the unpublished activation bytes, helper
-demand, href observations and any refusal before routing can publish.
-No shared record edit requested.
+## Provider refresh
 
-The extended provider probe consumes web_route_codec_emit from the
-routespec update at 0b618a2e6 and web_kept_session from history at
-513a16a27. Its route table, fingerprint and app key inputs still come
-from the Rust projections. The main package run uses the Rust providers
-except for history's live-store proof.
+The mutation group now has web_mutation_request for plain requests and
+web_mutation_assemble, which calls web_mutation_emit for the frame and
+returns activation ranges. The checks under repro use the actual signatures.
+The carried request still needs the source owner. Route activation still
+takes its earlier page edits and expression output from Rust. The joined
+provider run also consumes the routespec group's codec and location
+projections and history's retention writer. See providers.json for actual
+reach. No routing-side import of a provisional interface remains.
+
+The name table grows with distinct parameters. An optional second work
+counter records bucket visits independently from byte comparisons. The
+launch writer borrows the incoming packet, owns its admitted records and
+sorted sources in local arenas, and copies source ordinals out only after
+success. The Rust boundary still constructs the input packet and publishes
+the returned bytes and indices as a Launch. The group join needs no new
+shared types.
