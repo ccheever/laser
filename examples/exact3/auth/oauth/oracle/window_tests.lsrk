@@ -1,0 +1,34 @@
+pub fn test_oa_window_callback() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,128]=fixed_new()
+  var a: FixedArray[u8,128]=fixed_new()
+  var b: FixedArray[u8,128]=fixed_new()
+  if oa_fit_url(4294967295)!=4294967295 or oa_fit_url(4294967296)!=0: return false
+  if oa_validation_room(s: b"abc:/path",role: 4)!=0: return false
+  if oa_validate_url(s: b"abc:/path",role: 4,edit tmp: d.as_mut_slice(),edit decoded: a.as_mut_slice(),edit mapped: b.as_mut_slice()): return false
+  if oa_validation_room(s: b"abc:/path?&&",role: 3)!=3: return false
+  if oa_validation_room(s: b"file:/path?a",role: 3)!=0: return false
+  if oa_validation_room(s: b"abcdefghij:/path?a",role: 3)!=10: return false
+  if not oa_validate_url(s: b"abc:/zx.123",role: 3,edit tmp: d.as_mut_slice(),edit decoded: a.as_mut_slice(),edit mapped: b.as_mut_slice()): return false
+  let raw=b"ABC:/path?&x=1&&y=2&"
+  if oa_validation_room(s: raw,role: 3)!=28: return false
+  if oa_validation_room(s: b"abc:/path",role: 3)!=3: return false
+  if oa_validation_room(s: b"longcallback:/path?a",role: 3)!=12: return false
+  if oa_validation_room(s: b"file:/path",role: 3)!=0: return false
+  if oa_validate_url(s: b"abc:/path?a=1",role: 3,edit tmp: d.as_mut_slice().take_mut(13),edit decoded: a.as_mut_slice(),edit mapped: b.as_mut_slice()): return false
+  if not oa_validate_url(s: b"abc:/path?a=1",role: 3,edit tmp: d.as_mut_slice().take_mut(14),edit decoded: a.as_mut_slice(),edit mapped: b.as_mut_slice()): return false
+  if not oa_validate_url(s: raw,role: 3,edit tmp: d.as_mut_slice().take_mut(28),edit decoded: a.as_mut_slice(),edit mapped: b.as_mut_slice()): return false
+  return not oa_validate_url(s: b"abc:/path?code=1",role: 3,edit tmp: d.as_mut_slice(),edit decoded: a.as_mut_slice(),edit mapped: b.as_mut_slice())
+
+pub fn test_oa_window_http() -> bool:
+  facets no_gc, fuel
+  var d: FixedArray[u8,256]=fixed_new()
+  var a: FixedArray[u8,256]=fixed_new()
+  var b: FixedArray[u8,256]=fixed_new()
+  let u=b"https://x/long/path?first=1&second=2&third=3"
+  if oa_validation_room(s: u,role: 0)!=50 or oa_validation_room(s: u,role: 1)!=68: return false
+  if oa_validation_room(s: b"https://x?a",role: 2)!=50: return false
+  if not oa_validate_url(s: u,role: 1,edit tmp: d.as_mut_slice().take_mut(68),edit decoded: a.as_mut_slice(),edit mapped: b.as_mut_slice()): return false
+  if not oa_validate_url(s: b"https://[::1]/x",role: 2,edit tmp: d.as_mut_slice(),edit decoded: a.as_mut_slice(),edit mapped: b.as_mut_slice()): return false
+  if oa_validate_url(s: b"https://x.123",role: 0,edit tmp: d.as_mut_slice(),edit decoded: a.as_mut_slice(),edit mapped: b.as_mut_slice()): return false
+  return not oa_validate_url(s: b"http://other",role: 1,edit tmp: d.as_mut_slice(),edit decoded: a.as_mut_slice(),edit mapped: b.as_mut_slice())

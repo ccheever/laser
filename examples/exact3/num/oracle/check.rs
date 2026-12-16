@@ -67,7 +67,10 @@ fn css(s: &str) {
     }
 }
 
+mod generated;
+
 fn main() {
+    generated::run();
     replay();
     let (mut css_tuples, mut basis_points, mut dates, mut names_checked, mut debug) =
         (0, 0, 0, 0, 0);

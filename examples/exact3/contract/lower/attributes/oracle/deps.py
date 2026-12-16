@@ -1,13 +1,15 @@
 from pathlib import Path
 import re,sys
 def prefix(root,body,join,vendor):
-    from groups import sources,vendor_deps,PLAN_ROWS
+    from groups import sources,vendor_deps,PLAN_ROWS,CHECKED_MODULES
     files=[root/'vendor'/(k+'.lsrk') for k in vendor_deps['styles'] if k.startswith(('kernel/','num/'))]
     for g in ['tags','locales','values','styles','transforms']:
         files+=sources(root/g)
     files+=[p for p in sources(root/'expressions') if p.is_relative_to(root/'expressions/vendor/plan')]
-    files+=[root/'vendor'/(k+'.lsrk') for k in PLAN_ROWS]
-    files+=[root/'shared/bindings.lsrk',root/'controls/view.lsrk',root/'controls/fields.lsrk']
+    files+=[root/'vendor'/(k+'.lsrk') for k in (*PLAN_ROWS,*CHECKED_MODULES)]
+    files+=sorted(p for p in (root/'shared').glob('*.lsrk') if not p.stem.endswith('_test'))
+    files+=[root/'controls/view.lsrk',root/'controls/fields.lsrk']
+    files+=sorted((root/'expressions').glob('*.lsrk'))+[root/'vendor/base/table.lsrk']
     files+=vendor
     raw=join.library(syntax=True)+'\n'+'\n'.join(join.joined(p).expandtabs(2) for p in files)
     declarations=join.joined(root/'types.lsrk')

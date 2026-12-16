@@ -10,8 +10,8 @@ fn main() {
         return bench();
     }
     let limit = usize::try_from(u32::MAX).unwrap();
-    let max_events = limit / 13;
-    assert_eq!(event_capacity(max_events), Ok(max_events * 13));
+    let max_events = limit / 16;
+    assert_eq!(event_capacity(max_events), Ok(max_events * 16));
     assert_eq!(
         event_capacity(max_events + 1),
         Err("TOML events exceed ABI capacity")

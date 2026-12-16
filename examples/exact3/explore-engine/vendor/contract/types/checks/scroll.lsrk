@@ -1,0 +1,57 @@
+fn ct_ck_scroll_by(p: Slice[u32],edit dst: Slice[u8]) -> u64:
+	var ok=p[0]==3
+	if ok:
+		for i in 0..<3:
+			let k=p[ct_ck_at(i:)+7]
+			if k==0xffffffff: return ct_ck_need(i:)
+			if (i==0 and not ct_ck_string(k:)) or (i!=0 and k!=3):
+				ok=false
+				break
+	if ok: return 0
+	return ct_ck_format(id: 10,site: 0,fmt: b"$a: an `id` string, then two numbers",x: CT_CK_BY,y: b"",z: b"",edit dst:)
+
+fn ct_ck_scroll_options(p: Slice[u32],b: Slice[u8],edit dst: Slice[u8]) -> u64:
+	for i in 0..<p[0]:
+		let at=ct_ck_at(i:)
+		if p[at]!=5: continue
+		let key=b.tail(p[at+1]).take(p[at+2])
+		if ct_ck_before(p:,b:,i:): return ct_ck_format(id: 21,site: i+1,fmt: b"`$a` is given twice",x: key,y: b"",z: b"",edit dst:)
+		let kind=cs_table_index(table: b"block\x00inline\x00behavior\x00offset\x00row\x00",word: key)
+		if kind==CS_NONE: return ct_ck_format(id: 21,site: i+1,fmt: b"`scrollIntoView` has no option `$a`: $b",x: key,y: CT_CK_SCROLL,z: b"",edit dst:)
+		let v=p[at+5]
+		let j=ct_ck_at(v)
+		if kind>=3:
+			if p[j+7]==0xffffffff: return ct_ck_need(v)
+			if kind==3 and p[j+7]!=3: return ct_ck_error(id: 21,site: i+1,msg: b"`offset` is a number of CSS pixels into the row",edit dst:)
+			continue
+		let value=b.tail(p[j+1]).take(p[j+2])
+		if kind==2:
+			if p[j]==1 and cs_table_index(table: b"auto\x00instant\x00smooth\x00",word: value)!=CS_NONE: continue
+			return ct_ck_error(id: 21,site: i+1,msg: b"`behavior` is one of auto, instant, smooth",edit dst:)
+		if p[j]==1 and cs_table_index(table: b"start\x00center\x00end\x00nearest\x00",word: value)!=CS_NONE: continue
+		return ct_ck_format(id: 21,site: i+1,fmt: b"`$a` is one of start, center, end, nearest",x: key,y: b"",z: b"",edit dst:)
+	return 0
+
+fn ct_ck_scroll(p: Slice[u32],b: Slice[u8],edit dst: Slice[u8]) -> u64:
+	var first: u32=0
+	var key: u32=0
+	var count: u32=0
+	for i in 0..<p[0]:
+		if p[ct_ck_at(i:)]==5: continue
+		if count==0: first=i
+		else: key=i
+		count+=1
+	if count==0 or count>2:
+		return ct_ck_format(id: 21,site: 0,fmt: b"$a: an element's `id`, or a list's `id` and a row's key, then options by name",x: CT_CK_SCROLL,y: b"",z: b"",edit dst:)
+	let at=ct_ck_at(first)
+	if count==1:
+		if p[at+7]==0xffffffff: return ct_ck_need(first)
+		if not ct_ck_string(p[at+7]):
+			return ct_ck_format(id: 21,site: first+1,fmt: b"the element is named by its `id`, a string: $a",x: CT_CK_SCROLL,y: b"",z: b"",edit dst:)
+		for i in 0..<p[0]:
+			if p[ct_ck_at(i:)]==5 and (ct_ck_word(p:,b:,i:,word: b"row") or ct_ck_word(p:,b:,i:,word: b"offset")):
+				return ct_ck_error(id: 21,site: i+1,msg: b"`row=` and `offset=` go with a list's `id` and a row's key",edit dst:)
+	else:
+		if p[at]!=1: return ct_ck_format(id: 21,site: first+1,fmt: b"the list is named by its literal `id`: $a",x: CT_CK_SCROLL,y: b"",z: b"",edit dst:)
+		if p[ct_ck_at(key)+7]==0xffffffff: return ct_ck_need(key)
+	return ct_ck_scroll_options(p:,b:,edit dst:)

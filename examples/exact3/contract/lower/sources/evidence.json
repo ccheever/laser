@@ -1,31 +1,31 @@
 {
   "pins": {
-    "laser": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+    "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
   },
   "base": {
-    "sources/vendor/base/json.lsrk": "006",
-    "sources/vendor/base/number.lsrk": "006",
-    "sources/vendor/base/pull.lsrk": "006",
-    "sources/vendor/base/table.lsrk": "006",
-    "vendor/base/fields.lsrk": "006",
-    "vendor/base/text.lsrk": "006",
-    "vendor/base/checksum.lsrk": "006",
-    "vendor/base/radix.lsrk": "006",
-    "vendor/base/cursor.lsrk": "006"
+    "sources/vendor/base/json.lsrk": "007",
+    "sources/vendor/base/number.lsrk": "007",
+    "sources/vendor/base/pull.lsrk": "007",
+    "sources/vendor/base/table.lsrk": "007",
+    "vendor/base/fields.lsrk": "007",
+    "vendor/base/text.lsrk": "007",
+    "vendor/base/checksum.lsrk": "007",
+    "vendor/base/radix.lsrk": "007",
+    "vendor/base/cursor.lsrk": "007"
   },
   "release_lto": "false",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rust": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
   "source_sha256": "d492861f8023d9f2e06268126d967b563e7b28a33e89c5136794e570eb2a9300",
   "rung1": {
     "commands": [
       "laser verify sources.lsrk --lean",
       "laser build sources.lsrk --release --lean --static-lib libsources.a --emit-abi abi"
     ],
-    "approved": 1788,
-    "residual": 1170
+    "approved": 1791,
+    "residual": 1167
   },
   "rung2": {
     "commands": [
@@ -34,10 +34,10 @@
       "laser test suite.lsrk",
       "laser test faultN.lsrk"
     ],
-    "vectors": 802,
-    "sha256": "843e173d832f334e1878e1ae44cb309fb68b5095a22af354f20a655279e91f1f",
-    "passed": 101,
-    "mutations": 16,
+    "vectors": 825,
+    "sha256": "4b1b27f02185a413becd3d727a7988dc60ac7d900027b69fd835eaeb17432812",
+    "passed": 103,
+    "mutations": 20,
     "refused": [
       "root_names",
       "fetches",
@@ -54,9 +54,13 @@
       "module_sources",
       "launch",
       "launch",
+      "request",
+      "module_sources",
+      "module_sources",
+      "module_sources",
       "request"
     ],
-    "seeds_sha256": "80d55ad98c47d0a271f50b7f0473c1e94ce3840acf840eea0171030b403a0ed1",
+    "seeds_sha256": "a6fcb9183f550c904e1ea6162f4ab2a92bfb59d84ca9cb91f45e121c4f98033e",
     "generated": {
       "command": "./generated",
       "per_entry": 1000000,
@@ -76,81 +80,81 @@
         "keys": 1000,
         "order": "asc",
         "bytes": 12905,
-        "rust_rewrite": 249,
-        "k_substitute": 346,
-        "k_rewrite": 574
+        "rust_rewrite": 260,
+        "k_substitute": 316,
+        "k_rewrite": 529
       },
       {
         "keys": 1000,
         "order": "desc",
         "bytes": 12905,
-        "rust_rewrite": 185,
-        "k_substitute": 1775,
-        "k_rewrite": 3340
+        "rust_rewrite": 189,
+        "k_substitute": 1655,
+        "k_rewrite": 2925
       },
       {
         "keys": 2000,
         "order": "asc",
         "bytes": 26905,
         "rust_rewrite": 526,
-        "k_substitute": 702,
-        "k_rewrite": 1173
+        "k_substitute": 642,
+        "k_rewrite": 1049
       },
       {
         "keys": 2000,
         "order": "desc",
         "bytes": 26905,
-        "rust_rewrite": 379,
-        "k_substitute": 3800,
-        "k_rewrite": 7208
+        "rust_rewrite": 391,
+        "k_substitute": 3532,
+        "k_rewrite": 6821
       },
       {
         "keys": 4000,
         "order": "asc",
         "bytes": 54905,
-        "rust_rewrite": 1138,
-        "k_substitute": 1410,
-        "k_rewrite": 2340
+        "rust_rewrite": 1175,
+        "k_substitute": 1286,
+        "k_rewrite": 2170
       },
       {
         "keys": 4000,
         "order": "desc",
         "bytes": 54905,
-        "rust_rewrite": 791,
-        "k_substitute": 8144,
-        "k_rewrite": 15416
+        "rust_rewrite": 774,
+        "k_substitute": 8747,
+        "k_rewrite": 16270
       },
       {
         "keys": 8000,
         "order": "asc",
         "bytes": 110905,
-        "rust_rewrite": 2365,
-        "k_substitute": 2625,
-        "k_rewrite": 4512
+        "rust_rewrite": 2263,
+        "k_substitute": 2882,
+        "k_rewrite": 4385
       },
       {
         "keys": 8000,
         "order": "desc",
         "bytes": 110905,
-        "rust_rewrite": 1132,
-        "k_substitute": 15110,
-        "k_rewrite": 26668
+        "rust_rewrite": 1525,
+        "k_substitute": 15200,
+        "k_rewrite": 26656
       },
       {
         "keys": 16000,
         "order": "asc",
         "bytes": 228905,
-        "rust_rewrite": 4516,
-        "k_substitute": 5324,
-        "k_rewrite": 8879
+        "rust_rewrite": 5032,
+        "k_substitute": 5710,
+        "k_rewrite": 9391
       },
       {
         "keys": 16000,
         "order": "desc",
         "bytes": 228905,
-        "rust_rewrite": 3212,
-        "k_substitute": 36666,
-        "k_rewrite": 70907
+        "rust_rewrite": 3533,
+        "k_substitute": 34337,
+        "k_rewrite": 64488
       }
     ],
     "paging_byte_pairs": 65536,
@@ -277,14 +281,32 @@
       ]
     ],
     "sampled_campaign": {
-      "executed": true,
       "file": "oracle/kmutate.tsv",
       "sha256": "a57fa7b7728d452e37d680ac67a71332c071525f1edd2875a456701311cdf69d",
+      "rerun": [
+        "request",
+        "request_messages",
+        "module_sources"
+      ],
+      "command": "CL_FAULTS=40 CL_JOBS=2 python3 -B oracle/mutate.py request request_messages module_sources",
       "files": 12,
       "seeded": 480,
       "refused": 475,
       "equivalent": 5,
-      "command": "CL_FAULTS=40 CL_JOBS=2 python3 -B oracle/mutate.py"
+      "compiler_by_file": {
+        "root_names": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+        "fetches": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+        "pages": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+        "surface_signatures": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+        "timers": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+        "tools": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+        "request": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "request_messages": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "module_sources": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "resource_args": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+        "launch": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+        "link": "91ed8193ec878057442a32463ff2c33e4a7b57be"
+      }
     },
     "rust_baseline": [
       "rustc --edition=2024 -Cpanic=abort baseline.rs with Cargo artifacts",
@@ -294,9 +316,9 @@
   "wasm": {
     "commands": [
       "laser build wasm.lsrk --target=wasm32 --release --lean with all test exports",
-      "node oracle/wasm.js 101"
+      "node oracle/wasm.js 103"
     ],
-    "passed": 101
+    "passed": 103
   },
   "rung3": {
     "contract-lower": {

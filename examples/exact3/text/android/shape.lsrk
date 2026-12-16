@@ -1,0 +1,147 @@
+// Shape input words after the opcode are face, size bits, language,
+// features, bidi level, context bounds and target bounds. Fallback uses
+// weight in place of the level and always covers the entire paragraph.
+fn ta_valid(v: Slice[u32], text: Slice[u8]) -> bool:
+	let font=la_font_instance_at_size_bits(font: la_font_id(v[1]), bits: v[2])
+	let paragraph=LaSpan(start: 0, count: text.len)
+	let context=LaRange(start: v[6], end: v[7])
+	let target=LaRange(start: v[8], end: v[9])
+	let shared=LaOptionalId(present: false, id: 0)
+	let req=LaShapeRequest(paragraph:, shared:, target:, context:, font:, features: v[4], level: as_u8(v[5]), script: 0, lang: v[3])
+	return target.start<target.end and la_shape_request_is_valid(req:, store: text)
+
+fn ta_begin(edit faces: Arena[u32], stacks, langs: Arena[u32], edit singles: Arena[u32], edit words: Arena[u32], edit windows: Arena[u32], edit bytes: Arena[u32], edit units: Arena[u32], v: Slice[u32], text: Slice[u8], edit reply: Arena[u32]) -> bool:
+	facets fuel
+	var weight: u32=400
+	var rtl: u32=0
+	var left: u32=0
+	var right=text.len
+	var start: u32=0
+	var end=text.len
+	if v[0]==12:
+		if text.len==0: return reply.push(0)
+		weight=v[5]
+	else:
+		if not ta_valid(v:, text:): return reply.push(0) and reply.push(v[1]) and reply.push(v[2])
+		left=v[6]
+		right=v[7]
+		start=v[8]-left
+		end=v[9]-left
+		rtl=v[5]&1
+		let kind=ta_kind(v:, text:)
+		if kind!=0:
+			let rest=text.tail(v[8])
+			let key=rest.take(v[9]-v[8])
+			if kind==1 and ta_hit(edit cache: singles, v:, key:, window: false, edit reply:): return true
+			if key.len!=1 or key[0]!=32:
+				if ta_hit(edit cache: windows, v:, key:, window: true, edit reply:): return true
+			if kind==2 and ta_hit(edit cache: words, v:, key:, window: false, edit reply:): return true
+	let tail=text.tail(left)
+	if not ta_fill(text: tail.take(right-left), edit bytes:, edit units:): return false
+	let first=ta_at(map: bytes, index: start)
+	let last=ta_at(map: bytes, index: end)
+	let id=ta_resolve(edit faces:, stacks:, base: v[1], weight:)
+	let pos=ta_face(names: faces, id:)
+	let stored=faces[pos+1]
+	if v[0]!=12 or stored>weight: weight=stored
+	if not reply.push(1) or not reply.push(left) or not reply.push(right): return false
+	if not reply.push(first) or not reply.push(last-first) or not reply.push(weight) or not reply.push(rtl): return false
+	if not reply.push(faces[pos]) or not ta_tag(names: faces, id:, edit reply:): return false
+	return ta_tag(names: langs, id: v[3], edit reply:)
+
+// A completion has six words per glyph. The first five are the glyph
+// data and UTF-16 offset, the sixth is the byte length in the key stream.
+fn ta_glyphs(v: Slice[u32], offset, face, origin: u32, rtl: bool, units: Arena[u32], edit reply: Arena[u32]) -> bool:
+	facets fuel
+	if not reply.push(0) or not reply.push(face) or not reply.push(v[2]): return false
+	let n=(v.len-offset)/6
+	var clusters: Arena[u32]=arena_new(0)
+	for i in 0..<n:
+		let index=v[offset+i*6+4]
+		if not clusters.push(origin+ta_at(map: units, index:)): return false
+	for j in 1..<n:
+		var a=j
+		var b=j-1
+		if not rtl:
+			a=n-1-j
+			b=a+1
+		if clusters[a]>clusters[b]: clusters[a]=clusters[b]
+	for i in 0..<n:
+		for j in 0..<4:
+			if not reply.push(v[offset+i*6+j]): return false
+		if not reply.push(clusters[i]): return false
+	return true
+
+fn ta_finish(edit faces: Arena[u32], stacks, units: Arena[u32], edit singles: Arena[u32], edit words: Arena[u32], v: Slice[u32], text, keys: Slice[u8], edit reply: Arena[u32]) -> bool:
+	facets fuel
+	var face=v[1]
+	if v.len>10 and v[15]!=0:
+		let requested=ta_resolve(edit faces:, stacks:, base: face, weight: 400)
+		let pos=ta_face(names: faces, id: requested)
+		let weight=faces[pos+1]
+		face=ta_intern(edit names: faces, key: keys.take(v[15]), weight:)
+	if not ta_glyphs(v:, offset: 10, face:, origin: v[6], rtl: (v[5]&1)==1, units:, edit reply:): return false
+	let kind=ta_kind(v:, text:)
+	let rest=text.tail(v[8])
+	let key=rest.take(v[9]-v[8])
+	if kind==1: return ta_save(edit cache: singles, v:, key:, glyphs: reply, kind:)
+	if kind==2 and face==v[1]: return ta_save(edit cache: words, v:, key:, glyphs: reply, kind:)
+	return true
+
+fn ta_range(edit reply: Arena[u32], start, end, face: u32) -> bool:
+	if start>=end: return true
+	let n=reply.len
+	if n>1 and reply[n-1]==face:
+		reply[n-2]=end
+		return true
+	return reply.push(start) and reply.push(end) and reply.push(face)
+
+// Stable grouping by snapped byte can use a dense table. The last face
+// at each byte owns the following interval. Only the first glyph can
+// also own a prefix before the first reported byte.
+fn ta_fallback(edit faces: Arena[u32], stacks, units: Arena[u32], edit windows: Arena[u32], v: Slice[u32], text, keys: Slice[u8], edit reply: Arena[u32]) -> bool:
+	facets fuel
+	let requested=ta_resolve(edit faces:, stacks:, base: v[1], weight: v[5])
+	let pos=ta_face(names: faces, id: requested)
+	var weight=faces[pos+1]
+	if weight<v[5]: weight=v[5]
+	if not reply.push(0): return false
+	if v.len==6: return ta_range(edit reply:, start: 0, end: text.len, face: requested)
+	var snap: Arena[u32]=arena_new(0)
+	if not ta_graphemes(text:, edit snap:): return false
+	var table: Arena[u64]=arena_new(0)
+	for i in 0..<snap.len:
+		if not table.push(0): return false
+	var first=TA_NONE
+	var head=requested
+	var at: u32=0
+	var i: u32=6
+	while i<v.len:
+		let byte=snap[ta_at(map: units, index: v[i+4])]
+		let n=v[i+5]
+		var id=requested
+		if n!=0:
+			let rest=keys.tail(at)
+			id=ta_intern(edit names: faces, key: rest.take(n), weight:)
+			at+=n
+		if byte<first:
+			first=byte
+			head=id
+		table[byte]=as_u64(id)+1
+		i+=6
+	var start: u32=0
+	var face=head
+	for j in 0..<table.len:
+		if table[j]!=0:
+			if not ta_range(edit reply:, start:, end: j, face:): return false
+			start=j
+			face=as_u32(table[j]-1)
+	if not ta_range(edit reply:, start:, end: text.len, face:): return false
+	if reply.len==4 and text.len<=4096:
+		var run: Arena[u32]=arena_new(0)
+		if not ta_glyphs(v:, offset: 6, face: reply[3], origin: 0, rtl: false, units:, edit reply: run): return false
+		return ta_save(edit cache: windows, v:, key: text, glyphs: run, kind: 3)
+	return true
+
+fn ta_capabilities(edit reply: Arena[u32]) -> bool:
+	return reply.push(1) and reply.push(0) and reply.push(0)

@@ -1,0 +1,53 @@
+// Outcome 0 skipped or unrelated, 1 shown, 2 accepted without a timestamp.
+@export_abi
+pub fn ga_picture(first: GaPicture, id: u64, kind: u32) -> GaPicture:
+	if kind!=0 and (first.kind==0 or id<first.id): return GaPicture(id:, kind:)
+	return first
+
+@export_abi
+pub fn ga_settled(first: GaPicture, pending: bool, earliest: u64) -> u32:
+	if pending and earliest<=first.id: return 0
+	return first.kind
+
+@export_abi
+pub fn ga_overflow(count: u64) -> bool:
+	return count!=0
+
+// A loss wins a timestamp tie with a lifecycle edge. Destroy waits
+// behind all inputs, including inputs stamped later.
+@export_abi
+pub fn ga_edge(destroy: bool, edge,stamp: u64, loss: bool) -> bool:
+	return not destroy and (edge<stamp or (not loss and edge==stamp))
+
+// Unsent input. Retain the front only when no other save is waiting.
+// The gain case additionally forgets the focus the world never received.
+@export_abi
+pub fn ga_flush(idle: bool, saves,loss: u64, gain: bool) -> u32:
+	if not idle and saves==loss: return 0
+	if gain: return 2
+	return 1
+
+@export_abi
+pub fn ga_room(posted: u32) -> bool:
+	return posted<128
+
+@export_abi
+pub fn ga_lease(requested,ending: bool) -> bool:
+	return requested and not ending
+
+@export_abi
+pub fn ga_drive(stopped,destroyed,held: bool) -> bool:
+	return held and not stopped and not destroyed
+
+// A deadline outranks pending work. Without a deadline, retry only
+// work that can make progress until another wake.
+@export_abi
+pub fn ga_wait(sleep: bool, at,now: u64, audio: bool, retry: u64, waiting: bool) -> u64:
+	if sleep:
+		var delta: u64=0
+		if at>now: delta=at-now
+		if audio and retry<delta: return retry
+		return delta
+	if audio: return retry
+	if waiting: return 2000000
+	return 0

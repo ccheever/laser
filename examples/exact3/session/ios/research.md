@@ -182,9 +182,9 @@ test files remain untouched.
 
 ## Audit notes
 
-The ten paired samples for this checkout have medians of 6.43 ms for Rust
-and 27.51 ms for K. Process maxima for the two separate runs are 1,949,696
-and 1,933,312 bytes respectively. The native microbenchmark includes the ABI crossing.
+The ten paired samples for this checkout have medians of 2.27 ms for Rust
+and 33.60 ms for K. Process maxima for the two separate runs are 1,933,312
+bytes each. The native microbenchmark includes the ABI crossing.
 Machine contention and the small workload make these poor predictors for
 a device session.
 
@@ -207,7 +207,7 @@ compiler. The registry, combined archive and tests all load from disk.
 The earlier checks used the lane environment pin 9d7587d8. When the
 environment moved to 91ed8193 I stopped that run during the stock
 command phase (exit 143) and restarted both the benchmark and full check
-with the new compiler and Lean checker. The final timings above use the subsequent 335a4d45 pin.
+with the new compiler and Lean checker. The final timings above use the subsequent 3214567e pin.
 
 A direct rustc preview of the adapter first needed the canvas fixture
 and Debug for Tickets. An overlapping Cargo rebuild temporarily removed
@@ -430,3 +430,31 @@ with every named status passed in addition to exit 0, the counts and
 the three named arms. Each invocation still names one file. Set the
 native executable budget to one hour under contention. Earlier counts
 in this study describe their respective checkpoints.
+
+The native trial of the new writer had 597 of 999 Lean sites approved
+on update 6. The same K on update 7 has 598 approved, 401 residual.
+The trial print added one trailing newline. The previous 625 approvals
+were on a different program containing the old diagnostic formatter
+and base JSON writer. There is no observed proof loss on the same source.
+
+The first new writer sample reported
+`SURVIVED main.lsrk:7  job.len<18 -> false  if job.len<18: return 8`.
+The short loan was exercised on directory start, where at_leases also
+rejects the short job. A short loan at command admission now checks
+the iOS guard independently. No earlier witness was dropped.
+
+The new command-entry witness rejected the surviving short-job mutation
+when rerun on 3214567e. All six current main faults were refused. The
+final sample is oracle/main-writer.tsv. This replaces the preceding
+main-device sample. Current module samples still total 59 refusals and
+one PlanText equivalence among 60 changes.
+
+The separate builder retry used the private home and completed its
+Rust and Swift compilations, but a later workspace refresh overlapped it.
+It stopped at resident_tests.rs:690 with
+`development host input $WORK/workspace/Cargo.lock changed during rebuild; retry open ios`.
+The copied Cargo.lock still compared byte for byte with the reference.
+The Apple snapshot is sensitive to file replacement during a build.
+Leave the active workspace alone for the full Cargo run. The cache
+marker certifying inputs was absent after the refusal. No marker was
+added by the harness.

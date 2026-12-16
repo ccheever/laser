@@ -11,11 +11,11 @@
   "base": "007",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "a957576dbf97d62fd06b2f2e8cc658f96bc71a369866f38bb39f2c36972e70b1",
+  "source_sha256": "ec15166e54e6f0fb0b77c6cb8670aaa4b1dbde21e734b3b7a076eb9117be8817",
   "rung2": {
     "vectors": 178,
-    "private": 21,
-    "sha256": "a343b0383f776c61a39ae000b5deea40ed5ed3820796285f56abf14c459ac4e4",
+    "private": 23,
+    "sha256": "1bce08668b7a9c4eaba8032cb9612d783a9d6fc3e6cebcb2f071713ee2572fb2",
     "commands": [
       "$LASER test $SCRATCH/notifications/replay.lsrk --json",
       "$LASER test $SCRATCH/notifications/mutant.lsrk --json",
@@ -86,7 +86,7 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 199
+    "passed": 201
   },
   "rung1": {
     "commands": [
@@ -97,14 +97,14 @@
       "node $CRATE/oracle/wasm.js replay.wasm"
     ],
     "native64": {
-      "approved": 817,
-      "residual": 556
+      "approved": 866,
+      "residual": 584
     },
     "wasm32": {
-      "approved": 817,
-      "residual": 556
+      "approved": 866,
+      "residual": 584
     },
-    "wasm_tests": 199
+    "wasm_tests": 201
   },
   "rung3": {
     "commands": [
@@ -120,26 +120,27 @@
       "tests.rs": "9bbb22fc46816a4985dce771048294037d6df8928d6b787daaf77e71ed372d65"
     },
     "adapter": {
-      "lib.rs": "8bceaac89bb9f7a871515bb105e2dc7c36002d381c96d37b3cbd0be78c1afb7b",
+      "lib.rs": "304f2987844d55fab80b7d9faa04f6274458e2979cb942e112e5e92316bb3981",
       "native.rs": "80df559c3b5f0694de1bf1f6581427fb605374328762c1a8e4da78a4f0846e4e",
-      "store.rs": "de1f2a40097f2b8469a2380e7ca751cdd9776ca58ea248832f12726870f2e9fb"
+      "store.rs": "05ab3100a33a31009d56c46a7ccedd3ad9d46b2228740c5ef521086731593f67"
     },
     "comparison": {
-      "source_sha256": "78cd9475e7f8e52329d68fafe3981e1d20ac0de865be0126ded016a4d674ee38",
+      "source_sha256": "ef42a533932d9cc3d41896a00b83501b81c882a3adae81cc7a47f1cb33a0bc75",
       "counts": {
         "action_stimulus": 1000000,
         "action_stream_item": 1000000,
+        "reminder_index": 1000000,
         "silent_wake": 1000000,
         "unicode_trim": 1112064,
         "validate_tap_url": 1000000
       }
     },
     "crate": [
-      "tests::ios_router_join_leave_and_delegate_install_run_on_the_main_actor",
-      "tests::seeded_refuses_invalid_triggers_bad_vapid_and_post_destroy_calls",
       "tests::seeded_tap_url_bypass_and_malformed_urls_are_refused",
       "tests::android_manifest_declares_the_kotlin_delivery_receiver_unexported",
+      "tests::ios_router_join_leave_and_delegate_install_run_on_the_main_actor",
       "tests::android_destroy_cancels_every_posted_tag_and_fences_in_flight_alarms",
+      "tests::seeded_refuses_invalid_triggers_bad_vapid_and_post_destroy_calls",
       "tests::local_only_links_zero_push_entitlements_and_remote_tap_without_navigate_is_preserved",
       "tests::local_slice_ships_its_receiver_manifest_into_the_assembled_app_manifest",
       "tests::regression_tap_url_encoded_traversal_ipv6_ports_and_fifo_wake_order",
@@ -156,28 +157,42 @@
     "dependent": [
       "tests::e10_third_party_sdk_embed_closure_and_active_prewarm_deferral",
       "tests::optional_answer_uses_the_doors_null_or_bare_value_shape",
-      "tests::seeded_declaration_drift_refuses_mutated_operation_result",
       "tests::e14_beta_13_capability_app_per_artifact_containment_and_toolchain_manifest",
+      "tests::seeded_declaration_drift_refuses_mutated_operation_result",
       "tests::exported_declarations_match_all_13_schemas_without_drift",
       "tests::seeded_rfc_properties_release_scan_and_l1_serialized_vs_native_overhead",
-      "tests::unknown_declaration_entry_refuses_before_writing",
       "tests::full_beta_13_package_roster_validates_generates_and_builds_pure_host_support_table",
       "tests::declaration_drift_detects_bounds_stream_items_windows_and_view_fields",
+      "tests::unknown_declaration_entry_refuses_before_writing",
       "tests::e13_app_local_composition_drive_scoped_secrets_and_live_swift6_interface"
     ],
     "dependent_passed": 10,
     "dependent_ignored": [],
+    "platform_replay": [
+      "android_manifest_declares_the_kotlin_delivery_receiver_unexported",
+      "android_destroy_cancels_every_posted_tag_and_fences_in_flight_alarms",
+      "ios_router_join_leave_and_delegate_install_run_on_the_main_actor"
+    ],
     "bypass": {
       "fault": "return Ok(Default::default()) before calling K",
       "failed_tests": {
+        "db_bind": [
+          "adapter_boundary::replace_route_and_payload_together",
+          "tests::a_waiter_cancelled_or_destroyed_after_its_lease_is_granted_frees_the_lease",
+          "tests::native_local_reminders_trace_parity_two_session_isolation_and_tap_to_url",
+          "tests::queued_calls_resume_once_cancel_cleanly_and_push_is_refused_in_real_host",
+          "tests::regression_tap_url_encoded_traversal_ipv6_ports_and_fifo_wake_order"
+        ],
+        "db_lookup": [
+          "adapter_boundary::replace_route_and_payload_together",
+          "tests::native_local_reminders_trace_parity_two_session_isolation_and_tap_to_url"
+        ],
         "nt_action": [
-          "tests::local_only_links_zero_push_entitlements_and_remote_tap_without_navigate_is_preserved",
+          "adapter_boundary::packed_action_batches",
           "tests::native_local_reminders_trace_parity_two_session_isolation_and_tap_to_url"
         ],
         "nt_batch": [
-          "adapter_boundary::packed_action_batches",
-          "tests::local_only_links_zero_push_entitlements_and_remote_tap_without_navigate_is_preserved",
-          "tests::native_local_reminders_trace_parity_two_session_isolation_and_tap_to_url"
+          "adapter_boundary::closed_action_stream_preserves_pending_and_refuses_new"
         ],
         "nt_check": [
           "tests::native_local_reminders_trace_parity_two_session_isolation_and_tap_to_url",
@@ -193,6 +208,12 @@
           "tests::a_waiter_cancelled_or_destroyed_after_its_lease_is_granted_frees_the_lease",
           "tests::queued_calls_resume_once_cancel_cleanly_and_push_is_refused_in_real_host",
           "tests::regression_tap_url_encoded_traversal_ipv6_ports_and_fifo_wake_order"
+        ],
+        "nt_enqueue": [
+          "adapter_boundary::closed_action_stream_preserves_pending_and_refuses_new",
+          "adapter_boundary::packed_action_batches",
+          "tests::local_only_links_zero_push_entitlements_and_remote_tap_without_navigate_is_preserved",
+          "tests::native_local_reminders_trace_parity_two_session_isolation_and_tap_to_url"
         ],
         "nt_fifo": [
           "adapter_boundary::replace_route_and_payload_together",
@@ -211,13 +232,6 @@
         "nt_payload": [
           "adapter_boundary::typed_action",
           "tests::native_local_reminders_trace_parity_two_session_isolation_and_tap_to_url"
-        ],
-        "nt_rank": [
-          "adapter_boundary::replace_route_and_payload_together",
-          "tests::a_waiter_cancelled_or_destroyed_after_its_lease_is_granted_frees_the_lease",
-          "tests::native_local_reminders_trace_parity_two_session_isolation_and_tap_to_url",
-          "tests::queued_calls_resume_once_cancel_cleanly_and_push_is_refused_in_real_host",
-          "tests::regression_tap_url_encoded_traversal_ipv6_ports_and_fifo_wake_order"
         ],
         "nt_real": [
           "tests::a_waiter_cancelled_or_destroyed_after_its_lease_is_granted_frees_the_lease",
@@ -241,14 +255,14 @@
           "tests::native_local_reminders_trace_parity_two_session_isolation_and_tap_to_url"
         ],
         "nt_table": [
-          "adapter_boundary::packed_action_batches",
-          "adapter_boundary::replace_route_and_payload_together",
-          "tests::a_waiter_cancelled_or_destroyed_after_its_lease_is_granted_frees_the_lease",
           "tests::local_only_links_zero_push_entitlements_and_remote_tap_without_navigate_is_preserved",
-          "tests::native_local_reminders_trace_parity_two_session_isolation_and_tap_to_url",
-          "tests::queued_calls_resume_once_cancel_cleanly_and_push_is_refused_in_real_host",
-          "tests::regression_tap_url_encoded_traversal_ipv6_ports_and_fifo_wake_order",
           "tests::seeded_refuses_invalid_triggers_bad_vapid_and_post_destroy_calls"
+        ],
+        "nt_take": [
+          "adapter_boundary::closed_action_stream_preserves_pending_and_refuses_new",
+          "adapter_boundary::packed_action_batches",
+          "tests::local_only_links_zero_push_entitlements_and_remote_tap_without_navigate_is_preserved",
+          "tests::native_local_reminders_trace_parity_two_session_isolation_and_tap_to_url"
         ],
         "nt_transition": [
           "adapter_boundary::replace_route_and_payload_together",
@@ -267,6 +281,11 @@
           "tests::a_waiter_cancelled_or_destroyed_after_its_lease_is_granted_frees_the_lease",
           "tests::queued_calls_resume_once_cancel_cleanly_and_push_is_refused_in_real_host",
           "tests::regression_tap_url_encoded_traversal_ipv6_ports_and_fifo_wake_order"
+        ],
+        "base_find": [
+          "platform_replay::android_destroy_cancels_every_posted_tag_and_fences_in_flight_alarms",
+          "platform_replay::android_manifest_declares_the_kotlin_delivery_receiver_unexported",
+          "platform_replay::ios_router_join_leave_and_delegate_install_run_on_the_main_actor"
         ]
       }
     }

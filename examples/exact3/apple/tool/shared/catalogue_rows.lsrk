@@ -1,0 +1,46 @@
+from "types.lsrk" import AtInputs
+
+// A catalogue borrows an ordered range of AtCatalogueEntry rows and
+// one AtInputs row. Digest and path IDs live as long as the job.
+pub record AtCatalogue:
+	first: u32
+	count: u32
+	key: u32
+	directory: u32
+	scratch: u32
+	inputs: u32
+
+pub fn at_catalogue_new(first, count, key, directory, scratch, inputs: u32) -> AtCatalogue:
+	requires key!=4294967295
+	requires directory!=4294967295
+	requires scratch!=4294967295
+	return AtCatalogue(first:, count:, key:, directory:, scratch:, inputs:)
+
+pub fn at_catalogue_rows_put(edit rows: Arena[AtCatalogue], row: AtCatalogue, entries: u32, inputs: Arena[AtInputs]) -> bool:
+	facets fuel
+	if row.inputs>=inputs.len: return false
+	if row.first>entries or row.count>entries-row.first: return false
+	return rows.push(row)
+
+// Directory separates platforms which can have the same digest.
+pub fn at_catalogue_find(rows: Arena[AtCatalogue], key, directory: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.key==key and row.directory==directory: return i
+	return 4294967295
+
+pub fn at_catalogue_entry(row: AtCatalogue, index: u32) -> u32:
+	if index>=row.count or row.first>4294967295-row.count: return 4294967295
+	return row.first+index
+
+// Read in order. Refuse an unkeyable input before any I/O. Otherwise
+// request directory verification, then snapshot verification. Return
+// the directory only after both verifiers have succeeded.
+pub fn at_catalogue_read(row: AtCatalogue, inputs: Arena[AtInputs], directory_ok, snapshot_ok: bool) -> u32:
+	facets no_gc
+	if row.inputs>=inputs.len: return 4
+	if inputs.at(row.inputs).bypass!=4294967295: return 1
+	if not directory_ok: return 2
+	if not snapshot_ok: return 3
+	return 0

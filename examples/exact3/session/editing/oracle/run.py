@@ -86,6 +86,7 @@ def main():
         return
     from attribute import check
     report.setdefault(phase,{})["attributes"]=check(dest,mode,run)
+    report[phase]["declarations"]=check(dest,mode,run,"declaration")
     if mode=="all":
         from differential import compare
         report[phase].update(compare(run,tree,target,dest))
@@ -109,9 +110,10 @@ def main():
     mutants=[]
     for i,seed in enumerate(Path("oracle/seeds.tsv").read_text().rstrip("\n").split("\n")):
         old,new=seed.split("\t")
-        assert old in source,old
+        support,marker,owned=source.partition("// Session edit implementation")
+        assert marker and old in owned,old
         path=dest/f"mutant_{i}.lsrk"
-        path.write_text(source.replace(old,new,1)+"\n"+tests)
+        path.write_text(support+marker+owned.replace(old,new,1)+"\n"+tests)
         mutants.append((path,seed))
     def reject(item):
         path,seed=item

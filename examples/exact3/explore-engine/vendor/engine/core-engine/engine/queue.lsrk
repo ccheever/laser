@@ -30,3 +30,21 @@ fn ce_queue_pop(edit q: Slice[u32]) -> u32:
 	q[0]=slot&15
 	q[1]-=1
 	return slot
+
+// Bare engines sample the clock at admission. A full ring refuses before
+// any loan. Read security (1), schedule (2), and arrival (3) in that
+// order, then commit (4). A clock event still reads the schedule.
+@export_abi
+fn ce_enqueue(prior, size: u32, native, secure, data, scheduled, clock_event, has_clock: bool) -> u32:
+	if prior==0:
+		if size>16: return 0
+		if size==16: return 5
+		if native and not secure: return 1
+	if prior==0 or prior==1:
+		if data: return 2
+		return 4
+	if prior==2:
+		if scheduled and not clock_event and has_clock: return 3
+		return 4
+	if prior==3: return 4
+	return 0

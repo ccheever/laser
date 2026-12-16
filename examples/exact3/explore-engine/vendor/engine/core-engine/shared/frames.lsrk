@@ -1,0 +1,112 @@
+// One snapshot owns both arenas. Frame numbers are one based. A saved
+// leaf retains the complete caller chain, so a child walk never clones it.
+// Tags agree with snapshot/builder.lsrk (When, Row, Bound, ComponentUse).
+pub record CeDevFrame:
+	tag: u32
+	prev: u32
+	region: u32
+	position: u32
+	value: u32
+	key_text: u32
+	key_value: u32
+	def_id: u32
+	slot: u32
+	caller: u32
+	bindings: u32
+
+// Kinds 4, 5 and 6 agree with ce_snapshot_scope_read. Only a component
+// frame can bind argument code or its evaluated value. Key zero is valid.
+pub record CeFrameBinding:
+	prev: u32
+	frame: u32
+	kind: u32
+	key: u32
+	payload: u32
+
+pub fn ce_frame_push(edit frames: Arena[CeDevFrame], item: CeDevFrame) -> u32:
+	if item.tag>3 or item.prev>frames.len or item.bindings!=0: return 0
+	if not frames.push(item): return 0
+	return frames.len
+
+pub fn ce_frame_get(edit frames: Arena[CeDevFrame], leaf: u32) -> CeDevFrame:
+	requires leaf>0 and leaf<=frames.len
+	return frames.at(leaf-1)
+
+fn ce_frame_local(edit bindings: Arena[CeFrameBinding], head, kind, key: u32) -> u32:
+	facets fuel
+	var link=head
+	while link!=0:
+		let row=bindings.at(link-1)
+		if row.kind==kind and row.key==key: return link
+		link=row.prev
+	return 0
+
+// Never change an existing chain on allocation failure. On a committed
+// replacement the caller receives the displaced value or code handle.
+pub fn ce_frame_put(edit frames: Arena[CeDevFrame], edit bindings: Arena[CeFrameBinding], leaf, kind, key, payload: u32, edit old: u32) -> bool:
+	requires leaf>0 and leaf<=frames.len
+	if kind<4 or kind>6 or payload==0: return false
+	var frame=frames.at(leaf-1)
+	if kind!=4 and frame.tag!=3: return false
+	let pos=ce_frame_local(edit bindings:,head:frame.bindings,kind:,key:)
+	if pos!=0:
+		var entry=bindings.at(pos-1)
+		old=entry.payload
+		entry.payload=payload
+		bindings[pos-1]=entry
+		return true
+	let entry=CeFrameBinding(prev:frame.bindings,frame:leaf,kind:,key:,payload:)
+	if not bindings.push(entry): return false
+	frame.bindings=bindings.len
+	frames[leaf-1]=frame
+	old=0
+	return true
+
+fn ce_any_frame(tag: u32) -> bool:
+	return tag<=3
+
+fn ce_component_frame(tag: u32) -> bool:
+	return tag==3
+
+fn ce_frame_search(edit frames: Arena[CeDevFrame], edit bindings: Arena[CeFrameBinding], leaf, kind, key: u32, accept: fn(u32) -> bool) -> u32:
+	facets fuel
+	var at=leaf
+	while at!=0:
+		let frame=frames.at(at-1)
+		if accept(frame.tag):
+			let pos=ce_frame_local(edit bindings:,head:frame.bindings,kind:,key:)
+			if pos!=0:
+				let row=bindings.at(pos-1)
+				return row.payload
+		at=frame.prev
+	return 0
+
+pub fn ce_frame_lookup(edit frames: Arena[CeDevFrame], edit bindings: Arena[CeFrameBinding], leaf, kind, key: u32) -> u32:
+	requires leaf<=frames.len and kind>=4 and kind<=6
+	if kind==4: return ce_frame_search(edit frames:,edit bindings:,leaf:,kind:,key:,accept:ce_any_frame)
+	return ce_frame_search(edit frames:,edit bindings:,leaf:,kind:,key:,accept:ce_component_frame)
+
+// Export directly to the snapshot lane's existing scope and path readers.
+// A short output loan is untouched, including the other two columns.
+pub fn ce_frame_export(edit frames: Arena[CeDevFrame], edit bindings: Arena[CeFrameBinding], edit links: Slice[u32], edit payloads: Slice[u32], edit pairs: Slice[u32]) -> bool:
+	facets fuel
+	if frames.len>links.len/7 or frames.len>payloads.len or bindings.len>pairs.len/4: return false
+	for i in 0..<frames.len:
+		let f=frames.at(i)
+		let p=i*7
+		links[p]=f.tag
+		links[p+1]=f.prev
+		links[p+2]=f.region
+		links[p+3]=f.position
+		links[p+4]=f.def_id
+		links[p+5]=f.slot
+		links[p+6]=f.caller
+		payloads[i]=f.value
+	for i in 0..<bindings.len:
+		let b=bindings.at(i)
+		let p=i*4
+		pairs[p]=b.frame
+		pairs[p+1]=b.kind
+		pairs[p+2]=b.key
+		pairs[p+3]=b.payload
+	return true

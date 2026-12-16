@@ -1,4 +1,5 @@
 """Negative control on the adapter, independent of Cargo feature selection."""
+import hashlib
 import re
 import os
 from pathlib import Path
@@ -7,7 +8,8 @@ import sys
 from collections import Counter
 
 
-def required_bindings(root, adapter):
+def required_bindings(root, adapter, work):
+    digests=dict(line.split() for line in (root/'oracle/bindings.sha256').read_text().splitlines())
     # Inspect the actual four generated sources. Inferring required names
     # solely from the new code would let deleting a call shrink the test.
     sys.path.insert(0,str(adapter))
@@ -17,6 +19,11 @@ def required_bindings(root, adapter):
         for name in build.owners:
             source=(build.source/'contract/cli/src'/name).read_text()
             rendered=build.adapt(name,source)
+            assert hashlib.sha256(rendered.encode()).hexdigest()==digests[name],name
+            if name=='session.rs':
+                start=rendered.index('pub fn source_graph(')
+                end=rendered.index('\n    }',start)+6
+                (work/'probe_graph.rs').write_text('impl GraphSession {\n'+rendered[start:end]+'\n}\n')
             calls.update((name,k) for k in re.findall(r'k::(cli_\w+)\(',rendered))
     finally:
         sys.path.pop(0)
@@ -36,7 +43,7 @@ def probe(root,work,compile_rs,run,report):
     kept=original[original.index('use crate::cx::CompileCx;')+len('use crate::cx::CompileCx;'):original.index('pub struct Retained')].rsplit('///',1)[0]
     clear=original[original.index('fn cleared('):original.index('/// Build the app')]
     (work/'probe_retention.rs').write_text(kept+retained+clear)
-    names=required_bindings(root,adapter)
+    names=required_bindings(root,adapter,work)
     template=(Path(os.environ['RUST_TREE'])/'contract/cli/src/cache.rs').read_text()
     stats=template[template.index('/// Session-scoped parse/design'):template.index('/// Layer 1 content')]
     (work/'probe_cache.rs').write_text(stats+cache)

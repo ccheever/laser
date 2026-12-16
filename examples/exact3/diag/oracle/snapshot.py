@@ -14,3 +14,9 @@ for path in sorted(root.rglob('*.lsrk')):
     print(path, 'matches snapshots', ', '.join(matches) or 'none')
     if pin not in matches:
         raise SystemExit(f'{path} differs from snapshot {pin}')
+
+# Optional siblings from base/toml/ADOPT.md are published separately.
+for path in sorted(Path('shared-toml').glob('*.lsrk')):
+    upstream = Path('../base/toml') / path.name
+    if upstream.exists() and upstream.read_bytes() != path.read_bytes():
+        raise SystemExit(f'{path} differs from {upstream}')

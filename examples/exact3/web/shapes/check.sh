@@ -11,4 +11,10 @@ fi
 export CARGO_NET_OFFLINE=true CARGO_PROFILE_TEST_DEBUG=0 CARGO_PROFILE_RELEASE_LTO=false
 mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
 python3 -B ../../base/refresh.py vendor/base
+case "${1:-check}" in
+    replay|check|refresh|projection|project-bench)
+        PYTHONPATH="$PWD/oracle" CARGO_PROFILE_DEV_DEBUG=0 python3 -B row/check.py "$@"
+        if [[ "${1:-}" == projection || "${1:-}" == project-bench ]]; then exit 0; fi
+        ;;
+esac
 exec python3 -B oracle/check.py "$@"
