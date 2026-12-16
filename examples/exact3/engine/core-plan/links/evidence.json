@@ -11,14 +11,14 @@
       {
         "command": "$LASER build links.lsrk --release --lean --emit-abi links_abi --static-lib links_abi/liblinks.a",
         "exit": 0,
-        "approved": 126,
-        "residual": 58
+        "approved": 127,
+        "residual": 57
       },
       {
         "command": "$LASER build columns.lsrk --release --lean --emit-abi columns_abi --static-lib columns_abi/libcolumns.a",
         "exit": 0,
-        "approved": 298,
-        "residual": 195
+        "approved": 299,
+        "residual": 194
       },
       {
         "command": "$LASER verify production.lsrk --lean",
@@ -771,8 +771,8 @@
           "app_and_declared_fixture_plans"
         ],
         "column_cases": [
-          "columns::tests::a_vertical_splitter_carries_focus_orientation_and_a_fraction_of_its_range",
-          "columns::tests::state_distinguishes_expanded_collapsed_omitted_and_live_off"
+          "columns::tests::state_distinguishes_expanded_collapsed_omitted_and_live_off",
+          "columns::tests::a_vertical_splitter_carries_focus_orientation_and_a_fraction_of_its_range"
         ],
         "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
         "census": [
@@ -781,9 +781,9 @@
           "fixtures\t16"
         ],
         "diagnostics": [
-          "thread '<unnamed>' (808837906) panicked at engine/core-plan/tests/census.rs:344:9:",
+          "thread '<unnamed>' (814634266) panicked at engine/core-plan/tests/census.rs:344:9:",
           "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
-          "thread 'app_and_declared_fixture_plans' (808837905) panicked at engine/core-plan/tests/census.rs:355:10:",
+          "thread 'app_and_declared_fixture_plans' (814634264) panicked at engine/core-plan/tests/census.rs:355:10:",
           "error: test failed, to rerun pass `-p exact-core-plan --test census`",
           "error: 1 target failed:"
         ]
@@ -835,8 +835,8 @@
         ],
         "CARGO_TARGET_DIR": "$BUILD/adapted-target",
         "column_cases": [
-          "columns::tests::state_distinguishes_expanded_collapsed_omitted_and_live_off",
-          "columns::tests::a_vertical_splitter_carries_focus_orientation_and_a_fraction_of_its_range"
+          "columns::tests::a_vertical_splitter_carries_focus_orientation_and_a_fraction_of_its_range",
+          "columns::tests::state_distinguishes_expanded_collapsed_omitted_and_live_off"
         ],
         "census_sha256": "7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904",
         "census": [
@@ -878,9 +878,9 @@
         "same_outcomes": true,
         "same_census": true,
         "diagnostics": [
-          "thread '<unnamed>' (808881192) panicked at engine/core-plan/tests/census.rs:344:9:",
+          "thread '<unnamed>' (814698499) panicked at engine/core-plan/tests/census.rs:344:9:",
           "census differs at line 1; inspect EXACT_CORE_PLAN_CENSUS_OUTPUT before updating the ledger",
-          "thread 'app_and_declared_fixture_plans' (808881191) panicked at engine/core-plan/tests/census.rs:355:10:",
+          "thread 'app_and_declared_fixture_plans' (814698498) panicked at engine/core-plan/tests/census.rs:355:10:",
           "error: test failed, to rerun pass `-p exact-core-plan --test census`",
           "error: 1 target failed:"
         ]
@@ -962,25 +962,25 @@
     ]
   },
   "base_snapshots": {
-    "vendor/base/fields.lsrk": "003,004,005,006",
-    "vendor/base/libm/binary.lsrk": "005,006",
-    "vendor/base/libm/cube.lsrk": "005,006",
-    "vendor/base/libm/elementary.lsrk": "005,006",
-    "vendor/base/libm/fused.lsrk": "005,006",
-    "vendor/base/libm/integral.lsrk": "005,006",
-    "vendor/base/libm/libm-LICENSE.txt": "005,006",
-    "vendor/base/libm/logarithm.lsrk": "005,006",
-    "vendor/base/libm/power.lsrk": "005,006",
-    "vendor/base/libm/remainder.lsrk": "005,006",
-    "vendor/base/libm/roots.lsrk": "005,006",
-    "vendor/base/libm/selection.lsrk": "005,006",
-    "vendor/base/libm/single.lsrk": "005,006",
-    "vendor/base/libm/trig.lsrk": "005,006",
-    "vendor/base/number.lsrk": "006",
-    "vendor/base/text.lsrk": "005,006"
+    "vendor/base/fields.lsrk": "003,004,005,006,007",
+    "vendor/base/libm/binary.lsrk": "005,006,007",
+    "vendor/base/libm/cube.lsrk": "005,006,007",
+    "vendor/base/libm/elementary.lsrk": "005,006,007",
+    "vendor/base/libm/fused.lsrk": "005,006,007",
+    "vendor/base/libm/integral.lsrk": "005,006,007",
+    "vendor/base/libm/libm-LICENSE.txt": "005,006,007",
+    "vendor/base/libm/logarithm.lsrk": "005,006,007",
+    "vendor/base/libm/power.lsrk": "005,006,007",
+    "vendor/base/libm/remainder.lsrk": "005,006,007",
+    "vendor/base/libm/roots.lsrk": "005,006,007",
+    "vendor/base/libm/selection.lsrk": "005,006,007",
+    "vendor/base/libm/single.lsrk": "005,006,007",
+    "vendor/base/libm/trig.lsrk": "005,006,007",
+    "vendor/base/number.lsrk": "006,007",
+    "vendor/base/text.lsrk": "005,006,007"
   },
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "compiler_sha256": "1bff589d0720bbdf68855dd2b97c1c200fdb3faf87c6a57653c72b2fe196cb16",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "darwin_native_linker": "CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld",
