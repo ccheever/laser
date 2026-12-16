@@ -60,30 +60,44 @@
         "results": [
           "replayed 11"
         ]
-      },
-      {
-        "command": "kmutate $WORK/mutations/port.lsrk --root $WORK/mutations --max 3 --out survivors.tsv --run cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" test replay.lsrk --json",
-        "exit": 0
       }
     ],
     "3": []
   },
   "base": {
     "text.lsrk": "007",
-    "remainder.lsrk": "007",
-    "trig.lsrk": "007",
-    "integral.lsrk": "007",
-    "fused.lsrk": "007",
-    "cube.lsrk": "007",
-    "power.lsrk": "007"
+    "libm/remainder.lsrk": "007",
+    "libm/trig.lsrk": "007",
+    "libm/integral.lsrk": "007",
+    "libm/fused.lsrk": "007",
+    "libm/cube.lsrk": "007",
+    "libm/power.lsrk": "007"
   },
   "lean": {
     "approved": 471,
     "residual": 201
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "controls": {
+    "entries": [
+      "cl_export"
+    ],
+    "refused": [
+      "cl_export"
+    ],
+    "rust_substitutions": [
+      "cl_export"
+    ]
+  },
   "vectors": 9,
   "comparison": "matched 1033 export decisions",
+  "entries": [
+    [
+      "tests.lsrk",
+      "complete",
+      11
+    ]
+  ],
   "tests": {
     "passed": 11,
     "failed": 0,
@@ -94,6 +108,11 @@
     ]
   },
   "wasm": "replayed 11",
+  "sweep": {
+    "command": "kmutate $WORK/mutations/port.lsrk --root $WORK/mutations --max 3 --out survivors.tsv --run cat \"$PROBE/pre\" port.lsrk \"$PROBE/checks\" > replay.lsrk && \"$LASER\" test replay.lsrk --json",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "cached": true
+  },
   "mutations": "kmutate: port.lsrk: 15 possible faults, trying 3; unchanged copy passed in 171 s\nkmutate: port.lsrk: 3 seeded, 3 refused, 0 timed out, 0 SURVIVED\n",
   "passed": true
 }

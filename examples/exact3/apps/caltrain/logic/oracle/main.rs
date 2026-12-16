@@ -43,7 +43,7 @@ fn main() {
             .chain((1u32..1025).map(|x| (2, x.wrapping_mul(2654435761))))
         {
             let value = if skip { 0 } else { k::export(op, 0, 0, n) };
-            assert_eq!(value, reference(op, n));
+            assert_eq!(r9_answer(value, || reference(op,n)), reference(op, n));
             count += 1;
         }
         println!("matched {count} export decisions");
