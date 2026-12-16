@@ -341,3 +341,22 @@ generated Ty cases separately from the generic editor client. Both a
 skipped call with the stock answer and a changed answer with the K
 call observed were refused for every comparison. The revised Plan
 classifier mutation failed 11 tests on the 214-test replay.
+
+## Second audit and driver dispatch
+
+[observed] A million generated inputs missed an empty feature dimension.
+The writer sweep always supplied an empty call set, and a single
+reserved name could never expose competition between two refusals.
+I added the smallest inputs that separate those answers, including
+a root hidden from the writer but reachable through another field.
+Every input now passes its own set to both arms. The new direct
+cases also distinguish a two-byte export prefix and a one-byte
+standard-library operand. See [the response](AUDIT-RESPONSE.md).
+
+[observed] The sibling driver's stage selection reached the text and
+supplied-source call sites through only numeric IDs. The compile
+coordinator accepts a small history and chooses which pass to request.
+The IDs do not give it the syntax tree or the diagnostic text.
+The driver and emitter may share that protocol without sharing
+the Rust owners. Exposing these stages required no new K syntax.
+I did not measure the driver's unrelated compiler workloads here.

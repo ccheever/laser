@@ -205,3 +205,42 @@ the source column. Every parsed field matched the individual sampler
 files after reordering. A second checkout reused the results. In that
 copy, changing the compiler pin or one of the implementation, base,
 test, harvest, trial, vector and two result files invalidated the record.
+
+## Remaining test owners
+
+The new sibling driver in merge 78bbf7a87a selects stages from a
+completion log. [The focused integration](oracle/driver_cases.py)
+runs the original TypeScript refusal cases and the unknown-handler
+case through it. It restores stock writers for this pass. With the
+K call skipped, every case fails. With the first stage replaced after
+the K call, every case also fails. The driver determines which passes
+run and when to stop. The parser, analysis, error construction,
+lowering and the runner still supply the actual results in Rust.
+The 190-line test row is partial at rung 1. The two subprocess cases
+in the other partial file still need the command group.
+
+## First paired run and retry
+
+The [first logs](oracle/round2-first.txt.gz) contain the following
+failures. The adapter suite passed 2,294 cases and failed 117. Stock
+passed 2,295 and failed 116. The single additional failure exceeded
+the five-second subprocess threshold. Running that test alone with
+unchanged code and threshold passed in 1.29 seconds. The new binding
+trace needed crate-qualified helper names because generated functions
+are inside ffi. I corrected the qualifiers and reran the live check.
+It rejected all 20 changed binding returns.
+
+    action parameter inference did not terminate: some(a{i})
+    error[E0425]: cannot find function `poison` in this scope
+    error[E0425]: cannot find function `arm` in this scope
+
+The checks retain the original failure alongside the replacement
+run in [the report](REPORT.md).
+
+The [paired rerun](oracle/suite-output.txt.gz) matched the 116 stock
+failures by name. The action inference case passed in both suites.
+All 21 assigned and 19 dependent tests passed on each build. The
+runtime probe matched 4,040 answers, rejected each skipped call and
+each changed answer, and rejected changes to all 20 binding returns.
+The differential check distinguishes these results from rung 3,
+which still requires passing suites.
