@@ -1572,3 +1572,17 @@ The profile ordinal is checked against exact_color::PROFILES.
 The original comparison identified profile variants only. The
 stricter repeat gave identical totals. Both clients are in the
 root check.
+
+[observed] At 5c6b2a4690 the nine individual importer runs
+passed 48 tests and rejected all nine deterministic importer
+faults. The clean build and the repeated benchmark emitted
+byte-identical production archives. On 3214567e, native Lean
+approved 7,057 sites and retained 3,043. Of 1,261 functions,
+718 verified. The nine [paired samples](baseline.json) passed
+the output and checksum checks on 140,000 position-try calls
+following 7,000 warmups. Median stock time and peak RSS were
+44.121 ms and 2,408,448 bytes. Integrated medians were 29.515 ms
+and 2,244,608 bytes. The repeated Rust control measured 76.212 ms
+and 2,392,064 bytes. The median paired time change was -35.01%.
+The two Rust runs disagree considerably on this shared machine.
+This measurement cannot establish a speed advantage.
