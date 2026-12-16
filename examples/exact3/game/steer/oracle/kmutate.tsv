@@ -319,3 +319,43 @@ school.lsrk	175	1	<=	<	refused	2	if as_u64(i)<limit and f64_from_bits(distances[
 school.lsrk	178	1	not base_sort64(keys:,edit p: rank)	true	refused	2	if not base_sort64(keys:,edit p: rank): return 0xffffffff	initial replay
 school.lsrk	178	1	not base_sort64(keys:,edit p: rank)	false	refused	2	if not base_sort64(keys:,edit p: rank): return 0xffffffff	initial replay
 school.lsrk	184	1	totals.len!=2	false	refused	2	if totals.len!=2: return false	initial replay
+state.lsrk	8	1	slot>=rows.len	false	refused	5	if slot>=rows.len: return st_absent()	initial replay
+state.lsrk	8	1	slot>=rows.len	true	refused	5	if slot>=rows.len: return st_absent()	initial replay
+state.lsrk	8	1	>=	>	refused	5	if slot>=rows.len: return st_absent()	initial replay
+state.lsrk	10	1	!=	==	refused	5	if not st_slot(present: row.live!=0,stored: row.generation,required: generation): return st_absent()	initial replay
+state.lsrk	10	1	not st_slot(present: row.live!=0,stored: row.generation,required: generation)	false	refused	4	if not st_slot(present: row.live!=0,stored: row.generation,required: generation): return st_absent()	initial replay
+state.lsrk	10	1	not	(removed)	refused	4	if not st_slot(present: row.live!=0,stored: row.generation,required: generation): return st_absent()	initial replay
+state.lsrk	18	1	<=	<	refused	4	requires start<=slot	follow-up replay
+state.lsrk	22	1	<	<=	refused	1	for i in start..<slot: rows[i]=st_absent()	initial replay
+state.lsrk	25	1	keep	false	refused	5	if keep: return start	initial replay
+state.lsrk	25	1	keep	true	refused	5	if keep: return start	initial replay
+state.lsrk	38	1	and	or	refused	5	if name.len==12 and name.eq_at(0,b"blend_weight"): return 1	initial replay
+state.lsrk	38	1	name.len==12 and name.eq_at(0,b"blend_weight")	true	refused	5	if name.len==12 and name.eq_at(0,b"blend_weight"): return 1	initial replay
+state.lsrk	40	1	==	!=	refused	4	if name.len==8 and name.eq_at(0,b"cand_vel"): return 3	initial replay
+state.lsrk	40	1	name.len==8 and name.eq_at(0,b"cand_vel")	true	refused	5	if name.len==8 and name.eq_at(0,b"cand_vel"): return 3	initial replay
+state.lsrk	41	1	==	!=	refused	4	if name.len==12 and name.eq_at(0,b"follow_empty"): return 4	initial replay
+state.lsrk	42	1	==	!=	refused	4	if name.len==10 and name.eq_at(0,b"follow_idx"): return 5	initial replay
+state.lsrk	43	1	name.len==15 and name.eq_at(0,b"follow_waypoint")	true	refused	7	if name.len==15 and name.eq_at(0,b"follow_waypoint"): return 6	initial replay
+state.lsrk	43	1	name.len==15 and name.eq_at(0,b"follow_waypoint")	false	refused	5	if name.len==15 and name.eq_at(0,b"follow_waypoint"): return 6	initial replay
+state.lsrk	43	1	and	or	refused	6	if name.len==15 and name.eq_at(0,b"follow_waypoint"): return 6	initial replay
+state.lsrk	43	1	==	!=	refused	7	if name.len==15 and name.eq_at(0,b"follow_waypoint"): return 6	initial replay
+state.lsrk	44	1	name.len==7 and name.eq_at(0,b"hz_zero")	false	refused	5	if name.len==7 and name.eq_at(0,b"hz_zero"): return 7	initial replay
+state.lsrk	45	1	==	!=	refused	6	if name.len==15 and name.eq_at(0,b"negative_scalar"): return 8	initial replay
+state.lsrk	46	1	==	!=	refused	4	if name.len==22 and name.eq_at(0,b"non_finite_translation"): return 9	initial replay
+state.lsrk	46	1	name.len==22 and name.eq_at(0,b"non_finite_translation")	true	refused	5	if name.len==22 and name.eq_at(0,b"non_finite_translation"): return 9	initial replay
+state.lsrk	46	1	name.len==22 and name.eq_at(0,b"non_finite_translation")	false	refused	5	if name.len==22 and name.eq_at(0,b"non_finite_translation"): return 9	initial replay
+state.lsrk	47	1	==	!=	refused	5	if name.len==14 and name.eq_at(0,b"non_finite_vec"): return 10	initial replay
+state.lsrk	48	1	name.len==17 and name.eq_at(0,b"non_unit_rotation")	true	refused	6	if name.len==17 and name.eq_at(0,b"non_unit_rotation"): return 11	initial replay
+state.lsrk	49	1	name.len==14 and name.eq_at(0,b"priority_empty")	true	refused	5	if name.len==14 and name.eq_at(0,b"priority_empty"): return 12	initial replay
+state.lsrk	49	1	and	or	refused	5	if name.len==14 and name.eq_at(0,b"priority_empty"): return 12	initial replay
+state.lsrk	49	1	name.len==14 and name.eq_at(0,b"priority_empty")	false	refused	5	if name.len==14 and name.eq_at(0,b"priority_empty"): return 12	initial replay
+state.lsrk	50	1	and	or	refused	4	if name.len==14 and name.eq_at(0,b"priority_plane"): return 13	initial replay
+state.lsrk	51	1	and	or	refused	4	if name.len==14 and name.eq_at(0,b"priority_speed"): return 14	initial replay
+state.lsrk	52	1	and	or	refused	5	if name.len==13 and name.eq_at(0,b"priority_tilt"): return 15	initial replay
+state.lsrk	52	1	==	!=	refused	7	if name.len==13 and name.eq_at(0,b"priority_tilt"): return 15	initial replay
+state.lsrk	52	1	name.len==13 and name.eq_at(0,b"priority_tilt")	false	refused	5	if name.len==13 and name.eq_at(0,b"priority_tilt"): return 15	initial replay
+state.lsrk	53	1	name.len==10 and name.eq_at(0,b"school_len")	false	refused	4	if name.len==10 and name.eq_at(0,b"school_len"): return 16	initial replay
+state.lsrk	53	1	name.len==10 and name.eq_at(0,b"school_len")	true	refused	5	if name.len==10 and name.eq_at(0,b"school_len"): return 16	initial replay
+state.lsrk	54	1	name.len==19 and name.eq_at(0,b"school_missing_pose")	true	refused	5	if name.len==19 and name.eq_at(0,b"school_missing_pose"): return 17	follow-up replay
+state.lsrk	54	1	name.len==19 and name.eq_at(0,b"school_missing_pose")	false	refused	4	if name.len==19 and name.eq_at(0,b"school_missing_pose"): return 17	initial replay
+state.lsrk	54	1	and	or	refused	5	if name.len==19 and name.eq_at(0,b"school_missing_pose"): return 17	initial replay

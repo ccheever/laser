@@ -21,14 +21,26 @@ pub fn raise(status: u32, s: &Words, a: &Args) -> ! {
 }
 // K renders every byte of the text and chooses the delivery arguments.
 // The host converts them to the core Refusal type and raises it. Core's
-// Refusal holds &'static str, so a delivered text is leaked once per refusal.
+// Refusal and a static panic hold &'static str, so each distinct text K
+// renders is kept once and reused: the codes, subjects and argument-free
+// templates are a finite set, so repeated refusals allocate nothing.
 fn text(fields: &[u32; 7], part: u32) -> String {
     let mut buf = [0u8; 512];
     let n = ffi::cam_message(fields, part, &mut buf).unwrap();
     String::from_utf8(buf[..n as usize].to_vec()).unwrap()
 }
 fn leak(fields: &[u32; 7], part: u32) -> &'static str {
-    Box::leak(text(fields, part).into_boxed_str())
+    use std::collections::HashSet;
+    use std::sync::{Mutex, OnceLock};
+    static KEPT: OnceLock<Mutex<HashSet<&'static str>>> = OnceLock::new();
+    let rendered = text(fields, part);
+    let mut kept = KEPT.get_or_init(Default::default).lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(&known) = kept.get(rendered.as_str()) {
+        return known;
+    }
+    let known: &'static str = Box::leak(rendered.into_boxed_str());
+    kept.insert(known);
+    known
 }
 fn arguments(fields: &[u32; 7], words: &[u32], count: usize) -> Vec<Argument> {
     let mut out = Vec::new();

@@ -7,12 +7,9 @@ present.lsrk	4	<	<=	The only added case has slot equal to count. Returning eithe
 scopes.lsrk	46	<	<=	When the deadline is equal this rewrites a private word with the identical value. The comparison already accessed that word and the return and deadline are unchanged.
 driver.lsrk	7	>	>=	At equality current plus delta is exactly u64::MAX. The early return gives the identical sum without overflowing. Both paths are pure.
 cleanup.lsrk	12	action==6	false	Action 6 skips every following arm (1 or 2, below 3, 4 and 5). The common return sets action 6 with unchanged index.
-declarations.lsrk	57	bucket==slots.len	false	No full table is reachable. The index starts empty with twice the input length in slots and accepts at most one new key per input. The complete wrapping probe must encounter that key or a vacancy.
-declarations.lsrk	57	false	true	No full table is reachable. The index starts empty with twice the input length in slots and accepts at most one new key per input. The complete wrapping probe must encounter that key or a vacancy.
-declarations.lsrk	61	false	true	No full table is reachable. The index starts empty with twice the input length in slots and accepts at most one new key per input. The complete wrapping probe must encounter that key or a vacancy.
-declarations.lsrk	61	bucket==slots.len	false	No full table is reachable. The index starts empty with twice the input length in slots and accepts at most one new key per input. The complete wrapping probe must encounter that key or a vacancy.
-copies.lsrk	84	>	>=	Assigning the identical tick again at equality leaves the maximum unchanged and has no other effect.
-copies.lsrk	99	candidate.serial!=0	true	A zero-serial failed candidate is empty or owns one unshared fill. The extra clear is a no-op on empty. Otherwise it consumes that one claim and the following clear sees a stale token and returns before any effect. Both return codes are discarded on rollback.
+declarations.lsrk	62	bucket==slots.len	false	No full table is reachable. The index starts empty with twice the input length in slots and accepts at most one new key per input. The complete wrapping probe must encounter that key or a vacancy.
+copies.lsrk	43	false	true	The Fragile equality rule dispatches on the two words. Only the Touchy rule can read or consume the armed flag.
+copies.lsrk	107	candidate.serial!=0	true	A zero-serial failed candidate is empty or owns one unshared fill. The extra clear is a no-op on empty. Otherwise it consumes that one claim and the following clear sees a stale token and returns before any effect. Both return codes are discarded on rollback.
 batch.lsrk	47	3	4	Only a complete preparation reaches publication. Every item has a unique busy slot with its original key and birth, a nonzero epoch and an owned reservation. No edits intervene, so the shared publish preconditions cannot fail.
 machine.lsrk	20	false	true	Compared reads only the two encoded values. The armed flag is specific to Touchy.
 machine.lsrk	46	sibling==1	true	The sibling comparison cannot interrupt with its flag off. Equality already implies a sibling value of seven.
@@ -32,3 +29,4 @@ pair.lsrk	18	0	1	The right key is a fresh valid claim in a private pool. No oper
 pair.lsrk	19	0	1	The left claim stays live when the right is released, including the shared-key case where the count drops from two to one.
 pair.lsrk	20	pool.used!=0	false	Only two claims can enter this initially empty pool. Their successful drops necessarily leave zero bytes.
 pair.lsrk	20	0	1	The surviving change alters the unreachable return after both drops. The other sampled zero on the same line changes the comparison and is refused.
+readers.lsrk	62	false	true	The local bank is either disabled or successfully opened with all 54 cells. If opening failed, the first add would return false. Reset therefore always succeeds at this point.

@@ -1,0 +1,58 @@
+// Lexicographic host registry. Each end is exclusive. Payload slot i
+// corresponds to the bytes [ends[i-1], ends[i]). No separator is reserved.
+// Lookup returns an insertion slot and the high bit of the next word on a hit.
+@export_abi
+pub fn ses_host_locate(keys: Slice[u8], ends: Slice[u32], name: Slice[u8]) -> u64:
+	var lo: u32=0
+	var hi=ends.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		var first: u32=0
+		if mid>0: first=ends[mid-1]
+		let end=ends[mid]
+		if first>=end or end>keys.len: return 18446744073709551615
+		let count=end-first
+		var i: u32=0
+		while i<count and i<name.len and keys[first+i]==name[i]:
+			i+=1
+		if i==count and i==name.len: return 4294967296+as_u64(mid)
+		if i==count or (i<name.len and keys[first+i]<name[i]):
+			lo=mid+1
+		else:
+			hi=mid
+	return as_u64(lo)
+
+// The caller lends spare space and the position obtained from locate.
+// Insertion or removal shifts the suffix exactly once.
+@export_abi
+pub fn ses_host_register(edit keys: Slice[u8], edit ends: Slice[u32], count, at: u32, name: Slice[u8]) -> bool:
+	if at>count or count>=ends.len or name.len==0: return false
+	var used: u32=0
+	var first: u32=0
+	if count>0: used=ends[count-1]
+	if at>0: first=ends[at-1]
+	if first>used or used>keys.len or name.len>keys.len-used: return false
+	var i=used
+	while i>first:
+		i-=1
+		keys[i+name.len]=keys[i]
+	for j in 0..<name.len: keys[first+j]=name[j]
+	i=count
+	while i>at:
+		ends[i]=ends[i-1]+name.len
+		i-=1
+	ends[at]=first+name.len
+	return true
+
+@export_abi
+pub fn ses_host_unregister(edit keys: Slice[u8], edit ends: Slice[u32], at: u32) -> u32:
+	if at>=ends.len: return 0
+	let used=ends[ends.len-1]
+	let end=ends[at]
+	var first: u32=0
+	if at>0: first=ends[at-1]
+	if first>=end or end>used or used>keys.len: return 0
+	let size=end-first
+	for i in end..<used: keys[i-size]=keys[i]
+	for i in at+1..<ends.len: ends[i-1]=ends[i]-size
+	return size

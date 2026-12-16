@@ -114,6 +114,14 @@ def harvest():
     modules+=(oracle/'wait.rs').read_text().replace('// pinned replace',replacement)
     modules+=fragments(crate)+(oracle/'physics.rs').read_text()
     modules+=record_fragments(crate)+(oracle/"records.rs").read_text()
+    registration=(crate/'src/lib.rs').read_text().split('    fn register_shared<',1)[1]
+    def fragment(start,stop):
+        i=registration.index(start)
+        return registration[i:registration.index(stop,i)]
+    probe=(oracle/'registration.rs').read_text()
+    probe=probe.replace('// POSE_BRANCH', fragment('if self.fault(Fault2d::FullResort)', 'let mut parts = shader::Parts'))
+    probe=probe.replace('// SAMPLER_BRANCH', fragment('r.sampler(', 'let layout = [VertexFormat'))
+    modules+=probe.replace('// QUAD_BYTES', fragment('let mut quad = Vec::with_capacity', 'let quad = r.geometry'))
     modules+=clip_fragments(crate)+(oracle/"clips.rs").read_text()
     modules+=generation_fragments(crate,oracle)
     modules+=example_fragments(crate)
@@ -175,7 +183,11 @@ def harvest():
     run('rustc','--edition=2021','--extern','k=libg2_native.rlib',oracle/'shader_bytes.rs','-o','shader_bytes')
     run('./shader_bytes')
     evidence['shader_byte_comparisons']=len(shaders.splitlines())
-    return run('./reference')+extra+shaders
+    result=run('./reference')
+    variants={key:int((work/(key+'-count')).read_text()) for key in ('layer','particle')}
+    assert variants==dict(layer=160,particle=6),variants
+    evidence['shader_extensions']=variants
+    return result+extra+shaders
 
 checks=join(sorted(oracle.glob('*.lsrk'))+[oracle/'install/check.lsrk'])
 def replay(vectors,supplement=False):
@@ -210,10 +222,17 @@ def replay(vectors,supplement=False):
         count=int(run('node',oracle/'wasm.mjs'))
         assert count==expected>0
         return
-    result=run(laser,'test','tests.lsrk')
-    print(result,flush=True)
-    passed,total=map(int,re.search(r'(\d+)/(\d+) passed',result).groups())
-    assert passed==total>0
+    report=json.loads(run(laser,'test','tests.lsrk','--json','--native-timeout-ms','3600000'))
+    assert report['test_report_version']==2 and report['ok'] and not report['entry_errors']
+    entry,=report['entries']
+    assert entry['path']=='tests.lsrk' and entry['status']=='complete'
+    found=[t['name'] for t in entry['tests']]
+    expected=re.findall(r'^(?:pub )?fn (test_\w+)\(',src+suite,re.M)
+    assert sorted(found)==sorted(expected) and all(t['status']=='passed' for t in entry['tests'])
+    passed=report['passed']
+    assert passed==len(found)>0 and not report['failed']
+    assert report['arms']==['native-o3','native-asan-ubsan','pilot']
+    print('Three-arm tests passed',passed,flush=True)
     run(laser,'build','tests.lsrk','--lean','--target=wasm32','--release',*stack)
     assert int(run('node',oracle/'wasm.mjs'))==passed
     if supplement:

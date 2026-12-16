@@ -1,0 +1,30 @@
+// A successful lookup produces no diagnostic. Keep the schema's own ID and
+// spelling tables together, including the name ordering for equal distances.
+@export_abi
+pub fn ses_inspect_property(property: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var near: FixedArray[u32, 3]=fixed_new()
+	let code=es_property(s: property, edit near: near.as_mut_slice())
+	if code<256: return 0
+	if code>257: return -2
+	var w=HostWriter(at: 0, failed: false)
+	if code==256:
+		ses_inspect_put(edit w:, edit dst:, s: b"`")
+		ses_inspect_put(edit w:, edit dst:, s: property)
+		ses_inspect_put(edit w:, edit dst:, s: b"` is a property, not a style; choose a schema style property")
+	else:
+		ses_inspect_put(edit w:, edit dst:, s: b"no schema style property `")
+		ses_inspect_put(edit w:, edit dst:, s: property)
+		ses_inspect_put(edit w:, edit dst:, s: b"`; near names: ")
+		for i in 0..<3:
+			if i!=0: ses_inspect_put(edit w:, edit dst:, s: b", ")
+			let status=ses_inspect_near(id: near[i], edit w:, edit dst:)
+			if status<0: return status
+	return host_result(w)
+
+fn ses_inspect_near(id: u32, edit w: HostWriter, edit dst: Slice[u8]) -> i64:
+	if w.failed: return -1
+	let n=sc_name(family: b"StyleId", id:, edit dst: dst.tail_mut(w.at))
+	if n==SC_NONE: return -2
+	if n==SC_SHORT: return -1
+	w.at+=n
+	return 0

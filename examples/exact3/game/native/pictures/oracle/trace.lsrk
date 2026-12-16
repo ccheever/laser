@@ -1,0 +1,30 @@
+pub fn test_episode() -> bool:
+	var events: FixedArray[u32, 6]=fixed_new()
+	events[0]=1
+	events[1]=1
+	events[2]=2
+	events[3]=4294967295
+	events[4]=3
+	var output: FixedArray[u8, 6]=fixed_new()
+	let t=gns_drive(site: 0,during: 1,limit: 2,events: events.as_slice(),edit faults: output.as_mut_slice())
+	if t.losses!=2 or t.recovered!=1 or t.max_delay!=2: return false
+	if t.attempts!=3 or t.gap!=2 or t.longest!=2 or t.episode!=1: return false
+	return output[0]==1 and output[1]==1 and output[2]==0 and output[4]==0
+
+pub fn test_repeated_ticket() -> bool:
+	var events: FixedArray[u32, 4]=fixed_new()
+	events[0]=1
+	events[1]=2
+	events[2]=2
+	var output: FixedArray[u8, 4]=fixed_new()
+	let t=gns_drive(site: 1,during: 1,limit: 2,events: events.as_slice(),edit faults: output.as_mut_slice())
+	return t.interleaved and t.losses==2 and t.pending==3 and output[1]==6 and output[2]==2
+
+pub fn test_ownership() -> bool:
+	var tickets: FixedArray[u32, 3]=fixed_new()
+	tickets[0]=2
+	tickets[2]=1
+	if not gns_owners(requests: 2,edit retired: tickets.as_mut_slice()): return false
+	if tickets[0]!=0 or tickets[1]!=1 or tickets[2]!=2: return false
+	tickets[2]=1
+	return not gns_owners(requests: 2,edit retired: tickets.as_mut_slice())

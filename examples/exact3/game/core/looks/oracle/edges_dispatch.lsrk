@@ -1,0 +1,48 @@
+pub fn test_gc_looks_mix_values() -> bool:
+	var a: FixedArray[f32, 10]=fixed_new()
+	var b: FixedArray[f32, 10]=fixed_new()
+	var x: FixedArray[u8, 2]=fixed_new()
+	var y: FixedArray[u8, 2]=fixed_new()
+	a[0]=1.0
+	b[0]=9.0
+	a[3]=2.0
+	b[3]=-1.0
+	y[0]=255
+	x[1]=43
+	if not gc_looks_mix(kind: 0, edit a: a.as_mut_slice(), b: b.as_slice(), edit x: x.as_mut_slice(), y: y.as_slice(), t: 0.25): return false
+	if a[0]!=3.0 or a[3]!=1.25 or x[0]!=0: return false
+	if not gc_looks_mix(kind: 1, edit a: a.as_mut_slice(), b: b.as_slice(), edit x: x.as_mut_slice(), y: y.as_slice(), t: 0.5): return false
+	if x[0]!=128 or x[1]!=22 or a[0]!=3.0: return false
+	if not gc_looks_mix(kind: 3, edit a: a.as_mut_slice(), b: b.as_slice(), edit x: x.as_mut_slice(), y: y.as_slice(), t: 0.5): return false
+	if a[0]!=6.0 or a[3]!=1.0: return false
+	if gc_looks_mix(kind: 2, edit a: a.as_mut_slice(), b: b.as_slice(), edit x: x.as_mut_slice(), y: y.as_slice(), t: 0.5): return false
+	if gc_looks_mix(kind: 4, edit a: a.as_mut_slice(), b: b.as_slice(), edit x: x.as_mut_slice(), y: y.as_slice(), t: 0.5): return false
+	var q: FixedArray[f32, 4]=fixed_new()
+	var h: FixedArray[f32, 4]=fixed_new()
+	q[1]=1.0
+	h[1]=-1.0
+	if not gc_looks_mix(kind: 2, edit a: q.as_mut_slice(), b: h.as_slice(), edit x: x.as_mut_slice(), y: y.as_slice(), t: 0.5): return false
+	if q[1]!=1.0: return false
+	return not gc_looks_mix(kind: 3, edit a: q.as_mut_slice(), b: h.as_slice(), edit x: x.as_mut_slice(), y: y.as_slice(), t: 0.5)
+
+pub fn test_gc_looks_timed_prefix() -> bool:
+	var src: FixedArray[GcLookTrack, 2]=fixed_new()
+	let short=gc_looks_timed(full: true, body: 1, src: src.as_slice(), capacity: 1)
+	if short.status!=4 or short.tick!=0: return false
+	let zero=gc_looks_until(full: true, body: 1, src: src.as_slice())
+	if zero.status!=1 or zero.tick!=0: return false
+	src[0]=GcLookTrack(start: 2, ticks: 3, phase: 0)
+	src[1]=GcLookTrack(start: 1, ticks: 9, phase: 0)
+	let end=gc_looks_until(full: true, body: 1, src: src.as_slice())
+	if end.status!=1 or end.tick!=10: return false
+	if gc_looks_until(full: false, body: 1, src: src.as_slice()).status!=0: return false
+	if gc_looks_until(full: true, body: 0, src: src.as_slice()).status!=0: return false
+	let unknown=gc_looks_until(full: true, body: 2, src: src.as_slice())
+	if unknown.status!=3 or unknown.tick!=0: return false
+	src[0]=GcLookTrack(start: 18446744073709551614, ticks: 1, phase: 0)
+	let edge=gc_looks_until(full: true, body: 1, src: src.as_slice())
+	if edge.status!=1 or edge.tick!=18446744073709551615: return false
+	src[0]=GcLookTrack(start: 18446744073709551614, ticks: 1, phase: 1)
+	if gc_looks_until(full: true, body: 1, src: src.as_slice()).status!=0: return false
+	src[0]=GcLookTrack(start: 1, ticks: 1, phase: 65536)
+	return gc_looks_until(full: true, body: 1, src: src.as_slice()).status==3

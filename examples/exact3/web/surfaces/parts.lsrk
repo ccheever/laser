@@ -1,0 +1,98 @@
+from "codec.lsrk" import base_encode64
+
+// Intermediate windows end at a 64-byte boundary. Only the last window
+// pads the hash and emits output. The caller never owns a partial digest.
+@export_abi
+pub fn web_surfaces_sha_part(data: Slice[u8], before: u64, last: u8, edit state: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if state.len!=8 or (last!=0 and dst.len<44): return -1
+	if (before&63)!=0 or (last==0 and (data.len&63)!=0): return -3
+	if before>0xffffffffffffffff-as_u64(data.len): return -3
+	var h=base_sha256_init_state()
+	if before!=0:
+		for i in 0..<8: h[i]=state[i]
+	let size=as_u64(data.len)
+	var blocks=size>>6
+	if last!=0: blocks=(size+72)>>6
+	var block: FixedArray[u8,64]=fixed_new()
+	var pos: u64=0
+	for i in 0..<as_u32(blocks):
+		for j in 0..<64:
+			var b: u8=0
+			if pos<size: b=data[as_u32(pos)]
+			else if pos==size: b=128
+			block[j]=b
+			pos+=1
+		if last!=0 and as_u64(i)+1==blocks:
+			let _=base_pad256(edit block:, size: before+size)
+		let _=base_sha256_compress(edit h:, block:)
+	if last==0:
+		for i in 0..<8: state[i]=h[i]
+		return 0
+	var digest: FixedArray[u8,32]=fixed_new()
+	for i in 0..<32: digest[i]=as_u8(h[i>>2]>>((as_u32(3)-(i&3))*8))
+	return base_encode64(s: digest.as_slice(), edit dst:)
+
+// '<' starts both patterns and never appears later in either.
+fn web_surfaces_advance(b, matched: u8, needle: Slice[u8]) -> u8:
+	if b==60: return 1
+	if as_u32(matched)<needle.len and needle[as_u32(matched)]==b: return matched+1
+	return 0
+
+// Carry both ASCII matches over the window boundary. A closing template
+// is a deferred refusal because a later script has higher priority.
+@export_abi
+pub fn web_surfaces_template_part(data: Slice[u8], slot, first, last: u8, edit state, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if state.len<3: return -1
+	var n: u32=0
+	if slot!=0:
+		if data.len==0: return -6
+		for i in 0..<data.len:
+			let b=data[i]
+			if not web_surfaces_alnum(b) and b!=45 and b!=95: return -6
+		if first!=0 and not web_surfaces_put(edit dst:, edit at: n, text: b"<template data-exact-swap=\""): return -1
+		if not web_surfaces_put(edit dst:, edit at: n, text: data): return -1
+		if last!=0 and not web_surfaces_put(edit dst:, edit at: n, text: b"\">"): return -1
+		return as_i64(n)
+	var script=state[0]
+	var close=state[1]
+	var refused=state[2]
+	for i in 0..<data.len:
+		var b=data[i]
+		if b>=65 and b<=90: b+=32
+		script=web_surfaces_advance(b:, matched: script, needle: b"<script")
+		close=web_surfaces_advance(b:, matched: close, needle: b"</template")
+		if script==7: return -7
+		if close==10: refused=1
+	if last!=0 and refused!=0: return -8
+	if not web_surfaces_put(edit dst:, edit at: n, text: data): return -1
+	if last!=0 and not web_surfaces_put(edit dst:, edit at: n, text: b"</template>"): return -1
+	state[0]=script
+	state[1]=close
+	state[2]=refused
+	return as_i64(n)
+
+// Pass 0 searches the entire source before pass 1 writes anything.
+// The extra bytes after count are lookahead, never emitted twice.
+@export_abi
+pub fn web_surfaces_css_part(src: Slice[u8], count: u32, scan: u8, edit found, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if count>src.len or found.len==0: return -3
+	if scan!=0:
+		if base_find(s: src, needle: WEB_SURFACES_CSSOM_BODY, start: 0)>=0: found[0]=1
+		return 0
+	var n: u32=0
+	for i in 0..<count:
+		if found[0]==0 and src[i]==105:
+			let fresh=src.len-i>=WEB_SURFACES_FRESH_NEEDLE.len and src.eq_at(i,WEB_SURFACES_FRESH_NEEDLE)
+			if fresh or (src.len-i>=WEB_SURFACES_PLAIN_NEEDLE.len and src.eq_at(i,WEB_SURFACES_PLAIN_NEEDLE)):
+				if not web_surfaces_put(edit dst:, edit at: n, text: WEB_SURFACES_CSSOM_BODY): return -1
+		if n==dst.len: return -1
+		dst[n]=src[i]
+		n+=1
+	return as_i64(n)
+
+@export_abi
+pub fn web_surfaces_css_lookahead() -> u32:
+	return WEB_SURFACES_CSSOM_BODY.len

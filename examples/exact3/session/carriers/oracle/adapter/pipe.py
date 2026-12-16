@@ -3,12 +3,12 @@ from pathlib import Path
 import shutil, subprocess
 from .install import overlay
 
-def run(tree,dest,target):
+def run(tree,dest,target,optimize=False):
     carrier=tree/"engine/carrier/src"
     source=(tree/"session/src/carried.rs").read_text()
     api=(tree/"engine/api/src/lib.rs").read_text()
     protocol=(carrier/"lib.rs").read_text()
-    work=dest/"pipe"
+    work=dest/("pipe-opt" if optimize else "pipe")
     work.mkdir(exist_ok=True)
     shutil.copy(carrier/"process.rs",work)
     shutil.copytree(carrier/"process",work/"process",dirs_exist_ok=True)
@@ -41,6 +41,9 @@ mod ses_bindings {include!("channel.rs");}
     dirs+=sorted(set(p.parent for p in (target/"debug/build").glob("*/*/out/libserde_derive-*")))
     if (target/"debug/deps").is_dir(): dirs.append(target/"debug/deps")
     args=["rustc","-Awarnings","--edition=2021","--test","pipe.rs","-L",str(dest),"-lstatic=carrier"]
+    if optimize:
+        # Keep debug-only observers and overflow behavior identical.
+        args.extend(["-O","-Cdebug-assertions=yes","-Coverflow-checks=yes"])
     for d in dirs: args.extend(["-L","dependency="+str(d)])
     for dep in ["serde","serde_json"]:
         path=next(p for d in dirs for p in d.glob("lib"+dep+"-*.rlib"))

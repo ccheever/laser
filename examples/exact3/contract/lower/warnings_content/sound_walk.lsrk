@@ -91,7 +91,7 @@ fn cl_wc_sound_path(t:Slice[u8],x:u32,edit dst:Slice[u8],edit n:u32) -> unit:
   else if t[x+20]==21 or t[x+20]==31:
     var mask:Arena[u8]=arena_new(0)
     if not cl_wc_pattern(t:,x:,edit pattern:mask):
-      n=CL_WC_FULL
+      n=CL_WC_BAD
       return
     let pattern=mask.as_slice()
     if not cl_wc_wav(pattern) or base_find(s:pattern,needle:b"assets/",start:0)<0: return
@@ -116,7 +116,7 @@ pub fn cl_warnings_sounds(t:Slice[u8],edit dst:Slice[u8]) -> u32:
   facets no_gc, fuel
   if not cl_wc_valid(t): return CL_WC_BAD
   var media:Arena[u32]=arena_new(0)
-  if not cl_wc_sources(t:,edit media:): return CL_WC_FULL
+  if not cl_wc_sources(t:,edit media:): return CL_WC_BAD
   var n:u32=0
   var i=cl_wc_first(t:,p:0)
   while i<t.len and t[i+20]>=6:
@@ -128,8 +128,10 @@ pub fn cl_warnings_sounds(t:Slice[u8],edit dst:Slice[u8]) -> u32:
     let x=cl_wc_first(t:,p:i)
     if not skip and x<t.read_u32_le(i): cl_wc_sound_expr(t:,x:,edit dst:,edit n:)
     i=t.read_u32_le(i)
-  var p=cl_wc_reverse(t:,p:0)
+  var stack:Arena[u32]=arena_new(0)
+  var p=cl_wc_reverse(t:,p:0,edit stack:)
   while p!=0 and n<CL_WC_FULL:
+    if p==CL_WC_BAD: return CL_WC_BAD
     if t[p+20]<5:
       let is_media=cl_wc_media(t:,p:)
       var a=cl_wc_first(t:,p:p)
@@ -139,5 +141,5 @@ pub fn cl_warnings_sounds(t:Slice[u8],edit dst:Slice[u8]) -> u32:
           if t[a+20]<20: x=cl_wc_first(t:,p:a)
           if x<t.read_u32_le(a): cl_wc_sound_expr(t:,x:,edit dst:,edit n:)
         a=t.read_u32_le(a)
-    p=cl_wc_reverse(t:,p:)
+    p=cl_wc_reverse(t:,p:,edit stack:)
   return n

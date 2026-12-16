@@ -2,8 +2,11 @@
 
 This is an experimental interface for the engine at Exact3 fa6a2bcc.
 [Plan](PLAN.md) defines lifetimes and [groups](GROUPS.tsv) assigns writers.
-The lead owns [paint](coverage.csv), [engine](engine/coverage.csv)
-and [geometry](geometry/coverage.csv). Each other writer owns its own coverage.csv. The table covers the union of product, development, native, web, SSR,
+The lead maintains the [geometry](geometry/coverage.csv),
+[traces](traces/coverage.csv), [scroll](scroll/coverage.csv)
+and [contracts](contracts/coverage.csv) checks. The [paint](coverage.csv) and
+[engine](engine/coverage.csv) handoffs are open for separate writers.
+Each group has one ledger. The table covers the union of product, development, native, web, SSR,
 drawing, JS and no-std configurations. The pin's Rust implementation is
 the reference for all unported behavior.
 
@@ -365,32 +368,49 @@ on native64 and wasm32 and exercise the shared modules as siblings.
 It writes [shared/evidence.json](shared/evidence.json). This mode leaves
 the full result and its integration failures in evidence.json intact.
 Run `python3 -B oracle/seams.py` afterward to compare this evidence with
-the production file hashes, the mutation reports, the public names in
+the current join order and digest, module and test hashes, mutation
+reports, the public names in
 [EXPORTS.md](EXPORTS.md) and the waiting paths in [SEAMS.tsv](SEAMS.tsv).
-For a changed shared module, run `shared/mutations.sh NAME` and copy
-NAME.tsv from the core-engine/shared-mutations directory under
-CARGO_TARGET_DIR to shared/NAME-mutations.tsv after reviewing survivors.
+For a changed shared module, run `shared/mutations.sh NAME`. It
+runs the sibling Wasm tests first, then the full module check on
+survivors. Review all survivors and copy NAME.tsv and NAME.json
+from the core-engine/shared-mutations directory under CARGO_TARGET_DIR
+to shared/NAME-mutations.tsv and shared/NAME-mutations.json. The latter
+binds the report to the compiler pin, scripts, tests and transitive
+sibling sources including generated files. The combined check verifies
+these inputs. Older reports without these hashes are historical.
+The current module check records the implementation and test digests
+separately.
 [LEAD-NOTES.md](LEAD-NOTES.md) gives the changes by consumer.
 [NEEDS.md](NEEDS.md) lists outstanding owner interfaces.
 
 Use `./check.sh joined` to run the production join and integrated Rust
 checks without repeating each individual group check.
 
-The full check copies each landed group to scratch, runs its check, probes
-the shared declarations and builds the production join in manifest
-order. The root runs paint directly and also checks a standalone paint
+The full check builds the production join in manifest order and tests
+the shared declarations. On success it saves that stage alone in the
+run directory as seams-evidence.json. It then copies each landed group
+to scratch and runs its check. The root runs paint directly and also checks a standalone paint
 driver when one is present. Group evidence is embedded under
 combined.groups. A zero exit still fails the aggregate when a group
 or rung explicitly reports failure or the fresh evidence is missing.
 The bridge uses the joined library. The differential
 mode runs the paint and URL comparisons and joined build. Use `engine/check.sh`
 for the engine replay alone and `oracle/mutations.sh` for the additional
-sampled mutation audit.
+sampled mutation audit. Use `oracle/web/check.sh` for the products fixture
+and `traces/check.sh` for the generated turn campaigns.
+Use `geometry/check.sh` for the layout suites, `scroll/check.sh` for
+scroll, scene and refresh cases and `contracts/check.sh` for contracts,
+column and the two support modules. The last two compare known native
+failures by name and diagnostic. The contracts check also requires the
+stock E0063 before comparing a separate regenerated fixture.
 
-The lead oracle contains 4,771 lines of scaffolding, excluding the
-3,295 lines in oracle/adapter. The engine oracle has 4,990 lines.
-Shared drivers, tests and mutation tooling account for another 2,177
-lines. Geometry adds 788 lines under geometry/oracle. These totals count Rust, K, Python, JavaScript and shell code.
+The lead oracle contains 5,354 lines of scaffolding, excluding the
+3,346 lines in oracle/adapter. The engine oracle has 4,990 lines.
+Shared drivers, tests and mutation tooling account for another 2,384
+lines. Geometry adds 1,322 lines under geometry/oracle. The traces
+runner adds 85 lines under traces/oracle. Scroll and contracts add
+685 and 407 lines under their respective oracle directories. These totals count Rust, K, Python, JavaScript and shell code.
 They exclude generated bindings and data files. The lead and engine
 check.sh scripts add 14 and 10 lines respectively.
 

@@ -1,0 +1,30 @@
+@export_abi
+pub fn test_ce_inspect_loans() -> bool:
+	var engine=ce_shell_new(id:5,plan:1,links:1,admitted:1,queue:1,fences:0,receiver:0,epoch:0,window:1,host:1,log:1,timing:1,view:1,calls:0,modules:0,inspection:1)
+	var work: FixedArray[u64,1]=fixed_new()
+	if ce_inspect_directory_loan(engine:,development:true)!=0: return false
+	if ce_inspect_projection(engine:,completed:1,native:false,visits:2,items:3,edit work:work.as_mut_slice())!=0 or work[0]!=2: return false
+	if ce_shell_open(edit shell:engine,session:3,url:1)!=0: return false
+	if ce_inspect_directory_loan(engine:,development:false)!=1: return false
+	if ce_inspect_directory_loan(engine:,development:true)!=2: return false
+	if ce_inspect_projection(engine:,completed:0,native:false,visits:7,items:3,edit work:work.as_mut_slice())!=1 or work[0]!=7: return false
+	if ce_inspect_projection(engine:,completed:2,native:true,visits:1,items:3,edit work:work.as_mut_slice())!=2 or work[0]!=1: return false
+	if ce_inspect_projection(engine:,completed:1,native:false,visits:7,items:3,edit work:work.as_mut_slice())!=3 or work[0]!=10: return false
+	if ce_inspect_projection(engine:,completed:1,native:true,visits:7,items:3,edit work:work.as_mut_slice())!=4 or work[0]!=10: return false
+	if ce_inspect_projection(engine:,completed:1,native:false,visits:7,items:3,edit work:work.as_mut_slice().take_mut(0))!=0: return false
+	if ce_inspect_projection(engine:,completed:1,native:false,visits:18446744073709551614,items:1,edit work:work.as_mut_slice())!=3 or work[0]!=18446744073709551615: return false
+	if ce_inspect_projection(engine:,completed:1,native:true,visits:18446744073709551614,items:2,edit work:work.as_mut_slice())!=2 or work[0]!=18446744073709551614: return false
+	engine.inspection=0
+	if ce_inspect_directory_loan(engine:,development:true)!=1: return false
+	if ce_inspect_projection(engine:,completed:1,native:true,visits:7,items:3,edit work:work.as_mut_slice())!=4 or work[0]!=7: return false
+	if ce_shell_retire(edit shell:engine)!=3 or ce_shell_detach(edit shell:engine,closed:4)!=3: return false
+	if ce_inspect_directory_loan(engine:,development:false)!=0: return false
+	if ce_inspect_turn(engine:,forgotten:0,count:0,index:0)!=0: return false
+	if ce_inspect_turn(engine:,forgotten:4294967297,count:3,index:4294967296)!=0: return false
+	if ce_inspect_turn(engine:,forgotten:4294967297,count:3,index:4294967297)!=1: return false
+	if ce_inspect_turn(engine:,forgotten:4294967297,count:3,index:4294967299)!=3: return false
+	if ce_inspect_turn(engine:,forgotten:4294967297,count:3,index:4294967300)!=0: return false
+	if ce_inspect_turn(engine:,forgotten:0,count:4294967295,index:4294967294)!=4294967295: return false
+	if ce_inspect_turn(engine:,forgotten:0,count:3,index:18446744073709551615)!=0: return false
+	engine.log=0
+	return ce_inspect_turn(engine:,forgotten:0,count:1,index:0)==0

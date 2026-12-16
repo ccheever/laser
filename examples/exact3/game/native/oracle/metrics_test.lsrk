@@ -2,3 +2,12 @@ pub fn test_gn_metrics_short_result() -> bool:
 	var a: FixedArray[u32, 7]=fixed_new()
 	a[0]=42
 	return gn_metrics(rgba: b"abcd", width: 1, height: 1, edit bits: a.as_mut_slice())==2 and a[0]==42
+
+pub fn test_gn_metric_precedence() -> bool:
+	var dst: FixedArray[u32, 8]=fixed_new()
+	dst[0]=42
+	if gn_metrics(rgba: b"abc",width: 1,height: 1,edit bits: dst.as_mut_slice().take_mut(7))!=1 or dst[0]!=42: return false
+	if gn_metrics(rgba: b"abcd",width: 0,height: 1,edit bits: dst.as_mut_slice().take_mut(0))!=1: return false
+	if gn_metrics(rgba: b"abcd",width: 4294967295,height: 4294967295,edit bits: dst.as_mut_slice())!=1 or dst[0]!=42: return false
+	if gn_metrics(rgba: b"\xff\xff\xff\x00",width: 1,height: 1,edit bits: dst.as_mut_slice())!=0: return false
+	return dst[0]==0x437f0000 and dst[6]==0 and dst[7]==0x437f0000

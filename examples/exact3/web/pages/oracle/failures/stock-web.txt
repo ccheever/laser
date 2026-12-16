@@ -74,20 +74,33 @@ test std_site ... FAILED
 thread 'seeded_text_geometry' (thread) panicked at web/tests/browser_fixture.rs:790:9:
 assertion `left == right` failed: bun test v1.4.2 (744846f84)
 
-running 1 test
-test std_site ... FAILED
+web/tests/browser.test.mjs:
+   Compiling ring v0.17.14
+   Compiling exact-trust v0.1.0 ($TMPDIR/workspace/trust)
+   Compiling exact-delivery v0.1.0 ($TMPDIR/workspace/delivery)
+killed 1 dangling process
+(fail) (unnamed) [60008.07ms]
+  ^ a beforeEach/afterEach hook timed out for this test.
 
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [60.49s]
 
----- cold_entries_match_full_publications_in_chromium stdout ----
+  left: false
+ right: true
 
-thread 'cold_entries_match_full_publications_in_chromium' (thread) panicked at web/tests/cold-entries.rs:89:10:
-The comparison must start its resource server before building
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 ---- cold_entry_browser_subset stdout ----
 
 thread 'cold_entry_browser_subset' (thread) panicked at web/tests/cold-entries.rs:89:10:
+The comparison must start its resource server before building
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+---- cold_entries_match_full_publications_in_chromium stdout ----
+
+thread 'cold_entries_match_full_publications_in_chromium' (thread) panicked at web/tests/cold-entries.rs:89:10:
 The comparison must start its resource server before building
 
 
@@ -252,17 +265,6 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 
----- every_mechanism_and_pair_publishes stdout ----
-MATRIX mechanisms=73 pairs=2628 accepted=2693/2701 documents=6484 wall_ms=67310
-
-thread 'every_mechanism_and_pair_publishes' (thread) panicked at web/tests/mechanism_matrix.rs:208:5:
-assertion `left == right` failed: head+design-mode: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "Style(BadColor { style: TextColor })", range: Some(Range { file: "app/app.contract", start: 205, end: 210, line: 10, column: 20 }), lost: Some("No site is published."), expected: None, actual: Some("style `color` (binding:7)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
-  left: 2700
- right: 2701
-note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
-
-
-
 ---- inherited_rows_awaiting_live_pin_projection_are_named stdout ----
 
 thread 'inherited_rows_awaiting_live_pin_projection_are_named' (thread) panicked at web/tests/mode_pins.rs:1190:69:
@@ -377,14 +379,14 @@ products.brotli = 300
 ---- refused_reply_and_failure_settle_their_work stdout ----
 
 thread 'refused_reply_and_failure_settle_their_work' (thread) panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmprm5q1Y/resource-both-refused/app.contract"), related: [] }
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpkOdnva/resource-both-refused/app.contract"), related: [] }
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 ---- refused_turns_hostless_product stdout ----
 
 thread 'refused_turns_hostless_product' (thread) panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmp0tEfjR/resource-both-refused/app.contract"), related: [] }
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpAGAUcq/resource-both-refused/app.contract"), related: [] }
 
 
 ---- release_refuses_navigation_with_a_windowed_row_without_a_site stdout ----
@@ -402,7 +404,7 @@ assertion failed: differences(&refusals::hostless(&payloads)).is_empty()
 ---- seeded_short_resource_recovery_leaves_the_reply_pending stdout ----
 
 thread 'seeded_short_resource_recovery_leaves_the_reply_pending' (thread) panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpVMq9kc/resource-both-refused/app.contract"), related: [] }
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpxPzt1U/resource-both-refused/app.contract"), related: [] }
 
 
 
@@ -417,16 +419,16 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 ---- publish_route_requests stdout ----
 
 thread 'publish_route_requests' (thread) panicked at web/tests/route_requests.rs:292:5:
-$TMPDIR/.tmpET4z5l/site/control/development index.html raw: 52523 exceeds 51231
-$TMPDIR/.tmpET4z5l/site/control/development index.html brotli: 15065 exceeds 14659
-$TMPDIR/.tmpET4z5l/site/control/development protected/index.html raw: 52238 exceeds 50946
-$TMPDIR/.tmpET4z5l/site/control/development protected/index.html brotli: 15003 exceeds 14627
-$TMPDIR/.tmpET4z5l/site/control/development routes/1.html raw: 52456 exceeds 51164
-$TMPDIR/.tmpET4z5l/site/control/development routes/1.html brotli: 15073 exceeds 14661
-$TMPDIR/.tmpET4z5l/site/shared16/development index.html raw: 64060 exceeds 63509
-$TMPDIR/.tmpET4z5l/site/shared16/development routes/1.html raw: 64641 exceeds 64090
-$TMPDIR/.tmpET4z5l/site/controls/development routes/1.html raw: 70980 exceeds 70920
-$TMPDIR/.tmpET4z5l/site/controls/development routes/1.html brotli: 19011 exceeds 18969
+$TMPDIR/.tmpIkYy9n/site/control/development index.html raw: 52523 exceeds 51231
+$TMPDIR/.tmpIkYy9n/site/control/development index.html brotli: 15065 exceeds 14659
+$TMPDIR/.tmpIkYy9n/site/control/development protected/index.html raw: 52238 exceeds 50946
+$TMPDIR/.tmpIkYy9n/site/control/development protected/index.html brotli: 15003 exceeds 14627
+$TMPDIR/.tmpIkYy9n/site/control/development routes/1.html raw: 52456 exceeds 51164
+$TMPDIR/.tmpIkYy9n/site/control/development routes/1.html brotli: 15073 exceeds 14661
+$TMPDIR/.tmpIkYy9n/site/shared16/development index.html raw: 64060 exceeds 63509
+$TMPDIR/.tmpIkYy9n/site/shared16/development routes/1.html raw: 64641 exceeds 64090
+$TMPDIR/.tmpIkYy9n/site/controls/development routes/1.html raw: 70980 exceeds 70920
+$TMPDIR/.tmpIkYy9n/site/controls/development routes/1.html brotli: 19011 exceeds 18969
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
@@ -531,8 +533,6 @@ error: test failed, to rerun pass `-p exact-static-web --lib`
 error: test failed, to rerun pass `-p exact-static-web --test authored_data`
 error: browser_fixture exited before readiness: 101
 error: expect(received).toBe(expected)
-error: browser_fixture exited before readiness: 101
-error: expect(received).toBe(expected)
 error: test failed, to rerun pass `-p exact-static-web --test browser_fixture`
 error: Failed to start server. Is port 0 in use?
 error: Failed to start server. Is port 0 in use?
@@ -551,7 +551,6 @@ error: Expected ";" but found ":"
 error: Expected "}" but found ";"
 error: Unexpected }
 error: test failed, to rerun pass `-p exact-static-web --test llp1184_regressions`
-error: test failed, to rerun pass `-p exact-static-web --test mechanism_matrix`
 error: test failed, to rerun pass `-p exact-static-web --test mode_pins`
 error: test failed, to rerun pass `-p exact-static-web --test omitted`
 error: test failed, to rerun pass `-p exact-static-web --test paint_edits`
@@ -564,4 +563,4 @@ error: test failed, to rerun pass `-p exact-static-web --test scope_publications
 error: test failed, to rerun pass `-p exact-static-web --test token_edits`
 error: test failed, to rerun pass `-p exact-static-web --test turn-correctness`
 error: test failed, to rerun pass `-p exact-static-web --test viewport`
-error: 26 targets failed:
+error: 25 targets failed:

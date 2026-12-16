@@ -55,7 +55,9 @@ record CeFrame:
 	once: u32
 	head: u64
 	operand: u64
-	pc: u32
+	pc: u64
+	wide: bool
+	checked_wire: bool
 	op: u32
 	next: u32
 	end: u32
@@ -64,6 +66,6 @@ record CeFrame:
 	lp: u32
 	cp: u32
 	fuel: u64
-	depth: u32
+	depth: u64
 	detail: u32
 	limit: u32

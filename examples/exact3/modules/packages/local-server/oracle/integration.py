@@ -139,7 +139,7 @@ def integrate():
         assert sorted(failed)==sorted(tests) and 'refused' in log,log[-2000:]
         results['skipped_call_refused']={fn:name for fn,(_,name) in faults.items()}
         (work/'traced.rs').write_text(clean)
-        results['wrong_answers_refused']=result_controls(base,dest)
+        results['wrong_answers_refused'],results['branch_substitutions']=result_controls(base,dest)
         return results
     finally:
         for p in (root/'oracle/adapter').glob('*.rs'):

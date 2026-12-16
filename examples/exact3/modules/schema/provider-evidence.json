@@ -1,7 +1,7 @@
 {
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "joined_sha256": "4b96f97e8fbc5a90d10990b29d7b5d7bb524f7f5c6314c479858f3acad34ad9e",
+  "joined_sha256": "9d606b4e05d38f6546313933f3b20d66368ded0a246288c584e1c0dae315f7d1",
   "fixtures_sha256": "937a45a3a9e7b3d001ba65d93931fa2868b76140980d5e2532c921b0304c8164",
   "commands": [
     "rustc --version",
@@ -21,7 +21,7 @@
     "$LASER verify library.lsrk --lean --target=wasm32 --json"
   ],
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "apple_sha256": "2a486c29df1f9d002796828918ef5367f29d465f7d8eeb34576869614d1ec6d1",
+  "apple_sha256": "7952800e1c79b8b98b391795f824e8608c7c49d1e0a7b0339732b7fb5e231803",
   "arms": [
     "native-o3",
     "native-asan-ubsan",
@@ -167,11 +167,11 @@
     "schema_view"
   ],
   "native64": {
-    "approved": 6641,
-    "residual": 3208
+    "approved": 6801,
+    "residual": 3281
   },
   "wasm32": {
-    "approved": 6641,
-    "residual": 3208
+    "approved": 6801,
+    "residual": 3281
   }
 }

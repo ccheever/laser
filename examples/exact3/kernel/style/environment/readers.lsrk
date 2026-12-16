@@ -1,0 +1,98 @@
+from "types.lsrk" import KsRowValue, KsGridTracks, KsGridTrackComponent, KsGridTrack
+from "props.lsrk" import KsStoredProperty, ks_props_new, ks_props_set, ks_props_find
+from "comparison.lsrk" import ks_comparison_inputs
+
+// The grid owner lends each component's ordered tracks. A comparison
+// offset points to a word count and the unchanged preorder tree.
+fn ks_env_track_inputs(pool: Slice[u64],at: u32) -> u32:
+	if at==KS_ENV_MISSING: return 0
+	if at>=pool.len: return 4
+	let n=pool[at]
+	if n>as_u64(pool.len-at-1) or (n&1)!=0: return 4
+	let words=pool.tail(at+1)
+	return ks_comparison_inputs(words.take(as_u32(n)))
+
+@export_abi
+fn ks_env_grid_inputs(grid: KsGridTracks,parts: Slice[KsGridTrackComponent],tracks: Slice[KsGridTrack],pool: Slice[u64]) -> u32:
+	facets fuel
+	if grid.components>parts.len: return 4
+	var flags: u32=0
+	for i in grid.components..<parts.len:
+		let part=parts[i]
+		var end=tracks.len
+		if i+1<parts.len: end=parts[i+1].payload
+		if part.tag>1 or end>tracks.len or part.payload>end: return 4
+		if part.tag==0 and end-part.payload!=1: return 4
+		for j in part.payload..<end:
+			let track=tracks[j]
+			if track.tag==3:
+				flags=flags|ks_env_track_inputs(pool:,at: track.comparison)
+			if track.tag==8:
+				flags=flags|ks_env_track_inputs(pool:,at: track.minimum)
+				flags=flags|ks_env_track_inputs(pool:,at: track.maximum)
+	return flags
+
+// Only dimension and track rows participate. A missing row is
+// independent of the value in its unused payload.
+@export_abi
+fn ks_env_scan(mask: Slice[u64],rows: Slice[KsRowValue],edit dst: Slice[u64]) -> u32:
+	if rows.len!=256 or mask.len!=4: return 2
+	var packed: FixedArray[u32,256]=fixed_new()
+	for i in 0..<256:
+		packed[i]=255
+		if ((mask[i>>6]>>(i&63))&1)==0: continue
+		let r=rows[i]
+		if r.tag!=28 and r.tag!=33: continue
+		if r.bits>3: return 2
+		var d: u32=254
+		if r.tag==28:
+			if r.payload>9: return 2
+			d=r.payload
+		packed[i]=d|(as_u32(r.bits)<<8)
+	return ks_env_readers(mask:,rows: packed.as_slice(),edit dst:)
+
+// A calc text has no tree until substitution. Borrow the original
+// preorder words while projecting dependency flags for this snapshot.
+@export_abi
+fn ks_env_dependencies(tree: Slice[u64]) -> u32:
+	facets fuel
+	return ks_comparison_inputs(tree)
+
+fn ks_style_env_uses_env(row: KsStoredProperty) -> bool:
+	return row.tag==28 and row.handle>=5 and row.handle<=9
+
+fn ks_style_env_root_font_readers(row: KsStoredProperty,id: u32) -> bool:
+	if row.tag==28 and row.handle==9: return (row.bits&2)!=0
+	return (id==37 or id==38) and row.tag==33 and (row.bits&2)!=0
+
+// Each projected property carries a dimension ordinal (255 for other
+// rows, 254 for tracks) and the two dependency flags above it. A clear
+// mask bit excludes even a stale projection. Return 2 on invalid input.
+@export_abi
+fn ks_env_readers(mask: Slice[u64],rows: Slice[u32],edit dst: Slice[u64]) -> u32:
+	if mask.len!=4 or rows.len!=256 or dst.len<4: return 2
+	var words: FixedArray[u64,520]=fixed_new()
+	var table=ks_props_new(width: 256,edit data: words.as_mut_slice())
+	for id in 0..<256:
+		if ((mask[id>>6]>>(id&63))&1)==0: continue
+		let d=rows[id]&255
+		let flags=rows[id]>>8
+		if flags>3: return 2
+		if d==255: continue
+		var tag: u32=28
+		if d==254: tag=33
+		else if d>9: return 2
+		let entry=KsStoredProperty(tag:,handle: d,bits: as_u64(flags),flags: 1)
+		if not ks_props_set(edit table:,edit data: words.as_mut_slice(),id:,value: entry): return 2
+	for i in 0..<4:
+		dst[i]=0
+	var used: u32=0
+	let data=words.as_slice()
+	for id in 0..<256:
+		let row=ks_props_find(table:,data:,id:)
+		if (row.flags&1)==0: continue
+		if ks_style_env_uses_env(row): used=1
+		if ks_style_env_root_font_readers(row:,id:):
+			let k=id>>6
+			dst[k]=dst[k]|(1<<(id&63))
+	return used

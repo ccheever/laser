@@ -238,6 +238,25 @@ fn appended_vectors() {
         p.actions[0].body.len = bytes.len() as u32;
         vector(&f, &e, &p, true);
     }
+    // The audit's A5 (`n>vl_len` made `n>vl_len+1` in vl_pop_n): a List
+    // of n over k pushed Units, with the stack full (k=n) and one short
+    // (k=n-1). One short gives the same "underflow" either way, but A5
+    // allocates n+1 words first, so it refuses at the smallest workspace.
+    for n in [2u32, 1000] {
+        for k in [n, n - 1] {
+            let mut bytes = vec![3; k as usize];
+            bytes.push(14);
+            bytes.extend(n.to_le_bytes());
+            bytes.extend([36, 40]);
+            p.code.to_mut().clear();
+            p.code.to_mut().extend_from_slice(&bytes);
+            p.derives[0].body.len = bytes.len() as u32;
+            p.actions[0].body.len = bytes.len() as u32;
+            for sharing in [true, false] {
+                vector(&f, &e, &p, sharing);
+            }
+        }
+    }
 }
 
 use contract_validate::dag;

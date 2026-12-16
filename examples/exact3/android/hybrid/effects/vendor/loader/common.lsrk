@@ -1,0 +1,73 @@
+fn loader_lower(c: u8) -> u8:
+	if c>=65 and c<=90: return c+32
+	return c
+
+fn loader_alpha(c: u8) -> bool:
+	let a=loader_lower(c)
+	return a>=97 and a<=122
+
+fn loader_digit(c: u8) -> bool:
+	return c>=48 and c<=57
+
+fn loader_ci(s, pat: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len!=pat.len: return false
+	for i in 0..<s.len:
+		if loader_lower(s[i])!=loader_lower(pat[i]): return false
+	return true
+
+fn loader_eq(s, pat: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return base_compare(a: s, b: pat)==0
+
+fn loader_in(c: u8, set: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<set.len:
+		if c==set[i]: return true
+	return false
+
+fn loader_find(s: Slice[u8], pos: u32, c: u8) -> u32:
+	facets no_gc, fuel
+	for i in pos..<s.len:
+		if s[i]==c: return i
+	return s.len
+
+fn loader_port(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if s.len==0: return 65536
+	var n: u32=0
+	for i in 0..<s.len:
+		if not loader_digit(s[i]): return 65536
+		n=n*10+as_u32(s[i])-48
+		if n>65535: return 65536
+	return n
+
+fn loader_copy(edit dst: Slice[u8], at: u32, s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if at>dst.len or s.len>dst.len-at: return 4294967295
+	for i in 0..<s.len:
+		dst[at+i]=s[i]
+	return at+s.len
+
+fn loader_put(edit dst: Slice[u8], at, value, width: u32) -> u32:
+	facets no_gc, fuel
+	if at>dst.len or width>dst.len-at: return 4294967295
+	for i in 0..<width:
+		dst[at+i]=as_u8(value>>(8*i))
+	return at+width
+
+// Append decimal digits, including zero and the full u64 range.
+fn loader_decimal(edit dst: Slice[u8], at: u32, n: u64) -> u32:
+	facets no_gc, fuel
+	var power: u64=1
+	while power<=n/10:
+		invariant power>=1
+		power=power*10
+	var p=at
+	while power>0:
+		invariant power>=0
+		if p>=dst.len: return 4294967295
+		dst[p]=48+as_u8((n/power)%10)
+		p+=1
+		power=power/10
+	return p

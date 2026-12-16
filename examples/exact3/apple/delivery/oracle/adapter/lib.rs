@@ -11,7 +11,8 @@ use std::{ffi::c_void, fs::File, io::BufReader, path::PathBuf, ptr, slice};
 pub struct AppleDeliveryHost {
     session: Option<HostSession>,
     reply: Vec<u8>,
-    error: String,
+    error: Vec<u8>,
+    publication: AdPublication,
 }
 impl AppleDeliveryHost {
     pub fn open_json(config: &[u8]) -> Result<Self, String> {
@@ -37,7 +38,8 @@ impl AppleDeliveryHost {
             1 => Ok(Self {
                 session: Some(result.ok().unwrap()),
                 reply: vec![],
-                error: String::new(),
+                error: vec![],
+                publication: AdPublication::default(),
             }),
             _ => Err(result.err().unwrap()),
         }
@@ -89,7 +91,8 @@ fn boxed(r: Result<AppleDeliveryHost, String>) -> Raw {
     Box::into_raw(Box::new(r.unwrap_or_else(|error| AppleDeliveryHost {
         session: None,
         reply: vec![],
-        error,
+        publication: AdPublication { reply: 0, error: error.len() as u64 },
+        error: error.into_bytes(),
     })))
     .cast()
 }
@@ -261,27 +264,29 @@ unsafe fn dispatch(
         code => Err(message(code)),
     };
     let (p, n) = output;
-    match ad_finish(op, result.is_ok(), !p.is_null(), !n.is_null()).unwrap() {
+    let ok = result.is_ok();
+    let bytes = result.unwrap_or_else(String::into_bytes);
+    let mut diagnostic = [0; 64];
+    match ad_publish(&mut h.publication, op, ok, !p.is_null(), !n.is_null(),
+                     bytes.len() as u64, &mut diagnostic).unwrap() {
         0 => {
-            h.error = result.unwrap_err();
+            h.error = bytes;
             clear(output);
             false
         }
-        1 => {
-            h.error.clear();
-            true
-        }
+        1 => true,
         2 => {
-            h.error.clear();
-            h.reply = result.unwrap();
+            h.reply = bytes;
+            assert_eq!(h.publication.reply, h.reply.len() as u64);
             *p = h.reply.as_ptr();
-            *n = h.reply.len();
+            *n = h.publication.reply as usize;
             true
         }
-        code => {
-            h.error = message(code);
+        12 => {
+            h.error = diagnostic[..h.publication.error as usize].to_vec();
             false
         }
+        _ => unreachable!(),
     }
 }
 #[no_mangle]
@@ -491,7 +496,8 @@ pub unsafe extern "C" fn exact_delivery_error(raw: Raw, len: *mut usize) -> *con
         clear((ptr::null_mut(), len));
         return ptr::null();
     }
-    let error = &(*raw.cast::<AppleDeliveryHost>()).error;
+    let host = &*raw.cast::<AppleDeliveryHost>();
+    let error = &host.error[..host.publication.error as usize];
     if !len.is_null() {
         *len = error.len()
     }

@@ -1,11 +1,12 @@
 seam	kind	rows waiting	lines waiting	state
 Design	object	contract/lower/src/anatomy.rs,contract/lower/src/components.rs,contract/lower/src/motion.rs,contract/lower/src/params.rs,contract/lower/src/theme.rs,contract/lower/src/theme/bind.rs,contract/lower/src/theme/packages.rs,contract/lower/src/theme/retained.rs,contract/lower/src/theme/rows.rs,contract/lower/src/theme/scan.rs,contract/lower/src/var_tokens.rs	9572	published
 Folding	object	contract/lower/src/anatomy/slot.rs,contract/lower/src/components.rs,contract/lower/src/motion.rs,contract/lower/src/params.rs,contract/lower/src/theme.rs,contract/lower/src/theme/bind.rs,contract/lower/src/theme/packages.rs,contract/lower/src/theme/rows.rs,contract/lower/src/theme/scheme.rs,contract/lower/src/var_tokens.rs	8160	published
+Folding checker	callback	contract/lower/src/anatomy/slot.rs,contract/lower/src/components.rs,contract/lower/src/motion.rs,contract/lower/src/params.rs,contract/lower/src/theme.rs,contract/lower/src/theme/bind.rs,contract/lower/src/theme/packages.rs,contract/lower/src/theme/rows.rs,contract/lower/src/theme/scheme.rs,contract/lower/src/var_tokens.rs	8160	published
 Design and Folding	object	contract/cli/src/cache.rs,contract/cli/src/forma_export.rs,contract/cli/src/forma_gen.rs,contract/cli/src/forma_import_css.rs,contract/cli/src/omitted_sites.rs,contract/cli/src/retained.rs,contract/cli/src/selection_sites.rs,contract/cli/src/style_sites.rs	2583	published
 theme proposal sources	storage	forma/src/import/astryx.rs,forma/src/import/shadcn.rs,forma/src/import/tailwind.rs	2542	adopted
 Design package and override materialization	callback	contract/lower/src/params.rs,contract/lower/src/theme/bind.rs,contract/lower/src/theme/packages.rs	1994	published
-CSS sheet and first theme block	object	forma/src/import/shadcn.rs,forma/src/import/tailwind.rs	1967	published
+CSS sheet and first theme block	object	forma/src/import/shadcn.rs,forma/src/import/tailwind.rs	1967	adopted
 DTCG and Pen	callback	contract/cli/src/forma_export.rs,contract/cli/src/forma_import.rs	893	published
-shadcn literal fallback	callback	forma/src/import/shadcn.rs	863	published
-shadcn draft replies	payload	forma/src/import/shadcn.rs	863	published
-shadcn theme axis	payload	forma/src/import/shadcn.rs	863	published
+shadcn literal fallback	callback	forma/src/import/shadcn.rs	863	adopted
+shadcn draft replies	payload	forma/src/import/shadcn.rs	863	adopted
+shadcn theme axis	payload	forma/src/import/shadcn.rs	863	adopted

@@ -616,3 +616,34 @@ the checker and both tested dependents. The projection reuses
 the same [directory](oracle/producer/scopes.rs) and K declarations
 as the public lease. Its extra suppression test changes a successful
 slot row to a derive before the Rust frame reads it.
+
+## Group handoff at 17:08 Pacific
+
+Commit `8e9a05b564` changed only GROUPS.tsv. The group called
+`lead` had ten complete rung 3 rows but still said `lead` after
+the storage work. All twelve complete groups say `done`. The
+driver alone still has unfinished source and remains assigned here.
+All groups are ready. There are no unclaimed unfinished groups.
+The previous local merge at 17:07 found `03cc742837` current.
+Compiler updates 6 and 7 support the shared loans and row arrays
+used here. The driver still needs the upstream operations in NEEDS.md.
+
+[checker.lsrk](shared/checker.lsrk) owns the order of checker
+requests, scope of site capture, expansion choice and terminal
+decisions. K calls use a separate three-word continuation per file.
+The joined adapter supplies declarations and syntax operations.
+
+At 17:50 Pacific the local merge still reported `03cc742837`
+current. The three missing operations in NEEDS.md remain open.
+The driver now calls Plan's published `plan_runner_owned_source`
+on each source use. That predicate does not expose the standard
+library signature table. The syntax template tokenizer also
+cannot supply caller links for an expanded component file.
+
+The 18:37 merge of aa4e82d684 supplied the Plan and route inputs.
+The separate joined experiment stages them from vendor and keeps
+the earlier comparison reproducible. The syntax snapshot uses
+the upstream source-vendor.py output for source, grammar and
+document, plus the published calls, expanded, expand_views and
+occurrences modules. Its expansion is still partial. No group
+is waiting for a new interface from contract-types.

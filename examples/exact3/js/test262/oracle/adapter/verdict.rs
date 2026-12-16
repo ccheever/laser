@@ -19,7 +19,7 @@ pub fn verdict(runs: Runs, judge: Judge) -> State {
     )
     .unwrap()
     {
-        7 => State::Failed("the file asks for no run".into()),
+        7 => State::Failed(context(7, "", "")),
         1 => State::PassedStrict,
         0 => State::Passed,
         _ => unreachable!(),

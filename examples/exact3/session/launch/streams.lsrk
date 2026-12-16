@@ -1,0 +1,45 @@
+// Active rows are sorted by connection id. Inactive rows hold released
+// slots. Moving a key never moves its native stream. The exclusive actor
+// consumes each returned slot before calling again.
+pub record SesLaunchStream:
+	id: u64
+	slot: u32
+
+pub record SesLaunchStreams:
+	count: u32
+
+// 0 attach or replace, 1 detach, 2 inspect by sorted rank at shutdown.
+// Zero means a miss, or insufficient backing on a new attachment.
+@export_abi
+pub fn ses_launch_stream(edit table: SesLaunchStreams, edit rows: Slice[SesLaunchStream], op: u32, id: u64) -> u32:
+	facets fuel
+	let n=table.count
+	if n>rows.len: return 0
+	if op==2:
+		if id>=as_u64(n): return 0
+		return rows[as_u32(id)].slot
+	if op>1: return 0
+	var lo:u32=0
+	var hi=n
+	// A u32 live prefix has at most 2^32 insertion positions.
+	for bit in 0..<32:
+		if lo==hi: break
+		let mid=lo+(hi-lo)/2
+		if rows[mid].id<id:
+			lo=mid+1
+		else:
+			hi=mid
+	if lo<n and rows[lo].id==id:
+		let slot=rows[lo].slot
+		if op==1:
+			for i in lo..<n-1: rows[i]=rows[i+1]
+			rows[n-1]=SesLaunchStream(id:0,slot:)
+			table.count=n-1
+		return slot
+	if op!=0 or n==rows.len: return 0
+	var slot=rows[n].slot
+	if slot==0: slot=n+1
+	for i in 0..<n-lo: rows[n-i]=rows[n-i-1]
+	rows[lo]=SesLaunchStream(id:,slot:)
+	table.count=n+1
+	return slot

@@ -1,0 +1,47 @@
+{
+  "diagnostic": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "87e856768d83ed5a053a8e82523948d73b4adc3bbec4e57cf3aabc861badacf6",
+    "trials": "acd35bd6b2965c3b4f48a432fa3fe119850736976c0d4075bab203973992310b"
+  },
+  "directory": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "3177c358adae6960f2df75735807388dce202ff478b650e69d5245d18661d1cc",
+    "trials": "4dd9c927432a72d5150ce99197233cd1da88f196a4f43dbf8fc8a09c8bc549b1"
+  },
+  "host": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "eedf667dced2d106df19fe9719299cc47fd358edbdc7ec7ac3c83294e85848d8",
+    "trials": "475743550cbc74e81ffaf56da236eb820139368ed24d24f23c15f265eff7bbf3"
+  },
+  "manifest": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "193cb33a6cae54a3ab720a7939d9aa399f5ddc25fc13539f74be33235136f11f",
+    "trials": "7d3ca37e27856cf88a55b3c1f1c284a2c28f2ce17a8e2e75b456cf399b4354ae"
+  },
+  "message": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "8bf6792f257828fefb7ec524b38cdf8a156d5892cfd8993d05fca35761370d8c",
+    "trials": "73dbebd035749a407e5cf0869e450043e03c7fd695195b7ae6a12e6d88db9445"
+  },
+  "observed": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "eee6d2f5d3d44f9a21be7fb46c5287d9ce0dd60c1ec3d74a9a1c6630924a1013",
+    "trials": "676199b22c79be0a72fac295d77df16c5936fc4df1d2437fc6a64ab9af5ee540"
+  },
+  "policy": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "03e2464f28532604306c013075a6a8fc56e1fa913088ed5cdd5e446666b92cfe",
+    "trials": "4c1aa66ccfdf4d7b1565d327fe0799a1dd62c8bebbbdd5b77ee52056e702a899"
+  },
+  "reading": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "9c4d8c10b6dffab5486f3d0ceece96a8ed0ec10626cadd6dddb619eb988a61f7",
+    "trials": "47cb58170de6d8140aa31a5e9f27228c2831dc511a5f08ce6d6f0aac0d138d73"
+  },
+  "oracle/sentences": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "53720275f054cc2b08d581b88916073b1f75c940be1a3d08729e29951e0c05cc",
+    "trials": "56f37c029e383934da0ab659475e37efe6c843802c80498bcd7fd60742548e57"
+  }
+}

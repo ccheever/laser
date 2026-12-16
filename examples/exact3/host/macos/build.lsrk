@@ -47,3 +47,32 @@ pub fn mac_cache_part(tag: u32, data: Slice[u8], edit state: Slice[u32], edit ds
 pub fn mac_cache_swift(name: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	return name.len>6 and name.eq_at(name.len-6,b".swift")
+
+// 0 requests the work basename. A successful mkdir requests canonicalization
+// (1), then 2 accepts the canonical path. An error returns 3 + message size.
+@export_abi
+pub fn mac_work(stage: u32, failed: bool, path, detail: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if stage==0: return mac_append(edit dst:,n:0,value:b"work")
+	if stage>2: return 0
+	if not failed:
+		if stage==1: return 1
+		if base_validate(path)==as_u64(path.len): return 2
+		return 3+mac_append(edit dst:,n:0,value:b"choose a build directory with a UTF-8 path")
+	var n: u64=0
+	if stage==1:
+		n=mac_append(edit dst:,n:,value:b"create ")
+	else:
+		n=mac_append(edit dst:,n:,value:b"resolve ")
+	n=mac_append(edit dst:,n:,value:path)
+	n=mac_append(edit dst:,n:,value:b": ")
+	return 3+mac_append(edit dst:,n:,value:detail)
+
+@export_abi
+pub fn mac_cache_header(version, revision, minimum, triple, pixels: Slice[u8], edit state: Slice[u32], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if mac_cache_part(tag:0,data:version,edit state:,edit dst:)!=1: return 0
+	if mac_cache_part(tag:0,data:revision,edit state:,edit dst:)!=1: return 0
+	if mac_cache_part(tag:0,data:minimum,edit state:,edit dst:)!=1: return 0
+	if mac_cache_part(tag:0,data:triple,edit state:,edit dst:)!=1: return 0
+	return mac_cache_part(tag:1,data:pixels,edit state:,edit dst:)

@@ -1,0 +1,5 @@
+pub fn test_asset_kind() -> bool:
+	if gdr_asset_kind(b"Picture")!=1 or gdr_asset_kind(b"Sound")!=2: return false
+	if gdr_asset_kind(b"Rectangle")!=3 or gdr_asset_kind(b"Texture")!=4: return false
+	if gdr_asset_kind(b"Model")!=5 or gdr_asset_kind(b"Models")!=0: return false
+	return gdr_asset_kind(b"") == 0 and gdr_asset_kind(b"Alias")==0

@@ -1,0 +1,22 @@
+from "schema.lsrk" import AshSurface
+
+// A size callback owns the extent. Insets can be observed without a live
+// window, even when its staged size was refused.
+@export_abi
+pub fn ash_surface(edit s: AshSurface, step, width, height: u32) -> bool:
+	if step==0:
+		s.width=1
+		s.height=1
+		s.observed=false
+	if step==1:
+		s.width=width
+		s.height=height
+	if step==2: s.observed=true
+	return s.observed
+
+// Visit the staged holder before the live one, ignoring absent slots.
+@export_abi
+pub fn ash_visit(start: u32, staged, live: bool) -> u32:
+	if start==0 and staged: return 1
+	if start<2 and live: return 2
+	return 0

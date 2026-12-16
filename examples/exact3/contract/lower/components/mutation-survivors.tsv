@@ -22,5 +22,24 @@ registry.lsrk	15	>	>=	An assignment of an equal bucket size leaves the maximum u
 visits.lsrk	78	head!=id	false	Every place has the same owner and absent expression in a fresh index. A successful add is the head for that target and span.
 thunks.lsrk	38	bucket>=tails.len	false	The bucket equals the position or an earlier head. Each new position pushes one tail before this guard and duplicate positions already have one.
 thunks.lsrk	38	>=	>	A successful add or lookup returns at most the last populated tail index. No external handle can supply an out-of-range bucket.
-subjects.lsrk	10	or	and	Joining the two length guards with and defers both checks. An empty projection has no occurrence for cl_typed_emit. A trailing partial row fails the identical modulus check in cl_typed_dispatch before any code is written.
 documents.lsrk	24	file.root!=root	false	A successful cs_file_publish stores the validated kind-20 root on the fresh lease. No edits intervene before cs_file_read and cs_ast_open already checked edge bounds.
+checked_types.lsrk	59	lease.expressions!=1	false	One successful edit to the fresh empty file creates one expression. The following seal cannot add or remove expressions.
+checked_types.lsrk	61	entry.span!=span or entry.expanded!=expanded	false	Slot zero is read from the same sealed singleton written above. Neither its span nor its expanded field can change.
+checked_types.lsrk	63	ty.status==3	false	cl_facts_coercion repeats the same ct_ty_find on this slot. ct_ty_coercion returns code 3 for status 3 before considering the other carrier.
+providers.lsrk	40	i>=tree.len/4	false	The sole caller iterates i in the half-open range from zero to tree.len/4. This private one-step function never receives the end index.
+providers.lsrk	84	child>=4294967293	false	ct_scope_create initializes a fresh eleven-word table at the validated generation. Its first ordinary child of root zero always fits and has ID one.
+providers.lsrk	100	or	and	The first two disjuncts are both false here. A successful root search required a nonempty view ending at rows.len. The last step closed all lists at that limit or returned failure.
+providers.lsrk	120	index==CL_NONE	false	A failed message append rolls back both empty arenas. Writing the empty batch changes no output and cl_messages_find of the absent index returns the same absent result.
+scope_reads.lsrk	10	>=	>	cl_sharing_level is private. Its only call comes through the directory from cl_sharing_scope, which has already required at least eleven scope words.
+scope_reads.lsrk	27	>=	>	The only caller validates an eleven-word minimum before invoking the directory. Its seven-word precondition can never hold at equality.
+design_cache.lsrk	58	false	true	The inherited flag belongs to a private theme entry. This projection reads only name, kind and tuple values and never consults inheritance.
+design_cache.lsrk	69	<	<=	A selected family always has at least one tuple. With exactly two words left, size exceeds the remaining value capacity of zero in either version.
+subjects.lsrk	16	or	and	Zero rows leave visit at the absent ID and cl_checked_emit rejects it. A trailing incomplete row fails the typed emitter five-word shape check.
+subjects.lsrk	21	false	true	The empty parentless local frame supplies a scope ID to this checked job. Neither the emit nor admission path reads the motion flag.
+subjects.lsrk	42	admitted.offset==CL_NONE	false	A failed cl_admit_pending leaves the outstanding body set. cl_checked_leave rejects that job before it can return any bytes or offset.
+plan_rows.lsrk	31	false	true	Both handles remain initialized to CL_NONE on an early return. The caller refuses either missing handle even when the helper reports success.
+plan_rows.lsrk	42	false	true	The only link in this fresh lease was just published with kind 8, ID zero and the same source, plan and generation. Lookup necessarily returns zero.
+plan_rows.lsrk	42	id==CL_NONE	false	The only link in this fresh lease was just published with kind 8, ID zero and the same source, plan and generation. Lookup necessarily returns zero.
+plan_rows.lsrk	92	distance>arms.len	false	A valid distance is bounded by the arm count. The only other non-absent result is PLAN_CODE_BAD_ROW, which becomes CL_NONE after adding one.
+publication_calls.lsrk	19	op==1	true	A successful non-commit is a hit. Rewriting that slot copies the same generation, builder and fields read from it, with no visible change.
+publication_calls.lsrk	34	>	>=	The longest schedule has eight actions. A ninth pair fails cl_publication_reply because the action is already zero, yielding the same refusal as the earlier length guard.

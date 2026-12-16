@@ -3,7 +3,7 @@ use ss_bindings::ffi;
 pub const MAX_TEX_INPUT_BYTES: usize = 4096;
 
 fn tex_error(v: u64, tex: &str, pool: &[u8]) -> String {
-    let mut message = vec![0; tex.len() + 128];
+    let mut message = vec![0; ss_bindings::extent(tex.len() + 128)];
     let detail = if v as u32 == 11 {
         &pool[..(v >> 32) as usize]
     } else {

@@ -4,6 +4,7 @@ use super::scene;
 // combined child array. No sorted index or lookup callback is requested.
 #[cfg(feature = "reports")]
 pub(super) fn collect(
+    store: &mut super::store::bindings::host::Session,
     held: &scene::Tables,
     r: &scene::Revision,
     parents: &[u32],
@@ -12,20 +13,20 @@ pub(super) fn collect(
     fn count(n: usize) -> u32 {
         u32::try_from(n).unwrap()
     }
-    let removed: Vec<_> = r
-        .removals
+    let roles: Vec<_> = r
+        .roles
         .iter()
-        .filter(|x| x.table == scene::Table::Node as u32)
-        // A scene Node removal packs generation above the node ID.
-        // Pairing compares IDs alone, as in scene/src/row_pairs.rs.
-        .map(|x| u32::try_from(x.key & u64::from(u32::MAX)).unwrap())
+        .flat_map(|row| [row.node, row.role])
         .collect();
+    let tables: Vec<_> = r.removals.iter().map(|row| row.table).collect();
+    let keys: Vec<_> = r.removals.iter().map(|row| row.key).collect();
+    let mut removed = vec![0; keys.len()];
     let mut packet = vec![
         r.header.whole,
         count(parents.len()),
         count(held.items.len()),
         count(r.nodes.len()),
-        count(removed.len()),
+        0,
         0,
         0,
     ];
@@ -49,26 +50,34 @@ pub(super) fn collect(
         ]);
         kids.extend(&item.children);
     }
+    let start = packet.len();
     for n in &r.nodes {
-        let role = r
-            .roles
-            .iter()
-            .rev()
-            .find(|row| row.node == n.node)
-            .map_or(u32::MAX, |row| row.role);
         packet.extend([
             n.node,
             n.generation,
             n.kind,
             n.flags,
-            role,
-            count(kids.len()).checked_add(n.children_offset).unwrap(),
+            0,
+            n.children_offset,
             n.children_count,
         ]);
     }
+    let len = store
+        .pair_rows(
+            0,
+            &mut packet[start..],
+            &roles,
+            count(kids.len()),
+            &tables,
+            &keys,
+            scene::Table::Node as u32,
+            &mut removed,
+        )
+        .unwrap();
+    packet[4] = len;
     kids.extend(&r.children);
     packet[6] = count(kids.len());
-    packet.extend(removed);
+    packet.extend(&removed[..len as usize]);
     packet.extend(kids);
     let mut scratch = vec![0; packet.len() * 2];
     let mut pairs = vec![0; r.nodes.len() * 2];

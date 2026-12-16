@@ -5,6 +5,7 @@ def traced(s):
     src=(s/'abi/sc.rs').read_text()
     out=s/'observed.rs'
     code='''#[path="abi/sc.rs"] mod k;
+pub use k::{ScAuthored,ScScreen,ScTickSample,ScVerdict};
 use k::LaserError;
 thread_local! {
     static ENTERED: std::cell::RefCell<std::collections::BTreeSet<&'static str>> = Default::default();

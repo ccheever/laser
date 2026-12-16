@@ -1,0 +1,75 @@
+fn ses_host_offer_trace(fault: u32, trace: Slice[u8], saved: u32) -> bool:
+	var s=ses_hosting_offer(session: 12,epoch: 18,carrier: 3,stage: 9)
+	var result: u32=3
+	for i in 0..<trace.len:
+		let q=s.request
+		if result!=3 or q.op!=as_u32(trace[i])-48 or q.serial!=as_u64(i)+1: return false
+		if q.resource!=3 or q.payload!=9 or q.session!=12 or q.epoch!=18: return false
+		var c=SesCompletion(session: 12,epoch: 18,serial: q.serial,status: 0,resource: 0,payload: 0,count: 0)
+		if q.op==fault: c.status=5
+		result=ses_host_decide(edit offer: s,done: c)
+		if ses_host_decide(edit offer: s,done: c)!=2: return false
+	if s.published!=saved or s.request.op!=0 or s.failure!=fault: return false
+	if fault==0: return result==0
+	return result==5
+
+@export_abi
+pub fn test_ses_host_offer_commit() -> bool:
+	if not ses_host_offer_trace(fault: 0,trace: b"1234",saved: 1): return false
+	if not ses_host_offer_trace(fault: 1,trace: b"15",saved: 0): return false
+	if not ses_host_offer_trace(fault: 2,trace: b"125",saved: 0): return false
+	return ses_host_offer_trace(fault: 4,trace: b"1234",saved: 1)
+
+@export_abi
+pub fn test_ses_host_routing() -> bool:
+	let routes=b"\x00\x00\x00\x01\x01\x01\x01\x01\x01\x03\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x04\x05\x00\x00\x00\x07\x06"
+	for i in 0..<routes.len:
+		if ses_host_record(i)!=as_u32(routes[i]): return false
+	if ses_host_build(b"web/publication")!=3 or ses_host_build(b"/publication")!=0: return false
+	if ses_host_build(b"x")!=4294967295 or ses_host_build(b"x/publications")!=4294967295: return false
+	if ses_host_notice(flags: 0,active: 1,incoming: 1,unrestored: false): return false
+	if not ses_host_notice(flags: 8,active: 1,incoming: 1,unrestored: false): return false
+	if ses_host_selection(query: 0,running: false,unrestored: false,current: false)!=3: return false
+	if ses_host_selection(query: 2,running: false,unrestored: false,current: false)!=0: return false
+	if ses_host_selection(query: 0,running: true,unrestored: true,current: false)!=4: return false
+	if ses_host_selection(query: 0,running: true,unrestored: false,current: false)!=1: return false
+	if ses_host_change(query: 0,ok: true,mounted: true,found: false,held: true,identity: b"",current: b"a")!=3: return false
+	if ses_host_change(query: 0,ok: true,mounted: true,found: true,held: true,identity: b"a",current: b"a")!=0: return false
+	if ses_host_change(query: 0,ok: true,mounted: true,found: true,held: true,identity: b"b",current: b"a")!=2: return false
+	return ses_host_change(query: 1,ok: true,mounted: false,found: false,held: true,identity: b"",current: b"a")==1
+
+@export_abi
+pub fn test_ses_host_wait_revisions() -> bool:
+	if ses_host_admit_wait(until: 0,has_wanted: true)!=1: return false
+	if ses_host_admit_wait(until: 1,has_wanted: false)!=23: return false
+	if ses_host_admit_wait(until: 1,has_wanted: true)!=4294967295: return false
+	if ses_host_admit_wait(until: 3,has_wanted: false)!=4294967295: return false
+	var dst: FixedArray[u8,128]=fixed_new()
+	let expected=b"revisions engine 8 applied 8 presented 7; wanted 8"
+	let n=ses_host_presented(applied: 8,presented: 7,wanted: 0,has_wanted: false,edit dst: dst.as_mut_slice())
+	if (n>>32)!=5 or as_u32(n)!=expected.len or not dst.as_slice().eq_at(0,expected): return false
+	return (ses_host_presented(applied: 8,presented: 7,wanted: 7,has_wanted: true,edit dst: dst.as_mut_slice())>>32)==0
+
+@export_abi
+pub fn test_ses_host_replay_plan() -> bool:
+	if ses_host_replay_step(tag: 2,verb: 21,kept: true,changed_url: true,has_place: true,argument: true)!=1: return false
+	if ses_host_replay_step(tag: 7,verb: 0,kept: false,changed_url: true,has_place: false,argument: false)!=2: return false
+	if ses_host_replay_step(tag: 2,verb: 21,kept: true,changed_url: false,has_place: true,argument: true)!=3: return false
+	if ses_host_replay_step(tag: 2,verb: 21,kept: false,changed_url: false,has_place: true,argument: true)!=4: return false
+	if ses_host_replay_step(tag: 4,verb: 21,kept: true,changed_url: false,has_place: true,argument: false)!=3: return false
+	if ses_host_replay_step(tag: 0,verb: 20,kept: true,changed_url: true,has_place: false,argument: false)!=1: return false
+	if ses_host_replay_step(tag: 0,verb: 3,kept: true,changed_url: true,has_place: false,argument: false)!=0: return false
+	if ses_hosting_saved(tag: 2,verb: 21)!=1 or ses_hosting_saved(tag: 4,verb: 20)!=2: return false
+	if ses_hosting_saved(tag: 3,verb: 20)!=3 or ses_hosting_saved(tag: 0,verb: 20)!=3: return false
+	if ses_hosting_saved(tag: 0,verb: 21)!=0: return false
+	var retired: FixedArray[u32,1]=fixed_new()
+	if ses_host_replace(ok: true,live: 1,candidate: 2,edit retired: retired.as_mut_slice())!=2 or retired[0]!=1: return false
+	if ses_host_replace(ok: false,live: 1,candidate: 2,edit retired: retired.as_mut_slice())!=1 or retired[0]!=2: return false
+	return ses_host_replace(ok: true,live: 1,candidate: 1,edit retired: retired.as_mut_slice())==0
+
+@export_abi
+pub fn test_ses_host_edit_gate() -> bool:
+	for i in 0..<8:
+		let route=ses_host_edit(unrestored: i==1,superseded: i==2,token: true,refused: i==3,app: i!=4,kept: i==5,range: i==6,design: i!=7)
+		if route!=i: return false
+	return ses_host_edit(unrestored: true,superseded: true,token: false,refused: true,app: false,kept: false,range: true,design: false)==1

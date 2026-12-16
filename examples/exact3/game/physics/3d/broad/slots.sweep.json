@@ -1,0 +1,47 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "file": "broad/slots.lsrk",
+  "sha256": "6ec5a3f0f78dea0c3f505b180b10ac3f917e0eeaa444cb72deb7a6b800279eca",
+  "command": [
+    "kmutate",
+    "broad/slots.lsrk",
+    "--root",
+    ".",
+    "--run",
+    "python3 -B \"$P3_RUNNER\" \"$P3_SNAPSHOT\" broad/slots.lsrk",
+    "--max",
+    "150"
+  ],
+  "tried": 51,
+  "refused": 46,
+  "timed_out": 0,
+  "survivors": [
+    {
+      "line": "12",
+      "was": "0",
+      "became": "1"
+    },
+    {
+      "line": "12",
+      "was": "0",
+      "became": "1"
+    },
+    {
+      "line": "20",
+      "was": ">",
+      "became": ">="
+    },
+    {
+      "line": "20",
+      "was": "1",
+      "became": "0"
+    },
+    {
+      "line": "22",
+      "was": "0xffffffff",
+      "became": "0xfffffffe"
+    }
+  ],
+  "snapshot": "P3_SNAPSHOT holds the unchanged group. The sweep root holds the named file. P3_RUNNER is oracle/sweep.py."
+}

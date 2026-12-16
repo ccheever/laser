@@ -503,7 +503,8 @@ fn syntax(r: &mut Stream, i: usize) {
         // Carry a selected source through a full page, replace it and
         // publish errors at either end. Include NULs in both insertions.
         let profile = &mut file.color_profiles[0];
-        profile.name = format!("--p\0{}", "猫".repeat(60));
+        let copies = if i % 20000 == 0 { 12000 } else { 60 };
+        profile.name = format!("--p\0{}", "猫".repeat(copies));
         for j in 0..259 {
             let (name, value) = match j {
                 0 | 258 => ("extra\0descriptor", "invalid"),
