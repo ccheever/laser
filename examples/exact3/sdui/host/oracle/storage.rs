@@ -111,3 +111,28 @@ fn check_slot_storage() {
     println!("graph checkpoint images {changes}");
     println!("staged slot batches {slots}, cell comparisons {changes}, event operations {events} seed 0x50175eed");
 }
+
+fn check_loans() {
+    use k::LaserError::ContractViolation;
+    let mut checks=0;
+    for (words,bytes) in [(4,4),(5,4),(4,5)] {
+        let mut h=k::ShHistory{words,bytes,capacity:0};
+        let mut tape=[0;4];
+        let mut data=[0;4];
+        let r=k::sh_publish(&mut h,&[],&[],&mut tape,&mut data);
+        if words==4 && bytes==4 { assert_eq!(r,Ok(3)); }
+        else {
+            assert_eq!(r,Err(ContractViolation));
+            assert_eq!(k::sh_export(h,&tape,&data,false,0,&mut [0;128]),Err(ContractViolation));
+            checks+=1;
+        }
+        checks+=1;
+    }
+    assert_eq!(k::sh_receive(2,1,2,0,0,0,&mut k::ShPush::default(),&mut [0;14]),Err(ContractViolation));
+    checks+=1;
+    assert_eq!(k::sh_apply(&[],0,&[4],&[],&mut [],&mut [],&mut []),Err(ContractViolation));
+    checks+=1;
+    assert_eq!(k::sh_checkpoint(1,&[0;3],&[],&mut [0;3],&mut [],&mut [0;2]),Err(ContractViolation));
+    checks+=1;
+    println!("host ABI loan checks {checks}");
+}

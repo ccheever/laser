@@ -166,7 +166,8 @@ into a second unit. Use `kmutate json.lsrk --root . --run
 './check.sh sample'` with an isolated scratch target. The benchmark runs
 the same twenty kinds in alternating order with one million lookups per
 sample. [The mutation inventory](oracle/mutation-update7.tsv) records
-the pin for each sampled edit. [Survivor notes](mutation-survivors.tsv)
+the pin for each sampled edit. The [new root hashes](oracle/mutation-update7-inputs.tsv)
+cover all vendor files, K sources, vectors and test programs. [Survivor notes](mutation-survivors.tsv)
 give the equivalence arguments. [Raw samples](bench.json) include call overhead.
 
 ## Physical size
@@ -178,7 +179,7 @@ The counts below describe scaffolding only.
 | Area | Rust | Python | K | Other |
 |---|---:|---:|---:|---|
 | Host adapter including call audit | 1212 | 343 | 0 | Python includes inline Rust snippets |
-| Host recorder, replay, checks and benchmark | 1314 | 441 | 1883 | 18 JavaScript and 13 shell lines |
+| Host recorder, replay, checks and benchmark | 1340 | 445 | 1910 | 26 JavaScript and 13 shell lines |
 | Vendored wire adapter | 1422 | 56 | 0 | Copied unchanged before scratch installation |
 
 The K harness count includes 509 vector lines. Mutation data, lockfiles,

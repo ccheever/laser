@@ -1059,3 +1059,12 @@ pub fn test_sh_runtime_limits() -> bool:
 		if n==1025: n=1024
 		if status!=(as_u64(9+18*n)<<32) or dst.as_slice().read_u32_le(5)!=n: return false
 	return dst.as_slice().read_u64_le(18423)==456 and dst.as_slice().read_u64_le(18441)==0
+
+// The driver expects a contract violation when just one loan is short.
+// An empty input reaches the ordinary malformed-header result otherwise.
+pub fn probe_sh_publish(words,bytes: u32) -> u32:
+	var h=ShHistory(words:,bytes:,capacity: 0)
+	var cur: FixedArray[u64,1]=fixed_new()
+	var tape: FixedArray[u64,4]=fixed_new()
+	var data: FixedArray[u8,4]=fixed_new()
+	return sh_publish(edit state: h,cur: cur.as_slice().take(0),src: b"",edit tape: tape.as_mut_slice(),edit data: data.as_mut_slice())

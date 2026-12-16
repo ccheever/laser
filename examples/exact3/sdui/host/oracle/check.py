@@ -79,8 +79,10 @@ ev['sha256']={p.name:hashlib.sha256(p.read_bytes()).hexdigest()
               for p in (work/'host.lsrk',work/'suite.lsrk',root/'oracle/edges.lsrk')}
 if mode==['sample']:
     names=['laser_'+name for name in re.findall(r'^pub fn (test_sh_\w+)\(',tests,re.M)]
-    run('sample',laser,'build','suite.lsrk','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=8388608',*[v for name in names for v in ('--wasm-export',name)])
+    run('sample',laser,'build','suite.lsrk','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=8388608','--wasm-export','laser_probe_sh_publish',*[v for name in names for v in ('--wasm-export',name)])
     row,log=run('sample','node',root/'oracle/wasm.mjs',*names)
+    row['loan_checks']=log.count('checked loan')
+    assert row['loan_checks']==3
     row['passed']=log.count('passed')
     assert row['passed']==len(names)>0
     ev['passed']=True
@@ -112,10 +114,12 @@ n,total=map(int,re.search(r'(\d+)/(\d+) CheckIr',log).groups())
 row.update(approved=n,residual=total-n)
 if not bench:
     names=['laser_'+name for name in re.findall(r'^pub fn (test_sh_\w+)\(',tests,re.M)]
-    row,log=run('wasm',laser,'build','suite.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=8388608',*[v for name in names for v in ('--wasm-export',name)])
+    row,log=run('wasm',laser,'build','suite.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg','-zstack-size=8388608','--wasm-export','laser_probe_sh_publish',*[v for name in names for v in ('--wasm-export',name)])
     n,total=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
     row.update(approved=n,residual=total-n)
     row,log=run('wasm','node',root/'oracle/wasm.mjs',*names)
+    row['loan_checks']=log.count('checked loan')
+    assert row['loan_checks']==3
     row['passed']=log.count('passed')
     assert row['passed']==len(names)>0
 

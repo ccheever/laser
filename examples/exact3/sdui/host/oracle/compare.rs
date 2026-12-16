@@ -80,6 +80,7 @@ fn verify(r:Result<Vec<u8>,WireError>,a:u64,b:&[u8],input:&[u8])->bool{
 fn main(){
     writers::compare_outputs();
     check_slot_storage();
+    check_loans();
     let mut seed=0x1222facecafe;
     let mut tmp=vec![];
     let mut rows=vec![0;4096*29+5];
