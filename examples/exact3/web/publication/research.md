@@ -155,6 +155,8 @@ the adapter includes both Rust maps and flat buffers.
 | 1,000 | 0.93 | 2,099,724,288 | 1.70 | 4,197,089,280 |
 | 1,300 | 1.34 | 2,728,869,888 | 2.08 | 5,455,364,096 |
 | 1,500 | 1.44 | 3,148,283,904 | 2.81 | 6,294,241,280 |
+| 2,048 | 2.26 | 4,297,637,888 | 2.85 | 8,592,670,720 |
+| 4,095 | 3.08 | 8,590,508,032 | 7.42 | 17,178,427,392 |
 
 After the full run, use file_compare in the scratch publication directory
 with the size in MiB as its first argument. Add adapter as the second

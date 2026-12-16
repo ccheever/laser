@@ -19,8 +19,9 @@ as test output. Matching failures do not confer rung 3.
 ## F2. Rust answers in a forwarding adapter
 
 oracle/bypass.py checks the adapter call inventory and runs 29 bindings
-individually. The list includes the tag, five newly connected build
-wrappers and standalone helper comparisons. Each control first has to
+individually. The generated crate and file adapter reference 25 of
+these, including the five new build wrappers. The other four probes
+exercise the standalone tag, script, identity and keyed module helpers. Each control first has to
 pass normally. A default return must cause an assertion failure. A
 changed successful K return must reach its consumer. A second build
 uses the Rust comparison result instead and has to fail that last test.
@@ -93,7 +94,8 @@ The old native library returned −4 on the new 700 MiB tab case. K now
 copies the original body once from the input to the output, writes the
 script and ending to the free tail, then sets the framed length. Both
 the direct call and the file adapter matched Rust at 256, 700, 1,000,
-1,300 and 1,500 MiB. The normal comparison runs the direct 700 MiB case.
+1,300, 1,500, 2,048 and 4,095 MiB. The normal comparison runs the direct
+700 MiB case.
 The flat input and result must each fit the binding's u32 length.
 The adapter still pays for both flat buffers and Rust map storage.
 
