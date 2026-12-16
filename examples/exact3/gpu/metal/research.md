@@ -2203,3 +2203,85 @@ the build in 4.188 and 5.185 seconds. The latter produced the same
 wasm32 bytes as the combined check. The offline repository gate passed
 all 22 cap tests and issue formatting, and checked 2,475 references in
 337 LLP documents with zero errors or unchecked links.
+
+## Integration repair and pass lengths on December 16
+
+The lead had taken pacing and resources before the conflict, in
+0846c3ee3f and f1b2fa18e0 respectively. Merge 1274e566b9 has parents
+e2088ad7e5 and 2eb275736a. Eight files conflicted. The six pacing and
+four resource coverage rows retain both parents' K paths and at least
+the stronger rung. The two research histories were preserved. The
+pacing control now checks the exact saved edits against the staged
+sources including the new slot profile and pause behavior. The parent
+clears stale resource results and reads the independent audit from
+the target directory. It validates the compiler and Exact3 pins before
+recording either report. Both JSON files in the merge were taken from
+2eb275736a and then regenerated in scratch. Commit 06b93eb2a6 contains
+the unchanged outputs of both group checks.
+
+The lead took passes in f624712953. See [the pass study](passes/research.md)
+for the two real readback controls, a missed compute omission, the
+independent binding probe and the timings. The isolated K path costs
+16.7% more elapsed time at the median, with equal median process peak
+RSS. The difference across the four full compute tests was smaller
+than the difference between two runs of stock Rust.
+
+Fresh clones of integration and the merged lead built native and wasm32
+artifacts with Lean in 4.288 and 4.829 seconds respectively. Neither
+build ran Rust or tests. The lead exports 393 ABI functions across 52
+modules. Lean approved 1,561 of 2,336 sites on each target. The wasm32
+artifact matched all 64 stage visits and refused 37 invalid calls.
+The earlier thread, archive, timestamp, texture and variant probes
+also passed. The 48 imported blobs and 210 handoff entries matched
+the provider sources and the shared inventory.
+
+### First merged run at 1274e566b9
+
+The two checks started before the last steering request ended without
+final reports. They supplied no pass counts. A fresh default check
+ran between 00:51:32 and 01:03:15 Pacific from an archive of the merge.
+It used isolated Cargo targets seeded with dependencies only. All
+971 group tests and 204 joined tests passed on each of optimized native,
+ASan with UBSan and Pilot. The 151 shared and two history tests passed
+on wasm32. The group results include 273 verified targeted refusals.
+The two historical surface samples for slots and actions again reported
+changed inputs. They are excluded. Pacing's one equivalent survivor is
+the comparison at precisely 5,000,000 ns.
+
+The pacing, resource and combined suites each passed 247 Metal and
+60 painter tests, with five and seven ignored. All 36 Metal test and
+support files and all 27 painter Rust files matched the pin in each
+workspace. The separate window run completed host layer lifecycle and
+returned 77 because the display was asleep. The pacing test's rung 3
+comes from the earlier live run at 2eb275736a. See the [pacing study](pacing/research.md)
+for the earlier thread count variability and the isolated stock run.
+
+All 17 unit replays matched the previous result on 706 frames, 275
+commands, 230,717,184 wire bytes, 29 capability checks and six tick
+inputs. The 43 previous cases and 31 newly traced parity cases all
+ran individually. A comparison assuming unchanged direct call names
+first flagged gm_resources_stage in an archive test. In 22 cases
+gm_resources_admit now calls that K function internally. The registry
+also exposes gm_resources_width in 26 of the previous cases. Two
+previous cases gained gm_passes_sizes. The independent checks kept
+all 105 earlier bypass controls and caught both new four-byte
+substitutions. No production assertion or test threshold changed.
+
+### Repeat check against the published group records
+
+The [aggregate report](evidence.json) is the untouched output of the
+second default check, starting from 78f9211e7b at 00:58:07 Pacific
+and finishing at 01:09:33. All ten published group digests match the
+checkout. All ten fresh digests match the separate scratch outputs.
+Nine group reports reproduced byte for byte across runs. The only
+difference in the pacing record was the rebuilt window executable's
+digest. Its linked profile symbol and unavailable display status agreed.
+The published reports for surfaces, transfers, queue and executor stay
+with their writers. The parent records their current results separately.
+
+The two runs agree on coverage, joined graph, all three rungs of test
+results, calls and bypasses. Both wasm32 binaries match the clean build.
+The 36 Metal test and support files and the 27 painter files matched
+the pin in both sets of three workspaces. The repository gate passed
+22 budget tests and issue formatting, with 2,549 references checked in
+337 LLP documents, zero errors and zero unchecked links.
