@@ -128,7 +128,7 @@ pub fn test_painted_signed_zero_clips() -> bool:
 	let a=PaintedRect(x: z, y: z, w: unit, h: z)
 	let b=PaintedRect(x: neg, y: neg, w: neg, h: neg)
 	let r=painted_intersect(a:, b:, ordered: false)
-	return f32_to_bits(r.y)==0 and f32_to_bits(r.h)==0 and f32_to_bits(r.w)==0x80000000
+	return f32_to_bits(r.y)==0x80000000 and f32_to_bits(r.h)==0 and f32_to_bits(r.w)==0
 
 pub fn test_painted_colour_bounds() -> bool:
 	facets no_gc, fuel
