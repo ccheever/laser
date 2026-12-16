@@ -88,3 +88,13 @@ No stock test or audit input reached this case. I would like a segmented
 read-only view indexed by u64 with the same subview bounds as a slice.
 Diagnostics quoting arbitrary input also need segmented output or a
 tape of borrowed source ranges.
+
+## Parent assembly at 31a620780c
+
+The optional unmodified 636-file flat assembly fails with eight
+LSR0102 diagnostics for missing Plan and kernel style entries in
+collections. Applying the collections parent helper alone leaves two
+duplicate imports, each reported with LSR0202 and LSR0203. The scratch
+check passed after verifying the params equivalents and removing the
+two redundant imports. See NOTES.md for the two changes the lead can
+make in the parent runner. No controls function or shared type failed.

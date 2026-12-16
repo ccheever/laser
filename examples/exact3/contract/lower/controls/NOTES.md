@@ -28,3 +28,18 @@ The controls manifest uses the current shared color and motion providers
 and the published base/libm files. The lead supplies libm/remainder.
 The previous color revision conflict and duplicate motion names are
 resolved at integration revision 03cc742837.
+
+At integration revision 31a620780c the optional flat assembly needs the
+collections linking step. Between groups.assemble() and import_records()
+call collections/oracle/linked.py's parent(source, work). The bare join
+reports eight LSR0102 diagnostics for the Plan builder, bindings and
+kernel style calls in collections/session.lsrk and collections/metrics.lsrk.
+The controls standalone check needs no changes to the parent runner.
+
+The helper also imports ks_scale_column and ks_scale_evaluate from
+api.lsrk. Both are already present through params/vendor/kernel_flat.lsrk.
+The compiler reports LSR0202 and LSR0203 for each. Before removing those
+two imports from the assembled source, compare the same-named declarations
+in the two modules with cli.normalized after expanding tabs by two and
+removing the private cl_params_ks_ prefix from the params bodies. They
+match at this revision. Keep both definitions available to api.lsrk itself.

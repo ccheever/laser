@@ -379,3 +379,24 @@ decimal cases. It compared the original and compact spellings using
 Rust's f64 parser and the four heading decisions, including parse
 failure as a distinct outcome. This extra experiment is separate from
 the committed generator. See BLOCKERS.md for the aggregate limit.
+
+### Integration check outside the group
+
+On the second audit's integration revision 31a620780c the optional
+parent check changed since the earlier 553-file run. A flat assembly
+with groups.assemble() and import_records() now selects 636 files.
+Laser reported “FAILED (265284.62 ms, 8 diags)” with LSR0102 in
+collections. The missing entries were plan_builder_empty,
+plan_builder_new, plan_bindings_of, ks_scale_lookup (twice),
+ks_style_value_new, ks_style_value_set and ks_style_validate.
+
+Staging the existing collections/oracle/linked.py parent helper between
+those two calls supplied the missing Plan declarations and kernel
+module. That check returned “FAILED (258072.00 ms, 4 diags)” with
+LSR0202 and LSR0203 on ks_scale_column and ks_scale_evaluate. The
+params flat library already defines these two functions. I checked the
+two normalized bodies as described in NOTES.md before removing the two
+redundant imports from the scratch source. The next check returned
+“OK (264062.19 ms, 0 diags, 12494/37804 checks deleted)” on three
+modules. These are compiler checks, separate from the controls Lean
+counts. No parent file was changed.
