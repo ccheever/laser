@@ -452,8 +452,11 @@ fn xtc_archives_trial(usage, parts: u32, at, fault: u64, tape: Slice[u8], tag: u
 	var action: u32=0
 	var n: u32=0
 	var m: u32=0
+	var key: FixedArray[u8, 64]=fixed_new()
+	var found: FixedArray[u8, 64]=fixed_new()
+	var width: u32=0
 	for tick in 0..<96:
-		let op=xtc_release_archives_step(action:,usage:,parts:,expected: name.as_slice().take(n),actual: actual.as_slice().take(m),edit job: j.as_mut_slice(),reply: r.as_slice())
+		let op=xtc_release_archives_step(action:,usage:,parts:,expected: name.as_slice().take(n),actual: actual.as_slice().take(m),key: key.as_slice().take(width),found: found.as_slice().take(width),edit job: j.as_mut_slice(),reply: r.as_slice())
 		let i=j[3]
 		if op==0:
 			if j[9]!=0 or j[11]!=0 or j[12]!=0: return false
@@ -499,12 +502,14 @@ fn xtc_archives_trial(usage, parts: u32, at, fault: u64, tape: Slice[u8], tag: u
 			else:
 				checked+=1
 				if i!=0 or j[4]!=checked or checked>as_u64(parts): return false
+				width=as_u32(xtc_pin_name(i: j[4],edit dst: key.as_mut_slice()))
+				if xtc_pin_name(i: j[4],edit dst: found.as_mut_slice())!=as_u64(width): return false
 				r[2]=100+j[4]
 				r[3]=r[2]
 				if j[4]==as_u64(parts):
 					if code==6: r[3]+=1
 					if code==7: actual[0]=98
-					if code==8: r[1]=1
+					if code==8: found[0]=33
 		else:
 			if j[13]!=1 or j[8]!=100+i or j[10]!=i+1: return false
 			if op==2 and j[9]!=1: return false
@@ -834,23 +839,23 @@ fn xtc_archive_guard_reply(usage,parts: u32,edit job: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	var r: FixedArray[u64,4]=fixed_new()
 	r[0]=job[1]
-	return xtc_release_archives_step(action: 1,usage:,parts:,expected: b"",actual: b"",edit job:,reply: r.as_slice())
+	return xtc_release_archives_step(action: 1,usage:,parts:,expected: b"",actual: b"",key: b"",found: b"",edit job:,reply: r.as_slice())
 
 fn xtc_archive_pinned_request() -> bool:
 	facets no_gc, fuel
 	var job: FixedArray[u64,14]=fixed_new()
 	var r: FixedArray[u64,4]=fixed_new()
 	if xtc_archive_guard_reply(usage: 0,parts: 0,edit job: job.as_mut_slice())!=255: return false
-	if xtc_release_archives_step(action: 0,usage: 7,parts: 2,expected: b"",actual: b"",edit job: job.as_mut_slice(),reply: r.as_slice())!=7: return false
+	if xtc_release_archives_step(action: 0,usage: 7,parts: 2,expected: b"",actual: b"",key: b"",found: b"",edit job: job.as_mut_slice(),reply: r.as_slice())!=7: return false
 	if xtc_archive_guard_reply(usage: 6,parts: 2,edit job: job.as_mut_slice())!=255: return false
 	if xtc_archive_guard_reply(usage: 7,parts: 1,edit job: job.as_mut_slice())!=255: return false
 	if job[0]!=7 or job[1]!=1: return false
 	job[0]=8
-	if xtc_release_archives_step(action: 2,usage: 7,parts: 2,expected: b"",actual: b"",edit job: job.as_mut_slice(),reply: r.as_slice())!=255: return false
+	if xtc_release_archives_step(action: 2,usage: 7,parts: 2,expected: b"",actual: b"",key: b"",found: b"",edit job: job.as_mut_slice(),reply: r.as_slice())!=255: return false
 	if xtc_archive_guard_reply(usage: 7,parts: 2,edit job: job.as_mut_slice())!=255: return false
 	job[0]=1
 	r[0]=job[1]
-	if xtc_release_archives_step(action: 1,usage: 7,parts: 2,expected: b"unknown-archive",actual: b"",edit job: job.as_mut_slice(),reply: r.as_slice())!=255: return false
+	if xtc_release_archives_step(action: 1,usage: 7,parts: 2,expected: b"unknown-archive",actual: b"",key: b"",found: b"",edit job: job.as_mut_slice(),reply: r.as_slice())!=255: return false
 	job[0]=7
 	if xtc_archive_guard_reply(usage: 7,parts: 2,edit job: job.as_mut_slice())!=2: return false
 	job[10]=2

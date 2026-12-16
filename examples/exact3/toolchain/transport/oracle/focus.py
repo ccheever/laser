@@ -11,7 +11,7 @@ families = {
 }
 
 
-def reachable(code):
+def reachable(code, work):
     """Keep top-level functions transitively referenced by the selected tests."""
     start = re.compile(r'(?m)^(?:@export_abi\n)?(?:pub )?fn (\w+)\(')
     entries = list(start.finditer(code))
@@ -28,6 +28,14 @@ def reachable(code):
         todo.extend(set(re.findall(r'\b\w+\b', functions[name])) & functions.keys() - names)
     body = '\n'.join(s for key,s in functions.items() if key in names)
     used = set(re.findall(r'\b\w+\b', body))
+    # Inferred local variables can also require an imported record.
+    for line in code[:entries[0].start()].splitlines():
+        if line.startswith('from '):
+            module = work / line.split('"')[1]
+            for signature in module.read_text().splitlines():
+                match = re.match(r'pub fn (\w+)\(', signature)
+                if match and match[1] in used:
+                    used.update(re.findall(r'\bXtc\w+', signature))
     imports = []
     for line in code[:entries[0].start()].splitlines():
         if line.startswith('from ') and used.intersection(line.split(' import ')[1].split(', ')):

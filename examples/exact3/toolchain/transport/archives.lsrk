@@ -39,11 +39,20 @@ fn xtc_transfer_ready(edit job: Slice[u64], edit row: XtcArchiveTransfer) -> u32
 	job[12]=as_u64(view.files)
 	return xtc_http_request(edit job:,op: 6)
 
+// The commit table and Manifest.parts both iterate by ascending UTF-8
+// bytes. Check each pair in order. Rust supplies the next foreign row,
+// with no lookup by key and no second map.
+fn xtc_pin_matches(key, found: Slice[u8], reply: Slice[u64]) -> bool:
+	requires reply.len==4
+	facets no_gc, fuel
+	if reply[1]!=0 or reply[2]!=reply[3]: return false
+	return key.len==found.len and found.eq_at(0,key)
+
 // Request 7 borrows the selected pin before any fetch. Request 6
 // transfers the checked view. Check every core part including parts
 // filtered out of the actual download.
 @export_abi
-pub fn xtc_release_archives_step(action, usage, parts: u32, expected, actual: Slice[u8], edit job: Slice[u64], reply: Slice[u64]) -> u32:
+pub fn xtc_release_archives_step(action, usage, parts: u32, expected, actual, key, found: Slice[u8], edit job: Slice[u64], reply: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	if job.len<14 or parts>11 or usage>7: return 255
 	if action==0:
@@ -92,7 +101,7 @@ pub fn xtc_release_archives_step(action, usage, parts: u32, expected, actual: Sl
 			if job[7]!=0: return xtc_transfer_ready(edit job:,edit row:)
 			if reply[2]!=job[5]: return xtc_transfer_drop(edit job:,tag: 2)
 		else:
-			if reply[1]!=0 or reply[2]!=reply[3]: return xtc_transfer_drop(edit job:,tag: 2)
+			if not xtc_pin_matches(key:,found:,reply:): return xtc_transfer_drop(edit job:,tag: 2)
 		if job[4]<job[5]:
 			job[4]+=1
 			return xtc_http_request(edit job:,op: 5)

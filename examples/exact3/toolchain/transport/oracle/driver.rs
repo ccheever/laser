@@ -581,12 +581,16 @@ pub(crate) fn archives<'a, F>(
     let mut bytes = None;
     let mut held = None;
     let mut failure = None;
-    let mut op = xtc::xtc_release_archives_step(0, mode, n, &[], &[], &mut j, &[]).unwrap();
+    let mut rows = None;
+    let mut op = xtc::xtc_release_archives_step(0, mode, n, &[], &[], &[], &[], &mut j, &[]).unwrap();
     loop {
         let (name, hash, count) = pin(j[3] as usize);
         let mut reply = [j[1], 0, 0, 0];
         let mut expected: &[u8] = &[];
         let mut actual: &[u8] = &[];
+        let mut key: &[u8] = &[];
+        let mut found: &[u8] = &[];
+        let next;
         match op {
             0 => {
                 return match j[2] {
@@ -616,7 +620,10 @@ pub(crate) fn archives<'a, F>(
                 }
             },
             3 => match unpack(bytes.as_ref().unwrap(), pin(j[11] as usize - 1).1) {
-                Ok(pair) => held = Some(pair),
+                Ok((mut manifest, files)) => {
+                    rows = Some(std::mem::take(&mut manifest.parts).into_iter());
+                    held = Some((manifest, files));
+                }
                 Err(e) => {
                     failure = Some(e);
                     reply[1] = 1;
@@ -625,7 +632,7 @@ pub(crate) fn archives<'a, F>(
             4 => {
                 let m = &held.as_ref().unwrap().0;
                 reply[1] = m.component as u64;
-                reply[2] = m.parts.len() as u64;
+                reply[2] = rows.as_ref().unwrap().len() as u64;
                 expected = commit.as_bytes();
                 actual = m.commit.as_bytes();
             }
@@ -633,8 +640,11 @@ pub(crate) fn archives<'a, F>(
                 let (part, want, size) = pin(j[4] as usize);
                 expected = want.as_bytes();
                 reply[2] = size;
-                match held.as_ref().unwrap().0.parts.get(part) {
-                    Some(p) => {
+                key = part.as_bytes();
+                next = rows.as_mut().unwrap().next();
+                match &next {
+                    Some((name, p)) => {
+                        found = name.as_bytes();
                         actual = p.sha256.as_bytes();
                         reply[3] = p.archive_bytes;
                     }
@@ -645,6 +655,7 @@ pub(crate) fn archives<'a, F>(
                 assert_eq!((j[11], j[12]), (j[10], j[10]));
                 let hash = pin(j[10] as usize - 1).1;
                 let (_, files) = held.take().unwrap();
+                drop(rows.take());
                 if let Err(e) = accept(hash.to_owned(), bytes.take().unwrap(), files) {
                     reply[1] = 1;
                     failure = Some(e);
@@ -652,7 +663,7 @@ pub(crate) fn archives<'a, F>(
             }
             _ => panic!("invalid archive request {op}"),
         }
-        op = xtc::xtc_release_archives_step(1, mode, n, expected, actual, &mut j, &reply).unwrap();
+        op = xtc::xtc_release_archives_step(1, mode, n, expected, actual, key, found, &mut j, &reply).unwrap();
     }
 }
 

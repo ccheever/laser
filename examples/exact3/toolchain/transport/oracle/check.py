@@ -169,7 +169,7 @@ def check():
         selected=families[sys.argv[2]]
         cases=[r for r in rows if r[0] in selected]
         assert cases
-        wasm(reachable(source+trial(cases,selected=selected)))
+        wasm(reachable(source+trial(cases,selected=selected),work))
         print('Wasm',sys.argv[2],len(cases),'vectors',flush=True)
         return
     body=trial(rows)
