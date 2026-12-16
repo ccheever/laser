@@ -7,8 +7,15 @@ done
 cd "$(dirname "$0")"
 source oracle/env.sh
 for f in $(find vendor/layout vendor/text -name "*.lsrk"); do cmp "$f" "../../${f#vendor/}"; done
-cmp vendor/base/text.lsrk ../../base/snapshot/006/text.lsrk
-echo "base text snapshot 006"
+# Report the newest byte-identical published copy. Do not accept forks.
+for file in vendor/base/*.lsrk; do
+    match=
+    for snapshot in ../../base/snapshot/[0-9]*; do
+        if cmp -s "$file" "$snapshot/${file##*/}"; then match=${snapshot##*/}; fi
+    done
+    if [[ -z $match ]]; then echo "Unpublished base file $file" >&2; exit 1; fi
+    echo "$file snapshot $match"
+done
 bash oracle/join.sh >"$d/ct.lsrk"
 duplicates=$(awk '/^(pub )?(fn|const|record|sum|owner) /{sub(/^pub /,"");sub(/^[^ ]+ /,"");sub(/[^A-Za-z_0-9].*/,"");print}' "$d/ct.lsrk"|sort|uniq -d)
 if [[ -n $duplicates ]]; then echo "Duplicate K declarations $duplicates" >&2; exit 1; fi
