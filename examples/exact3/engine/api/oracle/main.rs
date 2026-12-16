@@ -41,7 +41,7 @@ fn main() {
                 assert_eq!((out.mask,out.ingress),(mask,v.ms().to_bits()));
                 if let Some(ms)=v.observed_ms(){
                     assert_eq!((got.observed,out.observed),(ms.to_bits(),ms.to_bits()));
-                }else{assert_eq!(got.observed,f64::NAN.to_bits())}
+                }else{assert!(f64::from_bits(got.observed).is_nan())}
             }else{assert_eq!(got.mask,1)}
             states+=1;
         }

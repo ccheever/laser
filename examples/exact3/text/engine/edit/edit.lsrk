@@ -34,3 +34,19 @@ pub fn te_edit_span(begin, at, n: u64, rebuild, grow: bool) -> u64:
 @export_abi
 pub fn te_edit_inside(begin, window, j: u64) -> bool:
 	return j>begin and j<window
+
+// Both loans originate at &str. A rejected candidate never writes the view.
+@export_abi
+pub fn te_edit_replace(text, insert: Slice[u8], start, stop: u32, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if start>stop or not te_edit_edge(text:, pos: as_u64(start)) or not te_edit_edge(text:, pos: as_u64(stop)): return false
+	let kept=text.len-(stop-start)
+	if kept>dst.len or insert.len!=dst.len-kept: return false
+	for i in 0..<start:
+		dst[i]=text[i]
+	for i in 0..<insert.len:
+		dst[start+i]=insert[i]
+	let finish=start+insert.len
+	for i in stop..<text.len:
+		dst[finish+(i-stop)]=text[i]
+	return true

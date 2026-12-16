@@ -160,7 +160,12 @@ fn ks_sv_replay_read(mode: u32,present: bool,w: Slice[u8]) -> u64:
 
 fn ks_sv_replay(m: u32,s,t,w: Slice[u8]) -> bool:
 	facets fuel
+	if m>=26: return ks_svg_check_provider(m:,s:,t:,w:)
 	let a=w.read_u32_le(0)
+	if m==18: return ks_svg_check_origin(w)
+	if m==19: return ks_svg_check_filter_text(s:,t:,w:)
+	if m==24 or m==25: return ks_svg_geometry_vector(m:,s:,w:)
+	if m>=20 and m<=23: return ks_svg_check_paint_value(m:,s:,w:)
 	if m==14:
 		let code=ks_svg_attribute_kind(a)
 		if code!=w.read_u32_le(4): return false
@@ -338,3 +343,232 @@ fn test_ks_svg_one_sharp_axis() -> bool:
 	if ks_svg_shape(rect: true,x: 0.0,y: 1.0,w: 2.0,h: 2.0,u: 1.0,v: 0.0,flags: 3,edit rows: v.as_mut_slice())!=5: return false
 	if ks_svg_shape(rect: true,x: 0.0,y: 1.0,w: 2.0,h: 2.0,u: 0.0,v: 1.0,flags: 3,edit rows: v.as_mut_slice())!=5: return false
 	return ks_svg_shape(rect: true,x: 0.0,y: 1.0,w: 2.0,h: 2.0,u: 1.0,v: 1.0,flags: 3,edit rows: v.as_mut_slice())==10
+fn ks_svg_axis_vector(w: Slice[u8]) -> KsDimension:
+	var d=ks_dimension_new()
+	d.tag=w.read_u32_le(0)
+	d.aBits=w.read_u32_le(4)
+	d.bBits=w.read_u32_le(8)
+	return d
+
+fn ks_svg_pack_axis(d: KsDimension) -> u64:
+	if d.tag<2 or d.tag>4: return 0
+	return (as_u64(d.tag-1)<<32)|as_u64(d.aBits)
+
+fn ks_svg_check_origin(w: Slice[u8]) -> bool:
+	let a=ks_svg_axis_vector(w)
+	let b=ks_svg_axis_vector(w.tail(12))
+	let x=ks_svg_pack_axis(a)
+	let y=ks_svg_pack_axis(b)
+	if ks_transform_origin_centred(x:,y:)!=(w.read_u32_le(24)==1): return false
+	if ks_transform_origin_is_finite(x: a,y: b)!=(w.read_u32_le(28)==1): return false
+	for i in 0..<2:
+		let pair=ks_transform_origin_point(x:,y:,dx: f32_from_bits(a.bBits),dy: f32_from_bits(b.bBits),left: 4.0,top: -7.0,width: 30.0,height: 75.0,translate: i==1)
+		if pair!=w.read_u64_le(32+8*i): return false
+	return true
+
+@export_abi
+fn test_ks_svg_axis_tags() -> bool:
+	var a=ks_dimension_new()
+	a.aBits=0x7f800000
+	a.bBits=0x7f800000
+	for i in 0..<11:
+		a.tag=i
+		if ks_svg_finite_axis(a)!=(i==0 or i==1 or i==9): return false
+	a.aBits=0x3f800000
+	if ks_svg_finite_axis(a): return false
+	for i in 2..<9:
+		a.tag=i
+		if ks_svg_finite_axis(a)==(i==4): return false
+	return KS_TRANSFORM_ORIGIN_SVG==0
+fn ks_svg_check_filter_text(s,t,w: Slice[u8]) -> bool:
+	var data: FixedArray[u32,60]=fixed_new()
+	let n=w.len/4-3
+	if ks_filter_list_is_finite()!=(w.read_u32_le(4)!=0): return false
+	if ks_filter_list_is_none(as_u64(n/6))!=(w.read_u32_le(8)!=0): return false
+	for i in 0..<n: data[i]=w.read_u32_le(12+i*4)
+	var dst: FixedArray[u8,512]=fixed_new()
+	for step in 0..<2:
+		var cap: u32=0
+		if step==1: cap=t.len
+		var size: u64=0
+		if w.read_u32_le(0)==0: size=ks_filter_list_css(rows: data.as_slice().take(n),text: s,edit dst: dst.as_mut_slice().take_mut(cap))
+		else: size=ks_filter_list_wire(rows: data.as_slice().take(n),text: s,edit dst: dst.as_mut_slice().take_mut(cap))
+		if size!=as_u64(t.len): return false
+	return dst.as_slice().eq_at(0,t)
+
+@export_abi
+fn test_ks_svg_filter_rows() -> bool:
+	var odd: FixedArray[u32,7]=fixed_new()
+	odd[0]=1
+	var scratch: FixedArray[u8,16]=fixed_new()
+	if ks_filter_list_css(rows: odd.as_slice(),text: b"",edit dst: scratch.as_mut_slice())!=0: return false
+	var a: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	if ks_filter_list_css(rows: a.as_slice().take(5),text: b"",edit dst: dst.as_mut_slice())!=0: return false
+	if ks_filter_list_wire(rows: a.as_slice(),text: b"",edit dst: dst.as_mut_slice())!=0: return false
+	a[0]=12
+	if ks_filter_list_css(rows: a.as_slice(),text: b"",edit dst: dst.as_mut_slice())!=0: return false
+	a[0]=1
+	a[4]=1
+	if ks_filter_list_css(rows: a.as_slice(),text: b"x",edit dst: dst.as_mut_slice())!=0: return false
+	a[4]=0
+	a[5]=1
+	if ks_filter_list_css(rows: a.as_slice(),text: b"",edit dst: dst.as_mut_slice())!=0: return false
+	if ks_filter_list_css(rows: a.as_slice(),text: b"\x80",edit dst: dst.as_mut_slice())!=0: return false
+	if ks_filter_list_parse(s: b"blur()",edit rows: a.as_mut_slice())!=1: return false
+	return a[0]==2 and not ks_filter_list_is_none(1)
+fn ks_svg_check_paint_value(m: u32,s,w: Slice[u8]) -> bool:
+	facets fuel
+	let a=w.read_u32_le(0)
+	let b=w.read_u32_le(4)
+	if m==23: return a==KS_DASH_ARRAY_MAX and b==ks_paint_order_default()
+	let c=w.read_u32_le(8)
+	if m==21: return ks_marker_ref_url(present: a!=0,size: s.len)==((as_u64(b)<<32)|as_u64(c))
+	if m==22:
+		var v=KsColorValue(tag: 7,a: 0,b: 0,c: 0,d: 0)
+		if a==1:
+			v.tag=1
+			v.a=b
+			v.b=c
+		let color=ks_svg_color(s:,authored: v)
+		return color.tag==a and color.bits==(as_u64(b)|(as_u64(c)<<32))
+	if a==3:
+		let bits=w.read_u32_le(12)
+		if bits!=0 and bits!=KS_PAINT_BLACK and bits!=KS_PAINT_WHITE: return false
+	return ks_paint_fallback(a)==b and ks_paint_resolve(a)==c
+
+@export_abi
+fn test_ks_svg_color_payload() -> bool:
+	var v=KsColorValue(tag: 2,a: 256,b: 0,c: 0,d: 0)
+	let bad=ks_svg_color(s: b"x",authored: v)
+	if bad.tag!=7: return false
+	v.a=255
+	let invalid=ks_svg_color(s: b"\x80",authored: v)
+	if invalid.tag!=7: return false
+	for i in 0..<7:
+		v.tag=i
+		let got=ks_svg_color(s: b"x",authored: v)
+		if got.tag!=i or got.bits!=255: return false
+	if ks_paint_resolve(0)!=0 or ks_paint_fallback(0)!=0: return false
+	if ks_paint_resolve(8)!=0 or ks_paint_fallback(8)!=0: return false
+	return ks_marker_ref_url(present: false,size: 11)==0
+fn ks_svg_geometry_vector(m: u32,s,w: Slice[u8]) -> bool:
+	facets fuel
+	var rows: FixedArray[u32,70]=fixed_new()
+	if m==25:
+		let n=(w.len-12)/4
+		for i in 0..<n: rows[i]=w.read_u32_le(12+4*i)
+		let scale=ks_svg_shape_dash_scale(rows: rows.as_slice().take(n),authored: f64_from_bits(w.read_u64_le(0)))
+		return f32_to_bits(scale)==w.read_u32_le(8)
+	var values: FixedArray[u64,6]=fixed_new()
+	let node=w.read_u32_le(0)
+	for i in 0..<6:
+		let req=ks_svg_shape_input(node:,slot: i)
+		if req==0: break
+		let k=as_u32(req)
+		let mode=as_u32(req>>32)
+		if mode==5:
+			if (node==15 and k!=125) or (node!=15 and k!=124): return false
+		else if mode==3 or mode==4:
+			if k==4 and mode==3: values[i]=ks_svg_shape_radius(stage: 2,tag: w.read_u32_le(4),present: w.read_u32_le(8)!=0,bits: w.read_u32_le(12))
+			else if k==5 and mode==4: values[i]=0x140800000
+			else: return false
+		else if k==1 and mode==0: values[i]=as_u64(f32_to_bits(40.0))
+		else if k==2 and mode==1: values[i]=as_u64(f32_to_bits(15.0))
+		else if k==3 and mode==2: values[i]=as_u64(w.read_u32_le(16))
+		else if k==6 and mode==0: values[i]=as_u64(f32_to_bits(3.0))
+		else if k==7 and mode==1: values[i]=as_u64(f32_to_bits(6.0))
+		else if k==8 and mode==0: values[i]=as_u64(f32_to_bits(60.0))
+		else if k==9 and mode==1: values[i]=as_u64(f32_to_bits(20.0))
+		else if k==129 and mode==6: values[i]=as_u64(f32_to_bits(8.0))
+		else if k==130 and mode==7: values[i]=0
+		else if k==131 and mode==6: values[i]=as_u64(f32_to_bits(5.0))
+		else if k==132 and mode==7: values[i]=as_u64(f32_to_bits(15.0))
+		else: return false
+	var scratch: FixedArray[u32,72]=fixed_new()
+	let n=ks_svg_shape_geometry(node:,s:,values: values.as_slice(),edit scratch: scratch.as_mut_slice(),edit rows: rows.as_mut_slice())
+	if n!=(w.len-20)/28: return false
+	for i in 0..<n*7:
+		if rows[i]!=w.read_u32_le(20+4*i): return false
+	return true
+
+@export_abi
+fn test_ks_svg_geometry_storage() -> bool:
+	if ks_svg_shape_input(node: 20,slot: 6)!=0: return false
+	if ks_svg_shape_input(node: 20,slot: 0xffffffff)!=0: return false
+	var a: FixedArray[u64,6]=fixed_new()
+	var b: FixedArray[u32,6]=fixed_new()
+	var rows: FixedArray[u32,21]=fixed_new()
+	if ks_svg_shape_geometry(node: 18,s: b"",values: a.as_slice().take(5),edit scratch: b.as_mut_slice(),edit rows: rows.as_mut_slice())!=0xffffffff: return false
+	for node in 16..<20:
+		if node==18: continue
+		var len: u32=14
+		if node==17: len=21
+		let n=ks_svg_shape_geometry(node:,s: b"0,0 1,1",values: a.as_slice(),edit scratch: b.as_mut_slice(),edit rows: rows.as_mut_slice().take_mut(len))
+		if n!=len/7: return false
+		let short=ks_svg_shape_geometry(node:,s: b"0,0 1,1",values: a.as_slice(),edit scratch: b.as_mut_slice(),edit rows: rows.as_mut_slice().take_mut(len-1))
+		if short!=0xffffffff: return false
+		if node!=19 and ks_svg_shape_geometry(node:,s: b"0,0 1,1",values: a.as_slice(),edit scratch: b.as_mut_slice().take_mut(3),edit rows: rows.as_mut_slice())!=0xffffffff: return false
+	return ks_svg_shape_geometry(node: 15,s: b"M0 0",values: a.as_slice(),edit scratch: b.as_mut_slice(),edit rows: rows.as_mut_slice())==0xffffffff
+
+@export_abi
+fn test_ks_svg_radius_query() -> bool:
+	for i in 0..<11:
+		var ask: u64=0x300000000
+		if i==9: ask=0x200000000
+		if i==10: ask=0
+		if ks_svg_shape_radius(stage: 0,tag: i,present: true,bits: 0)!=ask: return false
+		if ks_svg_shape_radius(stage: 2,tag: i,present: false,bits: 0)!=0: return false
+		var result: u64=0
+		if i==4 or i==5 or i==7 or i==9: result=0x100000000
+		if ks_svg_shape_radius(stage: 2,tag: i,present: true,bits: 0xbf800000)!=result: return false
+	if ks_svg_shape_radius(stage: 1,tag: 9,present: true,bits: 0)!=0x300000000: return false
+	if ks_svg_shape_radius(stage: 3,tag: 4,present: true,bits: 0)!=0: return false
+	var pool=ks_comparison_new()
+	var data: FixedArray[u64,4]=fixed_new()
+	var tree: FixedArray[u64,2]=fixed_new()
+	tree[0]=256
+	tree[1]=f64_to_bits(25.0)
+	var stack: FixedArray[u64,1]=fixed_new()
+	var ctx: FixedArray[u64,5]=fixed_new()
+	ctx[0]=1
+	ctx[1]=f64_to_bits(80.0)
+	if ks_comparison_insert(edit pool:,edit data: data.as_mut_slice(),key: 42,tree: tree.as_slice())!=4: return false
+	if ks_svg_shape_comparison(pool:,data: data.as_slice(),key: 42,ctx: ctx.as_slice(),edit stack: stack.as_mut_slice())!=0x141a00000: return false
+	if ks_svg_shape_comparison(pool:,data: data.as_slice(),key: 43,ctx: ctx.as_slice(),edit stack: stack.as_mut_slice())!=0: return false
+	if ks_svg_shape_comparison(pool:,data: data.as_slice().take(3),key: 42,ctx: ctx.as_slice(),edit stack: stack.as_mut_slice())!=0: return false
+	ctx[0]=0
+	return ks_svg_shape_comparison(pool:,data: data.as_slice(),key: 42,ctx: ctx.as_slice(),edit stack: stack.as_mut_slice())==0
+fn ks_svg_matrix_equal(m: SvgAffine,w: Slice[u8]) -> bool:
+	if not m.ok: return w.len==0
+	if w.len<24: return false
+	if f32_to_bits(m.a)!=w.read_u32_le(0) or f32_to_bits(m.b)!=w.read_u32_le(4): return false
+	if f32_to_bits(m.c)!=w.read_u32_le(8) or f32_to_bits(m.d)!=w.read_u32_le(12): return false
+	return f32_to_bits(m.e)==w.read_u32_le(16) and f32_to_bits(m.f)==w.read_u32_le(20)
+
+fn ks_svg_check_provider(m: u32,s,t,w: Slice[u8]) -> bool:
+	facets fuel
+	if m==28:
+		let box=svg_parse_view_box(s)
+		return ks_svg_matrix_equal(m: svg_view_box_transform(v: box,s: t,width: 40.0,height: 20.0),w:)
+	if m==26:
+		let a=svg_translate(x: 2.0,y: -3.0)
+		let b=svg_scale(x: 2.0,y: 4.0)
+		let prod=svg_mul(a:,b:)
+		let p=svg_apply(m: prod,x: 3.0,y: 4.0)
+		if svg_is_identity(svg_identity())!=(w.read_u32_le(0)!=0) or svg_is_identity(prod)!=(w.read_u32_le(4)!=0): return false
+		if f32_to_bits(p.x)!=w.read_u32_le(8) or f32_to_bits(p.y)!=w.read_u32_le(12): return false
+		if not ks_svg_matrix_equal(m: a,w: w.tail(16)) or not ks_svg_matrix_equal(m: b,w: w.tail(40)): return false
+		if not ks_svg_matrix_equal(m: prod,w: w.tail(64)) or not ks_svg_matrix_equal(m: svg_invert(prod),w: w.tail(88)): return false
+		return ks_svg_matrix_equal(m: svg_rotate(0.0),w: w.tail(112))
+	var rows: FixedArray[u32,224]=fixed_new()
+	let n=svg_parse_transforms(s:,edit rows: rows.as_mut_slice())
+	if n==0xffffffff: return w.len==0
+	if w.len<32 or n!=w.read_u32_le(0): return false
+	if svg_is_finite(rows: rows.as_slice(),n:)!=(w.read_u32_le(4)!=0): return false
+	if not ks_svg_matrix_equal(m: svg_matrix(rows: rows.as_slice(),n:),w: w.tail(8)): return false
+	for j in 0..<n:
+		let a=svg_function_matrix(svg_get_transform(rows: rows.as_slice(),i: j*7))
+		if not ks_svg_matrix_equal(m: a,w: w.tail(32+24*j)): return false
+	var dst: FixedArray[u8,256]=fixed_new()
+	return svg_css(rows: rows.as_slice(),n:,edit dst: dst.as_mut_slice())==t.len and dst.as_slice().eq_at(0,t)

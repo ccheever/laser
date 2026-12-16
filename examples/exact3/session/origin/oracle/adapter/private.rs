@@ -75,6 +75,7 @@ mod ses_origin_oracle {
             (serde_json::json!({"set_token":["n","v",null]}),20),
             (serde_json::json!({"set_token":["n","v",["0:1",null]]}),20),
             (serde_json::json!({"set_token":{"name":"n","value":"v","range":{"bounds":"x"}}}),20),
+            (serde_json::json!({"set_token":{"name":"n","value":"v","range":null}}),20),
             (serde_json::json!({"set_style":["n","v","x"]}),21),
             (serde_json::json!({"set_style":["n","v",null]}),21),
             (serde_json::json!({"set_style":["n","v",0]}),u32::MAX),

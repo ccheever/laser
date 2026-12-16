@@ -28,11 +28,13 @@ current=json.load(open('combined-evidence.json'))
 assert current['compiler']==os.environ['K_PIN'] and current['exact3']==os.environ['EXACT3_PIN']
 for group in csv.DictReader(open('GROUPS.tsv'),delimiter='\t'):
     name=group['group']
-    if name in ('walk','corpus'):continue
+    if name=='corpus':continue
     folder=target/('vulkan_'+name)
     if name=='admission':folder=target/'vulkan_admission_wide'
     expected=current['groups'][name]['tests']
     replay(name,folder,folder/'replay.lsrk',expected)
+    for unit, count in current["groups"][name].get("additional_tests", {}).items():
+        replay(name+"_"+unit, folder/unit, folder/unit/"replay.lsrk", count)
     if name=='workers':
         for unit,count in current['groups'][name]['session_tests'].items():
             replay('workers_'+unit,folder,folder/(unit+'.lsrk'),count)

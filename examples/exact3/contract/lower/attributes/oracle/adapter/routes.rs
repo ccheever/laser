@@ -135,3 +135,20 @@ fn linked_tabs(children: &[Node]) -> (Vec<Expr>, bool) {
         );
     }
 }
+
+pub(crate) fn attribute_guard_names(file:&File, condition:&Expr)->Vec<u8> {
+    let (d,kinds,id)=contract_syntax::attribute_document::borrow(file,condition);
+    let mut size=1024;
+    loop {
+        let mut dst=vec![0;size];
+        let n=cl_ffi::cl_routes_guard_names(1,id,&d.rows,&d.cells,&d.ranges,&kinds,
+            &d.edges,&d.bytes,&mut vec![0;size],&mut dst).unwrap();
+        assert_ne!(n,u32::MAX,"invalid guard document");
+        if n!=u32::MAX-1 {
+            assert!(n as usize<=dst.len());
+            dst.truncate(n as usize);
+            return dst;
+        }
+        size=size.checked_mul(2).filter(|&n|n<u32::MAX as usize).expect("guard document too large");
+    }
+}

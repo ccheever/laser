@@ -47,6 +47,24 @@ fn restore_cases() {
             &["ink", "token:ink"],
         ),
         ("forma t\ntheme\n  ink =\n", &["ink"]),
+        (
+            "forma t\ntheme\n  CanvasText = #112233\n",
+            &[
+                "CanvasText",
+                "canvastext",
+                "-exact-CanvasText",
+                "token:CanvasText",
+            ],
+        ),
+        (
+            "forma t\ntheme\n  -exact-CanvasText = #445566\n",
+            &[
+                "CanvasText",
+                "canvastext",
+                "-exact-CanvasText",
+                "token:-exact-CanvasText",
+            ],
+        ),
         ("", &["", "ink"]),
         ("bad header\ntheme\n  ink = #fff\n", &["ink"]),
     ] {

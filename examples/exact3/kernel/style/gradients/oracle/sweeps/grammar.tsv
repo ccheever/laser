@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+gradients/grammar.lsrk	17	1	c==40	false	refused	5	if c==40: depth+=1
+gradients/grammar.lsrk	19	1	and	or	refused	5	else if depth==0 and (c==sep or (sep==32 and c<128 and ks_space(as_u8(c)))):
+gradients/grammar.lsrk	21	1	sep!=32 or (span>>32)!=0	true	refused	5	if sep!=32 or (span>>32)!=0:
+gradients/grammar.lsrk	28	1	<	<=	refused	5	if n<parts.len: parts[n]=tail
+gradients/grammar.lsrk	34	1	not	(removed)	refused	5	if not num_utf8(s): return 0xffffffff
+gradients/grammar.lsrk	45	1	n>4	true	refused	5	if n>4: return 5
+gradients/grammar.lsrk	45	1	n>4	false	refused	5	if n>4: return 5
+gradients/grammar.lsrk	53	1	s.len<prefix.len	false	refused	5	if s.len<prefix.len: return false
+gradients/grammar.lsrk	62	1	not num_utf8(s)	true	refused	7	if not num_utf8(s): return 0
+gradients/grammar.lsrk	76	1	end>=4 and ks_word(text: s,first: end-4,end:,pattern: b"grad")	true	refused	4	else if end>=4 and ks_word(text: s,first: end-4,end:,pattern: b"grad"):
+gradients/grammar.lsrk	76	1	>=	>	SURVIVED	5	else if end>=4 and ks_word(text: s,first: end-4,end:,pattern: b"grad"):
+gradients/grammar.lsrk	88	1	==	!=	refused	5	if scale==0.0:
+gradients/grammar.lsrk	89	1	x==0.0	false	refused	5	if x==0.0: return 0x100000000
+gradients/grammar.lsrk	97	1	and	or	refused	5	if s.len>=2 and ks_word(text: s,first: s.len-2,end: s.len,pattern: b"px"): return 2
+gradients/grammar.lsrk	102	1	==	!=	refused	4	return n.status==0 or (conic and ks_grad_angle(s)!=0)
+gradients/grammar.lsrk	116	1	==	!=	refused	5	if a==0: return 0x1a00000000
+gradients/grammar.lsrk	127	1	not num_utf8(s) or request.len<4	false	refused	5	if not num_utf8(s) or request.len<4: return 21
+gradients/grammar.lsrk	129	1	n>words.len or text.len<s.len	true	refused	4	if n>words.len or text.len<s.len: return 0xffffffff
+gradients/grammar.lsrk	131	1	>	>=	refused	6	while split>0 and n-split<2:
+gradients/grammar.lsrk	131	1	<	<=	refused	5	while split>0 and n-split<2:
+gradients/grammar.lsrk	133	1	not ks_grad_position_word(s: s.tail(as_u32(span)).take(as_u32(span>>32)),conic:)	true	refused	6	if not ks_grad_position_word(s: s.tail(as_u32(span)).take(as_u32(span>>32)),conic:): break
+gradients/grammar.lsrk	156	1	stops.len>64	false	refused	6	if stops.len>64: return 28
+gradients/grammar.lsrk	156	1	stops.len>64	true	refused	5	if stops.len>64: return 28
+gradients/grammar.lsrk	161	1	<	<=	refused	5	if radial and ks_grad_at(stops[i])<0.0: return 29
+gradients/grammar.lsrk	168	1	==	!=	refused	6	if color==0: return 22
+gradients/grammar.lsrk	175	1	code==2	false	refused	5	if code==2: return num_bytes(edit dst:,pos: 0,s: b"repeating-conic-gradient() is not implemented; a gradient paints once")
+gradients/grammar.lsrk	178	1	code==5	false	refused	6	if code==5: return num_bytes(edit dst:,pos: 0,s: b"cross-fade() is not implemented; `background-image` takes a gradient")
+gradients/grammar.lsrk	178	1	code==5	true	refused	5	if code==5: return num_bytes(edit dst:,pos: 0,s: b"cross-fade() is not implemented; `background-image` takes a gradient")
+gradients/grammar.lsrk	181	1	code==8	true	refused	5	if code==8: return num_bytes(edit dst:,pos: 0,s: b"one gradient as a mask: several mask layers are not implemented")
+gradients/grammar.lsrk	182	1	code==9	true	refused	5	if code==9: return num_bytes(edit dst:,pos: 0,s: b"`in` names a color space to interpolate in, as `in oklch` or `in oklch longer hue`")
+gradients/grammar.lsrk	184	1	code==11	false	refused	6	if code==11: return num_bytes(edit dst:,pos: 0,s: b"a direction is `to` and a side or corner, as `to top` or `to bottom right`")
+gradients/grammar.lsrk	184	1	code==11	true	refused	4	if code==11: return num_bytes(edit dst:,pos: 0,s: b"a direction is `to` and a side or corner, as `to top` or `to bottom right`")
+gradients/grammar.lsrk	184	1	==	!=	refused	5	if code==11: return num_bytes(edit dst:,pos: 0,s: b"a direction is `to` and a side or corner, as `to top` or `to bottom right`")
+gradients/grammar.lsrk	185	1	code==12	true	refused	5	if code==12: return num_bytes(edit dst:,pos: 0,s: b"`from` takes an angle, as `from 90deg`")
+gradients/grammar.lsrk	190	1	code==17	false	refused	5	if code==17: return num_bytes(edit dst:,pos: 0,s: b"a radial gradient's size is an extent keyword or radii, not both")
+gradients/grammar.lsrk	192	1	code==19	false	refused	5	if code==19: return num_bytes(edit dst:,pos: 0,s: b"an ellipse's size is two radii, horizontal then vertical, as `ellipse 120% 90%`")
+gradients/grammar.lsrk	193	1	==	!=	refused	5	if code==20: return num_bytes(edit dst:,pos: 0,s: b"a circle's size is one radius, as `circle 40px`")
+gradients/grammar.lsrk	194	1	code==21	false	refused	5	if code==21: return num_bytes(edit dst:,pos: 0,s: b"colour hints (a lone position between stops) are not implemented")
+gradients/grammar.lsrk	197	1	code==24	true	refused	4	if code==24: return num_bytes(edit dst:,pos: 0,s: b"a stop's position is from 0% to 100%; positions past the ends are not implemented")
+gradients/grammar.lsrk	202	1	code==29	true	refused	5	if code==29: return num_bytes(edit dst:,pos: 0,s: b"negative radial length stops are not implemented")

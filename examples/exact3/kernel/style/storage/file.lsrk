@@ -1,0 +1,12 @@
+from "api.lsrk" import KsRequest, ks_build_file_start, ks_build_file_requests
+
+// The caller retains the last published request through a short-buffer
+// retry. Start and subsequent path selection both belong to the provider.
+@export_abi
+pub fn ks_storage_file(completion: u32,edit state: KsRequest,edit path: Slice[u8]) -> i64:
+	facets fuel
+	var next=state
+	if next.op==0: next=ks_build_file_start()
+	let n=ks_build_file_requests(completion:,edit state: next,edit path:)
+	if n>=0: state=next
+	return n

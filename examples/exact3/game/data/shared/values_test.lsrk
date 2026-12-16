@@ -205,3 +205,50 @@ pub fn test_gds_value_writer_steps() -> bool:
 	if w.done!=1 or w.sp!=0: return false
 	if gds_write_number(graph:, words: words.as_slice(), edit w:, edit stack: stack.as_mut_slice(), edit dst: dst.as_mut_slice(), bits: 7): return false
 	return w.code==9 and w.why==3 and w.pos==1
+
+// E04/E05: Option<U8> [1,8] with no stack, then 272 words, reads the
+// value to the end at 2. E18: Option<Vec<bool>> [1,1,0,0,0,1] from four
+// words, grown to eight on the room request, ends at 6. The stack keeps
+// its words across growth, as a caller's copy would.
+pub fn test_gds_value_room_retry() -> bool:
+	var words: FixedArray[u64, 256]=fixed_new()
+	var graph=gds_graph()
+	let a=gds_shape_decode(edit graph:, edit words: words.as_mut_slice(), src: b"\x0e\x01")
+	let b=gds_shape_decode(edit graph:, edit words: words.as_mut_slice(), src: b"\x0e\x0c\x00")
+	if a.code!=0 or b.code!=0: return false
+	var stack: FixedArray[u32, 272]=fixed_new()
+	var zero: FixedArray[u32, 1]=fixed_new()
+	var c=gds_read_begin(graph:, words: words.as_slice(), shape: a.shape, start: 0)
+	let src: Slice[u8]=b"\x01\x08"
+	let none=gds_read_next(graph:, words: words.as_slice(), edit c:, src:, edit stack: zero.as_mut_slice().take_mut(0))
+	if none.kind!=5 or c.code!=8 or c.pos!=0: return false
+	let open=gds_read_next(graph:, words: words.as_slice(), edit c:, src:, edit stack: stack.as_mut_slice())
+	if open.kind!=3 or open.len!=1 or c.code!=0: return false
+	let leaf=gds_read_next(graph:, words: words.as_slice(), edit c:, src:, edit stack: stack.as_mut_slice())
+	if leaf.kind!=1 or leaf.bits!=8: return false
+	let close=gds_read_next(graph:, words: words.as_slice(), edit c:, src:, edit stack: stack.as_mut_slice())
+	let end=gds_read_next(graph:, words: words.as_slice(), edit c:, src:, edit stack: stack.as_mut_slice())
+	if close.kind!=4 or end.kind!=0 or end.at!=2 or c.done!=1: return false
+	var d=gds_read_begin(graph:, words: words.as_slice(), shape: b.shape, start: 0)
+	let list: Slice[u8]=b"\x01\x01\x00\x00\x00\x01"
+	var small: FixedArray[u32, 4]=fixed_new()
+	var grown=false
+	var asked: u32=0
+	var leaves: u32=0
+	var last=gds_read_next(graph:, words: words.as_slice(), edit c: d, src: list, edit stack: small.as_mut_slice())
+	for i in 0..<12:
+		if last.kind==0: break
+		if last.kind==5:
+			if d.code!=8 or grown: return false
+			asked=asked+1
+			for k in 0..<4:
+				stack[k]=small[k]
+			grown=true
+		if last.kind==1:
+			if last.bits!=1: return false
+			leaves=leaves+1
+		if grown:
+			last=gds_read_next(graph:, words: words.as_slice(), edit c: d, src: list, edit stack: stack.as_mut_slice().take_mut(8))
+		else:
+			last=gds_read_next(graph:, words: words.as_slice(), edit c: d, src: list, edit stack: small.as_mut_slice())
+	return last.kind==0 and last.at==6 and asked==1 and leaves==1 and d.code==0

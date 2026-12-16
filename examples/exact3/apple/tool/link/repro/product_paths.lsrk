@@ -1,0 +1,4 @@
+// A source archive lacks a cloneable checkout. An empty HEAD is not
+// a revision that git checkout --detach can use for the second build.
+pub fn at_link_checkout_input(revision: Slice[u8]) -> bool:
+	return revision.len==40

@@ -1,0 +1,8 @@
+file	line	was	became	reason
+extract.lsrk	10	<	<=	A closing marker cannot start at zero. Either the opening marker was consumed or its first byte differs from the closing newline.
+extract.lsrk	10	0	1	The search returns minus one or a strictly positive closing offset in all three modes.
+wakes.lsrk	19	<	<=	Equal wake counters subtract to zero, which already fails the required delta of two.
+scroll.lsrk	53	>=	>	A second placeholder can never begin at offset zero because the first match has nonzero length.
+paint.lsrk	9	>=	>	An exact upper bound converts to the same u32 whether returned immediately or by the final conversion.
+paint.lsrk	34	>	>=	When x1 equals x0 plus two, assigning x1 minus two leaves the column at x0.
+paint.lsrk	39	<	<=	Allowing equal endpoints enters a half-open empty pixel loop and cannot increment ink.

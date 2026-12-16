@@ -1,0 +1,7 @@
+// Join after platform.lsrk. A device must answer this first request
+// from vkEnumerateInstanceExtensionProperties. Index 0 is KHR_surface.
+pub fn test_waiting_for_loader() -> bool:
+	var q: FixedArray[u64,197]=fixed_new()
+	q[0]=4
+	let status=gv_present_probe(edit q: q.as_mut_slice())
+	return status==1 and q[1]==1 and q[3]==0

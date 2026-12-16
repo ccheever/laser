@@ -84,7 +84,7 @@ def harvest():
     env["HISTORY_ROWS"] = str(work/"rows.jsonl")
     try:
         source = "\n".join((Path("oracle")/file).read_text() for file in ("harvest.rs","observe.rs","queries.rs","messages.rs"))
-        src.write_text(original+"\n#[cfg(test)] mod harvest {\n"+source+"\n}\n")
+        src.write_text(original+"\n"+Path("oracle/short.rs").read_text()+"\n#[cfg(test)] mod harvest {\n"+source+"\n}\n")
         result = run("cargo","test","--offline","--locked","-p","exact-session","--lib",
                      "state::record::harvest::history_oracle","--","--exact",cwd=ws,log="harvest.log")
         assert "1 passed" in result.stdout
@@ -132,12 +132,16 @@ def tests(code):
 
 def main():
     global phase
+    assert mode in ("all","replay","sweep","focus","freeze","bench","k-only"),mode
     code = stage()
     if mode in ("replay","sweep"):
         try:
             if mode=="sweep":
                 path=build/"mutant.lsrk"
                 cases=replay()
+                if len(sys.argv)>2:
+                    assert sys.argv[2]=="pages"
+                    cases=cases[cases.index("fn ses_history_scan_at("):]
                 path.write_text(code+cases)
                 run(laser,"build",path,"--target=wasm32","--release","--lean","-o",build/"mutant.wasm")
                 assert int(run("node","oracle/wasm.js",build/"mutant.wasm").stdout)==cases.count("pub fn test_")>0
@@ -155,6 +159,8 @@ def main():
         workspace()
         gates.focused(work,ws,run,report[phase],sys.argv[2])
         return
+    import sweeps
+    report[phase]['sweeps']=sweeps.verify(report['compiler_pin'])
     verify(code)
     phase = "rung2"
     if mode!="k-only":
@@ -186,13 +192,23 @@ def main():
         integration.probes(work,ws,run,report["rung3"])
         import substitute
         substitute.exercise(work,ws,run,report["rung3"],ws/"session/src/record.rs")
-    Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")
-    if mode=="all":
-        import audit
-        audit.audit()
+        from publication import negative_controls
+        report["publication_controls"]=negative_controls(report,publish)
+        publish(report)
         print("Stock parity passed",flush=True)
-    if mode=="all" and not report["rung3"]["ok"]:
-        raise SystemExit(1)
+
+
+def publish(data, path=Path("evidence.json")):
+    import audit
+    audit.audit(data)
+    data["parity"]=True
+    # Atomic replacement only after the complete evidence passes validation.
+    with tempfile.NamedTemporaryFile(mode="w",dir=path.parent,delete=False) as f:
+        json.dump(data,f,indent=2)
+        f.write("\n")
+    pending=Path(f.name)
+    pending.chmod(0o644)
+    pending.replace(path)
 
 
 if __name__=="__main__":

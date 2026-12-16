@@ -1,0 +1,217 @@
+fn ks_grid_render_math(source: Slice[u8],canonical: bool,edit payload: Slice[u8]) -> u64:
+	facets fuel
+	var raw: FixedArray[u64,96]=fixed_new()
+	var work: FixedArray[u64,388]=fixed_new()
+	var tree: FixedArray[u64,96]=fixed_new()
+	var levels: FixedArray[u32,48]=fixed_new()
+	var frames: FixedArray[u64,50]=fixed_new()
+	let result=ks_grid_calculation(s: source,canonical:,edit raw: raw.as_mut_slice(),edit work: work.as_mut_slice(),edit dst: tree.as_mut_slice(),edit levels: levels.as_mut_slice())
+	if result==0xffffffff: return 0xffffffff
+	if (result>>32)==0: return 0
+	let words=tree.as_slice().take(as_u32(result>>32)*2)
+	let used=ks_comparison_css(tree: words,edit frames: frames.as_mut_slice(),edit dst: payload)
+	return used|(as_u64(1|(ks_comparison_inputs(words)&2))<<32)
+
+fn ks_grid_raw_case(v: Slice[u8]) -> bool:
+	facets fuel
+	let s=v.tail(48).take(v.read_u32_le(4))
+	let expected=v.tail(48+s.len).take(v.read_u32_le(8))
+	let css=v.tail(48+s.len+expected.len)
+	if v[0]!=7: return ks_grid_constructed(mode: as_u32(v[0]),s:,t: expected,w: v.tail(16).take(32))
+	let valid=v.read_u32_le(16)!=0
+	let canonical=v.read_u32_le(20)!=0
+	var tokens: FixedArray[u64,64]=fixed_new()
+	var spans: FixedArray[u64,64]=fixed_new()
+	var events: FixedArray[u64,64]=fixed_new()
+	var data: FixedArray[u8,768]=fixed_new()
+	if ks_grid_words(s:,mode: 2,edit tmp: data.as_mut_slice())==1: return valid and expected.len==0 and css.eq_at(0,b"none")
+	let n=ks_grid_tracks_parse(s:,edit tokens: tokens.as_mut_slice(),edit spans: spans.as_mut_slice(),edit data: data.as_mut_slice(),edit events: events.as_mut_slice())
+	if n==0: return not valid
+	if n==0xffffffff: return false
+	var flags: FixedArray[u32,64]=fixed_new()
+	var payload: FixedArray[u8,384]=fixed_new()
+	let accepted=ks_grid_matches(events: events.as_slice().take(n),expected:,valid:,canonical:,edit flags: flags.as_mut_slice(),edit spans: spans.as_mut_slice(),edit data: data.as_mut_slice(),edit payload: payload.as_mut_slice())
+	if accepted!=1: return accepted==2 and not valid
+	if not valid: return false
+	let tape=events.as_slice().take(n)
+	let info=ks_grid_tracks_from_tracks(events: tape,flags: flags.as_slice())
+	if as_u32(info)!=3+4*v.read_u32_le(28) or as_u32(info>>32)!=v.read_u32_le(24): return false
+	let size=ks_grid_tracks_css(events: tape,spans: spans.as_slice(),data: data.as_slice(),edit dst: payload.as_mut_slice())
+	return size==as_u64(css.len) and payload.as_slice().eq_at(0,css)
+
+@export_abi
+fn test_ks_grid_raw_retry() -> bool:
+	facets fuel
+	var tokens: FixedArray[u64,5]=fixed_new()
+	var spans: FixedArray[u64,5]=fixed_new()
+	var events: FixedArray[u64,5]=fixed_new()
+	var data: FixedArray[u8,20]=fixed_new()
+	let s=b"[a] 1rem"
+	if ks_grid_tracks_parse(s:,edit tokens: tokens.as_mut_slice(),edit spans: spans.as_mut_slice().take_mut(3),edit data: data.as_mut_slice(),edit events: events.as_mut_slice())!=0xffffffff: return false
+	if ks_grid_tracks_parse(s:,edit tokens: tokens.as_mut_slice(),edit spans: spans.as_mut_slice(),edit data: data.as_mut_slice().take_mut(10),edit events: events.as_mut_slice())!=0xffffffff: return false
+	if ks_grid_tracks_parse(s:,edit tokens: tokens.as_mut_slice(),edit spans: spans.as_mut_slice(),edit data: data.as_mut_slice().take_mut(11),edit events: events.as_mut_slice())!=2: return false
+	if not data.as_slice().eq_at(0,b"acalc(1rem)"): return false
+	return ks_grid_tracks_parse(s: b"\xff",edit tokens: tokens.as_mut_slice(),edit spans: spans.as_mut_slice(),edit data: data.as_mut_slice(),edit events: events.as_mut_slice())==0
+
+fn ks_grid_piece(s: Slice[u8],op: u32) -> u32:
+	var at: u32=0
+	for i in 1..<op:
+		at+=as_u32(s[at])+1
+	return at
+
+fn ks_grid_wire_case(s,t: Slice[u8],links,a: u32) -> bool:
+	facets fuel
+	var after: u32=0
+	var pos: u32=0
+	for j in 0..<7:
+		let op=ks_grid_next(links:,mask: as_u64(a)<<36,after:)
+		if op==0: return pos==t.len
+		if op<=after or op>6: return false
+		if ks_grid_route(links:,id: 35+op)!=op: return false
+		after=op
+		let at=ks_grid_piece(s:,op:)
+		let n=as_u32(s[at])
+		if n>t.len-pos or not t.eq_at(pos,s.tail(at+1).take(n)): return false
+		pos+=n
+	return false
+
+fn ks_grid_constructed(mode: u32,s,t,w: Slice[u8]) -> bool:
+	facets fuel
+	let a=w.read_u32_le(0)
+	let b=w.read_u32_le(4)
+	let c=w.read_u32_le(8)
+	let links=ks_style_grid_link(0)
+	if mode==9:
+		var fr: FixedArray[u64,2]=fixed_new()
+		let n=ks_grid_tracks_equal(count: as_u64(a),edit events: fr.as_mut_slice())
+		if n!=b: return false
+		if n>2: return fr[0]==0
+		for i in 0..<n:
+			if fr[i]!=ks_grid_event(kind: 3,value: c): return false
+		return true
+	if mode==10: return ks_grid_wire_case(s:,t:,links:,a:)
+	if mode==11:
+		let op=ks_grid_route(links:,id: a)
+		let wire=ks_grid_enum(op:,value: b)
+		if c==0: return wire==0
+		return wire==b+1
+	var events: FixedArray[u64,4]=fixed_new()
+	var data: FixedArray[u8,128]=fixed_new()
+	var flags: FixedArray[u32,4]=fixed_new()
+	for i in 0..<s.len/8:
+		events[i]=s.read_u64_le(i*8)
+	let tape=events.as_slice().take(s.len/8)
+	let info=ks_grid_tracks_from_tracks(events: tape,flags: flags.as_slice())
+	if as_u32(info>>32)!=a or as_u32(info)!=b+2*c: return false
+	let n=ks_grid_tracks_css(events: tape,spans: tape,data: s,edit dst: data.as_mut_slice())
+	return n==as_u64(t.len) and data.as_slice().eq_at(0,t)
+
+@export_abi
+fn test_ks_grid_links() -> bool:
+	let linked=ks_style_grid_link(6)
+	if linked!=7 or ks_style_grid_link(linked)!=7: return false
+	if ks_grid_route(links: 0,id: 36)!=0 or ks_grid_next(links: 2,mask: 0,after: 0)!=0xffffffff: return false
+	if ks_grid_route(links: linked,id: 35)!=0 or ks_grid_route(links: linked,id: 42)!=0: return false
+	if ks_grid_next(links: linked,mask: 0xfffffc0fffffffff,after: 0)!=0: return false
+	if ks_grid_enum(op: 3,value: 1)!=0: return false
+	if not ks_grid_placement_is_valid(a: 2,x: 0,b: 3,y: 1,first: b"a",last: b""): return false
+	return not ks_grid_placement_is_valid(a: 0,x: 0,b: 3,y: 0,first: b"",last: b"")
+
+@export_abi
+fn test_ks_grid_shape() -> bool:
+	facets fuel
+	var events: FixedArray[u64,24]=fixed_new()
+	var tokens: FixedArray[u64,24]=fixed_new()
+	var spans: FixedArray[u64,24]=fixed_new()
+	var data: FixedArray[u8,64]=fixed_new()
+	let n=ks_grid_tracks_parse(s: b"[a] repeat(2,0 [b] minmax(1%,2fr)[c]) [d]",edit tokens: tokens.as_mut_slice(),edit spans: spans.as_mut_slice(),edit data: data.as_mut_slice(),edit events: events.as_mut_slice())
+	if n!=10 or tokens[0]!=1 or tokens[1]!=0x200000000: return false
+	if tokens[3]!=0x100000000 or tokens[7]!=0x200000000 or tokens[9]!=0x100000000: return false
+	return ks_grid_tracks_components(events: events.as_slice().take(n),edit shape: tokens.as_mut_slice().take_mut(9))==0xffffffff
+
+@export_abi
+fn test_ks_grid_metadata() -> bool:
+	facets fuel
+	var tape: FixedArray[u64,2]=fixed_new()
+	var flags: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	tape[0]=7
+	let events=tape.as_slice().take(1)
+	if ks_grid_tracks_from_tracks(events:,flags: flags.as_slice())!=0x100000000: return false
+	flags[0]=3
+	if ks_grid_tracks_from_tracks(events:,flags: flags.as_slice())!=0x100000007: return false
+	if ks_grid_tracks_from_tracks(events:,flags: flags.as_slice().take(0))!=0x100000000: return false
+	if ks_grid_tracks_css(events:,spans: events,data: b"",edit dst: dst.as_mut_slice())!=0: return false
+	if ks_grid_tracks_css(events:,spans: events.take(0),data: b"",edit dst: dst.as_mut_slice())!=0: return false
+	return ks_grid_tracks_css(events: events.take(0),spans: events,data: b"",edit dst: dst.as_mut_slice().take_mut(3))==4
+
+@export_abi
+fn test_ks_grid_decimal() -> bool:
+	facets fuel
+	if ks_grid_number(s: b"65535",tag: 16)!=0x477fff0000ffff11: return false
+	if ks_grid_number(s: b"65536",tag: 16)!=0x4780000001000011: return false
+	if ks_grid_number(s: b"-0",tag: 16)!=0x8000000000000011: return false
+	if ks_grid_number(s: b"1.25e-2",tag: 13)!=0x3c4ccccd0000000d: return false
+	if ks_grid_number(s: b"10.0",tag: 16)!=0x4120000000000010: return false
+	if ks_grid_number(s: b"1e+2",tag: 18)!=0x3f80000000000012: return false
+	return ks_grid_number(s: b"1",tag: 17)==0x3f80000000000011
+
+@export_abi
+fn test_ks_grid_deep() -> bool:
+	facets fuel
+	let s=b"calc((((((((((((((((((((((((((((((((((1px))))))))))))))))))))))))))))))))))"
+	var raw: FixedArray[u64,256]=fixed_new()
+	var work: FixedArray[u64,1028]=fixed_new()
+	var tree: FixedArray[u64,256]=fixed_new()
+	var levels: FixedArray[u32,128]=fixed_new()
+	let a=ks_grid_calculation(s:,canonical: false,edit raw: raw.as_mut_slice(),edit work: work.as_mut_slice(),edit dst: tree.as_mut_slice(),edit levels: levels.as_mut_slice())
+	let b=ks_grid_calculation(s:,canonical: true,edit raw: raw.as_mut_slice(),edit work: work.as_mut_slice(),edit dst: tree.as_mut_slice(),edit levels: levels.as_mut_slice())
+	return a==14 and b==0x100000000
+
+@export_abi
+fn test_ks_grid_malformed() -> bool:
+	facets fuel
+	var tape: FixedArray[u64,3]=fixed_new()
+	var flags: FixedArray[u32,1]=fixed_new()
+	var span: FixedArray[u64,1]=fixed_new()
+	var dst: FixedArray[u8,8]=fixed_new()
+	tape[0]=10
+	if ks_grid_tracks_storage_len(tape.as_slice().take(1))!=0xffffffff: return false
+	if ks_grid_tracks_css(events: tape.as_slice().take(1),spans: span.as_slice(),data: b"",edit dst: dst.as_mut_slice())!=0: return false
+	tape[0]=14
+	if ks_grid_tracks_is_finite(events: tape.as_slice().take(1),flags: flags.as_slice()): return false
+	tape[0]=0
+	if ks_grid_tracks_is_finite(events: tape.as_slice().take(1),flags: flags.as_slice()): return false
+	tape[0]=13
+	span[0]=0x100000000
+	if ks_grid_tracks_css(events: tape.as_slice().take(1),spans: span.as_slice(),data: b"",edit dst: dst.as_mut_slice())!=0: return false
+	if ks_grid_tracks_css(events: tape.as_slice().take(1),spans: span.as_slice(),data: b"\xff",edit dst: dst.as_mut_slice())!=0: return false
+	tape[0]=7
+	return ks_grid_tracks_css(events: tape.as_slice().take(1),spans: span.as_slice(),data: b"\xff",edit dst: dst.as_mut_slice())==0
+
+fn ks_grid_matches(events: Slice[u64],expected: Slice[u8],valid,canonical: bool,edit flags: Slice[u32],edit spans: Slice[u64],edit data: Slice[u8],edit payload: Slice[u8]) -> u32:
+	facets fuel
+	let n=events.len
+	var cursor: u32=384
+	var i: u32=0
+	while i<n:
+		invariant i<=n
+		let e=events[i]
+		let tag=as_u32(e)
+		if tag==7:
+			let span=spans[as_u32(e>>32)]
+			let result=ks_grid_render_math(source: data.tail(as_u32(span)).take(as_u32(span>>32)),canonical:,edit payload: payload)
+			if result==0: return 2
+			let used=as_u32(result)
+			if used==0 or used>768-cursor: return 0
+			let key=as_u32(e>>32)
+			flags[key]=as_u32(result>>32)
+			spans[key]=ks_grid_event(kind: cursor,value: used)
+			let next=num_bytes(edit dst: data,pos: as_u64(cursor),s: payload.take(used))
+			cursor=as_u32(next)
+		if valid:
+			var actual=e
+			if tag==13 or tag==7: actual=as_u64(tag)
+			if expected.len!=n*8 or actual!=expected.read_u64_le(i*8): return 0
+		i+=1
+	return 1

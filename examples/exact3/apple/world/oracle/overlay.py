@@ -154,11 +154,7 @@ def hosted(s):
         let n=crate::k::aw_metadata(sim.len() as u64,queue.len() as u64,
             absent_since.map_or(0,|t|t.0),away,origin_byte(origin),&mut meta).unwrap();
         assert_eq!(n,30);
-        let mut bytes=Vec::with_capacity(30+sim.len()+queue.len());
-        for part in [&meta[..9],sim,&meta[9..13],queue,&meta[13..]] {
-            bytes.extend_from_slice(part);
-        }
-        bytes''')
+        crate::aw_assemble(true,[&meta,sim,queue])''')
     s=region(s,'        let rest = bytes\n','        let saved = Sim::identity_of(sim)', '''        let total=bytes.len() as u64;
         let mut w=crate::k::aw_head(&bytes[..bytes.len().min(9)],total).unwrap();
         if w.error==0 {
@@ -400,8 +396,8 @@ def controls(s):
     s=change(s,'"world surface name must not be empty".into()','aw_session_message(1,0)')
     s=region(s,'                    "this build has no headless host;', '\n                );','                    aw_session_message(2,0),')
     s=region(s,'                let why = payload','                aw_terminal(&ending.0', '                let msg=aw_panicked(payload);\n')
-    s=change(s,'format!("exact-world-{surface_name}")','aw_session_message(6,0)+&surface_name')
-    s=change(s,'format!("failed to spawn world thread: {e}")','aw_session_message(7,0)+&e.to_string()')
+    s=change(s,'format!("exact-world-{surface_name}")','aw_message_with(&aw_session_message(6,0),&surface_name,"")')
+    s=change(s,'format!("failed to spawn world thread: {e}")','aw_message_with(&aw_session_message(7,0),&e.to_string(),"")')
     s=change(s,'"exact-world-close".into()','aw_session_message(8,0)')
     s=region(s,'            return Err(format!(\n                "postMessage exceeds','\n        }','            return Err(aw_session_message(9,text.len() as u64));')
     s=change(s,'if suspended {\n            h.stop','if k::aw_suspend(suspended).unwrap()==1 {\n            h.stop')
@@ -429,4 +425,4 @@ def controls(s):
         [v.top,v.right,v.bottom,v.left]""")
     s=body(s,'take_record','        self.aw_take(None)')
     s=body(s,'take_record_fit','        self.aw_take(Some(out_cap))')
-    return s+'\n'+Path('oracle/adapter/controls.inc').read_text()
+    return s+'\n'+Path('oracle/adapter/assembly.inc').read_text()+Path('oracle/adapter/controls.inc').read_text()

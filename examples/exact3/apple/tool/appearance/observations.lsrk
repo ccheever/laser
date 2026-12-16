@@ -1,0 +1,46 @@
+// One slot per readback in the resident loop. Pack the requested font
+// weight (zero means inherited default) above the alignment byte.
+@export_abi
+pub fn at_appearance_reference(state, slot: u32) -> u32:
+	if state>2 or slot>=21: return 0xffffffff
+	if slot==0: return 4
+	if slot==1: return (600<<8)|4
+	if slot<6: return ((400+(slot-2)*100)<<8)|4
+	if state==2: return 4
+	var weight=(slot-6)/3
+	if slot>=18: weight=3
+	if state==1: weight=3-weight
+	let align=(slot-6+state)%3
+	var code: u32=4
+	if align!=0: code=align
+	return ((400+weight*100)<<8)|code
+
+fn at_appearance_prefix(seed: u32, failure: Slice[u8]) -> bool:
+	if seed==1: return failure.len>=13 and failure.eq_at(0,b"stage 0 alpha")
+	if seed==2: return failure.len>=35 and failure.eq_at(0,b"stage 0 opacity changes hit testing")
+	if seed==3: return failure.len>=27 and failure.eq_at(0,b"stage 0 parent pointer gate")
+	if seed==4: return failure.len>=33 and failure.eq_at(0,b"stage 0 auto restores interaction")
+	if seed==5: return failure.len>=22 and failure.eq_at(0,b"stage 0 disabled alpha")
+	if seed==6: return failure.len>=32 and failure.eq_at(0,b"stage 0 disabled control missing")
+	if seed==7: return failure.len>=15 and failure.eq_at(0,b"stage 0 snap at")
+	return false
+
+// Modes: native controls, hover, button, hit probe, inline paragraph.
+// For controls a seed is satisfied by any matching failure. For the
+// other probes the comparison is against the entire failure array.
+@export_abi
+pub fn at_appearance_observe(mode, seed, comparisons, failures: u32, failure: Slice[u8]) -> bool:
+	facets fuel
+	if base_validate(failure)!=as_u64(failure.len): return false
+	if mode==0:
+		if seed==0: return comparisons==114 and failures==0
+		return failures!=0 and at_appearance_prefix(seed:, failure:)
+	if mode==4: return comparisons==75 and failures==0
+	if mode==1 and comparisons!=4: return false
+	if mode==2 and comparisons!=3: return false
+	if mode>3: return false
+	if seed==0: return failures==0
+	if seed!=1 or failures!=1: return false
+	if mode==1: return failure.len==21 and failure.eq_at(0,b"stage 0 Enabled hover")
+	if mode==2: return failure.len==18 and failure.eq_at(0,b"stage 0 button hit")
+	return failure.len==50 and failure.eq_at(0,b"front scroller hides overflowing control behind it")

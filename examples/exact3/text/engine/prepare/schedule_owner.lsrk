@@ -1,0 +1,39 @@
+from "checkpoints.lsrk" import TeSchedule, te_schedule, te_charge_poll, te_resume_poll
+from "retirement.lsrk" import TeReleasePage, TeReleaseHead, te_retire_page, te_retire_front, te_retire_commit
+
+// A scheduled preparation job borrows the step count from other producers.
+// An independent session accompanies each typed iterator passed to layout.
+owner TePrepareSchedule:
+	work: TeSchedule=TeSchedule(steps: 0, scheduled: 0, pending: 0)
+	pages: Arena[TeReleasePage]=arena_new(0)
+	head: TeReleaseHead=TeReleaseHead(next: 0)
+	closed: u32=0
+
+	fn charge(steps, n: u32, scheduled: bool) -> u32:
+		if work.pending!=0 or steps>255: return 0xffffffff
+		work=te_schedule(scheduled:)
+		work.steps=as_u8(steps)
+		if te_charge_poll(edit work:, n:): return as_u32(work.steps)
+		return as_u32(work.steps)+256
+
+	fn resume() -> bool:
+		return te_resume_poll(edit work:)
+
+	// Request exactly one typed page. The next call from layout
+	// acknowledges delivery of the previous page before advancing.
+	fn front(full, tail: u32) -> u64:
+		if closed!=0 or head.next!=pages.len: return 0xffffffffffffffff
+		if tail>256: return 0xffffffffffffffff
+		let last=full==0
+		var count: u32=256
+		if last: count=tail
+		let id=pages.len
+		if not te_retire_page(edit rows: pages, id:, count:, last:): return 0xffffffffffffffff
+		if last: closed=1
+		return as_u64(te_retire_front(rows: pages, head:))|(as_u64(closed)<<32)
+
+	fn commit(id, count: u32) -> bool:
+		let slot=head.next
+		if slot>=pages.len: return false
+		if pages.at(slot).count!=count: return false
+		return te_retire_commit(rows: pages, edit head:, slot:, id:)

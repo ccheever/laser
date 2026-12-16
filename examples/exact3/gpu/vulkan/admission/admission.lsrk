@@ -29,6 +29,7 @@ pub fn gv_admission_footprint(edit q: Slice[u64]) -> u32:
 	let row=gd_row(fmt:, n: as_u32(q[1]))
 	let rows=as_u64(gd_rows(fmt:, n: as_u32(q[2])))
 	if rows!=0 and row>q[3]/rows: return 1
+	if q.len>=6 and row*rows>q[5]: return 1
 	q[4]=row*rows
 	return 0
 

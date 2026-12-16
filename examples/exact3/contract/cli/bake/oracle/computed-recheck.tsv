@@ -1,0 +1,3 @@
+file	line	was	became	column	result
+computed.lsrk	12	<	<=	10	refused
+computed.lsrk	13	-	+	14	SURVIVED

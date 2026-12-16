@@ -1,13 +1,13 @@
 ## For the lead
 
-At aa4e82d684 the regions dependency build passes. The 42-group join
-stops on 10 conflicting declarations. Removing regions gives the same
-10 conflicts. bindings/vendor/engine/core-eval/vendor/route needs to
-align rtQuoted, rtParse, rtComponent, rtSegment, rtSearch, rtFragment,
-rtCanonical, rtIncoming and rtProtocol with routing/vendor/route.
-The route source used by regions is byte-identical to routing_route.lsrk.
-Please also disambiguate web_split_stack between split/selector.lsrk
-and history/route_split_cold.lsrk.
+The lead reports that the full join now passes at 31a620780c.
+The ten earlier name conflicts are resolved. The [route source](vendor/route/README.md)
+compares byte for byte with routing's vendored join at this merge.
+
+* scalar_region.rs now uses K for all three instruction walks and five
+  slot queries. The adapter still unions the resulting sets. Please
+  expose settled snapshot handles, URL access and the expression printer
+  with diagnostics and helper registration for the remaining work.
 
 * regions/name_guards.rs now uses the active decoder and walk plus
   web_view_first_region, component flags and baked arm selection.

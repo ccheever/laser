@@ -1,0 +1,4 @@
+pub fn test_web_windows_boundary_literal_empty() -> bool:
+	facets fuel
+	var words: FixedArray[u64,1]=fixed_new()
+	return web_window_literal(code: b"\x02\x01\x00\x00\x00\x28",edit value: words.as_mut_slice().tail_mut(1))== -1

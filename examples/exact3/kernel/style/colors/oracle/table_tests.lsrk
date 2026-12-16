@@ -1,0 +1,32 @@
+@export_abi
+fn test_ks_counter_modes() -> bool:
+	var s: FixedArray[u64,14]=fixed_new()
+	s[0]=0xffffffffffffffff
+	if ks_wide_table(event: 0,arg: 1,edit state: s.as_mut_slice())!=1 or s[0]!=0 or s[3]!=1: return false
+	s[1]=4096
+	s[2]=0xffffffffffffffff
+	if ks_wide_table(event: 0,arg: 0,edit state: s.as_mut_slice())!=5 or s[2]!=0 or s[0]!=1: return false
+	s[5]=0xffffffffffffffff
+	s[6]=0xffffffffffffffff
+	if ks_wide_table(event: 3,arg: 0,edit state: s.as_mut_slice())!=0: return false
+	if ks_wide_table(event: 4,arg: 0,edit state: s.as_mut_slice())!=0: return false
+	s[13]=1
+	if ks_wide_table(event: 0,arg: 1,edit state: s.as_mut_slice())!=1 or s[0]!=2: return false
+	return ks_wide_advance(value: 0xfffffffffffffffe,checked: true)==0xffffffffffffffff
+
+@export_abi
+fn test_ks_table_event_limits() -> bool:
+	var s: FixedArray[u64,14]=fixed_new()
+	if ks_wide_table(event: 0,arg: 0,edit state: s.as_mut_slice().take_mut(6))!=0: return false
+	if ks_wide_table(event: 5,arg: 0,edit state: s.as_mut_slice())!=0: return false
+	if ks_wide_table(event: 3,arg: 0,edit state: s.as_mut_slice().take_mut(7))!=1: return false
+	if ks_wide_table(event: 4,arg: 0,edit state: s.as_mut_slice().take_mut(13))!=1: return false
+	if ks_wide_table(event: 3,arg: 0,edit state: s.as_mut_slice())!=2: return false
+	if s[5]!=2 or s[6]!=1: return false
+	s[1]=4096
+	if ks_wide_table(event: 0,arg: 1,edit state: s.as_mut_slice())!=1 or s[2]!=0: return false
+	if ks_wide_table(event: 0,arg: 0,edit state: s.as_mut_slice())!=5 or s[2]!=1: return false
+	if ks_wide_table(event: 0,arg: 0,edit state: s.as_mut_slice())!=6 or s[2]!=2: return false
+	if ks_wide_table(event: 1,arg: 1,edit state: s.as_mut_slice())!=1: return false
+	if ks_wide_table(event: 0,arg: 4,edit state: s.as_mut_slice())!=3 or s[2]!=2 or s[4]!=0: return false
+	return s[1]==4096 and s[0]==4

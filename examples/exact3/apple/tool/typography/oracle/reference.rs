@@ -5,7 +5,19 @@ include!("reference.inc");
 
 fn exact(v: &Value) -> Vec<u8> {
     if v.is_null() { return vec![]; }
-    serde_json::to_vec(v).unwrap()
+    // serde_json equality identifies the two floating zero encodings.
+    // Preserve the distinct integer variant and every other value.
+    fn normalize(value: &mut Value) {
+        match value {
+            Value::Array(items) => items.iter_mut().for_each(normalize),
+            Value::Object(map) => map.values_mut().for_each(normalize),
+            Value::Number(n) if n.is_f64() && n.as_f64() == Some(-0.) => *value=json!(0.0),
+            _ => {}
+        }
+    }
+    let mut copy=v.clone();
+    normalize(&mut copy);
+    serde_json::to_vec(&copy).unwrap()
 }
 
 fn doubles(row: &Value, fields: &[&str]) -> Vec<u8> {
@@ -62,6 +74,12 @@ fn boundaries(good: &Value) {
                     ("expectedPixels",json!("ink!")),("expectedBaselines",json!([23.,55.]))] {
         let mut row=good.clone();
         row[key]=v;
+        record(&row);
+    }
+    for expected in [json!([0.0]),json!([0])] {
+        let mut row=good.clone();
+        row["baselines"]=json!([-0.0]);
+        row["expectedBaselines"]=expected;
         record(&row);
     }
     record(&Value::Null);

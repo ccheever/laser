@@ -63,6 +63,12 @@ fn main() {
             assert_eq!(actual, expected.to_bits(), "zero tie {x:?} {y:?}");
         }
     }
+    let state = k::ks_clip_register(k::ks_corner_register(k::KsGrammar::default()).unwrap()).unwrap();
+    assert_eq!(state.flags, 18);
+    for css in ["inset(5px round closest-side)", "inset(1px round farthest-side)"] {
+        assert!(ShapeOutside::parse(css).is_none());
+        assert_eq!(k::ks_shape_outside_parse(css.as_bytes(), &mut [0; 130]).unwrap(), 0);
+    }
     let mut g = Rand(0xd2026121515);
     let mut shape = [0; 130];
     let mut rows = [0; 512];
@@ -134,6 +140,10 @@ fn main() {
             "linked corner {i} {corner:?}"
         );
         assert_eq!(linked, out);
+        let mut native = [0; 4];
+        assert_eq!(k::ks_corner_dispatch(state, false, corner.as_bytes(), &mut native).unwrap(),
+                   stock.is_ok(), "native corner {i} {corner:?}");
+        assert_eq!(native, out);
         let code = match &stock {
             Ok(_) => 0,
             Err(e) if e.contains("needs") => 1,
@@ -286,6 +296,10 @@ fn main() {
         )
         .unwrap();
         assert_eq!(saved.tag, v.tag, "clip retention {i} {clip:?}");
+        let mut id = [0; 128];
+        let normal = k::ks_clip_dispatch(state, false, clip.as_bytes(), &mut shape, &mut rows, &mut commands, &mut id).unwrap();
+        assert_eq!((normal.tag, normal.commands, normal.rule, normal.shape, id),
+                   (saved.tag, saved.commands, saved.rule, saved.shape, copied), "native clip {i} {clip:?}");
         if saved.tag == 1 {
             assert_eq!(
                 &copied[..saved.commands as usize],

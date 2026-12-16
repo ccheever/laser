@@ -159,3 +159,35 @@ fn origin_native_image() {
     assert_eq!(repeated,Verdict::Idle);
     println!("ORACLE native_image {accepted:?} {repeated:?}");
 }
+
+// Compile the stock two-key example. Compare the exposed values, including
+// both keys, both projections, and every field, with the observer build.
+#[test]
+fn origin_catalog_words() {
+    let source=include_str!("served_forms.rs").split_once("let composite = r#\"").unwrap().1
+        .split_once("\"#;").unwrap().0;
+    let dir=tempfile::tempdir().unwrap();
+    let path=dir.path().join("app.contract");
+    std::fs::write(&path,source).unwrap();
+    let plan=contract::compile_path_collection_mapped(&path).unwrap().plan;
+    let shape=exact_engine_origin::shape_id(&plan).unwrap();
+    let descriptor=exact_engine_origin::descriptor(&plan,APP).unwrap();
+    let other=exact_engine_origin::catalog(&plan,APP,shape^1).unwrap();
+    assert_eq!(shape,descriptor.collections[0].shape,"shape did not follow the schema loan");
+    let mut words=vec![shape];
+    for d in [descriptor,other] {
+        let c=&d.collections[0];
+        words.extend([c.id,c.shape,c.version,c.fields.len() as u32,c.primary.len() as u32]);
+        words.extend(c.primary);
+        words.push(c.order.len() as u32);
+        for o in c.order { words.extend([o.field,o.descending as u32]); }
+        for source in d.sources { words.push(source.id); words.extend(source.collections); }
+        words.extend([c.prefix_len as u32,c.holding as u32]);
+        for f in c.fields { words.extend([f.number,f.scalar as u32,f.nullable as u32]); }
+    }
+    let output=format!("ORACLE catalog {words:?}");
+    println!("{output}");
+    if let Some(file)=std::env::var_os("EO_EXPECT_CATALOG") {
+        assert_eq!(output,std::fs::read_to_string(file).unwrap(),"catalog payload mismatch");
+    }
+}

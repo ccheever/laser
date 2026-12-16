@@ -18,7 +18,14 @@ def route(s):
                              || self.rows.get(key).unwrap().value.as_any());
         }
 """+s[j:]
-    s=replace(s,'pub fn ordered_ordinal(','''let Self::Instance {key,..}=self else { return None };
+    s=s.replace('Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]\npub enum Owner', 'Clone, Debug)]\npub enum Owner')
+    s+='\n'+Path(__file__).with_name('segmented.rs').read_text()
+    i=s.index('impl TrackValue for f32')
+    j=s.index('/// A track behaviour broken',i)
+    s=s[:i]+Path(__file__).with_name('typed.rs').read_text()+'\n'+s[j:]
+    s=replace(s,'pub fn ordered_ordinal(','''let Self::Instance {scope,key}=self else { return None };
+        if channel.len()>u32::MAX as usize {return None;}
+        if key.len()>64 {return KeyLoan::new(*scope,key).ordinal(channel);}
         let r=crate::gc::gc_owner_ordered_ordinal(true,key,channel.as_bytes()).unwrap();
         (r!=0).then_some(r as u32)''')
     s=replace(s,'pub fn starts_over(','''cursor_reset(self.serial,self.emptied,since)''')
@@ -54,7 +61,10 @@ def route(s):
         d.finite.then_some(Tick(d.tick))''')
     i=s.index('        let words = |tick: Tick|')
     j=s.index('\n}',s.index('    /// What a seeded sample',i))
-    s=s[:i]+'''        let request=crate::gc::gc_looks_sample_request(self.start.0,tick.0,self.phase.bits() as u32,self.ticks,self.curve as u32,phase,PRECISE,if cfg!(debug_assertions) {_fault as u32} else {4}).unwrap();
+    s=s[:i]+'''        if _fault==0 {
+            if let Some(v)=self.spec().and_then(|spec| self.sample_fields(spec,tick,phase,PRECISE)) {return v;}
+        }
+        let request=crate::gc::gc_looks_sample_request(self.start.0,tick.0,self.phase.bits() as u32,self.ticks,self.curve as u32,phase,PRECISE,if cfg!(debug_assertions) {_fault as u32} else {4}).unwrap();
         match request.action {
             0 => self.value,
             1 => self.target,
@@ -66,6 +76,9 @@ def route(s):
     i=s.index('        assert!(',s.index('    fn retarget_with('))
     j=s.index('        Track {',i)
     s=s[:i]+'''        let fault=if cfg!(debug_assertions) {_fault as u32} else {0};
+        if fault==0 {
+            if let Some(spec)=self.spec() {return self.splice_fields(spec,now,phase,target,ticks);}
+        }
         let decision=crate::gc::gc_looks_retarget_check(ticks,false,fault).unwrap();
         let decision=if decision==2 {
             crate::gc::gc_looks_retarget_check(ticks,target.is_finite(),fault).unwrap()

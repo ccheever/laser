@@ -24,8 +24,8 @@ if [[ -z "${EXACT3_PIN:-}" && -n "$RUST_TREE" && -e "$RUST_TREE/.git" ]]; then
 fi
 export EXACT3_PIN=${EXACT3_PIN:-unidentified}
 case "${1:-}" in
-    build|bench|record|replay|pipe|pipe-opt|'') ;;
-    *) echo 'usage: ./check.sh [build|bench|record|replay|pipe|pipe-opt]' >&2; exit 2 ;;
+    build|bench|record|refresh|replay|pipe|pipe-opt|'') ;;
+    *) echo 'usage: ./check.sh [build|bench|record|refresh|replay|pipe|pipe-opt]' >&2; exit 2 ;;
 esac
 if [[ "${1:-}" != build && ! -f "$RUST_TREE/session/src/carried.rs" ]]; then
     echo 'set RUST_TREE to the pinned Exact3 workspace' >&2

@@ -94,6 +94,19 @@
         "refusal-upper",
         "refusal-reason"
       ],
+      "mutation_inputs": {
+        "sapi_tests.lsrk": "7006840f4f9241ce5b1a40c63c0d928d045c78af5765e37323c710c6f0997e18",
+        "mutations.tsv": "5d4d7e112ac5daccc2c20eeb48b3c36bfef56c04c9015ee2b5a89446d4afd06e",
+        "vectors.lsrk": "d45d356894b4a8079bd11951aaa11ac4c19bb038ac8558cae1f1af9dc7d86000",
+        "vectors.in.gz": "f9b29093d90c5f8f83842663593893fb3af1dc643b6ce055203323b20c962529",
+        "vectors.out.gz": "f8f63e92434c2b8a32dcf2ffbc263bd71a5017f1ae1a9ac528f995c081a0d161",
+        "run.sh": "5d553ae49d26a1c85294cb8d34a4a63f2fb469b5f98fc4dcc88a71a89db52eb2",
+        "check.sh": "7feb69ec99140dd49c8fb6bf1e16ce60b29f1760d15d04d7a26c427398b327a1",
+        "mutate.py": "f50d5884d2ebefde0bbf5a4308447c34dfbf9784c321895dc056fbc2335fc973",
+        "limit.py": "0d6edca9a52eacd077b28b1159475bb44969f1fa14437583372169962a2539e7",
+        "test_report.py": "93cea794bbb7803ff3645fdaa15ef27fdb202a8b5502a255ac6c46184d8c0ca1",
+        "backing.lsrk": "3e381fb7063a22c78a363f8ceabcbfda3adb017d400b3146969212d29666f693"
+      },
       "shared": {
         "sha256": "7313489c6a62bd731d5e442398aa48db23fe664d03fa04ae2a2a2a2eb2f76543",
         "passed": 3,
@@ -126,6 +139,8 @@
           "laser_sapi_plan"
         ],
         "probes": 12,
+        "changed": 12,
+        "entries_refused": 8,
         "generated": {
           "validate_key": 1000000,
           "read": 1000000,

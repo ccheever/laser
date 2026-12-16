@@ -1,0 +1,10 @@
+lifetime control ['test_ks_lifetime', 'test_ks_journal']
+lifetime 56 >= > ['test_ks_lifetime']
+captures control ['test_ks_capture_order', 'test_ks_capture_half']
+captures 14 < <= ['test_ks_capture_order']
+declarations control empty ABI passed
+declarations 11 false true empty ABI rejected
+declarations 11 rows.len==0 false empty ABI rejected
+declarations control ['test_ks_declarations', 'test_ks_decl_ranges', 'test_ks_decl_empty']
+declarations 44 or and ['test_ks_decl_empty']
+declarations 44 v.len<7 or rows.len<2 false ['test_ks_decl_empty']

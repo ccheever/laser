@@ -403,6 +403,15 @@ pub fn test_cl_col_record_rows() -> bool:
   if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: want, parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(11))!=0: return false
   spans[1]=12
   if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: want, parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(11))!=0: return false
+  if not cl_col_part(pool: want, at: 0, n: 11): return false
+  if not cl_col_part(pool: want, at: 10, n: 1): return false
+  if cl_col_part(pool: want, at: 10, n: 2): return false
+  if cl_col_part(pool: want, at: 11, n: 0): return false
+  if cl_col_part(pool: want, at: 11, n: 1): return false
+  if cl_col_part(pool: want, at: 12, n: 1): return false
+  spans[0]=want.len+1
+  spans[1]=1
+  if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: want, parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(11))!=0: return false
   spans[1]=11
   spans[0]=12
   if cl_col_record(ty: 0x01020304, prefix: input, positions: pos.as_slice(), fixups: fix.as_slice(), pool: want, parts: spans.as_slice(), edit dst: d.as_mut_slice().take_mut(11))!=0: return false

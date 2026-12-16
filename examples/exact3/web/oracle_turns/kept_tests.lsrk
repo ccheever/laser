@@ -1,0 +1,311 @@
+from "kept.lsrk" import web_turns_visit_frame, web_turns_kept_controls
+
+// The code pool the tests share. Offsets:
+//   0 K0  LoadItem 0, Field 0, Return (the visit key)
+//   7 S0  LoadSlot 0, Call Stack, Return
+//  15 R1  LoadSlot 0, Field 1, Return
+//  24 T0  LoadItem 0, Field 1, Return
+//  31 V1  LoadSlot 1, Return
+//  37 KB  LoadItem 1, Field 0, Return
+//  44 L0  Str 0, Return
+//  50 T1  LoadItem 1, Field 1, Return
+//  57 SB  LoadSlot 0, Call 14, Return
+//  65 V9  LoadSlot 9, Return
+//  71 V0  LoadSlot 0, Return
+//  77 F2  LoadSlot 0, Field 2, Return
+// and five 7-byte near misses of T0 (one byte each):
+//  86 Field 0, Field 1, Return
+//  93 LoadItem 0, LoadItem 1, Return
+// 100 LoadItem 0, Field 2, Return
+// 107 LoadItem 0, Field 257, Return
+// 114 LoadItem 0, Field 1, then opcode 41
+// 121 LoadSlot 0x04030201, Call Stack, Return (each router byte differs)
+// 129 LoadSlot 1, then opcode 41 (a value that does not return)
+const KEPT_POOL: Slice[u8]=b"\x0a\x00\x00\x0c\x00\x00\x28\x06\x00\x00\x00\x00\x21\x0f\x28\x06\x00\x00\x00\x00\x0c\x01\x00\x28\x0a\x00\x00\x0c\x01\x00\x28\x06\x01\x00\x00\x00\x28\x0a\x01\x00\x0c\x00\x00\x28\x02\x00\x00\x00\x00\x28\x0a\x01\x00\x0c\x01\x00\x28\x06\x00\x00\x00\x00\x21\x0e\x28\x06\x09\x00\x00\x00\x28\x06\x00\x00\x00\x00\x28\x06\x00\x00\x00\x00\x0c\x02\x00\x28\x0c\x00\x00\x0c\x01\x00\x28\x0a\x00\x00\x0a\x01\x00\x28\x0a\x00\x00\x0c\x02\x00\x28\x0a\x00\x00\x0c\x01\x01\x28\x0a\x00\x00\x0c\x01\x00\x29\x06\x01\x02\x03\x04\x21\x0f\x28\x06\x01\x00\x00\x00\x29"
+
+// Region r: kind, the arm it sits under, its subject and key spans, and
+// its arms (first, count).
+fn kept_region(edit regions: Slice[u32], r, kind, arm, subject, slen, key, klen, first, count: u32) -> bool:
+	facets no_gc
+	if r>=regions.len/10: return false
+	let at=r*10
+	regions[at]=kind
+	regions[at+1]=4294967295
+	regions[at+2]=arm
+	regions[at+3]=0
+	regions[at+4]=subject
+	regions[at+5]=slen
+	regions[at+6]=key
+	regions[at+7]=klen
+	regions[at+8]=first
+	regions[at+9]=count
+	return true
+
+fn kept_frame(regions, arms, owners: Slice[u32], router, slot: u32) -> i64:
+	facets fuel
+	return web_turns_visit_frame(regions:, arms:, owners:, code: KEPT_POOL, router:, slot:)
+
+// A stack of visits: r0 Each over the router's stack keyed by the first
+// field; r1 a When inside r0's arm. Slot 1 is owned by r0's arm, slot 2
+// by r1's, slots 0 and 3 by nothing.
+pub fn test_web_turns_visit_stack() -> bool:
+	facets fuel
+	let none: u32=4294967295
+	var regions: FixedArray[u32,20]=fixed_new()
+	var arms: FixedArray[u32,2]=fixed_new()
+	var owners: FixedArray[u32,4]=fixed_new()
+	if not kept_region(edit regions: regions.as_mut_slice(), r: 0, kind: 2, arm: none, subject: 7, slen: 8, key: 0, klen: 7, first: 0, count: 1): return false
+	if not kept_region(edit regions: regions.as_mut_slice(), r: 1, kind: 0, arm: 0, subject: 0, slen: 0, key: 0, klen: 0, first: 1, count: 1): return false
+	arms[0]=0
+	arms[1]=1
+	owners[0]=none
+	owners[1]=0
+	owners[2]=1
+	owners[3]=none
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 0, slot: 1)!=0: return false
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 0, slot: 2)!=0: return false
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 0, slot: 3)!=-1: return false
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 0, slot: 4)!=-2: return false
+	// No router: None before the slot is read.
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: none, slot: 9)!=-1: return false
+	// Another router slot, another key, another call.
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 1, slot: 1)!=-1: return false
+	// A router slot with four distinct bytes, and each one byte off.
+	regions[4]=121
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 67305985, slot: 1)!=0: return false
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 67305984, slot: 1)!=-1: return false
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 67305729, slot: 1)!=-1: return false
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 67240449, slot: 1)!=-1: return false
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 50528769, slot: 1)!=-1: return false
+	regions[4]=7
+	regions[6]=37
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 0, slot: 1)!=-1: return false
+	regions[6]=0
+	regions[4]=57
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 0, slot: 1)!=-1: return false
+	regions[4]=7
+	// A key or subject span cut one short.
+	regions[7]=6
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 0, slot: 1)!=-1: return false
+	regions[7]=7
+	regions[5]=7
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 0, slot: 1)!=-1: return false
+	regions[5]=8
+	// r1 an Each too, the same: slot 2's stack is r1, not the only Each.
+	if not kept_region(edit regions: regions.as_mut_slice(), r: 1, kind: 2, arm: 0, subject: 7, slen: 8, key: 0, klen: 7, first: 1, count: 1): return false
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 0, slot: 2)!=-1: return false
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 0, slot: 1)!=0: return false
+	// A Match region is not an Each.
+	regions[10]=1
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 0, slot: 2)!=0: return false
+	// An arm cycle, an arm or a region out of range.
+	regions[2]=1
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 0, slot: 1)!=-2: return false
+	regions[2]=none
+	owners[1]=5
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 0, slot: 1)!=-2: return false
+	owners[1]=0
+	arms[0]=7
+	return kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 0, slot: 1)==-2
+
+// Tabs: r0 Each over the router's field 1, r1 Each inside it over field 1
+// of the tab item (LoadItem tab), both keyed by the first field.
+pub fn test_web_turns_visit_tabs() -> bool:
+	facets fuel
+	let none: u32=4294967295
+	var regions: FixedArray[u32,40]=fixed_new()
+	var arms: FixedArray[u32,4]=fixed_new()
+	var owners: FixedArray[u32,2]=fixed_new()
+	if not kept_region(edit regions: regions.as_mut_slice(), r: 0, kind: 2, arm: none, subject: 15, slen: 9, key: 0, klen: 7, first: 0, count: 1): return false
+	if not kept_region(edit regions: regions.as_mut_slice(), r: 1, kind: 2, arm: 0, subject: 24, slen: 7, key: 0, klen: 7, first: 1, count: 1): return false
+	arms[0]=0
+	arms[1]=1
+	arms[2]=2
+	arms[3]=3
+	owners[0]=none
+	owners[1]=1
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 0, slot: 1)!=1: return false
+	// Tab 1 is past the outermost frame.
+	regions[14]=50
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 0, slot: 1)!=-1: return false
+	// Each byte of LoadItem tab, Field 1, Return counts.
+	for k in 0..<5:
+		regions[14]=86+k*7
+		if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 0, slot: 1)!=-1: return false
+	regions[14]=24
+	// The tab row's key, its subject (the stack call, field 2, another
+	// router) and the row field (2).
+	regions[6]=37
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 0, slot: 1)!=-1: return false
+	regions[6]=0
+	regions[4]=7
+	regions[5]=8
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 0, slot: 1)!=-1: return false
+	regions[4]=77
+	regions[5]=9
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 0, slot: 1)!=-1: return false
+	regions[4]=15
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 2, slot: 1)!=-1: return false
+	// r1 itself keyed otherwise.
+	regions[16]=37
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 0, slot: 1)!=-1: return false
+	regions[16]=0
+	// A When w (r2) between r1 and r0: tab 0 names w, tab 1 names r0.
+	if not kept_region(edit regions: regions.as_mut_slice(), r: 2, kind: 0, arm: 0, subject: 0, slen: 0, key: 0, klen: 0, first: 2, count: 1): return false
+	regions[12]=2
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 0, slot: 1)!=-1: return false
+	// Even keyed and over the router's field 1 like a tab row, w is not
+	// the second Each frame.
+	if not kept_region(edit regions: regions.as_mut_slice(), r: 2, kind: 0, arm: 0, subject: 15, slen: 9, key: 0, klen: 7, first: 2, count: 1): return false
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 0, slot: 1)!=-1: return false
+	regions[14]=50
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 0, slot: 1)!=1: return false
+	// A When (r3) inside r1 owns the slot: the stack is one frame out.
+	if not kept_region(edit regions: regions.as_mut_slice(), r: 3, kind: 0, arm: 1, subject: 0, slen: 0, key: 0, klen: 0, first: 3, count: 1): return false
+	owners[1]=3
+	if kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 0, slot: 1)!=1: return false
+	// A third Each outside r0.
+	regions[2]=3
+	regions[30]=2
+	regions[32]=none
+	return kept_frame(regions: regions.as_slice(), arms: arms.as_slice(), owners: owners.as_slice(), router: 0, slot: 1)==-1
+
+// Node n: a text input (or kind) with handlers (first, count) and
+// bindings (first, count).
+fn kept_node(edit nodes: Slice[u32], n, kind, hfirst, hcount, bfirst, bcount: u32) -> bool:
+	facets no_gc
+	if n>=nodes.len/8: return false
+	nodes[n*8]=kind
+	nodes[n*8+1]=4294967295
+	nodes[n*8+2]=4294967295
+	nodes[n*8+3]=0
+	nodes[n*8+4]=bfirst
+	nodes[n*8+5]=bcount
+	nodes[n*8+6]=hfirst
+	nodes[n*8+7]=hcount
+	return true
+
+fn kept_binding(edit bindings: Slice[u32], b, id, off, len: u32) -> bool:
+	facets no_gc
+	if b>=bindings.len/5: return false
+	bindings[b*5]=0
+	bindings[b*5+1]=id
+	bindings[b*5+2]=off
+	bindings[b*5+3]=len
+	bindings[b*5+4]=0
+	return true
+
+fn kept_run(nodes, regions, arms, bindings, handlers, strs, owners: Slice[u32], text: Slice[u8], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	return web_turns_kept_controls(nodes:, regions:, arms:, bindings:, handlers:, strs:, owners:, code: KEPT_POOL, text:, router: 0, edit dst:)
+
+// Two text inputs over the stack plan: each has an input handler, a value
+// bound to slot 1 and a literal type.
+pub fn test_web_turns_kept_controls() -> bool:
+	facets fuel
+	let none: u32=4294967295
+	var regions: FixedArray[u32,10]=fixed_new()
+	var arms: FixedArray[u32,1]=fixed_new()
+	var owners: FixedArray[u32,2]=fixed_new()
+	if not kept_region(edit regions: regions.as_mut_slice(), r: 0, kind: 2, arm: none, subject: 7, slen: 8, key: 0, klen: 7, first: 0, count: 1): return false
+	owners[0]=none
+	owners[1]=0
+	var nodes: FixedArray[u32,16]=fixed_new()
+	var bindings: FixedArray[u32,20]=fixed_new()
+	var handlers: FixedArray[u32,12]=fixed_new()
+	var strs: FixedArray[u32,2]=fixed_new()
+	let text=b"textpassword"
+	strs[1]=4
+	if not kept_node(edit nodes: nodes.as_mut_slice(), n: 0, kind: 5, hfirst: 0, hcount: 1, bfirst: 0, bcount: 2): return false
+	if not kept_node(edit nodes: nodes.as_mut_slice(), n: 1, kind: 5, hfirst: 1, hcount: 2, bfirst: 2, bcount: 2): return false
+	// Node 0: value then type; node 1: type then value.
+	if not kept_binding(edit bindings: bindings.as_mut_slice(), b: 0, id: 17, off: 31, len: 6): return false
+	if not kept_binding(edit bindings: bindings.as_mut_slice(), b: 1, id: 15, off: 44, len: 6): return false
+	if not kept_binding(edit bindings: bindings.as_mut_slice(), b: 2, id: 15, off: 44, len: 6): return false
+	if not kept_binding(edit bindings: bindings.as_mut_slice(), b: 3, id: 17, off: 31, len: 6): return false
+	// Handler 0 input; node 1's are a press and then an input.
+	handlers[0]=37
+	handlers[4]=0
+	handlers[8]=37
+	var dst: FixedArray[u32,6]=fixed_new()
+	if kept_run(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), strs: strs.as_slice(), owners: owners.as_slice(), text:, edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=0 or dst[1]!=1 or dst[2]!=0 or dst[3]!=1 or dst[4]!=1 or dst[5]!=0: return false
+	// dst one triple short, and exactly one triple for one control.
+	var three: FixedArray[u32,3]=fixed_new()
+	var five: FixedArray[u32,5]=fixed_new()
+	if kept_run(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), strs: strs.as_slice(), owners: owners.as_slice(), text:, edit dst: five.as_mut_slice())!=-1: return false
+	if kept_run(nodes: nodes.as_slice().take(8), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), strs: strs.as_slice(), owners: owners.as_slice(), text:, edit dst: three.as_mut_slice())!=1: return false
+	if three[0]!=0 or three[1]!=1 or three[2]!=0: return false
+	// Node 1 without its input handler; then not a text input.
+	handlers[8]=1
+	if kept_run(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), strs: strs.as_slice(), owners: owners.as_slice(), text:, edit dst: dst.as_mut_slice())!=1: return false
+	handlers[8]=37
+	// A handler span past the table: the node is skipped.
+	nodes[15]=3
+	if kept_run(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), strs: strs.as_slice(), owners: owners.as_slice(), text:, edit dst: dst.as_mut_slice())!=1: return false
+	nodes[15]=2
+	nodes[8]=8
+	if kept_run(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), strs: strs.as_slice(), owners: owners.as_slice(), text:, edit dst: dst.as_mut_slice())!=1: return false
+	nodes[8]=0
+	if kept_run(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), strs: strs.as_slice(), owners: owners.as_slice(), text:, edit dst: dst.as_mut_slice())!=1: return false
+	nodes[8]=5
+	// Node 0's value: a literal, the router slot (no frame), no slot.
+	bindings[2]=44
+	if kept_run(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), strs: strs.as_slice(), owners: owners.as_slice(), text:, edit dst: dst.as_mut_slice())!=1: return false
+	if dst[0]!=1: return false
+	bindings[2]=71
+	if kept_run(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), strs: strs.as_slice(), owners: owners.as_slice(), text:, edit dst: dst.as_mut_slice())!=1: return false
+	bindings[2]=65
+	if kept_run(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), strs: strs.as_slice(), owners: owners.as_slice(), text:, edit dst: dst.as_mut_slice())!=-2: return false
+	bindings[2]=31
+	// Value code one byte long, or not ending in Return.
+	bindings[3]=7
+	if kept_run(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), strs: strs.as_slice(), owners: owners.as_slice(), text:, edit dst: dst.as_mut_slice())!=1: return false
+	bindings[3]=6
+	bindings[2]=32
+	if kept_run(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), strs: strs.as_slice(), owners: owners.as_slice(), text:, edit dst: dst.as_mut_slice())!=1: return false
+	bindings[2]=129
+	if kept_run(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), strs: strs.as_slice(), owners: owners.as_slice(), text:, edit dst: dst.as_mut_slice())!=1: return false
+	bindings[2]=31
+	// The value property is 17, not the type.
+	bindings[1]=16
+	if kept_run(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), strs: strs.as_slice(), owners: owners.as_slice(), text:, edit dst: dst.as_mut_slice())!=1: return false
+	bindings[1]=17
+	return kept_run(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), strs: strs.as_slice(), owners: owners.as_slice(), text:, edit dst: dst.as_mut_slice())==2
+
+// The guard: no owned slot keeps nothing and reads no node; a sensitive
+// node keeps nothing; a node that panics the sensitivity check panics.
+pub fn test_web_turns_kept_guard() -> bool:
+	facets fuel
+	let none: u32=4294967295
+	var regions: FixedArray[u32,10]=fixed_new()
+	var arms: FixedArray[u32,1]=fixed_new()
+	var owners: FixedArray[u32,2]=fixed_new()
+	if not kept_region(edit regions: regions.as_mut_slice(), r: 0, kind: 2, arm: none, subject: 7, slen: 8, key: 0, klen: 7, first: 0, count: 1): return false
+	owners[0]=none
+	owners[1]=none
+	var nodes: FixedArray[u32,8]=fixed_new()
+	var bindings: FixedArray[u32,10]=fixed_new()
+	var handlers: FixedArray[u32,4]=fixed_new()
+	var strs: FixedArray[u32,4]=fixed_new()
+	let text=b"textpassword"
+	strs[1]=4
+	strs[2]=4
+	strs[3]=8
+	if not kept_node(edit nodes: nodes.as_mut_slice(), n: 0, kind: 5, hfirst: 0, hcount: 1, bfirst: 0, bcount: 2): return false
+	if not kept_binding(edit bindings: bindings.as_mut_slice(), b: 0, id: 17, off: 31, len: 6): return false
+	if not kept_binding(edit bindings: bindings.as_mut_slice(), b: 1, id: 15, off: 44, len: 6): return false
+	handlers[0]=37
+	var dst: FixedArray[u32,3]=fixed_new()
+	// No owned slot.
+	if kept_run(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), strs: strs.as_slice(), owners: owners.as_slice(), text:, edit dst: dst.as_mut_slice())!=0: return false
+	if kept_run(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), strs: strs.as_slice(), owners: owners.as_slice().take(0), text:, edit dst: dst.as_mut_slice())!=0: return false
+	// Unowned, a type naming no string is never read.
+	if kept_run(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), strs: strs.as_slice().take(0), owners: owners.as_slice(), text:, edit dst: dst.as_mut_slice())!=0: return false
+	owners[1]=0
+	if kept_run(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), strs: strs.as_slice(), owners: owners.as_slice(), text:, edit dst: dst.as_mut_slice())!=1: return false
+	if kept_run(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), strs: strs.as_slice().take(0), owners: owners.as_slice(), text:, edit dst: dst.as_mut_slice())!=-2: return false
+	// The type names "password" (string 1): the plan keeps nothing.
+	strs[0]=4
+	strs[1]=8
+	return kept_run(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), bindings: bindings.as_slice(), handlers: handlers.as_slice(), strs: strs.as_slice(), owners: owners.as_slice(), text:, edit dst: dst.as_mut_slice())==0

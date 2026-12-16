@@ -1,0 +1,253 @@
+from "sensitive.lsrk" import web_turns_sensitive, web_turns_any_sensitive
+
+// One node of type kind with one property binding id whose code is
+// [c0, string 0 as u32, c5] of length len, string 0 being value.
+fn sens_code(kind, id: u32, c0, c5: u8, len: u32, value: Slice[u8]) -> i64:
+	facets fuel
+	var nodes: FixedArray[u32,8]=fixed_new()
+	nodes[0]=kind
+	nodes[1]=4294967295
+	nodes[2]=4294967295
+	nodes[5]=1
+	var bindings: FixedArray[u32,5]=fixed_new()
+	bindings[1]=id
+	bindings[3]=len
+	var code: FixedArray[u8,7]=fixed_new()
+	code[0]=c0
+	code[5]=c5
+	var strs: FixedArray[u32,2]=fixed_new()
+	strs[1]=value.len
+	return web_turns_sensitive(nodes: nodes.as_slice(), bindings: bindings.as_slice(), strs: strs.as_slice(), code: code.as_slice(), text: value, site: 0)
+
+// The same with the code Str(0), Return.
+fn sens_one(kind, id: u32, value: Slice[u8]) -> i64:
+	facets fuel
+	return sens_code(kind:, id:, c0: 2, c5: 40, len: 6, value:)
+
+pub fn test_web_turns_password() -> bool:
+	facets fuel
+	if sens_one(kind: 5, id: 15, value: b"password")!=1: return false
+	if sens_one(kind: 5, id: 15, value: b"PassWord")!=1: return false
+	if sens_one(kind: 5, id: 15, value: b"pAsswoRD")!=1: return false
+	if sens_one(kind: 5, id: 15, value: b"passwor")!=0: return false
+	if sens_one(kind: 5, id: 15, value: b"passwords")!=0: return false
+	if sens_one(kind: 5, id: 15, value: b"text")!=0: return false
+	if sens_one(kind: 5, id: 15, value: b"")!=0: return false
+	// Only a text input's type is read, and only the type property.
+	if sens_one(kind: 8, id: 15, value: b"password")!=0: return false
+	if sens_one(kind: 1, id: 15, value: b"password")!=0: return false
+	if sens_one(kind: 4, id: 15, value: b"password")!=0: return false
+	if sens_one(kind: 6, id: 15, value: b"password")!=0: return false
+	if sens_one(kind: 5, id: 14, value: b"password")!=0: return false
+	return sens_one(kind: 5, id: 16, value: b"password")==0
+
+pub fn test_web_turns_autocomplete() -> bool:
+	facets fuel
+	if sens_one(kind: 5, id: 252, value: b"off")!=1: return false
+	if sens_one(kind: 5, id: 252, value: b"OFF")!=1: return false
+	if sens_one(kind: 5, id: 252, value: b"on")!=0: return false
+	if sens_one(kind: 5, id: 252, value: b"one-time-code")!=1: return false
+	if sens_one(kind: 5, id: 252, value: b"current-password")!=1: return false
+	if sens_one(kind: 5, id: 252, value: b"new-password")!=1: return false
+	if sens_one(kind: 5, id: 252, value: b"NEW-PASSWORD")!=1: return false
+	if sens_one(kind: 5, id: 252, value: b"transaction-currency")!=1: return false
+	if sens_one(kind: 5, id: 252, value: b"transaction-amount")!=1: return false
+	if sens_one(kind: 5, id: 252, value: b"cc-number")!=1: return false
+	if sens_one(kind: 5, id: 252, value: b"CC-EXP")!=1: return false
+	if sens_one(kind: 5, id: 252, value: b"cc-")!=1: return false
+	// Near misses.
+	if sens_one(kind: 5, id: 252, value: b"cc")!=0: return false
+	if sens_one(kind: 5, id: 252, value: b"c")!=0: return false
+	if sens_one(kind: 5, id: 252, value: b"cc_number")!=0: return false
+	if sens_one(kind: 5, id: 252, value: b"xcc-number")!=0: return false
+	if sens_one(kind: 5, id: 252, value: b"password")!=0: return false
+	if sens_one(kind: 5, id: 252, value: b"transaction")!=0: return false
+	if sens_one(kind: 5, id: 252, value: b"transaction-amountx")!=0: return false
+	if sens_one(kind: 5, id: 252, value: b"one-time-cod")!=0: return false
+	if sens_one(kind: 5, id: 252, value: b"current-passwordx")!=0: return false
+	if sens_one(kind: 5, id: 252, value: b"new-passwor")!=0: return false
+	if sens_one(kind: 5, id: 252, value: b"transaction-currenc")!=0: return false
+	if sens_one(kind: 5, id: 252, value: b"")!=0: return false
+	// Controls are read too; other nodes and other properties are not.
+	if sens_one(kind: 8, id: 252, value: b"cc-number")!=1: return false
+	if sens_one(kind: 0, id: 252, value: b"off")!=0: return false
+	if sens_one(kind: 9, id: 252, value: b"off")!=0: return false
+	if sens_one(kind: 7, id: 252, value: b"off")!=0: return false
+	if sens_one(kind: 5, id: 251, value: b"off")!=0: return false
+	return sens_one(kind: 5, id: 253, value: b"off")==0
+
+// Tokens split on ASCII whitespace: space, tab, line feed, form feed and
+// carriage return, but not vertical tab.
+pub fn test_web_turns_tokens() -> bool:
+	facets fuel
+	if sens_one(kind: 5, id: 252, value: b"section-login ONE-TIME-CODE")!=1: return false
+	if sens_one(kind: 5, id: 252, value: b"section-checkout billing cc-number")!=1: return false
+	if sens_one(kind: 5, id: 252, value: b"current-password webauthn")!=1: return false
+	if sens_one(kind: 5, id: 252, value: b"x\x09off")!=1: return false
+	if sens_one(kind: 5, id: 252, value: b"x\x0aoff")!=1: return false
+	if sens_one(kind: 5, id: 252, value: b"x\x0coff")!=1: return false
+	if sens_one(kind: 5, id: 252, value: b"x\x0doff")!=1: return false
+	if sens_one(kind: 5, id: 252, value: b"x\x0boff")!=0: return false
+	if sens_one(kind: 5, id: 252, value: b"off\x0bx")!=0: return false
+	if sens_one(kind: 5, id: 252, value: b"off\x0dx")!=1: return false
+	if sens_one(kind: 5, id: 252, value: b"  off  ")!=1: return false
+	if sens_one(kind: 5, id: 252, value: b"off x")!=1: return false
+	if sens_one(kind: 5, id: 252, value: b"a b c off")!=1: return false
+	if sens_one(kind: 5, id: 252, value: b"a  b")!=0: return false
+	if sens_one(kind: 5, id: 252, value: b"   ")!=0: return false
+	if sens_one(kind: 5, id: 252, value: b"of f")!=0: return false
+	if sens_one(kind: 5, id: 252, value: b"offx")!=0: return false
+	if sens_one(kind: 5, id: 252, value: b"xoff")!=0: return false
+	if sens_one(kind: 5, id: 252, value: b"name cc")!=0: return false
+	return sens_one(kind: 5, id: 252, value: b"name\x0acc-")==1
+
+// A property that is not exactly Str(id), Return counts as sensitive.
+pub fn test_web_turns_literal() -> bool:
+	facets fuel
+	if sens_code(kind: 5, id: 15, c0: 2, c5: 40, len: 6, value: b"text")!=0: return false
+	if sens_code(kind: 5, id: 15, c0: 2, c5: 41, len: 6, value: b"text")!=1: return false
+	if sens_code(kind: 5, id: 15, c0: 3, c5: 40, len: 6, value: b"text")!=1: return false
+	if sens_code(kind: 5, id: 15, c0: 2, c5: 40, len: 7, value: b"text")!=1: return false
+	if sens_code(kind: 5, id: 15, c0: 2, c5: 40, len: 5, value: b"text")!=1: return false
+	if sens_code(kind: 5, id: 252, c0: 2, c5: 39, len: 6, value: b"name")!=1: return false
+	if sens_code(kind: 8, id: 252, c0: 1, c5: 40, len: 6, value: b"name")!=1: return false
+	// A control's type is not read, literal or not.
+	return sens_code(kind: 8, id: 15, c0: 2, c5: 41, len: 6, value: b"text")==0
+
+// Three nodes over shared tables: node n has bindings b[2n] and b[2n+1];
+// binding b's code is Str(sb[b]), Return at offset 6b.
+fn sens_rows(edit nodes: Slice[u32], edit bindings: Slice[u32], edit code: Slice[u8], kinds, ids, sb: Slice[u32]) -> bool:
+	facets fuel
+	requires nodes.len==24 and bindings.len==30 and code.len==36
+	requires kinds.len==3 and ids.len==6 and sb.len==6
+	for n in 0..<3:
+		nodes[n*8]=kinds[n]
+		nodes[n*8+1]=4294967295
+		nodes[n*8+2]=4294967295
+		nodes[n*8+4]=n*2
+		nodes[n*8+5]=2
+	for b in 0..<6:
+		bindings[b*5]=0
+		bindings[b*5+1]=ids[b]
+		bindings[b*5+2]=b*6
+		bindings[b*5+3]=6
+		code[b*6]=2
+		code[b*6+1]=as_u8(sb[b]%256)
+		code[b*6+2]=as_u8(sb[b]/256)
+		code[b*6+5]=40
+	return true
+
+// Strings: 0 "text", 1 "password", 2 "off", 3 "on"; 4 runs past the text.
+fn sens_strs(edit strs: Slice[u32]) -> bool:
+	facets no_gc
+	requires strs.len==10
+	strs[0]=0
+	strs[1]=4
+	strs[2]=4
+	strs[3]=8
+	strs[4]=12
+	strs[5]=3
+	strs[6]=15
+	strs[7]=2
+	strs[8]=15
+	strs[9]=3
+	return true
+
+pub fn test_web_turns_bindings() -> bool:
+	facets fuel
+	let text=b"textpasswordoffon"
+	var nodes: FixedArray[u32,24]=fixed_new()
+	var bindings: FixedArray[u32,30]=fixed_new()
+	var code: FixedArray[u8,36]=fixed_new()
+	var strs: FixedArray[u32,10]=fixed_new()
+	if not sens_strs(edit strs: strs.as_mut_slice()): return false
+	var kinds: FixedArray[u32,3]=fixed_new()
+	var ids: FixedArray[u32,6]=fixed_new()
+	var sb: FixedArray[u32,6]=fixed_new()
+	kinds[0]=5
+	kinds[1]=5
+	kinds[2]=8
+	// Node 0: type "text" then type "password": the first binding wins.
+	ids[0]=15
+	ids[1]=15
+	sb[0]=0
+	sb[1]=1
+	// Node 1: type "text", autocomplete "off".
+	ids[2]=15
+	ids[3]=252
+	sb[2]=0
+	sb[3]=2
+	// Node 2, a control: type "password" is not read, autocomplete "on".
+	ids[4]=15
+	ids[5]=252
+	sb[4]=1
+	sb[5]=3
+	if not sens_rows(edit nodes: nodes.as_mut_slice(), edit bindings: bindings.as_mut_slice(), edit code: code.as_mut_slice(), kinds: kinds.as_slice(), ids: ids.as_slice(), sb: sb.as_slice()): return false
+	if web_turns_sensitive(nodes: nodes.as_slice(), bindings: bindings.as_slice(), strs: strs.as_slice(), code: code.as_slice(), text:, site: 0)!=0: return false
+	if web_turns_sensitive(nodes: nodes.as_slice(), bindings: bindings.as_slice(), strs: strs.as_slice(), code: code.as_slice(), text:, site: 1)!=1: return false
+	if web_turns_sensitive(nodes: nodes.as_slice(), bindings: bindings.as_slice(), strs: strs.as_slice(), code: code.as_slice(), text:, site: 2)!=0: return false
+	if web_turns_sensitive(nodes: nodes.as_slice(), bindings: bindings.as_slice(), strs: strs.as_slice(), code: code.as_slice(), text:, site: 3)!=-2: return false
+	if web_turns_any_sensitive(nodes: nodes.as_slice(), bindings: bindings.as_slice(), strs: strs.as_slice(), code: code.as_slice(), text:)!=1: return false
+	// A binding of another kind is not a property.
+	bindings[0]=1
+	if web_turns_sensitive(nodes: nodes.as_slice(), bindings: bindings.as_slice(), strs: strs.as_slice(), code: code.as_slice(), text:, site: 0)!=1: return false
+	bindings[0]=0
+	// Without node 1's autocomplete no node is sensitive.
+	ids[3]=253
+	if not sens_rows(edit nodes: nodes.as_mut_slice(), edit bindings: bindings.as_mut_slice(), edit code: code.as_mut_slice(), kinds: kinds.as_slice(), ids: ids.as_slice(), sb: sb.as_slice()): return false
+	if web_turns_any_sensitive(nodes: nodes.as_slice(), bindings: bindings.as_slice(), strs: strs.as_slice(), code: code.as_slice(), text:)!=0: return false
+	// Node 2's autocomplete "off" makes the last node sensitive.
+	sb[5]=2
+	if not sens_rows(edit nodes: nodes.as_mut_slice(), edit bindings: bindings.as_mut_slice(), edit code: code.as_mut_slice(), kinds: kinds.as_slice(), ids: ids.as_slice(), sb: sb.as_slice()): return false
+	if web_turns_any_sensitive(nodes: nodes.as_slice(), bindings: bindings.as_slice(), strs: strs.as_slice(), code: code.as_slice(), text:)!=1: return false
+	return web_turns_any_sensitive(nodes: nodes.as_slice().take(16), bindings: bindings.as_slice(), strs: strs.as_slice(), code: code.as_slice(), text:)==0
+
+// Where the Rust panics: a literal naming no string, or a string past the
+// text, when that property is read.
+pub fn test_web_turns_panics() -> bool:
+	facets fuel
+	let text=b"textpasswordoffon"
+	var nodes: FixedArray[u32,24]=fixed_new()
+	var bindings: FixedArray[u32,30]=fixed_new()
+	var code: FixedArray[u8,36]=fixed_new()
+	var strs: FixedArray[u32,10]=fixed_new()
+	if not sens_strs(edit strs: strs.as_mut_slice()): return false
+	var kinds: FixedArray[u32,3]=fixed_new()
+	var ids: FixedArray[u32,6]=fixed_new()
+	var sb: FixedArray[u32,6]=fixed_new()
+	kinds[0]=5
+	kinds[1]=8
+	kinds[2]=5
+	// Node 0: type names string 5 (none); node 1, a control: type names
+	// string 4 (past the text) but is not read, autocomplete "off";
+	// node 2: type "text", autocomplete string 4.
+	ids[0]=15
+	ids[1]=252
+	sb[0]=5
+	sb[1]=2
+	ids[2]=15
+	ids[3]=252
+	sb[2]=4
+	sb[3]=2
+	ids[4]=15
+	ids[5]=252
+	sb[4]=0
+	sb[5]=4
+	if not sens_rows(edit nodes: nodes.as_mut_slice(), edit bindings: bindings.as_mut_slice(), edit code: code.as_mut_slice(), kinds: kinds.as_slice(), ids: ids.as_slice(), sb: sb.as_slice()): return false
+	if web_turns_sensitive(nodes: nodes.as_slice(), bindings: bindings.as_slice(), strs: strs.as_slice(), code: code.as_slice(), text:, site: 0)!=-2: return false
+	if web_turns_sensitive(nodes: nodes.as_slice(), bindings: bindings.as_slice(), strs: strs.as_slice(), code: code.as_slice(), text:, site: 1)!=1: return false
+	if web_turns_sensitive(nodes: nodes.as_slice(), bindings: bindings.as_slice(), strs: strs.as_slice(), code: code.as_slice(), text:, site: 2)!=-2: return false
+	// The guard stops at the first node that panics or is sensitive.
+	if web_turns_any_sensitive(nodes: nodes.as_slice(), bindings: bindings.as_slice(), strs: strs.as_slice(), code: code.as_slice(), text:)!=-2: return false
+	if web_turns_any_sensitive(nodes: nodes.as_slice().tail(8), bindings: bindings.as_slice(), strs: strs.as_slice(), code: code.as_slice(), text:)!=1: return false
+	if web_turns_any_sensitive(nodes: nodes.as_slice().tail(16), bindings: bindings.as_slice(), strs: strs.as_slice(), code: code.as_slice(), text:)!=-2: return false
+	// A password type is decided before the autocomplete is read.
+	sb[0]=1
+	sb[1]=5
+	if not sens_rows(edit nodes: nodes.as_mut_slice(), edit bindings: bindings.as_mut_slice(), edit code: code.as_mut_slice(), kinds: kinds.as_slice(), ids: ids.as_slice(), sb: sb.as_slice()): return false
+	if web_turns_sensitive(nodes: nodes.as_slice(), bindings: bindings.as_slice(), strs: strs.as_slice(), code: code.as_slice(), text:, site: 0)!=1: return false
+	// An empty node table, and the string table cut short: a property not
+	// read does not matter, a string past the table does.
+	if web_turns_any_sensitive(nodes: nodes.as_slice().take(0), bindings: bindings.as_slice(), strs: strs.as_slice(), code: code.as_slice(), text:)!=0: return false
+	if web_turns_sensitive(nodes: nodes.as_slice(), bindings: bindings.as_slice(), strs: strs.as_slice().take(8), code: code.as_slice(), text:, site: 1)!=1: return false
+	return web_turns_sensitive(nodes: nodes.as_slice(), bindings: bindings.as_slice(), strs: strs.as_slice().take(8), code: code.as_slice(), text:, site: 2)==-2

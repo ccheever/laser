@@ -44,6 +44,7 @@ fn run(arm: usize) -> (u128, u64) {
     }
     (start.elapsed().as_nanos(), digest)
 }
+fn row(_: &str, _: Vec<u32>) { unreachable!() }
 fn main() {
     println!("sample,first,rust_ns,k_ns,flat_ns,digest");
     for i in 0..24 {

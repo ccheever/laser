@@ -1,5 +1,32 @@
 ## For the lead
 
+Interface repair, December 16. ses_host_argument again has the
+signature hosting calls: (rows: Slice[SesAcceptedEdit], count, index:
+u32) -> u32, returning the first matching row's splice slot or 0. The
+batched search over SesHostVisit rows is now ses_host_visit. The
+generated SesHostLink constructor is now ses_host_saved_link because
+hosting/tables.lsrk exports its own ses_host_link. With these two
+changes host_edits adds no error to the joined build.
+
+The joined build still fails at the current integration head on four
+problems outside host_edits. Each was reproduced by ./check.sh joined
+with JOIN_EXCLUDE=inspect, which oracle/join.py records as excluded:
+
+* inspect inlines vendor/contract/shared.lsrk, which declares CliRange,
+  while editing publishes vendor/contract/cli/shared.lsrk as the shared
+  cli_shared.lsrk. The build reports that the shared type CliRange
+  conflicts with a declaration in session.lsrk.
+* selection and hosting each inline vendor/host/writer.lsrk. HostWriter,
+  HostReader, host_write, host_field and nine other items are declared twice.
+* The vendored copies of forma/edit/packet, roles and declarations in
+  editing, and contract/syntax/members/test_steps in checks, differ
+  from examples/exact3. Each group's stage.py rejects the stale copy.
+  With current upstream files substituted, editing's forma build lacks
+  forma_edit_keep, FORMA_EDIT_LOST and FORMA_EDIT_NO_TOKEN.
+* origin calls ses_under_root with six arguments. The two-argument
+  version is in the assembly. See resolved_root.lsrk in LEAD-NOTES.
+
+
 No shared layout change requested. Keep SesAcceptedEdit in types.lsrk.
 The original replay reference cannot carry a full usize point. This
 group uses a local u64 point and generated link during lookup.

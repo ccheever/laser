@@ -1,68 +1,67 @@
 file	line	was	became	result	reason
-spatial/geometry.lsrk	50	and	or	refused	-
-spatial/geometry.lsrk	50	and	or	refused	-
-spatial/geometry.lsrk	50	<=	<	refused	-
-spatial/geometry.lsrk	50	<=	<	refused	-
-spatial/geometry.lsrk	50	<=	<	refused	-
-spatial/geometry.lsrk	63	>	>=	refused	-
-spatial/geometry.lsrk	63	radius>cell*0.5	false	refused	-
-spatial/geometry.lsrk	64	<	<=	refused	-
-spatial/geometry.lsrk	64	and	or	refused	-
-spatial/geometry.lsrk	64	>=	>	refused	-
-spatial/geometry.lsrk	64	not (v.x>=-1024.0 and v.x<1024.0 and v.z>=-1024.0 and v.z<1024.0 and v.y>=-256.0 and v.y<256.0)	true	refused	-
-spatial/geometry.lsrk	64	and	or	refused	-
-spatial/geometry.lsrk	64	not	(removed)	refused	-
-spatial/geometry.lsrk	64	>=	>	refused	-
-spatial/geometry.lsrk	64	<	<=	refused	-
+spatial/geometry.lsrk	45	((a|b)&0x7fffffff)==0	false	refused	-
+spatial/geometry.lsrk	49	((a|b)&0x7fffffff)==0	true	refused	-
+spatial/geometry.lsrk	54	ordered_zero	true	refused	-
+spatial/geometry.lsrk	62	<=	<	refused	-
+spatial/geometry.lsrk	62	and	or	refused	-
+spatial/geometry.lsrk	62	and	or	refused	-
+spatial/geometry.lsrk	75	>	>=	refused	-
+spatial/geometry.lsrk	75	radius>cell*0.5	false	refused	-
+spatial/geometry.lsrk	75	radius>cell*0.5	true	refused	-
 spatial/geometry.lsrk	76	<	<=	refused	-
 spatial/geometry.lsrk	76	<	<=	refused	-
-spatial/geometry.lsrk	76	<	<=	refused	-
-spatial/geometry.lsrk	79	and	or	refused	-
-spatial/geometry.lsrk	79	and	or	refused	-
-spatial/geometry.lsrk	82	==	!=	refused	-
-spatial/geometry.lsrk	82	and	or	refused	-
-spatial/geometry.lsrk	82	==	!=	refused	-
-spatial/geometry.lsrk	85	==	!=	refused	-
-spatial/geometry.lsrk	85	==	!=	refused	-
-spatial/geometry.lsrk	85	and	or	refused	-
-spatial/geometry.lsrk	85	and	or	refused	-
-spatial/geometry.lsrk	85	and	or	refused	-
-spatial/geometry.lsrk	85	and	or	refused	-
-spatial/geometry.lsrk	91	or	and	refused	-
-spatial/geometry.lsrk	91	not	(removed)	refused	-
-spatial/geometry.lsrk	91	not rc_box_valid(b) or not rc_pose_finite(a) or not rc_pose_finite(z)	true	refused	-
-spatial/geometry.lsrk	91	not rc_box_valid(b) or not rc_pose_finite(a) or not rc_pose_finite(z)	false	refused	-
-spatial/geometry.lsrk	91	not	(removed)	refused	-
-spatial/geometry.lsrk	91	or	and	refused	-
-spatial/geometry.lsrk	106	!=	==	refused	-
-spatial/geometry.lsrk	106	rc_reflected(a.s)!=rc_reflected(z.s)	false	refused	-
-spatial/geometry.lsrk	120	pair.len<20	false	refused	-
-spatial/geometry.lsrk	120	<	<=	refused	-
-spatial/geometry.lsrk	120	pair.len<20	true	refused	-
-spatial/planes.lsrk	6	!=	==	refused	-
+spatial/geometry.lsrk	76	not (v.x>=-1024.0 and v.x<1024.0 and v.z>=-1024.0 and v.z<1024.0 and v.y>=-256.0 and v.y<256.0)	false	refused	-
+spatial/geometry.lsrk	76	>=	>	refused	-
+spatial/geometry.lsrk	76	not	(removed)	refused	-
+spatial/geometry.lsrk	76	and	or	refused	-
+spatial/geometry.lsrk	76	and	or	refused	-
+spatial/geometry.lsrk	88	<	<=	refused	-
+spatial/geometry.lsrk	88	<	<=	refused	-
+spatial/geometry.lsrk	88	!=	==	SURVIVED	Changing either exclusive-or to equality complements the parity bit for every scale. Its only use compares the two complemented endpoint bits for inequality, which gives the same reflection change.
+spatial/geometry.lsrk	88	!=	==	SURVIVED	Changing either exclusive-or to equality complements the parity bit for every scale. Its only use compares the two complemented endpoint bits for inequality, which gives the same reflection change.
+spatial/geometry.lsrk	88	<	<=	refused	-
+spatial/geometry.lsrk	91	and	or	refused	-
+spatial/geometry.lsrk	91	and	or	refused	-
+spatial/geometry.lsrk	94	==	!=	refused	-
+spatial/geometry.lsrk	94	==	!=	refused	-
+spatial/geometry.lsrk	94	==	!=	refused	-
+spatial/geometry.lsrk	97	and	or	refused	-
+spatial/geometry.lsrk	97	==	!=	refused	-
+spatial/geometry.lsrk	97	and	or	refused	-
+spatial/geometry.lsrk	97	==	!=	refused	-
+spatial/geometry.lsrk	97	and	or	refused	-
+spatial/geometry.lsrk	97	and	or	refused	-
+spatial/geometry.lsrk	103	not rc_box_valid(b) or not rc_pose_finite(a) or not rc_pose_finite(z)	true	refused	-
+spatial/geometry.lsrk	103	or	and	refused	-
+spatial/geometry.lsrk	103	not	(removed)	refused	-
+spatial/geometry.lsrk	103	not	(removed)	refused	-
+spatial/geometry.lsrk	118	rc_reflected(a.s)!=rc_reflected(z.s)	false	refused	-
+spatial/geometry.lsrk	118	!=	==	refused	-
+spatial/geometry.lsrk	118	rc_reflected(a.s)!=rc_reflected(z.s)	true	refused	-
+spatial/geometry.lsrk	132	pair.len<20	true	refused	-
 spatial/planes.lsrk	6	and	or	refused	-
-spatial/planes.lsrk	13	m.len<16 or dst.len<54	true	refused	-
+spatial/planes.lsrk	6	!=	==	refused	-
 spatial/planes.lsrk	13	<	<=	refused	-
-spatial/planes.lsrk	13	false	true	refused	-
 spatial/planes.lsrk	13	or	and	refused	-
 spatial/planes.lsrk	13	m.len<16 or dst.len<54	false	refused	-
+spatial/planes.lsrk	13	<	<=	refused	-
 spatial/planes.lsrk	14	<	<=	refused	-
 spatial/planes.lsrk	17	<	<=	refused	-
 spatial/planes.lsrk	21	n!=5	false	refused	-
-spatial/planes.lsrk	22	rc_tiny(u) or rc_tiny(h)	false	refused	-
-spatial/planes.lsrk	22	rc_tiny(u) or rc_tiny(h)	true	refused	-
+spatial/planes.lsrk	21	n!=5	true	refused	-
 spatial/planes.lsrk	22	or	and	refused	-
+spatial/planes.lsrk	22	rc_tiny(u) or rc_tiny(h)	true	refused	-
 spatial/planes.lsrk	23	==	!=	refused	-
+spatial/planes.lsrk	23	n==1 or n==3 or n==4	false	refused	-
 spatial/planes.lsrk	23	n==1 or n==3 or n==4	true	refused	-
-spatial/planes.lsrk	23	or	and	refused	-
 spatial/planes.lsrk	23	or	and	refused	-
 spatial/planes.lsrk	23	==	!=	refused	-
 spatial/planes.lsrk	23	==	!=	refused	-
 spatial/planes.lsrk	27	true	false	refused	-
-spatial/planes.lsrk	32	planes.len<54	true	refused	-
-spatial/planes.lsrk	32	<	<=	refused	-
 spatial/planes.lsrk	32	false	true	refused	-
+spatial/planes.lsrk	32	planes.len<54	true	refused	-
 spatial/planes.lsrk	32	planes.len<54	false	refused	-
+spatial/planes.lsrk	32	<	<=	refused	-
 spatial/planes.lsrk	43	<	<=	refused	-
 spatial/planes.lsrk	45	!=	==	refused	-
 spatial/planes.lsrk	45	planes[p]!=0	true	refused	-
@@ -70,27 +69,26 @@ spatial/planes.lsrk	45	planes[p]!=0	false	refused	-
 spatial/planes.lsrk	48	<	<=	refused	-
 spatial/planes.lsrk	53	normal>=0.0	false	refused	-
 spatial/planes.lsrk	53	normal>=0.0	true	refused	-
-spatial/planes.lsrk	53	>=	>	SURVIVED	Only zero coefficients select a different corner. Multiplying by either finite coordinate gives zero. The sign of zero cannot affect the strict rejection test.
-spatial/planes.lsrk	56	rc_abs64(y)>scale	true	refused	-
-spatial/planes.lsrk	56	rc_abs64(y)>scale	false	refused	-
-spatial/planes.lsrk	56	>	>=	SURVIVED	The replacement chooses the other equal absolute magnitude. Both magnitudes are nonnegative with a cleared sign bit.
-spatial/planes.lsrk	59	<	<=	refused	-
+spatial/planes.lsrk	56	rc_abs64(y)>scale or scale!=scale	false	refused	-
+spatial/planes.lsrk	56	rc_abs64(y)>scale or scale!=scale	true	refused	-
+spatial/planes.lsrk	56	>	>=	SURVIVED	Equal absolute magnitudes have identical bits including a cleared sign. A NaN never compares equal, so the NaN branch is unchanged.
+spatial/planes.lsrk	56	or	and	refused	-
+spatial/planes.lsrk	56	!=	==	refused	-
 spatial/planes.lsrk	59	mag<f32_to_f64(f32_from_bits(0x7f7fffff)) and best< -error	true	refused	-
-spatial/planes.lsrk	59	and	or	refused	-
-spatial/planes.lsrk	59	true	false	refused	-
 spatial/planes.lsrk	59	mag<f32_to_f64(f32_from_bits(0x7f7fffff)) and best< -error	false	refused	-
+spatial/planes.lsrk	59	and	or	refused	-
+spatial/planes.lsrk	59	<	<=	refused	-
+spatial/planes.lsrk	59	true	false	refused	-
 spatial/cell.lsrk	3	and	or	refused	-
-spatial/cell.lsrk	3	c.x!=0.0 and c.y==0.0 and c.z==0.0	true	refused	-
 spatial/cell.lsrk	4	and	or	refused	-
-spatial/cell.lsrk	4	c.y!=0.0 and c.x==0.0 and c.z==0.0	false	refused	-
 spatial/cell.lsrk	4	and	or	refused	-
-spatial/cell.lsrk	5	c.z!=0.0 and c.x==0.0 and c.y==0.0	false	refused	-
+spatial/cell.lsrk	5	c.z!=0.0 and c.x==0.0 and c.y==0.0	true	refused	-
 spatial/cell.lsrk	5	and	or	refused	-
 spatial/cell.lsrk	5	==	!=	refused	-
 spatial/cell.lsrk	5	!=	==	refused	-
+spatial/cell.lsrk	5	c.z!=0.0 and c.x==0.0 and c.y==0.0	false	refused	-
 spatial/cell.lsrk	5	==	!=	refused	-
 spatial/cell.lsrk	9	==	!=	refused	-
-spatial/cell.lsrk	9	axis==1	false	refused	-
 spatial/cell.lsrk	9	axis==1	true	refused	-
 spatial/cell.lsrk	9	==	!=	refused	-
 spatial/cell.lsrk	10	and	or	refused	-
@@ -99,26 +97,28 @@ spatial/cell.lsrk	10	==	!=	refused	-
 spatial/cell.lsrk	11	and	or	refused	-
 spatial/cell.lsrk	11	==	!=	refused	-
 spatial/cell.lsrk	14	not	(removed)	refused	-
-spatial/cell.lsrk	14	false	true	refused	-
+spatial/cell.lsrk	18	and	or	refused	-
+spatial/cell.lsrk	18	not (t.x>=a.x and t.x<b.x and t.y>=a.y and t.y<b.y and t.z>=a.z and t.z<b.z)	false	refused	-
+spatial/cell.lsrk	18	>=	>	refused	-
+spatial/cell.lsrk	18	>=	>	refused	-
+spatial/cell.lsrk	18	not (t.x>=a.x and t.x<b.x and t.y>=a.y and t.y<b.y and t.z>=a.z and t.z<b.z)	true	refused	-
 spatial/cell.lsrk	18	and	or	refused	-
 spatial/cell.lsrk	18	false	true	refused	-
-spatial/cell.lsrk	18	>=	>	refused	-
-spatial/cell.lsrk	18	>=	>	refused	-
-spatial/cell.lsrk	18	and	or	refused	-
 spatial/cell.lsrk	19	axis==0	true	refused	-
 spatial/cell.lsrk	21	==	!=	refused	-
 spatial/cell.lsrk	21	and	or	refused	-
-spatial/cell.lsrk	24	x.len<6	false	refused	-
+spatial/cell.lsrk	28	at>dst.len or dst.len-at<6	true	refused	-
+spatial/cell.lsrk	39	cell.len<11 or pose.len<10	true	refused	-
 spatial/cell.lsrk	40	!=	==	refused	-
-spatial/cell.lsrk	53	not rc_box_valid(b) or not gm_finite3(p.s) or not gm_finite(gm_q_dot(a: p.q,b: p.q))	true	refused	-
 spatial/cell.lsrk	64	pose.len<10	true	refused	-
 spatial/cell.lsrk	72	<	<=	refused	-
 spatial/cell.lsrk	82	code==RC_SPILL	false	refused	-
 spatial/cell.lsrk	89	fixed	true	refused	-
-spatial/cell.lsrk	94	false	true	SURVIVED	rc_place_cell already proved at least 21 output words. Writing six words starting at 4 cannot fail.
 spatial/cell.lsrk	103	not rc_inside(limits:,scale: z.s,axis:,fixed:,p: a)	true	refused	-
 spatial/cell.lsrk	105	not rc_pose_finite(a)	true	refused	-
 spatial/cell.lsrk	107	fixed and not rc_fixed(axis:,q: a.q)	false	refused	-
+spatial/cell.lsrk	112	false	true	SURVIVED	The switch changes only the sign of tied zero coordinates of this intermediate union. Absolute magnitudes discard the sign and final padding of at least 0.0001 removes it before any fitted coordinate is returned. Cell limits were stored before this union.
+spatial/cell.lsrk	113	false	true	SURVIVED	The second union has the same property. Only tied zero signs can differ, rc_peak takes the absolute value, and each coordinate is expanded by a strictly positive pad before it is returned.
 spatial/store.lsrk	4	&	|	refused	-
 spatial/store.lsrk	4	|	&	refused	-
 spatial/store.lsrk	8	>>	<<	refused	-
@@ -159,3 +159,201 @@ spatial/store.lsrk	41	+	-	refused	-
 spatial/store.lsrk	41	1	2	refused	-
 spatial/store.lsrk	41	1	0	refused	-
 spatial/store.lsrk	46	0x80000000	0x7fffffff	refused	-
+spatial/queues.lsrk	6	>	>=	refused	-
+spatial/queues.lsrk	6	index>=pending.len or slot>2 or used>ids.len	true	refused	-
+spatial/queues.lsrk	6	or	and	refused	-
+spatial/queues.lsrk	6	index>=pending.len or slot>2 or used>ids.len	false	refused	-
+spatial/queues.lsrk	6	or	and	refused	-
+spatial/queues.lsrk	6	>=	>	refused	-
+spatial/queues.lsrk	6	>	>=	refused	-
+spatial/queues.lsrk	6	0	1	refused	-
+spatial/queues.lsrk	6	2	1	refused	-
+spatial/queues.lsrk	8	true	false	refused	-
+spatial/queues.lsrk	9	old==next	true	refused	-
+spatial/queues.lsrk	9	==	!=	refused	-
+spatial/queues.lsrk	9	old==next	false	refused	-
+spatial/queues.lsrk	9	|	&	refused	-
+spatial/queues.lsrk	10	==	!=	refused	-
+spatial/queues.lsrk	10	used==ids.len	true	refused	-
+spatial/queues.lsrk	10	used==ids.len	false	refused	-
+spatial/queues.lsrk	13	|	&	refused	-
+spatial/queues.lsrk	13	+	-	refused	-
+spatial/queues.lsrk	18	>	>=	refused	-
+spatial/queues.lsrk	18	>	>=	refused	-
+spatial/queues.lsrk	18	now>1 or used>changed.len or due.len>changed.len-used	false	refused	-
+spatial/queues.lsrk	18	>	>=	refused	-
+spatial/queues.lsrk	18	or	and	refused	-
+spatial/queues.lsrk	18	or	and	refused	-
+spatial/queues.lsrk	18	now>1 or used>changed.len or due.len>changed.len-used	true	refused	-
+spatial/queues.lsrk	18	-	+	refused	-
+spatial/queues.lsrk	18	0	1	refused	-
+spatial/queues.lsrk	19	+	-	refused	-
+spatial/queues.lsrk	20	<	<=	refused	-
+spatial/queues.lsrk	21	due[j]>=pending.len	false	refused	-
+spatial/queues.lsrk	21	due[j]>=pending.len	true	refused	-
+spatial/queues.lsrk	21	>=	>	refused	-
+spatial/queues.lsrk	23	<	<=	refused	-
+spatial/queues.lsrk	25	false	true	refused	-
+spatial/queues.lsrk	26	true	false	refused	-
+spatial/queues.lsrk	27	old!=next	false	refused	-
+spatial/queues.lsrk	27	old!=next	true	refused	-
+spatial/queues.lsrk	27	!=	==	refused	-
+spatial/queues.lsrk	31	|	&	refused	-
+spatial/observer.lsrk	5	id>=count	true	refused	-
+spatial/observer.lsrk	5	id>=count	false	refused	-
+spatial/observer.lsrk	5	>=	>	refused	-
+spatial/observer.lsrk	6	dirty	false	refused	-
+spatial/observer.lsrk	13	at>=512	true	refused	-
+spatial/observer.lsrk	15	at==0	false	refused	-
+spatial/observer.lsrk	15	at==0	true	refused	-
+spatial/observer.lsrk	16	previous!=key	false	refused	-
+spatial/observer.lsrk	17	and	or	refused	-
+spatial/observer.lsrk	27	s.len<7 or bands==0 or bands>512 or offset>=512	false	refused	-
+spatial/observer.lsrk	27	s.len<7 or bands==0 or bands>512 or offset>=512	true	refused	-
+spatial/observer.lsrk	28	>=	>	refused	-
+spatial/observer.lsrk	28	!=	==	refused	-
+spatial/observer.lsrk	31	phase==0	true	refused	-
+spatial/observer.lsrk	36	!=	==	refused	-
+spatial/observer.lsrk	39	phase==1	true	refused	-
+spatial/observer.lsrk	41	>=	>	refused	-
+spatial/observer.lsrk	43	!=	==	refused	-
+spatial/observer.lsrk	45	==	!=	refused	-
+spatial/observer.lsrk	45	size==0	true	refused	-
+spatial/observer.lsrk	45	size==0	false	refused	-
+spatial/observer.lsrk	46	i!=0	false	refused	-
+spatial/observer.lsrk	47	==	!=	refused	-
+spatial/observer.lsrk	49	end<=offset	true	refused	-
+spatial/observer.lsrk	49	end<=offset	false	refused	-
+spatial/observer.lsrk	50	>=	>	refused	-
+spatial/observer.lsrk	54	end<=offset	true	refused	-
+spatial/observer.lsrk	59	phase==2	true	refused	-
+spatial/observer.lsrk	59	phase==2	false	refused	-
+spatial/observer.lsrk	59	==	!=	refused	-
+spatial/observer.lsrk	60	or	and	refused	-
+spatial/observer.lsrk	63	<	<=	SURVIVED	When start equals a the only additional operation assigns a to its current value.
+spatial/observer.lsrk	66	hi>b	false	refused	-
+spatial/observer.lsrk	70	phase==3	false	refused	-
+spatial/observer.lsrk	70	phase==3	true	refused	-
+spatial/observer.lsrk	70	==	!=	refused	-
+spatial/observer.lsrk	71	s[4]>=b or s[1]>=bands-1	true	refused	-
+spatial/observer.lsrk	71	>=	>	refused	-
+spatial/observer.lsrk	71	s[4]>=b or s[1]>=bands-1	false	refused	-
+spatial/observer.lsrk	71	or	and	refused	-
+spatial/sync.lsrk	8	s.len<7	true	refused	-
+spatial/sync.lsrk	8	s.len<7	false	refused	-
+spatial/sync.lsrk	10	phase==0	false	refused	-
+spatial/sync.lsrk	10	phase==0	true	refused	-
+spatial/sync.lsrk	15	!=	==	refused	-
+spatial/sync.lsrk	16	phase==1	true	refused	-
+spatial/sync.lsrk	17	live	true	refused	-
+spatial/sync.lsrk	17	live	false	refused	-
+spatial/sync.lsrk	20	result!=old	false	refused	-
+spatial/sync.lsrk	20	result!=old	true	refused	-
+spatial/sync.lsrk	23	result>0xffffffffffffffff-s[4] or s[5]==0xffffffffffffffff	true	refused	-
+spatial/sync.lsrk	23	result>0xffffffffffffffff-s[4] or s[5]==0xffffffffffffffff	false	refused	-
+spatial/sync.lsrk	23	>	>=	refused	-
+spatial/sync.lsrk	28	==	!=	refused	-
+spatial/sync.lsrk	28	phase==4	true	refused	-
+spatial/sync.lsrk	28	phase==4	false	refused	-
+spatial/sync.lsrk	30	==	!=	refused	-
+spatial/sync.lsrk	34	phase!=3 and phase!=6	false	refused	-
+spatial/sync.lsrk	34	phase!=3 and phase!=6	true	refused	-
+spatial/sync.lsrk	34	!=	==	refused	-
+spatial/sync.lsrk	39	<	<=	refused	-
+spatial/sync.lsrk	39	phase<4	false	refused	-
+spatial/sync.lsrk	48	>=	>	refused	-
+spatial/sync.lsrk	55	<	<=	refused	-
+spatial/sync.lsrk	57	batch	false	refused	-
+spatial/sync.lsrk	68	at>ids.len or kind>4	true	refused	-
+spatial/sync.lsrk	69	kind>=3	true	refused	-
+spatial/sync.lsrk	69	>=	>	refused	-
+spatial/sync.lsrk	71	==	!=	refused	-
+spatial/sync.lsrk	71	kind==2	true	refused	-
+spatial/sync.lsrk	72	==	!=	refused	-
+spatial/sync.lsrk	72	at==ids.len	false	refused	-
+spatial/sync.lsrk	73	ids[at]==0xffffffff or inside	true	refused	-
+spatial/sync.lsrk	82	>	>=	refused	-
+spatial/sync.lsrk	82	now>1 or p.settle>1	true	refused	-
+spatial/sync.lsrk	82	now>1 or p.settle>1	false	refused	-
+spatial/sync.lsrk	83	p.settle==0	false	refused	-
+spatial/sync.lsrk	83	p.settle==0	true	refused	-
+spatial/sync.lsrk	90	order.len==4	false	refused	-
+spatial/sync.lsrk	90	order.len==4	true	refused	-
+spatial/bounds.lsrk	9	and	or	refused	-
+spatial/bounds.lsrk	9	==	!=	refused	-
+spatial/bounds.lsrk	9	==	!=	refused	-
+spatial/bounds.lsrk	9	and	or	refused	-
+spatial/bounds.lsrk	9	<	<=	refused	-
+spatial/bounds.lsrk	13	not	(removed)	refused	-
+spatial/bounds.lsrk	13	not valid	true	refused	-
+spatial/bounds.lsrk	13	not valid	false	refused	-
+spatial/bounds.lsrk	13	1	2	refused	-
+spatial/bounds.lsrk	13	1	0	refused	-
+spatial/bounds.lsrk	14	installed	false	refused	-
+spatial/bounds.lsrk	14	installed	true	refused	-
+spatial/bounds.lsrk	14	2	3	refused	-
+spatial/bounds.lsrk	14	2	1	refused	-
+spatial/bounds.lsrk	15	0	1	refused	-
+spatial/bounds.lsrk	20	counters.len!=2 or old==enabled	true	refused	-
+spatial/bounds.lsrk	20	counters.len!=2 or old==enabled	false	refused	-
+spatial/bounds.lsrk	20	false	true	refused	-
+spatial/bounds.lsrk	20	!=	==	refused	-
+spatial/bounds.lsrk	20	or	and	refused	-
+spatial/bounds.lsrk	20	==	!=	refused	-
+spatial/bounds.lsrk	20	2	1	refused	-
+spatial/bounds.lsrk	20	2	3	refused	-
+spatial/bounds.lsrk	21	+%	-%	refused	-
+spatial/bounds.lsrk	21	1	0	refused	-
+spatial/bounds.lsrk	21	1	2	refused	-
+spatial/bounds.lsrk	21	0	1	refused	-
+spatial/bounds.lsrk	21	0	1	refused	-
+spatial/bounds.lsrk	22	+%	-%	refused	-
+spatial/bounds.lsrk	22	1	2	refused	-
+spatial/bounds.lsrk	22	1	2	refused	-
+spatial/bounds.lsrk	22	1	0	refused	-
+spatial/bounds.lsrk	22	1	0	refused	-
+spatial/bounds.lsrk	22	1	0	refused	-
+spatial/bounds.lsrk	22	1	2	refused	-
+spatial/bounds.lsrk	23	true	false	refused	-
+spatial/bounds.lsrk	27	not	(removed)	refused	-
+spatial/bounds.lsrk	27	and	or	refused	-
+spatial/bands.lsrk	19	or	and	refused	-
+spatial/bands.lsrk	19	>	>=	refused	-
+spatial/bands.lsrk	19	id>=count or used>queue.len	true	refused	-
+spatial/bands.lsrk	19	id>=count or used>queue.len	false	refused	-
+spatial/bands.lsrk	19	>=	>	refused	-
+spatial/bands.lsrk	20	clean	true	refused	-
+spatial/bands.lsrk	23	!=	==	refused	-
+spatial/bands.lsrk	25	(action>>33)!=0	true	refused	-
+spatial/bands.lsrk	26	used==queue.len	true	refused	-
+spatial/bands.lsrk	26	used==queue.len	false	refused	-
+spatial/bands.lsrk	36	or	and	refused	-
+spatial/bands.lsrk	36	n>512 or n>rows.len	false	refused	-
+spatial/bands.lsrk	36	>	>=	refused	-
+spatial/bands.lsrk	36	>	>=	refused	-
+spatial/bands.lsrk	38	<	<=	refused	-
+spatial/bands.lsrk	41	count!=0	true	refused	-
+spatial/bands.lsrk	41	count!=0	false	refused	-
+spatial/bands.lsrk	42	!=	==	refused	-
+spatial/bands.lsrk	44	op<=2	true	refused	-
+spatial/bands.lsrk	44	op<=2	false	refused	-
+spatial/bands.lsrk	47	op==3	true	refused	-
+spatial/bands.lsrk	60	>	>=	refused	-
+spatial/bands.lsrk	60	or	and	refused	-
+spatial/bands.lsrk	60	n>rows.len or n>512 or planes.len<54 or dst.len<2*n	true	refused	-
+spatial/bands.lsrk	60	>	>=	refused	-
+spatial/bands.lsrk	60	n>rows.len or n>512 or planes.len<54 or dst.len<2*n	false	refused	-
+spatial/bands.lsrk	60	<	<=	refused	-
+spatial/bands.lsrk	66	true	false	refused	-
+spatial/bands.lsrk	68	==	!=	refused	-
+spatial/bands.lsrk	69	==	!=	refused	-
+spatial/bands.lsrk	69	op==4	false	refused	-
+spatial/bands.lsrk	72	op!=3	true	refused	-
+spatial/bands.lsrk	72	!=	==	refused	-
+spatial/bands.lsrk	78	<	<=	SURVIVED	The additional visibility evaluation is pure on the validated plane slice. For an empty intersection rc_span_step returns the same open run before inspecting visible.
+spatial/bands.lsrk	80	!=	==	refused	-
+spatial/bands.lsrk	80	as_u32(step)!=0	false	refused	-
+spatial/bands.lsrk	80	as_u32(step)!=0	true	refused	-
+spatial/bands.lsrk	85	run!=0	false	refused	-
+spatial/bands.lsrk	85	run!=0	true	refused	-
+spatial/bands.lsrk	85	!=	==	refused	-

@@ -1,0 +1,83 @@
+fn cs_in_site(t: u32) -> bool:
+  return t!=1 and t!=2 and t!=7 and t!=12
+
+fn cs_in_computed(a: Slice[u64], expr: u32) -> bool:
+  let t=cs_norm_tag(a:, x: cs_in_literal(a:, expr:))
+  return t!=7 and t!=0 and t!=1 and t!=3 and t!=4
+
+fn cs_in_renders(edit a: Slice[u64], nodes, rendered: u32) -> bool:
+  facets fuel
+  let todo=cs_norm_copy(edit a:, x: nodes)
+  while cs_norm_len(a:, x: todo)>0 and a[0]!=0:
+    let node=cs_norm_pop(edit a:, x: todo)
+    let t=cs_norm_tag(a:, x: node)
+    if t==2 or t==12: return true
+    if t!=1 or cs_norm_has(a:, xs: rendered, name: cs_in_first(a:, x: node)): cs_in_children(edit a:, node:, dst: todo)
+  return false
+
+// A fill forwarded through a cycle is dead until one component actually
+// renders it. Each changing pass adds at least one distinct component.
+fn cs_discarded_slots(edit a: Slice[u64], file: u32) -> u32:
+  let components=cs_norm_get(a:, x: file, i: 26)
+  let n=cs_norm_len(a:, x: components)
+  let rendered=cs_norm_ls0(edit a:)
+  for round in 0..<n:
+    let old=cs_norm_len(a:, x: rendered)
+    for i in 0..<n:
+      let c=cs_norm_get(a:, x: components, i:)
+      let name=cs_in_first(a:, x: c)
+      if cs_norm_get(a:, x: c, i: 4)==0 or cs_norm_has(a:, xs: rendered, name:): continue
+      if cs_in_renders(edit a:, nodes: cs_norm_get(a:, x: c, i: 16), rendered:): cs_norm_push(edit a:, x: rendered, value: name)
+    if old==cs_norm_len(a:, x: rendered): break
+  let discarded=cs_norm_ls0(edit a:)
+  for i in 0..<n:
+    let c=cs_norm_get(a:, x: components, i:)
+    let name=cs_in_first(a:, x: c)
+    if cs_norm_get(a:, x: c, i: 4)==0 or not cs_norm_has(a:, xs: rendered, name:): cs_norm_putname(edit a:, xs: discarded, name:)
+  return discarded
+
+// Result 2 refuses depth, 1 requires a renamed view, 0 may borrow it.
+fn cs_in_needs_rename(edit a: Slice[u64], nodes, file, discarded, depth: u32) -> u32:
+  facets fuel
+  var rename: u32=0
+  let todo=cs_norm_copy(edit a:, x: nodes)
+  let levels=cs_norm_ls0(edit a:)
+  for i in 0..<cs_norm_len(a:, x: nodes): cs_norm_push(edit a:, x: levels, value: depth)
+  while cs_norm_len(a:, x: todo)>0 and a[0]!=0:
+    let node=cs_norm_pop(edit a:, x: todo)
+    let t=cs_norm_tag(a:, x: node)
+    var d=cs_norm_pop(edit a:, x: levels)
+    if cs_in_site(t): d+=1
+    if d>256: return 2
+    if (t>=4 and t<=6) or (t>=9 and t<=11): rename=1
+    if t==1:
+      let name=cs_in_first(a:, x: node)
+      if cs_norm_has(a:, xs: discarded, name:):
+        if cs_norm_len(a:, x: cs_norm_get(a:, x: node, i: 2))!=0: rename=1
+        continue
+      if cs_norm_get(a:, x: cs_norm_find(a:, xs: cs_norm_get(a:, x: file, i: 26), name:, reverse: false), i: 4)==0: continue
+    let before=cs_norm_len(a:, x: todo)
+    cs_in_children(edit a:, node:, dst: todo)
+    for i in before..<cs_norm_len(a:, x: todo): cs_norm_push(edit a:, x: levels, value: d)
+  return rename
+
+fn cs_in_split_slot_children(edit a: Slice[u64], children: u32) -> u32:
+  let plain=cs_norm_ls0(edit a:)
+  let named=cs_norm_ls0(edit a:)
+  for i in 0..<cs_norm_len(a:, x: children):
+    let ch=cs_norm_get(a:, x: children, i:)
+    if cs_norm_tag(a:, x: ch)!=11:
+      cs_norm_push(edit a:, x: plain, value: ch)
+      continue
+    let name=cs_in_first(a:, x: ch)
+    var pair=cs_norm_find(a:, xs: named, name:, reverse: false)
+    if pair==0:
+      pair=cs_norm_row2(edit a:, k: 185, t: 0, f0: name, f1: cs_norm_ls0(edit a:))
+      var pos=cs_norm_len(a:, x: named)
+      for j in 0..<cs_norm_len(a:, x: named):
+        if cs_norm_less(a:, x: name, y: cs_in_first(a:, x: cs_norm_get(a:, x: named, i: j))):
+          pos=j
+          break
+      cs_norm_insert(edit a:, x: named, pos:, value: pair)
+    cs_norm_extend(edit a:, x: cs_in_second(a:, x: pair), y: cs_norm_get(a:, x: ch, i: 3))
+  return cs_norm_ls2(edit a:, f0: plain, f1: named)

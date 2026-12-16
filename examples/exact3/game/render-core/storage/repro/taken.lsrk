@@ -1,0 +1,7 @@
+record RcTaken:
+	scope: u64
+	key: Slice[u8]
+
+pub fn rc_key_size(t: RcTaken) -> u32:
+	facets no_gc
+	return t.key.len

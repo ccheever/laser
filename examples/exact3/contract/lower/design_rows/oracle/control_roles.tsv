@@ -1,9 +1,41 @@
 file	line	class	was	became	result	seconds	source
+control_roles.lsrk	8	1	!=	==	refused	8	if attrs.len%5!=0 or expr.len%3!=0 or classes.len%4!=0: return false
+control_roles.lsrk	8	1	attrs.len%5!=0 or expr.len%3!=0 or classes.len%4!=0	false	refused	11	if attrs.len%5!=0 or expr.len%3!=0 or classes.len%4!=0: return false
 control_roles.lsrk	13	1	<	<=	refused	1	for i in 0..<expr.len/3:
-control_roles.lsrk	16	1	<	<=	refused	4	for i in 0..<classes.len/4:
-control_roles.lsrk	35	1	not cl_same(a: name,b: text.take(classes[p+1]).tail(classes[p]))	false	refused	28	if not cl_same(a: name,b: text.take(classes[p+1]).tail(classes[p])): continue
-control_roles.lsrk	63	1	not cl_dr_range(text:,a: attrs[p],b: attrs[p+1])	false	refused	29	if not cl_dr_range(text:,a: attrs[p],b: attrs[p+1]): return false
-control_roles.lsrk	112	1	true	false	refused	30	return true
-control_roles.lsrk	125	1	id==0	true	refused	41	if id==0: return around
-control_roles.lsrk	157	1	sc_ci(a: s,b: b"radio")	true	refused	27	if sc_ci(a: s,b: b"radio"): value=value|16
-control_roles.lsrk	158	1	sc_ci(a: s,b: b"range")	true	refused	29	if sc_ci(a: s,b: b"range"): value=value|64
+control_roles.lsrk	15	1	not	(removed)	refused	9	if expr[p]>5 or not cl_dr_range(text:,a: expr[p+1],b: expr[p+2]): return false
+control_roles.lsrk	16	1	<	<=	refused	1	for i in 0..<classes.len/4:
+control_roles.lsrk	18	1	false	true	refused	9	if not cl_dr_range(text:,a: classes[p],b: classes[p+1]): return false
+control_roles.lsrk	19	1	>	>=	refused	9	if classes[p+2]>classes[p+3] or classes[p+3]>attrs.len/5: return false
+control_roles.lsrk	35	1	not cl_same(a: name,b: text.take(classes[p+1]).tail(classes[p]))	false	refused	11	if not cl_same(a: name,b: text.take(classes[p+1]).tail(classes[p])): continue
+control_roles.lsrk	55	1	true	false	refused	14	return true
+control_roles.lsrk	63	1	not cl_dr_range(text:,a: attrs[p],b: attrs[p+1])	false	refused	10	if not cl_dr_range(text:,a: attrs[p],b: attrs[p+1]): return false
+control_roles.lsrk	64	1	cl_same(a: text.take(attrs[p+1]).tail(attrs[p]),b: b"class")	false	refused	20	if cl_same(a: text.take(attrs[p+1]).tail(attrs[p]),b: b"class"): return true
+control_roles.lsrk	73	1	<	<=	refused	1	for i in lo..<hi:
+control_roles.lsrk	75	1	not cl_same(a: text.take(attrs[p+1]).tail(attrs[p]),b: b"class")	false	refused	20	if not cl_same(a: text.take(attrs[p+1]).tail(attrs[p]),b: b"class"): continue
+control_roles.lsrk	79	1	not cl_dr_extend(text:,expr:,classes:,lo: attrs[p+2],hi: attrs[p+3],old:,edit ids:,edit branches:)	true	refused	8	if not cl_dr_extend(text:,expr:,classes:,lo: attrs[p+2],hi: attrs[p+3],old:,edit ids:,edit branches:): return CL_NONE
+control_roles.lsrk	81	1	branches.len==end	true	refused	12	if branches.len==end:
+control_roles.lsrk	87	1	not	(removed)	refused	9	if not cl_dr_valid(text:,attrs:,expr:,classes:): return CL_NONE-1
+control_roles.lsrk	110	1	!=	==	refused	8	if slot!=CL_NONE: holds[slot]=id+1
+control_roles.lsrk	112	1	true	false	refused	9	return true
+control_roles.lsrk	115	1	!=	==	refused	10	return id!=0 and expr[attrs[(id-1)*5+2]*3]!=3
+control_roles.lsrk	125	1	id==0	true	refused	11	if id==0: return around
+control_roles.lsrk	130	1	expr[q]==5	false	refused	14	if expr[q]==5: continue
+control_roles.lsrk	140	1	==	!=	refused	9	if h[slot]==0:
+control_roles.lsrk	141	1	==	!=	refused	8	if slot==2: return 8192
+control_roles.lsrk	148	1	!=	==	refused	8	if expr[q]!=1 and expr[q]!=2: continue
+control_roles.lsrk	150	1	==	!=	refused	8	if slot==0:
+control_roles.lsrk	150	1	slot==0	false	refused	17	if slot==0:
+control_roles.lsrk	151	1	not sc_ci(a: s,b: b"none")	true	refused	8	if not sc_ci(a: s,b: b"none"): return 0
+control_roles.lsrk	151	1	not	(removed)	refused	8	if not sc_ci(a: s,b: b"none"): return 0
+control_roles.lsrk	153	1	==	!=	refused	8	else if slot==1:
+control_roles.lsrk	155	1	slot==2	true	refused	17	else if slot==2:
+control_roles.lsrk	157	1	sc_ci(a: s,b: b"radio")	true	refused	11	if sc_ci(a: s,b: b"radio"): value=value|16
+control_roles.lsrk	158	1	sc_ci(a: s,b: b"range")	true	refused	10	if sc_ci(a: s,b: b"range"): value=value|64
+control_roles.lsrk	159	1	s.len==0 or sc_ci(a: s,b: b"text") or sc_ci(a: s,b: b"search") or sc_ci(a: s,b: b"email") or sc_ci(a: s,b: b"url") or sc_ci(a: s,b: b"tel") or sc_ci(a: s,b: b"password") or sc_ci(a: s,b: b"number")	true	refused	15	if s.len==0 or sc_ci(a: s,b: b"text") or sc_ci(a: s,b: b"search") or sc_ci(a: s,b: b"email") or sc_ci(a: s,b: b"url") or sc_ci(a: s,b: b"tel") or sc_ci(a: s,b: b"password") or sc_ci(a: s,b: b"number"): value=value|8192
+control_roles.lsrk	167	1	!=	==	refused	9	if cl_dr_values(text:,attrs:,expr:,h:,slot: 0)!=0: return 0
+control_roles.lsrk	172	1	(bits&8192)!=0 and not cl_dr_always(attrs:,expr:,id: h[8]) and not cl_dr_always(attrs:,expr:,id: h[9])	false	refused	9	if (bits&8192)!=0 and not cl_dr_always(attrs:,expr:,id: h[8]) and not cl_dr_always(attrs:,expr:,id: h[9]): bits=bits|8192
+control_roles.lsrk	172	1	and	or	refused	8	if (bits&8192)!=0 and not cl_dr_always(attrs:,expr:,id: h[8]) and not cl_dr_always(attrs:,expr:,id: h[9]): bits=bits|8192
+control_roles.lsrk	181	1	cl_dr_written(attrs:,expr:,id: h[4])	false	refused	19	if cl_dr_written(attrs:,expr:,id: h[4]): bits=(bits&8192)|((bits&2133)<<1)
+control_roles.lsrk	197	1	<	<=	refused	3	for i in node[5]..<node[7]:
+control_roles.lsrk	199	1	expr[q]==2 and cl_same(a: text.take(expr[q+2]).tail(expr[q+1]),b: b"switch")	true	refused	8	if expr[q]==2 and cl_same(a: text.take(expr[q+2]).tail(expr[q+1]),b: b"switch"):
+control_roles.lsrk	199	1	expr[q]==2 and cl_same(a: text.take(expr[q+2]).tail(expr[q+1]),b: b"switch")	false	refused	18	if expr[q]==2 and cl_same(a: text.take(expr[q+2]).tail(expr[q+1]),b: b"switch"):

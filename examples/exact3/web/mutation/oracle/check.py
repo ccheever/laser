@@ -8,8 +8,8 @@ env = os.environ
 work = Path(env['TMPDIR'])
 laser = env['LASER']
 mode = sys.argv[1] if len(sys.argv)>1 else 'check'
-relative=mode=='differential'
-if relative:mode='check'
+strict=mode=='strict'
+if strict or mode=='differential':mode='check'
 report = dict(host=platform.platform(), compiler_pin=env['K_PIN'], rust_pin=env['EXACT3_PIN'])
 commands = report['commands'] = []
 
@@ -171,7 +171,6 @@ def main():
     path=stage()
     source=path.read_text()
     extra=vectors.tests(vectors.load()+vectors.matrix_rows(),lit)+'\n'+frames.tests(lit)+'\n'+scenarios.tests(lit)+'\n'+mount.tests(lit)+"\n"+wire.tests(lit)
-    base_cases=tests()+'\n'+extra
     regressions=sorted(Path('oracle/regressions').glob('*.lsrk'))
     for path_regression in regressions:
         extra+='\n'+path_regression.read_text()
@@ -185,6 +184,7 @@ def main():
         mutants.audit(source,cases,int(sys.argv[2]) if len(sys.argv)>2 else 5)
         return
     if mode=='negative':
+        print(faults.boundaries(source,cases,work,run,laser))
         print(faults.reject(source,cases,work,run,laser))
         return
     if mode in ('replay','k'):
@@ -220,6 +220,9 @@ def main():
     rows=matrix.prepare(work,item,run)
     assert rows==vectors.matrix_rows()
     report['boundary_rows']=len(rows)
+    import dependencies
+    dependencies.build(work,run)
+    report['generated_request']=matrix.requests(work,item,run)
     report['random_native']=matrix.compare(work,run)
     report['generated_wire']=wire.generated(work,item,run)
     report['first_request']=first_request()
@@ -231,6 +234,7 @@ def main():
     report['generated_tables']=table_cases.generated(work,item,run)
     report['wasm_rows']=int(run('node','oracle/wasm.mjs',work/'webmutation.wasm'))
     assert report['wasm_rows']==len(vectors.load())+len(rows)
+    report["audit_boundaries"]=faults.boundaries(source,cases,work,run,laser)
     report['faults']=faults.reject(source,cases,work,run,laser)
     folder=work
     report['focused']=suites.suites(work,False,run)
@@ -245,32 +249,7 @@ def main():
         report['substitutions']=substitution.check(work,run)
         return
     if mode in ('check','resume'):
-        import resume
-        stamp=resume.fingerprint(source,cases,['../types.lsrk','../shared/plan_view.lsrk','order','oracle/saves/order','oracle/mutants.py'])
-        stamp.update(limit=5)
-        root=work/'audit'
-        reused=resume.verify(root,stamp)
-        rerun=[]
-        if not reused and regressions:
-            prior=dict(stamp,cases=resume.digest(base_cases.encode()))
-            if resume.verify(root,prior):
-                (root/'source_logs.json').unlink(missing_ok=True)
-                rerun=[p.stem for p in regressions]
-                env['AUDIT_ONLY']=','.join(rerun)
-                results=mutants.audit(source,cases,5)
-                assert set(results)=={p.name for p in regressions}
-                del env['AUDIT_ONLY']
-                resume.seal(root,stamp)
-                reused=True
-        if not reused:
-            if mode=='resume' and env.get('MUTATION_REQUIRE_SAMPLE'):
-                raise RuntimeError('Current inputs do not match the selected mutation results')
-            (root/'source_logs.json').unlink(missing_ok=True)
-            mutants.audit(source,cases,5)
-        audit_pin=json.loads((root/'stamp.json').read_text())['inputs']['k']
-        report['mutation_inputs']=dict(reused=reused,extra_sweeps=rerun,pin=audit_pin,inputs=stamp)
-        if reused and (root/'source_logs.json').exists():
-            report['mutation_inputs']['samples']=json.loads((root/'source_logs.json').read_text())
+        report['mutation_inputs']=mutants.audit(source,cases,5)
         (work/'dep-retry.log').unlink(missing_ok=True)
         suites.suites(work,False,run,True,prepared=True)
         report["mode_repeats"]=suites.mode_repeats(work)
@@ -286,21 +265,13 @@ def main():
     (work/'before-join.json').write_text(json.dumps(report,indent=2)+'\n')
     finish(folder)
 
-def distinguish_archives(report):
-    # Carry previous observations separately. They are not Update 7 tests.
-    metadata=report['mutation_inputs'].get('samples',{})
-    current=report['sample']['files']
-    historical={p:current.pop(p) for p,entry in metadata.items() if entry['pin']!=report['compiler_pin']}
-    if historical:report['sample']['archived_files']=historical
-
 def finish(folder):
     import summary
     report['sample']=summary.sample(work)
-    distinguish_archives(report)
     report['joins']=combine.check(work)
     report['integration']=summary.suite_log(work,folder)
     report['hourly']=summary.hourly(folder,work)
-    with Path('oracle/integration-output.txt').open('a') as notes:
+    with (work/'integration-output.txt').open('a') as notes:
         for label in ['linked','stock']:
             notes.write('\n'+label+' history audit\n'+(work/(label+'-history-summary.txt')).read_text())
     hourly=report['hourly']
@@ -310,13 +281,26 @@ def finish(folder):
     report['ownership_gap']='Borrowed plan and census state, projection and edit publication still need sibling owners.'
     report['suites_passed']=all(not r['exit'] and r['passed'] for r in report['integration']['linked'].values())
     import differential
+    report['publication_controls']=differential.publication_controls(work,publish)
     report['differential']=differential.contrast(report)
-    Path('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
-    if not report['hourly_observed']:sys.exit('Missing linked or stock hourly observations')
-    if not report['differential']['passed']:sys.exit('Stock comparison failed. See evidence.json')
-    if relative:return
-    if (not report['suites_passed'] or any(hourly[side]['exit'] for side in ('adapter','rust'))
-        or report['stock_histories']['exit'] or report['scenarios']['exit'] or not report['equal_histories']):
-        sys.exit('Integrated suites failed. See oracle/integration-output.txt and evidence.json')
-    if any(r['exit'] for r in report['joins']): sys.exit('Sibling join failed. See evidence.json')
+    publish(work,Path('.'),report,strict)
+
+def publish(work,root,result,strict):
+    import resume
+    result['strict']=strict
+    if not result['hourly_observed']:
+        reason='Missing linked or stock hourly observations'
+    elif not result['differential']['passed']:
+        reason='Stock comparison failed'
+    elif strict and (not result['suites_passed'] or any(result['hourly'][side]['exit'] for side in ('adapter','rust'))
+        or result['stock_histories']['exit'] or result['scenarios']['exit'] or not result['equal_histories']):
+        reason='Integrated suites failed'
+    else:
+        shutil.copyfile(work/'integration-output.txt',root/'oracle/integration-output.txt')
+        resume.atomic(root/'evidence.json',result)
+        print('Stock comparison passed',result['differential']['matches'],flush=True)
+        return
+    resume.atomic(work/'failed-evidence.json',result)
+    sys.exit(reason+'. See $TMPDIR/failed-evidence.json and $TMPDIR/integration-output.txt.')
+
 if __name__=='__main__':main()

@@ -535,9 +535,9 @@ end overflow, duplicate completion and unaccepted loss. See
 [the lifetime rules](EXPORTS.md#validation_view).
 
 The original worker checker looked up six new sweeps in a private cache.
-In the disposable copy, the [adapter](oracle/worker_proofs.py) asks
+At 8b1d68e0fc the disposable copy used a lead adapter that asked
 the writer's own key function to hash the current staged inputs and
-compares that key, compiler, successful command and refusal counts with
+compared that key, compiler, successful command and refusal counts with
 its committed evidence. The four historical cases retain the original
 lookup and provider checks. No raw fault log is reconstructed. A changed
 key requires the writer to supply a new campaign. The lead ran only
@@ -554,3 +554,50 @@ in Wasm. Four ordered early returns in a scratch build preserved the
 other comparisons and passed all 1,000,000 viewports. The reduced
 source is in the lane's BLOCKERS.md. The group owns the permanent
 change and its new vectors. No altered source entered the joined build.
+
+## Production sources after the 2eb275736a merge
+
+The original worker fix reached integration in c18c32e65d. The merged
+workers moved the session into owner/, access moved six production
+paths into join.txt and Windows imported surface_entry.lsrk. A clean
+clone rejected the four moved worker files. Updating just their paths
+left a missing access/owner/order.txt and an unknown Windows import.
+Read the twelve access entries directly, add admission/owner.txt and
+append the four private worker sources in the session's own order.
+Windows calls the shared surface provider through a local alias so its
+own surface.lsrk can contribute root code. The combined reader resolves
+this alias only for Windows. Every other unknown import still fails.
+
+The first guarded check at e6167f85d5 took 12.77 seconds. At 65e029c743
+a new checkout with empty caches took 14.49 seconds. Both ran only two
+release builds with Lean. A test guard on the compiler and guards on
+Rust and Node would have refused any other command. The second run
+matched the full check's staged root, native archive, Wasm image and
+build report byte for byte. For each of the 104 inputs a scratch trial
+removed, duplicated or truncated its body, removed its reported name or
+listed it twice. All 520 variants and a stale root digest were rejected.
+These are source inventory checks. No K mutation campaign ran for them.
+
+### What the larger check measures
+
+The updated worker checker verifies its own sweep keys. Access moves
+the test fixture dependency in its scratch workspace. Admission now
+adds the manifest dependency in its fixture. The lead no longer rewrites
+a checker or a Cargo manifest. Two checkers preserve the committed
+evidence on other hosts. Read walk's target evidence.json and admission's
+observed.json, after deleting old outputs, only on a successful exit.
+
+The first full run took 518.75 seconds. It preserved three failures but
+stopped before the archive checks because it had no record of the
+object or command replays that completed before the failures. Check
+fresh native test logs and their corresponding K bodies for each
+additional unit. A late failure can then coexist with trustworthy fixed
+results. Walk's first replay repeats present. Its second replay covers
+437 rows and 44 new model tests. The latter enters the aggregate once.
+
+The uninstrumented bindings accepted another 646 command, 1,621 window
+and 478 object comparisons on both targets. These 2,745 rows call 49
+exports. Six object harnesses instead expose test-only trace functions.
+Their 288 rows stay in the individual test builds. The commands reader's
+own manifest failure is still a failing check. The lead's additional
+driver uses the whole archive and never removes an undeclared source.

@@ -22,9 +22,9 @@ fn saved_words<'a>(shape:&Shape,current:&'a [u8],setup:&'a [u8],dst:&'a mut [u8;
     }
 }
 
-fn saved_queue(sim:&Sim, calls:Calls, shape:&Shape, wire:&Wire, pending:&mut Pending, now:u64, keep:bool)
+fn saved_queue(sim:&Sim, calls:Calls, shape:&Shape, wire:&Wire, pending:&mut Pending, now:u64, keep:bool, rows:&[crate::ks::GcPendingRow])
     ->Result<Vec<crate::sim::QueuedArgs>,LoadError> {
-    let n=pending.argument_ticks().count();
+    let n=rows.len();
     if n==0 {return Ok(Vec::new())}
     if let Some(width)=saved_width(shape).filter(|&w|w<=8 && wire.is_empty()) {
         if pending.arguments().all(|raw| raw.len()==width) {
@@ -33,7 +33,7 @@ fn saved_queue(sim:&Sim, calls:Calls, shape:&Shape, wire:&Wire, pending:&mut Pen
                     .map(|f|saved_width(&f.shape).unwrap()).sum(),
                 _=>width,
             };
-            let ticks:Vec<_>=pending.argument_ticks().map(|t|t.0).collect();
+            let ticks:Vec<_>=rows.iter().map(|row| row.tick).collect();
             // The game can normalize a field during decode. Pause belongs
             // to that value, while the Pending event keeps its saved bytes.
             // Retain the typed counterpart of each canonical word so it
@@ -68,7 +68,7 @@ fn saved_queue(sim:&Sim, calls:Calls, shape:&Shape, wire:&Wire, pending:&mut Pen
         let paused=sim.pause_value(&*args);
         queued.push((crate::Tick(0),args,paused));
     }
-    for (row,tick) in queued.iter_mut().zip(pending.argument_ticks()) {row.0=tick;}
+    for (row,tick) in queued.iter_mut().zip(rows) {row.0=crate::Tick(tick.tick);}
     Ok(queued)
 }
 

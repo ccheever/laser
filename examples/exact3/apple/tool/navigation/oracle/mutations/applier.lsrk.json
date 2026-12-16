@@ -8,12 +8,20 @@
   "40",
   "--jobs",
   "2",
+  "--fast",
+  "if [ -n \"${NAV_SHELL_INIT:-}\" ]; then . \"$NAV_SHELL_INIT\" || exit 1; fi; cat applier.lsrk cases.inc > replay.lsrk && \"$LASER\" test replay.lsrk --pilot-fuel 200000000 --json",
   "--run",
-  ". \"$LANE_ROOT/lane-env.sh\" && cat applier.lsrk cases.inc > replay.lsrk && \"$LASER\" test replay.lsrk --pilot-fuel 200000000 --json",
+  "if [ -n \"${NAV_SHELL_INIT:-}\" ]; then . \"$NAV_SHELL_INIT\" || exit 1; fi; cat applier.lsrk cases.inc guards.inc > replay.lsrk && \"$LASER\" test replay.lsrk --pilot-fuel 200000000 --json",
   "--out",
   "results.tsv"
  ],
- "sha256": "796be905cd3ad7a41cb4a695ee61b6b9a6edcc14c50a63c4491304b7cc684549",
+ "sha256": "c2650bd6b9c98426a3594a46ff883e68cbcdb12bb5ff5a2d97de367d314b9cbc",
+ "inputs": {
+  "applier.lsrk": "c748f966b59c16d000461c76195fcc21c00e7d85e47b4fc962562acd99b8c8d7",
+  "cases.inc": "e2e4f03a23c7d1d4a1e5c3387f353abe96db3137636a1a3718d52e6c0976fa3b",
+  "guards.inc": "83742b3fc6cd4fc7b8ccde0da342e4da16faafc2c2d0076da74f3b3b6577d341",
+  "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+ },
  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
  "rows": [
   {
@@ -103,7 +111,7 @@
    "was": "first<0",
    "became": "false",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if first<0: return -1"
   },
   {
@@ -153,7 +161,7 @@
    "was": "skip",
    "became": "false",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if skip: pos+=begin.len"
   },
   {
@@ -163,7 +171,7 @@
    "was": "skip",
    "became": "true",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if skip: pos+=begin.len"
   },
   {
@@ -193,7 +201,7 @@
    "was": "<",
    "became": "<=",
    "result": "SURVIVED",
-   "seconds": "1",
+   "seconds": "3",
    "source": "if last<0: return -2"
   },
   {
@@ -233,7 +241,7 @@
    "was": "-",
    "became": "+",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "let n=as_u32(last)-pos"
   },
   {
@@ -243,7 +251,7 @@
    "was": "+",
    "became": "-",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "let need=as_u64(header.len)+as_u64(n)+as_u64(footer.len)"
   },
   {
@@ -343,7 +351,7 @@
    "was": "+",
    "became": "-",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "for i in 0..<n: dst[header.len+i]=src[pos+i]"
   },
   {
@@ -363,7 +371,7 @@
    "was": "+",
    "became": "-",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "let end=header.len+n"
   },
   {
@@ -383,7 +391,7 @@
    "was": "+",
    "became": "-",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "for i in 0..<footer.len: dst[end+i]=footer[i]"
   },
   {
@@ -413,7 +421,7 @@
    "was": "false",
    "became": "true",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "return at_navigation_extract(src:, begin: b\"  final class SceneContent: UIView {\", finish: b\"\\n#endif\", header: b\"import UIKit\\nfunc bindLinkDestination(_: SessionView, _: UIView) {}\\n\", footer: b\"\\n\", skip: false, edit dst:)"
   }
  ]

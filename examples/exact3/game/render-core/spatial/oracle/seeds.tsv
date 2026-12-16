@@ -21,3 +21,18 @@ arrived	flags[id]!=0	flags[id]==0
 width	gm_finite(x) and x>0.0	gm_finite(x) and x>=0.0
 run	if lo>=hi	if lo>hi
 kept	return as_u64(0x80000000)	return as_u64(0x80000001)
+settle_order	changed[count]=index	changed[count]=j
+queue_duplicate	if old==next:	if old!=next:
+touch	if dirty:	if not dirty:
+refit	if previous!=key:	if previous==key:
+seek	i!=0 or end	i==0 or end
+owner	id.owner==owner	id.owner!=owner
+repeat	if installed: return 2	if installed: return 0
+keep	old==enabled	old!=enabled
+camera	matrix and not force_view	matrix or not force_view
+observe	if bound==id: return i	if bound!=id: return i
+settle_slot	return 2-now	return 1+now
+part	part: part&65535	part: part
+sync	if result!=old:	if result==old:
+revision	s[3]=old+%1	s[3]=old+%2
+zero	return a&b	return a|b

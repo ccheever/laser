@@ -1,0 +1,4 @@
+// The compiler can pass the row. The link provider must fill its result.
+pub fn at_products_link_wait(link_symbols: Slice[u8]) -> bool:
+	facets fuel
+	return base_find(s: link_symbols, needle: b"fn at_swift_link(", start: 0)<0

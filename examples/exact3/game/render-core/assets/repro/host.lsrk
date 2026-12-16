@@ -1,0 +1,2 @@
+pub fn retained(layer: fn(u32) -> u32, id: u32) -> u32:
+	return layer(id)

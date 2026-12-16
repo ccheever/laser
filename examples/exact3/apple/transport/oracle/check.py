@@ -58,7 +58,7 @@ def source():
     return normalize(joined),normalize(tests)
 def wasm(s):
     (work/'replay.lsrk').write_text(s)
-    msg=run(laser,'build','replay.lsrk','--target=wasm32','--lean','--release','-o','replay.wasm')
+    msg=run(laser,'build','replay.lsrk','--target=wasm32','--lean','--dev' if sample and len(sys.argv)>2 else '--release','-o','replay.wasm')
     count=int(run('node',root/'oracle/wasm.js').strip())
     assert count==s.count('pub fn test_') and count>0
     return dict(tests=count,lean=re.search(r'LEAN (\d+/\d+)',msg)[1])
@@ -83,6 +83,9 @@ def build(s,tests):
     print(report['lean'],result)
 s,tests=source()
 if sample:
+    if len(sys.argv)>2:
+        from sweep import focus
+        tests=focus(sys.argv[2],tests)
     wasm(s+tests)
     sys.exit()
 report['rustc']=run('rustc','--version').strip()
@@ -172,6 +175,9 @@ def save():
     import csv
     pins=json.loads((root/'oracle/samples.json').read_text())
     assert set(pins)=={p.name for p in root.glob('*.lsrk')}
+    import sweep
+    shared=sweep.inputs()
+    report['mutation_inputs']=shared
     report['mutation_samples']={}
     for f in sorted(root.glob('*.lsrk')):
         table=root/'oracle'/(f.stem+'.tsv')
@@ -184,11 +190,11 @@ def save():
             explanations=(root/'mutation-survivors.tsv').read_text()
             for r in survivors: assert r['file']+'\t'+r['line']+'\t' in explanations
         pin=pins[f.name]
-        inputs=[f,table,root/'oracle/vectors',root/'oracle/tests.lsrk']
-        extra=root/'oracle'/(f.stem+'_tests.lsrk')
-        if extra.exists(): inputs.append(extra)
-        assert pin['sha256']=={str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs},f
-        report['mutation_samples'][f.name]=dict(compiler=pin['compiler'],seeded=len(rows),refused=len(rows)-len(survivors),survived=len(survivors),sha256=hashlib.sha256(table.read_bytes()).hexdigest())
+        assert pin['compiler']==env['K_PIN'], ('stale compiler', f)
+        hashes={**shared,str(table.relative_to(root)):hashlib.sha256(table.read_bytes()).hexdigest()}
+        assert pin['sha256']==hashes, ('stale mutation inputs', f)
+        assert pin['fingerprint']==sweep.fingerprint(env['K_PIN'], hashes),f
+        report['mutation_samples'][f.name]=dict(compiler=pin['compiler'],fingerprint=pin['fingerprint'],seeded=len(rows),refused=len(rows)-len(survivors),survived=len(survivors),sha256=hashlib.sha256(table.read_bytes()).hexdigest())
     report['seeded_faults']=len((root/'oracle/faults').read_text().splitlines())
     for r in report['commands']:
         r['command']=re.sub(r'\$TARGET/release/[^ ]+/(?:out/)?([\w-]+)$',r'$TARGET/release/.../\1',r['command'])
@@ -196,7 +202,11 @@ def save():
     (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 
 probe('')
-controls('at_debug_body at_window_body at_write_body at_open_error at_transfer at_verdict at_binding at_window at_fragment at_span at_base at_piece at_build at_word at_arg at_specimen at_lossy at_pair at_free at_location at_launch at_ceiling at_reply at_poll at_change at_kept at_link at_probe at_debug at_state'.split(),'')
+entries=sorted(name for f in root.glob('*.lsrk')
+               for name in re.findall(r'^@export_abi\npub fn (\w+)\(',f.read_text(),re.M))
+assert entries and len(entries)==len(set(entries))
+report['adapter_entries']=entries
+controls(entries,'')
 integration.install(work)
 import adapter.overlay
 artifacts('exact-apple-transport')
@@ -262,8 +272,9 @@ module=folder/'carrier.rs'
 module.write_text(module.read_text().replace('mod checks;', 'pub(crate) mod checks;'))
 (folder/'live.rs').write_text((crate/'lib.rs').read_text()+'\ninclude!(env!("BINDINGS"));\n'+(root/'oracle/live.rs').read_text())
 compile_rs(folder/'live.rs','live',deps,'--cfg','mixed')
-report['live']=observe(work,report,'live','at_open_error at_location at_launch at_poll at_transfer at_debug_body at_debug at_state at_probe at_kept',lambda:run('./live')).strip()
+report['live']=observe(work,report,'live','at_open_error at_location at_launch at_poll at_transfer at_debug_body at_debug at_texts at_state at_probe at_kept',lambda:run('./live')).strip()
 assert report['live']==report['live_stock']
 omit(report,run,'at_location','./live')
 omit(report,run,'at_debug_body','./live')
+omit(report,run,'at_texts','./live')
 save()

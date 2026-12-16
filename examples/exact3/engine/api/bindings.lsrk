@@ -71,11 +71,9 @@ pub fn ea_valid_segment(x, y, w, h: u32) -> bool:
 pub fn ea_lookup_edges(w: Slice[u32], region: u8, edit dst: Slice[u32]) -> bool:
 	facets no_gc
 	if w.len!=55 or dst.len!=4: return false
-	let e=ea_edges_or(regions: ea_region_words(w), region:, safe_area: ea_edge_words(w:, i: 10))
-	dst[0]=f32_to_bits(e.top)
-	dst[1]=f32_to_bits(e.right)
-	dst[2]=f32_to_bits(e.bottom)
-	dst[3]=f32_to_bits(e.left)
+	var at: u32=10
+	if w[4]!=0 and region<5: at=15+4*as_u32(region)
+	for i in 0..<4: dst[i]=w[at+i]
 	return true
 
 @export_abi

@@ -177,8 +177,15 @@ assertion) make this test unreliable evidence either way. The lower
 stock rate today means the gate treats it as a difference. The failing
 pair changes from run to run, and the test rewrites one app directory
 for 2,701 cases in turn. In the recorded full run (commit 3566f410cf)
-the test passed on both sides, and the gate passed. The cause is
-unresolved.
+the test passed on both sides, and the gate passed. The last full run,
+with the final vectors, failed it again in the linked suite only
+(BadColor at mechanism_matrix.rs:208, 2,700 accepted of 2,701). Its 8
+alternating reruns passed on both sides, so the gate reported a
+difference and that check fails its comparison. Totals on 3214567e:
+the linked suite failed it in 2 of 3 full runs, isolated reruns 3 of
+19 linked and 0 of 19 stock. Stock failed the same assertion with
+another pair on 2026-12-15 (scratch/target/history/matrix-stock.log).
+The cause is unresolved.
 
 ## Friction on compiler 3214567e (audit round 2)
 

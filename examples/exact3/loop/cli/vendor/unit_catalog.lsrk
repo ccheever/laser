@@ -1,0 +1,341 @@
+from "types.lsrk" import LoSpan
+
+// The unit catalog of loop/src/units.rs in K. Text spans index the catalog
+// bytes. An absent option has start and count 0xffffffff. List spans index
+// label rows, whose spans index the bytes. Readings index five numbers.
+// Present bits: 0 hourly_seconds, 1 budget_ms, 2 linux_budget_ms,
+// 3 measured_ms, 4 max_format_files, 5 simulator_slots, 6 unavailable_exit.
+// Flag bits: 0 whole_tables, 1 cargo_inputs, 2 quiet, 3 daily, 4 warm,
+// 5 block_on_dependency_change, 6 requires declared.
+// Gate is 0 absent, 1 false, 2 true. Platform is 0 Linux, 1 macOS, or absent.
+pub record LoCatalogUnit:
+	id: LoSpan
+	source: LoSpan
+	check: LoSpan
+	prepare: LoSpan
+	build_prepare: LoSpan
+	tool_build: LoSpan
+	publishes: LoSpan
+	builds: LoSpan
+	package: LoSpan
+	awaited_reason: LoSpan
+	awaited_until: LoSpan
+	awaited_diagnostic: LoSpan
+	exclusive: LoSpan
+	prebuilt: LoSpan
+	paths: LoSpan
+	requires: LoSpan
+	readings: LoSpan
+	hourly_seconds: u64
+	budget_ms: u64
+	linux_budget_ms: u64
+	measured_ms: u64
+	max_format_files: u64
+	simulator_slots: u64
+	unavailable_exit: u64
+	present: u32
+	flags: u32
+	gate: u32
+	platform: u32
+
+// A local package in name order. Dependencies are label rows of names.
+pub record LoCatalogPackage:
+	name: LoSpan
+	directory: LoSpan
+	dependencies: LoSpan
+	member: u32
+
+// One table of a copied file that a reader signature can match.
+pub record LoCatalogCopy:
+	file: LoSpan
+	at: LoSpan
+	check: LoSpan
+	package: LoSpan
+	prepare: LoSpan
+
+pub fn lo_catalog_absent() -> LoSpan:
+	return LoSpan(start: 0xffffffff, count: 0xffffffff)
+
+pub fn lo_catalog_is_absent(s: LoSpan) -> bool:
+	return s.start==0xffffffff and s.count==0xffffffff
+
+// One word per span: start in the high half. All ones is absent.
+pub fn lo_catalog_span(word: u64) -> LoSpan:
+	return LoSpan(start: as_u32(word>>32), count: as_u32(word&0xffffffff))
+
+pub fn lo_catalog_word(s: LoSpan) -> u64:
+	return as_u64(s.start)<<32|as_u64(s.count)
+
+fn lo_catalog_fits(s: LoSpan, limit: u32, optional: bool) -> bool:
+	if lo_catalog_is_absent(s): return optional
+	return s.start<=limit and s.count<=limit-s.start
+
+// Absent sorts before every text, and texts compare as raw bytes. 0 less, 1 equal, 2 greater.
+pub fn lo_catalog_compare(text: Slice[u8], a, b: LoSpan) -> u32:
+	facets no_gc, fuel
+	let x=lo_catalog_is_absent(a)
+	let y=lo_catalog_is_absent(b)
+	if x and y: return 1
+	if x: return 0
+	if y: return 2
+	if a.start>text.len or a.count>text.len-a.start: return 3
+	if b.start>text.len or b.count>text.len-b.start: return 3
+	let left=text.tail(a.start).take(a.count)
+	let right=text.tail(b.start).take(b.count)
+	for i in 0..<left.len:
+		if i==right.len: return 2
+		if left[i]<right[i]: return 0
+		if left[i]>right[i]: return 2
+	if left.len==right.len: return 1
+	return 0
+
+pub fn lo_catalog_equal(text: Slice[u8], s: LoSpan, word: Slice[u8]) -> bool:
+	facets no_gc
+	if lo_catalog_is_absent(s) or s.count!=word.len: return false
+	if s.start>text.len or s.count>text.len-s.start: return false
+	return text.eq_at(s.start, word)
+
+const LO_CATALOG_UNIT_WORDS: u32=28
+const LO_CATALOG_PACKAGE_WORDS: u32=4
+const LO_CATALOG_COPY_WORDS: u32=5
+
+// Header words count units, packages, copies, labels and numbers. Rows follow
+// in that order, one word per field in declaration order and one per span.
+pub fn lo_catalog_size(units, packages, copies, labels, numbers: u32) -> u64:
+	return 5+as_u64(units)*28+as_u64(packages)*4+as_u64(copies)*5+as_u64(labels)+as_u64(numbers)
+
+fn lo_catalog_unit_at(w: Slice[u64], at: u32) -> LoCatalogUnit:
+	requires at<=w.len and 28<=w.len-at
+	return LoCatalogUnit(id: lo_catalog_span(w[at]), source: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), prepare: lo_catalog_span(w[at+3]), build_prepare: lo_catalog_span(w[at+4]), tool_build: lo_catalog_span(w[at+5]), publishes: lo_catalog_span(w[at+6]), builds: lo_catalog_span(w[at+7]), package: lo_catalog_span(w[at+8]), awaited_reason: lo_catalog_span(w[at+9]), awaited_until: lo_catalog_span(w[at+10]), awaited_diagnostic: lo_catalog_span(w[at+11]), exclusive: lo_catalog_span(w[at+12]), prebuilt: lo_catalog_span(w[at+13]), paths: lo_catalog_span(w[at+14]), requires: lo_catalog_span(w[at+15]), readings: lo_catalog_span(w[at+16]), hourly_seconds: w[at+17], budget_ms: w[at+18], linux_budget_ms: w[at+19], measured_ms: w[at+20], max_format_files: w[at+21], simulator_slots: w[at+22], unavailable_exit: w[at+23], present: as_u32(w[at+24]), flags: as_u32(w[at+25]), gate: as_u32(w[at+26]), platform: as_u32(w[at+27]))
+
+// Every span of a valid row fits its table and only optional text is absent.
+pub fn lo_catalog_unit_valid(u: LoCatalogUnit, text, labels, numbers: u32) -> bool:
+	if not lo_catalog_fits(s: u.id, limit: text, optional: false): return false
+	if not lo_catalog_fits(s: u.source, limit: text, optional: true): return false
+	if not lo_catalog_fits(s: u.check, limit: text, optional: false): return false
+	if not lo_catalog_fits(s: u.prepare, limit: text, optional: true): return false
+	if not lo_catalog_fits(s: u.build_prepare, limit: text, optional: true): return false
+	if not lo_catalog_fits(s: u.tool_build, limit: text, optional: true): return false
+	if not lo_catalog_fits(s: u.publishes, limit: text, optional: true): return false
+	if not lo_catalog_fits(s: u.builds, limit: text, optional: true): return false
+	if not lo_catalog_fits(s: u.package, limit: text, optional: true): return false
+	if not lo_catalog_fits(s: u.awaited_reason, limit: text, optional: true): return false
+	let awaited=not lo_catalog_is_absent(u.awaited_reason)
+	if awaited==lo_catalog_is_absent(u.awaited_until): return false
+	if not lo_catalog_fits(s: u.awaited_until, limit: text, optional: true): return false
+	if not awaited and not lo_catalog_is_absent(u.awaited_diagnostic): return false
+	if not lo_catalog_fits(s: u.awaited_diagnostic, limit: text, optional: true): return false
+	if not lo_catalog_fits(s: u.exclusive, limit: labels, optional: false): return false
+	if not lo_catalog_fits(s: u.prebuilt, limit: labels, optional: false): return false
+	if not lo_catalog_fits(s: u.paths, limit: labels, optional: false): return false
+	if not lo_catalog_fits(s: u.requires, limit: labels, optional: false): return false
+	if not lo_catalog_fits(s: u.readings, limit: numbers, optional: true): return false
+	if not lo_catalog_is_absent(u.readings) and u.readings.count!=5: return false
+	if u.present>127 or u.flags>127 or u.gate>2: return false
+	return u.platform<=1 or u.platform==0xffffffff
+
+// Validate the projection before building any row. Return 0, or one plus the
+// first refused word. Text must already be validated UTF-8. A catalog holds
+// at most 65535 units, packages and copies and 1048575 labels and numbers,
+// which keeps every offset in u32. When an arena refuses a row, the arenas
+// hold the rows stored before it and the refused word is returned.
+pub fn lo_catalog_load(w: Slice[u64], text: Slice[u8], edit units: Arena[LoCatalogUnit], edit packages: Arena[LoCatalogPackage], edit copies: Arena[LoCatalogCopy], edit labels: Arena[LoSpan], edit numbers: Arena[u64]) -> u64:
+	facets fuel
+	if w.len<5: return 1
+	if w[0]>0xffff or w[1]>0xffff or w[2]>0xffff or w[3]>0xfffff or w[4]>0xfffff: return 1
+	let nu=as_u32(w[0])
+	let np=as_u32(w[1])
+	let nc=as_u32(w[2])
+	let nl=as_u32(w[3])
+	let nn=as_u32(w[4])
+	if lo_catalog_size(units: nu, packages: np, copies: nc, labels: nl, numbers: nn)!=as_u64(w.len): return 1
+	let up=5
+	let pp=up+nu*28
+	let cp=pp+np*4
+	let lp=cp+nc*5
+	let mp=lp+nl
+	for i in 0..<nl:
+		if not lo_catalog_fits(s: lo_catalog_span(w[lp+i]), limit: text.len, optional: false): return as_u64(lp+i)+1
+	for i in 0..<nu:
+		let at=up+i*28
+		for j in 24..<28:
+			if w[at+j]>0xffffffff: return as_u64(at)+1
+		if not lo_catalog_unit_valid(u: lo_catalog_unit_at(w:, at:), text: text.len, labels: nl, numbers: nn): return as_u64(at)+1
+	for i in 0..<np:
+		let at=pp+i*4
+		let name=lo_catalog_span(w[at])
+		if not lo_catalog_fits(s: name, limit: text.len, optional: false): return as_u64(at)+1
+		if not lo_catalog_fits(s: lo_catalog_span(w[at+1]), limit: text.len, optional: false): return as_u64(at)+2
+		if not lo_catalog_fits(s: lo_catalog_span(w[at+2]), limit: nl, optional: false): return as_u64(at)+3
+		if w[at+3]>1: return as_u64(at)+4
+		if i>0 and lo_catalog_compare(text:, a: lo_catalog_span(w[at-4]), b: name)!=0: return as_u64(at)+1
+	for i in 0..<nc:
+		let at=cp+i*5
+		if not lo_catalog_fits(s: lo_catalog_span(w[at]), limit: text.len, optional: false): return as_u64(at)+1
+		if not lo_catalog_fits(s: lo_catalog_span(w[at+1]), limit: text.len, optional: false): return as_u64(at)+2
+		for j in 2..<5:
+			if not lo_catalog_fits(s: lo_catalog_span(w[at+j]), limit: text.len, optional: true): return as_u64(at+j)+1
+	units.clear()
+	packages.clear()
+	copies.clear()
+	labels.clear()
+	numbers.clear()
+	for i in 0..<nl:
+		if not labels.push(lo_catalog_span(w[lp+i])): return as_u64(lp+i)+1
+	for i in 0..<nn:
+		if not numbers.push(w[mp+i]): return as_u64(mp+i)+1
+	for i in 0..<nu:
+		if lo_catalog_unit_add(edit units:, u: lo_catalog_unit_at(w:, at: up+i*28))!=i: return as_u64(up+i*28)+1
+	for i in 0..<np:
+		let at=pp+i*4
+		if not packages.push(LoCatalogPackage(name: lo_catalog_span(w[at]), directory: lo_catalog_span(w[at+1]), dependencies: lo_catalog_span(w[at+2]), member: as_u32(w[at+3]))): return as_u64(at)+1
+	for i in 0..<nc:
+		let at=cp+i*5
+		if not copies.push(LoCatalogCopy(file: lo_catalog_span(w[at]), at: lo_catalog_span(w[at+1]), check: lo_catalog_span(w[at+2]), package: lo_catalog_span(w[at+3]), prepare: lo_catalog_span(w[at+4]))): return as_u64(at)+1
+	return 0
+
+// Create: append one row and return its index, or 0xffffffff when storage fails.
+pub fn lo_catalog_unit_add(edit units: Arena[LoCatalogUnit], u: LoCatalogUnit) -> u32:
+	let at=units.len
+	if not units.push(u): return 0xffffffff
+	return at
+
+// Find the first row with this id, or 0xffffffff.
+pub fn lo_catalog_find(units: Arena[LoCatalogUnit], text: Slice[u8], id: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<units.len:
+		if lo_catalog_equal(text:, s: units.at(i).id, word: id): return i
+	return 0xffffffff
+
+// Find a package by name in name order, or 0xffffffff.
+pub fn lo_catalog_package(packages: Arena[LoCatalogPackage], text: Slice[u8], name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var low: u32=0
+	var high=packages.len
+	while low<high:
+		let mid=low+(high-low)/2
+		let s=packages.at(mid).name
+		if s.start>text.len or s.count>text.len-s.start: return 0xffffffff
+		let key=text.tail(s.start).take(s.count)
+		var order: u32=1
+		var i: u32=0
+		while order==1 and i<key.len and i<name.len:
+			if key[i]<name[i]: order=0
+			if key[i]>name[i]: order=2
+			i+=1
+		if order==1:
+			if key.len<name.len: order=0
+			if key.len>name.len: order=2
+		if order==1: return mid
+		if order==0:
+			low=mid+1
+		else:
+			high=mid
+	return 0xffffffff
+
+// Edit: replace the gate tag of one row.
+pub fn lo_catalog_set_gate(edit units: Arena[LoCatalogUnit], index, gate: u32) -> bool:
+	requires index<units.len and gate<=2
+	var u=units.at(index)
+	u.gate=gate
+	units[index]=u
+	return true
+
+// Edit: replace the platform tag of one row.
+pub fn lo_catalog_set_platform(edit units: Arena[LoCatalogUnit], index, platform: u32) -> bool:
+	requires index<units.len and (platform<=1 or platform==0xffffffff)
+	var u=units.at(index)
+	u.platform=platform
+	units[index]=u
+	return true
+
+// Edit: set or clear flag bits of one row.
+pub fn lo_catalog_set_flags(edit units: Arena[LoCatalogUnit], index, flags: u32) -> bool:
+	requires index<units.len and flags<=127
+	var u=units.at(index)
+	u.flags=flags
+	units[index]=u
+	return true
+
+pub fn lo_catalog_gate(u: LoCatalogUnit) -> bool:
+	return u.gate==2
+
+// The measured price wins. Callers validated that one price exists.
+pub fn lo_catalog_price(u: LoCatalogUnit) -> u64:
+	if (u.present&8)!=0: return u.measured_ms
+	return u.budget_ms
+
+pub fn lo_catalog_hourly_host(u: LoCatalogUnit) -> u32:
+	if u.platform==0: return 0
+	return 1
+
+// Preparation first, then check, as in Unit::command.
+pub fn lo_catalog_command_compare(text: Slice[u8], a, b: LoCatalogUnit) -> u32:
+	facets no_gc
+	let prep=lo_catalog_compare(text:, a: a.prepare, b: b.prepare)
+	if prep!=1: return prep
+	return lo_catalog_compare(text:, a: a.check, b: b.check)
+
+// Write the projection back so a host can keep it between invocations.
+pub fn lo_catalog_store(units: Arena[LoCatalogUnit], packages: Arena[LoCatalogPackage], copies: Arena[LoCatalogCopy], labels: Arena[LoSpan], numbers: Arena[u64], edit w: Slice[u64]) -> u64:
+	facets fuel
+	let need=lo_catalog_size(units: units.len, packages: packages.len, copies: copies.len, labels: labels.len, numbers: numbers.len)
+	if need>as_u64(w.len): return need
+	w[0]=as_u64(units.len)
+	w[1]=as_u64(packages.len)
+	w[2]=as_u64(copies.len)
+	w[3]=as_u64(labels.len)
+	w[4]=as_u64(numbers.len)
+	var at: u32=5
+	for i in 0..<units.len:
+		let u=units.at(i)
+		w[at]=lo_catalog_word(u.id)
+		w[at+1]=lo_catalog_word(u.source)
+		w[at+2]=lo_catalog_word(u.check)
+		w[at+3]=lo_catalog_word(u.prepare)
+		w[at+4]=lo_catalog_word(u.build_prepare)
+		w[at+5]=lo_catalog_word(u.tool_build)
+		w[at+6]=lo_catalog_word(u.publishes)
+		w[at+7]=lo_catalog_word(u.builds)
+		w[at+8]=lo_catalog_word(u.package)
+		w[at+9]=lo_catalog_word(u.awaited_reason)
+		w[at+10]=lo_catalog_word(u.awaited_until)
+		w[at+11]=lo_catalog_word(u.awaited_diagnostic)
+		w[at+12]=lo_catalog_word(u.exclusive)
+		w[at+13]=lo_catalog_word(u.prebuilt)
+		w[at+14]=lo_catalog_word(u.paths)
+		w[at+15]=lo_catalog_word(u.requires)
+		w[at+16]=lo_catalog_word(u.readings)
+		w[at+17]=u.hourly_seconds
+		w[at+18]=u.budget_ms
+		w[at+19]=u.linux_budget_ms
+		w[at+20]=u.measured_ms
+		w[at+21]=u.max_format_files
+		w[at+22]=u.simulator_slots
+		w[at+23]=u.unavailable_exit
+		w[at+24]=as_u64(u.present)
+		w[at+25]=as_u64(u.flags)
+		w[at+26]=as_u64(u.gate)
+		w[at+27]=as_u64(u.platform)
+		at+=28
+	for i in 0..<packages.len:
+		let p=packages.at(i)
+		w[at]=lo_catalog_word(p.name)
+		w[at+1]=lo_catalog_word(p.directory)
+		w[at+2]=lo_catalog_word(p.dependencies)
+		w[at+3]=as_u64(p.member)
+		at+=4
+	for i in 0..<copies.len:
+		let c=copies.at(i)
+		w[at]=lo_catalog_word(c.file)
+		w[at+1]=lo_catalog_word(c.at)
+		w[at+2]=lo_catalog_word(c.check)
+		w[at+3]=lo_catalog_word(c.package)
+		w[at+4]=lo_catalog_word(c.prepare)
+		at+=5
+	for i in 0..<labels.len:
+		w[at+i]=lo_catalog_word(labels.at(i))
+	at+=labels.len
+	for i in 0..<numbers.len:
+		w[at+i]=numbers.at(i)
+	return need

@@ -1,0 +1,32 @@
+{
+  "inputs": {
+    "roles/lifetime.lsrk": "2b3beb678463f54b85a7c63f81d3e35c7e48a5fb0909d24dd24918dd05797856",
+    "roles/oracle/linked.py": "c2ca93600cb49c184b8a08f3c03964ac32b86fab459a60775c2e4ea49472ccc6",
+    "roles/oracle/linked_sweep.py": "90fc3fb07db154fac707d12a31c58b1737e509053dbb10fbd947fc5ff5a3e96a",
+    "roles/oracle/targeted.py": "98254fb277714009a4e53722d230e66c479eef617904e1f0bdc5debf8dcd6757",
+    "roles/oracle/vectors.txt": "33e35ae9d2518a7114b7c8228b34ba4301ba852bc68dc39ecf85be456acb9db8",
+    "oracle/focus.py": "fef962afa5de10975693f3c056b51c4dda46c1c7fb8a2491e7f925ef2165edb9",
+    "oracle/wasm.mjs": "39be3286830c01a8e1b6b3eb4420ffa6153d89a03ca99fc44cc195a2da7337a2",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "before": "3ff76fed94629bc54fcece66560305d6294e34668fa2cc2abb10ae4a048bb7d6",
+    "after": "b5eee73bb114b213a5572cdf2abd60e2400970642ecf2ca87749e40679355c6b",
+    "tests": "b8c4f9f0d5c92e408bb48b913d2d47d90f44cade8518305f196751726e1399bc"
+  },
+  "sha256": "9647f7cfa0e6f8045f82837c3dc1ada2d51cd0ab882b9e0c2e74df56a3f46af7",
+  "command": [
+    "kmutate",
+    "roles/lifetime.lsrk",
+    "--root",
+    "roles",
+    "--max",
+    "40",
+    "--jobs",
+    "2",
+    "--fast",
+    "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/targeted.py --fast",
+    "--run",
+    "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B oracle/targeted.py --run",
+    "--out",
+    "$CARGO_TARGET_DIR/roles-faults/lifetime/results.tsv"
+  ]
+}

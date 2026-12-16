@@ -8,7 +8,7 @@ fn web_css_locations(index: Arena[WebFile], bytes: Arena[u8], names: Slice[u8], 
 	facets fuel
 	if geometry.len<4 or geometry[0]!=0: return -3
 	for i in 0..<web_files_count(index:):
-		if not locations.push(0): return -1
+		if not locations.push(0): return -4
 	var at: u32=4
 	var start: u32=0
 	while at<geometry.len:
@@ -60,6 +60,6 @@ pub fn web_css_publish(s: Slice[u32], data, flat, names: Slice[u8], geometry: Sl
 				if room>dst.len/2: room=dst.len
 				else: room=room*2
 		if n<0: return n
-		if not web_files_splice(edit index:, edit bytes:, r:, at: 0, remove: f.body_len, insert: dst.take(as_u32(n))): return -1
+		if not web_files_splice(edit index:, edit bytes:, r:, at: 0, remove: f.body_len, insert: dst.take(as_u32(n))): return -4
 	if web_files_stored_len(index:)>as_u64(dst.len): return -1
 	return web_files_store(index:, bytes:, edit dst:)

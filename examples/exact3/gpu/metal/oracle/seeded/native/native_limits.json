@@ -1,0 +1,30 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "oracle/test_report.py": "b95d2794e129dbe3ed168248ecde68ba93530ee05427f4f303fe1ccee2f1d6c9",
+      "oracle/seeded.py": "add943a189837bd16ecdea7f56a47f0abe3e89c701bcb1a1785e5cf52bf4640c",
+      "native/check.sh": "b3f1eb6965e5128b10d3b34695cf551595ddd41fa817740e0be9fd4e060f9d8c",
+      "native/oracle/check.py": "d90c67fa9bb632bb4f1ae21f023972897f8bf404e5f3347062fd9bd1b80485c4",
+      "native/oracle/limits.tsv": "5b0022ad66c3410d61e64b76f44e8ea3161e1a7af709c6ed8d0dd66e60947b86",
+      "native/oracle/limits_test.lsrk": "715347281a907c617e50a1430becee3671e02afb166a94bae0b16b093df57c18"
+    },
+    "staged": {
+      "native_test.lsrk": "24e43feccf2fa08eec562fb6c85f98eb3ef1f790cad2356e6b8384354273dc01",
+      "native_limits.lsrk": "7b0640aa19fe80432eb18b6d07783cd6263c0a66abc36b0fa81e3bea95e8072c"
+    },
+    "edits": "9fff8f8712ce721d851447e8c9351fca2fba36f2edc4ec322c3ace763286b4c4"
+  },
+  "refused": {
+    "limits: start<=capacity -> start<capacity": 1,
+    "limits: bytes<=4096 -> bytes<4096": 1,
+    "limits: slot<8 -> slot<=8": 1,
+    "limits: height>capacity/pitch -> height>=capacity/pitch": 2,
+    "limits: job[0]+job[1] -> job[0]+job[2]": 6,
+    "limits: if bytes>limit -> if bytes>=limit": 6,
+    "limits: if not present: return 3 -> if present: return 3": 8
+  },
+  "source": "128eec5767c1e1925d213b8731925a0cf0a7f376",
+  "sha256": "2598d80a655b543b6158d8e1924fc7df0a82a5ed35d31402a121618d16638d6a"
+}

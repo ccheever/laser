@@ -42,13 +42,15 @@ def probe(entry, mode, code, stdout):
     return result.returncode
 
 
-def main():
+def check_path(paged):
     sources = {}
     entries = []
     for module in ('diff','excerpt'):
-        source = (cli/'oracle/adapter'/(module+'.rs')).read_text()
+        source = (here/(module+'.rs')).read_text()
         # Expose the private test helper as in the lead's sweep. Ignore packing helpers.
         source = source.replace('#[cfg(test)]\nfn ', 'pub fn ')
+        if paged:
+            source = source.replace('const FORCE_PAGES: bool = false;', 'const FORCE_PAGES: bool = true;')
         sources[module] = source
         entries += re.findall(r'^pub(?:\([^)]*\))?\s+fn\s+(\w+)\(',source,re.M)
     assert sorted(entries)==sorted(answers), entries
@@ -74,7 +76,8 @@ if __name__=='__main__':
     report = cli/'render/evidence.json'
     data = json.loads(report.read_text())
     try:
-        data['adapter_controls'] = main()
+        data['adapter_controls'] = check_path(False)
+        data['paged_adapter_controls'] = check_path(True)
     except Exception:
         data['failed_steps'].append('adapter_controls')
         raise

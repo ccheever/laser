@@ -1,3 +1,5 @@
-from "cli_providers.lsrk" import cli_compile_path_all
+from "cli_providers.lsrk" import cli_compile_path_all, CliCompileCall
 
-const CLI_FE_SESSION_INPUT: Slice[u8]=b"app.contract"
+pub fn cli_fe_compile_request() -> u32:
+	let call=cli_compile_path_all(path: 0,mapped: false)
+	return call.stage

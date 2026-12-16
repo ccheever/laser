@@ -1,0 +1,148 @@
+// Feed the instruction and semantic validators their existing slice
+// projections. Gather only scalar columns before checking references.
+// None of the indices copied from the candidate are dereferenced here.
+fn plan_codec_scratch(tables: Arena[PlanTable]) -> u64:
+	facets no_gc
+	let derives=tables.at(PLAN_TABLE_DERIVES).rows
+	let slots=tables.at(PLAN_TABLE_SLOTS).rows
+	let resources=tables.at(PLAN_TABLE_RESOURCES).rows
+	let args=tables.at(PLAN_TABLE_ARGS).rows
+	let pages=tables.at(PLAN_TABLE_RESOURCE_PAGES).rows
+	return as_u64(derives)*5+as_u64(slots)+as_u64(resources)*5+as_u64(args)*2+as_u64(pages)
+
+fn plan_codec_project(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if plan_codec_scratch(tables)>as_u64(dst.len): return false
+	var p: u32=0
+	let pages=tables.at(PLAN_TABLE_RESOURCE_PAGES)
+	for i in 0..<pages.rows:
+		let page=plan_resource_pages_read(t: pages, cells:, data:, id: i)
+		dst[p]=page.resource
+		p+=1
+	let derives=tables.at(PLAN_TABLE_DERIVES)
+	for i in 0..<derives.rows:
+		let d=plan_derives_read(t: derives, cells:, data:, id: i)
+		let span=d.body
+		dst[p]=span.offset
+		dst[p+1]=span.len
+		dst[p+2]=d.owner
+		dst[p+3]=0
+		if d.unsettled: dst[p+3]=1
+		dst[p+4]=d.ty
+		p+=5
+	let slots=tables.at(PLAN_TABLE_SLOTS)
+	for i in 0..<slots.rows:
+		let slot=plan_slots_read(t: slots, cells:, data:, id: i)
+		dst[p]=slot.owner
+		p+=1
+	let resources=tables.at(PLAN_TABLE_RESOURCES)
+	for i in 0..<resources.rows:
+		let row=plan_resources_read(t: resources, cells:, data:, id: i)
+		let list=row.args
+		let gate=row.gate
+		dst[p]=row.ty
+		dst[p+1]=list.start
+		dst[p+2]=list.len
+		dst[p+3]=gate.start
+		dst[p+4]=gate.len
+		p+=5
+	let args=tables.at(PLAN_TABLE_ARGS)
+	for i in 0..<args.rows:
+		let arg=plan_args_read(t: args, cells:, data:, id: i)
+		let span=arg.expr
+		dst[p]=span.offset
+		dst[p+1]=span.len
+		p+=2
+	return true
+
+fn plan_codec_references(tables: Arena[PlanTable], cells: Arena[u64], data, bytes, code: Slice[u8], lengths, pages: Slice[u32], admitted: PlanMask, present: Slice[u8]) -> PlanError:
+	facets no_gc, fuel
+	var option: u32=4
+	for id in 0..<PLAN_TABLE_COUNT:
+		let t=tables.at(id)
+		if t.rows==0: continue
+		if not plan_mask_has(mask: admitted, id:): return plan_codec_unadmitted(id)
+		let fields=plan_codec_fields(id)
+		for row in 0..<t.rows:
+			var offset: u32=0
+			for field in 0..<fields.len:
+				let at=fields.start+field*2
+				let tag=as_u32(PLAN_CODEC_LAYOUT[at])
+				let arg=as_u32(PLAN_CODEC_LAYOUT[at+1])
+				let width=plan_schema_width(tag)
+				let bits=plan_schema_cell(t:, cells:, data:, id: row, field:, offset:, width:)
+				offset+=width
+				let value=as_u32(bits)
+				var bad=false
+				if tag==4:
+					bad=((bits>>52)&as_u64(2047))==2047
+				else if tag==5:
+					bad=value>=lengths[PLAN_CODE_STRINGS]
+				else if tag==8:
+					// An unpublished owned cell may still contain Some(u32::MAX).
+					// Its high word records presence until validation rejects it.
+					let supplied=(bits>>32)!=0 or plan_codec_some(id: value, index: option, present:)
+					bad=supplied and value>=lengths[arg]
+					if option<present.len: option+=1
+				else if tag==7:
+					bad=value>=lengths[arg]
+				else if tag>=9 and tag<=11:
+					let size=as_u32(bits>>32)
+					var limit=lengths[arg]
+					if tag==10: limit=code.len
+					if tag==11: limit=bytes.len
+					bad=as_u64(value)+as_u64(size)>as_u64(limit)
+					if not bad and tag==10:
+						let error=plan_check_code(data: code, c: PlanCode(offset: value, len: size), admitted:, lengths:, pages:)
+						if error.tag==PLAN_CAPACITY: return plan_semantics_full()
+						if error.tag!=0: return plan_code_error_at(code: error, table: id, row:, field:)
+				if bad: return plan_codec_bad(table: id, row:, field:)
+	return plan_semantics_ok()
+
+// Precondition: each descriptor was constructed by the row owner. No
+// cross-table relationship or value supplied by that owner is trusted.
+fn plan_validate_admitted(header: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, bytes, code: Slice[u8], admitted: PlanMask, edit scratch: Slice[u32]) -> PlanError:
+	facets no_gc, fuel
+	return plan_validate_admitted_options(header:, tables:, cells:, data:, spans:, text:, bytes:, code:, admitted:, edit scratch:, present: b"")
+
+fn plan_validate_admitted_options(header: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, bytes, code: Slice[u8], admitted: PlanMask, edit scratch: Slice[u32], present: Slice[u8]) -> PlanError:
+	facets no_gc, fuel
+	if tables.len!=PLAN_TABLE_COUNT: return plan_error(tag: PLAN_INVALID, x: 0, y: 0)
+	let slots=tables.at(PLAN_TABLE_SLOTS).rows
+	if plan_codec_some(id: header.router, index: 0, present:) and header.router>=slots: return plan_codec_bad(table: PLAN_NONE, row: 0, field: 1)
+	if plan_codec_some(id: header.locale, index: 1, present:) and header.locale>=slots: return plan_codec_bad(table: PLAN_NONE, row: 0, field: 2)
+	if plan_codec_some(id: header.format, index: 2, present:) and header.format>=slots: return plan_codec_bad(table: PLAN_NONE, row: 0, field: 3)
+	if plan_codec_some(id: header.snapshot_refresh, index: 3, present:) and header.snapshot_refresh>=tables.at(PLAN_TABLE_SOURCES).rows:
+		return plan_codec_bad(table: PLAN_NONE, row: 0, field: 6)
+	var lengths: FixedArray[u32,129]=fixed_new()
+	for id in 0..<PLAN_TABLE_COUNT: lengths[id]=tables.at(id).rows
+	lengths[PLAN_CODE_STRINGS]=spans.len
+	if not plan_codec_project(tables:, cells:, data:, edit dst: scratch):
+		return plan_error(tag: PLAN_CAPACITY, x: plan_codec_scratch(tables), y: as_u64(scratch.len))
+	let pages=lengths[PLAN_TABLE_RESOURCE_PAGES]
+	let e=plan_codec_references(tables:, cells:, data:, bytes:, code:, lengths: lengths.as_slice(), pages: scratch.take(pages), admitted:, present:)
+	if e.tag!=0: return e
+	let d=lengths[PLAN_TABLE_DERIVES]*5
+	let z=lengths[PLAN_TABLE_RESOURCES]*5
+	let a=lengths[PLAN_TABLE_ARGS]*2
+	return plan_validate_semantics(tables:, cells:, data:, header:, spans:, text:, bytes:, code:, derives: scratch.tail(pages).take(d), owners: scratch.tail(pages+d).take(slots), resources: scratch.tail(pages+d+slots).take(z), args: scratch.tail(pages+d+slots+z).take(a))
+
+fn plan_validate(view: PlanCodecView, data: Slice[u8], tables: Arena[PlanTable], cells: Arena[u64], spans: Arena[PlanText], admitted: PlanMask, edit scratch: Slice[u32]) -> PlanError:
+	facets no_gc, fuel
+	let code=view.code
+	let bytes=view.bytes
+	return plan_validate_admitted(header: view.header, tables:, cells:, data:, spans:, text: data, bytes: data.tail(bytes.offset).take(bytes.len), code: data.tail(code.offset).take(code.len), admitted:, edit scratch:)
+
+fn plan_decode_admitted(data: Slice[u8], admitted: PlanMask, mode: u32, entry: Slice[u8], lent: bool, edit view: PlanCodecView, edit spans: Arena[PlanText], edit tables: Arena[PlanTable], edit cells: Arena[u64], edit scratch: Slice[u32]) -> PlanError:
+	facets no_gc, fuel
+	var candidate=plan_codec_view()
+	let first=plan_codec_read(data:, admitted:, mode:, entry:, lent:, edit view: candidate, edit spans:, edit tables:, edit cells:)
+	if first.tag!=0: return first
+	let result=plan_validate(view: candidate, data:, tables:, cells:, spans:, admitted:, edit scratch:)
+	if result.tag!=0:
+		tables.clear()
+		cells.clear()
+		spans.clear()
+	else:
+		view=candidate
+	return result

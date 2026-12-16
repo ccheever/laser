@@ -1,0 +1,39 @@
+file	line	was	became	initial	follow_up	reason
+cache_owner.lsrk	70	present	false	SURVIVED	refused	Compare equal and absent environment revisions.
+cache_owner.lsrk	117	control.phase!=4	false	SURVIVED	refused	Request a candidate outside the line phase.
+cache_owner.lsrk	119	i==rows.len	false	SURVIVED	refused	Return the sentinel after the last row.
+cache_owner.lsrk	148	bytes.len>n	false	SURVIVED	refused	Refuse publication with a 44-byte release arena and check the old text length.
+cache_owner.lsrk	221	false	true	SURVIVED	refused	Ask for the initial invalid restart.
+driver.lsrk	82	<	<=	SURVIVED	equivalent	At equality assigning the minimum leaves touched unchanged.
+driver.lsrk	142	>	>=	SURVIVED	equivalent	A matching old boundary precedes the source limit. The current native source loan is also bounded by INT32_MAX.
+driver.lsrk	191	or	and	SURVIVED	refused	Reject one invalid break key at a time and reversed ranges.
+driver.lsrk	220	or	and	SURVIVED	refused	Reject mismatched spans and old or staged row counts at each operator.
+driver.lsrk	229	>	>=	SURVIVED	equivalent	begin is at most rows.len. Both arenas stop at INT32_MAX, so the sum is below UINT32_MAX.
+driver.lsrk	247	or	and	SURVIVED	mixed	The first or at column 22 duplicates the reserve guard before writes with matching lengths. Columns 36 and 52 fail the mismatched saved-row probes.
+edit.lsrk	19	>	>=	SURVIVED	equivalent	A negative two’s-complement delta is nonzero and cannot wrap to the original value.
+edit.lsrk	27	>=	>	SURVIVED	equivalent	At equality n-at is zero. Both growth paths return n.
+pieces.lsrk	40	>	>=	SURVIVED	equivalent	When p.end equals stop, the residual length is zero and cannot overflow.
+pieces.lsrk	96	kind==1 or kind==2	true	SURVIVED	refused	Refuse a non-box row with an existing box payload and inspect rollback.
+pieces.lsrk	97	kind==4	true	SURVIVED	refused	Refuse a non-atomic row with an existing atomic payload and inspect rollback.
+placement.lsrk	19	false	true	SURVIVED	refused	Underflow the source shift.
+placement.lsrk	32	false	true	SURVIVED	equivalent	The span is freshly opened and has never been sealed. The failure branch is unreachable.
+placement.lsrk	35	false	true	SURVIVED	equivalent	The sealed span contains exactly n successful appends. Each lookup has i below n.
+profile.lsrk	70	cell==0	false	SURVIVED	equivalent	The right upper bound strictly follows a valid cell. Its lower bound in ordered columns is at least one.
+profile.lsrk	81	>=	>	SURVIVED	refused	Use an out-of-range parent on each side.
+profile.lsrk	82	>	>=	SURVIVED	equivalent	The loop condition requires different parent IDs.
+profile.lsrk	92	>=	>	SURVIVED	refused	Use truncated context and slot arrays and exercise each operator.
+profile.lsrk	92	or	and	SURVIVED	refused	Use truncated context and slot arrays and exercise each operator.
+profile_owner.lsrk	52	>=	>	SURVIVED	equivalent	The stack top is a valid earlier index or UINT32_MAX, never the current length.
+profile_owner.lsrk	56	false	true	SURVIVED	refused	Force the box end push to fail with a one-byte arena.
+profile_owner.lsrk	75	false	true	SURVIVED	refused	Force a safe word push to fail with a one-byte arena.
+profile_owner.lsrk	78	false	true	SURVIVED	refused	Force an offset push to fail with a one-byte arena.
+profile_owner.lsrk	97	byte==r.start or byte==r.end	false	SURVIVED	refused	Check a run boundary with AllUnsafe.
+profile_owner.lsrk	102	<	<=	timeout	refused	Empty cluster offsets reject the changed search. The initial attempt timed out after 60 seconds.
+source_owner.lsrk	34	>	>=	SURVIVED	refused	Pass tag 13 with word 4. Both operator positions are exercised.
+source_owner.lsrk	34	>	>=	SURVIVED	refused	Pass tag 13 with word 4. Both operator positions are exercised.
+source_owner.lsrk	54	>	>=	SURVIVED	refused	Pass bidi control kind 8.
+source_owner.lsrk	62	false	true	SURVIVED	equivalent	Both branches assign ok before it is read.
+source_owner.lsrk	75	<=	<	SURVIVED	refused	Check that the end sentinel leaves the destination unchanged.
+source_owner.lsrk	84	raw[2]!=0	true	SURVIVED	refused	Insert into an empty style table.
+storage.lsrk	6	<	<=	SURVIVED	refused	Fill an exactly sized arena.
+storage.lsrk	7	0	1	SURVIVED	equivalent	Reservation bytes are overwritten on commit or removed on rollback before any read.

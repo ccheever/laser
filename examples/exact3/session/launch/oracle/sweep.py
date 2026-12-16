@@ -11,7 +11,7 @@ from replay_result import complete
 
 def program(name):
     source = Path(name+'.lsrk').read_text().replace('../types.lsrk','types.lsrk')
-    if name in ('streams','walk','suite'):
+    if name in ('streams','walk','index'):
         source+=Path('oracle/'+name+'-tests.lsrk').read_text()
     elif name=='queue':
         actor=Path('actor.lsrk').read_text()
@@ -35,29 +35,32 @@ def program(name):
         kind = {'identity':'digest','close':'end','resolved':'scene'}[name]
         for i,line in enumerate(Path('oracle/vectors.jsonl').read_text().splitlines()):
             tag,*args = json.loads(line)
-            if tag==kind:
-                source += f'\npub fn test_ses_launch_{kind}_{i}() -> bool:\n'
-                source += {'digest':render.digest_case,'end':render.end_case,'scene':render.scene_case}[kind](*args)
+            if tag==kind or (kind=='scene' and tag=='replace'):
+                source += f'\npub fn test_ses_launch_{tag}_{i}() -> bool:\n'
+                source += {'digest':render.digest_case,'end':render.end_case,'scene':render.scene_case,'replace':render.replace_case}[tag](*args)
     return source
 
 
 def main(name,directory):
     file=Path(directory)/'probe.lsrk'
+    if name=='whole':
+        from build_source import assemble
+        source=assemble(file.parent,types=os.environ['SESSION_TYPES'])+'\n'+render.replay()
+        file.write_text(source)
+        result=subprocess.check_output([os.environ['LASER'],'test',file,'--json'],text=True)
+        assert complete(json.loads(result),file)['ok']
+        return
     source=program(name)
     if name in ('startup','actor'):
         shutil.copyfile(Path(os.environ['SESSION_TYPES']),file.parent/'types.lsrk')
     for provider in Path('vendor/base').glob('*.lsrk'):
         shutil.copyfile(provider,file.parent/provider.name)
     file.write_text(source)
-    if name in ('close','resolved','identity'):
-        wasm=file.with_suffix('.wasm')
-        subprocess.run([os.environ['LASER'],'build',file,'--release','--lean','--target=wasm32',
-                        '-o',wasm],check=True)
-        n=subprocess.check_output(['node','oracle/wasm.js',wasm],text=True)
-        assert int(n)==source.count('pub fn test_')>0
-    else:
-        result = subprocess.check_output([os.environ['LASER'],'test',file,'--json'],text=True)
-        assert complete(json.loads(result),file)['ok']
+    wasm=file.with_suffix('.wasm')
+    subprocess.run([os.environ['LASER'],'build',file,'--release','--lean','--target=wasm32',
+                    '-o',wasm],check=True)
+    n=subprocess.check_output(['node','oracle/wasm.js',wasm],text=True)
+    assert int(n)==source.count('pub fn test_')>0
 
 
 if __name__=='__main__':

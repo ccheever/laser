@@ -26,7 +26,7 @@ pub fn web_mutation_actions(code: Slice[u8], actions: Slice[u32], writes: Slice[
 		prev=ends[i]
 	if prev!=names.len: return -3
 	var buckets: Arena[WebMutationBucket]=arena_new(0)
-	if not web_mutation_write_index(writes:, count: writes.len, edit buckets:): return -1
+	if not web_mutation_write_index(writes:, count: writes.len, edit buckets:): return -46
 	var cols: FixedArray[u64, 6]=fixed_new()
 	var result: i64=0
 	for i in 0..<actions.len/5:

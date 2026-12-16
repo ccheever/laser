@@ -1,0 +1,49 @@
+// One serial per complete key, shared across every page of the loan.
+@export_abi
+pub fn gc_looks_capture(edit issued: u64, space, index: u32, length: u64) -> GcKeyHead:
+	return gc_pieces_begin(edit issued:, scope: (as_u64(space)<<32)|as_u64(index), length:)
+
+@export_abi
+pub fn gc_looks_page(edit head: GcKeyHead, src: Slice[u8], edit page: Slice[u8]) -> GcKeyPart:
+	return gc_pieces_write(edit head:, src:, edit page:)
+
+@export_abi
+pub fn gc_looks_finish(edit head: GcKeyHead) -> bool:
+	return gc_pieces_seal(edit head:)
+
+@export_abi
+pub fn gc_looks_release(edit head: GcKeyHead, serial: u64) -> u32:
+	return gc_pieces_drop(edit head:, serial:)
+
+@export_abi
+pub fn gc_looks_order(left, right: GcKeyHead) -> GcKeyCompare:
+	return gc_pieces_order(left:, right:)
+
+@export_abi
+pub fn gc_looks_compare(edit cursor: GcKeyCompare, left, right: GcKeyHead, a, b: GcKeyPart, x, y: Slice[u8]) -> u32:
+	return gc_pieces_compare(edit c: cursor, left:, right:, a:, b:, x:, y:)
+
+// The channel is UTF-8 by construction. Check its little-endian length
+// and every byte before accepting the next four bytes as the ordinal.
+// The result is zero for no match, one for another page or bit 32 set
+// with all 32 ordinal bits. The prefix and ordinal may both straddle pages.
+@export_abi
+pub fn gc_looks_paged_ordinal(head: GcKeyHead, part: GcKeyPart, page, channel: Slice[u8], edit at, edit ordinal: u64) -> u64:
+	facets fuel
+	let end=4+as_u64(channel.len)
+	if head.length<end+4 or at>=end+4: return 0
+	var buf: FixedArray[u8,64]=fixed_new()
+	for step in 0..<page.len:
+		let n=gc_pieces_read(head:, part:, page:, at:, edit dst: buf.as_mut_slice())
+		if n==0: return 0
+		for i in 0..<n:
+			let v=buf[i]
+			if at<4:
+				if as_u8((channel.len>>(8*as_u32(at)))&255)!=v: return 0
+			else if at<end:
+				if channel[as_u32(at-4)]!=v: return 0
+			else: ordinal=ordinal|as_u64(v)<<(8*(at-end))
+			at+=1
+			if at==end+4: return 4294967296|ordinal
+		if at-part.start==as_u64(part.count): return 1
+	return 0

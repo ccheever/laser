@@ -1,0 +1,62 @@
+@export_abi
+fn test_te_walk_arena() -> bool:
+	var slots: Arena[TeFlowSlot]=arena_new(0)
+	var columns: Arena[TeCellColumn]=arena_new(0)
+	var breaks: Arena[TeBreakEntry]=arena_new(0)
+	var cores: Arena[TeCoreLease]=arena_new(0)
+	if not te_slots_append(edit rows: slots, byte: 0, packed: 97): return false
+	if not te_column_push(edit rows: columns, byte: 0, limit: 1, source_start: 2, source_end: 3, style: 0): return false
+	if not te_break_store(edit rows: breaks, byte: 1, kind: 3, lookahead: 0, restart: 0): return false
+	if not te_core_publish(edit rows: cores, core: 4): return false
+	var h=TeWalkInput(cells: 1, bytes: 1, breaks: 1, runs: 1, metrics: 0, tabs: 0, edges: 0, hyphens: 0, places: 0, boxes: 0, header: 1, soft_safe: 1)
+	var j=te_prepared_core_walk_line_ranges(h:, shaper: false)
+	let line=TeLineRange(cell_start: 0, cell_end: 1, byte_start: 0, byte_end: 1, source_start: 2, source_end: 3, used: 6, height: 4, baseline: 2, forced: 0, next: 1)
+	var r=TeWalkReply(phase: 30, serial: 0, a: 0, b: 0, c: 0, d: 0, x: 0.0, y: 0.0)
+	j.phase=30
+	if te_walk_read_core(edit cores:, slot: 0, core: 4, j:, h:, line:, slots:, columns:, breaks:, edit r:): return false
+	j.cell=1
+	if te_walk_read_core(edit cores:, slot: 0, core: 5, j:, h:, line:, slots:, columns:, breaks:, edit r:): return false
+	if not te_walk_read_core(edit cores:, slot: 0, core: 4, j:, h:, line:, slots:, columns:, breaks:, edit r:): return false
+	if r.a!=0 or r.b!=2 or r.c!=3: return false
+	j.phase=31
+	if not te_walk_read_core(edit cores:, slot: 0, core: 4, j:, h:, line:, slots:, columns:, breaks:, edit r:): return false
+	if r.a!=0 or r.b!=1: return false
+	j.phase=12
+	if not te_walk_read_core(edit cores:, slot: 0, core: 4, j:, h:, line:, slots:, columns:, breaks:, edit r:): return false
+	if r.a!=1: return false
+	j.cell=0
+	if not te_walk_read_core(edit cores:, slot: 0, core: 4, j:, h:, line:, slots:, columns:, breaks:, edit r:): return false
+	if r.a!=0: return false
+	j.phase=10
+	if not te_walk_read_core(edit cores:, slot: 0, core: 4, j:, h:, line:, slots:, columns:, breaks:, edit r:): return false
+	if r.a!=1: return false
+	j.index=1
+	r.b=0
+	if te_walk_read_core(edit cores:, slot: 0, core: 4, j:, h:, line:, slots:, columns:, breaks:, edit r:): return false
+	if not te_break_store(edit rows: breaks, byte: 2, kind: 3, lookahead: 0, restart: 0): return false
+	if te_walk_read_core(edit cores:, slot: 0, core: 4, j:, h:, line:, slots:, columns:, breaks:, edit r:): return false
+	h.breaks=2
+	h.cells=2
+	if te_walk_read_core(edit cores:, slot: 0, core: 4, j:, h:, line:, slots:, columns:, breaks:, edit r:): return false
+	if not te_slots_append(edit rows: slots, byte: 1, packed: 98): return false
+	if te_walk_read_core(edit cores:, slot: 0, core: 4, j:, h:, line:, slots:, columns:, breaks:, edit r:): return false
+	if not te_column_push(edit rows: columns, byte: 1, limit: 2, source_start: 3, source_end: 4, style: 0): return false
+	if not te_walk_read_core(edit cores:, slot: 0, core: 4, j:, h:, line:, slots:, columns:, breaks:, edit r:): return false
+	if r.a!=2 or r.b!=1 or te_core_drop(edit rows: cores, slot: 0, owner: true)!=2: return false
+	if te_walk_read_core(edit cores:, slot: 0, core: 4, j:, h:, line:, slots:, columns:, breaks:, edit r:): return false
+	var records: Arena[TeVisitedRange]=arena_new(0)
+	var full: Arena[TeVisitedRange]=arena_new(1)
+	var lines: Arena[TeLineRange]=arena_new(0)
+	var tiny: Arena[TeLineRange]=arena_new(1)
+	var height: i32=0
+	var visit=te_walk_open(true)
+	if te_walk_collect(edit visit:, edit rows: records, edit lines: tiny, edit height:, line:, exact: true): return false
+	if te_walk_collect(edit visit:, edit rows: full, edit lines:, edit height:, line:, exact: true): return false
+	if lines.len!=0 or visit.count!=0 or height!=0: return false
+	if not te_walk_collect(edit visit:, edit rows: records, edit lines:, edit height:, line:, exact: false): return false
+	if lines.len!=1 or records.len!=1 or height!=4 or visit.estimated!=1 or visit.width!=6: return false
+	visit=te_walk_open(false)
+	if not te_walk_collect(edit visit:, edit rows: full, edit lines: tiny, edit height:, line:, exact: true): return false
+	if te_walk_collect(edit visit:, edit rows: records, edit lines:, edit height:, line:, exact: true): return false
+	if lines.len!=1: return false
+	return height==8 and visit.count==1 and visit.estimated==0 and records.at(0).id==0 and lines.at(0).source_end==3

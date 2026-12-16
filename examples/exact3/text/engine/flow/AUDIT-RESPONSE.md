@@ -1,5 +1,8 @@
 # Flow audit response
 
+This records the earlier audit. The [current report](REPORT.md)
+supersedes its counts and both native owner mutation samples.
+
 The audit found two observable differences. Both reproduced before the
 fixes. The [Rust calls](oracle/audit_cases.rs) are shared by the recorder,
 the paired executable and the supplemental Cargo test. The ordinary check

@@ -1,4 +1,8 @@
 file	line	was	became	reason
 handle.lsrk	149	false	true	gd_handle_put is reached only from gd_handle_create after gd_handle_creatable, which returns 112 for empty rows (used>=0==len-len/4), and from gd_handles_grow, whose rows are longer than the old ones, so never with zero rows. (kmutate seed 7, compiler 3214567e)
-handle.lsrk	268	<	<=	First occurrence (i<dst.len). At i==dst.len the second test pos<dst.len-i is pos<0, false, so no byte is written either way; above dst.len both versions skip. (kmutate seed 7, compiler 3214567e)
+handle.lsrk	279	<	<=	First occurrence (i<dst.len), in gd_handle_decimal (line 268 before the B1 fix moved it). At i==dst.len the second test pos<dst.len-i is pos<0, false, so no byte is written either way; above dst.len both versions skip. (kmutate seed 7, compiler 3214567e)
 shader_key.lsrk	47	>	>=	At pos==dst.len the second test dst.len-pos<32 is 0<32, true, so both versions return 0. (kmutate seed 7, compiler 3214567e)
+handle.lsrk	70	<	<=	Inside `if a.index!=b.index`, so the indices are never equal there and < and <= agree. (kmutate seed 8, compiler 3214567e)
+handle.lsrk	149	rows.len==0	false	The guard is unreachable for the same reason as the row above: gd_handle_put never gets zero rows. (kmutate seed 8, compiler 3214567e)
+handle.lsrk	202	t.staged==0	false	A row enters states 3 to 5 only through gd_handle_create and gd_handle_release, and each adds 1 to staged (lines 167, 180); commit, cancel and reset clear both. With staged 0 the loop finds no row in state 3 or above and sets staged to 0 again: the same table. (kmutate seed 8, compiler 3214567e)
+handle.lsrk	267	<	<=	First occurrence (i<dst.len), in gd_handle_append. At i==dst.len the second test pos<dst.len-i is pos<0, false, so no byte is written either way. The second occurrence is not equivalent: test_gd_handle_text_cut and the probe's cut texts refuse it. (kmutate seed 8, compiler 3214567e)

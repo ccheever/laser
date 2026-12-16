@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-host.lsrk	8	1	config.len==0	true	refused	4	if config.len==0: return 3
-host.lsrk	11	1	(bad&2)!=0	true	refused	6	if (bad&2)!=0: return 1
-host.lsrk	11	1	(bad&2)!=0	false	refused	3	if (bad&2)!=0: return 1
-host.lsrk	16	1	(bad&8)!=0	true	refused	3	if (bad&8)!=0: return 1
-host.lsrk	22	1	false	true	refused	4	if text.len!=64: return false
-host.lsrk	26	1	and	or	refused	5	if n==16 or (c>=65 and c<=70): return false
-host.lsrk	26	1	>=	>	refused	3	if n==16 or (c>=65 and c<=70): return false
+host.lsrk	8	1	config.len==0	true	refused	1	if config.len==0: return 3
+host.lsrk	11	1	(bad&2)!=0	true	refused	1	if (bad&2)!=0: return 1
+host.lsrk	11	1	(bad&2)!=0	false	refused	2	if (bad&2)!=0: return 1
+host.lsrk	16	1	(bad&8)!=0	true	refused	2	if (bad&8)!=0: return 1
+host.lsrk	22	1	false	true	refused	2	if text.len!=64: return false
+host.lsrk	26	1	and	or	refused	2	if n==16 or (c>=65 and c<=70): return false
+host.lsrk	26	1	>=	>	refused	2	if n==16 or (c>=65 and c<=70): return false
 host.lsrk	26	1	<=	<	refused	2	if n==16 or (c>=65 and c<=70): return false
-host.lsrk	30	1	true	false	refused	2	return true
+host.lsrk	30	1	true	false	refused	1	return true
+host.lsrk	39	1	==	!=	refused	1	if op==2 or op==3 or op==5 or op==6:
 host.lsrk	39	1	==	!=	refused	2	if op==2 or op==3 or op==5 or op==6:
-host.lsrk	39	1	==	!=	refused	3	if op==2 or op==3 or op==5 or op==6:
-host.lsrk	39	1	or	and	refused	3	if op==2 or op==3 or op==5 or op==6:
-host.lsrk	42	1	op==7 and data.len==0	true	refused	3	if op==7 and data.len==0: return 7
-host.lsrk	42	1	==	!=	refused	3	if op==7 and data.len==0: return 7
+host.lsrk	39	1	or	and	refused	2	if op==2 or op==3 or op==5 or op==6:
+host.lsrk	42	1	op==7 and data.len==0	true	refused	1	if op==7 and data.len==0: return 7
+host.lsrk	42	1	==	!=	refused	2	if op==7 and data.len==0: return 7
 host.lsrk	43	1	op==5 or op==6	true	refused	2	if op==5 or op==6:
-host.lsrk	44	1	not ad_digest(text: data, edit digest: manifest)	false	refused	2	if not ad_digest(text: data, edit digest: manifest): return 8
-host.lsrk	46	1	!=	==	refused	7	if (bad&2)!=0: return 1
-host.lsrk	46	1	(bad&2)!=0	true	refused	3	if (bad&2)!=0: return 1
-host.lsrk	47	1	!=	==	refused	3	if base_validate(blob)!=as_u64(blob.len): return 2
-host.lsrk	47	1	base_validate(blob)!=as_u64(blob.len)	true	refused	3	if base_validate(blob)!=as_u64(blob.len): return 2
-host.lsrk	47	1	base_validate(blob)!=as_u64(blob.len)	false	refused	13	if base_validate(blob)!=as_u64(blob.len): return 2
-host.lsrk	49	1	(bad&4)!=0	true	refused	3	if (bad&4)!=0: return 1
-host.lsrk	50	1	!=	==	refused	3	if base_validate(path)!=as_u64(path.len): return 2
-host.lsrk	51	1	==	!=	refused	3	if path.len==0: return 10
-host.lsrk	51	1	path.len==0	false	refused	5	if path.len==0: return 10
-host.lsrk	58	1	not opened	false	refused	3	if not opened: return 13
-host.lsrk	66	1	not ok	true	refused	6	if not ok: return 0
+host.lsrk	44	1	not ad_digest(text: data, edit digest: manifest)	false	refused	1	if not ad_digest(text: data, edit digest: manifest): return 8
+host.lsrk	46	1	!=	==	refused	1	if (bad&2)!=0: return 1
+host.lsrk	46	1	(bad&2)!=0	true	refused	2	if (bad&2)!=0: return 1
+host.lsrk	47	1	!=	==	refused	1	if base_validate(blob)!=as_u64(blob.len): return 2
+host.lsrk	47	1	base_validate(blob)!=as_u64(blob.len)	true	refused	2	if base_validate(blob)!=as_u64(blob.len): return 2
+host.lsrk	47	1	base_validate(blob)!=as_u64(blob.len)	false	refused	2	if base_validate(blob)!=as_u64(blob.len): return 2
+host.lsrk	49	1	(bad&4)!=0	true	refused	2	if (bad&4)!=0: return 1
+host.lsrk	50	1	!=	==	refused	2	if base_validate(path)!=as_u64(path.len): return 2
+host.lsrk	51	1	==	!=	refused	4	if path.len==0: return 10
+host.lsrk	51	1	path.len==0	false	refused	3	if path.len==0: return 10
+host.lsrk	58	1	not opened	false	refused	1	if not opened: return 13
+host.lsrk	66	1	not ok	true	refused	2	if not ok: return 0
 host.lsrk	67	1	op>4	true	refused	3	if op>4: return 1
-host.lsrk	68	1	not	(removed)	refused	4	if not ptr or not len: return 12
-host.lsrk	73	1	and	or	refused	3	return after_epoch and secs>0
-host.lsrk	73	1	>	>=	refused	3	return after_epoch and secs>0
-host.lsrk	82	1	code==1	true	refused	3	if code==1: return del_copy(edit dst:,pos: 0,data: b"non-zero length paired with null pointer")
-host.lsrk	82	1	==	!=	refused	3	if code==1: return del_copy(edit dst:,pos: 0,data: b"non-zero length paired with null pointer")
-host.lsrk	84	1	code==3	true	refused	3	if code==3: return del_copy(edit dst:,pos: 0,data: b"delivery config JSON must be non-empty")
+host.lsrk	68	1	not	(removed)	refused	1	if not ptr or not len: return 12
+host.lsrk	73	1	and	or	refused	2	return after_epoch and secs>0
+host.lsrk	73	1	>	>=	refused	2	return after_epoch and secs>0
+host.lsrk	82	1	code==1	true	refused	2	if code==1: return del_copy(edit dst:,pos: 0,data: b"non-zero length paired with null pointer")
+host.lsrk	82	1	==	!=	refused	2	if code==1: return del_copy(edit dst:,pos: 0,data: b"non-zero length paired with null pointer")
+host.lsrk	84	1	code==3	true	refused	2	if code==3: return del_copy(edit dst:,pos: 0,data: b"delivery config JSON must be non-empty")
 host.lsrk	84	1	code==3	false	refused	2	if code==3: return del_copy(edit dst:,pos: 0,data: b"delivery config JSON must be non-empty")
-host.lsrk	87	1	code==6	true	refused	8	if code==6: return del_copy(edit dst:,pos: 0,data: b"metadata JSON must be non-empty")
-host.lsrk	90	1	code==9	true	refused	3	if code==9: return del_copy(edit dst:,pos: 0,data: b"invalid blob digest hex")
-host.lsrk	91	1	==	!=	refused	4	if code==10: return del_copy(edit dst:,pos: 0,data: b"blob file path must be non-empty")
-host.lsrk	92	1	code==11	false	refused	4	if code==11: return del_copy(edit dst:,pos: 0,data: b"delivery host failed to open")
-host.lsrk	93	1	code==12	false	refused	4	if code==12: return del_copy(edit dst:,pos: 0,data: b"output pointers must be non-null")
+host.lsrk	87	1	code==6	true	refused	2	if code==6: return del_copy(edit dst:,pos: 0,data: b"metadata JSON must be non-empty")
+host.lsrk	90	1	code==9	true	refused	2	if code==9: return del_copy(edit dst:,pos: 0,data: b"invalid blob digest hex")
+host.lsrk	91	1	==	!=	refused	2	if code==10: return del_copy(edit dst:,pos: 0,data: b"blob file path must be non-empty")
+host.lsrk	92	1	code==11	false	refused	1	if code==11: return del_copy(edit dst:,pos: 0,data: b"delivery host failed to open")
+host.lsrk	93	1	code==12	false	refused	3	if code==12: return del_copy(edit dst:,pos: 0,data: b"output pointers must be non-null")

@@ -1,0 +1,433 @@
+{
+  "inputs": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "vectors": 70,
+    "seed": 1,
+    "limit": 40,
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "once.py": "131da28d5f05e83f620087bf8109328aea40725de7dc7929beaaf562e9f47f21",
+      "order": "29f060b9858e600d44b79625ddb9319232a35b807c0cb57b5860e671f96b75b0",
+      "providers": "dcf84d2fdb684064b6481dfa6ab2c0ebeda61b297978f53c0fece9e63d5ddbbb",
+      "tests": "d6a5a1e6391337cc459223c7f65e2ff037f5964aeec346b747f69204583e28f7",
+      "wakes.lsrk": "68063239888cfa5d465648c720ec2a20d4a756b99c4ccda1eff38880ff9de374",
+      "wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0"
+    },
+    "drivers": {
+      "navigation/oracle/helper_check.py": "fad551bea0e50f0e5808ef918b2ace760889623cdd94a4c85b53e2895ed29104",
+      "navigation/oracle/helpers.jsonl": "ddf26f1a76eb8754a2c37ca13cede0d04a3ad6f712d18aa6f28f82680bb9d1b4",
+      "navigation/oracle/stock.py": "e627ac8920b2f1f887c9e7e7e43b5afcf0277500f2e15020f70f591f9c2051a2",
+      "navigation/oracle/sweep.py": "e14cbf55f8763759e6fc660abb51e19c90f85e77f0e667e18ffc9faa4dc5b665",
+      "forms/oracle/replay.py": "56cbf9fcababcc9d1a7ec3f6faa1b1520c6bc9352296edecdd7018060a758529",
+      "oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+      "oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+      "oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14"
+    }
+  },
+  "rows": [
+    {
+      "file": "wakes.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_devices_arg(raw): return at_devices_bad"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "not at_devices_arg(raw)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_devices_arg(raw): return at_devices_bad"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "not at_devices_arg(raw)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_devices_arg(raw): return at_devices_bad"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "15",
+      "class": "1",
+      "was": "not hello",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not hello:"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "15",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not hello:"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "15",
+      "class": "1",
+      "was": "not hello",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not hello:"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "not cancel",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not cancel:"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "not cancel",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not cancel:"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not cancel:"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "(present&3)!=3 or after<before or after-before!=2",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (present&3)!=3 or after<before or after-before!=2:"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (present&3)!=3 or after<before or after-before!=2:"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "(present&3)!=3 or after<before or after-before!=2",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (present&3)!=3 or after<before or after-before!=2:"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (present&3)!=3 or after<before or after-before!=2:"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "SURVIVED",
+      "seconds": "2",
+      "source": "if (present&3)!=3 or after<before or after-before!=2:"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (present&3)!=3 or after<before or after-before!=2:"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (present&3)!=3 or after<before or after-before!=2:"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "19",
+      "class": "2",
+      "was": "&",
+      "became": "|",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (present&3)!=3 or after<before or after-before!=2:"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "19",
+      "class": "2",
+      "was": "-",
+      "became": "+",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (present&3)!=3 or after<before or after-before!=2:"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "19",
+      "class": "3",
+      "was": "3",
+      "became": "2",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (present&3)!=3 or after<before or after-before!=2:"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "19",
+      "class": "3",
+      "was": "2",
+      "became": "3",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (present&3)!=3 or after<before or after-before!=2:"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "19",
+      "class": "3",
+      "was": "3",
+      "became": "4",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (present&3)!=3 or after<before or after-before!=2:"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "19",
+      "class": "3",
+      "was": "3",
+      "became": "2",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (present&3)!=3 or after<before or after-before!=2:"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (present&12)!=12 or quiet!=revision:"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (present&12)!=12 or quiet!=revision:"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "(present&12)!=12 or quiet!=revision",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (present&12)!=12 or quiet!=revision:"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "(present&12)!=12 or quiet!=revision",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (present&12)!=12 or quiet!=revision:"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (present&12)!=12 or quiet!=revision:"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "21",
+      "class": "2",
+      "was": "&",
+      "became": "|",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (present&12)!=12 or quiet!=revision:"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "(present&16)==0 or ((present&4)!=0 and published==revision)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (present&16)==0 or ((present&4)!=0 and published==revision):"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (present&16)==0 or ((present&4)!=0 and published==revision):"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "(present&16)==0 or ((present&4)!=0 and published==revision)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (present&16)==0 or ((present&4)!=0 and published==revision):"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (present&16)==0 or ((present&4)!=0 and published==revision):"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (present&16)==0 or ((present&4)!=0 and published==revision):"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (present&16)==0 or ((present&4)!=0 and published==revision):"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if (present&16)==0 or ((present&4)!=0 and published==revision):"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "23",
+      "class": "2",
+      "was": "&",
+      "became": "|",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if (present&16)==0 or ((present&4)!=0 and published==revision):"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "23",
+      "class": "2",
+      "was": "&",
+      "became": "|",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (present&16)==0 or ((present&4)!=0 and published==revision):"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "23",
+      "class": "3",
+      "was": "4",
+      "became": "5",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (present&16)==0 or ((present&4)!=0 and published==revision):"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "23",
+      "class": "3",
+      "was": "0",
+      "became": "1",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (present&16)==0 or ((present&4)!=0 and published==revision):"
+    },
+    {
+      "file": "wakes.lsrk",
+      "line": "23",
+      "class": "3",
+      "was": "0",
+      "became": "1",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if (present&16)==0 or ((present&4)!=0 and published==revision):"
+    }
+  ],
+  "refused": 39
+}

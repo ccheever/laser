@@ -8,12 +8,20 @@
   "40",
   "--jobs",
   "2",
+  "--fast",
+  "if [ -n \"${NAV_SHELL_INIT:-}\" ]; then . \"$NAV_SHELL_INIT\" || exit 1; fi; cat paint.lsrk cases.inc > replay.lsrk && \"$LASER\" test replay.lsrk --pilot-fuel 200000000 --json",
   "--run",
-  ". \"$LANE_ROOT/lane-env.sh\" && cat paint.lsrk cases.inc > replay.lsrk && \"$LASER\" test replay.lsrk --pilot-fuel 200000000 --json",
+  "if [ -n \"${NAV_SHELL_INIT:-}\" ]; then . \"$NAV_SHELL_INIT\" || exit 1; fi; cat paint.lsrk cases.inc guards.inc > replay.lsrk && \"$LASER\" test replay.lsrk --pilot-fuel 200000000 --json",
   "--out",
   "results.tsv"
  ],
- "sha256": "3bbe7d84a0367dd2a1d33d6a911102f24c08077f5c2fb4699370a69062eb9f53",
+ "sha256": "c6f485416b44cbaa98c649050a3c80290505853b1b09b4afaa70cd9a5229c5f0",
+ "inputs": {
+  "cases.inc": "3112952b34710ab6d509c49b4dcd1b61ce63c2421025c9cf8504dbe1ec3564f9",
+  "guards.inc": "6ebf425ea5e70669f8c636df890d52d7e5c7715fffa22281a8ca46c6ee872226",
+  "paint.lsrk": "58cb7aa44876d7f140f2c814f40911493529559701fa6752f8787f15cc040551",
+  "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+ },
  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
  "rows": [
   {
@@ -23,7 +31,7 @@
    "was": "or",
    "became": "and",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if r>255 or g>255 or b>255: return 0xffffffff"
   },
   {
@@ -73,7 +81,7 @@
    "was": ">",
    "became": ">=",
    "result": "SURVIVED",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if x>y:"
   },
   {
@@ -163,7 +171,7 @@
    "was": ">=",
    "became": ">",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if x>=width or y>=height or (channels!=3 and channels!=4): return 0xffffffff"
   },
   {
@@ -193,7 +201,7 @@
    "was": "as_u64(width)*as_u64(height)>as_u64(pixels.len/channels)",
    "became": "false",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if as_u64(width)*as_u64(height)>as_u64(pixels.len/channels): return 0xffffffff"
   },
   {
@@ -203,7 +211,7 @@
    "was": ">=",
    "became": ">",
    "result": "SURVIVED",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if x0>=width or y0>=height or x1>width or y1>height: return 0xffffffffffffffff"
   },
   {
@@ -213,7 +221,7 @@
    "was": "or",
    "became": "and",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if x0>=width or y0>=height or x1>width or y1>height: return 0xffffffffffffffff"
   },
   {
@@ -233,7 +241,7 @@
    "was": "or",
    "became": "and",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if x0>=width or y0>=height or x1>width or y1>height: return 0xffffffffffffffff"
   },
   {
@@ -243,7 +251,7 @@
    "was": "or",
    "became": "and",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if x0>=width or y0>=height or x1>width or y1>height: return 0xffffffffffffffff"
   },
   {
@@ -273,7 +281,7 @@
    "was": ">",
    "became": ">=",
    "result": "SURVIVED",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if x1>2 and x1-2>x0: x=x1-2"
   },
   {
@@ -293,7 +301,7 @@
    "was": ">",
    "became": ">=",
    "result": "SURVIVED",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if x1>2 and x1-2>x0: x=x1-2"
   },
   {
@@ -313,7 +321,7 @@
    "was": "height-y0>2",
    "became": "false",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if height-y0>2: y=y0+2"
   },
   {

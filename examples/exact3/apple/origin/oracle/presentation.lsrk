@@ -59,11 +59,17 @@ pub fn test_ao_optional() -> bool:
 	if ao_images(count: 1, records: true, arena: false, length: 1)!=2: return false
 	if ao_images(count: 1, records: true, arena: false, length: 0)!=1: return false
 	if ao_images(count: 1, records: true, arena: true, length: 1)!=1: return false
-	if ao_image(arena: b"a", start: 2, count: 0): return false
-	if ao_image(arena: b"a", start: 1, count: 1): return false
-	if ao_image(arena: b"a\xff", start: 1, count: 1): return false
-	if not ao_image(arena: b"ab", start: 1, count: 1): return false
-	return ao_image(arena: b"a", start: 1, count: 0)
+	if ao_image(source: b"", length: 1, start: 2, count: 0): return false
+	if ao_image(source: b"b", length: 1, start: 1, count: 1): return false
+	if ao_image(source: b"\xff", length: 2, start: 1, count: 1): return false
+	if not ao_image(source: b"b", length: 2, start: 1, count: 1): return false
+	return ao_image(source: b"", length: 1, start: 1, count: 0)
+
+pub fn test_ao_large_arena() -> bool:
+	if ao_image(source: b"ab", length: 4294967296, start: 4294967295, count: 2): return false
+	if ao_image(source: b"ab", length: 4294967297, start: 4294967295, count: 1): return false
+	if ao_image(source: b"a", length: 4294967297, start: 4294967295, count: 2): return false
+	return ao_image(source: b"ab", length: 4294967297, start: 4294967295, count: 2)
 
 pub fn test_ao_view() -> bool:
 	if ao_view(operation: 1, present: false, nonempty: true)!=3: return false

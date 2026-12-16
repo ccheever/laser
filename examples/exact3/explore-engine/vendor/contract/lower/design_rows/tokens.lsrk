@@ -1,5 +1,5 @@
-from "design.lsrk" import ClDesignState, cl_design_note, cl_design_prepare, cl_design_publish, cl_design_cached
-from "forma_types.lsrk" import FormaDesign
+from "design.lsrk" import ClDesignState, cl_design_note, cl_design_prepare, cl_design_motion, cl_design_reuse, cl_design_publish, cl_design_cached
+from "forma_types.lsrk" import FormaDesign, FormaFolding
 from "types.lsrk" import ClTokens
 
 // Flat wire order is touched names, (reference, owner) pairs and
@@ -134,9 +134,10 @@ fn cl_dr_token_edges(state: ClDesignState,cache: Arena[ClTokens],generation: u64
   if id==CL_NONE: return CL_NONE
   var start=cache.at(id).names
   var used: u32=0
-  for i in 0..<groups.len:
-    let end=groups[i]
-    if end<=start or end>ids.len: return CL_NONE
+  for i in 0..<groups.len/2:
+    let names=groups[2*i]
+    let end=groups[2*i+1]
+    if names<=start or end<names or end>ids.len: return CL_NONE
     for j in start+1..<end:
       if used>=edges.len/2: return CL_NONE
       edges[used*2]=ids[j]
@@ -147,6 +148,7 @@ fn cl_dr_token_edges(state: ClDesignState,cache: Arena[ClTokens],generation: u64
 
 @export_abi
 pub fn cl_rows_folded(generation: u64,text: Slice[u8],ends: Slice[u32],roots: u32,groups: Slice[u32],stale: bool,styles: Slice[u8],meta: Slice[u32],edit ids: Slice[u32],edit edges: Slice[u32],edit hit: Slice[u8],edit words: Slice[u32],edit dst: Slice[u32]) -> u32:
+  if groups.len%2!=0: return CL_NONE
   var prefix=roots
   if groups.len!=0: prefix=groups[groups.len-1]
   if roots>prefix or prefix>ends.len or meta.len%3!=0: return CL_NONE
@@ -154,11 +156,24 @@ pub fn cl_rows_folded(generation: u64,text: Slice[u8],ends: Slice[u32],roots: u3
   var keys: Arena[ClRange]=arena_new(0)
   var slots: Arena[u32]=arena_new(0)
   if not cl_dr_names(text:,ends:,prefix:,edit ids:,edit keys:,edit slots:): return CL_NONE
-  var state=cl_design_note(generation:,design: CL_NONE,packages: CL_NONE,theme: CL_NONE)
+  // The checked dependency projection has two table handles. The
+  // design names the declaration end and its fold names the first
+  // checked token. Only this invocation lends the names and bases.
+  var state=cl_design_note(generation:,design: 0,packages: CL_NONE,theme: CL_NONE)
   var designs: Arena[FormaDesign]=arena_new(0)
+  var folds: Arena[FormaFolding]=arena_new(0)
   var cache: Arena[ClTokens]=arena_new(0)
-  if not cl_design_prepare(edit state:,generation:,designs:,parsed: CL_NONE,merged: CL_NONE,has_params: false): return CL_NONE
-  if not cl_design_publish(edit state:,generation:,edit cache:,names: roots): return CL_NONE
+  let source=FormaDesign(name: CL_NONE,axes: CL_NONE,dials: CL_NONE,tokens: prefix,exports: CL_NONE,icons: CL_NONE,components: CL_NONE,params: CL_NONE)
+  if not designs.push(source): return CL_NONE
+  if not cl_design_prepare(edit state:,generation:,designs:,parsed: 0,merged: 0,has_params: false): return CL_NONE
+  let checked=FormaFolding(design: state.merged,tokens: roots,icons: CL_NONE,tuples: CL_NONE,warnings: CL_NONE,fallbacks: CL_NONE,dials: CL_NONE)
+  if not folds.push(checked): return CL_NONE
+  if not cl_design_motion(edit state:,generation:,folds:,result: 0): return CL_NONE
+  let reused=cl_design_reuse(state:,generation:)
+  if reused>=folds.len: return CL_NONE
+  let table=folds.at(reused)
+  if table.design>=designs.len or designs.at(table.design).tokens!=prefix: return CL_NONE
+  if not cl_design_publish(edit state:,generation:,edit cache:,names: table.tokens): return CL_NONE
   let used=cl_dr_token_edges(state:,cache:,generation:,groups:,ids: ids.take(prefix),edit edges:)
   if used==CL_NONE: return CL_NONE
   if cl_rows_reach(touched: ids.take(roots),edges: edges.take(used),edit hit:)==CL_NONE: return CL_NONE

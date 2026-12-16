@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+sort.lsrk	5	1	<	<=	refused	0	for i in 0..<2:
+sort.lsrk	9	1	!=	==	refused	10	if cmp!=0: return cmp>0
+sort.lsrk	9	1	cmp!=0	false	refused	10	if cmp!=0: return cmp>0
+sort.lsrk	9	1	>	>=	SURVIVED	36	if cmp!=0: return cmp>0
+sort.lsrk	9	1	cmp!=0	true	refused	10	if cmp!=0: return cmp>0
+sort.lsrk	10	1	false	true	SURVIVED	38	return false
+sort.lsrk	14	1	<=	<	refused	12	requires n<=ids.len
+sort.lsrk	16	1	root<n/2	false	refused	14	while root<n/2:
+sort.lsrk	16	1	<	<=	refused	20	while root<n/2:
+sort.lsrk	18	1	child+1<n and cli_fe_greater(s:, a: ids.at(child+1), b: ids.at(child))	true	refused	12	if child+1<n and cli_fe_greater(s:, a: ids.at(child+1), b: ids.at(child)):
+sort.lsrk	18	1	child+1<n and cli_fe_greater(s:, a: ids.at(child+1), b: ids.at(child))	false	refused	14	if child+1<n and cli_fe_greater(s:, a: ids.at(child+1), b: ids.at(child)):
+sort.lsrk	18	1	and	or	refused	15	if child+1<n and cli_fe_greater(s:, a: ids.at(child+1), b: ids.at(child)):
+sort.lsrk	20	1	not	(removed)	refused	10	if not cli_fe_greater(s:, a: ids.at(child), b: ids.at(root)): break
+sort.lsrk	20	1	not cli_fe_greater(s:, a: ids.at(child), b: ids.at(root))	true	refused	9	if not cli_fe_greater(s:, a: ids.at(child), b: ids.at(root)): break
+sort.lsrk	20	1	not cli_fe_greater(s:, a: ids.at(child), b: ids.at(root))	false	refused	13	if not cli_fe_greater(s:, a: ids.at(child), b: ids.at(root)): break
+sort.lsrk	30	1	not cli_fe_valid(s)	false	refused	11	if not cli_fe_valid(s): return -2
+sort.lsrk	30	1	not	(removed)	refused	10	if not cli_fe_valid(s): return -2
+sort.lsrk	30	1	not cli_fe_valid(s)	true	refused	18	if not cli_fe_valid(s): return -2
+sort.lsrk	33	1	and	or	refused	11	if count%2!=0 or missing>1 or (missing==1 and count!=2): return -2
+sort.lsrk	33	1	count%2!=0 or missing>1 or (missing==1 and count!=2)	true	refused	8	if count%2!=0 or missing>1 or (missing==1 and count!=2): return -2
+sort.lsrk	33	1	or	and	refused	7	if count%2!=0 or missing>1 or (missing==1 and count!=2): return -2
+sort.lsrk	33	1	count%2!=0 or missing>1 or (missing==1 and count!=2)	false	refused	11	if count%2!=0 or missing>1 or (missing==1 and count!=2): return -2
+sort.lsrk	33	1	or	and	refused	11	if count%2!=0 or missing>1 or (missing==1 and count!=2): return -2
+sort.lsrk	33	1	==	!=	refused	10	if count%2!=0 or missing>1 or (missing==1 and count!=2): return -2
+sort.lsrk	33	1	>	>=	refused	12	if count%2!=0 or missing>1 or (missing==1 and count!=2): return -2
+sort.lsrk	33	1	!=	==	refused	9	if count%2!=0 or missing>1 or (missing==1 and count!=2): return -2
+sort.lsrk	33	1	!=	==	refused	14	if count%2!=0 or missing>1 or (missing==1 and count!=2): return -2
+sort.lsrk	36	1	<	<=	refused	1	for i in 0..<n:
+sort.lsrk	37	1	not	(removed)	refused	10	if not ids.push(2*i): return -3
+sort.lsrk	37	1	not ids.push(2*i)	true	refused	10	if not ids.push(2*i): return -3
+sort.lsrk	37	1	not ids.push(2*i)	false	refused	12	if not ids.push(2*i): return -3
+sort.lsrk	39	1	<	<=	refused	0	for i in 0..<half:
+sort.lsrk	41	1	<	<=	refused	0	for i in 0..<n:
+sort.lsrk	48	1	<	<=	refused	0	for j in 0..<n:
+sort.lsrk	52	1	==	!=	refused	11	if missing==1:
+sort.lsrk	52	1	missing==1	false	refused	11	if missing==1:
+sort.lsrk	52	1	missing==1	true	refused	10	if missing==1:
+sort.lsrk	56	1	p<0	true	refused	15	if p<0: return p
+sort.lsrk	56	1	p<0	false	SURVIVED	37	if p<0: return p
+sort.lsrk	56	1	<	<=	SURVIVED	50	if p<0: return p

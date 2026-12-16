@@ -2,7 +2,7 @@
 
 Append [join](join) after the base prelude in GROUPS.tsv order. The
 group uses the existing gd_hasher, gd_hash_bytes, gd_finish and gd_fnv1a.
-No shared declaration changes are needed.
+The shared bindings and their remaining requirements are listed below.
 
 For a numeric map use gc_pages_create with a zeroed word pool, then
 gc_pages_fork to retain a version and gc_pages_drop to release it.
@@ -43,12 +43,27 @@ The flat production join includes the definition once.
 
 ## For the lead
 
-No shared declaration request. The open SEAMS.tsv entries still
-apply to these files. K owns scalar columns and their addresses,
-numeric ticket ordering and links. The game supplies custom Ord,
-Data and callback bodies. Rust still keeps backing chunks alive and
-lends fields of arbitrary game types. The two minimal probes are in
-repro/. Store reexports still use a separate projection.
+The Pages build now joins shared/blockbind.lsrk and shared/pagehash.lsrk
+through the lead's internal projection. Please add the following.
+
+* For paged.rs, gc_bound_put and gc_bound_take need a metered reply
+  with the actual actions, copied width, retired pages, rows and
+  spine visits from both path edits. We currently sample the path in
+  gc_pages_loan_work. Please supply an edit window for repeated hints,
+  plus a versioned game-value binding for tag 4 that owns handle reuse
+  and can lend stable typed fields to readers while a sibling grows.
+  The Rust adapter still backs those handles and materializes borrowed
+  references outside the arena.
+* For paged.rs, gc_pagehash_call kind 1 needs an overload on a live
+  GcBoundTable plus its key directory. It currently takes the packed
+  numeric GcPagedMap. The overlay round trips the signed map through
+  Data and gc_paged_map_decode. Kind 2 needs a Store leaf walk with
+  the original Work charges. The current vector callback takes one
+  contiguous slice. Provide a resource registration token for each
+  concrete callback including Marks over [i32; 2] and Mark, and
+  accessors for those private fields. Other game callbacks remain
+  open. The overlay binds the four known kinds by their named game
+  types and keeps one GcPageHash per ordinary resource slot.
 
 The parent and sibling ledgers have no duplicate Pages rows. Shared
 Data sources come from base/join. The group has no private copy in
@@ -70,9 +85,5 @@ The lead traced the release counters to game/store/src/column/codec.rs.
 Run bash oracle/reference.sh for the isolated stock column audit.
 See REPORT.md for counts and AUDIT-RESPONSE.md for the memory debt.
 
-At aa4e82d684 the parent check.sh build stops in oracle/providers.py
-because core/shared/records.lsrk ends at line 122 and Game Data now
-has 49 more lines, starting with GdsSort and GdsOrder. Please sync
-that provider and check the remaining shared modules with the lead's
-provider script. Pages uses the current base/join and holds no copy
-of records.lsrk. The three shared base files matched snapshot 007.
+The earlier records.lsrk mismatch was addressed by the lead in
+the 9103dc16d5 integration notes.

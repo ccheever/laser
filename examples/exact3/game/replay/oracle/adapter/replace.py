@@ -1,11 +1,13 @@
 """Overlay only the paths implemented in K. Each edit names its exact old boundary."""
 def apply(src):
+    # Apply all edits before writing each generated source once.
+    modules = {p.stem: p.read_text() for p in src.glob('*.rs')}
+
     def region(module,start,end,replacement):
-        file=src/(module+'.rs')
-        code=file.read_text()
+        code=modules[module]
         i=code.index(start)
         j=code.index(end,i+len(start))
-        file.write_text(code[:i]+replacement+code[j:])
+        modules[module]=code[:i]+replacement+code[j:]
     region('capsule','        self.tick.encode(&mut w);','        for frame in &self.frames','')
     region('capsule','        let mut h = Hasher::new();','\n    }','''        grbindings::ffi::gr_chain(previous,self.tick.0,w.as_bytes(),
             self.hash.is_some(),self.hash.unwrap_or_default(),
@@ -16,8 +18,7 @@ def apply(src):
         _ => 0,
     };
     grbindings::ffi::gr_category(kind,e.player.0).unwrap() as u16''')
-    search=src/'search.rs'
-    search.write_text(search.read_text().split('pub(crate) fn search(')[0]+
+    modules['search']=(modules['search'].split('pub(crate) fn search(')[0]+
                       (type(src)('oracle/adapter/search.rs')).read_text())
     region('codec','    if count > 0 && least == 0','    Ok(count)', '''    match grbindings::ffi::gr_count(count as u64,left as u64,least as u64).unwrap(){
         956=>return Err(refusal::nothing_held(count,at)),
@@ -42,8 +43,8 @@ def apply(src):
             }
             let tag=state.action as u16;
 ''')
-    region('codec','                1..=11 | 13 if','                    records.push', '''                1..=11 | 13 => headers[tag as usize]=Some(p.bytes),
-                12=>starting_save=Some(p.bytes),
+    region('codec','                1..=11 | 13 if','                    records.push', '''                1..=11 | 13 => {},
+                12=>starting_save=Some(p.bytes.to_vec()),
                 20=>{
 ''')
     region('codec','                    chain_seen = false;','                    let r = records.last_mut()', '''                }
@@ -62,10 +63,9 @@ def apply(src):
 ''')
     region("capsule","use exact_game_data::{Data, Hasher, Writer};","use std::fmt;", "use exact_game_data::{Data,Writer};\nuse grbindings::ffi as k;\n")
     def swap(module,old,new):
-        path=src/(module+'.rs')
-        data=path.read_text()
+        data=modules[module]
         assert data.count(old)==1,old
-        path.write_text(data.replace(old,new))
+        modules[module]=data.replace(old,new)
     swap('search','self.ticks_folded += 1;', '''self.ticks_folded=grbindings::ffi::gr_probe(true,false,0,self.ticks_folded).unwrap().folds;''')
     swap('search','if r.hash.is_none() {','''let reply=grbindings::ffi::gr_probe(false,r.hash.is_some(),r.chain,self.ticks_folded).unwrap();
         if reply.code==987 {''')
@@ -188,8 +188,7 @@ def apply(src):
         return (type(src)('oracle/adapter')/(name+'.rs')).read_text()+'\n'
     region('capsule','    pub(crate) fn tag(', '/// The longest interval', '}\n')
     region('capsule','pub(crate) fn schema(', 'pub(crate) fn shapes(', shim('frame'))
-    capsule=src/'capsule.rs'
-    capsule.write_text(capsule.read_text().split('    pub(crate) fn record(')[0]+'}\n'+shim('capsule'))
+    modules['capsule']=(modules['capsule'].split('    pub(crate) fn record(')[0]+'}\n'+shim('capsule'))
     region('text','pub(crate) fn hex','fn parse<',shim('text'))
     region('text','    match len > MAX_CAPSULE_BYTES','\n}', '''    match grbindings::ffi::gr_text_room(w.as_bytes().len() as u64,payload as u64).unwrap(){
         0=>Ok(()),
@@ -199,12 +198,11 @@ def apply(src):
     region('refusal','macro_rules! refusals','    ($( $name',shim('fragment')+'macro_rules! refusals {\n')
     # Restore &'static str from K's numeric code without leaking a String.
     import re
-    declarations=(src/'refusal.rs').read_text()
+    declarations=modules['refusal']
     codes=re.findall(r'= "E(\d{4})":',declarations)
     assert len(codes)==119
     arms=''.join(f'{int(c)}=>"E{c}",' for c in codes)
-    with (src/'refusal.rs').open('a') as f:
-        f.write("fn code_literal(id:u32)->&'static str{match id{"+arms+"_=>unreachable!()}}\n")
+    modules['refusal']+="fn code_literal(id:u32)->&'static str{match id{"+arms+"_=>unreachable!()}}\n"
     region('cause','    match e.kind()','\n}', '''    let kind=match e.kind(){
         IntErrorKind::Empty=>0,IntErrorKind::InvalidDigit=>1,
         IntErrorKind::PosOverflow=>2,IntErrorKind::NegOverflow=>3,
@@ -221,44 +219,16 @@ def apply(src):
     }''')
     region('text','const NAMES:', 'fn utf8(', '')
     region('text','fn parse<','fn malformed(', '')
-    text=src/'text.rs'
-    text.write_text(text.read_text().split('fn frame(')[0]+shim('lines'))
+    modules['text']=(modules['text'].split('fn frame(')[0]+shim('lines'))
     swap('codec','capsule::{digest, FrameData}', 'capsule::FrameData')
-    with (src/'codec.rs').open('a') as f:
-        f.write('\n#[cfg(all(test,debug_assertions))] use crate::capsule::digest;\n')
-    region('codec','    if source.len() > MAX_CAPSULE_BYTES', '    Ok(out)', '''    use data::DecodeError;
-    if grbindings::ffi::gr_binary_gate(source.len() as u64).unwrap()!=0 {
-        return Err(refusal::capsule_size(source.len(),MAX_CAPSULE_BYTES));
-    }
-    let mut out=Vec::new();
-    let mut at=0;
-    loop {
-        let part=grbindings::ffi::gr_next(source,at,crate::fault!(_options,TrailingParts),
-            crate::fault!(_options,IgnoreDigest)).unwrap();
-        let offset=part.at as usize;
-        match part.code{
-            900=>return Err(refusal::capsule_size(source.len(),MAX_CAPSULE_BYTES)),
-            901=>return Err(malformed(match part.detail{
-                0=>DecodeError::End{at:offset},
-                1=>DecodeError::Invalid{at:offset,what:"a bool"},
-                2=>DecodeError::Invalid{at:offset,what:"the end of the value"},
-                3=>DecodeError::Invalid{at:offset,what:"a length within the bytes"},
-                _=>unreachable!()
-            })),
-            902=>return Err(refusal::format()),
-            903=>return Err(refusal::suffix()),
-            904=>return Err(refusal::end_digest()),
-            0=>{},
-            _=>unreachable!()
-        }
-        if at!=0 {
-            out.push(Part{tag:part.tag as u16,required:part.required!=0,
-                bytes:source[part.body as usize..part.end as usize].to_vec()});
-        }
-        at=part.end;
-        if at as usize==source.len(){break;}
-    }
-''')
+    modules['codec']+='\n#[cfg(all(test,debug_assertions))] use crate::capsule::digest;\n'
+    region('codec','pub(crate) fn parts(source:', '/// A count read from', shim('wire'))
+    swap('codec','let all = parts_with(bytes, &_options)?;', 'let (all,headers) = parts_with(bytes, &_options)?;')
+    swap('codec','        let mut headers: [Option<Vec<u8>>; 14] = Default::default();\n', '')
+    for tag in (2,3,7):
+        swap('codec',f'take({tag})?,',f'take({tag})?.to_vec(),')
+    swap('codec','checkpoints.insert(at, (tick, p.bytes));','checkpoints.insert(at, (tick, p.bytes.to_vec()));')
+    swap('codec','checkpoints.push((tick, p.bytes));','checkpoints.push((tick, p.bytes.to_vec()));')
     region('codec','        w.u16(self.tag);','\n    }','''        let mut bytes=vec![0;7+self.bytes.len()];
         let n=grbindings::ffi::gr_write_part(&mut bytes,0,self.tag as u32,self.required,&self.bytes).unwrap();
         assert_eq!(bytes.len(),n as usize);
@@ -292,9 +262,8 @@ def apply(src):
 ''')
     region('cause','/// The save format','fn nested(', '')
     region('cause','/// What a nested fragment','/// The standard library',shim('cause'))
-    with (src/'cause.rs').open('a') as f:
-        arms=''.join(f'{c}=>"E{c:04d}",' for c in range(120,177))
-        f.write("fn cause_literal(id:u32)->&'static str{match id{"+arms+"_=>unreachable!()}}\n")
+    arms=''.join(f'{c}=>"E{c:04d}",' for c in range(120,177))
+    modules['cause']+="fn cause_literal(id:u32)->&'static str{match id{"+arms+"_=>unreachable!()}}\n"
     region('events','fn value(', 'pub(crate) fn render(', shim('value'))
     region('events','/// Whether a value of this shape','/// Each declared variant', '')
     region('events','    match s {','\n}', '''    match grbindings::ffi::gr_event_alias(s.as_bytes()).unwrap(){
@@ -410,8 +379,7 @@ def apply(src):
         return Err(refusal::count(f.events as usize,f.at as usize,bytes.len()-12));
     }
     frame_body(bytes,f,false).map_err(malformed)""")
-    with (src/'codec.rs').open('a') as f:
-        f.write('\n'+shim('payload'))
+    modules['codec']+='\n'+shim('payload')
     swap('codec','if all.last().map(|p| p.tag) != Some(255) && !crate::fault!(_options, TrailingParts) {',
         'if grbindings::ffi::gr_wire_end(all.last().map_or(0,|p|p.tag as u32),crate::fault!(_options,TrailingParts)).unwrap()!=0 {')
     region('codec','        data::shared_sort_by(&mut checkpoints', '        let header = Header {','''        let ticks:Vec<_>=checkpoints.iter().map(|(t,_)|t.0).collect();
@@ -430,7 +398,8 @@ def apply(src):
             assert_eq!(field as u16,tag);
             index+=1;
             if field>65535{return Err(refusal::missing_header(tag));}
-            Ok(headers[field as usize].take().unwrap())
+            let span=headers[field as usize];
+            Ok(&bytes[span.first as usize..span.end as usize])
         };
 ''')
     swap('history','use exact_game_core::data::{Data, Reader, Writer};','use exact_game_core::data::Writer;')
@@ -448,8 +417,7 @@ def apply(src):
 ''')
     swap('history','out.retain(|r| r.tick >= from && r.tick < to);','out.retain(|r| k::gr_in_span(r.tick.0,from.0,to.0).unwrap());')
     swap('history','if tick < start || tick > self.recorder.capsule.end_tick() {','if k::gr_history_at(start.0,self.recorder.capsule.end_tick().0,tick.0).unwrap()!=0 {')
-    history=src/'history.rs'
-    history.write_text(history.read_text().split('/// Plays `records`')[0]+shim('archive'))
+    modules['history']=(modules['history'].split('/// Plays `records`')[0]+shim('archive'))
     swap('history','self.extend_from_slice(bytes);','''let at=self.len();
         self.resize(at+bytes.len(),0);
         for (dst,src) in self[at..].chunks_mut(SPILL_BYTES).zip(bytes.chunks(SPILL_BYTES)) {
@@ -656,8 +624,7 @@ def apply(src):
     if (grbindings::ffi::gr_first_key(&widths,0).unwrap() as usize)<widths.len(){return Ok(());}
 ''')
 
-    with (src/'codec.rs').open('a') as f:
-        f.write('\n'+shim('encoding')+shim('saved'))
+    modules['codec']+='\n'+shim('encoding')+shim('saved')
     swap('codec','tick: data::decode(&p.bytes).map_err(malformed)?,','tick: Tick(scalar_read(tag,&p.bytes)?.value),')
     swap('codec','Sim::inspect(&p.bytes)','saved(&p.bytes,false)')
     swap('codec','data::decode::<Identity>(&take(1)?).map_err(malformed)?','''{
@@ -679,3 +646,8 @@ def apply(src):
     region('text','fn utf8(', '#[track_caller]', '')
     swap('text','let len = w.as_bytes().len() + 7 + payload;', 'let len = grbindings::ffi::gr_part_size(grbindings::width(w.as_bytes().len()),grbindings::width(payload)).unwrap() as usize;')
     swap('text','room(w, hex.len() / 2)?;', 'room(w, grbindings::ffi::gr_hex_size(grbindings::width(hex.len())).unwrap() as usize)?;')
+
+    for name, code in modules.items():
+        path=src/(name+'.rs')
+        if code != path.read_text():
+            path.write_text(code)

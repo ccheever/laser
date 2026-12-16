@@ -13,3 +13,44 @@ pub fn test_ses_inspect_visits() -> bool:
 	if ses_inspect_trace_value(empty: true, why: false)!=-5: return false
 	if ses_inspect_trace_value(empty: false, why: true)!=1: return false
 	return ses_inspect_trace_value(empty: false, why: false)==0
+
+// One losing candidate. The first pass must reject an oversized file
+// before advancing into its line and column or attempting another read.
+pub fn test_ses_inspect_candidate_extent() -> bool:
+	let src=b"\x00\x00\x00\x00\x01\x00\x00\x00\x04\x00\x00\x00file\x01\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00"
+	var buf: FixedArray[u8, 96]=fixed_new()
+	var w=HostWriter(at: 0, failed: false)
+	var r=HostReader(pos: 0, bad: false)
+	if ses_inspect_candidates(src: src.take(15), edit r:, edit w:, edit dst: buf.as_mut_slice()): return false
+	if r.pos!=12 or r.bad: return false
+	r.pos=0
+	if ses_inspect_candidates(src: src.take(16), edit r:, edit w:, edit dst: buf.as_mut_slice()): return false
+	if r.pos!=16 or not r.bad: return false
+	r=HostReader(pos: 0, bad: false)
+	if not ses_inspect_candidates(src:, edit r:, edit w:, edit dst: buf.as_mut_slice()): return false
+	return r.pos==src.len and not r.bad and not w.failed
+
+pub fn test_ses_inspect_losing_file_past_end() -> bool:
+	let src=b"\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x06\x00\x01\x00\x00\x00\x00\x01\x00\x00\x00\x04\x00\x00\x00abc"
+	var dst: FixedArray[u8, 128]=fixed_new()
+	return ses_style_read(src:, edit dst: dst.as_mut_slice())==-2
+
+pub fn test_ses_inspect_reference_pages() -> bool:
+	var buf: FixedArray[u8, 27]=fixed_new()
+	if ses_inspect_ref(index: 0, edit dst: buf.as_mut_slice().take_mut(8))!=-1: return false
+	if ses_inspect_ref(index: 4294967295, edit dst: buf.as_mut_slice())!=9: return false
+	if ses_inspect_next(buf.as_slice())!=-4294967297: return false
+	if ses_inspect_next(b"ab\x00")!=2 or ses_inspect_next(b"abc")!=3: return false
+	if ses_inspect_next(b"")!=0 or ses_inspect_next(b"\x00")!=-1: return false
+	if ses_inspect_next(b"\x00?@@@@@@@")!=-1 or ses_inspect_next(b"\x00@@@@@@@P")!=-1: return false
+	if ses_inspect_chunk(part: b"abc", edit dst: buf.as_mut_slice().take_mut(2))!=-1: return false
+	if ses_inspect_chunk(part: b"abc", edit dst: buf.as_mut_slice().take_mut(3))!=3: return false
+	if not buf.as_slice().eq_at(0,b"abc"): return false
+	let s=b"when dark  : value"
+	if ses_inspect_link_plan(source: s, start: 0, end: 18, first: 0, edit refs: buf.as_mut_slice().take_mut(26))!=-1: return false
+	if ses_inspect_link_plan(source: s, start: 0, end: 18, first: 0, edit refs: buf.as_mut_slice())!=(as_i64(27)<<32)+9: return false
+	if ses_inspect_next(buf.as_slice())!=-2 or ses_inspect_next(buf.as_slice().tail(9))!=-3: return false
+	if ses_inspect_next(buf.as_slice().tail(18))!=-4: return false
+	if ses_inspect_link_plan(source: s, start: 5, end: 18, first: 4294967294, edit refs: buf.as_mut_slice())!=-2: return false
+	if ses_inspect_link_plan(source: s, start: 5, end: 18, first: 4294967293, edit refs: buf.as_mut_slice())!=(as_i64(9)<<32)+4: return false
+	return ses_inspect_next(buf.as_slice())==-4294967297

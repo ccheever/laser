@@ -1,0 +1,50 @@
+{
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "workload": "two modules including Oxc",
+  "batch": 10,
+  "command": [
+    "cargo",
+    "test",
+    "--offline",
+    "--locked",
+    "--no-run",
+    "--message-format=json-render-diagnostics",
+    "-p",
+    "exact-static-web",
+    "--lib",
+    "--config",
+    "profile.test.package.exact-static-web.opt-level=3",
+    "--config",
+    "profile.test.package.exact-plan.opt-level=3"
+  ],
+  "rows": [
+    "4 413 301250 1152750",
+    "4 413 271042 742416",
+    "4 413 883125 882334",
+    "4 413 259500 414792",
+    "4 413 1202834 2668291",
+    "4 413 504833 428667",
+    "4 413 285833 702042",
+    "4 413 670125 1476625",
+    "4 413 630167 706125",
+    "128 8423 18824375 8521417",
+    "128 8423 65739125 16061333",
+    "128 8423 22747333 18833958",
+    "128 8423 60672833 29685000",
+    "128 8423 45686666 17641875",
+    "128 8423 48459416 20591875",
+    "128 8423 41414667 17812500",
+    "128 8423 39247084 21596417",
+    "128 8423 31012167 51393791"
+  ],
+  "columns": [
+    "declaration_pairs",
+    "bytes",
+    "rust_ns",
+    "adapter_ns"
+  ],
+  "peak_rss_bytes": 12058624
+}

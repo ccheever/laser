@@ -37,7 +37,9 @@ process peak RSS, with no speed threshold.
 
 ## Running the checks
 
-Keep the sibling facts and shared directories and the web types file beside windows.
+Keep the sibling active, facts, resources, shared and sources directories
+and the web types file beside windows. Archive verification also reads the
+Laser source crates used by the Pilot probe.
 Use the environment in the web README. Set RUST_TREE to the Exact3
 checkout, CARGO_TARGET_DIR to a disposable build directory, LASER and
 LASER_LEAN_CHECK to the pinned tools and LASER_CACHE_DIR to scratch.
@@ -46,12 +48,13 @@ The evidence uses K_PIN, EXACT3_PIN and the selected rustc. Run here.
 
 | Command | Work |
 |---|---|
-| `./check.sh` | Stock fixture controls and accepted height publications, K checks, per-file kmutate sample, isolated linked web and dependent suites. Writes evidence.json and exits nonzero for failed tests. |
-| `./check.sh k` | Native and wasm release builds with Lean, execution, comparison with Rust, three-engine replay, 95 early returns and hand seeds. Reads the recorded per-file mutation sample. |
+| `./check.sh` | Stock fixture controls and accepted height publications, K checks, per-file mutation archive verification, isolated linked web and dependent suites. Writes evidence.json and rejects changes to the stock failure sets, incomplete batches and missing dispatch. Raw suite exits remain visible. |
+| `./check.sh k` | Native and wasm release builds with Lean, execution, comparison with Rust, three-engine replay, per-binding early returns and hand seeds. Verifies the recorded mutation inputs and results. |
+| `./check.sh build` | Build both K targets from committed sources without Exact3. |
 | `./check.sh replay` | Just the three-engine replay with the checked-in data and shared types. Does not need an Exact3 checkout. |
 | `./check.sh controls` | Stock grouped and height publications, keyed-stack construction, browser parser, three list declaration controls, the route split measurement and the painted pixel test. Captures the stock failures. |
 | `./check.sh record` | Regenerate the vectors from Rust, including the grouped publisher. Review diffs before adopting them. |
-| `bash oracle/mutate.sh` | One seeded fault per implementation file. Each copy must pass unchanged first. |
+| `bash oracle/mutate.sh` | Refresh mutation evidence for changed files named on the command line. Without names it sweeps all implementations. Each copy must pass unchanged first. |
 | `./check.sh bench` | Rebuild both release libraries and collect seven raw pairs for cold_count. |
 
 The large Cargo suite runs six test targets per batch plus separate
@@ -66,6 +69,11 @@ slow on a shared host. The focused tests overlap with the full run.
 * Reach uses the plan's wire IDs. The adapter borrows text and converts
   the two edge units, IEEE payloads and option tag. K parses, admits
   and generates the helper. Static JS fragments are in K source.
+  Fields over 64 KiB travel in chunks. K retains decimal position, 800
+  significant digits and a sticky digit across calls. The differential
+  feeds both parse paths identical bytes. Margin parsing rejects NaN,
+  compares signed zeros by bits and keeps the sign of underflow to zero.
+  Numeric membership tests compare NaN by Rust equality semantics.
 * The four plan consumers import the lead's shared/plan_view.lsrk.
   The overlay links shared/adapter/plan_view.rs by path. Each query
   borrows columns for the duration of the call. The plan retains window
@@ -73,9 +81,12 @@ slow on a shared host. The focused tests overlap with the full run.
 * view.lsrk constructs the window links and child index, decodes
   literal and derived bindings, classifies style tags, remaps route
   events and looks up action parameters. lazy_view.lsrk reads the same
-  columns for arm ancestry, event and property checks. Rust supplies
-  CSS point conversions, scoped active reads, slot owners, page view,
-  route selection and form, drawing and world admission.
+  columns for arm ancestry, event and property checks. It requests
+  projections from the plan group through the sources peer. Navigation
+  uses the resources group’s K shell walk. Rust supplies CSS point
+  conversions, slot owner rows, route selection, component and baked
+  facts. The active group’s K walk
+  follows derives and resource inputs for the depth and capture checks.
 * cards.lsrk resolves grouped ownership, literal sources, card guards
   and list styles, orders children, selects arms and emits a program
   for the K adjacency check. K also interns strings, compacts ranges,

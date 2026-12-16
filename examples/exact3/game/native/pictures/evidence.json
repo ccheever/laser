@@ -135,16 +135,40 @@
       0
     ],
     [
-      "xcrun --sdk macosx metal --version",
-      1
-    ],
-    [
-      "rustc --edition=2021 -C overflow-checks=yes $WORK/isolation.rs -o $WORK/isolation --test",
+      "$LASER build directory.lsrk --release --lean --emit-abi $WORK --static-lib $WORK/libdirectory.a",
       0
     ],
     [
-      "$WORK/isolation",
+      "$LASER build $WORK/names.lsrk --release --lean --target=wasm32 -o $WORK/names.wasm",
       0
+    ],
+    [
+      "node ../../web/store/oracle/replay.mjs $WORK/names.wasm",
+      0
+    ],
+    [
+      "$LASER test $WORK/names.lsrk --json --native-timeout-ms 3600000",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes $WORK/both.rs -o $WORK/both --test -l static=directory -L native=$WORK -l static=tinypictures",
+      0
+    ],
+    [
+      "$WORK/both",
+      0
+    ],
+    [
+      "$WORK/both",
+      101
+    ],
+    [
+      "$WORK/both --ignored",
+      0
+    ],
+    [
+      "$WORK/both --ignored",
+      101
     ],
     [
       "cargo build --locked --offline --manifest-path $RUST_TREE/game/Cargo.toml -p exact-game-native-pictures --lib --message-format=json",
@@ -203,13 +227,24 @@
     "renewal_comparisons": 120,
     "adapter_entries": 3,
     "correct_answer_bypasses_refused": 3,
-    "rust_passed": 2,
-    "rust_ignored": 0
+    "sampled": 32,
+    "sampled_refused": 31,
+    "rust_adapter": 0,
+    "rust_stock": 0,
+    "rust_portable": 4,
+    "rust_passed": 4,
+    "rust_ignored": 2
   },
   "tests": {
-    "directory tests extracted from both.rs": {
+    "portable/both.rs default": {
       "passed": 2,
-      "ignored": 0
+      "ignored": 2,
+      "group": "portable"
+    },
+    "portable/both.rs synthetic readbacks": {
+      "passed": 2,
+      "ignored": 0,
+      "group": "portable"
     }
   },
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
@@ -234,12 +269,88 @@
       "overflow": 0
     }
   },
-  "platform": "error: error: cannot execute tool 'metal' due to missing Metal Toolchain; use: xcodebuild -downloadComponent MetalToolchain",
+  "directory": {
+    "lean_approved": 9,
+    "sites": 21,
+    "residual": 12,
+    "wasm": 4,
+    "laser_test": 4,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "sha256": "6a4aeb1be5565ac61050a6bd0b1b1443b1dace30757a7d9bca1a1243928907d4"
+  },
+  "portable_tests": {
+    "default": [
+      "each_invocation_writes_in_a_directory_of_its_own",
+      "seeded_one_directory_for_every_invocation_is_refused"
+    ],
+    "synthetic readbacks": [
+      "seeded_a_window_fixtures_picture_one_channel_off_is_refused",
+      "every_window_fixtures_picture_is_the_references_byte_for_byte"
+    ]
+  },
+  "platform_not_run": {
+    "native and wgpu draws": [
+      "seeded_a_window_fixtures_picture_one_channel_off_is_refused",
+      "every_window_fixtures_picture_is_the_references_byte_for_byte"
+    ],
+    "window_loss.rs": [
+      "seeded_window_surface_loss_at_acquire_and_present",
+      "seeded_window_device_loss_returns_the_owner_and_recovers",
+      "seeded_surface_loss_during_renewal_asks_again",
+      "a_close_after_present_loss_ends_before_requesting_a_window",
+      "only_a_shown_frame_resets_the_renewal_count",
+      "seeded_renewal_and_device_restore_wait_for_the_raced_size"
+    ],
+    "window_loss/schedules.rs": [
+      "every_surface_loss_schedule_shows_or_stops",
+      "the_held_screenshot_recovers_or_returns_the_surface_reason_before_its_deadline"
+    ]
+  },
   "controlled_sites": [
     "probe/gnp_diff_0",
     "probe/gnp_fault_1",
     "renew/gn_vulkan_due_0"
   ],
+  "sweep": {
+    "manifest": "oracle/mutation-inputs.json",
+    "fingerprint": "14b0be8558c45edd476d47e8bc31fd4b66ae6be24fe3da76f8a9d4228d998e13",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "seed": 1,
+    "tables": {
+      "directory": {
+        "table": "oracle/directory.tsv",
+        "sha256": "89985cf83d0024760969e8fc03fcadd2e68aa0efc9a1904b1d19dccc09a2d53d",
+        "source_sha256": "aed49acb9f9bfe26af2679150638138f8d537e0b901ac80796525b0251c58768",
+        "refused": 8,
+        "tried": 8
+      },
+      "pictures": {
+        "table": "oracle/mutations.tsv",
+        "sha256": "1085ac08f5f0f975f1b770a60e4ec5b866625ebf60a04e36de3881cc10153546",
+        "source_sha256": "98a17a0ff1d623fdf3568bd89aa573be5eeca4f8a7c4151d75a24148dee2bde6",
+        "refused": 7,
+        "tried": 8
+      },
+      "trace": {
+        "table": "oracle/trace.tsv",
+        "sha256": "61594700a50f9e08ac3185adab8acd9e244beec35da22becf4ebd041207040e7",
+        "source_sha256": "d219b1bce240e10493c5e9af3b0e6c2247a886732206943960c1bcdbdd13fe2d",
+        "refused": 8,
+        "tried": 8
+      },
+      "window": {
+        "table": "oracle/window.tsv",
+        "sha256": "757e1bb04b46524fed0631e755d92e29cfc24bf45c7d98f9c56b7d647415a7ec",
+        "source_sha256": "45173bd12e0db288eff36c227a372a0514bf2a728301e27fcf69dba6c8d964d6",
+        "refused": 8,
+        "tried": 8
+      }
+    }
+  },
   "trace": {
     "commands": [
       [

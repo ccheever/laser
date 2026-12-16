@@ -78,7 +78,9 @@ def live(target,dest,run,report,save,steps):
             packages(tree,result,save)
             save()
         if "faults" in steps and method=="linked":
-            report["bypass"],report["trace"],report["original_methods"]=fault_checks(tree,dest,run)
+            report["bypass"],report["trace"],report["original_methods"],report["browser_trace"]=fault_checks(tree,dest,run)
+            report["browser_reached_k"]=sorted(k for k,v in report["browser_trace"].items()
+                                               if v["passed"] and "ses_host_undo" in v["calls"])
             report["binding_entries"]=len(report["original_methods"])
             report["refused"]={key:sum(row[0]==key and row[-1] for row in report["bypass"])
                                for key in ("SES_SKIP","SES_REPLACE","SES_ORIGINAL","SES_SITE")}

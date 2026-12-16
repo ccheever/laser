@@ -8,7 +8,7 @@ The Rust oracle uses real suspended futures. A K poll takes an explicit continua
 
 K reserves a free link before giving out a live slot. Each callback runs with no loan on the links. The next request chooses the first available record class after draining work, including a final empty probe after exactly 32 records. The release vectors cover 0, 1, 31, 32, 33, 63, 64, 65 and 514 tree slots under seven budgets. The integrated fixture adds two interleaved jobs with independent arena holds. The boundary still backs the slots with Rust boxes and calls the tree and journal.
 
-The current seven paired runs of 2,097,152 polls each gave median times of 3,415,375 ns in Rust and 1,631,959 ns in K. Median peak RSS was 1,851,392 bytes for both. See [raw samples](oracle/samples.json). Each fresh Rust future charges once. K runs a loop in one call per group of 8192 polls. Timing excludes startup but RSS includes it. These samples ran on a shared Mac during other builds. This workload measures the checkpoint kernel and its optimizer. A real solver would also exercise the stack, tree and graph.
+The current seven paired runs of 2,097,152 polls each gave median times of 5,102,875 ns in Rust and 1,622,792 ns in K. Median peak RSS was 1,867,776 bytes for both. See [raw samples](oracle/samples.json). Each fresh Rust future charges once. K runs a loop in one call per group of 8192 polls. Timing excludes startup but RSS includes it. These samples ran on a shared Mac during other builds. This workload measures the checkpoint kernel and its optimizer. A real solver would also exercise the stack, tree and graph.
 
 The first adapter run failed to compile the with_leaf release example while the benchmark replaced the binding rlib. Separate output names and content-keyed bindings fixed the race. The release owner then passed all 112 API and 22 columns tests including ignored tests. Later changes are gated by the same suites.
 
@@ -121,3 +121,83 @@ On both targets 1,644 of 3,141 focused sites and 8,121 of 14,231 joined sites we
 The full gate matched 245 vectors and 6,880 calls across all 19 cases. The stock API and columns suites passed 112 and 22 tests and reached 88 installed bindings. The separate fixture run passed 19 tests. Fifteen additional probes passed on both builds. Together they called 111 bindings. The matched control ran eight API and two columns reference cases. Both the skipped call and discarded reply caused a Rust test failure on 90 bindings and changed later call traces on 21. All nine new bindings and all four extra write scenarios failed actual tests in both modes. The check also refused every masked substitution and all 22 targeted faults. See [the recorded evidence](evidence.json).
 
 The fresh sweeps rejected 39 of 40 edits to services.lsrk, 34 of 40 to sink.lsrk and all 30 possible edits to deterministic.lsrk. No run timed out. [The seven equivalents](mutation-survivors.tsv) cover a local release immediately before destruction, a recording bit that agrees on both sides of a count-only loan, compact versus wide rollback calculations and a locally fixed owner. Fourteen unchanged files retain their earlier samples. Across 17 implementations the reports record 652 refusals and 18 equivalents. All implementation hashes match the ledger. All seven coverage rows retain their previous rungs.
+
+## Integrated owner join at 31a620780c
+
+Flat production manifests still serve consumers that cannot import sibling modules. A full session must request the owner variants as a set. Selecting just the saved overlay left the page operations unresolved. Bringing in the jobs clients also required staging the generated exchange records before importing postings. The two test entry points now share this construction. Both use the lead's source reader for other producers and the local disposable files for mutated jobs.
+
+A capacity of 37 exposes the high half of the ticket hash. For serials 1 and 2 with the same run, the pending and rehash paths must select different known buckets. A checked multiply fails on the second input. Cutting either wide free list now fails a named K test as well. No Rust recompilation is needed to demonstrate these three failures.
+
+Cold fragment selection now borrows the two candidate handles with an explicit presence bit. A present fragment numbered zero survives the transfer. K chooses the live handle first. An observation with serial zero is absent for previous-run lookup, while u64::MAX is valid. The transient flag is consumed exactly once. The paired Rust and K probe also exercises a previously pooled frame. The remaining observation payloads and ancestor installation still belong to the shared transaction and graph.
+
+The 200 fresh sweep edits produced 196 refusals and four equivalent changes. Retaining declarations transitively reachable from each file's tests reduced the number of full focused reruns to four beyond the unchanged controls. The compiler pin, both generated suites and their transitive imports are part of each new key. The older samples are historical evidence only.
+
+The clean gate at e621fce69b on 3214567e passed all 356 focused and 11 joined cases on the three native arms and on Wasm. Both targets approved 1,653 sites with 1,497 residual in the focused entry and 8,552 with 6,351 residual in the joined entry. The Rust-free build and full comparison produced identical K entries, exchange records and Wasm products. The joined entry has 2,987 symbols and reaches all 217 jobs functions from its tests or the focused tests.
+
+The API, columns and additional named-provider runs passed 112, 22 and 19 cases. The two stock suites called 89 distinct bindings. The 16 paired probes on each side brought the combined coverage with fixtures to all 114 bindings. Tracking source locations found 148 installed call sites, of which 144 executed. The 140 challenge routes cover 136 distinct sites. Each challenge changed either the test outcome or a downstream call. The route inventory and the unchecked sites are recoverable from [the evidence](evidence.json). This distinction matters when separate callers publish and look up the same entry or handle different shape completion paths.
+
+## Persistent frame storage
+
+I reran the previous tree at 24f158672a on compiler 3214567e before editing. The 356 focused cases, 11 joined cases, 112 API cases, 22 columns cases, 19 provider cases, 16 paired cases and 114 binding controls passed. The old input keys still matched. Both base files matched snapshot 007.
+
+The frame adapter used to own two vectors of numeric rows. LaJobFramePage now retains the lead's frame payload and typed provider state between calls. Absolute tokens keep their high bits. A pop consumes both rows. Reuse of the same slot starts with an empty continuation. A native owner page covers 4,096 frames and the adapter retains the opaque solver objects and actual shape references. The paired probe crosses two page boundaries in both directions and reuses the same stack. The generated comparison uses a Rust stack of the ABI inputs as its reference. It checks storage and ordering only. The separate stock suites exercise the actual solver interactions.
+
+The first integrated run refused a skipped la_jobs_pop through a second panic during Drop. The audit requires an ordinary failed test. Pop now asks for a slot against a temporary depth and consumes the retained frame only after receiving one. The selected restart test now fails normally on a skipped call and on an incorrect return. The masked control still passes and the audit rejects it.
+
+The merge through 2eb275736a added the lead's shared services to the joined build. The previous local join failed with unresolved names including LaInlineOwner. The group now uses the lead's order directly. The five historical samples keep their original compiler, input hashes and raw results. [The integration delta](oracle/integration-inputs.json) pins both contexts separately. All five fixed inputs match exactly. Dispatch and handoff gained a calculation import in the full program. No new mutation coverage is claimed for that dependency.
+
+The full check on 3214567e passed 356 focused and 11 joined cases on all three native arms and Wasm. Each target approved 1,653/3,150 focused sites and 9,487/16,288 joined sites. The gate replayed 245 vectors and 6,880 calls and ran at least one million generated comparisons per family. It refused 17 fixed faults and 22 integrated faults. API, columns and named providers passed 112, 22, 19 cases respectively. Both paired runs passed 17. The 117 bindings had 143 challenged routes across 139 of 151 installed caller locations.
+
+LaJobFramePage passed 2 fixed cases on native and Wasm and 1,000,000 generated comparisons. Its test entry approved 118/123 sites on each target.
+
+## Persistent cold streams
+
+The cold adapter now lends one row per operation. K retains observations and bookmarks independently, overwrites the discarded suffix after rollback and advances a read cursor during drain. Each owner holds up to 4,096 rows. The extra paired case stages 8,193 of each, preserves 4,096 observations and 4,097 bookmarks, and appends a bookmark with the maximum serial. It checks the surviving rows in order. A separate generated comparison uses Rust vectors as the storage reference. The native transaction continues to install the drained results into its own graph and caches.
+
+The public bookmark reader returns the original borrowed BTreeSet. Its projection checks the order and uniqueness of the K view before collection and expires on insertion. All 18 paired cases passed the reduced run on both sides. The scratch mutation run initially lacked its survivor ledger after completing all 40 edits. Reviewing the original TSV with that file present verified all 40 refusals without a second sweep.
+
+The full check on 3214567e passed 356 focused and 11 joined cases on all three native arms and Wasm. Each target approved 1,653/3,150 focused sites and 9,487/16,288 joined sites. The gate replayed 245 vectors and 6,880 calls and ran at least one million generated comparisons per family. It refused 17 fixed faults and 22 integrated faults. API, columns and named providers passed 112, 22, 19 cases respectively. Both paired runs passed 18. The 120 bindings had 146 challenged routes across 142 of 154 installed caller locations.
+
+LaJobColdPage passed 2 fixed cases on native and Wasm and 1,000,000 generated comparisons. Its test entry approved 62/69 sites on each target.
+
+LaJobFramePage passed 2 fixed cases on native and Wasm and 1,000,000 generated comparisons. Its test entry approved 118/123 sites on each target.
+
+## Deterministic font and queued edit cases
+
+The new probes cover four more paths in the stock job and adapter. They close an unsealed posting, drain an empty cold pass after serial wrap, retire a patch and reuse generation marks after clear and reclaim. The control inventory now requires each installed caller location to appear both in a runtime trace and in a skip, discard and masked substitution challenge.
+
+The original job tests now ask K for the deterministic metrics, fallback and capabilities in addition to shaping. The generated comparison uses an independent stream seeded with 0x63d0561873be401c. Every generated string goes to the unchanged Rust Shaper implementation. All seven metric results and both the original and resized face sizes travel as bit patterns. The producer accepts a u32 span. For larger strings the deterministic provider sees a nonempty maximum span and the ABI adds back the unaddressed suffix. It never reads the string. The fixed vectors cover empty strings, the maximum and one more than the maximum.
+
+The first font sample missed a changed NaN payload at an even low bit. The added quiet NaN vector catches that fault. The revised test refused 34 of 40 changes. The [six equivalents](oracle/font_survivors.tsv) cover two ways to assign the same maximum and four constants implied by the deterministic capabilities. The fixed inputs and the exact producer declarations are hashed independently of the older sweeps.
+
+The two-cancellation case also exercises the K transfer owner. It stores each captured token until consumption and keeps the spare ids for the next enqueue. Growth still follows K ring offsets. The host retains the anonymous edit and lends the correct tree at invocation. A paired wraparound case compares 16,388 numbered edits with the original VecDeque. It drains the ring after growth and uses the same job again. A first mutation sample missed an incorrect generation check and a missing session write because the output still held the input. A separate readback from a zero-generation row caught both. The updated sample refused all 40 mutations.
+
+The full check on 3214567e passed 356 focused and 11 joined cases on all three native arms and Wasm. Each target approved 1,675/3,174 focused sites and 9,487/16,288 joined sites. The gate replayed 245 vectors and 6,880 calls and ran at least one million generated comparisons per family. It refused 17 fixed faults and 22 integrated faults. API, columns and named providers passed 112, 22, 19 cases respectively. Both paired runs passed 23. The 125 bindings had 163 challenged routes across 159 of 159 installed caller locations.
+
+LaJobColdPage passed 2 fixed cases on native and Wasm and 1,000,000 generated comparisons. Its test entry approved 62/69 sites on each target.
+
+LaJobFramePage passed 2 fixed cases on native and Wasm and 1,000,000 generated comparisons. Its test entry approved 118/123 sites on each target.
+
+LaJobWritePage passed 2 fixed cases on native and Wasm and 1,000,000 generated comparisons. Its test entry approved 43/47 sites on each target.
+
+The independent generated pass matched all 1,000,000 font cases bit for bit against the stock Rust methods. The two font ABI vectors passed all native arms and Wasm. All 159 installed caller locations were observed and challenged. The four write routes additionally require actual Rust test failures when the K reply is withheld or replaced.
+
+## Configured solver case
+
+The configured fixture puts its Probe type inside the Rust test function. Its factory captures a child key and a question. Rust provides no public accessors to those fields. The additional library case reads the stock fixture from the pinned tree, preserving the tree construction, three question variants, child solver, budget and refusal assertions. Only the extra adapter case replaces the local constructor and step body. K stores the generational child key, default question tag and stage. The original control and both ordinary passes over the integration test still use the native private type.
+
+A third turn is an error in both implementations. Fixed tests cover that signal, invalid questions, a short loan, duplicate capture and independent owners. The generated model checks the two asks and third-turn signal over fresh owners. The reduced paired runs passed. Skipping either capture or ask and independently replacing its reply all failed the selected Rust case. All 40 sampled mutations were refused by the fixed tests.
+
+The full check on 3214567e passed 356 focused and 11 joined cases on all three native arms and Wasm. Each target approved 1,675/3,174 focused sites and 9,487/16,288 joined sites. The gate replayed 245 vectors and 6,880 calls and ran at least one million generated comparisons per family. It refused 17 fixed faults and 22 integrated faults. The API pass counted 113 successes including all 112 stock cases and the extra configured case. Columns passed 22 cases and the named providers passed 19. Both paired runs passed 24, including the configured case again. It is a single extra case. The original API and columns tests reached 96 bindings, with the two additional configured methods bringing that count to 98. The 127 bindings had 165 challenged routes across 161 of 161 installed caller locations.
+
+LaJobColdPage passed 2 fixed cases on native and Wasm and 1,000,000 generated comparisons. Its test entry approved 62/69 sites on each target.
+
+LaJobFramePage passed 2 fixed cases on native and Wasm and 1,000,000 generated comparisons. Its test entry approved 118/123 sites on each target.
+
+LaJobProbe passed 2 fixed cases on native and Wasm and 1,000,000 generated comparisons. Its test entry approved 23/26 sites on each target.
+
+LaJobWritePage passed 2 fixed cases on native and Wasm and 1,000,000 generated comparisons. Its test entry approved 43/47 sites on each target.
+
+## Runner formatting review
+
+The four owner sweeps used oracle/retained.py with SHA-256 `2b859c2d55fb81f4f30eb51a11c80eec481dcf210779a90296a448b53fe6b570`. Removing one blank line at EOF changed the reviewed script key to `ea900ab5fac77f42a9b0ff515fc0b76dbaa41945e215a63cb8f2111efd9a6b98`. I compared the parsed Python trees including source positions, reran the four owner samples and checked that each current ledger differs only in that script hash. The K inputs, test vectors, compiler pins and raw TSV hashes are unchanged.

@@ -2,6 +2,9 @@ from pathlib import Path
 import shutil, os, subprocess
 root=Path.cwd()
 tree=Path(os.environ['TMPDIR']).resolve()/'rust-tree'
+if os.environ.get('LANE_ROOT'):
+    prior=Path(os.environ['LANE_ROOT'])/'scratch/reference'
+    if (prior/'.prebuilt-copy').is_file(): tree=prior
 source=Path(os.environ.get('RUST_TREE','')).resolve()
 tool=tree/'apple/tool'
 def reset():

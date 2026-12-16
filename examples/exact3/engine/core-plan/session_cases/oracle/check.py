@@ -15,9 +15,12 @@ ROOT = HERE.parent
 sys.path[:0] = [str(ROOT / 'oracle'), str(ROOT)]
 from identity import pins, save
 import parity_report
+import sweeps
+
+PROGRAMS = {}
 from session.oracle.inputs import dependencies
 
-PROBE = sys.argv[2] if len(sys.argv) == 3 and sys.argv[1] == "probe" else None
+PROBE = sys.argv[2] if len(sys.argv) == 3 and sys.argv[1] in ("probe", "probe-wasm") else None
 REPLAY = sys.argv[1:] == ["replay"] or PROBE is not None
 RUST = None if REPLAY else Path(os.environ["RUST_TREE"]).resolve()
 TARGET = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
@@ -125,18 +128,25 @@ def replay(stem, source, tests, mutations):
     if PROBE and PROBE != stem:
         return
     path = stem + '.lsrk'
-    (WORK / path).write_text(source + '\n' + tests)
-    if PROBE:
+    PROGRAMS[stem] = source + '\n' + tests
+    (WORK / path).write_text(PROGRAMS[stem])
+    if PROBE and sys.argv[1] == 'probe':
         run(2, *parity_report.command(LASER, path))
         return
-    run(1, LASER, 'verify', path, '--lean')
-    run(2, *parity_report.command(LASER, path))
-    n = report["rungs"]["2"][-1]["tests"]
+    if PROBE:
+        n = len(re.findall(r'^(?:pub )?fn test_\w+\(', source + '\n' + tests, re.M))
+        assert n > 0
+    else:
+        run(1, LASER, 'verify', path, '--lean')
+        run(2, *parity_report.command(LASER, path))
+        n = report["rungs"]["2"][-1]["tests"]
     run(1, LASER, "build", path, "--release", "--lean", "--target=wasm32", "-o", stem + ".wasm")
     out = run(2, "node", ROOT / "oracle/wasm.js", stem + ".wasm", "--suite", path, n)
     checked, expected = map(int, re.fullmatch(r"wasm replay (\d+)/(\d+) passed", out.strip()).groups())
     assert checked == expected == n
     report['rungs']['2'][-1].update(passed=checked, tests=expected)
+    if PROBE:
+        return
     for name, old, new in mutations:
         if source.count(old) != 1:
             raise ValueError(old)
@@ -148,6 +158,8 @@ def replay(stem, source, tests, mutations):
 
 def clock(data):
     replay('clock', (ROOT / 'session/clock.lsrk').read_text(), clock_tests(data), [
+        ('signed_zero', 'step<=0.0', 'step<0.0'),
+        ('finite_mask', 'bits&0x7ff0000000000000', 'bits&0x7ff8000000000000'),
         ('limit', 'now>9007199254740991.0', 'now>=9007199254740991.0'),
         ('finite', 'return 3', 'return 4'),
         ('bypass', 'clock[0]=f64_to_bits(now)', 'clock[0]=clock[0]'),
@@ -156,6 +168,8 @@ def clock(data):
 
 
 def portable():
+    import font
+    import edges
     import bounds
     import route
     import suite
@@ -165,11 +179,15 @@ def portable():
     replay('bounds', suite.subset(['cp_session_preflight', 'cp_session_launchable', 'cp_session_boot_error', 'cp_session_advance']),
            bounds.tests(read('bounds.tsv')), bounds.EDITS)
     replay('store', suite.subset(suite.SETTINGS), suite.setting_tests(read('settings.tsv')), suite.STORE_EDITS)
+    replay('font', font.provider(), font.tests(read('font.tsv')), font.EDITS)
     replay('forged', route.provider(), route.tests(read('route.tsv')), route.EDITS)
-    tests = suite.tests(suite.expand(read('calls.tsv'))) + values.tests(read('writes.tsv'))
+    data = suite.expand(read('calls.tsv'))
+    data.update(edges.rows(read('edges.tsv')))
+    tests = suite.tests(data) + edges.invalid_parent() + values.tests(read('writes.tsv'))
     replay('turns', suite.provider(), tests, suite.TURN_EDITS)
     if not PROBE:
         values.build(run, WORK, LASER)
+        sweeps.verify(report, PROGRAMS)
 
 
 def finish(stock, integrated):
@@ -183,23 +201,27 @@ def finish(stock, integrated):
     agree('calls.tsv', suite.compact(data))
     report['calls.tsv'].update(cases=len(data), calls=sum(map(len, data.values())))
     forged = 'a_forged_route_keeps_neither_a_duplicate_identity_nor_an_unmatched_url'
-    unresolved = sorted(set(tests) - set(data) - {forged})
+    font = 'route_font_size_checks_closed_alternatives_for_named_text_styles'
+    assert font in tests and report['font.tsv']['lines'] == 4
+    unresolved = sorted(set(tests) - set(data) - {forged, font})
     report['rust_only'] = unresolved
     assert set(data) < set(tests) and forged in tests
-    assert unresolved == ['route_font_size_checks_closed_alternatives_for_named_text_styles',
-                          'state::work_tests::the_window_payload_keeps_the_region_and_prepared_sizes']
+    assert unresolved == ['state::work_tests::the_window_payload_keeps_the_region_and_prepared_sizes']
     cases.compare(report, tests, stock, integrated)
     print('Matched stock verdicts and census', report['integration'], flush=True)
     return 0
 
 
 def main():
+    import edges
     import bounds
     import cases
     import native
     import route
     import suite
     import values
+    if not PROBE:
+        sweeps.base(report)
     if REPLAY:
         portable()
         if PROBE:
@@ -210,8 +232,9 @@ def main():
     clock_vectors()
     agree('bounds.tsv', bounds.harvest(run, RUST, WORK, dependencies(run, RUST, False)))
     agree('settings.tsv', suite.settings(run, RUST, WORK, dependencies(run, RUST, False)))
+    agree('edges.tsv', edges.harvest(run, RUST, WORK, dependencies(run, RUST, False)))
     agree('route.tsv', route.harvest(run, RUST, WORK, dependencies(run, RUST, False)))
-    agree('font.tsv', route.pending(run, RUST, WORK, dependencies(run, RUST, False)))
+    agree('font.tsv', route.font(run, RUST, WORK, dependencies(run, RUST, False)))
     portable()
     writes = values.harvest(run, WORK, RUST, dependencies(run, RUST, False))
     agree('writes.tsv', writes)

@@ -20,12 +20,12 @@ fn review<'a>(artifact:&[u8],claimed:&str,recipe:&str,expected:&str,closed:bool,
         let mut dst=vec![0;size];
         let n=lower_abi::web_lower_review(artifact,claimed.as_bytes(),recipe.as_bytes(),expected.as_bytes(),
             &previous,&unknown,&rows,closed,text,strings,candidates,derives,slots,routed,
-            &mut vec![0;size*4],&mut vec![0;size],&mut scratch,&mut vec![0;text.len()+size],
-            &mut vec![0;strings.len()+size],&mut vec![0;text.len()+size],&mut vec![0;size],&mut kept,
-            &mut vec![0;previous.len()+size+count*64],&mut index,&mut dst).unwrap();
+            &mut vec![0;(size*4).min(u32::MAX as usize)],&mut vec![0;size],&mut scratch,&mut vec![0;(text.len()+size).min(u32::MAX as usize)],
+            &mut vec![0;(strings.len()+size).min(u32::MAX as usize)],&mut vec![0;(text.len()+size).min(u32::MAX as usize)],&mut vec![0;size],&mut kept,
+            &mut vec![0;(previous.len()+size+count*64).min(u32::MAX as usize)],&mut index,&mut dst).unwrap();
         match n {
             0=>return Ok(()),
-            -1=>size=size.checked_mul(2).unwrap(),
+            -1=>size=crate::lowering::grow_slice(size),
             n=>{dst.truncate(usize::try_from(n).unwrap());return Err(String::from_utf8(dst).unwrap())}
         }
     }

@@ -1,0 +1,4 @@
+file	line	class	was	became	result	seconds	source
+debug_schema.lsrk	7	3	0	1	refused	4	const cc_DEBUG_COMPONENT: u32=0
+debug_schema.lsrk	8	3	1102	1103	refused	5	const cc_DEBUG_PROPERTYDECL: u32=1102
+debug_schema.lsrk	8	3	1102	1101	refused	4	const cc_DEBUG_PROPERTYDECL: u32=1102

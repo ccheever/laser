@@ -1,0 +1,135 @@
+from "types.lsrk" import ClResolved, ClTarget, ClDeclaredFont
+from "font_store.lsrk" import ClFontStack, cl_font_store_add
+from "asset_catalog.lsrk" import ClAssetCatalog, cl_catalog_build, cl_catalog_find, cl_catalog_mark, cl_catalog_kept, cl_catalog_fonts
+
+fn cl_example_icon(name, sf: u32) -> ClResolved:
+  return ClResolved(name:, sf:, view_box: 0, path: 0, svg: 0)
+
+pub fn test_cl_catalog_first() -> bool:
+  facets fuel
+  var icons: Arena[ClResolved]=arena_new(0)
+  var targets: Arena[ClTarget]=arena_new(0)
+  var stacks: Arena[ClFontStack]=arena_new(0)
+  var used: Arena[u32]=arena_new(0)
+  var refused: Arena[u32]=arena_new(0)
+  var slots: FixedArray[u64,40]=fixed_new()
+  var written: FixedArray[u32,4]=fixed_new()
+  let none: u32=4294967295
+  written[0]=4
+  written[1]=5
+  written[2]=6
+  written[3]=6
+  if not refused.push(8) or not targets.push(ClTarget(name: 4, from_id: 3)): return false
+  if not icons.push(cl_example_icon(name: 4, sf: 5)) or not icons.push(cl_example_icon(name: 4, sf: 0)) or not icons.push(cl_example_icon(name: 5, sf: 5)): return false
+  var s=cl_catalog_build(edit slots: slots.as_mut_slice(), generation: 1, empty: 0, icons:, targets:, stacks:, written: written.as_slice(), exported: b"\x01\x01\x00", edit used:, edit refused:)
+  if not s.live or s.icons!=3 or s.targets!=1 or s.stacks!=0 or s.used!=2 or s.refused!=3 or s.computed: return false
+  if used.at(0)!=4 or used.at(1)!=4 or refused.at(0)!=8 or refused.at(1)!=6 or refused.at(2)!=6: return false
+  if cl_catalog_find(state: s, edit slots: slots.as_mut_slice(), generation: 1, kind: 0, name: 4)!=0: return false
+  if cl_catalog_find(state: s, edit slots: slots.as_mut_slice(), generation: 1, kind: 0, name: 5)!=2: return false
+  if cl_catalog_find(state: s, edit slots: slots.as_mut_slice(), generation: 1, kind: 1, name: 5)!=0: return false
+  if cl_catalog_find(state: s, edit slots: slots.as_mut_slice(), generation: 1, kind: 1, name: 0)!=none: return false
+  if cl_catalog_find(state: s, edit slots: slots.as_mut_slice(), generation: 1, kind: 4, name: 4)!=0: return false
+  if cl_catalog_find(state: s, edit slots: slots.as_mut_slice(), generation: 1, kind: 3, name: 6)!=1: return false
+  if cl_catalog_find(state: s, edit slots: slots.as_mut_slice(), generation: 1, kind: 3, name: 8)!=0: return false
+  if cl_catalog_find(state: s, edit slots: slots.as_mut_slice(), generation: 2, kind: 0, name: 4)!=none: return false
+  if not cl_catalog_kept(state: s, edit slots: slots.as_mut_slice(), generation: 1, icons:, id: 1): return false
+  if cl_catalog_kept(state: s, edit slots: slots.as_mut_slice(), generation: 1, icons:, id: 2): return false
+  if not cl_catalog_mark(edit state: s, edit slots: slots.as_mut_slice(), generation: 1, name: 4, refusal: false, edit names: used) or used.len!=2: return false
+  if not cl_catalog_mark(edit state: s, edit slots: slots.as_mut_slice(), generation: 1, name: 5, refusal: false, edit names: used) or used.len!=3 or s.used!=3: return false
+  return cl_catalog_kept(state: s, edit slots: slots.as_mut_slice(), generation: 1, icons:, id: 2)
+
+pub fn test_cl_catalog_stacks() -> bool:
+  facets fuel
+  var icons: Arena[ClResolved]=arena_new(0)
+  var targets: Arena[ClTarget]=arena_new(0)
+  var stacks: Arena[ClFontStack]=arena_new(0)
+  var faces: Arena[u32]=arena_new(0)
+  var used: Arena[u32]=arena_new(0)
+  var refused: Arena[u32]=arena_new(0)
+  var slots: FixedArray[u64,24]=fixed_new()
+  var pair: FixedArray[u32,2]=fixed_new()
+  let none: u32=4294967295
+  pair[0]=700
+  pair[1]=1
+  if cl_font_store_add(edit stacks:, edit faces:, generation: 1, name: 7, key: 7, stack: 2, cache: false, declared: false, pairs: pair.as_slice().take(0))!=0: return false
+  if cl_font_store_add(edit stacks:, edit faces:, generation: 1, name: 8, key: 2, stack: 3, cache: false, declared: true, pairs: pair.as_slice())!=1: return false
+  var s=cl_catalog_build(edit slots: slots.as_mut_slice(), generation: 1, empty: 0, icons:, targets:, stacks:, written: pair.as_slice().take(0), exported: b"", edit used:, edit refused:)
+  if not s.live or s.stacks!=2 or cl_catalog_fonts(edit state: s, edit slots: slots.as_mut_slice(), stacks:, generation: 2): return false
+  if cl_catalog_find(state: s, edit slots: slots.as_mut_slice(), generation: 1, kind: 5, name: 7)!=0: return false
+  if cl_catalog_find(state: s, edit slots: slots.as_mut_slice(), generation: 1, kind: 7, name: 7)!=none: return false
+  if cl_catalog_find(state: s, edit slots: slots.as_mut_slice(), generation: 1, kind: 7, name: 2)!=1: return false
+  if cl_catalog_find(state: s, edit slots: slots.as_mut_slice(), generation: 1, kind: 8, name: 8)!=1: return false
+  if cl_catalog_find(state: s, edit slots: slots.as_mut_slice(), generation: 1, kind: 8, name: 2)!=none: return false
+  if cl_font_store_add(edit stacks:, edit faces:, generation: 1, name: 2, key: 2, stack: 4, cache: true, declared: false, pairs: pair.as_slice().take(0))!=2: return false
+  if not cl_catalog_fonts(edit state: s, edit slots: slots.as_mut_slice(), stacks:, generation: 1) or s.stacks!=3: return false
+  if cl_catalog_find(state: s, edit slots: slots.as_mut_slice(), generation: 1, kind: 6, name: 2)!=2: return false
+  if cl_catalog_find(state: s, edit slots: slots.as_mut_slice(), generation: 1, kind: 5, name: 2)!=1: return false
+  var copy=stacks.at(1)
+  copy.name=9
+  if not stacks.push(copy) or not cl_catalog_fonts(edit state: s, edit slots: slots.as_mut_slice(), stacks:, generation: 1): return false
+  if cl_catalog_find(state: s, edit slots: slots.as_mut_slice(), generation: 1, kind: 7, name: 2)!=1: return false
+  if cl_catalog_find(state: s, edit slots: slots.as_mut_slice(), generation: 1, kind: 8, name: 9)!=3: return false
+  copy.generation=2
+  if not stacks.push(copy) or cl_catalog_fonts(edit state: s, edit slots: slots.as_mut_slice(), stacks:, generation: 1) or s.live: return false
+  return cl_catalog_find(state: s, edit slots: slots.as_mut_slice(), generation: 1, kind: 7, name: 2)==none
+
+pub fn test_cl_catalog_mark_clear() -> bool:
+  facets fuel
+  var icons: Arena[ClResolved]=arena_new(0)
+  var targets: Arena[ClTarget]=arena_new(0)
+  var stacks: Arena[ClFontStack]=arena_new(0)
+  var used: Arena[u32]=arena_new(0)
+  var refused: Arena[u32]=arena_new(0)
+  var slots: FixedArray[u64,12]=fixed_new()
+  var written: FixedArray[u32,1]=fixed_new()
+  let none: u32=4294967295
+  if not icons.push(cl_example_icon(name: 7, sf: 6)): return false
+  var s=cl_catalog_build(edit slots: slots.as_mut_slice(), generation: 1, empty: 0, icons:, targets:, stacks:, written: written.as_slice().take(0), exported: b"\x00", edit used:, edit refused:)
+  if not s.live or s.computed or s.used!=0: return false
+  if cl_catalog_mark(edit state: s, edit slots: slots.as_mut_slice(), generation: 2, name: 7, refusal: false, edit names: used): return false
+  if cl_catalog_mark(edit state: s, edit slots: slots.as_mut_slice(), generation: 1, name: none, refusal: true, edit names: refused): return false
+  for i in 0..<2:
+    if not cl_catalog_mark(edit state: s, edit slots: slots.as_mut_slice(), generation: 1, name: 8, refusal: true, edit names: refused): return false
+  if s.refused!=2 or refused.len!=2 or refused.at(1)!=8: return false
+  if cl_catalog_mark(edit state: s, edit slots: slots.as_mut_slice(), generation: 1, name: 8, refusal: true, edit names: used): return false
+  if cl_catalog_mark(edit state: s, edit slots: slots.as_mut_slice(), generation: 1, name: 8, refusal: false, edit names: refused): return false
+  if not cl_catalog_mark(edit state: s, edit slots: slots.as_mut_slice(), generation: 1, name: none, refusal: false, edit names: used) or not s.computed: return false
+  if not cl_catalog_kept(state: s, edit slots: slots.as_mut_slice(), generation: 1, icons:, id: 0): return false
+  if cl_catalog_kept(state: s, edit slots: slots.as_mut_slice(), generation: 2, icons:, id: 0): return false
+  if cl_catalog_kept(state: s, edit slots: slots.as_mut_slice(), generation: 1, icons:, id: 1): return false
+  icons.pop()
+  if cl_catalog_kept(state: s, edit slots: slots.as_mut_slice(), generation: 1, icons:, id: 0): return false
+  while refused.len>0: refused.pop()
+  s=cl_catalog_build(edit slots: slots.as_mut_slice(), generation: 2, empty: 0, icons:, targets:, stacks:, written: written.as_slice().take(0), exported: b"", edit used:, edit refused:)
+  if not s.live or s.computed or s.icons!=0 or s.refused!=0: return false
+  if cl_catalog_find(state: s, edit slots: slots.as_mut_slice(), generation: 2, kind: 1, name: 6)!=none: return false
+  return cl_catalog_find(state: s, edit slots: slots.as_mut_slice(), generation: 2, kind: 3, name: 8)==none
+
+pub fn test_cl_catalog_bad_input() -> bool:
+  facets fuel
+  var icons: Arena[ClResolved]=arena_new(0)
+  var targets: Arena[ClTarget]=arena_new(0)
+  var stacks: Arena[ClFontStack]=arena_new(0)
+  var used: Arena[u32]=arena_new(0)
+  var refused: Arena[u32]=arena_new(0)
+  var slots: FixedArray[u64,8]=fixed_new()
+  var written: FixedArray[u32,1]=fixed_new()
+  if not icons.push(cl_example_icon(name: 1, sf: 3)): return false
+  let flags=b"\x02\x01"
+  for i in 0..<6:
+    var n: u32=8
+    var a: u32=1
+    var b: u32=1
+    if i==0: n=7
+    if i==1: b=0
+    if i==2: a=0
+    if i==3: n=2
+    if i==4:
+      icons.pop()
+      if not icons.push(cl_example_icon(name: 4294967295, sf: 2)): return false
+    if i==5:
+      icons.pop()
+      if not icons.push(cl_example_icon(name: 1, sf: 2)) or not used.push(1): return false
+    var s=cl_catalog_build(edit slots: slots.as_mut_slice().take_mut(n), generation: 1, empty: 0, icons:, targets:, stacks:, written: written.as_slice(), exported: flags.tail(a).take(b), edit used:, edit refused:)
+    if s.live or cl_catalog_mark(edit state: s, edit slots: slots.as_mut_slice(), generation: 1, name: 1, refusal: false, edit names: used): return false
+  return true

@@ -199,7 +199,10 @@ fn main() {
             controls(app, &[&name, extra]).as_bytes(),
             "{wire:?}"
         );
-        let n = ee_state_key(wire.as_bytes(), &mut dst).unwrap() as usize;
+        let name = format!("{word}\0{x}");
+        let wire = format!("{name}\0{extra}\0");
+        let ends = [(name.len() + 1) as u32, wire.len() as u32];
+        let n = ee_state_key(wire.as_bytes(), &ends, &mut dst).unwrap() as usize;
         assert_eq!(&dst[..n], format!("{name}\n{extra}").as_bytes(), "{wire:?}");
         let valid = parsed.is_some();
         assert_eq!(

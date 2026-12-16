@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+workers.lsrk	14	1	or	and	refused	1	if index>=rows.len or event>3: return 5
+workers.lsrk	14	1	>=	>	refused	1	if index>=rows.len or event>3: return 5
+workers.lsrk	14	1	>	>=	refused	1	if index>=rows.len or event>3: return 5
+workers.lsrk	14	1	index>=rows.len or event>3	true	refused	1	if index>=rows.len or event>3: return 5
+workers.lsrk	14	1	index>=rows.len or event>3	false	refused	1	if index>=rows.len or event>3: return 5
+workers.lsrk	15	1	event==3	false	refused	1	if event==3:
+workers.lsrk	15	1	==	!=	refused	1	if event==3:
+workers.lsrk	17	1	rows[index].state!=0	true	refused	1	else if rows[index].state!=0: return 5
+workers.lsrk	17	1	rows[index].state!=0	false	refused	1	else if rows[index].state!=0: return 5
+workers.lsrk	18	1	event==2	false	refused	1	if event==2:
+workers.lsrk	18	1	event==2	true	refused	1	if event==2:
+workers.lsrk	18	1	==	!=	refused	1	if event==2:
+workers.lsrk	20	1	false	true	SURVIVED	2	return t262_worker(event:,matched:false)
+workers.lsrk	25	1	event==3	false	refused	1	if event==3:
+workers.lsrk	25	1	==	!=	refused	1	if event==3:
+workers.lsrk	30	1	event==1	true	refused	1	else if event==1:
+workers.lsrk	30	1	event==1	false	refused	1	else if event==1:
+workers.lsrk	30	1	==	!=	refused	1	else if event==1:
+workers.lsrk	31	1	false	true	SURVIVED	3	action=t262_worker(event:,matched:false)
+workers.lsrk	35	1	!=	==	refused	1	action=t262_worker(event:,matched:tag!=7)
+workers.lsrk	36	1	tag>=7	true	refused	1	if tag>=7:
+workers.lsrk	36	1	>=	>	refused	1	if tag>=7:
+workers.lsrk	40	1	tag>=2 and tag!=5	false	refused	1	else if tag>=2 and tag!=5:
+workers.lsrk	40	1	!=	==	refused	1	else if tag>=2 and tag!=5:
+workers.lsrk	40	1	and	or	refused	1	else if tag>=2 and tag!=5:
+workers.lsrk	40	1	tag>=2 and tag!=5	true	refused	1	else if tag>=2 and tag!=5:
+workers.lsrk	43	1	tag==3	true	SURVIVED	3	if tag==3: n=t262_put(edit dst:,pos:n,s:line.tail(spans[2]))
+workers.lsrk	43	1	tag==3	false	refused	1	if tag==3: n=t262_put(edit dst:,pos:n,s:line.tail(spans[2]))
+workers.lsrk	44	1	==	!=	refused	1	if n==0xffffffff: return 4
+workers.lsrk	44	1	n==0xffffffff	true	refused	1	if n==0xffffffff: return 4
+workers.lsrk	44	1	n==0xffffffff	false	refused	1	if n==0xffffffff: return 4
+workers.lsrk	50	1	<	<=	refused	0	for i in 0..<rows.len:
+workers.lsrk	51	1	rows[i].state==0 or rows[i].state>7	false	refused	1	if rows[i].state==0 or rows[i].state>7: return false
+workers.lsrk	51	1	or	and	refused	1	if rows[i].state==0 or rows[i].state>7: return false
+workers.lsrk	51	1	==	!=	refused	1	if rows[i].state==0 or rows[i].state>7: return false
+workers.lsrk	52	1	rows[i].split>rows[i].used	false	refused	1	if rows[i].split>rows[i].used: return false
+workers.lsrk	52	1	rows[i].split>rows[i].used	true	refused	1	if rows[i].split>rows[i].used: return false
+workers.lsrk	52	1	false	true	refused	1	if rows[i].split>rows[i].used: return false
+workers.lsrk	52	1	>	>=	refused	1	if rows[i].split>rows[i].used: return false
+workers.lsrk	53	1	true	false	refused	1	return true

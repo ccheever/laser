@@ -4,8 +4,10 @@
     "document.lsrk",
     "--root",
     ".",
-    "--run",
+    "--fast",
     "python3 -B oracle/wasm.py document",
+    "--run",
+    "bash check.sh fault",
     "--max",
     "40",
     "--jobs",
@@ -17,8 +19,9 @@
     "--out",
     "oracle/sweeps/document.tsv"
   ],
-  "digest": "0cc8c4214fc4de36e8c76e3ceaeda7756c036ec479ceeb77bd603e48cd89b365",
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "digest": "4c8535a08b12125344771f60ad15927a3ba0a83f3629038b367238342e60e421",
   "trials": 40,
-  "survivors": 0,
-  "results": "40cea9ac101074aa863324ddf720c3e58f1b4547d6db33bd9c55e193415b811f"
+  "survivors": 2,
+  "results": "30cdc87482e1bc9a6cf5673b6be1fe2465dd8a5dc2f8a128ff2f0836d8759d89"
 }

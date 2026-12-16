@@ -1,0 +1,156 @@
+// Sources are [conditions, light text, dark text], default first.
+// Each tuple is [modes, light, dark, base light]. A side contains
+// [name, branch, changed, desired text]. Offset zero means no edit.
+// Count the members on each declaration side before choosing a new
+// spelling. Partial or conflicting edits require a narrower selector.
+fn forma_ex_side(s: Slice[u8],row,side: u32) -> u32:
+	return forma_ex_next(s:,at: row,n: 1+side)
+
+fn forma_ex_branch_id(s: Slice[u8],at: u32) -> u32:
+	return as_u32(s.read_u64_le(forma_ex_next(s:,at:,n: 1)+8))
+
+fn forma_ex_changed(s: Slice[u8],at: u32) -> bool:
+	return s.read_u32_le(forma_ex_next(s:,at:,n: 2))==8
+
+fn forma_ex_common(s: Slice[u8],rows,branch,side: u32) -> u32:
+	facets no_gc, fuel
+	var old=false
+	var value: u32=0
+	var row=rows+8
+	while row<forma_ex_end(s:,at: rows):
+		let at=forma_ex_side(s:,row:,side:)
+		if forma_ex_branch_id(s:,at:)==branch:
+			if not forma_ex_changed(s:,at:): old=true
+			else:
+				let want=forma_ex_next(s:,at:,n: 3)
+				if old or s.read_u32_le(want)!=6: return FORMA_SHORT
+				if value!=0 and not forma_ex_matches(a: s,b: s,x: value,y: want): return FORMA_SHORT
+				value=want
+		row=forma_ex_end(s:,at: row)
+	if old and value!=0: return FORMA_SHORT
+	return value
+
+fn forma_ex_wrong_light(s: Slice[u8],row: u32,edit dst: Slice[u8]) -> u32:
+	let light=forma_ex_side(s:,row:,side: 0)
+	let base=forma_ex_side(s:,row:,side: 2)
+	if not forma_ex_changed(s:,at: light) or forma_ex_changed(s:,at: base): return 0
+	if forma_ex_matches(a: s,b: s,x: light+8,y: base+8): return 0
+	let p=forma_write(edit dst:,pos: 0,v: 3)
+	var q=forma_ex_field(s:,at: light+8,edit dst:,pos: p)
+	q=forma_add(edit dst:,pos: q,s: b"the light side here is ")
+	q=forma_ex_backtick(s:,at: base+8,edit dst:,pos: q)
+	return forma_add(edit dst:,pos: q,s: b"'s: an axis under scheme=dark varies the dark side only")
+
+fn forma_ex_scope(s: Slice[u8],under,conds,rows: u32) -> u32:
+	facets no_gc, fuel
+	var i=conds+8
+	var dark=false
+	while i<forma_ex_end(s:,at: conds):
+		if forma_ex_has(s:,list: under,key: i+8): dark=true
+		i=forma_ex_end(s:,at: i)
+	if not dark: return FORMA_SHORT
+	var row=rows+8
+	while row<forma_ex_end(s:,at: rows):
+		if forma_ex_holds(s:,modes: row+8,conds:): return forma_ex_branch_id(s:,at: forma_ex_side(s:,row:,side: 0))
+		row=forma_ex_end(s:,at: row)
+	return FORMA_SHORT
+
+// Four words per source hold the visit state, light and dark offsets
+// and a forced-pair flag. The next region stores the output order. The
+// final two regions keep the set and order of narrow requests.
+fn forma_ex_collect(s: Slice[u8],sources,rows,n,m: u32,edit work: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var at=rows+8
+	var count: u32=0
+	var pending: u32=0
+	while at<forma_ex_end(s:,at: rows):
+		for side in 0..<2:
+			let id=forma_ex_branch_id(s:,at: forma_ex_side(s:,row: at,side:))
+			let slot=4*id
+			if work[slot]!=0: continue
+			work[slot]=1
+			let a=forma_ex_common(s:,rows:,branch: id,side: 0)
+			let b=forma_ex_common(s:,rows:,branch: id,side: 1)
+			if a==0 and b==0: continue
+			if a==FORMA_SHORT or b==FORMA_SHORT:
+				var row=rows+8
+				for j in 0..<m:
+					for k in 0..<2:
+						let item=forma_ex_side(s:,row:,side: k)
+						if forma_ex_branch_id(s:,at: item)!=id or not forma_ex_changed(s:,at: item): continue
+						if work[5*n+j]!=0: continue
+						work[5*n+j]=1
+						work[5*n+m+pending]=j
+						pending+=1
+					row=forma_ex_end(s:,at: row)
+			else:
+				let source=forma_ex_next(s:,at: sources,n: id)
+				work[slot+1]=a
+				work[slot+2]=b
+				if a==0: work[slot+1]=forma_ex_next(s:,at: source,n: 1)
+				if b==0: work[slot+2]=forma_ex_next(s:,at: source,n: 2)
+				work[4*n+count]=id
+				count+=1
+		at=forma_ex_end(s:,at:)
+	work[5*n+2*m]=pending
+	return count
+
+// A dark-only declaration repeats its base line's new light side,
+// retaining its own dark text even if its two halves happen to agree.
+fn forma_ex_propagate(s: Slice[u8],sources,rows,n,amount: u32,edit work: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var count=amount
+	var source=forma_ex_end(s:,at: sources+8)
+	for i in 1..<n:
+		let base=forma_ex_scope(s:,under: 12,conds: source+8,rows:)
+		if base!=FORMA_SHORT and work[4*base+1]!=0 and work[4*base+3]==0:
+			let light=work[4*base+1]
+			let old=forma_ex_next(s:,at: source,n: 1)
+			if not forma_ex_matches(a: s,b: s,x: old,y: light):
+				if work[4*i+2]==0:
+					work[4*n+count]=i
+					work[4*i+2]=forma_ex_next(s:,at: source,n: 2)
+					count+=1
+				work[4*i+1]=light
+				work[4*i+3]=1
+		source=forma_ex_end(s:,at: source)
+	return count
+
+fn forma_ex_join_sides(s: Slice[u8],a,b: u32,force: bool,edit dst: Slice[u8],pos: u32) -> u32:
+	if pos>dst.len or dst.len-pos<4: return FORMA_SHORT
+	let x=s.tail(a+8).take(forma_ex_end(s:,at: a)-a-8)
+	let y=s.tail(b+8).take(forma_ex_end(s:,at: b)-b-8)
+	let n=forma_export_colour_line(a: x,b: y,force:,edit dst: dst.tail_mut(pos+4))
+	if n==FORMA_SHORT: return n
+	let head=forma_write(edit dst:,pos:,v: n)
+	return head+n
+
+// Reply sequence: 1 declaration index and text, 2 narrow tuple index,
+// or a single 3 with context and refusal. Offsets never leave the call.
+@export_abi
+pub fn forma_export_proposals(s: Slice[u8],edit work: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let sources=forma_ex_end(s:,at: 12)
+	let rows=forma_ex_end(s:,at: sources)
+	let n=forma_ex_count(s:,at: sources)
+	let m=forma_ex_count(s:,at: rows)
+	if n==0 or work.len<5*n+2*m+1: return FORMA_SHORT
+	for i in 0..<work.len: work[i]=0
+	var row=rows+8
+	while row<forma_ex_end(s:,at: rows):
+		let err=forma_ex_wrong_light(s:,row:,edit dst:)
+		if err!=0: return err
+		row=forma_ex_end(s:,at: row)
+	let amount=forma_ex_collect(s:,sources:,rows:,n:,m:,edit work:)
+	let count=forma_ex_propagate(s:,sources:,rows:,n:,amount:,edit work:)
+	var p: u32=0
+	for i in 0..<count:
+		let id=work[4*n+i]
+		p=forma_write(edit dst:,pos: p,v: 1)
+		p=forma_write(edit dst:,pos: p,v: id)
+		p=forma_ex_join_sides(s:,a: work[4*id+1],b: work[4*id+2],force: work[4*id+3]!=0,edit dst:,pos: p)
+		if p==FORMA_SHORT: return p
+	for i in 0..<work[5*n+2*m]:
+		p=forma_write(edit dst:,pos: p,v: 2)
+		p=forma_write(edit dst:,pos: p,v: work[5*n+m+i])
+	return p

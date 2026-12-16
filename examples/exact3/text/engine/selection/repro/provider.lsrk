@@ -1,0 +1,2 @@
+pub fn te_selection_poll(pair: u32, measure: fn(u32) -> u32) -> u32:
+	return measure(pair)

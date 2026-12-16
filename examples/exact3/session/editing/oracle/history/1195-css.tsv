@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+editing/css.lsrk	10	1	>	>=	refused	5	if job.len!=10 or rows.len==0 or job[5]>2: return -1
+editing/css.lsrk	11	1	false	true	refused	5	var scan=false
+editing/css.lsrk	13	1	not num_utf8(text)	true	refused	4	if not num_utf8(text): return -1
+editing/css.lsrk	15	1	rows[i]>=sc_len(sc_group(b"styles"))	false	SURVIVED	63	if rows[i]>=sc_len(sc_group(b"styles")): return -1
+editing/css.lsrk	17	1	==	!=	SURVIVED	55	if codec==8 or codec==9 or codec==18 or codec==27 or codec==28:
+editing/css.lsrk	17	1	==	!=	SURVIVED	58	if codec==8 or codec==9 or codec==18 or codec==27 or codec==28:
+editing/css.lsrk	17	1	==	!=	refused	8	if codec==8 or codec==9 or codec==18 or codec==27 or codec==28:
+editing/css.lsrk	23	1	job[5]==1	true	refused	19	if job[5]==1:
+editing/css.lsrk	24	1	not	(removed)	refused	5	if not num_utf8(effective): return -1
+editing/css.lsrk	27	1	not	(removed)	refused	5	if not ks_rows_unsets(id:,inherited:,text: effective):
+editing/css.lsrk	30	1	not accepted	false	refused	6	else if not accepted:
+editing/css.lsrk	31	1	job[9]!=0 or rows.len==1	false	refused	5	if job[9]!=0 or rows.len==1: return 0
+editing/css.lsrk	36	1	job[9]==0	false	refused	6	if job[9]==0: return 3
+editing/css.lsrk	39	1	job[0]>as_u64(text.len)	false	SURVIVED	56	if job[0]>as_u64(text.len): return -1
+editing/css.lsrk	42	1	found==3	false	refused	5	if found==3: return 3
+editing/css.lsrk	42	1	found==3	true	refused	8	if found==3: return 3
+editing/css.lsrk	43	1	or	and	SURVIVED	69	if found!=1 or job[3]>job[4] or job[4]>as_u64(text.len): return -1
+editing/css.lsrk	43	1	found!=1 or job[3]>job[4] or job[4]>as_u64(text.len)	false	SURVIVED	51	if found!=1 or job[3]>job[4] or job[4]>as_u64(text.len): return -1
+editing/css.lsrk	43	1	or	and	SURVIVED	51	if found!=1 or job[3]>job[4] or job[4]>as_u64(text.len): return -1
+editing/css.lsrk	43	1	found!=1 or job[3]>job[4] or job[4]>as_u64(text.len)	true	refused	7	if found!=1 or job[3]>job[4] or job[4]>as_u64(text.len): return -1

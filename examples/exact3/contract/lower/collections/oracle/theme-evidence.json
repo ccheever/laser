@@ -5,9 +5,10 @@
   "normalize": 1000014,
   "scale": 1000000,
   "style": 1000000,
-  "source_sha256": "5f43f12ded28edfba46e07c1902a1e5cbb01a0728ce4acab5986c1c590962fd7",
-  "native_sha256": "5f43f12ded28edfba46e07c1902a1e5cbb01a0728ce4acab5986c1c590962fd7",
-  "harness_sha256": "4e96b44622974af2c35296d92a7b1e5a95bdf2f6accf8e73276cf63a0412e7a6",
+  "margin": 1000019,
+  "source_sha256": "960e3547b95240219e303ef5eaf1ab4094a30c3e16c44b2870f753de7056cfb0",
+  "native_sha256": "960e3547b95240219e303ef5eaf1ab4094a30c3e16c44b2870f753de7056cfb0",
+  "harness_sha256": "703535b0177ab4bf5274ea94a34398e962e3c333575af7b803ff836a9c4f5156",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "command": "python3 -B oracle/theme.py \"$BUILD\" --bypass",
   "bypasses": [

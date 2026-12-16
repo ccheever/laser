@@ -1,0 +1,69 @@
+// The view parser owns selectors and token order. Keep the completed
+// attribute handles in a separate loan while the next value parses.
+const CS_SOURCE_FRAMES: Slice[u8]=b"syntax-expected-name\x00syntax-expected\x00syntax-expected-newline\x00syntax-empty-block\x00\x00\x00\x00\x00syntax-expected-attr\x00syntax-duplicate-attr\x00syntax-keyframe-selector\x00contract-keyframe-literal\x00syntax-unquoted-length\x00"
+
+fn cs_source_keyframes(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events, edit decl, edit values: Slice[u32], edit msg: Slice[u8]) -> u32:
+  let head=p.pos
+  var f: FixedArray[u32,32]=fixed_new()
+  f[1]=head
+  f[10]=CS_NONE
+  var count: u32=0
+  while true:
+    let r=cs_p_keyframes_decl(edit p:, tokens:, text:, edit f: f.as_mut_slice(), edit rows: decl, keys: stack.take(0), names: b"", context: b"", edit dst: msg, edit events:)
+    if r.status==0: break
+    if r.status!=CS_VIEW_VALUE:
+      if r.status<8: return cs_ex_full(edit x:)
+      return cs_ex_fail(edit x:, code: r.status, at: cs_ex_token_span(tokens:, i: r.value), n: f[3])
+    if count>=values.len: return cs_ex_full(edit x:)
+    let first=p.pos
+    let expr=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
+    if expr==CS_NONE: return CS_NONE
+    let folded=cs_attr_number(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit side:, start: first, id: expr)
+    if folded==CS_NONE: return CS_NONE
+    let unit=cs_p_apply_physical_unit(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, id: folded)
+    if unit.status!=0 or x.status!=0: return CS_NONE
+    let id=unit.value
+    let key=cs_token_at(tokens:, idx: r.value)
+    f[5]=cs_ex_tag(rows:, id:)
+    if f[5]==0:
+      let site=cs_ex_span(rows:, cells:, id: cs_ex_cell(rows:, cells:, id:, field: 1))
+      var error=site
+      let name=text.tail(key.text.start).take(key.text.end-key.text.start)
+      let check=cs_p_unquoted_unit(attr: name, bits: cells[rows[id*4+2]], at: site, next: cs_p_peek(p:, tokens:), text:, edit error:, edit dst: msg)
+      if check.status!=0: return cs_ex_full(edit x:)
+      if check.value!=0: return cs_ex_fail(edit x:, code: 413, at: error, n: check.value)
+    let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: r.value)
+    let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: key.span)
+    let attr=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 55, tag: 0, n: 4, a: name, b: id, c: span, d: 1, e: 0, g: 0)
+    if attr==CS_NONE: return CS_NONE
+    values[count]=attr
+    count+=1
+  let base=x.top
+  var at: u32=0
+  var first: u32=0
+  let total=f[11]
+  for i in 0..<total:
+    let n=decl[at]
+    let m=decl[at+1]
+    let token=decl[at+2]
+    at+=3
+    let mark=x.top
+    for j in 0..<n:
+      let id=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 179, tag: 0, n: 1, a: 0, b: 0, c: 0, d: 0, e: 0, g: 0)
+      if id==CS_NONE: return CS_NONE
+      cells[rows[id*4+2]]=as_u64(decl[at+1])|(as_u64(decl[at+2])<<32)
+      if not cs_ex_push(edit x:, edit stk: stack, id:): return CS_NONE
+      at+=3
+    let selectors=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark:)
+    if m>count-first: return CS_NONE
+    let attrs=cs_ex_ids(edit x:, edit ranges:, edit kinds:, edit edges:, ids: values.tail(first).take(m))
+    let site=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: token))
+    let frame=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 32, tag: 0, n: 3, a: selectors, b: attrs, c: site, d: 0, e: 0, g: 0)
+    if frame==CS_NONE or not cs_ex_push(edit x:, edit stk: stack, id: frame): return CS_NONE
+    first+=m
+    at+=m
+  if first!=count or at!=f[12]: return CS_NONE
+  let frames=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: base)
+  let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: f[10])
+  let start=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: head))
+  return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 30, tag: 0, n: 3, a: name, b: frames, c: start, d: 0, e: 0, g: 0)

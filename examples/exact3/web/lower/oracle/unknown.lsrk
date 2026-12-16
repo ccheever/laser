@@ -1,0 +1,7 @@
+pub fn test_web_lower_unknown() -> bool:
+	facets fuel
+	if web_call_check(62)==4: return false
+	for i in 63..<256:
+		let f=as_u8(i)
+		if web_call_check(f)!=4 or not web_call_can_refuse(f) or web_function_helper(f)!=17: return false
+	return true

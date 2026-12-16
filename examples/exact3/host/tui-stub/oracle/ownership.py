@@ -57,9 +57,14 @@ def retirement(tmp, target, cargo, run):
     exe = target / "debug/examples/retirement"
     audit.start(tmp)
     expected = run(exe)
-    cases, admissions = map(int, expected.split())
-    required = {"tui_serve_retire", "tui_serve_admit"}
-    assert cases == 540 and admissions == 32 and audit.observe(tmp) == required
+    cases, admissions, outbound = map(int, expected.split())
+    required = {"tui_serve_retire", "tui_serve_admit", "tui_serve_outbound"}
+    assert cases == 540 and admissions == 32 and outbound == 30
+    assert audit.observe(tmp) == required
+    vectors = run(exe, "vectors")
+    assert vectors == Path("serve/oracle/outbound.lsrk").read_text()
+    count = vectors.count("if tui_serve_outbound(")
+    assert count == 29
     controls = []
     for mode, marker in (("TUI_BYPASS", "bypassed"), ("TUI_SUBSTITUTE", "substituted")):
         for name in sorted(required):
@@ -71,4 +76,5 @@ def retirement(tmp, target, cargo, run):
             assert p.returncode and "panicked" in p.stderr, (mode, name, p.stdout, p.stderr)
             controls.append(dict(command=f"{mode}={name} $CARGO_TARGET_DIR/debug/examples/retirement",
                                  exit=p.returncode))
-    return dict(observations=cases, admissions=admissions, calls=sorted(required), controls=controls)
+    return dict(observations=cases, admissions=admissions, outbound=outbound,
+                outbound_vectors=count, calls=sorted(required), controls=controls)

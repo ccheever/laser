@@ -1,0 +1,112 @@
+from "publication.lsrk" import ClRegionReceipt, ClThunkReceipt, cl_publication_region, cl_publication_reply, cl_publication_svg, cl_publication_thunk
+
+pub fn test_cl_publication_regions() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  for i in 0..<3:
+    var job=cl_publication_region(generation: 2, builder: 8, kind: i, origin: true, sites: true, route: true)
+    let steps=b"\x01\x05\x08\x0c\x0e\x10\x12\x02\x04\x06\x09\x0b\x0c\x0d\x11\x03\x07\x0a\x0c\x0f\x10"
+    let off=b"\x00\x07\x0f\x15"
+    let start=as_u32(off[i])
+    let count=as_u32(off[i+1])-start
+    for j in 0..<count:
+      let action=as_u32(steps[start+j])
+      if job.index!=j or job.action!=action: return false
+      if cl_publication_reply(edit job:, generation: 1, builder: 8, action:, handle: 2): return false
+      if cl_publication_reply(edit job:, generation: 2, builder: 7, action:, handle: 2): return false
+      if cl_publication_reply(edit job:, generation: 2, builder: 8, action: action+1, handle: 2): return false
+      if not cl_publication_reply(edit job:, generation: 2, builder: 8, action:, handle: 20+action): return false
+    if job.action!=0 or job.index!=count or job.subject!=21+i or job.key!=25+i or job.region!=28+i or job.site!=32: return false
+    if i==1:
+      if job.inner!=24 or job.association!=31 or job.first!=33 or job.second!=none or job.restore!=37: return false
+    else:
+      if job.inner!=none or job.association!=none or job.first!=34+i/2 or job.second!=36: return false
+      if i==0 and job.restore!=38: return false
+      if i==2 and job.restore!=none: return false
+    if cl_publication_reply(edit job:, generation: 2, builder: 8, action: 0, handle: 1): return false
+  var failed=cl_publication_region(generation: 0, builder: 0, kind: 2, origin: false, sites: false, route: false)
+  if not cl_publication_reply(edit job: failed, generation: 0, builder: 0, action: 3, handle: none): return false
+  if failed.action!=none or failed.region!=none: return false
+  return not cl_publication_reply(edit job: failed, generation: 0, builder: 0, action: none, handle: 2)
+
+pub fn test_cl_publication_svg() -> bool:
+  facets fuel
+  var nodes: FixedArray[u32,18]=fixed_new()
+  var owners: FixedArray[u32,6]=fixed_new()
+  var table: FixedArray[u32,3]=fixed_new()
+  var replies: FixedArray[u32,3]=fixed_new()
+  var order: FixedArray[u32,2]=fixed_new()
+  var registry: FixedArray[u32,3]=fixed_new()
+  var stack: FixedArray[u32,6]=fixed_new()
+  var folded: FixedArray[u32,7]=fixed_new()
+  var dst: FixedArray[u32,7]=fixed_new()
+  nodes[0]=2
+  nodes[1]=3
+  nodes[2]=2
+  nodes[5]=12
+  for i in 1..<3:
+    nodes[6*i]=1
+    nodes[6*i+1]=i+1
+    nodes[6*i+4]=4
+  table[2]=12
+  owners[0]=2
+  owners[1]=24
+  owners[3]=2
+  owners[4]=20
+  for i in 0..<7:
+    if i==4: owners[1]=12
+    if i==6: owners[0]=3
+    let values=b"\x00\x02\x03\x05\x02\x02\x02"
+    replies[0]=as_u32(values[i])
+    let status=cl_publication_svg(text: b"path", nodes: nodes.as_slice(), owners: owners.as_slice(), table: table.as_slice(), replies: replies.as_slice(), hoist: i==5, edit order: order.as_mut_slice(), edit registry: registry.as_mut_slice(), edit stack: stack.as_mut_slice(), edit folded: folded.as_mut_slice(), edit dst: dst.as_mut_slice())
+    if i==0:
+      if status!=3 or dst[0]!=0 or registry[0]!=12 or registry[1]!=20 or registry[2]!=24: return false
+    else if i==5:
+      if status!=0: return false
+    else if i==6:
+      if status!=5: return false
+    else:
+      if status!=1 or dst[0]!=2: return false
+      if i<=2 and (dst[1]!=i or dst[2]!=0): return false
+      if i==3 and (dst[1]!=0 or dst[2]!=2): return false
+      if i==4 and (dst[1]!=0 or dst[2]!=0): return false
+  return true
+
+pub fn test_cl_publication_thunk() -> bool:
+  facets fuel
+  var rows: Arena[ClThunkReceipt]=arena_new(0)
+  var cache: FixedArray[u32,4]=fixed_new()
+  var stack: FixedArray[u32,9]=fixed_new()
+  var state: FixedArray[u32,4]=fixed_new()
+  var types: FixedArray[u32,2]=fixed_new()
+  state[0]=4
+  state[1]=5
+  state[2]=6
+  let ops=b"\x00\x00\x01\x01\x02\x01\x00\x00\x01\x00"
+  let ids=b"\x00\x01\x00\x01\x00\x00\x01\x00\x00\x00"
+  let expected=b"\x03\x03\x05\x01\x00\x05\x01\x03\x01\x01"
+  for i in 0..<ops.len:
+    let id=as_u32(ids[i])
+    let op=as_u32(ops[i])
+    let item=ClThunkReceipt(generation: 2, builder: 8, thunk: id, derive: 20+id, ty: 15+id, body: 11+id, site: 9+id)
+    let status=cl_publication_thunk(edit rows:, edit cache: cache.as_mut_slice(), edit stack: stack.as_mut_slice(), edit state: state.as_mut_slice(), edit types: types.as_mut_slice(), generation: 2, builder: 8, op:, arm: 11+id, instance: 14+id, item:)
+    if status!=as_u32(expected[i]): return false
+    if i==2 and (rows.len!=0 or stack[0]!=2 or state[2]!=6): return false
+    if status==1:
+      if state[2]!=20+id or state[3]!=1-id: return false
+      let result=rows.at(state[3])
+      if result.ty!=15+id or result.body!=11+id or result.site!=9+id: return false
+    if i==3 and (state[0]!=11 or state[1]!=14): return false
+    if i==4 and (rows.len!=1 or state[0]!=4 or state[1]!=5 or stack[0]!=0): return false
+  if rows.len!=2 or cache[0]!=1 or cache[1]!=20 or cache[2]!=1 or cache[3]!=21: return false
+  for i in 0..<5:
+    var g: u64=2
+    var b: u32=8
+    if i==0: g=3
+    if i==1: b=7
+    let item=ClThunkReceipt(generation: g, builder: b, thunk: 1, derive: 21, ty: 16, body: 12, site: 10)
+    if i==2: g=3
+    if i==3: b=7
+    if i==4: types[1]=2
+    if cl_publication_thunk(edit rows:, edit cache: cache.as_mut_slice(), edit stack: stack.as_mut_slice(), edit state: state.as_mut_slice(), edit types: types.as_mut_slice(), generation: g, builder: b, op: 0, arm: 1, instance: 2, item:)!=5: return false
+  return rows.len==2

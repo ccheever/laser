@@ -1,0 +1,10 @@
+// The only parses call is for declarations before a design is bound.
+@export_abi
+pub fn cl_theme_color_read(text, profiles: Slice[u8], limited: bool, edit scratch: Slice[u8]) -> u32:
+  facets fuel
+  var empty: FixedArray[u32,1]=fixed_new()
+  var context=ks_theme_new(1)
+  let answer=ks_theme_color(edit context:,thread: 1,table: ks_theme_table(1),rows: empty.as_slice().take(0),pool: b"",query: text,profiles:,style: CL_NONE,edit scratch:)
+  if answer.status==5: return CL_NONE
+  if answer.status!=0: return 0
+  return as_u32(answer.tag<7 and (answer.tag!=6 or not limited))

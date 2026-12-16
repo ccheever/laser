@@ -1,0 +1,29 @@
+pub fn test_web_windows_boundary_lazy_owners() -> bool:
+	facets fuel
+	var parents: FixedArray[u32,2]=fixed_new()
+	var owners: FixedArray[u32,1]=fixed_new()
+	var nodes: FixedArray[u32,2]=fixed_new()
+	owners[0]=3
+	if web_window_classify(root: 1,parents: parents.as_slice(),owners: owners.as_slice(),nodes: nodes.as_slice(),flags: 0)!= -1: return false
+	owners[0]=2
+	parents[1]=1
+	if web_window_classify(root: 1,parents: parents.as_slice(),owners: owners.as_slice(),nodes: nodes.as_slice(),flags: 0)!=4: return false
+	parents[1]=0
+	nodes[0]=2
+	nodes[1]=6
+	for flags in 0..<64:
+		let own=((flags&1)==1 and (flags&2)!=0) or ((flags&1)==0 and (flags&4)==0)
+		var expected: i32=0
+		if own: expected=4
+		if (flags&16)==0:
+			expected+=1
+			if (flags&32)!=0: expected+=2
+		if web_window_classify(root: 1,parents: parents.as_slice(),owners: owners.as_slice(),nodes: nodes.as_slice(),flags:)!=expected: return false
+		let present=(flags&1)!=0
+		let outlet=(flags&2)!=0
+		let shell=(flags&4)!=0
+		let lazy=(flags&8)!=0
+		if web_window_lazy_parent(present:,outlet:,shell:,lazy:)!=((flags&9)==9 and (flags&6)!=6): return false
+	if web_window_classify(root: 0,parents: parents.as_slice(),owners: owners.as_slice(),nodes: nodes.as_slice(),flags: 0)!= -1: return false
+	if web_window_classify(root: 3,parents: parents.as_slice(),owners: owners.as_slice(),nodes: nodes.as_slice(),flags: 0)!= -1: return false
+	return web_window_classify(root: 2,parents: parents.as_slice(),owners: owners.as_slice(),nodes: nodes.as_slice().take(0),flags: 0)== -1

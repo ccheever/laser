@@ -596,6 +596,143 @@ pub record PlanStdlibDefault:
 	bits: u64
 	text: PlanText
 
+pub record PlanProgress:
+	done: u32
+	remaining: u64
+	published: u32
+	error_tag: u32
+
+pub record PlanDecodeError:
+	pc: u32
+
+pub record PlanPageProjection:
+	resource: u32
+	field: u32
+	item: u32
+	pc: u32
+
+pub record PlanOperand:
+	kind: u8
+	name: u32
+
+pub record PlanStr:
+	slot: u32
+	generation: u32
+
+pub record PlanHeapStr:
+	text: PlanStr
+
+pub record PlanInlineStr:
+	payload: u64
+	meta: u64
+
+pub record PlanItems:
+	slot: u32
+	generation: u32
+
+pub record PlanPage:
+	bits: u32
+
+pub record PlanResourceSource:
+	kind: u32
+	host_owned: bool
+
+pub record PlanAccountFrameWork:
+	encodes: u64
+	blocks: u64
+	site_visits: u64
+	frame_site_visits: u64
+	payload_bytes: u64
+	bytes: u64
+
+pub record PlanUnits:
+	code: PlanRowsIter
+	sites: PlanRowsIter
+
+pub record PlanLaunch:
+	kind: u32
+	literal: PlanValue
+	param: u32
+	query: PlanText
+	children: PlanRange
+
+pub record PlanLaunchBody:
+	kind: u32
+	document: PlanText
+
+pub record PlanLaunchRow:
+	resource: PlanText
+	source: PlanText
+	method: PlanText
+	url: PlanText
+	origin: PlanText
+	headers: PlanRange
+	body: PlanLaunchBody
+	gate: u32
+	args: PlanRange
+
+pub record PlanReads:
+	resources: u32
+	instructions: u32
+	nodes: u32
+	sources: u32
+	headers: u32
+	tokens: u32
+	rows: u32
+	text: u32
+
+pub record PlanLaunchSet:
+	rows: PlanRange
+	refused: PlanRange
+	visits: PlanReads
+
+pub record PlanIndex:
+	sources: PlanRange
+	tokens: PlanRange
+
+pub record PlanMatchKey:
+	kind: u32
+	exact: PlanText
+	plural: u32
+
+pub record PlanCompiledVariant:
+	key: PlanMatchKey
+	pattern: PlanText
+
+pub record PlanCompiledMessage:
+	is_match: bool
+	text_or_selector: PlanText
+	numeric_plural: bool
+	variants: PlanRange
+
+pub record PlanCatalogIssue:
+	kind: u32
+	locale: PlanText
+	key: PlanText
+	error: PlanText
+	expected: PlanRange
+	found: PlanRange
+
+pub record PlanUndeclared:
+	by_name: bool
+	surface: PlanText
+	argument: PlanText
+	passed: u32
+
+pub record PlanLookup:
+	index: PlanIndex
+	indexed: bool
+
+pub record PlanSelectCollection:
+	checked: bool
+	generation: u32
+
+pub record PlanStdlib:
+	wire: u8
+
+pub record PlanOpcode:
+	wire: u8
+
 // Group records named by the public functions of plan.lsrk, builder.lsrk
 // and values.lsrk, from their groups' sources.
 pub record PlanCodePatch:

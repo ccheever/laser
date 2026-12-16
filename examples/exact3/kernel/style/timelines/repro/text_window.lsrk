@@ -1,0 +1,5 @@
+// A single UTF-8 grammar window cannot carry a 2^32-byte declaration.
+// Returning a wide length does not widen the input descriptor.
+@export_abi
+fn ks_window_bytes(css: Slice[u8]) -> u64:
+	return as_u64(css.len)

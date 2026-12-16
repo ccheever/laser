@@ -33,6 +33,14 @@ pub fn test_la_txn_queue_bounds() -> bool:
 
 pub fn test_la_txn_guards() -> bool:
 	facets fuel
+	// The initial slot boundary alone identifies new indices even
+	// before consulting a journal entry for a recycled slot.
+	var slots: FixedArray[u64, 24]=fixed_new()
+	slots[1]=2
+	let t=la_layout_job_begin_txn(m: slots.as_slice(), calculations: 0)
+	for k in 1..<4:
+		let key=LaNodeKey(index: k, generation: 0)
+		if la_txn_new_node(t:, log: slots.as_slice().take(0), key:)!=(k>=2): return false
 	for i in 0..<64:
 		let a=(i&1)!=0
 		let b=(i&2)!=0

@@ -1,0 +1,20 @@
+// Look up the mounted source and its local call before testing the
+// root. In particular a missing call in another app is unavailable.
+// Only recognized public files can supply a declaration and a range.
+@export_abi
+pub fn ses_edit_mounted_site(root, path: Slice[u8], resolved, mapped, called, named, bound: bool) -> u32:
+	facets fuel
+	if not resolved or not mapped or not called: return 1
+	let shared=ses_edit_common(root:,path:)
+	let next=ses_component(path: root,cursor: as_u32(shared>>32))
+	if as_u32(next)!=as_u32(next>>32): return 2
+	if not named or not bound: return 1
+	return 0
+
+// The call's end may lie on a later line, unlike a compiler span.
+// Preserve the half-open byte range and publish a character column.
+@export_abi
+pub fn ses_edit_argument_range(text: Slice[u8], line, col, last, stop: u32, edit position: Slice[u64]) -> bool:
+	facets fuel
+	if position.len<4: return false
+	return ses_edit_span_range(text:,line:,col:,last:,end_col: stop,edit position:)

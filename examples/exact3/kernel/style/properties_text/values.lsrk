@@ -1,0 +1,92 @@
+from "types.lsrk" import KsPropValue, KsPropList, KsText
+
+// The payload is raw even for floats. A missing result has its own tag,
+// since every signed integer and every binary64 pattern is a value.
+pub fn ks_prop_value_kind(value: KsPropValue) -> u32:
+	if value.tag==0 and value.text==SC_NONE: return SC_NONE
+	if value.tag==1 and value.bits>1: return SC_NONE
+	if value.tag>3: return SC_NONE
+	return value.tag
+
+pub fn ks_prop_value_as_str(value: KsPropValue) -> u32:
+	if ks_prop_value_kind(value)!=0: return SC_NONE
+	return value.text
+
+pub fn ks_prop_value_as_bool(value: KsPropValue) -> u32:
+	if ks_prop_value_kind(value)!=1: return SC_NONE
+	return as_u32(value.bits)
+
+pub fn ks_prop_value_as_int(value: KsPropValue) -> bool:
+	return ks_prop_value_kind(value)==2
+
+pub fn ks_prop_value_as_float(value: KsPropValue) -> bool:
+	return ks_prop_value_kind(value)==3
+
+@export_abi
+pub fn ks_pt_read_value(tag: u32,bits: u64,text,want: u32) -> KsPropValue:
+	let value=KsPropValue(tag:,bits:,text:)
+	if want==SC_NONE and ks_prop_value_kind(value)!=SC_NONE: return value
+	if want==0 and ks_prop_value_as_str(value)!=SC_NONE: return value
+	if want==1 and ks_prop_value_as_bool(value)!=SC_NONE: return value
+	if want==2 and ks_prop_value_as_int(value): return value
+	if want==3 and ks_prop_value_as_float(value): return value
+	return KsPropValue(tag: SC_NONE,bits: 0,text: SC_NONE)
+
+// A short string belongs to the value itself. Longer strings use a
+// separate immutable allocation whose holds are counted by the owner.
+@export_abi
+pub fn ks_pt_shared_capacity(bytes: u32) -> u32:
+	if bytes<=23: return 0
+	return bytes
+
+@export_abi
+pub fn ks_pt_string(s: Slice[u8],edit local: Slice[u8],edit shared: Slice[u8]) -> KsText:
+	if ks_pt_shared_capacity(s.len)==0:
+		if ks_pt_copy_text(s:,edit dst: local): return KsText(first: 0,count: s.len,refs: 1)
+	else:
+		if ks_pt_copy_text(s:,edit dst: shared): return KsText(first: 0,count: s.len,refs: 1)
+	return KsText(first: SC_NONE,count: 0,refs: 0)
+
+pub fn ks_pt_retain(edit item: KsText) -> bool:
+	if item.refs==0 or item.refs==SC_NONE: return false
+	item.refs+=1
+	return true
+
+pub fn ks_pt_release(edit item: KsText) -> bool:
+	if item.refs==0: return false
+	item.refs-=1
+	if item.refs==0:
+		item.first=SC_NONE
+		item.count=0
+	return true
+
+pub fn ks_prop_list_new() -> KsPropList:
+	return KsPropList(first: 0,count: 0)
+
+pub fn ks_prop_list_len(list: KsPropList) -> u32:
+	return list.count
+
+pub fn ks_prop_list_is_empty(list: KsPropList) -> bool:
+	return list.count==0
+
+pub fn ks_prop_list_iter(list: KsPropList,index: u32) -> u32:
+	if index>=list.count or index>=SC_NONE-list.first: return SC_NONE
+	return list.first+index
+
+pub fn ks_prop_list_clear(edit list: KsPropList) -> u32:
+	let retired=list.count
+	list.count=0
+	return retired
+
+// The caller drops the retired payloads only after the new prefix has
+// been published. The low word is the visible count, the high word
+// is the empty flag. Iteration never exposes spare capacity.
+@export_abi
+pub fn ks_pt_prefix(count: u32,clear: bool) -> u64:
+	var list=ks_prop_list_new()
+	list.count=count
+	if clear:
+		let retired=ks_prop_list_clear(edit list:)
+		if retired!=count: return ~as_u64(0)
+	if ks_prop_list_is_empty(list): return 0x100000000
+	return as_u64(ks_prop_list_len(list))

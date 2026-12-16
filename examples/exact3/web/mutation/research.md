@@ -46,9 +46,9 @@ tables. The cold case skips Navigate unless the event override says
 Press. K gathers active handler and resource inputs through the sibling
 helpers, follows curried calls, selects timers and continuations and
 filters slot initializers. Rust still obtains baked and sparse route
-ordinals and joins each component use to its first use frame. Neither
-this join nor the missing cache is expressible through the published
-plan tables. The requested inputs are in NOTES.md.
+ordinals. K indexes component frames by use id and gathers the first
+frame’s targets and curried argument spans in order. Raw frame rows
+and the missing cache still need a shared owner. The requested inputs are in NOTES.md.
 
 The bridge converts source values to numeric rows and UTF-8 pools.
 K writes JSON punctuation, quoting, field values, CSS defaults and
@@ -60,7 +60,7 @@ schema projection stays in the test harness to vary defaults and flags.
 
 ## Dependencies and limits
 
-The seven base modules in vendor/base/006 match snapshot 007 byte for
+The seven base modules in vendor/base/007 match snapshot 007 byte for
 byte. Digest is used by the history witness only. The plan types,
 reader, instruction layout and decoder and the drawing and routing
 files are unmodified copies. The standalone build stages functions
@@ -97,12 +97,12 @@ matched all 320 stock reports, including 2,916 failed schedules.
 The new bridge uses a distinct build-script path and runs all linked
 targets before switching to stock.
 
-The revised replay passes 556 cases in optimized native, forced
-ASan/UBSan and Pilot. Both release builds have 1,886 approved and 1,022
+The revised replay passes 563 cases in optimized native, forced
+ASan/UBSan and Pilot. Both release builds have 1,911 approved and 1,042
 residual sites. The Wasm runner replays the 157 captured and 94 matrix
 rows. The native matrix enumerates 4,096 host masks, checks 910,917
 malformed UTF-8 inputs and compares seven writers on a million inputs
-each. There are a million additional cases each for wire, mount, script,
+each. There are a million additional cases each for request, wire, mount, script,
 census tables, schema, action decoding and the guard walk. Several
 comparisons splice the original function into small stand-ins for
 sibling owners. The guard generator uses single spans with aliased
@@ -132,16 +132,23 @@ The first view sweep missed an overlong string span and a short
 diagnostic destination. Both now have explicit refusal cases. A false
 decoder condition could prevent progress, so K also checks that the
 decoder advanced within the current span. A collision case checks the
-pending queue directly. Two gate mutants were rejected before execution,
-one for an invalid range operator and one for an unused import.
-All 15 changes in the three edited files were rejected, 13 by tests and
-two at compile time. Results for 18 untouched K files are archived
-under Update 6. The
-current count covers the three changed files. The cache key now
-includes the exact compiler pin and the individual vendor hashes.
-The earlier mutation-survivors.tsv
-documents four equivalent changes, including a suffix self-copy at
-equal endpoints. The audit is sampled. It does not prove both sides of
+pending queue directly.
+
+The independent m9 and m13 mutations exposed missing tests at exact
+splice capacity and at an action-row remainder of one. Both now fail.
+A forced write-index failure returns -46 without asking for growth.
+The old half-u32 size cutoff in the index and visited table is gone.
+The new request generator compares a million real non-carried request
+bodies. Invalid UTF-8 is tested separately because Rust supplies str.
+
+The initial Update 7 sweep also missed the difference between a routed
+root and a router-excluded initializer, and a parent id exactly one
+past the last node. The two new cases reject both changes. Across the
+21 files, 93 faults failed compact replay, four failed compilation and
+four failed the additional file-specific replay. The four remaining
+changes are equivalent as explained in mutation-survivors.tsv. The
+per-file manifest includes both command controls and raw trial results.
+The audit is sampled. It does not prove both sides of
 every guard or general absence of panics. The two old column operations
 live under oracle only so their original checks continue to run.
 
@@ -164,7 +171,7 @@ The first observed and stock files matched byte for byte. Agreement on
 computed histories cannot make that assertion pass. Both the fixture
 and the ignored assertions are unchanged.
 
-## Update 7 integration and repeated trials
+## Earlier Update 7 integration and repeated trials
 
 The full linked suite passed 1,037, failed 47 and ignored 250. The stock
 comparison ran the 24 affected targets, with 209 passes, 46 failures
@@ -199,7 +206,7 @@ passed on the three arms. The older fixed expectation of two tests was
 wrong once test_ce_order joined the two mutation tests. The harness
 now compares the declared and completed sets of names.
 
-The integration record in evidence.json combines the strict resume run
+The pre-audit integration record at 9a25bbc15efa combines the strict resume run
 with the later stock-body controls and the paired reruns. The checks
 used the same K archive. The integration-output.txt file preserves
 the failure diagnostics. The linked-only parser failure keeps the
@@ -212,13 +219,13 @@ The gate baseline builds 100,000 owned resource and keyed closures per
 sample. Rust uses the shipping gate bodies compiled with rustc -O. K
 uses the optimized release archive through generated bindings. The
 driver checks all six possible selections, alternates run order and
-times a Rust repeat. The median times were 3.811 ms Rust and 4.061 ms
-K. The median paired K/Rust ratio was 1.066 with a range of 0.202 to
-15.957. Five of seven pairs favored Rust. The repeated Rust control
-spanned 2.843 to 13.024 ms. Shared machine variance is substantial.
+times a Rust repeat. The median times were 3.213 ms Rust and 4.072 ms
+K. The median paired K/Rust ratio was 1.075 with a range of 0.704 to
+2.157. Five of seven pairs favored Rust. The repeated Rust control
+spanned 2.798 to 5.908 ms. Shared machine variance is substantial.
 
 Requested capacities totaled 5,066,512 bytes Rust and 13,466,660 bytes
-K. Separate processes reported peak RSS of 2,670,592 and 2,555,904
+K. Separate processes reported peak RSS of 2,670,592 and 2,572,288
 bytes respectively on macOS. RSS includes executable and allocator
 costs. baseline.json keeps every pair. The K caller reserves excess
 capacity for each short string. Reusing draft storage and avoiding the

@@ -1,5 +1,27 @@
 # Audit response for game/steer
 
+## Update 7 independent audit
+
+The audit found no incorrect answers. The [full check](evidence.json) ran with Laser `3214567e` and rustc 1.100.1 (20ddd0171 2026-11-25). It passed 302 cases per execution path and rejected 50 fixed changes. The fixed mutation results include SD case 105, SA case 122. Case numbers start at one.
+
+### F-4 · Yaw fallback and planar turning
+
+The collector extracts the pinned Rust look_3d function. It compares all four result words for previous and new headings on either side of the threshold and exactly on it. The squared component for `0x358637bd` is exactly `0x2b8cbccc`. With a vertical new direction, equality preserves zero yaw. SD now fails replay. The [public probe](oracle/look_tie.rs) additionally reaches that exact prior direction through a quaternion and calls arrive in both Rust and the overlay. SA now fails the XY quarter-turn vector with a northward target, bracketed by the adjacent rates. SB and SC already failed replay. The 600-tick native and Wasm digests remain independent checks.
+
+### F-3 · Who orders the checks
+
+The [behaviours row](coverage.csv) now states that Rust calls the validation predicates in source order. K evaluates the predicates, computes steering and supplies the refusal decisions. The [overlay installer](oracle/adapter/install.py) retains the prefix before direct. Typed panic delivery remains a Rust boundary.
+
+### F-2 · Shared provider drift
+
+The [game manifest](oracle/game.json) covers every file in vendor/game, including the refreshed shader_fns.lsrk from game/math. The check compares the file inventory and SHA-256 values in detached copies, plus every provider byte in a full checkout. Substituting the old shader file on either side failed the check in separate negative controls. The base copies match snapshot 007. The steer library and expander both use the game/math target tie constant. The expander regenerated the committed definitions byte for byte.
+
+### Audit evidence and earlier F-D
+
+The [sample manifest](oracle/sweeps.json) binds 40 new trials to the compiler pin, joined sources, imports, all vendor files, scripts, private tests, vectors and result ledgers. The fast and full commands operate in the mutated copy. Replay refused 38 trials. The [equivalence table](mutation-survivors.tsv) accounts for the other 2. No timeout counted. Earlier pins remain historical. The [source gate](oracle/adapter/witness.py) refused 29 omitted calls and the [substitution control](oracle/adapter/substitutions.py) refused 29 Rust-answer candidates before compilation. The positive native tests entered all 28 distinct targets. The separately compiled bypass failed 14 Rust tests.
+
+## Prior rounds
+
 ## F-A. Quarter-turn equality
 
 The audit found no steering result mismatch. The digest already rejected SM3. Replay now checks 36 Rust results across arrive, pursue and evade, with four targets and three adjacent binary32 turn rates centered on a quarter turn. The fixed mutation changes `left<=angle` to `left<angle`. The SM4 equality cannot occur because a finite squared length has a square root strictly below the binary64 maximum. See [the equivalence table](mutation-survivors.tsv).
@@ -30,7 +52,7 @@ The standalone join includes five generated math helpers from the provider. Stee
 
 ### F5. Shared base
 
-All vendored base files now come from published snapshot 006, including the decimal records used by the number module. The check verifies every byte against the latest snapshot in a checkout. Detached mutation copies check a committed hash manifest. The check prints the matching version and refuses drift.
+That round used base snapshot 006, including the decimal records used by the number module. The check verifies every byte against the latest snapshot in a checkout. Detached mutation copies check a committed hash manifest. The check prints the matching version and refuses drift.
 
 ### F7. Host counts and adapter bypass
 

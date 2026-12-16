@@ -1,0 +1,7 @@
+// Proposed live provider boundary. The lock must remain owned across
+// the resident input reread. A release alone cannot acquire that lock.
+from "types.lsrk" import AtResidentInputs
+
+pub fn prebuilt_compile_probe(job: u32) -> AtResidentInputs:
+	facets fuel
+	return at_catalogue_compile_resident_in(job:)

@@ -1,0 +1,79 @@
+from "device_fault.lsrk" import GvQueuedFault, gv_device_fault_publish
+from "shared.lsrk" import GvReply
+
+// Split on exactly "; ". Strip each fix clause and preserve empty causes.
+// A queued reason that already ends with the recovery advice stays intact.
+fn gv_queue_rewrite(text, loss: Slice[u8], edit dst: Slice[u8], pos: u32) -> u32:
+	facets fuel
+	let suffix=b"fix: recover and rebuild"
+	if text.len>=suffix.len and text.eq_at(text.len-suffix.len,suffix):
+		return gm_add(edit dst:, at: pos, text:)
+	var at=pos
+	var start: u32=0
+	var kept=false
+	for j in 0..<text.len:
+		if text.len-j<2 or not text.eq_at(j,b"; "): continue
+		if text.len-start<5 or not text.eq_at(start,b"fix: "):
+			if kept: at=gm_add(edit dst:, at:, text: b"; ")
+			at=gm_copy(edit dst:, at:, s: text, p: start, n: j-start)
+			kept=true
+		start=j+2
+	if text.len-start<5 or not text.eq_at(start,b"fix: "):
+		if kept: at=gm_add(edit dst:, at:, text: b"; ")
+		at=gm_copy(edit dst:, at:, s: text, p: start, n: text.len-start)
+	at=gm_add(edit dst:, at:, text: b"; ")
+	return gm_add(edit dst:, at:, text: loss)
+
+fn gv_queue_header(reply: GvReply, cmd: u64, edit dst: Slice[u8], pos: u32) -> u32:
+	facets fuel
+	var at=gm_put(edit dst:, at: pos, v: as_u64(reply.generation), n: 4)
+	at=gm_put(edit dst:, at:, v: reply.submission, n: 8)
+	at=gm_put(edit dst:, at:, v: as_u64(reply.kind), n: 1)
+	return gm_put(edit dst:, at:, v: cmd, n: 8)
+
+// Input holds the generation, optional oldest flight, loss byte length,
+// then submission, optional command and reason length per queued fault.
+// No timestamp provider runs here. The host flushes its timing prefix
+// before consuming the final device-lost row.
+@export_abi
+pub fn gv_queue_journal(q: Slice[u64], text: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if q.len<4 or (q.len-4)%3!=0: return GM_BAD
+	if q[0]==0 or q[0]>4294967295 or q[1]>1 or q[3]>as_u64(text.len): return GM_BAD
+	let gen=as_u32(q[0])
+	let loss=text.take(as_u32(q[3]))
+	var emit=q[1]==1
+	var faults: Arena[GvQueuedFault]=arena_new(0)
+	var cursor=loss.len
+	for i in 0..<((q.len-4)/3):
+		let p=4+3*i
+		if q[p+1]>4294967296 or q[p+2]>as_u64(text.len-cursor): return GM_BAD
+		let n=as_u32(q[p+2])
+		let item=GvQueuedFault(ordinal: as_u64(i), serial: 0, submission: q[p], command: as_u32(q[p+1]), reason_start: cursor, reason_count: n, published: 0)
+		if not faults.push(item): return GM_SPACE
+		if q[p]==q[2]: emit=false
+		cursor+=n
+	if cursor!=text.len: return GM_BAD
+	var at: u32=0
+	if emit:
+		let r=GvReply(generation: gen, submission: q[2], kind: 1, payload: 0)
+		at=gv_queue_header(reply: r, cmd: 4294967296, edit dst:, pos: at)
+		at=gm_put(edit dst:, at:, v: as_u64(loss.len), n: 4)
+		at=gm_add(edit dst:, at:, text: loss)
+	for i in 0..<faults.len:
+		var row=faults.at(i)
+		if not gv_device_fault_publish(edit row:, through: 0xffffffffffffffff): return GM_BAD
+		let r=GvReply(generation: gen, submission: row.submission, kind: 1, payload: i)
+		var cmd=as_u64(row.command)
+		if q[5+3*i]==4294967296: cmd=4294967296
+		let size=gv_queue_header(reply: r, cmd:, edit dst:, pos: at)
+		if size>dst.len or dst.len-size<4: return GM_SPACE
+		at=gv_queue_rewrite(text: text.tail(row.reason_start).take(row.reason_count), loss:, edit dst:, pos: size+4)
+		if at==GM_NONE: return GM_SPACE
+		let _=gm_put(edit dst:, at: size, v: as_u64(at-size-4), n: 4)
+		faults[i]=row
+	let lost=GvReply(generation: gen, submission: 0, kind: 5, payload: gen)
+	at=gv_queue_header(reply: lost, cmd: as_u64(gen), edit dst:, pos: at)
+	at=gm_put(edit dst:, at:, v: 0, n: 4)
+	if at==GM_NONE: return GM_SPACE
+	return as_u64(at)

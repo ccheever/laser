@@ -42,9 +42,15 @@ pub fn test_ce_data_map_order() -> bool:
 	if ce_cancelled_work(edit map:m,edit rows:a.as_mut_slice(),ticket:18446744073709551615,edit old:item)!=1: return false
 	return item.resource==4294967296 and item.a==1 and item.b==2 and item.c==3 and item.d==4 and a[0].ticket==0
 
-pub fn test_ce_data_map_budget() -> bool:
+pub fn test_ce_data_map_short_loan() -> bool:
 	var a: FixedArray[CeConditional,1]=fixed_new()
 	var m=ce_data_conditional_new()
-	m.count=1
-	var work: Arena[CeConditional]=arena_new(1)
-	return not ce_data_load_map(map:m,edit rows:a.as_mut_slice(),edit work:)
+	var item=CeConditional(ticket:0,resource:1,a:2,b:3,c:4,d:5)
+	if ce_data_keep_bind(edit map:m,edit rows:a.as_mut_slice(),item:)!=1: return false
+	item.ticket=1
+	if ce_data_keep_bind(edit map:m,edit rows:a.as_mut_slice(),item:)!=2: return false
+	if m.count!=1 or a[0].ticket!=0: return false
+	item.ticket=0
+	item.resource=20
+	if ce_data_keep_bind(edit map:m,edit rows:a.as_mut_slice(),item:)!=1: return false
+	return m.count==1 and a[0].resource==20

@@ -156,7 +156,10 @@ pub fn face_color(text: &str) -> Option<ColorValue> {
 }
 pub(crate) fn contextual(text: &str, role: bool) -> Option<ColorValue> {
     use exact_kernel_style::style::theme;
-    let parse = |value: &str| {
+    // K classifies a text; a handle (tags 4..6) is the kernel's interner's,
+    // given the exact text Rust's parser reads: a token's value as written
+    // (value), or the face text K trimmed.
+    let parse = |value: &str, written: bool| {
         let mut c = [0; 2];
         let tag = if role {
             k::kh_role_colour(value.as_bytes(), &mut c)
@@ -169,25 +172,44 @@ pub(crate) fn contextual(text: &str, role: bool) -> Option<ColorValue> {
             1 => Some(ColorValue::Fixed(Color(c[0]))),
             2 => Some(ColorValue::LightDark(Color(c[0]), Color(c[1]))),
             3 => Some(ColorValue::Role(c[0] as u8)),
-            // The profile interner distinguishes the original role value
-            // from the trimmed spelling used at the face boundary.
             6 if role => exact_kernel_style::style::profiled::parse_profiled(value),
-            _ => intern_color(tag, value),
+            _ if written => intern_color(tag, value),
+            _ => intern_color(tag, trimmed(value)),
         }
     };
-    if theme::bound() && !text.trim_start().starts_with('#') {
-        if let Some(result) = theme::resolved(text, parse) {
-            return result;
+    if role {
+        if theme::bound() && !text.trim_start().starts_with('#') {
+            if let Some(result) = theme::resolved(text, |v| parse(v, true)) {
+                return result;
+            }
+        }
+        return parse(text, false);
+    }
+    // face_color: a token found whose value is no colour leaves the text
+    // to the legacy parser.
+    if theme::bound() && k::kh_token_named(text.as_bytes()).unwrap() != 0 {
+        if let Some(result) = theme::resolved(text, |v| parse(v, true)) {
+            return result.or_else(|| {
+                let mut c = [0; 2];
+                (k::kh_legacy_color(text.as_bytes(), &mut c).unwrap() == 1)
+                    .then(|| ColorValue::Fixed(Color(c[0])))
+            });
         }
     }
-    parse(text)
+    parse(text, false)
+}
+// The span of `text` K reads after trimming.
+fn trimmed(text: &str) -> &str {
+    let mut span = [0; 2];
+    k::kh_trim(text.as_bytes(), &mut span).unwrap();
+    &text[span[0] as usize..span[1] as usize]
 }
 pub(crate) fn intern_color(tag: u32, text: &str) -> Option<ColorValue> {
     use exact_kernel_style::style::{profiled, roles, wide};
     match tag {
         4 => wide::parse_wide(text),
         5 => roles::parse_platform(text),
-        6 => profiled::parse_profiled(text.trim()),
+        6 => profiled::parse_profiled(text),
         7 => face_color(text),
         _ => unreachable!(),
     }

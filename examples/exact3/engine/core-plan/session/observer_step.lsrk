@@ -1,0 +1,53 @@
+// Modes are top-level, component prop, and derive. The cursor holds
+// phase, depth, remaining budget, active chain length, original length
+// and the latest entry verdict. The caller lends a typed result for
+// each lower, evaluation or inner read. Nested evaluations report the
+// budget left by their children before resuming here.
+pub fn cp_session_observer_step(mode: u32, pick: u64, present, unsettled, hit: bool, reply: u32, edit cursor: Slice[u64]) -> u32:
+	facets no_gc
+	if mode>2 or cursor.len!=6 or reply>3: return 15
+	let phase=cursor[0]
+	if phase>4 or (phase==0)!=(reply==0): return 15
+	if reply==3 and (phase!=2 or mode!=0): return 15
+	if cursor[1]>64 or cursor[2]>0xffffffff: return 15
+	cursor[5]=0
+	var next: u64=1
+	if phase==0:
+		cursor[4]=cursor[3]
+		if mode==0:
+			cursor[1]=0
+			cursor[2]=65536
+		if mode==1:
+			if pick==0: next=3
+			else if (pick>>32)==0 or (pick>>32)>cursor[3]: return 15
+	else if phase==1:
+		if reply==1:
+			next=3
+			if mode==0: next=12
+		else: next=2
+	else if phase==2:
+		if mode==0:
+			next=12
+			if reply==2 and hit: next=13
+			if reply==3: next=14
+		else:
+			if cursor[1]==0: return 15
+			cursor[1]-=1
+			cursor[3]=cursor[4]
+			next=7
+			if mode==2 and reply==2 and not unsettled:
+				next=4
+	else:
+		if mode==0 or (phase==4 and mode!=2): return 15
+		next=8
+		if reply==1 and phase==4: next=7
+	if (mode==2 and phase==0) or (mode==1 and next==2):
+		let entry=cp_session_enter(depth: as_u32(cursor[1]), remaining: as_u32(cursor[2]), present: mode==1 or present)
+		cursor[5]=entry
+		if entry<=3: next=8+entry
+		else: cursor[2]=entry&0xffffffff
+	if next==2 and mode!=0:
+		cursor[1]+=1
+		if mode==1: cursor[3]=(pick>>32)-1
+	cursor[0]=next
+	return as_u32(next)

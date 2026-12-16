@@ -60,6 +60,12 @@ A zero-length FixedArray is rejected. The shared publication operation takes a t
 
 ## Friction
 
+### History owner imports and schema access
+
+Joining the [history owner](store/history_owner.lsrk) first stopped at `unresolved column.lsrk import gs_column_turn`. The driver only indexed shared providers. The same group also imports bind.lsrk from the [schema owner](store/schema_owner.lsrk). I wanted both owners to use their ordinary imports unchanged. The driver now verifies the public symbols in each sibling provider before joining it once. The [minimal owner and provider](#owner-imports-on-3214567e) show the remaining compiler restriction.
+
+Once those imports resolved, the combined Rust check raised E0615 at holds.rs line 84. The holds adapter expected a field named fallback. After the schema conversion the column reads the edge through `fallback()`. The lead's generated adapter uses the accessor and retains the references to the schema. Typed page lifetimes and release during an unwind still need the host.
+
 ### Lifetime of a column lookup
 
 The [typed lookup](oracle/identity/columns.rs) can return the original via, term or fallback reference within a shared Store borrow. The [minimal escaping client](oracle/identity/escape.rs) tries to return the result of `root.probe(2)` from a function that drops root. Rust rejects it with E0515. The combined check compiles this control against the pinned store with `--emit=metadata` and checks the diagnostic.

@@ -1,0 +1,134 @@
+pub fn test_web_windows_boundary_mark() -> bool:
+	facets fuel
+	let x: u32=0xffffffff
+	var n: FixedArray[u32,8]=fixed_new()
+	var r: FixedArray[u32,10]=fixed_new()
+	var a: FixedArray[u32,1]=fixed_new()
+	var b: FixedArray[u32,5]=fixed_new()
+	var s: FixedArray[u32,2]=fixed_new()
+	var keys: FixedArray[u32,5]=fixed_new()
+	var included: FixedArray[u8,1]=fixed_new()
+	var cards: FixedArray[WebWindowsCard,1]=fixed_new()
+	var guards: FixedArray[WebWindowsGuard,1]=fixed_new()
+	n[1]=x
+	n[5]=1
+	r[1]=x
+	r[2]=x
+	r[4]=2
+	r[5]=3
+	b[1]=225
+	b[3]=6
+	keys[0]=225
+	keys[1]=225
+	keys[2]=225
+	keys[3]=225
+	let literal=b"\x02\x00\x00\x00\x00\x28"
+	for i in 0..<9:
+		var expect: i64=0
+		s[1]=13
+		if i==1:
+			included[0]=1
+			expect=2
+		if i==2:
+			s[1]=5
+			expect=4
+		if i==3:
+			b[0]=1
+			if web_grouped_view_selected(b.as_slice()): return false
+		if i==4:
+			b[0]=0
+			b[1]=224
+			if web_grouped_view_selected(b.as_slice()): return false
+		if i==5:
+			b[1]=225
+			s[1]=12
+			expect= -2
+		if i==6:
+			n[4]=1
+			expect= -2
+		if i==7:
+			n[4]=2
+			expect= -2
+		if i==8:
+			a[0]=1
+			expect= -2
+		let result=web_grouped_view(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),bindings: b.as_slice(),strs: s.as_slice(),code: literal,text: b"inset-grouped",included: included.as_slice(),keys: keys.as_slice(),edit sites: cards.as_mut_slice(),edit guards: guards.as_mut_slice())
+		if i!=2 and result!=expect: return false
+		if i==2 and web_grouped_view(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),bindings: b.as_slice(),strs: s.as_slice(),code: literal,text: b"plain",included: included.as_slice(),keys: keys.as_slice(),edit sites: cards.as_mut_slice(),edit guards: guards.as_mut_slice())!=4: return false
+		if i<3:
+			let child=cards[0]
+			if child.guard!=1 or child.owner!=x or child.marked!=1 or child.card!=0: return false
+			if child.source!=0 or child.image!=0 or child.hidden!=0: return false
+			if guards[0].outer!=0 or guards[0].region!=1 or guards[0].subject!=8589934595: return false
+		if i==3 and cards[0].marked!=0: return false
+	return true
+
+pub fn test_web_windows_boundary_group_stack() -> bool:
+	facets fuel
+	var stack: Arena[u64]=arena_new(0)
+	if not web_windows_sibling(edit stack:,base: 0,order: 0,site: 0x3fffffff,kind: 1): return false
+	if web_windows_sibling(edit stack:,base: 1,order: 1,site: 0x40000000,kind: 0): return false
+	for i in 0..<3:
+		if not web_windows_sibling(edit stack:,base: 1,order: 1,site: i%2,kind: i/2): return false
+	return stack.len==4 and stack.at(0)==4294967293 and stack.at(1)==4294967300 and stack.at(2)==4294967297 and stack.at(3)==4294967296
+
+pub fn test_web_windows_boundary_card_parent() -> bool:
+	facets fuel
+	let x: u32=0xffffffff
+	var n: FixedArray[u32,8]=fixed_new()
+	var r: FixedArray[u32,10]=fixed_new()
+	var a: FixedArray[u32,1]=fixed_new()
+	var b: FixedArray[u32,5]=fixed_new()
+	var keys: FixedArray[u32,5]=fixed_new()
+	var included: FixedArray[u8,1]=fixed_new()
+	var cards: FixedArray[WebWindowsCard,1]=fixed_new()
+	var guards: FixedArray[WebWindowsGuard,1]=fixed_new()
+	r[1]=x
+	r[2]=0
+	keys[0]=1
+	b[1]=1
+	for i in 0..<3:
+		n[1]=1
+		if i==1: included[0]=1
+		if i==2: n[5]=1
+		let v=web_grouped_view(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),bindings: b.as_slice(),strs: a.as_slice(),code: b"",text: b"",included: included.as_slice(),keys: keys.as_slice(),edit sites: cards.as_mut_slice(),edit guards: guards.as_mut_slice())
+		if guards[0].outer!=1 or v!=0-2*as_i64(web_windows_test_bit(i==2)): return false
+	return true
+
+pub fn test_web_windows_boundary_branches() -> bool:
+	facets fuel
+	let x: u32=0xffffffff
+	var n: FixedArray[u32,16]=fixed_new()
+	var r: FixedArray[u32,10]=fixed_new()
+	var a: FixedArray[u32,2]=fixed_new()
+	var component: FixedArray[u8,1]=fixed_new()
+	var baked: FixedArray[u32,1]=fixed_new()
+	var facts: FixedArray[u32,2]=fixed_new()
+	var kinds: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u32,15]=fixed_new()
+	n[1]=x
+	n[9]=x
+	n[10]=1
+	baked[0]=x
+	kinds[1]=1
+	kinds[2]=2
+	r[2]=x
+	r[9]=2
+	for i in 0..<11:
+		r[0]=(i/2)%3
+		facts[0]=r[0]+1
+		facts[1]=i%2
+		if i==6 or i==7: facts[0]=2-i%2
+		if i==7: r[0]=1
+		if i==8:
+			r[8]=2
+			r[9]=0
+		if i==9: r[9]=1
+		let result=web_grouped_program(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),baked: baked.as_slice(),component: component.as_slice(),facts: facts.as_slice(),kinds: kinds.as_slice(),card: 0,edit dst: dst.as_mut_slice().tail_mut(13*web_windows_test_bit(i==10)))
+		if i<4 and (result!=9 or dst[4]!=1-i%2): return false
+		if i>=4 and i<8 and (result!=15 or dst[6]!=3): return false
+		if (i==4 or i==5) and dst[2]!=i%2: return false
+		if i==8 and result!=6: return false
+		if i==9 and result!= -2: return false
+		if i==10 and result!= -1: return false
+	return true

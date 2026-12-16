@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-layout/api/src/canonical.rs,91,src,complete,3,canonical.lsrk,Iterative postorder and first-use content tables
+layout/api/src/canonical.rs,91,src,complete,3,canonical.lsrk,Iterative postorder and first-use content tables; lends only the root's tree
 layout/api/src/canonical_bytes.rs,351,src,complete,3,canonical_bytes.lsrk,Tree receipt and line encoders; every size guard tested at its boundary
-layout/api/src/interim.rs,194,src,complete,3,interim.lsrk walk.lsrk,Root validation planning reuse publication and absolute walk; plan suffix and edge range fixed
-layout/api/src/receipt.rs,837,src,complete,3,receipt.lsrk walk.lsrk,Elastic loans for DAG diffs and the post-panic scene; page-bound overflow guard untested (ledger)
+layout/api/src/interim.rs,194,src,complete,3,interim.lsrk walk.lsrk,Root validation planning reuse publication and absolute walk; walks lend only the walked tree
+layout/api/src/receipt.rs,837,src,complete,3,receipt.lsrk walk.lsrk,Diff loans follow the diffed trees and grow on K's request; operations pass out in parts; one rows loan holds at most 165191049 tree fragments
 layout/api/tests/fields.rs,211,test,replayed,3,canonical.lsrk canonical_bytes.lsrk oracle/replay.lsrk,All field probes and the ordered space interner sequence
 layout/api/tests/interim.rs,118,test,replayed,3,interim.lsrk walk.lsrk oracle/replay.lsrk,Both publication and reuse cases
 layout/api/tests/receipts.rs,187,test,replayed,3,receipt.lsrk walk.lsrk canonical_bytes.lsrk oracle/replay.lsrk,Five cases including shared children and budget traces

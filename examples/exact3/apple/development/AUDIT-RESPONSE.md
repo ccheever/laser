@@ -2,6 +2,16 @@
 
 Run `./check.sh` with the pinned environment and Rust checkout. `./check.sh k` builds the committed K independently.
 
+## Round three
+
+**Finding 3.** The Linux reviewer stopped during the app-call build. On macOS the full check finished and wrote evidence. Both builds passed 13 default tests, 3 with exact_app_calls and 14 with exact_native. The sets overlap. The native alert also passed in isolation. One million wire envelopes matched serde_json. The two owner traces each matched a million reference operations. Payloads and nested typed codecs still depend on Rust. The selections row stays complete at rung 2.
+
+The reviewer observed a K/Rust ratio near 20 for bind under load. See research.md for the new local pairs and memory measurements. No adoption claim follows from either run.
+
+**Finding 2.** The new sweeps on 3214567e cover `calls.lsrk`, `calls_wire.lsrk`, `ledger.lsrk`, `listener.lsrk`, `selections.lsrk`, `wide.lsrk`. I kept the existing 3214567e samples for `history.lsrk`, `index.lsrk`, `tickets.lsrk` after checking their original input hashes. The expanded manifest distinguishes the two groups. Across this crate 298 of 303 mutations failed the replay, with no timeouts. See mutation-survivors.tsv for equivalent changes.
+
+Each check compares the compiler pin to K_PIN and verifies the digest of the compiler and replay inputs. These include all local and vendored K, tests, vectors, check.sh, check.py, sweep.py, wasm.js and the individual TSV. In scratch copies I changed the compiler and each input category independently. The evidence writer refused each change. All base files still match snapshot 007.
+
 ## Round two
 
 **Finding 2, publication ownership.** K chooses the path and window length in `dev_window`. `dev_write` copies each chunk into the private publication and writes both digests. The adapter resizes the result and lends disjoint windows. `test_dev_windows` covers each input length at the boundary and one byte over it, exact capacity, short destination preservation and a longer destination. The probe omits each new binding in turn. The previous compiler's Linux audit ran a 4 GiB + 1 byte table successfully. This run repeats the reduced-limit comparison and logical size checks.

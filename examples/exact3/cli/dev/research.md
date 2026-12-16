@@ -350,3 +350,14 @@ views, use of the parent during the call and return of the subloan.
 Check empty, exact and short destinations against the current fixed
 arrays on both targets. Count repeated bounds checks before extending
 the syntax.
+
+## Joined iOS runner on December 16
+
+The dev runner and release packager exported the same symbol. The
+runner now exports xcli_dev_ios. It retains the nine-word state and
+the same transition table. A comparison against pinned Rust using
+the full joined native archive matched all 618 cases. In the
+[runner sweep](oracle/runner-sweep.json), the 39 runner-only tests
+refused 35 faults and the dev check refused the remaining five.
+[Individual changes](oracle/runner-mutations.tsv) include all 40
+outcomes. The spelling change makes no performance claim.

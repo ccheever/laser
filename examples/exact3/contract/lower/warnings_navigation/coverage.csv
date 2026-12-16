@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/lower/src/warnings/header_bar.rs,351,src,complete,3,warnings_navigation/header_bar.lsrk warnings_navigation/tree.lsrk,K owns visitor and diagnostic bytes over borrowed syntax
-contract/lower/src/warnings/launch.rs,339,src,complete,3,warnings_navigation/launch.lsrk warnings_navigation/tree.lsrk,K validates identity prefixes before evaluating launches and rendering diagnostics
-contract/lower/src/warnings/navigation_back.rs,61,src,complete,3,warnings_navigation/navigation_back.lsrk warnings_navigation/tree.lsrk,K owns visitor and diagnostic bytes over borrowed syntax
+contract/lower/src/warnings/header_bar.rs,351,src,complete,3,warnings_navigation/header_bar.lsrk warnings_navigation/tree.lsrk,K classifies title rows and glyphs and writes ordered diagnostics
+contract/lower/src/warnings/launch.rs,339,src,complete,3,warnings_navigation/launch.lsrk warnings_navigation/tree.lsrk,K indexes names and evaluates launch facts and pending guards over borrowed syntax
+contract/lower/src/warnings/navigation_back.rs,61,src,complete,3,warnings_navigation/navigation_back.lsrk warnings_navigation/tree.lsrk,K owns ID disambiguation and repairs using the shared spelling predicates
 contract/lower/src/warnings/nested_header.rs,77,src,complete,3,warnings_navigation/nested_header.lsrk warnings_navigation/tree.lsrk,K owns visitor and diagnostic bytes over borrowed syntax
 contract/lower/src/warnings/root_replace.rs,826,src,complete,3,warnings_navigation/root_replace.lsrk warnings_navigation/router_actions.lsrk,K owns router and activation analysis over borrowed route table replies
 contract/lower/src/warnings/routeless_header.rs,140,src,complete,3,warnings_navigation/routeless_header.lsrk warnings_navigation/tree.lsrk,K folds headings and style visibility over routes::NavPlace replies

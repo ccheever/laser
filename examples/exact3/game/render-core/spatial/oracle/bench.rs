@@ -1,7 +1,7 @@
 #![allow(dead_code)]
 include!(concat!(env!("OUT_DIR"), "/original.rs"));
 use exact_game_core::math::{Pose, Quat, Vec3};
-use geometry::Box3;
+use geometry::{Box3,Planes};
 use std::{hint::black_box, time::Instant};
 mod k {
     include!("abi/unit.rs");
@@ -101,6 +101,7 @@ fn run(arm: usize, entries: &[(Box3, Pose, Pose)]) -> (u128, u64) {
     (start.elapsed().as_nanos(), sum)
 }
 fn main() {
+    paths();
     let entries: Vec<_> = (0..256)
         .map(|i| {
             let h = Vec3::splat(if i % 5 == 0 { 10. } else { 0.5 });
@@ -131,6 +132,43 @@ fn main() {
         assert_eq!(a.1, c.1);
         if i >= 3 {
             println!("{},{},{},{},{},{}", i - 3, i % 3, a.0, b.0, c.0, a.1)
+        }
+    }
+}
+
+mod stock {
+    use super::{geometry::{Box3, Planes}, Entry, CHUNK, Vec3};
+    include!("stock.rs");
+}
+mod port {
+    use super::{Entry, CHUNK, Vec3, k};
+    mod geometry {
+        include!("geometry_bridge.rs");
+    }
+    use geometry::{Box3, Planes};
+    include!("port.rs");
+}
+
+fn paths() {
+    use std::io::Write;
+    let expected_delta = stock::directory_bytes() - port::directory_bytes();
+    let mut file = std::fs::File::create("paths.csv").unwrap();
+    writeln!(file, "workload,sample,first,rust_ns,k_ns,control_ns,digest,rust_bytes,k_bytes").unwrap();
+    for (name,wide) in [("seek",false),("refit",true)] {
+        for i in 0..24 {
+            let mut samples = [(0,0,0);3];
+            for j in 0..3 {
+                let arm = (i+j)%3;
+                samples[arm] = if arm==1 { port::sample(wide) } else { stock::sample(wide) };
+            }
+            let [a,b,c] = samples;
+            assert_eq!(a.1,b.1);
+            assert_eq!(a.1,c.1);
+            assert_eq!(a.2,c.2);
+            assert_eq!(a.2,b.2+expected_delta);
+            if i>=3 {
+                writeln!(file,"{},{},{},{},{},{},{},{},{}",name,i-3,i%3,a.0,b.0,c.0,a.1,a.2,b.2).unwrap();
+            }
         }
     }
 }

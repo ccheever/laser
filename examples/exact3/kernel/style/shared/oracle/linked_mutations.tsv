@@ -35,3 +35,5 @@ dispatch	omit_newline	if req.op==9: status=2	if req.op==8: status=2
 equivalence	compare_handle	if a.len!=b.len: return 0	if left.payload==right.payload: return 1
 hold_rows	forget_detach	if slot!=KS_NO_BLOCK and counts[slot]==1:	if slot!=KS_NO_BLOCK and counts[slot]>=1:
 block_pool	retire_live	if row.refs!=0 or row.first>pool.len	if row.refs==0 or row.first>pool.len
+font_math	replace_factor	fields[p+3]=as_u64(row.valueBits)	fields[p+3]=0
+field_ids	wrong_group	let hi=lo+ks_storage_width(group: block)	let hi=lo+ks_storage_width(group: 3)

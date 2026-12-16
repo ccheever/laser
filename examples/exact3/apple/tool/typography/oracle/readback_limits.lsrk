@@ -1,0 +1,11 @@
+pub fn test_at_typography_ink_tags() -> bool:
+	facets fuel
+	var tags: FixedArray[u8,8]=fixed_new()
+	var sizes: FixedArray[u8,16]=fixed_new()
+	for i in 0..<8:
+		for t in 0..<256:
+			tags[i]=as_u8(t)
+			let answer=at_typography_ink(flags: tags.as_slice(), sizes: sizes.as_slice(), advances: b"")
+			if (answer==256)!=(t>2): return false
+		tags[i]=0
+	return true

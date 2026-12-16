@@ -11,8 +11,10 @@ Stages, in order (any failure exits nonzero and keeps its output):
      ones; K replays them natively, on wasm32 and under `laser test`, with
      every workspace size, and refuses the seeded mutations
   4. generated differential, a million inputs per entry (R11, R12)
-  5. the Rust suites through the adapter, and the public adapter comparison
-  6. the same with K skipped by the adapter, which must fail (R9)
+  5. the Rust suites through the adapter, and the public adapter comparison;
+     the dependent suite must fail exactly the tests stock Rust fails
+  6. per adapter entry, the same with K skipped under that entry, which
+     must fail, and its control with the entry immune, which must not (R9)
 """
 import filecmp,hashlib,json,os,platform,re,shlex,shutil,subprocess,sys
 from concurrent.futures import ThreadPoolExecutor
@@ -100,6 +102,46 @@ tmp=Path(os.environ.get('TMPDIR',str(target/'tmp')))
 run(one,'rustc','--edition','2021',root/'oracle/debug_table.rs','-o',d/'debug_table',cwd=root)
 run(one,d/'debug_table')
 one['debug_escape_table']='equal to this rustc for every scalar value'
+if (root/'oracle/debug_gen.py').exists():
+    # The Debug schema, the adapter's tape and the seeded values are
+    # generated from this Rust tree; a stale file fails here.
+    msg=run(one,'python3',root/'oracle/debug_gen.py',tree/'contract/syntax/src','--check').stdout
+    one['debug_schema']=msg.strip().splitlines()[-1]
+
+# Recorded kmutate sweeps (oracle/mutations.json, oracle/kmutate/*.tsv).
+# Each implementation file needs a record made on this file and this
+# compiler, and its survivors must be the ones mutation-survivors.tsv
+# explains. Other inputs that changed since a sweep are listed with it.
+import csv
+from sweep_inputs import inputs, worktree
+records_path=root/'oracle/mutations.json'
+records=json.loads(records_path.read_text()) if records_path.exists() else {}
+explained=[(r['file'],r['line'],r['was'],r['became']) for r in csv.DictReader((root/'mutation-survivors.tsv').open(),delimiter='\t')]
+# A missing or stale record fails the check at its end, after every
+# other stage has run and been recorded.
+sweeps={}
+unswept=[]
+for f in [x+'.lsrk' for x in (root/'sources.txt').read_text().split() if '/' not in x]:
+    rec=records.get(f)
+    if not rec:
+        unswept.append(f'no recorded kmutate sweep of {f}; run ./check.sh kmutate {f[:-5]}')
+        continue
+    now=inputs(*worktree(root),f,pin)
+    stale=[k for k in ('file','compiler') if rec['inputs'][k]!=now[k]]
+    if stale:
+        unswept.append(f'the kmutate sweep of {f} was made on another {stale[0]}; run ./check.sh kmutate {f[:-5]}')
+        continue
+    rows=list(csv.DictReader((root/'oracle/kmutate'/(f[:-5]+'.tsv')).open(),delimiter='\t'))
+    survived=sorted((r['file'],r['line'],r['was'],r['became']) for r in rows if r['result']=='SURVIVED')
+    if len(rows)!=rec['faults'] or len(survived)!=rec['survived'] or survived!=sorted(x for x in explained if x[0]==f):
+        unswept.append(f'oracle/kmutate/{f[:-5]}.tsv, oracle/mutations.json and mutation-survivors.tsv disagree on {f}')
+        continue
+    sweeps[f]=dict(faults=rec['faults'],refused=rec['refused'],survived=rec['survived'],
+        inputs_changed_since=[k for k in now if now[k]!=rec['inputs'][k]])
+one['mutation_sweeps']=dict(files=sweeps,unswept=unswept,faults=sum(x['faults'] for x in sweeps.values()),
+    refused=sum(x['refused'] for x in sweeps.values()),survived=sum(x['survived'] for x in sweeps.values()))
+print('kmutate records:',{k:v for k,v in one['mutation_sweeps'].items() if k not in ('files','unswept')})
+for m in unswept:print('  ',m)
 
 # 2. K.
 files=(root/'sources.txt').read_text().split()
@@ -160,6 +202,9 @@ else:
     (examples/'bogus.inc').write_text('{'+test.split('let bogus = ')[1].split('let err =')[0].strip().rstrip(';')+'}')
     (crate/'Cargo.toml').write_text(manifest+'\n[dev-dependencies]\nserde_json="1"\n')
     (stock/'Cargo.lock').write_text(add_lock_dependency(lock,'contract-certify','serde_json'))
+# Rust's integer overflow follows overflow-checks (31 reviews, item 4): the
+# oracle also runs in a dev build with them off, the `wrap` profile.
+(stock/'Cargo.toml').write_text((tree/'Cargo.toml').read_text()+'\n[profile.wrap]\ninherits = "dev"\noverflow-checks = false\n')
 if bench:
     run(three,'python3',root/'oracle/adapter/run.py','prepare')
     for kind,workspace in [('rust',stock),('k',d/'integration')]:
@@ -184,10 +229,16 @@ if bench:
 shutil.copy(root/'oracle/main.rs',examples/'harvest.rs')
 shutil.copy(root/'oracle/fuzz.rs',examples/'fuzz.rs')
 shutil.copy(root/'oracle/adapter/project.rs',examples/'project.inc')
+if (root/'oracle/adapter/tape.inc').exists():
+    shutil.copy(root/'oracle/adapter/tape.inc',examples)
+    shutil.copy(root/'oracle/arb.rs',examples/'arb.inc')
 two['reference']=stats(run(two,'cargo','test','--offline','--locked','-p','contract-'+p,'--tests',cwd=stock,log='original.log').stdout)
 run(two,'cargo','build','--offline','--locked','-p','contract-'+p,'--example','harvest','--example','fuzz',cwd=stock)
 # Panics the harvest catches print on stderr; only stdout holds vectors.
 v=run(two,target/'debug/examples/harvest',log='vectors.txt',merge=False).stdout
+run(two,'cargo','build','--offline','--locked','--profile','wrap','-p','contract-'+p,'--example','harvest','--example','fuzz',cwd=stock)
+v+=run(two,target/'wrap/examples/harvest','wrap',log='vectors-wrap.txt',merge=False).stdout
+(d/'vectors.txt').write_text(v)
 committed=(root/'oracle/vectors.txt').read_text()
 two['vectors_sha256']=hashlib.sha256(v.encode()).hexdigest()
 if v!=committed:
@@ -236,29 +287,37 @@ run(two,'clang','-O2','-ffp-contract=off','-shared','-fPIC',prefix+'.c','-o','fu
 binary=target/'debug/examples/fuzz'
 shutil.copy(binary,d/'differential')
 share=-(-fuzz_total//fuzz_shards)
-def shard(i):
-    seed=0x5eed_0000_0000_0000+i
-    cmd=[str(d/'differential'),str(d/'fuzz.so'),str(share),str(seed)]
-    r=subprocess.run(cmd,cwd=d,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
-    return seed,r
-with ThreadPoolExecutor(fuzz_shards) as pool:
-    results=list(pool.map(shard,range(fuzz_shards)))
-entries={}
-fuzz=dict(command=scrub(f'{d}/differential {d}/fuzz.so {share} SEED'),shards=[])
-for seed,r in results:
-    last=r.stdout.strip().splitlines()[-1] if r.stdout.strip() else ''
-    fuzz['shards'].append(dict(seed=seed,status=r.returncode,summary=last))
-    if r.returncode or not last.endswith('0 differences'):
-        two['fuzz']=fuzz
-        fail(f'generated differential, seed {seed}:\n'+r.stdout[-3000:])
-    for count,name in re.findall(r'(\d+) (plans|property certifications|requires_discharged|certificate documents|linear systems)',last):
-        entries[name]=entries.get(name,0)+int(count)
-fuzz['inputs_per_entry']=entries
-two['fuzz']=fuzz
-save()
-if not entries or min(entries.values())<fuzz_total:fail(f'generated inputs per entry {entries} below {fuzz_total}')
+# The differential also runs built without overflow checks, where Rust and
+# K wrap (fuzz.rs `wrap`); each mode needs the full count.
+shutil.copy(target/'wrap/examples/fuzz',d/'differential-wrap')
+modes=[('differential',[],'fuzz'),('differential-wrap',['wrap'],'fuzz_without_overflow_checks')]
+for exe,extra,key in modes:
+    def shard(i):
+        seed=0x5eed_0000_0000_0000+i
+        cmd=[str(d/exe),str(d/'fuzz.so'),str(share),str(seed),*extra]
+        r=subprocess.run(cmd,cwd=d,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        return seed,r
+    with ThreadPoolExecutor(fuzz_shards) as pool:
+        results=list(pool.map(shard,range(fuzz_shards)))
+    entries={}
+    fuzz=dict(command=scrub(' '.join([f'{d}/{exe} {d}/fuzz.so {share} SEED',*extra])),shards=[])
+    for seed,r in results:
+        last=r.stdout.strip().splitlines()[-1] if r.stdout.strip() else ''
+        fuzz['shards'].append(dict(seed=seed,status=r.returncode,summary=last))
+        if r.returncode or not last.endswith('0 differences'):
+            two[key]=fuzz
+            fail(f'generated differential ({exe}), seed {seed}:\n'+r.stdout[-3000:])
+        for count,name in re.findall(r'(\d+) (plans|property certifications|requires_discharged|certificate documents|linear systems|debug texts of seeded values)',last):
+            entries[name]=entries.get(name,0)+int(count)
+    fuzz['inputs_per_entry']=entries
+    two[key]=fuzz
+    save()
+    if not entries or min(entries.values())<fuzz_total:fail(f'generated inputs per entry {entries} below {fuzz_total} ({exe})')
 
-# 5. The Rust suites through the adapter, with a stock control on failure.
+# 5. The Rust suites through the adapter, with a stock control.
+# The dependent suite fails some tests on stock Rust too, so the gate is
+# the failure set: the adapter must fail exactly the tests stock fails, by
+# name, and pass as many. The stock control always runs.
 for variant in ['adapter','stock']:
     r=run(three,'python3',root/'oracle/adapter/run.py',variant,log=variant+'.log',allow=True)
     before,_,after=r.stdout.partition('cargo test --no-fail-fast -p exact-session-verify')
@@ -271,24 +330,40 @@ for variant in ['adapter','stock']:
     if r.returncode:
         result['diagnostics']=[scrub(m[:1500]) for m in re.findall(r"thread '[^\n]+panicked at .*?(?=\n\n|\nfailures:)",r.stdout,re.S)]
         if not result['failed']:result['error']=scrub(r.stdout[-1500:])
+    result['status']=r.returncode
     print(variant,result['passed'],result['failed'],result['ignored'])
     save()
-    if not r.returncode or variant=='stock':break
-three['passed_all']=three['commands'][0]['status']==0 and three['adapter']['passed']>0
+adapter,stock=three['adapter'],three['stock']
+# The crate tests and the public comparison run first under check=True, so
+# a dependent-suite failure is the only nonzero exit with these present.
+three['passed_all']=('crate' in three and three['crate']['failed']==0 and three['crate']['passed']>0
+    and 'public_vectors' in three and adapter['passed']>0
+    and sorted(adapter['failures'])==sorted(stock['failures'])
+    and (adapter['passed'],adapter['failed'],adapter['ignored'])==(stock['passed'],stock['failed'],stock['ignored'])
+    and (adapter['status']==0)==(stock['status']==0))
+three['same_failures_as_stock']=sorted(adapter['failures'])==sorted(stock['failures'])
 
-# 6. K skipped: the binding returns a plausible answer without calling K.
-# Every public request op must then differ from Rust somewhere.
+# 6. K skipped per adapter entry (R9): under one entry at a time the
+# binding returns a plausible answer without calling K, and the crate tests
+# or the public comparison must change; with that entry immune (the control
+# in which it returns Rust's answer) nothing may change.
 r=run(three,'python3',root/'oracle/adapter/run.py','poison',log='poison.log',allow=True)
-poisoned=stats(r.stdout)
-poisoned['status']=r.returncode
-poisoned['public_vectors_differing']=re.findall(r'K skipped, request op (\d+): (\d+) of (\d+) public vectors differ',r.stdout)
+poisoned=dict(status=r.returncode)
+poisoned['entries']=[dict(entry=e,crate_tests=t,public_vectors_differing=int(m),public_vectors=int(n))
+    for e,t,m,n in re.findall(r'R9 entry (\w+) skipped: crate tests (\w+), (\d+) of (\d+) public vectors differ',r.stdout)]
+poisoned['controls']=[dict(entry=e,crate_tests=t,public_vectors_differing=int(m),public_vectors=int(n))
+    for e,t,m,n in re.findall(r"R9 control (\w+) returns Rust's answer: crate tests (\w+), (\d+) of (\d+) public vectors differ",r.stdout)]
+poisoned['no_k']=re.findall(r'R9 entry (\w+): calls no K \((.*)\)',r.stdout)
+summary=re.search(r'R9: \d+ adapter entries.*',r.stdout)
+poisoned['summary']=summary.group(0) if summary else None
 three['k_skipped']=poisoned
 run(three,'python3',root/'oracle/adapter/run.py','prepare')
 save()
-if r.returncode or not poisoned['public_vectors_differing']:fail('with K skipped the check still passes for some entry (R9):\n'+r.stdout[-1500:])
-report['complete']=three['passed_all'] and fuzz_total>=1000000
+if r.returncode or not poisoned['entries'] or not summary:fail('with K skipped the check still passes for some entry (R9):\n'+r.stdout[-1500:])
+report['complete']=three['passed_all'] and fuzz_total>=1000000 and not unswept
+if unswept:fail('\n'.join(unswept))
 if fuzz_total<1000000:
     save()
     sys.exit(f'PORT_FUZZ_INPUTS={fuzz_total} is below a million inputs per entry (R11); not a full check')
 save()
-if not three['passed_all']:sys.exit('Dependent suite failed. See evidence.json for the failures and stock control.')
+if not three['passed_all']:sys.exit('The suites through the adapter differ from the stock control. See evidence.json.')

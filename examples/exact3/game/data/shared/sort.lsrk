@@ -29,10 +29,11 @@ fn gdss_destination(pairs: Slice[u64], edit destination: Slice[u32], n: u32) -> 
 		destination[as_u32(pairs[2*i+1])]=i
 	return true
 
-// Sort by keys[i]. destination[i] receives item i's place.
+// Sort by keys[i]. destination[i] receives item i's place. Up to 2^31-1
+// keys, while the 2n pair words fit a u32 length.
 pub fn gds_sort_by_key(keys: Slice[u64], edit pairs, edit merge: Slice[u64], edit destination: Slice[u32], fault: u32) -> GdsSort:
 	let n=keys.len
-	if fault>1 or n>1073741823: return gdss_status(code: 9, n:, pairs: 0, slots: 0)
+	if fault>1 or n>2147483647: return gdss_status(code: 9, n:, pairs: 0, slots: 0)
 	if n<2:
 		// As in Rust, fewer than two items need no pairs.
 		if destination.len<n: return gdss_status(code: 8, n:, pairs: 0, slots: n)

@@ -27,6 +27,15 @@ fn main() {
     let origin = renderer.shader_origin(source).unwrap();
     assert_eq!(origin.0, "first");
     println!("{origin:?}");
+    let unrecorded = renderer.prepare_shader_keys(ShaderKeys::default()).err().unwrap();
+    assert!(unrecorded.contains("without its selection recorded"));
+    println!("{unrecorded}");
+    let mut declared = Renderer::new(Default::default(), 1, 1);
+    declared.record_selections().unwrap();
+    declared.add(Probe("undeclared"));
+    let missing = declared.prepare_shader_keys(ShaderKeys::default()).err().unwrap();
+    assert!(missing.contains("no recorded selection"));
+    println!("{missing}");
     let snippet = ShaderSnippet::new::<Params>("probe", "fn effect(){}", &[
         SnippetField { name: "value", blend: FieldBlend::Blend },
     ]);

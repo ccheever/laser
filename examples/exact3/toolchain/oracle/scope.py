@@ -111,13 +111,22 @@ def mirror_path(work, name):
     return work/'review'/name/'examples/exact3/toolchain'
 
 
+def group_receipt(group, work):
+    # Storage publishes its finished report in scratch, leaving the
+    # checked-in receipt and the intermediate main.json untouched.
+    if group.name == 'storage':
+        return work/'storage/evidence.json'
+    return group/'evidence.json'
+
+
 def joined_receipt(root, work, row):
     """Only the owner writes group evidence. Keep differing reruns with the lead."""
     name=row['group']
     original=root/name/'evidence.json'
-    if not mirrored(row):
+    group=mirror_path(work,name)/name if mirrored(row) else root/name
+    fresh=group_receipt(group,work)
+    if fresh==original:
         return original
-    fresh=mirror_path(work,name)/name/'evidence.json'
     data=fresh.read_bytes()
     if name!='transport' and original.is_file() and original.read_bytes()==data:
         return original

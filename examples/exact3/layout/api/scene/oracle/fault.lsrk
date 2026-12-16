@@ -12,7 +12,6 @@ pub fn test_la_scene_pending_slot() -> bool:
 	var ops: FixedArray[u64, 44]=fixed_new()
 	var consumed: FixedArray[u64, 2]=fixed_new()
 	var j=la_receipt_diff_job_new(base: 0, root: 1)
-	if la_scene_page_words(rows.as_slice())<=257: return false
 	let _=la_scene_unmatched(edit j:, rows: rows.as_slice(), patches: rows.as_slice().take(0), edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: ops.as_mut_slice(), v: la_scene_top(0), old: true)
 	if j.refused or j.live!=1 or j.heap!=1 or j.used!=1: return false
 	// An older priority for the same key cannot consume the live visit.

@@ -9,12 +9,9 @@
                 _=>None,
             }
         }else{None};
-        match k::cl_col_template(each.is_some(),root.is_some(),root.is_some_and(|(tag,_)|tag=="dialog")).unwrap(){
-            1=>return err("lower-collection-template",message(27,false,"","","",0,0),span),
-            2=>return err("lower-collection-template",message(28,false,"","","",0,0),span),
-            3=>return err("lower-collection-flow",message(29,false,"","","",0,0),span),
-            0=>{},
-            _=>unreachable!()
+        let problem=k::cl_col_template(each.is_some(),root.is_some(),root.is_some_and(|(tag,_)|tag=="dialog")).unwrap();
+        if problem!=0{
+            return self.collection_report(1,problem.into(),row,0,0,attrs,span,span,tag,"")
         }
         let (var,index,_)=each.unwrap();
         let (_,attrs)=root.unwrap();

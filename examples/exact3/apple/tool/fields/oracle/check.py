@@ -7,16 +7,35 @@ work = Path(os.environ["TMPDIR"]).resolve()
 rust = Path(os.environ.get("RUST_TREE", ".")).resolve()
 tests = rust/"apple/tool/tests"
 laser = os.environ["LASER"]
-native = os.environ.copy()
-if os.environ.get("AT_SDKROOT"):
-    native["SDKROOT"] = os.environ["AT_SDKROOT"]
-elif sys.platform == "darwin":
-    for entry in subprocess.check_output(["pkgutil","--files","com.apple.pkg.CLTools_Executables"], text=True).splitlines():
-        if entry.endswith("/CommandLineTools"):
-            candidates = sorted((Path(Path(sys.executable).anchor,entry,"SDKs")).glob("MacOSX26*.sdk"))
-            if candidates:
-                native["SDKROOT"] = str(candidates[0])
-            break
+# Laser uses its own linker. Prefer a CLT SDK without the extended
+# arm64e target spelling if the current SDK is newer than that linker.
+def native_environment():
+    env=os.environ.copy()
+    if env.get("AT_SDKROOT"):
+        env["SDKROOT"]=env["AT_SDKROOT"]
+    elif sys.platform=="darwin" and shutil.which("pkgutil"):
+        import plistlib
+        if env.get("SDKROOT"):
+            current=Path(env["SDKROOT"])/"usr/lib/libSystem.tbd"
+            if current.is_file() and b"arm64e.x" not in current.read_bytes(): return env
+        package="com.apple.pkg.CLTools_Executables"
+        info=subprocess.run(["pkgutil","--pkg-info-plist",package],capture_output=True)
+        if info.returncode==0:
+            location=Path(plistlib.loads(info.stdout)["install-location"])
+            items=subprocess.run(["pkgutil","--files",package],capture_output=True,text=True)
+            for entry in items.stdout.splitlines():
+                if Path(entry).name!="CommandLineTools": continue
+                sdks=(location/entry/"SDKs").glob("MacOSX*.sdk")
+                for sdk in sorted(sdks,reverse=True):
+                    stub=sdk/"usr/lib/libSystem.tbd"
+                    if stub.is_file() and b"arm64e.x" not in stub.read_bytes():
+                        env["SDKROOT"]=str(sdk)
+                        return env
+    return env
+
+native=native_environment()
+results=work/"reports"
+results.mkdir(parents=True,exist_ok=True)
 
 def run(args, cwd=work, env=None):
     p = subprocess.run(args, cwd=cwd, capture_output=True, text=True, env=env)
@@ -85,7 +104,10 @@ def replay(rows):
     from cases import simulator_cases,plan_cases,probe_cases,walk_cases,diagnostic_cases
     cases = [case(r) for r in rows if r[0] in ("budget","xctest")] + simulator_cases(rows)+plan_cases(rows)+probe_cases(rows)+walk_cases(rows)+diagnostic_cases(rows)
     cases.append("var data: FixedArray[u64,1]=fixed_new()\nreturn at_fields_budget(rows: data.as_slice(), turns: 0, checked: true)==2")
-    return Path("oracle/notes_bounds.lsrk").read_text()+Path("oracle/xctest_bounds.lsrk").read_text()+"".join(f"\npub fn test_at_fields_{i}() -> bool:\n\tfacets fuel\n\t"+c.replace("\n","\n\t")+"\n" for i,c in enumerate(cases))
+    cancel=""
+    if any(r[:2]==["sample","pairs"] for r in rows):
+        cancel="\nfn at_fields_cancel_visit(first, second: u32, edit log: Slice[u64]) -> bool:\n\treturn false\n"
+    return Path("oracle/notes_bounds.lsrk").read_text()+Path("oracle/xctest_bounds.lsrk").read_text()+"".join(f"\npub fn test_at_fields_{i}() -> bool:\n\tfacets fuel\n\t"+c.replace("\n","\n\t")+"\n" for i,c in enumerate(cases))+cancel
 
 def verify(source, cases):
     count=cases.count("pub fn test_at_fields_")
@@ -102,14 +124,33 @@ def verify(source, cases):
     return dict(command="laser "+" ".join(cmd[1:]),arms=report["arms"],passed=count,wasm=wasm)
 
 def generated():
-    shutil.copyfile("oracle/generated.rs",work/"generated.rs")
+    for name in ("generated.rs","readers.rs"):
+        shutil.copyfile(Path("oracle")/name,work/name)
+    fields=(tests/"fields.rs").read_text()
+    q=fields[fields.index("    let guard = concat!("):]
+    q=q[:q.index("\n    assert!(")]
+    guard=q.split("let guard = ")[1].split(";\n    let helper")[0]
+    helper=q.split("let helper = ")[1].split(";\n    let follows_take")[0]
+    take="concat!("+q.split("source.contains(concat!(")[1].split("\n            ))")[0]+")"
+    body="concat!("+q.split("body.starts_with(concat!(")[1].split("\n                ))")[0]+")"
+    helpers=(tests/"simulator/qualification.rs").read_text()
+    script="const SCRIPT:"+Path("oracle/probes.rs").read_text().split("const SCRIPT:")[1]
+    (work/"reader-oracles.inc").write_text(
+        helpers[helpers.index("fn diagnostic("):helpers.index("pub(crate) fn qualify(")]
+        +script+f"const GUARD:&str={guard}; const HELPER:&str={helper}; const TAKE:&str={take}; const BODY:&str={body};\n"
+        +"fn queue(source:&str,field:&str)->bool {\n"+q+"\n follows_take(source,field)\n}\n")
     cmd=["rustc","--edition=2021","-Awarnings","-O","generated.rs","-L","native=.","-l","static=fields","-o","generated"]
-    run(cmd)
-    counts=json.loads(run([work/"generated"]))
+    records=[r for r in Path("oracle/vectors.jsonl").read_text().splitlines() if json.loads(r)[0]=="budget"]
+    (work/"budgets.jsonl").write_text("\n".join(records)+"\n")
+    run(cmd+libs(("serde_json",)))
+    counts,tested,panics=json.loads(run([work/"generated"]))
+    assert tested==len(records) and panics==sum(json.loads(r)[-1]==3 for r in records)
     results={name:dict(accepted=a,refused=b) for name,a,b in zip(
-        ("xctest","swift","symbols","link_map"),counts[::2],counts[1::2])}
-    assert len(results)==4 and all(sum(r.values())==1_000_000 for r in results.values())
-    return dict(command=" ".join(cmd)+" && ./generated",seed="519900030a11",results=results)
+        ("xctest","swift","symbols","link_map","traits","identity","checkpoint","notes",
+         "qualification","product_text","keyboard","queue"),counts[::2],counts[1::2])}
+    assert len(results)==12 and all(sum(r.values())==1_000_000 for r in results.values())
+    return dict(command="./check.sh generated",seed="519900030a11",results=results,
+                budget=dict(tested=tested,panics=panics))
 
 def inventory():
     import csv,collections
@@ -121,10 +162,17 @@ def inventory():
         path=rust/r["rust_path"]
         data=path.read_bytes()
         digest.update(data)
-        assert len(data.splitlines())==int(r["rust_lines"]),path
+        assert data.count(b"\n")==int(r["rust_lines"]),path
         assert r["kind"]=="test" and (r["status"],r["rung"]) in [("replayed","2"),("partial","1"),("untouched","0")]
         assert all(Path(p).exists() for p in r["k_paths"].split()),r
         by_rung[r["rung"]]+=1
+    # A group may not claim another lane's row, including in the lead table.
+    paths={r["rust_path"] for r in rows}
+    for other in here.parents[2].rglob("coverage.csv"):
+        if other.resolve()==here/"coverage.csv": continue
+        with other.open() as table:
+            for entry in csv.DictReader(table):
+                assert entry.get("rust_path") not in paths,(other,entry)
     return dict(files=len(rows),lines=sum(int(r["rust_lines"]) for r in rows),rungs=dict(by_rung),sha256=digest.hexdigest())
 
 def sdk_run():
@@ -135,19 +183,22 @@ def sdk_run():
     result["host"]=platform.platform()
     result["sha256"]=hashlib.sha256(Path("oracle/probes.lsrk").read_bytes()+Path("oracle/sdk.py").read_bytes()).hexdigest()
     print(result,flush=True)
-    Path("sdk.json").write_text(json.dumps(result,indent=2)+"\n")
+    (results/"sdk.json").write_text(json.dumps(result,indent=2)+"\n")
     if result.get("exit",0): raise RuntimeError("SDK probes failed")
     return result
 
 def main(mode):
     import collections
     from providers import providers,fixture
-    if mode not in ("build","replay","harvest","bench","audit","integrate","sdk","check","full","generated"):
-        raise SystemExit("expected build, replay, harvest, bench, audit, integrate, sdk, check, full or generated")
+    if mode not in ("build","replay","harvest","bench","audit","integrate","sdk","check","full","generated","bridge"):
+        raise SystemExit("expected build, replay, harvest, bench, audit, integrate, sdk, check, full, bridge or generated")
     version=run([laser,"--version"]).strip()
     pin=re.search(r"git=([a-f0-9]{40})",version)[1]
     assert os.environ.setdefault("K_PIN",pin)==pin
-    if mode not in ("build","replay","audit","bench","generated") and not (rust/"apple/tool/Cargo.toml").is_file():
+    if mode not in ("build","replay","audit"):
+        rustc=run(["rustc","--version"]).strip()
+        if rustc.split()[1]!="1.100.1": raise RuntimeError("Wrong reference toolchain: "+rustc)
+    if mode not in ("build","replay","audit","bench") and not (rust/"apple/tool/Cargo.toml").is_file():
         raise SystemExit("Set RUST_TREE to the pinned Exact3 tree")
     if mode=="audit":
         import audit
@@ -159,18 +210,28 @@ def main(mode):
     for name in ("xctest","schema","notes","device","fields","probes","walk","diagnostics"):
         part=Path("oracle",name+".lsrk").read_text()
         source+="\n"+"\n".join(line for line in part.splitlines() if not line.startswith('from "'))+"\n"
+    # Export existing slice predicates for the native generated comparison.
+    for entry in ("traits","identity","checkpoint","notes_compare","qualify","product_text","keyboard","queue"):
+        symbol="fn at_fields_"+entry+"("
+        assert source.count(symbol)==1,symbol
+        source=source.replace(symbol,"@export_abi\npub "+symbol)
     (work/"fields.lsrk").write_text(source)
     lean=build("fields.lsrk",["--static-lib","libfields.a","--emit-abi","abi"])
     if mode=="build": return
     if mode=="bench":
         from bench import bench
         return bench()
+    if mode=="bridge":
+        import integration,harvest
+        harvest.plans(work,rust,run,libs)
+        return print(integration.live_bridge())
     if mode=="sdk": return sdk_run()
     if mode=="generated": return print(generated())
     vectors=Path("oracle/vectors.jsonl")
     if mode!="replay":
         data=harness()
-        if mode=="harvest": vectors.write_text(data)
+        (results/"vectors.jsonl").write_text(data)
+        if mode=="harvest": return print("Wrote",results/"vectors.jsonl")
         assert data==vectors.read_text(), "Rust vectors changed"
     rows=list(map(json.loads,vectors.read_text().splitlines()))
     checks=verify(source,replay(rows))
@@ -180,19 +241,24 @@ def main(mode):
     checks["mutations"]=audit.run()
     checks["sdk"]=sdk_run()
     report=Path("integration.json")
-    if mode=="full" or not report.exists():
+    cached=json.loads(report.read_text()) if report.exists() else {}
+    if mode=="full" or cached.get("identity")!=integration.identity():
         result=integration.combined()
+        fresh=True
     else:
-        result=json.loads(report.read_text())
+        result=cached
         integration.validate(result)
+        fresh=False
+    checks["bridge"]=integration.live_bridge()
     evidence=dict(compiler=pin,laser=version,exact3=os.environ["EXACT3_PIN"],
-                  host=platform.platform(),rustc=run(["rustc","--version"]).strip(),inventory=inventory(),
+                  host=platform.platform(),rustc=rustc,inventory=inventory(),
                   sha256=hashlib.sha256(source.encode()).hexdigest(),rung1=lean,
                   rung2=dict(vectors=len(rows),categories=dict(collections.Counter(r[0] for r in rows)),
                              oracle="./check.sh harvest",rust_build="cargo test --offline --locked -p exact-apple-tool --test fields --no-run --message-format=json",
                              vectors_sha256=hashlib.sha256(vectors.read_bytes()).hexdigest(),**checks),
-                  rung3=dict(passed=False,reason="Only selected providers linked. See integration.json for exclusions and failures.",
+                  rung3=dict(passed=False,fresh_cargo_suites=fresh,reason="Only selected providers linked. See integration.json for exclusions and failures.",
                              evidence=result))
-    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    (results/"evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    print("Evidence:",results/"evidence.json",flush=True)
     print("Verified",len(rows),"Rust vectors and",checks["mutations"]["refused"],"refused mutations",flush=True)
 if __name__=="__main__": main(sys.argv[1] if len(sys.argv)>1 else "check")

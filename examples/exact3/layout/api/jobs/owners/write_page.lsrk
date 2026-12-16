@@ -1,0 +1,32 @@
+// Compact wire image of a queued capture. A zero capture denotes a
+// vacant cell. The same storage can hold a stack of available ids.
+record LaJobTransfer:
+	session: u64
+	generation: u64
+	capture: u64
+
+owner LaJobWritePage:
+	slots: Arena[LaJobTransfer]=arena_new(0)
+
+	fn la_jobs_store_transfer(slot: u32, token: Slice[u64]) -> u32:
+		if token.len!=3 or token[2]==0: return 0
+		if slot>=4096 or slot>slots.len: return 0
+		let r=LaJobTransfer(session: token[0], generation: token[1], capture: token[2])
+		if slot==slots.len:
+			if not slots.push(r): return 0
+		else:
+			if slots.at(slot).capture!=0: return 0
+			slots[slot]=r
+		return 1
+
+	fn la_jobs_load_transfer(slot: u32, take: bool, edit token: Slice[u64]) -> u32:
+		if token.len!=3 or slot>=slots.len: return 0
+		var r=slots.at(slot)
+		if r.capture==0: return 0
+		token[0]=r.session
+		token[1]=r.generation
+		token[2]=r.capture
+		if take:
+			r.capture=0
+			slots[slot]=r
+		return 1

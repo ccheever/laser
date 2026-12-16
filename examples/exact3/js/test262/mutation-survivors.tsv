@@ -5,3 +5,6 @@ cli.lsrk	120	i>2 to i>=2	At equality the extra assignment stores 2 into a local 
 totals.lsrk	212	shift>=58 to shift>58	At shift 58 the product is less than 10 times 2^53 and therefore below 2^57. Both the integer part and the rounded result are zero.
 order.lsrk	14	< to <=	The preceding inequality condition excludes equal values, so both comparisons give the same result.
 totals.lsrk	111	false to true	base_sha256 always receives a fixed 32-byte output. crypto_digest returns 32 for SHA-256 with that capacity, so the branch cannot run.
+stream.lsrk	164	r.mode==3 to false	The fallthrough skips modes 4 through 12. Both paths advance to next and change mode 3 to 2 only at LF.
+workers.lsrk	20	false to true	The disconnect branch always supplies event 2. t262_worker returns 3 before reading matched.
+workers.lsrk	31	false to true	The timeout branch always supplies event 1. t262_worker returns 2 before reading matched.

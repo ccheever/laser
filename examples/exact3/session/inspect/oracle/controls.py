@@ -35,8 +35,9 @@ def inventory(tree, src):
         for key, body in staged.items():
             if key not in original: continue
             if key == "studio": body += staged["board"]
-            if key == "text": body += staged["check_link"]+(src/"trace.rs").read_text()
+            if key == "text": body += (src/"trace.rs").read_text()
             if key == "lookup": body += (src/"located.rs").read_text()
+            if "parts::" in body: body += (src/"parts.rs").read_text()
             calls = sorted(set(binding.findall(body)))
             if calls:
                 entries[name+"::"+key] = dict(calls=calls, sha256=hashlib.sha256(body.encode()).hexdigest())
@@ -84,7 +85,7 @@ def controls(tree, dest, section):
     assert actual == expected, "unreviewed change in the staged K callers"
     names = {entry for item in actual.values() for entry in item["calls"]}
     all_calls = set()
-    for f in [*files, "trace", "located", "cli"]:
+    for f in [*files, "trace", "parts", "located", "cli"]:
         all_calls.update(binding.findall((src/(f+".rs")).read_text()))
     assert names == all_calls and names, names ^ all_calls
     control = dest/"controls"

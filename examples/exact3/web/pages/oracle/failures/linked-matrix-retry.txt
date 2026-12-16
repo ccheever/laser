@@ -1,0 +1,23 @@
+sandbox-exec -p '(version 1)(allow default)(deny network*)' $CARGO_TARGET_DIR/debug/build/exact-static-web/ce7c2554057aa691/out/mechanism_matrix-ce7c2554057aa691 --nocapture --test-threads=2
+exit 0
+
+running 10 tests
+test an_inert_key_or_holder_does_not_count_as_a_declaration ... ok
+test repaired_scalar_visit_handlers_match_the_copied_runner ... ok
+test seeded_an_empty_publication_names_its_case ... ok
+MATRIX_WORK mechanisms=8 publications=36 pairs=28 wall_us=648
+MATRIX_WORK mechanisms=64 publications=2080 pairs=2016 wall_us=3144
+test seeded_matrix_coverage_refuses_a_missing_pair_and_repeated_publication ... ok
+test seeded_matrix_refuses_a_missing_half_and_internal_seam_failure ... ok
+test seeded_short_repeat_after_an_apostrophe_in_a_comment_is_refused ... ok
+test seeded_short_repeat_after_the_url_encoder_is_refused ... ok
+test seeded_short_repeat_in_a_deferred_view_is_refused ... ok
+test seeded_short_repeat_in_a_holder_document_is_refused ... ok
+test every_mechanism_and_pair_publishes has been running for over 60 seconds
+MATRIX mechanisms=73 pairs=2628 accepted=2694/2701 documents=6486 wall_ms=137240
+test every_mechanism_and_pair_publishes ... ok
+
+test result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 137.27s
+
+EXACT_MATRIX_OUTPUT enabled in scratch
+SHA256 of json.dumps(receipt["cases"], sort_keys=True).encode() 6dd8f8d6da9a8f960278f01a07d9f622db3bd7c9a510ba896899dd2c805b91a0

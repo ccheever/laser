@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+meta.lsrk	16	1	false	true	refused	2	return false
+meta.lsrk	19	1	or	and	refused	2	return c==34 or c==39
+meta.lsrk	26	1	<	<=	SURVIVED	5	while lo<hi and t262_quote(s[lo]): lo+=1
+meta.lsrk	36	1	==	!=	refused	2	return c==32 or c==9
+meta.lsrk	40	1	t262_eq(a: s, b: b"resolution")	true	refused	2	if t262_eq(a: s, b: b"resolution"): return 2
+meta.lsrk	41	1	t262_eq(a: s, b: b"runtime")	false	refused	2	if t262_eq(a: s, b: b"runtime"): return 3
+meta.lsrk	45	1	t262_eq(a: s, b: b"includes")	false	refused	2	if t262_eq(a: s, b: b"includes"): return 1
+meta.lsrk	56	1	base_validate(s)!=as_u64(s.len)	false	refused	2	if base_validate(s)!=as_u64(s.len): return -7
+meta.lsrk	56	1	!=	==	refused	2	if base_validate(s)!=as_u64(s.len): return -7
+meta.lsrk	68	1	<	<=	refused	32	while p<stop:
+meta.lsrk	75	1	==	!=	refused	2	if colon==end: continue
+meta.lsrk	77	1	==	!=	refused	2	if key==0: continue
+meta.lsrk	88	1	==	!=	refused	2	if c==z: continue
+meta.lsrk	92	1	t262_eq(a: k, b: b"phase")	true	refused	2	if t262_eq(a: k, b: b"phase"):
+meta.lsrk	92	1	t262_eq(a: k, b: b"phase")	false	refused	2	if t262_eq(a: k, b: b"phase"):
+meta.lsrk	96	1	t262_eq(a: k, b: b"type")	false	refused	2	if t262_eq(a: k, b: b"type"):
+meta.lsrk	100	1	rows[0]==0	true	refused	2	if rows[0]==0: return -3
+meta.lsrk	101	1	rows[0]==4	false	refused	2	if rows[0]==4:
+meta.lsrk	109	1	lo==hi	true	refused	2	if lo==hi:
+meta.lsrk	109	1	==	!=	refused	2	if lo==hi:
+meta.lsrk	121	1	data[lo]!=91	false	refused	2	if data[lo]!=91:
+meta.lsrk	123	1	==	!=	refused	2	if n==0: return -6
+meta.lsrk	126	1	true	false	refused	2	while true:
+meta.lsrk	131	1	==	!=	refused	2	if n==0: return -6
+meta.lsrk	132	1	last==bracket	true	refused	2	if last==bracket: break
+meta.lsrk	132	1	==	!=	refused	2	if last==bracket: break
+meta.lsrk	134	1	bracket<hi or p==stop	false	refused	32	if bracket<hi or p==stop: break
+meta.lsrk	134	1	or	and	refused	2	if bracket<hi or p==stop: break
+meta.lsrk	134	1	<	<=	refused	2	if bracket<hi or p==stop: break
+meta.lsrk	147	1	status==-1	false	refused	2	if status==-1: return t262_put(edit dst:,pos:0,s:b"no metadata block")
+meta.lsrk	148	1	status==-2	false	refused	2	if status==-2: return t262_put(edit dst:,pos:0,s:b"unterminated metadata block")
+meta.lsrk	149	1	==	!=	refused	2	if status==-3: return t262_put(edit dst:,pos:0,s:b"negative phase None")
+meta.lsrk	154	1	status==-5	true	SURVIVED	4	if status==-5: return t262_put(edit dst:,pos:0,s:b"negative without a type")
+meta.lsrk	162	1	<	<=	refused	0	for i in 0..<ends.len:
+meta.lsrk	164	1	<	<=	refused	2	if end<p or end>data.len: return 0xffffffff
+meta.lsrk	171	1	previous==0	true	refused	2	if previous==0: return 96
+meta.lsrk	176	1	==	!=	refused	2	if end==limit: return limit
+meta.lsrk	176	1	end==limit	true	refused	2	if end==limit: return limit
+meta.lsrk	191	1	or	and	refused	2	if lo>hi or hi>s.len: return -1
+meta.lsrk	195	1	need>as_u64(dst.len)	false	refused	2	if need>as_u64(dst.len): return as_i64(need)

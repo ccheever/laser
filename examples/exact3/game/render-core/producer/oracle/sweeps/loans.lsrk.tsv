@@ -1,0 +1,31 @@
+file	line	class	was	became	result	seconds	source
+loans.lsrk	12	1	<=	<	refused	1	requires cursor.used<=routes.len
+loans.lsrk	13	1	cursor.used==routes.len	true	refused	0	if cursor.used==routes.len: return false
+loans.lsrk	13	1	==	!=	refused	0	if cursor.used==routes.len: return false
+loans.lsrk	13	1	false	true	refused	0	if cursor.used==routes.len: return false
+loans.lsrk	13	1	cursor.used==routes.len	false	refused	0	if cursor.used==routes.len: return false
+loans.lsrk	14	3	0x100000000	0xffffffff	refused	1	var route: u64=0x100000000
+loans.lsrk	14	3	0x100000000	0x100000001	refused	0	var route: u64=0x100000000
+loans.lsrk	15	1	extent!=0	false	refused	1	if extent!=0:
+loans.lsrk	15	1	!=	==	refused	0	if extent!=0:
+loans.lsrk	15	1	extent!=0	true	refused	1	if extent!=0:
+loans.lsrk	15	3	0	1	refused	0	if extent!=0:
+loans.lsrk	16	1	<	<=	refused	0	if extent<cursor.buckets or as_u64(producer)>=extent: return false
+loans.lsrk	16	1	false	true	refused	0	if extent<cursor.buckets or as_u64(producer)>=extent: return false
+loans.lsrk	16	1	or	and	refused	0	if extent<cursor.buckets or as_u64(producer)>=extent: return false
+loans.lsrk	16	1	extent<cursor.buckets or as_u64(producer)>=extent	true	refused	0	if extent<cursor.buckets or as_u64(producer)>=extent: return false
+loans.lsrk	16	1	>=	>	refused	0	if extent<cursor.buckets or as_u64(producer)>=extent: return false
+loans.lsrk	16	1	extent<cursor.buckets or as_u64(producer)>=extent	false	refused	1	if extent<cursor.buckets or as_u64(producer)>=extent: return false
+loans.lsrk	20	3	1	2	refused	0	cursor.used+=1
+loans.lsrk	20	3	1	0	refused	1	cursor.used+=1
+loans.lsrk	21	1	true	false	refused	0	return true
+loans.lsrk	26	1	producer>=spans.len	false	refused	0	if producer>=spans.len: return RcSpan(first: 0,count: 0)
+loans.lsrk	26	1	producer>=spans.len	true	refused	0	if producer>=spans.len: return RcSpan(first: 0,count: 0)
+loans.lsrk	26	1	>=	>	refused	1	if producer>=spans.len: return RcSpan(first: 0,count: 0)
+loans.lsrk	26	3	0	1	refused	1	if producer>=spans.len: return RcSpan(first: 0,count: 0)
+loans.lsrk	26	3	0	1	refused	0	if producer>=spans.len: return RcSpan(first: 0,count: 0)
+loans.lsrk	33	1	kept>span.count	false	refused	1	if kept>span.count: return false
+loans.lsrk	33	1	kept>span.count	true	refused	0	if kept>span.count: return false
+loans.lsrk	33	1	false	true	refused	0	if kept>span.count: return false
+loans.lsrk	33	1	>	>=	refused	0	if kept>span.count: return false
+loans.lsrk	35	1	true	false	refused	0	return true

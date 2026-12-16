@@ -66,9 +66,10 @@ def test(path=None,negative=False):
         assert data["ok"] and not data["failed"]
     return {k:data[k] for k in ("arms","passed","failed")}
 
-def mutations():
+def refresh(key_to_run):
     results={}
     for key,(module,_) in focus.suites.items():
+        if key!=key_to_run: continue
         root,hashes,_=focus.stage(work,key)
         paths=[root/"cases.lsrk"]
         if key in ("slot","owner"): paths.insert(0,root/"fast.lsrk")
@@ -91,8 +92,12 @@ def mutations():
                     raise AssertionError("surviving seeded mutation: "+name)
             finally:
                 file.write_text(original)
-    assert len(results)==len(spec.faults)
+    assert results
     return results
+
+def mutations():
+    from recorded import verify
+    return verify(work, spec.faults, refresh if mode == "seed" else None)
 
 def portable_tests(tests):
     wasm=work/"cases.wasm"
@@ -109,7 +114,7 @@ def portable_tests(tests):
     return portable
 
 def main():
-    assert mode in ("check","verify","build","sweeps","faults","replay","record","harvest","bench","integrate","differential","audit")
+    assert mode in ("check","verify","build","sweeps","faults","verify-seeds","seed","replay","record","harvest","bench","integrate","differential","audit")
     for p in files:
         shutil.copyfile(p,work/p.name)
     if mode=="replay":
@@ -125,7 +130,7 @@ def main():
     if mode=="sweeps":
         print(focus.verify(work))
         return
-    if mode=="faults":
+    if mode in ("faults","verify-seeds","seed"):
         print(len(mutations()),"seeded mutations refused",flush=True)
         return
     if mode=="bench":
@@ -186,7 +191,7 @@ def main():
     report=dict(host=[platform.system(),platform.machine()],compiler=os.environ["K_PIN"],
                 exact3=os.environ["EXACT3_PIN"],rustc=run(["rustc","--version"],"version.log").strip(),
                 commands=commands,rung1=dict(approved=approved,residual=total-approved),
-                rung2=dict(sweeps=sweeps,generated=generated,wasm32=portable,bypass_rejected=entries,vectors={"pacing":n},refused=refused,**tests))
+                rung2=dict(sweeps=sweeps,generated=generated,wasm32=portable,bypass_rejected=entries,vectors={"pacing":n},refused=refused,seeded="verified",**tests))
     if not mac: report["rung2"]["skipped"]=["macOS ResumeKeepsGeneration and DeliverWhilePaused Rust seeds (K replayed)"]
     # Keep the verified differential results if a later OS test fails.
     # The final report still requires the unmodified integration run.

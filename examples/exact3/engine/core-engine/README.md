@@ -457,3 +457,9 @@ sweep and the current verification separately. For native, the runner
 calls the group's oracle, k, join, generated and integrated modes and
 the fixed semantic tests. The native group's separate sampling command
 remains with its writer. Neither path changes the group's checkout.
+
+Input also reads its committed evidence.json to authenticate the
+receiver against the production source, compiler and Exact3 revision.
+The aggregate includes it in the source fingerprint and keeps it in
+the disposable copy. It requires the check to replace or rewrite
+the file before accepting the new report.

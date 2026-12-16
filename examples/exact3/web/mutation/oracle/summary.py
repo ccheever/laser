@@ -22,7 +22,7 @@ def sample(work):
                 key=tuple(x[k] for k in ('file','line','was','became'))
                 assert key in known and x['result']=='SURVIVED',key
         totals[str(p)]=counts
-    return dict(command="kmutate FILE --root . --seed 1 --max 5 --out TSV --run 'python3 -B oracle/mutants.py'",files=totals)
+    return dict(command="kmutate FILE --root . --seed 1 --max 5 --jobs 2 --out TSV --fast 'python3 -B oracle/mutants.py fast' --run 'python3 -B oracle/mutants.py all'",files=totals)
 
 def suite_log(work,folder):
     import compare_suites
@@ -52,7 +52,7 @@ def suite_log(work,folder):
     if (work/'dep-retry.log').exists():
         data['directory_retry']=compare_suites.collect(work/'dep-retry.log')
         sections.append((work/'dep-retry.log').read_text())
-    Path('oracle/integration-output.txt').write_text('\n\n'.join(sections))
+    (work/'integration-output.txt').write_text('\n\n'.join(sections))
     return data
 
 def schedules(log):
@@ -93,7 +93,7 @@ def hourly(folder,work):
     left,right=errors
     # Keep the failure list from the original libtest output, including
     # failures that occurred before a hostless report could be generated.
-    with Path('oracle/integration-output.txt').open('a') as output:
+    with (work/'integration-output.txt').open('a') as output:
         for label,parent in [('hourly',folder),('stock-hourly',work)]:
             text=(parent/(label+'.log')).read_text()
             if 'panicked at web/tests/saves.rs:' in text:

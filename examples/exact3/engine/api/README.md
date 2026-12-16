@@ -6,6 +6,13 @@ This is a partial port of `exact-engine-api`, `exact-image-api` and
 evidence. The [audit response](AUDIT-RESPONSE.md) records the findings and checks for each round.
 [Recorded results](evidence.json) include per-case call counts.
 
+## Floating-point comparisons
+
+The clock comparator checks a generated NaN by class. A copy has a
+stronger contract. A viewport projection or lookup must preserve the
+original words, including signed zeros and the payload and sign of
+incoming NaNs. These copies avoid conversion through K float records.
+
 ## Boundary and ownership
 
 The check compiles three module graphs for clock and serial state,
@@ -31,9 +38,11 @@ K compares the one addressed owner and never searches other tickets.
 An expired issuer returns a zero stamp. The adapter stops on exhaustion.
 
 K validates whole image batches before applying any rows. For N live
-slots the caller supplies 3N + 1 u32 words. The first 2N + 1 are hash
-buckets and the last N hold pending reports. A short loan returns
-EA_QUEUE_FULL. Matching compares the complete source on collisions.
+slots K uses 3N + 1 u32 words. The first 2N + 1 are hash buckets
+and the last N hold pending reports. K reuses the supplied words and
+allocates any missing suffix in a local arena. Even a zero-length loan
+works. EA_QUEUE_FULL indicates that the arena could not grow. Matching
+compares the complete source on collisions.
 Packed source arenas and slice lengths must fit u32. The example host
 refuses larger arenas. The host supplies distinct live keys.
 
@@ -180,11 +189,13 @@ Run npm run check from the Laser root for repository checks.
 The standalone k option runs with RUST_TREE unset. It uses the 776
 committed sample calls and 68 committed matrix expectations. The full
 gate regenerates the matrix and checks it against that snapshot, and
-replays the entire fresh call log. It runs 92 API and three matrix
-mutations through laser test. API variants share unchanged functions
-and constants. Each has its own changed function, transitive callers
-and tests. A variant without a separately identified failure on all
-three arms gets an isolated run.
+replays the entire fresh call log. It runs 94 API and three matrix
+mutations. With EA_PILOT set to the runner built by oracle/pilot.sh,
+API faults first run just the affected tests in Pilot. The unmodified
+suite must pass first. Remaining faults use batched three-arm tests,
+with isolated runs for ambiguous outcomes. Without EA_PILOT all API
+faults take the three-arm path. Each variant has its own changed
+function, transitive callers and tests.
 
 The default gate also builds the seeded generator against unmodified
 Rust libraries and the generated C ABI. Each of nine input families
@@ -206,9 +217,14 @@ unexplained change to the [survivor list](mutation-survivors.tsv).
 files swept after a compiler update. The wire and collection sweeps
 include two extra tests in oracle/fault-guards.lsrk for private input
 ranges and detail tags. Those tests are counted separately from the full
-gate. The recorded 37 files include 24 unchanged files at 91ed8193 and
-13 sweeps at 3214567e. Combined, 1,326 of 1,361 faults were refused,
-with 35 reviewed equivalents and no timeouts.
+gate. The four current sweeps refused 156 of 160 faults at 3214567e.
+The remaining four edits are equivalent. The other 33 records are
+historical, including 21 at 91ed8193 and 12 at 3214567e. Both checks
+verify the [sweep inputs](mutation-inputs.json) and all per-file hashes.
+The active digest covers the compiler pin, shared and vendored K, tests,
+vectors, runner scripts and results. Each new sweep tries at most 40
+edits with two jobs, first running the affected direct tests and
+committed vectors. Only survivors need the full replay.
 
 The stock matrix test prints the group it selected for each active
 inventory row. K checks those groups, comparison flags and both drawing
@@ -242,14 +258,16 @@ The adapter restores the test and receiver sources and diffs them against
 the reference before testing both API configurations and exact-engine-worker.
 Each API profile also runs a Cargo test that compares public results
 with stock and checks entry into eleven generated native functions.
-The test-specific native archive records thread-local entry bits. The
-Rust return probes independently cover all 69 production exports,
-including the separate K byte path in ea_extra. The full gate tests
-the Cargo guard with two skipped calls. The selected build enables native, typography and canvas drawing. Two
+For each function the test changes a successful answer and requires
+the corresponding public field to change. It then deliberately runs
+the original Rust body after the K call. This must restore the exact
+stock result and trip the same check with all eleven entry bits set.
+The six probe modes independently exercise all 69 production exports,
+including the separate K byte path in ea_extra. Each probe replaces
+one answer at a time after success and requires a different output or
+exit status. The full gate also tests two skipped calls inside Cargo. The selected build enables native, typography and canvas drawing. Two
 ignored native tests fail on stock, harvest and adapter. A separate check
 compares their names and observations. They are excluded from pass totals.
 
-The harness has 3,241 lines in `oracle/*.*`. The adapter adds 972 lines in
-`oracle/adapter/`. These exclude generated bindings, vector snapshots and
-the top-level shell driver. Neither contributes ported lines.
+Harness and adapter code under `oracle/` contributes no ported lines.
 See [research.md](research.md) for scope and timing.
