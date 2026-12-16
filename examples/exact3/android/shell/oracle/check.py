@@ -26,6 +26,9 @@ def run(*args, cwd=None, native=False):
     result.check_returncode()
     return result.stdout
 
+def without_schema(text):
+    return re.sub(r'(?m)^from "schema.lsrk" import .+\n','',text)
+
 def join(replay=False):
     for name in ['fields.lsrk','number.lsrk']:
         (work/name).write_bytes((Path('vendor/base')/name).read_bytes())
@@ -36,7 +39,7 @@ def join(replay=False):
     path = work / ('replay.lsrk' if replay else 'shell.lsrk')
     joined='\n'.join(f.read_text() for f in files)
     imports=sorted(set(re.findall(r'(?m)^from "schema.lsrk" import (.+)$',joined)))
-    joined=re.sub(r'(?m)^from "schema.lsrk" import .+\n','',joined)
+    joined=without_schema(joined)
     shared=sorted({name.strip() for group in imports for name in group.split(',')})
     joined='from "schema.lsrk" import '+', '.join(shared)+'\n'+joined
     names=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',joined)
@@ -118,10 +121,12 @@ def faults():
         module, before, after = row.split('\t')
         before=before.replace('\\n','\n\t')
         after=after.replace('\\n','\n\t')
-        fragment = Path(module+'.lsrk').read_text()
-        assert fragment.count(before)==1, row
+        fragment = without_schema(Path(module+'.lsrk').read_text())
+        assert source.count(fragment)==1 and fragment.count(before)==1, row
         program = work/'mutant.lsrk'
-        program.write_text(selected(source.replace(fragment,fragment.replace(before, after)),module))
+        mutated=selected(source.replace(fragment,fragment.replace(before, after)),module)
+        assert mutated!=selected(source,module), 'fault missing from replay: '+row
+        program.write_text(mutated)
         try:
             run(laser,'test',program,'--json',native=True)
         except subprocess.CalledProcessError as exc:

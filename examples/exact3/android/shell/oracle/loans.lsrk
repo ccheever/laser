@@ -32,6 +32,9 @@ pub fn test_ash_packets() -> bool:
 	if not ash_origin(edit origins: origins.as_mut_slice(), id: 1, x: 0x40800000, y: 0xc1000000, d: 0x40000000): return false
 	if origins[1].x!=2.0 or origins[1].y!= -4.0 or origins[0].x!=0.0: return false
 	if ash_origin(edit origins: origins.as_mut_slice(), id: 2, x: 0, y: 0, d: 0): return false
+	// Each coordinate copied from the other axis would invert one comparison.
+	if not ash_excursion(origins: origins.as_slice(), id: 1, ax: -4.0, ay: -4.0, bx: 2.0, by: -4.0): return false
+	if not ash_excursion(origins: origins.as_slice(), id: 1, ax: 2.0, ay: 2.0, bx: 2.0, by: -4.0): return false
 	if not ash_excursion(origins: origins.as_slice(), id: 1, ax: 3.0, ay: -4.0, bx: 2.0, by: -4.0): return false
 	if ash_excursion(origins: origins.as_slice(), id: 1, ax: 2.0, ay: -4.0, bx: 2.0, by: -4.0): return false
 	if ash_excursion(origins: origins.as_slice(), id: 2, ax: 0.0, ay: 0.0, bx: 0.0, by: 0.0): return false
