@@ -232,7 +232,7 @@ From this crate run `python3 -B oracle/cli.py "$LANE_ROOT/scratch/lower-cli"`
 with a new destination directory. Vendor the resulting sibling files
 unchanged. All four services share the same frozen [types.lsrk](types.lsrk)
 and [fields.lsrk](vendor/base/fields.lsrk). Add `--check` to compile
-one consumer of all five CLI modules and run 23 direct tests plus
+one consumer of all five CLI modules and run 24 direct tests plus
 690 comparisons to Rust in 48 groups on native and Wasm. With
 this flag omit `suite.*` and build outputs when vendoring.
 The generator selects entire K declarations from the producing
@@ -250,6 +250,12 @@ Import each named record directly from its defining file, including
 nested records. All these layouts and entry points are fixed. Reserve
 4294967295 for absence. A generation identifies a single check with
 its immutable inputs. Release the private results on any failure.
+
+[The mapped consumer](oracle/cli_handoff.lsrk) uses all four interfaces
+in a single generation. It resolves a packaged parameter, records the
+four physical padding rows, and uses the admitted Plan result to seal
+the source links. A pending result and another generation with the
+same low 32 bits must both fail to expose the linked locations.
 
 ### Checked apps and temporary plans
 

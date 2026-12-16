@@ -1692,3 +1692,16 @@ The later Plan admission operations were outside that library.
 This measures the operations replaced by the adapters. Some providers,
 outer visitors and Rust state remain. No group row changes status on
 the strength of this integration check alone.
+
+## One consumer of the four CLI interfaces
+
+The [mapped consumer](oracle/cli_handoff.lsrk) exercises the private
+handoff between a package parameter, its row and its sites lease.
+The caller supplies the checked handle, token and spans, builder
+reply and actual table lengths. An unfinished plan cannot publish
+the sites. The published lease rejects a generation differing only
+in the high word. The CLI helper sources are byte-identical to the
+71-test build. The new suite in cli_handoff_3214567e passed 72
+cases on each target, 24 direct and 48 groups of 690 Rust comparisons,
+with 2,766/4,241 Lean sites certified on Wasm. These checks cover
+the published interface. The live CLI still owns its call sites.

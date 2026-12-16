@@ -80,23 +80,27 @@ def stage_cli(src,work):
             # Consumers also need the named operations that implement
             # individual requests and turn the delete recipe into edits.
             roots.update(re.findall(r'^pub fn (cl_(?:chrome_|a11y_merge_|lower_chrome|lower_a11y_merge|swipe_rows_)\w*)\(',text,re.M))
-        assert text.count(declarations)==1
-        body=reachable(import_records(text.replace(declarations,'')),roots)
-        used=set(re.findall(r'\b\w+\b',body))
-        imports=''.join(f'from "fields.lsrk" import {name}\n'
-                        for name in re.findall(r'^pub record (\w+):',declarations,re.M) if name in used)
-        # Sibling operations are internal K calls. Suppressing their
-        # host shims avoids three exports for the same base helper.
-        body=re.sub(r'^@export_abi\n','',body,flags=re.M)
-        body=re.sub(r'^pub fn (\w+)',lambda m: m[0] if m[1] in roots else 'fn '+m[1],body,flags=re.M)
-        (work/target).write_text(imports+body)
+        (work/target).write_text(sibling_ops(text,declarations,roots))
+
+
+def sibling_ops(text,declarations,roots):
+    assert text.count(declarations)==1
+    body=reachable(import_records(text.replace(declarations,'')),roots)
+    used=set(re.findall(r'\b\w+\b',body))
+    imports=''.join(f'from "fields.lsrk" import {name}\n'
+                    for name in re.findall(r'^pub record (\w+):',declarations,re.M) if name in used)
+    # Sibling operations are internal K calls. Suppressing their
+    # host shims avoids three exports for the same base helper.
+    body=re.sub(r'^@export_abi\n','',body,flags=re.M)
+    body=re.sub(r'^pub fn (\w+)',lambda m: m[0] if m[1] in roots else 'fn '+m[1],body,flags=re.M)
+    return imports+body
 
 
 def check_cli(src,work):
     """Compile a single consuming module against the actual exported siblings."""
     imports={}
     tests=[]
-    for path in sorted((src/'shared').glob('cli_*_test.lsrk')):
+    for path in [*sorted((src/'shared').glob('cli_*_test.lsrk')),src/'oracle/cli_handoff.lsrk']:
         for line in path.read_text().splitlines():
             if line.startswith('from '):
                 prefix,names=line.split(' import ')
@@ -106,8 +110,12 @@ def check_cli(src,work):
     from cli_vectors import replay
     tests.extend(replay(src))
     header=[prefix+' import '+', '.join(sorted(names)) for prefix,names in imports.items()]
-    (work/'suite.lsrk').write_text('\n'.join(header+tests)+'\n')
-    names=re.findall(r'^pub fn (test_cl_\w+)\(', '\n'.join(tests),re.M)
+    return check_consumer(src,work,'\n'.join(header+tests)+'\n')
+
+
+def check_consumer(src,work,source):
+    (work/'suite.lsrk').write_text(source)
+    names=re.findall(r'^pub fn (test_cl_\w+)\(',source,re.M)
     assert names and len(names)==len(set(names))
     def run(*args):
         result=subprocess.run(args,cwd=work,env=dict(os.environ,TMPDIR=str(work.resolve())),
