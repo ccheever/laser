@@ -98,6 +98,10 @@ def present(s):
 ''')
 
 def report(s):
+    from pathlib import Path
+    placed = (Path(__file__).parent/'adapter/placed.rs').read_text()
+    s=splice(s,'    pub fn new(rect:', '\n}\n\n/// One record a view draws', placed)
+    s=s.replace('k::RcPlaced','crate::rc_native::RcPlaced')
     s=splice(s,'        let Some(range) = self.record.poses.filter', '        mix(before, now, self.phase)', '''        let range=self.record.poses;
         let index=k::rc_report_bone(range.is_some(),range.map_or(0,|r|r.first),range.map_or(0,|r|r.len),at).unwrap();
         if index==1<<32 {crate::refusal::bone_missing();}

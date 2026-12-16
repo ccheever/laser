@@ -8,6 +8,27 @@ fn row(name: &str, v: Vec<u32>) {
     println!()
 }
 fn main() {
+    use exact_game_render_core::Placed;
+    let mut seed = 0xba51_5eedu32;
+    for layer in [i32::MIN, -1, 0, 1, i32::MAX] {
+        for first in [0, 0x80000000, 0x7f800001, 0x7fc0abcd, u32::MAX] {
+            let mut next = || {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                seed
+            };
+            let rect = [first, next(), next(), next()];
+            let depth = next();
+            let tint = next();
+            let p = Placed::new(rect.map(f32::from_bits), f32::from_bits(depth));
+            let mut data = rect.to_vec();
+            data.extend([depth, layer as u32, tint]);
+            for value in [p, p.layer(layer), p.tint(tint.to_le_bytes()).layer(layer)] {
+                data.extend(value.rect.map(f32::to_bits));
+                data.extend([value.depth.to_bits(), value.layer as u32, u32::from_le_bytes(value.tint)]);
+            }
+            row("placed", data);
+        }
+    }
     for n in 0..243u32 {
         let flags: [u32; 5] = std::array::from_fn(|i| (n / 3u32.pow(i as u32)) % 3);
         for j in 0..4 {

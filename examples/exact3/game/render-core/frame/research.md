@@ -26,3 +26,20 @@ reject a zero divisor and preserve wrapping only where requested.
 The next comparison should also test two cursors over the same
 attachment table, with no copied flags or escaped borrows. Astra
 6.3, Fable and Neon remain open under the lane rules.
+
+## Linux baseline and exact placements
+
+For the same scan on compiler 3214567e, [paired.csv](paired.csv) gives
+a median 8.84% cost over Rust (bootstrap interval 6.25% to 10.99%) and
+27.39% over flat Rust (26.19% to 29.04%). No heap work in the timed
+loops. The earlier macOS [evidence](oracle/prior.json) predates the
+new placement operations. No cross-host speed conclusion follows.
+
+A seeded set of 25 real Placed values includes both signs of zero,
+noncanonical NaNs, signed extremes and arbitrary packed colour channels.
+Each checks construction and two intermediate edits. Using the raw words
+through the ABI avoids a float conversion changing a payload. K now owns
+those row values, while the result vector and dynamic placements still
+belong to Rust. The rectangle stores edges even where the shared fields
+are named width and height. The old three-configuration and wasm replay
+grew to 31 tests and all 28 seeded faults failed on wasm.

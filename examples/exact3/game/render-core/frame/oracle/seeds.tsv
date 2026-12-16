@@ -23,3 +23,6 @@ tick	return tick-1	return tick
 bone	at>=len	at>len
 empty	if empty: return 1	if empty: return 0
 detach	if detach: return 2	if detach: return 1
+placed	tint: 0xffffffff	tint: 0
+layer	placed.layer=layer	placed.layer=0
+tint	placed.tint=tint	placed.tint=0

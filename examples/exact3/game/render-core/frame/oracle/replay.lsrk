@@ -91,3 +91,14 @@ fn rc_case_report(v: Slice[u8]) -> bool:
 	for j in 0..<3+i:
 		if dst[j]!=v[88+j*4]: return false
 	return dst[3+i]==0
+
+fn rc_match_placed(p: RcPlaced, v: Slice[u8]) -> bool:
+	return p.x==v.read_u32_le(0) and p.y==v.read_u32_le(4) and p.width==v.read_u32_le(8) and p.height==v.read_u32_le(12) and p.depth==v.read_u32_le(16) and as_u32(p.layer)==v.read_u32_le(20) and p.tint==v.read_u32_le(24)
+
+fn rc_case_placed(v: Slice[u8]) -> bool:
+	var p=rc_placed_new(left: v.read_u32_le(0),top: v.read_u32_le(4),right: v.read_u32_le(8),bottom: v.read_u32_le(12),depth: v.read_u32_le(16))
+	if not rc_match_placed(p:,v: v.tail(28)): return false
+	if not rc_placed_layer(edit placed: p,layer: as_i32(v.read_u32_le(20))): return false
+	if not rc_match_placed(p:,v: v.tail(56)): return false
+	if not rc_placed_tint(edit placed: p,tint: v.read_u32_le(24)): return false
+	return rc_match_placed(p:,v: v.tail(84))
