@@ -18,6 +18,7 @@ from providers import gpu_rows
 cases = {
     'ranges': (),
     'catalog': (),
+    'dispatch': (),
     'cache': ('cache', 'cache_loan'),
     'views': ('users','drawn','assets_users_retry','assets_visits'),
     'world': ('assets_world','assets_world_limits','assets_world_reject','assets_world_space'),
@@ -29,13 +30,19 @@ cases = {
 
 
 def fixture(name):
+    if name=='dispatch':
+        from adopt import registered,body
+        prefix=(root/'types.lsrk').read_text()+'\n'+registered()+'\n'
+        for path in [assets/'catalog.lsrk',root/'shared/contracts/writer.lsrk',root/'shared/contracts/passes.lsrk']:
+            prefix+=body(path.read_text())+'\n'
+        return prefix,(assets/'oracle/dispatch_test.lsrk').read_text()
     if name=='catalog':
         from adopt import registered
         prefix=(root/'types.lsrk').read_text()+'\n'+registered()+'\n'
         return prefix, (assets/'oracle/catalog_test.lsrk').read_text()
     if name=='ranges':
         from adopt import extra
-        prefix=(root/'types.lsrk').read_text()+'\n'+extra()+'\n'
+        prefix=(root/'types.lsrk').read_text()+'\n'+extra(['reach'])+'\n'
         return prefix, (assets/'oracle/ranges_test.lsrk').read_text()
     tables = defaultdict(list)
     for line in (assets/'oracle/vectors.txt').read_text().splitlines():

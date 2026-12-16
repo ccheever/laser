@@ -8,6 +8,7 @@ import subprocess
 # Keep the status successful. Bound sizes so faults cannot request a
 # huge allocation or accidentally turn a host loop into a busy wait.
 changes = {
+    'rc_assets_route':'u64::MAX',
     'rc_assets_catalog':'u64::MAX',
     'rc_assets_lookup':'u32::MAX',
     'rc_assets_fill':'false',

@@ -1,0 +1,36 @@
+pub fn test_rc_assets_dispatch() -> bool:
+	if rc_assets_hooks(installed: true,mips: false)!=0: return false
+	if rc_assets_hooks(installed: true,mips: true)!=2: return false
+	if rc_assets_hooks(installed: false,mips: false)!=1: return false
+	if rc_assets_hooks(installed: false,mips: true)!=2: return false
+	var w=RcWriter(commands: 7,count: 0xfffffffe,bytes: 4,length: 0xfffffffd,written: 0xfffffffffffffffd)
+	if rc_assets_reserve(edit writer: w,size: 3): return false
+	if not rc_assets_reserve(edit writer: w,size: 2): return false
+	if rc_assets_reserve(edit writer: w,size: 0): return false
+	return w.commands==7 and w.count==0xffffffff and w.bytes==4 and w.length==0xffffffff and w.written==0xffffffffffffffff
+
+pub fn test_rc_assets_route() -> bool:
+	var headers: FixedArray[RcRegistrationState,3]=fixed_new()
+	var counts: FixedArray[u32,3]=fixed_new()
+	for i in 0..<3:
+		headers[i]=rc_registration_new(renderer: 9,owner: i)
+		counts[i]=i
+	var short: FixedArray[RcRegistrationState,2]=fixed_new()
+	var few: FixedArray[u32,2]=fixed_new()
+	for i in 0..<2:
+		short[i]=headers[i]
+		few[i]=counts[i]
+	let absent: u64=0xffffffffffffffff
+	let hits=b"\x00\x00\x01"
+	if rc_assets_route(headers: headers.as_slice(),counts: counts.as_slice(),matches: hits,slots: 3,renderer: 9)!=8589934593: return false
+	if rc_assets_route(headers: headers.as_slice(),counts: counts.as_slice(),matches: b"\x01\x00\x00",slots: 3,renderer: 9)!=4294967296: return false
+	if rc_assets_route(headers: headers.as_slice(),counts: counts.as_slice(),matches: hits,slots: 3,renderer: 8)!=absent: return false
+	if rc_assets_route(headers: headers.as_slice(),counts: counts.as_slice(),matches: b"\x01\x01\x00",slots: 3,renderer: 9)!=absent: return false
+	if rc_assets_route(headers: headers.as_slice(),counts: counts.as_slice(),matches: b"\x00\x02\x00",slots: 3,renderer: 9)!=absent: return false
+	if rc_assets_route(headers: headers.as_slice(),counts: counts.as_slice(),matches: b"\x00\x00\x00",slots: 3,renderer: 9)!=absent: return false
+	if rc_assets_route(headers: headers.as_slice(),counts: counts.as_slice(),matches: b"\x01\x00",slots: 3,renderer: 9)!=absent: return false
+	if rc_assets_route(headers: headers.as_slice(),counts: counts.as_slice(),matches: b"\x01\x00\x00\x00",slots: 3,renderer: 9)!=absent: return false
+	if rc_assets_route(headers: short.as_slice(),counts: counts.as_slice(),matches: hits,slots: 3,renderer: 9)!=absent: return false
+	if rc_assets_route(headers: headers.as_slice(),counts: few.as_slice(),matches: hits,slots: 3,renderer: 9)!=absent: return false
+	counts[0]=1
+	return rc_assets_route(headers: headers.as_slice(),counts: counts.as_slice(),matches: b"\x01\x00\x00\x00",slots: 3,renderer: 9)==0

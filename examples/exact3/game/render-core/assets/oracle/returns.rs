@@ -76,6 +76,10 @@ fn main(){
     let mut drawn=[0;3];
     compare!(rc_assets_catalog,(&headers,&counts,19,&mut drawn),expected.len() as u64);
     assert_eq!(expected,drawn);
+    let names=[vec!["a","b"],vec!["c"]];
+    let found=names.iter().enumerate().find_map(|(p,a)|a.iter().position(|n|*n=="c")
+        .map(|i|((p as u64)<<32)|i as u64)).unwrap_or(u64::MAX);
+    compare!(rc_assets_route,(&headers,&counts,&[0,0,1],2,19),found);
     let mut table=k::RcReachTable::default();
     let id=table.id;
     let mut tree=k::rc_index_new().unwrap();

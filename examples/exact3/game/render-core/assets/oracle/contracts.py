@@ -19,8 +19,7 @@ os.environ['TMPDIR']=str(work)
 shared=root/'shared/contracts'
 joined=adopt.source()+'\n'+(assets/'oracle/ranges_test.lsrk').read_text()
 joined+='\n'+(assets/'oracle/catalog_test.lsrk').read_text()
-for name in ['passes','writer']:
-    joined+='\n'+re.sub('^from .*','',(shared/(name+'.lsrk')).read_text(),flags=re.M)
+joined+='\n'+(assets/'oracle/dispatch_test.lsrk').read_text()
 joined+='\n'+(assets/'oracle/contracts.lsrk').read_text()
 (work/'tests.lsrk').write_text(joined)
 laser=os.environ['LASER']
@@ -28,7 +27,7 @@ def run(*args):
     return subprocess.check_output(args,cwd=work,text=True)
 count=validate(run(laser,'test','tests.lsrk',*OPTIONS),'tests.lsrk')
 run(laser,'build','tests.lsrk','--release','--lean','--target=wasm32','-o','tests.wasm')
-assert count==int(run('node',root/'oracle/schedule/wasm.js'))==7
+assert count==int(run('node',root/'oracle/schedule/wasm.js'))==9
 if __name__=='__main__' and len(sys.argv)==1:
     path=assets/'evidence.json'
     data=json.loads(path.read_text())

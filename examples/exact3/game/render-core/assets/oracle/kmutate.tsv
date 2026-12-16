@@ -74,6 +74,46 @@ assets/catalog.lsrk	26	32	33	refused	-
 assets/catalog.lsrk	26	32	31	refused	-
 assets/catalog.lsrk	27	1	0	refused	-
 assets/catalog.lsrk	27	1	2	refused	-
+assets/dispatch.lsrk	13	installed and tag==1	true	refused	-
+assets/dispatch.lsrk	13	and	or	refused	-
+assets/dispatch.lsrk	13	==	!=	refused	-
+assets/dispatch.lsrk	13	installed and tag==1	false	refused	-
+assets/dispatch.lsrk	13	0	1	refused	-
+assets/dispatch.lsrk	17	true	false	refused	-
+assets/dispatch.lsrk	17	true	false	refused	-
+assets/dispatch.lsrk	18	!=	==	refused	-
+assets/dispatch.lsrk	18	4294967296	4294967295	refused	-
+assets/dispatch.lsrk	25	slots!=headers.len or slots!=counts.len	true	refused	-
+assets/dispatch.lsrk	25	slots!=headers.len or slots!=counts.len	false	refused	-
+assets/dispatch.lsrk	25	or	and	refused	-
+assets/dispatch.lsrk	25	!=	==	refused	-
+assets/dispatch.lsrk	25	!=	==	refused	-
+assets/dispatch.lsrk	25	0xffffffffffffffff	0x10000000000000000	refused	-
+assets/dispatch.lsrk	26	not rc_assets_registered(headers:,renderer:,budget: 0)	true	refused	-
+assets/dispatch.lsrk	26	not rc_assets_registered(headers:,renderer:,budget: 0)	false	refused	-
+assets/dispatch.lsrk	26	not	(removed)	refused	-
+assets/dispatch.lsrk	29	<	<=	refused	-
+assets/dispatch.lsrk	31	>	>=	refused	-
+assets/dispatch.lsrk	31	n>matches.len-at	true	refused	-
+assets/dispatch.lsrk	31	n>matches.len-at	false	refused	-
+assets/dispatch.lsrk	31	-	+	refused	-
+assets/dispatch.lsrk	32	<	<=	refused	-
+assets/dispatch.lsrk	33	+	-	refused	-
+assets/dispatch.lsrk	34	hit!=0	false	refused	-
+assets/dispatch.lsrk	34	hit!=0	true	refused	-
+assets/dispatch.lsrk	34	!=	==	refused	-
+assets/dispatch.lsrk	35	hit!=1 or selected!=0xffffffffffffffff	false	refused	-
+assets/dispatch.lsrk	35	!=	==	refused	-
+assets/dispatch.lsrk	35	or	and	refused	-
+assets/dispatch.lsrk	35	!=	==	refused	-
+assets/dispatch.lsrk	35	hit!=1 or selected!=0xffffffffffffffff	true	refused	-
+assets/dispatch.lsrk	35	0xffffffffffffffff	0xfffffffffffffffe	refused	-
+assets/dispatch.lsrk	35	1	2	refused	-
+assets/dispatch.lsrk	36	<<	>>	refused	-
+assets/dispatch.lsrk	36	|	&	refused	-
+assets/dispatch.lsrk	38	at!=matches.len	false	refused	-
+assets/dispatch.lsrk	38	!=	==	refused	-
+assets/dispatch.lsrk	38	at!=matches.len	true	refused	-
 assets/cache.lsrk	10	>	>=	refused	-
 assets/cache.lsrk	10	or	and	refused	-
 assets/cache.lsrk	10	used>rows.len or first>elements or count>elements-first	true	refused	-

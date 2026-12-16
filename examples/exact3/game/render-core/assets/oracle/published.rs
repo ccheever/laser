@@ -41,6 +41,13 @@ fn main() {
         }
         let total=k::rc_assets_catalog(&headers[..count],&counts[..count],99,&mut actual).unwrap();
         assert_eq!(expected.as_slice(),&actual[..total as usize],"catalog {step}");
+        let wanted=(next()%32) as usize;
+        let mut matched=[0u8;32];
+        matched[wanted]=1;
+        let answer=expected.get(wanted).copied().unwrap_or(u64::MAX);
+        let selected=k::rc_assets_route(&headers[..count],&counts[..count],
+            &matched[..expected.len()],count as u32,99).unwrap();
+        assert_eq!(selected,answer,"route {step}");
     }
     assert!(hits>1000 && writes>1000);
     println!("1000000 {hits} {writes}");

@@ -89,6 +89,8 @@ def layers(s):
 use crate::rc_native as k;
 
 ''')
+    if 'dispatch.lsrk' in (adapter.parents[1]/'sources.order').read_text().split():
+        s=splice(s,'        let found = self.slots.iter()', '        let refuse = || crate::refusal::layer_write', (adapter/'route.rs').read_text())
     s=s.replace('b.name == a.name','same_name(b.name,a.name)')
     s=s.replace('a.name == name','same_name(a.name,name)')
     s=splice(s,'    if MIPS || gpu.layer_write.is_none()', '    for array in', '''    match k::rc_assets_hooks(gpu.layer_write.is_some(), MIPS).unwrap() {
