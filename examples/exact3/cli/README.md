@@ -49,6 +49,10 @@ The entry points are ./check.sh and ./check.sh bench. Only executed
 checks in evidence.json count. Test harness and adapter code are
 scaffolding and receive no port credit.
 
+The [dev interface](dev/README.md) lists the owners of the terminal,
+watch and preview server state. Run python3 -B oracle/coverage.py to
+refresh the ledger from group sheets after a merge.
+
 ## Implemented sections
 
 The [feedback group](feedback/README.md) owns the session ledger, audit,
@@ -145,15 +149,16 @@ Rust in its adapter subdirectory, including probes.
 
 | Directory | Harness lines | Adapter lines |
 |---|---:|---:|
-| Root | 1,687 | 319 |
+| Root | 1,732 | 319 |
 | parse | 1,495 | 352 |
-| catalog | 1,193 | 276 |
+| catalog | 1,508 | 297 |
 | fix | 4,244 | 1,256 |
-| admission | 5,051 | 1,412 |
+| admission | 5,575 | 1,392 |
 | release | 5,125 | 1,426 |
 | process | 1,710 | 710 |
 | launch | 1,329 | 543 |
 | feedback | 6,004 | 2,853 |
+| dev | 0 | 0 |
 | Shared tests and driver | 1,190 | 0 |
 
 The module

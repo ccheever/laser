@@ -1,17 +1,16 @@
 # Exact CLI lead report
 
-The CLI port remains experimental and incomplete. The lead group owns
-the manual, parser, version, help, schemas, operation listing,
-explanation, part of the table generator, fix and formatter controllers and parts of check, module, update, verification, setup, push, symbolication, migration and build explanation in K. Shipping Rust
-remains in place. No other CLI group implementation was available to
-join at the last local integration check.
+The CLI port remains experimental. Shipping Rust remains in place.
 
-## December 15, 21:34 Pacific
+## December 15, 21:38 Pacific
 
-Manual, parse, fix, launch, process and feedback have completed their source work at rung 2. The remaining groups
-have published shared types and can start independently. Catalog,
-admission and release can inherit their existing directories. Publication
-and adoption are tracked separately in SEAMS.tsv.
+The lead completed the manual, parse, fix, launch, process and feedback
+source groups at rung 2 and took dev. The new catalog and admission
+sheets replace their inherited entries in the root ledger. In particular
+check_admit.rs is partial pending the group’s controls and oversized
+map support. Its six shared interfaces remain adopted. Release keeps
+its existing evidence until its own sheet arrives. Publication and
+adoption are tracked separately in SEAMS.tsv.
 
 The complete fix comparison matched all 4,007 lists, 48 decisions,
 20 schedules, 40 path cases, 84 handler inputs, 18 file cases, six
@@ -237,7 +236,7 @@ reader changes. This is not a shipping replacement.
 |---|---:|---:|---|
 | 0 | 12 | 6,008 | 4 source files and 8 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 51 | 12,708 | Twenty-six complete sources, nine partial sources and sixteen replayed test files |
+| 2 | 51 | 12,708 | Twenty-five complete sources, ten partial sources and sixteen replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |
