@@ -412,3 +412,26 @@ Medians were 3.723 µs Rust and 4.488 µs K. Across 15 triples the
 paired median was +6.01% [-2.15%, +22.07%]. Control drift was
 +6.34% [-12.43%, +23.50%]. Peak RSS was 3,571,712, 3,555,328 and
 3,538,944 bytes for Rust, K and control. Parity is unresolved.
+
+## Process boundary
+
+The fake host matched the order and exact arguments of 24 Rust
+runs. Inputs include missing stdin, failed spawn, failed write,
+failed wait and failed cleanup. The pin registers a temporary file
+for removal only after flushing it. A failed write or flush can
+therefore leave the file on disk. The K controller preserves this
+behavior. Evaluate a cleanup change separately before adoption.
+The test uses synthetic data in memory. No curl process runs.
+All nine directed changes failed. The three builds passed 1,154 cases
+each and the Wasm probe passed 5,114 calls before adding the four
+submission boundary cases. Those four caught both remaining automatic
+submission mutations. The earlier 954-case suite passed all 143
+directed mutations and refreshed evidence.json through local actions.
+
+[Timing](oracle/transport-cost.json) covers 5,000 mock requests
+per process, alternating with and without a body. The 15 triples
+gave 2.619 µs Rust and 2.948 µs K. The paired median change was
++10.44% [-2.28%, +26.01%]. Control drift was +0.69%
+[-15.61%, +28.36%]. Peak RSS was 3,309,568, 3,309,568 and 3,276,800
+bytes for Rust, K and control. Actual I/O latency is outside this
+comparison. Parity is unresolved.

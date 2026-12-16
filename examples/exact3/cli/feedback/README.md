@@ -130,3 +130,13 @@ submission of a previous file does not seal the active session.
 xcli_receipt_matches selects the first match for the request and
 every matching ID after reacquiring the lock. Rust still projects
 responses and performs file and process operations.
+
+## Child process
+
+xcli_transport holds the pending request, return status and body
+flag. xcli_headers writes the config for stdin. xcli_feedback_argv
+writes the program and argument bytes. K selects the file name and
+mode, then requests creation, write, flush, spawn, child input, wait
+and removal. The host owns each file and process handle until K
+requests release or the call returns. The transport oracle shadows
+all of those OS operations and never launches a collector client.

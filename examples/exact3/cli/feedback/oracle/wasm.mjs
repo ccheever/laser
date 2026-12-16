@@ -521,4 +521,12 @@ for(const [i,word] of [[7,'Send this exact3 feedback payload to collector? [y/N]
     assert.equal(m.subarray(start(0),start(0)+word.length).toString(),word)
     calls++
 }
+for(const [remove,op,owner,code,want] of [[1,7,0,1,0],[0,7,0,3,25],[0,7,0,10,25],[0,17,1,0,0]]){
+    m.writeUInt32LE(op,start(0))
+    m.writeUInt32LE(owner,start(0)+4)
+    m.writeUInt32LE(0,start(0)+8)
+    assert.equal(k.laser_xcli_submit(remove,op,1,code,view(0,3),base),0)
+    assert.equal(m.readUInt32LE(base),want)
+    calls++
+}
 console.log(calls)

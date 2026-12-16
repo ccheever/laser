@@ -6,7 +6,7 @@ explanation, part of the table generator, fix and formatter controllers and part
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
-## December 15, 21:07 Pacific
+## December 15, 21:11 Pacific
 
 Manual, parse, fix and process have completed their source work at rung 2. The remaining groups
 have published shared types and can start independently. Catalog,
@@ -190,6 +190,13 @@ cases passed per backend, 5,088 Wasm calls passed and all 16 new
 directed changes failed. Five new probes left one equivalent
 collector change. Stock passed the prior fix timeout case on
 rerun. The rest of the paired suite is running.
+
+All 24 synthetic child runs matched. The expanded suite passed
+1,154 cases per backend, 5,114 Wasm calls and nine new directed
+changes. The prior full run passed all 143 directed changes.
+All 40 automatic submission changes now fail. The reference can
+leave its temporary file after a write or flush error. K preserves
+the ordering. See feedback/research.md for measured costs.
 
 ## File accounting
 
