@@ -12,6 +12,7 @@ def run(rows):
     add('video',['video','contract'],providers.base(),Path('oracle/video_checks.lsrk').read_text())
     add("pixels",["plain"],"",Path("oracle/pixel_checks.lsrk").read_text())
     add("corner",["corner"],providers.math())
+    add('raster',['raster','blur'],providers.math()+Path('corner.lsrk').read_text(),Path('oracle/raster_checks.lsrk').read_text())
     add("metrics",["clamp","radius"],"",Path("oracle/metrics_checks.lsrk").read_text())
     add("paint",["census","colour"],"",Path("oracle/paint_checks.lsrk").read_text())
     add("observations",["reference","observe"],providers.base(),Path("oracle/observation_checks.lsrk").read_text())

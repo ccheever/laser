@@ -1,6 +1,5 @@
 """Build the original Swift probes up to the simulator acquisition boundary."""
 from check import work,rust,run
-from pathlib import Path
 import re, os, platform, json
 
 def probes():
@@ -23,7 +22,7 @@ def probes():
         parts.append(test.replace('tmp.path()','tmp'))
     parts.extend(['let tmp=Path::new(".");',
                   solid[solid.index('let style_path ='):solid.index('let sim = Simulator::fresh_named')]
-                  .replace('tmp.path()','tmp').replace('&style_src','&style_src'),
+                  .replace('tmp.path()','tmp'),
                   '}'])
     parts.insert(-2,'let style_src=fs::read_to_string("original.swift").unwrap();')
     for src,dst in [('Applier.swift','Applier.swift'),('Style.swift','original.swift')]:
@@ -70,3 +69,18 @@ if __name__=='__main__':
     data,info=probes()
     print(info)
     if data: (work/'observations.json').write_text(json.dumps(data))
+
+def hit_probe():
+    # Keep the fixture's own C, Swift, compiler arguments and ad-hoc signing.
+    # The cut is immediately before creating the Simulator product and lease.
+    from check import tree
+    original=(rust/'apple/tool/tests/appearance.rs').read_text()
+    start=original.index('    let dir = root()',original.index('fn scene_content_hit_testing_on_routes_and_sheets'))
+    body=original[start:original.index('    let product = build::Product',start)]
+    assert 'Simulator::' not in body and 'run_swift(' in body
+    path=tree/'apple/tool/examples/appearance_hit.rs'
+    path.write_text('use exact_apple_tool::{root,Result}; use std::fs;\nfn main() -> Result<()> {\n'+
+                    body+'assert!(executable.is_file());\nOk(())\n}\n')
+    cmd='cargo run --offline --locked -p exact-apple-tool --example appearance_hit'
+    run(cmd.split(),tree)
+    return dict(command=cmd,compiled='HitProbe.app/HitProbe',simulator='not run')

@@ -64,6 +64,11 @@ def assertion(row):
         return f'at_appearance_colour(stage: {row[1]}, system_dark: {str(row[2]).lower()}, field: {row[3]})=={row[4]}'
     if op=='reference':
         return f'at_appearance_reference(state: {row[1]}, slot: {row[2]})=={((row[4] or 0)<<8)|row[5]}'
+    if op=='blur':
+        return f'at_appearance_blur(attempt: {row[1]}, sharp: {row[2]}, gray: {row[3]}, blurred: {row[4]})=={row[5]}'
+    if op=='raster':
+        from pixel import raster_call
+        return raster_call(row)
     if op=='corner':
         from pixel import corner_call
         return corner_call(row)
@@ -174,8 +179,18 @@ def main():
     print(evidence,flush=True)
     if not mode:
         import integrate
+        if platform.system()=='Darwin':
+            from apple import hit_probe
+            evidence['hit_probe']=hit_probe()
+        evidence['combined']=integrate.combined_graph()
         evidence['integration']=integrate.integrated()
     assert hashlib.sha256(Path(laser).read_bytes()).hexdigest()==pin
-    if mode!=['build']: Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    if mode in ([],['record']):
+        Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    if not mode:
+        failures=[mode+'-'+name for mode in ['stock','linked']
+                  for name,r in evidence['integration'][mode].items() if r['exit']]
+        if evidence['integration'].get('prebuild',{}).get('exit'): failures.append('prebuild')
+        if failures: raise SystemExit('Failing suites recorded in evidence.json: '+', '.join(failures))
 
 if __name__=='__main__': main()

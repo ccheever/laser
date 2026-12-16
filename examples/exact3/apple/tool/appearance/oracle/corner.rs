@@ -1,6 +1,9 @@
 include!("corner.in");
 
+include!("raster.rs");
+
 fn main() {
+    sample_rasters();
     let region = Region {x:1,y:1,w:48,h:32};
     let mut seed=42u32;
     let mut samples=vec![];

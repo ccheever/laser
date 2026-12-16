@@ -6,9 +6,9 @@ as nibbles. Native, forced checks, Pilot and Wasm agreed. Rust still decodes JSO
 and keeps the underlying values for diagnostic text. A numeric absence travels as
 NaN so even a pair of missing values fails. No storage escapes the call.
 
-The timing workload will be one million alternating Plain and blank centre
-samples on the same 64 by 64 RGBA buffer. Compare optimized Rust and the native
-K ABI on identical coordinates and counts. Alternate arm order and record raw
+The timing workload uses one million alternating Plain and blank centre
+samples on the same 64 by 64 RGBA buffer. The harness compares optimized Rust and the native
+K ABI on identical coordinates and counts. It alternates arm order and records raw
 nanoseconds and process peak resident memory. The call overhead is included.
 
 The video case exercises AVFoundation without the tool library. The oracle
@@ -24,7 +24,7 @@ The widened replay carries 20 actual binding tables, including all four box
 shadow contracts. It calls the selection group's appearance and effects
 queries. The order and contents of the Rust refusal list are recorded for
 the integrated comparison. The plain frame test uses its original RGB
-bytes. Other frames and 26 census snapshots are generated boundary inputs.
+bytes. Other frames and 30 census snapshots are generated boundary inputs.
 The corner check uses the lead's byte-identical base 007 libm helpers and
 libm 0.2.16 in the reference. On this host all 153 platform distances
 matched that reference exactly. The original screenshot provider and host
@@ -58,9 +58,54 @@ without requesting a device.
 
 The first video sweep missed ten comparisons at offset zero. Prefixing each
 needle independently closed those gaps. Oversized restyle arrays exposed a
-missing census boundary. The final results retain eight equivalent changes
+missing census boundary. The initial seven files retained eight equivalent changes
 in mutation-survivors.tsv. The corner equivalences apply to pixel centres,
 the domain supplied by compare. The Swift and products groups still lack
 their planned entry points. No private replacement for either group is
 counted. Base 007 and the selection, devices and vector projections are
 read from the lead's existing copies. No record needed a new layout.
+
+## Which calls crossed the boundary
+
+Of 1,031 differential rows, 348 came from the Rust example. It ran twice
+and emitted identical bytes, including the refusal list of every plan.
+Each of the 20 plans called the three linked K queries for appearance,
+effects and style rows. A recorded success requires a zero ABI status.
+Each negative control returned the matching answer at one adapter entry
+without calling K. The original Rust case passed in all five controls.
+The missing call rejected each control. This separates the evidence for
+selection from the fixture code and from the product built with Xcode.
+
+The stock and linked tool libraries both failed the Swift source limit.
+The adapter saw 9,262 successful calls during the linked library run and
+14,142 during the dependent's 128 passing tests. The direct video test
+made no calls through the tool. Its layout differential instead compiled
+the extracted Swift function and compared all four frame fields by bit
+pattern and the gravity code on 113 inputs.
+
+The quickstart did not identify the spelling for absolute value. The
+compiler rejected f64_abs with LSR0102. The shared library's base_m_abs
+was sufficient. The fixture functions borrow byte spans and use scalar
+results or a checked output window. Counting memory for these calls
+excludes PNG decode, UIKit, JSON allocation and product compilation.
+The timings cover only the centre sample and have substantial variation
+on this shared machine. They give no evidence of end-to-end speedup.
+
+## Region and blur comparisons
+
+The Rust harness takes the original channel and pixel loop from
+paint_pixels.rs, including the one-pixel halo and the three corner limits.
+It supplies eight synthetic RGB or RGBA pairs for each of 16 shapes at
+quarter scale. In particular 64/65, 80/81 and 88/89 test the last accepted
+channel delta and the next value. Each crop has distinct alpha where
+available. K computes the maximum, number changed and number outside
+tolerance, and rejects a truncated buffer before writing any count. A
+second extraction supplies 180 blur retry and final threshold combinations.
+The comparison excludes frame decoding and geometry assertions, which
+remain with the Rust fixture. These crops cannot establish rendering parity.
+
+Two additional mutations assigned an equal integer to a running maximum.
+The eight source sweeps sampled 40 changes each. Their 310 refusals and ten
+equivalences describe those samples only. The scalar helper comparison
+measured the platform and libm on the same 153 distances. K used the
+portable result for the raster loop.

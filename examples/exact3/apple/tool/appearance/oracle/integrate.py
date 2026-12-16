@@ -47,22 +47,41 @@ def suite(label,package,targets,flags,extra=None):
              SWIFT_MODULECACHE_PATH=str(work/'swift-cache'))
     if os.environ.get('LANE_ROOT'): env['TMPDIR']=str(Path(os.environ['LANE_ROOT'])/'scratch')
     env.update(extra or {})
+    command=' '.join(args)
+    if label.endswith('-text_product'):
+        # Apple's Python launcher may inject the macOS SDK into the iOS input key.
+        env.pop('SDKROOT',None)
     p=subprocess.run(args,env=env,cwd=tree,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
     (work/(label+'.log')).write_text(p.stdout)
     counts=re.findall(r'test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored;',p.stdout)
     if '--lib' in targets or '--test' in targets: counts=counts[-1:]
     failures=re.findall(r'^    (\S+)\s*$',p.stdout.split('failures:\n')[-1],re.M) if p.returncode else []
-    result=dict(command=' '.join(args),exit=p.returncode,failures=failures,
+    result=dict(command=command,exit=p.returncode,failures=failures,
                 calls=collections.Counter(re.findall(r'K_CALL (at_selection_\w+)',p.stdout)))
     for key,numbers in zip(['passed','failed','ignored'],zip(*counts)):
         result[key]=sum(map(int,numbers))
     if p.returncode:
         lines=p.stdout.splitlines()
         result['output']=[line.replace(str(work),'$WORK') for line in lines
-                          if 'panicked at' in line or 'Swift has ' in line or 'test result: FAILED' in line]
+                          if 'ratchets_tests.rs:119' in line or 'Swift has ' in line
+                          or 'qualified styles build their native product' in line or 'test result: FAILED' in line]
         if not result['output']: result['output']=p.stdout[-2000:].replace(str(work),'$WORK')
     print(label,counts,failures,flush=True)
     if not counts: raise RuntimeError(p.stdout[-2000:])
+    return result
+
+def catalogue():
+    cmd='cargo run --offline --locked -p exact-apple-tool --bin exact-apple-tool -- prebuild simulator'
+    env=dict(os.environ,EXACT_APPLE_CATALOGUE_CACHE=str(work/'catalogue-cache'))
+    if os.environ.get('LANE_ROOT'): env['TMPDIR']=str(Path(os.environ['LANE_ROOT'])/'scratch')
+    env.pop('SDKROOT',None)
+    p=subprocess.run(cmd.split(),cwd=tree,env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    (work/'prebuild.log').write_text(p.stdout)
+    return catalogue_result(cmd,p.returncode,p.stdout)
+
+def catalogue_result(cmd,code,log):
+    result=dict(command=cmd,exit=code)
+    if code: result['output']=log[-1800:].replace(str(work),'$WORK')
     return result
 
 def integrated():
@@ -71,12 +90,15 @@ def integrated():
           ('tool','exact-apple-tool',['--lib'],['--skip','terminating_an_exited_process_is_done_and_a_refused_signal_is_not']),
           ('macos','exact-macos',['--tests'],[])]
     if platform.system()=='Darwin':
-        jobs += [('video','exact-apple-tool',['--test','video_object_fit'],[]),
+        jobs += [('text_product','exact-apple-tool',['--test','text_styles'],
+                  ['--ignored','--exact','product_text_build_presents_each_qualified_style']),
+                 ('video','exact-apple-tool',['--test','video_object_fit'],[]),
                  ('box','exact-apple-tool',['--test','box_shadow'],[])]
     else:
         jobs=[j for j in jobs if j[0]!='macos']
     restore()
     summary={}
+    if platform.system()=='Darwin': summary['prebuild']=catalogue()
     try:
         for mode in ['stock','linked']:
             if mode=='linked': summary['build']=install()
@@ -89,25 +111,48 @@ def integrated():
     finally:
         os.chdir(root)
         restore()
-    for key,*_ in jobs:
+    validate(summary)
+    return summary
+
+def validate(summary):
+    from adapter_controls import observed
+    assert summary['stock'].keys()==summary['linked'].keys()
+    for key in summary['stock']:
         a,b=summary['stock'][key],summary['linked'][key]
+        assert not a['calls']
+        if key!='video': assert b['calls'],key
         if any(a[k]!=b[k] for k in ['passed','failed','ignored','failures']): raise RuntimeError(key)
     for key, required in [('appearance',['appearance_effects','appearance','style_rows']),
                           ('text',['native_hints','style_rows'])]:
         for name in required:
-            assert summary['linked'][key]['calls']['at_selection_'+name]>0
+            assert observed(summary['linked'][key],name)
     if 'box' in summary['linked']:
         assert summary['linked']['box']['calls']['at_selection_uses_box_transforms']>=4
-    return summary
+
+def combined_graph():
+    # Use the lead's current writer order and projections without touching its outputs.
+    program = '''
+import combined,inventory,json
+groups=[r["group"] for r in combined.manifest() if list(combined.sources(r["group"]))]
+assert "appearance" in groups
+source,paths=combined.graph(groups)
+(combined.WORK/"joined/combined.lsrk").write_text(source)
+print(json.dumps(dict(groups=groups,files=len(paths),inventory=inventory.audit())))
+'''
+    joined.mkdir(exist_ok=True)
+    shutil.copyfile(lead/'types.lsrk',joined/'types.lsrk')
+    text,_=run([sys.executable,'-B','-c',program],lead,dict(os.environ,PYTHONPATH='oracle'))
+    graph=json.loads(text)
+    graph.update(build('joined/combined.lsrk',['--static-lib','joined/libcombined.a']))
+    return graph
 
 def extended():
     from adapter_controls import controls
     args='cargo run --offline --locked -p exact-apple-tool --example appearance_oracle'
     data,trace=run(args.split(),tree,dict(os.environ,AT_WORK=str(joined)))
     stock=Path('oracle/vectors.jsonl').read_text().splitlines()
-    assert data.splitlines()==[s for s in stock if json.loads(s)[0] not in ('video','corner','clamp','radius')]
+    assert data.splitlines()==[s for s in stock if json.loads(s)[0] not in ('video','corner','clamp','radius','raster','blur')]
     calls=collections.Counter(re.findall(r'K_CALL (at_selection_\w+)',trace))
     for k in ['appearance','appearance_effects','style_rows']:
         assert calls['at_selection_'+k]==sum(json.loads(line)[0]=='plan' for line in stock)
     return dict(oracle=dict(command=args,rows=len(data.splitlines()),calls=calls),bypass=controls(suite))
-

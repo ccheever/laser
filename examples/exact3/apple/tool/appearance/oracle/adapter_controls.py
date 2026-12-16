@@ -1,6 +1,5 @@
 """Return the control answer without entering K. The trace must refuse it."""
-from pathlib import Path
-import os,re,subprocess
+import os,re
 from check import tree,work
 
 # The first two fixtures admit the product and have empty refusal lists.
@@ -12,6 +11,9 @@ entries={
     'native_hints':('text_styles','selectable_prose_requires_passive_uikit_text_or_a_box','true,true,false'),
     'uses_box_transforms':('box_shadow','ios_box_shadow_only_compiles','0'),
 }
+
+def observed(row,name):
+    return row['calls'].get('at_selection_'+name,0)>0
 
 def controls(suite):
     bridge=tree/'apple/tool/src/at_bridge.rs'
@@ -40,7 +42,7 @@ def controls(suite):
             env=dict(APPEARANCE_BYPASS=name,APPEARANCE_REPLIES=str(replies))
             row=suite('bypass-'+name,'exact-apple-tool',['--test',target],['--exact',test],env)
             assert row['exit']==0 and row['passed']==1 and not replies.read_text(),(name,row)
-            assert not row['calls']['at_selection_'+name]
+            assert not observed(row,name)
             results[name]=dict(command=row['command'],passed=row['passed'],refused_by_trace=True)
     finally: bridge.write_text(original)
     return results
