@@ -38,7 +38,8 @@ links the K modules and stages the integrated Rust callers. The
 per-group coverage tables name the behavior exercised at each rung.
 The planned interface below is wider than the current bindings.
 See each group's oracle/native.txt for the measured engine exports.
-Native owners are built separately.
+The joined source includes all four owners. The full check also
+builds each native owner binding separately for the Rust callers.
 
 The [record transport test](oracle/row_probe.py) writes and reads all
 380 fields of the 78 frozen records across a sibling import. Use the
@@ -60,6 +61,21 @@ operation on a fresh loan. No borrowed pointer survives a call.
 | Edit | Styled splice, admission, offset shifts and convergence bounds | Restart state, rollback, suffix publication and release |
 
 ## Reproducing the combined check
+
+Run `./check.sh build` to build just the joined K program. Supply
+`LASER`, `LASER_LEAN_CHECK` and `LASER_CACHE_DIR`. This works in a
+clean Laser checkout with no Rust sources. It uses the same
+[assembly and build](oracle/groups.py) as the combined check. It
+verifies the program with Lean and builds it in release mode for
+native64 and wasm32. It compiles the native C output with Clang.
+It runs no tests, invokes neither Cargo nor rustc and leaves the
+evidence files unchanged.
+
+The output directory is `exact-text-build` under the first available
+of `ENGINE_SCRATCH`, `CARGO_TARGET_DIR` and `TMPDIR`, falling back to
+`/tmp`. Use absolute paths. Inspect `joined.lsrk`, `joined.o` and
+`joined.wasm` there. The command prints the source digest and Lean
+counts after both builds succeed.
 
 Run `./check.sh` with the lane environment. Each group runs from a
 scratch copy in dependency order. The group scripts regenerate the
@@ -391,26 +407,19 @@ has independent tests. K uses layout's release queue to select immediate
 or deferred handoff. The live Rust queue services generic drops until
 the item, itemization and preparation groups supply typed K tables.
 
-For a separate checkout export absolute RUST_TREE, CARGO_TARGET_DIR,
-LASER, LASER_LEAN_CHECK and LASER_CACHE_DIR. Set LASER_PIN to the compiler
-revision when running outside the lane environment. Use the pinned compiler
-and the locked offline registry. For a standalone K build run
-`TMPDIR="$scratch" python3 oracle/assemble.py` with an existing absolute
-scratch directory and build engine.lsrk there. No Rust checkout is needed
-for that assembly. Use `TMPDIR="$scratch" python3 oracle/groups.py` for
-the complete landed native unit. In that scratch directory run
-`"$LASER" verify joined.lsrk --target=native64 --lean --json` followed by
-`"$LASER" build joined.lsrk --target=native64 --lean --release --emit-abi joined`.
-Each stateful owner builds in a separate closed unit. The full check records the exact commands, input
-digests, both pins and the tiny-arena regression probe in evidence.json.
+For a separate checkout running the full check, also export absolute
+`RUST_TREE` and `CARGO_TARGET_DIR`. Set `LASER_PIN` to the compiler
+revision outside the lane environment. Use the pinned compiler and
+the locked offline registry. The full check records the commands,
+input digests, both pins and the tiny-arena probe in [evidence.json](evidence.json).
 
 Scaffolding counts exclude generated bindings, locks and copied tests.
-Across the nine oracle directories there are 2,348 lines of Rust
-recording and test code, 696 of timing and memory measurement and
-991 of Rust adapters. The harness has 3,021 lines of Python including
-staging templates, 1,906 of K replay and probes, 104 of native export
-lists, 38 of C headers and 17 of JavaScript. The nine check scripts
-have 150 lines. Each run records fresh little-endian
+Across the oracle directories there are 2,631 lines of Rust recording
+and test code, 926 of timing and memory measurement and 1,076 of Rust
+adapters. The harness has 3,573 lines of Python including staging
+templates, 2,050 of K replay and probes, 110 of native export lists,
+38 of C headers and 17 of JavaScript. The nine check scripts have 163
+lines. Each full run records fresh little-endian
 vectors in scratch from the pin, with their digests in evidence.json.
 Set EXACT_UCD_DIR only with the complete pinned external data. The check
 verifies its listed digests before running the additional four cases.

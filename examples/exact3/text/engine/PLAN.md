@@ -21,8 +21,10 @@ the group root and keep one coverage row per owned Rust file. The
 lead table at the crate root covers core. The aggregate is in REPORT.md.
 List production K paths in build order in join.txt,
 one path per line relative to your group. Keep tests and vendor copies
-separate from production paths. List native-only arena helpers in
-native.txt and compile owner declarations separately in your check. The lead supplies the common dependencies.
+separate from production paths. List additional arena helpers and owner
+declarations in native.txt. The joined program includes them on both
+targets. Compile the host bindings of each owner separately in your
+check. The lead supplies the common dependencies.
 
 | Group | Files | Needs | Provides |
 |---|---|---|---|
@@ -89,10 +91,12 @@ checks tags and bounds before constructing or accepting any private state.
   source join for private helpers, sums and one exported library.
   Order is base text, Unicode ROM and table functions (oracle/assemble.py),
   vendor/layout/shared.lsrk and used layout helpers, shared.lsrk, shared
-  modules, groups as above, then tests. Generate the combined source
-  with `TMPDIR="$scratch" python3 oracle/groups.py` in an existing
-  absolute scratch directory. Remove only resolved imports. The
-  generator checks names before building. Keep all vendor files unchanged.
+  modules and groups as above. Run `./check.sh build` to verify and
+  compile that source with Lean for native64 and wasm32 without the
+  Rust workspace or test suites. Use `./check.sh` for the full check.
+  To inspect the source alone, run `TMPDIR="$scratch" python3 oracle/groups.py`
+  in an existing absolute scratch directory. Remove only resolved imports.
+  The generator checks names before building. Keep all vendor files unchanged.
 * te_work_due_chunk(edit work: TeWork, n: u32) returns bool, as does
   te_work_due(edit work: TeWork). Save a pending bit before yielding, then
   execute that charged operation once on resume. te_grapheme_advance(edit

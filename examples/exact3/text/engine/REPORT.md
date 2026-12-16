@@ -103,8 +103,10 @@ Pilot. Replaying the same vectors in more modes adds tests only.
 | [Arena refusal probe](oracle/budget_probe.lsrk) | 0 | 1 | 0 | 0 |
 | Total | 18,362 | 618 | 393 | 275 |
 
-The joined build has 1,426 symbols on both targets. Lean approved
-1,453 sites and retained 942 runtime checks per target. There were
+The [build command](README.md#reproducing-the-combined-check)
+includes all four owner declarations in the same program. The
+joined build has 1,430 symbols on both targets. Lean approved
+1,496 sites and retained 943 runtime checks per target. There were
 zero counterexamples. All 78 frozen records crossed sibling calls
 as arguments, editable arguments, results and pairs of editable rows.
 The two transport builds each approved 838 sites with no remaining
