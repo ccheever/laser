@@ -10,6 +10,7 @@ fn completed(op: u32) {
     let owner = match op {
         10 | 11 => "view-arms.rs",
         20..=28 => "component_factories.rs",
+        66..=70 => "shapes.rs",
         _ => return,
     };
     if !std::panic::Location::caller().file().ends_with(owner) {

@@ -43,9 +43,9 @@ owns accepted definitions, selectors and window deltas.
 
 | Rust item | K counterpart and current split |
 |---|---|
-| shapes::Site, level, Shapes, select, site, selected | web_shapes_candidate, web_shapes_property, web_shapes_leaf and web_shapes_effects check the plan projections. web_shapes_read groups siblings and builds the sorted site table in a borrowed arena. Rust traverses ancestry, resolves plan identities, publishes the table and converts JSON values |
+| shapes::Site, level, Shapes, select, site, selected | web_shapes_candidate, web_shapes_property, web_shapes_leaf and web_shapes_effects check the plan projections. web_shapes_read groups siblings and builds the sorted site table in a borrowed arena. web_shapes_plan uses the shared view for child chains and handler arity. Rust resolves binding and slot identities and walks list ancestry |
 | Shapes::action, row, text | web_shapes_action, web_shapes_row and web_shapes_text write templates. web_shapes_intern assigns names from the lookup result. The published BTreeMap and outer text wrapper remain Rust |
-| Shapes::data, runtime | web_shapes_runtime writes runtime and data vectors. Rust retains the guarded HTML data sink and JSON storage |
+| Shapes::data, runtime | web_shapes_runtime writes runtime and data vectors. web_shapes_record and web_shapes_groups write the JSON. Rust retains the guarded HTML sink and stores the result bytes |
 | ViewFunctions, constant, declare, declare_named | web_shapes_constant, web_shapes_declare and web_shapes_named write names, mirrored route constants and declarations. The host applies the requested appends |
 | ViewFunctions::callback, compute, read, read_with | web_shapes_reader writes parameters, lexical locals and reader bodies. Rust supplies expression bytes and publishes the declaration |
 | ViewFunctions::retained, take | web_shapes_batch chooses whether to request the retained token and drains all declaration bytes. Rust stores the batch and resets the retained flag on transfer |
@@ -60,6 +60,25 @@ owns accepted definitions, selectors and window deltas.
 | source_binding, children, subject, tables, finish | web_shapes_entries and web_shapes_tables write subject names, children and the ordered script. Rust supplies binding facts, selected IDs and activation references |
 | markup::Content, content, settled_content | web_shapes_binding and web_shapes_fixed select reader and text outcomes. K Markdown supplies pieces. web_shapes_link rejects atoms, trims references and chooses allowed schemes. ct_admit_url_scheme supplies K sanitizer policy. Rust supplies lowering and fixed values and resolves references outside the K relative path subset |
 | Content::links_allowed, html, rows | web_shapes_content and web_shapes_metrics format style values, visit links and emit keyed preorder HTML and JS. Rust applies link predicates and records accepted hrefs |
+
+## Shared plan and JSON
+
+Operation 66 takes cumulative ends for nodes, regions, arms, bindings,
+handlers, actions and baked ordinals, then View and Press discriminants.
+The shared plan adapter supplies the tables in that order. Dialog IDs
+follow those words. The byte field carries component flags. K validates
+ranges and emits candidate triples with the action and argument range.
+A missing, extra or non-baked child, a visible child region or a handler
+with mismatched arity prevents a request.
+
+Operation 67 calls base_json on the external expression result. X is
+a refusal, S a quoted string and V any other canonical value. The inline
+path lends 4096 tape words. For a longer token the bridge calls the same
+web_shapes_json export with a word per byte. A short tape returns -4.
+Operations 68–70 build records, nested groups and property signatures.
+An omitted TestId differs from an explicit null. The original Rust test
+can inspect a record through a test-only lazy Value. Neither the sorting
+key nor the page data depends on that view.
 
 ## Vector contract
 

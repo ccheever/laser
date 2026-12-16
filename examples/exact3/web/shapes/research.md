@@ -566,3 +566,41 @@ respectively. See [the pairs and binary digests](pages.json). K is a
 release library inside a Cargo test executable. This end-to-end test
 measurement includes more than the subsystem and cannot establish
 optimized shipping performance. Do not adopt the port.
+
+### Shared plan and literal projection on 3214567e
+
+The flat plan view carries one copy of the tables per shape selection.
+K indexes unique child chains by parent, consults the shared baked and
+component-aware region queries and pairs the authored Press handler with
+its action. Excess arguments must be tested separately because
+web_view_parameter returns the same absence for equal and larger counts.
+That second test caught the excess-argument fixture. The region scans
+remain linear per candidate. A shared child index would avoid repeated
+scans on plans with many regions.
+
+K parses the returned literal once and reuses compact JSON bytes in the
+property key and table. The small literal path uses a 16 KiB tape on
+the stack. The larger path borrows four bytes per input byte. The
+test-only indexed view does not participate in emission. A mutable u32
+arena loan would collapse the two writer entry points. No editor or
+compiler changes are proposed in this lane.
+
+On this pin the comparison covers 1,000,000 cases per operation,
+including five new plan and JSON operations. The three K engines passed
+4,583 checks and Wasm replayed 4,426 vectors. Lean approved 1,779 of
+2,676 sites on each target. The total includes the imported readers.
+The absolute approval count rose from 1,324. The audit includes 710
+sampled changes across 18 implementation files. A supplemental probe
+exercises a fully empty plan, a short last group and the 4096-word
+boundary. The redundant first tape-length guard is equivalent because
+the shared entry rejects the short tape before writing.
+
+| Nine pairs, K / Rust | Median | Second to eighth | K median RSS bytes | Rust median RSS bytes |
+|---|---:|---:|---:|---:|
+| Declarations | 0.521 | 0.248–3.086 | 3,031,040 | 2,883,584 |
+| View arms | 1.111 | 0.996–1.217 | 3,604,480 | 3,620,864 |
+| Factories | 2.953 | 1.678–4.991 | 3,080,192 | 2,965,504 |
+
+These are the existing optimized Rust section controls, rerun with the
+new library under machine load. The factory comparison regressed and
+the other intervals do not establish parity. Keep Rust in production.

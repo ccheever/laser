@@ -54,6 +54,15 @@ The partial inputs, such as an aggregate row content cache, still have
 a u32 byte-store limit. Their sources and publication state need a
 paged owner to remove that limit.
 
+### JSON scratch
+
+A local Arena[u32] did not accept as_mut_slice on 3214567e (LSR0107).
+The parser takes an editable word slice. web_shapes_literal uses 4096
+fixed words and the host lends a dynamically sized tape to the same
+K writer for larger inputs. A mutable loan of the initialized u32
+elements would avoid the separate large-token ABI. Boundary probes
+cover 4095, 4096, 4097 and 32768 bytes and an undersized tape.
+
 ## Remaining ownership
 
 These are missing dependency operations and shared state, not compiler
@@ -76,15 +85,15 @@ and the linked unit has no plan-to-indices adapter. The derives group
 has web_derives_indices for an already computed selection, sorted reads
 and reached slots. This unit still needs those inputs from the plan.
 
-Rust still walks children and ancestors, obtains the binding and handler
-facts, projects literals through serde_json::Value and stores the
-body interning map, published site vector and Vec<Vec<Value>> records. K constructs and sorts the site map. The adapter serializes
-the property key with serde_json. The original script guard in the data
-sink is also required by the source mutation in sanitize_tests.rs.
-See oracle/failures/first-lint.txt. The affected ranges are 145–181,
-240–260, 277–294, 306–325, 350–359, 417–426 and 460–524, or 181/634
-lines (28.5%). K now makes node, property, leaf and effect decisions,
-groups siblings and owns the activation rewrite and declaration bytes.
+The shared plan adapter now supplies the flat tables. K indexes child
+chains, checks visible regions, finds Press handlers, excludes dialog
+rows and compares arities. K parses literal expression bytes and writes
+the signature, record and group JSON. Rust still provides expression
+outputs, binding and slot IDs, the list ancestry walk, ownership facts,
+the body interning map and storage for published bytes. The original
+script guard remains required by sanitize_tests.rs. See
+oracle/failures/first-lint.txt. Mixed regions include 160–165, 194–213,
+232–272, 290–292, 306–318, 350–359, 417–423 and 460–524.
 
 ### web/src/markup-row.rs
 

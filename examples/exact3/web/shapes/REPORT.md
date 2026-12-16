@@ -12,7 +12,19 @@ shipping Rust. The assigned eight rows cover 3,160 Rust lines.
 | 2 | Replayed Rust tests | 3 | 691 |
 | 3–4 | None | 0 | 0 |
 
-## Checks on 335a4d45 and Rust 1.100.1
+## Shared plan and JSON on 3214567e
+
+The five new operations read candidate chains, parse expression literals
+and write records, nested groups and property signatures in K. They each
+passed one million generated comparisons. The Rust capture passed 22
+library cases and eight markup cases. K replay passed 4,583 tests on
+each of three engines and 4,426 vectors on Wasm. Both targets have
+1,779 of 2,676 Lean approvals. The check caught the empty adapter and
+the early return for each of 56 operations. The mutation audit covered
+710 edits with 670 direct refusals, 19 supplemental refusals and 21
+documented equivalences. The linked rerun is in progress.
+
+## Previous integration on 335a4d45 and Rust 1.100.1
 
 The Rust capture passed 21 library cases including generated probes
 and eight markup cases. The 23,536 logged calls produced 3,433 distinct
@@ -71,9 +83,9 @@ External scopes and callbacks are forwarded by the host, which applies
 the requested census changes. The Rust tests embedded in the factories
 file stay Rust.
 
-* shapes.rs still needs a plan-owned site projection including binding
-  IDs and update indices. Mixed ranges cover 181/634 lines. Rust owns
-  serde_json::Value conversion, plan traversal and publication. K now builds the sorted site map.
+* shapes.rs still needs expression evaluation, runtime binding IDs,
+  slot selection, list ancestry, owner and update projections. K handles
+  children, Press arity, literal JSON, grouping and site order.
 * markup-row.rs needs the source-mapped authored reader. Mixed ranges
   cover 250/589 lines. Rust retains the parsed syntax, answer values,
   key serialization and parsed documents. K chooses cache hits and insertion points.
@@ -85,7 +97,7 @@ See BLOCKERS.md for line ranges and runnable probes, README.md for the
 ABI and scaffolding, NOTES.md for lead requests and coverage.csv for
 individual statuses.
 
-## Performance
+## Earlier performance on 335a4d45
 
 The median paired time ratios for K divided by Rust were 1.533 for
 declarations, 0.793 for view arms and 1.325 for factories. The second

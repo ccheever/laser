@@ -42,6 +42,8 @@ def prepare(work, capture, run, generated=False):
         shutil.copy('oracle/observe.rs',web/'src')
         lib.write_text(lib.read_text()+'\nmod observe;\n')
     else:
+        plan=Path('../shared/adapter/plan_view.rs').resolve()
+        lib.write_text(lib.read_text()+f'\n#[path="{plan}"] mod shape_plan;\n')
         joined=work/'together'
         bridge=joined/'adapter.rs'
         bridge.write_text(instrument(Path('oracle/adapter/bridge.rs').read_text())+Path('oracle/adapter/style.rs').read_text()+Path('oracle/adapter/url.rs').read_text())
@@ -92,7 +94,7 @@ pub fn validate_test(b:&[u8],out:&mut [u8])->i64{
     if generated:
         with (web/'src/markup.rs').open('a') as f:
             f.write('\n#[cfg(test)] mod generated { use super::record_region_link;\n')
-            for name in ['adapter/pieces.rs','adapter/content.rs','generated.rs']:
+            for name in ['adapter/pieces.rs','adapter/content.rs','plan-cases.rs','generated.rs']:
                 f.write((Path('oracle')/name).read_text().replace('exact_markdown::','crate::shapes_markdown::')+'\n')
             shapes=(rust/'web/src/shapes.rs').read_text()
             h=shapes.index('fn hooks(')

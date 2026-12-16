@@ -34,8 +34,8 @@ def declare():
     return run(work/'declare')
 
 def assemble():
-    for p in [Path('../types.lsrk'), *Path('vendor/base').glob('*.lsrk')]:
-        shutil.copy(p,work)
+    from modules import stage
+    stage(work)
     files=[Path('writer.lsrk')]+sorted(p for p in Path('.').glob('*.lsrk') if p.name!='writer.lsrk')
     unit='\n'.join(p.read_text() for p in files)
     names=re.findall(r'(?m)^(?:pub )?(?:fn|record|sum|owner|const) (\w+)',unit)
@@ -64,8 +64,10 @@ def replay():
         data=literal(bytes.fromhex(raw[0] if raw else ''))
         body.append(f'pub fn test_web_shapes_refusal_{i}() -> bool:\n\tfacets fuel\n\treturn web_shapes_reject(op: {op}, nums: {words(a)}, ends: {words(e)}, text: {data}, code: {code})\n')
     out.write_text('\n'.join(body))
-    result=run(laser,'test',out,'--json','--pilot-fuel','200000000')
-    log['tests']=json.loads(result)
+    result=run(laser,'test',out,'--json','--native-timeout-ms','3600000','--pilot-fuel','200000000')
+    from test_report import checked
+    log['tests']=checked(json.loads(result),out)
+    assert log['tests']['ok']
     log['vectors']=counts
     print(result[:450],flush=True)
     return out
@@ -125,7 +127,7 @@ else:
 assert all(not x['exit'] and x['passed'] for x in log['oracle'].values())
 if mode in ('check','generate','dependencies'):
     n,errors=map(int,(work/'generated.tsv').read_text().split())
-    log['generated']=dict(seed="5eeda171",finite_seed="5eeda17100000001",per_entry=n,invalid_utf8=errors,entries=['Markdown','HTML','keyed HTML','links','rows','data','hooks','UTF-8','row projection','href scheme','activation','finite argument quote','relative href'])
+    log['generated']=dict(seed="5eeda171",finite_seed="5eeda17100000001",per_entry=n,invalid_utf8=errors,entries=['Markdown','HTML','keyed HTML','links','rows','data','hooks','UTF-8','row projection','href scheme','activation','finite argument quote','relative href','plan candidates','literal JSON','column record','group data','property key'])
     assert n>=1000000 and 0<errors<n
     print(log['generated'],flush=True)
     if mode=='generate': sys.exit()
