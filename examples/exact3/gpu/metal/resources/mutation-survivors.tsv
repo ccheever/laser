@@ -1,2 +1,3 @@
 line	mutation	reason
 72	< to <=	Each failing command has one unique frame index. Preparation failure prevents issue and each issued pipeline has one completion. Equal failure indices are unreachable.
+gm_resource_tables.lsrk:77	false to true	gm_resources_bind returns true for all inputs satisfying its equal length contract. The failure branch is unreachable.

@@ -12,10 +12,11 @@ HASH = ("lib","gm_control_hash")
 SPECIAL = {
     **{name: ("registration","archive_does_not_publish_a_pipeline_from_an_aborted_batch")
        for name in ("gm_resources_collect","gm_resources_key","gm_signal_open","gm_signal_finish")},
+    "gm_flight_failure": ("lib","gm_control_failure"),
     "gm_resources_bytes": HASH, "gm_resources_word": HASH,
     "gm_resources_sampler": ("parity","parity_texture_arrays_mips_and_samplers"),
     "gm_resources_depth": ("parity","switching_to_disabled_depth_clears_the_encoder_state"),
-    "gm_indirect_clear": LOSS,"gm_indirect_recycle": STEADY,
+    "gm_flight_clear": LOSS,"gm_flight_recycle": STEADY,
 }
 
 def wrappers(abi, names):
@@ -40,7 +41,7 @@ def verify(tree, work, cargo, run):
     entered = set()
     try:
         for p, text in originals.items():
-            for module in ("resources","resource_plan","resource_tables","keys","callbacks","objects","owners","directory"):
+            for module in ("resources","resource_plan","resource_tables","resource_flight","resource_effects","keys","callbacks","objects","owners","directory"):
                 file = "gm_"+module
                 alias = "directory" if module=="directory" else file
                 names = sorted(set(re.findall(rf"\b{alias}::(gm_\w+)\(",text)))
@@ -69,6 +70,18 @@ fn gm_control_hash() {
     a.write_u32(7); b.write_u32(7);
     assert_eq!(a.finish(),b.finish());
 }
+""")
+        # The two hardware error branches cannot both be forced from a
+        # validated frame. Compare the strings with the pinned source.
+        ref=(Path(os.environ["RUST_TREE"])/"gpu/metal/src/indirect.rs").read_text()
+        size,encoder=re.findall(r'\.ok_or\(("[^"]+")\)',ref)
+        with (src/"indirect.rs").open("a") as out:
+            out.write(f"""
+#[test]
+fn gm_control_failure() {{
+    assert_eq!(clamp_failure(true),{size});
+    assert_eq!(clamp_failure(false),{encoder});
+}}
 """)
         # Shared directory controls also cover empty, erase and loss.
         targets = dict(SPECIAL)

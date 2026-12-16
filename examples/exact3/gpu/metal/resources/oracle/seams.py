@@ -31,6 +31,18 @@ def rust(path,name):
         ref=(metal/"archive.rs").read_text()
         part=ref[ref.index("#[derive(PartialEq, Eq, PartialOrd, Ord)]\npub(super) struct PipelineKey"):ref.index("impl PipelineKey {")]
         src=src.replace("// PIPELINE_KEY",part.replace("pub(super) ",""))
+    if name=="effects":
+        ref=(metal/"indirect.rs").read_text()
+        src=src.replace("// SETUP",ref[ref.index("    enc.setComputePipelineState"):ref.index("    let mut max_indices:")])
+        src=src.replace("// DRAW",ref[ref.index("                ffi::compute_set_buffer(&enc, 0"):ref.index("                k += 1;")])
+        errors=re.findall(r'\.ok_or\(("[^"]+")\)',ref)
+        assert len(errors)==2
+        src=src.replace("/* SIZE */",errors[0]).replace("/* ENCODER */",errors[1])
+    if name=="flight":
+        ref=(metal/"indirect.rs").read_text()
+        count=ref[ref.index("fn count_indexed_indirect("):ref.index("fn index_bytes(")]
+        helper=Path("oracle/adapter/count.rs").read_text()
+        src=src.replace("// COUNT",count).replace("// BOUNDARY",helper[helper.index("#[inline(never)]"):])
     (path/"oracle.rs").write_text(src)
 
 def execute(path,name,run,report=None):
@@ -45,7 +57,13 @@ def execute(path,name,run,report=None):
     if "record" in sys.argv: saved.write_text(observed)
     assert saved.read_text()==observed
     stage(path,name)
-    generated=json.loads(run([path/"rust","generated"],name+"-generated.log"))
+    if name=="flight":
+        generated={}
+        for setting,label in [("yes","checked"),("no","wrapping")]:
+            run(["rustc","--edition=2024","-O","-C","overflow-checks="+setting,path/"oracle.rs","-L",path,"-lstatic=seam","-o",path/label],name+"-"+label+"-build.log")
+            generated.update(json.loads(run([path/label,label],name+"-"+label+".log")))
+    else:
+        generated=json.loads(run([path/"rust","generated"],name+"-generated.log"))
     suite=path/(name+".lsrk")
     from test_report import completed
     def test(negative=False):
@@ -57,6 +75,7 @@ def execute(path,name,run,report=None):
     run([laser,"build",suite,"--release","--target=wasm32","--lean","-o",wasm],name+"-build-wasm.log")
     run(["node","oracle/wasm.mjs",wasm,str(n)],name+"-wasm.log")
     matches=re.search(r"LEAN (\d+)/(\d+)",log)
+    if matches is None: matches=re.search(r"(\d+)/(\d+) CheckIr",log)
     approved,total=map(int,matches.groups())
     outcome=dict(passed=n,vectors=len(observed.splitlines()),generated=generated,
                  graph_approved=approved,graph_residual=total-approved)
@@ -79,7 +98,13 @@ def execute(path,name,run,report=None):
         finally:
             src.write_text(text)
 
-FAULTS={"tables":[("old.value>entry.bytes","old.value<entry.bytes"),
+FAULTS={"effects":[("packet[4]=5","packet[4]=4"),("packet[3]=1","packet[3]=2"),
+                   ("if overflow:","if not overflow:"),("output[i]=msg[i]","output[i]=0")],
+        "flight":[("scan.draws+as_u64","scan.draws-as_u64"),("scan.commands+as_u64","scan.commands-as_u64"),
+                  ("end<scan.commands","end<=scan.commands"),("op==1793","op==1794"),
+                  ("if plan==2","if plan==1"),("status!=1: return status\n\tif op","status==1: return status\n\tif op"),
+                  ("pool[0]=pool[last]","pool[0]=0"),("event==1,ok:","event==0,ok:")],
+        "tables":[("old.value>entry.bytes","old.value<entry.bytes"),
                   ("key.count=32","key.count=64"),
                   ("keys[order[i]]","keys[i]"),
                   ("target.mask&15","target.mask&1"),

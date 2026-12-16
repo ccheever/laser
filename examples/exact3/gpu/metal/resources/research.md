@@ -195,3 +195,38 @@ with gm_object_read before calling gm_resources_borrow. Retesting
 refused all 43 distinct direct entries. The earlier interrupted gate
 had completed Metal and painter but did not finish its controls or save
 the report. It is superseded by the post-merge check.
+
+## Indirect adoption and wider inputs
+
+The window issue described above was resolved by a private scan record.
+GmRequest carries one u32 window. GmResourceScan keeps the full count and
+absolute command address. A draw on the last command of a window is
+dispatched before the next window starts. The last window alone can end
+the encoder. A u64 byte reservation covers the whole pass. K reports a
+size error before any acquisition when multiplication overflows.
+Synthetic state jumps exercise the rollover without allocating a
+multi-billion-command frame. No hardware run of that size was attempted.
+
+The GmTransferBatch cursor advances when reusing a buffer or after a
+successful new acquisition. Pipeline failure still leaves the reservation
+with the submission. Each cache, release and recycle projects GmClamp
+and the pool lengths into the existing K pool algorithm. The encoder
+packet selects SDK calls and arguments. A spy replays the original Rust
+setup and draw statements. Both fixed diagnostics are compared against
+the original literals. Native error payloads from the driver are passed
+through unchanged.
+
+The upper 4,095 byte counts now follow the compiler overflow setting.
+At the K overflow status the adapter performs one overflowing integer
+addition. With checks enabled, the panic precedes any pool edit. Without
+checks it resumes with the K zero-length selection. The same boundary
+follows the original post-dispatch u32 increment. The stand-alone harness
+uses rustc -C overflow-checks=yes and no independently of debug assertions.
+A million generated tag sequences per setting exercise the byte-domain
+scan against the extracted count_indexed_indirect. Input lengths cover
+zero through 257 and include every byte value.
+
+The first flight test tried a nonexistent min function and was rejected
+with LSR0102. Explicit width checks fixed the test. The first selector
+spy accepted a value in place of a reference and rustc issued E0308.
+Only the spy signature changed. The original call is still extracted.

@@ -31,7 +31,12 @@ original crate or the lead's files.
   segmented key loan would let registrations or packed archive keys larger
   than u32::MAX bytes be searched without a single aggregate allocation.
   These sizes and allocation failure during projection remain unverified.
-* The shared GmIndirect.count, GmRequest.start and GmRequest.count are
-  u32. The Rust pass takes a slice with a machine-sized length. A wider
-  pass needs multiple windows and one reservation, with encoder lifetime
-  and draw count preserved across window boundaries.
+
+## Indirect transfer loan
+
+The frozen GmIndirect.count and GmRequest.start and .count stay u32.
+The private GmResourceScan advances windows without truncating the Rust
+slice length. The submission carries a GmTransferBatch for its cursor.
+The arena is private to a call. The transfer's existing retained vector
+supplies buffer tokens, and its other fields stay with the transfer
+owner. One host encoder loan spans the windows. No schema change needed.

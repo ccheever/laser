@@ -122,11 +122,14 @@ impl ComputeState {
     }""")
     p.write_text(p.read_text()+binding("resources"))
     p=root/"indirect.rs"
-    replace(p,"    free: Vec<Obj<dyn MTLBuffer>>,","    pool: [u64; 5],\n    pub(super) free: Vec<Obj<dyn MTLBuffer>>,")
+    replace(p,"    free: Vec<Obj<dyn MTLBuffer>>,","    cache: gm_resource_flight::GmClamp,\n    pool: [u64; 4],\n    pub(super) free: Vec<Obj<dyn MTLBuffer>>,")
     section(p,"    pub fn pipeline(", "/// Counts",read("pool")+"}\n")
 
     section(p,"fn count_indexed_indirect(", "fn index_bytes(", read("count"))
-    section(p,"fn index_bytes(", "/// Scans",binding("resources"))
+    section(p,"fn index_bytes(", "/// Scans",binding("resources")+binding("resource_flight")+binding("resource_effects")+read("effects"))
+    replace(p,"mod gm_resource_flight {","pub(super) mod gm_resource_flight {")
+    replace(p,"let draw_count = count_indexed_indirect(commands);","let mut scan = count_indexed_indirect(commands);")
+    replace(root/"transfer.rs", "pub indirect_cursor: usize,", "pub indirect_batch: indirect::gm_resource_flight::GmTransferBatch,")
     p.write_text(p.read_text().split("    if draw_count == 0")[0]+read("dispatch"))
 
 
@@ -181,6 +184,6 @@ fn gm_compare_map_hash(){
         ("resources.rs","        let mut op = gm_resources::gm_resources_batch",
          '        return Err(Refusal{command_index:0,reason:"skip pipeline".into()});',"registration","archive_does_not_publish_a_pipeline_from_an_aborted_batch")])+controls(tree,cargo,run,"resources",[
         ("indirect.rs",anchor,early,"indexed_indirect",test) for anchor,early,test in [
-            ("        let slot = gm_resources::gm_indirect_acquire", '        return Err("skip acquire".into());', "steady_indexed_indirect_frames_make_zero_allocations"),
-            ("    let mut status = gm_resources::gm_indirect_open", "    return Ok(None);", "parity_sub_slice_oob_indexed_indirect_bounds_match_wgpu"),
+            ("        let mut slot = gm_resource_flight::gm_flight_acquire", '        return Err("skip acquire".into());', "steady_indexed_indirect_frames_make_zero_allocations"),
+            ("    let mut status = gm_resource_flight::gm_flight_open", "    return Ok(None);", "parity_sub_slice_oob_indexed_indirect_bounds_match_wgpu"),
             ("                reply.count = gm_resources::gm_indirect_step", "        return Err(String::new());", "parity_valid_indexed_indirect_u16_and_u32_with_offsets_and_base")]])
