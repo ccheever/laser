@@ -511,3 +511,50 @@ in the Rust control. The separate graph probe needed missing-ID
 sentinels on two synthetic records. After that fixture correction,
 56 assertions and 12 vector differences caught all 68 bypasses.
 The remaining ownership and integration gaps are in REPORT.md.
+
+## Archive audit and paired rerun
+
+[observed] The original separator changed six valid Rust String
+vectors, each from fourteen to fifteen arguments. The framing
+contract now preserves byte lengths and argument identity even at
+a multibyte split. Fixed cases put a four-byte scalar immediately
+before, on and after the 64 KiB boundary and include empty fields.
+The original and linked 4 GiB runs agree on catalogue flags and the
+package result. The comparison peaked at 12,889,702,400 resident
+bytes with the input and both archive results present. A repeatable
+page exercises the same u64 transition without that allocation on
+the default path. See AUDIT-RESPONSE.md for the fault controls.
+
+[observed] The latest baseline uses nine alternating pairs and a
+second Rust control on each workload. Time columns are separate
+medians in milliseconds. Ratios are medians and extrema of paired
+K time divided by Rust time. RSS is the median process peak in bytes.
+Each arm sees identical inputs. Neither the SDK nor the job limit
+changes during a pair.
+
+| Workload | K ms | Rust ms | Control ms | K / Rust | Range | K RSS | Rust RSS |
+| --- | ---: | ---: | ---: | ---: | --- | ---: | ---: |
+| jobs_for | 5.103 | 8.586 | 8.351 | 0.592 | 0.527–0.665 | 2,588,672 | 2,637,824 |
+| jobs_result | 16.055 | 8.621 | 9.259 | 1.808 | 0.692–2.618 | 2,752,512 | 2,736,128 |
+| one_directory | 103.208 | 22.543 | 15.113 | 4.538 | 2.802–12.692 | 3,194,880 | 2,949,120 |
+| recipe_batch | 796.309 | 30.557 | 28.668 | 24.028 | 8.489–33.558 | 3,604,480 | 2,981,888 |
+| archive_rows | 91.639 | 44.988 | 49.585 | 2.233 | 1.300–3.094 | 3,293,184 | 3,457,024 |
+
+The first four workloads retain the methods described above. The
+archive_rows benchmark compares the linked adapter against the
+pinned archive_recipes.rs with its original SDK helpers. Each of
+2,000 iterations constructs all 50 rows for one SDK, alternates
+device and simulator, constructs the six NUL cases and emits flags
+for a vector admission catalogue with images. Both paths build the
+owned results. The benchmark verifies both SDKs before the clock
+starts, so token interning is warm. The downstream recipe_batch
+measurement starts from previously captured argv and covers packing
+and set construction. The two ratios cannot be added. Full tool
+execution and end-to-end discovery remain unmeasured.
+
+[inferred] K's archive row construction uses slightly less peak
+memory in this run and takes longer in every pair. Next measure
+the two writing passes and allocation per argument separately. A
+shared borrowed argument range across the producer and the batch
+index may avoid reconstruction. Keep Rust in production. The raw
+job parser still charges only Rust for constructing errors.
