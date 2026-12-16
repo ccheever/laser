@@ -123,3 +123,10 @@ with a nonzero header and the redundant assignment was removed.
 Two other initial misses involved a private matrix writer's short
 destination and the unused half of a single projection. Direct tests
 now exercise both paths and the directed controls retain those edits.
+
+The final per-file [sample](oracle/kmutate.tsv) has 254 mutations.
+K rejected 253 with no timeouts. View, projection, list and catalog
+each rejected 40. Faults rejected all 37 and mirroring rejected all 17.
+Refusals rejected 39 with the single equivalence above. The 29 directed
+mutations are additional. The default sample is bounded, so a clean
+sample does not establish exhaustive mutation coverage.
