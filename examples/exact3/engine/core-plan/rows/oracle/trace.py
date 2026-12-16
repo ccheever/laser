@@ -76,7 +76,7 @@ def suite(literal,group=None):
     if group in [None,'append']:sections.append('code')
     if group in [None,'remade']:sections.append('charges')
     s='\n'
-    if sections==['code']:s+='fn cp_rows_fill'+Path('oracle/structure.lsrk').read_text().split('fn cp_rows_fill')[1].split('fn cp_rows_gaps')[0]
+    if sections==['code']:s+='fn cp_rows_fill('+Path('oracle/structure.lsrk').read_text().split('fn cp_rows_fill(')[1].split('fn cp_rows_fill64')[0]
     for section in sections:s+=Path('oracle/'+section+'.lsrk').read_text()+'\n'
     tests=[]
     def call(fn,labels,args):
@@ -111,7 +111,7 @@ skips={
     'view':'View{len:0,triples:vec![],ends:vec![],text:vec![]}',
     'map_old':'None','index_of':'None','identities':'vec![]',
     'structure_runs':'(vec![],vec![])','identity':'None','stands':'None',
-    'at':'""','unique_len':'None','identity_index':'None'
+    'same_item':'false','at':'""','unique_len':'None','identity_index':'None'
 }
 
 def wrappers(work):

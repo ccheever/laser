@@ -12,15 +12,15 @@ fn projections(p:&Plan,first:usize,len:usize)->Vec<u32>{
 pub(super) fn alias(p: &Plan, index: usize) -> Option<SlotsId> {
     p.derives.get(index)?;
     let view=projections(p,index,1);
-    abi::cp_rows_alias(p.slots.len() as u32,view[0],view[0]!=u32::MAX)
-        .unwrap().checked_sub(1).map(|id|SlotsId(id as u32))
+    abi::cp_rows_alias(u32::try_from(p.slots.len()).unwrap(),view[0],view[0]!=u32::MAX)
+        .unwrap().checked_sub(1).map(|id|SlotsId(u32::try_from(id).unwrap()))
 }
 
 pub(super) fn lengths(p:&Plan,bytes:&[u8],steps:&mut [Step],deriving:u32){
     let pages:Vec<_>=p.resource_pages.iter().map(|r|r.resource.0).collect();
     let flats=if pages.is_empty(){vec![]}else{projections(p,0,p.derives.len())};
     let mut changes=vec![0; if pages.is_empty(){0}else{steps.len()*3}];
-    let n=abi::cp_rows_lengths(bytes,p.slots.len() as u32,deriving,steps.len() as u32,&pages,&flats,&mut changes).unwrap();
+    let n=abi::cp_rows_lengths(bytes,u32::try_from(p.slots.len()).unwrap(),deriving,u32::try_from(steps.len()).unwrap(),&pages,&flats,&mut changes).unwrap();
     for row in changes[..n as usize*3].chunks_exact(3){
         steps[row[0] as usize].projected_length(SlotsId(row[1]),row[2]);
     }
@@ -28,7 +28,7 @@ pub(super) fn lengths(p:&Plan,bytes:&[u8],steps:&mut [Step],deriving:u32){
 
 pub(super) fn committed<'a>(p:&Plan,state:&'a State,id:DerivesId)->Option<&'a Value>{
     let d=state.derives.get(id.0 as usize)?.as_ref()?;
-    let resource=abi::cp_rows_committed(p.slots.len() as u32,d.slot.0,d.alias.is_some()).unwrap().checked_sub(1)? as usize;
+    let resource=abi::cp_rows_committed(u32::try_from(p.slots.len()).unwrap(),d.slot.0,d.alias.is_some()).unwrap().checked_sub(1)? as usize;
     let book=state.data.as_deref()?;
     book.page_projections(resource)?.committed(id.0 as usize,book.aggregate(resource,None)?)
 }

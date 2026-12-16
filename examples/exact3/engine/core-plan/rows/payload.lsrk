@@ -2,10 +2,10 @@ from "retained_types.lsrk" import CpRowsSlot, CpRowsCharge
 
 owner CpRowsPayload:
 	meta: CpRowsCharge=CpRowsCharge(key: 0, body: 0, own: 0, ready: 0)
-	reads: Arena[u32]=arena_new(0)
+	reads: Arena[u64]=arena_new(0)
 	slots: Arena[CpRowsSlot]=arena_new(0)
 
-	fn receive(key, body: u64, own: bool, cells: Slice[u32]) -> bool:
+	fn receive(key, body: u64, own: bool, cells: Slice[u64]) -> bool:
 		facets no_gc, fuel
 		return cp_rows_receive(edit meta:, edit reads:, key:, body:, own:, cells:)
 
@@ -26,7 +26,7 @@ owner CpRowsPayload:
 
 	fn cell(index: u32) -> u64:
 		if index>=reads.len: return 0
-		return as_u64(reads.at(index))+1
+		return reads.at(index)
 
 	fn slot(index: u32) -> u64:
 		if index>=slots.len: return 0

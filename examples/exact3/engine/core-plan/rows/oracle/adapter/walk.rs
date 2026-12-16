@@ -1,6 +1,6 @@
 fn walk_slots(turn: &Turn<'_>, parent: SlotId, roots: &[SlotId], search: Option<&str>, out: &mut Vec<SlotId>) -> Option<SlotId> {
     fn bits(id:SlotId)->u64 { (u64::from(id.generation)<<32)|u64::from(id.slot) }
-    fn slot(bits:u64)->SlotId { SlotId{slot:bits as u32,generation:(bits>>32) as u32} }
+    fn slot(bits:u64)->SlotId { SlotId{slot:u32::try_from(bits & 0xffff_ffff).unwrap(),generation:u32::try_from(bits>>32).unwrap()} }
     let mut work=vec![0;4+2*roots.len()];
     let mut slots:Vec<_>=roots.iter().copied().map(bits).collect();
     let mut key:&[u8]=&[];

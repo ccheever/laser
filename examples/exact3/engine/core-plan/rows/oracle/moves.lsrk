@@ -1,9 +1,9 @@
 
 pub fn test_cp_rows_transfers() -> u32:
 	facets fuel
-	var r: FixedArray[u32,6]=fixed_new()
+	var r: FixedArray[u64,6]=fixed_new()
 	var v: FixedArray[u32,2]=fixed_new()
-	var f: FixedArray[u32,4]=fixed_new()
+	var f: FixedArray[u64,4]=fixed_new()
 	var dst: FixedArray[u64,4]=fixed_new()
 	var pos: FixedArray[u32,4]=fixed_new()
 	if not cp_rows_numbered(identity: b"d") or cp_rows_numbered(identity: b"") or cp_rows_numbered(identity: b"ad"): return 1
@@ -11,7 +11,7 @@ pub fn test_cp_rows_transfers() -> u32:
 	r[2]=1
 	r[4]=2
 	r[5]=1
-	v[0]=CP_ROWS_NONE
+	v[0]=4294967295
 	v[1]=7
 	f[0]=3
 	f[1]=2

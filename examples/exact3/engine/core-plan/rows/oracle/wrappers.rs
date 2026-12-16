@@ -1,7 +1,7 @@
 // The same leaf model as the reference trace. Use the actual K map,
 // run patch and Recurring adapter, including its candidate string loans.
 mod adapted {
-    use super::{native as abi, Value, Keyed, KeptTrait, Turn, Placed, identical, subtree, prefix};
+    use super::{native as abi, Value, Keyed, KeptTrait, Turn, Placed, subtree, prefix};
     #[allow(unused_imports)] mod storage {include!("abi/store.rs");}
     mod index {include!("adapted_index.rs");}
     mod runs {include!("adapted_runs.rs");}
@@ -31,6 +31,17 @@ mod adapted {
             at.insert("k",i);
             original.insert("k",i);
             assert_eq!(got.index_of("k",&at),old.index_of("k",&original));
+            let original_patch=super::runs::RunPatch{runs:vec![(i,0,1)],len:1,inserted:vec![]};
+            let patch=runs::RunPatch::new(1,&runs::triples(&original_patch.runs),&[],&[]);
+            assert_eq!(patch.view().triples,[i as u64,0,1]);
+            assert_eq!(patch.map_old(i),original_patch.map_old(i));
+            assert_eq!(patch.index_of("k",&at),original_patch.index_of("k",&original));
+            assert_eq!(patch.index_of("missing",&at),None);
+            let huge=super::runs::RunPatch{runs:vec![(0,0,i+1)],len:i+1,inserted:vec![]};
+            let wide=runs::RunPatch::new(huge.len,&runs::triples(&huge.runs),&[],&[]);
+            assert_eq!(wide.view().len,huge.len);
+            assert_eq!(wide.map_old(i),huge.map_old(i));
+            assert_eq!(wide.index_of("k",&at),huge.index_of("k",&original));
         }
     }
 

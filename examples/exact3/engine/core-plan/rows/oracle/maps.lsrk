@@ -108,3 +108,41 @@ pub fn test_cp_rows_retired() -> u32:
 	if not cp_rows_close(edit roots:, edit store:, edit nodes:, edit head:, token: 18446744069414584320): return 4
 	if head!=CP_ROWS_NONE: return 5
 	return 0
+
+pub fn test_cp_rows_directory_limits() -> u32:
+	facets no_gc, fuel
+	var nodes: Arena[CoreOrderedNode]=arena_new(0)
+	var store=CoreOrderedStore(free: 0, available: 0)
+	var root=cp_rows_blank()
+	var last_tree=core_ordered_default()
+	var limit=CP_ROWS_NONE-1
+	var free: u32=0
+	if cp_rows_edge(edit tree: last_tree, edit store:, edit nodes:, edit issued: limit, edit spare: free, edge: 0, erase: false)!=0: return 14
+	limit=CP_ROWS_NONE-2
+	if cp_rows_edge(edit tree: last_tree, edit store:, edit nodes:, edit issued: limit, edit spare: free, edge: 0, erase: false)!=CP_ROWS_NONE-1: return 15
+	core_ordered_drop(edit tree: last_tree, edit store:, edit nodes:)
+	root.issued=CP_ROWS_NONE-1
+	if cp_rows_test_change(edit root:, edit store:, edit nodes:, cell: 0, key: b"", value: 1)!=2: return 1
+	root.issued=0
+	if cp_rows_test_change(edit root:, edit store:, edit nodes:, cell: 420906795008, key: b"", value: 1)!=0: return 2
+	// An absent high word cannot use its low word as a root label.
+	if cp_rows_count(tree: root.tree, nodes:, cell: 98)!=0: return 3
+	// A missing prefix cannot fall through to a directory entry for 'a'+1.
+	if cp_rows_test_position(tree: root.tree, nodes:, cell: 0, key: b"a")!=0: return 4
+	let first=cp_rows_cell(tree: root.tree, nodes:, start: 5)
+	if not first.present or first.value!=420906795008: return 5
+	if cp_rows_test_change(edit root:, edit store:, edit nodes:, cell: first.value, key: b"", value: 0)!=0: return 6
+	// On reuse the high word has the last prefix in the tree.
+	if cp_rows_test_change(edit root:, edit store:, edit nodes:, cell: 4294967296, key: b"", value: 1)!=0: return 7
+	let done=cp_rows_cell(tree: root.tree, nodes:, start: 4294967297)
+	if done.present: return 8
+	let top: u64=18446744073709551615
+	if cp_rows_change(edit root:, edit store:, edit nodes:, cell: top, key: b"", value: top, present: true)!=0: return 9
+	let last=cp_rows_cell(tree: root.tree, nodes:, start: top)
+	if not last.present or last.value!=top: return 10
+	let hit=cp_rows_position(tree: root.tree, nodes:, cell: top, key: b"")
+	if not hit.present or hit.value!=top: return 11
+	if cp_rows_change(edit root:, edit store:, edit nodes:, cell: top, key: b"", value: 0, present: true)!=0: return 12
+	let zero=cp_rows_position(tree: root.tree, nodes:, cell: top, key: b"")
+	if not zero.present or zero.value!=0: return 13
+	return 0

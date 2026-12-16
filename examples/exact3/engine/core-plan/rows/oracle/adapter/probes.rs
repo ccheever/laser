@@ -28,7 +28,7 @@ fn main(){
     assert_eq!(cp_rows_prepare_install(false,true,1,3,2,1,&[0,0,1],&mut words).unwrap(),0);
     assert_eq!(words[0],1);
     assert!(cp_rows_stage(1,0,false,false,0,0,false).unwrap());
-    assert_eq!(cp_rows_subscriptions(&[1],&[2],&mut words).unwrap(),3);
+    assert_eq!(cp_rows_subscriptions(&[1],&[2],&mut words,&mut [0;2]).unwrap(),3);
     assert_eq!(cp_rows_source(0,0).unwrap(),4294967297);
     assert_eq!(cp_rows_install(1,0,1,true,false,true).unwrap(),4294967295);
     assert_eq!(cp_rows_recharge(6,10,&[2],&[3],&mut words).unwrap(),0);
@@ -43,6 +43,7 @@ fn main(){
     assert_eq!(cp_rows_alias(1,2,true).unwrap(),10);
     assert_eq!(cp_rows_committed(3,7,true).unwrap(),2);
     assert!(cp_rows_reads_index(&[47,0,0]).unwrap());
+    let mut out=[0;4];
     assert_eq!(cp_rows_lengths(&[7,1,0,0,0,33,2],1,1,2,&[0],&[u32::MAX,0,2,3],&mut out).unwrap(),1);
     assert_eq!(cp_rows_occurrences(true,false).unwrap(),1);
     assert_eq!(cp_rows_appended(true,true,false,true,false,false,&[]).unwrap(),2);
@@ -56,6 +57,7 @@ fn main(){
     assert!(cp_rows_reads_any(true,false,false).unwrap());
     assert_eq!(cp_rows_turn(1,1,1,0,0,false,true,false,false).unwrap(),3);
     assert_eq!(cp_rows_render(true,true,false,false,true,false).unwrap(),2);
+    let mut counts=[0;4];
     flags[0]=0;
     assert_eq!(cp_rows_increasing(&[0],&mut flags).unwrap(),0);
     assert_eq!(flags,[1]);

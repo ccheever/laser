@@ -18,36 +18,21 @@ def turn(s,body,replace):
     s=body(s,"owner<'a>",'''let span=abi::cp_rows_owner(path.as_bytes(),address.as_bytes()).unwrap();
     if span==0 {return None}
     let start=(span>>32) as usize;
-    Some(&address[start..start+span as u32 as usize])''')
-    s=body(s,'identical','''fn view(v:&Value)->(u32,u64,&[u8]){
-        match v {
-            Value::Number(x)=>(0,x.to_bits(),&[]),
-            Value::Bool(x)=>(1,u64::from(*x),&[]),
-            Value::HeapStr(_)=>(2,v.str_identity().unwrap(),&[]),
-            Value::InlineStr(_)=>(3,0,v.as_str().unwrap().as_bytes()),
-            Value::Unit=>(4,0,&[]),
-            Value::Option(None)=>(5,0,&[]),
-            Value::Option(Some(x))=>(6,alloc::rc::Rc::as_ptr(x) as usize as u64,&[]),
-            Value::List(x)=>(7,x.addr() as u64,&[]),
-            Value::Record(x)=>(8,x.addr() as u64,&[]),
-        }
-    }
-    let (a,l,x)=view(a);
-    let (b,r,y)=view(b);
-    abi::cp_rows_identical(a,b,l,r,x,y).unwrap()''')
+    Some(&address[start..start+u32::try_from(span & 0xffff_ffff).unwrap() as usize])''')
+    s=body(s,'identical','runs::same_item(a,b)')
     s=splice(s,'fn charge(total:', '/// Run `f`','')
     s=replace(s,'let mut widths: Option<Option<usize>> = None;', 'let mut metadata=[0,u32::MAX as u64,0,0];')
     s=splice(s,'            rows.bytes = charge','            nodes.extend(r.nodes);','''            let width=r.nodes.len();
-            if abi::cp_rows_whole(keyed.identity.as_bytes(),width as u32,r.bytes as u64,&mut metadata).unwrap()!=0 {
+            if abi::cp_rows_whole(keyed.identity.as_bytes(),u32::try_from(width).unwrap(),r.bytes as u64,&mut metadata).unwrap()!=0 {
                 return Err(Trap::ValueTooLarge{pc:0}.at(exact_core_eval::ReadSite::Region(region)));
             }
             rows.bytes=metadata[0] as usize;''')
     s=replace(s,"rows.duplicates |= keyed.identity.starts_with('d');","rows.duplicates=metadata[2]!=0;")
     s=replace(s,'rows.width = widths.flatten();','rows.width=(metadata[1]!=u32::MAX as u64).then_some(metadata[1] as usize);')
-    s=replace(s,'let width = widths.or(self.width).unwrap_or(0);','let width=abi::cp_rows_placed(self.width.map_or(u32::MAX,|i|i as u32),widths.map_or(u32::MAX,|i|i as u32),u32::MAX).unwrap() as usize;')
+    s=replace(s,'let width = widths.or(self.width).unwrap_or(0);','let width=abi::cp_rows_placed(self.width.map_or(u32::MAX,|i|u32::try_from(i).unwrap()),widths.map_or(u32::MAX,|i|u32::try_from(i).unwrap()),u32::MAX).unwrap() as usize;')
     s=replace(s,'self.subject.contains(c) || self.readers.contains(*c) || self.inner.contains(*c)','abi::cp_rows_reads_any(self.subject.contains(c),self.readers.contains(*c),self.inner.contains(*c)).unwrap()')
-    s=replace(s,'if !subject_changed || items.is_some() {','''let route=abi::cp_rows_turn(width as u32,self.kept.len() as u32,dirty.len() as u32,
-            inner.len() as u32,writes.len() as u32,program.hook.is_some(),subject_changed,items.is_some(),all_readers_dirty).unwrap();
+    s=replace(s,'if !subject_changed || items.is_some() {','''let route=abi::cp_rows_turn(u32::try_from(width).unwrap(),u32::try_from(self.kept.len()).unwrap(),u32::try_from(dirty.len()).unwrap(),
+            u32::try_from(inner.len()).unwrap(),u32::try_from(writes.len()).unwrap(),program.hook.is_some(),subject_changed,items.is_some(),all_readers_dirty).unwrap();
         if route==0 {return Ok(None);}
         if route!=3 {''')
     s=splice(s,'            if !subject_changed\n','                if let Ok(forest)','            if route==2 {')
@@ -76,7 +61,7 @@ def turn(s,body,replace):
             2=>Err(Trap::ValueTooLarge{pc:0}.at(exact_core_eval::ReadSite::Region(self.region)).into()),
             _=>unreachable!()
         }''')
-    s=splice(s,'        let survivors: Vec<Option<usize>>','        for (j, kept) in self.kept.iter().enumerate()', '''        let survivors:Vec<_>=items.iter().map(|k|self.at.get(&k.identity).map_or(u32::MAX,|i|i as u32)).collect();
+    s=splice(s,'        let survivors: Vec<Option<usize>>','        for (j, kept) in self.kept.iter().enumerate()', '''        let survivors:Vec<_>=items.iter().map(|k|self.at.get(&k.identity).map_or(u32::MAX,|i|u32::try_from(i).unwrap())).collect();
         let mut kept_old=vec![0;self.kept.len()];
         let mut steady=vec![0;items.len()];
         let mut moves=vec![0;items.len()*3];
@@ -100,11 +85,11 @@ def remade(s,body,replace):
     s=body(s,'recharge','self.charged(patch,&[])')
     s=replace(s,'if writes.is_empty() && !n.rows.reads_any(changed.iter()) {','if abi::cp_rows_turn_nested(!writes.is_empty(),n.rows.reads_any(changed.iter()),n.parent.is_some(),true,true).unwrap()==0 {')
     s=replace(s,'if r.nodes.len() != kept.slots.len() || !kept.slots.iter().zip(&r.nodes).all(same) {','''let keys: Vec<_>=kept.slots.iter().zip(&r.nodes).map(|p|u8::from(same(p))).collect();
-            if !abi::cp_rows_remake(kept.slots.len() as u32,r.nodes.len() as u32,&keys).unwrap() {''')
+            if !abi::cp_rows_remake(u32::try_from(kept.slots.len()).unwrap(),u32::try_from(r.nodes.len()).unwrap(),&keys).unwrap() {''')
     s=splice(s,'        let k = kept.nested.iter().position','        Some((&kept.nested[k].rows, turned))','''        let paths: Vec<_>=kept.nested.iter().map(|n|u32::from(n.rows.path==path)).collect();
-        let matches: Vec<_>=patch.iter().flat_map(|p|p.nested.iter()).map(|(id,k,_)|if id==identity{*k as u32}else{u32::MAX}).collect();
+        let matches: Vec<_>=patch.iter().flat_map(|p|p.nested.iter()).map(|(id,k,_)|if id==identity{u32::try_from(*k).unwrap()}else{u32::MAX}).collect();
         let result=abi::cp_rows_kept_under(fresh.is_some(),true,&paths,&matches).unwrap();
-        let k=(result as u32).checked_sub(1)? as usize;
+        let k=(u32::try_from(result & 0xffff_ffff).unwrap()).checked_sub(1)? as usize;
         let turned=(result>>32).checked_sub(1).map(|i|&patch.unwrap().nested[i as usize].2);''')
     from pathlib import Path
     s=splice(s,'        let under = |address: String', '        if !own.is_empty()',Path(__file__).with_name('groups.rs').read_text())
@@ -113,18 +98,19 @@ def remade(s,body,replace):
     return s
 
 def install(s,body,replace):
-    s=splice(s,'        if patch.kept.is_empty()', '            return;', '''        if !abi::cp_rows_stage(patch.kept.len() as u32,patch.nested.len() as u32,patch.order.is_some(),
-              patch.runs.is_some(),patch.replaced.len() as u32,patch.dropped.len() as u32,!patch.live.is_empty()).unwrap() {''')
-    s=splice(s,'            if before == after {','        };','''            let a:Vec<_>=before.iter().map(|&i|u32::try_from(i).unwrap()).collect();
-            let b:Vec<_>=after.iter().map(|&i|u32::try_from(i).unwrap()).collect();
+    s=splice(s,'        if patch.kept.is_empty()', '            return;', '''        if !abi::cp_rows_stage(u32::try_from(patch.kept.len()).unwrap(),u32::try_from(patch.nested.len()).unwrap(),patch.order.is_some(),
+              patch.runs.is_some(),u32::try_from(patch.replaced.len()).unwrap(),u32::try_from(patch.dropped.len()).unwrap(),!patch.live.is_empty()).unwrap() {''')
+    s=splice(s,'            if before == after {','        };','''            let a:Vec<_>=before.iter().map(|&i|i as u64).collect();
+            let b:Vec<_>=after.iter().map(|&i|i as u64).collect();
             let mut changes=vec![0;a.len()+b.len()];
-            let n=abi::cp_rows_subscriptions(&a,&b,&mut changes).unwrap().checked_sub(1).unwrap();
-            for &word in &changes[..n as usize] {
-                slot.get_or_insert_with(||base.clone()).change(word as u32 as usize,id,word>>32!=0);
+            let mut reads=vec![0;changes.len()];
+            let n=abi::cp_rows_subscriptions(&a,&b,&mut changes,&mut reads).unwrap().checked_sub(1).unwrap();
+            for (&word,&reading) in changes[..n as usize].iter().zip(&reads) {
+                slot.get_or_insert_with(||base.clone()).change(word.try_into().unwrap(),id,reading!=0);
             }''')
     from pathlib import Path
     s=splice(s,'        let entries: BTreeMap','        Some(Order {',Path(__file__).with_name('transfers.rs').read_text())
-    s=splice(s,'                self.duplicates = duplicates;', '            }\n        }\n        if let Some(subject)', '''                let info=abi::cp_rows_install(1,self.kept.len() as u32,self.width.map_or(u32::MAX,|v|v as u32),self.duplicates,duplicates,patch.order.is_some()).unwrap();
-                self.width=(info as u32!=u32::MAX).then_some(info as u32 as usize);
+    s=splice(s,'                self.duplicates = duplicates;', '            }\n        }\n        if let Some(subject)', '''                let info=abi::cp_rows_install(1,u32::try_from(self.kept.len()).unwrap(),self.width.map_or(u32::MAX,|v|u32::try_from(v).unwrap()),self.duplicates,duplicates,patch.order.is_some()).unwrap();
+                self.width=(u32::try_from(info & 0xffff_ffff).unwrap()!=u32::MAX).then_some(u32::try_from(info & 0xffff_ffff).unwrap() as usize);
                 self.duplicates=info>>32!=0;''')
     return s

@@ -47,3 +47,7 @@ owner CpRowsIndex:
 		if not cp_rows_live(roots:, token:): return 0
 		let root=roots.at(as_u32(token))
 		return cp_rows_reader(tree: root.tree, nodes:, cell:, rank:, edit dst:)
+
+	// All reserved nodes must be reusable after the last root retires.
+	fn idle() -> bool:
+		return store.available==nodes.len and store.free<=nodes.len
