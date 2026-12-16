@@ -34,10 +34,10 @@ to regenerate the full [paired development comparison](oracle/development.json).
 
 ## Development suite
 
-With compiler 3214567e the unfiltered [development run](oracle/development.json)
-again passed 354 cases across eight programs, ignored 44 and failed
-only registration. This run has the same Bun diagnostic as the original
-suite below. The separately selected paused-owner failure is described
+On compiler 3214567e the [unfiltered comparison](oracle/development.json)
+matched all 399 outcomes on the stock tree and the K overlay.
+Each passed 354 cases across eight programs, ignored 44 and failed
+only registration. Both exited 101 with the same Bun diagnostic. The separately selected paused-owner failure is described
 at the end of this file.
 
 The stock Cargo invocation used the disposable game workspace and the

@@ -3281,6 +3281,14 @@
     },
     "3": {
       "profile": "release",
+      "consumers": {
+        "manifest_sha256": "e5979d2e468706f1dabbebcfa99d326f33fbe422b8174f5d9cf0e99776ac005a",
+        "bindings": 449,
+        "observed": 371,
+        "required": 371,
+        "trace_omissions_refused": 371,
+        "cases": 82
+      },
       "shared_refusals": {
         "g3_playing_find": {
           "test": "socket_work::one_host_discovers_each_child_once_while_playing_and_moving",
@@ -20123,7 +20131,7 @@
         "lines": 5120
       }
     },
-    "vendor_files": 383,
+    "vendor_files": 501,
     "sha256": "a8554a6b0ed1e11a251645767d45c769cc68e98d27e10aa93a603a1a45d67520",
     "fields": 502,
     "records_tested": 91,
