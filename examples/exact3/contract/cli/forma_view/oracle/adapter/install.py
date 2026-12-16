@@ -77,3 +77,17 @@ def install(src,work):
     s=s[:a]+'''        let mut out=crate::fv::explain_loan(&name,token,declared,files_json(&snap),columns).write(18,0);
 '''+s[b:]
     path.write_text(s)
+    path=src/'forma_packages.rs'
+    s=body(path.read_text(),'fn ops(','''let decisions=crate::fv::op_loan(ops,app,design_file,design).write(20,restoring as u64);
+    for (j,(file,op)) in ops.iter_mut().enumerate(){
+        if let Some(dir)=dir{read_only(app,dir,std::iter::once(file.as_str()))?;}
+        let decision=&decisions.as_array().unwrap()[j];
+        if decision.get("message").is_some(){return Err(decision.clone())}
+        if let Some(kind)=decision.get("kind"){
+            let Op::SetToken{name,value,comment,..}=op else {unreachable!()};
+            *op=Op::AddToken{name:name.clone(),kind:kind.as_str().map(str::to_owned),
+                value:value.clone(),meta:vec![],whens:vec![],comment:comment.clone(),before:None};
+        }
+    }
+    Ok(())''')
+    path.write_text(s)

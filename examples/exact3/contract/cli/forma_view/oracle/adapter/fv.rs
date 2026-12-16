@@ -218,3 +218,28 @@ pub(crate) fn admission(both:bool,asked:&Value)->Loan{
     l.num(asked.as_array().map_or(0,|a|a.len().try_into().unwrap()));
     l
 }
+use exact_forma::Op;
+pub(crate) fn op_loan(ops:&[(String,Op)],app:&AppParams,file:&str,design:&str)->Loan{
+    let mut l=Loan::default();
+    let mut tokens=Vec::new();
+    for p in &app.packages{
+        if let Ok(d)=exact_forma::parse(&p.text){tokens.extend(d.tokens)}
+    }
+    let d=exact_forma::parse(design).unwrap_or_default();
+    l.text(file);l.num(app.packages.len().try_into().unwrap());
+    l.num(tokens.len().try_into().unwrap());l.num(d.tokens.len().try_into().unwrap());
+    for p in &app.packages{l.text(p.package.as_deref().unwrap_or_default())}
+    for t in tokens{l.text(&t.name.value);l.opt(t.kind.as_deref())}
+    for t in d.tokens{l.text(&t.name.value)}
+    for (file,op) in ops{
+        let (tag,key,from,count)=match op{
+            Op::SetToken{name,when,..}=>(1,name.as_str(),"",when.len()),
+            Op::AddToken{name,..}=>(2,name.as_str(),"",0),
+            Op::RenameToken{to,from}=>(3,to.as_str(),from.as_str(),0),
+            Op::RemoveToken{name}=>(4,name.as_str(),"",0),
+            _=>(0,"","",0),
+        };
+        l.text(file);l.num(tag);l.text(key);l.text(from);l.num(count.try_into().unwrap());
+    }
+    l
+}

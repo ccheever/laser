@@ -59,3 +59,10 @@ owns the snapshot, typed request, lookup, folded tuple CSS and shadow
 columns, role fallback, components, and presentation of private names.
 The explanation writer borrows serialized files and column maps from
 trusted producers. Their serde_json transport is still Rust.
+
+K plans the package edits from the original definitions and prior
+operations. For each name the nearest defining or removing op wins.
+This backwards walk trades an extra index for quadratic worst-case
+time. The oracle runs Rust on prefixes to capture the first error and
+the kind of each Set rewritten to Add. The adapter consumes decisions
+in original order after each file check. Rust owns the file policy.

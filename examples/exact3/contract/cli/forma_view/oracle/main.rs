@@ -46,6 +46,7 @@ fn main(){
             base_vectors();
             reach_vectors();
             server_vectors();
+            operations();
             for s in &names {
                 println!("{}",json!(["temp",s,answers::temp_name(s)]));
             }
@@ -238,4 +239,44 @@ fn server_vectors(){
     }
     drop(input);
     assert!(child.wait().unwrap().success());
+}
+fn operations(){
+    use exact_forma::Op;
+    let mut app=contract::forma_params::AppParams::default();
+    app.packages.push(contract_syntax::DesignSource{path:"dir/p".into(),home:"reading.forma".into(),
+        text:"forma reading\n\ntheme\n  reading.pad: length = 4px\n".into(),source_id:0,bindable:false,
+        package:Some("@acme/reading".into()),root:None});
+    let file="app.forma";
+    for (restoring,design,rows) in [
+        (false,"",""),(false,"","sreading.pad sreading.pad wreading.pad"),(false,"","wreading.pad"),
+        (false,"","sspace.md"),(false,"","aspace.md"),(false,"","areading.fake"),
+        (false,"","areading"),(false,"","rreading.other"),(false,"","rspace.md"),
+        (false,"","rreading.pad"),(false,"","sreading.pad dreading.pad sreading.pad"),
+        (true,"","areading.pad areading.pad"),(true,"","areading.pad wreading.pad"),
+        (true,"forma a\n\ntheme\n  reading.pad = 3px\n","areading.pad"),
+        (false,"","ospace.md sspace.md rsafe wreading.pad"),(false,"","sreading.pad rsafe sreading.pad"),
+        (false,"","aother rmore sother dmore"),(false,"","xother sreading.pad areading.pad")]{
+        let input:Vec<(String,Op)>=rows.split_whitespace().map(|op|{
+            let name=op[1..].to_owned();
+            let tag=op.as_bytes()[0];
+            let item=match tag{
+                b'a'=>Op::AddToken{name,kind:None,value:"3px".into(),meta:vec![],whens:vec![],comment:None,before:None},
+                b'd'=>Op::RemoveToken{name},b'r'=>Op::RenameToken{from:"reading.pad".into(),to:name},
+                b'x'=>Op::SetDial{name,value:"x".into()},
+                _=>Op::SetToken{name,when:if tag==b'w'{vec![("size".into(),"lg".into())]}else{vec![]},value:"3px".into(),at:None,comment:Some("example".into())}
+            };
+            ((if tag==b'o'{"other.forma"}else{file}).to_owned(),item)
+        }).collect();
+        let mut expected=Vec::new();
+        for j in 0..input.len(){
+            let mut prefix=input[..=j].to_vec();
+            if let Err(error)=packages::ops(&mut prefix,&app,None,file,design,restoring){
+                expected.push(error);break
+            }
+            if prefix[j]==input[j]{expected.push(Value::Null)}
+            else if let Op::AddToken{kind,..}=&prefix[j].1{expected.push(json!({"kind":kind}))}
+            else{panic!()}
+        }
+        vector(20,restoring as u64,fv::op_loan(&input,&app,file,design),json!(expected));
+    }
 }
