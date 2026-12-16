@@ -1,0 +1,12 @@
+from "slot.lsrk" import cli_native_slot
+
+// An installed dependency may lack exact.json. Its package directory is
+// watched, unless the absent declaration was itself the exported main.
+pub fn test_cli_slot_needs_export() -> bool:
+	var state: FixedArray[u32,4]=fixed_new()
+	var watches: FixedArray[u32,3]=fixed_new()
+	if cli_native_slot(sequence: 0,event: 0,id: 7,other: 0,edit state: state.as_mut_slice(),edit watched: watches.as_mut_slice())!=4: return false
+	var missing=state
+	if cli_native_slot(sequence: 1,event: 2,id: 8,other: 9,edit state: missing.as_mut_slice(),edit watched: watches.as_mut_slice())!=1: return false
+	if cli_native_slot(sequence: 1,event: 3,id: 8,other: 9,edit state: state.as_mut_slice(),edit watched: watches.as_mut_slice())!=4: return false
+	return watches[2]==9 and state[3]==3 and missing[3]==1

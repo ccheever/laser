@@ -22,3 +22,8 @@ For packages.rs, include the interface package and extension IDs, explicit
 selection and ordered located declarations. Supply the boundary between
 direct and carried candidates. See repro/packages.lsrk for identical input
 documents with different selection outcomes.
+
+For slot.rs, distinguish an absent root declaration from a missing main
+export. Keep the original package directory, installed package.json,
+canonical shim and declaration lease live through native.library and
+native.link. The directory watch case is in repro/slot.lsrk.
