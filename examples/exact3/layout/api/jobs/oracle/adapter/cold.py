@@ -63,7 +63,11 @@ def install(s):
         }
 """.replace("STATES",states))
     s=s.replace("self.probe_builtin(solver, slot)","self.probe_builtin(solver,Work::pool_slot(solver).unwrap())")
-    s=s.replace("self.builtin[slot] = if ok { 2 } else { 1 };","jobs_k::ffi::la_jobs_probe(solver as u32,ok,false,self.builtin).unwrap();")
+    probe="jobs_k::ffi::la_jobs_probe(solver as u32,ok,false,self.builtin).unwrap()"
+    for tail in ("\n            return ok;","\n        ok"):
+        before="self.builtin[slot] = if ok { 2 } else { 1 };"+tail
+        assert s.count(before)==1
+        s=s.replace(before,"return "+probe+";" if "return" in tail else probe)
     s=s.replace("self.pool[slot].len() < MAX_POOLED_FRAMES", "jobs_k::ffi::la_jobs_can_pool(solver as u32,u32::try_from(self.pool[slot].len()).unwrap()).unwrap()")
     s=span(s,"        if ctx.provisional.is_some()", "        let saved_prev", """
         let mut a=0;

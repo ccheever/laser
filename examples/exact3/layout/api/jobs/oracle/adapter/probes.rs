@@ -60,6 +60,22 @@ mod jobs_audit {
     }
 
     #[test]
+    fn cold_root_and_cancellation() {
+        let (mut j, n) = sample();
+        j.start(n, Default::default(), Solver::Block).unwrap();
+        let mut w = j.state.current.take().unwrap();
+        let kind = QuestionKind::Layout(Default::default());
+        w.record_observations = false;
+        assert!(j.try_root_cold(&mut w,kind,&mut Budget::new(3)).is_none());
+        assert!(w.cold_declined.contains(&n));
+        j.state.current = Some(w);
+        j.cancel();
+        assert_eq!(j.consecutive_cancellations(), 1);
+        j.cancel();
+        assert_eq!(j.consecutive_cancellations(), 1);
+    }
+
+    #[test]
     fn credit_and_exhaustion() {
         let c = LayoutCheckpoints::default();
         let mut b = Budget::new(4);
@@ -179,6 +195,7 @@ mod jobs_audit {
             node: n,
             ..Default::default()
         });
+        work.cold_obs.bookmarks.extend([(n,id,1),(n,id,2)]);
         j.state.bookmarks.keep(&j.state.arena, n, id, 1);
         j.state.bookmarks.get_mut(&n).unwrap().changed(9,3);
         for child in [usize::MAX,7,3,7,0] {j.state.bookmarks.overlay(&n,child);}
@@ -195,6 +212,12 @@ mod jobs_audit {
             Some(&j.state.bookmarks),
             Some(&mut work.cold_obs),
         );
+        assert!(!cold.has_builtin_leaf());
+        assert!(!cold.has_patched(n));
+        assert!(cold.has_builtin(Solver::Block));
+        cold.truncate_obs((0,1));
+        assert_eq!(cold.obs_mark(),(0,1));
+        cold.truncate_obs((0,0));
         assert_eq!(cold.bookmark_dirty(n,id),Some((9,3)),"matched bookmark required");
         assert_eq!(cold.bookmark_overlays(n,id).unwrap().iter().copied().collect::<Vec<_>>(),[0,3,7,usize::MAX]);
         assert!(cold.bookmark_overlays(n, FragmentId(id.0 + 1)).is_none());
@@ -311,6 +334,7 @@ mod jobs_audit {
             let second = input(2);
             assert!(!first.paragraph.ptr_eq(&second.paragraph));
             j.start_post(&mut w, vec![(n, second), (n, first.clone())]);
+            assert_eq!((w.requested,w.received),(2,0));
             let batch = j.post(&mut w).unwrap();
             assert_eq!(batch.requests.len(), 2);
             j.state.current = Some(w);

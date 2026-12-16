@@ -40,18 +40,10 @@ def prepare():
             if ref.is_file():
                 assert ref.read_bytes()==(work/ref.relative_to(RUST)).read_bytes()
     # Mark a call only after the generated wrapper checked the K result.
-    # One file per export avoids interleaved lines from parallel tests.
+    # Keep the executable and real test name for isolated replay.
     source=(out/"jobs.rs").read_text()
-    def record(match):
-        return match[0]+"""
-    static FIRST: std::sync::Once = std::sync::Once::new();
-    FIRST.call_once(|| {
-        if let Some(dir)=std::env::var_os("LA_JOBS_HITS") {
-            std::fs::write(std::path::Path::new(&dir).join("EXPORT"),b"").unwrap();
-        }
-    });""".replace("EXPORT",match[1])
-    source,n=re.subn(r"(?ms)^pub fn (la_(?:jobs_\w+|accepted_read|accepted_change|counter_change|table_change))\((?:(?!^\}).)*?LaserError::from_status\(st\)\?;",record,source)
-    assert n==len(re.findall(r"^pub fn la_(?:jobs_\w+|accepted_read|accepted_change|counter_change|table_change)\(",source,re.M))>0
+    from witness import instrument, entries
+    source=instrument(source,entries(src))
     # Only fault runs set this selector. Each rerun must fail a named
     # behavioural assertion, not merely lose an export marker.
     def seed(name,where,mode,answer):
@@ -86,24 +78,33 @@ def prepare():
     flags=f"-Ldependency={out} --extern=jobs_k={lib}"
     return work,dict(RUSTFLAGS=flags,RUSTDOCFLAGS=flags)
 
+def witnesses(hits,label):
+    import json
+    found={p.name:sorted(set(p.read_text().splitlines())) for p in Path(hits).iterdir()}
+    (out/(label+".json")).write_text(json.dumps(found,indent=2))
+    return sorted(found)
+
 def integrated():
     work,env=prepare()
     reports=[]
     for package in ("exact-layout","exact-layout-columns"):
         with tempfile.TemporaryDirectory(dir=out) as hits:
             report=suite(work,package,"--","--include-ignored",env={**env,"LA_JOBS_HITS":hits})
-            report["runtime_calls"]=sorted(p.name for p in Path(hits).iterdir())
+            report["runtime_calls"]=witnesses(hits,package)
             assert {"la_jobs_open","la_jobs_enter","la_jobs_action","la_jobs_poll_release"}<=set(report["runtime_calls"])
             reports.append(report)
     reports.append(fixtures(work,env))
     extra=probes(work,env)
-    return reports, extra, fault_checks(work,env)
+    from challenges import verify
+    from witness import entries
+    faults=fault_checks(work,env)
+    return reports, extra, faults, verify(work,out,entries(work/"layout/api/src"))
 
 def fixtures(work,env):
     with tempfile.TemporaryDirectory(dir=out) as hits:
         report=suite(work,"exact-layout","--test","jobs","--test","frame_stack","--","--test-threads=1",
             env={**env,"LA_JOBS_HITS":hits,"LA_JOBS_FIXTURES":"1"},label="providers")
-        report["runtime_calls"]=sorted(p.name for p in Path(hits).iterdir())
+        report["runtime_calls"]=witnesses(hits,"fixtures")
         report["providers"]="K fixture solvers"
         assert report["passed"]==19 and {"la_jobs_text_frame","la_jobs_nested","la_jobs_diff","la_jobs_end_call"}<=set(report["runtime_calls"])
         return report
@@ -158,7 +159,7 @@ def probes(work,env):
             assert result["passed"]>0 and result["ignored"]==0
             if results: assert result["passed"]==results[0]["passed"]
             result["role"]=role
-            result["runtime_calls"]=sorted(p.name for p in Path(hits).iterdir())
+            result["runtime_calls"]=witnesses(hits,role)
             results.append(result)
     return results
 

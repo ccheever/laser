@@ -293,11 +293,9 @@ pub fn test_la_jobs_text_suspension() -> bool:
     print(len(mutations),"seeded mutations refused")
     sys.path.insert(0,str(here/"oracle/adapter"))
     from integrate import integrated
-    suites,probes,faults=integrated()
-    exports=set(re.findall(r'^pub fn (la_jobs_\w+)',Path("oracle/adapter/exports.lsrk").read_text(),re.M))
+    suites,probes,faults,controls=integrated()
     called={fn for report in suites+probes for fn in report["runtime_calls"]}
-    exports.update({"la_accepted_read","la_accepted_change","la_counter_change","la_table_change"})
-    assert exports==called, sorted(exports ^ called)
+    assert set(controls)==called, sorted(set(controls)^called)
     pin=Path(os.environ.get("KPORT","."))
     def revision(name,env):
         if name=="compiler" and os.environ.get("K_PIN"): return os.environ["K_PIN"]
@@ -316,7 +314,7 @@ pub fn test_la_jobs_text_suspension() -> bool:
                 compiler=revision("compiler","LASER_PIN"),exact3=revision("exact3","EXACT3_PIN"),
                 compiler_binary_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),joined=group,
                 adapter_sha256=hashlib.sha256(prod.read_bytes()).hexdigest(),rung1=lean,
-                rung2=dict(generated=generated,per_case=origins,tests=trials,wasm=wasm,vectors=len(lines),harvest=harvest,unique_calls=len(corpus["rows"]),calls=sum(map(len,corpus["cases"].values())),mutations_refused=len(mutations),mutations=mutations),rung3=dict(suites=suites,probes=probes,faults=faults,exports_called=len(called)),commands=commands)
+                rung2=dict(generated=generated,per_case=origins,tests=trials,wasm=wasm,vectors=len(lines),harvest=harvest,unique_calls=len(corpus["rows"]),calls=sum(map(len,corpus["cases"].values())),mutations_refused=len(mutations),mutations=mutations),rung3=dict(suites=suites,probes=probes,faults=faults,exports_called=len(called),controls=controls,skips_refused=len(controls),substitutions_refused=len(controls)),commands=commands)
     report_path=out/"evidence.json"
     report_path.write_text(json.dumps(report,indent=2)+"\n")
     # The lead deliberately removes the report in its disposable group copy.
