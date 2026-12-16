@@ -52,3 +52,11 @@ te_paint_space_probe
 te_paint_keep
 te_paint_continuation
 te_paint_trailing
+te_ink_open
+te_ink_append
+te_ink_measure
+te_ink_decorate
+te_ink_present
+te_ink_select
+te_ink_pop
+te_paint_width_open

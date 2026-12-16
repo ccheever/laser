@@ -42,6 +42,8 @@ def platform_error(base):
     return dict(operation="floor in extents",libm="0.2.16",inputs=count,different=changed,max_output_ulp=maximum)
 
 def stage(engine):
+    import runpy
+    runpy.run_path(str(folder/'ink.py'))['build'](engine)
     adapter=folder/"adapter"
     base=engine/"lines"
     def edit(name,a,b,source,anchor=""):
@@ -113,7 +115,7 @@ mutations=[
  ("grow","required>row[0]+row[1]","required<row[0]+row[1]"),
  ("include","row[2]-down","row[2]+down"),
  ("floor","base_floor(f64_to_bits","base_trunc(f64_to_bits"),
- ("skip","i!=skipped","i==skipped"),
+ ("skip","i!=skipped and cp","i==skipped and cp"),
  ("place","if read and place:","if read and not place:"),
  ("restore","if fit<q[2]: q[4]=1","if fit<q[2]: q[4]=0"),
  ("trails","place or cp==32 or cp==9","place or cp==9"),
@@ -155,3 +157,4 @@ mutations.extend([
     ("continuation", "and not forced and applies", "and forced and applies"),
 ])
 mutations.append(("excess_kind", "or kind==2) and cp==32 and te_phase_two", "or kind!=2) and cp==32 and te_phase_two"))
+mutations.append(("leading_count","if i!=skipped: w.leading_count+=1","if i==skipped: w.leading_count+=1"))

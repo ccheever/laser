@@ -180,3 +180,25 @@ within a single invocation. Linking an existing owner and the layout
 resolver is the next experiment. No syntax change is proposed here.
 The lane brief forbids reviewers and remote commands. Astra 6.3,
 Fable and Neon seats remain open, with no substitutes or rung 4 claim.
+
+## Paint storage follow-up on 3214567e
+
+The pre-edit whole check reproduced 1,062 vectors, 29 replay tests
+and 3 session tests on each arm, 45 targeted failures and 54 live
+dispatches. The optional joint run finished all 99 tests but read a
+newer dispatch manifest at exit. Its event directory contained all
+54 names at the baseline commit. Rerun the joint build after editing.
+
+A native owner can keep buffers across calls behind a generated
+Session. That narrows the earlier blocker. TeInkBank now stores glyph
+links, raw offsets, advances, font bits and cluster ends. The provider
+can revisit a slot, append a discretionary glyph, clear displaced ink
+or drain in visual order. Source clipping runs in K. Native owner
+methods refused a requires clause, so decorate checks its index before
+editing. The caller still owns the enclosing typed job and queue.
+The portable width state persists through the caller as one K record.
+It counts eligible leading spaces as the line advances. Rust's separate
+counting pass and the per-cell reconstruction of that state are gone.
+The focused eight tests and 4,096 generated cases passed. All forty
+sampled owner mutations were refused after adding a partially drained
+chain followed by another append and a bad index case.

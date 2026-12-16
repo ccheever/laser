@@ -1,0 +1,101 @@
+// Each slow candidate owns one bank. Links are one-based. A cell can be
+// revisited by the shaper before visual order consumes it. Keep the font
+// of the final append, just as a Slot does. Float payloads stay raw.
+pub record TePaintChain:
+	first: u32
+	last: u32
+	face: u32
+	size: u32
+	advance: f64
+	end: u32
+
+pub record TePaintInk:
+	id: u32
+	cluster: u32
+	advance: u32
+	x: u32
+	y: u32
+	next: u32
+
+fn te_paint_empty_chain() -> TePaintChain:
+	return TePaintChain(first: 0, last: 0, face: 0, size: 0, advance: 0.0, end: 0)
+
+owner TeInkBank:
+	cells: Arena[TePaintChain]=arena_new(0)
+	ink: Arena[TePaintInk]=arena_new(0)
+
+	fn open(index: u32) -> bool:
+		if index!=cells.len: return false
+		return cells.push(te_paint_empty_chain())
+
+	fn append(index, id, cluster, advance, x, y, face, size: u32, measured: bool) -> bool:
+		if index>=cells.len: return false
+		var cell=cells.at(index)
+		if not ink.push(TePaintInk(id:, cluster:, advance:, x:, y:, next: 0)): return false
+		if cell.last==0: cell.first=ink.len
+		else:
+			var prev=ink.at(cell.last-1)
+			prev.next=ink.len
+			ink[cell.last-1]=prev
+		cell.last=ink.len
+		cell.face=face
+		cell.size=size
+		if not measured: cell.advance=cell.advance+f32_to_f64(f32_from_bits(advance))
+		cells[index]=cell
+		return true
+
+	// The cluster boundary is assigned only to a nonempty glyph chain.
+	fn measure(index, end: u32, edit dst: Slice[u64]) -> bool:
+		if index>=cells.len or dst.len<2: return false
+		var cell=cells.at(index)
+		if cell.first!=0: cell.end=end
+		cells[index]=cell
+		dst[0]=f64_to_bits(cell.advance)
+		dst[1]=as_u64(cell.first)
+		return true
+
+	fn decorate(index, end: u32, remove, show: bool, width, extra: u64) -> u64:
+		if index>=cells.len: return 0x7ff8000000000000
+		var cell=cells.at(index)
+		var value=f64_from_bits(width)
+		if remove:
+			cell=te_paint_empty_chain()
+			value=0.0
+		if show:
+			cell.end=end
+			value=value+f64_from_bits(extra)
+		cells[index]=cell
+		return f64_to_bits(value)
+
+	fn present(index: u32) -> bool:
+		if index>=cells.len: return false
+		return cells.at(index).first!=0
+
+	fn select(index, byte, hyphen, source: u32, taken: bool, edit dst: Slice[u32]) -> bool:
+		if index>=cells.len or dst.len<3: return false
+		let cell=cells.at(index)
+		if cell.first==0: return false
+		var end=cell.end
+		if taken and byte<hyphen and source<end: end=source
+		dst[0]=cell.face
+		dst[1]=cell.size
+		dst[2]=end
+		return true
+
+	// 0 exhausted, 1 ordinary glyph, 2 final glyph, 3 invalid request.
+	fn pop(index: u32, edit dst: Slice[u32]) -> u32:
+		if index>=cells.len or dst.len<5: return 3
+		var cell=cells.at(index)
+		if cell.first==0: return 0
+		let g=ink.at(cell.first-1)
+		dst[0]=g.id
+		dst[1]=g.advance
+		dst[2]=g.x
+		dst[3]=g.y
+		dst[4]=g.cluster
+		cell.first=g.next
+		if g.next==0: cell.last=0
+		cells[index]=cell
+		if g.next==0: return 2
+		return 1
+

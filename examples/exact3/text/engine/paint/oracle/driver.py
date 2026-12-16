@@ -14,10 +14,13 @@ def stage(path):
         start=s.index(a,s.index(after))
         s=s[:start]+text+s[s.index(b,start):]
     replace("pub(super) struct PaintJob {","""use engine_k as k;
+extern crate te_ink;
 pub(super) struct PaintJob {
+    ink:Option<te_ink::host::Session>,
     machine:k::TePaintJob,
     slot_state:k::TePaintSlots,""")
     replace("phase: Phase::Trim,", """phase: Phase::Trim,
+            ink:None,
             machine:k::te_paint_open(start as u32,end as u32,0).unwrap(),
             slot_state:k::TePaintSlots{context:u32::MAX,..Default::default()},""")
     splice("            run: p\n", "            run_start:", "            run: fast::lower(p,p.flow.byte(first)),\n")
@@ -44,8 +47,24 @@ pub(super) struct PaintJob {
     splice("                let empty = up.is_none()", "                let sets = self.pieces", (folder/'leaf.rs').read_text())
     splice("                if !bx.culled && !trimmed", "                if let Some(parent) = bx.parent", (folder/'soft.rs').read_text())
     splice("        let baseline = unit(offset,", "            self.phase = Phase::EmitBox {", (folder/'emit.rs').read_text(),"    fn start_emit(")
-    splice("        let keep_spaces =", "        let leading = self.leading_end", (folder/'spaces.rs').read_text())
+    splice("        let keep_spaces =", "        let w=&self.width", (folder/'spaces.rs').read_text())
     splice("            .with_trailing_places(", "        );\n    }\n\n    fn start_emit(", """            .with_trailing_places(k::te_paint_trailing(p.settings.applies(PlaceRule::Reset),
                 self.places as u32,self.fit_end as u32,self.ink_end as u32,self.end as u32).unwrap()as usize),
 """)
+    splice("    glyphs: Vec<Glyph>,", "    extent: Extent,", "")
+    replace("        glyphs: alloc::vec::IntoIter<Glyph>,","        bank_index: u32,")
+    splice("        let slot = &mut self.slots[i - self.start];", "    fn expansion(", (folder/"select.rs").read_text(), "    fn emit_glyphs(")
+    splice("        if cell.is_soft_hyphen()", "        let same =", (folder/"decorate.rs").read_text(),"    fn place_width(")
+    splice("    spaces: usize,", "    skipped_space:", "    width:k::TePaintWidth,\n")
+    splice("    break_spaces_text: bool,", "    content_fits:", "")
+    splice("    leading_end: usize,", "    justification_edges:", "")
+    splice("    /// Edges on removed", "    glyphs: Vec<PlacedGlyph>", "")
+    splice("            spaces: 0,", "            skipped_space:", """            width:k::te_paint_width_open(start as u32,first as u32,end as u32,origin,
+                start==0 || p.flow.cells[start-1].is_forced_break(),
+                p.styles[0].white_space==WhiteSpace::BreakSpaces).unwrap(),
+""")
+    splice("            break_spaces_text:", "            content_fits:", "")
+    splice("            prefix_spaces: if", "            justification_edges:", "")
+    replace("            fit_excess: 0.,\n","")
+    s=s.replace("self.fit_excess","self.width.excess").replace("self.leading_end as u32","self.width.leading_end")
     path.write_text(s)

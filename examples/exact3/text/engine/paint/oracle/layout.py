@@ -13,13 +13,14 @@ def measure(root, work):
     for arm in ('stock','adapted'):
         stage=prepare('measure/'+arm)
         if arm=='adapted':
+            os.environ['TE_PAINT_BENCH']='1'
             runpy.run_path(str(root/'oracle/stage.py'))['stage'](stage/'text/engine/src')
         examples=stage/'text/engine/examples'
         examples.mkdir(exist_ok=True)
         (examples/'paint_sample.rs').write_bytes((root/'oracle/layout.rs').read_bytes())
         env=dict(os.environ,CARGO_TARGET_DIR=str(work/('build_'+arm)))
         if arm=='adapted':
-            env['RUSTFLAGS']=f'--extern engine_k={work}/libengine_k.rlib -L native={work} -L dependency={work}'
+            env['RUSTFLAGS']=f'--extern engine_k={work}/libengine_k.rlib -L native={work} -L dependency={work} -L dependency={work.parent} -L native={work.parent}'
         log=subprocess.check_output(['cargo','build','--offline','--locked','--release','-p','exact-text',
                         '--example','paint_sample','--message-format=json-render-diagnostics'],cwd=stage,env=env,text=True)
         binary,=[Path(row['executable']) for row in map(json.loads,log.splitlines())

@@ -6,8 +6,8 @@
             .filter(|(extent,_)|p.flow.source_end(i)==extent.source.end && cell.is_text())
             .map_or(0.,|(extent,_)|extent.advance.to_f64());
         let [lo,hi]=self.hanging.unwrap_or_default();
-        let v=k::te_paint_emit(cell.end_slot(i as u32),self.fit_end as u32,self.ink_end as u32,
-            p.settings.applies(PlaceRule::TabRange),range,!slot.glyphs.is_empty(),offset,self.x,
+        let v=k::te_paint_emit(cfg!(target_arch="aarch64"), cell.end_slot(i as u32),self.fit_end as u32,self.ink_end as u32,
+            p.settings.applies(PlaceRule::TabRange),range,self.ink.as_mut().unwrap().present(0,(i-self.start) as u32).unwrap(),offset,self.x,
             slot.visual_edges[0],slot.visual_edges[1],slot.advance,expansion,ew.0,ew.1,
             range_end.unwrap_or_default(),range_end.is_some(),self.pen_gap,extra,
             a.as_ref().map_or(0,|b|b.baseline.raw()),self.hanging.is_some(),lo,hi).unwrap();

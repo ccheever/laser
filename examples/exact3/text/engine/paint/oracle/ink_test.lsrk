@@ -1,0 +1,55 @@
+@export_abi
+fn test_te_ink_bank() -> bool:
+	var bank: TeInkBank=TeInkBank()
+	var row: FixedArray[u32,5]=fixed_new()
+	var measure: FixedArray[u64,2]=fixed_new()
+	if bank.open(index: 1): return false
+	if bank.append(index: 0, id: 0, cluster: 3, advance: 0, x: 0, y: 0, face: 1, size: 0, measured: false): return false
+	if bank.present(index: 0) or bank.measure(index: 0, end: 0, edit dst: measure.as_mut_slice()): return false
+	if bank.select(index: 0, byte: 3, hyphen: 3, source: 0, taken: true, edit dst: row.as_mut_slice()): return false
+	if bank.pop(index: 0, edit dst: row.as_mut_slice())!=3: return false
+	if not bank.open(index: 0) or not bank.open(index: 1): return false
+	if bank.present(index: 0) or bank.pop(index: 0, edit dst: row.as_mut_slice())!=0: return false
+	if bank.select(index: 0, byte: 1, hyphen: 2, source: 0, taken: true, edit dst: row.as_mut_slice()): return false
+	if not bank.append(index: 0, id: 1, cluster: 1, advance: 0x3f800000, x: 0x80000000, y: 1, face: 7, size: 2, measured: false): return false
+	if not bank.append(index: 1, id: 3, cluster: 2, advance: 0x7fc00001, x: 0, y: 0, face: 4, size: 3, measured: true): return false
+	if not bank.append(index: 0, id: 2, cluster: 1, advance: 0x40000000, x: 0, y: 0, face: 8, size: 4, measured: false): return false
+	if not bank.measure(index: 0, end: 9, edit dst: measure.as_mut_slice()): return false
+	if f64_from_bits(measure[0])!=3.0 or measure[1]!=1: return false
+	if not bank.measure(index: 1, end: 8, edit dst: measure.as_mut_slice()): return false
+	if measure[0]!=0 or measure[1]!=2: return false
+	for i in 0..<4:
+		var source: u32=5
+		if i==2: source=10
+		var hyphen: u32=2
+		if i==3: hyphen=1
+		if not bank.select(index: 0, byte: 1, hyphen:, source:, taken: i!=1, edit dst: row.as_mut_slice()): return false
+		if row[0]!=8 or row[1]!=4 or (row[2]==5)!=(i==0): return false
+	if bank.pop(index: 0, edit dst: row.as_mut_slice())!=1: return false
+	if row[0]!=1 or row[1]!=0x3f800000 or row[2]!=0x80000000 or row[3]!=1 or row[4]!=1: return false
+	if bank.pop(index: 1, edit dst: row.as_mut_slice())!=2 or row[1]!=0x7fc00001: return false
+	if bank.pop(index: 0, edit dst: row.as_mut_slice())!=2 or row[0]!=2: return false
+	if bank.present(index: 0) or bank.pop(index: 0, edit dst: row.as_mut_slice())!=0: return false
+	if not bank.append(index: 0, id: 4, cluster: 1, advance: 0, x: 0, y: 0, face: 5, size: 6, measured: false): return false
+	if not bank.present(index: 0): return false
+	if bank.decorate(index: 0, end: 2, remove: false, show: true, width: f64_to_bits(1.0), extra: f64_to_bits(2.0))!=f64_to_bits(3.0): return false
+	if not bank.select(index: 0, byte: 1, hyphen: 1, source: 0, taken: false, edit dst: row.as_mut_slice()) or row[2]!=2: return false
+	if bank.decorate(index: 0, end: 1, remove: true, show: false, width: f64_to_bits(1.0), extra: f64_to_bits(2.0))!=0: return false
+	return not bank.present(index: 0)
+
+
+@export_abi
+fn test_te_ink_relink() -> bool:
+	var bank: TeInkBank=TeInkBank()
+	var row: FixedArray[u32,5]=fixed_new()
+	if bank.decorate(index: 0, end: 0, remove: false, show: false, width: 0, extra: 0)!=0x7ff8000000000000: return false
+	if not bank.open(index: 0): return false
+	for i in 0..<5:
+		if not bank.append(index: 0, id: i, cluster: 0, advance: 0, x: 0, y: 0, face: 1, size: 0, measured: false): return false
+		if i==1:
+			if bank.pop(index: 0, edit dst: row.as_mut_slice())!=1 or row[0]!=0: return false
+		if i==2:
+			if bank.pop(index: 0, edit dst: row.as_mut_slice())!=1 or row[0]!=1: return false
+			if bank.pop(index: 0, edit dst: row.as_mut_slice())!=2 or row[0]!=2: return false
+	if bank.pop(index: 0, edit dst: row.as_mut_slice())!=1 or row[0]!=3: return false
+	return bank.pop(index: 0, edit dst: row.as_mut_slice())==2 and row[0]==4

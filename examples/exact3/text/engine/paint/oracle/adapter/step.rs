@@ -21,6 +21,7 @@
                     let item=k::te_paint_slot(&mut self.slot_state,p.flow.cells[i].end_slot(i as u32),
                         p.flow.style(i)as u32,p.itemization.context(i).map_or(u32::MAX,|n|n as u32),
                         has_text_range(&p.flow,i,p.settings)).unwrap();
+                    assert!(self.ink.as_mut().unwrap().open(0,self.slots.len().try_into().unwrap()).unwrap());
                     self.slots.push(Slot{text_item:item as usize,..Default::default()});
                     1
                 }
@@ -43,10 +44,9 @@
                 let (font,glyphs)=source.parts(&p.runs[self.run]);
                 if let Some(g)=glyphs.get(*offset) {
                     let i=p.flow.index(g.cluster as usize);
-                    let slot=&mut self.slots[i-self.start];
-                    slot.advance+=f64::from(g.advance);
-                    slot.font=font;
-                    slot.glyphs.push(g.clone());
+                    assert!(self.ink.as_mut().unwrap().append(0,(i-self.start) as u32,
+                        g.id,g.cluster,g.advance.to_bits(),g.x_offset.to_bits(),g.y_offset.to_bits(),
+                        font.0,font.size().to_bits(),false).unwrap());
                     *offset+=1;
                     1
                 } else {0}
@@ -119,10 +119,15 @@
             }
             15=>self.slots.pop().is_some()as u32,
             16=>{
-                let Phase::EmitGlyphs{glyphs,source,baseline,inline,font,expansion,range_end}=&mut self.phase else{unreachable!()};
-                if let Some(mut glyph)=glyphs.next(){
+                let Phase::EmitGlyphs{bank_index,source,baseline,inline,font,expansion,range_end}=&mut self.phase else{unreachable!()};
+                let mut raw=[0u32;5];
+                let code=self.ink.as_mut().unwrap().pop(0,*bank_index,&mut raw).unwrap();
+                assert!(code<=2);
+                if code!=0 {
+                    let mut glyph=Glyph{id:raw[0],advance:f32::from_bits(raw[1]),x_offset:f32::from_bits(raw[2]),
+                        y_offset:f32::from_bits(raw[3]),cluster:raw[4]};
                     let v=k::te_paint_glyph(*inline,glyph.advance,*expansion,range_end.unwrap_or_default(),
-                        range_end.is_some(),glyphs.len()==0).unwrap();
+                        range_end.is_some(),code==2).unwrap();
                     glyph.advance=v.advance;
                     self.glyphs.push(PlacedGlyph{glyph,source:source.clone(),font:*font,inline:LayoutUnit::from_raw(v.origin),baseline:*baseline});
                     *inline=v.next;
@@ -146,6 +151,9 @@
         if previous!=phase {
             match phase{
                 1=>{
+                    let mut ink=te_ink::host::Session::new(1).unwrap();
+                    ink.create(0).unwrap();
+                    self.ink=Some(ink);
                     self.slots.reserve_exact(self.end-self.start);
                     self.glyphs.reserve(self.end-self.start);
                     self.phase=Phase::Slots;
@@ -206,7 +214,9 @@
         let i=self.cursor;
         let c=p.flow.cells[i];
         let slot=&mut self.slots[i-self.start];
-        if !slot.glyphs.is_empty(){slot.source_end=p.flow.source_end(self.cluster_end-1);}
+        let mut metrics=[0u64;2];
+        let end=self.cluster_end.checked_sub(1).map_or(0,|at|p.flow.source_end(at) as u32);
+        assert!(self.ink.as_mut().unwrap().measure(0,(i-self.start) as u32,end,&mut metrics).unwrap());
         let style=&p.styles[p.flow.style(i)];
         let font=p.run_metrics(self.run);
         let e=extents(font,style);
@@ -215,8 +225,8 @@
             let b=p.flow.atomic(i).unwrap();
             a=(b.width.raw(),b.height.raw(),b.baseline.raw(),b.vertical_align);
         }
-        let m=k::te_paint_measure(c.end_slot(i as u32),!slot.glyphs.is_empty(),!p.flow.source(i).is_empty(),
-            self.cluster_end as u32,slot.advance,self.ascent,self.descent,e.above,e.below,style.letter_spacing.raw(),style.word_spacing.raw(),a.0,a.1,a.2).unwrap();
+        let m=k::te_paint_measure(cfg!(target_arch="aarch64"), c.end_slot(i as u32),metrics[1]!=0,!p.flow.source(i).is_empty(),
+            self.cluster_end as u32,f64::from_bits(metrics[0]),self.ascent,self.descent,e.above,e.below,style.letter_spacing.raw(),style.word_spacing.raw(),a.0,a.1,a.2).unwrap();
         self.cluster_end=m.cluster_end as usize;
         self.has_line_content|=m.content!=0;
         slot.advance=m.advance;
