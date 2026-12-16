@@ -23,16 +23,16 @@ passes through the joined overlay. Its per-test logs still leave some
 K bindings uncalled, and the dependent CLI suite fails a diagnostic
 fixture with either implementation. See the [joined report](combined.json)
 and [current stock comparisons](evidence.json). The ordinary toolchain
-suite reached 139 of 165 required bindings. Running all 96 cases
-separately reached 140. The [deadline case](oracle/http-deadline.json)
-also called xtc_http_error in isolation. The root audit keeps all 26
-missing calls. The CLI failure set matches stock.
+suite and all 96 cases run separately each reached 140 of 165
+required bindings in 93,765 calls. The 25 missing entries keep the
+audit red. An earlier run also missed xtc_http_error, which the
+[deadline case](oracle/http-deadline.json) exercised in isolation.
+The CLI failure set matches stock.
 
 The [transport report](oracle/rechecks/transport/evidence.json)
-preserves a linker failure in the initial run. Cargo reused the
-storage-only build script. After isolating Cargo targets, the
-[transport retry](oracle/rechecks/transport/integration-retry.json)
-matched stock on both suites. It still returned 1 for the missing calls.
+matches stock on both suites after the fix for [Cargo target reuse](oracle/cargo-link-failure.txt).
+The toolchain suite reached 29 of 32 transport bindings. The
+transport audit still returned 1 for missing calls.
 An additional run missed the first part's cache publication in the
 [shared deadline test](oracle/deadline-failure.txt). Five isolated
 pairs passed on the same binaries. See [the lead notes](LEAD-NOTES.md).
@@ -275,7 +275,7 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 4,179 | 700 |
+| oracle | 4,205 | 700 |
 | storage/oracle | 4,698 | 1,570 |
 | transport/oracle | 4,679 | 1,513 |
 | signing/oracle | 980 | 155 |

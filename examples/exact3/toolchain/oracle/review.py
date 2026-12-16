@@ -87,6 +87,30 @@ def verify_storage(group, report):
     assert edges['passed'] and edges['three_arm'] == edges['wasm32'] and edges['refused'] > 0
 
 
+def verify_transport_join(root, join, linked):
+    """A failed binding audit can still have two complete stock comparisons."""
+    assert join['source_sha256'] == linked['source_sha256']
+    assert join['commands'][-1]['adapter_sha256'] == sha(root/'oracle/adapter/run.py')
+    required = exported(root/'transport')
+    missing = set(join['joined_unreached'])
+    assert missing <= CONTRACT and len(missing) + join['joined_reached'] == len(CONTRACT)
+    results = linked['rungs']['3']['commands']
+    assert len(results) == 2
+    for name, expected in zip(('exact-toolchain', 'exact-cli'), results):
+        item = join[name]
+        assert item['matches_stock'] and item['stock']['complete'] and item['stock_call_bytes'] == 0
+        assert item['failed_names'] == item['stock']['failures']
+        assert item['artifact_sha256'] == expected['artifact_sha256']
+        for field in ('exit', 'passed', 'failed', 'ignored'):
+            assert item[field] == item['stock'][field]
+        calls = item['transport_calls']
+        assert set(calls) <= required and all(n > 0 for n in calls.values())
+        if name == 'exact-toolchain':
+            assert required - calls.keys() == set(item['unreached']) == required & missing
+        print('transport', name, item['passed'], 'passed,', item['failed'], 'failed,',
+              sum(calls.values()), 'transport calls, matched stock')
+
+
 def verify_transport(root, report, work, source, n):
     """Check both the group's witness receipt and the lead's build log when present."""
     group = root/'transport'
@@ -255,6 +279,8 @@ def review(root):
         assert sha(group/'coverage.csv') == item['coverage_sha256'] == linked[name]['coverage_sha256'], name
         assert data['rustc'] == linked['rustc'], name
         verify_graph(root, data, None if name == 'rotation' else {name}, name=='rotation')
+        if name == 'transport' and data['rungs']['3'].get('matches_stock'):
+            verify_transport_join(root, data['rungs']['3'], linked)
         oracle = (root if name == 'payload' else group)/'oracle'
         two = data['rungs']['2']
         assert two['sha256'] == sha(oracle/'vectors.jsonl'), name

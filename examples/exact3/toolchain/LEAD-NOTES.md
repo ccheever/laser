@@ -125,9 +125,10 @@ toolchain cases on both builds. The adapted suite called 140 of the
 165 required K bindings. The three added storage bindings all ran,
 with 313 calls to xtc_place_chain, 74 to xtc_cache_pack and eight to
 xtc_cache_payload. The latest full run logged the same three storage
-counts. It reached 139 entries and missed the previous 25 plus
-xtc_http_error. The separate cases reached 140. The root audit
-preserves 26 gaps. Run `./check.sh` from the crate
+counts. Both the full and isolated runs recorded 93,765 calls to
+140 entries. The same 25 bindings remain missing. The earlier audit
+at 92cc06d202 missed xtc_http_error as well and retains that result.
+Run `./check.sh` from the crate
 root, then `python3 -B oracle/review.py` to list these failures. The
 independent origin and group oracles remain separate evidence. Keep
 the original test inputs and the binding audit intact.
@@ -141,14 +142,17 @@ that exercises this path and report any branch that needs Windows.
 
 ### transport
 
-The latest root suite also missed xtc_http_error. The only individual
+The root suite at 92cc06d202 also missed xtc_http_error. The only individual
 case to call it was seeded_optional_parts_share_the_origin_deadline.
 [Five repeats](oracle/http-deadline.json) each called it once.
 Trace whether expiry happens before the second request or in the HTTP
 worker. Preserve the 800 ms budget and both cache assertions. Keep
 the binding in the audit even when a passing suite misses that path.
 
-Neither run called xtc_release_decode, xtc_release_read_reason
+The latest toolchain suite called xtc_http_error. The [transport
+audit](oracle/rechecks/transport/evidence.json) logged 11,967 calls
+to 29 bindings in the original toolchain cases. Neither the root
+nor the transport audit called xtc_release_decode, xtc_release_read_reason
 or xtc_roots_text. Connect release decoding, read refusals and
 certificate-root diagnostics to the original fetch and release paths.
 Identify absent live fixtures separately from bypassed code.
@@ -159,7 +163,7 @@ overlay to avoid a repeat of OS error 28. A later run exposed a
 storage when the joined build needed xtc. Use the lead adapter at
 0f0b6232a4 or later. No transport source change is needed for linking.
 
-The [integration retry](oracle/rechecks/transport/integration-retry.json)
+The earlier [integration retry](oracle/rechecks/transport/integration-retry.json)
 matched stock on both suites and still returned 1. The original
 toolchain cases logged 11,973 transport calls across 29 bindings.
 The three entries above remain uncalled. Keep them in the contract.

@@ -169,8 +169,8 @@
       },
       "command": "./check.sh",
       "exit": 0,
-      "evidence_sha256": "d93c38dd5e3bfbb109d2c1fa0f44eeb3bc44fee4a9010ec3089842061686bd63",
-      "coverage_sha256": "b6a6cdeb0c1c831771842e27920a127f685ce727e0978198aaf81d078e517e30"
+      "evidence_sha256": "a597f92d0df3e7d85986a2bbc6c497c6d9e25e84b6d27e16c7384c791221c141",
+      "coverage_sha256": "13284fe81d59e2dacddbbc20eb65d861b5ec51ee2e4421d7da6d813ea80a268b"
     },
     "transport": {
       "state": "open",
@@ -194,8 +194,8 @@
       },
       "command": "./check.sh",
       "exit": 1,
-      "tail": "transport SDK MacOSX26.5.sdk\ntransport dependencies match upstream by content, base 007\ntransport Lean 2749 1354 residual\n12000000 generated transport comparisons\ntransport entries 32 controls 128 including stock returns 32\ntransport three arms 869 and one private protocol test\ntransport 210 saved Wasm refusals verified\ntransport refused 210 mutations\nexact-toolchain 0 passed, 0 failed, 0 transport calls\nexact-cli 0 passed, 0 failed, 0 transport calls\nTraceback (most recent call last):\n  File \"$WORK/review/transport/examples/exact3/toolchain/transport/oracle/check.py\", line 268, in <module>\n    check()\n  File \"$WORK/review/transport/examples/exact3/toolchain/transport/oracle/check.py\", line 265, in check\n    joined(root,target,report,run,sha)\n  File \"$WORK/review/transport/examples/exact3/toolchain/transport/oracle/integration.py\", line 93, in joined\n    raise RuntimeError('joined audit failed\\n'+result.stderr[-1300:])\nRuntimeError: joined audit failed\n\n",
-      "failed_evidence_sha256": "2cc0e234091f37303b20eeb935fe87470d30280a5235677e1e81df878ff1f9f1",
+      "tail": "transport SDK MacOSX26.5.sdk\ntransport dependencies match upstream by content, base 007\ntransport Lean 2749 1354 residual\n12000000 generated transport comparisons\ntransport entries 32 controls 128 including stock returns 32\ntransport three arms 869 and one private protocol test\ntransport 210 saved Wasm refusals verified\ntransport refused 210 mutations\nexact-toolchain 96 passed, 0 failed, 11967 transport calls\nexact-cli 166 passed, 1 failed, 1 transport calls\nTraceback (most recent call last):\n  File \"$WORK/review/transport/examples/exact3/toolchain/transport/oracle/check.py\", line 268, in <module>\n    check()\n  File \"$WORK/review/transport/examples/exact3/toolchain/transport/oracle/check.py\", line 265, in check\n    joined(root,target,report,run,sha)\n  File \"$WORK/review/transport/examples/exact3/toolchain/transport/oracle/integration.py\", line 93, in joined\n    raise RuntimeError('joined audit failed\\n'+result.stderr[-1300:])\nRuntimeError: joined audit failed\n\n",
+      "failed_evidence_sha256": "c58880cd59da93543d0727bae1e4353ea109fcfedca8b1a52cc560beea01f08a",
       "coverage_sha256": "820f741f0baa550d0f1f038b686785b679742ec45c417853aed770a18f80754a"
     },
     "signing": {
@@ -293,7 +293,7 @@
       "sources": {},
       "command": "./check.sh",
       "exit": 0,
-      "evidence_sha256": "1ce31dfc4258a999c6e45d795afb830c6968b36abe62922f7c55661faebfa418",
+      "evidence_sha256": "093073bee1375e256ffd64516d514903940ebc0bc156787914fba679896cfb18",
       "coverage_sha256": "095dcb706d2b75eb3b4fd0f6fd7e362cded9c218878a26cc8e2283ea6b6c2090"
     },
     "publish": {
@@ -434,7 +434,7 @@
     "exit": 1,
     "tail": "Lean 6905 3395 residual\n1048576 ordered entries and 256 link refusals\n5 payload stock-return controls refused\n538 native adapter comparisons and 6 live host pairs\n1112064 Unicode target refusals matched\n11000000 generated payload comparisons\n538 three-arm comparisons\njoined 35 saved Wasm refusals verified\n35 mutations refused\ncargo test --offline --locked --no-fail-fast -p exact-toolchain 96 passed 0 failed 120 payload calls 3768 storage calls\ncargo test --offline --locked --no-fail-fast -p exact-cli 166 passed 1 failed 0 payload calls 2 storage calls\nTraceback (most recent call last):\n  File \"$CRATE/oracle/check.py\", line 299, in <module>\n    check()\n  File \"$CRATE/oracle/check.py\", line 296, in check\n    integration('exact-cli')\n  File \"$CRATE/oracle/check.py\", line 155, in integration\n    raise RuntimeError('integration failed, see '+str(work))\nRuntimeError: integration failed, see $WORK\n",
     "source_sha256": "a4bde34af7e7eee80fbdc6a493af4bff3096148a3e453fde9bc7d19ee3c8d7d9",
-    "evidence_sha256": "7ceac1ffd6b2c3299460ff0d60d51fd1cadada88b07dd96aaaf9daee39f3dd04"
+    "evidence_sha256": "10ca4c8a4692617c3d7dcb4f0e38ee12d0be0832138fb227ef4bc5221e47d3b3"
   },
   "passed": false
 }

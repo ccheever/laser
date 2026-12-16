@@ -2800,8 +2800,8 @@ each case separately reproduced the same counts per symbol. Of the
 166 cases and failed only every_cli_id_is_produced_by_its_fixture.
 The CLI logged 31 K calls, including one transport call. Both stock
 logs were empty of K calls. The audit still returned 1 for missing
-bindings. The [first attempt](oracle/rechecks/transport/evidence.json)
-retains the failed links and zero adapted test counts.
+bindings. The receipt at 92cc06d202 retains the failed links
+and zero adapted test counts. See [the linker output](oracle/cargo-link-failure.txt).
 
 ### Combined check with the new assembler
 
@@ -2882,3 +2882,45 @@ and 837489be8c changed stage-two validation and added a field test.
 I removed both snapshot files in scratch and compared the staged file
 lists and hashes for ten isolated groups, the production assembly and
 the fleet assembly. All twelve matched. See [vendor](vendor/README.md).
+
+### Storage and transport after 2eb275736a
+
+[observed] Storage matched the 96 unmodified toolchain cases, with
+46,248 K calls. Its stock and adapted CLI runs passed 166 cases and
+failed only the diagnostic fixture. The overlay logged four CLI calls.
+The eight supplementary settle inputs matched stock with 48 calls to
+xtc_admit_step. This was the sole missing call in the original suites.
+I verified the input digest, command log and all 100 fresh Wasm
+refusals against the current storage scratch receipt on macOS 27.2.1.
+Storage also compared five directory entries, two app.json reads and
+18 origin inputs natively. The separate replay ran 27 vectors plus
+three private checks. M8, M4 and M10 failed the expected assertions.
+
+[observed] Transport now completed both comparisons in the ordinary
+combined check. In 96 unmodified toolchain cases its joined adapter
+recorded 93,759 calls to 140 entries. Transport contributed 11,967
+calls to 29 entries. The CLI logged 31 calls, one in transport. The
+stock and adapted CLI had the same diagnostic failure. Both stock
+logs had zero K calls. The missing 25 bindings still caused exit 1.
+The [review](oracle/review.py) checks the adapter, source and artifact
+digests as well as the stock and missing-entry counts. It rejected
+four independent changes in scratch, including a wrong archive, a
+stock K call, an inflated binding count and a fictitious transport call.
+
+[observed] The full `./check.sh` took 31 minutes 17.98 seconds and
+returned 1. Nine groups passed. [Transport](oracle/rechecks/transport/evidence.json)
+and the final [joined audit](evidence.json) reported missing bindings.
+The original toolchain suite and all 96 separate cases in 17 groups
+each recorded 93,765 completed calls to the same 140 entries. This
+time both included xtc_http_error. The other 25 entries are still
+absent. The stock and overlay CLI each passed 166 cases and failed
+every_cli_id_is_produced_by_its_fixture at cli/tests/fixtures.rs:237.
+The overlay recorded 31 calls to nine entries.
+
+The nine production groups passed 8,459 fixed three-arm and Wasm
+comparisons and 104 million generated comparisons. Storage reran 100
+targeted edits and the other eight groups verified 1,384 saved
+refusals. Rotation passed seven cases in both builds and replayed
+433 live and 433 fixed traces. The [aggregate report](combined.json)
+retains both failed exits. `python3 -B oracle/review.py` reproduced
+the results and returned 1. All 46 ledger rows kept their rungs.
