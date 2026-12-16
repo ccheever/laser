@@ -1,4 +1,5 @@
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -6,7 +7,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'oracle'))
-from mutations import audit
+from mutations import audit, stage
 from arena_wasm import arena_commands
 from wasm import commands, cases
 from group_runner import (evidence, failures, finish, laser, oracle, repo,
@@ -125,19 +126,73 @@ def check_effects():
     evidence['rungs']['2'][-1].update(seed=match[1],cases=int(match[2]),sends=int(match[3]))
 
 
+def check_m5(rows):
+    # The audit's one-character fault must fail exactly the two container
+    # rows, with completed executions on all three arms.
+    directory=work/'audit-m5'
+    stage('agent_manifest',directory)
+    path=directory/'agent_manifest.lsrk'
+    src=path.read_text()
+    assert src.count('if face[tag]!=6:')==1
+    path.write_text(src.replace('if face[tag]!=6:', 'if face[tag]<6:'))
+    expected={}
+    for i,line in enumerate(rows.splitlines()):
+        _,text,*_,ok,answer=line.split('\t')
+        for raw in (b'{"digest":{}}', b'{"digest":[]}'):
+            if raw in bytes.fromhex(text):
+                assert ok=='0' and bytes.fromhex(answer)==b"tool `addNote` face `digest` must be a string"
+                assert raw not in expected
+                expected[raw]='test_cli_plan_'+str(i)
+    assert len(expected)==2
+    result=json.loads(run(2,'reject_m5',[laser,'test','agent_manifest_test.lsrk',
+                          '--pilot-fuel','200000000','--json'],cwd=directory,exits=(1,)))
+    assert result['failed']==2 and not result['entry_errors'] and not result['fuel_exhausted']
+    assert result['passed']+2==len(cases(directory/'agent_manifest_test.lsrk'))
+    assert {f['test'] for f in result['failures']}==set(expected.values())
+    for f in result['failures']:
+        assert f['pilot']=='Ok(0)' and f['o3_success'] and f['checked_success']
+        assert all(f[arm]==f['test']+' 0 0' for arm in ('native-o3','native-asan-ubsan'))
+    evidence['rungs']['2'][-1].update(refused=True,failed_tests=sorted(expected.values()),
+                                     arms=result['arms'])
+
+
+def witnessed(text):
+    rows,summary=text.rstrip('\n').rsplit('\n',1)
+    match=re.fullmatch(r'witness (\d+) (\d+) (\d+) (\d+)',summary)
+    assert match
+    ok,err,marked_ok,marked_err=map(int,match.groups())
+    assert ok>0 and err>0
+    assert marked_ok==min(32,ok)+ok//1024 and marked_err==min(32,err)+err//1024
+    evidence['rungs']['2'][-1].update(k_digests=ok,k_refusals=err,
+                                      changed_digests=marked_ok,changed_refusals=marked_err)
+    return rows+'\n',ok+err,err
+
+
+def check_manifest_faults():
+    for fault,reason in [('bypass','missing start'),('discard','discarded answer')]:
+        for label,args in [('vectors',[]),('sweep',['sweep'])]:
+            out=run(2,'reject_'+fault+'_'+label,['./manifest_cases',*args],
+                    exits=(8,),CLI_MANIFEST_FAULT=fault)
+            assert out.splitlines()[-1]=='manifest witness rejected '+reason
+            evidence['rungs']['2'][-1].update(refused=True,reason=reason)
+
+
 def check_manifest():
-    for path in ('manifest_cases.rs','manifest.tsv','manifest_replay.py','manifest_test.in'):
+    for path in ('manifest_cases.rs','witness.rs','manifest.tsv','manifest_replay.py','manifest_test.in'):
         shutil.copyfile(oracle/path,work/path)
+    run(2,'witness_bindings',['python3',oracle/'witness.py'])
     rustc('manifest_cases','manifest_cases','-L','native=.','-l','static=agent_manifest',
           '-l','static=routes','-l','static=web','-l','static=mcp',
           deps=('serde_json','sha2','exact_plan'))
-    rows=run(2,'manifest_answers',['./manifest_cases'])
+    rows,total,errors=witnessed(run(2,'manifest_answers',['./manifest_cases']))
     assert rows==(oracle/'manifest.tsv').read_text() and rows, 'changed Rust manifest vectors'
     refused=sum(line.split('\t')[-2]=='0' for line in rows.splitlines())
-    assert 0<refused<len(rows.splitlines())
+    assert 0<refused==errors<total==len(rows.splitlines())
     evidence['rungs']['2'][-1].update(cases=len(rows.splitlines()),refusals=refused)
     run(2,'generate_manifests',['python3','manifest_replay.py'])
     replay('agent_manifest')
+    check_m5(rows)
+    check_manifest_faults()
     run(2,'control_manifest',['./manifest_cases','control'])
     response=run(2,'bypass_manifest',['./manifest_cases','agent_manifest'],exits=(7,))
     assert response.strip()=='mismatch agent_manifest'
@@ -147,9 +202,9 @@ def check_manifest():
         refusal=run(2,probe,['./manifest_cases',probe],exits=(7,))
         assert refusal.strip()=='mismatch '+probe
         evidence['rungs']['2'][-1]['refused']=True
-    text=run(2,"generated_manifests",["./manifest_cases","sweep"])
+    text,total,errors=witnessed(run(2,"generated_manifests",["./manifest_cases","sweep"]))
     match=re.search(r"seed (\w+) manifests (\d+) errors (\d+) sends (\d+)",text)
-    assert match and int(match[2])>=1_000_000 and 0<int(match[3])<int(match[2])
+    assert match and int(match[2])>=1_000_000 and 0<int(match[3])==errors<int(match[2])==total
     evidence["rungs"]["2"][-1].update(seed=match[1],cases=int(match[2]),errors=int(match[3]),sends=int(match[4]))
 
 
@@ -204,5 +259,21 @@ def main():
 if __name__=='__main__':
     if sys.argv[1:]==['bench']:
         main()
+    elif os.environ.get('CLI_AGENT_EVIDENCE'):
+        # A read-only checkout can keep the complete report in scratch.
+        from group_runner import clean, compiler_pin
+        try:
+            main()
+        except Exception as exc:
+            failures.append(clean(str(exc)))
+            raise
+        finally:
+            if compiler_pin()!=evidence['compiler_pin']:
+                failures.append('pin changed during check')
+            evidence['failed_steps']=failures
+            Path(os.environ['CLI_AGENT_EVIDENCE']).write_text(json.dumps(evidence,indent=2)+'\n')
+            print('failures',failures)
+        if failures:
+            raise SystemExit(1)
     else:
         finish(main)

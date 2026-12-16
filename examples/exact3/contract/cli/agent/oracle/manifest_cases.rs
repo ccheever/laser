@@ -8,7 +8,8 @@ mod agent_transport;
 mod manifest_inputs;
 mod original;
 extern crate self as cli_k;
-include!("link.rs");
+mod witness;
+include!("manifest_link.rs");
 mod adapted {
     use super::{AgentManifest, RouteEntry, ShapeEntry, ToolAnnotations, ToolEntry, Value};
     include!("project.rs");
@@ -26,7 +27,7 @@ fn words(v: &[u32]) -> String {
 }
 fn compare(p: &Plan) -> Result<AgentManifest, String> {
     let want = reference::agent_manifest(p);
-    let got = adapted::agent_manifest(p);
+    let got = witness::call(p);
     if want != got {
         eprintln!(
             "input {:?} {:?}",
@@ -93,6 +94,7 @@ fn main() {
         let plan = contract::compile(manifest_inputs::APP_SOURCE).unwrap();
         if mode == "sweep" {
             sweep(&plan);
+            witness::report();
             return;
         }
         let want = reference::agent_manifest(&plan).unwrap();
@@ -233,6 +235,7 @@ fn main() {
     q.tools[0].returns = Some(DerivesId(0));
     q.derives[0].ty = TypesId(t + 4);
     inspect(&q).unwrap();
+    witness::report();
 }
 
 // Exercise the entire public entry. Generate valid Plan layout, with
