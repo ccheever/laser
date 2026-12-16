@@ -1,7 +1,7 @@
 const fs = require("node:fs");
 const assert = require("node:assert/strict");
 const suite = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync("suite.wasm"))).exports;
-const tests = Object.keys(suite).filter(k => k.startsWith("laser_test_cl_anatomy_"));
+const tests = Object.keys(suite).filter(k => k.startsWith("laser_test_cl_anatomy_") || k.startsWith("laser_test_sc_"));
 assert.equal(tests.length, Number(process.argv[2]));
 // Reserve a host page for the result. A guest arena can grow memory,
 // detaching previous JS views even when the result address is unchanged.

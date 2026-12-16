@@ -3,10 +3,7 @@
     }
 
     fn item(&self, depth:u16, pc:usize) -> Result<Value,Trap> {
-        match self.source_frame(1,depth.into()) {
-            Some(DevFrame::Row{item,..}) => Ok(item.clone()),
-            _ => Err(Trap::BadScope{pc,depth}),
-        }
+        self.local(1,depth,pc)
     }
 
     fn index(&self, depth:u16, pc:usize) -> Result<Value,Trap> {
@@ -15,9 +12,6 @@
     }
 
     fn bound(&self, depth:u16, pc:usize) -> Result<Value,Trap> {
-        match self.source_frame(3,depth.into()) {
-            Some(DevFrame::Bound{value,..}) => Ok(value.clone()),
-            _ => Err(Trap::BadScope{pc,depth}),
-        }
+        self.local(3,depth,pc)
     }
 }

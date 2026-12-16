@@ -452,7 +452,7 @@ pub fn conversions() {
     conversion(&s, &s, &[2, 0, 0, 0, 9, 8], &[(&[0], 1), (&[1], 2)], 0, u32::MAX, good);
 }
 
-fn describe(s: &Shape, w: &mut Writer, name: &str) {
+pub fn describe(s: &Shape, w: &mut Writer, name: &str) {
     w.str(name);
     match s {
         Shape::Seq(x, _) | Shape::Array(x, _) | Shape::Option(x) => describe(x, w, ""),
@@ -1216,7 +1216,7 @@ impl Gen {
 
 // The overlay's node layout: eight words per node in preorder, a variant
 // node before its fields. Retired tags are keyed by their current node.
-fn retired_pairs(s: &Shape, out: &mut Vec<(u64, u32)>, next: &mut u64) {
+pub fn retired_pairs(s: &Shape, out: &mut Vec<(u64, u32)>, next: &mut u64) {
     let at = 8 * *next;
     *next += 1;
     match s {

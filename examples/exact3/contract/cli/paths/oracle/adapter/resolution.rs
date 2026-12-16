@@ -209,7 +209,24 @@ fn dispatch(
                         }
                         None => status = 1,
                     },
-                    5 => status = u32::from(!overlays.unwrap().contains_key(p)),
+                    5 => {
+                        let mut keys = Vec::new();
+                        let mut ends = Vec::new();
+                        for path in overlays.unwrap().keys() {
+                            keys.extend_from_slice(raw(path));
+                            ends.push(u32::try_from(keys.len()).unwrap());
+                        }
+                        let found = cli_k::cli_overlay_lookup(
+                            &ends,
+                            &keys,
+                            raw(p),
+                            raw(&policy_root),
+                            policy.is_some(),
+                        )
+                        .unwrap();
+                        assert!(matches!(found, 0 | 1));
+                        status = u32::from(found == 0);
+                    }
                     6 => {
                         return Ok(Resolved {
                             key: p.into(),

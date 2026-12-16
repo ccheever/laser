@@ -1,0 +1,41 @@
+// Handle generation zero is never issued. A retired slot with an
+// exhausted generation stays dead.
+fn cp_rows_live(roots: Arena[CpRowsRoot], token: u64) -> bool:
+	let at=as_u32(token)
+	if at>=roots.len: return false
+	let root=roots.at(at)
+	return root.held and root.epoch==as_u32(token>>32)
+
+fn cp_rows_fork(edit roots: Arena[CpRowsRoot], edit nodes: Arena[CoreOrderedNode], edit head: u32, token: u64) -> u64:
+	var root=cp_rows_blank()
+	if token!=0:
+		if not cp_rows_live(roots:, token:): return 0
+		root=roots.at(as_u32(token))
+	var at=head
+	if at==CP_ROWS_NONE:
+		at=roots.len
+		if not roots.push(cp_rows_blank()): return 0
+	else:
+		let free=roots.at(at)
+		head=free.vacant
+	let slot=roots.at(at)
+	root.epoch=slot.epoch+1
+	root.held=true
+	core_ordered_retain(edit nodes:, id: root.tree.root)
+	roots[at]=root
+	return cp_rows_pair(hi: root.epoch, lo: at)
+
+fn cp_rows_close(edit roots: Arena[CpRowsRoot], edit store: CoreOrderedStore, edit nodes: Arena[CoreOrderedNode], edit head: u32, token: u64) -> bool:
+	facets no_gc, fuel
+	if not cp_rows_live(roots:, token:): return false
+	let at=as_u32(token)
+	var root=roots.at(at)
+	var tree=root.tree
+	core_ordered_drop(edit tree:, edit store:, edit nodes:)
+	root.tree=tree
+	root.held=false
+	if root.epoch!=CP_ROWS_NONE:
+		root.vacant=head
+		head=at
+	roots[at]=root
+	return true

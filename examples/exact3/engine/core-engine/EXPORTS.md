@@ -1,6 +1,10 @@
 # Stable engine interfaces
 
-Stage the listed files as siblings with one unmodified copy of
+From this crate run `python3 -B oracle/stage_shared.py DEST` to stage the
+production modules in a new scratch directory. The command includes
+the group-owned readers and constructors used by the sibling tests.
+It refuses to overwrite an existing directory. Each staged graph
+contains one unmodified copy of
 [types.lsrk](types.lsrk). Import each named type from its defining file.
 [shared/join.list](shared/join.list) gives production order for consumers
 that still assemble one source. Tests and oracle code stay outside it.
@@ -149,3 +153,188 @@ and dark flag. CeSnapshotPair holds a core node and its one-based view.
 | ce_slot_enter, ce_slot_find, ce_slot_caller | Append an immutable caller link. Search from a leaf, including a shadowing empty slot. Read the selected link by its one-based number. Zero means no match. |
 | ce_snapshot_pair, ce_snapshot_view, ce_snapshot_node | Append a resolved correspondence. Forward lookup returns zero if absent. Reverse lookup defaults to the view number. |
 | ce_builder_publish | Append the owner once, only after tree application succeeds or if there were no operations. Return zero without publishing on failure. |
+
+## shared/evaluation.lsrk
+
+CeEvalState owns table handles and plan identity. CeEvalResource and
+CeEvalMutation hold committed resource and mutation cells. CeDevScope
+borrows a state by one-based id. CeEvaluation holds one pending call.
+
+| Calls | Contract |
+| --- | --- |
+| ce_eval_new, ce_eval_hold, ce_eval_scope | Retain one state and lend it with a leaf, the active plan, a per-call derive table and an optional read stream. |
+| ce_eval_inner | Borrow the same lowered steps and omit tracking only in the nested call. |
+| ce_eval_resource, ce_eval_mutation | Read a zero-based cell. A missing value means unit and a missing failure means none. |
+| ce_eval_begin, ce_eval_complete | Start with code offset and length, an optional primary-key program and a distinct scratch table. Complete each requested operation with a borrowed result or error handle. An empty pair is a speculative miss. Actions 1 through 3 are key, list and lookup, 4 and 5 are indexed steps and foreign lowering, 6 executes steps, 7 returns a value and 8 propagates an error. |
+
+### Posted order in shared/posted.lsrk
+
+CeQueuedInput.order carries arrival (0), worker (1), untimed (2) or
+replay (3). Only a worker has a worker_ms value, the original f64 bits.
+Both ce_ring_post and ce_ring_append reject out-of-range tags.
+
+## shared/conditional.lsrk
+
+CeConditionalMap holds a CeKeptStore from types.lsrk and the length of
+the live prefix in an Arena[CeConditional]. A row holds the u64 ticket,
+resource index and four u64 words of the 32-byte image key, in order.
+
+| Calls | Contract |
+| --- | --- |
+| ce_conditional_new | Bind a nonzero row table to a clean image. |
+| ce_conditional_find, ce_conditional_put | Find a one-based position or zero. Insert in ticket order or replace an existing value. A failed insertion does not commit a new row. |
+| ce_conditional_take | Remove once, copying the entire matched entry. A miss leaves the output and table unchanged. Unused capacity is reused. |
+
+## shared/services.lsrk
+
+CeEngineServices associates the frozen CePublicationState and CeReceiver
+with the product's data selection. CeComposition stores a held text
+handle by node, generation and interaction. Stage publication.lsrk via
+oracle/publication_link.py sibling() for the state constructor. The
+combined build uses the original state/state.lsrk definition.
+
+| Calls | Contract |
+| --- | --- |
+| ce_services_new, ce_services_bind, ce_services_get, ce_services_update | Initialize, bind a fresh shell, borrow and replace publication and receiver state. The receiver is absent without submit support. |
+| ce_register_pairs, ce_request_pairs | Register a CeRowPairConfig and return the old registration. Action 0 skips, 1 selects revision lookup, 2 selects indexed lookup, 3 invokes the registered callback. |
+| ce_request_data | Select the DataPath operation in trait order. Always include the optional SSR and std members when numbering operations. Action 1 invokes the operation, 2 and 3 refuse, 4 accepts without work, 5 returns absence and 6 returns an empty collection or event set. |
+| ce_composition_find, ce_composition_enter, ce_composition_end | Find a one-based index, retain the first text for an interaction, then remove by node and return the held text. Count describes the live prefix. |
+| ce_receiver_refused | Query the sorted u64 revision arena by exact revision. |
+
+## shared/scope_cache.lsrk
+
+Stage scope.lsrk with oracle/scope_link.py source(). The joined graph
+uses the selector and resource policy directly from snapshot/snapshot.lsrk.
+
+| Calls | Contract |
+| --- | --- |
+| ce_tail_put, ce_tail_find, ce_tail_read | Upsert a CeTailCell by resource index, return its one-based position or zero, and read parts 4 through 8 with the tracked opcode in the high word and value handle in the low word. |
+| ce_cache_init, ce_cache_steps | Initialize a fresh zeroed handle table. Retain one lowered program for reuse in the same scope. |
+| ce_derive_choose | Return a CeDeriveChoice using ce_snapshot_derive_source's codes and cache destination. Pass zero for an outstanding result. A completed value updates only the selected persistent cache. |
+
+## shared/dispatch.lsrk
+
+CeLifePublisher uses the frozen CeLifecycle and a registration handle.
+CeLifeCall identifies a selected operation. CeLifeDrive tracks a single
+invocation through the engine clock cursor. For standalone imports stage
+drive_clock.lsrk with the public version of oracle/clock_link.py drive().
+CeLifeEntry is the engine's journal of borrowed API input handles.
+
+| Calls | Contract |
+| --- | --- |
+| ce_life_publisher, ce_life_request, ce_life_present | Unit publisher zero, registered publisher otherwise. Operations 0 to 6 select run, take, acknowledge, refuse, take scene, acknowledge dialogs and set presented dialogs. Target zero means unsupported, 1 means engine and 2 means publisher. Mark presentation only after successful acknowledgement. |
+| ce_life_reply | Deliver (7), replay (8) or inspect the suspended session (9). |
+| ce_life_drive, ce_life_advance | Drive run (0), viewport application (10), sync (11), resize (12), recorded resize (13), insets (14) or sample (15). Use clock cursor 1 for the prior index, 2 or 3 for the call, 4 for the suffix and 5 onward for turns. Zero terminates. |
+| ce_life_record, ce_life_entry | Append a nonzero API input reference. Keep full u64 turn indices and read in zero-based arrival order. Tags 0 and 1 are activities, 2 is a reply, 3 is a wake. |
+
+## shared/paint_store.lsrk
+
+Use one CePaintMap and an arena of CePaintEntry per set of projected
+nodes, retained inputs or parent sites. Stage paint_reads.lsrk with
+oracle/paint_link.py sibling(). The combined build uses paint/border.lsrk
+and paint/stacking.lsrk directly.
+
+| Calls | Contract |
+| --- | --- |
+| ce_paint_map, ce_paint_slot | Build an empty map. A zero counter id disables accounting. A slot key includes the full generation in the high word. |
+| ce_paint_store, ce_paint_find, ce_paint_erase | Insert or replace in sorted order, find a one-based position or zero, and remove. Charge every write and no removals. |
+| ce_paint_clone, ce_paint_compare | Clone the active prefix into fresh storage sharing the counter. Count both sibling comparison passes. |
+| ce_paint_pack | Lend the live keys and values to ce_stack_project. Refuse an undersized loan before writing. |
+| ce_vector_site, ce_vector_resolve | Read a parent declaration by slot and generation. Resolve a vector into CeVectorNodeRow using ce_vector. Status 1 indicates an unsupported colour, 2 malformed input and 3 allocation failure. |
+
+## shared/build_store.lsrk
+
+CeBuildBuffers owns the catalogue loan sizes, used length and status.
+CeSourceJob retains one outstanding host effect. Stage build_cursor.lsrk
+with the public version of oracle/paint_link.py cursor(). The combined
+build uses paint/sides.lsrk directly.
+
+| Calls | Contract |
+| --- | --- |
+| ce_buffers_new, ce_buffers_accept | Decode ce_build_render. Grow image bytes, offset words or output bytes on phases 1, 2 or 3. Refuse on 4. Publish exactly used bytes on 5. |
+| ce_buffer_reserve, ce_buffer_publish | Reserve initialized K arena bytes. Copy only a completed visitor, leaving a short destination untouched. |
+| ce_source_new, ce_source_offer, ce_source_complete | Record the action and payload length from ce_build_request. Complete only that action before offering another. Stop on 0 or 5. |
+
+## Projection loans and route entries
+
+Import CeProjection, CeStaged, CeSpan and CePublicationState from
+types.lsrk and CeBuilt, CeProjectionLoan and the following functions
+from shared/epochs.lsrk. The engine owns one arena per session. A
+nonzero id identifies one immutable set of tables, row numbers, child
+ranges, keyed data and native tables. The current view owns the
+installed descriptor. It retains the old base until the scene accepts
+the replacement. Never reuse an id in a session.
+
+| Operation | Contract |
+| --- | --- |
+| ce_built_begin | Initialize empty structural ranges with the supplied CeStaged changes and removals. |
+| ce_children_append, ce_children_at | Append one checked child span per node in preorder, then read by zero-based position. |
+| ce_projection_offer | Stage a rooted candidate for the current generation and base. Zero means no transfer. |
+| ce_projection_finish | Consume once. A return of 1 releases the candidate on refusal or stale base. A return of 2 installs it, returning ownership of the previous base to the caller for release. Zero indicates an invalid token. |
+| ce_projection_active | Check that the view addresses a live, installed candidate of this generation with the same numbering. |
+
+Import CeEntries, CeRouteFence, CeRoutesVisit and CeSpan from types.lsrk.
+Use CeVisitLoan and ce_visit_bind in shared/visit_store.lsrk to bind
+the prefix returned by ce_routes_index to its seven-word inspector
+control block. Hold each visit's original URL in tab order through
+publication. Pass the row at the current position to ce_visit_read
+with its original URL spans. Codes 0, 1, 2 and 3 indicate invalid,
+split placeholder, ordinary and pushed. A missing URL never updates
+the output. Use ce_fence_store and ce_fence_read to move typed rows
+to and from the triple loan used by ce_routes_fences. Queue order and
+pop decisions remain in routes/actions.lsrk.
+
+## Shown revisions and coverage
+
+From shared/shown.lsrk import CeShown, ce_shown_new, ce_shown_action,
+ce_shown_append and ce_shown_take. Keep the snapshot handle and an
+arena of retained scene handles in the publisher. Ask for the action
+before appending a delta, applying a whole revision or reading.
+The original ce_publish_drain in publish/publisher.lsrk supplies
+0 to defer, 1 for ordered application, 2 for folded application and
+3 for an empty queue. Drain into a batch of at most 64 handles. The
+required count is returned unchanged for a short destination. Release
+each drained handle even when the scene rejects application.
+
+From the same module import CeCoverStore, ce_cover_save, ce_cover_load
+and ce_cover_forget. Use the private arena with ce_routes_hold's packed
+order interval, change signature and sorted keys. A router change
+invalidates the entire cache. A new revision retains the interval.
+A load returns the required word count and leaves short loans alone.
+
+## Commands
+
+Import CeCommandQueue, CeCommandFlight and the following functions
+from shared/commands.lsrk. Keep separate arenas of CeHostCommand from
+types.lsrk for pending and resolved commands. Retain the target, text
+and payload grants in the owning window. A refused share still has a
+slot. The dialog owner keeps a separate flight and its own typed rows.
+
+| Operation | Contract |
+| --- | --- |
+| ce_commands_new, ce_command_add | Begin empty. Append to exactly the selected pending or resolved arena. |
+| ce_commands_resolve | Move the pending prefix to the resolver. Read the returned range before writing more pending commands. |
+| ce_commands_bind | Freeze a nonempty resolved prefix for one revision. |
+| ce_command_freeze, ce_command_ack | Stamp a batch, then take the count exactly once on a matching session, generation and revision. |
+| ce_commands_take | On acknowledgement drain the matching prefix followed by later resolved commands. On mismatch drain only the latter. Refusal discards a matching prefix and keeps later commands. Read the returned span before reuse. |
+
+## Drawing
+
+From shared/canvas_store.lsrk use ce_drawer_add with the immutable plan
+string pool and one arena of CeSpan. After the last insertion use
+ce_drawer_find for stable one-based names in byte order. CeSurfaceInputs
+pairs names and plan value spans with the mounted node. CeSceneHead
+keeps the original header handle, its root range and both publication
+clocks. ce_scene_retain replaces the roots on a new core revision and
+ce_scene_roots lends the retained numbers to drawing-only revisions.
+Retire this head on replacement or session close.
+
+## Host updates
+
+Use CeFactsUpdate in shared/facts_update.lsrk with the data group's
+ce_data_fact_source and ce_update_host_facts. ce_facts_start names
+one callback, clone and optional session. ce_facts_request authorizes
+the callback once. ce_facts_updated consumes it and selects the
+session operation. ce_facts_complete returns the clone for the store
+and dirty outcomes only. Release a refused clone without replacing
+the held sample. The external caller owns its captures.

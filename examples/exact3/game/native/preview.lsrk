@@ -1,0 +1,22 @@
+pub record GnPreview:
+	width: u32
+	height: u32
+	index: u32
+	alternate: u32
+
+@export_abi
+pub fn gn_edit_preview(edit state: GnPreview) -> bool:
+	if state.alternate==0: state.alternate=1
+	else: state.alternate=0
+	return state.alternate==0
+
+@export_abi
+pub fn gn_resize_preview(edit state: GnPreview,x,y,limit: u32) -> u32:
+	var next: FixedArray[u32, 1]=fixed_new()
+	next[0]=state.index
+	let plan=gn_preview(w: state.width,h: state.height,x:,y:,limit:,edit index: next.as_mut_slice())
+	state.index=next[0]
+	if plan<3:
+		state.width=x
+		state.height=y
+	return plan

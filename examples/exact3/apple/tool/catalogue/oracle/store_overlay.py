@@ -11,26 +11,25 @@ sys.path.insert(0,str(root/"oracle"))
 from adapter import overlay
 
 
+def body(joined):
+    adapter=here/"adapter"
+    driver=(adapter/"lifecycle.rs").read_text()
+    prune=(adapter/"prune.rs").read_text().replace("self.bytes","self.row()[1]")
+    helpers=(adapter/"store.rs").read_text().replace("fn build_lock(", "pub(super) fn build_lock(")
+    bridge="at_bridge" if joined else "at_catalogue"
+    body="\n".join([f"use crate::{bridge} as at_bridge;",driver.replace("    // PRUNE",prune),
+                     helpers,(adapter/"machine.rs").read_text(),(adapter/"io.rs").read_text()])
+    assert "Sha256" not in body
+    return body
+
+
 def install(folder, library, joined=False):
     tool=folder/"exact3/apple/tool"
     assert (folder/".controls-workspace").is_file()
     store=tool/"src/build/catalogue_store.rs"
     rust=Path(os.environ["RUST_TREE"])/"apple/tool/src/build"
     assert store.read_bytes()==(rust/store.name).read_bytes()
-    body=store.read_text()
-    a=body.index("fn check(entry:")
-    b=body.index("pub(super) fn lock(path:")
-    helpers=(here/"adapter/store.rs").read_text().replace("fn build_lock(", "pub(super) fn build_lock(")
-    body=body[:a]+helpers+"\n"+body[b:]
-    a=body.index("    fn prune(&self,")
-    b=body.index("\n}",a)
-    body=body[:a]+(here/"adapter/prune.rs").read_text()+body[b:]
-    body=body[:body.index("pub(super) fn lock(path:")]+(here/"adapter/io.rs").read_text()
-    body=body.replace("fs::rename(pending, publication)", "rename_store(pending, publication)")
-    bridge="at_bridge" if joined else "at_catalogue"
-    body=body.replace("use sha2::{Digest, Sha256};",f"use crate::{bridge} as at_bridge;")
-    assert "Sha256" not in body
-    store.write_text(body)
+    store.write_text(body(joined))
     for name in ("catalogue_tests.rs","catalogue_publication_tests.rs"):
         assert (store.parent/name).read_bytes()==(rust/name).read_bytes()
     if joined:

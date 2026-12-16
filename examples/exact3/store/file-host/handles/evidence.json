@@ -1,18 +1,18 @@
 {
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
-  "compiler_sha256": "9e21113d8a883303b0af5120ce55ecf7e53561ade28538378c91621f38dc7ff4",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_sha256": "8fbe5b55a357696f495f4e19d5d131e63606f4c5c71d4e1bc829f4c03020726c",
   "host": "macOS-27.0.1-arm64-arm-64bit",
   "rung1": {
     "commands": [
       "cd $CARGO_TARGET_DIR/fh && $LASER verify $CARGO_TARGET_DIR/fh/host.lsrk --lean --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER build $CARGO_TARGET_DIR/fh/host.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/fh --static-lib $CARGO_TARGET_DIR/fh/libfh.a"
     ],
-    "verified_functions": 7,
-    "total_functions": 7,
+    "verified_functions": 8,
+    "total_functions": 13,
     "counterexamples": 0,
-    "approved": 2,
-    "residual": 0
+    "approved": 21,
+    "residual": 16
   },
   "rung2": {
     "commands": [
@@ -117,8 +117,11 @@
   "group": "handles",
   "sources": [
     "handles/handles.lsrk",
-    "handles/retire.lsrk"
+    "handles/retire.lsrk",
+    "handles/directory.lsrk",
+    "shared/name_journal.lsrk",
+    "shared/name_ops.lsrk"
   ],
-  "sha256": "b2794815af658e3657b48a0294880fc9dc76cc11af5e2d7f613a868140bb96f7",
+  "sha256": "95cd94d9944b327412087d1e9fdbd840e05abe210925e9849b91e258bdde7b0a",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

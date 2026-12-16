@@ -68,7 +68,13 @@ def overlay():
     text=(combined.work/'joined.rs').read_text()
     # Mark the first successful dispatch per function and thread, after
     # checking the native status. Per-group checks audit negative controls.
-    for name in functions:
+    # The retirement driver borrows records directly through the ABI.
+    # It has no scalar fh_calls wrapper for these three bindings.
+    direct=['retirement_step','retirement_event','retirement_at']
+    info['direct']=direct
+    instrumented=list(functions)+direct
+    assert len(set(instrumented))==len(instrumented)
+    for name in instrumented:
         pos=text.index('pub fn '+name+'(')
         insert=text.index('    Ok(out_ret)',pos)
         text=text[:insert]+f'''
@@ -91,7 +97,7 @@ def overlay():
     os.environ['FH_OVERLAY']=str(capture)
     for dependent in (False,True):
         integrate.suite(work,root,dependent,run.run,info)
-    hits={name:0 for name in functions}
+    hits={name:0 for name in instrumented}
     for p in capture.iterdir():
         hits[p.name.split('-')[-1]]+=1
     info['observed']=hits

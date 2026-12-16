@@ -1,0 +1,106 @@
+# Publish lane
+
+## Friction
+
+The first harness used include!("method.rs") in oracle/ack.rs and
+rustc reported it could not find oracle/method.rs. The generated file
+is in scratch. Use concat!(env!("TMPDIR"),"/method.rs") there. This was
+an oracle setup error. No language change requested.
+
+K reserves out. In oracle/limits.lsrk the probe
+`var out: FixedArray[u64,8]=fixed_new()` failed with
+`[LSR0002] expected binding name; found `out``. Used layout.
+The batch mutation generator assumed a blank line separated every
+declaration. The parser reported duplicate function ce_publish_bit and
+ce_publish_compare. It now copies only the indented body. Neither error
+requires a compiler change.
+
+## Unmodified Rust contract target
+
+cargo test --offline --locked -p exact-core-engine --no-fail-fast
+fails during compilation, before running tests. The body.expr fixture
+belongs to core-link, outside the publish assignment.
+
+    error[E0063]: missing field `clipboard` in initializer of `Links`
+     --> engine/core-engine/tests/../../core-link/tests/fixtures/body.expr:1:1
+      |
+    1 | exact_core_plan::Links {
+      | ^^^^^^^^^^^^^^^^^^^^^^ missing `clipboard`
+
+Keep the original fixture. Run the other binaries separately and keep
+the original failure in the aggregate result.
+
+## publisher.rs, 703 lines partial
+
+Missing capability in the scene provider — an owner that can apply,
+read and compare the full selected typed scene, including Entry.
+Run ./repro/check.sh. Its first command links repro/entry.lsrk to
+the current K scene implementation and returns 26. The guard in
+scene/snapshot.lsrk rejects removal tables above 1. The packet asks
+to remove visit 7 from table 6 in revision 2 against revision 1.
+It isolates the table gate before any lookup. It is not a full
+snapshot fixture. The complete Rust case
+publisher::tests::deltas_behind_fold_into_the_change_they_make
+replaces generation 1 of node 4 with generation 2, removes visit 7
+and inserts visit 9 while the original shown snapshot is still held.
+
+CePublishQueue now owns the pending payloads and both fold maps.
+The bridge still calls Snapshot::item, Snapshot::entry and
+Snapshot::apply, iterates typed side tables and uses Rust equality for
+roots and sides. Conversion uses temporary Rust buffers. A complete
+port needs the scene provider's typed loans before replacing these
+calls. The queue uses u32 indices and generated host slice limits.
+There is no R12 claim for arbitrarily large Rust inputs.
+
+## publish.rs, 620 lines partial
+
+Missing capability at the application boundary — a retained callable
+for a caller-supplied RowPairConfig.collect. The second command in
+./repro/check.sh checks repro/collector.lsrk and exits 1 with
+
+    repro/collector.lsrk: K line 2: expected one typed field per line
+
+Update 6 specializes a named function at the call site. The application
+supplies a function pointer in src/lib.rs and set_row_pairs stores it
+until a later take. The custom collector in tests/row_pairs.rs checks
+the old numbering before delegating. Replacing all callers with the
+default would drop that behavior. The default now runs the engine
+group's K matcher. Retain an opaque callable in the application owner
+and supply a typed invocation loan for an arbitrary registered body.
+
+The projection bridge has landed. It still borrows Rust tables and
+reader state. The publication adapter also retains the engine's
+typed installation closures, view state, native producer and receipt
+side effects. NOTES.md requests the shared loans. The line counts
+above give the scope of the affected files, not a count of untouched
+lines or an estimate of how much a compiler change would finish.
+
+## Other harness failures resolved during the port
+
+The first Cargo artifact filter required a hyphen after libexact_scene
+and raised `StopIteration`. Cargo's JSON includes the unhashed name.
+With that fixed rustc reported `the crate exact_scene requires panic
+strategy abort which is incompatible with this crate's strategy of
+unwind`. The paired driver now builds both arms with -Cpanic=abort.
+The first stock negative control gave `error: unexpected argument
+'publisher::' found`. Both filters now follow Cargo's -- delimiter.
+
+A growing Wasm memory detached the cached DataView in the original
+runner. Node reported "Cannot perform DataView.prototype.getUint8 on
+a detached ArrayBuffer". oracle/wasm_test.js now refreshes the view.
+The first combined join declared SceneMode twice. The standalone
+list now supplies the matcher dependencies only to the isolated build.
+The lead supplies those dependencies in the shared graph.
+
+The optional joint projection check first failed with E0599, no
+method named pinned_bottom on LayoutOutput. The projection provider
+is built with exact_native. Its scratch bridge now guards that call
+with the original cfg and uses zero for the absent fact. All 17
+cases then passed in the default configuration.
+
+The memory probe initially failed with E0463, can't find crate for
+exact_scene. It now gets dependency paths from the locked Cargo
+release build. An initial assertion that the small benchmark must
+allocate outside Rust was false. The 4096-word control separately
+demonstrates a runtime allocation while keeping the observed zero
+for the measured workload.

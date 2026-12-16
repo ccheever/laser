@@ -1,7 +1,7 @@
 """Differential, portable and overlay checks. No changes to RUST_TREE."""
 from pathlib import Path
 import os,sys,shutil,subprocess,json,platform,hashlib,re,runpy
-import audit,fixture,probe,seeds,launch,launch_mutations
+import audit,fixture,probe,seeds,launch
 from replay import work,run,library,replay,cases,commands,production
 
 def compile_rust(name):
@@ -22,6 +22,11 @@ def standalone():
     compile_rust("generated")
     generated=json.loads(run("./generated",log="gen.log"))
     assert min(generated["map"],generated["parse"])>=1_000_000
+    shutil.copyfile("oracle/adapter/pure.rs",work/"pure.rs")
+    shutil.copyfile("oracle/scale.rs",work/"scale.rs")
+    compile_rust("scale")
+    generated["scale"]=json.loads(run("./scale",log="scale.log"))
+    generated["header_mutant_failures"]=audit.header()
     bypass=probe.probe(work)
     return generated,bypass
 
@@ -80,16 +85,23 @@ def report(build,base,debug,generated,bypass,main,extras,faults,tests,negative,c
                 "cargo run --offline --locked -p exact-apple-tool --example ordering_cases",
                 "cargo tree --offline --locked -p exact-apple-session -e normal --target <rustc host> (both fixture flag sets)",
                 "rustc -O --edition=2021 generated.rs -L . -lstatic=ordering -o generated && ./generated",
-                "oracle/probe.py probe(work)","bash oracle/mutate.sh parse map escape format stage args"]),
+                "rustc -O --edition=2021 scale.rs -L . -lstatic=ordering -o scale && ./scale",
+                "laser test m11.lsrk --json --pilot-fuel 50000000 (expect header failures)",
+                "oracle/probe.py probe(work)","oracle/audit.py survey() verifies retained sweep digests"]),
         rung3=dict(claimed=False,tests=tests,reference_control=control,exclusion="lib_tests.rs termination case targets PID 1"),
         scaffold_lines={str(p):len(p.read_bytes().splitlines()) for p in sorted(Path("oracle").rglob("*.rs"))})
-    Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
+    data=json.dumps(evidence,indent=2)+"\n"
+    (work/"evidence.json").write_text(data)
+    if tests is None:
+        print("Rungs 1 and 2 passed",flush=True)
+        return
+    Path(os.getenv("ORDER_EVIDENCE","evidence.json")).write_text(data)
     if len(tests)!=4 or any(t["status"] or not t["passed"] for t in tests): sys.exit(1)
     if tests[0]["passed"]!=8 or tests[1]["passed"]!=4: sys.exit("missing assigned tests")
 
 def main():
     mode=sys.argv[1:]
-    if mode not in ([],["bench"],["build"]): sys.exit("usage: ./check.sh [build|bench]")
+    if mode not in ([],["bench"],["build"],["differential"]): sys.exit("usage: ./check.sh [build|bench|differential]")
     build=library()
     if mode==["bench"]: return bench()
     basic=replay("cases",cases())
@@ -104,9 +116,9 @@ def main():
     fixture_body=fixture.assemble(work)+graph
     extras=replay("fixtures",fixture_body)
     negative=seeds.refuse(fixture_body)
-    observed["kmutate"]=launch_mutations.survey()
-    faults=audit.survey()
-    tests=integration.integrate()
-    report(build,base,debug,generated,bypass,basic,extras,faults,tests,negative,integration.reference_control(tests[-1]),observed)
+    tests=None if mode==["differential"] else integration.integrate()
+    control=integration.reference_control(tests[-1]) if tests else None
+    faults,observed["kmutate"]=audit.survey()
+    report(build,base,debug,generated,bypass,basic,extras,faults,tests,negative,control,observed)
 
 if __name__=="__main__": main()

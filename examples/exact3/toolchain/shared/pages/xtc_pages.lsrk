@@ -1,0 +1,61 @@
+from "types.lsrk" import XtcPreparedCatalog
+
+// A borrowed head lives in slot one. A nonempty list of immutable
+// pages lives in slot two. The caller retains both loans until terminal.
+pub record XtcPageInstall:
+	count: u32
+	cursor: u32
+	pending: u32
+
+pub fn xtc_pages_new() -> XtcPreparedCatalog:
+	return XtcPreparedCatalog(head_bytes: 0,history_pages: 0)
+
+pub fn xtc_pages_bind(edit row: XtcPreparedCatalog, count: u32) -> XtcPageInstall:
+	requires row.head_bytes==0 and row.history_pages==0
+	facets no_gc, fuel
+	row.head_bytes=1
+	var op: u32=3
+	if count>0:
+		row.history_pages=2
+		op=1
+	return XtcPageInstall(count:,cursor: 0,pending: op)
+
+// Resolve the next data loan. A directory operation has no data.
+pub fn xtc_pages_find(row: XtcPreparedCatalog, job: XtcPageInstall) -> u32:
+	requires job.cursor<=job.count
+	facets no_gc, fuel
+	if job.pending==2 and job.cursor<job.count: return row.history_pages
+	if job.pending==4 and job.cursor==job.count: return row.head_bytes
+	return 0
+
+// 1 open catalog, 2 immutable page, 3 open trust, 4 atomic head.
+// 5 success, 6 failure. Consume a matching completion exactly once.
+pub fn xtc_pages_finish(edit job: XtcPageInstall, op, index: u32, ok: bool) -> u32:
+	requires job.cursor<=job.count
+	facets no_gc, fuel
+	if op==0 or op>4 or job.pending!=op or job.cursor!=index: return 255
+	if not ok:
+		job.pending=6
+		return 6
+	if op==1:
+		if job.count==0 or index!=0: return 255
+		job.pending=2
+	if op==2:
+		if index==job.count: return 255
+		job.cursor+=1
+		if job.cursor==job.count: job.pending=3
+	if op>=3:
+		if index!=job.count: return 255
+		job.pending=op+1
+	return job.pending
+
+pub fn xtc_pages_name(hash: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let need=as_u64(hash.len)+4
+	if need>as_u64(dst.len): return need
+	for i in 0..<hash.len:
+		dst[i]=hash[i]
+	let suffix=b".txt"
+	for i in 0..<4:
+		dst[hash.len+i]=suffix[i]
+	return need

@@ -17,11 +17,12 @@
                 request,cfg!(test),difference.is_some(),faults,bit).unwrap();
             match phase {
                 1=>{
-                    let (looks,mut scopes)=(self.looks.clone(), self.scopes.clone());
+                    let (looks,claims)=self.looks.views_snapshot();
+                    let mut scopes=self.scopes.clone();
                     scopes.settings=None;
                     #[cfg(debug_assertions)]
                     scopes.faults.set(0);
-                    proof=Some((looks,scopes));
+                    proof=Some((looks,scopes,claims));
                 }
                 #[cfg(all(test, debug_assertions))]
                 10=>proof.as_mut().unwrap().0.repack_proof(),
@@ -36,7 +37,7 @@
                 #[cfg(debug_assertions)]
                 3=>crate::warn::after_present(self,report.as_ref().unwrap()),
                 4=>{
-                    let (looks,scopes)=proof.as_mut().unwrap();
+                    let (looks,scopes,_)=proof.as_mut().unwrap();
                     present::present(self.read(),looks,scopes,settings,self.calls.present,Some(breaks.take().unwrap()));
                 }
                 5=>difference=self.looks.first_unlike(&proof.as_ref().unwrap().0),
