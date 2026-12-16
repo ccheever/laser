@@ -4,7 +4,7 @@ import os
 import json
 import re
 import subprocess
-from original import calls
+from original import calls, view_modules
 
 here = Path(__file__).resolve().parent
 
@@ -27,12 +27,7 @@ replacements = {
 
 
 def modules(src, pinned):
-    producer = (pinned/'producer.rs').read_text()
-    pixel = (pinned/'pixel.rs').read_text()
-    parts = [re.search('pub enum '+name+r' \{[^}]*\}', producer)[0] for name in ['Role','Sampled']]
-    parts += ['mod producer {use exact_game_core::data::refusal::Fragment;',
-              '#[derive(Clone,Copy)] pub struct PixelView {'+producer.split('pub struct PixelView {')[1].split('}')[0]+'}',
-              pixel[pixel.index('impl PixelView {'):pixel.index('#[derive(Clone, Copy)]\npub(crate) struct PixelConfig')],'}']
+    parts = view_modules(pinned)
     for name in ['looks','view','refusal']:
         parts.append(f'#[path="{src}/{name}.rs"] mod '+('actual' if name=='refusal' else name)+';')
     parts.append(f'#[path="{src.parents[1]}/data/src/refusal.rs"] mod wire;')
