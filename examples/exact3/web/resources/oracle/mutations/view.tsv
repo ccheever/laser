@@ -1,2 +1,41 @@
 file	line	class	was	became	result	seconds	source
-view.lsrk	223	1	(known&1)==0	true	refused	416	if (known&1)==0: return 2
+view.lsrk	25	1	and	or	refused	2	return id==75 and tag.len==1 and tag[0]==97 and text==0
+view.lsrk	25	1	==	!=	refused	3	return id==75 and tag.len==1 and tag[0]==97 and text==0
+view.lsrk	41	1	and	or	refused	3	return controlled==1 and (resources==1 or ((handlers==1 or timers==1) and admits_text==0))
+view.lsrk	45	1	or	and	refused	3	return turns==1 or resources==1 or routes==1 or reach==1 or extended==1
+view.lsrk	50	1	==	!=	refused	3	return window==1 or web_resource_ordinary_live(turns:, resources:, routes:, reach:, extended: 0) or (extended==1 and form==0)
+view.lsrk	50	1	and	or	refused	3	return window==1 or web_resource_ordinary_live(turns:, resources:, routes:, reach:, extended: 0) or (extended==1 and form==0)
+view.lsrk	56	1	turns==1 or releases==1 or local_style==1 or window==1 or extended==1	true	refused	2	if turns==1 or releases==1 or local_style==1 or window==1 or extended==1: return true
+view.lsrk	56	1	or	and	refused	2	if turns==1 or releases==1 or local_style==1 or window==1 or extended==1: return true
+view.lsrk	57	1	==	!=	refused	3	if controlled==1 and outside==0: return true
+view.lsrk	58	1	or	and	refused	2	return platforms==1 or auth==1 or keyed==1 or graphql==1 or owned_delayed==1 or reachend==1 or navigate==1
+view.lsrk	58	1	==	!=	refused	4	return platforms==1 or auth==1 or keyed==1 or graphql==1 or owned_delayed==1 or reachend==1 or navigate==1
+view.lsrk	62	1	==	!=	refused	3	if session==1 and uses==1: return true
+view.lsrk	72	1	==	!=	refused	2	if development==1 or transactional==1:
+view.lsrk	87	1	>	>=	refused	3	if region.len>dst.len: return -1
+view.lsrk	91	1	>	>=	refused	2	if reached.len>dst.len: return -1
+view.lsrk	98	1	or	and	refused	10	return order[a]>order[b] or (order[a]==order[b] and a>b)
+view.lsrk	105	1	child+1<end and web_resources_after(order:, a: indices.at(child+1), b: indices.at(child))	true	refused	2	if child+1<end and web_resources_after(order:, a: indices.at(child+1), b: indices.at(child)): child+=1
+view.lsrk	116	1	not indices.push(i)	false	refused	3	if not indices.push(i): return -5
+view.lsrk	122	1	end>1	false	refused	4	while end>1:
+view.lsrk	142	1	end<start or end>rows.len	true	refused	3	if end<start or end>rows.len: return -3
+view.lsrk	145	1	!=	==	refused	2	if start!=rows.len: return -3
+view.lsrk	148	1	initializers.len!=0	false	refused	3	if initializers.len!=0:
+view.lsrk	152	1	true	false	refused	2	var wrap=true
+view.lsrk	153	1	and	or	refused	3	if lazy==1 and initializers.len==0 and indices.len!=0:
+view.lsrk	168	1	not	(removed)	refused	2	if not web_resources_put(edit dst:, edit pos:, s: b"]"): return -1
+view.lsrk	185	1	(known&4096)==0	false	refused	2	if (known&4096)==0: return 14
+view.lsrk	190	1	(known&32768)==0	true	refused	2	if (known&32768)==0: return 17
+view.lsrk	191	1	==	!=	refused	2	if (answers&32768)==0: return 1
+view.lsrk	196	1	(known&4194304)==0	false	refused	3	if (known&4194304)==0: return 24
+view.lsrk	200	1	(known&16777216)==0	true	refused	3	if (known&16777216)==0: return 26
+view.lsrk	216	1	==	!=	refused	4	if which==0:
+view.lsrk	224	1	!=	==	refused	3	else if (facts&mask)!=0:
+view.lsrk	224	1	(facts&mask)!=0	false	refused	3	else if (facts&mask)!=0:
+view.lsrk	224	1	(facts&mask)!=0	true	refused	2	else if (facts&mask)!=0:
+view.lsrk	228	1	or	and	refused	2	if which==1 or which==2:
+view.lsrk	235	1	(facts&16)!=0	true	refused	2	if (facts&16)!=0: return 1
+view.lsrk	235	1	!=	==	refused	3	if (facts&16)!=0: return 1
+view.lsrk	246	1	(known&4)==0	true	refused	2	if (known&4)==0: return 4
+view.lsrk	251	1	==	!=	refused	3	if (facts&16)==0:
+view.lsrk	254	1	(known&32)==0	true	refused	2	if (known&32)==0: return 7

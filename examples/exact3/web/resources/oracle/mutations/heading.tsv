@@ -1,2 +1,41 @@
 file	line	class	was	became	result	seconds	source
-heading.lsrk	26	1	kind==2	false	refused	213	if kind==2: return 512
+heading.lsrk	8	1	id==30	true	refused	1	if id==30: return 2
+heading.lsrk	26	1	kind==2	false	refused	1	if kind==2: return 512
+heading.lsrk	27	1	kind==3	false	refused	1	if kind==3:
+heading.lsrk	28	1	not heading	false	refused	1	if not heading: return as_i64(state)
+heading.lsrk	31	1	binding==2	true	refused	1	if binding==2:
+heading.lsrk	35	1	>	>=	refused	2	if level>6:
+heading.lsrk	35	1	level>6	false	refused	1	if level>6:
+heading.lsrk	47	1	==	!=	refused	1	if level==0: level=2
+heading.lsrk	48	1	level>6	false	refused	1	if level>6: return -6
+heading.lsrk	49	1	dst.len<2	true	refused	2	if dst.len<2: return -1
+heading.lsrk	49	1	dst.len<2	false	refused	1	if dst.len<2: return -1
+heading.lsrk	60	1	or	and	refused	1	if bindings.len%5!=0 or first>n or count>n-first: return -3
+heading.lsrk	60	1	bindings.len%5!=0 or first>n or count>n-first	false	refused	1	if bindings.len%5!=0 or first>n or count>n-first: return -3
+heading.lsrk	62	1	!=	==	refused	1	if bindings[5*i]!=0: continue
+heading.lsrk	77	1	first>bindings.len/5 or nodes[8*site+5]>bindings.len/5-first	false	refused	1	if first>bindings.len/5 or nodes[8*site+5]>bindings.len/5-first: return -3
+heading.lsrk	77	1	first>bindings.len/5 or nodes[8*site+5]>bindings.len/5-first	true	refused	1	if first>bindings.len/5 or nodes[8*site+5]>bindings.len/5-first: return -3
+heading.lsrk	78	1	web_view_binding(nodes:, bindings:, site:, kind: 0, id: 52)==none	true	refused	1	if web_view_binding(nodes:, bindings:, site:, kind: 0, id: 52)==none: continue
+heading.lsrk	78	1	==	!=	refused	1	if web_view_binding(nodes:, bindings:, site:, kind: 0, id: 52)==none: continue
+heading.lsrk	80	1	==	!=	refused	1	if key==none: return 0
+heading.lsrk	89	1	!=	==	refused	1	if resources==0 or pane!=1 or outlet!=1: return 0
+heading.lsrk	89	1	!=	==	refused	1	if resources==0 or pane!=1 or outlet!=1: return 0
+heading.lsrk	90	1	!=	==	refused	1	if instructions.len%6!=0: return -3
+heading.lsrk	93	1	or	and	refused	1	if op==8 or op==42 or op==43 or op==45 or op==50 or (op>=53 and op<=60): return 1
+heading.lsrk	93	1	==	!=	refused	1	if op==8 or op==42 or op==43 or op==45 or op==50 or (op>=53 and op<=60): return 1
+heading.lsrk	93	1	==	!=	refused	1	if op==8 or op==42 or op==43 or op==45 or op==50 or (op>=53 and op<=60): return 1
+heading.lsrk	101	1	parent==site and arm==outer	false	refused	2	if parent==site and arm==outer: return 0
+heading.lsrk	101	1	parent==site and arm==outer	true	refused	1	if parent==site and arm==outer: return 0
+heading.lsrk	102	1	parent==web_view_none() and arm!=web_view_none()	true	refused	1	if parent==web_view_none() and arm!=web_view_none(): return arm+1
+heading.lsrk	102	1	!=	==	refused	2	if parent==web_view_none() and arm!=web_view_none(): return arm+1
+heading.lsrk	108	1	not web_view_valid(nodes:, regions:, arms:, bindings:, handlers:, actions:)	true	refused	1	if not web_view_valid(nodes:, regions:, arms:, bindings:, handlers:, actions:): return -3
+heading.lsrk	108	1	not	(removed)	refused	1	if not web_view_valid(nodes:, regions:, arms:, bindings:, handlers:, actions:): return -3
+heading.lsrk	111	1	!=	==	refused	1	if site>=nn or baked.len!=nr or selected.len!=nr or component.len!=nr: return -3
+heading.lsrk	113	1	!=	==	refused	2	if nodes[site*8+7]!=0 or web_view_binding(nodes:, bindings:, site:, kind: 0, id: 51)!=none: return 0
+heading.lsrk	115	1	and	or	refused	1	if outer!=none and not web_view_baked_arm(regions:, arms:, baked:, arm: outer): return 0
+heading.lsrk	116	1	arms.len==none	true	refused	1	if arms.len==none: return -1
+heading.lsrk	122	1	<	<=	refused	1	for a in 0..<arms.len:
+heading.lsrk	126	1	or	and	refused	1	if frame==none or component[r]!=0:
+heading.lsrk	129	1	not links.push(heads.at(frame))	false	refused	2	if not links.push(heads.at(frame)): return -1
+heading.lsrk	138	1	<	<=	refused	1	for i in 0..<count:
+heading.lsrk	139	1	and	or	refused	1	if selected[r]!=none and selected[r]!=i: continue

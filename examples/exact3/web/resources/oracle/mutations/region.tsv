@@ -1,2 +1,41 @@
 file	line	class	was	became	result	seconds	source
-region.lsrk	62	1	kind==2 and count==2	true	refused	438	if kind==2 and count==2:
+region.lsrk	29	1	flags>7	false	refused	1	if flags>7: return -3
+region.lsrk	29	1	flags>7	true	refused	1	if flags>7: return -3
+region.lsrk	29	1	>	>=	refused	1	if flags>7: return -3
+region.lsrk	31	1	<	<=	refused	0	for i in 0..<7:
+region.lsrk	32	1	args.len-cursor<4	true	refused	1	if args.len-cursor<4: return -3
+region.lsrk	35	1	n>args.len-cursor	true	refused	1	if n>args.len-cursor: return -3
+region.lsrk	35	1	n>args.len-cursor	false	refused	1	if n>args.len-cursor: return -3
+region.lsrk	35	1	>	>=	refused	1	if n>args.len-cursor: return -3
+region.lsrk	38	1	!=	==	refused	1	let joined=(flags&1)!=0
+region.lsrk	39	1	!=	==	refused	1	let index=(flags&2)!=0
+region.lsrk	41	1	!=	==	refused	1	let qualified=(flags&4)!=0
+region.lsrk	42	1	kind==0 and count==1	true	refused	1	if kind==0 and count==1:
+region.lsrk	42	1	and	or	refused	1	if kind==0 and count==1:
+region.lsrk	42	1	==	!=	refused	1	if kind==0 and count==1:
+region.lsrk	43	1	indexed	false	refused	1	if indexed: return web_expr_print(form: WEB_RESOURCES_FORM_0, args:, edit dst:)
+region.lsrk	44	1	joined	false	refused	1	if joined: return web_expr_print(form: WEB_RESOURCES_FORM_1, args:, edit dst:)
+region.lsrk	44	1	joined	true	refused	1	if joined: return web_expr_print(form: WEB_RESOURCES_FORM_1, args:, edit dst:)
+region.lsrk	46	1	==	!=	refused	1	if kind==0 and count==2:
+region.lsrk	46	1	and	or	refused	1	if kind==0 and count==2:
+region.lsrk	46	1	==	!=	refused	1	if kind==0 and count==2:
+region.lsrk	46	1	kind==0 and count==2	true	refused	1	if kind==0 and count==2:
+region.lsrk	47	1	indexed	true	refused	1	if indexed: return web_expr_print(form: WEB_RESOURCES_FORM_3, args:, edit dst:)
+region.lsrk	48	1	joined	false	refused	1	if joined: return web_expr_print(form: WEB_RESOURCES_FORM_4, args:, edit dst:)
+region.lsrk	48	1	joined	true	refused	1	if joined: return web_expr_print(form: WEB_RESOURCES_FORM_4, args:, edit dst:)
+region.lsrk	50	1	kind==1 and count==1	false	refused	2	if kind==1 and count==1:
+region.lsrk	50	1	==	!=	refused	1	if kind==1 and count==1:
+region.lsrk	50	1	and	or	refused	1	if kind==1 and count==1:
+region.lsrk	51	1	indexed	false	refused	1	if indexed:
+region.lsrk	51	1	indexed	true	refused	1	if indexed:
+region.lsrk	52	1	qualified	false	refused	1	if qualified: return web_expr_print(form: WEB_RESOURCES_FORM_6, args:, edit dst:)
+region.lsrk	52	1	qualified	true	refused	1	if qualified: return web_expr_print(form: WEB_RESOURCES_FORM_6, args:, edit dst:)
+region.lsrk	55	1	qualified	true	refused	1	if qualified: return web_expr_print(form: WEB_RESOURCES_FORM_8, args:, edit dst:)
+region.lsrk	55	1	qualified	false	refused	1	if qualified: return web_expr_print(form: WEB_RESOURCES_FORM_8, args:, edit dst:)
+region.lsrk	58	1	index	true	refused	1	if index: return web_expr_print(form: WEB_RESOURCES_FORM_10_X, args:, edit dst:)
+region.lsrk	60	1	index	true	refused	1	if index: return web_expr_print(form: WEB_RESOURCES_FORM_11_X, args:, edit dst:)
+region.lsrk	62	1	kind==2 and count==2	true	refused	2	if kind==2 and count==2:
+region.lsrk	62	1	kind==2 and count==2	false	refused	1	if kind==2 and count==2:
+region.lsrk	62	1	and	or	refused	1	if kind==2 and count==2:
+region.lsrk	63	1	indexed	false	refused	1	if indexed: return web_expr_print(form: WEB_RESOURCES_FORM_12, args:, edit dst:)
+region.lsrk	63	1	indexed	true	refused	1	if indexed: return web_expr_print(form: WEB_RESOURCES_FORM_12, args:, edit dst:)
