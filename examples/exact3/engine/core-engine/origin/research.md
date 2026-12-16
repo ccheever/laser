@@ -222,3 +222,14 @@ span with an unusable payload and an empty present span at the exact end.
 A Rust compile gave E0599, no method named push found for a tuple. The
 style tuple shadowed the text field vector. Giving the tuple a distinct
 name resolved that issue.
+
+## Reload transaction
+
+The two candidate slots now follow a single K record. The K transition
+selects which slot to fill or open, which URL to use and whether the
+winning report needs a route reset. The old engine stays read only.
+Successful publication closes the state machine. Rust holds the plan
+and session provider returns and drops unpublished candidates. The
+public URL and projection errors and the source-refresh prefix are
+written in K after a whole-buffer capacity check. The Debug rendering
+of ActionFault and exact_location::Refusal remains Rust work.

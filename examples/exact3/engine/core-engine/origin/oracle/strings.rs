@@ -145,6 +145,40 @@ fn main() {
                 );
             }
         }
+        let mut stage = ce_origin_stage(i as u64, opened, &input).unwrap();
+        assert_eq!(stage.url, url, "{i} {input:?}");
+        let mut next = ce_origin_resume(&mut stage, true, &input, b"").unwrap();
+        if url == 0 {
+            assert_eq!(next, 0);
+        } else {
+            assert_eq!(next, if opened { 1 } else { 2 });
+            assert_eq!(ce_origin_resume(&mut stage, true, &input, b"").unwrap(), 3);
+            assert_eq!(ce_origin_resume(&mut stage, true, &input, b"").unwrap(), 4);
+            let final_url = if present { &input[..] } else { b"/" };
+            next = ce_origin_resume(&mut stage, true, &input, final_url).unwrap();
+            assert_eq!(
+                (next, stage.published, stage.reset),
+                (5, 1, (url == 3 && !present) as u8),
+                "{i} {input:?}"
+            );
+        }
+        let mut dst = vec![0; input.len() + 64];
+        let tag = (i % 3 + 1) as u32;
+        let size = ce_origin_reason(tag, &input, &mut dst).unwrap();
+        if let Ok(detail) = std::str::from_utf8(&input) {
+            let reason = match tag {
+                1 => format!("open / for a plan without routes (got {detail})"),
+                2 => format!("{detail} launches at a location the table refuses"),
+                _ => format!("terminal source refresh failed: {detail}"),
+            };
+            assert_eq!(&dst[..size as usize], reason.as_bytes(), "{i} {input:?}");
+            assert_eq!(
+                ce_origin_reason(tag, &input, &mut dst[..reason.len() - 1]).unwrap(),
+                1u64 << 32
+            );
+        } else {
+            assert_eq!(size, 2u64 << 32, "{i} {input:?}");
+        }
         n += 1;
     }
     println!("{n} {invalid}");

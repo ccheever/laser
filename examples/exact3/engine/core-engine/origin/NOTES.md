@@ -54,3 +54,14 @@ names, handlers, paints and scroll bounds, and a publication loan that
 keeps the node and UTF-8 output slices alive for host/terminal.
 CeOriginEntry uses the shared CeTerminalNodeMeta without redefining it.
 The existing Rust boundary still needs to return owned BTreeMap values.
+
+### Terminal reload
+
+Please provide a K loan for a sibling shell created by build_shell with
+the same link selection and fresh window and host inputs. The core-plan
+types CpTerminalCarry and CpCarryReport already name the payloads. The
+missing operations are extracting the live carry from the old session,
+booting with that loan and releasing both typed candidates across calls
+to route projection. The local CeOriginReload owns the two candidate
+positions, phase, URL choice and publication decision. The provider
+retains the actual sessions and Value rows.
