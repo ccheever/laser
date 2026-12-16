@@ -9,11 +9,17 @@ files=['vendor/base/007/text.lsrk',group+'.lsrk']
 if group=='place': files.insert(1,'vendor/base/007/radix.lsrk')
 if group=='development': files=[p for p in P('join.list').read_text().splitlines() if 'observe' not in p and 'digest' not in p and 'location' not in p]
 if group=='compile': files.insert(1,'publication.lsrk')
-keys={'compile':['compile'],'selection':['select','event'],'publication':['mapping','design','intern'],'runtime':['history','release','mask','tree','arms','lifecycle'],'development':['decl','keys','source'],'place':['place'], 'canonical':['image','canonical']}[group]
+if group in ('ledger','walk','subjects'): files.insert(1,'runtime.lsrk')
+if group=='catalog': files.insert(1,'publication.lsrk')
+if group=='subjects': files.insert(1,'selection.lsrk')
+keys={'ledger':['ledger'],'catalog':['catalog'],'walk':['walk'],'subjects':['subjects'],'compile':['compile'],'selection':['select','event'],'publication':['mapping','design','intern'],'runtime':['history','release','mask','tree','arms','lifecycle'],'development':['decl','keys','source'],'place':['place'], 'canonical':['image','canonical']}[group]
 tests=[x for x in cases if any('fn test_ce_inspect_'+n in x for n in keys)]
 assert tests
 src.write_text(P(os.environ['CE_TYPES']).read_text()+'\n'+'\n'.join(re.sub(r'^from .*$','',P(p).read_text(),flags=re.M) for p in files)+'\n'+'\n'.join(tests))
-if group=='runtime':
+if 'runtime.lsrk' in files:
     src.write_text(src.read_text()+'\n'+P('development.lsrk').read_text().split('@export_abi')[0])
+if 'subjects.lsrk' in files:
+    from providers import providers
+    src.write_text(providers()+src.read_text())
 subprocess.run([os.environ['LASER'],'build',src,'--lean','--target=wasm32','--dev','-o','test.wasm'],check=True)
 subprocess.run(['node',os.environ['CE_WASM'],'test.wasm'],check=True,timeout=12)

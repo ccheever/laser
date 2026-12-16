@@ -29,6 +29,9 @@ def run(*cmd,cwd=None,fail=False):
 def sources(files=None):
     if files is None: files=P("join.list").read_text().splitlines()
     body=re.sub(r'^from .*$', '', '\n'.join(P(p).read_text() for p in ['../types.lsrk']+files),flags=re.M)+'\n'
+    if "subjects.lsrk" in files:
+        from providers import providers
+        body=providers()+body
     return re.sub(r'^(  )+',lambda m:'\t'*(len(m[0])//2),body,flags=re.M)
 
 def harvest():
