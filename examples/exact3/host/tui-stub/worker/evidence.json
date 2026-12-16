@@ -1,6 +1,6 @@
 {
   "group": "worker",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
@@ -33,31 +33,31 @@
       "exit": 0
     },
     {
-      "command": "laser test $TMPDIR/changed.lsrk",
+      "command": "laser test $TMPDIR/changed.lsrk --json",
       "exit": 1,
       "before": "cell[0]-=1",
       "after": "cell[0]-=0"
     },
     {
-      "command": "laser test $TMPDIR/changed.lsrk",
+      "command": "laser test $TMPDIR/changed.lsrk --json",
       "exit": 1,
       "before": "selected=valid",
       "after": "selected=not valid"
     },
     {
-      "command": "laser test $TMPDIR/changed.lsrk",
+      "command": "laser test $TMPDIR/changed.lsrk --json",
       "exit": 1,
       "before": "cell[2]=1",
       "after": "cell[2]=0"
     },
     {
-      "command": "laser test $TMPDIR/changed.lsrk",
+      "command": "laser test $TMPDIR/changed.lsrk --json",
       "exit": 1,
       "before": "pending or dirty",
       "after": "pending and dirty"
     },
     {
-      "command": "laser test $TMPDIR/changed.lsrk",
+      "command": "laser test $TMPDIR/changed.lsrk --json",
       "exit": 1,
       "before": "not busy or quit",
       "after": "not busy and quit"

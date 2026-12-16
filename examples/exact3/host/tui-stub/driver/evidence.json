@@ -1,6 +1,6 @@
 {
   "group": "driver",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
@@ -33,37 +33,37 @@
       "exit": 0
     },
     {
-      "command": "laser test $TMPDIR/changed.lsrk",
+      "command": "laser test $TMPDIR/changed.lsrk --json",
       "exit": 1,
       "before": "return 3\n\tif gr_eq",
       "after": "return 2\n\tif gr_eq"
     },
     {
-      "command": "laser test $TMPDIR/changed.lsrk",
+      "command": "laser test $TMPDIR/changed.lsrk --json",
       "exit": 1,
       "before": "Control+Alt+z",
       "after": "Control+Alt+y"
     },
     {
-      "command": "laser test $TMPDIR/changed.lsrk",
+      "command": "laser test $TMPDIR/changed.lsrk --json",
       "exit": 1,
       "before": "b\"inline\"",
       "after": "b\"inlinE!\""
     },
     {
-      "command": "laser test $TMPDIR/changed.lsrk",
+      "command": "laser test $TMPDIR/changed.lsrk --json",
       "exit": 1,
       "before": "digit>5",
       "after": "digit>=5"
     },
     {
-      "command": "laser test $TMPDIR/changed.lsrk",
+      "command": "laser test $TMPDIR/changed.lsrk --json",
       "exit": 1,
       "before": "if failed: return 3",
       "after": "if failed: return 4"
     },
     {
-      "command": "laser test $TMPDIR/changed.lsrk",
+      "command": "laser test $TMPDIR/changed.lsrk --json",
       "exit": 1,
       "before": "end<20000000",
       "after": "end<19999999"
@@ -116,8 +116,8 @@
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
-    "approved": 119,
-    "residual": 57
+    "approved": 120,
+    "residual": 56
   },
   "rung2": {
     "arms": [

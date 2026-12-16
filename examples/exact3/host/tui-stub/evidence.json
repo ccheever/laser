@@ -1,5 +1,5 @@
 {
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "commands": [
@@ -116,7 +116,7 @@
       "exit": 0
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "reload/ring.lsrk",
@@ -126,7 +126,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "reload/ring.lsrk",
@@ -136,7 +136,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "reload/wake.lsrk",
@@ -146,7 +146,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "reload/wake.lsrk",
@@ -156,7 +156,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "reload/wake.lsrk",
@@ -166,7 +166,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "reload/wake.lsrk",
@@ -176,7 +176,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "reload/wake.lsrk",
@@ -186,7 +186,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "reload/labels.lsrk",
@@ -196,7 +196,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "reload/labels.lsrk",
@@ -206,7 +206,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "reload/labels.lsrk",
@@ -216,7 +216,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "reload/labels.lsrk",
@@ -226,7 +226,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "reload/metrics.lsrk",
@@ -236,7 +236,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "reload/metrics.lsrk",
@@ -246,7 +246,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "reload/metrics.lsrk",
@@ -256,7 +256,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "reload/metrics.lsrk",
@@ -266,7 +266,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "reload/hot.lsrk",
@@ -276,7 +276,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "reload/hot.lsrk",
@@ -286,7 +286,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "reload/hot.lsrk",
@@ -296,7 +296,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "reload/hot.lsrk",
@@ -306,7 +306,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "reload/hot.lsrk",
@@ -316,7 +316,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "reload/shape.lsrk",
@@ -326,7 +326,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "reload/shape.lsrk",
@@ -336,7 +336,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "reload/status.lsrk",
@@ -346,7 +346,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "reload/status.lsrk",
@@ -356,7 +356,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "reload/metrics.lsrk",
@@ -366,7 +366,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "reload/native.lsrk",
@@ -376,7 +376,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "reload/native.lsrk",
@@ -386,7 +386,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "reload/native.lsrk",
@@ -396,7 +396,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "surface/signature.lsrk",
@@ -406,7 +406,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "surface/signature.lsrk",
@@ -416,7 +416,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "surface/signature.lsrk",
@@ -426,7 +426,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "surface/frames.lsrk",
@@ -436,7 +436,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "surface/frames.lsrk",
@@ -446,7 +446,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "surface/frames.lsrk",
@@ -456,7 +456,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "surface/frames.lsrk",
@@ -466,7 +466,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "surface/session.lsrk",
@@ -476,7 +476,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "surface/session.lsrk",
@@ -486,7 +486,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "surface/session.lsrk",
@@ -496,7 +496,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "surface/session.lsrk",
@@ -506,7 +506,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "surface/session.lsrk",
@@ -516,7 +516,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "surface/conversion.lsrk",
@@ -526,7 +526,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "surface/conversion.lsrk",
@@ -536,7 +536,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "surface/conversion.lsrk",
@@ -546,7 +546,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "surface/conversion.lsrk",
@@ -556,7 +556,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "surface/conversion.lsrk",
@@ -566,7 +566,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "surface/conversion.lsrk",
@@ -576,7 +576,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "surface/properties.lsrk",
@@ -586,7 +586,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "surface/properties.lsrk",
@@ -596,7 +596,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "surface/properties.lsrk",
@@ -606,7 +606,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "surface/properties.lsrk",
@@ -616,7 +616,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "surface/args.lsrk",
@@ -626,7 +626,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "surface/args.lsrk",
@@ -636,7 +636,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "surface/args.lsrk",
@@ -646,7 +646,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "surface/args.lsrk",
@@ -656,7 +656,7 @@
       "expected": "test failure"
     },
     {
-      "command": "laser test $TMPDIR/mutant.lsrk",
+      "command": "laser test $TMPDIR/mutant.lsrk --json",
       "exit": 1,
       "mutation": {
         "path": "surface/args.lsrk",
@@ -716,14 +716,16 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "vendor": {
     "sources": {
-      "base/codec.lsrk": "../../base/snapshot/006/codec.lsrk",
-      "base/radix.lsrk": "../../base/snapshot/006/radix.lsrk",
-      "base/text.lsrk": "../../base/snapshot/006/text.lsrk",
+      "base/codec.lsrk": "../../base/snapshot/007/codec.lsrk",
+      "base/radix.lsrk": "../../base/snapshot/007/radix.lsrk",
+      "base/table.lsrk": "../../base/snapshot/007/table.lsrk",
+      "base/text.lsrk": "../../base/snapshot/007/text.lsrk",
       "grants/codec.lsrk": "../../grants/codec.lsrk",
       "grants/sha256.lsrk": "../../grants/sha256.lsrk",
       "grants/text.lsrk": "../../grants/text.lsrk",
       "host/terminal/color.lsrk": "../../host/terminal/color.lsrk",
       "host/terminal/image.lsrk": "../../host/terminal/image.lsrk",
+      "host/terminal/shared.lsrk": "../../host/terminal/shared.lsrk",
       "host/terminal/surface.lsrk": "../../host/terminal/surface.lsrk",
       "plan/kernel-helpers/debug.lsrk": "../../plan/kernel-helpers/debug.lsrk",
       "plan/kernel-helpers/types.lsrk": "../../plan/kernel-helpers/types.lsrk",
@@ -773,12 +775,12 @@
     "wasm": 20
   },
   "rung1": {
-    "approved": 1277,
-    "residual": 503
+    "approved": 1313,
+    "residual": 546
   },
   "groups": {
-    "joint_wasm": 78,
-    "joint_native": 78,
+    "joint_wasm": 111,
+    "joint_native": 111,
     "siblings": 61,
     "order": [
       "reload",
@@ -810,29 +812,36 @@
       "worker/worker.lsrk",
       "driver/../vendor/base/text.lsrk",
       "driver/../vendor/grants/text.lsrk",
-      "driver/driver.lsrk"
+      "driver/driver.lsrk",
+      "reload/facade.lsrk",
+      "reload/retire.lsrk",
+      "reload/boot.lsrk",
+      "reload/dispatch.lsrk",
+      "reload/retain.lsrk",
+      "reload/failure.lsrk",
+      "reload/snapshot.lsrk"
     ],
     "inventory": 19,
     "coverage": {
-      "0": {
-        "untouched": {
-          "files": 5,
-          "lines": 2708
+      "2": {
+        "complete": {
+          "files": 4,
+          "lines": 1617
+        },
+        "partial": {
+          "files": 11,
+          "lines": 9793
         }
       },
-      "2": {
-        "partial": {
-          "files": 12,
-          "lines": 11083
-        },
-        "complete": {
-          "files": 2,
-          "lines": 298
+      "0": {
+        "untouched": {
+          "files": 4,
+          "lines": 2679
         }
       }
     },
-    "approved": 1517,
-    "residual": 587
+    "approved": 1667,
+    "residual": 661
   },
   "shared": {
     "text": {
@@ -899,8 +908,8 @@
         "pilot"
       ],
       "wasm": 6,
-      "approved": 416,
-      "residual": 102
+      "approved": 417,
+      "residual": 101
     }
   },
   "rung2": {
@@ -941,6 +950,290 @@
   },
   "rung3": {
     "claimed": false,
+    "runtime": {
+      "calls": [
+        "tui_admit",
+        "tui_boot",
+        "tui_capacity",
+        "tui_diagnostic",
+        "tui_diags",
+        "tui_dispatch",
+        "tui_hot_state",
+        "tui_hot_step",
+        "tui_hot_take",
+        "tui_hot_timer",
+        "tui_kernel_mode",
+        "tui_label",
+        "tui_metric",
+        "tui_metric_index",
+        "tui_metric_insert",
+        "tui_metric_ms",
+        "tui_overlay",
+        "tui_phase",
+        "tui_pin",
+        "tui_profile",
+        "tui_retain",
+        "tui_retire",
+        "tui_retire_message",
+        "tui_ring",
+        "tui_shape",
+        "tui_snapshot",
+        "tui_status",
+        "tui_vm_text"
+      ],
+      "controls": [
+        {
+          "command": "TUI_BYPASS=tui_admit $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": -6
+        },
+        {
+          "command": "TUI_BYPASS=tui_boot $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_capacity $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_diagnostic $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 0
+        },
+        {
+          "command": "TUI_BYPASS=tui_diags $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_dispatch $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_hot_state $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_hot_step $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_hot_take $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_hot_timer $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 0
+        },
+        {
+          "command": "TUI_BYPASS=tui_kernel_mode $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 0
+        },
+        {
+          "command": "TUI_BYPASS=tui_label $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_metric $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 0
+        },
+        {
+          "command": "TUI_BYPASS=tui_metric_index $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 0
+        },
+        {
+          "command": "TUI_BYPASS=tui_metric_insert $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_metric_ms $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 0
+        },
+        {
+          "command": "TUI_BYPASS=tui_overlay $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_phase $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 0
+        },
+        {
+          "command": "TUI_BYPASS=tui_pin $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": -6
+        },
+        {
+          "command": "TUI_BYPASS=tui_profile $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 0
+        },
+        {
+          "command": "TUI_BYPASS=tui_retain $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_retire $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_retire_message $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_ring $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_shape $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_snapshot $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_status $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_BYPASS=tui_vm_text $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_admit $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": -6
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_boot $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_capacity $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_diagnostic $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 0
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_diags $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_dispatch $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_hot_state $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_hot_step $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_hot_take $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_hot_timer $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 0
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_kernel_mode $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 0
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_label $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_metric $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 0
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_metric_index $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 0
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_metric_insert $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_metric_ms $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 0
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_overlay $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_phase $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 0
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_pin $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": -6
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_profile $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 0
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_retain $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_retire $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_retire_message $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_ring $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_shape $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_snapshot $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_status $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_vm_text $CARGO_TARGET_DIR/debug/examples/harvest",
+          "exit": 101
+        }
+      ]
+    },
+    "facade": {
+      "feature_sets": 8,
+      "declarations": [
+        21,
+        21,
+        23,
+        26,
+        21,
+        22,
+        23,
+        27
+      ],
+      "calls": [
+        "tui_facade"
+      ],
+      "controls": [
+        {
+          "command": "TUI_BYPASS=tui_facade $TMPDIR/facade",
+          "exit": 0
+        },
+        {
+          "command": "TUI_SUBSTITUTE=tui_facade $TMPDIR/facade",
+          "exit": 0
+        }
+      ]
+    },
     "helpers": {
       "observations": 88,
       "fixed": 64,
@@ -1124,11 +1417,14 @@
       "joined_tests": [
         "tui_admit",
         "tui_args",
+        "tui_boot",
         "tui_build_frame",
         "tui_build_payload",
         "tui_build_watch",
         "tui_capacity",
         "tui_diagnostic",
+        "tui_diags",
+        "tui_dispatch",
         "tui_driver_advance",
         "tui_driver_key",
         "tui_driver_profile",
@@ -1147,16 +1443,21 @@
         "tui_metric_ms",
         "tui_overlay",
         "tui_phase",
+        "tui_pin",
         "tui_profile",
+        "tui_retain",
+        "tui_retire",
         "tui_ring",
         "tui_shape",
         "tui_signature",
+        "tui_snapshot",
         "tui_status",
         "tui_surface_add",
         "tui_surface_field",
         "tui_surface_label",
         "tui_surface_step",
         "tui_surface_take",
+        "tui_vm_text",
         "tui_wake",
         "tui_wire_action",
         "tui_wire_emit",
@@ -1167,6 +1468,7 @@
       "joined_exports": [
         "tui_admit",
         "tui_args",
+        "tui_boot",
         "tui_build_embed",
         "tui_build_frame",
         "tui_build_options",
@@ -1174,12 +1476,15 @@
         "tui_build_watch",
         "tui_capacity",
         "tui_diagnostic",
+        "tui_diags",
+        "tui_dispatch",
         "tui_driver_advance",
         "tui_driver_deadline",
         "tui_driver_dims",
         "tui_driver_inline",
         "tui_driver_key",
         "tui_driver_profile",
+        "tui_facade",
         "tui_frame",
         "tui_helper_literal",
         "tui_helper_next",
@@ -1199,15 +1504,20 @@
         "tui_metric_ms",
         "tui_overlay",
         "tui_phase",
+        "tui_pin",
         "tui_policy_has",
         "tui_policy_make",
         "tui_profile",
+        "tui_retain",
+        "tui_retire",
+        "tui_retire_message",
         "tui_ring",
         "tui_serve_admit",
         "tui_serve_name",
         "tui_serve_step",
         "tui_shape",
         "tui_signature",
+        "tui_snapshot",
         "tui_status",
         "tui_surface_add",
         "tui_surface_field",
@@ -1215,6 +1525,7 @@
         "tui_surface_mount",
         "tui_surface_step",
         "tui_surface_take",
+        "tui_vm_text",
         "tui_wake",
         "tui_wake_fd",
         "tui_wire_action",
@@ -1246,7 +1557,7 @@
         "tui_metric_ms": "answer mismatch",
         "tui_overlay": "process failure",
         "tui_phase": "answer mismatch",
-        "tui_profile": "missing K call",
+        "tui_profile": "answer mismatch",
         "tui_ring": "process failure",
         "tui_shape": "process failure",
         "tui_signature": "answer mismatch",
