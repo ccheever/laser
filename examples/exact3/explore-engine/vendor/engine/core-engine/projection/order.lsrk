@@ -1,0 +1,54 @@
+// A zero position means a newly mounted child. Held positions and
+// predecessor links are one based, so the first child can stay.
+record CeProjectionBest:
+	weight: u64
+	link: u32
+
+@export_abi
+pub fn ce_projection_stays(n: u32, places: Slice[u32], weights: Slice[u64], edit keep: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if weights.len!=places.len or n==4294967295: return 2
+	if keep.len<places.len: return 1
+	var tree: Arena[CeProjectionBest]=arena_new(0)
+	var prev: Arena[u32]=arena_new(0)
+	let zero=CeProjectionBest(weight: 0, link: 0)
+	let size=n+1
+	for i in 0..<size:
+		if not tree.push(zero): return 1
+	var best=zero
+	for i in 0..<places.len:
+		let value=places[i]
+		if value>n: return 2
+		if value==0:
+			if not prev.push(0): return 1
+			continue
+		// Strict comparison also preserves Rust's first winning link on ties.
+		var q=zero
+		var j=value-1
+		while j>0:
+			let entry=tree.at(j)
+			if entry.weight>q.weight: q=entry
+			j=j&(j-1)
+		if not prev.push(q.link): return 1
+		let w=q.weight+%weights[i]
+		if w<q.weight: return 2
+		let here=CeProjectionBest(weight: w, link: i+1)
+		if w>best.weight: best=here
+		j=value
+		while j<=n:
+			let held=tree.at(j)
+			if w>held.weight: tree[j]=here
+			let step=j&(0-%j)
+			j=ce_projection_next(j:, step:, n:)
+	for i in 0..<places.len: keep[i]=0
+	var current=best.link
+	while current!=0:
+		let index=current-1
+		keep[index]=1
+		current=prev.at(index)
+	return 0
+
+// Check before advancing. The next Fenwick position can be 2^32.
+fn ce_projection_next(j,step,n: u32) -> u32:
+	if step>n-j: return n+1
+	return j+step

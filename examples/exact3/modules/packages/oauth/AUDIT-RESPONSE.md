@@ -4,11 +4,19 @@
 
 The reviewer verified the three rows and compared 1,000,038 claim inputs without a disagreement. The new oa_bundle projects only the access token and signed expiry into the door reply. K handles quoting and integer formatting. Refresh credentials and ID tokens never enter that call. test_oa_public_bundle checks escaped input, invalid UTF-8, all short output lengths, an exact fit and both positive and minimum signed expiry. The bypass probe now includes oa_bundle. Rust still materializes public JSON and schema types and syntax diagnostics and invokes the live door, entropy source and OAuth edge. Both implementation rows remain partial.
 
+## Update 7
+
+K defines OaFlight once, issues it through an editable record and checks the callback authority supplied by the door. oa_start_logout fences the session and selects the revocation request in one call. oa_consume distinguishes absent state from the empty key and removes a known entry even on issuer or code failure. Both output buffers are sized before the operation. The adapter keeps one borrowed TokenSet projection. It drops the packed image after conversion and has no OnceLock cache. Arbitrary JSON, diagnostics, entropy, live OAuthEdge and ModuleDoor calls and Debug remain Rust boundaries.
+
 ## Current verification
 
-The read-only archive at 6000a750af built native64 and wasm32 with no Rust tree supplied. The full check and benchmark used Laser 3214567e, snapshot 007 and rustc 1.100.1 on macOS arm64. All 152 Rust vectors and 39 private tests passed on optimized native, native ASan and UBSan, Pilot and Wasm. The check refused 36 directed faults and 31 bypasses. All 9 enabled crate tests and 10 dependent tests passed. The seeded release comparison checked 9,000,000 cases.
+After the archive run one extra end-of-file newline was removed. The normalized K input and Python syntax tree were checked for exact agreement.
 
-oracle/kmutate-pins.tsv identifies the actual compiler and input hashes for each file. Unchanged implementation files retain the 335a4d45 sweep. The edited files use 3214567e. Each copied tree replayed committed vectors and private tests in Wasm. The ledger includes 295 refused mutations, 0 timeouts and 12 equivalents. See mutation-survivors.tsv for the reasons. Timeouts are counted separately from refusals.
+The read-only archive at 6d19310df2 built native64 and wasm32 without a Rust tree. The full check and benchmark used Laser 3214567e, snapshot 007 and rustc 1.100.1 on macOS arm64. All 152 Rust vectors and 44 private tests passed on optimized native, native ASan and UBSan, Pilot and Wasm. The check refused 36 directed faults and 32 bypasses. All 9 enabled crate tests and 10 dependent tests passed. The seeded release comparison checked 9,000,000 cases.
+
+The runner compares the 38 expected adapter call sites with oracle/calls.txt before building. Deleting each site separately in a scratch copy triggered the inventory check. The live bypass trial also forces a default return at each selected ABI entry or dispatch code. Directed mutations require a failed test in a complete compiler report. An entry error cannot count as a refusal.
+
+Each row in oracle/kmutate-pins.tsv records the pin and source and replay hashes for its sample. Unchanged files retained their previous results. The ledger records 367 refusals, 0 timeouts and 17 equivalents. See mutation-survivors.tsv for the reasons.
 
 ## Round 1
 

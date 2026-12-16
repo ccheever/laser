@@ -6,7 +6,7 @@ const ptr = api.memory.grow(1)*65536
 function check([kind,path,keys,text,x,y,yes]) {
   const name = Buffer.from(path), source = Buffer.from(kind ? y ?? '' : '')
   const need = keys.length*2 + 1
-  const extra = ptr + 160 + name.length + source.length + text.length + keys.length*8 + need*4 - api.memory.buffer.byteLength
+  const extra = ptr + 192 + name.length + source.length + text.length + keys.length*24 + need*8 - api.memory.buffer.byteLength
   if (extra>0) api.memory.grow(Math.ceil(extra/65536))
   const b = Buffer.from(api.memory.buffer)
   let cursor = ptr + 8
@@ -45,7 +45,28 @@ function check([kind,path,keys,text,x,y,yes]) {
     assert.equal(b.readUInt32LE(ptr),y)
     assert.equal(b.readUInt32LE(ptr+4),x)
   }
+  // The published owner map (owner.lsrk over ../shared/unit_owner.lsrk),
+  // when the build has it: each directory doubles as its package name.
+  if (!api.laser_lo_units_owner_of) return
+  cursor = slots + 8 + 4*(need+4)
+  cursor += (8 - cursor % 8) % 8
+  const pairs = loan(keys.flatMap(k=>[k,k]),8)
+  const table = cursor
+  b.writeUInt32LE(table+8,table)
+  b.fill(33,table+8,table+8+4*(need+4))
+  for (const n of [need-1,need,need+3]) {
+    b.writeUInt32LE(n,table+4)
+    assert.equal(api.laser_lo_units_owner_map(pairs,bytes,table,ptr),0)
+    assert.equal(b.readBigUInt64LE(ptr),BigInt(need))
+    for (let i=n<need ? 0 : n;i<=need+3;i++) assert.equal(b.readUInt32LE(table+8+4*i),0x21212121)
+    if (n<need) continue
+    assert.equal(api.laser_lo_units_owner_of(query,pairs,bytes,table,ptr),0)
+    assert.equal(b.readUInt32LE(ptr),y)
+    assert.equal(b.readUInt32LE(ptr+4),x)
+    published++
+  }
 }
+let published = 0
 function replay() {
   check([0,"a/b",[1,4294967297,8589934593],[97,98,97],2,3])
   let count = 0
@@ -78,6 +99,7 @@ function replay() {
     }
   }
   assert(count > 0)
+  assert(published > 0 || !api.laser_lo_units_owner_of)
   console.log(count)
 }
 replay()

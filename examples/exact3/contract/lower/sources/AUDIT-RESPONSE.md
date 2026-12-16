@@ -33,6 +33,15 @@ controls, all prior permanent controls and the Rust comparison.
 [Evidence](evidence.json) records the current compiler, counts and
 per-file sweep pins. [Research](research.md) records the failure history.
 
+The clean archive passed 103 three-arm and 103 WebAssembly tests
+on the 825 vectors. The 20 permanent controls each failed a test.
+The changed focused replays in request, request_messages and
+module_sources triggered 120 fresh mutations on 3214567e. Of those,
+118 failed and two were already documented as equivalent. The other
+nine files retain 360 results on 91ed8193. Both affected Rust paths
+return to rung 3 after the unchanged Cargo suites, all 19 probes
+and all 34 bypass controls passed. No row remains below rung 3.
+
 ## Earlier reviews on 91ed8193
 
 The following results and timings are historical. The third reviewer

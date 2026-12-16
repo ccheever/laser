@@ -20,4 +20,4 @@ The reviewers' node-count, step, infinity, position, range and weight mutations 
 
 ## Verification
 
-The native three-arm suite and Node Wasm run passed 117 comparisons across 2 groups. All 17 mandatory mutations failed replay. The discovery runs began on 91ed8193. The full check and benchmarks used 335a4d45. A separate [kmutate sample](oracle/kmutate-final.tsv) ran on every implementation file with seed 1 and at most 40 changes per file. It rejected 59 of 61 changes. [Equivalence notes](mutation-survivors.tsv) cover the survivors.
+The native three-arm suite and Node Wasm run passed 117 comparisons across 2 groups. All 17 mandatory mutations failed replay. The discovery runs began on 91ed8193. The full check and benchmarks used 3214567e. A separate [kmutate sample](oracle/kmutate-final.tsv) covered the earlier implementation files with seed 1 and at most 40 changes per file. It rejected 59 of 61 changes. [Equivalence notes](mutation-survivors.tsv) cover the survivors.

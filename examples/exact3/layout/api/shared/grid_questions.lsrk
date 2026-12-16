@@ -1,0 +1,78 @@
+// One slot per job frame. The scheduler moves exactly one existing
+// normalized space hold into a layout or measure request. Intrinsic
+// input lives in LaQuestion and has no space hold.
+pub record LaGridTicket:
+	job: u64
+	frame: u64
+	sequence: u64
+
+record LaGridQuestion:
+	key: LaGridTicket
+	question: LaQuestion
+	hold: LaOptionalId
+	pending: bool
+	answered: bool
+	answer: LaAnswer
+
+fn la_grid_question_new(job,frame: u64, initial: LaQuestion) -> LaGridQuestion:
+	let key=LaGridTicket(job:, frame:, sequence: 0)
+	let answer=LaAnswer(tag: LaFrameAnswer.Layout, fragment: 0, sizes: LaMinMaxSizes(min_content: 0, max_content: 0))
+	return LaGridQuestion(key:, question: initial, hold: LaOptionalId(present: false, id: 0), pending: false, answered: false, answer:)
+
+fn la_grid_intrinsic(kind: LaQuestionKind) -> bool:
+	match kind:
+		LaQuestionKind.Intrinsic: return true
+		LaQuestionKind.Layout: return false
+		LaQuestionKind.Measure: return false
+
+fn la_grid_sizes(tag: LaFrameAnswer) -> bool:
+	match tag:
+		LaFrameAnswer.Layout: return false
+		LaFrameAnswer.Intrinsic: return true
+
+fn la_grid_ticket(slot: LaGridQuestion, key: LaGridTicket) -> bool:
+	return slot.key.job==key.job and slot.key.frame==key.frame and slot.key.sequence==key.sequence
+
+// The caller passes the job's space interner. Neither yielding nor
+// answering adds a reference. A refused operation leaves both sides alone.
+fn la_grid_ask(edit slot: LaGridQuestion, q: LaQuestion, spaces: Slice[u64], edit hold: LaOptionalId) -> bool:
+	facets fuel
+	if slot.pending or slot.answered or slot.key.sequence==0xffffffffffffffff: return false
+	if la_grid_intrinsic(q.kind)==hold.present: return false
+	if hold.present:
+		if spaces.len<LA_INTERN_BASE or spaces[0]>as_u64(spaces.len): return false
+		let found=la_space_interner_get(a: spaces, id: hold.id)
+		if not found.ok or not la_constraint_space_partial_eq(a: q.space, b: found.value): return false
+	slot.key=LaGridTicket(job: slot.key.job, frame: slot.key.frame, sequence: slot.key.sequence+1)
+	slot.question=q
+	slot.hold=hold
+	slot.pending=true
+	hold=LaOptionalId(present: false, id: 0)
+	return true
+
+fn la_grid_pending(slot: LaGridQuestion, key: LaGridTicket, edit q: LaQuestion) -> bool:
+	if not slot.pending or not la_grid_ticket(slot:, key:): return false
+	q=slot.question
+	return true
+
+fn la_grid_cancel_question(edit slot: LaGridQuestion, key: LaGridTicket, edit returned: LaOptionalId) -> bool:
+	if returned.present or not slot.pending or not la_grid_ticket(slot:, key:): return false
+	returned=slot.hold
+	slot.hold=LaOptionalId(present: false, id: 0)
+	slot.pending=false
+	return true
+
+// A successful reply consumes the request, returns the space hold
+// and transfers one answer to the frame. Layout fragment zero is live.
+fn la_grid_reply(edit slot: LaGridQuestion, key: LaGridTicket, answer: LaAnswer, edit returned: LaOptionalId) -> bool:
+	if la_grid_intrinsic(slot.question.kind)!=la_grid_sizes(answer.tag): return false
+	if not la_grid_cancel_question(edit slot:, key:, edit returned:): return false
+	slot.answer=answer
+	slot.answered=true
+	return true
+
+fn la_grid_take_answer(edit slot: LaGridQuestion, key: LaGridTicket, edit answer: LaAnswer) -> bool:
+	if not slot.answered or not la_grid_ticket(slot:, key:): return false
+	answer=slot.answer
+	slot.answered=false
+	return true

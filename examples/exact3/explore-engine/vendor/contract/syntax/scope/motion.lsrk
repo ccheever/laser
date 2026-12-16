@@ -1,0 +1,152 @@
+// The low byte of a motion slot word counts times, the next six bits
+// are flags. Each reachable prefix fits in three 64-bit sets.
+record CsScopeSlots:
+  zero: u64
+  one: u64
+  two: u64
+
+record CsScopeToken:
+  start: u32
+  end: u32
+  form: u32
+  roles: u32
+  zero: u64
+  one: u64
+  two: u64
+
+fn cs_scope_split(s: Slice[u8],start,sep: u32) -> u32:
+  var depth: i64=0
+  for i in start..<s.len:
+    let c=as_u32(s[i])
+    if c==40: depth+=1
+    else if c==41: depth-=1
+    else if c==sep and depth==0: return i
+  return s.len
+
+fn cs_sc_quoted(s: Slice[u8]) -> bool:
+  return s.len>=2 and (s[0]==34 or s[0]==39) and s[s.len-1]==s[0]
+
+// 0 literal, 1 unknown, 2 possibly empty, 3 forced name, 4 easing.
+fn cs_sc_form(s: Slice[u8]) -> u32:
+  var holes=0
+  var paren=false
+  for i in 0..<s.len:
+    if s[i]==1: holes+=1
+    if s[i]==40: paren=true
+  if holes==0: return 0
+  if cs_sc_quoted(s): return 3
+  if paren and motion_animation_parse_is_easing(s): return 4
+  if holes==s.len: return 2
+  return 1
+
+fn cs_sc_tokens(start,end: u32, buf: Slice[u8], edit tokens: Arena[CsScopeToken]) -> bool:
+  facets fuel
+  let trim=cs_sc_trim(buf.tail(start).take(end-start))
+  let limit=start+trim.end
+  var pos=start+trim.start
+  while pos<limit:
+    let stop=cs_scope_split(s:buf.take(limit),start:pos,sep:32)
+    if stop>pos:
+      let form=cs_sc_form(buf.tail(pos).take(stop-pos))
+      if not tokens.push(CsScopeToken(start:pos,end:stop,form:,roles:1,zero:0,one:0,two:0)): return false
+    if stop==limit: break
+    pos=stop+1
+  return true
+
+fn cs_sc_empty() -> CsScopeSlots:
+  return CsScopeSlots(zero:0,one:0,two:0)
+
+fn cs_sc_bits(set: CsScopeSlots,n: u32) -> u64:
+  if n==0: return set.zero
+  if n==1: return set.one
+  return set.two
+
+// A transition contributes a role only when the suffix can finish.
+// The forward pass sets every suffix bit. The backward pass supplies
+// the actual suffix and computes predecessor bits at the same time.
+fn cs_sc_accept(step: u32,alive: CsScopeSlots,edit next: CsScopeSlots) -> u32:
+  if (step>>24)==0: return 0
+  let n=step&255
+  let bit: u64=as_u64(1)<<((step>>8)&63)
+  if (cs_sc_bits(set:alive,n:)&bit)==0: return 0
+  if n==0: next.zero=next.zero|bit
+  else if n==1: next.one=next.one|bit
+  else: next.two=next.two|bit
+  if (step>>24)==7: return 1
+  return 2
+
+fn cs_sc_step(state,form: u32,word: Slice[u8],alive: CsScopeSlots,edit next: CsScopeSlots) -> u32:
+  if form==0: return cs_sc_accept(step:motion_slots_take(state:,word:),alive:,edit next:)
+  if form==3: return cs_sc_accept(step:motion_slots_fill(state:,role:6),alive:,edit next:)
+  if form==4: return cs_sc_accept(step:motion_slots_fill(state:,role:1),alive:,edit next:)
+  // A computed comma may reset all slots, optionally contributing a
+  // token to the next animation. Only a value alone can disappear.
+  var roles=cs_sc_accept(step:0x01000000,alive:,edit next:)
+  if form==2: roles=roles|cs_sc_accept(step:state|0x01000000,alive:,edit next:)
+  for role in 0..<7:
+    roles=roles|cs_sc_accept(step:motion_slots_fill(state:0,role:),alive:,edit next:)
+    roles=roles|cs_sc_accept(step:motion_slots_fill(state:,role:),alive:,edit next:)
+  return roles
+
+fn cs_sc_pass(edit t: CsScopeToken,buf: Slice[u8],alive: CsScopeSlots,back: bool) -> CsScopeSlots:
+  facets fuel
+  let prefix=CsScopeSlots(zero:t.zero,one:t.one,two:t.two)
+  let word=buf.tail(t.start).take(t.end-t.start)
+  var next=cs_sc_empty()
+  var pred=cs_sc_empty()
+  var roles=0
+  for n in 0..<3:
+    var flags=cs_sc_bits(set:prefix,n:)
+    var j=0
+    var keep: u64=0
+    while flags!=0:
+      if (flags&1)!=0:
+        let bits=cs_sc_step(state:(j<<8)|n,form:t.form,word:,alive:,edit next:)
+        if bits!=0: keep=keep|(as_u64(1)<<j)
+        roles=roles|bits
+      j+=1
+      flags=flags>>1
+    if n==0: pred.zero=keep
+    else if n==1: pred.one=keep
+    else: pred.two=keep
+  t.roles=roles
+  if back: return pred
+  return next
+
+fn cs_scope_roles(edit tokens: Arena[CsScopeToken],buf: Slice[u8]) -> unit:
+  facets fuel
+  let all: u64=0xffffffffffffffff
+  let full=CsScopeSlots(zero:all,one:all,two:all)
+  var state=CsScopeSlots(zero:1,one:0,two:0)
+  let n=tokens.len
+  for i in 0..<n:
+    var t=tokens[i]
+    t.zero=state.zero
+    t.one=state.one
+    t.two=state.two
+    state=cs_sc_pass(edit t:,buf:,alive:full,back:false)
+    tokens[i]=t
+  var i=n
+  while i>0:
+    i-=1
+    var item=tokens[i]
+    state=cs_sc_pass(edit t:item,buf:,alive:state,back:true)
+    tokens[i]=item
+  return
+
+// Counts include computed tokens and preserve byte offsets. The role
+// bits are 1 for a possible name and 2 for another possible role.
+@export_abi
+pub fn cs_scope_literal_roles(s: Slice[u8],edit dst: Slice[u32]) -> u32:
+  if not num_utf8(s): return CS_NONE
+  var tokens: Arena[CsScopeToken]=arena_new(0)
+  if not cs_sc_tokens(start:0,end:s.len,buf:s,edit tokens:): return CS_NONE
+  if tokens.len>dst.len/3: return CS_NONE
+  cs_scope_roles(edit tokens:,buf:s)
+  let n=tokens.len
+  for i in 0..<n:
+    let t=tokens[i]
+    dst[3*i]=t.start
+    dst[3*i+1]=t.end
+    dst[3*i+2]=t.roles
+  return n

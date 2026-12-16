@@ -11,83 +11,6 @@ fn text(p: &Plan) -> Vec<u8> {
     }
     v
 }
-fn words(p: &Plan) -> (Vec<u8>, Vec<u64>) {
-    let mut bytes = Vec::new();
-    let mut spans = Vec::new();
-    for s in p.strings.iter() {
-        spans.push(
-            u64::from(u32::try_from(bytes.len()).unwrap())
-                | (u64::from(u32::try_from(s.len()).unwrap()) << 32),
-        );
-        bytes.extend(s.as_bytes());
-    }
-    (bytes, spans)
-}
-
-pub(super) fn design<'a>(p: &Plan, next: &'a Plan) -> Option<Cow<'a, Plan>> {
-    let (structure, mask) = codec_k::image(p, true);
-    let values: Vec<_> = mask.into_iter().map(u8::from).collect();
-    let (old, left) = words(p);
-    let (new, right) = words(next);
-    let ids = |p: &Plan| {
-        p.theme
-            .iter()
-            .map(|r| r.value.0)
-            .chain(p.theme_slices.iter().map(|r| r.value.0))
-            .collect::<Vec<_>>()
-    };
-    let ids0 = ids(p);
-    let mut mapped = vec![0; ids0.len()];
-    let mut strings = vec![u64::MAX; left.len() + ids0.len()];
-    match k::plan_with_design(
-        &structure,
-        &codec_k::image(next, true).0,
-        &p.code,
-        &next.code,
-        &old,
-        &new,
-        &values,
-        &left,
-        &right,
-        &ids0,
-        &ids(next),
-        &mut strings,
-        &mut mapped,
-    )
-    .unwrap()
-    {
-        0 => None,
-        1 => Some(Cow::Borrowed(next)),
-        2 => {
-            let mut live = p.clone();
-            for (i, v) in strings
-                .into_iter()
-                .take_while(|v| *v != u64::MAX)
-                .enumerate()
-            {
-                if v >> 32 != 0 {
-                    let s = next.str(StrId(v as u32));
-                    if i < left.len() {
-                        live.strings.set(i, s)
-                    } else {
-                        live.strings.push(s)
-                    }
-                }
-            }
-            for (field, id) in live
-                .theme
-                .iter_mut()
-                .map(|r| &mut r.value)
-                .chain(live.theme_slices.iter_mut().map(|r| &mut r.value))
-                .zip(mapped)
-            {
-                *field = StrId(id);
-            }
-            Some(Cow::Owned(live))
-        }
-        status => panic!("design refusal {status}"),
-    }
-}
 pub(super) fn data(p: &mut Plan, sources: &[ResourceSource], all: bool) {
     let spans = byte_ranges(p);
     let kinds = sources
@@ -119,7 +42,7 @@ pub(super) fn data(p: &mut Plan, sources: &[ResourceSource], all: bool) {
         return;
     }
     if n >> 32 == 36 {
-        dst.resize(spans.iter().map(|s| (s >> 32) as usize).sum(), 0);
+        dst.resize(n as u32 as usize, 0);
         n = run(&mut dst, &mut offsets);
     }
     assert_eq!(n >> 32, 0);
@@ -218,23 +141,21 @@ pub(super) fn edit(
     r
 }
 pub(super) fn pages(p: &Plan, route: &RoutesRow) -> Option<Vec<String>> {
-    if !k::plan_semantics_static(p.str(route.pages).as_bytes()).unwrap() {
-        return None;
-    }
-    let bytes = p.bytes(route.pages_args);
-    let mut dst = vec![0; bytes.len()];
-    let mut spans = vec![0; bytes.len()];
+    let cap = p.data.len().min(route.pages_args.len as usize);
+    let mut dst = vec![0; cap];
+    let mut spans = vec![0; cap];
     let n = lookup(
         p,
-        9,
+        11,
         p.str(route.pages),
-        bytes,
-        0,
-        0,
+        &p.data,
+        route.pages_args.offset,
+        route.pages_args.len,
         0,
         &mut spans,
         &mut dst,
     );
+    assert_ne!(n, u32::MAX - 1, "invalid page range");
     if n == u32::MAX {
         return None;
     }

@@ -1,0 +1,86 @@
+// Due tags in Book order. The first return value requests disarm
+// then invoke, settle head, timer, idle, or tick respectively.
+@export_abi
+pub fn cp_data_step(due: u32) -> u32:
+	facets no_gc
+	if due==0: return 1
+	if due==1: return 2
+	if due==2: return 3
+	if due==3: return 0
+	if due==4: return 4
+	return 5
+
+// Invocation outcomes are success, exhaustion, door and other errors.
+// An unopened continuation keeps the time at which it was due.
+@export_abi
+pub fn cp_data_rearm(due, error: u32) -> bool:
+	facets no_gc
+	return due==0 and (error==1 or error==2)
+
+// Capture a mutation slot before sampling time. Its value may change
+// twice in one delivery. Other targets never contribute this preimage.
+@export_abi
+pub fn cp_data_capture(mutation, continuation, due: bool) -> bool:
+	facets no_gc
+	return mutation and (continuation or due)
+
+// A due continuation needs preimages of its declared writes first.
+// Only these two classes run during a delivery.
+@export_abi
+pub fn cp_data_deliver(due: u32) -> u32:
+	facets no_gc
+	if due==0: return 1
+	if due==1: return 2
+	return 0
+
+// Preserve a refusal from settlement even if a follow-up also fails.
+// 1 stores an action and error. 2 stores only an error.
+@export_abi
+pub fn cp_data_refuse(due: u32, refused: bool) -> u32:
+	facets no_gc
+	if refused: return 0
+	return cp_data_deliver(due)
+
+// The session lends parallel slot and value tables. An index equal to
+// the prefix length means the caller must lend one more value.
+@export_abi
+pub fn cp_data_preimage(slots: Slice[u32], slot: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<slots.len:
+		if slots[i]==slot: return i
+	return slots.len
+
+// Only a nonempty follow-up changes the ordering of the original
+// writes. Insert into a sorted prefix, leaving the unread suffix intact.
+@export_abi
+pub fn cp_data_writes(edit slots: Slice[u32], extra: u32) -> u32:
+	facets no_gc, fuel
+	if extra==0: return slots.len
+	var used: u32=0
+	for i in 0..<slots.len:
+		let value=slots[i]
+		var pos=used
+		while pos>0:
+			if slots[pos-1]<=value: break
+			pos-=1
+		if pos>0 and slots[pos-1]==value: continue
+		var j=used
+		while j>pos:
+			slots[j]=slots[j-1]
+			j-=1
+		slots[pos]=value
+		used+=1
+	return used
+
+// Only slots with a captured, equal preimage can disappear. The
+// equality loan is positional and may include repeated slot ids.
+@export_abi
+pub fn cp_data_retain(edit slots: Slice[u32], same: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	requires slots.len==same.len
+	var used: u32=0
+	for i in 0..<slots.len:
+		if same[i]==0:
+			slots[used]=slots[i]
+			used+=1
+	return used

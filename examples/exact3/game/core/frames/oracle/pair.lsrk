@@ -1,0 +1,9 @@
+from "pair.lsrk" import gc_frames_pair
+
+pub fn test_gc_frames_empty_owner() -> bool:
+	return gc_frames_pair(limit: 0, left_namespace: 0, left_index: 0, left: b"", right_namespace: 0, right_index: 0, right: b"")==2
+
+pub fn test_gc_frames_short_owner_pool() -> bool:
+	if gc_frames_pair(limit: 1, left_namespace: 0, left_index: 1, left: b"aa", right_namespace: 0, right_index: 1, right: b"aa")!=0: return false
+	if gc_frames_pair(limit: 2, left_namespace: 0, left_index: 1, left: b"aa", right_namespace: 0, right_index: 2, right: b"aa")!=0: return false
+	return gc_frames_pair(limit: 2, left_namespace: 0, left_index: 1, left: b"aa", right_namespace: 0, right_index: 1, right: b"aa")==2

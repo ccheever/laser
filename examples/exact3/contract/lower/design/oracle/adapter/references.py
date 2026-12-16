@@ -19,4 +19,16 @@ def apply(text):
             """let foreign=|name:&str|crate::ffi::cl_theme_packages_references(4,own(band,name),own_icon(name),shared(name),sibling(name),false,false,false,set).unwrap();""")
     replace("if named && foreign(whole) && !names.iter().any(|n| *n == whole) {",
             "if crate::ffi::cl_theme_packages_references(5,own(band,whole),own_icon(whole),shared(whole),sibling(whole),named,names.iter().any(|n|*n==whole),false,set).unwrap() {")
+    replace('let (app, origin) = match self.app_design(file) {',
+        '''let packet=super::design_doc::sources(file);
+        let sources=&packet[4..4+2*packet[3] as usize];
+        let (app, origin) = match self.app_design(file) {''')
+    replace('None if file.design.is_some() => return None,','None if packet[0]!=u32::MAX => return None,')
+    i=text.index('        for source in file.package_designs.iter().filter(')
+    j=text.index('            let package = source.package',i)
+    text=text[:i]+'''        for (source,band) in file.package_designs.iter().zip(sources.chunks_exact(2)) {
+            if band[1]==0 {continue;}
+'''+text[j:]
+    replace('self.cx.package_sources = file.package_designs.iter().map(|p| p.source_id).collect();',
+        'self.cx.package_sources = sources.chunks_exact(2).map(|row|row[0]).collect();')
     return text

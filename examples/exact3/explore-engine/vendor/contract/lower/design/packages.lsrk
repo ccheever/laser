@@ -1,0 +1,173 @@
+// Exact3 LLP 1121 D11. The top of the interval belongs to params.
+const CL_DESIGN_LINE: u32=268435456
+const CL_DESIGN_BAND: u32=1048576
+const CL_DESIGN_PARAM: u32=536870912
+
+@export_abi
+pub fn cl_package_band_line(band, line: u32) -> u32:
+  return CL_DESIGN_LINE+%(band*%CL_DESIGN_BAND)+%line
+
+// High word is the package ordinal. All ones means no package.
+@export_abi
+pub fn cl_theme_packages_band(line: u32) -> u64:
+  if line<CL_DESIGN_LINE or line>=CL_DESIGN_PARAM: return 0xffffffffffffffff
+  let offset=line-CL_DESIGN_LINE
+  return (as_u64(offset/CL_DESIGN_BAND)<<32)|as_u64(offset%CL_DESIGN_BAND)
+
+fn cl_design_digit(c: u8) -> bool:
+  return c>=48 and c<=57
+
+fn cl_design_decimal(message: Slice[u8], first: u32) -> u64:
+  facets fuel
+  var end=first
+  var value: u32=0
+  while end<message.len:
+    let c=message[end]
+    if not cl_design_digit(c): break
+    // Saturate beyond the interval, even for arbitrarily long runs.
+    let v=as_u64(value)*10+as_u64(c)-48
+    if v>=536870912: value=CL_DESIGN_PARAM
+    else: value=as_u32(v)
+    end+=1
+  return (as_u64(end)<<32)|as_u64(value)
+
+@export_abi
+pub fn cl_package_unband(message: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  if dst.len<message.len or not cl_text(message): return CL_NONE
+  var i: u32=0
+  var n: u32=0
+  while i<message.len:
+    if message.len-i>=5 and message.eq_at(i,b"line "):
+      let first=i+5
+      let pair=cl_design_decimal(message:, first:)
+      let value=as_u32(pair&0xffffffff)
+      let end=as_u32(pair>>32)
+      if value>=CL_DESIGN_LINE and value<CL_DESIGN_PARAM:
+        n=cl_put(edit dst:, pos: n, part: b"line ")
+        n=cl_decimal(edit dst:, pos: n, value: (value-CL_DESIGN_LINE)%CL_DESIGN_BAND)
+        i=end
+      else:
+        n=cl_put(edit dst:, pos: n, part: message.tail(i).take(end-i))
+        i=end
+    else:
+      dst[n]=message[i]
+      n+=1
+      i+=1
+  return n
+
+@export_abi
+pub fn cl_theme_packages_namespace(package: Slice[u8]) -> u32:
+  if not cl_text(package): return CL_NONE
+  var start: u32=0
+  for i in 0..<package.len:
+    if package[i]==47: start=i+1
+  return start
+
+@export_abi
+pub fn cl_theme_packages_span(sources: Slice[u32], line, col: u32, edit span: Slice[u32]) -> u32:
+  let band=cl_theme_packages_band(line)
+  let index=as_u32(band>>32)
+  if index>=sources.len: return 0
+  if span.len<5: return CL_NONE
+  span[0]=sources[index]
+  span[1]=as_u32(band&0xffffffff)
+  span[2]=col
+  span[3]=col
+  span[4]=CL_NONE
+  return 1
+
+@export_abi
+pub fn cl_theme_packages_base(name: Slice[u8]) -> bool:
+  if cl_same(a: name, b: b"space.xs") or cl_same(a: name, b: b"space.sm"): return true
+  if cl_same(a: name, b: b"space.md") or cl_same(a: name, b: b"space.lg"): return true
+  if cl_same(a: name, b: b"space.xl") or cl_same(a: name, b: b"radius.sm"): return true
+  if cl_same(a: name, b: b"radius.md") or cl_same(a: name, b: b"radius.lg"): return true
+  return cl_same(a: name, b: b"radius.full")
+
+// One package, after the parser has returned. Name rows consist of a
+// kind byte and length-prefixed text. App rows remain fixed across all
+// packages, so two declarations in the package still reach the fold.
+fn cl_design_override(app, name: Slice[u8], kind: u8) -> u32:
+  facets fuel
+  var i: u32=0
+  while i<app.len:
+    let end=cl_design_end(data: app, i: i+1)
+    if end==0: return CL_NONE
+    if app[i]==kind and cl_same(a: app.tail(i+5).take(end-i-5), b: name): return 1
+    i=end
+  return 0
+
+// Header 1 refuses the whole source for its size. Header 2 refuses
+// the title. Each row is 0 selected, 1 shadowed, 2 prohibited declaration,
+// 3 outside the namespace. Any refusal discards all selections.
+@export_abi
+pub fn cl_theme_packages_merge(band, lines: u32, package, title, app, names: Slice[u8], edit decisions: Slice[u8]) -> u32:
+  facets fuel
+  let start=cl_theme_packages_namespace(package)
+  if start==CL_NONE or not cl_text(title) or decisions.len==0: return CL_NONE
+  if band>=256 or lines>=CL_DESIGN_BAND:
+    decisions[0]=1
+    return 1
+  let ns=package.tail(start)
+  decisions[0]=0
+  var refused: u32=0
+  if not cl_same(a: ns, b: title):
+    decisions[0]=2
+    refused=1
+  var i: u32=0
+  var n: u32=1
+  while i<names.len:
+    let kind=names[i]
+    let end=cl_design_end(data: names, i: i+1)
+    if kind>5 or end==0 or n>=decisions.len: return CL_NONE
+    let name=names.tail(i+5).take(end-i-5)
+    if kind<4:
+      decisions[n]=2
+      refused=1
+    else if name.len<=ns.len or not name.eq_at(0,ns) or name[ns.len]!=46 or cl_theme_packages_base(name):
+      decisions[n]=3
+      refused=1
+    else:
+      let skip=cl_design_override(app:, name:, kind:)
+      if skip==CL_NONE: return CL_NONE
+      decisions[n]=as_u8(skip)
+    n+=1
+    i=end
+  return refused
+
+// Reference contexts are icon, checked token, dial, raw profile alias,
+// checked parameter and raw parameter. Resolve membership by namespace,
+// retaining the distinction between declared and app-added names.
+@export_abi
+pub fn cl_theme_packages_references(context: u32, own, icon, shared, sibling, named, read_name, literal, overridden: bool) -> bool:
+  if context==0: return not literal and not icon
+  if context>=4 and overridden: return false
+  if context==2 or context==6: return true
+  if shared or own: return false
+  if context>=4 and (icon or sibling): return false
+  if context==3 or context==5: return named and not read_name
+  return true
+
+// One ordered stream for tokens followed by icons. Each entry lends
+// name, value, then pairs of when and value lines. The override decision
+// applies to the whole entry. A missing first line drops it on return.
+@export_abi
+pub fn cl_theme_package_rows(band: u32, decisions: Slice[u8], ends: Slice[u32], edit lines: Slice[u32]) -> u32:
+  if band>=256 or decisions.len!=ends.len: return CL_NONE
+  let source=cl_design_note(generation: 0,design: CL_NONE,packages: band,theme: CL_NONE)
+  var pos: u32=0
+  var kept: u32=0
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<=pos or end>lines.len or end%2!=0 or decisions[i]>1: return CL_NONE
+    if decisions[i]==1:
+      lines[pos]=CL_NONE
+    else:
+      for k in pos..<end:
+        if lines[k]>=CL_DESIGN_BAND: return CL_NONE
+        lines[k]=cl_package_band_line(band: source.source.packages,line: lines[k])
+      kept+=1
+    pos=end
+  if pos!=lines.len: return CL_NONE
+  return kept

@@ -43,3 +43,18 @@ pass arm paths outermost first. In the six-word site rows the route
 owner and source origin are one-based, while a declaration's site is
 zero-based. K returns the first matching site in the low word even
 for a collision with an open expansion.
+
+## For the lead
+
+The nodes group imports plan_view.lsrk and uses shared/adapter/plan_view.rs.
+For props.rs, web_view_literal recognizes Str followed by Return. The
+original literal also accepts a lowered expression yielding a JSON string.
+Please expose a scoped expression lookup by plan, binding index and
+scope handle returning a string span or a nonconstant or error result.
+attribute_at also needs the mounted ID names, ordered census deltas and
+part_rule paint lookup for that same projection attempt.
+
+For nodes.rs the shared event reader now supplies route-aware events.
+Please expose an ordered binding expression walk with active slot loads,
+resource reads and action stores, plus scoped finite alternatives for
+plan_element_in. A handler lookup alone cannot settle changing membership.

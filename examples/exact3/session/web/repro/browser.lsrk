@@ -1,0 +1,8 @@
+// Request 5 creates the session directory. Request 10 spawns the
+// listener-backed helper. Only a real host can complete these requests.
+pub fn test_sw_repro_browser() -> bool:
+	facets no_gc, fuel
+	if sw_start(last: 3,ok: true,reclaimed: false,exists: false)!=5: return false
+	if sw_start(last: 5,ok: false,reclaimed: false,exists: false)!=14: return false
+	if sw_start(last: 9,ok: true,reclaimed: false,exists: false)!=10: return false
+	return sw_start(last: 10,ok: false,reclaimed: false,exists: false)==13

@@ -3,12 +3,13 @@
 The channel owns the ticket index, notice queue, wake policy and process
 generation. K allocates and releases cells from a growable word slice.
 The host owns the physical loan, opaque engine replies, OS handles, locks, clocks
-and callbacks. The lead owns the descriptor layouts in ../types.lsrk.
+and callbacks. The lead owns the layouts in ../types.lsrk and ../shared/.
 The adapter is experimental. See coverage.csv for the evidence level.
 
 | Rust item | K counterpart | Ownership and handoff |
 |---|---|---|
-| Carrying, Starts, built (built_carrier) | ses_built_carrier, ses_carrier_begin, ses_carrier_finish | The launch requests the build once. The host supplies a fresh command per process. |
+| Carrying, built (built_carrier) | SesCarrying, ses_carrier_builder, ses_carrier_build, ses_built_carrier, ses_carrier_built | K selects one engine or registered operation and retains its factory or refusal handle. The host supplies the executable or callback. |
+| Starts and Carried::started | SesLaunch, ses_carrier_supplied, ses_carrier_factory, ses_carrier_dispatch, ses_carrier_command, ses_carrier_spawned | K authorizes one command per epoch. A failed spawn consumes its epoch. The host invokes the factory and reports the result. |
 | AppCarriers, From<Carrying>, From<Arc<F>>, with_module, with_collection_module | SesCarriers, ses_carriers_from, ses_carriers_with_module, ses_carriers_with_collection_module, ses_carrier_links | K selects registered links. The host owns the actual closures and consumes the one-shot module factory. |
 | AppStartup, ModuleFactory, ModuleAsk, ModuleNotice, COLLECTION_LINK, select_startup, start_module | ses_carrier_select, ses_carrier_start, ses_carrier_message, ses_carrier_begin, ses_carrier_finish | K chooses the next effect. The host owns file and engine calls, callback objects, and the Rust constant for sibling modules. |
 | CarrierStarts, Default, Clone, counting, count | ses_carrier_started increments the private channel count | The shared debug observer, including its atomic counter across channels, remains Rust. |
@@ -23,7 +24,10 @@ Release it before invoking a wake, doing I/O or joining. The actor is the
 only consumer. A reader may enqueue concurrently. A request for more
 storage requires preserving the existing prefix and retrying. Use the
 entire returned message size before exposing bytes. A short destination
-is scratch. The adapter retains its backing allocation at the high water
+is scratch. The Rust API erases the origin of a boxed Starts. A channel receiving
+that value registers it as a supplied factory, including when the engine
+produced the executable. A failed build supplies only a diagnostic.
+The adapter retains its backing allocation at the high water
 mark. The extra BTreeMap exists only under cfg(test) to support the
 unmodified seeded scan in Work::lookup.
 
@@ -57,9 +61,9 @@ downloads are attempted. Only unfiltered parent test binaries receive
 
 ## Size
 
-The three implementation files total 487 lines, excluding the unchanged
-base text provider. Scaffolding includes 441 lines of Rust oracle code,
-585 of Rust adapter code, 177 of Python harness code, 460 of Python
-adapter and probe code, 304 of K test helpers and 15 of JavaScript.
+The four implementation files total 540 lines, excluding the unchanged
+base text provider. Scaffolding includes 527 lines of Rust oracle code,
+640 of Rust adapter code, 207 of Python harness code, 484 of Python
+adapter and probe code, 363 of K test helpers and 15 of JavaScript.
 Generated ABI bindings, frozen data, scripts and scaffolding earn no
 ported lines.

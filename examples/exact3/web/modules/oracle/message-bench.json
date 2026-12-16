@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
@@ -14,8 +14,8 @@
   "rung2": {},
   "rung3": {},
   "audit": {
-    "declarations": 138,
-    "largest_local_upper_bound": 540,
+    "declarations": 148,
+    "largest_local_upper_bound": 4096,
     "variable_needles": [
       "return x.len==y.len and x.eq_at(0,y)",
       "if span.count==name.len and data.eq_at(span.start,name): return true",
@@ -24,13 +24,15 @@
       "if first<doc.len and web_modules_end(doc:, start: first)-first==key.len and doc.eq_at(first,key):",
       "if n!=as_i64(origin.len) or not scratch.eq_at(0,origin): return -6",
       "if len!=as_i64(span.count) or not dst.eq_at(0,origin): return -6",
+      "if bounds[0]<=suffix.len or not descriptor.eq_at(bounds[0]-suffix.len,suffix): return -3",
       "if span.count==name.len and names.eq_at(span.start,name): return codes[i]"
     ],
     "unique_paths": 10
   },
-  "sha256": "07afbc11a98920f7ebfe9de1f4b6bbb798fd793d7aeb4f5eab5d5c2fbc62728c",
+  "sha256": "cd9c5a9e2cef6d4cae4621a2727549d129ab98432ce852c325b582c33abc045a",
   "dependencies": {
     "sanitize.lsrk": "863d0f526988697d6c01fc673adec3f0809b5eeaa83a79d1f16d6fd01511cf16",
+    "file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
     "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
     "ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
     "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
@@ -46,5 +48,5 @@
     "url.lsrk": "dd7f8c9f272795073397d82fbbf8701dac6d2a235b5e09b35c5d2c952e2cb256"
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "samples_sha256": "a76cab036b4c8e44f09f5fce79f30f08b309325e7db86ae222f83eb41cb3186f"
+  "samples_sha256": "b4fe7c4440b9638d1a9218edf90c60a48618b632a93e3ede9ddd874c00922da1"
 }
