@@ -133,9 +133,13 @@ The inventory recomputes SEAMS.tsv line counts from the pin and rejects
 duplicate names or paths, undeclared owners and out-of-order ranks.
 [LEAD-NOTES.md](LEAD-NOTES.md) describes the handoff for new groups.
 
-* `./check.sh build` builds the release libraries with Lean and no Rust
-  sources. K directly imports the frozen integer records and the unchanged
-  base 007 integral and digest providers.
+* `./check.sh build` builds the joined native archive and wasm32 module
+  with Lean. It runs no tests and needs no Rust build. Both outputs
+  must be present in the freshly staged graph. The driver checks the
+  native ABI definitions and wasm32 header before publishing the pair
+  in `$CARGO_TARGET_DIR/metal_reports`. It prints both Lean counts.
+  K imports the frozen integer records and the unchanged base 007
+  integral and digest providers.
 * `./check.sh replay` runs committed reports vectors on optimized native, sanitizer
   and Pilot builds. Set GM_FOCUS to one reports source stem for a fault
   sweep. The default check verifies saved refusals by hash and still
@@ -205,7 +209,7 @@ None of this scaffolding counts toward coverage.
 
 | Group | Rust oracle | Rust adapter | Python | K | Shell | Node |
 |---|---:|---:|---:|---:|---:|---:|
-| reports | 1393 | 515 | 1425 | 294 | 22 | 71 |
+| reports | 1393 | 515 | 1438 | 294 | 22 | 71 |
 | archive | 504 | 200 | 202 | 104 | 17 | 0 |
 | validation | 436 | 60 | 152 | 39 | 17 | 0 |
 | native | 1578 | 541 | 840 | 157 | 18 | 34 |

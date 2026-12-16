@@ -36,7 +36,9 @@ The group can expose a link.lsrk with a small public
 entry imports these checks in GROUPS.tsv order. Build that graph with
 `--release --lean --emit-abi` and one `--static-lib`. Link this archive in
 the Rust test overlay. Check the list of reachable modules against the
-manifest. Each landed group also runs its independent check in order.
+manifest. Build the same entry for wasm32 with Lean. The build-only
+mode checks both freshly emitted artifacts without executing tests or
+invoking Rust. The full check also runs each landed group in order.
 
 The current compiler supports mutable records and arenas across sibling
 calls. Lend a mutable numeric row array directly as an edit argument.

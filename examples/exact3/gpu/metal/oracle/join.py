@@ -138,24 +138,36 @@ def joined(work, run, test):
     entry.write_text("\n".join(imports + ["", "pub fn test_gm_landed() -> bool:",
                       "\tfacets fuel"] + calls + ["\treturn true", ""]))
     target = path / "abi"
+    # Build into the freshly staged graph. Previous successful outputs in
+    # the shared target directory cannot satisfy this invocation.
+    archive = path / "libgm_joined.a"
+    wasm = path / "metal_joined.wasm"
     output = run([laser, "build", entry, "--release", "--lean", "--emit-abi", target,
-                  "--static-lib", work/"libgm_joined.a"], "joined-lean.log")
+                  "--static-lib", archive], "joined-lean.log")
     approved, total = map(int, re.search(r"LEAN (\d+)/(\d+)", output).groups())
     missing = [m for m in expected if not (target/(m+".rs")).is_file()]
     if missing:
         raise RuntimeError("Unreachable production modules: "+", ".join(missing))
-    symbols = run(["nm", "-g", work/"libgm_joined.a"], "joined-nm.log")
+    if not archive.is_file():
+        raise RuntimeError("Joined native build produced no archive")
+    symbols = run(["nm", "-g", archive], "joined-nm.log")
     exports = check_exports(target, symbols)
+    result = dict(order=order, modules=expected, exports=exports, approved=approved, residual=total-approved, schema=info)
+    built = run([laser, "build", entry, "--target=wasm32", "--release", "--lean", "-o", wasm],
+                "joined-wasm-build.log")
+    good, sites = map(int, re.search(r"LEAN (\d+)/(\d+)", built).groups())
+    if not wasm.is_file():
+        raise RuntimeError("Joined wasm32 build produced no module")
+    with wasm.open("rb") as module:
+        if module.read(8) != b"\0asm\x01\0\0\0" or not module.read(1):
+            raise RuntimeError("Joined wasm32 build produced an invalid or empty module")
+    result["wasm32"] = dict(approved=good, residual=sites-good, size=wasm.stat().st_size)
+    archive.replace(work / archive.name)
+    wasm = wasm.replace(work / wasm.name)
     # Use only bindings emitted by this graph for the native overlay.
     if (work/"abi").exists():
         shutil.rmtree(work/"abi")
     shutil.copytree(target, work/"abi")
-    result = dict(order=order, modules=expected, exports=exports, approved=approved, residual=total-approved, schema=info)
-    wasm = work / "metal_joined.wasm"
-    built = run([laser, "build", entry, "--target=wasm32", "--release", "--lean", "-o", wasm],
-                "joined-wasm-build.log")
-    good, sites = map(int, re.search(r"LEAN (\d+)/(\d+)", built).groups())
-    result["wasm32"] = dict(approved=good, residual=sites-good, size=wasm.stat().st_size)
     if test:
         import importlib.util
         spec = importlib.util.spec_from_file_location("metal_shared_tests", "shared/suite.py")
@@ -167,5 +179,6 @@ def joined(work, run, test):
             run(["node", "oracle/requests.mjs", wasm], "requests-wasm.log"))
         result.update(three_arm(laser, entry, run, "joined-test"))
         assert result["tests"] > 0
-    print(f"Joined {len(expected)} modules from {order} with {info['records']} shared records", flush=True)
+    print(f"Joined {len(expected)} modules from {order} with {info['records']} shared records, "
+          f"{exports} native ABI exports, Lean native {approved}/{total}, wasm32 {good}/{sites}", flush=True)
     return result
