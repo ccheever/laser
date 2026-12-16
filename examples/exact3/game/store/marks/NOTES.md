@@ -1,1 +1,5 @@
 Run ./check.sh for the shared execution. Derivation requires every selected source row to exist before the whole-page predicate can run. A watch forces individual writes. Dense observations keep sorted keys in 64-element loans with the previous emitted key carried into the next loan. Mixed pages produce runs on one backing at a time, always preferring a populated primary slot. The Rust adapter retains typed slices and calls.
+
+## Per-case verification
+
+The allocation tests run under the original counting allocator. The derivation tests use real predicates, initialized-row masks, unwinding and page ends. Rust supplies the typed predicate, clone, watch codec and the borrowed row. The [case map](oracle/cases.tsv) lists each native input by its original test name. The group check requires the same tests and successful assertions on the original crate and its adapted build. It traces every named operation and omits each in an isolated run. See the case results in [evidence.json](evidence.json). Miri-only counterexamples are excluded from native counts.
