@@ -2171,3 +2171,28 @@ median was −0.51%. Peak process RSS at the median was 3,866,624 bytes
 for Rust and 4,276,224 for the K overlay. The binding counts across
 the ten workloads did not change. K and its host adapter remain
 slower on every integrated median.
+
+[observed] The first [sizing and placement run](oracle/baselines/grid-seams/sizing-joined.csv)
+overlapped with the group checks. The median was −53.30%, but ranks
+3 and 9 ranged from −78.77% to +136.73%. The second Rust measurement
+varied from −49.70% to +201.36% at the same ranks. With the checks
+finished, I ran the same two binaries again in the same order. The
+[second set](oracle/baselines/grid-seams/sizing-repeat.csv) had a median
+of +16.07% with ranks 3 and 9 at +8.87% and +27.70%. The Rust repeat
+median was +1.07%. Median RSS remained 3,833,856 bytes for Rust and
+3,719,168 bytes for the two-owner overlay in both sets.
+
+[inferred] The change in sign makes the first timing insufficient to
+claim an advantage. The quieter repeat favors Rust. Keep both sets
+visible and retain the shipping solver. The [binding counts](oracle/binding-calls.csv)
+suggest measuring empty-map allocation separately before changing a
+language feature or assigning the gap to a particular operation.
+
+[observed] The combined suite and the independently built seam suite
+agreed on all 16 replaced modules, 65 grid cases, 192 enabled block
+cases, 2,396 forwarded support rows and the shared ownership checks.
+The audit matched 4,205 tests per native, sanitized and Pilot build,
+585 rejected fixed mutations and 1,404 rejected sampled edits. The
+other 40 edits have individual equivalence arguments. The 466 group
+files in the clean archive and the source checkout retained their
+original bytes and modification times through the checks.

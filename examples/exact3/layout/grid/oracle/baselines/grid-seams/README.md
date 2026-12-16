@@ -1,16 +1,17 @@
 # Integrated grid costs with the shared K interfaces
 
-Keep shipping Rust. Each median in the merged run favored the Rust
-solver. K and the host adapter together took 3.62 times as long as
-Rust in the ordinary 16-child solve.
+Keep shipping Rust. In the ordinary 16-child solve K and the host
+adapter took 3.66 times as long as the shipping solver at the median.
 
-The [merged pairs](merged.csv) and [summary](merged.json) use the
-grid tree at 465f5bfdb1, including sizing from 549c1a092f. The
-[earlier pairs](cost.csv) and [summary](cost.json) include the same
-three interfaces before the sizing merge. Every workload has the
-same checksum and number of iterations in both runs. Compare each
-arm to its paired Rust measurement. Differences between runs cannot
-be assigned to the sizing change on this shared host.
+The [latest pairs](adoptcost.csv) and [summary](adoptcost.json) use
+c22aa7543e with both groups' published coverage loan and the updated
+layout cursor. The [previous pairs](cost7.csv) and [summary](cost7.json)
+use 3ea90ba12e before this merge. Both use compiler 3214567e. The first
+two comparisons on 335a4d45 cover [the initial assembly](cost.json)
+and [the sizing merge](merged.json). Their raw data are in
+[cost.csv](cost.csv) and [merged.csv](merged.csv). Each workload has
+identical iteration counts and checksums across the four runs. Host
+load differed. Compare each arm with Rust in the same pair.
 
 ## Integrated results
 
@@ -22,33 +23,43 @@ runs per arm, including runtime and adapter allocations.
 
 | Workload | Rank 4 | Median | Rank 12 | Rust repeat | Rust RSS | Overlay RSS |
 |---|---:|---:|---:|---:|---:|---:|
-| joined-solve | +249.56% | +261.78% | +289.76% | -0.73% | 3,817,472 | 4,292,608 |
-| lane-resume | +158.20% | +404.10% | +604.96% | -0.74% | 4,194,304 | 4,505,600 |
-| lane-cold | +163.45% | +171.91% | +431.23% | -1.18% | 4,096,000 | 4,358,144 |
-| joined-append | +238.21% | +252.21% | +335.14% | -2.37% | 5,849,088 | 6,062,080 |
-| joined-resize | +137.74% | +203.58% | +215.21% | -0.64% | 6,225,920 | 6,062,080 |
-| joined-sparse | +230.47% | +243.42% | +246.99% | -1.53% | 5,160,960 | 5,931,008 |
-| joined-dense | +113.92% | +164.92% | +318.99% | -0.65% | 5,210,112 | 6,094,848 |
-| joined-position | +196.15% | +212.05% | +219.08% | -0.83% | 3,850,240 | 4,096,000 |
-| joined-fixed | +826.27% | +889.80% | +1406.17% | -1.11% | 5,341,184 | 5,783,552 |
-| joined-flex | +759.11% | +850.73% | +922.54% | +0.41% | 5,226,496 | 5,931,008 |
+| joined-solve | +255.69% | +265.54% | +284.77% | -0.51% | 3,866,624 | 4,276,224 |
+| lane-resume | +153.73% | +235.77% | +357.27% | -1.79% | 4,177,920 | 4,423,680 |
+| lane-cold | +161.37% | +165.00% | +193.12% | -0.34% | 4,046,848 | 4,325,376 |
+| joined-append | +245.04% | +256.49% | +945.10% | -2.05% | 6,094,848 | 6,127,616 |
+| joined-resize | +195.30% | +198.42% | +203.68% | -1.52% | 6,193,152 | 6,225,920 |
+| joined-sparse | +232.65% | +237.04% | +576.28% | -0.90% | 5,079,040 | 5,750,784 |
+| joined-dense | +101.74% | +211.23% | +380.08% | +8.09% | 5,505,024 | 5,799,936 |
+| joined-position | +199.00% | +212.48% | +1859.08% | -1.79% | 3,833,856 | 4,128,768 |
+| joined-fixed | +951.09% | +1172.76% | +1893.90% | +0.38% | 4,947,968 | 5,718,016 |
+| joined-flex | +853.26% | +1217.00% | +1671.06% | +0.52% | 5,079,040 | 5,701,632 |
 
 ## Fractional sizing
 
-[Eleven pairs](sizing.csv) each contain 2,000 jobs with one-credit
-polls. The [sizing summary](sizing.json) gives changes of +9.52%,
-+20.52% and +36.37% at ranks 3, 6 and 9. The Rust repeat median
-was +12.89%. Median RSS was 3,833,856 bytes for Rust and
-3,833,856 bytes for the sizing overlay. The noise in the repeat
-limits any estimate of the isolated slowdown. This result does
-not establish parity.
+The [first set](sizing-joined.csv) and [repeat](sizing-repeat.csv)
+use the same [binaries](sizing-manifest.json). Each has 11 pairs of
+2,000 jobs with one-credit polls. The overlay contains the sizing
+and placement owners. Ranks 3, 6 and 9 describe changes within each
+set. The last two columns show median process peaks in bytes.
+
+| Set | Rank 3 | Median | Rank 9 | Rust repeat median | Rust RSS | Overlay RSS |
+|---|---:|---:|---:|---:|---:|---:|
+| [sizing-joined](sizing-joined.json) | -78.77% | -53.30% | +136.73% | +25.46% | 3,833,856 | 3,719,168 |
+| [sizing-repeat](sizing-repeat.json) | +8.87% | +16.07% | +27.70% | +1.07% | 3,833,856 | 3,719,168 |
+
+The earlier sizing-only [pairs](sizing7.csv) and [summary](sizing7.json)
+used 3214567e before both publications. The [older pairs](sizing.csv)
+and [summary](sizing.json) used 335a4d45. The change in what the overlay
+includes prevents isolating compiler cost. No timing result here
+establishes parity.
 
 ## Reproduction
 
-Run `./check.sh joined-bench` in a clean grid archive. Use a separate
-archive for `./sizing/check.sh bench`. On macOS arm64 both runs used
-Laser 335a4d45, Exact3 fa6a2bcc and rustc 1.100.1. The integrated
-benchmark uses one layout API and the shipping solver source. Both
-arms use optimized code, ThinLTO and abort on panic. The workload
-includes the host job carrier and every generated K call. The solver
-comparison and the sizing comparison overlapped on the shared machine.
+Run `./check.sh joined-bench` at c22aa7543e and `./check.sh sizing-bench`
+at c31a556c02 in clean grid archives. Both use Laser 3214567e,
+Exact3 fa6a2bcc and rustc 1.100.1 on macOS arm64. The integrated
+comparison compiles the pinned Rust source and the adapter with the
+same optimized flags, ThinLTO and abort on panic. Both arms use
+one layout API. The section benchmark disables LTO for both arms.
+It runs two warmups and records the Rust repeat as a separate control.
+The repeat set uses the same executable paths after the group suite.
