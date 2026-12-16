@@ -887,3 +887,33 @@ rows and write declarations share a segment after the delivered
 commands and attachments. A suspended scene walk or active agenda
 follows that segment. Do not retain offsets across a call. Derived
 cell ids and guard resource ids remain full width.
+
+### Wide index references and rollback
+
+Use shared/index_limits.lsrk alongside index_types and index_views.
+Existing compact readers do not change. The new reservations check
+logical addresses only. The index writer owns allocation, storage,
+checkpoint generations and their release.
+
+* cp_index_wide_reserve accepts an exclusive limit and returns
+  CpIndexWideReserve. A zero base means refusal. Use u64 for offsets
+  into the logical tree. The largest power of two that fits both
+  8-byte arrays separately on native is 2^58. On wasm32 it is 2^26.
+* cp_index_node_ref maps a logical index to a CpIndexNodeRef with
+  28 offset bits. The maximum segment is reserved for absence.
+  cp_index_node_index rejects it and noncanonical offsets with u64::MAX.
+  Use the same addressing for live nodes, level starts, child links,
+  preview entries and saved paths. Each address is scoped to its bank.
+* CpIndexUndoRef holds the wide row and a payload address in the
+  journal. Use tags 0 through 7 for Row, PushBack, PushFront, PopBack,
+  PopFront, Tree, Whole and Membership in Rust order. Preserve the
+  original sequence. Take the journal before the first pop and call
+  cp_index_undo_next with the remaining entry count. Reply 0 supplies
+  the next address. Reply 1 permits scalar restoration. Reply 2 stops
+  without restoring the remaining entries or the armed scalars.
+* Lend CpIndexWorkLoan with the current thread total, overflow setting
+  and failed=false at entry. Call cp_index_charge once per count(n),
+  before applying the effect guarded by that read or copy. Abort on
+  false and publish the successful prefix even after refusal. A bulk
+  copy is atomic. Separate reads can fail between updates. Unchecked
+  counters wrap. Apply no subsequent word 9 increment to this loan.

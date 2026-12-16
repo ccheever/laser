@@ -1,0 +1,58 @@
+from "index_limits.lsrk" import CpIndexNodeRef, CpIndexUndoRef, CpIndexWideReserve, CpIndexWorkLoan, cp_index_wide_reserve, cp_index_node_ref, cp_index_node_index, cp_index_charge, cp_index_undo_next
+
+pub fn test_cp_index_wide() -> bool:
+	facets no_gc, fuel
+	let max: u64=0xffffffffffffffff
+	let plan=cp_index_wide_reserve(first: 7, limit: max, length: 1073741825, entries: 11, narrow: false)
+	if plan.base!=2147483648 or plan.first!=7 or plan.end!=4294967303 or plan.entries!=11: return false
+	if cp_index_wide_reserve(first: 7, limit: plan.end-1, length: 1073741825, entries: 11, narrow: false).base!=0: return false
+	if cp_index_wide_reserve(first: 0, limit: max, length: 0x400000000000001, entries: 0, narrow: false).base!=0: return false
+	if cp_index_wide_reserve(first: 0, limit: max, length: 0x400000000000000, entries: 0, narrow: false).end!=0x800000000000000: return false
+	if cp_index_wide_reserve(first: 0, limit: max, length: 67108865, entries: 0, narrow: true).base!=0: return false
+	if cp_index_wide_reserve(first: 0xffffffff0000000-1, limit: max, length: 0, entries: 0, narrow: false).base!=0: return false
+	if cp_index_wide_reserve(first: 3, limit: 2, length: 0, entries: 0, narrow: false).base!=0: return false
+	return cp_index_wide_reserve(first: 3, limit: 5, length: 0, entries: 0, narrow: false).end==5
+
+pub fn test_cp_index_segments() -> bool:
+	facets no_gc, fuel
+	let max: u64=0xffffffffffffffff
+	for i in 0..<62:
+		let index=(as_u64(1)<<i)-1
+		let node=cp_index_node_ref(index:)
+		if index<0xffffffff0000000:
+			if cp_index_node_index(node:)!=index: return false
+		else:
+			if cp_index_node_index(node:)!=max: return false
+	let tail=cp_index_node_ref(index: 0xffffffff0000000-1)
+	if tail.segment!=0xfffffffe or tail.offset!=0xfffffff: return false
+	if cp_index_node_index(node: CpIndexNodeRef(segment: 2, offset: 268435456))!=max: return false
+	return cp_index_node_ref(index: 0xffffffff0000000).segment==~0
+
+pub fn test_cp_index_undo_read() -> bool:
+	facets no_gc
+	let max: u64=0xffffffffffffffff
+	var work=CpIndexWorkLoan(entries: max-1, checked: true, failed: false)
+	var remaining: u64=1
+	var address=cp_index_node_ref(index: max)
+	if cp_index_undo_next(work:, edit remaining:, edit address:)!=0: return false
+	let undo=CpIndexUndoRef(tag: 1, row: 0, payload: address)
+	if cp_index_node_index(node: undo.payload)!=0 or remaining!=0: return false
+	if not cp_index_charge(edit work:, count: 1): return false
+	if cp_index_charge(edit work:, count: 1): return false
+	if work.entries!=max or not work.failed or cp_index_charge(edit work:, count: 0): return false
+	return cp_index_undo_next(work:, edit remaining:, edit address:)==2
+
+pub fn test_cp_index_undo_copy() -> bool:
+	facets no_gc
+	let max: u64=0xffffffffffffffff
+	var work=CpIndexWorkLoan(entries: max-1, checked: true, failed: false)
+	if cp_index_charge(edit work:, count: 3) or work.entries!=max-1: return false
+	var remaining: u64=268435457
+	var address=cp_index_node_ref(index: max)
+	if cp_index_undo_next(work:, edit remaining:, edit address:)!=2 or remaining!=268435457: return false
+	work=CpIndexWorkLoan(entries: max-1, checked: false, failed: false)
+	if not cp_index_charge(edit work:, count: 3) or work.entries!=1: return false
+	if cp_index_undo_next(work:, edit remaining:, edit address:)!=0 or address.segment!=1 or address.offset!=0: return false
+	if cp_index_undo_next(work:, edit remaining:, edit address:)!=0 or address.segment!=0 or address.offset!=268435455: return false
+	remaining=0
+	return cp_index_undo_next(work:, edit remaining:, edit address:)==1

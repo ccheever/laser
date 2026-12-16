@@ -2819,3 +2819,12 @@ link. That path skips both inset callbacks. Keep the environment
 choice inside the inset gate and exercise all link combinations.
 Use the same admission K for session detection and driver selection
 as the admission writer. The adapter retains the typed layout engine.
+
+### Work observed during rollback
+
+A rollback takes the journal before it walks the reverse stream. The
+pinned push-back example sets a leading inset and leaves exactly one
+read available. Checked failure in the next read must leave the new
+inset visible. The new loan distinguishes one atomic clone from several
+unit reads and makes failure sticky through the last pop. Separate
+wide references avoid expanding any previously published record.

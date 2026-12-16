@@ -26,6 +26,8 @@ Prepared candidate and effect storage	storage	engine/core-plan/src/state.rs,engi
 RegionChange rows and reader set	payload	engine/core-plan/src/state.rs,engine/core-plan/src/state/settlement.rs	2427	published
 CLI exact-plan loans and AdmissionSite refusal iteration	object	cli/src/ops/check_admit.rs,cli/src/ops/check.rs,cli/src/ops/release.rs	1999	published
 SizeIndex allocation refusal accounting	storage	engine/core-plan/src/lists/index/geometry.rs,engine/core-plan/src/lists/index/sum_tree.rs,engine/core-plan/src/lists/index/work.rs	1639	published
+Checked index work loan during undo	storage	engine/core-plan/src/lists/index/geometry.rs,engine/core-plan/src/lists/index/sum_tree.rs,engine/core-plan/src/lists/index/work.rs	1639	published
+SizeIndex wide nodes and undo references	storage	engine/core-plan/src/lists/index/geometry.rs,engine/core-plan/src/lists/index/sum_tree.rs,engine/core-plan/src/lists/index/work.rs	1639	published
 Admitted links and construct counts	object	engine/core-plan/src/state/boot.rs,engine/core-plan/src/state/mount.rs	1222	adopted
 Anchor survivor and resolve callbacks	callback	engine/core-plan/src/lists/index/geometry.rs	1177	published
 SizeIndex Debug view	object	engine/core-plan/src/lists/index/geometry.rs	1177	published

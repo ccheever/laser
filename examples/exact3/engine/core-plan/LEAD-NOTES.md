@@ -1184,3 +1184,13 @@ Links should retain a single PlanRef owner across the graph. The public
 Arc conversion still fails on the unmodified client. Keep reporting
 that boundary and the census. Region cases can use the same parent
 ledger and existing display and region interfaces.
+
+### Index follow-up
+
+Wide reservation, node and undo references, work loan, charge and
+reverse cursor are published in shared/index_limits.lsrk. See EXPORTS.md
+for the exact reply and tag conventions. CpIndexWorkLoan keeps the
+existing one-field CpIndexWork compatible for old clients. The writer
+can adopt the loan in the current compact tree before introducing
+segmented pages. Check rollback_limit.rs against the actual journal
+after wiring each counted read. The parent still records that difference.

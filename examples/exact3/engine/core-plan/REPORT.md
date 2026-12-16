@@ -3072,3 +3072,11 @@ three-arm passed 1,624/1,624 in 198,186 ms. Wasm32 replay passed
 1,624/1,624 after a 93,991 ms build with LEAN 12,324/17,066.
 The adapter metadata check passed with 18 warnings on the original
 and refreshed providers. The refreshed replay runs separately.
+
+### Index limits
+
+The new loan and address tests passed 4/4 in native three-arm parity
+and 4/4 in Node on wasm32, LEAN 14/20. These are interface tests.
+The index writer still needs to connect segmented storage and the
+ordered undo stream. The caught-overflow difference in rollback_limit.rs
+remains open. The ledger stays unchanged.
