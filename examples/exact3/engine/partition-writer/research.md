@@ -411,3 +411,62 @@ No macOS runner was available in this lane. Darwin handling is present
 for platform-specific tests, symbols and timing. It remains unverified
 on that host. Native callbacks, Rust-owned payloads, engine operations,
 Wire serialization and operating-system operations remain outside K.
+
+## Independent audit follow-up on compiler 3214567e
+
+The review reproduced the older quick run on Darwin arm64. It found no
+different answers on its edge cases and confirmed the ownership table.
+It stopped during the two release suites. Its three findings invalidate
+the old bypass evidence, expose missing sequence-limit coverage and
+identify an outdated dependency. [Audit response](AUDIT-RESPONSE.md)
+gives the fixes, including the additional worker changes.
+
+### Failures during development
+
+* Changing every occurrence of the sequence constant first hit
+  `test_pw_pending`, which exercises the paged writer. Restricting the
+  edit to the served guard gave `"ok":true,"passed":47,"failed":0`.
+  Adding MAX and MAX-1 led to `"test":"test_pw_exhausted"` with
+  `integer overflow: 18446744073709551616 outside Scalar(U64)` under M5.
+  No production edit to the correct sequence comparison was needed.
+* An exploratory worker probe failed to build with
+  `error[E0422]: cannot find struct, variant or union type CollectionWork`.
+  It now imports the door type explicitly. Short deadlines while
+  searching for individual cases excluded long native cuts and worker
+  waits. An interrupted idle mutation reported `AssertionError: running 1 test`.
+  The final idle probe steps an empty paged service directly. No timeout,
+  signal or build error counts as consumer evidence.
+* The gate rejected two inadequate probes with
+  `pw_launch: consumer still passed after K result changed` and
+  `pw_next: consumer still passed after K result changed`.
+  A later reopen could restore authority and changing one available
+  kind to another did not affect the rest predicate. The probes now
+  check fencing immediately after launch and change an occupied inbox
+  to empty for the predicate. A separate, intentionally wrong Rust
+  adapter retained the call but counted occupied payloads itself.
+  Its unperturbed result and its changed-call result both passed the
+  Cargo test. The gate rejected it with
+  `pw_count: consumer still passed after K result changed`.
+* I stopped a preliminary sample when grant carry was added to the
+  shared replay. The incomplete sample reported `FileNotFoundError`
+  for load.lsrk.tsv and was discarded. The next sweep failed with
+  `SURVIVED served.lsrk:111` and `SURVIVED served.lsrk:163`. Adding
+  test_pw_finish_fences and test_pw_open_and_cut rejected both changes.
+  The final sweep ran against the updated joined inputs on all nine files.
+
+### Final sample and timing
+
+[The sample](mutation-runs.tsv) covers 360 edits. Tests rejected 352
+and the compiler rejected five malformed range edits with
+`expected exclusive upper bound '..<'`. No sample timed out. Three
+[equivalences](mutation-survivors.tsv) remain. Each receipt names the
+pin and a hash covering the compiler binary, all local and vendored K,
+the tests, replay scripts and vectors. The individual log digests
+include wall times and can vary across runs.
+
+The [nine paired samples](samples.json) use the same release library
+as the full check. Mixed admission of 4.5 million operations took
+9.25 ms median through Rust and 61.96 ms through K. The median of
+the paired ratios was 6.83×. Peak RSS reached 2,176 KiB for Rust and
+2,048 KiB for K. Each checksum was 14,000,000. Timings varied under
+concurrent machine load. This is a scalar admission benchmark only.
