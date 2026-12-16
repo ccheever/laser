@@ -53,11 +53,11 @@ for line in Path('generated.log').read_text().splitlines():
     assert int(total)>=1000000 and int(total)==int(ok)+int(err)
     assert int(ok)>0 and (name in ('write','arrange','description') or int(err)>0)
     generated[name]=dict(inputs=int(total),accepted=int(ok),refused=int(err))
-assert set(generated)=={'head','parse','inspect','inspect_capsule','input','write','digest','bindings','content_digest','arrange','description','words','queue','value','unpack','registered','scalar','scalar_bytes','members','events','hooks','loaded','observe','column','wire','typed','convert'}
+assert set(generated)=={'head','parse','inspect','inspect_capsule','input','write','digest','bindings','content_digest','arrange','description','words','queue','value','unpack','registered','scalar','scalar_bytes','members','events','hooks','loaded','observe','column','wire','typed','convert','fragment'}
 standalone=tests('standalone.log')
 assert Path('standalone-wasm.log').read_text().strip()==f'standalone Wasm passed {standalone} imported tests'
 providers={}
-for driver in ('active','scalar','directories','transforms','graphs','columns','hooks'):
+for driver in ('active','scalar','directories','fragments','transforms','graphs','columns','hooks'):
     count=tests(driver+'.test')
     assert Path(driver+'.run').read_text().strip()==f'{driver} Wasm passed {count} imported tests'
     providers[driver]=dict(passed=count,sha256=digest(driver+'_test.lsrk'))
@@ -124,7 +124,7 @@ wide=(integration/'wide_stock.tsv').read_text().splitlines()
 assert wide
 result_faults=json.loads((integration/'result-faults.json').read_text())
 assert {'gc_saves_'+n for n in ['words','queue','value','unpack']}<=set(result_faults)<=set(bypass)
-assert {'gc_saves_'+n for n in ['registered','scalar','scalar_bytes','members','events','hooks','loaded','observe','column','wire','typed','convert']}<=set(result_faults)
+assert {'gc_saves_'+n for n in ['registered','scalar','scalar_bytes','members','events','hooks','loaded','observe','column','wire','typed','convert','fragment']}<=set(result_faults)
 assert digest(integration/'pages_stock.tsv')==digest(integration/'pages_integrated.tsv')
 assert digest(integration/'providers_stock.tsv')==digest(integration/'providers_integrated.tsv')
 assert len((integration/'providers_stock.tsv').read_text().splitlines())==6

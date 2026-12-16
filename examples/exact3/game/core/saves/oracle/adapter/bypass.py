@@ -12,6 +12,7 @@ import sys
 
 CAP_TEST = 'save_loading::an_earlier_capability_registration_order_still_loads'
 RESULT_FAULTS = {
+    'gc_saves_fragment': ('fragment', 'if error==1 && out_ret.size>0 { dst[0]=84; }'),
     'gc_saves_convert': ('providers', 'if out_ret==1 { dst[0]=2; }'),
     'gc_saves_hooks': (CAP_TEST, 'if out_ret==34 && bodies[0]==2 { dst[9]^=1; }'),
     'gc_saves_loaded': (CAP_TEST, 'if out_ret.status==0 && slot==0 { out_ret.word^=1; }'),
@@ -165,6 +166,14 @@ def check(out):
     tests.extend((p,[]) for p in sorted(out.glob('extra_*')) if p.is_file() and os.access(p,os.X_OK))
     rejected=[]
     for name,(case,_) in RESULT_FAULTS.items():
+        if case=='fragment':
+            args=[str(out/'probe_integrated')]
+            original=(out/'probe_stock.tsv').read_bytes().splitlines()
+            assert original[-1].endswith(b'the bytes end at offset 12, inside a value')
+            changed=subprocess.check_output(args,env=dict(os.environ,GC_SAVES_FAULT='result_'+name)).splitlines()
+            assert changed==original[:-1]+[original[-1].replace(b'the bytes',b'The bytes')]
+            rejected.append(name)
+            continue
         if case=='pages':
             args=[str(out/'pages_integrated')]
             original=(out/'pages_stock.tsv').read_bytes()

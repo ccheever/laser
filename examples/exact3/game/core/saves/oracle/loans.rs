@@ -16,6 +16,7 @@ fn names(r: &mut Rng) -> (Vec<&'static str>, Vec<k::GcSavesName>, Vec<u8>) {
 }
 
 pub fn compare() {
+    fragments();
     shared();
     providers();
     staging();
@@ -506,4 +507,48 @@ fn shared() {
     for (name,ok) in ["hooks","loaded","observe","column","wire","typed","convert"].into_iter().zip(hits) {
         println!("{name} 1000000 {ok} {}",1_000_000-ok);
     }
+}
+
+fn fragments() {
+    use exact_game_core::data::{DecodeError::*,refusal::{Argument,Refusal}};
+    let mut r=Rng(super::SEED+8);
+    let mut ok=0;
+    for _ in 0..1_000_000 {
+        let seed=r.0;
+        let error=r.pick(8);
+        let at=r.next() as u32;
+        let why=r.next() as u32;
+        let tag=r.next() as u32;
+        let ty=r.next();
+        let short=r.pick(5)==0;
+        let mut dst=[0;256];
+        let size=if short {1} else {256};
+        let what="a named value";
+        let args=[k::GcSavesDetail{tag:1,bits:ty,first:0,size:0},
+                  k::GcSavesDetail{tag:3,bits:0,first:0,size:what.len() as u32}];
+        let f=k::gc_saves_fragment(3,error,at,why,tag,ty,b"E0492",what.as_bytes(),b"load",
+            &args,what.as_bytes(),&mut dst[..size]).unwrap();
+        if short {assert!(f.status>1 && f.status!=u32::MAX,"{seed}");continue}
+        assert_eq!((f.status,f.site,f.depth),(0,3,4),"{seed}");
+        assert_eq!(&dst[f.path as usize..][..4],b"load");
+        let text=match error {
+            0=>{
+                let mut receipt=vec![];
+                let expected=Refusal{code:"E0492",arguments:vec![Argument::Unsigned(ty),Argument::Text(what)]};
+                expected.write(|bytes|{receipt.extend_from_slice(bytes); Ok::<_,()>(())}).unwrap();
+                assert_eq!(&dst[f.receipt as usize..][..f.length as usize],&receipt[1..],"{seed}");
+                what.to_owned()
+            }
+            1=>End{at:at as usize}.to_string(),
+            2=>Invalid{at:at as usize,what}.to_string(),
+            3=>UnknownField{ty,tag}.to_string(),
+            4=>MissingField{ty,tag}.to_string(),
+            5=>UnknownVariant{ty,tag}.to_string(),
+            6=>TooLong{capacity:at as usize,len:why as usize}.to_string(),
+            _=>Reshaped{ty}.to_string(),
+        };
+        assert_eq!(&dst[f.text as usize..][..f.size as usize],text.as_bytes(),"{seed}");
+        ok+=1;
+    }
+    println!("fragment 1000000 {ok} {}",1_000_000-ok);
 }

@@ -6,6 +6,15 @@ History supplies the Data wire helpers and owns sealed captures. The saves manif
 
 ## For the lead
 
+In src/save/adopt.rs DecodeError and flat Fragment arguments now use
+shared diagnostics. The public Rust AdoptRefusal stores only the reason
+and identity flags. Its input has no site or scope field, so the adapter
+retains the inspect or load site and passes an empty path. Please expose
+a typed content failure with the original site, path and immutable notes
+for nested receipts. The private development sentence still requires
+Rust Display. The provider does not supply a const-callable label for
+AdoptOutcome::as_str. The existing E0015 reproduction still applies.
+
 In src/save.rs the six closed bodies use shared capability, capwire and
 boundary. Please publish a stable factory key and a typed word or empty
 state loan on each registered capability. A name cannot authorize an
