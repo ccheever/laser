@@ -104,8 +104,8 @@ and an earlier data text module. Keeping its dependencies unchanged in
 a second join avoids mixing two cursor layouts. The asset library comes
 from the same indexed dependency snapshot. Mixing the later UTF-8
 provider into that join also failed the gc_draw no_trap certificate.
-The exact provider dependencies pass both Lean gates with 778 approved
-and 524 residual sites on each target. The two eq_at needles here are
+The exact provider dependencies pass both Lean gates with 780 approved
+and 522 residual sites on each target. The two eq_at needles here are
 literal EXAR magic bytes.
 
 The second module passes nine checks on all four execution paths. Five
@@ -141,15 +141,18 @@ The raw results are in `oracle/kmutate-*.tsv`, including header-only
 files where no edit was available. [The survivor table](mutation-survivors.tsv)
 records the reason for each unchanged result.
 
+[Sweep pins](oracle/mutation-pins.tsv) identify the compiler for each source file.
+Unchanged sources retain their original mutation samples.
+
 ## Recorded run
 
 The following totals cover the main join. The indexed module is reported
-separately above. The full check used Laser 91ed8193 and rustc 1.100.1 (20ddd0171 2026-11-25).
+separately above. The full check used Laser 3214567e and rustc 1.100.1 (20ddd0171 2026-11-25).
 It passed 27 groups on optimized native, ASan/UBSan, Pilot and Wasm,
 with 5,334 comparison units including fields, records and calls.
 All 62 targeted parity edits caused replay failures.
-Lean reported 1011 approved and 407 residual sites on native64,
-and 1011 approved and 407 residual sites on wasm32.
+Lean reported 1012 approved and 406 residual sites on native64,
+and 1012 approved and 406 residual sites on wasm32.
 Runtime checks remain at residual sites.
 
 The early-return experiment refused 29 skipped runtime calls.
@@ -157,8 +160,8 @@ The [audit response](AUDIT-RESPONSE.md) covers the other probes.
 
 | Implementation | Median ns per million calls | Median maximum RSS in bytes |
 |---|---:|---:|
-| Rust | 6,372,979.0 | 1,949,696 |
-| K | 22,184,000.5 | 1,949,696 |
+| Rust | 10,414,083.5 | 1,949,696 |
+| K | 19,809,812.5 | 1,949,696 |
 
 These measurements include K ABI overhead and whole-process RSS.
 They do not predict the cost of a game tick. Both implementations

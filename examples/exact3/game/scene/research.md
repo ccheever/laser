@@ -119,14 +119,17 @@ The raw results are in `oracle/kmutate-*.tsv`, including header-only
 files where no edit was available. [The survivor table](mutation-survivors.tsv)
 records the reason for each unchanged result.
 
+[Sweep pins](oracle/mutation-pins.tsv) identify the compiler for each source file.
+Unchanged sources retain their original mutation samples.
+
 ## Recorded run
 
-The full check used Laser 91ed8193 and rustc 1.100.1 (20ddd0171 2026-11-25).
+The full check used Laser 3214567e and rustc 1.100.1 (20ddd0171 2026-11-25).
 It passed 12 groups on optimized native, ASan/UBSan, Pilot and Wasm,
 with 4,640 comparison units including fields, records and calls.
 All 28 targeted parity edits caused replay failures.
-Lean reported 738 approved and 487 residual sites on native64,
-and 738 approved and 487 residual sites on wasm32.
+Lean reported 739 approved and 486 residual sites on native64,
+and 739 approved and 486 residual sites on wasm32.
 Runtime checks remain at residual sites.
 
 The early-return experiment refused 21 skipped runtime calls.
@@ -134,8 +137,8 @@ The [audit response](AUDIT-RESPONSE.md) covers the other probes.
 
 | Implementation | Median ns per million calls | Median maximum RSS in bytes |
 |---|---:|---:|
-| Rust | 2,273,625.0 | 1,966,080 |
-| K | 14,277,520.5 | 1,966,080 |
+| Rust | 2,485,229.0 | 1,982,464 |
+| K | 10,089,708.5 | 1,982,464 |
 
 These measurements include K ABI overhead and whole-process RSS.
 They do not predict the cost of a game tick. Both implementations
