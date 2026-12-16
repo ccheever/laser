@@ -94,6 +94,40 @@ fn main() {
             word.as_bytes()
         };
         let parsed = std::str::from_utf8(bytes).ok();
+        let mut table = [EeEffect::default(); 4];
+        let mut data = [0u8; 192];
+        let key = if i % 4 == 0 { "p0" } else { &word };
+        let mut expected = std::collections::BTreeMap::new();
+        for (k, v) in [("p0", word.as_str()), (key, "a\n\"\u{300}"), ("p0", "")] {
+            assert_eq!(
+                ee_effect(&mut table, &mut data, true, k.as_bytes(), v.as_bytes(), &[]).unwrap(),
+                1,
+                "{k:?}"
+            );
+            expected.entry(k).or_insert_with(Vec::new).push(v);
+        }
+        let n = ee_actual_channel(&table, &data, true, &mut dst).unwrap() as usize;
+        assert_eq!(&dst[..n], format!("{expected:?}").as_bytes(), "{word:?}");
+        let saved = table;
+        assert_eq!(
+            ee_effect(&mut table, &mut data, true, b"", b"", &[]).unwrap(),
+            0
+        );
+        assert_eq!(table, saved);
+        table[0] = EeEffect::default();
+        assert_eq!(
+            ee_effect(&mut table, &mut data, false, bytes, b"go", &raw).unwrap(),
+            if parsed.is_some() { 1 } else { 2 },
+            "{bytes:?}"
+        );
+        if let Some(k) = parsed {
+            let n = ee_actual_channel(&table, &data, false, &mut dst).unwrap() as usize;
+            assert_eq!(
+                &dst[..n],
+                format!("{:?}", [(k, "go", raw)]).as_bytes(),
+                "{k:?}"
+            );
+        }
         let tag = ee_policy(bytes).unwrap();
         let n = ee_policy_text(tag, &mut dst).unwrap() as usize;
         let r = HostPolicy::parse(parsed.unwrap_or("?"));

@@ -1,0 +1,8 @@
+// Row zero holds count and byte cursor in start and stop. Each remaining
+// row addresses a target, source and argument bytes, or a slot and value.
+pub record EeEffect:
+	start: u32
+	key_end: u32
+	value_end: u32
+	stop: u32
+

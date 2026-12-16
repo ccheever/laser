@@ -248,3 +248,71 @@ pub fn test_ee_report_preview() -> bool:
 	v[1]=7
 	cmd[3]=2
 	return ee_reference_gate(m: m.as_slice(), obs: obs.as_slice(), cmd: cmd.as_slice(), preview: v.as_slice())==1
+
+pub fn test_ee_report_order() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[EeEffect, 4]=fixed_new()
+	rows[0]=EeEffect(start: 3, key_end: 0, value_end: 0, stop: 7)
+	rows[1]=EeEffect(start: 2, key_end: 3, value_end: 5, stop: 5)
+	rows[2]=EeEffect(start: 5, key_end: 6, value_end: 7, stop: 7)
+	rows[3]=EeEffect(start: 0, key_end: 1, value_end: 2, stop: 2)
+	let data=b"z1a\n\"a2"
+	if ee_rank(edit rows: rows.as_mut_slice(), data:, key: b"")!=1: return false
+	if ee_rank(edit rows: rows.as_mut_slice(), data:, key: b"a")!=3: return false
+	if ee_rank(edit rows: rows.as_mut_slice(), data:, key: b"z")!=4: return false
+	var dst: FixedArray[u8, 128]=fixed_new()
+	let text=b"{\"a\": [\"\\n\\\"\", \"2\"], \"z\": [\"1\"]}"
+	let n=ee_actual_channel(rows: rows.as_slice(), data:, write: true, edit dst: dst.as_mut_slice())
+	if n!=text.len or base_compare(a: dst.as_slice().take(n), b: text)!=0: return false
+	if ee_actual_channel(rows: rows.as_slice(), data:, write: true, edit dst: dst.as_mut_slice().take_mut(0))!=n: return false
+	rows[0]=EeEffect(start: 1, key_end: 0, value_end: 0, stop: 7)
+	rows[1]=EeEffect(start: 0, key_end: 2, value_end: 4, stop: 7)
+	let call=b"[(\"p1\", \"go\", [0, 8, 255])]"
+	let m=ee_actual_channel(rows: rows.as_slice(), data: b"p1go\x00\x08\xff", write: false, edit dst: dst.as_mut_slice())
+	if m!=call.len or base_compare(a: dst.as_slice().take(m), b: call)!=0: return false
+	return ee_actual_channel(rows: rows.as_slice(), data: b"p1go", write: false, edit dst: dst.as_mut_slice())==0
+
+pub fn test_ee_report_channels() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 128]=fixed_new()
+	var rows: FixedArray[EeEffect, 1]=fixed_new()
+	var dst: FixedArray[u8, 512]=fixed_new()
+	var other: FixedArray[u8, 512]=fixed_new()
+	var text: FixedArray[u8, 512]=fixed_new()
+	var index: FixedArray[u32, 22]=fixed_new()
+	if not ee_expect_new(edit m: m.as_mut_slice(), app: 2, policy: 0): return false
+	m[8]=1
+	m[16]=5
+	m[7]=5
+	m[32]=1
+	m[33]=42
+	m[40]=2
+	m[41]=1
+	let calls=b"[(\"primary\", \"mutate\", [6, 0, 0, 0, 0])]"
+	let n=ee_expected_channel(m: m.as_slice(), channel: 1, verdict: 0, edit dst: dst.as_mut_slice())
+	if n!=calls.len or base_compare(a: dst.as_slice().take(n), b: calls)!=0: return false
+	let writes=b"{\"p0\": [\"42\"], \"p2\": [\"true\"]}"
+	let k=ee_expected_channel(m: m.as_slice(), channel: 2, verdict: 0, edit dst: dst.as_mut_slice())
+	if k!=writes.len or base_compare(a: dst.as_slice().take(k), b: writes)!=0: return false
+	for i in 0..<2:
+		let result=ee_channels(m: m.as_slice(), step: 9, result: 3, actual: 1, mounted: true, calls: rows.as_slice(), args: b"", writes: rows.as_slice(), values: b"", armed: true, deadline: 0, content: b"", edit a: dst.as_mut_slice(), edit b: other.as_mut_slice(), edit index: index.as_mut_slice().take_mut(18+4*i), edit text: text.as_mut_slice())
+		if result!=i or index[0]!=5*i: return false
+		if i==0 and index[1]!=0: return false
+	if index[2]!=9 or index[18]!=9: return false
+	if not text.as_slice().eq_at(0, b"verdict/Accepted/Queuedoracle Accepted, engine Queued"): return false
+	return text.as_slice().eq_at(index[16], b"oracle None, engine Some(0)")
+
+
+pub fn test_ee_report_effect() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[EeEffect, 4]=fixed_new()
+	var data: FixedArray[u8, 6]=fixed_new()
+	if ee_effect(edit rows: rows.as_mut_slice(), edit data: data.as_mut_slice(), write: true, key: b"z", value: b"1", args: b"")!=1: return false
+	if ee_effect(edit rows: rows.as_mut_slice(), edit data: data.as_mut_slice(), write: true, key: b"a", value: b"2", args: b"")!=1: return false
+	if ee_effect(edit rows: rows.as_mut_slice(), edit data: data.as_mut_slice(), write: true, key: b"a", value: b"33", args: b"")!=0: return false
+	if ee_effect(edit rows: rows.as_mut_slice(), edit data: data.as_mut_slice(), write: true, key: b"a", value: b"\xff", args: b"")!=2: return false
+	if rows[0].start!=2 or rows[0].stop!=4: return false
+	if ee_effect(edit rows: rows.as_mut_slice(), edit data: data.as_mut_slice(), write: true, key: b"a", value: b"3", args: b"")!=1: return false
+	if rows[1].start!=2 or rows[2].start!=4 or rows[3].start!=0: return false
+	if not data.as_slice().eq_at(0,b"z1a2a3"): return false
+	return ee_effect(edit rows: rows.as_mut_slice(), edit data: data.as_mut_slice(), write: false, key: b"", value: b"", args: b"")==0

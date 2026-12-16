@@ -2,7 +2,6 @@ use crate::ffi::*;
 use exact_engine_api::*;
 use exact_model::{Answer, Completion, State};
 use exact_scene::{Snapshot, Text};
-use std::collections::BTreeMap;
 
 /// The capabilities used after fixture construction.
 ///
@@ -21,10 +20,65 @@ pub(crate) enum Work<C> {
     Clock { arm: ArmedDeadline, serial: u64 },
 }
 
+#[derive(Debug)]
+pub(crate) struct Table {
+    pub rows: Vec<EeEffect>,
+    pub data: Vec<u8>,
+}
+impl Default for Table {
+    fn default() -> Self {
+        Self {
+            rows: vec![EeEffect::default()],
+            data: vec![],
+        }
+    }
+}
+impl Table {
+    fn push(&mut self, write: bool, target: &str, value: &str, args: &[u8]) {
+        loop {
+            match ee_effect(
+                &mut self.rows,
+                &mut self.data,
+                write,
+                target.as_bytes(),
+                value.as_bytes(),
+                args,
+            )
+            .unwrap()
+            {
+                1 => return,
+                0 => {
+                    self.rows.resize(self.rows.len() * 2, EeEffect::default());
+                    self.data.resize((self.data.len() * 2).max(64), 0)
+                }
+                _ => unreachable!("invalid effect"),
+            }
+        }
+    }
+}
+
+// The private test compares the observed ordered rows to its own map.
+#[cfg(test)]
+impl PartialEq<std::collections::BTreeMap<String, Vec<String>>> for Table {
+    fn eq(&self, other: &std::collections::BTreeMap<String, Vec<String>>) -> bool {
+        self.rows[1..][..self.rows[0].start as usize]
+            .iter()
+            .map(|r| {
+                (
+                    &self.data[r.start as usize..r.key_end as usize],
+                    &self.data[r.key_end as usize..r.value_end as usize],
+                )
+            })
+            .eq(other
+                .iter()
+                .flat_map(|(k, vs)| vs.iter().map(move |v| (k.as_bytes(), v.as_bytes()))))
+    }
+}
+
 #[derive(Debug, Default)]
 pub(crate) struct Effects {
-    pub calls: Vec<(String, String, Vec<u8>)>,
-    pub writes: BTreeMap<String, Vec<String>>,
+    pub calls: Table,
+    pub writes: Table,
     pub deadline: Option<u64>,
     /// Settled turns whose writes changed a rendered slot: the revisions they advance.
     pub changes: u64,
@@ -183,10 +237,12 @@ impl<E: Boundary> Host<E> {
 
     pub(crate) fn deliveries(&mut self) -> Vec<Work<E::Capability>> {
         let calls = self.engine.take_calls();
-        self.effects.calls = calls
-            .iter()
-            .map(|call| (call.target.clone(), call.source.clone(), call.args.clone()))
-            .collect();
+        self.effects.calls = Table::default();
+        for call in &calls {
+            self.effects
+                .calls
+                .push(false, &call.target, &call.source, &call.args);
+        }
         let mut output: Vec<_> = calls.into_iter().map(Work::Source).collect();
         assert!(self.engine.take_work().is_empty(), "unexpected HTTP work");
 
@@ -331,8 +387,9 @@ impl<E: Boundary> Host<E> {
                 if ee_slot(write.slot.as_bytes(), write.value.as_bytes(), &mut pair).unwrap() {
                     slot_writes.push((pair[0] as u16, pair[1] as i64));
                 }
-                let writes = &mut self.effects.writes;
-                writes.entry(write.slot).or_default().push(write.value);
+                self.effects
+                    .writes
+                    .push(true, &write.slot, &write.value, &[]);
             }
             crate::storage::turn(
                 &mut slots,
