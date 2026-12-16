@@ -118,6 +118,7 @@ active SDK for an installed macOS 26 SDK compatible with the linker.
 | `./check.sh mutations` | Sweep changed implementations with kmutate and repeat targeted boundary cases. |
 | `./check.sh vectors` | Rebuild the Rust harness and check committed vectors, skipping the larger sweep and integration. |
 | `./check.sh verify && python3 -B oracle/repro.py` | Run both missing-input examples against the joined K source. |
+| `./check.sh timing` | After a full run, alternate the two drawer test images six times each, keeping the original elapsed-time assertion. |
 | `./check.sh bench` | Alternate optimized one_handler calls including error allocation, reporting elapsed time and process peak RSS. |
 
 The harness adds a private test module to a scratch copy of the crate.
@@ -174,4 +175,4 @@ The Rust harness uses 669 lines for harvesting, 151 for diagnostics,
 for scale and 27 for overflow. Rust adapter fragments total 707 lines.
 The K transport has 5 lines. The installer and integration driver have
 120 and 232 lines, the assigned runner 115, editor and controls 56 each
-and diagnostic fault injection 61. These are test and integration code.
+and diagnostic fault injection 61. The alternating drawing control uses 59 lines. These are test and integration code.

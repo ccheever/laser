@@ -141,3 +141,34 @@ Rust still supplies source provenance, typed JSON conversion, cache
 storage, manifest traversal, the mapped compiler and publication
 context. The missing interfaces and the two executable
 examples are described in [NOTES.md](NOTES.md).
+
+## Final run on Linux
+
+The [generated evidence](evidence.json) records the full check's exit
+failure. The corrected checker found all 88 package targets and the
+dependent, including all five nonstandard paths. It also saw all
+required K calls. The linked harvest passed 20,112,064 comparisons
+and 156 controls on 52 bindings. All six opt-ins, twelve editor
+observations and two missing-input examples passed.
+
+| Mixed Cargo suite | Passed | Failed | Ignored | K bindings seen |
+|---|---:|---:|---:|---:|
+| exact-static-web | 1,032 | 52 | 250 | 44 |
+| exact-web-routes-check | 85 | 6 | 21 | 23 |
+
+The 50 package failures and six dependent failures from the lead's
+stock run recurred. The local Rust original reproduced the additional
+browser parser failure, which needs rolldown/parseAst. The other
+additional failure was a one-second time limit in the deep drawer
+regression. The original passed it. The mixed test satisfied the
+diagnostic and output checks before taking 17.90 seconds at depth 3.
+It had passed in the preceding full run.
+
+The [paired controls](oracle/local-controls.json) reproduced the same
+browser and dependent errors at the same lines in both builds. Only
+the mixed run exceeded the drawer limit again, at depth 30 in 1.60
+seconds. The [alternating repeats](oracle/drawing-timing.json) then
+ran each binary six times in alternating order. All 48 measured steps
+passed. Only the mixed image called web_census_replacements. The
+cause of the slow runs remains unresolved. The original failures,
+test limits and partial coverage remain in place.
