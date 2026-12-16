@@ -1419,8 +1419,12 @@ source harnesses.
 The tree provider binds and takes removed nodes. The journal in
 tree/journal.lsrk moves child links and restores them on rewind.
 The tree node wire transports the split transaction style once.
-The joined replay calls the tree group's test_la_tree_node_journal
-through both production operations for three leaf states.
+The joined replay runs six tree journal tests. They exercise rollback
+with single-unit and full budgets, generation exhaustion and discard,
+saved child rows, paged removal at the maximum slot index and the
+transaction journal with three leaf states. The rollback and discard
+cases call both la_tree_bind_removed and la_tree_take_removed from
+tree/provider.lsrk through the production undo code.
 Only the independent consumer tests use the reference loops from
 tree/undo.lsrk. The shared field journal keeps its published name
 `fields.lsrk` in the same folder as the generated record module.
