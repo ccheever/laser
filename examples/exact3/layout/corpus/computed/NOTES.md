@@ -29,9 +29,12 @@ failed with LSR0102 for the unknown K function `base_map_bytes`.
   ignored Rust test. Keep that test unchanged. A production collector
   needs a stream of declaration spellings and simpler Property values
   from styles. The current K index is tested against Rust BTreeMap.
-* LcNode and LcProperty arenas take a u32 byte budget. For bigger
-  documents please provide paged or caller-backed append and link
-  operations. The 44-byte node row reaches this bound before u32 IDs.
+
+The earlier arena request is resolved within this group. Large trees
+use a compact walk or one parent loan at a time. Declaration pages use
+at most 256 shared property rows. K orders the rows and compares keys
+across independently borrowed pages. The adapter retains the outer
+merge and parent stack where a whole tape would exceed its window.
 
 The upstream paragraph-edge failure is unchanged. The parity consumer
 reaches the lead's box page only. Neither test-only module has a Cargo

@@ -47,9 +47,21 @@ loop defers the first repeat refusal until it has checked the explicit
 list. The native test checks the panic message for two malformed lengths
 in one template. The portable test checks both failing offsets. Counted
 repetition emits its first body separately so the remaining count fits
-u32 even at 2^32 empty bodies. The adapter caps doubling at u32::MAX.
-The checks avoid heap exhaustion on unbounded repeats. The ABI does
-not stream tapes larger than the slice limit.
+u32 even at 2^32 empty bodies. For oversize data the adapter lends 1 MiB windows.
+The K repeat continuation stores the absolute byte offset, mode,
+nesting depth, count parser, source range and resume position in nine
+u64 words. This also handles a body split across many loans. Only the
+caller owns the final String. A million comparisons exercise the same
+entry with tiny windows. For agreement, K finds words on UTF-8 boundaries
+and reduces long decimal tokens to 800 significant digits, a sticky
+digit and a decimal exponent. This retains more significant digits
+than any binary64 halfway value needs. K compares suffix bytes in
+parts. The host retains string slices and coordinates the two streams.
+
+Large grids lend leaf and delimiter events to the K writer. Rust retains
+the typed traversal stack and assembles the three sections around K's
+insertion point. Wide disagreements similarly use K's agreement and
+separator operations, with the original spans appended by Rust.
 
 Rust searches fixed decimals from zero to 17 places and parses each
 candidate. The parser normalizes trailing zeroes. This leaves one
@@ -87,11 +99,11 @@ stopped at its missing pinned Ahem font prerequisite.
 
 ## Evidence and misses
 
-The 1,057 observations include 195 typed fields, 24 decimal cases,
+The 1,069 observations include 29 agreement pairs, 195 typed fields, 24 decimal cases,
 30 percentage controls, 86 declaration trees, 76 scroll trees, three
 direction rules, 144 diagnostics and the string and numeric probes.
-Fourteen additional K tests cover boundaries, ordering, misuse and failure.
-All 1,071 passed on optimized native, sanitizer, Pilot and Node Wasm.
+The full run included 18 additional K tests on optimized native,
+sanitizer, Pilot and Node Wasm. All 1,087 passed on each arm.
 The native differential adds one million cases each for agreement,
 repeat expansion, browser values, aspect ratios, border measurements,
 binary percentages and UTF-8 suffix classification. Of 20,000 authored
@@ -119,27 +131,25 @@ after changes. Survivors prompted checks for truncated fr payloads,
 both grid separators, invalid UTF-8 labels and invalid direction bits.
 The last missed capacity case has exactly 21 bytes for the prefix and
 first auto track. Its rerun refused all four track mutations.
-The [run index](oracle/mutation-runs.json) gives the compiler, source,
-joined code, compressed vectors and final test helper hashes by row
-gate. Earlier samples for unchanged files are retained. The final
-test helpers include assertions added between individual sweeps.
-The full gate audits the source and vector hashes for each sample.
-Only the final reader sweep has a matching set of driver, joined code,
-test and compiler hashes. The others are historical. The gate exercises
-all 36 targeted faults from source on every full invocation.
-The two [equivalent mutations](mutation-survivors.tsv) affect the
-maximum coefficient and the ordering of distinct keys.
+The [run index](oracle/mutation-runs.json) gives the compiler pin,
+source and joined K, compressed vectors, test helper, all joined inputs,
+driver hashes, sample row digest and failing test names. The full gate
+compares these inputs to the current checkout. The latest sweeps cover
+all twelve files. See [the audit response](AUDIT-RESPONSE.md) for
+the final counts, equivalence and discarded runs. The full gate
+also executes 38 targeted faults including both witnesses for the
+asymmetric tolerance.
 
 The observation sweep also prompted short workspace checks, an empty
 payload at the exact end of a slice and the explicit session stop case.
 One out-of-range lookup mutant looped until interrupted. Filling unused
 directory entries with invalid IDs exposes that access immediately.
-The fresh rerun refused it. Lean retains 472 native and 525 Wasm checks.
+The fresh rerun refused it. See evidence.json for the regenerated Lean counts.
 
 The paired Cargo result in [the report](REPORT.md) blocks rung 3.
 The real consumer only includes the lead's box page. Joined native
-and Wasm builds used 161 distinct sources from 16 groups and imported
-all 28 shared records. This proves link compatibility and record access.
+and Wasm builds used 189 distinct sources from 16 groups and imported
+all 34 shared records. This proves link compatibility and record access.
 It cannot validate browser I/O or live layout provider behavior.
 
 ## Authoring and performance
@@ -169,8 +179,16 @@ root so that internal arena calls stay private on Wasm.
 
 The property and node arenas now build the parent, child and property
 spans before publication. K validates text spans and uses explicit
-adjacency and stack storage for the preorder walk. The declaration
-index was compared with Rust BTreeMap on one million generated inputs,
+adjacency and stack storage for the preorder walk. For more than 64 nodes K keeps first-child offsets and
+walks the parent links in the output table. Above 65,536 nodes or
+1 MiB of text, Rust lends a parent at a time and retains its opaque
+style and child cursor. K advances the cursor with a u64 child count.
+
+The declaration index groups 256 keys at a time. Stable bottom-up
+merges give O(n log n) key comparisons after local replacement.
+Equal runs publish the last input. Above 4,096 entries or 1 MiB of
+keys Rust retains the sorted runs and merges according to segmented
+key decisions in K. The index was compared with Rust BTreeMap on one million generated inputs,
 including last-write replacement. The original collector lives in an
 ignored test whose body stays unchanged. Inputs are supplied spellings
 and full six-word payload descriptors from the styles transport.

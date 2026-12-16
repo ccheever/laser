@@ -15,13 +15,15 @@ for the lead.
 ## Work delivered
 
 K builds both field banks, resolves 76 labels and dispatches all 72
-computed rows and four border companions. It
-renders typed lengths, grid tracks, alignments, text and percentages,
-normalizes browser values, schedules parent reads, builds declaration
-and scroll controls and compares observations. It now owns property,
-node and declaration storage and directs browser session transitions.
-The adapter packs live layout fields, converts private percentage
-words, manages Rust callbacks and invokes Node::computed and Browser.
+computed rows and four border companions. It renders typed lengths,
+grid tracks, alignments, text and percentages, normalizes browser
+values, schedules parent reads, builds declaration and scroll controls
+and compares observations. It owns bounded node and property tables,
+declaration ordering and browser session transitions. The adapter packs
+live fields, converts private percentage words, manages Rust callbacks
+and invokes Node::computed and Browser. Large inputs use borrowed windows.
+Rust holds the outer grid and typed node stacks and assembles strings
+and merged runs. See AUDIT-RESPONSE.md for the sizes tested.
 
 The source, checks and evidence are under
 `examples/exact3/layout/corpus/computed/` on the lane branch.
@@ -31,28 +33,31 @@ fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f and rustc 1.100.1.
 
 ## Results
 
-* 1,057 regenerated reference records matched the committed vectors.
-  With fourteen K boundary and misuse tests, all 1,071 passed on each of
-  optimized native, ASan/UBSan, Pilot and Node Wasm.
-* Lean approved 1,252 of 1,724 native sites with 472 residual and
-  2,629 of 3,154 Wasm replay sites with 525 residual.
-* Native grammar and numeric probes ran a million inputs in each of
-  seven categories plus 20,000 authored decimals. The adapter agreed
-  on 131,072 writer fields, 1,771 generated nodes, 64 projected
-  declaration samples, 44 threshold trees, one million declaration
-  maps and three child process reply cases.
-* The gate refused all 36 seeded K faults and 19 adapter bypasses.
-  The six edited K files refused 23 of 24 sampled mutations. Across
-  all row runs, including six unchanged files with earlier samples,
-  46 of 48 were refused. Two equivalent comparisons survived. The analysis
-  is in mutation-survivors.tsv and the sample is in oracle/mutation-sample.tsv.
+* 1,069 regenerated Rust records matched the committed vectors,
+  including 29 pairs for agreement. All 1,087 tests passed on optimized
+  native, ASan/UBSan, Pilot and Node Wasm.
+* Lean approved 1,456 of 2,023 native sites with 567 residual and
+  2,945 of 3,582 Wasm replay sites with 637 residual.
+* Native comparisons ran one million inputs each for agreement, repeat
+  expansion, browser values, aspect ratios, measurement by kind, UTF-8
+  suffixes and declaration maps, plus 20,000 authored decimals. The
+  adapter matched Rust on 131,072 writer fields, 1,771 generated nodes,
+  64 projected declaration samples, 44 threshold trees and three child
+  process reply cases.
+* Windowed agreement and repeat expansion each matched one million
+  inputs. All 22 large adapter cases passed. The streaming check matched
+  4,295,098,367 emitted bytes against a period derived from Rust.
+* The gate refused all 38 seeded K cases and 19 adapter bypasses.
+  All twelve per-file samples were regenerated. Of 48 mutations, 47
+  failed a named test and one signed-format flag change is equivalent.
+  See mutation-survivors.tsv and oracle/mutation-sample.tsv.
 * The lead's `./check.sh joined` passed on a scratch copy of the
-  corpus with 16 groups, 161 sources and 28 record imports. The lead's
+  corpus with 16 groups, 189 sources and 34 record imports. The lead's
   files and previous evidence were left in place.
 * The repository check passed all 22 caps tests, issue formatting
-  and validation of 2,371 references in 337 LLP documents and the
+  and validation of 2,475 references in 337 LLP documents and the
   wider source tree. No reference was left unchecked.
-* Seven alternating agreement pairs after warmup measured a median
+* The previous baseline of seven alternating agreement pairs after warmup measured a median
   20.55 ms for K and 17.89 ms for Rust per 35,000 calls. Both median
   process peaks were 11.25 MiB. The raw samples are in bench.json.
 

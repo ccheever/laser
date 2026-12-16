@@ -4,8 +4,8 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
-  "source_sha256": "afc67a07f5db9356adb844f50b50a881e08154d40227b6f7c0bb489b05d94e04",
-  "records": 1057,
+  "source_sha256": "6b9c80a87cd6ca5796a3fdddd74ae3e4e82300b8db58a86e22267e4685f86ff6",
+  "records": 1069,
   "commands": [
     "cargo test --target-dir $CARGO_TARGET_DIR/layout-corpus-oracle --no-run --bin exact-layout-corpus --release --locked --offline -p exact-layout-corpus --message-format=json",
     "rustc $TMPDIR/computed_vectors-src/corpus/src/probe.rs --cfg test --edition=2024 -Awarnings -O -Clto=thin -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/block-buffer/07e7a71b8e40fb91/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/cfg-if/01c62c091c5a4844/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/cpufeatures/e4dac7e0cd60cb65/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/crypto-common/96b3e1c85d9f105f/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/digest/cd84096d5ad164e7/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout/ad1f49e3e3f69c8a/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-block/ad8d76c8ee576c81/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-columns/c1908c6349789f9c/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-flex/2b1c8a93d5aa0df5/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-grid/4a32a0f5e54e28ed/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-unit/90ca97e2f855c126/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text/e4e9931e315b695d/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-balance/7d3e77cf209eb1b1/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-tables/93554a353d4365f9/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/foldhash/e8a692e36bd4dc82/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/generic-array/56f1744e8807b88a/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/hashbrown/115c3be8494fe265/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/itoa/69ce750b5816d676/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/memchr/af5a3dfb15e5e8de/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_core/b4b0d12a61d92a52/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_json/74e86bc5c6beee97/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/sha2/8b9561639e0dfe9e/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/typenum/b60f8656af701d43/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/version_check/bbae97a250608710/out -L dependency=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/zmij/bc8c01de765ad21c/out --extern exact_layout=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout/ad1f49e3e3f69c8a/out/libexact_layout-ad1f49e3e3f69c8a.rlib --extern exact_layout_block=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-block/ad8d76c8ee576c81/out/libexact_layout_block-ad8d76c8ee576c81.rlib --extern exact_layout_columns=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-columns/c1908c6349789f9c/out/libexact_layout_columns-c1908c6349789f9c.rlib --extern exact_layout_flex=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-flex/2b1c8a93d5aa0df5/out/libexact_layout_flex-2b1c8a93d5aa0df5.rlib --extern exact_layout_grid=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-layout-grid/4a32a0f5e54e28ed/out/libexact_layout_grid-4a32a0f5e54e28ed.rlib --extern exact_text=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text/e4e9931e315b695d/out/libexact_text-e4e9931e315b695d.rlib --extern exact_text_balance=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/exact-text-balance/7d3e77cf209eb1b1/out/libexact_text_balance-7d3e77cf209eb1b1.rlib --extern serde_json=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/serde_json/74e86bc5c6beee97/out/libserde_json-74e86bc5c6beee97.rlib --extern sha2=$CARGO_TARGET_DIR/layout-corpus-oracle/release/build/sha2/8b9561639e0dfe9e/out/libsha2-8b9561639e0dfe9e.rlib -o $TMPDIR/computed_vectors",
@@ -59,10 +59,7 @@
     "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
     "laser build $TMPDIR/observations.lsrk --release --lean --static-lib $TMPDIR/native/libobservations.a --emit-abi $TMPDIR/native --json",
     "cargo test --offline --locked --release --no-fail-fast --target-dir $CARGO_TARGET_DIR/layout-corpus-oracle -p exact-layout-corpus -p exact-layout-parity -- --test-threads=2",
-    "cargo test --offline --locked --release --no-fail-fast --target-dir $TMPDIR/adapter-target -p exact-layout-corpus -p exact-layout-parity -- --test-threads=2",
-    "laser test $TMPDIR/replay.lsrk --native-timeout-ms 3600000 --json",
-    "laser build $TMPDIR/wasmcheck.lsrk --release --lean --target=wasm32 -o $TMPDIR/wasmcheck.wasm --json",
-    "node oracle/wasm.js $TMPDIR/wasmcheck.wasm"
+    "cargo test --offline --locked --release --no-fail-fast --target-dir $TMPDIR/adapter-target -p exact-layout-corpus -p exact-layout-parity -- --test-threads=2"
   ],
   "rung": 2,
   "replay": {
@@ -71,20 +68,20 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 1071,
+    "passed": 1087,
     "failed": 0
   },
   "native": {
-    "approved": 1252,
-    "total": 1724,
-    "residual": 472
+    "approved": 1456,
+    "total": 2023,
+    "residual": 567
   },
   "wasm32": {
-    "approved": 2629,
-    "total": 3154,
-    "residual": 525
+    "approved": 2945,
+    "total": 3582,
+    "residual": 637
   },
-  "wasm_tests": 1071,
+  "wasm_tests": 1087,
   "differential": {
     "agree_no_yes": [
       466451,
@@ -105,6 +102,9 @@
     ],
     "generated_nodes": 1771,
     "measurements_per_kind": 1000000,
+    "page_cases": 22,
+    "paged_agree": 1000000,
+    "paged_expand": 1000000,
     "percentage_fields": 131072,
     "pipe_cases": 3,
     "ratios_panic_ok": [
@@ -112,6 +112,7 @@
       997961
     ],
     "sample_documents": 64,
+    "stream_bytes": 4295098367,
     "suffix_invalid_valid": [
       499968,
       500032
@@ -147,7 +148,7 @@
         "pilot"
       ],
       "passed": 0,
-      "failed": 36
+      "failed": 38
     },
     "cases": {
       "precision": {
@@ -168,203 +169,215 @@
         "witness": "test_lc_computed_331",
         "entry": "test_lc_fault_2"
       },
+      "engine scale": {
+        "was": "scale=f64_from_bits(x[0]",
+        "became": "scale=f64_from_bits(y[0]",
+        "witness": "test_lc_computed_342",
+        "entry": "test_lc_fault_3"
+      },
+      "infinite browser": {
+        "was": "scale=f64_from_bits(x[0]",
+        "became": "scale=f64_from_bits(y[0]",
+        "witness": "test_lc_computed_345",
+        "entry": "test_lc_fault_4"
+      },
       "tolerance": {
         "was": "0.000005*scale",
         "became": "0.000004*scale",
         "witness": "test_lc_computed_337",
-        "entry": "test_lc_fault_3"
+        "entry": "test_lc_fault_5"
       },
       "threshold": {
         "was": "5568+%excess",
         "became": "5569+%excess",
-        "witness": "test_lc_computed_904",
-        "entry": "test_lc_fault_4"
+        "witness": "test_lc_computed_916",
+        "entry": "test_lc_fault_6"
       },
       "label": {
         "was": "b\" box \"",
         "became": "b\" boxes \"",
-        "witness": "test_lc_computed_913",
-        "entry": "test_lc_fault_5"
+        "witness": "test_lc_computed_925",
+        "entry": "test_lc_fault_7"
       },
       "balanced": {
         "was": "if depth!=0: return -2",
         "became": "if depth!=0: return -3",
-        "witness": "test_lc_computed_349",
-        "entry": "test_lc_fault_6"
+        "witness": "test_lc_computed_361",
+        "entry": "test_lc_fault_8"
       },
       "repeat": {
         "was": "if count==0: return 0",
         "became": "if count==1: return 0",
         "witness": "test_lc_computed_limits",
-        "entry": "test_lc_fault_7"
+        "entry": "test_lc_fault_9"
       },
       "missing": {
         "was": "if not defined: return",
         "became": "if defined: return",
-        "witness": "test_lc_computed_354",
-        "entry": "test_lc_fault_8"
+        "witness": "test_lc_computed_366",
+        "entry": "test_lc_fault_10"
       },
       "flow": {
         "was": "index==53 and base_compare",
         "became": "index==52 and base_compare",
-        "witness": "test_lc_computed_551",
-        "entry": "test_lc_fault_9"
+        "witness": "test_lc_computed_563",
+        "entry": "test_lc_fault_11"
       },
       "border": {
         "was": "return lc_read_style(index)",
         "became": "return lc_read_style(index+1)",
         "witness": "test_lc_computed_limits",
-        "entry": "test_lc_fault_10"
+        "entry": "test_lc_fault_12"
       },
       "percent": {
         "was": "f32_from_bits(bits))*100.0",
         "became": "f32_from_bits(bits))*10.0",
-        "witness": "test_lc_computed_726",
-        "entry": "test_lc_fault_11"
+        "witness": "test_lc_computed_738",
+        "entry": "test_lc_fault_13"
       },
       "grid nesting": {
         "was": "b\"minmax(\"",
         "became": "b\"maxmin(\"",
         "witness": "test_lc_computed_151",
-        "entry": "test_lc_fault_12"
+        "entry": "test_lc_fault_14"
       },
       "signed order": {
         "was": "if row==37:",
         "became": "if row==38:",
         "witness": "test_lc_computed_61",
-        "entry": "test_lc_fault_13"
+        "entry": "test_lc_fault_15"
       },
       "maximum": {
         "was": "maximum: row==12",
         "became": "maximum: row==11",
         "witness": "test_lc_computed_36",
-        "entry": "test_lc_fault_14"
+        "entry": "test_lc_fault_16"
       },
       "binary": {
         "was": "0x42c80000",
         "became": "0x42c00000",
         "witness": "test_lc_computed_234",
-        "entry": "test_lc_fault_15"
+        "entry": "test_lc_fault_17"
       },
       "storage": {
         "was": "b\"field \"",
         "became": "b\"wrong \"",
         "witness": "test_lc_computed_234",
-        "entry": "test_lc_fault_16"
+        "entry": "test_lc_fault_18"
       },
       "display": {
         "was": "b\"reads \"",
         "became": "b\"shows \"",
         "witness": "test_lc_computed_234",
-        "entry": "test_lc_fault_17"
+        "entry": "test_lc_fault_19"
       },
       "declared": {
         "was": "dst[at]=as_i32(depth)",
         "became": "dst[at]=0",
-        "witness": "test_lc_computed_730",
-        "entry": "test_lc_fault_18"
+        "witness": "test_lc_computed_742",
+        "entry": "test_lc_fault_20"
       },
       "scroll case": {
         "was": "a: 150",
         "became": "a: 151",
-        "witness": "test_lc_computed_860",
-        "entry": "test_lc_fault_19"
+        "witness": "test_lc_computed_872",
+        "entry": "test_lc_fault_21"
       },
       "reversal": {
         "was": "if bits!=rtl",
         "became": "if bits==rtl",
-        "witness": "test_lc_computed_892",
-        "entry": "test_lc_fault_20"
+        "witness": "test_lc_computed_904",
+        "entry": "test_lc_fault_22"
       },
       "wrong": {
         "was": "wrong+=1",
         "became": "wrong+=2",
-        "witness": "test_lc_computed_892",
-        "entry": "test_lc_fault_21"
+        "witness": "test_lc_computed_904",
+        "entry": "test_lc_fault_23"
       },
       "preorder": {
         "was": "row.child_first+row.child_count-1-j",
         "became": "row.child_first+j",
         "witness": "test_lc_observe_order",
-        "entry": "test_lc_fault_22"
+        "entry": "test_lc_fault_24"
       },
       "zip": {
         "was": "row: i%72",
         "became": "row: i%71",
         "witness": "test_lc_observe_compare",
-        "entry": "test_lc_fault_23"
+        "entry": "test_lc_fault_25"
       },
       "capacity": {
         "was": "if row>=72: return -2",
         "became": "if row>72: return -2",
         "witness": "test_lc_observe_limits",
-        "entry": "test_lc_fault_24"
+        "entry": "test_lc_fault_26"
       },
       "single reader": {
         "was": "if row>=72 or boxes",
         "became": "if row>=71 or boxes",
         "witness": "test_lc_computed_single",
-        "entry": "test_lc_fault_25"
+        "entry": "test_lc_fault_27"
       },
       "companion": {
         "was": "let companion=lc_read_style(i)",
         "became": "let companion=lc_read_style(i+1)",
         "witness": "test_lc_computed_batch",
-        "entry": "test_lc_fault_26"
+        "entry": "test_lc_fault_28"
       },
       "priority": {
         "was": "deferred=n",
         "became": "return n",
         "witness": "test_lc_computed_failure_order",
-        "entry": "test_lc_fault_27"
+        "entry": "test_lc_fault_29"
       },
       "width lookup": {
         "was": "eq_at(0, b\"width\")",
         "became": "eq_at(0, b\"clear\")",
         "witness": "test_lc_computed_limits",
-        "entry": "test_lc_fault_28"
+        "entry": "test_lc_fault_30"
       },
       "declaration replace": {
-        "was": "last[id]=i",
-        "became": "last[id]=0",
+        "was": "dst[base+id]=i",
+        "became": "dst[base+id]=0",
         "witness": "test_lc_observe_index",
-        "entry": "test_lc_fault_29"
+        "entry": "test_lc_fault_31"
       },
       "stale event": {
         "was": "state[0]!=job or state[1]!=sequence",
         "became": "state[0]!=job and state[1]!=sequence",
         "witness": "test_lc_observe_session",
-        "entry": "test_lc_fault_30"
+        "entry": "test_lc_fault_32"
       },
       "split utf8": {
         "was": "!=as_u64(lengths[i])",
         "became": "==as_u64(lengths[i])",
         "witness": "test_lc_observe_text",
-        "entry": "test_lc_fault_31"
+        "entry": "test_lc_fault_33"
       },
       "width declaration": {
         "was": "kind: 5, tag: 3, a: as_i32(p)",
         "became": "kind: 5, tag: 2, a: as_i32(p)",
         "witness": "test_lc_computed_231",
-        "entry": "test_lc_fault_32"
+        "entry": "test_lc_fault_34"
       },
       "column banks": {
         "was": "text[i-57]=at",
         "became": "text[i-57]=0",
         "witness": "test_lc_computed_columns",
-        "entry": "test_lc_fault_33"
+        "entry": "test_lc_fault_35"
       },
       "truncated fr": {
         "was": "if cursor>=f.len: return -6",
         "became": "if cursor>f.len: return -6",
         "witness": "test_lc_computed_track_edges",
-        "entry": "test_lc_fault_34"
+        "entry": "test_lc_fault_36"
       },
       "label utf8": {
         "was": "as_u64(label.len) or base_validate(a)",
         "became": "as_u64(label.len) and base_validate(a)",
         "witness": "test_lc_observe_limits",
-        "entry": "test_lc_fault_35"
+        "entry": "test_lc_fault_37"
       }
     }
   },
@@ -383,7 +396,7 @@
     "field": 195,
     "percent": 30,
     "name": 76,
-    "agree": 17,
+    "agree": 29,
     "expand": 12,
     "browser": 360,
     "measure": 16,
@@ -393,12 +406,12 @@
     "threshold": 18,
     "difference": 144
   },
-  "vector_sha256": "b5ed5c4d82597f568a4cf3663dffb0d6240931f25735897ee1d3c88bec00e0db",
+  "vector_sha256": "5dcabbb4f36b64f04add6257d3b2a4c45d93a91cfcb3c4c3a45090bc85605aa6",
   "rung3": {
     "native": {
-      "approved": 1668,
-      "total": 2357,
-      "residual": 689
+      "approved": 1872,
+      "total": 2656,
+      "residual": 784
     },
     "stock": {
       "exit": 101,

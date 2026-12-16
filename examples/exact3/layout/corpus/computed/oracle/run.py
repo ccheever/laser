@@ -96,7 +96,10 @@ def main():
         print(challenge()['stats'])
         return
     if sys.argv[1:]==['replay']:
-        verify('computed',modules,suite,{},imports=imports())
+        # Use the same entry validation as full, without group replay's CPU cap.
+        data=lzma.decompress((folder/'cases.jsonl.xz').read_bytes())
+        tests=suite(list(map(json.loads,data.splitlines())))
+        print(test(imports()+production('computed')+'\n'+tests,tests.count('pub fn test_lc_')))
         return
     if sys.argv[1:] not in [[],['full']]:
         raise SystemExit('expected full, replay, faults, probes, integration, harvest or bench')
