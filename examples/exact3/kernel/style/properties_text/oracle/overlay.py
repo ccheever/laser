@@ -19,19 +19,15 @@ def apply(dest):
             s=s[:j]+'\n'+indent+'    '+body+s[end:]
         p.write_text(s)
     props=style/'props.rs'
-    raw=props.read_text()
+    raw=props.read_text().replace('entries: Vec<(PropId, PropValue)>','entries: crate::pt::Properties')
+    raw=raw.replace('entries: Vec::new()', 'entries: crate::pt::Properties::new()')
+    raw=raw.replace('self.entries[i].1','self.entries.at(i).1')
     props.write_text(raw[:raw.index('impl PropValue {')]+
                      (here/'values.inc').read_text()+raw[raw.index("/// One node's props"):])
     forward('props',[
-        ('PropList','len(','laser_style::ks_pt_prefix(self.entries.len() as u32,false).unwrap() as u32 as usize'),
-        ('PropList','is_empty(','laser_style::ks_pt_prefix(self.entries.len() as u32,false).unwrap()>>32!=0'),
-        ('PropList','clear(','self.entries.truncate(laser_style::ks_pt_prefix(self.entries.len() as u32,true).unwrap() as u32 as usize)'),
-        ('PropList','iter(','self.entries[..self.len()].iter().map(|(k,v)| (*k,v))'),
         ('PropList','set(','crate::pt::update(&mut self.entries,id,Some(value))'),
         ('PropList','remove(','crate::pt::update(&mut self.entries,id,None)'),
-        ('PropList','position(','''let mut keys=[0;PropId::ALL.len()];
-        for (key,(prop,_)) in keys.iter_mut().zip(&self.entries){*key=*prop as u32;}
-        crate::pt::position(&keys[..self.entries.len()],id as u32)'''),
+        ('PropList','position(','self.entries.position(id)'),
         ('PropList','link(','''self.str(PropId::Href).filter(|href|laser_style::ks_pt_link(href.as_bytes()).unwrap())'''),
         ('PropList','heading(','''let level=self.get(PropId::AccessibilityHeadingLevel).and_then(PropValue::as_int).unwrap_or(0);
         let n=laser_style::ks_pt_heading(crate::pt::field(self,PropId::AccessibilityRole),level).unwrap();

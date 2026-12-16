@@ -105,3 +105,5 @@ stepPresence	let has=sc_flag(on: v[2]!=0.0	let has=sc_flag(on: v[2]==0.0
 progressMax	valueBits: f64_to_bits(v[0])	valueBits: f64_to_bits(v[1])
 runOffsets	row[0]+=runs[i*12]	row[0]=runs[i*12]
 zeroBaseline	if positiveTie and a==b:	if a==b:
+freeSlot	if next<count: slots[next]=slot	if next<count: slots[next]=0
+entryId	id: keys[at],value: slots[at]	id: slots[at],value: slots[at]

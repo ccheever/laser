@@ -160,37 +160,68 @@ pub fn measure(
     }
 }
 
+type Payload = (PropId, exact_kernel_style::PropValue);
+
+#[derive(Clone, Default)]
+pub struct Properties {
+    keys: Vec<u32>,
+    slots: Vec<u32>,
+    pool: Vec<Option<Payload>>,
+    count: u32,
+}
+
+impl Properties {
+    pub const fn new() -> Self {
+        Self { keys: Vec::new(), slots: Vec::new(), pool: Vec::new(), count: 0 }
+    }
+    pub fn position(&self, id: PropId) -> Result<usize, usize> {
+        position(&self.keys[..self.count as usize], id as u32)
+    }
+    pub fn at(&self, i: usize) -> &Payload {
+        let v = k::ks_pt_entry(&self.keys, &self.slots, self.count, i as u32).unwrap();
+        let data = self.pool[v.value as usize].as_ref().unwrap();
+        assert_eq!(v.id, data.0 as u32);
+        data
+    }
+    pub fn iter(&self) -> impl Iterator<Item = &Payload> {
+        (0..self.len()).map(|i| self.at(i))
+    }
+    pub fn len(&self) -> usize {
+        k::ks_pt_prefix(self.count, false).unwrap() as u32 as usize
+    }
+    pub fn is_empty(&self) -> bool {
+        k::ks_pt_prefix(self.count, false).unwrap() >> 32 != 0
+    }
+    pub fn clear(&mut self) {
+        self.count = k::ks_pt_prefix(self.count, true).unwrap() as u32;
+        self.pool.truncate(self.count as usize);
+    }
+}
+impl PartialEq for Properties {
+    fn eq(&self, rhs: &Self) -> bool { self.iter().eq(rhs.iter()) }
+}
+impl std::fmt::Debug for Properties {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_list().entries(self.iter()).finish()
+    }
+}
+
 pub fn update(
-    entries: &mut Vec<(PropId, exact_kernel_style::PropValue)>,
+    data: &mut Properties,
     id: PropId,
     value: Option<exact_kernel_style::PropValue>,
 ) -> Option<exact_kernel_style::PropValue> {
-    const N: usize = PropId::ALL.len();
-    let mut keys = [0u32; N];
-    let mut handles = [0u32; N];
-    let n = entries.len();
-    for (i, (prop, _)) in entries.iter().enumerate() {
-        keys[i] = *prop as u32;
-        handles[i] = i as u32;
+    let n = data.pool.len();
+    if data.slots.len() == n && value.is_some() {
+        data.keys.push(0);
+        data.slots.push(0);
     }
-    let input = value.as_ref().map_or(u32::MAX, |_| n as u32);
-    let result = k::ks_pt_update(&mut keys, &mut handles, n as u32, id as u32, input).unwrap();
-    assert_ne!(result, u64::MAX);
-    let next = (result >> 32) as usize;
-    let mut payloads: [Option<(PropId, exact_kernel_style::PropValue)>; N + 1] =
-        [const { None }; N + 1];
-    for (slot, v) in payloads.iter_mut().zip(entries.drain(..)) {
-        *slot = Some(v);
-    }
-    payloads[n] = value.map(|v| (id, v));
-    entries.reserve_exact(next);
-    for i in 0..next {
-        let entry = payloads[handles[i] as usize].take().unwrap();
-        assert_eq!(entry.0 as u32, keys[i]);
-        entries.push(entry);
-    }
-    payloads
-        .get_mut(result as u32 as usize)
-        .and_then(Option::take)
-        .map(|(_, v)| v)
+    let change = k::ks_pt_pool_write(&mut data.keys, &mut data.slots, data.count,
+        n as u32, id as u32, value.is_some()).unwrap();
+    assert_ne!(change, u64::MAX);
+    data.count = (change >> 32) as u32;
+    let slot = change as u32;
+    if slot == u32::MAX { return None }
+    if slot as usize == n { data.pool.push(None) }
+    std::mem::replace(&mut data.pool[slot as usize], value.map(|v| (id, v))).map(|(_, v)| v)
 }

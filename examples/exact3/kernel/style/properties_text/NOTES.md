@@ -23,6 +23,12 @@ way to traverse the inherited StyleProps callback in K. The current
 row interface consumes one borrowed source at a time. Rust still calls
 the consumer's FnOnce closure, supplies typed fields and lends text.
 
+The property table uses KsPropList, KsPropEntry and KsPropValue.
+The Rust enum still exposes a SmolStr by value. Please supply the
+typed immutable text allocator with share, release and a scoped
+Rust loan or conversion preserving clone pointer identity. The
+current KsText offsets and hold counters cover K-owned data only.
+
 ## Ownership
 
 The two mutable arrays of ks_pt_update hold keys and opaque
@@ -34,6 +40,14 @@ handle, or all ones for none. The high word gives the new count.
 An all-ones result refuses an invalid count or short capacity
 before either array changes. A replacing write can use a full
 array. The owner releases only the live prefix at teardown.
+
+ks_pt_pool_write splits the slot array at the live count. Up to the
+allocation watermark the suffix holds retired slots in reverse removal
+order. A put returns the slot to fill. A removal returns the slot to
+take. A missing removal returns SC_NONE. Clear retires the whole pool.
+ks_pt_entry lends the selected KsPropEntry for reads and iteration.
+The host owns the storage for public Rust payloads and applies the
+returned slot transfer. It never sorts or searches the slots.
 
 The bridge presents borrowed keys to ks_pt_position for reads.
 The high word says whether the low word is an existing slot or

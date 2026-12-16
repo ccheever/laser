@@ -170,7 +170,7 @@ fn main() {
     let mut yes = [0usize; 14];
     let mut updates = G(240157);
     let mut stock = PropList::new();
-    let mut live = Vec::new();
+    let mut live = c::Properties::new();
     for i in 0..count {
         let key = PropId::ALL[updates.n(PropId::ALL.len())];
         let v = match updates.n(6) {

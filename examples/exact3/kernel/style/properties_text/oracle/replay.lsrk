@@ -478,3 +478,30 @@ fn test_ks_pt_offsets() -> bool:
 		for j in 1..<12:
 			if words[i*12+j]!=i*12+j: return false
 	return words[0]==1 and words[12]==1 and words[24]==3
+
+@export_abi
+fn test_ks_pt_pool() -> bool:
+	var keys: FixedArray[u32,3]=fixed_new()
+	var slots: FixedArray[u32,3]=fixed_new()
+	for i in 0..<3:
+		let r=ks_pt_pool_write(edit keys: keys.as_mut_slice(),edit slots: slots.as_mut_slice(),count: i,allocated: i,id: 3-i,put: true)
+		if as_u32(r)!=i or as_u32(r>>32)!=i+1: return false
+	for i in 0..<3:
+		let e=ks_pt_entry(keys: keys.as_slice(),slots: slots.as_slice(),count: 3,index: i)
+		if e.id!=i+1 or e.value!=2-i: return false
+	for i in 0..<4:
+		var len: u32=3
+		var n: u32=3
+		var capacity: u32=3
+		if i==1: len=2
+		if i==2: n=2
+		if i==3: capacity=2
+		if ks_pt_pool_write(edit keys: keys.as_mut_slice().take_mut(len),edit slots: slots.as_mut_slice().take_mut(capacity),count: 3,allocated: n,id: 4,put: true)!= ~as_u64(0): return false
+		if i==0: continue
+		let e=ks_pt_entry(keys: keys.as_slice().take(len),slots: slots.as_slice().take(capacity),count: n,index: 2)
+		if e.id!=SC_NONE or e.value!=SC_NONE: return false
+	if ks_pt_pool_write(edit keys: keys.as_mut_slice(),edit slots: slots.as_mut_slice(),count: 3,allocated: 3,id: 2,put: true)!=0x300000001: return false
+	if ks_pt_pool_write(edit keys: keys.as_mut_slice(),edit slots: slots.as_mut_slice(),count: 3,allocated: 3,id: 2,put: false)!=0x200000001: return false
+	if ks_pt_pool_write(edit keys: keys.as_mut_slice(),edit slots: slots.as_mut_slice(),count: 2,allocated: 3,id: 2,put: false)!=0x2ffffffff: return false
+	if ks_pt_pool_write(edit keys: keys.as_mut_slice(),edit slots: slots.as_mut_slice(),count: 2,allocated: 3,id: 4,put: true)!=0x300000001: return false
+	return keys[2]==4 and slots[2]==1

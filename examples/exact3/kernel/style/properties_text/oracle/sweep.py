@@ -20,7 +20,7 @@ def stage(name,out):
         'controls':([5,6,7,8,15], 'test_ks_pt_abi_guards test_ks_pt_short_writes test_ks_pt_metric_limits'),
         'schema':([0,1,2,3,14], 'test_ks_pt_abi_guards test_ks_pt_short_writes'),
         'mono':([11], 'test_ks_pt_measure_guards test_ks_pt_zero_tie'),
-        'props':([9,10,13], 'test_ks_pt_update_limits'),
+        'props':([9,10,13], 'test_ks_pt_update_limits test_ks_pt_pool'),
         'fonts':([1,2,3,18], 'test_ks_pt_font_limits'),
         'named':([4], 'test_ks_pt_publication'),
         'values':([20,21,22], 'test_ks_pt_value_guards'),
