@@ -81,7 +81,7 @@ def suite_result(out, row, census):
     package = None
     # The observer writes directly to stderr between the running test's
     # name and its result. Only strip those lines for the harness parser.
-    text = re.sub(r'\nEVENT [^\n]*\n', '', out)
+    text = re.sub(r'\n(?:EVENT|CALL) [^\n]*\n', '', out)
     for line in text.splitlines():
         if line.strip().startswith(('Running ', 'Doc-tests ')):
             package = 'cost' if re.search('core[-_]cost', line) else 'plan'

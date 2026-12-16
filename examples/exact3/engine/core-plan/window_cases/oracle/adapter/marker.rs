@@ -24,7 +24,8 @@ fn cp_window_cases_skip(entry: &'static str) -> bool {
             let thread = std::thread::current();
             let name = thread.name().unwrap_or_default();
             if name.starts_with("state::list::") || name.starts_with("eager_lists::") {
-                eprintln!("\nCALL {name} {entry}");
+                use std::io::Write;
+                writeln!(std::io::stderr().lock(), "\nCALL {name} {entry}").unwrap();
             }
         }
     });

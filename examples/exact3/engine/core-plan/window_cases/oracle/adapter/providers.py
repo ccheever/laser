@@ -12,7 +12,7 @@ from observe import PORT, replace
 @contextlib.contextmanager
 def directory(group):
     os.chdir(PORT / group)
-    sys.path.insert(0, str(Path.cwd() if group.endswith('/adapter') else Path.cwd() / 'oracle'))
+    sys.path.insert(0, str(Path.cwd() / 'oracle'))
     try:
         yield
     finally:
@@ -25,15 +25,7 @@ def libraries(work, run, laser):
     rows.mkdir(exist_ok=True)
     with directory('rows'):
         from rows.oracle.source import source
-        import owners
-        for name in owners.units:
-            owners.build(rows, lambda rung, *cmd: run(rung, *cmd, cwd=rows), name)
-        code = source()
-        (rows / 'store.lsrk').write_text(code + '\n' + Path('owner.lsrk').read_text())
-        (rows / 'rows.lsrk').write_text(code)
-    run(1, laser, 'build', 'store.lsrk', '--release', '--lean', '--owner', 'CpRowsIndex',
-        '--symbol-prefix', 'cp_CpRowsIndex_', '--emit-abi', 'abi', '--static-lib',
-        'abi/librowstore.a', cwd=rows)
+        (rows / 'rows.lsrk').write_text(source())
     run(1, laser, 'build', 'rows.lsrk', '--release', '--lean', '--symbol-prefix', 'cpw_rows_',
         '--emit-abi', 'abi', '--static-lib', 'abi/libcprows.a', cwd=rows)
 
@@ -53,15 +45,33 @@ def libraries(work, run, laser):
 
 
 def install(work, dest, rust):
-    from rows.oracle.adapter.overlay import install as mount
-    staging = work / 'rows_stage'
-    if staging.exists():
-        shutil.rmtree(staging)
-    (staging / 'overlay/engine/core-plan/src/state').mkdir(parents=True)
-    with directory('rows/oracle/adapter'):
-        tree = mount(dest, staging)
-    shutil.copytree(tree / 'engine/core-plan', dest / 'engine/core-plan', dirs_exist_ok=True)
+    from rows.oracle.adapter.overlay import body, replace as substitute
+    from rows.oracle.adapter.turn import turn
     src = dest / 'engine/core-plan/src'
+    state = src / 'state'
+    # Use the rows adapter's turn dispatch with the session's existing
+    # typed Kept storage. Its standalone batch and payload owners each
+    # allocate a second store per retained row in this combined build.
+    rows = state / 'rows.rs'
+    raw = rows.read_text()
+    projected = turn(raw, body, substitute)
+    end = '                if let Ok(forest) = crate::links::forest(program.program)'
+    first = '        if !subject_changed || items.is_some() {'
+    entry = '        let route=abi::cp_rows_turn('
+    assert raw.count(first) == projected.count(entry) == 1
+    old = raw[raw.index(first):raw.index(end, raw.index(first))]
+    new = projected[projected.index(entry):projected.index(end, projected.index(entry))]
+    replace(rows, old, new)
+    with rows.open('a') as out:
+        out.write('\n#[allow(dead_code,unused_imports)] pub(super) mod abi {include!(concat!(env!("CP_ROWS_ABI"),"/rows.rs"));}\n')
+    replace(src.parent / 'build.rs', 'fn main() {', '''fn main() {
+    let dir = env!("CP_ROWS_ABI");
+    println!("cargo:rustc-link-search=native={dir}");
+    println!("cargo:rustc-link-lib=static=cprows");
+    println!("cargo:rerun-if-changed={dir}/libcprows.a");
+    println!("cargo:rerun-if-changed={dir}/rows.rs");''')
+    source = PORT / 'rows/oracle/adapter'
+    (state / 'append.rs').write_text((source/'append.rs').read_text() + (source/'project.rs').read_text())
     replace(src / 'state/append.rs', 'state.derives.get(id.0 as usize)?.as_ref()?',
             'state.session_port.as_ref()?.derived(id.0)?')
 
