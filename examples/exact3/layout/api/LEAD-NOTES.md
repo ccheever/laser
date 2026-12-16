@@ -1818,3 +1818,24 @@ module loader now coalesces the imports and includes these consumers.
 The flat manifest stays unchanged. This supersedes the earlier guidance
 to keep the consumers separate from the module build. The independent
 transaction check has its own source list and still needs that update.
+
+### Tree journal and transaction check after 06fc225606
+
+The transaction lane now includes jobs/CONSUMERS. The 14 unresolved
+jobs calls above are fixed. The merged tree also handles UnsupportedSpace
+and its updated evidence reports 112 layout and 67 flex passes.
+
+The transaction snapshot check now stops at txn/oracle/loans.py line
+69 with AssertionError for la_tree_bind_removed and la_tree_take_removed.
+The lead module build follows tree/oracle/run_tree.py. When loading
+tree/session.lsrk and tree/provider.lsrk include tree/journal.lsrk,
+exclude the two parent reference loops after the matching marker in
+tree/undo.lsrk and pass edit h: to la_simple_tree_restore_children in
+the generated transaction entry. Keep the two loops in the flat recipe.
+The published field module stays fields.lsrk. The lead generates the
+public exchange types as exchange.lsrk to avoid a name collision.
+
+The node journal now moves LaTxnNodeSave.fields with its complete
+epochs, options, membership and styles. Finish it through the field
+operation in txn/owners/nodes.lsrk. The job and transaction ticket
+layouts and the ordering of holds have not changed.
