@@ -101,7 +101,8 @@ pub fn test_cl_wn_links() -> bool:
   w[25]=35
   if cl_wn_valid(w:w.as_slice(), t:b""): return false
   w[25]=36
-  w[29]=37
+  w[43]=78
+  w[29]=43
   if cl_wn_valid(w:w.as_slice(), t:b""): return false
   w[29]=CL_NONE-3
   if cl_wn_valid(w:w.as_slice(), t:b""): return false
