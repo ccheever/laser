@@ -8,6 +8,9 @@ type MTLPrimitiveType = ();
 trait MTLBuffer {
     fn id(&self) -> usize;
 }
+impl MTLBuffer for Obj<dyn MTLBuffer> {
+    fn id(&self) -> usize { (**self).id() }
+}
 impl MTLBuffer for usize {
     fn id(&self) -> usize {
         *self
@@ -89,7 +92,7 @@ impl Encoder {
     fn drawPrimitives_indirectBuffer_indirectBufferOffset(
         &self,
         _: (),
-        b: &Obj<dyn MTLBuffer>,
+        b: &dyn MTLBuffer,
         o: usize,
     ) {
         self.log(o, b.id(), 0, false)
@@ -225,8 +228,8 @@ fn compute_pipeline(_: &dyn MTLDevice, _: &()) -> Result<Obj<dyn MTLComputePipel
 }
 trait MTLDevice {
     fn newTextureWithDescriptor(&self, t: &Descriptor) -> Option<Obj<dyn MTLTexture>>;
-    fn newLibraryWithData_error(&self, _: &dispatch2::DispatchData) -> Result<Library, ()> {
-        if fail(0) { Err(()) } else { Ok(Library) }
+    fn newLibraryWithData_error(&self, _: &dispatch2::DispatchData) -> Result<Library, Box<()>> {
+        if fail(0) { Err(Box::new(())) } else { Ok(Library) }
     }
 }
 struct Device(Cell<(u8, usize, u8)>);

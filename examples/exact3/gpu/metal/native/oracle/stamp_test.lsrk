@@ -1,0 +1,7 @@
+from "native_stamp.lsrk" import gm_compute_stamp
+fn gm_stamp_test(start,end,a,b,c,d,e,f,g,h,i,j: u64) -> bool:
+	var packet: FixedArray[u64,10]=fixed_new()
+	for k in 0..<10:
+		packet[k]=0xa5
+	if gm_compute_stamp(edit packet: packet.as_mut_slice(), start:, end:)!=10: return false
+	return packet[0]==a and packet[1]==b and packet[2]==c and packet[3]==d and packet[4]==e and packet[5]==f and packet[6]==g and packet[7]==h and packet[8]==i and packet[9]==j

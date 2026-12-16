@@ -1,0 +1,16 @@
+// Each pair names an SDK message and argument. The sample buffer is
+// borrowed for this descriptor. No slot survives its encoder.
+@export_abi
+pub fn gm_compute_stamp(edit packet: Slice[u64], start, end: u64) -> u32:
+	requires packet.len>=10
+	packet[0]=1
+	packet[1]=0
+	packet[2]=2
+	packet[3]=0
+	packet[4]=3
+	packet[5]=1
+	packet[6]=4
+	packet[7]=start
+	packet[8]=5
+	packet[9]=end
+	return 10

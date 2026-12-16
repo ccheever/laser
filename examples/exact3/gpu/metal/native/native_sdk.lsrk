@@ -1,0 +1,28 @@
+// Cargo vendor, operating system, ABI and environment are borrowed text.
+// Zero skips the native build, one names an unsupported Apple target.
+// Otherwise the packet holds cc minimum, SDK, Metal standard and air target.
+fn gm_sdk_copy(data: Slice[u8], edit packet: Slice[u8]) -> u32:
+	facets fuel
+	if packet.len>=data.len:
+		for i in 0..<data.len:
+			packet[i]=data[i]
+	return data.len
+
+@export_abi
+pub fn gm_native_sdk(vendor, os, abi, env: Slice[u8], edit packet: Slice[u8]) -> u32:
+	facets fuel
+	if vendor.len!=5 or not vendor.eq_at(0,b"apple"): return 0
+	let sim=(abi.len==3 and abi.eq_at(0,b"sim")) or (env.len==3 and env.eq_at(0,b"sim"))
+	let catalyst=(abi.len==6 and abi.eq_at(0,b"macabi")) or (env.len==6 and env.eq_at(0,b"macabi"))
+	if catalyst or (os.len==5 and os.eq_at(0,b"macos")):
+		return gm_sdk_copy(data: b"-mmacosx-version-min=13.0\nmacosx\n-std=macos-metal2.4\n-mmacosx-version-min=13.0", edit packet:)
+	if os.len==3 and os.eq_at(0,b"ios"):
+		if sim: return gm_sdk_copy(data: b"-mios-simulator-version-min=16.0\niphonesimulator\n-std=ios-metal2.4\n-mios-simulator-version-min=16.0", edit packet:)
+		return gm_sdk_copy(data: b"-mios-version-min=16.0\niphoneos\n-std=ios-metal2.4\n-mios-version-min=16.0", edit packet:)
+	if os.len==4 and os.eq_at(0,b"tvos"):
+		if sim: return gm_sdk_copy(data: b"-mtvos-simulator-version-min=16.0\nappletvsimulator\n-std=ios-metal2.4\n-mtvos-simulator-version-min=16.0", edit packet:)
+		return gm_sdk_copy(data: b"-mtvos-version-min=16.0\nappletvos\n-std=ios-metal2.4\n-mtvos-version-min=16.0", edit packet:)
+	if os.len==8 and os.eq_at(0,b"visionos"):
+		if sim: return gm_sdk_copy(data: b"-mxros-simulator-version-min=1.0\nxrsimulator\n-std=ios-metal2.4\n--target=air64-apple-xros1.0-simulator", edit packet:)
+		return gm_sdk_copy(data: b"-mxros-version-min=1.0\nxros\n-std=ios-metal2.4\n--target=air64-apple-xros1.0", edit packet:)
+	return 1

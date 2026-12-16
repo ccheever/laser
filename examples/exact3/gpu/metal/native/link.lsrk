@@ -1,3 +1,5 @@
+from "native_stamp.lsrk" import gm_compute_stamp
+from "native_sdk.lsrk" import gm_native_sdk
 from "native_draw.lsrk" import gm_native_clamp
 from "native_host.lsrk" import gm_native_claim
 from "native_present.lsrk" import gm_native_handler
@@ -6,6 +8,11 @@ from "native_encoding.lsrk" import gm_encoding_open
 from "native_limits.lsrk" import gm_native_inline, gm_native_color
 
 pub fn gm_native_link() -> bool:
+	facets fuel
+	var packet: FixedArray[u64,10]=fixed_new()
+	if gm_compute_stamp(edit packet: packet.as_mut_slice(), start: 62, end: 63)!=10: return false
+	var scratch: FixedArray[u8,128]=fixed_new()
+	if gm_native_sdk(vendor: b"apple", os: b"ios", abi: b"sim", env: b"", edit packet: scratch.as_mut_slice())<=1: return false
 	if gm_native_clamp(stage: 3, success: true)!=4: return false
 	if gm_native_claim(current: 2, expected: 1): return false
 	if gm_native_handler(selector: false, record: true)!=2: return false

@@ -19,10 +19,15 @@ def body(path, start, end, snippet):
 
 
 def overlay(tree):
+    import importlib.util
+    module=importlib.util.spec_from_file_location("native_sdk",fragments.parent/"sdk.py")
+    sdk=importlib.util.module_from_spec(module)
+    module.loader.exec_module(sdk)
+    sdk.install(tree)
     src = tree/"metal/src"
     ffi = src/"ffi.rs"
     encode,compute = src/"ffi/encode.rs",src/"ffi/compute.rs"
-    bindings = ["limits", "encoding", "errors", "present", "host", "draw"]
+    bindings = ["stamp", "limits", "encoding", "errors", "present", "host", "draw"]
     for name in bindings:
         with ffi.open("a") as stream:
             stream.write(f'\n#[allow(dead_code, unused_imports)]\nmod gm_{name} {{\n'
@@ -93,6 +98,7 @@ def overlay(tree):
                 "assert!(gm_limits::gm_native_inline(bytes as u64).unwrap());",count)
     body(encode,"pub(crate) fn draw(","pub(crate) fn copy_image(", "draw.rs")
     body(encode,"pub(crate) fn texture(","pub(super) fn contents(", "texture.rs")
+    body(compute,"pub(crate) fn attach_compute_timestamps(","pub(crate) fn compute_bind(", "stamp.rs")
     body(compute,"pub(crate) fn load_clamp_pipeline(","pub(crate) fn private_buffer(", "clamp.rs")
     body(encode,"pub(crate) fn read(","macro_rules! color_slots", "read.rs")
     body(compute,"pub(crate) fn private_buffer(","pub(crate) fn compute_set_buffer(", "scratch.rs")
@@ -138,6 +144,20 @@ def bypass(tree,cargo,run):
             names.append(name)
         finally:
             path.write_text(original)
+    path=src/"compute.rs"
+    original=path.read_text()
+    name="gm_observe_compute_counter_attachment"
+    try:
+        host=original+"\n"+(fragments.parent/"stamp_assert.rs").read_text()
+        path.write_text(host)
+        out=run(cargo(tree,"--lib",name),"compute-stamp-original.log")
+        assert name+" ... ok" in out
+        replace(path,"    let mut packet = [0; 10];","    return;\n    let mut packet = [0; 10];")
+        out=run(cargo(tree,"--lib",name),"compute-stamp-skipped.log",expected_failure=True)
+        assert name+" ... FAILED" in out and "missing compute sample buffer" in out
+        names.append(name)
+    finally:
+        path.write_text(original)
     independent = names
     names = []
     try:

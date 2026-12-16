@@ -1,8 +1,9 @@
 # Metal group handoff
 
-Reports is done at rung 3. The other ten groups are ready for
-assignment in [GROUPS.tsv](GROUPS.tsv). Their existing directories contain
-partial implementations. Preserve these and run the group check before
+Reports is done at rung 3. The lead has taken archive, validation and
+native in [GROUPS.tsv](GROUPS.tsv). Their blocker files identify missing
+provider loans and host work. Seven open groups have incomplete
+prerequisites. Their existing directories contain partial implementations. Preserve these and run the group check before
 using the combined driver. The original inventory in [SEAMS.tsv](SEAMS.tsv)
 comes from the blocker log and the eleven coverage tables.
 Line counts overlap. The order covers the original waiting population,

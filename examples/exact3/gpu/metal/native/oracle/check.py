@@ -38,6 +38,8 @@ def harvest():
         "limits":[("encode","write"),("encode","read"),("compute","read_bytes"),
                   ("compute","private_buffer"),("compute","compute_set_bytes<")],
     }
+    snippets["stamp"]=[("compute","attach_compute_timestamps")]
+    snippets["sdk"]=[]
     snippets["encoding"]=[]
     snippets["errors"]=[]
     snippets["host"]=[]
@@ -46,6 +48,9 @@ def harvest():
                          ("present","presenting_completion"),("present","session_state")]
     for key, functions in snippets.items():
         source="use super::*;\n"+"".join(original("src/ffi/"+module+".rs",fn) for module,fn in functions)
+        if key=="sdk":
+            import sdk
+            source=sdk.source()
         if key=="encoding":
             text=(Path(os.environ["RUST_TREE"])/"gpu/metal/src/ffi.rs").read_text()
             source+=text[text.index("pub(super) type Cleanup"):text.index("pub(super) fn os_build(")]
@@ -165,9 +170,23 @@ def draw(tag,x):
     return [f"gm_clamp_trace(fault: {fail}, calls: {calls}, result: {out})"]
 
 
+def stamp_case(tag,x):
+    assert tag=="stamp" and len(x)==12
+    args=", ".join(f"{key}: {value}" for key,value in zip(["start","end",*"abcdefghij"],x))
+    return [f"gm_stamp_test({args})"]
+
+
+def sdk_case(tag,x):
+    assert tag=="sdk"
+    vendor,osname,abi,env,expected=x
+    def token(s): return 'b"'+s.replace("-","")+'"'
+    value=literal(bytes.fromhex(expected.replace("-","")))
+    return [f"gm_sdk_test(vendor: {token(vendor)}, os: {token(osname)}, abi: {token(abi)}, env: {token(env)}, expected: {value})"]
+
+
 def generate(focus):
     body,imports,counts=[],[],{}
-    for key,fmt in [("limits",limits),("encoding",encoding),("errors",errors),("present",present),("host",host),("draw",draw)]:
+    for key,fmt in [("limits",limits),("encoding",encoding),("errors",errors),("present",present),("host",host),("draw",draw),("sdk",sdk_case),("stamp",stamp_case)]:
         if focus and focus!=key: continue
         source=Path(f"oracle/{key}_test.lsrk").read_text().splitlines()
         imports.extend(line for line in source if line.startswith("from "))
@@ -178,7 +197,7 @@ def generate(focus):
             for line in lines[i:i+12]:
                 tag,*cols=line.split()
                 counts[tag]=counts.get(tag,0)+1
-                for check in fmt(tag,list(map(int,cols))):
+                for check in fmt(tag,cols if key=="sdk" else list(map(int,cols))):
                     body.append(f"\tif not ({check}): return false")
             body.append("\treturn true")
     assert counts
@@ -188,7 +207,9 @@ def generate(focus):
 
 def replay(fail=False):
     data=json.loads(call([laser,"test",work/"native_test.lsrk","--json"],"test.log",fail))
-    assert set(data["arms"])=={"native-o3","native-asan-ubsan","pilot"}
+    sys.path.insert(0,str(Path("../oracle").resolve()))
+    from test_report import completed
+    completed(data,work/"native_test.lsrk",negative=fail)
     if fail:
         assert data["failed"]>0
         return data["failed"]
@@ -196,9 +217,21 @@ def replay(fail=False):
     return {k:data[k] for k in ["passed","failed","arms"]}
 
 
+def stamp_wasm():
+    call([laser,"build",work/"native_stamp.lsrk","--release","--lean","--target=wasm32",
+          "-o",work/"stamp.wasm"],"stamp-wasm-build.log")
+    return json.loads(call(["node","oracle/stamp.mjs",work/"stamp.wasm"],"stamp-wasm.log"))
+
+
 def mutate():
     results={}
     for stem,before,after in [
+        ("stamp","packet[7]=start","packet[7]=end"),
+        ("stamp","packet[9]=end","packet[9]=start"),
+        ("stamp","packet[4]=3","packet[4]=2"),
+        ("sdk","vendor.len!=5","vendor.len==5"),
+        ("sdk","if catalyst or","if catalyst and"),
+        ("sdk","if packet.len>=data.len","if packet.len>data.len"),
         ("draw","instances!=0","instances==0"),
         ("draw","if wide: stride=4","if wide: stride=2"),
         ("draw","if attach or multi","if attach"),
@@ -244,6 +277,8 @@ if Path("../shared.lsrk").exists():
 if mode=="replay":
     generate(os.getenv("GM_NATIVE_FOCUS",""))
     print(replay())
+    if os.getenv("GM_NATIVE_FOCUS","") in ("","stamp"):
+        print(stamp_wasm())
     sys.exit()
 lean={}
 for file in files:
@@ -259,9 +294,12 @@ generated=json.loads(call([work/"host","generated"], "build-inputs.log"))
 print(generated,flush=True)
 counts=generate("")
 tests=replay()
+tests["compute_wasm"]=stamp_wasm()
 print(counts,tests,flush=True)
+from ownership import check
+controls=check(work,laser,call)
 faults=mutate()
 report=dict(host=[platform.system(),platform.machine()],compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],
             rustc=call(["rustc","--version"],"rustc.log").strip(),commands=commands,rung1=lean,
-            rung2=dict(vectors=counts,generated=generated,refused=faults,**tests))
+            rung2=dict(added_adapter_controls=controls,vectors=counts,generated=generated,refused=faults,**tests))
 Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")

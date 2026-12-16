@@ -14,9 +14,9 @@ for external owners and [LEAD-NOTES.md](LEAD-NOTES.md) for group handoffs.
 | Group and coverage | Implemented work | Remaining owner |
 |---|---|---|
 | [reports](coverage.csv) | Feedback, calibration, timestamp SDK request order, counters, memory accounting | Host clocks, SDK callbacks and device table iterators |
-| [archive](archive/coverage.csv) | Key, envelope, admission and locked publication protocol | Rust descriptor collection, staging and SDK serialization |
-| [validation](validation/coverage.csv) | Texture, clip, compute and draw limits | Rust borrowed validation view, reflection and invalidation |
-| [native](native/coverage.csv) | [Encoder, diagnostics, buffer, presentation and session decisions](native/README.md) | Apple objects, blocks, selectors and SDK build |
+| [archive](archive/coverage.csv) | Key, envelope, saved-file reuse and locked publication protocol | Rust descriptor collection, staging and SDK serialization |
+| [validation](validation/coverage.csv) | Texture, clip, compute, draw, binding and entry checks | Rust borrowed validation view, reflection and invalidation |
+| [native](native/coverage.csv) | [SDK targets, timestamps, encoder, diagnostics, buffer, presentation and session decisions](native/README.md) | Apple objects, blocks, selectors and SDK build |
 | [pacing](pacing/coverage.csv) | Update slot, generations, idle and rate policy | Rust lock, run loop, delegate and teardown |
 | [surfaces](surfaces/coverage.csv) | Surface directory, session priority, claims, visibility, retry and presentation checks | Host window, layer and drawable lifetime |
 | [resources](resources/coverage.csv) | Live and staged directories, pipeline issue and drain, indirect pool and reservations | Rust payloads, descriptors, staging, buffers and clamp encoder |
@@ -170,6 +170,16 @@ These calls are replay evidence. Production queue, validation and transfer
 paths keep their own partial status. The Metal tests still depend on an
 Apple host with timestamp support and the Metal validation layer.
 
+## Group test attribution
+
+The manifests under each group’s oracle name the required K operations
+for unmodified Rust cases. The check obtains executable paths from
+Cargo JSON, compares test files with the pin and runs one exact case per
+process. It records calls after successful returns across all its threads.
+This includes the publisher in the archive race. The ordinary Metal and
+painter runs have no tracing. The hostile registration case reaches the
+queue scan during submission. The scanner does not verify manifests.
+
 ## Scaffolding
 
 Physical lines in each oracle and its check script are shown below.
@@ -182,10 +192,10 @@ None of this scaffolding counts toward coverage.
 
 | Group | Rust oracle | Rust adapter | Python | K | Shell | Node |
 |---|---:|---:|---:|---:|---:|---:|
-| reports | 1393 | 515 | 1186 | 294 | 22 | 71 |
-| archive | 241 | 102 | 37 | 37 | 17 | 0 |
-| validation | 303 | 39 | 49 | 38 | 17 | 0 |
-| native | 1232 | 460 | 427 | 133 | 18 | 0 |
+| reports | 1393 | 515 | 1274 | 294 | 22 | 71 |
+| archive | 355 | 141 | 117 | 72 | 17 | 0 |
+| validation | 436 | 60 | 152 | 39 | 17 | 0 |
+| native | 1391 | 508 | 665 | 157 | 18 | 34 |
 | pacing | 155 | 41 | 78 | 19 | 17 | 0 |
 | surfaces | 234 | 23 | 96 | 16 | 17 | 0 |
 | resources | 329 | 93 | 125 | 55 | 17 | 0 |
