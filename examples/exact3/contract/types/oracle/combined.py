@@ -20,7 +20,8 @@ def make(ctx,faults=False):
         for p in (ctx.root/"oracle/adapter").glob("*.rs"):
             if p.name!="constants.rs":
                 referenced.update(re.findall(r"::(ct_\w+)\b",p.read_text()))
-        referenced.update(("ct_operand_context","ct_operand_rule","ct_operand_error",
+        referenced.update(("ct_value_string","ct_value_walk","ct_value_fit","ct_value_error",
+                           "ct_operand_context","ct_operand_rule","ct_operand_error",
                            "ct_checker_begin","ct_checker_next","ct_publish_begin","ct_publish_type","ct_component_begin",
                            "ct_component_scope","ct_component_find"))
         def early(m):
@@ -76,6 +77,15 @@ def stage(ctx):
 def install_checker(ctx,src):
     lib=src/"lib.rs"
     code=lib.read_text()
+    start=code.index("    /// An ordinary string,")
+    end=code.index("    /// The most specific type",start)
+    assert code[start:end].count("pub fn ")==2
+    code=code[:start]+code[end:]
+    start=code.index("/// A source's argument.")
+    end=code.index("/// Infer an expression's type",start)
+    assert "fn fits(" in code[start:end] and "fn ascribe(" in code[start:end]
+    code=code[:start]+'include!("ct_value_services.rs");\n\n'+code[end:]
+    shutil.copy(ctx.root/"oracle/value_services.rs",src/"ct_value_services.rs")
     start=code.index("fn check_with_sites(")
     end=code.index("#[cfg(test)]\nmod scope_tests;",start)
     code=code[:start]+'include!("ct_checker_services.rs");\n\n'+code[end:]

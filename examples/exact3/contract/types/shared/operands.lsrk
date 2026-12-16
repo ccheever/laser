@@ -46,7 +46,7 @@ pub fn ct_operand_rule(op,left,right: u32) -> u32:
 
 // Append opaque UTF-8 spellings, never interpreting a name as a
 // placeholder in a message. A short loan publishes no prefix.
-fn ct_operand_write(before,a,between,b,after: Slice[u8], edit dst: Slice[u8]) -> u32:
+pub fn ct_operand_write(before,a,between,b,after: Slice[u8], edit dst: Slice[u8]) -> u32:
 	if before.len>dst.len or a.len>dst.len-before.len: return 4294967295
 	let n=before.len+a.len
 	if between.len>dst.len-n or b.len>dst.len-n-between.len: return 4294967295

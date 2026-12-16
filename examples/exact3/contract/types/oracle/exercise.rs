@@ -19,6 +19,50 @@ pub fn run() {
     let text = |s: &str| Expr::Str(s.into(), span);
     let empty = Scope::default();
     let no_shapes = Shapes::default();
+    for t in [
+        Ty::Enum(vec!["red".into()]),
+        Ty::String,
+        Ty::Number,
+        Ty::Unknown,
+        Ty::Action(None),
+        Ty::Action(Some(vec![])),
+        Ty::Action(Some(vec![Ty::Number, Ty::List(Box::new(Ty::Unknown))])),
+        Ty::Action(Some(vec![
+            Ty::Option(Box::new(Ty::String)),
+            Ty::BoundedList(Box::new(Ty::Bool), 3),
+        ])),
+    ] {
+        println!("predicates {} {}", t.is_string(), t.is_complete());
+    }
+    for x in [
+        Expr::None(span),
+        Expr::List(vec![], span),
+        Expr::Some(Box::new(Expr::None(span)), span),
+        Expr::List(
+            vec![Expr::None(span), Expr::Some(Box::new(num.clone()), span)],
+            span,
+        ),
+        Expr::Hole(span),
+        num.clone(),
+    ] {
+        println!(
+            "source {:?}",
+            crate::source_argument(&x, "profile", &empty, &no_shapes)
+        );
+    }
+    for name in ["number", "string", "missing"] {
+        let decl = contract_syntax::TypeExpr::Named(name.into(), span);
+        println!(
+            "prop {:?}",
+            crate::ascribe(&Ty::Number, &num, &decl, &no_shapes, span, &empty)
+        );
+    }
+    for decl in [Ty::Enum(vec!["red".into()]), Ty::String, Ty::Bool] {
+        println!(
+            "fit {:?}",
+            crate::fits(&decl, &Ty::String, &text("red"), &empty, &no_shapes)
+        );
+    }
     for op in [
         contract_syntax::BinOp::Add,
         contract_syntax::BinOp::Sub,
