@@ -69,3 +69,10 @@ locally because the merged native list omitted it. The lead can add it
 to the manifest. Earlier failures and the corrections are in research.md.
 After the providers and positions change, rerun both domain and ownership
 checks before raising either row.
+
+## Whitespace check
+
+The staged handoff passed git diff --cached --check. Comparing the
+entire lane with 2eb275736a reported `index.lsrk:3: new blank line at EOF.`
+That separator in the record-only file is included verbatim in the
+verified assembly and sweep hashes. I retained the tested bytes.
