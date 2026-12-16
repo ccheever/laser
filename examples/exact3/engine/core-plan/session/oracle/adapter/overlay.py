@@ -429,6 +429,14 @@ impl Session {
             Path(__file__).with_name("bootfinish_install.rs").read_text())
     replace(mount, "    let (routes, router) = if p.router.is_some() {", "    let lower = links.body;",
             Path(__file__).with_name("router_bridge.rs").read_text())
+    replace(mount, '    let failure_readers = if DATA && used.contains_key("opcode.FailureResource") {',
+            "        data::failure_readers(p)", Path(__file__).with_name("sourcegate_bridge.rs").read_text())
+    replace(mount, "        data: if !DATA || !crate::uses_data(p, used) {", "\n",
+            "        data: if source_flags&1==0 {")
+    replace(mount, '        live_times: used.contains_key("prop.datetime").then(|| {', "\n",
+            "        live_times: (source_flags&4!=0).then(|| {")
+    replace(mount, "    let command = SELECT & crate::ROOT_FONT != 0 && crate::sets_root_font(used);",
+            "\n", "    let command = source_flags&8!=0;")
     replace(mount, "            let Some(field) = crate::rule_of(&b,", "        }\n        fields.push(bindings);",
             Path(__file__).with_name("fieldboot_bridge.rs").read_text())
     from .pane_overlay import install_panes

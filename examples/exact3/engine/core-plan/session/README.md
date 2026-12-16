@@ -1947,3 +1947,11 @@ cp_links_route sequences the router and optional location checks
 at boot and on subsequent proposals. Only an admitted route can
 supply a launch warning. The bridge lends the typed route table and
 initial value. Op 241 extracts both original Rust decisions.
+
+## Select mount providers from admitted key and package names
+
+cp_session_sourcegate_step consumes declaration counts, keys and
+package names. It uses the admission helpers for book and root-font
+selection. The failure reader bit is specific to FailureResource.
+Op 242 compares exact names, prefixes, missing and zero counts and
+local packages, including non-ASCII names.

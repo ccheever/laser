@@ -437,6 +437,10 @@ impl Session {
     code=mount_pin[first:mount_pin.index("    let lower = links.body;",first)]
     (work/"original_router_launch.rs").write_text("{"+code+
         "assert_eq!(routes.is_some(),check.is_some());Ok([routes.is_some().into(),router.unwrap_or_default().into(),journal.len() as u64])}")
+    admission_pin=(Path(os.environ["RUST_TREE"])/"engine/core-plan/src/admission_support.rs").read_text()
+    first=admission_pin.index("pub fn needs_data(")
+    (work/"original_sourcegate.rs").write_text(admission_pin[first:admission_pin.index("\n}",admission_pin.index("pub fn uses_data("))+2])
+    shutil.copy(Path(__file__).with_name("sourcegate_step.rs"),work)
     shutil.copy(Path(__file__).with_name("router_step.rs"),work)
     shutil.copy(Path(__file__).with_name("bootfinish_step.rs"),work)
     shutil.copy(Path(__file__).with_name("attach_step.rs"),work)

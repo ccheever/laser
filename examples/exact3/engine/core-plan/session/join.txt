@@ -69,6 +69,7 @@ publish_step.lsrk
 attach_step.lsrk
 bootfinish_step.lsrk
 router_step.lsrk
+sourcegate_step.lsrk
 window.lsrk
 host_changes.lsrk
 url.lsrk

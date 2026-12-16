@@ -397,3 +397,29 @@ pub fn test_cp_router_step_invalid() -> bool:
 			let invalid=phase>4 or (phase==0 and yes) or (phase>0 and (not declared or not linked)) or (phase==1 and rooted) or (phase==2 and not rooted)
 			if (status==9)!=invalid: return false
 	return true
+
+fn cp_sourcegate_step_trace(key: Slice[u8], edit msg: Slice[u64]) -> u32:
+	facets no_gc
+	let bits=as_u32(msg[0])
+	let n=as_u32(msg[1])
+	let selection=as_u32(msg[2])
+	let data=(bits&4)!=0
+	if n>key.len: return 8
+	let resources=bits&1
+	let fetches=(bits>>1)&1
+	var flags=cp_session_sourcegate_step(data:, selection:, resources:, fetches:, phase: 0, flags: 0, text: b"")
+	flags=cp_session_sourcegate_step(data:, selection:, resources:, fetches:, phase: 1, flags:, text: key.take(n))
+	if (flags&1)==0: flags=cp_session_sourcegate_step(data:, selection:, resources:, fetches:, phase: 2, flags:, text: key.tail(n))
+	msg[0]=as_u64(flags)
+	return 0
+
+pub fn test_cp_sourcegate_step_invalid() -> bool:
+	facets no_gc
+	if cp_session_sourcegate_step(data: true, selection: 0, resources: 0, fetches: 0, phase: 3, flags: 0, text: b"")!=16: return false
+	if cp_session_sourcegate_step(data: true, selection: 0, resources: 0, fetches: 0, phase: 0, flags: 1, text: b"")!=16: return false
+	if cp_session_sourcegate_step(data: true, selection: 0, resources: 0, fetches: 0, phase: 0, flags: 0, text: b"x")!=16: return false
+	if cp_session_sourcegate_step(data: true, selection: 0, resources: 0, fetches: 0, phase: 1, flags: 16, text: b"")!=16: return false
+	let flags=cp_session_sourcegate_step(data: true, selection: 0, resources: 0, fetches: 0, phase: 1, flags: 9, text: b"opcode.FailureResource")
+	if flags!=11: return false
+	if cp_session_sourcegate_step(data: true, selection: 0, resources: 0, fetches: 0, phase: 1, flags:, text: b"prop.datetime")!=15: return false
+	return cp_session_sourcegate_step(data: true, selection: 0, resources: 0, fetches: 0, phase: 2, flags: 15, text: b"local/") == 15

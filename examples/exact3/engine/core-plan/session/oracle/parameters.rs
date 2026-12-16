@@ -167,6 +167,7 @@ mod hook_step;
 mod design_scan;
 mod batch_step;
 mod header_step;
+mod sourcegate_step;
 mod router_step;
 mod bootfinish_step;
 mod attach_step;
@@ -213,6 +214,7 @@ fn fold_cases() {
     attach_step::cases();
     bootfinish_step::cases();
     router_step::cases();
+    sourcegate_step::cases();
     route_gate::cases();
     let source = r#"component App:
   state first = 5

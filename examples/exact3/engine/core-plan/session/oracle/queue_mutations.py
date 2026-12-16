@@ -127,3 +127,12 @@ QUEUE_EDITS.update({
     "router_step_location": ("if last==3 and location!=CP_LINKS_NONE:", "if last==3 and location==CP_LINKS_NONE:"),
     "router_step_journal": ("if yes: return 5\n\t\treturn 0", "if not yes: return 5\n\t\treturn 0"),
 })
+
+QUEUE_EDITS.update({
+    "sourcegate_step_needs": ("if data and cp_needs_data(resources:, fetches:): return 1", "if cp_needs_data(resources:, fetches:): return 1"),
+    "sourcegate_step_send": ("if data and cp_uses_data(resources: 0, fetches: 0, key: text", "if not data and cp_uses_data(resources: 0, fetches: 0, key: text"),
+    "sourcegate_step_reader": ("if data and text.len==22 and text.eq_at", "if text.len==22 and text.eq_at"),
+    "sourcegate_step_time": ("if text.len==13 and text.eq_at(0,b\"prop.datetime\")", "if text.len>=13 and text.eq_at(0,b\"prop.datetime\")"),
+    "sourcegate_step_root": ("(selection&CP_LINKS_ROOT_FONT)!=0 and cp_sets_root_font", "(selection&CP_LINKS_ROOT_FONT)==0 and cp_sets_root_font"),
+    "sourcegate_step_local": ("else if data and cp_uses_data(resources: 0, fetches: 0, key:", "else if not data and cp_uses_data(resources: 0, fetches: 0, key:"),
+})

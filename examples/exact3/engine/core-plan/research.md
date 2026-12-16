@@ -2778,3 +2778,11 @@ launch failure, router result, optional location result and warning.
 One existing declaration mutation also matched the new router branch.
 The extended anchor in mutations.py produces the same change to the
 original action writer. All 1,169 anchors match once.
+
+### Presence in the admission map
+
+A count of zero still denotes a present key. A local package may
+require data even when the displayed widget declares no resource.
+The probe extracts the original needs_data and uses_data functions
+and links the public root-font predicate. The K reader and clock
+checks compare the full name, including its byte width.

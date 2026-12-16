@@ -60,6 +60,7 @@ CASES = {
     239: ("attach_step", ("attach_step_invalid",)),
     240: ("bootfinish_step", ("bootfinish_step_invalid",)),
     241: ("router_step", ("router_step_invalid",)),
+    242: ("sourcegate_step", ("sourcegate_step_invalid",)),
 }
 
 
