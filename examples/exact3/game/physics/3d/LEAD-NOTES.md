@@ -385,3 +385,46 @@ features before capture.
 In `src/step.rs` (1,063), consume witnesses with `p3_patch_point` up to
 the live count. A missing nearest point can still carry a lower bound.
 Keep that bound for the next trial.
+
+## SolverScratch.bodies on compiler update 7
+
+Import `P3BodyRow` from `shared/body.lsrk` and `P3GatherLedger` plus
+the solver operations below from `shared/solver_bodies.lsrk`. The
+ledger records all successful appends, including duplicate keys and
+rows dropped during a retry.
+
+### solver
+
+In `src/solver.rs` (1,198), create work with `p3_gather_create`.
+Use `p3_solver_gather` for each append, `p3_solver_dynamic` for
+island membership and `p3_solver_clear` when clearing the attempt.
+Retain the ledger until the step takes the work.
+
+### packs
+
+For `src/solver/lanes/check.rs` (328), use the solver row indices
+when reading velocity and pose. Update that specific slot with
+`p3_solver_write` to preserve duplicate identity.
+
+### search
+
+In `src/ccd/search.rs` (738) and `src/ccd/trajectory.rs` (336), use
+the two solver indices from the sweep and borrow both rows during
+evaluation. Locate a fresh key with `p3_solver_find` only when an
+index is unavailable.
+
+### drift
+
+In `src/ccd.rs` (740), read and replace both sweep endpoints by
+solver index. Keep the old slot if the replacement key differs.
+
+### commit
+
+In `src/commit.rs` (353), traverse in gather order and use a second
+lookup starting one past the previous match if an entity repeats.
+
+### step
+
+In `src/step.rs` (1,063), keep the arena through solve and publication.
+Use `p3_gather_take` once when charging active gathers. Clearing the
+attempt alone preserves that work.

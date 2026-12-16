@@ -115,3 +115,20 @@ flags use 0 or 1. The normal points from collider A to collider B.
 | `p3_patch_find(rows, a, b, ai, bi)` | Match all four fields or return the length. |
 | `p3_patch_store(edit rows, row)` | Replace the matching snapshot or append. Return false on allocation refusal. |
 | `p3_patch_pick(row, keys)` | Choose the first minimum among the live ordered depth keys. Empty input returns the count. |
+
+## Solver bodies
+
+Import `P3BodyRow` from `shared/body.lsrk` and `P3GatherLedger` with
+these functions from `shared/solver_bodies.lsrk`. The solver owns its
+arena and keeps the ledger across attempts. A scatter uses solver
+slots, which can hold repeated body keys.
+
+| Name | Contract |
+|---|---|
+| `p3_gather_create()` | Start with zero successful gathers. |
+| `p3_solver_gather(edit work, edit rows, body)` | Append even a duplicate. Requires motion 0 through 2. On allocation refusal or counter overflow neither length nor work changes. |
+| `p3_solver_find(rows, start, id)` | Find the next exact key from the given slot through the end. The start may equal the length. A miss returns the length. |
+| `p3_solver_write(edit rows, slot, body)` | Replace a live slot only on full key equality. Requires motion 0 through 2. |
+| `p3_solver_dynamic(rows, slot)` | Test motion kind 2 at a live slot. |
+| `p3_solver_clear(edit rows)` | Return the previous length and clear the rows. |
+| `p3_gather_take(edit work)` | Read and reset the count independently of the arena. |

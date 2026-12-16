@@ -533,3 +533,12 @@ probe accepted the mask mutation too. The K observer maps every NaN
 to the same even bit pattern. The input cases include both signs,
 payload bit zero set, positive infinity and the largest finite value.
 See `shared/mutation-survivors.tsv` for both arguments.
+
+## Solver body storage
+
+Published the gathered body arena API for seven files with 4,756
+lines. Three direct tests passed on native optimized, sanitized,
+pilot and Wasm builds. Both targets approved 12 sites and retained
+one. The module refused five bad calls. The tests keep both gathers
+after dropping one duplicate and cover a one-byte arena and u64
+counter exhaustion. These checks cover the storage API only.
