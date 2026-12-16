@@ -58,3 +58,57 @@ pub fn test_la_grid_checkpoint_replaced() -> bool:
 	if la_grid_checkpoint_live(saved: stale, lanes: lanes.as_slice(), rows:): return false
 	if not la_grid_checkpoint_finish(edit saved:, edit lanes: lanes.as_mut_slice(), edit rows:, edit list:): return false
 	return lanes[newer+2]==1 and list.directory==before and list.count==33
+
+pub fn test_la_grid_checkpoint_boundaries() -> bool:
+	facets fuel
+	var lanes: FixedArray[u64, 96]=fixed_new()
+	var row: FixedArray[u64, 43]=fixed_new()
+	row[30]=0x100000023
+	row[37]=0x10000002a
+	row[42]=87
+	let node=LaNodeKey(index: 0, generation: 1)
+	let at=la_fragment_arena_set_lanes_record(edit a: lanes.as_mut_slice(), node:, row: row.as_slice())
+	if at==0 or at==LA_LISTS_NONE: return false
+	var a: FixedArray[u64, 2]=fixed_new()
+	var rows: Arena[LaGridChildren]=arena_new(0)
+	var list=la_child_list_default()
+	var saved=la_grid_checkpoint_empty()
+	let limit=lanes[0]
+	let size=lanes[at-2]
+	for i in 0..<6:
+		var index: u32=0
+		var length: u32=96
+		if i==0: index=1
+		if i==1: lanes[at+39]=1
+		if i==2: lanes[at+2]=0xffffffff
+		if i==3: saved.slot=at
+		if i==4: length=as_u32(limit)-1
+		if i==5: length=2
+		if la_grid_checkpoint_save(edit saved:, edit lanes: lanes.as_mut_slice().take_mut(length), node:, run: 0, fragment: 0, index:, edit rows:, job: 17, arena: 5, slot: 0, a: a.as_slice(), edit list:): return false
+		if rows.len!=0: return false
+		saved=la_grid_checkpoint_empty()
+		lanes[at+39]=0
+		lanes[at+2]=1
+	if not la_grid_checkpoint_save(edit saved:, edit lanes: lanes.as_mut_slice().take_mut(as_u32(limit)), node:, run: 0, fragment: 0, index: 0, edit rows:, job: 17, arena: 5, slot: 0, a: a.as_slice(), edit list:): return false
+	if saved.checkpoint.item_idx!=0 or lanes[at+2]!=2: return false
+	for i in 0..<11:
+		var wrong=saved
+		var length: u32=96
+		if i==0: wrong.slot=0
+		if i==1: wrong.fragment=1
+		if i==2: wrong.run=1
+		if i==3: lanes[at+2]=0
+		if i==4: lanes[at-2]=size-1
+		if i==5: length=as_u32(limit)-1
+		if i==6: length=at+38
+		if i==7: lanes[at-2]=0xffffffffffffffff
+		if i==8: lanes[at-2]=40
+		if i==9: lanes[0]=as_u64(at)+42
+		if i==10: lanes[at-2]=limit
+		if la_grid_checkpoint_finish(edit saved: wrong, edit lanes: lanes.as_mut_slice().take_mut(length), edit rows:, edit list:): return false
+		lanes[0]=limit
+		lanes[at-2]=size
+		lanes[at+2]=2
+		if not la_grid_checkpoint_live(saved:, lanes: lanes.as_slice(), rows:): return false
+	if not la_grid_checkpoint_finish(edit saved:, edit lanes: lanes.as_mut_slice(), edit rows:, edit list:): return false
+	return saved.slot==0 and lanes[at+2]==1

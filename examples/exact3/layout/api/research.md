@@ -2211,3 +2211,22 @@ The typed node ticket reuses the txn producer's two holds. The focused
 three-arm test covers a refused source after style capture, a posting
 over an absent source, order and depth checks, reused ordinals and
 final release of both style and source. No provider format changed.
+
+### Line consumers and checkpoint bounds
+
+The text consumer uses the same stream as text/oracle/adapter/lines.rs.
+The named K writer handles the six callbacks including a NaN payload,
+negative zero, a negative position and two separate upper index words.
+The probe stops at each possible refusal. A second writer reproduces
+the text owner's hash. The list test interns a native-width two-line
+block, finds its duplicate, drops the redundant offer and reads both
+records after releasing the last graph hold. The ninth-record case
+requires a queue slot and finishes after nine removals and an empty
+poll. All three K tests passed the optimized, sanitizer and Pilot arms.
+
+The checkpoint tests now refuse an occupied destination, a saturated
+reference, an absent item prefix, a truncated store and a span beyond
+the retained allocation. The initial focused test used a one-word
+child store and correctly failed to lend a list. A two-word empty
+store exercises the intended zero-length prefix. The unchanged
+control now passes both this case and the 32 of 33 replacement.

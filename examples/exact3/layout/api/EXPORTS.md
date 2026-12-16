@@ -687,3 +687,33 @@ into a blank LaTxnNodeSave. Keep this value across provider retries.
 Apply la_txn_finish_leaf and la_txn_finish_style once each on success
 before taking the preceding record. A failed push rolls back the style
 retain and leaves the ticket and depth unchanged.
+
+## LineGlyph hash callback
+
+Include shared/glyph_hash.lsrk with shared.lsrk, core/lib.lsrk and
+text/lines.lsrk. la_glyph_hash_with takes a LaLineGlyph and the high
+words of its two native source indices. Supply the caller's u64 state
+and a named writer. The six writes are length 6 (tag 0), 24 bytes
+(tag 1), two u64 indices (tag 2), then two signed i32 bit patterns
+(tag 3). The byte loan expires on return. A refusal stops at that
+write and keeps the accepted prefix. la_glyph_fnv uses state[0] for
+the text owner's native64 little-endian stream on both targets.
+
+## LineRecord and interned list holds
+
+Include shared/line_holds.lsrk alongside shared.lsrk, core budget,
+lib and pages and text's lines, index and intern operations. Use the
+original tree and store with the same non-recycled arena identity.
+Begin with la_line_no_hold and the text owner's LaLineIntern.
+la_line_hold_poll preserves the poll codes in text/NOTES.md. On 1
+or 2 move the returned hold to its owner. On 2 send the remaining
+duplicate offer to la_line_intern_drop. Use la_line_hold_share for
+each additional graph edge. Pass reserved=true only with a queue
+slot available. la_line_hold_release returns LA_LINE_NONE on refusal,
+zero on success with no work or a block for la_line_retire_step.
+
+Start a retained reader with la_line_no_view and la_line_view_begin.
+Each nonzero la_line_view_next result is a record offset. Use it with
+la_line_record_read and la_line_native_index, including after index
+removal. All spans expire with la_line_view_end. Each hold and each
+reader has one owner. Move the token on transfer.

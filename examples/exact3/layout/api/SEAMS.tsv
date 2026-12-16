@@ -36,8 +36,8 @@ AncestorUndo	object	layout/api/src/incremental/rollback.rs,layout/api/src/style/
 Pages<V> make and fresh constructors	callback	layout/api/src/pages.rs	1237	published
 Bookmark.overlays ordered view	map	layout/api/src/job/cold.rs	931	published
 LayoutJob	object	contract/cli/src/bake/layout.rs	632	published
-LineGlyph::hash	callback	layout/api/src/lines.rs	579	open
-LineRecord and interned list holds	payload	layout/api/src/lines.rs	579	open
+LineGlyph::hash	callback	layout/api/src/lines.rs	579	published
+LineRecord and interned list holds	payload	layout/api/src/lines.rs	579	published
 ShapeParagraph and ShapedRun	payload	layout/api/src/shaper.rs	461	open
 Shaper and CollectShapes	callback	layout/api/src/shaper.rs	461	open
 HeldAnswers and HeldFragment	payload	layout/api/src/incremental/revalidate.rs	449	open

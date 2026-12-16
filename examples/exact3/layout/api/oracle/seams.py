@@ -268,6 +268,11 @@ def check():
     tests+="\n"+Path("shared/grid_questions.lsrk").read_text()
     tests+="\n"+chunk_storage()
     tests+="\n"+Path("oracle/storage/chunks_tests.lsrk").read_text()
+    tests+="\n"+Path("text/lines.lsrk").read_text()
+    tests+="\n"+Path("text/index.lsrk").read_text()
+    tests+="\n"+Path("text/intern.lsrk").read_text().split("record LaInlineCacheTable:")[0]
+    tests+="\n"+Path("shared/glyph_hash.lsrk").read_text()
+    tests+="\n"+Path("shared/line_holds.lsrk").read_text()
     tests+="\n"+inline_cache()
     tests+="\n"+cold_context()
     tests+="\n"+Path("oracle/storage/cold_context_tests.lsrk").read_text()
@@ -367,6 +372,8 @@ def check():
              "value[0]=0xffffffff","test_la_stock_slots"),
             ("replace_equality", r"op: action, edit pair:, context: ctx.as_slice\(\), query:, equal: la_trace_key_eq",
              "op: action, edit pair:, context: ctx.as_slice(), query:, equal: la_trace_wrong_eq", "test_la_entry_mask_0"),
+            ("replace_glyph_writer",r"value: as_u64\(words\[11\+i\]\), bytes:", "value: 0, bytes:", "test_la_glyph_callbacks"),
+            ("omit_line_share",r"if not la_interned_lines_retain\(tree:, edit store:, id: hold.id\): return false","if false: return false","test_la_line_view_lifetime"),
             ("replace_node_serial",r"owner.serial\+=1\n\tticket=LaNodeTicket","owner.serial+=2\\n\\tticket=LaNodeTicket","test_la_node_journal_depth"),
             ("omit_grid_retire",r"if not la_grid_retire\(arena:, queue:,[^\n]+edit fifo: more.as_mut_slice\(\), value:,[^\n]*","if false: return false","test_la_grid_fragment_retry"),
             ("replace_grid_checkpoint",r"row\[38\]=0x8000000000000003","row[38]=3","test_la_grid_checkpoint_replaced"),

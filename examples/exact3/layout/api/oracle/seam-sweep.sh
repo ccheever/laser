@@ -15,6 +15,16 @@ elif [[ $1 = metal_manifest ]]; then
     cat "$testfile" > "$file"
     PYTHONPATH=oracle python3 -B -c 'from seams import metal_manifest; print(metal_manifest())' >> "$file"
     testfile=$file
+elif [[ $1 = glyph_hash || $1 = line_holds ]]; then
+    file=$(mktemp "$TMPDIR/line_XXXXXXXX.lsrk")
+    trap 'rm -f "$file"' EXIT
+    cat "$testfile" shared.lsrk core/{lib,budget}.lsrk text/lines.lsrk > "$file"
+    if [[ $1 = line_holds ]]; then
+        PYTHONPATH=oracle python3 -B -c 'from seams import selection; print(selection("core/pages.lsrk","la_u32_page_key_slot"))' >> "$file"
+        cat text/{index,intern}.lsrk >> "$file"
+    fi
+    cat "shared/${1}.lsrk" >> "$file"
+    testfile=$file
 elif [[ $1 = node_journal ]]; then
     file=$(mktemp shared/node_XXXXXXXX.lsrk)
     trap 'rm -f "$file"' EXIT
@@ -65,8 +75,8 @@ elif [[ $1 = grid_children ]]; then
 elif [[ $1 = grid_checkpoint ]]; then
     file=$(mktemp "$TMPDIR/grid_XXXXXXXX.lsrk")
     trap 'rm -f "$file"' EXIT
-    cat "$testfile" > "$file"
-    PYTHONPATH=oracle python3 -B -c 'from seams import grid_children; from run import source; print(*(source(p) for p in ["shared.lsrk","vendor/layout/unit/lib.lsrk","core/types.lsrk"]),grid_children(),sep="\n")' >> "$file"
+    cat "$testfile" shared.lsrk > "$file"
+    PYTHONPATH=oracle python3 -B -c 'from seams import child_operations, selection, Path; print(child_operations(),selection("lists/space.lsrk","la_lists_finish"),Path("lists/lanes.lsrk").read_text().split("fn la_lanes_container(")[0],Path("shared/grid_checkpoint.lsrk").read_text(),sep="\n")' >> "$file"
     testfile=$file
 elif [[ $1 = chunks ]]; then
     file=$(mktemp "$TMPDIR/chunks_XXXXXXXX.lsrk")

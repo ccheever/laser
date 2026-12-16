@@ -27,6 +27,17 @@ pub fn test_la_node_journal_depth() -> bool:
 	if h[3]!=1 or owner.count!=0 or owner.serial!=0 or ticket.serial!=0: return false
 	if not la_node_journal_push(edit owner:, edit rows:, ordinal: mark, m: m.as_slice(), edit h: h.as_mut_slice(), key:, depth: 4, leaf: none, edit refs: refs.as_mut_slice(), edit ticket:): return false
 	if ticket.job!=21 or ticket.transaction!=owner.transaction or ticket.serial!=1 or ticket.ordinal!=mark or ticket.index!=0 or h[3]!=2: return false
+	if rows.len!=1: return false
+	var full=owner
+	full.serial=0xffffffffffffffff
+	if la_node_journal_push(edit owner: full, edit rows:, ordinal: mark+1, m: m.as_slice(), edit h: h.as_mut_slice(), key:, depth: 4, leaf: none, edit refs: refs.as_mut_slice(), edit ticket:): return false
+	for i in 0..<4:
+		var wrong=owner
+		if i==0: wrong.job=0
+		if i==1: wrong.transaction=1
+		if i==2: wrong.count=0
+		if i==3: wrong.count=2
+		if la_node_journal_action(owner: wrong, rows:, ticket:, key:, depth: 4, retire: false)!=0: return false
 	let first=ticket
 	if la_node_journal_push(edit owner:, edit rows:, ordinal: mark, m: m.as_slice(), edit h: h.as_mut_slice(), key:, depth: 4, leaf: none, edit refs: refs.as_mut_slice(), edit ticket:): return false
 	refs[1]=1
@@ -73,4 +84,4 @@ pub fn test_la_node_journal_depth() -> bool:
 	style=saved.style
 	if not la_source_finish(edit saved: leaf, tree: 19, node: 0x300000000, depth: 4, retire: true, edit current:, edit refs: refs.as_mut_slice()): return false
 	if not la_txn_finish_style(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit style:, commit: true): return false
-	return owner.count==0 and h[3]==1 and refs[1]==0 and current.state==0
+	return rows.len==2 and owner.count==0 and h[3]==1 and refs[1]==0 and current.state==0
