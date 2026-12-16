@@ -2560,3 +2560,42 @@ Six independent failure probes injected a nonzero compiler exit, a
 missing output or an empty output at each target. Each returned 1
 with no build.json. Only the three Wasm cases reached the second
 compiler call. The probes did not count toward build successes.
+
+The independent shared run matched the ordered list of 684 unique
+inputs, all three staged K source hashes, the native archive and the
+Wasm binary. Main-module verification certified 42,163 of 68,886
+sites. Its scope excludes the separately built API. The 58 shared
+modules passed 202 cases per arm, 144 contract refusals and 58
+capacity checks. All 143 record layouts with 647 fields passed.
+The 83 CLI tests and three linked style cases passed on each arm.
+The CLI compared 690 Rust answers, four Plan wires and three checked
+lowerings. Nine native dataset probes and three joined Wasm calls
+also passed.
+
+The adapter used the clean clone's K sources and compiler cache to
+emit its ABI. The archive matched the cold build before any Rust
+suite ran. The generated Rust ABI and archive matched the separate
+shared run as well. The stock runs passed 205 lower tests, 177
+origin tests, 25 core-eval tests, 110 CLI library tests and 12
+termination tests. Three operand-limit and two origin-session cases
+ran separately with the ignored selection. These total 534 stock
+tests, plus 25 supplemental probes. Lower and origin recorded 425
+and 252 distinct bindings respectively. The stock adapter still
+uses Rust for unported operations.
+
+### Remaining work at 31a620780c
+
+The aggregate covers 186 Rust paths. The strongest recorded rung
+is 3 on 154 files, 2 on 16, 1 on one and 0 on 15. Of these, 113
+are complete, 47 partial, 11 replayed and 15 untouched. Entry and
+elements have no group ledgers on this tip. Three collection test
+files also lack complete replays. The syntax owner still needs to
+extend checked expansion to the cases in [NEEDS.md](NEEDS.md).
+The groups must connect the published operations to live visits,
+builders and selection. Seven style rows still use external services,
+including expression constructors and typing.
+
+The earlier all-group check remains incomplete. The broader CLI
+comparison had 117 failures on each side, with 116 shared by name.
+The two timing limits differed between runs. The separate CLI
+library result above covers a smaller suite. Continue shipping Rust.
