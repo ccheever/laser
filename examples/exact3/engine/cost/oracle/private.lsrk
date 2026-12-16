@@ -540,3 +540,14 @@ pub fn test_ec_nested_phase_limits() -> bool:
 	if ec_next(ops: b"PpZ.", edit cursor: cursor.as_mut_slice())!=2: return false
 	if ec_next(ops: b"PpA.", edit cursor: cursor.as_mut_slice())!=2: return false
 	return ec_next(ops: b"Pp@[.", edit cursor: cursor.as_mut_slice())==1
+
+pub fn test_ec_waiting_limit() -> bool:
+	var pools: FixedArray[u64, 47]=fixed_new()
+	var state: FixedArray[u64, 2]=fixed_new()
+	pools[43]=65536
+	state[1]=0xffffffffffffffff
+	if not ec_waiting(pools: pools.as_slice(), size: 140737488355328, link: 0, first: true, edit state: state.as_mut_slice()): return false
+	if state[0]!=65536 or state[1]!=0: return false
+	state[1]=0xffffffffffffffff
+	if ec_waiting(pools: pools.as_slice(), size: 140737488355329, link: 0, first: true, edit state: state.as_mut_slice()): return false
+	return state[0]==65536 and state[1]==0xffffffffffffffff

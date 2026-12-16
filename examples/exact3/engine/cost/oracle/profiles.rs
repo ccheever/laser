@@ -18,7 +18,10 @@ mod libc {
         let i = super::NEXT.get();
         super::NEXT.set(i + 1);
         let (ri_instructions, ri_system_time) = super::RECORDS.get()[i];
-        dst.write(rusage_info_v4 { ri_instructions, ri_system_time });
+        dst.write(rusage_info_v4 {
+            ri_instructions,
+            ri_system_time,
+        });
         0
     }
 }
@@ -27,7 +30,9 @@ mod clock {
     pub mod time {
         pub struct Instant;
         impl Instant {
-            pub fn now() -> Self { Self }
+            pub fn now() -> Self {
+                Self
+            }
             pub fn elapsed(&self) -> ::std::time::Duration {
                 ::std::time::Duration::from_nanos(29)
             }
@@ -44,14 +49,22 @@ mod port {
 }
 fn main() {
     std::panic::set_hook(Box::new(|_| {}));
-    for readings in [[(2, 4), (1, 5)], [(1, 4), (2, 3)], [(2, 4), (1, 3)],
-                     [(2, 4), (2, 4)], [(1, 4), (2, 5)]] {
+    for readings in [
+        [(2, 4), (1, 5)],
+        [(1, 4), (2, 3)],
+        [(2, 4), (1, 3)],
+        [(2, 4), (2, 4)],
+        [(1, 4), (2, 5)],
+    ] {
         RECORDS.set(readings);
         let run = |k| {
             NEXT.set(0);
             let mut calls = 0;
             let result = catch_unwind(AssertUnwindSafe(|| {
-                let callback = || { calls += 1; 17 };
+                let callback = || {
+                    calls += 1;
+                    17
+                };
                 if k {
                     let (v, c, system) = port::marked(callback);
                     (v, c.instructions, c.ns, system)
@@ -59,8 +72,12 @@ fn main() {
                     let (v, c, system) = stock::marked(callback);
                     (v, c.instructions, c.ns, system)
                 }
-            })).map_err(|e| {
-                let msg = e.downcast_ref::<&str>().copied().or_else(|| e.downcast_ref::<String>().map(String::as_str));
+            }))
+            .map_err(|e| {
+                let msg = e
+                    .downcast_ref::<&str>()
+                    .copied()
+                    .or_else(|| e.downcast_ref::<String>().map(String::as_str));
                 assert_eq!(msg, Some("attempt to subtract with overflow"));
                 "overflow"
             });

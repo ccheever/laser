@@ -125,6 +125,8 @@ mutations=[
  ('text_boundaries','if n<0: return EC_SHORT\n\treturn pos+as_u32(n)\n\n// UTF-8', 'if false: return EC_SHORT\n\treturn pos+as_u32(n)\n\n// UTF-8'),
  ('styled_runs','if prefer_width: measured=w','if false: measured=w'),
  ('styled_runs','runs.read_u32_le(0)','runs.read_u32_le(4)'),
+ ('address','if block>EC_PAGE: mask','if block>EC_PAGE*2: mask'),
+ ('waiting','if c>=44: return false','if c>=43: return false'),
 ]
 s=Path(os.environ['EC_DIR'])
 parts=re.split(r'(?m)(?=^(?:pub )?(?:fn|const|record|sum) )',(s/'replay.lsrk').read_text().replace('@export_abi\n',''))
