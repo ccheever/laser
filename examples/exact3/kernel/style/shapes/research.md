@@ -233,3 +233,28 @@ had run successfully. The cache key includes the compiler revision,
 focused join, replay, vectors, resolved provider selectors and vendor
 sources. A successful group run must reproduce that key and account
 for every survivor in mutation-survivors.tsv.
+
+## Final Linux result
+
+[observed] The [focused check](evidence.json) passed on x86-64.
+Lean approved 713 sites and retained runtime checks at 412 on each
+of native64 and wasm32. The joined production style source passed
+name and type checking. All 62 replay tests passed on native O3,
+ASan with UBSan, Pilot and Node Wasm. The two example runs matched
+all 1,208 records. The generated differential accepted 291,626
+corners, 325,431 basic shapes and 170,905 clips in one million
+attempts each. The reference uses libm 0.2.16.
+
+[observed] The refreshed sweep refused 154 of 160 mutations.
+[Six equivalent changes](mutation-survivors.tsv) survived. None
+timed out. The replay refused 40 of 40 hand-seeded faults. Skipping
+any one of the 24 adapter bindings failed the example or changed
+its output. Stock and the focused overlay each passed 153 style
+and 30 exact-svg-file tests, including all 12 assigned cases.
+Both suites reached the K shape and clip parsers.
+
+[observed] The three implementation files and one replayed test file
+account for 1,108 lines at rung 3 within the group. The shared SVG
+provider requires each table to fit a u32 word count. Larger paths
+would need paging and were outside this run. The whole-crate check
+still requires the lead's waiting-list update.

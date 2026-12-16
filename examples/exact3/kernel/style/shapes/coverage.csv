@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-kernel/style/src/clip.rs,218,src,partial,1,shapes/clip.lsrk vendor/svg-parse,K owns grammar and serialization. Rust retains effects link and command vectors and accessors.
-kernel/style/src/corner.rs,324,src,partial,1,shapes/corner.lsrk shapes/outline.lsrk vendor/base/snapshot/007/libm,K owns parser and CSS and outline geometry. Rust retains Wasm link and static keyword metadata and path carrier.
-kernel/style/src/corner/tests.rs,135,test,replayed,1,shapes/corner.lsrk shapes/outline.lsrk,All seven original tests run through the K corner and outline adapters.
-kernel/style/src/shape.rs,431,src,partial,1,shapes/shape.lsrk shapes/corner.lsrk,K owns CSS grammar and formatting and canonical expansion. Rust retains Arc storage and shape accessors.
+kernel/style/src/clip.rs,218,src,complete,3,shapes/clip.lsrk shapes/shape.lsrk shared/records.lsrk vendor/svg-parse,K owns admission and retained URL and command rows and CSS. Effects routes the link. Provider buffers use u32 counts.
+kernel/style/src/corner.rs,324,src,complete,3,shapes/corner.lsrk shapes/outline.lsrk vendor/base/snapshot/007/libm,K owns keyword triples and link decision and errors and outlines. Caller supplies the session bit.
+kernel/style/src/corner/tests.rs,135,test,replayed,3,shapes/corner.lsrk shapes/outline.lsrk shapes/oracle/replay.lsrk,All seven unchanged corner tests run against K and their inputs are replayed.
+kernel/style/src/shape.rs,431,src,complete,3,shapes/shape.lsrk shapes/corner.lsrk,K owns geometry and polygon storage and accessors and equality and CSS. Rust projects the borrowed public enum.

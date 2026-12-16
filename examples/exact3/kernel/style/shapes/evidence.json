@@ -46,6 +46,12 @@
         "vector.lsrk": "c34048a48be86b695fb114e2f7d3dc3f0c598147befe4b224f17a297e0092523"
       }
     },
+    "rust_inputs": {
+      "kernel/style/src/corner.rs": "211d11bf9ad231051a03450644a4a8e8c919ff581c554943f269ef9ecb73f56a",
+      "kernel/style/src/corner/tests.rs": "1b8923f7dd55deda30bf57df7b909b4fb6c143633f52cf2fce36e655e6a0881b",
+      "kernel/style/src/shape.rs": "07f00c2cf48a3f7b404039baabfa8492f1fdb4879903ed268f84c2ce90e2fed0",
+      "kernel/style/src/clip.rs": "007abec81b3a0b36bd0bbcab5d2096bf5a8561958ba1d1cf06a5b941849ded1d"
+    },
     "platform": [
       {
         "powf": {
@@ -142,40 +148,318 @@
     }
   },
   "rung1": {
-    "sha256": "b856adce6c8110522638a56d3cfd61879d2b265a0fdf010e5997686e002b2471",
+    "sha256": "1969ac51b970b93ca844b0e436c8b9081defeff34bbe345322548b79ecea128d",
+    "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/ks-shapes/shapes.lsrk --lean --target=native64 --json",
       "$LASER verify $CARGO_TARGET_DIR/ks-shapes/shapes.lsrk --lean --target=wasm32 --json",
       "$LASER build $CARGO_TARGET_DIR/ks-shapes/shapes.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/ks-shapes/abi --static-lib $CARGO_TARGET_DIR/ks-shapes/abi/libshapes.a --json",
-      "$LASER build $CARGO_TARGET_DIR/ks-shapes/shapes.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/ks-shapes/shapes.wasm --json"
+      "$LASER build $CARGO_TARGET_DIR/ks-shapes/shapes.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/ks-shapes/shapes.wasm --json",
+      "$LASER check $CARGO_TARGET_DIR/ks-shapes/style_join.lsrk --json"
     ],
     "native64": {
-      "approved": 714,
-      "residual": 410,
+      "approved": 713,
+      "residual": 412,
       "functions": 160,
       "verified": 91
     },
     "wasm32": {
-      "approved": 714,
-      "residual": 410,
+      "approved": 713,
+      "residual": 412,
       "functions": 160,
       "verified": 91
+    },
+    "style_join": {
+      "sha256": "89710f7fcacdee339ba73266e7e5ff4259aadcd5488962ea45350a5012628832",
+      "ok": true
     }
   },
   "rung2": {
     "commands": [
       "$LASER test $CARGO_TARGET_DIR/ks-shapes/replay.lsrk --json"
     ],
-    "passed": 60,
+    "passed": 62,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
-    ]
+    ],
+    "refused": [
+      "round",
+      "close",
+      "count",
+      "arg",
+      "corner4",
+      "center",
+      "radius",
+      "points",
+      "inset",
+      "pair",
+      "position",
+      "units",
+      "comma",
+      "limit",
+      "point",
+      "steps",
+      "cube",
+      "inner",
+      "axis",
+      "start",
+      "control",
+      "id",
+      "rule",
+      "path",
+      "pathquote",
+      "table",
+      "curve",
+      "linked",
+      "default",
+      "attribution",
+      "error",
+      "extent",
+      "outside",
+      "view",
+      "unit_equal",
+      "retain",
+      "command",
+      "grow",
+      "url",
+      "clip_equal"
+    ],
+    "mutation_cache": "27c716ba6ac08eeae8a57db0db47ab1d41f50504da1c5250f868e4e66b63f8ee",
+    "sweep": {
+      "seeded": 160,
+      "refused": 154,
+      "equivalent": 6,
+      "commands": [
+        [
+          "kmutate",
+          "shapes/corner.lsrk",
+          "--root",
+          ".",
+          "--jobs",
+          "2",
+          "--max",
+          "40",
+          "--seed",
+          "1",
+          "--run",
+          "python3 -B shapes/oracle/fast.py"
+        ],
+        [
+          "kmutate",
+          "shapes/shape.lsrk",
+          "--root",
+          ".",
+          "--jobs",
+          "2",
+          "--max",
+          "40",
+          "--seed",
+          "1",
+          "--run",
+          "python3 -B shapes/oracle/fast.py"
+        ],
+        [
+          "kmutate",
+          "shapes/outline.lsrk",
+          "--root",
+          ".",
+          "--jobs",
+          "2",
+          "--max",
+          "40",
+          "--seed",
+          "1",
+          "--run",
+          "python3 -B shapes/oracle/fast.py"
+        ],
+        [
+          "kmutate",
+          "shapes/clip.lsrk",
+          "--root",
+          ".",
+          "--jobs",
+          "2",
+          "--max",
+          "40",
+          "--seed",
+          "1",
+          "--run",
+          "python3 -B shapes/oracle/fast.py"
+        ]
+      ],
+      "inputs": {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "joined": "1969ac51b970b93ca844b0e436c8b9081defeff34bbe345322548b79ecea128d",
+        "tests": "b5bc7aa11aa417cae393d6efab5b751fcecb3dd7036515586d799162057b0404",
+        "files": "5af204ee5f27bf07c6671eda0e605922e9440529a91cf1c77e1f93bf8ab38e28"
+      }
+    }
   },
-  "rung3": {},
+  "rung3": {
+    "shape_tests": [
+      "corner::tests::the_shorthand_expands_as_border_radius_does_and_round_trips",
+      "corner::tests::what_is_refused_is_named",
+      "corner::tests::every_shape_stays_in_its_box_and_meets_the_edges_at_the_radius",
+      "corner::tests::a_squircle_bulges_past_the_round_corner_and_a_scoop_falls_inside_it",
+      "corner::tests::apple_continuous_takes_a_smaller_radius_in_a_small_box",
+      "corner::tests::apple_continuous_crosses_the_diagonal_where_uikit_does",
+      "corner::tests::the_inner_edge_takes_the_radii_less_the_border",
+      "shape::tests::accepted_forms_round_trip",
+      "shape::tests::polygons_write_their_points_comma_separated",
+      "shape::tests::rejected_vocabulary_and_malformed_values",
+      "clip::tests::clip_patch_round_trips_box_shapes_curves_and_local_references",
+      "clip::tests::curves_round_trip_and_invalid_paths_are_refused"
+    ],
+    "commands": [
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-shapes/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-shapes/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-shapes/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-shapes/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-shapes/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style --example shapes",
+      "KS_SKIP_K=<each skipped_calls key> $CARGO_TARGET_DIR/integrated/release/examples/shapes",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-shapes/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-shapes/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-shapes/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-shapes/abi/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-shapes/exact-kernel-style.trace cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-shapes/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-kernel-style -- --nocapture",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-shapes/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-shapes/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-shapes/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-shapes/abi/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/ks-shapes/exact-svg-file.trace cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-shapes/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated -p exact-svg-file -- --nocapture",
+      "cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-shapes/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style -- --nocapture",
+      "cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-shapes/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-svg-file -- --nocapture"
+    ],
+    "vectors": 1208,
+    "sha256": "550fc0d2d538976975937952ced361f01bcb7af966b74385cc761125ca0c81d9",
+    "skipped_calls": {
+      "ks_clip_capacity": {
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_clip_command": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_clip_equal": {
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_clip_path_commands": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_clip_path_css": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_clip_path_parse": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_clip_path_rule": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_clip_path_url": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_corner_apple_radius_limit": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_corner_error": {
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_corner_inner_outline": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_corner_link": {
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_corner_outline": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_corner_shape_check": {
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_corner_shape_css": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_corner_shape_default": {
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_corner_shape_is_apple_continuous": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_corner_shape_is_round": {
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_corner_shape_parse": {
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_shape_equal": {
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_shape_outside_css": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_shape_outside_is_none": {
+        "exit": 0,
+        "output_changed": true
+      },
+      "ks_shape_outside_parse": {
+        "exit": -6,
+        "output_changed": true
+      },
+      "ks_shape_outside_shape": {
+        "exit": 0,
+        "output_changed": true
+      }
+    },
+    "bindings": {
+      "exact-kernel-style": [
+        "ks_clip_capacity",
+        "ks_clip_equal",
+        "ks_clip_path_commands",
+        "ks_clip_path_css",
+        "ks_clip_path_parse",
+        "ks_clip_path_rule",
+        "ks_corner_error",
+        "ks_corner_inner_outline",
+        "ks_corner_outline",
+        "ks_corner_shape_check",
+        "ks_corner_shape_css",
+        "ks_corner_shape_default",
+        "ks_corner_shape_is_apple_continuous",
+        "ks_corner_shape_is_round",
+        "ks_corner_shape_parse",
+        "ks_shape_equal",
+        "ks_shape_outside_css",
+        "ks_shape_outside_is_none",
+        "ks_shape_outside_parse"
+      ],
+      "exact-svg-file": [
+        "ks_clip_path_commands",
+        "ks_clip_path_parse",
+        "ks_corner_shape_default",
+        "ks_shape_outside_parse"
+      ]
+    },
+    "overlay": {
+      "exact-kernel-style": 153,
+      "exact-svg-file": 30
+    },
+    "stock": {
+      "exact-kernel-style": 153,
+      "exact-svg-file": 30
+    }
+  },
   "wasm32": {
-    "module_bytes": 125649,
+    "module_bytes": 125844,
     "commands": [
       "$LASER build $CARGO_TARGET_DIR/ks-shapes/replay.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/ks-shapes/replay.wasm --json",
       "node oracle/wasm.mjs $CARGO_TARGET_DIR/ks-shapes/replay.wasm"
@@ -190,6 +474,8 @@
       "laser_test_ks_clip_delimiters",
       "laser_test_ks_shape_publication",
       "laser_test_ks_shape_invalid_storage",
+      "laser_test_ks_shape_views",
+      "laser_test_ks_clip_variant_boundaries",
       "laser_test_ks_shapes_0",
       "laser_test_ks_shapes_24",
       "laser_test_ks_shapes_48",
@@ -246,5 +532,6 @@
   "crate_rung3": false,
   "failures": [],
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "group_rung3": true
 }

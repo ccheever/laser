@@ -1,5 +1,161 @@
-file	seeded	refused	timeout	survived	refused_after_new_tests	equivalent
-corner.lsrk	40	38	0	2	2	0
-shape.lsrk	40	39	0	1	1	0
-outline.lsrk	40	37	0	3	1	2
-clip.lsrk	40	30	0	10	7	3
+file	line	class	was	became	result	seconds	source
+shapes/corner.lsrk	12	1	not	(removed)	refused	4	if as_u32(c>>32)!=i or not base_whitespace(as_u32(c)): break
+shapes/corner.lsrk	25	1	n<3	false	refused	2	if n<3: values[2]=values[0]
+shapes/corner.lsrk	25	1	<	<=	refused	2	if n<3: values[2]=values[0]
+shapes/corner.lsrk	26	1	n<4	true	refused	2	if n<4: values[3]=values[1]
+shapes/corner.lsrk	34	1	i==1	true	refused	2	if i==1: return 0x40000000
+shapes/corner.lsrk	35	1	i==2	true	refused	3	if i==2: return 0
+shapes/corner.lsrk	35	1	==	!=	refused	2	if i==2: return 0
+shapes/corner.lsrk	38	1	i==5	true	refused	3	if i==5: return 0xff800000
+shapes/corner.lsrk	44	1	==	!=	refused	3	if i==1: return KsSpan(first: 5,count: 8)
+shapes/corner.lsrk	45	1	==	!=	refused	3	if i==2: return KsSpan(first: 13,count: 5)
+shapes/corner.lsrk	46	1	i==3	false	refused	3	if i==3: return KsSpan(first: 18,count: 5)
+shapes/corner.lsrk	48	1	i==5	true	refused	2	if i==5: return KsSpan(first: 29,count: 5)
+shapes/corner.lsrk	54	1	ks_shape_word(s:,pattern: KS_CORNER_WORDS.tail(span.first).take(span.count))	true	refused	2	if ks_shape_word(s:,pattern: KS_CORNER_WORDS.tail(span.first).take(span.count)): return ks_corner_code(i)
+shapes/corner.lsrk	77	1	==	!=	refused	2	if s[p]==41 and firstClose==s.len: firstClose=p
+shapes/corner.lsrk	77	1	s[p]==41 and firstClose==s.len	true	refused	5	if s[p]==41 and firstClose==s.len: firstClose=p
+shapes/corner.lsrk	78	1	s[p]==40	false	refused	3	if s[p]==40:
+shapes/corner.lsrk	78	1	s[p]==40	true	refused	2	if s[p]==40:
+shapes/corner.lsrk	79	1	==	!=	refused	4	if firstClose==s.len:
+shapes/corner.lsrk	80	1	p<s.len and s[p]!=41	false	refused	3	while p<s.len and s[p]!=41:
+shapes/corner.lsrk	80	1	!=	==	refused	2	while p<s.len and s[p]!=41:
+shapes/corner.lsrk	82	1	==	!=	refused	2	if p==s.len: return 1
+shapes/corner.lsrk	87	1	==	!=	refused	3	if as_u32(step)==0xffffffff: return 3
+shapes/corner.lsrk	91	1	word>=KS_CORNER_BAD	true	refused	3	if word>=KS_CORNER_BAD: return 3+as_u32(word-KS_CORNER_BAD)
+shapes/corner.lsrk	91	1	>=	>	refused	2	if word>=KS_CORNER_BAD: return 3+as_u32(word-KS_CORNER_BAD)
+shapes/corner.lsrk	95	1	>	>=	refused	2	if n==0 or n>4: return 2
+shapes/corner.lsrk	95	1	n==0 or n>4	false	refused	2	if n==0 or n>4: return 2
+shapes/corner.lsrk	112	1	a==0x3f800000	true	refused	3	if a==0x3f800000: return 1
+shapes/corner.lsrk	112	1	a==0x3f800000	false	refused	2	if a==0x3f800000: return 1
+shapes/corner.lsrk	113	1	a==KS_CORNER_APPLE	false	refused	2	if a==KS_CORNER_APPLE: return 2
+shapes/corner.lsrk	113	1	a==KS_CORNER_APPLE	true	refused	2	if a==KS_CORNER_APPLE: return 2
+shapes/corner.lsrk	132	1	<	<=	refused	1	for j in 0..<4:
+shapes/corner.lsrk	133	1	values[j]>KS_CORNER_APPLE	true	refused	2	if values[j]>KS_CORNER_APPLE: return -1
+shapes/corner.lsrk	153	1	false	true	refused	3	if values.len<4: return false
+shapes/corner.lsrk	153	1	values.len<4	true	refused	2	if values.len<4: return false
+shapes/corner.lsrk	159	1	==	!=	refused	2	return ks_corner_shape_kind(values)==1
+shapes/corner.lsrk	163	1	==	!=	refused	3	return ks_corner_shape_kind(values)==2
+shapes/corner.lsrk	168	1	>=	>	refused	2	if i>=7: return KS_CORNER_BAD
+shapes/corner.lsrk	172	1	i==6	true	refused	3	if i==6: p=num_bytes(edit dst:,pos: p,s: b"exact LLP 1077")
+shapes/corner.lsrk	180	1	code==1	false	refused	3	if code==1: p=num_bytes(edit dst:,pos: 0,s: b"superellipse( needs its )")
+shapes/corner.lsrk	183	1	==	!=	refused	3	else if code==4: p=num_bytes(edit dst:,pos: 0,s: b"superellipse() takes a number, infinity or -infinity")
+shapes/shape.lsrk	11	1	keyword	true	refused	4	if keyword:
+shapes/shape.lsrk	19	1	and	or	refused	3	else if end>=2 and ks_word(text: s,first: end-2,end:,pattern: b"px"): end-=2
+shapes/shape.lsrk	21	1	>=	>	refused	2	if n.status!=0 or (n.bits&0x7fffffff)>=0x7f800000: return KS_SHAPE_BAD
+shapes/shape.lsrk	34	1	true	false	refused	2	while true:
+shapes/shape.lsrk	34	1	true	false	refused	3	while true:
+shapes/shape.lsrk	36	1	end<s.len and s[end]!=44	false	refused	3	while end<s.len and s[end]!=44:
+shapes/shape.lsrk	46	1	b==part.len or ks_shape_token(s: part,p: b)!=part.len	false	SURVIVED	3	if b==part.len or ks_shape_token(s: part,p: b)!=part.len: return 0
+shapes/shape.lsrk	49	1	x==KS_SHAPE_BAD or y==KS_SHAPE_BAD	true	refused	3	if x==KS_SHAPE_BAD or y==KS_SHAPE_BAD: return 0
+shapes/shape.lsrk	53	1	==	!=	refused	2	if end==s.len: break
+shapes/shape.lsrk	77	1	not after	false	refused	3	if not after:
+shapes/shape.lsrk	83	1	v==KS_SHAPE_BAD	false	refused	3	if v==KS_SHAPE_BAD: return 0
+shapes/shape.lsrk	88	1	true	false	refused	3	let r=ks_shape_length(s: word,keyword: false,nonnegative: true)
+shapes/shape.lsrk	101	1	inset	false	refused	2	if inset:
+shapes/shape.lsrk	107	1	<	<=	refused	1	for i in 0..<4:
+shapes/shape.lsrk	111	1	after	false	refused	2	if after:
+shapes/shape.lsrk	112	1	m!=2	false	refused	2	if m!=2: return 0
+shapes/shape.lsrk	122	1	ks_shape_word(s: t,pattern: b"none")	true	refused	3	if ks_shape_word(s: t,pattern: b"none"): return 2
+shapes/shape.lsrk	123	1	t.len<2 or t[t.len-1]!=41	true	refused	3	if t.len<2 or t[t.len-1]!=41: return 0
+shapes/shape.lsrk	125	1	p<t.len and t[p]!=40	false	refused	2	while p<t.len and t[p]!=40:
+shapes/shape.lsrk	133	1	ks_shape_word(s: name,pattern: b"inset")	false	refused	3	else if ks_shape_word(s: name,pattern: b"inset"): kind=3
+shapes/shape.lsrk	134	1	ks_shape_word(s: name,pattern: b"polygon")	false	refused	3	else if ks_shape_word(s: name,pattern: b"polygon"): kind=4
+shapes/shape.lsrk	142	1	v==KS_SHAPE_FAR	true	refused	2	if v==KS_SHAPE_FAR: return num_bytes(edit dst:,pos:,s: b"farthest-side")
+shapes/shape.lsrk	153	1	==	!=	refused	2	if kind==0: return ks_shape_size(p: num_bytes(edit dst:,pos: 0,s: b"none"),cap: dst.len)
+shapes/shape.lsrk	161	1	outside or values[1]!=0	false	refused	3	if outside or values[1]!=0:
+shapes/shape.lsrk	173	1	kind==4	true	SURVIVED	3	else if kind==4:
+shapes/shape.lsrk	177	1	i>2 and i%2==0	true	refused	2	if i>2 and i%2==0: p=num_byte(edit dst:,pos: p,c: 44)
+shapes/shape.lsrk	206	1	true	false	refused	2	return ks_css_shape_css(values:,outside: true,edit dst:)
+shapes/shape.lsrk	210	1	==	!=	refused	2	return values.len==2 and values[0]==0 and values[1]==0
+shapes/shape.lsrk	217	1	or	and	refused	3	if values.len<2 or values.len>130 or values[1]>1: return view
+shapes/shape.lsrk	219	1	kind==0	true	refused	3	if kind==0:
+shapes/shape.lsrk	219	1	kind==0	false	refused	2	if kind==0:
+shapes/shape.lsrk	221	1	==	!=	refused	3	else if kind==1 or kind==2:
+shapes/shape.lsrk	224	1	==	!=	refused	3	if kind==2: view.radiusY=3
+shapes/shape.lsrk	224	1	kind==2	true	refused	3	if kind==2: view.radiusY=3
+shapes/shape.lsrk	227	1	kind==3	true	refused	2	else if kind==3:
+shapes/shape.lsrk	232	1	kind==4	false	refused	4	else if kind==4:
+shapes/shape.lsrk	243	1	>=	>	refused	3	if (v>>32)>1 or (v&0x7fffffff)>=0x7f800000: return view
+shapes/shape.lsrk	244	1	>	>=	refused	2	if radius and (v&0xffffffff)>0x80000000: return view
+shapes/shape.lsrk	244	1	radius and (v&0xffffffff)>0x80000000	true	refused	3	if radius and (v&0xffffffff)>0x80000000: return view
+shapes/shape.lsrk	254	1	false	true	refused	3	if i<2 or (a[i]>>32)!=(b[i]>>32) or ((a[i]|b[i])&0x7fffffff)!=0: return false
+shapes/outline.lsrk	4	1	!=	==	refused	2	if y<=x or x!=x: return y
+shapes/outline.lsrk	18	1	d>a or a!=a	false	refused	2	if d>a or a!=a: r=d
+shapes/outline.lsrk	18	1	>	>=	SURVIVED	2	if d>a or a!=a: r=d
+shapes/outline.lsrk	28	1	and	or	refused	2	while n<last and u32_to_f64(n)<f32_to_f64(count):
+shapes/outline.lsrk	33	1	i<3	false	refused	3	if i<3: return 0.0
+shapes/outline.lsrk	37	1	i==6	true	refused	2	if i==6: return 0.631494
+shapes/outline.lsrk	38	1	==	!=	refused	2	if i==7: return 0.868407
+shapes/outline.lsrk	39	1	i==8	false	refused	2	if i==8: return 1.088493
+shapes/outline.lsrk	43	1	j==0	false	refused	4	if j==0: return SvgPoint(x: 0.0,y: d*KS_APPLE_EXTENT)
+shapes/outline.lsrk	43	1	==	!=	refused	2	if j==0: return SvgPoint(x: 0.0,y: d*KS_APPLE_EXTENT)
+shapes/outline.lsrk	58	1	code==KS_CORNER_APPLE	false	refused	3	if code==KS_CORNER_APPLE: return ks_apple_point(a:,d:,j:,n:)
+shapes/outline.lsrk	58	1	==	!=	refused	2	if code==KS_CORNER_APPLE: return ks_apple_point(a:,d:,j:,n:)
+shapes/outline.lsrk	59	1	==	!=	refused	4	if (code&0x7fffffff)==0x7f800000:
+shapes/outline.lsrk	60	1	j==0	false	refused	3	if j==0: return SvgPoint(x: 0.0,y: d)
+shapes/outline.lsrk	60	1	==	!=	refused	2	if j==0: return SvgPoint(x: 0.0,y: d)
+shapes/outline.lsrk	61	1	j==2	false	refused	2	if j==2: return SvgPoint(x: a,y: 0.0)
+shapes/outline.lsrk	61	1	==	!=	refused	2	if j==2: return SvgPoint(x: a,y: 0.0)
+shapes/outline.lsrk	68	1	exponent<1.0	true	refused	2	if exponent<1.0: q=inverse
+shapes/outline.lsrk	68	1	<	<=	SURVIVED	2	if exponent<1.0: q=inverse
+shapes/outline.lsrk	82	1	or	and	refused	3	if data.len<16 or corners.len<4 or rows.len<2723: return 0
+shapes/outline.lsrk	82	1	data.len<16 or corners.len<4 or rows.len<2723	true	refused	4	if data.len<16 or corners.len<4 or rows.len<2723: return 0
+shapes/outline.lsrk	82	1	or	and	refused	2	if data.len<16 or corners.len<4 or rows.len<2723: return 0
+shapes/outline.lsrk	84	1	corners[j]>KS_CORNER_APPLE	true	refused	2	if corners[j]>KS_CORNER_APPLE: return 0
+shapes/outline.lsrk	89	1	inner	false	refused	2	if inner:
+shapes/outline.lsrk	99	1	or	and	refused	3	let right=i==1 or i==2
+shapes/outline.lsrk	105	1	right	true	refused	3	if right:
+shapes/outline.lsrk	108	1	bottom	false	refused	3	if bottom:
+shapes/outline.lsrk	117	1	==	!=	refused	3	let apple=code==KS_CORNER_APPLE
+shapes/outline.lsrk	118	1	apple	false	refused	3	if apple:
+shapes/outline.lsrk	123	1	i%2==1	true	refused	3	if i%2==1:
+shapes/outline.lsrk	130	1	(code&0x7fffffff)==0x7f800000	false	refused	2	else if (code&0x7fffffff)==0x7f800000: count=3
+shapes/outline.lsrk	135	1	==	!=	refused	3	if i==0:
+shapes/outline.lsrk	138	1	==	!=	refused	2	else if i==1:
+shapes/outline.lsrk	138	1	i==1	true	refused	2	else if i==1:
+shapes/outline.lsrk	141	1	==	!=	refused	2	else if i==2:
+shapes/outline.lsrk	147	1	<	<=	refused	1	for j in 0..<count:
+shapes/outline.lsrk	152	1	used==0	false	refused	3	if used==0: tag=1
+shapes/outline.lsrk	152	1	==	!=	refused	2	if used==0: tag=1
+shapes/outline.lsrk	172	1	arm and ((width|height)&0x7fffffff)==0	true	refused	2	if arm and ((width|height)&0x7fffffff)==0: return width|height
+shapes/outline.lsrk	172	1	==	!=	refused	2	if arm and ((width|height)&0x7fffffff)==0: return width|height
+shapes/clip.lsrk	17	1	>=	>	SURVIVED	2	if t.len>=5 and ks_word(text: t,first: 0,end: 4,pattern: b"url("):
+shapes/clip.lsrk	19	1	close!=t.len-1	true	refused	2	if close!=t.len-1: return r
+shapes/clip.lsrk	23	1	first<last and ks_is_quote(t[first])	false	refused	2	while first<last and ks_is_quote(t[first]):
+shapes/clip.lsrk	23	1	and	or	refused	2	while first<last and ks_is_quote(t[first]):
+shapes/clip.lsrk	27	1	last-first<2 or t[first]!=35	false	refused	2	if last-first<2 or t[first]!=35: return r
+shapes/clip.lsrk	33	1	shape.len<130	false	SURVIVED	2	if shape.len<130: return r
+shapes/clip.lsrk	37	1	shape[0]!=0	false	refused	2	if shape[0]!=0:
+shapes/clip.lsrk	42	1	!=	==	refused	2	if t.len<8 or t[t.len-1]!=41: return r
+shapes/clip.lsrk	47	1	not	(removed)	refused	2	if not ks_is_quote(rest[0]):
+shapes/clip.lsrk	49	1	>=	>	refused	2	if comma>=rest.len: return r
+shapes/clip.lsrk	52	1	!=	==	refused	2	else if base_compare(a: name,b: b"nonzero")!=0: return r
+shapes/clip.lsrk	52	1	base_compare(a: name,b: b"nonzero")!=0	false	refused	2	else if base_compare(a: name,b: b"nonzero")!=0: return r
+shapes/clip.lsrk	54	1	or	and	refused	3	if rest.len-a<2 or not ks_is_quote(rest[a]): return r
+shapes/clip.lsrk	55	1	svg_find(s: rest,start: a+1,c: rest[a])!=rest.len-1	false	refused	2	if svg_find(s: rest,start: a+1,c: rest[a])!=rest.len-1: return r
+shapes/clip.lsrk	69	1	>	>=	refused	2	if rule>1: return -1
+shapes/clip.lsrk	71	1	tag==0	true	refused	2	if tag==0:
+shapes/clip.lsrk	73	1	tag==1	true	refused	2	else if tag==1:
+shapes/clip.lsrk	74	1	==	!=	refused	2	if id.len==0 or not num_utf8(id): return -1
+shapes/clip.lsrk	78	1	==	!=	refused	2	else if tag==3: return ks_css_shape_css(values: shape,outside: false,edit dst:)
+shapes/clip.lsrk	79	1	==	!=	refused	2	else if tag==2:
+shapes/clip.lsrk	79	1	tag==2	true	refused	2	else if tag==2:
+shapes/clip.lsrk	88	1	cmd.letter==0	true	refused	3	if cmd.letter==0: return -1
+shapes/clip.lsrk	104	1	not	(removed)	refused	2	if not linked: return KsClipPath(tag: 4,url: 0,rule: 0,commands: 0,shape: 0)
+shapes/clip.lsrk	116	1	clip.tag==2 or clip.tag==3	true	refused	2	if clip.tag==2 or clip.tag==3: return clip.rule
+shapes/clip.lsrk	116	1	==	!=	refused	2	if clip.tag==2 or clip.tag==3: return clip.rule
+shapes/clip.lsrk	116	1	clip.tag==2 or clip.tag==3	false	refused	2	if clip.tag==2 or clip.tag==3: return clip.rule
+shapes/clip.lsrk	121	1	clip.tag!=1 or clip.url>id.len or clip.commands>id.len-clip.url	false	refused	2	if clip.tag!=1 or clip.url>id.len or clip.commands>id.len-clip.url: return KsSpan(first: 0xffffffff,count: 0)
+shapes/clip.lsrk	121	1	or	and	refused	2	if clip.tag!=1 or clip.url>id.len or clip.commands>id.len-clip.url: return KsSpan(first: 0xffffffff,count: 0)
+shapes/clip.lsrk	126	1	!=	==	refused	2	if clip.tag!=2 or clip.commands>rows.len/7: return 0
+shapes/clip.lsrk	133	1	==	!=	refused	2	if verb==2: return KsClipCommand(letter: 76,first: 5,count: 2)
+shapes/clip.lsrk	134	1	==	!=	refused	2	if verb==3: return KsClipCommand(letter: 67,first: 1,count: 6)
+shapes/clip.lsrk	135	1	==	!=	refused	2	if verb==4: return KsClipCommand(letter: 90,first: 7,count: 0)
+shapes/clip.lsrk	141	1	>=	>	refused	2	if words>=0x80000000: return 0xffffffff
+shapes/clip.lsrk	141	1	words>=0x80000000	false	refused	2	if words>=0x80000000: return 0xffffffff
+shapes/clip.lsrk	146	1	a.tag!=b.tag or a.rule!=b.rule or a.commands!=b.commands	true	refused	2	if a.tag!=b.tag or a.rule!=b.rule or a.commands!=b.commands: return false
+shapes/clip.lsrk	147	1	a.tag==0	false	refused	2	if a.tag==0: return true
+shapes/clip.lsrk	150	1	or	and	refused	2	if a.tag!=2 or leftRows.len!=rightRows.len: return false
+shapes/clip.lsrk	150	1	!=	==	refused	2	if a.tag!=2 or leftRows.len!=rightRows.len: return false
+shapes/clip.lsrk	152	1	leftRows[i]!=rightRows[i] and ((leftRows[i]|rightRows[i])&0x7fffffff)!=0	true	refused	2	if leftRows[i]!=rightRows[i] and ((leftRows[i]|rightRows[i])&0x7fffffff)!=0: return false
+shapes/clip.lsrk	152	1	!=	==	refused	2	if leftRows[i]!=rightRows[i] and ((leftRows[i]|rightRows[i])&0x7fffffff)!=0: return false
