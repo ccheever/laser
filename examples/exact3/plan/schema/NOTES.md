@@ -24,3 +24,18 @@ in stock order. The three byte ranges in the envelope result occur
 in a different order. Keep plan_schema_section in front of the writes.
 Bundling the envelope implementation in the test host does not change
 the crate join order. The lead already includes envelopes once.
+
+## Rows
+
+The new schema consumer imports shared/records.lsrk and shared/rows.lsrk.
+It passes two PlanBytes spans through an edit Slice[PlanBytes], materializes
+one table, replaces and appends in the caller's arena, and leaves the
+other table lent. The existing wire and rows source files are unchanged.
+The lead's shared/tables.lsrk now provides the typed readers and edits.
+
+One capability holds back plan/build/rows.rs (138 lines). A caller of
+Rows::to_mut receives an exclusive growable Rust Vec loan. It can edit,
+grow or replace that storage after the K call. Keep the Rust owner at
+this boundary until callers use the named session operations. The
+minimal [arena return](repro/row_loan.lsrk) is rejected with LSR1012
+on 3214567e. Moving the allocation out would leave Rows without its owner.

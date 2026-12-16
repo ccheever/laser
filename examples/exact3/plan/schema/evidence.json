@@ -266,6 +266,27 @@
     },
     {
       "rung": 2,
+      "command": "python3 -B $SRC/../shared/publish.py --check",
+      "cwd": "$WORK",
+      "exit": 0
+    },
+    {
+      "rung": 2,
+      "command": "$LASER test imported.lsrk --json",
+      "cwd": "$WORK/consumer",
+      "exit": 0,
+      "test_report_version": 2,
+      "entry_errors": 0,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "passed": 1,
+      "failed": 0
+    },
+    {
+      "rung": 2,
       "command": "$LASER test generation.lsrk --json",
       "cwd": "$WORK",
       "exit": 0,
@@ -1084,26 +1105,26 @@
     {
       "keys": 200,
       "bytes": 3091,
-      "rust": 43459,
-      "k": 52209
+      "rust": 46541,
+      "k": 54167
     },
     {
       "keys": 1000,
       "bytes": 15891,
-      "rust": 139084,
-      "k": 189209
+      "rust": 200833,
+      "k": 222958
     },
     {
       "keys": 4000,
       "bytes": 66891,
-      "rust": 689750,
-      "k": 670792
+      "rust": 978166,
+      "k": 930208
     },
     {
       "keys": 10000,
       "bytes": 168891,
-      "rust": 1546416,
-      "k": 1652041
+      "rust": 5866833,
+      "k": 1964875
     }
   ],
   "digest_comparisons": 10800,
@@ -1206,6 +1227,11 @@
       "passed": 3,
       "ignored": 0
     }
+  },
+  "import_sha256": {
+    "records.lsrk": "a29afebf026845efa38452fba69c17c809f4ea4744db639f49259e61b37c9b18",
+    "rows.lsrk": "e1b362d4f3d9ccf0bb619331238d44f22942c789b449e503936a180f33c62ab5",
+    "imported.lsrk": "8a3d0fa4470e8a388dd25bb50116399b7f45e4a31999db83c8c66c3b2a4fcb3f"
   },
   "native_limit_tests": 110,
   "adapter_probes": {
@@ -1445,7 +1471,7 @@
   "integration_scope": "K drives the build. Rust performs std::fs, std::env and stdout calls, marshals companion arguments, lends Value nodes and owns Vec<R> and its mutable loans. See coverage.csv.",
   "adapter_vectors_sha256": "391a2cdc83a30c0ead216a350a9dfa0a404e73ae1d7eca6cdeba70fdf2074490",
   "mutations_rejected": 29,
-  "three_arm_tests": 194,
+  "three_arm_tests": 195,
   "schema_inputs": {
     "accepted": 10,
     "rejected": 76

@@ -288,6 +288,18 @@ def main():
     replay('handoff',generator+'\n'+join('oracle/handoff_test','oracle/driver_test'),[
         ('value: digest.bits','value: digest.bits^1'),
         ('if after==0 or after==5:', 'if after==0:')])
+    # New consumers use the lead's published modules. Keep them in a
+    # separate directory from the existing, joined rows.lsrk library.
+    shared=src/'../shared'
+    run(2,'python3','-B',shared/'publish.py','--check')
+    consumer=work/'consumer'
+    consumer.mkdir()
+    for name in ['records.lsrk','rows.lsrk']:
+        shutil.copy(shared/name,consumer)
+    shutil.copy(src/'oracle/imported.lsrk',consumer)
+    run(2,laser,'test','imported.lsrk','--json',cwd=consumer)
+    report['import_sha256']={name:hashlib.sha256((consumer/name).read_bytes()).hexdigest()
+        for name in ['records.lsrk','rows.lsrk','imported.lsrk']}
     replay('generation',generator+'\n'+join('oracle/small','oracle/descriptor_limits'),[
         ('s[version]!=55','s[version]!=54'),('48+plan_schema_width(tag)','49+plan_schema_width(tag)'),
         ('Operand::Idx(', 'Operand::Enum('),('StdlibDefault::Number(f64::MAX)','StdlibDefault::Number(0.0)'),

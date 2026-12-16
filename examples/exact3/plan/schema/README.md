@@ -226,7 +226,7 @@ Raw JSON keeps the serde source limit of 127 containers.
 
 The production K files contain 1,950 lines excluding vendor, tests and
 generated code. The four Rust adapter files contain 512 lines.
-The remaining harness contains 3,599 lines across check.sh and the
+The remaining harness contains 3,649 lines across check.sh and the
 top-level Rust, K, JavaScript and Python files under oracle.
 Only the native adapter runs through Cargo. The Wasm store test calls
 the compiled arena-backed export and checks the bytes before and after

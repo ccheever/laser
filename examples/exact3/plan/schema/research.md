@@ -680,3 +680,63 @@ Wasm passed 240 wire cases and 30 arena cases. Native64 and wasm32
 each approved 1,445 of 2,307 schema sites, 25 of 35 wire sites and
 3,002 of 4,005 store sites. The lead's 139-source join passed native
 Lean verification with 7,229 of 10,455 sites approved.
+
+## Row imports and the remaining ownership limit
+
+[observed] Merge cef3183c15 brought in origin/port/exact3 at 03cc742837.
+The plan source selector returned the identical 139-source module.
+The shared publication gained tables and more records. Its freshness
+check covers the producer files and the generated export list. The
+consumer now imports PlanBytes, PlanTable, PlanRowsIter and the
+plan_rows_* calls from the published modules. A scratch subdirectory
+avoids a filename collision with the joined rows.lsrk ABI library.
+The existing production sources, joined mutation fixtures and vectors
+for wire.lsrk and rows.lsrk did not change.
+
+[observed] In [the consumer](oracle/imported.lsrk), two imported
+PlanBytes spans live in a FixedArray. An edit Slice[PlanBytes] loan
+allows a helper to clear a span on successful lending. A rejected
+span and an insufficient cell budget leave the original available.
+One table materializes, replaces a row and appends. The other stays
+lent. The imported cursor steps from both ends. The PlanTable bool
+works in a record passed separately from the numeric array.
+
+[observed] Returning the edited arena in the [reproducer](repro/row_loan.lsrk)
+instead of completing a synchronous edit fails with LSR1012. A scalar
+arena push through a C entry works but the generated Rust binding states
+that the operation is C only. Neither a borrowed slice nor an ownership
+transfer would implement Rows::to_mut. The 138 lines of build/rows.rs
+stay partial pending a growable mutable loan across the Rust boundary
+or migration to the existing named edits. The lead owns that decision.
+
+[observed] The repository wrapper twice exceeded its 60-second
+deadline on this shared host. Before the merge it reported
+`LLP references and metadata: spawnSync python3 ETIMEDOUT`.
+After the merge the budget scan passed and the wrapper reported
+ETIMEDOUT for caps tests, issues and reference validation. Running
+the same components independently gave 22/22 caps tests, passing
+issue format and 2,305 references across 337 LLP documents and 60,874
+files with zero errors and zero unchecked. All seven budget categories
+passed. The wrapper itself remains a timeout.
+
+## Final clean archive on compiler 3214567e
+
+[observed] The final clean archive passed all 98 commands. The lead's
+publication check and importing consumer raised the count to 195 tests
+per backend including 48 short repeats. All 29 explicit faults and 110
+native limits passed their intended checks. Across 19 K files, 674 of
+689 seeded faults were refused and 15 were documented equivalents.
+The new driver and handoff refused all 80 fresh faults. The 609 earlier
+faults retain compiler 9d7587d8. All three libraries passed native64 and
+wasm32 Lean checks with the same counts as the build archive.
+
+[observed] Stock and hosted Cargo each passed 164 exact-plan tests
+including the five digest cases, with three existing ignores. The
+three exact-plan-observe tests and five boundary checks passed. All
+17 million seeded comparisons matched Rust. The build accepted 589,599
+and refused 410,401. All 86 build variants matched, ten accepted and
+76 refused. The probes detected 30 omissions, 30 changed answers, two
+Rust substitutions and ten more pairs in the build driver. All eleven
+cancellation traces matched. Other passes covered 10,800 digest cases,
+1,112,064 Unicode scalars, 33 depths, 240 Wasm wire cases and 30 Wasm
+arena cases. The Rust-free emitter also succeeded.
