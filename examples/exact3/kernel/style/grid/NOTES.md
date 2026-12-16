@@ -39,3 +39,10 @@ Reconcile the SEAMS.tsv waiting list with the current ledgers, including
 the 1221 and 219 line counts from the lane brief. The group uses the
 same workspace, toolchain, generator setup and calc overlay independently.
 Use ./check.sh joined build to reproduce the parent build.
+
+The new scanner accepts one source window and produces token, span,
+data and event scratch. For inputs or retained text beyond u32::MAX,
+please provide a shared continuation API for calc input and segmented
+UTF-8, including a final-window indication and u64 offsets. The existing
+KsGridTracks fields work as local handles. A Rust client borrowing
+nested Vec and Comparison values still needs a stable projection.

@@ -185,7 +185,7 @@ def check():
     import controls
     stage["refused"]=controls.mutations(lead,body,fixture)
     stage["cursor_controls"]=run("python3","-B","grid/extra/progress.py").splitlines()
-    stage["sweeps"]=controls.verify_sweeps()
+    stage["sweeps"]=controls.verify_sweeps(lead)
     print("Refused",len(stage["refused"]),"mutations and",len(third["skipped_calls"]),"binding skips",flush=True)
 
 

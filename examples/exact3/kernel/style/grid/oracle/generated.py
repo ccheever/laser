@@ -8,7 +8,10 @@ def generated(cargo,ex,stage,env):
         data=cargo("stock","run","-p","exact-kernel-style","--example",p.stem,env=env)
     finally:
         p.unlink(missing_ok=True)
-    count,counts=data.split(' ',1)
+    result,pow_info=data.splitlines()
+    tested,different,ulps=map(int,pow_info.split())
+    stage['grid_power']=dict(tested=tested,platform_different=different,max_ulps=ulps)
+    count,counts=result.split(' ',1)
     n=int(count)
     good=json.loads(counts)
     names=['placement','flow','justify','none','identifier','tracks','tracks_wire']
