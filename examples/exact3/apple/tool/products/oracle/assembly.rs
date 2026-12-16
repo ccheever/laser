@@ -330,7 +330,8 @@ fn segment(context:u32,more:u32,flags:u64,host:u32,app:&str)->Result<u64> {
     let selected=selected_inputs.map_or(0,|s| 1|(s.clock as u64)<<1|(s.shown as u64)<<2);
     let out=[navigation,multiple_scenes,appearance,box_paint,routed_paint,text_styles,typography,
         request_catalogue,reports,scroll,clock,image_reports,worker_engine,input_catalogue,heading,
-        button,scroll_touch,ibex_carrier,row_raster,delivery_json.is_some(),auth.is_some(),plan_paints];
+        button,scroll_touch,ibex_carrier,row_raster,delivery_json.is_some(),auth.is_some(),plan_paints,
+        image_accessibility_acceptance];
     Ok(out.iter().enumerate().map(|(i,&b)|(b as u64)<<i).sum::<u64>()|selected<<32)
 }
 

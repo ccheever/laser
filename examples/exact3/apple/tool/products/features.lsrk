@@ -61,9 +61,7 @@ fn at_products_lattice_emit(edit script: Slice[u8], edit q: AtProductsLattice, l
 fn at_products_lattice_source(edit script: Slice[u8], edit q: AtProductsLattice, name: Slice[u8]) -> unit:
 	facets no_gc, fuel
 	var line: FixedArray[u8,64]=fixed_new()
-	let prefix=b"apple/swift/"
-	if prefix.len+name.len+6>line.len: return
-	var n=at_products_append(edit dst: line.as_mut_slice(), cursor: 0, bytes: prefix)
+	var n=at_products_append(edit dst: line.as_mut_slice(), cursor: 0, bytes: b"apple/swift/")
 	n=at_products_append(edit dst: line.as_mut_slice(), cursor: n, bytes: name)
 	n=at_products_append(edit dst: line.as_mut_slice(), cursor: n, bytes: b".swift")
 	at_products_lattice_emit(edit script:, edit q:, line: line.as_slice().take(n))

@@ -166,5 +166,8 @@ pub fn prebuild_resident() -> Result<()> {
         text=text.replace(original,updated)
     replace('vectors = vector_data.is_some();','let ((mut header, mut registry), router)',
         (Path(__file__).parent/'lattice.rs').read_text())
-    import session
-    path.write_text(session.install(text))
+    # The assembly supersedes the separate constructor, capture and worker
+    # replacements of session.install; it calls those K functions itself.
+    replace('let ((mut header, mut registry), router)','let ordinary_resident',
+        (Path(__file__).parent/'assembly.rs').read_text())
+    path.write_text(text)

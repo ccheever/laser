@@ -15,6 +15,7 @@
         let mut failure: Option<String> = None;
         let (mut owner_found, mut dialogs_found, mut refusal_found) = (None, None, None);
         let mut events_found = images::ImageEvents::default();
+        let mut host_word = 0u32;
         let mut requests = vec![0u32; 256];
         let mut word = [0u64; 1];
         let mut script = Vec::new();
@@ -47,6 +48,7 @@
                             h.scroll_edge, h.refresh, h.motion, h.native_tab_bar, h.custom_fonts]
                             .iter().enumerate().map(|(i, &b)| (b as u32) << i).sum();
                         hosts = h;
+                        host_word = a;
                         a
                     }
                     Err(e) => { failure = Some(e.to_string()); 1 << 31 }

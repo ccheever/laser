@@ -64,6 +64,9 @@ fn at_products_features_case(context: u32, app, answers, requests, script: Slice
 		word[0]=7
 		let short=at_products_features(context:, app:, answers: a.as_slice().take(n), edit requests: got.as_mut_slice(), edit script: buf.as_mut_slice().take_mut(script.len-1), edit flags: word.as_mut_slice())
 		if short!=0-as_i64(script.len) or word[0]!=7: return false
+		// Half the window: no store lands past it.
+		let half=at_products_features(context:, app:, answers: a.as_slice().take(n), edit requests: got.as_mut_slice(), edit script: buf.as_mut_slice().take_mut(script.len/2), edit flags: word.as_mut_slice())
+		if half!=0-as_i64(script.len) or word[0]!=7: return false
 	return true
 
 pub fn test_at_products_features_invalid_app() -> bool:
