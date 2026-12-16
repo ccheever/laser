@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+dataset_job.lsrk	10	1	written>1	false	refused	25	if written>1: return bad
+dataset_job.lsrk	10	1	written>1	true	refused	30	if written>1: return bad
+dataset_job.lsrk	10	1	>	>=	refused	34	if written>1: return bad
+dataset_job.lsrk	11	1	not cl_dataset_attach(edit batch:, edit cells: source, generation:, offset:, length:, written: written==1, limit:)	true	refused	28	if not cl_dataset_attach(edit batch:, edit cells: source, generation:, offset:, length:, written: written==1, limit:): return bad
+dataset_job.lsrk	11	1	==	!=	refused	31	if not cl_dataset_attach(edit batch:, edit cells: source, generation:, offset:, length:, written: written==1, limit:): return bad
+dataset_job.lsrk	11	1	not	(removed)	refused	37	if not cl_dataset_attach(edit batch:, edit cells: source, generation:, offset:, length:, written: written==1, limit:): return bad
+dataset_job.lsrk	11	1	not cl_dataset_attach(edit batch:, edit cells: source, generation:, offset:, length:, written: written==1, limit:)	false	refused	33	if not cl_dataset_attach(edit batch:, edit cells: source, generation:, offset:, length:, written: written==1, limit:): return bad
+dataset_job.lsrk	19	1	ids.len%3!=0	true	refused	24	if ids.len%3!=0: return CL_NONE
+dataset_job.lsrk	19	1	ids.len%3!=0	false	refused	30	if ids.len%3!=0: return CL_NONE
+dataset_job.lsrk	19	1	!=	==	refused	34	if ids.len%3!=0: return CL_NONE
+dataset_job.lsrk	23	1	<	<=	refused	6	for i in 0..<ids.len/3:
+dataset_job.lsrk	23	3	3	4	refused	31	for i in 0..<ids.len/3:
+dataset_job.lsrk	24	2	+	-	refused	41	let p=i*3+1
+dataset_job.lsrk	25	1	==	!=	refused	28	if ids[p]==0: continue
+dataset_job.lsrk	25	1	ids[p]==0	true	refused	20	if ids[p]==0: continue
+dataset_job.lsrk	25	1	ids[p]==0	false	refused	35	if ids[p]==0: continue
+dataset_job.lsrk	26	1	index>=bits.len	true	refused	25	if index>=bits.len: return CL_NONE
+dataset_job.lsrk	26	1	index>=bits.len	false	refused	34	if index>=bits.len: return CL_NONE
+dataset_job.lsrk	26	1	>=	>	refused	34	if index>=bits.len: return CL_NONE
+dataset_job.lsrk	27	1	false	true	refused	26	let size=base_display(bits: bits[index], single: false, json: false, edit dst: buf.as_mut_slice())
+dataset_job.lsrk	27	1	false	true	refused	31	let size=base_display(bits: bits[index], single: false, json: false, edit dst: buf.as_mut_slice())
+dataset_job.lsrk	28	1	size<0	false	SURVIVED	70	if size<0: return CL_NONE
+dataset_job.lsrk	28	1	<	<=	SURVIVED	99	if size<0: return CL_NONE
+dataset_job.lsrk	28	1	size<0	true	refused	27	if size<0: return CL_NONE
+dataset_job.lsrk	30	1	n>text.len-cursor or n>CL_NONE-first-cursor	false	refused	28	if n>text.len-cursor or n>CL_NONE-first-cursor: return CL_NONE
+dataset_job.lsrk	30	1	or	and	refused	31	if n>text.len-cursor or n>CL_NONE-first-cursor: return CL_NONE
+dataset_job.lsrk	30	1	>	>=	refused	30	if n>text.len-cursor or n>CL_NONE-first-cursor: return CL_NONE
+dataset_job.lsrk	30	1	>	>=	refused	28	if n>text.len-cursor or n>CL_NONE-first-cursor: return CL_NONE
+dataset_job.lsrk	30	1	n>text.len-cursor or n>CL_NONE-first-cursor	true	refused	28	if n>text.len-cursor or n>CL_NONE-first-cursor: return CL_NONE
+dataset_job.lsrk	30	2	-	+	refused	45	if n>text.len-cursor or n>CL_NONE-first-cursor: return CL_NONE
+dataset_job.lsrk	30	2	-	+	refused	51	if n>text.len-cursor or n>CL_NONE-first-cursor: return CL_NONE
+dataset_job.lsrk	30	2	-	+	refused	40	if n>text.len-cursor or n>CL_NONE-first-cursor: return CL_NONE
+dataset_job.lsrk	31	2	+	-	refused	40	ids[p]=first+cursor
+dataset_job.lsrk	32	1	<	<=	refused	4	for j in 0..<n:
+dataset_job.lsrk	33	2	+	-	refused	31	text[cursor+j]=buf[j]
+dataset_job.lsrk	35	2	+	-	refused	30	ids[p+1]=first+cursor
+dataset_job.lsrk	35	2	+	-	refused	56	ids[p+1]=first+cursor
+dataset_job.lsrk	37	1	index!=bits.len	false	refused	23	if index!=bits.len: return CL_NONE
+dataset_job.lsrk	37	1	index!=bits.len	true	refused	27	if index!=bits.len: return CL_NONE
+dataset_job.lsrk	37	1	!=	==	refused	32	if index!=bits.len: return CL_NONE

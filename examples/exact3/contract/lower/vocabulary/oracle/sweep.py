@@ -1,26 +1,43 @@
-"""Record a reproducible sample of single-fault Wasm runs under the lane pin."""
-import os,sys
-import subprocess
+"""Sample only named files. Leave unchanged samples at their original pin."""
+import json
+import os
 from pathlib import Path
+import subprocess
+import sys
 
-os.environ['VOCAB_ORIGINAL']=str(Path.cwd())
+group=Path.cwd()
+os.environ['VOCAB_ORIGINAL']=str(group)
 work=Path(os.environ['CARGO_TARGET_DIR'])/'vocabulary/mutations'
 os.environ['VOCAB_MUTATIONS']=str(work)
 work.mkdir(parents=True,exist_ok=True)
-command='python3 -B oracle/mutant.py'
-if os.environ.get('LANE_ROOT'):
-    command='. "$LANE_ROOT/lane-env.sh" && '+command
-for name in Path('sources.txt').read_text().splitlines()+['motion.lsrk']:
-    if name.startswith('vendor/') or (len(sys.argv)>1 and name not in sys.argv[1:]): continue
+os.environ['TMPDIR']=str(work)
+prefix='. "$LANE_ROOT/lane-env.sh" && ' if os.environ.get('LANE_ROOT') else ''
+files=Path('sources.txt').read_text().splitlines()+['motion.lsrk']
+if not sys.argv[1:]:
+    raise SystemExit('name the changed files, e.g. ./check.sh sweep dataset_job.lsrk')
+for name in sys.argv[1:]:
+    assert name in files and not name.startswith('vendor/')
     results=work/(name+'.tsv')
     results.unlink(missing_ok=True)
-    result=subprocess.run(['kmutate',name,'--root','.','--max',os.environ.get('VOCAB_MUTATIONS_PER_FILE','4'),'--timeout','1500','--seed','1',
-                           '--out',work/(name+'.tsv'),'--run',command])
+    if name=='dataset_job.lsrk':
+        fast='python3 -B oracle/job_mutant.py fast'
+        native='python3 -B oracle/job_mutant.py native'
+    else:
+        fast='python3 -B oracle/mutant.py'
+        native=fast+' native'
+    result=subprocess.run(['kmutate',name,'--root','.','--max','40','--jobs','2',
+                           '--timeout','1500','--seed','1','--out',results,
+                           '--fast',prefix+fast,'--run',prefix+native])
     if not results.exists(): raise SystemExit(result.returncode or 1)
-    rows=results.read_text().splitlines()[1:]
-    if not rows and name!='tables.lsrk': raise SystemExit(f'{name} had no faults')
-    for row in rows:
-        file,line,_,old,new,status,*_=row.split('\t')
-        if status=='refused': continue
-        explanation=f'{file}\t{line}\t{old} to {new}\t'
-        assert status=='SURVIVED' and explanation in Path('mutation-survivors.tsv').read_text(),row
+    if name=='dataset_job.lsrk':
+        from job_evidence import job_evidence
+        evidence=job_evidence(results,group)
+        results.with_suffix('.json').write_text(json.dumps(evidence,indent=2)+'\n')
+    else:
+        rows=results.read_text().splitlines()[1:]
+        if not rows and name!='tables.lsrk': raise SystemExit(f'{name} had no faults')
+        for row in rows:
+            file,line,_,old,new,status,*_=row.split('\t')
+            if status=='refused': continue
+            explanation=f'{file}\t{line}\t{old} to {new}\t'
+            assert status=='SURVIVED' and explanation in Path('mutation-survivors.tsv').read_text(),row

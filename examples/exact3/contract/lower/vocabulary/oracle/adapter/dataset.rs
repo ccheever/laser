@@ -1,13 +1,30 @@
 pub(crate) fn project_row<'a>(attrs: impl Iterator<Item = &'a Attr>) -> (Vec<u8>, Vec<u32>) {
     let mut d = Document::default();
     let mut ids = Vec::new();
+    let mut bits = Vec::new();
     for a in attrs {
         let id = d.attr(a);
-        let start = u32::try_from(d.text.len()).unwrap();
-        if let Expr::Number(n, _) = &a.value {
-            d.text.extend(n.to_string().as_bytes());
-        }
-        ids.extend([id, start, u32::try_from(d.text.len()).unwrap()]);
+        let numeric = if let Expr::Number(n, _) = &a.value {
+            bits.push(n.to_bits());
+            1
+        } else {
+            0
+        };
+        ids.extend([id, numeric, 0]);
+    }
+    if !bits.is_empty() {
+        let first = d.text.len();
+        let available = (u32::MAX as usize).saturating_sub(first);
+        d.text.resize(first + (bits.len() * 350).min(available), 0);
+        let n = crate::cl_ffi::cl_dataset_numbers(
+            &bits,
+            u32::try_from(first).unwrap(),
+            &mut ids,
+            &mut d.text[first..],
+        )
+        .unwrap();
+        assert_ne!(n, u32::MAX);
+        d.text.truncate(first + n as usize);
     }
     let mut rows = vec![0; ids.len() / 3 * 7];
     let mut scratch = vec![0; d.text.len()];
@@ -223,9 +240,13 @@ impl Lowerer<'_> {
         asm.native_props(crate::expr::members(meta[0] as usize, at)?);
         let code = self.b.code(asm);
         let mut row = [0; 5];
-        assert!(
-            crate::cl_ffi::cl_dataset_publish(code.offset, code.len, meta[1], 4, &mut row).unwrap()
-        );
+        assert!(crate::cl_ffi::cl_dataset_overlay(
+            self.b.plan().code(code),
+            code.offset,
+            meta[1],
+            &mut row,
+        )
+        .unwrap());
         bindings.push(BindingsRow {
             kind: match row[0] {
                 0 => exact_plan::BindingKind::Prop,

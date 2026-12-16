@@ -9,14 +9,15 @@ def generated(work, tree, abi, args, run):
     scanner.write_text(raw[raw.index('#[derive(Debug, Clone, PartialEq)]'):raw.index('/// A schema default')])
     os.environ['VOCAB_SCANNER']=str(scanner)
     results={}
-    for name,options in [('scan',['rustc','--edition=2021','-O']),('generated',args)]:
+    for name,options in [('scan',['rustc','--edition=2021','-O']),('generated',args),('job_cases',['rustc','--edition=2021','-O'])]:
         run(*options,'oracle/'+name+'.rs','-L',work,'-l','static=vocabulary','-o',work/name,log=name+'_build')
-        lines=run(work/name,log=name)
+        options=['1000000'] if name=='job_cases' else []
+        lines=run(work/name,*options,log=name)
         print(lines,flush=True)
         for line in lines.splitlines():
             key,value=line.split()
             results[key]=int(value)
-    for key in ('scanner','word','reserved','prefix','components','color_request','detent',
+    for key in ('dataset_numbers','scanner','word','reserved','prefix','components','color_request','detent',
                 'detent_order','paint','transition','shadow','gesture','property'):
         assert results[key]>=1_000_000,key
     assert 0<results['scanner_refusals']<results['scanner']

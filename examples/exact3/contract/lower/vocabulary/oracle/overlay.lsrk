@@ -1,0 +1,26 @@
+// Rust's PlanBuilder lends the admitted body's bytes. Start a private
+// builder at offset zero, then rebase the selected row to the host pool.
+@export_abi
+pub fn cl_dataset_overlay(body: Slice[u8], offset, written: u32, edit row: Slice[u32]) -> bool:
+  facets fuel
+  if row.len<5 or body.len>CL_NONE-offset: return false
+  var tables: Arena[PlanTable]=arena_new(0)
+  var cells: Arena[u64]=arena_new(0)
+  var capacity: Arena[u32]=arena_new(0)
+  var source: Arena[u64]=arena_new(0)
+  var code: Arena[u8]=arena_new(0)
+  var batch=cl_bind_begin(generation: 1)
+  var b=plan_builder_empty()
+  var header=plan_codec_empty_header()
+  if not plan_builder_new(edit b:, edit header:, edit tables:, edit cells:, edit capacity:, kernel_schema_digest: 0, compiler_identity: 0): return false
+  for i in 0..<body.len:
+    if not code.push(body[i]): return false
+  let part=cl_dataset_commit(edit batch:, edit source:, generation: 1, offset: 0, length: body.len, written:, limit: 4, code:, edit tables:, edit cells:, edit capacity:)
+  if part.start==CL_NONE or part.len!=1: return false
+  let item=plan_bindings_read(t: tables.at(PLAN_TABLE_BINDINGS), cells:, data: b"", id: part.start)
+  row[0]=as_u32(item.kind.wire)
+  row[1]=item.id
+  row[2]=offset+item.expr.offset
+  row[3]=item.expr.len
+  row[4]=as_u32(item.written)
+  return true
