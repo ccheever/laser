@@ -923,3 +923,19 @@ returned script and request IDs to the selected reply route.
 In lib.rs retain the existing ticket table until the callback has
 consumed the release. A resumed script uses the provider loan held by
 LocalCalls.
+
+## Script retirement
+
+### Effects
+
+Import `shared/scripts_api.lsrk`. In local_calls.rs replace the script
+map with `ah_slot_change` and `ah_slot_find` from
+`shared/active_api.lsrk`. Supply engine admission bytes to
+`ah_script_prune`. Remove the returned IDs before releasing the
+corresponding LocalCall objects.
+
+### Session
+
+In lib.rs keep the script bank with LocalCalls and let the engine
+resolve each current capability fence. Preserve the return order during
+cancellation.

@@ -570,3 +570,15 @@ operations are `ah_continuation_create`, `ah_continuation_find`,
 a two-word output. The result selects direct data, direct error, resumed
 data or resumed error in that order from one to four. Zero refuses the
 request.
+
+## Script retirement
+
+[shared/scripts.lsrk](shared/scripts.lsrk) defines `AhScriptCursor(at:
+u32, retired: u32)`. Its operations are `ah_scripts_create`,
+`ah_scripts_find`, `ah_scripts_edit`.
+
+[shared/scripts_api.lsrk](shared/scripts_api.lsrk) exposes
+`ah_script_prune`. Pass the ordered ID bank, the corresponding admission
+bytes and an output bank at least as long as the admissions. The result
+is the number of retired IDs written in stable order. All ones signals a
+short loan.

@@ -1513,3 +1513,15 @@ The effects adapter passed 77 tests with one ignored. It rejected
 bypasses of `ah_local_resume`. The K test passed on three arms and
 wasm32. A million native comparisons covered 665,850 resumed and 334,150
 direct replies plus 500,960 checks for an absent continuation.
+
+## Isolated trial for scripts — Script retirement
+
+K computes the stable list of rejected IDs and indexes script loans
+through the same directory as active capabilities. Replacing the result
+with all ones fails the stream fixture even for empty input. That guard
+alone cannot demonstrate ownership of the opaque script body.
+
+The effects adapter passed 77 tests with one ignored. It rejected
+bypasses of `ah_script_prune`. The K test passed on three arms and
+wasm32. A million native comparisons covered 4,006,903 retained entries,
+4,003,331 rejected entries and 58,841 empty batches.
