@@ -1,5 +1,12 @@
 from work import *
 seeds=[
+    ('skip bookmark exchange','code=la_saved_exchange(edit slots:, edit words:, slot: local, node: key, take: false, edit mark:)','code=1'),
+    ('replace bookmark serial','reply[1]=mark.serial','reply[1]=0'),
+    ('skip range edit','if not la_saved_dirty(edit slots:, edit words:, slot: local, node: key, first: a, end: b): return 4','if op!=2 and not la_saved_dirty(edit slots:, edit words:, slot: local, node: key, first: a, end: b): return 4'),
+    ('replace ordered child','dst[i]=cursor.child','dst[i]=0'),
+    ('skip page publication','image[at+2+j]=words.at(row.start+j)','image[at+2+j]=0'),
+    ('forget freed slot','image[1]=handle','image[1]=0'),
+    ('return wrong overlay','reply[4]=as_u64(mark.overlay)','reply[4]=0'),
     ('ordered overlay view','keys[i]=t[p+1]','keys[i]=t[p+2]'),
     ('wide literal offset','plan[at]=pos+%plan[0]','plan[at]=pos'),
     ('left window edge','dst[i]=s[from+i]','dst[i]=s[i]'),

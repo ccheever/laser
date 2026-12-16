@@ -1,0 +1,61 @@
+from "world_lock.lsrk" import AtWorldLockChoice, at_world_lock_new, at_world_lock_find, at_world_lock_path, at_world_lock_advance, at_world_lock_step
+
+@export_abi
+pub fn test_at_world_cargo_lock_order() -> bool:
+	facets fuel
+	var choices: Arena[AtWorldLockChoice]=arena_new(0)
+	if not choices.push(at_world_lock_new(app: 4294967294, game: 4, destination: 4294967294)): return false
+	var row=at_world_lock_new(app: 0, game: 4294967294, destination: 6)
+	if not choices.push(row): return false
+	if at_world_lock_find(choices:, destination: 4294967294)!=0: return false
+	if at_world_lock_find(choices:, destination: 6)!=1 or at_world_lock_find(choices:, destination: 5)!=4294967295: return false
+	if row.action!=1 or row.app!=0 or row.game!=4294967294 or row.destination!=6 or row.selected!=4294967295: return false
+	if at_world_lock_path(choice: row)!=0: return false
+	if at_world_lock_advance(edit choice: row, action: 2, path: 0, result: true): return false
+	if at_world_lock_advance(edit choice: row, action: 1, path: 1, result: true): return false
+	if not at_world_lock_advance(edit choice: row, action: 1, path: 0, result: true): return false
+	if row.action!=3 or row.selected!=0 or at_world_lock_path(choice: row)!=6: return false
+	if not at_world_lock_advance(edit choice: row, action: 3, path: 6, result: true): return false
+	if row.action!=0 or at_world_lock_path(choice: row)!=4294967295: return false
+	return not at_world_lock_advance(edit choice: row, action: 0, path: 4294967295, result: true)
+
+@export_abi
+pub fn test_at_world_cargo_lock_fallback() -> bool:
+	var row=at_world_lock_new(app: 1, game: 6, destination: 7)
+	if not at_world_lock_advance(edit choice: row, action: 1, path: 1, result: false): return false
+	if row.action!=2 or at_world_lock_path(choice: row)!=6: return false
+	var miss=row
+	if not at_world_lock_advance(edit choice: miss, action: 2, path: 6, result: false): return false
+	if miss.action!=0 or miss.selected!=4294967295: return false
+	if not at_world_lock_advance(edit choice: row, action: 2, path: 6, result: true): return false
+	if row.action!=3 or row.selected!=6: return false
+	if not at_world_lock_advance(edit choice: row, action: 3, path: 7, result: false): return false
+	if row.action!=4 or at_world_lock_path(choice: row)!=6: return false
+	var failed=row
+	if not at_world_lock_advance(edit choice: row, action: 4, path: 6, result: true): return false
+	if row.action!=0: return false
+	if not at_world_lock_advance(edit choice: failed, action: 4, path: 6, result: false): return false
+	if failed.action!=5 or at_world_lock_path(choice: failed)!=4294967295: return false
+	return not at_world_lock_advance(edit choice: failed, action: 5, path: 4294967295, result: true)
+
+@export_abi
+pub fn test_at_world_cargo_lock_abi() -> bool:
+	var words: FixedArray[u32, 3]=fixed_new()
+	if at_world_lock_step(action: 0, path: 0, result: false, edit words: words.as_mut_slice().take_mut(2))!=6: return false
+	if at_world_lock_step(action: 0, path: 0, result: false, edit words: words.as_mut_slice())!=1: return false
+	if words[0]!=1 or words[1]!=4294967295 or words[2]!=1: return false
+	if at_world_lock_step(action: 0, path: 0, result: false, edit words: words.as_mut_slice())!=6: return false
+	if at_world_lock_step(action: 1, path: 2, result: false, edit words: words.as_mut_slice())!=6: return false
+	if at_world_lock_step(action: 1, path: 1, result: false, edit words: words.as_mut_slice())!=2: return false
+	if words[0]!=2 or words[1]!=4294967295 or words[2]!=2: return false
+	if at_world_lock_step(action: 2, path: 2, result: true, edit words: words.as_mut_slice())!=3: return false
+	if words[0]!=3 or words[1]!=2 or words[2]!=3: return false
+	if at_world_lock_step(action: 3, path: 3, result: false, edit words: words.as_mut_slice())!=4: return false
+	if words[0]!=2 or words[1]!=2 or words[2]!=4: return false
+	if at_world_lock_step(action: 4, path: 2, result: false, edit words: words.as_mut_slice())!=5: return false
+	if words[0]!=4294967295 or words[1]!=2 or words[2]!=5: return false
+	words[1]=0
+	if at_world_lock_step(action: 0, path: 0, result: false, edit words: words.as_mut_slice())!=6: return false
+	words[1]=2
+	words[2]=0
+	return at_world_lock_step(action: 0, path: 0, result: false, edit words: words.as_mut_slice())==1

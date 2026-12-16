@@ -1,13 +1,41 @@
-// Receipt decoding and row loans stay at the provider boundary.
-#[derive(serde::Deserialize)]
-#[serde(untagged)]
-enum Receipt {
-    State(EvolutionManifest),
-    Native(exact_module_schema::local::Release),
-}
-fn push_read(path: &Path) -> Result<Receipt, String> {
+// Each typed provider decodes its own argument. Only K chooses which
+// successful projection to retain and constructs the comparison packet.
+fn push_read(path: &Path) -> Result<Vec<u8>, String> {
+    use push_schema::Loan;
+    use serde::Deserialize;
     let bytes = std::fs::read(path).map_err(|e| e.to_string())?;
-    serde_json::from_slice(&bytes).map_err(|e| e.to_string())
+    let mut doc = serde_json::Deserializer::from_slice(&bytes);
+    let syntax = serde_json::Value::deserialize(&mut doc)
+        .err()
+        .map(|e| e.to_string())
+        .unwrap_or_default();
+    let trailing = doc.end().err().map(|e| e.to_string()).unwrap_or_default();
+    let mut state = Vec::new();
+    if let Ok(m) = EvolutionManifest::deserialize(&mut serde_json::Deserializer::from_slice(&bytes))
+    {
+        push_manifest(&mut state, &m);
+    }
+    let native = exact_module_schema::local::Release::deserialize(
+        &mut serde_json::Deserializer::from_slice(&bytes),
+    )
+    .map(|m| m.ms_bytes())
+    .unwrap_or_default();
+    let mut dst = vec![0; state.len() + native.len() + syntax.len() + trailing.len() + 64];
+    let n = k::xcli_push_receipt(
+        &state,
+        &native,
+        syntax.as_bytes(),
+        trailing.as_bytes(),
+        &mut dst,
+    )
+    .unwrap();
+    assert_ne!(n, 0);
+    dst.truncate(n as usize);
+    match dst[0] {
+        1 => Err(String::from_utf8(dst[1..].to_owned()).unwrap()),
+        2 | 3 => Ok(dst),
+        _ => unreachable!(),
+    }
 }
 fn push_manifest(buf: &mut Vec<u8>, m: &EvolutionManifest) {
     use exact_delivery::VersionRange;
@@ -34,22 +62,12 @@ fn push_manifest(buf: &mut Vec<u8>, m: &EvolutionManifest) {
         opt(buf, r.outbox_ops);
     }
 }
-fn push_packet(op: usize, left: &Receipt, right: &Receipt) -> Vec<u8> {
-    use push_schema::Loan;
-    use Receipt::*;
-    match (op, left, right) {
-        (3, State(a), State(b)) => {
-            let mut bytes = vec![0; 12];
-            bytes[0] = 1;
-            push_manifest(&mut bytes, a);
-            let offset = u32::try_from(bytes.len()).unwrap();
-            bytes[4..8].copy_from_slice(&offset.to_le_bytes());
-            push_manifest(&mut bytes, b);
-            bytes
-        }
-        (4, Native(a), Native(b)) => (a, b).ms_bytes(),
-        _ => unreachable!(),
-    }
+fn push_packet(op: usize, left: &[u8], right: &[u8]) -> Vec<u8> {
+    let mut bytes = vec![0; left.len() + right.len() + 12];
+    let n = k::xcli_push_pair(op as u32, left, right, &mut bytes).unwrap();
+    assert_ne!(n, 0);
+    bytes.truncate(n as usize);
+    bytes
 }
 fn push_diagnostic(r: &mut Reader) -> Diagnostic {
     let id = exact_diag::catalog::find(&r.text()).unwrap().id;
@@ -127,10 +145,7 @@ fn push_driver(
                 assert_eq!(info[4 + i], 0);
                 match push_read(paths[i].as_deref().unwrap()) {
                     Ok(value) => {
-                        info[4 + i] = match &value {
-                            Receipt::State(_) => 2,
-                            Receipt::Native(_) => 3,
-                        };
+                        info[4 + i] = value[0] as u32;
                         receipts[i] = Some(value);
                     }
                     Err(e) => {

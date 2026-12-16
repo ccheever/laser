@@ -1,0 +1,35 @@
+// A device loss applies even to a different submission. Validation
+// diagnostics can include shader text, so they are never a loss signal.
+// 0 ignore, 1 recover, 2 commit, 3/4 readback slots, 5/6 refuse.
+@export_abi
+pub fn gn_reply(kind: u32,current,second: bool,reason: Slice[u8]) -> u32:
+	if kind==1: return 1
+	if not current: return 0
+	if kind==2: return 2
+	if kind==3:
+		if second: return 4
+		return 3
+	if kind==4:
+		let prefix=b"wgpu validation: WGSL "
+		if reason.len>=prefix.len and reason.eq_at(0,prefix): return 5
+		if base_find(s: reason,needle: b"device lost",start: 0)>=0: return 1
+		return 5
+	if kind==5: return 6
+	return 0
+
+// Presented tags come from the executor. An old id has no outcome.
+@export_abi
+pub fn gn_present(outcome: u32,current,stale,pixels,forced: bool) -> u32:
+	if pixels and forced: return 0
+	if not current and not stale: return 0
+	return outcome
+
+@export_abi
+pub fn gn_gpu_notice(kind,index: u32,text: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if kind==5:
+		var digits: FixedArray[u8, 20]=fixed_new()
+		let n=gd_decimal(edit dst: digits.as_mut_slice(),n: as_u64(index))
+		return gn_message(a: b"the device refuses command ",b: digits.as_slice().take(n),c: b": ",d: text,e: b"",edit dst:)
+	if kind==6: return gn_message(a: b"the device faults: ",b: text,c: b"",d: b"",e: b"",edit dst:)
+	if kind==7: return gn_message(a: b"the device was not recovered: ",b: text,c: b"; fix: restart the game",d: b"",e: b"",edit dst:)
+	return gn_message(a: b"the device was not recovered (",b: text,c: b"); it is tried again",d: b"",e: b"",edit dst:)

@@ -100,14 +100,7 @@ fn sources(view: &[Node]) -> (String, Vec<u32>, Vec<Span>) {
         i += 1;
     }
     let mut rows = vec![0; 2 * i];
-    let n = k::cl_assets_sources(
-        text.as_bytes(),
-        &nodes,
-        &edges,
-        &mut vec![0; 2 * i],
-        &mut rows,
-    )
-    .unwrap();
+    let n = k::cl_assets_sources(text.as_bytes(), &nodes, &edges, &mut rows).unwrap();
     let mut visits = vec![];
     let mut positions = vec![];
     for r in rows[..n as usize].chunks_exact(2) {

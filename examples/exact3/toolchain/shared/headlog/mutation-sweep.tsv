@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/headlog/xtc_headlog.lsrk	17	1	or	and	refused	1	if row.phase!=1 or slot==0 or slot!=row.request or slot>row.count: return false
+shared/headlog/xtc_headlog.lsrk	18	1	and	or	refused	1	if commit.len==key.len and commit.eq_at(0,key):
+shared/headlog/xtc_headlog.lsrk	18	1	==	!=	refused	1	if commit.len==key.len and commit.eq_at(0,key):
+shared/headlog/xtc_headlog.lsrk	24	1	slot==1	false	refused	1	if slot==1: row.phase=0
+shared/headlog/xtc_headlog.lsrk	24	1	slot==1	true	refused	1	if slot==1: row.phase=0
+shared/headlog/xtc_headlog.lsrk	32	1	need>as_u64(tail.len)	true	refused	1	if need>as_u64(tail.len): return need

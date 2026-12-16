@@ -1,7 +1,7 @@
 import hashlib,json,lzma,os,subprocess
 from pathlib import Path
 from bootstrap import w,tree
-from wave import frame
+from wave import frame,recording
 from replay import lit
 
 def snapshot():
@@ -22,7 +22,7 @@ def snapshot():
 
 def check_waves(env):
     # The recording is also portable to hosts without a simulator.
-    frozen=json.loads(lzma.decompress(Path('oracle/swift.json.xz').read_bytes()))
+    frozen=recording(tree)
     source=(w/'seeds.lsrk').read_text()
     for h,s in frozen['sources'].items():
         assert hashlib.sha256(s.encode()).hexdigest()==h
@@ -43,6 +43,9 @@ pub fn test_wave_{len(seen)}() -> bool:
     command=['test','swift_inputs.lsrk','--pilot-fuel','200000000','--json']
     result=json.loads(subprocess.check_output([env['LASER'],*command],cwd=w,env=env))
     assert result['ok'] and result['passed']==len(seen) and len(result['arms'])==3
+    changed={(a,b) for _,a,rows,b in frozen['observations'] if rows}
+    result.update(edited_pairs=len(changed),identity_pairs=len(seen-changed),observations=len(frozen['observations']),
+                  hunks=sum(len(rows) for _,_,rows,_ in frozen['observations']))
     result['command']='laser '+' '.join(command)
     wasm=['build','swift_portable.lsrk','--release','--lean','--target=wasm32','--wasm-ld-arg=-zstack-size=2097152','-o','swift.wasm']
     (w/'swift_portable.lsrk').write_text(source.replace('\npub fn test_', '\n@export_abi\npub fn test_'))

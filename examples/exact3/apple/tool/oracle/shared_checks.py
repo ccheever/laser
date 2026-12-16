@@ -11,6 +11,7 @@ import subprocess
 import sys
 import tempfile
 import compiler_guard
+import native_report
 
 root=Path(__file__).resolve().parents[1]
 work_root=Path(os.environ["AT_WORK"]).resolve()/"shared"
@@ -19,6 +20,30 @@ if env.get("AT_SDKROOT"):
     env["SDKROOT"]=env["AT_SDKROOT"]
 modules={"store":["store_rows"], "recipe":["recipe_rows"],
          "set":["recipe_set","recipe_rows"], "input":["input_rows"],
+         "libraries":["library_directories","input_names","cargo_metadata"],
+         "snapfiles":["snapshot_files","snapshot_rows","file_state"],
+         "targetrows":["target_inputs","input_names"],
+         "covered":["covered_inputs","cargo_metadata"],
+         "names":["input_names"],
+         "dispatcher":["dispatcher"],
+         "settings":["settings"],
+         "filestate":["file_state"],
+         "archiveinputs":["archive_inputs","cargo_metadata"],
+         "kind":["cargo_kind","cargo_metadata"],
+         "dependency":["cargo_dependency","cargo_metadata"],
+         "node":["cargo_node","cargo_metadata"],
+         "resolve":["cargo_resolve","cargo_metadata"],
+         "target":["cargo_target","cargo_metadata"],
+         "package":["cargo_package","cargo_metadata"],
+         "metadata":["cargo_metadata"],
+         "host":["host_inputs"],
+         "command":["archive_command","../world/vendor/toml/render","../world/vendor/toml/diagnostic","../world/vendor/toml/position","../vendor/base/text","../vendor/base/fields","../vendor/base/number"],
+         "outcome":["outcome"],
+         "execute":["execute"],
+         "entry":["entry","recipe_rows"],
+         "world_stage":["world_stage"],
+         "world_lock":["world_lock"],
+         "world_product":["world_product"],
          "lock":["lock"],
          "building":["building"],
          "restore":["restore"],
@@ -49,6 +74,18 @@ def prepare(folder):
     folder.mkdir(exist_ok=True,parents=True)
     for name in files:
         shutil.copyfile(root/name,folder/Path(name).name)
+    if suite=="command":
+        # Keep the exact TOML bodies together, as in the world provider.
+        # Splitting position from base_validate loses the no_alloc proof.
+        deps=["text","fields","number","position","diagnostic","render"]
+        pieces=[(folder/(name+".lsrk")).read_text() for name in deps]
+        body="\n".join(re.sub(r"^from .*\n","",x,flags=re.M) for x in pieces)
+        (folder/"render.lsrk").write_text(body)
+        command=folder/"archive_command.lsrk"
+        before='from "render.lsrk" import base_toml_render\nfrom "text.lsrk" import base_validate'
+        after='from "render.lsrk" import base_toml_render, base_validate'
+        assert before in command.read_text()
+        command.write_text(command.read_text().replace(before,after))
 
 
 def run(folder, args):
@@ -60,16 +97,13 @@ def run(folder, args):
 
 
 def native(folder):
-    log=run(folder,[env["LASER"],"test",entry])
-    if "3-arm parity" not in log or f"{count}/{count} passed" not in log:
-        raise RuntimeError(log[:1200])
-    return log
+    return native_report.run(folder,env,entry,count)
 
 
 def verify():
     pin=compiler_guard.identity()
     prepare(work)
-    (work/"native.log").write_text(native(work))
+    native(work)
     cmd=[env["LASER"],"build",entry,"--release","--lean","--target=wasm32","-o",suite+".wasm"]
     log=run(work,cmd)
     (work/"wasm.log").write_text(log)

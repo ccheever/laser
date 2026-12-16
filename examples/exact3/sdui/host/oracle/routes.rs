@@ -43,6 +43,32 @@ fn main(){
         next.nodes[0].number_value=Some(current);
         println!("delta {:?} {:?}",next.to_prj1_bytes(Some(&sc),1).unwrap(),next.to_json_bytes());
     }
+    for tag in 0..=u8::MAX {
+        if let Some(kind)=NodeKind::from_tag(tag) {
+            println!("kind {tag} {} {:?}",semantic_tag(kind),role_for_kind(kind));
+        }
+    }
+    sc.revision=8;
+    let mut text=sc.nodes[0].clone();
+    text.kind=NodeKind::Text;
+    text.semantic_tag=semantic_tag(text.kind);
+    text.text="x".into();
+    sc.nodes=vec![text;512];
+    for (i,v) in sc.nodes.iter_mut().enumerate(){ v.node_idx=i as _; }
+    for (n,index) in [(512,300),(2,0)] {
+        sc.nodes.truncate(n);
+        let mut prev=sc.clone();
+        prev.revision=6;
+        prev.nodes[index].kind=NodeKind::Kpi;
+        prev.nodes[index].semantic_tag=semantic_tag(NodeKind::Kpi);
+        println!("kind change {:?}",sc.to_prj1_bytes(Some(&prev),6).unwrap());
+    }
+    let mut prev=sc.clone();
+    prev.revision=6;
+    prev.nodes[1].text="y".into();
+    for since in [0,5,6,7,8] {
+        println!("revision {since} {:?}",sc.to_prj1_bytes(Some(&prev),since).unwrap());
+    }
     let h=exact_sdui_host_create(277,18,700.);
     assert!(!h.is_null());
     unsafe {

@@ -27,3 +27,30 @@ StepContext and ColdContext loans still needed for an integrated solver.
 The corpus job controller accepts tickets from that boundary. It cannot
 produce layout results by itself. All 24 vendored base files match
 snapshot 007 unchanged.
+
+## Provider check at e8e8008207
+
+The [layout API owner](../api/EXPORTS.md) now publishes lowered job
+frames, solver turns, job state and an accepted-fragment walk. We vendor
+all four files unchanged in [vendor/layout/api/shared](vendor/layout/api/shared).
+The [consumer](oracle/providers.lsrk) drives the real job owner with
+scripted provider replies, sends two request tickets through
+`lc_job_poll` and `lc_job_reply`, returns a shaping span through
+`la_layout_deliver` and opens a walk only after acceptance. The refusal
+case preserves the owner's error. See [providers.json](providers.json).
+
+The outstanding request for engine.rs covers a live solver registry,
+style and shape payloads, release and cancellation, and the raw views.
+The current API selects block, flex, grid and measured leaf providers.
+The caller still supplies their implementations and all continuation
+tables. The walk returns absolute f32 points rounded at each edge.
+`collect` adds signed raw 1/64 offsets and reads overflow, glyphs, line
+records and source owners. Reconstructing those fields from a rounded
+visit would lose information. The new style holds protect IDs and byte
+blocks, while lowering typed declarations remains open.
+
+The [flex distribution table](../flex/EXPORTS.md), [grid traversal](../grid/EXPORTS.md),
+[block alignment operations](../block/EXPORTS.md) and [text placement spans](../../text/engine/EXPORTS.md)
+are individual parts of those providers. They do not supply registered
+solver callbacks or the resolved lines needed by the corpus. Their
+declarations remain with the owners.

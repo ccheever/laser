@@ -1,0 +1,9 @@
+file	line	was	became	reason
+place.lsrk	7	22	23	Two decimal u32 fields use at most twenty digits and two separators. The spare byte is never read or emitted.
+place.lsrk	9	false	true	The surviving change selects upper case for a decimal field. Digits 0 through 9 have no case.
+place.lsrk	9	0	1	Line zero still emits one digit. Every other line also meets minimum width one.
+place.lsrk	11	false	true	The surviving change selects upper case for a decimal field. Digits 0 through 9 have no case.
+place.lsrk	11	0	1	Column zero still emits one digit. Every other column also meets minimum width one.
+place.lsrk	12	>	>=	When file and destination lengths coincide the nonempty suffix always exceeds the remaining zero bytes.
+publication.lsrk	70	or	and	When only one path ends its sentinel has length zero and the other component has positive length. The following length check returns false.
+selection.lsrk	60	<	<=	Equality has already exited the loop at the duplicate check.

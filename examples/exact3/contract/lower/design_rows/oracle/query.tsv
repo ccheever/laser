@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-query.lsrk	5	1	!=	==	refused	9	if edges.len%2!=0: return CL_NONE
-query.lsrk	20	1	n>=hit.len	true	refused	10	if n>=hit.len: return CL_NONE
-query.lsrk	22	1	not todo.push(n)	false	refused	9	if not todo.push(n): return CL_NONE
-query.lsrk	129	1	!=	==	refused	9	if a.order!=b.order: return a.order<b.order
-query.lsrk	157	1	old.own!=0 or cl_dr_cmp(spans:,a: old.row,b: v.row,n: 4)!=0	true	refused	9	if old.own!=0 or cl_dr_cmp(spans:,a: old.row,b: v.row,n: 4)!=0: continue
-query.lsrk	165	1	==	!=	refused	8	if places[q+1]==places[p+1] and places[q+4]==places[p+4] and before[places[q]]!=1: return true
-query.lsrk	180	1	not first and cl_dr_skip(before:,places:,p:)	true	refused	9	if not first and cl_dr_skip(before:,places:,p:): continue
-query.lsrk	188	1	not	(removed)	refused	8	if not cl_dr_precedes(a: v,b: prev,spans:): break
+query.lsrk	33	1	not	(removed)	refused	13	if not todo.push(name): return CL_NONE
+query.lsrk	52	1	computed	false	refused	17	if computed:
+query.lsrk	58	1	!=	==	refused	12	if words[i]<hit.len and hit[words[i]]!=0: return true
+query.lsrk	74	1	cl_same(a: name,b: b"font-family")	false	refused	13	if cl_same(a: name,b: b"font-family"): return 3
+query.lsrk	145	1	places[q+3]==span	false	refused	16	if places[q+3]==span: site=places[p+3]
+query.lsrk	174	1	==	!=	refused	17	if slot==found.len: return found.push(v)
+query.lsrk	176	1	v.order<old.order or (v.order==old.order and v.index<old.index)	false	refused	17	if v.order<old.order or (v.order==old.order and v.index<old.index): found[slot]=v
+query.lsrk	187	1	not first and before.len!=after.len	true	refused	13	if not first and before.len!=after.len: return CL_NONE

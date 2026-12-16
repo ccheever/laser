@@ -22,8 +22,7 @@ def suite(package,name,opts,filters=()):
     home.mkdir(exist_ok=True)
     env.update(HOME=str(home),ORDER_LIB=str(work),CARGO_NET_OFFLINE="true",
                CLANG_MODULE_CACHE_PATH=str(home/"clang"),SWIFT_MODULECACHE_PATH=str(home/"swift"))
-    if env.get("LANE_ROOT"):
-        env["TMPDIR"]=str(Path(env["LANE_ROOT"])/"scratch")
+    env["TMPDIR"]=os.environ["CARGO_TARGET_DIR"]
     log=work/(name+".log")
     with log.open("w") as f:
         result=subprocess.run(cmd,cwd=tree,stdout=f,stderr=subprocess.STDOUT,env=env)
@@ -36,7 +35,12 @@ def suite(package,name,opts,filters=()):
     print(name,row,flush=True)
     if not summaries or result.returncode:
         row["failures"]=[s for s in text.splitlines() if s.endswith(" ... FAILED")]
-        row["output"]=text[-2800:].replace(str(work),"$WORK").replace(str(rust),"$RUST_TREE").replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
+        # Keep the full raw output under the selected scratch directory.
+        # Exclude changing durations and thread ids from the tracked excerpt.
+        excerpt=text[text.rfind("---- "):] if "---- " in text else text[-2800:]
+        excerpt=re.sub(r"\(\d+\) panicked at","panicked at",excerpt)
+        excerpt=re.sub(r"; finished in [0-9.]+s","",excerpt)
+        row["output"]=excerpt[-2800:].replace(str(work),"$WORK").replace(str(rust),"$RUST_TREE").replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
         print(row["output"],flush=True)
     return row
 
