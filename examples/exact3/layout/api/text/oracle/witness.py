@@ -10,11 +10,11 @@ from pathlib import Path
 import re
 import subprocess
 
-from gate import LASER, OUT, bridge, run
+from gate import LASER, OUT, portable, run
 
 
 def witness():
-    source = bridge() + "\n".join(Path("oracle", f"{name}.lsrk").read_text()
+    source = portable() + "\n".join(Path("oracle", f"{name}.lsrk").read_text()
                                   for name in ("replay", "records", "audit", "contracts"))
     pattern = r"(?m)^(?:pub )?fn (\w+)\(.*(?:\n\t.*)*"
     functions = {m[1]: m[0] for m in re.finditer(pattern, source)}

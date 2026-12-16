@@ -21,6 +21,7 @@ CHANGES = {
     "credit": "if op==2 {out_ret^=1;} else {s[6]^=1;}",
     "owned_finish": "out_ret=u32::MAX;",
     "owned_cache": "out_ret=!out_ret;",
+    "shape_window": "dst[3]^=1;",
     "owned_append": "out_ret=0;",
     "owned_load": "out_ret=0;",
     "owned_copy": "out_ret^=1;",

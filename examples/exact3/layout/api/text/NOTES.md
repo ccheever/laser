@@ -33,6 +33,35 @@ Three Rust boundaries still need a shared consumer change.
   context. The named K writer handles the fixed stream. Rust still
   forwards it to the caller's write, write_usize and write_i32 methods.
 
+### Shaping after aa4e82d684
+
+The runtime imports postings.lsrk and the generated exchange.lsrk.
+The shared shape_dispatch operations issue and dispose of the input,
+collect the row ID, acknowledge the batch, dispatch the named provider
+and read the stored run. The deterministic Rust method is synchronous.
+Its K posting has one row per window and keeps the paragraph reference
+until disposal returns 2. ID zero belongs to that isolated loan.
+The long-lived host posting directory in job.rs belongs to jobs.
+
+The published signatures leave these cases open.
+
+* A borrowed Rust str returned by ShapeParagraph::as_str, AsRef and
+  Deref must remain valid beyond the owner call. The lead would need
+  a stable read loan tied to the owner's lifetime to remove the Rust
+  String view. ShapeParagraph::ptr_eq and the graph also expose Rc
+  allocation identity.
+* Public ShapedRun owns Box<[Glyph]> and two optional Vec<bool> maps.
+  Removing the typed return buffers needs consumers to take the shared
+  run and the retained glyph and flag pages through their final use.
+* The named shaper and collector support known K providers. The Rust
+  API still accepts new implementations of Shaper and returns arbitrary
+  borrowed dyn CollectShapes objects. It needs a provider-specific K
+  implementation or an open foreign callback with that lifetime.
+* The posting path validates the font size, context and glyph advances.
+  Direct deterministic shape accepts nonfinite advances, invalid font
+  sizes and context endpoints inside a scalar. These cases use the
+  original K shape entry. Preserve a direct operation for this contract.
+
 ## Graph handoff
 
 The session initializes two zeroed u32 loans. Pass an index of at least

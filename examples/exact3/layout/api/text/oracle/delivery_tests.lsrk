@@ -1,0 +1,41 @@
+pub fn test_la_text_delivery() -> bool:
+	facets fuel
+	var v: FixedArray[u32, 16]=fixed_new()
+	var dst: FixedArray[u32, 25]=fixed_new()
+	var flags: FixedArray[u8, 8]=fixed_new()
+	let text=b"abcde"
+	v[14]=4
+	if la_text_shape_window(edit v: v.as_mut_slice(), text:, edit dst: dst.as_mut_slice(), edit flags: flags.as_mut_slice())!=0: return false
+	v[0]=8
+	v[14]=3
+	if la_text_shape_window(edit v: v.as_mut_slice(), text:, edit dst: dst.as_mut_slice(), edit flags: flags.as_mut_slice())!=0: return false
+	v[14]=4
+	v[4]=5
+	v[5]=12
+	v[6]=0x80000000
+	v[13]=0x3f800000
+	for rtl in 0..<2:
+		v[1]=0
+		v[2]=5
+		v[8]=rtl
+		v[15]=0
+		let first=la_text_shape_window(edit v: v.as_mut_slice(), text:, edit dst: dst.as_mut_slice(), edit flags: flags.as_mut_slice())
+		if first!=23 or dst[0]!=12 or dst[1]!=0x80000000 or dst[2]!=4: return false
+		if dst[3]!=97+rtl*4 or dst[4]!=0x3f800000 or dst[7]!=rtl*4: return false
+		if v[1]!=4-rtl*4 or v[2]!=5-rtl*4: return false
+		if v[15]!=1 or la_text_wide(lo: v[11], hi: v[12])!=la_text_digest(text).hash: return false
+		let last=la_text_shape_window(edit v: v.as_mut_slice(), text:, edit dst: dst.as_mut_slice(), edit flags: flags.as_mut_slice())
+		if last!=8 or dst[3]!=101-rtl*4 or v[1]!=v[2]: return false
+	v[1]=0
+	v[2]=5
+	if la_text_shape_window(edit v: v.as_mut_slice(), text:, edit dst: dst.as_mut_slice(), edit flags: flags.as_mut_slice().take_mut(7))!=0: return false
+	if v[1]!=0 or v[2]!=5: return false
+	v[13]=0xff800005
+	if la_text_shape_window(edit v: v.as_mut_slice(), text:, edit dst: dst.as_mut_slice(), edit flags: flags.as_mut_slice())!=23: return false
+	if dst[4]!=0xff800005 or v[2]!=1: return false
+	v[13]=0
+	v[6]=0xbf800000
+	if la_text_shape_window(edit v: v.as_mut_slice(), text:, edit dst: dst.as_mut_slice(), edit flags: flags.as_mut_slice())!=8: return false
+	if dst[1]!=0xbf800000 or v[2]!=0: return false
+	v[2]=6
+	return la_text_shape_window(edit v: v.as_mut_slice(), text:, edit dst: dst.as_mut_slice(), edit flags: flags.as_mut_slice())==0
