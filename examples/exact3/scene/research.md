@@ -403,3 +403,17 @@ The constructor, compaction, invalidation, order of returned IDs,
 ancestry restoration and snapping are K operations. Rebuilding the
 snapshot links for every change still costs a full traversal. A raw
 unindexed origin loan supports linear lookup until first publication.
+
+## Update 7 verification
+
+The final joins contain 323 production and 406 replay declarations.
+Both targets verified 1,816 of 3,087 sites. The remaining 1,271 sites
+keep run-time checks. The production library and Wasm module are 365,490
+and 360,857 bytes. Both matched an independent K-only build byte for byte.
+The Wasm replay with embedded fixtures is 1,374,182 bytes. The JSON test
+report named the complete joined source and all 74 tests on the three
+arms. Wasm ran 69 exported scene tests. The native comparison includes
+105,009 strided visit lookups as well as the sparse placement workloads.
+The timings in evidence.json are observations on a shared host.
+The check rejected 130 fixed faults and 50 early returns. The integrated
+result remains below rung 3. See AUDIT-RESPONSE.md for the failed targets.

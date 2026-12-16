@@ -258,3 +258,17 @@ Together the samples for the current files comprise 100 retained
 Update 5 changes and 24 Update 7 changes. Tests reject 119. The five
 equivalents comprise the earlier symbol test and the four stack entries
 explained in mutation-survivors.tsv.
+
+### Final verification after PixelGrid
+
+The relocated run passed all 74 tests on three arms and 69 Wasm tests.
+The check rejected 130 fixed mutations and 50 skipped bindings. Native
+and Wasm verification each certified 1,816 of 3,087 sites. All 28 packet
+hashes matched the audit run. All 20 original test sources matched the
+reference. The native archive and production Wasm were byte-identical
+to a separate build with no Rust tree configured.
+
+The call audit observed all 35 required symbols. Cargo passed 180 tests,
+failed five and ignored five. The AppKit and Swift Switch expectations,
+painted hidden pixels and two iOS configuration checks still fail.
+The full check retains exit 101 and grants no integrated rung.
