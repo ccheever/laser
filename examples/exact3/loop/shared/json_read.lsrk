@@ -967,9 +967,12 @@ fn lo_json_message(schema: Slice[u64], names: Slice[u8], s: Slice[u8], text: Sli
 // storage is short, returns TOP|LONG|k<<32|need, k naming the short
 // slice (1 cells, 2 text, 3 work, 4 message) and need a lower bound on
 // its length (exact for message); retry with more. TOP|BAD for a
-// malformed schema. text and work as long as s and cells and work at
-// 1+s.len times the deepest nesting of Options and absent fields are
-// enough; see the module comment for the layout.
+// malformed schema. With F the most fields of a struct in the schema and
+// W the deepest run of Options, text.len>=2*s.len, cells.len>=
+// 1+(1+W+F)*s.len and work.len>=(7+F)*(s.len+1) always suffice: cells
+// takes a cell per value, per Some and per absent field, and work an
+// open container's four words and cells, a map's sort and a skipped
+// value's stack.
 pub fn lo_json_read(schema: Slice[u64], names: Slice[u8], root: u32, s: Slice[u8], edit cells: Slice[u64], edit text: Slice[u8], edit work: Slice[u64], edit message: Slice[u8]) -> u64:
 	facets no_gc, fuel
 	requires s.len<0x40000000 and cells.len<0x40000000 and text.len<0x40000000 and work.len<0x40000000 and message.len<0x40000000
