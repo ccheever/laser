@@ -169,8 +169,8 @@ output. Stage edits by ID and commit on the same lease.
 ## Parsed File assembly for contract/cli
 
 Vendor **shared/document.lsrk**. This producer takes live grammar
-results. A standalone K entry from arbitrary source text still needs
-the remaining parser productions and normalization.
+results. See source.lsrk below for parsing and normalization from
+text and the remaining production limits.
 
 * Open the initialized syntax prefixes with cs_ast_open. Use a K
   Arena[CsDeclaration] and cs_file_add to append each field number
@@ -308,7 +308,9 @@ app root, tools and translations, belongs to contract/cli/src/map.rs.
 Run `python3 -B shared/source-vendor.py DEST` from this crate. Vendor
 the three siblings source.lsrk, document.lsrk and the generated
 grammar.lsrk in DEST. This joins production K functions, including
-the lexer, expression, declaration, steps and normalize groups. No Rust
+the lexer, expression, declaration, steps and normalize groups with
+shared/source_functions.lsrk, shared/source_members.lsrk,
+shared/source_nodes.lsrk and shared/source_kernel.lsrk. No Rust
 adapter, fixture or host parsing callback enters the module.
 
 * cs_source_read accepts UTF-8 bytes, source_id and a fresh nonzero
@@ -329,9 +331,12 @@ adapter, fixture or host parsing callback enters the module.
   Status 4 is an unfinished declaration at token pos, with production
   from cursor/declarations.lsrk. It leaves the lease empty. The
   current reader handles separators, disabled declarations, use
-  (including groups), timeline, sound, font and test. Other declarations
-  and full multi-error recovery are outstanding. First refusal is
-  available for these forms. No complete arbitrary-source claim.
+  (including groups), timeline, sound, font, test, typed functions,
+  and components with state, derive, action and view members.
+  Supported views include nested elements, component uses, positional
+  values and named attributes. Some types, deferred calls, control
+  nodes, other declarations and multi-error recovery remain open.
+  A status 4 reply is never a successful partial parse.
 
 ## expanded.lsrk and calls.lsrk
 
@@ -383,6 +388,26 @@ ambiguity detection vendor shared/calls.lsrk with document.lsrk.
   and declaration span. What 0, 1 or 2 means action, action prop or
   injected action, in that precedence order.
 
-The handle operations support consuming and constructing retained
-results. A draft requires the caller's expanded rows. Automatic
-substitution, lifting and caller hygiene remain open.
+## expand_views.lsrk
+
+Vendor shared/expand_views.lsrk with shared/expanded.lsrk and
+shared/document.lsrk. cs_expand_views takes a fresh cs_expanded_begin
+draft, its unedited lease, entry, link, instance and owner arenas,
+an empty call arena, and the same six document pools with spare
+capacity. It appends a checked component, seals the draft and
+preserves the original document IDs.
+
+* Pass compiled component IDs and authored Node.Use IDs as two u32
+  slices. In selective mode, a use targeting a compiled component
+  stays in the output. When restrict_sites is true it must also occur
+  in the second slice. Other modes ignore both slices.
+* A result of 0 publishes the view. A result of 2 requests more
+  capacity and 3 rejects invalid state. Retry from fresh storage.
+  A result of 4 leaves the view unpublished. It covers unresolved or
+  recursive uses, slot children, unsupported control nodes and
+  expansion requiring substitutions or lifting. The automatic path
+  handles plain nested elements and argument-free component uses
+  with no local declarations on the inlined child. It does not yet
+  implement general caller hygiene or produce ordered diagnostics
+  for those refusals. Use the draft operations above when supplying
+  expanded rows directly.

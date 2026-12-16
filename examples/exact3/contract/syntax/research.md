@@ -1993,3 +1993,24 @@ also vary span occurrences, source map ordering, design and package
 designs, numeric bits, redirection and expiry. The parser.rs claim
 stays partial. Whole-file recovery, component and other production
 integration still need work.
+
+## From member syntax to selected component bodies
+
+The reader now stores declaration types in postorder, lends action
+blocks their own event prefix and builds nested child lists using
+an explicit arena of parent frames. Component expansion also uses
+frames. It shares authored operands, attaches declaring instances
+to fresh elements and checks the whole suffix before sealing a view.
+The source test compared 140 normalized projections or first errors
+with pinned Rust and checked six refusal and component cases and
+six expansion cases. The native, sanitized and Pilot replay passed.
+This comparison includes the raw versus normalized equality result.
+An empty node can disappear during normalization, so the oracle
+computes that bit independently. These are projections, not a deep
+differential of every child. Unsupported forms still return 4.
+
+Two early failures were informative. A retired list type parsed
+without its error until the type converter retained the recovery log.
+A large Wasm probe frame ran past the stack when the new type and view
+paths were reachable. Lending normalization scratch at the test entry
+fixed the trap without changing the production storage contract.

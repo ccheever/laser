@@ -5,7 +5,7 @@ mkdir -p "$CARGO_TARGET_DIR/contract-syntax"
 work=$(mktemp -d "$CARGO_TARGET_DIR/contract-syntax/source.XXXXXXXX")
 cd "$work"
 python3 -B "$src/source-vendor.py" "$work"
-cp "$src"/{source_tests,equality}.lsrk .
+cp "$src"/{source_tests,equality,expanded,expand_views}.lsrk .
 "$LASER" test source_tests.lsrk
 "$LASER" build source_tests.lsrk --release --lean --target=native64 --emit-abi "$work/abi" --static-lib "$work/libsource.a"
 "$LASER" build source_tests.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_probe_source

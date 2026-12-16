@@ -14,7 +14,7 @@ with tempfile.TemporaryDirectory(dir=out) as work:
     subprocess.run([sys.executable, "-B", src/"oracle/join.py", work,
                     "lex","tree","members","walk","cursor","expr","decl","view","steps","normalize"],check=True)
     joined = (Path(work)/"joined.lsrk").read_text()
-body=joined+(src/"cursor/assembly.lsrk").read_text()+(shared/"source_kernel.lsrk").read_text()
+body=joined+(src/"cursor/assembly.lsrk").read_text()+(shared/"source_functions.lsrk").read_text()+(shared/"source_members.lsrk").read_text()+(shared/"source_nodes.lsrk").read_text()+(shared/"source_kernel.lsrk").read_text()
 # Keep the transitive closure of these two functions. None of the
 # intermediate modules exposes an arena to the host ABI.
 body=re.sub(r'^@export_abi\n|^pub ', '', body, flags=re.M)

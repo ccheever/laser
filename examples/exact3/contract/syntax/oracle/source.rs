@@ -7,7 +7,7 @@ fn main() {
     for src in inputs.split_terminator('\0') {
         match contract_syntax::parse_source(src, 47) {
             Ok(f) => println!(
-                "0 {} {} {} {} {} {} {} {} {} {} {} {}",
+                "0 {} {} {} {} {} {} {} {} {} {} {} {} {}",
                 f.names.extents.len(),
                 f.names.names.len(),
                 f.names.sources.len(),
@@ -19,7 +19,8 @@ fn main() {
                 f.fns.len(),
                 f.tests.len(),
                 f.launch.len(),
-                f.components.len()
+                f.components.len(),
+                u8::from(contract_syntax::parse_source_partial_raw(src, 47).unwrap() == f)
             ),
             Err(e) => {
                 let s = e.span;
