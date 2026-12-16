@@ -152,7 +152,10 @@ The default `./check.sh` refreshes each case report from the linked
 toolchain test executable. It also replays payload and runs Cargo through the payload, storage,
 transport, signing, archive, origin, client, catalog and publish adapters. The call audit reports K entries missing from the unmodified
 crate tests, even when a separate oracle invokes those entries.
-The integration gate runs stock and overlay suites separately. The
+The integration gate runs stock and overlay suites separately. Each
+uses a scratch copy with a Git index for the packaging test. A private
+stock target directory prevents Cargo from reusing binaries with the
+wrong compile-time manifest path. The
 stock executable must emit no K binding log. Both runs must have the
 same test names, suite counts, results and failure names. A command
 failure with no complete test output fails that comparison. Stock
@@ -208,7 +211,7 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 3,154 | 640 |
+| oracle | 3,154 | 660 |
 | storage/oracle | 2,998 | 1,305 |
 | transport/oracle | 3,644 | 1,336 |
 | signing/oracle | 980 | 155 |
