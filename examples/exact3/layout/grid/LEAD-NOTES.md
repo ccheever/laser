@@ -637,7 +637,7 @@ For sizing.rs, give AxisSizing.step a borrow of the placement owner
 in place of the ordered map. After request_line succeeds, read the
 signed delta with covered_line(axis, line). An absent line contributes
 zero. A refused lookup is a protocol failure. The loan ends before
-the axis advances. See [the adapter](oracle/adapter/coverage.rs).
+the axis advances. See [the adapter](place/oracle/adapter/placement.rs).
 
 ### frame
 

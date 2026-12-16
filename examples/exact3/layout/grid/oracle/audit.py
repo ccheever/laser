@@ -460,9 +460,9 @@ def validate(rust, names, base):
             files=groups.sources([group])
             base=groups.schema.read_text()+''.join(f.read_text() for f in files[:2])
             assert digest(base)==run['rung1']['source_sha256']
-            machine=base+''.join(f.read_text() for f in files[2:])
-            machine=machine.replace('@export_abi\n','').replace('pub fn ','fn ')
-            assert digest(machine+(group/'owner.lsrk').read_text())==run['rung1']['cells']['source_sha256']
+            from seams import covered_cells
+            assert digest(covered_cells())==run['rung1']['cells']['source_sha256']
+            assert run['rung1']['cells']['source_sha256']==data['shared']['owner']['sha256']
     integration = data['rung3']
     coverage = groups.coverage_rows()
     complete = {r['rust_path'] for r in coverage if r['kind']=='src' and r['rung']=='3'}

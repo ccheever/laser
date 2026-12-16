@@ -221,30 +221,25 @@ def validate_staged_tests(folder):
 
 
 def sizing_fixture(folder):
-    """Keep a private helper with its caller in the one-case mutation build."""
+    """Adapt only the disposable runner to the already integrated frame."""
     script=folder/'oracle/check.py'
     runner=script.read_text()
-    private=(folder/'oracle/private.lsrk').read_text()
-    marker='fn gd_sz_free_after('
-    case='pub fn test_gd_sz_indefinite_free('
-    old='src.write_text(prod.replace(old,new)+prefix+tests[case])'
-    if marker not in private or old not in runner:
-        return
-    assert runner.count(old)==private.count(marker)==private.count(case)==1
-    # The runner selects text starting at a public test. The helper
-    # immediately before that test would otherwise belong to the previous
-    # test. Restore exactly its source for that one invocation.
-    replacement="""test=tests[case]
-        if case=='indefinite_free':
-            start=suite.index('fn gd_sz_free_after(')
-            end=suite.index('pub fn test_gd_sz_indefinite_free(',start)
-            helper=suite[start:end]
-            assert helper.count('fn ')==1 and 'gd_sz_free_after(' in test
-            test=helper+test
-        src.write_text(prod.replace(old,new)+prefix+test)"""
     runner=runner.replace('output=run(laser,"test",src,reject=True)',
                           'output=run(laser,"test",src,"--native-timeout-ms","3600000",reject=True)')
-    script.write_text(runner.replace(old,replacement))
+    script.write_text(runner)
+    # The placement overlay now also performs the two frame replacements
+    # formerly done by sizing. Check its output before running the controls.
+    script=folder/'oracle/integration.py'
+    runner=script.read_text()
+    if 'coverage_loan(grid / "src")' in (folder.parent/'place/oracle/integration.py').read_text():
+        start=runner.index('    replace(grid/"src/lib.rs",SEAM_FLAGS,')
+        end=runner.index('    for name in ("lib","placement","sizing"):',start)
+        runner=runner[:start]+'''    frame=(grid/"src/lib.rs").read_text()
+    assert "placement.repeat_flags |= 4 << axis;" in frame
+    assert "let coverage = self.placement.as_ref().unwrap();" in frame
+'''+runner[end:]
+        compile(runner,str(script),'exec')
+        script.write_text(runner)
 
 
 def group_directory(group, work):
@@ -258,6 +253,11 @@ def group_directory(group, work):
     shutil.copytree('vendor/layout',stage/'vendor/layout')
     (stage/group.name/'evidence.json').unlink(missing_ok=True)
     if group.name=='sizing':
+        for sibling in ('shared','place'):
+            shutil.copytree(sibling,stage/sibling)
+        (stage/'oracle').mkdir()
+        for src in Path('oracle').glob('*.py'):
+            shutil.copyfile(src,stage/src)
         sizing_fixture(stage/group.name)
         (stage/'tracks').mkdir()
         for src in track_inputs():
@@ -303,7 +303,7 @@ def checks(groups,work,details=None):
     replay=work/'replays'
     replay.mkdir()
     shutil.copyfile(schema,replay/schema)
-    for folder in [Path('oracle'),Path('vendor'),Path('names'),*groups]:
+    for folder in [Path('oracle'),Path('vendor'),Path('shared'),Path('names'),*groups]:
         shutil.copytree(folder,replay/folder)
     for filename in ('GROUPS.tsv','coverage.csv'):
         shutil.copyfile(filename,replay/filename)
