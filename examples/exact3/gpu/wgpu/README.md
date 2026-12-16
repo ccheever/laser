@@ -18,7 +18,7 @@ A failed request cannot publish its candidate. A trap discards the unpublished w
 | WgpuShaderSource { wgsl, reflection }, register_shaders | wg_change, reflection key and host WGSL string | Comparison session retains sources over recovery. |
 | Device::compiles_source, capabilities, generation | host constant true, wg_open session fields | Immutable during a generation. |
 | Device::submit, submit_with_shader_origin | wg_start, gd_begin, gd_step, wg_limit, wg_dimensions, wg_scope, wg_drive | One staged frame, ordered waiters. Commit changes after successful creation scopes, roll back all new keys on refusal. Host resolves source labels. |
-| Device::poll, pending | wg_receive, wg_pending | Drain current generation callbacks once. Host counts outstanding maps and unread callbacks. |
+| Device::poll, pending | wg_callback, wg_receive, wg_pending | Drain current generation callbacks once. Host counts outstanding maps and unread callbacks. |
 | adapter_identity, adapter, presented | wg_backend, host adapter info, wg_picture | Session publishes last target on presentation. |
 | simulate_loss, recover, recover_device, fail_recovery_once | wg_loss, wg_cancel, wg_generation, wg_recover | Cancel staged and queued work on loss. Advance only on successful replacement. |
 | staging_allocations, upload_encoders, upload_submissions, belt_retained, uploaded_bytes | wg_feed, wg_flush, wg_belt, wg_meter, wg_trim, host capacity counters | Belt owns staging, map credits and reuse. Debug counts at platform effects. |
@@ -41,7 +41,15 @@ messages and the request to propagate device or file errors. The driver
 holds OS paths, the open device and the read buffer. The check compares
 the stock executable, the unchanged example linked against the mixed
 crate and the new driver. wg_platform_reason writes setup, polling,
-resource-limit, latency and readback mapping errors.
+resource-limit, latency, callback and readback mapping errors. For
+long messages the host lends whole UTF-8 characters in pieces of up
+to 1 MiB. wg_platform_part emits each piece with the appropriate
+prefix or suffix. Only individual loans need a u32 length.
+
+K chooses the reply and loss signal at callback time, using the
+generation captured when the host installed the callback. Rust owns
+registration, channel delivery and the atomic store. The portable
+probe runs both callback bodies with a deferred event source.
 
 ## Boundary and storage
 
@@ -104,30 +112,47 @@ target outside the source tree. Run the commands sequentially.
 | `./check.sh replay` | Run committed vectors and private checks on three K arms. No Rust checkout needed. |
 | `./check.sh repro` | Run the six boundary probes without the Rust checkout. |
 | `./check.sh portable` | Regenerate GPU-free Rust vectors, run all saved K cases and release comparisons, compile both libraries and exercise portable adapter decisions. |
-| `./check.sh mutations` | Sample every implementation module. Optional file names restrict this run. |
+| `./check.sh mutations` | Sweep changed inputs only. Optional file names restrict this run. |
 | `./check.sh check` | Run the portable checks, then probe for a GPU and run integration where available. Read the committed mutation archive. |
-| `./check.sh` | Sample fresh mutations and run the full comparison and integration. |
+| `./check.sh` | Same as check. Verify the mutation archive and compare Rust and K. |
 | `./check.sh bench` | Remeasure the release conversion workload and write the paired samples and memory data. |
 | `./check.sh record` | Refresh committed vectors from Rust. Requires a device. |
 
-The default command compares every nested and direct base copy against the
-published snapshots in the same checkout. It samples into
-`$CARGO_TARGET_DIR/wgpu-mutations` and checks each report immediately
-against [the explanations](mutation-survivors.tsv). The full gate consumes
-these fresh reports. The portable and check modes identify archived results
-in their evidence. [Per-file compiler pins](oracle/mutation-pins.json)
-distinguish the six refreshed samples from the six retained samples.
+The default and portable checks verify every nested and direct base
+copy against the latest published snapshot. They compare the mutation
+archive with [its SHA-256 manifest](oracle/mutation-pins.json). This
+covers the compiler pin, all K sources, generated replay inputs, vectors,
+scripts, vendored sources and per-file results. A stale manifest fails.
+
+For a changed implementation, run `./check.sh mutations FILE.lsrk`.
+The two-job sweep checks both unmodified commands first. Each of up to
+40 faults runs its module's replay before the full K fallback. Reports
+go to `$CARGO_TARGET_DIR/wgpu-mutations`. Inspect the logs and verify
+each survivor against [the explanations](mutation-survivors.tsv).
+After all changed modules pass, the maintainer can update the archive
+with `python3 -B oracle/mutations.py publish "$CARGO_TARGET_DIR/wgpu-mutations" FILE.lsrk ...`.
+The command checks the hashes and requires reports for all changed
+modules. Use `python3 -B oracle/mutations.py verify` for a standalone
+check. The default run never refreshes its own baseline.
+
 Each Laser test report must list exactly the requested entry, complete
 on all arms. A rejected or invalidated entry also fails a negative control.
 Only record and bench intentionally refresh source data.
 
-The Rust portable harvest runs first. It checks the committed prefix and
+The portable Rust harvest includes five traces through the original
+example main with a controlled device and checker. A separate comparison
+runs three real drivers on five argument lists using an empty backend
+set. This reaches the device-open failure even on a GPU host. The
+portable stage checks the committed prefix and
 replays the remaining device vectors and dispatch ranges as saved inputs.
 Live runs regenerate the rest of the vector file and replay any new ranges.
 If Rust reports no adapter, evidence identifies unrun stages and records a
-null suite verdict. The Metal failure here produces a false verdict and a
-nonzero exit. The supplemental split and empty timestamp probes preserve
-the original assertions even when the first batched assertion fails.
+null suite verdict. A live run records the raw suite verdict separately
+from failure parity. The gate checks test totals, process status and
+identical failure names across stock, observed and mixed runs, also
+comparing the two supplemental suites. The dependent must pass. A
+matching stock failure still leaves rung 3 open. The supplemental split
+and empty probes retain the original timestamp assertions.
 
 The paired decision tests first require identical Rust and adapter results.
 Changing a successful K output must then change the selected observation.
@@ -144,11 +169,11 @@ wg_ prefix identifies the executor and gd_ the device port. Matching
 host lines from oracle/retained.py include comments and declarations in
 the regions listed in evidence.json.
 
-The port has 1,339 lines in its top-level K files, including the Unicode
-transition data. Scaffolding comprises 1,391 lines in oracle/adapter,
-3,778 lines directly in oracle and 17 lines in check.sh. The sibling
-adapter adds 630 unchanged lines, including its 14-line K import helper.
-The six boundary cases add 33 K lines. A separate six-line reproducer
+The port has 1,364 lines in its top-level K files, including the Unicode
+transition data. Scaffolding comprises 1,440 lines in oracle/adapter,
+4,255 lines directly in oracle and 12 lines in check.sh. The sibling
+adapter adds 634 unchanged lines, including its 14-line K import helper.
+The six boundary cases add 31 K lines. A separate six-line reproducer
 under repro/device records a dependency loan that was too small. Three
 compile-only examples under repro/host add 13 lines. They show the
 diagnostics for retaining a slice or a callable in a record. Run

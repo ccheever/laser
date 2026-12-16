@@ -36,6 +36,30 @@
       "status": 0
     },
     {
+      "command": "rustc --edition 2024 $S/example_trace.rs -o $S/example_trace",
+      "status": 0
+    },
+    {
+      "command": "$S/example_trace $S/tmpbd37e_cm",
+      "status": 0
+    },
+    {
+      "command": "$S/example_trace",
+      "status": 101
+    },
+    {
+      "command": "$S/example_trace $S/tmpbd37e_cm $S/tmpbd37e_cm",
+      "status": 101
+    },
+    {
+      "command": "$S/example_trace $S/tmpbd37e_cm/missing",
+      "status": 101
+    },
+    {
+      "command": "$S/example_trace $S/tmpbd37e_cm",
+      "status": 101
+    },
+    {
       "command": "cargo clean --offline --locked -p exact-gpu-device -p exact-gpu-wgpu",
       "status": 0
     },
@@ -72,7 +96,7 @@
       "status": 0
     },
     {
-      "command": "node oracle/wasm.js $S/test.wasm 178",
+      "command": "node oracle/wasm.js $S/test.wasm 183",
       "status": 0
     },
     {
@@ -152,6 +176,10 @@
       "status": 0
     },
     {
+      "command": "cargo build --offline --locked -p exact-gpu-wgpu --example matched_wgpu --message-format=json",
+      "status": 0
+    },
+    {
       "command": "cargo clean --offline --locked -p exact-gpu-device -p exact-gpu-wgpu",
       "status": 0
     },
@@ -160,100 +188,188 @@
       "status": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::portable_answers --exact --nocapture",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::portable_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_format $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::portable_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_format $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::portable_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_compare $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::portable_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_compare $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::portable_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_topology $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::portable_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_topology $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::portable_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_vertex $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::portable_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_vertex $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::portable_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_step $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::portable_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_step $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::portable_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_front $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::portable_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_front $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::portable_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_index $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::portable_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_index $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::portable_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_filter $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::portable_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_filter $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::portable_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_mipmap $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::portable_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_mipmap $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::portable_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_address $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::portable_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_address $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::portable_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_store $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::portable_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_store $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::portable_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_blend $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::portable_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_blend $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::portable_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_stencil $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::portable_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_stencil $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::portable_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_texture_usage $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::portable_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_texture_usage $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::portable_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_buffer_usage $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::portable_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_buffer_usage $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::portable_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_features $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::portable_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_features $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::portable_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_meter $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::portable_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_meter $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::portable_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_samples $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::portable_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_samples $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::portable_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_binding $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::portable_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_binding $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::portable_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_feature_error $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::portable_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_feature_error $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::portable_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_canvas_descriptor $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::portable_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_canvas_descriptor $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::portable_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_canvas $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::portable_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_canvas $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::portable_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_surface_reason $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::portable_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_surface_reason $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::portable_answers --exact --nocapture",
       "status": 0
+    },
+    {
+      "command": "WG_CHANGE_ANSWER=wg_callback $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::portable_answers --exact --nocapture",
+      "status": 0
+    },
+    {
+      "command": "cargo build --offline --locked -p exact-gpu-wgpu --example matched_wgpu --message-format=json",
+      "status": 0
+    },
+    {
+      "command": "cargo build --offline --locked -p exact-gpu-wgpu --example matched_k --message-format=json",
+      "status": 0
+    },
+    {
+      "command": "$S/disabled_stock",
+      "status": 101
+    },
+    {
+      "command": "$S/disabled_stock $S",
+      "status": 101
+    },
+    {
+      "command": "$S/disabled_stock $S $S",
+      "status": 101
+    },
+    {
+      "command": "$S/disabled_stock $S/missing",
+      "status": 101
+    },
+    {
+      "command": "$S/disabled_stock b'ex\\xff'",
+      "status": 101
+    },
+    {
+      "command": "$S/disabled_matched_wgpu",
+      "status": 101
+    },
+    {
+      "command": "$S/disabled_matched_wgpu $S",
+      "status": 101
+    },
+    {
+      "command": "$S/disabled_matched_wgpu $S $S",
+      "status": 101
+    },
+    {
+      "command": "$S/disabled_matched_wgpu $S/missing",
+      "status": 101
+    },
+    {
+      "command": "$S/disabled_matched_wgpu b'ex\\xff'",
+      "status": 101
+    },
+    {
+      "command": "$S/disabled_matched_k",
+      "status": 101
+    },
+    {
+      "command": "$S/disabled_matched_k $S",
+      "status": 101
+    },
+    {
+      "command": "$S/disabled_matched_k $S $S",
+      "status": 101
+    },
+    {
+      "command": "$S/disabled_matched_k $S/missing",
+      "status": 101
+    },
+    {
+      "command": "$S/disabled_matched_k b'ex\\xff'",
+      "status": 101
+    },
+    {
+      "command": "WG_BYPASS=wg_example $S/disabled_matched_k",
+      "status": 101
+    },
+    {
+      "command": "WG_CHANGE_ANSWER=wg_example $S/disabled_matched_k",
+      "status": 0
+    },
+    {
+      "command": "WG_BYPASS=wg_platform_reason $S/disabled_matched_k",
+      "status": 101
+    },
+    {
+      "command": "WG_CHANGE_ANSWER=wg_platform_reason $S/disabled_matched_k",
+      "status": 101
     },
     {
       "command": "cargo clean --offline --locked -p exact-gpu-device -p exact-gpu-wgpu",
@@ -304,51 +420,51 @@
       "status": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::live_answers --exact --nocapture",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::live_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_surface_edit $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::live_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_surface_edit $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::live_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_target $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::live_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_target $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::live_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_receipt $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::live_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_receipt $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::live_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_seed_belt $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::live_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_seed_belt $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::live_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_feed $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::live_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_feed $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::live_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_copy $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::live_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_copy $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::live_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_flush $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::live_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_flush $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::live_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_trim $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::live_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_trim $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::live_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_pool_limit $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::live_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_pool_limit $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::live_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_chunk_size $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::live_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_chunk_size $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::live_answers --exact --nocapture",
       "status": 0
     },
     {
-      "command": "WG_CHANGE_ANSWER=wg_belt $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e upload::live_answers --exact --nocapture",
+      "command": "WG_CHANGE_ANSWER=wg_belt $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 upload::live_answers --exact --nocapture",
       "status": 0
     },
     {
@@ -364,515 +480,515 @@
       "status": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e --list",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a43a4f08a61b77e/out/refusals-9a43a4f08a61b77e --list",
       "status": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/07f96dc2b5fb8734/out/transaction-07f96dc2b5fb8734 --list",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3f655d99415e9e1f/out/headless-3f655d99415e9e1f --list",
       "status": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/466bbab1f02b495f/out/resources-466bbab1f02b495f --list",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/320a2614691516fb/out/compute-320a2614691516fb --list",
       "status": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/0a045c5de1126a71/out/refusals-0a045c5de1126a71 --list",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/4b611426964a9f0a/out/batching-4b611426964a9f0a --list",
       "status": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/22e06e66f54b2387/out/headless-22e06e66f54b2387 --list",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/65f9538304e18498/out/matched_wgpu-65f9538304e18498 --list",
       "status": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/db6ced13f12e3ef2/out/compute-db6ced13f12e3ef2 --list",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/884907cb33af3507/out/timestamps-884907cb33af3507 --list",
       "status": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/c1ddb33ebbcaedce/out/batching-c1ddb33ebbcaedce --list",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3bd2b8f5a41349df/out/render_modes-3bd2b8f5a41349df --list",
       "status": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3253ecdfec991cd9/out/matched_wgpu-3253ecdfec991cd9 --list",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/82d5581944fdc8b4/out/packed_upload-82d5581944fdc8b4 --list",
       "status": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/14960a83d96853d2/out/timestamps-14960a83d96853d2 --list",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/2f5b9c13c90e8146/out/copy_texture-2f5b9c13c90e8146 --list",
       "status": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/370520b7b32be263/out/render_modes-370520b7b32be263 --list",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/1c91a8ec2c56976d/out/blend_constant-1c91a8ec2c56976d --list",
       "status": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/19f80c0656f365a2/out/packed_upload-19f80c0656f365a2 --list",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/f95e1e5b4ed9c161/out/arrays-f95e1e5b4ed9c161 --list",
       "status": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/c3ca59dd5ff3a4fd/out/copy_texture-c3ca59dd5ff3a4fd --list",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 --list",
       "status": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/5d267adc46a0b179/out/blend_constant-5d267adc46a0b179 --list",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/f50fb897463f8cd8/out/transaction-f50fb897463f8cd8 --list",
       "status": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3c1fafad5c7c4615/out/arrays-3c1fafad5c7c4615 --list",
+      "command": "$CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/bfe28c10ff4cb0ea/out/resources-bfe28c10ff4cb0ea --list",
       "status": 0
     },
     {
-      "command": "WG_BYPASS=gd_adapter $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::zero_size_buffer_binding_is_refused_before_commit --exact --include-ignored",
+      "command": "WG_BYPASS=gd_adapter $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::zero_size_buffer_binding_is_refused_before_commit --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=gd_arena $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/07f96dc2b5fb8734/out/transaction-07f96dc2b5fb8734 comment_is_not_a_shader_capability --exact --include-ignored",
+      "command": "WG_BYPASS=gd_arena $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/f50fb897463f8cd8/out/transaction-f50fb897463f8cd8 comment_is_not_a_shader_capability --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=gd_begin $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/370520b7b32be263/out/render_modes-370520b7b32be263 hostile_depth_bias_is_refused_before_execution --exact --include-ignored",
+      "command": "WG_BYPASS=gd_begin $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3bd2b8f5a41349df/out/render_modes-3bd2b8f5a41349df hostile_depth_bias_is_refused_before_execution --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=gd_contains $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/07f96dc2b5fb8734/out/transaction-07f96dc2b5fb8734 base_instance_and_transient_attachments_are_granted --exact --include-ignored",
+      "command": "WG_BYPASS=gd_contains $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/f50fb897463f8cd8/out/transaction-f50fb897463f8cd8 base_instance_and_transient_attachments_are_granted --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=gd_decode $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/22e06e66f54b2387/out/headless-22e06e66f54b2387 seeded_recording_changes_the_clear_colour --exact --include-ignored",
+      "command": "WG_BYPASS=gd_decode $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3f655d99415e9e1f/out/headless-3f655d99415e9e1f seeded_recording_changes_the_clear_colour --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=gd_encode $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/370520b7b32be263/out/render_modes-370520b7b32be263 hostile_depth_bias_is_refused_before_execution --exact --include-ignored",
+      "command": "WG_BYPASS=gd_encode $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3bd2b8f5a41349df/out/render_modes-3bd2b8f5a41349df hostile_depth_bias_is_refused_before_execution --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=gd_frame $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/22e06e66f54b2387/out/headless-22e06e66f54b2387 headless_record_replay_loss_and_upload_work --exact --include-ignored",
+      "command": "WG_BYPASS=gd_frame $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3f655d99415e9e1f/out/headless-3f655d99415e9e1f headless_record_replay_loss_and_upload_work --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=gd_has $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/07f96dc2b5fb8734/out/transaction-07f96dc2b5fb8734 timers_capability_is_granted_when_adapter_supports_it_or_named_when_absent --exact --include-ignored",
+      "command": "WG_BYPASS=gd_has $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/f50fb897463f8cd8/out/transaction-f50fb897463f8cd8 timers_capability_is_granted_when_adapter_supports_it_or_named_when_absent --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=gd_import $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::seeded_refusal_commits_created_objects --exact --include-ignored",
+      "command": "WG_BYPASS=gd_import $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::seeded_refusal_commits_created_objects --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=gd_init $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/370520b7b32be263/out/render_modes-370520b7b32be263 hostile_depth_bias_is_refused_before_execution --exact --include-ignored",
+      "command": "WG_BYPASS=gd_init $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3bd2b8f5a41349df/out/render_modes-3bd2b8f5a41349df hostile_depth_bias_is_refused_before_execution --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=gd_kind $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/07f96dc2b5fb8734/out/transaction-07f96dc2b5fb8734 undeclared_f16_is_backend_refusal_and_retry_commits --exact --include-ignored",
+      "command": "WG_BYPASS=gd_kind $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/f50fb897463f8cd8/out/transaction-f50fb897463f8cd8 undeclared_f16_is_backend_refusal_and_retry_commits --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=gd_pixel $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::seeded_creation_uses_readback_limit --exact --include-ignored",
+      "command": "WG_BYPASS=gd_pixel $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::seeded_creation_uses_readback_limit --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=gd_poll $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/22e06e66f54b2387/out/headless-22e06e66f54b2387 headless_record_replay_loss_and_upload_work --exact --include-ignored",
+      "command": "WG_BYPASS=gd_poll $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3f655d99415e9e1f/out/headless-3f655d99415e9e1f headless_record_replay_loss_and_upload_work --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=gd_preflight_error $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/22e06e66f54b2387/out/headless-22e06e66f54b2387 baked_shader_matches_the_wgsl_quad_fixture --exact --include-ignored",
+      "command": "WG_BYPASS=gd_preflight_error $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3f655d99415e9e1f/out/headless-3f655d99415e9e1f baked_shader_matches_the_wgsl_quad_fixture --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=gd_reason $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/370520b7b32be263/out/render_modes-370520b7b32be263 hostile_depth_bias_is_refused_before_execution --exact --include-ignored",
+      "command": "WG_BYPASS=gd_reason $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3bd2b8f5a41349df/out/render_modes-3bd2b8f5a41349df hostile_depth_bias_is_refused_before_execution --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=gd_rows $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/db6ced13f12e3ef2/out/compute-db6ced13f12e3ef2 wgpu_array_mip_view_binds_as_texture_array_without_validation_error --exact --include-ignored",
+      "command": "WG_BYPASS=gd_rows $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/320a2614691516fb/out/compute-320a2614691516fb wgpu_array_mip_view_binds_as_texture_array_without_validation_error --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=gd_stencil $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/370520b7b32be263/out/render_modes-370520b7b32be263 hostile_depth_bias_is_refused_before_execution --exact --include-ignored",
+      "command": "WG_BYPASS=gd_stencil $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3bd2b8f5a41349df/out/render_modes-3bd2b8f5a41349df hostile_depth_bias_is_refused_before_execution --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=gd_step $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/370520b7b32be263/out/render_modes-370520b7b32be263 hostile_depth_bias_is_refused_before_execution --exact --include-ignored",
+      "command": "WG_BYPASS=gd_step $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3bd2b8f5a41349df/out/render_modes-3bd2b8f5a41349df hostile_depth_bias_is_refused_before_execution --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=gd_submit $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/22e06e66f54b2387/out/headless-22e06e66f54b2387 headless_record_replay_loss_and_upload_work --exact --include-ignored",
+      "command": "WG_BYPASS=gd_submit $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3f655d99415e9e1f/out/headless-3f655d99415e9e1f headless_record_replay_loss_and_upload_work --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=gd_surface $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/22e06e66f54b2387/out/headless-22e06e66f54b2387 seeded_ungranted_indirect_is_refused_before_upload --exact --include-ignored",
+      "command": "WG_BYPASS=gd_surface $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3f655d99415e9e1f/out/headless-3f655d99415e9e1f seeded_ungranted_indirect_is_refused_before_upload --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_address $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/466bbab1f02b495f/out/resources-466bbab1f02b495f anisotropic_sampler_creates_on_gpu_and_refuses_seeded_invalid_descriptors --exact --include-ignored",
+      "command": "WG_BYPASS=wg_address $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/bfe28c10ff4cb0ea/out/resources-bfe28c10ff4cb0ea anisotropic_sampler_creates_on_gpu_and_refuses_seeded_invalid_descriptors --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_arm $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e window::tests::a_refused_read_window_configure_leaves_setup_and_read_unchanged --exact --include-ignored",
+      "command": "WG_BYPASS=wg_arm $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 window::tests::a_refused_read_window_configure_leaves_setup_and_read_unchanged --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_array $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/14960a83d96853d2/out/timestamps-14960a83d96853d2 omitted_timestamp_capability_keeps_sync_none_render_and_silent_compute --exact --include-ignored",
+      "command": "WG_BYPASS=wg_array $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/884907cb33af3507/out/timestamps-884907cb33af3507 omitted_timestamp_capability_keeps_sync_none_render_and_silent_compute --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_backend $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/07f96dc2b5fb8734/out/transaction-07f96dc2b5fb8734 timers_capability_is_granted_when_adapter_supports_it_or_named_when_absent --exact --include-ignored",
+      "command": "WG_BYPASS=wg_backend $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/f50fb897463f8cd8/out/transaction-f50fb897463f8cd8 timers_capability_is_granted_when_adapter_supports_it_or_named_when_absent --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_belt $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::zero_size_buffer_binding_is_refused_before_commit --exact --include-ignored",
+      "command": "WG_BYPASS=wg_belt $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::zero_size_buffer_binding_is_refused_before_commit --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_bias $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/22e06e66f54b2387/out/headless-22e06e66f54b2387 indexed_and_indirect_commands_draw_the_same_numbers --exact --include-ignored",
+      "command": "WG_BYPASS=wg_bias $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3f655d99415e9e1f/out/headless-3f655d99415e9e1f indexed_and_indirect_commands_draw_the_same_numbers --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_binding $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/466bbab1f02b495f/out/resources-466bbab1f02b495f anisotropic_sampler_creates_on_gpu_and_refuses_seeded_invalid_descriptors --exact --include-ignored",
+      "command": "WG_BYPASS=wg_binding $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/bfe28c10ff4cb0ea/out/resources-bfe28c10ff4cb0ea anisotropic_sampler_creates_on_gpu_and_refuses_seeded_invalid_descriptors --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_blend $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/5d267adc46a0b179/out/blend_constant-5d267adc46a0b179 blend_constant_matches_arithmetic --exact --include-ignored",
+      "command": "WG_BYPASS=wg_blend $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/1c91a8ec2c56976d/out/blend_constant-1c91a8ec2c56976d blend_constant_matches_arithmetic --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_buffer_usage $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::seeded_refusal_commits_created_objects --exact --include-ignored",
+      "command": "WG_BYPASS=wg_buffer_usage $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::seeded_refusal_commits_created_objects --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_cancel $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::old_handles_are_refused_after_recovery --exact --include-ignored",
+      "command": "WG_BYPASS=wg_cancel $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::old_handles_are_refused_after_recovery --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_candidate $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e window::tests::a_refused_read_window_configure_leaves_setup_and_read_unchanged --exact --include-ignored",
+      "command": "WG_BYPASS=wg_candidate $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 window::tests::a_refused_read_window_configure_leaves_setup_and_read_unchanged --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_canvas $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e surfaces::tests::seed_outdated_skipped_without_reconfiguring_is_refused --exact --include-ignored",
+      "command": "WG_BYPASS=wg_canvas $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 surfaces::tests::seed_outdated_skipped_without_reconfiguring_is_refused --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_change $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::seeded_creation_uses_readback_limit --exact --include-ignored",
+      "command": "WG_BYPASS=wg_change $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::seeded_creation_uses_readback_limit --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_chunk $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/c1ddb33ebbcaedce/out/batching-c1ddb33ebbcaedce seeded_wgsl_errors_name_the_refused_module_and_source_position --exact --include-ignored",
+      "command": "WG_BYPASS=wg_chunk $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/4b611426964a9f0a/out/batching-4b611426964a9f0a seeded_wgsl_errors_name_the_refused_module_and_source_position --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_chunk_size $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::seeded_upload_replaces_belt_each_frame --exact --include-ignored",
+      "command": "WG_BYPASS=wg_chunk_size $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::seeded_upload_replaces_belt_each_frame --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_color $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e window::tests::a_window_takes_an_8_bit_unorm_format_or_is_refused_by_name --exact --include-ignored",
+      "command": "WG_BYPASS=wg_color $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 window::tests::a_window_takes_an_8_bit_unorm_format_or_is_refused_by_name --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_compact $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::frames_behind_staged_creation_wait_in_submission_order --exact --include-ignored",
+      "command": "WG_BYPASS=wg_compact $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::frames_behind_staged_creation_wait_in_submission_order --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_compare $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/466bbab1f02b495f/out/resources-466bbab1f02b495f anisotropic_sampler_creates_on_gpu_and_refuses_seeded_invalid_descriptors --exact --include-ignored",
+      "command": "WG_BYPASS=wg_compare $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/bfe28c10ff4cb0ea/out/resources-bfe28c10ff4cb0ea anisotropic_sampler_creates_on_gpu_and_refuses_seeded_invalid_descriptors --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_comparison $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/370520b7b32be263/out/render_modes-370520b7b32be263 two_sample_draw_resolves_where_granted --exact --include-ignored",
+      "command": "WG_BYPASS=wg_comparison $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3bd2b8f5a41349df/out/render_modes-3bd2b8f5a41349df two_sample_draw_resolves_where_granted --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_copy $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::seeded_upload_replaces_belt_each_frame --exact --include-ignored",
+      "command": "WG_BYPASS=wg_copy $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::seeded_upload_replaces_belt_each_frame --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_create $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/07f96dc2b5fb8734/out/transaction-07f96dc2b5fb8734 comment_is_not_a_shader_capability --exact --include-ignored",
+      "command": "WG_BYPASS=wg_create $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/f50fb897463f8cd8/out/transaction-f50fb897463f8cd8 comment_is_not_a_shader_capability --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_depth_copy $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/c3ca59dd5ff3a4fd/out/copy_texture-c3ca59dd5ff3a4fd a_discarded_texture_copies_as_zero --exact --include-ignored",
+      "command": "WG_BYPASS=wg_depth_copy $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/2f5b9c13c90e8146/out/copy_texture-2f5b9c13c90e8146 a_discarded_texture_copies_as_zero --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_diagnostic $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::seeded_shader_messages_keep_errors_without_inventing_coordinates --exact --include-ignored",
+      "command": "WG_BYPASS=wg_diagnostic $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::seeded_shader_messages_keep_errors_without_inventing_coordinates --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_dimensions $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::seeded_creation_uses_readback_limit --exact --include-ignored",
+      "command": "WG_BYPASS=wg_dimensions $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::seeded_creation_uses_readback_limit --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_drive $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::commit_replies_keep_submission_order_and_identity --exact --include-ignored",
+      "command": "WG_BYPASS=wg_drive $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::commit_replies_keep_submission_order_and_identity --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_error_span $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::seeded_shader_messages_keep_errors_without_inventing_coordinates --exact --include-ignored",
+      "command": "WG_BYPASS=wg_error_span $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::seeded_shader_messages_keep_errors_without_inventing_coordinates --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_extent $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/db6ced13f12e3ef2/out/compute-db6ced13f12e3ef2 wgpu_array_mip_view_binds_as_texture_array_without_validation_error --exact --include-ignored",
+      "command": "WG_BYPASS=wg_extent $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/320a2614691516fb/out/compute-320a2614691516fb wgpu_array_mip_view_binds_as_texture_array_without_validation_error --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_fallback_time $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/14960a83d96853d2/out/timestamps-14960a83d96853d2 omitted_timestamp_capability_keeps_sync_none_render_and_silent_compute --exact --include-ignored",
+      "command": "WG_BYPASS=wg_fallback_time $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/884907cb33af3507/out/timestamps-884907cb33af3507 omitted_timestamp_capability_keeps_sync_none_render_and_silent_compute --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_feature_error $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::seeded_capability_gate_grants_unsupported_work --exact --include-ignored",
+      "command": "WG_BYPASS=wg_feature_error $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::seeded_capability_gate_grants_unsupported_work --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_features $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::seeded_capability_gate_grants_unsupported_work --exact --include-ignored",
+      "command": "WG_BYPASS=wg_features $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::seeded_capability_gate_grants_unsupported_work --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_feed $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::seeded_upload_replaces_belt_each_frame --exact --include-ignored",
+      "command": "WG_BYPASS=wg_feed $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::seeded_upload_replaces_belt_each_frame --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_filter $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/466bbab1f02b495f/out/resources-466bbab1f02b495f anisotropic_sampler_creates_on_gpu_and_refuses_seeded_invalid_descriptors --exact --include-ignored",
+      "command": "WG_BYPASS=wg_filter $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/bfe28c10ff4cb0ea/out/resources-bfe28c10ff4cb0ea anisotropic_sampler_creates_on_gpu_and_refuses_seeded_invalid_descriptors --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_find $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::texture_creation_uses_dimensions_and_readback_uses_buffer_limit --exact --include-ignored",
+      "command": "WG_BYPASS=wg_find $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::texture_creation_uses_dimensions_and_readback_uses_buffer_limit --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_flush $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::seeded_upload_replaces_belt_each_frame --exact --include-ignored",
+      "command": "WG_BYPASS=wg_flush $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::seeded_upload_replaces_belt_each_frame --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_format $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/07f96dc2b5fb8734/out/transaction-07f96dc2b5fb8734 base_instance_and_transient_attachments_are_granted --exact --include-ignored",
+      "command": "WG_BYPASS=wg_format $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/f50fb897463f8cd8/out/transaction-f50fb897463f8cd8 base_instance_and_transient_attachments_are_granted --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_front $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/c1ddb33ebbcaedce/out/batching-c1ddb33ebbcaedce parallel_pipeline_batch_refuses_wgpu_validation_error_with_exact_index --exact --include-ignored",
+      "command": "WG_BYPASS=wg_front $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/4b611426964a9f0a/out/batching-4b611426964a9f0a parallel_pipeline_batch_refuses_wgpu_validation_error_with_exact_index --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_generation $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::old_handles_are_refused_after_recovery --exact --include-ignored",
+      "command": "WG_BYPASS=wg_generation $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::old_handles_are_refused_after_recovery --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_give_back $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e window::tests::a_texture_given_back_is_gone_before_the_surface_is_configured_again --exact --include-ignored",
+      "command": "WG_BYPASS=wg_give_back $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 window::tests::a_texture_given_back_is_gone_before_the_surface_is_configured_again --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_hdr $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e window::tests::seeded_window_setup_dropping_hdr_color_space_is_refused --exact --include-ignored",
+      "command": "WG_BYPASS=wg_hdr $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 window::tests::seeded_window_setup_dropping_hdr_color_space_is_refused --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_index $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/370520b7b32be263/out/render_modes-370520b7b32be263 indexed_strip_draws_and_reads_back --exact --include-ignored",
+      "command": "WG_BYPASS=wg_index $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3bd2b8f5a41349df/out/render_modes-3bd2b8f5a41349df indexed_strip_draws_and_reads_back --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_interstage $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/07f96dc2b5fb8734/out/transaction-07f96dc2b5fb8734 timers_capability_is_granted_when_adapter_supports_it_or_named_when_absent --exact --include-ignored",
+      "command": "WG_BYPASS=wg_interstage $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/f50fb897463f8cd8/out/transaction-f50fb897463f8cd8 timers_capability_is_granted_when_adapter_supports_it_or_named_when_absent --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_latency $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e window::tests::set_latency_validates_bounds_drops_held_and_rolls_back_on_error --exact --include-ignored",
+      "command": "WG_BYPASS=wg_latency $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 window::tests::set_latency_validates_bounds_drops_held_and_rolls_back_on_error --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_layers $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/07f96dc2b5fb8734/out/transaction-07f96dc2b5fb8734 base_instance_and_transient_attachments_are_granted --exact --include-ignored",
+      "command": "WG_BYPASS=wg_layers $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/f50fb897463f8cd8/out/transaction-f50fb897463f8cd8 base_instance_and_transient_attachments_are_granted --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_limit $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::seeded_refusal_commits_created_objects --exact --include-ignored",
+      "command": "WG_BYPASS=wg_limit $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::seeded_refusal_commits_created_objects --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_loss $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::old_handles_are_refused_after_recovery --exact --include-ignored",
+      "command": "WG_BYPASS=wg_loss $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::old_handles_are_refused_after_recovery --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_meter $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::zero_size_buffer_binding_is_refused_before_commit --exact --include-ignored",
+      "command": "WG_BYPASS=wg_meter $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::zero_size_buffer_binding_is_refused_before_commit --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_mip $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/07f96dc2b5fb8734/out/transaction-07f96dc2b5fb8734 base_instance_and_transient_attachments_are_granted --exact --include-ignored",
+      "command": "WG_BYPASS=wg_mip $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/f50fb897463f8cd8/out/transaction-f50fb897463f8cd8 base_instance_and_transient_attachments_are_granted --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_mipmap $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/466bbab1f02b495f/out/resources-466bbab1f02b495f anisotropic_sampler_creates_on_gpu_and_refuses_seeded_invalid_descriptors --exact --include-ignored",
+      "command": "WG_BYPASS=wg_mipmap $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/bfe28c10ff4cb0ea/out/resources-bfe28c10ff4cb0ea anisotropic_sampler_creates_on_gpu_and_refuses_seeded_invalid_descriptors --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_mode $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e window::tests::a_window_presents_with_the_least_latency_that_does_not_tear --exact --include-ignored",
+      "command": "WG_BYPASS=wg_mode $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 window::tests::a_window_presents_with_the_least_latency_that_does_not_tear --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_next $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::zero_size_buffer_binding_is_refused_before_commit --exact --include-ignored",
+      "command": "WG_BYPASS=wg_next $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::zero_size_buffer_binding_is_refused_before_commit --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_open $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/07f96dc2b5fb8734/out/transaction-07f96dc2b5fb8734 timers_capability_is_granted_when_adapter_supports_it_or_named_when_absent --exact --include-ignored",
+      "command": "WG_BYPASS=wg_open $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/f50fb897463f8cd8/out/transaction-f50fb897463f8cd8 timers_capability_is_granted_when_adapter_supports_it_or_named_when_absent --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_pending $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/19f80c0656f365a2/out/packed_upload-19f80c0656f365a2 completed_small_upload_reuses_the_chunk_for_a_larger_upload --exact --include-ignored",
+      "command": "WG_BYPASS=wg_pending $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/82d5581944fdc8b4/out/packed_upload-82d5581944fdc8b4 completed_small_upload_reuses_the_chunk_for_a_larger_upload --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_picture $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::window_present_requires_texture_binding_before_commit --exact --include-ignored",
+      "command": "WG_BYPASS=wg_picture $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::window_present_requires_texture_binding_before_commit --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_pipelines $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::commit_replies_keep_submission_order_and_identity --exact --include-ignored",
+      "command": "WG_BYPASS=wg_pipelines $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::commit_replies_keep_submission_order_and_identity --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_pitch $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/c3ca59dd5ff3a4fd/out/copy_texture-c3ca59dd5ff3a4fd a_discarded_texture_copies_as_zero --exact --include-ignored",
+      "command": "WG_BYPASS=wg_pitch $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/2f5b9c13c90e8146/out/copy_texture-2f5b9c13c90e8146 a_discarded_texture_copies_as_zero --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_platform_reason $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e window::tests::set_latency_validates_bounds_drops_held_and_rolls_back_on_error --exact --include-ignored",
+      "command": "WG_BYPASS=wg_platform_reason $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 window::tests::set_latency_validates_bounds_drops_held_and_rolls_back_on_error --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_position $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::seeded_shader_messages_keep_errors_without_inventing_coordinates --exact --include-ignored",
+      "command": "WG_BYPASS=wg_position $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::seeded_shader_messages_keep_errors_without_inventing_coordinates --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_pre_poll $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::zero_size_buffer_binding_is_refused_before_commit --exact --include-ignored",
+      "command": "WG_BYPASS=wg_pre_poll $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::zero_size_buffer_binding_is_refused_before_commit --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_present_limit $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::window_present_requires_texture_binding_before_commit --exact --include-ignored",
+      "command": "WG_BYPASS=wg_present_limit $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::window_present_requires_texture_binding_before_commit --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_queries $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::commit_replies_keep_submission_order_and_identity --exact --include-ignored",
+      "command": "WG_BYPASS=wg_queries $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::commit_replies_keep_submission_order_and_identity --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_query_layout $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/14960a83d96853d2/out/timestamps-14960a83d96853d2 hardware_pass_timestamps_report_render_and_compute_nanos_batched_and_split --exact --include-ignored",
+      "command": "WG_BYPASS=wg_query_layout $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/884907cb33af3507/out/timestamps-884907cb33af3507 hardware_pass_timestamps_report_render_and_compute_nanos_batched_and_split --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_read_limit $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::texture_creation_uses_dimensions_and_readback_uses_buffer_limit --exact --include-ignored",
+      "command": "WG_BYPASS=wg_read_limit $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::texture_creation_uses_dimensions_and_readback_uses_buffer_limit --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_readback $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e window::tests::window_readback_format_matches_surface_format --exact --include-ignored",
+      "command": "WG_BYPASS=wg_readback $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 window::tests::window_readback_format_matches_surface_format --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_receipt $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/22e06e66f54b2387/out/headless-22e06e66f54b2387 seeded_ungranted_indirect_is_refused_before_upload --exact --include-ignored",
+      "command": "WG_BYPASS=wg_receipt $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3f655d99415e9e1f/out/headless-3f655d99415e9e1f seeded_ungranted_indirect_is_refused_before_upload --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_receive $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/c3ca59dd5ff3a4fd/out/copy_texture-c3ca59dd5ff3a4fd a_discarded_texture_copies_as_zero --exact --include-ignored",
+      "command": "WG_BYPASS=wg_receive $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/2f5b9c13c90e8146/out/copy_texture-2f5b9c13c90e8146 a_discarded_texture_copies_as_zero --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_record_pass $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/14960a83d96853d2/out/timestamps-14960a83d96853d2 hardware_pass_timestamps_report_render_and_compute_nanos_batched_and_split --exact --include-ignored",
+      "command": "WG_BYPASS=wg_record_pass $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/884907cb33af3507/out/timestamps-884907cb33af3507 hardware_pass_timestamps_report_render_and_compute_nanos_batched_and_split --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_recover $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::old_handles_are_refused_after_recovery --exact --include-ignored",
+      "command": "WG_BYPASS=wg_recover $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::old_handles_are_refused_after_recovery --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_regular $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/370520b7b32be263/out/render_modes-370520b7b32be263 two_sample_draw_resolves_where_granted --exact --include-ignored",
+      "command": "WG_BYPASS=wg_regular $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3bd2b8f5a41349df/out/render_modes-3bd2b8f5a41349df two_sample_draw_resolves_where_granted --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_resolve_index $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/14960a83d96853d2/out/timestamps-14960a83d96853d2 hardware_pass_timestamps_report_render_and_compute_nanos_batched_and_split --exact --include-ignored",
+      "command": "WG_BYPASS=wg_resolve_index $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/884907cb33af3507/out/timestamps-884907cb33af3507 hardware_pass_timestamps_report_render_and_compute_nanos_batched_and_split --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_samples $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/07f96dc2b5fb8734/out/transaction-07f96dc2b5fb8734 base_instance_and_transient_attachments_are_granted --exact --include-ignored",
+      "command": "WG_BYPASS=wg_samples $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/f50fb897463f8cd8/out/transaction-f50fb897463f8cd8 base_instance_and_transient_attachments_are_granted --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_scope $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/07f96dc2b5fb8734/out/transaction-07f96dc2b5fb8734 comment_is_not_a_shader_capability --exact --include-ignored",
+      "command": "WG_BYPASS=wg_scope $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/f50fb897463f8cd8/out/transaction-f50fb897463f8cd8 comment_is_not_a_shader_capability --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_seed_belt $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/22e06e66f54b2387/out/headless-22e06e66f54b2387 seeded_upload_repeats_the_same_requested_range --exact --include-ignored",
+      "command": "WG_BYPASS=wg_seed_belt $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3f655d99415e9e1f/out/headless-3f655d99415e9e1f seeded_upload_repeats_the_same_requested_range --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_settle $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/07f96dc2b5fb8734/out/transaction-07f96dc2b5fb8734 comment_is_not_a_shader_capability --exact --include-ignored",
+      "command": "WG_BYPASS=wg_settle $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/f50fb897463f8cd8/out/transaction-f50fb897463f8cd8 comment_is_not_a_shader_capability --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_setup $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e window::tests::seeded_window_is_hdr_ignoring_color_space_is_refused --exact --include-ignored",
+      "command": "WG_BYPASS=wg_setup $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 window::tests::seeded_window_is_hdr_ignoring_color_space_is_refused --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_stage $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::frames_behind_staged_creation_wait_in_submission_order --exact --include-ignored",
+      "command": "WG_BYPASS=wg_stage $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::frames_behind_staged_creation_wait_in_submission_order --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_start $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::zero_size_buffer_binding_is_refused_before_commit --exact --include-ignored",
+      "command": "WG_BYPASS=wg_start $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::zero_size_buffer_binding_is_refused_before_commit --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_stencil $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/22e06e66f54b2387/out/headless-22e06e66f54b2387 indexed_and_indirect_commands_draw_the_same_numbers --exact --include-ignored",
+      "command": "WG_BYPASS=wg_stencil $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3f655d99415e9e1f/out/headless-3f655d99415e9e1f indexed_and_indirect_commands_draw_the_same_numbers --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_step $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/22e06e66f54b2387/out/headless-22e06e66f54b2387 indexed_and_indirect_commands_draw_the_same_numbers --exact --include-ignored",
+      "command": "WG_BYPASS=wg_step $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3f655d99415e9e1f/out/headless-3f655d99415e9e1f indexed_and_indirect_commands_draw_the_same_numbers --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_store $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/14960a83d96853d2/out/timestamps-14960a83d96853d2 omitted_timestamp_capability_keeps_sync_none_render_and_silent_compute --exact --include-ignored",
+      "command": "WG_BYPASS=wg_store $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/884907cb33af3507/out/timestamps-884907cb33af3507 omitted_timestamp_capability_keeps_sync_none_render_and_silent_compute --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_surface_edit $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/22e06e66f54b2387/out/headless-22e06e66f54b2387 seeded_ungranted_indirect_is_refused_before_upload --exact --include-ignored",
+      "command": "WG_BYPASS=wg_surface_edit $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3f655d99415e9e1f/out/headless-3f655d99415e9e1f seeded_ungranted_indirect_is_refused_before_upload --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_surface_reason $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e surfaces::tests::a_canvas_present_reconfigures_only_an_outdated_canvas --exact --include-ignored",
+      "command": "WG_BYPASS=wg_surface_reason $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 surfaces::tests::a_canvas_present_reconfigures_only_an_outdated_canvas --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_target $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/22e06e66f54b2387/out/headless-22e06e66f54b2387 seeded_ungranted_indirect_is_refused_before_upload --exact --include-ignored",
+      "command": "WG_BYPASS=wg_target $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3f655d99415e9e1f/out/headless-3f655d99415e9e1f seeded_ungranted_indirect_is_refused_before_upload --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_texture_bytes $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/db6ced13f12e3ef2/out/compute-db6ced13f12e3ef2 wgpu_array_mip_view_binds_as_texture_array_without_validation_error --exact --include-ignored",
+      "command": "WG_BYPASS=wg_texture_bytes $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/320a2614691516fb/out/compute-320a2614691516fb wgpu_array_mip_view_binds_as_texture_array_without_validation_error --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_texture_usage $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/07f96dc2b5fb8734/out/transaction-07f96dc2b5fb8734 base_instance_and_transient_attachments_are_granted --exact --include-ignored",
+      "command": "WG_BYPASS=wg_texture_usage $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/f50fb897463f8cd8/out/transaction-f50fb897463f8cd8 base_instance_and_transient_attachments_are_granted --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_ticks $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::timestamp_conversion_handles_period_order_and_invalid_inputs --exact --include-ignored",
+      "command": "WG_BYPASS=wg_ticks $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::timestamp_conversion_handles_period_order_and_invalid_inputs --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_timestamp $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/14960a83d96853d2/out/timestamps-14960a83d96853d2 hardware_pass_timestamps_report_render_and_compute_nanos_batched_and_split --exact --include-ignored",
+      "command": "WG_BYPASS=wg_timestamp $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/884907cb33af3507/out/timestamps-884907cb33af3507 hardware_pass_timestamps_report_render_and_compute_nanos_batched_and_split --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_topology $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/c1ddb33ebbcaedce/out/batching-c1ddb33ebbcaedce parallel_pipeline_batch_refuses_wgpu_validation_error_with_exact_index --exact --include-ignored",
+      "command": "WG_BYPASS=wg_topology $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/4b611426964a9f0a/out/batching-4b611426964a9f0a parallel_pipeline_batch_refuses_wgpu_validation_error_with_exact_index --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_trim $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::seeded_upload_replaces_belt_each_frame --exact --include-ignored",
+      "command": "WG_BYPASS=wg_trim $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::seeded_upload_replaces_belt_each_frame --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_unpad $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/c3ca59dd5ff3a4fd/out/copy_texture-c3ca59dd5ff3a4fd a_discarded_texture_copies_as_zero --exact --include-ignored",
+      "command": "WG_BYPASS=wg_unpad $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/2f5b9c13c90e8146/out/copy_texture-2f5b9c13c90e8146 a_discarded_texture_copies_as_zero --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_vertex $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/22e06e66f54b2387/out/headless-22e06e66f54b2387 indexed_and_indirect_commands_draw_the_same_numbers --exact --include-ignored",
+      "command": "WG_BYPASS=wg_vertex $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3f655d99415e9e1f/out/headless-3f655d99415e9e1f indexed_and_indirect_commands_draw_the_same_numbers --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_window_image $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/3a60268446ef4b8e/out/exact_gpu_wgpu-3a60268446ef4b8e checks::window_present_requires_texture_binding_before_commit --exact --include-ignored",
+      "command": "WG_BYPASS=wg_window_image $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/9a2903c3790aa724/out/exact_gpu_wgpu-9a2903c3790aa724 checks::window_present_requires_texture_binding_before_commit --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_worker_end $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/c1ddb33ebbcaedce/out/batching-c1ddb33ebbcaedce seeded_wgsl_errors_name_the_refused_module_and_source_position --exact --include-ignored",
+      "command": "WG_BYPASS=wg_worker_end $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/4b611426964a9f0a/out/batching-4b611426964a9f0a seeded_wgsl_errors_name_the_refused_module_and_source_position --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_workers $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/c1ddb33ebbcaedce/out/batching-c1ddb33ebbcaedce seeded_wgsl_errors_name_the_refused_module_and_source_position --exact --include-ignored",
+      "command": "WG_BYPASS=wg_workers $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/4b611426964a9f0a/out/batching-4b611426964a9f0a seeded_wgsl_errors_name_the_refused_module_and_source_position --exact --include-ignored",
       "status": 101
     },
     {
-      "command": "WG_BYPASS=wg_write_layer $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/db6ced13f12e3ef2/out/compute-db6ced13f12e3ef2 wgpu_array_mip_view_binds_as_texture_array_without_validation_error --exact --include-ignored",
+      "command": "WG_BYPASS=wg_write_layer $CARGO_TARGET_DIR/debug/build/exact-gpu-wgpu/320a2614691516fb/out/compute-320a2614691516fb wgpu_array_mip_view_binds_as_texture_array_without_validation_error --exact --include-ignored",
       "status": 101
     },
     {
@@ -904,7 +1020,7 @@
       "status": 101
     },
     {
-      "command": "$S/matched_stock $S/tmpnt06c2bf/missing",
+      "command": "$S/matched_stock $S/tmpthw792lb/missing",
       "status": 101
     },
     {
@@ -916,35 +1032,35 @@
       "status": 101
     },
     {
-      "command": "$S/matched_stock $S/tmpnt06c2bf/2218528919776938276 ",
+      "command": "$S/matched_stock $S/tmpthw792lb/2218528919776938276 ",
       "status": 0
     },
     {
-      "command": "$S/matched_stock $S/tmpnt06c2bf/2218528919776938276  extra extra extra extra",
+      "command": "$S/matched_stock $S/tmpthw792lb/2218528919776938276  extra extra extra extra",
       "status": 101
     },
     {
-      "command": "$S/matched_stock $S/tmpnt06c2bf/9464064492058675418\u00b5",
+      "command": "$S/matched_stock $S/tmpthw792lb/9464064492058675418\u00b5",
       "status": 0
     },
     {
-      "command": "$S/matched_stock $S/tmpnt06c2bf/9464064492058675418\u00b5 extra extra extra extra extra",
+      "command": "$S/matched_stock $S/tmpthw792lb/9464064492058675418\u00b5 extra extra extra extra extra",
       "status": 101
     },
     {
-      "command": "$S/matched_stock $S/tmpnt06c2bf/6078582378271822676\ud83e\udd8a",
+      "command": "$S/matched_stock $S/tmpthw792lb/6078582378271822676\ud83e\udd8a",
       "status": 0
     },
     {
-      "command": "$S/matched_stock $S/tmpnt06c2bf/6078582378271822676\ud83e\udd8a extra extra extra extra extra",
+      "command": "$S/matched_stock $S/tmpthw792lb/6078582378271822676\ud83e\udd8a extra extra extra extra extra",
       "status": 101
     },
     {
-      "command": "$S/matched_stock $S/tmpnt06c2bf/17010284344369688514aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "command": "$S/matched_stock $S/tmpthw792lb/17010284344369688514aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "status": 0
     },
     {
-      "command": "$S/matched_stock $S/tmpnt06c2bf/17010284344369688514aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa extra extra",
+      "command": "$S/matched_stock $S/tmpthw792lb/17010284344369688514aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa extra extra",
       "status": 101
     },
     {
@@ -960,7 +1076,7 @@
       "status": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/examples/matched_wgpu $S/tmpnt06c2bf/missing",
+      "command": "$CARGO_TARGET_DIR/debug/examples/matched_wgpu $S/tmpthw792lb/missing",
       "status": 101
     },
     {
@@ -972,35 +1088,35 @@
       "status": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/examples/matched_wgpu $S/tmpnt06c2bf/2218528919776938276 ",
+      "command": "$CARGO_TARGET_DIR/debug/examples/matched_wgpu $S/tmpthw792lb/2218528919776938276 ",
       "status": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/examples/matched_wgpu $S/tmpnt06c2bf/2218528919776938276  extra extra extra extra",
+      "command": "$CARGO_TARGET_DIR/debug/examples/matched_wgpu $S/tmpthw792lb/2218528919776938276  extra extra extra extra",
       "status": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/examples/matched_wgpu $S/tmpnt06c2bf/9464064492058675418\u00b5",
+      "command": "$CARGO_TARGET_DIR/debug/examples/matched_wgpu $S/tmpthw792lb/9464064492058675418\u00b5",
       "status": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/examples/matched_wgpu $S/tmpnt06c2bf/9464064492058675418\u00b5 extra extra extra extra extra",
+      "command": "$CARGO_TARGET_DIR/debug/examples/matched_wgpu $S/tmpthw792lb/9464064492058675418\u00b5 extra extra extra extra extra",
       "status": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/examples/matched_wgpu $S/tmpnt06c2bf/6078582378271822676\ud83e\udd8a",
+      "command": "$CARGO_TARGET_DIR/debug/examples/matched_wgpu $S/tmpthw792lb/6078582378271822676\ud83e\udd8a",
       "status": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/examples/matched_wgpu $S/tmpnt06c2bf/6078582378271822676\ud83e\udd8a extra extra extra extra extra",
+      "command": "$CARGO_TARGET_DIR/debug/examples/matched_wgpu $S/tmpthw792lb/6078582378271822676\ud83e\udd8a extra extra extra extra extra",
       "status": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/examples/matched_wgpu $S/tmpnt06c2bf/17010284344369688514aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "command": "$CARGO_TARGET_DIR/debug/examples/matched_wgpu $S/tmpthw792lb/17010284344369688514aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "status": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/examples/matched_wgpu $S/tmpnt06c2bf/17010284344369688514aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa extra extra",
+      "command": "$CARGO_TARGET_DIR/debug/examples/matched_wgpu $S/tmpthw792lb/17010284344369688514aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa extra extra",
       "status": 101
     },
     {
@@ -1016,7 +1132,7 @@
       "status": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/examples/matched_k $S/tmpnt06c2bf/missing",
+      "command": "$CARGO_TARGET_DIR/debug/examples/matched_k $S/tmpthw792lb/missing",
       "status": 101
     },
     {
@@ -1028,35 +1144,35 @@
       "status": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/examples/matched_k $S/tmpnt06c2bf/2218528919776938276 ",
+      "command": "$CARGO_TARGET_DIR/debug/examples/matched_k $S/tmpthw792lb/2218528919776938276 ",
       "status": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/examples/matched_k $S/tmpnt06c2bf/2218528919776938276  extra extra extra extra",
+      "command": "$CARGO_TARGET_DIR/debug/examples/matched_k $S/tmpthw792lb/2218528919776938276  extra extra extra extra",
       "status": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/examples/matched_k $S/tmpnt06c2bf/9464064492058675418\u00b5",
+      "command": "$CARGO_TARGET_DIR/debug/examples/matched_k $S/tmpthw792lb/9464064492058675418\u00b5",
       "status": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/examples/matched_k $S/tmpnt06c2bf/9464064492058675418\u00b5 extra extra extra extra extra",
+      "command": "$CARGO_TARGET_DIR/debug/examples/matched_k $S/tmpthw792lb/9464064492058675418\u00b5 extra extra extra extra extra",
       "status": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/examples/matched_k $S/tmpnt06c2bf/6078582378271822676\ud83e\udd8a",
+      "command": "$CARGO_TARGET_DIR/debug/examples/matched_k $S/tmpthw792lb/6078582378271822676\ud83e\udd8a",
       "status": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/examples/matched_k $S/tmpnt06c2bf/6078582378271822676\ud83e\udd8a extra extra extra extra extra",
+      "command": "$CARGO_TARGET_DIR/debug/examples/matched_k $S/tmpthw792lb/6078582378271822676\ud83e\udd8a extra extra extra extra extra",
       "status": 101
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/examples/matched_k $S/tmpnt06c2bf/17010284344369688514aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "command": "$CARGO_TARGET_DIR/debug/examples/matched_k $S/tmpthw792lb/17010284344369688514aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
       "status": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/debug/examples/matched_k $S/tmpnt06c2bf/17010284344369688514aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa extra extra",
+      "command": "$CARGO_TARGET_DIR/debug/examples/matched_k $S/tmpthw792lb/17010284344369688514aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa extra extra",
       "status": 101
     },
     {
@@ -1082,43 +1198,47 @@
   ],
   "rung1": {
     "native": {
-      "approved": 502,
-      "total": 943,
-      "residual": 441
+      "approved": 506,
+      "total": 948,
+      "residual": 442
     },
     "wasm": {
-      "approved": 502,
-      "total": 943,
-      "residual": 441
+      "approved": 506,
+      "total": 948,
+      "residual": 442
     },
     "joint_native": {
-      "approved": 1492,
-      "total": 3344,
-      "residual": 1852
+      "approved": 1497,
+      "total": 3352,
+      "residual": 1855
     },
     "joint_wasm": {
-      "approved": 1492,
-      "total": 3344,
-      "residual": 1852
+      "approved": 1497,
+      "total": 3352,
+      "residual": 1855
     }
   },
   "rung2": {
+    "example_transitions": 20,
     "product_observations": 1153,
     "distinct_products": 21,
     "direct_render_refusals": 10,
     "wasm_render_refusals": 10,
-    "vectors": 2939,
-    "fresh_portable_vectors": 2546,
+    "vectors": 2962,
+    "fresh_portable_vectors": 2569,
     "saved_device_vectors": 372,
     "committed_ranges": 172,
-    "total_replayed": 3111,
-    "three_arm_tests": 178,
-    "wasm_tests": 178,
+    "total_replayed": 3134,
+    "three_arm_tests": 183,
+    "wasm_tests": 183,
     "arms": [
       "native -O3",
       "ASan/UBSan",
       "Pilot"
     ],
+    "platform_reasons": 1000000,
+    "segmented_reasons": 718576,
+    "largest_detail_bytes": 2097155,
     "texture_masks": 1065536,
     "buffer_masks": 1065536,
     "feature_requests": 2000000,
@@ -1173,13 +1293,13 @@
       "convert": {
         "before": "if seed: return 0",
         "after": "if not seed: return 0",
-        "failures": 15,
-        "first": "test_wg_2184"
+        "failures": 14,
+        "first": "test_wg_2208"
       },
       "upload": {
         "before": "WG_RUN: u64=2097152",
         "after": "WG_RUN: u64=2097151",
-        "failures": 8,
+        "failures": 7,
         "first": "test_wg_upload_state"
       },
       "execute": {
@@ -1209,80 +1329,119 @@
       "browser": {
         "before": "width<=limit",
         "after": "width<limit",
-        "failures": 5,
+        "failures": 6,
         "first": "test_wg_browser"
       },
       "directory": {
         "before": "if cmp==0:",
         "after": "if cmp!=0:",
-        "failures": 6,
+        "failures": 5,
         "first": "test_wg_directory"
       }
     },
     "kmutate_archive": {
-      "diagnostic.lsrk": {
-        "seeded": 40,
-        "refused": 39,
-        "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64"
-      },
-      "attachments.lsrk": {
-        "seeded": 40,
-        "refused": 40,
-        "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64"
-      },
-      "surfaces.lsrk": {
-        "seeded": 40,
-        "refused": 40,
-        "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64"
-      },
-      "window.lsrk": {
-        "seeded": 40,
-        "refused": 40,
-        "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2"
-      },
-      "convert.lsrk": {
-        "seeded": 40,
-        "refused": 40,
-        "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64"
-      },
-      "upload.lsrk": {
-        "seeded": 40,
-        "refused": 39,
-        "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64"
-      },
-      "execute.lsrk": {
-        "seeded": 40,
-        "refused": 38,
-        "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2"
-      },
-      "lib.lsrk": {
-        "seeded": 40,
-        "refused": 40,
-        "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2"
-      },
-      "submit.lsrk": {
-        "seeded": 40,
-        "refused": 40,
-        "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2"
-      },
-      "platform.lsrk": {
-        "seeded": 40,
-        "refused": 40,
-        "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2"
-      },
-      "browser.lsrk": {
-        "seeded": 40,
-        "refused": 40,
-        "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2"
-      },
-      "directory.lsrk": {
-        "seeded": 40,
-        "refused": 39,
-        "laser": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64"
+      "manifest_sha256": "0ff8c16625e51b77bc71af1606f7a9e7f659e475d38cc775f4089facd8662a16",
+      "files": {
+        "attachments.lsrk": {
+          "seeded": 40,
+          "refused": 40,
+          "dependencies_sha256": "cbb434f4869b2a27be0c6b50b6245250ba07f0cfce7fe48c543deaef72937f4d",
+          "focused_sha256": "a081ae05bdf3d4e45a33bb68e1f83b6599778090adfe39e29b4a49aefecddd59",
+          "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "report_sha256": "68d984ecfdab03efd5359ba554028105a3e0c241575c516c56301ca944968438"
+        },
+        "browser.lsrk": {
+          "seeded": 40,
+          "refused": 40,
+          "dependencies_sha256": "e7db5e1b4bea892b0c04541e102d66aa4f86a476de34295dfe0e55bee60c616c",
+          "focused_sha256": "e9a25605f3482fa76da3ee02d915fb167fff6773b1e33241a6bde71357af52e1",
+          "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "report_sha256": "482f165aa61b909c728a39997be44bf72356e37afc68a9b0c8da9a4bc78bf502"
+        },
+        "convert.lsrk": {
+          "seeded": 40,
+          "refused": 40,
+          "dependencies_sha256": "62b17095a06a3a4a835ae0d42422d0a20409b38bfbf4bd6db77902405e542ffb",
+          "focused_sha256": "aa19884a99e065d834a8f79be0dbea1e8be756c2e579dccc9c2235196cd9bfbc",
+          "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "report_sha256": "ca8dd1d980c7145083395be71fa3d605c89381ca0ec797d3d6053f96361fe053"
+        },
+        "diagnostic.lsrk": {
+          "seeded": 40,
+          "refused": 39,
+          "dependencies_sha256": "7f4f9bf70edb479983a436d511f08d313a1f33de0f3b95fa4e9760398f84702d",
+          "focused_sha256": "b4249f7144b02fd308494db93b91935173e51b19cebb542ad6cfee2bb87f0d38",
+          "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "report_sha256": "b80f3e4c583466f7cb043f1517762a71686f488919109093819e6018dbad2044"
+        },
+        "directory.lsrk": {
+          "seeded": 40,
+          "refused": 39,
+          "dependencies_sha256": "c679d588b970e502d7bf6615d87be2f5815f71e1217fb26f35783c1549973ad4",
+          "focused_sha256": "22e80cf4a1b8c97a424f250f6b912b17345b5a76523086ec042b0f0751c64028",
+          "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "report_sha256": "20d6d78770fc7e93333182c039b7d974c5f9fab2da39db67c9f9899d0ae660c4"
+        },
+        "execute.lsrk": {
+          "seeded": 40,
+          "refused": 38,
+          "dependencies_sha256": "9f593b410f4c6f2490f353fa9ec7cb8d6beb3ec7bdde77675018f5e33818636f",
+          "focused_sha256": "1bc3982d21bd00a15ea445ff1f8c6036ab9b8dcff8a45665e273f051410baa6a",
+          "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "report_sha256": "d4f6687f3fda660dc8e9803488a11bb768917df89b4cfd2cdd3b153716210ede"
+        },
+        "lib.lsrk": {
+          "seeded": 40,
+          "refused": 40,
+          "dependencies_sha256": "ec30f340387b3fab033e08155655e57a3d99a19d1ea3902178d7918175fc9ece",
+          "focused_sha256": "3f72b97187cdbd75b218601f19965a396b164bf6f69ec100bfece9071058cada",
+          "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "report_sha256": "c7211731fa5bb94e76c3c3dd275f422360364ba4af9086c334599dc0801674d5"
+        },
+        "platform.lsrk": {
+          "seeded": 40,
+          "refused": 39,
+          "dependencies_sha256": "cee351645a6298572d2ebd443a8b0c8d457e05594a49eb92569ea0563380c183",
+          "focused_sha256": "a49cdc5d6fd26f3ac8136f8f296dd966fe48da8e1698f4ef288ddabbfdc34b0c",
+          "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "report_sha256": "05a2790e792f2e695ca65ee551c38741a562acf7b170b1ea243bd9e6896df91f"
+        },
+        "submit.lsrk": {
+          "seeded": 40,
+          "refused": 40,
+          "dependencies_sha256": "76345b4fef639fc2a3776be244f12de36ced855b3bf83b47f5e7e35893e7b519",
+          "focused_sha256": "54ea51cfe149e06e4ca08f98a7d0903bb2a9ece15b395c9a90fb35ccc0316d96",
+          "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "report_sha256": "aff166dad56dfa2cd25f2d797f860fc999305ef8c0b129c33bfcf2ee1c329e9a"
+        },
+        "surfaces.lsrk": {
+          "seeded": 40,
+          "refused": 40,
+          "dependencies_sha256": "e7f8c1e7ff451873cb2dcf88f3dde7c045670e5f50454e44b97240e3111fc799",
+          "focused_sha256": "6975d30147f1b178865ed675439ab158ad5222dd0204372b08f3296c7f3772e0",
+          "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "report_sha256": "887072be93397a6b000d26a83632dff47d9a9d8824a73be40e914118cbf9d056"
+        },
+        "upload.lsrk": {
+          "seeded": 40,
+          "refused": 39,
+          "dependencies_sha256": "f5d74b26580b66b46dd7ad7c8d9bd3f92a98ee73af56a3111b107d125ba389cb",
+          "focused_sha256": "d6c92e0f2131d02ff25af2a505904c631f658d9d5b82218f85e25646c6b5b091",
+          "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "report_sha256": "e9c57b0c40e11991c59cd0f55dbeb486db81ae08825eb4d7d85060569d434952"
+        },
+        "window.lsrk": {
+          "seeded": 40,
+          "refused": 40,
+          "dependencies_sha256": "3cf084db7fa2e23ee7e0b866263b78e7fcae1c6c016177fa2eea1ddbc2a15f88",
+          "focused_sha256": "162d2811cd8666d54c3708f06e21b5efb816a1d9872c7ea2ccfa08cc22375309",
+          "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "report_sha256": "a848355eaacdfe66a6b461685d2e2db08081a506beac2318ae80b2bb21205a12"
+        }
       }
     },
     "kmutate_fresh": false,
-    "kmutate_reproduce": "./check.sh mutations",
+    "kmutate_reproduce": "./check.sh mutations FILE.lsrk",
     "portable_decisions": {
       "wg_format": {
         "field": "format",
@@ -1398,7 +1557,27 @@
         "field": "surface_reason",
         "reference": "Some(\"canvas acquire: Timeout; fix: recover or resize the canvas\")",
         "changed": "Some(\"banvas acquire: Timeout; fix: recover or resize the canvas\")"
+      },
+      "wg_callback": {
+        "field": "callback",
+        "reference": "(0, 37, \"device error: \u5931\u6557; fix: repair shared validation or recover the device\", false, 0, 37, 37, true)",
+        "changed": "(0, 37, \"device error: \u5931\u6557; fix: repair shared validation or recover the device\", false, 0, 37, 37, false)"
       }
+    },
+    "device_failure": {
+      "drivers": [
+        "stock",
+        "matched_wgpu",
+        "matched_k"
+      ],
+      "cases": 5,
+      "payload": "called `Result::unwrap()` on an `Err` value: \"no adapter; fix: install a GPU driver: No suitable graphics adapter found; noop not requested, vulkan not requested, metal not requested, dx12 not requested, gl not requested, webgpu not requested\"",
+      "controls": [
+        "WG_BYPASS=wg_example",
+        "WG_CHANGE_ANSWER=wg_example",
+        "WG_BYPASS=wg_platform_reason",
+        "WG_CHANGE_ANSWER=wg_platform_reason"
+      ]
     },
     "fresh_device_vectors": 372,
     "dispatch_traces": 192361,
@@ -1409,20 +1588,20 @@
       "passed": 103,
       "failed": 1,
       "ignored": 2,
-      "command": 68,
+      "command": 97,
       "status": 101,
       "failures": [
         "hardware_pass_timestamps_report_render_and_compute_nanos_batched_and_split"
       ],
       "timestamps": [
-        "PassTime for pass 7 missing hardware nanos: [(7, None), (11, Some(16916))]"
+        "PassTime for pass 7 missing hardware nanos: [(7, None), (11, Some(17000))]"
       ]
     },
     "stock_supplement": {
       "passed": 1,
       "failed": 1,
       "ignored": 0,
-      "command": 70,
+      "command": 99,
       "status": 101,
       "failures": [
         "wg_split"
@@ -1435,13 +1614,13 @@
       "passed": 105,
       "failed": 1,
       "ignored": 0,
-      "command": 71,
+      "command": 100,
       "status": 101,
       "failures": [
         "hardware_pass_timestamps_report_render_and_compute_nanos_batched_and_split"
       ],
       "timestamps": [
-        "PassTime for pass 7 missing hardware nanos: [(7, None), (11, Some(16834))]"
+        "PassTime for pass 7 missing hardware nanos: [(7, None), (11, Some(16916))]"
       ]
     },
     "live_decisions": {
@@ -1505,13 +1684,13 @@
       "passed": 105,
       "failed": 1,
       "ignored": 0,
-      "command": 86,
+      "command": 115,
       "status": 101,
       "failures": [
         "hardware_pass_timestamps_report_render_and_compute_nanos_batched_and_split"
       ],
       "timestamps": [
-        "PassTime for pass 7 missing hardware nanos: [(7, None), (11, Some(16917))]"
+        "PassTime for pass 7 missing hardware nanos: [(7, None), (11, Some(16958))]"
       ],
       "named_threads_reaching_k": 100,
       "wg_threads": 95,
@@ -1529,7 +1708,7 @@
       "passed": 1,
       "failed": 1,
       "ignored": 0,
-      "command": 87,
+      "command": 116,
       "status": 101,
       "failures": [
         "wg_split"
@@ -1730,7 +1909,7 @@
       "passed": 24,
       "failed": 0,
       "ignored": 4,
-      "command": 217,
+      "command": 246,
       "status": 0,
       "failures": [],
       "timestamps": [],
@@ -1830,8 +2009,8 @@
           602
         ]
       ],
-      "unchanged_in_regions": 366,
-      "unchanged_nonblank_in_regions": 362
+      "unchanged_in_regions": 341,
+      "unchanged_nonblank_in_regions": 337
     },
     "submit.rs": {
       "total": 591,
@@ -1876,5 +2055,6 @@
       "unchanged_nonblank_in_regions": 446
     }
   },
-  "suites_passed": false
+  "suites_passed": false,
+  "failure_parity": true
 }
