@@ -1,0 +1,51 @@
+// 0..4 locate a session. 5..7 are the corresponding locks, 8..10
+// the three record streams and 11 the command high-water mark.
+@export_abi
+pub fn xcli_store_name(id: u32,edit d: Slice[u8]) -> i64:
+	var p: u32=0
+	var ok=false
+	if id==0: ok=xf_put(edit d:,edit p:,s: b".exact3")
+	if id==1: ok=xf_put(edit d:,edit p:,s: b"feedback")
+	if id==2: ok=xf_put(edit d:,edit p:,s: b"sessions")
+	if id==3: ok=xf_put(edit d:,edit p:,s: b"active-session")
+	if id==4: ok=xf_put(edit d:,edit p:,s: b"meta.json")
+	if id==5: ok=xf_put(edit d:,edit p:,s: b".telemetry.lock")
+	if id==6: ok=xf_put(edit d:,edit p:,s: b".notes.lock")
+	if id==7: ok=xf_put(edit d:,edit p:,s: b".acks.lock")
+	if id==8: ok=xf_put(edit d:,edit p:,s: b"telemetry.jsonl")
+	if id==9: ok=xf_put(edit d:,edit p:,s: b"notes.jsonl")
+	if id==10: ok=xf_put(edit d:,edit p:,s: b"acks.jsonl")
+	if id==11: ok=xf_put(edit d:,edit p:,s: b"telemetry.seq")
+	if not ok: return -1
+	return as_i64(p)
+
+@export_abi
+pub fn xcli_epoch(valid: bool,seconds: u64) -> u64:
+	if valid: return seconds
+	return 0
+
+@export_abi
+pub fn xcli_no_detail(bits: u32) -> bool:
+	return (bits&15)==0
+
+// The host keeps the selected lock across the whole append. Commands
+// publish the sequence first. A later failure must not roll it back.
+// A missing stream, unlike a failed write, supplies an empty input.
+@export_abi
+pub fn xcli_store(kind,op: u32,ok: bool,edit state: Slice[u32]) -> u32:
+	if state.len<4 or op!=state[0] or kind==0 or kind>3: return 0
+	if op==0:
+		state[1]=kind
+		state[2]=kind+4
+		state[3]=kind+7
+		state[0]=1
+		if kind==2: state[0]=6
+		if kind==3: state[0]=9
+		return state[0]
+	if kind!=state[1] or op>9: return 0
+	var next=op+1
+	if op==4 or op==5 or op==8 or op==9:
+		if not ok: next=11
+		else if op!=4: next=10
+	state[0]=next
+	return next

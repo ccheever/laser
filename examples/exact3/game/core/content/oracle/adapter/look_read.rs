@@ -43,7 +43,7 @@ pub fn look_bake<G: crate::Game, A: Authored>() -> Result<Option<LookBake>, data
                 .unwrap()
                 != 0
             {
-                return Err(crate::present::scopes::description(b.description, expected));
+                return Err(crate::look_rows::no::description(b.description, expected));
             }
         }
     }
@@ -63,9 +63,9 @@ pub(crate) fn read<T: LookRow>(
     bake: Option<LookBake>,
     key: &str,
     mode: u32,
-    #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))] record: impl FnOnce(
-        crate::read::Dependency,
-    ),
+    #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))] recorder: Option<
+        &crate::read::Recorder<'_>,
+    >,
 ) -> T {
     let mut keys = Vec::new();
     for key in T::KEYS {
@@ -107,8 +107,8 @@ pub(crate) fn read<T: LookRow>(
     .unwrap();
     let data = baked.get(read.index as usize).map_or(&[][..], |r| r.2);
     #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
-    if read.dependency != 0 {
-        record(crate::read::Dependency::Look(read.row, read.key));
+    if let Some(recorder) = recorder {
+        observe(recorder, &read);
     }
     #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
     if provider == 3 {
@@ -117,10 +117,13 @@ pub(crate) fn read<T: LookRow>(
     let value = match k::gc_content_read_request(provider, &read, data).unwrap() {
         1 => data::decode(&data[read.first as usize..][..read.count as usize]).ok(),
         #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
-        2 => rows.unwrap().payload(read.slot),
+        2 => rows.unwrap().payload(&read),
         _ => None,
     };
     if k::gc_content_read_complete(read.code, value.is_some()).unwrap() != 0 {
+        #[cfg(not(target_arch = "wasm32"))]
+        std::panic::panic_any(crate::look_rows::no::missing(T::NAME, key));
+        #[cfg(target_arch = "wasm32")]
         crate::present::scopes::missing(T::NAME, key.into());
     }
     value.unwrap()
@@ -130,9 +133,7 @@ impl GlobalOut<'_> {
         #[cfg(all(target_arch = "wasm32", not(debug_assertions)))]
         return read(None, key, 0);
         #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
-        read(self.look_rows, self.bake, key, 0, |d| {
-            self.recorder.record(d)
-        })
+        read(self.look_rows, self.bake, key, 0, Some(self.recorder))
     }
 }
 impl Out<'_> {
@@ -140,9 +141,13 @@ impl Out<'_> {
         #[cfg(all(target_arch = "wasm32", not(debug_assertions)))]
         return read(None, key, 1);
         #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
-        read(self.global.look_rows, self.global.bake, key, 1, |d| {
-            self.global.recorder.record(d)
-        })
+        read(
+            self.global.look_rows,
+            self.global.bake,
+            key,
+            1,
+            Some(self.global.recorder),
+        )
     }
 }
 impl ViewTick<'_> {
@@ -150,6 +155,48 @@ impl ViewTick<'_> {
         #[cfg(all(target_arch = "wasm32", not(debug_assertions)))]
         return read(None, key, 2);
         #[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
-        read(self.look_rows, self.bake, key, 2, |_| unreachable!())
+        read(self.look_rows, self.bake, key, 2, None)
     }
+}
+
+#[cfg(not(all(target_arch = "wasm32", not(debug_assertions))))]
+fn observe(recorder: &crate::read::Recorder<'_>, read: &k::GcContentRead) {
+    use crate::read::Dependency;
+    let active = recorder.active.get();
+    #[cfg(debug_assertions)]
+    let faults = recorder.faults;
+    #[cfg(not(debug_assertions))]
+    let faults = 0;
+    let source = if active {
+        &recorder.reads
+    } else {
+        &recorder.outside
+    };
+    let mut entries = Vec::new();
+    for dep in &source.borrow().other {
+        if let Dependency::Look(row, key) = *dep {
+            entries.extend([3, row, key]);
+        }
+    }
+    let at = entries.len();
+    entries.extend([0; 3]);
+    let target = k::gc_content_record_look(
+        read.dependency != 0,
+        active,
+        faults,
+        read.row,
+        read.key,
+        &mut entries,
+    )
+    .unwrap();
+    let bank = match target {
+        0 => return,
+        1 => &recorder.reads,
+        2 => &recorder.outside,
+        _ => unreachable!("invalid dependency projection"),
+    };
+    assert_eq!(entries[at], 3);
+    bank.borrow_mut()
+        .other
+        .push(Dependency::Look(entries[at + 1], entries[at + 2]));
 }

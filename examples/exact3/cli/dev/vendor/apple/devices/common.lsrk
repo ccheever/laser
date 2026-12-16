@@ -1,0 +1,102 @@
+from "number.lsrk" import base_digits
+from "text.lsrk" import base_find
+
+const at_devices_bad: u32=0xffffffff
+
+fn at_devices_put(edit d: Slice[u8], p: u32, s: Slice[u8]) -> u32:
+	if p>d.len or s.len>d.len-p: return at_devices_bad
+	for i in 0..<s.len: d[p+i]=s[i]
+	return p+s.len
+
+fn at_devices_decimal(edit d: Slice[u8], p: u32, x: u64) -> u32:
+	facets fuel
+	if p>d.len: return at_devices_bad
+	let n=base_digits(bits: x, is_signed: false, edit dst: d.tail_mut(p))
+	if n<0: return at_devices_bad
+	return p+as_u32(n)
+
+fn at_devices_same(a,b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+fn at_devices_prefix(a,b: Slice[u8]) -> bool:
+	return a.len>=b.len and a.eq_at(0,b)
+
+fn at_devices_suffix(a,b: Slice[u8]) -> bool:
+	return a.len>=b.len and a.eq_at(a.len-b.len,b)
+
+@export_abi
+pub fn at_log_predicate(present: bool, pid: u32, edit d: Slice[u8]) -> u32:
+	facets fuel
+	var p: u32=0
+	if present:
+		p=at_devices_put(edit d:, p:, s: b"processID == ")
+		p=at_devices_decimal(edit d:, p:, x: as_u64(pid))
+		p=at_devices_put(edit d:, p:, s: b" OR ")
+	return at_devices_put(edit d:, p:, s: b"eventMessage BEGINSWITH \"Exact refused\"")
+
+record AtDevicesVersion:
+	major: u32
+	minor: u32
+	patch: u32
+	ok: bool
+
+fn at_devices_version(s: Slice[u8]) -> AtDevicesVersion:
+	facets fuel
+	let none=AtDevicesVersion(major: 0, minor: 0, patch: 0, ok: false)
+	let prefix=b"SimRuntime.iOS-"
+	let start=base_find(s:, needle: prefix, start: 0)
+	if start<0: return none
+	let tail=s.tail(as_u32(start)+prefix.len)
+	let again=base_find(s: tail, needle: prefix, start: 0)
+	var end=tail.len
+	if again>=0: end=as_u32(again)
+	var parts: FixedArray[u32,3]=fixed_new()
+	var p: u32=0
+	for i in 0..<3:
+		var j=p
+		while j<end and tail[j]!=45: j+=1
+		let value=at_devices_uint(tail.take(j).tail(p))
+		if value>4294967295:
+			if i<2: return none
+		else: parts[i]=as_u32(value)
+		if j==end:
+			if i==0: return none
+			break
+		p=j+1
+	return AtDevicesVersion(major: parts[0], minor: parts[1], patch: parts[2], ok: true)
+
+@export_abi
+pub fn at_parse_ios_version(s: Slice[u8], edit triple: Slice[u32]) -> bool:
+	facets fuel
+	if triple.len<3 or base_validate(s)!=as_u64(s.len): return false
+	let v=at_devices_version(s)
+	if not v.ok: return false
+	triple[0]=v.major
+	triple[1]=v.minor
+	triple[2]=v.patch
+	return true
+
+@export_abi
+pub fn at_os_label(s: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if base_validate(s)!=as_u64(s.len): return at_devices_bad
+	let v=at_devices_version(s)
+	if not v.ok: return at_devices_put(edit d:, p: 0, s:)
+	var p=at_devices_put(edit d:, p: 0, s: b"iOS ")
+	p=at_devices_decimal(edit d:, p:, x: as_u64(v.major))
+	p=at_devices_put(edit d:, p:, s: b".")
+	p=at_devices_decimal(edit d:, p:, x: as_u64(v.minor))
+	if v.patch!=0:
+		p=at_devices_put(edit d:, p:, s: b".")
+		p=at_devices_decimal(edit d:, p:, x: as_u64(v.patch))
+	return p
+
+@export_abi
+pub fn at_is_booted(state: Slice[u8]) -> bool:
+	return at_devices_same(a: state, b: b"Booted")
+
+@export_abi
+pub fn at_is_iphone(name, device_type: Slice[u8]) -> bool:
+	facets fuel
+	if base_validate(name)!=as_u64(name.len) or base_validate(device_type)!=as_u64(device_type.len): return false
+	return at_devices_prefix(a: name, b: b"iPhone") or base_find(s: device_type, needle: b"iPhone", start: 0)>=0

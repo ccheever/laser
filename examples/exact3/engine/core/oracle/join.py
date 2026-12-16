@@ -125,10 +125,15 @@ if __name__=="__main__":
     unit=work/"joined.lsrk"
     unit.write_text(join(files))
     laser=os.environ["LASER"]
-    r=subprocess.run([laser,"verify",unit,"--target=native64","--lean","--json"],cwd=work,stdout=subprocess.PIPE,text=True)
-    if r.returncode:
-        raise SystemExit(diagnosis(unit,r.stdout))
-    approval=json.loads(r.stdout)
-    assert approval["ok"] and approval["lean_certify_ok"]
-    print(approval["lean_approved_sites"],"of",approval["lean_total_sites"],"approved")
-    subprocess.run([laser,"build",unit,"--target=native64","--release","--lean","--emit-abi","native"],cwd=work,check=True)
+    # `./check.sh build`: the whole crate's K joined, verified with Lean and
+    # built for each target. No test and no Rust build.
+    for target in ["native64","wasm32"]:
+        r=subprocess.run([laser,"verify",unit,"--target="+target,"--lean","--json"],cwd=work,stdout=subprocess.PIPE,text=True)
+        if r.returncode:
+            raise SystemExit(target+": "+diagnosis(unit,r.stdout))
+        approval=json.loads(r.stdout)
+        assert approval["ok"] and approval["lean_certify_ok"],target
+        print(target,approval["lean_approved_sites"],"of",approval["lean_total_sites"],"approved",flush=True)
+        output=["--emit-abi","native"] if target=="native64" else ["-o","joined.wasm"]
+        subprocess.run([laser,"build",unit,"--target="+target,"--release","--lean",*output],cwd=work,check=True)
+    print("joined build passed on native64 and wasm32",flush=True)

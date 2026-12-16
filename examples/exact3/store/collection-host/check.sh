@@ -6,7 +6,8 @@ export CARGO_PROFILE_RELEASE_LTO=false
 export TMPDIR="$CARGO_TARGET_DIR/collection-host-tmp"
 mkdir -p "$TMPDIR"
 python3 -B oracle/snapshots.py
-if [[ "${1:-}" == sweep ]]; then exec python3 -B oracle/sweep.py; fi
+if [[ "${1:-}" == sweep ]]; then exec python3 -B oracle/sweep.py "$@"; fi
+python3 -B oracle/sweep.py
 if [[ "${1:-}" == bench ]]; then exec python3 -B oracle/check.py "$@"; fi
 CH_EVIDENCE=$(mktemp "$TMPDIR/collection-evidence.XXXXXXXX")
 export CH_EVIDENCE

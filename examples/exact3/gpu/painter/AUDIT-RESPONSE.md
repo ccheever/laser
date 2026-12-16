@@ -1,8 +1,112 @@
 # GPU painter audit response
 
+## Round 3, review of 31a620780c on compiler 3214567e
+
+The [current ledger](coverage.csv) and [evidence](evidence.json)
+supersede the counts in earlier sections.
+
+### H1. Public Gaussian weights
+
+The original gpu_blur family still passed all 22 cases after Y1
+changed the NaN radius to 1. [tiles.rs](oracle/tiles.rs) now feeds
+NaN, positive infinity and negative infinity directly into the public
+operation. The three radii are 0, 32 and 1. The NaN result starts with
+1.0 and has 35 positive zeroes. Replay checks all 36 words. The family
+passes 25 cases and both the vector stage and the family reject Y1 at
+test_gp_geometry_12. [check.py](oracle/check.py) also seeds Y1 on its own
+NaN row and requires a failed test in a completed three-arm report.
+Y3 still fails, now at test_gp_geometry_21.
+
+The [generated comparison](oracle/generated.rs) calls the unmodified
+public Rust function on another 200,000 sigmas and checks the radius
+and every weight bit. It includes arbitrary f32 words, nonfinite
+values and inputs near the normal working range. This supplements
+the 200,000 checks of each primitive against libm 0.2.16. We report
+host library differences separately. The optimized host probe also
+checks min and max on all four signed-zero pairs. The adapter passes
+the target architecture into K for decoration edges. Boundary tests
+exercise both target rules, half rounding, the shortest valid run,
+nonfinite edges and a unit advance that rounds away.
+
+### H2. Saved masks
+
+The [sharing probe](oracle/clip_growth.rs) failed on the old adapter
+after 2,000 saves. The original mask had only two owners where stock
+Rust had 2,002. [clip.lsrk](clip.lsrk) now assigns a u64 slot and
+writes one fixed-size tag and scissor record. Rust retains one Rc
+lease at the corresponding slot for a mask. On restore K chooses the
+slot to release. A save never serializes a mask. The nesting cost is
+one fixed row and at most one reference per level, plus the distinct
+masks themselves.
+
+The probe replaces the current clip, restores, checks identity and
+owner counts, tries an excess restore and compares a full applied mask
+at both 2,000 and 8,000 saves. Peak RSS is measured in separate
+processes. A separate local run also reached 300,000 saves on both
+paths, past the estimated old word limit. The current equivalent of
+Y4, changing the empty depth check to depth == 1, fails at
+test_gp_geometry_7. [Boundary cases](oracle/boundaries/clip.lsrk)
+exercise a slot past u32::MAX and the final two u64 depths without
+allocating billions of rows. Adapter buffer growth for copies and
+passes also caps the next allocation at the last representable word
+count.
+
+### H3. Cargo and graphics
+
+I reproduced Cargo exit 101 with E0433 in doctests. The original
+report missed that second failure behind device discovery. The
+[wrapper](oracle/adapter/wrapper.py) now shares the five externs
+with both forms of Cargo rustdoc flags. The check runs stock and
+adapted suites, including doctests, and compares totals, failed names
+and exits. A compiler failure, absent painter doctest result or
+incomplete run fails the integration gate.
+
+The Linux host has working Mesa lavapipe and SwiftShader software
+Vulkan implementations. The enabled painter tests pass on both.
+The reviewer observed 60 regular passes on Darwin on the earlier
+revision. Linux builds 52 of those tests. One glyph_and_blur case
+and seven memory_and_seeds cases are macOS-only. A new Metal run
+is still needed to verify the changes on that platform.
+
+### NOTE 1. Consuming the result
+
+[perturb.py](oracle/perturb.py) changes a successful K result in a
+test-only binding at one caller per process. It changes a scalar,
+status or output data after the ABI call has succeeded. It checks
+that the selected site was hit and that a caller panicked or the
+output diverged from the stock trace. Crashes, timeouts and compiler
+errors cannot earn a rejection. Eight sites initially survived.
+The added API assertions in [bypass.rs](oracle/bypass.rs) now expose
+all eight. Every one of 119 sites across 110 bindings is tested
+individually.
+
+[bypass.py](oracle/bypass.py) keeps the call inventory tests and
+adds a control that still calls gp_ink but returns stock premultiplied
+pixels. Its trace is identical and the caller ignores the perturbation.
+The same change reaches the caller with the real adapter. The other
+controls restore one caller or five whole modules.
+
+### Other notes and mutation evidence
+
+Rust still performs device calls and yields, retains typed batches,
+assembles Frame commands, holds Arc bitmap loans and invokes the
+rasterizer. The three affected rows remain partial. No serde derive
+implements EXGL. The generated differential includes refusals, exact
+error text and 1.2 million trials in each direction. All nine shared
+base files match snapshot 007.
+
+The three changed mutation families ran with a fast stored-vector
+stage, 40 faults apiece and two jobs. The final samples refused 37
+for gpu_blur, 38 for clip and 40 for positions. Five initial survivors
+in positions led to the new edge tests. The five remaining equivalent
+changes are in [mutation-survivors.tsv](mutation-survivors.tsv).
+The check verifies hashes and keeps the 28 earlier records under
+their own compiler pins. A copy with Y1 failed the hash check as well
+as the two behavioral stages.
+
 ## Review of 03cc742837 on compiler 3214567e
 
-The findings in this section use the numbering from the latest review.
+The findings in this section use the numbering from the second review.
 The [ledger](coverage.csv) credits ten complete source files at rung 2,
 including raster.rs. Three source files still have host-owned work.
 

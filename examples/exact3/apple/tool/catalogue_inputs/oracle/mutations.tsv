@@ -155,3 +155,11 @@ storage.lsrk	167	1	path.start>bytes.len or path.length>bytes.len-path.start	fals
 storage.lsrk	205	1	selected>=rows.len	true	refused	12	if selected>=rows.len: return 0
 storage.lsrk	219	1	i<split	true	refused	11	if i<split:
 storage.lsrk	259	1	dst.len!=1	true	refused	9	if dst.len!=1: return false
+projection.lsrk	20	1	==	!=	refused	8	if size== -4294967297: return -1
+projection.lsrk	29	1	<	<=	refused	8	if common<0: return 0
+projection.lsrk	30	1	common>as_i64(docs.len)	true	refused	7	if common>as_i64(docs.len): return -2
+projection.lsrk	41	1	count<0	false	SURVIVED	8	if count<0: return 0
+queue.lsrk	26	1	count>saved.len	false	refused	3	if count>saved.len: return false
+queue.lsrk	26	1	>	>=	refused	3	if count>saved.len: return false
+queue.lsrk	73	1	request.sequence!=sequence or request.generation!=generation or request.argument!=worker or request.handle!=entry	false	refused	3	if request.sequence!=sequence or request.generation!=generation or request.argument!=worker or request.handle!=entry: return 0
+queue.lsrk	92	1	q.failed	false	refused	2	if q.failed: queue[2]=1

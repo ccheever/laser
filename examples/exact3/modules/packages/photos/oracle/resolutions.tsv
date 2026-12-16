@@ -2,18 +2,6 @@ file	line	was	became	resolution
 lib.lsrk	18	>=	>	mutation-survivors.tsv
 lib.lsrk	21	>=	>	mutation-survivors.tsv
 lib.lsrk	23	<	<=	mutation-survivors.tsv
-native.lsrk	63	and	or	test_host_results_fault34
-native.lsrk	65	<=	<	test_host_results_fault35 test_host_results_fault36 test_host_results_fault37
-native.lsrk	118	kind==1	false	test_attachment_policy_fault30
-native.lsrk	118	kind==1	true	test_attachment_policy_fault31
-native.lsrk	118	==	!=	test_attachment_policy_fault32
-native.lsrk	145	tag==0	false	test_host_results_fault38
-native.lsrk	148	tag==3	true	test_host_results_fault39
-native.lsrk	162	take	true	test_attachment_policy_fault33
-native.lsrk	185	result==2	false	test_host_results_fault40
-native.lsrk	186	result==1	true	test_host_results_fault41
-native.lsrk	198	previous==4	false	test_host_results_fault42
-native.lsrk	201	previous==5	true	test_host_results_fault43
-wire.lsrk	37	>=	>	test_fragment_ends_fault45
-wire.lsrk	76	event==0	false	execution deadline
+native.lsrk	30	as_u32(part)==4294967295	false	test_mime_encoding_fault53
+native.lsrk	52	>	>=	test_mime_exact_fault54
 wire.lsrk	81	false	true	mutation-survivors.tsv

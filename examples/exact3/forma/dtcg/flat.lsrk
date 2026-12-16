@@ -1,0 +1,62 @@
+// Flat sources register axes and emit individual layers. Reserve the
+// complete write before publishing any links. An axis may introduce
+// two spellings, two dimension records and a scope.
+@export_abi
+pub fn forma_dtcg_flat(edit dst: Slice[u8]) -> u32:
+	if not forma_dt_book(edit dst:,flat: 1): return FORMA_SHORT
+	return dst.read_u32_le(FORMA_DT_FREE)
+
+@export_abi
+pub fn forma_dtcg_register(edit dst: Slice[u8],axis,value: Slice[u8]) -> u32:
+	if dst.len<92: return FORMA_SHORT
+	let room=dst.len-dst.read_u32_le(FORMA_DT_FREE)
+	if as_u64(room)<160+2*(as_u64(axis.len)+as_u64(value.len)): return FORMA_SHORT
+	return forma_dt_axis(edit dst:,axis:,value:)
+
+// Elementary scopes are base, scheme side, or registered axis
+// handles. An empty restriction means base. The layer's one
+// alternative may itself be the conjunction of several restrictions.
+fn forma_dp_limit(edit dst: Slice[u8],parts: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if parts.len==0: return forma_dt_scope(edit dst:,tag: 0,first: 0,second: 0)
+	var list: u32=0
+	if parts.len>2:
+		list=forma_dt_alloc(edit dst:,size: 12)
+		if list==0: return 0
+	for i in 0..<parts.len/2:
+		let tag=parts[i*2]
+		let arg=parts[i*2+1]
+		var scope=arg
+		if tag!=2: scope=forma_dt_scope(edit dst:,tag:,first: arg,second: 0)
+		if list==0: return scope
+		if not forma_dt_activate(edit dst:,list:,scope:): return 0
+	return forma_dt_scope(edit dst:,tag: 3,first: list,second: 0)
+
+// The caller has written counted definitions at the old free offset.
+// An unused batch supplies its reason just after the definitions.
+@export_abi
+pub fn forma_dtcg_insert(edit dst: Slice[u8],end,why: u32,parts: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if dst.len<92 or end>dst.len or parts.len%2!=0: return FORMA_SHORT
+	let begin=dst.read_u32_le(FORMA_DT_FREE)
+	if end<begin: return FORMA_SHORT
+	var at=begin
+	var count: u32=0
+	while at<end:
+		if end-at<24: return FORMA_SHORT
+		let next=dst.read_u32_le(at)
+		if next<at+24 or next>end: return FORMA_SHORT
+		count+=1
+		at=next
+	var free=end
+	if why!=0:
+		if why!=end or dst.len-why<4 or dst.read_u32_le(why)>dst.len-why-4: return FORMA_SHORT
+		free=why+4+dst.read_u32_le(why)
+	if as_u64(dst.len-free)<64+20*as_u64(count)+10*as_u64(parts.len): return FORMA_SHORT
+	if not forma_dt_keep(edit dst:,end: free): return FORMA_SHORT
+	var scopes: u32=0
+	if why==0:
+		let limit=forma_dp_limit(edit dst:,parts:)
+		scopes=forma_dt_one(edit dst:,scope: limit)
+	if not forma_dt_layer(edit dst:,begin:,end:,scopes:,reason: why): return FORMA_SHORT
+	return dst.read_u32_le(FORMA_DT_FREE)

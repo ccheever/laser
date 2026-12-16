@@ -1,0 +1,2 @@
+pub fn probe(c: u32, n: u64) -> u32:
+	return crc32c_u64(c:, n:)

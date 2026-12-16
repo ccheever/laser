@@ -1,0 +1,51 @@
+from "jobs_schema.lsrk" import ses_jobs_role_bytes, cli_design_path
+from "json.lsrk" import base_unquote
+from "pull.lsrk" import base_pull
+
+@export_abi
+pub fn ses_jobs_roles(edit dst: Slice[u8]) -> i64:
+	return ses_jobs_role_bytes(edit dst:)
+
+// Only a top-level string named forma can override app.forma. A later
+// duplicate wins even when it is not a string. Validate the entire JSON
+// before exposing a path. Invalid manifests act like missing manifests.
+fn ses_jobs_named(src: Slice[u8]) -> u32:
+	facets fuel
+	var state: FixedArray[u32,135]=fixed_new()
+	var key: FixedArray[u8,5]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	var named: u32=4294967295
+	var pending=false
+	// Each nonterminal event consumes at least one input byte.
+	var remaining=as_u64(src.len)+1
+	while remaining!=0:
+		remaining-=1
+		let event=base_pull(s: src,edit state: state.as_mut_slice())
+		if event>=16: return 4294967295
+		if event==0: return named
+		if pending:
+			pending=false
+			named=4294967295
+			if event==6: named=state[3]
+		if event==5 and state[1]==1:
+			let n=base_unquote(s: src,start: state[3],edit next: next.as_mut_slice(),edit dst: key.as_mut_slice())
+			pending=n==5 and key.as_slice().eq_at(0,b"forma")
+	return 4294967295
+
+// -1 no design, -2 insufficient output. The sole caller supplies
+// app.contract in the app directory. Token zero denotes the sibling.
+@export_abi
+pub fn ses_jobs_manifest(src: Slice[u8], exists: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let named=ses_jobs_named(src:)
+	let choice=cli_design_path(parent: true,named:,app: true,exists:,beside: 0)
+	if choice==4294967295: return -1
+	if choice==0:
+		let sibling=b"app.forma"
+		if dst.len<sibling.len: return -2
+		for i in 0..<sibling.len: dst[i]=sibling[i]
+		return as_i64(sibling.len)
+	var next: FixedArray[u32,1]=fixed_new()
+	let n=base_unquote(s: src,start: choice,edit next: next.as_mut_slice(),edit dst:)
+	if n<0: return -2
+	return n

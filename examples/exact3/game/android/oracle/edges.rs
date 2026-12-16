@@ -7,6 +7,22 @@ use exact_game_input::GamepadAxis;
 use exact_game_mount::Posted;
 use exact_game_session::Pad;
 
+// Normalize NaN payloads only. Signed zeros stay distinct.
+fn bits32(x: f32) -> u32 {
+    if x.is_nan() {
+        f32::NAN.to_bits()
+    } else {
+        x.to_bits()
+    }
+}
+fn bits64(x: f64) -> u64 {
+    if x.is_nan() {
+        f64::NAN.to_bits()
+    } else {
+        x.to_bits()
+    }
+}
+
 pub fn floats() {
     let vals = [
         0.,
@@ -36,8 +52,7 @@ pub fn floats() {
                 let got =
                     k::ga_host_facts(x, y, density, safe[0], safe[1], safe[2], safe[3]).unwrap();
                 assert_eq!(
-                    [got.x, got.y, got.scale, got.top, got.right, got.bottom, got.left]
-                        .map(f32::to_bits),
+                    [got.x, got.y, got.scale, got.top, got.right, got.bottom, got.left].map(bits32),
                     [
                         f.points[0],
                         f.points[1],
@@ -47,7 +62,7 @@ pub fn floats() {
                         f.safe[2],
                         f.safe[3]
                     ]
-                    .map(f32::to_bits),
+                    .map(bits32),
                     "{i} {j} {l}"
                 );
                 let Posted::Device {
@@ -62,11 +77,7 @@ pub fn floats() {
                     panic!()
                 };
                 let kp = k::ga_pointer(x, y).unwrap();
-                assert_eq!(
-                    [kp.x, kp.y].map(f64::to_bits),
-                    p.at.map(f64::to_bits),
-                    "{i} {j} {l}"
-                );
+                assert_eq!([kp.x, kp.y].map(bits64), p.at.map(bits64), "{i} {j} {l}");
                 let axis = GamepadAxis::ALL[(i + l) % 6];
                 let Posted::Device {
                     event: DeviceEvent::Pad(_, Pad::Axis(_, out)),
@@ -81,8 +92,10 @@ pub fn floats() {
                     panic!()
                 };
                 assert_eq!(
-                    k::ga_axis(axis as u32, x.to_bits()).unwrap(),
-                    out.to_bits(),
+                    bits32(f32::from_bits(
+                        k::ga_axis(axis as u32, x.to_bits()).unwrap()
+                    )),
+                    bits32(out),
                     "{i} {j} {l}"
                 );
                 let mut a = AndroidInputAdapter::new(density);
@@ -151,8 +164,8 @@ pub fn floats() {
                         ][row.tag as usize]
                     );
                     assert_eq!(
-                        points.map(f32::to_bits),
-                        [row.x, row.y].map(f32::to_bits),
+                        points.map(bits32),
+                        [row.x, row.y].map(bits32),
                         "{i} {j} {l}"
                     );
                 }
@@ -161,4 +174,49 @@ pub fn floats() {
         }
     }
     println!("host facts, pointer, axis and motion float combinations {cases}");
+}
+
+// Compare both runtime strings at equal length, at each mismatch
+// position and across shorter/longer inputs, including interior NUL.
+pub fn names() {
+    let mut cases = 0;
+    for candidate in [
+        "",
+        "a",
+        "a\0b",
+        "λ",
+        "drift",
+        "greybox",
+        "ê\n😀",
+        "a relatively long game name 12345",
+    ] {
+        let registration = Registered {
+            name: std::hint::black_box(candidate),
+            hosted: |_, _| unreachable!(),
+            bundle_sha256: None,
+            hosted_with_assets: None,
+        };
+        let prefix: String = candidate.chars().skip(1).collect();
+        let mut queries = vec![candidate.to_string(), prefix, format!("{candidate}!")];
+        for i in 0..candidate.chars().count() {
+            queries.push(
+                candidate
+                    .chars()
+                    .enumerate()
+                    .map(|(pos, c)| if i == pos { '#' } else { c })
+                    .collect(),
+            );
+        }
+        for word in queries {
+            for named in [true, false] {
+                let query = named.then_some(word.as_str());
+                let expected = chosen(&[registration], query).is_ok();
+                let got =
+                    k::ga_choose(word.as_bytes(), registration.name.as_bytes(), named).unwrap();
+                assert_eq!(got, expected, "candidate={candidate:?} query={query:?}");
+                cases += 1;
+            }
+        }
+    }
+    println!("runtime registration equality {cases}");
 }

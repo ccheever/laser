@@ -1,0 +1,72 @@
+// The view parser owns words 0..23. Save the requested arm, its stack
+// mark and span, the discard checkpoint and the pattern in 24..29.
+// Nested matches lend disjoint portions of the declaration scratch.
+const CS_SOURCE_MATCH_WORDS: u32=30
+
+fn cs_source_match_body(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack: Slice[u32], edit node: CsSourceNode, f: Slice[u32], edit saved: Arena[CsParser]) -> bool:
+  let body=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: f[25])
+  if body==CS_NONE: return false
+  if f[24]==0:
+    let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: f[11])
+    node.binder=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 185, tag: 0, n: 2, a: name, b: body, c: 0, d: 0, e: 0, g: 0)
+  else if f[24]==1:
+    node.attrs=body
+  else if f[20]==CS_P_DISCARD:
+    let restored=cs_p_discard_end(edit p:, saved: saved.at(f[28]))
+    x.logs=f[27]
+  else:
+    let arm=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 82, tag: 0, n: 3, a: f[29], b: body, c: f[26], d: 0, e: 0, g: 0)
+    if not cs_ex_push(edit x:, edit stk: stack, id: arm): return false
+  return x.status==0
+
+fn cs_source_match_error(edit x: CsEx, tokens: Slice[u32], r: CsResult, n: u32, edit msg: Slice[u8]) -> u32:
+  if r.status==CS_VIEW_DUP: return cs_ex_fail(edit x:, code: 101, at: cs_ex_token_span(tokens:, i: r.value), n:)
+  if r.status==CS_VIEW_ENUM: return cs_ex_fail(edit x:, code: 104, at: cs_ex_token_span(tokens:, i: r.value), n:)
+  if r.status==CS_VIEW_MATCH: return cs_source_view_message(edit x:, edit msg:, site: cs_ex_token_span(tokens:, i: r.value), prefix: b"contract-match-arms|", n:)
+  if r.status==CS_VIEW_ARROW: return cs_source_view_message(edit x:, edit msg:, site: cs_ex_token_span(tokens:, i: r.value), prefix: b"syntax-case-arrow|", n:)
+  return cs_source_view_error(edit x:, tokens:, r:, n:)
+
+fn cs_source_match(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit node: CsSourceNode, edit f: Slice[u32], edit saved: Arena[CsParser]) -> u32:
+  var unused: FixedArray[u32,1]=fixed_new()
+  if not node.indented:
+    for i in 0..<CS_SOURCE_MATCH_WORDS: f[i]=0
+    f[1]=node.head
+    p.pos=node.head
+  while true:
+    if node.indented:
+      if not cs_source_match_body(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit node:, f:, edit saved:): return CS_NONE
+      node.indented=false
+    let r=cs_p_node_match(edit p:, tokens:, text:, edit f:, edit rows: unused.as_mut_slice(), keys: tokens, names: b"", context: b"", edit dst: msg, edit events:)
+    if r.status==0:
+      if r.value==5:
+        return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 54, tag: 5, n: 5, a: 0, b: node.args, c: node.binder, d: node.attrs, e: node.span, g: 0)
+      let arms=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: node.start)
+      return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 54, tag: 6, n: 5, a: 0, b: node.args, c: CS_NONE, d: arms, e: node.span, g: 0)
+    if r.status==CS_VIEW_EXPR:
+      node.args=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
+      if node.args==CS_NONE: return CS_NONE
+      if cs_p_is_enum_match_ahead(p:, tokens:, text:): f[5]=1
+    else if r.status==CS_VIEW_PATTERN:
+      if f[20]==CS_P_DISCARD:
+        f[27]=x.logs
+        f[28]=saved.len
+        let before=cs_p_discard_begin(edit p:)
+        if not saved.push(before): return cs_ex_full(edit x:)
+      let at=cs_ex_token_span(tokens:, i: r.value)
+      let pat=cs_p_parse_match_pattern(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk: stack, edit msg:, arm: at)
+      if pat.status!=0: return CS_NONE
+      f[29]=pat.value
+      f[26]=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: at)
+      if x.status!=0: return CS_NONE
+    else if r.status==CS_VIEW_CHILDREN:
+      if r.value==0:
+        if not cs_ex_log(edit x:, edit side:, kind: 2, a: node.head, b: f[11], c: 0): return CS_NONE
+      f[24]=r.value
+      f[25]=x.top
+      node.indented=true
+      if cs_p_peek_kind(p:, tokens:)==CS_T_INDENT:
+        p.pos=p.pos+1
+        return 0
+    else:
+      return cs_source_match_error(edit x:, tokens:, r:, n: f[3], edit msg:)
+  return CS_NONE

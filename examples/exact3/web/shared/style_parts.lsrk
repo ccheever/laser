@@ -1,0 +1,241 @@
+from "file_map.lsrk" import WebFile, web_files_insert, web_files_none
+
+// Web's style Parts held in K (web/src/binding-styles.rs `Parts`, SEAMS.tsv
+// style-parts): the CSS one resource row collects while the bindings of
+// its nodes are visited. resource.rs (resources) creates it and reads it
+// back; binding-styles.rs (bindings) fills it.
+//
+// The caller owns the storage and lends it to every call:
+//   css      Arena[WebStyleCss], one row per string in push order. `id`
+//            is WEB_STYLE_STATIC for a static_css entry, WEB_STYLE_LINK
+//            for link_ink, and otherwise the live_css style id (< 65536).
+//            static_css is the static rows in order, live_css the live
+//            rows in order, link_ink the last link row;
+//   bytes    Arena[u8], the pool every css and token span points into. It
+//            only grows;
+//   tokens   Arena[WebFile] (file_map.lsrk), name to value in byte order
+//            of name, as BTreeMap<&str, String>;
+//   declared the StyleMask words: style id `s` is bit s%64 of word s/64;
+//   paint    Arena[u32], one pair per paint_parts entry: the site and the
+//            static index it was taken at.
+// A borrowed arena cannot cross the host boundary (Update 6): the root
+// that owns the arenas crosses with web_style_store and web_style_load.
+
+const WEB_STYLE_STATIC: u32=65536
+const WEB_STYLE_LINK: u32=65537
+const WEB_STYLE_NONE: u32=4294967295
+
+// One CSS string: its kind or live style id and its span in the pool.
+pub record WebStyleCss:
+	id: u32
+	text: u32
+	len: u32
+
+pub fn web_style_static() -> u32:
+	facets no_gc
+	return WEB_STYLE_STATIC
+
+pub fn web_style_link() -> u32:
+	facets no_gc
+	return WEB_STYLE_LINK
+
+fn web_style_span(off, len, size: u32) -> bool:
+	facets no_gc
+	return off<=size and len<=size-off
+
+// Appends text to the pool and a row for it. False when storage refuses
+// or the pool would pass 4 GiB; the rows are then as before.
+fn web_style_push(edit css: Arena[WebStyleCss], edit bytes: Arena[u8], id: u32, text: Slice[u8]) -> bool:
+	facets fuel
+	if as_u64(bytes.len)+as_u64(text.len)>as_u64(WEB_STYLE_NONE): return false
+	let at=bytes.len
+	for i in 0..<text.len:
+		if not bytes.push(text[i]): return false
+	return css.push(WebStyleCss(id:, text: at, len: text.len))
+
+// static_css.push(text)
+pub fn web_style_add_static(edit css: Arena[WebStyleCss], edit bytes: Arena[u8], text: Slice[u8]) -> bool:
+	facets fuel
+	return web_style_push(edit css:, edit bytes:, id: WEB_STYLE_STATIC, text:)
+
+// live_css.push((style, text)); style is a u16.
+pub fn web_style_add_live(edit css: Arena[WebStyleCss], edit bytes: Arena[u8], style: u32, text: Slice[u8]) -> bool:
+	facets fuel
+	if style>65535: return false
+	return web_style_push(edit css:, edit bytes:, id: style, text:)
+
+// link_ink = Some(text). The static push binding-styles.rs makes beside
+// it is a separate web_style_add_static.
+pub fn web_style_set_link(edit css: Arena[WebStyleCss], edit bytes: Arena[u8], text: Slice[u8]) -> bool:
+	facets fuel
+	return web_style_push(edit css:, edit bytes:, id: WEB_STYLE_LINK, text:)
+
+// static_css.len()
+pub fn web_style_static_count(css: Arena[WebStyleCss]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	for r in 0..<css.len:
+		if css[r].id==WEB_STYLE_STATIC: n+=1
+	return n
+
+// live_css.len()
+pub fn web_style_live_count(css: Arena[WebStyleCss]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	for r in 0..<css.len:
+		if css[r].id<=65535: n+=1
+	return n
+
+// The row of the k-th live string (live) or of the k-th row with this id,
+// or WEB_STYLE_NONE.
+fn web_style_nth(css: Arena[WebStyleCss], live: bool, id, k: u32) -> u32:
+	facets no_gc, fuel
+	var seen: u32=0
+	for r in 0..<css.len:
+		let c=css[r].id
+		if (live and c<=65535) or (not live and c==id):
+			if seen==k: return r
+			seen+=1
+	return WEB_STYLE_NONE
+
+// The row of static_css[k], or WEB_STYLE_NONE.
+pub fn web_style_static_row(css: Arena[WebStyleCss], k: u32) -> u32:
+	facets no_gc, fuel
+	return web_style_nth(css:, live: false, id: WEB_STYLE_STATIC, k:)
+
+// The row of live_css[k], or WEB_STYLE_NONE.
+pub fn web_style_live_row(css: Arena[WebStyleCss], k: u32) -> u32:
+	facets no_gc, fuel
+	return web_style_nth(css:, live: true, id: 0, k:)
+
+// The row of link_ink (the last one set), or WEB_STYLE_NONE when None.
+pub fn web_style_link_row(css: Arena[WebStyleCss]) -> u32:
+	facets no_gc, fuel
+	var found=WEB_STYLE_NONE
+	for r in 0..<css.len:
+		if css[r].id==WEB_STYLE_LINK: found=r
+	return found
+
+// A row's kind or live style id, or WEB_STYLE_NONE outside the arena.
+pub fn web_style_id(css: Arena[WebStyleCss], r: u32) -> u32:
+	facets no_gc
+	if r>=css.len: return WEB_STYLE_NONE
+	return css[r].id
+
+// A row's text length, or WEB_STYLE_NONE outside the arena.
+pub fn web_style_len(css: Arena[WebStyleCss], r: u32) -> u32:
+	facets no_gc
+	if r>=css.len: return WEB_STYLE_NONE
+	return css[r].len
+
+// Whether row r holds exactly want.
+pub fn web_style_text_is(css: Arena[WebStyleCss], bytes: Arena[u8], r: u32, want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if r>=css.len: return false
+	let c=css[r]
+	if c.len!=want.len or not web_style_span(off: c.text, len: c.len, size: bytes.len): return false
+	for i in 0..<want.len:
+		if bytes[c.text+i]!=want[i]: return false
+	return true
+
+// tokens.insert(name, value). The token map is file_map's: name order is
+// byte order and a repeated name keeps its first position.
+pub fn web_style_token(edit tokens: Arena[WebFile], edit bytes: Arena[u8], name, value: Slice[u8]) -> bool:
+	facets fuel
+	return web_files_insert(edit index: tokens, edit bytes:, path: name, content: value)!=web_files_none()
+
+// declared.set(style). False when the style is outside the mask.
+pub fn web_style_declare(edit declared: Slice[u64], style: u32) -> bool:
+	facets no_gc
+	let w=style/64
+	if w>=declared.len: return false
+	declared[w]=declared[w]|(as_u64(1)<<as_u64(style%64))
+	return true
+
+// declared.has(style); false outside the mask.
+pub fn web_style_declared(declared: Slice[u64], style: u32) -> bool:
+	facets no_gc
+	let w=style/64
+	if w>=declared.len: return false
+	return ((declared[w]>>as_u64(style%64))&1)==1
+
+// paint_parts.push((site, static_css.len()))
+pub fn web_style_paint(edit paint: Arena[u32], css: Arena[WebStyleCss], site: u32) -> bool:
+	facets fuel
+	let at=web_style_static_count(css:)
+	if not paint.push(site): return false
+	if paint.push(at): return true
+	// Undo the half pair; pop cannot fail on the row just pushed.
+	if paint.pop(): return false
+	return false
+
+// paint_parts.len()
+pub fn web_style_paint_count(paint: Arena[u32]) -> u32:
+	facets no_gc
+	return paint.len/2
+
+// paint_parts[k].0 (site) when part is 0, .1 (static index) when 1;
+// WEB_STYLE_NONE outside.
+pub fn web_style_paint_at(paint: Arena[u32], k, part: u32) -> u32:
+	facets no_gc
+	if part>1 or k>=paint.len/2: return WEB_STYLE_NONE
+	return paint[k*2+part]
+
+fn web_style_word(s: Slice[u8], at: u32) -> u32:
+	facets no_gc
+	requires s.len>=4
+	if at>s.len-4: return WEB_STYLE_NONE
+	return as_u32(s[at])|(as_u32(s[at+1])<<8)|(as_u32(s[at+2])<<16)|(as_u32(s[at+3])<<24)
+
+// Appends every row of a flat list in list order: per row the id and the
+// text length as u32 little-endian, then the text. False when the list is
+// malformed, an id is neither a kind nor a u16, or storage refuses; rows
+// before the failure stay.
+pub fn web_style_load(edit css: Arena[WebStyleCss], edit bytes: Arena[u8], flat: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	while at<flat.len:
+		if flat.len<8 or at>flat.len-8: return false
+		let id=web_style_word(s: flat, at:)
+		let n=web_style_word(s: flat, at: at+4)
+		at+=8
+		if n>flat.len-at: return false
+		if id>65535 and id!=WEB_STYLE_STATIC and id!=WEB_STYLE_LINK: return false
+		if not web_style_push(edit css:, edit bytes:, id:, text: flat.tail(at).take(n)): return false
+		at+=n
+	return true
+
+fn web_style_put_word(edit dst: Slice[u8], at, v: u32) -> bool:
+	facets no_gc
+	if dst.len<4 or at>dst.len-4: return false
+	dst[at]=as_u8(v&255)
+	dst[at+1]=as_u8((v>>8)&255)
+	dst[at+2]=as_u8((v>>16)&255)
+	dst[at+3]=as_u8(v>>24)
+	return true
+
+// Writes the rows as the flat list web_style_load reads, in push order.
+// Returns the byte count, -1 when dst is too short, -2 when a row lies
+// outside the pool.
+pub fn web_style_store(css: Arena[WebStyleCss], bytes: Arena[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var at: u32=0
+	for r in 0..<css.len:
+		let c=css[r]
+		if not web_style_span(off: c.text, len: c.len, size: bytes.len): return -2
+		if as_u64(at)+8+as_u64(c.len)>as_u64(dst.len): return -1
+		if not web_style_put_word(edit dst:, at:, v: c.id): return -1
+		if not web_style_put_word(edit dst:, at: at+4, v: c.len): return -1
+		at+=8
+		for i in 0..<c.len:
+			dst[at+i]=bytes[c.text+i]
+		at+=c.len
+	return as_i64(at)
+
+// The flat size web_style_store needs.
+pub fn web_style_stored_len(css: Arena[WebStyleCss]) -> u64:
+	facets no_gc, fuel
+	var n: u64=0
+	for r in 0..<css.len:
+		n+=8+as_u64(css[r].len)
+	return n

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+plan_reads.lsrk	17	1	a== -1	false	refused	1	if a== -1: return CliFpVia(kind: 1,name: 0,expr: 0)
+plan_reads.lsrk	35	1	<	<=	refused	1	if status<0: return false
+plan_reads.lsrk	42	1	row.op==6 and row.value<split	true	refused	1	if row.op==6 and row.value<split: return row.value
+plan_reads.lsrk	42	1	<	<=	refused	1	if row.op==6 and row.value<split: return row.value
+plan_reads.lsrk	43	1	row.op==7 and row.value<size-split	true	refused	1	if row.op==7 and row.value<size-split: return split+row.value
+plan_reads.lsrk	52	1	store!=CLI_FP_NONE	true	refused	1	if store!=CLI_FP_NONE:
+plan_reads.lsrk	58	1	<	<=	refused	0	for i in 0..<stop:
+plan_reads.lsrk	60	1	i<start and row.store!=store	true	refused	1	if i<start and row.store!=store: continue
+plan_reads.lsrk	61	1	not cli_fp_loaded(row)	false	refused	1	if not cli_fp_loaded(row): continue
+plan_reads.lsrk	62	1	row.op==2	false	refused	1	if row.op==2:
+plan_reads.lsrk	62	1	row.op==2	true	refused	1	if row.op==2:
+plan_reads.lsrk	66	1	and	or	refused	1	if source!=CLI_FP_NONE and not edges.push(CliFpEdge(target:,source:)): return false
+plan_reads.lsrk	66	1	!=	==	refused	1	if source!=CLI_FP_NONE and not edges.push(CliFpEdge(target:,source:)): return false
+plan_reads.lsrk	84	1	false	true	refused	1	if not cli_fp_edges(b:,aliases:,edit ops:,edit edges:,target: op.value,store: j,split:,size:): return false
+plan_reads.lsrk	84	1	not	(removed)	refused	1	if not cli_fp_edges(b:,aliases:,edit ops:,edit edges:,target: op.value,store: j,split:,size:): return false
+plan_reads.lsrk	87	1	kind==2	true	refused	1	if kind==2: target+=split
+plan_reads.lsrk	88	1	false	true	refused	1	if not cli_fp_edges(b:,aliases:,edit ops:,edit edges:,target:,store: CLI_FP_NONE,split:,size:): return false
+plan_reads.lsrk	88	1	not cli_fp_edges(b:,aliases:,edit ops:,edit edges:,target:,store: CLI_FP_NONE,split:,size:)	false	refused	1	if not cli_fp_edges(b:,aliases:,edit ops:,edit edges:,target:,store: CLI_FP_NONE,split:,size:): return false
+plan_reads.lsrk	98	1	not cli_fp_loaded(row)	true	refused	1	if not cli_fp_loaded(row): continue
+plan_reads.lsrk	98	1	not	(removed)	refused	1	if not cli_fp_loaded(row): continue
+plan_reads.lsrk	104	1	==	!=	refused	1	if src==CLI_FP_NONE or held.at(src)==0: continue
+plan_reads.lsrk	104	1	==	!=	refused	1	if src==CLI_FP_NONE or held.at(src)==0: continue
+plan_reads.lsrk	112	1	==	!=	refused	1	if hit.kind==1 and hit.expr==0: return
+plan_reads.lsrk	120	1	hit.kind==2	true	refused	1	if hit.kind==2: cli_fp_put(edit dst:,edit n:,s: b"{\"token\":")
+plan_reads.lsrk	121	1	hit.kind==3	true	refused	1	else if hit.kind==3: cli_fp_put(edit dst:,edit n:,s: b"{\"slot\":")
+plan_reads.lsrk	121	1	==	!=	refused	1	else if hit.kind==3: cli_fp_put(edit dst:,edit n:,s: b"{\"slot\":")
+plan_reads.lsrk	125	1	hit.expr!=0	false	refused	1	if hit.expr!=0: cli_fp_byte(edit dst:,edit n:,c: 125)
+plan_reads.lsrk	125	1	hit.expr!=0	true	refused	1	if hit.expr!=0: cli_fp_byte(edit dst:,edit n:,c: 125)
+plan_reads.lsrk	137	1	<	<=	refused	0	for j in 0..<size:
+plan_reads.lsrk	139	1	not cli_fp_same(b:,x: name,y: b.read_u32_le(p))	true	refused	1	if not cli_fp_same(b:,x: name,y: b.read_u32_le(p)): continue
+plan_reads.lsrk	141	1	==	!=	refused	1	if (look==0 and k!=3) or (look!=0 and k!=look): continue
+plan_reads.lsrk	144	1	at!=CLI_FP_NONE	false	refused	1	if at!=CLI_FP_NONE: place=at
+plan_reads.lsrk	144	1	at!=CLI_FP_NONE	true	refused	1	if at!=CLI_FP_NONE: place=at
+plan_reads.lsrk	150	1	false	true	refused	1	cli_fp_str(edit dst:,edit n:,b:,id: name,trim: false)
+plan_reads.lsrk	154	1	state==2	true	refused	1	else if state==2: cli_fp_put(edit dst:,edit n:,s: b",\"state\":\"focus-visible\"")
+plan_reads.lsrk	175	1	not	(removed)	refused	1	if not cli_fp_flow(b:,aliases:,edit ops:,edit edges:,edit held:): return -3
+plan_reads.lsrk	182	1	not cli_fp_program(b:,code: b.read_u32_le(row),edit ops:)	false	refused	1	if not cli_fp_program(b:,code: b.read_u32_le(row),edit ops:): return -3
+plan_reads.lsrk	182	1	not	(removed)	refused	1	if not cli_fp_program(b:,code: b.read_u32_le(row),edit ops:): return -3
+plan_reads.lsrk	184	1	hit.kind!=0	false	refused	1	if hit.kind!=0: cli_fp_write_site(b:,row:,hit:,edit dst:,edit n:)
+plan_reads.lsrk	184	1	!=	==	refused	1	if hit.kind!=0: cli_fp_write_site(b:,row:,hit:,edit dst:,edit n:)

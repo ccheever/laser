@@ -36,13 +36,70 @@ The production group needs no additional frozen declarations.
 
 ## For the lead
 
-The aggregate provider check on aa4e82d684 stops at
-`game/core/shared/records.lsrk differs from its provider`. Game Data
-added 49 record lines and extended shapes_test, values_test and
-diagnostics_test by 112, 73 and 63 lines. Please refresh those four
-published files together. The three production function files
-already match. Schema uses the exact Core publication.
+**Joined check at 31a620780c.** The stock provider gate reports
+shared/lerp.lsrk differs from its provider. Game Math has changed
+tie handling. A separate byte comparison also finds differences in
+shared/fields.lsrk, fields_test.lsrk, sort.lsrk and sort_test.lsrk
+relative to Game Data. Please refresh the published copies. The
+shared check stops at the resourcewire sweep because its generated
+shared/data_codec.lsrk has changed. Please rerun that sweep against
+the current codec. Schema uses the published Core projection.
 
+**Data at 31a620780c.** The Camp probe now checks both save forms
+against the pinned Parsed reader. For exact-shape loads use
+gc_schema_section to locate the appropriate ID in the specified
+namespace. Retain the capture for packed sections and a separate
+destination per compact section. A sealed claim needs a matching
+external digest. The outbox digest is separate. On a parser error gc_schema_section
+returns at, why, detail and version from Parsed with its code and
+leaves the loan empty. This does not open
+a World. Supply a registered typed installer for the decoded Table
+and each Pack and Fighter, a shared-value identity owner, allocator
+and checkpoint roots and the hash and rollback operations on those
+same roots. Keep evolution separate from the exact-wire entry.
+The parser still takes a single slice for the original capture.
+
+**Declarations at 9103dc16d5.** The forced outside-read warning
+passes with the shared recorder and the debug-only location loan.
+Use gc_schema_record with the current bank, op 17 for rows, 16 for
+explicit dependencies, 4 for resource access and 6 for before.
+Retain the first caller location on a newly appended outside
+resource key. Swap that key-to-site data at the same successful
+commit as outside and consult the preceding bank before recycling.
+The published triples cannot represent a Rust Location. The scratch
+driver keeps those pointers in a private side table. For the joined
+implementation add a site handle alongside the outside entry,
+a borrowed source map and an output for the selected site before
+bank rotation. The complete comparison of retained Sim roots and
+the paged resource callback are still open.
+
+**Registry at 9103dc16d5.** The new ColumnEntry.kind binding
+uses the shared directory, with saved shape handles indexing the
+list and no shape on derived columns. K computes the layout from raw
+alignment, stride, class, clone and drop facts. The host checks it
+against the typed constructor before installation. Supply those
+facts at registration time plus an installation interface for
+TypeId, clone, drop, encode and decode glue. The only public source
+of these today is invoking the typed kind factory. Its existing
+allocation layout cannot be bypassed safely when handing a Kind to
+Rust Store. The column directory alone cannot create a typed Kind.
+
+The closed Table, Blob and Seen path now consumes resourceinfo and
+resourcewire. An exact declared wire and the registered body and ID
+are required together. Return the three body codes at registration
+for these exact types. The public ResourceEntry has no such tag,
+and a name or shape alone cannot identify its Rust implementation.
+Supply additional body registrations for custom types, the typed
+constructor for each owned or shared field, and a World claim to
+retain the decoded root. An evolving Reader still needs the actual
+migration plan and current callbacks. The current projection copies
+bytes before releasing its temporary pool. The resource slots and
+open AnyResource installation remain with World.
+
+The four shared Data copies reported at aa4e82d684 were refreshed.
+The generated codec and shapes siblings both define GDReader.
+The catalog import uses the lead's data_module on the private
+shape internals exactly as in the production join.
 
 **Data after the shared publication.** The alternate Rust entry now
 routes all ten aggregate calls from data and both derive_names calls
@@ -70,8 +127,7 @@ points still need a directory of actual Sim roots tied to the same
 allocator, a ResourceNested paged comparison callback with registered
 body identity, and an authoring traversal with unit/default callbacks.
 GsCaptureState alone has no resource, hierarchy or saved-file roots.
-The ignored warning still requires the authored read site from the
-presentation warning owner.
+The resource warning is now exercised by the recorder path above.
 
 **Engine after the shared publication.** The marks adapter now passes
 both eight-word windows and the stamp arrays to gc_engine_window.

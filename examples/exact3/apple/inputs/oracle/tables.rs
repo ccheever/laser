@@ -16,6 +16,7 @@ fn main(){
                  -f64::MAX,f64::MAX,-1.,1.,19.25];
     let mut ops=0;
     let mut samples=0;
+    let mut zero_ties=0;
     let mut seed=987654321_u64;
     let mut next=||{seed^=seed<<13;seed^=seed>>7;seed^=seed<<17;seed};
     let mut rows=InputRows::default();
@@ -53,6 +54,15 @@ fn main(){
     }
     for (key,v) in tickets {assert_eq!(exchanges.remove(&key),Some(v))}
     assert!(exchanges.0.is_empty());
+    let mut ties=0;
+    for line in include_str!("zeros.tsv").lines() {
+        let parts=line.split_whitespace().map(|s|s.parse::<u64>().unwrap()).collect::<Vec<_>>();
+        let [x,y,_,maximum]=parts[..] else {panic!("invalid zero probe row")};
+        let sample=k::ai_sample(f64::from_bits(y),f64::from_bits(x),0.,false,cfg!(target_arch="aarch64")).unwrap();
+        assert_eq!(sample.to_bits(),maximum,"raw={x:x}, last={y:x}");
+        ties+=1;
+    }
+    assert_eq!(ties,4);
     let mut clock=SharedClock::new();
     clock.now_fn=Some(now);
     for a in special {for b in special {for c in special {
@@ -65,11 +75,21 @@ fn main(){
             clock.host_origin=aligned.then_some(c);
             clock.last_ms=a;
             unsafe {SAMPLE=b}
-            equal(clock.sample(),k::ai_sample(a,b,c,aligned).unwrap());
+            equal(clock.sample(),k::ai_sample(a,b,c,aligned,cfg!(target_arch="aarch64")).unwrap());
+            // Exercise the audited x86-64 rule even when the host is ARM.
+            // Compare bits for every zero tie in the same input grid.
+            let raw=if aligned {b-c} else {b};
+            if a==0. && raw==0. {
+                equal(a,k::ai_sample(a,b,c,aligned,false).unwrap());
+                let expected=if a.is_sign_negative() && raw.is_sign_negative(){-0.}else{0.};
+                equal(expected,k::ai_sample(a,b,c,aligned,true).unwrap());
+                zero_ties+=1;
+            }
             equal(clock.to_host_ms(b),k::ai_translate(b,c,aligned,true).unwrap());
             equal(clock.to_engine_ms(b),k::ai_translate(b,c,aligned,false).unwrap());
             samples+=1;
         }
     }}}
+    assert!(zero_ties>0);
     println!("{ops} {samples}");
 }

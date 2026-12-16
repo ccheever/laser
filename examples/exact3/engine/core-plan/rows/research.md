@@ -21,10 +21,10 @@ vendor/read.lsrk extracts CoreColumnRead from its types. The map indexes
 UTF-8 trie edges and their subtree counts. A root clone adds a reference.
 A failed edit drops its trial root. Removing a last descendant returns
 prefix ids to the snapshot's free list. Directory and membership iteration
-use unsigned and byte order respectively. The 94 map steps compare copied
+use unsigned and byte order respectively. The 100 map steps compare copied
 private Rust modules linked to the pinned crate and its actual Ordered.
 Coverage includes shared prefixes, an empty key, U+0000, Unicode,
-replacement, repeated erasure, snapshots, rollback and maximum u32.
+replacement, repeated erasure, snapshots, rollback and both sides of the 32-bit boundary.
 The K-only small arena check refuses a partial edit and then succeeds on
 a shorter key. Path splitting costs more operations per byte than Rust's
 string-key tree. Arena capacity is retained for reuse until owner drop.
@@ -94,16 +94,23 @@ instance retirement and remounts still need the mounted owner. See
 Short loans, a full epoch, alias table endpoints, the exact u64 charge
 limit, decimal overflow, equal heap keys, overlapping selectors and
 invalid cursor offsets required extra tests after mutation. The selective
-[sweep](oracle/sweep.tsv) caught 310 of 313 samples. Its three surviving
-changes affect an unreachable return and two private guards implied by
-caller checks. [The survivor ledger](mutation-survivors.tsv) records
+[sweep](oracle/sweep.tsv) exercises each implementation file. The
+manifest commits to the source, compiler pin, vectors, scripts, shared
+providers, vendor copies and the individual results. It accounts for 540
+refusals and six equivalences in 546 samples. The audit refresh covered
+index, readers, roots, owner, runs, patch, patch_store, retained, payload,
+sequence, install and moves. Eight unchanged implementations retain
+their earlier sample under the same compiler pin. [The survivor ledger](mutation-survivors.tsv) records
 the reasons. Repeat a changed sample with `./check.sh sweep runs` or
 omit the name to check all source digests and sample changed sources.
 The two tie failures must be actual test failures. The 20 named faults
 must compile, then fail at runtime.
 The native audit also skips each generated call separately. A second
-control runs the real map wrappers on the 94 inputs with each of 15
-operations disabled independently. These controls do not establish that
+control runs the real map wrappers on the 100 inputs with each of 16
+operations disabled independently. The run wrappers have 12 such checks.
+The trace also substitutes the original Rust map_old function on borrowed
+spans. The method guard requires a position call and detects the bypass
+even if Rust computes the correct answer. These controls do not establish that
 every mounted call site can be bypassed independently.
 
 The compiler rejected an edited word arena slice, so the second sort
@@ -112,18 +119,18 @@ gate in both the planner and the command replay. Separate coalescing,
 removal and command comparison functions verified. The new compiler
 identified the loop in the replay. A concurrent ABI rebuild in scratch
 also produced an unresolved symbol during development. The adapted build
-now takes a frozen copy of both archives and generated bindings and uses
+now takes a frozen copy of the archives and generated bindings and uses
 a separate Cargo target. Stock and adapted tests preserve all assertions.
 
 ## Timing and memory
 
 [The paired samples](baseline.json) use 188,000 selections per arm with
-equal checksums. On the shared Linux host the Rust median was 40.34 ms
-(range 33.33 to 61.25 ms) and K was 47.60 ms (34.10 to 71.37 ms).
-Median peak RSS was 11,520 KiB for Rust and 10,752 KiB for K. Rust
+equal checksums. On the shared Linux host the Rust median was 43.87 ms
+(range 35.94 to 73.06 ms) and K was 36.03 ms (35.21 to 49.33 ms).
+Median peak RSS was 10,752 KiB for each arm. Rust
 allocates the weights, predecessor and flags vectors. K allocates the
 chain in one arena and the caller lends flags. Each K call also crosses
-the generated ABI. Pair ratios varied from 0.94 to 1.18. Alternating
+the generated ABI. Pair ratios varied from 0.49 to 1.16. Alternating
 the order reduces systematic warmup effects but cannot isolate machine
 contention. There is no independent noise control or integrated timing
 claim. The typed snapshot adapter performs extra row ID copies. The
@@ -144,7 +151,7 @@ builds. No other group or shared source was edited.
 A diagnostic rerun of combined.build excluded only admission.
 It passed 112 steps including a second whole-archive link with
 libcohort.a inserted just before --no-whole-archive. Verification
-approved 10,204 of 17,721 sites across 19 groups. The result is
+approved 10,218 of 17,746 sites across 19 groups. The result is
 under without_admission in the same evidence file. The joined
 owner list still lacks the kept and loan modules. The extra link
 checks symbol compatibility with the actual group archive. Cargo
@@ -200,8 +207,9 @@ module including moves, visits, deletions, identity reads, owner contents
 and indices. The same cases exercise stage_order. It checks all 64
 recurring flag combinations plus present and absent indices, nested
 values and the binary64 pairs. The portable tests exercise malformed
-spans, output lengths, cursor states and retry. Allocation failure in
-the underlying arena has no injectable test hook. Structured keys in
+spans, output lengths, cursor states and retry. A two-byte text arena refuses
+a three-byte insertion after the span and addition were staged. The
+retry checks all three lengths and a complete lookup. Structured keys in
 the adapter are encoded on demand and can cost more than pointer equality.
 
 ### Page append
@@ -239,7 +247,7 @@ The reference trace also includes the real runs and position adapters
 in a separate module. The model lends one slot per old leaf to both.
 The comparison covers both move destinations, deletion order, address
 replacement, old and new identity lookup, str loans, visit accounting
-and all five Recurring calls. Disabling each of eleven methods in turn
+and all five Recurring calls. Disabling each of twelve methods in turn
 has to fail the comparison. The count of transitions comes from the
 calls that finished. The million raw-bit key pairs are also embedded in
 up to five alternating option, record and list layers.
@@ -297,3 +305,22 @@ passed. The actual suffix path calls unique_len and identity_index
 through dyn Kept, including list::Standing and Fresh. Retained frames
 are created only at render time. The ledger, suffix and committed cache
 stay in the data provider. No per-row scan was added to the append path.
+
+
+## Wide logical positions
+
+The Rust oracle returned None for an old position of 4,294,967,299
+against a one-element span starting at 3. The old adapter wrapped the
+index to 3. Triples, map queries, insertion positions, cursor offsets,
+weights and length arithmetic now use u64. An optional run index can
+reserve the largest value because an index is strictly below the length.
+A position map stores arbitrary values, so it needs an independent
+presence flag. Both zero and the largest usize round-trip. Reader cells
+use the same two-word directory and an optional next cursor so iteration
+can finish after the largest cell without wrapping.
+
+The wide tests represent huge runs with a few records. They exercise
+logical sizes without allocating billions of kept objects. Native owner
+bindings still check physical slice lengths against i32::MAX. No
+measurement here covers a multi-gigabyte single key or a resident
+collection of 2^32 rows. Each empty snapshot also allocates a session.

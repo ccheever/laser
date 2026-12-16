@@ -1,78 +1,105 @@
 # Apple tool selection
 
-All three assigned source files have K implementations. The selection
-group inherited a working port. This branch added exact worker stderr
-sizing and retry behavior in K, reduced adapter workspace growth,
-checked the public interface and refreshed the differential and
-integration evidence. There are no shared layout or compiler requests.
+The selection group owns eleven pinned Rust files. The three production
+files were already complete at rung 2. This pass moved image-symbol
+accumulation across windows and ordered vector ID publication into K.
+Three internal consumers now use that vector directly. Rust provides
+the public set type, static string addresses, an open predicate and
+the requested host operations. The dictionary executes on every call.
+No coverage row changed rung. See [ownership.md](ownership.md).
 
 | Highest rung | Files | Rust lines |
 | --- | ---: | ---: |
 | 0, untouched tests | 2 | 1,799 |
 | 1 | 0 | 0 |
-| 2, complete sources | 3 | 1,786 |
+| 2, complete production | 3 | 1,786 |
 | 2, replayed tests | 6 | 1,050 |
 | 3 or 4 | 0 | 0 |
 | Total | 11 | 4,635 |
 
-Rung 2 totals 9 files and 2,836 lines. No coverage outside the group
-is claimed. The adapter and oracle are excluded. K owns decisions,
-scratch state, byte parsing, refusal order and retry protocols. Rust
-projects borrowed inputs, lends storage, performs filesystem and
-process requests, and returns Rust values to the original callers.
+Rung 2 covers 9 files and 2,836 lines. The production order contains
+51 local K files with 3,904 physical lines. The totals exclude host
+scaffolding, vendored code, adapter lines and the oracle.
 
-## Results
+## Pre-change control
 
-On compiler 3214567e and Exact3 fa6a2bcc, 4,988 fresh Rust records
-matched the saved input and output stream byte for byte. With six
-private checks, 4,994 passed on each native arm and in Wasm. Lean
-approved 6,187 native sites with 3,983 residual and 93,907 Wasm test
-sites with 28,417 residual. All ten base inputs match snapshot 007.
+The fresh baseline on compiler 3214567e compared the same 4,988 Rust
+records and passed 4,994 tests per native arm and in Wasm. It rejected
+all 111 early exits. Both library runs passed 423 and failed the same
+Swift source limit. The Mac dependent passed 128 on stock and 127
+on the linked build. The latter failed the AppKit resting-offset
+assertion again in a full independent invocation. The differential
+gate rejected that mismatch. The earlier control failed on the stock
+side. Both receipts are preserved alongside the first port history.
 
-One million cases each covered typed plans, link plans, registries,
-roles, composed roster replies and stderr payloads. Additional sets
-covered 2,197 perturbed rosters, 4,608 row combinations and six SVG
-limits. The optimized image_roots baseline over 21 pairs measured
-1,024,875 ns Rust and 3,057,917 ns K per 20,000 calls. Median paired
-increase was 199.76%. Host allocations went from 15,000 calls and
-1,280,000 bytes to 10,000 calls and 720,000 bytes. No peak-memory
-claim. Raw samples are in oracle/pairs.csv.
+## Current check
 
-The nine focused query faults were detected against 392 applicable
-records. One kmutate fault per K file gave 49 comparison failures and
-one syntax refusal. An additional compilable glyph change failed
-comparison. The detailed drawing run rejected 186 of 186 with no
-timeout on 171 applicable traces. These sets overlap. The original nine
-whole-library seed builds and exhaustive split-archive sweep were
-not rerun across the entire tree. The earlier evidence is retained separately.
+The full `./check.sh` run on compiler 3214567e and Exact3 fa6a2bcc
+ended with a dependent outcome mismatch. The recorded failure is
+retained in [evidence.json](evidence.json). A second, separately
+recorded pair passed all 128 active dependent tests on both builds
+with identical names and outcomes. See [oracle/paired.json](oracle/paired.json).
 
-The standalone adapter bypassed 71 direct bodies in selection.rs, five
-through helpers and eight folded into callers. Six accessors or callers
-and an inline test stayed in Rust. The probe observed 67,730 calls and
-rejected all 111 independent bypasses. Two exported helpers are called
-only from K. All eight assigned Rust test files retained their hashes.
+* All 4,988 fresh Rust records matched byte for byte. With six
+  private tests, 4,994 checks passed per native arm and in Wasm.
+  Two additional handoff cases passed per native arm and in Wasm.
+  Both host boundary cases passed on the three native arms.
+* Lean approved 6,197 sites with 3,987 residual in the release
+  library. The Wasm test build had 93,917 approved and 28,421
+  residual. All ten base inputs matched snapshot 007 byte for byte.
+* One million cases each covered typed plans, link plans, registries,
+  role queries, composed roster replies, worker stderr and numeric
+  scale inputs. The predicates agreed on 250,624 unit scales. The
+  image differential checked 5,107,275 successive page results.
+* Five byte readers each matched one million Rust comparisons,
+  including 31,250 accepted cases per reader. Additional checks
+  covered 2,197 roster perturbations, 4,608 link row sets, six SVG
+  limits and four loan tests including three real symbol splits.
+* The new handoff sweep rejected 39 of 40 faults. There were 32
+  value failures and seven compiler refusals. One larger private
+  array is equivalent. The previous 50-file sample, nine query
+  faults and 186 drawing faults were retained with their pin and
+  input hashes. The original 50 included 49 value refusals and
+  one build refusal, with an additional compilable glyph fault
+  rejected. These overlapping checks are separate from an exhaustive
+  sweep. The current archive passed the original native comparison.
+* The probe traced 67,790 calls across 111 selection bindings and
+  one direct dictionary binding. All 112 skips and all 112 observed
+  Rust answer substitutions were detected. Each altered response
+  produced a different record. The per-entry processes used one
+  instrumented binary. The four selection exports used internally
+  by K are listed in the receipt.
 
-The two selection filters each passed 73 tests including 69 within
-selection and four captured-input tests. Six were ignored. The clock
-binary ignored all three cases. Explicit ignored suspension failed
-on both sides. The Apple library passed 423 on each side with the same
-Swift source-limit failure, 43 ignored and the PID 1 case excluded.
-The K-linked exact-macos dependent passed 128 across 14 suites, with
-77 ignored. See BLOCKERS.md for initial failures and host constraints.
+## Original test outcomes
 
-The receipt combines stages of ./check.sh verify run separately using
-the same work directory. Its stock-to-linked comparison is red on the
-initial dependent discrepancy. The unchanged repository gate passed
-after two timeouts. Rung 3 remains blocked by the stock failure and
-the excluded signal test. Archive, Linux linker and simulator cases
-keep selection_tests.rs and clock_selection.rs below whole-file replay.
+All eight assigned test sources retained their hashes. Both builds
+passed the same 73 active filtered tests, with six ignored. The clock
+binary ignored three tests. The explicitly enabled ignored suspension
+case failed identically on four missing registrations. Each Apple
+library run passed 423 cases and failed the same Swift source ceiling,
+with 43 ignored and the PID 1 case excluded. The first Mac pair
+passed 128 on Rust and 127 with K linked, with 77 ignored on each.
+The only difference was the AppKit resting-offset assertion. The
+second pair passed 128 with 77 ignored on each. No test was changed
+or removed to resolve that discrepancy.
 
-A fresh independent stock build passed the same 128 dependent tests
-with the same names and outcomes. This result is recorded beside the
-initial failure. The exact first-run comparison still rejects the
-difference. The next work belongs to the upstream Swift, registry,
-archive and platform owners. No lane-local production item remains.
+## Measurement and limits
 
-After merging aa4e82d684 the unchanged npm gate passed again in 40.25
-seconds with 22 cap tests and 2,371 checked references. All 301 receipt
-input hashes, three prior host receipts and 11 source line counts match.
+The optimized image_roots benchmark ran 21 alternating pairs, each
+with 20,000 queries. Median Rust time was 1,124,833 ns and median K
+time including the adapter was 4,069,916 ns. The median paired
+increase was 193.51%. Allocation calls and bytes on the host went
+from 15,000 and 1,280,000 to 10,000 and 720,000. This measures
+allocation traffic, without a peak memory estimate. Shared host
+timings varied widely. See [the raw samples](oracle/pairs.csv).
+
+The unmodified repository gate passed in 51.28 seconds after two
+reference-scan timeouts. The final repository check passed in 39.01
+seconds with 0 errors and 0 unchecked references.
+
+Rung 3 remains blocked by the stock Swift ceiling and the excluded
+signal case. The explicitly enabled suspension assertion also fails
+on both builds. The remaining whole-file checks require release
+archive observations, a Linux linker and simulator execution.
+[BLOCKERS.md](BLOCKERS.md) describes the host boundaries and
+[repro](repro/) contains the two minimal K cases.

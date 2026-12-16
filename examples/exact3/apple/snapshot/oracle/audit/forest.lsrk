@@ -1,0 +1,62 @@
+@export_abi
+pub fn test_apple_base_boundary() -> bool:
+	let last: u64=18446744073709551615
+	if apple_snapshot_base(actual: 7, supplied: last-1, mode: 2)!=last: return false
+	if apple_snapshot_base(actual: 7, supplied: last, mode: 2)!=0: return false
+	if apple_snapshot_base(actual: 7, supplied: last, mode: 1)!=7: return false
+	return apple_snapshot_base(actual: 7, supplied: last, mode: 0)==last
+
+@export_abi
+pub fn test_apple_zero_root() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,24]=fixed_new()
+	var hidden: FixedArray[u32,2]=fixed_new()
+	var dst: FixedArray[u32,2]=fixed_new()
+	rows[5]=2
+	rows[16]=4294967295
+	rows[21]=1
+	if apple_snapshot_up(rows: rows.as_slice(), p: 8)!=0: return false
+	if apple_snapshot_up(rows: rows.as_slice(), p: 16)!=8: return false
+	if apple_snapshot_index(rows: rows.as_slice(), id: 0)!=0: return false
+	if apple_snapshot_index(rows: rows.as_slice(), id: 4294967295)!=1: return false
+	if apple_snapshot_index(rows: rows.as_slice(), id: 3)!=4294967295: return false
+	if apple_snapshot_parent(rows: rows.as_slice(), id: 3)!=-1: return false
+	if apple_snapshot_parent(rows: rows.as_slice(), id: 0)!=-1: return false
+	if apple_snapshot_parent(rows: rows.as_slice(), id: 4294967295)!=0: return false
+	if apple_snapshot_children(rows: rows.as_slice(), id: 0, edit dst: dst.as_mut_slice())!=1 or dst[0]!=4294967295: return false
+	if apple_snapshot_children(rows: rows.as_slice(), id: 3, edit dst: dst.as_mut_slice())!=0: return false
+	hidden[0]=1
+	if apple_snapshot_walk(rows: rows.as_slice(), hidden: hidden.as_slice(), edit dst: dst.as_mut_slice())!=1 or dst[0]!=4294967295: return false
+	hidden[0]=0
+	if apple_snapshot_walk(rows: rows.as_slice(), hidden: hidden.as_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=0 or dst[1]!=4294967295: return false
+	// Deliberately corrupt the only child into a self cycle.
+	rows[16]=0
+	return apple_snapshot_walk(rows: rows.as_slice(), hidden: hidden.as_slice(), edit dst: dst.as_mut_slice())==4294967295
+
+@export_abi
+pub fn test_apple_column_groups() -> bool:
+	facets fuel
+	var held: FixedArray[u32,16]=fixed_new()
+	var rows: FixedArray[u32,24]=fixed_new()
+	var geom: FixedArray[u32,10]=fixed_new()
+	var rects: FixedArray[u32,11]=fixed_new()
+	var roles: FixedArray[u32,2]=fixed_new()
+	var blank: FixedArray[u32,1]=fixed_new()
+	let none=blank.as_slice().take(0)
+	let packet=b"\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x3d\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00"
+	let exact=rects.as_slice().take(10)
+	if apple_snapshot_apply(wire: packet.take(55), schema: 61, rects: exact, roles: none, removed: none, held: held.as_slice(), prior: none, edit rows: rows.as_mut_slice(), edit geom: geom.as_mut_slice())!=7: return false
+	if apple_snapshot_apply(wire: packet, schema: 61, rects: exact.take(5), roles: none, removed: none, held: held.as_slice(), prior: none, edit rows: rows.as_mut_slice(), edit geom: geom.as_mut_slice())!=7: return false
+	if apple_snapshot_apply(wire: packet, schema: 61, rects: rects.as_slice(), roles: none, removed: none, held: held.as_slice(), prior: none, edit rows: rows.as_mut_slice(), edit geom: geom.as_mut_slice())!=7: return false
+	if apple_snapshot_apply(wire: packet, schema: 61, rects: exact, roles: roles.as_slice().take(1), removed: none, held: held.as_slice(), prior: none, edit rows: rows.as_mut_slice(), edit geom: geom.as_mut_slice())!=7: return false
+	if apple_snapshot_apply(wire: packet, schema: 61, rects: exact, roles: none, removed: roles.as_slice().take(1), held: held.as_slice(), prior: none, edit rows: rows.as_mut_slice(), edit geom: geom.as_mut_slice())!=7: return false
+	if apple_snapshot_apply(wire: packet, schema: 61, rects: exact, roles: none, removed: none, held: held.as_slice().take(7), prior: none, edit rows: rows.as_mut_slice(), edit geom: geom.as_mut_slice())!=25: return false
+	held[5]=1
+	if apple_snapshot_apply(wire: packet, schema: 61, rects: exact, roles: none, removed: none, held: held.as_slice(), prior: none, edit rows: rows.as_mut_slice(), edit geom: geom.as_mut_slice())!=25: return false
+	held[5]=0
+	roles[1]=7
+	if apple_snapshot_apply(wire: packet, schema: 61, rects: exact, roles: roles.as_slice(), removed: none, held: held.as_slice(), prior: none, edit rows: rows.as_mut_slice(), edit geom: geom.as_mut_slice())!=0: return false
+	if not apple_snapshot_modal(geom: geom.as_slice()): return false
+	if apple_snapshot_apply(wire: packet, schema: 61, rects: exact, roles: roles.as_slice(), removed: held.as_slice().take(2), held: held.as_slice(), prior: none, edit rows: rows.as_mut_slice(), edit geom: geom.as_mut_slice())!=0: return false
+	return not apple_snapshot_modal(geom: geom.as_slice())

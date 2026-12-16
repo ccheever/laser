@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+vectors.lsrk	7	1	job.len!=3 or generation==0	false	refused	4	if job.len!=3 or generation==0: return 6
+vectors.lsrk	7	1	or	and	refused	4	if job.len!=3 or generation==0: return 6
+vectors.lsrk	7	1	job.len!=3 or generation==0	true	refused	4	if job.len!=3 or generation==0: return 6
+vectors.lsrk	8	1	!=	==	refused	4	if action!=job[0] or sequence!=job[2] or action>=4: return 6
+vectors.lsrk	8	1	action!=job[0] or sequence!=job[2] or action>=4	true	refused	4	if action!=job[0] or sequence!=job[2] or action>=4: return 6
+vectors.lsrk	8	1	action!=job[0] or sequence!=job[2] or action>=4	false	refused	4	if action!=job[0] or sequence!=job[2] or action>=4: return 6
+vectors.lsrk	9	1	action==0	false	refused	4	if action==0:
+vectors.lsrk	12	1	host	false	refused	5	if host: job[0]=1
+vectors.lsrk	14	1	generation!=job[1]	true	refused	4	if generation!=job[1]: return 6
+vectors.lsrk	15	1	ok	false	refused	4	if ok:
+vectors.lsrk	15	1	ok	true	refused	4	if ok:
+vectors.lsrk	25	1	and	or	refused	4	if dir.len!=0 and dir[dir.len-1]!=47: at_sources_add(edit w:, edit dst:, b"/")
+vectors.lsrk	25	1	!=	==	refused	4	if dir.len!=0 and dir[dir.len-1]!=47: at_sources_add(edit w:, edit dst:, b"/")
+vectors.lsrk	25	1	!=	==	refused	4	if dir.len!=0 and dir[dir.len-1]!=47: at_sources_add(edit w:, edit dst:, b"/")
+vectors.lsrk	25	1	dir.len!=0 and dir[dir.len-1]!=47	true	refused	4	if dir.len!=0 and dir[dir.len-1]!=47: at_sources_add(edit w:, edit dst:, b"/")
+vectors.lsrk	25	1	dir.len!=0 and dir[dir.len-1]!=47	false	refused	4	if dir.len!=0 and dir[dir.len-1]!=47: at_sources_add(edit w:, edit dst:, b"/")
+vectors.lsrk	31	1	<	<=	refused	0	for kind in 0..<2:
+vectors.lsrk	32	1	==	!=	refused	5	if kind==0:
+vectors.lsrk	32	1	kind==0	false	refused	4	if kind==0:
+vectors.lsrk	32	1	kind==0	true	refused	4	if kind==0:
+vectors.lsrk	44	1	!=	==	refused	4	if base_validate(root)!=as_u64(root.len) or base_validate(dir)!=as_u64(dir.len): return 0
+vectors.lsrk	44	1	or	and	refused	4	if base_validate(root)!=as_u64(root.len) or base_validate(dir)!=as_u64(dir.len): return 0
+vectors.lsrk	44	1	!=	==	refused	4	if base_validate(root)!=as_u64(root.len) or base_validate(dir)!=as_u64(dir.len): return 0
+vectors.lsrk	44	1	base_validate(root)!=as_u64(root.len) or base_validate(dir)!=as_u64(dir.len)	false	refused	4	if base_validate(root)!=as_u64(root.len) or base_validate(dir)!=as_u64(dir.len): return 0
+vectors.lsrk	45	1	!=	==	refused	4	if base_validate(sdk)!=as_u64(sdk.len) or base_validate(triple)!=as_u64(triple.len): return 0
+vectors.lsrk	46	1	host and (base_validate(module_dir)!=as_u64(module_dir.len) or base_validate(cache)!=as_u64(cache.len))	true	refused	5	if host and (base_validate(module_dir)!=as_u64(module_dir.len) or base_validate(cache)!=as_u64(cache.len)): return 0
+vectors.lsrk	46	1	!=	==	refused	5	if host and (base_validate(module_dir)!=as_u64(module_dir.len) or base_validate(cache)!=as_u64(cache.len)): return 0
+vectors.lsrk	46	1	and	or	refused	5	if host and (base_validate(module_dir)!=as_u64(module_dir.len) or base_validate(cache)!=as_u64(cache.len)): return 0
+vectors.lsrk	46	1	!=	==	refused	4	if host and (base_validate(module_dir)!=as_u64(module_dir.len) or base_validate(cache)!=as_u64(cache.len)): return 0
+vectors.lsrk	47	1	and	or	refused	5	if host and cache.len>0 and cache[cache.len-1]!=0: return 0
+vectors.lsrk	47	1	>	>=	refused	4	if host and cache.len>0 and cache[cache.len-1]!=0: return 0
+vectors.lsrk	48	1	<	<=	refused	0	for pass in 0..<2:
+vectors.lsrk	49	1	==	!=	refused	5	var w=AtSourcesWriter(n: 0, write: pass==1)
+vectors.lsrk	55	1	host	true	refused	4	if host:
+vectors.lsrk	55	1	host	false	refused	5	if host:
+vectors.lsrk	60	1	development	true	refused	5	if development:
+vectors.lsrk	74	1	w.n>as_u64(dst.len)	true	refused	4	if w.n>as_u64(dst.len): return -as_i64(w.n)
+vectors.lsrk	74	1	>	>=	refused	4	if w.n>as_u64(dst.len): return -as_i64(w.n)
+vectors.lsrk	74	1	w.n>as_u64(dst.len)	false	refused	4	if w.n>as_u64(dst.len): return -as_i64(w.n)
+vectors.lsrk	75	1	w.write	true	refused	4	if w.write: return as_i64(w.n)

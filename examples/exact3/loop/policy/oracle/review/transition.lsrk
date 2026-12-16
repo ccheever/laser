@@ -1,0 +1,12 @@
+fn lo_policy_test_fragment(s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var lex=PtLex(depth: 0, mode: 0, hashes: 0)
+	var state: FixedArray[u64,7]=fixed_new()
+	return lo_policy_fragment(edit lex:, edit state: state.as_mut_slice(), s:)
+
+pub fn test_lo_policy_revision_lookahead() -> bool:
+	facets no_gc, fuel
+	if lo_policy_test_fragment(s: b" bx######")!=3: return false
+	if lo_policy_test_fragment(s: b" br######")!=1: return false
+	if lo_policy_test_fragment(s: b" 'a'     ")!=4: return false
+	return lo_policy_test_fragment(s: b" '\\u{1234")==1

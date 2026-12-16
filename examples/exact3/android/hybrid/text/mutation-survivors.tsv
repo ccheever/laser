@@ -1,3 +1,4 @@
 file	line	was	became	reason
 text/cache.lsrk	21	<	<=	At exactly 0xfffffbff subtraction yields zero, identical to the saturating branch.
-text/measure.lsrk	34	lines<f32_from_bits(0x3f800000)	false	Wrapping requires a positive finite width and a strictly larger natural width. Division rounds to at least one, so its ceiling cannot be below one.
+text/measure.lsrk	42	<	<=	At exactly one line the new branch assigns the same binary32 word already present.
+text/boot.lsrk	4	>	>=	With exactly one run both returns are one. Counts zero and greater than one take unchanged paths.

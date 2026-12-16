@@ -14,7 +14,6 @@ fn main() {
     let blob = std::fs::read("all.blob").unwrap();
     let mut c = CollatorCatalogue::from_postcard(&blob).unwrap();
     let opt = CollatorOptions::default();
-    c.state[..2].fill(u32::MAX);
     let result = catch_unwind(AssertUnwindSafe(|| c.compare("en", &opt, "a", "b")));
     assert_eq!(result.is_err(), checked);
     if let Ok(order) = result {

@@ -1,0 +1,9 @@
+file	line	was	became	reason
+inert.lsrk	7	<	<=	The only differing length is eight. A header without any node slots returns zero for every ID even with a zero node count.
+socket.lsrk	7	false	true	The second Boolean selects uppercase hexadecimal digits. base_padded never reads it for decimal formatting.
+seed.lsrk	12	<	<=	At the end of the input the extra search for the nonempty head always returns minus one and breaks without changing the split.
+socket.lsrk	6	10	11	Every u32 PID fits ten decimal digits. The eleventh scratch byte is neither needed nor copied.
+socket.lsrk	7	0	1	A minimum width of one is identical to zero since base_padded emits at least one digit even for PID zero.
+visits.lsrk	39	log[i]!=10	true	The only added byte is the terminating LF. Trimming the whole line always removes that whitespace.
+visits.lsrk	50	<	<=	The extra empty field at the end contains no equals sign. It cannot publish a value or affect a previous hit.
+visits.lsrk	54	hi==limit	false	At the limit the next iteration exits since lo becomes limit plus one. The marker has already been removed so the addition always fits u32.

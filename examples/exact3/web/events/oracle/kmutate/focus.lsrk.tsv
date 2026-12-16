@@ -1,6 +1,6 @@
 file	line	class	was	became	result	seconds	source
-focus.lsrk	5	1	flags>15	false	refused	1	if flags>15: return -3
-focus.lsrk	7	1	!=	==	refused	2	let custom=(flags&14)!=0
+focus.lsrk	5	1	flags>15	false	refused	3	if flags>15: return -3
+focus.lsrk	7	1	!=	==	refused	3	let custom=(flags&14)!=0
 focus.lsrk	17	1	(flags&1)!=0	false	refused	2	if (flags&1)!=0:
 focus.lsrk	35	1	!=	==	refused	2	if (flags&8)!=0:
 focus.lsrk	37	1	(flags&4)!=0	true	refused	2	if (flags&4)!=0:
@@ -11,31 +11,31 @@ focus.lsrk	57	1	!=	==	refused	2	if (rows<<shift)!=mantissa: return 0xffffffff
 focus.lsrk	65	1	included==0 or arms.len%3!=0	false	refused	2	if included==0 or arms.len%3!=0: return false
 focus.lsrk	65	1	==	!=	refused	2	if included==0 or arms.len%3!=0: return false
 focus.lsrk	68	1	(kind==0 or kind==2) and arms[i*3+2]==0	false	refused	2	if (kind==0 or kind==2) and arms[i*3+2]==0: return false
-focus.lsrk	80	1	not web_focus_reachable(included: 1, arms:)	true	refused	1	if not web_focus_reachable(included: 1, arms:): return false
-focus.lsrk	82	1	true	false	refused	3	var matched=true
-focus.lsrk	89	1	kind==2	false	refused	4	if kind==2:
+focus.lsrk	80	1	not web_focus_reachable(included: 1, arms:)	true	refused	3	if not web_focus_reachable(included: 1, arms:): return false
+focus.lsrk	82	1	true	false	refused	2	var matched=true
+focus.lsrk	89	1	kind==2	false	refused	2	if kind==2:
 focus.lsrk	90	1	<	<=	refused	2	while offset<origin.len and origin[offset+1]!=2: offset+=3
 focus.lsrk	91	1	==	!=	refused	2	if offset==origin.len or origin[offset]!=arms[i*3]: matched=false
 focus.lsrk	91	1	or	and	refused	2	if offset==origin.len or origin[offset]!=arms[i*3]: matched=false
-focus.lsrk	91	1	false	true	refused	3	if offset==origin.len or origin[offset]!=arms[i*3]: matched=false
+focus.lsrk	91	1	false	true	refused	2	if offset==origin.len or origin[offset]!=arms[i*3]: matched=false
 focus.lsrk	94	1	value==0xffffffff	false	refused	3	if value==0xffffffff: total=0
-focus.lsrk	94	1	==	!=	refused	2	if value==0xffffffff: total=0
-focus.lsrk	95	1	>	>=	refused	2	else if value>1 and total>0: total=2
+focus.lsrk	94	1	==	!=	refused	3	if value==0xffffffff: total=0
+focus.lsrk	95	1	>	>=	refused	3	else if value>1 and total>0: total=2
 focus.lsrk	96	1	!=	==	refused	2	else if kind!=0 or value!=1:
 focus.lsrk	96	1	!=	==	refused	2	else if kind!=0 or value!=1:
 focus.lsrk	99	1	matched and depth>0	true	refused	3	if matched and depth>0:
 focus.lsrk	105	1	true	false	refused	3	return true
-focus.lsrk	110	1	!=	==	refused	4	if origin.len%3!=0 or arms.len%3!=0: return 0xffffffffffffffff
+focus.lsrk	110	1	!=	==	refused	2	if origin.len%3!=0 or arms.len%3!=0: return 0xffffffffffffffff
 focus.lsrk	117	1	state==0xffffffffffffffff	false	refused	2	if state==0xffffffffffffffff: return 2
 focus.lsrk	118	1	(state>>4)!=0	false	refused	2	if (state>>4)!=0: return as_u32(((state>>2)&3)>1)
-focus.lsrk	118	1	(state>>4)!=0	true	refused	1	if (state>>4)!=0: return as_u32(((state>>2)&3)>1)
-focus.lsrk	125	1	web_focus_named(present:, name:, id:)	true	refused	3	if web_focus_named(present:, name:, id:): return 2
+focus.lsrk	118	1	(state>>4)!=0	true	refused	2	if (state>>4)!=0: return as_u32(((state>>2)&3)>1)
+focus.lsrk	125	1	web_focus_named(present:, name:, id:)	true	refused	2	if web_focus_named(present:, name:, id:): return 2
 focus.lsrk	138	1	length>targets.len-at	true	refused	2	if length>targets.len-at: return 2
 focus.lsrk	147	1	==	!=	refused	2	if enabled==0 or has_id==0 or repeated==0: return 0
-focus.lsrk	147	1	==	!=	refused	2	if enabled==0 or has_id==0 or repeated==0: return 0
-focus.lsrk	147	1	enabled==0 or has_id==0 or repeated==0	true	refused	7	if enabled==0 or has_id==0 or repeated==0: return 0
-focus.lsrk	150	1	==	!=	refused	2	if named==0:
+focus.lsrk	147	1	==	!=	refused	3	if enabled==0 or has_id==0 or repeated==0: return 0
+focus.lsrk	147	1	enabled==0 or has_id==0 or repeated==0	true	refused	2	if enabled==0 or has_id==0 or repeated==0: return 0
+focus.lsrk	150	1	==	!=	refused	3	if named==0:
 focus.lsrk	161	1	==	!=	refused	2	if kind==0 and tag==1:
 focus.lsrk	161	1	kind==0 and tag==1	true	refused	2	if kind==0 and tag==1:
 focus.lsrk	164	1	kind!=2	false	refused	2	if kind!=2: return 2
-focus.lsrk	167	1	==	!=	refused	1	return web_focus_range(number: as_u32(ops[0]==0), call_range: as_u32(ops[1]==33 and callee==57), terminal: as_u32(ops[2]==40), bits:)
+focus.lsrk	167	1	==	!=	refused	2	return web_focus_range(number: as_u32(ops[0]==0), call_range: as_u32(ops[1]==33 and callee==57), terminal: as_u32(ops[2]==40), bits:)

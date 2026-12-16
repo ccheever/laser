@@ -148,7 +148,11 @@ if 'bench' in sys.argv:
     sys.exit(0)
 
 def run_fuzz():
-    compile_rust(P('oracle/fuzz.rs').resolve(),w/'fuzz',True)
+    # fuzz.rs includes with_content.rs, the lib.rs body policies.harvest wrote.
+    import policies
+    policies.with_content(r/'session/src',w)
+    shutil.copyfile('oracle/fuzz.rs',w/'fuzz.rs')
+    compile_rust(w/'fuzz.rs',w/'fuzz',True)
     out=run(w/'fuzz',cwd=r)
     line=next(l for l in reversed(out.splitlines()) if l.startswith('{'))
     summary=json.loads(line)
@@ -271,6 +275,10 @@ def integrate():
     proof['rung3']['appkit_trace']=replay
     import probe
     proof['rung3']['suite_calls']=sorted(calls)
+    # R9: the unchanged suites call exactly the recorded K exports. A reverted
+    # adapter entry drops its own call (oracle/entries.py) and fails here.
+    expected=set(P('oracle/abi-observed.txt').read_text().split())
+    assert calls==expected,('suite K calls changed',sorted(calls-expected),sorted(expected-calls))
     proof['rung3']['private_probe']=probe.exercise(r,w,overlay,extra,run,observed)
     proof['rung3']['abi']=runtime.inventory(calls)
     assert calls, 'no K ABI calls observed during integration tests'
@@ -289,7 +297,7 @@ def mutations():
         directory.mkdir()
         bad=directory/'mutant.lsrk'
         module,=[f for f in P('join').read_text().split() if old in P(f).read_text()]
-        focus={'devices.lsrk':'units|hostpad','data.lsrk':'axis|resume|control|binding|raw|same|query','travel.lsrk':'units|travel|wheel|blend|source|drive','held.lsrk':'hold|take','lib.lsrk':'pixels','deliver.lsrk':'queue|delivery',
+        focus={'devices.lsrk':'units|hostpad','data.lsrk':'axis|resume|control|binding|raw|same|query','travel.lsrk':'units|travel|wheel|blend|source|drive','held.lsrk':'hold|take','lib.lsrk':'pixels|policy_withcontent','deliver.lsrk':'queue|delivery',
                'work.lsrk':'work','advance.lsrk':'advance|split','settings.lsrk':'settings|volume|restore|no_capacity|binding_failure'}
         for file,tests_for_file in {
             'live':'draw_request','views':'safe', 'origin':'splitblob|content', 'arrive':'open|bound|encodings',

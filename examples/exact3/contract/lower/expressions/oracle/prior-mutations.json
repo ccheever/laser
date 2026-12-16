@@ -1,132 +1,3486 @@
 {
-  "commit": "e879b9dfc",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_pin_sha256": "c6af6968a3db871efb02825a3b0032c2b1412c71093654ccc311af64118cf740",
   "files": {
-    "commands.lsrk": "db13e65cc726a862ca467f1271354c44f980b7e187055b3c41fd8da56babee05",
-    "shape_types.lsrk": "b04d8f275f177c2386e7dafa380d368a4de7ee59cd84172784de6fcd6e930e3a",
-    "tagged_enums.lsrk": "0714c6bae440a82823cb37ef1d2149f26f28ebf43ecf8451b8f15bc5d5f109f8",
-    "stmts.lsrk": "102172fb6297ee471deb8d50e5a42dc5ecda864879d7bf0ad33ada22e651e3d4",
-    "static_data.lsrk": "549fac6d459b6bb85e42bc8072fe6f1dfe3a6fe675aa0f9c697cbbe1bbacfe82",
-    "expr.lsrk": "f18dd86190b59133a1ac6d63bde8d23fae9c69ac394c3e22b337dc80961d819d",
     "asserts.lsrk": "ae9b34c1501c6b3ad8fa89af9fa0d592694f430e3087b5663cb1f10f9a8d8600",
-    "callbacks.lsrk": "a5eefd73b587bca26b1410eae29c745e9a1fc49d39826729ca4e654e3d33407f",
-    "templates.lsrk": "f3ebf753d7e1212dfe955c4e133f42e76b0666f1e70d8cf663332cceea234d00",
-    "limits.lsrk": "9bc24319260a385c056bd26e45b2f3bf9c11e79c6ba03be8bddd946cb8c49375",
+    "base.txt": "04317b492150d522e6b8858fa1cb839b4a84ea328cd3cbdadb0915812ac1c92e",
     "callback_scope.lsrk": "4ba6ddc1b5b628a5f7b00112ee9535db47f537ac937097793ce81678640ae9f2",
+    "callbacks.lsrk": "a5eefd73b587bca26b1410eae29c745e9a1fc49d39826729ca4e654e3d33407f",
+    "check.sh": "e4beb5579fef07727d6ac288f274b333c24cbd3b857e8c9390ce254ad9666d98",
+    "commands.lsrk": "db13e65cc726a862ca467f1271354c44f980b7e187055b3c41fd8da56babee05",
+    "expr.lsrk": "f18dd86190b59133a1ac6d63bde8d23fae9c69ac394c3e22b337dc80961d819d",
+    "limits.lsrk": "9bc24319260a385c056bd26e45b2f3bf9c11e79c6ba03be8bddd946cb8c49375",
+    "oracle/check.py": "aab20449184f777a5a90f9184843780eba3a450a7b0236a10a8a62149697745f",
+    "oracle/controls.py": "eb86022d02ed226d361235ac5176ddaecd467d42a370878f3a6316b8f2b48ecf",
+    "oracle/mutate.py": "eea1f79c7c20acc5f000ea0e591c47bbe68423c76aec87948cd3bf9df2263d0a",
     "oracle/replay.lsrk": "ba41326c253238cdcb47a385419f88b861d539cd49087c1d089a6bb884371d67",
+    "oracle/services.py": "b69e9af751632cd42c256fed9837287ab375f7e29ab1e124646489bad81f9798",
     "oracle/vectors.tsv": "bcfb9565865f1c6b11f4a1264758de0592c0c01c5cc97665c496a0f1e73f9b33",
-    "repro/checked_scope.lsrk": "39c9b3f77a510b4d46b0625121a417312571c257d98ae82f7adc764518561e83"
+    "oracle/visits_faults.lsrk": "a3b500c52d8312a69b8d6284a0021cd8df40cac393144f70fea913e7af4a47fb",
+    "oracle/visits_test.lsrk": "831d82f82680a1cb995150c7929fcb83f967416fd3c4e2c33f0edd99ed07d8bc",
+    "repro/checked_scope.lsrk": "39c9b3f77a510b4d46b0625121a417312571c257d98ae82f7adc764518561e83",
+    "shape_types.lsrk": "b04d8f275f177c2386e7dafa380d368a4de7ee59cd84172784de6fcd6e930e3a",
+    "sources.txt": "ac68f530e025b1d85f840ee0aa272caf1c7c2d41424d292b9fd889be632786fc",
+    "static_data.lsrk": "549fac6d459b6bb85e42bc8072fe6f1dfe3a6fe675aa0f9c697cbbe1bbacfe82",
+    "stmts.lsrk": "102172fb6297ee471deb8d50e5a42dc5ecda864879d7bf0ad33ada22e651e3d4",
+    "tagged_enums.lsrk": "0714c6bae440a82823cb37ef1d2149f26f28ebf43ecf8451b8f15bc5d5f109f8",
+    "templates.lsrk": "f3ebf753d7e1212dfe955c4e133f42e76b0666f1e70d8cf663332cceea234d00",
+    "vendor/contract/syntax/shared/document.lsrk": "00f9375012ef1a83c41e407cf6505fc6f161a21d39be2c83d1653f663cfdf7e4",
+    "vendor/contract/types/algebra/escape.lsrk": "6e6aea758a835fe8d554b496da7f0f6197fc150d1ac8dc68b2f47962f4e73cfe",
+    "vendor/contract/types/algebra/ids.lsrk": "2e9de74e9bd398aa6117acfda4828897a4cc12cee9a3fe52d9cea54c581aace7",
+    "vendor/contract/types/algebra/support.lsrk": "2cb555c000b5a610400e0645bb86516c47ba571b1481c459f96859aeb189189d",
+    "vendor/contract/types/collections/shape.lsrk": "a1e14927462290a76a615baaf85c5252fff55321c43bd05377994ef00ac0ccef",
+    "vendor/num/decimal.lsrk": "c261a567d081235b869ee0eaf4313cd218656d739291a4614feb707c35164e08",
+    "vendor/num/digits.lsrk": "9f7df10165ba1649605b4c3d125c5059c5ee9e22910b2cb9a2c7131049ddf5ce",
+    "vendor/num/js.lsrk": "cf70e87c84fb48e692fb8bbd0e7c1d64c604b719822680a62827f12f3e5c9aa6",
+    "vendor/num/lib.lsrk": "1ad8d35f6298e921854be9fb3622e25cd4d7d1160787dfcece2c489782396b00",
+    "vendor/num/records.lsrk": "72c896d56d31b4acf50c93c06acbe8516a075534c78ca0b020ec7190bac735d3",
+    "vendor/num/text.lsrk": "7bf4f7191bc6653c1c9744fddb94b34690c4de9321bd162b94d956fe452f6225",
+    "vendor/num/utf8.lsrk": "ecca825c8af3eddb3382170f5b19aea18823905e3b50865bf3077bec439dd1a3",
+    "vendor/num/writer.lsrk": "d7c51a8bba624cf868c07167fb69e16bc337e687f7126bef8319a12ecf5cae85",
+    "vendor/plan/code/asm.lsrk": "b7f08ce4879a6e9b967f20ed0fb9014843b5f1b3c1de40daa3fb676677f0e44e",
+    "vendor/plan/code/decode.lsrk": "05c27e63ed500c6bce6acb8442228ac65b8822e3c7a32e7d4878ea4bc59da720",
+    "vendor/plan/code/layout.lsrk": "445bc1043205d61e4c7c79a999c515d5d2c79730c9a308a5007077082f920231",
+    "vendor/plan/code/patch.lsrk": "8bb38ef8209b134094cbe652e1e2bcbd71510c6b433e473aa472f10d7d6f64bb",
+    "vendor/plan/reader.lsrk": "fb39e68786739c5ca0e5880d01678f3689e905a0ff0caef598a7095a1bac68a5",
+    "vendor/plan/types.lsrk": "56c6fa004b608f50f6f913f11d860621bbcc18fe888dd2f83e8439497d016ce6",
+    "vendor/plan/values/scalar.lsrk": "91b0ae95c3cbb6038bd9a858aba05dfdbc5b5deeabc8be154cf21ef5764b9c53",
+    "vendor/plan/values/shared.lsrk": "886559034234dcac5e9f35f79fc5788ac2e646a6b0d24d70edcb57fc860e4037",
+    "vendor/plan/values/slots.lsrk": "37fa689b7d7bf9af70d619b3308dfc0c508f617d45393d1525202add3170108a",
+    "vendor/plan/values/text.lsrk": "e8d6ee911a8bfeac66e138cbb3600a135845e864d1278d8c92a6dbe4e58232c6",
+    "vendor/plan/values/value.lsrk": "7ac0698a6703eed1b690bdd10104d747bce82d1cc60ac15918024ed0c92ecba3",
+    "vendor/plan/writer.lsrk": "82766493763c35cc48f3c2ef9e33961ee559009cf9caf60ad9950d52c49f06ed",
+    "visits.lsrk": "b935bbb5442394e78344de5e5e603db1012b3aad65ce7af9b23c3c435ffb811d",
+    "../foundation/bytes.lsrk": "fd1d96f1a7d6db597b3863ca7a1422dc5fabbee1302f9cb68a406fe50ee4bb0e",
+    "../foundation/error.lsrk": "94f132ee0fb28b6e3fe383f7837a78a659a70de685b78c7463dee200bf036399",
+    "../foundation/identity.lsrk": "bfd520d61ddb80d6b21452af2e2140cf4b1af4724bc740dcea4bc0210bb4d068",
+    "../foundation/operand.lsrk": "f907a0afb3ab02b3d911fff9adf0f024fa3c317d04e6f17211f5643ad9f4acf7",
+    "../foundation/style_names.lsrk": "6d2425e1681fe6969f37216dbdf7d523f936f9ecd4a03118d51453bc8ea8f05f",
+    "../foundation/style_table.lsrk": "2d53b16006dde8a49b39117544e25906d280d53a44e63af701fe06ad7ac9865e",
+    "../foundation/warning_rank.lsrk": "6798a9001e7f05df1ec92d032d2ac5a5b3d3a85af1b85e5393b213d02803dd1c",
+    "../oracle/cli.py": "9e86fee6415f4283e260d97293a48e8e97209e555a74be51dcad1dcc99e885da",
+    "../oracle/join.py": "4d2b6d115a29249fcd17d2b7484810d167e0cd4172c1e91b6b907948ed0f4b50",
+    "../oracle/parity_report.py": "4a58d196f9453c89830ae83dfc043ec2c304079b193885172bdc195cb88435f2",
+    "../oracle/shared.py": "e9098925b9f6bef5a212cb2ba3dc8b8eddae561236a6a37b49f901a3e7156eaf",
+    "../shared/admission.lsrk": "4bb3361cc0a6f4ad2370731fc09c999eb03892a1e97bb2bbb31511b828872be5",
+    "../shared/bindings.lsrk": "b71290bb7bb66957111677f25bd94a20be9df33024813c54a718ccd272e3eee8",
+    "../shared/checked_job.lsrk": "49fd4f5f93f74ff42f8e0bdf8b1ee2b844db3a081c34891b4c37306e6fc5902d",
+    "../shared/facts.lsrk": "ac6d30273f40f1c080219f4a36337af17fb1e2c523d3a2d7914bbcff0be975fb",
+    "../shared/functions.lsrk": "94a7729011ae0dcc7a16ed4dd5fce29b8a676e884aa4d0c9ffcda93d231f8f28",
+    "../shared/locals.lsrk": "f45a56c4db2a933e1ef9152f1da7048816a80739316eb04a5188499c8700b882",
+    "../shared/occurrences.lsrk": "6c1586c4306fbfbee81af9b59f18e5e106c1e59940c9e6b1edc9dcf4efa371fc",
+    "../shared/scope_walk.lsrk": "33a2d5a918489c41b9feefe3d1f0df653faeb5efde90fc51c08d24ae52d27723",
+    "../shared/syntax_index.lsrk": "edb1db5565f93f868c101ae3ffa350f8516853a020b865cc7342e1350a9e37b9",
+    "../shared/typed.lsrk": "4c81845e9fa5ff17efc6e2afce6bc35296c3ea64e1f8e441082cdd85de334d52",
+    "../types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
+    "../vendor/base/checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
+    "../vendor/base/cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+    "../vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "../vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "../vendor/base/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "../vendor/base/table.lsrk": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa",
+    "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "../vendor/contract/types/shared/checked.lsrk": "468be759d1619780d1adbc250becaf58a59834749ae2bfe858c6fa7165872845",
+    "../vendor/contract/types/shared/checked_shapes.lsrk": "c1e883d66530591cdc0f8596bb098a8f7a5ea3c9e0256f708778217967e7836f",
+    "../vendor/contract/types/shared/inferred.lsrk": "2f0f571a7116bdd9c57651b766791ec62c4e3848bcf25b55840ba8229ad114fb",
+    "../vendor/contract/types/shared/lexical.lsrk": "801a08915bdf96c2efe6d819fd2177ee00d7bc12de39e4b4e03ee72dbbac44a8",
+    "../vendor/contract/types/shared/ternaries.lsrk": "9176ff0c479501861fad90010ab7e9fccf712fa065c6d26ba11b8d24e68cca6d",
+    "../vendor/num/records.lsrk": "e38f415148978d37c45387b1d09456773c8db823ccb1ec10a37ded417dc12650",
+    "../vendor/plan/generated/typed.lsrk": "f12f384b44545dc0f623beecd69584da8d08018bcfb3bd26f0e92c340762fc7d",
+    "../vendor/plan/schema/rows.lsrk": "3635f7eb1fc335f9209a8c878122dad0763b7d4c77bb04176dfd5ee753bb3d25",
+    "../vendor/plan/schema/wire.lsrk": "d340a6d9d0631a1a8fb8e8d9988ac050ed9e32138c58bd2b720acf5143965e78",
+    "../vendor/plan/shared/builder.lsrk": "4120400470599c9bf19431f774b7813fcee9f38fdbecf2c04aa48b84885661d8",
+    "../vendor/plan/shared/records.lsrk": "edccd41388fe3712e96ccc75bbe9d61dfc047dc91a3acd0e4b904272122097fe",
+    "../vendor/plan/shared/rows.lsrk": "e1b362d4f3d9ccf0bb619331238d44f22942c789b449e503936a180f33c62ab5",
+    "../vendor/plan/shared/tables.lsrk": "fe44ed49fb826b8f180a6e1a922751bd9b0068fa0038d2111efe5e852cdd2fbf",
+    "../vendor/plan/types.lsrk": "56c6fa004b608f50f6f913f11d860621bbcc18fe888dd2f83e8439497d016ce6"
+  },
+  "modules": {
+    "functions.lsrk": "94a7729011ae0dcc7a16ed4dd5fce29b8a676e884aa4d0c9ffcda93d231f8f28",
+    "occurrences.lsrk": "6c1586c4306fbfbee81af9b59f18e5e106c1e59940c9e6b1edc9dcf4efa371fc",
+    "typed.lsrk": "4c81845e9fa5ff17efc6e2afce6bc35296c3ea64e1f8e441082cdd85de334d52",
+    "locals.lsrk": "f45a56c4db2a933e1ef9152f1da7048816a80739316eb04a5188499c8700b882",
+    "scope_walk.lsrk": "33a2d5a918489c41b9feefe3d1f0df653faeb5efde90fc51c08d24ae52d27723",
+    "facts.lsrk": "ac6d30273f40f1c080219f4a36337af17fb1e2c523d3a2d7914bbcff0be975fb",
+    "checked_job.lsrk": "49fd4f5f93f74ff42f8e0bdf8b1ee2b844db3a081c34891b4c37306e6fc5902d",
+    "syntax_index.lsrk": "edb1db5565f93f868c101ae3ffa350f8516853a020b865cc7342e1350a9e37b9",
+    "admission.lsrk": "4bb3361cc0a6f4ad2370731fc09c999eb03892a1e97bb2bbb31511b828872be5",
+    "lexical.lsrk": "801a08915bdf96c2efe6d819fd2177ee00d7bc12de39e4b4e03ee72dbbac44a8",
+    "checked.lsrk": "468be759d1619780d1adbc250becaf58a59834749ae2bfe858c6fa7165872845",
+    "checked_shapes.lsrk": "c1e883d66530591cdc0f8596bb098a8f7a5ea3c9e0256f708778217967e7836f",
+    "inferred.lsrk": "2f0f571a7116bdd9c57651b766791ec62c4e3848bcf25b55840ba8229ad114fb",
+    "ternaries.lsrk": "9176ff0c479501861fad90010ab7e9fccf712fa065c6d26ba11b8d24e68cca6d",
+    "records.lsrk": "edccd41388fe3712e96ccc75bbe9d61dfc047dc91a3acd0e4b904272122097fe",
+    "builder.lsrk": "4120400470599c9bf19431f774b7813fcee9f38fdbecf2c04aa48b84885661d8",
+    "rows.lsrk": "e1b362d4f3d9ccf0bb619331238d44f22942c789b449e503936a180f33c62ab5",
+    "tables.lsrk": "fe44ed49fb826b8f180a6e1a922751bd9b0068fa0038d2111efe5e852cdd2fbf",
+    "bindings.lsrk": "f74144b8da721499886017bafd1b7b88dca0b46b23beb123a72bf528494817d5",
+    "document.lsrk": "00f9375012ef1a83c41e407cf6505fc6f161a21d39be2c83d1653f663cfdf7e4",
+    "visits.lsrk": "b935bbb5442394e78344de5e5e603db1012b3aad65ce7af9b23c3c435ffb811d",
+    "expressions.lsrk": "701bcdb01daec68a0e8b22d049aa67f3ca0454244f9c7f24b45bff8fe98ec1c3",
+    "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
+    "table.lsrk": "59dc63374a7259c14ccacf67f4a3920ae7355d2788279fb4199f419591913aaa"
   },
   "results": {
-    "commands.lsrk": {
-      "sampled": 4,
-      "refused": 4,
-      "command": "kmutate commands.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../commands.lsrk.tsv"
-    },
-    "shape_types.lsrk": {
-      "sampled": 4,
-      "refused": 4,
-      "command": "kmutate shape_types.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../shape_types.lsrk.tsv"
-    },
-    "tagged_enums.lsrk": {
-      "sampled": 4,
-      "refused": 4,
-      "command": "kmutate tagged_enums.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../tagged_enums.lsrk.tsv"
-    },
-    "stmts.lsrk": {
-      "sampled": 4,
-      "refused": 4,
-      "command": "kmutate stmts.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../stmts.lsrk.tsv"
-    },
-    "static_data.lsrk": {
-      "sampled": 4,
-      "refused": 4,
-      "command": "kmutate static_data.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../static_data.lsrk.tsv"
-    },
-    "expr.lsrk": {
-      "sampled": 4,
-      "refused": 4,
-      "command": "kmutate expr.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../expr.lsrk.tsv"
-    },
     "asserts.lsrk": {
+      "command": "kmutate asserts.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" asserts.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" asserts.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --seed 1243 --jobs 2 --out ../../asserts.lsrk.tsv",
+      "focused_tests": 10,
       "sampled": 4,
       "refused": 4,
-      "command": "kmutate asserts.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../asserts.lsrk.tsv"
-    },
-    "callbacks.lsrk": {
-      "sampled": 4,
-      "refused": 4,
-      "command": "kmutate callbacks.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../callbacks.lsrk.tsv"
-    },
-    "templates.lsrk": {
-      "sampled": 4,
-      "refused": 4,
-      "command": "kmutate templates.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../templates.lsrk.tsv"
-    },
-    "limits.lsrk": {
-      "sampled": 4,
-      "refused": 4,
-      "command": "kmutate limits.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../limits.lsrk.tsv"
-    },
-    "callback_scope.lsrk": {
-      "sampled": 4,
-      "refused": 4,
-      "command": "kmutate callback_scope.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk shape_types.lsrk tagged_enums.lsrk stmts.lsrk static_data.lsrk expr.lsrk asserts.lsrk callbacks.lsrk templates.lsrk limits.lsrk callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --jobs 2 --seed 1243 --out ../callback_scope.lsrk.tsv"
-    },
-    "stmts.lsrk_default": {
-      "sampled": 40,
-      "refused": 40,
-      "command": "kmutate stmts.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head stmts.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 2 --out ../statements.tsv"
-    },
-    "tagged_enums.lsrk_default": {
-      "sampled": 40,
-      "refused": 38,
-      "command": "kmutate tagged_enums.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head tagged_enums.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 4 --out ../tagged.tsv"
+      "edits": [
+        [
+          "22",
+          "not cl_text(name)",
+          "false",
+          "refused"
+        ],
+        [
+          "22",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "43",
+          "or",
+          "and",
+          "refused"
+        ],
+        [
+          "45",
+          "!=",
+          "==",
+          "refused"
+        ]
+      ]
     },
     "asserts.lsrk_default": {
+      "command": "kmutate asserts.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" asserts.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" asserts.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 40 --seed 1 --jobs 2 --out ../../asserts.lsrk_default.tsv",
+      "focused_tests": 10,
       "sampled": 40,
       "refused": 40,
-      "command": "kmutate asserts.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head asserts.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 4 --out ../assertions.tsv"
+      "edits": [
+        [
+          "10",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "14",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "19",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "20",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "20",
+          "and",
+          "or",
+          "refused"
+        ],
+        [
+          "22",
+          "not cl_text(name)",
+          "false",
+          "refused"
+        ],
+        [
+          "26",
+          "count>=selected.len",
+          "true",
+          "refused"
+        ],
+        [
+          "40",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "43",
+          "or",
+          "and",
+          "refused"
+        ],
+        [
+          "43",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "43",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "45",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "45",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "45",
+          "reply!=0 or i!=0",
+          "false",
+          "refused"
+        ],
+        [
+          "46",
+          "has_rhs.len==0",
+          "true",
+          "refused"
+        ],
+        [
+          "46",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "48",
+          "i==has_rhs.len or value==CL_NONE or (reply!=1 and reply!=2)",
+          "true",
+          "refused"
+        ],
+        [
+          "48",
+          "and",
+          "or",
+          "refused"
+        ],
+        [
+          "49",
+          "reply==2",
+          "true",
+          "refused"
+        ],
+        [
+          "49",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "49",
+          "reply==2",
+          "false",
+          "refused"
+        ],
+        [
+          "53",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "61",
+          "phase==2",
+          "true",
+          "refused"
+        ],
+        [
+          "61",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "74",
+          "i<has_rhs.len",
+          "false",
+          "refused"
+        ],
+        [
+          "74",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "79",
+          "locale or format_ready",
+          "true",
+          "refused"
+        ],
+        [
+          "79",
+          "locale or format_ready",
+          "false",
+          "refused"
+        ],
+        [
+          "79",
+          "or",
+          "and",
+          "refused"
+        ],
+        [
+          "97",
+          "rows==0",
+          "false",
+          "refused"
+        ],
+        [
+          "98",
+          "shared<functions",
+          "true",
+          "refused"
+        ],
+        [
+          "121",
+          "end<start or end>names.len",
+          "false",
+          "refused"
+        ],
+        [
+          "121",
+          "or",
+          "and",
+          "refused"
+        ],
+        [
+          "122",
+          "true",
+          "false",
+          "refused"
+        ],
+        [
+          "124",
+          "false",
+          "true",
+          "refused"
+        ],
+        [
+          "132",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "134",
+          "request==2",
+          "false",
+          "refused"
+        ],
+        [
+          "134",
+          "request==2",
+          "true",
+          "refused"
+        ],
+        [
+          "136",
+          "request==4",
+          "false",
+          "refused"
+        ],
+        [
+          "137",
+          "ok",
+          "true",
+          "refused"
+        ]
+      ]
     },
-    "static_data.lsrk_default": {
-      "sampled": 40,
-      "refused": 40,
-      "command": "kmutate static_data.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head static_data.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 4 --out ../static.tsv"
-    },
-    "shape_types.lsrk_default": {
-      "sampled": 40,
-      "refused": 39,
-      "command": "kmutate shape_types.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head shape_types.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 4 --out ../shapes.tsv"
-    },
-    "expr.lsrk_default": {
-      "sampled": 40,
-      "refused": 40,
-      "command": "kmutate expr.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head expr.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 4 --out ../expr.tsv"
-    },
-    "callbacks.lsrk_default": {
-      "sampled": 40,
-      "refused": 40,
-      "command": "kmutate callbacks.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head callbacks.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 4 --out ../callbacks.tsv"
-    },
-    "commands.lsrk_default": {
-      "sampled": 40,
-      "refused": 40,
-      "command": "kmutate commands.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head commands.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 4 --out ../commands.tsv"
-    },
-    "templates.lsrk_default": {
-      "sampled": 40,
-      "refused": 40,
-      "command": "kmutate templates.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head templates.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 4 --out ../templates.tsv"
-    },
-    "limits.lsrk_default": {
-      "sampled": 40,
-      "refused": 36,
-      "command": "kmutate limits.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head limits.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 4 --out ../limits.tsv"
+    "callback_scope.lsrk": {
+      "command": "kmutate callback_scope.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" callback_scope.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" callback_scope.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --seed 1243 --jobs 2 --out ../../callback_scope.lsrk.tsv",
+      "focused_tests": 3,
+      "sampled": 4,
+      "refused": 4,
+      "edits": [
+        [
+          "14",
+          "slots.len!=5 or locals>65535",
+          "true",
+          "refused"
+        ],
+        [
+          "15",
+          "and",
+          "or",
+          "refused"
+        ],
+        [
+          "22",
+          "argc>2",
+          "false",
+          "refused"
+        ],
+        [
+          "23",
+          "first>65533",
+          "true",
+          "refused"
+        ]
+      ]
     },
     "callback_scope.lsrk_default": {
+      "command": "kmutate callback_scope.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" callback_scope.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" callback_scope.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 40 --seed 1 --jobs 2 --out ../../callback_scope.lsrk_default.tsv",
+      "focused_tests": 3,
       "sampled": 40,
       "refused": 40,
-      "command": "kmutate callback_scope.lsrk --root . --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" head callback_scope.lsrk tail > trial.lsrk && \"$LASER\" test trial.lsrk' --jobs 4 --out ../callback_scope.tsv"
+      "edits": [
+        [
+          "14",
+          "slots.len!=5 or locals>65535",
+          "false",
+          "refused"
+        ],
+        [
+          "14",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "14",
+          "or",
+          "and",
+          "refused"
+        ],
+        [
+          "14",
+          "slots.len!=5 or locals>65535",
+          "true",
+          "refused"
+        ],
+        [
+          "15",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "15",
+          "and",
+          "or",
+          "refused"
+        ],
+        [
+          "15",
+          "and",
+          "or",
+          "refused"
+        ],
+        [
+          "15",
+          "tag!=30 and tag!=31 and tag!=43",
+          "true",
+          "refused"
+        ],
+        [
+          "15",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "16",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "16",
+          "or",
+          "and",
+          "refused"
+        ],
+        [
+          "16",
+          "direction>1 or (tag!=43 and direction!=0)",
+          "true",
+          "refused"
+        ],
+        [
+          "16",
+          "and",
+          "or",
+          "refused"
+        ],
+        [
+          "16",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "18",
+          "tag==43",
+          "false",
+          "refused"
+        ],
+        [
+          "18",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "19",
+          "first==65535",
+          "false",
+          "refused"
+        ],
+        [
+          "19",
+          "first==65535",
+          "true",
+          "refused"
+        ],
+        [
+          "19",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "21",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "21",
+          "not arrow",
+          "true",
+          "refused"
+        ],
+        [
+          "22",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "22",
+          "argc>2",
+          "false",
+          "refused"
+        ],
+        [
+          "22",
+          "argc>2",
+          "true",
+          "refused"
+        ],
+        [
+          "23",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "23",
+          "first>65533",
+          "true",
+          "refused"
+        ],
+        [
+          "23",
+          "first>65533",
+          "false",
+          "refused"
+        ],
+        [
+          "26",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "26",
+          "tag==43",
+          "false",
+          "refused"
+        ],
+        [
+          "36",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "36",
+          "not cl_expressions_callback(edit state:, edit dst:, edit labels:, edit patches:, edit frame:, edit cursor:, tag:, argc:, direction:)",
+          "true",
+          "refused"
+        ],
+        [
+          "36",
+          "not cl_expressions_callback(edit state:, edit dst:, edit labels:, edit patches:, edit frame:, edit cursor:, tag:, argc:, direction:)",
+          "false",
+          "refused"
+        ],
+        [
+          "41",
+          "not cl_expressions_callback(edit state:, edit dst:, edit labels:, edit patches:, edit frame:, edit cursor:, tag:, argc:, direction:)",
+          "false",
+          "refused"
+        ],
+        [
+          "41",
+          "not cl_expressions_callback(edit state:, edit dst:, edit labels:, edit patches:, edit frame:, edit cursor:, tag:, argc:, direction:)",
+          "true",
+          "refused"
+        ],
+        [
+          "43",
+          "size>code.len",
+          "true",
+          "refused"
+        ],
+        [
+          "49",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "51",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "53",
+          "tag==30",
+          "true",
+          "refused"
+        ],
+        [
+          "53",
+          "tag==30",
+          "false",
+          "refused"
+        ],
+        [
+          "53",
+          "==",
+          "!=",
+          "refused"
+        ]
+      ]
+    },
+    "callbacks.lsrk": {
+      "command": "kmutate callbacks.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" callbacks.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" callbacks.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --seed 1243 --jobs 2 --out ../../callbacks.lsrk.tsv",
+      "focused_tests": 16,
+      "sampled": 4,
+      "refused": 4,
+      "edits": [
+        [
+          "12",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "44",
+          "not plan_asm_bool(state:, edit dst:, value: direction!=0)",
+          "true",
+          "refused"
+        ],
+        [
+          "45",
+          "not plan_asm_call(state:, edit dst:, value: 55)",
+          "false",
+          "refused"
+        ],
+        [
+          "45",
+          "not plan_asm_call(state:, edit dst:, value: 55)",
+          "true",
+          "refused"
+        ]
+      ]
+    },
+    "callbacks.lsrk_default": {
+      "command": "kmutate callbacks.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" callbacks.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" callbacks.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 40 --seed 1 --jobs 2 --out ../../callbacks.lsrk_default.tsv",
+      "focused_tests": 16,
+      "sampled": 40,
+      "refused": 40,
+      "edits": [
+        [
+          "5",
+          "n==0",
+          "true",
+          "refused"
+        ],
+        [
+          "5",
+          "false",
+          "true",
+          "refused"
+        ],
+        [
+          "7",
+          "cl_expressions_charge(edit budget:, event: 1)!=0",
+          "false",
+          "refused"
+        ],
+        [
+          "9",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "9",
+          "and",
+          "or",
+          "refused"
+        ],
+        [
+          "9",
+          "tag==29 and cl_expressions_charge(edit budget:, event: 3)!=0",
+          "true",
+          "refused"
+        ],
+        [
+          "11",
+          "and",
+          "or",
+          "refused"
+        ],
+        [
+          "11",
+          "frame.step!=0 and not cl_expressions_bind(state:, edit dst:, edit cursor:)",
+          "false",
+          "refused"
+        ],
+        [
+          "11",
+          "false",
+          "true",
+          "refused"
+        ],
+        [
+          "12",
+          "frame.step==n-1 and tag==29",
+          "true",
+          "refused"
+        ],
+        [
+          "12",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "12",
+          "and",
+          "or",
+          "refused"
+        ],
+        [
+          "12",
+          "frame.step==n-1 and tag==29",
+          "false",
+          "refused"
+        ],
+        [
+          "19",
+          "false",
+          "true",
+          "refused"
+        ],
+        [
+          "21",
+          "true",
+          "false",
+          "refused"
+        ],
+        [
+          "27",
+          "false",
+          "true",
+          "refused"
+        ],
+        [
+          "27",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "27",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "28",
+          "true",
+          "false",
+          "refused"
+        ],
+        [
+          "29",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "29",
+          "frame.step==1",
+          "true",
+          "refused"
+        ],
+        [
+          "30",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "30",
+          "tag==43",
+          "true",
+          "refused"
+        ],
+        [
+          "31",
+          "not cl_expressions_bind(state:, edit dst:, edit cursor:)",
+          "true",
+          "refused"
+        ],
+        [
+          "31",
+          "false",
+          "true",
+          "refused"
+        ],
+        [
+          "32",
+          "false",
+          "true",
+          "refused"
+        ],
+        [
+          "32",
+          "not plan_asm_load_local(state:, edit dst:, value: frame.base)",
+          "true",
+          "refused"
+        ],
+        [
+          "32",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "34",
+          "cursor.locals>65533",
+          "true",
+          "refused"
+        ],
+        [
+          "39",
+          "tag==31",
+          "false",
+          "refused"
+        ],
+        [
+          "41",
+          "false",
+          "true",
+          "refused"
+        ],
+        [
+          "43",
+          "tag!=43",
+          "false",
+          "refused"
+        ],
+        [
+          "43",
+          "true",
+          "false",
+          "refused"
+        ],
+        [
+          "43",
+          "tag!=43",
+          "true",
+          "refused"
+        ],
+        [
+          "44",
+          "false",
+          "true",
+          "refused"
+        ],
+        [
+          "44",
+          "not plan_asm_bool(state:, edit dst:, value: direction!=0)",
+          "false",
+          "refused"
+        ],
+        [
+          "44",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "44",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "45",
+          "not plan_asm_call(state:, edit dst:, value: 55)",
+          "false",
+          "refused"
+        ],
+        [
+          "45",
+          "not plan_asm_call(state:, edit dst:, value: 55)",
+          "true",
+          "refused"
+        ]
+      ]
+    },
+    "commands.lsrk": {
+      "command": "kmutate commands.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" commands.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" commands.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --seed 1243 --jobs 2 --out ../../commands.lsrk.tsv",
+      "focused_tests": 21,
+      "sampled": 4,
+      "refused": 4,
+      "edits": [
+        [
+          "19",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "35",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "68",
+          "cl_same(a: name, b: b\"scrollIntoView\")",
+          "false",
+          "refused"
+        ],
+        [
+          "69",
+          "p==1",
+          "true",
+          "refused"
+        ]
+      ]
+    },
+    "commands.lsrk_default": {
+      "command": "kmutate commands.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" commands.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" commands.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 40 --seed 1 --jobs 2 --out ../../commands.lsrk_default.tsv",
+      "focused_tests": 21,
+      "sampled": 40,
+      "refused": 40,
+      "edits": [
+        [
+          "9",
+          "and",
+          "or",
+          "refused"
+        ],
+        [
+          "9",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "19",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "21",
+          "spec[0]==42",
+          "false",
+          "refused"
+        ],
+        [
+          "22",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "22",
+          "dst.len<count",
+          "true",
+          "refused"
+        ],
+        [
+          "25",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "29",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "30",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "35",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "36",
+          "n>0",
+          "true",
+          "refused"
+        ],
+        [
+          "37",
+          "or",
+          "and",
+          "refused"
+        ],
+        [
+          "40",
+          "args[i*4+2]==CL_NONE",
+          "true",
+          "refused"
+        ],
+        [
+          "40",
+          "args[i*4+2]==CL_NONE",
+          "false",
+          "refused"
+        ],
+        [
+          "42",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "45",
+          "ch!=45",
+          "false",
+          "refused"
+        ],
+        [
+          "45",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "55",
+          "or",
+          "and",
+          "refused"
+        ],
+        [
+          "55",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "60",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "60",
+          "args[a]==CL_NONE",
+          "true",
+          "refused"
+        ],
+        [
+          "60",
+          "args[a]==CL_NONE",
+          "false",
+          "refused"
+        ],
+        [
+          "62",
+          "off==CL_NONE",
+          "false",
+          "refused"
+        ],
+        [
+          "66",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "66",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "66",
+          "off>text.len or size>text.len-off or args[a+1]==CL_NONE",
+          "false",
+          "refused"
+        ],
+        [
+          "67",
+          "not cl_text(text.tail(off).take(size))",
+          "false",
+          "refused"
+        ],
+        [
+          "71",
+          "cl_same(a: name, b: b\"openWindow\")",
+          "false",
+          "refused"
+        ],
+        [
+          "72",
+          "n!=0 and cl_same(a: name, b: b\"reload\")",
+          "false",
+          "refused"
+        ],
+        [
+          "72",
+          "n!=0 and cl_same(a: name, b: b\"reload\")",
+          "true",
+          "refused"
+        ],
+        [
+          "73",
+          "cl_same(a: name, b: b\"captureScreenshot\")",
+          "false",
+          "refused"
+        ],
+        [
+          "74",
+          "and",
+          "or",
+          "refused"
+        ],
+        [
+          "75",
+          "cl_same(a: name, b: b\"showPopover\") or cl_same(a: name, b: b\"togglePopover\")",
+          "true",
+          "refused"
+        ],
+        [
+          "76",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "77",
+          "cl_same(a: name, b: b\"playSound\")",
+          "false",
+          "refused"
+        ],
+        [
+          "78",
+          "cl_same(a: name, b: b\"sendMIDI\")",
+          "false",
+          "refused"
+        ],
+        [
+          "80",
+          "cl_same(a: name, b: b\"stopSounds\")",
+          "false",
+          "refused"
+        ],
+        [
+          "81",
+          "cl_same(a: name, b: b\"setSounds\")",
+          "false",
+          "refused"
+        ],
+        [
+          "82",
+          "n>dst.len",
+          "true",
+          "refused"
+        ],
+        [
+          "82",
+          "n>dst.len",
+          "false",
+          "refused"
+        ]
+      ]
+    },
+    "expr.lsrk": {
+      "command": "kmutate expr.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" expr.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" expr.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --seed 1243 --jobs 2 --out ../../expr.lsrk.tsv",
+      "focused_tests": 28,
+      "sampled": 4,
+      "refused": 4,
+      "edits": [
+        [
+          "269",
+          "target==1",
+          "false",
+          "refused"
+        ],
+        [
+          "320",
+          "equality and (left&8)!=0 and (right&4)!=0",
+          "true",
+          "refused"
+        ],
+        [
+          "320",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "368",
+          "outer",
+          "true",
+          "refused"
+        ]
+      ]
+    },
+    "expr.lsrk_default": {
+      "command": "kmutate expr.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" expr.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" expr.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 40 --seed 1 --jobs 2 --out ../../expr.lsrk_default.tsv",
+      "focused_tests": 28,
+      "sampled": 40,
+      "refused": 40,
+      "edits": [
+        [
+          "11",
+          "cl_operand_result(n: count, width: 32).status!=0",
+          "false",
+          "refused"
+        ],
+        [
+          "29",
+          "event==0",
+          "true",
+          "refused"
+        ],
+        [
+          "62",
+          "kind==1 or kind==5",
+          "true",
+          "refused"
+        ],
+        [
+          "65",
+          "kind==7",
+          "false",
+          "refused"
+        ],
+        [
+          "80",
+          "op>=5",
+          "true",
+          "refused"
+        ],
+        [
+          "85",
+          "tag==7",
+          "true",
+          "refused"
+        ],
+        [
+          "91",
+          "tag==13",
+          "false",
+          "refused"
+        ],
+        [
+          "92",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "97",
+          "conversion==0",
+          "false",
+          "refused"
+        ],
+        [
+          "152",
+          "not plan_asm_drop_local(state:, edit dst:)",
+          "true",
+          "refused"
+        ],
+        [
+          "157",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "158",
+          "or",
+          "and",
+          "refused"
+        ],
+        [
+          "170",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "179",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "195",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "202",
+          "not cl_expressions_branch(edit state:, edit dst:, edit labels:, edit patches:, edit frame:, edit cursor:, tag:, op: lo)",
+          "true",
+          "refused"
+        ],
+        [
+          "204",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "206",
+          "not plan_asm_call(state:, edit dst:, value: 4)",
+          "false",
+          "refused"
+        ],
+        [
+          "214",
+          "tag==22",
+          "true",
+          "refused"
+        ],
+        [
+          "219",
+          "tag==38 and hi==0",
+          "true",
+          "refused"
+        ],
+        [
+          "220",
+          "not cl_expressions_retry(edit state:, edit dst:, edit labels:, edit patches:, id: lo)",
+          "true",
+          "refused"
+        ],
+        [
+          "223",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "257",
+          "cl_same(a: name, b: b\"failureMore\")",
+          "true",
+          "refused"
+        ],
+        [
+          "268",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "268",
+          "or",
+          "and",
+          "refused"
+        ],
+        [
+          "270",
+          "target==2",
+          "true",
+          "refused"
+        ],
+        [
+          "277",
+          "or",
+          "and",
+          "refused"
+        ],
+        [
+          "287",
+          "not cl_expressions_emit(state:, edit dst:, tag:, lo:, hi:, n:)",
+          "false",
+          "refused"
+        ],
+        [
+          "303",
+          "phase==3 and op==11",
+          "true",
+          "refused"
+        ],
+        [
+          "311",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "314",
+          "and",
+          "or",
+          "refused"
+        ],
+        [
+          "325",
+          "phase!=6",
+          "true",
+          "refused"
+        ],
+        [
+          "336",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "336",
+          "and",
+          "or",
+          "refused"
+        ],
+        [
+          "337",
+          "not authored",
+          "false",
+          "refused"
+        ],
+        [
+          "353",
+          "and",
+          "or",
+          "refused"
+        ],
+        [
+          "357",
+          "and",
+          "or",
+          "refused"
+        ],
+        [
+          "358",
+          "and",
+          "or",
+          "refused"
+        ],
+        [
+          "373",
+          "phase==1",
+          "false",
+          "refused"
+        ],
+        [
+          "378",
+          "phase==5",
+          "true",
+          "refused"
+        ]
+      ]
+    },
+    "limits.lsrk": {
+      "command": "kmutate limits.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" limits.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" limits.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --seed 1243 --jobs 2 --out ../../limits.lsrk.tsv",
+      "focused_tests": 3,
+      "sampled": 4,
+      "refused": 4,
+      "edits": [
+        [
+          "8",
+          "kind==4",
+          "true",
+          "refused"
+        ],
+        [
+          "20",
+          "false",
+          "true",
+          "refused"
+        ],
+        [
+          "24",
+          "kind==1",
+          "false",
+          "refused"
+        ],
+        [
+          "34",
+          "index>=count",
+          "false",
+          "refused"
+        ]
+      ]
+    },
+    "limits.lsrk_default": {
+      "command": "kmutate limits.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" limits.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" limits.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 40 --seed 1 --jobs 2 --out ../../limits.lsrk_default.tsv",
+      "focused_tests": 3,
+      "sampled": 40,
+      "refused": 36,
+      "edits": [
+        [
+          "7",
+          "kind==3",
+          "true",
+          "refused"
+        ],
+        [
+          "7",
+          "kind==3",
+          "false",
+          "refused"
+        ],
+        [
+          "7",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "8",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "8",
+          "kind==4",
+          "true",
+          "refused"
+        ],
+        [
+          "8",
+          "kind==4",
+          "false",
+          "refused"
+        ],
+        [
+          "9",
+          "kind>2 or not cl_text(field)",
+          "false",
+          "refused"
+        ],
+        [
+          "9",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "9",
+          "kind>2 or not cl_text(field)",
+          "true",
+          "refused"
+        ],
+        [
+          "9",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "9",
+          "or",
+          "and",
+          "refused"
+        ],
+        [
+          "11",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "11",
+          "kind==0",
+          "false",
+          "refused"
+        ],
+        [
+          "11",
+          "kind==0",
+          "true",
+          "refused"
+        ],
+        [
+          "15",
+          "kind==1",
+          "false",
+          "refused"
+        ],
+        [
+          "15",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "15",
+          "kind==1",
+          "true",
+          "refused"
+        ],
+        [
+          "19",
+          "pos==CL_NONE",
+          "false",
+          "SURVIVED"
+        ],
+        [
+          "19",
+          "pos==CL_NONE",
+          "true",
+          "refused"
+        ],
+        [
+          "19",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "20",
+          "false",
+          "true",
+          "SURVIVED"
+        ],
+        [
+          "20",
+          "false",
+          "true",
+          "refused"
+        ],
+        [
+          "21",
+          "<",
+          "<=",
+          "SURVIVED"
+        ],
+        [
+          "21",
+          "end<0",
+          "true",
+          "refused"
+        ],
+        [
+          "21",
+          "end<0",
+          "false",
+          "SURVIVED"
+        ],
+        [
+          "23",
+          "kind==0",
+          "false",
+          "refused"
+        ],
+        [
+          "23",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "23",
+          "kind==0",
+          "true",
+          "refused"
+        ],
+        [
+          "24",
+          "kind==1",
+          "true",
+          "refused"
+        ],
+        [
+          "24",
+          "kind==1",
+          "false",
+          "refused"
+        ],
+        [
+          "24",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "32",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "32",
+          "kind==0 or kind>4",
+          "false",
+          "refused"
+        ],
+        [
+          "32",
+          "or",
+          "and",
+          "refused"
+        ],
+        [
+          "32",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "33",
+          "count>4294967295",
+          "false",
+          "refused"
+        ],
+        [
+          "33",
+          "count>4294967295",
+          "true",
+          "refused"
+        ],
+        [
+          "33",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "34",
+          "index>=count",
+          "true",
+          "refused"
+        ],
+        [
+          "34",
+          "index>=count",
+          "false",
+          "refused"
+        ]
+      ]
+    },
+    "shape_types.lsrk": {
+      "command": "kmutate shape_types.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" shape_types.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" shape_types.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --seed 1243 --jobs 2 --out ../../shape_types.lsrk.tsv",
+      "focused_tests": 9,
+      "sampled": 4,
+      "refused": 4,
+      "edits": [
+        [
+          "6",
+          "rows.len%2!=0",
+          "true",
+          "refused"
+        ],
+        [
+          "11",
+          "false",
+          "true",
+          "refused"
+        ],
+        [
+          "27",
+          "cl_same(a: suffix, b: b\"options\")",
+          "true",
+          "refused"
+        ],
+        [
+          "57",
+          "<",
+          "<=",
+          "refused"
+        ]
+      ]
+    },
+    "shape_types.lsrk_default": {
+      "command": "kmutate shape_types.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" shape_types.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" shape_types.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 40 --seed 1 --jobs 2 --out ../../shape_types.lsrk_default.tsv",
+      "focused_tests": 9,
+      "sampled": 40,
+      "refused": 39,
+      "edits": [
+        [
+          "6",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "6",
+          "false",
+          "true",
+          "refused"
+        ],
+        [
+          "6",
+          "rows.len%2!=0",
+          "false",
+          "refused"
+        ],
+        [
+          "8",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "11",
+          "or",
+          "and",
+          "refused"
+        ],
+        [
+          "12",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "12",
+          "false",
+          "true",
+          "refused"
+        ],
+        [
+          "23",
+          "modules[j]!=0 or (modules[j+1]==0 and count==0)",
+          "true",
+          "refused"
+        ],
+        [
+          "23",
+          "and",
+          "or",
+          "refused"
+        ],
+        [
+          "24",
+          "or",
+          "and",
+          "refused"
+        ],
+        [
+          "24",
+          ">",
+          ">=",
+          "SURVIVED"
+        ],
+        [
+          "24",
+          "size>name.len or name.len-size<2",
+          "true",
+          "refused"
+        ],
+        [
+          "24",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "24",
+          "size>name.len or name.len-size<2",
+          "false",
+          "refused"
+        ],
+        [
+          "25",
+          "not cl_same(a: name.take(size), b: text.tail(modules[j+2]).take(size)) or not name.eq_at(size,b\"__\")",
+          "true",
+          "refused"
+        ],
+        [
+          "25",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "27",
+          "cl_same(a: suffix, b: b\"options\")",
+          "true",
+          "refused"
+        ],
+        [
+          "28",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "30",
+          "true",
+          "false",
+          "refused"
+        ],
+        [
+          "30",
+          "cl_same(a: suffix, b: text.tail(platforms[p]).take(platforms[p+1]))",
+          "true",
+          "refused"
+        ],
+        [
+          "31",
+          "false",
+          "true",
+          "refused"
+        ],
+        [
+          "38",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "39",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "42",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "44",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "44",
+          "modules[m]>1 or modules[m+1]>1",
+          "false",
+          "refused"
+        ],
+        [
+          "45",
+          "not cl_expressions_ranges(text:, rows: modules.tail(m+2).take(2))",
+          "false",
+          "refused"
+        ],
+        [
+          "45",
+          "not cl_expressions_ranges(text:, rows: modules.tail(m+2).take(2))",
+          "true",
+          "refused"
+        ],
+        [
+          "45",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "46",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "46",
+          "or",
+          "and",
+          "refused"
+        ],
+        [
+          "46",
+          "modules[m+4]>words or modules[m+5]>words-modules[m+4]",
+          "true",
+          "refused"
+        ],
+        [
+          "48",
+          ">=",
+          ">",
+          "refused"
+        ],
+        [
+          "48",
+          "enums>=CL_NONE-size",
+          "false",
+          "refused"
+        ],
+        [
+          "52",
+          "not cl_expressions_module_call(name:, text:, modules:, platforms:)",
+          "false",
+          "refused"
+        ],
+        [
+          "52",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "53",
+          "cursor>=requests.len",
+          "false",
+          "refused"
+        ],
+        [
+          "53",
+          "cursor>=requests.len",
+          "true",
+          "refused"
+        ],
+        [
+          "56",
+          "enums>requests.len-cursor",
+          "true",
+          "refused"
+        ],
+        [
+          "56",
+          ">",
+          ">=",
+          "refused"
+        ]
+      ]
+    },
+    "static_data.lsrk": {
+      "command": "kmutate static_data.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" static_data.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" static_data.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --seed 1243 --jobs 2 --out ../../static_data.lsrk.tsv",
+      "focused_tests": 28,
+      "sampled": 4,
+      "refused": 4,
+      "edits": [
+        [
+          "18",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "71",
+          "count!=children.len",
+          "false",
+          "refused"
+        ],
+        [
+          "89",
+          "tag==7",
+          "true",
+          "refused"
+        ],
+        [
+          "257",
+          "and",
+          "or",
+          "refused"
+        ]
+      ]
+    },
+    "static_data.lsrk_default": {
+      "command": "kmutate static_data.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" static_data.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" static_data.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 40 --seed 1 --jobs 2 --out ../../static_data.lsrk_default.tsv",
+      "focused_tests": 28,
+      "sampled": 40,
+      "refused": 40,
+      "edits": [
+        [
+          "6",
+          "binding>=cache.len",
+          "false",
+          "refused"
+        ],
+        [
+          "10",
+          "early",
+          "true",
+          "refused"
+        ],
+        [
+          "23",
+          "tag==6",
+          "true",
+          "refused"
+        ],
+        [
+          "23",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "23",
+          "tag==6",
+          "false",
+          "refused"
+        ],
+        [
+          "24",
+          "tag==24",
+          "false",
+          "refused"
+        ],
+        [
+          "25",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "49",
+          "task.ty>=types.len/3",
+          "false",
+          "refused"
+        ],
+        [
+          "60",
+          "tag>=5",
+          "false",
+          "refused"
+        ],
+        [
+          "60",
+          ">=",
+          ">",
+          "refused"
+        ],
+        [
+          "62",
+          "and",
+          "or",
+          "refused"
+        ],
+        [
+          "62",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "76",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "76",
+          "tag==7",
+          "true",
+          "refused"
+        ],
+        [
+          "100",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "114",
+          "plan_value_tag(root)==255",
+          "true",
+          "refused"
+        ],
+        [
+          "114",
+          "plan_value_tag(root)==255",
+          "false",
+          "refused"
+        ],
+        [
+          "121",
+          "not plan_value_release(edit slots:, cells:, v: root)",
+          "true",
+          "refused"
+        ],
+        [
+          "136",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "141",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "144",
+          "cl_same(a: key, b: name)",
+          "false",
+          "refused"
+        ],
+        [
+          "144",
+          "cl_same(a: key, b: name)",
+          "true",
+          "refused"
+        ],
+        [
+          "150",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "189",
+          "ops.len<2",
+          "true",
+          "refused"
+        ],
+        [
+          "190",
+          "(mode>>32)==2 and as_u32(mode)!=CL_NONE",
+          "false",
+          "refused"
+        ],
+        [
+          "190",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "199",
+          "status==1 or status==2 or status==5",
+          "false",
+          "refused"
+        ],
+        [
+          "199",
+          "status==1 or status==2 or status==5",
+          "true",
+          "refused"
+        ],
+        [
+          "201",
+          "status!=0",
+          "true",
+          "refused"
+        ],
+        [
+          "207",
+          "not derive",
+          "false",
+          "refused"
+        ],
+        [
+          "208",
+          "ops.len-end<2",
+          "false",
+          "refused"
+        ],
+        [
+          "233",
+          "kind==0",
+          "false",
+          "refused"
+        ],
+        [
+          "235",
+          "kind==3",
+          "false",
+          "refused"
+        ],
+        [
+          "236",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "237",
+          "kind==5",
+          "false",
+          "refused"
+        ],
+        [
+          "256",
+          "op==0",
+          "true",
+          "refused"
+        ],
+        [
+          "257",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "257",
+          "op==1 and value<2",
+          "true",
+          "refused"
+        ],
+        [
+          "259",
+          "or",
+          "and",
+          "refused"
+        ],
+        [
+          "261",
+          "op==14",
+          "true",
+          "refused"
+        ]
+      ]
+    },
+    "stmts.lsrk": {
+      "command": "kmutate stmts.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" stmts.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" stmts.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --seed 1243 --jobs 2 --out ../../stmts.lsrk.tsv",
+      "focused_tests": 29,
+      "sampled": 4,
+      "refused": 4,
+      "edits": [
+        [
+          "47",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "50",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "53",
+          "receiver==CL_NONE",
+          "false",
+          "refused"
+        ],
+        [
+          "370",
+          "step<4",
+          "false",
+          "refused"
+        ]
+      ]
+    },
+    "stmts.lsrk_default": {
+      "command": "kmutate stmts.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" stmts.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" stmts.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 40 --seed 1 --jobs 2 --out ../../stmts.lsrk_default.tsv",
+      "focused_tests": 29,
+      "sampled": 40,
+      "refused": 40,
+      "edits": [
+        [
+          "8",
+          "tag==36",
+          "false",
+          "refused"
+        ],
+        [
+          "42",
+          "modules.len%3!=0",
+          "true",
+          "refused"
+        ],
+        [
+          "47",
+          "off>text.len or size>text.len-off",
+          "false",
+          "refused"
+        ],
+        [
+          "62",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "74",
+          "count>=targets.len",
+          "false",
+          "refused"
+        ],
+        [
+          "115",
+          "not cl_text(tag)",
+          "false",
+          "refused"
+        ],
+        [
+          "117",
+          "left>0",
+          "false",
+          "refused"
+        ],
+        [
+          "131",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "131",
+          "not cl_same(a: text.tail(files[k]).take(files[k+1]), b: b\"files\")",
+          "true",
+          "refused"
+        ],
+        [
+          "148",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "148",
+          "not cl_expressions_retry(edit state:, edit dst:, edit labels:, edit patches:, id: a)",
+          "false",
+          "refused"
+        ],
+        [
+          "155",
+          "not plan_asm_finish(edit state:, edit dst:, labels:, patches:)",
+          "false",
+          "refused"
+        ],
+        [
+          "164",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "167",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "194",
+          "package.len>=6 and package.eq_at(0,b\"local/\")",
+          "false",
+          "refused"
+        ],
+        [
+          "195",
+          "cl_same(a: name, b: b\"setLocale\")",
+          "false",
+          "refused"
+        ],
+        [
+          "201",
+          "or",
+          "and",
+          "refused"
+        ],
+        [
+          "219",
+          "events.len<10 or fields.len>(events.len-10)/2",
+          "false",
+          "refused"
+        ],
+        [
+          "232",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "240",
+          "argc<3",
+          "false",
+          "refused"
+        ],
+        [
+          "247",
+          "argc==4",
+          "true",
+          "refused"
+        ],
+        [
+          "256",
+          "cl_same(a: name, b: b\"share\")",
+          "false",
+          "refused"
+        ],
+        [
+          "266",
+          "cl_same(a: name, b: b\"scrollIntoView\")",
+          "false",
+          "refused"
+        ],
+        [
+          "271",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "271",
+          "cl_same(a: name, b: b\"postMessage\") and not canvas",
+          "true",
+          "refused"
+        ],
+        [
+          "271",
+          "cl_same(a: name, b: b\"postMessage\") and not canvas",
+          "false",
+          "refused"
+        ],
+        [
+          "282",
+          "site.len!=4 or reads.len%4!=0",
+          "true",
+          "refused"
+        ],
+        [
+          "286",
+          "site[0]==reads[off] and site[1]==reads[off+1] and site[2]==reads[off+2] and site[3]==reads[off+3]",
+          "true",
+          "refused"
+        ],
+        [
+          "286",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "304",
+          "step==3 and not sites",
+          "true",
+          "refused"
+        ],
+        [
+          "312",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "313",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "313",
+          "and",
+          "or",
+          "refused"
+        ],
+        [
+          "330",
+          "activity",
+          "false",
+          "refused"
+        ],
+        [
+          "349",
+          "site.len!=4 or rows.len%2!=0 or roots>rows.len/2",
+          "true",
+          "refused"
+        ],
+        [
+          "356",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "357",
+          "cl_expr_reads_write(site:, reads: reads.tail(start).take(width))",
+          "false",
+          "refused"
+        ],
+        [
+          "367",
+          "step==0",
+          "true",
+          "refused"
+        ],
+        [
+          "368",
+          "step==1 and typed",
+          "false",
+          "refused"
+        ],
+        [
+          "370",
+          "step<4",
+          "true",
+          "refused"
+        ]
+      ]
+    },
+    "tagged_enums.lsrk": {
+      "command": "kmutate tagged_enums.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" tagged_enums.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" tagged_enums.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --seed 1243 --jobs 2 --out ../../tagged_enums.lsrk.tsv",
+      "focused_tests": 20,
+      "sampled": 4,
+      "refused": 4,
+      "edits": [
+        [
+          "33",
+          "i==active and argc<n",
+          "false",
+          "refused"
+        ],
+        [
+          "116",
+          "phase==18",
+          "true",
+          "refused"
+        ],
+        [
+          "146",
+          "active",
+          "false",
+          "refused"
+        ],
+        [
+          "168",
+          ">",
+          ">=",
+          "refused"
+        ]
+      ]
+    },
+    "tagged_enums.lsrk_default": {
+      "command": "kmutate tagged_enums.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" tagged_enums.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" tagged_enums.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 40 --seed 1 --jobs 2 --out ../../tagged_enums.lsrk_default.tsv",
+      "focused_tests": 20,
+      "sampled": 40,
+      "refused": 38,
+      "edits": [
+        [
+          "29",
+          "active>=widths.len",
+          "false",
+          "refused"
+        ],
+        [
+          "34",
+          "n>slots.len-cursor",
+          "false",
+          "refused"
+        ],
+        [
+          "35",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "48",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "53",
+          "not plan_asm_place(state:, dst:, edit labels:, label: PlanLabel(index: frame.finish))",
+          "true",
+          "refused"
+        ],
+        [
+          "53",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "53",
+          "not plan_asm_place(state:, dst:, edit labels:, label: PlanLabel(index: frame.finish))",
+          "false",
+          "refused"
+        ],
+        [
+          "54",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "57",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "58",
+          "(frame.step-subject)%2==1",
+          "false",
+          "refused"
+        ],
+        [
+          "58",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "58",
+          "(frame.step-subject)%2==1",
+          "true",
+          "refused"
+        ],
+        [
+          "62",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "62",
+          "not plan_asm_jump(edit state:, edit dst:, edit patches:, label: PlanLabel(index: frame.finish))",
+          "false",
+          "refused"
+        ],
+        [
+          "71",
+          "ids[name]!=CL_NONE",
+          "false",
+          "refused"
+        ],
+        [
+          "88",
+          ">",
+          ">=",
+          "SURVIVED"
+        ],
+        [
+          "89",
+          "and",
+          "or",
+          "refused"
+        ],
+        [
+          "90",
+          "phase==5 and row==arms",
+          "true",
+          "refused"
+        ],
+        [
+          "90",
+          "phase==5 and row==arms",
+          "false",
+          "refused"
+        ],
+        [
+          "93",
+          "phase==8",
+          "false",
+          "refused"
+        ],
+        [
+          "94",
+          "frame[2]>bindings",
+          "true",
+          "refused"
+        ],
+        [
+          "94",
+          "frame[2]>bindings",
+          "false",
+          "refused"
+        ],
+        [
+          "95",
+          "frame[2]<bindings",
+          "true",
+          "refused"
+        ],
+        [
+          "100",
+          "phase==9 and bindings==0",
+          "false",
+          "refused"
+        ],
+        [
+          "103",
+          "phase==14",
+          "true",
+          "refused"
+        ],
+        [
+          "109",
+          "phase==15",
+          "true",
+          "refused"
+        ],
+        [
+          "116",
+          "phase==18",
+          "true",
+          "refused"
+        ],
+        [
+          "120",
+          "phase==19",
+          "true",
+          "refused"
+        ],
+        [
+          "120",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "135",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "138",
+          "end<start or end>names.len or width>CL_NONE-field",
+          "true",
+          "refused"
+        ],
+        [
+          "141",
+          "and",
+          "or",
+          "refused"
+        ],
+        [
+          "141",
+          "<",
+          "<=",
+          "SURVIVED"
+        ],
+        [
+          "142",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "150",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "175",
+          "kind==2 or kind==3 or kind==4",
+          "false",
+          "refused"
+        ],
+        [
+          "175",
+          "kind==2 or kind==3 or kind==4",
+          "true",
+          "refused"
+        ],
+        [
+          "175",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "176",
+          "kind==5",
+          "true",
+          "refused"
+        ],
+        [
+          "181",
+          "child<count",
+          "false",
+          "refused"
+        ]
+      ]
+    },
+    "templates.lsrk": {
+      "command": "kmutate templates.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" templates.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" templates.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --seed 1243 --jobs 2 --out ../../templates.lsrk.tsv",
+      "focused_tests": 3,
+      "sampled": 4,
+      "refused": 4,
+      "edits": [
+        [
+          "14",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "14",
+          "or",
+          "and",
+          "refused"
+        ],
+        [
+          "18",
+          "k==3",
+          "true",
+          "refused"
+        ],
+        [
+          "31",
+          "pos==CL_NONE",
+          "false",
+          "refused"
+        ]
+      ]
+    },
+    "templates.lsrk_default": {
+      "command": "kmutate templates.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" templates.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; grep -hv \"^from \" templates.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 40 --seed 1 --jobs 2 --out ../../templates.lsrk_default.tsv",
+      "focused_tests": 3,
+      "sampled": 40,
+      "refused": 40,
+      "edits": [
+        [
+          "7",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "7",
+          "parts.len%3!=0",
+          "false",
+          "refused"
+        ],
+        [
+          "7",
+          "parts.len%3!=0",
+          "true",
+          "refused"
+        ],
+        [
+          "9",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "13",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "13",
+          "k<2",
+          "true",
+          "refused"
+        ],
+        [
+          "13",
+          "k<2",
+          "false",
+          "refused"
+        ],
+        [
+          "14",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "14",
+          "lo>text.len or hi>text.len-lo",
+          "true",
+          "refused"
+        ],
+        [
+          "14",
+          "lo>text.len or hi>text.len-lo",
+          "false",
+          "refused"
+        ],
+        [
+          "14",
+          "or",
+          "and",
+          "refused"
+        ],
+        [
+          "14",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "15",
+          "not cl_text(text.tail(lo).take(hi))",
+          "false",
+          "refused"
+        ],
+        [
+          "15",
+          "not cl_text(text.tail(lo).take(hi))",
+          "true",
+          "refused"
+        ],
+        [
+          "15",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "16",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "16",
+          "k==2",
+          "false",
+          "refused"
+        ],
+        [
+          "16",
+          "k==2",
+          "true",
+          "refused"
+        ],
+        [
+          "17",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "17",
+          "(hi&0x7ff00000)==0x7ff00000",
+          "false",
+          "refused"
+        ],
+        [
+          "17",
+          "(hi&0x7ff00000)==0x7ff00000",
+          "true",
+          "refused"
+        ],
+        [
+          "18",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "18",
+          "k==3",
+          "false",
+          "refused"
+        ],
+        [
+          "18",
+          "k==3",
+          "true",
+          "refused"
+        ],
+        [
+          "21",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "25",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "25",
+          "k==2",
+          "true",
+          "refused"
+        ],
+        [
+          "25",
+          "k==2",
+          "false",
+          "refused"
+        ],
+        [
+          "27",
+          "result.status!=0",
+          "true",
+          "refused"
+        ],
+        [
+          "27",
+          "result.status!=0",
+          "false",
+          "refused"
+        ],
+        [
+          "27",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "31",
+          "pos==CL_NONE",
+          "true",
+          "refused"
+        ],
+        [
+          "31",
+          "pos==CL_NONE",
+          "false",
+          "refused"
+        ],
+        [
+          "31",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "38",
+          "not string",
+          "false",
+          "refused"
+        ],
+        [
+          "38",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "38",
+          "not string",
+          "true",
+          "refused"
+        ],
+        [
+          "39",
+          "index!=0",
+          "true",
+          "refused"
+        ],
+        [
+          "39",
+          "index!=0",
+          "false",
+          "refused"
+        ],
+        [
+          "39",
+          "!=",
+          "==",
+          "refused"
+        ]
+      ]
+    },
+    "visits.lsrk": {
+      "command": "kmutate visits.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; cat visits.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; cat visits.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 4 --seed 1243 --jobs 2 --out ../../visits.lsrk.tsv",
+      "focused_tests": 17,
+      "sampled": 4,
+      "refused": 4,
+      "edits": [
+        [
+          "367",
+          "false",
+          "true",
+          "refused"
+        ],
+        [
+          "393",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "401",
+          "tag==2 or (tag>=7 and tag<=11) or tag>14",
+          "false",
+          "refused"
+        ],
+        [
+          "401",
+          "or",
+          "and",
+          "refused"
+        ]
+      ]
+    },
+    "visits.lsrk_default": {
+      "command": "kmutate visits.lsrk --root . --fast 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; cat visits.lsrk fast > trial.lsrk && result=$(\"$LASER\" run trial.lsrk --entry replay_fast -- 1) && test \"$result\" = 1' --run 'if [ -n \"${K_SHELL_ENV:-}\" ]; then . \"$K_SHELL_ENV\"; fi; cat visits.lsrk full > trial.lsrk && \"$LASER\" test trial.lsrk' --max 40 --seed 1 --jobs 2 --out ../../visits.lsrk_default.tsv",
+      "focused_tests": 17,
+      "sampled": 40,
+      "refused": 39,
+      "edits": [
+        [
+          "47",
+          "entries.len%4!=0 or slots.len%2!=0",
+          "true",
+          "refused"
+        ],
+        [
+          "68",
+          "or",
+          "and",
+          "refused"
+        ],
+        [
+          "93",
+          "or",
+          "and",
+          "refused"
+        ],
+        [
+          "93",
+          "targets[i]>as_u64(scratch.len) or not labels.push(targets[i])",
+          "true",
+          "refused"
+        ],
+        [
+          "121",
+          "id==4294967295",
+          "true",
+          "refused"
+        ],
+        [
+          "128",
+          "cl_typed_find(bodies:, generation:, scope:, id:, body:)==4294967295",
+          "true",
+          "refused"
+        ],
+        [
+          "131",
+          "builder==4294967295",
+          "true",
+          "refused"
+        ],
+        [
+          "146",
+          "not cl_checked_finish(edit state:, generation:, builder:, result: value.offset, capture: 4294967295, errors: 4294967295, warnings: 4294967295)",
+          "true",
+          "refused"
+        ],
+        [
+          "156",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "156",
+          "events.len==0 or events.len%3!=0 or table.len%5!=0 or table.len/5!=events.len/3",
+          "true",
+          "refused"
+        ],
+        [
+          "166",
+          "parent!=4294967295",
+          "false",
+          "SURVIVED"
+        ],
+        [
+          "168",
+          "parent>=i or edge>3",
+          "false",
+          "refused"
+        ],
+        [
+          "185",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "191",
+          "ty==4294967295",
+          "false",
+          "refused"
+        ],
+        [
+          "193",
+          "false",
+          "true",
+          "refused"
+        ],
+        [
+          "198",
+          "ty==4294967295",
+          "false",
+          "refused"
+        ],
+        [
+          "201",
+          "not cl_facts_ternaries(answers:, types:, edit visits: rows, edit memo:, generation: g)",
+          "false",
+          "refused"
+        ],
+        [
+          "205",
+          "false",
+          "true",
+          "refused"
+        ],
+        [
+          "215",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "249",
+          "and",
+          "or",
+          "refused"
+        ],
+        [
+          "259",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "264",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "280",
+          "scopes.len<7 or types.len<3 or reply.len!=3",
+          "true",
+          "refused"
+        ],
+        [
+          "281",
+          "not ct_scope_create(edit scopes:, generation:)",
+          "true",
+          "refused"
+        ],
+        [
+          "288",
+          ">",
+          ">=",
+          "refused"
+        ],
+        [
+          "289",
+          "and",
+          "or",
+          "refused"
+        ],
+        [
+          "289",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "299",
+          "!=",
+          "==",
+          "refused"
+        ],
+        [
+          "313",
+          ">=",
+          ">",
+          "refused"
+        ],
+        [
+          "319",
+          "not ct_checked_edit(edit file: file.as_mut_slice(), edit entries: entries.as_mut_slice(), generation:, row:)",
+          "true",
+          "refused"
+        ],
+        [
+          "324",
+          "not",
+          "(removed)",
+          "refused"
+        ],
+        [
+          "336",
+          "types.len<3 or pairs.len%2!=0",
+          "false",
+          "refused"
+        ],
+        [
+          "343",
+          "<",
+          "<=",
+          "refused"
+        ],
+        [
+          "365",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "379",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "412",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "412",
+          "tag==12 or tag==13",
+          "true",
+          "refused"
+        ],
+        [
+          "412",
+          "tag==12 or tag==13",
+          "false",
+          "refused"
+        ],
+        [
+          "413",
+          "==",
+          "!=",
+          "refused"
+        ],
+        [
+          "413",
+          "tag==13 and lo==0",
+          "true",
+          "refused"
+        ]
+      ]
     }
   }
 }

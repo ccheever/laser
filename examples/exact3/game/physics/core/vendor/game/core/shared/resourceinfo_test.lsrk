@@ -1,0 +1,87 @@
+from "records.lsrk" import GdsGraph, GdsStatus, GdsShape, GdsAbout
+from "shapes.lsrk" import gds_graph, gds_shape_read, gds_shape_encode, gds_shape_find, gds_shape_set_id
+from "resourceinfo.lsrk" import GcResourceAbout, gc_resource_shape, gc_resource_about
+
+fn gc_resourceinfo_hash(text: Slice[u8]) -> u64:
+	var h: u64=0
+	for i in 0..<text.len:
+		h=h*%257+%as_u64(text[i])
+	return h
+
+@export_abi
+pub fn gc_resourceinfo_trace(src: Slice[u64], edit dst: Slice[u64]) -> bool:
+	if src.len!=6 or dst.len!=111: return false
+	var graph=gds_graph()
+	var words: FixedArray[u64, 256]=fixed_new()
+	var bytes: FixedArray[u8, 128]=fixed_new()
+	for i in 0..<3:
+		let body=as_u32(src[2*i])
+		let s=gc_resource_shape(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), body:, id: src[2*i+1])
+		if s.code!=0: return false
+		let shape=gds_shape_read(graph:, words: words.as_slice(), shape: s.shape)
+		if shape.declared!=1: return false
+		let about=gc_resource_about(body:)
+		if about.root.child!=1 or about.item.kind!=0: return false
+		if about.field.kind==3 and about.field.child!=2: return false
+		let names=bytes.as_slice().tail(shape.names).take(shape.names_len)
+		let types=bytes.as_slice().tail(shape.types).take(shape.types_len)
+		let name=gc_resourceinfo_hash(text: types.tail(4).take(types.read_u32_le(0)))
+		let short=gc_resourceinfo_hash(text: types.tail(about.root.name).take(about.short_len))
+		let p=37*i
+		dst[p]=shape.id
+		dst[p+1]=name
+		dst[p+2]=gc_resourceinfo_hash(text: names.tail(8).take(names.read_u32_le(4)))
+		dst[p+3]=words[shape.nodes+11]
+		dst[p+4]=words[shape.nodes+2]
+		dst[p+5]=as_u64(shape.retired_words/2)
+		dst[p+6]=as_u64(shape.defaults_len)
+		var data: FixedArray[u8, 19]=fixed_new()
+		let n=gds_shape_encode(graph:, words: words.as_slice(), shape: s.shape, edit dst: data.as_mut_slice())
+		if n>19: return false
+		dst[p+7]=as_u64(n)
+		for j in 0..<19:
+			dst[p+8+j]=as_u64(data[j])
+		dst[p+27]=as_u64(about.root.kind)
+		dst[p+28]=short
+		dst[p+29]=as_u64(about.form)
+		dst[p+30]=as_u64(about.root.count)
+		dst[p+31]=as_u64(about.field.kind)
+		dst[p+32]=as_u64(about.unit_len)
+		dst[p+33]=0
+		if about.defaulted: dst[p+33]=1
+		dst[p+34]=words[shape.nodes+1]
+		dst[p+35]=short
+		dst[p+36]=name
+	return graph.shapes==3
+
+@export_abi
+pub fn test_gc_resource_info_independent_declarations() -> bool:
+	var graph=gds_graph()
+	var words: FixedArray[u64, 256]=fixed_new()
+	var bytes: FixedArray[u8, 128]=fixed_new()
+	let first=gc_resource_shape(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), body: 2, id: 7398207432451092836)
+	let other=gc_resource_shape(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), body: 2, id: 7398207432451092836)
+	if first.code!=0 or other.code!=0 or first.shape==other.shape: return false
+	if not gds_shape_set_id(graph:, edit words: words.as_mut_slice(), shape: first.shape, id: 71): return false
+	if gds_shape_find(graph:, words: words.as_slice(), id: 7398207432451092836)!=other.shape: return false
+	return gds_shape_find(graph:, words: words.as_slice(), id: 71)==first.shape
+
+@export_abi
+pub fn test_gc_resource_info_refuse_and_retry() -> bool:
+	var graph=gds_graph()
+	var words: FixedArray[u64, 256]=fixed_new()
+	var small: FixedArray[u8, 32]=fixed_new()
+	var bytes: FixedArray[u8, 33]=fixed_new()
+	let wrong=gc_resource_shape(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), body: 1, id: 3709310847498637726)
+	if wrong.code!=9 or wrong.why!=1 or wrong.shape!=4294967295: return false
+	if wrong.at!=0 or wrong.tag!=0 or wrong.ty!=0 or wrong.read!=0 or wrong.written!=0 or wrong.words!=0 or wrong.bytes!=0 or wrong.steps!=0: return false
+	for i in 0..<2:
+		let body=i*4
+		let bad=gc_resource_shape(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), body:, id: 6307533328888972554)
+		if bad.code!=9: return false
+		let invalid=gc_resource_about(body:)
+		if invalid.root.kind!=0 or invalid.short_len!=0 or invalid.form!=0: return false
+	let short=gc_resource_shape(edit graph:, edit words: words.as_mut_slice(), edit bytes: small.as_mut_slice(), body: 1, id: 3709310847498637727)
+	if short.code!=8 or short.bytes!=33 or graph.shapes!=0 or graph.words!=0 or graph.bytes!=0: return false
+	let retry=gc_resource_shape(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), body: 1, id: 3709310847498637727)
+	return retry.code==0 and graph.bytes==33 and graph.shapes==1

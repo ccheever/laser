@@ -11,6 +11,8 @@ scratch.mkdir(exist_ok=True)
 (scratch / "shared_import.lsrk").write_bytes((work / "shared_import.lsrk").read_bytes())
 
 seeds = [
+    ("S2", "if n<name.len: return 0", "if n<name.len: return 2", "shared_prefix"),
+    ("S4", "table.words-text<4", "table.words-text<1", "text_header"),
     ("publication", "if error==0: h[6]=t", "if error!=0: h[6]=t", "typed_check"),
     ("unchecked", "if rtAt(a: t, i: 9, h: h)==0: return empty", "if false: return empty", "shared_unchecked"),
     ("sorted-id", "if cmp==1: return rtInt(a: rtAt(a: index, i: mid*2+1, h: h), h: h)",
@@ -25,7 +27,7 @@ for tag, old, new, test in seeds:
     changed = module.replace(old, new)
     (scratch / "route.lsrk").write_text(changed)
     (scratch / "builder.lsrk").write_text(changed + builder)
-    target = "builder.lsrk" if test.startswith("typed") else "shared_import.lsrk"
+    target = "builder.lsrk" if test.startswith(("typed","text_header")) else "shared_import.lsrk"
     run = subprocess.run([os.environ["LASER"], "test", target], cwd=scratch, capture_output=True, text=True)
     log = run.stdout + run.stderr
     (scratch / (tag+".log")).write_text(log)

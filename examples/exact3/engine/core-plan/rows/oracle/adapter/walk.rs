@@ -1,6 +1,6 @@
 fn walk_slots(turn: &Turn<'_>, parent: SlotId, roots: &[SlotId], search: Option<&str>, out: &mut Vec<SlotId>) -> Option<SlotId> {
     fn bits(id:SlotId)->u64 { (u64::from(id.generation)<<32)|u64::from(id.slot) }
-    fn slot(bits:u64)->SlotId { SlotId{slot:bits as u32,generation:(bits>>32) as u32} }
+    fn slot(bits:u64)->SlotId { SlotId{slot:u32::try_from(bits & 0xffff_ffff).unwrap(),generation:u32::try_from(bits>>32).unwrap()} }
     let mut work=vec![0;4+2*roots.len()];
     let mut slots:Vec<_>=roots.iter().copied().map(bits).collect();
     let mut key:&[u8]=&[];
@@ -8,7 +8,9 @@ fn walk_slots(turn: &Turn<'_>, parent: SlotId, roots: &[SlotId], search: Option<
     loop {
         let request=abi::cp_rows_walk(search.is_some(),reply,bits(parent),search.unwrap_or("").as_bytes(),key,&slots,&mut work).unwrap();
         if request==5 {
-            work.resize(work.len()+2*slots.len(),0);
+            let required=4+2*(usize::try_from(work[1]).unwrap()+slots.len());
+            assert!(required>work.len() && required<=u32::MAX as usize);
+            work.resize(required,0);
             continue;
         }
         let id=slot(work[3]);

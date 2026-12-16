@@ -1,0 +1,9 @@
+from "compile_call.lsrk" import CliCompileCall, cli_compile_begin, cli_compile_resume
+
+// The host and shortcut warnings are known. The warned path call still
+// needs a compiler result for the actual app.contract source.
+pub fn test_cli_windows_needs_compile_result() -> bool:
+	var call=cli_compile_begin(kind: 5,path: 0,source: 4294967295,mapped: false)
+	if not cli_compile_resume(edit turn: call,stage: 10,value: 0,map: 0,errors: 0): return false
+	if not call.warned or call.stage!=11: return false
+	return not cli_compile_resume(edit turn: call,stage: 11,value: 4294967295,map: 0,errors: 0)

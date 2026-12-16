@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+union.lsrk	5	1	s[i]==10	true	refused	1	if s[i]==10: return i+1
+union.lsrk	22	1	same	false	refused	1	if same:
+union.lsrk	52	1	cap==0	true	refused	1	if cap==0: return 0xffffffffffffffff
+union.lsrk	56	1	at<pool.len	false	refused	1	while at<pool.len:
+union.lsrk	72	1	<	<=	refused	0	for probe in 0..<cap:
+union.lsrk	87	1	row.delta==0	false	refused	1	if row.delta==0: continue
+union.lsrk	90	1	first.count==0	false	refused	1	if first.count==0: return 0
+union.lsrk	90	1	first.count==0	true	refused	1	if first.count==0: return 0
+union.lsrk	93	1	<	<=	SURVIVED	1	if magnitude<0:
+union.lsrk	104	1	>	>=	refused	1	if a>b or b>c or c>pool.len: return 0xffffffffffffffff
+union.lsrk	115	1	m!=0	false	refused	1	if m!=0: return m
+union.lsrk	117	1	s!=0	true	refused	1	if s!=0: return s

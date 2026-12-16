@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+publication.lsrk	9	1	>	>=	refused	2	if old.count>prior.len or fresh.count>current.len: return 4294967295
+publication.lsrk	9	1	old.count>prior.len or fresh.count>current.len	true	refused	2	if old.count>prior.len or fresh.count>current.len: return 4294967295
+publication.lsrk	11	1	<	<=	refused	0	for i in 0..<fresh.count:
+publication.lsrk	13	1	gc_held_changed(item:, other: old, edit rows: prior, removal: false)	true	refused	2	if gc_held_changed(item:, other: old, edit rows: prior, removal: false):
+publication.lsrk	13	1	false	true	refused	2	if gc_held_changed(item:, other: old, edit rows: prior, removal: false):
+publication.lsrk	13	1	gc_held_changed(item:, other: old, edit rows: prior, removal: false)	false	refused	2	if gc_held_changed(item:, other: old, edit rows: prior, removal: false):
+publication.lsrk	14	1	n>=changes.len/2	true	refused	2	if n>=changes.len/2: return 4294967295
+publication.lsrk	14	1	n>=changes.len/2	false	refused	1	if n>=changes.len/2: return 4294967295
+publication.lsrk	20	1	true	false	refused	2	if gc_held_changed(item:, other: fresh, edit rows: current, removal: true):
+publication.lsrk	20	1	gc_held_changed(item:, other: fresh, edit rows: current, removal: true)	false	refused	2	if gc_held_changed(item:, other: fresh, edit rows: current, removal: true):
+publication.lsrk	20	1	gc_held_changed(item:, other: fresh, edit rows: current, removal: true)	true	refused	2	if gc_held_changed(item:, other: fresh, edit rows: current, removal: true):
+publication.lsrk	21	1	>=	>	refused	2	if n>=changes.len/2: return 4294967295
+publication.lsrk	31	1	!=	==	refused	2	if edits.len%3!=0: return false
+publication.lsrk	31	1	false	true	refused	2	if edits.len%3!=0: return false
+publication.lsrk	31	1	edits.len%3!=0	false	refused	2	if edits.len%3!=0: return false
+publication.lsrk	32	1	not	(removed)	refused	3	if not gc_projection_copy(p: old, edit src: prior, edit dst: cells, edit candidate:): return false
+publication.lsrk	32	1	false	true	refused	3	if not gc_projection_copy(p: old, edit src: prior, edit dst: cells, edit candidate:): return false
+publication.lsrk	32	1	not gc_projection_copy(p: old, edit src: prior, edit dst: cells, edit candidate:)	true	refused	0	if not gc_projection_copy(p: old, edit src: prior, edit dst: cells, edit candidate:): return false
+publication.lsrk	33	1	not	(removed)	refused	2	if not gc_projection_begin(edit p: candidate, edit cells:, serial:): return false
+publication.lsrk	33	1	not gc_projection_begin(edit p: candidate, edit cells:, serial:)	false	refused	1	if not gc_projection_begin(edit p: candidate, edit cells:, serial:): return false
+publication.lsrk	33	1	not gc_projection_begin(edit p: candidate, edit cells:, serial:)	true	refused	0	if not gc_projection_begin(edit p: candidate, edit cells:, serial:): return false
+publication.lsrk	33	1	false	true	refused	2	if not gc_projection_begin(edit p: candidate, edit cells:, serial:): return false
+publication.lsrk	37	1	edits[at+2]>4294967295	true	refused	2	if edits[at+2]>4294967295: return false
+publication.lsrk	37	1	false	true	refused	2	if edits[at+2]>4294967295: return false
+publication.lsrk	37	1	edits[at+2]>4294967295	false	refused	2	if edits[at+2]>4294967295: return false
+publication.lsrk	38	1	false	true	refused	4	if not gc_projection_record(edit p: candidate, edit cells:, look: edits[at], slot: edits[at+1], removed: as_u32(edits[at+2])): return false
+publication.lsrk	38	1	not	(removed)	refused	2	if not gc_projection_record(edit p: candidate, edit cells:, look: edits[at], slot: edits[at+1], removed: as_u32(edits[at+2])): return false
+publication.lsrk	47	1	!=	==	refused	2	if n>cells.len or candidate.cursor!=0: return false
+publication.lsrk	47	1	>	>=	refused	1	if n>cells.len or candidate.cursor!=0: return false
+publication.lsrk	47	1	false	true	refused	2	if n>cells.len or candidate.cursor!=0: return false
+publication.lsrk	47	1	or	and	refused	2	if n>cells.len or candidate.cursor!=0: return false
+publication.lsrk	49	1	<	<=	refused	1	for i in 0..<n:
+publication.lsrk	53	1	row.removed==4294967295	false	refused	2	if row.removed==4294967295:
+publication.lsrk	53	1	==	!=	refused	2	if row.removed==4294967295:
+publication.lsrk	54	1	>=	>	SURVIVED	4	if committed.len-pos<3 or committed[pos+1]>=as_u64(candidate.names): return false
+publication.lsrk	54	1	committed.len-pos<3 or committed[pos+1]>=as_u64(candidate.names)	true	refused	3	if committed.len-pos<3 or committed[pos+1]>=as_u64(candidate.names): return false
+publication.lsrk	54	1	false	true	refused	2	if committed.len-pos<3 or committed[pos+1]>=as_u64(candidate.names): return false
+publication.lsrk	59	1	not	(removed)	refused	2	if not gc_projection_publish(edit p: candidate, edit cells:, slot:, current: value): return false
+publication.lsrk	59	1	false	true	refused	2	if not gc_projection_publish(edit p: candidate, edit cells:, slot:, current: value): return false
+publication.lsrk	59	1	not gc_projection_publish(edit p: candidate, edit cells:, slot:, current: value)	false	refused	1	if not gc_projection_publish(edit p: candidate, edit cells:, slot:, current: value): return false

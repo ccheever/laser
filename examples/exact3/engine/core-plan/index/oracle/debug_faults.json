@@ -1,0 +1,46 @@
+{
+  "sha256": "3f4aa0d4dd917c637a9230460788298aae660caaee8b2e75129b1b8ecee70d50",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rows": [
+    {
+      "file": "index/host/debug.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "<=",
+      "became": "<",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if end<=as_u64(dst.len):"
+    },
+    {
+      "file": "index/host/debug.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if ends.len!=2*n+size: return 0"
+    },
+    {
+      "file": "index/host/debug.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 0..<n:"
+    },
+    {
+      "file": "index/host/debug.lsrk",
+      "line": "75",
+      "class": "1",
+      "was": "i!=0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if i!=0: at=cp_debug_text(edit dst:, at:, text: b\", \")"
+    }
+  ]
+}

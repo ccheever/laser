@@ -65,8 +65,15 @@ def checked(path,negative=False,fault=False):
     entry,=data['entries']
     assert P(entry['path']).resolve()==path.resolve()
     if fault and entry['status']=='rejected':
+        text=path.read_text()
+        # K requires a function parameter to be invoked in its body. A fault that
+        # removes the only call (if accept(op) -> if true/false) is not a program.
+        unused=set(re.findall(r'\[LSR0105\] invoke operation `(\w+)` in the body',entry['error']))
+        if unused and all(re.search(rf'\b{u}:fn\(',text) for u in unused) and \
+                not re.sub(r'\[LSR0105\] invoke operation `\w+` in the body','',entry['error']).strip():
+            return 'syntax'
         # kmutate exchanges '<' for '<=' even in the '..<' loop token.
-        assert '..<=' in path.read_text() and 'exclusive upper bound' in entry['error'],entry
+        assert '..<=' in text and 'exclusive upper bound' in entry['error'],entry
         return 'syntax'
     assert not data['entry_errors'] and entry['status']=='complete',str(data)[-1200:]
     cases=entry['tests']
@@ -119,10 +126,17 @@ def scroll_bits():
     count=int(run(work/'projection',cwd=work))
     assert count==1000000
     stage['projection_model']=count
+    # PublicationState.covered_headers against the pinned BTreeSet<SlotId> rules.
+    shutil.copy('oracle/headers.rs',work)
+    run('rustc','--edition=2021','-O','headers.rs','-L','abi','-lstatic=input',cwd=work)
+    steps,published,changed,left,refused=map(int,run(work/'headers',cwd=work).split())
+    assert steps==1000000 and changed and left and refused
+    stage['covered_headers_model']=dict(steps=steps,published=published,changed=changed,left=left,refused=refused)
     carried=(tree/'engine/core-engine/src/carried.rs').read_text()
     start=carried.index('pub(super) fn sanitize_range_value')
     end=carried.index('\n}',start)+2
     (work/'sanitize.rs').write_text(carried[start:end])
+    shutil.copy('../fields/oracle/adapter/zero.rs',work)
     shutil.copy('oracle/controls.rs',work)
     run('rustc','--edition=2021','-O','controls.rs','-L','abi','-lstatic=input',cwd=work)
     count=int(run(work/'controls',cwd=work))
@@ -225,7 +239,10 @@ def main(pool):
     integrate.exercise(tree,work,flags,abi,stage)
     assert stage['native_targets']==stock
     if stock['exit']:
-        assert stock['failed']==1 and 'navigationDetent' in stock['diagnostics']
+        # Both stock failures come from the pinned contract compiler (format-7 constructs).
+        assert sorted(stock['failures'])==['captured_shown_image_load_event_dispatches_action_and_rejects_stale_generation',
+            'dialog_sheet_heights_and_grabber_follow_closed_bindings'],stock['failures']
+        assert 'navigationDetent' in stock['diagnostics'] and 'handlers.event.error' in stock['diagnostics']
     integrate.bypass(work,flags,stage)
     import entry
     report['rungs'][2]['entry_checks']=entry.exercise(replay_source(),work/'tree',work)

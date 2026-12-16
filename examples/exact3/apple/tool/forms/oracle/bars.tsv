@@ -1,0 +1,53 @@
+input	0	probe-0/search_font	0	@ROOT/apple/swift/SearchFont.swift	@ROOT/apple/tool/tests/navigation/SearchFontProbe.swift
+compile	--sdk	iphonesimulator	swiftc	-parse-as-library	-swift-version	5	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-framework	UIKit	-framework	Foundation	@ROOT/apple/swift/SearchFont.swift	@ROOT/apple/tool/tests/navigation/SearchFontProbe.swift	-o	probe-0/search_font
+spawn	simctl	spawn	FORM-UDID	probe-0/search_font
+input	1	probe-0/search_font	0	probe-0/SearchFontSeed.swift	@ROOT/apple/tool/tests/navigation/SearchFontProbe.swift
+compile	--sdk	iphonesimulator	swiftc	-parse-as-library	-swift-version	5	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-framework	UIKit	-framework	Foundation	probe-0/SearchFontSeed.swift	@ROOT/apple/tool/tests/navigation/SearchFontProbe.swift	-o	probe-0/search_font
+spawn	simctl	spawn	FORM-UDID	probe-0/search_font
+input	2	probe-0/search_font	0	probe-0/SearchFontSeed.swift	@ROOT/apple/tool/tests/navigation/SearchFontProbe.swift
+compile	--sdk	iphonesimulator	swiftc	-parse-as-library	-swift-version	5	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-framework	UIKit	-framework	Foundation	probe-0/SearchFontSeed.swift	@ROOT/apple/tool/tests/navigation/SearchFontProbe.swift	-o	probe-0/search_font
+spawn	simctl	spawn	FORM-UDID	probe-0/search_font
+input	3	probe-0/search_font	0	probe-0/SearchFontSeed.swift	@ROOT/apple/tool/tests/navigation/SearchFontProbe.swift
+compile	--sdk	iphonesimulator	swiftc	-parse-as-library	-swift-version	5	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-framework	UIKit	-framework	Foundation	probe-0/SearchFontSeed.swift	@ROOT/apple/tool/tests/navigation/SearchFontProbe.swift	-o	probe-0/search_font
+spawn	simctl	spawn	FORM-UDID	probe-0/search_font
+input	4	probe-0/search_font	0	probe-0/SearchFontSeed.swift	@ROOT/apple/tool/tests/navigation/SearchFontProbe.swift
+compile	--sdk	iphonesimulator	swiftc	-parse-as-library	-swift-version	5	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-framework	UIKit	-framework	Foundation	probe-0/SearchFontSeed.swift	@ROOT/apple/tool/tests/navigation/SearchFontProbe.swift	-o	probe-0/search_font
+spawn	simctl	spawn	FORM-UDID	probe-0/search_font
+input	5	probe-0/search_font	0	probe-0/SearchFontSeed.swift	@ROOT/apple/tool/tests/navigation/SearchFontProbe.swift
+compile	--sdk	iphonesimulator	swiftc	-parse-as-library	-swift-version	5	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-framework	UIKit	-framework	Foundation	probe-0/SearchFontSeed.swift	@ROOT/apple/tool/tests/navigation/SearchFontProbe.swift	-o	probe-0/search_font
+spawn	simctl	spawn	FORM-UDID	probe-0/search_font
+input	6	probe-0/search_font	0	probe-0/SearchFontSeed.swift	@ROOT/apple/tool/tests/navigation/SearchFontProbe.swift
+compile	--sdk	iphonesimulator	swiftc	-parse-as-library	-swift-version	5	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-framework	UIKit	-framework	Foundation	probe-0/SearchFontSeed.swift	@ROOT/apple/tool/tests/navigation/SearchFontProbe.swift	-o	probe-0/search_font
+spawn	simctl	spawn	FORM-UDID	probe-0/search_font
+input	7	probe-0/search_font	0	probe-0/SearchFontSeed.swift	@ROOT/apple/tool/tests/navigation/SearchFontProbe.swift
+compile	--sdk	iphonesimulator	swiftc	-parse-as-library	-swift-version	5	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-framework	UIKit	-framework	Foundation	probe-0/SearchFontSeed.swift	@ROOT/apple/tool/tests/navigation/SearchFontProbe.swift	-o	probe-0/search_font
+spawn	simctl	spawn	FORM-UDID	probe-0/search_font
+input	8	probe-0/search_font	0	probe-0/SearchFontSeed.swift	@ROOT/apple/tool/tests/navigation/SearchFontProbe.swift
+compile	--sdk	iphonesimulator	swiftc	-parse-as-library	-swift-version	5	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-framework	UIKit	-framework	Foundation	probe-0/SearchFontSeed.swift	@ROOT/apple/tool/tests/navigation/SearchFontProbe.swift	-o	probe-0/search_font
+spawn	simctl	spawn	FORM-UDID	probe-0/search_font
+input	9	probe-1/native_bar_ids_sim	3	NAVIGATION	NAV_CHROME	TEST_IDENTIFIERS	probe-1/Chrome.swift	probe-1/TestIdentifiers.swift	probe-1/TabBarHost.swift	probe-1/Harness.swift
+compile	--sdk	iphonesimulator	swiftc	-parse-as-library	-swift-version	5	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-framework	UIKit	-framework	Foundation	-D	NAVIGATION	-D	NAV_CHROME	-D	TEST_IDENTIFIERS	probe-1/Chrome.swift	probe-1/TestIdentifiers.swift	probe-1/TabBarHost.swift	probe-1/Harness.swift	-o	probe-1/native_bar_ids_sim
+input	10	probe-1/native_bar_ids_seed_back	3	NAVIGATION	NAV_CHROME	TEST_IDENTIFIERS	probe-1/Chrome_seed.swift	probe-1/TestIdentifiers.swift	probe-1/TabBarHost.swift	probe-1/Harness.swift
+compile	--sdk	iphonesimulator	swiftc	-parse-as-library	-swift-version	5	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-framework	UIKit	-framework	Foundation	-D	NAVIGATION	-D	NAV_CHROME	-D	TEST_IDENTIFIERS	probe-1/Chrome_seed.swift	probe-1/TestIdentifiers.swift	probe-1/TabBarHost.swift	probe-1/Harness.swift	-o	probe-1/native_bar_ids_seed_back
+input	11	probe-1/native_bar_ids_seed_tab	3	NAVIGATION	NAV_CHROME	TEST_IDENTIFIERS	probe-1/Chrome.swift	probe-1/TestIdentifiers.swift	probe-1/TabBarHost_seed.swift	probe-1/Harness.swift
+compile	--sdk	iphonesimulator	swiftc	-parse-as-library	-swift-version	5	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-framework	UIKit	-framework	Foundation	-D	NAVIGATION	-D	NAV_CHROME	-D	TEST_IDENTIFIERS	probe-1/Chrome.swift	probe-1/TestIdentifiers.swift	probe-1/TabBarHost_seed.swift	probe-1/Harness.swift	-o	probe-1/native_bar_ids_seed_tab
+input	12	probe-1/native_bar_ids_seed_rebuild	3	NAVIGATION	NAV_CHROME	TEST_IDENTIFIERS	probe-1/Chrome.swift	probe-1/TestIdentifiers.swift	probe-1/TabBarHost_seed_rebuild.swift	probe-1/Harness.swift
+compile	--sdk	iphonesimulator	swiftc	-parse-as-library	-swift-version	5	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-framework	UIKit	-framework	Foundation	-D	NAVIGATION	-D	NAV_CHROME	-D	TEST_IDENTIFIERS	probe-1/Chrome.swift	probe-1/TestIdentifiers.swift	probe-1/TabBarHost_seed_rebuild.swift	probe-1/Harness.swift	-o	probe-1/native_bar_ids_seed_rebuild
+spawn	simctl	spawn	FORM-UDID	probe-1/native_bar_ids_sim
+input	13	probe-1/mutated_back	3	NAVIGATION	NAV_CHROME	TEST_IDENTIFIERS	probe-1/BackMutation.swift	probe-1/TestIdentifiers.swift	probe-1/TabBarHost.swift	probe-1/Harness.swift
+compile	--sdk	iphonesimulator	swiftc	-parse-as-library	-swift-version	5	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-framework	UIKit	-framework	Foundation	-D	NAVIGATION	-D	NAV_CHROME	-D	TEST_IDENTIFIERS	probe-1/BackMutation.swift	probe-1/TestIdentifiers.swift	probe-1/TabBarHost.swift	probe-1/Harness.swift	-o	probe-1/mutated_back
+spawn	simctl	spawn	FORM-UDID	probe-1/mutated_back
+input	14	probe-1/mutated_back	3	NAVIGATION	NAV_CHROME	TEST_IDENTIFIERS	probe-1/BackMutation.swift	probe-1/TestIdentifiers.swift	probe-1/TabBarHost.swift	probe-1/Harness.swift
+compile	--sdk	iphonesimulator	swiftc	-parse-as-library	-swift-version	5	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-framework	UIKit	-framework	Foundation	-D	NAVIGATION	-D	NAV_CHROME	-D	TEST_IDENTIFIERS	probe-1/BackMutation.swift	probe-1/TestIdentifiers.swift	probe-1/TabBarHost.swift	probe-1/Harness.swift	-o	probe-1/mutated_back
+spawn	simctl	spawn	FORM-UDID	probe-1/mutated_back
+input	15	probe-1/mutated_back	3	NAVIGATION	NAV_CHROME	TEST_IDENTIFIERS	probe-1/BackMutation.swift	probe-1/TestIdentifiers.swift	probe-1/TabBarHost.swift	probe-1/Harness.swift
+compile	--sdk	iphonesimulator	swiftc	-parse-as-library	-swift-version	5	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-framework	UIKit	-framework	Foundation	-D	NAVIGATION	-D	NAV_CHROME	-D	TEST_IDENTIFIERS	probe-1/BackMutation.swift	probe-1/TestIdentifiers.swift	probe-1/TabBarHost.swift	probe-1/Harness.swift	-o	probe-1/mutated_back
+spawn	simctl	spawn	FORM-UDID	probe-1/mutated_back
+spawn	simctl	spawn	FORM-UDID	probe-1/native_bar_ids_seed_back
+spawn	simctl	spawn	FORM-UDID	probe-1/native_bar_ids_seed_tab
+spawn	simctl	spawn	FORM-UDID	probe-1/native_bar_ids_seed_rebuild
+product	true	false	false	test-identifiers	@ROOT/apple/tool/tests/test_identifiers/app.contract
+product	true	true	false	test-identifiers	@ROOT/apple/tool/tests/test_identifiers/app.contract
+input	16	probe-2/link_menu	0	@ROOT/apple/swift/BarMenu.swift	@ROOT/apple/swift/LinkMenu.swift	probe-2/LinkFixture.swift
+compile	--sdk	iphonesimulator	swiftc	-parse-as-library	-swift-version	5	-sdk	@SDK	-target	arm64-apple-ios17.0-simulator	-framework	UIKit	-framework	Foundation	@ROOT/apple/swift/BarMenu.swift	@ROOT/apple/swift/LinkMenu.swift	probe-2/LinkFixture.swift	-o	probe-2/link_menu
+spawn	simctl	spawn	FORM-UDID	probe-2/link_menu

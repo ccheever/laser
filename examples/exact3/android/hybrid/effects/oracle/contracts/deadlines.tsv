@@ -1,0 +1,27 @@
+lines	app/src/main/java/exact/android/ExactActivity.kt	1470	-
+find	app/src/main/java/exact/android/ExactActivity.kt	48703	deadlineWake.syncOnOwner(h)
+find	app/src/main/java/exact/android/ExactActivity.kt	29126	deadlineWake.onPause()
+find	app/src/main/java/exact/android/ExactActivity.kt	30441	deadlineWake.onResume()
+find	app/src/main/java/exact/android/ExactActivity.kt	58444	deadlineWake.onDestroy()
+find	app/src/main/java/exact/android/clock/DeadlineWake.kt	1960	Native.nextDeadline(handle, scratch)
+find	app/src/main/java/exact/android/clock/DeadlineWake.kt	5580	Native.wakeDeadline(h, token, elapsedMs())
+find	app/src/main/java/exact/android/clock/DeadlineWake.kt	3648	Native.setClockPaused(h, true)
+find	app/src/main/java/exact/android/clock/DeadlineWake.kt	4226	Native.setClockPaused(h, false)
+find	app/src/main/java/exact/android/clock/DeadlineWake.kt	3470	lifecycleGen++
+find	app/src/main/java/exact/android/clock/DeadlineWake.kt	5413	isGenerationActive(expectedGen)
+find	app/src/main/java/exact/android/clock/DeadlineWake.kt	2737	if (armedAtMs == atMs && pendingRunnable != null)
+find	app/src/main/java/exact/android/clock/DeadlineWake.kt	3012	computeFireAtUptimeMs
+find	app/src/main/java/exact/android/clock/DeadlineWake.kt	1213	HandlerThread("ExactClock")
+find	app/src/main/java/exact/android/clock/DeadlineWake.kt	5805	OUTCOME_REFUSED
+find	app/src/main/java/exact/android/DeadlineWakeStub.kt	4294967295	android.os.Handler
+find	app/src/main/java/exact/android/DeadlineWakeStub.kt	4294967295	Native.
+find	build.sh	10631	--has-clock
+find	build.sh	13400	--cfg exact_clock
+find	build.sh	25790	DeadlineWakeStub.kt
+find	build.sh	27476	clock/DeadlineWake.kt
+find	app/src/main/java/exact/android/Native.kt	3866	fun nextDeadline(handle: Long, out2: DoubleArray): Long
+find	app/src/main/java/exact/android/Native.kt	3946	fun wakeDeadline(handle: Long, token: Long, loaderNowMs: Long): Int
+find	app/src/main/java/exact/android/Native.kt	4038	fun setClockPaused(handle: Long, paused: Boolean)
+find	src/jni.rs	35111	Java_exact_android_Native_nextDeadline
+find	src/jni.rs	36109	Java_exact_android_Native_wakeDeadline
+find	src/jni.rs	36667	Java_exact_android_Native_setClockPaused

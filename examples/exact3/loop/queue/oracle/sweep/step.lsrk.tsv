@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+step.lsrk	27	1	or	and	refused	1	if start>as_u64(pool.len) or count>as_u64(pool.len)-start: return false
+step.lsrk	28	1	or	and	refused	1	if i==0 or i==5 or i==6: continue
+step.lsrk	31	1	false	true	refused	1	if trim==0xffffffffffffffff: return false
+step.lsrk	44	1	pc==22 or pc==24 or pc==30 or pc==38	false	refused	1	if pc==22 or pc==24 or pc==30 or pc==38: return 18
+step.lsrk	49	1	pc==5 or (pc>=7 and pc<=11) or (pc>=13 and pc<=15)	false	refused	1	if pc==5 or (pc>=7 and pc<=11) or (pc>=13 and pc<=15): return 12
+step.lsrk	108	1	pc==1	true	refused	1	if pc==1: s[21]=1
+step.lsrk	122	1	==	!=	refused	1	if pc==3 and not dry and s[34]!=0: return 0
+step.lsrk	130	1	pc==23 and not dry	false	refused	1	if pc==23 and not dry: return 25
+step.lsrk	164	1	reply.len!=6 or reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]	true	refused	1	if reply.len!=6 or reply[0]!=state[1] or reply[3]!=state[2] or reply[4]!=state[3]: return 0
+step.lsrk	165	1	reply[5]>state[10] or reply[1]>511	false	refused	1	if reply[5]>state[10] or reply[1]>511: return 0
+step.lsrk	175	1	(reply[1]&256)!=0	false	refused	1	if (reply[1]&256)!=0: state[34]=1
+step.lsrk	177	1	or	and	refused	1	if pc==34 or pc==35:

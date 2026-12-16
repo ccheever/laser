@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+writer.lsrk	9	1	w.write	true	refused	7	if w.write:
+writer.lsrk	9	1	w.write	false	refused	6	if w.write:
+writer.lsrk	11	1	<	<=	refused	0	for i in 0..<bytes.len: dst[p+i]=bytes[i]
+writer.lsrk	11	2	+	-	refused	4	for i in 0..<bytes.len: dst[p+i]=bytes[i]

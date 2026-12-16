@@ -18,22 +18,22 @@
         match request>>32 {
             0=>{
                 let s=std::str::from_utf8(&text[..request as usize]).unwrap();
-                asm.str(l.b.str(s));
+                instruction(asm,1,l.b.str(s).0,0,0);
                 return Ok(Ty::String)
             }
             1=>break,
-            2=>text.resize(text.len()*2,0),
+            2=>text.resize(crate::expr::grow_projection(text.len()),0),
             _=>panic!("invalid template projection")
         }
     }
     for (i,p) in parts.iter().enumerate() {
         let string=match p{
-            TemplatePart::Text(s)=>{asm.str(l.b.str(s));true}
+            TemplatePart::Text(s)=>{instruction(asm,1,l.b.str(s).0,0,0);true}
             TemplatePart::Expr(e)=>compile(l,asm,e,scope,locals)?.is_string(),
         };
         let flags=cl_ffi::cl_expr_template_part(u32::try_from(i).expect("projection exceeds u32"),string).unwrap();
-        if flags&1!=0 {asm.call(Stdlib::ToString);}
-        if flags&2!=0 {asm.simple(Opcode::Concat);}
+        if flags&1!=0 {instruction(asm,10,Stdlib::ToString as u32,0,0);}
+        if flags&2!=0 {instruction(asm,13,0,1,2);}
     }
     Ok(Ty::String)
 }
