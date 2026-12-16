@@ -112,10 +112,10 @@ def build():
         "--emit-abi",d,"--static-lib",d/"libweb.a")
 
 
-def generate():
-    run("rung2","cargo","rustc",*cargo,"--bin","web-generate","--","-Lnative="+str(d),"-lstatic=web")
-    seed,n = map(int, run("rung2",target/"release/web-generate").split())
-    assert n >= 1_000_000
+def generate(count=1_000_000):
+    run("rung2","cargo","rustc",*cargo,"--features","observe","--bin","web-generate","--","-Lnative="+str(d),"-lstatic=web")
+    seed,n = map(int, run("rung2",target/"release/web-generate",str(count)).split())
+    assert n == count
     proof["rung2"]["generated"] = dict(seed=seed,trials=n)
     print("Generated", seed, n, flush=True)
 
@@ -147,6 +147,11 @@ vectors = host_vectors(vectors, gzip.decompress(Path("oracle/vectors.gz").read_b
 proof["rung2"]["suites"]=dict(Counter(re.findall(r"pub fn test_sw_(\w+)_\d+\(",vectors)))
 if sys.argv[1:] == ["seeds"]:
     check(run,shared,src.read_text(),vectors,d,laser,proof["rung2"])
+    sys.exit(0)
+if sys.argv[1:] == ["focus"]:
+    replay(vectors)
+    build()
+    generate(2000)
     sys.exit(0)
 assert not sys.argv[1:], sys.argv
 replay(vectors)

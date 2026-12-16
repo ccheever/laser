@@ -41,7 +41,7 @@ def integrate(rust, d, env, run, info, has_crc):
         ("sw_a_ieee_next","native::crc_tests::crc32_forms_agree_at_every_length_and_alignment"),
         ("sw_a_instruction" if has_crc else "sw_crc_next","checks::read_checksum::portable_crc_matches_the_format_table"),
         ("sw_wide_new","checks::read_checksum::portable_crc_matches_the_format_table"),
-        ("sw_read_slots_by","native::heads_tests::two_heads_of_one_generation_are_refused"),
+        ("sw_a_open_slots","native::heads_tests::two_heads_of_one_generation_are_refused"),
         ("sw_layout_slot_bytes","native::parts::checks::layout::a_slot_holds_136_run_files_with_their_identities"),
     ]:
         log=run("rung3",*args,"--","--exact",test,cwd=tree,fail=True,

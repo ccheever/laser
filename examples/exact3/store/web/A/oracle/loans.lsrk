@@ -160,3 +160,15 @@ pub fn test_sw_edges_format_2() -> bool:
 	if not sw_header(kind: 2, edit dst: b.as_mut_slice()): return false
 	if sw_kind(b.as_slice())!=2: return false
 	return sw_word(b: b.as_slice(), pos: 16, edit dst: dst.as_mut_slice().take_mut(0))
+
+@export_abi
+pub fn test_sw_edges_work_12() -> bool:
+	facets no_gc, fuel
+	var f: FixedArray[u64,207]=fixed_new()
+	var a: FixedArray[u64,707]=fixed_new()
+	var m: FixedArray[u64,2]=fixed_new()
+	if sw_a_open_slots(b: b"", lo: 0, hi: 0, rule: 4, edit slots: f.as_mut_slice(), edit layout: a.as_mut_slice(), edit meter: m.as_mut_slice().take_mut(0))!=SW_NONE: return false
+	if sw_a_open_slots(b: b"", lo: 0, hi: 0, rule: 3, edit slots: f.as_mut_slice().take_mut(206), edit layout: a.as_mut_slice(), edit meter: m.as_mut_slice().take_mut(0))!=SW_NONE: return false
+	if sw_a_open_slots(b: b"", lo: 0, hi: 0, rule: 3, edit slots: f.as_mut_slice(), edit layout: a.as_mut_slice().take_mut(706), edit meter: m.as_mut_slice().take_mut(0))!=SW_NONE: return false
+	if sw_a_open_slots(b: b"", lo: 0, hi: 0, rule: 3, edit slots: f.as_mut_slice(), edit layout: a.as_mut_slice(), edit meter: m.as_mut_slice())!=SW_NONE: return false
+	return sw_a_open_slots(b: b"", lo: 0, hi: 0, rule: 3, edit slots: f.as_mut_slice(), edit layout: a.as_mut_slice(), edit meter: m.as_mut_slice().take_mut(0))==SW_BAD_LENGTH

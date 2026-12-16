@@ -22,3 +22,6 @@ edges_layout	overflow_fit	listed!=(overflow>0)	listed==(overflow>0)
 edges_layout	table_gap	if i!=count: return SW_NONE	if i==count: return SW_NONE
 edges_slot	short_slot	s.len<25 or dst.len<SW_UNIT	s.len<24 or dst.len<SW_UNIT
 edges_heads	rule_limit	rule>3	rule>4
+edges_work	selected_root	rows[7+selected*25+i]	rows[7+i]
+edges_work	selected_meter	sw_crc_work(event: 7	sw_crc_work(event: 6
+edges_work	selected_layout	let unit=b.tail(selected*SW_UNIT)	let unit=b.tail(2*SW_UNIT)

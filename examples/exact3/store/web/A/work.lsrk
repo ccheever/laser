@@ -152,3 +152,24 @@ pub fn sw_a_ieee_next(edit state: Slice[u64], count: u64, native, instructions: 
 		state[0]=1
 		if instructions: state[0]=2
 	return as_u32(state[0])
+
+// The result holds the seven slots in their wire order followed by a
+// separate root. Only K uses the selected index to borrow a unit. The
+// two returned loans can be published together on a zero status.
+@export_abi
+pub fn sw_a_open_slots(b: Slice[u8], lo, hi: u64, rule: u32, edit slots: Slice[u64], edit layout: Slice[u64], edit meter: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if slots.len<207 or layout.len<707 or meter.len>1 or rule>3: return SW_NONE
+	if meter.len==1:
+		let charged=sw_crc_work(event: 7, b:, edit meter:)
+	var rows: FixedArray[u64,182]=fixed_new()
+	let code=sw_read_slots_by(b:, lo:, hi:, rule:, edit dst: rows.as_mut_slice())
+	if code!=0: return code
+	let selected=as_u32(rows[0])
+	let unit=b.tail(selected*SW_UNIT).take(SW_UNIT)
+	if not sw_read_layout(b: unit, head: false, edit fields: layout): return SW_NONE
+	for i in 0..<182:
+		slots[i]=rows[i]
+	for i in 0..<25:
+		slots[182+i]=rows[7+selected*25+i]
+	return 0

@@ -117,4 +117,32 @@ def adapt_native(src):
     ]:
         i = s.index(begin)
         s = s[:i]+s[s.index(end,i):]
-    path.write_text(s)
+    path.write_text(selected_layout(s))
+
+
+def selected_layout(text):
+    # The published ABI ends with the selected slot. No index from
+    # the K result is used to slice the input image on the Rust side.
+    text = text.replace("    meter(7,b);","")
+    text = text.replace("    let reference = |n: usize|", """    project_layout(&f)
+}
+
+fn project_layout(f: &[u64]) -> Option<runs::Layout> {
+    let reference = |n: usize|""")
+    start = text.index("    let mut f = [0; 182];")
+    end = text.index("    let slot = |",start)
+    text = text[:start]+"""    let mut f = [0; 207];
+    let mut layout = [0; 707];
+    #[cfg(any(test,feature="observe"))]
+    let mut meter = [CRC32_BYTES.get()];
+    #[cfg(not(any(test,feature="observe")))]
+    let mut meter = [];
+    let status = k::sw_a_open_slots(b,store as u64,(store >> 64) as u64,
+        rule as u32,&mut f,&mut layout,&mut meter).unwrap();
+    #[cfg(any(test,feature="observe"))]
+    CRC32_BYTES.set(meter[0]);
+    k::outcome(status)?;
+"""+text[end:]
+    text = text.replace("    let at = f[0] as usize;\n","")
+    text = text.replace("root: slot(at).unwrap()", "root: as_slot(&f[182..])")
+    return text.replace("decode_layout(&b[at * UNIT..(at + 1) * UNIT], false)", "project_layout(&layout)")

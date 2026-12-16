@@ -14,10 +14,23 @@ def prepare_vectors(harness, web, shared, env):
     for f in ("codecs.rs","slot.rs","work.rs","slot_generated.rs"):
         shutil.copy(shared/f,harness)
     with (harness/"slot.rs").open("a") as out:
+        fragment = between((shared/"slot.rs").read_text(),"fn head_case(", '    println!("\\tdst[0]=42')
+        fragment = fragment.replace("fn head_case(", "fn selected_case(")
+        fragment = fragment.replace('case("heads", i);','case("edges_work", 200+i);')
+        fragment = fragment.replace("    let result =", "    web::take_crc32_bytes();\n    let result =")
+        fragment = fragment.replace("    let code =", "    let charge=web::take_crc32_bytes();\n    let code =")
+        out.write(fragment+Path("oracle/open.rs").read_text())
         out.write(Path("oracle/heads.rs").read_text())
+    slot = harness/"slot.rs"
+    slot.write_text(slot.read_text().replace("    case(\"heads\", i);", "    selected_case(i,b,rule);\n    case(\"heads\", i);"))
+    random = harness/"slot_generated.rs"
+    random.write_text(random.read_text().replace("    let expected = web::read_slots(b, store);",
+                                                  Path("oracle/open_generated.rs").read_text()))
     # The randomized codec comparisons are independent of group H's clock trace.
     generated = (shared/"generate.rs").read_text()
     generated = generated.replace("mod clock_trace;", "").replace("    clock_trace::verify();","")
+    generated = generated.replace("mod slot_generated;", "mod slot_generated; mod observe;")
+    generated = generated.replace("0..1_000_000", "0..std::env::args().nth(1).unwrap().parse::<u32>().unwrap()")
     (harness/"generate.rs").write_text(generated)
     (harness/"adapter").mkdir(exist_ok=True)
     shutil.copy(shared/"adapter/codec.rs",harness/"adapter")
