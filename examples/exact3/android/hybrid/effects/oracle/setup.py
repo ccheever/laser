@@ -92,6 +92,7 @@ def install(pkg, oracle):
     (src/"ah_marshal.rs").write_text((oracle/"marshal.rs").read_text())
     p=src/"lib.rs"
     p.write_text(p.read_text().replace("std::mem::take(&mut self.transport.started)","self.transport.take()")
+                 .replace("std::mem::take(&mut self.transport.aborted)","self.transport.cancelled()")
                  .replace("d.live_installed = true;", "d.clock.edit(|st|crate::ah_k::ah_deadlines_install_live_clock(st,true).unwrap());")
                  .replace("self.transport.exchanges.remove(&id)","self.transport.retire(id,false)")+"\nmod ah_marshal;\n")
     p=src/"deadlines.rs"
@@ -162,6 +163,26 @@ fn ah_local_script_serial() {
     assert_eq!((calls.next(), calls.next()), (1, 2));
 }
 """)
+    if "fn retired(" in (pkg/"src/local_calls.rs").read_text():
+        with (pkg/"src/local_calls.rs").open("a") as out:
+            out.write("""
+#[test]
+fn ah_prune_revoked_scripts() {
+    assert_eq!(LocalCalls::retired(&[1, 4, 9], &[0, 1, 0]), vec![1, 9]);
+}
+""")
+    apps = pkg/"tests/apps.rs"
+    src = apps.read_text()
+    case = src[src.index("#[test]\nfn android_http_headers_aborts"):]
+    case = case[:case.index("    let first = rs.take_http_requests();")].replace("fn android_http_headers_aborts", "fn ah_before_dispatch")
+    apps.write_text(src+case+"""
+    assert!(rs.open_url_at("/other", 50));
+    assert!(rs.take_aborted_http().is_empty());
+    let next = rs.take_http_requests();
+    assert_eq!(next.len(), 1);
+    assert_eq!(next[0].url, "https://r.example/b");
+}
+""")
     with (pkg/"tests/deadlines.rs").open("a") as out:
         out.write("\n"+(oracle/"extra.rs").read_text())
 
@@ -173,3 +194,13 @@ for name,default in [
 FAULTS["ah_local_calls_complete_local_call"]=("0","native_views","local_presentation_activation")
 
 FAULTS["ah_local_next"]=("0","exact_android","ah_local_script_serial")
+
+for name in ("call_reserve", "call_output", "slot_find", "slot_change", "sample_next"):
+    FAULTS["ah_"+name]=("0","native_views","local_stream_preserves")
+FAULTS["ah_local_resume"]=("0","native_views","local_presentation_activation")
+FAULTS["ah_script_prune"]=("0","exact_android","ah_prune_revoked_scripts")
+for name in ("exchange_size","exchange_pending","cancel_enqueue","cancel_take","packet_start"):
+    FAULTS["ah_"+name]=("0","apps","android_http_headers_aborts")
+for name in ("cancel_init","packet_reset","packet_read"):
+    FAULTS["ah_"+name]=("false","apps","android_http_headers_aborts")
+FAULTS["ah_packet_retire"]=("false","apps","ah_before_dispatch")

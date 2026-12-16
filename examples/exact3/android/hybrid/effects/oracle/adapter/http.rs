@@ -4,25 +4,84 @@ use crate::ah_marshal::{pairs, requests};
 pub(crate) struct QueueTransport {
     state: Vec<u64>,
     loans: BTreeMap<u64, Exchange>,
-    pending: BTreeMap<u64, PendingHttp>,
-    pub(crate) aborted: Vec<u64>,
+    packets: [u32; 2],
+    meta: Vec<u64>,
+    data: Vec<u8>,
+    cancel: [u32; 1],
+    ids: Vec<u64>,
 }
 impl QueueTransport {
     pub(crate) fn new() -> Self {
+        let mut packets = [0; 2];
+        let mut cancel = [0];
+        assert!(k::ah_packet_reset(&mut packets).unwrap());
+        assert!(k::ah_cancel_init(&mut cancel).unwrap());
         Self {
             state: vec![0; 2],
             loans: BTreeMap::new(),
-            pending: BTreeMap::new(),
-            aborted: Vec::new(),
+            packets,
+            meta: vec![],
+            data: vec![],
+            cancel,
+            ids: vec![],
+        }
+    }
+    fn packet(&self, id: u64) -> PendingHttp {
+        let mut span = [0; 4];
+        assert!(k::ah_packet_read(
+            &self.packets,
+            &self.meta,
+            self.data.len().try_into().unwrap(),
+            id,
+            &mut span
+        )
+        .unwrap());
+        let [first, after, start, end] = span.map(|n| n as usize);
+        let mut lengths = self.meta[first..after].iter().copied();
+        let mut data = &self.data[start..end];
+        let mut string = |n: u64| {
+            let (s, tail) = data.split_at(n as usize);
+            data = tail;
+            String::from_utf8(s.to_vec()).unwrap()
+        };
+        let method = string(lengths.next().unwrap());
+        let url = string(lengths.next().unwrap());
+        let headers = (0..lengths.next().unwrap())
+            .map(|_| {
+                (
+                    string(lengths.next().unwrap()),
+                    string(lengths.next().unwrap()),
+                )
+            })
+            .collect();
+        assert_eq!(lengths.next(), Some(data.len() as u64));
+        PendingHttp {
+            id,
+            method,
+            url,
+            headers,
+            body: data.to_vec(),
         }
     }
     pub(crate) fn take(&mut self) -> Vec<PendingHttp> {
-        let mut ids = vec![0; self.pending.len()];
+        let mut ids = vec![
+            0;
+            k::ah_exchange_pending(&self.state)
+                .unwrap()
+                .try_into()
+                .unwrap()
+        ];
         let n = k::ah_http_dispatch(&mut self.state, &mut ids).unwrap();
-        ids[..usize::try_from(n).unwrap()]
-            .iter()
-            .map(|id| self.pending.remove(id).unwrap())
-            .collect()
+        assert_eq!(n, ids.len() as i64);
+        let requests = ids.into_iter().map(|id| self.packet(id)).collect();
+        assert!(k::ah_packet_reset(&mut self.packets).unwrap());
+        requests
+    }
+    pub(crate) fn cancelled(&mut self) -> Vec<u64> {
+        let mut out = vec![0; self.ids.len()];
+        let n = k::ah_cancel_take(&mut self.cancel, &self.ids, &mut out).unwrap();
+        out.truncate(n.try_into().unwrap());
+        out
     }
     pub(crate) fn retire(&mut self, value: u64, abort: bool) -> Option<Exchange> {
         let mut out = [0; 2];
@@ -30,37 +89,64 @@ impl QueueTransport {
             return None;
         }
         let [id, publish] = out;
-        if abort {
-            self.pending.remove(&id);
+        if abort && publish == 0 {
+            assert!(
+                k::ah_packet_retire(&mut self.packets, &mut self.meta, &mut self.data, id).unwrap()
+            );
         }
-        if publish != 0 {
-            self.aborted.push(id);
+        loop {
+            let need =
+                k::ah_cancel_enqueue(&mut self.cancel, &mut self.ids, id, publish != 0).unwrap();
+            if need == 0 {
+                break;
+            }
+            assert_ne!(need, u64::MAX);
+            self.ids.resize(need.try_into().unwrap(), 0);
         }
         self.loans.remove(&id)
     }
 }
 impl Transport for QueueTransport {
     fn start(&mut self, exchange: Exchange, request: &Request) {
-        self.state.resize(5 + 3 * self.state[1] as usize, 0);
+        let size = k::ah_exchange_size(self.state[1]).unwrap();
+        assert_ne!(size, u64::MAX);
+        self.state.resize(size.try_into().unwrap(), 0);
         let id = k::ah_http_start(&mut self.state, exchange.info().ticket).unwrap();
         assert_ne!(id, 0);
         self.loans.insert(id, exchange);
-        self.pending.insert(
-            id,
-            PendingHttp {
+        let (headers, bytes) = pairs(&request.headers);
+        let mut lengths = vec![request.method.len() as u64, request.url.len() as u64];
+        lengths.extend(headers);
+        lengths.push(request.body.len() as u64);
+        let data = [
+            request.method.as_bytes(),
+            request.url.as_bytes(),
+            &bytes,
+            &request.body,
+        ]
+        .concat();
+        loop {
+            let need = k::ah_packet_start(
+                &mut self.packets,
+                &mut self.meta,
+                &mut self.data,
                 id,
-                method: request.method.clone(),
-                url: request.url.clone(),
-                headers: request.headers.clone(),
-                body: request.body.clone(),
-            },
-        );
+                &lengths,
+                &data,
+            )
+            .unwrap();
+            if need == 0 {
+                break;
+            }
+            assert_ne!(need, u64::MAX);
+            self.meta.resize((need >> 32) as usize, 0);
+            self.data.resize(need as u32 as usize, 0);
+        }
     }
     fn abort(&mut self, exchange: &Exchange) {
         self.retire(exchange.info().ticket, true);
     }
 }
-
 fn framed((meta, data): (Vec<u64>, Vec<u8>), req: bool) -> Result<Vec<u8>, String> {
     let mut dst = vec![0; 8 * meta.len() + data.len()];
     let mut err = [0; 128];

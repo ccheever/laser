@@ -9,10 +9,15 @@ retiring live operations. The effect boundary has four owners.
   Remount drops pending and active writes while preserving the serial.
 * HTTP owns the exchange index, dispatch status, aborts, frame lengths,
   UTF-8 validation and ordered headers. The loader supplies resolved
-  request rows. The host performs network operations.
+  request rows. The host performs network operations. K stores pending
+  descriptors, request bodies and cancellations. A completion before
+  publication keeps the pending bytes until take. An abort before
+  publication removes them without sending a second notification.
 * Local calls own serials, live sequences, continuations and the
   pending byte queue. The engine lends opaque capability identities
-  and reports admission and delivery outcomes.
+  and reports admission and delivery outcomes. K sizes the frame and
+  output stores, assigns slots to live loans, prunes revoked scripts
+  and requests publication only after successful value decoding.
 * Deadlines own a pauseable clock and one outstanding arm. The engine
   supplies its current deadline and verdicts. The host samples time.
 
@@ -21,7 +26,7 @@ These are the ownership targets. See coverage.csv for measured progress.
 ## Checking the group
 
 Run `./effects/check.sh` from the crate. It regenerates the capture in
-a scratch package at the Exact3 pin. It compares all 388 records in
+a scratch package at the Exact3 pin. It compares all 396 records in
 order before building three-arm and wasm32 replays. The capture adds
 observers around the original calls. It records the actual engine
 completion sequence on a wake, including the sample used by Rust.
@@ -46,5 +51,5 @@ per decode. See [the crate research](../research.md) for limitations.
 
 The five release files contain 609 K lines. Scaffolding uses 605 Rust
 lines for harvest, marshaling, extra probes, comparison and timing,
-616 Rust lines for the adapter, 438 K replay lines, 192 Python lines
+764 Rust lines for the adapter, 463 K replay lines, 223 Python lines
 and 10 shell lines. The parent accounts for shared utilities.

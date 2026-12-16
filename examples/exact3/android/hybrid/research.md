@@ -1716,3 +1716,27 @@ coverage from scratch gave identical bytes. The 37 rung 2 files
 contain 15,721 Rust lines. The other 37 contain 24,012 lines at
 rung 0. Physical totals include entire partial files. External
 loans and platform gaps are listed in [NEEDS.md](NEEDS.md).
+
+## Effects storage in the joined adapter
+
+The monotonic origin and opaque Construction remain with the engine
+adapter. The shared arm retains the four scheduling and posting words.
+The shared clock converts the host duration to elapsed milliseconds
+and a nanosecond sample. A stale token must leave the scheduled arm
+intact for a subsequent due callback, even without a new query.
+
+The HTTP packet store owns the method, URL, header and body loans
+between start and dispatch. The packet and exchange counts can differ
+when an exchange finishes before dispatch. The dispatch destination is
+sized from the K exchange flags. Cancelling an undispatched request
+removes its bytes. Cancelling a dispatched one queues its id. The
+additional apps probe reuses the original route fixture and changes the
+order of the navigation and dispatch calls to exercise both branches.
+
+For local operations K assigns ranks in the opaque capability loan
+vector and calculates exact byte and slot requests before publication.
+The host supplies live engine outcomes, script objects and Plan value
+decoding. K issues the next sample action and chooses the continuation.
+The counters for elapsed time retain the u64 nanosecond limit, about
+584 years from session start. A session crossing that boundary has no
+equivalence claim.
