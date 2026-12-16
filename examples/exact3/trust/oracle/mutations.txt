@@ -118,3 +118,10 @@ counts_480|  if status==98 or trust_word(data:,offset: 280)==0|  if status==98 o
 leftover_4974|  if answers.len>0 and r[19]>0 and|  if answers.len>0 and r[19]>1 and
 verify_4995|  if r[18]>16: r[18]=16|  if r[18]>16: r[18]=15
 verify_4990|  if mismatch!=0: return mismatch<NL>  if current[7]!=r[6]|  if false: return mismatch<NL>  if current[7]!=r[6]
+private|  for pass in 0..<3:|  for pass in 0..<2:
+private|    for i in 1..<15:<NL>      if f[at+i]!=131071: return|    for i in 1..<14:<NL>      if f[at+i]!=131071: return
+private|  if not trust_scalar(data: sig,start: 32,n: 256,edit rem: scalar): return false|  if not trust_scalar(data: sig,start: 32,n: 256,edit rem: scalar): return true
+private|    if not trust_fe_equal(f:,a: 285,b: 300): return false|    if false: return false
+private|  if key.len!=32 or sig.len!=64: return false|  if key.len!=32 and sig.len!=64: return false
+private|  for bit in 0..<255:|  for bit in 0..<254:
+private|    if ((before+64)&127)!=0: return false|    if ((before+64)&126)!=0: return false
