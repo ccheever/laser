@@ -1,0 +1,7 @@
+
+pub fn test_cl_wc_part_bounds() -> bool:
+  facets no_gc, fuel
+  var dst:FixedArray[u8,16]=fixed_new()
+  if cl_warnings_round_button_label(t:b"",edit dst:dst.as_mut_slice())!=CL_WC_BAD: return false
+  if cl_warnings_empty_state_in_list(t:b"x",edit dst:dst.as_mut_slice())!=CL_WC_BAD: return false
+  return cl_warnings_summary_card_in_list(t:b"x",edit dst:dst.as_mut_slice())==CL_WC_BAD

@@ -36,21 +36,25 @@ fn cl_wc_declared(t,pattern:Slice[u8],built:bool) -> bool:
 // of nested additions. Template holes still have independent expression walks.
 fn cl_wc_pattern(t:Slice[u8],x:u32,edit pattern:Arena[u8]) -> bool:
   facets no_gc, fuel
+  // Rust's push merges adjacent pieces by kind. Even a zero-byte
+  // Text ends a run of holes, so the last byte cannot tell us the kind.
+  var previous_hole=false
   var i=x
   while i<t.read_u32_le(x):
     let parent=t.read_u32_le(i+4)
-    if i!=x and t[parent+20]==21 and t[i+20]!=22:
-      if pattern.len==0 or pattern.at(pattern.len-1)!=255:
-        if not pattern.push(255): return false
-    else if t[i+20]==31 or t[i+20]==21:
+    let kind=t[i+20]
+    let interpolation=i!=x and t[parent+20]==21 and kind!=22
+    if not interpolation and (kind==31 or kind==21):
       i=cl_wc_first(t:,p:i)
       continue
-    else if t[i+20]==20 or t[i+20]==22:
+    if not interpolation and (kind==20 or kind==22):
+      previous_hole=false
       let s=t.tail(i+21).take(t.read_u32_le(i+12))
       for j in 0..<s.len:
         if not pattern.push(s[j]): return false
-    else if pattern.len==0 or pattern.at(pattern.len-1)!=255:
-      if not pattern.push(255): return false
+    else:
+      if not previous_hole and not pattern.push(255): return false
+      previous_hole=true
     i=t.read_u32_le(i)
   return true
 
