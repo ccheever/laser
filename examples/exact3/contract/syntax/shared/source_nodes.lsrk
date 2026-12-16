@@ -29,35 +29,21 @@ fn cs_source_value(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x
   if not cs_source_expression_logs(edit side:, start: before, end: x.logs): return CS_NONE
   return value.value
 
-fn cs_source_args(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit node: CsSourceNode, empty: u32) -> bool:
+fn cs_source_attr_line(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], node: CsSourceNode, continuation: bool, edit attrs: u32) -> bool:
   let tag=cs_token_at(tokens:, idx: node.head)
   let word=text.tail(tag.text.start).take(tag.text.end-tag.text.start)
   let is_use=node.kind==CS_NODE_USE
-  let touch=cs_ex_token_span(tokens:, i: p.pos)
-  if is_use or (touch.line==tag.span.line and touch.col==tag.span.end_col):
-    node.paren=cs_p_eat_punct(edit p:, tokens:, text:, word: b"(")
-  if is_use and not node.paren: return false
-  let base=x.top
-  var attrs=CS_NONE
+  let paren=node.paren and not continuation
   var first=true
   while p.pos<p.tokens:
     let k=cs_p_peek_kind(p:, tokens:)
-    if k==CS_T_NEWLINE and not node.paren and not is_use:
-      var after=p
-      after.pos=after.pos+1
-      if not node.indented and cs_p_peek_kind(p: after, tokens:)==CS_T_INDENT:
-        after.pos=after.pos+1
-      if (node.indented or after.pos==p.pos+2) and cs_p_at_continuation(p: after, tokens:, text:):
-        node.indented=true
-        p.pos=after.pos
-        continue
-    if node.paren:
+    if paren:
       if cs_p_at_punct(p:, tokens:, text:, word: b")"): break
     else if k==CS_T_NEWLINE or k==CS_T_EOF or cs_p_at_punct(p:, tokens:, text:, word: b":"):
       break
     let at=p.pos
-    let platform=not is_use and not node.paren and cs_p_platform_attr_ahead(p:, tokens:, text:)
-    let bare=not is_use and not node.paren and cs_p_at_ident(p:, tokens:, text:, word: b"autofocus") and not cs_ex_is(tokens:, text:, i: at+1, word: b"=")
+    let platform=not is_use and not paren and cs_p_platform_attr_ahead(p:, tokens:, text:)
+    let bare=not is_use and not paren and cs_p_at_ident(p:, tokens:, text:, word: b"autofocus") and not cs_ex_is(tokens:, text:, i: at+1, word: b"=")
     if k==CS_T_IDENT and (is_use or platform or bare or cs_ex_is(tokens:, text:, i: at+1, word: b"=")):
       let start=cs_token_at(tokens:, idx: at)
       let name=text.tail(start.text.start).take(start.text.end-start.text.start)
@@ -94,9 +80,9 @@ fn cs_source_args(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x:
         expr=unit.value
         if not is_use:
           let variant=cs_ex_tag(rows:, id: expr)
-          if not node.paren and not platform and cs_table_index(table: b"margin\x00margin-top\x00margin-bottom\x00", word: name)!=CS_NONE:
+          if not paren and not platform and cs_table_index(table: b"margin\x00margin-top\x00margin-bottom\x00", word: name)!=CS_NONE:
             if not cs_ex_log(edit x:, edit side:, kind: 8, a: at, b: first_token, c: p.pos-1): return false
-          if variant==0 and not node.paren:
+          if variant==0 and not paren:
             let at_value=cs_ex_span(rows:, cells:, id: cs_ex_cell(rows:, cells:, id: expr, field: 1))
             var error=at_value
             let key=cs_tree_range(id: label, ranges:)
@@ -120,12 +106,29 @@ fn cs_source_args(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x:
       if not is_use:
         for i in attrs..<limit:
           let prior=cs_ex_cell(rows:, cells:, id: stack[i], field: 0)
-          if cs_ex_same(ranges:, buf:, a: prior, b: label): return false
+          if not cs_ex_same(ranges:, buf:, a: prior, b: label): continue
+          let key=cs_tree_range(id: label, ranges:)
+          var flag: u32=0
+          if bare:
+            flag=1
+            site=cs_ex_token_span(tokens:, i: p.pos)
+          let dup=cs_p_element_publish(key: buf.tail(key.start).take(key.end-key.start), flags: 0, bare: flag, ranges: ranges.tail(2*prior).take(2), text: buf, edit dst: msg)
+          if dup.status==CS_NONE:
+            let full=cs_ex_full(edit x:)
+            return false
+          let bad=cs_ex_fail(edit x:, code: CS_VIEW_REPEAT, at: site, n: dup.value)
+          return false
       let attr=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 55, tag: 0, n: 4, a: label, b: expr, c: span, d: 1, e: 0, g: 0)
       if not cs_ex_push(edit x:, edit stk: stack, id: attr): return false
     else:
-      if is_use or node.indented or (node.paren and attrs!=CS_NONE): return false
-      if node.paren and (not first or cs_table_index(table: CS_EX_POSITIONAL, word:)==CS_NONE): return false
+      if continuation:
+        var state: FixedArray[u32,2]=fixed_new()
+        let next=cs_p_element_next(mode: 1, start: at, tokens:, text:, edit state: state.as_mut_slice(), edit dst: msg)
+        if next.status==4:
+          let bad=cs_ex_fail(edit x:, code: CS_VIEW_ATTR, at: cs_ex_token_span(tokens:, i: at), n: next.value)
+        return false
+      if is_use or (paren and attrs!=CS_NONE): return false
+      if paren and (not first or cs_table_index(table: CS_EX_POSITIONAL, word:)==CS_NONE): return false
       if cs_p_at_ident(p:, tokens:, text:, word: b"autofocus"): return false
       let value=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
       if value==CS_NONE or not cs_ex_push(edit x:, edit stk: stack, id: value): return false
@@ -138,10 +141,36 @@ fn cs_source_args(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x:
         stack[attrs]=value
         attrs+=1
     first=false
-    if node.paren and not cs_p_eat_punct(edit p:, tokens:, text:, word: b","): break
+    if paren and not cs_p_eat_punct(edit p:, tokens:, text:, word: b","): break
+  return true
+
+fn cs_source_args(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit node: CsSourceNode, empty: u32) -> bool:
+  let tag=cs_token_at(tokens:, idx: node.head)
+  let word=text.tail(tag.text.start).take(tag.text.end-tag.text.start)
+  let is_use=node.kind==CS_NODE_USE
+  let touch=cs_ex_token_span(tokens:, i: p.pos)
+  if is_use or (touch.line==tag.span.line and touch.col==tag.span.end_col):
+    node.paren=cs_p_eat_punct(edit p:, tokens:, text:, word: b"(")
+  if is_use and not node.paren: return false
+  let base=x.top
+  var attrs=CS_NONE
+  if not cs_source_attr_line(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, node:, continuation: false, edit attrs:): return false
   if node.paren and not cs_p_eat_punct(edit p:, tokens:, text:, word: b")"): return false
   let line=cs_p_eat_block_colon_newline(edit p:, tokens:, text:)
   if line.status!=0: return false
+  if not is_use and cs_p_peek_kind(p:, tokens:)==CS_T_INDENT:
+    p.pos=p.pos+1
+    node.indented=true
+    if attrs==CS_NONE: attrs=x.top
+    while true:
+      if cs_p_at_state(p:, tokens:, text:) or cs_p_at_part(p:, tokens:, text:):
+        if not cs_source_state(edit decl:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, node:, base: attrs): return false
+      else if cs_p_at_continuation(p:, tokens:, text:):
+        if not cs_source_attr_line(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, node:, continuation: true, edit attrs:): return false
+        let end=cs_p_newline(edit p:, tokens:)
+        if end.status!=0: return false
+      else:
+        break
   node.attrs=empty
   if attrs!=CS_NONE: node.attrs=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: attrs)
   node.args=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: base)
@@ -156,7 +185,7 @@ fn cs_source_args(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x:
       node.args=empty
   return x.status==0
 
-fn cs_source_view(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], empty: u32) -> u32:
+fn cs_source_view(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], empty: u32) -> u32:
   if cs_p_peek_kind(p:, tokens:)!=CS_T_INDENT: return empty
   p.pos=p.pos+1
   let base=x.top
@@ -186,7 +215,7 @@ fn cs_source_view(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x:
       if kind==CS_NODE_IF or kind==CS_NODE_FOR:
         if not cs_source_region(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit node: current): return CS_NONE
       else:
-        if not cs_source_args(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit node: current, empty:): return CS_NONE
+        if not cs_source_args(edit decl:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit node: current, empty:): return CS_NONE
       if current.indented or cs_p_peek_kind(p:, tokens:)==CS_T_INDENT:
         if not current.indented: p.pos=p.pos+1
         if depth==frames.len:
@@ -332,7 +361,7 @@ fn cs_source_component(edit decl, edit q: Slice[u32], edit p: CsParser, tokens: 
     p.pos=p.pos+1
     let end=cs_p_eat_block_colon_newline(edit p:, tokens:, text:)
     if end.status!=0: return CS_NONE
-    view=cs_source_view(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, empty:)
+    view=cs_source_view(edit decl:, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, empty:)
     if view==CS_NONE: return CS_NONE
     seen=true
   let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: head.span)

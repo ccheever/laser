@@ -951,3 +951,19 @@ cs_source_read now handles origin and served collections, partition,
 field mappings, duplicate declarations and iteration with omitted
 single or composite keys, including forward references. Inspect the
 raw File before normalization to compare original span occurrences.
+
+## State and part blocks on elements
+
+### view
+
+cs_source_state uses cs_p_state_part and cs_p_part with frame slot 1
+at the opening punctuation. It supplies accumulated keys and handles
+CS_VIEW_ATTRS with the same expression reader as a continued line.
+Status 107 updates the key before resuming the frame.
+
+### parse_cases
+
+cs_source_read now handles continued lines after a trailing colon,
+parenthesized arguments followed by continuations, element states
+and parts including combined slider selectors. Read type 55 field 0
+for the prefixed key and field 2 for the original property site.

@@ -2509,3 +2509,22 @@ All 479 projections and 534 native versus Wasm comparisons passed.
 The enlarged probe matched 96 of 104 files, including all three
 previous collection stops. The eight stops were in components.
 All three sampled changes to the collection reader were rejected.
+
+## Element continuations, states and parts
+
+The element header ends before the indent. A separate loop now
+consumes attribute continuations, state and part rows before handing
+the remaining children to the view stack. The view owner requests
+attribute lines and returns each prefixed spelling. Repack keys in
+unallocated document bytes after each reply to include the new names.
+
+An early draft split the argument loop before its comma check
+(LSR0105 and LSR1005) and tried to rebind a borrowed slice (LSR1013).
+The corrected version hit Lean cutpoints in cs_source_state_step
+and cs_source_state at 3338 residual sites. Separate key copying and
+renaming helpers allowed certification. The first differential run
+had ten mismatches. Leaving frame slot 1 at zero produced :A scale
+instead of :active scale. Restoring the opening token resolved all
+ten. The 505 projections include 26 new state, part, diagnostic and
+continuation cases. The wider probe matched 100 of 104 files. Each
+of the remaining four has a view match.

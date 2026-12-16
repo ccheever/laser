@@ -684,6 +684,14 @@ fn test_cs_read_element_tags() -> bool:
   let status=cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   return status==0 and s[14]==3170209577
 
+fn test_cs_read_state_block() -> bool:
+  var scratch: FixedArray[u64,2048]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component A:\n  view:\n    button:\n      :active:\n        scale=0.8\n"
+  let status=cs_probe_small(src:, mode: 0, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==0 and s[14]==1157027741
+
 fn cs_probe_write_map(names: u32, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
   var hash: u32=0
   let ns=right.at(names)
