@@ -1,5 +1,5 @@
 """Rebuild the K library, Rust oracle, differential suite and integrated tests."""
-from join import library, src, deps, sources
+from join import library, src, deps, sources, parts
 from harvest import fixtures
 from integrate import prepare, entries
 from adapter_checks import install, skip_faults
@@ -99,7 +99,7 @@ if sys.argv[1:] == ['bench']:
 
 verify = run(laser,'verify','term.lsrk','--lean',log='lean')
 approved,total = map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
-exports = ['check','check_warnings','plan_warnings','plan_warnings_mapped','append_warnings','warning_id','site_bound_holds_for_all_admitted_values']
+exports = ['check','check_warnings','plan_warnings','plan_warnings_mapped','append_warnings','warning_id','site_bound_holds_for_all_admitted_values','emit']
 run(laser,'build','term.lsrk','--target=wasm32','--release','--lean',
     *[x for name in exports for x in ('--wasm-export','laser_cl_termination_'+name)],log='wasm')
 ev['rung1'] = dict(commands=commands[:],approved=approved,residual=total-approved,sha256=hashlib.sha256(source.encode()).hexdigest())
@@ -160,16 +160,26 @@ commands.append('python3 -B term/oracle/boundaries.py $K_WORK/boundaries')
 # Mutations run after Rung 3 is installed, so survivors of the K-only
 # replay are retried against the unchanged Rust tests through the adapter.
 repo = prepare(tree,work)
-rows = mutations(work/'mutations',repo)
+# TERM_MUTATE names the K files edited since the committed evidence; only
+# those are swept again. The other files keep their committed counts,
+# recorded separately with the joined source hash they were swept at.
+swept = env.get('TERM_MUTATE','').split() or parts
+assert set(swept) <= set(parts), swept
+rows = mutations(work/'mutations',repo,swept)
+previous = json.loads((src/'evidence.json').read_text())
+carried = {f:c for f,c in {**previous['rung2']['mutations'],**previous['rung2'].get('mutations_carried',{})}.items() if f not in swept}
+assert set(rows)|set(carried) == set(parts), sorted(set(parts)-set(rows)-set(carried))
+carried_hash = previous['rung2'].get('mutations_carried_sha256') or previous['rung1']['sha256']
 env['TMPDIR'] = str(work)
-commands.append('python3 -B term/oracle/mutate.py $K_WORK/mutations (kmutate --max 40 --jobs 3 --seed 1254 per file; survivors rerun under cargo test -p contract-lower)')
+commands.append('python3 -B term/oracle/mutate.py $K_WORK/mutations '+' '.join(swept)+' (kmutate --max 40 --jobs 3 --seed 1254 per file; survivors rerun under cargo test -p contract-lower)')
 ev['rung2'] = dict(commands=commands[:],targeted_refusals=targeted,generated=generated,libm=math_rows,
                    generated_sample=len(sample.splitlines()),limits=len(limits.splitlines()),plans=len(raw.splitlines()),
                    sites_per_native_and_wasm=sites,wasm_capacity_refusals_retried=retried,three_arm_tests=count,
                    three_arm_plans=count-len(limits.splitlines())-(oracle/'private.lsrk').read_text().count('pub fn test_'),
                    mutations=rows,seeded=sum(sum(c.values()) for c in rows.values()),
                    refused=sum(v for c in rows.values() for k,v in c.items() if k not in ('SURVIVED','equivalent')),
-                   equivalent=sum(c.get('equivalent',0) for c in rows.values()))
+                   equivalent=sum(c.get('equivalent',0) for c in rows.values()),
+                   **(dict(mutations_carried=carried,mutations_carried_sha256=carried_hash) if carried else {}))
 commands.clear()
 commands.append('python3 -B term/oracle/integrate.py $K_WORK')
 env['EXACT_ROOT'] = str(repo)

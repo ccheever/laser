@@ -10,6 +10,39 @@ fn words(b: &[u8]) -> Vec<u32> {
         .map(|s| u32::from_le_bytes(s.try_into().unwrap()))
         .collect()
 }
+// The compiled list as the adapter receives it: through the shared
+// cl_emit_warnings, one row per span of the 18-table layout, root first.
+fn emitted(m: &[u64], b: &[u8], spans: &[u32], name: &str) -> Vec<u8> {
+    assert!(spans.len() >= 41 && spans[5] == 41 && (spans.len() - 41) % 4 == 0, "{name}");
+    let mut rows = vec![0, spans[1], spans[2], spans[3], spans[4], 0];
+    for (k, s) in spans[41..].chunks_exact(4).enumerate() {
+        rows.extend([k as u32 + 1, s[0], s[1], s[2], s[3], 0]);
+    }
+    let n = m[55] as usize;
+    let (mut sites, mut words, mut text) = (vec![0; 1 + 4 * n], vec![0; 9 * n], vec![0; b.len() + 64 * n]);
+    assert_eq!(cl_termination_emit(m, b, &rows, &mut sites, &mut words, &mut text).unwrap(), 0, "{name}");
+    assert_eq!(sites[0] as usize, n, "{name}");
+    let mut got = Vec::from(sites[0].to_le_bytes());
+    let mut s = m[53] as usize;
+    for i in 0..n {
+        let d = &words[9 * i..9 * i + 9];
+        let r = m[s + 1] as usize;
+        let handler = if m[r + 1] == 3 { m[r + 3] } else { 0 };
+        let site = &sites[1 + 4 * i..5 + 4 * i];
+        assert_eq!([site[0], site[1], site[2]].map(u64::from), [m[r + 1], m[r + 2], handler], "{name}");
+        assert_eq!(rows[6 * site[3] as usize..6 * site[3] as usize + 5], [site[3], d[4], d[5], d[6], d[7]], "{name}");
+        for w in &d[4..8] {
+            got.extend(w.to_le_bytes());
+        }
+        got.extend((d[1] - d[0]).to_le_bytes());
+        got.extend((d[3] - d[2]).to_le_bytes());
+        got.extend(&text[d[0] as usize..d[1] as usize]);
+        got.extend(&text[d[2] as usize..d[3] as usize]);
+        s = m[s] as usize;
+    }
+    assert_eq!(s, 0, "{name}");
+    got
+}
 fn main() {
     let mut total = 0;
     let mut files: Vec<String> = std::env::args().skip(1).collect();
@@ -202,26 +235,7 @@ fn main() {
                 scratch = vec![0; scratch.len() * 2];
                 out = vec![0; out.len() * 2];
             }
-            let mut got = Vec::from(u32::try_from(scratch[55]).unwrap().to_le_bytes());
-            let mut s = scratch[53] as usize;
-            while s != 0 {
-                let span = scratch[s + 3] as usize;
-                let id = if scratch[s + 2] == 0 {
-                    "lower-termination-bound"
-                } else {
-                    "unbounded-render-rows"
-                };
-                for i in 0..4 {
-                    got.extend(if span == 0 { 0 } else { checked[span + i] }.to_le_bytes())
-                }
-                let msg = scratch[s + 4];
-                got.extend(u32::try_from(id.len()).unwrap().to_le_bytes());
-                got.extend((msg as u32).to_le_bytes());
-                got.extend(id.as_bytes());
-                let start = (msg >> 32) as usize;
-                got.extend(&out[start..start + (msg as u32) as usize]);
-                s = scratch[s] as usize;
-            }
+            let got = emitted(&scratch, &out, &checked, &name);
             if got != compiled {
                 let j = got
                     .iter()

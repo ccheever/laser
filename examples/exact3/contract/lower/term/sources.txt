@@ -13,3 +13,4 @@ pass.lsrk
 analysis.lsrk
 names.lsrk
 warnings.lsrk
+emit.lsrk
