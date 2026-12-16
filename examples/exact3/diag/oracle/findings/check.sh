@@ -15,7 +15,7 @@ import json,sys
 data=json.load(open(sys.argv[1]))
 entry,=data['entries']
 assert data['test_report_version']==2 and data['entry_errors']==0 and data['ok']
-assert entry['status']=='complete' and len(entry['tests'])==data['passed']==37
+assert entry['status']=='complete' and len(entry['tests'])==data['passed']==38
 assert len(data['arms'])==3 and all(t['status']=='passed' for t in entry['tests'])
 print(data['passed'], 'finding tests passed')
 PY
@@ -24,4 +24,4 @@ for target in native64 wasm32; do
 done
 "$LASER" build "$work/client.lsrk" --target=wasm32 --lean --release -o "$work/client.wasm"
 node oracle/wasm.js "$work/client.wasm" > "$s/findings-wasm.log"
-grep '^37 Wasm tests passed$' "$s/findings-wasm.log"
+grep '^38 Wasm tests passed$' "$s/findings-wasm.log"

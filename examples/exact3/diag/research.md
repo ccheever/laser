@@ -234,3 +234,29 @@ stock builder against a disposable tree after K, ensuring that calls
 alone cannot satisfy the publication check. Fault injection also changes
 the schedule, output, presence or refusal of each build operation. The
 public serde visitors remain the only partial library work.
+
+## Session and CLI findings
+
+The web record reserves one related site and one command. To keep its
+layout stable, the session and CLI module stores list offsets in a
+separate Diagnostic record. It borrows the caller's storage and walks
+consequences with a stack of parent row indices. The source text check
+uses base_validate from the existing vendored base module. The JSON
+writer handles the doc prefix inside the quoted id and checks every
+reachable span and tag.
+
+The new client copied the module and text.lsrk to a fresh directory.
+Thirty-two Rust vectors and six K checks passed in all three native
+arms and Wasm. One million native cases matched the pinned Rust
+builders and serde_json bytes. The initial refusal fixture used an
+empty string at the pool end as an invalid span. Moving it past the end
+corrected the fixture. The first fault sample exposed two unchecked
+early exits after short writes. The final test guards the last byte
+before a related location or sibling would be written. All 40 sampled
+mutations were then refused. Both target verifications approved 1,012
+of 1,038 client sites. The release native comparison build approved
+300 of 417 sites and the Wasm replay build approved 1,228 of 1,345.
+
+This is an additional importer check. It does not establish downstream
+integration of session or CLI. The open serde visitor limitation and
+the source coverage totals are unchanged.

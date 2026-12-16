@@ -170,8 +170,13 @@ node oracle/trace.js "$work/test.wasm"
 ```
 
 The check script, top-level oracle files and private tests contain
-3,419 lines of scaffolding, plus 1044 adapter lines and 397 generated
+3,440 lines of scaffolding, plus 1044 adapter lines and 397 generated
 vector lines. These counts exclude the port and do not earn coverage.
 
 The separate importing client and its checks in `oracle/shared` account
 for 346 more lines and 32 generated list cases.
+The session and CLI importer, differential and checks in
+`oracle/findings` add 549 lines of scaffolding and 32 generated
+payload cases. Run `bash oracle/findings/check.sh` for those vectors
+and six K tests without Rust. The full check runs the native Rust
+comparison and verifies the mutation sample against its recorded inputs.

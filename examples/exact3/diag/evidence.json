@@ -248,5 +248,33 @@
     "lists": 1000000,
     "targets_verified": 2
   },
+  "findings": {
+    "commands": [
+      "bash oracle/findings/check.sh",
+      "bash oracle/findings/compare.sh"
+    ],
+    "tests": 38,
+    "wasm_passed": 38,
+    "payloads": 1000000,
+    "verified": {
+      "native64": {
+        "approved": 1012,
+        "total": 1038,
+        "residual": 26
+      },
+      "wasm32": {
+        "approved": 1012,
+        "total": 1038,
+        "residual": 26
+      }
+    },
+    "native": {
+      "approved": 300,
+      "total": 417,
+      "residual": 117
+    },
+    "refused": 40,
+    "mutation_manifest_sha256": "6a402ae1436f8c7658edb6f2eabd7b1c099b36108b05f1bf6503316206f74506"
+  },
   "mutation_inputs_sha256": "d9e354c74321cce1b0eed1ed0e94c833c9a5c78b4a7c025ab2f65f2f2c9fece6"
 }

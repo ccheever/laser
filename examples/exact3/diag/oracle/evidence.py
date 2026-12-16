@@ -85,6 +85,24 @@ lists = int(read('shared-compare.log').split()[0])
 assert lists >= 1000000 and 'web diagnostic lists matched' in read('shared-compare.log')
 data['shared'] = dict(commands=['bash oracle/shared/check.sh', 'bash oracle/shared/compare.sh'],
                       tests=shared['passed'], lists=lists, targets_verified=2)
+finding_tests = load('findings-tests.json')
+assert finding_tests['ok'] and len(finding_tests['arms']) == 3
+assert int(read('findings-wasm.log').split()[0]) == finding_tests['passed']
+assert read('findings-compare.log').strip() == '1000000 finding payloads matched'
+finding_sites = {}
+for target in ['native64', 'wasm32']:
+    v = load('findings-'+target+'.json')
+    assert v['ok'] and v['certify_ok'] and v['verification_mode'] == 'lean4'
+    finding_sites[target] = sites(v['lean_approved_sites'], v['lean_total_sites'])
+finding_build = load('findings/build.json')
+assert finding_build['ok'] and finding_build['verification_mode'] == 'lean4'
+sample = Path('oracle/findings/inputs.json').read_bytes()
+data['findings'] = dict(commands=['bash oracle/findings/check.sh', 'bash oracle/findings/compare.sh'],
+                        tests=finding_tests['passed'], wasm_passed=finding_tests['passed'],
+                        payloads=1000000, verified=finding_sites,
+                        native=sites(finding_build['lean_approved'], finding_build['lean_total']),
+                        refused=json.loads(sample)['refused'],
+                        mutation_manifest_sha256=hashlib.sha256(sample).hexdigest())
 # Bind the gate to the current K, tests, vendored snapshot and named fault suite.
 manifest = json.loads(Path('oracle/round4/inputs.json').read_text())
 data['mutation_inputs_sha256'] = hashlib.sha256(json.dumps(

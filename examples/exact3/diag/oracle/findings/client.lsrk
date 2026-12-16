@@ -245,3 +245,20 @@ pub fn test_table_limits() -> bool:
 		if d.fixes.count!=list.count or d.related.count!=list.count: return false
 		if finding_has_range(d:,related: related.as_slice(),pool: b"x",range: r)!=(i==0): return false
 	return true
+
+// Internal stop points. When the next literal misses by one or more
+// bytes, the writer must stop before descending into another record.
+pub fn test_stop_before_next_row() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	let n=try_json(mode: 0,edit dst: dst.as_mut_slice())
+	if n<=0: return false
+	// The opening bracket leaves one byte for the first two-byte close.
+	let last=as_u32(n)-1
+	dst[last]=254
+	if try_json(mode: 1,edit dst: dst.as_mut_slice().take_mut(last+1))!=-1: return false
+	if dst[last]!=254: return false
+	let prefix=b"{\"id\":\"x\",\"class\":\"finding\",\"severity\":\"error\",\"message\":\"x\",\"range\":null,\"lost\":null,\"expected\":null,\"actual\":null"
+	dst[prefix.len]=253
+	if try_json(mode: 15,edit dst: dst.as_mut_slice().take_mut(prefix.len+1))!=-1: return false
+	return dst.as_slice().eq_at(0,prefix) and dst[prefix.len]==253

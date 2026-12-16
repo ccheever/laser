@@ -1,0 +1,15 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "command": "kmutate shared/findings.lsrk --root . --fast 'bash oracle/findings/check.sh fault' --run 'bash oracle/findings/check.sh' --max 40 --jobs 2 --timeout 80",
+  "refused": 40,
+  "sha256": {
+    "shared/findings.lsrk": "1a515bb6d285e8ba88e5d290670eb11fd6de4db8d4c6d0025521608023bbe8d9",
+    "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "oracle/env.sh": "d0d59a49d2a8f73b6e7db514e628d881ff0b1443cb65ba905f2210b175da05b0",
+    "oracle/wasm.js": "75ba31c2971d2b11efd020a6355f4056b89cf4c9b393af01e21b0e3c8e5dd5d4",
+    "oracle/findings/check.sh": "894b2adbdbf8389dc99913c190ce9b1ae66d0e126ecde77d0a87c55ca57af0a3",
+    "oracle/findings/client.lsrk": "c2ba4274cb1dfa1382f90abf7577873897356a7d893c5b0c9261dc865fa6d3f4",
+    "oracle/findings/vectors": "7aab6a531826fe7482350217cff2204741748e78ffe4faa4c5fbe48c3dbe8ebd",
+    "oracle/findings/findings.tsv": "84c2f87af7ecfaea75a4708db7b7cfe0b0fcfa8871c747d70d13c17da40a1603"
+  }
+}

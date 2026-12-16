@@ -5,6 +5,7 @@ cd "$(dirname "$0")"
 source oracle/env.sh
 python3 oracle/snapshot.py
 python3 oracle/sweep.py
+python3 oracle/findings/sweep.py
 unset EXACT_BLESS
 export LC_ALL=C
 export COMPILER_PIN=$(compiler_commit)
@@ -32,6 +33,8 @@ python3 oracle/mutate.py "$s" > "$s/mutation.log" || { cat "$s/mutation.log"; ex
 bash oracle/run.sh | tee "$s/native.log"
 bash oracle/shared/check.sh
 bash oracle/shared/compare.sh | tee "$s/shared-compare.log"
+bash oracle/findings/check.sh
+bash oracle/findings/compare.sh | tee "$s/findings-compare.log"
 for target in native64 wasm32; do
     "$LASER" verify "$s/port.lsrk" --lean --target="$target" --json > "$s/$target.json"
 done
