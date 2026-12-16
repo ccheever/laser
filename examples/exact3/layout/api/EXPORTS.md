@@ -521,3 +521,51 @@ la_metal_mips to resolve default ranges. The row preserves both
 generation words for view and texture. All vector and descriptor
 offsets expire on the next step, commit or cancellation. Entry byte
 ranges refer to the current frame. No GPU table is duplicated here.
+
+## ChildList for layout/grid
+
+Include shared/grid_children.lsrk with shared.lsrk, unit, core/types.lsrk
+and lists/SOURCES. Lend the original job store on each operation.
+la_grid_child_lend moves the held LaChildList into a free slot of the
+job's Arena[LaGridChildren]. Preserve the returned LaGridChildKey
+(job, arena, slot, generation). Generation zero means refusal.
+la_grid_child_push and la_grid_child_replace return LaChildEdit.
+For la_grid_child_prefix reserve an empty destination in the same job
+first. Apply the reported retain, release and detached chunk events
+in order, including on an unwind. Status 1 requests room, 3 signals
+the wrong loan, 4 signals bounds. la_grid_child_take moves the original
+directory back into an empty list once. On cancellation take each list
+and use the owner's drop or Released cursor. Keep this slot table across
+directory reuse. Store growth preserves the entire allocated prefix.
+
+## BakedMetalVariant for gpu/metal
+
+Include shared/metal_manifest.lsrk in the gpu/manifest entry through
+metal.lsrk, in the order in vendor/gpu/manifest/order. Keep one
+LaMetalVariant per retained, immutable record. The owner u64 identifies
+that slot and backing bytes uniquely. la_metal_variant_open uses op 18
+configuration, the original verifier and the same diagnostic convention.
+Success is zero. MetalTarget uses the original 0 through 6 tag.
+la_metal_find_stage checks the entire shader key, vertex layout digest,
+entry and stage. LaMetalStageSlots holds the matching library byte
+range, workgroup dimensions and slot metadata. Name, vertex slot,
+binding and sizes field offsets point to the owner's u64 count prefix.
+la_metal_find_slot returns a group and binding match. Optional byte
+slots use 256 for absence. The array length keeps a separate presence
+bit. Close using owner and generation before freeing bytes. Discard
+views when la_metal_stage_current returns false. Never reuse an owner
+with another slot that can still have outstanding views.
+
+## ConstraintSpace and QuestionKind for layout/grid
+
+Include shared/grid_questions.lsrk with shared.lsrk, unit, core/types.lsrk,
+lists/store.lsrk and lists/space.lsrk. Keep LaGridQuestion on the job
+frame. la_grid_ask checks the normalized LaConstraintSpace against its
+interner and moves the existing LaOptionalId hold. Intrinsic uses its
+LaIntrinsicInput without a space hold. Save slot.key on success.
+la_grid_pending can be called across yields. la_grid_cancel_question
+returns the hold once to an empty job destination. la_grid_reply does
+the same and transfers the matching LaAnswer to the frame. Use
+la_grid_take_answer once before asking again. On a refusal the caller
+retains its own inputs. Keep the job and frame pair unique until stale
+tickets have expired.

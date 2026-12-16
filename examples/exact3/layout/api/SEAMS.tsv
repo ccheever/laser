@@ -9,13 +9,13 @@ gpu/metal exact-gpu-device — Binding, PipelineDesc, ComputePipelineDesc, Textu
 ActiveFrame and StepContext	object	layout/api/src/incremental/revalidate.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs,layout/api/tests/frame_stack.rs,layout/api/tests/jobs.rs	3872	published
 SolverFrame::step and cold inline dispatch	callback	layout/api/src/incremental/revalidate.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs,layout/api/tests/frame_stack.rs,layout/api/tests/jobs.rs	3872	published
 Work child answers and resumable frames	payload	layout/api/src/incremental/revalidate.rs,layout/api/src/job.rs,layout/api/src/job/cold.rs,layout/api/tests/frame_stack.rs,layout/api/tests/jobs.rs	3872	published
-layout/grid ChildList	storage	layout/grid/src/simple_inline.rs,layout/grid/src/simple_inline/patch.rs,layout/grid/src/lanes/incremental.rs	3731	open
+layout/grid ChildList	storage	layout/grid/src/simple_inline.rs,layout/grid/src/simple_inline/patch.rs,layout/grid/src/lanes/incremental.rs	3731	published
 Rc<BoxStyle>	payload	layout/api/src/incremental.rs,layout/api/src/style.rs,layout/api/src/style/undo.rs	3654	published
 Rc<TextStyle> and StoredText	payload	layout/api/src/incremental.rs,layout/api/src/style.rs,layout/api/src/style/undo.rs	3654	published
 SolverRegistry factories	callback	layout/api/src/job.rs,layout/api/src/job/cold.rs,layout/api/tests/frame_stack.rs,layout/api/tests/jobs.rs	3423	published
-gpu/metal exact-gpu-manifest — BakedMetalVariant, MetalStageSlots, MetalTarget	payload	gpu/metal/src/lib.rs,gpu/metal/src/validate.rs,gpu/metal/src/resources.rs,gpu/metal/src/archive.rs,gpu/metal/src/compute.rs,gpu/metal/src/render.rs	3340	open
+gpu/metal exact-gpu-manifest — BakedMetalVariant, MetalStageSlots, MetalTarget	payload	gpu/metal/src/lib.rs,gpu/metal/src/validate.rs,gpu/metal/src/resources.rs,gpu/metal/src/archive.rs,gpu/metal/src/compute.rs,gpu/metal/src/render.rs	3340	published
 layout/grid BoxChildren, NodeKey	object	layout/grid/src/lib.rs,layout/grid/src/lanes.rs,layout/grid/src/placement.rs	3231	published
-layout/grid ConstraintSpace, QuestionKind	payload	layout/grid/src/lib.rs,layout/grid/src/lanes.rs,layout/grid/src/position.rs	3026	open
+layout/grid ConstraintSpace, QuestionKind	payload	layout/grid/src/lib.rs,layout/grid/src/lanes.rs,layout/grid/src/position.rs	3026	published
 ReceiptDiffJob and held roots	object	layout/api/src/incremental/revalidate.rs,layout/api/src/job.rs,layout/api/tests/frame_stack.rs,layout/api/tests/jobs.rs	2941	published
 LeafTable save and restore	callback	layout/api/src/incremental.rs,layout/api/src/incremental/rollback.rs,layout/api/src/style/undo.rs	2847	published
 NodeFieldsSnapshot and RemovedNode	payload	layout/api/src/incremental.rs,layout/api/src/incremental/rollback.rs,layout/api/src/style/undo.rs	2847	published

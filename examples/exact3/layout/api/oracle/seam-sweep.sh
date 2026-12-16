@@ -9,6 +9,23 @@ if [[ $1 = postings ]]; then
     cp shared/postings.lsrk "$testfile" "$folder"
     PYTHONPATH=oracle python3 -B -c 'from imports import modules,ROOT; print(modules((ROOT/"shared.lsrk").read_text())[1],end="")' > "$folder/exchange.lsrk"
     testfile=$folder/postings_tests.lsrk
+elif [[ $1 = metal_manifest ]]; then
+    file=$(mktemp "$TMPDIR/manifest_XXXXXXXX.lsrk")
+    trap 'rm -f "$file"' EXIT
+    cat "$testfile" > "$file"
+    PYTHONPATH=oracle python3 -B -c 'from seams import metal_manifest; print(metal_manifest())' >> "$file"
+    testfile=$file
+elif [[ $1 = grid_questions ]]; then
+    file=$(mktemp "$TMPDIR/questions_XXXXXXXX.lsrk")
+    trap 'rm -f "$file"' EXIT
+    cat "$testfile" shared.lsrk vendor/layout/unit/lib.lsrk core/types.lsrk lists/{store,space}.lsrk shared/grid_questions.lsrk > "$file"
+    testfile=$file
+elif [[ $1 = grid_children ]]; then
+    file=$(mktemp "$TMPDIR/grid_XXXXXXXX.lsrk")
+    trap 'rm -f "$file"' EXIT
+    cat "$testfile" > "$file"
+    PYTHONPATH=oracle python3 -B -c 'from seams import grid_children; from run import source; print(*(source(p) for p in ["shared.lsrk","vendor/layout/unit/lib.lsrk","core/types.lsrk"]),grid_children(),sep="\n")' >> "$file"
+    testfile=$file
 elif [[ $1 = chunks ]]; then
     file=$(mktemp "$TMPDIR/chunks_XXXXXXXX.lsrk")
     trap 'rm -f "$file"' EXIT

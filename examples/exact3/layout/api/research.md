@@ -2105,3 +2105,25 @@ row. All three K arms passed. This checks representation, not a Metal
 driver. The shared run passed 92 tests and 822 page operations on the
 first tests. Truncation checks then raised mutation detection from
 30 to 40 of 40, with no timeouts.
+
+### Live grid stores and manifest validation
+
+Grid now borrows the actual lists owner. The 35-child test keeps the
+first 32 children shared across a 33-element prefix until replacing
+the first element. A shortage before copying preserves both slots.
+Only the generated combined test renames the private lists helper
+la_child_empty to avoid the public frame constructor of the same name.
+The aggregate passed 94 tests, 822 stock page operations and 25
+negative controls. Both targets discharged 4,688 of 7,359 Lean checks.
+The question test reuses the space interner across layout, measure
+and intrinsic questions. A single final release after multiple
+cancellations and replies checks that no extra reference survives.
+
+The test entry includes the unmodified manifest sources named by
+vendor/gpu/manifest/SNAPSHOT. The first and third successful op 18
+records from the owner's compressed Rust corpus supply a compute
+stage and three ordered graphics stages. Both tests passed on native,
+sanitizers and pilot. The host retains the verified bytes unchanged
+for the entire loan. Slot views expire on close, including when the
+same backing allocation is opened again. Validation stays with the
+original GPU owner. The layout production join excludes these files.
