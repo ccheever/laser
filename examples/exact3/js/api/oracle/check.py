@@ -42,6 +42,9 @@ e['compiler_sha256'] = sha(Path(laser).read_bytes())
 phase = 'setup'
 def run(*args, mutant=False, cwd=root, capture_error=False, **kw):
     cmd = shlex.join(map(str,args)).replace(str(work),'$WORK').replace(str(Path(__file__).parent),'$RUNNER').replace(str(root),'$CRATE').replace(laser,'$LASER').replace(str(target),'$CARGO_TARGET_DIR')
+    if "env" in kw:
+        switches=("ENTRY_CASE","SKIP_ENTRY","ALTER_RESULT","STOCK_ENTRY")
+        cmd="".join(f"{key}={kw['env'][key]} " for key in switches if kw['env'].get(key))+cmd
     e.setdefault(phase,[]).append(cmd)
     p = subprocess.run(args,cwd=cwd,text=True,capture_output=True,**kw)
     if bool(p.returncode) != mutant:
@@ -91,6 +94,9 @@ def stage(path):
     # Stage only writable packages. Siblings, including large unrelated workspaces,
     # are read through links. Never modify a source reached through a link.
     package = 'intl-pack' if short=='jc' and path.name=='ref' else name
+    if path.exists() and not (path/'Cargo.toml').is_symlink():
+        # A previous version copied a whole tree. Keep it out of the new workspace.
+        path.rename(Path(tempfile.mkdtemp(dir=work))/path.name)
     for part, own in [(Path(), 'js'), (Path('js'), package)]:
         here = path/part
         here.mkdir(exist_ok=True,parents=True)
@@ -144,15 +150,20 @@ def example(kind):
     # Only cache pure stock Rust. Cargo has resolved the actual source tree,
     # toolchain and dependencies. Include external inputs read by the binary.
     key = hashlib.sha256(binary.read_bytes())
-    for item in (e['rust_pin'],e['rustc'],kind,os.environ.get('ENTRY_CASE','0')):
+    for item in (e['rust_pin'], e['rustc'], kind):
         key.update(item.encode())
     if short=='jc': key.update((ref/'all.blob').read_bytes())
+    count = (6 if short=='ja' else 13) if kind=='entry' else 1
+    key.update(str(count).encode())
     cache = work/('stock-'+key.hexdigest())
-    if not cache.exists():
-        output = run(binary,cwd=ref)
-        cache.write_text(output)
-    e.setdefault('stock_outputs',{})[kind]=dict(key=key.hexdigest(),sha256=sha(cache.read_bytes()))
-    return cache.read_text()
+    hit = cache.exists()
+    if not hit:
+        traces = [run(binary,cwd=ref,env=dict(os.environ, ENTRY_CASE=str(i))) for i in range(count)]
+        cache.write_text(json.dumps(traces))
+    e.setdefault('stock_outputs',{})[kind]=dict(key=key.hexdigest(),sha256=sha(cache.read_bytes()),cached=hit)
+    traces=json.loads(cache.read_text())
+    assert len(traces)==count and all(t.strip() for t in traces) and len(set(traces))==count
+    return traces[0] if kind=='vectors' else traces
 
 phase = 'rung1'
 def build_counts(src, *options):
@@ -238,14 +249,7 @@ required={"ja":{"global_access","decode_arg_list"},"jp":{"locale","pack_base","p
 assert set(e["generated"])==required[short]
 print(name,e["generated"],flush=True)
 os.environ["ENTRY_CASE"]="0"
-reference_traces=[example('entry')]
-trace_count=6 if short=="ja" else 13
-for index in range(1,trace_count):
-    variant=str(index)
-    reference_traces.append(run(work/"cargo/release/examples"/(short+"_entry"),cwd=ref,
-                                env=dict(os.environ,ENTRY_CASE=variant)))
-assert all(t.strip() for t in reference_traces)
-assert len(set(reference_traces))==len(reference_traces)
+reference_traces=example('entry')
 if short=="jp":
     # Re-export provider records in scratch. Neither build consumes this copy.
     run("python3","oracle/freeze.py",ref)
