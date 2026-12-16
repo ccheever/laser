@@ -729,3 +729,28 @@ rounds. Excluding warm-up, 500,000 charges took a median 851,916 ns
 in Rust and 1,185,041 ns in K. Peak child RSS was 1,998,848 bytes.
 Two rounds exceeded six milliseconds for one arm on the shared host.
 This measurement does not estimate whole-solver throughput.
+
+### Extended comparison on 3214567e
+
+Extended mode returned 101. Both sides produced the same six assertion
+failures as the previous run. The [full 2D suite](oracle/extended.json)
+had 305 passes, one earlier-save failure and 119 ignored tests. The 3D
+suite had 459 passes, two save failures and 165 ignored. Including ignored
+[kept scenes](oracle/drawn.json) gave 24 passes and two failures in 2D,
+25 passes and one failure in 3D. The failing cases concern the chain end
+in 2D and warm-start speed in both dimensions.
+
+Each dimension also matched on 12 query tests, one layout, 22 supplemental
+cases, two prescribed sweeps, a scene, a profile control and seven release
+allocation tests. The allocation tests took 2.67 seconds for stock and
+27.73 seconds for the adapter in 2D. In 3D they took 12.20 and 175.42
+seconds respectively. The added conversions remain expensive.
+
+All 60,675 entries in each git archive kept their original hashes, symlink
+targets and modes. The two runs agreed on the K inputs, Rust vectors,
+decoder outcomes, step hashes, mutation results and bypass failures.
+The [evidence](evidence.json) contains the extended results. No ignored
+test is counted as a pass. The ledger credits 36 test files and leaves 29
+uncredited. The blockers include the four portable buffer limits, two
+constant or metadata projections, two typed map and change interfaces,
+and six private solver or tier operations.
