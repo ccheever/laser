@@ -48,6 +48,8 @@ def core():
     cases += observe()
     if "bench" in sys.argv:
         print(run(2,"bench",["./recovery","bench"]))
+        from paired import paired
+        paired()
         return
     cases += edits() + (repo/'recovery_test.lsrk').read_text() + (repo/'walk_test.lsrk').read_text()
     (work/"replay.lsrk").write_text(source+"\n"+cases)

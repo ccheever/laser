@@ -33,18 +33,14 @@ returned prefix and releases temporary storage on every exit. Failed capacity
 requests can be retried with new backing. Traps discard the attempt with unknown
 charge. Shipping Rust remains in place.
 
-Run `./check.sh` in the lane environment or with RUST_TREE and the compiler,
-pin and cache variables from PORTING. The planned benchmark is ordered recovery
-of diagnostics with repeated keys, comparing paired alternating warm optimized
-loops and a Rust repeat control. Report raw times, spread and storage. A tie
-or missing integrated measurement leaves replacement undecided.
-
 ## Building and interpreting the result
 
 Run `./check.sh` for the local Rust oracles, native release libraries,
 Lean site counts, three-arm tests, Wasm, mutations, the control and
 adapter suites and an instrumented run of the assigned cases. Run
-`./check.sh bench` for paired samples. Both commands take their tool
+`./check.sh bench` for paired recovery samples, including the original
+method and a benchmark-only Rust join with the same packed keys,
+interner and survivor cloning. Both commands take their tool
 and tree paths from the environment. Products go in
 `$CARGO_TARGET_DIR/cli-imports`. A test-only Rust workspace there
 contains the adapter. The check restores the original source first.
@@ -86,7 +82,7 @@ stream fields beyond one u32 loan. This rules out production adoption.
 
 ## Evidence scope
 
-The test harness has 290 lines of Rust and 592 lines of Python outside
+The test harness has 382 lines of Rust and 615 lines of Python outside
 the adapter. The adapter has 208 Rust lines and 243 Python lines,
 including the replacement fragments embedded in install.py. These
 figures exclude generated bindings, vectors, shared CLI utilities,

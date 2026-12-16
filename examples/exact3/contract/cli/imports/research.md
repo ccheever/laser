@@ -94,10 +94,47 @@ The shipping join clones diagnostics before deduplication. The adapter
 clones only retained rows. This workload therefore measures an algorithm
 and allocation change as well as the language boundary.
 
-[inferred] A matched Rust implementation that also interns the keys
-and clones only survivors is needed before attributing the difference
-to K. Full-compiler timing, separate peak memory and a paired shipping
-release comparison remain open. Keep the experiment separate from
-shipping Rust. The explicit loops, initialized loans and existing
-syntax operations were sufficient for the measured portions. No new
-language change or sub-RFC is proposed.
+## Equivalent Rust comparison
+
+[observed] The [matched run](paired.csv) and [repeat](paired-repeat.csv)
+each rotate six positions in forward and reverse order across 18 samples.
+Each position runs 2,000 joins of the same input as above. The Rust
+control in [paired.rs](oracle/paired.rs) uses the same six-word keys,
+hash, linear probing, first occurrence and table size. The two packed
+arms share a preallocated output and return an ordered prefix. The two
+adapter arms include allocation, interning, path lookup, validation and
+survivor cloning. The Rust control is specific to this input, with no
+hidden names or later errors. It asserts these preconditions. Before
+timing, the driver compares complete debug output for all three owned
+results and the two packed permutations.
+
+Median totals in milliseconds follow. Changes and bootstrap intervals
+use paired observations and the same resampling method as above, with
+18 samples. Positive means K took longer.
+
+| Run | Rust original | Rust matched | K adapter | Adapter change vs matched | Rust packed | K packed | Packed change |
+|---|---:|---:|---:|---|---:|---:|---|
+| First | 45.032 | 12.497 | 12.815 | +5.6% [−23.0%, +38.5%] | 0.657 | 1.314 | +99.8% [+98.2%, +160.8%] |
+| Repeat | 45.929 | 11.984 | 12.848 | +7.1% [+6.2%, +13.0%] | 0.672 | 1.328 | +97.0% [+94.0%, +104.4%] |
+
+[observed] The median absolute matched Rust repeat change was 25.1%
+then 0.9%. The K adapter took 70.8% then 69.9% less time than the
+original method in these pairs. Matching the algorithm removed that
+advantage. K lost both packed comparisons and the second adapter
+comparison. The first adapter interval spans parity.
+
+Peak resident bytes from separate invocations of the same binary under
+macOS time -l include startup. These values cannot isolate heap cost.
+
+| Run | Rust original | K adapter | Rust matched | Rust packed | K packed |
+|---|---:|---:|---:|---:|---:|
+| First | 2,818,048 | 3,014,656 | 2,998,272 | 2,703,360 | 2,703,360 |
+| Repeat | 2,850,816 | 2,998,272 | 3,014,656 | 2,736,128 | 2,703,360 |
+
+[inferred] The first places to profile after integration are table
+initialization and equality of six-word keys. Rust allocates a zeroed
+vector at once. K pushes one zero per slot and compares each word.
+No attribution follows from the times alone. The integrated compiler
+and shipping release comparison remain open. Keep Rust in place.
+The explicit loops, initialized loans and existing syntax operations
+were sufficient for the measured portions. No language change proposed.
