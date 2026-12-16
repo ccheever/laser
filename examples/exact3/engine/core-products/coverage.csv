@@ -10,7 +10,7 @@ engine/core-products/examples/adapter_opacity.rs,16,example,partial,1,port.lsrk,
 engine/core-products/examples/adapter_route.rs,15,example,partial,1,port.lsrk,"K selects route.links.rs and route.plan with mask 8196 and edits, routes. Generated exact_core_plan::Links callbacks remain Rust."
 engine/core-products/examples/bare_hello.rs,22,example,partial,1,port.lsrk,K selects hello.links.rs and hello.plan with mask 0. Generated exact_core_plan::Links callbacks remain Rust. Rust boot_linked retains the session and epoch.
 engine/core-products/examples/product/mod.rs,73,example,partial,1,port.lsrk records.lsrk,"K owns frame receipts, node selection, protocol and measurement. Rust CoreEngine holds a captured layout retirement operation."
-engine/core-products/examples/seed_adapter_hello_data.rs,15,example,partial,1,port.lsrk,Force state and data. Rust holds linked constants and engine state.
+engine/core-products/examples/seed_adapter_hello_data.rs,15,example,partial,1,port.lsrk,K selects hello.links.rs and hello.plan with mask 4 and data. Generated exact_core_plan::Links callbacks remain Rust.
 engine/core-products/examples/seed_adapter_hello_list.rs,19,example,partial,1,port.lsrk,Force list and window bits. Rust holds linked constants and engine state.
 engine/core-products/examples/seed_adapter_hello_styles.rs,32,example,partial,1,port.lsrk,Override styled selection bits. Rust holds linked constants and engine state.
 engine/core-products/src/lib.rs,1,src,complete,1,port.lsrk,Crate description only. No items or state.
