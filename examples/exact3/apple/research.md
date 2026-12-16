@@ -636,8 +636,8 @@ The two source paths stay in the waiting list. The 734-line test path
 remains replayed.
 
 The snapshot runner validates each entry in a version 2 test report.
-The [sample](snapshot/oracle/samples/held.json) ties 40 refusals to
-27 inputs and the compiler. In a disposable copy, a separate edit to
+The historical sample at `snapshot/oracle/samples/held.json` in commit
+4f0e90196f ties 40 refusals to 27 inputs and the compiler. In a disposable copy, a separate edit to
 each input, a different compiler pin and six changes to the result
 rows all failed verification. Removing each change restored the saved
 result. No other sampled implementation changed in this pass.

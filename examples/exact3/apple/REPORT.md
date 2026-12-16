@@ -24,10 +24,10 @@ builds per checkout. Both outputs included all 760 ABI functions from
 the component sources. They also included the additional provider
 exports. The combined source, native archive and Wasm module were
 byte-identical across checkouts. Lean approved 11,932 sites per target
-and left 8,857 runtime checks. Forcing either final compilation to exit 73 in a directory with previous
-successful outputs made the build exit 1 and discard the stale result.
-The compiler was 3214567e, Exact3 was
-fa6a2bcc and rustc for the separate comparison was 1.100.1 on macOS arm64.
+and left 8,857 runtime checks. Forcing either final compilation to exit 73
+in a directory with previous outputs made the build exit 1 and discard
+the stale result. The compiler was 3214567e, Exact3 was fa6a2bcc and
+rustc for the separate comparison was 1.100.1 on macOS arm64.
 
 [Build evidence](build-evidence.json) records trees, hashes and
 [provider revisions](oracle/provider-pins.json). Five vendored files in
@@ -138,7 +138,8 @@ pump traces. Its default library passed 42 cases and the focused and
 dependent profiles passed three each. All five Canvas omission checks
 failed as intended. These Cargo profiles overlap.
 
-The offline repository check passed all 22 budget regression cases,
+The final offline repository check took 24.28 seconds and passed all
+22 budget regression cases,
 issue validation and 2,475 references in 337 LLP documents. It reported
 zero errors and zero unchecked references.
 
