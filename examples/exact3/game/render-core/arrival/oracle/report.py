@@ -52,7 +52,8 @@ def publish(work):
     result['cases']['shelf_ignored']=selected
     model=re.search(r'arrival law: (\d+) words, (\d+) paired events, (\d+) complete frame/report comparisons; (\d+) state invariant checks',slow)
     pictures=re.search(r'sprite/tile arrival: (\d+) words, (\d+) events',slow)
-    result['exhaustive']=dict(model_words=int(model[1]),paired_events=int(model[2]),
+    permutations=re.search(r'all arrival permutations .*: (\d+) cases, (\d+) events',slow)
+    result['exhaustive']=dict(permutations=int(permutations[1]),permutation_events=int(permutations[2]),model_words=int(model[1]),paired_events=int(model[2]),
         comparisons=int(model[3]),invariants=int(model[4]),picture_words=int(pictures[1]),picture_events=int(pictures[2]))
     result['archive_sha256']=hashlib.sha256((work/'libjoined.a').read_bytes()).hexdigest()
     result['joined_sha256']=hashlib.sha256((work/'joined.lsrk').read_bytes()).hexdigest()

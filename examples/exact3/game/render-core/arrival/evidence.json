@@ -288,7 +288,195 @@
         "pending_owner",
         "snapshot_key",
         "snapshot_pair"
-      ]
+      ],
+      "sweep": {
+        "inputs": "74e7bd21262089db10462b1e39d67df5e500fe4cd0d56a46fc0b64f66fc340b2",
+        "table": "7223cf8d0380a4acd29a33386edfcf40c503c7c0ff975e04356496ba6dd5e876",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "command": "./check.sh sweep",
+        "seeded": 187,
+        "refused": 181
+      }
+    },
+    "3": {
+      "packages": {
+        "exact_game_2d": {
+          "passed": 236,
+          "failed": 0,
+          "ignored": 2
+        },
+        "exact_game_render_core": {
+          "passed": 499,
+          "failed": 1,
+          "ignored": 8
+        }
+      },
+      "programs": 38,
+      "failures": [
+        "every_test_file_is_registered"
+      ],
+      "stock_and_adapter_failure": "run the registration check with the workspace's Bun: Os { code: 2, kind: NotFound, message: \"No such file or directory\" }",
+      "cases": {
+        "arrival::tests": [
+          "cancellation_keeps_the_other_shelf",
+          "registration_and_cancellation_visit_only_the_named_scope",
+          "seeded_scope_scan_is_refused"
+        ],
+        "shelf_waits": [
+          "removal_sync_cannot_recreate_a_retired_views_wait",
+          "two_shelves_in_one_producer_and_scope_do_not_coalesce"
+        ],
+        "shelf_ready::model": [
+          "a_new_view_resolves_a_shelf_completed_after_retirement",
+          "every_shelf_word_through_two_events_has_the_same_arrived_frame",
+          "idle::an_empty_arrival_list_costs_one_check_at_two_and_sixteen_producers",
+          "idle::seeded_idle_producer_scan_is_refused",
+          "mixed_sprite_and_particle_waits_dispatch_once_per_scope",
+          "moved_and_edited_emitters_match_arrivals_before_the_first_event",
+          "readiness_leaves_no_placeholder_and_visits_no_sprite_or_tile_wait",
+          "retired_particle_view_is_not_visited_at_readiness",
+          "seeded_dispatch_only_resolution_is_refused_by_state_invariant",
+          "seeded_missing_wait_after_retirement_is_refused_by_state_invariant",
+          "seeded_own_picture_notification_is_refused_by_placeholder_law",
+          "seeded_removed_wake_is_refused_by_arrival_order_alone",
+          "seeded_retained_wait_is_refused_by_empty_list_law",
+          "seeded_wait_time_order_is_refused_by_arrival_order_alone",
+          "seeded_wait_time_pose_is_refused_by_arrival_order_alone",
+          "seeded_world_reread_is_refused_by_waiting_producer_law",
+          "view_only_and_shared_views_keep_the_arrival_order_law"
+        ],
+        "shelf_ready::pictures": [
+          "arrival_law_refuses_a_record_recreated_with_identity_pose_or_stale_order",
+          "arrival_law_refuses_own_write_retained_wait_and_world_reread",
+          "constructors::each_constructor_check_refuses_a_waiting_seed",
+          "constructors::kept_sprites_require_a_ready_shelf",
+          "constructors::sprites_require_a_ready_shelf",
+          "constructors::tiles_require_a_ready_shelf",
+          "late_sprite_pixels_keep_the_middle_order_and_nonidentity_pose",
+          "pending_draws_keep_their_pose_order_and_payload_slot_before_arrival",
+          "readiness_visits_only_eight_and_sixty_four_pending_payloads",
+          "seeded_readiness_scan_is_refused_by_the_pending_work_bound",
+          "sprite_and_kept_tile_resolve_when_another_picture_completes_the_shelf",
+          "sprite_and_tile_arrival_law_through_two_events"
+        ],
+        "shelf_ignored": [
+          "model::every_shelf_word_through_six_events_has_the_same_arrived_frame",
+          "pictures::sprite_and_tile_arrival_law_through_four_events"
+        ]
+      },
+      "stock": {
+        "packages": {
+          "exact_game_2d": {
+            "passed": 236,
+            "failed": 0,
+            "ignored": 2
+          },
+          "exact_game_render_core": {
+            "passed": 499,
+            "failed": 1,
+            "ignored": 8
+          }
+        },
+        "programs": 38,
+        "failures": [
+          "every_test_file_is_registered"
+        ]
+      },
+      "exhaustive": {
+        "permutations": 384,
+        "permutation_events": 2112,
+        "model_words": 3266103,
+        "paired_events": 19596618,
+        "comparisons": 3266103,
+        "invariants": 56458680,
+        "picture_words": 28561,
+        "picture_events": 114244
+      },
+      "archive_sha256": "673b5042a39d0d644f3bc49c21db11f3b3c3b8094c8278b4b93069fe2b797af1",
+      "joined_sha256": "adf4aa84b7f7ba103270a8535633bd3df9c2ea4fb87e1bf1b004ba5250f13158",
+      "refused_bypasses": {
+        "rc_cancel_wait": "arrival::tests::cancellation_keeps_the_other_shelf",
+        "rc_index_need": "arrival::tests::cancellation_keeps_the_other_shelf",
+        "rc_index_new": "arrival::tests::cancellation_keeps_the_other_shelf",
+        "rc_records_wait_for_ready": "arrival::tests::cancellation_keeps_the_other_shelf",
+        "rc_shelf_find": "arrival::tests::cancellation_keeps_the_other_shelf",
+        "rc_wait_matches": "arrival::tests::cancellation_keeps_the_other_shelf",
+        "rc_asset_capacity": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_asset_publish": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_registration_set": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_sized": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_token_owner": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_vertices_range": "asset_geometry::a_rebuild_during_arrival_replays_only_the_ranges_that_arrived",
+        "rc_hook_install": "shelf_ready::model::a_new_view_resolves_a_shelf_completed_after_retirement",
+        "rc_shelf_walk": "shelf_ready::model::a_new_view_resolves_a_shelf_completed_after_retirement",
+        "rc_wait_action": "shelf_ready::model::a_new_view_resolves_a_shelf_completed_after_retirement",
+        "rc_wait_drain": "shelf_ready::model::a_new_view_resolves_a_shelf_completed_after_retirement",
+        "rc_hook_pending": "shelf_ready::model::every_shelf_word_through_two_events_has_the_same_arrived_frame",
+        "rc_renderer_pending_scopes": "shelf_ready::model::every_shelf_word_through_two_events_has_the_same_arrived_frame",
+        "rc_arrival_snapshot": "shelf_ready::model::seeded_wait_time_order_is_refused_by_arrival_order_alone"
+      },
+      "closure_trace_rows": 16,
+      "commands": [
+        {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2",
+          "tree": "stock",
+          "log": "stock.log"
+        },
+        {
+          "command": "python3 oracle/integrate.py",
+          "stage": "join.join with GROUPS.tsv and overlay.prepare with runtime tracing"
+        },
+        {
+          "command": "$LASER verify joined.lsrk --lean --target=native64 --json"
+        },
+        {
+          "command": "$LASER verify joined.lsrk --lean --target=wasm32 --json"
+        },
+        {
+          "command": "$LASER build joined.lsrk --release --lean --target=native64 --emit-abi joined-abi --static-lib libjoined.a"
+        },
+        {
+          "command": "$LASER build joined.lsrk --release --lean --target=wasm32 -o joined.wasm"
+        },
+        {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2",
+          "tree": "overlay",
+          "log": "adapter.log"
+        },
+        {
+          "command": "python3 oracle/witness.py $work",
+          "log": "calls.json"
+        },
+        {
+          "command": "cargo build --release --offline --locked --message-format=json -p exact-game-render-core -p exact-game-2d",
+          "trees": [
+            "stock",
+            "overlay"
+          ]
+        },
+        {
+          "command": "rustc --edition=2021 -O -C overflow-checks=yes <Cargo artifact paths> $work/lifecycle.rs -o $work/lifetime-<arm>",
+          "logs": [
+            "stock.trace",
+            "joined.trace"
+          ]
+        },
+        {
+          "command": "cargo test --offline --locked -p exact-game-render-core --test suite shelf_ready:: -- --ignored --nocapture --test-threads=1",
+          "tree": "overlay",
+          "log": "shelf-laws.log"
+        }
+      ],
+      "native64": {
+        "lean_approved_sites": 2269,
+        "lean_total_sites": 3057,
+        "residual_sites": 788
+      },
+      "wasm32": {
+        "lean_approved_sites": 2269,
+        "lean_total_sites": 3057,
+        "residual_sites": 788
+      }
     }
   }
 }

@@ -59,5 +59,5 @@ Scaffolding counts exclude generated bindings and vectors. The
 adapter has 293 Rust lines in oracle/adapter and 56 Python lines
 in prepare.py. The reference, queue oracle, lifetime probe and benchmark have 398
 Rust lines. The K replay has 254 lines. The remaining local Python
-drivers have 377 lines and check.sh has 28. No scaffolding counts
+drivers have 378 lines and check.sh has 28. No scaffolding counts
 as ported source.
