@@ -1,9 +1,17 @@
 # Integrated grid costs with the shared K interfaces
 
 Keep shipping Rust. In the ordinary 16-child solve K and the host
-adapter took 3.62 times as long as the shipping solver at the median.
+adapter took 3.85 times as long as the shipping solver at the median.
 
-The [current pairs](overflow.csv) and [summary](overflow.json) use
+The [current pairs](index.csv) and [summary](index.json) use the
+grid tree at 2eb275736a after the change to reversed spans and index
+failures. The input checksums, iterations, pair numbers and alternating
+arm order match the earlier 150 pairs. Rust was faster at rank 4 on all
+ten workloads and had lower median peak RSS on each. The Rust repeat
+medians ranged from −2.26% to −0.22%. Other checks were running on
+the same machine.
+
+The [previous pairs](overflow.csv) and [summary](overflow.json) use
 df61003789 after the sizing overflow changes. Checksums, iteration
 counts and arm order match the previous 150 pairs. The runs used
 the same machine as the concurrent group checks. Even rank 4 of 15
@@ -27,6 +35,21 @@ The three change columns give ranks 4, 8 and 12 of 15 paired samples.
 Rust repeat is the median change for a second Rust run. The last
 two columns give median peak process RSS in bytes from three separate
 runs per arm, including runtime and adapter allocations.
+
+| Workload | Rank 4 | Median | Rank 12 | Rust repeat | Rust RSS | Overlay RSS |
+|---|---:|---:|---:|---:|---:|---:|
+| joined-solve | +258.72% | +284.62% | +351.08% | -0.36% | 3,833,856 | 4,259,840 |
+| lane-resume | +181.37% | +243.93% | +382.01% | -1.98% | 4,112,384 | 4,358,144 |
+| lane-cold | +163.99% | +169.06% | +175.85% | -0.94% | 4,046,848 | 4,292,608 |
+| joined-append | +248.55% | +259.64% | +317.07% | -1.86% | 5,619,712 | 5,816,320 |
+| joined-resize | +195.00% | +200.83% | +227.03% | -0.59% | 5,898,240 | 6,422,528 |
+| joined-sparse | +218.68% | +224.39% | +319.09% | -1.00% | 5,210,112 | 5,898,240 |
+| joined-dense | +160.80% | +191.28% | +274.45% | -2.08% | 5,472,256 | 6,045,696 |
+| joined-position | +196.96% | +201.55% | +222.77% | -0.30% | 3,784,704 | 4,079,616 |
+| joined-fixed | +649.21% | +852.38% | +1038.67% | -2.26% | 5,062,656 | 5,832,704 |
+| joined-flex | +753.98% | +895.04% | +1026.40% | -0.22% | 5,079,040 | 5,685,248 |
+
+### Previous run on df61003789
 
 | Workload | Rank 4 | Median | Rank 12 | Rust repeat | Rust RSS | Overlay RSS |
 |---|---:|---:|---:|---:|---:|---:|
@@ -58,7 +81,13 @@ runs per arm, including runtime and adapter allocations.
 
 ## Fractional sizing
 
-The [current set](sizing-overflow.csv) uses df61003789. The [repeat](overflow-repeat.csv)
+The [new pairs](sizing-index.csv) and [repeat](index-repeat.csv)
+at 2eb275736a used identical binaries. The first median favored Rust.
+The second favored the overlay but its middle ranks spanned −38.50%
+to +115.68% and the Rust repeat moved −27.27%. We cannot infer
+parity from either run.
+
+The [previous set](sizing-overflow.csv) uses df61003789. The [repeat](overflow-repeat.csv)
 uses the same two executables. Both summaries include sample,
 driver and executable hashes. The two Rust repeats have opposite
 signs and the second spread crosses zero. Neither set resolves
@@ -71,6 +100,8 @@ set. The last two columns show median process peaks in bytes.
 
 | Set | Rank 3 | Median | Rank 9 | Rust repeat median | Rust RSS | Overlay RSS |
 |---|---:|---:|---:|---:|---:|---:|
+| [sizing-index](sizing-index.json) | +36.60% | +53.27% | +81.53% | +0.34% | 3,784,704 | 3,801,088 |
+| [index-repeat](index-repeat.json) | -38.50% | -8.03% | +115.68% | -27.27% | 3,833,856 | 3,801,088 |
 | [sizing-overflow](sizing-overflow.json) | +16.73% | +50.83% | +80.40% | +30.31% | 3,784,704 | 3,784,704 |
 | [overflow-repeat](overflow-repeat.json) | -23.04% | +3.22% | +52.72% | -12.70% | 3,768,320 | 3,735,552 |
 | [sizing-joined](sizing-joined.json) | -78.77% | -53.30% | +136.73% | +25.46% | 3,833,856 | 3,719,168 |
@@ -84,8 +115,9 @@ establishes parity.
 
 ## Reproduction
 
-At df61003789, run `./check.sh joined-bench` and `./check.sh sizing-bench`
-in clean grid archives. For the recorded integrated run the same
+At 2eb275736a, run `./check.sh joined-bench` and `./check.sh sizing-bench`
+in a clean grid archive. The new runs used both commands directly.
+For the earlier df61003789 integrated run the same
 [benchmark](../../bench.py) reused the freshly built session libraries
 from the independent shared interface check. The earlier integrated
 and section drivers used c22aa7543e and c31a556c02 respectively. Both use Laser 3214567e,

@@ -2507,3 +2507,36 @@ sizing/spread.lsrk, and axis_14, fraction_0 and fraction_4 in
 tracks/math.lsrk. Their files and their vectors were unchanged.
 The sizing join changed, so the old refusals cannot count for the
 new build. The audit verifies their exact target, corpus and seed.
+
+## Sizing diagnostics and cost at 2eb275736a
+
+[observed] The owner now stores the first failing index and the length
+of the indexed row. The [adapter](sizing/oracle/adapter/sizing.rs) asks
+for both words after a refusal. It uses Rust indexing on a vector of
+zero-sized values to raise the same panic as the reference. The same
+call on a poisoned owner returns false. Keeping this state in the
+session preserves isolation and avoids adding fields to the public
+grid records. Rust still provides the panic and the host layout job.
+
+[observed] A reversed range can be a valid input to the contribution
+step even though a later step fails. For 1..0 in the public fixture,
+the checked path reaches a subtraction on step 11. The wrapping path
+reaches a bad index on step 13. The [span checks](oracle/audit.py)
+compare the failing step and text on both definite and indefinite
+axes. See the [group study](sizing/research.md) for the K forms and
+the arena limit. No new public language feature was needed.
+
+[observed] The new [paired measurements](oracle/baselines/grid-seams/README.md)
+compare the same optimized Rust source and K overlay under two
+scopes. The sizing comparison includes placement. The full comparison
+includes adapters, calls and storage. I checked the input checksums,
+iterations and arm order against the preceding 150 integrated pairs.
+The ordinary solve cost 3.85 times as much as Rust at the median. Its
+median process peak grew by 425,984 bytes. Even the fourth of fifteen
+time ratios favored Rust in every integrated workload.
+
+[inferred] The two sizing-only medians disagree in direction, and the
+repeated Rust control in the second run moved more than the measured
+advantage. Neither result establishes section parity. The integrated
+gap remains large. Keep shipping Rust and measure any change to the
+call boundaries with both failure modes and the same live owners.
