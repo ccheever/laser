@@ -29,6 +29,7 @@ def extra(pkg,oracle):
         }
         """)
     lookup+=(oracle/"bytes.rs").read_text()
+    lookup+=(oracle/"text.rs").read_text()
     lookup+=fixture+(oracle/"host.rs").read_text()
     if "original_units" in (pkg/"src/jni.rs").read_text():
         lookup=lookup.replace("// TRACE","crate::ah_trace::emit(tag,x,y);")
@@ -149,6 +150,9 @@ def trace_counts(work):
 def install(pkg,oracle):
     enable(pkg)
     patch(pkg,oracle,False)
+    p=pkg/"src/jni.rs"
+    j=p.read_text()
+    p.write_text(replace(j,cut(j,"unsafe fn new_jstring","/// Scoped JNI"),(oracle/"adapter/text.rs").read_text()))
     install_effects(pkg,oracle)
     import runpy
     runpy.run_path(str(oracle/"handles.py"))["install"](pkg/"src")
@@ -156,6 +160,7 @@ def install(pkg,oracle):
     lifetime={name:("false" if name in ("ah_vm_release","ah_jm_admit") else "0","exact_android","ah_vm_lease")
               for name in ("ah_vm_query","ah_vm_complete","ah_vm_release","ah_jm_begin","ah_jm_complete","ah_jm_admit","ah_waker_begin","ah_waker_next","ah_waker_use")}
     return {**lifetime,
+        "ah_fields_decode_utf16_strict":("-2","exact_android","ah_vm_text"),
         "ah_jni_bytes_begin":("2","exact_android","ah_vm_bytes"),
         "ah_jni_bytes_reserve":("2","exact_android","ah_vm_bytes"),
         "ah_jni_bytes_reply":("2","exact_android","ah_vm_bytes"),

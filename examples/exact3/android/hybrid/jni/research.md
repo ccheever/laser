@@ -67,3 +67,12 @@ retries after a short allocation, injects four stale replies and
 cancels after acquiring the pointer. The synchronous adapter allocates
 one slot on the stack per call and never shares an outstanding pointer.
 The VM still performs the pin, copy, release and exception operations.
+
+## Strings and object arrays
+
+Read loans now invoke the lead's strict UTF-16 decoder. The adapter
+splits large loans between scalars before crossing the ABI. Outer
+array and nested string requests have separate cursors. Replays cover
+a null item, failure after allocation and failure after setting an
+element, including the released local references. These doubles test
+the call sequence and the region contents visible through the shim.
